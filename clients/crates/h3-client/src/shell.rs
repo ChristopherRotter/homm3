@@ -1164,6 +1164,13 @@ fn menus(
                 (failure, laid(&key, Style::Ok))
             })
             .collect(),
+        reasons: multiplayer::Reason::ALL
+            .iter()
+            .map(|&(reason, name)| {
+                let key = format!("shell.multiplayer.reason.{name}");
+                (reason, laid(&key, Style::Ok))
+            })
+            .collect(),
         edit_font: metrics(font(multiplayer::EDIT_FONT)?),
     };
     // The scenario screen's texts (E27 M3 T1a) and the installation's maps.
@@ -3153,6 +3160,12 @@ fn in_window(
             dirty |= did.changed;
             if let Some(ended) = did.ended {
                 let _ = shell.end(ended);
+                // A seat of a game begun taken again (E24 M8 T10): no scenario screen, play behind
+                // its loading screen, as `--online`'s.
+                if let Some(seat) = network.take_again() {
+                    let _ = shell.end(Ended::Scenario(true));
+                    launched = Some(seat);
+                }
                 println!("{}", text::describe(shell.screen()));
                 on = None;
                 previous = front.take();

@@ -4,7 +4,7 @@ Pre-refined tasks of the rmg lane, in order, then the inbox of discovered work. 
 
 ## Tasks
 
-E30 (the custom map generator): increments 1 to 4 are closed; the rest by decisions 18 to 25 of
+E30 (the custom map generator): increments 1 to 4 are closed; the rest by decisions 18 to 26 of
 `docs/epics/E30-custom-map-generator.md`, in this order:
 
 - **E30 increment 6 — the fairest of several maps** (`e30/fairest`). Status: in progress.

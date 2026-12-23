@@ -673,6 +673,7 @@ fn a_hidden_battles_question_holds_it_until_its_seat_answers_each_human_asked() 
 /// 30 s and 5 s a command in a battle between players' sides (under a limited turn: an hour).
 const CHESS: Clock = Clock {
     turn_ms: Some(3_600_000),
+    begin_ms: None,
     level_up_ms: None,
     battle: Some(Allowance {
         base_ms: 30_000,

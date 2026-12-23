@@ -546,6 +546,14 @@ fn nothing_drawn_but_a_hero_s_or_a_town_s_window_of_the_selection() {
         selected: Selected::Town(5),
         ..town_kingdom(town())
     }));
+    // An ally's town's (E24 M8 T10), in no list of the kingdom's: its own picture.
+    let ally = town_kingdom(town());
+    let door = h3_map::model::Pos { x: 1, y: 1, z: 0 };
+    assert!(draw(Kingdom {
+        selected: Selected::Ally(ally.towns[0], door),
+        towns: Vec::new(),
+        ..ally
+    }));
     // A portrait the tables lack.
     let mut kingdom = hero_kingdom(fiona());
     kingdom.heroes[1].portrait = 200;

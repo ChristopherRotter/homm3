@@ -259,12 +259,16 @@ fn opened(online: &mut Online) {
     assert!(view_due(online, RED).unwrap().is_none());
     view_begins(online, RED);
     let mut kept = Kept::default();
-    let left = online.leave(RED, Vec::new());
+    let left = online.leave(RED);
     let mut viewed = online_view(online, (&map, &rules), (RED, 0), &mut kept);
     let mut lines = Vec::new();
-    // The winner's level-up, which no view asked.
+    // The winner's level-up.
     let level = matches!(viewed.decision(), Some(Decision::LevelUp { .. }));
-    assert_eq!(close_open(&mut viewed, 3_000, &mut lines).unwrap(), level);
+    // (Every one: the view's own box of it is `super::opened`'s.)
+    assert_eq!(
+        close_open(&mut viewed, (3_000, true), &mut lines).unwrap(),
+        level
+    );
     assert_eq!(viewed.decision(), None);
     assert!(
         lines
@@ -272,11 +276,7 @@ fn opened(online: &mut Online) {
             .all(|l| l.ends_with("answered with its default"))
     );
     assert_eq!(lines.is_empty(), !level);
-    viewed.from = if level {
-        viewed.hot.leave(RED, Vec::new())
-    } else {
-        left
-    };
+    viewed.from = if level { viewed.hot.leave(RED) } else { left };
     // Nothing of what came before lies in it.
     let played = played_now(&viewed);
     assert!(played.visits.is_empty() && played.defended.is_empty());
@@ -427,9 +427,8 @@ fn a_server_s_view_whose_record_was_cut_opens_again() {
     let why = viewed.anew().unwrap();
     assert_eq!(why, "the server cut the seat's record while it was away");
     assert!(!viewed.reopens());
-    viewed.leave(vec![(3, 5)]);
+    viewed.leave();
     let left = viewed.left.take().unwrap();
-    assert_eq!(left.facings, [(3, 5)]);
     let mut viewed = online_view(&mut blue, (&map, &rules), (BLUE, 1), &mut kept);
     viewed.from = Some(left);
     let (record, _) = viewed.record().unwrap();
@@ -493,9 +492,10 @@ fn a_server_restarted_inside_a_battle_has_it_fought_on() {
 }
 
 #[test]
-fn a_decision_open_as_a_view_opens_is_closed() {
-    // Red's hero in a School of War, its choice open, then a client that kept nothing: no box of its
-    // view asks it, and End Turn would be refused; closed with its answer, a line told.
+fn a_decision_open_as_a_view_opens_is_the_view_s_unless_it_cannot_ask_it() {
+    // Red's hero in a School of War, its choice open, then a client that kept nothing: the view asks
+    // it at its start (`super::opened`), so it is left open; where its box does not lay out, every
+    // walk and End Turn would be refused: closed with its answer, a line told.
     let war = "AVSwar20.def 100111110000111110011111111111111111111111111111 \
         010000000000000000000000000000000000000000000000 111111111 011111111 107 0 0 0";
     let map = "size = 36\nterrain = \"grass\"\n\
@@ -513,13 +513,15 @@ fn a_decision_open_as_a_view_opens_is_closed() {
     let mut kept = Kept::default();
     let mut viewed = online_view(&mut online, (&map, &rules), (RED, 0), &mut kept);
     let mut lines = Vec::new();
-    assert!(close_open(&mut viewed, 1_000, &mut lines).unwrap());
+    assert!(!close_open(&mut viewed, (1_000, false), &mut lines).unwrap());
+    assert!(lines.is_empty() && viewed.decision().is_some());
+    assert!(close_open(&mut viewed, (1_000, true), &mut lines).unwrap());
     assert_eq!(
         lines,
         ["a decision open as the view opens, which no box of it asks: answered with its default"]
     );
     assert_eq!(viewed.decision(), None);
-    assert!(!close_open(&mut viewed, 1_000, &mut lines).unwrap());
+    assert!(!close_open(&mut viewed, (1_000, true), &mut lines).unwrap());
     assert_eq!(viewed.end_turn(1_100).unwrap(), Ended::Waits);
     whole(&mut online, Some(1));
 }
@@ -530,7 +532,7 @@ fn first_view(online: &mut Online, player: PlayerId) -> (bool, h3_map_view::engi
     let map = PathBuf::from("game 1");
     assert!(view_due(online, player).unwrap().is_none());
     let opening = online.opening(player);
-    let from = (!opening).then(|| online.leave(player, Vec::new()).unwrap());
+    let from = (!opening).then(|| online.leave(player).unwrap());
     view_begins(online, player);
     let stands = online.seat(player).unwrap().view.clone().unwrap();
     let mut kept = Kept::default();

@@ -553,6 +553,7 @@ fn a_hero_a_jump_shows_is_told_before_its_quick_battle() {
                     owner: BLUE,
                     pos: exit,
                     boat: None,
+                    facing: 2,
                 },
                 seen_by: red,
             };

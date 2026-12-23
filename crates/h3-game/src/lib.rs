@@ -83,7 +83,7 @@ pub use command::{
 pub use conditions::{
     ConditionsView, Goal, GoalKind, GoalView, Loss, LossKind, LossView, Victory, VictoryView,
 };
-pub use end::{Defeat, DefeatReason, EndReason, GameResult, Score};
+pub use end::{Defeat, DefeatReason, EndReason, EndTown, GameResult, Score};
 pub use facts::{
     FactsInputs, HeroFacts, StackFacts, facts_from, hero_facts, hero_facts_of, own_facts,
 };
@@ -185,7 +185,7 @@ pub use town::puzzle::{ObeliskCount, PuzzleOrigin, PuzzleTile, PuzzleView, puzzl
 pub use town::screen::{GrowthInputs, TownScreenView, town_screen};
 pub use town::tavern::{TAVERN_BACKPACK_SHOWN, TavernHero, TavernHeroView, TavernPart};
 pub use town::thieves::{
-    DEN_LEVEL, GUILD_LEVELS, GuildHero, GuildPart, GuildPlayer, GuildRanking, GuildRow,
+    DEN_LEVEL, GUILD_LEVELS, GuildHero, GuildPart, GuildPlayer, GuildRanking, GuildRow, PlayerKind,
     ThievesGuildView, thieves_guild,
 };
 pub use town::upgrade::UpgradeOffer;

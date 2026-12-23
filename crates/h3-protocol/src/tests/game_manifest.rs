@@ -15,7 +15,9 @@ use super::game::{RULES, round_trips};
 use crate::map;
 use crate::map::game::{host_rules, key_tables, manifest, map_offer, offer_clock};
 use crate::session::game::{Allowance, Clock};
-use crate::wire::game::{Computer, GameRecordHeader, HostRules, MapIdentity, MapOffer, OfferClock};
+use crate::wire::game::{
+    Computer, GameRecordHeader, HostRules, MapIdentity, MapOffer, OfferClock, SeatKind,
+};
 use crate::wire::{ServerMessage, WireU64};
 
 /// A golden adventure replay's map, as the manifest names it.
@@ -103,6 +105,7 @@ fn a_map_offer_names_the_maps_size_players_and_rules() {
     let all_seeing = ("duel", String::from("Duel"));
     let clock = Clock {
         turn_ms: Some(240_000),
+        begin_ms: None,
         level_up_ms: None,
         battle: Some(Allowance {
             base_ms: u64::MAX,
@@ -111,7 +114,7 @@ fn a_map_offer_names_the_maps_size_players_and_rules() {
     };
     let offer = map_offer(
         all_seeing,
-        (rules, &setup),
+        (rules, &setup, Vec::from([SeatKind::Any, SeatKind::Human])),
         at,
         (Computer::AllSeeing, &clock),
     );
@@ -124,6 +127,7 @@ fn a_map_offer_names_the_maps_size_players_and_rules() {
             size: 36,
             levels: 2,
             players: Vec::from([0, 1]),
+            kinds: Vec::from([SeatKind::Any, SeatKind::Human]),
             difficulty: 1,
             packs: m.packs,
             profile: m.profile,
@@ -157,6 +161,7 @@ fn the_rules_for_hosts_maps_name_a_map_offers_rules_and_no_map() {
     let rules = &*RULES;
     let clock = Clock {
         turn_ms: None,
+        begin_ms: None,
         level_up_ms: Some(u64::MAX),
         battle: Some(Allowance {
             base_ms: 180_000,

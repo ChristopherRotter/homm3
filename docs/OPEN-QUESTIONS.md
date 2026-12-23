@@ -138,7 +138,7 @@ The review's fix C3 follows the reading of 0x47A100: a created stack whose round
 
 ### AI lane (`AI-Q<n>`)
 
-(no open questions; next AI-Q103)
+(no open questions; next AI-Q104)
 
 ### Client lane (`CLT-Q<n>`)
 
@@ -566,6 +566,86 @@ clip and `UltimateLose` start at the end of the fade, the first picture 0.7 s af
 click skips it from then on; (c) as (b), the clip begun at its first picture too (its sound's first
 0.6 s cut). **Recommended (b)**: the sleep shows and tells nothing, the clip stays whole. Built: (b)
 (`h3_view::shell::lost::slept`; the original's profile and the replays keep (a)). Blocks nothing.
+
+#### MCL-Q196 — A game begun in the Multiplayer dialog's list, for the player who holds a seat of it (E24 M8 T10, §8.58; ours)
+
+A game the server keeps ("The game stops here for today. The server keeps it: join it again to go on.") stood
+closed in the Multiplayer dialog's list, also for its own players; only `shell --window --online` led back.
+The original has no such case: a network game ends with its host, and goes on from the host's save (Load Game's
+TCP/IP, not built: the server loads no save). Options:
+
+- **(a) Its row is open to a player whose machine keeps a seat of it** (`seats.toml`), closed to everybody else
+  as the original's begun game; Join takes the seat again and the loading screen leads to the map. Several seats
+  kept on one machine: the one taken under the name in the dialog, else the newest. If the seat is lost (given
+  to the computer, the game over), GENRLTXT 456's box and a second one say so, and the row closes.
+- **(b) As (a), under Load Game's TCP/IP instead**, where the original goes on with a network game: New Game's list
+  then shows only games to begin. Truer to the original's menus, but the game waits where nobody looks for it
+  (the player reads "join it again"), and Load Game's TCP/IP shows a notice today.
+- **(c) As (a), and the row marked** (a word behind the game's name), so that the player tells his own begun game
+  from a new one.
+- **(d) As before:** closed to all, the command line the only way back.
+
+**Recommended (a)**, (b) added once Load Game's TCP/IP is built. Built: (a). Blocks nothing.
+
+#### MCL-Q197 — Auto Combat in a network battle of two humans (E24 M8 T10, §8.58; two readings)
+
+Your answer to MCL-Q178 (b) has Auto Combat's switch enabled while a human opponent acts. The question left out
+that the original has **no Auto Combat at all in a battle of two humans**: its button is disabled as the battle
+opens and at each turn when both sides are human (`battle_panel_base` 0x46BB40, `battle_controls_state`
+0x478670), in a hot seat and over a network alike. Ours disables it in a hot seat; a network battle has offered it
+on one's own turn since M8 T6c (the hand test's kit even asks for it), a difference nobody had put to you.
+Options: **(a) as built now:** in a network battle Auto Combat works on one's own turn and is switched on or off
+on the opponent's too (your answer needs it); a hot seat as the original's. (b) As the original's: disabled in every
+battle of two humans; of MCL-Q178 (b) the options alone remain. (c) The host's or the server's choice, as a ranked
+server may want none (the computer then plays a player's stacks well, and in no time). **Recommended (a)** for
+now, (c) once ranked games are played with it. Built: (a). Blocks nothing.
+
+#### MCL-Q192 — A human who leaves while the computer attacks him (E24 M8 T10, §8.56, a reading)
+
+MCL-Q152's answer (a defender who leaves counts as retreated) is the original's between two humans. When
+the **computer** attacks a human on another machine, the original's attacking machine only waits for the
+result, so when the defender leaves it knows nothing of the fight (0x4AE156): the computer has won, its
+army whole as before the battle, no experience, and the defender's hero is **gone for good** (between
+humans he is back in his owner's tavern). Options:
+
+- **(a) A retreat there too** (built): the battle as it stood ends, the computer keeps its losses and gets
+  the experience, the hero is in the tavern of the colour the computer now plays.
+- **(b) As the original's:** the computer's army as before the battle, no experience, the hero gone.
+
+**Recommended (a):** one rule for every battle; the original's comes from its machine not knowing the
+fight, where our server does. The one who left sees neither. A small part of the same rule: a garrison
+without a hero whose player leaves costs the winner 500 experience in the original, which can take
+experience away from him; ours takes it from the battle's sum only, never below 0. Blocks nothing.
+
+#### MCL-Q194 — The minimap under the shield while the computers play (E24 M8 T10, §8.57, a reading)
+
+Read again for item 10: the shield does not go at the next draw of the minimap, as §8.24 said. While
+it stands and the current player is a computer, every draw returns at once (0x412D33 to 0x412D4A), in a
+network game too; only a whole redraw of the screen (a town selected, a screen or a battle closed) or
+the next human's turn takes it down. It stands on the one machine that plays the computers, the last
+human's, which takes no input meanwhile; the others see their minimap throughout. Here the server plays
+them and every seat has its map's input: the last human (or the only one) can scroll, select and click
+the minimap through the computers' turns, but sees the shield there. Options: (a) as the original's;
+(b) no shield in a server's game, so that the waiting player has its minimap, as before this task.
+**Recommended (b)**: the original's shield marks a machine that is busy and takes no input, which no
+seat's is here. Built meanwhile: (a). Blocks nothing.
+**The same question for Blackout Computer's cover** (item 19, §8.60): `covered_view_redraw` draws it with the
+shield, on that same machine. §8.60 has none in a server's view, since the server plays the computers: that is
+(b). The two never draw together (the cover outside a server's view alone, this shield inside one alone), but
+they answer this differently: with (b) the shield goes and they agree; with (a) the cover belongs in the view
+where the shield stands (`Loop::blackout_cover`, by `Loop::passed`).
+
+#### MCL-Q195 — An ally's town screen from afar (E24 M8 T10, §8.57, a reading; the town lane's rule)
+
+In the original a player selects an ally's town on the map (built now) and opens its town screen with the
+next click, from anywhere and at any time (`tile_click_path` 0x40AAC4, `hero_move_loop` 0x408204,
+`town_screen_open`: no test of the owner). TWN-VEW-004 and `docs/06-security.md` tell a town's buildings
+to its owner and to an ally whose hero stands in it, "not the owner's team": the reading behind it had the
+town list alone. Options: (a) as the original's: the view tells a town's buildings to its owner's team at
+any time (never its legal builds; the engine's `observe`, the rule and its tests, the replays' hashes of
+views if any); (b) as it is, a notice in place of the screen (`MCL-STUB-92`). **Recommended (a)**: the
+original's machine shows an ally exactly this. Built: (b). Blocks nothing but the stub.
+
 
 ### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
 

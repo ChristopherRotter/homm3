@@ -401,6 +401,76 @@ fn the_system_plays_a_players_side_as_its_own_commands() {
     assert_eq!(plain, Err(E::NoBattle));
 }
 
+/// GAM-END-010 (E24 M8 T10, MCL-Q152; the original's `network_player_left` 0x47A500): the system's
+/// Retreat for the defending side of a colour handed over is taken whichever side acts, its hero
+/// back in its owner's tavern; for a human's side, an attacker's or another command as ever.
+// covers: GAM-END-010, GAM-SYS-003
+#[test]
+fn a_handed_over_defender_retreats_whichever_side_acts() {
+    let rules = rules();
+    let (game, _, _) = attacked(&rules, 5);
+    let retreat = |player| SystemCommand::Battle {
+        player,
+        command: Command::Retreat,
+    };
+    let hand_over = |player| SystemCommand::HandOver { player };
+    // On the attacker's turn.
+    let mut game = game;
+    while to_act(&game).0 != RED {
+        let defend = SystemCommand::Battle {
+            player: BLUE,
+            command: Command::Defend,
+        };
+        system::system(&mut game, &rules, defend).unwrap();
+    }
+    use GameCommandError as E;
+    // A human's side only on its own turn; an attacker handed over too.
+    assert_eq!(
+        system::system(&mut game, &rules, retreat(BLUE)),
+        Err(E::NotYourSide)
+    );
+    let mut other = game.clone();
+    system::system(&mut game, &rules, hand_over(BLUE)).unwrap();
+    let wait = SystemCommand::Battle {
+        player: BLUE,
+        command: Command::Wait,
+    };
+    assert_eq!(
+        system::system(&mut game, &rules, wait),
+        Err(E::NotYourSide),
+        "its retreat alone"
+    );
+    let events = system::system(&mut game, &rules, retreat(BLUE)).unwrap();
+    let result = BattleResult::Retreat(BattleSide::Defender);
+    assert!(events.iter().any(|e| matches!(
+        e,
+        GameEvent::BattleEnded { result: r, .. } if *r == result
+    )));
+    assert!(game.battle(RED).is_none() && game.battle(BLUE).is_none());
+    assert!(game.adventure().hero(BLUE_HERO).is_none());
+    assert!(game.adventure().hero(RED_HERO).is_some());
+    let hero_type = game.hero(BLUE_HERO).unwrap().hero_type;
+    assert!(game.pool().is_offered(hero_type), "it may be hired again");
+    // Nothing more to leave.
+    assert_eq!(
+        system::system(&mut game, &rules, retreat(BLUE)),
+        Err(E::NoBattle)
+    );
+    // The attacker's side, on the defender's turn.
+    while to_act(&other).0 != BLUE {
+        let defend = SystemCommand::Battle {
+            player: RED,
+            command: Command::Defend,
+        };
+        system::system(&mut other, &rules, defend).unwrap();
+    }
+    system::system(&mut other, &rules, hand_over(RED)).unwrap();
+    assert_eq!(
+        system::system(&mut other, &rules, retreat(RED)),
+        Err(E::NotYourSide)
+    );
+}
+
 fn play_out(game: &mut GameState, rules: &GameRuleset) -> (Vec<GameEvent>, BattleOutcome) {
     for _ in 0..2000 {
         let (owner, side) = to_act(game);
