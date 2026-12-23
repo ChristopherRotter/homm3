@@ -283,10 +283,12 @@ heroes, hires, leaves and the guild.
 - **The Thieves' Guild** shows, at the viewer's level (its towns with a Tavern counted to 5, as the
   original's window), the places of every player in the game in each row it shows, equal values
   sharing a place, **never the values**; by level, each player's best hero's type, then its four
-  primary skills, then its best creature; the best hero is named by its id only where the game's looks give it a
+  primary skills, then its kind, then its best creature; the best hero is named by its id only where the game's looks give it a
   look of its own (`hero_looks.heroes`: a map's hero or prisoner, whose id every viewer already
   holds), never otherwise: another hero's id would tell when its record was made, a part of the
-  taverns' draws (E09 T92b, MCL-Q309 (b); TWN-Q53); never a player's tactic nor a screen of another player's hero or creature. It
+  taverns' draws (E09 T92b, MCL-Q309 (b); TWN-Q53); from level 3 each shown player's kind (a computer's
+  Warrior, Builder or Explorer as drawn at the start, a human's Human; GAM-SET-005, MCL-Q310),
+  none below; never a screen of another player's hero or creature. It
   is a query answered only in the viewer's turn while it owns a town with a Tavern or has a tavern
   decision open (on the wire `GameQuery::ThievesGuild`, for the asking seat's player only); a Den
   of Thieves' visit tells its visitor's owner alone the guild at everything (`ThievesGuildSeen`
@@ -483,7 +485,16 @@ T87 to T91 implement it, each with its view tests.
   its own treasury. Its Artifact Merchants (MCL-Q315) are told on any turn to the player whose own
   market window there would show them (its visitor at its own town or an ally's): the stock with its
   prices and that hero's own artifacts' sale prices; never to the owner for an ally's visitor, nor
-  to anyone else. A query changes nothing and draws nothing.
+  to anyone else. Its allies' heroes (E24 M7 T9, TWN-VEW-009), as the original's town screen shows
+  them: of an ally's visitor of the asking player's own town its army by slot, its stacks' numbers
+  with the hero and the town and whether the guild offers it a spell book, never its artifacts,
+  skills, experience or spells; of an ally's garrison hero, while a hero of the asking player's
+  visits its town, what its hero screen shows: its level, experience, secondary skills, artifacts
+  worn and carried, spell points, facts, army, formation and tactics flag, and its spells as the
+  answer to `GameQuery::Book`; never the levels last offered nor the base primary skills. Nothing of
+  a hero of another team, and nothing once the hero or the asking player's right to the screen is
+  gone. No event follows it, and no command changes it (`AllyHero`, `NotYourHero`). A query changes
+  nothing and draws nothing.
 - **A held artifact is asked** (`GameQuery::Held { hero, place, onto }`, E24 M6 T9): what the hero
   screens show with it off the player's own hero, of that hero, and where it goes on another own
   hero or the open meeting's ally's; none for any other hero (every failure alike) and for a place

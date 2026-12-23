@@ -1,0 +1,22 @@
+# The Scholar's box before a meeting (E24 M6 T9; clients/map/sequences.toml `game-scholar`; design-m6
+# §6.59): Red's Cleric (Scholar at Basic, Wisdom at Expert) steps right onto Red's Druid beside it
+# (Wisdom at Expert): `visit_hero` 0x4A289A's `meeting_scholar` 0x4A2940 before the exchange screen.
+# Up to level 2 is taught: the Cleric learns Lightning Bolt (17, level 2), Slow (54) and Haste (53),
+# teaches Magic Arrow (15), Stone Skin (46) and Blind (62, level 2). A town of Red's out of the way
+# (no visit's scenario test warns of a town lost); a second hero of Red's far off (its selection
+# shows the engine's resources); Blue's hero far off. The engine plays the same command (`script`).
+size = 36
+terrain = "grass"
+explored = "start"
+heroes = [
+    { at = [12, 12], class = 1, experience = 700, map_army = [[0, 15], [2, 5]], map_secondary = [[18, 1], [7, 3]], spells = [15, 46, 62], worn = [] },
+    { at = [13, 12], class = 3, experience = 700, map_army = [[14, 5]], map_secondary = [[7, 3]], spells = [53, 54, 17], worn = [] },
+    { at = [4, 28], class = 5, map_army = [[28, 20]] },
+    { at = [33, 33], owner = 1, class = 6 },
+]
+towns = [{ at = [6, 6], faction = 0, owner = 0, buildings = "fort" }]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [4, 28] }
+reselect = [12, 12]
+view = [3, 4, 0]

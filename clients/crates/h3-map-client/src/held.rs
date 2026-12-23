@@ -15,7 +15,7 @@
 
 use h3_contracts::PlayerId;
 use h3_game::{GameRuleset, GameState, Viewer};
-use h3_map_view::hero::{Held, POSITIONS, Refusal};
+use h3_map_view::hero::{self, Held, POSITIONS, Refusal};
 use h3_protocol::map::game::{answer, observe};
 use h3_protocol::wire::game::{
     ArtifactAt, ArtifactPlace, GameAnswer, GameCommand, GameObservation, GameQuery, HeldRefusal,
@@ -33,6 +33,9 @@ pub struct Read {
     /// engine's move goes (HER-ART-001, -005), what one holds going back to its place, the
     /// original's swap through the cursor.
     pub takes: Vec<u16>,
+    /// The positions more of the viewer's own hero dropped on that take it by two of the engine's
+    /// moves, each with where its artifact goes first (E24 M6 T9, design §6.57).
+    pub lifts: Vec<(u16, ArtifactAt)>,
     /// Why the backpack of the hero dropped on refuses it, none when a drop there goes (one held
     /// off that backpack always goes back).
     pub refusal: Option<Refusal>,
@@ -76,6 +79,9 @@ impl Read {
         Some(Self {
             view,
             takes: held.takes,
+            lifts: (held.lifts.iter())
+                .map(|lift| (lift.position, lift.to))
+                .collect(),
             refusal: held.refusal.map(|refusal| match refusal {
                 HeldRefusal::Full => Refusal::Full,
                 HeldRefusal::Large => Refusal::Large,
@@ -105,6 +111,17 @@ pub fn read(
 #[must_use]
 pub fn lit(takes: &[u16], held: &Held, positions: &[u16; POSITIONS]) -> [bool; POSITIONS] {
     core::array::from_fn(|p| held.at == Some(p) || takes.contains(&positions[p]))
+}
+
+/// The positions of `lifts` ([`Read::lifts`]) lit on `screen` too, each with where its artifact
+/// goes first ([`hero::Screen::lifts`]).
+// stub: MCL-STUB-142 (both backpacks full: no place for the combination on its way to the cursor)
+pub fn lift(screen: &mut hero::Screen, lifts: &[(u16, ArtifactAt)]) {
+    for p in 0..POSITIONS {
+        let found = lifts.iter().find(|(q, _)| *q == screen.positions[p]);
+        screen.lifts[p] = found.map(|&(_, at)| at);
+        screen.lit[p] |= found.is_some();
+    }
 }
 
 /// Whether `command` is an artifact's move: refused, no artifact is held any more (the hero

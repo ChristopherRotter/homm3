@@ -204,6 +204,22 @@ differing = 0
 why = "The Split clicked: every empty slot's frame and every other Archers' in both bars, the selected none."
 
 [[dialog]]
+id = "split-key"
+situation = "army-guards"
+step = "up"
+inputs = ["click:lower:1", "key:d"]
+differing = 0
+why = "Split by its key D (E24 M6 T9): the split mode, as its click's."
+
+[[dialog]]
+id = "split-key-none"
+situation = "army-guards"
+step = "up"
+inputs = ["key:d"]
+differing = 0
+why = "D with nothing selected: the disabled Split takes no key."
+
+[[dialog]]
 id = "split-mode-hover"
 situation = "army-guards"
 step = "up"
@@ -564,3 +580,10 @@ step = "up"
 inputs = ["click:lower:1", "click:upper:3", "click:lower:2", "click:upper:0", "click:lower:5", "click:ok"]
 closed = true
 why = "A garrison of no owner: the Archers given into its empty slot; the Griffins over the Unicorns only select them, the empty slot then nothing; its OK."
+
+[[dialog]]
+id = "garrison-magic"
+situation = "garrison-magic"
+step = "up"
+differing = 0
+why = "An own anti-magic garrison's exchange as it opens (E24 M6 T9, design-m6 §6.59): its picture."

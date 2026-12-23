@@ -492,6 +492,8 @@ fn play(open: &mut Open, run: &mut Run<'_>, inputs: &[Input]) -> Result<bool, St
                 match open.right_press(at) {
                     Some(Held::Creature(held)) => run.hold(open, held)?,
                     Some(Held::Artifact { artifact, spell }) => {
+                        let core = run.begun.rules.core();
+                        let spell = spell.map(|n| h3_map_view::spells::number(core, n));
                         run.hold_artifact(open, (artifact, spell))?;
                     }
                     None => {}
