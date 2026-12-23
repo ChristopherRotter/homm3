@@ -4597,7 +4597,8 @@ town screen's buttons, boxes, portraits and shows (the queue's items 2 to 6 and 
   than before, its input queued meanwhile (§7.89). `Screen::ended`, `Dialog::ended`,
   `Cue::EffectEnd`: the conversions' sound cut at the next Convert, at the dialog's end and at the
   screen's.
-- **Not compared with sound:** the recordings run silent; the wait is the code's.
+- **Not compared with sound:** the recordings run silent; the wait is the code's (seen once in play
+  with sound: the log).
 - **Tests:** `hall/tests.rs` `a_build_s_show_waits_for_its_sample_s_end`,
   `a_tavern_s_hire_waits_for_its_sample_s_end`; `services/tests.rs`
   `convert_plays_the_last_changed_stack_s_death_sound`.

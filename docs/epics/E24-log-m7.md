@@ -1868,15 +1868,18 @@ On `map-client/e24-m7-t9-press` (one worker, from `map-client/e24-m7-merchants`)
 - **Found beside the list:** the town screen's presses acted at the release (the view's buildings, the
   bars, the hall's slots, the Transformer's); the input during a switch or a show was dropped.
 - **Recorded:** `hold-list`, `hold-hall`, `hold-split`, `hold-smith`, `hold-transformer`, `hold-fort`
-  (`town-frames --only <id>`), each twice as recorded @@TWICE@@; ours exact in all six (37, 39, 23, 24,
+  (`town-frames --only <id>`), each twice as recorded; ours exact in all six (37, 39, 23, 24,
   35 and 22 screens).
 - **Checked:** the 84 older town sequences the same and exact (`drawn_town_sequences`; the new ones'
   digests in `drawn.txt`); `played_town_sequences`: 70 exact, 20 expected (`castle-hall`'s five now for
   the treasury the harness writes alone), none unexpected; Hoard's Red's list `[9, 3]` as captured
   (`hoard_s_town_list_is_the_original_s`). Play's games on the release build, every frame read back
-  exact: the 28 `town-*` games before item 12, after it @@GAMES@@, their hashes the earlier runs'
-  where those are kept. `town-build`, `-fort`, `-ship`, `-visit` and `-levels` click the second slot now
-  (Ashford's and Fenhollow's place by the tiles). `h3-map-view`'s and `h3-map-client`'s tests, clippy
+  exact: the 28 `town-*` games before item 12 (the hashes of the merged tree's runs where those are
+  kept), after it `town-build`, `-fort`, `-ship`, `-visit`, `-levels`, `-smith`, `-gate` and the whole
+  `town-game` (103 commands, day 9), each with its hash of before.
+  `town-build`, `-fort`, `-ship`, `-visit` and `-levels` click the second slot now (Ashford's and
+  Fenhollow's place by the tiles). `h3-map-view`'s and `h3-map-client`'s tests, clippy
   `-D warnings` of the changed crates, `exe.py check` and `sounds --check`. Not run: the coverage, the
-  scoped verify, `check.sh`, the map's own drawn sets (the integrator's); a show's wait with sound
-  (the play games run muted: the model's tests alone).
+  scoped verify, `check.sh`, the map's own drawn sets (the integrator's); the original with
+  sound (its recordings run silent). Ours once with sound (SDL's dummy device, `town-build`'s build):
+  the panel and the hovered building's text stand 1.6 and 2.0 s after Build, gone at 3.5 s.
