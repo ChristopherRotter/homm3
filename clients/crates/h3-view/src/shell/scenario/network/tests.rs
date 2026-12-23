@@ -47,6 +47,7 @@ pub(crate) fn chat_texts(bugs: Bugs) -> ChatTexts {
         new_host: format!("<S>{NAMED} hosts"),
         now_host: String::from("<S>You host"),
         ping_word: String::from("ping"),
+        server: String::from("Server"),
         ping: format!("ping={SAID}ms"),
         lost: Some(boxed("Lost")),
         late: Some(boxed("Late")),

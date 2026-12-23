@@ -4673,7 +4673,7 @@ garrison hero alone:** found by the first recording, then read.
   stack's dialog held, in Blue's colours) and `ally-garrison` (the same hero written by the harness into
   Red's town's record, since no play puts him there and the harness opens Red's towns alone: his hero
   screen from the upper portrait, a stack held in it, his quick view).
-- **Told** (TWN-VEW-009, protocol **v163**): with the town screen's asked facts
+- **Told** (TWN-VEW-009, protocol **v164**): with the town screen's asked facts
   (`GameQuery::TownScreen`), to whoever may open that town's screen (`command::access`), each ally's
   hero by his bar (`h3_game::AllyHeroView`, `wire::game::AllyHero`): his army by slot; **a visitor**
   (`AllySeen::Visitor`) his stacks' numbers with the hero and the town (the engine's,

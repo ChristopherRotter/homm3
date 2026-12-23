@@ -36,8 +36,8 @@ use crate::wire::game::{
     AllyHero, AllySeen, Amount, ArmyStack, Artifact, ArtifactAt, ArtifactPlace, ArtifactSale,
     Formation, GameAnswer, GameEvent, GameQuery, GameReject, GlanceAnswer, HeldLift, HeldRefusal,
     HeroFacts, LeaderStatistic, Merchants, MonsterGlance, Moves, Pos, Puzzle, PuzzlePictures,
-    PuzzleTile, Route, Rumour, SkillLevel, StackFacts, StockEntry, TownArmy, TownOffer,
-    UpgradeOffer,
+    PuzzleTile, Route, Rumour, SkillLevel, SpellTargets, StackFacts, StockEntry, TownArmy,
+    TownOffer, UpgradeOffer,
 };
 use crate::wire::{ClientMessage, GoodbyeReason, Query, ServerMessage, WireU64};
 
@@ -433,7 +433,11 @@ fn a_towns_hall_is_its_owners_alone() {
 
 #[test]
 fn a_battles_targets_are_its_own_querys_for_the_players_side() {
-    let (mut checked, mut aimed) = (0, 0);
+    let (mut checked, mut aimed, mut wholes) = (0, 0, 0);
+    let nothing = || GameAnswer::BattleTargets {
+        spells: vec![],
+        creature: vec![],
+    };
     golden(|_, rules, setup, replay| {
         if checked > 200 {
             return;
@@ -451,9 +455,34 @@ fn a_battles_targets_are_its_own_querys_for_the_players_side() {
                     };
                     let none = GameAnswer::Battle { targets: vec![] };
                     assert_eq!(answer(&state, rules, player, query), none);
+                    let whole = answer(&state, rules, player, GameQuery::BattleTargets);
+                    assert_eq!(whole, nothing());
                     continue;
                 };
                 let spells = map::castable(battle.state(), rules.battle(), side);
+                // The turn's whole (E24 M8 T10, v163), for the side to act: each query's own answer.
+                if battle.state().side_to_act() == Some(side) {
+                    let one = |query| map::query(battle.state(), rules.battle(), side, query);
+                    let whole = GameAnswer::BattleTargets {
+                        spells: (spells.iter())
+                            .map(|&spell| SpellTargets {
+                                spell,
+                                targets: one(Query::CastTargets { spell }),
+                            })
+                            .collect(),
+                        creature: one(Query::CreatureCastTargets {}),
+                    };
+                    assert_eq!(
+                        answer(&state, rules, player, GameQuery::BattleTargets),
+                        whole
+                    );
+                    wholes += spells.len();
+                } else {
+                    assert_eq!(
+                        answer(&state, rules, player, GameQuery::BattleTargets),
+                        nothing()
+                    );
+                }
                 let casts = spells.iter().map(|&spell| Query::CastTargets { spell });
                 for query in queries.chain(casts) {
                     let targets = map::query(battle.state(), rules.battle(), side, query);
@@ -469,6 +498,66 @@ fn a_battles_targets_are_its_own_querys_for_the_players_side() {
     });
     assert!(checked > 200, "{checked}");
     assert!(aimed > 0, "{aimed}");
+    assert!(wholes > 0, "{wholes}");
+}
+
+#[test]
+fn a_battle_turns_targets_whole_are_bounded_for_a_hero_of_every_spell() {
+    // E24 M8 T10 (v163; MCL-Q171 (b)): the golden battle between players at a town, both heroes
+    // with every spell in their books and the points for each.
+    let (rules, mut setup, replay) = one("towns-visitor-s1");
+    let core = rules.core();
+    let is_book = |a: &h3_content::ArtifactType| {
+        (a.effects.iter()).any(|e| matches!(e, h3_content::CompiledHeroEffect::SpellBook))
+    };
+    let book = core.artifacts().iter().position(is_book).unwrap();
+    let book = h3_content::ArtifactTypeId::from_index(book).unwrap();
+    let worn = h3_heroes::wearing(core, &[book.into()]);
+    for hero in &mut setup.heroes {
+        hero.details.primary = Some([30, 30, 99, 99]);
+        hero.details.spells = Some(
+            (0..core.spells().len())
+                .filter_map(SpellId::from_index)
+                .filter(|&id| {
+                    let spell = core.spell(id).unwrap();
+                    spell.category != h3_content::SpellCategory::Ability
+                })
+                .collect(),
+        );
+        hero.details.artifacts = Some(h3_game::HeroArtifactsSetup {
+            worn: worn.clone(),
+            backpack: vec![],
+        });
+    }
+    let mut state = GameState::new(&rules, &setup, replay.seed).unwrap();
+    let (actor, attack) = &replay.commands[0];
+    apply(&mut state, &rules, *actor, attack.clone(), &mut NoopSink).unwrap();
+    let player = (0..2)
+        .map(PlayerId::new)
+        .find(|p| {
+            let battle = state.battle(*p).unwrap();
+            battle.state().side_to_act() == battle.side_of(*p)
+        })
+        .unwrap();
+    let whole = answer(&state, &rules, player, GameQuery::BattleTargets);
+    let GameAnswer::BattleTargets { spells, creature } = &whole else {
+        panic!("{whole:?}")
+    };
+    // At most every spell of a book, each at most a target per hex, per stack and none.
+    assert!(spells.len() > 40, "{}", spells.len());
+    let most = spells.iter().map(|s| s.targets.len()).max().unwrap();
+    assert!(
+        (100..=h3_battle::MAX_CAST_TARGETS).contains(&most),
+        "{most}"
+    );
+    assert!(creature.len() <= h3_battle::MAX_CAST_TARGETS);
+    // One frame of tens of kilobytes at most (24 KB here).
+    let frame = crate::codec::encode_text(&ServerMessage::GameAnswer {
+        n: u32::MAX,
+        seq: u32::MAX,
+        answer: whole.clone(),
+    });
+    assert!((10_000..100_000).contains(&frame.len()), "{}", frame.len());
 }
 
 #[test]
@@ -823,7 +912,7 @@ fn a_hero_s_cast_targets_are_the_engines_for_the_asking_player() {
 
 #[test]
 fn an_ally_s_hero_goes_with_what_its_screen_shows_alone() {
-    // E24 M7 T9 (v163, TWN-VEW-009): a garrison hero with its screen's facts, without the levels
+    // E24 M7 T9 (v164, TWN-VEW-009): a garrison hero with its screen's facts, without the levels
     // last offered, the base primary skills and the spells its details hold; a visitor with none.
     let artifact = |raw, spell| h3_heroes::ArtifactInstance {
         artifact: h3_content::ArtifactTypeId::from_raw(raw),

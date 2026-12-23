@@ -13,8 +13,8 @@ use alloc::string::String;
 use serde::{Deserialize, Serialize};
 
 use super::{
-    Amount, ArmySlot, ArmyStack, Artifact, ArtifactPlace, DaySpells, DefeatReason, Formation,
-    GameResult, HireSeen, HireTarget, MarketSeen, Month, Score, UniversitySeen, Week,
+    Amount, ArmySlot, ArmyStack, Artifact, ArtifactPlace, DaySpells, DefeatReason, EndTown,
+    Formation, GameResult, HireSeen, HireTarget, MarketSeen, Month, Score, UniversitySeen, Week,
 };
 use super::{
     GarrisonStack, GuildPart, HiredPart, MeetingPart, OfferLevels, Pos, PrimarySkill, QuickFacts,
@@ -414,8 +414,11 @@ pub enum GameEvent {
     GameOver {
         result: GameResult,
         /// The viewer's score (GAM-SCO-001, -002; v100, E10 T10c): its own, which the session
-        /// adds to its projection (`map::game::scored`); none for a viewer without one.
+        /// adds to its projection (`map::game::ended`); none for a viewer without one.
         score: Option<Score>,
+        /// The town whose capture or loss it is, where the end's box names it to the viewer (v163,
+        /// E24 M8 T10): the session's as the score.
+        town: Option<EndTown>,
     },
     // E10 T6a (v94): a human player's colour handed to the computer (GAM-END-008, public).
     PlayerHandedOver {
@@ -675,13 +678,21 @@ pub enum AdventureEvent {
     },
     /// E24 M5 T11b (v104; SRV-Q26 (c)): a hero came into the viewer's sight, told just before
     /// the step, jump or garrison exit that brings it there: what the viewer sees of it, its
-    /// type (none where the game's store holds no details), owner, tile and boat's type.
+    /// type (none where the game's store holds no details), owner, tile and boat's type; since
+    /// v163 (E24 M8 T10) the way it faces there.
     HeroSighted {
         hero: u16,
         hero_type: Option<u16>,
         owner: u8,
         pos: Pos,
         boat: Option<u8>,
+        facing: u8,
+    },
+    /// E24 M8 T10 (v163; ADV-MOV-017): a hero in the viewer's sight turned without a step, toward
+    /// what it visits from beside, before that visit; the way it faces, eight from up, clockwise.
+    HeroTurned {
+        hero: u16,
+        facing: u8,
     },
     // E09 T80a (v118): an Obelisk's visit told to the visitor's team, `first` when it marked it.
     ObeliskVisited {

@@ -36,12 +36,12 @@ use alloc::vec::Vec;
 
 use super::{
     Adventure, AdventureEvent, AdventureReveal, Amount, ArmyRef, ArmySlot, ArmyStack, ArmyTold,
-    Artifact, ArtifactPlace, Boat, Bonuses, DaySpells, Decision, Defeat, DetailsTold, FactsTold,
-    GameEvent, GameObservation, GameReveal, Garrison, GarrisonHero, GarrisonStack, Guards,
-    HeroChange, HeroDetails, HeroInfo, HeroQuickView, HiredPart, Known, KnownObject, KnownPart,
-    LevelUp, LostView, MapGarrison, MapHero, MeetingPart, Monster, Object, ObjectRef, OfferLevels,
-    OwnMapHero, Pictures, Pos, PrimarySkill, QuestLogEntry, RevealedArea, RevealedView, SkillLevel,
-    TavernHero, TavernPart, Tile, TilePicture, Town, TownOwnerFacts,
+    Artifact, ArtifactPlace, Boat, Bonuses, DIRECTIONS, DaySpells, Decision, Defeat, DetailsTold,
+    FactsTold, GameEvent, GameObservation, GameReveal, Garrison, GarrisonHero, GarrisonStack,
+    Guards, HeroChange, HeroDetails, HeroInfo, HeroQuickView, HiredPart, Known, KnownObject,
+    KnownPart, LevelUp, LostView, MapGarrison, MapHero, MeetingPart, Monster, Object, ObjectRef,
+    OfferLevels, OwnMapHero, Pictures, Pos, PrimarySkill, QuestLogEntry, RevealedArea,
+    RevealedView, SkillLevel, TavernHero, TavernPart, Tile, TilePicture, Town, TownOwnerFacts,
 };
 use crate::wire::WireU64;
 
@@ -52,6 +52,9 @@ const ONE_TILE: u64 = 1;
 /// A built boat's facing, the map's boats' (`h3_adventure::AdventureEventKind::BoatBuilt`,
 /// ADV-SHY-003; a made one's, `BoatCreated`, ADV-SPL-003).
 const BUILT_FACING: u8 = 2;
+
+/// The way a hero faces when it joins the map, right (`h3_adventure::HERO_FACING`, ADV-MOV-017).
+const HERO_FACING: u8 = 2;
 
 /// The columns and rows of an object's masks ([`Object::blocked`]).
 const MASK_COLUMNS: u16 = 8;
@@ -435,6 +438,7 @@ impl GameObservation {
                         owner: player,
                         pos,
                         boat: None,
+                        facing: HERO_FACING,
                         own: None,
                     },
                     hero_type,
@@ -475,6 +479,7 @@ impl GameObservation {
                         owner: player,
                         pos,
                         boat: None,
+                        facing: HERO_FACING,
                         own: None,
                     },
                     hero_type,
@@ -577,10 +582,16 @@ impl GameObservation {
             }
             // E10 T4 (v92, GAM-END-007): the result; the check that ended the game ended the
             // acting players' turns and dropped every open decision without their events.
-            // E10 T10c (v100, GAM-SCO-001, -002): the viewer's score with it.
-            GameEvent::GameOver { result, score } => {
+            // E10 T10c (v100, GAM-SCO-001, -002): the viewer's score with it; E24 M8 T10 (v163):
+            // the town it names.
+            GameEvent::GameOver {
+                result,
+                score,
+                ref town,
+            } => {
                 self.result = Some(result);
                 self.score = score;
+                self.end_town.clone_from(town);
                 self.players.iter_mut().for_each(|view| view.acting = false);
                 let decision = self.decision.take();
                 self.forget_met(decision.as_ref());
@@ -611,21 +622,21 @@ impl GameObservation {
             // the mover's movement points come as `MovementChanged`, the command's last events
             // (a step's points, v112, F5, are for a client's walk as it goes: the command's own
             // tell is the view's).
+            // It faces its step's way (v163, ADV-MOV-017); one come into sight faces it already.
             AdventureEvent::HeroStepped {
                 hero,
-                from: _,
+                from,
                 to,
                 points: _,
-            }
-            | AdventureEvent::HeroTeleported { hero, from: _, to } => match to {
-                Some(to) => {
-                    if let Some(seen) = self.adventure.hero_mut(hero) {
-                        seen.pos = to;
-                    }
+            } => {
+                self.hero_at(hero, to);
+                let facing = from.zip(to).and_then(|(from, to)| step_facing(from, to));
+                if let Some((seen, facing)) = self.adventure.hero_mut(hero).zip(facing) {
+                    seen.facing = facing;
                 }
-                // It went out of sight.
-                None => self.remove_hero(hero),
-            },
+            }
+            // A jump keeps the way it faced.
+            AdventureEvent::HeroTeleported { hero, from: _, to } => self.hero_at(hero, to),
             // E24 M5 T11b (v104; SRV-Q26 (c)): a hero came into sight, told just before the
             // step, jump or garrison exit that brings it there: its view and its type, each put
             // in its place in id order as a reveal's heroes are.
@@ -635,12 +646,14 @@ impl GameObservation {
                 owner,
                 pos,
                 boat,
+                facing,
             } => {
                 let seen = MapHero {
                     id: hero,
                     owner,
                     pos,
                     boat,
+                    facing,
                     own: None,
                 };
                 put(&mut self.adventure.heroes, seen, |seen| seen.id);
@@ -654,6 +667,12 @@ impl GameObservation {
                         facts: None,
                     };
                     put(&mut self.heroes, info, |info| info.id);
+                }
+            }
+            // E24 M8 T10 (v163, ADV-MOV-017): turned toward what it visits from beside.
+            AdventureEvent::HeroTurned { hero, facing } => {
+                if let Some(seen) = self.adventure.hero_mut(hero) {
+                    seen.facing = facing;
                 }
             }
             AdventureEvent::ObjectRemoved {
@@ -700,7 +719,8 @@ impl GameObservation {
                 }
             }
             // The owner moves its own view back onto the map; another viewer is told a hero
-            // coming into sight (`HeroSighted` then `HeroStepped`, SRV-Q26 (c), E24 M5 T11b).
+            // coming into sight (`HeroSighted`, then `HeroStepped`, or this one by name for an
+            // ally since v163; SRV-Q26 (c), E24 M5 T11b, E24 M8 T10).
             AdventureEvent::GarrisonLeft { hero, town: _, pos } => {
                 let held = &mut self.adventure.garrison_heroes;
                 if let Some(at) = held.iter().position(|g| g.id == hero) {
@@ -710,6 +730,7 @@ impl GameObservation {
                         owner: self.adventure.viewer,
                         pos,
                         boat: None,
+                        facing: HERO_FACING,
                         own: Some(own),
                     };
                     let heroes = &mut self.adventure.heroes;
@@ -1200,6 +1221,18 @@ impl GameObservation {
         self.heroes.retain(|info| info.id != hero);
     }
 
+    /// `hero` stands on `to` now, or went out of the viewer's sight.
+    fn hero_at(&mut self, hero: u16, to: Option<Pos>) {
+        match to {
+            Some(to) => {
+                if let Some(seen) = self.adventure.hero_mut(hero) {
+                    seen.pos = to;
+                }
+            }
+            None => self.remove_hero(hero),
+        }
+    }
+
     /// A hired hero came onto the map (E09 T38a1, TWN-TAV-003): `seen` with its type among the
     /// heroes, in id order; with `view`, the owner's tavern slot's view it was hired from, the
     /// owner's own view of it (its army, formation and tactics flag, its details but what its
@@ -1491,6 +1524,16 @@ fn set_slot(army: &mut Vec<ArmyStack>, slot: u8, stack: Option<ArmyStack>) {
         let at = army.partition_point(|held| held.slot < slot);
         army.insert(at, ArmyStack { slot, ..stack });
     }
+}
+
+/// The way a step from `from` to its neighbour `to` faces (ADV-MOV-017), an index into
+/// [`DIRECTIONS`]; none for no step.
+fn step_facing(from: Pos, to: Pos) -> Option<u8> {
+    let after = |at: u16, step: i8| i32::from(at) + i32::from(step);
+    (0_u8..)
+        .zip(DIRECTIONS)
+        .find(|&(_, (x, y))| (after(from.x, x), after(from.y, y)) == (to.x.into(), to.y.into()))
+        .map(|(facing, _)| facing)
 }
 
 /// Puts `item` into `list`, ordered by `key`: in its place, or in place of the one with its key.

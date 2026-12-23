@@ -13,7 +13,7 @@ use h3_pack_battle::OptionEntry;
 use h3_protocol::wire::{ClientMessage, GameOption, OptionValue, PackRef, Seat, ServerMessage};
 
 use super::whole::{map_listed, next, started_with};
-use super::whole_end::{archived, ends, goal_map, golden, verifies};
+use super::whole_end::{archived, ends, goal_map, goal_maps, golden, verifies};
 use super::{GAME_TIME, config, fast, fetched_replay, greeted, play, replay_file, root};
 use crate::config::{BotSeat, Config, Content, MapOffer, Offer};
 use crate::{game, start, whole};
@@ -190,7 +190,7 @@ async fn a_whole_game_on_a_ranking_and_an_option_ends_and_its_replay_verifies() 
     assert_eq!(replay.header.options.len(), 1);
     assert_eq!(verifies(&file, &config), 1);
     // `h3-server record` plays it on its header's setup too.
-    let maps = root().join("fixtures/maps");
+    let maps = goal_maps();
     assert!(crate::record::record_replay(&file, &packs, &maps, game).is_ok());
     a.close().await;
     b.close().await;

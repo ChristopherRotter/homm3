@@ -9,7 +9,7 @@
 //!   viewing player in a hot seat; [`GameSeat::receive_other`] the other's). The record shown is
 //!   the first player's, the other player's turns, acceptances and refusals read into it in their
 //!   place, so each turn is the acting side's, its command sent as that side's player's
-//!   ([`ToHost`]'s `side`), its queries asked for that side; the turn's own view (its hero's
+//!   ([`ToHost`]'s `side`), its targets asked for that side; the turn's own view (its hero's
 //!   spell book) is that side's player's opening ([`Remote::turn_opening`]). Both sides are human
 //!   here ([`Remote::humans`]): the panel in the acting side's colours, Auto Combat disabled,
 //!   Surrender and Retreat by the acting side's rights, the winner's result window alone.
@@ -27,9 +27,9 @@
 //! - **Out:** what the battle sends goes to the host ([`GameSeat::take_outgoing`]): its human
 //!   side's commands, as the side's player's `GameCommand::Battle` numbered by the seat (the host
 //!   plays each as that player's with its number, which the game's answer echoes), and each turn's
-//!   queries of its casts' targets, which the host answers ([`GameSeat::answer`]: an in-process
-//!   host from its battle's state, `h3_protocol::map::query`; the whole game's protocol has no
-//!   query yet). A turn is played once every query it asked was answered, as a server's seat's.
+//!   question of its casts' targets (one a turn since E24 M8 T10, MCL-Q171 (b):
+//!   [`ToHost::Targets`]), which the host answers ([`GameSeat::answer`]: its game's
+//!   `GameQuery::BattleTargets`). A turn is played once it is answered, as a server's seat's.
 //! - **Auto Combat** (E24 M5 T6d, `CLT-STUB-4` lifted; the map client lane's design §5.36): the
 //!   battle's switch on a seat of one human ([`Remote::takes_auto`]) hands each turn Auto Combat
 //!   plays to the host as the turn starts ([`Remote::auto`], [`ToHost::Auto`]): the host, which
@@ -41,15 +41,13 @@
 //! - **Waiting:** none. The host's loop hands the messages over and takes what goes out between
 //!   the element's passes; the battle takes what came at each pass ([`Remote::poll`]).
 //!
-//! An adapter beside the window's battle. *Provisional*: the names, the queries the host
-//! answers, the seat's own numbers (from 1, its commands' and its queries' one sequence), the
+//! An adapter beside the window's battle. *Provisional*: the names, the question the host
+//! answers, the seat's own numbers (from 1, its commands' and its questions' one sequence), the
 //! battle followed (the last to open in what the host hands over until it is loaded, then that
 //! one: E17 M7 T4, an agent decision; T3b2's followed the first).
 
-use std::collections::BTreeMap;
-
-use h3_protocol::wire::game::{GameCommand, GameRecordHeader};
-use h3_protocol::wire::{Command, Observation, Query, Seat, ServerMessage, Side, Target};
+use h3_protocol::wire::game::{GameCommand, GameRecordHeader, SpellTargets};
+use h3_protocol::wire::{Command, Observation, Seat, ServerMessage, Side, Target};
 use h3_view::game_record::{Battles, GameBattle, InGame};
 use h3_view::record::Record;
 
@@ -71,13 +69,12 @@ pub enum ToHost {
         /// humans: E24 M5 T6c).
         side: Side,
     },
-    /// The targets the game's rules allow the battle side `side` for `query` now, which the host
-    /// answers with [`GameSeat::answer`] and `seq`.
-    Query {
+    /// Every target the game's rules allow the battle side `side`'s turn now (its hero's castable
+    /// spells' and its active stack's own cast's; one question a turn since E24 M8 T10, MCL-Q171
+    /// (b): `GameQuery::BattleTargets`), which the host answers with [`GameSeat::answer`] and `seq`.
+    Targets {
         /// The seat's number of it.
         seq: u32,
-        /// What is asked.
-        query: Query,
         /// The battle side whose turn it is ([`ToHost::Command`]'s).
         side: Side,
     },
@@ -120,18 +117,16 @@ pub struct GameSeat {
     other: Option<Battles>,
     /// The side of the last turn read: the other human's after its `GameTurn`, else the player's.
     other_acts: bool,
-    /// The seat's last number given (its commands' and queries' one sequence).
+    /// The seat's last number given (its commands' and questions' one sequence).
     seq: u32,
     /// What waits for the host.
     outgoing: Vec<ToHost>,
     /// A command was sent for the turn and not answered yet: its number.
     asked: Option<u32>,
-    /// The turn the queries were asked for (the battle record's length then), and each query's
-    /// spell (none: the active stack's own cast) with its number.
-    queried: Option<usize>,
-    queries: Vec<(Option<u16>, u32)>,
-    /// The host's answers, by the query's number.
-    answers: BTreeMap<u32, Vec<Target>>,
+    /// The turn the targets were asked for (the battle record's length then), the question's number
+    /// and the host's answer once it came.
+    queried: Option<(usize, u32)>,
+    targets: Option<TurnTargets>,
     /// The battle record's length at the last poll.
     polled: usize,
     /// The battle loaded ([`GameSeat::follow`]), by the order they opened from 0: the seat stays
@@ -143,6 +138,8 @@ pub struct GameSeat {
     /// Auto Combat's question or offer the host asked for the request sent last (E24 M5 T6d),
     /// waiting for the human's answer.
     question: Option<Question>,
+    /// The other side's player left the game in the battle ([`GameSeat::leaves`]).
+    left: bool,
 }
 
 impl GameSeat {
@@ -158,13 +155,13 @@ impl GameSeat {
             outgoing: Vec::new(),
             asked: None,
             queried: None,
-            queries: Vec::new(),
-            answers: BTreeMap::new(),
+            targets: None,
             polled: 0,
             follows: None,
             other_follows: None,
             closed: false,
             question: None,
+            left: false,
         }
     }
 
@@ -255,6 +252,16 @@ impl GameSeat {
         }
     }
 
+    /// The player of `colour` left the game (E24 M8 T10), in its place among the messages: while
+    /// the battle followed is open and the other side is that player's, its side retreats (the
+    /// host's game ends the battle so), which the battle tells ([`Remote::left`]).
+    pub fn leaves(&mut self, colour: u8) {
+        let own = usize::from(self.seat() == Seat::Defender);
+        let first = self.record().and_then(Record::first_snapshot);
+        let other = first.and_then(|o| o.sides.get(1 - own)?.colour);
+        self.left |= other == Some(colour) && !self.over();
+    }
+
     /// The question or offer the host's game has open for the player's turn, which another seat of
     /// the battle asked for (E24 M8 T8a: a client that took the seat up inside its battle finds it
     /// open): waits for the human's answer ([`Remote::reply`]) as one this seat asked for; nothing
@@ -318,11 +325,11 @@ impl GameSeat {
         core::mem::take(&mut self.outgoing)
     }
 
-    /// The host's answer to the query numbered `seq`: the `targets` the game's rules allow. An
-    /// answer to no query of the turn's is dropped.
-    pub fn answer(&mut self, seq: u32, targets: Vec<Target>) {
-        if self.queries.iter().any(|&(_, s)| s == seq) {
-            self.answers.insert(seq, targets);
+    /// The host's answer to the question numbered `seq` ([`ToHost::Targets`]): the `targets` the
+    /// game's rules allow. An answer to another than the turn's is dropped.
+    pub fn answer(&mut self, seq: u32, targets: TurnTargets) {
+        if self.queried.is_some_and(|(_, asked)| asked == seq) {
+            self.targets = Some(targets);
         }
     }
 
@@ -332,36 +339,36 @@ impl GameSeat {
         self.seq
     }
 
-    /// Asks the host for the targets of the turn's casts once per turn: each spell the hero may
-    /// cast, and the active stack's own cast (as a server's seat asks the server's rules).
+    /// Asks the host for the targets of the turn's casts once per turn, in one question (E24 M8 T10).
     fn ask_targets(&mut self) {
         let Some(record) = self.record() else {
             return;
         };
-        let Some((_, castable)) = h3_view::remote::turn(record) else {
+        if h3_view::remote::turn(record).is_none() {
             return;
-        };
+        }
         let len = record.messages.len();
         let start = (record.messages.iter())
             .rposition(|m| matches!(m, ServerMessage::YourTurn { .. }))
             .unwrap_or(len);
-        if self.queried.is_some_and(|q| q > start) {
+        if self.queried.is_some_and(|(q, _)| q > start) {
             return;
         }
-        let asks: Vec<_> = (castable.iter())
-            .map(|&spell| (Some(spell), Query::CastTargets { spell }))
-            .chain(core::iter::once((None, Query::CreatureCastTargets {})))
-            .collect();
-        self.queries.clear();
-        self.answers.clear();
+        self.targets = None;
         let side = self.acting_side();
-        for (spell, query) in asks {
-            let seq = self.next_seq();
-            self.outgoing.push(ToHost::Query { seq, query, side });
-            self.queries.push((spell, seq));
-        }
-        self.queried = Some(len);
+        let seq = self.next_seq();
+        self.outgoing.push(ToHost::Targets { seq, side });
+        self.queried = Some((len, seq));
     }
+}
+
+/// A battle turn's targets (`GameAnswer::BattleTargets`; E24 M8 T10).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct TurnTargets {
+    /// Those of each spell the side's hero may cast.
+    pub spells: Vec<SpellTargets>,
+    /// Those of the active stack's own cast.
+    pub creature: Vec<Target>,
 }
 
 /// Whether `message` is a turn of a battle's (a `GameTurn` with a battle command).
@@ -371,7 +378,7 @@ fn battle_turn(message: &ServerMessage) -> bool {
 }
 
 impl Remote for GameSeat {
-    /// Whether the battle's record grew since the last poll; the turn's queries go out then.
+    /// Whether the battle's record grew since the last poll; the turn's question goes out then.
     fn poll(&mut self, _now: u64) -> Result<bool, String> {
         let len = self.record().map_or(0, |r| r.messages.len());
         let grew = len > self.polled;
@@ -387,16 +394,21 @@ impl Remote for GameSeat {
     /// The battle's turn the game asks the player to play, once every target the turn asked for
     /// came, while no command is sent for it.
     fn turn(&self) -> Option<(&[Command], &[u16])> {
-        if self.asked.is_some() || self.queried.is_none() {
+        if self.asked.is_some() || self.targets.is_none() {
             return None;
         }
-        let answered = (self.queries.iter()).all(|(_, seq)| self.answers.contains_key(seq));
-        h3_view::remote::turn(self.record()?).filter(|_| answered)
+        h3_view::remote::turn(self.record()?)
     }
 
     fn targets(&self, spell: Option<u16>) -> Option<&[Target]> {
-        let &(_, seq) = self.queries.iter().find(|(s, _)| *s == spell)?;
-        self.answers.get(&seq).map(Vec::as_slice)
+        let targets = self.targets.as_ref()?;
+        match spell {
+            Some(spell) => {
+                let found = targets.spells.iter().find(|t| t.spell == spell)?;
+                Some(&found.targets)
+            }
+            None => Some(&targets.creature),
+        }
     }
 
     fn send(&mut self, command: Command) -> Result<(), String> {
@@ -434,6 +446,10 @@ impl Remote for GameSeat {
 
     fn question(&self) -> Option<Question> {
         self.question
+    }
+
+    fn left(&self) -> bool {
+        self.left
     }
 
     /// The human's answer to the question or offer waiting ([`ToHost::Answer`]), which waits for

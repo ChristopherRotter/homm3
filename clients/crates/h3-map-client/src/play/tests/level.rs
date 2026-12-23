@@ -23,6 +23,7 @@ use crate::window::{Ended, Session as _};
 /// The host's clock of these tests: a minute's turns and a minute's level-ups.
 const CLOCK: Clock = Clock {
     turn_ms: Some(60_000),
+    begin_ms: None,
     level_up_ms: Some(60_000),
     ..Clock::UNLIMITED
 };

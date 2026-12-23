@@ -180,6 +180,7 @@ fn a_walker_boards_an_empty_boat_and_its_walk_ends_there() {
                 owner: RED,
                 pos: p(3, 2),
                 boat: None,
+                facing: 2,
             },
             seen_by: Viewers::NONE.with(PlayerId::new(1)),
         }
@@ -692,6 +693,7 @@ fn a_landing_into_another_player_s_sight_shows_the_hero_on_land() {
                 owner: RED,
                 pos: p(5, 6),
                 boat: None,
+                facing: 5,
             },
             seen_by: blue,
         }

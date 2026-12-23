@@ -8,12 +8,13 @@
 //! since v125 (E09 T81b1) the player's puzzle map (`h3_game::puzzle`, [`Puzzle`]), since v139
 //! (E09 T90a) a town screen's facts (`h3_game::town_screen`, [`TownScreen`]; since v158, E24 M7
 //! R6, its bars' stacks' upgrades, [`UpgradeOffer`]; since v159, MCL-Q315, its Artifact Merchants,
-//! [`Merchants`]; since v163, E24 M7 T9, an ally's heroes there, [`AllyHero`]), since v144 (E12
+//! [`Merchants`]; since v164, E24 M7 T9, an ally's heroes there, [`AllyHero`]), since v144 (E12
 //! T31) what Visions shows of a wandering monster by a hero (`h3_game::monster_glance`,
 //! [`MonsterGlance`]), since v145 (E24 M6 T5f2) a cast's targets
 //! (`h3_game::legal_cast_targets`, `h3_game::cast_target_refusal`) and since v149 (E24 M6 T6c1a)
 //! the tavern's rumour (`h3_game::rumour`, [`Rumour`]); since v161 what a screen shows while its
-//! player holds an artifact (`h3_game::held_artifact`, [`Held`]).
+//! player holds an artifact (`h3_game::held_artifact`, [`Held`]); since v163 (E24 M8 T10, MCL-Q171
+//! (b)) a battle turn's targets whole ([`GameQuery::BattleTargets`]).
 //!
 //! A hero's moves travel as a path tree ([`Moves`]): each tile it can reach today with the points
 //! it would have left there, and the path to it as its node's chain of steps, the paths' common
@@ -57,6 +58,11 @@ pub enum GameQuery {
         /// The question.
         query: Query,
     },
+    /// Every target of the player's battle turn (E24 M8 T10, v163; MCL-Q171 (b)): what
+    /// [`Query::CastTargets`] answers for each spell its hero may cast now and
+    /// [`Query::CreatureCastTargets`] for its active stack, in one message, so that a hero with
+    /// many spells does not wait on a message each.
+    BattleTargets,
     /// The Thieves' Guild the player may open now (`h3_game::thieves_guild`; TWN-TAV-007, v74).
     ThievesGuild,
     /// The player's hero `hero`'s route to `to`, past today's reach (`h3_game::legal_route`;
@@ -73,7 +79,7 @@ pub enum GameQuery {
     Puzzle,
     /// The spells in the book of the player's hero `hero`, each at its mastery and cost on the
     /// ground under the hero (`h3_game::GameState::book_spells`; GAM-SPL-002, v135): asked as the
-    /// book opens on the map (E24 M6 T5b), at any time; since v163 also of an ally's garrison
+    /// book opens on the map (E24 M6 T5b), at any time; since v164 also of an ally's garrison
     /// hero whose screen its town's visit opens ([`AllySeen::Held`], TWN-VEW-009).
     Book {
         /// The hero.
@@ -151,6 +157,14 @@ pub enum GameAnswer {
         /// without a battle of the player's.
         targets: Vec<Target>,
     },
+    /// A battle turn's targets (v163), at most `h3_battle::MAX_CAST_TARGETS` a spell.
+    BattleTargets {
+        /// Those of each spell the hero may cast now, in the spells' order (`GameTurn`'s
+        /// `castable`): none without a battle of the player's whose side is to act.
+        spells: Vec<SpellTargets>,
+        /// Those of the active stack's own cast.
+        creature: Vec<Target>,
+    },
     /// The Thieves' Guild (v74).
     ThievesGuild {
         /// The guild at the player's level: none outside its turn, or without a town with a
@@ -179,7 +193,7 @@ pub enum GameAnswer {
         /// The hero asked about.
         hero: u16,
         /// Its book's spells in spell order; none for a hero not the player's on the map or in a
-        /// garrison of its towns, nor (since v163) an ally's garrison hero whose
+        /// garrison of its towns, nor (since v164) an ally's garrison hero whose
         /// town a hero of the player's visits (`h3_game::GameState::book_spells`).
         spells: Option<Vec<BookSpell>>,
     },
@@ -282,6 +296,16 @@ pub enum HeldRefusal {
     Full,
     /// It carries no such artifact: a war machine.
     Large,
+}
+
+/// A spell's targets in a battle turn (E24 M8 T10, v163; [`GameAnswer::BattleTargets`]).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SpellTargets {
+    /// The spell, by handle.
+    pub spell: u16,
+    /// Where its hero may cast it now, as a battle's `QueryResult` gives them.
+    pub targets: Vec<Target>,
 }
 
 /// The tavern's rumour (E24 M6 T6c1a, v149; GAM-RUM-001 to -005; `h3_game::Rumour`): its kind and
@@ -673,7 +697,7 @@ fn unpack(step: u32) -> (usize, usize) {
 /// What a town's screen shows beside the town's view (E09 T90a, v139; TWN-VEW-008,
 /// `h3_game::TownScreenView`; MCL-Q300, MCL-Q303): never kept or told, asked. The three arrays are
 /// vectors so that a town tree of another length (E18) moves no wire. Since v158 (E24 M7 R6) the
-/// bars' stacks' upgrades, since v159 the Artifact Merchants, since v163 an ally's heroes there.
+/// bars' stacks' upgrades, since v159 the Artifact Merchants, since v164 an ally's heroes there.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TownScreen {
@@ -699,13 +723,13 @@ pub struct TownScreen {
     /// TWN-MKT-004, `h3_game::MerchantsView`), on any turn: none without the player's visitor there
     /// or without the merchants standing.
     pub merchants: Option<Merchants>,
-    /// An ally's heroes at the town as the bars and their dialogs show them (v163, E24 M7 T9;
+    /// An ally's heroes at the town as the bars and their dialogs show them (v164, E24 M7 T9;
     /// TWN-VEW-009, `h3_game::AllyHeroView`): the garrison hero, then the visitor; none of the
     /// player's own.
     pub allies: Vec<AllyHero>,
 }
 
-/// An ally's hero at a town whose screen the player may open (E24 M7 T9, v163; TWN-VEW-009,
+/// An ally's hero at a town whose screen the player may open (E24 M7 T9, v164; TWN-VEW-009,
 /// `h3_game::AllyHeroView`): what the original's town screen shows of it and nothing else, told at
 /// the ask alone.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -721,7 +745,7 @@ pub struct AllyHero {
     pub seen: AllySeen,
 }
 
-/// What a town's screen shows of an ally's hero beside its army, by its bar (v163;
+/// What a town's screen shows of an ally's hero beside its army, by its bar (v164;
 /// `h3_game::AllySeen`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

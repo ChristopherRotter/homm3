@@ -139,6 +139,7 @@ mod draws;
 mod dwellings;
 mod economy;
 mod events;
+mod facings;
 mod factory;
 mod flags;
 mod freed;
@@ -184,6 +185,7 @@ pub use draws::Resolved;
 use dwellings::{Camp, DwellingWeek};
 pub use dwellings::{HirePurchase, hire_price};
 pub use economy::Weekly;
+pub use facings::HERO_FACING;
 use flags::Flags;
 pub use hill_fort::{HillFortRow, HillFortUpgrade};
 pub use markets::{
@@ -1699,7 +1701,9 @@ pub struct AdventureState {
     /// increment 12's design note §12, ADR-0016 point 3: the hero on the map's, not its details'),
     /// by hero id: none until a visit gives a hero one, then one block the forks share (a write
     /// copies it), so a fork costs a pointer, not two lists a hero (`bench-check`'s forks: +11 to
-    /// +15 % with them on `HeroOnMap`, E08 T115a's log).
+    /// +15 % with them on `HeroOnMap`, E08 T115a's log). Since E24 M8 T10 the facings of those
+    /// that do not face right in the same block ([`Self::facing`], ADV-MOV-017), which a step
+    /// that turns a hero writes.
     visited: Option<Arc<HeldMarks>>,
     /// The dwellings' week by dwelling index (ADV-DWL-002, ADV-DWL-003, E08 T94b; increment 10's
     /// design note §6; ADR-0016 point 1): each dwelling's counts and guards as they stand. **None
@@ -2525,8 +2529,9 @@ impl AdventureState {
     /// step, `lands`, shows it on land, its boat left on the water, ADV-SEA-003, which a viewer of
     /// the land alone is not told, ADV-FOG-008), then its `HeroStepped`, seen by the players that
     /// see the hero on either of its tiles, with the points left after the step to its owner
-    /// alone (MCL-Q39 (a)). The hero's tile and points are its caller's to set.
-    // rule: ADV-FOG-003, ADV-FOG-004, ADV-FOG-005
+    /// alone (MCL-Q39 (a)). The hero faces the step's way first (`hero_move_step` 0x480946). Its
+    /// tile and points are its caller's to set.
+    // rule: ADV-FOG-003, ADV-FOG-004, ADV-FOG-005, ADV-MOV-017
     #[inline]
     pub(crate) fn tell_step<S: Sink>(
         &mut self,
@@ -2537,6 +2542,7 @@ impl AdventureState {
         (points, lands): (u32, bool),
         sink: &mut S,
     ) {
+        self.face(id, (from, to));
         reveal(&mut self.explored[self.map.layer(player)], to, radius);
         let (seen_from, seen_to) = (
             self.viewers(core, player, from),
@@ -2621,6 +2627,10 @@ impl AdventureState {
                 landing,
             } => (visit, guard, landing),
         };
+        // A step toward what is visited from beside is not taken, the hero turned to it.
+        if let Some(&beside) = path.get(walked) {
+            self.turn_to(core, index, beside, sink);
+        }
         // On a guarded tile the guard visits first and the tile's own object waits for it
         // (ADV-MON-006, E08 T103d, decision 279: the original's step tests the guard, 0x48169D,
         // and its walk visits the object after it, 0x4080E9; batch E11's E11-19, E11c's E11-21
@@ -2673,6 +2683,23 @@ impl AdventureState {
         // hero, a boat or a coast too (0x4080E9), and the scenario's tests follow the visit.
         outcome.moments.visit = visit.map(|_| id);
         outcome
+    }
+
+    /// The hero at `index` turned to `beside`, a neighbour of its tile it visits without stepping
+    /// onto it (ADV-MOV-017: the original's step turns the hero before it asks what stands there,
+    /// `hero_move_step` 0x480946): told to the players that see it when it faces another way than
+    /// before ([`AdventureEventKind::HeroTurned`]).
+    // rule: ADV-MOV-017
+    fn turn_to<S: Sink>(&mut self, core: &Ruleset, index: usize, beside: Pos, sink: &mut S) {
+        let hero = &self.heroes[index];
+        let (id, owner, pos) = (hero.id, hero.owner, hero.pos);
+        if self.face(id, (pos, beside)) {
+            let facing = self.facing(id);
+            sink.emit(AdventureEvent {
+                kind: AdventureEventKind::HeroTurned { hero: id, facing },
+                seen_by: self.viewers(core, owner, pos),
+            });
+        }
     }
 
     /// The monster that guards `pos`, by object index (an added one's too), if one does
@@ -3004,6 +3031,7 @@ impl AdventureState {
         leave_list(&mut self.heroes, &mut hero);
         let id = hero.id;
         self.leave_marks(id);
+        self.face_right(id);
         let seen_by = self.viewers(core, hero.owner, hero.pos);
         sink.emit(AdventureEvent {
             kind: AdventureEventKind::HeroRemoved {
@@ -4172,7 +4200,8 @@ impl CanonicalHash for AdventureState {
     /// `merchants.rs`' `hash_merchants`); since v32 the towns' sea points, each player's (`town`'s
     /// `sea.rs`' `hash_town_sea`); since v33 the Obelisks' marks in the flags after the kind marks
     /// and, last, the Grail's place, 0 for none or 1, its tile and whether it lies buried
-    /// (`town`'s `grail.rs`' `hash_grail`); since v34 the static map's quests in the objects'
+    /// (`town`'s `grail.rs`' `hash_grail`); the heroes' facings are left out (`facings.rs`:
+    /// drawn, read by no rule); since v34 the static map's quests in the objects'
     /// contents ([`Holds`]' tag 12) and, last, the quests' block (`quests.rs`' `hash_quests`).
     fn hash_into(&self, h: &mut StateHasher) {
         h.write_u32(ADVENTURE_STATE_HASH_VERSION);

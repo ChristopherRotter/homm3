@@ -17,8 +17,8 @@ use h3_map_view::finds::{CREST, Told};
 use h3_map_view::situation::Situation;
 use h3_protocol::map::game::observe;
 use h3_protocol::wire::game::{
-    Conditions, Defeat, DefeatReason, EndReason, GameEvent, GameObservation, GameResult, Goal,
-    GoalKind, HeroLook, ListedName, Loss, LossKind, Player, Score, TypeLook, Victory,
+    Conditions, Defeat, DefeatReason, EndReason, EndTown, GameEvent, GameObservation, GameResult,
+    Goal, GoalKind, HeroLook, ListedName, Loss, LossKind, Player, Score, TypeLook, Victory,
 };
 use h3_ui::text::Catalogue;
 use h3_ui::text::pack::Pack;
@@ -373,6 +373,14 @@ fn a_conquest_the_time_and_no_human_left() {
     assert_eq!(end(&view, 0, false, alone), ("-".into(), false));
 }
 
+/// A town of the map's own name, as the end tells it.
+fn own() -> EndTown {
+    EndTown {
+        name: "Own".into(),
+        listed: None,
+    }
+}
+
 #[test]
 fn a_goal_s_words_for_who_met_it_its_ally_and_an_enemy() {
     let rules = rules();
@@ -380,9 +388,13 @@ fn a_goal_s_words_for_who_met_it_its_ally_and_an_enemy() {
     let archangel = (0..200).find(|&h| creatures.number(h) == 13).unwrap();
     let mut view = teams();
     let town = view.towns[0].town;
-    view.towns[0].listed = Some(ListedName {
-        faction: 0,
-        index: 3,
+    // Told with the end (E24 M8 T10), whether the viewer ever saw the town or not.
+    view.end_town = Some(EndTown {
+        name: "Its text".into(),
+        listed: Some(ListedName {
+            faction: 0,
+            index: 3,
+        }),
     });
     // Each goal, its kind, and its texts: to who met it, its ally, an enemy; a hot seat's loser.
     let grail = Goal::Grail { town: None };
@@ -534,13 +546,13 @@ fn a_goal_s_words_for_who_met_it_its_ally_and_an_enemy() {
     let blue = met(&view, GoalKind::Grail, 1);
     let one = ("grail.one[Blue]".to_owned(), false);
     assert_eq!(end(&view, 0, true, blue), one);
-    // A town the viewer never saw and a hero without a type have no name; the map's own name.
+    // A town the view does not hold by the map's own name; not told (no server's) and a hero
+    // without a type: no name.
     view.conditions = goal(Goal::Capture { town: 99 });
     let result = met(&view, GoalKind::Capture, 0);
+    view.end_town = None;
     assert_eq!(end(&view, 0, true, result).0, "capture.won[]");
-    view.towns[0].listed = None;
-    view.towns[0].name = "Own".into();
-    view.conditions = goal(Goal::Capture { town });
+    view.end_town = Some(own());
     assert_eq!(end(&view, 0, true, result).0, "capture.won[Own]");
     view.conditions = goal(Goal::Hero { hero_type: None });
     let result = met(&view, GoalKind::Hero, 0);
@@ -561,8 +573,7 @@ fn a_goal_s_words_for_who_met_it_its_ally_and_an_enemy() {
 #[test]
 fn a_special_loss_s_words_for_the_losing_team_alone() {
     let mut view = teams();
-    view.towns[0].listed = None;
-    view.towns[0].name = "Own".into();
+    view.end_town = Some(own());
     let town = view.towns[0].town;
     let lost = |loss, player| GameResult {
         winner: None,

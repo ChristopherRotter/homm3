@@ -14,7 +14,7 @@ use h3_contracts::PlayerId;
 use h3_game::{BonusChoice, FactionChoice, GameSetup, Handicap};
 use h3_protocol::session::ConnId;
 use h3_protocol::session::game::{Clock, CommandBounds, GameOptions, GameSession, Spectators};
-use h3_protocol::setup::{Begun, Bounds, Setup, is_name};
+use h3_protocol::setup::{Begun, Bounds, Setup, is_name, is_player_name};
 use h3_protocol::upload;
 use h3_protocol::wire::game::MapIdentity;
 use h3_protocol::wire::{ClientMessage, GoodbyeReason, Refusal, ServerMessage, WireU64};
@@ -105,7 +105,7 @@ pub(super) fn lobby(
                 Some(Refusal::AlreadyJoined)
             } else if rules != RULES {
                 Some(Refusal::NoSuchRules)
-            } else if !is_name(&name) || !is_name(&player) {
+            } else if !is_name(&name) || !is_player_name(&player) {
                 Some(Refusal::BadName)
             } else if shared.setups.most.is_some_and(|most| open >= most) {
                 Some(Refusal::TooManyGames)

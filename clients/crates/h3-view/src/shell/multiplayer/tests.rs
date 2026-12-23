@@ -48,6 +48,10 @@ pub(crate) fn multiplayer(bugs: Bugs) -> Multiplayer {
             .iter()
             .map(|&(failure, name)| (failure, laid(name, Style::Ok)))
             .collect(),
+        reasons: Reason::ALL
+            .iter()
+            .map(|&(reason, name)| (reason, laid(name, Style::Ok)))
+            .collect(),
         edit_font: font(10, 10),
     };
     Multiplayer::new(layout.multiplayer_dialogs(), texts, bugs)
@@ -696,7 +700,7 @@ fn a_refused_join_shows_the_box_and_stays() {
     // Whatever was held is let go without its click.
     m.moved(CANCEL_AT);
     m.press(CANCEL_AT);
-    assert!(m.told(Told::Failed(Failure::Refused)).changed);
+    assert!(m.told(Told::Refused(None)).changed);
     assert_eq!(m.context(), Context::Question);
     assert!(m.question().is_some() && !m.noticing() && !m.typing() && m.cursor());
     assert_eq!(m.contexts(), [Context::Question]);
@@ -720,9 +724,39 @@ fn a_refused_join_shows_the_box_and_stays() {
     // A key's hold is let go too; no box without its text.
     m.key(None, Some(Command::Dialog(CANCEL)), "Escape");
     m.texts.failures.clear();
-    m.told(Told::Failed(Failure::Refused));
+    m.told(Told::Refused(None));
     assert!(m.question().is_none());
     assert_eq!(m.key_up("Escape"), Did::default());
+}
+
+#[test]
+fn a_join_refused_for_a_reason_shows_a_second_box_with_it() {
+    // E24 M8 T10 (`multiplayer_search` 0x511660): the failure's box, at its OK the reason's, then
+    // the dialog again. A failure told meanwhile takes the boxes' place, its own alone.
+    let text = |m: &Multiplayer| {
+        let labels = m.box_draws("").into_iter().filter_map(|d| match d {
+            Draw::Label { text, .. } if !text.is_empty() => Some(text),
+            _ => None,
+        });
+        labels.collect::<Vec<_>>().join(" ")
+    };
+    let ok = |m: &mut Multiplayer| {
+        m.key(None, Some(Command::Message(message::Key::Ok)), "Return");
+        m.key_up("Return")
+    };
+    let mut m = stage2(Bugs::Fixed, vec![row(4, true)]);
+    m.told(Told::Refused(Some(Reason::Full)));
+    m.told(Told::Opened(None));
+    assert!(text(&m).contains("refused"), "{}", text(&m));
+    assert!(ok(&mut m).changed);
+    assert!(text(&m).contains("full"), "{}", text(&m));
+    assert_eq!(m.context(), Context::Question);
+    assert!(ok(&mut m).changed && m.question().is_none());
+    assert_eq!(buttons(&m), [true, true, true]);
+    m.told(Told::Refused(Some(Reason::Seat)));
+    m.told(Told::Failed(Failure::Connection));
+    assert!(text(&m).contains("connection"), "{}", text(&m));
+    assert!(ok(&mut m).changed && m.question().is_none());
 }
 
 #[test]

@@ -55,7 +55,7 @@ const BATTLE: u32 = 8;
 /// by the recording's `hero` lines (out of the shown human's sight) and the battle at its end:
 /// the recording's winner, Red's hero's level-up (`seat-defend-level`), the hero it takes off
 /// (Red's, or Tan's walking one) and the town or the garrison it flags Tan's.
-fn attacked(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
+pub(super) fn attacked(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
     let entry = DEFENDS.iter().find(|d| d.0 == id).unwrap();
     let (mut start, actions, ms, timeline, _) = seated_by(entry);
     let live = entry.3;
@@ -661,7 +661,10 @@ fn a_network_game_s_attack_without_a_walk_switches_from_the_view() {
     let viewer = start.heroes[start.index.unwrap()].at;
     let defend = Defend {
         moves: Some(0),
-        at: Some(viewer),
+        at: Some(Attacked {
+            at: viewer,
+            hero: true,
+        }),
         ..walk.defends.remove(0)
     };
     let none = Steps {
@@ -845,4 +848,43 @@ fn a_network_game_s_hidden_attack_shows_its_result_over_the_waiting_view() {
     assert_eq!(l.drawn().left, [0]);
     let l = attacked_to(&start, &actions, 8_000);
     assert!(l.ai.is_none() && l.next_turn == 2);
+}
+
+#[test]
+fn a_network_game_s_attack_selects_what_is_attacked_and_calls_the_window() {
+    // E24 M8 T10 (design-m8 §8.57; `network_battle` 0x4ACE76 to 0x4ACF1E): `ai-walk`'s attack at its
+    // walk's end in sight: the viewer's hero selected, the view on it (not on the walker), the
+    // window called to the front there; the battle closed, the minimap drawn.
+    let (mut start, actions, end) = network(None);
+    let viewer = start.heroes[start.index.unwrap()].at;
+    start.turns[0].walks[0].defends[0].at = Some(Attacked {
+        at: viewer,
+        hero: true,
+    });
+    let (shown, _, given, actions) = hosted_attack(start, actions, &end, 8000);
+    assert!(as_headless(&shown, &given, &actions));
+    let l = attacked_to(&given, &actions, 1659);
+    assert_eq!((l.called(), l.kingdom.selected), (None, Selected::None));
+    let l = attacked_to(&given, &actions, 1660);
+    assert_eq!(l.called(), Some((1660, NETWORK)));
+    assert_eq!(l.kingdom.selected, Selected::Hero(0));
+    assert_eq!(l.view, l.centred(viewer));
+    assert_eq!(l.drawn().minimap.hero, Some(viewer));
+    // Its town attacked; a hero in the town's garrison, in no list, no slot marked; guards of the
+    // viewer's elsewhere, nothing.
+    let waits = waiting::waiting_start();
+    let door = Pos { x: 3, y: 2, z: 0 };
+    let far = Pos { x: 6, y: 6, z: 0 };
+    for (at, hero, selected, moved) in [
+        (door, false, Selected::Town(0), true),
+        (door, true, Selected::None, true),
+        (far, false, Selected::Hero(1), false),
+    ] {
+        let mut l = waiting::waiting(&waits);
+        l.wait_choose_hero(3, 1);
+        let view = l.view;
+        l.attacked_selected(4, Some(Attacked { at, hero }));
+        assert_eq!(l.kingdom.selected, selected, "{at:?}");
+        assert_eq!(l.view, if moved { l.centred(at) } else { view });
+    }
 }

@@ -738,15 +738,15 @@ impl Scenario {
     }
 
     /// The ping's answer after `ms` (`scenario_ping_received` 0x589510: a player's line of the
-    /// machine that answered; here the server did, so this player's own name, MCL-Q131).
+    /// machine that answered; here the server did, so under a word for it: MCL-Q131 (b)).
     pub fn pinged(&mut self, ms: u32) -> Did {
-        let texts = self.texts.chat.as_ref();
-        let answer = texts.map(|t| filled(&t.ping, "", &alloc::format!("{ms}")));
-        let name = self.setup().map(|s| String::from(s.name(s.you)));
-        match (name, answer) {
-            (Some(name), Some(answer)) => self.said(&name, &answer),
-            _ => Did::default(),
-        }
+        let answer = (self.texts.chat.as_ref()).map(|t| {
+            (
+                t.server.clone(),
+                filled(&t.ping, "", &alloc::format!("{ms}")),
+            )
+        });
+        answer.map_or_else(Did::default, |(server, answer)| self.said(&server, &answer))
     }
 
     /// This player is the host now (`scenario_list_reread` 0x58B120): its own maps listed, the

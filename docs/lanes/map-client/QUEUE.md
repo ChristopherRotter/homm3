@@ -45,58 +45,13 @@ the user at its start (2026-12-05): T1a (the inventory, design §8.2) done with 
 accepted the same day) in one docs pull request; T1b (kept whole by the user) done 2026-12-06; T2b done 2026-12-07 (T2b1, T2b2, T2b3a, T2b3b1 2026-12-06, T2b3b2 and T2b3c 2026-12-07; its entry in `QUEUE-ARCHIVE.md`); T2c cut in three by the user at its start (2026-12-07): T2c1 done 2026-12-07 (its entry in `QUEUE-ARCHIVE.md`); T2c2 cut in two by the user at its start (2026-12-08): T2c2a done 2026-12-08, T2c2b (kept whole by the user) done 2026-12-08 (their entries in `QUEUE-ARCHIVE.md`); T2c3 cut in two by the user at its start (2026-12-08): T2c3a done 2026-12-08 (its entry in `QUEUE-ARCHIVE.md`), T2c3b (kept whole by the user) done 2026-12-08: **T2c done** (T2c's entry in `QUEUE-ARCHIVE.md`). T3 (the wire's gaps) cut in five by the user at its start (2026-12-08; design-m8 §8.11): T3a (the decision views, the session's `GameDecision`) done 2026-12-08; T3b (the map's texts and a guards' question's first stack, kept whole by the user) done 2026-12-08; T3c (a hero's facts, kept whole by the user, the session's `GameFacts`) done 2026-12-08; T3d (an own hero's army, kept whole by the user, the session's `GameArmies`) done 2026-12-09; T3e cut by the user at its start (2026-12-09): T3e1 (an own hero's details, the session's `GameDetails`; `Told::Ended` retired) done 2026-12-09, `SRV-STUB-10` deferred until a view needs it: **T3 done**; T4 (a headless client of a whole game) cut in three by the user at its start (2026-12-09; below): T4a done 2026-12-09, T4b and T4c (each kept whole by the user) done 2026-12-09: **T4 done** (its entry in `QUEUE-ARCHIVE.md`); T5 (the window's live play) cut in three by the user at its start (2026-12-09; below): T5a done 2026-12-09 (its entry in `QUEUE-ARCHIVE.md`), T5b cut in two by the user at its start (2026-12-10; below): T5b1 done 2026-12-10 (its entry in `QUEUE-ARCHIVE.md`), the user's addition T5b3 (kept whole by the user at its start) done 2026-12-10 (its entry in `QUEUE-ARCHIVE.md`), T5b2 cut in three by the user at its start (2026-12-10; below): T5b2b and T5b2a done 2026-12-10 (their entries in `QUEUE-ARCHIVE.md`), T5b2c cut in four by the user at its start (2026-12-10; below): T5b2c1 and T5b2c2 (kept whole by the user) done 2026-12-10, T5b2c3 cut in three by the user at its start (2026-12-10; below): T5b2c3a done 2026-12-10, T5b2c3b and T5b2c3c (each kept whole by the user) done 2026-12-11: T5b2c3 done; T5b2c4 cut in two by the user at its start (2026-12-14): T5b2c4a done 2026-12-14, T5b2c4b (kept whole by the user) done 2026-12-14: T5b done (its entry in `QUEUE-ARCHIVE.md`); T5c cut in three by the user at its start (2026-12-14; below): T5c1 done 2026-12-14, T5c2 (kept whole by the user) done 2026-12-15, the agent's addition T5c's check done 2026-12-15, T5c3 (kept whole by the user) done 2026-12-15: **T5 done** (its entry in `QUEUE-ARCHIVE.md`); T6 (battles over the wire) cut in three by the user at its start (2026-12-15; below): T6a done 2026-12-15, T6b cut in three by the user at its start (2026-12-15; below): T6b1 done 2026-12-15, T6b2 done 2026-12-15, T6b3 done 2026-12-16: **T6b done**; T6c (kept whole by the user) done 2026-12-17: **T6 done** (its entry in `QUEUE-ARCHIVE.md`). Its inbox stays the lane's one inbox: an entry for M6's or M7's screens
 is that sub-lane's to take.
 
-### E24 M8 T10 — the review list's known differences made the original's (the user, 2026-12-22)
+### E24 M8 T10 — the review list's known differences made the original's (**done** 2026-12-23)
 
-From the audit of 2026-12-22 by the rule "Faithful to the original" (`docs/08-work-process.md`); its tables with the evidence: `docs/lanes/map-client/review-m6/AUDIT-M7-M8.md` on the branch `map-client/e24-m6-t8-review` (not for merging). The user, 2026-12-22 19:31:
-**build them like the original**. M8 closes with them built (or stubbed with what they wait for). Per item
-settle the original's first (code or a recording), then build it; each checked in the code before work
-starts.
-
-1. **The chat in a battle:** the battle screen shows the others' lines as they come and has an edit; ours has no
-   typing and shows them back on the map (§8.30, §8.37; the client lane's crate, `cross-lane`).
-2. **A town just taken** can be chosen in the list at once, in a hot seat too (§8.51 fm2; `timeline.rs`,
-   `captured`).
-3. **A click on an ally's town** selects it, on any turn (§8.24; `unselected_at`; the list holds own towns only).
-4. **An ally's hero who leaves his town's garrison** stands on the map at once (§8.51 fm1; a fact of the engine).
-5. **Attacked while waiting:** the attacked hero (else town) selected, the view centred on it, the game's window
-   brought to the front (§8.49, §8.50 step 5).
-6. **The end's box** names a town the player never saw (the wire; §8.50).
-7. **Names of 20 characters** (the server takes 19; §8.46 "Known").
-8. **Search with a refused join** shows a second box with the error's text (§8.40, §8.46 "Left").
-9. **The Host's and Search's edits** wrap a long text (§8.46).
-10. **The minimap under the shield** at a computer's turn until its next draw (§8.24).
-11. **The battle's options and Auto Combat's switch on the other player's turn** (the user's finding, 2026-12-22;
-    **MCL-Q178 (b)**, his answer: an exception for convenience): both enabled in play while a human opponent acts,
-    by mouse and key, the other five buttons dimmed as the original's; Auto Combat switched off then holds from
-    one's next stack on (over the wire: `GameAuto`, §8.39). The client lane's crate, `cross-lane`.
-
-The user's answers of 2026-12-22, 20:46, to the open questions (`QUESTIONS-ANSWERED.md`; the engine's and the
-server's parts told in their inboxes; the sizes are estimates):
-
-12. **A turn's time starts when the player's screen begins the turn** (**MCL-Q168 (b)**): the server waits for the
-    seat's word, 15 s at most. With it "Your time has expired" keeps its OK or 15 s and costs no time any more
-    (**MCL-Q167 (a)**). *Medium, needs the server.*
-13. **No wait for a hero with many spells** (**MCL-Q171 (b)**): one message asks a battle turn's targets whole.
-    *Small, needs the server.*
-14. **A defender who leaves counts as retreated** (**MCL-Q152**; GENRLTXT 417, §8.49); an attacker who leaves stays
-    as built, the computer fights on for him (an exploit of the original). *Small, needs the server.*
-15. **A computer-only colour is never a human's** (**MCL-Q100**), in a server's game made without the scenario
-    screen too (`whole::MapOffer::build`): built as the computer's there, and a colour only a human may play
-    refused as the computer's. *Small, in the server.* The runners that name Judgement Day's Purple with it.
-16. **Heroes face the way they last moved** (**MCL-Q58 (a)**), after a move the viewer did not see too: the view's
-    `MapHero::facing`. *Medium, needs the engine and the wire.*
-17. **A choice open when a seat comes back** shows its box at the view's start, the player chooses
-    (**MCL-Q172 (b)**; lifts `MCL-STUB-58`). *Medium, the client's alone.*
-18. **The setup chat's ping** answers under a word for the server, not under one's own name (**MCL-Q131 (b)**).
-    *Small, the client's alone.*
-
-- Item 10 of the list, an ally's meeting shown on both machines, is **sub1's** (`map-client/e24-m6-t9-network`,
-  with the message on sent resources). Item 38 (seated anew, the kept town and hero) **stays ours**: a slip of the
-  original (the user, the same message).
-19. **System Options' effects on the map** (found by the sound's fixer, 2026-12-22; the inbox's notes of 2026-11-12 and
-    E27 M5): Walk Speed, Computer Walk Speed and Blackout Computer, Window Scroll Speed, Show Route, Move Reminder
-    and Town Outlines are set and kept, and change nothing in play. *Medium, the client's alone.*
-- Never compared: the audit's table (d) for M8; the kit `m8-net` settles most.
+Its 19 items built the night of 2026-12-22 (the entry in `QUEUE-ARCHIVE.md`; design-m8 §8.55 to §8.60, the log's
+"M8 T10" entries). Left of it, each a stub: the ally's town screen from afar (`MCL-STUB-92`, MCL-Q195: the town and
+server lanes), a town's own window open as a view opens (`-93`), the attacker's time under the 417 box and the
+result window (`-90`), the spell book's page turns (`-96`); the "your turn" box (`-81`, MCL-Q186). Never compared: the
+audit's table (d) for M8; the kit `m8-net` settles most.
 
 ### E24 M8 T9 — the closure (left: the user's part)
 

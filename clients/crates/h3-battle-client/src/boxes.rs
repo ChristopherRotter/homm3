@@ -17,6 +17,10 @@ use crate::live::Question;
 /// `resour82.def`'s frame the type).
 pub const GOLD: u32 = 6;
 
+/// How long the box of a player who left the game stands without its OK, ms ([`Asked::Left`]:
+/// `message_box_call`'s first argument, 0x3A98).
+pub const LEFT_MS: u32 = 15_000;
+
 /// What a message box asks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Asked {
@@ -38,6 +42,10 @@ pub enum Asked {
         /// The side's gold.
         funds: u32,
     },
+    /// The other side's player left the game (E24 M8 T10, the map client lane's design-m8 §8.56;
+    /// `network_player_left` 0x47A5C6, GENRLTXT 417): its OK or [`LEFT_MS`] close it, then the
+    /// result window opens (the side retreated).
+    Left,
     /// The battle's result window (E17 M5 T4b1, `crate::results`): its OK (Enter or Escape)
     /// closes the battle's screen, or (E17 M6 T5c) opens Eagle Eye's message first.
     Result,

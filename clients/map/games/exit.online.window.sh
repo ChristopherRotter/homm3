@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # E24 M8 T8b step b8 (design-m8 §8.50): the exit's run of M8: two humans in two windows of the
 # game's own program (`h3-client shell --online`) play Judgement Day to day 8 against a local
-# `h3-server`, Purple the server's computer's, a turn a minute long, by the lines of
+# `h3-server`, Purple the server's computer's (no human may play it), a turn a minute long, by the lines of
 # `exit.online.windows.txt`: Red walks, says a line, ends its turns by its keys and loses its
 # connection on day 5 (re-taken at once), Blue's turns run out.
 #
@@ -21,7 +21,7 @@ map=${MAP:-$install/Maps/Judgement Day.h3m}
 [ -f "$map" ] || { echo "no map: $map (or MAP=<file>)" >&2; exit 2; }
 seats_begin exit-window "${PORT:-7988}" --windows "turn_minutes = 1"
 
-seats_window red "$address --upload \"$map\" --rules custom --player 0 --computer 2 --name red --drop 5 --packs $root/packs"
+seats_window red "$address --upload \"$map\" --rules custom --player 0 --name red --drop 5 --packs $root/packs"
 seats_until_game 1
 seats_window blue "$address --game 1 --player 1 --name blue --packs $root/packs"
 seats_drive "$games/exit.online.windows.txt"

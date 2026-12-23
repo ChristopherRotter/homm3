@@ -111,7 +111,7 @@ pub fn dialog(
     };
     let hero = match kingdom.selected {
         Selected::Hero(i) => Some(kingdom.heroes.get(i).copied().unwrap_or_default()),
-        Selected::None | Selected::Town(_) => None,
+        Selected::None | Selected::Town(_) | Selected::Ally(..) => None,
     };
     let computer = live
         .computer
@@ -287,7 +287,7 @@ pub fn selections(layout: &AdventureLayout, lists: &ListArt, live: &Live) -> Vec
     let [x, y] = layout.dialog.place;
     let first = match selected {
         Selected::Town(_) => id::TOWN_PICTURES,
-        Selected::None | Selected::Hero(_) => id::FRAMES,
+        Selected::None | Selected::Hero(_) | Selected::Ally(..) => id::FRAMES,
     };
     match layout.dialog.item(first.saturating_add(slot)) {
         Some(Item::Picture(p)) => Vec::from([Draw::Picture {

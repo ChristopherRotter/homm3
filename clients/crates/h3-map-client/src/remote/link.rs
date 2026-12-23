@@ -491,6 +491,10 @@ impl Remote {
         if let Some(message) = again {
             self.put(message)?;
         }
+        // Its turn's word, which the lost connection may have taken with it (E24 M8 T10).
+        if let Some(day) = self.begun.get() {
+            self.put(ClientMessage::TurnBegun { day })?;
+        }
         for (to, text) in self.unsaid.take() {
             self.put(ClientMessage::Say { to, text })?;
         }

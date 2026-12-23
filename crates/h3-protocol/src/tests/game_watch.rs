@@ -474,6 +474,7 @@ fn a_timed_games_spectator_starts_with_every_players_clock() {
     let (rules, setup) = duel();
     let clock = crate::session::game::Clock {
         turn_ms: Some(60_000),
+        begin_ms: None,
         ..crate::session::game::Clock::UNLIMITED
     };
     let timed = GameOptions { clock, ..WATCHED };
