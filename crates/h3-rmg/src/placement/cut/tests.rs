@@ -52,11 +52,11 @@ fn two_zones_halve_the_map() {
     assert_eq!(half.shape.area, 648 * AREA_CELL);
     assert_eq!(parts(half.shape.spread), 2_361);
     assert_eq!(half.bounds, [0, 0, 18 * UNIT, 36 * UNIT]);
-    assert_eq!((half.borders, half.touches), (0b10, 0b10));
+    assert_eq!((half.border(1), half.touches), (36 * 256, 0b10));
     let whole = cell(36, &[[5, 30]], &[10]);
     assert_eq!(whole.shape.area, 1_296 * AREA_CELL);
     assert_eq!(parts(whole.shape.spread), 451);
-    assert_eq!((whole.borders, whole.touches), (0, 0));
+    assert_eq!(whole.touches, 0);
     // Only a level's zones are across a side: `loses` asks for them.
     assert!(half.loses(0b10) && !half.loses(0b101) && !whole.loses(0b1));
     assert!(half.loses_site(|id| id == 1) && !half.loses_site(|id| id == 0));
@@ -72,7 +72,7 @@ fn a_cell_is_what_is_nearest_to_its_centre() {
     assert_eq!(square.bounds, [13, 13, 23, 23].map(|v| v * UNIT));
     assert_eq!(parts(square.shape.spread), 451);
     // Points are no zones: no border with one.
-    assert_eq!((square.borders, square.touches, square.zones), (0, 0, 0));
+    assert_eq!((square.touches, square.zones), (0, 0));
     let corners = [[18, 18], [28, 28], [8, 28], [8, 8], [28, 8]];
     let lozenge = cell(36, &corners, &[5]);
     assert_eq!(lozenge.shape.area, 200 * AREA_CELL);
@@ -80,7 +80,7 @@ fn a_cell_is_what_is_nearest_to_its_centre() {
     assert_eq!(parts(lozenge.shape.spread), 451);
 }
 
-/// A border counts from 6 cells on for a way, from 1 for a meeting.
+/// A border counts by its length, from a cell on for a meeting.
 #[test]
 fn short_borders_do_not_count() {
     // The second zone stands 10 cells to the right; points above and below leave the common line
@@ -88,14 +88,15 @@ fn short_borders_do_not_count() {
     let borders = |h: i32| {
         let at = [[18, 18], [28, 18], [18, 18 + 2 * h], [18, 18 - 2 * h]];
         let cell = cell(36, &at, &[5, 5]);
-        (cell.borders, cell.touches)
+        (cell.border(1), cell.touches)
     };
-    assert_eq!(borders(3), (0b10, 0b10));
-    assert_eq!(borders(2), (0, 0b10));
+    assert_eq!(borders(3), (6 * 256, 0b10));
+    assert_eq!(borders(2), (4 * 256, 0b10));
+    assert_eq!(borders(1).1, 0b10);
     // Two corners' width of nothing: a site that only touches a corner has no side.
     let at = [[18, 18], [28, 28], [28, 18], [18, 28]];
     let cell = cell(36, &at, &[5; 4]);
-    assert_eq!(cell.touches, 0b1100);
+    assert_eq!((cell.border(1), cell.touches), (0, 0b1100));
 }
 
 /// Step 3's land: with normal water a cell grows 1.6 cells over its coast with the points, an

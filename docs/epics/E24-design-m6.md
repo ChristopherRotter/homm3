@@ -4198,8 +4198,8 @@ its picture, style 2, centred, without the part's description: `h3_map_view::her
 - **Played:** `clients/map/games/gain.window.txt` (`--drawn-cursor`, on `clients/map/games/
   gain.toml`'s map): a pickup's question answered no and another's yes, the Black Market's yes with
   its assembly after the leave, Pandora's no before its boots' box, both heroes' screens after.
-- **Not recorded, not built:** a beaten hero's artifacts (over the battle's screen:
-  `MCL-STUB-125`); a new game's artifact bonus that completes a combination (0x4C03AC: the
+- **Not recorded, not built** (`MCL-STUB-148` but where another is named): a beaten hero's artifacts (over
+  the battle's screen: `MCL-STUB-125`); a new game's artifact bonus that completes a combination (0x4C03AC: the
   question before the map shows; the engine gives it at the start, `new_game_heroes`); a gain
   while another combination's question shows (two completed by one gift); eight artifacts and more
   in one reward (the question of the eighth after its box); a visit of the record's with two
@@ -5347,8 +5347,9 @@ Nothing recorded (no network game runs under Wine).
 
 - One arrow is laid out where the original lays both out and hides one: the same picture.
 - The other player sees each change as the engine takes it; the original's at the end of the press, and a
-  portrait's hero screen's all at its close. An artifact on the acting player's cursor still shows at its
-  place to the other, whom the original shows it gone; an own hero's backpack turned shows at once in both.
+  portrait's hero screen's all at its close; an own hero's backpack turned shows at once in both.
+- An artifact on the acting player's cursor still shows at its place to the other, whom the original shows it
+  gone: `MCL-STUB-149`.
 - A right press by the player who waits on his own worn combination shows its description alone: the
   original asks, and its yes changes his machine's copy only.
 - The hero screen of the visited hero's player looks only, as on another player's turn (design-m8 §8.25).

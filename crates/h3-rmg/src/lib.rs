@@ -35,7 +35,7 @@
 //! The custom generator (E30, ADR-0032) builds on it: its layout objectives measured
 //! ([`LayoutMeasure`], E30 T1a); the objective generator, selected by [`Settings::generator`]:
 //! its configuration ([`Objectives`], a [`Preset`] resolved), its tries through steps 2 to 6 and
-//! its report ([`LayoutReport`], E30 T2b).
+//! its report ([`LayoutReport`], E30 T2b), and the repair of its zones' borders (E30 T3a).
 //!
 //! Logic crate: pure, deterministic, `no_std` + `alloc` (ADR-0003, ADR-0005). The lint header
 //! below is required and checked by `cargo xtask check-arch`.
@@ -64,6 +64,8 @@ mod generators;
 mod guards;
 mod hooks;
 mod junctions;
+#[cfg(feature = "lab")]
+mod lab;
 mod layout;
 mod mines;
 mod objective;
@@ -77,10 +79,13 @@ mod pile;
 mod placement;
 mod plan;
 mod probe;
+mod repair;
 mod rivers;
 mod roads;
 mod rock;
+mod sea;
 mod settings;
+mod starts;
 mod strokes;
 mod teams;
 mod template;
@@ -109,7 +114,7 @@ pub use hooks::{
 };
 pub use junctions::{JunctionFault, SITE_JUNCTION_JITTER};
 #[cfg(feature = "lab")]
-pub use layout::LabInput;
+pub use lab::{LabInput, LabProbe, LabRepair};
 pub use layout::{
     SITE_ZONE_POSITION, SITE_ZONE_TERRAIN, SITE_ZONE_TERRAIN_TOWN, SITE_ZONE_TOWN_TYPE,
     ZoneGenerator,
@@ -122,8 +127,8 @@ pub use objective::{
     sea_target,
 };
 pub use objectives::{
-    AIMS, COST_WHOLE, Generator, LayoutReport, MAX_TRIES, MAX_WEIGHT, MAX_WORK, MissedBound,
-    Objectives, Preset, RMG_OBJECTIVE_VERSION,
+    AIMS, COST_WHOLE, Generator, LayoutReport, MAX_GATE_ROOM, MAX_TRIES, MAX_WEIGHT, MAX_WORK,
+    MissedBound, Objectives, Preset, RMG_OBJECTIVE_VERSION,
 };
 pub use objects::{
     ARTIFACT_IDS, NO_ENTRANCE, Object, ObjectFault, Objects, PlaceZone, Prototype,

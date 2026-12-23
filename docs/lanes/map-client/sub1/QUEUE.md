@@ -23,16 +23,21 @@ added to the engine's view (the adventure and server lanes'). Each window replac
 - **Depends on:** T6g. **Status:** waiting for the lane's next pass over the profiles (the user,
   2026-12-22).
 
-### E24 M6 T8 — M6's closure
+### E24 M6 T9, the second pull request — the facts, the chat
 
-- **Scope left:** the rest of M6's review list (the epic, "Review lists") read with the user, what
-  changes cut with him; by his rule of the same day (`docs/08-work-process.md`, "Faithful to the
-  original") each **known** difference the list still calls *provisional* built as the original's, or a
-  stub with the task that closes it, before M6 closes; M6 archived (`E24-archive.md`), the README's E24 row (a `shared/` pull request).
-- **Acceptance:** the exit; the user's checkpoint.
-- **Depends on:** nothing. **Status:** the reviewers' 65 findings fixed, asked or stubbed and every
-  branch merged 2026-12-22 (`map-client/e24-m6-closure`; design §6.50 to §6.56, the log's "M6 T8");
-  the kit `m6a`'s hand test passed the same day (the log's "M6 T8's hand test").
+- **Scope:** what T9 left to an engine or wire change the user agreed to (2026-12-22), and the exchange screen's
+  chat: `MCL-STUB-142`, `-144`, `-145`, `-147` (`map-client/e24-m6-t9-facts`, protocol v163), `-153`
+  (`map-client/e24-m6-t9-chat`). T9's five joined parts: done 2026-12-23 (the log's "M6 T9" entries).
+- **Acceptance:** each as the original's, its stub gone; `h3map.py drawn` unchanged but where it says so.
+- **Depends on:** `map-client/e24-m6-t9`. **Status:** in progress on their branches.
+
+### E24 M6's archive
+
+- **Scope:** M6's scope, decisions and tasks to `E24-archive.md`, the README's E24 row (a `shared/` pull
+  request).
+- **Acceptance:** no stub left that is M6's (the review list's 21: each built, or with the task that takes it
+  named by the user: the epic's "The last task" takes what no milestone holds); the user's checkpoint.
+- **Depends on:** the entry above. **Status:** waiting.
 
 ## Inbox
 

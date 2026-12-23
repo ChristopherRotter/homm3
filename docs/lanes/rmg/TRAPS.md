@@ -60,3 +60,7 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
 - A single clean run of a variant proves little: the draws alone move a mean over 300 cases by about 0.1 points. Two runs with fresh draws, the same cases, before a number is quoted; and look the option up (`--tune floor` was two things for a while, T3a's voided table).
 - Nine maps a size are too few to judge the budget to five per cent (`benches/rmg/budget.sh`): S stood at 1.9 on seeds 1 to 3 and at 2.1 on the next 36 maps.
 - `strict-fixed` is where the objective search is tried least and costs most (its free cells, RMG-QUIRK-25; its water points by the scaled sizes, `partition_units`): measure 8XM8 on L there after a change to step 2 or the probe.
+- Two variants are compared map by map, not by their means: two runs of 592 maps differ by 0.1 where their pairs tell 0.05 (E30 T3b).
+- The probe's map is step 2's before the repair: compare at `Trace::before_repair`, not at the step's end (E30 T3a).
+- After `best_of_tries` the `Objectives` it hands on count, not the settings': only those know the map's kind of sea; `Problem::size` asks for the zone's level (E30 T3c).
+- A change to step 13's fill is checked with `base:strict-fixed` too: RMG-QUIRK-21's flag changes what is compared (`E30-log-fill.md`).
