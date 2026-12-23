@@ -262,7 +262,8 @@ fn a_land_connection_carves_a_passage_and_guards_it() {
             [Monster {
                 object: 0,
                 serial: 1,
-                count
+                count,
+                value: 2_000,
             }]
         );
         assert_eq!(world.objects.placed()[0].position, at);
