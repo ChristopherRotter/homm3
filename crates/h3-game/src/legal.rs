@@ -479,7 +479,9 @@ pub fn cast_target_refusal(
 /// is not its on the map; since E24 M6 T9 a hero that an open meeting, army dialog or exchange does
 /// not hold lists its own commands, as without a decision but the dismissal; but in the original computer's meeting with an ally's hero that hero's moves and
 /// artifacts' moves are listed as its own hero's (GAM-TEM-003, `ADV-QUIRK-90`; E12 T41). A split's
-/// counts are [`split_range`]'s.
+/// counts are [`split_range`]'s. A held artifact's steps (`Manage::Held`, HER-ART-009) are listed
+/// nowhere: a list of moves in a row, for a player's screen; whoever chooses from the listing makes
+/// the moves one by one.
 // rule: GAM-MAN-002, GAM-MAN-003, GAM-MAN-004, GAM-TEM-003, TWN-ROW-006
 pub fn legal_management(
     state: &GameState,

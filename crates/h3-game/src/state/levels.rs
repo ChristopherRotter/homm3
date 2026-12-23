@@ -20,10 +20,10 @@ use h3_heroes::{
 use h3_kernel::{CanonicalHash, Rng, StateHasher};
 
 use super::{Decision, GameState};
-use crate::GameRuleset;
 use crate::command::{GameEvent, Sink};
 use crate::looks::HeroLooks;
 use crate::observe::LevelUpView;
+use crate::{BonusArtifact, GameRuleset};
 
 /// The lowest and the highest level seed: the original's `random_between(1, 255)` (0x4BFEC2).
 const SEEDS: (u32, u32) = (1, 255);
@@ -44,6 +44,9 @@ pub(crate) struct Progression {
     sexes: Vec<Option<HeroSex>>,
     /// The heroes' looks the map gives (GAM-HER-006), shared with every observation.
     looks: Arc<HeroLooks>,
+    /// The artifact each player's starting bonus gave (GAM-BON-004; E24 M6 T9), its owner's alone. Not
+    /// hashed: the setup and the seed draw it, the hero's details hold it, and no rule reads it.
+    gifts: Vec<(PlayerId, BonusArtifact)>,
 }
 
 impl Progression {
@@ -71,7 +74,19 @@ impl Progression {
             seeds,
             sexes: sexes.into_vec(),
             looks: Arc::new(looks),
+            gifts: Vec::new(),
         }
+    }
+
+    /// The artifacts the players' starting bonuses gave, once the build gave them.
+    pub(crate) fn give(&mut self, gifts: Vec<(PlayerId, BonusArtifact)>) {
+        self.gifts = gifts;
+    }
+
+    /// The artifact `player`'s starting bonus gave.
+    pub(crate) fn gift(&self, player: PlayerId) -> Option<BonusArtifact> {
+        let gift = self.gifts.iter().find(|(owner, _)| *owner == player);
+        gift.map(|(_, given)| *given)
     }
 
     /// A new hero record's level seed drawn from `draws` (GAM-HER-002; E09 T37a, a tavern hero's
@@ -87,8 +102,8 @@ impl Progression {
     /// A player's world of the progression (E31 T6e4a; `super::world`): `count` heroes' level
     /// seeds drawn anew from `draws` in hero id order (server-only, GAM-HER-002), each one's sex
     /// the map gave as it is (map text, public as the looks), the scenario's limit, bans and
-    /// looks as they are.
-    pub(crate) fn world(&self, count: usize, draws: &mut Rng) -> Self {
+    /// looks as they are, and of the starting bonuses' artifacts the `viewer`'s own.
+    pub(crate) fn world(&self, viewer: PlayerId, count: usize, draws: &mut Rng) -> Self {
         let (low, high) = SEEDS;
         Self {
             level_limit: self.level_limit,
@@ -100,6 +115,9 @@ impl Progression {
                 .map(|at| self.sexes.get(at).copied().flatten())
                 .collect(),
             looks: Arc::clone(&self.looks),
+            gifts: (self.gifts.iter().copied())
+                .filter(|(owner, _)| *owner == viewer)
+                .collect(),
         }
     }
 
