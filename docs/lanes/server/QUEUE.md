@@ -17,6 +17,32 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
 
 ## Inbox
 
+- 2026-12-22 (the ai lane, E31 T7e, AI-Q100; **one line when you next touch the file; nothing
+  blocks**): the fair variant is the game's default computer player (AI-Q22, decision 3):
+  `h3_game::computer::Variant`'s default is `Fair` since this task. Yours already are:
+  `config::Computer`'s default for `[[map]]` and `[[host_rules]]`, `wire::game::Computer`'s
+  documented one. Left, for the reader only: `h3-protocol`'s `session/game.rs`,
+  `GameSession::new`, writes `variant: Variant::Faithful` as the value before `computer()` names
+  one, which every caller does (`whole.rs` and the tests), so nothing plays by it;
+  `Variant::default()` would say the same as your offers do. **And a stale note of ours in your
+  inbox:** the entry of
+  2026-12-08 on T5d2 (the configured computer colours) describes a task that E24 M8 T4b has built
+  since (protocol v132: `computers`, `whole::Prepared::computers`); what it leaves of T5d2 is an
+  operator's list in a `[[map]]`, if you want one. Else archive it.
+- 2026-12-22 (the ai lane, E31 T7d6 and T7d8, `cross-lane` with the user's consent, AI-Q96;
+  **changed in your crate, for your review; one question, yours to decide with the client and
+  map-client lanes**): under `faithful` a battle with no human side is decided at its start
+  (GAM-BAT-018 behind AI-QUIRK-7): the watchers get its `BattleStarted` and `BattleEnded` alone
+  (before them `HeroSighted`, where a jump's exit has just shown the defending hero), no `Battle`
+  events, and no battle stays open. No wire change. `faithful`'s core hash is 0x65618d9da75fd099,
+  `src/tests/record.rs`' quoted one with it (line 248). **The question:** a *fought* battle at a
+  jump's exit its player had not in sight: `BattleStarted` names the defending hero before any view
+  or event has shown it, until the command ends and the view shows it (on `master` too; found by
+  reading, not met in a test). The quick battle tells `HeroSighted` first in the same case (E31
+  T7d6's fix: `BattleStart::newly`, `AdventureState::tell_seen`; ADV-FOG-004). The same line before
+  a fought battle's start would change the events of human games, so nothing was changed. If you
+  want it, the adventure lane builds it (the event's owner).
+
 - 2026-12-22 (the map-client lane, `map-client/e24-questions-answered`, docs only; **what the client needs from the
   server, the user's answers of the day: "as the original's"**; each decision in
   `docs/lanes/map-client/QUESTIONS-ANSWERED.md`). For E24 M8 T10, best in one protocol version: a turn's time from the

@@ -2,7 +2,10 @@
 //! without running the ported steps. The cells are cut as polygons and hold what step 2 adds: the
 //! points around the zones (RMG-ZON-010, -011) on the underground and, with water, on level 0.
 
-use h3_rmg::{LabInput, SEA_TARGETS, WORST, Water, Zone, ZoneGenerator, ZoneKind, sea_target};
+use h3_rmg::{
+    LabInput, LayoutMeasure, LayoutObjective, Measured, SEA_TARGETS, WORST, Water, Zone,
+    ZoneGenerator, ZoneKind, sea_target,
+};
 
 use crate::cases::mix;
 
@@ -49,6 +52,8 @@ pub struct Tuning {
     pub hot: f64,
     pub cold: f64,
     pub risk: f64,
+    /// The variant `drawn`'s own.
+    pub search: crate::search::Options,
 }
 
 impl Default for Tuning {
@@ -70,6 +75,7 @@ impl Default for Tuning {
             hot: 0.03,
             cold: 0.001,
             risk: 2.0,
+            search: crate::search::Options::default(),
         }
     }
 }
@@ -104,7 +110,7 @@ impl Tuning {
             "hot" => &mut self.hot,
             "cold" => &mut self.cold,
             "risk" => &mut self.risk,
-            _ => return None,
+            _ => return self.search.set(name, value),
         } = value;
         Some(())
     }
@@ -131,6 +137,8 @@ pub struct Problem {
     pub links: Vec<[usize; 2]>,
     /// Whether a zone may stand on level 1.
     pub anywhere: Vec<bool>,
+    /// Whether it is a player's start.
+    pub player: Vec<bool>,
 }
 
 impl Problem {
@@ -167,6 +175,13 @@ impl Problem {
             links: (input.connections.iter())
                 .map(|c| c.zones)
                 .filter(|[a, b]| a != b)
+                .collect(),
+            player: (input.zones.iter())
+                .map(|z| {
+                    let position = usize::try_from(z.ownership.wrapping_sub(1)).ok();
+                    let colour = position.and_then(|k| input.positions.get(k).copied().flatten());
+                    start(z) && colour.is_some()
+                })
                 .collect(),
             anywhere: (zones.iter())
                 .map(|g| {
@@ -277,6 +292,24 @@ pub struct Cell {
     /// from 1 on step 2's fill may start on it and leave the zone empty (RMG-QUIRK-25).
     pub risk: f64,
     pub corners: Vec<Point>,
+}
+
+impl Cell {
+    /// Its land and spread, from its area and perimeter, its first moments about its site and
+    /// second one, the length of its border with step 2's points.
+    pub fn close(&mut self, cx: f64, cy: f64, moment: f64, coast: f64, water: Water) {
+        let area = self.area.max(1e-9);
+        self.land = match water {
+            Water::Normal => self.area + GROWTH * coast,
+            Water::Islands => {
+                let [part, border, less] = ISLAND;
+                (part * self.area + border * self.perimeter - less).clamp(0.0, self.area)
+            }
+            _ => self.area,
+        };
+        let inertia = moment - (cx * cx + cy * cy) / area;
+        self.spread = (1.0 - area * area / (std::f64::consts::TAU * inertia.max(1e-9))).max(0.0);
+    }
 }
 
 /// The area two convex cells share.
@@ -478,17 +511,12 @@ impl Cutter {
         if problem.levels > 1 {
             cell.corners = self.polygon.iter().map(|(v, _)| *v).collect();
         }
-        let area = cell.area.max(1e-9);
-        cell.land = match problem.water {
-            Water::Normal if level == 0 => cell.area + GROWTH * coast,
-            Water::Islands if level == 0 => {
-                let [part, border, less] = ISLAND;
-                (part * cell.area + border * cell.perimeter - less).clamp(0.0, cell.area)
-            }
-            _ => cell.area,
+        let water = if level == 0 {
+            problem.water
+        } else {
+            Water::None
         };
-        let inertia = moment - (cx * cx + cy * cy) / area;
-        cell.spread = (1.0 - area * area / (std::f64::consts::TAU * inertia.max(1e-9))).max(0.0);
+        cell.close(cx, cy, moment, coast, water);
         cell
     }
 
@@ -541,6 +569,39 @@ pub struct Expected {
     pub sea: f64,
     /// The zones' mean risk of an empty fill beyond a safe half ([`Cell::risk`]).
     pub risk: f64,
+}
+
+impl Expected {
+    /// The estimate as the measure it stands for (`--fast`), without the zones and connections.
+    pub fn measure(&self, second: usize, sea: bool) -> LayoutMeasure {
+        let of = |v: f64| Measured {
+            value: (v * 1e4).round() as u64,
+            of: 10_000,
+        };
+        let mut measured = [Measured::default(); LayoutObjective::ALL.len()];
+        for (objective, v) in [
+            (LayoutObjective::Teleports, self.miss),
+            (LayoutObjective::Unmade, 0.0),
+            (LayoutObjective::Size, self.size),
+            (LayoutObjective::WorstSize, self.worst),
+            (LayoutObjective::Spread, self.spread),
+            (LayoutObjective::NoZone, self.no_zone),
+        ] {
+            measured[objective as usize] = of(v);
+        }
+        if second > 0 {
+            measured[LayoutObjective::Levels as usize] = of(self.levels);
+        }
+        if sea {
+            measured[LayoutObjective::Sea as usize] = of(self.sea);
+        }
+        LayoutMeasure {
+            measured,
+            zones: Vec::new(),
+            connections: Vec::new(),
+            starts: [None; 2],
+        }
+    }
 }
 
 /// Per connection of [`Problem::links`] whether its zones stand on two levels, and whether they

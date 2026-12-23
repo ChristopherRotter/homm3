@@ -16,7 +16,7 @@ use h3_adventure::{
 use h3_content::{ArtifactClass, ArtifactDef, TerrainId};
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_heroes::ArtifactInstance;
-use h3_towns::{BuildingId, Puzzle, PuzzleParams, PuzzlePiece};
+use h3_towns::{BuildingId, Puzzle, PuzzleParams, PuzzlePiece, TownCommand, TownHeroChange};
 
 use super::key;
 use super::world::{WORLD_SEED, holds};
@@ -130,6 +130,12 @@ fn obelisk(rules: &GameRuleset, at: (u16, u16)) -> ObjectSetup {
 /// The town fixture's game on `map` (red's town on (1, 1), blue's on (3, 0); red's hero on
 /// (0, 0), blue's on (2, 2)) with Obelisks on `obelisks` and the Grail on `grail`.
 fn game(rules: &GameRuleset, map: &[&str], obelisks: &[(u16, u16)], grail: Pos) -> GameState {
+    let setup = setup(rules, map, obelisks, grail);
+    GameState::new(rules, &setup, 3).unwrap_or_else(|e| panic!("{e:?}"))
+}
+
+/// [`game`]'s setup.
+fn setup(rules: &GameRuleset, map: &[&str], obelisks: &[(u16, u16)], grail: Pos) -> GameSetup {
     let mut setup: GameSetup = towns_setup(rules);
     let tile = setup.map.tiles[0];
     setup.map.width = u16::try_from(map[0].len()).unwrap();
@@ -145,18 +151,26 @@ fn game(rules: &GameRuleset, map: &[&str], obelisks: &[(u16, u16)], grail: Pos) 
         anchor: grail,
         radius: 0,
     });
-    GameState::new(rules, &setup, 3).unwrap_or_else(|e| panic!("{e:?}"))
+    setup
 }
 
 /// Red's hero onto the Obelisk on (0, 2), from (0, 0) by (1, 2).
 fn visit(rules: &GameRuleset, game: &mut GameState) {
-    let path = vec![Pos::new(0, 1, 0), Pos::new(1, 2, 0), Pos::new(0, 2, 0)];
+    walk(rules, game, &[(0, 1), (1, 2), (0, 2)]);
+}
+
+/// Red's hero along `path`.
+fn walk(rules: &GameRuleset, game: &mut GameState, path: &[(u16, u16)]) {
     let step = AdventureCommand::MoveHero {
         hero: HeroId::new(0),
-        path,
+        path: path.iter().map(|&(x, y)| Pos::new(x, y, 0)).collect(),
     };
+    run(rules, game, GameCommand::Adventure(step));
+}
+
+/// Red's `command`.
+fn run(rules: &GameRuleset, game: &mut GameState, command: GameCommand) {
     let mut events: Vec<GameEvent> = Vec::new();
-    let command = GameCommand::Adventure(step);
     apply(game, rules, Actor::Player(RED), command, &mut events).unwrap();
 }
 
@@ -330,4 +344,52 @@ fn the_worlds_grail_is_dug_where_its_viewer_is_shown_it_as_its_own() {
     let finder = |viewer| found.world(&rules, viewer, WORLD_SEED).grail_finder();
     assert_eq!((finder(RED), finder(BLUE)), (Some(RED), None));
     holds(&found, &rules);
+}
+
+// covers: TWN-GRL-001, GAM-HER-001
+#[test]
+fn the_worlds_grail_is_dug_where_its_viewers_garrison_hero_carries_it() {
+    let rules = rules();
+    let grail = rules.core().grail_artifact().unwrap();
+    let hero = HeroId::new(0);
+    let mut game = game_at(&rules, GRAIL);
+    game.set_backpack(hero, vec![ArtifactInstance::from(grail)]);
+    let entrance = game
+        .adventure()
+        .map()
+        .town_entrance(TownId::new(0))
+        .unwrap();
+    walk(&rules, &mut game, &[(entrance.x, entrance.y)]);
+    let enter = GameCommand::Town(TownCommand::Heroes {
+        town: TownId::new(0),
+        change: TownHeroChange::Enter,
+    });
+    run(&rules, &mut game, enter);
+    assert_eq!(game.adventure().town_heroes().len(), 1);
+    // Red's world keeps its garrison hero's details, the Grail among them; blue's neither.
+    assert!(!world_grail(&rules, &game, RED).1);
+    assert!(world_grail(&rules, &game, BLUE).1);
+    let details = |viewer| {
+        let world = game.world(&rules, viewer, WORLD_SEED);
+        world.hero(hero).cloned()
+    };
+    assert_eq!(details(RED).as_ref(), game.hero(hero));
+    assert_ne!(details(BLUE).as_ref(), game.hero(hero));
+}
+
+// covers: TWN-GRL-001, GAM-TEM-003
+#[test]
+fn the_worlds_grail_is_dug_where_the_ally_its_viewers_hero_meets_carries_it() {
+    let rules = rules();
+    let grail = rules.core().grail_artifact().unwrap();
+    let mut setup = setup(&rules, &MAP, &[(0, 2), (9, 9)], GRAIL);
+    setup.players[1].team = 0;
+    let game = GameState::new(&rules, &setup, 3).unwrap_or_else(|e| panic!("{e:?}"));
+    let mut game = game.endless_if_one_team();
+    game.set_backpack(HeroId::new(1), vec![ArtifactInstance::from(grail)]);
+    // Before their meeting red is shown no part of its ally's hero.
+    assert!(world_grail(&rules, &game, RED).1);
+    walk(&rules, &mut game, &[(0, 1), (1, 2), (2, 2)]);
+    assert_eq!(game.meeting_ally_of(RED), Some(HeroId::new(1)));
+    assert!(!world_grail(&rules, &game, RED).1);
 }

@@ -9,6 +9,16 @@ every task in `E09-log.md`). No task is queued: the town lane's next work is the
 
 ## Inbox
 
+- 2026-12-22 (the ai lane, E31 T7c6 and T7d12; **no file of yours changed since the note on T7d1, T7d5 and
+  T7d6 below; for you to know, nothing to do**): (1) the fair computer player no longer uses
+  what two of your rules give a computer alone (AI-Q101): it casts Town Portal, still by TWN-TPT-004's
+  form, only where a human's cast would be taken and lead to the same town, and moves no artifact between
+  a town's visitor and its garrison hero (TWN-ROW-006). The faithful one does both as before, so the
+  rules stay as they are. (2) A player's world (`GameState::world`, the adventure lane's file) reads your
+  views by their own functions, no longer through the whole observation: `town::view`'s `views_of` and
+  `town::tavern`'s `views`. What a player is newly shown of a town belongs in those, or the fair
+  computer player does not see it.
+
 - 2026-12-22 (`map-client-sub2`, E24 M7, `map-client/e24-m7-merchants`, `cross-lane`, MCL-Q315
   answered (a) by the user; **built in your paths, for your review, nothing to do**): the Artifact
   Merchants' stock told on any turn with the town screen's facts (`town/market.rs`: `visit_at`, the
@@ -32,6 +42,23 @@ every task in `E09-log.md`). No task is queued: the town lane's next work is the
 
 Notes from earlier work for E09, gathered at the lane's opening (2026-10-31, T0); each points to
 where the detail is (grep the date or id in the adventure lane's `QUEUE-ARCHIVE.md` or `QUEUE.md`).
+
+- 2026-12-22 (the ai lane, E31 T7d1, T7d5 and T7d6, `cross-lane`: T7d5 and T7d6 with the user's
+  consent, AI-Q96; the market window (T7d1): with the user's consent, AI-Q99; **changed in your
+  paths, for your review; nothing to do**): three rules of the computer player (`E31-log.md`).
+  - **The quick battle** (T7d6, GAM-BAT-018 behind AI-QUIRK-7): under `faithful` a siege between
+    computers is decided at its start by the simulation: the walls count, the town's bonuses to its
+    hero and the 500 experience do not. New `town/tests/siege/quick.rs`.
+  - **The defender's split** (T7d5, CPU-ANS-012): the defending hero of a computer's town (the
+    visitor with the merged garrison, or the garrison hero) splits its army against a human's hero
+    with less Tactics. New `town/tests/siege/split.rs`; `expected_setup` leaves the map's army, so a
+    siege test with such a defender sets the split army by hand.
+  - **Your siege tests' helpers:** `siege.rs`' `siege_rules_edited` (the profile, an edit of the
+    core and one of the adventure pack); `held.rs`' `enter`, `held_from` and `held_start` are
+    `pub(super)`.
+  - **The merchants' stock in a player's world** (T7d1, `h3-adventure`'s `town/merchants.rs`): no
+    entry at all while the window is closed, where it had an empty one a class, so that a stock not
+    shown is told from one sold out.
 
 - 2026-12-22 (the adventure lane, E12 T46, `adventure/e12-t46`, `cross-lane` with the user's
   consent, E12 decision 92; **changed in your paths, for your review; nothing to do**):

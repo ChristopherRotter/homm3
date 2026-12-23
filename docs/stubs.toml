@@ -510,12 +510,6 @@ reason = "The original's computer player (E31 T2a; narrowed at T4a, T4b and T4e1
 epic   = "E31"
 
 [[stub]]
-id     = "AI-STUB-8"
-where  = "crates/h3-game/src/computer/fight.rs::fight"
-reason = "The original's computer player (E31 T2c, AI-Q34): the fight estimate's own factor (ai_army_fight_sim 0x427330) is the hero's +0x47A, which hero_reset 0x4D8720 draws once per hero (the class's Aggression of HCTRAITS.TXT, 0.8 to 1.2, times random_between(75, 100) / random_between(100, 125)); the class value is not harvested and no hero holds the draw: 1.0 until the harvest (a core field, the battle lane's harvester; their inboxes) and the policy's Memory drawing each hero's value from the caller's stream"
-epic   = "E31"
-
-[[stub]]
 id     = "AI-STUB-17"
 where  = "crates/h3-game/src/computer/artifacts.rs::room"
 reason = "The original's computer player (E31 T2f): the hero's reads its owner's towns change are the engine's hero model's: its Necromancy share (hero_necromancy_power 0x4E3CD0, read uncapped by the codes 6 and 21) is h3_heroes::necromancy's, capped at 1.0 (the Necropolis' Amplifier and Soul Prison since E09 T69a, HER-NEC-001, TWN-NEC-001). Narrowed by E09 T83b: its own morale and luck (hero_morale 0x4E39B0, hero_luck 0x4E36C0) have the Castle's and Rampart's Grail structures' +2 (TWN-GRB-002, h3_game's town::grail::owner_bonuses), as the engine's battles. Handed on to E31 at E09's close (E09 T92, decision 335)"
@@ -526,12 +520,6 @@ id     = "AI-STUB-21"
 where  = "crates/h3-game/src/computer/objects/fights.rs::garrison"
 reason = "The original's computer player (E31 T2h): an own garrison's exchange is worth 0 in a campaign whose id is below 7 (ai_object_value 0x528A8D: campaign_game 0x69774C and game +0x1F45C), RoE's campaigns; the engine has no campaigns until E20"
 epic   = "E20"
-[[stub]]
-id     = "AI-STUB-27"
-where  = "crates/h3-sim/src/adventure/tests/towns.rs::the_env_plays_the_town_map_to_its_end_of_days"
-reason = "Disabled by the user (2026-12-01, the battle lane's #1292): the test needs one random 21-day game on the town map that meets every feature at once (an undefended capture, a siege with the garrison merged into a visitor and one without, a siege won and one lost, a war machine bought, ...). #1288's battle fixes moved its seed 128's games (no undefended capture, no siege won), red on master since a39bc45, and no seed of 1 to 4 400 meets them all (the merged siege about 0.7 % of games). To be restructured by the ai lane so that it does not rest on a rare seed (scripted or targeted setups per feature, or several seeds each asserting what it meets). Handed on to E31 at E09's close (E09 T92, decision 335)"
-epic   = "E31"
-
 [[stub]]
 id     = "AI-STUB-28"
 where  = "crates/h3-game/src/computer/errand.rs::Errand::resume"
@@ -552,14 +540,14 @@ epic   = "E31"
 
 [[stub]]
 id     = "AI-STUB-37"
-where  = "crates/h3-game/src/computer/visit.rs::Visit::stock"
-reason = "The original's computer player (E31 T3f): a computer hero's gain of an artifact (hero_give_artifact 0x4E3070) builds at once in SoD a combination the part completes (0x4E30A6 to 0x4E323C: a question for the local human, built for a computer), and ai_artifact_received 0x433B40 arranges its artifacts after each of its 19 gains (the pickups, the rewards, the corpse, the wagon, the tomb); since T3f the policy arranges only after the Artifact Merchants' purchases (since T4b also the Black Market's, CPU-ANS-009) and assembles nothing (HER-ART-006's Manage::Assemble): the other gains and the builds, not ported by increment 4 (closed 2026-12-07)"
+where  = "crates/h3-game/src/computer/equip.rs::Held::builds"
+reason = "The original's computer player (E31 T3f; narrowed when CPU-ART-015 ported the builds and the arrangements after every gain as the policy's commands): hero_give_artifact 0x4E3070 builds a combination inside the gain itself (0x4E30A6 to 0x4E323C), before the next artifact of the same reward, purchase or battle is given, and ai_artifact_received 0x433B40 arranges per artifact of a Pandora's Box's or an event's reward (0x4A04DD); the engine builds nothing by itself at a computer's gain and takes no management command while a decision is open or in another player's turn (GAM-MAN-001), so the policy builds and arranges after the whole step: several artifacts given at once find the parts still in their positions (more of them in the backpack), a Black Market's later purchases are valued with the parts still worn, a defending hero's captures are built only at its player's next turn's start, a level-up of the same step is answered first. Lifted by a game rule: the engine building at the gain for a player not human (the adventure lane's, as the original does; an asymmetry of the rules), if wanted"
 epic   = "E31"
 
 [[stub]]
 id     = "AI-STUB-38"
 where  = "crates/h3-game/src/computer/shop.rs::purchase"
-reason = "The original's computer player (E31 T4b): at a map dwelling and a Refugee Camp the original's run (ai_dwelling_visit 0x527B00, ai_refugee_camp_hire 0x527E10: ai_army_plan_run 0x42D690 with trades) merges the hero's stacks of one creature, pays each candidate's whole count with trades (ai_pay_with_trades 0x42A470, its own lot in no window, AI-Q47) and replaces the hero's weakest stack (lost) for a better creature in a full army; the engine takes only answers while the hire question and its dialog are open (GAM-DEC-001: no market window, no army move), so the policy runs the plan on the treasury and the army as they stand, and a purchase that would replace a stack, or that the hero's unmerged army has no room for (the engine's hire range), ends the run (also where a dwelling of several creatures gives its first level free before the plan would take it: the accepted question joins them first); lifted when the policy prepares them before the step that visits (E09 decision 325: the computer's trades are made at a town window before the visit at the rule's lot, never inside the dialog; the order is what is left: a guarded dwelling's trades before its fight, a later offer's before an earlier purchase)"
+reason = "The original's computer player (E31 T4b): at a map dwelling and a Refugee Camp the original's run (ai_dwelling_visit 0x527B00, ai_refugee_camp_hire 0x527E10: ai_army_plan_run 0x42D690 with trades) merges the hero's stacks of one creature, pays with trades and replaces the hero's weakest stack inside the visit; the engine takes only answers while the hire question and its dialog are open (GAM-DEC-001), so the policy does the three before the step that visits (CPU-ARM-010, E09 decision 325). What that order leaves: a guarded dwelling's merges and replaced stack at the visit that beats its guards (the army is kept for the fight; the next visit does them), and its trades made before the fight; the payments of the run's later purchases at a dwelling of several creatures (each offer is paid once, for its whole count, before the first purchase); the fair variant's trades and replaced stacks (its world tells no object's stock before its window opens, so no purchase is certain: the merges alone); a replaced stack where a free level the plan would not take joins first (no shipped dwelling sells a free and a paid level). There a purchase that would replace a stack, or that finds no room, ends the visit as before"
 epic   = "E31"
 
 [[stub]]
@@ -570,14 +558,8 @@ epic   = "E31"
 
 [[stub]]
 id     = "AI-STUB-42"
-where  = "crates/h3-game/src/computer/plan.rs::Planner::at"
-reason = "The original's computer player (E31 T5h): the planning reads the map with its hero lifted off its tile (ai_hero_turn 0x5261F0's hero_select 0x417B20 at 0x52634C for a hero that is not the player's selected one, player +4; each walk step's mobilize_hero 0x4175E0), so a Grail target on its own tile is not near (CPU-PLN-006). The original shows the selected hero again at a stop (adventure_hero_stop 0x417680: visit_object 0x4A92B4, the battles, ai_town_visit 0x52596B, the first pass's end 0x525FC3) and does not lift it again before its next step when its own turn follows (0x526320: the selected hero is not selected again); the second pass's end clears the selected hero (0x5260F9). The port keeps no selected hero: it reads the hero lifted through every planning of its turn. Closed by keeping the selected hero and its lift in the memory's turn"
-epic   = "E31"
-
-[[stub]]
-id     = "AI-STUB-44"
-where  = "crates/h3-adventure/src/state/world/contents.rs::world_resolved"
-reason = "The original's computer player's fair variant (E31 T6e2, AI-Q84; ADR-0030 point 14, survey §5.2 rows 22 and 35): the player's world holds the Artifact Merchants' and a Black Market's stock only while their window is open to the player (`WorldShown::merchants`, `WorldShown::window`), each entry empty otherwise; the port values a Black Market and buys at the merchants before any window opens (CPU-OBJ-011's market value, CPU-TWN-022), so a fair computer never buys there. Lifted when the fair variant opens the window before it decides (the window's stock then in its world), or closed if the measurement (E31 T6g, increment 7's head-to-head) keeps the guess"
+where  = "crates/h3-game/src/computer/turn.rs::step"
+reason = "The original's computer player (E31 T5h; the selection and its lift ported since, CPU-WLK-015): when the player's selected hero is lost in its own attack, battle_aftermath 0x4AC930's hero_leave_game clears the selection (0x4DA149, 0x4DA17C) and the battle's end (0x4AD62E: mobilize_hero 0x4175E0) selects and lifts the player's next hero that can move and is awake (next_hero_find 0x4BAA40) without clearing the turn's tile buffer, so that hero, picked next, plans with the lost hero's danger map and loses its alone flag (0x526320). The port selects it anew, its own map built. A slip for AI-QUIRK-1's flag (survey section 5.5 number 90), built after the blind re-read that rule asks for"
 epic   = "E31"
 
 # --- rmg (RMG-STUB-<n>) ---

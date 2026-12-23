@@ -460,7 +460,10 @@ pub struct StaticMap {
     /// [`AdventureState::place_grail`]); none without a Grail. Never in a view (decision 284).
     /// Set after the build, so the content hash leaves it out and the state hash writes it (v33).
     pub(crate) grail: Option<Pos>,
-    hash: u64,
+    /// The content hash the build computed, or none: a player's world's, which nobody hashes in
+    /// play, is computed for who asks ([`Self::content_hash`]). So a world's map never equals a
+    /// game's, whatever they hold.
+    hash: Option<u64>,
 }
 
 /// The static tiles of a setup's tiles, no object on them yet, and the coast bits, 64 tiles a
@@ -725,7 +728,7 @@ impl StaticMap {
             kinds: [0; MAX_PLAYERS as usize],
             patrols: Vec::new(),
             grail: None,
-            hash: 0,
+            hash: None,
         }
     }
 
@@ -747,7 +750,7 @@ impl StaticMap {
         self.mark_grounds(part);
         // After the objects, as the original counts after placing its map's objects.
         self.shares = terrain_shares(part, &self.tiles);
-        self.hash = hash_of(&*self);
+        self.hash = Some(hash_of(&*self));
     }
 
     /// Fixes each Shipyard's boat tile (ADV-SHY-001, E08 T83b1; increment 9's design note §6), after
@@ -1408,9 +1411,10 @@ impl StaticMap {
         &self.channels
     }
 
-    /// The canonical hash of the static map, computed once when it is built.
-    pub const fn content_hash(&self) -> u64 {
-        self.hash
+    /// The canonical hash of the static map, computed once when a game's is built; a player's
+    /// world's (`AdventureState::world`, built anew for each command) each time it is asked.
+    pub fn content_hash(&self) -> u64 {
+        self.hash.unwrap_or_else(|| hash_of(self))
     }
 
     /// Whether `a` and `b` are of one team (GAM-TEM-001, E10 T3a; `players_same_team` 0x5296D0):
@@ -2801,6 +2805,7 @@ impl AdventureState {
             background: self.background(tile),
             attacker_ground: self.special_ground(part, attacker.pos),
             town: None,
+            newly: Viewers::NONE,
         }
     }
 

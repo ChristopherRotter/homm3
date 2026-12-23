@@ -264,7 +264,7 @@ fn reopened(
                 let consent = Consent::Accept;
                 assert_eq!(first.answer(BEGAN, Answer::Offer { consent }), Ok(None));
             }
-            let from = hot.leave(RED, Vec::new());
+            let from = hot.leave(RED);
             let mut kept = Kept::default();
             let mut viewed = red_view(&mut hot, map, &mut kept);
             viewed.from = from;

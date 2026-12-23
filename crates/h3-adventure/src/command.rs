@@ -1213,6 +1213,11 @@ pub struct BattleStart {
     /// from the town (its facts, the defending hero's bonuses, its terrain; TWN-SIE-003 to -005)
     /// and an attacker's win captures it (TWN-CAP-003). None for every other battle.
     pub town: Option<TownId>,
+    /// The players that see the defending hero only since this visit: a jump explores the tiles
+    /// around an exit an enemy hero stands on with no event (`AdventureState::jump`). The game
+    /// tells them the hero came into sight ([`crate::AdventureState::tell_seen`]) where the battle
+    /// may take it off the map before a view shows it (GAM-BAT-018). None for every other battle.
+    pub newly: Viewers,
 }
 
 /// The defending side of a battle on the map (ADR-0017 point 10).
@@ -1570,7 +1575,9 @@ pub enum AdventureEventKind {
     /// M5 T11b, SRV-Q26 (c)): what every viewer sees of it, as the observation shows it. Told just
     /// before the step ([`Self::HeroStepped`]), the jump ([`Self::HeroTeleported`]) or the
     /// garrison exit ([`Self::GarrisonLeft`]) that brings it into their sight, so that a viewer
-    /// knows the hero that event names. Seen by exactly the players that see the hero where it
+    /// knows the hero that event names; since E31's quick battle also just before a battle decided
+    /// at its start (GAM-BAT-018) with a hero a jump's exit showed ([`BattleStart::newly`]), which
+    /// may leave the map in the same command. Seen by exactly the players that see the hero where it
     /// now stands and did not see it before; a garrison exit's by all of them but its owner, who
     /// has its own view of it (E24 M8 T10: an ally told the exit by name too, whose view had no
     /// hero to put there).

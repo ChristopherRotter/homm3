@@ -102,6 +102,61 @@ fn a_patrol_bounds_the_unexplored_tiles_too() {
     assert_eq!(inside, kept);
 }
 
+/// The fair variant's candidates among the explored tiles that uncover unexplored ground stand for
+/// that ground: with a patrol the unexplored tile lies inside it, as the original's own candidate
+/// does, not the explored one alone, and no teleporter into the unknown is one.
+// covers: GAM-HER-007, CPU-PLN-003, CPU-TRN-007
+#[test]
+fn a_fair_patrolling_hero_explores_inside_its_patrol_alone() {
+    let rules = crate::computer::towns::tests::rules_sized(40, 12);
+    let list = |held| {
+        let state = wide_town(&rules, p(0, 0), |s| s.heroes[0].patrol = held);
+        let uncovers = |pos| {
+            let read = (hero_of(&state), SearchFog::Human, &Left::default());
+            frontier(&state, &rules, read, pos)
+        };
+        let candidates = town_reads(&state, vec![]).red((&state, &rules), |planner| {
+            let fair = Planner {
+                fog: SearchFog::Human,
+                ..*planner
+            };
+            candidates_of(&fair, &Plans::default()).1
+        });
+        let tiles = candidates.iter().filter_map(|c| c.pos);
+        tiles
+            .filter_map(|pos| Some((pos, uncovers(pos)?)))
+            .collect::<Vec<_>>()
+    };
+    let all = list(None);
+    let mut met = [false; 2];
+    for radius in 1..=20 {
+        let held = Patrol {
+            centre: p(0, 0),
+            radius,
+        };
+        let inside = list(Some(held));
+        for &(pos, hidden) in &inside {
+            assert!(held.allows(0, pos) && held.allows(0, hidden), "{radius}");
+        }
+        // The edge's tiles inside whose unexplored neighbours all lie past the patrol are left out.
+        let edge = all.iter().filter(|&&(pos, _)| held.allows(0, pos)).count();
+        met[0] |= inside.len() < edge;
+        met[1] |= !inside.is_empty() && inside.len() < all.len();
+    }
+    assert_eq!(met, [true; 2]);
+    // A monolith whose exit red never saw: a free hero's to try, not a patrolling one's.
+    let near = p(2, 0);
+    let objects = [("t:entrance", near), ("t:exit", p(9, 9))];
+    let blind = |held| {
+        let state = world(&rules, &objects, |s| s.heroes[0].patrol = held);
+        let known = state.world(&rules, RED, 3);
+        let read = (hero_of(&known), SearchFog::Human, &Left::default());
+        frontier(&known, &rules, read, near)
+    };
+    assert_eq!(blind(None), Some(near));
+    assert_eq!(blind(patrol(p(0, 0), 9)), None);
+}
+
 // covers: GAM-HER-007, CPU-PLN-003, CPU-PLN-008
 #[test]
 fn the_path_to_a_destination_inside_may_leave_the_patrol() {

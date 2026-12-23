@@ -3,8 +3,8 @@
 
 use h3_adventure::{AdventureSpell, HeroOnMap, Pos};
 
-use super::super::plan::{portal, spell_of};
-use super::{Ctx, Next, Phase, Walk};
+use super::super::plan::{portal, raise_at, spell_of};
+use super::{Ctx, Next, Phase, Walk, door};
 use crate::{Actor, GameCommand, legal_cast_targets};
 
 /// The walk at its first node marked `TOWN_PORTAL` (`pathfinder_town_portal_mark` 0x56B363;
@@ -22,11 +22,22 @@ use crate::{Actor, GameCommand, legal_cast_targets};
 /// arrival); without it the human's (TWN-TPT-001 to -003; AI-Q80: CPU-PLN-011's answer offers no
 /// jump that cast sends elsewhere). A cast the engine refuses ends the walk with the points 0, the
 /// hero not moved: a state changed since the plan, or in the human's form below the cast's points
-/// (the hero jumps the next day).
+/// (the hero jumps the next day). The fair variant ([`Ctx::original`]) ends so too where a human's
+/// cast would be refused or lead elsewhere ([`portal::answer`]) and with fewer points left (less
+/// the overlay, CPU-WLK-011) than its price, whatever the engine's form takes (AI-Q101).
 // rule: CPU-WLK-014
 pub(super) fn portal(ctx: &mut Ctx<'_>, walk: &mut Walk, hero: &HeroOnMap, to: Pos) -> Next {
     let (state, rules) = (ctx.state, ctx.rules);
     let command = spell_of(rules, AdventureSpell::TownPortal).and_then(|spell| {
+        if !ctx.original() {
+            let raise = raise_at(state, rules, hero.pos);
+            let of = |details| door::mastery(details, rules.core(), spell, raise);
+            let mastery = state.hero(hero.id).map_or(0, of);
+            let jump = portal::answer(state, rules, (hero, true), (spell, mastery))?;
+            if ctx.turn.points(hero) < jump.price {
+                return None;
+            }
+        }
         let actor = Actor::Player(ctx.player);
         let targets = legal_cast_targets(state, rules, actor, (hero.id, spell));
         let target = targets.contains(&to).then_some(to);

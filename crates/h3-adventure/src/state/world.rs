@@ -69,8 +69,9 @@
 
 use alloc::sync::Arc;
 use alloc::vec::Vec;
+use core::ops::Range;
 
-use h3_content::{FRINGE_SHOWS_OBJECTS, Formation, HeroType, HeroTypeId, Ruleset};
+use h3_content::{FRINGE_SHOWS_OBJECTS, Formation, HeroType, HeroTypeId, Ruleset, TerrainId};
 use h3_contracts::{ArmyStack, HeroId, PlayerId};
 
 mod contents;
@@ -83,11 +84,14 @@ use contents::{
     world_quests, world_weekly,
 };
 
-use super::{AdventureState, Boat, Boats, HeroOnMap, MapObject, Resolved, StaticMap, StaticTile};
+use super::{
+    AdventureState, Boat, Boats, HeroOnMap, MapObject, Resolved, StaticMap, StaticTile,
+    terrain_shares,
+};
 use crate::command::Offer;
 use crate::fog;
 use crate::persistent::{BitGrid, Table};
-use crate::ruleset::{AdventureRuleset, ObjectKind, ObjectTypeId};
+use crate::ruleset::{AdventureRuleset, ObjectKind, ObjectTypeId, RiverId, RoadId};
 use crate::setup::{EventSetup, HUMAN_KIND, Holds, Pos, RewardRecord, Scenery, TileMask};
 
 /// What the game shows a viewer of the adventure map beside the map's observation, which its
@@ -100,7 +104,7 @@ pub struct WorldShown<'a> {
     /// The army the game shows the viewer of another player's hero, which the world then keeps
     /// (E31 T6e4a: an ally's as it stands, GAM-TEM-004, its open meeting's other hero's among
     /// them, GAM-TEM-003; since E12 T32 every hero's its quick view shows, ADV-INF-007: its stacks
-    /// packed from slot 0 at their counts or at their words' least, `h3_game`'s world); none: the
+    /// packed from slot 0 at their counts or at their words' middle, `h3_game`'s world); none: the
     /// world guesses it ([`guessed_army`]).
     pub army: &'a dyn Fn(HeroId) -> Option<Vec<ArmyStack>>,
     /// The level at which the viewer sees the army of the map garrison or the town at an object
@@ -165,16 +169,19 @@ impl AdventureState {
             part,
             player: viewer,
             shown,
+            asked: shown.offer.and_then(|offer| self.offer_object(offer)),
         };
         let (map, old_of, army_left) = self.world_map(&seer, &sight);
         let (heroes, boats) = self.world_heroes(core, part, (viewer, &sight), shown);
+        let unexplored = BitGrid::new(map.width, map.height, map.levels);
         let explored = (0..self.explored.len())
             .map(|layer| {
-                if layer == self.map.layer(viewer) {
-                    self.explored[layer].clone()
+                let own = layer == self.map.layer(viewer);
+                Clone::clone(if own {
+                    &self.explored[layer]
                 } else {
-                    BitGrid::new(map.width, map.height, map.levels)
-                }
+                    &unexplored
+                })
             })
             .collect();
         // The viewer's heroes, on the map or in a garrison: theirs are the only per-hero entries.
@@ -248,6 +255,22 @@ impl AdventureState {
         }
     }
 
+    /// Whether `viewer` knows the ground of a tile (ADV-FOG-004, ADV-FOG-005): one its team
+    /// explored or on its fringe, as its observation and its world keep the terrain of those
+    /// alone; no tile off the map.
+    pub fn ground_known(&self, viewer: PlayerId) -> impl Fn(Pos) -> bool + '_ {
+        let map = &*self.map;
+        let none = || fog::Sight::none(map.width, map.height, map.levels);
+        let planes = self.explored(viewer).map_or_else(none, fog::Sight::of);
+        let height = usize::from(map.height);
+        move |pos| {
+            let row = usize::from(pos.level) * height + usize::from(pos.y);
+            let word = row * planes.stride + usize::from(pos.x / 64);
+            map.index(pos).is_some()
+                && (planes.explored[word] | planes.fringe[word]) >> (pos.x % 64) & 1 == 1
+        }
+    }
+
     /// The world's static map for `sight` (the module's documentation), with the old object
     /// index of each of its objects (none for a town's placeholder) and the armies left on them
     /// (`world/contents.rs`).
@@ -258,30 +281,17 @@ impl AdventureState {
     ) -> (StaticMap, Vec<Option<usize>>, Table<Vec<ArmyStack>>) {
         let (core, part) = (viewer.core, viewer.part);
         let map = &*self.map;
-        let mut tiles = Vec::with_capacity(map.tiles.len());
+        let mut tiles = alloc::vec![StaticTile::HIDDEN; map.tiles.len()];
         let mut coast = alloc::vec![0; map.coast.len()];
-        let width = usize::from(map.width);
-        let rows = map.tiles.chunks_exact(width).zip(sight.near_rows());
-        for (index, tile, near) in rows.enumerate().flat_map(|(row, (tiles, words))| {
-            (tiles.iter().enumerate())
-                .map(move |(x, tile)| (row * width + x, tile, words[x / 64] >> (x % 64) & 1 == 1))
-        }) {
-            if near {
-                tiles.push(StaticTile {
-                    terrain: tile.terrain,
-                    road: tile.road,
-                    river: tile.river,
-                    blocked: false,
-                    visitable: false,
-                    no_native: false,
-                    winds: false,
-                    hole: false,
-                });
-                coast[index / 64] |= map.coast[index / 64] & 1 << (index % 64);
-            } else {
-                tiles.push(StaticTile::HIDDEN);
+        sight.near_runs(|run| {
+            let grounds = &map.tiles[run.clone()];
+            for (tile, ground) in tiles[run.clone()].iter_mut().zip(grounds) {
+                *tile = bare_tile(ground.terrain, ground.road, ground.river);
             }
-        }
+            for index in run {
+                coast[index / 64] |= map.coast[index / 64] & 1 << (index % 64);
+            }
+        });
         let town_type = (part.object_types().iter())
             .position(|ty| matches!(ty.kind, ObjectKind::Town { .. }))
             .and_then(|at| u16::try_from(at).ok())
@@ -302,26 +312,34 @@ impl AdventureState {
                 .as_ref()
                 .is_some_and(|remembered| remembered(index))
         };
-        let mut objects = Vec::new();
-        let mut old_of = Vec::new();
+        // The objects the viewer sees a tile of or remembers, with the tiles it sees: a pass over
+        // every object of the map that reads their places alone, before any is copied.
+        let all = || map.objects.iter().chain(self.added_objects());
+        let seen: Vec<(usize, &MapObject, u64)> = all()
+            .enumerate()
+            .filter_map(|(index, object)| {
+                let event = object.event().is_some();
+                // An event's landing lies on a tile the viewer explored: near it too.
+                let seen = sight.sees(object, event || object.monster.is_some());
+                let kept =
+                    seen != 0 || (!event && object.object_type.is_some() && remembers(index));
+                (kept && !self.is_removed(index)).then_some((index, object, seen))
+            })
+            .collect();
+        let mut objects = Vec::with_capacity(seen.len() + map.towns.len());
+        let mut old_of = Vec::with_capacity(objects.capacity());
         let mut left = Vec::new();
         let mut towns = 0;
-        let all = map.objects.iter().chain(self.added_objects());
         let explored = self.explored(viewer.player);
-        for (index, object) in all.enumerate() {
-            let kept = if self.is_removed(index) {
-                None
-            } else if object.event().is_some() {
+        for (index, object, seen) in seen {
+            let kept = if object.event().is_some() {
                 landing_mark(map, explored, object)
             } else if object.object_type.is_some() {
-                let seen = sight.sees(object, object.monster.is_some());
-                (seen != 0 || remembers(index)).then(|| {
-                    let (world, army) = self.world_object(viewer, index, object);
-                    left.extend(army.map(|army| (index, army)));
-                    world
-                })
+                let (world, army) = self.world_object(viewer, index, object);
+                left.extend(army.map(|army| (index, army)));
+                Some(world)
             } else {
-                cut(object, sight.sees(object, false))
+                cut(object, seen)
             };
             let Some(kept) = kept else { continue };
             if let Some(town) = map.town_id(index) {
@@ -340,15 +358,8 @@ impl AdventureState {
         let left = (left.into_iter())
             .filter_map(|(old, army)| new(old).map(|index| (index, army)))
             .collect();
-        let mut world = StaticMap::bare(
-            (map.width, map.height, map.levels),
-            (tiles, coast),
-            objects.len(),
-        );
-        for object in objects {
-            let event = object.event().is_some();
-            world.put(object, event);
-        }
+        let mut world = StaticMap::bare((map.width, map.height, map.levels), (tiles, coast), 0);
+        world.put_all(objects);
         world.list_objects(core, part);
         world.teams = map.teams;
         // Each computer's kind (survey §5.2 row 46, E31 T6e4b1: GAM-SET-005's draw, never shown;
@@ -379,7 +390,7 @@ impl AdventureState {
         world.channels = super::channels::build::<false>(&world, part)
             .unwrap_or_default()
             .with_gate_pairs(|tile| self.map.channels().gate_pair(tile));
-        world.finish(part);
+        world.finish_world(part, sight);
         (world, old_of, left_table(left))
     }
 
@@ -438,19 +449,167 @@ pub(crate) fn guessed_army(hero_type: &HeroType, slots: u8) -> Vec<ArmyStack> {
         .collect()
 }
 
-/// What a viewer sees of the tiles, as two planes of words built once a world (E31 T6g: the
-/// fringe read tile by tile was 61 % of an XL world's cost, an object's 48 offsets tested one by
-/// one a quarter of the rest): the tiles it sees whole (explored, or on the fringe under
-/// `ADV-QUIRK-1`; ADV-FOG-004, ADV-FOG-005) and the tiles near it (explored or on the fringe). Both
-/// empty for a viewer not of the game.
+impl StaticMap {
+    /// Puts `objects` on this map, which holds none yet, in their order: what [`Self::put`] marks
+    /// for each, read from the set bits of their masks alone (`TileMask::offsets` tests all 48
+    /// places of each, a tenth of a small map's world).
+    fn put_all(&mut self, objects: Vec<MapObject>) {
+        for (at, object) in objects.iter().enumerate() {
+            let event = object.event().is_some();
+            for place in set_bits(object.blocked.bits()).filter(|_| !event) {
+                if let Some(index) = self.offset_of(object.anchor, place) {
+                    self.tiles[index].blocked = true;
+                }
+            }
+            for place in set_bits(object.visitable.bits()) {
+                let Some(index) = self.offset_of(object.anchor, place) else {
+                    continue;
+                };
+                let (listed, bits) = if event {
+                    (&mut self.events, &mut self.event_tiles)
+                } else {
+                    self.tiles[index].visitable = true;
+                    (&mut self.visits, &mut self.typed_visits)
+                };
+                listed.entry(index).or_default().push(at);
+                if object.object_type.is_some() {
+                    bits[index / 64] |= 1 << (index % 64);
+                }
+            }
+        }
+        self.objects = objects;
+    }
+
+    /// The index of the tile at the place `place` of a mask anchored at `anchor` (its bit's
+    /// number), if it is on the map.
+    fn offset_of(&self, anchor: Pos, place: u8) -> Option<usize> {
+        self.offset(anchor, place % TileMask::COLUMNS, place / TileMask::COLUMNS)
+    }
+
+    /// [`Self::finish`] for the world of `sight`: its terrain shares counted by terrain over the
+    /// tiles near the viewer (no other has a terrain the rules know), each terrain's asked of the
+    /// rules once. Its content hash is left out ([`Self::content_hash`] computes it for who asks: a
+    /// byte at a time over every tile, it was a third of an XL world).
+    fn finish_world(&mut self, part: &AdventureRuleset, sight: &Sight) {
+        self.mark_near_monsters();
+        self.mark_grounds(part);
+        // The last count is every terrain the rules do not know: no share is one of them.
+        let unknown = part.terrains().len();
+        let mut counts = alloc::vec![0_u32; unknown + 1];
+        sight.near_runs(|run| {
+            for tile in &self.tiles[run] {
+                let counted = !tile.blocked || tile.visitable;
+                counts[usize::from(tile.terrain.raw()).min(unknown)] += u32::from(counted);
+            }
+        });
+        for (terrain, count) in (0..).map(TerrainId::from_raw).zip(counts) {
+            let one = terrain_shares(part, &[bare_tile(terrain, None, None)]);
+            self.shares.tiles += one.tiles * count;
+            self.shares.water += one.water * count;
+            for (rough, one) in self.shares.rough.iter_mut().zip(one.rough) {
+                *rough += one * count;
+            }
+        }
+    }
+}
+
+/// A tile of this ground with no object on it.
+const fn bare_tile(terrain: TerrainId, road: Option<RoadId>, river: Option<RiverId>) -> StaticTile {
+    StaticTile {
+        terrain,
+        road,
+        river,
+        blocked: false,
+        visitable: false,
+        no_native: false,
+        winds: false,
+        hole: false,
+    }
+}
+
+/// The numbers of the bits set in `bits`, the lowest first.
+fn set_bits(mut bits: u64) -> impl Iterator<Item = u8> {
+    core::iter::from_fn(move || {
+        let lowest = u8::try_from(bits.trailing_zeros())
+            .ok()
+            .filter(|_| bits != 0);
+        bits &= bits.wrapping_sub(1);
+        lowest
+    })
+}
+
+/// What a viewer sees of the tiles, as planes of words built once a world (E31 T6g: the fringe
+/// read tile by tile was 61 % of an XL world's cost, an object's 48 offsets tested one by one a
+/// quarter of the rest): the tiles it sees whole (explored, or on the fringe under `ADV-QUIRK-1`;
+/// ADV-FOG-004, ADV-FOG-005) and the tiles near it (explored or on the fringe). Both empty for a
+/// viewer not of the game.
 pub(in crate::state) struct Sight {
-    /// Words a row (the width divided by 64, rounded up) and rows a level.
+    /// Words a row (the width divided by 64, rounded up).
     stride: usize,
+    width: u16,
     height: u16,
-    /// The tiles seen whole: their blocked and visitable marks, the heroes and boats there.
-    shown: Vec<u64>,
+    /// The tiles seen whole, where they are not [`Self::near`]'s: their blocked and visitable
+    /// marks, the heroes and boats there.
+    explored: Option<Plane>,
     /// The tiles seen whole or on the fringe: their ground, a wandering monster's tiles.
-    near: Vec<u64>,
+    near: Plane,
+}
+
+/// A plane of tiles, level by level, row by row, `stride` words a row, the tile of column `x` as
+/// bit `x % 64` of word `x / 64`, with what the window of each anchor holds of it: the eight
+/// columns up to it by the six rows up to it, every tile a [`TileMask`] anchored there can hold.
+/// Most objects of a map lie wholly in the fog or wholly in sight, and one bit tells.
+struct Plane {
+    tiles: Vec<u64>,
+    /// The anchors whose window holds a tile of the plane.
+    any: Vec<u64>,
+    /// The anchors whose window lies on the map, every tile of it in the plane.
+    all: Vec<u64>,
+}
+
+impl Plane {
+    /// The plane of `tiles`, `stride` words a row and `height` rows a level.
+    fn new(tiles: Vec<u64>, stride: usize, height: u16) -> Self {
+        let level = stride * usize::from(height);
+        Self {
+            any: windows(&tiles, (stride, level), |a, b| a | b),
+            all: windows(&tiles, (stride, level), |a, b| a & b),
+            tiles,
+        }
+    }
+}
+
+/// For each anchor of a plane `tiles` (`stride` words a row, `level` words a level) the tiles of
+/// its window joined by `join`, a tile off the map clear: the columns doubled up from one to
+/// eight, then the rows from one to two, four and six.
+fn windows(
+    tiles: &[u64],
+    (stride, level): (usize, usize),
+    join: impl Fn(u64, u64) -> u64,
+) -> Vec<u64> {
+    let mut plane = tiles.to_vec();
+    for row in plane.chunks_exact_mut(stride) {
+        for by in [1, 2, 4] {
+            let mut before = 0;
+            for word in row.iter_mut() {
+                let moved = *word << by | before;
+                before = *word >> (64 - by);
+                *word = join(*word, moved);
+            }
+        }
+    }
+    for level in plane.chunks_exact_mut(level) {
+        for rows in [1, 2, 2] {
+            // The last row first: each reads the rows above it as the step before left them.
+            for at in (0..level.len()).rev() {
+                let above = at
+                    .checked_sub(rows * stride)
+                    .map_or(0, |above| level[above]);
+                level[at] = join(level[at], above);
+            }
+        }
+    }
+    plane
 }
 
 impl Sight {
@@ -464,20 +623,22 @@ impl Sight {
     ) -> Self {
         let planes =
             explored.map_or_else(|| fog::Sight::none(width, height, levels), fog::Sight::of);
+        let stride = planes.stride;
         let near = (planes.explored.iter().zip(&planes.fringe))
             .map(|(explored, fringe)| explored | fringe)
             .collect();
-        let shown = if shows_objects {
-            Clone::clone(&near)
-        } else {
-            planes.explored
-        };
         Self {
-            stride: planes.stride,
+            stride,
+            width,
             height,
-            shown,
-            near,
+            explored: (!shows_objects).then(|| Plane::new(planes.explored, stride, height)),
+            near: Plane::new(near, stride, height),
         }
+    }
+
+    /// The tiles the viewer sees whole.
+    fn shown(&self) -> &Plane {
+        self.explored.as_ref().unwrap_or(&self.near)
     }
 
     /// The first word of row `y` of `level`'s plane.
@@ -485,31 +646,59 @@ impl Sight {
         (usize::from(level) * usize::from(self.height) + usize::from(y)) * self.stride
     }
 
-    /// Whether `pos`, a tile of the map, is set in `plane`.
-    fn has(&self, plane: &[u64], pos: Pos) -> bool {
-        plane[self.row(pos.y, pos.level) + usize::from(pos.x / 64)] >> (pos.x % 64) & 1 == 1
+    /// The word of a plane and the bit in it of `pos`, a tile of the map.
+    fn bit(&self, pos: Pos) -> (usize, u32) {
+        let word = self.row(pos.y, pos.level) + usize::from(pos.x / 64);
+        (word, u32::from(pos.x % 64))
     }
 
     /// Whether the viewer sees `pos`, a tile of the map, whole: its blocked and visitable marks,
     /// the heroes and boats there.
     pub(in crate::state) fn shows(&self, pos: Pos) -> bool {
-        self.has(&self.shown, pos)
+        let (word, bit) = self.bit(pos);
+        self.shown().tiles[word] >> bit & 1 == 1
     }
 
-    /// The rows of the tiles near the viewer, explored or on its fringe (their ground kept), in the
-    /// map's order of tiles (level by level, row by row): `stride` words a row, the tile of column
-    /// `x` as bit `x % 64` of word `x / 64`.
-    fn near_rows(&self) -> impl Iterator<Item = &[u64]> {
-        self.near.chunks_exact(self.stride)
+    /// Gives `each` the runs of the tiles near the viewer, explored or on its fringe (their ground
+    /// kept), by tile index, in the map's order of tiles (level by level, row by row), a run at
+    /// most a word of the plane long.
+    fn near_runs(&self, mut each: impl FnMut(Range<usize>)) {
+        let width = usize::from(self.width);
+        for (row, words) in self.near.tiles.chunks_exact(self.stride).enumerate() {
+            for (at, &word) in words.iter().enumerate() {
+                let (mut start, mut left) = (row * width + at * 64, word);
+                while left != 0 {
+                    let clear = left.trailing_zeros();
+                    let set = (left >> clear).trailing_ones();
+                    let from = start + clear as usize;
+                    let to = from + set as usize;
+                    each(from..to);
+                    // A run to the word's end leaves nothing.
+                    left = (left >> clear).checked_shr(set).unwrap_or(0);
+                    start = to;
+                }
+            }
+        }
     }
 
     /// The tiles of `object`'s footprint (its blocked, visitable and drawn tiles) the viewer sees,
     /// as a [`TileMask`]'s bits: seen whole, or on the fringe for a wandering monster's (in either
     /// profile, E08 decision 40). A tile off the map is not seen.
     pub(in crate::state) fn sees(&self, object: &MapObject, monster: bool) -> u64 {
-        let plane = if monster { &self.near } else { &self.shown };
+        let plane = if monster { &self.near } else { self.shown() };
         let footprint = object.blocked.bits() | object.visitable.bits() | object.drawn.bits();
-        self.window(plane, object.anchor, footprint)
+        let anchor = object.anchor;
+        // An anchor past the map's edge has no bit of its own.
+        if anchor.x < self.width && anchor.y < self.height {
+            let (word, bit) = self.bit(anchor);
+            if plane.any[word] >> bit & 1 == 0 {
+                return 0;
+            }
+            if plane.all[word] >> bit & 1 == 1 {
+                return footprint;
+            }
+        }
+        self.window(&plane.tiles, anchor, footprint)
     }
 
     /// The tiles of `footprint`, a [`TileMask`]'s bits from `anchor`, set in `plane`, as its bits

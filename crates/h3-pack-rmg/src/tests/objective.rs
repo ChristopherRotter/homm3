@@ -4,10 +4,10 @@
 
 use h3_rmg::{
     AIMS, COST_WHOLE, Cells, CrtRand, Fit, GenerateError, GeneratedMap, Generator, LayoutMeasure,
-    LayoutObjective, LayoutReport, MAX_TRIES, MAX_WEIGHT, MAX_WORK, MapFormat, MapSize, NoTrace,
-    Objectives, Placement, Preset, Probe, SEA_TARGETS, SITE_TEMPLATE, SITE_ZONE_POSITION, Settings,
-    SettingsError, StepState, Trace, Water, ZoneGenerator, generate, kept_templates,
-    resolve_random,
+    LayoutObjective, LayoutReport, MAX_GATE_ROOM, MAX_TRIES, MAX_WEIGHT, MAX_WORK, MapFormat,
+    MapSize, NoTrace, Objectives, Placement, Preset, Probe, SEA_TARGETS, SITE_TEMPLATE,
+    SITE_ZONE_POSITION, Settings, SettingsError, StepState, Trace, WORST, Water, ZoneGenerator,
+    generate, kept_templates, resolve_random,
 };
 use proptest::prelude::*;
 
@@ -29,6 +29,8 @@ struct Tries {
     stop: Option<u8>,
     /// The sea's target.
     sea: Option<u16>,
+    /// The tries' layouts measured against no sea: which target is a map's is said with the kept one.
+    dry: Vec<Option<LayoutMeasure>>,
 }
 
 #[derive(Debug, Default, Clone, PartialEq)]
@@ -46,6 +48,7 @@ impl Trace for Tries {
     }
 
     fn try_begins(&mut self, number: u8, _layout: &[Placement], _probe: &mut dyn Probe) {
+        self.dry.push(None);
         self.tries.push(Try {
             number,
             from: self.draws.len(),
@@ -54,6 +57,10 @@ impl Trace for Tries {
     }
 
     fn try_kept(&mut self, report: &LayoutReport) {
+        if report.sea == Some(0) {
+            let dry = self.dry.drain(..);
+            (self.tries.iter_mut().zip(dry)).for_each(|(t, dry)| t.layout = dry);
+        }
         self.kept = Some(report.clone());
     }
 
@@ -63,7 +70,10 @@ impl Trace for Tries {
                 t.steps.push(step);
                 match step {
                     1 => t.zones = state.zones.to_vec(),
-                    6 => t.layout = LayoutMeasure::new(&state, self.sea),
+                    6 => {
+                        t.layout = LayoutMeasure::new(&state, self.sea);
+                        self.dry[usize::from(t.number)] = LayoutMeasure::new(&state, Some(0));
+                    }
                     _ => {}
                 }
             }
@@ -90,7 +100,7 @@ fn with(objectives: Objectives, s: Settings) -> Settings {
 
 /// `s` with the default preset's objectives, but a part of its work: the search's whole one takes
 /// long without the optimiser, and nothing here hangs on how good a layout is.
-fn by_default(s: Settings) -> (Objectives, Settings) {
+pub(super) fn by_default(s: Settings) -> (Objectives, Settings) {
     let objectives = default_preset().objectives(s.size, s.two_levels);
     let work = objectives.work / 10;
     let objectives = Objectives { work, ..objectives };
@@ -106,7 +116,8 @@ fn traced(
     traced_on(packs, s, seed, stop, s.water)
 }
 
-/// [`traced`], the sea measured for `water`: what the generation draws where `s` leaves it random.
+/// [`traced`], the sea measured for `water`: what the generation draws where `s` leaves it random;
+/// against no sea on a map with a kept try that is meant dry.
 fn traced_on(
     (core, part): &(Ruleset, RmgRuleset),
     s: &Settings,
@@ -126,8 +137,10 @@ fn traced_on(
     (generate(core, part, s, seed, &mut trace), trace)
 }
 
-/// The default preset (E30 decision 10): the lab's weights, no bound, the original's mean seas,
-/// one try (E30 T2e), more work the larger the map. Every size's configuration is accepted.
+/// The default preset (E30 decision 10): the lab's weights, the equal starts' 1 beside them, no
+/// bound, the original's two kinds of maps with normal water and its mean sea with islands
+/// (decision 15), one try (E30 T2e), more work the larger the map. Every size's configuration is
+/// accepted.
 #[test]
 fn the_default_preset_is_the_labs() {
     let preset = default_preset();
@@ -144,17 +157,21 @@ fn the_default_preset_is_the_labs() {
             "spread",
             "levels",
             "no_zone",
-            "sea"
+            "sea",
+            "starts"
         ]
         .map(weight),
-        [4, 4, 2, 1, 1, 1, 1, 1]
+        [4, 4, 2, 1, 1, 1, 1, 1, 1]
     );
     assert_eq!(
         ["shipyards", "apart", "ungated", "pieces"].map(weight),
         [0; 4]
     );
     assert_eq!(preset.bounds, [None; AIMS]);
-    assert_eq!((preset.sea, preset.tries), (SEA_TARGETS, 1));
+    assert_eq!((preset.sea_chance, preset.sea), (6_000, [4_500, 5_000]));
+    assert_eq!(preset.tries, 1);
+    // Room for gates between the levels (E30 decision 16).
+    assert_eq!(preset.gate_room, 60);
     assert!(preset.work.is_sorted_by(|a, b| a[0] < b[0] && a[1] < b[1]));
     assert!(preset.work.iter().all(|w| w[0] < w[1]));
 }
@@ -183,7 +200,9 @@ fn the_synthetic_presets_are_as_written() {
             key: "synthetic:plain".to_owned(),
             weights: set(&[(teleports, 3), (size, 1)]).map(Option::unwrap_or_default),
             bounds: set(&[(size, 9_000)]),
+            sea_chance: 2_500,
             sea: [1_500, 4_500],
+            gate_room: 30,
             work: [
                 [1_000, 2_000],
                 [3_000, 4_000],
@@ -210,6 +229,8 @@ fn malformed_presets_are_refused() {
         ("tries = 2", "tries = 256"),
         ("tries = 2", "attempts = 2"),
         ("normal = 1500, ", ""),
+        ("chance = 2500, ", ""),
+        ("gate_room = 30\n", ""),
         ("medium = [3000, 4000]", "medium = [3000]"),
         ("weight = 3", "weight = -3"),
         ("weight = 3", "value = 3"),
@@ -252,6 +273,10 @@ fn malformed_presets_are_refused() {
     assert_eq!(
         with("[7000, 8000]", "[7000, 8000000000]"),
         preset(SettingsError::Work(8_000_000_000))
+    );
+    assert_eq!(
+        with("gate_room = 30", "gate_room = 401"),
+        preset(SettingsError::GateRoom(401))
     );
     assert!(matches!(
         presets(&[("", SYNTHETIC_PRESETS)]),
@@ -353,6 +378,7 @@ fn the_best_of_independent_tries_is_kept() {
         let lost = all.tries.iter().filter(|t| t.layout.is_none()).count();
         let best = LayoutReport {
             lost: lost as u8,
+            sea: report.sea,
             ..best.unwrap().clone()
         };
         assert_eq!(report, best);
@@ -368,8 +394,48 @@ struct Probed {
     draws: Vec<(u32, u32)>,
     map: Option<(Cells, Vec<ZoneGenerator>)>,
     islands: bool,
-    /// The tries, those whose map the probe drew, and those whose step 3 ended.
-    seen: [usize; 3],
+    /// The tries, those whose map the probe drew, those whose step 2 drew it, and whose step 3 the
+    /// islands'.
+    seen: [usize; 4],
+}
+
+/// Per cell of the first level, or of all, its zone and whether it is land.
+fn ground(cells: &Cells, surface: bool) -> Vec<(u8, bool)> {
+    let (side, _, levels) = cells.size();
+    let area = (side * side * if surface { 1 } else { levels }) as usize;
+    let of = |c: &h3_rmg::Cell| (c.zone_byte(), c.is_land());
+    cells.cells()[..area].iter().map(of).collect()
+}
+
+impl Probed {
+    /// A level drawn alone is the whole map's.
+    fn levels(&self, layout: &[Placement], probe: &mut dyn Probe) {
+        // Level 1's zones in each other's places, level 0's as they were.
+        let mut below = layout.to_vec();
+        let on: Vec<usize> = (0..below.len())
+            .filter(|&k| below[k].position[2] == 1)
+            .collect();
+        for (&from, &to) in on.iter().zip(on.iter().rev()) {
+            below[to] = layout[from];
+        }
+        probe.draw(layout);
+        let above = probe.above(layout).cloned();
+        let under = probe.below(&below).cloned();
+        let whole = probe.draw(&below).map(|d| d.cells.clone());
+        if on.is_empty() {
+            assert_eq!(above.as_ref(), self.map.as_ref().map(|m| &m.0));
+            return;
+        }
+        assert_eq!(under, whole);
+        if let (Some(above), Some((map, _))) = (above, &self.map) {
+            let (first, second) = above.cells().split_at(map.cells().len() / 2);
+            assert!(second.iter().all(|c| *c == h3_rmg::Cell::RESET));
+            for (a, b) in first.iter().zip(map.cells()) {
+                assert_eq!(a.zone_byte(), b.zone_byte());
+                assert!(self.islands || a == b);
+            }
+        }
+    }
 }
 
 impl Trace for Probed {
@@ -388,36 +454,36 @@ impl Trace for Probed {
         other.reverse();
         draw(&other);
         assert_eq!(draw(layout), self.map);
+        self.levels(layout, probe);
         self.seen[0] += 1;
         self.seen[1] += usize::from(self.map.is_some());
     }
 
-    fn step_end(&mut self, step: u8, state: StepState<'_>) {
-        // Step 1's end comes after the try began; a later step's only where the probe drew.
-        let Some((cells, zones)) = self.map.as_ref().filter(|_| matches!(step, 2 | 3)) else {
+    fn step_end(&mut self, _step: u8, _state: StepState<'_>) {}
+
+    fn before_repair(&mut self, step: u8, cells: &Cells, zones: &[ZoneGenerator]) {
+        // It comes after the try began; the probe has no map where step 3 will refuse the layout.
+        let Some((theirs, boxed)) = &self.map else {
             return;
         };
-        let theirs = state.cells;
-        if step == 2 && !self.islands {
-            assert_eq!(cells, theirs);
-        }
-        let zone = |c: &Cells| {
-            c.cells()
-                .iter()
-                .map(h3_rmg::Cell::zone_byte)
-                .collect::<Vec<_>>()
+        let zone = |c: &Cells, surface| -> Vec<u8> {
+            ground(c, surface).into_iter().map(|c| c.0).collect()
         };
-        assert_eq!(zone(cells), zone(theirs));
-        if step == 3 {
-            let land = |c: &Cells| {
-                c.cells()
-                    .iter()
-                    .map(h3_rmg::Cell::is_land)
-                    .collect::<Vec<_>>()
-            };
-            assert_eq!(land(cells), land(theirs));
-            assert_eq!(zones, state.zones);
+        if step == 2 {
+            assert!(zone(cells, false) == zone(theirs, false));
+            // The probe's islands have their land already, which step 2 does not draw.
+            assert!(self.islands || cells == theirs);
             self.seen[2] += 1;
+        } else if zone(cells, true) == zone(theirs, true) {
+            // Step 2's repair, which takes the pockets no fill reached and the gates' room, left the
+            // surface alone: its coasts are the probe's.
+            assert!(ground(cells, true) == ground(theirs, true));
+            let surface = |zones: &[ZoneGenerator]| -> Vec<ZoneGenerator> {
+                let of = zones.iter().filter(|z| z.position[2] == 0);
+                of.cloned().collect()
+            };
+            assert_eq!(surface(boxed), surface(zones));
+            self.seen[3] += 1;
         }
     }
 
@@ -426,11 +492,11 @@ impl Trace for Probed {
     }
 }
 
-/// The probe shows the map the run then draws: step 2's cells and the zones' shapes of step 3, on
-/// both levels, with every water and in both profiles; and the run never notices it.
+/// The probe shows the map the run then draws and repairs: step 2's cells and the zones' shapes of
+/// step 3, on both levels, with every water and in both profiles; and the run never notices it.
 #[test]
 fn the_probe_draws_the_map_the_layout_gets() {
-    let mut seen = [0; 3];
+    let mut seen = [0; 4];
     for profile in ["base:faithful", "base:strict-fixed"] {
         let packs = original(profile);
         for (size, seeds) in [(MapSize::Small, 3), (MapSize::Medium, 1)] {
@@ -460,23 +526,33 @@ fn the_probe_draws_the_map_the_layout_gets() {
             }
         }
     }
-    assert!(seen[0] == 96 && seen[2] > 70, "{seen:?}");
+    assert!(seen[0] == 96 && seen[2] > 70 && seen[3] > 10, "{seen:?}");
 }
 
-/// Asks the probe for the first try's layout with every size `size`, then for the layout itself:
-/// whether each has a map.
+/// Asks the probe for the first try's layout with every size of a level the one of `sizes`, then for
+/// the layout itself: whether each has a map, whole, of level 0 and below the last whole one's; at
+/// last whether the resized one has one below the layout itself.
 struct Resized {
-    size: i32,
-    drawn: Option<[bool; 2]>,
+    sizes: [Option<i32>; 2],
+    drawn: Option<[bool; 7]>,
 }
 
 impl Trace for Resized {
     fn draw(&mut self, _site: u32, _value: u32) {}
 
     fn try_begins(&mut self, _number: u8, layout: &[Placement], probe: &mut dyn Probe) {
-        let size = self.size;
-        let resized: Vec<Placement> = layout.iter().map(|&p| Placement { size, ..p }).collect();
-        self.drawn = Some([&resized[..], layout].map(|l| probe.draw(l).is_some()));
+        let resized: Vec<Placement> = (layout.iter())
+            .map(|&p| Placement {
+                size: self.sizes[p.position[2] as usize].unwrap_or(p.size),
+                ..p
+            })
+            .collect();
+        let mut has = |l: &[Placement]| {
+            let whole = probe.draw(l).is_some();
+            [whole, probe.above(l).is_some(), probe.below(l).is_some()]
+        };
+        let ([a, b, c], [d, e, f]) = (has(&resized), has(layout));
+        self.drawn = Some([a, b, c, d, e, f, probe.below(&resized).is_some()]);
     }
 
     fn step_end(&mut self, _step: u8, _state: StepState<'_>) {}
@@ -487,22 +563,34 @@ impl Trace for Resized {
 }
 
 /// A layout the run would refuse has no map: a border's limit of 0 in step 2, a coast's in step 3
-/// (RMG-QUIRK-3). The probe draws the next layout all the same.
+/// (RMG-QUIRK-3), on the level that has it. The probe draws the next layout all the same. On one
+/// level nothing is drawn below, and below a level 0 that is refused neither.
 #[test]
 fn a_layout_a_step_refuses_has_no_map() {
     let packs = original("base:faithful");
-    for (water, size, drawn) in [
-        (Water::None, 0, [false, true]),
-        (Water::None, 1, [true, true]),
-        (Water::Islands, 1, [false, true]),
+    let (yes, no) = (true, false);
+    let (one, two) = ([Some(0), None], [None, Some(0)]);
+    let coast = [Some(1), None];
+    for (two_levels, water, sizes, drawn) in [
+        (false, Water::None, one, [no, no, no, yes, yes, no, no]),
+        (false, Water::None, coast, [yes, yes, no, yes, yes, no, no]),
+        (false, Water::Islands, coast, [no, no, no, yes, yes, no, no]),
+        (true, Water::None, one, [no, no, no, yes, yes, yes, yes]),
+        (true, Water::None, two, [no, yes, no, yes, yes, yes, no]),
+        (
+            true,
+            Water::Islands,
+            coast,
+            [no, no, no, yes, yes, yes, yes],
+        ),
     ] {
         let mut base = settings(&choices(MapSize::Small, 2, 0));
-        base.water = water;
+        (base.water, base.two_levels) = (water, two_levels);
         let (_, s) = by_default(base);
-        let mut trace = Resized { size, drawn: None };
+        let mut trace = Resized { sizes, drawn: None };
         let map = generate(&packs.0, &packs.1, &s, 5, &mut trace);
         assert_eq!(map, Err(GenerateError::Stopped { step: 1 }));
-        assert_eq!(trace.drawn, Some(drawn), "{water:?} {size}");
+        assert_eq!(trace.drawn, Some(drawn), "{two_levels} {water:?} {sizes:?}");
     }
 }
 
@@ -522,13 +610,16 @@ fn a_layout_of_256_zones_has_no_map() {
         ..default_preset().objectives(MapSize::Large, false)
     };
     let mut trace = Resized {
-        size: 1,
+        sizes: [Some(1), None],
         drawn: None,
     };
     let s = with(objectives, base);
     let map = generate(&packs.0, &packs.1, &s, 5, &mut trace);
     assert_eq!(map, Err(GenerateError::Stopped { step: 1 }));
-    assert_eq!(trace.drawn, Some([false, true]));
+    assert_eq!(
+        trace.drawn,
+        Some([false, false, false, true, true, false, false])
+    );
 }
 
 /// A bound outweighs the cost, in the search and among the tries, and a missed one is reported, not
@@ -545,7 +636,8 @@ fn a_bound_chooses_the_try_and_a_missed_one_is_reported() {
     let mut bounded = objectives;
     bounded.bounds[spread as usize] = Some(0);
     let (mut maps, mut spreads, mut costs) = (0, [0; 2], [0; 2]);
-    for seed in 0..8 {
+    // Eight are too few to show it: a map's spread hangs more on its layout than on the bound.
+    for seed in 0..24 {
         let free = generate(&packs.0, &packs.1, &with(objectives, s), seed, &mut NoTrace);
         let held = generate(&packs.0, &packs.1, &with(bounded, s), seed, &mut NoTrace);
         // A later step may refuse either kept layout.
@@ -567,13 +659,38 @@ fn a_bound_chooses_the_try_and_a_missed_one_is_reported() {
         }
     }
     // Each map is a search of its own: what the bound buys and costs shows over all.
-    assert!(maps > 4 && spreads[1] < spreads[0] && costs[1] > costs[0]);
+    assert!(maps > 16 && spreads[1] < spreads[0] && costs[1] > costs[0]);
     // A bound every layout keeps changes nothing.
     let mut loose = objectives;
     loose.bounds[size as usize] = Some(10_000);
     let a = generate(&packs.0, &packs.1, &with(loose, s), 1, &mut NoTrace).unwrap();
     let b = generate(&packs.0, &packs.1, &with(objectives, s), 1, &mut NoTrace).unwrap();
     assert_eq!((a.report, a.cells), (b.report, b.cells));
+}
+
+// covers: RMG-AIM-013
+/// A weight on equal starts makes them more alike.
+#[test]
+fn equal_starts_are_searched_for() {
+    let packs = original("base:faithful");
+    let s = settings(&choices(MapSize::Small, 2, 0));
+    let starts = |weight: u16| -> [u64; 2] {
+        let (mut objectives, _) = by_default(s);
+        objectives.weights[LayoutObjective::Starts as usize] = weight;
+        let each = (0..6).map(|seed| {
+            let (_, trace) = traced(packs, &with(objectives, s), seed, Some(6));
+            let layout = trace.kept.unwrap().layout;
+            let measured = layout.get(LayoutObjective::Starts);
+            let both = layout.starts.into_iter().flatten();
+            assert_eq!(measured.value, both.clone().map(u64::from).sum::<u64>());
+            assert_eq!(measured.of, both.count() as u64 * u64::from(WORST));
+            [measured.score().into(), measured.of]
+        });
+        each.fold([0; 2], |a, b| [a[0] + b[0], a[1] + b[1]])
+    };
+    let [free, asked] = [0, 20].map(starts);
+    assert_eq!(free[1], 12 * u64::from(WORST));
+    assert!(3 * asked[0] < 2 * free[0], "{free:?} {asked:?}");
 }
 
 /// The template by its index (E30 decision 12): made whatever the draw, which is still the
@@ -630,6 +747,7 @@ fn the_seas_target_is_the_configurations() {
         base.water = water;
         let (objectives, _) = by_default(base);
         let o = Objectives {
+            sea_chance: 10_000,
             sea: targets,
             tries: 1,
             ..objectives
@@ -644,6 +762,59 @@ fn the_seas_target_is_the_configurations() {
     // With islands the first target says nothing.
     assert_eq!(sea(Water::Islands, low), sea(Water::Islands, high));
     assert_ne!(sea(Water::Islands, low), sea(Water::Islands, SEA_TARGETS));
+}
+
+// covers: RMG-AIM-012
+/// A map meant dry is dry in both profiles, and one meant to have a sea has one: whether, its seed
+/// says once for all tries, by the chance alone.
+#[test]
+fn a_map_with_normal_water_is_dry_or_has_a_sea() {
+    let mut base = settings(&choices(MapSize::Small, 2, 0));
+    base.water = Water::Normal;
+    let (objectives, _) = by_default(base);
+    // The template with the most room for a sea: its bases are the least.
+    let templates = original("base:faithful").1.templates();
+    let bases = |&t: &usize| -> i32 {
+        let zones = templates[t].zones.iter();
+        zones.map(|z| z.base_size * z.base_size).sum()
+    };
+    let fit = Fit::new(36, 1, Water::Normal, 2, 0);
+    let known = kept_templates(templates, fit).into_iter();
+    let template = known.min_by_key(bases).unwrap();
+    let o = Objectives {
+        template: Some(u16::try_from(template).unwrap()),
+        sea_chance: 5_000,
+        ..objectives
+    };
+    let mut kinds = [0; 2];
+    for seed in 0..8 {
+        let mut meant = Vec::new();
+        for (profile, tries) in [
+            ("base:faithful", 1),
+            ("base:strict-fixed", 1),
+            ("base:faithful", 2),
+        ] {
+            let (_, trace) = traced(
+                original(profile),
+                &with(Objectives { tries, ..o }, base),
+                seed,
+                Some(6),
+            );
+            let kept = trace.kept.unwrap();
+            let sea = kept.layout.get(LayoutObjective::Sea);
+            match kept.sea {
+                // Under a hundredth of the level, a twentieth of the error's whole; else what the
+                // repair leaves of the target, over a third of the level.
+                Some(0) => assert!(sea.score() < 500, "{seed} {profile} {sea:?}"),
+                Some(4_500) => assert!(sea.score() < 2_000, "{seed} {profile} {sea:?}"),
+                other => panic!("{other:?}"),
+            }
+            meant.push(kept.sea);
+        }
+        assert!(meant.iter().all(|&sea| sea == meant[0]));
+        kinds[usize::from(meant[0] == Some(0))] += 1;
+    }
+    assert!(kinds.iter().all(|&n| n > 0), "{kinds:?}");
 }
 
 /// The configuration is checked with the settings, before anything runs.
@@ -685,9 +856,8 @@ fn a_stop_ends_the_first_try_or_the_kept_one() {
 
 /// A try a ported step refuses is lost and counted, the best of the others kept; only when every
 /// one is lost is the run refused, with the first one's error. Dirt's pictures being plain only, a
-/// dirt cell beside another terrain finds no transition shape (RMG-QUIRK-3): a zone of dirt, drawn
-/// for every try alike, loses each; with lava alone an islet of dirt in a water zone (step 6) loses
-/// some layouts.
+/// dirt cell beside another terrain finds no transition shape (RMG-QUIRK-3): whether one comes to lie
+/// there hangs on the layout, in every try or in some.
 #[test]
 fn a_refused_try_is_lost_and_all_refused_end_the_run() {
     let rmg = one_template(&[
@@ -703,15 +873,16 @@ fn a_refused_try_is_lost_and_all_refused_end_the_run() {
     let mut base = settings(&choices(MapSize::Small, 1, 1));
     base.water = Water::Normal;
     let mut objectives = default_preset().objectives(MapSize::Small, false);
-    (objectives.work, objectives.tries) = (0, 2);
+    (objectives.work, objectives.tries) = (0, 4);
+    objectives.sea[0] = 4_500;
     let s = with(objectives, base);
     let (mut some, mut all) = (0, 0);
-    for seed in 0..60 {
+    for seed in 0..30 {
         let (map, trace) = traced(&packs, &s, seed, Some(6));
         let lost = trace.tries.iter().filter(|t| t.layout.is_none()).count();
-        assert_eq!(trace.tries.len(), 2);
+        assert_eq!(trace.tries.len(), 4);
         match (lost, &map) {
-            (2, Err(e)) => {
+            (4, Err(e)) => {
                 // The first try's error, which it gives alone too.
                 let one = with(
                     Objectives {
@@ -745,19 +916,24 @@ fn any_objectives() -> impl Strategy<Value = Objectives> {
         proptest::collection::vec(weight, AIMS),
         proptest::collection::vec(proptest::option::of(0u16..=10_000), AIMS),
         [0u16..=10_000, 0u16..=10_000],
+        // A chance, and a sure sea or none.
+        prop_oneof![2 => 0u16..=10_000, 1 => Just(0), 1 => Just(10_000)],
+        prop_oneof![1 => Just(0u16), 1 => Just(60u16), 1 => 0u16..=MAX_GATE_ROOM],
         // Half of them search on drawn maps too: the first takes 7 776 (S) to 290 304 (XL) pairs of
         // work.
         prop_oneof![0u64..=20_000, 300_000u64..=2_000_000],
         1u8..5,
     );
-    let spoiled = prop_oneof![7 => Just(None), 1 => (0usize..6).prop_map(Some)];
+    let spoiled = prop_oneof![7 => Just(None), 1 => (0usize..8).prop_map(Some)];
     (good, spoiled, 0..AIMS).prop_map(
-        |((template, weights, bounds, sea, work, tries), spoiled, k)| {
+        |((template, weights, bounds, sea, sea_chance, gate_room, work, tries), spoiled, k)| {
             let mut o = Objectives {
                 template,
                 weights: core::array::from_fn(|k| weights[k]),
                 bounds: core::array::from_fn(|k| bounds[k]),
+                sea_chance,
                 sea,
+                gate_room,
                 work,
                 tries,
             };
@@ -768,6 +944,8 @@ fn any_objectives() -> impl Strategy<Value = Objectives> {
                 Some(2) => o.bounds[k] = Some(10_001),
                 Some(3) => o.sea[k % 2] = 10_001,
                 Some(4) => o.work = MAX_WORK + 1,
+                Some(5) => o.sea_chance = 10_001,
+                Some(6) => o.gate_room = MAX_GATE_ROOM + 1,
                 Some(_) => o.tries = (k as u8 % 2) * (MAX_TRIES + 1),
             }
             o
@@ -823,8 +1001,12 @@ proptest! {
             prop_assert!(report.number < objectives.tries && report.lost < objectives.tries);
             let measured = trace.tries[usize::from(report.number)].layout.clone();
             let mut fresh = objectives.report(measured.unwrap(), report.number);
-            fresh.lost = report.lost;
+            (fresh.lost, fresh.sea) = (report.lost, report.sea);
             prop_assert_eq!(&fresh, &report);
+            // A map is meant dry or to have the configuration's sea, islands always the latter.
+            let target = objectives.sea_target(water);
+            let dry = water == Water::Normal && objectives.sea_chance < 10_000;
+            prop_assert!(report.sea == target || dry && report.sea == Some(0));
             prop_assert!(report.cost <= COST_WHOLE);
             if let Some(template) = objectives.template {
                 prop_assert_eq!(map.template.index, usize::from(template));

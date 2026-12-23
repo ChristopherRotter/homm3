@@ -1175,6 +1175,7 @@ fn a_battle_names_the_goals_hero_wanted_on_its_side() {
             background: 0,
             attacker_ground: None,
             town: None,
+            newly: h3_adventure::Viewers::NONE,
         };
         game.start_battle(&rules, RED, start, &mut Vec::new());
         let state = game.battle(RED).unwrap().state();

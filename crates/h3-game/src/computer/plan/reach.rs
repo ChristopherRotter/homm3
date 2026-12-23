@@ -4,6 +4,7 @@
 //! the candidates (`ai_hero_candidates` 0x42EDD0, CPU-PLN-003) with the claimed classes
 //! (`ai_class_tables_init` 0x428070).
 
+use alloc::rc::Rc;
 use alloc::vec;
 use alloc::vec::Vec;
 
@@ -11,23 +12,26 @@ use core::cell::OnceCell;
 
 use h3_adventure::search::{GatePurse, GateTown};
 use h3_adventure::{
-    AdventureSpell, ComputerSearch, MarketScreen, ObjectKind, Passage, Pos, SearchAsks,
-    SearchJumps, SearchMode, SearchStart,
+    AdventureSpell, ComputerSearch, HeroOnMap, MarketScreen, MonolithWay, ObjectKind, Passage, Pos,
+    SearchAsks, SearchFog, SearchJumps, SearchMode, SearchStart,
 };
 use h3_content::SpellId;
-use h3_contracts::TownId;
+use h3_contracts::{HeroId, TownId};
 use h3_heroes::{ArtifactInstance, SchoolRaise};
 
 use super::super::artifacts;
 use super::super::conditions::{self, MUST};
 use super::super::fight::{self, Fighter};
+use super::super::left::Left;
 use super::super::memory::{Plans, points};
 use super::super::objects::{self, Asking, At, Class};
 use super::super::quests;
 use super::super::towns::GRAIL;
 use super::super::walk;
+use super::boxed::boxed;
 use super::danger::Danger;
 use super::gates::Gates;
+use super::ways;
 use super::{Candidate, Planner, entrance};
 use crate::conditions::Goal;
 use crate::{GameRuleset, GameState};
@@ -44,6 +48,76 @@ pub(super) const STEPS: [(i8, i8); 8] = [
     (-1, -1),
 ];
 
+/// The tile whose exploring a hero's walk to the explored tile `pos` reveals, under the fair
+/// variant's fog `fog` (`SearchFog::Human`; CPU-TRN-007), whose searches never reach an unexplored
+/// tile; none where it uncovers nothing, and none under the computer's fog, whose searches step
+/// onto the unexplored tile itself. `hero`'s patrol (GAM-HER-007) holds for that tile as for any
+/// destination of the original's (CPU-PLN-003), not for `pos` alone:
+///
+/// - `pos` no entrance: the first of its eight neighbours the player has not explored and sees open,
+///   as the fog's edge shows it (`GameState::world` keeps the ground and the objects beside an
+///   explored tile): not blocked or an entrance, of water from water and of land from land,
+///   inside the patrol;
+/// - `pos` a teleporter that leads nowhere the player knows ([`blind`]): `pos` itself, unless a
+///   visit this week (`left`) led nowhere; never for a patrolling hero, whom it takes who knows where.
+// rule: CPU-TRN-007
+pub(in crate::computer) fn frontier(
+    state: &GameState,
+    rules: &GameRuleset,
+    (hero, fog, left): (&HeroOnMap, SearchFog, &Left),
+    pos: Pos,
+) -> Option<Pos> {
+    let (adventure, player) = (state.adventure(), hero.owner);
+    if fog != SearchFog::Human || !adventure.is_explored(player, pos) {
+        return None;
+    }
+    let patrol = adventure.patrol(hero.id);
+    let at = objects::at(state, rules, pos);
+    if entrance(at.as_ref()) {
+        return at
+            .filter(|at| patrol.is_none() && blind(state, at, pos) && left.at(pos).is_none())
+            .map(|_| pos);
+    }
+    let sailed = water(state, rules, pos);
+    let mut beside = STEPS.iter().filter_map(|&(dx, dy)| {
+        let x = pos.x.checked_add_signed(dx.into())?;
+        let y = pos.y.checked_add_signed(dy.into())?;
+        Some(Pos::new(x, y, pos.level))
+    });
+    beside.find(|&at| {
+        !adventure.is_explored(player, at)
+            && patrol.is_none_or(|patrol| patrol.allows(hero.pos.level, at))
+            && adventure.map().tile(at).is_some_and(|tile| {
+                (!tile.blocked || tile.visitable)
+                    && match rules.adventure().passage(tile.terrain) {
+                        Some(Passage::Land(_)) => !sailed,
+                        Some(Passage::Water(_)) => sailed,
+                        Some(Passage::Impassable) | None => false,
+                    }
+            })
+    })
+}
+
+/// Whether what stands at `pos`, `at`, is a teleporter with no exit on the player's world (a
+/// Subterranean Gate without its pair, a monolith without an exit or another member of its
+/// channel: `GameState::world` keeps only those the player saw): a player who walks into it finds
+/// out where it leads. A Whirlpool is not one: it takes half a stack.
+fn blind(state: &GameState, at: &At<'_>, pos: Pos) -> bool {
+    let At::Object { kind, .. } = at else {
+        return false;
+    };
+    let channels = state.adventure().map().channels();
+    match **kind {
+        ObjectKind::SubterraneanGate => channels.gate_pair(pos).is_none(),
+        ObjectKind::Monolith { channel, way } => match way {
+            MonolithWay::Entrance => channels.exits(channel).is_empty(),
+            MonolithWay::TwoWay => channels.two_way(channel).iter().all(|&tile| tile == pos),
+            MonolithWay::Exit => false,
+        },
+        _ => false,
+    }
+}
+
 /// What the mana must hold beyond a jump's cost (0x56B539, 0x56B68E, 0x56B6E9: 20).
 const MANA_MARGIN: i32 = 20;
 
@@ -54,6 +128,9 @@ const DOOR_PRICES: (u32, u32) = (300, 200);
 /// Levitation (0x56B4B8), and from which Summon Boat makes a boat (Advanced, 2: 0x4E5686).
 const EXPERT: u8 = 3;
 const ADVANCED: u8 = 2;
+
+/// The places a colleague's search reached, each with its cost.
+pub(in crate::computer) type Reach = Rc<[(Pos, u16)]>;
 
 /// The value of an unexplored tile while the player owns a town, and under the turn's flag
 /// (0x42F16A..0x42F176: 100, 100 000).
@@ -191,9 +268,14 @@ pub(in super::super) fn raise_at(state: &GameState, rules: &GameRuleset, pos: Po
 /// (its level 3) or so (its level its mastery there, castable or not); Water Walk by the Boots of
 /// Levitation or so, alike; each level lowered to the hero's own of the day's spell when that is
 /// set and lower. Town Portal so (`pathfinder_town_portal`'s own test, 0x56B074..0x56B09F, at
-/// spell 9's mastery there), its answer the computer's ([`super::portal::answer`], CPU-PLN-011).
+/// spell 9's mastery there), its answer the computer's, the fair variant's (`fair`) a human's
+/// ([`super::portal::answer`], CPU-PLN-011).
 // rule: CPU-PLN-007, CPU-PLN-011
-pub(super) fn jumps(state: &GameState, rules: &GameRuleset, hero: Fighter<'_>) -> SearchJumps {
+pub(super) fn jumps(
+    state: &GameState,
+    rules: &GameRuleset,
+    (hero, fair): (Fighter<'_>, bool),
+) -> SearchJumps {
     let core = rules.core();
     let details = hero.details;
     let raise = raise_at(state, rules, hero.on_map.pos);
@@ -249,7 +331,8 @@ pub(super) fn jumps(state: &GameState, rules: &GameRuleset, hero: Fighter<'_>) -
         fly_level: Some(level(worn.flying.is_some(), fly, own.fly)),
         water_walk_level: Some(level(worn.water_walking.is_some(), walk, own.water_walk)),
         portal: portal.filter(|_| castable(portal)).and_then(|spell| {
-            super::portal::answer(state, rules, hero.on_map, (spell, mastery(portal)))
+            let asked = (hero.on_map, fair);
+            super::portal::answer(state, rules, asked, (spell, mastery(portal)))
         }),
     }
 }
@@ -304,7 +387,8 @@ pub(in super::super) fn summons(
 /// 1, pathfinders of their own) no danger, and no fight answer asked; each the turn's boat marks
 /// with `ai_boat_purchase_cost` 0x431160's change of the key (`walk::purchase`, CPU-WLK-007) and
 /// the Quest Guards as the hero meets them (`quests::guard`, asked from mode 4 only; E12 T18a);
-/// the Castle Gate's answers ([`Gates::of`], read at the search's first ask; E31 T6c2a).
+/// the Castle Gate's answers ([`Gates::of`], read at the search's first ask; E31 T6c2a) and the
+/// teleporters closed to the hero ([`ways::closed`]; AI-Q102).
 pub(super) struct Asks<'p, 'a> {
     pub(super) planner: &'p Planner<'a>,
     pub(super) asking: Asking<'p, 'a>,
@@ -373,6 +457,21 @@ impl SearchAsks for Asks<'_, '_> {
     // rule: CPU-PLN-010
     fn gate_purse(&self) -> GatePurse {
         self.gates().purse(self.asking.asked)
+    }
+
+    // rule: CPU-PLN-012
+    fn teleporter_closed(&self, pos: Pos) -> bool {
+        let planner = self.planner;
+        ways::closed(planner.state, planner.crossed, planner.on_map().id, pos)
+    }
+
+    /// The planning hero while it is lifted off its tile ([`Planner::shown`]): the original's
+    /// search hides its own hero alone, so the colleagues' claims walk over the planning hero's
+    /// tile but where it stands shown, a stop on their way.
+    // rule: CPU-WLK-015
+    fn lifted(&self) -> Option<HeroId> {
+        let planner = self.planner;
+        (!planner.shown).then(|| planner.on_map().id)
     }
 }
 
@@ -444,9 +543,10 @@ impl Planner<'_> {
     /// tile's place `search` reached: its search in mode 2 from its kept destination (else its
     /// tile, the offset 0), its day's maximum (+0x49) as its bound and points, in a boat when the
     /// start tile is water, no danger (its own pathfinder's buffer none, 0x4B13AE), the boat
-    /// marks; its points left through the turn's overlay (CPU-WLK-011); each place it
-    /// reached, inside its own patrol if it has one (0x42F8D5; GAM-HER-007, E12 T40: the search
-    /// itself is not bounded by it), lowers its tile's word to its cost
+    /// marks, the planning hero off its tile unless it stands shown (CPU-WLK-015); its points left
+    /// through the turn's overlay (CPU-WLK-011); each place it reached, inside its own patrol if it
+    /// has one (0x42F8D5; GAM-HER-007, E12 T40: the search itself is not bounded by it), lowers its
+    /// tile's word to its cost
     /// plus the offset (16 bits, kept when unsigned less). The offset: the kept cost beyond less
     /// its points left (16 bits) when that cost is not above them (a signed 32-bit compare),
     /// else 0 (survey §5.5 #2, a slip behind AI-QUIRK-1: a node nearer than that difference
@@ -491,30 +591,42 @@ impl Planner<'_> {
                 jumps: SearchJumps::default(),
                 open: false,
             };
-            let reach = adventure.computer_search(
-                rules.core(),
-                rules.adventure(),
-                state.heroes(),
-                &start,
-                &self.marked(),
-            );
+            let asked = (start, self.shown);
+            let reach =
+                (self.valued.reaches).of(|&kept| kept == asked, || asked, || self.reach_of(&start));
             // The test in the loop, not a filter of its iterator: that took the walk of the nodes out
             // of line (`bench-check`, `computer-turns-towns-36` +0.8 %).
             let patrol = adventure.patrol(other.id);
-            for node in reach.iter().flat_map(ComputerSearch::reached) {
-                if patrol.is_some_and(|patrol| !patrol.allows(other.pos.level, node.pos)) {
+            for &(pos, cost) in reach.iter() {
+                if patrol.is_some_and(|patrol| !patrol.allows(other.pos.level, pos)) {
                     continue;
                 }
                 let claim = if slips {
-                    node.cost.wrapping_add(offset)
+                    cost.wrapping_add(offset)
                 } else {
-                    node.cost.saturating_add(offset)
+                    cost.saturating_add(offset)
                 };
-                let slot = &mut claims[self.index(node.pos)];
+                let slot = &mut claims[self.index(pos)];
                 *slot = (*slot).min(claim);
             }
         }
         claims
+    }
+
+    /// A colleague's search from `start`, which moves by steps alone (mode 2 passes no teleporter,
+    /// no gate and no Door leg), read in a box around its start where it stays inside ([`boxed`]):
+    /// each place it reached, with its cost.
+    pub(super) fn reach_of(&self, start: &SearchStart) -> Reach {
+        let (state, rules) = (self.state, self.rules);
+        let adventure = state.adventure();
+        let map = adventure.map();
+        let (core, part) = (rules.core(), rules.adventure());
+        let search = |start: &SearchStart| {
+            adventure.computer_search(core, part, state.heroes(), start, &self.marked())
+        };
+        let reach = boxed((map.width(), map.height()), start, search, || false);
+        let reached = reach.iter().flat_map(ComputerSearch::reached);
+        reached.map(|node| (node.pos, node.cost)).collect()
     }
 
     /// The hero's candidates (`ai_hero_candidates` 0x42EDD0 but its Grail step; survey §1.9;
@@ -531,7 +643,8 @@ impl Planner<'_> {
     /// class ([`claimed`] of [`class_number`]) only when no colleague claims it at less cost.
     /// Its cost the node's second cost (the third argument 0 from 0x42E0B0, 0x42E11F), 10 000
     /// with the planner's fixed cost (the third argument 1, a hire's prospects); its value
-    /// for an unexplored tile while the player owns a town 100, or 100 000 under the turn's flag,
+    /// for an unexplored tile while the player owns a town 100, or 100 000 under the turn's flag
+    /// (and, without a town, for the fair variant's: [`frontier`], CPU-TRN-007),
     /// else the object value (`ai_object_value` 0x528040, `objects::value`, which may change the
     /// cost); kept above 0, or at 0 while the hero's tile is in danger. Then, with no enemy hero
     /// threatening the hero's town, the Grail step ([`Self::grail`], CPU-PLN-009).
@@ -545,7 +658,10 @@ impl Planner<'_> {
         let (state, rules) = (self.state, self.rules);
         let hero = self.on_map();
         let danger = self.danger.at(hero.pos);
-        let claims = self.claims(search, plans);
+        // Searched at the first place a claim could keep the hero from: most runs of `strict-fixed`
+        // reach none.
+        let claims = OnceCell::new();
+        let claims = || &claims.get_or_init(|| self.claims(search, plans))[..];
         let adventure = state.adventure();
         let threats = adventure.map().town_at(hero.pos).map_or(0, |town| {
             let towns = &self.record.towns;
@@ -568,8 +684,11 @@ impl Planner<'_> {
             }
             let pos = node.pos;
             let at = objects::at(state, rules, pos);
-            let explored = self.explored(pos);
-            if !entrance(at.as_ref()) && (explored || !owns_town) {
+            // The fair variant's explored tile that uncovers one stands for the unexplored tile,
+            // without a town too: the original then searches the whole map for one, its fog off.
+            let dark = self.frontier(pos);
+            let unexplored = dark || (!self.explored(pos) && owns_town);
+            if !entrance(at.as_ref()) && !unexplored {
                 continue;
             }
             if patrol.is_some_and(|patrol| !patrol.allows(hero.pos.level, pos)) {
@@ -585,7 +704,7 @@ impl Planner<'_> {
             }
             if pos == hero.pos
                 || (claimed(class_number(state, rules, pos), slips)
-                    && node.cost > claims[self.index(pos)])
+                    && node.cost > claims()[self.index(pos)])
             {
                 continue;
             }
@@ -594,8 +713,8 @@ impl Planner<'_> {
             } else {
                 i32::from(node.cost2)
             };
-            let value = if !explored && owns_town {
-                if self.flag {
+            let value = if unexplored {
+                if self.flag || !owns_town {
                     UNEXPLORED.1
                 } else {
                     UNEXPLORED.0
@@ -615,7 +734,7 @@ impl Planner<'_> {
         }
         // 0x42F35D: the Grail step is skipped while one enemy hero threatens the hero's town.
         if threats == 0 {
-            list.extend(self.grail(search, &claims));
+            list.extend(self.grail(search, claims));
         }
         (danger, list)
     }
@@ -631,7 +750,11 @@ impl Planner<'_> {
     /// (`hero_max_movement` 0x4E4D90) plus its points left; kept above 0 (never below 10:
     /// CPU-ART-011's least).
     // rule: CPU-PLN-009
-    fn grail(&self, search: &ComputerSearch, claims: &[u16]) -> Option<Candidate> {
+    fn grail<'c>(
+        &self,
+        search: &ComputerSearch,
+        claims: impl FnOnce() -> &'c [u16],
+    ) -> Option<Candidate> {
         let (state, rules) = (self.state, self.rules);
         let hero = self.on_map();
         let target = self.record.grail.target?;
@@ -642,7 +765,7 @@ impl Planner<'_> {
             .iter()
             .any(|h| h.pos == target && h.id != hero.id);
         let outside = (self.patrol()).is_some_and(|patrol| !patrol.allows(hero.pos.level, target));
-        if other || outside || node.cost > claims[self.index(target)] {
+        if other || outside || node.cost > claims()[self.index(target)] {
             return None;
         }
         let value = if matches!(conditions::goal(state), Some(Goal::Grail { .. })) {
@@ -663,6 +786,12 @@ impl Planner<'_> {
             near: false,
             must_go: false,
         })
+    }
+
+    /// Whether the hero's walk to `pos` uncovers unexplored ground ([`frontier`]).
+    pub(super) fn frontier(&self, pos: Pos) -> bool {
+        let read = (self.on_map(), self.fog, &self.record.left);
+        frontier(self.state, self.rules, read, pos).is_some()
     }
 
     /// The asks of a search on a pathfinder of its own (the claims', the value field's): no

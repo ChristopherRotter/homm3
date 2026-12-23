@@ -24,12 +24,18 @@ use crate::testing::{
 
 /// [`movement_rules_with`] (faithful) with one type of each of increment 12's seven kinds: the
 /// garrison `t:garrison` (anti-magic), entered and from above, a bonus `t:buoy` visited from a
-/// neighbour, and `t:fountain`, `t:well`, `t:spring`, `t:stables` and `t:sirens` entered.
+/// neighbour, and `t:fountain`, `t:well`, `t:spring`, `t:stables` and `t:sirens` entered; the
+/// pikeman and the gnoll grow 14 and 12 a week, the wolf, of level 3, 8.
 pub(super) fn bonus_rules() -> Rules {
     movement_rules_with(
         true,
         32,
-        |_| {},
+        |core| {
+            for (creature, growth) in [(PIKEMAN, 14), (GNOLL, 12), (WOLF, 8)] {
+                core.creatures[usize::from(creature.raw())].info.growth = growth;
+            }
+            core.creatures[usize::from(WOLF.raw())].info.level = 3;
+        },
         |part| {
             let ty = |k: &str, visit, from_above, kind| ObjectTypeDef {
                 key: key(k),

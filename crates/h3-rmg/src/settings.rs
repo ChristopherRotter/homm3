@@ -10,7 +10,7 @@
 use h3_kernel::rng::CrtRand;
 
 use crate::objective::LayoutObjective;
-use crate::objectives::{Generator, MAX_TRIES, MAX_WEIGHT, MAX_WORK};
+use crate::objectives::{Generator, MAX_GATE_ROOM, MAX_TRIES, MAX_WEIGHT, MAX_WORK};
 
 /// The number of player colours (red to pink).
 pub const COLOURS: usize = 8;
@@ -227,8 +227,12 @@ pub enum SettingsError {
         /// Its bound, in ten-thousandths.
         bound: u16,
     },
+    /// The chance of a sea above certainty, in ten-thousandths.
+    SeaChance(u16),
     /// The sea's target above the whole level, in ten-thousandths.
     Sea(u16),
+    /// The gates' room above [`MAX_GATE_ROOM`].
+    GateRoom(u16),
     /// The objective generator's work above [`MAX_WORK`].
     Work(u64),
     /// No try of the objective generator's, or more than [`MAX_TRIES`].
@@ -267,7 +271,16 @@ impl core::fmt::Display for SettingsError {
                 "the bound {bound} of `{}`: 0 to 10000 ten-thousandths",
                 objective.name()
             ),
+            Self::SeaChance(chance) => {
+                write!(
+                    f,
+                    "the chance of a sea {chance}: 0 to 10000 ten-thousandths"
+                )
+            }
             Self::Sea(target) => write!(f, "the sea's target {target}: 0 to 10000 ten-thousandths"),
+            Self::GateRoom(cells) => {
+                write!(f, "the gates' room {cells}: at most {MAX_GATE_ROOM} cells")
+            }
             Self::Work(work) => write!(f, "the work {work}: at most {MAX_WORK} site pairs"),
             Self::Tries(tries) => write!(f, "{tries} tries: 1 to {MAX_TRIES}"),
         }
