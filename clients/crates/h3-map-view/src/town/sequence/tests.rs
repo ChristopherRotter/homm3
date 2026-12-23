@@ -619,7 +619,10 @@ fn a_button_the_mouse_holds_follows_it_and_clicks_at_a_release_over_it() {
     screen.play(&inputs, 1240).unwrap();
     assert_eq!((screen.top, screen.held, screen.pressed()), (2, None, None));
     assert!(at(&screen, 1240).contains(&"due 1350".to_string()));
-    // A button's release with none held asks nothing; a whole click ends a hold as a release does.
+    // A button's press asks nothing (its click does), nor its release with none held; a whole
+    // click ends a hold as a release does.
+    assert!(screen.held.is_none());
+    assert_eq!(screen.ask(Input::Press(exit)), None);
     assert_eq!(screen.ask(Input::Release(up)), None);
     screen.play(&[timed(1250, Input::Press(up))], 1250).unwrap();
     assert_eq!(screen.ask(Input::RightRelease(up)), None);
@@ -1680,6 +1683,10 @@ fn what_comes_during_a_switch_waits_for_its_end() {
     assert!(!screen.covered());
     screen.play(&[], 649).unwrap();
     assert!(screen.holds());
+    // The mouse's cursor follows it meanwhile, without a hover.
+    let hovered = screen.hovered;
+    screen.mouse_now([11, 21]);
+    assert_eq!((screen.pointer, screen.hovered), ([11, 21], hovered));
     screen.play(&[], 650).unwrap();
     assert!(!screen.holds());
     screen.late(down).unwrap();
