@@ -809,19 +809,16 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         large: &map_tables.map.status.portraits,
         small: &map_tables.map.lists.portraits,
     };
-    let told = |told: &hero::Told, style: Style| -> Option<MessageBox> {
-        told_box(
-            (&archives, &layout.message, &map_tables.map, &catalogue),
-            (told, style),
-            (0, bugs),
-        )
-    };
+    let parts = (&archives[..], &layout.message, &map_tables.map, &catalogue);
+    let told = |told: &hero::Told, style: Style| told_box(parts, (told, style), (0, bugs));
+    let asks = |upgrade: &creature::Upgrade| upgrade_box(parts, upgrade, (0, bugs)).ok();
     let hero_id = begun.hero;
     let kit = Kit {
         sources: &sources,
         stats: &layout.stats,
         sizes,
         question: &question,
+        upgrade: &asks,
         split: &layout.split,
         quick: (&layout.hero_quick_view, &map_tables.map.status),
         told: &told,
@@ -930,72 +927,103 @@ pub(crate) fn held_cursor(
     Ok(())
 }
 
+/// What a box over a window is laid out from: the archives its fonts and pictures are decoded
+/// from, its layout, the map's art and the catalogue.
+pub(crate) type BoxParts<'a> = (
+    &'a [LodArchive<'a>],
+    &'a message::MessageLayout,
+    &'a ViewArt,
+    &'a h3_ui::text::Catalogue,
+);
+
 /// The hero screen's box `told` of `style` laid out (since E24 M6 T3c1b play's hosted screen's
-/// too, `crate::hero_play`): its fonts and picture decoded from `archives` into a batch of its
-/// own, the picture by the map's art `art` and the catalogue, the box by `layout` in the colours
-/// of `player` ([`laid_out`]); none when its picture is not built or an asset does not decode.
+/// too, `crate::hero_play`): its fonts and picture decoded ([`pictured`]), the box by the layout in
+/// the colours of `player` ([`laid_out`]); none when its picture is not built or an asset does not
+/// decode.
 pub(crate) fn told_box(
-    (archives, layout, art, catalogue): (
-        &[LodArchive<'_>],
-        &message::MessageLayout,
-        &ViewArt,
-        &h3_ui::text::Catalogue,
-    ),
+    parts: BoxParts<'_>,
     (told, style): (&hero::Told, Style),
     (player, bugs): (u8, Bugs),
 ) -> Option<MessageBox> {
-    let mut own = Batch::default();
-    let shown = match told.picture {
-        Some((kind, subtype)) => Some(finds::picture(&art.finds, catalogue, kind, subtype)?),
-        None => None,
-    };
-    let mut names = vec![layout.font.clone(), layout.caption_font.clone()];
-    names.extend(shown.as_ref().map(|p| p.def.clone()));
-    for name in names {
-        let name = name.to_ascii_uppercase();
-        if own.sprite(&name).is_none() && own.font(&name).is_none() {
-            let (_, data) = files::find(archives, &name).ok()??;
-            own.add(&name, &data).ok()?;
-        }
-    }
-    laid_out(&own, layout, (told, style), shown, (player, bugs)).ok()
+    let (own, pictures) = pictured(parts, told.picture.as_slice()).ok()?;
+    laid_out(&own, parts.1, (told, style), &pictures, (player, bugs)).ok()
 }
 
-/// The box `told` of `style` laid out with the fonts and the picture `shown` decoded in `batch`,
-/// in the colours of `player` (the recordings' Red's), placed as `message_box_layout` 0x4F5D80
+/// The question of `upgrade` (GENRLTXT 208 over its price's pictures: E24 M7 T6d3, design-m7
+/// §7.53; the town screen's, and since E24 M6, design-m6 §6.71, the hero screen's, the meeting's
+/// and the army dialog's: one box) laid out from `parts` in the colours of `player`.
+///
+/// # Errors
+/// A picture is not built, a picture's DEF or a font does not decode.
+pub(crate) fn upgrade_box(
+    parts: BoxParts<'_>,
+    upgrade: &creature::Upgrade,
+    (player, bugs): (u8, Bugs),
+) -> Result<MessageBox, String> {
+    let (_, layout, _, catalogue) = parts;
+    let (own, pictures) = pictured(parts, &upgrade.pictures())?;
+    let fonts = (font(&own, &layout.font)?, font(&own, &layout.caption_font)?);
+    let whose = (player, bugs);
+    Ok(creature::upgrade_question(
+        layout, fonts, catalogue, &pictures, whose,
+    ))
+}
+
+/// The pictures `asked` (type and subtype each) by the map's art and the catalogue, decoded with
+/// the box's fonts from the archives into a batch of their own.
+fn pictured(
+    (archives, layout, art, catalogue): BoxParts<'_>,
+    asked: &[(u32, i32)],
+) -> Result<(Batch, Vec<Picture>), String> {
+    let mut own = Batch::default();
+    for name in [&layout.font, &layout.caption_font] {
+        load(&mut own, archives, name)?;
+    }
+    let mut pictures = Vec::new();
+    for &(kind, subtype) in asked {
+        let shown = finds::picture(&art.finds, catalogue, kind, subtype)
+            .ok_or_else(|| format!("no picture of type {kind}"))?;
+        load(&mut own, archives, &shown.def)?;
+        let sprite = own
+            .sprite(&shown.def.to_ascii_uppercase())
+            .ok_or_else(|| format!("{}: not decoded", shown.def))?;
+        let side = |v: u32| i32::try_from(v).unwrap_or(i32::MAX);
+        pictures.push(Picture {
+            size: [side(sprite.def.width), side(sprite.def.height)],
+            def: shown.def,
+            frame: shown.frame,
+            caption: shown.caption,
+        });
+    }
+    Ok((own, pictures))
+}
+
+/// The font `name` decoded in `batch`.
+fn font<'a>(batch: &'a Batch, name: &str) -> Result<&'a h3_assets::fnt::Font, String> {
+    batch
+        .font(&name.to_ascii_uppercase())
+        .ok_or_else(|| format!("{name}: not decoded"))
+}
+
+/// The box `told` of `style` laid out with the fonts decoded in `batch` and its `pictures`
+/// ([`pictured`]), in the colours of `player` (the recordings' Red's), placed as `message_box_layout` 0x4F5D80
 /// places it: centred across, at its top or centred down.
 fn laid_out(
     batch: &Batch,
     layout: &message::MessageLayout,
     (told, style): (&hero::Told, Style),
-    shown: Option<finds::Shown>,
+    pictures: &[Picture],
     (player, bugs): (u8, Bugs),
 ) -> Result<MessageBox, String> {
-    let font = |n: &str| {
-        batch
-            .font(&n.to_ascii_uppercase())
-            .ok_or_else(|| format!("{n}: not decoded"))
-    };
-    let pictures = shown
-        .map(|p| {
-            let sprite = batch
-                .sprite(&p.def.to_ascii_uppercase())
-                .ok_or_else(|| format!("{}: not decoded", p.def))?;
-            let side = |v: u32| i32::try_from(v).unwrap_or(i32::MAX);
-            Ok::<_, String>(Picture {
-                size: [side(sprite.def.width), side(sprite.def.height)],
-                def: p.def,
-                frame: p.frame,
-                caption: p.caption,
-            })
-        })
-        .transpose()?;
     let mut laid = message::told(
         layout,
-        (font(&layout.font)?, font(&layout.caption_font)?),
+        (
+            font(batch, &layout.font)?,
+            font(batch, &layout.caption_font)?,
+        ),
         &told.text,
         style,
-        pictures.as_slice(),
+        pictures,
         (player, bugs),
     );
     laid.place_at([-1, told.top.unwrap_or(-1)]);

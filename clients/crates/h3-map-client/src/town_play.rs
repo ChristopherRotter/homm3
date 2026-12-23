@@ -133,7 +133,6 @@ use h3_map_view::army::{self, Child};
 use h3_map_view::art::MapArt;
 use h3_map_view::creature::{self as creature_dialog, At, Whose};
 use h3_map_view::engine::Creatures;
-use h3_map_view::finds;
 use h3_map_view::garrison::Bar;
 use h3_map_view::keys::Keys;
 use h3_map_view::layout::AdventureLayout;
@@ -805,7 +804,7 @@ impl Bars {
     /// `player`, its parts decoded by `kit`; none when it does not lay out, or for another ask.
     /// Since E24 M7 T6d3 (design-m7 §7.53) the creature dialog's Upgrade of `offers` (since R6
     /// the engine's, the town screen's answer's: `creature_dialog::upgrade`), its question laid
-    /// out ([`upgrade_question`]).
+    /// out (`crate::hero::upgrade_box`).
     ///
     /// # Errors
     /// A part does not decode.
@@ -873,25 +872,27 @@ impl Bars {
                 };
                 let upgrade = (modal.then_some(offers))
                     .and_then(|offers| creature_dialog::upgrade(view, (at, army), offers));
-                let offered = (dismiss, upgrade.as_ref().map(|u| u.enabled));
+                let parts = (kit.archives, &layout.message, kit.tables, sources.catalogue);
+                let upgrade = upgrade
+                    .map(|upgrade| {
+                        let asked = crate::hero::upgrade_box(parts, &upgrade, (player, bugs))?;
+                        Ok::<_, String>((upgrade, asked))
+                    })
+                    .transpose()?;
                 // In its hero's owner's colours (`creature_dialog_create` 0x5F3CE6), an ally's its
                 // own (E24 M7 T9); a garrison's without a hero the viewer's.
                 let colours = self.colour(bar, view).unwrap_or(player);
                 let open = creature_dialog::open(
                     sources,
                     view,
-                    (at, modal, offered),
+                    (at, modal, (dismiss, upgrade)),
                     (&layout.stats, army::CREATURE_AT, colours, sizes),
                     question,
                     memory,
                 );
-                let Some(mut open) = open else {
+                let Some(open) = open else {
                     return Ok(None);
                 };
-                if let Some(upgrade) = upgrade {
-                    let asked = upgrade_question(kit, sources.catalogue, &upgrade, (player, bugs))?;
-                    open.offer(asked, upgrade.command);
-                }
                 Ok(Some(if modal {
                     Child::Creature(open)
                 } else {
@@ -1127,23 +1128,11 @@ impl Over {
             Key::Escape => Some((Scan::plain(ESCAPE), message::Key::Cancel, "Escape")),
             _ => None,
         };
-        // The Upgrade's question's Yes closes the dialog with the Upgrade's id: its engine's
-        // upgrade (E24 M7 T6d3), where one was offered.
-        let upgrade = match &self {
-            Self::Child(child) => match child.as_ref() {
-                Child::Creature(open) => open.offered().cloned(),
-                _ => None,
-            },
-            Self::Quick(_) | Self::Shipyard(_) | Self::Gate(_) => None,
-        };
         let creature = |answer: creature_dialog::Answer| match answer {
             creature_dialog::Answer::Nothing => Done::Nothing,
             creature_dialog::Answer::Changed => Done::Changed,
-            creature_dialog::Answer::Closed(stats::UPGRADE) => {
-                upgrade.clone().map_or(Done::Closed, Done::Command)
-            }
             creature_dialog::Answer::Closed(_) => Done::Closed,
-            creature_dialog::Answer::Dismissed(command) => Done::Command(command),
+            creature_dialog::Answer::Command(command) => Done::Command(command),
         };
         let split = |open: &split::Open, answer: SplitAnswer| match answer {
             SplitAnswer::Nothing => Done::Nothing,
@@ -1368,55 +1357,6 @@ pub(crate) fn creature_parts(
     let question =
         creature_dialog::question(&layout.message, fonts, sources.catalogue, (player, bugs));
     Ok((sizes, question))
-}
-
-/// The Upgrade's question of `upgrade` (E24 M7 T6d3, design-m7 §7.53: GENRLTXT 208 over its
-/// price's pictures, [`creature_dialog::Upgrade::pictures`], each `finds::picture`'s with its DEF
-/// decoded by `kit` for its size) laid out in the colours of `player`.
-///
-/// # Errors
-/// A picture's DEF or a font does not decode.
-pub(crate) fn upgrade_question(
-    kit: &mut Kit<'_>,
-    catalogue: &Catalogue,
-    upgrade: &creature_dialog::Upgrade,
-    (player, bugs): (u8, Bugs),
-) -> Result<message::MessageBox, String> {
-    let layout = kit.layout;
-    let art = &kit.tables.finds;
-    let mut pictures = Vec::new();
-    for (kind, amount) in upgrade.pictures() {
-        let shown = finds::picture(art, catalogue, kind, amount)
-            .ok_or_else(|| format!("no picture of type {kind}"))?;
-        kit.load(&shown.def)?;
-        let sprite = kit
-            .batch
-            .sprite(&shown.def.to_ascii_uppercase())
-            .ok_or_else(|| format!("{}: not decoded", shown.def))?;
-        let side = |v: u32| i32::try_from(v).unwrap_or(i32::MAX);
-        pictures.push(message::Picture {
-            size: [side(sprite.def.width), side(sprite.def.height)],
-            def: shown.def,
-            frame: shown.frame,
-            caption: shown.caption,
-        });
-    }
-    let font = |name: &str| {
-        kit.batch
-            .font(&name.to_ascii_uppercase())
-            .ok_or_else(|| format!("{name}: not decoded"))
-    };
-    let fonts = (
-        font(&layout.message.font)?,
-        font(&layout.message.caption_font)?,
-    );
-    Ok(creature_dialog::upgrade_question(
-        &layout.message,
-        fonts,
-        catalogue,
-        &pictures,
-        (player, bugs),
-    ))
 }
 
 /// The creature of the modal creature dialog `over` the screen (E24 M7 T6d3, design-m7 §7.53:
@@ -2186,8 +2126,13 @@ impl<'f, 's> Hosted<'f, 's> {
         };
         hero.input(&mut *self.s, given, now);
         let (lines, closed) = (hero.report(), hero.closed());
+        let paid = hero.enlisted().is_some();
         self.lines
             .extend(lines.into_iter().map(|l| format!("at {at} ms: {l}")));
+        // An Upgrade's price on the resource bar at once (E24 M6, design-m6 §6.71).
+        if paid {
+            self.give_after(at, self.shown());
+        }
         if closed {
             self.hero_closed(at);
         }

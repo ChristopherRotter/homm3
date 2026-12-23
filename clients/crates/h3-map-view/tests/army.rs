@@ -499,10 +499,12 @@ fn the_windows_a_click_opens_take_every_input_until_they_close() {
         stats: &layout.stats,
         sizes: [[82, 93]; 2],
         question: &question,
+        upgrade: &|_| Some(question.clone()),
         split: &layout.split,
         hero: Some(&question),
         player: 0,
     };
+    assert!(format!("{kit:?}").starts_with("Kit"));
     let portraits = portraits();
     let mut open = army::open(
         &sources,
@@ -721,6 +723,7 @@ fn the_split_dialog_over_the_dialog_answers_with_the_engine_s_command() {
         stats: &layout.stats,
         sizes: [[82, 93]; 2],
         question: &question,
+        upgrade: &|_| Some(question.clone()),
         split: &layout.split,
         hero: None,
         player: 0,
@@ -953,4 +956,76 @@ fn the_garrison_s_stacks_show_their_own_numbers() {
         ..view
     };
     assert!(creature::of(&sources, &closed, at(2), true, (true, None), Bugs::Original).is_none());
+}
+
+/// The hero's row of the army dialog offers a specialist's Upgrade (E24 M6, design-m6 §6.71;
+/// 0x5D4D21 with the row's hero), the group's row, which passes none, does not.
+#[test]
+fn a_specialist_s_own_row_alone_is_offered_its_upgrade() {
+    let (mut view, manifest) = game_on(
+        r#"
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 5, type = 147, map_army = [[8, 3], [0, 9]] },
+    { at = [30, 30], owner = 1, class = 9 },
+]
+view = [0, 0, 0]
+"#,
+        &[],
+    );
+    let catalogue = catalogue();
+    let sources = Sources {
+        manifest: &manifest,
+        rules: rules(),
+        tables: tables(),
+        catalogue: &catalogue,
+    };
+    decide(&mut view, &[(1, "base:monk", 6)], false);
+    let hero = view.hero_list[0];
+    let layout =
+        AdventureLayout::parse(include_str!("../../../map/layouts/adventure.toml")).unwrap();
+    let font = font();
+    let fonts = (&font, &font);
+    let question = creature::question(&layout.message, fonts, &catalogue, (0, Bugs::Fixed));
+    let kit = Kit {
+        sources: &sources,
+        stats: &layout.stats,
+        sizes: [[82, 93]; 2],
+        question: &question,
+        upgrade: &|_| Some(question.clone()),
+        split: &layout.split,
+        hero: None,
+        player: 0,
+    };
+    let portraits = portraits();
+    let laid = (&layout.army, &portraits[..], 0);
+    let mut open = army::open(&sources, &view, laid, Memory::new(Bugs::Fixed)).unwrap();
+    let modal = |at| Opening::Creature {
+        at,
+        dismiss: true,
+        held: false,
+    };
+    let group = At {
+        whose: Whose::Group,
+        slot: 1,
+    };
+    for (at, offered) in [
+        ((hero, 0).into(), true),
+        ((hero, 1).into(), false),
+        (group, false),
+    ] {
+        let child = army::child(&mut open, &kit, &view, modal(at));
+        let Some(Child::Creature(c)) = child else {
+            panic!("{child:?}");
+        };
+        let button = c.modal.open.message.dialog.item(stats::UPGRADE);
+        assert_eq!(button.is_some(), offered, "{at:?}");
+    }
+    let lacks = Kit {
+        upgrade: &|_| None,
+        ..kit
+    };
+    let none = army::child(&mut open, &lacks, &view, modal((hero, 0).into()));
+    assert!(none.is_none());
 }

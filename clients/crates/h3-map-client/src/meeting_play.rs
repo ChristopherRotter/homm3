@@ -64,6 +64,7 @@ use h3_map_view::batch::Batch;
 use h3_map_view::battle_chat::built;
 use h3_map_view::clock::{ChatLine, Said};
 use h3_map_view::creature::{self, Sources};
+use h3_map_view::finds::Gain;
 use h3_map_view::hero::{self, Child, Held, Kit, Portraits};
 use h3_map_view::keys::{Command, Context};
 use h3_map_view::meeting::{self, Answer, Meeting, Open};
@@ -82,7 +83,7 @@ use crate::creature::popup;
 use crate::creature_steps::Clock;
 use crate::decoded::{self, decode};
 use crate::dialogs::{Attended, Closed, Dialog, Hands, Input, Telling};
-use crate::hero_play::{Fixed, HeroScreen};
+use crate::hero_play::{Fixed, HeroScreen, price_of};
 use crate::paint::Painter;
 use crate::window::talk::Voices;
 use crate::window::{Session, Traded};
@@ -211,6 +212,8 @@ pub(crate) struct Hosted<'s, 'a> {
     hands: Hands,
     right: bool,
     changed: bool,
+    /// What the last Upgrade made cost, not told yet (E24 M6, `price_of`).
+    paid: Option<Gain>,
     closed: Option<Closed>,
     hero: Option<HeroScreen<'a>>,
     creature: Clock,
@@ -285,6 +288,7 @@ impl<'s, 'a> Hosted<'s, 'a> {
             hands: Hands::default(),
             right: false,
             changed: true,
+            paid: None,
             closed: None,
             hero: None,
             creature: Clock::default(),
@@ -495,23 +499,20 @@ impl<'s, 'a> Hosted<'s, 'a> {
                     let view = view(&*self.s)?;
                     let fixed = self.fixed;
                     let sources = sources(&fixed, &*self.s);
+                    let parts = fixed.parts();
+                    let whose = (fixed.player, fixed.bugs);
                     let told = |told: &hero::Told, style: Style| {
-                        crate::hero::told_box(
-                            (
-                                fixed.archives,
-                                &fixed.layout.message,
-                                fixed.art,
-                                fixed.catalogue,
-                            ),
-                            (told, style),
-                            (fixed.player, fixed.bugs),
-                        )
+                        crate::hero::told_box(parts, (told, style), whose)
+                    };
+                    let asks = |upgrade: &creature::Upgrade| {
+                        crate::hero::upgrade_box(parts, upgrade, whose).ok()
                     };
                     let kit = Kit {
                         sources: &sources,
                         stats: &fixed.layout.stats,
                         sizes: self.sizes,
                         question: &self.question,
+                        upgrade: &asks,
                         split: &fixed.layout.split,
                         quick: (&fixed.layout.hero_quick_view, &fixed.art.status),
                         told: &told,
@@ -589,10 +590,14 @@ impl<'s, 'a> Hosted<'s, 'a> {
                     .push(format!("the meeting's {command:?} not sent"));
                 continue;
             }
+            let price = price_of(&*self.s, &command, self.fixed.bugs);
             let refused = self.s.manage(now, command.clone())?;
             if refused.is_some() && crate::held::moves(&command) {
                 self.open.move_refused();
                 refused_move = true;
+            }
+            if refused.is_none() {
+                self.paid = price.or(self.paid);
             }
             self.lines.push(match refused {
                 None => format!("the meeting's {command:?} taken"),
@@ -874,6 +879,10 @@ impl Dialog for Hosted<'_, '_> {
             Some(hero) => hero.hides_cursor(),
             None => self.open.child().is_some_and(Child::holds),
         }
+    }
+
+    fn enlisted(&mut self) -> Option<Gain> {
+        (self.paid.take()).or_else(|| self.hero.as_mut().and_then(HeroScreen::enlisted))
     }
 
     fn artifact(&self) -> Option<u32> {

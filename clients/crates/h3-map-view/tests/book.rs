@@ -570,6 +570,7 @@ fn the_hero_screen_s_spell_book_opens_the_book_over_it() {
         stats: &layout.stats,
         sizes: [[82, 93]; 2],
         question: &question,
+        upgrade: &|_| None,
         split: &layout.split,
         quick: (&layout.hero_quick_view, &art),
         told: &told,

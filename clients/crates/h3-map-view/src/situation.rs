@@ -1065,9 +1065,14 @@ pub struct HeroSpec {
     #[serde(default)]
     pub owner: u8,
     /// Its class (0–17), which gives its map picture: its hero type is the class's first not
-    /// taken by an earlier hero ([`hero_type`]).
+    /// taken by an earlier hero ([`hero_type`]) unless `type` names it.
     #[serde(default)]
     pub class: u8,
+    /// Its hero type where the map names one past the classes' eight each (E24 M6, design-m6
+    /// §6.71: 144 to 155, the campaigns' heroes, Dracon 147 a Wizard, Gelu 148 a Ranger), which
+    /// takes none of its class's.
+    #[serde(default, rename = "type")]
+    pub hero_type: Option<u8>,
     /// The tiles the harness walks it to in turn before the still, by play (Red's heroes only:
     /// the human player's; a hero boards a boat by walking onto it, design §2.8).
     #[serde(default)]
@@ -1301,6 +1306,9 @@ pub fn hero_type(class: u8, nth: usize) -> Option<u8> {
     };
     u8::try_from(nth).ok().filter(|&n| n < 8).map(|n| first + n)
 }
+
+/// The hero types of the campaigns' heroes, which no class's eight hold.
+const CAMPAIGN_HEROES: core::ops::RangeInclusive<u8> = 144..=155;
 
 /// The classes whose bodies name a hero (the writer's `AnyObject` takes none of them).
 const HERO_CLASSES: [u32; 4] = [34, 62, 70, 214];
@@ -1550,7 +1558,7 @@ impl Situation {
                 return Err(format!("hero at {:?}: a ninth of colour {owner}", h.at));
             }
             let nth = of_class.get(usize::from(h.class)).copied().unwrap_or(0);
-            let hero_type = hero_type(h.class, nth).ok_or_else(|| {
+            let next = hero_type(h.class, nth).ok_or_else(|| {
                 if h.class < 18 {
                     format!("hero at {:?}: a ninth of class {}", h.at, h.class)
                 } else {
@@ -1560,7 +1568,19 @@ impl Situation {
                     )
                 }
             })?;
-            of_class[usize::from(h.class)] += 1;
+            let hero_type = match h.hero_type {
+                None => {
+                    of_class[usize::from(h.class)] += 1;
+                    next
+                }
+                Some(named) if CAMPAIGN_HEROES.contains(&named) => named,
+                Some(named) => {
+                    return Err(format!(
+                        "hero at {:?}: type {named} is no campaign's (144-155)",
+                        h.at
+                    ));
+                }
+            };
             players[owner] = Some(Player {
                 human: true,
                 computer: true,

@@ -25,7 +25,7 @@ use h3_protocol::wire::game::{
 };
 use h3_protocol::wire::{Affects, MoraleLuck, Source, WireU64};
 use h3_render::Bugs;
-use h3_ui::message::{self, Key};
+use h3_ui::message::{self, Key, MessageBox};
 use h3_ui::stats::{self, Building, Field, Form, HeroList, Memory, Pair};
 use h3_ui::text::Catalogue;
 use h3_ui::text::pack::Pack;
@@ -98,8 +98,13 @@ struct Game {
 }
 
 fn game() -> Game {
+    game_on(MAP)
+}
+
+/// The game on the situation `text`.
+fn game_on(text: &str) -> Game {
     let rules = rules();
-    let (map, extras) = Situation::parse(MAP)
+    let (map, extras) = Situation::parse(text)
         .unwrap()
         .build(&BTreeMap::new(), &[])
         .unwrap();
@@ -670,7 +675,8 @@ fn the_dialog_s_dismiss_asks_and_its_yes_dismisses_the_stack() {
     );
     assert_eq!(question.shown.texts[&message::TEXT], "Dismiss?");
     let mut memory = Memory::new(Bugs::Fixed);
-    let open = |offered: (bool, Option<bool>), modal: bool, memory: &mut Memory| {
+    let open = |(dismiss, enabled): (bool, Option<bool>), modal: bool, memory: &mut Memory| {
+        let offered = (dismiss, enabled.map(|enabled| offer(enabled, &question)));
         creature::open(
             &sources,
             &g.view,
@@ -703,7 +709,7 @@ fn the_dialog_s_dismiss_asks_and_its_yes_dismisses_the_stack() {
         [stats::OK, stats::UPGRADE, stats::DISMISS]
     );
     let at = |id| centre(&dialog.modal.open.message.dialog, id);
-    let (ok, dismiss, upgrade) = (at(stats::OK), at(stats::DISMISS), at(stats::UPGRADE));
+    let (ok, dismiss) = (at(stats::OK), at(stats::DISMISS));
     // The hint over the Dismiss.
     assert!(dialog.hover(&mut memory, dismiss));
     assert_eq!(dialog.modal.status(), "Dismiss hint");
@@ -748,13 +754,11 @@ fn the_dialog_s_dismiss_asks_and_its_yes_dismisses_the_stack() {
             },
         },
     };
-    assert_eq!(dialog.key_up("Return"), Answer::Dismissed(dismissed));
+    assert_eq!(dialog.key_up("Return"), Answer::Command(dismissed));
     assert!(dialog.asked.is_none());
-    // The OK by Escape, the Upgrade by a click: closed.
+    // The OK by Escape: closed.
     assert_eq!(dialog.key(Key::Cancel, "Escape"), Answer::Changed);
     assert_eq!(dialog.key_up("Escape"), Answer::Closed(stats::OK));
-    assert_eq!(dialog.press(upgrade), Answer::Changed);
-    assert_eq!(dialog.release(), Answer::Closed(stats::UPGRADE));
     // A disabled Upgrade takes no press.
     let mut disabled = open((false, Some(false)), true, &mut memory).unwrap();
     let upgrade = centre(&disabled.modal.open.message.dialog, stats::UPGRADE);
@@ -782,12 +786,24 @@ fn the_dialog_s_dismiss_asks_and_its_yes_dismisses_the_stack() {
     assert!(!states.contains_key(&stats::UPGRADE) && !states.contains_key(&stats::DISMISS));
 }
 
+/// An Upgrade of 150 gold, `enabled` or not, with its question `asked`: an engine's command of its
+/// own.
+fn offer(enabled: bool, asked: &MessageBox) -> creature::Offer {
+    let upgrade = creature::Upgrade {
+        target: 1,
+        price: vec![(6, 150)],
+        enabled,
+        command: GameCommand::EndTurn {},
+    };
+    (upgrade, asked.clone())
+}
+
 /// The Upgrade's question (E24 M7 T6d3, design-m7 §7.53; `creature_dialog_proc` 0x5F4D7F): offered
 /// by its host, the Upgrade's click asks it over the dialog (GENRLTXT 208 over the price's
-/// pictures), its No takes it away, its Yes closes the dialog by the Upgrade (the host's upgrade
-/// sent); the Dismiss's question as before beside it.
+/// pictures), its No takes it away, its Yes closes the dialog with the engine's upgrade (the host's
+/// to send); the Dismiss's question as before beside it.
 #[test]
-fn the_dialog_s_upgrade_asks_and_its_yes_closes_by_the_upgrade() {
+fn the_dialog_s_upgrade_asks_and_its_yes_answers_with_the_upgrade() {
     let g = game();
     let catalogue = catalogue();
     let id = hero(&g.view);
@@ -825,25 +841,12 @@ fn the_dialog_s_upgrade_asks_and_its_yes_closes_by_the_upgrade() {
     let mut dialog = creature::open(
         &sources,
         &g.view,
-        ((id, 0).into(), true, (true, Some(true))),
+        ((id, 0).into(), true, (true, Some(offer(true, &asked)))),
         (&layout.stats, HERO_SCREEN, 3, [[82, 93]; 2]),
         question,
         &mut memory,
     )
     .unwrap();
-    assert_eq!(dialog.offered(), None);
-    let command = GameCommand::Manage {
-        manage: Manage::Army {
-            command: ArmyCommand::Dismiss {
-                at: ArmySlot {
-                    army: ArmyRef::Hero { hero: id },
-                    slot: 0,
-                },
-            },
-        },
-    };
-    dialog.offer(asked.clone(), command.clone());
-    assert_eq!(dialog.offered(), Some(&command));
     let at = |dialog: &creature::Open, id| centre(&dialog.modal.open.message.dialog, id);
     let (upgrade, dismiss) = (at(&dialog, stats::UPGRADE), at(&dialog, stats::DISMISS));
     // Its click: the question.
@@ -855,18 +858,20 @@ fn the_dialog_s_upgrade_asks_and_its_yes_closes_by_the_upgrade() {
     assert_eq!(dialog.key_up("Escape"), Answer::Changed);
     assert!(dialog.asked.is_none());
     // The Dismiss's question meanwhile its own: its yes dismisses.
-    dialog.press(dismiss);
-    dialog.release();
-    dialog.key(Key::Ok, "Return");
+    let mut dismissed = dialog.clone();
+    dismissed.press(dismiss);
+    dismissed.release();
+    dismissed.key(Key::Ok, "Return");
     assert!(matches!(
-        dialog.key_up("Return"),
-        Answer::Dismissed(GameCommand::Manage { .. })
+        dismissed.key_up("Return"),
+        Answer::Command(GameCommand::Manage { .. })
     ));
-    // Asked again; its Yes by Enter: closed by the Upgrade.
+    // Asked again; its Yes by Enter: the upgrade.
     dialog.press(upgrade);
     dialog.release();
     assert_eq!(dialog.key(Key::Ok, "Return"), Answer::Changed);
-    assert_eq!(dialog.key_up("Return"), Answer::Closed(stats::UPGRADE));
+    let upgraded = GameCommand::EndTurn {};
+    assert_eq!(dialog.key_up("Return"), Answer::Command(upgraded));
     assert!(dialog.asked.is_none());
 }
 
@@ -894,7 +899,8 @@ fn a_button_down_reports_its_press_sample_once_a_disabled_one_none() {
         (3, Bugs::Fixed),
     );
     let mut memory = Memory::new(Bugs::Fixed);
-    let mut open = |offered: (bool, Option<bool>)| {
+    let mut open = |(dismiss, enabled): (bool, Option<bool>)| {
+        let offered = (dismiss, enabled.map(|enabled| offer(enabled, &question)));
         creature::open(
             &sources,
             &g.view,
@@ -924,4 +930,103 @@ fn a_button_down_reports_its_press_sample_once_a_disabled_one_none() {
     assert!(disabled.sounds().is_empty());
     disabled.key(Key::Ok, "Return");
     assert_eq!(disabled.sounds(), ["button.wav"]);
+}
+
+/// Gelu (a Ranger of the campaigns, type 148) with a stack of each creature he raises, of
+/// Sharpshooters and of Pikemen; Dracon (a Wizard, 147) likewise; another Ranger with Archers;
+/// Blue's far off.
+const SPECIALISTS: &str = r#"
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 2, type = 148, map_army = [[2, 7], [3, 1], [18, 4], [19, 2], [137, 5], [0, 9]] },
+    { at = [12, 10], class = 5, type = 147, map_army = [[8, 3], [9, 2], [34, 2], [35, 1], [136, 1], [2, 5]] },
+    { at = [14, 10], class = 2, map_army = [[2, 5]] },
+    { at = [30, 30], owner = 1, class = 9 },
+]
+view = [0, 0, 0]
+"#;
+
+/// A specialist's own stacks are offered its Upgrade away from a town (E24 M6, design-m6 §6.71;
+/// `creature_dialog` 0x4C6D5B to 0x4C6DEB, GAM-MAN-004), exactly as the engine takes it: its
+/// creatures and their upgrades, at the cost's difference times the count; nobody else's.
+#[test]
+fn a_specialist_s_own_stacks_are_offered_its_upgrade_at_the_engine_s_price() {
+    let mut g = game_on(SPECIALISTS);
+    let of_type = |view: &GameObservation, kind: u16| {
+        let own = view.heroes.iter().find(|h| h.hero_type == kind).unwrap();
+        own.id
+    };
+    let creature = |number: &str| rules().core().creature_by_key(number).unwrap().raw();
+    let (gelu, dracon) = (of_type(&g.view, 148), of_type(&g.view, 147));
+    let gold = |view: &GameObservation, at: creature::At| {
+        creature::specialty(rules(), view, at).map(|upgrade| {
+            assert!(upgrade.price.iter().all(|&(resource, _)| resource == 6));
+            (upgrade.target, upgrade.price[0].1, upgrade.enabled)
+        })
+    };
+    g.view.treasury[6] = 2_100;
+    // (The creatures' costs: 100, 150, 200 and 225 against 400; 400, 450, 350 and 450 against 750.)
+    let sharpshooter = creature("ab:sharpshooter");
+    let raised = |slot: u8, hero: u16, view: &GameObservation| gold(view, (hero, slot).into());
+    let told: Vec<_> = (0..7).map(|slot| raised(slot, gelu, &g.view)).collect();
+    let offers = |amount, enabled| Some((sharpshooter, amount, enabled));
+    assert_eq!(
+        told,
+        [
+            offers(2_100, true),
+            offers(250, true),
+            offers(800, true),
+            offers(350, true),
+            None,
+            None,
+            None
+        ]
+    );
+    // A gold short: offered, disabled.
+    g.view.treasury[6] = 2_099;
+    assert_eq!(raised(0, gelu, &g.view), offers(2_100, false));
+    let enchanter = creature("ab:enchanter");
+    for slot in 0..6 {
+        let target = raised(slot, dracon, &g.view).map(|told| told.0);
+        assert_eq!(target, (slot < 4).then_some(enchanter), "slot {slot}");
+    }
+    // The command the engine's, of that stack.
+    let upgrade = creature::specialty(rules(), &g.view, (gelu, 1).into()).unwrap();
+    let manage = Manage::Upgrade {
+        hero: gelu,
+        slot: 1,
+        target: sharpshooter,
+    };
+    assert_eq!(upgrade.command, GameCommand::Manage { manage });
+    // Another hero's Archers, a group's, an unknown hero's: nothing.
+    let other = g
+        .view
+        .hero_list
+        .iter()
+        .find(|h| ![gelu, dracon].contains(h));
+    assert_eq!(raised(0, *other.unwrap(), &g.view), None);
+    assert_eq!(raised(0, 999, &g.view), None);
+    let group = creature::At {
+        whose: creature::Whose::Group,
+        slot: 0,
+    };
+    assert_eq!(gold(&g.view, group), None);
+    // An ally's hero, its facts told (a meeting's): the engine takes no change of it.
+    let mut allied = g.view.clone();
+    let on = (allied.adventure.heroes.iter_mut()).find(|h| h.id == gelu);
+    on.unwrap().owner = 1;
+    assert_eq!(raised(0, gelu, &allied), None);
+    // Its garrison hero's own.
+    let mut garrisoned = g.view.clone();
+    let at = (garrisoned.adventure.heroes.iter()).position(|h| h.id == gelu);
+    let hero = garrisoned.adventure.heroes.remove(at.unwrap());
+    let own = hero.own.unwrap();
+    let held = GarrisonHero {
+        town: 0,
+        id: gelu,
+        own,
+    };
+    garrisoned.adventure.garrison_heroes.push(held);
+    assert!(raised(0, gelu, &garrisoned).is_some());
 }

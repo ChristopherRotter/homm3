@@ -40,7 +40,7 @@ use h3_map_view::batch::Batch;
 use h3_map_view::battle_chat::{BattleChat, built};
 use h3_map_view::clock::said_text;
 use h3_map_view::compose::compose;
-use h3_map_view::creature::Sources;
+use h3_map_view::creature::{self, Sources};
 use h3_map_view::hero::{self, Kit, Portraits};
 use h3_map_view::meeting::{self, Answer, Open};
 use h3_map_view::scene::{Draw, Scene};
@@ -59,6 +59,7 @@ use crate::army::{listed, step, stepped};
 use crate::creature::begin;
 use crate::hero::{
     F1, Input, Run, TAB, artifacts_after, held_cursor, input, load, parts, shown_at, told_box,
+    upgrade_box,
 };
 use crate::{files, held};
 use h3_battle_client::writes;
@@ -583,18 +584,15 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         large: &map_tables.map.status.portraits,
         small: &map_tables.map.lists.portraits,
     };
-    let told = |told: &hero::Told, style: Style| -> Option<MessageBox> {
-        told_box(
-            (&archives, &layout.message, &map_tables.map, &catalogue),
-            (told, style),
-            (0, bugs),
-        )
-    };
+    let from = (&archives[..], &layout.message, &map_tables.map, &catalogue);
+    let told = |told: &hero::Told, style: Style| told_box(from, (told, style), (0, bugs));
+    let asks = |upgrade: &creature::Upgrade| upgrade_box(from, upgrade, (0, bugs)).ok();
     let kit = Kit {
         sources: &sources,
         stats: &layout.stats,
         sizes,
         question: &question,
+        upgrade: &asks,
         split: &layout.split,
         quick: (&layout.hero_quick_view, &map_tables.map.status),
         told: &told,

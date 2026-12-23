@@ -383,20 +383,20 @@ fn input(entry: &InputEntry) -> Result<Timed, String> {
 }
 
 /// The names of a situation's heroes by hero type: the map's own, else the type's (the `hero`
-/// family's), the type the class's first not taken by an earlier hero.
+/// family's), the type the class's first not taken by an earlier hero, or the one it names.
 fn hero_names(situation: &Situation, texts: &Catalogue) -> BTreeMap<u8, String> {
     let mut taken: BTreeMap<u8, usize> = BTreeMap::new();
     let mut names = BTreeMap::new();
     for hero in &situation.heroes {
         let nth = taken.entry(hero.class).or_default();
-        if let Some(kind) = hero_type(hero.class, *nth) {
+        if let Some(kind) = hero.hero_type.or_else(|| hero_type(hero.class, *nth)) {
             let name = hero
                 .name
                 .clone()
                 .unwrap_or_else(|| texts.text(&hero_key(kind), &Args::new()));
             names.insert(kind, name);
         }
-        *nth += 1;
+        *nth += usize::from(hero.hero_type.is_none());
     }
     names
 }

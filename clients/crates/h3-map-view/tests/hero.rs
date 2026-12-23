@@ -2067,6 +2067,7 @@ fn what_shows_over_the_screen_takes_every_input_until_it_closes() {
         stats: &layout.stats,
         sizes: [[82, 93]; 2],
         question: &question,
+        upgrade: &|_| Some(question.clone()),
         split: &layout.split,
         quick: (&layout.hero_quick_view, &art),
         told: &told,
@@ -3045,4 +3046,108 @@ fn a_button_down_reports_its_press_sample_once_a_disabled_one_none() {
     assert!(open.sounds().is_empty());
     open.release(&texts);
     assert!(open.sounds().is_empty());
+}
+
+/// Gelu's own Archers' creature dialog on his screen (E24 M6, design-m6 §6.71; 0x4DDA3F): its
+/// Upgrade asks its question, whose yes is the engine's upgrade; the Pikemen's, and the held
+/// dialog, have none; one whose question does not lay out does not open.
+#[test]
+fn a_specialist_s_screen_upgrades_its_stack() {
+    let (view, manifest) = game_of(
+        r#"
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 2, type = 148, map_army = [[2, 3], [0, 9]] },
+    { at = [14, 12], owner = 1, class = 9 },
+]
+view = [0, 0, 0]
+"#,
+    );
+    let texts = catalogue();
+    let sources = Sources {
+        manifest: &manifest,
+        rules: rules(),
+        tables: tables(),
+        catalogue: &texts,
+    };
+    let layout =
+        AdventureLayout::parse(include_str!("../../../map/layouts/adventure.toml")).unwrap();
+    let font = font();
+    let boxed = |text: &str| {
+        let fonts = (&font, &font);
+        let style = Style::OkCancel;
+        message::told(&layout.message, fonts, text, style, &[], (0, Bugs::Fixed))
+    };
+    let (dismiss, upgrade) = (boxed("Dismiss?"), boxed("Upgrade?"));
+    let asks = |_: &creature::Upgrade| Some(upgrade.clone());
+    let text = std::fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../map/assets/base.toml"),
+    );
+    let art = h3_map_view::tables::parse(&text.unwrap()).unwrap().map;
+    let art = art.unwrap().status;
+    let kit = Kit {
+        sources: &sources,
+        stats: &layout.stats,
+        sizes: [[82, 93]; 2],
+        question: &dismiss,
+        upgrade: &asks,
+        split: &layout.split,
+        quick: (&layout.hero_quick_view, &art),
+        told: &|_, _| None,
+        player: 0,
+    };
+    let gelu = at(&view, 10, 10);
+    let screen = screen_of(&view, &manifest, gelu).unwrap();
+    let window = hero::layout(&layout.hero, &screen, (0, true), &texts);
+    let mut open = hero::Open::new(window, screen, Memory::new(Bugs::Fixed));
+    let modal = |slot| Opening::Creature {
+        slot,
+        dismiss: true,
+        held: false,
+    };
+    let button = |child: &Option<Child>| match child {
+        Some(Child::Creature(c)) => c.modal.open.message.dialog.item(stats::UPGRADE).is_some(),
+        _ => false,
+    };
+    assert!(!button(&hero::child(&mut open, &kit, &view, modal(1))));
+    let held = Opening::Creature {
+        slot: 0,
+        dismiss: false,
+        held: true,
+    };
+    let held = hero::child(&mut open, &kit, &view, held);
+    let Some(Child::Held(held)) = held else {
+        panic!("{held:?}");
+    };
+    assert!(held.dialog.item(stats::UPGRADE).is_none());
+    let lacks = Kit {
+        upgrade: &|_| None,
+        ..kit
+    };
+    assert!(hero::child(&mut open, &lacks, &view, modal(0)).is_none());
+    let child = hero::child(&mut open, &kit, &view, modal(0));
+    assert!(button(&child));
+    open.give(child, &texts);
+    let over = |open: &hero::Open, id: u16| match open.child() {
+        Some(Child::Creature(c)) => centre(&c.modal.open.message, id),
+        other => panic!("{other:?}"),
+    };
+    let point = over(&open, stats::UPGRADE);
+    assert_eq!(open.press(point, (false, false), &texts), Answer::Changed);
+    assert_eq!(open.release(&texts), Answer::Changed);
+    let Some(Child::Creature(c)) = open.child() else {
+        panic!("closed");
+    };
+    assert_eq!(c.asked.as_ref().unwrap().message, upgrade);
+    assert_eq!(open.key(Scan::plain(RETURN), "r", &texts), Answer::Changed);
+    let target = (rules().core()).creature_by_key("ab:sharpshooter").unwrap();
+    let manage = Manage::Upgrade {
+        hero: gelu,
+        slot: 0,
+        target: target.raw(),
+    };
+    let command = GameCommand::Manage { manage };
+    assert_eq!(open.key_up("r", &texts), Answer::Command(command));
+    assert!(open.child().is_none());
 }

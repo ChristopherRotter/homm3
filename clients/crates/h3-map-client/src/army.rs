@@ -663,6 +663,9 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         catalogue: &catalogue,
     };
     let portraits = &map_tables.map.status.portraits;
+    let parts = (&archives[..], &layout.message, &map_tables.map, &catalogue);
+    let asks =
+        |upgrade: &creature::Upgrade| crate::hero::upgrade_box(parts, upgrade, (0, bugs)).ok();
     let mut run = Run {
         begun: &mut begun,
         sources: &sources,
@@ -671,6 +674,7 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
             stats: &layout.stats,
             sizes,
             question: &question,
+            upgrade: &asks,
             split: &layout.split,
             hero: None,
             player: 0,

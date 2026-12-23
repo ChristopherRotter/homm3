@@ -17,7 +17,7 @@
 use h3_contracts::{ArmyStack, PlayerId};
 use h3_formats::lod::LodArchive;
 use h3_game::{GameRuleset, GameSetup, HeroArmy, Viewer};
-use h3_map_view::creature::Sources;
+use h3_map_view::creature::{Sources, Upgrade};
 use h3_map_view::garrison::Bar;
 use h3_map_view::hero::{self, Child, Kit as HeroKit, Portraits};
 use h3_map_view::layout::AdventureLayout;
@@ -38,7 +38,7 @@ use h3_ui::ui::Draw;
 
 use super::Engine;
 use crate::creature::Begun;
-use crate::hero::{Run, step_town, told_box};
+use crate::hero::{Run, step_town, told_box, upgrade_box};
 use crate::town_play;
 use crate::town_screen::Kit;
 
@@ -467,18 +467,16 @@ fn run<T>(
         catalogue: fixed.texts,
     };
     let layout = fixed.layout;
-    let told = |told: &hero::Told, style: Style| {
-        told_box(
-            (fixed.archives, &layout.message, fixed.art, fixed.texts),
-            (told, style),
-            (0, Bugs::Original),
-        )
-    };
+    let from = (fixed.archives, &layout.message, fixed.art, fixed.texts);
+    let red = (0, Bugs::Original);
+    let told = |told: &hero::Told, style: Style| told_box(from, (told, style), red);
+    let asks = |upgrade: &Upgrade| upgrade_box(from, upgrade, red).ok();
     let kit = HeroKit {
         sources: &sources,
         stats: &layout.stats,
         sizes: parts.sizes,
         question: &parts.question,
+        upgrade: &asks,
         split: &layout.split,
         quick: (&layout.hero_quick_view, &fixed.art.status),
         told: &told,

@@ -171,6 +171,7 @@ fn army<'s>(
         layout: drawn.layout,
         archives: drawn.archives,
         tables: drawn.battle,
+        art: drawn.tables,
         catalogue: drawn.texts,
         portraits: &drawn.tables.status.portraits,
         manifest: drawn.manifest,
