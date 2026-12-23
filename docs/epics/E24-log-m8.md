@@ -2238,7 +2238,7 @@ On the user's Windows 10 PC, a server and two windows; his notes and the program
 
 - **The start:** the user's answers of 2026-12-22 (MCL-Q168 (b) with Q167 (a), Q171 (b), Q152, Q100);
   branch `map-client/e24-m8-t10-server` on the second hand test's fixes; `cross-lane` server
-  (`h3-protocol`, `h3-server`, protocol **v162**), engine (`h3-game`, `h3-battle`) and client
+  (`h3-protocol`, `h3-server`, protocol **v163**), engine (`h3-game`, `h3-battle`) and client
   (`h3-battle-client`).
 - **Read:** `network_player_left` 0x47A500 whole again, `battle_experience` 0x46A350 (the 500 off after any
   retreat), `adventure_battle`'s end of a computer's attack whose defender dropped (0x4AE156: no retreat

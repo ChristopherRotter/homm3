@@ -1,4 +1,4 @@
-//! A turn's timer that waits for its player's word (E24 M8 T10, v162; MCL-Q168 (b), MCL-Q167 (a)):
+//! A turn's timer that waits for its player's word (E24 M8 T10, v163; MCL-Q168 (b), MCL-Q167 (a)):
 //! `TurnBegun` starts it, whose day must be the running turn's; so does the seat's first accepted
 //! command of the turn, never a setting; without either it runs after the wait's bound; the wait
 //! is journaled (its time as any timer's, the word as an entry), so that a restore keeps it; a

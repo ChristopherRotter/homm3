@@ -5,7 +5,7 @@
 //! the client's own clock.
 //!
 //! A map offer shows how its games are timed (E16 M5 T17, v60: [`OfferClock`]), before anyone
-//! joins; since v160 (E24 M8) with no limit in a battle where none is set. Since v162 (E24 M8 T10) a
+//! joins; since v160 (E24 M8) with no limit in a battle where none is set. Since v163 (E24 M8 T10) a
 //! turn's timer starts at its player's word that its screen begins the turn (`TurnBegun`).
 //!
 //! Provisional (the 2b review list): the shapes; a player told only its own timers (another
@@ -25,7 +25,7 @@ pub struct GameClock {
     /// defaults, its battle played by the computer).
     pub turn: Option<Timer>,
     /// Whether its turn's timer waits for its word that its screen begins the turn
-    /// (`ClientMessage::TurnBegun`, v162; 15 s at most, then it runs).
+    /// (`ClientMessage::TurnBegun`, v163; 15 s at most, then it runs).
     pub begins: bool,
     /// The chess clocks of its battle against another player's side, where the game limits it
     /// ([`OfferClock::battle_ms`]): the side to act's runs; a side at 0 is the computer's for the

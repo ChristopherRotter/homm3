@@ -153,11 +153,18 @@ pub fn under_attack(texts: &Catalogue, name: &str, kind: Attacked) -> String {
 
 /// A hot seat's human's name as its hand-over shows it (E24 M5 T5, design §5.31:
 /// `player_display_name` 0x4BADB0's code at 0x4C7755): its own, or for none or a default `Player`
-/// (any case) its colour's name with its first letter upper-cased.
+/// (any case) its colour's name; the first letter upper-cased of either, written back into the
+/// player's record (`crt_toupper` 0x4C77EB, a plain letter's; E24 M6 T9: a typed name's too).
 #[must_use]
 pub fn seat_name(texts: &Catalogue, colour: u8, name: Option<&str>) -> String {
     match name {
-        Some(name) if !name.eq_ignore_ascii_case("player") => name.into(),
+        Some(name) if !name.eq_ignore_ascii_case("player") => {
+            let mut name = String::from(name);
+            if let Some(first) = name.get_mut(..1) {
+                first.make_ascii_uppercase();
+            }
+            name
+        }
         _ => crate::finds::colour(texts, i32::from(colour)),
     }
 }

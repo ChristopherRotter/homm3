@@ -11,7 +11,9 @@
 use alloc::vec::Vec;
 
 use h3_contracts::{HeroId, PlayerId};
-use h3_heroes::{ArtifactMove, ArtifactPlace, HeroDetails, Position, check_move, first_position};
+use h3_heroes::{
+    ArtifactMove, ArtifactPlace, HeroDetails, MoveError, Position, check_move, first_position,
+};
 
 use crate::facts::{HeroFacts, hero_facts_of, own_facts};
 use crate::{GameRuleset, GameState};
@@ -27,11 +29,28 @@ pub struct HeldArtifact {
     /// The positions of the hero dropped on that take it (HER-ART-001, -005), what one holds going
     /// back to its place, ascending.
     pub takes: Vec<Position>,
+    /// The positions of the player's own hero dropped on that take it by two moves alone, ascending.
+    pub lifts: Vec<HeldLift>,
     /// Why the backpack of the hero dropped on refuses it, if it does.
     pub refusal: Option<HeldRefusal>,
     /// Where it goes when it is given to the hero dropped on: its first position that takes it,
     /// else its backpack's end.
     pub back: ArtifactPlace,
+}
+
+/// A position that takes a held artifact by two moves: what it holds, a combination, does not go
+/// back to the held one's place ([`MoveError::CannotReturn`]: the parts of its other positions stay
+/// worn there), so it goes to a backpack's end first. The original asks only whether the held one
+/// goes on and leaves the other on the cursor (`swap_worn_click` 0x5AF7E3 to 0x5AF951; E24 M6 T9,
+/// design note `docs/epics/E24-design-m6.md` §6.57).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct HeldLift {
+    /// The position.
+    pub at: Position,
+    /// Whose backpack takes what it holds: the hero's dropped on, else the one's it is held off.
+    pub bag: HeroId,
+    /// That backpack's end.
+    pub index: usize,
 }
 
 /// Why a backpack refuses a held artifact (`backpack_refusal_text` 0x4E2ED0).
@@ -68,6 +87,28 @@ pub fn held_artifact(
     let takes = (0..target.worn.len())
         .map(Position)
         .filter(|&at| goes(ArtifactPlace::Worn(at)))
+        .collect();
+    // rule: HER-ART-005
+    let lift = |at: Position| {
+        let to = ArtifactPlace::Worn(at);
+        let moved = ArtifactMove { from: place, to };
+        let refused = check_move(source, other, core, moved).err();
+        let mut bags = [(onto, None, target), (off, Some(source), source)].into_iter();
+        bags.find_map(|(bag, receiver, details)| {
+            let index = details.backpack.len();
+            let first = ArtifactMove {
+                from: to,
+                to: ArtifactPlace::Backpack(index),
+            };
+            (matches!(refused, Some(MoveError::CannotReturn(_)))
+                && check_move(target, receiver, core, first).is_ok())
+            .then_some(HeldLift { at, bag, index })
+        })
+    };
+    // Off the player's own hero alone: an ally's gives nothing (GAM-TEM-003).
+    let lifts = (0..target.worn.len())
+        .filter(|_| met != Some(onto))
+        .filter_map(|at| lift(Position(at)))
         .collect();
     // Back into its own backpack it always goes; else full first, then what no backpack carries.
     let own = off == onto && matches!(place, ArtifactPlace::Backpack(_));
@@ -106,6 +147,7 @@ pub fn held_artifact(
             .filter(|fact| !now.contains(fact))
             .collect(),
         takes,
+        lifts,
         refusal,
         back,
     })

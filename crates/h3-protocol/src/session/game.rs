@@ -1341,7 +1341,7 @@ impl<'r> GameSession<'r> {
         }
     }
 
-    /// `TurnBegun` (E24 M8 T10, v162; MCL-Q168 (b)): the seat's screen begins its player's turn of
+    /// `TurnBegun` (E24 M8 T10, v163; MCL-Q168 (b)): the seat's screen begins its player's turn of
     /// `day`, whose timer then runs ([`clock`]), an entry ([`GameEntry::Begun`]) before its
     /// `GameClock`. Nothing where nothing waits for it: another day's turn, a timer that runs, a
     /// game that does not. A connection without a seat is told `NotSeated`, numbered 0, as a chat

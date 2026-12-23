@@ -4704,7 +4704,7 @@ still decoding, which held the music's thread (`Track::Decoding`) through the wh
   its 0.9 s fade in; 6 s later the terrain's again (0x408935), a repeat.
 - **The menus:** `MainMenu` is asked by the main menu, New Game's and Load Game's; nothing in the
   Multiplayer dialog, the scenario screen of a host or a guest or the loading screen asks for, stops or
-  fades music. It plays on until the map asks for its own (MCL-Q185).
+  fades music. It plays on until the map asks for its own (MCL-Q185 (a): so it stays).
 - **The focus** in the menus as everywhere: the samples stopped, the music faded out, the clips paused
   outside a network game (0x4F7E5E to 0x4F7E96). On another's turn the loss is dropped with the rest
   (+0x84), so its tune plays on behind other windows (MCL-Q187: not built).
@@ -4747,7 +4747,7 @@ alone; each own turn `Grass` again, a step's hooves and a pickup in the cues' lo
 (`--online`), Red's box closed without the focus, Blue's settings both 0 at its start and 9 set there:
 both main menus ask for `MainMenu` at the volume set.
 
-**Left:** the three stubs and MCL-Q185 to Q187; the other settings of the system options on the map (the
+**Left:** the three stubs and MCL-Q186, Q187; the other settings of the system options on the map (the
 speeds, Show Route, the reminder) are still read by nothing there.
 
 ### 8.55 A battle's time and its chat (M8, 2026-12-22)
@@ -4974,7 +4974,7 @@ buttons by the right button on the opponent's turn (none, as the original's).
 ### 8.56 A turn's time at its player's word, a battle turn's targets whole, the leaving defender, computer-only colours (M8 T10, items 12 to 15, 2026-12-22)
 
 Four known differences made the original's by the user's answers (MCL-Q168 (b) with Q167 (a), Q171 (b),
-Q152, Q100); `cross-lane` server (`h3-protocol`, `h3-server`, protocol **v162**), engine (`h3-game`,
+Q152, Q100); `cross-lane` server (`h3-protocol`, `h3-server`, protocol **v163**), engine (`h3-game`,
 `h3-battle`: one rule, no new command, no change to a state's hash or a replay's format) and client.
 
 **A turn's time starts as its player's screen begins the turn** (item 12). The original's turn runs on its
@@ -5075,7 +5075,7 @@ branch, `hero_move_loop`'s start and end, `network_hero_step` 0x481ED0.
 | Town Outlines | the hovered building's outline (`town_screen_piece_draw` 0x5C32A1) | already so, read as the town opens (design-m7 §7.20); checked |
 | Quick Combat | `battle_is_hidden` | already so (§8.39) |
 | Video Subtitles | the campaign's clips and `game_main` 0x4EF97A alone: nothing on the map | nothing to do |
-| Animate SpellBook | the clips `PgTrnLft`, `PgTrnRgh` at a page, a tab or a bookmark | not built: `MCL-STUB-96` |
+| Animate SpellBook | the clips `PgTrnLft`, `PgTrnRgh` at a page, a tab or a bookmark | on the map built by M6's T9 (design-m6 §6.58); in a battle `MCL-STUB-96` |
 
 **No key sets any of them:** the only writers are the settings' own functions, this dialog and the typed
 cheat of `typed_text_command` (both speeds to 4, not saved; `MCL-STUB-36`'s).

@@ -470,7 +470,7 @@ fn the_computers_colours_are_other_players_of_the_map_each_once_and_no_seat() {
 
 #[test]
 fn a_colour_no_human_may_play_is_no_seat_and_one_only_a_human_may_no_computers() {
-    // E24 M8 T10 (v162, MCL-Q100): the map's kinds, red anyone's, blue a human's alone, tan the
+    // E24 M8 T10 (v163, MCL-Q100): the map's kinds, red anyone's, blue a human's alone, tan the
     // computer's alone.
     let hosted = MapOffer {
         id: "custom".to_string(),

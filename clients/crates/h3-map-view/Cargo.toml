@@ -32,13 +32,16 @@ h3-ui.workspace = true
 # The creature dialog (E24 M6 T1b1): the descriptions' sources both dialogs share and the
 # creatures' DEFs (`h3-view`), the creatures' flags (`h3-content`).
 h3-view.workspace = true
+h3-smacker.workspace = true
 h3-content.workspace = true
 # The experience a level needs (E24 M6 T3b2b1: the hero screen's experience box).
 h3-heroes.workspace = true
 
-[dev-dependencies]
-# A player's id in the engine's tests (E24 M4 T3a: a game observed for Red).
+# An army's stack as the engine's disguise takes it (E24 M6 T9: an own hero's quick view); a
+# player's id in the engine's tests (E24 M4 T3a: a game observed for Red).
 h3-contracts.workspace = true
+
+[dev-dependencies]
 # The packs a record's rules are read from in the engine's tests (E24 M4 T3a; a dependency of the
 # binary until it moved to `h3-map-client`, E24 M5 T2a).
 h3-files.workspace = true

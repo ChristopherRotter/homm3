@@ -466,6 +466,10 @@ fn a_hot_seat_s_hand_over_names_its_human() {
     let t = texts();
     assert_eq!(hand_over(&t, "Bob"), "Bob's turn.");
     assert_eq!(seat_name(&t, 1, Some("Bob")), "Bob");
+    // A typed name's first letter upper-cased (`crt_toupper`), a plain letter's alone; none typed.
+    assert_eq!(seat_name(&t, 1, Some("bob")), "Bob");
+    assert_eq!(seat_name(&t, 1, Some("élan")), "élan");
+    assert_eq!(seat_name(&t, 1, Some("")), "");
     assert_eq!(seat_name(&t, 1, Some("PLAYER")), "Blue");
     assert_eq!(seat_name(&t, 1, None), "Blue");
 }

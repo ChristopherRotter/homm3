@@ -297,6 +297,10 @@ pub struct Open {
     child: Option<Child>,
     /// The mouse as the inputs left it.
     mouse: [i32; 2],
+    /// Whether the last input was a key's: a key's close or answer moves no mouse, so the status
+    /// line stays until it moves (E24 M6 T9, recorded: the Hill Fort's `creature-enter`, the
+    /// Altar's `creature-described`, the University's `refused-enter`).
+    keyed: bool,
     /// The resource it is paid in.
     paid: Option<u16>,
 }
@@ -337,6 +341,7 @@ pub fn open_visit(
         visit: visit.clone(),
         child: None,
         mouse: [0, 0],
+        keyed: false,
         paid,
     }
 }
@@ -428,7 +433,7 @@ impl Open {
         self.dialog.learnt(&slots, gold(view, self.paid));
         self.visit = visit.clone();
         // Buy's click ends as a move at its point (recorded: `learn`'s line emptied).
-        self.dialog.hover(self.mouse);
+        self.hover_again();
         After::Shown
     }
 
@@ -451,6 +456,14 @@ impl Open {
         }
     }
 
+    /// The status line written for the item under the mouse after a close or an answer the mouse
+    /// gave ([`Self::keyed`]: none after a key's).
+    fn hover_again(&mut self) {
+        if !self.keyed {
+            self.dialog.hover(self.mouse);
+        }
+    }
+
     /// The box's `outcome`: closed, it goes (the item the mouse last entered forgotten).
     fn box_outcome(&mut self, outcome: Outcome) -> Answer {
         match outcome {
@@ -459,7 +472,7 @@ impl Open {
             Outcome::Closed(_) => {
                 self.child = None;
                 self.dialog.forget_hover();
-                self.dialog.hover(self.mouse);
+                self.hover_again();
                 Answer::Changed
             }
         }
@@ -468,7 +481,7 @@ impl Open {
     /// The mouse moved to `point`: the box's button follows it; else the dialog's status line
     /// names the item under it and its button held follows it. Whether anything changed.
     pub fn moved(&mut self, point: [i32; 2]) -> bool {
-        self.mouse = point;
+        (self.mouse, self.keyed) = (point, false);
         match &mut self.child {
             Some(Child::Box(open)) => open.moved(point) != Outcome::Nothing,
             Some(Child::Held(_)) => false,
@@ -484,7 +497,7 @@ impl Open {
     /// too after it (recorded: `purchase`, an icon's press, the line emptied over the purchase's
     /// background).
     pub fn press(&mut self, point: [i32; 2]) -> Answer {
-        self.mouse = point;
+        (self.mouse, self.keyed) = (point, false);
         match &mut self.child {
             Some(Child::Box(open)) => {
                 let outcome = open.press(point);
@@ -502,6 +515,7 @@ impl Open {
     /// The left button released: the box's, else the dialog's (Buy's purchase, OK's leave), its
     /// event a move at the mouse too after it (recorded: `cancel`, the line emptied).
     pub fn release(&mut self) -> Answer {
+        self.keyed = false;
         match &mut self.child {
             Some(Child::Box(open)) => {
                 let outcome = open.release();
@@ -552,6 +566,7 @@ impl Open {
     /// recorded, the Hill Fort's `told-none-escape`); else the dialog's (Enter and Escape OK's on
     /// the skills' page, Escape Cancel's on the purchase's).
     pub fn key(&mut self, scan: Scan, by: &str) -> Answer {
+        self.keyed = true;
         let key = match scan.code {
             RETURN => Key::Ok,
             ESCAPE => Key::Cancel,
@@ -569,6 +584,7 @@ impl Open {
 
     /// A key up (`by`): the button its key held clicks.
     pub fn key_up(&mut self, by: &str) -> Answer {
+        self.keyed = true;
         match &mut self.child {
             Some(Child::Box(open)) => {
                 let outcome = open.key_up(by);

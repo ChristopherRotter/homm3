@@ -1803,7 +1803,7 @@ pub enum ClientMessage {
         /// The answer: OK, else Cancel.
         ok: bool,
     },
-    /// The seat's screen begins its player's turn of `day` (E24 M8 T10, v162; MCL-Q168 (b),
+    /// The seat's screen begins its player's turn of `day` (E24 M8 T10, v163; MCL-Q168 (b),
     /// MCL-Q167 (a); the original's turn's time starts on its player's screen): said once what
     /// comes before it was shown (the other players' walks, a battle's result, the last turn's
     /// "Your time has expired"), it starts the turn's timer, which waits for it 15 s at most

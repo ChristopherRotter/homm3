@@ -87,6 +87,8 @@ mod panels;
 mod played;
 pub mod visits;
 
+pub(crate) use changes::word as first_count_of;
+
 pub use after::{others_changed, town_after};
 pub use creatures::{Creatures, NONE};
 pub use dwellings::class_of as dwelling_class;
@@ -565,7 +567,8 @@ pub fn start(
 
 /// The art the view `observation` was told (E24 M8 T2b3a, [`ToldArt::of`]), with the objects added
 /// in play it shows (E24 M8 T9, the review's R3-7: a creature month's monsters, dug Holes; no
-/// picture of the map's is told for one), drawn from the game's `templates` under `rules`, the
+/// picture of the map's is told for one) and its random dwellings as what they became
+/// ([`changes::resolve_dwellings`]), drawn from the game's `templates` under `rules`, the
 /// creatures numbered by `creatures`.
 ///
 /// # Errors
@@ -581,6 +584,7 @@ pub fn told(
         templates,
         towns: None,
     };
+    changes::resolve_dwellings(&mut told, 0, by);
     changes::add_missing(&mut told, &observation.adventure.objects, by);
     Ok(told)
 }

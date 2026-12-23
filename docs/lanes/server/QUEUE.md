@@ -17,13 +17,17 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
 
 ## Inbox
 
-- 2026-12-23 (the map client lane, E24 M8's hand test and T10, `cross-lane`, protocol v160, v162 and v163; **for your
+- 2026-12-23 (the map client lane, E24 M8's hand test and T10, `cross-lane`, protocol v160 and v163; **for your
   review**): no time limit in a battle between players unless `battle_ms` is set (a ranked server sets it itself); a
   turn's time starts at the seat's `TurnBegun`, 15 s at most; `GameQuery::BattleTargets`; a defender who leaves
   retreats; computer-only colours are never seats; the end's town; names of 20 characters. Design-m8 §8.55, §8.56,
   §8.59. MCL-Q190 (a host's battle limit) would need a field in `SetupOptions`; MCL-Q195 (an ally's town from afar)
   the buildings in the team's view, with the town lane.
 
+- 2026-12-22 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9`, `cross-lane` with the user's consent;
+  **for your review, nothing to do**): protocol **v162**: `wire::game::Held::lifts` (`HeldLift`), beside `takes`
+  in a held artifact's answer: the positions of the asking player's own other hero that take it by two moves,
+  and the backpack's place what they hold goes to first. Nothing of an ally's or a trade partner's hero.
 - 2026-12-22 (the ai lane, E31 T7e, AI-Q100; **one line when you next touch the file; nothing
   blocks**): the fair variant is the game's default computer player (AI-Q22, decision 3):
   `h3_game::computer::Variant`'s default is `Fair` since this task. Yours already are:
@@ -125,11 +129,10 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
   the host's steps up to `stop` and `Answer::Stop` in one command), `AdventureReject::NotFlying`.
   Never listed; it leaves, tells and refuses what those commands do, all at once, not streamed.
 
-- 2026-12-22 (the map-client lane, E24 M6 T8, R2-11, `map-client/e24-m6-t8`; **a wire request, with the
-  next protocol step; small**): the map's kind for a server's seat. Before SoD the hero screen and the
-  meeting have another background, four misc positions and no combination's question, but a seat knows
-  no map kind, so every map shows as SoD's (`MCL-STUB-137`). Needed: in `GameManifest` (or
-  `MapIdentity`) the map file's version as `h3_map::RawMap` reads it, one of RoE, AB, SoD.
+- 2026-12-22 (the map-client lane, E24 M6 T9, design-m6 §6.59; **withdrawn, nothing to build**): the
+  map's kind for a server's seat (R2-11's request, `MCL-STUB-137`) is not needed: the original plays
+  every single scenario, hot seat and network game of this build by SoD's version, whatever the
+  map's format (recorded on an RoE and an AB map), so every map shows as SoD's rightly.
 - 2026-12-22 (the map-client lane, E24 M6 T8, R5-3, `map-client/e24-m6-t8-map`; **a wire request,
   with the next protocol step; small**): a map's own rumour's text for a seat without the map file.
   `Rumour::Map { index }` (`GameQuery::Rumour`'s answer) names it by its place in the map's list

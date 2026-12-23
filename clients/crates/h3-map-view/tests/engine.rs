@@ -2195,6 +2195,11 @@ fn every_creature_by_the_original_s_number() {
     let handles = ["ab:pixie", "ab:peasant"].map(handle);
     assert_eq!(handles, [123, 140]);
     assert_eq!(handles.map(|h| creatures.number(h)), [118, 139]);
+    // The spells' (E24 M6 T9): the base game's past 57 one more, Titan's Lightning Bolt 57, a later
+    // pack's and one the rules do not hold their handles.
+    let number = |h| h3_map_view::spells::number(rules().core(), h);
+    assert_eq!([56, 57, 79, 80, 81].map(number), [56, 58, 80, 57, 81]);
+    assert_eq!([61, 80, 999].map(|h| creatures.spell(h)), [62, 57, 999]);
 }
 
 /// A start's creatures by the original's numbers (E24 M5 T4c, design §5.29): a hero's army, a
@@ -5134,6 +5139,41 @@ fn a_record_s_flags_in_their_owners_colours() {
 }
 
 #[test]
+fn a_spell_learned_on_a_walk_is_the_original_s_number() {
+    // E24 M6 T9 (design-m6 §6.59): a visit's box pictures the spell its events tell by the
+    // original's number (Blind's 62, its handle 61), as their creatures'.
+    use h3_protocol::wire::game::{AdventureCommand, GameCommand, GameEvent, HeroChange, Pos};
+    let g = game();
+    let heroes = &g.observation.adventure.heroes;
+    let red = heroes.iter().find(|h| h.owner == 0).unwrap().id;
+    let learnt = |spell| GameEvent::HeroChanged {
+        player: 0,
+        hero: red,
+        change: HeroChange::LearnSpell { spell },
+    };
+    let record = text(
+        &g.header,
+        &[
+            snapshot(&g.observation),
+            accepted(GameCommand::Adventure {
+                command: AdventureCommand::MoveHero {
+                    hero: red,
+                    path: vec![Pos {
+                        x: 5,
+                        y: 4,
+                        level: 0,
+                    }],
+                },
+            }),
+            events(vec![learnt(61)]),
+        ],
+    );
+    let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
+    let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
+    assert_eq!(played.visits[0].events, [learnt(62)]);
+}
+
+#[test]
 fn a_walk_s_reveal_shows_the_engine_s_objects_over_the_map_s() {
     // E24 M5 T8 (the reviewer's R2-10): the view's start with the wood pile's and the sawmill's
     // tiles unexplored (both as the file has them, under the fog); the walk's reveal explores
@@ -7206,6 +7246,109 @@ fn a_live_shipyard_s_dialog_and_its_boxes() {
         visits::told(&visit(Vec::new(), Vec::new()), [87, 0], "Rion"),
         None
     );
+}
+
+#[test]
+fn a_record_s_shipyard_opens_its_dialog() {
+    // E24 M6 T9 (design-m6 §6.59): a record's boat offer shows the dialog the game showed: Build
+    // with the boat and what it cost by the answer's events, Cancel with neither; the boat the
+    // answer's, so the walk's end does not put it there before the dialog.
+    use h3_map_view::asks::Ask;
+    use h3_map_view::engine::visits::{self, Answered, Told};
+    use h3_map_view::shipyard::Visit;
+    use h3_protocol::wire::game::{
+        AdventureCommand, AdventureEvent, Answer, Consent, GameCommand, GameEvent, Pos as WirePos,
+    };
+    let g = game();
+    let red = (g.observation.adventure.heroes.iter())
+        .find(|h| h.owner == 0)
+        .unwrap()
+        .id;
+    let pos = |x, y| WirePos { x, y, level: 0 };
+    let anchor = pos(12, 10);
+    let answered = |accepted| GameEvent::OfferAnswered {
+        player: 0,
+        object_type: 1,
+        anchor,
+        accepted,
+    };
+    let paid = |resource, amount| GameEvent::ResourcePaid {
+        player: 0,
+        resource,
+        amount,
+    };
+    let built = GameEvent::Adventure {
+        event: AdventureEvent::BoatBuilt {
+            tile: pos(4, 6),
+            boat_type: 1,
+        },
+    };
+    let answer = |consent| Answer::Offer { consent };
+    let played = |consent, after: Vec<GameEvent>| {
+        let walk = AdventureCommand::MoveHero {
+            hero: red,
+            path: vec![pos(11, 10)],
+        };
+        let stepped = GameEvent::Adventure {
+            event: AdventureEvent::HeroStepped {
+                hero: red,
+                from: None,
+                to: Some(pos(11, 10)),
+                points: None,
+            },
+        };
+        let record = text(
+            &g.header,
+            &[
+                snapshot(&g.observation),
+                accepted(GameCommand::Adventure { command: walk }),
+                events(vec![stepped]),
+                accepted(GameCommand::Answer {
+                    answer: answer(consent),
+                }),
+                events(after),
+                accepted(GameCommand::EndTurn {}),
+                events(vec![GameEvent::TurnEnded { player: 0 }]),
+            ],
+        );
+        let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
+        engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap()
+    };
+    let dialog = |played: &engine::Played| {
+        let told = visits::told(&played.visits[0], [87, 0], "Rion");
+        let Some(Told::Ask {
+            ask: Ask::Shipyard { visit, price, .. },
+            answered,
+            ..
+        }) = told
+        else {
+            panic!("no dialog: {told:?}");
+        };
+        (visit, price, answered)
+    };
+    let tile = Some(h3_map::model::Pos { x: 4, y: 6, z: 0 });
+    let yes = played(
+        Consent::Accept,
+        vec![answered(true), built, paid(6, 900), paid(0, 7)],
+    );
+    let shown = (Visit::Dialog { tile }, [900, 7], Answered::Yes);
+    assert_eq!(dialog(&yes), shown);
+    let boats = |p: &engine::Played| {
+        let walked: usize = p.moves.iter().map(|m| m.boats.len()).sum();
+        walked
+            + p.between
+                .iter()
+                .map(|(_, end)| end.boats.len())
+                .sum::<usize>()
+    };
+    assert_eq!(boats(&yes), 0);
+    let no = played(Consent::Decline, vec![answered(false)]);
+    let shown = (
+        Visit::Dialog { tile: None },
+        h3_map_view::shipyard::PRICE,
+        Answered::No,
+    );
+    assert_eq!(dialog(&no), shown);
 }
 
 #[test]

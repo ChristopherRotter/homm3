@@ -88,6 +88,7 @@ impl Loop {
             && self.waiting.is_empty()
             && self.moving.is_none()
             && self.dissolving.is_none()
+            && self.sounding.is_none()
             && self.switching.is_none()
             && self.handing.is_none()
             && self.starting.is_none()

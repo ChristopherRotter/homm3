@@ -890,11 +890,8 @@ fn play_s_status_takes_the_engine_s_facts_after_its_replies() {
     assert_eq!(status(&mut r, 1300), ([4, 4, 2, 1], 1, 1));
 }
 
-#[test]
-fn a_window_s_question_asks_its_answer_at_once_with_no_box() {
-    // E24 M6 T1c2 (design §6.3): the visit's question the host's window (the army dialog):
-    // live and hosted, no box, its OK's answer asked at its opening; the map still until the
-    // host closes its window and answers.
+/// The hero's walk east onto a find whose question is a window of the host's (E24 M6 T1c2).
+fn windowed() -> Start {
     let mut start = walking_start(3, Vec::new());
     start.live = true;
     start.heroes = start.hero.into_iter().collect();
@@ -953,6 +950,64 @@ fn a_window_s_question_asks_its_answer_at_once_with_no_box() {
         town: None,
         thieves: None,
     }];
+    start
+}
+
+#[test]
+fn a_purchase_that_leaves_its_window_open_shows_the_hero_s_army_at_once() {
+    // E24 M6 T9 (design-m6 §6.57; `recruit_dialog_proc` 0x550CDE): the status window alone, at
+    // the purchase's millisecond, forced over the kind it shows; the resources wait for the close.
+    let mut start = windowed();
+    let status = Status::Hero(hero_status(1, false, 5));
+    start.kingdom.status = Some(status.clone());
+    let mut r = Replay::new(rules(Bugs::Fixed), &start, BTreeMap::new()).unwrap();
+    r.give(1, Action::Click(tile(21, 17)));
+    r.give(2, Action::Click(tile(21, 17)));
+    r.at(900).unwrap();
+    let asked = r.answer_asked().unwrap();
+    let before = r.at(asked.at + 1).unwrap();
+    assert_eq!(before.drawn.kingdom.status, Some(status));
+    let mut army = hero_status(1, false, 5).army;
+    army[2] = Some(Stack {
+        creature: 32,
+        count: 4,
+    });
+    let gain = Gain {
+        army,
+        slotted: true,
+        ..Gain::default()
+    };
+    r.at(2000).unwrap();
+    r.enlist(1500, gain);
+    let shown = r.at(1499).unwrap();
+    assert_eq!(shown.drawn.kingdom.status, before.drawn.kingdom.status);
+    let shown = r.at(1500).unwrap();
+    assert_eq!(shown.t, 1500);
+    let Some(Status::Hero(hero)) = &shown.drawn.kingdom.status else {
+        panic!("{:?}", shown.drawn.kingdom.status);
+    };
+    assert_eq!(hero.army, army);
+    assert_eq!(
+        shown.drawn.kingdom.resources,
+        before.drawn.kingdom.resources
+    );
+    assert_eq!(r.answer_asked(), Some(asked));
+    // A loop started afresh with it (the window's headless check) shows the same.
+    if let Some(host) = &mut start.host {
+        host.enlisted.push((1500, gain));
+    }
+    let mut again = Replay::new(rules(Bugs::Fixed), &start, BTreeMap::new()).unwrap();
+    again.give(1, Action::Click(tile(21, 17)));
+    again.give(2, Action::Click(tile(21, 17)));
+    assert_eq!(again.at(1500).unwrap().drawn, shown.drawn);
+}
+
+#[test]
+fn a_window_s_question_asks_its_answer_at_once_with_no_box() {
+    // E24 M6 T1c2 (design §6.3): the visit's question the host's window (the army dialog):
+    // live and hosted, no box, its OK's answer asked at its opening; the map still until the
+    // host closes its window and answers.
+    let start = windowed();
     let mut r = Replay::new(rules(Bugs::Fixed), &start, BTreeMap::new()).unwrap();
     let click = Action::Click(tile(21, 17));
     r.give(1, click);
@@ -1689,6 +1744,9 @@ fn the_dismissed_hero_dissolves_off_the_map_then_the_close_updates_the_map() {
     assert_eq!(l.left, [1]);
     assert_eq!((l.index, l.kingdom.selected), (Some(0), Selected::Hero(0)));
     assert_eq!(l.kingdom.heroes, [row(5)]);
+    // A lifted, its path no longer shown, kept for its next choice (`path_cancel` 0x419300).
+    assert!(l.lifted && l.path.is_empty());
+    assert_eq!(l.chosen.heroes[0].as_ref().unwrap().path.len(), 1);
     // A hero the map does not hold: nothing leaves, the dissolve runs over the view as it is.
     let after = TownAfter {
         heroes: vec![
@@ -1714,6 +1772,63 @@ fn row(points: i32) -> KingdomHero {
     KingdomHero {
         points,
         ..KingdomHero::default()
+    }
+}
+
+#[test]
+fn a_dismissed_hero_s_hint_leaves_with_it() {
+    // E24 M6 T9 (design-m6 §6.59, recorded: `dismiss`): the status bar is empty while the hero
+    // dissolves, not its hint of before the screen; then the mouse's item's hint again (MCL-Q22
+    // (b)), over the view the tile's: none where the hero stood, another hero's. The original's
+    // own bar stays empty there.
+    let after = TownAfter {
+        gone: vec![16],
+        heroes: vec![(20, row(700), hero_status(20, true, 25))],
+        towns: vec![town_listed(5)],
+        dismissed: Some(16),
+        ..TownAfter::default()
+    };
+    let end = 20 + rules(Bugs::Fixed).finds.dissolve_ms * DISSOLVE_STEPS + 1;
+    // The view centred on the hero before it goes: its tile the view's middle (9, 8), the other
+    // hero's three columns right of it.
+    for (bugs, point, told) in [
+        (Bugs::Fixed, PARK, true),
+        (Bugs::Fixed, on(9, 8), false),
+        (Bugs::Fixed, on(12, 8), true),
+        (Bugs::Original, on(12, 8), false),
+    ] {
+        let mut l = Loop::start(rules(bugs), &town_start()).unwrap();
+        l.run(1, &[Action::Pointer(on(4, 3))]).unwrap();
+        // Lifted already in the first case (as after a walk): the view stays where it is.
+        l.lifted = point == PARK;
+        let before = l.drawn().hint.clone();
+        assert_ne!(before, Hint::Empty);
+        let closing = Closing {
+            at: 20,
+            point,
+            told: None,
+            select: None,
+            after: Some(Arc::new(after.clone())),
+            music: None,
+        };
+        l.host = Some(Arc::new(Hosted {
+            heroes: true,
+            closed: vec![10],
+            closes: vec![(10, closing)],
+            ..Hosted::default()
+        }));
+        for t in 2..=end {
+            l.run(t, &[]).unwrap();
+            if let Some(dissolving) = &l.dissolving {
+                // The hero lifted in the picture dissolved, gone from the one below it.
+                assert_eq!(dissolving.before.hint, Hint::Empty, "{t}");
+                assert!(dissolving.before.lifted.is_some() && l.drawn().lifted.is_none());
+            }
+        }
+        assert!(l.dissolving.is_none());
+        assert_eq!(l.view.x == 0, point == PARK);
+        assert_ne!(l.drawn().hint, before, "{bugs:?} {point:?}");
+        assert_eq!(l.drawn().hint != Hint::Empty, told, "{bugs:?} {point:?}");
     }
 }
 

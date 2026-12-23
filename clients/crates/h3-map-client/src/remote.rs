@@ -495,7 +495,7 @@ impl Remote {
     }
 
     /// The seat's screen begins its player's turn of `day` (E24 M8 T10, design-m8 §8.56, protocol
-    /// v162; MCL-Q168 (b)): told the server, which waits for it before the turn's time runs, 15 s
+    /// v163; MCL-Q168 (b)): told the server, which waits for it before the turn's time runs, 15 s
     /// at most. Said again at a re-join (the lost connection may have taken it), which begins
     /// nothing twice.
     ///

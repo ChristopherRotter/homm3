@@ -171,7 +171,7 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
         },
         ClientMessage::GameAutoAnswer { seq: 21, ok: true },
         ClientMessage::GameAutoAnswer { seq: 22, ok: false },
-        // E24 M8 T10 (v162): the turn's word, and a battle turn's targets whole.
+        // E24 M8 T10 (v163): the turn's word, and a battle turn's targets whole.
         ClientMessage::TurnBegun { day: u32::MAX },
         ClientMessage::GameQuery {
             seq: 22,
@@ -1397,7 +1397,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                 targets: vec![Target::Stack { stack: 2 }, Target::Hex { hex: 40 }],
             },
         },
-        // E24 M8 T10 (v162): a battle turn's targets whole.
+        // E24 M8 T10 (v163): a battle turn's targets whole.
         ServerMessage::GameAnswer {
             n: 7,
             seq: 17,
@@ -1662,7 +1662,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             seq: 51,
             answer: game::GameAnswer::Rumour { rumour: None },
         },
-        // E24 M6 T9 (v161): a held artifact, none, and each refusal.
+        // E24 M6 T9 (v161; its lifts v162): a held artifact, none, and each refusal.
         ServerMessage::GameAnswer {
             n: 9,
             seq: 53,
@@ -1707,6 +1707,13 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                     facts: None,
                 }],
                 takes: vec![6, 7],
+                lifts: vec![game::HeldLift {
+                    position: 8,
+                    to: game::ArtifactAt {
+                        hero: 4,
+                        place: game::ArtifactPlace::Backpack { index: 1 },
+                    },
+                }],
                 refusal,
                 back: game::ArtifactPlace::Backpack { index: 2 },
             })),
@@ -1951,7 +1958,7 @@ fn the_json_is_serdes_default_enum_form() {
         text(&ClientMessage::GameAutoAnswer { seq: 5, ok: false }),
         r#"{"GameAutoAnswer":{"seq":5,"ok":false}}"#
     );
-    // E24 M8 T10 (v162): the word that the seat's screen begins its turn.
+    // E24 M8 T10 (v163): the word that the seat's screen begins its turn.
     assert_eq!(
         text(&ClientMessage::TurnBegun { day: 8 }),
         r#"{"TurnBegun":{"day":8}}"#

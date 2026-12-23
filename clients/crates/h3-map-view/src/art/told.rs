@@ -22,6 +22,9 @@
 //! each told object's index for good, [`MapArt::order`] keeping the map's order among them; a
 //! view's object is the told one of its type on its anchor ([`ToldArt::find`]).
 //!
+//! Since E24 M6 T9 a told random dwelling takes the game's template of the dwelling it became
+//! ([`ToldArt::resolve`]), after the viewer's numbers too.
+//!
 //! Since E24 M8 T9 (the review's R3-7, *provisional*) an object added in play (a creature month's
 //! monster, a dug Hole), which has no picture of the map's, takes one of the game's templates and
 //! goes after the told ones too ([`ToldArt::add`], [`ToldArt::added`]).
@@ -293,14 +296,7 @@ impl ToldArt {
     /// drawn with the game's template `template`, as the mouse-over records it: after every told one in the map's order, its index for good; found
     /// before an earlier one of its type on its anchor (one beaten there).
     pub fn add(&mut self, object_type: u16, at: Pos, template: &TemplateArt) -> Added {
-        let templates = &mut self.art.templates;
-        let template = match templates.iter().position(|t| t == template) {
-            Some(held) => held,
-            None => {
-                templates.push(template.clone());
-                templates.len() - 1
-            }
-        };
+        let template = self.template(template);
         let order = self.told_order();
         let index = self.art.objects.len();
         self.art.objects.push(ObjectArt {
@@ -321,6 +317,39 @@ impl ToldArt {
         self.added.push(added);
         self.set_order(order);
         added
+    }
+
+    /// The number of `template` in the art, added after those held where it is none of them.
+    fn template(&mut self, template: &TemplateArt) -> usize {
+        let templates = &mut self.art.templates;
+        templates
+            .iter()
+            .position(|t| t == template)
+            .unwrap_or_else(|| {
+                templates.push(template.clone());
+                templates.len() - 1
+            })
+    }
+
+    /// The told objects from index `from` on that are drawn with another template than the map's
+    /// (E24 M6 T9, design-m6 §6.59): `became` gives an object's by its type and the map's, none to
+    /// leave it. A random dwelling's is the one the original gives it as the map loads
+    /// (`random_dwellings_resolve` 0x502B60), so its picture, its cells and its entrance are that
+    /// dwelling's.
+    pub fn resolve(
+        &mut self,
+        from: usize,
+        became: &dyn Fn(u16, &TemplateArt) -> Option<TemplateArt>,
+    ) {
+        for index in from..self.art.objects.len() {
+            let held = self.art.objects[index].template;
+            let template = self.types[index]
+                .zip(self.art.templates.get(held))
+                .and_then(|(object_type, template)| became(object_type, template));
+            if let Some(template) = template {
+                self.art.objects[index].template = self.template(&template);
+            }
+        }
     }
 
     /// The told objects in the map's order, those added in play left out.

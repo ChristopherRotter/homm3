@@ -981,6 +981,9 @@ pub fn played_drawn(
                 } else {
                     ended
                 };
+                // An offer accepted: a boat built with it is its visit's answer's (E24 M6 T9).
+                let accepted = (events.iter())
+                    .any(|e| matches!(e, GameEvent::OfferAnswered { accepted: true, .. }));
                 for (k, event) in events.iter().enumerate() {
                     match event {
                         GameEvent::ArmyDialogOpened { .. } => army = owner.is_some(),
@@ -1037,8 +1040,9 @@ pub fn played_drawn(
                     } = event
                     {
                         // A boat the viewer built (E24 M4 T6, R3-3): the open walk's, else the
-                        // next walk's or table's.
-                        let boat = built(&observation, *at);
+                        // next walk's or table's; a Shipyard's dialog's Build puts its own on its
+                        // tile (`visits::told`, E24 M6 T9).
+                        let boat = built(&observation, *at).filter(|_| !accepted);
                         match open.as_mut() {
                             Some(walk) => walk.boats.extend(boat),
                             None => told_boats.extend(boat),
@@ -1293,6 +1297,7 @@ pub fn played_drawn(
                         let held = (t.reveal(&reveal.adventure.pictures, &observation.adventure))
                             .map_err(Refused::Told)?
                             .start;
+                        changes::resolve_dwellings(t, held, by);
                         // One added in play that the view shows only now (E24 M8 T9, R3-7).
                         let added = changes::add_missing(t, &reveal.adventure.objects, by);
                         let mut sighted = super::sighted_told((t, held), by, seen, &before);
@@ -1406,6 +1411,7 @@ pub fn played_drawn(
                 // next walk's as a reveal's with no walk open.
                 if let Some(t) = told.as_mut() {
                     let new = t.view(&observation.adventure).map_err(Refused::Told)?;
+                    changes::resolve_dwellings(t, new.start, by);
                     let added = changes::add_missing(t, &observation.adventure.objects, by);
                     if !(new.is_empty() && added.is_empty()) {
                         let none = vec![false; t.art.objects.len()];

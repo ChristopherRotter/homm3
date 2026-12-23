@@ -30,7 +30,7 @@ pub struct MapOffer {
     /// Its players, each a seat, by index (`GameJoin`'s `player`): each one's colour in the
     /// original's order (0 red to 7 pink).
     pub players: Vec<u8>,
-    /// Who may play each of them, by index (v162, E24 M8 T10; MCL-Q100): the map's own word. A
+    /// Who may play each of them, by index (v163, E24 M8 T10; MCL-Q100): the map's own word. A
     /// colour no human may play is the computer's in every game, its seat no one's; a creator
     /// names no colour the computer's that only a human may play.
     pub kinds: Vec<SeatKind>,
@@ -53,7 +53,7 @@ pub struct MapOffer {
     pub clock: OfferClock,
 }
 
-/// Who a map lets play a colour (E24 M8 T10, v162; the original's `scenario_players_init`
+/// Who a map lets play a colour (E24 M8 T10, v163; the original's `scenario_players_init`
 /// 0x584C40 offers a colour's seat by it).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum SeatKind {
