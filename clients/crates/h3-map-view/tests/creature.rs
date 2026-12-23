@@ -600,13 +600,9 @@ fn the_descriptions_name_the_army_and_the_hero_s_effects() {
         }
     );
     // The Angelic Alliance worn by a hero of Red's: Castle and Rampart count as one.
-    let info = g.view.heroes.iter_mut().find(|h| h.id == id).unwrap();
-    let details = info.details.as_mut().unwrap();
-    details.worn[0] = Some(h3_protocol::wire::game::Artifact {
-        artifact: h3_game::facts::ANGELIC_ALLIANCE.raw(),
-        spell: None,
-    });
+    facts(&mut g.view).alliance = true;
     assert_eq!(account(&g.view, 2).alignments, 3);
+    facts(&mut g.view).alliance = false;
     // The Halflings' luck at least 1, with the neutral alignment.
     set_army(&mut g.view, &["base:minotaur", "ab:halfling"]);
     let halflings = account(&g.view, 1);
@@ -617,45 +613,39 @@ fn the_descriptions_name_the_army_and_the_hero_s_effects() {
 }
 
 #[test]
-fn an_ally_s_stack_s_morale_tells_the_alliance_another_of_its_heroes_wears() {
-    // E24 M6 T9 (design-m6 §6.57): an ally's met hero's facts are summed with the Alliance's flag
-    // of all its owner's heroes; the details of the others are not the viewer's.
+fn a_stack_s_morale_joins_its_alignments_by_its_hero_s_facts_alone() {
+    // E24 M6 T9 (GAM-HER-005, GAM-TEM-003): the Alliance's flag is the hero's facts' own, of its
+    // owner's heroes, an own hero's and an ally's met hero's alike, whatever the numbers: the
+    // Minotaurs' morale held to their least tells nothing of it.
     let mut g = game();
     let catalogue = catalogue();
     let id = hero(&g.view);
-    set_army(
-        &mut g.view,
-        &["base:skeleton", "base:dendroid_guard", "base:archangel"],
-    );
-    let own = facts(&mut g.view).morale;
+    let army = ["base:minotaur", "base:dendroid_guard", "base:archangel"];
+    set_army(&mut g.view, &army);
     let sources = Sources {
         manifest: &g.manifest,
         rules: rules(),
         tables: tables(),
         catalogue: &catalogue,
     };
-    let mut alignments = |owner: u8, morale: i8| {
-        let on_map = g.view.adventure.heroes.iter_mut().find(|h| h.id == id);
-        on_map.unwrap().owner = owner;
-        for stack in &mut facts(&mut g.view).stacks {
-            stack.morale = morale;
+    for owner in [0, 1] {
+        for (alliance, alignments) in [(false, 3), (true, 2)] {
+            let on_map = g.view.adventure.heroes.iter_mut().find(|h| h.id == id);
+            on_map.unwrap().owner = owner;
+            facts(&mut g.view).alliance = alliance;
+            for slot in 0..3 {
+                let shown = creature::of(
+                    &sources,
+                    &g.view,
+                    (id, slot).into(),
+                    true,
+                    (false, None),
+                    Bugs::Fixed,
+                );
+                assert_eq!(shown.unwrap().account.alignments, alignments);
+            }
         }
-        let shown = creature::of(
-            &sources,
-            &g.view,
-            (id, 1).into(),
-            true,
-            (false, None),
-            Bugs::Fixed,
-        );
-        shown.unwrap().account.alignments
-    };
-    // Three alignments, an undead stack, an Archangel: −1; Castle and Rampart joined: 0. The
-    // skeletons have no morale either way.
-    assert_eq!(alignments(1, own - 1), 3);
-    assert_eq!(alignments(1, own), 2);
-    // The viewer's own hero: its heroes' details tell it.
-    assert_eq!(alignments(0, own), 3);
+    }
 }
 
 #[test]

@@ -13,8 +13,8 @@
 //!   0x4E36C0) as the engine's facts give them to the owner (`HeroInfo::facts`), held to −3..3 as
 //!   drawn; no rule copied into the client (the user, 2026-11-19). Its name and portrait the
 //!   view's looks' (MCL-Q61, `GameObservation::hero_looks`). Whether a hero can still move
-//!   (`hero_can_move` 0x4E5F30) is its points left: the engine drops a step's points below the
-//!   cheapest step to 0 as the original does (E24 M5 T9b, design §5.42).
+//!   (`hero_can_move` 0x4E5F30) the engine tells its owner (`OwnMapHero::can_move`, ADV-MOV-017;
+//!   E24 M6 T9).
 //! - **The towns** are the viewer's in the view's order (one a player in the comparisons so far:
 //!   a shipped map's with several, T3b2's). A town's name the map's own, else its faction's first
 //!   (the client's: the engine draws none, as the original's new game does); the status window's
@@ -127,10 +127,8 @@ pub(super) fn lists(
             let mana = info.details.as_ref().map_or(0, |d| d.mana);
             row(&[
                 0,
-                // Whether a hero can still move: its points left, the engine's drop of a step's
-                // points below the cheapest step to 0 (ADV-MOV-006) the original's (0x481182),
-                // so these are `hero_can_move`'s (E24 M5 T9b, design §5.42).
-                i64::from(points > 0),
+                // Whether a hero can still move, `hero_can_move`'s (ADV-MOV-017).
+                i64::from(own.is_some_and(|o| o.can_move)),
                 portrait(looks, info),
                 i64::from(points),
                 i64::from(mana),

@@ -1238,6 +1238,10 @@ pub struct Move {
     pub tiles: Vec<Pos>,
     /// The points after each step (none: unchanged).
     pub points: Vec<Option<i32>>,
+    /// Whether the hero can still move after them as the engine tells it (E24 M6 T9, ADV-MOV-017:
+    /// `MovementChanged::can_move`, the original's `hero_can_move` 0x4E5F30): none, by the points
+    /// alone.
+    pub can_move: Option<bool>,
     /// The tiles each step reveals at its start.
     pub revealed: Vec<Vec<Pos>>,
     /// What its last step does with a boat (E24 M4 T4b2, design §5.15): the record's boarding or
@@ -6954,21 +6958,12 @@ impl Loop {
                     .zip(&rows)
                     .any(|(c, row)| row.asleep && c.as_ref().is_some_and(|c| c.hero == hero))
         };
-        // A jump's rest below the cheapest step (E24 M6 T8, R4-6): the same points, still none.
-        let stuck = |hero: usize, now: &KingdomHero| {
-            before.iter().zip(&rows).any(|(c, row)| {
-                !row.movable
-                    && row.points == now.points
-                    && c.as_ref().is_some_and(|c| c.hero == hero)
-            })
-        };
         self.kingdom.heroes = after
             .heroes
             .iter()
             .zip(&indexes)
             .map(|(&(_, row, _), &(_, index))| KingdomHero {
                 asleep: index.is_some_and(&asleep),
-                movable: row.movable && !index.is_some_and(|hero| stuck(hero, &row)),
                 ..row
             })
             .collect();
@@ -9846,7 +9841,7 @@ impl Loop {
             if cast.spell == DIMENSION_DOOR {
                 self.draw_minimap();
                 self.spend(t);
-                self.cast_points(t, cast);
+                self.cast_points(cast);
             }
             self.spend_mana(cast.mana);
         }
@@ -10107,7 +10102,7 @@ impl Loop {
         self.column = None;
         self.moved();
         self.spend(t);
-        self.cast_points(t, cast);
+        self.cast_points(cast);
         self.spend_mana(cast.mana);
         self.choose(t, true);
         self.resume(t, queued)
@@ -10128,19 +10123,16 @@ impl Loop {
 
     /// Play's movement points of the selected hero after `cast`, the engine's ([`Cast::points`]:
     /// E24 M6 T5f1's landing, since E24 M6 T5f2 Dimension Door's failure too); memory's in a
-    /// recording. Since E24 M6 T8 (R4-6, design-m6 §6.51) whether it can still move by the reach
-    /// from where it stands, asked of the host at `t`: a jump only subtracts, so points below the
+    /// recording. With them whether it can still move, the engine's word ([`Cast::can_move`],
+    /// ADV-MOV-017; E24 M6 T9, design-m6 §6.62): a jump only subtracts, so points below the
     /// cheapest step may be left (`hero_can_move` 0x4E5F30; a walk's rest below it the engine
-    /// drops to 0, ADV-MOV-006); until the reach is given by the points alone.
-    // stub: MCL-STUB-145 (the engine's own cheapest step, whatever stands about the hero)
-    fn cast_points(&mut self, t: u32, cast: &Cast) {
-        let stuck = cast.points.is_some()
-            && matches!(self.hosted_reach(t), Reached::Given(reach) if reach.costs.is_empty());
+    /// drops to 0, ADV-MOV-006), and nothing around the hero is asked: in a closed pocket it can.
+    fn cast_points(&mut self, cast: &Cast) {
         if let (Some(points), Some(i)) = (cast.points, self.selected_hero())
             && let Some(hero) = self.kingdom.heroes.get_mut(i)
         {
             hero.points = i32::try_from(points).unwrap_or(i32::MAX);
-            hero.movable = points > 0 && !stuck;
+            hero.movable = cast.can_move;
         }
     }
 
@@ -11777,19 +11769,18 @@ impl Loop {
     /// The selected hero's points memory holds at `t` as [`Start::points`] gives them (none
     /// given: as they are); during one of the engine's walks (E24 M4 T4a2) its step's
     /// ([`Move::points`]), the walk then at its next step, and (E24 M5 T9b, design §5.42) whether
-    /// the hero can still move with them: the engine drops a step's points left below the
-    /// cheapest step from its tile to 0 (ADV-MOV-006) as the original's step does (0x481182), so
-    /// points left are its `hero_can_move` 0x4E5F30 (points at least that step).
+    /// the hero can still move with them: the engine's word (since E24 M6 T9,
+    /// [`Move::can_move`]), else by the points left, which its drop to 0 below the cheapest step
+    /// (ADV-MOV-006, the original's 0x481182) makes the same.
     fn spend(&mut self, t: u32) {
         let engine = self.moves.is_some();
         let given = match (&self.moves, self.walking) {
             (Some(moves), Some((m, k))) => {
                 self.walking = Some((m, k.saturating_add(1)));
-                moves
-                    .get(m)
-                    .and_then(|w| w.points.get(k))
-                    .copied()
-                    .flatten()
+                (moves.get(m)).and_then(|w| {
+                    let points = w.points.get(k).copied().flatten()?;
+                    Some((points, w.can_move))
+                })
             }
             (Some(_), None) => None,
             (None, _) => self
@@ -11797,14 +11788,14 @@ impl Loop {
                 .iter()
                 .take_while(|(at, _)| *at <= t)
                 .last()
-                .map(|&(_, points)| points),
+                .map(|&(_, points)| (points, None)),
         };
-        if let (Some(points), Some(i)) = (given, self.selected_hero())
+        if let (Some((points, can_move)), Some(i)) = (given, self.selected_hero())
             && let Some(hero) = self.kingdom.heroes.get_mut(i)
         {
             hero.points = points;
             if engine {
-                hero.movable = points > 0;
+                hero.movable = can_move.unwrap_or(points > 0);
             }
         }
     }

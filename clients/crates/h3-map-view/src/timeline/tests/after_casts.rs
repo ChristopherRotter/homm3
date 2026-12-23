@@ -132,18 +132,19 @@ fn fly_and_a_screen_s_close_ask_the_reach_again() {
 }
 
 #[test]
-fn a_jump_s_rest_below_the_cheapest_step_cannot_move() {
-    // R4-6: 50 points left by the landing: the reach asked at its end, none reached: the hero
-    // cannot move (End Turn's reminder, Next Hero); a tile reached, it can, and so until the
-    // host answers.
+fn after_a_jump_the_engine_says_whether_the_hero_can_still_move() {
+    // E24 M6 T9 (ADV-MOV-017, `hero_can_move` 0x4E5F30): the view's word with the points the
+    // landing left, no reach asked: 100 left in a closed pocket, whose reach holds no tile, it
+    // can (End Turn's reminder, Next Hero); 50 left below the cheapest step it cannot.
     let id = "cast-portal-lands";
-    let cast = |points| Cast {
+    let cast = |points, can_move| Cast {
         points: Some(points),
+        can_move,
         ..engine(id)
     };
     let mover = |l: &Loop| l.kingdom.heroes[l.selected_hero().unwrap()].movable;
-    let landed = |points, reach: Option<Arc<Reach>>| {
-        cast_at(id, cast(points), 564, |l, start| {
+    let landed = |points, can_move, reach: Option<Arc<Reach>>| {
+        cast_at(id, cast(points, can_move), 564, |l, start| {
             if let Some(reach) = reach {
                 let new = stand(l, 1);
                 l.add_reach(new, &reach);
@@ -153,16 +154,13 @@ fn a_jump_s_rest_below_the_cheapest_step_cannot_move() {
             l.hover.clone_from(&start.hover);
         })
     };
-    let asked = landed(50, None);
-    assert_eq!(asked.reach_asked(), Some((564, stand(&asked, 1))));
-    assert!(mover(&asked));
-    let mut stuck = landed(50, Some(Arc::default()));
-    assert_eq!(stuck.reach_asked(), None);
+    let pocket = landed(100, true, Some(Arc::default()));
+    assert!(mover(&pocket) && pocket.kingdom.next_hero());
+    assert_eq!(landed(100, true, None).reach_asked(), None);
+    assert!(!mover(&landed(50, false, Some(step_reach(tile(9, 9))))));
+    let mut stuck = landed(50, false, None);
     assert!(!mover(&stuck) && !stuck.kingdom.next_hero());
-    assert!(mover(&landed(50, Some(step_reach(tile(9, 9))))));
-    assert!(!mover(&landed(0, Some(step_reach(tile(9, 9))))));
-    // A screen's close tells the lists again, its points alone (`crate::engine`'s): with the
-    // same it still cannot; with more it can.
+    // A screen's close tells the lists again as the view has them (`crate::engine::panels`).
     let id = stuck.hover.as_ref().unwrap().facts().heroes[stuck.index.unwrap()].0;
     for (at, points, moves) in [(600, 50, false), (700, 300, true)] {
         let status = HeroStatus {
@@ -175,7 +173,7 @@ fn a_jump_s_rest_below_the_cheapest_step_cannot_move() {
             mana: None,
         };
         let row = KingdomHero {
-            movable: true,
+            movable: moves,
             points,
             ..KingdomHero::default()
         };

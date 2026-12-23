@@ -271,14 +271,20 @@ fn the_engine_s_points_left_tell_whether_its_hero_can_move_on() {
         l
     };
     let click = Action::Click(tile(21, 17));
-    for (left, after) in [
-        (0, (false, false, false, false)),
-        (1160, (true, true, true, false)),
+    // Since E24 M6 T9 the engine's own word with them (ADV-MOV-017): points a landing converted
+    // below the cheapest step, unable.
+    for (left, can_move, after) in [
+        (0, None, (false, false, false, false)),
+        (1160, None, (true, true, true, false)),
+        (0, Some(false), (false, false, false, false)),
+        (66, Some(false), (false, false, false, false)),
+        (1160, Some(true), (true, true, true, false)),
     ] {
         let mut l = movable();
         l.add_reach(stand(0), &east_reach());
         let walk = Move {
             points: vec![None, None, None, Some(left)],
+            can_move,
             ..east_walk()
         };
         l.add_walks(&[walk], &[]);

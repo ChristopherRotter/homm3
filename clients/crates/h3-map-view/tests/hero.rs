@@ -580,8 +580,9 @@ fn a_hero_pressed_on_the_map_shows_what_the_engine_tells_of_it() {
 
 #[test]
 fn an_own_heros_quick_view_under_disguise_is_its_foes() {
-    // MCL-Q291: below Expert every stack its army's most valuable type (the Archers beside the
-    // Pikemen), from Advanced without its count; at Expert its true army (`MCL-STUB-147`).
+    // MCL-Q291 (a): below Expert every stack its army's most valuable type (the Archers beside the
+    // Pikemen), from Advanced without its count; at Expert the most valuable of its owner's
+    // faction, told by the view (Rampart's the Gold Dragon, Castle's the Archangel).
     let (view, manifest) = game();
     let catalogue = catalogue();
     let sources = Sources {
@@ -592,14 +593,19 @@ fn an_own_heros_quick_view_under_disguise_is_its_foes() {
     };
     let (large, _) = portraits();
     let ranger = at(&view, 10, 10);
-    for (level, army) in [
-        (None, [(0, 12), (2, 1)]),
-        (Some(0), [(2, 12), (2, 1)]),
-        (Some(1), [(2, 12), (2, 1)]),
-        (Some(2), [(2, 0), (2, 0)]),
-        (Some(3), [(0, 12), (2, 1)]),
+    let castle = rules().core().faction_by_key("base:castle").unwrap().raw();
+    let rampart = rules().core().faction_by_key("base:rampart").unwrap().raw();
+    for (level, faction, army) in [
+        (None, castle, [(0, 12), (2, 1)]),
+        (Some(0), castle, [(2, 12), (2, 1)]),
+        (Some(1), castle, [(2, 12), (2, 1)]),
+        (Some(2), castle, [(2, 0), (2, 0)]),
+        (Some(3), castle, [(13, 0), (13, 0)]),
+        (Some(3), rampart, [(27, 0), (27, 0)]),
     ] {
         let mut disguised = view.clone();
+        let viewer = usize::from(disguised.viewer);
+        disguised.players[viewer].faction = Some(faction);
         let mut heroes = disguised.adventure.heroes.iter_mut();
         let hero = heroes.find(|h| h.id == ranger).unwrap();
         hero.own.as_mut().unwrap().spells.disguise = level;

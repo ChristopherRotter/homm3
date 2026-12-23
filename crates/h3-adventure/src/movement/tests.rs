@@ -780,7 +780,7 @@ fn a_hero_can_still_move_exactly_where_the_drop_leaves_its_points() {
                                 .chain([149, 150, 174, 175, 1_500])
                             {
                                 let boat = (Mode::Sail(0), true);
-                                let boat = Some(boat).filter(|_| at.terrain == SEA);
+                                let boat = (at.terrain == SEA).then_some(boat);
                                 for (mode, sailing) in
                                     [Some((walks, false)), boat].into_iter().flatten()
                                 {

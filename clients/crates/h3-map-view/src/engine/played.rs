@@ -610,6 +610,8 @@ struct Open {
     hero: u16,
     tiles: Vec<Pos>,
     points: Option<i32>,
+    /// Whether the hero can still move then ([`Move::can_move`]).
+    can_move: Option<bool>,
     before: Vec<Pos>,
     end: Option<Pos>,
     /// The hero's steps the record tells (E24 M4 T6: [`Move::stops`]).
@@ -831,6 +833,7 @@ pub fn played_drawn(
                             hero: *hero,
                             tiles,
                             points: None,
+                            can_move: None,
                             before: explored(&observation, art),
                             end: None,
                             steps: 0,
@@ -1133,10 +1136,17 @@ pub fn played_drawn(
                             }
                         }
                         GameEvent::Adventure {
-                            event: AdventureEvent::MovementChanged { hero, movement, .. },
+                            event:
+                                AdventureEvent::MovementChanged {
+                                    hero,
+                                    movement,
+                                    can_move,
+                                    ..
+                                },
                         } => {
                             if let Some(walk) = open.as_mut().filter(|w| w.hero == *hero) {
                                 walk.points = Some(i32::try_from(*movement).unwrap_or(i32::MAX));
+                                walk.can_move = Some(*can_move);
                             }
                         }
                         GameEvent::Adventure {
@@ -2053,6 +2063,7 @@ fn close(
     out.push(Move {
         tiles: walk.tiles,
         points,
+        can_move: walk.can_move,
         revealed: per_step,
         sea: walk.sea,
         battle: walk.battle,

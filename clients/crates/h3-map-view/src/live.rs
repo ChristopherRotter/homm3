@@ -208,6 +208,9 @@ pub struct Cast {
     /// play (E24 M6 T5f1: Town Portal's landing; since E24 M6 T5f2 Dimension Door's landing and
     /// its failure); none: as memory holds them (a recording's `points`).
     pub points: Option<u32>,
+    /// Whether the hero can still move with [`Cast::points`] (E24 M6 T9, ADV-MOV-017: the view's
+    /// `OwnMapHero::can_move`); without points unread.
+    pub can_move: bool,
     /// Play's cast with a target (E24 M6 T5f2, design-m6 §6.30, *provisional*): the engine's
     /// targets of Dimension Door's or Scuttle Boat's dialog (`GameQuery::CastTargets`), the tiles
     /// its cursor takes; none: a recording's (the map's test) or another spell's.
@@ -315,6 +318,7 @@ impl Cast {
             gate,
             played: false,
             points: None,
+            can_move: false,
             targets: None,
             answered: false,
             seen: CastSeen::default(),
@@ -339,6 +343,7 @@ impl Cast {
             gate: None,
             played: true,
             points: None,
+            can_move: false,
             targets: None,
             answered: false,
             seen: CastSeen::default(),

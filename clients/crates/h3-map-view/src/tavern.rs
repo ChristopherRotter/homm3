@@ -371,6 +371,8 @@ pub fn facts(sources: &Sources<'_>, view: &GameObservation, slot: usize) -> Opti
         luck: held(luck),
         mana_max: h3_heroes::max_mana(&details, core),
         morale_luck: Vec::new(),
+        // It has no owner, whose heroes' flag it is, and none of its stacks' numbers show.
+        alliance: false,
         stacks: Vec::new(),
     })
 }
