@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
-# play <command…>: a play game (h3play.py) alone on its display :77; use inside bld: `bld play python3 capture/h3play.py run …`
+# play <command…>: a play game (h3play.py) alone on its display :77, ended after 45 minutes; use inside bld: `bld play python3 capture/h3play.py run …`
 exec 6>/home/claude/locks/play; flock 6
-"$@" 6>&-
+timeout --signal=TERM --kill-after=20 "${PLAY_LIMIT:-2700}" "$@" 6>&-; rc=$?
+[ $rc = 124 ] && { echo "play: ended after its time limit" >&2; for q in $(ps -eo pid,args | awk '/h3-map-view play/ && !/awk/ && !/python/ && !/bash/ {print $1}'); do kill $q; done; }
+exit $rc

@@ -12,3 +12,6 @@
 - 23:05 hold-transformer exact; rec2.sh: second runs of all six after hold-fort (rec2.log); t9.sh: after t8's release build all replays (draw.log), games smith, fort, game (games2.log)
 - 00:07 (23.12.) resumed; jobs alive: games.sh (last: town-visit, town-windows), t8 (release after it), t9 (draw, games2), t10 (played), rec.sh second runs. New: item 12 (town list order, MCL-Q38)
 - 00:25 item 12 built (viewer_towns by tile, MCL-STUB-216, design 7.92); t11.sh tests; then clippy, release, draw+played+engine starts, town-game
+- 00:55 t12.sh runs the final chain: clippy, client tests, release, draw, played, games2; then: h3map.py engine starts (start-hoard), drawn --only for lists; log results; report
+- 02:10 draw: all 84 same, six hold-* exact; played: 5 castle-hall ones now 'written treasury'; t13.sh: Hoard test, clippy, workspace check; games2 (t12) and rec2 run
+- 02:22 slots blocked by t9-ally's hung game town-ally-garrison (pid 8131); told main, not mine to kill. Left: hold-transformer, hold-fort second runs (rec2), games2 (t12), t13 (Hoard test, clippy, check), then drawn.txt record, @@TWICE@@ and @@GAMES@@ in the log, report

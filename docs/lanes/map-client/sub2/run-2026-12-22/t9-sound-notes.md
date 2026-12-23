@@ -1,0 +1,8 @@
+# t9-sound notes
+- 23.12. start; read briefs, exe. Item 1: +0x2C (own volume) written only by button_press 0x45688F, options 0x46FDE7/0x5B36C7 (0x40), battle stacks 0x43DCEB (0x40, battle's), ambient 0x418D34 (table); every other sample 127 from wav_object_load. So press alone. Design: h3_ui::press::{VOLUME, volume(name)}, Cue::Effect{name, volume}, Cue::effect(name); line() adds the volume only where it is not 127.
+- Item 7: 0x4080E9 visit then 0x408153 music (town, dialog, battle all inside visit_and_update); key: 0x40908D music BEFORE its visit 0x4090A9, but events (0x481741) and zones (0x48169D) are inside the step. Design in timeline.rs: enum Due{None,Visit,Battle} for `again`, before_visit(), walk_end_music() (was music_again), at found_end, visited, Plain box, left_map, Resume, Landed; `entering` goes.
+- 0x40872B's ledger row: stub MCL-STUB-135 (screen not built).
+- 01:04 code of both items written (press.rs, sound.rs, audio.rs, timeline.rs, tests/walk_music.rs: 7 tests pass); t2.sh running: tests + clippy of the changed crates. Next: ledger, map.toml, design 7.102, log, drawn + play games
+- 01:29 three commits pushed; unit tests h3-ui, h3-map-view --lib (1133), h3-map-client (363) and clippy green. Next: release build (t3.sh), drawn with sounds, play town-visit + own walk-music run with the dummy sound (/home/claude/t9s/), h3-map-view tests/*.rs, log entry
+- 02:08 docs, log, trap pushed. t3.sh (release build, games) waits for a slot since 01:30; logs /home/claude/t9s/t3.log, clients/out/t9s
+- 02:50 games: town-visit 79/79 exact 0xc23e2277fa4bf0c6, visits 171/171, own loud walk-music: town's track through the question and joined box, Grass at the last close (24106). t4.sh running: 12 drawn sequences, h3-map-view tests/*.rs

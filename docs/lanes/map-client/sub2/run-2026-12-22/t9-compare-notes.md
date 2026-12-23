@@ -19,3 +19,4 @@
 - 23:50 build-keys twice ok + exact; tavern-hire-visit, list-arrow-switch running; then record digests, log, TRAPS, runbook, final commit
 - 00:05 resumed again; log/traps committed; left: list-arrow-switch (rec4), release build, tests t5, digests (drawn --record for the 5), @@LIST@@ in design, runbook
 - 00:32 list-arrow-switch recorded, moves in order (Switch::moves) built; t5 tests, then release build, final draw+record of 5 digests, @@LIST@@
+- 00:58 all done, pushed; report
