@@ -15,7 +15,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   verified here before another kit. **M8** (live play against the server; the epic's M8 section,
   design `E24-design-m8.md`, log `E24-log-m8.md`): **all its tasks built**
   (T1 to T8; design-m8 §8.2 to §8.50; the runners `clients/map/games/*.online*.sh`): two players set a
-  game up from the main menu over a local `h3-server` and play it to its end. **Protocol v163**, game
+  game up from the main menu over a local `h3-server` and play it to its end. **Protocol v164** (E31's), game
   state hash v51, the whole journal's format 3. **The hand test** of the kit `m8a` played to its end by the user
   (2026-12-22, the log), its findings fixed (design-m8 §8.52 to §8.55), and **T10** built, the known differences made
   the original's (§8.55 to §8.60). **Next:** the user's second look at the kit, his answers (below), the kit `m8-net`,
@@ -30,17 +30,16 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   MCL-QUIRK-200 to -299. This queue's inbox stays the one inbox: its M6 and M7 entries are the
   sub-lanes' to take.
 - **Open questions:** MCL-Q29, Q31 to Q35, Q59, Q64, Q68 to Q74, Q76, Q77, Q79, Q80, Q86, Q109; **M8's**, each in
-  the review list: Q122 to Q125, Q127 (T7c), Q130 (T7d), Q174 (T8), Q187, Q191, Q196. **43 answered 2026-12-22** (20:46; with sub2's
+  the review list: Q122 to Q125, Q127 (T7c), Q130 (T7d), Q174 (T8), Q180, Q187, Q191, Q196. **43 answered 2026-12-22** (20:46; with sub2's
   Q302, Q310): 29 to build (the queue's M8 T10, sub2's M7 T9, the epic's "The last task"), 14 stay ours.
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4` (a record's days left), `-5`, `-7`, `-8`, `-11` to
   `-16`, `-20` to `-26`, `-36` (the chat's cheat codes, line check and wrapped lines' count), `-40` (a
   hot seat's hidden question in no record), `-50`
   (Random Map in a network game), `-54` (the transfer's shares), `-55` (a monster's own tile, the
-  inbox), `-70`, `-71` (objects added in play), `-81` to `-83` (the "your turn" box,
-  two of the sound's), `-90`, `-92`, `-93`, `-96` (T10's rest, the queue). Free ids: **MCL-Q179 to
-  Q181, Q189, Q193, Q198, Q199** (then a new range), **MCL-STUB-84 to -86, -88, -89, -97**.
-- **Open pull requests** (2026-12-23): none (#1810, T10, merged). In work: `map-client/e24-m8-last` (the answers of
-  2026-12-23: the task bar's flash, no shield in a server's game, an ally's town from afar). The review
+  inbox), `-70`, `-71` (objects added in play), `-82`, `-83` (the sound's), `-85`, `-86`, `-90`, `-93`, `-96` (T10's rest, the queue). Free ids: **MCL-Q179,
+  Q181, Q189, Q193, Q198, Q199** (then a new range), **MCL-STUB-84, -88, -89, -97**.
+- **Open pull requests** (2026-12-23): `map-client/e24-m8-last` (`cross-lane` town, server: the answers
+  of 2026-12-23: the task bar's flash, no shield in a server's game, an ally's town from afar); #1810 (T10) merged. The review
   branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review`, `-m8-t9-review` and the scratch branches
   `map-client/fm1-cov-tmp`, `-scratch-win-net` are not for merging; merged branches are the user's to delete.
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
