@@ -129,6 +129,11 @@ A template connection whose zones do not touch falls back to a shipyard or to mo
 26. **The islands' sea follows the original's range** by the map's size and the rules, as normal water's does, in place of
     decision 13's 50 % on every size; it goes out with increment 6.
 
+**At increment 6's end (the user, 2026-12-23, in chat: "Take 2.15, fairer"; `E30-log-fairest.md`, "The price"):**
+
+27. **Small maps on one level by `strict-fixed` may take 2.15 times** the original's old instructions in the default: a redraw and
+    10 recounts, unfairness 14.2 for 16.9. The one size over decision 21's two; it goes out with increment 5's presets.
+
 **Agent decisions** (change freely):
 
 - The objective generator lives in `h3-rmg` (decision 5's setting dispatches inside `generate`), in
@@ -161,7 +166,7 @@ refuse a map. **Phase 1 is closed by decision 17's thresholds:** 3.3 % on 4 736 
 14.0), under the original on every template, nearer its aim on all nine weighted objectives, 0.94 to 1.48 times the
 original's old instructions per size. Its open question, the seas, is decision 23.
 
-## Phase 2 — obstacles and objects (decisions 18 to 26)
+## Phase 2 — obstacles and objects (decisions 18 to 27)
 
 ### Increment 4 — the measures (closed 2026-12-23)
 
