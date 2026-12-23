@@ -359,6 +359,7 @@ fn a_decision_s_visitor_is_the_hero_whose_visit_asks_it() {
     // windows none, whatever hero of the town's they name.
     for (decision, ..) in decisions() {
         let hero = match &decision {
+            Decision::Walk { .. } => None,
             Decision::University { visit, .. }
                 if matches!(visit.place, UniversitySeen::Town { .. }) =>
             {
