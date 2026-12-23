@@ -199,6 +199,12 @@ compared pixel for pixel outside the masks of what the viewer does not draw yet.
       from the window's corner, an item's name, `row:<i>` and the like). Open: the screen
       compared inside the boxes, the rows' states too; closed: the hero's army and the treasury
       after. `--record` and `--drawn` as recruit's. <dir> defaults to clients/out/hill-fort.
+  h3map.py start [--only <id>] [--out <dir>] [--record] [--drawn]
+      every recording of clients/map/start/set.toml (or one; E24 M6 T9, h3start.py; the
+      runbook's "The start's combination"): a new game begun with Red's bonus an artifact that
+      completes a combination: the original's question over its loading screen against ours
+      (`h3-map-view start`), and what the hero wears after either answer. `--record` and
+      `--drawn` as recruit's. <dir> defaults to clients/out/start.
   h3map.py altar [--only <id>] [--out <dir>] [--record] [--drawn]
       every recording of clients/map/altar/set.toml (or one; E24 M6 T6f, h3altar.py): the
       Altar of Sacrifice's window in the original against ours (`h3-map-view altar`)
@@ -2771,6 +2777,10 @@ def run_drawn(rest):
         hf_failed, hf_broken = h3hillfort.drawn(sys.modules[__name__], base / "hill-fort", record)
         failed += hf_failed
         broken += hf_broken
+        import h3start  # E24 M6 T9: a new game's artifact bonus (h3start.py)
+        st_failed, st_broken = h3start.drawn(sys.modules[__name__], base / "start", record)
+        failed += st_failed
+        broken += st_broken
         mk_failed, mk_broken = drawn_market(base / "market", record)
         failed += mk_failed
         broken += mk_broken
@@ -3521,7 +3531,7 @@ WINDOW_PARK = {"fort": (400, 10), "guild": (400, 525)}
 FORT_CREATURES, FORT_PORTAL_CREATURE, FORT_ROWS_FLAG = 0x68, 0x84, 0x60
 CREATURE_GROUP = 0x38
 WINDOW_PRESS_WAIT = 3.0
-WINDOW_KEYS = {"id", "situation", "town", "digest", "opens", "hovers", "press", "right",
+WINDOW_KEYS = {"id", "situation", "town", "digest", "opens", "sequence", "hovers", "press", "right",
                "press_opens", "pointer", "seed"}
 
 
@@ -3736,7 +3746,7 @@ THIEVES_OPENS = ("den", "tavern", "map-tavern")
 # the own best creature's dialog held (`creature`).
 THIEVES_PRESS_OPENS = ("thieves", "message", "hero", "creature")
 THIEVES_KEYS = {"id", "situation", "opens", "step", "town", "seed", "hovers", "press", "right",
-                "press_opens", "pointer", "digest"}
+                "press_opens", "pointer", "digest", "engine_seed", "drawn_rows"}
 
 
 def check_thieves_entry(entry):
@@ -3744,7 +3754,8 @@ def check_thieves_entry(entry):
     of THIEVES_OPENS, a Den or a map Tavern without its `step` (an arrow) or with a `town`, a
     town's Tavern without its `town` or with a `step`, `right` or `press_opens` without `press`, a
     `press_opens` the window cannot open, `pointer` with `right` (the held press holds the
-    pointer), a point off the screen."""
+    pointer), a point off the screen; ours' keys (E24 M7 T9): an `engine_seed` not a whole number,
+    `drawn_rows` not rows of the window (0 to 8)."""
     unknown = set(entry) - THIEVES_KEYS
     if unknown:
         raise ValueError(f"{entry.get('id')}: unknown keys {sorted(unknown)}")
@@ -3764,6 +3775,10 @@ def check_thieves_entry(entry):
                          f"{', '.join(THIEVES_PRESS_OPENS)}")
     if entry.get("right") and "pointer" in entry:
         raise ValueError(f"{entry['id']}: the held press holds the pointer")
+    if not (type(entry.get("engine_seed", 0)) is int and entry.get("engine_seed", 0) >= 0):
+        raise ValueError(f"{entry['id']}: `engine_seed` is a whole number")
+    if any(type(row) is not int or not 0 <= row < 9 for row in entry.get("drawn_rows", [])):
+        raise ValueError(f"{entry['id']}: `drawn_rows` are rows of the window (0 to 8)")
     points = [*entry.get("hovers", []), *([entry["press"]] if "press" in entry else []),
               *([entry["pointer"]] if "pointer" in entry else [])]
     if any(not (0 <= x < 800 and 0 <= y < 600) for x, y in points):
@@ -4313,7 +4328,6 @@ TOWN_ENGINE_REASONS = (
     "the harness's written heroes",
     "the harness's written treasury",
     "the visitor's random starting army",
-    "MCL-Q38's list order",
 )
 
 
@@ -8793,6 +8807,9 @@ def main(args):
         return run_university(args[1:])
     if args[:1] == ["hill-fort"]:
         return h3hillfort.run(sys.modules[__name__], args[1:])
+    if args[:1] == ["start"]:  # E24 M6 T9 (h3start.py)
+        import h3start
+        return h3start.run(sys.modules[__name__], args[1:])
     if args[:1] == ["market"]:
         return run_market(args[1:])
     if args[:1] == ["altar"]:  # E24 M6 T6f (h3altar.py)

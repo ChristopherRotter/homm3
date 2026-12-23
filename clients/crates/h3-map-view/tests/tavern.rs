@@ -393,7 +393,7 @@ fn a_tavern_heros_facts_and_view_only_screen() {
             )
         };
         let screen = portraits(&large(), &small()).unwrap();
-        assert!(screen.view_only);
+        assert_eq!(screen.place, None);
         assert_eq!(screen.owner, NO_OWNER);
         assert!(screen.list.is_empty());
         assert!(!screen.dismiss);

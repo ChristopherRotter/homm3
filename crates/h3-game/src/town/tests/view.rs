@@ -3,8 +3,8 @@
 //! the garrison by the viewer's level (TWN-VEW-002: its towns with a Tavern, at most two) and the
 //! owner's team's facts (TWN-VEW-003), which a hero's Visions at Expert also shows (E09 T8c2; on
 //! the adventure part's Visions since E12 T29b); since E09
-//! T18b2a the day's mark and the owner's buildings (TWN-VEW-004), and each viewer's changed views
-//! told (SRV-Q26).
+//! T18b2a the day's mark and the owner's buildings (TWN-VEW-004; since E24 M8 its team's, `team`),
+//! and each viewer's changed views told (SRV-Q26).
 
 use alloc::string::ToString;
 use alloc::vec;
@@ -34,6 +34,7 @@ use crate::{
     TownView, Viewer, apply, observe, project, reveal,
 };
 
+mod team;
 mod visions;
 
 const RED: PlayerId = PlayerId::new(0);

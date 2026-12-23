@@ -1,8 +1,8 @@
 # E31 — design note (working detail; not binding)
 
-The handover beside ADR-0030 (`docs/adr/0030-original-computer-player.md`, the draft until AI-Q32). Each
-task that builds a section deletes it (`docs/adr/README.md`, "Keep ADRs short"); the file goes when
-E31 closes. The reading: `docs/rules/surveys/E31-computer-player.md` (cited as §n).
+The handover beside ADR-0030 (`docs/adr/0030-original-computer-player.md`, the draft until AI-Q32). E31 is
+closed (2026-12-23); the file stays because the code, the trace specs and the capture harness cite §1,
+§2 and §5. The reading: `docs/rules/surveys/E31-computer-player.md` (cited as §n).
 
 ## 1. The traces (decision 1; written at T1b)
 
@@ -74,7 +74,7 @@ stays its source and the quirk candidate stays not reproduced.
 | Each object's contents and guards read as the original reads them (the faithful policy reads the whole state) | `h3-adventure`'s public accessors | adventure | increments 2, 4 |
 | A town's buildable set, prices and growth as the original's build choice reads them | `h3-towns`, `legal_commands` | town | increment 3 |
 | The hero's derived values (the spells and masteries, the movement) | `h3-heroes` (ADR-0013 point 2) | adventure | increment 2 |
-| The level-up's and the retreat's computer facts (ADV-STUB-8, ADV-STUB-9) | `h3-game` | adventure | increment 4 |
+| The level-up's and the retreat's computer facts (ADV-STUB-8, lifted at T7f5; ADV-STUB-9) | `h3-game` | adventure | increment 4 |
 | The rule rows of §3.6 decided (the quick battle, Dimension Door's points, the Castle Gate, the Shipyard, the patrol, the artifact price, the defender's split) | their lanes | battle, adventure, town | their decision; the policy plans as a human until then |
 | A computer seat in the env and the server | `h3-sim`, `h3-protocol`, `h3-server` | ai (the server's `cross-lane`, AI-Q60) | increment 5 |
 | The player's world for the fair variant (§5) | `h3-adventure`, the towns' crates, `h3-game` | ai, `cross-lane` (AI-Q82), each part then its lane's | increment 6 (T6e1 to T6e4) |
@@ -216,8 +216,9 @@ until T6e4b row 27's guards. Rows 11's and 28's details, 25 and 39 are built.
 `state/world.rs`, `h3_adventure`'s `state/world.rs` and `world/contents.rs` the record): every other
 player's heroes' points (row 31) their world's day maximum, none spent (`AdventureState::start_turn`
 on the world: their world's details and army, no week marks, the towns' sea points 0 and the seen
-Lighthouses' flags); another computer's kind (row 46, new: the original's +0x34, never shown, its
-heroes' movement bonus) its seat's start, 0. The viewer's open offer is the adventure part's
+Lighthouses' flags); another computer's kind (row 46, new: the original's +0x34, its heroes'
+movement bonus; the Thieves' Guild alone shows it, from level 3 since T7f4, and the world does not
+take it from there) its seat's start, 0. The viewer's open offer is the adventure part's
 (`WorldShown::offer`, the caller's): a guarded artifact's or scroll's named stack alone at its
 word's middle count, a monster's price to join its count, a dwelling's guards' creature and word its
 week's guards alone at the word's middle (row 27; the least before E31 T7c2). For the world of a

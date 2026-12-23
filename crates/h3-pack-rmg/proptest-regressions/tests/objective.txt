@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 8c7bc0589c35bf9f55ffdffedec9cb2c03ec8d31eea0bd424a1ce476a0e10df6 # shrinks to c = Choices { size: Medium, two_levels: false, humans: [false, false, false, false, false, false, false, false], towns: [None, Some(0), Some(8), None, Some(3), None, None, Some(1)], players: None, teams: None, computers: Some(3), computer_teams: None, water: Random, monsters: None, format: RoE }, mut objectives = Objectives { template: None, weights: [0, 0, 0, 0, 0, 4, 179, 442, 0, 843, 0, 468, 480], bounds: [None, Some(5287), None, Some(7892), Some(922), Some(5913), Some(8804), Some(9088), None, Some(1707), Some(5295), Some(3330), None], sea_chance: 9610, sea_least: 1490, sea: [9336, 3875], gate_room: 365, work: 478272, tries: 4, attempts: 1, fairness: Fairness { pace: Pace { day: 1560, land: [100, 150, 100, 150, 175, 125, 100, 100], water: 100, roads: [75, 65, 50], native: 100, pickup: 2, boats: true, homes: [2, 2, 3, 7, 0, 6, 5, 4, 2], beats: [1500, 6000, 15000, 30000, 50000] }, horizon: 26, contest: 75, basics: 30, apart: 11, mines: [404407, 510239, 392995, 193353, 539032, 731131, 946589], weights: [14, 0, 235, 89, 423, 791, 1000], bounds: [None, None, Some(5436), Some(741), None, None, None] }, look: None }, kept = true, seed = 3350919303, fixed = true

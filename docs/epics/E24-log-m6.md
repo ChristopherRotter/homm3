@@ -2747,6 +2747,15 @@ coordinator, 2026-12-23), each its own commit.
 - **An own or an ally's Shipyard clicked from afar** (`MCL-STUB-135` lifted, §6.65): the visit's boxes and boat
   dialog without a walk; the view told all it needed. Six sequences recorded, exact twice. **Asked:** MCL-Q287 (the
   resource bar after Build: the new numbers at once, against the original's old ones).
+- **The combinations' questions** (`MCL-STUB-148`, §6.48; branch `map-client/e24-m6-t9-rest2`): several of one
+  command each at its gift's place, a reward's eighth after its box (`game-gain-eight`, exact twice); a new
+  game's artifact bonus asks over the loading screen (`h3map.py start`: four recordings, exact twice; played:
+  `start-gain.window.txt`). Left: a network game's host (the stub narrowed, the server lane's inbox); the
+  loading screen held through the question (the client lane's). **Sounds:** `button.wav` at the question's
+  presses; none of its own.
+- **`strict-fixed`: both symbols on an explored hero's tile** (MCL-Q249 (b), §6.47): the view of the world reads
+  the quirk in the session's rules, so no wire change; tested in both profiles, on the engine's own sights too;
+  `h3map.py world --drawn` the same.
 
 ### M6 T9 (facts) — what only the engine could tell the client (2026-12-23, branch `map-client/e24-m6-t9-facts`)
 
@@ -2755,7 +2764,7 @@ Three stubs of T9's parts that needed the engine and the wire, and a fourth that
 
 - **Built:** whether a hero can still move (ADV-MOV-018, `MCL-STUB-145`), the player's own faction
   (TWN-SET-001, `MCL-STUB-147`) and the Alliance's flag of a hero's facts (GAM-HER-005, `MCL-STUB-144`):
-  protocol **v164**, no new message; play reads each. No state, hash, replay or pack format changed.
+  protocol **v166**, no new message; play reads each. No state, hash, replay or pack format changed.
 - **Asked:** MCL-Q264, a drop onto a combination with both backpacks full: no engine move without a new kind
   of saved state, so `MCL-STUB-142` stays.
 - **Read again whole:** `hero_can_move` 0x4E5F30; `adventure_map_item` 0x412BD0 new in the address map. What the
@@ -2773,13 +2782,26 @@ Three stubs of T9's parts that needed the engine and the wire, and a fourth that
 ### M6 T9 (the second pull request) — the held artifact on both screens, the Admiral's Hat (2026-12-23, branch `map-client/e24-m6-t9-second`)
 
 The facts and the chat joined, and M6's two known differences left built (the user: a milestone does not close with
-one open). `cross-lane` adventure and server, in protocol v164.
+one open). `cross-lane` adventure and server, in protocol v166.
 
 - **Built:** in a network meeting the artifact on the acting player's cursor is gone from its place on the other's
   screen (`MCL-STUB-149`; design-m6 §6.61): `ClientMessage::TradeHeld`, checked by the session
   (`session::game::held`), and `ServerMessage::TradeHeld` to the trade's other player alone; no state, no hash, no
   record. After a boarding or a landing with the Admiral's Hat the view keeps the engine's points and the hero moves on
   (`Loop::moored`; §6.66).
+- **Built later the same day** (the user's word for each engine and wire change; design-m6 §6.64, §6.67): the world
+  view's minimap colours every tile an unexplored mine or town is recorded on (`MCL-STUB-120`, ADV-INF-010, -011:
+  `WorldView::marks`, tiles and owners, no object's mask); a map's own rumour told with its text (`MCL-STUB-134`,
+  GAM-RUM-005); the Scholar's box names what the ally's hero learned (`MCL-STUB-136`, HER-SPL-007: `MeetingTaught`); the
+  book over the Altar lists what the hero wears in the window (`MCL-STUB-115`, GAM-SPL-002: `GameQuery::Book`'s
+  `moved`, `h3_game::book_with`), its Tome case recorded.
+- **Left for the next pull request, both the user's yes (14:29):** `MCL-STUB-142` (MCL-Q264: the way first answered, two
+  of the engine's moves held back by the client, cannot make the exchange where a third artifact is in it, which is every
+  position the original lights on the giver, and a turn's time can end between the two; so one command made whole or not
+  at all) and the network host's start question (`MCL-STUB-148`, MCL-Q265). `map-client/e24-m6-t9-swap`.
+- **The loading screen** stays up for a new game's combination question (MCL-Q265; `h3-client`'s shell; §6.48).
+- **Joined with M7's T9** (#1811), which had built the town's wait for `buildtwn` too: one rule now (§6.62; design-m7
+  §7.91, whose reading of a volume of 0 was wrong: 0x59A24B starts no sample). Protocol v166.
 - **Found by its test:** a lost connection's held artifact was told as ended only at the host's next step (the seats
   read in one pass); the seats without a connection are cleared first.
 - **Left:** a pick-up inside a portrait's hero screen over the meeting is not told, as the original's.
@@ -2787,3 +2809,13 @@ one open). `cross-lane` adventure and server, in protocol v164.
 - **Tested** over the loopback server with the installation: both windows through a worn axe picked up and put back
   (its Attack too), a carried one picked up and given, one held as the action passes and as the visited player
   leaves; the word and what was told across a command and a lost connection; the Hat on one machine and over a server.
+- **Checks on the joined branch:** `ci-core` 51350076322 on 4689c3fbd (nothing under `crates/` changed after it) and
+  `ci-clients` 51353980831 on 09695a341, both green (the run before it found two merged rules without a test);
+  `check-lane --cross-lane`; the shell's own window with the start's question, looked at. **The heavy gates** on
+  09695a341: `h3map.py drawn` in full, nothing not the same (56 situations, 227 sequences, the town's; `dismiss` and
+  `tavern-hire` have no drawn half, as before); the fourteen windows' sets `--drawn`, all the same; twelve window games
+  (`h3play.py`: the Altar, the view of the world, both meetings, the gains, the start's question, the Shipyard from afar,
+  the Tavern, the book, the hero screen's artifacts, the turn's ends, a build), every frame read back exact and every
+  change the headless loop's; the scoped verify with the original data, its one failing step `check-lane` without the
+  label.
+- **Not run:** two real windows on a server with the held artifact (the loopback server's tests stand for it).

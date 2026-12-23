@@ -12,13 +12,13 @@ Read first, then your lane's HANDOFF: the lane index and the few traps that cros
 | rmg | `h3-rmg`, `h3-pack-rmg`, the packs' `rmg.toml`, `rmg-presets.toml`; E14 (the original's random map generator, done), E30 (the custom generator, ADR-0032: phase 2) | [HANDOFF](lanes/rmg/HANDOFF.md), [QUEUE](lanes/rmg/QUEUE.md) |
 | hota | E34 (HotA's content): its epic, survey and the reading of `HotA.dll`; `packs/hota/` and `h3-harvest`'s `hota` module and examples (M2); HotA's rules by the domain lanes | [HANDOFF](lanes/hota/HANDOFF.md), [QUEUE](lanes/hota/QUEUE.md) |
 | wog | E35 (WoG's content): its epic and survey; `packs/wog/`, `h3-harvest`'s `wog` module, `h3-wog`, the WoG ledger and catalog (from T2a1) | [HANDOFF](lanes/wog/HANDOFF.md), [QUEUE](lanes/wog/QUEUE.md) |
-| ai | `h3-sim`, `h3-ffi`, `python/` | [HANDOFF](lanes/ai/HANDOFF.md), [QUEUE](lanes/ai/QUEUE.md) |
+| ai | `h3-sim`, `h3-ffi`, `python/`; `h3-game`'s `computer`; E31 done (2026-12-23), next work the user's | [HANDOFF](lanes/ai/HANDOFF.md), [QUEUE](lanes/ai/QUEUE.md) |
 | server | `h3-protocol`, `h3-server`, `packaging/`; E22 (packaging) built, M2 closed; the user's part open (two Windows starts, the name, the release) | [HANDOFF](lanes/server/HANDOFF.md), [QUEUE](lanes/server/QUEUE.md) |
 | client | `clients/` (own Cargo workspace): the battle client (E17), the game shell (E27), done; next E28 M1, E32 M1 | [HANDOFF](lanes/client/HANDOFF.md), [QUEUE](lanes/client/QUEUE.md) |
 | map-client | adventure map client: `clients/crates/h3-map…`, `clients/map/`; sub-lanes `map-client-sub1` (E24 M6) and `-sub2` (M7) beside it | [HANDOFF](lanes/map-client/HANDOFF.md), [QUEUE](lanes/map-client/QUEUE.md); sub-lanes in `lanes/map-client/sub1/`, `sub2/` |
 | web | `web/` (from E21 M1 T1): the web portal, E21 | [HANDOFF](lanes/web/HANDOFF.md), [QUEUE](lanes/web/QUEUE.md) |
 
-**E18** (the extension shape, shared) is **done** (2026-12-01): ADR-0031 accepted (Q61), ADR-0006 and ADR-0007 amended; `h3-content` has the setup's ranking (`RulesetSetup`), game options (`options.toml`) and switches (`[[switch]]`, per-context registries); the follow-ups (the counts' fixes, the parts' registries, the profile-only compiles, the protocol) are in the lanes' inboxes.
+**E18** (the extension shape, shared) is **done** (2026-12-01): ADR-0031 accepted (Q61), ADR-0006 and ADR-0007 amended; `h3-content` has the setup's ranking (`RulesetSetup`), game options (`options.toml`) and switches (`[[switch]]`, per-context registries); the follow-ups are in the lanes' inboxes.
 
 Shared (own PR, merged first): `h3-kernel`, `h3-contracts`, the core `h3-content`, `h3-pack` (R01), workspace and gate files (`Cargo.toml`, `arch.toml`, `lanes.toml`, `xtask`, CI), ADRs, process docs, `BACKLOG.md`, this file. Common: `OPEN-QUESTIONS.md`, `docs/stubs.toml` (a block per lane), both `Cargo.lock`s, `docs/exe/map.toml`, `structs.toml` (a line per entry), the sound ledger `docs/exe/sounds.toml` (a client task sets its rows: `08-work-process.md` "Sounds"), the client foundation and harness, each lane's `QUEUE.md` inbox.
 

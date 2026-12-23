@@ -530,7 +530,7 @@ fn every_part() -> AdventureObservation {
                     army: stacks(3),
                     movement: 1500,
                     max_movement: 2000,
-                    // E24 M6 T9 (v164).
+                    // E24 M6 T9 (v166).
                     can_move: true,
                     formation: EngineFormation::Tight,
                     tactics: false,
@@ -2336,7 +2336,7 @@ pub(super) fn every_game_part(
                 defeated: None,
                 handicap: h3_game::Handicap::Severe,
                 bonus: Some(h3_game::Bonus::Resource),
-                // E24 M6 T9 (v164): the viewer's own.
+                // E24 M6 T9 (v166): the viewer's own.
                 faction: Some(Handle::from_raw(8)),
             },
         ],
@@ -2779,7 +2779,7 @@ fn the_games_json_is_serdes_default_form() {
             defeated: None,
             handicap: Handicap::Severe,
             bonus: Some(StartBonus::Resource),
-            // E24 M6 T9 (v164).
+            // E24 M6 T9 (v166).
             faction: Some(8),
         }),
         r#"{"colour":2,"team":1,"acting":false,"human":true,"defeated":null,"handicap":"Severe","bonus":"Resource","faction":8}"#

@@ -144,7 +144,8 @@ T41, AI-Q20): neither v23 arm passed the bench's rule; **#2 stays the current be
 iteration; E25 paused after increment 10 for E31.
 
 **E25 paused after increment 10** (the user at T45, 2026-11-23, AI-Q23): the lane takes E31
-(the original's computer player) first. **Increment 11, when E25 resumes: expert iteration**
+(the original's computer player) first; E31 is done since 2026-12-23, so E25 can resume when the user
+names it. **Increment 11, when E25 resumes: expert iteration**
 (the user's choice of the next lever): states of #2's own play labelled with the rollout policy's
 choice and its confirmed values (T44's tool, budget 4, about 5 thread-seconds a decision, on the
 user's CPU in parts), #2 trained on them with the imitation loss (increments 6 and 7's

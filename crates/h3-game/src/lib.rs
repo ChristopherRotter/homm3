@@ -173,9 +173,9 @@ pub use observe::{
 pub use ruleset::{GameRuleset, RulesetMismatch};
 pub use rumour::{LeaderStatistic, Region, Rumour, rumour};
 pub use setup::{
-    Bonus, BonusChoice, DEFAULT_DIFFICULTY, GameHeroSetup, GamePrisonerSetup, GameSetup,
-    GameSetupError, Handicap, HeroArmy, HeroArtifactsSetup, HeroDetailsSetup, PlayerSetup,
-    TimedEventSetup,
+    Bonus, BonusChoice, ComputerKind, DEFAULT_DIFFICULTY, GameHeroSetup, GamePrisonerSetup,
+    GameSetup, GameSetupError, Handicap, HeroArmy, HeroArtifactsSetup, HeroDetailsSetup,
+    PlayerSetup, TimedEventSetup,
 };
 pub use state::{BookSpell, GameState, MonthKind, OpenBattle, Trade};
 pub use system::SystemCommand;
@@ -184,10 +184,10 @@ pub use town::market::MerchantsView;
 pub use town::offer::TownOffer;
 pub use town::pool::{HeroStatus, PlayerTavern};
 pub use town::puzzle::{ObeliskCount, PuzzleOrigin, PuzzleTile, PuzzleView, puzzle, puzzle_origin};
-pub use town::screen::{GrowthInputs, TownScreenView, town_screen};
+pub use town::screen::{AllyHeroView, AllySeen, GrowthInputs, TownScreenView, town_screen};
 pub use town::tavern::{TAVERN_BACKPACK_SHOWN, TavernHero, TavernHeroView, TavernPart};
 pub use town::thieves::{
-    DEN_LEVEL, GUILD_LEVELS, GuildHero, GuildPart, GuildPlayer, GuildRanking, GuildRow,
+    DEN_LEVEL, GUILD_LEVELS, GuildHero, GuildPart, GuildPlayer, GuildRanking, GuildRow, PlayerKind,
     ThievesGuildView, thieves_guild,
 };
 pub use town::upgrade::UpgradeOffer;

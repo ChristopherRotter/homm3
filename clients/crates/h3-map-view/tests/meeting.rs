@@ -2007,7 +2007,7 @@ fn an_ally_s_hero_shows_from_the_engine_s_view_and_takes_gifts_alone() {
     assert!(ranger.list.is_empty() && ranger.quick.is_empty() && ranger.heroes.is_empty());
     assert_eq!(
         (ranger.place, ranger.dismiss, ranger.tight, ranger.tactics),
-        (0, false, false, false)
+        (None, false, false, false)
     );
     assert_eq!(ranger.asks[0], Some(Ask::Assemble(136)));
     assert_eq!(knight.list.len(), 1);
@@ -2544,6 +2544,22 @@ fn what_scholar_taught_is_the_original_s_box() {
         said.pictures,
         [(20, 58), (9, 16), (9, 5), (9, 53), (9, 1), (9, 62)]
     );
+    // An ally's hero met: its lessons are told as what the visitor's taught it (E24 M6 T9).
+    let theirs = |event: &GameEvent| match *event {
+        GameEvent::HeroChanged {
+            player,
+            hero,
+            change: HeroChange::LearnSpell { spell },
+        } if view.heroes[1].id == hero => GameEvent::MeetingTaught {
+            player,
+            hero,
+            spell,
+        },
+        _ => event.clone(),
+    };
+    let ally: Vec<GameEvent> = told.iter().map(theirs).collect();
+    assert_ne!(ally, told);
+    assert_eq!(scholar::of(&view, &ally, rules()), Some(taught.clone()));
     // The same step told of nothing learned, or of no meeting: no box.
     let opened = |e: &GameEvent| matches!(e, GameEvent::MeetingOpened { .. });
     let bare: Vec<GameEvent> = told.iter().filter(|e| opened(e)).cloned().collect();

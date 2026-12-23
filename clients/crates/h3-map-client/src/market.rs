@@ -618,7 +618,9 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         options.hero,
     )?;
     match options.open {
-        Opening::Step(step) => army::stepped(&mut begun, step)?,
+        Opening::Step(step) => {
+            army::stepped(&mut begun, step)?;
+        }
         Opening::Town(anchor) => town_market(&mut begun, anchor)?,
     }
     let layout = files::load_layout(&options.map)?;

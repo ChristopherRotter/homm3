@@ -22,8 +22,8 @@ class AltarSet(unittest.TestCase):
 
     def test_the_set_holds_its_recordings_and_refuses_an_unknown_input(self):
         entries = h3altar.altar_entries()
-        self.assertEqual(len(entries), 34)
-        self.assertEqual(sum(len(h3altar.altar_shots(e)) for e in entries), 206)
+        self.assertEqual(len(entries), 35)
+        self.assertEqual(sum(len(h3altar.altar_shots(e)) for e in entries), 209)
         self.assertEqual(len({e["id"] for e in entries}), len(entries))
         self.assertTrue(all(e["differing"] == 0 for e in entries))
         self.assertEqual(len(h3altar.altar_entries("level-up")), 1)

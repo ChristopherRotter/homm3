@@ -23,8 +23,8 @@ use h3_map_view::levels::{self, LevelUp, Offer};
 use h3_map_view::situation::Situation;
 use h3_protocol::map::game::{command_to_engine, events, observe};
 use h3_protocol::wire::game::{
-    AdventureCommand, AltarAnswer, Answer as WireAnswer, Decision, GameCommand, GameEvent,
-    GameObservation, Pos, SkillOffer,
+    AdventureCommand, AltarAnswer, Answer as WireAnswer, ArtifactPlace as WirePlace, Decision,
+    GameCommand, GameEvent, GameObservation, MovedArtifact, Pos, SkillOffer,
 };
 use h3_render::Bugs;
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
@@ -661,6 +661,29 @@ fn escape_is_done_s_in_the_fixed_profile_alone() {
 }
 
 #[test]
+fn the_book_s_question_names_what_the_window_holds_elsewhere() {
+    // `altar_worn_click` 0x5632A0: a carried helm put on, the worn one on the cursor.
+    let spec = "experience = 0, map_army = [[0, 10]], worn = [[0, 19]], backpack = [20]";
+    let game = Game::new(0, spec);
+    let mut open = open(&game.view, Bugs::Fixed).unwrap();
+    assert_eq!(open.moved_artifacts(), []);
+    click(&mut open, altar::BACKPACK);
+    click(&mut open, worn(0));
+    assert_eq!(open.cursor(), Some(19));
+    let on = u16::try_from(positions()[0]).unwrap();
+    let mut moved = open.moved_artifacts();
+    moved.sort_unstable_by_key(|moved| moved.to);
+    let off = |from, to| MovedArtifact { from, to };
+    assert_eq!(
+        moved,
+        [
+            off(WirePlace::Worn { position: on }, None),
+            off(WirePlace::Backpack { index: 0 }, Some(on)),
+        ]
+    );
+}
+
+#[test]
 fn more_artifacts_than_places_stay() {
     let carried: Vec<String> = (49..69).chain(20..26).map(|a: u16| a.to_string()).collect();
     let spec = format!(
@@ -1168,7 +1191,7 @@ fn the_stage_gives_back_and_moves_as_the_hero_model_takes_it() {
 
 #[test]
 fn what_the_window_took_off_or_put_on_is_told_for_the_book() {
-    // `altar_worn_click` 0x563320: the hero's book as it wears its artifacts in the window; the
+    // `altar_worn_click` 0x5632A0: the hero's book as it wears its artifacts in the window; the
     // backpack's order and what lies on the altar off it tell nothing.
     let mut stage = Stage::new(details(&[(9, 46), (12, 47)], &[89, 49]), positions());
     let place = |p: usize| ArtifactPlace::Worn(Position(positions()[p]));

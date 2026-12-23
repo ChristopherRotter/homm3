@@ -1,5 +1,5 @@
 //! The artifact on the cursor in a network game's trade (E24 M6 T9, `docs/epics/E24-design-m6.md`
-//! §6.61, protocol v164; GAM-TEM-005): the seat says what its exchange screen holds, so that the
+//! §6.61, protocol v166; GAM-TEM-005): the seat says what its exchange screen holds, so that the
 //! other player sees it gone from its place, and is told what the other holds. Neither is numbered
 //! or in a record: what was said ends with the seat's next command and with its connection, what was
 //! told with the connection (told afresh over the next).

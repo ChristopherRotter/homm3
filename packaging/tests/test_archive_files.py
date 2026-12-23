@@ -90,6 +90,8 @@ class Files(unittest.TestCase):
             "--force",
             "packs/sod/rmg-presets.toml",
             "packs/synthetic/rmg-presets.toml",
+            "packs/sod/rmg-look.toml",
+            "packs/synthetic/rmg-look.toml",
         )
         self.git("rm", "--quiet", "--force", "packaging/server/server.toml")
         said = self.run_it("--check")
@@ -97,6 +99,7 @@ class Files(unittest.TestCase):
             self.assertIn(f"{place}: the ", said)
         self.assertIn("clients/map/town/ab.toml: in TAKEN", said)
         self.assertIn("packs/*/rmg-presets.toml: in LEFT_OUT", said)
+        self.assertIn("packs/*/rmg-look.toml: in LEFT_OUT", said)
 
     def test_the_copy(self):
         self.write("packs/sod/own-map.h3m")
@@ -114,12 +117,13 @@ class Files(unittest.TestCase):
             self.assertFalse([name for name in held if name.endswith(".h3m")])
             if arguments == ["client"]:
                 self.assertEqual(held, archive_files.expected("client")[1])
-                self.assertFalse([name for name in held if "rmg-presets" in name])
+                self.assertFalse([name for name in held if "rmg-presets" in name or "rmg-look" in name])
             else:
                 self.assertLessEqual(
                     {"server.toml", "scenarios/field.toml", "packs/README.md"}, held
                 )
                 self.assertIn("packs/sod/rmg-presets.toml", held)
+                self.assertIn("packs/sod/rmg-look.toml", held)
 
     def test_a_command_line_that_is_none(self):
         for arguments in ([], ["server"], ["--check", "server", "folder"]):

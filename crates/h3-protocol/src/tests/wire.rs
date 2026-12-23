@@ -159,7 +159,7 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             to: Some(2),
             text: "Ally?".to_string(),
         },
-        // E24 M6 T9 (v164): the artifact on the cursor in a trade, worn, carried, none.
+        // E24 M6 T9 (v166): the artifact on the cursor in a trade, worn, carried, none.
         ClientMessage::TradeHeld {
             place: Some(game::ArtifactPlace::Worn { position: 5 }),
         },
@@ -1454,6 +1454,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                             hero_type: 9,
                             skills: Some([3, 2, 1, 0]),
                         }),
+                        kind: None,
                         creature: None,
                     }],
                 }),
@@ -1586,6 +1587,64 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                         }],
                         artifact_sales: vec![],
                     }),
+                    // v165 (E24 M7 T9): an ally's garrison hero there and its visitor.
+                    allies: vec![
+                        game::AllyHero {
+                            hero: 4,
+                            hero_type: 17,
+                            army: vec![game::ArmyStack {
+                                slot: 2,
+                                creature: 12,
+                                count: 6,
+                            }],
+                            seen: game::AllySeen::Held {
+                                level: 2,
+                                experience: 1_100,
+                                skills: vec![game::SkillLevel { skill: 7, level: 1 }],
+                                worn: vec![
+                                    None,
+                                    Some(game::Artifact {
+                                        artifact: 40,
+                                        spell: None,
+                                    }),
+                                ],
+                                backpack: vec![game::Artifact {
+                                    artifact: 1,
+                                    spell: Some(15),
+                                }],
+                                mana: 12,
+                                facts: game::HeroFacts {
+                                    primary: [2, 3, 1, 2],
+                                    morale: 1,
+                                    luck: 0,
+                                    mana_max: 20,
+                                    morale_luck: vec![],
+                                    stacks: vec![],
+                                    alliance: true,
+                                },
+                                formation: game::Formation::Tight,
+                                tactics: true,
+                            },
+                        },
+                        game::AllyHero {
+                            hero: 5,
+                            hero_type: 18,
+                            army: vec![],
+                            seen: game::AllySeen::Visitor {
+                                stacks: vec![game::StackFacts {
+                                    slot: 2,
+                                    attack: 9,
+                                    defense: 8,
+                                    damage: [2, 3],
+                                    health: 10,
+                                    speed: 5,
+                                    morale: 1,
+                                    luck: -1,
+                                }],
+                                book: true,
+                            },
+                        },
+                    ],
                 }),
             },
         },
@@ -1767,7 +1826,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             whisper: true,
             text: "Ally?".to_string(),
         },
-        // E24 M6 T9 (v164): a trade's hero without the artifact on its player's cursor; none.
+        // E24 M6 T9 (v166): a trade's hero without the artifact on its player's cursor; none.
         ServerMessage::TradeHeld {
             held: Some(std::boxed::Box::new(game::TradeHeld {
                 hero: 9,
@@ -1963,7 +2022,7 @@ fn the_json_is_serdes_default_enum_form() {
         .unwrap(),
         r#"{"Said":{"from":1,"whisper":true,"text":"hi"}}"#
     );
-    // E24 M6 T9 (v164): the artifact on the cursor in a trade.
+    // E24 M6 T9 (v166): the artifact on the cursor in a trade.
     assert_eq!(
         text(&ClientMessage::TradeHeld {
             place: Some(game::ArtifactPlace::Backpack { index: 3 })

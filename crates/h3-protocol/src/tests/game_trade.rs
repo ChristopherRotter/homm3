@@ -1,7 +1,7 @@
 //! A trade over connections (GAM-TEM-005, v161; E24 M6 T9, `docs/epics/E24-design-m6.md` §6.61):
 //! allied humans' heroes meet, both seats are told it and what either moves, the seat that acts
 //! alone moves, whosever turn it is; the commands of the seat out of its turn are numbered,
-//! journaled, counted and re-run as any. What the acting seat says it holds on its cursor (v164) is
+//! journaled, counted and re-run as any. What the acting seat says it holds on its cursor (v166) is
 //! told to the other alone, checked, and is nothing of the game's.
 
 use std::vec;

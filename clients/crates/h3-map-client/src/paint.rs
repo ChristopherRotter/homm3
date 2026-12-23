@@ -3322,10 +3322,16 @@ impl<'a> Painter<'a> {
         })
     }
 
-    /// The box of `answer` (a reward's) that shows artifact `part` (`gained::shows_at`).
-    pub(crate) fn reward_of(&self, answer: &Answer, part: u32) -> usize {
+    /// The gains `asked` of `answer` in their gifts' order, each with the count of its boxes shown
+    /// before its question (`gained::places`; `granted`: Pandora's rewards').
+    pub(crate) fn gifts(
+        &self,
+        answer: &Answer,
+        granted: bool,
+        asked: Vec<gained::Completed>,
+    ) -> Vec<(usize, gained::Completed)> {
         let def = &self.assets.tables.map.finds.artifacts;
-        gained::shows_at(answer.boxes.iter().map(|(b, _)| &**b), def, part)
+        gained::places(answer.boxes.iter().map(|(b, _)| &**b), def, granted, asked)
     }
 
     /// Whether `found` is Pandora's Box's visit, whose rewards' artifacts are given each before
@@ -3337,44 +3343,60 @@ impl<'a> Painter<'a> {
     }
 
     /// A record's gains' questions (`Played::gains`, E24 M6 T6h, design-m6 §6.48) posed in its
-    /// visits' `finds`, each with the record's answer alone (another refused); a visit's first
-    /// alone (*provisional*: a second combination of one gain is not shown), an answer's its
-    /// first answer's.
+    /// visits' `finds`, each with the record's answer alone (another refused), a visit's in their
+    /// gifts' order; an answer's its first answer's (*provisional*).
     fn record_gains(&mut self, finds: &mut [Found], played: &Played) -> Result<(), String> {
-        let mut posed = None;
-        for g in &played.gains {
-            let walk = played.visits.get(g.visit).map(|v| v.walk);
+        for gains in played
+            .gains
+            .chunk_by(|a, b| (a.visit, a.answer) == (b.visit, b.answer))
+        {
+            let Some(first) = gains.first() else {
+                continue;
+            };
+            let walk = played.visits.get(first.visit).map(|v| v.walk);
             let Some(found) = finds.iter_mut().find(|f| f.walk == walk) else {
                 continue;
             };
-            if posed.replace(g.visit) == Some(g.visit) {
-                continue;
-            }
-            let mut question = self.assembly_question(g.completed.whole, None)?;
             let granted = self.grants(found);
-            let answered = |rest: Answer| {
-                let own = if g.yes {
-                    &mut question.yes
-                } else {
-                    &mut question.no
-                };
-                *own = Some(rest);
-                question
+            let asked = gains.iter().map(|g| g.completed.clone()).collect();
+            let yes = |gain: &gained::Completed| {
+                (gains.iter()).any(|g| g.yes && g.completed.whole == gain.whole)
             };
-            match (g.answer, &mut found.ask) {
-                (None, None) => gained::pose_find(found, answered),
-                (Some(0), Some(asked)) => {
-                    let kept = [&mut asked.yes, &mut asked.second, &mut asked.no];
-                    if let Some(answer) = kept.into_iter().flatten().next() {
-                        let at = if granted {
-                            self.reward_of(answer, g.completed.part)
-                        } else {
-                            usize::MAX
-                        };
-                        gained::pose(answer, at, answered);
-                    }
+            // The first of a visit without a question of its own stands in the find, the next in
+            // what it left.
+            let alone = first.answer.is_none() && found.ask.is_none();
+            let places = match (&mut found.ask, first.answer) {
+                _ if alone => self.gifts(&Answer::default(), false, asked),
+                (Some(question), Some(0)) => match gained::own(question) {
+                    Some(answer) => self.gifts(answer, granted, asked),
+                    None => continue,
+                },
+                _ => continue,
+            };
+            let mut from = 0;
+            for (nth, (at, gain)) in places.into_iter().enumerate() {
+                let mut question = self.assembly_question(gain.whole, None)?;
+                let yes = yes(&gain);
+                let ask = |rest: Answer| {
+                    let own = if yes {
+                        &mut question.yes
+                    } else {
+                        &mut question.no
+                    };
+                    *own = Some(rest);
+                    question
+                };
+                if alone && nth == 0 {
+                    gained::pose_find(found, ask);
+                    continue;
                 }
-                _ => {}
+                let left = (found.ask.as_mut())
+                    .and_then(gained::own)
+                    .and_then(|answer| gained::rest_after(answer, nth - usize::from(alone)));
+                if let Some(answer) = left {
+                    gained::pose(answer, at - from, ask);
+                }
+                from = at;
             }
         }
         Ok(())
@@ -4958,9 +4980,9 @@ impl<'a> Painter<'a> {
         self.live.pressed.clone_from(&draw.pressed);
         // A computer player's turn's buttons and shield (E24 M4 T1b2).
         self.live.computer = draw.computer;
-        // Another player's turn taking the input: its shield the draw's (E24 M8 T5b2c1, T10); none
+        // Another player's turn taking the input: no shield (E24 M8 T5b2c1, MCL-Q194 (b)); nor
         // under the boxes before a human's start's redraw (E24 M7 T6c3b).
-        self.live.waiting = draw.waiting && !draw.minimap.shield;
+        self.live.waiting = draw.waiting;
         self.live.started = draw.started;
         // The lists as last shown (E24 M3 T4b).
         if self.live.kingdom != *draw.kingdom {

@@ -198,7 +198,7 @@ fn a_trade_s_other_player_sees_the_acting_one_s_hero_without_what_it_holds() {
 // covers: GAM-SPL-002, GAM-HER-004
 #[test]
 fn a_book_over_a_window_lists_what_the_hero_wears_there() {
-    // E24 M6 T9 (`altar_worn_click` 0x563320): the ring grants a spell. Worn, off the hero its spell is
+    // E24 M6 T9 (`altar_worn_click` 0x5632A0): the ring grants a spell. Worn, off the hero its spell is
     // gone, on its other position there still; carried, put on it is there.
     let rules = manage::manage_rules_edited(&[], |pack| {
         let ring = pack.artifacts.iter_mut().find(|a| a.key == key("t:ring"));

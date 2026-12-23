@@ -9,23 +9,60 @@ key = "sod:default"
 # Whole layouts, each taken through steps 2 to 6 and measured there, the best one kept. One: two at
 # the same instructions gain nothing (E30 T2e).
 tries = 1
-# Level 0's share of water in ten-thousandths. With normal water the original makes two kinds of
-# maps: 54 % next to dry, 38 % over 30 % water. So a map is meant to have a sea of `normal` by the
-# chance, else to be dry (E30 decision 15); with islands the original's mean (decision 13).
-sea = { chance = 6000, normal = 4500, islands = 5000 }
+# Whole maps made at most until one gives every player a start and keeps every limit below
+# (docs/epics/E30-log-fair.md).
+attempts = 4
+# How far a finished map may be from the look of the original's (rmg-look.toml), a limit and no aim
+# (the user, 2026-12-22): 1000 is what one in twenty of the original's own is beyond.
+look = 1000
 # The cells two connected zones on two levels get one above the other, room for a gate; 0: as the
 # layout leaves them (E30 decision 16; what it wins and costs: docs/epics/E30-log-borders.md).
 gate_room = 60
 
-# The whole run's site pairs, on one level and on two (E30 T2e, docs/epics/E30-log.md):
+# Level 0's share of water in ten-thousandths; with islands the original's mean (E30 decision 13).
+[preset.sea]
+islands = 5000
+
+# With normal water a map is meant to have a sea by the chance, on one level and on two, else to be dry,
+# and draws how much from `share`, the least and the greatest: as the original's maps by the same rules
+# (E30 decisions 23 and 25). What decides is one flag, quirk.rmg.partition_units, not the profile.
+#
+# On (base:faithful): the original makes two kinds of maps, next to dry ones and ones with a sea, and how
+# many and how much of one goes by the size: nine of ten small maps are dry, four to five of ten larger
+# ones. The chance is the original's share of maps with a sea by ours with room for one; the range is about
+# its seas' middle eight of ten (docs/epics/E30-log-kinds.md, "The seas by map size").
+[preset.sea.normal.partition_units_on]
+small = { chance = [3600, 1600], share = [[300, 1500], [500, 4500]] }
+medium = { chance = [6000, 7100], share = [[2500, 5700], [2500, 5700]] }
+large = { chance = [8400, 6300], share = [[2700, 5900], [2700, 5900]] }
+extra_large = { chance = [7400, 6400], share = [[3300, 6500], [3300, 6500]] }
+
+# Off (base:strict-fixed): every map of the original's has a sea, their middle eight of ten
+# (docs/epics/E30-log-kinds.md, "The seas by the rules").
+[preset.sea.normal.partition_units_off]
+small = { chance = [10000, 10000], share = [[2100, 4100], [2800, 5300]] }
+medium = { chance = [10000, 10000], share = [[3400, 6300], [3200, 6400]] }
+large = { chance = [10000, 10000], share = [[2900, 5800], [3600, 6900]] }
+extra_large = { chance = [10000, 10000], share = [[3400, 6000], [4200, 6900]] }
+
+# An attempt's site pairs, on one level and on two (E30 T2e, docs/epics/E30-log.md):
 # over the maps of a size a whole run takes at most twice what the original's took before step 13's
 # fill was made cheap (E30 decision 20), five per cent of room left (benches/rmg/budget.sh). Less
 # where the next step won at most 0.2 points of the cost (medium, and large on one level).
-[preset.work]
+[preset.work.partition_units_on]
 small = [1_700_000, 3_000_000]
 medium = [6_250_000, 7_950_000]
 large = [13_250_000, 35_000_000]
 extra_large = [52_000_000, 59_500_000]
+
+# By the same flag as the seas: with it off the original has more water, less land to fill, and is done
+# sooner. Less than above only where a size would take over twice as long; that costs the layouts at most
+# about 0.3 points (docs/epics/E30-log-kinds.md, "The seas by the rules").
+[preset.work.partition_units_off]
+small = [1_200_000, 2_500_000]
+medium = [6_250_000, 7_950_000]
+large = [13_250_000, 24_000_000]
+extra_large = [38_000_000, 38_000_000]
 
 [preset.objectives]
 teleports = { weight = 4 }
@@ -39,3 +76,27 @@ sea = { weight = 1 }
 # Small (decision 16): the starts' ways are half as unlike as without it, for under a tenth of a
 # point of the others' cost (E30 T3b, docs/epics/E30-log-search.md).
 starts = { weight = 1 }
+
+# How fair a finished map is (RMG-AIM-020 to -028; E30, the user's decisions of 2026-12-22;
+# docs/rules/surveys/E30-balance.md). `apart`: four days on small, where by a week four maps in five
+# would be too close (decision 22).
+[preset.balance]
+horizon = 28
+contest = 1
+basics = 7
+apart = { small = 4, medium = 7, large = 7, extra_large = 7 }
+mines = { wood = 500, mercury = 500, ore = 500, sulfur = 500, crystal = 500, gems = 500, gold = 1000 }
+day = 1560
+boats = true
+# E30's estimate, until simulated games (increment 7) say how fast armies grow.
+armies = [1500, 6000, 15000, 30000, 50000]
+
+[preset.balance.objectives]
+treasure = { weight = 3 }
+mines = { weight = 2 }
+towns = { weight = 2 }
+basics = { weight = 2 }
+rush = { weight = 2 }
+close = { weight = 1 }
+# A map on which two sides never meet is made again (decision 22); no other measure is a gate.
+shut = { weight = 4, bound = 0 }

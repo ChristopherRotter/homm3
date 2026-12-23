@@ -1,0 +1,22 @@
+# E24 M7 T9 (design-m7 §7.96): play's map for an ally's garrison hero at its town's visit
+# (`map/games/town-ally-garrison.window.txt`), a hot seat of Red and Blue, one team: Blue's Castle
+# Elmwood with its Cleric (a class with a spell book) on its entrance, Red's hero on the tile below
+# it, Tan's hero their enemy. Red's own Castle Ashford far off keeps the box of a player without a town
+# (day 2's: it would take every later click) out of the game.
+size = 36
+terrain = "grass"
+explored = "start"
+view = [8, 12, 0]
+heroes = [
+    { at = [18, 21], map_army = [[0, 10]] },
+    { at = [18, 20], owner = 1, class = 1, map_army = [[0, 20], [4, 6]], map_primary = [3, 2, 1, 2], map_secondary = [[6, 2], [19, 1]] },
+    { at = [33, 33], owner = 2 },
+]
+towns = [
+    { at = [20, 20], faction = 0, owner = 1, buildings = "fort", name = "Elmwood", bits = [
+        6, 11, 12, 13] },
+    { at = [8, 32], faction = 0, owner = 0, buildings = "fort", name = "Ashford" },
+]
+teams = [0, 0, 1, 2, 3, 4, 5, 6]
+teams_in_map = true
+select = { hero = [18, 21] }

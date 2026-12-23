@@ -2614,6 +2614,22 @@ inputs = [
 script = ["0 move 0 13,12,0", "0 answer offer accept", "0 assemble 0 6"]
 
 [[sequence]]
+id = "game-gain-eight"
+situation = "game-gain-eight"
+ms = 3600
+seed = 1
+why = "Pandora's Box with nine artifacts, its eighth and its ninth each a combination's last part: its question, Enter, the box of eight, Enter, the first assembly's question after that box, Enter, the second's before the ninth's box, Escape, that box, Enter, the Box taken"
+inputs = [
+    { at = 100, keydown = "Right" }, { at = 160, keyup = "Right" },
+    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+    { at = 1400, keydown = "Return" }, { at = 1460, keyup = "Return" },
+    { at = 1800, keydown = "Return" }, { at = 1860, keyup = "Return" },
+    { at = 2200, keydown = "Escape" }, { at = 2260, keyup = "Escape" },
+    { at = 2600, keydown = "Return" }, { at = 2660, keyup = "Return" },
+]
+script = ["0 move 0 13,12,0", "0 answer offer accept", "0 assemble 0 6"]
+
+[[sequence]]
 id = "game-level"
 situation = "game-level"
 ms = 2600

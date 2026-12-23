@@ -13,6 +13,11 @@
 //!   `LevelGained`'s a level the engine gave at once (one offer or none), shown, nothing answered.
 //!   An answer's own events give the hero's next levels (the engine draws a level after the one
 //!   before is answered), shown at once over the screen, the dialog's window kept.
+//! - **An ally's hero's** (E24 M7 T9, MCL-Q325 (b), design-m7 §7.95): the original shows a box to its
+//!   hero's owner when human here, so in a hot seat another human's hero's boxes and level-ups show
+//!   in the viewer's turn, from that seat's own events and view lent by the host
+//!   ([`Session::lent`]), its level-up in its colours, answered through its seat; a computer's and a
+//!   server's other seat's none.
 
 use std::collections::{BTreeMap, VecDeque};
 
@@ -24,13 +29,13 @@ use h3_map_view::status::hero_key;
 use h3_map_view::tables::ViewArt;
 use h3_map_view::town::sequence::{Input, Key, Visit};
 use h3_map_view::town::visit::{self, Visited, VisitedTown};
-use h3_protocol::wire::game::{GameEvent, GameObservation, SkillOffer};
+use h3_protocol::wire::game::{AdventureEvent, GameEvent, GameObservation, SkillOffer};
 use h3_ui::message::{self, Outcome};
 use h3_ui::text::{Args, Catalogue};
 use h3_ui::ui::{Draw, Item};
 
 use crate::town_screen::Kit;
-use crate::window::Session;
+use crate::window::{Lent, Session};
 
 /// A level-up of the visit (E24 M7 T6d4 part b): its hero (the engine's id), its dialog's facts
 /// (the engine's, [`engine::told_level`]), and whether its OK answers the engine's open decision
@@ -43,6 +48,9 @@ pub(crate) struct Level {
     pub leveled: Leveled,
     /// Whether its OK answers the engine's decision.
     pub asks: bool,
+    /// Its owner's colour where it is another human's hero of this machine (E24 M7 T9: lent by the
+    /// host); none for the viewer's own.
+    pub lent: Option<u8>,
 }
 
 /// The level-ups `events` tell of hero `hero` in order, laid out with `view` (the view after them)
@@ -74,10 +82,25 @@ pub(crate) fn levels_of(
                 hero,
                 leveled,
                 asks,
+                lent: None,
             });
         }
     }
     out
+}
+
+/// The level-ups `lent` tells of the ally's hero `hero` ([`levels_of`] by its own view).
+pub(crate) fn lent_levels(
+    lent: &Lent,
+    hero: u16,
+    rules: &GameRuleset,
+    answered: bool,
+) -> Vec<Level> {
+    let mut levels = levels_of(&lent.events, hero, (&lent.view, rules), answered);
+    for level in &mut levels {
+        level.lent = Some(lent.colour);
+    }
+    levels
 }
 
 /// A visit's steps over the town screen (E24 M7 T6d4 part b): the boxes and level-ups `events`
@@ -102,13 +125,30 @@ pub(crate) fn here(s: &dyn Session) -> Vec<u8> {
     )
 }
 
+/// What the host lends of the last command for each of `heroes` ([`Session::lent`]).
+pub(crate) fn lent(s: &dyn Session, heroes: [Option<u16>; 2]) -> [Option<Lent>; 2] {
+    heroes.map(|hero| s.lent(hero?))
+}
+
+/// Whether `event` tells a visit's gift to `hero` (its change or its timed mark: the boxes').
+fn gives(event: &GameEvent, hero: u16) -> bool {
+    match event {
+        GameEvent::HeroChanged { hero: changed, .. } => *changed == hero,
+        GameEvent::Adventure {
+            event: AdventureEvent::TimedMarkChanged { hero: marked, .. },
+        } => *marked == hero,
+        _ => false,
+    }
+}
+
 /// The visit `events` tell of `heroes` (the garrison hero's id, then the visitor's) in the town
 /// `place`, its boxes' texts from `texts` (`town_visit_buildings`' order, [`visit::boxes`]: each
 /// hero's Vortex, Stables and building visited once), each hero's level-ups after its boxes from
-/// `view` (the view after them, none without one) and `rules`.
+/// `view` (the view after them, none without one) and `rules`; an ally's hero's from what its
+/// human's seat lends (`lent`, one for each hero: E24 M7 T9).
 pub(crate) fn visiting(
     events: &[GameEvent],
-    (heroes, place): ([Option<u16>; 2], VisitedTown),
+    (heroes, place, lent): ([Option<u16>; 2], VisitedTown, &[Option<Lent>; 2]),
     (view, rules): (Option<&GameObservation>, &GameRuleset),
     texts: &Catalogue,
 ) -> Visiting {
@@ -118,16 +158,26 @@ pub(crate) fn visiting(
         levels: VecDeque::new(),
         boxes: Vec::new(),
     };
-    let shown = visit::boxes(events, heroes, place, stables);
-    for (hero, boxes) in heroes.into_iter().zip(shown) {
+    let mut events = events.to_vec();
+    for (hero, lent) in heroes.into_iter().zip(lent) {
+        let Some((hero, lent)) = hero.zip(lent.as_ref()) else {
+            continue;
+        };
+        events.extend(lent.events.iter().filter(|e| gives(e, hero)).cloned());
+    }
+    let shown = visit::boxes(&events, heroes, place, stables);
+    for ((hero, boxes), lent) in heroes.into_iter().zip(shown).zip(lent) {
         let Some(hero) = hero else {
             continue;
         };
         out.steps.extend(super::boxes(&boxes, texts));
         out.boxes.extend(boxes);
-        let levels = view.map_or_else(Vec::new, |view| {
-            levels_of(events, hero, (view, rules), false)
-        });
+        let levels = match lent {
+            Some(lent) => lent_levels(lent, hero, rules, false),
+            None => view.map_or_else(Vec::new, |view| {
+                levels_of(&events, hero, (view, rules), false)
+            }),
+        };
         out.steps.extend(levels.iter().map(|_| Visit::LevelUp));
         out.levels.extend(levels);
     }

@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use h3_contracts::PlayerId;
-use h3_game::{GameSetup, GameState, Viewer};
+use h3_game::{BonusChoice, GameSetup, GameState, Viewer};
 use h3_map::{Limits, MAP_IMPORT_VERSION};
 use h3_map_view::batch::{self, Batch};
 use h3_map_view::compose::compose;
@@ -224,6 +224,17 @@ pub(crate) fn begin(
     hero: usize,
 ) -> Result<Begun, String> {
     begin_with(path, (install, packs), (hero, SEED), &|_, _| {})
+}
+
+/// The seats of the original's recorded game in an engine game's `setup` (E24 M7 T9, design-m7
+/// §7.104): a single game, Red its one human, every other colour a computer's (a map's import
+/// seats a human wherever one may play, which the Thieves' Guild would name so), each with the
+/// starting bonus the harness gives every seat (`bonus = "gold"`).
+pub(crate) fn single(setup: &mut GameSetup) {
+    for player in &mut setup.players {
+        player.human = player.colour == 0;
+        player.bonus = Some(BonusChoice::Gold);
+    }
 }
 
 /// What a replay writes into an engine game's setup before it is built ([`begin_with`]): the

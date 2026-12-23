@@ -11,7 +11,8 @@
 # chosen in the town list and its slot again: `town open 0`, its visitor's boxes, Enter on each,
 # its level-up dialog, the right offer chosen, Enter, then Exit: the map. Points at scale 1: the
 # hero list's slot i at (641, 228 + 32 i), the selected hero at the view's middle (304, 280), the
-# entrance a tile north (304, 248), the town list's slot i at (771, 228 + 32 i), the level-up's
+# entrance a tile north (304, 248), the town list's slot i at (771, 228 + 32 i; by
+# the tiles since E24 M7 T9: Fenhollow the second), the level-up's
 # left offer (351, 413) and right offer (449, 413), Exit (760, 555).
 
 # the cover's box ("Red's turn.")
@@ -51,9 +52,9 @@ shot entry-back
 wait 2
 shot entry-back-later
 # Fenhollow chosen, then its slot again: the town screen, the visitor's boxes
-click 771 228
+click 771 260
 wait 1
-click 771 228
+click 771 260
 wait 1.5
 shot list-vortex
 key Return

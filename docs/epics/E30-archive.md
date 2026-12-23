@@ -75,3 +75,20 @@ Scope: the two prototypes that won in the lab, ported in this order, and decisio
   levels drawn one at a time, the soft misses; then the small weight for equal starts.
 - **T3c — The sea drawn first** *(done, `E30-log-kinds.md`)* (decision 15; the lab's `--tune kinds=0.6,bare=1`).
 - **T3d — The budget again, the census, the checkpoint** with decision 17's thresholds.
+
+## Increment 4 — closed 2026-12-23 (its review's findings mended; what it asks the user: the islands' seas)
+
+### Increment 4 — the measures (started 2026-12-22, decisions 18, 19, 22, 23 and 25)
+
+Scope: a finished custom map is judged, by its balance and its look, and made again when it fails.
+
+- **T4a, T4b — The research: done** (`docs/rules/surveys/E30-look.md`, `E30-balance.md`; `E30-log-look.md`, `-balance.md`).
+- **T4c — The balance: done** (`E30-log-fair.md`): the loop of attempts (RMG-AIM-029), `Fairness` in the presets, the
+  report, templates that cannot seat every player passed over, one cap on a whole run's work; the floods at a
+  fraction of their price with the same numbers (`E30-log-flood.md`).
+- **T4d — The look: done** (`E30-log-guise.md`): the statistics in integers, their tables in the packs, one for each of the
+  original's two kinds of maps, the limit.
+- **Rougher borders and coasts: done** (`E30-log-coasts.md`): the look's largest gap closed.
+- **T3c, second part — The seas: done** (`E30-log-kinds.md`): chance and size by the map's size and by `partition_units`.
+- **T4e — Review, price: done** (2026-12-23). An independent review found two serious faults (the look under
+  `strict-fixed`, a player with neutral towns only) and three small ones, all mended with tests.

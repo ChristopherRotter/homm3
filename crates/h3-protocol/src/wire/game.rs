@@ -49,8 +49,8 @@ pub use event::{
 pub use lobby::{Computer, HostRules, MapGameInfo, MapOffer, SeatKind, SeatedPlayer};
 pub use manifest::{GameKeyTables, GameManifest, GameRecordHeader, MapIdentity};
 pub use query::{
-    BookSpell, DIRECTIONS, GameAnswer, GameQuery, GlanceAnswer, Held, HeldLift, HeldRefusal,
-    LeaderStatistic, Merchants, MonsterGlance, MovedArtifact, Moves, PUZZLE_COVERED,
+    AllyHero, AllySeen, BookSpell, DIRECTIONS, GameAnswer, GameQuery, GlanceAnswer, Held, HeldLift,
+    HeldRefusal, LeaderStatistic, Merchants, MonsterGlance, MovedArtifact, Moves, PUZZLE_COVERED,
     PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Puzzle, PuzzleObject, PuzzlePictures, PuzzleTile, Route,
     Rumour, SpellTargets, TownOffer, TownScreen, TradeHeld, UpgradeOffer,
 };
@@ -262,7 +262,7 @@ pub struct OwnMapHero {
     /// Its day's maximum (ADR-0016 point 3).
     pub max_movement: u32,
     /// Whether it can still move today (`h3_adventure::OwnHeroView::can_move`, ADV-MOV-018; E24 M6
-    /// T9, v164): its points left cover the cheapest straight step from its own tile, whatever
+    /// T9, v166): its points left cover the cheapest straight step from its own tile, whatever
     /// stands around it (a reach may hold no tile all the same).
     pub can_move: bool,
     /// Its army's formation in battle.
@@ -802,7 +802,7 @@ pub struct Player {
     /// Its starting bonus as the build gave it, a Random choice drawn (GAM-BON-001 to -004; v110,
     /// E10 T15c): public as the handicap; none without a choice. The amounts are not told.
     pub bonus: Option<StartBonus>,
-    /// Its faction as the build resolved it, a Random choice drawn (TWN-SET-001; E24 M6 T9, v164):
+    /// Its faction as the build resolved it, a Random choice drawn (TWN-SET-001; E24 M6 T9, v166):
     /// told to that player alone, none for every other player.
     pub faction: Option<u16>,
 }
@@ -1946,7 +1946,7 @@ pub struct HeroFacts {
     /// battle bonuses on the map (HER-BAT-003: changes and caps, in their order): the right-click
     /// texts' lists.
     pub morale_luck: Vec<MoraleLuck>,
-    /// Whether any hero of its owner wears the Angelic Alliance (v164, GAM-HER-005; E24 M6 T9):
+    /// Whether any hero of its owner wears the Angelic Alliance (v166, GAM-HER-005; E24 M6 T9):
     /// the flag its stacks' morale is summed with, which joins alignments in its description.
     pub alliance: bool,
     /// Each occupied slot of its army, in its army's order.
@@ -2283,6 +2283,20 @@ pub struct GuildHero {
     pub skills: Option<[u8; 4]>,
 }
 
+/// A player's kind as the guild names it (`h3_game::PlayerKind`; TWN-TAV-009, GAM-SET-005;
+/// protocol v164, E31 T7f4).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum PlayerKind {
+    /// A computer's, the original's line ArrayTxt 169.
+    Warrior,
+    /// A computer's, ArrayTxt 170.
+    Builder,
+    /// A computer's, ArrayTxt 171.
+    Explorer,
+    /// A human's, ArrayTxt 172.
+    Human,
+}
+
 /// What the guild shows of one player beside the rows (`h3_game::GuildPlayer`; TWN-TAV-009,
 /// protocol v74).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -2290,6 +2304,8 @@ pub struct GuildHero {
 pub struct GuildPlayer {
     /// From level 1 its best hero.
     pub hero: Option<GuildHero>,
+    /// From level 3 its kind (v164), with or without a hero; none below.
+    pub kind: Option<PlayerKind>,
     /// From level 4 its best creature, by handle.
     pub creature: Option<u16>,
 }
@@ -2329,7 +2345,7 @@ pub enum GuildPart {
     Player {
         /// The player.
         of: u8,
-        /// Its best hero and best creature.
+        /// Its best hero, its kind and its best creature.
         shown: GuildPlayer,
     },
 }
@@ -2456,11 +2472,12 @@ pub struct Town {
     /// The popup's top level's facts, for the owner's team or a hero's Visions in reach; none
     /// for every other viewer.
     pub owner_facts: Option<TownOwnerFacts>,
-    /// Its buildings, for its owner alone; none for every other viewer.
+    /// Its buildings, for its owner's team (its owner and a visiting ally alone before E24 M8,
+    /// MCL-Q195); none for every other viewer.
     pub buildings: Option<TownBuildings>,
 }
 
-/// A town's buildings as its owner sees them (TWN-VEW-004), each set a bit per building of its
+/// A town's buildings as its owner's team sees them (TWN-VEW-004), each set a bit per building of its
 /// faction's town record (bit `i` the building of index `i`, a decimal string as every 64-bit
 /// value): the standing ones derive from the first with the town part. Since v55 (E09 T26b) its
 /// available creatures and its Portal of Summoning, the town screen's; since v78 (E09 T47b) its
@@ -2488,7 +2505,7 @@ pub struct TownBuildings {
     /// It has ever built an Aurora Borealis (TWN-GLD-004): every spell is taught there.
     pub aurora: bool,
     /// Its Mana Vortex's week flag (TWN-GLD-009), kept in every town; it matters only where a
-    /// Mana Vortex stands.
+    /// Mana Vortex stands. Its owner's and a visiting ally's; false to the rest of the owner's team.
     pub vortex: bool,
     /// What its Mystic Pond drew this week (TWN-PND-001): the resource and the amount, paid on
     /// the week's first day; none before its first week's draw and in a town without a Pond.

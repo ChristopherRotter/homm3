@@ -466,7 +466,7 @@ derivation each, the engine's (`h3-heroes`, the global trap "Hero-level properti
   windows draw them held to -3..3) and `mana_max` (`h3_heroes::max_mana`, HER-MAN-001). Owner
   only, derived by `observe` and since E24 M8 T3c told to a session's viewer by `GameFacts` as
   they change (design-m8 §8.13). The Grail
-  structures' +2 stay out (`AI-STUB-17`, as the stacks').
+  structures' +2 among them since E09 T83b (TWN-GRB-002), as the stacks'.
 - **An offer's level** (HER-LVL-005): `h3_heroes::offered_level` (one above the known level, 1
   for a new skill, as `GainLevel` learns it); `LevelUpView::levels` and `LevelUpOpened`'s
   `levels`, computed when the level-up opens (the state hash leaves them out: the store's
@@ -4075,12 +4075,13 @@ E12 T34a, protocol v147 tells the view).
   draws the unexplored tiles and symbols of View Earth and View Air at Expert exactly as the whole
   map does (the recordings' way).
 - **Without `ADV-QUIRK-88`** (`strict-fixed`) the engine tells a hero's tile twice, the object then
-  the hero: both symbols are drawn, the hero's over the object's (tested so). An explored tile's
-  hero still stands alone; it is to show both too, by the game's profile given to the window
-  (`GameManifest::profile`'s quirks; MCL-Q249 answered (b) by the user, 2026-12-22, for the lane's
-  next pass over the profiles: `sub1/QUEUE.md`).
-- **The minimap** shows a revealed mine or town by its entrance alone, not its footprint
-  (`MCL-STUB-120`: the wire's `WorldSight` has no footprint).
+  the hero: both symbols are drawn, the hero's over the object's (tested so). **An explored tile's hero
+  the same** (MCL-Q249 (b), the user, 2026-12-22; built at T9, 2026-12-23): the window reads the quirk in
+  the session's rules, compiled by the game's profile (no wire change: `Session::rules`,
+  `Source::beneath`), and draws what the tile records beneath a hero first. A boat still hides what it
+  lies on, as the engine's sights. Under `faithful` nothing changes (`h3map.py world --drawn`: the same).
+- **The minimap** colours every tile a revealed mine or town is recorded on and a revealed hero's, as the
+  original's (since T9, §6.67; before it a mine's or town's entrance alone).
 - **The puzzle map's button** shows play's notice over the window (`Notice::Puzzle`,
   `map.stub.puzzle`; `MCL-STUB-121`), closed by OK, Enter or Escape; the window stays.
 - **The spell is a parameter** (`Hosted::open`'s cast, none the plain view), for the adventure
@@ -4094,8 +4095,8 @@ E12 T34a, protocol v147 tells the view).
   (Escape). **102 of 102 frames read back exact, 102 of 102 changes the headless loop's, 128 of 128
   made afresh the same.** `book-casts.window.txt`'s View Earth now opens the window, closed by its
   Enter.
-- **Left:** the footprints (`MCL-STUB-120`, a wire change), the puzzle map (`MCL-STUB-121`), V and
-  the adventure options' buttons in play (M6 T0), MCL-Q249.
+- **Left:** the puzzle map (`MCL-STUB-121`), V and
+  the adventure options' buttons in play (M6 T0).
 
 ## 6.48 The combination question after a gain (M6 T6h, read 2026-12-21)
 
@@ -4145,7 +4146,7 @@ its picture, style 2, centred, without the part's description: `h3_map_view::her
     resources and the levels);
   - **the rewards' (`grant_rewards`) before the box that shows the artifact**: the loop puts each
     artifact's picture in the box being gathered, gives it, and shows the box after the last (or
-    at eight pictures, before the eighth's gift): the original's order, kept in play by the user's
+    at eight pictures, before the eighth's gift: that one's question comes after its box): the original's order, kept in play by the user's
     answer (MCL-Q255 (a), 2026-12-22);
   - **the market's after the price is paid and before the window is drawn again** (0x5EDB11, then
     `market_wanted` −1 and the redraw at 0x5EDD12): the pair, the entry and the gold still show
@@ -4198,13 +4199,43 @@ its picture, style 2, centred, without the part's description: `h3_map_view::her
 - **Played:** `clients/map/games/gain.window.txt` (`--drawn-cursor`, on `clients/map/games/
   gain.toml`'s map): a pickup's question answered no and another's yes, the Black Market's yes with
   its assembly after the leave, Pandora's no before its boots' box, both heroes' screens after.
-- **Not recorded, not built** (`MCL-STUB-148` but where another is named): a beaten hero's artifacts (over
-  the battle's screen: `MCL-STUB-125`); a new game's artifact bonus that completes a combination (0x4C03AC: the
-  question before the map shows; the engine gives it at the start, `new_game_heroes`); a gain
-  while another combination's question shows (two completed by one gift); eight artifacts and more
-  in one reward (the question of the eighth after its box); a visit of the record's with two
-  combinations (its first alone); an event's reward (play tells none yet, `MCL-STUB-14`: its
-  question shows alone).
+- **Several questions of one command** (M6 T9, 2026-12-23; `MCL-STUB-148`): each in its gift's order at its
+  gift's place (`gained::places`, by the artifacts' pictures in the answer's boxes: `grant_rewards` pushes
+  each as it gives it). In a reward the question stands before the box that shows the part, or **after it
+  where the part is the box's eighth picture** (0x4A0458: at eight the box is shown, then the eighth given);
+  a combination that two or more parts of one reward complete is asked at the last one's gift. In every
+  other visit they follow one another after its boxes. An artifact is a part of one combination at most, so
+  one gift never completes two. A record's visit poses all of its questions so too
+  (`gained::rest_after`). Recorded: `game-gain-eight` (nine artifacts in Pandora's Box, the eighth and the
+  ninth each a last part: the box of eight, the Elixir's question, the Cloak's, the ninth's box), twice, its
+  22 frames exact.
+- **A new game's artifact bonus** (the same stub; `new_game_heroes` 0x4C03AC, read and recorded): the first
+  hero's gift asks **before the map shows, over the loading screen**: `loadbar.pcx` with nine pieces of its
+  bar (two steps of `new_game_start`, one after the tiles, six of `map_objects_check` 0x504470: nine on every
+  map), the box in the asked player's colours, the default cursor. The **viewing player** alone is asked: a
+  single game's human, a hot seat's first (`current_player_first` ran before), a network game's host (its
+  machine alone builds the game); another's combination sets its bit unasked.
+  - *Ours* (`crate::start_gain`): the engine tells no artifact of the bonus, so where a human's hero wears a
+    whole combination after an Artifact bonus the start is built once more without the bonus and the two
+    compared (`gained::completed`); the question over the loading screen (`[loading]` of
+    `map/layouts/adventure.toml`), its yes the engine's `Assemble` before the first view is set up, no turn's
+    time running meanwhile; then the bar full, faded out in three steps of 50 ms, the map faded in. The other
+    humans' memories keep theirs. A loaded game asks nothing.
+  - *Recorded* (`h3map.py start`, `clients/map/start/`: every treasure banned but the Ring of Vitality, Red's
+    bonus Artifact), each twice, the whole screen exact: `ask`, `held` (Enter held), `yes` and `no` (what the
+    hero wears once the map shows). A hot seat with both humans' bonus so, looked at once: one question, Red's;
+    Blue's parts kept, its record's bit set unasked. *Played:* `clients/map/games/start-gain.window.txt`.
+  - *The loading screen stays* (MCL-Q265 (2)): `h3-client`'s shell makes the begun game ready as its load ends and,
+    where `h3_map_client::play::asks_at_start` says play asks, calls play over the screen as it stands, before its own
+    fade; play fades it after the answer. A begin whose first human's bonus is neither Artifact nor Random builds
+    nothing for that. A game play refuses fades to the client's notice as before.
+  - *Left:* a **network game's host** is not asked: its client has the hero's artifacts but neither the
+    setup nor which artifact the bonus was (`StartBonus::Artifact` names none): the wire is to tell its owner
+    (MCL-Q265 (1)).
+    A computer's hero the original assembles at once; the engine leaves the parts. Where a computer's colour
+    moves before the first human's, the yes is carried out at the human's first turn, after that computer's.
+- **Not built:** a beaten hero's artifacts (over the battle's screen: `MCL-STUB-125`); an event's reward's box
+  (play tells none yet, `MCL-STUB-14`: its question shows alone).
 - **The computer's heroes** build a completed combination at once in the original, at every gift
   with the flag (purchases, pickups, spoils), the bit not tested; the engine builds none for them:
   the adventure's and the computer's lanes' to weigh (told in the task's report).
@@ -4532,9 +4563,8 @@ nothing recorded. Every rule and name here *provisional* (the agent's).
 - **An artifact bought sells at once** (R6-2): `market::Open::after` brings the hero's artifacts'
   prices, offers and names up to the view with the artifacts themselves (`h3_ui::market::Open::sales`),
   so one bought on screen 2 has all three on screen 3.
-- **A map's rumour without the map's file** (R5-3, `MCL-STUB-134`): GENRLTXT 217's frame round
-  nothing, as the original's round a rumour the map gives no text, and a line in play's report; the
-  text needs the wire (the server lane's inbox).
+- **A map's rumour without the map's file** (R5-3): told with its text since T9 (§6.67); a rumour the map
+  gives no text is GENRLTXT 217's frame round nothing, as the original's.
 - **Recruit's hint** (R5-9 (a)): in the fixed profile the selected offer's, so with the first offer
   missing the second's shows at once; the original's stays the slot last pressed.
 - **A click on an own Shipyard** (R5-8): built at T9 (§6.65; it was `MCL-STUB-135`).
@@ -4585,8 +4615,8 @@ screen.
   the greater of 3 and 7 less the learned (type 9): never past the box's eight.
 - Ours: the visit's `LearnSpell`s before its `MeetingOpened` (`scholar::of`, kept with the visit,
   `Visit::scholar`), the box before the question's window (`Found::first`), its OK opening the meeting.
-  A record drawn has it since §6.59 (`visits::Told::Scholar`: the box alone). With an ally's hero the visitor's own half
-  alone (`MCL-STUB-136`: the ally's lessons are told to its owner).
+  A record drawn has it since §6.59 (`visits::Told::Scholar`: the box alone). With an ally's hero both halves
+  since T9 (§6.67); until then the visitor's own alone.
 
 **An ally's backpack** (R3-5). The arrows (`swap_button_click` 0x5B10D0, no owner test) reorder the ally's
 own backpack; the engine takes no change of an ally's things. In play they turn it **in the window
@@ -5162,8 +5192,9 @@ the right button; the original's one loop ends each at the left button's press: 
 
 **A press let go over another item (item 28).** Neither acts. The status line of the hero screen then names
 the item the mouse is over (`press-over-another`: Tight let go over Tactics); ours kept the pressed
-button's, made so. The same rule holds for its click (`tactics-off`), why the original looks again there is
-not found in its code (no capture of the mouse is set or let go, `input_post_mouse_move` 0x4ECC00 has no such caller).
+button's, made so. The same rule holds for its click (`tactics-off`). Why the original looks again there
+E24 M7 T9 read (design-m7 §7.89): the game takes the mouse's capture at each button down and lets it go at
+each up (`input_mouse_message` 0x4EC290, `ReleaseCapture` 0x4EC359), and Windows then gives it a move.
 The meeting's line, a stack's press let go over a slot and an artifact's over a place were the same.
 
 **Were the same (item 28), each recorded:** bad morale's and bad luck's boxes and the bad morale's hint
@@ -5356,7 +5387,7 @@ Nothing recorded (no network game runs under Wine).
   time or a lost connection, stays with its hero where it was picked up: nothing is sent (the user,
   2026-12-22). The original's goes to the visitor, or is lost or doubled.
 
-**The artifact on the acting player's cursor** (`MCL-STUB-149` lifted, 2026-12-23; protocol v164): gone from
+**The artifact on the acting player's cursor** (`MCL-STUB-149` lifted, 2026-12-23; protocol v166): gone from
 its place on the other's screen from the pick-up on, a backpack closed up behind it and its bonuses off the
 hero's skills, as the record `swap_network_sync` sends after the press shows it. The game does not move it: the
 acting seat says its place (`ClientMessage::TradeHeld`), the server checks it (this seat acts, in an open trade,
@@ -5492,7 +5523,7 @@ drawn up and answers its click. So nothing tells the two apart, and a right pres
 
 ## 6.64 The spell book over the Altar's window (M6 T9, 2026-12-23)
 
-`MCL-STUB-115`, but for one fact. `altar_worn_click` 0x5632A0, with nothing on the cursor and the left button on
+`MCL-STUB-115`. `altar_worn_click` 0x5632A0, with nothing on the cursor and the left button on
 the worn Spell Book (artifact 0, 0x563320): `spell_book_dialog` 0x59BDF0 of the Altar's hero with **the kind 2**
 and the ground it stands on (`hero_tile_spell_field` 0x4E4FA0), run modal, its answer ignored. It is the hero
 screen's call word for word, so the book is §6.21's: the bookmark last taken, every press its text, nothing cast;
@@ -5507,13 +5538,16 @@ the memory 0x684B40 is the one for all books. A right press on it shows the arti
   boxes the same): the opening, Fly's hint, Dimension Door's text and its OK, Fly's text held, the combat bookmark
   and its second page, the close by the mouse and by Escape (the status line after each), opened again where it was
   left, Enter closing the book and not the window.
-- **Left** (`MCL-STUB-115` narrowed): an artifact laid on the altar or held is off the hero in the original
-  (`hero_remove_artifact` 0x4E2BD0), so its spells are gone from the book (recorded once: the Tome of Earth Magic
-  on the altar, the combat page without its spells); ours moves nothing in the engine before Done, and
-  `GameQuery::Book { hero }` answers for the hero as the engine has it. **The engine and the wire must take the
-  places that are off the hero**: `GameQuery::Book { hero, off }`, answered by `GameState::artifact_off` for each and
-  then `book_spells`.
-- **Tests:** `tests/altar.rs`; play's `the_altar_s_spell_book_opens_the_hero_s_over_the_window`.
+- **What the hero wears in the window** (the user, 2026-12-23): an artifact laid on the altar or held is off the hero
+  in the original at once (`hero_remove_artifact` 0x4E2BD0), one put on is on it, so the book lists the spells of what it
+  wears there; ours moves nothing in the engine before Done. `GameQuery::Book` takes the places the window holds
+  elsewhere (`moved`, from `Stage::moved`): each off the hero, or on the worn position it is on there
+  (`h3_game::book_with`, GAM-SPL-002). The asker's own hero alone, the places checked and bounded; a wrong one is
+  no book, and nothing changes.
+  **Recorded** (`set.toml`'s `book-tome`, twice, exact): with the Tome of Earth Magic on the cursor the book's click
+  does nothing; the Tome on the altar, the combat bookmark's two pages without its spells; put on again, with them.
+- **Tests:** `tests/altar.rs`; `h3-game`'s `tests/held.rs`; play's `the_altar_s_spell_book_opens_the_hero_s_over_the_window`
+  and `the_altar_s_spell_book_lists_what_the_hero_wears_in_the_window`.
 - **Sounds:** the book's own (its boxes' OK), none new.
 
 ## 6.65 An own Shipyard clicked from afar (M6 T9, 2026-12-23)
@@ -5555,7 +5589,7 @@ game: the tile taken meanwhile) shows nothing, told in play's report.
 ## 6.66 The facts the client could not tell: moving on, the own faction, the Alliance's flag (M6 T9, 2026-12-23)
 
 Three differences left by §6.57 and §6.58 needed the engine and the wire (`cross-lane` adventure and server
-by the user's consent, 2026-12-22 23:12; protocol **v164**, no new message, no state, hash or replay moved).
+by the user's consent, 2026-12-22 23:12; protocol **v166**, no new message, no state, hash or replay moved).
 A fourth has no answer that keeps the engine's rules: MCL-Q264.
 
 - **Whether a hero can still move** (`MCL-STUB-145` lifted; ADV-MOV-018). `hero_can_move` 0x4E5F30 was read
@@ -5578,12 +5612,13 @@ A fourth has no answer that keeps the engine's rules: MCL-Q264.
   ally's hero it met. The morale's description joins the alignments by it (`creature::of`), so reading it back
   from the numbers (`told_alliance`) is gone. A town's garrison without a hero takes the flag of the viewer's
   own heroes (0x4C6DF5).
-- **A drop onto a combination with both backpacks full** (`MCL-STUB-142` stays, MCL-Q264). The original
+- **A drop onto a combination with both backpacks full** (`MCL-STUB-142`; MCL-Q264). The original
   asks no backpack (0x5AF91C to 0x5AF956) and leaves the combination on the cursor. At the close
   `swap_manager_close` 0x5AED20 gives it to the visitor by `hero_give_artifact` 0x4E3070, whose refusal nobody
-  tests before the cursor is cleared (0x5AED39, 0x5AED3E): where the visitor cannot wear it **it is lost**. An
-  engine move of either shape would need a new kind of state (an artifact held by the game itself, or a
-  backpack of 65, which the heroes' check refuses) and an answer to that close.
+  tests before the cursor is cleared (0x5AED39, 0x5AED3E): where the visitor cannot wear it **it is lost**. The
+  user wants the original's swap without that loss (2026-12-23): nothing sent until the combination has a place. Two of
+  the engine's moves cannot always make it (a third artifact in the exchange, the turn's time between the two), so one
+  command that is made whole or not at all does it (the user, 14:29; `map-client/e24-m6-t9-swap`).
 - **Who learns what** (`docs/06-security.md`): the first two are the owner's alone. `can_move` reads the hero's
   own tile, which it sees, and nothing around it, so it tells of no hidden tile or object. The flag says that
   one of the ally's heroes wears the artifact, never which; the stacks' morale told it already but for a bound.
@@ -5601,3 +5636,25 @@ that could not move on until the lists were told again. The original's `hero_boa
 recording alone and leaves the engine's points and its word (ADV-SEA-002, ADV-SEA-003, ADV-MOV-018), which came
 with the walk; a key's step then has no tail of a hero that cannot move (0x40913E), Next Hero stays on, and the hero
 sails or walks on the same day. Not recorded: no sequence has the Hat.
+
+
+## 6.67 What the game told too little of: the minimap's marks, a map's rumour, the ally's lessons (M6 T9, 2026-12-23)
+
+Three stubs of M6 that waited for the engine and the wire (`cross-lane` adventure and server by the user's consent of
+2026-12-23), in protocol **v166** with §6.66's facts. No command, state, hash or replay changed.
+
+- **The world view's minimap** (`MCL-STUB-120` lifted; ADV-INF-010, -011). `minimap_draw` 0x412C40 reads what is recorded
+  on each tile, so a revealed mine, abandoned mine or town colours **every tile it is recorded on**, blocked or visitable,
+  and a hero its own. The engine tells the tiles themselves (`WorldView::marks`, `wire::game::WorldMark`: a tile and an
+  owner), not the objects' masks: a mask would tell of tiles the caster cannot see, and which object stands there. The
+  symbols stay as they were. *Tested:* the minimap drawn from what is told is the whole map's, tile for tile, for View
+  Earth and View Air (`h3-map-view`'s `tests/world.rs`).
+- **A map's own rumour** (`MCL-STUB-134` lifted; GAM-RUM-005): `Rumour::Map { index, text }`, the text from the map the
+  session holds (`h3_map::Texts::rumours`, bounded as the other map texts), to whoever may ask for the rumour. The
+  client's own reading of the map file is gone, so one machine and a server's seat show the same.
+- **The Scholar's box with an ally's hero** (`MCL-STUB-136` lifted; HER-SPL-007, GAM-TEM-003): the original names both
+  lists (`meeting_scholar` 0x4A2940). `GameEvent::MeetingTaught` tells the visitor's owner each spell its hero taught,
+  before the meeting opens; the ally is told its lessons as before, and nothing of the visitor's. The visitor's owner sees
+  that hero's whole book from the opening on, so it learns nothing more by it.
+- **Who learns what:** `docs/06-security.md`.
+- **Sounds:** none.

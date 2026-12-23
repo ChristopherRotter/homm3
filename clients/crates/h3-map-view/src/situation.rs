@@ -112,10 +112,14 @@ pub struct Situation {
     #[serde(default)]
     pub reselect: Option<[u8; 2]>,
     /// The players' starting bonus the harness chooses (E24 M4 T3b1): `"gold"`, so that no
-    /// artifact changes a hero (the engine has no starting bonus yet, E10's: the situation writes
-    /// the resources); none the scenario's random.
+    /// artifact changes a hero (the situation writes the resources); since E24 M6 T9 `"artifact"`,
+    /// Red's (`h3map.py start`), the others' Gold; none the scenario's random.
     #[serde(default)]
     pub bonus: Option<Bonus>,
+    /// The artifacts the map bans from its draws besides the editor's own (E24 M6 T9): every
+    /// treasure but one, so that the artifact bonus is that one.
+    #[serde(default)]
+    pub banned_artifacts: Vec<u16>,
     /// The status window's kind the harness asks for after its selection (E24 M3 T5b2, design
     /// §4.9): 1 the date's, 2 the kingdom's, until long after the still (the manager's +0x398 and
     /// +0x39C, as `status_window_set_kind` 0x415D60 sets them); the next view draw builds it.
@@ -995,6 +999,8 @@ impl TownSpec {
 pub enum Bonus {
     /// Gold, for every player.
     Gold,
+    /// An artifact for Red, Gold for the others.
+    Artifact,
 }
 
 /// A town's buildings as a situation names them: the editor's standard set without or with a
@@ -1471,7 +1477,7 @@ impl Situation {
                 .transpose()?,
             level_limit: 0,
             banned_skills: vec![],
-            banned_artifacts: Vec::new(),
+            banned_artifacts: self.banned_artifacts.clone(),
             banned_spells: Vec::new(),
             events: self
                 .events
@@ -1735,6 +1741,10 @@ impl Situation {
         // The status window's (E24 M3 T5b1): Red's towns' garrison heroes, of Red's; seven
         // slots at most; a silo with chosen buildings. A garrison any town's since E24 M5 T6b
         // (design §5.34: a siege of another colour's town).
+        // Red's own or, since E24 M7 T9 (design-m7 §7.93), its ally's (the harness's write alone:
+        // what the town screen's upper portrait shows of another player's hero).
+        let team =
+            |colour: u8| (self.teams.as_ref()).map_or(colour, |t| t[usize::from(colour % 8)]);
         for t in &self.towns {
             if t.garrison_hero.is_some() && t.owner != Some(0) {
                 return Err(format!(
@@ -1746,7 +1756,8 @@ impl Situation {
                 && !self
                     .heroes
                     .iter()
-                    .any(|h| h.owner == 0 && h.walk.last().copied().unwrap_or(h.at) == at)
+                    .filter(|h| team(h.owner) == team(0))
+                    .any(|h| h.walk.last().copied().unwrap_or(h.at) == at)
             {
                 return Err(format!(
                     "town at {:?}: its garrison hero is none of Red's",

@@ -35,7 +35,8 @@ bytes below.
 | padding | 124 zero bytes in every shipped map; the reader accepts zeros only | same | same |
 
 **Player.** Human, computer (bools). Nobody plays the colour: 6 (RoE), 12 (AB) or 13 (SoD) unused
-bytes follow. Otherwise: AI tactic (i8); SoD only, the town-choice byte; allowed towns (u8 in RoE,
+bytes follow. Otherwise: AI tactic (i8: 0 random, 1 Warrior, 2 Builder, 3 Explorer; the original
+reads and saves it but never uses it, `ADV-QUIRK-95`); SoD only, the town-choice byte; allowed towns (u8 in RoE,
 u16 from AB on); random town (bool; on an edition that plays AB maps the game adds Conflux's bit
 for it in every format, `map_player_read` 0x4C3FBC, 0x4C3FDA; the shipped maps set it exactly with
 a full set, E09 TD-49); main town (bool; if set, from AB on a generate-hero bool and a
@@ -464,7 +465,8 @@ RMG-QUIRK-32: E14 T7e's addition narrowed by E09 T87, decision 326, a player wit
 them; the random-town flag adds nothing, TD-49), `Fixed` when exactly one, else
 `Random` (none allowed: `Random`, which `validate` refuses, T7a2); its main town (the town whose
 entrance is the header's position, else `ImportError::MainTown`, `TWN-QUIRK-4`) with whether it
-generates a hero; the random-hero flag. The towns (classes 77, 98 in object order; the index is
+generates a hero; the random-hero flag; since map import v43 the kind its AI tactic gives a
+computer that plays it (GAM-SET-005; none for 0 and for a byte past 1 to 3). The towns (classes 77, 98 in object order; the index is
 the `TownId`): `GameSetup::towns`, class 98's faction by subclass (`TOWNTYPE.TXT`'s order, the
 table `FACTIONS`), class 77 random with SoD's alignment (`0xFF` none, 0 to 7 a colour, 8 to 254
 `ImportError::Alignment`, `TWN-QUIRK-1`), the buildings' slots as stored, the garrison (a random

@@ -16,7 +16,9 @@ use h3_game::{Actor, GameRuleset, GameState};
 use h3_heroes::{ArtifactPlace, Position};
 
 use super::command::{army_to_wire, artifact_place, place_to_engine};
-use super::{amounts, artifact_sales, hero_details, hero_facts, pos, stock_entries, thieves_guild};
+use super::{
+    ally_hero, amounts, artifact_sales, hero_details, hero_facts, pos, stock_entries, thieves_guild,
+};
 use crate::map::{castable, query as battle_query};
 use crate::wire::game::{
     ArtifactAt, BookSpell, FactsTold, GameAnswer, GameQuery, GlanceAnswer, Held, HeldLift,
@@ -180,7 +182,7 @@ pub fn held(view: &h3_game::HeldArtifact) -> Held {
     }
 }
 
-/// A trade's hero without the artifact on its player's cursor on the wire ([`TradeHeld`], v164; E24
+/// A trade's hero without the artifact on its player's cursor on the wire ([`TradeHeld`], v166; E24
 /// M6 T9): the engine's.
 #[must_use]
 pub fn trade_held(view: &h3_game::TradeHeld) -> TradeHeld {
@@ -236,7 +238,7 @@ pub fn glance(glance: h3_game::MonsterGlance) -> MonsterGlance {
 
 /// A town screen's facts on the wire ([`TownScreen`], v139; E09 T90a): the engine's, its arrays
 /// as vectors; since v158 its bars' stacks' upgrades (E24 M7 R6), since v159 its Artifact
-/// Merchants (MCL-Q315).
+/// Merchants (MCL-Q315), since v165 an ally's heroes there (E24 M7 T9).
 #[must_use]
 pub fn town_screen(view: &h3_game::TownScreenView) -> TownScreen {
     TownScreen {
@@ -247,6 +249,7 @@ pub fn town_screen(view: &h3_game::TownScreenView) -> TownScreen {
         dwellings: view.inputs.dwellings.as_slice().to_vec(),
         upgrades: view.upgrades.iter().map(upgrade_offer).collect(),
         merchants: view.merchants.as_ref().map(merchants),
+        allies: view.allies.iter().map(ally_hero).collect(),
     }
 }
 

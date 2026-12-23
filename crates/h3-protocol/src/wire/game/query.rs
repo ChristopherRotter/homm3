@@ -8,7 +8,7 @@
 //! since v125 (E09 T81b1) the player's puzzle map (`h3_game::puzzle`, [`Puzzle`]), since v139
 //! (E09 T90a) a town screen's facts (`h3_game::town_screen`, [`TownScreen`]; since v158, E24 M7
 //! R6, its bars' stacks' upgrades, [`UpgradeOffer`]; since v159, MCL-Q315, its Artifact Merchants,
-//! [`Merchants`]), since v144 (E12
+//! [`Merchants`]; since v165, E24 M7 T9, an ally's heroes there, [`AllyHero`]), since v144 (E12
 //! T31) what Visions shows of a wandering monster by a hero (`h3_game::monster_glance`,
 //! [`MonsterGlance`]), since v145 (E24 M6 T5f2) a cast's targets
 //! (`h3_game::legal_cast_targets`, `h3_game::cast_target_refusal`) and since v149 (E24 M6 T6c1a)
@@ -32,8 +32,9 @@ use alloc::vec::Vec;
 use serde::{Deserialize, Serialize};
 
 use super::{
-    Amount, ArtifactAt, ArtifactPlace, ArtifactSale, CastReject, FactsTold, HeroDetails, HeroFacts,
-    Pos, StockEntry, TemplatePicture, ThievesGuild, TilePicture, TownArmy,
+    Amount, ArmyStack, Artifact, ArtifactAt, ArtifactPlace, ArtifactSale, CastReject, FactsTold,
+    Formation, HeroDetails, HeroFacts, Pos, SkillLevel, StackFacts, StockEntry, TemplatePicture,
+    ThievesGuild, TilePicture, TownArmy,
 };
 use crate::wire::{Query, Target, WireU64};
 
@@ -79,9 +80,10 @@ pub enum GameQuery {
     Puzzle,
     /// The spells in the book of the player's hero `hero`, each at its mastery and cost on the
     /// ground under the hero (`h3_game::GameState::book_spells`; GAM-SPL-002, v135): asked as the
-    /// book opens on the map (E24 M6 T5b), at any time. Since E24 M6 T9 (v164) with the hero's
-    /// artifacts as the client's window holds them (`h3_game::book_with`: the Altar's, which moves
-    /// nothing in the game before it is left).
+    /// book opens on the map (E24 M6 T5b), at any time; since v165 also of an ally's garrison
+    /// hero whose screen its town's visit opens ([`AllySeen::Held`], TWN-VEW-009). Since E24 M6 T9
+    /// (v166) with an own hero's artifacts as the client's window holds them (`h3_game::book_with`:
+    /// the Altar's, which moves nothing in the game before it is left).
     Book {
         /// The hero.
         hero: u16,
@@ -196,8 +198,9 @@ pub enum GameAnswer {
         /// The hero asked about.
         hero: u16,
         /// Its book's spells in spell order; none for a hero not the player's on the map or in a
-        /// garrison of its towns (`h3_game::GameState::book_spells`), and for artifacts it does not
-        /// have so (`h3_game::book_with`).
+        /// garrison of its towns, nor (since v165) an ally's garrison hero whose
+        /// town a hero of the player's visits (`h3_game::GameState::book_spells`), and for
+        /// artifacts it does not have so (`h3_game::book_with`).
         spells: Option<Vec<BookSpell>>,
     },
     /// A town screen's facts (v139).
@@ -261,7 +264,7 @@ pub enum GameAnswer {
     },
 }
 
-/// An artifact of a hero's that a window of its player's holds elsewhere (E24 M6 T9, v164).
+/// An artifact of a hero's that a window of its player's holds elsewhere (E24 M6 T9, v166).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MovedArtifact {
@@ -291,7 +294,7 @@ pub struct Held {
 }
 
 /// The hero of a trade's acting player as if the artifact on that player's cursor were off it
-/// (`h3_game::TradeHeld`; E24 M6 T9, v164): what `ServerMessage::TradeHeld` tells the other player.
+/// (`h3_game::TradeHeld`; E24 M6 T9, v166): what `ServerMessage::TradeHeld` tells the other player.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TradeHeld {
@@ -727,7 +730,7 @@ fn unpack(step: u32) -> (usize, usize) {
 /// What a town's screen shows beside the town's view (E09 T90a, v139; TWN-VEW-008,
 /// `h3_game::TownScreenView`; MCL-Q300, MCL-Q303): never kept or told, asked. The three arrays are
 /// vectors so that a town tree of another length (E18) moves no wire. Since v158 (E24 M7 R6) the
-/// bars' stacks' upgrades.
+/// bars' stacks' upgrades, since v159 the Artifact Merchants, since v165 an ally's heroes there.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TownScreen {
@@ -753,6 +756,64 @@ pub struct TownScreen {
     /// TWN-MKT-004, `h3_game::MerchantsView`), on any turn: none without the player's visitor there
     /// or without the merchants standing.
     pub merchants: Option<Merchants>,
+    /// An ally's heroes at the town as the bars and their dialogs show them (v165, E24 M7 T9;
+    /// TWN-VEW-009, `h3_game::AllyHeroView`): the garrison hero, then the visitor; none of the
+    /// player's own.
+    pub allies: Vec<AllyHero>,
+}
+
+/// An ally's hero at a town whose screen the player may open (E24 M7 T9, v165; TWN-VEW-009,
+/// `h3_game::AllyHeroView`): what the original's town screen shows of it and nothing else, told at
+/// the ask alone.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AllyHero {
+    /// The hero.
+    pub hero: u16,
+    /// Its hero type, by handle.
+    pub hero_type: u16,
+    /// Its army by slot.
+    pub army: Vec<ArmyStack>,
+    /// What shows of it by its bar.
+    pub seen: AllySeen,
+}
+
+/// What a town's screen shows of an ally's hero beside its army, by its bar (v165;
+/// `h3_game::AllySeen`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub enum AllySeen {
+    /// The visitor of the player's own town, whose portrait opens no hero screen.
+    Visitor {
+        /// Each stack's numbers with the hero and the town: its dialog's.
+        stacks: Vec<StackFacts>,
+        /// Whether the town's Mage Guild offers it a spell book for the player's gold
+        /// (TWN-GLD-007).
+        book: bool,
+    },
+    /// The garrison hero of the ally's town that a hero of the player's visits, whose portrait
+    /// opens its hero screen: what that shows, so neither its base primary skills, the levels last
+    /// offered nor its spells (its book is [`GameQuery::Book`]'s).
+    Held {
+        /// Its level.
+        level: u8,
+        /// Its experience points.
+        experience: u32,
+        /// Its secondary skills with their levels, in display order.
+        skills: Vec<SkillLevel>,
+        /// Its worn artifacts by position, one entry per position of the ruleset's slots.
+        worn: Vec<Option<Artifact>>,
+        /// Its backpack's artifacts, in backpack order.
+        backpack: Vec<Artifact>,
+        /// Its spell points.
+        mana: u16,
+        /// Its facts as its owner has them (GAM-HER-004), its owner's Alliance's flag among them.
+        facts: HeroFacts,
+        /// Its battle formation.
+        formation: Formation,
+        /// Its tactics flag.
+        tactics: bool,
+    },
 }
 
 /// A town's Artifact Merchants for the player's hero there (`h3_game::MerchantsView`; MCL-Q315

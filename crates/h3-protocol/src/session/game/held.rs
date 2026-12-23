@@ -1,5 +1,5 @@
 //! The artifact on the cursor of a trade's acting player, told to the trade's other player (E24 M6
-//! T9, `docs/epics/E24-design-m6.md` §6.61; GAM-TEM-005, protocol v164). The original takes a
+//! T9, `docs/epics/E24-design-m6.md` §6.61; GAM-TEM-005, protocol v166). The original takes a
 //! picked-up artifact off its hero at once and sends the other machine the hero's record after the
 //! press (`swap_network_sync` 0x5AFBF0), so that player sees it gone from its place. Here the game
 //! keeps it where it is until it is dropped (HER-ART-005), so a pick-up is no command and reaches

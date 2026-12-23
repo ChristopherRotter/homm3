@@ -290,7 +290,7 @@ drawn map repaired −0.51 ± 0.12.
   `port+all` with more than one try was not measured.
 - **By settings,** cost and the maps with a teleport in %:
 
-  | | `port` | `port+all` | `drawn` | `hybrid+all` | `drawn+all` | every map repaired |
+  | | `port+all` | `port` | `drawn` | `hybrid+all` | `drawn+all` | every map repaired |
   |---|---:|---:|---:|---:|---:|---:|
   | none, 1 | 1.9 (17) | 4.6 (14) | 4.6 (14) | 2.0 (18) | 1.8 (13) | 1.7 (15) |
   | none, 2 | 2.9 (20) | 5.7 (19) | 4.6 (6) | 2.9 (18) | 2.5 (9) | 2.2 (8) |

@@ -1184,3 +1184,16 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Defaults: the engine's rule in every profile
 - Regression test: `a_battles_end_clears_the_bonuses_of_its_heroes_still_on_the_map` (`crates/h3-adventure/src/state/tests/bonuses.rs`: a hero that leaves the map leaves with them)
 - Decided by / date: the user 2026-12-22 (MCL-Q285)
+
+### ADV-QUIRK-95 — The computer players' styles set in the map editor do nothing
+- Class: fix, no flag (the user, 2026-12-23, AI-Q104: "Use the styles, that is clearly a bug")
+- Context / rules affected: game, GAM-SET-005 (a player's kind); through it ADV-MOV-014 (the computer's movement bonus) and TWN-TAV-009 (the Thieves' Guild's line)
+- Original behavior: the map editor lets a map maker set each colour's computer behaviour (Random, Warrior, Builder or Explorer; the player record's AI tactic), and the game reads it into the map's header (`map_player_read` 0x4C3EF0, +0x4), copies and saves it, but a new game draws every computer's kind (`new_game_heroes` 0x4C0214) without looking at it.
+- Intended/expected behavior: a computer that plays a colour whose style the map sets has that style; only Random is drawn.
+- Impact: small: on Expert and Impossible an Explorer's heroes get 50 movement points a day more than the others' (ADV-MOV-014), and the Thieves' Guild names another style than the map maker's; the original's computer player reads its kind nowhere else (E31 T5a). 43 of the 744 seats a computer may take, in 17 of the installation's 160 maps, set one.
+- Community status: the community's page says the editor's setting counts (GAM-SET-005's source), so the bug is not known there; VCMI 1.7.5 shows the map's in its Thieves' Guild.
+- Sources: GAM-SET-005's (the code reading of E31 T7f4, the community's page).
+- Flag: none (fixed in every profile)
+- Defaults: faithful = fixed, strict-fixed = fixed. The draw is made all the same and dropped, so a game on such a map differs from the original's rules by the kind alone.
+- Regression test: `crates/h3-game/src/tests/kinds.rs`, `adv_quirk_95_a_computer_seat_takes_the_kind_its_map_sets_and_the_stream_stays`; `crates/h3-map/src/tests/towns.rs`, `adv_quirk_95_a_colour_s_ai_tactic_is_its_computer_s_kind`
+- Decided by / date: the user 2026-12-23 (AI-Q104); built by E31 T7f6

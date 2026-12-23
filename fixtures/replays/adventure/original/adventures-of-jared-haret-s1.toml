@@ -21,8 +21,8 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x6606676b34992e5c",
-    "0x0a2fbb65c4803bb9",
+    "0x005d66be42bd03a2",
+    "0xefee6a757d96d35a",
 ]
 
 [replay]
@@ -59,11 +59,11 @@ checkpoint_every = 10
 [map]
 path = "original-data/install/Maps/Adventures of Jared Haret.h3m"
 hash = "0xb135bdd96c505ee8"
-import_version = 42
+import_version = 43
 
 [result]
 day = 7
-final_hash = "0x0a2fbb65c4803bb9"
+final_hash = "0xefee6a757d96d35a"
 
 [[players]]
 colour = 0
