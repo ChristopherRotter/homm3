@@ -897,6 +897,12 @@ pub(crate) trait Session {
     fn told(&mut self, _ended: bool) -> Vec<ending::Fact> {
         Vec::new()
     }
+    /// The next of those that another player's machine tells at once over what is open over the map
+    /// (E24 M6 T9, `play/leave.rs`' `told_over`), the walks before it given or not; the rest stay
+    /// [`Session::told`]'s. None by default.
+    fn told_over(&mut self) -> Option<ending::Fact> {
+        None
+    }
     /// Why the view ends by the game's word (E24 M8 T8b), once all that was told before was given
     /// to it: its commands are refused from then. Never by default.
     fn leaving(&self) -> Option<Leaving> {
@@ -3423,7 +3429,8 @@ pub(crate) fn reported(
                 let stop = stop_ns.map(|s| started.saturating_add(s));
                 let run = dialogs::host(&mut *win, dialog.as_mut(), map, mouse, stop, &mut serve)?;
                 // Its close by a message the session kept (E24 M8 T5b2c3c) told.
-                lines.extend(dialog.report().into_iter().map(|l| format!("{t} ms: {l}")));
+                let said = dialog.report().into_iter().chain(run.told.clone());
+                lines.extend(said.map(|l| format!("{t} ms: {l}")));
                 chat = dialog.chat_left();
                 drop(dialog);
                 lines.push(format!(
@@ -3739,9 +3746,8 @@ pub(crate) fn reported(
                                 stop,
                                 &mut serve,
                             )?;
-                            lines.extend(
-                                dialog.report().into_iter().map(|l| format!("{t} ms: {l}")),
-                            );
+                            let said = dialog.report().into_iter().chain(run.told.clone());
+                            lines.extend(said.map(|l| format!("{t} ms: {l}")));
                             let visitor = dialog.visitor();
                             let track = dialog.track().map(str::to_owned);
                             let placed = dialog.placed().to_vec();
@@ -3958,7 +3964,8 @@ pub(crate) fn reported(
                     };
                     let stop = stop_ns.map(|s| started.saturating_add(s));
                     let run = dialogs::host(&mut *win, &mut dialog, map, mouse, stop, &mut serve)?;
-                    lines.extend(dialog.report().into_iter().map(|l| format!("{t} ms: {l}")));
+                    let said = dialog.report().into_iter().chain(run.told.clone());
+                    lines.extend(said.map(|l| format!("{t} ms: {l}")));
                     let dismissed = dialog.dismissed();
                     drop(dialog);
                     lines.push(format!(
@@ -4092,7 +4099,8 @@ pub(crate) fn reported(
                     };
                     let stop = stop_ns.map(|s| started.saturating_add(s));
                     let run = dialogs::host(&mut *win, &mut dialog, map, mouse, stop, &mut serve)?;
-                    lines.extend(dialog.report().into_iter().map(|l| format!("{t} ms: {l}")));
+                    let said = dialog.report().into_iter().chain(run.told.clone());
+                    lines.extend(said.map(|l| format!("{t} ms: {l}")));
                     let chosen = dialog.chosen();
                     let targets = dialog.targets();
                     drop(dialog);
@@ -4207,8 +4215,8 @@ pub(crate) fn reported(
                                     stop,
                                     &mut serve,
                                 )?;
-                                let said = dialog.report();
-                                lines.extend(said.into_iter().map(|l| format!("{at} ms: {l}")));
+                                let said = dialog.report().into_iter().chain(run.told.clone());
+                                lines.extend(said.map(|l| format!("{at} ms: {l}")));
                                 drop(dialog);
                                 lines.push(format!(
                                     "{at} ms: the view of the world hosted, {} frames shown, {}",
@@ -4402,7 +4410,8 @@ pub(crate) fn reported(
                     };
                     let stop = stop_ns.map(|s| started.saturating_add(s));
                     let run = dialogs::host(&mut *win, &mut dialog, map, mouse, stop, &mut serve)?;
-                    lines.extend(dialog.report().into_iter().map(|l| format!("{t} ms: {l}")));
+                    let said = dialog.report().into_iter().chain(run.told.clone());
+                    lines.extend(said.map(|l| format!("{t} ms: {l}")));
                     drop(dialog);
                     lines.push(format!(
                         "{t} ms: the Thieves' Guild hosted, {} frames shown, {}",
@@ -4889,9 +4898,8 @@ pub(crate) fn reported(
                                 stop,
                                 &mut serve,
                             )?;
-                            lines.extend(
-                                dialog.report().into_iter().map(|l| format!("{t} ms: {l}")),
-                            );
+                            let said = dialog.report().into_iter().chain(run.told.clone());
+                            lines.extend(said.map(|l| format!("{t} ms: {l}")));
                             chat = dialog.chat_left();
                             drop(dialog);
                             Some(run)

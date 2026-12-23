@@ -76,8 +76,9 @@ use h3_ui::text::encode_1252;
 use crate::creature::popup;
 use crate::creature_steps::Clock;
 use crate::decoded::{self, decode};
-use crate::dialogs::{Attended, Closed, Dialog, Hands, Input};
+use crate::dialogs::{Attended, Closed, Dialog, Hands, Input, Telling};
 use crate::hero_play::{Fixed, HeroScreen};
+use crate::paint::Painter;
 use crate::window::talk::Voices;
 use crate::window::{Session, Traded};
 
@@ -675,6 +676,12 @@ impl Attended for Hosted<'_, '_> {
             self.s.trade_shown(false);
         }
         Ok(why)
+    }
+
+    /// None: its listener takes neither message (`swap_network_message` 0x5AEB00 frees both, the
+    /// amount and the player's end lost: a slip): the map tells them once it closed.
+    fn tells(&mut self, _painter: &Painter<'_>) -> Option<Telling> {
+        None
     }
 
     fn chat_left(&self) -> Option<Vec<ChatLine>> {

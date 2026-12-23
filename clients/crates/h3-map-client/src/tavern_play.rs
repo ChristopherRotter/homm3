@@ -86,7 +86,8 @@ use h3_view::clip::Video;
 use h3_view::tables::Tables;
 
 use crate::decoded;
-use crate::dialogs::{Attended, Closed, Dialog, Input};
+use crate::dialogs::{Attended, Closed, Dialog, Input, Telling};
+use crate::paint::Painter;
 use crate::thieves_play::{self, Guild, Reads};
 use crate::window::Session;
 
@@ -818,6 +819,10 @@ impl<'s, 'a> Hosted<'s, 'a> {
 impl Attended for Hosted<'_, '_> {
     fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String> {
         self.s.passed(now)
+    }
+
+    fn tells(&mut self, painter: &Painter<'_>) -> Option<Telling> {
+        crate::leaving::over(&mut *self.s, painter)
     }
 
     fn shut(&mut self, why: &str, _now: u64) {

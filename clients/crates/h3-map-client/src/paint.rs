@@ -5279,6 +5279,23 @@ impl<'a> Painter<'a> {
         Ok(())
     }
 
+    /// `message` as its buttons stand drawn onto `screen` (E24 M6 T9: a box told over a hosted
+    /// window).
+    ///
+    /// # Errors
+    /// A picture or a font of it does not decode.
+    pub(crate) fn box_onto(
+        &mut self,
+        screen: &mut Screen,
+        message: &MessageBox,
+    ) -> Result<(), String> {
+        let assets = self.assets;
+        let players = &assets.layout.player_palette;
+        let draws = message.dialog.draws(&message.shown, players);
+        let from = (&mut self.batch, assets.archives);
+        crate::decoded::paint(screen, &draws, from, assets.bugs)
+    }
+
     /// `screen` widened for the window into `out` (E27 M5 T1b: a host's dialog over the map).
     pub fn widen(&self, screen: &Screen, out: &mut Vec<u32>) {
         self.widening.widen(screen, out);

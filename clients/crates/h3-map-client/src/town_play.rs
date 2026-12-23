@@ -169,10 +169,11 @@ use h3_ui::text::{Args, Catalogue};
 use h3_ui::ui::{Dialog as Panel, Draw, Item};
 
 use crate::creature_steps;
-use crate::dialogs::{Attended, Closed, Dialog, Input as Given};
+use crate::dialogs::{Attended, Closed, Dialog, Input as Given, Telling};
 use crate::hall::REQUIREMENTS_FONT;
 use crate::hero_play::{self, HeroScreen};
 use crate::market_play::Market;
+use crate::paint::Painter;
 use crate::recruit_play::{self, Recruit};
 use crate::tavern_play::{self, Place, Tavern};
 use crate::town_screen::Kit;
@@ -1548,6 +1549,8 @@ pub(crate) struct Hosted<'f, 's> {
     /// The facts after a war machine's purchase (E24 M7 T6a4), the screen's once its box closed
     /// (the town's resource bar drawn again then, 0x5D394F).
     bar_after_box: Option<&'f Facts>,
+    /// A gift told over the screen (E24 M6 T9): the facts read again, the bar's treasury with them.
+    gifted: bool,
     kit: Kit<'f>,
     screen: Screen<'f>,
     /// The host's millisecond of the opening (the model's 0).
@@ -1747,6 +1750,7 @@ impl<'f, 's> Hosted<'f, 's> {
             level_up: None,
             held: None,
             bar_after_box: None,
+            gifted: false,
             kit,
             screen,
             began: now,
@@ -3673,6 +3677,17 @@ impl<'f, 's> Hosted<'f, 's> {
         Ok(facts)
     }
 
+    /// Whether facts read now would show before their time ([`Self::poll_screen`]). Also while a
+    /// boat's price or a hire's panel waits for its show (T6E-6: 0x5D37C9, the price taken once
+    /// `town_screen_show_build` returned), and under the University, the market's window (E24 M7
+    /// T6e3) or a hero's screen, whose changes reach the screen at their close alone.
+    fn holds_facts(&self) -> bool {
+        let shows = self.after_show.is_some() || self.after_hire.is_some();
+        let windows = self.university.is_some() || self.market.is_some() || self.hero.is_some();
+        let waits = shows || windows || self.jump_pending();
+        self.screen.switching() || self.bar_after_box.is_some() || waits
+    }
+
     /// The awaited town screen's facts asked again at the model's `at` (E24 M7's T90 read-in,
     /// design-m7 §7.56, *provisional*: a server's answer come after the load or a command): once
     /// it came and changed, the facts from the view with it (the panel's picture and list as the
@@ -3682,19 +3697,19 @@ impl<'f, 's> Hosted<'f, 's> {
     /// the ship's show, the hire's dissolve or a Castle Gate's jump (they would replace the
     /// renewed ones, or these show before them): asked again after them.
     fn poll_screen(&mut self, at: u32) {
+        if self.holds_facts() {
+            return;
+        }
+        if core::mem::take(&mut self.gifted) {
+            let place = self.shown();
+            match self.facts_after(at, place) {
+                Ok(facts) => self.renewed(at, place, facts),
+                Err(why) => (self.lines).push(format!("at {at} ms: the facts after it: {why}")),
+            }
+        }
         let Some(town) = self.awaited else {
             return;
         };
-        // Nor while a boat's price or a hire's panel waits for its show (T6E-6: 0x5D37C9, the
-        // price taken once `town_screen_show_build` returned), nor under the University, the
-        // market's window (E24 M7 T6e3) or a hero's screen, whose changes reach the screen at their
-        // close alone.
-        let shows = self.after_show.is_some() || self.after_hire.is_some();
-        let windows = self.university.is_some() || self.market.is_some() || self.hero.is_some();
-        let waits = shows || windows || self.jump_pending();
-        if self.screen.switching() || self.bar_after_box.is_some() || waits {
-            return;
-        }
         let Some(screens) = self.ask_screen(at, town) else {
             return;
         };
@@ -3712,18 +3727,27 @@ impl<'f, 's> Hosted<'f, 's> {
                 {
                     now.keep_panel(before);
                 }
-                self.facts = &self.chain.push(facts).item;
-                if self.facts.list.get(place).is_some_and(|l| l.town == town) {
-                    match self.facts.town(&mut self.kit, place) {
-                        Ok(shown) => self.screen.renew(shown),
-                        Err(why) => self.lines.push(format!("at {at} ms: {why}")),
-                    }
+                if facts.list.get(place).is_some_and(|l| l.town == town) {
+                    self.renewed(at, place, facts);
+                } else {
+                    self.facts = &self.chain.push(facts).item;
                 }
             }
             Err(why) => self
                 .lines
                 .push(format!("at {at} ms: the facts with them: {why}")),
         }
+    }
+
+    /// `facts` of the town at `place`, the one shown, its facts from the model's `at` on, the
+    /// screen drawn again.
+    fn renewed(&mut self, at: u32, place: usize, facts: Facts) {
+        self.facts = &self.chain.push(facts).item;
+        match self.facts.town(&mut self.kit, place) {
+            Ok(shown) => self.screen.renew(shown),
+            Err(why) => self.lines.push(format!("at {at} ms: {why}")),
+        }
+        self.drawn = None;
     }
 
     /// A switch to the town at `place` at the model's `at` and the host's `now` (E24 M7's T90
@@ -4213,6 +4237,19 @@ fn key_of(key: SdlKey) -> Option<Key> {
 impl Attended for Hosted<'_, '_> {
     fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String> {
         self.s.passed(now)
+    }
+
+    /// Not under its fades nor a town's switch: the original's load reads no network.
+    fn tells(&mut self, painter: &Painter<'_>) -> Option<Telling> {
+        let fades = self.end.is_some() || self.shown_ms() < sequence::SHOWN;
+        if fades || self.screen.switching() {
+            return None;
+        }
+        crate::leaving::over(&mut *self.s, painter)
+    }
+
+    fn taken(&mut self) {
+        self.gifted = true;
     }
 
     /// Nothing once it ends (its fade out).

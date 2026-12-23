@@ -5,12 +5,14 @@
 //! (`Replay::warn_turns`); once the session's view ends ([`Session::leaving`]) and everything told
 //! before has been shown, the end's own box, then the view left.
 
-use h3_map_view::ending::{Fact, Words};
+use h3_contracts::PlayerId;
+use h3_game::GameRuleset;
+use h3_map_view::ending::{Fact, Notice, Words};
 use h3_map_view::engine::Creatures;
 use h3_map_view::finds::Told;
 use h3_map_view::replay::Replay;
 use h3_map_view::timeline::{Start, Unplayable};
-use h3_protocol::wire::game::GameResult;
+use h3_protocol::wire::game::{GameObservation, GameResult};
 use h3_ui::message as boxes;
 use h3_ui::text::Args;
 
@@ -80,17 +82,34 @@ fn words<T>(
     ask: impl FnOnce(&Words<'_>) -> T,
 ) -> Option<T> {
     let view = s.view()?;
-    let creatures = Creatures::new(s.rules());
+    let viewer = (&view, s.rules(), s.player(), s.online());
+    Some(words_of(viewer, painter, ask))
+}
+
+/// [`words`] of the viewer's view, the game's rules, the viewer and whether the game is a server's.
+pub(crate) fn words_of<T>(
+    (view, rules, player, online): (&GameObservation, &GameRuleset, PlayerId, bool),
+    painter: &Painter<'_>,
+    ask: impl FnOnce(&Words<'_>) -> T,
+) -> T {
+    let creatures = Creatures::new(rules);
     let colour = |k: u8| view.players.get(usize::from(k)).map_or(k, |p| p.colour);
-    let words = Words {
+    ask(&Words {
         texts: &painter.assets().tables.texts,
-        view: &view,
-        viewer: s.player().raw(),
-        online: s.online(),
+        view,
+        viewer: player.raw(),
+        online,
         name: &|k| painter.named(colour(k)),
         creature: &|handle| creatures.number(handle),
-    };
-    Some(ask(&words))
+    })
+}
+
+/// What another player's machine tells over the window open on `s` at once
+/// ([`Session::told_over`]; E24 M6 T9), with its box.
+pub(crate) fn over(s: &mut dyn Session, painter: &Painter<'_>) -> Option<(Fact, Notice)> {
+    let fact = s.told_over()?;
+    let notice = words(s, painter, |w| w.fact(&fact))?;
+    Some((fact, notice))
 }
 
 /// `told` laid out and told over the map at `t`, closing by itself after `ms`; kept for the
@@ -132,7 +151,6 @@ pub(crate) fn pass(
         &mut ending.stop,
         lines,
     )?;
-    // stub: MCL-STUB-151 (none over an open window: told once it closed)
     let boxes = words(s, painter, |w| {
         let facts = w.boxes(facts);
         let told = |fact: Fact| (w.fact(&fact), fact);

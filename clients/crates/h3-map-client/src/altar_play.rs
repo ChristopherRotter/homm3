@@ -42,8 +42,9 @@ use h3_ui::edit::{ESCAPE, RETURN, Scan};
 use crate::altar::Laying;
 use crate::creature_steps::Clock;
 use crate::decoded;
-use crate::dialogs::{Attended, Closed, Dialog, Input};
+use crate::dialogs::{Attended, Closed, Dialog, Input, Telling};
 use crate::hero::load;
+use crate::paint::Painter;
 use crate::town_play::levels::{Level, levels_of};
 use crate::window::Session;
 
@@ -267,6 +268,10 @@ fn answer_of(command: GameCommand) -> Result<WireAnswer, String> {
 impl Attended for Hosted<'_, '_> {
     fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String> {
         self.s.passed(now)
+    }
+
+    fn tells(&mut self, painter: &Painter<'_>) -> Option<Telling> {
+        crate::leaving::over(&mut *self.s, painter)
     }
 
     /// The window's own moves go with it (`Manage` after the Altar's leave: the turn is over).

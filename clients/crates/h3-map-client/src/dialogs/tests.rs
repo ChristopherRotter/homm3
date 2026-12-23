@@ -1,7 +1,11 @@
 //! The hosting's parts that need no window (E27 M5 T1b): the inputs in order, given to the dialog
 //! on the frame, the window's close and redraw play's, nothing after the close.
 
+use std::cell::Cell;
+use std::rc::Rc;
+
 use h3_sdl::Key;
+use h3_ui::message::MessageBox;
 
 use super::*;
 
@@ -388,12 +392,15 @@ fn the_hands_follow_the_mouse_and_either_key_of_a_modifier() {
     assert_eq!(hands.mouse, [9, 9]);
 }
 
-/// A [`Probe`] over a session that says nothing, which keeps why it was shut.
+/// A [`Probe`] over a session that says `kept` alone, which keeps why it was shut and how often a
+/// box told over it closed.
 #[derive(Default)]
 struct Shut {
     probe: Probe,
     why: Vec<String>,
     stays: bool,
+    kept: Rc<Cell<Option<&'static str>>>,
+    taken: usize,
 }
 
 impl Dialog for Shut {
@@ -401,8 +408,20 @@ impl Dialog for Shut {
         self.probe.input(input, now);
     }
 
+    fn tick(&mut self, now: u64) {
+        self.probe.tick(now);
+    }
+
     fn changed(&self) -> bool {
         false
+    }
+
+    fn hides_cursor(&self) -> bool {
+        true
+    }
+
+    fn artifact(&self) -> Option<u32> {
+        Some(7)
     }
 
     fn draw(&mut self, _screen: &mut Screen) -> Result<(), String> {
@@ -420,7 +439,15 @@ impl Dialog for Shut {
 
 impl Attended for Shut {
     fn passed(&mut self, _now: u64) -> Result<Option<&'static str>, String> {
-        Ok(None)
+        Ok(self.kept.take())
+    }
+
+    fn tells(&mut self, _painter: &Painter<'_>) -> Option<Telling> {
+        None
+    }
+
+    fn taken(&mut self) {
+        self.taken += 1;
     }
 
     fn shut(&mut self, why: &str, _now: u64) {
@@ -440,4 +467,79 @@ fn a_frame_that_is_not_drawn_closes_its_dialog_and_not_play() {
         ..Shut::default()
     };
     assert_eq!(undrawn(&mut dialog, "DIBOXBCK.PCX", 7), Closed::Return);
+}
+
+/// A box of an OK alone at (100, 100), its button at (120, 140), 64 by 30.
+const BOX: &str = "place = [100, 100]\n[[items]]\nkind = \"button\"\nid = 30722\n\
+    def = \"iOKAY.def\"\nat = [20, 40]\nsize = [64, 30]\n";
+
+#[test]
+fn a_box_told_over_a_dialog_takes_its_input_and_holds_what_closes_it() {
+    // E24 M6 T9 (design-m8 §8.25, `message_box_proc` 0x4F0944): the dialog stands still under it,
+    // its releases alone its own; the box closes by its OK or its time; the turn come meanwhile
+    // closes the dialog after it.
+    let dialog: h3_ui::ui::Dialog = toml::from_str(BOX).unwrap();
+    let message = MessageBox {
+        dialog,
+        shown: h3_ui::ui::Shown::default(),
+    };
+    let gifts = vec![(6, 500)];
+    let fact = Fact::Sent { from: 0, gifts };
+    let notice = Notice {
+        told: h3_map_view::finds::Told {
+            text: String::new(),
+            pictures: Vec::new(),
+        },
+        ms: Some(15_000),
+    };
+    let event = |event| Input::Event(event, None);
+    let press = |down| Event::Click {
+        down,
+        at: (130, 150),
+    };
+    let mut under = Shut::default();
+    let kept = Rc::clone(&under.kept);
+    let mut over = Over::new(&mut under);
+    over.input(&event(Event::Key(Key::RightButton)), 1);
+    over.tick(1);
+    assert!(over.hides_cursor() && !over.boxed() && over.message().is_none());
+    over.open(&fact, &notice, message.clone(), 2);
+    assert!(over.changed() && over.boxed() && !over.hides_cursor());
+    assert_eq!((over.artifact(), over.due()), (None, Some(15_002)));
+    assert_eq!(over.message(), Some(&message));
+    assert_eq!(over.lines(), [format!("told over it: {fact:?}")]);
+    for input in [
+        Event::KeyUp(Key::RightButton),
+        Event::Key(Key::LeftShift),
+        Event::Key(Key::Space),
+        Event::Pointer(Some((3, 4))),
+        press(true),
+    ] {
+        over.input(&event(input), 3);
+    }
+    over.tick(4);
+    assert_eq!(over.passed(5), Ok(None));
+    assert!(over.message().is_some());
+    over.input(&event(press(false)), 6);
+    assert!(over.message().is_none() && !over.boxed());
+    assert_eq!(over.artifact(), Some(7));
+    // Its own time; the turn begun under it closes the dialog once the box is gone.
+    over.open(&fact, &notice, message.clone(), 10);
+    kept.set(Some("the turn began"));
+    over.tick(15_009);
+    attend(&mut over, 15_009);
+    assert_eq!((over.closed(), over.message()), (None, Some(&message)));
+    over.tick(15_010);
+    assert!(over.message().is_none());
+    attend(&mut over, 15_010);
+    assert_eq!(over.closed(), Some(Closed::Save));
+    assert_eq!((under.taken, under.why), (2, vec!["the turn began".into()]));
+    assert_eq!(under.probe.ticks, [1]);
+    let given = [
+        Event::Key(Key::RightButton),
+        Event::KeyUp(Key::RightButton),
+        Event::Key(Key::LeftShift),
+        Event::Pointer(Some((3, 4))),
+    ];
+    assert_eq!(under.probe.inputs, given.map(event));
 }
