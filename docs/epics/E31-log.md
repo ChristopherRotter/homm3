@@ -5641,6 +5641,9 @@ In the second row each game's mean turn is 1.9 to 3.7 times shorter. The policie
 - **Built:** `town::thieves`' `PlayerKind` and `GuildPlayer::kind`; `wire::game::PlayerKind` and
   `GuildPlayer::kind`, `PROTOCOL_VERSION` 162. The client's line is the map-client lane's
   (`sub2/QUEUE.md` item 13). No state, hash or replay moved.
+- **The map's AI tactic is not the kind** (read after the build; GAM-SET-005's open point closed): the
+  map's byte stays in the header's record, copied and saved but not used, so every computer's kind is
+  drawn. 43 seats in 17 of the installation's maps set one; the addresses are in the rule's source.
 - **The fair player's world is unchanged** (survey §5.2 row 46): another computer's kind stays 0 there
   whatever its guild shows. `computer/` names no kind, but takes its movement bonus (ADV-MOV-014) with
   an enemy hero's points and search (`plan/danger.rs`, `start.rs`: `day_maximum_of`).

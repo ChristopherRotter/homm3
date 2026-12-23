@@ -1689,12 +1689,12 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "original-data"
-  ref        = "Heroes3.exe code reading (survey E10-bonus.md section 1.2 point 1; E31 T5h re-read): new_game_heroes' per-colour loop (0x4C018E to 0x4C042E), for each colour not out: a human (P +0xE2) its kind P +0x34 = 3 (0x4C01D3), a computer random_between(0, 2) (0x4C0214 to 0x4C0223) into P +0x34, then its row from starting_resources_computer 0x6781FC, then the campaign test and the bonus (0x4C0246 on)"
+  ref        = "Heroes3.exe code reading (survey E10-bonus.md section 1.2 point 1; E31 T5h re-read): new_game_heroes' per-colour loop (0x4C018E to 0x4C042E), for each colour not out: a human (P +0xE2) its kind P +0x34 = 3 (0x4C01D3), a computer random_between(0, 2) (0x4C0214 to 0x4C0223) into P +0x34, then its row from starting_resources_computer 0x6781FC, then the campaign test and the bonus (0x4C0246 on). The map's AI tactic never reaches P +0x34 (E31 T7f4): map_player_read stores it in the header's record at +0x4 (0x4C3F59), and only the header's copies (0x457EAA, 0x45CF8C) and the save's header (written 0x4C50B5, read 0x4C5823) were found to touch it there; P +0x34 is written by player_record_reset (0, 0x4B9EAD), by this loop and by the save's load (its own four bytes, 0x4BA3F6), and a restarted scenario draws again"
   confidence = "high"
 
   [[rule.source]]
   kind       = "community"
-  ref        = "HoMM 3 AI behavior - Builder, Warrior and Explorer: 'the AI randomly receives one of three behavioural types', shown in the Thieves' Guild; it adds that the map editor can set the type instead. The map's AI tactic byte (h3m.md, the player record) was not traced into the record's +0x34: the only direct references to game +0x20B04 are 0x4C0193 (the draw's base), 0x4E4B9A and 0x5DE793 (exe grep, E31 T5h), so the engine draws for every computer as 0x4C0214 reads (an open point)"
+  ref        = "HoMM 3 AI behavior - Builder, Warrior and Explorer: 'the AI randomly receives one of three behavioural types', shown in the Thieves' Guild; it adds that the map editor can set the type instead. The editor does write a tactic (h3m.md, the player record; not 0 for 43 of the 744 seats a computer may take, in 17 of the installation's 160 maps), but the game's code does not use it (the reading above), so the engine draws for every computer. VCMI 1.7.5's guild shows the map's (survey E09-tavern.md section 6)"
   url        = "https://heroes3wog.net/homm-3-ai-behavior-builder-warrior-explorer"
   retrieved  = "2026-12-10"
   confidence = "low"
