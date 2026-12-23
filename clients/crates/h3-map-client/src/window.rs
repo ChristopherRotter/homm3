@@ -6414,7 +6414,7 @@ pub(crate) fn reported(
         writes::write(path, text).map_err(|e| format!("{}: {e}", path.display()))?;
     }
     drop(own_window);
-    if let Some(s) = session.as_deref_mut() {
+    if let Some(s) = session {
         s.keep_goals(replay.goals());
     }
     let [scrolls, steps, moves, clicks, hotkeys] = given;
