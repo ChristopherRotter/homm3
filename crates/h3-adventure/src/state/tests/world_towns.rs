@@ -76,6 +76,7 @@ fn garrison_hero(id: u16, owner: PlayerId, pos: Pos, army: Vec<ArmyStack>) -> He
         boat: None,
         max_movement: 1500,
         listed: 0,
+        facing: 0,
     }
 }
 

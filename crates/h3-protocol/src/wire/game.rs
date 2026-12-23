@@ -243,6 +243,10 @@ pub struct MapHero {
     /// Its boat's type when it is in a boat (ADV-FOG-006: public, the original draws the hero's
     /// flag on its boat); never the boat's index, owner or captain.
     pub boat: Option<u8>,
+    /// The way it faces (v163, E24 M8 T10; ADV-MOV-017, MCL-Q58 (a)), in the original's order of
+    /// eight directions from up, clockwise: its last step's, right (2) since it joined the map.
+    /// Every viewer's that sees the hero, as the original draws it for them.
+    pub facing: u8,
     /// Its army and movement points, for its owner only (ADV-FOG-006).
     pub own: Option<OwnMapHero>,
 }

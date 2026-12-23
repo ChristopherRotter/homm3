@@ -675,13 +675,21 @@ pub enum AdventureEvent {
     },
     /// E24 M5 T11b (v104; SRV-Q26 (c)): a hero came into the viewer's sight, told just before
     /// the step, jump or garrison exit that brings it there: what the viewer sees of it, its
-    /// type (none where the game's store holds no details), owner, tile and boat's type.
+    /// type (none where the game's store holds no details), owner, tile and boat's type; since
+    /// v163 (E24 M8 T10) the way it faces there.
     HeroSighted {
         hero: u16,
         hero_type: Option<u16>,
         owner: u8,
         pos: Pos,
         boat: Option<u8>,
+        facing: u8,
+    },
+    /// E24 M8 T10 (v163; ADV-MOV-017): a hero in the viewer's sight turned without a step, toward
+    /// what it visits from beside, before that visit; the way it faces, eight from up, clockwise.
+    HeroTurned {
+        hero: u16,
+        facing: u8,
     },
     // E09 T80a (v118): an Obelisk's visit told to the visitor's team, `first` when it marked it.
     ObeliskVisited {

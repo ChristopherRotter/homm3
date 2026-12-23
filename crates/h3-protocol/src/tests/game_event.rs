@@ -383,12 +383,18 @@ fn adventure_back(e: w::AdventureEvent, alone: Viewers) -> K {
             owner,
             pos,
             boat,
+            facing,
         } => K::HeroSighted {
             hero: id(hero),
             hero_type: hero_type.map(Handle::from_raw),
             owner: PlayerId::new(owner),
             pos: pos_back(pos),
             boat,
+            facing,
+        },
+        A::HeroTurned { hero, facing } => K::HeroTurned {
+            hero: id(hero),
+            facing,
         },
         A::HeroTeleported { hero, from, to } => K::HeroTeleported {
             hero: id(hero),
@@ -2533,6 +2539,7 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             owner: P1,
             pos: next,
             boat: Some(2),
+            facing: 3,
         },
         K::HeroSighted {
             hero,
@@ -2540,7 +2547,10 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             owner: P0,
             pos: at,
             boat: None,
+            facing: 2,
         },
+        // E24 M8 T10 (v163): a turn without a step.
+        K::HeroTurned { hero, facing: 6 },
         // E10 T3b2 (v91): each part of what an ally's visit teaches.
         K::ObjectKnown {
             object_type: ty,

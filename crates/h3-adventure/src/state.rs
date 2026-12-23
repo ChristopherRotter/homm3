@@ -1624,9 +1624,28 @@ pub struct HeroOnMap {
     /// count +0x1). Set by the adventure whenever the hero joins the map (a value a caller gives is
     /// replaced); 0 for a garrison hero.
     pub listed: u32,
+    /// The way it faces on the map (ADV-MOV-017; E24 M8 T10, MCL-Q58 (a)), in the original's order
+    /// of eight directions clockwise from up (its +0x47): [`HERO_FACING`] whenever it joins the map
+    /// (a value a caller gives is replaced), then the direction of its last step, a step toward
+    /// what it visits from beside too. Drawn by every viewer that sees it, read by no rule, so the
+    /// state's hash leaves it out: it follows from the commands as the hashed state does.
+    pub facing: u8,
 }
 
+/// The way a hero faces when it joins the map: right (ADV-MOV-017), 2 in the original's order of
+/// eight directions (`hero_reset` 0x4D883C, `hero_place` 0x4D79A1, `visit_prison` 0x4A40FE).
+pub const HERO_FACING: u8 = 2;
+
 impl HeroOnMap {
+    /// Faces the hero the way of a step from `from` to `to`, its neighbour (else as it faced).
+    // rule: ADV-MOV-017
+    #[inline]
+    fn face(&mut self, from: Pos, to: Pos) {
+        if let Some(direction) = direction(from, to) {
+            self.facing = direction as u8;
+        }
+    }
+
     /// The hero as a side of a battle on the map.
     pub(crate) fn combatant(&self) -> Combatant {
         Combatant {
@@ -2023,6 +2042,7 @@ impl AdventureState {
                 boat: None,
                 max_movement: 0,
                 listed,
+                facing: HERO_FACING,
             },
         );
         Ok(())
@@ -2521,8 +2541,9 @@ impl AdventureState {
     /// step, `lands`, shows it on land, its boat left on the water, ADV-SEA-003, which a viewer of
     /// the land alone is not told, ADV-FOG-008), then its `HeroStepped`, seen by the players that
     /// see the hero on either of its tiles, with the points left after the step to its owner
-    /// alone (MCL-Q39 (a)). The hero's tile and points are its caller's to set.
-    // rule: ADV-FOG-003, ADV-FOG-004, ADV-FOG-005
+    /// alone (MCL-Q39 (a)). The hero faces the step's way first (`hero_move_step` 0x480946). Its
+    /// tile and points are its caller's to set.
+    // rule: ADV-FOG-003, ADV-FOG-004, ADV-FOG-005, ADV-MOV-017
     #[inline]
     pub(crate) fn tell_step<S: Sink>(
         &mut self,
@@ -2533,6 +2554,7 @@ impl AdventureState {
         (points, lands): (u32, bool),
         sink: &mut S,
     ) {
+        self.heroes[index].face(from, to);
         reveal(&mut self.explored[self.map.layer(player)], to, radius);
         let (seen_from, seen_to) = (
             self.viewers(core, player, from),
@@ -2617,6 +2639,10 @@ impl AdventureState {
                 landing,
             } => (visit, guard, landing),
         };
+        // A step toward what is visited from beside is not taken, the hero turned to it.
+        if let Some(&beside) = path.get(walked) {
+            self.turn_to(core, index, beside, sink);
+        }
         // On a guarded tile the guard visits first and the tile's own object waits for it
         // (ADV-MON-006, E08 T103d, decision 279: the original's step tests the guard, 0x48169D,
         // and its walk visits the object after it, 0x4080E9; batch E11's E11-19, E11c's E11-21
@@ -2669,6 +2695,24 @@ impl AdventureState {
         // hero, a boat or a coast too (0x4080E9), and the scenario's tests follow the visit.
         outcome.moments.visit = visit.map(|_| id);
         outcome
+    }
+
+    /// The hero at `index` turned to `beside`, a neighbour of its tile it visits without stepping
+    /// onto it (ADV-MOV-017: the original's step turns the hero before it asks what stands there,
+    /// `hero_move_step` 0x480946): told to the players that see it when it faces another way than
+    /// before ([`AdventureEventKind::HeroTurned`]).
+    // rule: ADV-MOV-017
+    fn turn_to<S: Sink>(&mut self, core: &Ruleset, index: usize, beside: Pos, sink: &mut S) {
+        let hero = &mut self.heroes[index];
+        let before = hero.facing;
+        hero.face(hero.pos, beside);
+        let (id, owner, pos, facing) = (hero.id, hero.owner, hero.pos, hero.facing);
+        if facing != before {
+            sink.emit(AdventureEvent {
+                kind: AdventureEventKind::HeroTurned { hero: id, facing },
+                seen_by: self.viewers(core, owner, pos),
+            });
+        }
     }
 
     /// The monster that guards `pos`, by object index (an added one's too), if one does
@@ -4167,7 +4211,8 @@ impl CanonicalHash for AdventureState {
     /// `merchants.rs`' `hash_merchants`); since v32 the towns' sea points, each player's (`town`'s
     /// `sea.rs`' `hash_town_sea`); since v33 the Obelisks' marks in the flags after the kind marks
     /// and, last, the Grail's place, 0 for none or 1, its tile and whether it lies buried
-    /// (`town`'s `grail.rs`' `hash_grail`); since v34 the static map's quests in the objects'
+    /// (`town`'s `grail.rs`' `hash_grail`); a hero's facing is left out ([`HeroOnMap::facing`]:
+    /// drawn, read by no rule); since v34 the static map's quests in the objects'
     /// contents ([`Holds`]' tag 12) and, last, the quests' block (`quests.rs`' `hash_quests`).
     fn hash_into(&self, h: &mut StateHasher) {
         h.write_u32(ADVENTURE_STATE_HASH_VERSION);

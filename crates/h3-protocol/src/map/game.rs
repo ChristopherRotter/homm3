@@ -1733,6 +1733,7 @@ fn map_hero(h: &HeroView) -> MapHero {
         owner,
         pos: at,
         boat,
+        facing,
         own,
     } = h;
     MapHero {
@@ -1740,6 +1741,7 @@ fn map_hero(h: &HeroView) -> MapHero {
         owner: owner.raw(),
         pos: pos(*at),
         boat: *boat,
+        facing: *facing,
         own: own.as_ref().map(own_map_hero),
     }
 }

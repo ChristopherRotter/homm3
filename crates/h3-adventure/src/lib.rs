@@ -120,11 +120,11 @@ pub use h3_heroes::{ArtifactInstance, HeroReward, PrimarySkill, ScholarGift};
 pub use state::{
     AdventureState, AltarArtifact, AltarOffers, AltarStack, ArtifactSale, ArtifactSaleOffer,
     BACKGROUND_RADIUS, Boat, Cast, CastError, CastFailure, Channels, DaySpells, GateEntry,
-    GlanceAnswer, HeroBonuses, HeroOnMap, HillFortRow, HillFortUpgrade, HirePurchase, MapObject,
-    MarketOffers, MarketPurchase, MarketWindow, MissionView, Monster, MonsterGlance, MovePoints,
-    QuestLogEntry, QuestRecord, QuestState, QuestVisitor, Resolved, Sacrifice, Sacrificed, Sale,
-    SaleOffer, StaticMap, StaticTile, StockEntry, TradeOffer, VisitMarks, Visits, WalkPlan, Weekly,
-    WhirlpoolTile, WorldShown, hire_price,
+    GlanceAnswer, HERO_FACING, HeroBonuses, HeroOnMap, HillFortRow, HillFortUpgrade, HirePurchase,
+    MapObject, MarketOffers, MarketPurchase, MarketWindow, MissionView, Monster, MonsterGlance,
+    MovePoints, QuestLogEntry, QuestRecord, QuestState, QuestVisitor, Resolved, Sacrifice,
+    Sacrificed, Sale, SaleOffer, StaticMap, StaticTile, StockEntry, TradeOffer, VisitMarks, Visits,
+    WalkPlan, Weekly, WhirlpoolTile, WorldShown, hire_price,
 };
 pub use state::{FlatObject, SightKind, WorldGround, WorldSight, WorldView};
 pub use town::{TavernVisit, TownHeroError, TownHeroMove, TownReveal};

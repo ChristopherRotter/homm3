@@ -2844,6 +2844,7 @@ fn the_fold_adds_a_hero_come_into_sight_in_id_order() {
             owner: 2,
             pos,
             boat: Some(1),
+            facing: 5,
         })
     };
     let step = |hero, from, to| {
@@ -2870,16 +2871,18 @@ fn the_fold_adds_a_hero_come_into_sight_in_id_order() {
             step(6, at(3, 3), at(3, 4)),
         ],
     );
-    let seen = |id, pos| MapHero {
+    // Facing as it came into sight, then its step's way, down (v163).
+    let seen = |id, pos, facing| MapHero {
         id,
         owner: 2,
         pos,
         boat: Some(1),
+        facing,
         own: None,
     };
     let mut heroes = before.adventure.heroes.clone();
-    heroes.insert(2, seen(6, at(3, 4)));
-    heroes.push(seen(12, at(4, 4)));
+    heroes.insert(2, seen(6, at(3, 4), 4));
+    heroes.push(seen(12, at(4, 4), 5));
     assert_eq!(v.adventure.heroes, heroes);
     let mut info = before.heroes.clone();
     let place = info.partition_point(|info| info.id < 6);
@@ -3269,6 +3272,7 @@ fn a_reveal_puts_what_the_viewer_newly_sees_in_its_place() {
         owner: 1,
         pos: at(x, 0),
         boat: Some(0),
+        facing: 1,
         own: None,
     };
     let info = |id, hero_type| HeroInfo {

@@ -204,6 +204,8 @@ fn a_hire_places_the_slots_hero_on_the_entrance_with_its_away_record() {
         max_movement: away.max_movement,
         // E08 T141a: last in red's list (GAM-HER-003).
         listed: game.adventure().hero(id).map_or(0, |hero| hero.listed),
+        // ADV-MOV-017: it joins the map facing right.
+        facing: h3_adventure::HERO_FACING,
     };
     assert_eq!(game.adventure().hero(id), Some(&placed));
     assert_eq!(game.adventure().hero_list(RED).last(), Some(&id));

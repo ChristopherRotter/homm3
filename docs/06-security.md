@@ -44,7 +44,7 @@ The list the adventure epic owns (ADR-0016 points 5 and 6, ADR-0017 point 5); `h
 - **Its own:** its explored tiles and their fringe (the hidden tiles touching an explored one, ADV-FOG-005), and its heroes in full: tile, army and its formation, movement points left, and their details (experience, primary and secondary skills, artifacts, spells, spell points; GAM-HER-001, E08 T18b).
 - **Explored tiles** show their current content (ADV-FOG-004): terrain, road, river, what objects cover there (blocked and visitable tiles), and the heroes standing there.
 - **The fringe** shows terrain, roads and rivers. Under `ADV-QUIRK-1` (the `faithful` profile) it also shows what objects cover there and the heroes standing there: an object's appearance is public there while its contents stay hidden (increment 1's objects have none; contents come with increment 2's objects). A wandering monster shows on the fringe in either profile (E08 decision 40): it guards the explored tiles beside it, so the viewer's legal moves (the reachable tiles, the points left) would reveal it anyway.
-- **Another player's hero**, where the viewer sees its tile: its tile, owner, identity and hero type (and so its class, as the original's portrait; E08 T18b), never its army, movement points or details (ADV-FOG-006; what the original's right-click view shows comes with the battle seam), but a garrison hero's army as its town's garrison at the viewer's level (TWN-VEW-002).
+- **Another player's hero**, where the viewer sees its tile: its tile, owner, identity and hero type (and so its class, as the original's portrait; E08 T18b), never its army, movement points or details (ADV-FOG-006; what the original's right-click view shows comes with the battle seam), but a garrison hero's army as its town's garrison at the viewer's level (TWN-VEW-002). Its facing (its last step's way, a turn toward what it visits from beside told as `HeroTurned`; ADV-MOV-017, E24 M8 T10, protocol v163) goes to every viewer of its tile, one that did not see that step too: the original's machines draw every hero in view by it, so nothing its screen does not show; it names no tile the hero came from.
 - **Events:** a hero's step is told to its owner and to the players who see the hero on the tile it leaves or enters, so the viewer learns of a move only where it can see it; a viewer that sees the hero on one of the two tiles is told that tile only. A projected event names the viewer alone, since the full set of its viewers would tell which tiles other players explored. A move is refused onto an unexplored tile before anything else about that tile is checked (ADV-MOV-008), so a rejection says nothing about a hidden tile.
 - **Never:** any other tile, other players' explored tiles, the master seed, the streams, the state hash. A viewer that is not a player of the game sees the public facts and no tile.
 
@@ -242,7 +242,9 @@ hygiene and told-views properties check it with growth, recruits and garrison he
   `StackChanged` to the owner and the upper bar's change to the town's viewers at their level; the
   hero moves as heroes leaving and entering the map, by name (`GarrisonEntered`, `GarrisonLeft`)
   only to the viewers that see the town's garrison hero (its view's level 3: the owner's team,
-  Visions within reach; E09 T31), and the town's change to its viewers.
+  Visions within reach; E09 T31), and the town's change to its viewers. A hero that comes out is
+  first told to every viewer of the entrance but its owner as any hero come into sight
+  (`HeroSighted`: what the map shows of it; an ally too since E24 M8 T10).
 
 ### The Tavern and the Thieves' Guild (E09 increment 4)
 

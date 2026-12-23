@@ -894,12 +894,19 @@ fn adventure(kind: AdventureEventKind) -> AdventureEvent {
             owner,
             pos: p,
             boat,
+            facing,
         } => AdventureEvent::HeroSighted {
             hero: hero.raw(),
             hero_type: hero_type.map(|ty| ty.raw()),
             owner: owner.raw(),
             pos: pos(p),
             boat,
+            facing,
+        },
+        // E24 M8 T10 (v163; MCL-Q58 (a)): a turn toward what it visits from beside.
+        K::HeroTurned { hero, facing } => AdventureEvent::HeroTurned {
+            hero: hero.raw(),
+            facing,
         },
         K::HeroTeleported {
             hero,

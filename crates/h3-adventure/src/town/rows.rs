@@ -274,8 +274,8 @@ impl AdventureState {
     ///   ([`TownHeroError::EntranceHeld`]), `most` heroes of the player's on the map already
     ///   ([`TownHeroError::TooManyHeroes`]), an army without a stack ([`TownHeroError::EmptyArmy`]:
     ///   T-5's case only). Told to its owner and the viewers of the tile
-    ///   ([`AdventureEventKind::GarrisonLeft`]; as a hero's entering the map but by name), those
-    ///   not told it by name first told what they see of the hero
+    ///   ([`AdventureEventKind::GarrisonLeft`]; as a hero's entering the map but by name), all but
+    ///   the owner first told what they see of the hero
     ///   ([`AdventureEventKind::HeroSighted`], its type from `store`, the game's store of hero
     ///   details; E24 M5 T11b).
     /// - [`TownHeroMove::Swap`] (TWN-ROW-004; `town_swap_heroes` 0x5BE450): the player's visitor
@@ -422,7 +422,8 @@ impl AdventureState {
         let id = hero.id;
         arrive(heroes, hero, entrance);
         let named = named.intersection(seen_by);
-        self.sighted_out(store, (id, entrance), seen_by.difference(named), sink);
+        let owner = Viewers::NONE.with(player);
+        self.sighted_out(store, (id, entrance), seen_by.difference(owner), sink);
         sink.emit(AdventureEvent {
             kind: AdventureEventKind::GarrisonLeft {
                 hero: id,
@@ -434,10 +435,11 @@ impl AdventureState {
         });
     }
 
-    /// Tells `newly`, the viewers of the entrance not told a garrison exit by name, what every
-    /// viewer sees of the hero `hero` come out onto it ([`AdventureEventKind::HeroSighted`]; E24 M5
-    /// T11b, SRV-Q26 (c)), just before its [`AdventureEventKind::GarrisonLeft`], which they are
-    /// told as a hero coming into sight there; nothing when none is.
+    /// Tells `newly`, the viewers of the entrance but the hero's owner, what every viewer sees of
+    /// the hero `hero` come out onto it ([`AdventureEventKind::HeroSighted`]; E24 M5 T11b, SRV-Q26
+    /// (c); since E24 M8 T10 an ally told the exit by name too: the garrison showed it no hero of
+    /// the map's), just before its [`AdventureEventKind::GarrisonLeft`], which those not told by
+    /// name are told as a hero coming into sight there; nothing when there is none.
     fn sighted_out<S: Sink>(
         &self,
         store: &[Arc<HeroDetails>],
@@ -491,7 +493,8 @@ impl AdventureState {
             },
             seen_by,
         });
-        self.sighted_out(store, (held, entrance), seen_by.difference(named), sink);
+        let owner = Viewers::NONE.with(player);
+        self.sighted_out(store, (held, entrance), seen_by.difference(owner), sink);
         sink.emit(AdventureEvent {
             kind: AdventureEventKind::GarrisonLeft {
                 hero: held,
@@ -617,11 +620,13 @@ fn take(block: &mut Option<Arc<TownHeroes>>, town: TownId) -> HeroOnMap {
 }
 
 /// Puts `hero` onto the map at `entrance`, on land, among `heroes` in id order; since E08 T141a
-/// last in its owner's list (GAM-HER-003: the original's `hero_place` 0x4D7900 appends it).
+/// last in its owner's list (GAM-HER-003: the original's `hero_place` 0x4D7900 appends it), facing
+/// right (ADV-MOV-017: its 0x4D79A1).
 pub(super) fn arrive(heroes: &mut Vec<HeroOnMap>, mut hero: HeroOnMap, entrance: Pos) {
     hero.pos = entrance;
     hero.boat = None;
     hero.listed = crate::state::next_listed(heroes, hero.owner);
+    hero.facing = crate::state::HERO_FACING;
     let at = heroes.partition_point(|on| on.id < hero.id);
     heroes.insert(at, hero);
 }

@@ -207,6 +207,7 @@ fn hero_back(h: &MapHero) -> HeroView {
         owner: PlayerId::new(h.owner),
         pos: pos_back(h.pos),
         boat: h.boat,
+        facing: h.facing,
         own: h.own.as_ref().map(own_back),
     }
 }
@@ -522,6 +523,7 @@ fn every_part() -> AdventureObservation {
                 owner: PlayerId::new(1),
                 pos: p(2, 1, 0),
                 boat: None,
+                facing: 2,
                 own: Some(OwnHeroView {
                     army: stacks(3),
                     movement: 1500,
@@ -568,6 +570,7 @@ fn every_part() -> AdventureObservation {
                 owner: PlayerId::new(1),
                 pos: p(0, 1, 0),
                 boat: Some(2),
+                facing: 5,
                 own: Some(OwnHeroView {
                     army: Vec::new(),
                     movement: 0,
@@ -586,6 +589,7 @@ fn every_part() -> AdventureObservation {
                 owner: PlayerId::new(0),
                 pos: p(1, 0, 0),
                 boat: None,
+                facing: 7,
                 own: None,
             },
         ],

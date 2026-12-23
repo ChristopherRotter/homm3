@@ -93,6 +93,8 @@ fn hired(id: u16) -> HeroOnMap {
         boat: None,
         max_movement: 1500,
         listed: 0,
+        // A value a caller gives is replaced (ADV-MOV-017).
+        facing: 7,
     }
 }
 
@@ -140,8 +142,10 @@ fn a_hired_hero_stands_on_the_entrance_as_the_visitor_with_its_away_record() {
     let ids: Vec<u16> = state.heroes().iter().map(|h| h.id.raw()).collect();
     assert_eq!(ids, [1, 2, 3, 4]);
     // E08 T141a: last in red's list (GAM-HER-003), after its heroes 1 and 4.
+    // ADV-MOV-017: facing right.
     let listed = HeroOnMap {
         listed: 2,
+        facing: 2,
         ..hired(2)
     };
     assert_eq!(state.hero(HeroId::new(2)), Some(&listed));
