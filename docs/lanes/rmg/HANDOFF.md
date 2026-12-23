@@ -12,10 +12,13 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   size and the ruleset; decisions 18, 19, 22, 23, 25) is closed. The custom maps are as fair as the original's, not
   fairer: that is increments 6 and 5.
 - **Increment 6** (the fairest of several finished maps, `sod:fair`; the islands' seas; decisions 21 and 26) is closed: custom
-  maps are fairer than the original's (two players 13 for 23, 0 is fair; `sod:fair` 6).
+  maps are fairer than the original's by our own measure (two players 13 for 23, 0 is fair; `sod:fair` 6). Whether games
+  between computer players bear that out is increment 7's question; its pilot has not shown it.
 - **Next:** **increment 5** (the obstacles, decision 24) on `e30/thicket`: its review's findings are mended but for one way round a guard
   (2 of 619 maps), its presets by map size are proposed; then **increment 7**, whose prerequisites are there, refined with
-  the user: a pilot of games and a draft of the criteria are being made on `e30/verdict` (`E30-log-verdict.md`).
+  the user. Its pilot (5 716 games, `h3 rmg games`, `e30/verdict`, `E30-log-verdict.md`): the measure foretells the
+  winner weakly (rank correlation +0.14), and the lower colour's start wins 55 to 60 % of the games by every generator,
+  which the measure does not see. The cause is being sought (T7b) before the criteria are set.
 - **The E30 branches on GitHub** (backups without pull requests; the user allowed all of `e30/*`, 2026-12-22), each with its
   record `docs/epics/E30-log-<name>.md`: `borders`, `optimisers`, `look`, `balance`, `research` (increments 3 and 4's
   research), `obstacles`, `objects`, `joined`, `joined-fill`, `joined-flood` (the prototypes of increments 5 and 6, one lab in
