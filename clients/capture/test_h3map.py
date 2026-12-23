@@ -625,9 +625,11 @@ class ThievesStills(unittest.TestCase):
                       {"right": True}, {"press_opens": "hire"},
                       {"press": [1, 1], "press_opens": "hire"},
                       {"press": [300, 404], "right": True, "pointer": [1, 1]},
-                      {"hovers": [[800, 10]]}):
+                      {"hovers": [[800, 10]]}, {"engine_seed": -1}, {"engine_seed": "1"},
+                      {"drawn_rows": [9]}, {"drawn_rows": [True]}):
             with self.assertRaises(ValueError, msg=wrong):
                 h3map.check_thieves_entry({**den, **wrong})
+        h3map.check_thieves_entry({**den, "engine_seed": 811, "drawn_rows": [2]})
         with self.assertRaises(ValueError):
             h3map.check_thieves_entry({**tavern, "step": "left"})
         with self.assertRaises(ValueError):

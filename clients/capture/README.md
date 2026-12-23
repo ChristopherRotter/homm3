@@ -2274,11 +2274,15 @@ its items `over`, the pointer). The digest against the entry's: `ok`, `CHANGED`,
 recorded or new the live part is kept as `map/town/kept/thieves-<id>.toml`. A new still is
 recorded twice, the second run `ok` (the first run's digest written into the set by hand). Ours
 draws each since T6b3 (design §7.43): `h3-map-view thieves map/town/kept/thieves-<id>.toml --out
-<png>` takes the guild's facts from the kept part (the places, the players, the parts, the level by
-the rows shown, the resource bar's amounts and date; a map Tavern's still the engine's guild since
-E24 M6 T6c2b: its situation begun by the engine, Red's hero stepped onto the Tavern, the engine's
-answer to `GameQuery::ThievesGuild` made facts as play makes them, its level, columns and places
-checked against the kept part's), plays the hovers and the right press (no
+<png>` takes the engine's guild (every still's since E24 M7 T9, design §7.104; the map Tavern's since
+E24 M6 T6c2b): its situation begun by the engine as the original's single game (`creature::single`:
+Red the one human, every seat the gold bonus) under the still's `engine_seed`, Red's hero stepped onto
+the Den (its events' guild) or the map Tavern, or its town's Tavern, the engine's answer to
+`GameQuery::ThievesGuild`, made facts as play makes them; the level, the columns (hero, skills, kind,
+creature) and the places must be the kept part's (the resource bar's amounts and date its items').
+`engine_seed` is searched from 1 upward for the original's draws (each computer's kind, the order of
+the gold); `drawn_rows` names the rows no search repeats, their places the kept part's (`den-eight`'s
+gold). It plays the hovers and the right press (no
 hover after it: the harness moves the pointer with the button held), opens what the press shows
 (a skill's description held; the own best hero's screen and best creature's dialog from the
 situation begun by the engine, the hero's experience the kept screen's), checks the window's items

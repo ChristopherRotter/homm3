@@ -650,6 +650,12 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   agree are the still. Not always one in ten: `tavern-4` came back `CHANGED` twice in a row at
   T6b3 (the same other draw both times). Ours draws a still from its kept part, so a still kept
   stands; only its pixels are then not local (`drawn`'s pixel count names no box).
+- **An engine game begun from a situation seats every colour a human** (M7 T9, design-m7 §7.104): a
+  map's import makes a seat human wherever a human may play, where the original's recorded single
+  game has Red alone. What reads the seat then differs: the Thieves' Guild's kinds, a computer's
+  starting row and bonus. `creature::single` in `begin_with`'s setup makes it the original's; it
+  moves the setup's stream, so not where the harness wrote the engine's draws (a Tavern's offers,
+  the Merchants' stock) from a game without it.
 - **A right press's pointer moves with the button held** (M7 T6b3, design-m7 §7.43): the
   harness's `right = true` releases the button after the dump, so the pointer's move to `pointer`
   runs no hover in the original, whatever the press opened (`thieves-den-four-other` keeps Blue's

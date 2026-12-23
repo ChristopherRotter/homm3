@@ -6,9 +6,9 @@
 //!
 //! - **The facts** ([`facts`]): the guild the visit's events told (`ThievesGuildSeen` and its
 //!   parts, `h3_map_view::engine::visits::thieves`: the level, the rows' places, the players in the
-//!   game and each one's best hero and best creature), the players' colours and human marks, the
-//!   heroes' looks (MCL-Q309 (b)) and the viewer's colour from the engine's view; the kingdom
-//!   bar's amounts and date the view's (`crate::town_play::kingdom_bar`). A Tavern's guild (the
+//!   game and each one's kind, best hero and best creature), the players' colours, the heroes'
+//!   looks (MCL-Q309 (b)) and the viewer's colour from the engine's view; the kingdom bar's
+//!   amounts and date the view's (`crate::town_play::kingdom_bar`). A Tavern's guild (the
 //!   session's `GameQuery::ThievesGuild` at the viewer's tavern count, asked as the hall's offer)
 //!   opens the same window ([`Hosted::open`]) once M6 hosts the tavern dialog (its button 11).
 //! - **Input** (the window's, in the frame's coordinates): the pointer's moves hover
@@ -40,8 +40,8 @@ use h3_map_view::layout::AdventureLayout;
 use h3_map_view::panels;
 use h3_map_view::tables::ViewArt;
 use h3_map_view::town::panel::TownLayout;
-use h3_map_view::town::thieves::{self, Column, Facts, Hero, Shows, Tactic, Thieves};
-use h3_protocol::wire::game::{ArmyStack, GameManifest, GameObservation, ThievesGuild};
+use h3_map_view::town::thieves::{self, Column, Facts, Hero, Shows, Thieves};
+use h3_protocol::wire::game::{ArmyStack, GameManifest, GameObservation, PlayerKind, ThievesGuild};
 use h3_render::Bugs;
 use h3_render::screen::Screen;
 use h3_sdl::{Event, Key};
@@ -103,9 +103,10 @@ fn original(fixed: &Fixed<'_>, handle: u16) -> Option<u16> {
 }
 
 /// The window's facts of `guild` in `view` (the module's documentation): the columns, the players
-/// the guild shows in colour order (each its colour and human mark the view's), each its best hero
-/// by its look (`small` the small portraits; its own where the guild names it, MCL-Q309 (b)) and
-/// skills, its tactic line (MCL-Q310 (a)) and its best creature's original number (`original`);
+/// the guild shows in colour order (each its colour the view's), each its best hero by its look
+/// (`small` the small portraits; its own where the guild names it, MCL-Q309 (b)) and skills, its
+/// kind as the guild tells it (MCL-Q310; never the seat's human flag: a colour handed over keeps
+/// the kind it was built with) and its best creature's original number (`original`);
 /// each row's places by column; the level the guild's; the viewer the view's colour. Beside them each column's best
 /// hero's type (the own column's right press finds the hero by it).
 ///
@@ -125,13 +126,12 @@ pub(crate) fn facts(
     };
     let mut order = Vec::new();
     for (k, &id) in guild.of.iter().enumerate() {
-        let p = player(id)?;
-        order.push((p.colour, k, p.human));
+        order.push((player(id)?.colour, k));
     }
     order.sort_unstable();
     let mut columns = Vec::new();
     let mut types = Vec::new();
-    for &(colour, k, human) in &order {
+    for &(colour, k) in &order {
         let shown = guild
             .players
             .get(k)
@@ -153,14 +153,14 @@ pub(crate) fn facts(
         columns.push(Column {
             colour,
             hero,
-            tactic: Tactic::of(human),
+            kind: shown.kind,
             creature: shown.creature.and_then(original),
         });
     }
     let rows = (guild.rows.iter())
         .map(|r| {
             (order.iter())
-                .map(|&(_, k, _)| r.places.get(k).copied().unwrap_or(u8::MAX))
+                .map(|&(_, k)| r.places.get(k).copied().unwrap_or(u8::MAX))
                 .collect()
         })
         .collect();
@@ -171,6 +171,19 @@ pub(crate) fn facts(
         rows,
     };
     Ok((facts, types))
+}
+
+/// Play's report's line of an opened `guild`: its level, its columns, from level 3 each player's
+/// kind (E24 M7 T9).
+fn opened_line(guild: &ThievesGuild) -> String {
+    let kinds: Vec<PlayerKind> = guild.players.iter().filter_map(|p| p.kind).collect();
+    let (level, columns) = (guild.level, guild.of.len());
+    let line = format!("the Thieves' Guild opened at level {level}: {columns} columns");
+    if kinds.is_empty() {
+        line
+    } else {
+        format!("{line}, {kinds:?}")
+    }
 }
 
 /// The own best creature `number`'s first stack in the original's order (`thieves_guild_fill`):
@@ -301,11 +314,7 @@ impl<'a> Guild<'a> {
             mouse: [0, 0],
             changed: true,
             closed: false,
-            lines: vec![format!(
-                "the Thieves' Guild opened at level {}: {} columns",
-                guild.level,
-                guild.of.len()
-            )],
+            lines: vec![opened_line(guild)],
             samples: Samples::default(),
         };
         let draws = opened.draws();
@@ -586,5 +595,80 @@ impl Dialog for Hosted<'_, '_> {
 
     fn closed(&self) -> Option<Closed> {
         self.guild.closed().then_some(Closed::Return)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use h3_contracts::PlayerId;
+    use h3_protocol::map::game::answer;
+    use h3_protocol::wire::game::{GameAnswer, GameQuery, GuildPlayer};
+
+    use super::*;
+    use crate::creature::{begin_with, single};
+    use crate::files;
+
+    #[test]
+    fn each_line_names_the_kind_the_engine_drew() {
+        // MCL-Q310 (E24 M7 T9, design-m7 §7.104): the stills' `tavern-3` as a single game, its
+        // guild at level 3: Red a human, Blue's and Green's kinds the build's draws, each of the
+        // three met, named by the guild alone: a computer's seat taken over keeps its line.
+        let map = files::default_map();
+        let tables = files::load_tables(&map).unwrap();
+        let small = &tables.map.lists.portraits;
+        let path = map.join("town/situations/thieves-tavern-3.toml");
+        let places = (files::default_install(), files::default_packs());
+        let named = [
+            PlayerKind::Warrior,
+            PlayerKind::Builder,
+            PlayerKind::Explorer,
+            PlayerKind::Human,
+        ];
+        let mut met = [false; 3];
+        for seed in 1..=8 {
+            let begun = begin_with(&path, (&places.0, &places.1), (0, seed), &|setup, _| {
+                single(setup);
+            })
+            .unwrap();
+            let red = PlayerId::new(0);
+            let asked = answer(&begun.state, &begun.rules, red, GameQuery::ThievesGuild);
+            let GameAnswer::ThievesGuild { guild: Some(guild) } = asked else {
+                panic!("no guild: {asked:?}");
+            };
+            let drawn = [0, 1, 2].map(|p| begun.state.adventure().kind(PlayerId::new(p)).unwrap());
+            assert_eq!(drawn[0], 3);
+            let mut view = begun.view;
+            for taken_over in [false, true] {
+                view.players[1].human = taken_over;
+                let texts = Catalogue { packs: Vec::new() };
+                let (facts, _) = facts(&guild, &view, (small, &texts), &|_| None).unwrap();
+                let kinds: Vec<_> = facts.columns.iter().map(|c| c.kind).collect();
+                let told = drawn.map(|k| Some(named[usize::from(k)]));
+                assert_eq!((facts.level, kinds), (3, told.to_vec()));
+            }
+            for k in &drawn[1..] {
+                met[usize::from(*k)] = true;
+            }
+        }
+        assert_eq!(met, [true; 3]);
+    }
+
+    #[test]
+    fn the_report_names_the_kinds() {
+        let mut guild = ThievesGuild::at(2);
+        guild.of = vec![0, 1];
+        let shown = |kind| GuildPlayer {
+            hero: None,
+            kind,
+            creature: None,
+        };
+        guild.players = vec![shown(None), shown(None)];
+        let line = "the Thieves' Guild opened at level 2: 2 columns";
+        assert_eq!(opened_line(&guild), line);
+        guild.level = 3;
+        let kinds = [PlayerKind::Human, PlayerKind::Explorer];
+        guild.players = kinds.map(|kind| shown(Some(kind))).to_vec();
+        let line = "the Thieves' Guild opened at level 3: 2 columns, [Human, Explorer]";
+        assert_eq!(opened_line(&guild), line);
     }
 }
