@@ -544,6 +544,8 @@ LEVEL_UP_MARKS = (0x7DC, 0x7DD, 0x7802)
 # §5.8): on the map the cast's opening (adventure_cast_open 0x41C2F0) runs it modal, and its
 # answer stays in the window manager's +0x38 (the spell, 0x7801 for none) until the next modal.
 SPELL_BOOK_VTABLE, MODAL_ANSWER = 0x641DCC, 0x38
+# E24 M6 T9 (design-m6 §6.58): the option Animate SpellBook, which setup.sh's registry has 0.
+ANIMATE_SPELLBOOK = 0x698788
 # E08 T139a (batch E15; docs/rules/surveys/E08-spells.md §8.2): the places' spells of the book's page
 # (spell_book_proc 0x59D040: place k's spell at the dialog's +0x7C + 4k, -1 an empty place;
 # observed under Wine). The target dialogs of Dimension Door (door_target_create 0x4916F0, its
@@ -579,6 +581,15 @@ SHIPYARD_VTABLE, SHIPYARD_DIALOG, SHIPYARD_BOAT, DEF_FRAME = 0x643908, 0x6AA9B0,
 # to 24).
 UNIVERSITY_DIALOG, UNIVERSITIES, UNIVERSITY_SIZE = 0x643BD8, 0x4E3CC, 16
 DOORS_CAST, FLY_LEVEL, WATER_WALK_LEVEL = 0x10D, 0x112, 0x116
+# E24 M6 T9 (design-m6 §6.58): the day's Disguise's and Visions' levels (i32 +0x10E, +0x129: -1 not
+# cast; hero_visions_level 0x4E5DE0), and the popups a right press on the map holds: a wandering
+# monster's (monster_quick_view_create 0x52F8C0, its vtable 0x6406CC: a portrait, a line and under
+# Visions its answer's) and a hero's (hero_displayed_army 0x52EAD0, 0x6406A8: at level 2 the attack's
+# item 2003, its stacks' pictures cprsmall.def at the creature + 2).
+DISGUISE_LEVEL, VISIONS_LEVEL = 0x10E, 0x129
+MONSTER_POPUP_VTABLE, HERO_POPUP_VTABLE = 0x6406CC, 0x6406A8
+POPUP_VTABLES = {MONSTER_POPUP_VTABLE: "monster", HERO_POPUP_VTABLE: "hero"}
+POPUP_SKILL, POPUP_STACK, POPUP_FIRST_FRAME = 2003, "cprsmall.def", 2
 MOVE_HERO, NEXT_HERO, QUEST_LOG = 7, 11, 5
 # A path arrow's frame: 0 none, 1 to 25 a move today (green), 26 to 50 a later one (red).
 GREEN_FRAMES = range(1, 26)
@@ -1994,11 +2005,11 @@ class Mem:
         (`spell_book`), since E24 M6 T5e under a cast's target dialog (TARGET_VTABLES: an 800 x
         600 dialog of one area, no box) and Town Portal's town list (TOWN_GATE_VTABLE: `town_gate`,
         its rows' texts no box's), since E24 M6 T6a under a Shipyard's boat dialog (SHIPYARD_VTABLE:
-        `shipyard`)."""
+        `shipyard`), since E24 M6 T9 under a popup held on the map (POPUP_VTABLES: `popup`)."""
         shown = self.dialog()
         if (shown is None or shown["at"] == self.manager_field(ADVENTURE_DIALOG)
                 or shown["vtable"] in (LEVEL_UP_VTABLE, SPELL_BOOK_VTABLE, TOWN_GATE_VTABLE,
-                                       SHIPYARD_VTABLE, *TARGET_VTABLES)):
+                                       SHIPYARD_VTABLE, *TARGET_VTABLES, *POPUP_VTABLES)):
             return None
         items = self.dialog_items()
         return {"box": shown["box"],
@@ -2012,6 +2023,26 @@ class Mem:
                 "chosen": self.i32(MESSAGE_BOX_CHOSEN),
                 "marks": [[i["id"], *i["box"], i["state"]] for i in items
                           if i["id"] in BOX_BUTTONS]}
+
+    def popup(self):
+        """The popup a right press on the map holds (E24 M6 T9, design-m6 §6.58), None for none: whose
+        (`of`: `monster` or `hero`), the view's `cell` under the mouse, its box, its texts from the
+        top down, its items' ids and the stacks' creatures it shows (a hero's, in order)."""
+        shown = self.dialog()
+        if shown is None or shown["vtable"] not in POPUP_VTABLES:
+            return None
+        # The dialog's list has them last added first: from the top down, the stacks' places' order.
+        items = sorted(self.dialog_items(shown), key=lambda i: (i["box"][1], i["box"][0]))
+        stacks = [i["frame"] - POPUP_FIRST_FRAME for i in items
+                  if i["vtable"] == PICTURE_VTABLE and i["def"]
+                  and self.c_string(i["def"] + DEF_NAME, 13).lower() == POPUP_STACK]
+        return {"of": POPUP_VTABLES[shown["vtable"]], "cell": list(self.view_cell()),
+                "box": shown["box"], "ids": [i["id"] for i in items], "stacks": stacks,
+                # A hero's morale and luck as drawn (its DEFs' frames less 3).
+                "bonuses": [i["frame"] - 3 for i in items
+                            if i["id"] in (STATUS_MORALE, STATUS_LUCK)],
+                "texts": [i["text"] for i in items
+                          if i["vtable"] == TEXT_VTABLE and i["text"] is not None]}
 
     def spell_book(self):
         """Whether the spell book's dialog is on top (E24 M4 T2d3, design §5.8: a map sequence's

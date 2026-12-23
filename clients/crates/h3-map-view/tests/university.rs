@@ -376,10 +376,17 @@ fn its_buttons_and_its_box_s_give_their_press_samples_a_disabled_buy_none() {
     assert!(open.sounds().is_empty());
     let child = university::child(&open, &kit, &opening);
     open.give(child);
+    // Closed by its key with the mouse left over another item: the line as before it, until the
+    // mouse moves there (recorded: `refused-enter`).
+    let line = open.dialog.status().to_owned();
+    open.moved(at([60, 240]));
     open.key(scan(RETURN), "Return");
     assert_eq!(open.sounds(), sample());
     open.key_up("Return");
     assert!(open.child().is_none() && open.sounds().is_empty());
+    assert_eq!(open.dialog.status(), line);
+    assert!(open.moved(at([60, 240])));
+    assert_ne!(open.dialog.status(), line);
     let Answer::Open(opening) = open.right_press(at([230, 330])) else {
         panic!("OK's popup")
     };

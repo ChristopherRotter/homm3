@@ -13,7 +13,7 @@ use super::shipyards::sailing;
 use super::turns::laid;
 
 /// `seat-clock`'s clock running from 0, its expiry's box laid out, the host's if `hosted`.
-fn clock(hosted: bool) -> TurnClock {
+pub(super) fn clock(hosted: bool) -> TurnClock {
     let (start, ..) = seated("seat-clock");
     TurnClock {
         running: true,
