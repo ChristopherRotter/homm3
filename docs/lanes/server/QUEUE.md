@@ -18,16 +18,16 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
 ## Inbox
 
 - 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-facts`, `cross-lane` with the user's
-  consent of 2026-12-22; **changed in your paths, for your review; nothing to do**): protocol **v165**, at first no
+  consent of 2026-12-22; **changed in your paths, for your review; nothing to do**): protocol **v166**, at first no
   new message: `OwnMapHero::can_move` and `AdventureEvent::MovementChanged::can_move` (ADV-MOV-018,
   folded with the points, in the fold gate's part "movement"), `Player::faction` (the viewer's own
   alone, TWN-SET-001; no event changes it) and `HeroFacts::alliance` (told with the facts: its owner,
   and an open meeting's player for its ally's hero, GAM-TEM-003). `docs/06-security.md` on
-  `shared/e24-m6-t9-facts`. Since the second pull request (`map-client/e24-m6-t9-second`) v165 has one message
+  `shared/e24-m6-t9-facts`. Since the second pull request (`map-client/e24-m6-t9-second`) v166 has one message
   each way, both named `TradeHeld` (GAM-TEM-005): what a trade's acting player holds on its cursor, told to the
   other alone, as `Say` and `SeatAway` without a number, a record or an entry (`session/game/held.rs`; the host
   calls `GameSession::tell_held` after each step beside `tell_presence`, `whole.rs`).
-  Also in v165, your two inbox requests of T6g and R5-3 built by us: `wire::game::WorldMark` (the world view's
+  Also in v166, your two inbox requests of T6g and R5-3 built by us: `wire::game::WorldMark` (the world view's
   minimap's tiles and owners, not the objects' masks) and `Rumour::Map { index, text }` (`MapTexts::rumours`); then
   `GameEvent::MeetingTaught` (the visitor's owner alone) and `GameQuery::Book`'s `moved` (places checked and bounded).
 - 2026-12-23 (`map-client-sub1`, E24 M6 T9; **a fact for the wire, `MCL-STUB-148`**): `StartBonus::Artifact` does not
@@ -35,6 +35,9 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
   the combination that artifact completed (`new_game_heroes` 0x4C03AC; design-m6 §6.48). Told to its owner alone
   (`docs/06-security.md`: the amounts are not told to the others), the map client asks the host as it does in a
   single game.
+- 2026-12-23 (the map client lane, E24 M8, `map-client/e24-m8-last-ally`, `cross-lane`; **for your review, nothing to
+  do**): MCL-Q195 (a): `Town::buildings` and `GameQuery::TownScreen` now go to the town's owner's whole team, on
+  any turn; no message or encoding changed, so no new version (who is told changed alone). `docs/06-security.md`.
 
 - 2026-12-23 (the map client lane, E24 M8's hand test and T10, `cross-lane`, protocol v160 and v163; **for your
   review**): no time limit in a battle between players unless `battle_ms` is set (a ranked server sets it itself); a

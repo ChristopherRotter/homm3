@@ -3531,7 +3531,7 @@ WINDOW_PARK = {"fort": (400, 10), "guild": (400, 525)}
 FORT_CREATURES, FORT_PORTAL_CREATURE, FORT_ROWS_FLAG = 0x68, 0x84, 0x60
 CREATURE_GROUP = 0x38
 WINDOW_PRESS_WAIT = 3.0
-WINDOW_KEYS = {"id", "situation", "town", "digest", "opens", "hovers", "press", "right",
+WINDOW_KEYS = {"id", "situation", "town", "digest", "opens", "sequence", "hovers", "press", "right",
                "press_opens", "pointer", "seed"}
 
 
@@ -4323,7 +4323,6 @@ TOWN_ENGINE_REASONS = (
     "the harness's written heroes",
     "the harness's written treasury",
     "the visitor's random starting army",
-    "MCL-Q38's list order",
 )
 
 

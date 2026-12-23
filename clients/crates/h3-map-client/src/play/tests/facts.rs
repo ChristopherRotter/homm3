@@ -1,4 +1,4 @@
-//! What the engine tells a player of its own alone (E24 M6 T9, design-m6 §6.66; protocol v165), as
+//! What the engine tells a player of its own alone (E24 M6 T9, design-m6 §6.66; protocol v166), as
 //! play reads it on one machine and over a server alike: whether a hero can still move after a
 //! jump (ADV-MOV-018), its player's faction in its hero's popup under Expert Disguise (TWN-SET-001,
 //! ADV-INF-008) and the Angelic Alliance another of a hero's owner's heroes wears in its stacks'

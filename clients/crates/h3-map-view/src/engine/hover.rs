@@ -12,7 +12,7 @@
 //!   a Shrine's spell, a Tree's price, a Witch Hut's skill as the player's visits learnt them).
 //! - **The towns** the viewer sees, in the view's order: each one's name the map's own, else its
 //!   faction's first (the client's: the engine draws none), and its faction; the viewer's towns
-//!   among them in its list's order (the panels': the view's, MCL-Q38).
+//!   among them in its list's order (the panels', [`super::viewer_towns`]).
 //! - **The heroes** in the view's order (the live part's `heroes`): each one's type and whether
 //!   the view's looks name it (since E24 M6 T3a, MCL-Q61: `GameObservation::hero_looks`, by its
 //!   id); the viewer's in their types' order (the panels', `super::panels`).

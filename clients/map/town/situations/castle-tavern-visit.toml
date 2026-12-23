@@ -1,0 +1,16 @@
+# E24 M7 T9 (design-m7 §7.97): `castle-tavern` with the Stables (the map's bit 20) standing: the
+# hero hired in the town's Tavern visits them (`town_visit_buildings` 0x5BD8E0): their box over the
+# town screen after the lower bar's dissolve.
+size = 36
+terrain = "grass"
+explored = "start"
+view = [8, 12, 0]
+heroes = [
+    { at = [8, 30], map_army = [[0, 10]] },
+    { at = [5, 8], map_army = [[0, 10]] },
+    { at = [33, 5], owner = 1, map_army = [[0, 10]] },
+]
+towns = [{ at = [20, 20], faction = 0, owner = 0, buildings = "fort", name = "Ashford", bits = [6, 20, 22] }]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [5, 8] }

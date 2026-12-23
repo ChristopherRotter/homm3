@@ -796,7 +796,7 @@ From T6's entry (E24 M6 T6, the other visit windows).
 ### E24 M6 T9, the second pull request — the facts, the chat
 
 - **Scope:** what T9 left to an engine or wire change the user agreed to (2026-12-22), and the exchange screen's
-  chat, joined with what else of the review list was open (`map-client/e24-m6-t9-second`, protocol v165): all
+  chat, joined with what else of the review list was open (`map-client/e24-m6-t9-second`, protocol v166): all
   built but `MCL-STUB-142`, which waits for MCL-Q264 (`map-client/e24-m6-t9-swap`) and leaves this pull request.
   T9's five joined parts: done 2026-12-23 (the log's "M6 T9" entries).
 - **Acceptance:** each as the original's, its stub gone; `h3map.py drawn` unchanged but where it says so.

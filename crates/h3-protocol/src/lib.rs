@@ -738,7 +738,13 @@ pub mod wire;
 /// Thieves' Guild from level 3: a computer's Warrior, Builder or Explorer, a human's Human; none
 /// below.
 ///
-/// v165 (E24 M6 T9, the map client lane's sub-lane 1, `cross-lane` adventure and server;
+/// v165 (E24 M7 T9, the map client lane's sub-lane 2, `cross-lane`; TWN-VEW-009, GAM-SPL-002):
+/// `wire::game::TownScreen::allies`, an ally's heroes at the town as the original's town screen
+/// shows them (`wire::game::AllyHero`), told to whoever may open it, at the ask alone, each with its
+/// army: a visitor with its stacks' numbers and the guild's offer of a book, an ally's garrison hero
+/// with what its hero screen shows (`wire::game::AllySeen`), for whom `GameQuery::Book` answers.
+///
+/// v166 (E24 M6 T9, the map client lane's sub-lane 1, `cross-lane` adventure and server;
 /// ADV-MOV-018): `wire::game::OwnMapHero::can_move` and `AdventureEvent::MovementChanged`'s, whether
 /// an own hero can still move today (its points left against the cheapest straight step from its
 /// own tile, whatever stands around it), the event told too when it alone changed; the hero's
@@ -746,19 +752,20 @@ pub mod wire;
 /// player's faction as the build resolved it, told to that player alone (a disguised hero's quick
 /// view at Expert). GAM-HER-005: `wire::game::HeroFacts::alliance`, whether a hero of its owner
 /// wears the Angelic Alliance, told with the facts whose stacks' morale it is in: the hero's
-/// owner, and the open meeting's player for its ally's hero (GAM-TEM-003). GAM-TEM-005: the
+/// owner, and the open meeting's player for its ally's hero (GAM-TEM-003), so v165's
+/// `AllySeen::Held` no longer tells it beside its facts. GAM-TEM-005: the
 /// artifact on the cursor of a trade's acting player, `wire::ClientMessage::TradeHeld` (its place on
 /// that player's hero, or none) and `wire::ServerMessage::TradeHeld` (`wire::game::TradeHeld`: the
 /// hero without it), to the trade's other player alone; no number, no record, no entry, nothing of
 /// the game's.
 ///
-/// Also v165 (the same task, `cross-lane` adventure and server; design-m6 §6.64, §6.67):
+/// Also v166 (the same task, `cross-lane` adventure and server; design-m6 §6.64, §6.67):
 /// `wire::game::WorldMark`, the tiles and owners a world view's minimap colours (ADV-INF-010,
 /// -011); a map's own rumour with its text (`wire::game::Rumour::Map`, GAM-RUM-005);
 /// `GameEvent::MeetingTaught`, what the visitor taught an ally's hero, to the visitor's owner alone
 /// (HER-SPL-007); `wire::game::GameQuery::Book`'s `moved` (`wire::game::MovedArtifact`), the
 /// hero's book as if its artifacts were where a window holds them (GAM-SPL-002).
-pub const PROTOCOL_VERSION: u32 = 165;
+pub const PROTOCOL_VERSION: u32 = 166;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

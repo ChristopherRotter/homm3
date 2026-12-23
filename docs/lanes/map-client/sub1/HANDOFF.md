@@ -25,7 +25,7 @@ lane HANDOFF's (three sessions).
   §6.61; merged on its own as #1802) and `MCL-STUB-126` (§6.49). Engine: `h3_game::HeldArtifact::lifts`; wire:
   **v162**; merged as #1808.
 - **T9's second pull request**, `map-client/e24-m6-t9-second` (`cross-lane` adventure, server and town, protocol
-  **v165**): the chat, the facts of the engine and the wire (§6.66, §6.67), the held artifact on both screens, the
+  **v166**): the chat, the facts of the engine and the wire (§6.66, §6.67), the held artifact on both screens, the
   waits' switch, the held button, the book over the Altar, the own Shipyard from afar, each gain's question at its
   gift and a new game's over the loading screen (`MCL-STUB-148` narrowed), MCL-Q249 (b). Built; its pull request is
   the coordinator's to open.

@@ -255,10 +255,7 @@ fn the_stones_level_its_offers_by_a_click_and_enter() {
     l.sound = Some(crate::sound::tests::sound(tiles));
     let (_, actions, _, _) = levelling("level-up");
     l.run(1060, &actions[&1060]).unwrap();
-    assert!(
-        l.take_cues()
-            .contains(&(1060, Cue::Effect("nwherolv.wav".into())))
-    );
+    assert!(l.take_cues().contains(&(1060, Cue::effect("nwherolv.wav"))));
     assert_eq!(open(&l), Some((2, disabled(), [true, true])));
     assert_eq!((l.cursor().kind, l.cursor().frame), (CURSOR_TYPE, 0));
     // Enter at 1400 does nothing; the left picture clicked at 1800 shows its frame and enables

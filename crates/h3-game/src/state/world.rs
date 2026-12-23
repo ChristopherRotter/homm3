@@ -85,7 +85,7 @@ use crate::garrisons::{MapGarrisonView, garrison_views};
 use crate::glance::quick_view;
 use crate::observe::{DecisionView, MarketSeen, Viewer, decision, project};
 use crate::setup::{DEFAULT_EXPERIENCE, HeroDetailsSetup, hero_details};
-use crate::town::view::{TownView, views_of};
+use crate::town::view::{TownView, shows_vortex, views_of};
 use crate::treasury::Treasuries;
 use crate::{GameEvent, GameRuleset};
 use crate::{HeroQuickView, TavernHeroView};
@@ -133,7 +133,7 @@ impl GameState {
         };
         let mut adventure = self.adventure.world(core, part, viewer, &shown);
         let towns = self.towns.world(rules.towns(), &|town| {
-            self.town_shown(core, &seen, (town, &adventure))
+            self.town_shown(core, (&seen, viewer), (town, &adventure))
         });
         let known = self.known(core, viewer, &adventure);
         let count = known
@@ -233,20 +233,23 @@ impl GameState {
             if matches!(view.place, MarketSeen::Town(_)) && view.offers.screens.contains(&MarketScreen::Buy))
     }
 
-    /// What `seen`'s viewer is shown of `town` (`TownShown`, E31 T6e3): its buildings, the popup's
-    /// top level or its view by its view's parts, its object alone where the map shows only that (a
+    /// What `viewer` is shown of `town` (`TownShown`, E31 T6e3) by its views `seen`: its buildings
+    /// (the Mana Vortex's flag among them or not, TWN-VEW-004), the popup's top level or its view by its view's parts, its object alone where the map shows only that (a
     /// tile of it on the viewer's fringe, under `ADV-QUIRK-1`; `world` the adventure map's world,
     /// whose tiles near the viewer alone have a terrain); none.
     fn town_shown(
         &self,
         core: &Ruleset,
-        seen: &Seen,
+        (seen, viewer): (&Seen, PlayerId),
         (town, world): (TownId, &AdventureState),
     ) -> Option<TownShown> {
         if let Some(view) = seen.town(town) {
             let owned = view.owner.is_some();
             return Some(if view.buildings.is_some() {
-                TownShown::Buildings
+                let owner = (view.owner, viewer);
+                TownShown::Buildings {
+                    vortex: shows_vortex(&self.adventure, town, owner),
+                }
             } else if view.owner_facts.is_some() {
                 TownShown::Top { owned }
             } else {

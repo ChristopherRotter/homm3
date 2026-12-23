@@ -187,6 +187,7 @@ fn live_kingdom(text: &str) -> (Kingdom, Option<Buttons>) {
         move_hero: flags[0] == 1,
         next_hero: flags[1] == 1,
         left: false,
+        off: false,
     };
     (kingdom, Some(buttons))
 }
@@ -1768,6 +1769,7 @@ fn move_hero_and_next_hero_through_a_walk() {
         move_hero,
         next_hero,
         left: false,
+        off: false,
     };
     let walk = |l: &mut Loop| {
         l.run(1, &[Action::Click(tile(21, 17))]).unwrap();
@@ -1820,7 +1822,6 @@ fn the_minimap_drawn_again_by_a_scroll_a_lift_and_each_steps_end() {
         owners: Arc::new(Vec::new()),
         walked: Arc::default(),
         fogged: Arc::default(),
-        shield: false,
     };
     let run = |l: &mut Loop, from: u32, to: u32| {
         for t in from..=to {
@@ -2175,10 +2176,10 @@ fn the_day_s_window_plays_its_sound_when_built() {
     let effects = |l: &mut Loop| -> Vec<(u32, Cue)> {
         l.take_cues()
             .into_iter()
-            .filter(|(_, c)| matches!(c, Cue::Effect(_)))
+            .filter(|(_, c)| matches!(c, Cue::Effect { .. }))
             .collect()
     };
-    assert_eq!(effects(&mut l), [(0, Cue::Effect("newday.wav".into()))]);
+    assert_eq!(effects(&mut l), [(0, Cue::effect("newday.wav"))]);
     for t in 1..=600 {
         l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
             .unwrap();
@@ -2225,7 +2226,7 @@ fn the_day_s_window_plays_its_sound_when_built() {
     for t in 1..=200 {
         l.run(t, &[]).unwrap();
     }
-    assert_eq!(effects(&mut l), [(180, Cue::Effect("newday.wav".into()))]);
+    assert_eq!(effects(&mut l), [(180, Cue::effect("newday.wav"))]);
 }
 
 /// The middle of the tile (x, y) of a view from (0, 0).
@@ -2830,7 +2831,7 @@ fn a_choice_with_the_facts_and_the_sound() {
             .any(|(_, c)| matches!(c, Cue::Music(_)))
     );
     l.run(2, &[Action::Press([695, 212])]).unwrap();
-    assert_eq!(l.take_cues(), [(2, Cue::Effect("button.wav".into()))]);
+    assert_eq!(l.take_cues(), [(2, Cue::effect("button.wav"))]);
 }
 
 /// A start on `seq-underground` (E24 M3 T6b2): a map of two levels, Red's first hero selected,
@@ -3327,6 +3328,7 @@ mod flags;
 mod gates;
 mod hosted;
 mod levels;
+mod minimap;
 mod moves;
 mod notices;
 mod opened;
@@ -3337,16 +3339,17 @@ mod popups;
 mod replies;
 mod run_outs;
 mod seats;
-mod shield;
 mod shipyards;
 mod sounding;
 mod targets;
 mod timeouts;
 mod told;
 mod towns;
+mod turned;
 mod turns;
 mod visits;
 mod waiting;
+mod walk_music;
 mod worlds;
 
 #[test]

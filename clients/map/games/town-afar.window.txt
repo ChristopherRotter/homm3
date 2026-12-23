@@ -1,0 +1,70 @@
+# E24 M8 (design-m8 §8.57, MCL-Q195): an ally's town's screen from afar in play, on the town set's
+# `ally-afar-play` situation (Blue's Necropolis Elmgrave, Blue Red's ally, nobody near it; Red's hero
+# far above it, selected): write its map with `h3-map-view situation
+# map/town/situations/ally-afar-play.toml --out <m>.h3m`, gzip it (`gzip -c`), then `h3play.py run
+# clients/map/games/town-afar.window.txt --map <m>.gz`. Elmgrave's body clicked selects it (the view
+# on its entrance), clicked again opens its screen, no hero of Red's near it. Each window a click
+# opens there, read alone: the hall (all greyed), a dwelling's hire (Recruit and Max disabled), the
+# fort, the guild's spells, the tavern (Red's own offers, Recruit disabled), the Shipyard (Build
+# disabled), the Transformer over Blue's garrison (Move all and Convert disabled); Exit. Points at
+# scale 1: the body two tiles above the entrance: (368, 472) from the hero's view, (304, 216) from
+# its own; the buildings where the town's own click map has them.
+
+# the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+shot start
+# Elmgrave's body: selected; again: its town screen
+click 368 472
+wait 1.5
+shot selected
+click 304 216
+wait 2.5
+shot town
+# the hall
+click 544 28
+wait 1
+shot hall
+key Escape
+wait 1
+# a dwelling's hire
+click 40 32
+wait 1
+shot hire
+key Escape
+wait 1
+# the fort's window
+click 268 20
+wait 1
+shot fort
+key Escape
+wait 1
+# the guild
+click 408 36
+wait 1
+shot guild
+key Escape
+wait 1
+# the tavern
+click 560 192
+wait 1.5
+shot tavern
+key Escape
+wait 1
+# the Shipyard
+click 684 276
+wait 1
+shot shipyard
+key Escape
+wait 1
+# the Transformer over Blue's garrison; its Cancel
+click 296 276
+wait 1
+shot transformer
+click 523 499
+wait 1
+key Escape
+wait 2
+shot back
+quit

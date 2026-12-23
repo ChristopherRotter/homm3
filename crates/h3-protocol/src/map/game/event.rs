@@ -300,7 +300,7 @@ fn event(e: &EngineEvent) -> GameEvent {
             player: player.raw(),
             heroes: heroes.map(h3_contracts::HeroId::raw),
         },
-        // E24 M6 T9 (v165).
+        // E24 M6 T9 (v166).
         EngineEvent::MeetingTaught {
             player,
             hero,

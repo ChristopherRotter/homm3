@@ -430,10 +430,12 @@ pub trait Dialog {
     /// told it (E24 M6 T9, design-m6 §6.62: a town's show waits for its sample). Nothing by default.
     fn focus(&mut self, _on: bool, _now: u64) {}
 
-    /// The sample it started and cut before its end since this was last asked (E24 M6 T9:
-    /// `wait_for_sample` 0x59A4C0's end), taken; none by default.
-    fn cut(&mut self) -> Option<String> {
-        None
+    /// The samples it cut since it was last asked, by their WAVs' names (E24 M7 T9: the town
+    /// screen's Skeleton Transformer's conversions' at its close; E24 M6 T9, a build's whose wait ended
+    /// before it, `wait_for_sample` 0x59A4C0): what is left of each ended
+    /// (`Cue::EffectEnd`), before the ones started. None by default.
+    fn ended(&mut self) -> Vec<String> {
+        Vec::new()
     }
 
     /// Whether the cursor shows its busy frame (E24 M7 T3a: the town screen's load, `cradvntr.def`
@@ -771,10 +773,12 @@ pub(crate) type Serve<'a> =
 
 /// The cues a pass's inputs started in `dialog`, taken: its samples (a button's press sample,
 /// `h3_ui::press`) each an effect played once as play's own buttons' press (E27 M5 T2b2; every
-/// map dialog's since E24 M7 T8b), what it cut of one (E24 M6 T9), then the music it asked for.
+/// map dialog's since E24 M7 T8b), at its own volume (E24 M7 T9: `Cue::effect`), what it cut of one
+/// before them (`Dialog::ended`), then the music it asked for.
 pub(crate) fn cues(dialog: &mut dyn Dialog) -> Vec<Cue> {
-    (dialog.sounds().into_iter().map(Cue::Effect))
-        .chain(dialog.cut().map(Cue::EffectEnd))
+    let sounds = dialog.sounds();
+    (dialog.ended().into_iter().map(Cue::EffectEnd))
+        .chain(sounds.into_iter().map(Cue::effect))
         .chain(dialog.music().map(Cue::Music))
         .collect()
 }

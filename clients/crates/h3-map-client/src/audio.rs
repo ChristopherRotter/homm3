@@ -20,11 +20,13 @@
 //! - **The step sound** on one stream (category 0's one sample), looping, at 127.
 //! - **The ambient loops**, a stream per slot (4; the original's category 3 takes 8 handles, its
 //!   slots at most 4 of them), looping, each at its cue's volume (32, 28, 20 or 10 by distance).
-//! - **A sound played once** (E24 M3 T5b2: the day's status window's `newday.wav`) at 127 on one
-//!   of [`EFFECTS`] streams (E24 M5 T9b, design §5.42: category 3's eight sample handles, 6 to 13,
+//! - **A sound played once** (E24 M3 T5b2: the day's status window's `newday.wav`) at its cue's
+//!   volume (E24 M7 T9: a button's press 64, any other 127) on one of [`EFFECTS`] streams (E24 M5 T9b, design §5.42: category 3's eight sample handles, 6 to 13,
 //!   `sample_channels` 0x684AB8): `play_sample` 0x59A210 takes the first whose sample is done,
 //!   else the next in turn, cutting it; so a sound plays on under the next one. The starts of one
 //!   sound in one millisecond play as one (the same waveform in phase: MCL-Q30, *provisional*).
+//!   One can be ended before its end by its name (E24 M7 T9: `Cue::EffectEnd`, the Skeleton
+//!   Transformer's conversions' at its dialog's end).
 //! - **A hot seat's cover's sound** (E24 M5 T5: `NewWeek.wav`) on a stream of its own, ended at
 //!   its wait's end (E24 M5 T9b: `Cue::CoverEnd`).
 //!
@@ -278,7 +280,7 @@ struct Lane {
     volume: u8,
     /// Held where it is while the game lacks the focus.
     held: bool,
-    /// The sound played once it played last (E24 M6 T9: what a cast's wait's end cuts).
+    /// The sound played once it played last (E24 M6 T9, M7 T9: what [`Cue::EffectEnd`] cuts).
     once: Option<String>,
 }
 
@@ -342,9 +344,9 @@ impl Player {
                     stream,
                     format: (22_050, 1),
                     clip: None,
+                    once: None,
                     volume: FULL,
                     held: false,
-                    once: None,
                 }),
                 Err(e) => {
                     for lane in &lanes {
@@ -427,7 +429,8 @@ impl Player {
             }
             // `wait_for_sample` 0x59A4C0's end (E24 M5 T9b): what is left of it cut.
             Cue::CoverEnd => stop(host.audio(), &mut self.cover),
-            // The same end after a cast's wait (E24 M6 T9): its spell's sound cut, held or not.
+            // The same end after a cast's wait (E24 M6 T9), and a dialog's sound cut (E24 M7 T9: the
+            // Skeleton Transformer's): on every stream it plays, held or not.
             Cue::EffectEnd(name) => {
                 let of = |lane: &&mut Lane| lane.once.as_ref() == Some(name);
                 for lane in self.effects.iter_mut().filter(of) {
@@ -452,7 +455,7 @@ impl Player {
                     (host.audio()).set_gain(lane.stream, gain(levels.effect(*volume)));
                 }
             }
-            Cue::Effect(name) => {
+            Cue::Effect { name, volume } => {
                 // One sound's starts in one millisecond (the date's window built twice or three
                 // times, MCL-Q30): one, at its level (*provisional*: the original's in phase).
                 if self
@@ -470,7 +473,7 @@ impl Player {
                     .position(|lane| !lane.held && out.queued(lane.stream) == 0);
                 let k = free.unwrap_or_else(|| in_turn(&mut self.turn, self.effects.len()));
                 if let Some(lane) = self.effects.get_mut(k) {
-                    play(out, lane, library, name, FULL, levels);
+                    play(out, lane, library, name, *volume, levels);
                     // Once: `service` queues only the loops again.
                     lane.clip = None;
                     lane.once = Some(name.clone());
@@ -783,6 +786,7 @@ fn in_turn(turn: &mut usize, count: usize) -> usize {
 fn stop(out: &mut Audio, lane: &mut Lane) {
     out.clear(lane.stream);
     lane.clip = None;
+    lane.once = None;
     if lane.held {
         out.hold(lane.stream, false);
         lane.held = false;
@@ -833,6 +837,12 @@ mod tests {
         };
         assert_eq!((levels(9, 9).music(), levels(9, 9).effect(32)), (127, 32));
         assert_eq!((levels(5, 5).music(), levels(5, 5).effect(127)), (76, 76));
+        // A press at half (E24 M7 T9): 64 of 127, through the setting as every effect.
+        let press = h3_ui::press::VOLUME;
+        assert_eq!(
+            (levels(9, 9).effect(press), levels(9, 5).effect(press)),
+            (64, 38)
+        );
         // Each its own: the music off with the effects at their highest, and the other way.
         assert_eq!((levels(0, 9).music(), levels(0, 9).effect(127)), (0, 127));
         assert_eq!((levels(9, 0).music(), levels(9, 0).effect(127)), (127, 0));

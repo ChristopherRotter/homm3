@@ -1,0 +1,19 @@
+# E24 M7 T9 (design-m7 §7.97): a Rampart with the Tavern and the Fountain of Fortune (21), its own
+# garrison and a visitor who wears the Hourglass of the Evil Hour (85): the town's morale and luck
+# on the bars' creature dialogs, their descriptions, the luck under the Hourglass.
+size = 36
+terrain = "grass"
+explored = "start"
+view = [8, 12, 0]
+heroes = [
+    { at = [18, 20], map_army = [[14, 10], [16, 5]], worn = [[9, 85]] },
+    { at = [5, 8] },
+    { at = [33, 5], owner = 1 },
+]
+towns = [{ at = [20, 20], faction = 1, owner = 0, buildings = "fort", name = "Briarwood", bits = [
+    6, 18, 19, 22], garrison = [[14, 10], [-1, 0], [16, 5]] }]
+# The start's bonus gold and the resources written (the bonus a new game's draw: the digests the
+# same in every run); a second hero of Red's selected.
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [5, 8] }

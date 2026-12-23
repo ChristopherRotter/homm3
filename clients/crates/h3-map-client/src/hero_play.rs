@@ -58,7 +58,8 @@ use h3_map_view::hero::{self, Answer, Child, Held, Kit, Open, Opening, Portraits
 use h3_map_view::keys::Keys;
 use h3_map_view::layout::AdventureLayout;
 use h3_map_view::tables::ViewArt;
-use h3_protocol::wire::game::{GameCommand, GameManifest, GameObservation, Manage};
+use h3_map_view::town::played;
+use h3_protocol::wire::game::{AllyHero, GameCommand, GameManifest, GameObservation, Manage};
 use h3_render::Bugs;
 use h3_render::screen::Screen;
 use h3_sdl::{Event, Key};
@@ -128,9 +129,14 @@ fn sources<'b>(fixed: &'b Fixed<'_>, s: &'b dyn Session) -> Sources<'b> {
     }
 }
 
-/// The session's view now.
-fn view(s: &dyn Session) -> Result<GameObservation, String> {
-    s.view().ok_or_else(|| "the session gives no view".into())
+/// The session's view now, with the ally's hero `ally` its town's answer tells laid in (E24 M7 T9:
+/// [`h3_map_view::town::played::lay_in`]).
+fn view(s: &dyn Session, ally: Option<&Ally>) -> Result<GameObservation, String> {
+    let mut view = s.view().ok_or("the session gives no view")?;
+    if let Some((town, ally)) = ally {
+        played::lay_in(&mut view, *town, ally);
+    }
+    Ok(view)
 }
 
 /// The session's reads of hero `hero` with its artifact `held` on the cursor
@@ -144,14 +150,21 @@ fn without(s: &dyn Session, hero: u16, held: &Held) -> Result<crate::held::Read,
     })
 }
 
+/// An ally's hero on the bars of the town, as the town's screen told it (E24 M7 T9, design-m7
+/// §7.93; TWN-VEW-009).
+pub(crate) type Ally = (u16, AllyHero);
+
 /// The screen of hero `hero` in the session's view and its window laid out (the module's
 /// documentation); with the artifact `held` on the cursor (T3c2b2, design §6.14) the session's
 /// reads of the engine (`Session::artifact_held`): the hero without it, the positions that take
-/// it lit, the backpack's refusal and, in SoD, what a drop does on each position.
+/// it lit, the backpack's refusal and, in SoD, what a drop does on each position. The ally's hero
+/// `ally` (E24 M7 T9) is shown as its town's answer tells it, every change of it disabled as on
+/// another player's turn (`hero_screen_refresh` 0x4E2107's): the engine refuses them all
+/// (GAM-TEM-003, `MCL-Q330`; the original's screen tests the current player alone).
 fn shown(
     fixed: &Fixed<'_>,
     s: &dyn Session,
-    hero: u16,
+    (hero, ally): (u16, Option<&Ally>),
     held: Option<&Held>,
 ) -> Result<(hero::Screen, MessageBox), String> {
     let sources = sources(fixed, s);
@@ -165,7 +178,7 @@ fn shown(
             let read = without(s, hero, held)?;
             (read.view, Some((read.takes, read.refusal, held)))
         }
-        None => (view(s)?, None),
+        None => (view(s, ally)?, None),
     };
     let mut screen = hero::of(
         &sources,
@@ -176,7 +189,8 @@ fn shown(
     .ok_or_else(|| format!("no hero screen of hero {hero} in the view"))?;
     // Every row of the list over a meeting, an army dialog or a garrison's exchange takes its
     // hero's changes, as the engine does (GAM-MAN-001; E24 M6 T9, design §6.60).
-    screen.waiting = fixed.waiting;
+    // stub: MCL-STUB-221 (an ally's garrison hero's: the original takes the changes, MCL-Q330)
+    screen.waiting = fixed.waiting || ally.is_some_and(|(_, ally)| ally.hero == hero);
     if !fixed.sod {
         // The combinations' questions are SoD's (the game's +0x1F698 from 2 on, 0x4DDC13): before
         // it a worn combination's or part's right press its description alone (E24 M6 T8, R2-4).
@@ -215,6 +229,8 @@ pub(crate) struct HeroScreen<'a> {
     sizes: [[i32; 2]; 2],
     hands: Hands,
     hero: u16,
+    /// The ally's hero it was opened on (E24 M7 T9), none for the viewer's own.
+    ally: Option<Ally>,
     book_asked: bool,
     /// Its spell book's turns' clips (E24 M6 T9, `crate::page_turn`).
     turns: Turns,
@@ -234,6 +250,20 @@ impl<'a> HeroScreen<'a> {
     /// # Errors
     /// No view, no screen of the hero in it, or an asset that does not decode.
     pub(crate) fn open(s: &dyn Session, fixed: Fixed<'a>, hero: u16) -> Result<Self, String> {
+        Self::open_told(s, fixed, hero, None)
+    }
+
+    /// [`Self::open`], for an ally's hero on a town's bars with what the town's answer tells of it
+    /// (`ally`: E24 M7 T9, design-m7 §7.93; none the viewer's own).
+    ///
+    /// # Errors
+    /// As [`Self::open`]'s.
+    pub(crate) fn open_told(
+        s: &dyn Session,
+        fixed: Fixed<'a>,
+        hero: u16,
+        ally: Option<Ally>,
+    ) -> Result<Self, String> {
         let mut batch = Batch::default();
         let layout = fixed.layout;
         let described = [&layout.stats.morale_described, &layout.stats.luck_described];
@@ -265,7 +295,7 @@ impl<'a> HeroScreen<'a> {
                 (fixed.player, fixed.bugs),
             )
         };
-        let (screen, window) = shown(&fixed, s, hero, None)?;
+        let (screen, window) = shown(&fixed, s, (hero, ally.as_ref()), None)?;
         // The Spell Book's book with the session's memory (E24 M6 T5c2, design-m6 §6.22).
         let book = s
             .book_memory()
@@ -284,6 +314,7 @@ impl<'a> HeroScreen<'a> {
             sizes,
             hands: Hands::default(),
             hero,
+            ally,
             book_asked: false,
             turns: Turns::default(),
             changed: true,
@@ -335,7 +366,8 @@ impl<'a> HeroScreen<'a> {
                 }
                 // An artifact picked up or put back (T3c2b2): the hero without the held one.
                 Answer::Refresh => {
-                    let (screen, window) = shown(&self.fixed, &*s, self.hero, self.open.held())?;
+                    let shows = (self.hero, self.ally.as_ref());
+                    let (screen, window) = shown(&self.fixed, &*s, shows, self.open.held())?;
                     self.open.refresh(window, screen, texts);
                     self.decode_shown()?;
                     self.changed = true;
@@ -346,7 +378,7 @@ impl<'a> HeroScreen<'a> {
                     // at the pick-up): its creature dialog's numbers without it.
                     let view = match self.open.held() {
                         Some(held) => without(&*s, self.hero, held)?.view,
-                        None => view(s)?,
+                        None => view(s, self.ally.as_ref())?,
                     };
                     let fixed = self.fixed;
                     let sources = sources(&fixed, &*s);
@@ -416,7 +448,8 @@ impl<'a> HeroScreen<'a> {
                         .heroes
                         .get(k)
                         .ok_or_else(|| format!("no hero listed at row {k}"))?;
-                    let (screen, window) = shown(&self.fixed, &*s, hero, None)?;
+                    let shows = (hero, self.ally.as_ref());
+                    let (screen, window) = shown(&self.fixed, &*s, shows, None)?;
                     self.hero = hero;
                     self.book_asked = false;
                     self.open.show(window, screen);
@@ -471,7 +504,9 @@ impl<'a> HeroScreen<'a> {
                 .push(format!("the engine gives no book of hero {}", self.hero));
             return Ok(());
         };
-        let facts = crate::book_play::facts(&self.fixed, &*s, self.hero, &spells)?;
+        let view = view(s, self.ally.as_ref())?;
+        let seen = (&view, s.rules());
+        let facts = crate::book_play::facts(&self.fixed, seen, self.hero, &spells)?;
         let texts = self.fixed.catalogue;
         let layout = &self.fixed.layout.book;
         self.open
@@ -599,7 +634,8 @@ impl<'a> HeroScreen<'a> {
                 Some(why) => format!("the hero screen's {command:?} refused: {why}"),
             });
         }
-        let (screen, window) = shown(&self.fixed, &*s, self.hero, self.open.held())?;
+        let shows = (self.hero, self.ally.as_ref());
+        let (screen, window) = shown(&self.fixed, &*s, shows, self.open.held())?;
         self.open.refresh(window, screen, texts);
         self.decode_shown()?;
         self.changed = true;

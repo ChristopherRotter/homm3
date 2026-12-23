@@ -365,9 +365,8 @@ impl<'a> Recruit<'a> {
                     // open: its close the dialog's own, nothing else answered (Recruit and Max
                     // disabled).
                     if self.waiting {
-                        self.lines.push(format!(
-                            "the recruit dialog's {wire:?} kept: another's turn"
-                        ));
+                        self.lines
+                            .push(format!("the recruit dialog's {wire:?} kept: read alone"));
                         self.changed = true;
                         self.closed = Some(Closed::Return);
                         return Ok(());

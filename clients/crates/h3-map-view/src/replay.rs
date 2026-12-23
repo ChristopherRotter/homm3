@@ -717,6 +717,13 @@ impl Replay {
         self.l.called()
     }
 
+    /// The last turn begun in a server's view, as far as the loop ran (E24 M8,
+    /// [`Loop::turned`]).
+    #[must_use]
+    pub const fn turned(&self) -> Option<(u32, bool)> {
+        self.l.turned()
+    }
+
     /// The ally's town asked of the host as far as the loop ran (E24 M8 T10,
     /// [`Loop::ally_asked`]).
     #[must_use]

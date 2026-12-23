@@ -78,9 +78,9 @@ pub struct Live {
     /// sleep, move hero, cast a spell and End Turn disabled (the layout's `[panels]` `computer`)
     /// and the shield (`aishield.pcx`, `ai_shield_draw` 0x4CA780) in the minimap's place.
     pub computer: bool,
-    /// Another player's turn taking the map's input with the minimap shown (E24 M8 T5b2c1,
-    /// design-m8 §8.24, a server's view): as [`Live::computer`]'s four buttons disabled, but no
-    /// shield (since E24 M8 T10, §8.57, one where the original's stands: not this then).
+    /// Another player's turn taking the map's input (E24 M8 T5b2c1, design-m8 §8.24, a server's
+    /// view): as [`Live::computer`]'s four buttons disabled, but no shield: the minimap drawn,
+    /// scrolled and clicked as on the viewer's own turn, whoever plays (§8.57, MCL-Q194 (b)).
     pub waiting: bool,
     /// An uncovered human's start shown before its redraw (E24 M7 T6c3b, design-m7 §7.48: the
     /// boxes of `player_turn_start` 0x4CC7D0's events open before `adventure_full_update`): as
@@ -1043,6 +1043,11 @@ pub struct Buttons {
     /// recorded: `town_visitor_to_garrison` redraws neither), until the next choice. Never in a
     /// still or a timeline line.
     pub left: bool,
+    /// Sleep and cast a spell drawn disabled with a hero selected (E24 M7 T9, design-m7 §7.98): a
+    /// town's Castle Gate selected it with no button drawn (`hero_select` 0x417B20 with its last
+    /// flag clear) where none was selected as the town opened, until the next choice. Never in a
+    /// still or a timeline line.
+    pub off: bool,
 }
 
 impl Kingdom {
@@ -1167,6 +1172,7 @@ impl Buttons {
             move_hero: selected && path.iter().any(|a| (1..=GREEN).contains(&a.arrow)),
             next_hero: kingdom.next_hero(),
             left: false,
+            off: false,
         }
     }
 }

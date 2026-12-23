@@ -35,7 +35,7 @@ use crate::hover::Hint;
 use crate::live::Covered;
 
 use super::{
-    AfterBattle, Attacked, CURSOR_TYPE, DEFAULT_CURSOR, Defend, Fight, Loop, Phase, Selected,
+    AfterBattle, Attacked, CURSOR_TYPE, DEFAULT_CURSOR, Defend, Due, Fight, Loop, Phase, Selected,
     Switching, Then, Told, Unplayable,
 };
 
@@ -232,12 +232,12 @@ impl Loop {
         };
         // A hidden one (E24 M8 T6c, design-m8 §8.39): its boxes over the waiting view.
         if fight.hidden.is_some() {
-            self.hidden_out(t, (NO_FIND, false), fight, None);
+            self.hidden_out(t, (NO_FIND, Due::None), fight, None);
             return;
         }
         self.cursor.shown = false;
         self.switched.push(fight.battle);
-        self.again = false;
+        self.due = Due::None;
         self.switching = Some(Switching {
             phase: Phase::Out,
             start: t,

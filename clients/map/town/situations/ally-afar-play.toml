@@ -1,0 +1,24 @@
+# E24 M8 (design-m8 §8.57, MCL-Q195): play's map for an ally's town's screen from afar
+# (`map/games/town-afar.window.txt`): Blue's Necropolis Elmgrave with every building it can have (as
+# `necropolis-all`, by water: its Shipyard) and Walking Dead in its garrison, no hero near it; Red's
+# Castle Ashford and hero, selected, far off; Red and Blue one team (the map's teams), Tan's hero
+# their enemy (a team alone wins at once).
+size = 36
+terrain = "grass"
+patches = [{ terrain = "water", from = [12, 22], to = [26, 28] }]
+explored = "start"
+view = [0, 0, 0]
+heroes = [
+    { at = [16, 12], map_army = [[0, 10]] },
+    { at = [33, 5], owner = 1 },
+    { at = [33, 33], owner = 2 },
+]
+towns = [
+    { at = [8, 32], faction = 0, owner = 0, buildings = "fort", name = "Ashford" },
+    { at = [20, 20], faction = 4, owner = 1, buildings = "capitol", name = "Elmgrave", garrison = [[58, 12]], bits = [
+        6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29,
+        30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40] },
+]
+teams = [0, 0, 1, 2, 3, 4, 5, 6]
+teams_in_map = true
+select = { hero = [16, 12] }

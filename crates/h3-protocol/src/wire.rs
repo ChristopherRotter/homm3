@@ -1772,7 +1772,7 @@ pub enum ClientMessage {
         /// The line.
         text: String,
     },
-    /// The artifact on the seat's cursor in its open trade (E24 M6 T9, v165; GAM-TEM-005, design-m6
+    /// The artifact on the seat's cursor in its open trade (E24 M6 T9, v166; GAM-TEM-005, design-m6
     /// §6.61): the place of its trade's hero it was picked up at, none once nothing is held. The
     /// trade's other player alone is told it (`TradeHeld`), as the original sends the hero without it
     /// after the press (`swap_network_sync` 0x5AFBF0). No command: it takes no number, moves
@@ -2732,7 +2732,7 @@ pub enum ServerMessage {
         /// The line.
         text: String,
     },
-    /// What the acting player of the receiver's open trade holds on its cursor (E24 M6 T9, v165; its
+    /// What the acting player of the receiver's open trade holds on its cursor (E24 M6 T9, v166; its
     /// `TradeHeld`; GAM-TEM-005): its hero as if the artifact were off it, none once nothing is held.
     /// Unnumbered and unrecorded, as `Said`; to the trade's other player alone, whenever it changes, a
     /// drop's after the drop's own messages, and to a joiner after its `GameJoined`. The game holds

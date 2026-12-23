@@ -5189,8 +5189,9 @@ the right button; the original's one loop ends each at the left button's press: 
 
 **A press let go over another item (item 28).** Neither acts. The status line of the hero screen then names
 the item the mouse is over (`press-over-another`: Tight let go over Tactics); ours kept the pressed
-button's, made so. The same rule holds for its click (`tactics-off`), why the original looks again there is
-not found in its code (no capture of the mouse is set or let go, `input_post_mouse_move` 0x4ECC00 has no such caller).
+button's, made so. The same rule holds for its click (`tactics-off`). Why the original looks again there
+E24 M7 T9 read (design-m7 §7.89): the game takes the mouse's capture at each button down and lets it go at
+each up (`input_mouse_message` 0x4EC290, `ReleaseCapture` 0x4EC359), and Windows then gives it a move.
 The meeting's line, a stack's press let go over a slot and an artifact's over a place were the same.
 
 **Were the same (item 28), each recorded:** bad morale's and bad luck's boxes and the bad morale's hint
@@ -5383,7 +5384,7 @@ Nothing recorded (no network game runs under Wine).
   time or a lost connection, stays with its hero where it was picked up: nothing is sent (the user,
   2026-12-22). The original's goes to the visitor, or is lost or doubled.
 
-**The artifact on the acting player's cursor** (`MCL-STUB-149` lifted, 2026-12-23; protocol v165): gone from
+**The artifact on the acting player's cursor** (`MCL-STUB-149` lifted, 2026-12-23; protocol v166): gone from
 its place on the other's screen from the pick-up on, a backpack closed up behind it and its bonuses off the
 hero's skills, as the record `swap_network_sync` sends after the press shows it. The game does not move it: the
 acting seat says its place (`ClientMessage::TradeHeld`), the server checks it (this seat acts, in an open trade,
@@ -5585,7 +5586,7 @@ game: the tile taken meanwhile) shows nothing, told in play's report.
 ## 6.66 The facts the client could not tell: moving on, the own faction, the Alliance's flag (M6 T9, 2026-12-23)
 
 Three differences left by §6.57 and §6.58 needed the engine and the wire (`cross-lane` adventure and server
-by the user's consent, 2026-12-22 23:12; protocol **v165**, no new message, no state, hash or replay moved).
+by the user's consent, 2026-12-22 23:12; protocol **v166**, no new message, no state, hash or replay moved).
 A fourth has no answer that keeps the engine's rules: MCL-Q264.
 
 - **Whether a hero can still move** (`MCL-STUB-145` lifted; ADV-MOV-018). `hero_can_move` 0x4E5F30 was read
@@ -5637,7 +5638,7 @@ sails or walks on the same day. Not recorded: no sequence has the Hat.
 ## 6.67 What the game told too little of: the minimap's marks, a map's rumour, the ally's lessons (M6 T9, 2026-12-23)
 
 Three stubs of M6 that waited for the engine and the wire (`cross-lane` adventure and server by the user's consent of
-2026-12-23), in protocol **v165** with §6.66's facts. No command, state, hash or replay changed.
+2026-12-23), in protocol **v166** with §6.66's facts. No command, state, hash or replay changed.
 
 - **The world view's minimap** (`MCL-STUB-120` lifted; ADV-INF-010, -011). `minimap_draw` 0x412C40 reads what is recorded
   on each tile, so a revealed mine, abandoned mine or town colours **every tile it is recorded on**, blocked or visitable,

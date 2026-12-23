@@ -962,7 +962,7 @@ fn event_back(e: &w::GameEvent, viewer: PlayerId, battle: Option<h3_battle::Even
             player: p(player),
             heroes: heroes.map(HeroId::new),
         },
-        // E24 M6 T9 (v165).
+        // E24 M6 T9 (v166).
         G::MeetingTaught {
             player,
             hero,
@@ -1664,7 +1664,7 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             visited: true,
         },
         GameEvent::TradeClosed { player: P0 },
-        // E24 M6 T9 (v165, HER-SPL-007): the meeting's ally's hero's lesson.
+        // E24 M6 T9 (v166, HER-SPL-007): the meeting's ally's hero's lesson.
         GameEvent::MeetingTaught {
             player: P0,
             hero: HeroId::new(5),

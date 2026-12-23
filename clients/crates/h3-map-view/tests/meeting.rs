@@ -2007,7 +2007,7 @@ fn an_ally_s_hero_shows_from_the_engine_s_view_and_takes_gifts_alone() {
     assert!(ranger.list.is_empty() && ranger.quick.is_empty() && ranger.heroes.is_empty());
     assert_eq!(
         (ranger.place, ranger.dismiss, ranger.tight, ranger.tactics),
-        (0, false, false, false)
+        (None, false, false, false)
     );
     assert_eq!(ranger.asks[0], Some(Ask::Assemble(136)));
     assert_eq!(knight.list.len(), 1);

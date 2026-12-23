@@ -10,7 +10,8 @@
 //! Since E09 T47b the owner's guild ([`TownBuildingsView::guild`], `aurora`, `vortex`). Since E10
 //! T3c2 the buildings also to an ally's visitor's player while it visits ([`Visits`]). Since E09
 //! T68b the Mystic Pond's week ([`TownBuildingsView::pond`]). Since E24 M7 T4d1 (MCL-Q305) whether
-//! the town has a boat spot ([`TownBuildingsView::water`]).
+//! the town has a boat spot ([`TownBuildingsView::water`]). Since E24 M8 (MCL-Q195) the buildings to
+//! the owner's whole team at any time: the original opens an ally's town screen from afar.
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -40,9 +41,9 @@ const WORDS_LEVEL: u8 = 2;
 /// A town as a viewer sees it (TWN-VEW-001 to -003; E09 T8c1): what the original shows another
 /// player on the map, in the hint and in the right-click popup, and its owner's team more. Named
 /// by its `TownId` (ADR-0028 point 3), the object's [`h3_adventure::ObjectView::town`]. Never its
-/// buildings but to its owner (TWN-VEW-004), the defender's bonuses or the Escape Tunnel, nor a
-/// draw's values but its owner's counts and Portal. A change of it is told to the viewer
-/// ([`GameEvent::TownChanged`], E09 T18b2a).
+/// buildings but to its owner's team (TWN-VEW-004), the defender's bonuses or the Escape Tunnel, nor
+/// a draw's values but the counts and the Portal among the buildings. A change of it is told to the
+/// viewer ([`GameEvent::TownChanged`], E09 T18b2a).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TownView {
     /// The town.
@@ -71,23 +72,25 @@ pub struct TownView {
     /// The popup's top level's facts, for a viewer at [`OWNER_LEVEL`] (the owner's team, or a
     /// hero's Visions in reach); none for every other viewer.
     pub owner_facts: Option<TownOwnerView>,
-    /// Its buildings, for its owner (TWN-VEW-004; E09 T18b2a): the original opens the town
-    /// screen from its owner's town list at any time, an ally's only at a visit (since E10 T3c2
-    /// to the player of an ally of the owner whose hero is the town's visitor, while it stays:
-    /// [`Visits`]) and Visions' top level never (the popup shows no buildings). Since E09 T26b
-    /// with its available creatures and its Portal, the town screen's too; since E09 T47b its
-    /// guild (the quick view shows no spells).
+    /// Its buildings, for its owner's team at any time (TWN-VEW-004; E09 T18b2a, the team since
+    /// E24 M8, MCL-Q195): the original opens the town screen from its owner's town list and, of any
+    /// town of the viewing player's team, by a second click on the map (`hero_move_loop` 0x408204:
+    /// no test of the owner). Visions' top level never (the popup shows no buildings). Since E09
+    /// T26b with its available creatures and its Portal, the town screen's too; since E09 T47b its
+    /// guild (the quick view shows no spells). [`TownBuildingsView::vortex`] alone is not the whole
+    /// team's.
     pub buildings: Option<TownBuildingsView>,
 }
 
-/// A town's buildings as its owner sees them (TWN-VEW-004; E09 T18b2a, the town epic's design
-/// note §31), each set over its faction's town record: the standing ones derive from the first
-/// with the part (`h3_towns::Town::standing`). Since E09 T26b its available creatures and its
-/// Portal of Summoning (design §47: the town screen's, the owner's alone). Since E09 T47b its mage
-/// guild's shown spells, the Aurora's mark and the Mana Vortex's week flag (design §94: the guild
-/// window's, the owner's alone). Since E09 T68b its Mystic Pond's week (design §126, §133: the
-/// Pond's and the Fountain's descriptions, the owner's alone). Since E24 M7 T4d1 (MCL-Q305, the
-/// map client's, `cross-lane`) whether it has a boat spot (the hall's, the owner's alone).
+/// A town's buildings as its owner's team sees them (TWN-VEW-004; E09 T18b2a, the town epic's
+/// design note §31), each set over its faction's town record: the standing ones derive from the
+/// first with the part (`h3_towns::Town::standing`). Since E09 T26b its available creatures and its
+/// Portal of Summoning (design §47: the town screen's). Since E09 T47b its mage guild's shown
+/// spells, the Aurora's mark and the Mana Vortex's week flag (design §94: the guild window's).
+/// Since E09 T68b its Mystic Pond's week (design §126, §133: the Pond's and the Fountain's
+/// descriptions). Since E24 M7 T4d1 (MCL-Q305, the map client's, `cross-lane`) whether it has a
+/// boat spot (the hall's). The original's town screen shows each to whoever opens it but the
+/// Vortex's flag, which only a visit of the hero it serves shows ([`Self::vortex`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TownBuildingsView {
     /// Every building it has had, the superseded ones too (`h3_towns::Town::built`).
@@ -109,7 +112,9 @@ pub struct TownBuildingsView {
     /// guild window's mark that every spell is taught there.
     pub aurora: bool,
     /// Its Mana Vortex's week flag (`h3_towns::Town::vortex`, TWN-GLD-009), kept in every town as
-    /// the original's; it matters only where a Mana Vortex stands.
+    /// the original's; it matters only where a Mana Vortex stands. Its owner's, and while it visits
+    /// an ally's visitor's player's; false to the rest of the owner's team (E24 M8, MCL-Q195: no
+    /// part of the screen shows it, only the box of a hero it serves).
     pub vortex: bool,
     /// What its Mystic Pond drew this week (`h3_towns::Town::pond`, TWN-PND-001; E09 T68b): none
     /// before its first week's draw and in a town without a Pond ever built (the original's
@@ -208,6 +213,30 @@ pub(crate) fn views_of(
         .collect()
 }
 
+/// Whether the buildings of `town`, `owner`'s, tell `viewer` of its team its Mana Vortex's flag
+/// ([`TownBuildingsView::vortex`]): its owner, and an ally while its hero is the town's visitor.
+// rule: TWN-VEW-004
+pub(crate) fn shows_vortex(
+    adventure: &AdventureState,
+    town: TownId,
+    (owner, viewer): (Option<PlayerId>, PlayerId),
+) -> bool {
+    owner == Some(viewer) || ally_visitor(adventure, town, (owner, viewer)).is_some()
+}
+
+/// Whether `viewer`'s view of `town` tells its buildings (TWN-VEW-004; [`Seer::view`]'s own two
+/// tests, without the view): the town of a player of the viewer's team, a tile of it explored. Who
+/// may open its screen, and so ask its facts (`super::screen::town_screen`).
+// rule: TWN-VEW-004
+pub(super) fn tells_buildings(state: &GameState, viewer: PlayerId, town: TownId) -> bool {
+    let adventure = state.adventure();
+    let map = adventure.map();
+    map.town_object(town).is_some_and(|index| {
+        (adventure.owner(index)).is_some_and(|owner| adventure.allied(owner, viewer))
+            && (map.objects()[index].tiles(map)).any(|pos| adventure.is_explored(viewer, pos))
+    })
+}
+
 /// Tells `viewer` its views of `towns` ([`views_of`]'s, each as [`Told`] tells it), in their
 /// order: the towns whose top level a change of Visions' reach flipped (E12 T30, increment 3's
 /// design note §47; `crate::visions::Moved`). A town it has not explored is left out.
@@ -248,9 +277,9 @@ impl<'a> Seer<'a> {
     /// (TWN-VEW-001). Its garrison's level is [`OWNER_LEVEL`] for a town of the viewer's team (a
     /// neutral town is nobody's) or one whose entrance a hero of the viewer's sees by Visions at
     /// Expert ([`top`], E12 T29b), else the number of the viewer's own towns with a standing Tavern
-    /// (`h3_towns::has_tavern`), at most [`TAVERN_LEVELS`]; the garrison by slot is the owner's
-    /// team's only; the buildings the owner's and, since E10 T3c2, an ally's visitor's player's
-    /// (TWN-VEW-004).
+    /// (`h3_towns::has_tavern`), at most [`TAVERN_LEVELS`]; the garrison by slot and, since E24 M8
+    /// (MCL-Q195), the buildings are the owner's team's only (TWN-VEW-004), the Vortex's flag among
+    /// them the owner's and an ally's visitor's player's.
     // rule: TWN-VEW-001, TWN-VEW-002, TWN-VEW-003, TWN-VEW-004
     fn view(&mut self, town: TownId, explored: impl Fn(Pos) -> bool) -> Option<TownView> {
         let (state, rules, viewer) = (self.state, self.rules, self.viewer);
@@ -304,10 +333,7 @@ impl<'a> Seer<'a> {
                 garrison_hero: adventure.town_hero(town).is_some(),
             }),
             // rule: TWN-VEW-004
-            // E10 T3c2: an ally's visitor's player too, while it stays.
-            buildings: (owner == Some(viewer)
-                || ally_visitor(adventure, town, (owner, viewer)).is_some())
-            .then(|| TownBuildingsView {
+            buildings: ours.then(|| TownBuildingsView {
                 built: record.built(),
                 forbidden: record.forbidden(),
                 available: Counts::of(record.counts(), part.indexes()),
@@ -315,7 +341,8 @@ impl<'a> Seer<'a> {
                 // rule: TWN-GLD-003
                 guild: h3_towns::shown_slots(record.guild(), record, part),
                 aurora: h3_towns::has_aurora(record, part),
-                vortex: record.vortex(),
+                // E10 T3c2: an ally's visitor's player's too, while it stays.
+                vortex: record.vortex() && shows_vortex(adventure, town, (owner, viewer)),
                 // rule: TWN-PND-001
                 pond: record.pond(),
                 water: map.town_boat_spot(town).is_some(),
@@ -494,9 +521,10 @@ impl Told {
 /// design note §7): each town whose visitor (TWN-VIS-002) is a hero of an ally of its owner, with
 /// that hero's player, in `TownId` order. Taken before a command ([`Self::of`]) and told after it
 /// ([`Self::tell`], `crate::apply`), so that a visit's start and end (a step onto or off the
-/// entrance, a hero's loss, any removal) tell the visiting player its view, its buildings given
-/// or taken (as `crate::glance::Glances`, E10 T3b2's `TeamArmies` before, for the allies'
-/// armies). A change during the visit is told by the change's own [`Told`], which asks every
+/// entrance, a hero's loss, any removal) tell the visiting player its view, the Mana Vortex's flag
+/// among its buildings given or taken (as `crate::glance::Glances`, E10 T3b2's `TeamArmies` before,
+/// for the allies' armies; the buildings themselves are the whole team's at any time since E24 M8,
+/// MCL-Q195). A change during the visit is told by the change's own [`Told`], which asks every
 /// player's view.
 #[derive(Debug, Default)]
 pub(crate) struct Visits(Vec<(TownId, PlayerId)>);
@@ -510,8 +538,8 @@ impl Visits {
     }
 
     /// Tells each player whose ally's visit started or ended since [`Self::of`] its view of the
-    /// town now ([`tell`]: the town's buildings while it visits, none after), in `TownId`, then
-    /// player order. A view the command's own [`Told`] already told is told again, the same
+    /// town now ([`tell`]: with the Vortex's flag while it visits, without it after), in `TownId`,
+    /// then player order. A view the command's own [`Told`] already told is told again, the same
     /// (*agent's call*: a told view is the viewer's whole view, so a repeat changes nothing).
     // rule: TWN-VEW-004
     pub(crate) fn tell<S: Sink>(self, state: &GameState, rules: &GameRuleset, sink: &mut S) {

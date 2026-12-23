@@ -318,8 +318,9 @@ fn the_graphics_options_read_from_the_settings_file_s_table() {
 
 #[test]
 fn a_dialog_s_samples_are_play_s_effect_cues_then_its_music() {
-    // E24 M7 T8b: what the host plays after a pass's inputs (`cues`): each sample an effect, once.
-    struct Pressed(Vec<String>, Option<String>);
+    // E24 M7 T8b: what the host plays after a pass's inputs (`cues`): each sample an effect, once;
+    // since E24 M7 T9 the ends of the ones it cut first (a sound started anew after its cut).
+    struct Pressed(Vec<String>, Option<String>, Vec<String>);
     impl Dialog for Pressed {
         fn input(&mut self, _input: &Input, _now: u64) {}
         fn changed(&self) -> bool {
@@ -331,6 +332,9 @@ fn a_dialog_s_samples_are_play_s_effect_cues_then_its_music() {
         fn sounds(&mut self) -> Vec<String> {
             core::mem::take(&mut self.0)
         }
+        fn ended(&mut self) -> Vec<String> {
+            core::mem::take(&mut self.2)
+        }
         fn music(&mut self) -> Option<String> {
             self.1.take()
         }
@@ -338,11 +342,16 @@ fn a_dialog_s_samples_are_play_s_effect_cues_then_its_music() {
             None
         }
     }
-    let mut dialog = Pressed(vec!["button.wav".into()], Some("town.mp3".into()));
+    let mut dialog = Pressed(
+        vec!["button.wav".into()],
+        Some("town.mp3".into()),
+        vec!["pikeKill.wav".into()],
+    );
     assert_eq!(
         cues(&mut dialog),
         [
-            Cue::Effect("button.wav".into()),
+            Cue::EffectEnd("pikeKill.wav".into()),
+            Cue::effect("button.wav"),
             Cue::Music("town.mp3".into())
         ]
     );

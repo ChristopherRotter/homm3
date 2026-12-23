@@ -4,8 +4,8 @@
 //! the buildings' original ids, what an ever-built building supersedes, the growths), never a
 //! client table, into the [`TownShown`] a recording's kept part gives too.
 //!
-//! - **The list** ([`list`]): the viewer's towns in the view's order (the map's town list's in
-//!   play, `MCL-Q38`'s stub), each named by the map or the client's draw (`crate::picks`).
+//! - **The list** ([`list`]): the viewer's towns in its town list's order
+//!   ([`crate::engine::viewer_towns`]: by their tiles, E24 M7 T9), each named by the map or the client's draw (`crate::picks`).
 //! - **The buildings:** the view's `built` (bit `i` the faction's town record's building `i`) and
 //!   the standing ones the engine derives (`h3_towns::Town::standing`, a dwelling beside its base
 //!   horde kept standing as the original's: [`standing`]), each by its original id.
@@ -20,8 +20,11 @@
 //!   and the engine's `h3_towns::growth` with none of the map's inputs (`GrowthInputs`), as before.
 //! - **The heroes:** the garrison hero the view's own garrison hero of the town, the visitor the
 //!   hero on the town's entrance (the viewer's, or an ally's on the viewer's own town's, its army
-//!   the view's, since E24 M7 T8); each named by the map or its type, its portrait its type's
-//!   (*provisional*: a map hero's portrait of its own not read here).
+//!   the view's, since E24 M7 T8); each named by the map or its type, its portrait its own as the
+//!   view's looks give it (E24 M7 T9: `GameObservation::hero_looks`, a map's repainted one), else
+//!   its type's. Since E24 M7 T9 (design-m7 §7.93) an ally's garrison hero in its town at its visit
+//!   too, and what an ally's hero's screen shows of it, from the town screen's answer
+//!   ([`with_allies`], TWN-VEW-009).
 //!
 //! - **The hall** ([`hall`], E24 M7 T4d1, design-m7 §7.29): the buildings standing and ever built
 //!   as the town record's (not the screen's own pieces), the hall's offer the engine's
@@ -33,11 +36,13 @@
 //!   T90 read-in; without one the engine's of the buildings shown);
 //!   the guild's slots the engine's, its spells and the Aurora the view's; the spell book's offer
 //!   ([`book_offer`]) by the visitor's (else the garrison hero's) details and the treasury against
-//!   the rules' price, in the viewer's own town alone (*provisional*: an ally's sells nothing,
-//!   TD-11, as MCL-Q306's hall offers nothing).
+//!   the rules' price, in the viewer's own town alone (R1, the user, 2026-12-16: an ally's sells
+//!   nothing, TD-11, as MCL-Q306's hall offers nothing); since E24 M7 T9 to an ally's visitor
+//!   there too.
 //!
 //! *Provisional* (M7's review list): [`Sources`], the list's order.
 
+use alloc::borrow::Cow;
 use alloc::collections::BTreeMap;
 use alloc::format;
 use alloc::string::String;
@@ -46,8 +51,9 @@ use alloc::vec::Vec;
 use h3_content::{ArtifactTypeId, FactionId, HeroEffect};
 use h3_game::GameRuleset;
 use h3_protocol::wire::game::{
-    Amount, ArmyStack, GameObservation, HeroDetails, Hire, HireCreature, HireSeen, HireTarget,
-    MapHero, Town, TownBuildings, TownOffer, TownScreen,
+    AllyHero, AllySeen, Amount, ArmyStack, Bonuses, DaySpells, Formation, GameObservation,
+    GarrisonHero, HeroDetails, HeroFacts, HeroInfo, Hire, HireCreature, HireSeen, HireTarget,
+    MapHero, OfferLevels, OwnMapHero, Town, TownBuildings, TownOffer, TownScreen,
 };
 use h3_towns::{BuildingId, BuildingSet, GrowthInputs, RecruitSource, Summoned, TownRecord};
 use h3_ui::text::{Args, Catalogue};
@@ -280,17 +286,21 @@ pub fn fort(
     })
 }
 
+/// A town as its guild is asked for: its id, its garrison hero and its visitor, the towns' answers.
+type Asked<'a> = (u16, [Option<u16>; 2], &'a [(u16, TownScreen)]);
+
 /// The Mage Guild's facts of the town `id` in `observation` and the spell book's offer before it
 /// (E24 M7 T5d1, design-m7 §7.35): each level's slots the engine's of its buildings by `rules`
 /// ([`guild::slots`]), its spells the view's (`TownBuildings::guild`, the engine's draw), the
 /// Aurora the view's, the viewer's colour `colour`. The offer ([`book_offer`]) to the town's
-/// `heroes` (its garrison hero and its visitor), in the viewer's own town alone.
+/// `heroes` (its garrison hero and its visitor; an ally's visitor by the town's answer of
+/// `screens`), in the viewer's own town alone.
 ///
 /// # Errors
 /// The town is not in the view or its buildings not shown, its faction no town's of the rules.
 pub fn guild(
     observation: &GameObservation,
-    (id, heroes): (u16, [Option<u16>; 2]),
+    (id, heroes, screens): Asked<'_>,
     rules: &GameRuleset,
     colour: u8,
 ) -> Result<(GuildFacts, Option<Book>), String> {
@@ -298,7 +308,7 @@ pub fn guild(
     // Rules without the town part's parameters show no slot (the record is the view's town's).
     let slots = guild::slots(rules, &viewed.engine).unwrap_or_default();
     let book = if viewed.own(observation) {
-        book_offer(observation, heroes, rules)
+        book_offer(observation, (id, heroes, screens), rules)
     } else {
         None
     };
@@ -321,25 +331,30 @@ pub fn guild(
     ))
 }
 
-/// The spell book's offer at a guild (`mage_guild_open`, design-m7 §7.31; the engine's
-/// `TownCommand::BuySpellBook`, TWN-GLD-007): to the visitor (any player's, as the engine's
-/// buyer: since E24 M7 T8, R3-3, an ally's), else the garrison hero (`heroes`: the garrison hero,
-/// the visitor), when its details are the viewer's and it wears no spell book (a worn artifact,
-/// or one of a worn combination's parts, of the `spell_book` effect); offered when the treasury
-/// pays the rules' price, else the poor box. None without such a hero, and for an ally's visitor,
-/// whose details the view does not tell (*provisional*, M7's review list: the original offers it
-/// the book).
+/// The spell book's offer at the guild of the town `id` (`mage_guild_open`, design-m7 §7.31; the
+/// engine's `TownCommand::BuySpellBook`, TWN-GLD-007): to the visitor (any player's, as the
+/// engine's buyer: since E24 M7 T8, R3-3, an ally's), else the garrison hero (`heroes`: the
+/// garrison hero, the visitor), when it wears no spell book (a worn artifact, or one of a worn
+/// combination's parts, of the `spell_book` effect); offered when the viewer's treasury pays the
+/// rules' price, whoever's the hero (`mage_guild_open` 0x5CE64F: the current player's gold), else
+/// the poor box. Of an ally's visitor the town's answer of `screens` tells whether it is offered
+/// one (E24 M7 T9: the view tells nothing of what it wears). None without a hero, and for an ally's
+/// before that answer came.
 #[must_use]
 pub fn book_offer(
     observation: &GameObservation,
-    [garrison, visitor]: [Option<u16>; 2],
+    (id, [garrison, visitor], screens): Asked<'_>,
     rules: &GameRuleset,
 ) -> Option<Book> {
     let buyer = visitor.or(garrison)?;
     let details = (observation.heroes.iter())
         .find(|h| h.id == buyer)
-        .and_then(|h| h.details.as_ref())?;
-    if wears_book(details, rules) {
+        .and_then(|h| h.details.as_ref());
+    let bookless = details.is_some_and(|details| !wears_book(details, rules));
+    let told = told_ally(screens, id, buyer);
+    if !told.map_or(bookless, |ally| {
+        matches!(ally.seen, AllySeen::Visitor { book: true, .. })
+    }) {
         return None;
     }
     let price = rules
@@ -560,19 +575,15 @@ pub fn recruiting(rules: &GameRuleset, faction: u16, building: u8) -> Vec<u8> {
 /// entrance and picture.
 #[must_use]
 pub fn list(observation: &GameObservation, sources: &Sources<'_>) -> Vec<Listed> {
-    let viewer = observation.adventure.viewer;
-    // stub: MCL-Q38 (a shipped map's town list at a new game: not the map's order)
-    observation
-        .towns
-        .iter()
-        .filter(|t| t.owner == Some(viewer))
+    crate::engine::viewer_towns(observation)
+        .into_iter()
         .map(|t| listed_of(t, sources))
         .collect()
 }
 
 /// The town anchored at `anchor` that the viewer's screen shows though it is not in its list (E24
-/// M7 T4d2, design-m7 §7.30): another player's whose buildings the view shows (an ally's, at its
-/// visit by the viewer's hero: TWN-VEW-004), with its name, entrance and picture; none else.
+/// M7 T4d2, design-m7 §7.30): another player's whose buildings the view shows (an ally's, at any
+/// time since E24 M8, MCL-Q195: TWN-VEW-004), with its name, entrance and picture; none else.
 #[must_use]
 pub fn visited(
     observation: &GameObservation,
@@ -635,7 +646,9 @@ pub(crate) fn entrance(map: &MapArt, town: &Town) -> Option<[i32; 3]> {
     objects::entrance(map, index).map(|(x, y)| [x, y, i32::from(a.level)])
 }
 
-/// A hero's name (the map's for its type, else the type's) and its portrait (its type's).
+/// A hero's name (the map's for its type, else the type's) and its portrait: its own as the view's
+/// looks give it (E24 M7 T9, MCL-Q61 (a): the bars draw the hero's own, `garrison_interface_create`
+/// 0x5A9D20 given its record), else its type's.
 fn hero(
     observation: &GameObservation,
     id: u16,
@@ -653,11 +666,12 @@ fn hero(
         .get(&kind)
         .cloned()
         .unwrap_or_else(|| sources.texts.text(&hero_key(kind), &Args::new()));
+    let own = observation.hero_looks.of(id, info.hero_type).portrait;
     let portrait = sources
         .art
         .status
         .portraits
-        .get(usize::from(kind))
+        .get(own.map_or(usize::from(kind), usize::from))
         .ok_or_else(|| format!("hero {id}'s portrait is past the tables'"))?;
     Ok((name, Picture::Portrait(portrait.clone())))
 }
@@ -816,13 +830,149 @@ pub fn top(place: usize, count: usize) -> usize {
 }
 
 /// The ids of the town `listed`'s garrison hero and its visitor (E24 M7 T3a2: the visit's boxes'
-/// heroes in order, [`super::visit::boxes`]), each none without one.
+/// heroes in order, [`super::visit::boxes`]), each none without one; since E24 M7 T9 an ally's
+/// garrison hero in its own town, told by the town's answer of `screens`.
 #[must_use]
-pub fn heroes(observation: &GameObservation, listed: &Listed) -> [Option<u16>; 2] {
-    let garrison = (observation.adventure.garrison_heroes.iter())
-        .find(|g| g.town == listed.town)
-        .map(|g| g.id);
-    [garrison, visitor(observation, listed).map(|h| h.id)]
+pub fn heroes(
+    observation: &GameObservation,
+    listed: &Listed,
+    screens: &[(u16, TownScreen)],
+) -> [Option<u16>; 2] {
+    let visitor = visitor(observation, listed).map(|h| h.id);
+    let own = (observation.adventure.garrison_heroes.iter()).find(|g| g.town == listed.town);
+    let allied = || {
+        (screens.iter().filter(|(town, _)| *town == listed.town))
+            .flat_map(|(_, screen)| &screen.allies)
+            .find(|ally| matches!(ally.seen, AllySeen::Held { .. }))
+            .map(|ally| ally.hero)
+    };
+    [own.map(|g| g.id).or_else(allied), visitor]
+}
+
+/// The place of the hero `hero` among the heroes on the map `observation` shows.
+fn on_map(observation: &GameObservation, hero: u16) -> Option<usize> {
+    let mut heroes = observation.adventure.heroes.iter();
+    heroes.position(|h| h.id == hero)
+}
+
+/// `observation` as the town screen reads its bars' heroes (E24 M7 T9, design-m7 §7.93): with the
+/// ally's heroes that the towns' answers `screens` tell (`TownScreen::allies`, TWN-VEW-009) laid
+/// in as the viewer's own are shown: a garrison hero whole, among the garrison heroes of its town,
+/// whose owner is its; a visitor its army and its stacks' numbers, its details none. Itself without
+/// one. A copy for the screen alone, never kept: the answers are its last ask's.
+#[must_use]
+pub fn with_allies<'v>(
+    observation: &'v GameObservation,
+    screens: &[(u16, TownScreen)],
+) -> Cow<'v, GameObservation> {
+    let mut view = Cow::Borrowed(observation);
+    for (town, screen) in screens {
+        for ally in &screen.allies {
+            lay_in(view.to_mut(), *town, ally);
+        }
+    }
+    view
+}
+
+/// The ally's hero `ally` at `town` laid into `view` ([`with_allies`]).
+pub fn lay_in(view: &mut GameObservation, town: u16, ally: &AllyHero) {
+    let (details, facts, formation, tactics) = match &ally.seen {
+        // Its dialogs' numbers, the town's morale and luck in them (`creature::of` adds none to a
+        // hero without details); what its quick view shows is the view's own.
+        AllySeen::Visitor { stacks, .. } => (
+            None,
+            HeroFacts {
+                primary: [0; 4],
+                morale: 0,
+                luck: 0,
+                mana_max: 0,
+                morale_luck: Vec::new(),
+                stacks: stacks.clone(),
+                alliance: false,
+            },
+            Formation::Loose,
+            false,
+        ),
+        AllySeen::Held {
+            level,
+            experience,
+            skills,
+            worn,
+            backpack,
+            mana,
+            facts,
+            formation,
+            tactics,
+        } => {
+            // What no screen shows is told by none: the levels last offered, the base primary
+            // skills (the facts' hold what shows), the spells (the book's own question).
+            let details = HeroDetails {
+                hero_type: ally.hero_type,
+                level: *level,
+                experience: *experience,
+                offered: OfferLevels {
+                    wisdom: 0,
+                    school: 0,
+                },
+                primary: facts.primary,
+                skills: skills.clone(),
+                worn: worn.clone(),
+                backpack: backpack.clone(),
+                spells: Vec::new(),
+                mana: *mana,
+            };
+            (Some(details), facts.clone(), *formation, *tactics)
+        }
+    };
+    let at = (view.heroes.iter().position(|h| h.id == ally.hero)).unwrap_or_else(|| {
+        view.heroes.push(HeroInfo {
+            id: ally.hero,
+            hero_type: ally.hero_type,
+            details: None,
+            quick: None,
+            facts: None,
+        });
+        view.heroes.len() - 1
+    });
+    let info = &mut view.heroes[at];
+    // Told whole, its quick view is made of it as an own hero's.
+    if details.is_some() {
+        info.quick = None;
+    }
+    (info.details, info.facts) = (details, Some(facts));
+    let own = OwnMapHero {
+        army: ally.army.clone(),
+        movement: 0,
+        max_movement: 0,
+        can_move: false,
+        formation,
+        tactics,
+        marks: Vec::new(),
+        bonuses: Bonuses {
+            morale: 0,
+            luck: 0,
+            once: Vec::new(),
+        },
+        timed: Vec::new(),
+        spells: DaySpells::default(),
+        patrol: None,
+    };
+    match on_map(view, ally.hero) {
+        Some(at) => view.adventure.heroes[at].own = Some(own),
+        None => view.adventure.garrison_heroes.push(GarrisonHero {
+            town,
+            id: ally.hero,
+            own,
+        }),
+    }
+}
+
+/// What the answer of the town `town` among `screens` tells of the ally's hero `hero`.
+#[must_use]
+pub fn told_ally(screens: &[(u16, TownScreen)], town: u16, hero: u16) -> Option<&AllyHero> {
+    (screens.iter().filter(|(told, _)| *told == town))
+        .flat_map(|(_, screen)| &screen.allies)
+        .find(|ally| ally.hero == hero)
 }
 
 /// The town at `place` of the screen player's `list` as its screen shows it in play, the list's top
@@ -1018,6 +1168,7 @@ fn shown(
             let (name, portrait) = hero(observation, g.id, sources)?;
             (portrait, army(&g.own.army, sources.creatures), Some(name))
         }
+        // stub: MCL-STUB-86 (an ally's garrison hero from afar: not told which)
         None => {
             let stacks = town.garrison.army.as_deref().unwrap_or(&[]);
             let crest = town.owner.map_or(Picture::None, Picture::Crest);

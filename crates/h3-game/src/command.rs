@@ -1161,7 +1161,8 @@ pub enum GameEvent {
         /// (`TownOwnerView::garrison_hero`, E09 T28b2), for a viewer at `OWNER_LEVEL`; false for
         /// every other viewer.
         garrison_hero: bool,
-        /// Its buildings, for its owner alone (`TownView::buildings`).
+        /// Its buildings, for its owner's team (`TownView::buildings`; its owner alone before E24
+        /// M8, MCL-Q195).
         buildings: Option<TownBuildingsView>,
     },
     /// A stack of a town's garrison as the viewer's level shows it (TWN-VEW-002, -003; E09
@@ -1629,7 +1630,7 @@ pub fn apply<S: Sink>(
 /// [`Sink::RECORDS`]; [`apply`]'s tells): since E12 T30 the views of towns and map garrisons whose
 /// top level its change of a viewer's Visions' reach flipped (`crate::visions::Moved`, but those
 /// `step` told already at that level: [`Watch`]), the allies' visits it starts or ends (E10 T3c2,
-/// TWN-VEW-004), each viewer's quick views of other players' heroes it changed or newly made
+/// TWN-VEW-004: the Mana Vortex's flag), each viewer's quick views of other players' heroes it changed or newly made
 /// (since E12 T32, `crate::glance::Glances`, ADV-INF-007; the armies the owners' allies see,
 /// E10 T3b2's, GAM-TEM-004, among them), and the heroes' movement (SRV-Q26 (b)) and, since E08 T115a, their battle bonuses and timed marks.
 ///

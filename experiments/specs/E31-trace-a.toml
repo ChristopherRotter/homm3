@@ -49,6 +49,10 @@
 # alchemist's lab (entrance (15, 31)). Farther (days 2 and 3): the crystal cavern (entrance (26,
 # 8)), the gem pond (entrance (3, 20)), 4 sulfur (27, 16), 4 mercury (2, 3), 1 500 gold (22, 2);
 # 1 000 gold in the corner (0, 0) behind its guard. Red's Castle entrance (31, 7), Blue's (31, 33).
+#
+# **Played, nothing left to do:** days 1 to 3 at E31 T2k, days 1 to 7 at T4e2, equal in every row;
+# the results are in `docs/epics/E31-log.md` ("T2k", "T4e2"). `experiments/results/E31-trace-a.md` is
+# the first build's template, never filled in.
 
 [map]
 name = "E31 trace T-A"

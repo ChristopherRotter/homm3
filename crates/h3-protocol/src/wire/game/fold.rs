@@ -557,7 +557,7 @@ impl GameObservation {
                 }
             }
             GameEvent::TradeClosed { player: _ } => self.close_trade(),
-            // An ally's hero's lesson (v165): the hero's details come with the meeting's parts.
+            // An ally's hero's lesson (v166): the hero's details come with the meeting's parts.
             GameEvent::MeetingTaught { .. } => {}
             // Who sent it (v161): its gain came before it.
             GameEvent::ResourceSent { .. } => {}
