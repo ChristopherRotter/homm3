@@ -615,6 +615,23 @@ fn a_late_town_screen_answer_renews_the_screen_but_not_during_a_switch() {
 }
 
 #[test]
+fn hoard_s_town_list_is_the_original_s() {
+    // E24 M7 T9 (MCL-Q38 (a), design-m7 §7.92; captured, `start-hoard`'s `town_list = [9, 3]`):
+    // Red's Fortress, the map's town 9, before its Castle, 3, by their tiles. Skipped without the
+    // installation's map (ADR-0009).
+    let map = files::default_install().join("Maps/Hoard.h3m");
+    if !map.exists() {
+        return;
+    }
+    let rules = h3_battle_client::maps::rules().unwrap();
+    let game = begin(&map, None, (0, hot_seat::UNLIMITED), &rules).unwrap();
+    let mut hot = HotSeat::start(&game, &rules).unwrap();
+    let mut kept = Kept::default();
+    let red = red_view(&mut hot, (&map, &rules), &mut kept);
+    assert_eq!(red.towns().unwrap(), [9, 3]);
+}
+
+#[test]
 fn what_comes_during_a_switch_is_taken_at_its_end() {
     // E24 M7 T9 (the game's input queue): Down again during Down's switch waits for its end, then
     // switches on; Up beside it follows; a press on Exit held then, its release over it the close.
