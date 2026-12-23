@@ -35,7 +35,7 @@
 //! - **Leaving** ([`Link::leave`]): the server closes the connection; the link dials again for the
 //!   lobby and tells [`Event::Left`]. After a goodbye or a loss the link is over until
 //!   [`Link::again`].
-//! - **A saved game loaded** (the original's load mode, v167, design-m8 §8.63): a setup opened so
+//! - **A saved game loaded** (the original's load mode, v168, design-m8 §8.63): a setup opened so
 //!   ([`Link::open_setup`]'s `load`) whose host's list holds saves ([`MapSummary::save`]); the
 //!   selection names the save with its key ([`Link::select_save`]), the server puts its own summary in
 //!   the entry's place ([`Event::Entry`]), and the host's Load ([`Link::load`]) has no file to send.

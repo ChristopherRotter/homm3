@@ -950,7 +950,7 @@ impl Kept {
         }
     }
 
-    /// The names `online`'s server tells of its players (E24 M8, v167), for those its setup did not:
+    /// The names `online`'s server tells of its players (E24 M8, v168), for those its setup did not:
     /// a seat taken again by another run of the program has none (§8.58's gap).
     fn told_names(&mut self, online: &crate::remote::Online) {
         let host = online.host();

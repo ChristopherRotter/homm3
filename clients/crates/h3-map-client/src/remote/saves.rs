@@ -1,4 +1,4 @@
-//! A seat's saves over its connection (E24 M8, `docs/epics/E24-design-m8.md` §8.63, protocol v167,
+//! A seat's saves over its connection (E24 M8, `docs/epics/E24-design-m8.md` §8.63, protocol v168,
 //! *provisional*): the save asked of the server ([`Remote::save`]), never waited for, and what the
 //! server told of the seat's saves since ([`Remote::saves`]): the one asked made or refused, and the
 //! automatic one, at the game's start and at the end of each of the seat's turns. Unnumbered and in

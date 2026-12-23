@@ -176,7 +176,7 @@ pub struct Remote {
     token: Option<String>,
     manifest: GameManifest,
     /// The players' names by index, an unknown or a computer's empty, and whether the server keeps
-    /// saves of the game (`GameJoined`; E24 M8, v167).
+    /// saves of the game (`GameJoined`; E24 M8, v168).
     names: Vec<String>,
     keeps_saves: bool,
     /// How the game is timed as the lobby listed it at the last dial (E24 M8 T5c1); none: not
@@ -1251,7 +1251,7 @@ pub(crate) struct Joined {
     pub(crate) manifest: GameManifest,
     pub(crate) last: Option<u32>,
     pub(crate) clock: Option<OfferClock>,
-    /// The players' names, by index, and whether the game may be saved (v167).
+    /// The players' names, by index, and whether the game may be saved (v168).
     pub(crate) names: Vec<String>,
     pub(crate) saves: bool,
 }
