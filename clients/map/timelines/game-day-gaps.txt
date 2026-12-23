@@ -2,7 +2,5 @@
 # sequences game-day --record` plays the sequence from its script's engine record and lists its
 # timeline's differences from the recorded one, `- ` the original's line and `+ ` ours, in order;
 # they must be these.
-# MCL-Q39 (c), as `game-walk`'s: the day's walk's points before its last step.
-- 1950 points 1460
-- 2100 points 1360
-- 2250 points 1260
+# None since E24 M8 (MCL-Q39 (a), design-m8 §8.62): each step's points and reveal in its own
+# millisecond.
