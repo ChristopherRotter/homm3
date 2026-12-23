@@ -2488,12 +2488,16 @@ script = [
     "0 move 0 13,12,0 14,12,0 15,12,0 16,12,0",
 ]
 
-# A path past the day's reach (E24 M8, design-m8 §8.62; MCL-Q88 (a)): nine tiles back with 560 points left.
+# A path past the day's reach (E24 M8, design-m8 §8.62; MCL-Q88 (a)): nine tiles back with 560 points
+# left. An engine's record holds no answer to a way past the day's reach, so the viewer cannot play
+# it (`drawn = false`): play's window is compared (`h3play.py against`,
+# `map/games/route-days.window.txt`).
 [[sequence]]
 id = "game-path"
 situation = "game-turns"
 ms = 8000
 seed = 1
+drawn = false
 why = "a path over two days: ten tiles east in two walks, then a tile nine back clicked with 560 points left (five arrows green, four red), clicked again (the day's part walked, the rest red), End Turn, the next day's start with the rest in green, Move Hero's key to its end"
 inputs = [
     { at = 100, click = [472, 280] }, { at = 100, pointer = [700, 300] },

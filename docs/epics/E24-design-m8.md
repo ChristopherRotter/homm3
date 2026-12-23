@@ -5365,8 +5365,16 @@ seen. Its answer tells tiles and days, no costs of what lies beside the way.
 (`h3map.py frames`): `game-walk` (44 frames, 24 differed before), `game-day` (27, 12), `find-swan-pond` (7,
 2) and `seat-human-hero` (28; 4 of its 7) now exact but for `seat-human-hero`'s three of MCL-Q81. Their MCL-Q39
 gaps are gone. A step's points before its visit's in the same millisecond are a recording's `stepped`.
-`walk-points` (M2) has the original's red arrows: 450 points, a tile six away, four arrows green, the next's
-frame and the cross's + 25, the two still red when the points are gone, Move Hero off.
+
+*A path over two days*, recorded in the original for this (`game-path`): ten tiles east in two walks, then a tile nine
+back clicked with 560 points left: five arrows green, four red (each frame + 25), Move Hero on; clicked again five
+steps are walked, 100 points off at each, the four stay red, the points 0, Move Hero off; End Turn: the same four
+green in the new day's first millisecond, Move Hero on; its key walks them. The same clicks in our window
+(`map/games/route-days.window.txt`, `h3play.py against`'s comparison, every screen the original kept): 87 of its 90
+screens are ours to the pixel but for the hero's waving flag, whose phase is the clock's; three of a walk's first
+50 ms steps the window did not show in time. The headless loop's frames are the window's (211 of 211). An
+engine's record holds no answer to a way, so the viewer passes the recording by (`drawn = false`). `walk-points` (M2)
+has the red arrows with too few points in one day, exact as before.
 
 **Provisional:** the 200 ms; the arrow (or today's cursor) until a server's answer is there.
 

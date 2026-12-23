@@ -2377,3 +2377,22 @@ On the user's Windows 10 PC, a server and two windows; his notes and the program
   `map/games/town-afar.window.txt` in the window (50 of 50 frames exact, the headless loop's the same).
 - **Lifted:** `MCL-STUB-92`; **new:** `MCL-STUB-85`, `-86`, MCL-Q180. **Sounds:** none new.
 - **Left:** MCL-Q180 (what an ally's town serves); the ally's garrison hero (`MCL-STUB-86`, after M7's T9).
+
+### M8, the second look: a walk's points step by step, a path past today's reach (2026-12-23)
+
+- **The start:** the user's notes of the second look (kit 4): the points still went at a walk's end, no path for
+  further days. The epic's "The last task", MCL-Q39 (a), MCL-Q92 (a), MCL-Q88 (a), MCL-Q37 (a)'s days;
+  `map-client/e24-m8-look2-walk`; `cross-lane` client for the save's table.
+- **Read:** every writer of a hero's destination, the click's branch, the choice of a hero, the unpaid step
+  (`exe.py`; design-m8 §8.62, `structs.toml`).
+- **Built:** each step's points and fog in the timeline (`engine/played.rs`), a visit's change after its box; the
+  heroes' destinations and the host's ways (`timeline/goals.rs`, `reach/ways.rs`, `window/ways.rs`), the
+  cursor's days (`hover::Hover::cursor_in`), kept from view to view and in the save (`[[save.goals]]`). No
+  server, engine or protocol change.
+- **Recorded in the original:** `game-path`, a path over two days; `game-walk`, `game-day`, `seat-human-hero`,
+  `find-swan-pond` again: their MCL-Q39 and MCL-Q92 gaps gone, every frame exact but MCL-Q81's three.
+- **Tests:** `h3-map-view`'s `timeline/tests/goals.rs`, `reach/ways/tests.rs`, `engine.rs`
+  (`a_record_s_walk_takes_its_points_and_lifts_the_fog_step_by_step`); `h3-map-client`'s `window/ways.rs`,
+  `play/tests/ways.rs`; `h3-client`'s `save/tests.rs`; `map/games/route-days.window.txt` in the window.
+- **Lifted:** `MCL-STUB-55`; **new:** `MCL-STUB-89`, MCL-Q189. **Sounds:** none new.
+- **Left:** MCL-Q189's answer.
