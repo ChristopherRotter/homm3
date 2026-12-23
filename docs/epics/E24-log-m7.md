@@ -1967,6 +1967,26 @@ The four branches on `map-client/e24-m7-t9`, protocol **v165**, one worker.
   (`ally-hero`'s portrait), so ours showed no offer; `sequence` names it in `guild.toml` now: exact.
 - **The split dialog's typed digits** (§7.103), on no list before.
 - **The *provisional* marks** of §7.73 to §7.99: each built, recorded, or its decision named.
+- **`master` merged three times more** as M6's T9 (#1808, v162), M8's T10 (#1810, v163) and E31's T7f
+  (#1809, v164) landed. Built by both sides, one kept: a sound cut before its end (`Cue::EffectEnd`, its
+  line M6's `effect-end`), another player's hero's quick view (M6's `glanced` and a town's bars share
+  `hero::told_quick`), an ally's Alliance (told by the town's answer there, else read back from its
+  numbers), the held box's end at the left press (M6's `holds_box`, before §7.89's buttons). A list's slot
+  opens its town by its entrance (M8's), so a town just taken, last in the running list, opens as itself
+  (`MCL-STUB-216`). The turned look at the mouse after a release that M6 had not found is §7.89's.
+- **Of `master`'s own, mended:** the Altar's harness test counted one recording too few;
+  `judgement-day.online.window.sh` expected the turn's time of before design-m8 §8.56.
+- **Checked** on the merged tree (v165): `check.sh` whole and its coverage once with the original data out
+  of sight, as CI's (100 % of regions both), every scoped verify step but `check-lane`, which passes with
+  `--cross-lane`, the tests of `h3-game`, `h3-towns`, `h3-adventure`, `h3-protocol` and `h3-server`;
+  `h3map.py drawn` whole, the 99 town sequences exact, with play's facts 78 exact and 21 for their known
+  reasons; the 31 town games (`town-game` too, `town-bars` with a typed amount), M6's `market`, `guild`,
+  `black`, `windows-game`, `popup`, `dismiss`, `hire`, `factory`, `book`, `book-casts`, `world`,
+  `garrison-exchange`, `hero-artifacts`, `meeting`, `altar`, `hill-fort`, `tavern`, `university` exact; M8's
+  over a local server (`judgement-day`, headless and in a window, `rejoin`, `duel`, `quick`, `begin`,
+  `exit`) with every expectation met; `exe.py check`, the sound ledger, the harness's tests. Not run: the
+  bench gate, the full verify (CI's); `dismiss` and `hire` against the original's recordings again.
+
 - **Checked** on the joined tree: `check.sh` whole (100 % of regions; nine the join had left uncovered
   tested), every scoped verify step but `check-lane`, which passes with `--cross-lane`, the tests of
   `h3-game`, `h3-towns`, `h3-adventure`, `h3-protocol` and `h3-server`; `h3map.py drawn` whole, the 99
