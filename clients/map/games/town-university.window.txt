@@ -1,15 +1,19 @@
-# E24 M7 T6e1 (design-m7 §7.68): a Conflux's Magic University in play, on the town set's
-# `conflux-university` situation's map (Red's Conflux Ivybrook with the Mage Guild and the Magic
-# University, Red's Wizard on its entrance knowing Fire Magic, 20 000 gold): write it with
-# `h3-map-view situation map/town/situations/conflux-university.toml --out <m>.h3m`, gzip it
+# E24 M7 T6e1 (design-m7 §7.68): a Conflux's Magic University in play, since T9 on the town set's
+# `conflux-play` situation's map (Red's Conflux Ivybrook with the Mage Guild, the Magic
+# University, the Marketplace and the Artifact Merchants, Red's Wizard on its entrance knowing
+# Fire Magic, 20 000 gold): write it with
+# `h3-map-view situation map/town/situations/conflux-play.toml --out <m>.h3m`, gzip it
 # (`gzip -c`), then `h3play.py run clients/map/games/town-university.window.txt --map <m>.gz`.
 # Ivybrook opened from the town list, the University's dialog for the visitor
 # (`TownCommand::University` through the session: the engine's decision) at (135, 206), Fire
 # Magic's box (known), Water's purchase's page and its Cancel, Air's page and Buy
 # (`UniversityAnswer::Buy`: Air Magic learned, 2 000 gold), OK (`Leave`): the resource bar's
-# 18 000 gold; the town's Exit. Points at scale 1: the town list's first slot (771, 228), the
+# 18 000 gold; then the Artifact Merchants (E24 M7 T9, design §7.101), their window's screen 0 with
+# the button back to them (MCL-Q314 (b): the original's shows a Conflux none), that button, OK; the
+# town's Exit. Points at scale 1: the town list's first slot (771, 228), the
 # University (195, 224), the skills' icons (211, 462), (315, 462), (418, 462), OK (367, 534), the
-# purchase's page's Buy (315, 522) and Cancel (419, 522), the town's Exit (760, 555).
+# purchase's page's Buy (315, 522) and Cancel (419, 522), the merchants (319, 285), their buttons to screen 0 (647, 470)
+# and back (150, 470), OK (647, 539), the town's Exit (760, 555).
 
 # the cover's box ("Red's turn.")
 wait 3
@@ -47,6 +51,19 @@ shot university-bought
 click 367 534
 wait 1
 shot university-closed
+# the merchants: screen 2, its button to screen 0, screen 0's back to the merchants, OK
+click 319 285
+wait 1
+shot merchants-open
+click 647 470
+wait 1
+shot merchants-resources
+click 150 470
+wait 1
+shot merchants-again
+click 647 539
+wait 1
+shot merchants-closed
 # the town's Exit: the map
 click 760 555
 wait 1.5

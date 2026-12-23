@@ -719,6 +719,29 @@ engine tells a team's players the visit's gains (a change of `docs/06-security.m
 lane's). **(a) built.** **Recommended (b)** if the user misses them, else (a): nothing is lost to
 the players' rules, Blue's hero has its gains either way. Blocks nothing.
 
+#### MCL-Q334 — A new game's start with no hero shows the game's first town, whoever owns it (E24 M7 T9, a reading)
+
+A new game's reset sets a player's selected town to 0, an index of the game's own town list
+(`player_record_reset` 0x4B9E34), and the start selects a hero alone (0x40778C): with a hero the byte
+is cleared; with none it stays, so the first day shows the game's town 0 as the selection, the view on
+it (0x4199C4) and its status window (0x45232D). Where that town is the player's own (its first: the
+lists follow the game's order, but for MCL-Q38) ours is the same. Where another player owns it, the
+original shows an enemy's town in the shroud with its name, buildings and garrison until the first
+choice: a slip, and hidden information (`docs/06-security.md`: the engine tells no such town).
+Options: (a) the player's own first town, as every later turn's start does (`player_turn_start`
+0x4CCAC7); (b) nothing selected. **(a) built. Recommended (a).** Which shipped
+maps start so was not counted. Blocks nothing.
+
+#### MCL-Q335 — The Upgrade's price weighed on the current player's treasury (E24 M7 T9, a reading)
+
+The creature dialog's Upgrade is disabled where the **current** player's treasury lacks its price
+(0x5F41B8), on another player's turn too: a player looking at its own stack while another human or a
+computer moves sees, for the moment after the close (the disabled button's draw left to the town's
+next frame step), whether that player could pay it. Ours weighs the asker's own treasury (the
+engine's `payable`, design-m7 §7.85); the button is disabled there in both. Options: (a) as built:
+the other's treasury is hidden information; (b) no remnant on another player's turn at all.
+**(a) built. Recommended (a).** Blocks nothing.
+
 ### RMG lane (`RMG-Q<n>`)
 
 (no open questions)

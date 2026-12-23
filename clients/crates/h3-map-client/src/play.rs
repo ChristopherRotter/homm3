@@ -5240,8 +5240,9 @@ pub(crate) mod tests {
         };
         assert_eq!(slots(visitor), [0, 3]);
         assert_eq!(before.treasury[6] - after.treasury[6], 150);
-        // On another player's turn (Blue's): the Archers' dialog, its Dismiss disabled, left
-        // drawn after its close (*provisional*), the hero screen opened.
+        // On another player's turn (Blue's): the Archers' dialog, its Dismiss disabled without a
+        // draw (`dialog_item_message` 0x5FE588), so none left after its close; the hero screen
+        // opened.
         assert_eq!(viewed.end_turn(0).unwrap(), Ended::Left);
         let (chain, kit, halls) = open(&viewed);
         let s: &mut dyn window::Session = &mut viewed;
@@ -5251,7 +5252,7 @@ pub(crate) mod tests {
         click(&mut town, 500, archers);
         click(&mut town, 600, archers);
         key(&mut town, 700, Key::Return);
-        assert!(town.remains() > 0);
+        assert_eq!(town.remains(), 0);
         click(&mut town, 800, portrait);
         click(&mut town, 900, portrait);
         let lines = town.report();

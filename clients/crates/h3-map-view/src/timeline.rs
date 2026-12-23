@@ -4102,7 +4102,11 @@ impl Loop {
             self.dismissed(t, Arc::clone(after));
             return Ok(());
         }
-        // A town screen's moves (E24 M7 T3b2a), its close's whole update with them.
+        // A town screen's moves (E24 M7 T3b2a), its close's whole update with them. A hero its
+        // Castle Gate sent keeps its path's destination (E24 M7 T9: +0x35).
+        let kept = (after.as_ref()).map_or_else(Vec::new, |a| self.destinations(&a.moved));
+        let unshown = after.as_ref().is_some_and(|a| a.unshown);
+        let off = !(matches!(self.kingdom.selected, Selected::Hero(_)) || self.buttons.left);
         if let Some(after) = after {
             self.town_after(t, &after);
         }
@@ -4121,7 +4125,16 @@ impl Loop {
         if let Some(i) = standing
             && let Some(chosen) = self.chosen_hero(i).cloned()
         {
-            self.choose_hero(t, i, chosen);
+            let to = kept.iter().find(|&&(index, _)| index == chosen.hero);
+            if unshown {
+                self.choose_unshown(t, i, chosen);
+                self.buttons.off = off;
+            } else {
+                self.choose_hero(t, i, chosen);
+                if let Some(&(_, to)) = to {
+                    self.lay(t, to);
+                }
+            }
         }
         if let Some(told) = told {
             self.open_box(told, Told::Hosted);
@@ -6749,18 +6762,74 @@ impl Loop {
     }
 
     /// The map hero of record index `id` on the tile `at` now, facing as it did (E24 M7 T6e4,
-    /// design-m7 §7.81: a town's Castle Gate, `hero_relocate` 0x41D930); the path the view showed
-    /// from its old tile cleared when it is the selected one. Nothing for a hero not on the map.
-    // stub: MCL-STUB-212 (its path to the old destination not laid again from the new tile)
+    /// design-m7 §7.81: a town's Castle Gate, `hero_relocate` 0x41D930); its path from the old tile
+    /// gone, shown or kept (its destination [`Loop::destinations`]'s). Nothing for a hero not on
+    /// the map.
+    // stub: MCL-STUB-212 (the old path's arrows gone where no visitor is chosen at the close)
     fn sent(&mut self, id: u8, at: Pos) {
         let Some(index) = self.standing_hero(id) else {
             return;
         };
         (self.heroes.get_mut(index).into_iter()).for_each(|hero| hero.at = at);
+        (self.chosen.heroes.iter_mut().flatten())
+            .filter(|c| c.hero == index)
+            .for_each(|c| c.path.clear());
         if self.index == Some(index) {
             self.hero = self.hero.map(|h| Hero { at, ..h });
             self.path.clear();
             self.buttons.move_hero = false;
+        }
+    }
+
+    /// The map heroes of `moved` (a Castle Gate's, [`TownAfter::moved`]) with a path, each with its
+    /// destination (E24 M7 T9, design-m7 §7.98: the hero's +0x35, which `hero_relocate` keeps): the
+    /// path shown for the selected one, else the one its choice kept ([`Loop::keep_path`]).
+    fn destinations(&self, moved: &[(u8, Pos)]) -> Vec<(usize, Pos)> {
+        moved
+            .iter()
+            .filter_map(|&(id, _)| {
+                let index = self.standing_hero(id)?;
+                let last = if self.index == Some(index) {
+                    self.path.last().map(|&(_, arrow)| arrow)
+                } else {
+                    (self.chosen.heroes.iter().flatten())
+                        .find(|c| c.hero == index)
+                        .and_then(|c| c.path.last().copied())
+                };
+                Some((index, last?.at))
+            })
+            .collect()
+    }
+
+    /// The path of the hero just chosen laid again to `to` by its reach where it stands now (E24
+    /// M7 T9: `hero_select`'s `make_hero_path` 0x417FE2 from +0x35); none where it leads there no
+    /// more. Its host asked for the reach first runs the loop again from before `t`.
+    fn lay(&mut self, t: u32, to: Pos) {
+        let Reached::Given(reach) = self.hosted_reach(t) else {
+            return;
+        };
+        let path = self.hero.and_then(|hero| {
+            (reach.paths.iter())
+                .filter_map(|p| in_order(hero.at, p))
+                .find(|c| c.last().is_some_and(|(_, a)| a.at == to))
+        });
+        if let Some(path) = path {
+            self.path = path;
+            self.buttons.move_hero = self.green();
+            self.draw(t);
+        }
+    }
+
+    /// The kingdom's hero `i` chosen as a Castle Gate selected it alone (E24 M7 T9, design-m7
+    /// §7.98, [`TownAfter::unshown`]): [`Loop::choose_hero`] with no terrain's music asked, the
+    /// ambient sounds as at every `hero_select` (0x4180FF).
+    fn choose_unshown(&mut self, t: u32, i: usize, chosen: ChosenHero) {
+        let sound = self.sound.take();
+        self.choose_hero(t, i, chosen);
+        self.sound = sound;
+        let middle = self.middle();
+        if let (Some(sound), Some(hero)) = (&mut self.sound, self.hero) {
+            sound.select(t, middle, hero.at, false);
         }
     }
 
@@ -6798,7 +6867,7 @@ impl Loop {
             // that left the game ([`Buttons::left`]): nothing redraws them here, and an
             // entry's visit end draws them by the hero taken before the visit
             // (`visit_and_update` 0x4AAB35, 0x4AAB3E), owned still.
-            self.buttons.left = true;
+            self.buttons.left = !self.buttons.off;
         }
         if let Some(hover) = &mut self.hover {
             Arc::make_mut(hover).leave(index);
@@ -8655,7 +8724,7 @@ impl Loop {
         self.walking = None;
         self.slots_left.extend(slot);
         self.kingdom.selected = Selected::None;
-        self.buttons.left = true;
+        self.buttons.left = !self.buttons.off;
         // Its slot out of the kingdom's list at once (`hero_leave_game` 0x4D9EC0: recorded,
         // `battle-retreat`'s list at 810).
         let mut i = 0;
@@ -8790,7 +8859,7 @@ impl Loop {
         self.draw_lists();
         self.draw_minimap();
         // The next choice draws sleep and cast a spell again ([`Buttons::left`]).
-        self.buttons.left = false;
+        (self.buttons.left, self.buttons.off) = (false, false);
         if self.kingdom.heroes.is_empty() {
             if let Some(chosen) = self.chosen.towns.first().cloned().flatten() {
                 self.choose_town(t, 0, chosen);
@@ -10363,7 +10432,7 @@ impl Loop {
     fn choose_hero(&mut self, t: u32, i: usize, chosen: ChosenHero) {
         self.buttons.move_hero = false;
         // Sleep and cast a spell drawn by the choice (`hero_select`'s button states).
-        self.buttons.left = false;
+        (self.buttons.left, self.buttons.off) = (false, false);
         self.path.clear();
         self.lifted = false;
         let hero = self.heroes.get(chosen.hero).copied();
@@ -10394,7 +10463,7 @@ impl Loop {
     fn choose_town(&mut self, t: u32, i: usize, chosen: ChosenTown) {
         self.lifted = false;
         // Sleep and cast a spell drawn disabled by the choice (`town_select`'s button states).
-        self.buttons.left = false;
+        (self.buttons.left, self.buttons.off) = (false, false);
         self.hero = None;
         self.index = None;
         self.selected_id = None;

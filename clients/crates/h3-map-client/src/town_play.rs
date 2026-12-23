@@ -99,9 +99,9 @@
 //!   quick view at [`QUICK_AT`], on a stack its creature dialog with the town (no buttons), each
 //!   closed by the release. The modal creature dialog offers the engine's Upgrade (the town
 //!   screen's answer's, `creature::upgrade`: E24 M7 R6), its question's Yes sending `TownCommand::Upgrade` through the session (the bars and
-//!   the resource bar after it the view's); its creature steps at its idle ticks; a disabled
-//!   Upgrade (on another player's turn its Dismiss too, *provisional*) stays drawn after its close
-//!   to the town's next frame step ([`remnant`]). On another player's turn the hero screen gated
+//!   the resource bar after it the view's); its creature steps at its idle ticks; an
+//!   Upgrade disabled for its price stays drawn after its close to the town's next frame step
+//!   ([`remnant`]). On another player's turn the hero screen gated
 //!   as M8's, the creature dialog's Upgrade and Dismiss disabled; a kept message drops them all.
 //! - **The visit's level-ups** (E24 M7 T6d4 part b, design-m7 §7.55; the model's and the
 //!   replay's since T6d3): each hero's level-ups after its boxes, from the engine's events of the
@@ -1165,10 +1165,16 @@ impl Over {
                 pressed => either(pressed, creature(open.release())),
             },
             (Child::Creature(open), Input::Press(point)) => creature(open.press(point)),
-            (Child::Creature(open), Input::RightPress(point)) => (open.describe(point))
-                .map_or(Done::Nothing, |(text, picture)| {
-                    Done::Described(text, picture)
-                }),
+            // The mouse's move to the press's point first, its item's hover (E24 M7 T9: recorded,
+            // `rampart-luck`: the default cursor's frame 1 and the status line after the box).
+            (Child::Creature(open), Input::RightPress(point)) => {
+                let moved = open.hover(memory, point);
+                match open.describe(point) {
+                    Some((text, picture)) => Done::Described(text, picture),
+                    None if moved => Done::Changed,
+                    None => Done::Nothing,
+                }
+            }
             (Child::Creature(open), Input::RightRelease(_)) => creature(open.right_release()),
             // A held creature dialog at its release (E24 M7 T6a3: a creature type's over the
             // Transformer; T6d3: a bar's stack's).
@@ -1430,12 +1436,12 @@ pub(crate) fn step_creature(over: &mut Over, steps: &mut Steps) {
 }
 
 /// What the creature dialog `over` the screen leaves on it at its close (E24 M7 T6d3, design-m7
-/// §7.53, *provisional*: recorded, `castle-upgrade` at 2210, gone at the town's step at 2300): its
+/// §7.53: recorded, `castle-upgrade` at 2210, gone at the town's step at 2300): its
 /// Upgrade disabled (`creature_dialog` 0x4C6C50 disables it before the dialog shows, so its draw
 /// is in the screen the dialog saved under it and restores) drawn in the colours of `players`;
-/// since T6d4 (design-m7 §7.54, *provisional*, the agent's: not recorded) its Dismiss too, which
-/// only another player's turn disables (`creature_dialog_run` 0x5F4806, as the Upgrade there);
-/// nothing for another window or with neither disabled.
+/// since T9 (design-m7 §7.97) for its price alone: another player's turn disables it and the
+/// Dismiss (`creature_dialog_run` 0x5F4806) without a draw ([`creature::Open::poor`]). Nothing for
+/// another window.
 pub(crate) fn remnant(over: &Over, players: &str) -> Vec<Draw> {
     let Over::Child(child) = over else {
         return Vec::new();
@@ -1445,8 +1451,7 @@ pub(crate) fn remnant(over: &Over, players: &str) -> Vec<Draw> {
     };
     let message = &open.modal.open.message;
     let items: Vec<Item> = (message.dialog.items.iter())
-        .filter(|item| matches!(item.id(), stats::UPGRADE | stats::DISMISS))
-        .filter(|item| message.shown.state(item.id()).disabled)
+        .filter(|item| open.poor() && item.id() == stats::UPGRADE)
         .cloned()
         .collect();
     if items.is_empty() {
@@ -1507,7 +1512,7 @@ pub(crate) struct Hosted<'f, 's> {
     /// (E24 M7 T6d4, design-m7 §7.54: its idle tick's, the replay's).
     creature: Option<(Steps, u32)>,
     /// What a closed creature dialog left on the screen and the frames' deadline it stays to (E24
-    /// M7 T6d4: a disabled Upgrade or Dismiss, [`remnant`]).
+    /// M7 T6d4: an Upgrade disabled for its price, [`remnant`]).
     remains: Option<(Vec<Draw>, u32)>,
     /// A portrait's hero screen over the screen (E24 M7 T6d4, design-m7 §7.54: M6's, no Dismiss),
     /// and the one laid out for the click that asked it.
@@ -1568,8 +1573,9 @@ pub(crate) struct Hosted<'f, 's> {
     placed: Vec<u16>,
     /// The mouse as the window's events left it (E24 M7 T5d2: the right button's point).
     mouse: [i32; 2],
-    /// The buttons' and keys' events that came during a switch or a build's show, each with the
-    /// mouse then (E24 M7 T9, design-m7 §7.89: the game's input queue, taken as it ends).
+    /// The mouse's, the buttons' and the keys' events that came during a switch or a build's show,
+    /// in order, each with the mouse then (E24 M7 T9, design-m7 §7.89: the game's input queue,
+    /// taken as it ends).
     queued: VecDeque<(Event, [i32; 2])>,
     /// The model's close's millisecond, then the host's close.
     end: Option<u32>,
@@ -3819,6 +3825,12 @@ impl<'f, 's> Hosted<'f, 's> {
         (self.facts.visitor(self.shown())).or_else(|| self.jumped_at())
     }
 
+    /// Whether that selection is a Castle Gate's alone (E24 M7 T9, design-m7 §7.98:
+    /// `TownAfter::unshown`): no visitor in the town shown last.
+    pub fn sent_alone(&self) -> bool {
+        self.facts.visitor(self.shown()).is_none() && self.jumped_at().is_some()
+    }
+
     /// The place of the town the panel shows (E24 M7 T6e4: after a Castle Gate's jump not the
     /// list's own, whose frame stays on the town left).
     fn shown(&self) -> usize {
@@ -4093,10 +4105,11 @@ impl<'f, 's> Hosted<'f, 's> {
             }
             return;
         }
-        // During a switch or a build's show the mouse's moves alone, the rest after its end (E24
-        // M7 T9), in order.
-        if !matches!(event, Event::Pointer(_)) && (self.screen.holds() || !self.queued.is_empty()) {
+        // During a switch or a build's show the cursor alone, every message after its end (E24 M7
+        // T9), in order.
+        if self.screen.holds() || !self.queued.is_empty() {
             self.play(t, None, now);
+            self.screen.mouse_now(self.mouse);
             self.queued.push_back((event, self.mouse));
             self.unqueue(t, now);
             return;
@@ -4121,10 +4134,20 @@ impl<'f, 's> Hosted<'f, 's> {
                 self.queued.clear();
                 return;
             }
-            if let Some((event, mouse)) = self.queued.pop_front() {
-                let at = core::mem::replace(&mut self.mouse, mouse);
-                self.event(event, t, now);
-                self.mouse = at;
+            match self.queued.pop_front() {
+                // A move takes no millisecond of its own: many wait.
+                Some((Event::Pointer(_), mouse)) => {
+                    if let Err(why) = self.screen.late(Input::Pointer(mouse)) {
+                        self.lines.push(why.to_string());
+                    }
+                }
+                Some((event, mouse)) => {
+                    let at = core::mem::replace(&mut self.mouse, mouse);
+                    self.event(event, t, now);
+                    self.mouse = at;
+                    self.screen.mouse_now(at);
+                }
+                None => {}
             }
         }
     }

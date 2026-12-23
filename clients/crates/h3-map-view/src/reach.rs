@@ -345,6 +345,10 @@ pub struct TownAfter {
     /// The tiles the screen's moves explored (E24 M7 T6e4: `hero_relocate`'s `reveal_disk` round
     /// the entrance; a build's reveal too).
     pub revealed: Vec<Pos>,
+    /// The hero the close chooses was selected by a Castle Gate alone, no visitor in the town
+    /// shown last (E24 M7 T9, design-m7 §7.98: `hero_select` with its last flag clear, then no
+    /// choice at the close): no button drawn for it, no path laid, no terrain's music asked.
+    pub unshown: bool,
 }
 
 impl Hosted {

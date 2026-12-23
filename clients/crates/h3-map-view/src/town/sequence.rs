@@ -789,7 +789,7 @@ impl<'a> Screen<'a> {
                 self.show_clock(t, show);
             } else if matches!(
                 self.window,
-                Some(Window::Creature | Window::Hire | Window::Shipyard)
+                Some(Window::Creature | Window::Type | Window::Hire | Window::Shipyard)
             ) {
                 // Not while its question shows (E24 M7 T6d3: the box's own loop). The Shipyard's
                 // boat dialog's procedure moves the deadline the same way (E24 M7 T6e1).
@@ -860,13 +860,25 @@ impl<'a> Screen<'a> {
         }
     }
 
-    /// An input that waited for the end of a switch or a show ([`Self::holds`]), taken at the
-    /// millisecond it ended, its clock run ([`Self::now`]).
+    /// The mouse at `point` while a switch or a show holds the loop ([`Self::holds`]): its cursor
+    /// alone, the message of its move among those that wait ([`Self::late`]).
+    pub const fn mouse_now(&mut self, point: [i32; 2]) {
+        self.pointer = point;
+    }
+
+    /// An input that waited for the end of a switch or a show ([`Self::holds`]), the mouse's moves
+    /// among them, each in its order (E24 M7 T9, design-m7 §7.97: recorded, `list-arrow-switch`,
+    /// the last move over a bar without a hero, whose hover keeps the text of the one before);
+    /// taken at the millisecond it ended, its clock run ([`Self::now`]), the mouse where it is by
+    /// now.
     ///
     /// # Errors
     /// An input the model does not play yet.
     pub fn late(&mut self, input: Input) -> Result<(), Unmodelled> {
-        self.input(self.now, input)
+        let mouse = self.pointer;
+        let done = self.input(self.now, input);
+        self.pointer = mouse;
+        done
     }
 
     /// The place of the town list a switch by `input` now shows (§7.13, §7.19; E24 M7 T3a: play
@@ -1002,7 +1014,7 @@ impl<'a> Screen<'a> {
         }
         if matches!(
             self.window,
-            Some(Window::Creature | Window::Hire | Window::Shipyard)
+            Some(Window::Creature | Window::Type | Window::Hire | Window::Shipyard)
         ) {
             return deadline.filter(|_| self.asking.is_none());
         }
@@ -1218,7 +1230,8 @@ impl<'a> Screen<'a> {
         // Until the opening's busy cursor ends and during a switch the mouse's moves are not
         // hovered, the point alone kept (E24 M7 T8, R1-4): `town_screen_init` flushes the load's
         // input (§7.9; the fade in's screens have an empty status bar and no outline, §7.16),
-        // a switch's moves are dropped (its load hovers at the mouse, its cursor comes back there).
+        // a switch's moves wait for its end ([`Self::late`]; its load hovers at the mouse, its cursor
+        // comes back there).
         if let Input::Pointer(point) = input
             && (t < SHOWN || self.switch.is_some())
         {

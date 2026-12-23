@@ -23,13 +23,14 @@ use h3_map_view::town::growth::Growth;
 use h3_map_view::town::played::{self, Sources};
 use h3_map_view::town::sequence::Book;
 use h3_protocol::map::game::{manifest, observe};
-use h3_protocol::wire::WireU64;
 use h3_protocol::wire::game::{
     Amount, ArmyRef, ArmySlot, GameCommand, GameObservation, GarrisonStack, HeroLook,
     HeroQuickView, MapIdentity, OwnLook, TownArmy, TownCommand, TownOffer, TownScreen,
     UpgradeOffer,
 };
+use h3_protocol::wire::{Affects, MoraleLuck, Source, WireU64};
 use h3_render::Bugs;
+use h3_ui::stats::Building;
 use h3_ui::text::Catalogue;
 use h3_ui::text::pack::Pack;
 use h3_view::tables::Tables;
@@ -758,6 +759,92 @@ fn a_heros_stack_in_a_town_shows_the_towns_morale() {
         )
         .is_none()
     );
+}
+
+/// The town's morale and luck on its bars' creature dialogs (E24 M7 T9, design-m7 §7.97:
+/// `creature_dialog_create` passes the town to the numbers and the descriptions): a Rampart's
+/// Fountain of Fortune gives its own garrison's stacks and its visitor's +2 luck, the Tavern +1
+/// morale, a Castle's Brotherhood of the Sword over it +2, each named by the description; the Hourglass of
+/// the Evil Hour on the visitor sets its luck to 0, the town's too; a town unseen nothing.
+#[test]
+fn a_town_s_luck_and_its_buildings_show_on_its_bars() {
+    let (_, mut view) = game();
+    let identity = MapIdentity {
+        content_hash: WireU64(0),
+        import_version: MAP_IMPORT_VERSION,
+    };
+    let manifest = manifest(rules(), identity);
+    let catalogue = texts();
+    let sources = creature::Sources {
+        manifest: &manifest,
+        rules: rules(),
+        tables: battle(),
+        catalogue: &catalogue,
+    };
+    let hero = (view.adventure.heroes.iter())
+        .find(|h| (h.pos.x, h.pos.y) == (8, 10))
+        .unwrap()
+        .id;
+    let castle = view.towns.iter().position(|t| t.faction == 0).unwrap();
+    view.towns[castle].garrison.army = view.towns.iter().find_map(|t| t.garrison.army.clone());
+    let number = view.towns[castle].town;
+    let bit = |faction: usize, key: &str| {
+        let keys = &manifest.game_keys.buildings[faction];
+        1u64 << keys.iter().position(|k| k == key).unwrap()
+    };
+    let built = |view: &mut GameObservation, faction: u16, bits: u64| {
+        let town = &mut view.towns[castle];
+        town.faction = faction;
+        town.buildings.as_mut().unwrap().built.0 = bits;
+    };
+    let of = |view: &GameObservation, whose: Whose| {
+        creature::of(&sources, view, At { whose, slot: 0 }, true, (true, None), Bugs::Original).unwrap()
+    };
+    let bars = [Whose::Garrison(number), Whose::InTown(hero, number)];
+    let mut bare = view.clone();
+    built(&mut bare, 1, bit(1, "tavern"));
+    let mut fountain = view.clone();
+    let both = bit(1, "tavern") | bit(1, "mystic_pond") | bit(1, "fountain_of_fortune");
+    built(&mut fountain, 1, both);
+    for whose in bars {
+        let (plain, lucky) = (of(&bare, whose), of(&fountain, whose));
+        assert_eq!(lucky.luck, (plain.luck + 2).min(3), "{whose:?}");
+        assert_eq!(lucky.morale, plain.morale);
+        assert_eq!(plain.account.siege_morale, [Building::Tavern]);
+        assert_eq!(plain.account.siege_luck, []);
+        assert_eq!(lucky.account.siege_luck, [Building::Fountain]);
+    }
+    let mut castle = view.clone();
+    let both = bit(0, "tavern") | bit(0, "brotherhood_of_the_sword");
+    built(&mut castle, 0, both);
+    for whose in bars {
+        let account = of(&castle, whose).account;
+        // (Standing over the Tavern, whose +1 its own replaces: MCL-Q312.)
+        assert_eq!(account.siege_morale, [Building::Brotherhood], "{whose:?}");
+    }
+    // The visitor's Hourglass: the garrison's luck its town's as before.
+    let artifact = (manifest.keys.artifacts.iter())
+        .position(|k| k.ends_with("hourglass_of_the_evil_hour"))
+        .and_then(|i| u16::try_from(i).ok())
+        .unwrap();
+    let info = (fountain.heroes.iter_mut()).find(|h| h.id == hero).unwrap();
+    let facts = info.facts.as_mut().unwrap();
+    facts.luck = 0;
+    facts.morale_luck.push(MoraleLuck::LuckAtMost {
+        value: 0,
+        affects: Affects::Both,
+        source: Source::Artifact { artifact },
+    });
+    let worn = of(&fountain, bars[1]);
+    assert_eq!((worn.luck, worn.account.hourglass.is_some()), (0, true));
+    assert_eq!(of(&fountain, bars[0]).luck, 2);
+    // A town whose buildings the view does not show, one it lacks, and a hero on the map.
+    let own = view.towns.iter_mut().find(|t| t.town == number).unwrap();
+    own.buildings = None;
+    for whose in [bars[1], Whose::InTown(hero, 999), Whose::Hero(hero)] {
+        let account = of(&view, whose).account;
+        assert_eq!((account.siege_morale, account.siege_luck), (vec![], vec![]));
+    }
 }
 
 /// The creature dialog's Upgrade on a town's bars (E24 M7 T6d3, design-m7 §7.53; since R6, §7.85,

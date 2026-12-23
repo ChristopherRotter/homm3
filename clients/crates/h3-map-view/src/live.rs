@@ -1004,6 +1004,11 @@ pub struct Buttons {
     /// recorded: `town_visitor_to_garrison` redraws neither), until the next choice. Never in a
     /// still or a timeline line.
     pub left: bool,
+    /// Sleep and cast a spell drawn disabled with a hero selected (E24 M7 T9, design-m7 §7.98): a
+    /// town's Castle Gate selected it with no button drawn (`hero_select` 0x417B20 with its last
+    /// flag clear) where none was selected as the town opened, until the next choice. Never in a
+    /// still or a timeline line.
+    pub off: bool,
 }
 
 impl Kingdom {
@@ -1128,6 +1133,7 @@ impl Buttons {
             move_hero: selected && path.iter().any(|a| (1..=GREEN).contains(&a.arrow)),
             next_hero: kingdom.next_hero(),
             left: false,
+            off: false,
         }
     }
 }

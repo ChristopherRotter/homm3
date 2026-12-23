@@ -2417,7 +2417,9 @@ shows them over the show's first draw, the dissolve from the last one's close; t
 them at its `Ask::Build` without `--engine` (its engine game holds no garrison hero; with it
 play's, from the build's events, since E24 M7's leftovers, design-m7 §7.83), its
 level-ups' offers the kept dialogs' after the opening's, and keeps the bars shown before the build
-(`TownShown::keep_bars`). `hall-build-scholars` and `hall-build-stables` hold one.
+(`TownShown::keep_bars`). `hall-build-scholars` and `hall-build-stables` hold one. A hero hired in
+the town's Tavern needs no such list (E24 M7 T9, design-m7 §7.97): the hire is played on the replay's
+engine game, whose events give its visit's boxes (`tavern-hire-visit`).
 
 Since E24 M7 T3a2 (`docs/epics/E24-design-m7.md` §7.21) a sequence's `visit` lists the boxes of
 the visit of the town's buildings ours shows at the opening (`kind` `vortex`, `stables`, `attack`,
