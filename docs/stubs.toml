@@ -388,8 +388,8 @@ epic   = "E16"
 # MCL-STUB-148, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-148` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-148"
-# where  = "clients/crates/h3-map-client/src/gain_play.rs::Gains::pose"
-# reason = "Gains whose completed combination asks nothing in play, or asks one question where the original asks more (E24 M6 T6h, design-m6 section 6.48, not recorded; registered at T9): a new game's artifact bonus that completes one (0x4C03AC, the question before the map shows; the engine gives it at the start), two combinations completed by one gift (the first alone is asked), the eighth and further artifacts of one reward (each asked after its own box), and a visit of a record's with two. The hero keeps the parts and the hero screen's right press assembles them. Lifted by the client alone: the questions of a gain as a queue, and the start's gains asked before the first turn's boxes"
+# where  = "clients/crates/h3-map-client/src/start_gain.rs::of_play"
+# reason = "A network game's host is not asked whether to assemble the combination its new game's artifact bonus completed (E24 M6 T9, design-m6 section 6.48; the single game's and the hot seat's are built): the original's host asks over its loading screen (0x4C03AC, the host alone builds the game). The hero keeps the parts and the hero screen's right press assembles them. Lifted by the wire telling the bonus's owner which artifact it was (`StartBonus::Artifact` names none; the server lane's inbox), then `start_gain` asked before the seat's first view"
 # epic   = "E24"
 
 # MCL-STUB-152, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-152` is in the code.

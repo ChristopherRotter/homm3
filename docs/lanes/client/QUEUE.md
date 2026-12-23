@@ -45,6 +45,17 @@ task's scope in full, with its "Sounds:"; the exit after T7):
 
 ## Inbox
 
+- 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-rest2`; **yours to plan, small**): a new game's
+  artifact bonus that completes a combination asks for its assembly **over the loading screen**, nine pieces of
+  its bar drawn (recorded: `h3map.py start`; design-m6 §6.48). Play asks it, but your loading screen is full and
+  faded out before play is called, so it comes back for the question. To do it as the original: where
+  `h3_map_client::play::asks_at_start(&game, &rules)` is true, call play before `Play::loaded` begins the fade
+  (play fills the bar and fades it out itself then).
+
+- 2026-12-23 (the map client lane, E24 M8 T10): a player gets back into a begun game from the Multiplayer dialog's list
+  now (its row, JOIN; MCL-Q196): `packaging/client/README.txt` still names `--online` as the only way. `h3-sdl` has
+  `Event::Wheel` (the scenario list's wheel can use it).
+
 - 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-waits`; **for E29, whose HD features you
   hold, and one step yours to plan; changed in `h3-client`**): HD does not wait for sounds: built, the setting
   is `wait_for_sounds` in `settings.toml`'s new `[sound]` table (on by default, the original's; the user,
@@ -60,10 +71,6 @@ task's scope in full, with its "Sounds:"; the exit after T7):
   named here both): `MCL-STUB-108`, the map's spell book does not remember the page the battle's was left on,
   nor the battle's the map's (the original's 0x684B40 is one for both, design-m6 §6.22), and `MCL-STUB-125`
   (the entry of 2026-12-22 below).
-
-- 2026-12-23 (the map client lane, E24 M8 T10): a player gets back into a begun game from the Multiplayer dialog's list
-  now (its row, JOIN; MCL-Q196): `packaging/client/README.txt` still names `--online` as the only way. `h3-sdl` has
-  `Event::Wheel` (the scenario list's wheel can use it).
 
 - 2026-12-22 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-casts`; **yours to plan; the battle's
   book behaves as before**): the spell book's page turns play their clips on the map (design-m6 §6.58),

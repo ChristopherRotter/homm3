@@ -16,6 +16,7 @@
 //! - **The palettes** step on while it is open (`adventure_tick` in its modal loop), seen when the
 //!   map is drawn again: here from the window's opening moment, a step each `cycle_ms`.
 
+use h3_content::WORLD_VIEW_HERO_HIDES_OBJECT;
 use h3_formats::lod::LodArchive;
 use h3_map_view::art::MapArt;
 use h3_map_view::batch::Batch;
@@ -82,6 +83,7 @@ pub(crate) struct World<'a> {
     fixed: Fixed<'a>,
     kept: Kept,
     told: Told,
+    beneath: bool,
     reveals: Reveals,
     open: Open,
     canvas: Canvas,
@@ -109,14 +111,18 @@ impl<'s, 'a> Hosted<'s, 'a> {
         at: (ViewAt, &Screen),
         now: u64,
     ) -> Result<Self, String> {
-        let world = World::open(fixed, kept, cast, at, now)?;
+        // The game's profile (`strict-fixed`: MCL-Q249 (b)), the session's rules' as compiled by it.
+        let quirks = s.rules().core().quirks();
+        let beneath = !quirks.is_enabled(WORLD_VIEW_HERO_HIDES_OBJECT);
+        let world = World::open(fixed, kept, (cast, beneath), at, now)?;
         Ok(Self { s, world })
     }
 }
 
 impl<'a> World<'a> {
     /// The window opened for `cast` (none: the plain view) on the map `kept` over the adventure
-    /// screen `under`, whose view's corner is `view`, at the host's `now` (ms).
+    /// screen `under`, whose view's corner is `view`, at the host's `now` (ms); `beneath`: an
+    /// explored tile's object under a hero shown too ([`Source::beneath`]).
     ///
     /// # Errors
     /// What the engine told does not draw (a picture or an object off its map), or an asset does
@@ -124,7 +130,7 @@ impl<'a> World<'a> {
     pub(crate) fn open(
         fixed: Fixed<'a>,
         mut kept: Kept,
-        cast: Option<&Cast>,
+        (cast, beneath): (Option<&Cast>, bool),
         (view, under): (ViewAt, &Screen),
         now: u64,
     ) -> Result<Self, String> {
@@ -154,6 +160,7 @@ impl<'a> World<'a> {
             reveals: Reveals::of(cast.map(|c| (c.spell, c.mastery))),
             canvas: Canvas::new(under),
             told: known,
+            beneath,
             boxed: None,
             mouse: [0, 0],
             changed: true,
@@ -212,6 +219,7 @@ impl<'a> World<'a> {
             tables: self.fixed.tables,
             layout: self.fixed.layout,
             told: Some(&self.told),
+            beneath: self.beneath,
             bugs: self.fixed.bugs,
         };
         let picture =

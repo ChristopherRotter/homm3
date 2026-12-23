@@ -779,9 +779,9 @@ reading of its code. **29 entries, no open question, 21 stubs:**
     mines and towns as the original's since T9 (§6.67); its puzzle map's button (`MCL-STUB-121`) shows a notice yet.
 21. **The question to assemble a combination after a gain** (a purchase, a pickup, a reward), answered
     yes in a market or before a level-up, is carried out once that window closes; nothing on the
-    screen shows the difference. Two combinations completed by one gift, more than seven artifacts in
-    one reward and a new game's bonus artifact are not covered (`MCL-STUB-148`), nor a beaten hero's
-    (`MCL-STUB-125`; §6.48).
+    screen shows the difference. A new game's bonus artifact asks before the map, over the loading screen,
+    which comes back from its fade for it; a network game's host is not asked (`MCL-STUB-148`), and a beaten
+    hero's artifacts ask nothing (`MCL-STUB-125`; §6.48).
 
 **Tavern, markets**
 
@@ -850,8 +850,8 @@ None blocks anything; (a) is what is built and recommended.
   (MCL-Q264), how the engine is told it is asked.
 - **MCL-STUB-146:** a right press on the map shows a monster's and a hero's popup alone: no other tile's text,
   no town's or garrison's, none over the lists and the panels.
-- **MCL-STUB-148:** the combination's question for a new game's bonus artifact, a second combination of one
-  gift and the eighth artifact of one reward.
+- **MCL-STUB-148:** the combination's question for a network game's host whose new game's bonus artifact
+  completes one: the wire is to tell which artifact the bonus was.
 - **MCL-STUB-152:** a computer ally's requests for resources are not told; the engine makes none yet.
 
 The town's market screens (the Conflux's button to the Artifact Merchants, a town's Freelancer's Guild)

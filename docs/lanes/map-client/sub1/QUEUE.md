@@ -12,17 +12,6 @@ battle's spell book and creature dialog moved into `h3-ui` (the client lane's), 
 added to the engine's view (the adventure and server lanes'). Each window replaces its notice
 (`MCL-STUB-7`, narrowed in the task that builds it).
 
-### The profiles' next pass — MCL-Q249 (b)
-
-- **Scope:** under `strict-fixed` (without `ADV-QUIRK-88`) the view of the world shows an explored
-  tile's object and the hero over it both, as it does an unexplored one's: the window is given the
-  game's profile (`GameManifest::profile`'s quirks) and play's own sights keep the object's symbol
-  under the hero's. Where: `h3_map_view::world` (`world::told` and the sights of the viewer's own
-  view), `crate::world_play` (`Hosted::open`); design-m6 §6.47.
-- **Acceptance:** tested in both profiles; `faithful` unchanged (`h3map.py world --drawn` the same).
-- **Depends on:** T6g. **Status:** waiting for the lane's next pass over the profiles (the user,
-  2026-12-22).
-
 ### E24 M6 T9, the second pull request — the facts, the chat
 
 - **Scope:** what T9 left to an engine or wire change the user agreed to (2026-12-22), and the exchange screen's

@@ -4075,10 +4075,11 @@ E12 T34a, protocol v147 tells the view).
   draws the unexplored tiles and symbols of View Earth and View Air at Expert exactly as the whole
   map does (the recordings' way).
 - **Without `ADV-QUIRK-88`** (`strict-fixed`) the engine tells a hero's tile twice, the object then
-  the hero: both symbols are drawn, the hero's over the object's (tested so). An explored tile's
-  hero still stands alone; it is to show both too, by the game's profile given to the window
-  (`GameManifest::profile`'s quirks; MCL-Q249 answered (b) by the user, 2026-12-22, for the lane's
-  next pass over the profiles: `sub1/QUEUE.md`).
+  the hero: both symbols are drawn, the hero's over the object's (tested so). **An explored tile's hero
+  the same** (MCL-Q249 (b), the user, 2026-12-22; built at T9, 2026-12-23): the window reads the quirk in
+  the session's rules, compiled by the game's profile (no wire change: `Session::rules`,
+  `Source::beneath`), and draws what the tile records beneath a hero first. A boat still hides what it
+  lies on, as the engine's sights. Under `faithful` nothing changes (`h3map.py world --drawn`: the same).
 - **The minimap** colours every tile a revealed mine or town is recorded on and a revealed hero's, as the
   original's (since T9, §6.67; before it a mine's or town's entrance alone).
 - **The puzzle map's button** shows play's notice over the window (`Notice::Puzzle`,
@@ -4095,7 +4096,7 @@ E12 T34a, protocol v147 tells the view).
   made afresh the same.** `book-casts.window.txt`'s View Earth now opens the window, closed by its
   Enter.
 - **Left:** the puzzle map (`MCL-STUB-121`), V and
-  the adventure options' buttons in play (M6 T0), MCL-Q249.
+  the adventure options' buttons in play (M6 T0).
 
 ## 6.48 The combination question after a gain (M6 T6h, read 2026-12-21)
 
@@ -4145,7 +4146,7 @@ its picture, style 2, centred, without the part's description: `h3_map_view::her
     resources and the levels);
   - **the rewards' (`grant_rewards`) before the box that shows the artifact**: the loop puts each
     artifact's picture in the box being gathered, gives it, and shows the box after the last (or
-    at eight pictures, before the eighth's gift): the original's order, kept in play by the user's
+    at eight pictures, before the eighth's gift: that one's question comes after its box): the original's order, kept in play by the user's
     answer (MCL-Q255 (a), 2026-12-22);
   - **the market's after the price is paid and before the window is drawn again** (0x5EDB11, then
     `market_wanted` −1 and the redraw at 0x5EDD12): the pair, the entry and the gold still show
@@ -4198,13 +4199,40 @@ its picture, style 2, centred, without the part's description: `h3_map_view::her
 - **Played:** `clients/map/games/gain.window.txt` (`--drawn-cursor`, on `clients/map/games/
   gain.toml`'s map): a pickup's question answered no and another's yes, the Black Market's yes with
   its assembly after the leave, Pandora's no before its boots' box, both heroes' screens after.
-- **Not recorded, not built** (`MCL-STUB-148` but where another is named): a beaten hero's artifacts (over
-  the battle's screen: `MCL-STUB-125`); a new game's artifact bonus that completes a combination (0x4C03AC: the
-  question before the map shows; the engine gives it at the start, `new_game_heroes`); a gain
-  while another combination's question shows (two completed by one gift); eight artifacts and more
-  in one reward (the question of the eighth after its box); a visit of the record's with two
-  combinations (its first alone); an event's reward (play tells none yet, `MCL-STUB-14`: its
-  question shows alone).
+- **Several questions of one command** (M6 T9, 2026-12-23; `MCL-STUB-148`): each in its gift's order at its
+  gift's place (`gained::places`, by the artifacts' pictures in the answer's boxes: `grant_rewards` pushes
+  each as it gives it). In a reward the question stands before the box that shows the part, or **after it
+  where the part is the box's eighth picture** (0x4A0458: at eight the box is shown, then the eighth given);
+  a combination that two or more parts of one reward complete is asked at the last one's gift. In every
+  other visit they follow one another after its boxes. An artifact is a part of one combination at most, so
+  one gift never completes two. A record's visit poses all of its questions so too
+  (`gained::rest_after`). Recorded: `game-gain-eight` (nine artifacts in Pandora's Box, the eighth and the
+  ninth each a last part: the box of eight, the Elixir's question, the Cloak's, the ninth's box), twice, its
+  22 frames exact.
+- **A new game's artifact bonus** (the same stub; `new_game_heroes` 0x4C03AC, read and recorded): the first
+  hero's gift asks **before the map shows, over the loading screen**: `loadbar.pcx` with nine pieces of its
+  bar (two steps of `new_game_start`, one after the tiles, six of `map_objects_check` 0x504470: nine on every
+  map), the box in the asked player's colours, the default cursor. The **viewing player** alone is asked: a
+  single game's human, a hot seat's first (`current_player_first` ran before), a network game's host (its
+  machine alone builds the game); another's combination sets its bit unasked.
+  - *Ours* (`crate::start_gain`): the engine tells no artifact of the bonus, so where a human's hero wears a
+    whole combination after an Artifact bonus the start is built once more without the bonus and the two
+    compared (`gained::completed`); the question over the loading screen (`[loading]` of
+    `map/layouts/adventure.toml`), its yes the engine's `Assemble` before the first view is set up, no turn's
+    time running meanwhile; then the bar full, faded out in three steps of 50 ms, the map faded in. The other
+    humans' memories keep theirs. A loaded game asks nothing.
+  - *Recorded* (`h3map.py start`, `clients/map/start/`: every treasure banned but the Ring of Vitality, Red's
+    bonus Artifact), each twice, the whole screen exact: `ask`, `held` (Enter held), `yes` and `no` (what the
+    hero wears once the map shows). A hot seat with both humans' bonus so, looked at once: one question, Red's;
+    Blue's parts kept, its record's bit set unasked. *Played:* `clients/map/games/start-gain.window.txt`.
+  - *Left:* the host faded its loading screen out before it calls play, so the screen comes back for the
+    question (*provisional*; the client lane's inbox: hold the fade where `h3_map_client::play::asks_at_start`
+    says so). A **network game's host** is not asked: its client has the hero's artifacts but neither the
+    setup nor which artifact the bonus was (`StartBonus::Artifact` names none; the server lane's inbox).
+    A computer's hero the original assembles at once; the engine leaves the parts. Where a computer's colour
+    moves before the first human's, the yes is carried out at the human's first turn, after that computer's.
+- **Not built:** a beaten hero's artifacts (over the battle's screen: `MCL-STUB-125`); an event's reward's box
+  (play tells none yet, `MCL-STUB-14`: its question shows alone).
 - **The computer's heroes** build a completed combination at once in the original, at every gift
   with the flag (purchases, pickups, spoils), the bit not tested; the engine builds none for them:
   the adventure's and the computer's lanes' to weigh (told in the task's report).

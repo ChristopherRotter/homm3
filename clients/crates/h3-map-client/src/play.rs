@@ -65,7 +65,8 @@ use h3_battle_client::game_seat::GameSeat;
 use h3_content::{FactionId, HeroTypeId};
 use h3_contracts::{HeroId, PlayerId};
 use h3_game::{
-    Actor, FactionChoice, GameCommand as EngineCommand, GameRuleset, GameSetup, GameState,
+    Actor, BonusChoice, FactionChoice, GameCommand as EngineCommand, GameRuleset, GameSetup,
+    GameState,
 };
 use h3_map_view::engine::{self, GameRecord, Leveled, Live};
 use h3_map_view::hero::Held;
@@ -81,12 +82,14 @@ use h3_ui::book::Memory as BookMemory;
 
 use crate::dialogs::{Attended, Telling};
 use crate::files;
+use crate::gain_play::Assemblies;
 use crate::held::Read;
 use crate::host::Host as GameHost;
 use crate::hot_seat::{self, HotSeat, Left, Seats};
 use crate::leaving;
 use crate::page_turn::PageTurns;
 use crate::paint::{Painter, Seated};
+use crate::start_gain;
 use crate::window::before::Before;
 use crate::window::{self, Ended, Host, KeptMessage, Refusal, Source, Traded};
 use h3_battle_client::writes;
@@ -100,6 +103,9 @@ use link::Refused;
 /// The game's result and why it ended, as [`End::Over`] carries them (E27 M5 T1a: the host's
 /// screens after play read them).
 pub use h3_protocol::wire::game::{EndReason, GameResult, Score};
+
+/// Whether play begins with a question over the host's loading screen (E24 M6 T9, design-m6 §6.48).
+pub use crate::start_gain::asks as asks_at_start;
 
 /// The host's dialogs over the map (E27 M5 T1b, decision 79): `crate::dialogs`' API.
 pub use crate::dialogs::{Closed, Dialog, Dialogs, Graphics, Input, Settings, Sounds};
@@ -368,6 +374,9 @@ fn played(
     for seat in hot.seats().iter().filter(|s| s.human) {
         (kept.standing).begin(seat.player.raw(), seat.told(), seat.view.as_ref());
     }
+    // What a new game's artifact bonus completes on the first human's hero (E24 M6 T9, design-m6
+    // §6.48): asked over the loading screen before its first view.
+    let gained = start_gain::of_play(game, rules, hot)?;
     let mut views = 0_usize;
     loop {
         let Some(player) = hot.turn() else {
@@ -401,6 +410,35 @@ fn played(
             framed: last.and_then(|p| hot.seat(p)).map(|s| s.colour),
         });
         last = Some(player);
+        let mut assembly = Assemblies::default();
+        if views == 1 {
+            for asked in &gained {
+                // No turn runs meanwhile.
+                let running = kept.since.is_none();
+                kept.hold(window.ticks_ns() / 1_000_000);
+                let effects = kept.settings.map(|s| s.effects);
+                let host = (&mut *window, &mut *sound);
+                let on = (asked.whole, colour);
+                let answer = start_gain::ask(host, &options, on, effects, &mut lines);
+                if running {
+                    kept.release(window.ticks_ns() / 1_000_000);
+                }
+                match answer {
+                    Ok(None) => return Ok((lines, ok, End::Quit)),
+                    Ok(Some(yes)) => {
+                        lines.push(format!(
+                            "the start's combination {} answered {}",
+                            asked.whole,
+                            if yes { "yes" } else { "no" }
+                        ));
+                        if yes {
+                            assembly.add(asked.hero, asked.whole);
+                        }
+                    }
+                    Err(why) => lines.push(format!("the start's combination: {why}")),
+                }
+            }
+        }
         // From where it was left: another human's moves since are played after its cover (MCL-Q97
         // (b), the user 2026-12-05; design §5.50: T11b's start from where it was last seen undone).
         let from = left.remove(&player.index());
@@ -424,6 +462,7 @@ fn played(
             told: 0,
             humans: Vec::new(),
         };
+        assembly.play(&mut viewed, window.ticks_ns() / 1_000_000, &mut lines)?;
         let host = Host::Lent {
             window: &mut *window,
             sound: &mut *sound,
@@ -2282,6 +2321,8 @@ pub struct Options {
     humans: Option<Vec<u8>>,
     /// The turn's duration (`turndur.txt`'s record).
     duration: u8,
+    /// The humans' starting bonus (E24 M6 T9); none, none given.
+    bonus: Option<BonusChoice>,
     scale: Option<u32>,
     mute: bool,
     folders: Folders,
@@ -2315,7 +2356,8 @@ pub struct Options {
 }
 
 impl Options {
-    /// Parses `<map.h3m> [--seed <n>] [--humans <c>,...] [--duration <record>] [--keys <file>]
+    /// Parses `<map.h3m> [--seed <n>] [--humans <c>,...] [--duration <record>] [--bonus
+    /// artifact|gold|resource|random] [--keys <file>]
     /// [--scale <n>] [--mute] [--bugs fixed|original] [--install <dir>] [--map <dir>] [--check <s>
     /// | --measure <s> | --turns <n> | --script <file>] [--by-hand] [--drawn-cursor] [--records
     /// <dir>] [--replay <file>] [--cues <file>] [--quick-combat] [--wait-for-sounds on|off]`.
@@ -2330,7 +2372,7 @@ impl Options {
         let (mut cues, mut script, mut replay, mut by_hand) = (None, None, None, false);
         let (mut drawn_cursor, mut quick_combat) = (false, false);
         let mut frames = None;
-        let mut sounds = None;
+        let (mut sounds, mut bonus) = (None, None);
         let mut rest = args.iter();
         while let Some(arg) = rest.next() {
             let mut value = || {
@@ -2356,6 +2398,15 @@ impl Options {
                         .ok()
                         .filter(|&d| d <= hot_seat::UNLIMITED)
                         .ok_or_else(|| format!("play: bad duration `{v}` (0 to 10)"))?;
+                }
+                "--bonus" => {
+                    bonus = Some(match value()?.as_str() {
+                        "artifact" => BonusChoice::Artifact,
+                        "gold" => BonusChoice::Gold,
+                        "resource" => BonusChoice::Resource,
+                        "random" => BonusChoice::Random,
+                        other => return Err(format!("play: no bonus `{other}`")),
+                    });
                 }
                 "--turns" => turns = Some(small(&value()?)?),
                 "--records" => records = Some(writes::settled(PathBuf::from(value()?))?),
@@ -2407,6 +2458,7 @@ impl Options {
             seed,
             humans,
             duration,
+            bonus,
             scale,
             mute,
             folders: Folders {
@@ -2514,12 +2566,16 @@ pub fn run(options: &Options) -> ExitCode {
 /// error (E24 M5 T8, F1, R1-4: the game so far; their lines then follow the error's).
 fn play_command(options: &Options) -> Result<(Vec<String>, bool, End), String> {
     let rules = h3_battle_client::maps::rules()?;
-    let game = begin(
+    let mut game = begin(
         &options.map,
         options.humans.as_deref(),
         (options.seed, options.duration),
         &rules,
     )?;
+    if options.bonus.is_some() {
+        let humans = game.setup.players.iter_mut().filter(|p| p.human);
+        humans.for_each(|p| p.bonus = options.bonus);
+    }
     let mut hot = HotSeat::start(&game, &rules)?;
     // The machine's Quick Combat for every human from the start (E24 M8 T6c), as a lent dialog's.
     if options.quick_combat {
