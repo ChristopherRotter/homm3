@@ -283,10 +283,12 @@ heroes, hires, leaves and the guild.
 - **The Thieves' Guild** shows, at the viewer's level (its towns with a Tavern counted to 5, as the
   original's window), the places of every player in the game in each row it shows, equal values
   sharing a place, **never the values**; by level, each player's best hero's type, then its four
-  primary skills, then its best creature; the best hero is named by its id only where the game's looks give it a
+  primary skills, then its kind, then its best creature; the best hero is named by its id only where the game's looks give it a
   look of its own (`hero_looks.heroes`: a map's hero or prisoner, whose id every viewer already
   holds), never otherwise: another hero's id would tell when its record was made, a part of the
-  taverns' draws (E09 T92b, MCL-Q309 (b); TWN-Q53); never a player's tactic nor a screen of another player's hero or creature. It
+  taverns' draws (E09 T92b, MCL-Q309 (b); TWN-Q53); from level 3 each shown player's kind (a computer's
+  Warrior, Builder or Explorer as drawn at the start, a human's Human; GAM-SET-005, MCL-Q310),
+  none below; never a screen of another player's hero or creature. It
   is a query answered only in the viewer's turn while it owns a town with a Tavern or has a tavern
   decision open (on the wire `GameQuery::ThievesGuild`, for the asking seat's player only); a Den
   of Thieves' visit tells its visitor's owner alone the guild at everything (`ThievesGuildSeen`
