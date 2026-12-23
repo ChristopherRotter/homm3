@@ -646,6 +646,11 @@ any time (never its legal builds; the engine's `observe`, the rule and its tests
 views if any); (b) as it is, a notice in place of the screen (`MCL-STUB-92`). **Recommended (a)**: the
 original's machine shows an ally exactly this. Built: (b). Blocks nothing but the stub.
 
+### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
+
+The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted
+from MCL-Q200.
+
 #### MCL-Q264 — A drop onto a combination while both backpacks are full (E24 M6 T9, a reading)
 
 *The aim is answered* (the user, 2026-12-23, 10:04): a valid swap that does not work because the backpacks are full
@@ -677,11 +682,6 @@ state, no hash changed; a variant of `Manage`, the wire's with it, and a replay 
 the positions with a third artifact dark and the turn's time as above, both in a stub. (c) As it is, the position dark
 (`MCL-STUB-142`). **Recommendation:** (a). It takes 128 carried artifacts to meet. Blocks nothing; begun on
 `map-client/e24-m6-t9-swap` (the read alone, not built).
-
-### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
-
-The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted
-from MCL-Q200.
 
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 

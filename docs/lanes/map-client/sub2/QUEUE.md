@@ -85,6 +85,13 @@ Never compared (record or read, then the same): the audit's table (d) for M7, ni
 
 ## Inbox
 
+- 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-second`; **for `map-client/e24-m7-t9`, #1811**):
+  it goes in before yours and takes protocol **v165**, so yours is **v166**. Conflicts to expect when you merge
+  `master`: `book_play.rs` (its `Shown` serves the Altar too, `Shown::open` takes the hero's moved artifacts),
+  `dialogs.rs`, `play.rs`, `play/tests/town.rs`, `town_play.rs`, `window.rs`, `creature.rs`, `panels.rs`,
+  `town/sequence/hall.rs`, `h3-protocol`'s `lib.rs`, `map/game.rs`, `wire/game.rs`, `wire/game/query.rs` (`GameQuery` is
+  no longer `Copy`) and its `tests/game_query.rs`, three docs. Keep both: your held boxes (`holds_box`), the town's
+  waits and OK's right release; our `Session::book(hero, moved)`, `Rumour::Map`'s text and the waits' `Dialog::focus`.
 - 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-waits`; **changed in your models, for your
   look**): the town's shows wait for `buildtwn.82M` where it is heard, as the original (`wait_for_sample` at
   0x5D6E6A after a build and the Shipyard's ship, 0x5D843C after a hire): `Screen::sample_heard`,

@@ -275,8 +275,11 @@ ally's stack, `cross-lane`, MCL-Q212 to Q215)), T4b4 the meeting in play, **done
   (design §6.50 to §6.54, §6.56), the hand test of the kit `m6a` passed the same day; T9 the review list's
   known differences made the original's (`docs/08-work-process.md`, "Faithful to the original"; `cross-lane`,
   protocol v161 and v162), five parts joined 2026-12-23 (the windows, the casts, the originals, the network
-  game's meeting, `MCL-STUB-126`; design §6.57 to §6.61); **left:** the stubs a second pull request of T9
-  builds (the review list, below), M6's archive. Done tasks in full:
+  game's meeting, `MCL-STUB-126`; design §6.57 to §6.61), then a second pull request the same day (protocol v165: the
+  exchange screen's chat and the artifact held there on both screens, the facts of the engine and the wire, the waits for
+  a sound, the book over the Altar, the own Shipyard from afar, each gain's question at its gift; §6.62 to §6.67);
+  **left:** ten stubs (the review list, below), of which `MCL-STUB-142` alone is M6's to build now (MCL-Q264), M6's
+  archive. Done tasks in full:
   [`E24-log-m6.md`](E24-log-m6.md); the design: [`E24-design-m6.md`](E24-design-m6.md) (§6).
 - **Exit:** each window as recorded; a hot-seat game that opens each one through play, every
   command the engine's; no client table for a fact these screens show; M6's review list
@@ -701,13 +704,13 @@ additions T9 to T12): `E24-archive.md`. Later milestones add theirs here.
 
 **M6's** (compiled 2026-12-22 at its closure, T8, from the design notes §6.1 to §6.56 and the fixers'
 reports; read with the user the same day, who accepted an entry only where it is the original's; brought to
-that at T9, §6.57 to §6.61). "Not recorded": no capture of the original shows the case, ours follows the
-reading of its code. **29 entries, no open question, 21 stubs:**
+that at T9, §6.57 to §6.67). "Not recorded": no capture of the original shows the case, ours follows the
+reading of its code. **29 entries, one open question (MCL-Q264), 10 stubs:**
 
-- **The original's now, nothing left:** 2 to 6, 8, 10 to 13, 22, 23, 26, 27.
+- **The original's now, nothing left:** 2 to 6, 8, 10 to 13, 16, 19, 22, 23, 26, 27.
 - **Other than the original's by the user's word:** 1 and 9 (an artifact on the pointer stays where it was
   picked up); in 3 a key let go under a held box, in 15 Scuttle Boat's pointer, in 18 an ally's own order.
-- **What is left held by a stub** (named in the entry): 14, 15, 16, 17, 18, 19, 20, 21, 25.
+- **What is left held by a stub** (named in the entry): 14, 17, 20, 21, 25.
 - **Of no original, or not shown there:** 7, 24, 28, 29.
 
 **Every window**
@@ -823,15 +826,18 @@ reading of its code. **29 entries, no open question, 21 stubs:**
 
 **Open questions (`docs/OPEN-QUESTIONS.md`, "Map client sub-lane 1")**
 
-None blocks anything; (a) is what is built and recommended.
+None blocks anything.
+
+- **MCL-Q264**, item 17's swap with both backpacks full: the user wants the original's; how the engine is told of it is
+  asked (one command, all of it or none).
 
 - *(MCL-Q201, Q202, Q205, Q208 to Q211: answered by the user, 2026-12-22, `QUESTIONS-ANSWERED.md`; what
   they change built at T9, §6.57)*
 - *(MCL-Q214, a team-mate's hero met in a hot seat: gifts alone; MCL-Q285, a dismissed hero's visits' bonus
   ends with its service, `ADV-QUIRK-94`; MCL-Q286, a swapped artifact stays where the dropped one came from;
   MCL-Q291, the owner sees its own hero's disguise: each answered (a) by the user, 2026-12-22)*
-- **MCL-Q287**, a boat built at an own Shipyard clicked from afar: the original's resource bar keeps the old
-  numbers until something else draws it; play shows the price at once (b), recommended as a drawing slip.
+- *(MCL-Q287, a boat built at an own Shipyard clicked from afar: play shows the price on the resource bar at once,
+  (b), by the user, 2026-12-23; the original's old numbers a drawing slip)*
 - *(MCL-Q289, a cast holds the map until its spell's sound is over: (a), the original's wait, settled by the game's
   own sound library, 2026-12-22)*
 

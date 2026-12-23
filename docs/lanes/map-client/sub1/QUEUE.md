@@ -12,14 +12,14 @@ battle's spell book and creature dialog moved into `h3-ui` (the client lane's), 
 added to the engine's view (the adventure and server lanes'). Each window replaces its notice
 (`MCL-STUB-7`, narrowed in the task that builds it).
 
-### E24 M6 T9, the second pull request — the facts, the chat
+### E24 M6 T9's rest — a drop onto a combination with both backpacks full (`MCL-STUB-142`)
 
-- **Scope:** what T9 left to an engine or wire change the user agreed to (2026-12-22), and the exchange screen's
-  chat, joined with what else of the review list was open (`map-client/e24-m6-t9-second`, protocol v165): all
-  built but `MCL-STUB-142`, which waits for MCL-Q264 (`map-client/e24-m6-t9-swap`) and leaves this pull request.
-  T9's five joined parts: done 2026-12-23 (the log's "M6 T9" entries).
-- **Acceptance:** each as the original's, its stub gone; `h3map.py drawn` unchanged but where it says so.
-- **Depends on:** `map-client/e24-m6-t9`. **Status:** built; the gates, then the pull request.
+- **Scope:** the original's swap with nothing lost: the artifact on, the combination on the cursor until it has a place,
+  nothing sent before; the way by MCL-Q264's answer (recommended: one engine command, all of it or none; the read takes
+  the same list). `map-client/e24-m6-t9-swap` holds a draft of the read, not built.
+- **Acceptance:** both backpacks at 64: the drop, the combination to each place the original lights, back onto its
+  position, every close, the turn's time running out with it held, a refusal leaving both heroes as they were.
+- **Depends on:** MCL-Q264. **Status:** waiting for the user.
 
 ### E24 M6's archive
 
