@@ -285,6 +285,8 @@ impl Running {
             tokio::time::sleep(POLL).await;
         }
         let _ = self.listener.await;
+        // It holds the `lock` too, which is free once this returns.
+        let _ = self.sweeper.await;
         fate::ran(&self.lock);
     }
 }
