@@ -471,6 +471,10 @@ pub struct Screen<'a> {
     build_visit: Vec<Visit>,
     /// How long the build's sample is heard, ms ([`Screen::sample_heard`]).
     build_length: Option<u32>,
+    /// The window's focus's changes ([`Screen::focus`]).
+    focus: Vec<(u32, bool)>,
+    /// The sample a show's wait cut ([`Screen::cut`]).
+    cut: Option<&'static str>,
     /// A build's show waiting for its visit's end (E24 M7 T7c1).
     built: Option<hall::Built<'a>>,
     /// The visit shown is a tavern's hire's: its end the click's ([`Self::hire_end`], T6E-8).
@@ -555,6 +559,8 @@ impl<'a> Screen<'a> {
             show: None,
             build_visit: Vec::new(),
             build_length: None,
+            focus: Vec::new(),
+            cut: None,
             built: None,
             hired: false,
             flash: None,

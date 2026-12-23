@@ -25,6 +25,7 @@ use super::{
 };
 use crate::town::build::{self, Build, BuildLayout, Entry, Record, Shows};
 use crate::town::hall::{self, Hall, HallArt, HallLayout};
+use crate::waits;
 
 /// The halls (the Village Hall to the Capitol): a left click on one opens the hall (0x5D3568).
 const HALLS: RangeInclusive<u8> = 10..=13;
@@ -185,8 +186,9 @@ pub(super) struct Show {
     /// A town's tavern hire's (E24 M7 T6e2), whether its panel took the facts after it yet (from
     /// its first step): the lower bar's dissolve alone, no flash.
     hire: Option<bool>,
-    /// The end of its sample's wait once its pictures ended ([`Screen::sample_waits`]).
-    waits: Option<u32>,
+    /// Its sample's wait once its pictures ended, its beginning and its end
+    /// ([`Screen::sample_waits`]).
+    waits: Option<(u32, u32)>,
 }
 
 /// The longest a show waits for its sample, ms (`wait_for_sample` 0x59A4C0 with -1).
@@ -352,6 +354,23 @@ impl<'a> Screen<'a> {
     /// without a handle), which a build's show and a tavern's hire's wait for at their end.
     pub const fn sample_heard(&mut self, length: Option<u32>) {
         self.build_length = length;
+    }
+
+    /// The window's focus lost (`on` false) or regained at `t` (E24 M6 T9, design-m6 §6.62,
+    /// [`crate::waits`]): lost, a show's wait for its sample ends at its next play.
+    pub fn focus(&mut self, t: u32, on: bool) {
+        self.focus.push((t, on));
+        if let Some((_, until)) = self.show.as_mut().and_then(|s| s.waits.as_mut())
+            && !on
+        {
+            *until = t.min(*until);
+        }
+    }
+
+    /// The sample a show's wait cut before its end (AIL_end_sample: the focus was lost, or it
+    /// outlasted the wait's most) since this was last asked, taken.
+    pub const fn cut(&mut self) -> Option<&'static str> {
+        self.cut.take()
     }
 
     /// Whether a build's show runs (it holds every input but the mouse's moves).
@@ -725,7 +744,8 @@ impl<'a> Screen<'a> {
     /// the visitor: `town_tavern_hire`), the town screen refreshed unseen and the lower bar's old
     /// picture kept, `buildtwn` started, then the bar's rectangle dissolved toward the new bars in
     /// eight steps of 33 ms (the panel the facts after it from the first step, [`Self::taken`]);
-    /// at its end `wait_for_sample` ([`Self::sample_waits`]) and the hired hero's `town_visit_buildings` (none modelled: *provisional*, the
+    /// at its end `wait_for_sample` ([`Self::sample_waits`]) and the hired hero's
+    /// `town_visit_buildings` (none modelled: *provisional*, the
     /// recordings' towns have no visit's building).
     ///
     /// # Errors
@@ -890,7 +910,7 @@ impl<'a> Screen<'a> {
     /// flash's next step (its last the restore); none without a show.
     pub(super) fn show_due(&self, next: u32) -> Option<u32> {
         let show = self.show.as_ref()?;
-        if let Some(end) = show.waits {
+        if let Some((_, end)) = show.waits {
             return Some(end.max(next));
         }
         let dissolve = DISSOLVE_STEPS * show.step;
@@ -1002,13 +1022,15 @@ impl<'a> Screen<'a> {
     /// way until the sample's end, at most [`SAMPLE_WAIT`] from here; none once over, and at once
     /// without its length ([`Self::sample_heard`]).
     fn sample_waits(&mut self, t: u32, mut show: Show) -> Option<Show> {
-        let length = self.build_length?;
-        let end = (show.waits).unwrap_or_else(|| (show.at + length).min(t + SAMPLE_WAIT));
-        if t >= end {
+        let sound = (show.at, show.at + self.build_length?);
+        let wait = (show.waits)
+            .unwrap_or_else(|| (t, waits::end(&self.focus, Some(sound), t, SAMPLE_WAIT)));
+        if waits::over(&self.focus, wait, t) {
+            self.cut = (waits::heard(&self.focus, sound, t).0 > t).then_some(BUILD_SAMPLE);
             return None;
         }
         // What the pictures' end left shown, once.
-        if show.waits.replace(end).is_none() {
+        if show.waits.replace(wait).is_none() {
             self.changed(t);
         }
         Some(show)

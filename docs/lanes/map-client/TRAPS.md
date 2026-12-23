@@ -1094,11 +1094,8 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   asked without waiting, and a loop that waits for "something" between passes (`script::ready`)
   must wake at their answer: `Remote::wait` ends at one (`Remote::arrived`); a new read path
   that consumes answers (`Remote::came`) without telling `wait` hangs a battle.
-- **Play does not wait at the cover; a recording does** (M5 T9b, MCL-Q89): play starts a hot
-  seat's turn in the cover's OK's step (the user's Windows run), while a sound recording of the
-  original under Wine waits up to 4 s for `NewWeek.wav` (the harness's `xdd.dll` answers the
-  sample's status from the WAV's length). The record player keeps the wait (a recording's sound
-  run passes the sample's length): a `seat-*` sequence and play differ there by design.
+- **Play waits for a sound where the original does, unless the player's `wait_for_sounds` is off** (M6 T9,
+  MCL-Q89, design-m6 §6.62); without one heard (muted, a silent recording, a test) nothing waits.
 - **Over the wire a command's frames come in pieces** (E24 M8 T4b, design-m8 §8.17): a battle's
   opening `GameEvents` and its `Snapshot` may come in two reads, so `Seats` keeps an opening past
   a batch's end for a host whose `Host::whole` is false, and a seat's own command folds only its

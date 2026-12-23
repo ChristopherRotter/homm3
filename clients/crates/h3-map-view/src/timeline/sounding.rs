@@ -9,7 +9,8 @@
 //!
 //! The window's focus lost meanwhile stops the sound (`sound_focus_lost` 0x599C40,
 //! AIL_stop_sample) and so the wait, which cuts what is left of it (AIL_end_sample) as at the
-//! wait's most; lost and regained before the wait, the sound plays on that much later.
+//! wait's most; lost and regained before the wait, the sound plays on that much later
+//! ([`crate::waits`], the town screen's too).
 //!
 //! The sound's length is the host's ([`Cast::sample`]): none without sound (no driver or the
 //! effects at volume 0, where the original's `play_sample` 0x59A210 starts none), so the silent
@@ -31,6 +32,7 @@ use alloc::vec::Vec;
 
 use crate::casts::sound;
 use crate::live::Cast;
+use crate::waits;
 
 use super::{Action, CURSOR_TYPE, Loop, Unplayable};
 
@@ -120,20 +122,21 @@ impl Loop {
         Some(Sample::begun(self.rules.turn.cover.clone(), from, length))
     }
 
-    /// The end of `wait_for_sample` begun at `t` on `sample`: the sound's, at most
-    /// [`crate::turn::TurnArt::wait`] from now; now with none, or the focus lost.
+    /// The end of `wait_for_sample` begun at `t` on `sample` ([`waits::end`]), at most
+    /// [`crate::turn::TurnArt::wait`] from now.
     pub(super) fn sample_until(&self, t: u32, sample: Option<&Sample>) -> u32 {
-        let left = match sample.map(|sample| self.heard(t, sample.clone())) {
-            Some((sample, true)) => sample.until.saturating_sub(t).min(self.rules.turn.wait),
-            _ => 0,
-        };
-        t.saturating_add(left)
+        let sound = sample.map(|sample| (sample.from, sample.until));
+        waits::end(self.focuses(), sound, t, self.rules.turn.wait)
     }
 
-    /// Whether a wait from `from` is over at `t`: its end `until` come, or the sound stopped by the
-    /// focus's loss since.
-    pub(super) fn wait_over(&self, t: u32, (from, until): (u32, u32)) -> bool {
-        t >= until || self.focus_changes(from, t).any(|(_, on)| !on)
+    /// Whether the wait `wait` (its beginning and its end) is over at `t` ([`waits::over`]).
+    pub(super) fn wait_over(&self, t: u32, wait: (u32, u32)) -> bool {
+        waits::over(self.focuses(), wait, t)
+    }
+
+    /// The window's focus's changes as the host told them.
+    fn focuses(&self) -> &[(u32, bool)] {
+        self.host.as_ref().map_or(&[], |h| h.focus.as_slice())
     }
 
     /// What is left of the cover's sound at a wait's end at `t` cut (AIL_end_sample); it plays on
@@ -145,24 +148,6 @@ impl Loop {
         }
     }
 
-    /// The focus's changes from `from` to `to`, both with them.
-    fn focus_changes(&self, from: u32, to: u32) -> impl Iterator<Item = (u32, bool)> {
-        let changes = self.host.as_ref().map_or(&[][..], |h| h.focus.as_slice());
-        (changes.iter().copied()).filter(move |&(at, _)| from <= at && at <= to)
-    }
-
-    /// `sample` as it plays at `t`: as much later as it was held without the focus since it
-    /// began, and whether the focus is there.
-    fn heard(&self, t: u32, mut sample: Sample) -> (Sample, bool) {
-        let mut lost = None;
-        for (at, on) in self.focus_changes(sample.from, t) {
-            let held = lost.filter(|_| on).map(|from| at.saturating_sub(from));
-            sample.until = sample.until.saturating_add(held.unwrap_or(0));
-            lost = if on { None } else { Some(at) };
-        }
-        (sample, lost.is_none())
-    }
-
     /// `wait_for_sample` at `t`, the actions `queued` given before it: `then` once the spell's sound
     /// ended, at once when none plays any more.
     pub(super) fn wait_sample(
@@ -172,7 +157,11 @@ impl Loop {
         then: Sounded,
     ) -> Result<(), Unplayable> {
         let until = self.sample_until(t, self.sample.as_ref());
-        let sample = self.sample.take().map(|sample| self.heard(t, sample).0);
+        let sample = self.sample.take().map(|mut sample| {
+            let sound = (sample.from, sample.until);
+            sample.until = waits::heard(self.focuses(), sound, t).0;
+            sample
+        });
         let sounding = Sounding {
             from: t,
             until,

@@ -4255,6 +4255,16 @@ impl Dialog for Hosted<'_, '_> {
         self.hear();
     }
 
+    /// Its show's wait for its sample ends with the focus (E24 M6 T9, `Screen::focus`).
+    fn focus(&mut self, on: bool, now: u64) {
+        let t = self.ms(now);
+        self.screen.focus(t, on);
+    }
+
+    fn cut(&mut self) -> Option<String> {
+        self.screen.cut().map(str::to_owned)
+    }
+
     fn tick(&mut self, now: u64) {
         let t = self.ms(now);
         self.passed = self.passed.max(t);

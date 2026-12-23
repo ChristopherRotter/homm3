@@ -446,9 +446,33 @@ fn a_show_waits_for_its_sample_where_it_is_heard() {
     s.play(&[], 2_000).unwrap();
     assert_eq!((s.showing(), s.taken(), s.hovered), (true, 0, Some(5)));
     assert_eq!(s.changes().last(), Some(&1_578));
-    s.sample_heard(None);
+    assert_eq!(s.cut(), None);
+    // The focus lost stops the sample (`sound_focus_lost` 0x599C40) and so the wait, which cuts it.
+    s.focus(2_001, false);
+    assert_eq!(s.next_due(), Some(2_001));
     s.play(&[], 2_001).unwrap();
-    assert!(!s.showing());
+    assert_eq!(
+        (s.showing(), s.cut(), s.cut()),
+        (false, Some(BUILD_SAMPLE), None)
+    );
+    // Lost before the wait: none; lost and regained before it, the sample ends that much later.
+    let focused = |changes: &[(u32, bool)]| {
+        let mut s = built(Some(2_400));
+        for &(t, on) in changes {
+            s.play(&[], t).unwrap();
+            s.focus(t, on);
+        }
+        s.play(&[], 1_578).unwrap();
+        let end = s.showing().then(|| s.next_due().unwrap());
+        s.play(&[], end.unwrap_or(1_579)).unwrap();
+        assert!(!s.showing());
+        (end, s.cut())
+    };
+    assert_eq!(focused(&[(1_000, false)]), (None, Some(BUILD_SAMPLE)));
+    assert_eq!(
+        focused(&[(1_000, false), (1_300, true)]),
+        (Some(3_050), None)
+    );
     // A tavern's hire: from its dissolve's end (264).
     let mut s = tavern_town(&f, 0, false);
     s.sample_heard(Some(2_400));

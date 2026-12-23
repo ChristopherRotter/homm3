@@ -417,6 +417,16 @@ pub trait Dialog {
     /// buttons' press): each dialog states its own, a map dialog its model's (`h3_ui::press`).
     fn sounds(&mut self) -> Vec<String>;
 
+    /// The window's focus lost (`on` false) or regained at the host's `now`, as the wait before
+    /// told it (E24 M6 T9, design-m6 §6.62: a town's show waits for its sample). Nothing by default.
+    fn focus(&mut self, _on: bool, _now: u64) {}
+
+    /// The sample it started and cut before its end since this was last asked (E24 M6 T9:
+    /// `wait_for_sample` 0x59A4C0's end), taken; none by default.
+    fn cut(&mut self) -> Option<String> {
+        None
+    }
+
     /// Whether the cursor shows its busy frame (E24 M7 T3a: the town screen's load, `cradvntr.def`
     /// frame 1). The arrow by default.
     fn busy(&self) -> bool {
@@ -731,9 +741,10 @@ pub(crate) type Serve<'a> =
 
 /// The cues a pass's inputs started in `dialog`, taken: its samples (a button's press sample,
 /// `h3_ui::press`) each an effect played once as play's own buttons' press (E27 M5 T2b2; every
-/// map dialog's since E24 M7 T8b), then the music it asked for.
+/// map dialog's since E24 M7 T8b), what it cut of one (E24 M6 T9), then the music it asked for.
 pub(crate) fn cues(dialog: &mut dyn Dialog) -> Vec<Cue> {
     (dialog.sounds().into_iter().map(Cue::Effect))
+        .chain(dialog.cut().map(Cue::EffectEnd))
         .chain(dialog.music().map(Cue::Music))
         .collect()
 }
@@ -861,7 +872,11 @@ pub(crate) fn host(
         let due = (dialog.due()).map(|ms| ms.saturating_mul(1_000_000).saturating_sub(now));
         let timeout = wait_ms(next.and_then(|t| clock.until(now, t)), due, dialog.waits());
         let events = win.wait(timeout);
-        focus.extend_from_slice(win.focus_changes());
+        let changes = win.focus_changes();
+        focus.extend_from_slice(changes);
+        for &on in changes {
+            dialog.focus(on, win.ticks_ns() / 1_000_000);
+        }
         let inputs = merged(events, win.scans(), win.typed());
         let host_ms = win.ticks_ns() / 1_000_000;
         let taken = take(dialog, inputs, host_ms, &mut mouse, frame);
