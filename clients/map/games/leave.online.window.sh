@@ -46,5 +46,5 @@ for seat in red purple; do
     ! grep -q "token" "$work/$seat/seats.toml" 2> /dev/null || fail "$seat's token is kept"
 done
 journal=$work/data/whole/1.journal
-cut -c1-160 "$journal" | tail -n +2 | head -60
+cut -c1-160 "$journal" | sed -n '2,61p'
 seats_done "a seat given up, a game saved, left and gone on with, a seat away and back, a new host"

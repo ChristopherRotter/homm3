@@ -751,8 +751,9 @@ fn a_server_s_game_is_saved_by_its_server_and_kept_in_a_file() {
         Some("Two Neighbours")
     );
     assert_eq!(saves_screen.difficulty(), 3);
-    // Save's name confirmed: for the server; nothing written yet.
-    let mut dialog = in_play.save_online(3, 1, 0).unwrap();
+    // Save's name confirmed: for the server; nothing written yet. (Two still play: the file's number
+    // is the begin's all the same.)
+    let mut dialog = in_play.save_online(2, 1, 0).unwrap();
     tap(dialog.as_mut(), Key::Return);
     assert_eq!(dialog.closed(), Some(Closed::Saving("Friday".into())));
     drop(dialog);

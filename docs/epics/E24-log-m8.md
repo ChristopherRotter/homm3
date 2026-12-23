@@ -2424,3 +2424,24 @@ On the user's Windows 10 PC, a server and two windows; his notes and the program
 - **Left:** the client's parts P4 and P5 (`map-client/e24-m8-look2-load-client`), P6 together; whether a save's list
   should show a Random town and hero as drawn, as the original's does (it stays Random: an opponent's would be told
   in the middle of a game).
+
+### M8, the second look: a network game saved and loaded, the client's parts (P4, P5, P6's core; 2026-12-23)
+
+- **The start:** design-m8 §8.63 with the user's answers MCL-Q198 (a) and MCL-Q199 (a);
+  `map-client/e24-m8-look2-load-client` on the server's `map-client/e24-m8-look2-load` (protocol v168).
+- **Built, saving:** System Options' Save and the key S (new in every mode) open the save screen in a server's game on
+  anybody's turn; the server is asked, play goes on, GENRLTXT 351 or a refusal's words come with its answer; the small
+  `.GM<n>` file (the save's place, its key, what a list shows; its owner's alone) and `AUTOSAVE.GM<n>` at each own turn's
+  end; the players' names after a return. Gone: Save's stop for the day, its question and its words.
+- **Built, loading:** Load Game, Multiplayer, TCP/IP: Host with one's own saves of the open server, the lobby in its load
+  mode (names on colours, the flags, the chat, nothing else), Load for all at once; a guest by either menu; a running
+  game that holds a seat of this machine under Load Game alone. Headless: `connect --saves`, `--save`, `--load`.
+- **Tests:** `h3-view`'s `network/tests/load.rs`, `multiplayer/tests.rs`; `h3-client`'s `save/kept/tests.rs`,
+  `network/tests.rs`, `network/setup/tests/late.rs` (random presses in a load against the server's own rules);
+  `h3-map-client`'s `remote/tests/saves.rs`, `setups/link/load.rs`, `setups/connect.rs`, `play/tests/saves.rs`;
+  `h3-map-view`'s `timeline/tests/dialogs.rs`.
+- **Runs against the server:** `load.online.sh`, `load.online.window.sh`; the older `begin.online.window.sh` (Blue's
+  return now by Load Game) and `leave.online.window.sh` (both save and play on).
+- **Fixed on the way:** `Loop::under_dialog` in the ask's own millisecond (§8.63, "As built").
+- **Stubs:** `MCL-STUB-97` new (local saves are not hosted); `CLT-STUB-6` narrowed. **Sounds:** none new.
+- **Left:** P6's rest (a third seat missing, the kit); P7, a local save hosted; the original's load lobby by hand.

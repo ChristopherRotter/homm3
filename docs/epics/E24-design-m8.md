@@ -5607,7 +5607,10 @@ from the text above, or says more:
   answer, the refusal's words in its place where it refuses (rules without saves, too many, the name, the disk, the
   connection lost). The box waits for a battle's or a window's end as every told fact does.
 - **The file's name:** `<name>.GM<n>`, *n* the humans the game **began** with, for the named and the automatic alike
-  (CLT-Q169 (b)); the original counts the humans still playing for a named one.
+  (CLT-Q169 (b)); the original counts the humans still playing for a named one. The number is the server's word, the
+  seat's automatic save's.
+- **A load's host is asked nothing at the start:** the question of a combination completed by the start's bonus
+  (design-m6 §6.69) is a new game's alone.
 - **The automatic save** comes at the game's start and at the end of each own turn; the setting Autosave holds for it as
   in a single game. It is never dropped on the server: the seat has one, which the server moves.
 - **Overwriting** a named save drops the old one's mark on the server where both are the same server's; written over from
@@ -5618,4 +5621,9 @@ from the text above, or says more:
 - **The names:** a seat taken again (`GameJoined.names`) reads "Ann" again, not "Red" (§8.58's gap).
 - **A stopped game's seat:** its row is gone from the list; the kit's way in (`shell --online`) reads
   `map.gone.stopped`, and the seat's token is forgotten.
-- **The runners:** `connect --saves <dir>`, `--save <day>:<name>`, `--host <name> --load <file>` do the same headless.
+- **The runners:** `connect --saves <dir>`, `--save <day>:<name>`, `--host <name> --load <file>` do the same headless
+  (`load.online.sh`: saved, left, loaded, the server restarted, loaded again, the automatic save, what is refused);
+  `load.online.window.sh` two windows from the main menu (P6's core).
+- **Found on the way:** a dialog asked by a button that was held past a map frame left the running loop two redraws
+  behind the loop run again (`Loop::under_dialog`: the hold's redraw at its release, in the ask's own millisecond);
+  only the window's own check saw it.

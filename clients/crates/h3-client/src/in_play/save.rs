@@ -181,20 +181,20 @@ impl Saves<'_> {
         self.over(playing)
     }
 
-    /// The screen opened over a server's game of `humans` at its begin (E24 M8, design-m8 §8.63): the
-    /// saves listed now, the map's header and the difficulty as the seat's last automatic save tells
-    /// them, before it none.
+    /// The screen opened over a server's game of `humans` (E24 M8, design-m8 §8.63): the saves listed
+    /// now, the map's header, the difficulty and the humans at its begin as the seat's last automatic
+    /// save tells them, before it none and `humans`.
     pub(crate) fn open_online(&mut self, humans: usize) -> Scenario {
         let told = self.automatic.as_ref();
+        let save = told.and_then(|kept| kept.summary.save.as_ref());
+        let humans = save.map_or(humans, |save| usize::from(save.began));
         let playing = Playing {
             header: told.map(|kept| Entry {
                 saved: None,
                 file: String::new(),
                 ..entry(&kept.summary)
             }),
-            difficulty: told
-                .and_then(|kept| kept.summary.save.as_ref())
-                .map_or(0, |save| save.difficulty),
+            difficulty: save.map_or(0, |save| save.difficulty),
             extension: format!(".GM{humans}"),
         };
         self.over(playing)

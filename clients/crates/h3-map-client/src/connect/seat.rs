@@ -50,8 +50,9 @@ pub struct Shown {
     pub land: String,
     /// The difficulty (0 easy to 4 impossible), as far as it is known (0 else).
     pub difficulty: u8,
-    /// Whether this seat's machine began the game (the setup's host, a lobby's creator): the
-    /// original's host builds it, so that it alone is asked at its start (`crate::start_gain`).
+    /// Whether this seat's machine began a new game (the setup's host, a lobby's creator; not a
+    /// load's): the original's host builds it, so that it alone is asked at its start
+    /// (`crate::start_gain`).
     pub host: bool,
 }
 
@@ -73,7 +74,8 @@ impl Shown {
             }
         }
         self.difficulty = view.difficulty;
-        self.host = view.host == view.you;
+        // A saved game went on: nothing was given at its start (E24 M8, design-m8 §8.63).
+        self.host = view.host == view.you && !view.load;
         self
     }
 }
