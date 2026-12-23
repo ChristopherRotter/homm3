@@ -18,8 +18,9 @@
 - **Built, the report** (`GeneratedMap.finished`): the attempts and why each other one was thrown away,
   the scores and the total, each start's shares. The CLI prints it for a player; the provenance has the
   options that make the map again. `--measure balance` measures an original's map too.
-- **The original's generator is not gated** and none of its maps moved; `RMG_GENERATOR_VERSION` and
-  `RMG_OBJECTIVE_VERSION` are still 2.
+- **The original's generator is not gated** and none of its maps moved: `RMG_GENERATOR_VERSION` stays 2.
+  `RMG_OBJECTIVE_VERSION` is 3 with increment 4: made again, rougher borders and other seas, the same inputs
+  give other objective maps than increment 3's 2 (ADR-0032 point 8).
 - **Attempt 0 is the map as it was:** 288 cases (four sizes, one and two levels, three waters, two, four
   and six players, four seeds, the default preset at full work), built before and after: 280 equal
   digests, 8 equal refusals.
