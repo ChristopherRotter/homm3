@@ -184,6 +184,13 @@ pub enum GameEvent {
         player: u8,
         heroes: [u16; 2],
     },
+    // E24 M6 T9 (v164): a spell Scholar taught the ally's hero the viewer's hero meets
+    // (HER-SPL-007, GAM-TEM-003), before its `MeetingOpened`; it changes nothing of the view.
+    MeetingTaught {
+        player: u8,
+        hero: u16,
+        spell: u16,
+    },
     // E10 T3b1 (v89): the meeting's ally's hero as the visitor's owner sees it (GAM-TEM-003),
     // after its `MeetingOpened`, one part each in `MeetingPart`'s order.
     MeetingPartSeen {

@@ -1190,7 +1190,8 @@ impl GameState {
     /// (`MeetingOpened`). The original's `visit_hero` (0x4A2800): 0x4A2940, then the exchange
     /// screen (survey `E08-army.md` §2). Since E10 T3b1 the visited hero may be an ally's
     /// (GAM-TEM-003, increment 1's design note §5): the Scholar's as between one's own, the ally's
-    /// hero's lessons told to its owner; the meeting the visitor's owner's decision, its
+    /// hero's lessons told to its owner and, by name, to the visitor's (`MeetingTaught`; E24 M6
+    /// T9: the original's box, 0x4A2940); the meeting the visitor's owner's decision, its
     /// `MeetingOpened` followed by the ally's hero as the visitor's owner sees it while the
     /// meeting is open (`MeetingPartSeen`, [`crate::MeetingPart::of`]).
     // rule: GAM-DEC-003, HER-SPL-007, GAM-TEM-003
@@ -1222,6 +1223,14 @@ impl GameState {
             for spell in spells {
                 let learned = HeroChange::LearnSpell(spell);
                 self.change_hero(core, hero, Some(owner), learned, sink);
+                // E24 M6 T9: the visitor's player's box names an ally's hero's too.
+                if owner != player {
+                    sink.emit(GameEvent::MeetingTaught {
+                        player,
+                        hero,
+                        spell,
+                    });
+                }
             }
         }
         let heroes = [visitor, visited];

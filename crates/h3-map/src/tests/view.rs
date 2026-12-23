@@ -2445,6 +2445,11 @@ fn check_told(
                 prop_assert_eq!(player, viewer);
                 prop_assert!(matches!(decision, Some(Open::Meeting(_))));
             }
+            // E24 M6 T9 (HER-SPL-007): an ally's hero's lesson, before its meeting's opening.
+            GameEvent::MeetingTaught { player, .. } => {
+                prop_assert_eq!(player, viewer);
+                prop_assert!(decision.is_none());
+            }
             // E24 M6 T9 (ADV-MKT-004): who sent the resources it gained, told to the receiver.
             GameEvent::ResourceSent { player, from, .. } => {
                 prop_assert_eq!(player, viewer);

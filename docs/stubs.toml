@@ -384,13 +384,6 @@ epic   = "E16"
 # reason = "The puzzle map's button of the view of the world (item 19, its key P) shows play's notice over the window (`h3_map_view::notice::Notice::Puzzle`, the client's own words; E24 M6 T6g, design-m6 section 6.46), where the original fades out, shows the puzzle map and comes back to the window, the part drawn again (`view_world_proc` 0x5FCB10, item 0x13). Lifted with the puzzle map (the adventure options' screens without one, MCL-STUB-7)"
 # epic   = "E24"
 
-# MCL-STUB-136, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-136` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-136"
-# where  = "clients/crates/h3-map-view/src/scholar.rs::of"
-# reason = "The Scholar's box before a meeting with an ally's hero tells the visitor's lessons alone, and none shows where the ally's hero alone learned (E24 M6 T8, R3-4, design-m6 section 6.54): the original's `meeting_scholar` 0x4A2940 names what both learned, but the engine tells the ally's `LearnSpell`s to their owner alone (GAM-TEM-003, `h3_game::GameState::meet`) and the visitor's owner sees the ally's hero only as it stands after them. Lifted when the engine tells the visitor's owner what it taught (the ally's lessons also to the player that meets it, or a part of `MeetingPartSeen`), which `scholar::of` then reads as its own hero's"
-# epic   = "E24"
-
 # MCL-STUB-142, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-142` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-142"

@@ -476,7 +476,7 @@ fn a_meeting_with_an_ally_s_hero_lists_the_gifts_alone() {
 
 // covers: GAM-TEM-003, HER-SPL-007
 #[test]
-fn scholar_teaches_an_ally_s_hero_as_one_s_own_each_lesson_told_to_its_owner() {
+fn scholar_teaches_an_ally_s_hero_as_one_s_own_each_lesson_told_to_its_owner_and_the_visitor_s() {
     let rules = scholar_rules();
     let core = rules.core();
     let id = |k: &str| core.skill_by_key(k).unwrap();
@@ -513,10 +513,15 @@ fn scholar_teaches_an_ally_s_hero_as_one_s_own_each_lesson_told_to_its_owner() {
     };
     let events = meet(&mut game, &rules);
     assert_eq!(
-        events[..3],
+        events[..4],
         [
             learned(RED, RED_HERO, "t:gate"),
             learned(BLUE, SECOND, "t:gust"),
+            GameEvent::MeetingTaught {
+                player: RED,
+                hero: SECOND,
+                spell: spell("t:gust"),
+            },
             GameEvent::MeetingOpened {
                 player: RED,
                 heroes: [RED_HERO, SECOND]
@@ -527,6 +532,14 @@ fn scholar_teaches_an_ally_s_hero_as_one_s_own_each_lesson_told_to_its_owner() {
         game.hero(SECOND).unwrap().spells,
         [spell("t:gate"), spell("t:gust")]
     );
+    // Red hears both, of blue's hero the lesson alone; blue its own hero's.
+    let told = |player| {
+        let seen = events[..4].iter();
+        let seen = seen.filter_map(|event| project(event, Viewer::Player(player)));
+        seen.collect::<Vec<_>>()
+    };
+    assert_eq!(told(RED), [&events[..1], &events[2..4]].concat());
+    assert_eq!(told(BLUE), events[1..2]);
 }
 
 /// The heroes' armies by slot `viewer` sees by id (its allies', in their quick views), but its own.

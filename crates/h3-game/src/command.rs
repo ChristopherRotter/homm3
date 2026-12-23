@@ -899,12 +899,25 @@ pub enum GameEvent {
     /// Scholar taught each (their `HeroChanged`, the visitor's first). Seen by the owner. Since
     /// E10 T3b1 also the meeting of the player's hero with an ally's (GAM-TEM-003): seen by the
     /// visitor's owner alone, the ally's hero's parts following as [`Self::MeetingPartSeen`] (the
-    /// Scholar's lessons of the ally's hero told to its owner).
+    /// Scholar's lessons of the ally's hero told to its owner, and to the visitor's as
+    /// [`Self::MeetingTaught`]).
     MeetingOpened {
         /// The visitor's owner.
         player: PlayerId,
         /// The visitor, then the visited hero.
         heroes: [HeroId; 2],
+    },
+    /// Scholar taught the ally's hero the player's hero meets a spell (HER-SPL-007, GAM-TEM-003; E24
+    /// M6 T9), one each before [`Self::MeetingOpened`], in the order it learned them: the
+    /// original's box (`meeting_scholar` 0x4A2940) names to the visitor's player what both learned.
+    /// The hero's own change is its owner's [`Self::HeroChanged`]. Seen by `player`.
+    MeetingTaught {
+        /// The visitor's owner.
+        player: PlayerId,
+        /// The ally's hero.
+        hero: HeroId,
+        /// The spell.
+        spell: SpellId,
     },
     /// The meeting that just opened is a trade (GAM-TEM-005; E24 M6 T9: a network game's meeting of
     /// two humans' heroes), told to each of its players after [`Self::MeetingOpened`] and the ally's

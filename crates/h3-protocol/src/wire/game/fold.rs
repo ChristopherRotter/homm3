@@ -557,6 +557,8 @@ impl GameObservation {
                 }
             }
             GameEvent::TradeClosed { player: _ } => self.close_trade(),
+            // An ally's hero's lesson (v164): the hero's details come with the meeting's parts.
+            GameEvent::MeetingTaught { .. } => {}
             // Who sent it (v161): its gain came before it.
             GameEvent::ResourceSent { .. } => {}
             // The new counts come as the owner's `TownChanged` after it.

@@ -944,6 +944,16 @@ fn event_back(e: &w::GameEvent, viewer: PlayerId, battle: Option<h3_battle::Even
             player: p(player),
             heroes: heroes.map(HeroId::new),
         },
+        // E24 M6 T9 (v164).
+        G::MeetingTaught {
+            player,
+            hero,
+            spell,
+        } => GameEvent::MeetingTaught {
+            player: p(player),
+            hero: id(hero),
+            spell: h3_content::SpellId::from_raw(spell),
+        },
         // E10 T3b1 (v89).
         G::MeetingPartSeen { player, hero, part } => GameEvent::MeetingPartSeen {
             player: p(player),
@@ -1636,6 +1646,12 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             visited: true,
         },
         GameEvent::TradeClosed { player: P0 },
+        // E24 M6 T9 (v164, HER-SPL-007): the meeting's ally's hero's lesson.
+        GameEvent::MeetingTaught {
+            player: P0,
+            hero: HeroId::new(5),
+            spell: h3_content::SpellId::from_raw(15),
+        },
         // E10 T3b1 (v89, GAM-TEM-003): the meeting's ally's hero, each part kind once.
         GameEvent::MeetingPartSeen {
             player: P0,
@@ -2604,7 +2620,7 @@ pub(super) fn every_event() -> Vec<GameEvent> {
 fn every_event_maps_back_for_its_viewers_and_round_trips() {
     let all = every_event();
     let distinct: BTreeSet<String> = all.iter().map(kinds).collect();
-    // The game's 71 kinds of event (the adventure's as one; E08 T114a2: `ExchangeOpened`; T114b:
+    // The game's 72 kinds of event (the adventure's as one; E08 T114a2: `ExchangeOpened`; T114b:
     // `GarrisonChanged`, `GarrisonStackSeen`; E09 T37a: `TavernOffered`, `TavernPartSeen`; T38a1:
     // `HeroHired`, `HiredPartSeen`; T39a: `TavernOpened`; T39b2: `ThievesGuildSeen`,
     // `GuildPartSeen`; E08 T133b: `MarketOpened`; T134a: `AltarOpened`; T134b1:
@@ -2614,8 +2630,8 @@ fn every_event_maps_back_for_its_viewers_and_round_trips() {
     // `PlayerHandedOver`; F5: `WalkOpened`; E12 T9b: `PlayerTakenOver`; E12 T32: `HeroGlanced`
     // and `HeroStackGlanced` in `HeroStackSeen`'s place; E24 M8 T6c: `QuickCombatSet`; M7 R6:
     // `TownCreaturesAdded`; M6 T9: `ResourceSent`, `TradeOpened`,
-    // `TradePassed`, `TradeClosed`).
-    assert_eq!(distinct.len(), 71, "{distinct:?}");
+    // `TradePassed`, `TradeClosed`, `MeetingTaught`).
+    assert_eq!(distinct.len(), 72, "{distinct:?}");
     for viewer in [P0, P1] {
         let wire = events(&all, Viewer::Player(viewer));
         check(&all, viewer, &wire);

@@ -939,6 +939,7 @@ pub fn project(event: &GameEvent, viewer: Viewer) -> Option<GameEvent> {
         | GameEvent::FormationSet { player: owner, .. }
         | GameEvent::TacticsSet { player: owner, .. }
         | GameEvent::MeetingOpened { player: owner, .. }
+        | GameEvent::MeetingTaught { player: owner, .. }
         | GameEvent::MeetingPartSeen { player: owner, .. }
         | GameEvent::ArmyDialogOpened { player: owner, .. }
         | GameEvent::LeaveGuardsOpened { player: owner, .. }
