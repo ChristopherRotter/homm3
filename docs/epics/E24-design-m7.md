@@ -4599,7 +4599,8 @@ garrison hero alone:** found by the first recording, then read.
   book (`hero_has_artifact`); the current player human here; its own gold (0x5CE64F: 500) or
   GENRLTXT 214; GENRLTXT 215, Yes: the book the hero's, 500 gold the **current player's** (0x5CE6EA).
   No owner test: an ally's visitor of the player's own town is asked for too.
-- **Recorded:** `ally-book` (twice, 334 lines; the guild's spells its still `castle-ally`, twice): the question, Yes, Red's gold 500 less, the guild.
+- **Recorded:** `ally-book` (twice, 334 lines; the guild's spells its still `castle-ally`, twice): the
+  question, Yes, Red's gold 500 less, the guild.
 - **The engine** had it: `TownCommand::BuySpellBook` sells to the visitor, any player's, for the
   town's owner's gold (TWN-GLD-007), listed so; a test of an ally's visitor added. An ally's **town**
   sells its visitor nothing (R1, the user, 2026-12-16).
@@ -4634,8 +4635,19 @@ another human's too, in the viewer's turn.
   (`heroes::Written`), takes a garrison hero gone in by play out of the kingdom's list
   (`heroes::entered`) and names what a hero screen's press holds in the timeline's `top`, the mouse
   hidden under it.
-- **Against the recordings:** @@DRAWN@@
-- **In play** (`h3play.py`, `--humans 0,1`): @@PLAY@@
+- **Against the recordings:** each recorded twice, the second run as the first; ours drawn exact:
+  `ally-hero` 29 of 29 screens, `ally-garrison` 23 of 23, `ally-book` 12 of 12, `garrison-hero-screen`
+  11 of 11; with play's facts (`--engine`) all exact but `ally-garrison`, whose hero no play puts there
+  (`the harness's written heroes`). Every town sequence after it: 88 drawn exact and as before; with
+  play's facts 69 exact, 19 for their known reasons, none else.
+- **In play** (`h3play.py`, `--humans 0,1`): `town-allies` (`allies-play`): the Stables' box of Blue's
+  hero in Red's turn, the visitor selected alone, its quick view and a stack's dialog held, the book
+  for Red's 500 gold, the guild again without an offer: 42 of 42 frames read back exact, 51 of 51 as
+  composed afresh, 44 of 44 changes as the headless loop's. `town-ally-garrison`
+  (`ally-garrison-play`): Blue's Cleric into Elmwood's garrison in Blue's turn, Red's hero in on day 2,
+  the Cleric's hero screen, a stack held in it, its Spell Book, its quick view and a stack's dialog on
+  the bar: 113 of 113 read back over the three turns, 140 of 140 afresh, 114 of 114 headless; six
+  commands, none from the ally's screen.
 - **Tests:** the engine's `town/tests/screen/ally.rs` (who is told what, in which town, while whose hero
   stands there; the town's morale and luck in a visitor's numbers) and `tests/book.rs` (the owner's
   gold); the wire's round trip and mapping; the view's `tests/hero.rs`, `tests/town_played.rs` and the

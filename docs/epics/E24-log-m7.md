@@ -1875,4 +1875,16 @@ the rule **TWN-VEW-009**; MCL-Q325 answered (b); MCL-Q330 and MCL-Q331 opened; `
   dialog either (§7.30's sentence corrected). The engine held item 10 since E09 T49b: only the view
   lacked it. Two level-ups open at once in a hot seat were asked of the first seat, not of the one the
   game waits for.
-@@CHECKED@@
+- **Found too:** a hero in no place of the kingdom's list (a garrison hero gone in by play, an ally's)
+  has no frame on the hero screen's rows (`hero_screen_list_slot` 0x4E1695; `ally-garrison`,
+  `garrison-hero-screen`); ours had it on the first row for one's own garrison hero.
+- **Recorded, each twice, the second as the first:** `ally-hero`, `ally-garrison`, `ally-book`,
+  `garrison-hero-screen`, the guild still `castle-ally`.
+- **Checked:** the four drawn exact; all 88 town sequences drawn exact and as before, with play's facts
+  69 exact and 19 for their known reasons; the play games `town-allies` and `town-ally-garrison`
+  (design §7.96); both workspaces' checks and the changed crates' clippy; the tests of `h3-protocol`,
+  `h3-map-view` and `h3-map-client` whole, of `h3-game` its town's, casts' and allies'; `check-arch`,
+  `-stubs`, `-docs`, `-rules`, `-exe-map`, `check-lane --cross-lane`, `exe.py check`, the sound ledger.
+  Not run: the coverage gate and the scoped verify (the integrator's), the engine's other tests.
+- **A play game that never ended:** a player without a town gets a box on day 2 that takes every later
+  input, `quit` too; its map gives Red a town now.
