@@ -4467,7 +4467,8 @@ army dialog, the hero screen and the meeting; the town bars' dialog is the same 
   question is (`Screen::window_asks`: the topmost a message, the creature's idle steps waiting, the
   cursor back after it), no cursor meanwhile; the right button's release or a left one ends it.
   Play's and the replay's one path. A dialog held by the right button has none.
-- **`MCL-STUB-126`** keeps the recruit dialog's and the Hill Fort's creature dialogs alone.
+- **`MCL-STUB-126`** kept the recruit dialog's and the Hill Fort's creature dialogs alone; lifted at M6's
+  T9 (design-m6 §6.49), a town's hire's cards with them.
 - **The combination's question** (the same entry's second point; design-m6 §6.48) needed no change:
   a purchase at a town's Artifact Merchants asks it over the hosted window, its yes assembled once
   OK left the market, the town's facts after it (`market_closed` runs after the window's last

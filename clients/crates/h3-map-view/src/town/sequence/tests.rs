@@ -2110,6 +2110,11 @@ fn an_empty_portal_of_summoning_shows_its_box_a_summoning_one_its_hire() {
         .unwrap();
     assert_eq!(screen.popup, None);
     assert_eq!(screen.window(), Some(Window::Hire));
+    // Its card's creature dialog run at 420 (E24 M6 T9): the hire's tick 100 ms on from there.
+    assert_eq!(screen.deadline(), 500);
+    screen.creature_ran(420);
+    assert_eq!(screen.deadline(), 520);
+    assert_eq!(screen.lines.last().unwrap().2, "520");
     // An empty one with the art: its box still, no hire.
     let mut screen = portal(None, Some(kit), art);
     assert_eq!(screen.ask(Input::Click(piece(0))), None);

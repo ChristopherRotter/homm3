@@ -7,9 +7,11 @@
 # Ranger: the meeting hosted over the map in place of its notice. The Knight's Pikemen moved into
 # the Ranger's empty fourth slot; the Knight's helm picked up (on the cursor, both heads lit) and
 # dropped on the Ranger's head; the Knight's portrait opens its hero screen over the meeting
-# (Dismiss disabled), Exit closes it; the OK: the decision's Close, the map again with the
-# Knight's army as the meeting left it; then the Ranger chosen in the hero list (E24 M6 T8), its
-# status window with what the meeting gave it. Points at scale 1: the Ranger a tile east of the view's
+# (Dismiss disabled), Exit closes it; the Knight's Archers selected (the status line keeps its text,
+# since T9), the Ranger's helm picked up again (the selection gone) and still held at the OK: the
+# decision's Close, nothing sent, the map again with the Knight's army as the meeting left it; then
+# the Ranger chosen in the hero list (E24 M6 T8), its status window with what the meeting gave it,
+# and its hero screen: the helm on its head (MCL-Q211 (b), design-m6 §6.57). Points at scale 1: the Ranger a tile east of the view's
 # middle (336, 280); the meeting the whole screen: the left army's slot i at (85 + 36 i, 147), the
 # right's at (503 + 36 i, 147), the heads (196, 202) and (628, 202), the left portrait (286, 45),
 # the OK (764, 582); the hero screen's Exit (700, 541). The creature dialog opens at (119, 20): its
@@ -61,7 +63,15 @@ shot hero
 click 700 541
 wait 1
 shot back
-# the OK: the meeting closed, the map again
+# the Knight's Archers selected: the frame and the status line's text
+click 121 147
+wait 1
+shot selected
+# the Ranger's helm picked up again: the selection gone
+click 628 202
+wait 1
+shot held-again
+# the OK with it held: the meeting closed, the map again
 click 764 582
 wait 2
 shot closed
@@ -69,6 +79,12 @@ shot closed
 click 641 260
 wait 1.5
 shot ranger
+# the Ranger's hero screen: the helm still on its head
+click 641 260
+wait 1.5
+shot ranger-screen
+key Return
+wait 1
 quit
 
 # What play's report says of it (h3play.py's `expect`), in order
@@ -78,5 +94,8 @@ expect the meeting holds Some
 expect manage: Artifact
 expect the hero screen of hero 0 opened
 expect the hero screen closed
+expect the meeting holds Some((1,
 expect the meeting closed
 expect the meeting dialog hosted
+expect the hero screen of hero 1 opened
+expect the hero screen closed

@@ -178,6 +178,17 @@ status = "TStatBar.pcx"
 ok = "iOkay.def"
 selection = "TradeSel.pcx"
 
+[monster_quick_view]
+place = [0, 0]
+shadow = [256, 256]
+
+[[monster_quick_view.items]]
+kind = "def"
+id = 1000
+def = "TwCrPort.def"
+at = [99, 26]
+size = [58, 64]
+
 [hero_quick_view]
 place = [420, 370]
 shadow = [194, 186]

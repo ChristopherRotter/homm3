@@ -139,14 +139,21 @@ def altar_level_up(box):
     return f"{box['level']}:{box['pictures'][-3][1]}:{box['offers'][0]},{box['offers'][1]}"
 
 
-def altar_creature(mem):
-    """The group and frame of the creature in the creature type's dialog on top (its item 201,
-    which its idle ticks step), None without one."""
+def altar_picture(mem, boxes, was):
+    """The creature's item (201, which its idle ticks step) in the creature type's dialog on top;
+    `was`, the one before, while a description is held over that dialog (E24 M6 T9: it is among
+    `boxes`), None without one."""
     top = mem.dialog()
-    if not top or top["box"][2:] != ALTAR_CREATURE_SIZE:  # other dialogs have an item 201 too
+    if top and top["box"][2:] == ALTAR_CREATURE_SIZE:  # other dialogs have an item 201 too
+        return next(i["at"] for i in mem.dialog_items() if i["id"] == h3map.CREATURE_PICTURE)
+    return was if any(box[2:] == ALTAR_CREATURE_SIZE for box in boxes) else None
+
+
+def altar_creature(mem, picture):
+    """The group and frame of a creature type's dialog's creature `picture` (None without one)."""
+    if picture is None:
         return None
-    at = next(i["at"] for i in mem.dialog_items() if i["id"] == h3map.CREATURE_PICTURE)
-    return [mem.i32(at + h3map.CREATURE_GROUP), mem.i32(at + h3map.CREATURE_FRAME)]
+    return [mem.i32(picture + h3map.CREATURE_GROUP), mem.i32(picture + h3map.CREATURE_FRAME)]
 
 
 def altar_capture(entry, out):
@@ -171,7 +178,7 @@ def altar_capture(entry, out):
         game.clock("freeze")
         h3map.creature_settle(game)
         corner = mem.dialog()["box"][:2]
-        boxes, ups, pointer = [mem.dialog()["box"]], [], None
+        boxes, ups, pointer, picture = [mem.dialog()["box"]], [], None, None
 
         def shown():
             """The boxes as a stack and a level-up's facts, after an input."""
@@ -202,7 +209,7 @@ def altar_capture(entry, out):
                     raise RuntimeError("the screen changed at the frozen clock")
                 shots.append({"cap": cap, "boxes": list(boxes), "pointer": pointer,
                               "facts": altar_facts(mem, index), "cursor": mem.cursor()[:2],
-                              "shown": altar_creature(mem)})
+                              "shown": altar_creature(mem, picture)})
                 continue
             if verb in ALTAR_VERBS[:4]:
                 pointer = altar_point(mem, corner, arg)
@@ -222,6 +229,7 @@ def altar_capture(entry, out):
                 game.key(ALTAR_KEYS[arg])
             h3map.creature_settle(game)
             shown()
+            picture = altar_picture(mem, boxes, picture)
     finally:
         for button in buttons:
             h3drive.run("xdotool", "mouseup", button)

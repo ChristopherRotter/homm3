@@ -30,8 +30,8 @@ use alloc::vec::Vec;
 use serde::{Deserialize, Serialize};
 
 use super::{
-    Amount, ArtifactPlace, ArtifactSale, CastReject, FactsTold, HeroDetails, Pos, StockEntry,
-    TemplatePicture, ThievesGuild, TilePicture, TownArmy,
+    Amount, ArtifactAt, ArtifactPlace, ArtifactSale, CastReject, FactsTold, HeroDetails, Pos,
+    StockEntry, TemplatePicture, ThievesGuild, TilePicture, TownArmy,
 };
 use crate::wire::{Query, Target, WireU64};
 
@@ -251,10 +251,24 @@ pub struct Held {
     pub facts: Vec<FactsTold>,
     /// The positions of the hero it goes to that take it, ascending.
     pub takes: Vec<u16>,
+    /// The positions of the player's own hero it goes to that take it by two moves alone,
+    /// ascending (v162).
+    pub lifts: Vec<HeldLift>,
     /// Why that hero's backpack refuses it, if it does.
     pub refusal: Option<HeldRefusal>,
     /// Where it goes when it is given to that hero.
     pub back: ArtifactPlace,
+}
+
+/// A position that takes a held artifact once what it holds has gone to a backpack's end
+/// (`h3_game::HeldLift`; v162).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HeldLift {
+    /// The position.
+    pub position: u16,
+    /// Where what it holds goes first.
+    pub to: ArtifactAt,
 }
 
 /// Why a backpack refuses a held artifact (`h3_game::HeldRefusal`; v161; the box is the client's).

@@ -5,7 +5,7 @@
 use h3_heroes::{ArtifactPlace, Position, wearing};
 
 use super::allies::{meet, setup_of};
-use super::manage::{RED, RED_HERO, SECOND, art, game, manage_rules};
+use super::manage::{RED, RED_HERO, SECOND, art, game, manage_rules, manage_setup};
 use super::*;
 
 const fn worn(at: usize) -> ArtifactPlace {
@@ -59,6 +59,54 @@ fn a_held_artifact_is_off_its_hero_and_goes_where_its_moves_do() {
         assert_eq!(held_artifact(&state, &rules, RED, off, onto), None);
     }
     assert_eq!(state.state_hash(), before);
+}
+
+// covers: HER-ART-005, GAM-TEM-003
+#[test]
+fn a_held_artifact_goes_onto_a_combination_by_two_moves() {
+    // E24 M6 T9 (design note §6.57): red's hero wears the ring and the band, its other hero the
+    // pair, whose second position the band's stays worn on red's: the pair goes to a backpack
+    // first, the wearer's, else the other's when that one is full, else nowhere.
+    let rules = manage_rules();
+    let most = usize::from(rules.core().hero_params().unwrap().backpack);
+    let full = vec![art(&rules, "t:charm"); most];
+    let lifted = |bags: [&[_]; 2], met: bool| {
+        let mut setup = if met {
+            setup_of(&rules, true)
+        } else {
+            manage_setup(&rules)
+        };
+        let worn = [vec!["t:ring", "t:band"], vec!["t:pair"]];
+        for (hero, (worn, bag)) in [0, 2].into_iter().zip(worn.iter().zip(bags)) {
+            let worn: Vec<_> = worn.iter().map(|key| art(&rules, key)).collect();
+            setup.heroes[hero].details.artifacts = Some(HeroArtifactsSetup {
+                worn: wearing(rules.core(), &worn),
+                backpack: bag.to_vec(),
+            });
+        }
+        let mut state = GameState::new(&rules, &setup, 1)
+            .unwrap()
+            .endless_if_one_team();
+        if met {
+            meet(&mut state, &rules);
+        }
+        let held = held_artifact(&state, &rules, RED, (RED_HERO, worn_at(&state)), SECOND).unwrap();
+        (held.takes, held.lifts)
+    };
+    let at = Position(2);
+    let one = &full[..1];
+    let lift = |bag, index| vec![HeldLift { at, bag, index }];
+    assert_eq!(lifted([one, one], false), (vec![], lift(SECOND, 1)));
+    assert_eq!(lifted([one, &full], false), (vec![], lift(RED_HERO, 1)));
+    assert_eq!(lifted([&full, &full], false), (vec![], vec![]));
+    // Nothing goes off the met ally's hero.
+    assert_eq!(lifted([one, one], true), (vec![], vec![]));
+}
+
+/// Where red's hero wears the ring.
+fn worn_at(state: &GameState) -> ArtifactPlace {
+    let hero = state.hero(RED_HERO).unwrap();
+    worn(hero.worn.iter().position(Option::is_some).unwrap())
 }
 
 // covers: GAM-HER-004, GAM-TEM-003, HER-ART-005

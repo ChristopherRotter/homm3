@@ -1,0 +1,13 @@
+# Town Portal to the other level (E24 M6 T9; clients/map/sequences.toml `cast-portal-below`; design-m6
+# §6.59): Red's Elementalist on the surface, Red's one town underground: the landing
+# (`hero_relocate` 0x41D930) shows the other level at once, its rectangle dissolved in, the
+# underground's button turned.
+size = 36
+terrain = "grass"
+underground = { terrain = "subterranean", towns = [{ at = [22, 18], faction = 0, owner = 0, buildings = "fort", bits = [3] }] }
+heroes = [
+    { at = [9, 12], class = 17, spells = [9] },
+    { at = [32, 32], owner = 1 },
+]
+view = [0, 4, 0]
+hidden = [[20, 23, 35, 35]]

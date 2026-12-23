@@ -100,7 +100,7 @@ fn the_defaults_are_the_originals_keys_and_the_windows() {
     }
     // Every command bound, in the table's order: the map's twice (the key and the keypad's).
     let chords = keys.chords();
-    assert_eq!(chords.len(), 85);
+    assert_eq!(chords.len(), 86);
     let mut commands: Vec<Command> = chords.iter().map(|&(c, _)| c).collect();
     commands.dedup();
     assert_eq!(commands, Command::all());
@@ -109,17 +109,18 @@ fn the_defaults_are_the_originals_keys_and_the_windows() {
     assert_eq!(chords[16].1.to_string(), "Up");
     assert_eq!(chords[32].1.to_string(), "K");
     assert_eq!(chords[43].1.to_string(), "Space");
-    assert_eq!(chords[44].1.to_string(), "Return");
-    assert_eq!(chords[46].1.to_string(), "1");
-    assert_eq!(chords[47].1.to_string(), "2");
+    assert_eq!(chords[44].1.to_string(), "V");
+    assert_eq!(chords[45].1.to_string(), "Return");
+    assert_eq!(chords[47].1.to_string(), "1");
+    assert_eq!(chords[48].1.to_string(), "2");
     // E24 M6 T5c1: the book's Escape and Return, A, C and the arrows.
-    assert_eq!(chords[48].1.to_string(), "Escape");
-    assert_eq!(chords[55].1.to_string(), "Down");
+    assert_eq!(chords[49].1.to_string(), "Escape");
+    assert_eq!(chords[56].1.to_string(), "Down");
     // E24 M8 T5b2c4b: the chat edit's Tab, Return, Escape, F1 to F8 and its own keys.
-    assert_eq!(chords[56].1.to_string(), "Tab");
-    assert_eq!(chords[59].1.to_string(), "F1");
-    assert_eq!(chords[72].1.to_string(), "BackSpace");
-    assert_eq!(chords[81].1.to_string(), "Escape");
+    assert_eq!(chords[57].1.to_string(), "Tab");
+    assert_eq!(chords[60].1.to_string(), "F1");
+    assert_eq!(chords[73].1.to_string(), "BackSpace");
+    assert_eq!(chords[82].1.to_string(), "Escape");
 }
 
 #[test]
@@ -202,7 +203,7 @@ fn the_spell_book_takes_its_keys_in_its_own_context() {
 #[test]
 fn every_command_has_a_name_and_the_maps_its_action() {
     let all = Command::all();
-    assert_eq!(all.len(), 68);
+    assert_eq!(all.len(), 69);
     for &command in &all {
         assert_eq!(Command::from_name(&command.name()), Some(command));
     }
@@ -226,6 +227,19 @@ fn every_command_has_a_name_and_the_maps_its_action() {
             "visit"
         ]
     );
+    // E24 M6 T9: V, the plain view of the world.
+    let world = Command::from_name("view-world").unwrap();
+    assert_eq!((names[28].as_str(), world), ("view-world", Command::World));
+    let release = Command::World.release();
+    assert_eq!(
+        (world.action(), release),
+        (Some(Action::World), Some(Action::Up))
+    );
+    assert_eq!(
+        Keys::original().command(Context::Map, false, "V"),
+        Some(Command::World)
+    );
+    let names: Vec<String> = names.into_iter().filter(|n| n != "view-world").collect();
     assert_eq!(
         names[28..32],
         ["box-ok", "box-cancel", "offer-left", "offer-right"]
@@ -346,7 +360,7 @@ fn a_users_file_overrides_command_by_command() {
         Some(Command::Window(Window::Frame))
     );
     let chords = keys.chords();
-    assert_eq!(chords.len(), 84);
+    assert_eq!(chords.len(), 85);
     assert!(
         chords
             .iter()

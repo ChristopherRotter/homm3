@@ -1270,6 +1270,43 @@ status = "TStatBar.pcx"
 ok = "iOkay.def"
 selection = "TradeSel.pcx"
 
+# A wandering monster's popup under a right press (E24 M6 T9, design-m6 §6.58:
+# `monster_quick_view_create` 0x52F8C0, read whole), placed by the pressed tile: a framed dialog of
+# 256 x 256 (`framed_dialog_create` 0x48FDC0: [message]'s background and frame, before these items,
+# the frame in its own colours), the creature's portrait (its number + 2), its count and name, and
+# under Visions its answer (h3_map_view::popup's ids; the original numbers both lines 1001).
+[monster_quick_view]
+place = [0, 0]
+# dialog_base_create's flags 0x12: a shadow.
+shadow = [256, 256]
+
+[[monster_quick_view.items]]
+kind = "def"
+id = 1000
+def = "TwCrPort.def"
+at = [99, 26]
+size = [58, 64]
+
+[[monster_quick_view.items]]
+kind = "label"
+id = 1001
+at = [16, 110]
+size = [224, 36]
+font = "smalfont.fnt"
+font_palette = "game.pal"
+colour = 1
+align = 1
+
+[[monster_quick_view.items]]
+kind = "label"
+id = 1002
+at = [16, 156]
+size = [224, 74]
+font = "smalfont.fnt"
+font_palette = "game.pal"
+colour = 1
+align = 1
+
 # A hero's quick view at the level 2 of an own hero (E24 M6 T3b2b2, design-m6 §6.9:
 # `hero_displayed_army` 0x52EAD0, read whole): the hero screen's kingdom list's right press shows it
 # held at (420, 370) (0x4DE32E). heroqvbk.pcx in the hero's owner's colours, the status window's

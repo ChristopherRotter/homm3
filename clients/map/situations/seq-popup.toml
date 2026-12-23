@@ -1,0 +1,40 @@
+# A right press on the map (E24 M6 T9; clients/map/sequences.toml `popup-map`; design-m6 §6.58):
+# the selected hero at the view's middle, four monsters, another of Red's heroes under Advanced
+# Disguise (its quick view its strongest stack's creature, no counts) and Blue's hero in the view.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [12, 14], class = 17, map_army = [[13, 50]] },
+    { at = [15, 12], class = 0, map_army = [[0, 10], [13, 2]], disguise = 2 },
+    { at = [9, 11], owner = 1, map_army = [[0, 12], [2, 6], [13, 1200]] },
+]
+towns = [{ at = [6, 30], faction = 0, owner = 0, buildings = "fort" }]
+view = [3, 6, 0]
+select = { hero = [12, 14] }
+hidden = [[24, 24, 35, 35]]
+visits = [
+    { at = [6, 9], aggression = 1 },
+    { at = [16, 9], aggression = 3 },
+    { at = [18, 19], aggression = 10 },
+    { at = [6, 19], aggression = 5 },
+]
+
+[[objects]]
+def = "AvWPike.def"
+at = [6, 9]
+monster = { count = 1, disposition = 1 }
+
+[[objects]]
+def = "AvWPike.def"
+at = [16, 9]
+monster = { count = 5, disposition = 1 }
+
+[[objects]]
+def = "AVWpeas.def"
+at = [18, 19]
+monster = { count = 1200, disposition = 3, never_flees = true }
+
+[[objects]]
+def = "AVWpeas.def"
+at = [6, 19]
+monster = { count = 30, disposition = 3 }

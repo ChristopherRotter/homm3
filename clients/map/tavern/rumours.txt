@@ -4,6 +4,7 @@ cancel text:4
 enter text:42
 escape text:22
 full text:66
+guild text:67
 hints text:149
 missing-first text:52
 missing-second text:150

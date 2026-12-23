@@ -207,7 +207,7 @@ what = "Visions cast on the map"
 area = "spellbook"
 owner = "map-client-sub1 (E24 M6)"
 status = "built"
-where = "clients/crates/h3-map-view/src/timeline.rs (the cast's effect: rules.cast.visions)"
+where = "clients/crates/h3-map-view/src/timeline/sounding.rs (Loop::spell_sound: rules.cast.visions)"
 
 [[site]]
 va = 0x41C5D4
@@ -227,7 +227,7 @@ what = "Disguise cast"
 area = "spellbook"
 owner = "map-client-sub1 (E24 M6)"
 status = "built"
-where = "clients/crates/h3-map-view/src/timeline.rs (cast_level: rules.cast.disguise)"
+where = "clients/crates/h3-map-view/src/timeline/sounding.rs (Loop::spell_sound: rules.cast.disguise)"
 
 [[site]]
 va = 0x41C685
@@ -247,7 +247,7 @@ what = "Fly cast"
 area = "spellbook"
 owner = "map-client-sub1 (E24 M6)"
 status = "built"
-where = "clients/crates/h3-map-view/src/timeline.rs (cast_level: rules.cast.fly)"
+where = "clients/crates/h3-map-view/src/timeline/sounding.rs (Loop::spell_sound: rules.cast.fly)"
 
 [[site]]
 va = 0x41C7F6
@@ -257,7 +257,7 @@ what = "Water Walk cast"
 area = "spellbook"
 owner = "map-client-sub1 (E24 M6)"
 status = "built"
-where = "clients/crates/h3-map-view/src/timeline.rs (cast_level: rules.cast.water_walk)"
+where = "clients/crates/h3-map-view/src/timeline/sounding.rs (Loop::spell_sound: rules.cast.water_walk)"
 
 [[site]]
 va = 0x41CCAF
@@ -267,7 +267,7 @@ what = "Summon Boat cast"
 area = "spellbook"
 owner = "map-client-sub1 (E24 M6)"
 status = "built"
-where = "clients/crates/h3-map-view/src/timeline.rs (rules.cast.summon_boat)"
+where = "clients/crates/h3-map-view/src/timeline/sounding.rs (Loop::spell_sound: rules.cast.summon_boat)"
 
 [[site]]
 va = 0x41CF9F
@@ -277,7 +277,7 @@ what = "Scuttle Boat cast"
 area = "spellbook"
 owner = "map-client-sub1 (E24 M6)"
 status = "built"
-where = "clients/crates/h3-map-view/src/timeline.rs (rules.cast.scuttle_boat)"
+where = "clients/crates/h3-map-view/src/timeline/sounding.rs (Loop::spell_sound: rules.cast.scuttle_boat)"
 
 [[site]]
 va = 0x41DA33
@@ -287,7 +287,7 @@ what = "a hero put on another tile (the Whirlpool, the gates and a town's Castle
 area = "spellbook"
 owner = "map-client-sub1 (E24 M6)"
 status = "built"
-where = "clients/crates/h3-map-view/src/timeline.rs (Loop::relocated: rules.cast.dimension_door, town_portal)"
+where = "clients/crates/h3-map-view/src/timeline/sounding.rs (Loop::spell_sound: rules.cast.dimension_door, town_portal)"
 
 [[site]]
 va = 0x41DD3B
