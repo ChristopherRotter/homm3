@@ -668,8 +668,8 @@ garrison-hero-screen t300 9b2c650414393b31
 garrison-hero-screen t400 ba330794fdfb0fd0
 garrison-hero-screen t429 86a9dbe4dc57e641
 garrison-hero-screen t450 1e160c1460aa9d92
-garrison-hero-screen t600 be5c593b3815bd7d
-garrison-hero-screen t1000 3049c1beb171defc
+garrison-hero-screen t600 e92cebaf9197ed91
+garrison-hero-screen t1000 0687ce6a187bee94
 garrison-hero-screen t1010 e1764a6cf2af049a
 garrison-hero-screen t1160 4759a712d7b1aa5c
 gate-jump t150 1e828c9b035705d7
