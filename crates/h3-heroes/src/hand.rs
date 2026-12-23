@@ -87,19 +87,15 @@ pub fn held_changes(
 ) -> Result<Held, HeldError> {
     // rule: HER-ART-009
     let mut changes = Vec::new();
-    let item = movable(find(&mut heroes, off)?, ruleset, from).map_err(HeldError::Move)?;
-    let mut hand = Some(item);
     let mut make = |details: &mut HeroDetails, hero: HeroId, made: Vec<HeroChange>| {
         for change in made {
             apply_change(details, ruleset, change);
             changes.push((hero, change));
         }
     };
-    make(
-        find(&mut heroes, off)?,
-        off,
-        vec![HeroChange::RemoveArtifact(from)],
-    );
+    let details = find(&mut heroes, off)?;
+    let mut hand = Some(movable(details, ruleset, from).map_err(HeldError::Move)?);
+    make(details, off, vec![HeroChange::RemoveArtifact(from)]);
     for step in steps {
         let hero = step.hero();
         let details = find(&mut heroes, hero)?;

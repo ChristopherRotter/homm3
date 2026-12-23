@@ -158,7 +158,7 @@ impl GameState {
             .map(|(&id, &(hero_type, _, owner))| (id, hero_type, owner))
             .collect();
         let mut draws = Rng::for_stream(seed, StreamId::SETUP);
-        let progression = self.progression.world(heroes.len(), &mut draws);
+        let progression = (self.progression).world(viewer, heroes.len(), &mut draws);
         let decisions: Vec<Decision> = (self.decisions.iter().flat_map(|open| open.iter()))
             .filter_map(|decision| decision.world((self, &adventure), rules, viewer, seed))
             .collect();
@@ -173,9 +173,6 @@ impl GameState {
                     days_without_town: player.days_without_town.filter(|_| index == viewer.raw()),
                     // GAM-BAT-017: another player's setting is its own (E24 M8 T6c).
                     quick_combat: player.quick_combat && index == viewer.raw(),
-                    // GAM-BON-004: another player's bonus's artifact is its own (E24 M6 T9).
-                    bonus: (player.bonus)
-                        .map(|(bonus, given)| (bonus, given.filter(|_| index == viewer.raw()))),
                     ..player.clone()
                 })
                 .collect(),

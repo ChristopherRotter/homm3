@@ -29,8 +29,10 @@ use crate::{
 pub(crate) struct Started {
     /// The treasuries, each an amount per core resource.
     pub(crate) treasuries: Vec<Vec<u32>>,
-    /// The drawn bonuses, each with the artifact it gave.
-    pub(crate) bonuses: Vec<Option<(Bonus, Option<BonusArtifact>)>>,
+    /// The drawn bonuses.
+    pub(crate) bonuses: Vec<Option<Bonus>>,
+    /// The artifacts they gave, each with its player.
+    pub(crate) gifts: Vec<(PlayerId, BonusArtifact)>,
 }
 
 /// The heroes and the pool the step reads and changes: the adventure's setup (the heroes'
@@ -65,6 +67,7 @@ pub(crate) fn run(
     let params = rules.adventure().params().start();
     let mut treasuries = Vec::with_capacity(setup.players.len());
     let mut bonuses = Vec::with_capacity(setup.players.len());
+    let mut gifts = Vec::new();
     for (seat, id) in setup.players.iter().zip((0..=u8::MAX).map(PlayerId::new)) {
         // rule: GAM-SET-005
         // E31 T5h: the original's loop draws a computer's kind before its row
@@ -98,7 +101,7 @@ pub(crate) fn run(
                     _ => Bonus::Resource,
                 },
             };
-            let artifact = give(
+            let given = give(
                 rules,
                 params,
                 (seat, id),
@@ -107,7 +110,8 @@ pub(crate) fn run(
                 &mut amounts,
                 draws,
             );
-            (bonus, artifact)
+            gifts.extend(given.map(|given| (id, given)));
+            bonus
         });
         if let Some(params) = params {
             cut(&mut amounts, seat.handicap, params);
@@ -118,6 +122,7 @@ pub(crate) fn run(
     Started {
         treasuries,
         bonuses,
+        gifts,
     }
 }
 
@@ -157,8 +162,8 @@ fn give(
         Bonus::Artifact => {
             // rule: GAM-BON-004
             // A-66 accepted (decision 57, `ADV-QUIRK-70`): no first hero, nothing drawn or given.
-            let id = first?;
-            let hero = built.heroes.get_mut(id.index())?;
+            let hero = first.and_then(|id| built.heroes.get_mut(id.index()));
+            let (id, hero) = first.zip(hero)?;
             let core = rules.core();
             let drawn = built
                 .adventure

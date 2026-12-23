@@ -855,6 +855,46 @@ differing = 0
 why = "OK with the Alliance held: the visitor's, who cannot wear it, at its backpack's end."
 
 [[screen]]
+id = "hand-one"
+situation = "meeting-hand"
+step = "right"
+inputs = ["click:70,315", "click:502,315"]
+pointer = "keep"
+why = "The clover dropped on the Statue of Legion with both backpacks full (E24 M6 T9): the Statue on the cursor, its locks gone, the visitor's second misc position lit though the cards there have no other place."
+
+[[screen]]
+id = "hand-back"
+situation = "meeting-hand"
+step = "right"
+inputs = ["click:70,315", "click:502,315", "click:502,315"]
+pointer = "keep"
+why = "The Statue dropped on the clover again: the clover on the cursor."
+
+[[screen]]
+id = "hand-two"
+situation = "meeting-hand"
+step = "right"
+inputs = ["click:70,315", "click:502,315", "click:86,365"]
+pointer = "keep"
+why = "The Statue dropped on the cards: the cards on the cursor."
+
+[[screen]]
+id = "hand-three"
+situation = "meeting-hand"
+step = "right"
+inputs = ["click:70,315", "click:502,315", "click:86,365", "click:518,365"]
+why = "The cards dropped beside the clover: nothing on the cursor, the three changed places."
+
+[[screen]]
+id = "hand-closed"
+situation = "meeting-hand"
+hero = 1
+step = "left"
+closed = true
+inputs = ["click:502,315", "click:70,315", "click:518,365", "key:enter"]
+why = "The Cleric the visitor, on the left with the Statue: the clover onto it, that onto the cards, OK with the cards held: the visitor's, in her first position that takes them."
+
+[[screen]]
 id = "worn-to-bag-across"
 situation = "meeting-pair"
 step = "right"

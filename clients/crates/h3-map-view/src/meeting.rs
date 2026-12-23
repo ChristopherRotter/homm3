@@ -1714,21 +1714,19 @@ impl Open {
         }
         let position = screen.positions.get(p).copied().unwrap_or(u16::MAX);
         let back = from_side == side && held.at == Some(p);
-        let lifts = screen.lifts.get(p).copied().flatten().filter(|_| !back);
-        if !self.steps.is_empty() || lifts == Some(Lift::InHand) {
-            return self.drop_in_hand((from_side, held), (side, p), position, texts);
-        }
+        // The position's artifact out of the way first, where the held one's position does not take
+        // it (E24 M6 T9, [`Screen::lifts`]): it is held there then, or in hand alone.
+        let single = self.steps.is_empty();
+        let lifts = match screen.lifts.get(p).copied().flatten().filter(|_| !back) {
+            None if single => None,
+            Some(Lift::To(to)) if single => Some(to),
+            _ => return self.drop_in_hand((from_side, held), (side, p), position, texts),
+        };
         let moved = (!back).then(|| {
             (
                 self.artifact_at(from_side, held.place),
                 self.artifact_at(side, ArtifactPlace::Worn { position }),
             )
-        });
-        // The position's artifact out of the way first, where the held one's position does not take
-        // it (E24 M6 T9, [`Screen::lifts`]): it is held there then.
-        let lifts = lifts.and_then(|lift| match lift {
-            Lift::To(to) => Some(to),
-            Lift::InHand => None,
         });
         let lifted = lifts.map(|to| {
             let position = ArtifactPlace::Worn { position };

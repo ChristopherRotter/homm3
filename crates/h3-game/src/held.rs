@@ -93,7 +93,8 @@ pub fn held_artifact(
     let met = state.meeting_ally_of(player);
     let shown = state.own_details(player, onto).is_ok() || met == Some(onto);
     let target = state.hero(onto).filter(|_| shown)?;
-    let copy = state.artifact_off(rules, off, place)?;
+    let copy = state.artifact_off(rules, off, place);
+    let (held, copy) = artifact_at(source, place).zip(copy)?;
     let core = rules.core();
     let other = (off != onto).then_some(target);
     let goes = |to: ArtifactPlace| {
@@ -128,7 +129,6 @@ pub fn held_artifact(
     let own = off == onto && matches!(place, ArtifactPlace::Backpack(_));
     // Both are in the store: `own_details` and `artifact_off` found them.
     let without = copy.hero(onto).unwrap_or(target);
-    let held = artifact_at(source, place)?;
     Some(HeldArtifact {
         details: vec![(off, copy.hero(off).unwrap_or(source).clone())],
         facts: changed_facts(state, &copy, rules, player),
@@ -156,15 +156,18 @@ fn held_after(
     let own = |hero| Some((hero, state.own_details(player, hero).ok()?.clone()));
     let named: BTreeSet<HeroId> = (steps.iter().map(HeldStep::hero)).chain([from.0]).collect();
     let mut now = named.into_iter().map(own).collect::<Option<Vec<_>>>()?;
-    if now.iter().all(|(hero, _)| *hero != onto) {
+    let at = now.iter().position(|(hero, _)| *hero == onto);
+    if at.is_none() {
         // The ally's too, no step's: one onto it leaves nothing in hand, or takes from it.
         let met = (state.meeting_ally_of(player)).filter(|ally| *ally == onto);
-        let ally = || Some((onto, state.hero(met?)?.clone()));
+        let ally = || Some((onto, met.and_then(|met| state.hero(met)).cloned()?));
         now.push(own(onto).or_else(ally)?);
     }
+    let last = now.len() - 1;
     let held = held_changes(now, core, from, steps).ok()?;
     let hand = held.hand?;
-    let (_, target) = held.heroes.iter().find(|(hero, _)| *hero == onto)?;
+    // In the order given.
+    let (_, target) = &held.heroes[at.unwrap_or(last)];
     let goes = |to| check_drop(target, core, hand, to).is_ok();
     let copy = state.with_heroes(held.heroes.iter().cloned());
     Some(HeldArtifact {

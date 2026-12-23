@@ -285,6 +285,13 @@ fn a_player_rearranges_a_heros_army_in_its_turn() {
         "the two armies are not together"
     );
     assert_eq!(
+        [ManageError::InHand, ManageError::TooManySteps].map(|error| error.to_string()),
+        [
+            "an artifact is still in hand after the last step",
+            "the held artifact's steps are too many"
+        ]
+    );
+    assert_eq!(
         manage_error(ManageError::NotYourHero(BLUE_HERO)).to_string(),
         "hero 1 is not the player's on the map"
     );

@@ -2132,26 +2132,7 @@ fn a_seat_re_taken_with_a_window_s_decision_open_plays_on() {
 /// The Knight's clover (46) and cards (47), the Cleric's Statue of Legion (133), which takes every
 /// misc position, and both backpacks full: the hero's worn artifacts change places by the hand alone
 /// (E24 M6 T9, design §6.68).
-fn hand_text() -> String {
-    let text = include_str!("../../../../../map/meeting/meeting-swap.toml");
-    let most = format!("backpack = [{}]", ["8"; 64].join(", "));
-    let changes = [
-        (
-            "worn = [[0, 19], [3, 7]], backpack = [20]",
-            format!("worn = [[9, 46], [10, 47]], {most}"),
-        ),
-        (
-            "worn = [[3, 129]], backpack = [8]",
-            format!("worn = [[9, 133]], {most}"),
-        ),
-    ];
-    changes
-        .into_iter()
-        .fold(text.to_owned(), |text, (from, to)| {
-            assert!(text.contains(from));
-            text.replace(from, &to)
-        })
-}
+const HAND: &str = include_str!("../../../../../map/meeting/meeting-hand.toml");
 
 /// The place of the misc position `n` (0 the first) of the hero on `side` in the meeting's window.
 fn misc(side: i32, n: usize) -> At {
@@ -2202,7 +2183,7 @@ fn a_third_artifact_changes_places_by_one_command_with_both_backpacks_full() {
     // HER-ART-009, MCL-Q264: the original's cursor holds each in turn (`swap_worn_click` 0x5AF91C);
     // nothing is sent before the last has its place, then one command, taken or refused whole.
     for refused in [false, true] {
-        with_game(&hand_text(), "hand-three", UNLIMITED, |drawn_with, s| {
+        with_game(HAND, "hand-three", UNLIMITED, |drawn_with, s| {
             let hero = entered(s, EAST);
             let before = artifacts(s);
             let plan = Plan::default();
@@ -2239,43 +2220,38 @@ fn what_is_in_hand_as_the_meeting_closes_was_never_moved() {
             } else {
                 UNLIMITED
             };
-            with_game(
-                &hand_text(),
-                &format!("hand-{n}-{ends}"),
-                timer,
-                |drawn_with, s| {
-                    let hero = entered(s, EAST);
-                    let before = artifacts(s);
-                    let plan = Plan::default();
-                    let mut late = Late {
-                        inner: &mut *s,
-                        plan: &plan,
-                    };
-                    let mut window = meeting(drawn_with, &mut late, hero).unwrap();
-                    pressed(&mut *window, 0, n);
-                    match ends {
-                        "key" => key(&mut *window, BEGAN + 300, Key::Return),
-                        "time" => pass(&mut *window, OVER),
-                        "input" => {
-                            click(&mut *window, OVER, misc(1, 1));
-                            pass(&mut *window, OVER);
-                        }
-                        _ => {
-                            for (k, (at, _)) in (0..).zip(presses(0).into_iter().take(n).rev()) {
-                                click(&mut *window, BEGAN + 300 + k, at);
-                            }
-                            assert_eq!(window.artifact(), None);
-                            key(&mut *window, BEGAN + 400, Key::Return);
-                        }
+            with_game(HAND, &format!("hand-{n}-{ends}"), timer, |drawn_with, s| {
+                let hero = entered(s, EAST);
+                let before = artifacts(s);
+                let plan = Plan::default();
+                let mut late = Late {
+                    inner: &mut *s,
+                    plan: &plan,
+                };
+                let mut window = meeting(drawn_with, &mut late, hero).unwrap();
+                pressed(&mut *window, 0, n);
+                match ends {
+                    "key" => key(&mut *window, BEGAN + 300, Key::Return),
+                    "time" => pass(&mut *window, OVER),
+                    "input" => {
+                        click(&mut *window, OVER, misc(1, 1));
+                        pass(&mut *window, OVER);
                     }
-                    assert_eq!(window.closed(), Some(Closed::Return), "{n} {ends}");
-                    // (The last drop come with the turn's end is refused whole.)
-                    let late = usize::from((n, ends) == (3, "input"));
-                    assert_eq!(sent(&plan), late, "{n} {ends}: {:?}", window.report());
-                    drop(window);
-                    assert_eq!(artifacts(s), before, "{n} {ends}");
-                },
-            );
+                    _ => {
+                        for (k, (at, _)) in (0..).zip(presses(0).into_iter().take(n).rev()) {
+                            click(&mut *window, BEGAN + 300 + k, at);
+                        }
+                        assert_eq!(window.artifact(), None);
+                        key(&mut *window, BEGAN + 400, Key::Return);
+                    }
+                }
+                assert_eq!(window.closed(), Some(Closed::Return), "{n} {ends}");
+                // (The last drop come with the turn's end is refused whole.)
+                let late = usize::from((n, ends) == (3, "input"));
+                assert_eq!(sent(&plan), late, "{n} {ends}: {:?}", window.report());
+                drop(window);
+                assert_eq!(artifacts(s), before, "{n} {ends}");
+            });
         }
     }
 }
@@ -2286,7 +2262,7 @@ fn the_original_s_close_gives_the_visitor_what_is_in_hand_by_the_same_command() 
     // visitor's first position that takes them, all the steps with them. Where it has none and its
     // backpack is full the engine refuses all of it (the original loses the artifact).
     for of in [0, 1] {
-        let mut text = hand_text();
+        let mut text = HAND.to_owned();
         if of == 1 {
             let (two, one) = ("worn = [[9, 46], [10, 47]]", "worn = [[9, 133]]");
             text = text
@@ -2332,7 +2308,7 @@ fn what_is_in_hand_over_a_server_ends_with_the_turn_and_the_connection() {
     // As the hot seat's: the reads asked of the server with the steps, the one command at the last;
     // the server's end of the turn and a lost connection leave each artifact where it was.
     for ends in ["made", "time", "lost"] {
-        with_game(&hand_text(), "served-hand", UNLIMITED, |drawn_with, s| {
+        with_game(HAND, "served-hand", UNLIMITED, |drawn_with, s| {
             let map = s.map().to_path_buf();
             let name = format!("served-hand-{ends}");
             let (mut online, _blue, host) = uploaded_pair(&name, &map, Some(60_000));

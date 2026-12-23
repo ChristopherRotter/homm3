@@ -403,10 +403,8 @@ impl GameState {
                     && met.contains(&from.0)
                 {
                     let others = met.into_iter().filter(|&hero| hero != from.0);
-                    heroes.extend(others.filter_map(|hero| {
-                        let details = self.hero(hero)?;
-                        Some((hero, details.clone()))
-                    }));
+                    let details = |hero| self.hero(hero).map(|details| (hero, details.clone()));
+                    heroes.extend(others.filter_map(details));
                 }
                 let held =
                     held_changes(heroes, core, from, &steps).map_err(ManageError::of_held)?;
