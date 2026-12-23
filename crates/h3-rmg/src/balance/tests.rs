@@ -471,7 +471,7 @@ fn creatures() -> Vec<GuardCreature> {
 
 /// A finished map of `world`: red and blue at the towns given, green with a town without playing, what
 /// step 10 placed in `treasures` (each with its generator).
-fn finished(
+pub(crate) fn finished(
     mut world: World,
     towns: Vec<(usize, i32)>,
     mines: Vec<usize>,

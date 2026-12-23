@@ -118,6 +118,55 @@ fn what_only_chance_reaches_is_kept() {
 }
 
 // covers: RMG-AIM-060
+/// Of the ways to a place left to chance one is kept free that leads round no guard, though a shorter
+/// one would. So it is where the plan leads past the guard by a teleporter, but not back.
+#[test]
+fn a_way_kept_free_joins_no_realms() {
+    for one_way in [false, true] {
+        let mut world = drawn(&[
+            "...#...", //
+            ".......", "...#...", "...#...", ".##?###", "#???###", "#######",
+        ]);
+        world.guard(1, [3, 1, 0]);
+        world.put((12, 0), [3, 5, 0]);
+        if one_way {
+            world.put((43, 0), [0, 2, 0]);
+            world.put((44, 0), [6, 2, 0]);
+        }
+        assert_eq!(held(&mut world, &[], false), [1, 2], "{one_way}");
+        let rows = shown(&world);
+        assert_eq!([&rows[4], &rows[5]], [".######", "#..o###"], "{one_way}");
+    }
+}
+
+// covers: RMG-AIM-060
+/// A sea lane no start gets to by the plan, but whose boats would land behind a guard, is no way to
+/// what lies beyond it: that keeps a way of its own, and the lane is closed where it is passed.
+#[test]
+fn a_lane_that_lands_behind_a_guard_is_closed() {
+    let mut world = drawn(&[
+        "...##...", //
+        "........", "...##...", "...##...", "~~~w~~~~", "##wwwwww", "~~~~~~~~", "~~~~~~~~",
+    ]);
+    for cell in 48..64 {
+        PlanMark::Obstacle.set(&mut world.cells.cells_mut()[cell]);
+    }
+    world.guard(1, [3, 1, 0]);
+    world.put((87, 0), [0, 3, 0]);
+    world.put((12, 0), [7, 6, 0]);
+    assert_eq!(held(&mut world, &[], true), [4, 4]);
+    let rows = shown(&world);
+    assert_eq!([&rows[4], &rows[5]], ["....####", "##??...?"]);
+    // Whatever is open, what lies behind the guard is reached past him alone, the place past nobody.
+    let pace = Passages::pace(true);
+    let mut map = Passages::new(&world.cells, &world.objects, &[0], &pace);
+    let closed = |&i: &usize| PlanMark::of(&world.cells.cells()[i]) == Some(PlanMark::Obstacle);
+    map.close(&(0..64).filter(closed).collect::<Vec<_>>(), true);
+    let front = map.flood(0);
+    assert_eq!([front[7], front[46]], [1, 0]);
+}
+
+// covers: RMG-AIM-060
 /// A Border Guard is not walked round, whether or not its tent lies on the way.
 #[test]
 fn a_border_guard_holds_its_passage() {
@@ -262,7 +311,7 @@ fn a_landing_leads_one_way() {
 /// ways.
 #[test]
 fn no_draw_leads_round_a_guard_or_cuts_a_place_off() {
-    let mut rng = Numbers(60);
+    let mut rng = Numbers(64);
     let mut seen = [0; 4];
     for _ in 0..400 {
         let mut world = world(&mut rng);

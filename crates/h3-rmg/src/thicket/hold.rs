@@ -99,7 +99,7 @@ pub(crate) fn hold(cells: &mut Cells, held: &Held<'_>) -> [u32; 2] {
         }
     }
     let reached = reached(&plan, held.starts);
-    // A way of the plan no start gets to is no place's either.
+    // A way of the plan that no start gets to even now leads to no place: it may be closed too.
     let free: Vec<bool> = (cells.cells().iter().zip(&ground).zip(&reached))
         .map(|((c, &g), reached)| (g != Ground::Way || !reached) && PlanMark::of(c).is_some())
         .collect();
@@ -173,20 +173,9 @@ fn way(
 ) -> Option<Vec<usize>> {
     let [stepped, stands] = plan.fronts(start);
     let lost = |visitors: &&Vec<usize>| !visitors.iter().any(|&i| stepped[i] || stands[i]);
-    let mut wanted = vec![Wanted::No; ground.len()];
-    for &i in places.iter().filter(lost).flatten() {
-        wanted[i] = if open.stops(i) {
-            Wanted::Late
-        } else {
-            Wanted::Now
-        };
-    }
-    if wanted.iter().all(|&wanted| wanted == Wanted::No) {
+    let lost: BTreeSet<usize> = places.iter().filter(lost).flatten().copied().collect();
+    if lost.is_empty() {
         return None;
-    }
-    // What is left behind a teleporter whose other side is come out of asks for a step onto it.
-    for i in (0..ground.len()).filter(|&i| stands[i] && !stepped[i] && open.carries(i)) {
-        wanted[i] = Wanted::Last;
     }
     let mut realms = Realms::new(plan, &reached(plan, starts), starts);
     // Per cell what a way there costs: the realms it joins amiss and its cells left to chance; then
@@ -201,7 +190,7 @@ fn way(
     let mut before = vec![None; ground.len()];
     let mut asked = vec![(NONE, 0); ground.len()];
     let mut queue = BTreeSet::new();
-    let mut later = [Vec::new(), Vec::new()];
+    let mut door = None;
     let mut set_out = (0..ground.len()).filter(|&i| stands[i]);
     loop {
         let first = set_out.next();
@@ -212,14 +201,18 @@ fn way(
             if cost != far[i] {
                 continue;
             }
-            if wanted[i] != Wanted::No {
+            // What is left behind a teleporter whose other side is come out of asks for a step onto
+            // it.
+            let behind = door.is_none() && stands[i] && open.carries(i);
+            if behind || lost.contains(&i) {
                 let way = core::iter::successors(Some(i), |&i| before[i]);
                 let way: Vec<usize> = way.filter(|&i| ground[i] != Ground::Way).collect();
-                match wanted[i] {
-                    Wanted::Now => return Some(way),
-                    Wanted::Late if later[0].is_empty() => later[0] = way,
-                    Wanted::Last if later[1].is_empty() => later[1] = way,
-                    _ => {}
+                // The plan's ways may lead to a Border Guard that is never his to pass.
+                if !way.is_empty() {
+                    if !behind {
+                        return Some(way);
+                    }
+                    door = Some(way);
                 }
             }
             // A teleporter on the way is a place of its own and so is a Border Guard's tent: what
@@ -251,19 +244,7 @@ fn way(
             }
         });
     }
-    later.into_iter().find(|way| !way.is_empty())
-}
-
-/// Whether [`way`] looks for a cell.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Wanted {
-    No,
-    /// A place is visited from it.
-    Now,
-    /// So it is, but something stops him first: a Border Guard's cell may never be his.
-    Late,
-    /// If there is nothing else.
-    Last,
+    door
 }
 
 /// No realm's number.

@@ -125,3 +125,6 @@ pub(crate) fn starts(colours: &Colours, cells: &Cells) -> Vec<usize> {
     };
     (0..COLOURS).filter_map(start).collect()
 }
+
+#[cfg(test)]
+mod tests;
