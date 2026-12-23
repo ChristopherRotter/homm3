@@ -462,7 +462,7 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   (MCL-Q334, Q335); the press's volume and the terrain's track, §7.102; the split dialog's typed
   digits, found at the join, §7.103; a computer's style in the Thieves' Guild (MCL-Q310, from E31's
   T7f4), §7.104; fifteen recordings exact;
-  **left:** the user's hand test of the last kit `m7c` (M7 closes when it passes). Done tasks in full:
+  **left:** the user's hand test of the last kit `m7d` (M7 closes when it passes). Done tasks in full:
   [`E24-log-m7.md`](E24-log-m7.md); the design: [`E24-design-m7.md`](E24-design-m7.md) (§7).
 - **Exit:** the town screen and each window as recorded; a hot-seat game that builds, recruits
   and opens each window through play, every command the engine's; no client table for a fact

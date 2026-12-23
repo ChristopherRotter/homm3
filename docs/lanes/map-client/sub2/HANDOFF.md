@@ -12,7 +12,8 @@ lane HANDOFF's (three sessions).
 - **E24 M7** (the town screen: the epic's M7 section): **every task is done**, T9 (the review list's
   known differences made the original's, the user, 2026-12-22) whole; each in
   `docs/epics/E24-log-m7.md`, the design `E24-design-m7.md` §7 (T9: §7.89 to §7.104). **Next: the
-  user's hand test of the kit `m7c`** (built before T9, at 497665a96) and its fixes; then M7's
+  user's hand test of the kit `m7d`** (built with T9 at c1ed1285a, before `master`'s #1808 to #1816; it
+  replaces `m7c`) and its fixes; then M7's
   closure (`QUEUE.md`). No building's window of the town screen is a notice any more.
 - **Sounds** (the user, 2026-12-16): every client task names its sounds and sets its rows in
   `docs/exe/sounds.toml` (`docs/08-work-process.md`, "Sounds"); the town's rows are this
