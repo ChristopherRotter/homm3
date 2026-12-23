@@ -16,3 +16,5 @@
 - 06:17 check.sh whole passed (100 %, check9b.log); scoped verify all pass but check-lane (cross-lane: passes with the flag); next: root coverage (integ/covr.log), last release build + drawn towns/games on the final code (town_play changed), then done/gates-t9
 - 06:19 resumed after a server stop (machine up): release is the final code; root coverage started again (integ/covr.log)
 - 06:32 all gates through, done/gates-t9 touched, log pushed: report
+- 07:03 #1811 open; CI coverage gaps without original data: sequence.rs mouse_now 865-867, bars.rs 279:32; write tests, run check.sh's coverage with original-data moved aside (MOVE BACK: original-data.aside -> original-data), one push
+- 07:17 CI coverage gaps tested, coverage without original data 100 %, data back, pushed once: report

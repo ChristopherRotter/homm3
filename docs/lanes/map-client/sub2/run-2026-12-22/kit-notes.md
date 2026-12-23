@@ -16,3 +16,8 @@ Tue Dec 22 19:31:15 CET 2026
 - packed kit/m7c.zip, checking in kit/chk
 - 19:52 three files copied to outputs; chk.sh (Linux + Wine headless + m7c.cmd in a window) queued behind two long cargo runs -> out/chk.log
 - 20:00 DONE: outputs hold m7c.zip/.cmd/-notes.txt (497665a96); symlink removed; Wine needs 'unset TMPDIR'
+- 2026-12-23 06:34 resumed for m7d (from map-client/e24-m7-t9, c1ed1285a; replaces m7c; notes changes in the coordinator's message; reports-t9.md)
+- m7d: games markets(44/44) gates(76) hall-upgrade(44) exact with the 05:18 binary (= head's code); looking at the shots; services, build-visit, first-day next
+- 06:44 all six games exact (services 115, build-visit 90, first-day 48+19, gates 76, markets 44, hall-upgrade 44); Windows build still running (winbuild.log). FOUND: part 3 a's quick-exit music step is wrong there (town track already playing): move it to part 2 c (walk out, map tune back, walk in, Escape within a second); trying it as gates game
+- 06:55 m7d-notes.txt, m7d.cmd, pack.sh, chk.sh (m7d) written; left: Windows build, pack, chk (unset TMPDIR in), outputs (delete m7c there), remove original-data link + wrapper
+- 06:53 DONE m7d: outputs m7d.zip/.cmd/-notes.txt (c1ed1285a), m7c's deleted; link and wrapper removed
