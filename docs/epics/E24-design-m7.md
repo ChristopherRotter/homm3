@@ -4537,10 +4537,15 @@ garrison hero alone:** found by the first recording, then read.
   reads the hero's owner twice, for the crest (0x4E1EF4) and whose quests the Quest Log opens
   (0x4DD5BB), and otherwise tests the current player alone (`player_is_human_both`: 0x4DDEDA,
   0x4DE162, 0x4E2107), the view-only global 0x6AA9D8 being 0 on the town screen: it shows of an
-  ally's hero all it shows of an own one, with the screen player's own kingdom list (the hero's place
-  −1, the frame at its first row, as a garrison hero's), and lets the current player **change** him:
-  **MCL-Q330**.
-- **Recorded** (`castle-ally`, `castle-ally-garrison`; @@REC@@): `ally-hero` (Blue's Knight on
+  ally's hero all it shows of an own one, with the screen player's own kingdom list and **no frame on
+  its rows** (the hero's place −1: `hero_screen_list_slot` 0x4E1695 shows item 138 at that place
+  alone), and lets the current player **change** him: **MCL-Q330**.
+- **Corrected with it:** the list's frame of one's **own** garrison hero, gone in by play and so out of
+  the list, hidden too (§7.52's `hero-screen` had it at the first row: that hero is the harness's
+  write, still listed there); `garrison-hero-screen` (`castle-pair`) records it. `hero::Screen::place`
+  is an option now, in place of the tavern's own view-only flag.
+- **Recorded** (`castle-ally`, `castle-ally-garrison`; twice each, the second as the first: 158 and 994
+  lines): `ally-hero` (Blue's Knight on
   Red's Castle's entrance: portrait and stack clicked twice each, nothing; the quick view and a
   stack's dialog held, in Blue's colours) and `ally-garrison` (the same hero written by the harness into
   Red's town's record, since no play puts him there and the harness opens Red's towns alone: his hero
@@ -4594,7 +4599,7 @@ garrison hero alone:** found by the first recording, then read.
   book (`hero_has_artifact`); the current player human here; its own gold (0x5CE64F: 500) or
   GENRLTXT 214; GENRLTXT 215, Yes: the book the hero's, 500 gold the **current player's** (0x5CE6EA).
   No owner test: an ally's visitor of the player's own town is asked for too.
-- **Recorded:** `ally-book` (@@BOOK@@): the question, Yes, Red's gold 500 less, the guild.
+- **Recorded:** `ally-book` (twice, 334 lines; the guild's spells its still `castle-ally`, twice): the question, Yes, Red's gold 500 less, the guild.
 - **The engine** had it: `TownCommand::BuySpellBook` sells to the visitor, any player's, for the
   town's owner's gold (TWN-GLD-007), listed so; a test of an ally's visitor added. An ally's **town**
   sells its visitor nothing (R1, the user, 2026-12-16).
