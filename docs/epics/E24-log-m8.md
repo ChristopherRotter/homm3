@@ -2326,6 +2326,10 @@ On the user's Windows 10 PC, a server and two windows; his notes and the program
   `GameState::end_town`, `GameOver::town`; `PLAYER_CHARS`; the client's own facings removed.
 - **Tried and dropped:** the facing as a byte on `HeroOnMap` (+0.65 % on the fork workloads, which stand at +1.8 % of
   their 2 %: five red) and a block of its own (+0.55 %: three red); in the visit marks' block a fork pays nothing.
+- **A recording nearer to the original's:** `game-ai-boat`'s day 3, where Blue's hero takes the gold above him
+  without a step: he turns up to it now, as the original's timeline has him from 4460 (its seven frames'
+  digests in `drawn.txt`); the pile's dissolve and the view on him stay MCL-Q46's. The other 36 records played
+  from the engine's games (`game-*`, `seat-*`) as recorded.
 - **Tests:** `h3-adventure`'s `state/tests/facing.rs` and the visits' (each turn told); `h3-game`'s
   `goals.rs` (whom the end's town is named to); `h3-protocol`'s `game_fold.rs` (the goldens' fold equals the view
   with the facing after every command; an ally's view of a garrison exit), `setup.rs`; `h3-server`'s `setup.rs`;
