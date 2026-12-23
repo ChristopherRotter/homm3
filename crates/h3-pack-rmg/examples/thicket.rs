@@ -18,6 +18,9 @@
 //! cases: 0 the surveys' own. `--read` prints the tables, of the cases every set made: the balance's
 //! total also by armies half and twice as strong as the preset has them, and by the mean of the four
 //! others `examples/fairest.rs` asks, each against the first set.
+//!
+//! With `--features lab` it also says of each map made whose passages do not hold whether every such
+//! way is forced.
 // An adapter's tool: threads, reported numbers in floating point, never fed back.
 #![allow(clippy::disallowed_types, clippy::disallowed_methods)]
 
@@ -227,9 +230,27 @@ fn made(
     }
     let mut plan = Plan::default();
     Ok(match generate(core, part, &settings, seed, &mut plan) {
-        Ok(map) => format!("ok\t{}", row(part, &map, &plan, &own)),
+        Ok(map) => {
+            #[cfg(feature = "lab")]
+            why(&map, &format!("{set}\t{}", key(case, seed)));
+            format!("ok\t{}", row(part, &map, &plan, &own))
+        }
         Err(error) => format!("none\t{error}"),
     })
+}
+
+/// Says of a map with ways kept that lead round a guard whether each is forced: every other way to
+/// its place leads round one too. Then the guards walked round for no such reason.
+#[cfg(feature = "lab")]
+fn why(map: &GeneratedMap, key: &str) {
+    let Some((ways, other)) = map.thicket.as_ref().map(|t| &t.round) else {
+        return;
+    };
+    let forced = ways.iter().filter(|way| way.forced).count();
+    if !ways.is_empty() || *other > 0 {
+        let left = ways.len() - forced;
+        println!("why\t{key}\tforced {forced}\tnot shown {left}\tother {other}\t{ways:?}");
+    }
 }
 
 /// A case's columns.

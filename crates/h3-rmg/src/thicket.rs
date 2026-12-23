@@ -23,6 +23,10 @@ use crate::teams::Colours;
 mod hold;
 mod search;
 
+#[cfg(feature = "lab")]
+pub use hold::why::WayRound;
+#[cfg(feature = "lab")]
+pub(crate) use hold::why::why;
 pub(crate) use hold::{Held, hold};
 pub use search::Sought;
 pub(crate) use search::seek;
@@ -42,6 +46,10 @@ pub struct Thicket {
     pub sought: Option<Sought>,
     /// The objects placed before the first obstacle.
     pub(crate) placed: usize,
+    /// Of the ways kept free those that lead round a guard, and how many guards are walked round for no
+    /// such reason (feature `lab`).
+    #[cfg(feature = "lab")]
+    pub round: (Vec<WayRound>, u32),
 }
 
 /// The starts' ways to a map's places, and how they pass the guards between zones.

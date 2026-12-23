@@ -385,7 +385,12 @@ impl<'a> Land<'a> {
     /// there.
     // rule: RMG-AIM-020
     pub(super) fn flood(&self, start: usize, home: u32) -> Vec<u32> {
-        let mut times = self.arrivals(start, home);
+        self.keyed(start, home, 0)
+    }
+
+    /// That of heroes who have been in the tents of the colours `keys`, a bit each, before.
+    pub(super) fn keyed(&self, start: usize, home: u32, keys: u8) -> Vec<u32> {
+        let mut times = self.arrivals(start, home, keys);
         let out = times.split_off(self.marks.len());
         for (&cell, out) in self.exits.iter().zip(out) {
             times[cell] = times[cell].min(out);
@@ -395,14 +400,14 @@ impl<'a> Land<'a> {
 
     /// The flood from `start` for heroes at home on `home`: per cell the time a hero first steps
     /// onto it, then per one of the exits ([`Land::exits`]) the time he first comes out of it.
-    fn arrivals(&self, start: usize, home: u32) -> Vec<u32> {
+    fn arrivals(&self, start: usize, home: u32, keys: u8) -> Vec<u32> {
         let n = self.marks.len();
         let prices = Prices::new(self.pace, home);
         let steps = self.steps();
         let mut flood = Flood {
             times: vec![NEVER; n + self.exits.len()],
             queue: Queue::new(n),
-            keys: 0,
+            keys,
             waiting: Default::default(),
         };
         flood.reach(start, 0);
@@ -438,7 +443,7 @@ impl<'a> Land<'a> {
     /// Whether a hero from `start` gets to each cell: by a step, and so that he stands there. Who
     /// steps onto a teleporter does not, who comes out of it does.
     pub(super) fn fronts(&self, start: usize) -> [Vec<bool>; 2] {
-        let mut stepped: Vec<bool> = (self.arrivals(start, 0).into_iter())
+        let mut stepped: Vec<bool> = (self.arrivals(start, 0, 0).into_iter())
             .map(|time| time != NEVER)
             .collect();
         let out = stepped.split_off(self.marks.len());
@@ -477,9 +482,20 @@ impl<'a> Land<'a> {
         false
     }
 
-    /// Whether a Border Guard stands on the cell `at`, who asks for its tent.
-    pub(super) fn barred(&self, at: usize) -> bool {
-        matches!(self.doors.get(&at), Some(Door::Guard(_)))
+    /// The colours of the Border Guards on the cell `at`, a bit each.
+    pub(super) fn bars(&self, at: usize) -> u8 {
+        match self.doors.get(&at) {
+            Some(&Door::Guard(colours)) => colours,
+            _ => 0,
+        }
+    }
+
+    /// The tents' cells, each with its colour.
+    pub(super) fn tents(&self) -> impl Iterator<Item = (usize, usize)> {
+        self.doors.iter().filter_map(|(&cell, door)| match door {
+            &Door::Tent(colour) => Some((cell, colour)),
+            _ => None,
+        })
     }
 
     /// Whether a teleporter on the cell `at` carries who steps onto it away.

@@ -29,7 +29,7 @@ use crate::treasures::{Treasure, Treasured};
 /// The classes placed here, each with its subclasses: a Border Guard, a tent, a corpse, a
 /// campfire, the monoliths, a mine, a monster, a Pandora's Box, a dwelling, a shipyard, a
 /// subterranean gate, a town, a whirlpool (111, entered from above) a prison and trees.
-const LINES: [(u32, u32); 22] = [
+pub(crate) const LINES: [(u32, u32); 22] = [
     (9, 1),
     (9, 2),
     (10, 1),

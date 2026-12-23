@@ -88,6 +88,23 @@ impl<'a> Passages<'a> {
         self.land.flood(start, 0)
     }
 
+    /// That of heroes who have been in the tents of the colours `keys`, a bit each, before.
+    pub(crate) fn keyed(&self, start: usize, keys: u8) -> Vec<u32> {
+        self.land.keyed(start, 0, keys)
+    }
+
+    /// The colours of the tents a hero from the cell `start` gets to, a bit each.
+    pub(crate) fn keys(&self, start: usize) -> u8 {
+        let front = self.flood(start);
+        let got = self.tents().filter(|&(cell, _)| front[cell] != NEVER);
+        got.fold(0, |keys, (_, colour)| keys | 1 << colour)
+    }
+
+    /// The tents' cells, each with its colour.
+    pub(crate) fn tents(&self) -> impl Iterator<Item = (usize, usize)> {
+        self.land.tents()
+    }
+
     /// Whether a hero from the cell `start` gets to each cell, past whomever: by a step, and so
     /// that he stands there ([`Land::fronts`]).
     pub(crate) fn fronts(&self, start: usize) -> [Vec<bool>; 2] {
@@ -97,6 +114,21 @@ impl<'a> Passages<'a> {
     /// The post that holds the cell `cell`: who is passed to stand there. 0: nobody.
     pub(crate) fn post(&self, cell: usize) -> usize {
         self.held[cell]
+    }
+
+    /// Per post its guards, a bit each by their places among those given; the next bit is set in all
+    /// but that of nobody, and one more or some after it in none.
+    pub(crate) fn posts(&self) -> Vec<Vec<u64>> {
+        let guards = self.posts.iter().flatten().max().map_or(0, |last| last + 1);
+        let bits = |post: &Vec<usize>| {
+            let mut out = alloc::vec![0; (guards + 1) / 64 + 1];
+            let all = (!post.is_empty()).then_some(guards);
+            post.iter()
+                .chain(&all)
+                .for_each(|&g| out[g / 64] |= 1 << (g % 64));
+            out
+        };
+        self.posts.iter().map(bits).collect()
     }
 
     /// Whether who has passed the posts `passed` stands in the post `post` past no other guard.
@@ -123,9 +155,10 @@ impl<'a> Passages<'a> {
         self.land.round(cell)
     }
 
-    /// Whether a Border Guard stands on the cell `cell`.
-    pub(crate) fn barred(&self, cell: usize) -> bool {
-        self.land.barred(cell)
+    /// The colours of the Border Guards on the cell `cell`, a bit each: past them one asks for a tent of
+    /// each.
+    pub(crate) fn bars(&self, cell: usize) -> u8 {
+        self.land.bars(cell)
     }
 
     /// The cells a hero comes to otherwise than by a step, past none of the guards that hold them,

@@ -54,6 +54,8 @@ fn grown(map: &mut GeneratedMap, pack: &Pack, seed: u32, mut mark: impl FnMut(us
         kept: 0,
         sought: None,
         placed,
+        #[cfg(feature = "lab")]
+        round: Default::default(),
     });
     let mut trace = NoTrace;
     let mut stream = Stream::new(seed, &mut trace);

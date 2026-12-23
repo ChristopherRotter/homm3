@@ -547,6 +547,8 @@ impl Frame<'_> {
             return None;
         };
         let [mut walled, mut kept] = [0; 2];
+        #[cfg(feature = "lab")]
+        let mut round = Default::default();
         if objectives.passages_hold {
             // One the header refuses ends the run after step 15.
             let colours = colours(&TeamsInput {
@@ -562,6 +564,10 @@ impl Frame<'_> {
                 starts: &starts(&colours, cells),
                 boats: objectives.fairness.pace.boats,
             };
+            #[cfg(feature = "lab")]
+            {
+                round = crate::thicket::why(cells, &held);
+            }
             [walled, kept] = hold(cells, &held);
         }
         Some(Thicket {
@@ -570,6 +576,8 @@ impl Frame<'_> {
             kept,
             placed: objects.placed().len(),
             sought: None,
+            #[cfg(feature = "lab")]
+            round,
         })
     }
 

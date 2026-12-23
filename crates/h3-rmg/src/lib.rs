@@ -196,6 +196,8 @@ pub use strokes::{SITE_ROAD_RIVER_PICTURE, StrokeFault};
 pub use teams::{Colours, SITE_TEAM, Teams};
 pub use template::{Fit, KeptConnection, KeptTemplate, PositionError, kept_templates, positions};
 pub use terrain::{SITE_COAST_JITTER, TerrainFault};
+#[cfg(feature = "lab")]
+pub use thicket::WayRound;
 pub use thicket::{Sought, Thicket, Ways};
 pub use towns::{
     Placed, SITE_TOWN_CENTRAL_CELL, SITE_TOWN_FAR_CELL, SITE_TOWN_TYPE_ANY, SITE_TOWN_TYPE_ZONE,
