@@ -502,22 +502,6 @@ while the names joined are fewer than their count less two, then ", & " for the 
 joint alone ", & ". **Recommended (b)** (a text's slip, no rule). Built (a) meanwhile
 (`h3_map_view::ending::Words::team`).
 
-#### MCL-Q185 — The menus' music in the network lobby (E24 M8, the second hand test; a reading)
-
-The user (2026-12-22): "I'm also rather sure it shouldn't keep playing in the lobby". Read: the
-original's menus ask for `MainMenu` at the main menu (0x4FB6F2), New Game's and Load Game's menus
-(0x4D5922) and the campaigns' dialogs alone; nothing in the Multiplayer dialog, the scenario screen
-(single, host or guest alike) or the loading screen asks for, stops or fades music. All 19 calls of
-`play_music`, the 15 functions that call `music_track_play` and the three callers of
-`music_fade_out` were looked at (the fades: the hot seat's cover, a network game's "your turn"
-window, a campaign's briefing). So the main menu's track plays on through the lobby and the loading
-screen until the map asks for its terrain's. What was wrong here was the window without the focus: the menus'
-music played on behind the other window (fixed, design-m8 §8.53; the original fades it out).
-Options: (a) as the original's: the track plays on in the lobby, silent while another window is in
-front; (b) the client fades it out as the network scenario screen opens, back at the menus.
-**Recommended (a)**: it is what the original does by this reading, and with the focus held the two
-windows of one PC no longer sound at once. Built (a). Blocks nothing.
-
 #### MCL-Q186 — A network game's "your turn" box (E24 M8, the second hand test; a reading)
 
 Each time another player's turn has ended and the viewer's comes, the original's network game brings

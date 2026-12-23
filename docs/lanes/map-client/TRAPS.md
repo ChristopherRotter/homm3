@@ -4,7 +4,13 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
 
 - **The gate and `h3map.py`** need the four LODs and the shipped maps (the harness also the runbook's DLLs and sound archives, then `clients/capture/setup.sh`): `sandbox-setup.sh` copies only the bitmap LODs, so `cp -rn` the staged `original-data/.` into the clone (untar `maps.tar` into `install/`, `extracted.tar` beside it). Since M2 T5 the gate and the window's sound need `Data/Heroes3.snd`, `H3ab_ahd.snd` and the nine terrain tracks of `install/MP3/` (`DIRT.MP3` … `Underground.mp3`: stage them too; the gate reports a missing one).
 - **The game's own disk check** (E24 M4 T1a; the client lane's trap too): the original reads the free space in signed 32 bits (observed; `free_disk_space` 0x50C7A0 not read) and ends the game below 5 MiB (`main_menu_proc`'s floor of 5 242 880 bytes, read), so the disk's free bytes modulo 4 GiB must lie from 5 MiB up to 2 GiB: outside, every run stops at the main menu. Since E24 M4 T6 (R6-6) `Game.start` checks it first (`h3drive.disk_check_fault`: `os.statvfs` of the run directory, as `df -B1` gives it) and fails before the game starts, naming a ballast's size that brings the free bytes to 1 GiB (`fallocate -l <n> <file>`, outside the run directory); `H3_NO_DISK_CHECK=1` leaves the check out. Free space changes with every build (another session's too): size the ballast again before a long run, and before **each** recording, not once a batch, while others write to the disk (E24 M6 T6e). A run takes the check at each autosave too (a hot seat's End Turn, M5 T5): a build during a recording (cargo's own clean-up freed 5 GB once) breaks it mid-run, so keep a watcher sizing the ballast every few seconds (free bytes modulo 4 GiB back to 1 GiB: `fallocate` to grow, `truncate` to shrink) while recording and building at once.
-- **A build beside a recording slows its staging past the harness's waits** (E24 M7 T6c2): a `cargo` build at the same time made `frames`' staging of `seat-town-many` fail on the status bar's hint (`TimeoutError: the status bar's hint as before the look`); alone it ran. Record with nothing else compiling (the recordings themselves keep the frozen clock: only the staging's real-time waits break).
+- **A build beside a recording slows its staging past the harness's waits** (E24 M7 T6c2): a `cargo` build at the same time made `frames`' staging of `seat-town-many` fail on the status bar's hint (`TimeoutError: the status bar's hint as before the look`); alone it ran. Record with nothing else compiling (the recordings themselves keep the frozen clock: only the staging's real-time waits break). Since E24 M6 T9 the staging's look waits after each pointer's move until the hint has changed, so a busy VM no longer loses one; the rest of the rule stands.
+- **`h3map.py <subcommand> --help` records** (E24 M6 T9): the subcommands take their ids by hand and know no
+  `--help`, so it starts the original on the whole set, outside `winelock` too. Read `clients/capture/README.md`.
+- **A recording with the sound on shows what a silent one hides** (E24 M6 T9, design-m6 §6.58): the harness
+  has no driver by default, so a `wait_for_sample` 0x59A4C0 ends at once and what stands during it (the
+  cursor's type, the old spell points, a boat already sunk) is never seen. Where a function read calls it,
+  record a second sequence with `sound = true`.
 - **A recording reads the working tree's tables with the release build** (E24 M7 T6c3a): `frames`' check at 0 runs the release `h3-map-view render` over `map/assets/*.toml`; a table changed for code not yet built (a new key of `[map.finds]`) fails it after the whole run (`unknown field`). The original's frames, states and live part are kept: `frames --reuse --only <id>` compares again once built; record before editing the tables, or build first. Merging `master` during a batch does the same (E24 M6 T6e): the old binary fails on `adventure.toml`'s new keys; merge between batches, then build. Right after any merge too (E24 M6 T6f): the old release binary refuses the merged layouts and packs; build before the first `--drawn`.
 - **"Check it in the original" is the last resort** (the user, 2026-12-22: "Only include things that absolutely cannot be settled any other way"): before a question goes to him so, try the code (`scripts/exe.py`), a run under Wine (the harness; a staged battle too), and the real DLL run alone (`mssprobe`, `binkprobe`, `smackprobe`); what is left goes onto one map for him, not one kit a question. **What the user sees or hears in "the original" is the game with plain HD** (he confirmed it, 2026-12-22: Windows 10 has no 16-bit colour mode, so the bare game does not open in a window). Where it speaks against the code or a Wine recording, the code and the recording are the original's, and HD's behaviour is E29's (MCL-Q78's music from its start, MCL-Q89's cover without a wait).
 - **A box over a hand-over's cover shows the lists under it** (E24 M7 T6c3a, design-m7 §7.47): after the cover's wait the original has both lists drawn but not shown; a box's place and shadow show them, exactly within its rectangle. A wide box over a cover (the town events' buildings') needs `Covered::shown`; a centred one up to 400 wide reaches no list (its shadow ends left of x 609).
@@ -128,6 +134,8 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
 - **`h3play.py` without the harness's setup** (M5 T10b): it needs `xdotool`, `xdpyinfo`
   (`x11-utils`) and ImageMagick's `import` besides `Xvfb`; a sandbox set up for the client lane
   alone has only `Xvfb`: `apt-get install xdotool x11-utils imagemagick`.
+- **A command file of `h3play.py` needs `quit` before its `expect` lines** (E24 M6 T9): they are compared with
+  play's report, which is whole only once play has ended.
 - **apt can hang on `http://`** (M5 T9's kit, 2026-12-03): `apt-get update` timed out on
   `archive.ubuntu.com` (504; the session's proxy serves HTTPS only), so `mingw-w64` (and
   `sandbox-setup.sh`'s and `setup.sh`'s installs) found nothing. Switch
@@ -1215,6 +1223,14 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   run again instead of re-running the job.
 - **A coverage run whose tests fail lists regions all the same** (M6 T8): the "Uncovered region"
   lines after a failed test are of a report cut short; mend the test first, then read them.
+- **Every timeline test asks where the mouse is** (E24 M8's `Loop::mouse_held`, `timeline/tests/cursors.rs`): under
+  a box and wherever the map takes the input it must show. A state that hides it by the original's code (a popup
+  the right button holds) is named there with its proof, or its tests fail only once two branches meet.
+- **A `// rule: <ID>` marker takes ids alone** (E24 M6 T9): every word after an id is read as one more id, so a
+  remark in brackets fails `check-rules` and `the_real_catalog_passes`, in CI's core run first.
+- **A test of the clock over a loopback server can fail on a busy machine** (E24 M6 T9, seen once on
+  CI: `play::tests::level::the_own_level_up_s_time_warns_and_runs_out_the_turn_s_timer_held`): run it again
+  before looking for a cause.
 - **Read coverage's missed counts, not its percentages** (M5 T4b, PR #1201): llvm-cov's summary
   rounds one missed region in 16 000 to 100.00 %, and the gate fails on any (`--fail-under-regions
   100`). CI's `clients/scripts/check.sh` runs without `H3_INSTALL`: run the local coverage with it

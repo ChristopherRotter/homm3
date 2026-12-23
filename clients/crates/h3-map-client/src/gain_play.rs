@@ -172,6 +172,7 @@ impl Gains {
     /// # Errors
     /// A box that does not lay out.
     // stub: MCL-STUB-125 (the spoils of a hero beaten in battle: asked over the battle)
+    // stub: MCL-STUB-148 (a new game's bonus, one gift's second combination, a reward's eighth)
     pub(crate) fn pose(
         &mut self,
         painter: &mut Painter<'_>,
