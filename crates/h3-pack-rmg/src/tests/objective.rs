@@ -283,11 +283,11 @@ fn the_default_preset_is_the_labs() {
     // What is tried on a layout, less where a run takes most of the price already (decision 21).
     let redraws = [
         [[1, 0], [1, 0], [1, 0], [0, 0]],
-        [[1, 1], [1, 1], [1, 0], [0, 0]],
+        [[1, 1], [2, 1], [2, 0], [0, 0]],
     ];
     let recounts = [
-        [[10, 15], [20, 50], [10, 30], [20, 15]],
-        [[40, 10], [100, 30], [50, 45], [50, 30]],
+        [[0, 15], [40, 50], [50, 50], [40, 50]],
+        [[40, 20], [50, 50], [50, 50], [40, 50]],
     ];
     assert_eq!((preset.redraws, preset.recounts), (redraws, recounts));
     // The original's look, a limit one in twenty of its own maps is beyond (E30 decision 14).

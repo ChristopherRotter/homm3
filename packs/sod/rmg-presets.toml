@@ -76,16 +76,18 @@ large = [13_250_000, 24_000_000]
 extra_large = [38_000_000, 38_000_000]
 
 # What an attempt tries on its layout, the fairest map kept (E30 increment 6, RMG-AIM-030, -031): maps
-# made again from the towns on, then draws of some guards' counts. As many as bring a whole run to about
-# two times what the original's took before step 13 got cheaper (the user, 2026-12-22, decisions 20 and
-# 21; docs/epics/E30-log-fairest.md, "The price"), by the same flag as the work. None are made again
-# where one alone is over that: a recount wins more for its time.
+# made again from the towns on, then draws of some guards' counts. As many as leave a whole run, all
+# attempts, at two times what the original's took before step 13 got cheaper (the user, 2026-12-22,
+# decisions 20 and 21; docs/epics/E30-log-fairest.md, "The price"), by the same flag as the work; medium
+# and large on one level keep a tenth of that for the obstacles' moves of increment 5. First as many maps
+# as there is time for, then recounts, 50 at most: judged by other armies than those below more win next to
+# nothing. None are made again where one alone is over the two times: a recount wins more for its time.
 # A bound of a layout's objective (none here has one) comes before the balance: with one the redraw closest
 # to it is kept, not the fairest.
 [preset.redraws.partition_units_on]
 small = [1, 1]
-medium = [1, 1]
-large = [1, 0]
+medium = [2, 1]
+large = [2, 0]
 extra_large = [0, 0]
 
 [preset.redraws.partition_units_off]
@@ -95,16 +97,16 @@ large = [1, 0]
 extra_large = [0, 0]
 
 [preset.recounts.partition_units_on]
-small = [40, 10]
-medium = [100, 30]
-large = [50, 45]
-extra_large = [50, 30]
+small = [40, 20]
+medium = [50, 50]
+large = [50, 50]
+extra_large = [40, 50]
 
 [preset.recounts.partition_units_off]
-small = [10, 15]
-medium = [20, 50]
-large = [10, 30]
-extra_large = [20, 15]
+small = [0, 15]
+medium = [40, 50]
+large = [50, 50]
+extra_large = [40, 50]
 
 [preset.objectives]
 teleports = { weight = 4 }
