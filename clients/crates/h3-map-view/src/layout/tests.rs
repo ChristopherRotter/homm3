@@ -314,6 +314,14 @@ loose = "hsbtns6.def"
 tight = "hsbtns7.def"
 tactics = "hsbtns8.def"
 
+[loading]
+picture = "loadbar.pcx"
+bar = "loadprog.def"
+at = [395, 548]
+step = 18
+asked = 9
+full = 20
+
 [level_up.dialog]
 place = [205, 65]
 shadow = [385, 470]
@@ -528,6 +536,22 @@ fn loads_a_layout_and_places_its_tiles() {
     assert!(layout.book.dialog.item(218).is_some());
     // The view of the world's (E24 M6 T6g) alike.
     assert!(layout.world.dialog.item(4).is_some());
+    // The loading screen's bar (E24 M6 T9): its pieces from the first, twenty at most.
+    let loading = &layout.loading;
+    let bar = |count| {
+        let place = |draw: Draw| match draw {
+            Draw::Button { frame, x, y, .. } => (frame, [x, y]),
+            other => panic!("{other:?}"),
+        };
+        loading
+            .pieces(count)
+            .into_iter()
+            .map(place)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(bar(2), [(0, [395, 548]), (1, [413, 548])]);
+    assert_eq!((bar(0).len(), bar(loading.asked).len()), (0, 9));
+    assert_eq!(bar(99).last(), Some(&(19, [737, 548])));
     // The creature dialog's (E24 M6 T1b1): the map's Dismiss and Upgrade, no B DEFs given.
     let stats = &layout.stats;
     assert_eq!(

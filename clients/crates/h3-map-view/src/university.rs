@@ -549,13 +549,14 @@ impl Open {
 
     /// The right button released: the popup it held closes (so does a left press or release under
     /// it, the click dropped: `popup_run_held` 0x602A40, design §6.52); else a button the mouse
-    /// holds ends its loop.
+    /// holds ends its loop, the box's OK too (design §6.63).
     pub fn right_release(&mut self) -> Answer {
         match &self.child {
             Some(Child::Held(_)) => {
                 self.child = None;
                 Answer::Changed
             }
+            Some(Child::Box(open)) if open.holds_mouse() => self.release(),
             Some(Child::Box(_)) => Answer::Nothing,
             None => Self::answer(self.dialog.right_release()),
         }

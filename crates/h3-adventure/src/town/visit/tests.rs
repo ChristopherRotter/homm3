@@ -35,7 +35,7 @@ fn the_town_s_stables_give_the_visitor_their_points_once_a_week_told_by_the_comm
     let stables = rules.1.object_type_by_key("t:stables").unwrap();
     let mut state = at_town(&rules, Vec::new(), Vec::from([stack(0, PEASANT, 1)]));
     let before = state.hero(VISITOR).unwrap().clone();
-    let own = state.own_heroes();
+    let own = state.own_heroes((&rules.0, &rules.1, &[]));
     assert!(state.takes_town_stables(&rules.1, VISITOR));
     assert!(state.give_town_stables(&rules.1, VISITOR));
     let after = state.hero(VISITOR).unwrap();
@@ -43,7 +43,7 @@ fn the_town_s_stables_give_the_visitor_their_points_once_a_week_told_by_the_comm
     assert_eq!(after.max_movement, before.max_movement + 400);
     assert_eq!(state.visit_marks(VISITOR).timed(), [stables]);
     let mut events = Vec::new();
-    own.tell(&state, &mut events);
+    own.tell(&state, (&rules.0, &rules.1, &[]), &mut events);
     let kinds: Vec<_> = events.into_iter().map(|e| e.kind).collect();
     assert_eq!(
         kinds,
@@ -52,6 +52,7 @@ fn the_town_s_stables_give_the_visitor_their_points_once_a_week_told_by_the_comm
                 hero: VISITOR,
                 movement: before.movement + 400,
                 max_movement: before.max_movement + 400,
+                can_move: true,
             },
             AdventureEventKind::TimedMarkChanged {
                 hero: VISITOR,

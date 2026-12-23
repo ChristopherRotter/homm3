@@ -1,7 +1,8 @@
 //! A trade over connections (GAM-TEM-005, v161; E24 M6 T9, `docs/epics/E24-design-m6.md` §6.61):
 //! allied humans' heroes meet, both seats are told it and what either moves, the seat that acts
 //! alone moves, whosever turn it is; the commands of the seat out of its turn are numbered,
-//! journaled, counted and re-run as any.
+//! journaled, counted and re-run as any. What the acting seat says it holds on its cursor (v166) is
+//! told to the other alone, checked, and is nothing of the game's.
 
 use std::vec;
 use std::vec::Vec;
@@ -14,8 +15,8 @@ use h3_kernel::handle::Handle;
 use super::game_seats::{MAP, OPTIONS, join, send, to, token};
 use super::game_session::duel;
 use crate::map::game::manifest;
-use crate::session::ConnId;
-use crate::session::game::{CommandBounds, GameEntry, GameOptions, GameSession};
+use crate::session::game::{CommandBounds, GameEntry, GameOptions, GameSession, Spectators};
+use crate::session::{ConnId, Outbound};
 use crate::wire::game::{
     AdventureCommand, Answer, ArmyCommand, ArmyRef, ArmyReject, ArmySlot, ArtifactAt,
     ArtifactPlace, GameCommand, GameEvent, GameReject, HeroChange, Manage, ManageReject, Pos,
@@ -116,7 +117,7 @@ fn step(setup: &GameSetup) -> GameCommand {
 }
 
 /// The events `conn` is told in `out`.
-fn events(out: &[crate::session::Outbound], conn: ConnId) -> Vec<GameEvent> {
+fn events(out: &[Outbound], conn: ConnId) -> Vec<GameEvent> {
     to(out, conn)
         .into_iter()
         .filter_map(|message| match message {
@@ -128,7 +129,7 @@ fn events(out: &[crate::session::Outbound], conn: ConnId) -> Vec<GameEvent> {
 }
 
 /// How many slots changed of the two heroes' armies `conn` is told in `out`.
-fn stacks(out: &[crate::session::Outbound], conn: ConnId) -> usize {
+fn stacks(out: &[Outbound], conn: ConnId) -> usize {
     let told = events(out, conn).into_iter();
     told.filter(|event| matches!(event, GameEvent::StackChanged { .. }))
         .count()
@@ -229,7 +230,7 @@ fn a_trade_is_told_both_seats_and_moved_by_the_one_that_acts() {
 }
 
 /// The refusal `conn` is told in `out`, if any.
-fn refusal(out: &[crate::session::Outbound], conn: ConnId) -> Option<GameReject> {
+fn refusal(out: &[Outbound], conn: ConnId) -> Option<GameReject> {
     to(out, conn).into_iter().find_map(|message| match message {
         ServerMessage::GameRejected { code, .. } => Some(code),
         _ => None,
@@ -375,4 +376,128 @@ fn a_seat_out_of_its_turn_gives_a_bounded_number_of_commands_in_a_trade() {
         )
     });
     assert!(limited, "{out:?}");
+}
+
+/// The artifact at `index` of the seat's trade's hero's backpack on its cursor.
+const fn holds(index: u16) -> ClientMessage {
+    ClientMessage::TradeHeld {
+        place: Some(ArtifactPlace::Backpack { index }),
+    }
+}
+
+const NOTHING: ClientMessage = ClientMessage::TradeHeld { place: None };
+
+/// `conn` sends `message`: the host's step, what is held told after its frames.
+fn stepped(s: &mut GameSession<'_>, conn: ConnId, message: ClientMessage) -> Vec<Outbound> {
+    let mut out = send(s, conn, message);
+    s.tell_held(&mut out);
+    out
+}
+
+/// The backpacks of the heroes `conn` is told in `out` as held from, by hero, none for nothing
+/// held.
+fn held(out: &[Outbound], conn: ConnId) -> Vec<Option<(u16, Vec<u32>)>> {
+    let told = to(out, conn)
+        .into_iter()
+        .filter_map(|message| match message {
+            ServerMessage::TradeHeld { held } => Some(held),
+            _ => None,
+        });
+    told.map(|held| {
+        held.map(|held| {
+            let bag = held.details.backpack.iter().map(|a| a.artifact.into());
+            (held.hero, bag.collect())
+        })
+    })
+    .collect()
+}
+
+#[test]
+fn what_the_acting_seat_holds_is_told_the_other_alone_and_changes_nothing() {
+    let (mut s, setup) = seated(GameOptions {
+        spectators: Spectators {
+            limit: 1,
+            open: true,
+        },
+        ..OPTIONS
+    });
+    let watcher = ConnId(750);
+    send(&mut s, watcher, ClientMessage::GameWatch { game: 9 });
+    // No trade: nobody is told anything.
+    assert_eq!(stepped(&mut s, BLUE, holds(0)), []);
+    stepped(&mut s, RED, command(1, step(&setup)));
+    // Blue waits: what it says it holds is nothing, then neither, once it acts.
+    assert_eq!(stepped(&mut s, BLUE, holds(0)), []);
+    let out = stepped(&mut s, RED, command(2, PASS));
+    assert_eq!([held(&out, RED), held(&out, BLUE)], [vec![], vec![]]);
+    s.drain_entries().for_each(drop);
+    let records = |s: &GameSession<'_>| [0, 1].map(|p| s.record(PlayerId::new(p)));
+    let before = (s.state().state_hash(), records(&s));
+    // Blue picks its first up: red alone is told, once; then its second; then an empty place.
+    let without = |bag: &[u32]| vec![Some((1, bag.to_vec()))];
+    let out = stepped(&mut s, BLUE, holds(0));
+    assert_eq!((held(&out, RED), out.len()), (without(&[37]), 1));
+    assert_eq!(stepped(&mut s, BLUE, holds(0)), []);
+    assert_eq!(held(&stepped(&mut s, BLUE, holds(1)), RED), without(&[7]));
+    let out = stepped(&mut s, BLUE, holds(2));
+    assert_eq!((held(&out, RED), out.len()), (vec![None], 1));
+    assert_eq!(stepped(&mut s, BLUE, NOTHING), []);
+    // Red waits: its hero's is nobody's to hear.
+    assert_eq!(stepped(&mut s, RED, holds(0)), []);
+    assert_eq!((s.state().state_hash(), records(&s)), before);
+    assert_eq!(s.drain_entries().count(), 0);
+    // A connection without a seat is no viewer.
+    let stranger = ConnId(9);
+    let code = GameReject::NotSeated {};
+    let unseated = ServerMessage::GameRejected { n: 0, seq: 0, code };
+    let out = stepped(&mut s, stranger, holds(0));
+    assert_eq!(to(&out, stranger), [unseated]);
+}
+
+#[test]
+fn a_held_artifact_ends_with_its_drop_the_action_the_trade_and_a_lost_connection() {
+    let (mut s, setup) = seated(OPTIONS);
+    let without = || vec![Some((1, vec![37]))];
+    stepped(&mut s, RED, command(1, step(&setup)));
+    stepped(&mut s, RED, command(2, PASS));
+    // Dropped: the move's own messages first, then nothing held.
+    assert_eq!(held(&stepped(&mut s, BLUE, holds(0)), RED), without());
+    let out = stepped(&mut s, BLUE, command(1, moved()));
+    assert!(!events(&out, RED).is_empty());
+    let last = to(&out, RED).pop();
+    assert_eq!(last, Some(ServerMessage::TradeHeld { held: None }));
+    // A command refused ends it too: the seat says it again if it holds it still.
+    let bag = || vec![Some((1, vec![7]))];
+    assert_eq!(held(&stepped(&mut s, BLUE, holds(0)), RED), bag());
+    let out = stepped(&mut s, BLUE, command(2, step(&setup)));
+    assert!(refusal(&out, BLUE).is_some());
+    assert_eq!(held(&out, RED), [None]);
+    // Red's connection replaced: told again as it joins, after its snapshot.
+    stepped(&mut s, BLUE, holds(0));
+    let again = ConnId(11);
+    let back = token(PlayerId::new(0));
+    let out = stepped(&mut s, again, join(0, Some(&back)));
+    assert_eq!(held(&out, again), bag());
+    let told = to(&out, again);
+    assert!(matches!(told.last(), Some(ServerMessage::TradeHeld { .. })));
+    // Blue's lost: nothing held; back, it holds nothing until it says so.
+    s.disconnected(BLUE);
+    let mut out = Vec::new();
+    s.tell_held(&mut out);
+    assert_eq!(held(&out, again), [None]);
+    let back = token(PlayerId::new(1));
+    let out = stepped(&mut s, BLUE, join(1, Some(&back)));
+    assert_eq!([held(&out, again), held(&out, BLUE)], [vec![], vec![]]);
+    // The action handed back; red's OK.
+    assert_eq!(held(&stepped(&mut s, BLUE, holds(0)), again), bag());
+    let out = stepped(&mut s, BLUE, command(2, PASS));
+    assert_eq!(held(&out, again), [None]);
+    stepped(&mut s, again, command(3, PASS));
+    assert_eq!(held(&stepped(&mut s, BLUE, holds(0)), again), bag());
+    let close = GameCommand::Answer {
+        answer: Answer::Close {},
+    };
+    let out = stepped(&mut s, again, command(4, close));
+    assert_eq!(held(&out, again), [None]);
+    assert_eq!(stepped(&mut s, BLUE, holds(0)), []);
 }

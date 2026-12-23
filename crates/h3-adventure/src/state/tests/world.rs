@@ -278,8 +278,8 @@ fn check_properties(rules: &Rules, state: &AdventureState) {
     for viewer in [RED, BLUE, NOBODY] {
         let world = world_of(rules, state, viewer);
         assert_eq!(
-            world.observe(&rules.0, &rules.1, viewer),
-            state.observe(&rules.0, &rules.1, viewer),
+            world.observe(&rules.0, &rules.1, &[], viewer),
+            state.observe(&rules.0, &rules.1, &[], viewer),
             "{viewer:?}"
         );
         assert!(world_of(rules, &world, viewer) == world, "{viewer:?}");
@@ -342,10 +342,10 @@ fn a_worlds_static_map_is_hashed_only_when_asked() {
 
 /// `state` and each of `others` show red one observation, and give red one world.
 fn one_world(rules: &Rules, state: &AdventureState, others: &[AdventureState]) {
-    let seen = state.observe(&rules.0, &rules.1, RED);
+    let seen = state.observe(&rules.0, &rules.1, &[], RED);
     let world = world_of(rules, state, RED);
     for (n, other) in others.iter().enumerate() {
-        assert_eq!(other.observe(&rules.0, &rules.1, RED), seen, "{n}");
+        assert_eq!(other.observe(&rules.0, &rules.1, &[], RED), seen, "{n}");
         assert!(world_of(rules, other, RED) == world, "{n}");
     }
 }
@@ -408,7 +408,7 @@ fn a_viewer_knows_the_ground_its_observation_shows() {
         let rules = world_rules(faithful);
         let state = base(&rules);
         for viewer in [RED, BLUE, NOBODY] {
-            let seen = state.observe(&rules.0, &rules.1, viewer);
+            let seen = state.observe(&rules.0, &rules.1, &[], viewer);
             let known = state.ground_known(viewer);
             let mut tiles = 0;
             for pos in (0..16).flat_map(|y| (0..32).map(move |x| p(x, y))) {

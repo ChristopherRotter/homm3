@@ -509,7 +509,7 @@ fn scuttle_boat_sinks_a_seen_empty_boat_by_its_chance() {
     let boat = state.boat(0).unwrap();
     assert!(boat.gone && !boat.aboard && !state.is_empty_boat(p(4, 0)));
     assert!(state.check_boats(&rules.1));
-    let observed = state.observe(&rules.0, &rules.1, RED);
+    let observed = state.observe(&rules.0, &rules.1, &[], RED);
     assert!(observed.boats.iter().all(|b| b.tile != p(4, 0)));
     // A sunk boat is no target.
     assert_eq!(

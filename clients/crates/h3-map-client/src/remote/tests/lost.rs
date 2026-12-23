@@ -7,7 +7,7 @@ use std::time::Duration;
 use h3_contracts::PlayerId;
 use h3_game::GameCommand as EngineCommand;
 use h3_protocol::session::game::GameEntry;
-use h3_protocol::wire::game::{GameAnswer, GameCommand, GameQuery};
+use h3_protocol::wire::game::{ArtifactPlace, GameAnswer, GameCommand, GameQuery, TradeHeld};
 use h3_protocol::wire::{GoodbyeReason, Refusal, ServerMessage};
 
 use super::faults::{Cut, recorded_pair};
@@ -102,11 +102,11 @@ fn a_burst_of_queries_goes_at_the_client_s_pace() {
     let queries: Vec<GameQuery> = (0..25)
         .map(|k| GameQuery::Moves { hero: hero + k })
         .collect();
-    for &query in &queries {
+    for query in queries.clone() {
         assert_eq!(online.ask(RED, query).unwrap(), None);
     }
     for query in queries {
-        let (_, answer) = answered(&mut online, RED, query);
+        let (_, answer) = answered(&mut online, RED, query.clone());
         let GameQuery::Moves { hero: asked } = query else {
             unreachable!()
         };
@@ -137,7 +137,7 @@ fn a_connection_cut_re_joins_by_itself_and_the_record_stays_whole() {
     online.host().times(SILENCE, Duration::from_millis(50));
     assert_eq!(online.host().wait(SILENCE), Ok(false));
     let moves = GameQuery::Moves { hero };
-    assert_eq!(online.ask(RED, moves).unwrap(), None);
+    assert_eq!(online.ask(RED, moves.clone()).unwrap(), None);
     crate::play::Hosting::say(&mut online, None, "still here").unwrap();
     crate::play::Hosting::ping(&mut online).unwrap();
     assert_eq!(online.turn(), Some(RED));
@@ -167,6 +167,45 @@ fn a_connection_cut_re_joins_by_itself_and_the_record_stays_whole() {
     whole(&mut online);
     let record = online.record(RED).unwrap();
     assert_eq!(record.matches("\"GameSnapshot\"").count(), 2);
+}
+
+#[test]
+fn what_a_trade_s_players_hold_is_said_and_told_afresh_after_a_command_and_a_re_join() {
+    // E24 M6 T9 (design-m6 §6.61, protocol v166): the seat says what it holds once, again after a
+    // command of its own and over a new connection; what it was told goes with its connection.
+    let (mut online, _blue, host) = pair("lost-held");
+    let view = online.seat(RED).and_then(|s| s.view.clone()).unwrap();
+    let (hero, details) = (view.heroes.iter())
+        .find_map(|h| Some((h.id, h.details.clone()?)))
+        .unwrap();
+    let place = Some(ArtifactPlace::Backpack { index: 0 });
+    let said = |online: &Online| online.host().holds.get();
+    online.host().hold(place).unwrap();
+    online.host().hold(place).unwrap();
+    assert_eq!(said(&online), place);
+    assert_eq!(online.play(RED, GameCommand::EndTurn {}).unwrap(), None);
+    assert_eq!(said(&online), None);
+    online.host().hold(place).unwrap();
+    let held = TradeHeld {
+        hero,
+        details,
+        facts: None,
+    };
+    let message = ServerMessage::TradeHeld {
+        held: Some(Box::new(held.clone())),
+    };
+    host.send(host.seats()[0], &message, false);
+    until(&mut online, |o, _| o.host().other_holds().is_some());
+    assert_eq!(online.host().other_holds(), Some(held));
+    // Lost: nothing is said meanwhile, all of it afresh once the seat is back.
+    host.faults(|f| f.deaf = true);
+    host.cut(host.seats()[0]);
+    until(&mut online, |o, _| o.down());
+    online.host().hold(None).unwrap();
+    assert_eq!(said(&online), place);
+    host.faults(|f| f.deaf = false);
+    until(&mut online, |_, news| back(news));
+    assert_eq!((said(&online), online.host().other_holds()), (None, None));
 }
 
 #[test]

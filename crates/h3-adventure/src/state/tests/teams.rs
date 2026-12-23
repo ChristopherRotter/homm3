@@ -325,7 +325,7 @@ mod knowledge {
 
     /// What `player` knows of the objects, as its observation shows it.
     fn known(rules: &Rules, state: &AdventureState, player: PlayerId) -> Vec<KnownObject> {
-        state.observe(&rules.0, &rules.1, player).known
+        state.observe(&rules.0, &rules.1, &[], player).known
     }
 
     /// The object of type `k` at [`AT`] known as `known`.

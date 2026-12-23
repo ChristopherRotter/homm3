@@ -63,7 +63,6 @@ use h3_render::Bugs;
 use h3_sdl::Audio;
 use h3_ui::music::FULL;
 use h3_view::options::sound_volume;
-use h3_view::sound::length_ms;
 
 use crate::sounds::{self, Music};
 
@@ -175,14 +174,6 @@ impl Library {
     #[must_use]
     pub fn sample(&self, name: &str) -> Option<&Pcm> {
         self.clip(name)
-    }
-
-    /// How long a WAV plays, in ms (E24 M7 T9: a build's show waits for its sample's end); 0 for
-    /// one not loaded, which never plays.
-    #[must_use]
-    pub fn lasts(&self, name: &str) -> u32 {
-        self.clip(name)
-            .map_or(0, |clip| length_ms(clip.frames() as u64, clip.rate))
     }
 
     /// A track's decoding started on a thread of its own, unless `host` has it or it is being

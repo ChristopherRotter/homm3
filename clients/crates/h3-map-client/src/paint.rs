@@ -1577,8 +1577,8 @@ pub fn for_situation<'a>(
 /// A hot seat's view in play as its host sees it (E24 M5 T5, design §5.31: `Painter::play_seat`):
 /// each human's colour and hot-seat name (none: the colour's), the turns timed, a computer's turn
 /// since the human before, and the colour the frame's picture was last drawn in (the human
-/// before's view's; none: the viewer's). No cover's sound's length: play's hand-over does not
-/// wait for it (E24 M5 T9b, MCL-Q89).
+/// before's view's; none: the viewer's). The cover's sound's length is not here: the window tells
+/// it as it is heard (`Loop::cover_heard`, E24 M6 T9, MCL-Q89).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Seated {
     pub names: Vec<(u8, Option<String>)>,
@@ -2777,10 +2777,10 @@ impl<'a> Painter<'a> {
     /// A hot seat's view in play (E24 M5 T5, design §5.31, *provisional*): `seated`'s humans'
     /// cover's boxes and the clock ([`Start::seat`]); the view's first turn covered, the game's
     /// start made covered where the record does not wait ([`Painter::opening`]), a computer's
-    /// turn since the human before told ([`Cover::computers`]). The turn starts in the cover's
-    /// OK's step: no wait for the cover's sound (E24 M5 T9b, design §5.42, *provisional*,
-    /// MCL-Q89: the user's run of the original on Windows starts at once; the recordings under
-    /// Wine wait as `wait_for_sample` 0x59A4C0 reads). Since E24 M7 T6c4 (design-m7 §7.49,
+    /// turn since the human before told ([`Cover::computers`]). The turn starts once the cover's
+    /// sound ends, at most 4 000 ms after its OK (`wait_for_sample` 0x59A4C0), as the window tells
+    /// it (`Loop::cover_heard`): at once where it is not heard or the player's `wait_for_sounds` is
+    /// off (E24 M6 T9, design-m6 §6.62, MCL-Q89). Since E24 M7 T6c4 (design-m7 §7.49,
     /// `MCL-STUB-8` narrowed to the first day) the cover takes the boxes of the map's timed
     /// events and the town events its turn's start fired ([`Painter::played_starts`]); a
     /// replay's cover none, its events the viewer's start's after the replay, uncovered. Since
@@ -3322,10 +3322,16 @@ impl<'a> Painter<'a> {
         })
     }
 
-    /// The box of `answer` (a reward's) that shows artifact `part` (`gained::shows_at`).
-    pub(crate) fn reward_of(&self, answer: &Answer, part: u32) -> usize {
+    /// The gains `asked` of `answer` in their gifts' order, each with the count of its boxes shown
+    /// before its question (`gained::places`; `granted`: Pandora's rewards').
+    pub(crate) fn gifts(
+        &self,
+        answer: &Answer,
+        granted: bool,
+        asked: Vec<gained::Completed>,
+    ) -> Vec<(usize, gained::Completed)> {
         let def = &self.assets.tables.map.finds.artifacts;
-        gained::shows_at(answer.boxes.iter().map(|(b, _)| &**b), def, part)
+        gained::places(answer.boxes.iter().map(|(b, _)| &**b), def, granted, asked)
     }
 
     /// Whether `found` is Pandora's Box's visit, whose rewards' artifacts are given each before
@@ -3337,44 +3343,60 @@ impl<'a> Painter<'a> {
     }
 
     /// A record's gains' questions (`Played::gains`, E24 M6 T6h, design-m6 §6.48) posed in its
-    /// visits' `finds`, each with the record's answer alone (another refused); a visit's first
-    /// alone (*provisional*: a second combination of one gain is not shown), an answer's its
-    /// first answer's.
+    /// visits' `finds`, each with the record's answer alone (another refused), a visit's in their
+    /// gifts' order; an answer's its first answer's (*provisional*).
     fn record_gains(&mut self, finds: &mut [Found], played: &Played) -> Result<(), String> {
-        let mut posed = None;
-        for g in &played.gains {
-            let walk = played.visits.get(g.visit).map(|v| v.walk);
+        for gains in played
+            .gains
+            .chunk_by(|a, b| (a.visit, a.answer) == (b.visit, b.answer))
+        {
+            let Some(first) = gains.first() else {
+                continue;
+            };
+            let walk = played.visits.get(first.visit).map(|v| v.walk);
             let Some(found) = finds.iter_mut().find(|f| f.walk == walk) else {
                 continue;
             };
-            if posed.replace(g.visit) == Some(g.visit) {
-                continue;
-            }
-            let mut question = self.assembly_question(g.completed.whole, None)?;
             let granted = self.grants(found);
-            let answered = |rest: Answer| {
-                let own = if g.yes {
-                    &mut question.yes
-                } else {
-                    &mut question.no
-                };
-                *own = Some(rest);
-                question
+            let asked = gains.iter().map(|g| g.completed.clone()).collect();
+            let yes = |gain: &gained::Completed| {
+                (gains.iter()).any(|g| g.yes && g.completed.whole == gain.whole)
             };
-            match (g.answer, &mut found.ask) {
-                (None, None) => gained::pose_find(found, answered),
-                (Some(0), Some(asked)) => {
-                    let kept = [&mut asked.yes, &mut asked.second, &mut asked.no];
-                    if let Some(answer) = kept.into_iter().flatten().next() {
-                        let at = if granted {
-                            self.reward_of(answer, g.completed.part)
-                        } else {
-                            usize::MAX
-                        };
-                        gained::pose(answer, at, answered);
-                    }
+            // The first of a visit without a question of its own stands in the find, the next in
+            // what it left.
+            let alone = first.answer.is_none() && found.ask.is_none();
+            let places = match (&mut found.ask, first.answer) {
+                _ if alone => self.gifts(&Answer::default(), false, asked),
+                (Some(question), Some(0)) => match gained::own(question) {
+                    Some(answer) => self.gifts(answer, granted, asked),
+                    None => continue,
+                },
+                _ => continue,
+            };
+            let mut from = 0;
+            for (nth, (at, gain)) in places.into_iter().enumerate() {
+                let mut question = self.assembly_question(gain.whole, None)?;
+                let yes = yes(&gain);
+                let ask = |rest: Answer| {
+                    let own = if yes {
+                        &mut question.yes
+                    } else {
+                        &mut question.no
+                    };
+                    *own = Some(rest);
+                    question
+                };
+                if alone && nth == 0 {
+                    gained::pose_find(found, ask);
+                    continue;
                 }
-                _ => {}
+                let left = (found.ask.as_mut())
+                    .and_then(gained::own)
+                    .and_then(|answer| gained::rest_after(answer, nth - usize::from(alone)));
+                if let Some(answer) = left {
+                    gained::pose(answer, at - from, ask);
+                }
+                from = at;
             }
         }
         Ok(())
@@ -4539,9 +4561,20 @@ impl<'a> Painter<'a> {
         let Some(ask) = Ask::of(&seen, &visitor, &tables.map.asks) else {
             return Ok(None);
         };
+        self.asks(&ask, (pos, o)).map(Some)
+    }
+
+    /// `ask`'s find about object `o` on its entrance `pos` ([`Painter::asked`]; since E24 M6 T9 a
+    /// Shipyard's used from afar in play, `h3_map_view::shipyard::own`): its box alone where it asks
+    /// nothing, else its question.
+    ///
+    /// # Errors
+    /// A box or the boat dialog does not lay out.
+    pub(crate) fn asks(&mut self, ask: &Ask, (pos, o): (Pos, usize)) -> Result<Found, String> {
+        let tables = self.assets.tables;
         if !ask.asks() {
-            let shown = box_placed(&ask, self.told(&ask.told(&tables.texts))?);
-            return Ok(Some(Found {
+            let shown = box_placed(ask, self.told(&ask.told(&tables.texts))?);
+            return Ok(Found {
                 marked: None,
                 at: pos,
                 first: vec![(Arc::clone(&shown), Gain::default())],
@@ -4560,9 +4593,9 @@ impl<'a> Painter<'a> {
                 levels: Vec::new(),
                 town: None,
                 thieves: None,
-            }));
+            });
         }
-        Ok(Some(Found {
+        Ok(Found {
             marked: None,
             at: pos,
             first: Vec::new(),
@@ -4573,7 +4606,7 @@ impl<'a> Painter<'a> {
             event: false,
             lists: Lists::Kept,
             blocks: ask.beside().then_some(o),
-            ask: Some(self.question(&ask, o)?),
+            ask: Some(self.question(ask, o)?),
             // A dwelling of another team's flag before its hire (E24 M4 T2d1).
             flag: ask.flags().then_some((o, self.live.viewer)),
             fight: None,
@@ -4581,7 +4614,7 @@ impl<'a> Painter<'a> {
             levels: Vec::new(),
             town: None,
             thieves: None,
-        }))
+        })
     }
 
     /// The notices of the screens without a decision (E24 M5 T4c, design §5.28, `MCL-STUB-7`:
@@ -5400,6 +5433,23 @@ impl<'a> Painter<'a> {
             cursor.draw(screen, x, y);
         }
         Ok(())
+    }
+
+    /// `message` as its buttons stand drawn onto `screen` (E24 M6 T9: a box told over a hosted
+    /// window).
+    ///
+    /// # Errors
+    /// A picture or a font of it does not decode.
+    pub(crate) fn box_onto(
+        &mut self,
+        screen: &mut Screen,
+        message: &MessageBox,
+    ) -> Result<(), String> {
+        let assets = self.assets;
+        let players = &assets.layout.player_palette;
+        let draws = message.dialog.draws(&message.shown, players);
+        let from = (&mut self.batch, assets.archives);
+        crate::decoded::paint(screen, &draws, from, assets.bugs)
     }
 
     /// `screen` widened for the window into `out` (E27 M5 T1b: a host's dialog over the map).

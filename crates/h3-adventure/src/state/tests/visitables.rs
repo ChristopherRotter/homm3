@@ -289,7 +289,7 @@ fn a_fountain_of_fortune_gives_its_weeks_value_and_its_team_knows_it() {
     // value (ADV-VIS-006).
     assert_eq!(told(&events), []);
     let fountain = rules.1.object_type_by_key("t:fountain").unwrap();
-    let known = s.observe(&rules.0, &rules.1, RED).known;
+    let known = s.observe(&rules.0, &rules.1, &[], RED).known;
     assert_eq!(
         known,
         [KnownObject {
@@ -299,7 +299,7 @@ fn a_fountain_of_fortune_gives_its_weeks_value_and_its_team_knows_it() {
         }]
     );
     assert!(
-        s.observe(&rules.0, &rules.1, PlayerId::new(1))
+        s.observe(&rules.0, &rules.1, &[], PlayerId::new(1))
             .known
             .is_empty()
     );
@@ -355,7 +355,7 @@ fn a_fountain_of_fortune_is_known_to_its_team_and_a_magic_spring_to_its_visitor_
         known: Known::Visited,
     };
     assert_eq!(
-        s.observe(&rules.0, &rules.1, blue).known,
+        s.observe(&rules.0, &rules.1, &[], blue).known,
         std::slice::from_ref(&entry)
     );
     // Again: nothing anew.
@@ -370,7 +370,7 @@ fn a_fountain_of_fortune_is_known_to_its_team_and_a_magic_spring_to_its_visitor_
     );
     assert_eq!(parts(&events), []);
     assert!(s.knows(RED, 1) && !s.knows(blue, 1));
-    assert_eq!(s.observe(&rules.0, &rules.1, blue).known, [entry]);
+    assert_eq!(s.observe(&rules.0, &rules.1, &[], blue).known, [entry]);
 }
 
 // covers: ADV-BON-003, ADV-BON-002
@@ -398,7 +398,7 @@ fn each_fountain_of_fortune_gives_its_own_value_under_the_one_mark_of_every_foun
     let held = nothing(&rules, "t:fountain", ONTO[0], NothingWhy::Visited);
     assert_eq!(told(&events), [held]);
     assert_eq!(s.visit_marks(HERO).bonuses().once, [once(5, 0, -1)]);
-    let known = s.observe(&rules.0, &rules.1, RED).known;
+    let known = s.observe(&rules.0, &rules.1, &[], RED).known;
     assert_eq!(
         known
             .iter()
@@ -526,7 +526,7 @@ fn a_magic_springs_entrances_each_fill_twice_the_maximum_once_a_week() {
     assert_eq!(s.springs.as_deref(), Some(&vec![ONTO[0], ONTO[1]]));
     assert_eq!(s.emptied_springs(), [ONTO[0], ONTO[1]]);
     // The team knows the Spring: visited, never its entrances' state.
-    let known = s.observe(&rules.0, &rules.1, RED).known;
+    let known = s.observe(&rules.0, &rules.1, &[], RED).known;
     assert_eq!(
         known.iter().map(|k| &k.known).collect::<Vec<_>>(),
         [&Known::Visited]
@@ -734,7 +734,7 @@ fn a_kind_mark_is_its_teams_and_shows_in_its_observation_alone() {
     let built = s.clone();
     go(&mut s, &rules, &ONTO[..1], (1, 0));
     go(&mut s, &rules, &ONTO[1..], (1, 0));
-    let kinds = |s: &AdventureState, player| s.observe(&rules.0, &rules.1, player).kinds;
+    let kinds = |s: &AdventureState, player| s.observe(&rules.0, &rules.1, &[], player).kinds;
     let mut both = vec![idol, oasis];
     both.sort();
     assert_eq!(kinds(&s, RED), both);

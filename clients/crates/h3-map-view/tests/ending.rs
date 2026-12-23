@@ -346,6 +346,7 @@ fn what_a_player_sent_is_told_by_who_sent_it_and_where_the_game_is_played() {
         let notice = told(&view, 0, online, |w| w.fact(&gathered[0]));
         assert_eq!((notice.told.text.as_str(), notice.ms), ("359[Green]", ms));
         assert_eq!(notice.told.pictures, [(0, 5), (6, i32::MAX)]);
+        assert_eq!(notice.adds, [5, 0, 0, 0, 0, 0, i32::MAX]);
     }
 }
 

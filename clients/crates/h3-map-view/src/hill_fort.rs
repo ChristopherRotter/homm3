@@ -528,9 +528,11 @@ impl Open {
 
     /// The right button released: what it held closes, or the description over the creature's
     /// dialog (so does a left press or release under it, the click dropped: `popup_run_held`
-    /// 0x602A40, design §6.52); else a button the mouse holds ends its loop.
+    /// 0x602A40, design §6.52); else a button the mouse holds ends its loop, a box's OK too (design
+    /// §6.63).
     pub fn right_release(&mut self) -> Answer {
         match &mut self.child {
+            Some(Child::Box(open)) if open.holds_mouse() => self.release(),
             Some(Child::Creature(modal)) => {
                 let outcome = modal.right_release();
                 self.child_outcome(outcome)

@@ -1279,7 +1279,6 @@ fn an_allys_hero_on_an_own_towns_entrance_is_its_visitor() {
         backpack: Vec::new(),
         mana: 10,
         facts: facts.clone(),
-        alliance: false,
         formation: h3_protocol::wire::game::Formation::Tight,
         tactics: true,
     });
@@ -1633,10 +1632,11 @@ fn an_ally_s_hero_s_stacks_show_the_answer_s_numbers() {
         .unwrap();
     let mut mixed = army.clone();
     mixed[1].creature = u16::try_from(centaur).unwrap();
-    let held = |alliance| {
+    let laid = |owner, alliance| {
         let mut view = view.clone();
         let town = view.towns.iter_mut().find(|t| t.town == castle).unwrap();
-        town.owner = Some(1);
+        town.owner = Some(owner);
+        town.garrison.army = Some(mixed.clone());
         let seen = AllySeen::Held {
             level: details.level,
             experience: details.experience,
@@ -1644,8 +1644,10 @@ fn an_ally_s_hero_s_stacks_show_the_answer_s_numbers() {
             worn: details.worn.clone(),
             backpack: Vec::new(),
             mana: 0,
-            facts: facts.clone(),
-            alliance,
+            facts: h3_protocol::wire::game::HeroFacts {
+                alliance,
+                ..facts.clone()
+            },
             formation: Formation::Loose,
             tactics: false,
         };
@@ -1654,12 +1656,26 @@ fn an_ally_s_hero_s_stacks_show_the_answer_s_numbers() {
             ..hero(901, seen)
         };
         played::lay_in(&mut view, castle, &told);
-        stats(&view, 901)
+        view
     };
+    let held = |alliance| stats(&laid(1, alliance), 901);
     let mine = stats(&view, own.id);
     let plain = held(false);
     assert_eq!((plain.morale, plain.luck), (mine.morale, mine.luck));
     let joined = held(true);
     let alignments = (plain.account.alignments, joined.account.alignments);
     assert_eq!(alignments, (2, 1));
+    // A garrison's own stacks: the flag of the viewer's garrison hero joins them, an ally's none.
+    let garrison = |owner, alliance| {
+        let at = At {
+            whose: Whose::Garrison(castle),
+            slot: mixed[0].slot,
+        };
+        let view = laid(owner, alliance);
+        let shown = creature::of(&sources, &view, at, false, (false, None), Bugs::Original);
+        shown.unwrap().account.alignments
+    };
+    let viewer = view.adventure.viewer;
+    let shown = [(viewer, false), (viewer, true), (1, true)].map(|(o, a)| garrison(o, a));
+    assert_eq!(shown, [2, 1, 2]);
 }

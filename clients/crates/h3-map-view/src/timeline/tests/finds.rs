@@ -872,6 +872,7 @@ fn a_record_s_visit_from_beside_takes_its_move() {
     let onto = |tile: Pos, points| Move {
         tiles: vec![tile],
         points: vec![points],
+        can_move: None,
         revealed: vec![Vec::new()],
         sea: None,
         battle: None,

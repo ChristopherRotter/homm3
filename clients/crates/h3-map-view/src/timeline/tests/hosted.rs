@@ -69,6 +69,7 @@ fn east_walk() -> Move {
     Move {
         tiles: vec![at(18, 17), at(19, 17), at(20, 17), at(21, 17)],
         points: vec![None, None, None, Some(1160)],
+        can_move: None,
         revealed: vec![Vec::new(); 4],
         sea: None,
         battle: None,
@@ -271,14 +272,20 @@ fn the_engine_s_points_left_tell_whether_its_hero_can_move_on() {
         l
     };
     let click = Action::Click(tile(21, 17));
-    for (left, after) in [
-        (0, (false, false, false, false)),
-        (1160, (true, true, true, false)),
+    // Since E24 M6 T9 the engine's own word with them (ADV-MOV-018): points a landing converted
+    // below the cheapest step, unable.
+    for (left, can_move, after) in [
+        (0, None, (false, false, false, false)),
+        (1160, None, (true, true, true, false)),
+        (0, Some(false), (false, false, false, false)),
+        (66, Some(false), (false, false, false, false)),
+        (1160, Some(true), (true, true, true, false)),
     ] {
         let mut l = movable();
         l.add_reach(stand(0), &east_reach());
         let walk = Move {
             points: vec![None, None, None, Some(left)],
+            can_move,
             ..east_walk()
         };
         l.add_walks(&[walk], &[]);
@@ -992,6 +999,16 @@ fn a_purchase_that_leaves_its_window_open_shows_the_hero_s_army_at_once() {
         before.drawn.kingdom.resources
     );
     assert_eq!(r.answer_asked(), Some(asked));
+    // A gift told over the window (design-m6 §6.60): the resource bar alone.
+    let gift = Gain {
+        resources: [0, 0, 0, 0, 0, 0, 500],
+        ..Gain::default()
+    };
+    r.enlist(1600, gift);
+    let given = r.at(1600).unwrap().drawn;
+    assert_eq!(given.kingdom.status, shown.drawn.kingdom.status);
+    let gold = |drawn: &Draw| drawn.kingdom.resources[6];
+    assert_eq!(gold(&given), gold(&shown.drawn) + 500);
     // A loop started afresh with it (the window's headless check) shows the same.
     if let Some(host) = &mut start.host {
         host.enlisted.push((1500, gain));
@@ -1572,7 +1589,7 @@ pub(super) fn hero_status(hero: u8, own_name: bool, count: i32) -> HeroStatus {
 }
 
 /// Red's town's status window with `count` creatures of type 1 in its garrison's first slot.
-fn town_status(count: i32) -> crate::live::TownStatus {
+pub(super) fn town_status(count: i32) -> crate::live::TownStatus {
     let mut army = [None; 7];
     army[0] = Some(Stack { creature: 1, count });
     crate::live::TownStatus {

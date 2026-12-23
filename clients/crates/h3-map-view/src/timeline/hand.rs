@@ -5,12 +5,12 @@
 //! the view drawn unexplored from the map's corner with the date's window asked (built when
 //! another shows, MCL-Q74), the lists empty, the resource bar blank but the date, the shield;
 //! then the box (GENRLTXT 14 with the human's name, its crest), whose OK waits for the cover's
-//! sound (`wait_for_sample` 0x59A4C0: at most [`TurnArt::wait`], none without sound, none in play:
-//! MCL-Q89, [`super::HandOver::sample`]); then the
-//! minimap drawn over the shield, four buttons enabled, the clock started, the timed events'
-//! boxes over the covered picture (MCL-Q71) and the turn's start ([`Loop::day_start`]), its
-//! date's window built once more than a day's (MCL-Q72: recorded). The game's first turn
-//! (a [`NextTurn::first`] made of the live part, [`super::Cover::opening`]) is covered so too, its
+//! sound (`wait_for_sample` 0x59A4C0: at most [`TurnArt::wait`], none without sound, none where the
+//! player's program waits for no sounds: MCL-Q89, [`super::sounding`]); then the minimap drawn over
+//! the shield, four buttons enabled, the clock started, the timed events' boxes over the covered
+//! picture (MCL-Q71) and the turn's start ([`Loop::day_start`]), its date's window built once more
+//! than a day's (MCL-Q72: recorded). The game's first turn (a
+//! [`NextTurn::first`] made of the live part, [`super::Cover::opening`]) is covered so too, its
 //! kingdom and selection kept, move hero drawn enabled under it (E24 M5 T9b). A play's view
 //! set up again where the record since holds another's turn first (MCL-Q97 (b), the user
 //! 2026-12-05: [`super::Cover::replay`]) is covered so too, its box the viewer's, and after the
@@ -78,11 +78,6 @@ impl Loop {
             sound.fade(t);
             sound.cover(t, &self.rules.turn.cover);
         }
-        let sample_end = self
-            .seat
-            .as_ref()
-            .and_then(|s| s.sample)
-            .map(|length| t.saturating_add(length));
         self.covered = Some(Covered {
             frame: self.framed,
             date: self.kingdom.date,
@@ -111,8 +106,8 @@ impl Loop {
         self.handing = Some(Handing {
             next,
             choice,
-            sample_end,
-            until: message.is_none().then_some(t),
+            covered: t,
+            wait: message.is_none().then_some((t, t)),
             queued: alloc::vec::Vec::new(),
             events: cover.events.into_iter().collect::<VecDeque<_>>(),
         });
@@ -125,13 +120,11 @@ impl Loop {
     /// at most [`crate::turn::TurnArt::wait`] from now (an OK in its last part waits for its end,
     /// one after it none); the turn's start at once without a wait, then the idle step.
     pub(super) fn covered_ok(&mut self, t: u32) -> Result<(), Unplayable> {
-        let wait = self.rules.turn.wait;
-        let until = match self.handing.as_ref().and_then(|h| h.sample_end) {
-            Some(end) if end > t => t.saturating_add((end - t).min(wait)),
-            _ => t,
-        };
+        let from = self.handing.as_ref().map(|h| h.covered);
+        let sample = from.and_then(|from| self.cover_sample(from, t));
+        let until = self.sample_until(t, sample.as_ref());
         if let Some(handing) = &mut self.handing {
-            handing.until = Some(until);
+            handing.wait = Some((t, until));
         }
         // A start at once, the redraws due since run in that millisecond (recorded:
         // `seat-hand-over-late`'s objects stepped at 6 160, the OK's release).
@@ -144,10 +137,10 @@ impl Loop {
     /// A hand-over's wait at `t` (`wait_for_sample`: the messages pumped, the tick run, nothing
     /// drawn): whether it holds the loop's turn; at its end the start, the loop's turn then run.
     pub(super) fn waiting(&mut self, t: u32) -> Result<bool, Unplayable> {
-        let Some(until) = self.handing.as_ref().and_then(|h| h.until) else {
+        let Some(wait) = self.handing.as_ref().and_then(|h| h.wait) else {
             return Ok(false);
         };
-        if t < until {
+        if !self.wait_over(t, wait) {
             return Ok(true);
         }
         self.hand_start(t)?;
@@ -157,7 +150,7 @@ impl Loop {
     /// An action given during a hand-over's wait: the mouse's point read at once, the message
     /// kept for the start. Whether it was.
     pub(super) fn wait_input(&mut self, action: Action) -> bool {
-        let Some(handing) = self.handing.as_mut().filter(|h| h.until.is_some()) else {
+        let Some(handing) = self.handing.as_mut().filter(|h| h.wait.is_some()) else {
             return false;
         };
         if let Some(at) = action.point() {
@@ -175,11 +168,9 @@ impl Loop {
     /// ([`Loop::hand_events`]).
     fn hand_start(&mut self, t: u32) -> Result<(), Unplayable> {
         if let Some(handing) = &mut self.handing {
-            handing.until = None;
+            handing.wait = None;
         }
-        if let Some(sound) = &mut self.sound {
-            sound.cover_end(t);
-        }
+        self.cover_over(t);
         if let Some(covered) = &mut self.covered {
             covered.started = true;
         }

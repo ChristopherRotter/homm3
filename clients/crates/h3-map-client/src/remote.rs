@@ -73,8 +73,8 @@ use h3_contracts::PlayerId;
 use h3_game::GameRuleset;
 use h3_protocol::upload;
 use h3_protocol::wire::game::{
-    GameAnswer, GameCommand, GameEvent, GameManifest, GameQuery, GameReject, HostRules,
-    MapGameInfo, MapOffer, OfferClock,
+    ArtifactPlace, GameAnswer, GameCommand, GameEvent, GameManifest, GameQuery, GameReject,
+    HostRules, MapGameInfo, MapOffer, OfferClock, TradeHeld,
 };
 use h3_protocol::wire::{ClientMessage, OptionValue, Refusal, ServerMessage, is_line};
 use h3_view::remote::{Client, Content, Note, Pace};
@@ -83,6 +83,7 @@ use crate::host::{Auto, AutoPlayed, Host, Told};
 use crate::hot_seat::{Seat, Seats, number, question_of};
 use crate::lines::Lines;
 
+mod held;
 mod leave;
 mod link;
 mod presence;
@@ -204,6 +205,10 @@ pub struct Remote {
     /// T8b), and the player it told last hosts the game.
     presence: RefCell<Vec<Presence>>,
     hosted_by: Cell<Option<PlayerId>>,
+    /// What the seat said it holds on its cursor in its trade since its last command, and what it was
+    /// told the other player holds (E24 M6 T9: [`Remote::hold`], [`Remote::other_holds`]).
+    holds: Cell<Option<ArtifactPlace>>,
+    other_holds: RefCell<Option<Box<TradeHeld>>>,
     /// The chat's ping sent last and not answered yet (E24 M8 T5b2c4b, MCL-Q106 (b)): its nonce
     /// and when it went; the round trips come and not taken yet ([`Remote::pinged`]), ms.
     ping: Cell<Option<(u32, Sent)>>,
@@ -331,6 +336,8 @@ impl Remote {
             heard: RefCell::new(Vec::new()),
             presence: RefCell::new(Vec::new()),
             hosted_by: Cell::new(None),
+            holds: Cell::new(None),
+            other_holds: RefCell::new(None),
             ping: Cell::new(None),
             pings: Cell::new(0),
             pinged: RefCell::new(Vec::new()),
@@ -687,7 +694,7 @@ impl Remote {
     /// the start and while the game pauses), answers it with none and is returned (a numbered
     /// frame, the seat's to fold), its number taken. Anything else returned.
     fn came(&self, message: ServerMessage) -> Option<ServerMessage> {
-        let first = self.sent.borrow().front().copied();
+        let first = self.sent.borrow().front().cloned();
         let Some((seq, query)) = first else {
             return Some(message);
         };
@@ -713,6 +720,7 @@ impl Remote {
     fn post(&self, query: GameQuery) -> Result<(), String> {
         let seq = self.seq.get().saturating_add(1);
         if !self.away() {
+            let query = query.clone();
             self.put(ClientMessage::GameQuery { seq, query })?;
         }
         self.sent.borrow_mut().push_back((seq, query));
@@ -818,6 +826,10 @@ impl Remote {
                     self.pinged.borrow_mut().push(ms);
                 }
             }
+            // What the trade's other player holds on its cursor (E24 M6 T9).
+            ServerMessage::TradeHeld { held } => {
+                self.other_holds.replace(held);
+            }
             // The others' seats' (E24 M8 T8b); a query's answer come late.
             m => self.attend(&m),
         }
@@ -870,6 +882,7 @@ impl Remote {
                 return Err(self.lost());
             }
             let seq = self.seq.get().saturating_add(1);
+            let query = query.clone();
             self.put(ClientMessage::GameQuery { seq, query })?;
             loop {
                 match self.read(self.silence.get()) {
@@ -1015,6 +1028,8 @@ impl Host for Remote {
         // the server had it; else left.
         let setting = matches!(command, GameCommand::QuickCombat { .. });
         let sent = ClientMessage::GameCommand { seq, command };
+        // It ends what the seat said it holds (E24 M6 T9): said again after it.
+        self.holds.set(None);
         // A battle seat waits for its command's answer, and a setting lays out nothing: either is
         // sent again at a later re-join; the map's command is its player's to give again.
         let given = (seq, &sent, own.is_some() || setting);

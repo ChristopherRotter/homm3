@@ -6,7 +6,8 @@ window (`h3-map-view connect --window`, `run --connect`).
 
   h3play.py run <commands> [--map <map.h3m>] [--install <dir>] [--out <dir>] [--seconds <s>]
                 [--upto <n>] [--keep] [--measure] [--drawn-cursor] [--humans <colours>]
-                [--quick-combat] [--duration <n>] [--sound] [--frames <dir>]
+                [--quick-combat] [--duration <n>] [--bonus artifact|gold|resource|random]
+                [--sound] [--frames <dir>]
                 [--seed <n>] [--bugs fixed|original]
                 [--connect "<connect's arguments>"]
       Starts the display (its own Xvfb), then play on the map (default the shipped `Judgement
@@ -25,7 +26,8 @@ window (`h3-map-view connect --window`, `run --connect`).
       too). With --humans play's humans are those colours (`0`: a single game of Red's; `0,1`),
       else the map's own (E24 M7 T6c4). With --quick-combat play's machine has Quick Combat on
       from the start (E24 M8 T6c: the hot seat's battles hidden). With --duration play's turns are
-      timed (E24 M6 T8: the turn timer's setting, 0 a minute). With --sound play runs without
+      timed (E24 M6 T8: the turn timer's setting, 0 a minute). With --bonus every human has that
+      starting bonus (E24 M6 T9). With --sound play runs without
       --mute on SDL's `dummy` audio driver (E24 M6 T9: heard by nobody, but a cast waits for its
       sound as in play). With --frames play writes each frame of its map as it shows into <dir>
       (E24 M6 T9, for `against`); --seed is the engine's (a Tavern's offers), --bugs original
@@ -300,6 +302,9 @@ def play_args(binary, opts):
     # E24 M6 T8: play's turns timed.
     if getattr(opts, "duration", None) is not None:
         args += ["--duration", str(opts.duration)]
+    # E24 M6 T9: the humans' starting bonus (an artifact's combination asked before the map).
+    if getattr(opts, "bonus", None):
+        args += ["--bonus", opts.bonus]
     # E24 M8 T6c: the machine's Quick Combat on (play lends no system options).
     if getattr(opts, "quick_combat", False):
         args.append("--quick-combat")
@@ -494,6 +499,7 @@ def main():
     r.add_argument("--humans")
     r.add_argument("--quick-combat", action="store_true")
     r.add_argument("--duration", type=int)
+    r.add_argument("--bonus", choices=("artifact", "gold", "resource", "random"))
     r.add_argument("--sound", action="store_true")
     r.add_argument("--frames")
     r.add_argument("--seed", type=int)

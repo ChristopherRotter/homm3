@@ -14,16 +14,22 @@
 //! - **The dialog** ([`texts`], [`dialog`]): its texts through the catalogue, its facts for
 //!   `h3_ui::shipyard`.
 //!
+//! - **Used from afar** ([`own`]; E24 M6 T9, design-m6 §6.65: the click on a Shipyard of the player's
+//!   team, `crate::timeline`'s mode 8): the same by the view, which tells the boat tile to the
+//!   owner's team; ADVEVENT 189 in place of 135 with no hero selected (a player without one).
+//!
 //! *Not built:* the 64 boats' test (`boats_in_use` 0x4CCDD0, reached only with another object's
-//! entrance on the boat tile, which the map never has: ADV-SHY-002), the click on an own
-//! Shipyard from the map (`MCL-STUB-135`: click mode 8, `shipyard_use_case` 0x4085A8; with no
-//! hero selected ADVEVENT 189).
+//! entrance on the boat tile, which the map never has: ADV-SHY-002).
 
 use alloc::string::String;
 
+use h3_adventure::{ObjectKind, ObjectTypeId, TileMask};
 use h3_content::ResourceId;
 use h3_game::GameRuleset;
 use h3_map::model::Pos;
+use h3_protocol::wire::game::{
+    AdventureCommand, GameCommand, GameObservation, Object, Pos as WirePos,
+};
 use h3_ui::shipyard::{Shipyard, ShipyardLayout, Texts};
 use h3_ui::text::{Args, Catalogue};
 
@@ -31,8 +37,9 @@ use crate::live::{Facing, LiveBoat};
 
 /// The string catalogue's keys the dialog and the visit's boxes show texts by
 /// (`clients/text/keys.toml`): the title, the cost's label, Build's and Cancel's status lines,
-/// the boxes of no boat tile, the tile taken and the treasury short.
-pub const KEYS: [&str; 7] = [
+/// the boxes of no boat tile, the tile taken and the treasury short, and of no boat tile with no
+/// hero selected.
+pub const KEYS: [&str; 8] = [
     "map.shipyard.title",
     "map.shipyard.cost",
     "map.shipyard.build",
@@ -40,6 +47,7 @@ pub const KEYS: [&str; 7] = [
     "map.shipyard.blocked",
     "map.shipyard.taken",
     "map.shipyard.poor",
+    "map.shipyard.blocked-alone",
 ];
 
 /// A boat's price in gold and in wood (the dialog's fixed texts 0x5D20E0 and 0x5D2135, the
@@ -89,12 +97,87 @@ pub fn boat_tile(word: u32, level: u8) -> Option<Pos> {
 #[must_use]
 pub fn visit(tile: Option<Pos>, taken: bool, resources: &[i32; 7]) -> Visit {
     let has = |place: usize, price: u32| i64::from(resources[place]) >= i64::from(price);
+    shown(tile, taken, has(GOLD, PRICE[0]) && has(WOOD, PRICE[1]))
+}
+
+/// [`visit`] of a treasury that `pays` or not.
+const fn shown(tile: Option<Pos>, taken: bool, pays: bool) -> Visit {
     match tile {
         None => Visit::Blocked,
         Some(_) if taken => Visit::Taken,
-        Some(_) if !has(GOLD, PRICE[0]) || !has(WOOD, PRICE[1]) => Visit::Poor,
-        Some(tile) => Visit::Dialog { tile: Some(tile) },
+        Some(_) if !pays => Visit::Poor,
+        Some(_) => Visit::Dialog { tile },
     }
+}
+
+/// A Shipyard the viewer uses from afar ([`own`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Own {
+    /// Its type and anchor, as the engine's `BuildBoat` names it.
+    pub object: (u16, WirePos),
+    /// What its use shows.
+    pub visit: Visit,
+    /// The engine's price, gold and wood.
+    pub price: [u32; 2],
+}
+
+impl Own {
+    /// The engine's command its Build sends (ADV-SHY-003).
+    #[must_use]
+    pub const fn build(&self) -> GameCommand {
+        let (object_type, anchor) = self.object;
+        GameCommand::Adventure {
+            command: AdventureCommand::BuildBoat {
+                object_type,
+                anchor,
+            },
+        }
+    }
+}
+
+/// The Shipyard of `view` one of whose blocked or visitable tiles is `at` (E24 M6 T9, design-m6
+/// §6.65): what its use from afar shows by the view: its boat tile, told to its owner's team alone,
+/// a boat or a hero seen there, the treasury against the price of `rules`; none without one there.
+#[must_use]
+pub fn own(view: &GameObservation, rules: &GameRuleset, at: [i32; 3]) -> Option<Own> {
+    let covers = |o: &Object| {
+        // Columns to the left of the anchor, rows above it.
+        let off = |anchor: u16, at: i32| u8::try_from(i32::from(anchor) - at).ok();
+        let tiles = TileMask::from_bits(o.blocked.0 | o.visitable.0);
+        i32::from(o.anchor.level) == at[2]
+            && (off(o.anchor.x, at[0]).zip(off(o.anchor.y, at[1])))
+                .is_some_and(|(column, row)| tiles.contains(column, row))
+    };
+    (view.adventure.objects.iter())
+        .filter(|o| covers(o))
+        .find_map(|o| {
+            let id = ObjectTypeId::from_raw(o.object_type);
+            let Some(ObjectKind::Shipyard { price, .. }) =
+                rules.adventure().object_type(id).map(|ty| &ty.kind)
+            else {
+                return None;
+            };
+            let amount = |place: usize| {
+                let mut told = (price.iter()).filter(|p| usize::from(p.0.raw()) == place);
+                told.next().map_or(0, |p| p.1)
+            };
+            let has = |place: usize| view.treasury.get(place).copied().unwrap_or(0);
+            let price = [amount(GOLD), amount(WOOD)];
+            let pays = has(GOLD) >= price[0] && has(WOOD) >= price[1];
+            let taken = o.boat_tile.is_some_and(|tile| {
+                view.adventure.boats.iter().any(|b| b.tile == tile)
+                    || view.adventure.heroes.iter().any(|h| h.pos == tile)
+            });
+            let tile = o.boat_tile.and_then(|p| {
+                let at = u8::try_from(p.x).ok().zip(u8::try_from(p.y).ok());
+                at.map(|(x, y)| Pos { x, y, z: p.level })
+            });
+            Some(Own {
+                object: (o.object_type, o.anchor),
+                visit: shown(tile, taken, pays),
+                price,
+            })
+        })
 }
 
 /// Where a refusal's box stands (`visit_shipyard` 0x49E53E: GENRLTXT 52's at (208, 40), the
@@ -127,12 +210,13 @@ pub fn paid([gold, wood]: [u32; 2]) -> [i32; 7] {
     change
 }
 
-/// The box's text of a visit that opens no dialog, the hero named `hero` (135's); none for the
-/// dialog.
+/// The box's text of a visit that opens no dialog, the hero named `hero` (135's; empty: none
+/// selected, ADVEVENT 189 at 0x49E3DC); none for the dialog.
 #[must_use]
 pub fn refusal(visit: Visit, hero: &str, texts: &Catalogue) -> Option<String> {
     Some(match visit {
         Visit::Dialog { .. } => return None,
+        Visit::Blocked if hero.is_empty() => texts.text(KEYS[7], &Args::new()),
         Visit::Blocked => texts.text(KEYS[4], &Args::new().text("name", hero)),
         Visit::Taken => texts.text(KEYS[5], &Args::new()),
         Visit::Poor => texts.text(KEYS[6], &Args::new()),
