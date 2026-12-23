@@ -9,6 +9,7 @@
 //! | Blackout Computer 0x698790 | at each step and choice of such a player's hero; at a computer's turn's start here | `hero_move_step` 0x4806CF, `step_seen` 0x480028, `hero_select` 0x417D80, `covered_view_redraw` 0x4CA613 |
 //! | Window Scroll Speed 0x69878C | at each step of the view | `view_scroll` 0x4195C6 |
 //! | Show Route 0x698774 | at a click on a tile, a walk's start and its end | `tile_click_path` 0x40A993, `hero_move_loop` 0x407DF1, 0x40802E |
+//! | Sound Volume 0x698764, above 0 or not | at each scan of the map's surroundings: a selection's, a step's end | `ambient_sounds_at` 0x41844D |
 //! | Move Reminder 0x698778 | at End Turn's command | `adventure_command` 0x409D31 |
 
 use alloc::vec::Vec;
@@ -34,6 +35,8 @@ pub struct Options {
     pub show_route: bool,
     /// Move Reminder: End Turn's question with a hero able to move.
     pub move_reminder: bool,
+    /// Sound Volume above 0: the map's surroundings are looked for (how loud is the window's).
+    pub effects: bool,
 }
 
 /// The path shown or not by Show Route, and the click with Ctrl that shows it either way.
@@ -119,6 +122,17 @@ impl Loop {
             self.blackout = options.computer.blackout;
             self.route.off = !options.show_route;
             self.move_reminder = options.move_reminder;
+            let middle = self.middle();
+            if let Some(sound) = &mut self.sound
+                && sound.audible(options.effects)
+                && self.switching.is_none()
+                && let Some(hero) = self.hero
+            {
+                // The dialog's close chooses its hero again (`system_options_open` 0x41AC52 lays it
+                // down, `mobilize_hero` after it: `hero_select`'s scan, 0x4180FF); a battle's return
+                // its own ([`Loop::after_battle`]).
+                sound.select(t, middle, hero.at, false);
+            }
         }
     }
 

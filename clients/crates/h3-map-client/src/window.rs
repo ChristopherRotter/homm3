@@ -2545,7 +2545,7 @@ pub(crate) fn reported(
     let mut focused = win.focused();
     if let Some((library, player)) = &mut *audio {
         if let Some((music, effects)) = session.as_deref_mut().and_then(Session::volumes) {
-            player.set_volumes(music, effects);
+            player.set_volumes(library, (music, effects), &mut *lines);
         }
         player.focus(library, focused, &mut *lines);
         if !focused {
@@ -3615,8 +3615,8 @@ pub(crate) fn reported(
             );
             // What the bars set stays, or what a kept message closed goes (E24 M8, design-m8
             // §8.53).
-            if let (Some((_, player)), Some((music, effects))) = (&mut *audio, s.volumes()) {
-                player.set_volumes(music, effects);
+            if let (Some((library, player)), Some(levels)) = (&mut *audio, s.volumes()) {
+                player.set_volumes(library, levels, &mut *lines);
             }
             if run.as_ref().is_some_and(|r| r.quit) {
                 end = End::Quit;
@@ -6060,6 +6060,12 @@ pub(crate) fn reported(
                 start.tell(&grown);
                 replay.tell(&grown);
             }
+            // The volumes as the battle's combat options left them (E24 M8, design-m8 §8.53), before
+            // the map's return looks for its surroundings.
+            if let (Some((library, player)), Some(levels)) = (&mut *audio, s.volumes()) {
+                player.set_volumes(library, levels, &mut *lines);
+            }
+            options::closed((&mut start, &mut replay), t, s.settings());
             replay.add_battle(asked, fought.as_ref(), army);
             if asked.switch && !asked.hidden {
                 // Its last frame, which the switch's fade out fades.
@@ -6069,10 +6075,6 @@ pub(crate) fn reported(
                 replay.give(t, Action::BattleClosed);
             }
             maker.recycle(next.take());
-            // The volumes as the battle's combat options left them (E24 M8, design-m8 §8.53).
-            if let (Some((_, player)), Some((music, effects))) = (&mut *audio, s.volumes()) {
-                player.set_volumes(music, effects);
-            }
             let has_focus = win.focused();
             if has_focus != focused
                 && let Some((library, player)) = &mut *audio

@@ -564,6 +564,7 @@ mod tests {
                 "shell.multiplayer.reason.other",
                 "shell.multiplayer.reason.seat",
                 "shell.scenario.network.server",
+                "shell.scenario.network.unsaid",
                 "shell.stub.campaigns",
                 "shell.stub.load-refused",
                 "shell.stub.loaded",
