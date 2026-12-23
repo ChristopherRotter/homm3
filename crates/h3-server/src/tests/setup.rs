@@ -141,6 +141,15 @@ async fn a_game_in_setup_is_opened_listed_joined_and_judged_over_the_wire() {
         .await
         .unwrap();
     refused(&mut host, Refusal::BadName).await;
+    // A game's name holds 19 characters, a player's 20 (E24 M8 T10).
+    let twenty = "Twenty characters!!!";
+    host.open_setup(4, ("custom", twenty, "Ann")).await.unwrap();
+    refused(&mut host, Refusal::BadName).await;
+    let longer = format!("{twenty}!");
+    host.open_setup(5, ("custom", "Duel night", &longer))
+        .await
+        .unwrap();
+    refused(&mut host, Refusal::BadName).await;
     host.close().await;
     // Opened: its id, then its state; listed with its host's slot, at the rules' difficulty.
     let (mut host, game) = opened(&running, "Duel night").await;

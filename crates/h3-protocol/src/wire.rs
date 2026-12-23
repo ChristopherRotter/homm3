@@ -1818,8 +1818,9 @@ pub enum ClientMessage {
     /// for hosts' maps `rules` (`HostRules::id`; its difficulty the setup's first), named `name`,
     /// its host's slot 0 named `player`. Answered `SetupOpened`, then the state (`SetupState`,
     /// `Opened`), or `Refused`: `NoSuchRules`, `TooManyGames` (counted as a whole game's
-    /// creation), `Draining`, `BadName` (a name or `player` that is not 1 to
-    /// [`setup::NAME_CHARS`] characters without a control character), `AlreadyJoined` for a
+    /// creation), `Draining`, `BadName` (a name that is not 1 to
+    /// [`setup::NAME_CHARS`] characters or a `player` that is not 1 to [`setup::PLAYER_CHARS`],
+    /// neither with a control character), `AlreadyJoined` for a
     /// connection in a game or a setup already. Never ranked, no spectators, never journaled.
     OpenSetup {
         /// The client's sequence number.

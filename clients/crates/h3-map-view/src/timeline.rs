@@ -11968,11 +11968,13 @@ impl Loop {
         }
     }
 
-    /// Whether [`Loop::see`] of `seen` changes the map: its hero not standing on its tile in its
-    /// boat (E24 M8 T9).
+    /// Whether [`Loop::see`] of `seen` changes the map: its hero not standing on its tile, facing as
+    /// it does, in its boat (E24 M8 T9).
     fn shown_at(&self, seen: &SeenHero) -> bool {
+        let facing = u32::from(seen.hero.facing.number());
         self.standing_hero(seen.id).is_none_or(|i| {
-            self.heroes.get(i).is_none_or(|h| h.at != seen.hero.at)
+            let hero = self.heroes.get(i);
+            hero.is_none_or(|h| (h.at, h.facing.number()) != (seen.hero.at, facing))
                 || self.boats.sailed.get(i).copied().flatten() != seen.hero.boat
         })
     }
@@ -11981,7 +11983,7 @@ impl Loop {
     /// *provisional*: the original draws it as the fog lifts; a record tells a walk's reveal at its
     /// first step, MCL-Q39): drawn from the next draw, the mouse-over's hint and cursor over it.
     /// The map hero it is, by its index (E24 M8 T5b3). Since E24 M8 T9 (R3-5, R3-6) the one of its
-    /// type standing on the map taken to its tile and boat (one last seen elsewhere, MCL-Q44 (b);
+    /// type standing on the map taken to its tile, facing and boat (one last seen elsewhere, MCL-Q44 (b);
     /// a reveal told twice changes nothing), and another hero standing there, which left it out of
     /// the viewer's sight, off the map; without the mouse-over's facts the one standing there.
     fn see(&mut self, seen: &SeenHero) -> usize {
@@ -11997,18 +11999,19 @@ impl Loop {
         for index in here.into_iter().filter(|&i| Some(i) != standing) {
             self.gone_hero(index);
         }
+        let facing = usize::from(seen.hero.facing.number()) % Direction::ALL.len();
+        let hero = Hero {
+            at,
+            facing: Direction::ALL[facing],
+        };
         if let Some(index) = standing {
-            self.heroes[index].at = at;
+            self.heroes[index] = hero;
             if let Some(sailed) = self.boats.sailed.get_mut(index) {
                 *sailed = seen.hero.boat;
             }
             return index;
         }
-        let facing = usize::from(seen.hero.facing.number()) % Direction::ALL.len();
-        self.heroes.push(Hero {
-            at,
-            facing: Direction::ALL[facing],
-        });
+        self.heroes.push(hero);
         self.boats.sailed.push(seen.hero.boat);
         Arc::make_mut(&mut self.drawn.seen).push(seen.hero);
         if let Some(hover) = &mut self.hover {

@@ -322,17 +322,14 @@ impl Seat {
 }
 
 /// Where a human's view was left as the turn passed from it (E24 M5 T3b): its seat's last
-/// message's number then, its view then, and its heroes' facings as the window last drew them (by
-/// hero id, the original's order of eight: the view names none, MCL-Q58). At the seat's next turn
-/// its view is set up again from there ([`HotSeat::since`]).
+/// message's number then and its view then. At the seat's next turn its view is set up again from
+/// there ([`HotSeat::since`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Left {
     /// The seat's last message's number.
     pub n: u32,
     /// Its view.
     pub view: GameObservation,
-    /// Its heroes' facings, by hero id.
-    pub facings: Vec<(u16, u8)>,
 }
 
 /// A frame folded before the seat of `colour` got its first snapshot.
@@ -1611,15 +1608,14 @@ impl<H: Host> Seats<H> {
         Some(text)
     }
 
-    /// `player`'s view left now with its heroes' `facings` (E24 M5 T3b, [`Left`]); none for a
-    /// player outside the game or before its snapshot.
+    /// `player`'s view left now (E24 M5 T3b, [`Left`]); none for a player outside the game or
+    /// before its snapshot.
     #[must_use]
-    pub fn leave(&self, player: PlayerId, facings: Vec<(u16, u8)>) -> Option<Left> {
+    pub fn leave(&self, player: PlayerId) -> Option<Left> {
         let seat = self.seat(player)?;
         Some(Left {
             n: seat.n,
             view: seat.view.clone()?,
-            facings,
         })
     }
 
@@ -1647,9 +1643,8 @@ impl<H: Host> Seats<H> {
     /// `player`'s record since its view was left at `left` (E24 M5 T3b), as the map client's live
     /// start reads it (`h3_map_view::engine::live`): its first message a snapshot of the view
     /// then (numbered as the message it was left at, the record's `first`), then the record's
-    /// later messages; its whole record without one. With the facings the host saw (none: every
-    /// hero faces right, as at a new game). Read from the seat's frames as delivered (E24 M5 T8,
-    /// F1, R1-5: no text written and read again).
+    /// later messages; its whole record without one. Read from the seat's frames as delivered (E24
+    /// M5 T8, F1, R1-5: no text written and read again).
     ///
     /// # Errors
     /// `player` is not a player of the game.
@@ -1669,8 +1664,7 @@ impl<H: Host> Seats<H> {
                 header,
                 messages: told.clone(),
             };
-            let facings = Vec::new();
-            return Ok((record, Live { facings, picks }));
+            return Ok((record, Live { picks }));
         };
         let later = told
             .iter()
@@ -1686,11 +1680,7 @@ impl<H: Host> Seats<H> {
         };
         let messages = core::iter::once(snapshot).chain(later.cloned()).collect();
         header.first = left.n;
-        let live = Live {
-            facings: left.facings.clone(),
-            picks,
-        };
-        Ok((GameRecord { header, messages }, live))
+        Ok((GameRecord { header, messages }, Live { picks }))
     }
 
     /// The machine's Quick Combat setting `on` (play's `Settings::quick_combat`, E24 M8 T6c,
@@ -2809,7 +2799,7 @@ pub(crate) mod tests {
         let game = begin(&file.0, None, (4, UNLIMITED), &rules).unwrap();
         let mut hot = HotSeat::start(&game, &rules).unwrap();
         let (red, blue) = (PlayerId::new(0), PlayerId::new(1));
-        let left = hot.leave(red, Vec::new()).unwrap();
+        let left = hot.leave(red).unwrap();
         assert_eq!(hot.end_turn().unwrap(), Some(blue));
         let (theirs, at) = hero(&hot, blue);
         let place = |view: &GameObservation| {
@@ -2888,7 +2878,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_view_left_is_set_up_again_from_where_it_was_left() {
-        // E24 M5 T3b: Red's view left after its End Turn (its facings kept); at its next turn its
+        // E24 M5 T3b: Red's view left after its End Turn; at its next turn its
         // record since then begins at a snapshot of that view, numbered as the message it was
         // left at, and its next turn's start is the live start's first turn.
         let rules = h3_battle_client::maps::rules().unwrap();
@@ -2898,15 +2888,13 @@ pub(crate) mod tests {
         let mut hot = HotSeat::start(&game, &rules).unwrap();
         let (red, blue) = (PlayerId::new(0), PlayerId::new(1));
         assert_eq!(hot.end_turn().unwrap(), Some(blue));
-        let hero = hot.seat(red).unwrap().view.as_ref().unwrap().hero_list[0];
-        let left = hot.leave(red, vec![(hero, 6)]).unwrap();
+        let left = hot.leave(red).unwrap();
         assert_eq!(left.n, hot.seat(red).unwrap().told());
-        assert_eq!(hot.leave(PlayerId::new(5), Vec::new()), None);
+        assert_eq!(hot.leave(PlayerId::new(5)), None);
         // Nothing told since: the record since is the snapshot alone.
-        let (since, live) = hot.since(red, Some(&left)).unwrap();
+        let (since, _) = hot.since(red, Some(&left)).unwrap();
         assert_eq!(since.header.first, left.n);
         assert_eq!(since.messages.len(), 1);
-        assert_eq!(live.facings, [(hero, 6)]);
         // Blue's End Turn: Red's day 2 after the snapshot, as its whole record has it.
         assert_eq!(hot.end_turn().unwrap(), Some(red));
         let (since, live) = hot.since(red, Some(&left)).unwrap();

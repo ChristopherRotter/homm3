@@ -2314,3 +2314,20 @@ On the user's Windows 10 PC, a server and two windows; his notes and the program
   three level-ups by their boxes; it found the levels after the first given twice to the headless check.
 - **Lifted:** `MCL-STUB-58`; **new:** `MCL-STUB-92`, `-93`, MCL-Q194, `-195`.
 - **Left:** the town list's order on later days (MCL-Q38); an ally's town screen from afar (MCL-Q195).
+
+### M8 T10, the engine's and the wire's items 16, 4, 6 and 7 (2026-12-23)
+
+- **The start:** T10's list; `map-client/e24-m8-t10-wire` on `map-client/e24-m8-t10` (6df7fe814), its later merges
+  taken in. Its first commit mends the merge (`WireU64` imported twice in `h3-protocol`'s `query.rs`), a later one
+  `Visit::scholar` in `open_visit`.
+- **Read:** every write of the hero's +0x47 (`exe.py grep`), `scenario_loss_test`'s team test.
+- **Built** (design-m8 §8.59, protocol v163): `state/facings.rs`, `HeroView::facing`, `HeroTurned`,
+  `HeroSighted::facing` (ADV-MOV-017, new in the catalog); `HeroSighted` to an ally at a garrison exit;
+  `GameState::end_town`, `GameOver::town`; `PLAYER_CHARS`; the client's own facings removed.
+- **Tried and dropped:** the facing as a byte on `HeroOnMap`: +0.65 % on the fork workloads, which stood at +1.8 % of
+  their 2 % already (four of them red); a block of its own costs a pointer a fork.
+- **Tests:** `h3-adventure`'s `state/tests/facing.rs` and the visits' (each turn told); `h3-game`'s
+  `goals.rs` (whom the end's town is named to); `h3-protocol`'s `game_fold.rs` (the goldens' fold equals the view
+  with the facing after every command; an ally's view of a garrison exit), `setup.rs`; `h3-server`'s `setup.rs`;
+  `h3-map-view`'s `engine.rs`, `engine/changes.rs`, `ending.rs`, `turn/tests.rs`, `told.rs`; `h3-client`'s
+  `network/tests.rs`.

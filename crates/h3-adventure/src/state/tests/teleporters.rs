@@ -983,6 +983,7 @@ fn a_viewer_is_told_the_ends_of_a_jump_it_sees_never_a_hidden_one() {
                 owner: RED,
                 pos: exit,
                 boat: None,
+                facing: 2,
             };
             let seen_by = Viewers::NONE.with(BLUE);
             (events.len() - 2, AdventureEvent { kind, seen_by })

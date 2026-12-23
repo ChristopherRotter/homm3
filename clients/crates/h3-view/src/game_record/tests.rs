@@ -480,6 +480,7 @@ fn game_snapshot(n: u32, battle: Option<Observation>) -> ServerMessage {
                 loss: Loss::Standard {},
             },
             score: None,
+            end_town: None,
             obelisks: ObeliskCount::default(),
             quests: Vec::new(),
         },

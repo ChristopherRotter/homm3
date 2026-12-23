@@ -42,7 +42,7 @@ use super::GameState;
 use crate::GameRuleset;
 use crate::command::{GameCommandError, GameEvent, Sink};
 use crate::conditions::{Goal, Loss, LossKind, Victory};
-use crate::end::{Defeat, DefeatReason, EndReason, Ended, GameResult};
+use crate::end::{Defeat, DefeatReason, EndReason, EndTown, Ended, GameResult};
 
 mod defeat;
 
@@ -275,6 +275,34 @@ impl GameState {
         }
         self.decisions = None;
         self.rests.clear();
+    }
+
+    /// The town whose capture or loss ended the game, where the end's box names it to `player` (E24
+    /// M8 T10; the original's `scenario_victory_test` 0x4F15E0 and `scenario_loss_test` 0x4F2960,
+    /// each on its player's machine, which holds every town): a captured town to every player, a
+    /// lost one to the players of the team that lost it, the others shown no box. Told whether the
+    /// player ever saw the town or not, and only once the game is over; none for any other end.
+    // rule: GAM-END-007
+    pub fn end_town(&self, rules: &GameRuleset, player: PlayerId) -> Option<EndTown> {
+        let named = match self.result()?.why {
+            EndReason::Goal { .. } => match self.victory() {
+                Victory::Special {
+                    goal: Goal::Capture(town),
+                    ..
+                } => Some(town),
+                _ => None,
+            },
+            EndReason::Lost { player: met, .. } => match self.loss() {
+                Loss::Town(town) if self.team(met) == self.team(player) => Some(town),
+                _ => None,
+            },
+            EndReason::Conquest | EndReason::NoHumanLeft | EndReason::TimeOut => None,
+        };
+        let name = &self.towns().town_static(named?)?.name;
+        Some(EndTown {
+            name: name.text(rules.towns()).into(),
+            listed: name.listed(),
+        })
     }
 
     /// The host's hand-over of `player` (GAM-END-008; design note §14): its `human` flag

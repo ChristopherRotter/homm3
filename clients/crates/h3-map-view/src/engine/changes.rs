@@ -12,7 +12,8 @@
 //!   ([`added_template`]).
 //! - **A town's picture** (`TownChanged`: a Fort or a Capitol built, or lost).
 //! - **A hero** another player hires or frees (`HeroHired`, `PrisonerFreed`), one that jumps
-//!   (`HeroTeleported`), comes out of a garrison or goes into one; one off the map outside a walk.
+//!   (`HeroTeleported`), comes out of a garrison or goes into one; one off the map outside a walk;
+//!   one that turns where it stands, toward what it visits from beside (`HeroTurned`, E24 M8 T10).
 //! - **An empty boat** summoned, made or sunk.
 //! - **The fog**: a reveal's tiles explored and hidden again, with what was seen on the hidden ones
 //!   ([`lost`]).
@@ -269,7 +270,8 @@ pub(super) fn word(count_word: u8) -> u32 {
 }
 
 /// The hero `event` puts on the map not by a step (the module's documentation), by its record id:
-/// one hired, freed, jumped or come out of a garrison; none for any other event.
+/// one hired, freed, jumped or come out of a garrison, and one that turns where it stands (E24 M8
+/// T10: its look told again with its new facing); none for any other event.
 pub(super) const fn arrival(event: &GameEvent) -> Option<u16> {
     match event {
         GameEvent::HeroHired { hero, .. } | GameEvent::PrisonerFreed { hero, .. } => Some(*hero),
@@ -278,7 +280,8 @@ pub(super) const fn arrival(event: &GameEvent) -> Option<u16> {
                 AdventureEvent::HeroTeleported {
                     hero, to: Some(_), ..
                 }
-                | AdventureEvent::GarrisonLeft { hero, .. },
+                | AdventureEvent::GarrisonLeft { hero, .. }
+                | AdventureEvent::HeroTurned { hero, .. },
         } => Some(*hero),
         _ => None,
     }

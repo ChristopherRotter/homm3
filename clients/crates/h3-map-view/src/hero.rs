@@ -868,6 +868,7 @@ fn garrisoned(view: &GameObservation, hero: u16) -> Option<(MapHero, &HeroInfo)>
             level: 0,
         }),
         boat: None,
+        facing: 2,
         own: Some(held.own.clone()),
     };
     Some((map_hero, info))
@@ -1212,6 +1213,7 @@ pub fn tavern(
             level: 0,
         },
         boat: None,
+        facing: 2,
         own: None,
     };
     let whose = Whose {

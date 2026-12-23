@@ -2875,7 +2875,8 @@ fn own_facts(
 }
 
 /// The engine's `events` as `player`'s `GameEvents` tells them: as it may see them
-/// (`map::game::events`), its score with the game's end (E10 T10c, v100), the map's texts they
+/// (`map::game::events`), its score and the town that ended the game with the game's end (E10
+/// T10c, v100; E24 M8 T10, v163), the map's texts they
 /// show (E24 M8 T3b, MCL-Q62 (a)) and since E12 T34b each world view it is shown ([`viewed`]); a
 /// command's and the game's start's alike (E09 T92a).
 fn told_events(
@@ -2884,7 +2885,10 @@ fn told_events(
     player: PlayerId,
 ) -> Vec<GameEvent> {
     let projected = map::game::events(events, EngineViewer::Player(player));
-    let mut events = map::game::scored(projected, state.score(player));
+    let mut events = map::game::ended(
+        projected,
+        (state.score(player), state.end_town(rules, player)),
+    );
     if let Some(painter) = painter {
         painter.texts.events(&mut events);
     }

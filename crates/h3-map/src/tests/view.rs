@@ -2752,6 +2752,15 @@ fn check_told(
                 prop_assert!(owner != viewer, "{:?}", event);
                 prop_assert!(!heroes.iter().any(|&(id, _)| id == hero), "{:?}", event);
             }
+            // E24 M8 T10 (ADV-MOV-017): a turn without a step, of a hero the viewer sees.
+            GameEvent::Adventure(AdventureEvent {
+                kind: AdventureEventKind::HeroTurned { hero, facing },
+                seen_by,
+            }) => {
+                prop_assert_eq!(seen_by, alone);
+                prop_assert!(heroes.iter().any(|&(id, _)| id == hero), "{:?}", event);
+                prop_assert!(facing < 8, "{:?}", event);
+            }
             // E08 T105a1: a jump is told as a step's two ends (ADV-FOG-004, A-41 not reproduced):
             // a viewer is told an end only where it sees the hero.
             GameEvent::Adventure(AdventureEvent {

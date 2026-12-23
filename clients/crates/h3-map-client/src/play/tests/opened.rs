@@ -158,7 +158,7 @@ fn a_school_s_choice_open_as_the_view_opens_shows_its_box_and_the_player_chooses
         let path = PathBuf::from("game 1");
         let mut kept = Kept::default();
         // Where the seat stands, as a client that kept only its token opens it.
-        let from = online.leave(RED, Vec::new());
+        let from = online.leave(RED);
         let mut viewed = online_view(&mut online, (&path, &rules), (RED, 0), &mut kept);
         viewed.from = from;
         // The view asks it: nothing closed before it.
@@ -216,7 +216,7 @@ fn a_level_up_open_as_the_view_opens_shows_its_dialog() {
         };
         let mut online = retaken(online);
         assert!(view_due(&mut online, RED).unwrap().is_none());
-        let from = online.leave(RED, Vec::new());
+        let from = online.leave(RED);
         view_begins(&mut online, RED);
         let mut kept = Kept::default();
         let mut viewed = online_view(&mut online, (&path, &rules), (RED, 0), &mut kept);

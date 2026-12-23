@@ -719,7 +719,14 @@ pub mod wire;
 /// (MCL-Q152, GAM-END-010: the battle's end told as any retreat's after `PlayerHandedOver`); a
 /// map's colour no human may play has no seat, whatever the creator names (MCL-Q100), and naming
 /// one only a human may play the computer's is refused (`Refusal::NoSuchSeat`).
-pub const PROTOCOL_VERSION: u32 = 162;
+///
+/// v163 (E24 M8 T10, the map client lane, `cross-lane` adventure and server; design-m8 §8.59): a
+/// hero's facing (ADV-MOV-017, MCL-Q58 (a)), told to every viewer that sees the hero:
+/// `wire::game::MapHero::facing`, `AdventureEvent::HeroSighted`'s `facing`, and
+/// `AdventureEvent::HeroTurned`, a turn toward what the hero visits from beside; a hero out of its
+/// garrison comes into an ally's sight as into any other viewer's (`HeroSighted` before the
+/// `GarrisonLeft` that names it).
+pub const PROTOCOL_VERSION: u32 = 163;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

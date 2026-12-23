@@ -6,7 +6,7 @@ use h3_map::model::Pos;
 use h3_map::writer::ObjectTemplate;
 use h3_map_view::art::told::ToldArt;
 use h3_map_view::engine::{self, Art, OtherEnd, Played};
-use h3_map_view::live::{Boat, LiveBoat};
+use h3_map_view::live::{Boat, Facing, LiveBoat};
 use h3_map_view::timeline::{Sea, Sighted};
 use h3_protocol::wire::ServerMessage;
 use h3_protocol::wire::WireU64;
@@ -466,13 +466,14 @@ fn a_hero_comes_into_sight_in_the_boat_it_is_told_in() {
     let g = game_on(map_file(MAP));
     let view = first(&g);
     let hero_type = view.heroes[0].hero_type + 1;
-    let sighted = |boat| {
+    let sighted = |boat, facing| {
         event(AdventureEvent::HeroSighted {
             hero: 90,
             hero_type: Some(hero_type),
             owner: 1,
             pos: pos(12, 9),
             boat,
+            facing,
         })
     };
     let step = |from: Option<WirePos>, to: Option<WirePos>| {
@@ -486,11 +487,16 @@ fn a_hero_comes_into_sight_in_the_boat_it_is_told_in() {
     let mut messages = blue_s_turn();
     messages.extend([
         events(vec![
-            sighted(None),
+            sighted(None, 6),
             step(None, Some(pos(12, 9))),
             step(Some(pos(12, 9)), None),
         ]),
-        events(vec![sighted(Some(2)), step(None, Some(pos(12, 9)))]),
+        events(vec![sighted(Some(2), 3), step(None, Some(pos(12, 9)))]),
+        // It turns where it stands (E24 M8 T10): its look told again.
+        events(vec![event(AdventureEvent::HeroTurned {
+            hero: 90,
+            facing: 0,
+        })]),
         events(vec![
             GameEvent::TurnEnded { player: 1 },
             GameEvent::TurnStarted { player: 0 },
@@ -504,6 +510,7 @@ fn a_hero_comes_into_sight_in_the_boat_it_is_told_in() {
         owner: 1,
         pos: pos(20, 20),
         boat: Some(1),
+        facing: 5,
         own: None,
     }];
     shown.heroes = vec![HeroInfo {
@@ -527,14 +534,25 @@ fn a_hero_comes_into_sight_in_the_boat_it_is_told_in() {
         revealed(shown),
     ]);
     let (played, _) = read(&g, &view, messages);
-    let steps: Vec<_> = played.others[0].walks[0]
-        .steps
-        .iter()
-        .map(|s| s.sea)
-        .collect();
+    // Each step into sight with its boat and the way it faces there.
+    let walk = &played.others[0].walks[0];
+    let steps: Vec<_> = walk.steps.iter().map(|s| (s.sea, s.facing)).collect();
     assert_eq!(
         steps,
-        [Some(Sea::Seen(None)), None, Some(Sea::Seen(Some(2)))]
+        [
+            (Some(Sea::Seen(None)), Some(Facing::ALL[6])),
+            (None, None),
+            (Some(Sea::Seen(Some(2))), Some(Facing::ALL[3])),
+        ]
+    );
+    // The turn at its place, after its steps.
+    let turned = walk.ends.last().unwrap();
+    let [seen] = turned.told.heroes[..] else {
+        panic!("its look: {turned:?}");
+    };
+    assert_eq!(
+        (turned.after, seen.hero.at, seen.hero.facing),
+        (3, tile(12, 9), Facing::Up)
     );
     let [(1, start)] = &played.between[..] else {
         panic!("the start's reveal: {:?}", played.between);
@@ -552,6 +570,7 @@ fn a_hero_comes_into_sight_in_the_boat_it_is_told_in() {
         colour: blue,
     };
     assert_eq!((seen.hero.at, seen.hero.boat), (tile(20, 20), Some(boat)));
+    assert_eq!(seen.hero.facing, Facing::ALL[5]);
     let boats: Vec<Pos> = told.boats.iter().map(|b: &LiveBoat| b.at).collect();
     assert_eq!(boats, [tile(20, 20)]);
 }

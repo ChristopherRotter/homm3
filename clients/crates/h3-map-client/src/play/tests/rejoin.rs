@@ -259,7 +259,7 @@ fn opened(online: &mut Online) {
     assert!(view_due(online, RED).unwrap().is_none());
     view_begins(online, RED);
     let mut kept = Kept::default();
-    let left = online.leave(RED, Vec::new());
+    let left = online.leave(RED);
     let mut viewed = online_view(online, (&map, &rules), (RED, 0), &mut kept);
     let mut lines = Vec::new();
     // The winner's level-up.
@@ -276,11 +276,7 @@ fn opened(online: &mut Online) {
             .all(|l| l.ends_with("answered with its default"))
     );
     assert_eq!(lines.is_empty(), !level);
-    viewed.from = if level {
-        viewed.hot.leave(RED, Vec::new())
-    } else {
-        left
-    };
+    viewed.from = if level { viewed.hot.leave(RED) } else { left };
     // Nothing of what came before lies in it.
     let played = played_now(&viewed);
     assert!(played.visits.is_empty() && played.defended.is_empty());
@@ -431,9 +427,8 @@ fn a_server_s_view_whose_record_was_cut_opens_again() {
     let why = viewed.anew().unwrap();
     assert_eq!(why, "the server cut the seat's record while it was away");
     assert!(!viewed.reopens());
-    viewed.leave(vec![(3, 5)]);
+    viewed.leave();
     let left = viewed.left.take().unwrap();
-    assert_eq!(left.facings, [(3, 5)]);
     let mut viewed = online_view(&mut blue, (&map, &rules), (BLUE, 1), &mut kept);
     viewed.from = Some(left);
     let (record, _) = viewed.record().unwrap();
@@ -537,7 +532,7 @@ fn first_view(online: &mut Online, player: PlayerId) -> (bool, h3_map_view::engi
     let map = PathBuf::from("game 1");
     assert!(view_due(online, player).unwrap().is_none());
     let opening = online.opening(player);
-    let from = (!opening).then(|| online.leave(player, Vec::new()).unwrap());
+    let from = (!opening).then(|| online.leave(player).unwrap());
     view_begins(online, player);
     let stands = online.seat(player).unwrap().view.clone().unwrap();
     let mut kept = Kept::default();
