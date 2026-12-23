@@ -1808,6 +1808,8 @@ fn configurations_are_checked() {
         "lobby_timeout_ms = 86400001",
         "lobby_listing_ms = 86400001",
         "lines_per_second = 0",
+        "lines_burst = 0",
+        "lines_burst = 1001",
         "outbound_queue = 0",
         "outbound_queue = 4000000",
         "outbound_bytes = 0",

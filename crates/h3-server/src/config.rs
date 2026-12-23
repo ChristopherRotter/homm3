@@ -43,7 +43,8 @@
 //! hello_timeout_ms = 10000           # no hello within it closes the connection
 //! lobby_timeout_ms = 60000           # in no game for this long closes the connection
 //! lobby_listing_ms = 3600000         # one that asks for the games again and again: after this long
-//! lines_per_second = 3               # chat lines passed on, per connection
+//! lines_per_second = 3               # chat lines passed on, per connection, once its burst is spent
+//! lines_burst = 10                   # chat lines passed on at once, per connection
 //! outbound_queue = 256               # frames waiting for a slow client; full drops it
 //! outbound_bytes = 2097152           # bytes waiting for a slow client; full drops it
 //! record_bytes = 524288              # a viewer's record: its latest messages within this
@@ -803,8 +804,13 @@ pub struct Limits {
     /// of its address's `connections_per_address` meanwhile, as one that dials again would.
     pub lobby_listing_ms: u64,
     /// The chat lines the server passes on from one connection in a second (E24 M8 T9;
-    /// *provisional*, 3): one beyond is `TooManyLines` and goes nowhere, the connection stays.
+    /// *provisional*, 3) once [`Limits::lines_burst`] is spent: one beyond is `TooManyLines` and
+    /// goes nowhere, the connection stays.
     pub lines_per_second: u32,
+    /// The chat lines it passes on at once from a connection that said none for a while (E24 M8,
+    /// the second look; *provisional*, 10): what a person types in quick succession, each line
+    /// given back by `lines_per_second`.
+    pub lines_burst: u32,
     /// Frames waiting for a connection; a full queue drops it.
     pub outbound_queue: usize,
     /// Bytes waiting for a connection (E16 M2 T5c); a queue that would hold more drops it.
@@ -918,6 +924,7 @@ impl Default for Limits {
             lobby_timeout_ms: 60_000,
             lobby_listing_ms: 3_600_000,
             lines_per_second: 3,
+            lines_burst: 10,
             outbound_queue: 256,
             outbound_bytes: 2 << 20,
             record_bytes: 512 << 10,
@@ -992,6 +999,7 @@ impl Limits {
                 1,
                 u64::MAX,
             ),
+            ("lines_burst", u64::from(self.lines_burst), 1, 1_000),
             ("outbound_queue", wide(self.outbound_queue), 1, 1 << 20),
             (
                 "outbound_bytes",
