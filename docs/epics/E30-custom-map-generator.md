@@ -124,6 +124,11 @@ A template connection whose zones do not touch falls back to a shipyard or to mo
 25. **The seas follow the original's under the same rules:** decision 23's chances and sizes are `faithful`'s; by
     `strict-fixed` the original gives every map with normal water a sea, so the custom one does too, of its sizes.
 
+**At increment 4's checkpoint (the user, 2026-12-23, in chat: "Follow the range"; `E30-log-kinds.md`):**
+
+26. **The islands' sea follows the original's range** by the map's size and the rules, as normal water's does, in place of
+    decision 13's 50 % on every size; it goes out with increment 6.
+
 **Agent decisions** (change freely):
 
 - The objective generator lives in `h3-rmg` (decision 5's setting dispatches inside `generate`), in
@@ -156,7 +161,7 @@ refuse a map. **Phase 1 is closed by decision 17's thresholds:** 3.3 % on 4 736 
 14.0), under the original on every template, nearer its aim on all nine weighted objectives, 0.94 to 1.48 times the
 original's old instructions per size. Its open question, the seas, is decision 23.
 
-## Phase 2 — obstacles and objects (decisions 18 to 25)
+## Phase 2 — obstacles and objects (decisions 18 to 26)
 
 ### Increment 4 — the measures (closed 2026-12-23)
 
