@@ -762,10 +762,9 @@ reading of its code. **29 entries, no open question, 21 stubs:**
 
 16. **The Scholar's box** before the meeting (who taught and learned which spells, at most eight
     pictures): recorded at T9 and made exact (each list its highest level first; a spell above 57
-    named and pictured one off, in every window; §6.59). With an ally's hero what he learned is left out
-    (`MCL-STUB-136`).
+    named and pictured one off, in every window; §6.59), with an ally's hero too (§6.67).
 17. *(made the original's at T9, §6.57: a worn artifact swapped onto the other hero's combination that does
-    not fit back on the giver; both backpacks full: MCL-STUB-142, asked: MCL-Q264)*
+    not fit back on the giver; both backpacks full: MCL-STUB-142, MCL-Q264)*
 18. *(settled by the user, 2026-12-22: an ally's backpack turned at the meeting stays the ally's own order;
     his creatures' morale and its description the original's since T9, §6.57, §6.66)*
 19. **In a network game** the meeting is open on both players' machines, as the original's: the arrow of
@@ -776,8 +775,8 @@ reading of its code. **29 entries, no open question, 21 stubs:**
 **Altar, Hill Fort, view of the world, combinations**
 
 20. **The view of the world** opens by V too, the plain view (made identical at T9, §6.58); the adventure
-    options' button for it waits for that dialog (`MCL-STUB-7`; §6.46, §6.47). Its minimap's unexplored
-    mines and towns (`MCL-STUB-120`) and its puzzle map's button (`MCL-STUB-121`) are not the original's yet.
+    options' button for it waits for that dialog (`MCL-STUB-7`; §6.46, §6.47). Its minimap marks the unexplored
+    mines and towns as the original's since T9 (§6.67); its puzzle map's button (`MCL-STUB-121`) shows a notice yet.
 21. **The question to assemble a combination after a gain** (a purchase, a pickup, a reward), answered
     yes in a market or before a level-up, is carried out once that window closes; nothing on the
     screen shows the difference. Two combinations completed by one gift, more than seven artifacts in
@@ -844,18 +843,11 @@ None blocks anything; (a) is what is built and recommended.
   name); the engine's view lacks it.
 - **MCL-STUB-103:** the Quest Log button does nothing on the hero screen and at the meeting.
 - **MCL-STUB-108:** the map's spell book does not remember the page the battle's was left on.
-- **MCL-STUB-115:** the spell book opened at the Altar still lists the spells of an artifact that lies on the
-  altar (a Tome's); the engine is to answer for the hero without it. The book itself is built (§6.64).
-- **MCL-STUB-120:** the view of the world's minimap marks an unexplored mine or town by its entrance
-  tile, not its whole shape; a change of the wire.
 - **MCL-STUB-121:** the view of the world's puzzle map button shows a notice.
 - **MCL-STUB-125:** a beaten hero's artifacts that complete a combination ask nothing after the battle;
   the hero screen's right press assembles them.
-- **MCL-STUB-134:** a map's own rumour is an empty frame for a player who joined by the server without
-  the map's file; the server is to send the text.
-- **MCL-STUB-136:** the Scholar's box with an ally's hero tells only what your own hero learned, none
-  where only the ally's did; the engine tells an ally's lessons to him alone.
-- **MCL-STUB-142** (T9, §6.57, §6.66): item 17's swap with both backpacks full; asked, MCL-Q264.
+- **MCL-STUB-142** (T9, §6.57, §6.66): item 17's swap with both backpacks full; the user wants the original's
+  (MCL-Q264), how the engine is told it is asked.
 - **MCL-STUB-146:** a right press on the map shows a monster's and a hero's popup alone: no other tile's text,
   no town's or garrison's, none over the lists and the panels.
 - **MCL-STUB-148:** the combination's question for a new game's bonus artifact, a second combination of one

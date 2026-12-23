@@ -2780,6 +2780,16 @@ one open). `cross-lane` adventure and server, in protocol v164.
   (`session::game::held`), and `ServerMessage::TradeHeld` to the trade's other player alone; no state, no hash, no
   record. After a boarding or a landing with the Admiral's Hat the view keeps the engine's points and the hero moves on
   (`Loop::moored`; §6.66).
+- **Built later the same day** (the user's word for each engine and wire change; design-m6 §6.64, §6.67): the world
+  view's minimap colours every tile an unexplored mine or town is recorded on (`MCL-STUB-120`, ADV-INF-010, -011:
+  `WorldView::marks`, tiles and owners, no object's mask); a map's own rumour told with its text (`MCL-STUB-134`,
+  GAM-RUM-005); the Scholar's box names what the ally's hero learned (`MCL-STUB-136`, HER-SPL-007: `MeetingTaught`); the
+  book over the Altar lists what the hero wears in the window (`MCL-STUB-115`, GAM-SPL-002: `GameQuery::Book`'s
+  `moved`, `h3_game::book_with`), its Tome case recorded.
+- **Not built, asked again:** `MCL-STUB-142`. MCL-Q264's answered way, two of the engine's moves held back by the client,
+  cannot make the exchange where a third artifact is in it, which is every position the original lights on the giver, and
+  a turn's time can end between the two. One command made whole or not at all is asked for; a draft of its read is on
+  `map-client/e24-m6-t9-swap`.
 - **Found by its test:** a lost connection's held artifact was told as ended only at the host's next step (the seats
   read in one pass); the seats without a connection are cleared first.
 - **Left:** a pick-up inside a portrait's hero screen over the meeting is not told, as the original's.

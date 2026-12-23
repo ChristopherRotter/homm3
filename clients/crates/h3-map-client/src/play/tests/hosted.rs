@@ -1083,7 +1083,7 @@ fn a_description_is_held_over_every_window_s_creature_dialog() {
 
 #[test]
 fn the_altar_s_spell_book_opens_the_hero_s_over_the_window() {
-    // E24 M6 T9 (`MCL-STUB-115`; `altar_worn_click` 0x563320, design-m6 §6.64): the worn Spell
+    // E24 M6 T9 (`MCL-STUB-115`; `altar_worn_click` 0x5632A0, design-m6 §6.64): the worn Spell
     // Book's click opens the hero's book as the hero screen's does: its cursor, its boxes, its keys,
     // nothing cast; Enter closes it alone; its memory the session's, the next book on its bookmark.
     let altar = Hosts {

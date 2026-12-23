@@ -27,6 +27,9 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
   each way, both named `TradeHeld` (GAM-TEM-005): what a trade's acting player holds on its cursor, told to the
   other alone, as `Say` and `SeatAway` without a number, a record or an entry (`session/game/held.rs`; the host
   calls `GameSession::tell_held` after each step beside `tell_presence`, `whole.rs`).
+  Also in v164, your two inbox requests of T6g and R5-3 built by us: `wire::game::WorldMark` (the world view's
+  minimap's tiles and owners, not the objects' masks) and `Rumour::Map { index, text }` (`MapTexts::rumours`); then
+  `GameEvent::MeetingTaught` (the visitor's owner alone) and `GameQuery::Book`'s `moved` (places checked and bounded).
 
 - 2026-12-23 (the map client lane, E24 M8's hand test and T10, `cross-lane`, protocol v160 and v163; **for your
   review**): no time limit in a battle between players unless `battle_ms` is set (a ranked server sets it itself); a
@@ -90,11 +93,6 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
   `GameEvent::TownCreaturesAdded` (the owner's alone; its fold changes nothing), and
   `GameStartEvents` ends with the movement and marks day 1's events' visits gave the viewer's own
   heroes. No new message or refusal; a record's format unchanged.
-- 2026-12-22 (`map-client-sub1`, E24 M6 T6g, `map-client/e24-m6-t6g`, **#1779**; **for you with the
-  adventure lane, whose inbox has the whole entry; nothing changed in your crates**): the wire's half
-  of `MCL-STUB-120`: `wire::game::world::WorldSight` (protocol v147) needs the blocked and visitable
-  masks and the anchor of a mine, an abandoned mine and a town, as `FlatObject` carries them: a
-  protocol version.
 - 2026-12-22 (the map-client lane, E24 M8 T8b's step b7, `map-client/e24-m8-t8b`, **#1778**, `cross-lane`
   with the user's consent; MCL-Q150 (a), the user's answer; **changed in
   your crates, for your review**): **protocol v157** (design-m8 §8.50, step b7 "As built"; `docs/06-security.md`'s lines merged
@@ -144,14 +142,6 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
   map's kind for a server's seat (R2-11's request, `MCL-STUB-137`) is not needed: the original plays
   every single scenario, hot seat and network game of this build by SoD's version, whatever the
   map's format (recorded on an RoE and an AB map), so every map shows as SoD's rightly.
-- 2026-12-22 (the map-client lane, E24 M6 T8, R5-3, `map-client/e24-m6-t8-map`; **a wire request,
-  with the next protocol step; small**): a map's own rumour's text for a seat without the map file.
-  `Rumour::Map { index }` (`GameQuery::Rumour`'s answer) names it by its place in the map's list
-  alone, so a seat joined by the game's id sees the Tavern's rumour empty about one week in three
-  (`MCL-STUB-134`). Needed: `Rumour::Map { index: u16, text: String }`, the text of the map's
-  rumour (`RawMap::rumors`' `text`, windows-1252 decoded, never its name), bounded as the other map
-  texts; the session's `MapTexts` hold none of the rumours yet (`rumours: Vec<String>` beside
-  `timed`). An empty text stays empty (the original's frame round nothing).
 - 2026-12-22 (E22 M1 T6, what a host misses; the README says each is missing; **none is needed for a release**, the first two are the user's to want): (1) commands to list, rename, ban and delete an account (a rename or a ban is a new line in `players.log`, whose format then rises); (2) an invitation or an approval of new accounts: `anonymous = false` still lets anyone register; (3) metrics, and connections and logins in the log: an operator cannot see who fills the limits (what may be logged: `docs/06-security.md`); (4) `Type=notify` in the unit, `READY=1` once it listens, so that `systemctl start` fails visibly on a refused configuration and the page's `sleep 3` goes (one message to a Unix socket, for which the unit's `RestrictAddressFamilies` must gain `AF_UNIX`).
 - 2026-12-22 (the map-client lane, E24 M8 T8a, `map-client/e24-m8-t8a2`, **#1770**, `cross-lane` with the
   user's consent; **changed in your crate, for your review; nothing to build**):

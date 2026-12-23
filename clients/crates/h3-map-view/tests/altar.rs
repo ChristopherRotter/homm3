@@ -1168,7 +1168,7 @@ fn the_stage_gives_back_and_moves_as_the_hero_model_takes_it() {
 
 #[test]
 fn what_the_window_took_off_or_put_on_is_told_for_the_book() {
-    // `altar_worn_click` 0x563320: the hero's book as it wears its artifacts in the window; the
+    // `altar_worn_click` 0x5632A0: the hero's book as it wears its artifacts in the window; the
     // backpack's order and what lies on the altar off it tell nothing.
     let mut stage = Stage::new(details(&[(9, 46), (12, 47)], &[89, 49]), positions());
     let place = |p: usize| ArtifactPlace::Worn(Position(positions()[p]));

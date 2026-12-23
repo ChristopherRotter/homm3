@@ -23,13 +23,15 @@ lane HANDOFF's (three sessions).
   parts joined 2026-12-23 on `map-client/e24-m6-t9`: the windows (§6.57), the spell book, the casts and the
   view of the world (§6.58), what was never compared (§6.59), the network game's meeting and gifts (§6.60,
   §6.61; merged on its own as #1802) and `MCL-STUB-126` (§6.49). Engine: `h3_game::HeldArtifact::lifts`; wire:
-  **v162**. Every question of M6 is answered.
-- **Next:** T9's second pull request, on this one: the chat of the exchange screen (`-t9-chat`,
-  `MCL-STUB-153`), the facts of the engine and the wire (`-t9-facts`, `MCL-STUB-142`, `-144`, `-145`, `-147`,
-  protocol v163); then what the review list's stubs leave with M6, then M6 archived (`QUEUE.md`). Beside it,
-  waiting: "The profiles' next pass" (MCL-Q249 (b)).
-- **Stubs of M6 left** (the review list tells each): `MCL-STUB-7`, `-102`, `-103`, `-108`, `-115`, `-120`,
-  `-121`, `-125`, `-134` to `-136`, `-142`, `-144` to `-149`, `-151` to `-153`.
+  **v162**; merged as #1808.
+- **T9's second pull request**, `map-client/e24-m6-t9-second` (`cross-lane` adventure, server and town, protocol
+  **v165**): the chat, the facts of the engine and the wire (§6.66, §6.67), the held artifact on both screens, the
+  waits' switch, the held button, the book over the Altar, the own Shipyard from afar. Built; its pull request is
+  the coordinator's to open.
+- **Next:** `map-client/e24-m6-t9-rest2` (`MCL-STUB-148`, the profiles' next pass); `map-client/e24-m6-t9-swap`
+  (`MCL-STUB-142`) once MCL-Q264's open part is answered; then M6 archived (`QUEUE.md`).
+- **Stubs of M6 left** (the review list tells each): `MCL-STUB-7`, `-102`, `-103`, `-108`, `-121`, `-125`,
+  `-142`, `-146`, `-148`, `-152`.
 - **Left for M7** (told in sub2's inbox): a Conflux's Marketplace has no button 18 in the original,
   ours shows it.
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too

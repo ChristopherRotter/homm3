@@ -646,6 +646,37 @@ any time (never its legal builds; the engine's `observe`, the rule and its tests
 views if any); (b) as it is, a notice in place of the screen (`MCL-STUB-92`). **Recommended (a)**: the
 original's machine shows an ally exactly this. Built: (b). Blocks nothing but the stub.
 
+#### MCL-Q264 — A drop onto a combination while both backpacks are full (E24 M6 T9, a reading)
+
+*The aim is answered* (the user, 2026-12-23, 10:04): a valid swap that does not work because the backpacks are full
+"sounds like a bug", so option (a), the original's presses with nothing lost. **Open since the same day: how the
+engine is told of it,** because the way named then does not reach the aim.
+
+At a meeting of two of the player's heroes, an artifact worn by one (A) is dropped onto the other's combination (C),
+which does not fit back where A came from. The original puts A on and leaves C on the cursor, asking no backpack
+(`swap_worn_click` 0x5AF91C to 0x5AF956). Ours needs a place for C, a backpack's end (`Held::lifts`, design-m6 §6.57);
+with 64 artifacts in **both** backpacks there is none, so the position stays dark (`MCL-STUB-142`). In the original
+C then goes back onto its position or onto another that takes it; if the screen closes first it goes to the visitor and,
+where he cannot wear it, **is lost** (`swap_manager_close` 0x5AED20, `hero_give_artifact` 0x4E3070): a slip, not copied.
+
+**The answered way:** the client shows A on and C on the cursor from an engine's read alone, and sends the two moves the
+engine knows, C first, once C is dropped where it fits; dropped back or at a close it sends nothing.
+**What was found while starting it:**
+
+- **A third artifact.** On the hero A came from, C never fits onto an empty position (else it would have gone back
+  there and nothing of this arises). Each position the original lights there holds a third artifact D, which goes onto the
+  cursor and has no place either, as C now stands in A's. No order of the engine's one-artifact moves makes that
+  exchange: each needs the others made first. So half of the original's lit positions would stay dark.
+- **The turn's time.** Over a server it can run out between the two commands. Then the first stands and the second is
+  refused, and so is taking the first back: nothing is lost, but half a swap is made.
+
+**Options:** (a) one more management command: an artifact taken from a place and what was done with it in a row (each
+drop, what lay there then on the cursor; a combination built or taken apart), sent once the cursor is empty. The engine
+checks it whole and makes all of it or none, and the read takes the same list to show both heroes meanwhile. No new saved
+state, no hash changed; a variant of `Manage`, the wire's with it, and a replay format's version. (b) The two commands,
+the positions with a third artifact dark and the turn's time as above, both in a stub. (c) As it is, the position dark
+(`MCL-STUB-142`). **Recommendation:** (a). It takes 128 carried artifacts to meet. Blocks nothing; begun on
+`map-client/e24-m6-t9-swap` (the read alone, not built).
 
 ### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
 

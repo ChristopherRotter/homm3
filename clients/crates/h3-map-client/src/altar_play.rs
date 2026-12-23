@@ -28,7 +28,7 @@
 //!   M6 T9, design §6.49), its creature standing meanwhile.
 //! - **The press sample**: the model's, and a level-up's `nwherolv` as its dialog shows.
 //!
-//! - **The Spell Book's press** (`altar_worn_click` 0x563320: `spell_book_dialog` 0x59BDF0 with the
+//! - **The Spell Book's press** (`altar_worn_click` 0x5632A0: `spell_book_dialog` 0x59BDF0 with the
 //!   kind 2, the hero's ground; E24 M6 T9, design §6.64) opens the hero's book over the window as
 //!   the hero screen's does (`crate::book_play::Shown`): nothing is cast from it; its inputs, its
 //!   cursor, its clips and its memory its own; closed, the window goes on.

@@ -4079,8 +4079,8 @@ E12 T34a, protocol v147 tells the view).
   hero still stands alone; it is to show both too, by the game's profile given to the window
   (`GameManifest::profile`'s quirks; MCL-Q249 answered (b) by the user, 2026-12-22, for the lane's
   next pass over the profiles: `sub1/QUEUE.md`).
-- **The minimap** shows a revealed mine or town by its entrance alone, not its footprint
-  (`MCL-STUB-120`: the wire's `WorldSight` has no footprint).
+- **The minimap** colours every tile a revealed mine or town is recorded on and a revealed hero's, as the
+  original's (since T9, §6.67; before it a mine's or town's entrance alone).
 - **The puzzle map's button** shows play's notice over the window (`Notice::Puzzle`,
   `map.stub.puzzle`; `MCL-STUB-121`), closed by OK, Enter or Escape; the window stays.
 - **The spell is a parameter** (`Hosted::open`'s cast, none the plain view), for the adventure
@@ -4094,7 +4094,7 @@ E12 T34a, protocol v147 tells the view).
   (Escape). **102 of 102 frames read back exact, 102 of 102 changes the headless loop's, 128 of 128
   made afresh the same.** `book-casts.window.txt`'s View Earth now opens the window, closed by its
   Enter.
-- **Left:** the footprints (`MCL-STUB-120`, a wire change), the puzzle map (`MCL-STUB-121`), V and
+- **Left:** the puzzle map (`MCL-STUB-121`), V and
   the adventure options' buttons in play (M6 T0), MCL-Q249.
 
 ## 6.48 The combination question after a gain (M6 T6h, read 2026-12-21)
@@ -4532,9 +4532,8 @@ nothing recorded. Every rule and name here *provisional* (the agent's).
 - **An artifact bought sells at once** (R6-2): `market::Open::after` brings the hero's artifacts'
   prices, offers and names up to the view with the artifacts themselves (`h3_ui::market::Open::sales`),
   so one bought on screen 2 has all three on screen 3.
-- **A map's rumour without the map's file** (R5-3, `MCL-STUB-134`): GENRLTXT 217's frame round
-  nothing, as the original's round a rumour the map gives no text, and a line in play's report; the
-  text needs the wire (the server lane's inbox).
+- **A map's rumour without the map's file** (R5-3): told with its text since T9 (§6.67); a rumour the map
+  gives no text is GENRLTXT 217's frame round nothing, as the original's.
 - **Recruit's hint** (R5-9 (a)): in the fixed profile the selected offer's, so with the first offer
   missing the second's shows at once; the original's stays the slot last pressed.
 - **A click on an own Shipyard** (R5-8): built at T9 (§6.65; it was `MCL-STUB-135`).
@@ -4585,8 +4584,8 @@ screen.
   the greater of 3 and 7 less the learned (type 9): never past the box's eight.
 - Ours: the visit's `LearnSpell`s before its `MeetingOpened` (`scholar::of`, kept with the visit,
   `Visit::scholar`), the box before the question's window (`Found::first`), its OK opening the meeting.
-  A record drawn has it since §6.59 (`visits::Told::Scholar`: the box alone). With an ally's hero the visitor's own half
-  alone (`MCL-STUB-136`: the ally's lessons are told to its owner).
+  A record drawn has it since §6.59 (`visits::Told::Scholar`: the box alone). With an ally's hero both halves
+  since T9 (§6.67); until then the visitor's own alone.
 
 **An ally's backpack** (R3-5). The arrows (`swap_button_click` 0x5B10D0, no owner test) reorder the ally's
 own backpack; the engine takes no change of an ally's things. In play they turn it **in the window
@@ -5492,7 +5491,7 @@ drawn up and answers its click. So nothing tells the two apart, and a right pres
 
 ## 6.64 The spell book over the Altar's window (M6 T9, 2026-12-23)
 
-`MCL-STUB-115`, but for one fact. `altar_worn_click` 0x5632A0, with nothing on the cursor and the left button on
+`MCL-STUB-115`. `altar_worn_click` 0x5632A0, with nothing on the cursor and the left button on
 the worn Spell Book (artifact 0, 0x563320): `spell_book_dialog` 0x59BDF0 of the Altar's hero with **the kind 2**
 and the ground it stands on (`hero_tile_spell_field` 0x4E4FA0), run modal, its answer ignored. It is the hero
 screen's call word for word, so the book is §6.21's: the bookmark last taken, every press its text, nothing cast;
@@ -5507,13 +5506,16 @@ the memory 0x684B40 is the one for all books. A right press on it shows the arti
   boxes the same): the opening, Fly's hint, Dimension Door's text and its OK, Fly's text held, the combat bookmark
   and its second page, the close by the mouse and by Escape (the status line after each), opened again where it was
   left, Enter closing the book and not the window.
-- **Left** (`MCL-STUB-115` narrowed): an artifact laid on the altar or held is off the hero in the original
-  (`hero_remove_artifact` 0x4E2BD0), so its spells are gone from the book (recorded once: the Tome of Earth Magic
-  on the altar, the combat page without its spells); ours moves nothing in the engine before Done, and
-  `GameQuery::Book { hero }` answers for the hero as the engine has it. **The engine and the wire must take the
-  places that are off the hero**: `GameQuery::Book { hero, off }`, answered by `GameState::artifact_off` for each and
-  then `book_spells`.
-- **Tests:** `tests/altar.rs`; play's `the_altar_s_spell_book_opens_the_hero_s_over_the_window`.
+- **What the hero wears in the window** (the user, 2026-12-23): an artifact laid on the altar or held is off the hero
+  in the original at once (`hero_remove_artifact` 0x4E2BD0), one put on is on it, so the book lists the spells of what it
+  wears there; ours moves nothing in the engine before Done. `GameQuery::Book` takes the places the window holds
+  elsewhere (`moved`, from `Stage::moved`): each off the hero, or on the worn position it is on there
+  (`h3_game::book_with`, GAM-SPL-002). The asker's own hero alone, the places checked and bounded; a wrong one is
+  no book, and nothing changes.
+  **Recorded** (`set.toml`'s `book-tome`, twice, exact): with the Tome of Earth Magic on the cursor the book's click
+  does nothing; the Tome on the altar, the combat bookmark's two pages without its spells; put on again, with them.
+- **Tests:** `tests/altar.rs`; `h3-game`'s `tests/held.rs`; play's `the_altar_s_spell_book_opens_the_hero_s_over_the_window`
+  and `the_altar_s_spell_book_lists_what_the_hero_wears_in_the_window`.
 - **Sounds:** the book's own (its boxes' OK), none new.
 
 ## 6.65 An own Shipyard clicked from afar (M6 T9, 2026-12-23)
@@ -5578,12 +5580,13 @@ A fourth has no answer that keeps the engine's rules: MCL-Q264.
   ally's hero it met. The morale's description joins the alignments by it (`creature::of`), so reading it back
   from the numbers (`told_alliance`) is gone. A town's garrison without a hero takes the flag of the viewer's
   own heroes (0x4C6DF5).
-- **A drop onto a combination with both backpacks full** (`MCL-STUB-142` stays, MCL-Q264). The original
+- **A drop onto a combination with both backpacks full** (`MCL-STUB-142` stays; MCL-Q264, open for the shape). The original
   asks no backpack (0x5AF91C to 0x5AF956) and leaves the combination on the cursor. At the close
   `swap_manager_close` 0x5AED20 gives it to the visitor by `hero_give_artifact` 0x4E3070, whose refusal nobody
-  tests before the cursor is cleared (0x5AED39, 0x5AED3E): where the visitor cannot wear it **it is lost**. An
-  engine move of either shape would need a new kind of state (an artifact held by the game itself, or a
-  backpack of 65, which the heroes' check refuses) and an answer to that close.
+  tests before the cursor is cleared (0x5AED39, 0x5AED3E): where the visitor cannot wear it **it is lost**. The
+  user wants the original's swap without that loss (2026-12-23): nothing sent until the combination has a place. Two of
+  the engine's moves cannot always make it (a third artifact in the exchange, the turn's time between the two), so one
+  command that is made whole or not at all is asked for (MCL-Q264).
 - **Who learns what** (`docs/06-security.md`): the first two are the owner's alone. `can_move` reads the hero's
   own tile, which it sees, and nothing around it, so it tells of no hidden tile or object. The flag says that
   one of the ally's heroes wears the artifact, never which; the stacks' morale told it already but for a bound.
@@ -5601,3 +5604,25 @@ that could not move on until the lists were told again. The original's `hero_boa
 recording alone and leaves the engine's points and its word (ADV-SEA-002, ADV-SEA-003, ADV-MOV-018), which came
 with the walk; a key's step then has no tail of a hero that cannot move (0x40913E), Next Hero stays on, and the hero
 sails or walks on the same day. Not recorded: no sequence has the Hat.
+
+
+## 6.67 What the game told too little of: the minimap's marks, a map's rumour, the ally's lessons (M6 T9, 2026-12-23)
+
+Three stubs of M6 that waited for the engine and the wire (`cross-lane` adventure and server by the user's consent of
+2026-12-23), in protocol **v165** with §6.66's facts. No command, state, hash or replay changed.
+
+- **The world view's minimap** (`MCL-STUB-120` lifted; ADV-INF-010, -011). `minimap_draw` 0x412C40 reads what is recorded
+  on each tile, so a revealed mine, abandoned mine or town colours **every tile it is recorded on**, blocked or visitable,
+  and a hero its own. The engine tells the tiles themselves (`WorldView::marks`, `wire::game::WorldMark`: a tile and an
+  owner), not the objects' masks: a mask would tell of tiles the caster cannot see, and which object stands there. The
+  symbols stay as they were. *Tested:* the minimap drawn from what is told is the whole map's, tile for tile, for View
+  Earth and View Air (`h3-map-view`'s `tests/world.rs`).
+- **A map's own rumour** (`MCL-STUB-134` lifted; GAM-RUM-005): `Rumour::Map { index, text }`, the text from the map the
+  session holds (`h3_map::Texts::rumours`, bounded as the other map texts), to whoever may ask for the rumour. The
+  client's own reading of the map file is gone, so one machine and a server's seat show the same.
+- **The Scholar's box with an ally's hero** (`MCL-STUB-136` lifted; HER-SPL-007, GAM-TEM-003): the original names both
+  lists (`meeting_scholar` 0x4A2940). `GameEvent::MeetingTaught` tells the visitor's owner each spell its hero taught,
+  before the meeting opens; the ally is told its lessons as before, and nothing of the visitor's. The visitor's owner sees
+  that hero's whole book from the opening on, so it learns nothing more by it.
+- **Who learns what:** `docs/06-security.md`.
+- **Sounds:** none.

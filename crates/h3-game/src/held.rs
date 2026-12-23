@@ -195,7 +195,7 @@ pub fn trade_held(
 /// its artifacts as a window of the player's holds them (GAM-HER-004; E24 M6 T9): each of `moved` off
 /// its place there and on the worn position it names, or off the hero. The original's Altar takes
 /// an artifact off its hero as it is picked up (`hero_remove_artifact` 0x4E2BD0) and puts it on at its
-/// drop, so the hero's book opened over the window (`altar_worn_click` 0x563320) lists what it wears
+/// drop, so the hero's book opened over the window (`altar_worn_click` 0x5632A0) lists what it wears
 /// then; the engine moves nothing before the Altar is left. None for a hero whose book the player may
 /// not open, more places than the hero has artifacts, one that holds none or is named twice, and a
 /// position that does not take its artifact. A read: nothing changes.

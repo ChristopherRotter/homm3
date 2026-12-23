@@ -447,7 +447,7 @@ step = "up"
 inputs = [
     "click:worn:9", "click:worn:17", "shot", "click:place:0", "click:worn:17", "click:227,426",
     "shot", "key:right", "shot", "key:escape", "shot", "click:place:0", "click:worn:9",
-    "click:worn:17", "shot", "key:escape",
+    "click:worn:17", "shot", "key:escape", "shot",
 ]
 differing = 0
 why = "The Tome of Earth Magic off the hero (`hero_remove_artifact` 0x4E2BD0): with it on the cursor the book's click nothing; laid on the altar, the combat bookmark's pages without its spells; worn again, with them."
