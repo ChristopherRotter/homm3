@@ -367,6 +367,11 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
 - **The town screen's close asks for no music** (E24 M7 T8b, design-m7 §7.63): the town's track
   plays on over the map until a hero's selection on another terrain, a click's walk's end or a
   key's step asks; asking for the map's track at the close emptied the music's queue (m7a's cut).
+- **A click's walk asks for the terrain's track where its visit ends** (E24 M7 T9, design-m7 §7.102):
+  `Loop::before_visit` owes it (`Due`), `Loop::walk_end_music` pays it at every end of a visit
+  (`found_end`, `visited`, `finish_beside`, a dissolve's, a lost hero's). A new way a visit ends calls
+  it, or the town's track plays on until a later walk; its test puts `Sound::window_music` before the
+  walk (`timeline/tests/walk_music.rs`), without which the request is a repeat nobody sees.
 - **Coverage met by an installation-gated test is not CI's** (E24 M7 T8b, #1724): CI has no
   `original-data`, so a test that needs it skips quietly there and its lines go uncovered; before a
   PR, run the coverage command with `original-data` renamed away (and `H3_INSTALL` unset), or cover
