@@ -66,6 +66,7 @@ use crate::hot_seat::Seat;
 use crate::leaving::{self, Seats};
 use crate::play::{Folders, Windowed};
 use crate::remote::{self, Ask, Dial, Remote, SILENCE};
+use crate::saved::SaveTold;
 use crate::script::{self, Played};
 use crate::setup::SetupView;
 use crate::setup::headless::{self, Entering, Flags, Way};
@@ -139,6 +140,12 @@ pub struct Options {
     /// The day its view reaches when the seat leaves the server, its token good (E24 M8 T8b,
     /// `--leave`).
     pub leave: Option<u32>,
+    /// The folder the seat keeps its saves in (E24 M8, design-m8 §8.63, `--saves`): its automatic one
+    /// as each is told, and the one `save` asks; none, none kept.
+    pub saves: Option<PathBuf>,
+    /// The day on or after which the seat saves the game at its own turn, and the save's name
+    /// (`--save <day>:<name>`).
+    pub save: Option<(u32, String)>,
     /// The file the seat's token is kept in (E24 M8 T8b, `--seats`), beside the pins by default.
     pub seats: PathBuf,
 }
@@ -156,12 +163,12 @@ impl Options {
 
     /// Parses `<ws://… | wss://…> (--upload <map.h3m> --rules <id> | --offer <id> | --game <id>)
     /// --player <index> [--computer <index>]… [--token <t>], or through a game in setup (E24 M8
-    /// T7b3) (--host <name> --map <map.h3m> [--rules <id>] [--colour <c>] [--difficulty <d>]
+    /// T7b3) (--host <name> (--map <map.h3m> | --load <save.GMn>) [--rules <id>] [--colour <c>] [--difficulty <d>]
     /// [--duration <minutes>|unlimited] [--begin-when <n>] | --join <id|name>) [--town <t>] [--hero
     /// <type>] [--bonus <b>] [--say <line>]…; then [--name <display>] [--pins <file>]
     /// [--packs <dir>] [--days <n>] [--script <file>] [--drop <day>] [--drop-battle <day>]
     /// [--lose <day>] [--record <file>] [--quick-combat <day>] [--resign <day>] [--leave <day>]
-    /// [--seats <file>]
+    /// [--saves <dir> [--save <day>:<name>]] [--seats <file>]
     /// [--window [--install <dir>] [--map <dir>] [--keys <file>] [--scale <n>] [--mute] [--bugs
     /// fixed|original] [--check <s> | --measure <s>] [--drawn-cursor] [--pressed] [--cues
     /// <file>]]`.
@@ -184,6 +191,7 @@ impl Options {
         let (mut computers, mut script, mut drop, mut record) = (Vec::new(), None, None, None);
         let mut setup = Flags::default();
         let (mut resign, mut leave, mut seats) = (None, None, None);
+        let (mut saves, mut save) = (None, None);
         let mut rest = args.iter();
         while let Some(arg) = rest.next() {
             let mut value = || {
@@ -228,6 +236,15 @@ impl Options {
                 "--resign" => resign = Some(number(value()?)?),
                 "--leave" => leave = Some(number(value()?)?),
                 "--seats" => seats = Some(writes::settled(PathBuf::from(value()?))?),
+                "--saves" => saves = Some(writes::settled(PathBuf::from(value()?))?),
+                "--save" => {
+                    let v = value()?;
+                    let parts = v
+                        .split_once(':')
+                        .and_then(|(day, name)| Some((day.parse().ok()?, name.to_owned())));
+                    let bad = || format!("connect: `{v}` for `--save` (<day>:<name>)");
+                    save = Some(parts.ok_or_else(bad)?);
+                }
                 "--window" => window = true,
                 // `play`'s window flags (E24 M8 T5a).
                 "--install" => install = Some(PathBuf::from(value()?)),
@@ -295,6 +312,12 @@ impl Options {
         if window && (days.is_some() || script.is_some()) {
             return Err("connect: --window plays by hand: no --days or --script".into());
         }
+        if save.is_some() && saves.is_none() {
+            return Err("connect: --save needs --saves <dir>".into());
+        }
+        if window && saves.is_some() {
+            return Err("connect: --window without the shell keeps no saves: no --saves".into());
+        }
         if window && (resign.is_some() || leave.is_some()) {
             return Err("connect: --window leaves by hand: no --resign or --leave".into());
         }
@@ -315,6 +338,8 @@ impl Options {
         });
         let pins = folder::settled(pins, folder::PINS)?;
         Ok(Self {
+            saves,
+            save,
             seats: seats.unwrap_or_else(|| pins.with_file_name("seats.toml")),
             resign,
             leave,
@@ -441,6 +466,7 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
     let mut online = remote.seated();
     leaving::keep(&online, &seats, &options.name, lines);
     let (mut turns, mut left) = (0, false);
+    let mut save = options.save.clone();
     let day = |online: &remote::Online| {
         let view = online.seat(player).and_then(|s| s.view.as_ref());
         view.map_or(0, |v| v.day)
@@ -489,6 +515,7 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
     loop {
         let listened = online.listen();
         tell_news(&online, lines);
+        keep_saves(&online, options.saves.as_deref(), lines)?;
         listened?;
         // Its battle (E24 M8 T4b): the plain player's to fight.
         if online.fighting() == Some(player) {
@@ -532,6 +559,15 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
             lines.push(format!("day {today}: resigned"));
             left = true;
             break;
+        }
+        if let Some((_, name)) = save.take_if(|(due, _)| today >= *due) {
+            online.host().save(&name);
+            lines.push(format!("day {today}: saves as {name}"));
+            while online.host().saving() {
+                online.host().wait(SILENCE)?;
+                online.listen()?;
+            }
+            keep_saves(&online, options.saves.as_deref(), lines)?;
         }
         if turns >= TURNS {
             return Err(format!("no end after {TURNS} turns"));
@@ -679,6 +715,35 @@ fn taken(
         (joined, _) => joined?,
     };
     Ok((remote, None))
+}
+
+/// What the server told of the seat's saves since (E24 M8, design-m8 §8.63) kept in the folder
+/// `saves`, where there is one, and told in a headless seat's report.
+///
+/// # Errors
+/// A file does not write.
+fn keep_saves(
+    online: &remote::Online,
+    saves: Option<&Path>,
+    lines: &mut Vec<String>,
+) -> Result<(), String> {
+    for told in online.host().saves() {
+        match (told, saves) {
+            (SaveTold::Refused(why), _) => lines.push(format!("not saved: {why:?}")),
+            (SaveTold::Made(asked, kept), Some(dir)) => {
+                let file = kept.file();
+                let name = Path::new(&file).file_name();
+                if name.is_none_or(|name| name != file.as_str()) {
+                    return Err(format!("{file}: not a save's file name"));
+                }
+                h3_battle_client::connect::write_private(&dir.join(&file), &kept.write())?;
+                let how = asked.map_or("kept by itself", |_| "saved");
+                lines.push(format!("{how}: {file}"));
+            }
+            (SaveTold::Made(..), None) => {}
+        }
+    }
+    Ok(())
 }
 
 /// What happened to the connection of `online` since (E24 M8 T8a: [`remote::Remote::news`]), and to

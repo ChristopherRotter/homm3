@@ -703,6 +703,8 @@ fn options(address: &str, game: Game, player: u8, dir: &Path, days: u32) -> Opti
         resign: None,
         leave: None,
         seats: dir.join(format!("seats-{player}.toml")),
+        saves: None,
+        save: None,
     }
 }
 

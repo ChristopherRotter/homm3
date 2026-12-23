@@ -569,8 +569,11 @@ fn opened<L: Lobbied>(at: &Dialed<L>, seats: &Seats, loads: bool) -> Vec<Told> {
 /// The lobby's list of `at` told, once it came: under Load Game (`loads`) a game begun open to the
 /// holder of a seat of it.
 fn games<L: Lobbied>(at: &Dialed<L>, seats: &Seats, loads: bool) -> Option<Told> {
-    let kept = loads.then(|| kept(seats, &at.address)).unwrap_or_default();
-    let held: Vec<u32> = kept.iter().map(|s| s.game).collect();
+    let held: Vec<u32> = if loads {
+        kept(seats, &at.address).iter().map(|s| s.game).collect()
+    } else {
+        Vec::new()
+    };
     (at.link.lobby()).map(|lobby| Told::Games(rows(lobby, &held)))
 }
 

@@ -324,6 +324,7 @@ fn begin(shared: &mut Shared, game: u32, file: &[u8], out: &mut Out) -> Result<(
     let token = |p: PlayerId| format!("token-{game}-{}", p.raw());
     let session = GameSession::new(rules, &setup, 7, manifest, options, token)
         .map_err(|_| Refusal::MapCannotStart)?
+        .named(shared.saves.names.clone(), shared.saves.on)
         .pictured(Arc::new(map_pictures(&raw).unwrap()))
         .unwrap();
     let row = shared.setups.games[&game].info();

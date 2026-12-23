@@ -31,7 +31,7 @@ const OTHER: &str = "e10-goal-pickup-36.h3m";
 const SOON: Duration = Duration::from_secs(20);
 
 /// The fixture map `name`: its file and its entry.
-fn map(name: &str) -> (Vec<u8>, Entry) {
+pub(super) fn map(name: &str) -> (Vec<u8>, Entry) {
     let file = std::fs::read(repo().join("fixtures/maps").join(name)).unwrap();
     let raw = h3_map::read(&file, &h3_map::Limits::default()).unwrap();
     let entry = maps::entry(name.to_owned(), &raw, &rules());
