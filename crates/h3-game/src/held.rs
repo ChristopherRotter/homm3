@@ -8,24 +8,32 @@
 //! ([`GameState::artifact_off`]): it changes nothing. Until T9 the map client derived it of the state
 //! it held; a server's client holds none.
 
+use alloc::collections::BTreeSet;
 use alloc::vec::Vec;
 
+use h3_content::Ruleset;
 use h3_contracts::{HeroId, PlayerId};
 use h3_heroes::{
-    ArtifactMove, ArtifactPlace, HeroChange, HeroDetails, MoveError, Position, check_move,
-    first_position,
+    ArtifactInstance, ArtifactMove, ArtifactPlace, HeroChange, HeroDetails, MoveError, Position,
+    apply_change, assemble_changes, check_change, check_move, disassemble_changes, first_position,
+    move_changes,
 };
 
 use h3_kernel::order::sort_by_unique_key;
 
 use crate::facts::{HeroFacts, hero_facts_of, own_facts};
-use crate::{BookSpell, GameRuleset, GameState};
+use crate::{BookSpell, GameRuleset, GameState, Manage};
+
+/// The most commands a held artifact's read plays after its drop ([`held_artifact`]): its window's
+/// one drop and the combinations its player builds and takes apart there meanwhile.
+pub const MOST_AFTER: usize = 16;
 
 /// An artifact held off a hero of the player's, as dropped on a hero ([`held_artifact`]).
 #[derive(Debug, Clone, PartialEq)]
 pub struct HeldArtifact {
-    /// The details of the hero it is off, without it.
-    pub details: HeroDetails,
+    /// The details of the hero it is off, without it, and of each other hero the commands after its
+    /// drop change, as they would stand, by hero.
+    pub details: Vec<(HeroId, HeroDetails)>,
     /// The facts without it (GAM-HER-004) of each hero the player sees them of, its own and its
     /// open meeting's ally's, that are other than now, by hero.
     pub facts: Vec<(HeroId, HeroFacts)>,
@@ -50,10 +58,11 @@ pub struct HeldArtifact {
 pub struct HeldLift {
     /// The position.
     pub at: Position,
-    /// Whose backpack takes what it holds: the hero's dropped on, else the one's it is held off.
-    pub bag: HeroId,
-    /// That backpack's end.
-    pub index: usize,
+    /// Whose backpack takes what it holds, at that backpack's end: the hero's dropped on, else the
+    /// one's it is held off. None when both are full: what the position holds has no place then
+    /// but on the cursor, and the drop waits for its own (MCL-Q264 (a), §6.66:
+    /// [`held_artifact`]'s `after`).
+    pub to: Option<(HeroId, usize)>,
 }
 
 /// Why a backpack refuses a held artifact (`backpack_refusal_text` 0x4E2ED0).
@@ -68,6 +77,13 @@ pub enum HeldRefusal {
 /// The artifact at `place` of `player`'s hero `off` as if it were off it, dropped on hero `onto`:
 /// `off` itself, another of the player's, or its open meeting's ally's hero (GAM-TEM-003). None for
 /// an `off` that is not the player's or holds nothing there, and for another `onto`.
+///
+/// With commands `after` it (E24 M6 T9, MCL-Q264 (a), §6.66), which wait for its drop: a drop made
+/// onto it while it had no other place ([`HeldLift::to`] none), then what its player built or took
+/// apart in the window since. The heroes are shown with them made, it off, as the original's
+/// already are; a place takes it when the engine takes the move there and then each of them. The
+/// player's own heroes alone, an artifact's move, an assembly or a disassembly each, at most
+/// [`MOST_AFTER`]; none for any other, and for one the engine would refuse.
 #[must_use]
 pub fn held_artifact(
     state: &GameState,
@@ -75,7 +91,11 @@ pub fn held_artifact(
     player: PlayerId,
     (off, place): (HeroId, ArtifactPlace),
     onto: HeroId,
+    after: &[Manage],
 ) -> Option<HeldArtifact> {
+    if !after.is_empty() {
+        return held_over(state, rules, player, (off, place), onto, after);
+    }
     let source = state.own_details(player, off).ok()?;
     let met = state.meeting_ally_of(player);
     let shown = state.own_details(player, onto).is_ok() || met == Some(onto);
@@ -97,15 +117,19 @@ pub fn held_artifact(
         let moved = ArtifactMove { from: place, to };
         let refused = check_move(source, other, core, moved).err();
         let mut bags = [(onto, None, target), (off, Some(source), source)].into_iter();
-        bags.find_map(|(bag, receiver, details)| {
+        let bag = |(bag, receiver, details): (_, _, &HeroDetails)| {
             let index = details.backpack.len();
             let first = ArtifactMove {
                 from: to,
                 to: ArtifactPlace::Backpack(index),
             };
-            (matches!(refused, Some(MoveError::CannotReturn(_)))
-                && check_move(target, receiver, core, first).is_ok())
-            .then_some(HeldLift { at, bag, index })
+            check_move(target, receiver, core, first)
+                .is_ok()
+                .then_some((bag, index))
+        };
+        matches!(refused, Some(MoveError::CannotReturn(_))).then(|| HeldLift {
+            at,
+            to: bags.find_map(bag),
         })
     };
     // Off the player's own hero alone: an ally's gives nothing (GAM-TEM-003).
@@ -115,21 +139,8 @@ pub fn held_artifact(
         .collect();
     // Back into its own backpack it always goes; else full first, then what no backpack carries.
     let own = off == onto && matches!(place, ArtifactPlace::Backpack(_));
-    let most = core
-        .hero_params()
-        .map_or(0, |params| usize::from(params.backpack));
-    let end = ArtifactPlace::Backpack(target.backpack.len());
-    let refusal = if own {
-        None
-    } else if target.backpack.len() >= most {
-        Some(HeldRefusal::Full)
-    } else {
-        (!goes(end)).then_some(HeldRefusal::Large)
-    };
-    let held = match place {
-        ArtifactPlace::Worn(at) => source.worn.get(at.0).copied().flatten(),
-        ArtifactPlace::Backpack(at) => source.backpack.get(at).copied(),
-    };
+    let refusal = refusal(rules, target, |end| own || goes(end)).filter(|_| !own);
+    let held = artifact_at(source, place);
     // Both are in the store: `own_details` and `artifact_off` found them.
     let without = copy.hero(onto).unwrap_or(target);
     let first = held.and_then(|held| first_position(without, core, held.artifact));
@@ -137,6 +148,158 @@ pub fn held_artifact(
         ArtifactPlace::Backpack(without.backpack.len()),
         ArtifactPlace::Worn,
     );
+    Some(HeldArtifact {
+        details: vec![(off, copy.hero(off).unwrap_or(source).clone())],
+        facts: changed_facts(state, &copy, rules, player),
+        takes,
+        lifts,
+        refusal,
+        back,
+    })
+}
+
+/// [`held_artifact`] with commands `after` its drop: each place tried on the heroes as they are
+/// (its move, then the commands in order), the heroes shown with it off and the commands made.
+// rule: HER-ART-005
+fn held_over(
+    state: &GameState,
+    rules: &GameRuleset,
+    player: PlayerId,
+    (off, place): (HeroId, ArtifactPlace),
+    onto: HeroId,
+    after: &[Manage],
+) -> Option<HeldArtifact> {
+    if after.len() > MOST_AFTER {
+        return None;
+    }
+    let core = rules.core();
+    let named = after.iter().flat_map(|command| match *command {
+        Manage::Artifact { from, to } => [Some(from.0), Some(to.0)],
+        Manage::Assemble { hero, .. } | Manage::Disassemble { hero, .. } => [Some(hero), None],
+        // Refused below (`Standing::make`).
+        _ => [None, None],
+    });
+    let named: BTreeSet<HeroId> = named.flatten().chain([off, onto]).collect();
+    let own = |hero| Some((hero, state.own_details(player, hero).ok()?.clone()));
+    let now = Standing(named.into_iter().map(own).collect::<Option<_>>()?);
+    let mut shown = now.clone();
+    let held = artifact_at(shown.hero(off)?, place)?;
+    let left = HeroChange::RemoveArtifact(place);
+    check_change(shown.hero(off)?, core, left).ok()?;
+    shown.change(core, off, vec![left])?;
+    after.iter().try_for_each(|c| shown.make(core, c))?;
+    let goes = |to: ArtifactPlace| {
+        let (from, to) = ((off, place), (onto, to));
+        let mut made = now.clone();
+        (core::iter::once(&Manage::Artifact { from, to }).chain(after))
+            .try_for_each(|command| made.make(core, command))
+            .is_some()
+    };
+    let target = shown.hero(onto)?;
+    let takes: Vec<Position> = (0..target.worn.len())
+        .map(Position)
+        .filter(|&at| goes(ArtifactPlace::Worn(at)))
+        .collect();
+    let back = first_position(target, core, held.artifact)
+        .filter(|at| takes.contains(at))
+        .map_or(
+            ArtifactPlace::Backpack(target.backpack.len()),
+            ArtifactPlace::Worn,
+        );
+    let refusal = refusal(rules, target, goes);
+    let copy = state.with_heroes(shown.0.iter().cloned());
+    let changed = |(hero, details): &(HeroId, HeroDetails)| now.hero(*hero) != Some(details);
+    Some(HeldArtifact {
+        facts: changed_facts(state, &copy, rules, player),
+        takes,
+        lifts: Vec::new(),
+        refusal,
+        back,
+        details: shown.0.into_iter().filter(changed).collect(),
+    })
+}
+
+/// Heroes of a player's as a window's commands would leave them, by hero.
+#[derive(Clone)]
+struct Standing(Vec<(HeroId, HeroDetails)>);
+
+impl Standing {
+    /// The hero `hero`, if it is one of them.
+    fn hero(&self, hero: HeroId) -> Option<&HeroDetails> {
+        let found = self.0.iter().find(|(id, _)| *id == hero);
+        found.map(|(_, details)| details)
+    }
+
+    /// `changes`, checked, made of `hero`.
+    fn change(&mut self, core: &Ruleset, hero: HeroId, changes: Vec<HeroChange>) -> Option<()> {
+        let (_, details) = self.0.iter_mut().find(|(id, _)| *id == hero)?;
+        for change in changes {
+            apply_change(details, core, change);
+        }
+        Some(())
+    }
+
+    /// `command`, an artifact's move, an assembly or a disassembly, as the game makes it of them;
+    /// none for any other and for one it refuses.
+    fn make(&mut self, core: &Ruleset, command: &Manage) -> Option<()> {
+        match *command {
+            Manage::Artifact { from, to } => {
+                let receiver = self.hero(to.0)?;
+                let other = (from.0 != to.0).then_some(receiver);
+                let moved = ArtifactMove {
+                    from: from.1,
+                    to: to.1,
+                };
+                let changes = move_changes(self.hero(from.0)?, other, core, moved).ok()?;
+                self.change(core, from.0, changes.from)?;
+                self.change(core, to.0, changes.to)
+            }
+            Manage::Assemble { hero, at } => {
+                let changes = assemble_changes(self.hero(hero)?, core, at).ok()?;
+                self.change(core, hero, changes)
+            }
+            Manage::Disassemble { hero, at } => {
+                let changes = disassemble_changes(self.hero(hero)?, core, at).ok()?;
+                self.change(core, hero, changes)
+            }
+            _ => None,
+        }
+    }
+}
+
+/// The artifact at `place` of `details`, if there is one.
+fn artifact_at(details: &HeroDetails, place: ArtifactPlace) -> Option<ArtifactInstance> {
+    match place {
+        ArtifactPlace::Worn(at) => details.worn.get(at.0).copied().flatten(),
+        ArtifactPlace::Backpack(at) => details.backpack.get(at).copied(),
+    }
+}
+
+/// Why the backpack of `target` refuses an artifact that `goes` to its end or not: full first,
+/// then what no backpack carries.
+fn refusal(
+    rules: &GameRuleset,
+    target: &HeroDetails,
+    goes: impl Fn(ArtifactPlace) -> bool,
+) -> Option<HeldRefusal> {
+    let most = (rules.core().hero_params()).map_or(0, |params| usize::from(params.backpack));
+    if target.backpack.len() >= most {
+        Some(HeldRefusal::Full)
+    } else {
+        let end = ArtifactPlace::Backpack(target.backpack.len());
+        (!goes(end)).then_some(HeldRefusal::Large)
+    }
+}
+
+/// The facts of `copy` other than `state`'s that `player` sees: its own heroes' and its open
+/// meeting's ally's, by hero.
+fn changed_facts(
+    state: &GameState,
+    copy: &GameState,
+    rules: &GameRuleset,
+    player: PlayerId,
+) -> Vec<(HeroId, HeroFacts)> {
+    let met = state.meeting_ally_of(player);
     let facts = |state: &GameState| {
         let mut facts = own_facts(state, rules, player);
         let of = |hero| hero_facts_of(state, rules, hero).map(|facts| (hero, facts));
@@ -144,16 +307,9 @@ pub fn held_artifact(
         facts
     };
     let now = facts(state);
-    Some(HeldArtifact {
-        details: copy.hero(off).unwrap_or(source).clone(),
-        facts: (facts(&copy).into_iter())
-            .filter(|fact| !now.contains(fact))
-            .collect(),
-        takes,
-        lifts,
-        refusal,
-        back,
-    })
+    (facts(copy).into_iter())
+        .filter(|fact| !now.contains(fact))
+        .collect()
 }
 
 /// What the other player of a trade is shown of the acting player's hero while an artifact of it is
@@ -212,10 +368,7 @@ pub fn book_with(
         return state.book_spells(rules, player, hero);
     }
     let details = state.own_details(player, hero).ok()?;
-    let artifact = |place| match place {
-        ArtifactPlace::Worn(at) => details.worn.get(at.0).copied().flatten(),
-        ArtifactPlace::Backpack(at) => details.backpack.get(at).copied(),
-    };
+    let artifact = |place| artifact_at(details, place);
     if moved.len() > details.worn.len() + details.backpack.len() {
         return None;
     }
