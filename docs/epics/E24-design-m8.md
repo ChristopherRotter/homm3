@@ -1000,8 +1000,8 @@ server's game most of the others' heroes come out of the fog.
 
 **Not yet:** another player's teleport (`HeroTeleported`: no walk of any hero's yet, E24 M4 T4c's
 gap; a hero sighted by one shows only at its next step, on the tile it came into sight on, then
-walks on); the host's facings of the heroes added while the view runs
-(`window::facings` by the start's ids: a hot seat's leave, which a server's game does not take).
+walks on). (The host's facings of the heroes added while the view runs: every facing is the view's
+since §8.59.)
 
 ### 8.22 The original's waiting turn read (M8 T5b2b, 2026-12-10)
 
@@ -3342,9 +3342,7 @@ edits shown and unused, the selection by the game's id. The rest is *provisional
   then `begin` and `back`; in a window that word is refused (a game comes from Host or Join).
 - **Sounds:** the DEF buttons' `button.wav` (`h3_ui::input`), the boxes' too; the screen plays no
   other sample, so no row of `docs/exe/sounds.toml` is its own.
-- **Known:** the name's edit holds 20 characters, the server takes 19 (`NAME_CHARS`): the client
-  cuts the last. A server change would lift it (the slots' names to 20, the game's name kept at
-  19).
+- **Known:** the name's edit holds 20 characters; the server took 19 until protocol v163 (§8.59).
 - **Left:** (`Network Default Name` as a setting: built, §8.52) a page to edit
   the server's address. (Search's second box with the error's text: built, §8.58.)
 
@@ -4327,8 +4325,8 @@ drains it) after Red's second command, whose number shows that the drop is over.
   (the check takes a reach's answer as come at its ask).
 - **Two hot-seat scripts** of the same boxes: `end.window.txt`, `eliminated.window.txt` (their heads
   say how they run).
-- **Left:** *not built:* the town's name in a goal's or a loss's box where the viewer never saw the
-  town (empty); the count of the days in a record (`MCL-STUB-4`).
+- **Left:** the count of the days in a record (`MCL-STUB-4`). (The town's name in a goal's or a loss's
+  box where the viewer never saw the town: built, §8.59.)
 
 ### 8.51 The closure's fixes (M8 T9, 2026-12-22)
 
@@ -4387,9 +4385,8 @@ frames against a second run of the same loop: a fact the timeline never read pas
   comes out of its town's garrison is told to the viewer as `GarrisonLeft` by name alone
   (`h3_adventure`'s `leave` and `swap` tell `HeroSighted` only to those *not* named), and the
   protocol's fold places a hero only from the viewer's own garrison heroes: the ally's hero stays
-  off the viewer's observation, and so off its map, until something shows it anew. Needed: for a
-  named viewer that is not the owner the same `HeroSighted` and `HeroStepped` the others are told
-  (or the fold placing it on `pos`); the running map takes either as it is.
+  off the viewer's observation, and so off its map, until something shows it anew. (Built, §8.59: the
+  ally is told `HeroSighted` first, as every other viewer.)
 
 **Tests:** the map client's `paint::running` (eight, on the installation: an ally's walk; a capture,
 a hire and a defeat; a boat boarded in the fog; two heroes on one tile; a week's growth and a
@@ -5198,3 +5195,53 @@ dwelling's hire) is asked the same way. Closed as before, with a line in the rep
 a hero, whose town screen is not open (`MCL-STUB-93`), and one whose box does not lay out.
 
 **Sounds:** none new: a level-up's `nwherolv.82m` at the view's start, as at any level-up.
+
+### 8.59 Which way heroes face, an ally's hero out of his town, the end's town, names of twenty characters (M8 T10, items 16, 4, 6 and 7, 2026-12-23)
+
+Four known differences made the original's; `cross-lane` adventure, server and protocol, version **v163**.
+No change to a state's hash, a replay's or a journal's format.
+
+**Heroes face the way they last moved** (item 16, MCL-Q58 (a); ADV-MOV-017). *Read:* every write of a hero
+record's +0x47. Right (2) in `hero_reset` 0x4D883C (a new game), `hero_place` 0x4D79A1 (a hire, a hero out of
+the garrison, a swap), `visit_prison` 0x4A40FE and on the other machines 0x482231 (a hero placed). The step's
+direction in `hero_move_step` 0x480946: after the price, **before the switch on what stands there**, so a hero
+who attacks or visits from beside turns too; in `hero_lands_from_boat` 0x49E6EB. Nothing else: a teleporter,
+Dimension Door, Town Portal and the Castle Gate (`hero_relocate`), a battle, a new day and an End Turn keep it.
+Every machine of a network game holds and draws every hero's.
+
+- *The engine* keeps it beside the heroes (`h3_adventure`'s `state/facings.rs`: those that do not face right, one
+  shared block, so a fork costs a pointer; `AdventureState::facing`). **It is not in the state's hash**: no rule
+  reads it and it follows from the commands, so no golden replay moves. Entries leave with their hero.
+- *The wire:* `MapHero::facing`; `HeroSighted::facing`, the step's that brings him into sight; and `HeroTurned`,
+  a turn without a step, told before the visit from beside and only when he faced another way. The fold turns a
+  hero by his step's two tiles.
+- *Who is told:* exactly those who see the hero on his tile, one who did not see him move too. The original's
+  screen shows it to them, so nothing is given away; no tile he came from is named. A hero coming out of the fog
+  shows the direction of that step, as there.
+- *The client:* the view is the only source now; what the window handed from view to view is gone
+  (`Live::facings`, `Left::facings`, `Session::leave`'s argument). It covers a view set up again (a hot seat's
+  next turn, a re-join, a seat taken again), a hero the viewer's own walk reveals, one that comes into sight in
+  another's turn (its first step faced as before until now), and an enemy who attacks from beside: he turns at
+  his command's end (`Sighted::heroes`, his look told again).
+
+**An ally's hero who leaves his town's garrison** (item 4) stood on the map only once something showed him anew:
+the engine told an ally the exit by name (`GarrisonLeft`) without the hero to put there. `leave` and `swap` now
+tell `HeroSighted` to every viewer of the entrance but the owner, the named ones too. An ally sees that tile and
+the hero on it in the observation already: the event was missing, not the right to it.
+
+**The end's box names the town** (item 6). `scenario_victory_test` 0x4F15E0 and `scenario_loss_test` 0x4F2960 take
+the name from the machine's own game, which holds every town. `GameState::end_town` gives it once the game is
+over: a captured town's to every player, a lost one's to the team that lost it (0x4F2A6F: the others are shown no
+box). On the wire `GameOver::town` and `GameObservation::end_town`, the name's text and its place in the list, as
+a town's view has them; **never before the end**. A conquest, the time and every other goal name none.
+
+**A player's name holds 20 characters** (item 7), as the Multiplayer dialog's edit and a hot seat's names; a
+game's keeps the Host dialog's 19. `wire::setup::PLAYER_CHARS` beside `NAME_CHARS`, `setup::is_player_name`; the
+headless client's `--name` with them. Older names are valid as they are; journals keep names as given and check no
+length. The seats file: a seat kept under a name the client had cut is still found by the whole name
+(`network::held`).
+
+**Sounds:** none new; no screen changed.
+
+*Provisional:* the names on the wire; an enemy's turn shown at his command's end, not at the attack's start.
+*Left:* a step seen only at its end still has no tile it came from (MCL-Q44, the epic's last task).
