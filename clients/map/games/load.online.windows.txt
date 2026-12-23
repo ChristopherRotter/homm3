@@ -211,10 +211,13 @@ blue wait 3
 blue click 300 178
 blue wait 1
 blue shot blue-07-closed-under-new-game
-blue key Escape
+# (Cancel: the dialog's first stage; again: its end; then the menu's Back.)
+blue click 581 497
 blue wait 1
-blue key Escape
+blue click 581 497
 blue wait 1
+blue click 645 517
+blue await 548 190 ffffb5 60
 blue click 645 192
 blue wait 1
 blue click 649 180

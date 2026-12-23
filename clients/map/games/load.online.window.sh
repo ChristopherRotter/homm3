@@ -31,5 +31,23 @@ install=$work/install
 for seat in red blue; do seats_shell "$seat" --server "$address"; done
 seats_drive "${COMMANDS:-$games/load.online.windows.txt}"
 seats_ended red blue
-find "$work/red" "$work/blue" "$work/data" -type f | sort
+
+seats_checked red 3
+seats_checked blue 4
+count "$work/red.txt" "the seat's record: the server's, messages 1 to [0-9]+\$" 3
+count "$work/blue.txt" "the seat's record: the server's, messages 1 to [0-9]+\$" 4
+count "$work/red.txt" " ms: the save: " 1
+count "$work/blue.txt" " ms: the save: " 1
+for n in 1 2 3; do expect "$work/blue.txt" "network: game $n began, seated as player 1\$"; done
+for file in red/games/{AUTOSAVE,Friday}.GM2 blue/games/{AUTOSAVE,NEWGAME2}.GM2; do
+    [ -f "$work/$file" ] || fail "no file $file"
+done
+# Each loaded game goes on from the save's lines: neither had ended a turn before.
+for n in 2 3; do
+    journal=$(find "$work/data" -name "$n.journal")
+    [ -n "$journal" ] || { fail "no journal of game $n"; continue; }
+    count "$journal" '"Loaded"' 1
+    [ "$(grep -m 1 -nE '"Loaded"' "$journal" | cut -d: -f1)" -lt \
+        "$(grep -m 1 -nE 'end-turn' "$journal" | cut -d: -f1)" ] || fail "game $n: a turn before the save"
+done
 seats_done "a network game saved, stopped and loaded twice in two windows"
