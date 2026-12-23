@@ -6,16 +6,18 @@
 //! ```text
 //! cargo run --release -p h3-pack-rmg --example thicket -- --rows FILE [--sets original,0+0+0,-+-+300]
 //!     [--draw 0] [--seeds 1] [--players 2] [--every 60] [--from 0] [--threads 2]
+//!     [--preset sod:default] [--profile base:faithful]
 //! cargo run --release -p h3-pack-rmg --example thicket -- --read FILE[,FILE…] [--by size|water|players]
 //! ```
 //!
 //! `--rows` makes the maps of every case (`cases`) by each of the sets and adds a line for each to
 //! FILE as it is done; the same command again makes only what is missing. A set is `original` or the
-//! default preset with `REDRAWS+RECOUNTS+MOVES` over its own: `-` the preset's, one number, or eight
-//! with `/` between them (S on one level, S on two, M …). With `open:` before it the passages are left
-//! to chance. `--draw` takes other
-//! seeds of the same cases: 0 the surveys' own. `--read` prints the tables, of the cases every set
-//! made.
+//! preset with `REDRAWS+RECOUNTS+MOVES` over its own: `-` the preset's, one number, or eight with `/`
+//! between them (S on one level, S on two, M …). With `open:` before it the passages are left to
+//! chance. A FILE is of one preset and one rules profile. `--draw` takes other seeds of the same
+//! cases: 0 the surveys' own. `--read` prints the tables, of the cases every set made: the balance's
+//! total also by armies half and twice as strong as the preset has them, and by the mean of the four
+//! others `examples/fairest.rs` asks, each against the first set.
 // An adapter's tool: threads, reported numbers in floating point, never fed back.
 #![allow(clippy::disallowed_types, clippy::disallowed_methods)]
 
@@ -40,6 +42,10 @@ mod cases;
 use cases::{Case, SIZES, WATERS, cases};
 
 const AIMS: usize = BalanceObjective::ALL.len();
+/// A row's first column of the total by other armies: half as strong, twice, the mean of [`ARMIES`].
+const OTHERS: usize = 13 + AIMS;
+/// The armies otherwise than the preset has them, in per cent of what they beat.
+const ARMIES: [u32; 4] = [70, 85, 120, 140];
 
 struct Args {
     rows: Option<String>,
@@ -52,6 +58,8 @@ struct Args {
     every: usize,
     from: usize,
     threads: usize,
+    preset: String,
+    profile: String,
 }
 
 fn args() -> Result<Args, String> {
@@ -67,6 +75,8 @@ fn args() -> Result<Args, String> {
         every: 1,
         from: 0,
         threads: 2,
+        preset: DEFAULT_PRESET.to_owned(),
+        profile: "base:faithful".to_owned(),
     };
     let mut given = std::env::args().skip(1);
     while let Some(name) = given.next() {
@@ -77,6 +87,8 @@ fn args() -> Result<Args, String> {
             "--read" => out.read = list(&value),
             "--sets" => out.sets = list(&value),
             "--by" => out.by = value,
+            "--preset" => out.preset = value,
+            "--profile" => out.profile = value,
             "--draw" => out.draw = value.parse().map_err(bad)?,
             "--seeds" => out.seeds = value.parse().map_err(bad)?,
             "--players" => out.players = Some(value.parse().map_err(bad)?),
@@ -149,8 +161,9 @@ impl Trace for Plan {
 }
 
 /// What a row says of a map besides its case: the kept attempt, the players without a start, the
-/// total, the scores, the look, the ways, the cells walled and kept, what the search did.
-fn row(part: &RmgRuleset, map: &GeneratedMap, plan: &Plan) -> String {
+/// total, the scores, the look, the ways, the cells walled and kept, what the search did, the total by
+/// other armies than `own` has.
+fn row(part: &RmgRuleset, map: &GeneratedMap, plan: &Plan, own: &Fairness) -> String {
     let fairness = Fairness::default();
     let measure = match map.finished.as_ref().and_then(|r| r.balance.as_ref()) {
         Some(balance) => balance.measure.clone(),
@@ -182,6 +195,15 @@ fn row(part: &RmgRuleset, map: &GeneratedMap, plan: &Plan) -> String {
         sought.opened,
         sought.closed,
     ]);
+    let total = |percent: u32| {
+        let mut fairness = *own;
+        for beats in &mut fairness.pace.beats {
+            *beats = *beats * percent / 100;
+        }
+        BalanceMeasure::new(map, &fairness).total(&fairness.weights)
+    };
+    let four: u32 = ARMIES.into_iter().map(total).sum();
+    out.extend([total(50), total(200), four / ARMIES.len() as u32]);
     let out: Vec<String> = out.iter().map(u32::to_string).collect();
     out.join("\t")
 }
@@ -194,8 +216,9 @@ fn made(
     set: &str,
 ) -> Result<String, String> {
     let mut settings = case.settings();
+    let mut o = preset.objectives(settings.size, settings.two_levels);
+    let own = o.fairness;
     if set != "original" {
-        let mut o = preset.objectives(settings.size, settings.two_levels);
         change(&mut o, set, 2 * case.size + case.levels)?;
         settings = Settings {
             generator: Generator::Objective(o),
@@ -204,7 +227,7 @@ fn made(
     }
     let mut plan = Plan::default();
     Ok(match generate(core, part, &settings, seed, &mut plan) {
-        Ok(map) => format!("ok\t{}", row(part, &map, &plan)),
+        Ok(map) => format!("ok\t{}", row(part, &map, &plan, &own)),
         Err(error) => format!("none\t{error}"),
     })
 }
@@ -223,11 +246,11 @@ fn key(case: &Case, seed: u32) -> String {
 }
 
 fn make(args: &Args, path: &str) -> Result<(), String> {
-    let compiled = compile_with_core(&ORIGINAL_PACKS, "base:faithful");
+    let compiled = compile_with_core(&ORIGINAL_PACKS, &args.profile);
     let (core, part) = compiled.map_err(|e| e.to_string())?;
     let known = presets(&ORIGINAL_PRESETS).map_err(|e| e.to_string())?;
-    let preset = known.into_iter().find(|p| p.key == DEFAULT_PRESET);
-    let preset = preset.ok_or("no default preset")?;
+    let preset = known.into_iter().find(|p| p.key == args.preset);
+    let preset = preset.ok_or(format!("no preset {}", args.preset))?;
     // The rows there are; a line half written is made again.
     let old = read_to_string(path).unwrap_or_default();
     let done: BTreeSet<String> = old
@@ -287,11 +310,11 @@ type Rows = BTreeMap<String, BTreeMap<String, Vec<f64>>>;
 fn table(first: &str, sets: &[String], rows: &Rows, group: impl Fn(&str) -> Option<String>) {
     let names = BalanceObjective::ALL.map(BalanceObjective::name);
     println!(
-        "\n| {first} | set | maps | total | against {} | {} | look, median | above 1,000 | maps with a way round | ways round | cut | walled | kept | moves | opened | closed |",
+        "\n| {first} | set | maps | total | against {} | {} | half the armies | twice | others | look, median | above 1,000 | maps with a way round | ways round | cut | walled | kept | moves | opened | closed |",
         sets[0],
         names.join(" | ")
     );
-    println!("|---|---|{}", "---:|".repeat(13 + AIMS));
+    println!("|---|---|{}", "---:|".repeat(16 + AIMS));
     let mut groups: BTreeMap<String, Vec<&BTreeMap<String, Vec<f64>>>> = BTreeMap::new();
     for (key, of) in rows {
         // Every player asked for has a start on all of them.
@@ -307,8 +330,18 @@ fn table(first: &str, sets: &[String], rows: &Rows, group: impl Fn(&str) -> Opti
             let column =
                 |k: usize| (of.iter().map(|r| at(r, k).unwrap_or(0.0))).collect::<Vec<f64>>();
             let hundredth = |k: usize| column(k).iter().map(|v| v / 100.0).collect::<Vec<_>>();
-            let apart: Vec<f64> = (of.iter())
-                .map(|r| (r[set][2] - r[&sets[0]][2]) / 100.0)
+            let apart = |k: usize| {
+                let each = of
+                    .iter()
+                    .filter_map(|r| Some((at(r, k)?, r[&sets[0]].get(k)?)));
+                shown(
+                    &each
+                        .map(|(v, first)| (v - first) / 100.0)
+                        .collect::<Vec<_>>(),
+                )
+            };
+            let by_others: Vec<String> = (OTHERS..OTHERS + 3)
+                .map(|k| format!("{:.2} ({})", mean(&hundredth(k)), apart(k)))
                 .collect();
             let each: Vec<String> = (0..AIMS)
                 .map(|k| format!("{:.1}", mean(&hundredth(3 + k))))
@@ -329,11 +362,12 @@ fn table(first: &str, sets: &[String], rows: &Rows, group: impl Fn(&str) -> Opti
                 format!("{:.2} %", mean(&each.collect::<Vec<_>>()))
             };
             println!(
-                "| {name} | {set} | {} | {:.2} | {} | {} | {:.0} | {} | {} | {} | {} | {:.1} | {:.2} | {:.1} | {:.1} | {:.1} |",
+                "| {name} | {set} | {} | {:.2} | {} | {} | {} | {:.0} | {} | {} | {} | {} | {:.1} | {:.2} | {:.1} | {:.1} | {:.1} |",
                 of.len(),
                 mean(&hundredth(2)),
-                shown(&apart),
+                apart(2),
                 each.join(" | "),
+                by_others.join(" | "),
                 looks[looks.len() / 2],
                 share(&looks, |v| v > 1_000.0),
                 share(&column(look + 2), |v| v > 0.0),
