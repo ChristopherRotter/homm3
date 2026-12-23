@@ -3350,6 +3350,7 @@ mod turns;
 mod visits;
 mod waiting;
 mod walk_music;
+mod walkers;
 mod worlds;
 
 #[test]

@@ -2378,6 +2378,21 @@ On the user's Windows 10 PC, a server and two windows; his notes and the program
 - **Lifted:** `MCL-STUB-92`; **new:** `MCL-STUB-85`, `-86`, MCL-Q180. **Sounds:** none new.
 - **Left:** MCL-Q180 (what an ally's town serves); the ally's garrison hero (`MCL-STUB-86`, after M7's T9).
 
+### M8, the walker of the other's turn back on its tile (the hand kit `m6b`, 2026-12-23)
+
+- **The start:** the play-through of `m6b` before it went out; the coordinator's word to mend it here;
+  `map-client/e24-waiting-view-fix` from 85181924e. The map client alone.
+- **Found:** in a server's view, after another player's hero walked in sight, the waiting viewer's own hero chosen in
+  his list was not drawn and the other's stood in its place; by the minimap the other's was gone from its tile. Since
+  T5b2c1, in every walk that had ended; a boat boarded at a walk's end stood empty until the next walk.
+- **Read:** `hero_move_step`'s remote branch, `network_hero_step`, `hero_select`, `adventure_hero_stop` and its callers
+  (design-m8 §8.24; `docs/exe/map.toml`: `network_steps_animated` 0x682A38 new, three entries corrected).
+- **Built:** `Loop::rested`, `Loop::put_back`; a step after a rest centres the view before it lifts the hero.
+- **Tests:** `timeline/tests/walkers.rs` (four; three fail without the mend, the fourth holds the one machine's turn as
+  it was), `play/tests/graft.rs`' own case over the loopback.
+- **Asked and answered:** MCL-Q336 (the original's remote hero jumps and moves no view): the user's own design, the walks
+  replayed at the own turn's start: "E24 M8 T11" in the queue. Ours kept until then. **Sounds:** none new.
+
 ### M8, the second look: a network game saved and loaded, read and designed (2026-12-23, docs only)
 
 - **The start:** the user's note on Save and New Game's list (the kit's second look), with Save's "ideally, save and

@@ -767,6 +767,14 @@ pub mod wire;
 /// (HER-SPL-007); `wire::game::GameQuery::Book`'s `moved` (`wire::game::MovedArtifact`), the
 /// hero's book as if its artifacts were where a window holds them (GAM-SPL-002).
 ///
+/// v167 (E24 M6 T9, the same sub-lane, `cross-lane` adventure and server; design-m6 §6.68, §6.69):
+/// a held artifact's steps in one command, all of it or none (HER-ART-009, MCL-Q264):
+/// `wire::game::Manage::Held` with `wire::game::HeldStep`, its refusals `ManageReject::InHand` and
+/// `TooManySteps`; `wire::game::GameQuery::Held`'s `steps`, what the answer shows after them, so its
+/// `details` are the changed heroes' (`wire::game::HeldDetails`) and a `HeldLift`'s `to` is none
+/// where neither backpack has room. GAM-BON-004: `wire::game::GameObservation::bonus_artifact`, the
+/// treasure of the viewer's own starting bonus, to its owner alone.
+///
 /// v168 (E24 M8, the second look, the map client lane, `cross-lane` server; design-m8 §8.63): a
 /// network game saved and loaded, its save the server's, its key its player's
 /// ([`wire::save`]): `ClientMessage::SaveGame` and `DropSave`, `ServerMessage::GameSaved` (the

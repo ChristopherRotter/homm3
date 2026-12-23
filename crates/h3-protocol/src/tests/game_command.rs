@@ -16,8 +16,8 @@ use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_game::{
     Actor, AltarAnswer, AltarError, AltarPlaces, Answer, ArenaChoice, ArmyCommand,
     ArmyCommandError, ArmyRef, ArmySlot, ArtifactPlace, BuildingId, ChestChoice, Consent,
-    GameCommand, GameCommandError, HillFortAnswer, HillFortError, HireAnswer, HireError, Manage,
-    ManageError, MapCastError, MarketAnswer, MarketError, NoopSink, Position, SchoolChoice,
+    GameCommand, GameCommandError, HeldStep, HillFortAnswer, HillFortError, HireAnswer, HireError,
+    Manage, ManageError, MapCastError, MarketAnswer, MarketError, NoopSink, Position, SchoolChoice,
     SkillOffer, SystemCommand, TavernAnswer, TavernError, TownArmy, TownCommand, TownCommandError,
     TownHeroChange, UniversityAnswer,
 };
@@ -189,6 +189,28 @@ pub(super) fn every_command() -> Vec<GameCommand> {
         },
         // E24 M6 T9 (v161).
         Manage::Pass,
+        // E24 M6 T9 (v167): a held artifact's steps, each kind.
+        Manage::Held {
+            from: (hero, ArtifactPlace::Worn(Position(2))),
+            steps: vec![
+                HeldStep::Drop {
+                    hero: HeroId::new(4),
+                    at: ArtifactPlace::Worn(Position(10)),
+                },
+                HeldStep::Assemble {
+                    hero: HeroId::new(4),
+                    at: Position(10),
+                },
+                HeldStep::Disassemble {
+                    hero,
+                    at: Position(3),
+                },
+                HeldStep::Drop {
+                    hero,
+                    at: ArtifactPlace::Backpack(63),
+                },
+            ],
+        },
     ];
     commands.extend(manage.map(GameCommand::Manage));
     commands.push(GameCommand::Town(TownCommand::Build {
@@ -423,6 +445,8 @@ fn every_rejection() -> Vec<GameCommandError> {
             ManageError::NoUpgrade,
             // E24 M6 T9 (v161).
             ManageError::NoTrade,
+            ManageError::InHand,
+            ManageError::TooManySteps,
             ManageError::NotActing,
         ]
         .map(E::Manage),
@@ -687,6 +711,8 @@ fn manage_back(error: w::ManageReject) -> ManageError {
         w::ManageReject::Critical {} => ManageError::Critical,
         w::ManageReject::NoUpgrade {} => ManageError::NoUpgrade,
         w::ManageReject::NoTrade {} => ManageError::NoTrade,
+        w::ManageReject::InHand {} => ManageError::InHand,
+        w::ManageReject::TooManySteps {} => ManageError::TooManySteps,
         w::ManageReject::NotActing {} => ManageError::NotActing,
     }
 }
@@ -918,8 +944,9 @@ fn every_rejection_maps_back_and_round_trips() {
     // `NoCastsLeft`, `NotFree`, `WrongKind`, `NotBuilt` gone; E09 T78: `NoTown`, `Occupied`,
     // `NotDestination`); E10 T3b1: a hire's `ReadOnly`, the game's `AllyHero`; E10 T4: the game's
     // `Defeated`, `GameOver`; E10 T6a: `NotHuman`; E12 T9b: `Human`; E12 T39: `NotFlying`;
-    // E12 T46: a specialist's `NoUpgrade`; E24 M6 T9: a trade's `NoTrade`, `NotActing`.
-    assert_eq!(errors.len(), 201);
+    // E12 T46: a specialist's `NoUpgrade`; E24 M6 T9: a trade's `NoTrade`, `NotActing`, a held
+    // artifact's `InHand`, `TooManySteps`.
+    assert_eq!(errors.len(), 203);
     let wire: BTreeSet<String> = errors.iter().map(|&e| kinds(&reject(e))).collect();
     assert_eq!(wire.len(), errors.len(), "distinct on the wire");
     for e in errors {

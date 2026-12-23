@@ -4215,9 +4215,8 @@ its picture, style 2, centred, without the part's description: `h3_map_view::her
   map), the box in the asked player's colours, the default cursor. The **viewing player** alone is asked: a
   single game's human, a hot seat's first (`current_player_first` ran before), a network game's host (its
   machine alone builds the game); another's combination sets its bit unasked.
-  - *Ours* (`crate::start_gain`): the engine tells no artifact of the bonus, so where a human's hero wears a
-    whole combination after an Artifact bonus the start is built once more without the bonus and the two
-    compared (`gained::completed`); the question over the loading screen (`[loading]` of
+  - *Ours* (`crate::start_gain`): the engine tells the bonus's owner its artifact and place (§6.69), and the hero's
+    details as the game began are compared with the same without it (`gained::completed`); the question over the loading screen (`[loading]` of
     `map/layouts/adventure.toml`), its yes the engine's `Assemble` before the first view is set up, no turn's
     time running meanwhile; then the bar full, faded out in three steps of 50 ms, the map faded in. The other
     humans' memories keep theirs. A loaded game asks nothing.
@@ -4229,10 +4228,8 @@ its picture, style 2, centred, without the part's description: `h3_map_view::her
     where `h3_map_client::play::asks_at_start` says play asks, calls play over the screen as it stands, before its own
     fade; play fades it after the answer. A begin whose first human's bonus is neither Artifact nor Random builds
     nothing for that. A game play refuses fades to the client's notice as before.
-  - *Left:* a **network game's host** is not asked: its client has the hero's artifacts but neither the
-    setup nor which artifact the bonus was (`StartBonus::Artifact` names none): the wire is to tell its owner
-    (MCL-Q265 (1)).
-    A computer's hero the original assembles at once; the engine leaves the parts. Where a computer's colour
+  - *A network game's host* is asked as well since T9's third pull request (§6.69).
+  - *Left:* a computer's hero the original assembles at once; the engine leaves the parts. Where a computer's colour
     moves before the first human's, the yes is carried out at the human's first turn, after that computer's.
 - **Not built:** a beaten hero's artifacts (over the battle's screen: `MCL-STUB-125`); an event's reward's box
   (play tells none yet, `MCL-STUB-14`: its question shows alone).
@@ -4894,7 +4891,7 @@ recordings' profile alike, and the answers that change play, where the recording
   and where the combination goes, the engine's read tells with the rest of the held artifact's
   (`h3_game::HeldLift`, the wire's `Held::lifts`, protocol v162, since the join with §6.61, `Read::lifts`, `Screen::lifts`),
   for the player's own hero alone: an ally's or a trade partner's gives nothing. A question waits with both moves. A move refused sends none after it. With 64 artifacts
-  in both backpacks the position stays dark (`MCL-STUB-142`, MCL-Q264: §6.66). Within one hero the swap always fits back: the
+  in both backpacks the combination stays in hand (§6.68). Within one hero the swap always fits back: the
   combination's other positions are the ones it frees.
 - **A rumour's leading player** (item 23) is named as every text of the original names a player
   (`rumour_pick_special` 0x4CD263 to 0x4CD2CF, `player_display_name` 0x4BADB0's code): its typed name, or its
@@ -5590,7 +5587,7 @@ game: the tile taken meanwhile) shows nothing, told in play's report.
 
 Three differences left by §6.57 and §6.58 needed the engine and the wire (`cross-lane` adventure and server
 by the user's consent, 2026-12-22 23:12; protocol **v166**, no new message, no state, hash or replay moved).
-A fourth has no answer that keeps the engine's rules: MCL-Q264.
+A fourth had no answer that keeps the engine's rules (MCL-Q264); §6.68 has the user's.
 
 - **Whether a hero can still move** (`MCL-STUB-145` lifted; ADV-MOV-018). `hero_can_move` 0x4E5F30 was read
   again whole: the tile's record under the hero (0x412BD0), its points +0x4D at least `cheapest_step_from`
@@ -5618,7 +5615,7 @@ A fourth has no answer that keeps the engine's rules: MCL-Q264.
   tests before the cursor is cleared (0x5AED39, 0x5AED3E): where the visitor cannot wear it **it is lost**. The
   user wants the original's swap without that loss (2026-12-23): nothing sent until the combination has a place. Two of
   the engine's moves cannot always make it (a third artifact in the exchange, the turn's time between the two), so one
-  command that is made whole or not at all does it (the user, 14:29; `map-client/e24-m6-t9-swap`).
+  command that is made whole or not at all does it (the user, 14:29): built, §6.68.
 - **Who learns what** (`docs/06-security.md`): the first two are the owner's alone. `can_move` reads the hero's
   own tile, which it sees, and nothing around it, so it tells of no hidden tile or object. The flag says that
   one of the ally's heroes wears the artifact, never which; the stacks' morale told it already but for a bound.
@@ -5658,3 +5655,68 @@ Three stubs of M6 that waited for the engine and the wire (`cross-lane` adventur
   that hero's whole book from the opening on, so it learns nothing more by it.
 - **Who learns what:** `docs/06-security.md`.
 - **Sounds:** none.
+
+## 6.68 A combination held with both backpacks full: one command, all of it or none (M6 T9, 2026-12-23)
+
+`MCL-STUB-142` lifted by MCL-Q264 (a), `cross-lane` adventure and server; protocol **v167**, replay format **46**.
+No state and no hash changed: the golden replays' format lines alone.
+
+- **The original** (§6.66): a drop onto a worn artifact takes that one on the cursor (0x5AF91C to 0x5AF956), whatever
+  room there is for it, and the next drop does so again. So an artifact A, dropped onto a combination C that does not fit
+  back where A came from, lets C go onto a third, D, and D to where C was.
+- **The rule** (HER-ART-009, `h3_heroes::held_changes`): an artifact taken up at a place, then a list of steps, each a
+  drop (`check_drop`: what `hero_can_replace_artifact` 0x4E2840 asks, or the backpack's most; what lay there is in hand
+  next), an assembly or a disassembly, on copies of the heroes. The Spell Book and the Catapult never move.
+- **The command** (`Manage::Held { from, steps }`): the acting player's own hero and the one it meets, at most 64 steps
+  (`MOST_HELD_STEPS`), refused whole, nothing changed, where a step is refused or something is left in hand
+  (`ManageError::InHand`). An ally's hero takes a gift by it as by a move, and nothing is taken of it (GAM-TEM-003,
+  MCL-Q214 (a)). It is never listed (GAM-MAN-002): each listed move is one of its steps, so the computer players, which
+  choose from the listing or give `Manage::Artifact` of their own, never give it, and the simulator's action encodings,
+  which index the listing, have no number for it.
+- **The read** (`held_artifact` with the steps, `GameQuery::Held`): the heroes after them, the positions that take
+  what is in hand, each backpack's refusal. `HeldLift::to` is none where both backpacks are full: the screen lights the
+  position and holds on (`hero::Lift::InHand`).
+- **The meeting** (`meeting::Open::steps`): with a backpack's place free a drop stays two moves (§6.57). Else the drop
+  is a step, the next artifact is on the cursor, both heroes are shown from the read, and the command goes once nothing is in
+  hand. The same drop again undoes the last step, as the original's puts the held one back. A drop's question is asked as
+  ever, its yes an `Assemble` step. A refused command leaves each artifact where the game has it, none on the cursor.
+- **Every close** (OK, a passed action, the turn's end, a lost connection) sends nothing: each artifact is where it was
+  before the first was picked up (MCL-Q211 (b)). Under `Bugs::Original` the close gives what is in hand to the visitor by the same
+  command, one more step; where it has no place the engine refuses it all, and the original's loss is not copied.
+- **Never in a trade or with an ally's hero:** there the player's own hero's artifacts alone change places, and two that one
+  hero wears always do (the same slots are needed after as before: a property test). So `TradeHeld` needs no steps.
+- *Bound:* past 64 steps the read answers nothing and the screen undoes them all, told in play's report.
+- **Tested:** the rule and the command over any steps (nothing lost or doubled, a refusal changes nothing, the same
+  hash twice; the random games play a listed move by it one time in four); the presses without the installation
+  (`h3-map-view`'s `tests/meeting.rs`); in play (`play/tests/hosted.rs`) the Knight's clover onto the Cleric's Statue
+  of Legion, that onto his cards, the cards to her, both backpacks at 64: taken, refused, each close after one drop and
+  two, the drops undone, the original's close with and without a place, and over the loopback server the turn's time
+  and a lost connection with the Statue's successor held.
+- **Recorded** in the original (`h3map.py meeting`, `clients/map/meeting/meeting-hand.toml`: `hand-one`, `-back`, `-two`,
+  `-three`, `-closed`; both backpacks at 64), each twice, the whole screen exact, and what both heroes wear and carry after each: the
+  reading of §6.66 holds. A close with no place for what is held was not recorded: the original loses it (read).
+- **Sounds:** none.
+
+## 6.69 A network game's host asked of its start's combination (M6 T9, 2026-12-23)
+
+`MCL-STUB-148` lifted by MCL-Q265 (1), in protocol **v167** (`cross-lane` adventure and server).
+
+- **Told:** `GameObservation::bonus_artifact` (GAM-BON-004, `GameState::bonus_artifact`): the hero, the artifact and
+  where the start put it, **to the bonus's owner alone**; every other player is told the kind (`Player::bonus`), as before,
+  and a computer's believed world has no more. The state keeps it beside the bonus and does not hash it: the setup and the seed
+  draw it, the hero's details hold it and no rule reads it.
+- **Asked:** a server's seat whose machine began the game (the setup's host, or a lobby's creator: `connect::Shown::host`),
+  while the game is in the seat's opening (`Seats::opening`), from its first snapshot (`Seats::first_told`); the shell
+  keeps its loading screen for the question as it does for a game of its own (`Launch::asks`). A guest's combination asks nothing, as
+  the original's, whose host builds the game (0x4C03AC). A seat taken again asks nothing.
+- **Its yes** is the engine's `Assemble` in the seat's own turn: before the view where the turn is its, else as the turn comes
+  (`Session::begun`).
+- *Provisional:* the turn's time waits for the seat's screen, but 15 s at most (`TurnBegun`, MCL-Q168 (b)): a host that
+  thinks longer than that over the question pays for it, where the original's time starts after. What comes over the
+  connection meanwhile is read, so the seat stays alive, and the clock is counted from where it is told.
+- The single game and the hot seat read the same fact now; the start is no longer built twice.
+- **Tested:** through a setup on the loopback server (`remote/tests/setups/link/seat.rs`): both players' bonus the
+  Ring of Vitality, the host asked and the guest not, each told its own hero's alone, the assembly held until the
+  host's turn and played then. *Looked at:* two real windows on `h3-server` (`connect --host`, `--join`, `--bonus
+  artifact`): the question over the loading screen as the single game's, a click on its yes, the Elixir assembled, the turn's
+  whole time left; the guest's window went straight to the map. **Sounds:** none.

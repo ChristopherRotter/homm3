@@ -440,6 +440,7 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
                 hero: 3,
                 place: game::ArtifactPlace::Worn { position: 12 },
                 onto: 9,
+                steps: held_steps(),
             },
         },
     ]);
@@ -466,6 +467,20 @@ fn row(rank: u32, bot: bool) -> LeaderboardRow {
         draws: 1,
         bot,
     }
+}
+
+/// A held artifact's steps, each kind (v167).
+fn held_steps() -> Vec<game::HeldStep> {
+    vec![
+        game::HeldStep::Drop {
+            to: game::ArtifactAt {
+                hero: 9,
+                place: game::ArtifactPlace::Worn { position: 7 },
+            },
+        },
+        game::HeldStep::Assemble { hero: 9, at: 7 },
+        game::HeldStep::Disassemble { hero: 3, at: 0 },
+    ]
 }
 
 /// A hero's details with something in every field.
@@ -1832,19 +1847,28 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             n: 9,
             seq: 54,
             answer: held(Some(game::Held {
-                details: hero_details(),
+                details: vec![game::HeldDetails {
+                    hero: 3,
+                    details: hero_details(),
+                }],
                 facts: vec![game::FactsTold {
                     hero: 3,
                     facts: None,
                 }],
                 takes: vec![6, 7],
-                lifts: vec![game::HeldLift {
-                    position: 8,
-                    to: game::ArtifactAt {
-                        hero: 4,
-                        place: game::ArtifactPlace::Backpack { index: 1 },
+                lifts: vec![
+                    game::HeldLift {
+                        position: 8,
+                        to: Some(game::ArtifactAt {
+                            hero: 4,
+                            place: game::ArtifactPlace::Backpack { index: 1 },
+                        }),
                     },
-                }],
+                    game::HeldLift {
+                        position: 9,
+                        to: None,
+                    },
+                ],
                 refusal,
                 back: game::ArtifactPlace::Backpack { index: 2 },
             })),

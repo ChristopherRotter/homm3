@@ -511,11 +511,18 @@ T87 to T91 implement it, each with its view tests.
   nothing before it is left). The hero is checked as in every such question; each place holds an artifact and is named
   once, no more places than the hero has artifacts, each position takes what is put on it: else no answer, every failure
   alike. The answer tells only what the player could see by making the moves; nothing changes and nothing is drawn.
-- **A held artifact is asked** (`GameQuery::Held { hero, place, onto }`, E24 M6 T9): what the hero
+- **A held artifact is asked** (`GameQuery::Held { hero, place, onto, steps }`, E24 M6 T9): what the hero
   screens show with it off the player's own hero, of that hero, and where it goes on another own
   hero or the open meeting's ally's; none for any other hero (every failure alike) and for a place
   that holds nothing. It tells what the player's view and its commands' answers tell, changes
   nothing and draws nothing: the artifact stays with its hero until a move is accepted.
+  Since protocol v167 with the `steps` done since it was taken up (HER-ART-009; at most 64, else no answer): the
+  answer tells only what the player could see by making them, and none where the command would refuse them.
+- **A held artifact's steps are one command** (`Manage::Held { from, steps }`, E24 M6 T9, protocol v167; GAM-MAN-001,
+  HER-ART-009, MCL-Q264): checked whole on copies before anything changes, at most 64 steps, on the acting player's own
+  hero and the one it meets; an ally's hero is given what is in hand and nothing is taken of it (`AllyHero`), in a trade
+  only of the player who acts. A step refused, or something left in hand, refuses all of it, the state untouched; nothing is lost,
+  doubled or nowhere in any state, and nothing is told before the command. Each change is told as a move's is.
 - **`Switch { town }`** is the owner's, checked as `Open` (the turn, no decision, `UnknownTown`,
   `NotOwner`); it teaches the town's visitor and garrison hero the guild's spells, each
   `HeroChanged` to the hero's owner, and visits no building.
@@ -631,7 +638,10 @@ and `bonus`; protocol v110: each player's handicap and drawn bonus) and audited 
   choice is validated by its type alone (an artifact for a player with no hero gives nothing).
 - **The handicap and the drawn bonus are public:** every viewer sees each player's handicap and
   the kind of bonus it drew, as the original's scenario information shows them; the amounts and
-  the artifact are not told (the player's own treasury and hero show them, as any gain).
+  the artifact are not told (the player's own treasury and hero show them, as any gain). Since E24 M6
+  T9 (protocol v167, MCL-Q265) **its owner alone** is told which artifact it was, on which hero and where
+  (`GameObservation::bonus_artifact`), so that its client asks of the combination it completed; no other
+  viewer, no spectator, and no computer's believed world of another player.
 - **The computer's factors read the seat's mark:** a player counts as a computer by
   `PlayerSetup::human` as the setup or a hand-over left it, never by a payload's claim.
 

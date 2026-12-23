@@ -396,7 +396,7 @@ fn listed(
     let listed = legal_management(game, rules, RED_ACTOR, hero);
     let accepted: Vec<Manage> = candidates(rules, hero, toward, (4, 3))
         .into_iter()
-        .filter(|&command| accepts(game, rules, RED_ACTOR, command))
+        .filter(|command| accepts(game, rules, RED_ACTOR, command))
         .collect();
     assert_eq!(listed.len(), accepted.len(), "{hero:?}");
     assert!(accepted.iter().all(|command| listed.contains(command)));
@@ -453,7 +453,7 @@ pub(super) fn managed_beside(
 ) {
     let dismissal = Manage::Dismiss { hero: apart };
     let mut alone = legal_management(before, rules, RED_ACTOR, apart);
-    alone.retain(|&command| command != dismissal);
+    alone.retain(|command| *command != dismissal);
     assert!(alone.iter().any(|m| matches!(m, Manage::Artifact { .. })));
     assert!(alone.iter().any(|m| matches!(m, Manage::Army(_))));
     assert_eq!(listed(game, rules, apart, None), alone);

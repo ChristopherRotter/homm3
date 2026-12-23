@@ -176,7 +176,7 @@ use h3_contracts::{BattleSide, HeroId, PlayerId, TownId};
 use h3_game::{
     ALTAR_SLOTS, Actor, AltarAnswer, AltarPlaces, Answer, ArenaChoice, ArmyCommand, ArmyRef,
     ArmySlot, ArtifactPlace, BonusChoice, BuildingId, ChestChoice, Consent, FactionChoice,
-    GameCommand, GameRuleset, GameSetup, Handicap, HillFortAnswer, HireAnswer, Manage,
+    GameCommand, GameRuleset, GameSetup, Handicap, HeldStep, HillFortAnswer, HireAnswer, Manage,
     MarketAnswer, Position, SchoolChoice, SkillOffer, SystemCommand, TavernAnswer, TownArmy,
     TownCommand, TownHeroChange, UniversityAnswer,
 };
@@ -836,6 +836,24 @@ fn format_manage(command: &Manage) -> String {
         }
         // Format v45 (E24 M6 T9): a trade's action passed.
         Manage::Pass => "pass".into(),
+        // Format v46 (E24 M6 T9): a held artifact's steps, each two words after the place it is
+        // taken from.
+        Manage::Held { from, ref steps } => {
+            let mut words = format!("held {}", format_place(from));
+            for step in steps {
+                let (kind, place) = match *step {
+                    HeldStep::Drop { hero, at } => ("drop", format_place((hero, at))),
+                    HeldStep::Assemble { hero, at } => {
+                        ("assemble", format!("{}:{}", hero.raw(), at.0))
+                    }
+                    HeldStep::Disassemble { hero, at } => {
+                        ("disassemble", format!("{}:{}", hero.raw(), at.0))
+                    }
+                };
+                words.push_str(&format!(" {kind} {place}"));
+            }
+            words
+        }
     }
 }
 
@@ -929,6 +947,34 @@ fn parse_manage<'a>(kind: &str, words: &mut impl Iterator<Item = &'a str>) -> Op
             target: CreatureTypeId::from_raw(next()?.parse().ok()?),
         },
         "pass" => Manage::Pass,
+        "held" => {
+            let from = parse_place(next()?)?;
+            let mut steps = Vec::new();
+            while let Some(kind) = next() {
+                let place = next()?;
+                let position = || {
+                    let (hero, at) = place.split_once(':')?;
+                    let hero = HeroId::new(hero.parse().ok()?);
+                    Some((hero, Position(at.parse().ok()?)))
+                };
+                steps.push(match kind {
+                    "drop" => {
+                        let (hero, at) = parse_place(place)?;
+                        HeldStep::Drop { hero, at }
+                    }
+                    "assemble" => {
+                        let (hero, at) = position()?;
+                        HeldStep::Assemble { hero, at }
+                    }
+                    "disassemble" => {
+                        let (hero, at) = position()?;
+                        HeldStep::Disassemble { hero, at }
+                    }
+                    _ => return None,
+                });
+            }
+            Manage::Held { from, steps }
+        }
         _ => Manage::Dismiss {
             hero: hero(next())?,
         },
@@ -1201,7 +1247,7 @@ pub fn parse_command(text: &str) -> Result<(Actor, GameCommand)> {
         // Format v6 (E08 T51a): the management commands; v18 (E09 T38b2) the dismissal.
         Some(
             kind @ ("army" | "formation" | "tactics" | "artifact" | "assemble" | "disassemble"
-            | "dismiss" | "upgrade" | "pass"),
+            | "dismiss" | "upgrade" | "pass" | "held"),
         ) => GameCommand::Manage(parse_manage(kind, &mut words).ok_or_else(bad)?),
         _ => return Err(bad()),
     };
