@@ -21,6 +21,7 @@ fn said(text: &str, (at, after): (u32, usize), ms: Option<u32>) -> HostBox {
         after,
         dialog: laid(text, Style::Ok),
         ms,
+        adds: [0; 7],
     }
 }
 
@@ -105,7 +106,14 @@ fn a_box_told_after_a_walk_waits_until_the_walk_was_shown() {
         let mut l = Loop::start(rules(Bugs::Original), &open).unwrap();
         let after = l.told_turns();
         assert_eq!(after, 1 + open.turns[0].walks.len());
-        l.say_box(said("Beaten", (1, after), Some(50)));
+        // What a gift's box tells (E24 M6 T9): the bar takes it at the box's close where the viewer
+        // waits; a single machine's next turn began with it.
+        let adds = [1, 2, 3, 4, 5, 6, 700];
+        l.say_box(HostBox {
+            adds,
+            ..said("Beaten", (1, after), Some(50))
+        });
+        let before = l.drawn().kingdom.resources;
         let (mut stepped, mut opened) = (0, None);
         for t in 1..=6_000 {
             l.run(t, &actions.get(&t).cloned().unwrap_or_default())
@@ -115,6 +123,7 @@ fn a_box_told_after_a_walk_waits_until_the_walk_was_shown() {
                 stepped = t;
             }
             if l.box_told() && opened.is_none() {
+                assert_eq!(l.drawn().kingdom.resources, before);
                 opened = Some(t);
                 assert!(!l.settled(t));
             }
@@ -122,6 +131,8 @@ fn a_box_told_after_a_walk_waits_until_the_walk_was_shown() {
         assert!(stepped > 0 && opened.is_some_and(|t| t > stepped));
         assert!(l.settled(6_000), "{others}");
         assert_eq!(l.boxes_closed().len(), 1);
+        let taken = core::array::from_fn(|r| before[r] + if others { adds[r] } else { 0 });
+        assert_eq!(l.drawn().kingdom.resources, taken);
     }
 }
 
@@ -182,8 +193,8 @@ fn the_replay_tells_the_host_s_boxes_and_a_start_that_holds_them_plays_them_alik
     let mut replay = Replay::new(rules(), &start, BTreeMap::new()).unwrap();
     assert_eq!(replay.settled(40), Ok(true));
     // Told at a millisecond the loop ran past: it runs again from before it.
-    let one = replay.say_box(20, laid("One", Style::Ok), None);
-    let two = replay.say_box(20, laid("Two", Style::OkCancel), Some(80));
+    let one = replay.say_box(20, laid("One", Style::Ok), (None, [0; 7]));
+    let two = replay.say_box(20, laid("Two", Style::OkCancel), (Some(80), [0; 7]));
     assert_eq!((one.at, one.after, one.ms), (20, 0, None));
     assert_eq!(replay.settled(40), Ok(false));
     assert!(replay.box_told());

@@ -5235,13 +5235,28 @@ dialog's and the town's bars 0x5D4EBF, the meeting's portraits 0x5B00DB). Only D
   told what: over a server each resource its own box, closed by itself after `GIFT_MS`; on one machine a
   computer's gift alone, its resources in one box until the OK. Shown by the window's pass as the
   eliminations are (`leaving::view`), on the viewer's own turn and as it waits.
-- **Ours differs in two things:** the treasury and its bar take the amount as it is sent, not after the
-  box (the engine's state is one, the server's); and a box told while a window or the town screen is open
-  waits for its close (**`MCL-STUB-151`**, the eliminations' boxes too).
+- **Over an open window** (`MCL-STUB-151` lifted, 2026-12-23): the gift's box and another player's end's (1018,
+  5 s) open at once over a hosted window, the town screen and the system options
+  (`crate::dialogs::over::Over`, `Session::told_over`), whatever walks the map still has to show.
+  - **One at a time:** `message_box_proc` reads the network only without a deadline (0x4F0944), and these
+    boxes have one. So the next waits for the first's close, and so does a kept message that closes the
+    window (the viewer's turn, a battle, the end).
+  - **The window under it stands still**, the mouse shown as over any box; a popup held as the box came
+    stays under it until its button is let go. While a button is held down the box waits for its release
+    (`def_button_message`'s own loop reads no network).
+  - **The resource bar** takes the amount at the box's close: the map's (`HostBox::adds`, on another
+    player's turn; the viewer's own turn begins with it) and the town screen's (its facts read again).
+- **Ours differs:** (1) over the exchange screen, whose listener frees both messages, the amount or the
+  elimination lost: told once it closed (a slip). (2) The deadline is one for all boxes (0x697784), so a
+  message box **of the window's own** under a gift's closes by itself, unanswered, up to 15 s later when the
+  gift's was closed by its OK: ours stays (a slip, MCL-Q258). (3) A notice of ours in place of a screen
+  not built holds a box until its OK; it goes with those screens.
 - **Tests:** `h3-game`'s `a_transfer_gives_another_player_the_amount_one_to_one`, the random games' check of
   each trade (`h3-map`, `play/trades.rs`), the wire's; `tests/ending.rs`' `what_a_player_sent_is_told_by_
   who_sent_it_and_where_the_game_is_played`, `play/tests/end.rs`' `resources_sent_are_told_the_receiver_
-  as_it_waits_over_a_server`. Not recorded (no network game under Wine).
+  as_it_waits_over_a_server`; over a window `dialogs/tests.rs`' `a_box_told_over_a_dialog_takes_its_input_
+  and_holds_what_closes_it`, `play/tests/over.rs` (two gifts over the town screen over a server). Not
+  recorded (no network game under Wine).
 
 **Sounds:** none of their own.
 
@@ -5343,16 +5358,40 @@ Nothing recorded (no network game runs under Wine).
   time or a lost connection, stays with its hero where it was picked up: nothing is sent (the user,
   2026-12-22). The original's goes to the visitor, or is lost or doubled.
 
+**The chat** (`MCL-STUB-153` lifted, 2026-12-23; read: `swap_manager_proc` 0x5B06C1 to 0x5B0748,
+`chat_oldest_expired` 0x553DB0, `edit_key` 0x5BB05D), in every game:
+
+- **The items:** the text 301 after the arrows, `smalfont.fnt`, colour 13, at the bottom; the edit 300
+  last (before the button 302) over the status line, `TStatBar.pcx` its picture, 127 characters, no more
+  than one line wide.
+- **When the lines are drawn:** only as a line came or the oldest went (20 s after its first draw), up to 20
+  lines, bottom up, and then the whole window: the selected stack's frame goes with it. So the map's
+  older lines show from the next change on, not at the opening.
+- **The edit:** the map's (Tab, Escape, Enter, F1 to F8's whispers); Escape empties the line and closes the
+  edit alone, the status line left covered by the picture until the next hover. While it is open the hover
+  writes nothing.
+- **Ours:** `h3_ui::chat::ChatEdit` in the meeting's model, `h3_map_view::battle_chat::BattleChat` (the
+  battle's from #1800) for the lines' lives and sounds, `window/talk.rs`' `Voices` for both hosts. The
+  screen takes the map's lines as it opens and gives them back as it closes, a line that another player
+  sends meanwhile among them.
+- **Recorded** in a single game, six stills, each exact twice (`map/meeting/set.toml`, `chat-open` to
+  `chat-expired`): the harness types into the edit. Over a server two windows on the loopback
+  (`play/tests/trade.rs`, `a_line_typed_in_a_trade_shows_in_both_players_windows`).
+- **Sounds:** the chat's own (`chat.wav`, `sysmsg.wav`, `timeover.wav`, `playexit.wav`), as on the map: their
+  rows in `docs/exe/sounds.toml` name the exchange screen.
+
 **Differences left**, each the original's slip, the server's way or a stub:
 
 - One arrow is laid out where the original lays both out and hides one: the same picture.
 - The other player sees each change as the engine takes it; the original's at the end of the press, and a
-  portrait's hero screen's all at its close; an own hero's backpack turned shows at once in both.
+  portrait's hero screen's all at its close; an own hero's backpack turned shows at once in both. The
+  server's way: every command is told as it is taken, and kept back it would show a state no longer true.
 - An artifact on the acting player's cursor still shows at its place to the other, whom the original shows it
-  gone: `MCL-STUB-149`.
+  gone: `MCL-STUB-149` (a word of the server's wire: the pick-up is told nobody before the drop).
 - A right press by the player who waits on his own worn combination shows its description alone: the
-  original asks, and its yes changes his machine's copy only.
-- The hero screen of the visited hero's player looks only, as on another player's turn (design-m8 §8.25).
+  original asks, and its yes changes his machine's copy only (a slip that parts the two games' states;
+  MCL-Q103 (a), as on any turn of another player's).
+- *(As the original's:)* the hero screen of the visited hero's player looks only, as on another player's turn
+  (design-m8 §8.25).
 - A lost connection is the server's: the seat is kept for its grace (SRV-Q39), and the trade ends as it
   goes to the computer, not at the loss.
-- **The chat** in the exchange screen (the text 301, the edit 300; every game's): `MCL-STUB-153`.

@@ -4120,20 +4120,24 @@ impl Loop {
     /// design-m6 §6.57): a hire's purchase that leaves its dialog open, after which the original
     /// draws the status window alone (`recruit_dialog_proc` 0x550CDE: `status_window_choose` with
     /// 1, 1, 1; the resource bar only at the visit's end, `visit_and_update` 0x4AAAA0). `gain` the
-    /// visitor's army by slot and its status after it. Kept with the host's facts for the run at
-    /// that millisecond.
+    /// visitor's army by slot and its status after it. Since E24 M6 T9 a gift told over a window
+    /// (design-m6 §6.60): its resources, the resource bar alone. Kept with the host's facts for the
+    /// run at that millisecond.
     pub fn enlist(&mut self, t: u32, gain: Gain) {
         let host = self.host.get_or_insert_with(Arc::default);
         Arc::make_mut(host).enlisted.push((t, gain));
     }
 
-    /// The host's [`Loop::enlist`]ed changes of `t`: the status window built again with each.
+    /// The host's [`Loop::enlist`]ed changes of `t`: the status window built again with each but a
+    /// gift's.
     fn enlisted(&mut self, t: u32) {
         let told = self.host.iter().flat_map(|h| &h.enlisted);
         let due: Vec<Gain> = told.filter(|(at, _)| *at == t).map(|&(_, g)| g).collect();
         for gain in due {
             self.gain(gain);
-            self.choose(t, true);
+            if gain.resources == [0; 7] {
+                self.choose(t, true);
+            }
         }
     }
 

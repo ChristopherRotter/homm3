@@ -116,7 +116,7 @@ fn a_quiet_chat_tells_its_lines_at_their_next_change_and_the_newest_that_fit_are
     assert!(chat.draw(21_001));
     assert!(chat.shown().is_empty());
     // The newest lines, oldest first, of three wrapped lines at most.
-    let lines = ["a long one", "one", "two two"].map(ToString::to_string);
+    let lines = ["a long one", "one", "two two"].map(String::from);
     let words = |line: &str| i64::try_from(line.split(' ').count()).unwrap();
     assert_eq!(super::built(&lines, words, 3), "one\ntwo two");
     assert_eq!(super::built(&lines, words, 6), "a long one\none\ntwo two");

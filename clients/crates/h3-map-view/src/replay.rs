@@ -443,14 +443,20 @@ impl Replay {
     }
 
     /// The box `dialog` told by the host at `t` (E24 M8 T8b, [`Loop::say_box`]), after the turns
-    /// told so far, closing by itself after `ms`: known to the loop from 0 on, it runs again from
+    /// told so far, closing by itself after `ms`, its close giving `adds` ([`HostBox::adds`]): known to the loop from 0 on, it runs again from
     /// the latest change kept before `t`. The box as told, for the headless check.
-    pub fn say_box(&mut self, t: u32, dialog: Arc<MessageBox>, ms: Option<u32>) -> HostBox {
+    pub fn say_box(
+        &mut self,
+        t: u32,
+        dialog: Arc<MessageBox>,
+        (ms, adds): (Option<u32>, [i32; 7]),
+    ) -> HostBox {
         let said = HostBox {
             at: t,
             after: self.l.told_turns(),
             dialog,
             ms,
+            adds,
         };
         self.each(|l| l.say_box(said.clone()));
         self.again_from(t.max(1));

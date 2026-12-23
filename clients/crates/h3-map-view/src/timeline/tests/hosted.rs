@@ -992,6 +992,16 @@ fn a_purchase_that_leaves_its_window_open_shows_the_hero_s_army_at_once() {
         before.drawn.kingdom.resources
     );
     assert_eq!(r.answer_asked(), Some(asked));
+    // A gift told over the window (design-m6 §6.60): the resource bar alone.
+    let gift = Gain {
+        resources: [0, 0, 0, 0, 0, 0, 500],
+        ..Gain::default()
+    };
+    r.enlist(1600, gift);
+    let given = r.at(1600).unwrap().drawn;
+    assert_eq!(given.kingdom.status, shown.drawn.kingdom.status);
+    let gold = |drawn: &Draw| drawn.kingdom.resources[6];
+    assert_eq!(gold(&given), gold(&shown.drawn) + 500);
     // A loop started afresh with it (the window's headless check) shows the same.
     if let Some(host) = &mut start.host {
         host.enlisted.push((1500, gain));

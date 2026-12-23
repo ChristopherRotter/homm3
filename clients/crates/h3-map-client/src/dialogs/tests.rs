@@ -491,6 +491,7 @@ fn a_box_told_over_a_dialog_takes_its_input_and_holds_what_closes_it() {
             pictures: Vec::new(),
         },
         ms: Some(15_000),
+        adds: [0, 0, 0, 0, 0, 0, 500],
     };
     let event = |event| Input::Event(event, None);
     let press = |down| Event::Click {
@@ -520,8 +521,11 @@ fn a_box_told_over_a_dialog_takes_its_input_and_holds_what_closes_it() {
     over.tick(4);
     assert_eq!(over.passed(5), Ok(None));
     assert!(over.message().is_some());
+    assert_eq!(over.enlisted(), None);
     over.input(&event(press(false)), 6);
     assert!(over.message().is_none() && !over.boxed());
+    let gain = over.enlisted().unwrap();
+    assert_eq!((gain.resources, over.enlisted()), (notice.adds, None));
     assert_eq!(over.artifact(), Some(7));
     // Its own time; the turn begun under it closes the dialog once the box is gone.
     over.open(&fact, &notice, message.clone(), 10);

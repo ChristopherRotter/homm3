@@ -112,16 +112,16 @@ pub(crate) fn over(s: &mut dyn Session, painter: &Painter<'_>) -> Option<(Fact, 
     Some((fact, notice))
 }
 
-/// `told` laid out and told over the map at `t`, closing by itself after `ms`; kept for the
-/// headless check.
+/// `told` laid out and told over the map at `t`, `closes` its own time and what its close adds
+/// (`h3_map_view::timeline::HostBox`); kept for the headless check.
 fn say(
     (painter, replay, start): View<'_, '_>,
     t: u32,
     told: &Told,
-    ms: Option<u32>,
+    closes: (Option<u32>, [i32; 7]),
 ) -> Result<(), String> {
     let dialog = painter.told_box(told)?;
-    let said = replay.say_box(t, dialog, ms);
+    let said = replay.say_box(t, dialog, closes);
     start
         .host
         .get_or_insert_with(Default::default)
@@ -161,7 +161,7 @@ pub(crate) fn pass(
             (&mut *painter, &mut *replay, &mut *start),
             t,
             &notice.told,
-            notice.ms,
+            (notice.ms, notice.adds),
         )?;
         lines.push(format!("{t} ms: told: {fact:?}"));
         did = Pass::Said;
@@ -192,7 +192,12 @@ pub(crate) fn pass(
         let how = if won { "won" } else { "lost" };
         lines.push(format!("{t} ms: the game is over, {how}: {:?}", result.why));
         if let Some(told) = told {
-            say((&mut *painter, &mut *replay, &mut *start), t, &told, None)?;
+            say(
+                (&mut *painter, &mut *replay, &mut *start),
+                t,
+                &told,
+                (None, [0; 7]),
+            )?;
             return Ok(Pass::Said);
         }
     }
@@ -219,7 +224,7 @@ fn stop(
             let dialog = painter.question_box(&text)?;
             let host = start.host.get_or_insert_with(Default::default);
             *asked = Some(Stop::Asked(host.boxes.len()));
-            host.boxes.push(replay.say_box(t, dialog, None));
+            host.boxes.push(replay.say_box(t, dialog, (None, [0; 7])));
         }
         Some(Stop::Asked(k)) => {
             let Some((_, id)) = replay.box_closed(k, now) else {

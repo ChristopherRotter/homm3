@@ -551,6 +551,9 @@ original ("Faithful to the original", `docs/08-work-process.md`).
   options with dig, the puzzle map), `-102` (the map author's biographies), `-103`, `-121` (the Quest Log's and the
   puzzle map's buttons), `-108` (the spell book's page shared with the battle's); and what of the three milestones'
   stubs is still open when it starts.
+- **A computer ally's requests for resources** (`MCL-STUB-152`: "send me 5 wood", GENRLTXT 360 and 361;
+  `E24-design-m6.md` §6.60): the engine's event first, the ai lane's (its inbox); then a `Fact` of
+  `h3_map_view::ending` beside `Sent`, its box as the gift's, over an open window too. Small.
 - **The open questions answered "as the original's"** (the user, 2026-12-22, 20:46; each decision in
   `docs/lanes/map-client/QUESTIONS-ANSWERED.md`; M7's two in its T9, M8's in its T10). The engine's and the
   server's parts are told in their inboxes; the sizes are estimates.
@@ -764,8 +767,8 @@ reading of its code. **29 entries, no open question, 21 stubs:**
 18. *(settled by the user, 2026-12-22: an ally's backpack turned at the meeting stays the ally's own order;
     his creatures' morale the original's since T9, §6.57, one description MCL-STUB-144)*
 19. **In a network game** the meeting is open on both players' machines, as the original's: the arrow of
-    who acts, the button that hands the action over, both giving their own hero's things (T9, §6.61). Left:
-    the exchange screen's chat (`MCL-STUB-153`), and an artifact on the acting player's pointer still
+    who acts, the button that hands the action over, both giving their own hero's things, the chat between the
+    armies, which every game has (Tab; T9, §6.61). Left: an artifact on the acting player's pointer still
     shows at its place to the other (`MCL-STUB-149`).
 
 **Altar, Hill Fort, view of the world, combinations**
@@ -789,8 +792,8 @@ reading of its code. **29 entries, no open question, 21 stubs:**
 24. **The Tavern's film** comes from the installation's `Data\Video.vid`; without it its place stays
     empty, told in play's report alone. Back from the Thieves' Guild or a held
     hero it goes on where it stood: the original's, recorded (§6.35, §6.36, §6.59).
-25. **Markets:** *(a player sent resources is told by whom, as in the original, since T9: §6.60; over an open
-    window late, `MCL-STUB-151`; a computer's requests not at all, `MCL-STUB-152`)*. With
+25. **Markets:** *(a player sent resources is told by whom, as in the original, since T9, over an open window
+    too: §6.60; a computer's requests not at all, `MCL-STUB-152`)*. With
     other packs' content: a creature the original does not know is left out of the
     Freelancer's Guild, a pair without a price trades nothing, a price of 0 shows "1/0" (§6.37 to
     §6.39).
@@ -861,10 +864,7 @@ None blocks anything; (a) is what is built and recommended.
   gift and the eighth artifact of one reward.
 - **MCL-STUB-149:** in a network game's meeting the artifact on the acting player's pointer shows at its place
   to the other.
-- **MCL-STUB-151:** a box another player's message brings (resources sent, a player out of the game) waits
-  for the window that is open to close; the original shows it over the window at once.
 - **MCL-STUB-152:** a computer ally's requests for resources are not told; the engine makes none yet.
-- **MCL-STUB-153:** the exchange screen has no chat (Tab's line, the lines between the armies).
 
 The town's market screens (the Conflux's button to the Artifact Merchants, a town's Freelancer's Guild)
 are M7's T6e3's to host, and on M7's list. No `missing` row of M6's in `docs/exe/sounds.toml`.

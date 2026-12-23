@@ -23,7 +23,7 @@ use crate::window::Session as _;
 /// A pass of the host over `over` at `now` (`dialogs::host`).
 fn pass(over: &mut Over<'_>, painter: &mut Painter<'_>, now: u64) {
     over.tick(now);
-    over.tell(painter, now).unwrap();
+    over.tell(painter, now, true).unwrap();
     attend(over, now);
 }
 
@@ -84,7 +84,7 @@ fn a_gift_is_told_over_the_town_screen_at_once_over_a_server() {
             while over.message().is_none() {
                 over.tick(now);
                 plain = Some(frame(&mut over, &mut painter));
-                over.tell(&mut painter, now).unwrap();
+                over.tell(&mut painter, now, true).unwrap();
                 attend(&mut over, now);
                 now += 1;
                 assert!(now < 3_000, "nothing told");
@@ -104,7 +104,11 @@ fn a_gift_is_told_over_the_town_screen_at_once_over_a_server() {
             let until = over.due().unwrap();
             pass(&mut over, &mut painter, until - 1);
             assert_eq!(over.lines(), Vec::<String>::new());
+            assert_eq!(over.enlisted(), None);
             pass(&mut over, &mut painter, until);
+            // The first's gold for the map's bar once it closed.
+            let gain = over.enlisted().unwrap();
+            assert_eq!(gain.resources, [0, 0, 0, 0, 0, 0, 500]);
             assert_eq!(over.lines(), [line(&gift(0, 2))]);
             key(&mut over, until + 5, Key::Return);
             assert!(over.message().is_none());

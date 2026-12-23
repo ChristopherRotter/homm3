@@ -3485,6 +3485,7 @@ pub(crate) fn reported(
                 // Its close by a message the session kept (E24 M8 T5b2c3c) told.
                 let said = dialog.report().into_iter().chain(run.told.clone());
                 lines.extend(said.map(|l| format!("{t} ms: {l}")));
+                hosted(&mut start).enlisted.extend(run.enlisted.clone());
                 chat = dialog.chat_left();
                 drop(dialog);
                 lines.push(format!(
@@ -3802,6 +3803,7 @@ pub(crate) fn reported(
                             )?;
                             let said = dialog.report().into_iter().chain(run.told.clone());
                             lines.extend(said.map(|l| format!("{t} ms: {l}")));
+                            hosted(&mut start).enlisted.extend(run.enlisted.clone());
                             let visitor = dialog.visitor();
                             let track = dialog.track().map(str::to_owned);
                             let placed = dialog.placed().to_vec();
@@ -4020,6 +4022,7 @@ pub(crate) fn reported(
                     let run = dialogs::host(&mut *win, &mut dialog, map, mouse, stop, &mut serve)?;
                     let said = dialog.report().into_iter().chain(run.told.clone());
                     lines.extend(said.map(|l| format!("{t} ms: {l}")));
+                    hosted(&mut start).enlisted.extend(run.enlisted.clone());
                     let dismissed = dialog.dismissed();
                     drop(dialog);
                     lines.push(format!(
@@ -4155,6 +4158,7 @@ pub(crate) fn reported(
                     let run = dialogs::host(&mut *win, &mut dialog, map, mouse, stop, &mut serve)?;
                     let said = dialog.report().into_iter().chain(run.told.clone());
                     lines.extend(said.map(|l| format!("{t} ms: {l}")));
+                    hosted(&mut start).enlisted.extend(run.enlisted.clone());
                     let chosen = dialog.chosen();
                     let targets = dialog.targets();
                     drop(dialog);
@@ -4271,6 +4275,7 @@ pub(crate) fn reported(
                                 )?;
                                 let said = dialog.report().into_iter().chain(run.told.clone());
                                 lines.extend(said.map(|l| format!("{at} ms: {l}")));
+                                hosted(&mut start).enlisted.extend(run.enlisted.clone());
                                 drop(dialog);
                                 lines.push(format!(
                                     "{at} ms: the view of the world hosted, {} frames shown, {}",
@@ -4620,6 +4625,7 @@ pub(crate) fn reported(
                     let run = dialogs::host(&mut *win, &mut dialog, map, mouse, stop, &mut serve)?;
                     let said = dialog.report().into_iter().chain(run.told.clone());
                     lines.extend(said.map(|l| format!("{t} ms: {l}")));
+                    hosted(&mut start).enlisted.extend(run.enlisted.clone());
                     drop(dialog);
                     lines.push(format!(
                         "{t} ms: the Thieves' Guild hosted, {} frames shown, {}",
@@ -5108,6 +5114,7 @@ pub(crate) fn reported(
                             )?;
                             let said = dialog.report().into_iter().chain(run.told.clone());
                             lines.extend(said.map(|l| format!("{t} ms: {l}")));
+                            hosted(&mut start).enlisted.extend(run.enlisted.clone());
                             chat = dialog.chat_left();
                             drop(dialog);
                             Some(run)
@@ -5141,7 +5148,6 @@ pub(crate) fn reported(
                             "not closed"
                         }
                     ));
-                    hosted(&mut start).enlisted.extend(run.enlisted);
                     mouse = run.pointer.or(mouse);
                     if run.quit {
                         end = End::Quit;

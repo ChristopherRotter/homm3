@@ -824,18 +824,18 @@ pub(crate) fn host(
             sound(replay, clock.ms(win.ticks_ns()), pressed, &focus)?;
             focus.clear();
         }
-        if let Some(gain) = dialog.enlisted() {
-            let at = clock.ms(win.ticks_ns());
-            replay.enlist(at, gain);
-            run.enlisted.push((at, gain));
-        }
         if taken.quit {
             run.quit = true;
             break;
         }
         again |= taken.redraw || (taken.moved && !hardware_on);
         dialog.tick(host_ms);
-        dialog.tell(painter, host_ms)?;
+        if let Some(gain) = dialog.enlisted() {
+            let at = clock.ms(win.ticks_ns());
+            replay.enlist(at, gain);
+            run.enlisted.push((at, gain));
+        }
+        dialog.tell(painter, host_ms, change.drawn.waiting)?;
         attend(dialog, host_ms);
         if let Some(closed) = dialog.closed() {
             run.closed = Some(closed);

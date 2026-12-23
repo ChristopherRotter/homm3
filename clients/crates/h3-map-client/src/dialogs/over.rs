@@ -21,10 +21,12 @@ use h3_ui::message::{self, Key as BoxKey, MessageBox, Outcome};
 use super::{Attended, Closed, Dialog, Input, MODIFIERS, Telling};
 use crate::paint::Painter;
 
-/// The box told, open: when it closes by itself, the host's ms.
+/// The box told, open: when it closes by itself, the host's ms; what its close adds to the map's
+/// resource bar.
 struct Told {
     open: message::Open,
     until: Option<u64>,
+    adds: [i32; 7],
 }
 
 /// A dialog with the box told over it.
@@ -38,6 +40,8 @@ pub(crate) struct Over<'d> {
     held: Vec<Key>,
     /// The mouse where the box took it, given to the dialog after it.
     moved: Option<(i32, i32)>,
+    /// What a gift's close gave the map since last asked ([`Dialog::enlisted`]).
+    given: Option<Gain>,
     changed: bool,
     lines: Vec<String>,
     heard: Vec<String>,
@@ -58,6 +62,7 @@ impl<'d> Over<'d> {
             pressed: false,
             held: Vec::new(),
             moved: None,
+            given: None,
             changed: false,
             lines: Vec::new(),
             heard: Vec::new(),
@@ -70,16 +75,25 @@ impl<'d> Over<'d> {
     }
 
     /// The next box told at the host's `now` opened, laid out by `painter`: none over another, nor
-    /// while a button is held down.
+    /// while a button is held down. `waiting`: on another player's turn, whose gifts the map's
+    /// resource bar has not (the viewer's own turn began with them).
     ///
     /// # Errors
     /// Its fonts or pictures do not decode.
-    pub(crate) fn tell(&mut self, painter: &mut Painter<'_>, now: u64) -> Result<(), String> {
+    pub(crate) fn tell(
+        &mut self,
+        painter: &mut Painter<'_>,
+        now: u64,
+        waiting: bool,
+    ) -> Result<(), String> {
         let holds = self.pressed || self.held.iter().any(|&k| !its_own(k));
         if self.told.is_some() || holds || self.closed().is_some() {
             return Ok(());
         }
-        if let Some((fact, notice)) = self.under.tells(painter) {
+        if let Some((fact, mut notice)) = self.under.tells(painter) {
+            if !waiting {
+                notice.adds = [0; 7];
+            }
             let message = painter.told_box(&notice.told)?;
             self.open(&fact, &notice, MessageBox::clone(&message), now);
         }
@@ -92,6 +106,7 @@ impl<'d> Over<'d> {
         self.told = Some(Told {
             open: message::Open::new(message),
             until: notice.ms.map(|ms| now.saturating_add(u64::from(ms))),
+            adds: notice.adds,
         });
         self.changed = true;
     }
@@ -113,7 +128,11 @@ impl<'d> Over<'d> {
 
     /// The box closed at the host's `now`: the dialog goes on, the mouse where it is.
     fn close(&mut self, now: u64) {
-        self.told = None;
+        let adds = self.told.take().map_or([0; 7], |told| told.adds);
+        self.given = (adds != [0; 7]).then(|| Gain {
+            resources: adds,
+            ..Gain::default()
+        });
         self.changed = true;
         self.under.taken();
         if let Some(at) = self.moved.take() {
@@ -223,7 +242,7 @@ impl Dialog for Over<'_> {
     }
 
     fn enlisted(&mut self) -> Option<Gain> {
-        self.under.enlisted()
+        self.given.take().or_else(|| self.under.enlisted())
     }
 
     fn music(&mut self) -> Option<String> {
