@@ -170,7 +170,7 @@ impl Treatment {
             settings.generator = Generator::Objective(Objectives {
                 attempts: 1,
                 look: None,
-                ..preset(&settings)
+                ..preset(core, &settings)
             });
         }
         let map = generate(core, part, &settings, case.seed, &mut maker).ok()?;
@@ -181,15 +181,17 @@ impl Treatment {
     }
 }
 
-/// The default preset for a map's settings.
-pub fn preset(settings: &Settings) -> Objectives {
+/// The default preset for a map's settings by the rules of `core`.
+pub fn preset(core: &Ruleset, settings: &Settings) -> Objectives {
     let presets = h3_pack_rmg::presets(&h3_pack_rmg::ORIGINAL_PRESETS).expect("the packs' own");
     let default = presets
         .iter()
         .find(|p| p.key == h3_pack_rmg::DEFAULT_PRESET);
-    default
-        .expect("the default preset")
-        .objectives(settings.size, settings.two_levels)
+    default.expect("the default preset").objectives(
+        core.quirks(),
+        settings.size,
+        settings.two_levels,
+    )
 }
 
 /// The trace that puts a layout or an obstacle plan in the original's place.

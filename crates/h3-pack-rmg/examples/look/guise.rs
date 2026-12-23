@@ -460,27 +460,10 @@ fn verdict(refusals: &[Refusal], mut look: Option<LookScore>) -> String {
     format!("{}:{look}", why.join("+"))
 }
 
-/// The least and the greatest sea with normal water, by size and levels, of the middle eight in ten
-/// of the original's maps under `strict-fixed`: there every one has a sea (`partition_units` off),
-/// where the presets' chances are `faithful`'s.
-const FIXED_SEAS: [[[u16; 2]; 2]; 4] = [
-    [[2_100, 4_100], [2_800, 5_300]],
-    [[3_400, 6_300], [3_200, 6_400]],
-    [[2_900, 5_800], [3_600, 6_900]],
-    [[3_400, 6_000], [4_200, 6_900]],
-];
-
-/// The attempts at `case`'s map by the default preset, with [`FIXED_SEAS`] if `fixed_seas`, each a
-/// word of [`verdict`]'s.
-pub fn attempts(core: &Ruleset, part: &RmgRuleset, case: &Case, fixed_seas: bool) -> String {
+/// The attempts at `case`'s map by the default preset, each a word of [`verdict`]'s.
+pub fn attempts(core: &Ruleset, part: &RmgRuleset, case: &Case) -> String {
     let mut settings = case.settings();
-    let mut objectives = preset(&settings);
-    if fixed_seas {
-        let [least, most] = FIXED_SEAS[case.size][usize::from(settings.two_levels)];
-        (objectives.sea_chance, objectives.sea_least) = (10_000, least);
-        objectives.sea[0] = most;
-    }
-    settings.generator = Generator::Objective(objectives);
+    settings.generator = Generator::Objective(preset(core, &settings));
     let words: Vec<String> = match generate(core, part, &settings, case.seed, &mut NoTrace) {
         Ok(map) => {
             let kept = map.finished.expect("an objective map's");

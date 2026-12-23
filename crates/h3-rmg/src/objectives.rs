@@ -2,11 +2,13 @@
 //! the objective one with its resolved configuration ([`Objectives`]: each objective of
 //! [`LayoutObjective::ALL`] with a weight and an optional bound, the sea's targets, the gates' room,
 //! the work, the tries, the attempts, how the finished map's balance is judged, the look's limit),
-//! which a [`Preset`] gives for a map's size and the caller may override; the cost a layout is judged
+//! which a [`Preset`] gives for a map's size and rules and the caller may override; the cost a layout is judged
 //! by, and what a generation reports of the one it kept ([`LayoutReport`]).
 
 use alloc::string::String;
 use alloc::vec::Vec;
+
+use h3_content::{Quirks, RMG_PARTITION_UNITS};
 
 use crate::attempts::MAX_ATTEMPTS;
 use crate::balance::Fairness;
@@ -263,7 +265,7 @@ impl LayoutReport {
 }
 
 /// A named configuration, pack data (`packs/<pack>/rmg-presets.toml`, ADR-0032 point 7): what
-/// [`Preset::objectives`] resolves for a map's size.
+/// [`Preset::objectives`] resolves for a map's size and rules.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Preset {
     /// Its key, `pack:name`.
@@ -272,10 +274,9 @@ pub struct Preset {
     pub weights: [u16; AIMS],
     /// The bounds.
     pub bounds: [Option<u16>; AIMS],
-    /// The chance of a sea with normal water per map size, S to XL, on one level and on two.
-    pub sea_chance: [[u16; 2]; 4],
-    /// The least and the greatest target of such a sea, likewise.
-    pub sea: [[[u16; 2]; 2]; 4],
+    /// The seas with normal water by rules with [`RMG_PARTITION_UNITS`] off, then on: with it the
+    /// original leaves many maps dry, without it none (E30 decision 25).
+    pub seas: [NormalSeas; 2],
     /// The sea's target with islands.
     pub islands: u16,
     /// The gates' room.
@@ -294,16 +295,28 @@ pub struct Preset {
     pub look: Option<u16>,
 }
 
+/// The seas of a preset's maps with normal water by one set of rules: per map size, S to XL, on one level
+/// and on two.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NormalSeas {
+    /// The chance of one ([`Objectives::sea_chance`]).
+    pub chance: [[u16; 2]; 4],
+    /// Its least and its greatest target.
+    pub share: [[[u16; 2]; 2]; 4],
+}
+
 impl Preset {
-    /// The preset resolved for a map of `size` with one level or two, the template left to the
-    /// draw; the caller may then override any value.
-    pub const fn objectives(&self, size: MapSize, two_levels: bool) -> Objectives {
-        let [sea_least, sea_most] = self.sea[size as usize][two_levels as usize];
+    /// The preset resolved for a map of `size` with one level or two by the rules of `quirks`, the
+    /// template left to the draw; the caller may then override any value.
+    // rule: RMG-AIM-012
+    pub const fn objectives(&self, quirks: Quirks, size: MapSize, two_levels: bool) -> Objectives {
+        let seas = &self.seas[quirks.is_enabled(RMG_PARTITION_UNITS) as usize];
+        let [sea_least, sea_most] = seas.share[size as usize][two_levels as usize];
         Objectives {
             template: None,
             weights: self.weights,
             bounds: self.bounds,
-            sea_chance: self.sea_chance[size as usize][two_levels as usize],
+            sea_chance: seas.chance[size as usize][two_levels as usize],
             sea_least,
             sea: [sea_most, self.islands],
             gate_room: self.gate_room,

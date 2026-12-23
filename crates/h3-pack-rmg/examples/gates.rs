@@ -106,7 +106,7 @@ fn key(case: &Case, seed: u32) -> String {
 /// scores.
 fn row(core: &Ruleset, part: &RmgRuleset, preset: &Preset, case: &Case, seed: u32) -> String {
     let mut settings = case.settings();
-    let mut objectives = preset.objectives(settings.size, settings.two_levels);
+    let mut objectives = preset.objectives(core.quirks(), settings.size, settings.two_levels);
     objectives.attempts = ATTEMPTS;
     objectives.look = Some(0);
     objectives.fairness.bounds = [Some(0); AIMS];

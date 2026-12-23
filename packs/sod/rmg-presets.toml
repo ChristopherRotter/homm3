@@ -19,22 +19,31 @@ look = 1000
 # layout leaves them (E30 decision 16; what it wins and costs: docs/epics/E30-log-borders.md).
 gate_room = 60
 
-# Level 0's share of water in ten-thousandths; with islands the original's mean (E30 decision 13). With
-# normal water the original makes two kinds of maps, next to dry ones and ones with a sea, and how many
-# and how much of one goes by the size: nine of ten small maps are dry, four to five of ten larger ones.
-# So a map is meant to have a sea by the chance, on one level and on two, else to be dry, and draws how
-# much from `normal`, the least and the greatest (decision 23). The chance is the original's share of maps
-# with a sea by ours with room for one; the range is about its seas' middle eight of ten
-# (docs/epics/E30-log-kinds.md, "The seas by map size").
+# Level 0's share of water in ten-thousandths; with islands the original's mean (E30 decision 13).
 [preset.sea]
 islands = 5000
-chance = { small = [3600, 1600], medium = [6000, 7100], large = [8400, 6300], extra_large = [7400, 6400] }
 
-[preset.sea.normal]
-small = [[300, 1500], [500, 4500]]
-medium = [[2500, 5700], [2500, 5700]]
-large = [[2700, 5900], [2700, 5900]]
-extra_large = [[3300, 6500], [3300, 6500]]
+# With normal water a map is meant to have a sea by the chance, on one level and on two, else to be dry,
+# and draws how much from `share`, the least and the greatest: as the original's maps by the same rules
+# (E30 decisions 23 and 25). What decides is one flag, quirk.rmg.partition_units, not the profile.
+#
+# On (base:faithful): the original makes two kinds of maps, next to dry ones and ones with a sea, and how
+# many and how much of one goes by the size: nine of ten small maps are dry, four to five of ten larger
+# ones. The chance is the original's share of maps with a sea by ours with room for one; the range is about
+# its seas' middle eight of ten (docs/epics/E30-log-kinds.md, "The seas by map size").
+[preset.sea.normal.partition_units_on]
+small = { chance = [3600, 1600], share = [[300, 1500], [500, 4500]] }
+medium = { chance = [6000, 7100], share = [[2500, 5700], [2500, 5700]] }
+large = { chance = [8400, 6300], share = [[2700, 5900], [2700, 5900]] }
+extra_large = { chance = [7400, 6400], share = [[3300, 6500], [3300, 6500]] }
+
+# Off (base:strict-fixed): every map of the original's has a sea, their middle eight of ten
+# (docs/epics/E30-log-kinds.md, "The seas by the rules").
+[preset.sea.normal.partition_units_off]
+small = { chance = [10000, 10000], share = [[2100, 4100], [2800, 5300]] }
+medium = { chance = [10000, 10000], share = [[3400, 6300], [3200, 6400]] }
+large = { chance = [10000, 10000], share = [[2900, 5800], [3600, 6900]] }
+extra_large = { chance = [10000, 10000], share = [[3400, 6000], [4200, 6900]] }
 
 # An attempt's site pairs, on one level and on two (E30 T2e, docs/epics/E30-log.md):
 # over the maps of a size a whole run takes at most twice what the original's took before step 13's

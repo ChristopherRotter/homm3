@@ -1,5 +1,6 @@
 use std::path::{Path, PathBuf};
 
+use h3_content::{Quirks, RMG_PARTITION_UNITS};
 use h3_game::DEFAULT_DIFFICULTY;
 use h3_rmg::{
     BalanceObjective, GenerateError, LayoutObjective, LookPlace, LookScore, LookStatistic,
@@ -404,7 +405,9 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
         .map(|(core, presets)| (core.as_str(), *presets));
     let known = h3_pack_rmg::presets(&packs).unwrap();
     let preset = known.iter().find(|p| p.key == h3_pack_rmg::DEFAULT_PRESET);
-    let objectives = preset.unwrap().objectives(MapSize::Small, false);
+    // By the rules of the profile, `base:faithful`: a sea in four small maps of ten.
+    let faithful = Quirks::default().with(RMG_PARTITION_UNITS, true);
+    let objectives = preset.unwrap().objectives(faithful, MapSize::Small, false);
     assert_eq!(map.settings.generator, Generator::Objective(objectives));
     let text = objective::options_line(&objectives);
     assert_eq!(format!("objectives: {}\n", line(&map, "objectives")), text);
@@ -413,6 +416,14 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
         "{text}"
     );
     assert_eq!(again(&map, &dir), map);
+    // By the other's a sea on every map, and the options printed are these.
+    let args = ["--preset", "sod:default", "--profile", "base:strict-fixed"];
+    let fixed = generated(&s1_2p_with(&dir, &args)).unwrap();
+    let text = line(&fixed, "objectives");
+    assert!(
+        text.contains(" --sea 2100-4100,5000 --gate-room 60 --work "),
+        "{text}"
+    );
     // The report: every objective on a line, one level's `levels` without a score.
     let report = map.report.as_ref().unwrap();
     assert!(line(&map, "layout").starts_with(&format!(
@@ -634,7 +645,7 @@ fn a_finished_map_is_reported_for_a_player() {
         balance: Some(balance),
     };
     let preset = h3_pack_rmg::presets(&h3_pack_rmg::ORIGINAL_PRESETS).unwrap();
-    let mut o = preset[0].objectives(MapSize::Small, false);
+    let mut o = preset[0].objectives(Quirks::default(), MapSize::Small, false);
     o.fairness = fairness;
     assert_eq!(
         finished::report_text(&o, &report),
@@ -772,15 +783,14 @@ fn values_by_hand_and_a_named_template_are_taken() {
         packs: strings(&["synthetic"]),
         ..options(&args).unwrap()
     };
-    let part = compile(&GenerateOptions {
+    let (core, part) = compile(&GenerateOptions {
         packs: strings(&["base", "ab", "sod"]),
         ..options.clone()
     })
-    .unwrap()
-    .1;
+    .unwrap();
     let asked = ObjectiveOptions::parse(&args).unwrap().unwrap();
     let settings = map.settings;
-    let o = asked.resolve(&options, &part, &settings).unwrap();
+    let o = asked.resolve(&options, (&core, &part), &settings).unwrap();
     assert_eq!(
         objective::options_line(&o),
         "objectives: --weight teleports=3,size=5 --sea 7:1-3,2 --gate-room 7 --work 1000 --tries 2 --attempts 3\n"
@@ -804,7 +814,7 @@ fn values_by_hand_and_a_named_template_are_taken() {
         let args = ["--template", asked, "--work", "0", "--tries", "1"];
         let args = Args::parse(&strings(&args)).unwrap();
         let named = ObjectiveOptions::parse(&args).unwrap().unwrap();
-        let o = named.resolve(&super::options(&args).unwrap(), &part, &settings);
+        let o = named.resolve(&super::options(&args).unwrap(), (&core, &part), &settings);
         assert_eq!(o.unwrap().template, Some(index), "{asked}");
     }
     std::fs::remove_dir_all(&dir).unwrap();
