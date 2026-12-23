@@ -5164,8 +5164,9 @@ the right button; the original's one loop ends each at the left button's press: 
 
 **A press let go over another item (item 28).** Neither acts. The status line of the hero screen then names
 the item the mouse is over (`press-over-another`: Tight let go over Tactics); ours kept the pressed
-button's, made so. The same rule holds for its click (`tactics-off`), why the original looks again there is
-not found in its code (no capture of the mouse is set or let go, `input_post_mouse_move` 0x4ECC00 has no such caller).
+button's, made so. The same rule holds for its click (`tactics-off`). Why the original looks again there
+E24 M7 T9 read (design-m7 §7.89): the game takes the mouse's capture at each button down and lets it go at
+each up (`input_mouse_message` 0x4EC290, `ReleaseCapture` 0x4EC359), and Windows then gives it a move.
 The meeting's line, a stack's press let go over a slot and an artifact's over a place were the same.
 
 **Were the same (item 28), each recorded:** bad morale's and bad luck's boxes and the bad morale's hint

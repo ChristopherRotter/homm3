@@ -45,21 +45,21 @@ use h3_kernel::handle::Handle;
 
 use crate::wire::WireU64;
 use crate::wire::game::{
-    Adventure, AdventureReveal, AltarItem, AltarStack, AltarWindow, Amount, ArmyStack, ArmyTold,
-    Artifact, ArtifactSale, Boat, Bonuses, Choice, ChoiceKind, Conditions, CreatureCount, Decision,
-    Defeat, DefeatReason, DetailsTold, EndReason, EndTown, Formation, GameObservation, GameResult,
-    GameReveal, Garrison, GarrisonHero, GarrisonStack, Goal, GoalKind, Guards, GuardsSeen,
-    GuildHero, GuildPart, GuildPlayer, GuildRanking, GuildRow, Handicap, HeroDetails, HeroFacts,
-    HeroInfo, HeroLook, HeroLooks, HeroQuickView, HillFortRow, HillFortState, HillFortWindow, Hire,
-    HireCreature, HireSeen, HireTarget, HiredPart, Known, KnownObject as WireKnownObject, LevelUp,
-    ListedName, Loss, LossKind, LostView, Lot, MapGarrison, MapHero, MarketScreen, MarketSeen,
-    MarketWindow, MeetingPart, Monster, Month, ObeliskCount, Object, ObjectRef, Offer, OfferKind,
-    OfferLevels, OwnLook, OwnMapHero, Patrol, Pictures, Player, PlayerKind, Pos, PrimarySkill,
-    QuestLogEntry, QuestMission, QuestMonster, QuickFacts, ResourceChange, ResourceLot,
-    RevealedArea, RevealedView, Reward, SaleLots, Score, SkillLevel, SlotState, StackFacts,
-    StartBonus, StockEntry, Summoned, TavernHero, TavernHeroHead, TavernPart, ThievesGuild, Tile,
-    Town, TownBuildings, TownOwnerFacts, Trade, TradeLot, TypeLook, UniversitySeen,
-    UniversityVisit, Victory, VisitBonus, Week,
+    Adventure, AdventureReveal, AllyHero, AllySeen, AltarItem, AltarStack, AltarWindow, Amount,
+    ArmyStack, ArmyTold, Artifact, ArtifactSale, Boat, Bonuses, Choice, ChoiceKind, Conditions,
+    CreatureCount, Decision, Defeat, DefeatReason, DetailsTold, EndReason, EndTown, Formation,
+    GameObservation, GameResult, GameReveal, Garrison, GarrisonHero, GarrisonStack, Goal, GoalKind,
+    Guards, GuardsSeen, GuildHero, GuildPart, GuildPlayer, GuildRanking, GuildRow, Handicap,
+    HeroDetails, HeroFacts, HeroInfo, HeroLook, HeroLooks, HeroQuickView, HillFortRow,
+    HillFortState, HillFortWindow, Hire, HireCreature, HireSeen, HireTarget, HiredPart, Known,
+    KnownObject as WireKnownObject, LevelUp, ListedName, Loss, LossKind, LostView, Lot,
+    MapGarrison, MapHero, MarketScreen, MarketSeen, MarketWindow, MeetingPart, Monster, Month,
+    ObeliskCount, Object, ObjectRef, Offer, OfferKind, OfferLevels, OwnLook, OwnMapHero, Patrol,
+    Pictures, Player, PlayerKind, Pos, PrimarySkill, QuestLogEntry, QuestMission, QuestMonster,
+    QuickFacts, ResourceChange, ResourceLot, RevealedArea, RevealedView, Reward, SaleLots, Score,
+    SkillLevel, SlotState, StackFacts, StartBonus, StockEntry, Summoned, TavernHero,
+    TavernHeroHead, TavernPart, ThievesGuild, Tile, Town, TownBuildings, TownOwnerFacts, Trade,
+    TradeLot, TypeLook, UniversitySeen, UniversityVisit, Victory, VisitBonus, Week,
 };
 
 mod command;
@@ -1233,20 +1233,21 @@ fn hero_facts(f: &EngineFacts) -> HeroFacts {
             .iter()
             .filter_map(super::morale_luck)
             .collect(),
-        stacks: f
-            .stacks
-            .iter()
-            .map(|s| StackFacts {
-                slot: s.slot,
-                attack: s.attack,
-                defense: s.defense,
-                damage: s.damage,
-                health: s.health,
-                speed: s.speed,
-                morale: s.morale,
-                luck: s.luck,
-            })
-            .collect(),
+        stacks: f.stacks.iter().map(stack_facts).collect(),
+    }
+}
+
+/// A stack's facts on the wire (protocol v108).
+const fn stack_facts(s: &h3_game::StackFacts) -> StackFacts {
+    StackFacts {
+        slot: s.slot,
+        attack: s.attack,
+        defense: s.defense,
+        damage: s.damage,
+        health: s.health,
+        speed: s.speed,
+        morale: s.morale,
+        luck: s.luck,
     }
 }
 
@@ -1317,6 +1318,52 @@ fn hero_details(d: &EngineDetails) -> HeroDetails {
         backpack: backpack.iter().copied().map(artifact).collect(),
         spells: spells.iter().map(|&s| s.raw()).collect(),
         mana: *mana,
+    }
+}
+
+/// An ally's hero at a town on the wire ([`AllyHero`], v165; E24 M7 T9, TWN-VEW-009): the engine's
+/// [`h3_game::AllyHeroView`], a garrison hero's details but what its hero screen does not show (the
+/// levels last offered, the base primary skills, the spells).
+pub(super) fn ally_hero(view: &h3_game::AllyHeroView) -> AllyHero {
+    AllyHero {
+        hero: view.id.raw(),
+        hero_type: view.hero_type.raw(),
+        army: view.army.iter().copied().map(army_stack).collect(),
+        seen: match &view.seen {
+            h3_game::AllySeen::Visitor { stacks, book } => AllySeen::Visitor {
+                stacks: stacks.iter().map(stack_facts).collect(),
+                book: *book,
+            },
+            h3_game::AllySeen::Held {
+                details,
+                facts,
+                alliance,
+                formation,
+                tactics,
+            } => {
+                let HeroDetails {
+                    level,
+                    experience,
+                    skills,
+                    worn,
+                    backpack,
+                    mana,
+                    ..
+                } = hero_details(details);
+                AllySeen::Held {
+                    level,
+                    experience,
+                    skills,
+                    worn,
+                    backpack,
+                    mana,
+                    facts: hero_facts(facts),
+                    alliance: *alliance,
+                    formation: formation_of(*formation),
+                    tactics: *tactics,
+                }
+            }
+        },
     }
 }
 

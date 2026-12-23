@@ -203,7 +203,9 @@ fn record_of<'r>(
 }
 
 /// The garrison hero and the visitor (the viewer's hero on its entrance on `map`) of the town
-/// `town` in `seen`, by id ([`super::played::heroes`]).
+/// `town` in `seen`, by id ([`super::played::heroes`]); an ally's human's hero's boxes in a hot seat
+/// are in no event of the viewer's.
+// stub: MCL-STUB-219 (a turn start's town event's visit by a hot seat's ally's hero: no box)
 fn town_heroes(seen: &GameObservation, map: &MapArt, town: u16) -> [Option<u16>; 2] {
     let listed = Listed {
         town,
@@ -213,5 +215,5 @@ fn town_heroes(seen: &GameObservation, map: &MapArt, town: u16) -> [Option<u16>;
             .and_then(|t| entrance(map, t)),
         frame: 0,
     };
-    heroes(seen, &listed)
+    heroes(seen, &listed, &[])
 }

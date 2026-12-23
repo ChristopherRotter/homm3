@@ -8,10 +8,12 @@
 //!   until then; the town's screen from the load at 150, faded in (¼, ½, whole at 250), the
 //!   faction's music asked for there ([`Dialog::music`]). The inputs before 250 dropped (the
 //!   original's load holds the procedure and flushes the input).
-//! - **The inputs:** the window's left button's press on the town list's arrows, a slot or the
-//!   resource bar the model's press; any other press taken at its release as a click (Exit, Split,
-//!   a bar's slot: the original acts there at the release); a press while an OK box shows its
-//!   OK (Enter); the keys Up, Down, Space, Enter and Escape. The right button only over the fort's
+//! - **The inputs** (E24 M7 T9, design-m7 §7.89): the window's left button's press and release the
+//!   model's as they come: a button goes down under the mouse, up as it leaves and clicks at a
+//!   release over it (the arrows, Split, Exit, the windows' and the boxes', whose places the host
+//!   lays out, [`Hosted::box_laid`]); anything else acts at the press (`town_screen_proc`'s
+//!   0x200/12); a press beside an OK box's button nothing; the keys Up, Down, Space, Enter and
+//!   Escape. The right button only over the fort's
 //!   window and the guild (E24 M7 T5d2: a row's hire, a spell's held box), since E24 M7 T6d4 on
 //!   the bars (below) and since E24 M7 T8 (R4-4) wherever the town screen holds its own box
 //!   (`Screen::right_own`: a building's description box or dwelling's popup, the hall's and the
@@ -97,9 +99,9 @@
 //!   quick view at [`QUICK_AT`], on a stack its creature dialog with the town (no buttons), each
 //!   closed by the release. The modal creature dialog offers the engine's Upgrade (the town
 //!   screen's answer's, `creature::upgrade`: E24 M7 R6), its question's Yes sending `TownCommand::Upgrade` through the session (the bars and
-//!   the resource bar after it the view's); its creature steps at its idle ticks; a disabled
-//!   Upgrade (on another player's turn its Dismiss too, *provisional*) stays drawn after its close
-//!   to the town's next frame step ([`remnant`]). On another player's turn the hero screen gated
+//!   the resource bar after it the view's); its creature steps at its idle ticks; an
+//!   Upgrade disabled for its price stays drawn after its close to the town's next frame step
+//!   ([`remnant`]). On another player's turn the hero screen gated
 //!   as M8's, the creature dialog's Upgrade and Dismiss disabled; a kept message drops them all.
 //! - **The visit's level-ups** (E24 M7 T6d4 part b, design-m7 §7.55; the model's and the
 //!   replay's since T6d3): each hero's level-ups after its boxes, from the engine's events of the
@@ -143,12 +145,11 @@ use h3_map_view::split::{self, Shared};
 use h3_map_view::status::StatusArt;
 use h3_map_view::tables::ViewArt;
 use h3_map_view::town::build::Record;
-use h3_map_view::town::hover::{self, Under};
-use h3_map_view::town::panel::{self, LIST_SLOTS, TownLayout, id};
+use h3_map_view::town::panel::{self, TownLayout};
 use h3_map_view::town::played::{self, Listed};
 use h3_map_view::town::sequence::{self, Input, Key, Opening, Picture, Screen, Timed, Town, Visit};
 use h3_map_view::town::sequence::{Ask, Heroes};
-use h3_map_view::town::sequence::{Given as Window, HallKit, Shows, WindowKit};
+use h3_map_view::town::sequence::{Given as Window, HallKit, WindowKit};
 use h3_map_view::town::shown::TownShown;
 use h3_map_view::town::transformer::{self, Step};
 use h3_map_view::town::visit::{Visited, VisitedTown};
@@ -160,7 +161,7 @@ use h3_protocol::wire::game::{
 use h3_render::Bugs;
 use h3_render::screen::Screen as Pixels;
 use h3_sdl::{Event, Key as SdlKey};
-use h3_ui::edit::{ESCAPE, RETURN, Scan};
+use h3_ui::edit::{BACKSPACE, ESCAPE, RETURN, Scan};
 use h3_ui::message;
 use h3_ui::shipyard::Open as ShipyardOpen;
 use h3_ui::split::Answer as SplitAnswer;
@@ -192,8 +193,6 @@ const MAP_QUARTER: u32 = 100;
 const CLOSE_HALF: u32 = 50;
 const CLOSE_QUARTER: u32 = 100;
 const CLOSE_END: u32 = 150;
-/// The resource bar's items the town screen's press takes (amounts, the date, the areas).
-const BAR_ITEMS: core::ops::RangeInclusive<u16> = 1001..=1015;
 
 /// Why a screen ends whose viewer's towns are no more those it opened with (E24 M8 T9, R4-2; for
 /// play's report).
@@ -291,6 +290,9 @@ impl Facts {
         colour: u8,
     ) -> Result<Self, String> {
         let creatures = Creatures::new(sources.rules);
+        // An ally's heroes at the towns as the towns' answers tell them (E24 M7 T9).
+        let told = played::with_allies(view, sources.screens);
+        let view = &*told;
         let played = played::Sources {
             rules: sources.rules,
             art: sources.tables,
@@ -354,7 +356,7 @@ impl Facts {
         let kingdom = town_layout
             .kingdom_bar
             .draws(&kingdom, &town_layout.player_palette);
-        let heroes = played::heroes(view, &list[place]);
+        let heroes = played::heroes(view, &list[place], sources.screens);
         Ok(Self {
             list,
             listed,
@@ -631,7 +633,7 @@ pub(crate) struct Bars {
     /// The town.
     pub town: u16,
     /// Its garrison hero and its visitor (the viewer's, or an ally's on the viewer's own town's:
-    /// E24 M7 T8, R3-3), by id.
+    /// E24 M7 T8, R3-3; since E24 M7 T9 an ally's in its own garrison), by id.
     pub heroes: [Option<u16>; 2],
 }
 
@@ -641,7 +643,7 @@ impl Bars {
         let listed = facts.list.get(place)?;
         Some(Self {
             town: listed.town,
-            heroes: played::heroes(view, listed),
+            heroes: played::heroes(view, listed, &facts.screens),
         })
     }
 
@@ -676,6 +678,16 @@ impl Bars {
             Bar::Upper => Some(self.heroes[0].map_or(Whose::Garrison(town), in_town)),
             Bar::Lower => self.heroes[1].map(in_town),
         }
+    }
+
+    /// The colour of the owner of the hero of `bar` in `view` (E24 M7 T9: a garrison hero's its
+    /// town's owner), none without one.
+    fn colour(self, bar: Bar, view: &GameObservation) -> Option<u8> {
+        let hero = self.heroes[usize::from(bar == Bar::Lower)]?;
+        let on = view.adventure.heroes.iter().find(|h| h.id == hero);
+        let town = || view.towns.iter().find(|t| t.town == self.town)?.owner;
+        let owner = on.map(|h| h.owner).or_else(town)?;
+        Some(view.players.get(usize::from(owner))?.colour)
     }
 
     /// The held quick view of the hero of `bar` (E24 M7 T6d3, design-m7 §7.52:
@@ -861,11 +873,14 @@ impl Bars {
                 let upgrade = (modal.then_some(offers))
                     .and_then(|offers| creature_dialog::upgrade(view, (at, army), offers));
                 let offered = (dismiss, upgrade.as_ref().map(|u| u.enabled));
+                // In its hero's owner's colours (`creature_dialog_create` 0x5F3CE6), an ally's its
+                // own (E24 M7 T9); a garrison's without a hero the viewer's.
+                let colours = self.colour(bar, view).unwrap_or(player);
                 let open = creature_dialog::open(
                     sources,
                     view,
                     (at, modal, offered),
-                    (&layout.stats, army::CREATURE_AT, player, sizes),
+                    (&layout.stats, army::CREATURE_AT, colours, sizes),
                     question,
                     memory,
                 );
@@ -1166,10 +1181,16 @@ impl Over {
                 pressed => either(pressed, creature(open.release())),
             },
             (Child::Creature(open), Input::Press(point)) => creature(open.press(point)),
-            (Child::Creature(open), Input::RightPress(point)) => (open.describe(point))
-                .map_or(Done::Nothing, |(text, picture)| {
-                    Done::Described(text, picture)
-                }),
+            // The mouse's move to the press's point first, its item's hover (E24 M7 T9: recorded,
+            // `rampart-luck`: the default cursor's frame 1 and the status line after the box).
+            (Child::Creature(open), Input::RightPress(point)) => {
+                let moved = open.hover(memory, point);
+                match open.describe(point) {
+                    Some((text, picture)) => Done::Described(text, picture),
+                    None if moved => Done::Changed,
+                    None => Done::Nothing,
+                }
+            }
             (Child::Creature(open), Input::RightRelease(_)) => creature(open.right_release()),
             // A held creature dialog at its release (E24 M7 T6a3: a creature type's over the
             // Transformer; T6d3: a bar's stack's).
@@ -1431,12 +1452,12 @@ pub(crate) fn step_creature(over: &mut Over, steps: &mut Steps) {
 }
 
 /// What the creature dialog `over` the screen leaves on it at its close (E24 M7 T6d3, design-m7
-/// §7.53, *provisional*: recorded, `castle-upgrade` at 2210, gone at the town's step at 2300): its
+/// §7.53: recorded, `castle-upgrade` at 2210, gone at the town's step at 2300): its
 /// Upgrade disabled (`creature_dialog` 0x4C6C50 disables it before the dialog shows, so its draw
 /// is in the screen the dialog saved under it and restores) drawn in the colours of `players`;
-/// since T6d4 (design-m7 §7.54, *provisional*, the agent's: not recorded) its Dismiss too, which
-/// only another player's turn disables (`creature_dialog_run` 0x5F4806, as the Upgrade there);
-/// nothing for another window or with neither disabled.
+/// since T9 (design-m7 §7.97) for its price alone: another player's turn disables it and the
+/// Dismiss (`creature_dialog_run` 0x5F4806) without a draw ([`creature::Open::poor`]). Nothing for
+/// another window.
 pub(crate) fn remnant(over: &Over, players: &str) -> Vec<Draw> {
     let Over::Child(child) = over else {
         return Vec::new();
@@ -1446,8 +1467,7 @@ pub(crate) fn remnant(over: &Over, players: &str) -> Vec<Draw> {
     };
     let message = &open.modal.open.message;
     let items: Vec<Item> = (message.dialog.items.iter())
-        .filter(|item| matches!(item.id(), stats::UPGRADE | stats::DISMISS))
-        .filter(|item| message.shown.state(item.id()).disabled)
+        .filter(|item| open.poor() && item.id() == stats::UPGRADE)
         .cloned()
         .collect();
     if items.is_empty() {
@@ -1508,7 +1528,7 @@ pub(crate) struct Hosted<'f, 's> {
     /// (E24 M7 T6d4, design-m7 §7.54: its idle tick's, the replay's).
     creature: Option<(Steps, u32)>,
     /// What a closed creature dialog left on the screen and the frames' deadline it stays to (E24
-    /// M7 T6d4: a disabled Upgrade or Dismiss, [`remnant`]).
+    /// M7 T6d4: an Upgrade disabled for its price, [`remnant`]).
     remains: Option<(Vec<Draw>, u32)>,
     /// A portrait's hero screen over the screen (E24 M7 T6d4, design-m7 §7.54: M6's, no Dismiss),
     /// and the one laid out for the click that asked it.
@@ -1567,13 +1587,12 @@ pub(crate) struct Hosted<'f, 's> {
     track: Option<String>,
     /// The heroes the screen put on the map, by their ids (E24 M7 T8c: [`Self::placed`]).
     placed: Vec<u16>,
-    /// A left press the model takes at the release (a click).
-    press: Option<[i32; 2]>,
     /// The mouse as the window's events left it (E24 M7 T5d2: the right button's point).
     mouse: [i32; 2],
-    /// The key a press on a question's button gave (E24 M7 T5d1: Yes Enter, No Escape) and the
-    /// button, its release's over it (E24 M7 T8, R3-4).
-    asked: Option<(Key, u16)>,
+    /// The mouse's, the buttons' and the keys' events that came during a switch or a build's show,
+    /// in order, each with the mouse then (E24 M7 T9, design-m7 §7.89: the game's input queue,
+    /// taken as it ends).
+    queued: VecDeque<(Event, [i32; 2])>,
     /// The model's close's millisecond, then the host's close.
     end: Option<u32>,
     closed: bool,
@@ -1608,6 +1627,9 @@ pub(crate) struct Fixed<'f> {
     /// The video archives the town's Tavern's clip is looked up in (E24 M7 T6e2,
     /// `crate::tavern::archives_of`).
     pub videos: &'f [std::path::PathBuf],
+    /// How long a build's sample ([`sequence::BUILD_SAMPLE`]) plays, in ms (E24 M7 T9: its show
+    /// waits for its end), 0 without sound.
+    pub build_ms: u32,
 }
 
 impl<'f> Fixed<'f> {
@@ -1675,6 +1697,7 @@ impl<'f, 's> Hosted<'f, 's> {
             .wrapping_mul(2_654_435_761)
             | 1;
         screen.seed(seed);
+        screen.sample_lasts(fixed.build_ms);
         if fixed.waiting {
             screen.wait();
         }
@@ -1700,9 +1723,10 @@ impl<'f, 's> Hosted<'f, 's> {
                     ..VisitedTown::of(view, town, &levels::here(s))
                 }
             });
+        let lent = levels::lent(s, facts.heroes);
         let visiting = levels::visiting(
             events,
-            (facts.heroes, place),
+            (facts.heroes, place, &lent),
             (view.as_ref(), s.rules()),
             kit.texts,
         );
@@ -1757,9 +1781,8 @@ impl<'f, 's> Hosted<'f, 's> {
             music: None,
             track: None,
             placed: Vec::new(),
-            press: None,
             mouse: pointer,
-            asked: None,
+            queued: VecDeque::new(),
             end: None,
             closed: false,
             lines,
@@ -1783,7 +1806,7 @@ impl<'f, 's> Hosted<'f, 's> {
         // The hall's click held for its offer (E24 M8 T5a) played again first, its hall asking
         // the offer again; a click or a key since drops it (the screen went on without it).
         if let Some(held) = self.held.take() {
-            if input.is_some_and(|i| !matches!(i, Input::Pointer(_))) {
+            if input.is_some_and(|i| !matches!(i, Input::Pointer(_) | Input::Release(_))) {
                 self.lines.push(format!(
                     "at {t} ms: the hall's click dropped before its offer came"
                 ));
@@ -1823,6 +1846,9 @@ impl<'f, 's> Hosted<'f, 's> {
             }
             if !self.answer(at, given, now) {
                 input = None;
+                // A button's click refused (a purchase's, a build's): the button up all the same
+                // (E24 M7 T9).
+                self.screen.let_go(at);
             }
         }
         if let Some(input) = input
@@ -2004,8 +2030,9 @@ impl<'f, 's> Hosted<'f, 's> {
         let laid = match (self.levels.pop_front(), self.s.view()) {
             (Some(level), Some(view)) => {
                 let names = (&view, &self.fixed.map.hero_names);
-                levels::Shown::lay(&mut self.kit, names, &level, self.fixed.colour)
-                    .map(|shown| (level, shown))
+                // An ally's human's (E24 M7 T9) in its own colours, as the original's.
+                let colour = level.lent.unwrap_or(self.fixed.colour);
+                levels::Shown::lay(&mut self.kit, names, &level, colour).map(|shown| (level, shown))
             }
             (None, _) => Err("no level-up left".to_owned()),
             (Some(_), None) => Err("the session gives no view".to_owned()),
@@ -2064,9 +2091,12 @@ impl<'f, 's> Hosted<'f, 's> {
                     ));
                     let events = self.s.last_events();
                     let rules = self.s.rules();
-                    self.s.view().map_or_else(Vec::new, |view| {
-                        levels::levels_of(&events, level.hero, (&view, rules), true)
-                    })
+                    match self.s.lent(level.hero) {
+                        Some(lent) => levels::lent_levels(&lent, level.hero, rules, true),
+                        None => self.s.view().map_or_else(Vec::new, |view| {
+                            levels::levels_of(&events, level.hero, (&view, rules), true)
+                        }),
+                    }
                 }
                 Ok(Some(why)) => {
                     self.lines
@@ -2203,7 +2233,12 @@ impl<'f, 's> Hosted<'f, 's> {
             waiting: self.fixed.waiting,
             keys: self.fixed.keys,
         };
-        match HeroScreen::open(&*self.s, fixed, hero) {
+        // An ally's (E24 M7 T9, design-m7 §7.93): what the town's answer tells of it.
+        let ally = self.facts.screens.iter().find_map(|(town, screen)| {
+            let ally = screen.allies.iter().find(|a| a.hero == hero)?;
+            Some((*town, ally.clone()))
+        });
+        match HeroScreen::open_told(&*self.s, fixed, hero, ally) {
             Ok(mut screen) => {
                 self.lines
                     .extend((screen.report().into_iter()).map(|l| format!("at {at} ms: {l}")));
@@ -2262,7 +2297,8 @@ impl<'f, 's> Hosted<'f, 's> {
 
     /// The Shipyard's boat dialog of the town shown laid out at the model's `at` (E24 M7 T6e1,
     /// design-m7 §7.65: [`shipyard`] with the town's faction, the viewer's treasury from the view
-    /// and the turn); one that does not lay out told (the window closed at once).
+    /// and whether the town is read alone, [`Screen::reads`]: Build disabled then); one that does
+    /// not lay out told (the window closed at once).
     fn shipyard_open(&mut self, at: u32) {
         let place = self.shown();
         let town = self.facts.list.get(place).map(|l| l.town);
@@ -2277,7 +2313,7 @@ impl<'f, 's> Hosted<'f, 's> {
                     .ok_or("the town is not in the view")?;
                 let (treasury, _) = kingdom_bar(&view, self.s.rules());
                 let price = h3_map_view::shipyard::town_price(self.s.rules());
-                let given = (&treasury, price, self.fixed.waiting);
+                let given = (&treasury, price, self.screen.reads());
                 shipyard(&mut self.kit, (faction, town), given, self.fixed.colour)
             });
         match laid {
@@ -2522,7 +2558,8 @@ impl<'f, 's> Hosted<'f, 's> {
 
     /// The town shown's tavern dialog laid out at the model's `at` and the host's `now` (E24 M7
     /// T6e2, design-m7 §7.71): M6's `tavern_play::Tavern` at the town's place (its visitor's
-    /// refusal, on another player's turn no rumour and Recruit disabled), its rumour asked of the
+    /// refusal, on another player's turn no rumour and Recruit disabled, in an ally's town no hero
+    /// visits Recruit disabled: `MCL-STUB-85`), its rumour asked of the
     /// session (it opens once the answer came, the screen's window meanwhile shown without it).
     fn tavern_open(&mut self, at: u32, now: u64) {
         let place = self.shown();
@@ -2530,6 +2567,8 @@ impl<'f, 's> Hosted<'f, 's> {
         let visitor = (self.s.view())
             .and_then(|view| Bars::of(&view, self.facts, place))
             .is_some_and(|bars| bars.heroes[1].is_some());
+        // stub: MCL-STUB-85 (the original's hires in an ally's town: MCL-Q180)
+        let ally = self.of_ally(place) && !visitor;
         let fixed = tavern_play::Fixed {
             layout: self.fixed.layout,
             town: &self.fixed.town.1,
@@ -2545,6 +2584,7 @@ impl<'f, 's> Hosted<'f, 's> {
             place: Place::Town {
                 visitor,
                 waiting: self.fixed.waiting,
+                ally,
             },
         };
         let mut tavern = Tavern::new(fixed);
@@ -2695,9 +2735,10 @@ impl<'f, 's> Hosted<'f, 's> {
         let visited = (view.as_ref()).map_or_else(VisitedTown::default, |view| {
             VisitedTown::of(view, town, &levels::here(self.s))
         });
+        let lent = levels::lent(&*self.s, heroes);
         let visiting = levels::visiting(
             &events,
-            (heroes, visited),
+            (heroes, visited, &lent),
             (view.as_ref(), self.s.rules()),
             self.kit.texts,
         );
@@ -2746,7 +2787,9 @@ impl<'f, 's> Hosted<'f, 's> {
     /// The hire of the original id `building` in the town shown, at the model's `at` and the host's
     /// `now` (E24 M7 T5d2): `TownCommand::Recruit` through the session (one the engine refuses:
     /// the other buildings of its creature line and step by the record's roles, `played::recruiting`,
-    /// since E24 M7 T8), M6's recruit dialog laid out from the view for the window the click opens;
+    /// since E24 M7 T8), M6's recruit dialog laid out from the view for the window the click opens
+    /// (an ally's town's read-only, no `Recruit` sent: `recruit_dialog_init_town` 0x5515C8 sets its
+    /// +0x4C for a town not the current player's);
     /// a refusal or a dialog that does not lay out told (the window closed at once), an open hire
     /// then closed.
     fn hire_open(&mut self, at: u32, building: u8, now: u64) {
@@ -2765,8 +2808,8 @@ impl<'f, 's> Hosted<'f, 's> {
             || vec![building],
             |f| played::recruiting(self.s.rules(), f, building),
         );
-        if self.fixed.waiting {
-            self.hire_waiting(at, (town, &buildings), now);
+        if self.fixed.waiting || self.of_ally(place) {
+            self.hire_read(at, (town, &buildings), now);
             return;
         }
         let mut taken = false;
@@ -2832,12 +2875,18 @@ impl<'f, 's> Hosted<'f, 's> {
         }
     }
 
+    /// Whether the town at `place` of the facts' list is another player's, an ally's.
+    fn of_ally(&self, place: usize) -> bool {
+        self.facts.towns.get(place).is_some_and(|town| town.ally)
+    }
+
     /// The hire of the first of the original ids `buildings` that sells (`played::recruiting`'s) in
-    /// `town` on another player's turn, at the model's `at` and the host's `now` (E24 M8 T5b2c3b,
-    /// design-m8 §8.27): no `Recruit` sent (a server refuses it off the player's turn), M6's
-    /// recruit dialog laid out read-only from the view's hire (`played::hire`); a hire that does
-    /// not read or lay out told (the window closed at once).
-    fn hire_waiting(&mut self, at: u32, (town, buildings): (u16, &[u8]), now: u64) {
+    /// `town` on another player's turn (E24 M8 T5b2c3b, design-m8 §8.27) or in an ally's town
+    /// (MCL-Q195, §8.57), at the model's `at` and the host's `now`: no `Recruit` sent (the engine
+    /// refuses it off the player's turn and in a town not its own), M6's recruit dialog laid out
+    /// read-only from the view's hire (`played::hire`); a hire that does not read or lay out told
+    /// (the window closed at once).
+    fn hire_read(&mut self, at: u32, (town, buildings): (u16, &[u8]), now: u64) {
         let hire = self
             .s
             .view()
@@ -2856,7 +2905,12 @@ impl<'f, 's> Hosted<'f, 's> {
         match opened {
             Ok(hire) => {
                 self.lines.push(format!(
-                    "at {at} ms: the recruit dialog opened on another's turn"
+                    "at {at} ms: the recruit dialog opened {}",
+                    if self.fixed.waiting {
+                        "on another's turn"
+                    } else {
+                        "in an ally's town"
+                    }
                 ));
                 self.pending_hire = Some(hire);
             }
@@ -2906,8 +2960,6 @@ impl<'f, 's> Hosted<'f, 's> {
         self.levels.clear();
         self.level_up = None;
         self.held = None;
-        self.press = None;
-        self.asked = None;
         self.bar_after_box = None;
         self.last = None;
         self.screen.cancel();
@@ -3028,6 +3080,9 @@ impl<'f, 's> Hosted<'f, 's> {
                 .push(format!("at {at} ms: {ask:?}: the session gives no view"));
             return false;
         };
+        // An ally's hero there as the town's answer tells it (E24 M7 T9, design-m7 §7.93): the bars'
+        // dialogs show it as an own one.
+        let view = played::with_allies(&view, &self.facts.screens);
         let Some(bars) = Bars::of(&view, self.facts, place) else {
             self.lines
                 .push(format!("at {at} ms: {ask:?}: the town is not in the list"));
@@ -3199,8 +3254,11 @@ impl<'f, 's> Hosted<'f, 's> {
             .view()
             .ok_or_else(|| "the session gives no view".to_owned())
             .and_then(|view| {
-                let heroes = played::heroes(&view, listed);
-                played::guild(&view, (town, heroes), self.s.rules(), self.fixed.colour)
+                // Whether an ally's visitor is offered the book, the town's answer (E24 M7 T9).
+                let screens = &self.facts.screens[..];
+                let heroes = played::heroes(&view, listed, screens);
+                let asked = (town, heroes, screens);
+                played::guild(&view, asked, self.s.rules(), self.fixed.colour)
             });
         match facts {
             Ok((facts, book)) => {
@@ -3228,7 +3286,7 @@ impl<'f, 's> Hosted<'f, 's> {
             .view()
             .ok_or_else(|| "the session gives no view".to_owned())
             .and_then(|view| {
-                let [_, visitor] = played::heroes(&view, listed);
+                let [_, visitor] = played::heroes(&view, listed, &[]);
                 let sources = (self.s.rules(), self.fixed.battle);
                 played::smith(&view, (town, visitor, building), sources, self.fixed.colour)
             })
@@ -3371,7 +3429,7 @@ impl<'f, 's> Hosted<'f, 's> {
         };
         let town = listed.town;
         let buyer = self.s.view().and_then(|view| {
-            let [garrison, visitor] = played::heroes(&view, listed);
+            let [garrison, visitor] = played::heroes(&view, listed, &[]);
             visitor.or(garrison)
         });
         let known = |s: &dyn Session| {
@@ -3465,9 +3523,10 @@ impl<'f, 's> Hosted<'f, 's> {
         let heroes = (view.as_ref())
             .and_then(|view| Bars::of(view, self.facts, place))
             .map_or([None, None], |bars| bars.heroes);
+        let lent = levels::lent(&*self.s, heroes);
         let visiting = levels::visiting(
             &events,
-            (heroes, visited),
+            (heroes, visited, &lent),
             (view.as_ref(), self.s.rules()),
             self.kit.texts,
         );
@@ -3625,11 +3684,12 @@ impl<'f, 's> Hosted<'f, 's> {
     }
 
     /// Whether the viewer's towns are not those the screen opened with (E24 M8 T9, R4-2: one lost
-    /// to another player under a waiting screen): its places name others then.
+    /// to another player under a waiting screen): its places name others then. An ally's town it
+    /// opened with lost to another team too (MCL-Q195): the view tells nothing more of it.
     fn list_moved(&self) -> bool {
-        let own = &self.facts.list[..self.facts.listed];
+        let (own, outside) = self.facts.list.split_at(self.facts.listed);
         let same = |now: Vec<u16>| own.iter().map(|l| l.town).eq(now);
-        !self.s.towns().is_none_or(same)
+        !self.s.towns().is_none_or(same) || !outside.iter().all(|l| self.s.tells(l.town))
     }
 
     /// The facts of the town at `place` from the session's view as it is with the town screen's
@@ -3667,8 +3727,8 @@ impl<'f, 's> Hosted<'f, 's> {
     /// the panel's picture and the list as the load drew them (`TownShown::keep_panel`: a build's
     /// `town_screen_refresh` leaves them, E24 M7 T4c2, and nothing after it draws them again,
     /// `town_garrison_click`'s end redrawing the bars alone, §7.22), until the next load, a
-    /// switch's (E24 M7 T8, R3-5; *provisional*, M7's review list: no recording has a change after
-    /// a build).
+    /// switch's (E24 M7 T8, R3-5; read, `town_screen_load` 0x5C69FA the item's one writer: T9,
+    /// design-m7 §7.97).
     fn facts_after(&mut self, at: u32, place: usize) -> Result<Facts, String> {
         let mut facts = self.facts_now(at, place)?;
         if let (Some(now), Some(before)) = (facts.towns.get_mut(place), self.facts.towns.get(place))
@@ -3823,6 +3883,12 @@ impl<'f, 's> Hosted<'f, 's> {
         (self.facts.visitor(self.shown())).or_else(|| self.jumped_at())
     }
 
+    /// Whether that selection is a Castle Gate's alone (E24 M7 T9, design-m7 §7.98:
+    /// `TownAfter::unshown`): no visitor in the town shown last.
+    pub fn sent_alone(&self) -> bool {
+        self.facts.visitor(self.shown()).is_none() && self.jumped_at().is_some()
+    }
+
     /// The place of the town the panel shows (E24 M7 T6e4: after a Castle Gate's jump not the
     /// list's own, whose frame stays on the town left).
     fn shown(&self) -> usize {
@@ -3914,8 +3980,8 @@ impl<'f, 's> Hosted<'f, 's> {
         })
     }
 
-    /// The model's input of the window's event at the model's `t`, the press kept for its release.
-    fn input_of(&mut self, event: Event, t: u32) -> Option<Input> {
+    /// The model's input of the window's event.
+    fn input_of(&mut self, event: Event) -> Option<Input> {
         let boxed = self.screen.popup.as_ref().is_some_and(|p| !p.held);
         if let Event::Pointer(Some((x, y))) | Event::Click { at: (x, y), .. } = event {
             self.mouse = [x, y];
@@ -3926,7 +3992,7 @@ impl<'f, 's> Hosted<'f, 's> {
             return Some(Input::RightRelease(self.mouse));
         }
         // A window over the screen takes the button's press and release as they come (E24 M7 T3b:
-        // the split dialog's bar is dragged); its edits take no typing here (*provisional*).
+        // the split dialog's bar is dragged; its edits' typing: [`Self::split_typed`]).
         let child = self.over.is_some() || self.level_up.is_some();
         match event {
             Event::Pointer(Some((x, y))) => Some(Input::Pointer([x, y])),
@@ -3935,91 +4001,21 @@ impl<'f, 's> Hosted<'f, 's> {
             } else {
                 Input::Release([x, y])
             }),
-            // A question's buttons (E24 M7 T5d1, the spell book's offer): Yes its Enter, No its
-            // Escape, a press elsewhere nothing (the model takes the question's keys alone); the
-            // release acts over the button pressed alone (E24 M7 T8, R3-4: as
-            // `h3_ui::input::Buttons::release`), elsewhere it goes up without its action.
-            Event::Click { down: true, at } if boxed && self.question() => {
-                self.asked = match self.question_button([at.0, at.1]) {
-                    Some(button @ message::YES) => Some((Key::Return, button)),
-                    Some(button @ message::NO) => Some((Key::Escape, button)),
-                    _ => None,
-                };
-                self.asked.map(|(key, _)| Input::KeyDown(key))
+            // The left button as it comes (E24 M7 T9, design-m7 §7.89): the model's buttons down
+            // under it, up as it leaves them, a click at a release over one; anything else at the
+            // press (a building of the view, a bar's slot, a hall's), a box's OK, Yes and No alone
+            // over it.
+            Event::Click { down, at: (x, y) } => Some(if down {
+                Input::Press([x, y])
+            } else {
+                Input::Release([x, y])
+            }),
+            // Under a button the mouse holds its own loop: the right press dropped, its release
+            // the button's.
+            Event::Key(SdlKey::RightButton) if self.screen.held.is_some() => None,
+            Event::KeyUp(SdlKey::RightButton) if self.screen.held.is_some() => {
+                Some(Input::RightRelease(self.mouse))
             }
-            Event::Click {
-                down: false,
-                at: (x, y),
-            } if boxed && self.question() => {
-                let (key, button) = self.asked.take()?;
-                if self.question_button([x, y]) == Some(button) {
-                    return Some(Input::KeyUp(key));
-                }
-                let at = t.max(self.screen.now());
-                if let Err(why) = self.screen.play(&[], at) {
-                    self.lines.push(why.to_string());
-                }
-                self.screen.offer_released(at);
-                self.lines.push(format!(
-                    "at {at} ms: the question's button released away from it"
-                ));
-                None
-            }
-            Event::Click { down: true, .. } if boxed => Some(Input::KeyDown(Key::Return)),
-            Event::Click { down: false, .. } if boxed => Some(Input::KeyUp(Key::Return)),
-            // The hall's kingdom bar's box shows at the press (E24 M7's leftovers, design-m7
-            // §7.82), its release the box's.
-            Event::Click {
-                down: true,
-                at: (x, y),
-            } if self.screen.hall_bar_at([x, y]) => Some(Input::Press([x, y])),
-            // The hall, a build's show (E24 M7 T4d1), the fort's window and the guild (T5d1) take
-            // every press at its release.
-            Event::Click {
-                down: true,
-                at: (x, y),
-            } if self.screen.hall_open().is_some()
-                || self.screen.showing()
-                || self.screen.window_open().is_some() =>
-            {
-                // A button there down now: its press sample (E24 M7 T8b), its click the release's.
-                self.screen.down([x, y]);
-                self.press = Some([x, y]);
-                None
-            }
-            Event::Click {
-                down: true,
-                at: (x, y),
-            } => {
-                let pressed = match hover::under(
-                    &self.facts.panel,
-                    &self.kit.layout.resource_bar,
-                    self.facts.listed,
-                    [x, y],
-                ) {
-                    Under::Item(id::UP | id::DOWN) => true,
-                    Under::Item(item) => {
-                        (id::SLOTS..id::SLOTS + LIST_SLOTS).contains(&item)
-                            || BAR_ITEMS.contains(&item)
-                    }
-                    _ => false,
-                };
-                if pressed {
-                    Some(Input::Press([x, y]))
-                } else {
-                    // Exit or Split down now: its press sample (E24 M7 T8b).
-                    self.screen.down([x, y]);
-                    self.press = Some([x, y]);
-                    None
-                }
-            }
-            Event::Click {
-                down: false,
-                at: (x, y),
-            } => match self.press.take() {
-                Some(_) => Some(Input::Click([x, y])),
-                None => self.screen.pressed.map(|_| Input::Release([x, y])),
-            },
             // The right button over the fort's window or the guild (E24 M7 T5d2: a fort's row's
             // press opens its hire as a left one, `fort-right`; a spell's held box), its release;
             // the town screen's own right presses (its held boxes) not taken in play.
@@ -4077,11 +4073,6 @@ impl<'f, 's> Hosted<'f, 's> {
             )
     }
 
-    /// Whether the box over the screen is a question (E24 M7 T5d1: the spell book's offer).
-    fn question(&self) -> bool {
-        (self.screen.popup.as_ref()).is_some_and(|p| matches!(p.shows, Shows::Ask { .. }))
-    }
-
     /// The panel's town picture of the town shown and its list slot's, as its newest facts hold
     /// them (a test's).
     #[cfg(test)]
@@ -4109,23 +4100,32 @@ impl<'f, 's> Hosted<'f, 's> {
         self.bar_after_box.is_some()
     }
 
-    /// The question's button at `point` (a test's: E24 M7 T8, R3-4).
-    #[cfg(test)]
-    pub(crate) fn question_at(&mut self, point: [i32; 2]) -> Option<u16> {
-        self.question_button(point)
+    /// The buttons of the box over the screen given to the model where it asks them (E24 M7 T9:
+    /// `Screen::give_box`), laid out over the facts of the town shown; one that does not lay out
+    /// told, its keys left.
+    fn box_laid(&mut self) {
+        if !self.screen.box_asked() {
+            return;
+        }
+        let shown = &self.facts.towns[self.shown()];
+        let buttons = match self.kit.popup_buttons(&self.screen, shown) {
+            Ok(buttons) => buttons,
+            Err(why) => {
+                self.lines.push(format!("the box's buttons: {why}"));
+                Vec::new()
+            }
+        };
+        self.screen.give_box(buttons);
     }
 
-    /// The question's button at `point` (its Yes or No), none elsewhere or where its box does not
-    /// lay out (told).
-    fn question_button(&mut self, point: [i32; 2]) -> Option<u16> {
+    /// The buttons of the box over the screen (a test's: E24 M7 T9), its place given first.
+    #[cfg(test)]
+    pub(crate) fn box_buttons(&mut self) -> Vec<sequence::BoxButton> {
+        self.box_laid();
         let shown = &self.facts.towns[self.shown()];
-        match self.kit.popup_button(&self.screen, shown, point) {
-            Ok(button) => button,
-            Err(why) => {
-                self.lines.push(format!("the question's box: {why}"));
-                None
-            }
-        }
+        self.kit
+            .popup_buttons(&self.screen, shown)
+            .unwrap_or_default()
     }
 
     /// The draws a closed creature dialog left on the screen, their count (a test's).
@@ -4170,18 +4170,87 @@ impl<'f, 's> Hosted<'f, 's> {
             self.market_input(t, input, now);
             return;
         }
+        if self.end.is_none() && self.split_typed(t, *input, now) {
+            return;
+        }
         let Given::Event(event, _) = *input else {
             return;
         };
-        // The load's inputs flushed, a switch's and the closing's dropped (§7.9).
-        if t < sequence::SHOWN || self.screen.switching() || self.end.is_some() {
+        // The load's inputs flushed, the closing's dropped (§7.9).
+        if t < sequence::SHOWN || self.end.is_some() {
             if let Event::Pointer(Some((x, y))) = event {
                 self.play(t.max(1), Some(Input::Pointer([x, y])), now);
             }
             return;
         }
-        if let Some(given) = self.input_of(event, t) {
+        // During a switch or a build's show the cursor alone, every message after its end (E24 M7
+        // T9), in order.
+        if self.screen.holds() || !self.queued.is_empty() {
+            self.play(t, None, now);
+            self.screen.mouse_now(self.mouse);
+            self.queued.push_back((event, self.mouse));
+            self.unqueue(t, now);
+            return;
+        }
+        self.event(event, t, now);
+    }
+
+    /// `input` typed at the model's `t` into the split dialog over the screen (E24 M7 T9, design-m7
+    /// §7.103: `split_dialog` 0x449E90's edits, as over M6's dialogs): a character or Backspace.
+    /// Whether it was the dialog's.
+    fn split_typed(&mut self, t: u32, input: Given, now: u64) -> bool {
+        let Some(Over::Child(child)) = self.over.as_mut() else {
+            return false;
+        };
+        let Child::Split(open) = child.as_mut() else {
+            return false;
+        };
+        let answer = match input {
+            Given::Typed(c) => open.dialog.typed(c),
+            Given::Event(Event::Key(SdlKey::BackSpace), _) => {
+                open.dialog.key(Scan::plain(BACKSPACE), "BackSpace")
+            }
+            _ => return false,
+        };
+        self.play(t, None, now);
+        if answer != SplitAnswer::Nothing {
+            self.screen.window_changed(self.screen.now());
+        }
+        true
+    }
+
+    /// The window's `event` at the model's `t`, the box over the screen laid out first.
+    fn event(&mut self, event: Event, t: u32, now: u64) {
+        self.box_laid();
+        if let Some(given) = self.input_of(event) {
             self.play(t, Some(given), now);
+        }
+    }
+
+    /// What waited for the end of a switch or a show ([`Self::queued`]) given to the screen at `t`
+    /// once it ended, up to the next one; a dialog that started since drops the rest
+    /// (`modal_loop`'s `input_flush` 0x6025E0), as the screen's end does.
+    fn unqueue(&mut self, t: u32, now: u64) {
+        while !self.queued.is_empty() && !self.screen.holds() {
+            if self.end.is_some() || self.screen.covered() {
+                self.queued.clear();
+                return;
+            }
+            match self.queued.pop_front() {
+                // A move takes no millisecond of its own: many wait.
+                Some((Event::Pointer(_), mouse)) => {
+                    if let Err(why) = self.screen.late(Input::Pointer(mouse)) {
+                        self.lines.push(why.to_string());
+                    }
+                }
+                Some((event, mouse)) => {
+                    let at = core::mem::replace(&mut self.mouse, mouse);
+                    self.event(event, t, now);
+                    self.mouse = at;
+                    self.screen.mouse_now(at);
+                }
+                None => {}
+            }
         }
     }
 
@@ -4259,6 +4328,7 @@ impl Dialog for Hosted<'_, '_> {
             self.poll_screen(t);
         }
         self.play(t, None, now);
+        self.unqueue(t, now);
         // The tavern dialog's pass (E24 M7 T6e2): its rumour and guild asked again, its clip's
         // frame followed.
         if self.end.is_none() && self.tavern.is_some() {
@@ -4347,8 +4417,10 @@ impl Dialog for Hosted<'_, '_> {
     }
 
     fn types(&self) -> bool {
+        let split = |over: &Over| matches!(over, Over::Child(c) if matches!(**c, Child::Split(_)));
         self.hire.as_ref().is_some_and(Recruit::types)
             || self.hero.as_ref().is_some_and(HeroScreen::types)
+            || self.over.as_ref().is_some_and(split)
     }
 
     fn waits(&self) -> bool {
@@ -4432,6 +4504,10 @@ impl Dialog for Hosted<'_, '_> {
     fn sounds(&mut self) -> Vec<String> {
         self.hear();
         core::mem::take(&mut self.heard)
+    }
+
+    fn ended(&mut self) -> Vec<String> {
+        self.screen.ended()
     }
 
     fn report(&mut self) -> Vec<String> {

@@ -17,8 +17,7 @@
 # garrison hero in the hero screen's list),
 # "the harness's written treasury" (Red's `resources` no difficulty's start: the engine begins at
 # its own), "the visitor's random starting army" (a visitor given no army carries the game's random
-# one: the original's draw is not the engine's), "MCL-Q38's list order" (play's list is not the
-# original's: the kept place opens another town). The played run fails on a sequence not exact
+# one: the original's draw is not the engine's). The played run fails on a sequence not exact
 # without the key, and on one exact with it. `engine_seed` (E24 M7's leftovers, design-m7 §7.83):
 # the engine game's seed with `--engine`, one whose heroes' level seeds give the recorded
 # level-ups' draws (searched from 1 upward).
@@ -576,7 +575,7 @@ situation = "castle-hall"
 town = [20, 20]
 ms = 1600
 why = "The hall opened by a click on the City Hall (12), the Tavern's slot hovered, closed by Exit's click; opened again, closed by Escape: the town screen refreshed each time."
-engine = "MCL-Q38's list order"
+engine = "the harness's written treasury"
 inputs = [
     { at = 400, click = [108, 255] },
     { at = 600, pointer = [497, 72] },
@@ -592,7 +591,7 @@ situation = "castle-hall"
 town = [20, 20]
 ms = 1500
 why = "The Tavern's dialog from its slot, Build's and Cancel's hovers, Cancel (the hall again), Enter (Exit's key: the town screen)."
-engine = "MCL-Q38's list order"
+engine = "the harness's written treasury"
 inputs = [
     { at = 400, click = [108, 255] },
     { at = 600, click = [497, 72] },
@@ -610,7 +609,7 @@ town = [20, 20]
 ms = 2500
 every = [[900, 2400]]
 why = "The Tavern built: Build pressed, the hall closed, the Tavern dissolved in (8 x 66 ms), its outline flashed (7 x 100 ms, Town Outlines on), the screen refreshed."
-engine = "MCL-Q38's list order"
+engine = "the harness's written treasury"
 inputs = [
     { at = 400, click = [108, 255] },
     { at = 700, click = [497, 72] },
@@ -625,7 +624,7 @@ ms = 2500
 outlines = 0
 every = [[900, 2400]]
 why = "hall-build with Town Outlines off: the dissolve, the flash's steps without an outline."
-engine = "MCL-Q38's list order"
+engine = "the harness's written treasury"
 inputs = [
     { at = 400, click = [108, 255] },
     { at = 700, click = [497, 72] },
@@ -1551,4 +1550,351 @@ inputs = [
     { at = 400, click = [258, 215] },
     { at = 700, keydown = "Return" },
     { at = 750, keyup = "Return" },
+]
+
+# Buttons the mouse holds (E24 M7 T9; design-m7 §7.89): a DEF button down at the press, up as the
+# mouse leaves it, down again as it comes back, its click at a release over it alone
+# (`def_button_message` 0x456338 to 0x456451); what a press does at once (a building of the view, a
+# bar's slot, a hall's slot, the Transformer's) done with the button still down.
+[[sequence]]
+id = "hold-list"
+situation = "list-five"
+town = [18, 18]
+ms = 1650
+why = "The list's up arrow held off, on, off, released off (nothing); an amount's OK box: a press beside its OK nothing, its OK held off, on, off, released off (nothing), then clicked (the box gone, the mouse elsewhere); Exit held off, on, off, released off, then clicked."
+inputs = [
+    { at = 400, press = [768, 422] },
+    { at = 450, pointer = [700, 300] },
+    { at = 500, pointer = [768, 424] },
+    { at = 550, pointer = [700, 300] },
+    { at = 600, release = [700, 300] },
+    { at = 650, press = [65, 587] },
+    { at = 700, release = [65, 587] },
+    { at = 750, press = [300, 100] },
+    { at = 800, release = [300, 100] },
+    { at = 850, press = [400, 350] },
+    { at = 900, pointer = [300, 100] },
+    { at = 950, pointer = [400, 350] },
+    { at = 1000, pointer = [300, 100] },
+    { at = 1050, release = [300, 100] },
+    { at = 1100, press = [400, 350] },
+    { at = 1150, release = [400, 350] },
+    { at = 1250, press = [768, 559] },
+    { at = 1300, pointer = [700, 300] },
+    { at = 1350, pointer = [768, 559] },
+    { at = 1400, pointer = [700, 300] },
+    { at = 1450, release = [700, 300] },
+    { at = 1500, press = [768, 559] },
+    { at = 1550, release = [768, 559] },
+]
+
+[[sequence]]
+id = "hold-split"
+situation = "castle-heroes"
+town = [20, 20]
+ms = 1200
+why = "The garrison hero's first stack pressed (selected at the press), released; Split held off, on, off, released off (no mode), then clicked (the split mode)."
+inputs = [
+    { at = 400, press = [334, 419] },
+    { at = 500, release = [334, 419] },
+    { at = 600, press = [768, 397] },
+    { at = 650, pointer = [700, 300] },
+    { at = 700, pointer = [768, 397] },
+    { at = 750, pointer = [700, 300] },
+    { at = 800, release = [700, 300] },
+    { at = 900, press = [768, 397] },
+    { at = 950, release = [768, 397] },
+    { at = 1100, pointer = [233, 470] },
+]
+
+[[sequence]]
+id = "hold-hall"
+situation = "castle-hall"
+town = [20, 20]
+ms = 1650
+why = "The hall's building pressed (the hall at the press), the Tavern's slot pressed (its dialog at the press); Cancel held off, on, off, released off; Build held off, released off; Cancel clicked; the hall's Exit held off, on, off, released off, then clicked."
+engine = "the harness's written treasury"
+inputs = [
+    { at = 400, press = [108, 255] },
+    { at = 450, release = [108, 255] },
+    { at = 550, press = [497, 72] },
+    { at = 600, release = [497, 72] },
+    { at = 700, press = [524, 501] },
+    { at = 750, pointer = [300, 300] },
+    { at = 800, pointer = [524, 501] },
+    { at = 850, pointer = [300, 300] },
+    { at = 900, release = [300, 300] },
+    { at = 950, press = [279, 501] },
+    { at = 1000, pointer = [300, 300] },
+    { at = 1050, release = [300, 300] },
+    { at = 1100, press = [524, 501] },
+    { at = 1150, release = [524, 501] },
+    { at = 1250, press = [772, 576] },
+    { at = 1300, pointer = [300, 300] },
+    { at = 1350, pointer = [772, 576] },
+    { at = 1400, pointer = [300, 300] },
+    { at = 1450, release = [300, 300] },
+    { at = 1500, press = [772, 576] },
+    { at = 1550, release = [772, 576] },
+]
+
+[[sequence]]
+id = "hold-smith"
+situation = "castle-smith"
+town = [20, 20]
+seed = 1
+ms = 1350
+why = "The Blacksmith pressed (its dialog at the press); Buy held off, on, off, released off (nothing bought), the dialog's clock held over three of its steps; Cancel held off, on, released on it (the dialog gone)."
+engine = "the visitor's random starting army"
+inputs = [
+    { at = 400, press = [306, 316] },
+    { at = 450, release = [306, 316] },
+    { at = 600, press = [309, 433] },
+    { at = 650, pointer = [399, 231] },
+    { at = 700, pointer = [309, 433] },
+    { at = 750, pointer = [399, 231] },
+    { at = 950, release = [399, 231] },
+    { at = 1050, press = [491, 433] },
+    { at = 1100, pointer = [399, 231] },
+    { at = 1150, pointer = [491, 433] },
+    { at = 1200, release = [491, 433] },
+]
+
+[[sequence]]
+id = "hold-transformer"
+situation = "necropolis-transformer"
+town = [20, 20]
+seed = 1
+ms = 1650
+why = "The Transformer pressed (its dialog at the press), a stack pressed (selected at the press); Move all held off, on, off, released off (nothing), then clicked; Convert held off, on, released on it; Cancel held off, on, released on it (the stacks back)."
+inputs = [
+    { at = 400, press = [292, 290] },
+    { at = 450, release = [292, 290] },
+    { at = 550, press = [174, 208] },
+    { at = 600, release = [174, 208] },
+    { at = 700, press = [278, 499] },
+    { at = 750, pointer = [174, 208] },
+    { at = 800, pointer = [278, 499] },
+    { at = 850, pointer = [174, 208] },
+    { at = 900, release = [174, 208] },
+    { at = 950, press = [278, 499] },
+    { at = 1000, release = [278, 499] },
+    { at = 1100, press = [401, 499] },
+    { at = 1150, pointer = [174, 208] },
+    { at = 1200, pointer = [401, 499] },
+    { at = 1250, release = [401, 499] },
+    { at = 1350, press = [524, 499] },
+    { at = 1400, pointer = [174, 208] },
+    { at = 1450, pointer = [524, 499] },
+    { at = 1500, release = [524, 499] },
+]
+
+[[sequence]]
+id = "hold-fort"
+situation = "castle-mixed"
+town = [20, 20]
+seed = 1
+ms = 1350
+generator = 203
+why = "The Fort pressed (its window at the press); its Exit held off, on, off, released off, the window's clock held over three of its steps, then clicked."
+inputs = [
+    { at = 400, press = [697, 128] },
+    { at = 450, release = [697, 128] },
+    { at = 600, press = [772, 576] },
+    { at = 650, pointer = [300, 300] },
+    { at = 700, pointer = [772, 576] },
+    { at = 750, pointer = [300, 300] },
+    { at = 1000, release = [300, 300] },
+    { at = 1100, press = [772, 576] },
+    { at = 1150, release = [772, 576] },
+]
+
+# What M7's review had never compared (E24 M7 T9; design-m7 §7.97, §7.100): the hall's held popup in
+# motion, its building's dialog's keys and a build's show with the mouse moved in it; the
+# Transformer's button held right and its modal type dialog; the town's morale and luck on the bars'
+# dialogs, the Hourglass; a key under a held list arrow, the mouse moved in a switch; a hired hero's
+# visit.
+[[sequence]]
+id = "build-keys"
+situation = "hall-build-stables"
+town = [20, 20]
+ms = 3500
+every = [[1600, 3300]]
+why = "The hall: a slot's popup held by the right button, the mouse moved onto another slot under it, the release; the building's dialog's Escape, then Enter (the Stables): both heroes' boxes, the mouse moved during the dissolve, its hover at the show's end."
+build_visit = [{ kind = "stables" }, { kind = "stables" }]
+inputs = [
+    { at = 400, click = [108, 282] },
+    { at = 700, rpress = [303, 280] },
+    { at = 800, pointer = [497, 280] },
+    { at = 900, rrelease = [497, 280] },
+    { at = 1000, click = [303, 280] },
+    { at = 1200, keydown = "Escape" },
+    { at = 1250, keyup = "Escape" },
+    { at = 1400, click = [303, 280] },
+    { at = 1600, keydown = "Return" },
+    { at = 1650, keyup = "Return" },
+    { at = 1800, keydown = "Return" },
+    { at = 1810, keyup = "Return" },
+    { at = 1950, keydown = "Return" },
+    { at = 1960, keyup = "Return" },
+    { at = 2200, pointer = [334, 419] },
+]
+
+[[sequence]]
+id = "transformer-right"
+situation = "necropolis-transformer"
+town = [20, 20]
+seed = 1
+ms = 1600
+why = "The Skeleton Transformer's Convert held right (its Help text), a stack selected and clicked again: its creature type's dialog modal, stepping, closed by Enter; Escape (no key of the Transformer's), Cancel."
+inputs = [
+    { at = 400, click = [292, 290] },
+    { at = 500, rpress = [401, 499] },
+    { at = 600, rrelease = [401, 499] },
+    { at = 700, click = [174, 208] },
+    { at = 800, click = [174, 208] },
+    { at = 1050, keydown = "Return" },
+    { at = 1100, keyup = "Return" },
+    { at = 1200, keydown = "Escape" },
+    { at = 1210, keyup = "Escape" },
+    { at = 1400, click = [524, 499] },
+]
+
+[[sequence]]
+id = "rampart-luck"
+situation = "rampart-luck"
+town = [20, 20]
+seed = 1
+ms = 2300
+why = "The town's own garrison's dialog with the Tavern and the Fountain of Fortune (morale and luck, each description held), then a stack selected and the visitor's held (the Hourglass of the Evil Hour: luck 0, the selection after the close), its own dialog's luck description."
+inputs = [
+    { at = 400, click = [334, 419] },
+    { at = 500, click = [334, 419] },
+    { at = 700, rpress = [217, 228] },
+    { at = 800, rrelease = [217, 228] },
+    { at = 900, rpress = [163, 228] },
+    { at = 1000, rrelease = [163, 228] },
+    { at = 1100, keydown = "Escape" },
+    { at = 1110, keyup = "Escape" },
+    { at = 1200, click = [458, 419] },
+    { at = 1300, rpress = [334, 515] },
+    { at = 1450, rrelease = [334, 515] },
+    { at = 1600, click = [458, 419] },
+    { at = 1700, keydown = "Escape" },
+    { at = 1710, keyup = "Escape" },
+    { at = 1800, click = [334, 515] },
+    { at = 1900, click = [334, 515] },
+    { at = 2000, rpress = [217, 228] },
+    { at = 2100, rrelease = [217, 228] },
+    { at = 2150, keydown = "Escape" },
+    { at = 2160, keyup = "Escape" },
+]
+
+[[sequence]]
+id = "list-arrow-switch"
+situation = "list-five"
+town = [18, 18]
+ms = 1300
+every = [[700, 1100]]
+why = "The up arrow held with the Up key pressed and released under it (no switch), its release; a slot clicked (a switch) with the mouse moved at its start and again after its load."
+inputs = [
+    { at = 400, press = [768, 422] },
+    { at = 450, keydown = "Up" },
+    { at = 500, keyup = "Up" },
+    { at = 600, release = [768, 422] },
+    { at = 700, click = [768, 446] },
+    { at = 730, pointer = [334, 419] },
+    { at = 900, pointer = [396, 515] },
+    { at = 1200, pointer = [233, 470] },
+]
+
+[[sequence]]
+id = "tavern-hire-visit"
+situation = "castle-tavern-visit"
+town = [20, 20]
+seed = 1
+tavern = true
+ms = 1700
+every = [[400, 1600]]
+why = "A hero hired in the town's Tavern with the Stables standing: the visit's box after the lower bar's dissolve, Enter: the refresh, the hover and the frame step after it."
+inputs = [
+    { at = 400, click = [28, 293] },
+    { at = 600, click = [522, 430] },
+    { at = 1200, keydown = "Return" },
+    { at = 1250, keyup = "Return" },
+    { at = 1500, pointer = [233, 470] },
+]
+
+# E24 M7 T9 (design-m7 §7.93, §7.94): an ally's hero on the bars of Red's town: a visitor's
+# portrait and stacks are only ever selected (`town_screen_hover` 0x5C7A83, 0x5C7B53), its quick
+# view and its stacks' dialogs held by the right button; a garrison hero's portrait opens its hero
+# screen (0x5C797E tests no owner); the guild's spell book offered to a visitor for Red's gold.
+[[sequence]]
+id = "ally-hero"
+situation = "castle-ally"
+town = [20, 20]
+seed = 1
+ms = 2300
+why = "The ally's visitor's portrait selected and clicked again (selected again: no hero screen), its stack clicked twice (no dialog), Red's empty garrison hovered; its quick view and a stack's dialog held."
+inputs = [
+    { at = 400, click = [270, 515] },
+    { at = 600, click = [270, 515] },
+    { at = 800, click = [334, 515] },
+    { at = 1000, click = [334, 515] },
+    { at = 1200, pointer = [334, 419] },
+    { at = 1400, rpress = [270, 515] },
+    { at = 1600, rrelease = [270, 515] },
+    { at = 1700, rpress = [334, 515] },
+    { at = 1900, rrelease = [334, 515] },
+    { at = 2000, pointer = [233, 470] },
+]
+
+[[sequence]]
+id = "ally-garrison"
+situation = "castle-ally-garrison"
+town = [20, 20]
+seed = 1
+ms = 2300
+why = "The upper portrait of another player's hero (Blue's, the harness's write into Red's town) selected and clicked again: its hero screen (Dismiss disabled, Red's own kingdom list, the crest Blue's), a stack held by the right button (Blue's colours), a skill's hover, Escape; its quick view held on the bars."
+engine = "the harness's written heroes"
+inputs = [
+    { at = 400, click = [270, 419] },
+    { at = 600, click = [270, 419] },
+    { at = 900, rpress = [108, 524] },
+    { at = 1100, rrelease = [108, 524] },
+    { at = 1200, pointer = [120, 290] },
+    { at = 1400, keydown = "Escape" },
+    { at = 1410, keyup = "Escape" },
+    { at = 1700, rpress = [270, 419] },
+    { at = 1900, rrelease = [270, 419] },
+    { at = 2100, pointer = [233, 470] },
+]
+
+[[sequence]]
+id = "garrison-hero-screen"
+situation = "castle-pair"
+town = [20, 20]
+seed = 1
+ms = 1300
+why = "Red's own garrison hero, gone in by play, so out of its kingdom's list (`hero-screen`'s is the harness's write, still listed): its hero screen from the upper portrait, no frame on the list's rows; Escape."
+inputs = [
+    { at = 400, click = [270, 419] },
+    { at = 600, click = [270, 419] },
+    { at = 1000, keydown = "Escape" },
+    { at = 1010, keyup = "Escape" },
+]
+
+[[sequence]]
+id = "ally-book"
+situation = "castle-ally"
+town = [20, 20]
+seed = 1
+ms = 1600
+why = "The ally's visitor (no spell book) at Red's guild: GENRLTXT 215 with the book's picture, Yes by Enter: the book bought for Red's gold (500), the window opened; Exit by Enter."
+inputs = [
+    { at = 400, click = [752, 172] },
+    { at = 700, keydown = "Return" },
+    { at = 750, keyup = "Return" },
+    { at = 1100, keydown = "Return" },
+    { at = 1150, keyup = "Return" },
 ]

@@ -248,7 +248,12 @@ fn facts(screen: &hero::Screen) -> Vec<String> {
     let p = screen.primary;
     vec![
         format!("hero {}", screen.hero),
-        format!("place {}", screen.place),
+        format!(
+            "place {}",
+            screen
+                .place
+                .map_or(-1, |p| i32::try_from(p).unwrap_or(i32::MAX))
+        ),
         format!("primary {} {} {} {}", p[0], p[1], p[2], p[3]),
         format!("morale {}", screen.morale),
         format!("luck {}", screen.luck),

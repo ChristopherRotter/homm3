@@ -276,10 +276,7 @@ fn a_monsters_join() {
     l.sound = Some(crate::sound::tests::sound(tiles));
     let (_, actions, _, _) = replying("ask-join");
     l.run(1060, &actions[&1060]).unwrap();
-    assert!(
-        l.take_cues()
-            .contains(&(1060, Cue::Effect("killfade.wav".into())))
-    );
+    assert!(l.take_cues().contains(&(1060, Cue::effect("killfade.wav"))));
     assert!(l.boxed.is_none());
     assert_eq!(l.answered, vec![0]);
     assert!(army(&l).contains(&Some(PEASANTS)) && !before.contains(&Some(PEASANTS)));
