@@ -1144,7 +1144,7 @@ fn an_allys_town_from_afar_shows_whole() {
     let counts: Vec<i32> = fort.rows.iter().filter_map(|row| row.count).collect();
     let told: Vec<i32> = (buildings.available.iter()).map(|&n| n.into()).collect();
     assert!(counts.iter().all(|n| told.contains(n)));
-    let (_, book) = played::guild(&o, (elmwood.town, [None, None]), rules(), 0).unwrap();
+    let (_, book) = played::guild(&o, (elmwood.town, [None, None], &[]), rules(), 0).unwrap();
     assert_eq!(book, None);
 }
 
