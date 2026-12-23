@@ -64,10 +64,10 @@ async fn refusal(running: &Running, (game, player): (u32, u8), token: Option<&st
 /// The colours the journal at `path` hands to the computer.
 fn handed(path: &Path) -> Vec<PlayerId> {
     let hands = |entry: GameEntry| match entry {
-        GameEntry::Command(Actor::System, h3_game::GameCommand::System(command)) => match command {
-            SystemCommand::HandOver { player } => Some(player),
-            _ => None,
-        },
+        GameEntry::Command(
+            Actor::System,
+            h3_game::GameCommand::System(SystemCommand::HandOver { player }),
+        ) => Some(player),
         _ => None,
     };
     let entries = journal::read(path).unwrap().entries;
