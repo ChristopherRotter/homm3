@@ -68,4 +68,5 @@ wait 1.5
 shot map-back
 quit
 # What play's report says of it (h3play.py's `expect`): each player's kind
-expect the Thieves' Guild opened at level 5: 4 columns, [Human, 
+# (the computers' drawn by the engine under play's seed, 0)
+expect the Thieves' Guild opened at level 5: 4 columns, [Human, Builder, Warrior, Explorer]

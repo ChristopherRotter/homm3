@@ -1985,4 +1985,9 @@ Item 13, the last of T9, on `map-client/e24-m7-t9-style` once E31's #1809 told t
 - **Compared:** no new recording, the kept stills hold all three words; the twelve are drawn from the
   engine's guild now instead of the original's kept one, each begun as a single game with a searched
   `engine_seed`. The first try told every computer Human: the import's seats, not the window's.
-- **Checked:** the tests and clippy of `h3-map-view` and `h3-map-client` (the guild's, the taverns', the hosted windows'); the drawn stills and the play game below.
+- **Checked:** the twelve stills exact by `h3map.py drawn`, ours' pixels as before; `tavern-hire`,
+  `ally-hero`, `ally-book` and the Mage Guild's `castle-ally` exact, as before; `town-thieves` as a
+  single game (`--humans 0`): Human, Builder, Warrior, Explorer, its report as expected; the tests and
+  clippy of `h3-map-view` and `h3-map-client` (the guild's, the taverns', the hosted windows'), the
+  harness's `ThievesStills`. Not run: the whole gates (the integrator's), M6's stepped dialogs drawn
+  again (`army::stepped` gives its events now, its callers but the guild's drop them).
