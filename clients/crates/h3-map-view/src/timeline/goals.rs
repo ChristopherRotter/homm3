@@ -59,6 +59,9 @@ impl Goals {
     }
 }
 
+/// No map's column, row or level.
+const OFF: u8 = u8::MAX;
+
 /// Where a path to a tile leads.
 pub(super) enum Led {
     /// No host: the recording's own paths.
@@ -97,14 +100,20 @@ impl Loop {
     }
 
     /// Whether the host answers ways.
-    fn routed(&self) -> bool {
+    pub(super) fn routed(&self) -> bool {
         self.host.as_ref().is_some_and(|h| h.routes)
+    }
+
+    /// The selected hero's stand, with a host.
+    fn stand_now(&self) -> Option<Stand> {
+        let host = self.host.as_ref();
+        host.zip(self.index).map(|(h, i)| self.stand_of(i, h))
     }
 
     /// The selected hero's destination.
     fn goal(&self) -> Option<Pos> {
-        let id = self.selected_id?;
-        self.goals.of.iter().find(|(h, _)| *h == id).map(|g| g.1)
+        let selected = |g: &&(u8, Pos)| Some(g.0) == self.selected_id;
+        self.goals.of.iter().find(selected).map(|g| g.1)
     }
 
     /// The selected hero's destination `to`, none.
@@ -119,13 +128,12 @@ impl Loop {
     /// The path of the selected hero to `to` as the host gives it, asked at `t` when it did not
     /// yet (`strongly`: before the mouse's tile).
     pub(super) fn led(&mut self, t: u32, to: Pos, strongly: bool) -> Led {
-        let reach = match self.hosted_reach(t) {
-            Reached::Unhosted => return Led::Unhosted,
-            Reached::Asked => return Led::Asked,
-            Reached::Given(reach) => reach,
-        };
-        let (Some(hero), Some(host)) = (self.hero, &self.host) else {
+        let reached = self.hosted_reach(t);
+        let (Some(hero), Some(stand)) = (self.hero, self.stand_now()) else {
             return Led::Unhosted;
+        };
+        let Reached::Given(reach) = reached else {
+            return Led::Asked;
         };
         if let Some(path) = today(&reach, hero.at, to) {
             return Led::Path(path);
@@ -133,7 +141,6 @@ impl Loop {
         if !self.routed() || to == hero.at {
             return Led::Nowhere;
         }
-        let stand = self.stand_of(self.index.unwrap_or_default(), host);
         match self.goals.ways.known(t, stand, to) {
             Some(way) => way
                 .and_then(|way| in_order(hero.at, &way.arrows))
@@ -282,8 +289,10 @@ impl Loop {
         mut steps: VecDeque<(Direction, Pos)>,
     ) -> VecDeque<(Direction, Pos)> {
         let host = self.host.as_ref().filter(|h| h.routes);
-        let stand = host.map(|h| self.stand_of(self.index.unwrap_or_default(), h));
-        let Some(reach) = host.zip(stand).and_then(|(h, stand)| h.reach(stand)) else {
+        let Some(reach) = host
+            .zip(self.stand_now())
+            .and_then(|(h, stand)| h.reach(stand))
+        else {
             return steps;
         };
         let key = |at: Pos| (i32::from(at.x), i32::from(at.y));
@@ -300,18 +309,13 @@ impl Loop {
     /// The selected hero's walk's visit's own change of its points and of the explored tiles kept
     /// for its end ([`Loop::settle`]).
     pub(super) fn owe(&mut self) {
-        let past = self
-            .moves
-            .as_ref()
-            .zip(self.walking)
-            .and_then(|(moves, (m, _))| {
-                let walk = moves.get(m)?;
-                let n = walk.tiles.len();
-                let points = walk.points.get(n).copied().flatten();
-                let tiles = walk.revealed.get(n).cloned().unwrap_or_default();
-                (points.is_some() || !tiles.is_empty()).then_some((points, tiles))
-            });
-        self.goals.owed = past;
+        let walk = (self.moves.as_ref().zip(self.walking)).and_then(|(all, (m, _))| all.get(m));
+        self.goals.owed = walk.and_then(|walk| {
+            let n = walk.tiles.len();
+            let points = walk.points.get(n).copied().flatten();
+            let tiles = walk.revealed.get(n).cloned().unwrap_or_default();
+            (points.is_some() || !tiles.is_empty()).then_some((points, tiles))
+        });
     }
 
     /// The visit's change shown, once its box closed (MCL-Q92 (a): every such place's `message_box`
@@ -359,12 +363,8 @@ impl Loop {
     /// The tile a click on `tile` may lead to: on the map, and with the host's ways one the mouse
     /// shows a path's cursor over (0x40A979: the search run for it reached it).
     pub(super) fn walkable(&self, tile: [i32; 3]) -> Option<Pos> {
-        let byte = |v: i32| u8::try_from(v).ok();
-        let to = Pos {
-            x: byte(tile[0])?,
-            y: byte(tile[1])?,
-            z: byte(tile[2])?,
-        };
+        let [x, y, z] = tile.map(|v| u8::try_from(v).unwrap_or(OFF));
+        let on = ![x, y, z].contains(&OFF);
         let shut = |hover: &Arc<Hover>| {
             hover
                 .cursor_in(tile, self.selection(), Some(0), false)
@@ -372,12 +372,11 @@ impl Loop {
                 != 1
         };
         let host = self.host.as_ref().filter(|h| h.routes);
-        let near = host.is_none_or(|h| {
-            let stand = self.stand_of(self.index.unwrap_or_default(), h);
-            h.reach(stand)
-                .is_none_or(|r| r.costs.contains_key(&(tile[0], tile[1])))
-        });
-        (near || !self.hover.as_ref().is_some_and(shut)).then_some(to)
+        let reach = host
+            .zip(self.stand_now())
+            .and_then(|(h, stand)| h.reach(stand));
+        let near = reach.is_none_or(|r| r.costs.contains_key(&(tile[0], tile[1])));
+        (on && (near || !self.hover.as_ref().is_some_and(shut))).then_some(Pos { x, y, z })
     }
 
     /// The cursor over the explored tile `tile` (`adventure_mouse_move` from 0x40E570): with a host
@@ -397,9 +396,12 @@ impl Loop {
         let mut days = reach.costs.contains_key(&at).then_some(0_u32);
         if self.routed()
             && hover.cursor_in(tile, selection, Some(0), false).action == 1
-            && let Some(told) = self.days_to(t, tile)
+            && let Some((to, stand)) = self.walkable(tile).zip(self.stand_now())
         {
-            days = told.or(days);
+            match self.goals.ways.known(t, stand, to) {
+                Some(way) => days = way.map(|w| w.days).or(days),
+                None => self.ask_way(t, stand, to, false),
+            }
         }
         // Today's guarded tiles are the engine's, the rest by the monsters the map shows.
         let guarded = reach.guarded.contains(&at)
@@ -411,19 +413,6 @@ impl Loop {
     fn point_with(&mut self, cursor: hover::Cursor) {
         self.map_cursor(cursor.frame);
         self.action = cursor.action;
-    }
-
-    /// The days of the selected hero's way to `tile` as the host gave it, asked at `t` when it did
-    /// not yet (none); none in it where no way leads there.
-    fn days_to(&mut self, t: u32, tile: [i32; 3]) -> Option<Option<u32>> {
-        let to = self.walkable(tile)?;
-        let stand = self.stand_of(self.index?, self.host.as_ref()?);
-        let known = self.goals.ways.known(t, stand, to);
-        let days = known.map(|way| way.map(|w| w.days));
-        if days.is_none() {
-            self.ask_way(t, stand, to, false);
-        }
-        days
     }
 }
 

@@ -60,6 +60,9 @@ fn a_route_that_does_not_read_is_no_way() {
     assert_eq!(Way::of(&far, &table()), None);
     far.origin.x = 256;
     assert_eq!(Way::of(&far, &table()), None);
+    // Its hero's alone, one step west of there back on it.
+    far.steps = vec![6];
+    assert_eq!(Way::of(&far, &table()), None);
     // An arrow the table lacks.
     assert_eq!(Way::of(&route(&[2, 2], &[0, 0]), &[]), None);
 }

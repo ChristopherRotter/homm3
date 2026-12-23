@@ -10985,7 +10985,10 @@ impl Loop {
         }
         let pos = |a: &Arrow| [i32::from(a.at.x), i32::from(a.at.y), i32::from(a.at.z)];
         self.clicked_away();
-        if self.walks_again() && self.path.last().is_some_and(|(_, a)| pos(a) == tile) {
+        // A hero that cannot move is shown its path again (0x40A986); a recording's own facts do
+        // not tell it.
+        let again = self.walks_again() && (self.can_move_on() || !self.routed());
+        if again && self.path.last().is_some_and(|(_, a)| pos(a) == tile) {
             self.walk_path(t);
             return Ok(());
         }

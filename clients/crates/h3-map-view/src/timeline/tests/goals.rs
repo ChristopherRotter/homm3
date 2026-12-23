@@ -532,6 +532,109 @@ fn a_visit_that_shows_nothing_changes_the_points_as_the_map_waits() {
     run(&mut l, 3, 300);
     assert_eq!(l.drawn.kingdom.heroes[0].points, 470);
     assert!(!l.settle(301));
+    // One that takes them all: Move Hero off, the hero unable.
+    let mut start = routed();
+    start.moves = Some(vec![Move {
+        points: vec![Some(70), Some(0)],
+        ..first_step()
+    }]);
+    let mut l = looped(&start);
+    tell(&mut l, given(1, 0, FAR, way(4, 1, 1)));
+    tell(&mut l, given(2, 1, FAR, way(3, 1, 1)));
+    l.run(1, &[CLICK]).unwrap();
+    l.run(2, &[CLICK]).unwrap();
+    run(&mut l, 3, 300);
+    assert_eq!(l.drawn.kingdom.heroes[0].points, 0);
+    assert!(!l.can_move_on());
+    assert_eq!(l.goals(), [(A, FAR)]);
+}
+
+#[test]
+fn a_visit_s_end_shows_what_it_changed() {
+    // Each visit's own end (a town's screen, a level-up's window, a battle's) before the idle map.
+    let mut start = routed();
+    start.moves = Some(vec![Move {
+        points: vec![Some(70), Some(20)],
+        ..first_step()
+    }]);
+    let mut l = looped(&start);
+    l.walking = Some((0, 1));
+    l.owe();
+    l.visited(1, 0);
+    assert_eq!(l.drawn.kingdom.heroes[0].points, 20);
+    // No walk, nothing owed.
+    l.walking = None;
+    l.owe();
+    assert!(!l.settle(2));
+}
+
+#[test]
+fn a_path_is_made_again_once_the_map_waits() {
+    let mut start = routed();
+    start.moves = Some(vec![Move {
+        points: vec![Some(70)],
+        ..first_step()
+    }]);
+    start.finds = vec![Found {
+        at: at(3, 3),
+        ..told(0, "A pond.", Gain::default())
+    }];
+    let mut l = looped(&start);
+    tell(&mut l, given(1, 1, FAR, way(3, 1, 1)));
+    l.run(1, &[Action::Click(on(3, 3))]).unwrap();
+    l.run(2, &[Action::Click(on(3, 3))]).unwrap();
+    run(&mut l, 3, 300);
+    assert!(l.boxed.is_some());
+    // Under the visit's box the engine answers nothing: made at its close.
+    l.aim(Some(FAR));
+    l.make_path(300);
+    assert!(l.path.is_empty() && l.way_asked().is_none_or(|a| a.to != FAR));
+    l.run(301, &[Action::BoxKey(Key::Ok), Action::BoxKeyUp(Key::Ok)])
+        .unwrap();
+    assert_eq!(shown(&l), west(3, 1));
+    assert!(l.buttons.move_hero);
+    // A window closed over the path shown: made again (0x419A48), here a way no longer there.
+    let mut l = looped(&routed());
+    l.aim(Some(FAR));
+    l.path = in_order(at(4, 3), &west(4, 1)).unwrap();
+    tell(&mut l, given(1, 0, FAR, None));
+    l.run(1, &[]).unwrap();
+    assert_eq!(shown(&l), west(4, 1));
+    l.path_due();
+    l.run(2, &[]).unwrap();
+    assert!(l.path.is_empty() && l.goals().is_empty());
+    // Without a path shown (Show Route off) there is nothing to make.
+    l.aim(Some(FAR));
+    l.path_due();
+    l.run(3, &[]).unwrap();
+    assert_eq!((l.goals(), l.path.len()), (&[(A, FAR)][..], 0));
+}
+
+#[test]
+fn the_cursor_waits_for_the_reach_and_keeps_to_the_explored_tiles() {
+    // The hero's reach not given yet: asked, the cursor as it was.
+    let mut start = routed();
+    start.host.as_mut().unwrap().reaches = Vec::new();
+    let mut l = looped(&start);
+    let before = l.cursor.frame;
+    l.run(1, &[Action::Pointer(on(1, 3))]).unwrap();
+    assert_eq!(l.cursor.frame, before);
+    assert!(l.reach_asked.is_some() && l.way_asked().is_none());
+    // The click's way comes with the mouse over a tile not explored: no question for it.
+    let mut l = looped(&routed());
+    l.run(1, &[CLICK]).unwrap();
+    l.run(2, &[Action::Pointer(on(0, 6))]).unwrap();
+    tell(&mut l, given(3, 0, FAR, way(4, 1, 2)));
+    l.run(3, &[]).unwrap();
+    assert_eq!((shown(&l), l.way_asked()), (west(4, 1), None));
+}
+
+#[test]
+fn a_click_off_the_map_leads_nowhere() {
+    let l = looped(&routed());
+    assert_eq!(l.walkable([-1, 3, 0]), None);
+    assert_eq!(l.walkable([3, 256, 0]), None);
+    assert_eq!(l.walkable([0, 3, 0]), Some(FAR));
 }
 
 #[test]

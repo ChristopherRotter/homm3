@@ -5802,7 +5802,11 @@ fn an_answer_s_reveal_is_kept_by_its_answer() {
     assert_eq!(played.visits.len(), 1);
     let tiles: Vec<_> = played.visits[0].revealed.iter().map(|(t, _)| t).collect();
     assert_eq!(tiles, [&vec![at(30, 2), at(31, 2)], &vec![at(32, 2)]]);
-    assert_eq!(played.moves[0].revealed[0], vec![at(20, 2), at(21, 2)]);
+    // The walk's, out of its hero's sight: its visit's, past its one step.
+    assert_eq!(
+        played.moves[0].revealed,
+        [vec![], vec![at(20, 2), at(21, 2)]]
+    );
 }
 
 #[test]

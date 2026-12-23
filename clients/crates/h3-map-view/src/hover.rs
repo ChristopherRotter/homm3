@@ -1625,15 +1625,14 @@ impl Hover {
     #[must_use]
     pub fn guarded(&self, at: [i32; 3], selected: Option<Selection>) -> bool {
         let [x, y, z] = at;
-        let Some(tile) = self.current(at, selected) else {
-            return false;
-        };
-        let closed = tile.entrance && !FROM_ABOVE.contains(&tile.class);
-        (-1..=1)
-            .flat_map(|dx| (-1..=1).map(move |dy| (dx, dy)))
-            .filter(|&(_, dy)| !(closed && dy == -1))
-            .filter_map(|(dx, dy)| self.current([x + dx, y + dy, z], selected))
-            .any(|t| t.entrance && t.class == MONSTER && t.water == tile.water)
+        self.current(at, selected).is_some_and(|tile| {
+            let closed = tile.entrance && !FROM_ABOVE.contains(&tile.class);
+            (-1..=1)
+                .flat_map(|dx| (-1..=1).map(move |dy| (dx, dy)))
+                .filter(|&(_, dy)| !(closed && dy == -1))
+                .filter_map(|(dx, dy)| self.current([x + dx, y + dy, z], selected))
+                .any(|t| t.entrance && t.class == MONSTER && t.water == tile.water)
+        })
     }
 
     /// Whether a town's or garrison's tile holds an army that defends it.
