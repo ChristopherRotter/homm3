@@ -22,6 +22,7 @@
 
 use alloc::vec::Vec;
 
+use h3_adventure::{Pos, SearchFog, SearchStart};
 use h3_battle::estimate::{CasterRecord, change_value, luck_values, morale_values};
 use h3_content::{
     ArtifactSlotId, ArtifactTypeId, CreatureFlag, CreatureTypeId, FULL_BP, HeroEffect, SchoolId,
@@ -33,7 +34,8 @@ use h3_kernel::arith::{SINGLE_BITS, SignedX87, X87};
 use h3_towns::{Town, TownRecord};
 
 use super::conditions::{self, MUST};
-use super::fight::{self, Fighter};
+use super::fight::{self, Fighter, Fights, Once};
+use super::plan::Reach;
 use super::slips;
 use super::spells::{self, SpellGains};
 use super::start::Record;
@@ -412,6 +414,16 @@ pub(super) struct Valued<'a> {
     plain_fits: Vec<bool>,
     /// The player's resources by resource in place of the game's, when set ([`Self::paying`]).
     pub(super) treasury: Option<Vec<i32>>,
+    /// Its fights against the map's armies estimated so far.
+    pub(super) fights: Fights,
+    /// Its searches' fight answers so far, by its kept destination and the tile
+    /// (`objects::fight_answer`): a search asks a guard's at every step past it.
+    pub(super) answers: Once<(Option<Pos>, Pos)>,
+    /// What its colleagues reached on the searches of their claims so far, by the search's start and
+    /// whether the hero stands shown (`Planner::reach_of`): the runs of one planning ask the same.
+    pub(super) reaches: Once<(SearchStart, bool), Reach>,
+    /// Whether they are the fair variant's ([`Self::under`]).
+    pub(super) fair: bool,
 }
 
 impl<'a> Valued<'a> {
@@ -469,6 +481,10 @@ impl<'a> Valued<'a> {
             slips: slips(rules),
             plain_fits,
             treasury: None,
+            fights: Fights::default(),
+            answers: Once::default(),
+            reaches: Once::default(),
+            fair: false,
         }
     }
 
@@ -478,6 +494,18 @@ impl<'a> Valued<'a> {
     pub(super) fn paying(self, treasury: Vec<i32>) -> Self {
         Self {
             treasury: Some(treasury),
+            answers: Once::default(),
+            ..self
+        }
+    }
+
+    /// The reads of the variant whose searches have the fog `fog` (`super::plan::Planner::fog`):
+    /// the fair one's plan counts on nothing of the original computer's alone that it declines
+    /// (AI-Q101: Town Portal's form, CPU-PLN-011; the town exchange, CPU-TWN-005).
+    pub(super) fn under(self, fog: SearchFog) -> Self {
+        Self {
+            fair: fog == SearchFog::Human,
+            answers: Once::default(),
             ..self
         }
     }

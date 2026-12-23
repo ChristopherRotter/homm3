@@ -14,8 +14,8 @@ use h3_adventure::{
 };
 use h3_battle::{BattleState, Command, Event, Visibility, generate_setup_obstacles};
 use h3_content::{
-    FULL_BP, Formation, OBSTACLES_FROM_TILE, ORIGINAL_COMPUTER_SLIPS, Ruleset,
-    SINGLE_PRECISION_RATES, SPLIT_FROM_TILE,
+    COMPUTER_QUICK_BATTLE, FULL_BP, Formation, OBSTACLES_FROM_TILE, ORIGINAL_COMPUTER_SLIPS,
+    Ruleset, SINGLE_PRECISION_RATES, SPLIT_FROM_TILE,
 };
 use h3_contracts::{
     Army, ArmyStack, BattleHero, BattleOutcome, BattleResult, BattleSetup, BattleSide, HeroId,
@@ -28,6 +28,7 @@ use h3_heroes::{
 use h3_kernel::arith::{SINGLE_BITS, X87, mul_div_floor};
 use h3_kernel::{CanonicalHash, Rng, StateHasher};
 
+use super::quick::Decided;
 use super::{Decision, GameState, Rest};
 use crate::command::{AdventureSink, GameCommandError, GameEvent, Sink};
 use crate::{GameRuleset, garrisons, town};
@@ -127,7 +128,7 @@ impl CanonicalHash for OpenBattle {
 }
 
 /// The owners as a set of players: who sees a battle's start, its public events and its end.
-fn owners_seeing(owners: [Option<PlayerId>; 2]) -> Viewers {
+pub(super) fn owners_seeing(owners: [Option<PlayerId>; 2]) -> Viewers {
     owners
         .into_iter()
         .flatten()
@@ -284,10 +285,18 @@ impl GameState {
     /// ends it, as the original ends a hidden battle (BAT-END-004); since E24 M8 T6c also one
     /// whose every human side's player has Quick Combat on (GAM-BAT-017), decided before the
     /// tactics (a hidden battle keeps its phase, GAM-BAT-009) and told in
-    /// [`GameEvent::BattleStarted`].
+    /// [`GameEvent::BattleStarted`]. Since E31's quick battle one with no human side is not fought at all
+    /// under `AI-QUIRK-7` (`faithful`): the simulated combat decides it here and its outcome
+    /// applies at once ([`Self::quick_battle`], GAM-BAT-018), no decision opened.
+    /// Since E31 increment 7 a computer's defending hero with the better Tactics fights a human's
+    /// attack with its army merged, split and in formation (CPU-ANS-012, the crate's
+    /// `computer::defending_split`, as `adventure_battle` 0x4AE2B8 reshapes it), and keeps it so:
+    /// the outcome's survivors stand in the battle's slots.
     /// Since E12 T41 a side whose `human` is false, a computer's or a neutral town's, stands in the
     /// loose formation whatever its hero's or its town's (GAM-BAT-001, `ADV-QUIRK-92` under
-    /// AI-QUIRK-1's flag, `faithful`).
+    /// AI-QUIRK-1's flag, `faithful`): the split above first, the battle's rows from its army after
+    /// it, as the original's (0x4AE2B8, then `battle_war_machine_stacks` 0x463679). A battle decided
+    /// at its start places no stack.
     /// A setup the battle refuses cannot come
     /// from a valid game (the armies, the heroes and the parts were checked when they were built);
     /// it would start no battle.
@@ -329,6 +338,8 @@ impl GameState {
         };
         // rule: GAM-BAT-010
         let human = owners.map(|owner| owner.and_then(|owner| self.human(owner)) == Some(true));
+        // rule: GAM-BAT-018
+        let quick = human == [false, false] && core.quirks().is_enabled(COMPUTER_QUICK_BATTLE);
         // rule: GAM-BAT-016, GAM-BAT-017
         // E24 M8 T6c: hidden when every human side's player has Quick Combat on (none with no
         // human side), decided before the tactics and kept (`battle_is_hidden` 0x46A4A0).
@@ -344,6 +355,16 @@ impl GameState {
                 })
             })
         });
+        // rule: CPU-ANS-012
+        // A computer's defending hero with the better Tactics (as its skill gives it, before the
+        // flag below) merges and splits its army against a human's attack, whether the battle is
+        // hidden or not (`ai_battle_army_split` 0x42DB20 at 0x4AE2B8).
+        let [attacking, tactics] = [0, 1].map(|i| heroes[i].as_ref().map_or(0, |h| h.tactics));
+        let reshaped = defending
+            .filter(|_| human == [true, false] && tactics > attacking)
+            .and_then(|hero| {
+                crate::computer::defending_split(self, rules, (&start.attacker, hero))
+            });
         // rule: GAM-BAT-009
         // E24 M8 T6c: the flag denies the phase only in a battle not hidden (0x462CE8).
         if !hidden {
@@ -366,7 +387,7 @@ impl GameState {
         // goal's hero wanted, whatever the flags or the side (E10 T10b2, `ai_retreat_test`
         // 0x41E570). A human side's facts its host computes when it decides for the side
         // (`Self::battle_retreat_facts`; E24 M8 T6c, MCL-Q111 as the user refined it).
-        let asked: [bool; 2] = core::array::from_fn(|i| sides[i].is_some() && !human[i]);
+        let asked: [bool; 2] = core::array::from_fn(|i| sides[i].is_some() && !human[i] && !quick);
         let retreat: [RetreatFacts; 2] = core::array::from_fn(|i| {
             let facts = sides[i].zip(owners[i]).filter(|_| asked[i]).map_or_else(
                 RetreatFacts::default,
@@ -385,7 +406,7 @@ impl GameState {
         let stream = &mut self.players[player.index()].rng;
         let seed = stream.next_u64();
         let defender = match &start.defender {
-            Defender::Hero(hero) => hero.army.clone(),
+            Defender::Hero(hero) => reshaped.unwrap_or_else(|| hero.army.clone()),
             // rule: ADV-MON-009
             &Defender::Monster { creature, count } => {
                 let from_tile = core.quirks().is_enabled(SPLIT_FROM_TILE);
@@ -419,6 +440,11 @@ impl GameState {
                 })
             }
         };
+        if quick {
+            let sides = (owners, sides.map(|side| side.map(|side| side.hero)));
+            self.quick_battle(rules, &start, sides, (defender, seed), sink);
+            return;
+        }
         let mut setup = BattleSetup {
             attacker: Army {
                 stacks: start.attacker.army.clone(),
@@ -627,6 +653,18 @@ impl GameState {
         }
     }
 
+    /// Ends a battle that was fought: its outcome applied ([`Self::apply_outcome`]).
+    pub(crate) fn end_battle<S: Sink>(
+        &mut self,
+        rules: &GameRuleset,
+        sides: ([Option<PlayerId>; 2], [Option<HeroId>; 2], Pos),
+        town: Option<TownId>,
+        outcome: &BattleOutcome,
+        sink: &mut S,
+    ) {
+        self.apply_outcome(rules, sides, town, (outcome, Decided::Fought), sink);
+    }
+
     /// Applies an ended battle's outcome (ADR-0017 point 11; E08 T19a), told first to its owners
     /// as its end, one context after the other: in the adventure (GAM-BAT-002, GAM-BAT-003) a hero
     /// whose side won and has army survivors keeps them as its army (a damaged top creature
@@ -676,14 +714,21 @@ impl GameState {
     /// visitor defending a siege on the town owner's side, TWN-SIE-001: the original's
     /// `hero_level_up` 0x4DA720 reads the hero's own +0x22). Then (E10 T10b2) the scenario's
     /// moments of the heroes that left ([`Self::battle_moments`]: goal 5, loss 1).
+    ///
+    /// A battle with no human side decided at its start (`decided`, GAM-BAT-018) ends so too, but
+    /// for what the original's `sim_battle_result` 0x426EE0 does otherwise: its Necromancy raises
+    /// one creature and its siege's attacker gains no 500 experience
+    /// ([`Self::heroes_after_battle`]), and a beaten hero that retreated leaves the game as one
+    /// defeated, its type free with the artifacts it kept (`battle_aftermath` 0x4AC930 calls
+    /// `hero_leave_game` 0x4D9EC0 with neither of its retreat and surrender flags set).
     // rule: GAM-BAT-002, GAM-BAT-003, GAM-BAT-005, GAM-BAT-008, ADV-MON-010, ADV-PIK-004
-    // rule: GAM-BAT-014, GAM-DEC-007, TWN-SET-005, TWN-CAP-003, TWN-TAV-006
-    pub(crate) fn end_battle<S: Sink>(
+    // rule: GAM-BAT-014, GAM-DEC-007, TWN-SET-005, TWN-CAP-003, TWN-TAV-006, GAM-BAT-018
+    pub(super) fn apply_outcome<S: Sink>(
         &mut self,
         rules: &GameRuleset,
         (owners, heroes, tile): ([Option<PlayerId>; 2], [Option<HeroId>; 2], Pos),
         town: Option<TownId>,
-        outcome: &BattleOutcome,
+        (outcome, decided): (&BattleOutcome, Decided),
         sink: &mut S,
     ) {
         let result = outcome.result;
@@ -721,7 +766,7 @@ impl GameState {
                 .end_battle(rules.core(), &changes, &mut AdventureSink(&mut *sink));
         let winner = result.winner().filter(|&side| army(side).is_some());
         let sides = (keepers, heroes, town.is_some());
-        self.heroes_after_battle(rules, sides, outcome, winner, sink);
+        self.heroes_after_battle(rules, sides, (outcome, decided), winner, sink);
         // rule: GAM-BAT-014
         let fought: Vec<HeroId> = heroes.iter().flatten().copied().collect();
         self.adventure
@@ -795,7 +840,12 @@ impl GameState {
         }
         // rule: TWN-TAV-006, TWN-SET-005
         let survivors = BattleSide::BOTH.map(|side| &outcome.survivors[side.index()].stacks[..]);
-        town::leave::after_battle(self, rules, (&left, heroes), (result, survivors), sink);
+        // rule: GAM-BAT-018
+        let leaves = match (decided, result) {
+            (Decided::Quick, BattleResult::Retreat(side)) => BattleResult::Victory(side.opponent()),
+            _ => result,
+        };
+        town::leave::after_battle(self, rules, (&left, heroes), (leaves, survivors), sink);
         // rule: GAM-VIC-009, GAM-LOS-002
         // E10 T10b2: after the heroes left the game (`adventure_battle`'s tests, 0x4AE6D5 on).
         self.battle_moments(rules, (owners, heroes), &left);
@@ -858,11 +908,16 @@ impl GameState {
     /// where read (`battle_end` 0x477470: the experience 0x477747, Necromancy 0x47776E, Eagle
     /// Eye 0x477776, the capture 0x477782); the spell points are spent during the original's battle,
     /// and the war machines' artifacts go first, as in VCMI.
+    ///
+    /// After a battle decided at its start (`decided`, GAM-BAT-018) the Necromancy raises one
+    /// creature whatever the winner beat and a siege's attacker gains no 500 more:
+    /// `sim_battle_result` 0x426EE0 counts the loser's army after clearing it (0x427003) and its
+    /// experience (`army_experience_points` 0x4CA3B0) knows no town.
     fn heroes_after_battle<S: Sink>(
         &mut self,
         rules: &GameRuleset,
         (owners, heroes, siege): ([Option<PlayerId>; 2], [Option<HeroId>; 2], bool),
-        outcome: &BattleOutcome,
+        (outcome, decided): (&BattleOutcome, Decided),
         winner: Option<BattleSide>,
         sink: &mut S,
     ) {
@@ -921,10 +976,15 @@ impl GameState {
         let raised = self
             .hero(hero)
             .and_then(|d| necromancy(d, core, town::necromancy::points(self, rules, owner)))
-            .map(|n| (n.creature, raised_count(rules, &outcome.stacks[l], n)));
+            .map(|n| match decided {
+                // rule: GAM-BAT-018
+                Decided::Quick => (n.creature, 1),
+                Decided::Fought => (n.creature, raised_count(rules, &outcome.stacks[l], n)),
+            });
         let base = battle_experience(rules, &outcome.stacks[l], defeated);
         // rule: TWN-SIE-006
-        let base = town::siege_experience(base, siege && w == BattleSide::Attacker);
+        let siege = siege && w == BattleSide::Attacker && decided == Decided::Fought;
+        let base = town::siege_experience(base, siege);
         let gained = self
             .hero(hero)
             .map_or(0, |d| gained_experience(d, core, base));

@@ -383,7 +383,7 @@ pub(super) fn rules_edited(
 }
 
 /// [`rules_edited`] with `fields` made to the battle pack last (E09 T92c: Town Portal's grounds).
-pub(super) fn rules_edited_with(
+pub(crate) fn rules_edited_with(
     core: Ruleset,
     towns: &TownPack,
     (elf, side): (bool, u16),

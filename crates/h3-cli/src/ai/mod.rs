@@ -8,12 +8,12 @@
 //! h3 ai census <maps folder or file>... [--out <file>]
 //! h3 ai computer [--map fixtures/maps/e09-towns-36.h3m] [--games 4] [--days 28] [--seed 1]
 //!                [--difficulty 1] [--checked false|true] [--worlds false|true]
-//!                [--variant faithful|fair]
+//!                [--variant fair|faithful]
 //! h3 ai trace --map <h3m> [--days 3] [--seed 1] [--difficulty 1] [--out <file>]
 //! h3 ai sweep <maps folder or file>... [--days 28] [--profiles base:faithful,base:strict-fixed]
 //!             [--difficulties 0,1,2,3,4] [--seed 1] [--threads <cores>] [--out target/sweep]
 //!             [--checked false|true] [--hang-s 1800] [--battle-rounds 100]
-//!             [--variant faithful|fair]
+//!             [--variant fair|faithful]
 //! h3 ai sweep --summary [--out target/sweep]
 //! h3 ai duel [<maps folder or file>...] [--maps 20] [--seed 0] [--days 112] [--threads <cores>]
 //!            [--out target/duel] [--packs-dir packs] [--hang-s 1800] [--battle-rounds 100]
@@ -52,17 +52,19 @@ pub const USAGE: &str = "usage:
   h3 ai census <maps folder or file>... [--out <file>]
   h3 ai computer [--map fixtures/maps/e09-towns-36.h3m] [--games 4] [--days 28] [--seed 1]
                  [--difficulty 1] [--checked false|true] [--worlds false|true]
-                 [--variant faithful|fair]
+                 [--variant fair|faithful]
               (--worlds: each computer's command's player's world built and timed, E31 T6e4b2;
-              --variant: the computer player, the faithful original or the fair one, E31 T6f2)
+              --variant: the computer player, the fair one by default, the game's own, or the
+              faithful original, E31 T6f2, T7e)
   h3 ai trace --map <h3m> [--days 3] [--seed 1] [--difficulty 1] [--out <file>]
-              (E31 T2k: the computer's trace, JSON lines; clients/capture/h3trace.py diffs it)
+              (E31 T2k: the computer's trace, always the faithful original's, JSON lines;
+              clients/capture/h3trace.py diffs it)
   h3 ai sweep <maps folder or file>... [--days 28]
               [--profiles base:faithful,base:strict-fixed] [--difficulties 0,1,2,3,4] [--seed 1]
               [--threads <cores>] [--out target/sweep] [--checked false|true] [--hang-s 1800]
-              [--battle-rounds 100] [--variant faithful|fair]
+              [--battle-rounds 100] [--variant fair|faithful]
               (E31 T5e1: the computer on every map, resumable; its summary <out>/summary.md;
-              one variant a folder, T6f2)
+              one variant a folder, T6f2, the fair one by default, T7e)
   h3 ai sweep --summary [--out target/sweep]
   h3 ai duel [<maps folder or file>...] [--maps 20] [--seed 0] [--days 112] [--threads <cores>]
              [--out target/duel] [--packs-dir packs] [--hang-s 1800] [--battle-rounds 100]
@@ -143,15 +145,15 @@ impl Args {
         PathBuf::from(self.get(name).unwrap_or(default))
     }
 
-    /// `--variant`: the computer player's variant by its name ([`variant_name`]), the faithful
-    /// original by default (E31 T6f2).
+    /// `--variant`: the computer player's variant by its name ([`variant_name`]; E31 T6f2), the
+    /// game's own by default (`Variant`'s default: the fair one since E31 T7e, AI-Q22).
     fn variant(&self) -> Result<Variant, String> {
         match self.get("variant") {
-            None => Ok(Variant::Faithful),
-            Some(name) => [Variant::Faithful, Variant::Fair]
+            None => Ok(Variant::default()),
+            Some(name) => [Variant::Fair, Variant::Faithful]
                 .into_iter()
                 .find(|&variant| variant_name(variant) == name)
-                .ok_or_else(|| format!("--variant: `{name}` is neither faithful nor fair")),
+                .ok_or_else(|| format!("--variant: `{name}` is neither fair nor faithful")),
         }
     }
 }

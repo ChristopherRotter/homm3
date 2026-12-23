@@ -247,7 +247,8 @@ impl AdventureEnv {
 
     /// The env's computer seats (E31 T5c, AI-Q62, T6f2; ADR-0030 points 2, 14): `seats` played by
     /// the env as the original's computer in `variant` (the faithful original or the fair variant,
-    /// every seat alike: [`Host`]), for evaluation only (E31 decision 3). Each named player counts
+    /// every seat alike: [`Host`]), named by the caller: the fair one is the game's own and may
+    /// train, the faithful one is for evaluation only (E31 decision 3). Each named player counts
     /// as a computer (`PlayerSetup::human` false: GAM-BAT-010, its starting resources, the
     /// computer's difficulty) and is played by the variant's entry
     /// (`h3_game::computer::Variant::choose`) with its memory and the stream of its seat under the
@@ -257,8 +258,10 @@ impl AdventureEnv {
     /// game's seed. The game is built again with them and `seed` (a reset's: the env keeps
     /// no seed; endless when the env is: call [`Self::endless`] first), and so is every reset's: the seats play until an outside seat is to move or the episode is
     /// over, at the game's start and after each step. They are never to move from outside
-    /// ([`Self::to_move`]; a step of theirs is [`StepError::Hosted`]). No seats: every seat outside,
-    /// as before. A recorder journals a game's start with [`Self::reset_journaled`].
+    /// ([`Self::to_move`]; a step of theirs is [`StepError::Hosted`]). Under `faithful` a
+    /// battle with no human side (hosted players, an outside one the setup does not mark human,
+    /// monsters) is decided at its start (GAM-BAT-018, `AI-QUIRK-7`): no seat is asked in it. No
+    /// seats: every seat outside, as before. A recorder journals a game's start with [`Self::reset_journaled`].
     ///
     /// # Errors
     ///

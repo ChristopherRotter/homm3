@@ -7,17 +7,18 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
-use h3_adventure::{Holds, Pos};
+use h3_adventure::{Holds, Pos, SearchFog};
 use h3_content::{CreatureTypeId, HeroTypeId};
 use h3_contracts::{ArmyStack, PlayerId};
 use h3_kernel::{Rng, StreamId};
 
 use super::*;
 use crate::computer::errand::Ctx;
-use crate::computer::memory::{Marks, Memory, Pass, Reader, Turn};
+use crate::computer::memory::{Marks, Memory, Pass, Reader, Selection, Turn};
 use crate::computer::objects::tests::{
     WORN_RING, army, game, object, play, rules, rules_edited, strong_ring, walk,
 };
+use crate::computer::plan::Danger;
 use crate::computer::start::Record;
 use crate::computer::{choose, choose_fair};
 use crate::{Answer, GameCommand, GameRuleset, GameSetup, GameState, HeroArmy, HeroArtifactsSetup};
@@ -50,6 +51,8 @@ fn turn_memory(state: &GameState) -> Memory {
         fold: None,
         marks: Marks::default(),
         gated: Vec::new(),
+        crossed: Vec::new(),
+        held: Vec::new(),
     };
     let mut memory = Memory::new();
     let _ = memory.turn_of(state.day(), |_| turn, |_| true);
@@ -113,6 +116,21 @@ fn met_with(
     play(&mut state, rules, walk(&[AT]));
     assert_eq!(state.meeting(RED), Some([HERO, other]));
     (state, other)
+}
+
+/// The entry of a variant of the policy.
+type Play = fn(&GameState, &GameRuleset, PlayerId, &mut Memory, &mut Rng) -> Option<GameCommand>;
+
+/// Whether red's selected hero stands shown on its tile after the first command `play` gives for
+/// its open meeting or exchange in `state`, its hero selected, lifted off it before.
+fn shown_after(play: Play, state: &GameState, rules: &GameRuleset) -> bool {
+    let mut memory = turn_memory(state);
+    let selected = Selection::of(HERO, Danger::default());
+    memory.today(state.day()).unwrap().selected = Some(selected);
+    let mut rng = Rng::for_stream(9, StreamId::AGENT);
+    assert!(play(state, rules, RED, &mut memory, &mut rng).is_some());
+    let turn = memory.today(state.day()).unwrap();
+    turn.selection(HERO).unwrap().shown
 }
 
 /// The army of `hero` on the map.
@@ -248,6 +266,26 @@ fn garrison_of(
     let mut state = game(rules, vec![garrison], |_| {});
     play(&mut state, rules, walk(&[AT]));
     state
+}
+
+// covers: CPU-WLK-015
+#[test]
+fn a_meeting_shows_the_visitor_on_its_tile_a_garrison_leaves_it_lifted() {
+    let rules = rules();
+    let (mine, theirs) = (([5; 4], &[(IMP, 9)][..]), ([1; 4], &[(GOG, 6)][..]));
+    let (state, _) = met(&rules, mine, theirs);
+    assert!(shown_after(choose, &state, &rules));
+    assert!(!shown_after(choose, &garrisoned(&rules, RED, true), &rules));
+    // An ally's hero too, exchanged with or left (a human's seat, the fair variant): the original
+    // shows the visitor before it asks for the team (`visit_hero` 0x4A2800 at 0x4A280C).
+    for (human, play) in [
+        (false, choose as Play),
+        (true, choose),
+        (false, choose_fair),
+    ] {
+        let (state, _) = met_ally(&rules, human, mine, theirs, |_| {});
+        assert!(shown_after(play, &state, &rules));
+    }
 }
 
 // covers: CPU-ANS-010
@@ -417,6 +455,7 @@ fn the_exchanges_alliance_flag_is_the_takers_owners() {
             player: RED,
             record: &mut record,
             kept: &[],
+            fog: SearchFog::Computer,
         };
         let sum = |hero| meeting_sum_of(state.hero(hero).unwrap(), rules.core(), true);
         let (hero, side) = if sum(other) > sum(HERO) {
@@ -461,6 +500,7 @@ fn another_players_garrison_is_left_at_once() {
         player: RED,
         record: &mut record,
         kept: &[],
+        fog: SearchFog::Computer,
     };
     assert_eq!(Meeting::new(HERO, Met::Garrison).start(&ctx), Stage::Close);
     // No exchange open: the close.
@@ -471,6 +511,7 @@ fn another_players_garrison_is_left_at_once() {
         player: RED,
         record: &mut record,
         kept: &[],
+        fog: SearchFog::Computer,
     };
     assert_eq!(Meeting::new(HERO, Met::Garrison).start(&ctx), Stage::Close);
 }
@@ -516,6 +557,7 @@ fn a_meeting_has_one_encoding_at_each_stage() {
         player: RED,
         record: &mut record,
         kept: &[],
+        fog: SearchFog::Computer,
     };
     let mut over = Meeting {
         visitor: HERO,

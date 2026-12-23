@@ -29,7 +29,9 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   cannot happen (a town not in the store) goes through `and_then`/`zip`, not `?`.
 - `computer-turns-towns-36` is lane-only and counts inside `h3_game::computer::choose`, which
   reads the adventure state and `h3_heroes::primary_skills`: a `POLICY_VERSION` bump or a drift
-  from `master` moves it (re-baseline, naming the cause). `h3 ai computer --checked true` asks
+  from `master` moves it (re-baseline, naming the cause). It names `--variant faithful`: the
+  commands' default is the fair variant since E31 T7e (`Variant`'s default), whose `choose_fair`
+  never enters `choose`, so a count without it would be 0. `h3 ai computer --checked true` asks
   each command twice: never in the workload. It is lane-only, so CI never runs it: after another
   lane's merge, run it before trusting it (E10 T4's game end broke it unseen until E31 T3). A
   game of `h3_sim::computer::play` is built `.endless()` (E10 decisions 26, 27): an ended game
@@ -68,6 +70,14 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   the workload against the first build's (a throwaway harness): do the same for a speed change.
   What it cannot compute is the caller's (`SearchAsks`: the danger map, `ai_fight_answer`, the
   boat marks; `SearchJumps`: mode 4's castable jumps and levels, as `pathfinder_run` sets them).
+- **What a planning keeps** (E31 T7c6, `Valued`'s `fights`, `answers`, `reaches`, each a `fight::Once`):
+  a fight by the ground and the army, a search's fight answer by the kept destination and the tile,
+  a colleague's reach by its search's start and whether the hero stands shown; the rest they read
+  is the hero's own in one state. An estimate that comes to read something else puts it into the key, and a
+  builder that changes a read (`Valued::paying`, `under`) empties what depends on it; else the
+  second question gets the first one's answer, and no refusal shows it. Check: the state hashes of
+  a dozen `h3 ai sweep` games before and after. Measure by instructions: the sandbox's wall clock
+  reads the same games up to 40 % apart from run to run.
 - The search's town travel (E31 T6c1, `search/gate.rs`, CPU-PTH-008, -009) asks
   `SearchAsks::castle_gate` at every passage through a town of the hero's team from mode 3 (the
   threat fold's searches too) and once per other own town of each such passage: the answers are
@@ -76,7 +86,12 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   never the town state per ask. **A free jump** (the fixed side: the engine's Castle Gate costs no
   points without AI-QUIRK-1, priced 0 by the search) can repeat without end: the walk records the
   town it leaves (`Turn::gated`, E31 T6g, AI-Q93) and the hero's `Gates::of` reads it closed for
-  the turn (`Gates::closing`); a new free move (a jump, a teleporter) needs the same bound. The
+  the turn (`Gates::closing`); a new free move (a jump) needs the same bound. **A teleporter with
+  one exit** has it since AI-Q102 (CPU-PLN-012, `plan/ways.rs`): the walk keeps the tiles its hero
+  came out at (`Turn::crossed`), and one at both of whose ends it came out is closed in its searches
+  (`SearchAsks::teleporter_closed`): a value that reads the hero's own tile (the caster's ground)
+  sent it through a gate 581 times in a turn. A teleporter with several exits stays open: its
+  re-rolls (Hold the middle) end with the points alone. The
   threat searches' asks are no longer `NoAsks`, whose constant
   `None` let the compiler drop the search's team test before the ask: that test now costs about
   47 M Ir on `computer-turns-towns-36` (+0.2 %), on any map. A gate's marks live in the cells only:
@@ -86,7 +101,15 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   `portal::answer` and `portal::destination` with it; without it (the fixed side alone) the
   engine's cast's, the human's: a change to TWN-TPT-001 or -002 (the ground, the destination below
   Advanced) must move `portal::refused` and `portal::destination` with it, or the walk zeroes
-  heroes the plan sent there (no refusal, but a hero that waits every day).
+  heroes the plan sent there (no refusal, but a hero that waits every day). The fair variant goes by
+  `refused` in every profile (AI-Q101; `Valued::under` tells the plan, the walk asks `answer` again).
+- **A computer's own move that is too dear is refused with a human's reason** (E12 T38, T47):
+  `AdventureState::plan_of_a_computer` answers `Blocked` or the fog's, never `TooFewPoints`. Test a
+  price for `Ok`, not for `TooFewPoints`; `MovePoints::is_a_computer_s_alone` tells such a move.
+- **The fair variant's own points** (AI-Q101): its Dimension Door is paid on `Turn::spent`, never in the
+  state, so a new read of a hero's points in the policy goes through `Turn::points` (the planner's
+  `on_map` has them already) and never through `HeroOnMap::movement`, or the fair player walks on
+  points it has paid away. The rules' tests cannot see it: the command is legal.
 - The walk (E31 T2j, `computer::walk`) issues `MoveHero` (a flyer's where it goes on: `FlyTo`, E12
   T39; `Walk::stretch` picks it by `ending`) over stretches that end only where the
   engine stands a hero (`ADV-MOV-009`; since F4 and E31 T5b every place of the search, a flight's
@@ -211,12 +234,21 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   artifact values' fixture (`artifacts::tests::rules_and_battle`: 141 artifacts, the battle part's
   least morale and luck; Attack and Defense 0 make the factor 1); `visit/tests.rs`' `tower_rules`
   inserts two factions so `t:town` is the Tower (the original's 2), its building 11 the merchants.
+  What follows a gain (CPU-ART-015, `equip::Held`) is found by comparison: `Walk::held` before each
+  move, taken at the next `go`, dropped by a meeting; `Turn::held` at the turn's end, with the
+  experience: an ally's computer gives artifacts in its turn too (`ADV-QUIRK-90`), without any, and
+  builds nothing. A new way a hero gains artifacts
+  inside a step needs its class in `walk::arranges` (built only, or arranged too), one outside a
+  step its own snapshot; a combination locks its parts' positions, so a fixture with two ring
+  positions has none free after a build of two rings.
 - **A trace against the original** (E31 T2k; runbook `clients/capture/README.md`, "The computer's
   trace (E31 T2k)"): the computer's turn runs without the clock while no human sees its heroes,
   so only `xdd.c` section 12's hooks see inside it; a hook reads its stack arguments before the
   call (the callee overwrites them). Seed the original's generator (`run`'s default) and force its
   destination noise to the engine's draws (`--noise`), else the sides part at the first close
-  choice. Placed heroes with experience level up at the game's start (GAM-SET-002), drawing
+  choice. Since E31 T7d each hero's fight factor (+0x47A, CPU-SIM-014) is drawn on both sides too
+  and not yet written into the original: a close guard's or danger's value differs until `sync`
+  writes the engine's. Placed heroes with experience level up at the game's start (GAM-SET-002), drawing
   skills on both sides: give them eight Expert skills, and let the harness write the engine's
   primary skills, spell points and chest words into the original. What an increment does not port
   must stay idle on the trace's map (T-A's drain). A towns' trace (T-C, E31 T3g, `--trace c`) also
@@ -225,7 +257,8 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   and the game ends); the original logs its towns in the player's list order and every hero wears
   a Catapult; tune a map on the engine's side (`h3 ai trace`, under a second) before a run.
   Fights (T4e2): a battle with no human side is the original's quick battle (the simulated combat
-  and its draws, hooked at 0x4AD5EE) against the engine's fought one, so keep the guards
+  and its draws, hooked at 0x4AD5EE; the engine's too under `faithful` since E31's quick battle, GAM-BAT-018,
+  but from its own stream, and fought under `strict-fixed`), so keep the guards
   one-sided (each too weak to kill one of the hero's creatures, savage, never fleeing: the spec's
   defaults) and the experience under the next level; the engine numbers AB's creatures after the
   base's 123 (`diff` maps them to the original's ids).
@@ -249,8 +282,10 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   whatever its day. The purchases are stateless (each call the routine's next on the state as it
   stands): a new window answer must keep that true (nothing skipped becomes worth buying later in
   the visit), or become an errand. While a hire question or dialog is open the engine takes no
-  market window and no army move: the dwelling's plan buys only into a stack of its creature or a
-  free slot (`AI-STUB-38`). A test that loops `choose` to a meeting's end stops at the decision's
+  market window and no army move: the dwelling's merges, trades and displaced stack come before
+  the step that visits (`shop/ahead.rs`, CPU-ARM-010, the walk's `Phase::Armed`); a stack is
+  dismissed only for a certain purchase, so never in the fair variant (its world shows a full
+  week's stock whatever was bought), and what is left is `AI-STUB-38`. A test that loops `choose` to a meeting's end stops at the decision's
   close: the errand's last resume runs into the frame (an `EndTurn`). Tests: the objects fixture
   has no town part, so `Asked::gold` (the town params' gold) is 0 there and a University buys
   nothing: test it on `towns::tests::game` with `build::tests::rules_with`; the fixture's gog is
@@ -263,7 +298,9 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   tested against the engine with the hero's last stack in play. The decisions left to the default
   (by kind) and the drops are counted by `h3 ai sweep` (the census, E31 T5e1, below); a loop of
   meetings needs a throwaway copy counting meetings per hero and day (never committed).
-- **The sweep** (E31 T5e1, `h3 ai sweep`): build it in release (`cargo build --release -p
+- **The sweep** (E31 T5e1, `h3 ai sweep`; the fair variant unless `--variant faithful` is named,
+  since T7e: every command in `E31-log.md` before it means the faithful one where it names none):
+  build it in release (`cargo build --release -p
   h3-cli`), run it under `nohup` on `original-data/install/Maps` with `--out` outside `target/`
   if the results must survive a `cargo clean`; it resumes from its result files (`<out>/<profile>/
   d<n>/<map>.toml`), so a VM's restart or a background job lost while the session waits on the
@@ -273,12 +310,16 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   ends only its game, `endless` (E31 T5f1). Since T5f1 every colour of its games is a computer
   (`sweep::computers`, AI-Q66: the import counts a colour a human may play as human), so its
   battles are hidden (GAM-BAT-016) and end by the simulation past round 30 (BAT-END-004, counted
-  as `simulated`); T5e2's games, with the maps' human flags, are not comparable with later ones.
+  as `simulated`); since E31's quick battle only `strict-fixed` fights them: under `faithful` they are decided
+  at their start (GAM-BAT-018, AI-QUIRK-7), told by `BattleStarted` and `BattleEnded` alone, never
+  open and never given to `Sink::battle_ended`, so `simulated` counts none there; T5e2's games, with
+  the maps' human flags, are not comparable with later ones.
   A profile to day 28 takes about 40 minutes on two CPUs (E31 T5e2; the longest game 63 s), so
   `--hang-s 300` loses less than the default 1800 s; a hang left: `gdb -p` on the hung process
   shows where (`thread apply all bt`). Its census (`h3_game::computer::Census`) is never a
   choice's input: a new count goes beside `Memory::defaulted` (the memory's `Trace`) or
-  `trace::Dropped` (the turn's record, carried over the start's new record in `turn::fold`), and
+  `trace::Dropped` (the turn's record, carried over the start's new record in `turn::fold`, as the
+  heroes' fight factors are), and
   a `Record` literal in a test needs `..Record::default()`. Its fallbacks (the system's answer or
   turn's end) make a game with a problem differ from `play`'s from there on: read the first
   problem, not the counts after it. Its longest turns are faithful's by design (E31 T5f2: §5.5
@@ -314,13 +355,18 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   walk, an endless loop inside one `choose` that no turn bound sees (the sweep found it on
   `Dead and Buried.h3m`; `walk/tests.rs` hangs without it). Its tests on pure armies use the artifact values'
   rules (the cart a shooter worth 50); a creature past the core's is worth 0 and does not shoot.
+  A computer's **defending** hero with the better Tactics is split by `start_battle` itself against
+  a human's attack (`computer::defending_split`, E31 increment 7): the battle's setup then differs
+  from the map's army until the battle ends, and an expected setup of such a battle takes the split
+  army by hand (`expected_setup` leaves the map's).
 - The traces (E31 T5h): every setup draw of the engine must be written into the original by
   `h3trace.py`'s `sync` before the first computer turn, or the trace parts from day 1 (T-B parted
   on the computer's kind, player +0x34, and the day's points it gives; `--no-ai-bonus` is only a
   diagnostic). The computer's Grail grid is not the human puzzle view: it is built from the
   pieces' harvested `covers` (TWN-HBL-002, `puzzle_mask_piece` 0x52C8B0), the view's rectangles
   give other near-ties. A computer hero's planning reads the map with the hero lifted off its
-  tile (`AI-STUB-42`): a field or value of its own tile reads what lies under it.
+  tile, or on it after a stop that shows it (CPU-WLK-015, `Planner::shown`): a new read of a
+  hero's own tile, or a search another hero runs during its planning, asks which.
 - The fair variant's world (E31 T6d, `E31-design.md` §5, ADR-0030 point 14): the port runs on a
   copy in which the objects are numbered anew and the towns stop at the highest `TownId` its
   player sees, the heroes' store at the highest `HeroId` the world keeps. A command or a memory
@@ -351,10 +397,13 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   `state/world.rs`' `Sight`, two planes built once a world, a footprint's tiles a row of eight
   columns at a time (`world_sight.rs` holds them to the tile-by-tile reads); a new reader there
   uses them, never `on_fringe` or a mask's 48 offsets per object. Measure a world with `h3 ai
-  computer --worlds true` on Myth and Legend at Impossible (XL) and callgrind's
+  computer --worlds true --variant faithful` (its games T6e4b2's and T6g's; the default's
+  `choose_fair` builds a second world a command) on Myth and Legend at Impossible (XL) and callgrind's
   `<h3_game::state::GameState>::world`; the slowest game's mean (that map, faithful profile,
-  Impossible) held 280 ms of XL's 300 in T6g's sweep. What is left is the game's observation (about half)
-  and `StaticMap::finish`'s hash: the next cut is the host's cache (`E31-design.md` §5). **The
+  Impossible) held 280 ms of XL's 300 in T6g's sweep. Since T7c6 `GameState::world` asks the
+  observation's parts one by one, never `observe` (XL 12.5 M to 2.0 M Ir a world): a fact a player is
+  shown that `observe` alone adds does not reach the world. The next cut is the host's cache
+  (`E31-design.md` §5). **The
   world against the game** (T6g's sweep): a command names no object by its index (since E12 T44 a map
   garrison's is the open exchange's, `ArmyRef::MapGarrison`), so `choose_fair` maps nothing back; a
   command field that held one would name another object of the game; a world's derived structure that a rule
@@ -367,7 +416,10 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   `Planner::new`): a new search of the planning passes `self.fog`, and a new path to a planner
   (beside the turn's frame, the hire's `Hiring`, the walk's `Ctx`) carries the fog from the call,
   or the fair variant plans with the computer's fog unseen (a mode-3 threat search has no fog
-  test). `plays` repeats `play`'s gates on the game so that a world is built only for a player
+  test). What the original gives an unexplored tile the fair variant gives the explored tile
+  beside it, and a gate or monolith whose exit its world does not hold (`plan::frontier`, E31
+  T7c): a new read of an unexplored tile in the planning asks that too, or the variant stops
+  exploring there. `plays` repeats `play`'s gates on the game so that a world is built only for a player
   that plays: a new gate of `play` goes into `plays` too. A `Memory` carries no variant: a host
   plays each seat in one `Variant` for its life (T7b1: `Host::seated`'s, `Host::new` one for every
   seat, kept by `restarted`; the server session's from `GameSession::computer`, the offer's
@@ -376,7 +428,20 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   new host or seat takes the variant from its caller, never a default. The two battle seats chose
   alike for every neutral command of the E08 duel and the town maps (T7b1's probe): a test of
   the neutral's routing compares the variant chosen, not the games. `h3-sim`'s `fair_days` plays a game with every player fair on a fair host (the
-  properties at each answer and every 7th command).
+  properties at each answer and every 7th command). The world has no history: what the player
+  learned by its own visit and the game no longer shows (an emptied Windmill, a dwelling's
+  creatures) is full again in the next call's world, so the variant remembers it itself
+  (`computer::left`, E31 T7c) or walks back to it all day; a new object whose emptied state
+  `GameState::world` hides joins `left::forgotten`, a stock that is never drawn anew goes to
+  `stock::Seen` (kept for the whole game).
+- A guess in the fair world is unbiased, never the safest-looking bound: the least count of a
+  count's word read as caution and was the opposite, since the port attacks what it takes for weak
+  (E31 T7c: 0.18 of the score by day 28 lay in the monsters' word alone). A count known by its word
+  is `MonsterParams::count_middle`; it must stay a count of its word, or the world's observation and
+  the world of a world change (`state/tests/world_contents.rs`).
+- Nothing shown is not nothing there: what the fair world leaves empty the port walks into (E31 T7c:
+  the map garrisons of Fort Noxis, 0.2 of that map's score). Where the game shows a player nothing, the
+  world holds what usually stands there, by a public statistic, and holds it for the empty one too.
 
 **Environment**
 - An agent sees the projected observation only (AI-Q1 decision 10); `fork` and `state_hash` read the full state, for tools and training (the C ABI is for trusted local consumers, ADR-0011; never forward the hash to a client).

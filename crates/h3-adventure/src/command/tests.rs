@@ -1551,6 +1551,7 @@ fn a_step_toward_another_players_hero_visits_it_and_starts_a_battle() {
                 background: 2,
                 attacker_ground: None,
                 town: None,
+                newly: Viewers::NONE,
             }),
             ..AdventureOutcome::visited(HeroId::new(1))
         }
