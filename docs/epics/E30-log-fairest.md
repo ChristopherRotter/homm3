@@ -45,7 +45,9 @@
   recount's, so none depends on how many follow. The attempt's number stays in 32 to 39.
 - **The original's maps and the custom ones without tries have not moved:** 498 maps (the original's generator
   in all three formats and `sod:default` with 0 and 0; every size, level and water, two and four players)
-  were the same byte for byte as `e30/inc4`'s at b1c96c6c2; 6 cases ended in the same error in both.
+  were the same byte for byte as `e30/inc4`'s at b1c96c6c2; 6 cases ended in the same error in both. Again at
+  the end, `sod:default` with 0 and 0 against `e30/seas` at 50d5e511d: 144 of 144, by both sets of rules, at the same work
+  (L with two levels has less of it now).
 
 ### T6c — the recounts keep whole floods
 
@@ -249,3 +251,9 @@ A single zone's treasure differs by the draw, as from seed to seed (nine of ten 
   limit.
 
 **Recommended: (b).** It costs 16 million instructions a map, some milliseconds, and wins one to three points.
+
+### Gates
+
+Passed: fmt, clippy (`h3-rmg`, `h3-pack-rmg`, `h3-cli`, with and without the lab), `h3-rmg` with the lab, `h3-cli`'s
+`rmg` tests, check-arch, -rules, -stubs and -docs; `cargo xtask coverage` over the logic crates with all their tests, no
+exclusion, `h3-rmg` whole. No new file under `packs/`.
