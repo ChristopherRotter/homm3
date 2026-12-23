@@ -25,8 +25,8 @@ use h3_game::{BonusChoice, FactionChoice, GameSetup, Handicap};
 use h3_map::RawMap;
 use h3_map::model::{Loss, Player, Version, Victory, VictoryGoal};
 use h3_protocol::wire::setup::{
-    DESCRIPTION_BYTES, MainHero, MapFormat, MapSummary, SLOTS, SUMMARY_NAME_BYTES, SetupBonus,
-    SetupRecord, SummarySeat,
+    CUSTOM_HEROES, CustomHero, DESCRIPTION_BYTES, MainHero, MapFormat, MapSummary, SLOTS,
+    SUMMARY_NAME_BYTES, SetupBonus, SetupHeroes, SetupRecord, SummarySeat,
 };
 
 use super::Failed;
@@ -152,6 +152,61 @@ pub(crate) fn read(raw: &RawMap) -> MapSummary {
     }
 }
 
+/// `raw`'s summary with its texts, as the server itself lists a saved game of it (E24 M8, the second
+/// look): decoded as the client reads a map's (Windows-1252), cut to the summary's bounds.
+pub(crate) fn summary(raw: &RawMap) -> MapSummary {
+    let header = &raw.header;
+    MapSummary {
+        name: text(header.name.as_bytes(), SUMMARY_NAME_BYTES),
+        description: text(header.description.as_bytes(), DESCRIPTION_BYTES),
+        ..read(raw)
+    }
+}
+
+/// What the load mode's rows and popups show of `raw`'s heroes (E24 M8): its main heroes' names
+/// and its customised heroes; no offers, as a load picks no hero.
+pub(crate) fn heroes(raw: &RawMap) -> SetupHeroes {
+    let named = |player: &Player| {
+        let details = player.details.as_ref();
+        let hero = details.and_then(|d| d.main_hero.as_ref());
+        hero.map_or_else(String::new, |h| text(h.name.as_bytes(), SUMMARY_NAME_BYTES))
+    };
+    let custom = raw.disposed_heroes.iter().take(CUSTOM_HEROES);
+    SetupHeroes {
+        offers: Default::default(),
+        main_names: raw.players.each_ref().map(named),
+        custom: custom
+            .map(|h| CustomHero {
+                hero_type: h.hero_type,
+                portrait: (h.portrait != 0xFF).then_some(h.portrait),
+                name: text(h.name.as_bytes(), SUMMARY_NAME_BYTES),
+            })
+            .collect(),
+    }
+}
+
+/// Windows-1252's characters for the bytes 0x80 to 0x9F, those it does not define as Latin-1's.
+const CP1252: [char; 32] = [
+    '\u{20ac}', '\u{81}', '\u{201a}', '\u{192}', '\u{201e}', '\u{2026}', '\u{2020}', '\u{2021}',
+    '\u{2c6}', '\u{2030}', '\u{160}', '\u{2039}', '\u{152}', '\u{8d}', '\u{17d}', '\u{8f}',
+    '\u{90}', '\u{2018}', '\u{2019}', '\u{201c}', '\u{201d}', '\u{2022}', '\u{2013}', '\u{2014}',
+    '\u{2dc}', '\u{2122}', '\u{161}', '\u{203a}', '\u{153}', '\u{9d}', '\u{17e}', '\u{178}',
+];
+
+/// A map's `bytes` as Windows-1252, at most `bound` bytes of UTF-8 of them.
+fn text(bytes: &[u8], bound: usize) -> String {
+    let mut text = String::new();
+    for &b in bytes {
+        let own = b.checked_sub(0x80).and_then(|i| CP1252.get(usize::from(i)));
+        let c = own.copied().unwrap_or_else(|| char::from(b));
+        if text.len() + c.len_utf8() > bound {
+            break;
+        }
+        text.push(c);
+    }
+    text
+}
+
 /// A colour's seat as the summary has it.
 fn seat(player: &Player) -> SummarySeat {
     let details = player.details.as_ref();
@@ -220,5 +275,21 @@ mod tests {
         assert!(reads(b"Erf\xfcllt", "Erf\u{fc}llt", 60));
         assert!(!reads(b"Erf\xfcllt", "Erfullt", 60));
         assert!(reads(b"Adela\x92s", "Adela\u{2019}s", 60));
+    }
+
+    #[test]
+    fn a_maps_text_is_decoded_as_the_client_does_and_cut_to_its_bound() {
+        for bytes in [
+            &b"Jihad"[..],
+            b"Erf\xfcllt",
+            b"Adela\x92s \x80",
+            b"\x81\x9f",
+        ] {
+            assert!(reads(bytes, &text(bytes, 60), 60), "{bytes:?}");
+        }
+        assert_eq!(text(b"Adela\x92s \x80", 60), "Adela\u{2019}s \u{20ac}");
+        // A character that does not fit whole is left out.
+        assert_eq!(text(b"ab\x80c", 4), "ab");
+        assert_eq!(text(b"ab\x80c", 5), "ab\u{20ac}");
     }
 }

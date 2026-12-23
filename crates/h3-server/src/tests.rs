@@ -38,6 +38,7 @@ mod options;
 mod peers;
 mod proxy;
 mod record;
+mod saves;
 mod seats;
 mod setup;
 mod setup_begin;

@@ -41,9 +41,9 @@ use h3_protocol::codec;
 use h3_protocol::ladder::{Matched, Queues, Told};
 use h3_protocol::lobby::{self, Lobby};
 use h3_protocol::session::{self, ConnId};
-use h3_protocol::setup::{Bounds, Setup};
+use h3_protocol::setup::{Begun, Bounds, Setup};
 use h3_protocol::wire::game::{MapGameInfo, SeatedPlayer};
-use h3_protocol::wire::setup::SetupInfo;
+use h3_protocol::wire::setup::{BegunSetup, SetupInfo};
 use h3_protocol::wire::{
     ClientMessage, GameInfo, Phase, Refusal, Seat, Seated, ServerMessage, UnqueueReason,
 };
@@ -54,9 +54,10 @@ use crate::archive::Archive;
 use crate::fate::{self, Restorer};
 use crate::game::{self, Offer, Outbox, Prepared, Stores, ToGame};
 use crate::ladders::{Ladders, Pool};
+use crate::saves::{Mark, Saves};
 use crate::whole::begin::Choices;
 use crate::whole::host::{self, HostMap, HostRules};
-use crate::whole::{self, MapOffer};
+use crate::whole::{self, MapOffer, loading};
 use crate::{Error, config, journal};
 
 /// A game's inbox: messages waiting for the game's thread.
@@ -354,6 +355,11 @@ impl Registry {
         self.archive.add(path, listed);
     }
 
+    /// The whole games' saves (E24 M8, the second look): asked outside the registry's lock.
+    pub(crate) fn saves(&self) -> Arc<Saves> {
+        Arc::clone(&self.stores.saves)
+    }
+
     /// The answer to `ListReplays`, as a frame's text (E16 M2 T5d).
     pub(crate) fn replays(&self, seq: u32, from: u32) -> String {
         let (total, replays) = self.archive.page(from);
@@ -506,8 +512,8 @@ impl Registry {
         let with = self.restoring();
         move || {
             let prepared = journal::whole::read(&path).and_then(|read| with.map(&path, read, None));
-            let data = &with.server.data;
-            let void = |why: String| journal::void(data, &path, &game.to_string(), &why);
+            let saves = &with.stores.saves;
+            let void = |why: String| saves.void(&path, &game.to_string(), &why);
             prepared.map_err(void).ok()
         }
     }
@@ -915,14 +921,19 @@ pub(crate) fn create_host_map(
 /// inbox, or why not (the lobby's: `Draining`, `NoSuchRules`, `TooManyGames`). As [`create_map`]:
 /// the opener's join is the setup's first message, on the setup's own thread (`crate::setup`),
 /// which holds no file; its first difficulty and duration the rules' (T9, R7-10), its bounds the
-/// server's `[limits]`.
+/// server's `[limits]`. With `load` it loads a saved game (E24 M8, the second look; design-m8 §8.63).
 pub(crate) fn open_setup(
     shared: &Shared,
     origin: IpAddr,
-    (rules, name, player): (&str, String, String),
+    ((rules, load), name, player): ((&str, bool), String, String),
     (conn, to, login): (ConnId, Outbox, Option<String>),
 ) -> Result<(u32, mpsc::Sender<ToGame>), Refusal> {
     let mut registry = lock(shared);
+    // Rules that keep no saves load none (E24 M8).
+    let saves = |hosts: &Arc<HostRules>| hosts.config.id != rules || hosts.config.saves;
+    if load && !registry.hosts.iter().all(saves) {
+        return Err(Refusal::SavesOff);
+    }
     let (game, difficulty) = (registry.lobby).create_setup(origin, (rules, &name, &player))?;
     let limits = registry.limits;
     let bounds = Bounds {
@@ -932,6 +943,7 @@ pub(crate) fn open_setup(
     let duration = config::turn_record(registry.lobby.turn_ms(rules));
     let named = (game, name, rules.to_owned());
     let setup = Setup::new(named, (difficulty, duration), bounds);
+    let setup = if load { setup.loading() } else { setup };
     let hosted = crate::setup::Prepared::new(game, setup, limits.setup_ms);
     let (to_game, inbox) = mpsc::channel(GAME_INBOX);
     let join = ClientMessage::JoinSetup { game, player };
@@ -962,11 +974,12 @@ pub(crate) fn open_setup(
 /// secrets drawn, outside the lock (its id is recorded), then the lobby's entry turned into the
 /// whole game's under the same id, for the origin that opened it. The setup's own thread calls it
 /// and hosts the game (`whole::Prepared::run`), its inbox and its connections' bindings unchanged.
-/// Or why not, the setup's entry as it was.
+/// Its players are named `names`. Or why not, the setup's entry as it was.
 pub(crate) fn begin_setup(
     shared: &Shared,
     game: u32,
     (map, computers): (&HostMap, &[u8]),
+    names: Vec<String>,
 ) -> Result<whole::Prepared, Refusal> {
     let (origin, server, limits, stores) = {
         let registry = lock(shared);
@@ -983,7 +996,58 @@ pub(crate) fn begin_setup(
     })?;
     let begun = (&map.offer.info, computers);
     let begun = lock(shared).lobby.begin_setup(game, begun)?;
-    Ok(prepared.of_host(map).computers(computers).of_setup(begun))
+    let prepared = prepared.of_host(map).computers(computers);
+    Ok(prepared.of_setup(begun, names))
+}
+
+/// What a setup's server looks its host's saves up with (E24 M8, the second look), copied out from
+/// under the lock.
+pub(crate) fn restorer(shared: &Shared) -> Restorer {
+    lock(shared).restoring()
+}
+
+/// Makes the game in setup `game`, in its load mode, the whole game that goes on from the save `mark`
+/// (E24 M8, the second look; design-m8 §8.63), whose game's journal lies at `path`, for the slots of
+/// `begun`: its journal written (`whole::Prepared::loaded`), then the lobby's entry turned into the
+/// whole game's as [`begin_setup`] turns it. The setup's own thread calls it and hosts the game;
+/// each coloured slot's connection with its player. Or why not, the setup's entry as it was.
+pub(crate) fn load_setup(
+    shared: &Shared,
+    (game, info): (u32, &SetupInfo),
+    (mark, path): (&Mark, &Path),
+    begun: &Begun,
+) -> Result<(whole::Prepared, Vec<(ConnId, u8)>), Refusal> {
+    let with = restorer(shared);
+    let origin = lock(shared).lobby.origin(game).copied();
+    let held: Vec<u8> = begun
+        .seats
+        .iter()
+        .filter_map(|(_, colour)| *colour)
+        .collect();
+    let made = loading::For {
+        game,
+        origin: origin.ok_or(Refusal::NoSuchGame)?,
+        begun: BegunSetup {
+            name: info.name.clone(),
+            host: info.host.clone(),
+            slots: u8::try_from(held.len()).unwrap_or(u8::MAX),
+        },
+        names: &begun.names,
+        held: &held,
+    };
+    let loaded = whole::Prepared::loaded(&with, (mark, path), made);
+    let (prepared, seats) = loaded.map_err(loading::unreadable(game))?;
+    let (offer, computers) = prepared.listed(&seats);
+    let turned = lock(shared).lobby.begin_setup(game, (&offer, &computers));
+    if let Err(reason) = turned {
+        prepared.dropped();
+        return Err(reason);
+    }
+    let player = |&(conn, held): &(ConnId, Option<u8>)| {
+        let (player, _) = seats.iter().find(|(_, colour)| held == Some(*colour))?;
+        Some((conn, *player))
+    };
+    Ok((prepared, begun.seats.iter().filter_map(player).collect()))
 }
 
 /// Binds a connection that joins the game in setup `game` (E24 M8 T7b1; its opening's message the
@@ -1022,6 +1086,11 @@ pub(crate) fn bind_map(
     opening: Opening,
 ) -> Result<(mpsc::Sender<ToGame>, Option<Opening>), Refusal> {
     let mut registry = lock(shared);
+    // One that stopped says so to its own seat (E24 M8, the second look).
+    let gone = !registry.games.contains_key(&game);
+    if gone && registry.stores.saves.stopped(game, player, token) {
+        return Err(Refusal::GameStopped);
+    }
     let (tokens, accounts) = match registry.games.get_mut(&game) {
         Some(Hosted::Live { to, bound }) => {
             *bound += 1;
@@ -1181,7 +1250,7 @@ pub(crate) async fn restore(shared: &Shared) -> Result<(), Error> {
                 prepared.spawn(inbox, Arc::clone(shared))?;
                 let _ = finished.await;
             }
-            Err(why) => journal::void(data, &path, &fate::stem(&path), &why),
+            Err(why) => with.stores.saves.void(&path, &fate::stem(&path), &why),
         }
     }
     lock(shared).lobby.skip(ids.last());
@@ -1236,6 +1305,9 @@ pub(crate) async fn sweep_every(shared: Shared, limits: config::Limits, grace: V
     loop {
         tick.tick().await;
         lock(&shared).sweep(&shared, Instant::now());
+        // The saves past their time (E24 M8, the second look): files, off the task and the lock.
+        let saves = lock(&shared).saves();
+        let _ = tokio::task::spawn_blocking(move || saves.expire(crate::card::wall_ms())).await;
     }
 }
 
@@ -1304,13 +1376,15 @@ mod tests {
             data: data.clone(),
             ..config::Server::default()
         };
+        let store = || Arc::new(Store::new(&data, Shipped::default(), usize::MAX));
+        let limits = config::Limits::default();
         let stores = Stores {
             accounts: Arc::new(Accounts::open(&data, Box::new(Ed25519)).unwrap()),
             ladders: Arc::new(Ladders::default()),
             ids: Arc::new(GameIds::open(&data).unwrap()),
-            maps: Arc::new(Store::new(&data, Shipped::default(), usize::MAX)),
+            saves: Arc::new(Saves::open(&data, limits.saves(), store())),
+            maps: store(),
         };
-        let limits = config::Limits::default();
         (
             Registry::new((vec![], vec![], vec![]), &limits, server, stores),
             data,

@@ -20,6 +20,7 @@ mod game_event;
 mod game_fold;
 mod game_leave;
 mod game_limits;
+mod game_loaded;
 mod game_manifest;
 mod game_mutation;
 mod game_pictures;
@@ -43,6 +44,7 @@ mod mutation;
 mod record;
 mod session;
 mod setup;
+mod setup_load;
 mod upload;
 mod wire;
 

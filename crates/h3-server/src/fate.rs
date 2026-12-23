@@ -84,7 +84,10 @@ impl Restorer {
     /// The offer the whole game's journal whose first line is `start` names (E24 M8 T2c1): a map
     /// offer, or a host's map stored in the data directory under its rules (`host::stored`, a
     /// file read).
-    fn source(&self, start: &journal::whole::GameStart) -> Result<Arc<MapOffer>, String> {
+    pub(crate) fn source(
+        &self,
+        start: &journal::whole::GameStart,
+    ) -> Result<Arc<MapOffer>, String> {
         match &start.map {
             None => (self.maps.iter().find(|m| m.id == start.offer).cloned())
                 .ok_or_else(|| format!("the server offers no map `{}` now", start.offer)),

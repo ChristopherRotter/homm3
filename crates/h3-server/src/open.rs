@@ -22,6 +22,7 @@ use crate::journal::{self, Log};
 use crate::key::{KEY_FILE, ServerKey};
 use crate::ladders::{self, Ladders};
 use crate::peers::{Peers, Tls};
+use crate::saves::Saves;
 use crate::shipped::Shipped;
 use crate::whole::host::{self, HostRules};
 use crate::whole::{self, MapOffer};
@@ -240,6 +241,8 @@ pub(crate) fn open(
         return Err(faults);
     };
     let maps_kept = host::Store::new(data, shipped, config.limits.host_map_file_bytes);
+    let maps_kept = Arc::new(maps_kept);
+    let saves = Saves::open(data, config.limits.saves(), Arc::clone(&maps_kept));
     Ok(Opened {
         key,
         peers: Arc::new(peers),
@@ -252,7 +255,8 @@ pub(crate) fn open(
             accounts: Arc::new(accounts),
             ladders: Arc::new(ladders),
             ids: Arc::new(ids),
-            maps: Arc::new(maps_kept),
+            maps: maps_kept,
+            saves: Arc::new(saves),
         },
     })
 }

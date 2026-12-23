@@ -25,7 +25,7 @@ const RED: PlayerId = PlayerId::new(0);
 const BLUE: PlayerId = PlayerId::new(1);
 
 /// Player `player`'s connection.
-const fn conn(player: u8) -> ConnId {
+pub(super) const fn conn(player: u8) -> ConnId {
     ConnId(700 + player as u64)
 }
 
@@ -48,7 +48,7 @@ const fn hosts(player: u8) -> ServerMessage {
 
 /// The teams map with its three players human and each its own team: red's hero two tiles west of
 /// blue's (the replay's first command attacks it), tan (player 2) with one hero and no town.
-fn three() -> (GameRuleset, GameSetup, Replay) {
+pub(super) fn three() -> (GameRuleset, GameSetup, Replay) {
     let (rules, mut setup, replay) = one("teams-conquest-s1");
     for (team, player) in (0..).zip(&mut setup.players) {
         (player.human, player.team) = (true, team);
@@ -58,7 +58,7 @@ fn three() -> (GameRuleset, GameSetup, Replay) {
 }
 
 /// [`three`] with tan holding nothing: the check at the first End Turn defeats it (GAM-END-001).
-fn doomed() -> (GameRuleset, GameSetup, Replay) {
+pub(super) fn doomed() -> (GameRuleset, GameSetup, Replay) {
     let (rules, mut setup, replay) = three();
     setup.heroes.truncate(2);
     (rules, setup, replay)
@@ -66,7 +66,7 @@ fn doomed() -> (GameRuleset, GameSetup, Replay) {
 
 /// The game of `setup` for connections as `options` say, under `grace`, its clock read at 0, each
 /// seat held, taken in the order `seats` (the first the host's); its entries drained.
-fn hosted<'r>(
+pub(super) fn hosted<'r>(
     (rules, setup): (&'r GameRuleset, &GameSetup),
     options: GameOptions,
     grace: Option<u64>,

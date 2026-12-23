@@ -94,20 +94,22 @@ use h3_protocol::wire::game::{
     Computer, GameQuestion, MapGameInfo, MapIdentity, SeatKind, SeatedPlayer, TemplatePicture,
     TilePicture,
 };
-use h3_protocol::wire::setup::BegunSetup;
+use h3_protocol::wire::setup::{BegunSetup, MapSummary, SetupHeroes};
 use h3_protocol::wire::{ClientMessage, GoodbyeReason, Phase, Refusal, WireU64};
 use h3_sim::adventure::replay::{MapRef, PlayerChoices, Replay, ReplayError, ReplayHeader};
 use tokio::sync::mpsc;
 use tokio::time::Instant;
 
+use self::end::Finished;
+use self::saving::{Asked, Turns};
 use crate::accounts::Accounts;
 use crate::fate::{self, Fate, Listing};
 use crate::game::{
     Frame, Hosting, Outbox, Stores, ToGame, close_all, deadline, launch, os_u64, shut_down, stop,
     token, too_long, turn_away,
 };
+use crate::journal::Writer;
 use crate::journal::whole::{self as journal, GAME_JOURNAL_FORMAT_VERSION, GameRead, GameStart};
-use crate::journal::{Writer, void};
 use crate::registry::{Hosted, Shared, lock};
 use crate::setup::Bound;
 use crate::{Error, config, engine};
@@ -115,6 +117,8 @@ use crate::{Error, config, engine};
 pub(crate) mod begin;
 mod end;
 pub(crate) mod host;
+pub(crate) mod loading;
+mod saving;
 
 /// The most characters of a map's name the lobby shows.
 const NAME_CHARS: usize = 64;
@@ -142,6 +146,9 @@ pub struct MapOffer {
     /// Its map's pictures, which its games tell their viewers as they discover the map (E24 M8
     /// T2b2; ADR-0018 point 8): no client needs the map's file.
     pub pictures: Arc<MapPictures>,
+    /// Its map as a list of saves shows it, and what its rows show of its heroes (E24 M8, the
+    /// second look): the server's own reading of the file.
+    pub(crate) listed: (MapSummary, SetupHeroes),
     /// The operator's seeds in place of the OS's (`config::MapOffer::seeds`: E16 M5 T13 a
     /// test's, E24 M8 T4b an operator's for test and kit servers); an accepted host's map's, its
     /// one game's (E24 M8 T9: `host::judged` started that game with them).
@@ -223,6 +230,7 @@ impl MapOffer {
             info,
             clock,
             pictures,
+            listed: (begin::summary(raw), begin::heroes(raw)),
             seeds: config.seeds,
         })
     }
@@ -548,6 +556,8 @@ pub(crate) struct Prepared {
     host: Option<(host::Key, Option<Arc<[u8]>>)>,
     /// The game in setup it was (E24 M8 T9), for its row in the lobby after a restart.
     begun: Option<BegunSetup>,
+    /// Its players' names, by player (E24 M8, the second look); none for a game no setup named.
+    names: Vec<String>,
 }
 
 /// How a whole game's thread begins (E16 M5 T9b).
@@ -575,6 +585,9 @@ struct Restored {
     /// dropped when the re-run is done, however it went. `None` for a paused game a join resumes:
     /// the registry hosts it already.
     listing: Option<Listing>,
+    /// Whether it was just made of a save (E24 M8; [`loading`]): it waits for its setup's seats, as a
+    /// new one, where a restart removes one that never started.
+    loaded: bool,
 }
 
 impl Prepared {
@@ -622,6 +635,7 @@ impl Prepared {
             begin: Begin::New,
             host: None,
             begun: None,
+            names: Vec::new(),
         })
     }
 
@@ -640,8 +654,10 @@ impl Prepared {
     }
 
     /// The game that was the game in setup `begun` (E24 M8 T9): its journal keeps it.
-    pub(crate) fn of_setup(mut self, begun: BegunSetup) -> Self {
+    /// Its slots' names, by player, are its players' (E24 M8, the second look).
+    pub(crate) fn of_setup(mut self, begun: BegunSetup, names: Vec<String>) -> Self {
         self.begun = Some(begun);
+        self.names = names;
         self
     }
 
@@ -719,9 +735,11 @@ impl Prepared {
                 complete: read.complete,
                 started: replay.final_hash,
                 listing,
+                loaded: false,
             }),
             host: (read.start.map.as_deref().and_then(host::Key::parse)).map(|key| (key, None)),
             begun: read.start.setup,
+            names: read.start.names,
         })
     }
 
@@ -766,6 +784,8 @@ impl Prepared {
             replay,
             clock: self.options.clock.into(),
             setup: self.begun.clone(),
+            names: self.names.clone(),
+            loaded: None,
         })
     }
 }
@@ -850,6 +870,7 @@ impl Prepared {
             pictured.map_err(GameRestoreError::Pictures)
         })
         .map_err(why)?;
+        let session = session.named(self.names.clone(), offer.info.saves);
         if session.state().state_hash() != restored.started {
             return Err(String::from("its start is not the one its journal says"));
         }
@@ -871,6 +892,7 @@ impl Prepared {
             path,
             complete,
             listing,
+            loaded,
             ..
         } = restored;
         let game = self.game;
@@ -880,7 +902,7 @@ impl Prepared {
         let mut session = match rerun {
             Ok(session) => session,
             Err(why) => {
-                void(&self.data, &path, &game.to_string(), &why);
+                (self.stores.saves).void(&path, &game.to_string(), &why);
                 gone();
                 return None;
             }
@@ -907,6 +929,10 @@ impl Prepared {
                 );
                 gone();
                 return None;
+            }
+            Fate::Unstarted if loaded => {
+                eprintln!("h3-server: game {game} loaded");
+                return Some((session, journal));
             }
             Fate::Unstarted => {
                 journal.remove();
@@ -1042,8 +1068,9 @@ impl Prepared {
         // A restored game whose journal ends at the command that voided it, or one the computer's
         // first steps void (E16 M5 T20): no seat is held yet.
         if session.void() {
+            self.stalled(journal);
             let host = (self.data.as_path(), registry);
-            return too_long(game, (&conns, &[]), journal, host, (&mut inbox, STALLED));
+            return too_long(game, (&conns, &[]), None, host, (&mut inbox, STALLED));
         }
         let timer = tokio::runtime::Builder::new_current_thread()
             .enable_time()
@@ -1063,6 +1090,9 @@ impl Prepared {
         let mut empty_since = (!session.seated()).then(Instant::now);
         // Until when an ended game stays for a seat that was away at its end (E24 M8 T8b).
         let mut stays: Option<Instant> = None;
+        // The seats' turns, at whose ends their automatic saves are made (E24 M8, the second look):
+        // a game that started before has its saves.
+        let mut turns = Turns::of(&session);
         loop {
             // `None` at the session's deadline (E16 M5 T17; none once it ended: then while it stays
             // for an absent seat), and first for a begun setup's seats.
@@ -1082,6 +1112,7 @@ impl Prepared {
                 break;
             };
             let mut left = None;
+            let mut asked = Vec::new();
             match event {
                 // A timer's end, or the time counted to journal: the system's steps. A begun setup's
                 // slots take their seats, all in one step.
@@ -1109,7 +1140,19 @@ impl Prepared {
                     elapse(&mut session, &mut out);
                     let k = passed.entry(conn).or_default();
                     *k += 1;
-                    session.handle(conn, message, &mut out);
+                    match message {
+                        // A save is this thread's to make (E24 M8, the second look).
+                        ClientMessage::SaveGame { seq, name } => {
+                            let player = session.may_save(conn, (seq, &name), &mut out);
+                            asked.extend(player.map(|player| Asked {
+                                conn,
+                                player,
+                                seq,
+                                name,
+                            }));
+                        }
+                        message => session.handle(conn, message, &mut out),
+                    }
                     left = (!in_game(&session, conn)).then_some((conn, *k));
                 }
                 Some(ToGame::Closed { conn }) => {
@@ -1152,6 +1195,17 @@ impl Prepared {
                 eprintln!("h3-server: game {game}: the journal does not write ({e}): it stops");
                 return stop(&conns, registry, game);
             }
+            // The automatic saves of the seats whose turns ended, and those asked for (E24 M8, the
+            // second look).
+            if offer.info.saves
+                && let Some(journal) = &mut journal
+            {
+                let due = Turns::due(&mut turns, &session);
+                if let Err(e) = self.save((&mut session, journal), (due, asked), &mut out) {
+                    eprintln!("h3-server: game {game}: the journal does not write ({e}): it stops");
+                    return stop(&conns, registry, game);
+                }
+            }
             // Over (E16 M7 T2): verified and archived before its end is told.
             if session.over()
                 && let Some(journal) = journal.take()
@@ -1163,8 +1217,9 @@ impl Prepared {
                     journal,
                 );
                 match finished {
-                    Some((text, map)) => session.publish_replay(text, map),
-                    None => session.withhold_replay(),
+                    Finished::Published(text, map) => session.publish_replay(text, map),
+                    Finished::Withheld => session.withhold_replay(),
+                    Finished::Kept => session.hold_replay(),
                 }
                 stays = self.ended.map(|ms| Instant::now() + ms);
             }
@@ -1187,14 +1242,9 @@ impl Prepared {
             }
             if session.void() {
                 // A battle the server played past its bound (E16 M5 T20), its frames delivered.
+                self.stalled(journal);
                 let host = (self.data.as_path(), registry);
-                return too_long(
-                    game,
-                    (&conns, &closed),
-                    journal,
-                    host,
-                    (&mut inbox, STALLED),
-                );
+                return too_long(game, (&conns, &closed), None, host, (&mut inbox, STALLED));
             }
             if session.paused() {
                 close_all(&conns, &closed, GoodbyeReason::Paused);
@@ -1247,6 +1297,16 @@ impl Prepared {
 }
 
 impl Prepared {
+    /// It is void for a battle the server played past its bound: its journal moves away, or is kept
+    /// for its saves (E24 M8), before anyone hears it.
+    fn stalled(&self, journal: Option<Writer>) {
+        if let Some(journal) = journal {
+            let path = journal.path().to_path_buf();
+            drop(journal);
+            (self.stores.saves).void(&path, &self.game.to_string(), STALLED);
+        }
+    }
+
     /// Its journal left `<data>/whole/` with no void journal (abandoned, or never started): a
     /// host's stored map goes unless another journal names it (E24 M8 T2c3a).
     fn released(&self) {
@@ -1302,7 +1362,7 @@ impl Prepared {
             pictured.map_err(|e| format!("{e:?}"))
         });
         let session = match session {
-            Ok(session) => session,
+            Ok(session) => session.named(self.names.clone(), offer.info.saves),
             Err(e) => {
                 eprintln!("h3-server: game {game} of `{}` not created: {e}", offer.id);
                 lock(registry).leave(game);

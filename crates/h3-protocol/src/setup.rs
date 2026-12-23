@@ -29,6 +29,8 @@
 //!   selected map's file comes (its connection's upload, not this core's), refusing every join and
 //!   request but a line and a leaving (`SetupBeginning`); its host takes what the game is made of
 //!   ([`Setup::begun`]), or it goes on ([`Setup::resume`]).
+//! - **The load mode** (E24 M8, v167; [`load`]'s own text): the host's list holds saves, the
+//!   selected one its server's to find, and who plays which colour is all that is chosen.
 //! - **A reset** (a new list or selection, the host's leaving): every record's town and hero
 //!   Random, its bonus and handicap kept (`scenario_select` 0x585500, 0x585774 to 0x58579B: all
 //!   sixteen), and the colours given anew; none without a selection.
@@ -52,6 +54,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use crate::session::{ConnId, Outbound, game_unseated, goodbye, refused, reply, unseated};
+use crate::wire::save::SavedSeat;
 use crate::wire::setup::{
     ADVANCED, CUSTOM_HEROES, DESCRIPTION_BYTES, DIFFICULTIES, FACTIONS, FILTER_SIZES, HANDICAPS,
     LOSS_CODES, MapSummary, NAME_CHARS, OFFER_TYPES, PANELS, PLAYER_CHARS, SIDE_TILES, SLOTS,
@@ -59,6 +62,8 @@ use crate::wire::setup::{
     SetupRecord, SetupSlot, SetupView, SummarySeat, VICTORY_CODES,
 };
 use crate::wire::{ClientMessage, GoodbyeReason, Refusal, ServerMessage, is_line};
+
+mod load;
 
 /// A game in setup's bounds, the server's (`[limits]`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -115,8 +120,11 @@ pub struct Setup {
     selection: Option<u32>,
     heroes: SetupHeroes,
     panel: u8,
-    /// Whether it begins: the host's file on its way ([`Setup::begin`]).
+    /// Whether it begins: the host's file on its way ([`Setup::begin`]), or its save's game made
+    /// ([`Setup::load`]).
     beginning: bool,
+    /// Whether it loads a saved game ([`load`]; E24 M8, v167).
+    load: bool,
 }
 
 /// What a game in setup begins with ([`Setup::begun`]; E24 M8 T7b2b): its host makes the whole
@@ -171,7 +179,6 @@ fn summary_fits(summary: &MapSummary) -> bool {
         && summary.loss.is_none_or(|code| code <= LOSS_CODES)
         && summary.seats.iter().all(seat)
         && summary.teams.iter().all(|&team| usize::from(team) < SLOTS)
-        && summary.save.is_none()
 }
 
 /// Whether `heroes` keeps every field within its bound ([`SetupHeroes`]'s).
@@ -238,6 +245,7 @@ impl Setup {
             heroes: SetupHeroes::default(),
             panel: 0,
             beginning: false,
+            load: false,
         }
     }
 
@@ -280,10 +288,15 @@ impl Setup {
                 duration,
             } => self.options(conn, difficulty, duration),
             ClientMessage::SetupPanel { panel } => self.show_panel(conn, panel),
-            // A setup of a new game loads nothing (v167).
-            ClientMessage::SetupSelectSave { .. } | ClientMessage::SetupLoad { .. } => {
-                Err(Refusal::BadChoice)
-            }
+            // The save is its server's to find (E24 M8, v167), which takes the request before.
+            ClientMessage::SetupSelectSave { entry, .. } => self
+                .may_select_save(conn, entry)
+                .and(Err(Refusal::NoSuchSave)),
+            // The loaded game too.
+            ClientMessage::SetupLoad {} => match self.load(conn, out) {
+                Ok(()) => return self.resume(Some(Refusal::SaveUnreadable), out),
+                refused => refused,
+            },
             message => return self.other(conn, message, out),
         };
         match done {
@@ -411,6 +424,9 @@ impl Setup {
         if !self.is_host(conn) {
             return Err(Refusal::NotSetupHost);
         }
+        if self.load {
+            return Err(Refusal::BadChoice);
+        }
         if self.beginning {
             return Err(Refusal::SetupBeginning);
         }
@@ -463,7 +479,8 @@ impl Setup {
     fn placed(&self) -> Result<&MapSummary, Refusal> {
         let selected = self.selected().ok_or(Refusal::NoSelection)?;
         let coloured = |slot: &Slot| slot.colour.is_some();
-        if !self.slots[self.host].as_ref().is_some_and(coloured) {
+        // A load asks no colour of the host's (v167, `scenario_begin_tail` 0x58BFC0).
+        if !self.load && !self.slots[self.host].as_ref().is_some_and(coloured) {
             return Err(Refusal::NoColour);
         }
         if self.slots.iter().flatten().filter(|s| coloured(s)).count() < 2 {
@@ -529,11 +546,18 @@ impl Setup {
         self.selection.and_then(|e| self.list.get(entry(e)))
     }
 
-    /// The colours a human may play on the selected map, in order; none without one.
+    /// The colours a human may play on the selected map, in order, those that lost in a selected
+    /// save left out (v167); none without one.
     fn humans(&self) -> impl Iterator<Item = u8> + use<> {
-        let seats = self
+        let mut seats = self
             .selected()
             .map_or_else(Default::default, |map| map.seats);
+        for (seat, saved) in seats
+            .iter_mut()
+            .zip(self.saved().iter().flat_map(|s| &s.seats))
+        {
+            seat.human &= !saved.lost;
+        }
         (seats.into_iter().zip(0..)).filter_map(|(seat, colour)| seat.human.then_some(colour))
     }
 
@@ -560,7 +584,7 @@ impl Setup {
             look: self.look,
             panel: self.panel,
             beginning: self.beginning,
-            load: false,
+            load: self.load,
         }
     }
 
@@ -596,12 +620,20 @@ impl Setup {
     }
 
     /// The colours given anew (`scenario_players_init` 0x584D9A): each one a human may play on the
-    /// selected map, in order, to the next held slot; past the last, none.
+    /// selected map, in order, to the next held slot; past the last, none. Of a selected save (v167;
+    /// its two passes, 0x584CBB) its humans' first.
     fn seat(&mut self) {
-        let mut humans = self.humans();
+        let played = |colour: &u8| {
+            let saved = self.saved();
+            let seat = saved.and_then(|save| save.seats.get(usize::from(*colour)));
+            seat.is_some_and(SavedSeat::plays)
+        };
+        let (first, then): (Vec<u8>, Vec<u8>) = self.humans().partition(played);
+        let mut humans = first.into_iter().chain(then);
         for slot in self.slots.iter_mut().flatten() {
             slot.take(humans.next());
         }
+        self.given();
     }
 
     /// `JoinSetup`: the first free slot for `conn`, named `player`, and its colour; the opening's
@@ -627,6 +659,7 @@ impl Setup {
         if self.panel == ADVANCED {
             slot.colour = self.humans().find(|&c| self.holder(c).is_none());
             self.slots[free] = Some(slot);
+            self.given();
         } else {
             self.slots[free] = Some(slot);
             self.seat();
@@ -675,7 +708,8 @@ impl Setup {
         let at = usize::try_from(from).unwrap_or(usize::MAX);
         let placed = at == 0 || at == self.list.len();
         let within = at.saturating_add(entries.len()) <= self.bounds.list_entries;
-        if !placed || !within || !entries.iter().all(summary_fits) {
+        let fits = |entry| load::entry_fits(entry, (self.load, &self.bounds));
+        if !placed || !within || !entries.iter().all(fits) {
             return Err(Refusal::BadChoice);
         }
         self.list.truncate(at);
@@ -705,7 +739,8 @@ impl Setup {
         self.hosted(conn)?;
         let listed = |e: u32| usize::try_from(e).is_ok_and(|e| e < self.list.len());
         let fits = match entry {
-            Some(entry) => listed(entry) && heroes_fit(&heroes),
+            // A save is selected with its key (`SetupSelectSave`; v167).
+            Some(entry) => !self.load && listed(entry) && heroes_fit(&heroes),
             None => heroes == SetupHeroes::default(),
         };
         if !fits {
@@ -751,7 +786,7 @@ impl Setup {
         let new_name = |(had, given): (&String, &String)| had.is_empty() || given.is_empty();
         let room = had.custom.len().saturating_add(heroes.custom.len()) <= CUSTOM_HEROES;
         let fits = { offers }.all(new) && { names }.all(new_name) && room;
-        if self.selection.is_none() || !heroes_fit(&heroes) || !fits {
+        if self.load || self.selection.is_none() || !heroes_fit(&heroes) || !fits {
             return Err(Refusal::BadChoice);
         }
         self.tell_heroes(conn, (false, &heroes), out);
@@ -786,6 +821,7 @@ impl Setup {
         for (slot, colour) in self.slots.iter_mut().zip(colours) {
             slot.iter_mut().for_each(|slot| slot.take(colour));
         }
+        self.given();
         Ok(())
     }
 
@@ -805,6 +841,10 @@ impl Setup {
     /// and bonus; any colour's handicap); its value checked against the selected map's summary
     /// and heroes.
     fn set(&mut self, conn: ConnId, colour: u8, choice: SetupChoice) -> Result<(), Refusal> {
+        // A save's records are its own (v167).
+        if self.load {
+            return Err(Refusal::BadChoice);
+        }
         let sender = self.slot_of(conn);
         let holder = self.holder(colour);
         let host = sender == Some(self.host);
@@ -865,7 +905,7 @@ impl Setup {
     /// `SetupOptions`: the host's difficulty and turn duration.
     fn options(&mut self, conn: ConnId, difficulty: u8, duration: u8) -> Result<(), Refusal> {
         self.hosted(conn)?;
-        if difficulty > DIFFICULTIES || duration >= self.bounds.durations {
+        if self.load || difficulty > DIFFICULTIES || duration >= self.bounds.durations {
             return Err(Refusal::BadChoice);
         }
         self.difficulty = difficulty;

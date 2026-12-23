@@ -392,6 +392,10 @@ pub enum GameEntry {
     /// A restore takes the last one as the colour's memory; one that does not decode (another
     /// encoding version: a policy's new version) as a fresh memory, so that it voids no game.
     Memory(PlayerId, Vec<u8>),
+    /// The game goes on here from a save of another (E24 M8, v167; [`GameSession::loaded`]): every
+    /// timer from its start, every seat no one's yet, and it starts again once its humans' seats are
+    /// held ([`Self::Started`]).
+    Loaded,
 }
 
 /// Why a journal does not restore its game.
@@ -622,6 +626,22 @@ struct SeatState {
 pub const KEPT_ANSWERS: usize = 16;
 
 impl SeatState {
+    /// A seat nobody took yet, its token `token`.
+    const fn new(token: String) -> Self {
+        Self {
+            token,
+            issued: false,
+            account: None,
+            holder: None,
+            last: None,
+            answers: VecDeque::new(),
+            asked: false,
+            away: 0,
+            pending: 0,
+            missed: false,
+        }
+    }
+
     /// The seat's command numbered `seq` was accepted, echoed as `echo`.
     fn number(&mut self, seq: u32, echo: GameCommand) {
         self.last = Some(seq);
@@ -758,6 +778,9 @@ pub struct GameSession<'r> {
     names: Vec<String>,
     /// Whether the host keeps saves of the game ([`Self::named`]).
     saves: bool,
+    /// Whether the game goes on from a save ([`GameEntry::Loaded`]; E24 M8, v167): its start tells
+    /// no first day's events.
+    resumes: bool,
 }
 
 /// The most system steps one [`GameSession::drive`] takes (E16 M5 T20, *provisional*): the rest
@@ -883,18 +906,7 @@ impl<'r> GameSession<'r> {
         session.state = session.state.networked();
         let seats = players()
             .take(session.viewers.len())
-            .map(|player| SeatState {
-                token: token(player),
-                issued: false,
-                account: None,
-                holder: None,
-                last: None,
-                answers: VecDeque::new(),
-                asked: false,
-                away: 0,
-                pending: 0,
-                missed: false,
-            });
+            .map(|player| SeatState::new(token(player)));
         session.seats = Seats::Taken(seats.collect());
         session.started = false;
         // The host's file is its journal (E16 M5 T23b, SRV-Q37): no copy of its commands.
@@ -1102,6 +1114,11 @@ impl<'r> GameSession<'r> {
                     }
                     continue;
                 }
+                // Goes on from a save (E24 M8): made after the commands that say who plays.
+                GameEntry::Loaded => {
+                    self.free();
+                    continue;
+                }
                 // The re-run's own follows its command; the two are compared below.
                 GameEntry::Checkpoint(_) => continue,
             };
@@ -1192,6 +1209,7 @@ impl<'r> GameSession<'r> {
             painter: None,
             names: Vec::new(),
             saves: false,
+            resumes: false,
         })
     }
 
@@ -1517,10 +1535,12 @@ impl<'r> GameSession<'r> {
         // It hears its end, if it missed it, and of the other seats afresh (E24 M8 T8b).
         seat.missed = false;
         self.viewers[usize::from(player)].presence = presence::Presence::default();
-        // Every human's seat (E24 M8 T4b: a colour built as the computer's has no holder).
+        // Every human's seat (E24 M8 T4b: a colour built as the computer's has no holder; nor has
+        // one that lost before the save a loaded game goes on from, v167).
+        let state = &self.state;
+        let plays = |player| state.human(player) == Some(true) && state.defeated(player).is_none();
         let mut players = seats.iter().zip(players());
-        let held = players
-            .all(|(seat, player)| seat.holder.is_some() || self.state.human(player) == Some(false));
+        let held = players.all(|(seat, player)| seat.holder.is_some() || !plays(player));
         let manifest = self.manifest.clone();
         let spectators = self.may_be_watched();
         let (names, saves) = (self.names.clone(), self.saves);
@@ -1562,7 +1582,9 @@ impl<'r> GameSession<'r> {
                 self.entries.push(GameEntry::Watchable);
             }
             self.entries.push(GameEntry::Started);
-            self.opening(&mut frames);
+            if !self.resumes {
+                self.opening(&mut frames);
+            }
             // The snapshots told the clocks of a game not yet started: the first turn's timer
             // runs now (E16 M5 T19, the 2b reviewer's).
             self.tell_clocks(&mut frames);
