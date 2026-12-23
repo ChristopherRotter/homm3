@@ -1,3 +1,4 @@
+use alloc::collections::BTreeSet;
 use alloc::string::ToString;
 use alloc::vec;
 
@@ -10,18 +11,20 @@ use crate::objectives::AIMS;
 use crate::partition::PartitionFault;
 use crate::settings::{MapSize, Settings};
 
-fn objectives(attempts: u8) -> Objectives {
+pub(crate) fn objectives(attempts: u8) -> Objectives {
     Objectives {
         template: None,
         weights: [1; AIMS],
         bounds: [None; AIMS],
-        sea_chance: 0,
-        sea_least: SEA_TARGETS[0],
+        sea_chance: [0; 2],
+        sea_least: SEA_TARGETS,
         sea: SEA_TARGETS,
         gate_room: 0,
         work: 0,
         tries: 1,
         attempts,
+        redraws: 0,
+        recounts: 0,
         fairness: Fairness::default(),
         look: None,
     }
@@ -41,18 +44,18 @@ fn run_by(
 ) -> (Result<GeneratedMap, GenerateError>, usize) {
     let mut made = 0;
     let bar = Bar {
-        objectives,
-        look: None,
+        gates: &GATES,
+        ..bar(objectives)
     };
-    let map = best(&bar, &GATES, |number| {
+    let map = best(&bar, |number| {
         assert_eq!(usize::from(number), made);
         made += 1;
-        ends[usize::from(number)].clone()
+        ends[usize::from(number)].clone().map(|map| bar.judge(map))
     });
     (map, made)
 }
 
-fn failed(what: PartitionFault) -> GenerateError {
+pub(crate) fn failed(what: PartitionFault) -> GenerateError {
     GenerateError::Partition {
         level: 0,
         fault: what,
@@ -99,7 +102,7 @@ fn a_map_without_a_start_is_made_again() {
                 refusals: vec![Refusal::Failed(failed(PartitionFault::Limit))],
             },
         ],
-        look: None,
+        ..FinishedReport::default()
     };
     assert_eq!(report.excess(), Some(0));
     assert_eq!(run(4, &all), (Ok(with(report)), 3));
@@ -224,54 +227,57 @@ fn a_map_whose_sides_never_meet_is_made_again() {
     assert_eq!(never.refusals, refused);
 }
 
-/// A gate for maps whose seed says what they are refused for: its tens the share of starts shut in, a
-/// last digit of 1 two starts too close.
-fn shut_by_seed(map: &GeneratedMap, _: &Bar<'_>, report: &mut FinishedReport) {
-    let (close, shut) = (map.seed % 10, map.seed / 10 * 10);
-    let refused = [
-        (BalanceObjective::Close, close),
-        (BalanceObjective::Shut, shut),
-    ];
-    for (objective, score) in refused {
-        if score > 0 {
-            report.refusals.push(Refusal::Unfair {
-                objective,
-                bound: 0,
-                score,
-            });
-        }
-    }
-}
-
 // covers: RMG-AIM-029
 /// As many starts shut in on two maps running end the run, a step's error between them or not; the least
 /// bad of those made is kept. Another number of them, or a map refused for something else, does not.
 #[test]
 fn as_many_starts_shut_in_twice_running_end_the_run() {
-    let objectives = objectives(5);
-    let bar = Bar {
-        objectives: &objectives,
-        look: None,
+    let mut o = objectives(5);
+    o.fairness.bounds[BalanceObjective::Shut as usize] = Some(0);
+    let bar = bar(&o);
+    let shut = |score| Refusal::Unfair {
+        objective: BalanceObjective::Shut,
+        bound: 0,
+        score,
     };
-    let run = |ends: &[Option<u32>]| {
+    let close = |score| Refusal::Unfair {
+        objective: BalanceObjective::Close,
+        bound: 0,
+        score,
+    };
+    let run = |ends: &[Option<Vec<Refusal>>]| {
         let mut made = 0;
-        let map = best(&bar, &[shut_by_seed], |number| {
+        let map = best(&bar, |number| {
             made += 1;
-            let seed = ends[usize::from(number)].ok_or_else(|| failed(PartitionFault::Limit))?;
-            Ok(GeneratedMap {
-                seed,
-                ..a_map(Some(7))
-            })
+            let refusals = ends[usize::from(number)].clone();
+            let report = FinishedReport {
+                refusals: refusals.ok_or_else(|| failed(PartitionFault::Limit))?,
+                ..FinishedReport::default()
+            };
+            let map = a_map(Some(7));
+            Ok(Judged { map, report })
         });
         (map.unwrap().finished.unwrap().attempt, made)
     };
-    let [fair, near, one, both, two] = [0, 1, 2_500, 2_501, 5_000].map(Some);
-    assert_eq!(run(&[one, one]), (0, 2));
-    assert_eq!(run(&[both, one]), (1, 2));
-    assert_eq!(run(&[one, None, one]), (0, 3));
-    assert_eq!(run(&[two, one, one]), (1, 3));
-    assert_eq!(run(&[one, two, one, near, one]), (3, 5));
-    assert_eq!(run(&[near, near, fair]), (2, 3));
+    let [one, two] = [2_500, 5_000].map(|score| Some(vec![shut(score)]));
+    let [near, both] = [vec![close(1)], vec![close(1), shut(2_500)]].map(Some);
+    let fair = Some(vec![]);
+    assert_eq!(run(&[one.clone(), one.clone()]), (0, 2));
+    assert_eq!(run(&[both, one.clone()]), (1, 2));
+    assert_eq!(run(&[one.clone(), None, one.clone()]), (0, 3));
+    assert_eq!(run(&[two.clone(), one.clone(), one.clone()]), (1, 3));
+    let other = [one.clone(), two, one.clone(), near.clone(), one];
+    assert_eq!(run(&other), (3, 5));
+    assert_eq!(run(&[near.clone(), near, fair]), (2, 3));
+}
+
+/// The start's gate, the balance's and that of the look a map's seed says ([`by_seed`]).
+pub(crate) fn bar(objectives: &Objectives) -> Bar<'_> {
+    Bar {
+        objectives,
+        look: None,
+        gates: &[start, balance, by_seed],
+    }
 }
 
 /// A gate for maps whose look their seed says, a limit of 1 000.
@@ -297,10 +303,7 @@ fn the_least_bad_map_is_kept() {
         ..whole.clone()
     };
     let objectives = objectives(6);
-    let bar = Bar {
-        objectives: &objectives,
-        look: None,
-    };
+    let bar = bar(&objectives);
     let error = failed(PartitionFault::Limit);
     let all = [
         Ok(looks(1_500)),
@@ -310,7 +313,8 @@ fn the_least_bad_map_is_kept() {
         Ok(looks(1_200)),
         Ok(looks(1_300)),
     ];
-    let map = best(&bar, &[start, by_seed], |k| all[usize::from(k)].clone()).unwrap();
+    let judged = |map| bar.judge(map);
+    let map = best(&bar, |k| all[usize::from(k)].clone().map(judged)).unwrap();
     assert_eq!(map.seed, 1_200);
     let report = map.finished.unwrap();
     assert_eq!((report.attempt, report.excess()), (2, Some(200)));
@@ -336,7 +340,8 @@ fn the_least_bad_map_is_kept() {
     assert_eq!(far(1_200).error(), None, "no error: it could be kept");
     // One that passes ends it, whatever was kept so far.
     let all = [Ok(looks(1_001)), Ok(looks(1_000)), Ok(looks(0))];
-    let map = best(&bar, &[start, by_seed], |k| all[usize::from(k)].clone()).unwrap();
+    let judged = |map| bar.judge(map);
+    let map = best(&bar, |k| all[usize::from(k)].clone().map(judged)).unwrap();
     assert_eq!(map.seed, 1_000);
     let report = map.finished.unwrap();
     assert_eq!((report.attempt, report.excess()), (1, Some(0)));
@@ -365,8 +370,8 @@ fn a_map_unlike_the_originals_is_refused() {
         };
         let mut report = FinishedReport::default();
         let bar = Bar {
-            objectives: &objectives,
             look: table,
+            ..bar(&objectives)
         };
         look(&map, &bar, &mut report);
         (report.look, report.refusals)
@@ -382,16 +387,26 @@ fn a_map_unlike_the_originals_is_refused() {
     assert_eq!(judged(Some(0), None), (None, vec![]));
 }
 
-/// The first attempt's stream is the map's; a later one's is no other attempt's nor any seed's first.
+/// The first attempt's stream is the map's; a later one's, a redraw's or a recount's is no other's nor any
+/// seed's first.
 #[test]
-fn every_attempt_has_a_stream_of_its_own() {
-    let first = |seed, number| luck(seed, number).next_u64();
+fn every_part_of_a_run_has_a_stream_of_its_own() {
     let own = Rng::for_stream(9, StreamId::MAP_LAYOUT).next_u64();
-    assert_eq!(first(9, 0), own);
-    let mut all: Vec<u64> = (0..MAX_ATTEMPTS)
-        .flat_map(|k| [first(9, k), first(10, k)])
-        .collect();
-    all.sort_unstable();
-    all.dedup();
-    assert_eq!(all.len(), 2 * usize::from(MAX_ATTEMPTS));
+    assert_eq!(Part::default().luck(9).next_u64(), own);
+    let mut all = BTreeSet::new();
+    let mut parts = 0;
+    for attempt in [0, 1, 2, MAX_ATTEMPTS - 1, u8::MAX] {
+        for redraw in [0, 1, 2, u8::MAX] {
+            for recount in [0, 1, 2, 256, u16::MAX] {
+                let part = Part {
+                    attempt,
+                    redraw,
+                    recount,
+                };
+                all.extend([9, 10].map(|seed| part.luck(seed).next_u64()));
+                parts += 2;
+            }
+        }
+    }
+    assert_eq!(all.len(), parts);
 }

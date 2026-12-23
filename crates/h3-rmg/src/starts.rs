@@ -62,6 +62,11 @@ impl Starts {
         )
     }
 
+    /// The least demand for land among them; none without a start.
+    pub fn least_demand(&self) -> Option<u128> {
+        self.0.iter().map(|s| s.demand).min()
+    }
+
     /// How unlike the players' zones' land is for their demand, by each zone's `area` in any one
     /// unit, under 2^40: 1 − the least / the greatest, of `whole`, half up; none with fewer than two.
     // rule: RMG-AIM-013

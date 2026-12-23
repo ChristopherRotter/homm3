@@ -138,13 +138,23 @@ fn screen<'a>(
     (town, after): (Town<'a>, Vec<Town<'a>>),
     kit: Option<HallKit<'a>>,
 ) -> Screen<'a> {
+    screen_as(Bugs::Original, f, (town, after), kit)
+}
+
+/// [`screen`] in the profile `bugs`.
+fn screen_as<'a>(
+    bugs: Bugs,
+    f: &'a Fixture,
+    (town, after): (Town<'a>, Vec<Town<'a>>),
+    kit: Option<HallKit<'a>>,
+) -> Screen<'a> {
     let mut screen = Screen::open(Opening {
         town,
         after,
         outlines: true,
         pointer: [233, 470],
         poll_ms: 33,
-        bugs: Bugs::Original,
+        bugs,
         panel: &f.panel,
         bar: &f.bar,
         towns: 1,
@@ -781,24 +791,84 @@ fn a_rampart_s_hall_dissolves_with_its_companion_in_33_ms_steps() {
     assert_eq!(hall(&[10, 11], &[11]), Display::Whole);
 }
 
+/// The Vortex's counter (the third piece's) and the frames of it last drawn.
+fn vortex(s: &Screen<'_>) -> (u32, Vec<u32>) {
+    let frames = (s.drawn.iter())
+        .filter_map(|d| match d {
+            Draw::Button { def, frame, .. } if def == "d21.def" => Some(*frame),
+            _ => None,
+        })
+        .collect();
+    (s.opening.town.view.pieces[2].counter, frames)
+}
+
 #[test]
 fn the_dungeon_s_fifth_guild_steps_its_vortex_on_by_ten() {
+    // In both profiles: without the guild at the opening the client's counter starts at 0 too, and
+    // its new facts' step into the loop leaves none for the build's.
+    for bugs in [Bugs::Original, Bugs::Fixed] {
+        let f = Fixture::new();
+        let after = town_of(5, &[12, 4, 21], &[12, 4, 21]);
+        let mut s = screen_as(
+            bugs,
+            &f,
+            (town_of(5, &[12, 4, 21], &[12, 3, 21]), vec![after]),
+            Some(f.kit(5)),
+        );
+        assert_eq!(vortex(&s), (2, vec![0, 1]));
+        let mut given = facts(5, &[4], true);
+        given.standing = vec![3, 21];
+        given.every_built = vec![0, 1, 2, 3, 21];
+        s.give_hall(given);
+        play(&mut s, 300, Input::Click(FIRST)).unwrap();
+        play(&mut s, 310, Input::Click(GUILD)).unwrap();
+        play(&mut s, 320, Input::Click(BUILD)).unwrap();
+        let (counter, frames) = vortex(&s);
+        assert!((12..20).contains(&counter), "{counter}");
+        assert_eq!(frames, [10, counter - 1], "{bugs:?}");
+    }
+}
+
+#[test]
+fn the_vortex_loops_with_the_fifth_guild_from_each_load_in_the_client_s_profile_alone() {
+    // MCL-Q301 (b) (the user, 2026-12-23): the counter 10 at the opening and at a switch's load,
+    // the original's 0 (its first nine steps the guildless frames over frame 10).
+    let standing = &[12, 4, 21];
     let f = Fixture::new();
-    let after = town_of(5, &[12, 4, 21], &[12, 4, 21]);
-    let mut s = screen(
-        &f,
-        (town_of(5, &[12, 4, 21], &[12, 3, 21]), vec![after]),
-        Some(f.kit(5)),
-    );
-    let mut given = facts(5, &[4], true);
-    given.standing = vec![3, 21];
-    given.every_built = vec![0, 1, 2, 3, 21];
-    s.give_hall(given);
-    play(&mut s, 300, Input::Click(FIRST)).unwrap();
-    play(&mut s, 310, Input::Click(GUILD)).unwrap();
-    play(&mut s, 320, Input::Click(BUILD)).unwrap();
-    let vortex = s.opening.town.view.pieces[2].counter;
-    assert!(vortex > 10, "{vortex}");
+    for (bugs, first) in [(Bugs::Original, 0), (Bugs::Fixed, 10)] {
+        let mut next = town_of(5, standing, standing);
+        next.place = Some(1);
+        let town = town_of(5, standing, standing);
+        let mut s = screen_as(bugs, &f, (town, vec![next]), None);
+        assert_eq!(vortex(&s), (first + 2, vec![10, first + 1]));
+        s.play(&[], 400).unwrap();
+        s.switch_to(400, 1, 0).unwrap();
+        assert_eq!(vortex(&s).0, first);
+        s.play(&[], 550).unwrap();
+        let drawn = if first == 0 { vec![10, 0] } else { vec![10] };
+        assert_eq!(vortex(&s), (first + 1, drawn));
+    }
+}
+
+#[test]
+fn the_vortex_enters_its_loop_with_new_facts_in_the_client_s_profile_alone() {
+    // The Vortex built with the guild standing: hidden from the load on, its counter kept. The
+    // guild in a late answer's facts beside the Vortex: ten on.
+    let f = Fixture::new();
+    let whole = &[12, 4, 21];
+    for (standing, bugs, kept, renewed) in [
+        (&[12, 4], Bugs::Original, 0, 0),
+        (&[12, 4], Bugs::Fixed, 10, 10),
+        (&[12, 21], Bugs::Original, 2, 2),
+        (&[12, 21], Bugs::Fixed, 2, 12),
+    ] {
+        let mut s = screen_as(bugs, &f, (town_of(5, whole, standing), Vec::new()), None);
+        assert_eq!(vortex(&s).0, kept);
+        s.renew(town_of(5, whole, whole));
+        assert_eq!(vortex(&s).0, renewed);
+        s.renew(town_of(5, whole, whole));
+        assert_eq!(vortex(&s).0, renewed);
+    }
 }
 
 #[test]

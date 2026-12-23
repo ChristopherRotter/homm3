@@ -13,12 +13,13 @@ use h3_content::{Quirks, RMG_PARTITION_UNITS};
 use crate::attempts::MAX_ATTEMPTS;
 use crate::balance::Fairness;
 use crate::objective::{LayoutMeasure, LayoutObjective, Measured, WORST, sea_target};
+use crate::redraws::RESCUES;
 use crate::settings::{MapSize, SettingsError, Water};
 
 /// The objective generator's version (ADR-0032 point 8): bumped whenever the same rmg part,
 /// profile, settings and seed can give another objective map. An objective map depends on
 /// [`crate::RMG_GENERATOR_VERSION`] too, whose steps make all of it but the layout.
-pub const RMG_OBJECTIVE_VERSION: u32 = 3;
+pub const RMG_OBJECTIVE_VERSION: u32 = 4;
 
 /// The number of objectives.
 pub const AIMS: usize = LayoutObjective::ALL.len();
@@ -29,8 +30,8 @@ pub const MAX_WEIGHT: u16 = 1_000;
 
 /// The most work a whole run may ask for, in site pairs ([`Objectives::run_work`]): about 40 seconds
 /// (2026), so that settings from outside cannot ask for an endless run (ADR-0008). It is one cap for all
-/// that makes a run long, whatever multiplies what. The default preset asks for a seventh of it at the
-/// largest map; four attempts of six times the original's run each are half of it.
+/// that makes a run long, whatever multiplies what. The default preset asks for less than a fifth of it at
+/// the largest map, `sod:fair` for five sixths.
 pub const MAX_WORK: u64 = 4_000_000_000;
 
 /// The most tries an attempt may make.
@@ -42,6 +43,15 @@ const TRY: u64 = 1_000;
 
 /// What the rest of an attempt costs, steps 7 to 15 and the gates, in site pairs a cell: 500 to 1 000.
 const FINISH: u64 = 1_000;
+
+/// What a redraw costs, steps 4 to 15 again and the gates (RMG-AIM-030), in site pairs a cell. The dearest
+/// found takes 1 330: every template that a size keeps was tried, the two dozen dearest with 12 seeds more
+/// (`docs/epics/E30-log-fairest.md`, "The cap").
+const REDRAW: u64 = 1_500;
+
+/// What a recount costs, the balance measured once more (RMG-AIM-031), in site pairs a cell: 4 to 6 with
+/// two players, 12 to 17 with eight, as it floods from every start.
+const RECOUNT: u64 = 16;
 
 /// The most cells two zones may be asked to share for a gate: a square of 20, as much as a zone of
 /// a small map has.
@@ -83,14 +93,15 @@ pub struct Objectives {
     /// Per objective the greatest score accepted, in ten-thousandths; none: unbounded. A bound
     /// holds without a weight too.
     pub bounds: [Option<u16>; AIMS],
-    /// The chance that a map with normal water is meant to have a sea, in ten-thousandths, if it has
-    /// room for one at all, else it is meant dry (`sea.rs`); 10 000: every map, room or not.
-    pub sea_chance: u16,
-    /// The least target with normal water, in ten-thousandths: a map meant to have a sea draws its own
-    /// from here up to [`Objectives::sea`]'s. Not under that: every such map gets that one.
-    pub sea_least: u16,
+    /// The chance that a map is meant to have a sea, in ten-thousandths, with normal water, if it has
+    /// room for one at all, and with islands; else it is meant dry (`sea.rs`). 10 000: every map, room or
+    /// not.
+    pub sea_chance: [u16; 2],
+    /// The least target of each, in ten-thousandths: a map meant to have a sea draws its own from here
+    /// up to [`Objectives::sea`]'s. Not under that: every such map gets that one.
+    pub sea_least: [u16; 2],
     /// The sea's target, level 0's share of water in ten-thousandths: with normal water, with
-    /// islands. 0: meant dry.
+    /// islands. 0: meant dry. A map whose starts would lack land beside so much gets less (`sea.rs`).
     pub sea: [u16; 2],
     /// The cells two connected zones on two levels get one above the other, so that a gate can join
     /// them (RMG-ZON-017); 0: none are made.
@@ -101,6 +112,12 @@ pub struct Objectives {
     pub tries: u8,
     /// The attempts at a map its gates pass, whole runs (RMG-AIM-029): at most so many.
     pub attempts: u8,
+    /// How often an attempt makes the map again on its layout, steps 4 to 15 (RMG-AIM-030): the fairest
+    /// is kept. Above 0 a layout whose maps are all refused gets up to two more.
+    pub redraws: u8,
+    /// How often an attempt then draws some of its guards' counts again, each time from the fairest so
+    /// far (RMG-AIM-031).
+    pub recounts: u16,
     /// How the finished map's balance is judged, its bounds a gate (RMG-AIM-020 to -029).
     pub fairness: Fairness,
     /// How far a finished map may be from the look of the original's ([`crate::LookScore::score`],
@@ -121,10 +138,10 @@ pub struct MissedBound {
 
 impl Objectives {
     /// Checks what no search could work with (the input is untrusted): the weights at most
-    /// [`MAX_WEIGHT`] and one of them above 0, the bounds, the sea's chance and its targets at most a
-    /// whole, the gates' room, the attempts, the tries and the whole run's work on a map of
-    /// `cells` cells ([`Objectives::run_work`]) within their caps, the look's limit at most the worst
-    /// score, then the balance ([`Fairness::check`]). The template is
+    /// [`MAX_WEIGHT`] and one of them above 0, the bounds, the sea's chances and its targets at most a
+    /// whole, the gates' room, the attempts, the tries and the whole run's work on a map of `cells`
+    /// cells, its redraws and recounts among it ([`Objectives::run_work`]), within their caps, the
+    /// look's limit at most the worst score, then the balance ([`Fairness::check`]). The template is
     /// checked where the templates are kept ([`crate::GenerateError::TemplateNotKept`]).
     ///
     /// # Errors
@@ -146,12 +163,11 @@ impl Objectives {
         {
             return Err(SettingsError::Bound { objective, bound });
         }
-        if above(self.sea_chance) {
-            return Err(SettingsError::SeaChance(self.sea_chance));
+        if let Some(chance) = self.sea_chance.into_iter().find(|&chance| above(chance)) {
+            return Err(SettingsError::SeaChance(chance));
         }
-        let [normal, islands] = self.sea;
-        let targets = [self.sea_least, normal, islands];
-        if let Some(target) = targets.into_iter().find(|&target| above(target)) {
+        let mut targets = self.sea_least.into_iter().chain(self.sea);
+        if let Some(target) = targets.find(|&target| above(target)) {
             return Err(SettingsError::Sea(target));
         }
         if self.gate_room > MAX_GATE_ROOM {
@@ -173,11 +189,20 @@ impl Objectives {
         self.fairness.check()
     }
 
+    /// The most redraws of a layout, those included that a layout gets whose maps are all refused
+    /// (RMG-AIM-030).
+    pub(crate) const fn most_redraws(&self) -> u8 {
+        match self.redraws {
+            0 => 0,
+            redraws => redraws.saturating_add(RESCUES),
+        }
+    }
+
     /// What a whole run costs at most on a map of `cells` cells, about, in site pairs: every attempt with
-    /// its search, its tries' ported steps and what comes after them. Whatever else an attempt does
-    /// again joins the sum in the brackets at its price a cell.
+    /// its search, its tries' ported steps, what comes after them, its redraws and its recounts.
     pub fn run_work(&self, cells: u32) -> u64 {
-        let ported = u64::from(self.tries) * TRY + FINISH;
+        let again = u64::from(self.most_redraws()) * REDRAW + u64::from(self.recounts) * RECOUNT;
+        let ported = u64::from(self.tries) * TRY + FINISH + again;
         let attempt = (self.work).saturating_add(u64::from(cells) * ported);
         attempt.saturating_mul(self.attempts.into())
     }
@@ -276,9 +301,10 @@ pub struct Preset {
     pub bounds: [Option<u16>; AIMS],
     /// The seas with normal water by rules with [`RMG_PARTITION_UNITS`] off, then on: with it the
     /// original leaves many maps dry, without it none (E30 decision 25).
-    pub seas: [NormalSeas; 2],
-    /// The sea's target with islands.
-    pub islands: u16,
+    pub seas: [Seas; 2],
+    /// Those with islands, by the same flag: without it the original's islands lie in more sea (E30
+    /// decision 26).
+    pub islands: [Seas; 2],
     /// The gates' room.
     pub gate_room: u16,
     /// The work per map size, S to XL, on one level and on two, by rules with the same flag off, then
@@ -288,6 +314,11 @@ pub struct Preset {
     pub tries: u8,
     /// The attempts.
     pub attempts: u8,
+    /// The redraws, each size's and rules' own as the work: what one costs beside the original's run
+    /// differs.
+    pub redraws: [[[u8; 2]; 4]; 2],
+    /// The recounts likewise.
+    pub recounts: [[[u16; 2]; 4]; 2],
     /// How the balance is judged, but for the days two enemies should be apart.
     pub fairness: Fairness,
     /// Those days, per size ([`Fairness::apart`]).
@@ -296,10 +327,10 @@ pub struct Preset {
     pub look: Option<u16>,
 }
 
-/// The seas of a preset's maps with normal water by one set of rules: per map size, S to XL, on one level
-/// and on two.
+/// The seas of a preset's maps with normal water, or with islands, by one set of rules: per map size, S to
+/// XL, on one level and on two.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct NormalSeas {
+pub struct Seas {
     /// The chance of one ([`Objectives::sea_chance`]).
     pub chance: [[u16; 2]; 4],
     /// Its least and its greatest target.
@@ -312,21 +343,25 @@ impl Preset {
     // rule: RMG-AIM-012
     pub const fn objectives(&self, quirks: Quirks, size: MapSize, two_levels: bool) -> Objectives {
         let units = quirks.is_enabled(RMG_PARTITION_UNITS) as usize;
-        let seas = &self.seas[units];
-        let [sea_least, sea_most] = seas.share[size as usize][two_levels as usize];
+        let (size, levels) = (size as usize, two_levels as usize);
+        let (normal, islands) = (&self.seas[units], &self.islands[units]);
+        let [normal_least, normal_most] = normal.share[size][levels];
+        let [islands_least, islands_most] = islands.share[size][levels];
         Objectives {
             template: None,
             weights: self.weights,
             bounds: self.bounds,
-            sea_chance: seas.chance[size as usize][two_levels as usize],
-            sea_least,
-            sea: [sea_most, self.islands],
+            sea_chance: [normal.chance[size][levels], islands.chance[size][levels]],
+            sea_least: [normal_least, islands_least],
+            sea: [normal_most, islands_most],
             gate_room: self.gate_room,
-            work: self.work[units][size as usize][two_levels as usize],
+            work: self.work[units][size][levels],
             tries: self.tries,
             attempts: self.attempts,
+            redraws: self.redraws[units][size][levels],
+            recounts: self.recounts[units][size][levels],
             fairness: Fairness {
-                apart: self.apart[size as usize],
+                apart: self.apart[size],
                 ..self.fairness
             },
             look: self.look,
