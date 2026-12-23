@@ -625,8 +625,9 @@ reading of its code. **29 entries, no open question, 10 stubs:**
     mines and towns as the original's since T9 (§6.67); its puzzle map's button (`MCL-STUB-121`) shows a notice yet.
 21. **The question to assemble a combination after a gain** (a purchase, a pickup, a reward), answered
     yes in a market or before a level-up, is carried out once that window closes; nothing on the
-    screen shows the difference. A new game's bonus artifact asks before the map, over the loading screen,
-    a network game's host too (§6.69; his turn's time waits 15 s at most for the answer). A beaten
+    screen shows the difference. A new game's bonus artifact asks on the map, first thing in the first turn of
+    every human whose bonus completed a combination *(the user at the hand test, 2026-12-23: over the loading
+    screen, of the first human alone, it is a slip of the original's; MCL-Q265, `MCL-QUIRK-100`, §6.70)*. A beaten
     hero's artifacts ask nothing (`MCL-STUB-125`; §6.48).
 
 **Tavern, markets**
@@ -671,8 +672,8 @@ reading of its code. **29 entries, no open question, 10 stubs:**
 
 None blocks anything.
 
-- *(MCL-Q264, item 17's swap with both backpacks full: one command, all of it or none; MCL-Q265, the start's question
-  for a network host and over the loading screen: both yes, by the user, 2026-12-23)*
+- *(MCL-Q264, item 17's swap with both backpacks full: one command, all of it or none; MCL-Q265, the start's question:
+  in the game, at each player's own first turn; both by the user, 2026-12-23)*
 
 - *(MCL-Q201, Q202, Q205, Q208 to Q211: answered by the user, 2026-12-22, `QUESTIONS-ANSWERED.md`; what
   they change built at T9, §6.57)*

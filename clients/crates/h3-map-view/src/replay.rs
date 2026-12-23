@@ -387,10 +387,25 @@ impl Replay {
         self.again_from(t.max(1));
     }
 
+    /// What the answer to a turn's start's question changed of a hero's status, told at `t` (E24
+    /// M6, [`Loop::equipped`]): known to the loop from 0 on, it runs again from the latest change
+    /// kept before `t`.
+    pub fn equipped(&mut self, t: u32, hero: (u8, HeroShown)) {
+        self.each(|l| l.equipped(t, hero));
+        self.again_from(t.max(1));
+    }
+
     /// The lines typed in the view as far as the loop ran (E24 M8 T5b2c4b, [`Loop::typed`]).
     #[must_use]
     pub fn typed(&self) -> &[(u32, Typed)] {
         self.l.typed()
+    }
+
+    /// The questions among the turns' starts' boxes answered as far as the loop ran (E24 M6,
+    /// [`Loop::start_answers`]).
+    #[must_use]
+    pub fn start_answers(&self) -> &[(u32, bool)] {
+        self.l.start_answers()
     }
 
     /// Whether the chat edit is open as far as the loop ran (E24 M8 T5b2c4b, [`Loop::chatting`]).

@@ -105,6 +105,7 @@ use crate::play::End;
 use crate::popup_play;
 use crate::recruit_play;
 use crate::shipyard_play;
+use crate::start_gain::Completed;
 use crate::tavern_play;
 use crate::thieves_play;
 use crate::town_play;
@@ -643,14 +644,15 @@ pub(crate) trait Session {
     ) -> Option<crate::held::Read> {
         None
     }
-    /// The assemblies the viewer said yes to before its first view (E24 M6 T9, design-m6 §6.48: its
-    /// start's bonus's), played once its turn runs with no decision open, a line each into `lines`;
-    /// none by default.
-    ///
-    /// # Errors
-    /// The session's.
-    fn begun(&mut self, _now: u64, _lines: &mut Vec<String>) -> Result<(), String> {
-        Ok(())
+    /// The combination the viewer's starting bonus completed, asked about first thing in its first
+    /// turn (E24 M6, design-m6 §6.70), while it is not answered and its hero wears the parts; none by
+    /// default.
+    fn start_asks(&self) -> Option<Completed> {
+        None
+    }
+    /// That question answered: asked no more, whatever the answer.
+    fn start_answered(&mut self) -> Option<Completed> {
+        None
     }
     /// The combinations the viewer's hero screens asked of after a drop or saw equipped (E24 M6
     /// T3c2b2: the original's player record bits +0xE8, the client's per session); none without a
@@ -2270,6 +2272,11 @@ pub(crate) fn reported(
             let mut setup = setup;
             let names = s.names();
             setup.painter.name_players(&mut setup.start, names)?;
+            // What its starting bonus completed, asked first thing in its first turn (E24 M6).
+            if let Some(asked) = s.start_asks() {
+                let asked = (asked.whole, s.waits());
+                setup.painter.asks_start(&mut setup.start, asked)?;
+            }
             if let Some(seated) = s.seated() {
                 setup.painter.play_seat(&mut setup.start, seated)?;
             }
@@ -2494,6 +2501,8 @@ pub(crate) fn reported(
     let mut replay = new_replay(&start)?;
     // The chat's lines typed the session was given (E24 M8 T5b2c4b, [`Replay::typed`]).
     let mut said = 0_usize;
+    // The start's questions answered that the session was told of ([`Replay::start_answers`]).
+    let mut start_answers = 0_usize;
     // The sound (E24 M2 T5): the WAVs decoded now, the device opened; none muted, without the
     // tables' sounds, or without a device (noted).
     let mut audio = Sound {
@@ -3169,6 +3178,32 @@ pub(crate) fn reported(
             }
             renew = true;
         }
+        // The start's bonus's combination answered (E24 M6, design-m6 §6.70): a yes assembled at
+        // once, or once the game holds nothing open; the loop run again gives the same answers.
+        if let Some(s) = session.as_deref_mut() {
+            while let Some(&(t, yes)) = replay.start_answers().get(start_answers) {
+                start_answers += 1;
+                let Some(asked) = s.start_answered() else {
+                    continue;
+                };
+                let answer = if yes { "yes" } else { "no" };
+                let whole = asked.whole;
+                lines.push(format!(
+                    "{t} ms: the start's combination {whole} answered {answer}"
+                ));
+                if yes {
+                    gains.start(asked.hero, whole);
+                    gains.assemble(s, (host_ms(win), &mut *lines))?;
+                    // The hero's status with the combination, whatever its start shows next.
+                    if let Some(equipped) = equipped(s, asked.hero) {
+                        let at = clock.ms(win.ticks_ns()).max(t);
+                        hosted(&mut start).equipped.push((at, equipped));
+                        replay.equipped(at, equipped);
+                        renew = true;
+                    }
+                }
+            }
+        }
         // The chat (E24 M8 T5b2c4b, design-m8 §8.30): the lines typed since sent (over a server;
         // the loop run again gives them again: those past the ones sent), the lines from outside
         // given to the loop at the clock; a failure a line of the report.
@@ -3344,7 +3379,6 @@ pub(crate) fn reported(
                     let t = clock.ms(win.ticks_ns());
                     lines.push(format!("{t} ms: the viewer's next turn came"));
                     waits = false;
-                    s.begun(host_ms(win), &mut *lines)?;
                     ended_turn = Some(Ended::Grew);
                 }
                 ended => ended_turn = Some(ended),
@@ -3389,6 +3423,7 @@ pub(crate) fn reported(
             let label = format!("play: colour {}'s view", s.colour());
             let (record, live) = s.record()?;
             let online = s.online();
+            painter.start_asks(s.start_asks().map(|asked| asked.whole));
             let turns = paint::live_turns(
                 &mut painter,
                 (record, s.rules(), live),
@@ -6621,6 +6656,13 @@ fn mouse_after(pointer: Option<(i32, i32)>, frame: [u32; 2]) -> [i32; 2] {
 pub(crate) fn status_of(s: &dyn Session, hero: Option<u16>) -> Option<HeroShown> {
     hero.and_then(|hero| s.facts(hero))
         .map(|facts| HeroShown::of(&facts))
+}
+
+/// The viewer's hero `hero`'s type with its status as the engine's facts give it now
+/// ([`status_of`]): what an assembly made of it.
+pub(crate) fn equipped(s: &dyn Session, hero: u16) -> Option<(u8, HeroShown)> {
+    let kind = h3_map_view::gained::details(&s.view()?, hero)?.hero_type;
+    Some((u8::try_from(kind).ok()?, status_of(s, Some(hero))?))
 }
 
 /// `stacks` by slot (E24 M5 T6a), each creature by the original's number (`creatures`: a wire

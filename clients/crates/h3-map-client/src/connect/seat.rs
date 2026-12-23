@@ -25,13 +25,12 @@ use h3_game::GameRuleset;
 use h3_protocol::wire::game::GameManifest;
 use h3_sdl::Window;
 
-use super::{Game, Options, checked, taken};
+use super::{Options, checked, taken};
 use crate::host::Host as _;
 use crate::leaving::{self, Seats};
 use crate::play::{self, Dialogs, End, Windowed};
 use crate::remote::{self, Online, Remote, Sent};
 use crate::setup::{Link, SetupView};
-use crate::start_gain;
 
 /// How long a connection lost before play is dialed again (*provisional*): the loading screen has no
 /// way out of its own, so the seat then counts as lost (MCL-Q115 (b)'s case), its token kept.
@@ -50,9 +49,6 @@ pub struct Shown {
     pub land: String,
     /// The difficulty (0 easy to 4 impossible), as far as it is known (0 else).
     pub difficulty: u8,
-    /// Whether this seat's machine began the game (the setup's host, a lobby's creator): the
-    /// original's host builds it, so that it alone is asked at its start (`crate::start_gain`).
-    pub host: bool,
 }
 
 impl Shown {
@@ -73,7 +69,6 @@ impl Shown {
             }
         }
         self.difficulty = view.difficulty;
-        self.host = view.host == view.you;
         self
     }
 }
@@ -169,6 +164,12 @@ pub struct Taken {
 }
 
 impl Taken {
+    /// The seat's connection.
+    #[cfg(test)]
+    pub(crate) fn online(&mut self) -> &mut Online {
+        &mut self.online
+    }
+
     /// The seat `remote`, its game's rules compiled of `packs`, `shown` with it; its token kept in
     /// `seats` with the name it was taken under, `name`.
     fn new(remote: Remote, shown: Shown, (packs, seats, name): (&Path, Seats, &str)) -> Self {
@@ -247,23 +248,6 @@ impl Taken {
         Ok(Waits { view, rules })
     }
 
-    /// The seat's connection.
-    #[cfg(test)]
-    pub(crate) fn online(&mut self) -> &mut Online {
-        &mut self.online
-    }
-
-    /// Whether play begins with a question over the host's loading screen (the start's bonus's,
-    /// `crate::start_gain`), once nothing is waited for: a host that asks it calls play before it
-    /// fades that screen out (play fades it).
-    #[must_use]
-    pub fn asks(&self) -> bool {
-        let Rules::Compiled(rules) = &self.rules else {
-            return false;
-        };
-        start_gain::of_seat(&self.online, rules, self.shown.host).is_some()
-    }
-
     /// The seat's end after play ended as `end`: with `check` its record compared with the server's
     /// first (a round trip; a seat gone has no server to compare with), then the server left and
     /// the token kept or forgotten ([`leaving::closing`]: nothing waited for where the program goes
@@ -309,7 +293,6 @@ pub fn dialed(options: &Options, lines: &mut Vec<String>) -> Result<Taken, Strin
     if let Some(map) = options.map() {
         shown.title = map.to_owned();
     }
-    shown.host = matches!(options.game, Game::Upload { .. } | Game::Offer(_));
     if let Some(view) = &setup {
         shown = shown.with_setup(view);
     }

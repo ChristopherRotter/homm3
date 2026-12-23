@@ -31,7 +31,11 @@ lane HANDOFF's (three sessions).
 - **T9's third**, `map-client/e24-m6-t9-swap` (`cross-lane` adventure and server, protocol **v167**, replay format 46):
   a swap with both backpacks full by one command (`MCL-STUB-142`, MCL-Q264; §6.68), a network host asked of its
   start's combination (`MCL-STUB-148`, MCL-Q265; §6.69). Built: **T9 done**.
-- **Next:** the user's checkpoint of M6, then M6 archived (`QUEUE.md`).
+- **The hand test of the kit `m6b` passed** (2026-12-23, 22:32; the log's "M6 T9's hand test"), with one decision: the
+  start's combination is asked in the game, first thing in each player's own first turn (MCL-Q265 amended,
+  `MCL-QUIRK-100`; §6.70), `map-client/e24-m6-start-question` (`cross-lane` client). **M6 closes upon the last merge** (the
+  user, 22:40).
+- **Next:** M6 archived (`QUEUE.md`), prepared on `map-client/e24-m6-close` and `shared/e24-m6-close`.
 - **Stubs of M6 left**, none M6's to build (the epic's "The last task" takes them): `MCL-STUB-7`, `-102`, `-103`,
   `-108`, `-121`, `-125`, `-146`, `-152`.
 - **Left for M7** (told in sub2's inbox): a Conflux's Marketplace has no button 18 in the original,
@@ -40,13 +44,12 @@ lane HANDOFF's (three sessions).
   are this sub-lane's (confirmed at T0): tell the lane's `QUEUE.md` each one's entry for a town
   when it merges (T1c2's, T2b's and T3a's facts told).
 - **Ids:** MCL-Q200 to Q299, MCL-STUB-100 to -199, MCL-QUIRK-100 to -199, in this sub-lane's
-  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q292**, **MCL-STUB-154** (free below them: Q266 to Q269). Done tasks in full:
+  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q292**, **MCL-STUB-154**, **MCL-QUIRK-101** (free below them: Q266 to Q269). Done tasks in full:
   `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6); the queue's done tasks:
   `QUEUE-ARCHIVE.md`.
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T9's third (`cross-lane`: adventure, server) and its `shared/e24-m6-t9-swap` (the security
-  lines, ADR-0017's), opened by the coordinator on the gates' word.
+- **Open pull requests:** `map-client/e24-m6-start-question` (`cross-lane` client), then the closure's two.
 
 ## Recent sessions
 

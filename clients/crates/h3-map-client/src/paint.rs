@@ -1765,6 +1765,8 @@ pub struct Painter<'a> {
     /// network game's players' (T7e, [`Painter::name_players`]): a box's names, else the colour's
     /// own.
     names: BTreeMap<u8, String>,
+    /// The combination the viewer is asked about in its first turn ([`Painter::start_asks`]).
+    asks: Option<u32>,
     /// The live part's moment at 0: the draws' steps count from it.
     base: Moment,
     shapes: Shapes,
@@ -2007,6 +2009,7 @@ impl<'a> Painter<'a> {
             art,
             own_heroes,
             names: BTreeMap::new(),
+            asks: None,
             live: start,
             base,
             shapes,
@@ -3070,6 +3073,47 @@ impl<'a> Painter<'a> {
             };
             less_added(&mut next.turn.kingdom.resources, &events);
             next.before.get_or_insert_with(Before::default).events = events;
+        }
+        self.start_asked(turns)
+    }
+
+    /// Whether a combination the viewer's starting bonus completed is still to be asked about
+    /// ([`Painter::asks_start`]): `whole`, or none, for the turns laid out from here on.
+    pub(crate) const fn start_asks(&mut self, whole: Option<u32>) {
+        self.asks = whole;
+    }
+
+    /// The combination `whole` the viewer's starting bonus completed asked about first thing in the
+    /// viewer's first turn (E24 M6, design-m6 §6.70; MCL-Q265, the user 2026-12-23: over the loading
+    /// screen it is a slip of the original's), before the day's other boxes and where they open: over
+    /// the map of a view that begins in that turn ([`Start::opening`], a hot seat's cover's by
+    /// [`Painter::play_seat`]), else before that turn's start's redraw ([`Before::events`]; a view
+    /// that `waits` for it: once it is told).
+    ///
+    /// # Errors
+    /// The box does not lay out.
+    pub(crate) fn asks_start(
+        &mut self,
+        start: &mut Start,
+        (whole, waits): (u32, bool),
+    ) -> Result<(), String> {
+        self.start_asks(Some(whole));
+        if waits || start.turns.first().is_some_and(|n| n.first) {
+            return self.start_asked(&mut start.turns);
+        }
+        let asked = self.assembly_question(whole, None)?.asked;
+        start.opening.insert(0, (asked, [0; 7]));
+        Ok(())
+    }
+
+    /// The question of [`Painter::start_asks`] put before the other boxes of the viewer's first turn
+    /// among `turns`, if it is there.
+    fn start_asked(&mut self, turns: &mut [NextTurn]) -> Result<(), String> {
+        let own = |n: &&mut NextTurn| !matches!(n.turn.status, Status::Turn(_));
+        if let (Some(whole), Some(next)) = (self.asks, turns.iter_mut().find(own)) {
+            let asked = self.assembly_question(whole, None)?.asked;
+            let before = next.before.get_or_insert_with(Before::default);
+            before.events.insert(0, (asked, [0; 7]));
         }
         Ok(())
     }

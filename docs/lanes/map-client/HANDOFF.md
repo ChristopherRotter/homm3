@@ -28,7 +28,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   M8; its branches `map-client/e24-m6-…`. M7's ended with its milestone. Ids by range: this lane
   MCL-Q94 to Q199, MCL-STUB-27 to -99, MCL-QUIRK-1 to -99; sub1 MCL-Q200 to Q299, MCL-STUB-100 to
   -199, MCL-QUIRK-100 to -199; above them M7's, retired. This queue's inbox stays the one inbox:
-  its M6 entries are the sub-lane's to take. Quirks: `QUIRKS.md` (its move: the queue).
+  its M6 entries are the sub-lane's to take. Quirks: `docs/rules/quirks-map-client.md`.
 - **Open questions:** MCL-Q29, Q31 to Q35, Q59, Q64, Q68 to Q74, Q76, Q77, Q79, Q80, Q86, Q109; **M8's**, each in
   the review list: Q122 to Q125, Q127 (T7c), Q130 (T7d), Q174 (T8), Q180, Q187, Q191, Q196. **43 answered 2026-12-22** (20:46; with M7's
   Q302, Q310): 29 to build (M8's T10 and M7's T9, done; the epic's "The last task"), 14 stay ours.
