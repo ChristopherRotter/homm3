@@ -307,10 +307,7 @@ fn a_dialog_s_samples_are_play_s_effect_cues_then_its_music() {
     let mut dialog = Pressed(vec!["button.wav".into()], Some("town.mp3".into()));
     assert_eq!(
         cues(&mut dialog),
-        [
-            Cue::Effect("button.wav".into()),
-            Cue::Music("town.mp3".into())
-        ]
+        [Cue::effect("button.wav"), Cue::Music("town.mp3".into())]
     );
     assert!(cues(&mut dialog).is_empty());
 }

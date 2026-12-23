@@ -36,6 +36,7 @@ use alloc::vec::Vec;
 
 use h3_map::model::Pos;
 use h3_render::Bugs;
+use h3_ui::press;
 use serde::Deserialize;
 
 use crate::art::{MapArt, TileArt, WATER};
@@ -526,7 +527,13 @@ pub enum Cue {
     },
     /// A sound played once on a channel of its own (`play_sound_async` 0x59A590, category 3; E24
     /// M3 T5b2: the day's status window's `newday.wav`, design §4.9).
-    Effect(String),
+    Effect {
+        /// The WAV.
+        name: String,
+        /// Its own volume (0 to 127, its +0x2C; E24 M7 T9): a press's 64, every other's 127
+        /// ([`Cue::effect`]).
+        volume: u8,
+    },
     /// The music faded out, its place kept (`music_fade_out` 0x59B010, a tenth of the volume less
     /// every 100 ms; E24 M5 T5, design §5.31: a hot seat's cover): the next track asked fades in
     /// where its fade began.
@@ -547,6 +554,16 @@ pub enum Cue {
         /// Sound Volume.
         effects: u8,
     },
+}
+
+impl Cue {
+    /// The sound `name` played once at its own volume ([`press::volume`], E24 M7 T9).
+    #[must_use]
+    pub fn effect(name: impl Into<String>) -> Self {
+        let name = name.into();
+        let volume = press::volume(&name);
+        Self::Effect { name, volume }
+    }
 }
 
 /// An ambient slot (the manager's +0x228 entries): a sound and its distance.
@@ -624,14 +641,14 @@ impl Sound {
     /// A sound played once (`play_sound_async` 0x59A590; E24 M3 T5b2: the day's status window's,
     /// design §4.9); none on another's turn.
     pub fn effect(&mut self, t: u32, name: &str) {
-        self.cue(t, Cue::Effect(name.into()));
+        self.cue(t, Cue::effect(name));
     }
 
     /// A sound played once whoever's turn it is (E24 M8, design-m8 §8.53): the chat's
     /// (`chat_add_line` 0x55392B, `chat_message` 0x553B30) and a button's press (`button_press`
     /// 0x45687E), which set the sound manager's +0x84 for their own sample.
     pub fn always(&mut self, t: u32, name: &str) {
-        self.cues.push((t, Cue::Effect(name.into())));
+        self.cues.push((t, Cue::effect(name)));
     }
 
     /// Whether the map's sounds are heard: not on another player's turn (the sound manager's
@@ -658,10 +675,11 @@ impl Sound {
     }
 
     /// A panel's button pressed (`def_button_message` 0x456860, E24 M3 T6b1): its sound, when
-    /// the tables name it.
+    /// the tables name it, at the press's own volume (E24 M7 T9).
     pub fn press(&mut self, t: u32) {
         if let Some(name) = self.rules.button.clone() {
-            self.always(t, &name);
+            let volume = press::VOLUME;
+            self.cues.push((t, Cue::Effect { name, volume }));
         }
     }
 
@@ -797,9 +815,10 @@ impl Sound {
     }
 
     /// The walk's end's request of the music's terrain's track (`hero_move_loop` 0x408141 to
-    /// 0x408153 with no condition; a key's step's 0x40908D) where a window's track plays since
-    /// ([`Sound::window_music`], E24 M7 T8b): it takes ([`Sound::again`]), the window's track
-    /// fading out for the terrain's; anywhere else a repeat the original drops (nothing told).
+    /// 0x408153 with no condition, after its last tile's visit; a key's step's 0x40908D, before
+    /// it: E24 M7 T9) where a window's track plays since ([`Sound::window_music`], E24 M7 T8b): it
+    /// takes ([`Sound::again`]), the window's track fading out for the terrain's; anywhere else a
+    /// repeat the original drops (nothing told).
     pub fn walk_music(&mut self, t: u32) {
         if self.window {
             self.again(t);
@@ -1027,7 +1046,8 @@ fn bit(sound: u8, bugs: Bugs) -> u128 {
     1u128.checked_shl(at).unwrap_or(0)
 }
 
-/// A cue as a line of text (`h3-map-view`'s reports): the millisecond and what it asks.
+/// A cue as a line of text (`h3-map-view`'s reports): the millisecond and what it asks (a sound
+/// played once by its name alone: its volume is the name's, [`Cue::effect`]).
 #[must_use]
 pub fn line(t: u32, cue: &Cue) -> String {
     match cue {
@@ -1038,7 +1058,7 @@ pub fn line(t: u32, cue: &Cue) -> String {
         Cue::Loop { slot, name, volume } => format!("{t} loop {slot} {name} {volume}"),
         Cue::LoopStop { slot } => format!("{t} loop-stop {slot}"),
         Cue::LoopVolume { slot, volume } => format!("{t} loop-volume {slot} {volume}"),
-        Cue::Effect(name) => format!("{t} effect {name}"),
+        Cue::Effect { name, .. } => format!("{t} effect {name}"),
         Cue::Fade => format!("{t} fade"),
         Cue::Cover(name) => format!("{t} cover {name}"),
         Cue::CoverEnd => format!("{t} cover-end"),

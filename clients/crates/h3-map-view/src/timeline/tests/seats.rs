@@ -413,7 +413,7 @@ pub(super) fn samples(cues: &[(u32, Cue)]) -> Vec<String> {
     let mut out: Vec<(u32, u32, u32)> = cues
         .iter()
         .filter_map(|(t, cue)| match cue {
-            Cue::Effect(name) | Cue::Cover(name) => Some((*t, length(name), 1)),
+            Cue::Effect { name, .. } | Cue::Cover(name) => Some((*t, length(name), 1)),
             Cue::Step(name) => Some((*t, length(name), 0)),
             _ => None,
         })
@@ -793,7 +793,7 @@ fn the_cover_s_sound_ends_at_the_start_and_a_step_sounds_the_day_s_window_again(
     // A step by its key inside the start's date window's 3 000 ms builds the window again with
     // its sound (0x4090FE, `status_window_choose` with 1, 1, 1: MCL-Q90, the original's); one
     // after them builds the hero's, silent.
-    let newday = Cue::Effect("newday.wav".into());
+    let newday = Cue::effect("newday.wav");
     let east = Action::Step(Direction::East);
     let cues = run(4661, 6000, &mut l, &[(4700, east)]);
     assert_eq!(at(&cues, &newday).len(), 1);

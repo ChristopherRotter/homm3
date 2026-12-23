@@ -2402,7 +2402,7 @@ pub(crate) fn reported(
         first_cues = replay.take_cues(0).map_err(unplayable)?;
         // (Not on another player's turn, which hears its tune alone: E24 M8, design-m8 §8.53.)
         let first_day = first_day.filter(|_| replay.map().hears());
-        first_cues.extend(first_day.map(|name| (0, sound::Cue::Effect(name))));
+        first_cues.extend(first_day.map(|name| (0, sound::Cue::effect(name))));
         library.prepare(&first_cues, player, &mut *lines);
     }
     // The map is live after a sequence's last input (from the start without one).
@@ -4182,7 +4182,7 @@ pub(crate) fn reported(
                                     };
                                 let sound = &tables.map.cast.view_world;
                                 if !sound.is_empty() {
-                                    let cue = sound::Cue::Effect(sound.clone());
+                                    let cue = sound::Cue::effect(sound.as_str());
                                     serve(&mut *map.replay, ms, vec![cue], &[])?;
                                 }
                                 let stop = stop_ns.map(|s| started.saturating_add(s));

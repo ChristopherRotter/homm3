@@ -1174,7 +1174,7 @@ fn a_button_s_press_reaches_play_s_cues_once_at_the_press() {
         let effects = |town: &mut Hosted<'_, '_>| {
             crate::dialogs::cues(town)
                 .into_iter()
-                .filter(|c| matches!(c, Cue::Effect(_)))
+                .filter(|c| matches!(c, Cue::Effect { .. }))
                 .collect::<Vec<_>>()
         };
         assert!(effects(&mut town).is_empty());
@@ -1184,7 +1184,7 @@ fn a_button_s_press_reaches_play_s_cues_once_at_the_press() {
         };
         let exit = (768, 559);
         button(&mut town, 450, true, exit);
-        assert_eq!(effects(&mut town), [Cue::Effect("button.wav".into())]);
+        assert_eq!(effects(&mut town), [Cue::effect("button.wav")]);
         assert!(effects(&mut town).is_empty());
         button(&mut town, 500, false, exit);
         assert!(effects(&mut town).is_empty());

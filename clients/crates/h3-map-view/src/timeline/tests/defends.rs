@@ -482,11 +482,11 @@ fn an_attack_on_another_s_turn_is_heard_and_a_computer_s_tune_comes_back_after_i
             .filter(|(t, _)| *t > 1910)
             .map(|(_, cue)| cue)
             .collect();
-        let own = Cue::Effect("sysmsg.wav".into());
+        let own = Cue::effect("sysmsg.wav");
         let own = after.iter().position(|c| *c == own).unwrap();
         after[..own].to_vec()
     };
-    let killfade = Cue::Effect(rules(Bugs::Original).finds.killfade);
+    let killfade = Cue::effect(rules(Bugs::Original).finds.killfade);
     let cues = heard(&given);
     assert_eq!(cues.first(), Some(&killfade));
     assert!(matches!(&cues[1..], [Cue::Music(m)] if m.starts_with("AITheme")));

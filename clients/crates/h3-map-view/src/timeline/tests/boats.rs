@@ -81,7 +81,7 @@ fn live_part(text: &str) -> Live {
 
 /// A boat sequence's start (its boats the live part's, the inlet's water), its actions, its end
 /// and its timeline.
-fn boating(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
+pub(super) fn boating(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
     let sequences = Sequences::parse(SEQUENCES).unwrap();
     let entry = BOATING.iter().find(|(b, ..)| *b == id).unwrap();
     let (mut start, actions, ms, timeline) = started_by(sequences.get(id).unwrap(), entry);
@@ -315,7 +315,7 @@ fn sounds(id: &str, until: u32) -> Vec<String> {
     });
     l.take_cues()
         .iter()
-        .filter(|(_, c)| matches!(c, Cue::Step(_) | Cue::StepStop | Cue::Effect(_)))
+        .filter(|(_, c)| matches!(c, Cue::Step(_) | Cue::StepStop | Cue::Effect { .. }))
         .map(|(t, c)| crate::sound::line(*t, c))
         .collect()
 }

@@ -702,7 +702,7 @@ fn a_computers_turn_s_sounds_and_unseen_steps() {
         .collect();
     let own = cues
         .iter()
-        .position(|(_, c)| *c == Cue::Effect("sysmsg.wav".into()));
+        .position(|(_, c)| *c == Cue::effect("sysmsg.wav"));
     let own = own.expect("the own turn's tone");
     assert!(l.hears());
     assert!(matches!(&cues[0], (160, Cue::Music(m)) if m.starts_with("AITheme")));
@@ -864,7 +864,7 @@ fn a_computers_boarding_and_landing() {
     let killfades = l
         .take_cues()
         .into_iter()
-        .filter(|(_, c)| matches!(c, Cue::Effect(e) if e.starts_with("killfade")))
+        .filter(|(_, c)| matches!(c, Cue::Effect { name, .. } if name.starts_with("killfade")))
         .count();
     assert_eq!(killfades, 0);
     assert!(l.ai.is_none() && l.off_record.is_none());
