@@ -11,78 +11,36 @@ use super::{Came, Ground, Guards, Held, Plan, gained};
 use crate::balance::Passages;
 use crate::cells::Cells;
 
-/// A way kept free that leads round a guard.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct WayRound {
-    /// The cell its hero sets out from.
-    pub start: usize,
-    /// The cell from which it visits its place.
-    pub to: usize,
-    /// Whether every way there leads round a guard, on whatever cells the plan leaves to chance: only
-    /// cutting that place or another off from a start would hold them.
+/// The guards still walked round on a map whose passages are made to hold.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Round {
+    /// The ways kept free that lead round one: from the cell a hero sets out from to the cell from
+    /// which he visits his place.
+    pub ways: Vec<(usize, usize)>,
+    /// How many guards, and one more where one gets past nobody at all, summed over the starts.
+    pub guards: u32,
+    /// Whether it is forced: whatever of the cells the plan leaves to chance is opened or closed, a
+    /// start is cut off from a place or a guard is walked round.
     pub forced: bool,
-    /// Whether it is the way to a Keymaster's Tent, whose Border Guards let him pass then: always
-    /// forced. `to` is the start itself.
-    pub tent: bool,
 }
 
-/// The ways of [`super::hold`] on the map `cells` that lead round a guard; and how many guards are
-/// walked round, summed over the starts, though none of the ways kept says so.
-pub(crate) fn why(cells: &Cells, held: &Held<'_>) -> (Vec<WayRound>, u32) {
+/// What is still walked round once [`super::hold`] has done the map `cells`.
+pub(crate) fn why(cells: &Cells, held: &Held<'_>) -> Round {
     let pace = Passages::pace(held.boats);
     let before = Plan::new(cells, held, &pace);
-    let mut after = Plan::new(cells, held, &pace);
+    let mut after = before.clone();
     after.keep_ways(held.starts);
-    let of = held.starts.len();
-    let starts = 0..of;
-    // The plan with those of the cells kept without which some start gets to fewer places, whatever
-    // else is opened: no other choice does without them.
-    let mut needed = Plan::new(cells, held, &pace);
-    for &cell in after.kept.iter().filter(|&&i| before.cuts(i, held.starts)) {
-        needed.ground[cell] = Ground::Way;
-        needed.plan.close(&[cell], false);
+    let guards = after.past(&before, held.starts);
+    let forced = guards > 0 && before.proved(&before, held.starts, &mut BOATS.clone());
+    Round {
+        ways: after.round,
+        guards,
+        forced,
     }
-    // What the plan's ways ask without any key but theirs, with those cells as well, and once each
-    // start has every key he gets on ways that lead round none.
-    let clean: Vec<Clean> = (starts.clone())
-        .map(|s| needed.clean(s, held.starts))
-        .collect();
-    let none = vec![[(); 8].map(|()| Guards::new()); of];
-    let given: Vec<[Guards; 8]> = clean.iter().map(|clean| clean.given.clone()).collect();
-    let plan = before.spared_by(held.starts, &none);
-    let [least, keyed] = [&none, &given].map(|given| needed.spared_by(held.starts, given));
-    let round = starts.clone().any(|s| gained(&plan, &least, (s, of)) > 0);
-    let forced = |start: usize, to: usize| {
-        let s = held.starts.iter().position(|&s| s == start);
-        round || s.is_some_and(|s| needed.forced(&after, (start, to), &clean[s]))
-    };
-    let mut ways: Vec<WayRound> = (after.round.iter())
-        .map(|&(start, to)| WayRound {
-            start,
-            to,
-            forced: forced(start, to),
-            tent: false,
-        })
-        .collect();
-    // Where no way kept is one, the key of a tent that one leads to is.
-    let told = if ways.is_empty() { &plan } else { &least };
-    ways.extend(starts.clone().filter_map(|s| {
-        let forced = !clean[s].tents || gained(told, &keyed, (s, of)) > 0;
-        forced.then_some(WayRound {
-            start: held.starts[s],
-            to: held.starts[s],
-            forced,
-            tent: true,
-        })
-    }));
-    let other = if ways.is_empty() {
-        let after = after.spared(held.starts);
-        starts.map(|s| gained(&plan, &after, (s, of))).sum()
-    } else {
-        0
-    };
-    (ways, other)
 }
+
+/// How many cells of boats [`Plan::proved`] opens and closes, one after another.
+const BOATS: u32 = 200;
 
 /// Where ways lead that lead round no guard.
 struct Clean {
@@ -95,21 +53,54 @@ struct Clean {
 }
 
 impl Plan<'_> {
-    /// Whether a place the heroes of `start` get to on the plan `after` over the way kept to the cell
-    /// `to` is one no way leads to without leading round a guard, over whatever is left to chance:
-    /// they get to the cells of `clean` alone, or some of their tents is such a place.
-    fn forced(&self, after: &Self, (start, to): (usize, usize), clean: &Clean) -> bool {
-        let seen_by = |[stepped, stands]: [Vec<bool>; 2]| {
-            move |visitors: &Vec<usize>| visitors.iter().any(|&i| stepped[i] || stands[i])
-        };
-        let [had, has] = [self, after].map(|plan| seen_by(plan.plan.fronts(start)));
-        let gained = |visitors: &&Vec<usize>| !had(visitors) && has(visitors);
-        let gained: Vec<&Vec<usize>> = self.places.iter().filter(gained).collect();
-        // A way back onto a teleporter is kept for what lies behind it.
-        let there = |visitors: &&&Vec<usize>| visitors.contains(&to);
-        let behind = !gained.iter().any(|visitors| there(&visitors));
-        let mut own = (gained.iter()).filter(|visitors| behind || there(visitors));
-        own.any(|visitors| !clean.tents || !visitors.iter().any(|&i| clean.cells[i]))
+    /// Whether no choice of the cells left to chance brings the `starts` everywhere they get to on the
+    /// map of the plan `first`, all of them open, past no guard less than its ways: shown with each
+    /// boat where it may lie, up to `left` such cells.
+    fn proved(&self, first: &Self, starts: &[usize], left: &mut u32) -> bool {
+        if let Some(cell) = self.boat() {
+            let Some(rest) = left.checked_sub(1) else {
+                return false;
+            };
+            *left = rest;
+            let [mut with, mut without] = [self.clone(), self.clone()];
+            with.keep_boat(cell);
+            without.wall(cell);
+            return with.proved(first, starts, left) && without.proved(first, starts, left);
+        }
+        // Only now: a boat closed out of one cell may lie worse on the next and better on a third.
+        let all = |plan: &Self, start: &usize| plan.gets(&plan.open, *start);
+        if starts
+            .iter()
+            .any(|start| all(self, start) != all(first, start))
+        {
+            return true;
+        }
+        let mut after = self.clone();
+        after.keep_all(starts, starts);
+        // Those of the cells kept without which some start gets to fewer places, whatever else is
+        // opened: no other choice does without them.
+        let mut needed = self.clone();
+        for &cell in after.kept.iter().filter(|&&i| self.cuts(i, starts)) {
+            needed.ground[cell] = Ground::Way;
+            needed.plan.close(&[cell], false);
+        }
+        if needed.past(first, starts) > 0 {
+            return true;
+        }
+        let clean: Vec<Clean> = (0..starts.len()).map(|s| needed.clean(s, starts)).collect();
+        // Once each start has every key he gets on ways that lead round none.
+        let given: Vec<[Guards; 8]> = clean.iter().map(|clean| clean.given.clone()).collect();
+        let none = vec![[(); 8].map(|()| Guards::new()); starts.len()];
+        let [least, keyed] = [&none, &given].map(|given| needed.spared_by(starts, given));
+        let of = starts.len();
+        clean.iter().enumerate().any(|(s, clean)| {
+            let there = |visitors: &Vec<usize>| visitors.iter().any(|&i| clean.cells[i]);
+            let all = all(first, &starts[s]);
+            let mut places = self.places.iter().zip(all);
+            !clean.tents
+                || gained(&least, &keyed, (s, of)) > 0
+                || places.any(|(visitors, all)| all && !there(visitors))
+        })
     }
 
     /// Where the ways of the heroes of the start `s`, one of the `starts`, lead no step of which leads
@@ -197,7 +188,9 @@ impl Plan<'_> {
             [came.own, came.asks] = both;
             Some(came)
         };
-        let mut out = stepped.clone();
+        let mut out: Vec<bool> = (stepped.iter().zip(&stands))
+            .map(|(&stepped, &stands)| stepped || stands)
+            .collect();
         while let Some((i, came)) = queue.pop_front() {
             let mut next = Vec::new();
             self.open.onward(i, |to| next.push(to));

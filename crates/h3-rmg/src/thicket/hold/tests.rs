@@ -4,7 +4,7 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use super::why::{WayRound, why};
+use super::why::{Round, why};
 use super::*;
 use crate::balance::tests::floods::{Numbers, world};
 use crate::balance::tests::{LINES, World};
@@ -406,10 +406,9 @@ fn no_draw_leads_round_a_guard_or_cuts_a_place_off() {
     );
 }
 
-/// The ways round guards the passages of `world` keep, held by all its monsters and `more`, for a
-/// start on the cell (0, 0, 0), before they are made to hold; and the guards walked round for no such
-/// way.
-fn reasons(world: &World, more: &[usize], boats: bool) -> (Vec<WayRound>, u32) {
+/// What the start on the cell (0, 0, 0) still walks round once the passages of `world`, held by all
+/// its monsters and `more`, hold.
+fn round(world: &World, more: &[usize], boats: bool) -> Round {
     let monsters = world.guards.iter().map(|g| g.0);
     let guards: Vec<usize> = monsters.chain(more.iter().copied()).collect();
     let held = Held {
@@ -419,16 +418,6 @@ fn reasons(world: &World, more: &[usize], boats: bool) -> (Vec<WayRound>, u32) {
         boats,
     };
     why(&world.cells, &held)
-}
-
-/// A way from the cell 0 to the cell `to` that leads round a guard, `forced` or not.
-fn round(to: usize, forced: bool, tent: bool) -> WayRound {
-    WayRound {
-        start: 0,
-        to,
-        forced,
-        tent,
-    }
 }
 
 // covers: RMG-AIM-060
@@ -461,10 +450,11 @@ fn a_way_kept_free_shuns_an_entrance_that_leads_behind_a_guard() {
             if !other {
                 PlanMark::Obstacle.set(&mut world.cells.cells_mut()[32]);
             }
-            let (ways, more) = reasons(&world, &[], boats);
+            let round = round(&world, &[], boats);
             let counts = held(&mut world, &[], boats);
             let to = if boats { 36 } else { 28 };
-            assert_eq!((ways, more), (Vec::from([round(to, true, false)]), 0));
+            assert_eq!((round.ways, round.forced), (Vec::from([(0, to)]), true));
+            assert_eq!(round.guards, 2);
             // The long way to the campfire on the left leads past no such entrance.
             let kept = match (other, boats) {
                 (true, false) => 7,
@@ -492,9 +482,9 @@ fn a_tent_kept_reachable_lets_pass_its_border_guards() {
     let border = world.objects.placed().len();
     world.put((9, 1), [3, 4, 0]);
     world.put((10, 1), [1, 7, 0]);
-    let (ways, more) = reasons(&world, &[border], false);
+    let round = round(&world, &[border], false);
     let counts = held(&mut world, &[border], false);
-    assert_eq!((ways, more), (Vec::from([round(0, true, true)]), 0));
+    assert_eq!((round.guards, round.forced), (1, true));
     assert_eq!(counts, [0, 2]);
     assert_eq!(shown(&world)[6..], [".#######", ".o######"]);
 }
@@ -513,7 +503,7 @@ fn without_a_start_nothing_is_held() {
         starts: &[],
         boats: true,
     };
-    assert_eq!(why(&world.cells, &held), (Vec::new(), 0));
+    assert_eq!(why(&world.cells, &held), Round::default());
     assert_eq!(hold(&mut world.cells, &held), [0; 2]);
 }
 
@@ -629,9 +619,9 @@ impl Small {
 #[test]
 fn a_way_round_that_stays_is_forced() {
     let mut rng = Numbers(7);
-    // The maps, the ways told, those said to be forced and those that are; the maps where one stays
-    // though there is a better choice, and where none of the ways kept says so.
-    let mut seen = [0; 6];
+    // The maps, those where a guard is walked round, those of them where that is said to be forced
+    // and where it is.
+    let mut seen = [0; 4];
     for round in 0..8_000 {
         let Some(mut small) = Small::new(&mut rng) else {
             continue;
@@ -649,7 +639,7 @@ fn a_way_round_that_stays_is_forced() {
             continue;
         }
         let places = plan.places;
-        let (told, other) = why(&small.world.cells, &small.held());
+        let told = why(&small.world.cells, &small.held());
         let after = {
             let mut after = small.world.cells.clone();
             hold(&mut after, &small.held());
@@ -669,32 +659,26 @@ fn a_way_round_that_stays_is_forced() {
             (gets.collect::<Vec<_>>(), small.keys(shut), round)
         };
         let all = of(&small, &shut);
-        let better: Vec<_> = (0..(1 << loose.len()) * usize::from(!told.is_empty()))
-            .map(|open| {
-                let closed = loose.iter().enumerate().filter(|(k, _)| open >> k & 1 == 0);
-                let closed: Vec<usize> = closed.map(|(_, &i)| i).chain(shut.clone()).collect();
-                of(&small, &closed)
-            })
-            .filter(|&(_, _, round)| !round)
-            .collect();
+        let clean = (0..(1 << loose.len()) * usize::from(told.guards > 0)).any(|open| {
+            let closed = loose.iter().enumerate().filter(|(k, _)| open >> k & 1 == 0);
+            let closed: Vec<usize> = closed.map(|(_, &i)| i).chain(shut.clone()).collect();
+            let (gets, keys, round) = of(&small, &closed);
+            !round && (gets, keys) == (all.0.clone(), all.1.clone())
+        });
         small.world.cells = after;
         let held = of(&small, &small.shut());
         assert_eq!((&held.0, &held.1), (&all.0, &all.1), "{round}");
-        assert!(!held.2 || !told.is_empty() || other > 0, "{round}");
+        assert_eq!(held.2, told.guards > 0, "{round}: {told:?}");
+        assert!(!clean || !told.forced, "{round}: {told:?}");
         seen[0] += 1;
-        seen[4] += usize::from(better.iter().any(|(gets, ..)| *gets == all.0));
-        seen[5] += usize::from(held.2 && told.is_empty());
-        let clean = better
-            .iter()
-            .any(|(gets, keys, _)| (gets, keys) == (&all.0, &all.1));
-        for way in &told {
-            assert!(!clean || !way.forced, "{round}: {way:?}");
-            seen[1] += 1;
-            seen[2] += usize::from(way.forced);
-            seen[3] += usize::from(!clean);
-        }
+        seen[1] += usize::from(held.2);
+        seen[2] += usize::from(told.forced);
+        seen[3] += usize::from(held.2 && !clean);
     }
-    // Nearly all that stay are shown to be forced.
-    assert!(seen[1] > 20 && seen[2] * 10 > seen[1] * 9, "{seen:?}");
-    assert!(seen[3] == seen[2] && seen[4] < 2 && seen[5] < 2, "{seen:?}");
+    // Nearly all that stay are forced, and all of those shown to be.
+    let [_, round, told, forced] = seen;
+    assert!(
+        round > 20 && told == forced && forced + 2 > round,
+        "{seen:?}"
+    );
 }

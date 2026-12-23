@@ -239,17 +239,17 @@ fn made(
     })
 }
 
-/// Says of a map with ways kept that lead round a guard whether each is forced: every other way to
-/// its place leads round one too. Then the guards walked round for no such reason.
+/// Says of a map whose guards are walked round though its passages hold whether that is forced.
 #[cfg(feature = "lab")]
 fn why(map: &GeneratedMap, key: &str) {
-    let Some((ways, other)) = map.thicket.as_ref().map(|t| &t.round) else {
-        return;
-    };
-    let forced = ways.iter().filter(|way| way.forced).count();
-    if !ways.is_empty() || *other > 0 {
-        let left = ways.len() - forced;
-        println!("why\t{key}\tforced {forced}\tnot shown {left}\tother {other}\t{ways:?}");
+    if let Some(thicket) = &map.thicket
+        && thicket.round.guards > 0
+    {
+        let round = &thicket.round;
+        println!(
+            "why\t{key}\tforced {}\t{} guards\t{:?}",
+            round.forced, round.guards, round.ways
+        );
     }
 }
 
