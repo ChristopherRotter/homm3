@@ -763,3 +763,188 @@ variant, `AllSeeing` the faithful), no wire change.
   shipped map, both profiles, five difficulties, to day 28): the fair one with AI-STUB-45's
   landing alone, the faithful one without a problem; the budget per map size held (Good to Go at
   S's 50 ms, watched); the exit's audit (`E31-log.md` T6g).
+
+## Increment 7 (closed 2026-12-23)
+
+Cut at T1b (AI-Q31), refined 2026-12-21 (AI-Q94); closed with the epic at T7f, the user's word of
+2026-12-23. T7f6 (AI-Q104, the map's AI tactic) was built beside the closure and is part of it.
+
+**The measurement and the closure** (after E10's increment 1; E10 done 2026-12-05): fair against
+faithful head to head on 1v1 small maps (as E26), the turn's cost, the callers' defaults switched to
+the fair one by their lanes; the closure. **Carried from increment 6** (AI-Q92, AI-Q93): AI-STUB-45
+(the world marks the coast tiles a landing refuses), AI-STUB-44's market guess (closed at T7d1) and
+the other guesses that change the play (`E31-design.md` §5) measured head to head, Good to Go's
+turns at S's budget (strict-fixed, Impossible: 49 to 51 ms) watched, the host's cache of the world's
+static part if a game goes over. **Exit:** the head to head run and recorded (the fair variant's
+score against the faithful one with its interval, by profile, difficulty and map set); both variants
+within ADR-0030 point 13's budget; every carried item built or settled; the callers' defaults in
+their lanes' inboxes; the epic closed with the user.
+
+**The user (AI-Q94):** the cut below, one task a session or two small ones; this session the
+refinement and T7a. **The head to head:** S maps for two players, the original's generator's
+(`h3-rmg`, `faithful`, as many as the measure needs) for the bulk and the six shipped ones (A Warm
+and Familiar Place, Dungeon Keeper, Fort Noxis, Key to Victory, Knee Deep in the Dead, Twins)
+reported apart, each map played twice with the colours swapped; both profiles and the five
+difficulties spread evenly over the games, both players under the game's; a battle's unowned side
+(a wandering monster's, a bank's guards) played by the variant of the hero it fights, so that
+each variant meets the neutrals as in its own games; a game not over by the day limit (set from
+a pilot) a draw, half a point each.
+
+| Task | Content |
+|---|---|
+| T7a | AI-STUB-45 lifted: the player's world keeps the landing an event refuses on a coast tile its team explored (ADV-SEA-003, the path's fact), as an event that fires for nobody and gives nothing (`cross-lane`, `h3_adventure`'s `state/world.rs`; the adventure lane told) |
+| T7b1 | The host with a variant per seat (AI-Q95): ADR-0030 point 14 amended in a `shared/` pull request (the neutral side by the variant of the hero it fights; no memory passes between variants), `h3_sim::computer::Host::seated`; tests |
+| T7b2 | The head-to-head harness: `h3 ai duel` (or a sweep mode) on the 1v1 maps above (the generated ones made in-process), each game to its end (E10's verdict) or the day limit, resumable as the sweep, its summary the score with its interval by profile, difficulty and map set, both variants' turn times; tests |
+| T7c | **Done** (2026-12-22). The measurement: a pilot for the day limit and the number of generated maps, the full run, both variants' turn costs against point 13 (Good to Go watched, the host's cache only if a game is over); the checkpoint on the gap. Done: T7c1, the fair variant's faults read from its lost games; T7c2 and T7c3, three guesses of its world changed; T7c4, the audit; T7c5, T7c7 and T7c8, the scores (policy 33, 40, 41); T7c6 and T7c9, the turns' cost cut |
+| T7d | The guesses: AI-STUB-44's market window (opened before the fair variant decides, or the guess kept and the stub closed, by a measure of fair against fair) and the guesses T7c's games single out; cut at T7c's checkpoint. Built so far, before the full run, as T7d1 to T7d8: AI-STUB-44, -37, -42 and -38; the hero fight factors (AI-STUB-8), the defender's split and the quick battle (AI-Q96); AI-STUB-27; the merge. The guesses T7c's games singled out were built with T7c (T7c2, T7c3). Added on the way: T7d12, the fair player pays for what the engine gives its seat (AI-Q101); T7d13, a gate closed to a hero that came back through it (AI-Q102) |
+| T7e | The callers' defaults switched to the fair variant by their lanes (the server's offer, the shell, the env's seats; the ai lane's own `h3 ai` defaults), each lane's inbox told. The ai lane's part is built (AI-Q100) |
+| T7f | The closure: the exit's audit, the archive, the README and BACKLOG (`shared/`), ADR-0030's last amendments, the checkpoint |
+
+### Tasks done
+
+- **T7a** (2026-12-21, AI-Q94): AI-STUB-45 lifted: `h3_adventure`'s world (`state/world.rs`,
+  `landing_mark`) keeps an event on a coast tile the viewer's team explored as an event on those
+  tiles that fires for nobody, gives nothing and has no guards (the landing refused there as in
+  the game, ADV-SEA-003; nothing else of an event kept); `POLICY_VERSION` 32 (CPU-TRN-007); the
+  three properties on a coast with events (`a_world_keeps_the_landings_its_viewers_explored_coast_refuses`).
+  `E31-log.md` T7a.
+- **T7b1** (2026-12-21, AI-Q95): ADR-0030 point 14 amended (`shared/` #1740): a host plays each
+  seat in its own variant for its life, a battle's unowned side by its foe's (the hosted player
+  owning the other side; else the neutral seat's own). `h3_sim::computer::Host::seated` (a
+  variant each seat), `Host::variant_of`; `Host::new` and `every` give every seat one, as before;
+  no choice, hash or version moved. `E31-log.md` T7b1.
+- **T7b2** (2026-12-21): `h3 ai duel` (`crates/h3-cli/src/ai/duel.rs`), the head to head on
+  generated S maps and the six shipped ones, resumable, its summary by set, profile and
+  difficulty; the sweep's resumable runner shared (`ai/games.rs`). A trial run of 320 games: the
+  fair variant 0.242 ± 0.046 on 99 generated maps, 0.217 ± 0.047 on the shipped ones (no win in
+  120 games): T7c's to confirm and explain. `E31-log.md` T7b2.
+- **T7c** (2026-12-22, AI-Q99, AI-Q100): the measurement, in nine parts.
+  - **T7c1** (2026-12-22): the fair variant's lost games read, four faults fixed (CPU-TRN-007): it
+    came back to what its own visits had emptied, never explored, never took a gate or monolith
+    whose exit it had not seen, and stood still without a town. Generated maps 0.242 ± 0.046 to
+    0.369 ± 0.056, shipped 0.217 ± 0.047 to 0.354 ± 0.060; the rest is lost fights. The duel's
+    summary shows beside the score its mean with a draw lost by a player already out. `E31-log.md`
+    T7c1.
+  - **T7c2** (2026-12-22, `cross-lane`): the gap left on generated maps was one guess of the
+    player's world, a count known by its word taken at the word's least: now its middle, and a
+    week's growth for a garrison known by its creatures (CPU-TRN-007). On fresh generated maps 0.500
+    ± 0.057, parity; shipped 0.388 ± 0.060 (the merged batch included). `E31-log.md` T7c2.
+  - **T7c3** (2026-12-22, `cross-lane`): a map garrison nobody owns stands manned in the player's
+    world where the game shows nothing of it: Fort Noxis 0.225 to 0.450, the six shipped maps 0.442
+    ± 0.028 on four seeds a setting; the rest is mostly the price of the fog, left alone. The fair
+    player's refused dig: AI-Q98, fixed at T7f3. `E31-log.md` T7c3.
+  - **T7c4** (2026-12-22): the audit found no leak of a hidden fact into the fair player's play, and
+    an even harness; one test kept. `E31-log.md` T7c4.
+  - **T7c5** (2026-12-22): policy 33 measured: 0.500 ± 0.057 on fresh generated maps, 0.417 ± 0.057 on
+    the six shipped ones; its turns over the budget in 20 of 1 600 games. `E31-log.md` T7c5.
+  - **T7c6** (2026-12-22, `cross-lane`): the fair player's turns two to four times faster, no choice
+    changed: the world asks only what it keeps, a planning weighs each fight once and searches a
+    colleague's claims in a box. The nine worst maps: 23 of 36 games over the budget, now none.
+    `E31-log.md` T7c6.
+  - **T7c7** (2026-12-22): policy 40 measured: **0.539 ± 0.039** on 200 generated maps, parity or a
+    little above, **0.412 ± 0.053** on the shipped ones. `E31-log.md` T7c7.
+  - **T7c8** (2026-12-22): policy 41 measured: **0.541 ± 0.038** on 200 generated maps, **0.412 ± 0.049** on
+    the shipped ones. `E31-log.md` T7c8.
+  - **T7c9** (2026-12-22, `cross-lane`): the last single turns over one second cut to 0.4 and 0.6 s, no
+    choice changed: the world's Grail scan stops early, the threat searches read a box first.
+    Both variants inside the budget in all 3200 games over the shipped maps.
+    `E31-log.md` T7c9.
+- **T7d1** (2026-12-22, `cross-lane`): AI-STUB-44 closed: the fair variant opens the merchants'
+  window before it buys (CPU-TWN-029), values a stock it never saw at its mean and one it saw at
+  what was left (CPU-OBJ-017); built on fidelity, no gain in strength shown. `E31-log.md` T7d1.
+- **T7d2** (2026-12-22): AI-STUB-37 narrowed: after a gain the policy builds the combinations it
+  completes and arranges the hero where the original does (CPU-ART-015), found by comparing the
+  hero's artifacts before and after. `E31-log.md` T7d2.
+- **T7d3** (2026-12-22, `cross-lane`): AI-STUB-42 narrowed to a lost hero's successor (the selected
+  hero on or off its tile, CPU-WLK-015) and AI-STUB-38 to a guarded dwelling, a run's later
+  purchases and the fair variant's (a map purchase's merges, trades and displaced stack before the
+  visit, CPU-ARM-010). `E31-log.md` T7d3.
+- **T7d4** (2026-12-22, `cross-lane`, AI-Q96): AI-STUB-8 lifted: each hero's own factor in the fight
+  estimate, the class's aggression (`[class_aggression]` in the packs) times two draws
+  (CPU-SIM-014). `E31-log.md` T7d4.
+- **T7d5** (2026-12-22, `cross-lane`, AI-Q96): a computer's defending hero with the better Tactics
+  enters a human's attack with its army merged and split, and keeps it so (CPU-ANS-012, survey §3.6
+  row 8). `E31-log.md` T7d5.
+- **T7d6** (2026-12-22, `cross-lane`, AI-Q96): the quick battle: in `faithful` a battle with no
+  human side is decided at its start by the simulation (GAM-BAT-018, AI-QUIRK-7, survey §3.6 row 1);
+  the winner takes the spoils (AI-Q97). `E31-log.md` T7d6 (its fix after the merge there too).
+- **T7d7** (2026-12-22): AI-STUB-27 lifted: the env's town map test in scripts, one a feature, and
+  one random game, resting on no rare seed (tests only). `E31-log.md` T7d7.
+- **T7d8** (2026-12-22, `cross-lane`): the batch merged: `POLICY_VERSION` 39, `Memory` v23, the
+  adventure ruleset part v38, the replays' and bot reports' hashes. `E31-log.md` T7d8.
+- **T7d12** (2026-12-22, AI-Q101): the fair player pays its Dimension Door on its own account of the
+  hero's points, casts Town Portal only as a human could and exchanges nothing between a town's two
+  heroes; `POLICY_VERSION` 40. `E31-log.md` T7d12.
+- **T7d13** (2026-12-22, `cross-lane`, AI-Q102): a gate or monolith with one exit is closed to a hero
+  that came back through it, for its turn (CPU-PLN-012); `POLICY_VERSION` 41, `Memory` v24.
+  `E31-log.md` T7d13.
+- **T7e, the ai lane's part** (2026-12-22, AI-Q100): the fair variant the default of `Variant`, `h3 ai
+  computer` and `h3 ai sweep`; the gated workload, the trace and the original-data gate name the
+  faithful one; the server, map-client and client lanes told. No choice, version or hash moved.
+  `E31-log.md` T7e.
+- **T7f1** (2026-12-22): the closure's audit found AI-QUIRK-3 without its regression test: written.
+  `E31-log.md` T7f1.
+- **T7f2** (2026-12-22): the full checks on the merged branch, three baselines set anew. The rest of
+  T7f waits for the user. `E31-log.md` T7f2.
+- **T7f3** (2026-12-22, AI-Q98): the fair player gives no dig its listing does not show (an event on the
+  tile), and remembers the tile until the week turns (CPU-TRN-007). `E31-log.md` T7f3.
+- **T7f4** (2026-12-23, `cross-lane`): `TWN-STUB-18` lifted: the Thieves' Guild shows each player's kind
+  from level 3 (TWN-TAV-009); protocol v164. `E31-log.md` T7f4.
+- **T7f5** (2026-12-23, AI-Q103, `cross-lane`): the computer's Necromancy artifacts valued without the
+  share's cap (AI-STUB-17 lifted), the default answer to a level-up the original's (ADV-STUB-8
+  lifted). `POLICY_VERSION` 43. `E31-log.md` T7f5.
+- **T7f, the closure** (2026-12-23, the user's word): the audit below, the stubs that stay handed on, the
+  survey's rows marked, this archive, the README, `BACKLOG.md` and the lane index (`shared/`).
+
+### The audit at the closure (T7f, 2026-12-23)
+
+Task ids name their sections of `E31-log.md`; the numbers are those sections'.
+
+**Increment 7's exit:**
+
+| Exit | Holds | Where |
+|---|---|---|
+| The head to head run and recorded, the score with its interval, by profile, difficulty and map set | yes; by difficulty for policy 40 only | T7c8 (policy 41: 0.541 ± 0.038 on 200 generated maps, 0.412 ± 0.049 on the six shipped ones, each by profile and map set); by difficulty T7c7 (policy 40; the two policies differ by +0.003 ± 0.031 and 0.000 ± 0.031, by pair). The changes since moved no measured game (T7f3 for 42, T7f5 for 43) |
+| Both variants within ADR-0030 point 13's budget | yes, at policy 41 | T7c9: every game of the 3 200 inside its size's mean, the longest turn 361 ms (fair) and 526 ms (faithful). Not timed again since |
+| Every carried item built or settled | yes; five parts of the fair variant never measured alone | AI-STUB-45 T7a; AI-STUB-44 T7d1 (built on fidelity, no gain in strength shown); the guesses that moved the play T7c2 and T7c3; Good to Go T7c9 (its longest turn 148 ms); the host's cache not needed (T7c6, T7c9). Not measured alone (T7c2): its battle seat, the treasuries, the Grail, the merchants' stock, unseen land; with the truth of all of them together policy 32 gained nothing |
+| The callers' defaults in their lanes' inboxes | yes | T7e (the server's, the map-client's and the client's; AI-Q100) |
+| The epic closed with the user | yes | the user, 2026-12-23 |
+
+**The epic's goal and decisions:**
+
+| Claim | Holds | Where |
+|---|---|---|
+| Goal: the adventure turns read from `Heroes3.exe` and ported as a policy outside the game state | yes | the survey §1 to §5 (255 functions, each in a phase); `h3_game::computer`, 166 `CPU-` rules |
+| Goal: faithful first, then fair; every step a validated command | yes | `choose`, `choose_fair` (T6f1); no refusal in T7c9's 3 200 games; the last known one, a dig on an event's tile, gone since T7f3 |
+| Decision 1: reading first, spot checks, a few short traces | yes | T-A, T-B and T-C equal over days 1 to 7 (T4e2, T5h, T3g), X1 recorded (T5h, AI-Q71), X2 dropped (AI-Q60). At policy 37 the engine's side was still byte-equal (`E12-log.md`, "T45"). Not compared since the heroes' fight factors (T7d4, policy 39): the harness has to write them into the original first (the lane's `QUEUE.md`) |
+| Decision 2: the computer's own rules built by the lanes that own them | yes | every row of survey §5.3 built or closed (its "Where the rows stand"): E09's increment 9, E12's increment 4, T5f1, T7d5, T7d6 |
+| Decision 3: the faithful one trains no agent; the fair one the default, the faithful one an option | yes in the engine and the server | T6f2, T7e. The clients' own host plays no computer turn yet (`MCL-STUB-5`, E24's; told) |
+| Decision 4: after E25's increment 10 | yes | AI-Q23 |
+| Decision 5: the memory decided after the reading | yes | ADR-0030 point 5: the policy's own, outside the game state |
+| Decision 6: port now, stub the gaps | yes | survey §5.4: every gap ported but RoE's campaigns (AI-STUB-21, E20); the eight stubs that stay are fine points, handed on to E13 (the epic file) |
+| Decision 7: whole games to a day limit first, the strength last | yes | T5i, T6g; T7c |
+
+### The epic file's status and risks as they stood at the closure
+
+Status: **in progress** since 2026-11-23 (T1a1a; refined 2026-11-21, AI-Q22); increment 1 closed
+2026-11-24 (AI-Q31), increments 2 to 7 cut; increment 2 closed 2026-12-01 (AI-Q32 to AI-Q45);
+increment 3 closed 2026-12-03 (AI-Q46 to AI-Q51); increment 4 closed 2026-12-07 (AI-Q52 to
+AI-Q59); increment 5 closed 2026-12-10 (AI-Q60 to AI-Q76; the budget in ADR-0030 point 13);
+increment 6 closed 2026-12-16 (AI-Q77 to AI-Q93; the fair variant); increment 7 refined 2026-12-21 (AI-Q94), T7a, T7b, T7c to T7e done, T7f open; started after E25's increment 10 (AI-Q23) · Lane: **ai** · Follows E23 (the battle AI) and E26 (the fair system actor) for battle · Prerequisite of E13 (its target and ladder opponent) ·
+Consumers: the env (a computer seat), the server (a computer player in a hosted game), the shell
+(a game's computer players), the adventure lane (ADV-STUB-8, ADV-STUB-9; both lifted)
+
+**Risks**
+
+- **Size:** about 95 KB read in 255 functions (increment 1); the port is cut by phase, and each
+  increment's tasks by size at its refinement.
+- **State to match for traces:** the engine's state must equal the original's at the trace's
+  start. The traces run on compiled maps without setup draws and without battles between
+  computers (`E31-design.md` §1); since T2k the original's destination noise is forced to the
+  engine's draws, so every destination compares in full.
+- **The engine's gaps:** much of what the AI values is not yet a rule (decision 6; the survey §5.4:
+  40, most of them E09's increments 6 to 8 and E10's). The stubs keep the port honest; the
+  measurement waits for E10.
+- **The rules not built yet** (survey §5.3; the fog, the patrol, the free Dimension Door and an
+  ally's exchange: E12 increment 4): the policy plans as a human meanwhile; a townless computer that
+  ignores the fog in the original keeps to explored tiles in the port (ADV-MOV-008) until then.
