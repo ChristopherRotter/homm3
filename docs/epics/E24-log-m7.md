@@ -2015,3 +2015,25 @@ Item 13, the last of T9, on `map-client/e24-m7-t9-style` once E31's #1809 told t
   situations' maps set none and the engine still makes the draw, so no seed moved: the twelve stills,
   the three sequences and `town-thieves` as before on the merged release build; a test for a map's own
   style (design §7.104). Two recordings came as another draw of the same seed (the lane's TRAPS).
+
+### M7: the user's answers of 2026-12-23 (2026-12-23)
+
+On `map-client/e24-m7-answers`, one worker: MCL-Q301 (b), Q330 (a), Q331 (b), Q334 (a) and Q335 (a), "All as
+recommended" (the user, 17:10); design §7.105. No protocol, engine or layout change. **Not in the kit `m7d`,**
+which shows the Vortex's slip and a hire's clock as before.
+
+- **Built:** the Mana Vortex with the fifth guild in its loop from the first draw on, in the client's profile;
+  a hire's shared deadline standing under a window over it (the sub-lane's inbox asked for a look at it).
+- **Registered:** `MCL-QUIRK-200` to `-202`, the first entries of the lane's own ledger
+  (`docs/lanes/map-client/QUIRKS.md`: `docs/rules/quirks-<lane>.md` needs a line in `lanes.toml`, a `shared/`
+  change); `MCL-STUB-221` lifted; `MCL-STUB-220` waits for the quest log, the lane's inbox tells it. MCL-Q180
+  (M8's), written into this sub-lane's block of the open questions, moved to the lane's.
+- **The inbox:** both entries looked at and archived with their results.
+- **Checked:** the tests of `h3-map-view` and `h3-map-client` with the original data; the 99 town sequences exact
+  as before, with play's facts too (their known reasons unchanged); the play games `town-portal` (a Dungeon with
+  the fifth guild), `town-build-visit` (the Vortex built beside the guild), `town-levels`, `town-hire`,
+  `town-fort-hire` and `town-ally-garrison`, every frame read back exact; in play half a second after the
+  opening the Vortex is drawn with its loop's frame 13, the same pixels as the recording's at 1 950, where the
+  original still draws the guildless frame 3.
+  `clients/scripts/check.sh` whole with the original data out of sight, as CI's (100 % of regions);
+  `check-docs`, `check-stubs`, `check-rules`, `check-lane`. Not run: the scoped verify's other steps.
