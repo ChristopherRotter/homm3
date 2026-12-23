@@ -2811,4 +2811,11 @@ one open). `cross-lane` adventure and server, in protocol v166.
   leaves; the word and what was told across a command and a lost connection; the Hat on one machine and over a server.
 - **Checks on the joined branch:** `ci-core` 51350076322 on 4689c3fbd (nothing under `crates/` changed after it) and
   `ci-clients` 51353980831 on 09695a341, both green (the run before it found two merged rules without a test);
-  `check-lane --cross-lane`; the shell's own window with the start's question, looked at; the heavy gates below.
+  `check-lane --cross-lane`; the shell's own window with the start's question, looked at. **The heavy gates** on
+  09695a341: `h3map.py drawn` in full, nothing not the same (56 situations, 227 sequences, the town's; `dismiss` and
+  `tavern-hire` have no drawn half, as before); the fourteen windows' sets `--drawn`, all the same; twelve window games
+  (`h3play.py`: the Altar, the view of the world, both meetings, the gains, the start's question, the Shipyard from afar,
+  the Tavern, the book, the hero screen's artifacts, the turn's ends, a build), every frame read back exact and every
+  change the headless loop's; the scoped verify with the original data, its one failing step `check-lane` without the
+  label.
+- **Not run:** two real windows on a server with the held artifact (the loopback server's tests stand for it).
