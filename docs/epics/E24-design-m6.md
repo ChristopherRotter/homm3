@@ -4229,7 +4229,8 @@ its picture, style 2, centred, without the part's description: `h3_map_view::her
     question (*provisional*; the client lane's inbox: hold the fade where `h3_map_client::play::asks_at_start`
     says so). A **network game's host** is not asked: its client has the hero's artifacts but neither the
     setup nor which artifact the bonus was (`StartBonus::Artifact` names none; the server lane's inbox).
-    A computer's hero the original assembles at once; the engine leaves the parts.
+    A computer's hero the original assembles at once; the engine leaves the parts. Where a computer's colour
+    moves before the first human's, the yes is carried out at the human's first turn, after that computer's.
 - **Not built:** a beaten hero's artifacts (over the battle's screen: `MCL-STUB-125`); an event's reward's box
   (play tells none yet, `MCL-STUB-14`: its question shows alone).
 - **The computer's heroes** build a completed combination at once in the original, at every gift
