@@ -702,7 +702,9 @@ Options: (a) the original's; (b) the client's profile starts at 10, the original
 comparisons (`h3_render::Bugs`, E17's decision on drawing bugs). **Built** as (b) once T1b shows
 the slip (as (a) if it does not show). **Recommended (b)**. Blocks nothing. **T1b1** (design §7.12):
 the stills of a Dungeon with the fifth guild hold the counter at 7 at 1 050 ms (`dungeon-all`,
-`dungeon-portal`): the slip is in the original's state; its frames are compared at T2.
+`dungeon-portal`): the slip is in the original's state; its frames are compared at T2. **As it stands**
+(checked 2026-12-23): the original's in every profile (`h3_map_view::town`'s `piece_step`); (b)'s start
+at 10 in play not built.
 
 #### MCL-Q330 — An ally's garrison hero managed from its hero screen at a visit (E24 M7 T9, a reading and a recording)
 

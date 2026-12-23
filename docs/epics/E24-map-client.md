@@ -869,8 +869,8 @@ are M7's T6e3's to host, and on M7's list. No `missing` row of M6's in `docs/exe
 the entries named next, R1 and R2 each by itself, R3 to R9 fixed since (T8b, R6, R8). Its known
 differences built as the original's at T9 (2026-12-22 to 23, design §7.89 to §7.102). What is
 *provisional* below is inner structure, or was never recorded; no known difference is. **Still to
-be read with him:** a show's wait, play's wake, T6d3 and T6d4's, T6c3b's visit, T6c4's, the ally's
-hero, and the calls below that are other than the original's.
+be read with him:** a show's wait, play's wake, T6d3 and T6d4's, T6c3b's visit, T6c4's and
+the ally's hero.
 
 - **Settled, their entries gone:** the closure's fixes, the hall's keys and held popup, the panel's
   picture after a build, a build's visit, the town-only windows' keys and right presses, the garrison
