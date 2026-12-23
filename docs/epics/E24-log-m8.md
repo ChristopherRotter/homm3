@@ -2322,8 +2322,8 @@ On the user's Windows 10 PC, a server and two windows; his notes and the program
 - **Built** (design-m8 §8.59, protocol v163): `state/facings.rs`, `HeroView::facing`, `HeroTurned`,
   `HeroSighted::facing` (ADV-MOV-017, new in the catalog); `HeroSighted` to an ally at a garrison exit;
   `GameState::end_town`, `GameOver::town`; `PLAYER_CHARS`; the client's own facings removed.
-- **Tried and dropped:** the facing as a byte on `HeroOnMap`: +0.65 % on the fork workloads, which stood at +1.8 % of
-  their 2 % already (four of them red); a block of its own costs a pointer a fork.
+- **Tried and dropped:** the facing as a byte on `HeroOnMap` (+0.65 % on the fork workloads, which stand at +1.8 % of
+  their 2 %: five red) and a block of its own (+0.55 %: three red); in the visit marks' block a fork pays nothing.
 - **Tests:** `h3-adventure`'s `state/tests/facing.rs` and the visits' (each turn told); `h3-game`'s
   `goals.rs` (whom the end's town is named to); `h3-protocol`'s `game_fold.rs` (the goldens' fold equals the view
   with the facing after every command; an ally's view of a garrison exit), `setup.rs`; `h3-server`'s `setup.rs`;

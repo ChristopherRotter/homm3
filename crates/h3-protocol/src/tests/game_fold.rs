@@ -2884,9 +2884,18 @@ fn the_fold_adds_a_hero_come_into_sight_in_id_order() {
             // Told again (as no server does): replaced, not duplicated.
             sighted(6, Some(30), at(3, 3)),
             step(6, at(3, 3), at(3, 4)),
+            // Turned where it stands (v163); one the viewer does not see: nothing.
+            adventure(AdventureEvent::HeroTurned {
+                hero: 12,
+                facing: 0,
+            }),
+            adventure(AdventureEvent::HeroTurned {
+                hero: 77,
+                facing: 1,
+            }),
         ],
     );
-    // Facing as it came into sight, then its step's way, down (v163).
+    // Facing its step's way, down, and as turned (v163).
     let seen = |id, pos, facing| MapHero {
         id,
         owner: 2,
@@ -2897,7 +2906,7 @@ fn the_fold_adds_a_hero_come_into_sight_in_id_order() {
     };
     let mut heroes = before.adventure.heroes.clone();
     heroes.insert(2, seen(6, at(3, 4), 4));
-    heroes.push(seen(12, at(4, 4), 5));
+    heroes.push(seen(12, at(4, 4), 0));
     assert_eq!(v.adventure.heroes, heroes);
     let mut info = before.heroes.clone();
     let place = info.partition_point(|info| info.id < 6);

@@ -372,7 +372,7 @@ impl AdventureState {
         crate::state::leave_list(heroes, &mut hero);
         hero.army = army;
         place(block, town, hero);
-        self.facings.leave(id);
+        self.face_right(id);
         sink.emit(AdventureEvent {
             kind: AdventureEventKind::GarrisonEntered {
                 hero: id,
@@ -484,7 +484,7 @@ impl AdventureState {
         let (visitor, held) = (entering.id, leaving.id);
         place(block, town, entering);
         arrive(heroes, leaving, entrance);
-        self.facings.leave(visitor);
+        self.face_right(visitor);
         let named = named.intersection(seen_by);
         sink.emit(AdventureEvent {
             kind: AdventureEventKind::GarrisonEntered {

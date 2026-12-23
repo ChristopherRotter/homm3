@@ -5209,8 +5209,8 @@ who attacks or visits from beside turns too; in `hero_lands_from_boat` 0x49E6EB.
 Dimension Door, Town Portal and the Castle Gate (`hero_relocate`), a battle, a new day and an End Turn keep it.
 Every machine of a network game holds and draws every hero's.
 
-- *The engine* keeps it beside the heroes (`h3_adventure`'s `state/facings.rs`: those that do not face right, one
-  shared block, so a fork costs a pointer; `AdventureState::facing`). **It is not in the state's hash**: no rule
+- *The engine* keeps it beside the heroes (`h3_adventure`'s `state/facings.rs`: those that do not face right, in
+  the block of the heroes' visit marks, so a fork pays nothing; `AdventureState::facing`). **It is not in the state's hash**: no rule
   reads it and it follows from the commands, so no golden replay moves. Entries leave with their hero.
 - *The wire:* `MapHero::facing`; `HeroSighted::facing`, the step's that brings him into sight; and `HeroTurned`,
   a turn without a step, told before the visit from beside and only when he faced another way. The fold turns a

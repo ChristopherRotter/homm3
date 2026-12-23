@@ -83,7 +83,9 @@ use contents::{
     world_quests, world_weekly,
 };
 
-use super::{AdventureState, Boat, Boats, HeroOnMap, MapObject, Resolved, StaticMap, StaticTile};
+use super::{
+    AdventureState, Boat, Boats, HeldMarks, HeroOnMap, MapObject, Resolved, StaticMap, StaticTile,
+};
 use crate::command::Offer;
 use crate::fog;
 use crate::persistent::{BitGrid, Table};
@@ -215,7 +217,11 @@ impl AdventureState {
                     .collect()
             }),
             weekly: world_weekly(self, part, (&map, &old_of), viewer),
-            visited: kept_by_hero(self.visited.as_deref(), kept),
+            visited: self.visited.as_deref().and_then(|held| {
+                held.world(kept, |id| {
+                    heroes.binary_search_by_key(&id, |h| h.id).is_ok()
+                })
+            }),
             dwellings: world_dwellings(self, part, (&map, &old_of), shown, ours),
             camps: world_camps(self, (core, part), (&map, &old_of), shown.window),
             fractions: Table::new(),
@@ -241,8 +247,6 @@ impl AdventureState {
                 shown.grail.is_some_and(|(_, buried)| buried),
             )),
             map: Arc::new(map),
-            facings: (self.facings)
-                .of_those(|id| heroes.binary_search_by_key(&id, |hero| hero.id).is_ok()),
             heroes,
             boats,
         }
@@ -640,6 +644,23 @@ fn inverse(old_of: &[Option<usize>], objects: usize) -> Vec<Option<usize>> {
         }
     }
     new_of
+}
+
+impl HeldMarks {
+    /// The world's: the marks of the heroes `kept` holds, the facings of those `on` its map (public
+    /// to who sees them, ADV-MOV-017); none when it is left empty.
+    fn world(
+        &self,
+        kept: impl Fn(HeroId) -> bool,
+        on: impl Fn(HeroId) -> bool,
+    ) -> Option<Arc<Self>> {
+        let marks = self.marks.iter().filter(|(hero, _)| kept(*hero));
+        let held = Self {
+            marks: marks.cloned().collect(),
+            facings: self.facings.of_those(on),
+        };
+        (!held.is_empty()).then(|| Arc::new(held))
+    }
 }
 
 /// The entries of a block by hero id that `kept` holds; none when none is.

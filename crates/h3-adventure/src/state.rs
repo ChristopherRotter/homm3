@@ -185,7 +185,6 @@ pub use draws::Resolved;
 use dwellings::{Camp, DwellingWeek};
 pub use dwellings::{HirePurchase, hire_price};
 pub use economy::Weekly;
-use facings::Facings;
 pub use facings::HERO_FACING;
 use flags::Flags;
 pub use hill_fort::{HillFortRow, HillFortUpgrade};
@@ -1698,7 +1697,9 @@ pub struct AdventureState {
     /// increment 12's design note §12, ADR-0016 point 3: the hero on the map's, not its details'),
     /// by hero id: none until a visit gives a hero one, then one block the forks share (a write
     /// copies it), so a fork costs a pointer, not two lists a hero (`bench-check`'s forks: +11 to
-    /// +15 % with them on `HeroOnMap`, E08 T115a's log).
+    /// +15 % with them on `HeroOnMap`, E08 T115a's log). Since E24 M8 T10 the facings of those
+    /// that do not face right in the same block ([`Self::facing`], ADV-MOV-017), which a step
+    /// that turns a hero writes.
     visited: Option<Arc<HeldMarks>>,
     /// The dwellings' week by dwelling index (ADV-DWL-002, ADV-DWL-003, E08 T94b; increment 10's
     /// design note §6; ADR-0016 point 1): each dwelling's counts and guards as they stand. **None
@@ -1761,9 +1762,6 @@ pub struct AdventureState {
     /// points (TWN-LHT-001; `town`'s `sea.rs`: [`Self::town_sea_points`]), which the game sets and
     /// [`Self::lighthouse_points`] reads, kept in this block so that a fork pays nothing more.
     merchants: Arc<Merchants>,
-    /// The heroes on the map that face another way than right (ADV-MOV-017; E24 M8 T10): a pointer,
-    /// none while all face right, so a fork costs no more a hero (`bench-check`).
-    pub(crate) facings: Facings,
 }
 
 impl AdventureState {
@@ -1864,7 +1862,6 @@ impl AdventureState {
             springs: None,
             day_spells: None,
             merchants: Arc::new(Merchants::new(marks)),
-            facings: Facings::default(),
         };
         // rule: GAM-HER-003
         for hero in &setup.heroes {
@@ -2541,7 +2538,7 @@ impl AdventureState {
         (points, lands): (u32, bool),
         sink: &mut S,
     ) {
-        self.facings.step(id, (from, to));
+        self.face(id, (from, to));
         reveal(&mut self.explored[self.map.layer(player)], to, radius);
         let (seen_from, seen_to) = (
             self.viewers(core, player, from),
@@ -2692,8 +2689,8 @@ impl AdventureState {
     fn turn_to<S: Sink>(&mut self, core: &Ruleset, index: usize, beside: Pos, sink: &mut S) {
         let hero = &self.heroes[index];
         let (id, owner, pos) = (hero.id, hero.owner, hero.pos);
-        if self.facings.step(id, (pos, beside)) {
-            let facing = self.facings.of(id);
+        if self.face(id, (pos, beside)) {
+            let facing = self.facing(id);
             sink.emit(AdventureEvent {
                 kind: AdventureEventKind::HeroTurned { hero: id, facing },
                 seen_by: self.viewers(core, owner, pos),
@@ -3029,7 +3026,7 @@ impl AdventureState {
         leave_list(&mut self.heroes, &mut hero);
         let id = hero.id;
         self.leave_marks(id);
-        self.facings.leave(id);
+        self.face_right(id);
         let seen_by = self.viewers(core, hero.owner, hero.pos);
         sink.emit(AdventureEvent {
             kind: AdventureEventKind::HeroRemoved {

@@ -298,10 +298,10 @@ impl GameState {
             },
             EndReason::Conquest | EndReason::NoHumanLeft | EndReason::TimeOut => None,
         };
-        let name = &self.towns().town_static(named?)?.name;
-        Some(EndTown {
-            name: name.text(rules.towns()).into(),
-            listed: name.listed(),
+        let town = named.and_then(|town| self.towns().town_static(town));
+        town.map(|town| EndTown {
+            name: town.name.text(rules.towns()).into(),
+            listed: town.name.listed(),
         })
     }
 
