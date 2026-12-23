@@ -56,3 +56,4 @@ cc 26ad2e4ef5737265bb9316be6379cc688d7aa781d508283cdb3e800279d3d4b5 # E09 T68c: 
 cc e383eaa76e6547697e1effa9f0b549620913e9ecb3464bce194d6b384c0c98fa # E09 T71b: a tile seen on day 1 and hidden by a Cover later (the hygiene reads the tiles ever explored)
 cc 59dcb5b9bb8aac71bfb678a8e42c4254b930a7e4c454c94846bf1cf908c40515 # E09 T84: an unseen Necropolis' Cover hid the viewer's tiles in one game, its buildings varied in the other (the hygiene keeps a Necropolis)
 cc d20612efb7456bf5037fbeb5abda7b8408786e5286b514c8dc30b35a23b0efc0 # E12 T36b: another player's hero out of a Whirlpool the viewer never saw, on another of its cells in the other game; the viewer's flight over it cut short in one (the hygiene ends where it comes upon the hero)
+cc e66356a50df1aab835ae0bf485c2f8c675c82450b70aeacb2276801cfbad85b5 # E24 M8 T10: another player's hero fell to a monster in a battle decided at its start, whose count's word changed in one game only (its hidden army)
