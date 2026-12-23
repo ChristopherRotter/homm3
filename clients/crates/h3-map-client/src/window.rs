@@ -5142,7 +5142,7 @@ pub(crate) fn reported(
             // M8 T10): its box after it.
             if !late && defending.is_none() {
                 let at = clock.ms(win.ticks_ns()).max(t);
-                let level = (at, asked.hero, asked.level, &next[..]);
+                let level = (at, asked.hero, asked.level);
                 let view = (&mut start, &mut replay);
                 if opened::after_level(&*s, &mut painter, view, &mut opened, level)? {
                     lines.push(format!(

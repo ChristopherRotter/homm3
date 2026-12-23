@@ -66,31 +66,40 @@ pub(crate) fn lay(
     Ok(Some(hero))
 }
 
+/// The levels of the map's hero `hero` that a find holding `levels` opens: its own, then those the
+/// host gave after each (`given`, in their order: [`h3_map_view::reach::Hosted::levels`]).
+fn ups_of(levels: &[LevelBox], given: &[((usize, u8), Vec<LevelBox>)], hero: usize) -> Vec<u8> {
+    let mut ups: Vec<u8> = levels.iter().map(|l| l.level).collect();
+    for ((_, after), next) in given.iter().filter(|((h, _), _)| *h == hero) {
+        if ups.contains(after) {
+            ups.extend(next.iter().map(|l| l.level));
+        }
+    }
+    ups
+}
+
 /// What the game holds open once the level-up to `level` of a decision's find opened at the view's
 /// start was answered (a guards' battle's reward after its winner's level-ups: a dwelling's hire, an
-/// army dialog), its box opened over the map at `t` the same: whether there was one. The levels
-/// `next` opened after it come first.
+/// army dialog), its box opened over the map at `t` the same: whether there was one. The levels the
+/// engine opened after it come first (the host's, given before: no box then).
 ///
 /// # Errors
 /// As [`paint::live_question`]'.
-pub(super) fn after_level(
+pub(crate) fn after_level(
     s: &dyn Session,
     painter: &mut Painter<'_>,
     (start, replay): (&mut Start, &mut Replay),
     opened: &mut Vec<(usize, Decision)>,
-    (t, hero, level, next): (u32, usize, u8, &[LevelBox]),
+    (t, hero, level): (u32, usize, u8),
 ) -> Result<bool, String> {
-    let of = |f: &&Found| f.walk == Some(OPENED) && f.levels.iter().any(|l| l.level == level);
+    let given = start.host.as_ref().map_or(&[][..], |h| &h.levels);
+    let of = |f: &&Found| f.walk == Some(OPENED) && ups_of(&f.levels, given, hero).contains(&level);
     let Some(found) = start.finds.iter().find(of).cloned() else {
         return Ok(false);
     };
     let Some(decision) = s.decision() else {
         return Ok(false);
     };
-    // The next level's levels too: its answer's look for them by the find's ([`super::laid_after`]).
-    if let Some(held) = start.finds.iter_mut().find(|f| f.walk == Some(OPENED)) {
-        held.levels.extend_from_slice(next);
-    }
     let nth = opened.iter().filter(|(walk, _)| *walk == OPENED).count();
     opened.push((OPENED, decision.clone()));
     let question = match (start.hover.as_deref(), u8::try_from(nth)) {

@@ -10,7 +10,7 @@ use h3_map_view::engine::OPENED;
 use h3_map_view::reach::Hosted;
 use h3_map_view::replay::Replay;
 use h3_map_view::timeline::{Action, Rules, Start};
-use h3_protocol::wire::game::{Decision, Pos as WirePos};
+use h3_protocol::wire::game::{Answer, Decision, Pos as WirePos, SkillOffer};
 use h3_ui::message::Key;
 
 use super::{MapFile, PEASANTS, fought_online, online_view, peasants};
@@ -82,6 +82,40 @@ impl<'a> View<'a> {
         self.replay.give(t + 20, Action::BoxKey(Key::Ok));
         self.replay.give(t + 30, Action::BoxKeyUp(Key::Ok));
         self.replay.at(t + 40).unwrap();
+    }
+
+    /// The level-up open at `t`, its second offer taken and answered as the window answers it: its
+    /// level, and whether the view opened another question's box after it.
+    fn levels(&mut self, viewed: &mut Viewed<'_, Remote>, t: u32) -> (u8, bool) {
+        assert!(self.shows(t));
+        let open = self.replay.level_open().unwrap();
+        self.chooses(t, Action::Offer(1));
+        let asked = self.replay.level_asked().unwrap();
+        assert_eq!((asked.hero, asked.level, asked.offer), (open.0, open.1, 1));
+        let second = Answer::LevelUp {
+            offer: SkillOffer::Second,
+        };
+        assert_eq!(viewed.answer(1_000, second).unwrap(), None);
+        // The levels after it, as the record lays them out now.
+        let (record, live) = viewed.record().unwrap();
+        let (_, finds) = paint::live_walks(
+            &mut self.painter,
+            (record, viewed.rules(), live),
+            (self.start.hover.as_deref(), &self.opened),
+            "Red's view".to_owned(),
+        )
+        .unwrap();
+        let laid = finds.into_iter().find(|f| f.walk == Some(OPENED)).unwrap();
+        let after = laid.levels.into_iter().filter(|l| l.level > asked.level);
+        let next: Vec<_> = after.collect();
+        let host = self.start.host.get_or_insert_default();
+        host.levels.push(((asked.hero, asked.level), next.clone()));
+        self.replay.add_level(&asked, &next, None);
+        let view = (&mut self.start, &mut self.replay);
+        let level = (t + 40, asked.hero, asked.level);
+        let more =
+            opened::after_level(viewed, &mut self.painter, view, &mut self.opened, level).unwrap();
+        (asked.level, more)
     }
 }
 
@@ -155,10 +189,11 @@ fn a_school_s_choice_open_as_the_view_opens_shows_its_box_and_the_player_chooses
 
 #[test]
 fn a_level_up_open_as_the_view_opens_shows_its_dialog() {
-    // Red's hero beats its Peasants and levels up; a client that kept nothing: the dialog at its
-    // view's start, its second offer taken.
+    // Red's hero beats its Peasants and levels up twice; a client that kept nothing: the first
+    // dialog at its view's start, the second at its close, their second offers taken; the headless
+    // loop of the view's start with the host's facts shows the same (the window's check).
     crate::script::tests::with_assets(|assets| {
-        let file = MapFile::with("opened-level", &peasants("[[13, 20]]", 1_000), &[PEASANTS]);
+        let file = MapFile::with("opened-level", &peasants("[[13, 20]]", 2_100), &[PEASANTS]);
         let (mut online, _blue, _host) = uploaded_pair("opened-level", &file.0, None);
         let (ours, at) = hero(&online, RED);
         let north = WirePos { y: at.y - 1, ..at };
@@ -186,16 +221,16 @@ fn a_level_up_open_as_the_view_opens_shows_its_dialog() {
         let mut lines = Vec::new();
         assert!(!close_open(&mut viewed, (1_000, false), &mut lines).unwrap());
         let mut view = View::new(assets, &viewed, ours);
-        assert!(view.shows(1));
-        assert_eq!(view.replay.level_open().map(|l| l.1), Some(level_up.level));
-        view.chooses(1, Action::Offer(1));
-        let asked = view.replay.level_asked().unwrap();
-        assert_eq!((asked.level, asked.offer), (level_up.level, 1));
-        // The server's own way out of it (its time's run-out): any answer closes it.
-        assert!(viewed.answer_default().unwrap());
+        let first = level_up.level;
+        assert_eq!(view.levels(&mut viewed, 1), (first, false));
+        assert_eq!(view.levels(&mut viewed, 101), (first + 1, false));
         assert_eq!(viewed.decision(), None);
-        view.replay.add_level(&asked, &[], None);
         assert!(!view.shows(400));
+        let rules = Rules::new(assets.tables, assets.layout, assets.bugs);
+        let actions = view.replay.actions().clone();
+        let mut again = Replay::new(rules, &view.start, actions).unwrap();
+        let shown = view.replay.at(400).unwrap();
+        assert_eq!(again.at(400).unwrap().drawn, shown.drawn);
         assert_eq!(viewed.end_turn(1_100).unwrap(), Ended::Waits);
     });
 }
