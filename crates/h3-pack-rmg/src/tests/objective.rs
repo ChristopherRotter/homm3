@@ -246,12 +246,11 @@ fn the_default_preset_is_the_labs() {
     assert_eq!(preset.look, Some(1_000));
     // Room for gates between the levels (E30 decision 16).
     assert_eq!(preset.gate_room, 60);
-    for work in preset.work {
-        assert!(work.is_sorted_by(|a, b| a[0] < b[0] && a[1] < b[1]));
-        assert!(work.iter().all(|w| w[0] < w[1]));
-    }
+    let [off, on] = preset.work;
+    assert!(on.is_sorted_by(|a, b| a[0] < b[0] && a[1] < b[1]));
+    assert!(on.iter().all(|w| w[0] < w[1]));
     // By the rules under which the original is done sooner (decision 25), never more of it.
-    let [off, on] = preset.work.map(|work| work.as_flattened().to_vec());
+    let [off, on] = [off, on].map(|work| work.as_flattened().to_vec());
     assert!(off.iter().zip(&on).all(|(off, on)| off <= on));
     // A whole run of it, all four attempts, leaves most of the cap to what else a run may do.
     let largest = MapSize::ExtraLarge;
