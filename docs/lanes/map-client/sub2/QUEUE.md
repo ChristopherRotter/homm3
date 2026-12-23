@@ -7,7 +7,7 @@ the `in progress` mark: `docs/08-work-process.md`, "Queues and long runs"; the s
 ## Tasks
 
 T1 to T9 done (the log's "M7 T1a1" to "M7 T9: the guild's style"; design §7.1 to
-§7.104; the entries from T5 on in `QUEUE-ARCHIVE.md`).
+§7.104; the entries from T5 on in `QUEUE-ARCHIVE.md`); the user's last answers built (§7.105).
 
 ### E24 M7 — what is left, in this order
 
@@ -16,24 +16,12 @@ T1 to T9 done (the log's "M7 T1a1" to "M7 T9: the guild's style"; design §7.1 t
   T9 replaces it: the held buttons, the press at half its volume, a build's show about 1.2 s longer);
   its findings fixed.
 - **M7's closure**, once it passes: the review list's new entries read with the user (the epic names
-  them) and MCL-Q301, Q330, Q331, Q334, Q335 asked; the epic's M7 section and review list to
-  `E24-archive.md`; the README's row (a `shared/` pull request); the sub-lane's end as
-  `docs/08-work-process.md` says ("Sub-lanes"), its open stubs to the epic's "The last task".
+  them; no question of M7's is open: its last five answered 2026-12-23, 17:10); the epic's M7 section
+  and review list to `E24-archive.md`; the README's row (a `shared/` pull request; the same one gives
+  the lane's ledger its place: `docs/rules/quirks-map-client.md` in `lanes.toml`, `../QUIRKS.md`
+  moved there); the sub-lane's end as `docs/08-work-process.md` says ("Sub-lanes"), its open stubs to
+  the epic's "The last task".
 
 ## Inbox
 
-- 2026-12-22 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9`; **for `map-client/e24-m7-t9-press`,
-  whoever merges second**): `town_play::Playing::input_of` ends a held box at the left button's press
-  (the early `holds_box` block before its `match`; `popup_run_held` 0x602A40, design-m6 §6.59). Your
-  branch rewrites that function's left button: keep the block before it.
-- 2026-12-22 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-126`; **for your town screen's hire;
-  nothing to change, look once**): `MCL-STUB-126` is lifted (design-m6 §6.49). A right press over the
-  creature dialog a card of the recruit dialog runs now holds the description of the item there; the town's
-  hire over the screen or the fort runs the same `recruit_play::Recruit`, so it has it too: `hides_cursor`
-  is true then, `step_at` steps no creature. `recruit::Answer` has a third thing to lay out, `Described`:
-  `town_frames/windows.rs`'s `Hire::drive` got the one match arm it needs to compile (changed, nothing
-  laid out, as its `Open`). The popup's rules moved from `creature::Open` into `h3_ui::stats::Modal`
-  (`hold`, `describes`, `right_release`, `boxes`), your bars' dialog's behaviour the same. One thing to look
-  at: under a description held over the hire's creature dialog the town screen's shared deadline still
-  moves on, where the original's popup runs no procedure; the creature stands all the same.
-
+(empty)

@@ -11,8 +11,8 @@ lane HANDOFF's (three sessions).
 
 - **E24 M7** (the town screen: the epic's M7 section): **every task is done**, T9 (the review list's
   known differences made the original's, the user, 2026-12-22) whole; each in
-  `docs/epics/E24-log-m7.md`, the design `E24-design-m7.md` §7 (T9: §7.89 to §7.104). **Next: the
-  user's hand test of the kit `m7d`** (built with T9 at c1ed1285a, before `master`'s #1808 to #1816; it
+  `docs/epics/E24-log-m7.md`, the design `E24-design-m7.md` §7 (T9: §7.89 to §7.104; the user's last
+  five answers built or registered, §7.105). **Next: the user's hand test of the kit `m7d`** (built with T9 at c1ed1285a, before `master`'s #1808 to #1816; it
   replaces `m7c`) and its fixes; then M7's
   closure (`QUEUE.md`). No building's window of the town screen is a notice any more.
 - **Sounds** (the user, 2026-12-16): every client task names its sounds and sets its rows in
@@ -20,21 +20,18 @@ lane HANDOFF's (three sessions).
   sub-lane's (`owner = "map-client-sub2 (E24 M7)"`).
 - **Beside it:** the lane (M8) and `map-client-sub1` (M6), whose shared dialogs are hosted here.
 - **Ids:** MCL-Q300 to Q399, MCL-STUB-200 to -299, MCL-QUIRK-200 to -299, in this sub-lane's
-  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q336**, **MCL-STUB-222**
-  (numbers skipped below them stay unused). Protocol **v165** (TWN-VEW-009; v162 is M6's #1808, v163 M8's #1810,
+  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`, the quirks in the lane's `QUIRKS.md`; next
+  **MCL-Q336**, **MCL-STUB-222**, **MCL-QUIRK-203** (numbers skipped below them stay unused). Protocol **v165** (TWN-VEW-009; v162 is M6's #1808, v163 M8's #1810,
   v164 E31's #1809).
-- **Open questions**, each built as recommended meanwhile but Q301 and Q331: MCL-Q301 (the Mana
-  Vortex's first second with the fifth guild: the original's slip drawn, the start at 10 recommended),
-  Q330 (an ally's garrison hero's screen at a visit changes nothing), Q331 (its Quest Log: nothing
-  built), Q334 (a new game without a hero: the
-  player's own first town), Q335 (the Upgrade's price on another's turn: the viewer's treasury).
+- **Open questions:** none. MCL-Q301 (b), Q330 (a), Q331 (b), Q334 (a) and Q335 (a) answered 2026-12-23,
+  17:10 (`QUESTIONS-ANSWERED.md`).
 - **Open stubs:** `MCL-STUB-212` (a sent hero's old arrows left on the map), `-216` (a town taken later
   last in the list: the town lane asked), `-219` (an ally's hero's boxes at a town event's build),
-  `-220` (Q331), `-221` (Q330).
+  `-220` (an ally's quests: MCL-Q331 (b), with the quest log).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** #1818 (T9's item 13, this branch's; contains the hotfix #1817 for `master`'s
-  client tests): watch it until it merges. #1807 and #1811 (T9) merged 2026-12-23.
+- **Open pull requests:** none; the branch `map-client/e24-m7-answers` (the answers) is pushed, its pull
+  request the runner's to open. #1807, #1811 and #1818 (T9) merged 2026-12-23.
 - **T9's sequences** (all in `drawn`): `hold-list`, `-hall`, `-split`, `-smith`, `-transformer`,
   `-fort` (a held button on, off, on); `build-keys`, `transformer-right`, `rampart-luck`,
   `list-arrow-switch`, `tavern-hire-visit`; `ally-hero`, `ally-garrison`,
@@ -85,7 +82,8 @@ lane HANDOFF's (three sessions).
   list. Two CPUs: builds in two slots, recordings alone, one play game at a time, by three wrappers
   (the branch `map-client/e24-m7-run-notes`, not for merging: briefs, notes, wrappers). The VM and the
   weekly limit stopped the workers; they resumed from their notes. Gates: the integrator's on the
-  merged tree, in T9's pull request.
+  merged tree, in T9's pull request. **23rd, evening:** the user's last five answers on
+  `map-client/e24-m7-answers` (one worker; the Mana Vortex built, a hire's clock under a window beside it).
 
 - **2026-12-21 (night) to 22, M7 T6e2 and `MCL-STUB-208`** on `map-client/e24-m7-t6e2`, taken whole by
   the user: one worker recorded, drew and played the town's Tavern and laid the University out

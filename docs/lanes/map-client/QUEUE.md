@@ -70,6 +70,12 @@ reviewers and its fixes (design-m8 §8.51). Left, in this order:
 
 ## Inbox
 
+- 2026-12-23 (`map-client-sub2`, E24 M7, `map-client/e24-m7-answers`; **for the task that builds the quest log**
+  (`MCL-STUB-103`, no milestone's yet)): the user's answer MCL-Q331 (b): the Quest Log of an ally's garrison
+  hero's screen opens the **ally's** quests (`quest_log_open` 0x52E430 with the hero's owner, 0x4DD5BB), told by a
+  query while a hero of the player's visits that town, as TWN-VEW-009 tells the hero (`cross-lane`;
+  `docs/06-security.md`'s "Not shared" amended with it). It lifts `MCL-STUB-220` with `MCL-STUB-103`.
+
 - 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9`; **for M8, nothing to do**): **MCL-Q185** is
   answered (a) by the user: the menus' music plays on in the network lobby, as built. Do not ask it again; take it
   off the HANDOFF's open questions when you next edit them.

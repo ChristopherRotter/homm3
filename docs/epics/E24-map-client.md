@@ -560,8 +560,9 @@ original ("Faithful to the original", `docs/08-work-process.md`).
 - **Sound ledger:** the adventure rows still `missing` (0x4AAB70, 0x4C6FB6, 0x599650).
 - **Screens and data stubbed with no task:** `MCL-STUB-7` (the kingdom overview, the quest log, the adventure
   options with dig, the puzzle map), `-102` (the map author's biographies), `-103`, `-121` (the Quest Log's and the
-  puzzle map's buttons), `-108` (the spell book's page shared with the battle's); and what of the three milestones'
-  stubs is still open when it starts.
+  puzzle map's buttons), `-220` (an ally's quests from its garrison hero's screen, with the quest log: MCL-Q331
+  (b)), `-108` (the spell book's page shared with the battle's); and what of the three milestones' stubs is still
+  open when it starts.
 - **The open questions answered "as the original's"** (the user, 2026-12-22, 20:46; each decision in
   `docs/lanes/map-client/QUESTIONS-ANSWERED.md`; M7's two in its T9, M8's in its T10). The engine's and the
   server's parts are told in their inboxes; the sizes are estimates.
@@ -894,11 +895,13 @@ the ally's hero.
 - **Other than the original's by the user's word:** an ally's visitor served by none of an own town's
   trades (E10 decision 24) and by its Castle Gate only in the original's profile (`TWN-QUIRK-29`), no
   book in an ally's town (R1), the Transformer at Cancel (R2), and MCL-Q302, Q306, Q309 (b), Q313 (c),
-  Q314 (b), Q320 (b), Q321 (a), Q326 (a) (`docs/lanes/map-client/QUESTIONS-ANSWERED.md`).
-- **Held by a question:** MCL-Q301 (the Mana Vortex's first second), Q330, Q331, Q334, Q335; **by a
-  stub:** `MCL-STUB-212` (a sent hero's old arrows on the map), `-216`, `-219`, `-220`, `-221`.
-- **Left to build:** a computer's style in the Thieves' Guild (T9's item 13). The split dialog's typed
-  digits over the town screen, on no list before, are built (§7.103).
+  Q314 (b), Q320 (b), Q321 (a), Q326 (a) (`docs/lanes/map-client/QUESTIONS-ANSWERED.md`); since
+  2026-12-23, 17:10: MCL-Q301 (b) (the Mana Vortex's first second, §7.105), Q330 (a), Q334 (a), Q335 (a)
+  (`docs/lanes/map-client/QUIRKS.md`).
+- **Held by a stub:** `MCL-STUB-212` (a sent hero's old arrows on the map), `-216`, `-219`, `-220`
+  (MCL-Q331 (b): an ally's quests, with the quest log). No question of M7's is open.
+- **Built last:** the split dialog's typed digits over the town screen, on no list before (§7.103), a
+  computer's style in the Thieves' Guild (T9's item 13, §7.104). Nothing of the list is left to build.
 
 The entries:
 
@@ -910,7 +913,7 @@ The entries:
   town's `Screen::next_due()`, the recruit dialog's cards), the close's fade out on the host's
   time; the window games exact with more frames shown.
 - A turn's first selection (M7 T8b; design §7.63, §7.97): a new game with no hero selects the player's
-  own first town, the original the game's first, whoever's (read; **MCL-Q334**).
+  own first town, the original the game's first, whoever's (read; the user, MCL-Q334 (a)).
 - The town screen's table (M7 T1a1, *provisional*; design §7.1): `clients/map/town/base.toml` and
   `ab.toml`, per faction the background, the display pieces, the halls' companions and the
   pieces in the drawing order (building, DEF, place, outline), generated once from the
@@ -1011,7 +1014,7 @@ The entries:
   could not lay out and for a screen that did not open. The luck under the Hourglass, the selection
   after a held window, a disabled Dismiss and two level-ups in a row the original's, §7.97; the
   Upgrade's offer the engine's, §7.85, its price on another player's turn the viewer's own treasury's
-  (**MCL-Q335**).
+  (the user, MCL-Q335 (a)).
 - The town screen's facts asked (the inbox's E09 T90 read-in, *provisional*; design §7.56): a
   server's late answer kept apart and the shown town renewed when it came changed (`Screen::renew`,
   not during a switch or under a purchase's box); the ship after a Shipyard's build from the answer
@@ -1038,8 +1041,9 @@ The entries:
   facing read (the window the turns before left); play's computers' turns out of sight draw none.
 - An ally's hero on the bars (M7 T8, R3-3, and T9; design §7.93 to §7.96): a visitor's quick view and
   stacks' dialogs, the guild's book for him, an ally's garrison hero's screen built as the original's,
-  but that the screen changes nothing (**MCL-Q330**, `MCL-STUB-221`) and its Quest Log opens nothing
-  (**MCL-Q331**, `MCL-STUB-220`). Not recorded: the close selects no hero for an ally's visitor.
+  but that the screen changes nothing (the user, MCL-Q330 (a)) and its Quest Log opens nothing until
+  the quest log is built (MCL-Q331 (b), `MCL-STUB-220`). Not recorded: the close selects no hero for an
+  ally's visitor.
 
 **M8's** (queued for its closure, T9; the seven reviewers' list of 2026-12-22 without what their
 fixes and the user's answers settled, with the choices of T7b3 to T8b). Each item: what a player
