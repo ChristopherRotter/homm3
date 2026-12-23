@@ -243,3 +243,56 @@ one with the old packs (the template's draw alone) and with the new ones.
 
 - The survey stays by a week on every size and says so; only its section 3 has what four days change on S.
 - With four players a template asked for by name keeps its own error, `Positions`: it says more than `NoStart`.
+
+## T4c, third part — what the independent review found (2026-12-22)
+
+- **A player needs a town of its own** (RMG-AIM-029). "Dragons" (AB) gives its sixth position a start zone
+  with neutral towns alone; the header names one of them that player's main town, and the start gate took it.
+  The gate now asks whose the main town is. A start zone seats its player only if the first town it asks for
+  is the player's (`asks_for_own_town`: the kinds in RMG-TWN-001's order, the least counts, then the
+  densities); a template without such a zone for everybody is not drawn, and asked for by name it is `NoStart`
+  before anything is made.
+- **All templates by that rule:** the packs' 53 templates are kept for 753 pairs of (template, players and
+  computers) in all; 9 cannot seat everybody. Dragons for six (1 + 5 and 2 + 4 of players + computers), new;
+  2SM2i(2) for three and four (seven pairs), out since decision 22. In `strict-fixed` 2SM2i(2) is not kept for
+  more than two anyway (RMG-QUIRK-24 fixed): 2 of 746. No other start zone with a position is
+  without a town of its player's. `the_templates_that_cannot_seat_every_player` holds the list.
+- **One cap on a whole run** (ADR-0008). `Objectives::run_work(cells)` counts a run in site pairs: the attempts
+  times the work and, a cell of the map, 1 000 pairs for each try's steps 2 to 6 and 1 000 for what comes after
+  them. `check` knows the map's cells and refuses more than `MAX_WORK`, now 4 000 000 000, as
+  `SettingsError::Work`. The most tries at the most attempts were a minute and more on XL with two levels and are
+  refused there; on XL with one level they are not. `sod:default` asks for a seventh of the cap at most, four
+  attempts of six times an original's run each for half of it.
+- **Two Border Guards on one cell** ask for both their tents (RMG-AIM-020; `strict-fixed` alone, 1 of some 490
+  maps). The travels kept the colour of the Guard placed last. The search's travels (`TravelFrame`, `Crossing`)
+  read the same doors.
+
+**Where the prices come from** (`benches/rmg/budget.sh --maps 1 --each`: callgrind, one map a water, S to XL, one
+and two levels, two players). A pair is about 90 to 125 instructions. A try's steps 2 to 6 are 20 000 to 68 000
+instructions a cell, on islands 24 000 to 100 000 and 196 000 on one map; steps 7 to 15 with the gates 48 000 to
+101 000. By the clock on XL with two levels, islands, eight players, two seeds: a pair 10 ns, a try 0.28 to
+0.36 s (680 to 860 pairs a cell), the rest of an attempt 0.33 s (780). So the cap is about 40 s of CPU.
+
+**Which custom maps change** against `585da1019` (`--work 20000 --preset sod:default`; four sizes, one and two
+levels, three waters, 2 to 8 players, all of them players or one with computers, and 2 + 4; a seed per count):
+
+| | cases | another map | the same map |
+|---|---:|---:|---:|
+| six players, 1 + 5 or 2 + 4, where Dragons fits (M with two levels but for islands, L but for one level of islands, XL) | 52 | 52 | 0 |
+| the other custom maps | 668 | 0 | 668 |
+| the original generator's maps, 3 and 6 players | 240 | 0 | 240 |
+
+- One reason for all 52: the list the template is drawn from is one shorter, so the same number names another
+  template (a list whose number still names the same would leave the map alone). Dragons itself was drawn in 12
+  of them. Half the cases are `faithful`, half `strict-fixed`.
+- The cap and the Border Guards change no map here: no preset comes near the cap, and the travels count only
+  through the bound on `shut` with these settings.
+- One custom case is an error before and after: Dragons for 1 + 4 on M with two levels, seed 905, no place for a
+  start's town on any of four attempts at this small work. The preset's own work makes the map.
+
+### Agent decisions of this part (change freely)
+
+- The cap is on what a run can cost at most, all its attempts made. Most runs make one.
+- `unseated` is public: a setup screen can ask it which templates to offer for a number of players.
+- A start zone whose first town would be neutral is out even if it asks for the player's later: the header would
+  name the neutral one. No template of the packs has such a zone.

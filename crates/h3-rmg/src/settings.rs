@@ -47,6 +47,12 @@ impl MapSize {
             Self::ExtraLarge => 144,
         }
     }
+
+    /// The map's cells, on both its levels if it has `two_levels`.
+    pub const fn cells(self, two_levels: bool) -> u32 {
+        let level = (self.side() * self.side()) as u32;
+        if two_levels { 2 * level } else { level }
+    }
 }
 
 /// The tab's water choice (the generator's +0x10B8: 0 to 3).
@@ -238,7 +244,7 @@ pub enum SettingsError {
     GateRoom(u16),
     /// No attempt of the objective generator's, or more than [`MAX_ATTEMPTS`].
     Attempts(u8),
-    /// The objective generator's work, its attempts' together, above [`MAX_WORK`].
+    /// The objective generator's whole run ([`crate::Objectives::run_work`]) above [`MAX_WORK`].
     Work(u64),
     /// A weight of the balance's above [`MAX_WEIGHT`].
     BalanceWeight {
@@ -317,7 +323,7 @@ impl core::fmt::Display for SettingsError {
             }
             Self::Work(work) => write!(
                 f,
-                "the work {work} of all attempts: at most {MAX_WORK} site pairs"
+                "the attempts, tries and work come to {work} site pairs: at most {MAX_WORK}"
             ),
             Self::BalanceWeight { objective, weight } => {
                 write!(
@@ -419,7 +425,7 @@ impl Settings {
         }
         match &self.generator {
             Generator::Original => Ok(()),
-            Generator::Objective(objectives) => objectives.check(),
+            Generator::Objective(objectives) => objectives.check(self.size.cells(self.two_levels)),
         }
     }
 }

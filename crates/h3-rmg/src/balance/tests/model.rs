@@ -67,12 +67,12 @@ enum Door {
     /// A teleporter: the exits (their indices in [`Land::exits`]) it leads to; none, and the hero
     /// walks on.
     Jump(Vec<usize>),
-    /// A shipyard: its boat's cell.
-    Boat(usize),
+    /// A shipyard: its boat's cell, where one is built.
+    Boat(Option<usize>),
     /// A Keymaster's Tent, by its colour.
     Tent(usize),
-    /// A Border Guard, by its colour.
-    Guard(usize),
+    /// The Border Guards on the cell, by their colours.
+    Guard(Vec<usize>),
 }
 
 /// A finished map as heroes cross it, the same for every start.
@@ -209,12 +209,15 @@ impl<'a> Land<'a> {
                     Door::Jump((0..exits.len()).filter(|&e| leads(&exits[e])).collect())
                 }
                 GATE => Door::Jump(self.gate(cell, &exits).into_iter().collect()),
-                SHIPYARD => match self.boat(cell).filter(|_| self.pace.boats) {
-                    Some(boat) => Door::Boat(boat),
-                    None => continue,
-                },
+                SHIPYARD => Door::Boat(self.boat(cell).filter(|_| self.pace.boats)),
                 _ if class == TENTS as u32 => Door::Tent(colour),
-                BORDER_GUARDS => Door::Guard(colour),
+                BORDER_GUARDS => match self.doors.remove(&cell) {
+                    Some(Door::Guard(mut colours)) => {
+                        colours.push(colour);
+                        Door::Guard(colours)
+                    }
+                    _ => Door::Guard(vec![colour]),
+                },
                 _ => continue,
             };
             self.doors.insert(cell, door);
@@ -290,7 +293,11 @@ impl<'a> Land<'a> {
         };
         flood.reach(start, 0);
         let mut keys = [false; COLOURS];
-        let mut waiting: [Vec<(usize, u32)>; COLOURS] = Default::default();
+        let open = |keys: &[bool; COLOURS], cell: usize| match self.doors.get(&cell) {
+            Some(Door::Guard(colours)) => colours.iter().all(|&colour| keys[colour]),
+            _ => true,
+        };
+        let mut waiting: Vec<(usize, u32)> = Vec::new();
         while let Some(Reverse((time, node))) = flood.queue.pop() {
             if flood.times[node] != time {
                 continue;
@@ -303,12 +310,15 @@ impl<'a> Land<'a> {
                     }
                     continue;
                 }
-                Some(&Door::Boat(boat)) => flood.reach(boat, morning(self.pace, time)),
+                Some(&Door::Boat(Some(boat))) => flood.reach(boat, morning(self.pace, time)),
                 Some(&Door::Tent(colour)) => {
                     keys[colour] = true;
-                    for (guard, came) in core::mem::take(&mut waiting[colour]) {
-                        flood.reach(guard, came.max(time));
-                    }
+                    waiting.retain(|&(guard, came)| {
+                        if open(&keys, guard) {
+                            flood.reach(guard, came.max(time));
+                        }
+                        !open(&keys, guard)
+                    });
                 }
                 _ => {}
             }
@@ -334,11 +344,10 @@ impl<'a> Land<'a> {
                     came = morning(self.pace, came);
                 }
                 let came = came.max(self.opens[to]);
-                match self.doors.get(&to) {
-                    Some(&Door::Guard(colour)) if !keys[colour] => {
-                        waiting[colour].push((to, came));
-                    }
-                    _ => flood.reach(to, came),
+                if open(&keys, to) {
+                    flood.reach(to, came);
+                } else {
+                    waiting.push((to, came));
                 }
             }
         }

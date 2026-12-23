@@ -229,6 +229,10 @@ fn the_default_preset_is_the_labs() {
     assert_eq!(preset.gate_room, 60);
     assert!(preset.work.is_sorted_by(|a, b| a[0] < b[0] && a[1] < b[1]));
     assert!(preset.work.iter().all(|w| w[0] < w[1]));
+    // A whole run of it, all four attempts, leaves most of the cap to what else a run may do.
+    let largest = MapSize::ExtraLarge;
+    let work = (preset.objectives(largest, true)).run_work(largest.cells(true));
+    assert!(work < MAX_WORK / 6, "{work}");
 }
 
 #[test]
@@ -371,7 +375,7 @@ fn malformed_presets_are_refused() {
     );
     assert_eq!(
         with("[7000, 8000]", "[7000, 8000000000]"),
-        preset(SettingsError::Work(24_000_000_000))
+        preset(SettingsError::Work(24_373_248_000))
     );
     assert_eq!(
         with("attempts = 3", "attempts = 9"),
@@ -1195,7 +1199,8 @@ proptest! {
             return Ok(());
         };
         // A large map makes one try: the time is the ported steps'.
-        if matches!(s.size, MapSize::Large | MapSize::ExtraLarge) && objectives.check().is_ok() {
+        let cells = s.size.cells(s.two_levels);
+        if cells >= 11_664 && objectives.check(cells).is_ok() {
             (objectives.tries, objectives.attempts) = (1, 1);
         }
         // Half of the named templates are among those the settings keep.
@@ -1211,7 +1216,7 @@ proptest! {
         }
         let s = with(objectives, s);
         let map = generate(&packs.0, &packs.1, &s, seed, &mut NoTrace);
-        if let Err(refused) = objectives.check() {
+        if let Err(refused) = objectives.check(cells) {
             prop_assert_eq!(map, Err(GenerateError::Settings(refused)));
             return Ok(());
         }

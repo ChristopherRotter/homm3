@@ -289,9 +289,9 @@ pub enum GenerateError {
         /// The colour, 0 red.
         colour: u8,
     },
-    /// So many of the players asked for have no main town on any map the objective generator made
-    /// ([`crate::Refusal::NoStart`]), or could have on none it would make: their positions are no
-    /// start zone's (RMG-QUIRK-24).
+    /// So many of the players asked for have no main town of their own on any map the objective
+    /// generator made ([`crate::Refusal::NoStart`]), or could have on none it would make: their
+    /// positions are no start zone's (RMG-QUIRK-24), or one's without a town of its player's.
     NoStart {
         /// How many, on the first map.
         players: u8,
