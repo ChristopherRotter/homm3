@@ -2350,8 +2350,7 @@ None, False)"` from `capture/`. A sequence not exact is ours to fix; capture it 
 --only <id>`) only to see the original's pixels (`out/town-frames/<id>/frames/t<ms>.npz`).
 Since E24 M7 T4c2 (design §7.28) the hall's eight `hall-*` sequences are drawn too: a click on the
 hall's building asks the replay for the hall's facts, which begins the situation's engine game (as
-a window's ask does) and reads them as `h3-map-view hall` does (its town by the sequence's anchor:
-play's list orders Red's towns its own way, MCL-Q38; the treasury and the boat spot the first live
+a window's ask does) and reads them as `h3-map-view hall` does (its town by the sequence's anchor; the treasury and the boat spot the first live
 part's); Build plays `TownCommand::Build` there, the resource bar shows the treasury paid at once,
 and the facts after it are play's (no live part is kept after a build) with the panel's picture and
 the town list the screen's own.
@@ -2437,7 +2436,7 @@ status bar's text, a switch's list top, nor a part kept before T2c2b's creatures
 when the replay fails (its error's `notes:` line). Since E24 M7 T8 the run is gated: a sequence is
 exact when every frame is and no fact differs; a sequence's `engine` key in `sequences.toml` names
 why play's is known not to be the original's (`h3map.TOWN_ENGINE_REASONS`: the harness's written
-heroes, its written treasury, the visitor's random starting army, MCL-Q38's list order;
+heroes, its written treasury, the visitor's random starting army;
 "; " between two). Each line ends in its outcome (`[exact]`,
 `[expected: <reasons>]`, `[UNEXPECTED: …]`), the last lines count them (`played: <n> exact, <n>
 expected, <n> unexpected`) and list each reason's sequences; the function returns the count

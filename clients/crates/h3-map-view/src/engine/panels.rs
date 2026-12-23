@@ -15,8 +15,7 @@
 //!   view's looks' (MCL-Q61, `GameObservation::hero_looks`). Whether a hero can still move
 //!   (`hero_can_move` 0x4E5F30) is its points left: the engine drops a step's points below the
 //!   cheapest step to 0 as the original does (E24 M5 T9b, design §5.42).
-//! - **The towns** are the viewer's in the view's order (one a player in the comparisons so far:
-//!   a shipped map's with several, T3b2's). A town's name the map's own, else its faction's first
+//! - **The towns** are the viewer's in its town list's order ([`viewer_towns`]). A town's name the map's own, else its faction's first
 //!   (the client's: the engine draws none, as the original's new game does); the status window's
 //!   hall and fort (all it draws of the buildings) by the view's hall and fort levels; its silo
 //!   the income's resources but gold (the town part's income has no other, TWN-INC-002).
@@ -233,18 +232,23 @@ pub(super) fn listed(observation: &GameObservation, id: u16) -> usize {
         .unwrap_or(usize::MAX)
 }
 
-/// The viewer's towns in its town list's order at a new game (E24 M4 T3b2, *provisional*): the
-/// view's order, as the writer's maps' captures list them (`lists-towns`: the map's order). A
-/// shipped map's list need not be (`start-hoard`'s Fortress before its Castle, neither the map's
-/// main town: MCL-Q38).
-pub(super) fn viewer_towns(observation: &GameObservation) -> Vec<&Town> {
+/// The viewer's towns in its town list's order (the player record's +0x40): at a new game by the
+/// tile, the surface first, row by row, each from the left (E24 M7 T9, design-m7 §7.92, MCL-Q38
+/// (a): `setup_towns` 0x4CAA70 walks the map so and each town joins its owner's list as its
+/// entrance is met, `town_change_owner` 0x4C61E0), whatever the map's order: Hoard's Red has its
+/// Fortress before its Castle. Their anchors in place of their entrances, which lie the same two
+/// tiles beside every town's.
+// stub: MCL-STUB-216 (a town taken later stands by its tile, the original's last)
+#[must_use]
+pub fn viewer_towns(observation: &GameObservation) -> Vec<&Town> {
     let viewer = observation.adventure.viewer;
-    // stub: MCL-Q38 (a shipped map's town list at a new game: not the map's order)
-    observation
+    let mut towns: Vec<&Town> = observation
         .towns
         .iter()
         .filter(|t| t.owner == Some(viewer))
-        .collect()
+        .collect();
+    towns.sort_by_key(|t| (t.anchor.level, t.anchor.y, t.anchor.x, t.town));
+    towns
 }
 
 /// A hero's portrait: its own as the view's looks give it (E24 M6 T3a, MCL-Q61: the map's body's

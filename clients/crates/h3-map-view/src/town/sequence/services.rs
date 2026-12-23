@@ -28,7 +28,8 @@
 //!   on the selected stack, the creature type's dialog (the host's, [`Ask::CreatureType`], centred
 //!   at (251, 144): held, or modal with its OK; *provisional*, only the held one recorded); a right
 //!   press on an enabled button its Help.txt text held, centred; **Move all** and **Convert**.
-//! - **Cancel** (a click): every holding stack back, the dialog's end, the screen's selections
+//! - **Cancel** (a click): every holding stack back, the dialog's end, its conversions' sounds cut
+//!   ([`Screen::ended`], E24 M7 T9), the screen's selections
 //!   cleared, the facts after it taken when the given army changed (`town_screen_refresh`: the view
 //!   drawn once), the town's hover at the mouse where it moved. Since E24 M7 T6a4 the click asks
 //!   the host for the dialog's work first ([`Ask::Transform`]: the engine's commands on the given
@@ -40,6 +41,7 @@ use alloc::boxed::Box;
 use alloc::collections::BTreeMap;
 use alloc::format;
 use alloc::string::String;
+use alloc::vec::Vec;
 
 use h3_ui::text::Args;
 
@@ -149,6 +151,9 @@ pub(super) struct TransformerOpen<'a> {
     pub(super) held: Option<u16>,
     /// Each creature's death sound ([`TransformerFacts::deaths`]).
     deaths: BTreeMap<u16, String>,
+    /// The death sounds it started (its +0x15C's vector, E24 M7 T9): cut at its end
+    /// (`transformer_dialog_destroy` 0x565F60 stops each, 0x565FB7).
+    pub(super) played: Vec<String>,
 }
 
 /// What `input` asks over the Transformer: a right press on a stack, or a left click on the
@@ -287,6 +292,7 @@ impl<'a> Screen<'a> {
             bar,
             held: None,
             deaths: facts.deaths,
+            played: Vec::new(),
         })));
         self.line("top", String::from("transformer"));
         self.changed(t);
@@ -318,6 +324,12 @@ impl<'a> Screen<'a> {
                     let last = d.last_converted();
                     d.convert();
                     if let Some(death) = last.and_then(|c| open.deaths.get(&c)) {
+                        // Its category's one handle taken over (`play_sample`), the one before
+                        // cut (E24 M7 T9).
+                        self.cut(core::mem::replace(
+                            &mut open.played,
+                            alloc::vec![death.clone()],
+                        ));
                         self.started.push(death.clone());
                     }
                 }
@@ -356,6 +368,7 @@ impl<'a> Screen<'a> {
         mut open: Box<TransformerOpen<'a>>,
     ) -> Result<(), Unmodelled> {
         let given = open.transformer.cancel();
+        self.cut(core::mem::take(&mut open.played));
         self.opened = None;
         self.given = None;
         self.line("top", String::from("town"));

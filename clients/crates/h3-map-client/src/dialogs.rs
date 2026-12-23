@@ -335,6 +335,13 @@ pub trait Dialog {
     /// buttons' press): each dialog states its own, a map dialog its model's (`h3_ui::press`).
     fn sounds(&mut self) -> Vec<String>;
 
+    /// The samples it cut since it was last asked, by their WAVs' names (E24 M7 T9: the town
+    /// screen's Skeleton Transformer's conversions' at its close): what is left of each ended
+    /// (`Cue::EffectEnd`), before the ones started. None by default.
+    fn ended(&mut self) -> Vec<String> {
+        Vec::new()
+    }
+
     /// Whether the cursor shows its busy frame (E24 M7 T3a: the town screen's load, `cradvntr.def`
     /// frame 1). The arrow by default.
     fn busy(&self) -> bool {
@@ -642,7 +649,9 @@ pub(crate) type Serve<'a> =
 /// `h3_ui::press`) each an effect played once as play's own buttons' press (E27 M5 T2b2; every
 /// map dialog's since E24 M7 T8b), then the music it asked for.
 pub(crate) fn cues(dialog: &mut dyn Dialog) -> Vec<Cue> {
-    (dialog.sounds().into_iter().map(Cue::Effect))
+    let sounds = dialog.sounds();
+    (dialog.ended().into_iter().map(Cue::EffectEnd))
+        .chain(sounds.into_iter().map(Cue::Effect))
         .chain(dialog.music().map(Cue::Music))
         .collect()
 }

@@ -1854,3 +1854,32 @@ user's answer (a)). Design §7.88; protocol **v159**; `MCL-STUB-209` lifted.
   `h3-map-client`, clippy `-D warnings` over the changed crates, `cargo check` of both workspaces,
   `check-arch`, `-stubs`, `-docs`, `-rules`, `check-lane --cross-lane`. No play game by hand and
   no recording (no network game under Wine); coverage and the long verify the integrator's.
+
+### M7 T9: the press — the town screen's buttons, boxes, portraits and shows made the original's (2026-12-22)
+
+On `map-client/e24-m7-t9-press` (one worker, from `map-client/e24-m7-merchants`): the queue's items 2,
+3, 4, 5, 6, 8 and 12. Design §7.89 to §7.92; no question, `MCL-STUB-216`.
+
+- **Built:** the buttons the mouse holds (`town/sequence/held.rs`) and the boxes' OK, Yes and No by
+  the mouse; every other press at the press; a release's move; the input a switch or a show holds up
+  taken after it; the shows' wait for `buildtwn`; the Transformer's sound cut (`Cue::EffectEnd`); the
+  bars' own portraits; the town list by the towns' tiles (MCL-Q38 (a)). Item 8 had gone with
+  MCL-Q321 (a).
+- **Found beside the list:** the town screen's presses acted at the release (the view's buildings, the
+  bars, the hall's slots, the Transformer's); the input during a switch or a show was dropped.
+- **Recorded:** `hold-list`, `hold-hall`, `hold-split`, `hold-smith`, `hold-transformer`, `hold-fort`
+  (`town-frames --only <id>`), each twice as recorded; ours exact in all six (37, 39, 23, 24,
+  35 and 22 screens).
+- **Checked:** the 84 older town sequences the same and exact (`drawn_town_sequences`; the new ones'
+  digests in `drawn.txt`); `played_town_sequences`: 70 exact, 20 expected (`castle-hall`'s five now for
+  the treasury the harness writes alone), none unexpected; Hoard's Red's list `[9, 3]` as captured
+  (`hoard_s_town_list_is_the_original_s`). Play's games on the release build, every frame read back
+  exact: the 28 `town-*` games before item 12 (the hashes of the merged tree's runs where those are
+  kept), after it `town-build`, `-fort`, `-ship`, `-visit`, `-levels`, `-smith`, `-gate` and the whole
+  `town-game` (103 commands, day 9), each with its hash of before.
+  `town-build`, `-fort`, `-ship`, `-visit` and `-levels` click the second slot now (Ashford's and
+  Fenhollow's place by the tiles). `h3-map-view`'s and `h3-map-client`'s tests, clippy
+  `-D warnings` of the changed crates, `exe.py check` and `sounds --check`. Not run: the coverage, the
+  scoped verify, `check.sh`, the map's own drawn sets (the integrator's); the original with
+  sound (its recordings run silent). Ours once with sound (SDL's dummy device, `town-build`'s build):
+  the panel and the hovered building's text stand 1.6 and 2.0 s after Build, gone at 3.5 s.

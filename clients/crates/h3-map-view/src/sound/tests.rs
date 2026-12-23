@@ -967,6 +967,9 @@ fn a_hot_seat_s_cover_fades_the_music_and_plays_its_sound() {
         effects: 9,
     };
     assert_eq!(line(9, &volumes), "9 volumes 0 9");
+    // A sound played once cut before its end (E24 M7 T9).
+    let end = Cue::EffectEnd("gdrgkill.wav".into());
+    assert_eq!(line(9, &end), "9 effect gdrgkill.wav end");
     s.select(9, [1, 1, 0], Pos { x: 1, y: 1, z: 0 }, true);
     assert!(s.take().iter().any(|(_, c)| matches!(c, Cue::Music(_))));
 }

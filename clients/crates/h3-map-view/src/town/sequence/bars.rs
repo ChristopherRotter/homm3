@@ -262,6 +262,27 @@ impl Screen<'_> {
     /// the click's point sets; Space's swap with both heroes; none for anything else.
     #[must_use]
     pub fn ask(&self, input: Input) -> Option<Ask> {
+        // A button's click asks at its release over it, any other press at once (E24 M7 T9,
+        // [`super::held`]); while one is held nothing else asks.
+        if let Some((button, point)) = self.clicks(input) {
+            if self.popup.is_some() {
+                let yes = self.offer && button == h3_ui::message::YES;
+                return yes.then_some(Ask::BuyBook);
+            }
+            return self.asked(Input::Click(point));
+        }
+        match input {
+            _ if self.held.is_some() => None,
+            Input::Press(point) if self.button_at(point).is_none() => {
+                self.asked(Input::Click(point))
+            }
+            Input::Press(_) => None,
+            _ => self.asked(input),
+        }
+    }
+
+    /// What `input` asks, a press or a click on what acts at once given as a click.
+    fn asked(&self, input: Input) -> Option<Ask> {
         // The book's offer's Yes at Enter's release (E24 M7 T5c2).
         if self.offer
             && input == Input::KeyUp(Key::Return)
@@ -291,9 +312,9 @@ impl Screen<'_> {
                 Under::Item(item) => self.right_held(item),
                 Under::View | Under::Nothing => None,
             },
-            // Not under a held arrow, whose loop drops the key (E24 M7 T8, R1-1).
-            Input::KeyUp(Key::Space) => (self.both() && !self.waiting && self.pressed.is_none())
-                .then_some(Ask::Heroes(Heroes::Swap)),
+            Input::KeyUp(Key::Space) => {
+                (self.both() && !self.waiting).then_some(Ask::Heroes(Heroes::Swap))
+            }
             _ => None,
         }
     }

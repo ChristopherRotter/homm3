@@ -4,8 +4,8 @@
 //! the buildings' original ids, what an ever-built building supersedes, the growths), never a
 //! client table, into the [`TownShown`] a recording's kept part gives too.
 //!
-//! - **The list** ([`list`]): the viewer's towns in the view's order (the map's town list's in
-//!   play, `MCL-Q38`'s stub), each named by the map or the client's draw (`crate::picks`).
+//! - **The list** ([`list`]): the viewer's towns in its town list's order
+//!   ([`crate::engine::viewer_towns`]: by their tiles, E24 M7 T9), each named by the map or the client's draw (`crate::picks`).
 //! - **The buildings:** the view's `built` (bit `i` the faction's town record's building `i`) and
 //!   the standing ones the engine derives (`h3_towns::Town::standing`, a dwelling beside its base
 //!   horde kept standing as the original's: [`standing`]), each by its original id.
@@ -20,8 +20,9 @@
 //!   and the engine's `h3_towns::growth` with none of the map's inputs (`GrowthInputs`), as before.
 //! - **The heroes:** the garrison hero the view's own garrison hero of the town, the visitor the
 //!   hero on the town's entrance (the viewer's, or an ally's on the viewer's own town's, its army
-//!   the view's, since E24 M7 T8); each named by the map or its type, its portrait its type's
-//!   (*provisional*: a map hero's portrait of its own not read here).
+//!   the view's, since E24 M7 T8); each named by the map or its type, its portrait its own as the
+//!   view's looks give it (E24 M7 T9: `GameObservation::hero_looks`, a map's repainted one), else
+//!   its type's.
 //!
 //! - **The hall** ([`hall`], E24 M7 T4d1, design-m7 §7.29): the buildings standing and ever built
 //!   as the town record's (not the screen's own pieces), the hall's offer the engine's
@@ -552,12 +553,8 @@ pub fn recruiting(rules: &GameRuleset, faction: u16, building: u8) -> Vec<u8> {
 /// entrance and picture.
 #[must_use]
 pub fn list(observation: &GameObservation, sources: &Sources<'_>) -> Vec<Listed> {
-    let viewer = observation.adventure.viewer;
-    // stub: MCL-Q38 (a shipped map's town list at a new game: not the map's order)
-    observation
-        .towns
-        .iter()
-        .filter(|t| t.owner == Some(viewer))
+    crate::engine::viewer_towns(observation)
+        .into_iter()
         .map(|t| listed_of(t, sources))
         .collect()
 }
@@ -627,7 +624,9 @@ pub(crate) fn entrance(map: &MapArt, town: &Town) -> Option<[i32; 3]> {
     objects::entrance(map, index).map(|(x, y)| [x, y, i32::from(a.level)])
 }
 
-/// A hero's name (the map's for its type, else the type's) and its portrait (its type's).
+/// A hero's name (the map's for its type, else the type's) and its portrait: its own as the view's
+/// looks give it (E24 M7 T9, MCL-Q61 (a): the bars draw the hero's own, `garrison_interface_create`
+/// 0x5A9D20 given its record), else its type's.
 fn hero(
     observation: &GameObservation,
     id: u16,
@@ -645,11 +644,12 @@ fn hero(
         .get(&kind)
         .cloned()
         .unwrap_or_else(|| sources.texts.text(&hero_key(kind), &Args::new()));
+    let own = observation.hero_looks.of(id, info.hero_type).portrait;
     let portrait = sources
         .art
         .status
         .portraits
-        .get(usize::from(kind))
+        .get(own.map_or(usize::from(kind), usize::from))
         .ok_or_else(|| format!("hero {id}'s portrait is past the tables'"))?;
     Ok((name, Picture::Portrait(portrait.clone())))
 }

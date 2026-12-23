@@ -8,10 +8,12 @@
 //!   until then; the town's screen from the load at 150, faded in (¼, ½, whole at 250), the
 //!   faction's music asked for there ([`Dialog::music`]). The inputs before 250 dropped (the
 //!   original's load holds the procedure and flushes the input).
-//! - **The inputs:** the window's left button's press on the town list's arrows, a slot or the
-//!   resource bar the model's press; any other press taken at its release as a click (Exit, Split,
-//!   a bar's slot: the original acts there at the release); a press while an OK box shows its
-//!   OK (Enter); the keys Up, Down, Space, Enter and Escape. The right button only over the fort's
+//! - **The inputs** (E24 M7 T9, design-m7 §7.89): the window's left button's press and release the
+//!   model's as they come: a button goes down under the mouse, up as it leaves and clicks at a
+//!   release over it (the arrows, Split, Exit, the windows' and the boxes', whose places the host
+//!   lays out, [`Hosted::box_laid`]); anything else acts at the press (`town_screen_proc`'s
+//!   0x200/12); a press beside an OK box's button nothing; the keys Up, Down, Space, Enter and
+//!   Escape. The right button only over the fort's
 //!   window and the guild (E24 M7 T5d2: a row's hire, a spell's held box), since E24 M7 T6d4 on
 //!   the bars (below) and since E24 M7 T8 (R4-4) wherever the town screen holds its own box
 //!   (`Screen::right_own`: a building's description box or dwelling's popup, the hall's and the
@@ -143,12 +145,11 @@ use h3_map_view::split::{self, Shared};
 use h3_map_view::status::StatusArt;
 use h3_map_view::tables::ViewArt;
 use h3_map_view::town::build::Record;
-use h3_map_view::town::hover::{self, Under};
-use h3_map_view::town::panel::{self, LIST_SLOTS, TownLayout, id};
+use h3_map_view::town::panel::{self, TownLayout};
 use h3_map_view::town::played::{self, Listed};
 use h3_map_view::town::sequence::{self, Input, Key, Opening, Picture, Screen, Timed, Town, Visit};
 use h3_map_view::town::sequence::{Ask, Heroes};
-use h3_map_view::town::sequence::{Given as Window, HallKit, Shows, WindowKit};
+use h3_map_view::town::sequence::{Given as Window, HallKit, WindowKit};
 use h3_map_view::town::shown::TownShown;
 use h3_map_view::town::transformer::{self, Step};
 use h3_map_view::town::visit::{Visited, VisitedTown};
@@ -192,8 +193,6 @@ const MAP_QUARTER: u32 = 100;
 const CLOSE_HALF: u32 = 50;
 const CLOSE_QUARTER: u32 = 100;
 const CLOSE_END: u32 = 150;
-/// The resource bar's items the town screen's press takes (amounts, the date, the areas).
-const BAR_ITEMS: core::ops::RangeInclusive<u16> = 1001..=1015;
 
 /// Why a screen ends whose viewer's towns are no more those it opened with (E24 M8 T9, R4-2; for
 /// play's report).
@@ -1567,13 +1566,11 @@ pub(crate) struct Hosted<'f, 's> {
     track: Option<String>,
     /// The heroes the screen put on the map, by their ids (E24 M7 T8c: [`Self::placed`]).
     placed: Vec<u16>,
-    /// A left press the model takes at the release (a click).
-    press: Option<[i32; 2]>,
     /// The mouse as the window's events left it (E24 M7 T5d2: the right button's point).
     mouse: [i32; 2],
-    /// The key a press on a question's button gave (E24 M7 T5d1: Yes Enter, No Escape) and the
-    /// button, its release's over it (E24 M7 T8, R3-4).
-    asked: Option<(Key, u16)>,
+    /// The buttons' and keys' events that came during a switch or a build's show, each with the
+    /// mouse then (E24 M7 T9, design-m7 §7.89: the game's input queue, taken as it ends).
+    queued: VecDeque<(Event, [i32; 2])>,
     /// The model's close's millisecond, then the host's close.
     end: Option<u32>,
     closed: bool,
@@ -1608,6 +1605,9 @@ pub(crate) struct Fixed<'f> {
     /// The video archives the town's Tavern's clip is looked up in (E24 M7 T6e2,
     /// `crate::tavern::archives_of`).
     pub videos: &'f [std::path::PathBuf],
+    /// How long a build's sample ([`sequence::BUILD_SAMPLE`]) plays, in ms (E24 M7 T9: its show
+    /// waits for its end), 0 without sound.
+    pub build_ms: u32,
 }
 
 impl<'f> Fixed<'f> {
@@ -1675,6 +1675,7 @@ impl<'f, 's> Hosted<'f, 's> {
             .wrapping_mul(2_654_435_761)
             | 1;
         screen.seed(seed);
+        screen.sample_lasts(fixed.build_ms);
         if fixed.waiting {
             screen.wait();
         }
@@ -1757,9 +1758,8 @@ impl<'f, 's> Hosted<'f, 's> {
             music: None,
             track: None,
             placed: Vec::new(),
-            press: None,
             mouse: pointer,
-            asked: None,
+            queued: VecDeque::new(),
             end: None,
             closed: false,
             lines,
@@ -1783,7 +1783,7 @@ impl<'f, 's> Hosted<'f, 's> {
         // The hall's click held for its offer (E24 M8 T5a) played again first, its hall asking
         // the offer again; a click or a key since drops it (the screen went on without it).
         if let Some(held) = self.held.take() {
-            if input.is_some_and(|i| !matches!(i, Input::Pointer(_))) {
+            if input.is_some_and(|i| !matches!(i, Input::Pointer(_) | Input::Release(_))) {
                 self.lines.push(format!(
                     "at {t} ms: the hall's click dropped before its offer came"
                 ));
@@ -1823,6 +1823,9 @@ impl<'f, 's> Hosted<'f, 's> {
             }
             if !self.answer(at, given, now) {
                 input = None;
+                // A button's click refused (a purchase's, a build's): the button up all the same
+                // (E24 M7 T9).
+                self.screen.let_go(at);
             }
         }
         if let Some(input) = input
@@ -2901,8 +2904,6 @@ impl<'f, 's> Hosted<'f, 's> {
         self.levels.clear();
         self.level_up = None;
         self.held = None;
-        self.press = None;
-        self.asked = None;
         self.bar_after_box = None;
         self.last = None;
         self.screen.cancel();
@@ -3909,8 +3910,8 @@ impl<'f, 's> Hosted<'f, 's> {
         })
     }
 
-    /// The model's input of the window's event at the model's `t`, the press kept for its release.
-    fn input_of(&mut self, event: Event, t: u32) -> Option<Input> {
+    /// The model's input of the window's event.
+    fn input_of(&mut self, event: Event) -> Option<Input> {
         let boxed = self.screen.popup.as_ref().is_some_and(|p| !p.held);
         if let Event::Pointer(Some((x, y))) | Event::Click { at: (x, y), .. } = event {
             self.mouse = [x, y];
@@ -3925,91 +3926,21 @@ impl<'f, 's> Hosted<'f, 's> {
             } else {
                 Input::Release([x, y])
             }),
-            // A question's buttons (E24 M7 T5d1, the spell book's offer): Yes its Enter, No its
-            // Escape, a press elsewhere nothing (the model takes the question's keys alone); the
-            // release acts over the button pressed alone (E24 M7 T8, R3-4: as
-            // `h3_ui::input::Buttons::release`), elsewhere it goes up without its action.
-            Event::Click { down: true, at } if boxed && self.question() => {
-                self.asked = match self.question_button([at.0, at.1]) {
-                    Some(button @ message::YES) => Some((Key::Return, button)),
-                    Some(button @ message::NO) => Some((Key::Escape, button)),
-                    _ => None,
-                };
-                self.asked.map(|(key, _)| Input::KeyDown(key))
+            // The left button as it comes (E24 M7 T9, design-m7 §7.89): the model's buttons down
+            // under it, up as it leaves them, a click at a release over one; anything else at the
+            // press (a building of the view, a bar's slot, a hall's), a box's OK, Yes and No alone
+            // over it.
+            Event::Click { down, at: (x, y) } => Some(if down {
+                Input::Press([x, y])
+            } else {
+                Input::Release([x, y])
+            }),
+            // Under a button the mouse holds its own loop: the right press dropped, its release
+            // the button's.
+            Event::Key(SdlKey::RightButton) if self.screen.held.is_some() => None,
+            Event::KeyUp(SdlKey::RightButton) if self.screen.held.is_some() => {
+                Some(Input::RightRelease(self.mouse))
             }
-            Event::Click {
-                down: false,
-                at: (x, y),
-            } if boxed && self.question() => {
-                let (key, button) = self.asked.take()?;
-                if self.question_button([x, y]) == Some(button) {
-                    return Some(Input::KeyUp(key));
-                }
-                let at = t.max(self.screen.now());
-                if let Err(why) = self.screen.play(&[], at) {
-                    self.lines.push(why.to_string());
-                }
-                self.screen.offer_released(at);
-                self.lines.push(format!(
-                    "at {at} ms: the question's button released away from it"
-                ));
-                None
-            }
-            Event::Click { down: true, .. } if boxed => Some(Input::KeyDown(Key::Return)),
-            Event::Click { down: false, .. } if boxed => Some(Input::KeyUp(Key::Return)),
-            // The hall's kingdom bar's box shows at the press (E24 M7's leftovers, design-m7
-            // §7.82), its release the box's.
-            Event::Click {
-                down: true,
-                at: (x, y),
-            } if self.screen.hall_bar_at([x, y]) => Some(Input::Press([x, y])),
-            // The hall, a build's show (E24 M7 T4d1), the fort's window and the guild (T5d1) take
-            // every press at its release.
-            Event::Click {
-                down: true,
-                at: (x, y),
-            } if self.screen.hall_open().is_some()
-                || self.screen.showing()
-                || self.screen.window_open().is_some() =>
-            {
-                // A button there down now: its press sample (E24 M7 T8b), its click the release's.
-                self.screen.down([x, y]);
-                self.press = Some([x, y]);
-                None
-            }
-            Event::Click {
-                down: true,
-                at: (x, y),
-            } => {
-                let pressed = match hover::under(
-                    &self.facts.panel,
-                    &self.kit.layout.resource_bar,
-                    self.facts.listed,
-                    [x, y],
-                ) {
-                    Under::Item(id::UP | id::DOWN) => true,
-                    Under::Item(item) => {
-                        (id::SLOTS..id::SLOTS + LIST_SLOTS).contains(&item)
-                            || BAR_ITEMS.contains(&item)
-                    }
-                    _ => false,
-                };
-                if pressed {
-                    Some(Input::Press([x, y]))
-                } else {
-                    // Exit or Split down now: its press sample (E24 M7 T8b).
-                    self.screen.down([x, y]);
-                    self.press = Some([x, y]);
-                    None
-                }
-            }
-            Event::Click {
-                down: false,
-                at: (x, y),
-            } => match self.press.take() {
-                Some(_) => Some(Input::Click([x, y])),
-                None => self.screen.pressed.map(|_| Input::Release([x, y])),
-            },
             // The right button over the fort's window or the guild (E24 M7 T5d2: a fort's row's
             // press opens its hire as a left one, `fort-right`; a spell's held box), its release;
             // the town screen's own right presses (its held boxes) not taken in play.
@@ -4055,11 +3986,6 @@ impl<'f, 's> Hosted<'f, 's> {
         }
     }
 
-    /// Whether the box over the screen is a question (E24 M7 T5d1: the spell book's offer).
-    fn question(&self) -> bool {
-        (self.screen.popup.as_ref()).is_some_and(|p| matches!(p.shows, Shows::Ask { .. }))
-    }
-
     /// The panel's town picture of the town shown and its list slot's, as its newest facts hold
     /// them (a test's).
     #[cfg(test)]
@@ -4087,23 +4013,32 @@ impl<'f, 's> Hosted<'f, 's> {
         self.bar_after_box.is_some()
     }
 
-    /// The question's button at `point` (a test's: E24 M7 T8, R3-4).
-    #[cfg(test)]
-    pub(crate) fn question_at(&mut self, point: [i32; 2]) -> Option<u16> {
-        self.question_button(point)
+    /// The buttons of the box over the screen given to the model where it asks them (E24 M7 T9:
+    /// `Screen::give_box`), laid out over the facts of the town shown; one that does not lay out
+    /// told, its keys left.
+    fn box_laid(&mut self) {
+        if !self.screen.box_asked() {
+            return;
+        }
+        let shown = &self.facts.towns[self.shown()];
+        let buttons = match self.kit.popup_buttons(&self.screen, shown) {
+            Ok(buttons) => buttons,
+            Err(why) => {
+                self.lines.push(format!("the box's buttons: {why}"));
+                Vec::new()
+            }
+        };
+        self.screen.give_box(buttons);
     }
 
-    /// The question's button at `point` (its Yes or No), none elsewhere or where its box does not
-    /// lay out (told).
-    fn question_button(&mut self, point: [i32; 2]) -> Option<u16> {
+    /// The buttons of the box over the screen (a test's: E24 M7 T9), its place given first.
+    #[cfg(test)]
+    pub(crate) fn box_buttons(&mut self) -> Vec<sequence::BoxButton> {
+        self.box_laid();
         let shown = &self.facts.towns[self.shown()];
-        match self.kit.popup_button(&self.screen, shown, point) {
-            Ok(button) => button,
-            Err(why) => {
-                self.lines.push(format!("the question's box: {why}"));
-                None
-            }
-        }
+        self.kit
+            .popup_buttons(&self.screen, shown)
+            .unwrap_or_default()
     }
 
     /// The draws a closed creature dialog left on the screen, their count (a test's).
@@ -4151,15 +4086,46 @@ impl<'f, 's> Hosted<'f, 's> {
         let Given::Event(event, _) = *input else {
             return;
         };
-        // The load's inputs flushed, a switch's and the closing's dropped (§7.9).
-        if t < sequence::SHOWN || self.screen.switching() || self.end.is_some() {
+        // The load's inputs flushed, the closing's dropped (§7.9).
+        if t < sequence::SHOWN || self.end.is_some() {
             if let Event::Pointer(Some((x, y))) = event {
                 self.play(t.max(1), Some(Input::Pointer([x, y])), now);
             }
             return;
         }
-        if let Some(given) = self.input_of(event, t) {
+        // During a switch or a build's show the mouse's moves alone, the rest after its end (E24
+        // M7 T9), in order.
+        if !matches!(event, Event::Pointer(_)) && (self.screen.holds() || !self.queued.is_empty()) {
+            self.play(t, None, now);
+            self.queued.push_back((event, self.mouse));
+            self.unqueue(t, now);
+            return;
+        }
+        self.event(event, t, now);
+    }
+
+    /// The window's `event` at the model's `t`, the box over the screen laid out first.
+    fn event(&mut self, event: Event, t: u32, now: u64) {
+        self.box_laid();
+        if let Some(given) = self.input_of(event) {
             self.play(t, Some(given), now);
+        }
+    }
+
+    /// What waited for the end of a switch or a show ([`Self::queued`]) given to the screen at `t`
+    /// once it ended, up to the next one; a dialog that started since drops the rest
+    /// (`modal_loop`'s `input_flush` 0x6025E0), as the screen's end does.
+    fn unqueue(&mut self, t: u32, now: u64) {
+        while !self.queued.is_empty() && !self.screen.holds() {
+            if self.end.is_some() || self.screen.covered() {
+                self.queued.clear();
+                return;
+            }
+            if let Some((event, mouse)) = self.queued.pop_front() {
+                let at = core::mem::replace(&mut self.mouse, mouse);
+                self.event(event, t, now);
+                self.mouse = at;
+            }
         }
     }
 
@@ -4237,6 +4203,7 @@ impl Dialog for Hosted<'_, '_> {
             self.poll_screen(t);
         }
         self.play(t, None, now);
+        self.unqueue(t, now);
         // The tavern dialog's pass (E24 M7 T6e2): its rumour and guild asked again, its clip's
         // frame followed.
         if self.end.is_none() && self.tavern.is_some() {
@@ -4408,6 +4375,10 @@ impl Dialog for Hosted<'_, '_> {
     fn sounds(&mut self) -> Vec<String> {
         self.hear();
         core::mem::take(&mut self.heard)
+    }
+
+    fn ended(&mut self) -> Vec<String> {
+        self.screen.ended()
     }
 
     fn report(&mut self) -> Vec<String> {

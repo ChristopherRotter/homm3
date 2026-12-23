@@ -219,7 +219,9 @@ pub struct Shown<'s> {
 }
 
 /// The open window's items' state and the button its key holds (it acts at the release).
-fn held_of<'o>(opened: &'o mut Opened<'_>) -> (&'o mut h3_ui::ui::Shown, &'o mut Option<u16>) {
+pub(super) fn held_of<'o>(
+    opened: &'o mut Opened<'_>,
+) -> (&'o mut h3_ui::ui::Shown, &'o mut Option<u16>) {
     match opened {
         Opened::Fort(open) => (&mut open.fort.shown, &mut open.held),
         Opened::Guild(open) => (&mut open.guild.shown, &mut open.held),
@@ -548,24 +550,6 @@ impl<'a> Screen<'a> {
         self.hover_moved(t);
     }
 
-    /// The book's offer's button the mouse pressed released away from it at `t` (E24 M7 T8, R3-4:
-    /// the host's, whose box knows its buttons; as `h3_ui::input::Buttons::release`, a DEF button
-    /// held goes up without its click): Yes and No drawn up, the question kept (Enter's release
-    /// then buys nothing); nothing without the question.
-    pub fn offer_released(&mut self, t: u32) {
-        let Some(Popup {
-            shows: Shows::Ask { no, .. },
-            ok,
-            ..
-        }) = &mut self.popup
-        else {
-            return;
-        };
-        *ok = false;
-        *no = false;
-        self.changed(t);
-    }
-
     /// The fort's window of `facts` opened at `t` with `kit` (`fort_dialog_create`, shown at once):
     /// the deadline 100 ms on, each row's creature standing (group 2, frame 0).
     fn open_fort(&mut self, t: u32, kit: WindowKit<'a>, facts: FortFacts) {
@@ -791,7 +775,7 @@ impl<'a> Screen<'a> {
             let (held, ok) = (popup.held, popup.ok);
             let top = top_of(&opened);
             match input {
-                Input::Pointer(_) => {}
+                Input::Pointer(_) | Input::Click(_) | Input::Press(_) | Input::Release(_) => {}
                 Input::RightRelease(_) if held => self.window_box_gone(t, top),
                 Input::KeyDown(Key::Return | Key::Escape) if !held => {
                     if !ok {
@@ -832,7 +816,8 @@ impl<'a> Screen<'a> {
                 }
                 None
             }
-            Input::Click(point) => {
+            // A press on a button is its hold's ([`super::held`], E24 M7 T9): here the rest's.
+            Input::Click(point) | Input::Press(point) => {
                 self.window_hover(t, &mut opened, point);
                 let ending = ending_at(&opened, point);
                 if ending.is_none() {
@@ -846,8 +831,9 @@ impl<'a> Screen<'a> {
                 self.window_press(t, &mut opened, point, true);
                 None
             }
-            // A right press that showed nothing (the Transformer's empty slot).
-            Input::RightRelease(_) => None,
+            // The release of a press that acted at once, a right press's that showed nothing (the
+            // Transformer's empty slot).
+            Input::Release(_) | Input::RightRelease(_) => None,
             _ => {
                 self.opened = Some(opened);
                 return Err(refused("that input over the window"));
@@ -890,7 +876,7 @@ impl<'a> Screen<'a> {
     }
 
     /// The hover at `point` at `t` over `opened`: the screen changed when its status text did.
-    fn window_hover(&mut self, t: u32, opened: &mut Opened<'a>, point: [i32; 2]) {
+    pub(super) fn window_hover(&mut self, t: u32, opened: &mut Opened<'a>, point: [i32; 2]) {
         let texts = self.opening.texts;
         let changed = match opened {
             Opened::Fort(open) => {
@@ -959,7 +945,7 @@ impl<'a> Screen<'a> {
 
     /// The guild's box shown at `t`: the message box the topmost, its cursor (none while held).
     pub(super) fn window_box(&mut self, t: u32, popup: Popup) {
-        self.popup = Some(popup);
+        self.put_box(popup);
         self.line("top", String::from("message"));
         self.cursor = Cursor {
             kind: DEFAULT,

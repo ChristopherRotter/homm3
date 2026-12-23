@@ -324,6 +324,15 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
 - **A hosted dialog states its samples** (E24 M7 T8b): `Dialog::sounds()` has no default; a
   model's buttons give the press sample through `h3_ui::press` (`docs/08-work-process.md`,
   "Sounds"); its rows in `docs/exe/sounds.toml` set in the same pull request.
+- **A mouse button's release moves the mouse** (E24 M7 T9, design-m7 §7.89): the game releases the
+  mouse's capture at every button up, so the topmost dialog gets a move at the point and hovers
+  there: a status text that changes at a release in a recording is that, not the button's.
+- **What a press does, it does at the press** (E24 M7 T9, design-m7 §7.89): only a DEF button waits
+  for its release (its own loop). Give a model `Input::Press` and `Input::Release` as they come; a
+  click in one millisecond (`Input::Click`, the harness's `click`) hides the difference, so record
+  a new window once with `press` and `release` apart.
+- **The game queues the input a load or a show holds up** (E24 M7 T9, design-m7 §7.89): it is taken
+  after it, not dropped; only a dialog's start and the town screen's opening empty the queue.
 - **A town window's 0x200/5 on Exit draws Exit disabled under it** (E24 M7 T6e1, design-m7
   §7.66): the Shipyard's dialog and the ship's show; the timeline's `item 30720` line shows only
   while the town is the topmost dialog (the show). After a boat is built the ship (20) stands
@@ -417,9 +426,10 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   §7.28): `town_screen_build_flash`'s `+0xDC` is the outline's entry 96, not 110, and
   `game_palette16`'s `+0x11C` `game.pal`'s 128, not 142 (E17's DEF palettes the same). Read an
   entry as (offset − 0x1C) / 2, and check it against the PCX's own pixels (`h3lod.entry`).
-- **Play's town list is not the original's order** (E24 M7 T4c2; MCL-Q38): a recording's town is
-  found by its situation's anchor, never by its kept list place in the engine's view
-  (`castle-hall`'s Ashford is the original's second, play's first); facts play builds after a
+- **The town list's order is no index order** (E24 M7 T4c2, T9; MCL-Q38): at a new game by the
+  towns' tiles (`h3_map_view::engine::viewer_towns`: every list of the viewer's towns is its), a town
+  taken later last in the original alone (`MCL-STUB-216`). A recording's town is found by its
+  situation's anchor, never by its kept list place; facts play builds after a
   change keep the screen's list (`TownShown::keep_panel`).
 - **The engine's standing set is not the original's** (E24 M7 T8, R4-1): `h3_towns::Town::standing`
   drops a dwelling its base horde supersedes, the original keeps both standing; read the town's

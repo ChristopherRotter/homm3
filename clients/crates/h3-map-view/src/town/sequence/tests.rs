@@ -378,8 +378,8 @@ fn what_the_model_does_not_play_yet() {
     // A town of the Capitol alone (no Fort, no Citadel, no Castle): no building there, nothing
     // (E24 M7 T8b, K9).
     assert!(refused(&[13], Input::Click([300, 300])).is_none());
-    assert!(refused(&[13], Input::Press([1, 1])).is_some());
-    assert!(refused(&[13], Input::Release([1, 1])).is_some());
+    assert!(refused(&[13], Input::Press([1, 1])).is_none());
+    assert!(refused(&[13], Input::Release([1, 1])).is_none());
     // Up's key down does nothing (its release switches); Space without both heroes nothing.
     assert!(refused(&[13], Input::KeyDown(Key::Up)).is_none());
     assert!(refused(&[13], Input::KeyUp(Key::Space)).is_none());
@@ -519,26 +519,135 @@ fn the_arrows_scroll_at_their_release_and_hold_the_steps_meanwhile() {
         timed(2100, Input::Release([768, 534])),
     ];
     screen.play(&inputs, 1100).unwrap();
-    assert_eq!(screen.pressed, Some(id::UP));
+    assert_eq!(screen.pressed(), Some(id::UP));
     assert!(screen.changes().contains(&1100));
     screen.play(&inputs, 1299).unwrap();
     assert!(!at(&screen, 1200).iter().any(|l| l.starts_with("due")));
     screen.play(&inputs, 1300).unwrap();
-    assert_eq!(screen.pressed, None);
+    assert_eq!(screen.pressed(), None);
     assert_eq!(screen.top, 1);
-    assert_eq!(at(&screen, 1300)[0], "list 1 4");
-    // The late step at the release: 1 200 moved on by 150 (its lateness less).
-    assert!(at(&screen, 1300).contains(&"due 1350".to_string()));
+    // The late step at the release's message (1 200 moved on by 150, its lateness less), then the
+    // list.
+    assert_eq!(at(&screen, 1300)[0], "due 1350");
+    assert!(at(&screen, 1300).contains(&"list 1 4".to_string()));
     screen.play(&inputs, 1450).unwrap();
     assert_eq!(screen.top, 1);
     screen.play(&inputs, 2100).unwrap();
     assert_eq!(screen.top, 2);
-    assert_eq!(at(&screen, 2100)[0], "list 2 4");
+    assert!(at(&screen, 2100).contains(&"list 2 4".to_string()));
     // Down at the list's end is disabled: its press nothing (E24 M7 T8b, K9).
     screen
         .play(&[timed(2200, Input::Press([768, 534]))], 2200)
         .unwrap();
-    assert_eq!((screen.pressed, screen.top), (None, 2));
+    assert_eq!((screen.pressed(), screen.top), (None, 2));
+}
+
+#[test]
+fn a_button_the_mouse_holds_follows_it_and_clicks_at_a_release_over_it() {
+    // E24 M7 T9 (`super::held`, `def_button_message` 0x456338 to 0x456451; recorded, `hold-list`):
+    // down at the press with its sample, up as the mouse leaves it, down again with the sample as
+    // it comes back; no hover, key, right press nor frame step meanwhile; a release away nothing
+    // but the mouse's move there, the late step; one over it its click.
+    let (p, b, t) = (panel(), bar(), box_texts());
+    let mut screen = listed(&[], (&p, &b, &t));
+    let pressed = |screen: &Screen<'_>| {
+        let mut shown = Shown::default();
+        screen.over(&mut shown);
+        [id::UP, id::EXIT].map(|item| shown.state(item).pressed)
+    };
+    let (up, exit, away) = ([768, 422], [768, 559], [300, 300]);
+    screen.play(&[timed(1100, Input::Press(up))], 1100).unwrap();
+    assert_eq!(pressed(&screen), [true, false]);
+    assert!(!screen.right_own([99, 432]) && screen.next_due().is_none());
+    assert_eq!(screen.ask(Input::Press(exit)), None);
+    let sample = h3_ui::press::SAMPLE;
+    assert_eq!(screen.sounds(), [sample]);
+    let inputs = [
+        timed(1110, Input::Pointer(away)),
+        timed(1120, Input::KeyDown(Key::Return)),
+        timed(1130, Input::KeyUp(Key::Down)),
+        timed(1140, Input::RightPress(away)),
+    ];
+    screen.play(&inputs, 1110).unwrap();
+    assert_eq!((pressed(&screen), screen.pressed()), ([false; 2], None));
+    assert!(screen.held.is_some_and(|h| !h.over && h.item == id::UP));
+    assert_eq!(screen.switch_place(Input::KeyUp(Key::Down)), None);
+    assert_eq!(screen.ask(Input::KeyUp(Key::Space)), None);
+    screen.play(&inputs, 1199).unwrap();
+    assert!(screen.sounds().is_empty() && screen.held.is_some());
+    let inputs = [
+        timed(1210, Input::Pointer(up)),
+        timed(1220, Input::Pointer([767, 423])),
+        timed(1230, Input::Pointer(away)),
+        timed(1240, Input::Release(away)),
+    ];
+    screen.play(&inputs, 1220).unwrap();
+    assert_eq!(pressed(&screen), [true, false]);
+    assert_eq!(screen.sounds(), [sample]);
+    screen.play(&inputs, 1239).unwrap();
+    assert!(
+        !screen
+            .lines()
+            .iter()
+            .any(|(t, k, _)| *t >= 1200 && k == "due")
+    );
+    screen.play(&inputs, 1240).unwrap();
+    assert_eq!((screen.top, screen.held, screen.pressed()), (2, None, None));
+    assert!(at(&screen, 1240).contains(&"due 1350".to_string()));
+    // Exit's state told down and up; the right button's release ends a hold as the left's.
+    screen
+        .play(&[timed(1300, Input::Press(exit))], 1300)
+        .unwrap();
+    assert_eq!(pressed(&screen), [false, true]);
+    assert_eq!(at(&screen, 1300), ["item 30720 7 4"]);
+    screen
+        .play(&[timed(1310, Input::Pointer(away))], 1310)
+        .unwrap();
+    assert_eq!(at(&screen, 1310), ["item 30720 6 4"]);
+    screen
+        .play(&[timed(1320, Input::RightRelease(exit))], 1320)
+        .unwrap();
+    assert_eq!(screen.closed, Some(1320));
+    assert_eq!(screen.next_due(), None);
+}
+
+#[test]
+fn the_mouse_takes_an_ok_box_by_its_ok_alone() {
+    // E24 M7 T9 (recorded, `hold-list`): a press beside its OK nothing, its OK held off and on,
+    // released off nothing, clicked the box gone and the hover where the mouse is.
+    let (p, b, t) = (panel(), bar(), box_texts());
+    let mut screen = listed(&[], (&p, &b, &t));
+    let (ok, away) = ([400, 350], [300, 100]);
+    let inputs = [
+        timed(650, Input::Press([65, 587])),
+        timed(700, Input::Release([65, 587])),
+    ];
+    screen.play(&inputs, 700).unwrap();
+    assert!(screen.box_asked());
+    screen.give_box(vec![(h3_ui::message::OK, [368, 335, 432, 365])]);
+    assert!(!screen.box_asked());
+    let down = |screen: &Screen<'_>| screen.popup.as_ref().map(|p| p.ok);
+    for (at, input, shown) in [
+        (750, Input::Press(away), Some(false)),
+        (800, Input::Release(ok), Some(false)),
+        (850, Input::Press(ok), Some(true)),
+        (900, Input::Pointer(away), Some(false)),
+        (950, Input::Pointer(ok), Some(true)),
+        (1000, Input::Pointer(away), Some(false)),
+        (1050, Input::Release(away), Some(false)),
+        (1100, Input::Press(ok), Some(true)),
+        (1150, Input::Release(ok), None),
+    ] {
+        screen.play(&[timed(at, input)], at).unwrap();
+        assert_eq!(down(&screen), shown, "{at}");
+    }
+    assert_eq!(screen.sounds(), [h3_ui::press::SAMPLE; 3]);
+    assert!(screen.held.is_none() && !screen.box_asked());
+    // The held box of a right press asks none.
+    screen
+        .play(&[timed(1200, Input::RightPress([65, 587]))], 1200)
+        .unwrap();
+    assert!(screen.popup.is_some() && !screen.box_asked());
 }
 
 #[test]
@@ -1378,7 +1487,7 @@ fn a_held_arrows_loop_drops_the_keys_and_asks_no_switch() {
         timed(700, Input::Release([768, 534])),
     ];
     screen.play(&inputs, 400).unwrap();
-    assert_eq!(screen.pressed, Some(id::DOWN));
+    assert_eq!(screen.pressed(), Some(id::DOWN));
     assert_eq!(screen.switch_place(Input::KeyUp(Key::Down)), None);
     assert_eq!(screen.switch_place(Input::Click([768, 446])), None);
     assert_eq!(screen.ask(Input::KeyUp(Key::Space)), None);
@@ -1391,7 +1500,7 @@ fn a_held_arrows_loop_drops_the_keys_and_asks_no_switch() {
     assert!(!shown.state(id::EXIT).pressed);
     // The release: the scroll and the late steps; a switch by Down's release again after it.
     screen.play(&inputs, 700).unwrap();
-    assert_eq!((screen.pressed, screen.list()), (None, (1, Some(1))));
+    assert_eq!((screen.pressed(), screen.list()), (None, (1, Some(1))));
     assert!(at(&screen, 700).iter().any(|l| l.starts_with("due ")));
     assert_eq!(screen.switch_place(Input::KeyUp(Key::Down)), Some(2));
 }
@@ -1521,21 +1630,45 @@ fn a_slots_press_switches_with_the_fades_the_load_and_the_late_step() {
 }
 
 #[test]
-fn an_enabled_arrows_click_as_one_input_is_not_modelled() {
-    // E24 M7 T8b (K9): an enabled arrow takes its press and its release apart (its own loop, a
-    // disabled one nothing); a click as one input on it is refused.
+fn what_comes_during_a_switch_waits_for_its_end() {
+    // E24 M7 T9 (the game's input queue, emptied by a dialog's start and the opening's alone):
+    // the host keeps what comes while a switch holds the town's loop and gives it at the switch's
+    // last millisecond (`Screen::late`): Down's release there starts the next switch.
+    let (p, b, t) = (panel(), bar(), bar_texts());
+    let names = ["A", "B", "C"].map(String::from);
+    let mut screen = listed_three(&[1, 2], (3, 0, Some(0)), (&p, &b, &t), &names);
+    assert_eq!((screen.holds(), screen.frees_at()), (false, None));
+    let down = Input::KeyUp(Key::Down);
+    screen.play(&[timed(400, down)], 400).unwrap();
+    assert_eq!((screen.holds(), screen.frees_at()), (true, Some(650)));
+    assert!(!screen.covered());
+    screen.play(&[], 649).unwrap();
+    assert!(screen.holds());
+    screen.play(&[], 650).unwrap();
+    assert!(!screen.holds());
+    screen.late(down).unwrap();
+    assert_eq!(screen.frees_at(), Some(900));
+    screen.play(&[], 900).unwrap();
+    assert_eq!((screen.taken(), screen.list().1), (2, Some(2)));
+    // A box over the screen covers it.
+    screen.tell(String::from("told"));
+    assert!(screen.covered());
+}
+
+#[test]
+fn an_enabled_arrows_click_as_one_input_scrolls_the_list() {
+    // E24 M7 T9 (`super::held`): a press and a release in one millisecond on an enabled arrow its
+    // click, with its press sample; a disabled one nothing.
     let (p, b, t) = (panel(), bar(), bar_texts());
     let names = ["A", "B", "C", "D", "E"].map(String::from);
     let mut screen = listed_three(&[3, 2, 1], (5, 2, Some(4)), (&p, &b, &t), &names);
     screen.play(&[], 300).unwrap();
-    let up = taking(&p, id::UP, (&p, &b)).unwrap();
-    let err = screen
-        .play(&[timed(310, Input::Click(up))], 310)
-        .unwrap_err();
-    assert_eq!(
-        err.to_string(),
-        "at 310 ms: a left click there is not modelled yet"
-    );
+    let [up, down] = [id::UP, id::DOWN].map(|i| taking(&p, i, (&p, &b)).unwrap());
+    screen.play(&[timed(310, Input::Click(down))], 310).unwrap();
+    assert!(screen.top == 2 && screen.sounds().is_empty());
+    screen.play(&[timed(320, Input::Click(up))], 320).unwrap();
+    assert_eq!((screen.top, screen.held), (1, None));
+    assert_eq!(screen.sounds(), [h3_ui::press::SAMPLE]);
 }
 
 #[test]
@@ -1687,7 +1820,7 @@ fn play_gives_a_switchs_town_by_its_place_and_goes_on_after_a_refusal() {
     );
     // A refused input keeps its millisecond's clock: the step due at 800 runs.
     let err = screen
-        .play(&[timed(800, Input::Release([300, 300]))], 900)
+        .play(&[timed(800, Input::RightPress([760, 555]))], 900)
         .unwrap_err();
     assert_eq!(err.at, 800);
     assert_eq!(screen.now(), 800);
@@ -1831,8 +1964,8 @@ fn the_visits_level_ups_between_its_boxes() {
 
 #[test]
 fn the_screen_s_buttons_report_their_press_sample_once_a_disabled_one_none() {
-    // E24 M7 T8b (`h3_ui::press`): Exit's press taken at its release (`Screen::down`) its
-    // `button.wav` once the screen shows, none before; a disabled Split's and the view's none; an
+    // E24 M7 T8b (`h3_ui::press`): Exit's press its `button.wav` (E24 M7 T9: again as the mouse
+    // comes back onto it, `held::tests`); a disabled Split's and the view's none; an
     // enabled arrow's press its own, a disabled one's none; Exit by its key once per key down; a
     // box's OK by Enter.
     let (p, b, t) = (panel(), bar(), box_texts());
@@ -1842,14 +1975,22 @@ fn the_screen_s_buttons_report_their_press_sample_once_a_disabled_one_none() {
     };
     let exit = [768, 559];
     let mut screen = listed(&[], (&p, &b, &t));
-    assert!(!screen.down(exit));
     screen.play(&[], 1000).unwrap();
-    assert!(!screen.down(centre(id::SPLIT)));
-    assert!(!screen.down([100, 100]));
+    let inputs = [
+        timed(1010, Input::Press(centre(id::SPLIT))),
+        timed(1020, Input::Release(centre(id::SPLIT))),
+        timed(1030, Input::Press([100, 100])),
+        timed(1040, Input::Release([100, 100])),
+    ];
+    screen.play(&inputs, 1040).unwrap();
     assert!(screen.sounds().is_empty());
-    assert!(screen.down(exit));
+    let inputs = [
+        timed(1050, Input::Press(exit)),
+        timed(1060, Input::Release([100, 100])),
+    ];
+    screen.play(&inputs, 1060).unwrap();
     assert_eq!(screen.sounds(), [h3_ui::press::SAMPLE]);
-    assert!(screen.sounds().is_empty());
+    assert!(screen.sounds().is_empty() && screen.closed.is_none());
     let inputs = [
         timed(1100, Input::Press([768, 422])),
         timed(1300, Input::Release([768, 422])),
@@ -1865,7 +2006,7 @@ fn the_screen_s_buttons_report_their_press_sample_once_a_disabled_one_none() {
     screen
         .play(&[timed(1100, Input::Press([768, 534]))], 1100)
         .unwrap();
-    assert_eq!(screen.pressed, None);
+    assert_eq!(screen.pressed(), None);
     assert!(screen.sounds().is_empty());
     // An amount's OK box: its OK by Enter's key down, once.
     let mut screen = listed(&[], (&p, &b, &t));
@@ -1944,7 +2085,6 @@ fn the_left_clicks_and_presses_the_original_does_nothing_on_are_silent() {
     ] {
         assert!(found.contains(&item), "{item} not found");
     }
-    let exit = taking(&p, id::EXIT, (&p, &b)).unwrap();
     let empty_slot = p.items.iter().find(|i| i.id() == id::SLOTS + 1).unwrap();
     let ([left, top], [w, h]) = empty_slot.area().unwrap();
     let slot = [p.place[0] + left + w / 2, p.place[1] + top + h / 2];
@@ -1954,15 +2094,13 @@ fn the_left_clicks_and_presses_the_original_does_nothing_on_are_silent() {
     for (item, input) in points
         .iter()
         .copied()
-        .chain([(id::EXIT, exit)])
         .flat_map(|(item, point)| [(item, Input::Click(point)), (item, Input::Press(point))])
-        .filter(|&(item, input)| item != id::EXIT || matches!(input, Input::Press(_)))
     {
         t += 10;
         let played = screen.play(&[timed(t, input)], t);
         assert!(played.is_ok(), "{item:#x} {input:?}: {played:?}");
         assert_eq!(screen.popup, None, "{item:#x} {input:?}");
-        assert_eq!(screen.pressed, None, "{item:#x} {input:?}");
+        assert_eq!(screen.pressed(), None, "{item:#x} {input:?}");
         assert_eq!(screen.window(), None, "{item:#x} {input:?}");
         assert_eq!(screen.closed, None, "{item:#x} {input:?}");
         assert!(screen.sounds().is_empty(), "{item:#x} {input:?}");
