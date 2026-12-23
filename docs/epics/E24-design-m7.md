@@ -4620,7 +4620,9 @@ town screen's buttons, boxes, portraits and shows (the queue's items 2 to 6 and 
   `town_setup` 0x5C0670 calls `town_change_owner` 0x4C61E0, which writes the town at the end of its
   owner's list (+0x40 + the count +0x3E, 0x4C6414 to 0x4C642E). So the list is by the entrances'
   tiles, whatever the map's order: Hoard's Red has its Fortress (the map's 9) before its Castle (3).
-  The main town plays no part. **Built:** `h3_map_view::engine::viewer_towns` (the level, the row, the
+  The main town plays no part. Recorded so wherever a map's order is another (the kept live parts):
+  `start-hoard` [9, 3], `seat-defend-town` [1, 0] (rows 20, 6), `cast-portal-list` [0, 2, 1] (rows 15,
+  26, 20). **Built:** `h3_map_view::engine::viewer_towns` (the level, the row, the
   column of the anchor, every town's entrance lying two tiles left of it), the one list of the
   panels, the hover, the town screen and play's own towns; no engine change. The sequences' reason
   "MCL-Q38's list order" is gone (`castle-hall`'s Ashford was the original's second for this); what is
