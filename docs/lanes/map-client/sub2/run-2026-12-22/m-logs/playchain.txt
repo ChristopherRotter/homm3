@@ -1,0 +1,9 @@
+situation: wrote /tmp/dungeon-portal.h3m
+== town-portal 0: play ended: MainMenu
+situation: wrote /tmp/build-visit-play.h3m
+== town-build-visit 0: play ended: MainMenu
+situation: wrote /tmp/castle-mixed.h3m
+== town-hire 0: play ended: MainMenu
+situation: wrote /tmp/ally-garrison-play.h3m
+== town-ally-garrison 0: play ended: MainMenu
+PLAYDONE
