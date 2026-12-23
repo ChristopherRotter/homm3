@@ -167,6 +167,7 @@ fn judge(config: &Config, by: &Opener) -> Result<(Vec<Judged>, Vec<String>), Vec
         server: config.server.clone(),
         limits: config.limits,
         stores,
+        away: fate::away(data, &config.limits),
     };
     let games = games(&with).map_err(|fault| vec![fault])?;
     Ok((games, saves(&with)))
@@ -241,7 +242,7 @@ fn games(with: &Restorer) -> Result<Vec<Judged>, Error> {
     for path in fate::journals(&journal::whole::dir(data))? {
         let fate = || {
             let read = journal::whole::read(&path)?;
-            Ok(with.map(&path, read, None)?.fate(&with.limits))
+            Ok(with.map(&path, read, None)?.fate())
         };
         judged.extend(game(&path, "whole game", fate)?);
     }
@@ -264,7 +265,7 @@ fn game(
             .map(|thread| thread.join().ok())
     })
     .map_err(|e| Error(format!("a thread: {e}")))?;
-    let going = matches!(fate, Some(Fate::Running | Fate::Paused));
+    let going = matches!(fate, Some(Fate::Running | Fate::Paused | Fate::Stopped));
     let seen = fs::read_to_string(path).map(|text| Seen::of(&text)).ok();
     if !going && !path.exists() {
         return Ok(None);
@@ -273,6 +274,7 @@ fn game(
         Some(Fate::Over) => Some("over"),
         Some(Fate::Paused) => Some("paused"),
         Some(Fate::Running) => Some("running"),
+        Some(Fate::Stopped) => Some("nobody in it"),
         Some(Fate::Unstarted) => Some("waiting"),
         Some(Fate::Void(_)) | None => None,
     };
@@ -281,6 +283,10 @@ fn game(
         Some(Fate::Over) => (
             End::Kept,
             String::from("kept: it ended, the start archives it"),
+        ),
+        Some(Fate::Stopped) => (
+            End::Kept,
+            String::from("kept: it stops at the start, for its saves, or is over without them"),
         ),
         Some(Fate::Unstarted) => (End::Dropped, String::from("not kept: it never started")),
         Some(Fate::Void(why)) => (End::Void, format!("void: {}", shown(&why, REASON))),

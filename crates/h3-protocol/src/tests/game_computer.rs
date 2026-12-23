@@ -6,7 +6,6 @@
 //! restore re-runs the journal without asking it.
 
 use std::collections::VecDeque;
-use std::string::String;
 use std::vec;
 use std::vec::Vec;
 
@@ -23,7 +22,7 @@ use crate::map::game::{command, manifest};
 use crate::session::game::{GameEntry, GameOutbound, GameRestoreError, GameSession};
 use crate::session::{Bot, ConnId, Outbound};
 use crate::wire::game::MapIdentity;
-use crate::wire::{ClientMessage, GoodbyeReason, ServerMessage, WireU64};
+use crate::wire::{ClientMessage, ServerMessage, WireU64};
 
 /// A map's identity for the manifest (the session only carries it).
 const MAP: MapIdentity = MapIdentity {

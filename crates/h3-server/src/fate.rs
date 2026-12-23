@@ -12,7 +12,9 @@ use std::{fs, io};
 
 use tokio::sync::{mpsc, oneshot};
 
+use crate::card::wall_ms;
 use crate::game::{self, Offer, Stores, ToGame};
+use crate::saves::{touch, written_ms};
 use crate::whole::host::{self, HostRules};
 use crate::whole::{self, MapOffer};
 use crate::{Error, config, journal};
@@ -25,6 +27,10 @@ pub(crate) enum Fate {
     /// It stays paused: listed so, without a thread, until a seat's join (or its agreed pause's
     /// end) resumes it.
     Paused,
+    /// A whole game nobody was in for longer than one may stand empty (E24 M8, the second look), or an
+    /// older server's paused one: it stops at once, a save of each of its players', or is over where
+    /// its offer keeps none.
+    Stopped,
     /// It ended, a stop between its end and its replay: verified and archived at once.
     Over,
     /// It never started: its journal goes, as a waiting game's at a stop.
@@ -50,6 +56,9 @@ pub(crate) struct Restorer {
     pub server: config::Server,
     pub limits: config::Limits,
     pub stores: Stores,
+    /// At a start: whether the server did not run for longer than a whole game may stand empty
+    /// ([`away`]).
+    pub away: bool,
 }
 
 impl Restorer {
@@ -78,7 +87,8 @@ impl Restorer {
     ) -> Result<whole::Prepared, String> {
         let offer = self.source(&read.start)?;
         let host = (&self.server, &self.limits, self.stores.clone());
-        whole::Prepared::restored(offer, path, read, host, listing)
+        let game = whole::Prepared::restored(offer, path, read, host, listing)?;
+        Ok(if self.away { game.stopping() } else { game })
     }
 
     /// The offer the whole game's journal whose first line is `start` names (E24 M8 T2c1): a map
@@ -108,6 +118,24 @@ pub(crate) fn abandoned(paused: Duration, limits: &config::Limits) -> Option<Str
             limits.paused_game_ms
         )
     })
+}
+
+/// Notes that the server runs now (E24 M8, the second look), in the time of its `lock`: at its start,
+/// at each sweep and at its end. A failure is told and changes nothing.
+pub(crate) fn ran(lock: &fs::File) {
+    if let Err(e) = touch(lock) {
+        eprintln!("h3-server: the data directory's `lock` takes no time: {e}");
+    }
+}
+
+/// Whether the server of the data directory `data` last ran ([`ran`]) longer ago than `limits` let a
+/// whole game stand empty: nobody was in its games for that long, whatever their journals say (a
+/// player may think for minutes without a line). Not for one that never ran or whose `lock` is gone
+/// (a restored backup), whose games then have the bound from its start. The start's, before it notes
+/// anything, and `h3-server check`'s.
+pub(crate) fn away(data: &Path, limits: &config::Limits) -> bool {
+    let (lock, most) = (data.join("lock"), limits.whole_empty_ms);
+    most > 0 && lock.exists() && wall_ms().saturating_sub(written_ms(&lock)) >= most
 }
 
 /// How long ago the journal at `path` was last written: how long a paused game has been paused

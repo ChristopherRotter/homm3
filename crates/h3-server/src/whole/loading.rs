@@ -198,7 +198,6 @@ impl Prepared {
         game.begin = Begin::Restored(Restored {
             path,
             complete,
-            loaded: true,
             ..lines
         });
         Ok((game, seats))
