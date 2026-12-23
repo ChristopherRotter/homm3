@@ -227,6 +227,50 @@ fn a_map_whose_sides_never_meet_is_made_again() {
     assert_eq!(never.refusals, refused);
 }
 
+// covers: RMG-AIM-029
+/// As many starts shut in on two maps running end the run, a step's error between them or not; the least
+/// bad of those made is kept. Another number of them, or a map refused for something else, does not.
+#[test]
+fn as_many_starts_shut_in_twice_running_end_the_run() {
+    let mut o = objectives(5);
+    o.fairness.bounds[BalanceObjective::Shut as usize] = Some(0);
+    let bar = bar(&o);
+    let shut = |score| Refusal::Unfair {
+        objective: BalanceObjective::Shut,
+        bound: 0,
+        score,
+    };
+    let close = |score| Refusal::Unfair {
+        objective: BalanceObjective::Close,
+        bound: 0,
+        score,
+    };
+    let run = |ends: &[Option<Vec<Refusal>>]| {
+        let mut made = 0;
+        let map = best(&bar, |number| {
+            made += 1;
+            let refusals = ends[usize::from(number)].clone();
+            let report = FinishedReport {
+                refusals: refusals.ok_or_else(|| failed(PartitionFault::Limit))?,
+                ..FinishedReport::default()
+            };
+            let map = a_map(Some(7));
+            Ok(Judged { map, report })
+        });
+        (map.unwrap().finished.unwrap().attempt, made)
+    };
+    let [one, two] = [2_500, 5_000].map(|score| Some(vec![shut(score)]));
+    let [near, both] = [vec![close(1)], vec![close(1), shut(2_500)]].map(Some);
+    let fair = Some(vec![]);
+    assert_eq!(run(&[one.clone(), one.clone()]), (0, 2));
+    assert_eq!(run(&[both, one.clone()]), (1, 2));
+    assert_eq!(run(&[one.clone(), None, one.clone()]), (0, 3));
+    assert_eq!(run(&[two.clone(), one.clone(), one.clone()]), (1, 3));
+    let other = [one.clone(), two, one.clone(), near.clone(), one];
+    assert_eq!(run(&other), (3, 5));
+    assert_eq!(run(&[near.clone(), near, fair]), (2, 3));
+}
+
 /// The start's gate, the balance's and that of the look a map's seed says ([`by_seed`]).
 pub(crate) fn bar(objectives: &Objectives) -> Bar<'_> {
     Bar {
