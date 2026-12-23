@@ -21,8 +21,8 @@ use h3_game::{BitGrid, FactsInputs, GameRuleset, GameSetup, GameState, Viewer, a
 use h3_sim::adventure::replay::Replay;
 
 use crate::map::game::{
-    armies_changed, decision, details_changed, events, facts, met_facts, observe, quests, reveal,
-    scored,
+    armies_changed, decision, details_changed, ended, events, facts, met_facts, observe, quests,
+    reveal,
 };
 use crate::wire::WireU64;
 use crate::wire::game::*;
@@ -587,9 +587,11 @@ fn run() -> (BTreeMap<&'static str, Differences>, usize) {
                 .zip(&mut told_met)
                 .zip(&mut told_armies)
             {
-                // E10 T10c (v100): the viewer's score with the end, as the session tells it.
+                // E10 T10c (v100): the viewer's score with the end, and the town it names (E24 M8
+                // T10, v163), as the session tells them.
                 let Viewer::Player(player) = viewer;
-                let told = scored(events(&told, viewer), state.score(player));
+                let own = (state.score(player), state.end_town(rules, player));
+                let told = ended(events(&told, viewer), own);
                 for event in &told {
                     view.fold(event);
                 }
@@ -1053,8 +1055,20 @@ fn the_fold_keeps_the_days_the_defeats_and_the_result() {
         base: 223,
         total: 178,
     });
-    fold(&mut v, &[GameEvent::GameOver { result, score }]);
-    assert_eq!((v.result, v.score), (Some(result), score));
+    let town = Some(EndTown {
+        name: "Dorn".into(),
+        listed: None,
+    });
+    let over = GameEvent::GameOver {
+        result,
+        score,
+        town: town.clone(),
+    };
+    fold(&mut v, &[over]);
+    assert_eq!(
+        (v.result, v.score, &v.end_town),
+        (Some(result), score, &town)
+    );
     assert!(v.players.iter().all(|p| !p.acting));
     assert_eq!(
         (&v.decision, &v.battle, &v.turn_group),
@@ -1597,6 +1611,7 @@ fn a_meeting_s_ally_hero_folds_its_parts_until_the_meeting_closes() {
         &[GameEvent::GameOver {
             result,
             score: None,
+            town: None,
         }],
     );
     assert_eq!((&ended.heroes[at].details, &ended.decision), (&None, &None));
@@ -2844,6 +2859,7 @@ fn the_fold_adds_a_hero_come_into_sight_in_id_order() {
             owner: 2,
             pos,
             boat: Some(1),
+            facing: 5,
         })
     };
     let step = |hero, from, to| {
@@ -2868,18 +2884,29 @@ fn the_fold_adds_a_hero_come_into_sight_in_id_order() {
             // Told again (as no server does): replaced, not duplicated.
             sighted(6, Some(30), at(3, 3)),
             step(6, at(3, 3), at(3, 4)),
+            // Turned where it stands (v163); one the viewer does not see: nothing.
+            adventure(AdventureEvent::HeroTurned {
+                hero: 12,
+                facing: 0,
+            }),
+            adventure(AdventureEvent::HeroTurned {
+                hero: 77,
+                facing: 1,
+            }),
         ],
     );
-    let seen = |id, pos| MapHero {
+    // Facing its step's way, down, and as turned (v163).
+    let seen = |id, pos, facing| MapHero {
         id,
         owner: 2,
         pos,
         boat: Some(1),
+        facing,
         own: None,
     };
     let mut heroes = before.adventure.heroes.clone();
-    heroes.insert(2, seen(6, at(3, 4)));
-    heroes.push(seen(12, at(4, 4)));
+    heroes.insert(2, seen(6, at(3, 4), 4));
+    heroes.push(seen(12, at(4, 4), 0));
     assert_eq!(v.adventure.heroes, heroes);
     let mut info = before.heroes.clone();
     let place = info.partition_point(|info| info.id < 6);
@@ -3269,6 +3296,7 @@ fn a_reveal_puts_what_the_viewer_newly_sees_in_its_place() {
         owner: 1,
         pos: at(x, 0),
         boat: Some(0),
+        facing: 1,
         own: None,
     };
     let info = |id, hero_type| HeroInfo {
@@ -3568,6 +3596,72 @@ fn a_hire_folds_as_observe_shows_it() {
         }
     }
     assert!(hired >= 2, "{hired} of the replays met a hire");
+}
+
+/// A hero into its town's garrison and out again (TWN-ROW-002, -003) folds into every viewer's view
+/// as `observe` shows it after each: an ally, told both by name, sees it leave the map and stand
+/// on the entrance again, facing right (E24 M8 T10: before, off its view until something showed it
+/// anew). On golden games with their players in teams of two and no end, the first states where
+/// the actor's hero does both.
+#[test]
+fn a_hero_out_of_its_garrison_folds_as_observe_shows_it_to_an_ally_too() {
+    use h3_game::{TownCommand, TownHeroChange};
+    let mut allies = 0;
+    for name in ["builds-rows-s1", "towns-visitor-s1", "towns-s173-d21"] {
+        let (rules, mut setup, replay) = one(name);
+        for (index, player) in (0_u8..).zip(&mut setup.players) {
+            player.team = index / 2;
+        }
+        let mut state = replay.new_game(&rules, &setup).unwrap().endless();
+        for (actor, command) in &replay.commands {
+            let towns = u16::try_from(state.towns().len()).unwrap();
+            let both = (0..towns).find_map(|town| {
+                let town = h3_contracts::TownId::new(town);
+                let mut state = state.clone();
+                let mut moves = Vec::new();
+                for change in [TownHeroChange::Enter, TownHeroChange::Leave] {
+                    let command = h3_game::GameCommand::Town(TownCommand::Heroes { town, change });
+                    let (before, mut told) = (state.clone(), Vec::new());
+                    apply(&mut state, &rules, *actor, command, &mut told).ok()?;
+                    moves.push((before, told, state.clone()));
+                }
+                Some(moves)
+            });
+            if let Some(moves) = both {
+                for player in (0..=u8::MAX).take(state.players()).map(PlayerId::new) {
+                    let viewer = Viewer::Player(player);
+                    for (before, told, after) in &moves {
+                        let mut view = observe(before, &rules, viewer);
+                        let wire = events(told, viewer);
+                        for event in &wire {
+                            view.fold(event);
+                        }
+                        let was = facts(before, &rules, viewer);
+                        view.facts_told(&facts_changed(&was, &facts(after, &rules, viewer)));
+                        let inputs = |state| FactsInputs::of(state, &rules, player);
+                        let (was, now) = (inputs(before), inputs(after));
+                        view.armies_told(&armies_changed(&was, &now));
+                        assert_eq!(view, observe(after, &rules, viewer), "{name}: {viewer:?}");
+                        let left = |e: &GameEvent| match e {
+                            GameEvent::Adventure {
+                                event: AdventureEvent::GarrisonLeft { hero, .. },
+                            } => Some(*hero),
+                            _ => None,
+                        };
+                        let out = wire.iter().find_map(left);
+                        allies +=
+                            usize::from(out.is_some() && *actor != h3_game::Actor::Player(player));
+                        let seen = |hero| view.adventure.heroes.iter().find(|h| h.id == hero);
+                        assert!(out.is_none_or(|hero| seen(hero).is_some_and(|h| h.facing == 2)));
+                    }
+                }
+                break;
+            }
+            // Its own game's commands as far as they go in teams.
+            let _ = apply(&mut state, &rules, *actor, command.clone(), &mut Vec::new());
+        }
+    }
+    assert!(allies > 0, "no ally told a hero out of its garrison");
 }
 
 /// A dismissal (E09 T38b2, GAM-MAN-003) folds into every viewer's view as `observe` shows it
@@ -4009,6 +4103,7 @@ fn a_trade_shows_the_visited_hero_s_owner_the_visitor_until_it_closes() {
     let over = GameEvent::GameOver {
         result,
         score: None,
+        town: None,
     };
     fold(&mut ended, &[over]);
     assert_eq!((ended.trade, known(&ended)), (None, (false, false)));

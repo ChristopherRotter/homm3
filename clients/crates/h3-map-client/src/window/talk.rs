@@ -3,7 +3,11 @@
 //! ([`h3_map_view::battle_chat`]), given to the battle client as lines at each host pass
 //! (`battles::Served`): the other players' lines and the system's (`Session::heard`), a line typed
 //! in the battle (`Hosted::take_sent`) shown and sent, and the viewer's side's clock's warnings and
-//! run-out where the server limits the battle (T6b2, §8.37: the turn timer's schedule).
+//! run-out where the server limits the battle (T6b2, §8.37: the turn timer's schedule). Behind a
+//! dialog over the battle it stands as it was drawn last (E24 M8 T10, §8.58): the original draws it
+//! with the battlefield alone (0x494AAC), which no dialog's loop does, and reads the others' lines
+//! in the battle's loop (0x4743F7), so both come once the dialog closes; the turn's clock is
+//! looked at in every loop, so a warning sounds at its time.
 
 use std::collections::BTreeMap;
 
@@ -18,7 +22,7 @@ use h3_ui::text::{Args, Catalogue};
 use h3_view::record::Record;
 
 use super::Session;
-use crate::battles::{Samples, Served};
+use crate::battles::{Samples, Served, Typed};
 use crate::paint::length_of;
 
 /// The chat through one battle.
@@ -75,8 +79,8 @@ impl<'t> Talk<'t> {
     }
 
     /// A host pass of the battle's `seat` at the host's `now` (E24 M8 T8a: the map's hand-over's
-    /// and one fought before its view, [`super::before`]) with the lines `typed` in it since: the
-    /// session's ([`Session::serve`]), then the chat.
+    /// and one fought before its view, [`super::before`]) with the lines typed in it since, a
+    /// dialog over it or not (`covered`): the session's ([`Session::serve`]), then the chat.
     ///
     /// # Errors
     /// The session's.
@@ -84,7 +88,7 @@ impl<'t> Talk<'t> {
         &mut self,
         s: &mut dyn Session,
         (seat, now): (&mut GameSeat, u64),
-        typed: Vec<Sent>,
+        (typed, covered): Typed,
     ) -> Result<Served, String> {
         let mut said = Vec::new();
         for Sent { to, text } in typed {
@@ -103,8 +107,9 @@ impl<'t> Talk<'t> {
         let opening = seat.record().and_then(Record::first_snapshot);
         self.players = opening.is_some_and(|o| o.sides.iter().all(|side| side.colour.is_some()));
         let left = s.reopens();
-        // Heard in a battle left with its connection: the chat's after it.
-        if !left {
+        // Heard in a battle left with its connection: the chat's after it; behind a dialog: once it
+        // closed.
+        if !left && !covered {
             said.extend(s.heard());
         }
         let mut notes = s.notes();
@@ -113,8 +118,7 @@ impl<'t> Talk<'t> {
             notes.push(format!("a line in the chat: {}", self.text(&said)));
             sounds.extend(self.chat.say(self.at(now), said));
         }
-        // stub: MCL-STUB-87 (drawn behind a dialog over the battle too)
-        let chat = (self.chat.draw(self.at(now))).then(|| {
+        let chat = (!covered && self.chat.draw(self.at(now))).then(|| {
             self.chat
                 .shown()
                 .iter()

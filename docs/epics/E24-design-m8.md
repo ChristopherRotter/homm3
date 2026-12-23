@@ -1000,8 +1000,8 @@ server's game most of the others' heroes come out of the fog.
 
 **Not yet:** another player's teleport (`HeroTeleported`: no walk of any hero's yet, E24 M4 T4c's
 gap; a hero sighted by one shows only at its next step, on the tile it came into sight on, then
-walks on); the host's facings of the heroes added while the view runs
-(`window::facings` by the start's ids: a hot seat's leave, which a server's game does not take).
+walks on). (The host's facings of the heroes added while the view runs: every facing is the view's
+since §8.59.)
 
 ### 8.22 The original's waiting turn read (M8 T5b2b, 2026-12-10)
 
@@ -1132,11 +1132,12 @@ the viewer's own selection is the kingdom's (`Kingdom::selected`) alone, apart f
 
 **Not built here:** the screens (T5b2c3), the chat (T5b2c4), Save on another's turn (T8's,
 §8.2's table), an ally's town clicked (the original's `town_select` takes a town of the shown
-player's team; the viewer's list holds its own), the right button's popups (none on the map yet,
+player's team; the viewer's list holds its own; built since T10, §8.57), the right button's popups (none on the map yet,
 on any turn). **Kept as the turn's** (*provisional*, the review list): the status window keeps
 the turn's panel and the turn's music plays on when the viewer selects (`hero_select` builds the
 window and plays the terrain's music: not read on such a turn); a computer's turn shows no shield
-(the original's network game draws it at a computer's start until the next minimap draw).
+(the original's network game draws it at a computer's start until the next minimap draw; read
+again and built in T10, §8.57: it stands until the whole screen is drawn, on one machine alone).
 
 **Tests:** `timeline/tests/waiting.rs` (the hover fixture's map with a computer's open turn after
 End Turn, and `ai-walk`'s walk grafted): the cursor and hint over a town, a monster, off the map
@@ -3317,7 +3318,7 @@ edits shown and unused, the selection by the game's id. The rest is *provisional
   0); a selected game that goes away leaves none, so Join never takes the row that moved up.
 - **The Host dialog and Search's:** Enter presses an enabled OK in the client's profile (CLT-Q107's
   rule). Their boxes are 198 pixels and hold 19 characters, of which the widest would need 247: the
-  client refuses a character past the box (the original wraps the text, not built). Search's
+  client refuses a character past the box (the original's wrap: built since, §8.58). Search's
   address takes more than the original's 19 there, for a name and a port.
 - **The connection** (`h3_client::network::Network`, over T7b3's link, polled in the window's loop):
   - *The server:* `--server <address>`, else `settings.toml`'s `[network]` table's `server`
@@ -3341,11 +3342,9 @@ edits shown and unused, the selection by the game's id. The rest is *provisional
   then `begin` and `back`; in a window that word is refused (a game comes from Host or Join).
 - **Sounds:** the DEF buttons' `button.wav` (`h3_ui::input`), the boxes' too; the screen plays no
   other sample, so no row of `docs/exe/sounds.toml` is its own.
-- **Known:** the name's edit holds 20 characters, the server takes 19 (`NAME_CHARS`): the client
-  cuts the last. A server change would lift it (the slots' names to 20, the game's name kept at
-  19).
+- **Known:** the name's edit holds 20 characters; the server took 19 until protocol v163 (§8.59).
 - **Left:** (`Network Default Name` as a setting: built, §8.52) a page to edit
-  the server's address; Search's second box with the error's text (it joins nothing).
+  the server's address. (Search's second box with the error's text: built, §8.58.)
 
 ### 8.47 The network scenario screen, as host and as guest (M8 T7d, 2026-12-22)
 
@@ -4326,8 +4325,8 @@ drains it) after Red's second command, whose number shows that the drop is over.
   (the check takes a reach's answer as come at its ask).
 - **Two hot-seat scripts** of the same boxes: `end.window.txt`, `eliminated.window.txt` (their heads
   say how they run).
-- **Left:** *not built:* the town's name in a goal's or a loss's box where the viewer never saw the
-  town (empty); the count of the days in a record (`MCL-STUB-4`).
+- **Left:** the count of the days in a record (`MCL-STUB-4`). (The town's name in a goal's or a loss's
+  box where the viewer never saw the town: built, §8.59.)
 
 ### 8.51 The closure's fixes (M8 T9, 2026-12-22)
 
@@ -4386,9 +4385,8 @@ frames against a second run of the same loop: a fact the timeline never read pas
   comes out of its town's garrison is told to the viewer as `GarrisonLeft` by name alone
   (`h3_adventure`'s `leave` and `swap` tell `HeroSighted` only to those *not* named), and the
   protocol's fold places a hero only from the viewer's own garrison heroes: the ally's hero stays
-  off the viewer's observation, and so off its map, until something shows it anew. Needed: for a
-  named viewer that is not the owner the same `HeroSighted` and `HeroStepped` the others are told
-  (or the fold placing it on `pos`); the running map takes either as it is.
+  off the viewer's observation, and so off its map, until something shows it anew. (Built, §8.59: the
+  ally is told `HeroSighted` first, as every other viewer.)
 
 **Tests:** the map client's `paint::running` (eight, on the installation: an ally's walk; a capture,
 a hire and a defeat; a boat boarded in the fog; two heroes on one tile; a week's growth and a
@@ -4815,10 +4813,9 @@ time, a minute, ten seconds, then each second to the last): one line a second at
 own. In the chat they stand in a column over the field, each for its 20 s, where the log showed two lines
 and gave them away to the battle's own.
 
-**Known differences** (`MCL-STUB-87`): the chat goes on behind an open box, the spell book and the options
-over the battle, where the original, whose dialogs' loops redraw no battle, shows a line once they close
-(here a limit's time runs there too); and a line being typed does not stop Auto Combat, as every key
-does in the original (Tab does here too).
+**Known differences** (`MCL-STUB-87`; lifted since, §8.58): the chat went on behind an open box, the spell
+book and the options over the battle, where the original, whose dialogs' loops redraw no battle, shows a line
+once they close; and a line being typed did not stop Auto Combat, as every key does in the original.
 
 **The host's choice of a limit** has no control in the original: MCL-Q190.
 
@@ -4904,3 +4901,350 @@ the archive, so it is to be looked at again by hand.
 
 **Left:** MCL-Q188's answer; the original shows another player's pickup without a dissolve on the
 waiting machine (`network_map_message` 8: the object gone at once), the client dissolves it.
+
+### 8.58 The lobby's and the battle's last differences (M8 T10, 2026-12-22)
+
+Items 8, 9, 11 and 18 of the queue's "E24 M8 T10", `MCL-STUB-87` and one gap of E22's try of the packages.
+The client alone (`cross-lane`: `h3-view`, `h3-ui`, `h3-battle-client`, `h3-client`); no server or protocol
+change. What is ours and not the original's is so by the user's answers MCL-Q131 (b) and MCL-Q178 (b), or
+asked: MCL-Q196, MCL-Q197.
+
+**The battle's options and Auto Combat on the opponent's turn** (item 11, MCL-Q178 (b)). The original dims all
+seven buttons there (`battle_controls_state` 0x4787F6) and takes no click or key (+0x132B4 is 0). In play, on a
+turn of a human who plays elsewhere (a server's seat's opponent, by the seat's own record: `Battle::away`):
+
+- the options (O) and Auto Combat (A) stay enabled, by mouse and key; Surrender, Retreat, the spell book, Wait
+  and Defend stay dimmed. A computer's turn dims all seven, as the original's; the recordings never have
+  the case (`Autoplay::away`, `Panels::with_away`).
+- **Auto Combat** toggles at once at any moment of the turn, during the opponent's action too, and its button
+  shows selected exactly while it is on. It plays nothing of the turn: switched on it takes one's next stack,
+  switched off one's next stack waits for the player (`Auto::against`; each turn it plays is one `GameAuto`, so
+  none is sent once it is off). Any other key or press stops it there as on the other turns, now at once; a stop
+  pressed during one's own last action is read as the opponent's turn starts. The chat's keys (Tab, a typed
+  line) do not stop it on the opponent's turn: the original reads no stop on a turn played elsewhere
+  (0x474195), and one writes while the other thinks.
+- **The options** open once the turn's last action has played. Behind the dialog the battle stands: the opponent's
+  actions and one's own turn come after its close (`Battle::poll`), as in the original, whose dialog's loop reads
+  no message of the network (`battle_loop_turn` 0x4743F7 alone does). The server's clock of one's turn runs
+  meanwhile, where a limit is set. The dialog has the player's own colours.
+- In the original no battle of two humans has Auto Combat at all: MCL-Q197.
+
+**The chat behind a dialog, a key typed under Auto Combat** (`MCL-STUB-87` lifted). Behind a message box, a
+stack's dialog, the options or the spell book the chat stands as it was drawn last (`Hosted::covered`,
+`Talk::pass`): the original draws it with the battlefield alone (0x494AAC). The others' lines and their sounds come
+once the dialog closed, as that loop alone reads them; a turn's warning sounds at its time (`turn_timer_poll` is
+polled in every loop) and shows after the close. A line's 20 seconds still count from its first draw. A key typed
+into the chat's edit while Auto Combat plays one's own stacks stops it and is no letter (0x4741F9 reads the
+queue before the dialog's items). *What it means:* a warning of a battle's limit is heard, not seen, while a
+dialog is open.
+
+**A refused join after Search** (item 8). Search in the original joins the game it finds, and a failure shows
+GENRLTXT 456, then a second box with the network library's text for the error (`multiplayer_search` 0x511660,
+`dplay_error_text` 0x497C50); Join on the list shows 456 alone (`multiplayer_join` 0x510F40). Ours lists the games
+of the server Search found (MCL-Q126 (a)), so its join is Search's: refused there, the second box follows with the
+server's reason (`Told::Refused`, `multiplayer::Reason`), in the client's own words, since the library's texts name
+none of a server's: gone, full, the name, an account needed, the server draining, or simply refused. On the
+configured server 456 alone, as Join's.
+
+**A long text in the Host's and Search's edits** (item 9). `edit_key` 0x5BB05D takes a typed character back when
+the text **before it** already needs more lines than the edit's one (`text_line_count` at the box's 198 pixels): a
+text may grow by one character past its box, which wraps it, and then takes no more. The box is one line high, so
+`text_draw` shows its first line cut where it is full: the last character is there and not seen. Built so in both
+profiles (`Form::wrapped`), Search's longer address (ours) too; before, the client refused the character that did
+not fit.
+
+**The setup chat's ping** (item 18, MCL-Q131 (b)): the answer stands under "Server" (`shell.scenario.network.server`,
+the client's word), a player's line with `chat.wav` as before.
+
+**A game begun, for the holder of a seat** (E22's try; ours: MCL-Q196). `seats.toml` keeps the token of every seat
+taken; the list shows a begun game of the open server open when it holds one of it (`network::rows`), closed to
+everybody else. Join then takes the seat instead of asking for a place: dialed beside the window as `--online`'s
+(`connect::dialed`), the dialog waiting with its hourglass; taken, the dialog ends, the loading screen and play
+follow (`Network::take_again`). Refused or nobody there: GENRLTXT 456 and "Your place in this game could not be
+taken again.", stage 2 again; a refused token is forgotten, so the row closes. A game in setup is never taken for
+an older one of its number. *Known:* the seat is found by the address as dialed (`localhost` and `127.0.0.1` are
+two); the players' names are the colours' (the server keeps none after Begin, §8.48).
+
+**Sounds:** none new. The two buttons' press on the opponent's turn is the panel's own (`button.wav` as on one's
+turn); the chat's samples wait with their lines behind a dialog; the ledger is unchanged.
+
+**Left:** the first gap of E22's try, a refused Host says nothing (MCL-Q127, with the user). The help of the two
+buttons by the right button on the opponent's turn (none, as the original's).
+
+### 8.56 A turn's time at its player's word, a battle turn's targets whole, the leaving defender, computer-only colours (M8 T10, items 12 to 15, 2026-12-22)
+
+Four known differences made the original's by the user's answers (MCL-Q168 (b) with Q167 (a), Q171 (b),
+Q152, Q100); `cross-lane` server (`h3-protocol`, `h3-server`, protocol **v163**), engine (`h3-game`,
+`h3-battle`: one rule, no new command, no change to a state's hash or a replay's format) and client.
+
+**A turn's time starts as its player's screen begins the turn** (item 12). The original's turn runs on its
+player's machine, so its timer starts once everything before it was shown. Ours is the server's:
+
+- *The wait.* `Clock::begin_ms` (15 s, `Clock::BEGIN_MS`; every game of a limited turn): a turn's timer
+  stands whole until the seat says **`TurnBegun { day }`**, then runs. The day names the turn, so a late
+  word begins no other. The seat's first accepted command of the turn says it too (a headless client's),
+  Quick Combat's setting not, which may be sent on any turn.
+- *The bound.* After 15 s the timer starts without the word: a seat away, silent or still showing. The time
+  waited counts as a timer's does: not in a pause, a restart's downtime or under a level-up's hold.
+  **A cheater who never sends the word wins at most these 15 s a turn**, and only by doing nothing in them.
+- *When the window says it:* as its turn's timer starts on the screen (`Session::started`, there since the
+  hot seat's held clock): the others' walks shown, a battle's result window closed, **"Your time has
+  expired" of the turn before closed** by its OK or its own 15 s, which so costs nothing any more. Not
+  for a turn that already passed on. Said again at a re-join (`Remote::take_up`), where the lost connection
+  may have taken it.
+- *Told:* `GameClock::begins` with the stopped timer, to the seat's own player and the game's spectators as
+  the rest of its clock; nobody else learns whether a player's screen has begun. The client takes such a
+  stopped timer for no hold (`Session::turn_held`) and places its own by the whole time.
+- *Kept:* the word is a journal entry (`GameEntry::Begun`, the line `Begun`), the wait's time an `Elapsed`;
+  the clock's `begin_ms` stands in the journal's first line, format 3 still. **A game begun before has
+  none and goes on as it was timed**, its time from the turn's start.
+- *Left as they are:* a level-up's time and a battle's limit, which start at the server.
+
+**A battle turn's targets in one message** (item 13). `GameQuery::BattleTargets`, answered by
+`GameAnswer::BattleTargets`: for each spell `GameTurn` lists as castable what `Query::CastTargets` gives,
+and the active stack's own cast's. Only for the asking seat's own side while it is to act (else empty):
+what it could ask spell by spell before. *Its bound:* the castable spells times `h3_battle::
+MAX_CAST_TARGETS`; a hero with every spell of the game (52 castable at once) gets 24 KB, made in 4 ms of a debug
+build, where a hero's moves on a 144 map take 4 to 8. *The budget:* one message of the connection's 20 a
+second and its address's 40, as every query. The battle seat (`GameSeat`, `ToHost::Targets`) asks once a turn, in the hot seat's in-process game
+too; an answer still outstanding from an earlier turn is dropped. `Query` stays for a battle's own server.
+
+**A defender who leaves has retreated** (item 14; GAM-END-010). The original's `network_player_left`
+0x47A500: GENRLTXT 417 for 15 s, the defender's retreat flag, `battle_winner`; no look at the side to act, a
+hero, Shackles of War or the town.
+
+- *The server:* a seat handed over (resigned, or away past its grace: the original knows no difference)
+  while it defends an open battle: `HandOver`, then the system's `Battle` command with the Retreat, both
+  journaled, so a restart replays them; a crash between the two takes the retreat at the start. The engine
+  takes that Retreat for the defending side of a colour that is no human's, whichever side acts. All else
+  is a retreat's: the hero in his owner's tavern, no artifacts, the town taken. A journal written
+  before holds the computer's commands there and goes on with them.
+- *The attacker* who leaves: as built, the computer fights on for him (the original undoes his turn: an
+  exploit).
+- *The attacker's window:* the box 417 as the battle ends, closed by its OK or after 15 s
+  (`Battle::open_left`, `boxes::LEFT_MS`), then the result window with the enemy's retreat. The chat's "left
+  the game" of that player waits until the map is back (the original keeps the 1014 for it). The leaver's
+  own window is closed by then, as the original's. A hidden battle (Quick Combat) shows the result window
+  alone.
+- *The attacker's turn's time* runs on from the battle's end at the server (§8.37), so the box and the
+  result window cost it; the original's stands until the map is back: `MCL-STUB-90`, lifted by the same word.
+- *Open:* MCL-Q192, a computer's attack (the original's hero is lost for good there). Built: a retreat too.
+
+**A colour no human may play is the computer's** (item 15). `whole::kinds` reads who may play each colour
+from the map (`scenario_players_init` 0x584C40): in a game made without the scenario screen
+(`CreateMapGame`, `UploadMap`) a computer-only colour is built as the computer's, named so or not; its seat
+is not listed, and its creator cannot take it (`NoSuchSeat`). A colour only a human may play is refused as
+the computer's (`BadComputers`). A map with no colour for a human gives its first one, as the original's
+single game. The lobby's `MapOffer::kinds` tells a client who may play what: the map's own public word. A
+game begun before keeps its players (its journal names them). The runners of Judgement Day no longer name
+Purple.
+
+**A rare stall of the headless host** (the inbox): its colours given from a view that did not show a guest
+yet took that guest's colour, and it waited for `--begin-when` coloured slots for ever. `headless::coloured`
+gives a held slot without a colour the first free one.
+
+*Provisional:* the names; the word's place in the window (the timer's start).
+
+**Run by hand** (Red's window under Xvfb, `h3-map-view connect --window --check`, on a local `h3-server`
+with a grace of 4 s, the map of `duel.online.toml`; Blue's client killed inside the battle; not kept): the
+journal's first entries `Elapsed 776`, `Begun`, the turn's timer started with its whole 60 000 ms; Blue's
+grace over, `hand-over` and `battle retreat`; the box 417 over the field, the result window "The enemy has
+fled!", then on the map the chat's line that Blue left. Every frame exact, the headless loop's the same, the
+seat's record the server's.
+
+**Sounds:** none new; the box opens without one, as the original's.
+
+### 8.60 The system options on the map (M8 T10 item 19, 2026-12-22)
+
+System Options sets the hero's and the enemy's speed, the map's scroll, Show Route, Move Reminder, Town
+Outlines, and keeps them; on the map only the volumes (§8.53), Quick Combat (§8.39) and Town Outlines
+did anything. Client only: no server, engine or protocol change. Read for it: every instruction that
+names one of the globals (`scripts/exe.py refs`), so the list of readers is whole; `tile_click_path`'s left
+branch, `hero_move_loop`'s start and end, `network_hero_step` 0x481ED0.
+
+**The original's readers in play, and what the client does since:**
+
+| Setting (its values) | The original | The client |
+|---|---|---|
+| Walk Speed (1 to 4) | read at each step of a player **human here** (`hero_walk_animation` 0x480421): 4 frames of 8 pixels, 3 of 10, 12, 10, 2 of 16, each 50 ms (200, 150, 100 ms a tile); 4 draws the view once with no wait | the same; at 4 each step's one draw is shown 20 ms by the window, as a computer's was already |
+| Computer Walk Speed (2 to 5) | the same table for **every other** player: a computer and, in a network game, **another machine's human** (`player_is_human_both`: its +0xE1 is clear here) | the same: another human's walks go at the viewer's Enemy Speed, not at his own Hero Speed nor at the walker's |
+| Blackout Computer (with 5) | the steps of those same players draw nothing and take no time (`hero_move_step` 0x4806CF), their heroes' choice moves no view (`hero_select` 0x417D80), no mouse hidden (`step_seen`); at the start of a **computer's** turn on this machine the whole view is drawn unexplored, both lists empty, the shield on the minimap (`covered_view_redraw` 0x4CA633) | the same; the cover below |
+| Window Scroll Speed (0 to 2) | the tiles a scroll step moves: 1, 2, 3 (`view_scroll` 0x4195C6), by the edge and by Ctrl with an arrow; the time between two at the edge stays 70 ms | the same |
+| Show Route | below | the same |
+| Move Reminder | End Turn asks GENRLTXT 56 while a hero is awake and can move (`adventure_command` 0x409D31, not in the tutorial); off, never | the question was built (§5.1), always on; now by the setting |
+| Town Outlines | the hovered building's outline (`town_screen_piece_draw` 0x5C32A1) | already so, read as the town opens (design-m7 §7.20); checked |
+| Quick Combat | `battle_is_hidden` | already so (§8.39) |
+| Video Subtitles | the campaign's clips and `game_main` 0x4EF97A alone: nothing on the map | nothing to do |
+| Animate SpellBook | the clips `PgTrnLft`, `PgTrnRgh` at a page, a tab or a bookmark | on the map built by M6's T9 (design-m6 §6.58); in a battle `MCL-STUB-96` |
+
+**No key sets any of them:** the only writers are the settings' own functions, this dialog and the typed
+cheat of `typed_text_command` (both speeds to 4, not saved; `MCL-STUB-36`'s).
+
+**Show Route off.** Its three readers:
+
+- *A click* on a tile the hero can reach walks there **at once** (0x40A993), no path shown before, during or
+  after. Two clicks show the path as with it on: one with **Ctrl** held (0x40A98D, with it on too: the
+  path to the destination is made again and not walked), and one while the hero cannot move
+  (0x40A986: the red path).
+- *A walk begun with a path on the map* (by Ctrl, or a hero chosen with a destination left) shows its path as
+  it goes (0x407DFA); one begun without shows none.
+- *Its end* (0x40802E): at the destination, or stopped by a key or a button, the path and the destination are
+  gone, where with it on the rest shows after a stop. Stopped short by something on the way with points
+  left, the destination is kept and not shown: choosing the hero again (Space, the list, the next day) shows
+  it, for `hero_select` does not ask the setting. Out of points, the rest shows in red whatever the
+  setting says (0x4081A6).
+
+So a player with it off sees arrows now and then; that is the original's.
+
+**From when.** The original writes the setting at the press; its dialog's loop runs `adventure_tick` alone, so
+nothing on the map reads it before the dialog closes. The client gives them to the timeline at the close's
+millisecond (`Loop::set_options`), before the close's redraw. A step under way on another's turn ends at the
+speed it began with (read at its start). At a view's start they are the host's (`Dialogs::settings`: the
+shell's `settings.toml`), in a single game, a hot seat (each human's view: the machine's setting, as the
+original's) and a network game, also after a load, a restart or a re-join.
+
+**The cover under Blackout Computer.** Kind 5's window with its sand and glass, the viewer's resources and date,
+the four buttons off, the adventure's music gone for `AITheme` as in any computer's turn; it stands until
+the next human's start draws the screen whole. The boxes before that start (a map's or a town's event) open
+over it with the minimap and the lists drawn. A computer's attack: its battle is shown (Blackout hides no
+battle), the map comes back covered, a beaten hero's dissolve shows the map, then the cover again. A
+computer's turn of a single game or a hot seat takes no time on the map's clock (`MCL-STUB-5`: they play in
+an instant), so the cover shows for one drawing of the window, 20 ms, where the original's stands while its
+computer thinks. **In a server's view there is no cover:** the original covers only the machine that plays the
+computer; a guest gets message 1016, which draws nothing, and every client of the server is one (§8.24). There
+the viewer's map stays as he left it, and the others' heroes stand where they walked to at the next redraw.
+
+**Built:** `h3-map-view`: `timeline/options.rs` (`Options`, `Loop::set_options`, Show Route's walk, the cover),
+`Hosted::options` (each set by the millisecond it holds from, so that a restart and the window's check play them
+alike), `Replay::set_options`, `Action::PathPress` (a press with Ctrl). `h3-map-client`: `window/options.rs`.
+A recording has no `Hosted::options`: its sequence's own values hold, and nothing of its frames changed.
+A record's step the engine judged seen centred the view under Blackout; it does not any more.
+
+**Provisional:** 20 ms for each draw at speed 4; Computer Walk Speed 5 without Blackout (no dialog
+sets it) one draw.
+
+**Sounds:** none new. The original loads the step sounds again after a changed Walk Speed (0x41AD21), the same
+eleven files: nothing to hear. At speed 4 and under Blackout the others' turns sound as before
+(their tune alone, §8.53).
+
+**Left:** `MCL-STUB-96`; how long the cover stands, with E31's computers in a local game (`MCL-STUB-5`).
+
+### 8.57 The view's known differences made the original's (M8 T10, 2026-12-22)
+
+Items 2, 3, 5, 10 and 17 of T10's list (`QUEUE.md`). The client alone: no server, engine or protocol
+change.
+
+**A town just taken** (item 2). The original appends it to its new owner's list as it changes hands
+(`town_change_owner` 0x4C61E0) and draws the lists and the minimap: after a battle at 0x4AB39E, before an
+undefended one's town screen at 0x4AB1F5. The client had no choice for it until the next day (its slot did
+nothing), and one walked into was in no list at all. Now a record tells each town its viewer's visits took
+with its row and its choice as the view then has them (`engine::Played::took`, by the visit's walk), told to
+the running map with the rest (`timeline::Grown::took`), a hot seat's, a server's and a record player's
+alike. A screen's close gives the towns' facts by their entrances, not by the list's places
+(`reach::TownAfter::towns`): the engine's view lists them in the map's order, the running list the new one
+last. The kingdom's window counts it by its hall. *Left:* on the next day the list is the view's order
+again (the original keeps a taken town last), which is MCL-Q38's task (sub2).
+
+**An ally's town** (item 3). Read: a click on the map takes any town of the shown player's team, on any
+turn (0x40AB2C; with a hero selected on its level its body alone, the mouse's mode 5), and selects it as an
+own one (`town_select` 0x417830 writes its number to the player's +0x3F): the view on it, its status window
+with name, hall, fort, garrison, silo and income, the town list at its first town with no slot marked
+(0x41791B: its place is looked for in the player's own list, 0 where it is not there). On another's turn
+the mouse shows the arrow over it, though the click works (`view_mouse_tile` knows a human here alone).
+Clicked again (or Enter, 0x409606, which play has not on the map: MCL-Q108) its town screen opens, from
+anywhere. Built: `live::Selected::Ally`; what it shows is asked of the session's view at the click
+(`Loop::ally_asked`), so it is what the view knows then; the view tells the team all of the status window
+(TWN-VEW-003). The town screen opens while a hero of the viewer's is in the town, no `Open` sent (the
+owner's alone); from afar its buildings are not told: the screen's notice (`MCL-STUB-92`, **MCL-Q195**).
+
+**Attacked while waiting** (item 5; `network_battle` 0x4ACD70, §8.49). The viewer's attacked hero is
+selected as the viewer itself selects one on another's turn (`hero_select` with its not-here flag), else its
+town, the view centred on it: at every attack now, before only the view and only where no walk was in sight.
+A hero in its town's garrison is selected in the original though no list holds it: the view on the town, no
+slot marked; here nothing is selected then, which looks the same. The window comes to the front as the
+battle begins over the map (0x4ACE76 to 0x4ACE96): `h3_sdl::Window::raise` (restored where minimised, then
+raised), through `window/front.rs`'s `call`, which the "your turn" box can use (MCL-Q186). It returns nothing
+and never fails: Windows may only flash the task bar's button of a window in the background, and a desktop
+may ignore it; the report says that it was called.
+
+**The shield** (item 10). §8.24's "until the next minimap draw" was not right. `ai_shield_draw` sets the
+manager's +0x38C at a computer's start on the machine that plays it (`covered_view_redraw` from
+`next_player_turn` 0x4C756B); while it is set and the current player is no human every `minimap_draw` returns
+(0x412D33 to 0x412D4A), in a network game too. `adventure_full_update` clears it (0x417478), so does the
+next human's turn. In a network game the humans' turns come first and the last human's machine plays the
+computers; every other one is told of their turns (message 1016), without a shield. So in a server's view it
+stands through the computers' turns that follow the viewer's own with no other human's between
+(`timeline/shield.rs`), down at a town's selection, a hero's on the other level, a screen's or a battle's
+close. **MCL-Q194**: the original's machine takes no input then, ours does; the same answer decides Blackout
+Computer's cover in a server's view (§8.60 has none).
+
+*Found with it, a defect since T5b2c1:* on **every** other player's turn in a server's view the minimap was
+never drawn again (`draw_minimap` returned for any turn not the viewer's): the box of the view stood still
+while the viewer scrolled or clicked the minimap, and an ally's explored tiles did not show there. It is
+drawn now as on the viewer's own turn, with the viewer's own selected hero on it (0x412CCB), and at another's
+reveal (0x4060B2, 0x4061C6).
+
+**A decision open as a view opens** (item 17, MCL-Q172 (b); `MCL-STUB-58` lifted). The seat's snapshot tells
+it whole (`GameObservation::decision`; no fact is missing on the wire). The record's start gives it a visit of
+its own on its hero's tile (`engine::OPENED`), so its answers, its battle, its level-ups and the next question
+go the ways a walk's visit's go; its find opens over the map at the view's first millisecond
+(`Loop::open_find`, `window/opened.rs`), its hero selected and in the view's middle. Every decision of a
+hero's visit: the offers, a chest, the Arena, a School, a level-up, and the hosted windows (hire, meeting,
+army, garrison, University, Tavern, market, Altar, Hill Fort: M6's windows open again in place of a box, by the
+question a walk's visit asks) and a Shipyard's dialog. A level-up of a battle the viewer defended,
+open in another's turn, opens over it and holds it. After a level-up what the engine opens next (a guarded
+dwelling's hire) is asked the same way. Closed as before, with a line in the report: a town's own window, whose
+town screen is not open (`MCL-STUB-93`: a hire into its garrison, its market and its University, also where
+they name the town's visitor or garrison hero: `notice::visitor`), and one whose box does not lay out.
+
+**Sounds:** none new: a level-up's `nwherolv.82m` at the view's start, as at any level-up.
+
+### 8.59 Which way heroes face, an ally's hero out of his town, the end's town, names of twenty characters (M8 T10, items 16, 4, 6 and 7, 2026-12-23)
+
+Four known differences made the original's; `cross-lane` adventure, server and protocol, version **v163**.
+No change to a state's hash, a replay's or a journal's format.
+
+**Heroes face the way they last moved** (item 16, MCL-Q58 (a); ADV-MOV-017). *Read:* every write of a hero
+record's +0x47. Right (2) in `hero_reset` 0x4D883C (a new game), `hero_place` 0x4D79A1 (a hire, a hero out of
+the garrison, a swap), `visit_prison` 0x4A40FE and on the other machines 0x482231 (a hero placed). The step's
+direction in `hero_move_step` 0x480946: after the price, **before the switch on what stands there**, so a hero
+who attacks or visits from beside turns too; in `hero_lands_from_boat` 0x49E6EB. Nothing else: a teleporter,
+Dimension Door, Town Portal and the Castle Gate (`hero_relocate`), a battle, a new day and an End Turn keep it.
+Every machine of a network game holds and draws every hero's.
+
+- *The engine* keeps it beside the heroes (`h3_adventure`'s `state/facings.rs`: those that do not face right, in
+  the block of the heroes' visit marks, so a fork pays nothing; `AdventureState::facing`). **It is not in the state's hash**: no rule
+  reads it and it follows from the commands, so no golden replay moves. Entries leave with their hero.
+- *The wire:* `MapHero::facing`; `HeroSighted::facing`, the step's that brings him into sight; and `HeroTurned`,
+  a turn without a step, told before the visit from beside and only when he faced another way. The fold turns a
+  hero by his step's two tiles.
+- *Who is told:* exactly those who see the hero on his tile, one who did not see him move too. The original's
+  screen shows it to them, so nothing is given away; no tile he came from is named. A hero coming out of the fog
+  shows the direction of that step, as there.
+- *The client:* the view is the only source now; what the window handed from view to view is gone
+  (`Live::facings`, `Left::facings`, `Session::leave`'s argument). It covers a view set up again (a hot seat's
+  next turn, a re-join, a seat taken again), a hero the viewer's own walk reveals, one that comes into sight in
+  another's turn (its first step faced as before until now), and an enemy who attacks from beside: he turns at
+  his command's end (`Sighted::heroes`, his look told again).
+
+**An ally's hero who leaves his town's garrison** (item 4) stood on the map only once something showed him anew:
+the engine told an ally the exit by name (`GarrisonLeft`) without the hero to put there. `leave` and `swap` now
+tell `HeroSighted` to every viewer of the entrance but the owner, the named ones too. An ally sees that tile and
+the hero on it in the observation already: the event was missing, not the right to it.
+
+**The end's box names the town** (item 6). `scenario_victory_test` 0x4F15E0 and `scenario_loss_test` 0x4F2960 take
+the name from the machine's own game, which holds every town. `GameState::end_town` gives it once the game is
+over: a captured town's to every player, a lost one's to the team that lost it (0x4F2A6F: the others are shown no
+box). On the wire `GameOver::town` and `GameObservation::end_town`, the name's text and its place in the list, as
+a town's view has them; **never before the end**. A conquest, the time and every other goal name none.
+
+**A player's name holds 20 characters** (item 7), as the Multiplayer dialog's edit and a hot seat's names; a
+game's keeps the Host dialog's 19. `wire::setup::PLAYER_CHARS` beside `NAME_CHARS`, `setup::is_player_name`; the
+headless client's `--name` with them. Older names are valid as they are; journals keep names as given and check no
+length. The seats file: a seat kept under a name the client had cut is still found by the whole name
+(`network::held`).
+
+**Sounds:** none new; no screen changed.
+
+*Provisional:* the names on the wire; an enemy's turn shown at his command's end, not at the attack's start.
+*Left:* a step seen only at its end still has no tile it came from (MCL-Q44, the epic's last task).

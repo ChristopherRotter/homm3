@@ -20,7 +20,7 @@ use crate::setup::SetupError;
 use crate::state::AdventureState;
 use crate::testing::{
     CHART, FIRE, GNOLL, GUARD, MAX_STACK, OPEN_CHART, PEASANT, PIKEMAN, TOWER, WOLF, WOOD_PILE,
-    draws, hero_at, movement_rules, stream, walks_as_it_moved, world, world_state,
+    draws, hero_at, movement_rules, stream, turned_alone, walks_as_it_moved, world, world_state,
 };
 
 const RED: PlayerId = PlayerId::new(0);
@@ -1314,7 +1314,7 @@ fn a_border_guard_offers_its_key_s_holders_to_pass() {
         anchor: p(3, 0),
         kind: OfferKind::Pass,
     };
-    assert!(events.is_empty() && outcome.gains.is_empty());
+    assert!(turned_alone(&events) && outcome.gains.is_empty());
     assert_eq!(outcome.offer.as_ref(), Some(&offer));
     assert_eq!(offer.price(), []);
     assert_eq!(hero(&state, 1).0, p(4, 1));
@@ -1466,7 +1466,7 @@ fn a_border_gate_lets_its_key_s_holders_cross_it() {
     visit_by(&mut state, &rules, (BLUE, 2), &walk);
     let before = state.clone();
     let (events, outcome) = visit_by(&mut state, &rules, (BLUE, 2), &[p(3, 1)]);
-    assert!(events.is_empty());
+    assert!(turned_alone(&events));
     let battle = outcome.battle.unwrap();
     assert_eq!(
         (battle.attacker.hero, defender_hero(&battle), battle.tile),
@@ -1476,10 +1476,8 @@ fn a_border_gate_lets_its_key_s_holders_cross_it() {
     state = before;
     move_hero(&mut state, &rules, RED, 1, &[p(3, 0)]).unwrap();
     let (events, outcome) = visit_by(&mut state, &rules, (BLUE, 2), &[p(3, 1)]);
-    assert_eq!(
-        (events, outcome),
-        (vec![], AdventureOutcome::visited(HeroId::new(2)))
-    );
+    assert!(turned_alone(&events));
+    assert_eq!(outcome, AdventureOutcome::visited(HeroId::new(2)));
     assert_eq!(hero(&state, 2), (p(4, 2), 1000 - 141));
     // The gate never leaves the map.
     assert!(!state.is_removed(0));
@@ -1620,7 +1618,9 @@ fn a_hero_visit_ends_the_move_and_an_own_hero_is_met() {
             ..AdventureOutcome::visited(HeroId::new(1))
         }
     );
-    assert_eq!(events.len(), 1);
+    // The step, then the turn to the hero met (ADV-MOV-017).
+    assert_eq!(events.len(), 2);
+    assert!(turned_alone(&events[1..]));
     let points = state.hero(HeroId::new(1)).unwrap().movement;
     // A straight step and a diagonal one (141), the meeting's paid as if taken.
     assert_eq!(hero(&met, 1), (p(0, 1), points - 100 - 141));
