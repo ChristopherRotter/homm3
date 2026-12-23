@@ -252,9 +252,9 @@ fn a_seat_out_of_a_game_that_goes_on_leaves_it_and_the_others_play_on() {
 }
 
 #[test]
-fn a_server_s_seat_asks_to_stop_is_given_up_by_the_dialogs_and_its_host_stops_the_game() {
-    // Step b5: Blue, waiting in Red's turn, asks to stop for another day (MCL-Q148), told in Red's
-    // chat; its Main Menu gives the seat up (MCL-Q149), told too; Red, the host, stops the game.
+fn a_server_s_seat_is_given_up_by_the_dialogs() {
+    // Step b5: Blue, waiting in Red's turn, gives its seat up by its Main Menu (MCL-Q149), told in
+    // Red's chat.
     let file = MapFile::with("online-stop", &end_map(true), &[CASTLE]);
     let (mut online, [blue, purple], _host) = uploaded_three("online-stop", &file.0);
     let (mut blue, mut purple) = (blue.seated(), purple.seated());
@@ -267,8 +267,6 @@ fn a_server_s_seat_asks_to_stop_is_given_up_by_the_dialogs_and_its_host_stops_th
     let mut red = online_view(&mut online, (&map, &rules), (red_p, 0), &mut kept_red);
     let mut other = online_view(&mut blue, (&map, &rules), (blue_p, 1), &mut kept_blue);
     assert_eq!((red.heard(), other.heard()), (vec![], vec![]));
-    assert_eq!(other.stop().unwrap(), "asked its host");
-    assert_eq!(other.stop().unwrap(), "refused: AlreadyAsked");
     let link = |k| Said::Link(k);
     let mut said = Vec::new();
     let mut until = |red: &mut Viewed<'_, crate::remote::Remote>, line: Said| {
@@ -282,7 +280,6 @@ fn a_server_s_seat_asks_to_stop_is_given_up_by_the_dialogs_and_its_host_stops_th
         }
         panic!("Red was not told {line:?}: {said:?}");
     };
-    until(&mut red, link(Linked::Asked(1)));
     // Return leaves nothing; Main Menu the seat, its view's end then its session's.
     assert_eq!(other.dialog_closed(Closed::Return).unwrap(), None);
     let left = other.dialog_closed(Closed::MainMenu).unwrap();
@@ -291,12 +288,10 @@ fn a_server_s_seat_asks_to_stop_is_given_up_by_the_dialogs_and_its_host_stops_th
     drop(other);
     assert_eq!(blue.gone(), Some(&Gone::HandedOver));
     let told = until(&mut red, link(Linked::Left(1)));
-    assert_eq!(told, [link(Linked::Asked(1)), link(Linked::Left(1))]);
+    assert_eq!(told, [link(Linked::Left(1))]);
     assert_eq!(red.leaving(), None);
-    assert_eq!(red.stop().unwrap(), "the game paused");
     drop(red);
-    assert_eq!(online.gone(), Some(&Gone::Paused));
-    assert!(online.listen().is_err());
+    assert_eq!(online.gone(), None);
 }
 
 /// A hot seat's view of Red on `file`, its hero walked `path` east onto Blue's at the host's 1 ms and

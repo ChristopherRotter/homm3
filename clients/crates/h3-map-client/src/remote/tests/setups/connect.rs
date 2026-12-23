@@ -169,7 +169,7 @@ fn a_way_through_a_setup_ends_with_its_reason() {
     assert_eq!(why, "refused Open: BadName");
     // The host gone while a guest waits.
     let mut other = crate::setup::Link::dial(&address, "ann", &dir.join("ann.txt")).unwrap();
-    other.open_setup(super::super::RULES, "Duel", "Ann");
+    other.open_setup(super::super::RULES, "Duel", "Ann", false);
     while other.view().is_none() {
         other.wait(std::time::Duration::from_millis(50));
     }

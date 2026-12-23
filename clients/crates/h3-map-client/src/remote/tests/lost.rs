@@ -295,7 +295,7 @@ fn a_server_s_goodbye_is_a_loss_or_the_seat_s_end() {
     let news = until(&mut online, |_, news| back(news));
     assert_eq!(news[0], News::Lost("goodbye: Shutdown".to_owned()));
     let ends = [
-        (GoodbyeReason::Paused, Gone::Paused),
+        (GoodbyeReason::Paused, Gone::Closed(GoodbyeReason::Paused)),
         (GoodbyeReason::Replaced, Gone::Replaced),
         (GoodbyeReason::HandedOver, Gone::HandedOver),
         (GoodbyeReason::CommandLimit, Gone::Void),

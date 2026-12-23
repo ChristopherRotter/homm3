@@ -584,7 +584,9 @@ impl Scenario {
         if panel != network.setup.panel {
             network.ask(Ask::Panel(panel), &self.entries);
         }
-        if let Some(duration) = duration.filter(|&d| d != network.setup.duration) {
+        // (A load's is its save's, whatever showed before.)
+        let duration = duration.filter(|&d| d != network.setup.duration && !network.setup.load);
+        if let Some(duration) = duration {
             let ask = Ask::Options(network.setup.difficulty, duration);
             network.ask(ask, &self.entries);
         }

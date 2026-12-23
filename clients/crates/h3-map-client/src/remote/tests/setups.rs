@@ -46,6 +46,18 @@ pub(super) struct Setups {
     pub before_ready: Vec<ServerMessage>,
     /// The next `SetupBegin`'s upload ends without its file (`UploadExpired`).
     pub expires: bool,
+    /// The saves the server keeps (E24 M8, design-m8 §8.63).
+    pub saves: Vec<Kept>,
+}
+
+/// A save the stand-in keeps: its id and key, its own summary, and the map's file its game begins
+/// on again (the server's goes on from the game's journal, which this host does not re-run).
+#[derive(Clone)]
+pub(super) struct Kept {
+    pub id: String,
+    pub key: String,
+    pub summary: setup::MapSummary,
+    pub file: Vec<u8>,
 }
 
 impl Setups {
@@ -99,7 +111,7 @@ pub(super) fn lobby(
             rules,
             name,
             player,
-            ..
+            load,
         } => {
             let open = shared.setups.open();
             let reason = if held.is_some() || shared.seated.contains_key(&n) {
@@ -123,6 +135,7 @@ pub(super) fn lobby(
                 durations: 11,
             };
             let setup = Setup::new((game, name, rules), (1, 10), bounds);
+            let setup = if load { setup.loading() } else { setup };
             shared.setups.games.insert(game, setup);
             shared.setups.held.insert(n, game);
             out.push(reply(n, &ServerMessage::SetupOpened { seq, game }));
@@ -140,6 +153,47 @@ pub(super) fn lobby(
                 heard(shared, (n, game), message, out);
             } else {
                 out.push(refused(Refusal::NoSuchGame));
+            }
+        }
+        ClientMessage::SetupSelectSave {
+            entry,
+            ref save,
+            ref key,
+        } if held.is_some() => {
+            let setup = shared.setups.games.get_mut(&held.unwrap()).unwrap();
+            if let Err(reason) = setup.may_select_save(ConnId(n), entry) {
+                out.push(refused(reason));
+                return None;
+            }
+            let kept = shared.setups.saves.iter();
+            let Some(kept) = { kept }.find(|kept| kept.id == *save && kept.key == *key) else {
+                out.push(refused(Refusal::NoSuchSave));
+                return None;
+            };
+            let raw = h3_map::read(&kept.file, &h3_map::Limits::default()).unwrap();
+            let map = maps::entry(String::new(), &raw, shared.rules);
+            let found = (kept.summary.clone(), setup::heroes(&map.heroes));
+            let mut told = Vec::new();
+            setup.select_save(entry, found, &mut told);
+            out.extend(told.into_iter().map(|o| (o.to.0, o.frame, o.close)));
+        }
+        ClientMessage::SetupLoad {} if held.is_some() => {
+            let game = held.unwrap();
+            let setup = shared.setups.games.get_mut(&game).unwrap();
+            let mut told = Vec::new();
+            let begins = setup.load(ConnId(n), &mut told);
+            out.extend(told.into_iter().map(|o| (o.to.0, o.frame, o.close)));
+            if let Err(reason) = begins {
+                out.push(refused(reason));
+                return None;
+            }
+            let begun = shared.setups.games[&game].begun().unwrap();
+            let kept = shared.setups.saves.iter();
+            let kept = { kept }.find(|kept| kept.summary == begun.summary);
+            // (A save of another version: a file that reads as no map.)
+            let file = kept.unwrap().file.clone();
+            if begin(shared, game, &file, out).is_err() {
+                resume(shared, game, Refusal::SaveUnreadable, out);
             }
         }
         ClientMessage::SetupBegin { seq, size } => {
@@ -243,7 +297,9 @@ fn begin(shared: &mut Shared, game: u32, file: &[u8], out: &mut Out) -> Result<(
     let begun = shared.setups.games[&game].begun()?;
     let rules = shared.rules;
     let raw = h3_map::read(file, &h3_map::Limits::default()).map_err(|_| Refusal::MapUnreadable)?;
-    if setup::summary(&maps::entry(String::new(), &raw, rules)) != begun.summary {
+    // (A save's summary is the server's own.)
+    let shown = setup::summary(&maps::entry(String::new(), &raw, rules));
+    if begun.summary.save.is_none() && shown != begun.summary {
         return Err(Refusal::OtherMap);
     }
     let mut setup = h3_map::import(&raw, rules).map_err(|_| Refusal::MapUnimportable)?;

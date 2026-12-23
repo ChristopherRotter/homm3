@@ -3058,6 +3058,7 @@ pub(crate) mod tests {
     mod level;
     mod opened;
     mod rejoin;
+    mod saves;
     mod screens;
     mod town;
     mod trade;

@@ -72,6 +72,48 @@ fn the_system_options_ask_the_host_for_its_dialog_in_play() {
 }
 
 #[test]
+fn the_key_s_asks_for_save_s_screen_on_any_turn() {
+    // E24 M8, design-m8 §8.63 (`adventure_key_down` 0x4094A3): at the key's down, no button
+    // pressed, no test of the turn.
+    let r = rules(Bugs::Fixed);
+    let mut l = Loop::start(r.clone(), &play(Some(dialogs()))).unwrap();
+    l.run(1, &[Action::Save, Action::Up]).unwrap();
+    assert_eq!((l.dialog_asked(), l.save_asked()), (Some(1), true));
+    assert!(l.state(1).drawn.pressed.is_empty());
+    l.close_dialog(1, None);
+    assert_eq!((l.dialog_asked(), l.save_asked()), (None, false));
+    // Under the system options asked first: they stay what they were.
+    l.command(2, panels::id::SYSTEM).unwrap();
+    l.save(3).unwrap();
+    assert_eq!((l.dialog_asked(), l.save_asked()), (Some(2), false));
+    l.close_dialog(2, None);
+    // It ends a walk, as every key down.
+    assert!(Action::Save.ends_walk());
+    // Nothing without its host; a recording's refused.
+    let mut l = Loop::start(r.clone(), &play(None)).unwrap();
+    l.run(1, &[Action::Save]).unwrap();
+    assert!(l.dialog_asked().is_none() && !l.save_asked());
+    let (start, _, _, _) = choosing("choose-lists");
+    let mut l = Loop::start(r, &start).unwrap();
+    assert_eq!(l.save(1), Err(Unplayable::Command(panels::id::SYSTEM)));
+    // On another player's turn over a server.
+    let mut start = waiting::waiting_start();
+    if let Some(host) = &mut start.host {
+        host.dialogs = true;
+    }
+    let mut l = waiting::waiting(&start);
+    l.run(3, &[Action::Save]).unwrap();
+    assert_eq!((l.dialog_asked(), l.save_asked()), (Some(3), true));
+    // Through the replay.
+    let mut r = Replay::new(rules(Bugs::Fixed), &play(Some(dialogs())), BTreeMap::new()).unwrap();
+    r.give(100, Action::Save);
+    r.at(200).unwrap();
+    assert_eq!((r.dialog_asked(), r.save_asked()), (Some(100), true));
+    r.close_dialog(100, None);
+    assert!(!r.save_asked());
+}
+
+#[test]
 fn without_a_host_that_takes_them_the_system_options_stay_unbuilt() {
     let r = rules(Bugs::Original);
     // A host without the dialogs (the map client's own `play`), a live view without a host:
