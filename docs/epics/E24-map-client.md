@@ -795,7 +795,7 @@ reading of its code. **29 entries, no open question, 10 stubs:**
 21. **The question to assemble a combination after a gain** (a purchase, a pickup, a reward), answered
     yes in a market or before a level-up, is carried out once that window closes; nothing on the
     screen shows the difference. A new game's bonus artifact asks before the map, over the loading screen,
-    a network game's host too (§6.69; his turn's time runs on meanwhile). A beaten
+    a network game's host too (§6.69; his turn's time waits 15 s at most for the answer). A beaten
     hero's artifacts ask nothing (`MCL-STUB-125`; §6.48).
 
 **Tavern, markets**

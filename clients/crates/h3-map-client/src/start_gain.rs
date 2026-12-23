@@ -17,8 +17,9 @@
 //!   0x6030E0: three steps 50 ms apart), then the map's own start. The shell that asks [`asks`] calls
 //!   play over its loading screen as it stands, before its own fade.
 //!
-//! *Provisional* (a server's game's): its clock runs on while the host is asked, as while its map
-//! loads (the original's starts after both); what comes over the connection meanwhile is read.
+//! *Provisional* (a server's game's): the turn's time waits for the host's answer 15 s at most (the
+//! server's `TurnBegun`; the original's starts after it); what comes over the connection meanwhile
+//! is read.
 //!
 //! `h3-map-view start` draws the question alone, for its recordings (`h3map.py start`).
 
@@ -304,7 +305,7 @@ impl Click<'_> {
 /// The question of `whole` asked in the host's `window` and on its `sound`, in `colour`'s colours,
 /// with the window's `options` and the effects' volume `effects` (0 to 9, full without one): its
 /// answer, then the loading screen full and faded out to black; none when the window closed.
-/// `passed` runs at each turn of its loop (a server's game's messages read). What it could not play
+/// `passed` runs at each turn of its loop at the host's clock, ms (a server's game's messages read). What it could not play
 /// goes to `lines`.
 ///
 /// # Errors
@@ -315,7 +316,7 @@ pub(crate) fn ask(
     options: &Windowed,
     (whole, colour): (u32, u8),
     effects: Option<u8>,
-    passed: &mut dyn FnMut() -> Result<(), String>,
+    passed: &mut dyn FnMut(u64) -> Result<(), String>,
     lines: &mut Vec<String>,
 ) -> Result<Option<bool>, String> {
     let mut tables = files::load_tables(&options.map)?;
@@ -350,7 +351,7 @@ pub(crate) fn ask(
     let mut dirty = true;
     window.set_text_input(false);
     let yes = 'asked: loop {
-        passed()?;
+        passed(window.ticks_ns() / 1_000_000)?;
         if options.run.is_some() && window.ticks_ns().saturating_sub(from) >= UNATTENDED_NS {
             lines.push("the start's combination's question: no answer, its No".into());
             break false;

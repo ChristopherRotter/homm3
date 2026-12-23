@@ -5692,7 +5692,10 @@ No state and no hash changed: the golden replays' format lines alone.
   of Legion, that onto his cards, the cards to her, both backpacks at 64: taken, refused, each close after one drop and
   two, the drops undone, the original's close with and without a place, and over the loopback server the turn's time
   and a lost connection with the Statue's successor held.
-- **Not recorded** in the original: read (§6.66). **Sounds:** none.
+- **Recorded** in the original (`h3map.py meeting`, `clients/map/meeting/meeting-hand.toml`: `hand-one`, `-back`, `-two`,
+  `-three`, `-closed`; both backpacks at 64), each twice, the whole screen exact, and what both heroes wear and carry after each: the
+  reading of §6.66 holds. A close with no place for what is held was not recorded: the original loses it (read).
+- **Sounds:** none.
 
 ## 6.69 A network game's host asked of its start's combination (M6 T9, 2026-12-23)
 
@@ -5708,9 +5711,12 @@ No state and no hash changed: the golden replays' format lines alone.
   the original's, whose host builds the game (0x4C03AC). A seat taken again asks nothing.
 - **Its yes** is the engine's `Assemble` in the seat's own turn: before the view where the turn is its, else as the turn comes
   (`Session::begun`).
-- *Provisional:* the server's clock runs on while the host is asked, as while its map loads; the original's starts after both.
-  What comes over the connection meanwhile is read, so the seat stays alive.
+- *Provisional:* the turn's time waits for the seat's screen, but 15 s at most (`TurnBegun`, MCL-Q168 (b)): a host that
+  thinks longer than that over the question pays for it, where the original's time starts after. What comes over the
+  connection meanwhile is read, so the seat stays alive, and the clock is counted from where it is told.
 - The single game and the hot seat read the same fact now; the start is no longer built twice.
 - **Tested:** through a setup on the loopback server (`remote/tests/setups/link/seat.rs`): both players' bonus the
   Ring of Vitality, the host asked and the guest not, each told its own hero's alone, the assembly held until the
-  host's turn and played then. **Sounds:** none.
+  host's turn and played then. *Looked at:* two real windows on `h3-server` (`connect --host`, `--join`, `--bonus
+  artifact`): the question over the loading screen as the single game's, a click on its yes, the Elixir assembled, the turn's
+  whole time left; the guest's window went straight to the map. **Sounds:** none.

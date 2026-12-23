@@ -417,7 +417,7 @@ fn played(
             let effects = kept.settings.map(|s| s.effects);
             let host = (&mut *window, &mut *sound);
             let on = (asked.whole, colour);
-            let mut passed = || Ok(());
+            let mut passed = |_| Ok(());
             let answer = start_gain::ask(host, &options, on, effects, &mut passed, &mut lines);
             if running {
                 kept.release(window.ticks_ns() / 1_000_000);
@@ -2821,10 +2821,20 @@ pub(crate) fn online_viewed(
         let effects = kept.settings.map(|s| s.effects);
         let host = (&mut *window, &mut *sound);
         let on = (asked.whole, colour);
+        // The seat's clock counted from where it is told meanwhile, not from the view's opening.
+        let mut told = kept.clocked;
         let answer = {
-            let mut passed = || online.listen();
+            let mut passed = |now| {
+                online.listen()?;
+                let clocked = online.seat(player).map_or(0, hot_seat::Seat::clocked);
+                if clocked != told.0 {
+                    told = (clocked, now);
+                }
+                Ok(())
+            };
             start_gain::ask(host, options, on, effects, &mut passed, &mut lines)
         };
+        kept.clocked = told;
         start_gain::remember(online, player, asked.whole);
         if start_gain::answered(answer, asked, &mut kept.assembled, &mut lines) {
             return Ok((lines, ok, End::Quit));

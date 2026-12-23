@@ -2833,6 +2833,9 @@ M6's last two known differences that were its own (the user's yes of 2026-12-23,
   computer players and `h3-sim`'s encodings.
 - **Found:** two artifacts one hero wears always change places, so the hand never holds one in a network game's trade
   or with an ally's hero; the message of what is held there needed nothing (built, then taken out again).
-- **Left:** the server's clock runs on while its host is asked (§6.69, *provisional*).
+- **Recorded:** the hand's five cases with both backpacks full, exact twice (`meeting-hand.toml`; §6.68).
+- **Measured:** a fact in each player's state cost a fork 2 to 3 % at first; it lies in the block the forks share now, and
+  a fork costs what it did. `legal-trades-36` re-baselined (+0.92 % on `master`: a management command may hold a list).
+- **Left:** the turn's time waits 15 s at most for the host's answer (§6.69, *provisional*).
 - **Sounds:** none of their own.
 

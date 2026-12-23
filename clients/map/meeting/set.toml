@@ -860,6 +860,7 @@ situation = "meeting-hand"
 step = "right"
 inputs = ["click:70,315", "click:502,315"]
 pointer = "keep"
+differing = 0
 why = "The clover dropped on the Statue of Legion with both backpacks full (E24 M6 T9): the Statue on the cursor, its locks gone, the visitor's second misc position lit though the cards there have no other place."
 
 [[screen]]
@@ -868,6 +869,7 @@ situation = "meeting-hand"
 step = "right"
 inputs = ["click:70,315", "click:502,315", "click:502,315"]
 pointer = "keep"
+differing = 0
 why = "The Statue dropped on the clover again: the clover on the cursor."
 
 [[screen]]
@@ -876,6 +878,7 @@ situation = "meeting-hand"
 step = "right"
 inputs = ["click:70,315", "click:502,315", "click:86,365"]
 pointer = "keep"
+differing = 0
 why = "The Statue dropped on the cards: the cards on the cursor."
 
 [[screen]]
@@ -883,6 +886,7 @@ id = "hand-three"
 situation = "meeting-hand"
 step = "right"
 inputs = ["click:70,315", "click:502,315", "click:86,365", "click:518,365"]
+differing = 0
 why = "The cards dropped beside the clover: nothing on the cursor, the three changed places."
 
 [[screen]]
@@ -892,6 +896,7 @@ hero = 1
 step = "left"
 closed = true
 inputs = ["click:502,315", "click:70,315", "click:518,365", "key:enter"]
+differing = 0
 why = "The Cleric the visitor, on the left with the Statue: the clover onto it, that onto the cards, OK with the cards held: the visitor's, in her first position that takes them."
 
 [[screen]]
