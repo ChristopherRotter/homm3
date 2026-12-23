@@ -4513,3 +4513,51 @@ or recorded (no network game under Wine: TRAPS).
   a purchase and a sale take in one's own turn send nothing; dropped by a kept message) and
   `the_merchants_not_told_open_no_window_on_another_players_turn`.
 - **Sounds:** the market window's own (§7.75); nothing more.
+
+### 7.102 The press's volume and the terrain's track at a walk's end (M7 T9, items 1 and 7, 2026-12-23)
+
+Two known differences of §7.63 built as the original's; both read in the executable, nothing
+recorded (the recordings hold a sample's length and time, neither its volume nor the music).
+
+- **The press's volume, read:** a sample's own volume is its WAV object's +0x2C, which `play_sample`
+  0x59A210 gives Miles through the setting (`sound_volume`). The file loads at 127
+  (`wav_object_load` 0x55C48A, 0x55C6DC). Four kinds of site write it afterwards: `button_press`
+  (0x45688F) and the two option dialogs' boxes (0x5B36C7, 0x46FDE7), all on `button_sample`, 0x40;
+  the battle's stacks (0x43DCEB, 0x40); the map's ambient loops (0x418D34, by distance). So of all
+  the map and its dialogs play once **only the press has one**: `buildtwn`, `nwherolv`, the
+  Transformer's death sounds (`transformer_convert` loads and plays them as they are), the chat's,
+  the visits' and the pickups' sound at 127, as ours did.
+- **Built:** `h3_ui::press::VOLUME` (64) and `volume(name)`; `h3_map_view::sound::Cue::Effect` carries
+  `name` and `volume`, `Cue::effect(name)` with the name's own (a dialog tells its samples by name:
+  `Dialog::sounds` as it was), the panels' and boxes' press (`Sound::press`) always at 64;
+  `audio::Player` plays it through the setting as the loops' (64 at 9, 38 at 5). A report's and a
+  cue file's line stays `<ms> effect <name>`.
+- **The terrain's track, read again** (`hero_move_loop` 0x4080D2 to 0x408153; one path, no jump past
+  it once the walk began): the walk's end, `visit_and_update` 0x4080E9 of the object the last step
+  gave, the mouse, then `music_track_play` of +0x58's track. The visit is a call that returns when
+  all of it is over: `town_visit`'s town screen, a dialog or a box of its own loop, a battle and the
+  map's return from it. So **the request follows every visit**, whatever it opens. A key's step
+  (`adventure_key_down`) has it the other way: 0x40908D, then the visit at 0x4090A9; only what
+  `hero_move_step` runs itself comes before it: an event (`event_fire`, 0x481741) and a monster's
+  zone (`after_step_guard_check`, 0x48169D). Space's visit (0x408E65) asks nothing.
+- **What it changes to the ear:** only where another track than the terrain's plays over the map: a
+  town's after its screen (§7.63). A click's walk to a chest, a shrine, a monster, a dwelling then
+  keeps the town's track under the visit's boxes and windows and up to its battle; the terrain's
+  comes as the last closes. A key's visit from beside asked after it in ours: now before.
+- **Built:** `timeline.rs`: `Due` (the request still to come: after a visit, after its battle),
+  `Loop::before_visit` (a key's step asks, a click's walk owes it), `Loop::walk_end_music` at every
+  end of a visit (nothing visited, the last box or window closed, a town screen's close, a
+  dissolve, the level-ups, the return from a battle, a lost hero's next choice, a landing), which
+  E24 M5 T6a's `music_again` did after a battle alone.
+- **T8c's case holds** (§7.64): a walked-in town asks where its screen closes, as before (the visit's
+  end), and `Cue::Again` still goes through the original's drop (`audio::repeated`): a close within
+  the map's track's fade leaves the town's playing.
+- **The ledger:** 0x40872B is no walk's end but `shipyard_use_case`'s (a Shipyard used from the map):
+  `MCL-STUB-135`, not built.
+- **Tests:** `h3-ui` `the_press_alone_has_a_volume_of_its_own`; `sound/tests.rs`
+  `a_buttons_press_and_its_sound`; `audio.rs` `the_volumes_follow_the_settings`;
+  `timeline/tests/walk_music.rs` (a click's walk with boxes, told again, from beside, a battle, no
+  step paid; a key's step before its visit, after an event and a zone's offer; a boat boarded and
+  left); T8b's and T8c's as they were.
+- **Sounds:** `button_press` 0x4568B8 (its volume), `hero_move_loop` 0x408153, `adventure_key_down`
+  0x40908D; no new sample.
