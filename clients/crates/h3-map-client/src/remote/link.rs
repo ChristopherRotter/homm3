@@ -43,9 +43,6 @@ pub(super) const UNATTENDED: Duration = Duration::from_secs(300);
 pub enum Gone {
     /// The seat's colour is the computer's: resigned, or away beyond the server's grace.
     HandedOver,
-    /// The game paused: a join resumes it, so none is made unasked (it would undo the host's
-    /// pause).
-    Paused,
     /// Another connection took the seat, with its token or as its account.
     Replaced,
     /// The game is void: the server's limit of commands reached without an end.
@@ -70,7 +67,6 @@ impl Gone {
             | GoodbyeReason::TooSlow
             | GoodbyeReason::Left => None,
             GoodbyeReason::HandedOver => Some(Self::HandedOver),
-            GoodbyeReason::Paused => Some(Self::Paused),
             GoodbyeReason::Replaced => Some(Self::Replaced),
             GoodbyeReason::CommandLimit => Some(Self::Void),
             reason => Some(Self::Closed(reason)),
@@ -104,7 +100,7 @@ impl Failed {
 
     /// The server's refusal `reason` in the dial.
     pub(super) fn refused(reason: Refusal) -> Self {
-        Self::of(Gone::refused(reason), format!("refused: {reason:?}"))
+        Self::of(Gone::refused(reason), super::refused(reason))
     }
 
     /// The server is not the one it was, or what it sent does not read.
@@ -300,6 +296,7 @@ impl Remote {
         });
         self.pace.borrow_mut().clear();
         self.ping.set(None);
+        self.save_lost();
     }
 
     /// The seat gone for good (`gone`, in the words `why`), its connection given up.

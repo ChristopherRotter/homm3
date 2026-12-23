@@ -643,6 +643,12 @@ struct Drawer {
 }
 
 impl Drawer {
+    /// This machine's saves listed now, over the maps of `install`.
+    fn saves(&self, install: &Path) -> crate::saves::Listing {
+        let own = crate::saves::Which::Own;
+        crate::saves::listing(&self.games, install, &self.rules, &self.broken, own)
+    }
+
     /// The layout (`clients/layouts/shell.toml`) and its assets from `install`'s archives, read
     /// by their tables in one batch (CLT-Q2); High Scores' tables the scores file's (its path
     /// and text, `scores`: the window's, its text none while there is no file) over the defaults
@@ -1366,7 +1372,8 @@ fn menus(
     // zone's present offset (the window's read again at each opening, the review's B2).
     let offset = h3_sdl::local_offset().unwrap_or(0);
     let saves = games.map_or_else(Vec::new, |games| {
-        let listing = crate::saves::listing(games, install, &rules, &broken);
+        let own = crate::saves::Which::Own;
+        let listing = crate::saves::listing(games, install, &rules, &broken, own);
         tell_unread(&listing.unread);
         listing.entries
     });
@@ -2306,6 +2313,8 @@ fn replayed_play(
         offset: h3_sdl::local_offset().unwrap_or(0),
         table: (shell_game.bonuses, shell_game.handicaps),
         kept: String::from(r.kept_save()),
+        automatic: None,
+        confirmed: None,
     });
     let start = crate::replay_play::Start {
         time: r.time(),
@@ -2329,12 +2338,7 @@ fn replayed_play(
     });
     // The run's saves' folder listed again (E27 M5 T7, B6: Save in play may have written one),
     // with the times the recipe gave (the load mode's at play's start, then play's `games-time`).
-    let listing = crate::saves::listing(
-        &drawer.games,
-        &options.install,
-        &drawer.rules,
-        &drawer.broken,
-    );
+    let listing = drawer.saves(&options.install);
     tell_unread(&listing.unread);
     let mut saves = listing.entries;
     if let Some(times) = dialogs.times() {
@@ -2922,8 +2926,7 @@ fn in_window(
             ) = shell.screen()
             {
                 let install = options.install.as_path();
-                let listing =
-                    crate::saves::listing(&drawer.games, install, &drawer.rules, &drawer.broken);
+                let listing = drawer.saves(install);
                 // What the listing could not read told once a listing (E27 M4 T6, the review's
                 // B5 and B7), the zone's present offset read anew (B2).
                 tell_unread(&listing.unread);
@@ -2933,12 +2936,19 @@ fn in_window(
             // A network game's scenario screen (E24 M8 T7d) over the game the dialog entered; the
             // connection closed with it (Back, its end), but for the seat of a game begun.
             room = None;
-            let setup = shell.screen() == Screen::Scenario(Game::New, ScenarioKind::Network);
+            let setup = matches!(shell.screen(), Screen::Scenario(_, ScenarioKind::Network));
             let hovers = previous.as_ref().map(Front::hovers).unwrap_or_default();
             front = menus.front(shell.screen(), previous.take(), pointer.unwrap_or(PARK));
             if setup {
                 room = network.take_entered().map(Room::new);
-                let mut opened = room.as_ref().and_then(|r| r.open(&menus.scenario, hovers));
+                // A load's list: this player's saves of the server (E24 M8, design-m8 §8.63).
+                if let Some(room) = room.as_mut().filter(|room| room.loads()) {
+                    let entries = room.list_saves(&drawer.games, &pins);
+                    menus.load.set_entries(entries);
+                    menus.load.set_offset(h3_sdl::local_offset().unwrap_or(0));
+                }
+                let screens = (&menus.scenario, &menus.load);
+                let mut opened = room.as_ref().and_then(|r| r.open(screens, hovers));
                 if let (Some(screen), Some(wait)) = (&mut opened, drawer.wait(win.ticks_ns())) {
                     screen.set_wait(wait);
                 }
@@ -3693,6 +3703,8 @@ fn hosted(
         offset: h3_sdl::local_offset().unwrap_or(0),
         table: handed.table(),
         kept: kept.clone(),
+        automatic: None,
+        confirmed: None,
     });
     let end = match handed {
         Handed::Game(game) => {

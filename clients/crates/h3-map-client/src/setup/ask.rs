@@ -67,7 +67,7 @@ pub enum Request {
     Panel(u8),
     /// A chat line.
     Say,
-    /// The host's Begin, its map's upload too.
+    /// The host's Begin, its map's upload too, or a load's Load.
     Begin,
 }
 
@@ -103,7 +103,9 @@ impl Asked {
     fn shown(&self, before: Option<&SetupView>, state: &SetupView) -> bool {
         let afresh = matches!(
             self.message,
-            ClientMessage::SetupMaps { from: 0, .. } | ClientMessage::SetupSelect { .. }
+            ClientMessage::SetupMaps { from: 0, .. }
+                | ClientMessage::SetupSelect { .. }
+                | ClientMessage::SetupSelectSave { .. }
         );
         self.holds(state) && (afresh || before.is_none_or(|before| !self.holds(before)))
     }
@@ -122,6 +124,8 @@ impl Asked {
             },
             Request::Select(entry) => match self.message {
                 ClientMessage::SetupSelect { .. } => state.selection == entry && unpicked(),
+                // (A save's records are its own.)
+                ClientMessage::SetupSelectSave { .. } => state.selection == entry,
                 _ => true,
             },
             Request::Colours(colours) => {
@@ -170,7 +174,9 @@ const fn may_be(request: Request, reason: Refusal) -> bool {
     match reason {
         Refusal::BadLine | Refusal::TooManyLines => matches!(request, Say),
         Refusal::NotYourRecord => matches!(request, Set { .. }),
-        Refusal::NoSuchRules => matches!(request, Open),
+        Refusal::NoSuchRules | Refusal::SavesOff => matches!(request, Open),
+        // A load's: the save its host selects, or loads.
+        Refusal::NoSuchSave | Refusal::SaveUnreadable => matches!(request, Select(_) | Begin),
         Refusal::SetupFull => matches!(request, Join(_)),
         Refusal::BadName | Refusal::AlreadyJoined | Refusal::NotLoggedIn => {
             matches!(request, Open | Join(_))
@@ -250,7 +256,10 @@ impl Outbox {
     pub fn open(&self) -> impl Iterator<Item = Request> {
         let shows = |a: &&Asked| match (&a.request, &a.message) {
             (Request::Maps, ClientMessage::SetupMaps { from, .. }) => *from == 0,
-            (Request::Select(_), message) => matches!(message, ClientMessage::SetupSelect { .. }),
+            (Request::Select(_), message) => matches!(
+                message,
+                ClientMessage::SetupSelect { .. } | ClientMessage::SetupSelectSave { .. }
+            ),
             (request, _) => a.stated() || *request == Request::Begin,
         };
         let all = self.sent.iter().chain(&self.waiting);
@@ -368,7 +377,10 @@ impl Outbox {
         let mut took = None;
         let again = |a: &Asked| {
             a.request == asked.request
-                && !matches!(a.message, ClientMessage::SetupSelect { .. })
+                && !matches!(
+                    a.message,
+                    ClientMessage::SetupSelect { .. } | ClientMessage::SetupSelectSave { .. }
+                )
                 && !matches!(a.message, ClientMessage::SetupMaps { from: 0, .. })
         };
         if matches!(asked.request, Request::Maps | Request::Select(_)) {

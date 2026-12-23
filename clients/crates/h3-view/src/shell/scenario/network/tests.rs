@@ -52,6 +52,7 @@ pub(crate) fn chat_texts(bugs: Bugs) -> ChatTexts {
         lost: Some(boxed("Lost")),
         late: Some(boxed("Late")),
         refused: Some(boxed("Refused")),
+        unloaded: ["Gone", "Unreadable"].map(|text| Some(boxed(text))),
     }
 }
 

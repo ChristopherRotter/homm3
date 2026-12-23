@@ -13,6 +13,8 @@
 //! - **A guest** asks the lobby's list until the setup it names is there ([`PATIENCE`] at most),
 //!   joins and waits. A host that leaves hands the setup on (MCL-Q114 (a)); a guest here has no map
 //!   to host with, so its session ends.
+//!   It joins a load's lobby as any (design-m8 §8.63), its own choices refused there; a load is
+//!   hosted from the shell alone.
 //! - **Each** sets its own record (`--town`, `--hero`, `--bonus`) once its slot holds a colour,
 //!   again at another (which takes its town and hero back to Random), and says its lines (`--say`) once another slot is held. A refused choice is reported and the setup
 //!   goes on; a refused opening, joining, list, selection or file ends the session.
@@ -341,6 +343,7 @@ impl Entrant<'_> {
             Event::Welcomed(welcome) => lines.extend(welcome),
             Event::Listed
             | Event::List(_)
+            | Event::Entry(_)
             | Event::Heroes
             | Event::Pinged(_)
             | Event::Seated { .. } => {}
@@ -461,7 +464,8 @@ impl Entrant<'_> {
                 let first = || lobby.rules.first().map(|rules| rules.id.clone());
                 let rules = hosting.rules.clone().or_else(first);
                 let rules = rules.ok_or("the server takes no host's map")?;
-                self.link.open_setup(&rules, &hosting.name, self.name);
+                self.link
+                    .open_setup(&rules, &hosting.name, self.name, false);
                 self.asked = true;
             }
             Way::Join(wanted) => {

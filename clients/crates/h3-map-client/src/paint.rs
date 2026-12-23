@@ -3116,19 +3116,6 @@ impl<'a> Painter<'a> {
         self.told(told)
     }
 
-    /// The host's question `text` in a box of an OK and a Cancel (style 2) framed in the viewer's
-    /// colours (E24 M8 T8b: Save's in a server's game).
-    ///
-    /// # Errors
-    /// The box's fonts are not decoded.
-    pub(crate) fn question_box(&mut self, text: &str) -> Result<Arc<MessageBox>, String> {
-        let told = Told {
-            text: text.to_owned(),
-            pictures: Vec::new(),
-        };
-        self.told_in(&told, Style::OkCancel)
-    }
-
     /// The name of the player of the colour `colour` in a box (E24 M8 T8b): a hot seat's typed
     /// one, else the colour's own.
     pub(crate) fn named(&self, colour: u8) -> String {

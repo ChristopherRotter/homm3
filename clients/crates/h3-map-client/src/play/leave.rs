@@ -7,13 +7,15 @@
 
 use h3_map_view::clock::Linked;
 use h3_map_view::ending::Fact;
+use h3_protocol::wire::Refusal;
 use h3_protocol::wire::game::GameReject;
 
 use super::{Hosting, Viewed, humans};
 use crate::host::Host as GameHost;
 use crate::hot_seat::Seats;
 use crate::leaving::Leaving;
-use crate::remote::{Pausing, Presence};
+use crate::remote::Presence;
+use crate::saved::{NotSaved, SaveTold};
 
 impl<H: GameHost> Viewed<'_, H>
 where
@@ -125,27 +127,48 @@ where
         }
     }
 
-    /// The game stopped for another day as Save's question was answered (MCL-Q148 (b)): the
-    /// host's pause, which every seat is told goodbye by (the seat gone then), another seat's an
-    /// ask of the host, told every player. What happened.
-    ///
-    /// # Errors
-    /// The session's, the connection not merely lost.
-    pub(super) fn stops(&mut self) -> Result<String, String> {
-        if self.hot.down() {
-            return Ok(super::link::AWAY.to_owned());
+    /// What the server told of the viewer's saves since the last look (E24 M8, design-m8 §8.63): each
+    /// kept in its player's file, a file's former save dropped on the server; the automatic ones of a
+    /// player who set Autosave off kept no file (`next_player_turn` 0x4C70B1's test). For the one
+    /// asked its box's text, or the key of the words for why there is none.
+    pub(super) fn saves_told(&mut self) -> Option<Result<String, &'static str>> {
+        let mut said = None;
+        for told in self.hot.saves() {
+            let (seq, kept) = match told {
+                SaveTold::Made(seq, kept) => (seq, kept),
+                SaveTold::Refused(why) => {
+                    self.kept.notes.push(format!("not saved: {why:?}"));
+                    said = Some(Err(why.key()));
+                    continue;
+                }
+            };
+            let Some(dialogs) = self.dialogs.as_deref_mut() else {
+                continue;
+            };
+            match dialogs.keep(&kept, seq.is_some()) {
+                Ok(written) => {
+                    if let Some((save, key)) = &written.dropped {
+                        self.hot.drop_save((save, key));
+                    }
+                    if seq.is_some() {
+                        said = written.text.map(Ok);
+                    }
+                }
+                Err(why) => {
+                    self.kept.notes.push(format!("the save's file: {why}"));
+                    if seq.is_some() {
+                        // (Nobody would have its key.)
+                        self.hot.drop_save((&kept.save, &kept.key));
+                        said = Some(Err(NotSaved::Refused(Refusal::SaveFailed).key()));
+                    }
+                }
+            }
         }
-        match self.hot.pause() {
-            Ok(Pausing::Paused) => Ok("the game paused".to_owned()),
-            Ok(Pausing::Asked) => Ok("asked its host".to_owned()),
-            Ok(Pausing::Refused(code)) => Ok(format!("refused: {code:?}")),
-            Err(_) if self.hot.down() => Ok(super::link::AWAY.to_owned()),
-            Err(why) => Err(why),
-        }
+        said
     }
 
-    /// The other players' seats away and held again since the last look, over a server, those who
-    /// asked its host to stop, those handed over (resigned, or away beyond their grace), and the
+    /// The other players' seats away and held again since the last look, over a server, those handed
+    /// over (resigned, or away beyond their grace), and the
     /// host's role come to the viewer (`network_message`'s 1015: the new host's machine alone tells
     /// it): a line each for the chat, in a battle for its log, in this order; the report's too.
     pub(super) fn leavings(&mut self) {
@@ -168,21 +191,14 @@ where
             };
             self.kept.link.extend(line);
         }
-        self.asked_and_left();
+        self.left();
         if hosts {
             self.kept.link.push(Linked::Hosts);
         }
     }
 
-    /// Those who asked the host to stop, and those handed over ([`Self::leavings`]).
-    fn asked_and_left(&mut self) {
-        let now = self.told_now();
-        let asks = self.hot.asks_since(self.player, self.kept.asked.min(now));
-        self.kept.asked = now;
-        let asks: Vec<Linked> = (asks.into_iter())
-            .filter_map(|p| self.colour_of(p).map(Linked::Asked))
-            .collect();
-        self.kept.link.extend(asks);
+    /// Those handed over ([`Self::leavings`]).
+    fn left(&mut self) {
         let mut now = humans(self.hot, self.player);
         if now.is_empty() {
             return;

@@ -633,6 +633,8 @@ fn save_s_screen_writes_the_game_and_tells_it_over_the_map() {
             offset: 0,
             table,
             kept: String::from(h3_view::shell::scenario::KEPT_SAVE),
+            automatic: None,
+            confirmed: None,
         });
         let mut dialog = in_play.save(&game, 1, 0).unwrap();
         assert!(dialog.changed() && !dialog.boxed() && !dialog.hides_cursor());
@@ -731,6 +733,8 @@ fn a_save_that_cannot_be_written_closes_the_screen_with_no_box() {
             offset: 0,
             table: ([Bonus::Random; 8], [0; 8]),
             kept: String::from("x.GM1"),
+            automatic: None,
+            confirmed: None,
         });
         let mut dialog = in_play.save(&game, 1, 0).unwrap();
         tap(dialog.as_mut(), Key::Return);
@@ -766,6 +770,8 @@ fn a_save_that_cannot_be_written_closes_the_screen_with_no_box() {
         offset: 0,
         table: ([Bonus::Random; 8], [0; 8]),
         kept: format!("{}.GM1", escape.display()),
+        automatic: None,
+        confirmed: None,
     });
     let mut dialog = in_play.save(&game, 1, 0).unwrap();
     tap(dialog.as_mut(), Key::Return);
@@ -831,6 +837,8 @@ fn a_save_named_as_a_listed_one_in_another_case_writes_over_its_file() {
         offset: 0,
         table: ([Bonus::Random; 8], [0; 8]),
         kept: file.clone(),
+        automatic: None,
+        confirmed: None,
     });
     let mut dialog = in_play.save(&game, 1, 0).unwrap();
     tap(dialog.as_mut(), Key::Return);
@@ -923,6 +931,8 @@ fn a_save_that_finds_no_room_stays_under_its_box_with_the_kept_save() {
         offset: 0,
         table: ([Bonus::Random; 8], [0; 8]),
         kept: String::from(h3_view::shell::scenario::KEPT_SAVE),
+        automatic: None,
+        confirmed: None,
     });
     in_play.write = |_, _| Err(std::io::Error::from(std::io::ErrorKind::StorageFull));
     let mut dialog = in_play.save(&game, 1, 0).unwrap();

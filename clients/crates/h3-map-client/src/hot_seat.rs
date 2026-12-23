@@ -1566,24 +1566,6 @@ impl<H: Host> Seats<H> {
             .collect()
     }
 
-    /// The players who asked the host to stop for another day (`GamePauseAsked`), as `player` was
-    /// told in its messages numbered past `after` (E24 M8 T8b).
-    #[must_use]
-    pub fn asks_since(&self, player: PlayerId, after: u32) -> Vec<PlayerId> {
-        let told = self.told.get(player.index()).map_or(&[][..], Vec::as_slice);
-        // The newest first: few came since the last look.
-        let new = told.iter().rev();
-        let new = new.take_while(|m| number(m).is_none_or(|n| n > after));
-        let mut asks: Vec<PlayerId> = new
-            .filter_map(|m| match m {
-                ServerMessage::GamePauseAsked { player, .. } => Some(PlayerId::new(*player)),
-                _ => None,
-            })
-            .collect();
-        asks.reverse();
-        asks
-    }
-
     /// `player`'s record so far (E24 M8 T1b: its header and its frames as delivered, as
     /// `GameSession::record` writes it: the header line, then one line per message), none for a
     /// player outside the game.

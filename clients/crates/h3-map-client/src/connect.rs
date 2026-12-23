@@ -55,6 +55,7 @@ use h3_battle_client::assets;
 use h3_battle_client::folder;
 use h3_battle_client::writes;
 use h3_contracts::PlayerId;
+use h3_protocol::wire::Refusal;
 use h3_protocol::wire::game::GameCommand;
 use h3_render::Bugs;
 use h3_view::remote::Content;
@@ -655,6 +656,13 @@ fn taken(
     };
     let remote = match (Remote::join(&dial, lines), &kept) {
         // A token kept of a game this server does not hold any more: taken as a new seat.
+        // Its game stopped: it goes on from a save alone (E24 M8, design-m8 §8.63).
+        (Err(why), Some(_)) if *why == remote::refused(Refusal::GameStopped) => {
+            if let Game::Join(game) = &options.game {
+                seats.forget(&options.address, *game, options.player)?;
+            }
+            return Err(why.clone());
+        }
         (Err(why), Some(_)) if why.starts_with("refused:") => {
             lines.push(format!("the seat's token kept takes nothing: {why}"));
             if let Game::Join(game) = &options.game {

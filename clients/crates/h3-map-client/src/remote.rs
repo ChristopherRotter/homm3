@@ -75,7 +75,7 @@ use h3_protocol::wire::game::{
     GameAnswer, GameCommand, GameEvent, GameManifest, GameQuery, GameReject, HostRules,
     MapGameInfo, MapOffer, OfferClock,
 };
-use h3_protocol::wire::{ClientMessage, OptionValue, ServerMessage, is_line};
+use h3_protocol::wire::{ClientMessage, OptionValue, Refusal, ServerMessage, is_line};
 use h3_view::remote::{Client, Content, Note, Pace};
 
 use crate::host::{Auto, AutoPlayed, Host, Told};
@@ -84,10 +84,10 @@ use crate::hot_seat::{Seat, Seats, number, question_of};
 mod leave;
 mod link;
 mod presence;
+mod saves;
 #[cfg(test)]
 pub(crate) mod tests;
 
-pub use leave::Pausing;
 pub use link::{Anew, Gone, News};
 use link::{Failed, IN_PLACE, Link, Unanswered};
 pub use presence::Presence;
@@ -174,6 +174,10 @@ pub struct Remote {
     player: PlayerId,
     token: Option<String>,
     manifest: GameManifest,
+    /// The players' names by index, an unknown or a computer's empty, and whether the server keeps
+    /// saves of the game (`GameJoined`; E24 M8, v167).
+    names: Vec<String>,
+    keeps_saves: bool,
     /// How the game is timed as the lobby listed it at the last dial (E24 M8 T5c1); none: not
     /// listed.
     clock: Cell<Option<OfferClock>>,
@@ -201,6 +205,8 @@ pub struct Remote {
     /// What the server told of the others' seats and not taken yet ([`Remote::presence`]; E24 M8
     /// T8b), and the player it told last hosts the game.
     presence: RefCell<Vec<Presence>>,
+    /// The seat's saves asked and told ([`Remote::save`]; E24 M8, design-m8 §8.63).
+    saves: RefCell<saves::Saves>,
     hosted_by: Cell<Option<PlayerId>>,
     /// The chat's ping sent last and not answered yet (E24 M8 T5b2c4b, MCL-Q106 (b)): its nonce
     /// and when it went; the round trips come and not taken yet ([`Remote::pinged`]), ms.
@@ -319,6 +325,8 @@ impl Remote {
             player: PlayerId::new(joined.player),
             token: joined.token,
             manifest: joined.manifest,
+            names: joined.names,
+            keeps_saves: joined.saves,
             clock: Cell::new(joined.clock),
             seq: Cell::new(joined.last.unwrap_or(0)),
             told: RefCell::new(VecDeque::new()),
@@ -328,6 +336,7 @@ impl Remote {
             answered: RefCell::new(Vec::new()),
             heard: RefCell::new(Vec::new()),
             presence: RefCell::new(Vec::new()),
+            saves: RefCell::new(saves::Saves::default()),
             hosted_by: Cell::new(None),
             ping: Cell::new(None),
             pings: Cell::new(0),
@@ -563,6 +572,19 @@ impl Remote {
         self.player
     }
 
+    /// The players' names as the game's server knows them, by index: empty for a computer's colour,
+    /// and where it knows none.
+    #[must_use]
+    pub fn names(&self) -> &[String] {
+        &self.names
+    }
+
+    /// Whether the game may be saved ([`Remote::save`]): its rules' word.
+    #[must_use]
+    pub const fn keeps_saves(&self) -> bool {
+        self.keeps_saves
+    }
+
     /// The seat's token, which re-takes it after a drop (none for an account's).
     #[must_use]
     pub fn token(&self) -> Option<&str> {
@@ -772,6 +794,9 @@ impl Remote {
     /// # Errors
     /// The server refused something this seat asked.
     fn tell(&self, message: ServerMessage, told: &mut Vec<Told>) -> Result<(), String> {
+        if self.save_told(&message) {
+            return Ok(());
+        }
         match message {
             m if number(&m).is_some() => {
                 if self.afresh.take() {
@@ -782,7 +807,7 @@ impl Remote {
                 told.push(Told::Frame(self.player, m));
             }
             ServerMessage::Refused { reason } => {
-                let why = format!("refused: {reason:?}");
+                let why = refused(reason);
                 (self.gone).get_or_init(|| (Gone::Refused(reason), why.clone()));
                 return Err(why);
             }
@@ -1196,6 +1221,12 @@ impl Host for Remote {
     }
 }
 
+/// The words of a server's refusal for `reason` in a report, and the error of a join it refused.
+#[must_use]
+pub fn refused(reason: Refusal) -> String {
+    format!("refused: {reason:?}")
+}
+
 /// What a join gave the seat (`GameJoined`), and its game's clock as the lobby listed it.
 #[derive(Debug)]
 pub(crate) struct Joined {
@@ -1205,6 +1236,9 @@ pub(crate) struct Joined {
     pub(crate) manifest: GameManifest,
     pub(crate) last: Option<u32>,
     pub(crate) clock: Option<OfferClock>,
+    /// The players' names, by index, and whether the game may be saved (v167).
+    pub(crate) names: Vec<String>,
+    pub(crate) saves: bool,
 }
 
 /// A dial until the server's welcome held (E24 M8 T4a; apart since T7b3, the setup's link dials so
@@ -1330,6 +1364,8 @@ fn open(dial: &Dial<'_>, lines: &mut Vec<String>) -> Result<(Connection, Joined)
                 token,
                 manifest,
                 last,
+                names,
+                saves,
                 ..
             } => {
                 if player != dial.player {
@@ -1346,6 +1382,8 @@ fn open(dial: &Dial<'_>, lines: &mut Vec<String>) -> Result<(Connection, Joined)
                     manifest,
                     last,
                     clock,
+                    names,
+                    saves,
                 };
                 return Ok((connection, joined));
             }

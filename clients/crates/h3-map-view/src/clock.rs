@@ -78,17 +78,20 @@ pub const KEYS: [&str; 6] = [
 
 /// The map client's own keys the clock shows (`clients/text/map/keys.toml`): a battle's chess
 /// clock's run-out (E24 M8 T6b2, [`Said::Out`]); the server's connection lost and back (E24 M8
-/// T8a, [`link_text`]); since E24 M8 T8b a server's game stopped for another day, why its seat is
-/// gone (the host's boxes), and another seat away and back.
-pub const OWN_KEYS: [&str; 14] = [
+/// T8a, [`link_text`]); since E24 M8 T8b why its seat is gone (the host's boxes), and another seat
+/// away and back; why a server's game was not saved (design-m8 §8.63).
+pub const OWN_KEYS: [&str; 17] = [
     "map.clock.battle-expired",
     "map.link.lost",
     "map.link.back",
-    "map.save.host",
-    "map.save.asked",
+    "map.save.off",
+    "map.save.name",
+    "map.save.full",
+    "map.save.failed",
+    "map.save.lost",
     "map.gone.held",
     "map.gone.handed",
-    "map.gone.paused",
+    "map.gone.stopped",
     "map.gone.replaced",
     "map.gone.void",
     "map.gone.over",
@@ -108,9 +111,6 @@ pub enum Linked {
     /// Another player left the game, its colour (given) the computer's from then (E24 M8 T8b:
     /// `chat_message_leave` 0x553B60 at a player's leaving).
     Left(u8),
-    /// The colour's player asks the server's host to stop for another day (E24 M8 T8b, MCL-Q148
-    /// (b): the client's own; the original's players each save by themselves).
-    Asked(u8),
     /// The viewer cannot leave now: another player's level-up holds the server's game (E24 M8 T8b,
     /// the client's own).
     Held,
@@ -140,7 +140,6 @@ pub fn link_text(texts: &Catalogue, linked: Linked, name: &dyn Fn(u8) -> String)
         Linked::Lost => texts.text("map.link.lost", &Args::new()),
         Linked::Back => texts.text("map.link.back", &Args::new()),
         Linked::Left(c) => named("map.chat.left", c),
-        Linked::Asked(c) => named("map.save.asked", c),
         Linked::Held => texts.text("map.gone.held", &Args::new()),
         Linked::Away {
             colour,

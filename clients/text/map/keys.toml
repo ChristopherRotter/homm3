@@ -86,19 +86,28 @@ id = "map.link.lost"
 [[key]]
 id = "map.link.back"
 
-# A server's game stopped for another day in place of Save (E24 M8 T8b, design-m8 §8.50, MCL-Q148 (b),
-# *provisional*: the server keeps the game, no client can write it): the question over the map (its
-# OK the host's pause, another seat's an ask of the host), and the ask told the others in the chat.
+# Why a server's game was not saved (E24 M8, design-m8 §8.63, *provisional*: the save is the
+# server's): its rules keep no saves, a name it does not take, its bounds reached, its disk, the
+# connection lost before the answer. A box over the map, in GENRLTXT 351's place.
 [[key]]
-id = "map.save.host"
+id = "map.save.off"
 
 [[key]]
-id = "map.save.asked"
-args = { name = "text" }
+id = "map.save.name"
+
+[[key]]
+id = "map.save.full"
+
+[[key]]
+id = "map.save.failed"
+
+[[key]]
+id = "map.save.lost"
 
 # The seat not given up while another player's level-up holds the game (a line of the chat), and why
 # a seat of a server's game is dialed no more (a box over play's last frame, then the main menu):
-# its colour the computer's, the game paused, the seat taken by another connection, the game void,
+# its colour the computer's, the game stopped (nobody was in it: it is loaded from a save, design-m8
+# §8.63), the seat taken by another connection, the game void,
 # the game gone from the server. Any other reason the original's GENRLTXT 329 (`map.gone.lost`).
 [[key]]
 id = "map.gone.held"
@@ -107,7 +116,7 @@ id = "map.gone.held"
 id = "map.gone.handed"
 
 [[key]]
-id = "map.gone.paused"
+id = "map.gone.stopped"
 
 [[key]]
 id = "map.gone.replaced"

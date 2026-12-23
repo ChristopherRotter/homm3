@@ -4,7 +4,7 @@
 //!
 //! - **The seats kept** ([`Seats`]): each seat taken on a server with its token, in a TOML file
 //!   beside the pins, so that a client started again takes its seat again (a crash, a window
-//!   closed, a game paused for another day); forgotten once the seat is no one's ([`closing`]).
+//!   closed); forgotten once the seat is no one's ([`closing`]).
 //!   The token is a secret: the file is its owner's alone where the system has such modes, and no
 //!   line of a report names it.
 //! - **A session's close** ([`closing`]): the seat left in good order, its token kept or forgotten
@@ -162,7 +162,7 @@ impl Seats {
 }
 
 /// `text` as a TOML basic string.
-fn quoted(text: &str) -> String {
+pub(crate) fn quoted(text: &str) -> String {
     let mut out = String::from("\"");
     for c in text.chars() {
         match c {
@@ -204,7 +204,9 @@ pub const fn lost(end: Option<&End>, gone: Option<&Gone>, over: bool) -> bool {
             Some(
                 Gone::HandedOver
                     | Gone::Void
-                    | Gone::Refused(Refusal::NoSuchGame | Refusal::HandedOver)
+                    | Gone::Refused(
+                        Refusal::NoSuchGame | Refusal::HandedOver | Refusal::GameStopped
+                    )
             )
         )
 }
@@ -213,7 +215,7 @@ pub const fn lost(end: Option<&End>, gone: Option<&Gone>, over: bool) -> bool {
 /// the server left where the seat still holds its connection ([`crate::remote::Remote::part`]; its
 /// goodbye waited for where the program ends with the session, `ends`, else not:
 /// [`crate::remote::Remote::part_at_once`]), and its token in `seats` forgotten once it takes nothing again ([`lost`]); a seat that can be
-/// taken again stays kept (the window closed, the game paused, the connection lost). What happened
+/// taken again stays kept (the window closed, the connection lost). What happened
 /// goes to `lines`.
 ///
 /// The last call on a server's seat: `connect`'s, and the shell's after its play.

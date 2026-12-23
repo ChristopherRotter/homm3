@@ -3,11 +3,17 @@
 //! makes, over its plain values, so that a press shows before the server answered. What the server
 //! would refuse changes nothing here either. `h3-client`'s tests hold the two against each other
 //! (`network/setup/tests/late.rs`).
+//!
+//! **A load's** (E24 M8, design-m8 §8.63; the server's `h3_protocol::setup::load`): a selected save
+//! gives the setup its difficulty, duration and every colour's record, and the slots their colours in
+//! the original's two passes (`scenario_players_init` 0x584CBB: the save's humans, then the other
+//! colours a human may play), a slot's record its colour's; the colours are the only thing changed
+//! after it.
 
 use alloc::string::String;
 
 use super::super::advanced::town_shown;
-use super::super::{Entry, Heroes, Seat};
+use super::super::{Entry, Heroes, Saved, Seat};
 use super::{Ask, Change, Record, Setup};
 
 /// `ask` done to `setup`, or nothing where the server refuses it. The host's list as sent: its
@@ -26,6 +32,8 @@ pub(super) fn done(
     let map = setup.selection.and_then(listed);
     let host = setup.hosts();
     match ask {
+        // (Nothing else of a save changes.)
+        Ask::Set(..) | Ask::Options(..) if setup.load => {}
         Ask::Set(colour, change) => {
             let hosted = map.filter(|_| host).map(|map| &map.heroes);
             if let Some(seat) = map.and_then(|map| map.seats.get(usize::from(*colour))) {
@@ -39,6 +47,7 @@ pub(super) fn done(
             select(setup, None, None);
         }
         Ask::Select(place, _) => select(setup, *place, place.and_then(listed)),
+        Ask::Save(place, _) => select(setup, Some(*place), listed(*place)),
         Ask::Colours(colours) => give(setup, colours, map),
         Ask::View(view) => setup.view = *view,
         Ask::Panel(panel) => setup.panel = *panel,
@@ -46,7 +55,7 @@ pub(super) fn done(
             setup.difficulty = *difficulty;
             setup.duration = *duration;
         }
-        Ask::Begin(_) => setup.beginning = true,
+        Ask::Begin(_) | Ask::Load => setup.beginning = true,
         Ask::Say(_) | Ask::Ping => {}
     }
 }
@@ -57,9 +66,13 @@ const fn unpicked(record: &mut Record) {
     record.hero = None;
 }
 
-/// Colour `colour` `record`'s: another than before, its town and hero Random.
-fn take(record: &mut Record, colour: Option<u8>) {
-    if record.colour != colour {
+/// Colour `colour` `record`'s: another than before, its town and hero Random; in a load of `saved`
+/// the colour's record there.
+fn take(record: &mut Record, colour: Option<u8>, saved: Option<&Saved>) {
+    if let Some(saved) = saved {
+        let own = colour.map_or(Record::NEW, |c| saved.records[usize::from(c & 7)]);
+        *record = Record { colour, ..own };
+    } else if record.colour != colour {
         record.colour = colour;
         unpicked(record);
     }
@@ -71,16 +84,23 @@ fn select(setup: &mut Setup, place: Option<u32>, map: Option<&Entry>) {
     setup.selection = place;
     let slots = setup.slots.iter_mut().flatten().map(|s| &mut s.record);
     slots.chain(&mut setup.computers).for_each(unpicked);
-    let mut humans = (0u8..8).filter(|&c| human(map, c));
+    let saved = map.and_then(|map| map.saved.as_ref());
+    if let Some(saved) = saved {
+        setup.difficulty = saved.difficulty;
+        setup.duration = saved.duration;
+        setup.computers = saved.records;
+    }
+    let first = |c: &u8| saved.is_some_and(|saved| saved.humans[usize::from(*c)]);
+    let may = || (0u8..8).filter(|&c| human(map, c));
+    let mut humans = may().filter(first).chain(may().filter(|c| !first(c)));
     for slot in setup.slots.iter_mut().flatten() {
-        take(&mut slot.record, humans.next());
+        take(&mut slot.record, humans.next(), saved);
     }
 }
 
 /// Whether a human may play colour `colour` on `map`.
 fn human(map: Option<&Entry>, colour: u8) -> bool {
-    map.and_then(|map| map.seats.get(usize::from(colour)))
-        .is_some_and(|seat| seat.human)
+    map.is_some_and(|map| map.may_play(colour))
 }
 
 /// The colours the host gives (`Setup::colours`): all, or none of them when one is no human's
@@ -91,8 +111,10 @@ fn give(setup: &mut Setup, colours: &[Option<u8>; 8], map: Option<&Entry>) {
             .is_none_or(|c| slot.is_some() && human(map, c) && !colours[..k].contains(&Some(c)))
     };
     if setup.slots.iter().enumerate().all(right) {
+        let saved = map.and_then(|map| map.saved.as_ref());
         for (slot, &colour) in setup.slots.iter_mut().zip(colours) {
-            slot.iter_mut().for_each(|s| take(&mut s.record, colour));
+            slot.iter_mut()
+                .for_each(|s| take(&mut s.record, colour, saved));
         }
     }
 }

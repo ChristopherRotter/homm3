@@ -73,6 +73,7 @@ pub mod recruit;
 mod recruit_play;
 pub mod remote;
 pub mod render;
+pub mod saved;
 pub mod script;
 pub mod sequences;
 pub mod setup;

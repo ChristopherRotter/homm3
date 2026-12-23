@@ -58,10 +58,13 @@ impl Presence {
     }
 }
 
-/// Whether `message` is told once and kept in no record: a chat line, or the others' seats'. One
-/// that came and was not told yet outlives its connection.
+/// Whether `message` is told once and kept in no record: a chat line, the others' seats', or a
+/// save of the seat's. One that came and was not told yet outlives its connection.
 pub(super) fn once(message: &ServerMessage) -> bool {
-    matches!(message, ServerMessage::Said { .. }) || Presence::of(message).is_some()
+    matches!(
+        message,
+        ServerMessage::Said { .. } | ServerMessage::GameSaved { .. }
+    ) || Presence::of(message).is_some()
 }
 
 impl Remote {

@@ -1125,9 +1125,9 @@ impl Scenario {
     /// [`Scenario::loading`]): its items, the list shown and built. The hot seat's (E27 M4 T5b1;
     /// §41.3) keeps the panel's buttons and the flags' strip, Show Available Scenarios as Show
     /// Saved Games, Random Map in the original's profile alone (CLT-Q161 (b)); its advanced
-    /// options the save's.
+    /// options the save's. A network game's as the hot seat's (E24 M8, design-m8 §8.63).
     fn set_load(&mut self, begin: String, offset: i32) {
-        if self.hot_seat {
+        if self.hot_seat || self.network.is_some() {
             self.shown.texts.insert(LIST, self.texts.list_saved.clone());
             if self.bugs == Bugs::Fixed {
                 hide(&mut self.shown, RANDOM);
@@ -1514,8 +1514,9 @@ impl Scenario {
             seats: self.seats_of(e),
             heroes: e.heroes.clone(),
             local: e.local().and_then(|c| u8::try_from(c).ok()),
-            // The hot seat's load (E27 M4 T5b1): the rows the save's.
-            saved: e.saved.filter(|_| self.hot_seat && self.loading.is_some()),
+            // The hot seat's load (E27 M4 T5b1), a network game's (E24 M8): the rows the save's.
+            saved: (e.saved)
+                .filter(|_| (self.hot_seat || self.network.is_some()) && self.loading.is_some()),
         })
     }
 
@@ -1531,8 +1532,12 @@ impl Scenario {
     /// only to an earlier colour a human may play, never back; a colour no human may play as it
     /// is, *inferred*), the client's only the other colours only a human may play (CLT-Q93 (b):
     /// the player may return to its start). The hot seat's as the map's.
+    /// A load's colour lost in the save no longer one a human may play (0x584C57; E24 M8).
     fn seats_of(&self, entry: &Entry) -> [Seat; 8] {
         let mut seats = entry.seats;
+        for (seat, lost) in seats.iter_mut().zip(entry.lost()) {
+            seat.human &= !lost;
+        }
         let human_only = |s: Seat| s.human && !s.computer;
         let Some(local) = entry
             .local()
@@ -2048,7 +2053,9 @@ impl Scenario {
             .insert(LOSS_MARK, header.loss.map_or(3, u32::from));
         // No flags in a single load (`scenario_team_flags` 0x585300; E27 M4 T4b1); the hot seat's
         // load's as a new hot seat's (E27 M4 T5b1).
-        if flags && self.saving.is_none() && (self.loading.is_none() || self.hot_seat) {
+        // A network game's load's too (E24 M8).
+        let flagged = self.loading.is_none() || self.hot_seat || self.network.is_some();
+        if flags && self.saving.is_none() && flagged {
             self.team_flags(&entry);
         }
         self.random_size_mark();
@@ -2920,9 +2927,9 @@ impl Scenario {
                 Did::default()
             }
             // The load mode's Delete (E27 M4 T4b2; `saved_game_delete` 0x58DFB0 with a save
-            // selected): GENRLTXT 688 asked.
+            // selected): GENRLTXT 688 asked; nothing in a network game (0x58DFEA; E24 M8).
             (Over::Nothing, Some(Command::Delete))
-                if self.loading.is_some() && self.entry().is_some() =>
+                if self.loading.is_some() && self.entry().is_some() && !self.is_network() =>
             {
                 self.ask_delete()
             }

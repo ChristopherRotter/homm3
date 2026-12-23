@@ -119,6 +119,7 @@ fn texts() -> Texts {
             lost: None,
             late: None,
             refused: None,
+            unloaded: [None, None],
         }),
         labels: BTreeMap::new(),
         ..Texts::default()

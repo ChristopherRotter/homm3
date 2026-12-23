@@ -22,6 +22,10 @@
 //! - **Drawn** as the shell draws the screen (`shell::paint` of
 //!   `h3_view::shell::look::scenario_look`), whole over the map's frame; play draws the arrow over
 //!   it (the default cursor's under a box, none under a help popup), the press samples play's.
+//! - **A server's game's** (E24 M8, design-m8 §8.63; [`Of::Server`]): the same screen, whose name
+//!   confirmed closes it for the server to save the game under ([`Closed::Saving`]); the server's
+//!   answer writes the file ([`Saves::keep`]) and shows the box, as the seat's automatic save, told
+//!   unasked, writes `AUTOSAVE.GM<n>`.
 //! - **Its ends:** Back closes it back to the map. Save's name confirmed (its overwrite question's
 //!   OK among them) writes the game (`crate::save::Recorded::save`, the begin's bonuses and
 //!   handicaps with it: `<name>.GM<n>` in the saves' folder, made where it is missing, the file
@@ -53,8 +57,12 @@ use h3_view::shell::look::{self, ShellLayout};
 use h3_view::shell::menu::Did;
 use h3_view::shell::scenario::{Bonus, Entry, Playing, Scenario};
 
-use crate::save::Recorded;
+use crate::save::{Recorded, kept};
+use crate::saves::Which;
 use h3_battle_client::writes;
+use h3_map_client::play::Written;
+use h3_map_client::saved::{AUTOSAVE, Kept};
+use h3_map_client::setup::entry;
 
 /// The placeholder of the saved box's name (`shell.scenario.saved`, GENRLTXT 351's `%s`).
 pub(crate) const NAME: &str = "{{name}}";
@@ -142,6 +150,26 @@ pub(crate) struct Saves<'d> {
     /// The kept save's file (`scenario_last_save` 0x68333C, the load mode's too): the shell's at
     /// play's start, then what each of Save's screens left; the shell's again after play.
     pub kept: String,
+    /// A server's game's (E24 M8): the seat's automatic save as told last, and the file whose name
+    /// Save's screen confirmed for the one asked.
+    pub automatic: Option<Kept>,
+    pub confirmed: Option<String>,
+}
+
+/// What Save's screen saves.
+pub(crate) enum Of {
+    /// A game of this machine.
+    Own(Box<Own>),
+    /// A server's game: its server saves it (E24 M8).
+    Server,
+}
+
+/// A game of this machine at Save's screen's opening.
+pub(crate) struct Own {
+    /// Play's game saved.
+    pub game: Game,
+    /// The game recorded at the opening, or why it could not be.
+    pub recorded: Result<Recorded, String>,
 }
 
 impl Saves<'_> {
@@ -149,6 +177,77 @@ impl Saves<'_> {
     /// and extension (`.GM` and its humans at the begin, CLT-Q169 (b); the original's profile
     /// those still playing, `recorded`'s), the kept save.
     pub(crate) fn open(&mut self, game: &Game, recorded: Option<&Recorded>) -> Scenario {
+        let playing = self.playing(game, recorded);
+        self.over(playing)
+    }
+
+    /// The screen opened over a server's game of `humans` at its begin (E24 M8, design-m8 §8.63): the
+    /// saves listed now, the map's header and the difficulty as the seat's last automatic save tells
+    /// them, before it none.
+    pub(crate) fn open_online(&mut self, humans: usize) -> Scenario {
+        let told = self.automatic.as_ref();
+        let playing = Playing {
+            header: told.map(|kept| Entry {
+                saved: None,
+                file: String::new(),
+                ..entry(&kept.summary)
+            }),
+            difficulty: told
+                .and_then(|kept| kept.summary.save.as_ref())
+                .map_or(0, |save| save.difficulty),
+            extension: format!(".GM{humans}"),
+        };
+        self.over(playing)
+    }
+
+    /// The save `kept` of a server's game, written into the saves' folder (E24 M8): the one `asked`
+    /// under the file's name its screen confirmed, the automatic one's as `AUTOSAVE.GM<n>` unless the
+    /// player set Autosave off (`autosave`; the original's test, 0x4C70B1). A file of another save of
+    /// that server it takes the place of is the server's to drop.
+    ///
+    /// # Errors
+    /// The file does not write.
+    pub(crate) fn keep(
+        &mut self,
+        kept: &Kept,
+        (asked, autosave): (bool, bool),
+        saved_text: &str,
+    ) -> Result<Written, String> {
+        if !asked {
+            self.automatic = Some(kept.clone());
+            if !autosave {
+                return Ok(Written::default());
+            }
+        }
+        let confirmed = self.confirmed.take_if(|_| asked);
+        let file = confirmed.unwrap_or_else(|| kept.file());
+        // (The name is the server's word: never a path out of the folder.)
+        if !crate::saves::plain(&file) {
+            return Err(format!("{file}: not a save's file name"));
+        }
+        let path = self.folder.games.join(file);
+        let before = kept::read(&path).ok().flatten();
+        kept::write(&path, kept)?;
+        let dropped = before.filter(|before| {
+            let named = before
+                .summary
+                .save
+                .as_deref()
+                .map(|save| save.name.as_str());
+            asked
+                && before.address == kept.address
+                && before.save != kept.save
+                && named != Some(AUTOSAVE)
+        });
+        let name = kept.summary.save.as_deref().map(|save| save.name.as_str());
+        Ok(Written {
+            text: asked.then(|| saved_text.replace(NAME, name.unwrap_or_default())),
+            dropped: dropped.map(|before| (before.save, before.key)),
+        })
+    }
+
+    /// The playing game's part of the panel for `game`, `recorded` as its replay stands.
+    fn playing(&self, game: &Game, recorded: Option<&Recorded>) -> Playing {
         let file = game
             .map
             .file_name()
@@ -162,11 +261,16 @@ impl Saves<'_> {
             (Bugs::Original, Some(recorded)) => recorded.humans_playing(),
             _ => begun,
         };
-        let playing = Playing {
+        Playing {
             header,
             difficulty: game.setup.difficulty,
             extension: format!(".GM{humans}"),
-        };
+        }
+    }
+
+    /// The screen over the map of the game `playing`, the saves listed now, every one of them: a
+    /// server's game's holds its name too.
+    fn over(&mut self, playing: Playing) -> Scenario {
         let background = match &mut self.backgrounds {
             Some(drawn) => drawn.pop_front().unwrap_or(0),
             None => crate::shell::background_draw(),
@@ -177,7 +281,7 @@ impl Saves<'_> {
             rules,
             broken,
         } = self.folder;
-        let listing = crate::saves::listing(games, install, rules, broken);
+        let listing = crate::saves::listing(games, install, rules, broken, Which::All);
         crate::shell::tell_unread(&listing.unread);
         let mut saves = listing.entries;
         if let Some(times) = &self.times {
@@ -195,10 +299,8 @@ pub(crate) struct SaveScreen<'a, 'd> {
     pub screen: Scenario,
     /// What the screen was made from: the folder written, the kept save left.
     pub saves: &'a mut Saves<'d>,
-    /// Play's game saved.
-    pub game: Game,
-    /// The game recorded at the opening, or why it could not be.
-    pub recorded: Result<Recorded, String>,
+    /// The game saved.
+    pub of: Of,
     pub batch: &'a Batch,
     pub keys: &'a Keys<Command>,
     pub bugs: Bugs,
@@ -241,10 +343,7 @@ impl SaveScreen<'_, '_> {
             Some(Ended::Scenario(true)) => {
                 let name = self.screen.save_name().unwrap_or_default().to_owned();
                 match self.write(&name) {
-                    Ok(()) => {
-                        let text = self.saved_text.replace(NAME, &name);
-                        self.closed = Some(Closed::Saved(text));
-                    }
+                    Ok(closed) => self.closed = Some(closed),
                     Err(Refused::NoRoom) => {
                         let refused = self.screen.refuse_save();
                         self.changed |= refused.changed;
@@ -269,12 +368,9 @@ impl SaveScreen<'_, '_> {
     /// missing, or the listed save's own file of that name in another case: E27 M5 T7, B3,
     /// `Scenario::save_file`; the file before it replaced whole or kept:
     /// `crate::save::write_save`).
-    fn write(&self, name: &str) -> Result<(), Refused> {
-        let recorded = self
-            .recorded
-            .as_ref()
-            .map_err(|e| Refused::Failed(e.clone()))?;
-        let save = recorded.save(name, &self.game, self.saves.table);
+    /// A server's game is saved there under the name (E24 M8), its file written with the server's
+    /// answer ([`Saves::keep`]). How the screen closes.
+    fn write(&mut self, name: &str) -> Result<Closed, Refused> {
         let extension = self.screen.save_extension().unwrap_or_default();
         let games = self.saves.folder.games;
         writes::create_dir_all(games)
@@ -286,14 +382,20 @@ impl SaveScreen<'_, '_> {
         if !crate::saves::plain(&file) {
             return Err(Refused::Failed(format!("{file}: not a save's file name")));
         }
-        let path = games.join(file);
-        crate::save::write_save_by(&path, &save, self.write).map_err(|e| {
+        let Of::Own(own) = &self.of else {
+            self.saves.confirmed = Some(file);
+            return Ok(Closed::Saving(name.to_owned()));
+        };
+        let recorded = (own.recorded.as_ref()).map_err(|e| Refused::Failed(e.clone()))?;
+        let save = recorded.save(name, &own.game, self.saves.table);
+        crate::save::write_save_by(&games.join(file), &save, self.write).map_err(|e| {
             if e.no_room {
                 Refused::NoRoom
             } else {
                 Refused::Failed(e.message)
             }
-        })
+        })?;
+        Ok(Closed::Saved(self.saved_text.replace(NAME, name)))
     }
 
     /// A key down's scan code as the original reads it (its profile's alone): the key's name,

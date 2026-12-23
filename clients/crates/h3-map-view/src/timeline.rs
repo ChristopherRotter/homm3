@@ -341,6 +341,8 @@ pub enum Action {
     Visit,
     /// V (E24 M6 T9, design-m6 §6.58): the plain view of the world, at its key down.
     World,
+    /// S (E24 M8, design-m8 §8.63): Save's screen, at its key down.
+    Save,
     /// Another key released (a direction key's, Space's; E24 M3 T6b3): a message in the input
     /// queue (`input_key_message` 0x4EC0E0, kind 2) that does nothing on the map.
     Up,
@@ -433,6 +435,7 @@ impl Action {
                 | Self::Offer(_)
                 | Self::Visit
                 | Self::World
+                | Self::Save
         )
     }
 }
@@ -2648,6 +2651,8 @@ pub struct Loop {
     /// The millisecond the System Options button's command asked the host for its dialog (E27 M5
     /// T1b, decision 79: [`Hosted::dialogs`]); none since [`Loop::close_dialog`].
     dialog_asked: Option<u32>,
+    /// Whether the dialog asked is Save's screen, by its key (E24 M8, [`Loop::save_asked`]).
+    save_asked: bool,
     /// The town screen asked of the host (E24 M7 T3a: [`Hosted::towns`]); none since
     /// [`Loop::close_town`].
     town_asked: Option<TownAsked>,
@@ -3685,6 +3690,7 @@ impl Loop {
                 .map(|h| h.grafts.clone())
                 .unwrap_or_default(),
             dialog_asked: None,
+            save_asked: false,
             town_asked: None,
             hero_asked: None,
             book_asked: None,
@@ -4001,6 +4007,13 @@ impl Loop {
         self.dialog_asked
     }
 
+    /// Whether what [`Loop::dialog_asked`] tells of is Save's screen, asked by the key S without the
+    /// system options (`adventure_key_down` 0x4094A3; E24 M8, design-m8 §8.63).
+    #[must_use]
+    pub const fn save_asked(&self) -> bool {
+        self.save_asked
+    }
+
     /// The dialog asked at `t` closed by the host (E27 M5 T1b): listed as closed
     /// ([`Hosted::closed`], so that a run from before `t` does not ask it again), the question
     /// cleared; `closing`, when it opened (E27 M5 T2b1, CLT-Q182 (b)): the map's millisecond it
@@ -4011,6 +4024,7 @@ impl Loop {
         self.hosted_closed(t, closing);
         if self.dialog_asked == Some(t) {
             self.dialog_asked = None;
+            self.save_asked = false;
         }
     }
 
@@ -4967,6 +4981,7 @@ impl Loop {
             Action::KeyUp(key) => self.key_up(t, key)?,
             Action::Visit => self.visit(t)?,
             Action::World => self.world(t)?,
+            Action::Save => self.save(t)?,
             Action::RightPress => self.popup(t)?,
             // A box's keys with no box open: nothing (*provisional*: the map's own keys,
             // `adventure_key_down` 0x408C40, were not read for Enter and Escape).
@@ -5039,8 +5054,9 @@ impl Loop {
                 Ok(())
             }
             Action::KeyUp(key) => self.key_up(t, key),
-            // V tests no turn (0x409340).
+            // V tests no turn (0x409340), nor does S (0x4094A3).
             Action::World => self.world(t),
+            Action::Save => self.save(t),
             // A right press on the map tests none either (0x40A703).
             Action::RightPress => self.popup(t),
             // A direction key alone and Space step and visit with the current player's hero alone
@@ -5728,6 +5744,16 @@ impl Loop {
         if !host.closed.contains(&t) {
             self.dialog_asked.get_or_insert(t);
         }
+        Ok(())
+    }
+
+    /// The key S (`adventure_key_down` 0x4094A3: `game_save_dialog` 0x418160; E24 M8, design-m8
+    /// §8.63), whosever turn it is: Save's screen asked of a host that takes its dialogs as the
+    /// System Options' is ([`Loop::save_asked`]), unless another is; else not built.
+    fn save(&mut self, t: u32) -> Result<(), Unplayable> {
+        let before = self.dialog_asked;
+        self.system_options(t)?;
+        self.save_asked |= before.is_none() && self.dialog_asked.is_some();
         Ok(())
     }
 

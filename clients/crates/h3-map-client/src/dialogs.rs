@@ -56,6 +56,7 @@ use h3_ui::clock::Clock;
 
 use crate::paint::Painter;
 use crate::play::Game;
+use crate::saved::Kept;
 
 /// The longest wait for input while a dialog shows, ms (the window's own, so the clock is read).
 const WAIT_MS: u32 = 250;
@@ -266,6 +267,10 @@ pub enum Closed {
     /// with the save's name, `game_save_dialog` 0x41835A), in its own box (style 1, the viewing
     /// player's colours: `h3_map_view::reach::Closing::told`), the map still under it.
     Saved(String),
+    /// Save's screen over a server's game (E24 M8, design-m8 §8.63): the name confirmed, the game to
+    /// be saved under it by its server; back to the map, whose box comes with the answer
+    /// ([`Dialogs::keep`]).
+    Saving(String),
 }
 
 /// A dialog play hosts over its map (E27 M5 T1b): a pass of play's run gives it the inputs
@@ -450,6 +455,38 @@ pub trait Dialogs {
     /// # Errors
     /// The screen's files do not load: play goes on without it.
     fn save(&mut self, game: &Game, colour: u8, now: u64) -> Result<Box<dyn Dialog + '_>, String>;
+
+    /// [`Dialogs::save`]'s screen over a server's game (E24 M8, design-m8 §8.63), which `humans`
+    /// began: it closes with [`Closed::Saving`], the save the server's to make. None by default.
+    ///
+    /// # Errors
+    /// As [`Dialogs::save`]'s; the host keeps no saves.
+    fn save_online(
+        &mut self,
+        _humans: usize,
+        _colour: u8,
+        _now: u64,
+    ) -> Result<Box<dyn Dialog + '_>, String> {
+        Err("the host keeps no saves".to_owned())
+    }
+
+    /// `save`, which the server made of the viewer's game: the one asked under the name last
+    /// confirmed (`asked`), or the seat's automatic one, kept as its player's file.
+    ///
+    /// # Errors
+    /// Why it is not kept: the file does not write; the host keeps no saves.
+    fn keep(&mut self, _save: &Kept, _asked: bool) -> Result<Written, String> {
+        Err("the host keeps no saves".to_owned())
+    }
+}
+
+/// A server's game's save written to its player's file ([`Dialogs::keep`]).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Written {
+    /// The box's text (GENRLTXT 351 with the save's name); none for an automatic one.
+    pub text: Option<String>,
+    /// The save of the same server whose file it took, its id and key: nobody has its key any more.
+    pub dropped: Option<(String, String)>,
 }
 
 /// How a hosted dialog's run ended: how it closed (none: the unattended run's time spent), the

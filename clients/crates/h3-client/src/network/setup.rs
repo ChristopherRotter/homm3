@@ -10,6 +10,10 @@
 //!
 //! - **The host's list** is the single screen's (its maps read at the shell's start), sent as
 //!   summaries; the selected map's heroes go with the selection; its file is read as Begin sends it.
+//! - **A load's** (E24 M8, design-m8 §8.63): the host's list is its saves of the server's games
+//!   ([`Room::list_saves`], read as the screen opens), each sent as its file tells it; the selected one
+//!   named to the server with its key, which gives its own summary in the entry's place. A save the
+//!   server has no more, or cannot go on with, is said in a box.
 //! - **Begin** ([`Passed::begun`]): the server seated this player, the link's seat goes to play
 //!   with the setup's names and the lines of the wait ([`Room::seat`], `super::begin`: T7e). While
 //!   the host's file goes up ([`Room::sending`]) the shell shows its loading screen.
@@ -30,11 +34,12 @@ use h3_ui::text::{Args, Catalogue};
 use h3_view::message::MessageBox;
 use h3_view::shell::menu::Hovers;
 use h3_view::shell::scenario::{
-    Ask, Cause, Change, ChatLook, ChatSound, ChatTexts, ListView, NAMED, NotBegun, Panel, SAID,
-    Scenario, Setup, Slot,
+    Ask, Cause, Change, ChatLook, ChatSound, ChatTexts, Entry, ListView, NAMED, NotBegun, Panel,
+    SAID, Scenario, Setup, Slot,
 };
 
 use super::Entered;
+use crate::save::kept::{self, Filed};
 
 /// The pieces of the loading screen's twenty that the host's file fills (*provisional*).
 const FILE: u8 = 10;
@@ -64,6 +69,8 @@ trait Wire {
     fn say(&mut self, text: &str) -> Result<(), String>;
     fn ping(&mut self);
     fn begin(&mut self, file: Vec<u8>);
+    fn select_save(&mut self, entry: u32, save: &str, key: &str);
+    fn load(&mut self);
     /// What was asked and is not answered yet, in order.
     fn open(&self) -> Vec<Ask>;
 }
@@ -98,6 +105,12 @@ impl Wire for Link {
     }
     fn begin(&mut self, file: Vec<u8>) {
         Self::begin(self, file);
+    }
+    fn select_save(&mut self, entry: u32, save: &str, key: &str) {
+        Self::select_save(self, entry, save, key);
+    }
+    fn load(&mut self) {
+        Self::load(self);
     }
     fn open(&self) -> Vec<Ask> {
         self.unanswered().filter_map(ask_of).collect()
@@ -136,6 +149,8 @@ pub struct Room {
     /// The other slots' lines that came during the wait at Begin (MCL-Q117 (a)): play's chat opens
     /// with them if the game begins, else the screen shows them.
     said: Vec<(u8, String)>,
+    /// A load's: this player's saves of the server's games.
+    saves: Vec<Filed>,
 }
 
 impl Room {
@@ -146,14 +161,35 @@ impl Room {
             entered,
             over: false,
             said: Vec::new(),
+            saves: Vec::new(),
         }
     }
 
-    /// The screen of the game as it is now, opened from `single` (the shell's, its maps in it);
-    /// none without the server's state or the screen's texts.
+    /// Whether the game in setup loads a saved one: its host's mode, whatever menu this player came
+    /// from.
     #[must_use]
-    pub fn open(&self, single: &Scenario, hovers: Hovers) -> Option<Scenario> {
+    pub fn loads(&self) -> bool {
+        self.entered.link.view().is_some_and(|view| view.load)
+    }
+
+    /// This player's saves of the server's games in the folder `games`, read now, for the list it
+    /// shows as a load's host ([`kept::of_server`]; the servers' keys in the file `pins`). What does
+    /// not read is told on standard error.
+    pub fn list_saves(&mut self, games: &Path, pins: &Path) -> Vec<Entry> {
+        let (saves, unread) = kept::of_server(games, &self.entered.address, pins);
+        crate::shell::tell_unread(&unread);
+        self.saves = saves;
+        let entry = |filed: &Filed| kept::entry(filed.file.clone(), &filed.kept);
+        self.saves.iter().map(entry).collect()
+    }
+
+    /// The screen of the game as it is now, opened from the shell's of a new game or, a load's, of its
+    /// load mode (its maps or this player's saves in it); none without the server's state or the
+    /// screen's texts.
+    #[must_use]
+    pub fn open(&self, (new, load): (&Scenario, &Scenario), hovers: Hovers) -> Option<Scenario> {
         let link = &self.entered.link;
+        let single = if self.loads() { load } else { new };
         // (The list comes as events: a guest waits until its last piece is taken.)
         single.opened_network(hovers, setup(link.view()?, link.is_host() && link.listed()))
     }
@@ -190,7 +226,8 @@ impl Room {
             let path = crate::begin::map_path(install, file);
             fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))
         };
-        asked(screen, &mut self.entered.link, &maps, &mut passed);
+        let files = (&maps as &Maps<'_>, self.saves.as_slice());
+        asked(screen, &mut self.entered.link, files, &mut passed);
         let events = self.entered.poll();
         let open = Wire::open(&self.entered.link);
         for event in events {
@@ -199,7 +236,7 @@ impl Room {
             self.over |= heard(&event, link, screen, &mut passed);
         }
         if !self.over {
-            asked(screen, &mut self.entered.link, &maps, &mut passed);
+            asked(screen, &mut self.entered.link, files, &mut passed);
         }
         passed.sounds = screen.take_sounds();
         passed
@@ -212,11 +249,15 @@ fn pieces(gone: usize, size: usize) -> u8 {
     u8::try_from(earned).map_or(FILE, |n| n.min(FILE))
 }
 
-/// What `screen` asks sent on `wire`, Begin with the file `maps` reads.
+/// How a map's file is read.
+type Maps<'m> = dyn Fn(&str) -> Result<Vec<u8>, String> + 'm;
+
+/// What `screen` asks sent on `wire`, Begin with the file `maps` reads, a load's list and selection
+/// as the `saves` tell them.
 fn asked(
     screen: &mut Scenario,
     wire: &mut impl Wire,
-    maps: &dyn Fn(&str) -> Result<Vec<u8>, String>,
+    (maps, saves): (&Maps<'_>, &[Filed]),
     passed: &mut Passed,
 ) {
     let asks = screen.take_asks();
@@ -233,15 +274,27 @@ fn asked(
                 }
             }
         } else {
-            passed.notes.extend(send(ask, wire).err());
+            passed.notes.extend(send(ask, wire, saves).err());
         }
     }
 }
 
 /// `ask` on `wire`, but for Begin, which goes with its file ([`asked`]).
-fn send(ask: Ask, wire: &mut impl Wire) -> Result<(), String> {
+fn send(ask: Ask, wire: &mut impl Wire, saves: &[Filed]) -> Result<(), String> {
+    let filed = |file: &str| saves.iter().find(|filed| filed.file == file);
     match ask {
-        Ask::List(entries) => wire.send_list(entries.iter().map(link::summary).collect()),
+        Ask::List(entries) => {
+            let summary = |entry: &Entry| match filed(&entry.file) {
+                Some(filed) => filed.kept.summary.clone(),
+                None => link::summary(entry),
+            };
+            wire.send_list(entries.iter().map(summary).collect());
+        }
+        Ask::Save(at, file) => {
+            let filed = filed(&file).ok_or_else(|| format!("{file}: no save listed"))?;
+            wire.select_save(at, &filed.kept.save, &filed.kept.key);
+        }
+        Ask::Load => wire.load(),
         Ask::Select(entry, heroes) => wire.select(entry, link::heroes(&heroes)),
         Ask::View(view) => wire.show_list(SetupLook {
             key: view.key,
@@ -346,6 +399,10 @@ fn heard(event: &Event, known: Told<'_>, screen: &mut Scenario, passed: &mut Pas
             let entries = pieces.iter().map(link::entry).collect();
             screen.listing(*from, entries, known.listed).changed
         }
+        Event::Entry(at) => match known.list.get(*at).map(link::entry) {
+            Some(entry) => screen.listed_anew(*at, &entry).changed,
+            None => false,
+        },
         Event::Heroes => {
             screen.offered(link::shown_heroes(known.heroes));
             false
@@ -359,6 +416,9 @@ fn heard(event: &Event, known: Told<'_>, screen: &mut Scenario, passed: &mut Pas
             match request {
                 Some(Request::Say) => false,
                 Some(Request::Begin) => screen.not_begun(not_begun(*reason), open).changed,
+                Some(Request::Select(_)) if not_begun(*reason) != NotBegun::Other => {
+                    screen.not_begun(not_begun(*reason), open).changed
+                }
                 _ => screen.not_taken(open).changed,
             }
         }
@@ -397,6 +457,8 @@ const fn not_begun(reason: Refusal) -> NotBegun {
         Refusal::NoSelection => NotBegun::NoMap,
         Refusal::NoColour => NotBegun::NoColour,
         Refusal::TooFewPlayers => NotBegun::TooFew,
+        Refusal::NoSuchSave => NotBegun::Gone,
+        Refusal::SaveUnreadable => NotBegun::Unreadable,
         _ => NotBegun::Other,
     }
 }
@@ -421,6 +483,7 @@ fn setup(view: &SetupView, listed: bool) -> Setup {
         view: shown_look(view.look),
         panel: shown_panel(view.panel),
         beginning: view.beginning,
+        load: view.load,
     }
 }
 
@@ -480,6 +543,8 @@ pub(crate) fn chat_texts(
         lost: Some(boxed("shell.scenario.network.lost")),
         late: Some(boxed("shell.scenario.network.late")),
         refused: Some(boxed("shell.stub.play-refused")),
+        unloaded: ["save-gone", "save-unreadable"]
+            .map(|name| Some(boxed(&format!("shell.scenario.network.{name}")))),
     }
 }
 

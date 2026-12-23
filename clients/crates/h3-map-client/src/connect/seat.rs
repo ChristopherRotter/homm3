@@ -12,8 +12,8 @@
 //!   the seat's first view of the game and the rules are there; play then opens its view at once.
 //! - **The seat kept** ([`crate::leaving`]): its token beside the pins from the hand-over on, and
 //!   forgotten at [`Taken::close`] once it takes nothing again.
-//! - **The names** (MCL-Q107 (c)): the slots' of the setup, by the colours they held. The server
-//!   keeps none after Begin, so a seat re-taken from the command line shows the colours' names.
+//! - **The names** (MCL-Q107 (c)): the slots' of the setup, by the colours they held; for a seat taken
+//!   again those its server tells (`GameJoined::names`, E24 M8, v167), else the colours' names.
 
 use std::path::{Path, PathBuf};
 use std::thread::{self, JoinHandle};
