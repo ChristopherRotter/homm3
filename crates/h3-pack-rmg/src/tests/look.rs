@@ -184,26 +184,28 @@ fn the_originals_maps_are_ordinary_by_either_profile() {
     assert!(above.iter().all(|&n| n <= 3), "{above:?} of 20");
 }
 
+/// The packs under `profile`, its `flag` not as it has it, which is `was`: rules between the profiles.
+pub(super) fn flipped(flag: &str, profile: &str, was: bool) -> (Ruleset, RmgRuleset) {
+    let flag = format!("\"{flag}\" = ");
+    let base = h3_pack::BASE_CORE;
+    assert_eq!(base.matches(&format!("{flag}{was}")).count(), 1);
+    let base = base.replace(&format!("{flag}{was}"), &format!("{flag}{}", !was));
+    let mut packs = ORIGINAL_PACKS;
+    packs[0].core = &base;
+    compile_with_core(&packs, profile).unwrap()
+}
+
 /// A ruleset between the profiles has no table where a flag that moves the look is not as its other
 /// ones: a limit on the look is refused, none is not. Any other flag leaves the table.
 // covers: RMG-AIM-047, RMG-AIM-049
 #[test]
 fn rules_no_table_is_of_have_none() {
-    let with = |flag: &str, profile: &str, was: bool| {
-        let flag = format!("\"{flag}\" = ");
-        let base = h3_pack::BASE_CORE;
-        assert_eq!(base.matches(&format!("{flag}{was}")).count(), 1);
-        let base = base.replace(&format!("{flag}{was}"), &format!("{flag}{}", !was));
-        let mut packs = ORIGINAL_PACKS;
-        packs[0].core = &base;
-        compile_with_core(&packs, profile).unwrap()
-    };
     let rules = table_of(&original(PROFILES[0]).0).rules;
     assert!(!rules.is_empty());
     let base = settings(&choices(MapSize::Small, 2, 0));
     for (profile, was) in PROFILES.into_iter().zip([true, false]) {
         for flag in rules.keys() {
-            let (core, part) = with(flag, profile, was);
+            let (core, part) = flipped(flag, profile, was);
             assert_eq!(part.look(), None, "{profile} without {flag}");
             let mut limited = base;
             let mut objectives = by_default(base).0;
@@ -212,7 +214,7 @@ fn rules_no_table_is_of_have_none() {
             let map = generate(&core, &part, &limited, 0, &mut NoTrace);
             assert_eq!(map, Err(GenerateError::NoLook));
         }
-        let (_, part) = with("quirk.rmg.keymaster_colour_unset", profile, was);
+        let (_, part) = flipped("quirk.rmg.keymaster_colour_unset", profile, was);
         assert_eq!(part.look(), original(profile).1.look());
     }
 }

@@ -34,6 +34,8 @@ fn first() -> Turn {
         fold: None,
         marks: Marks::default(),
         gated: Vec::new(),
+        crossed: Vec::new(),
+        held: Vec::new(),
     }
 }
 

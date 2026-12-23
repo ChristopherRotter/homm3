@@ -1,12 +1,12 @@
 //! E30's maps with normal water by map size (T3c, decision 15): how many are dry, how much sea the
 //! others have, and what a rule for it is worth: how many maps are beyond the look's limit, what their
-//! layouts cost without the sea, their balance. The original's maps or a preset's. Port-only, the SoD
-//! format.
+//! layouts cost without the sea, their balance. The original's maps or a preset's, by a profile's rules.
+//! Port-only, the SoD format.
 //!
 //! ```text
 //! cargo run --release -p h3-pack-rmg --example seas -- [--original | --presets FILE] [--draw 0]
 //!     [--seeds 1] [--every 1] [--players 2] [--sizes S,M,L,XL] [--look 1000]
-//!     [--attempts 1] [--rows FILE]
+//!     [--attempts 1] [--profile base:faithful] [--water normal] [--rows FILE]
 //! ```
 //!
 //! `--presets` reads the default preset from another file of the packs' format, so that a rule can be
@@ -45,6 +45,8 @@ struct Args {
     sizes: Vec<String>,
     look: u32,
     attempts: u8,
+    profile: String,
+    water: usize,
     rows: Option<String>,
 }
 
@@ -59,6 +61,8 @@ fn args() -> Option<Args> {
         sizes: SIZES.iter().map(|s| s.1.to_owned()).collect(),
         look: 1_000,
         attempts: 1,
+        profile: "base:faithful".to_owned(),
+        water: WATERS.iter().position(|w| w.1 == "normal")?,
         rows: None,
     };
     let mut args = std::env::args().skip(1);
@@ -77,6 +81,8 @@ fn args() -> Option<Args> {
             "--sizes" => out.sizes = value.split(',').map(str::to_owned).collect(),
             "--look" => out.look = value.parse().ok()?,
             "--attempts" => out.attempts = value.parse().ok()?,
+            "--profile" => out.profile = value,
+            "--water" => out.water = WATERS.iter().position(|w| w.1 == value)?,
             "--rows" => out.rows = Some(value),
             _ => return None,
         }
@@ -116,7 +122,7 @@ fn make(
     seed: u32,
 ) -> Option<Made> {
     let mut settings = case.settings();
-    let mut objectives = preset.objectives(settings.size, settings.two_levels);
+    let mut objectives = preset.objectives(core.quirks(), settings.size, settings.two_levels);
     objectives.attempts = args.attempts;
     if !args.original {
         settings.generator = Generator::Objective(objectives);
@@ -195,7 +201,7 @@ fn table(look: u32, made: &[(Case, Option<Made>)]) {
 
 fn run(args: &Args) -> Result<(), String> {
     let (core, part) =
-        compile_with_core(&ORIGINAL_PACKS, "base:faithful").map_err(|e| e.to_string())?;
+        compile_with_core(&ORIGINAL_PACKS, &args.profile).map_err(|e| e.to_string())?;
     let read = |path| std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"));
     let file = args.presets.as_ref().map(read).transpose()?;
     let own = [(ORIGINAL_PRESETS[2].0, file.as_deref().unwrap_or_default())];
@@ -206,12 +212,10 @@ fn run(args: &Args) -> Result<(), String> {
     let known = known.map_err(|e| e.to_string())?;
     let preset = known.iter().find(|p| p.key == DEFAULT_PRESET);
     let preset = preset.ok_or("no default preset")?;
-    let normal = cases(&part, args.seeds, args.players)
+    let of_water = cases(&part, args.seeds, args.players)
         .into_iter()
-        .filter(|c| {
-            WATERS[c.water].1 == "normal" && args.sizes.iter().any(|s| s == SIZES[c.size].1)
-        });
-    let all: Vec<Case> = normal.step_by(args.every).collect();
+        .filter(|c| c.water == args.water && args.sizes.iter().any(|s| s == SIZES[c.size].1));
+    let all: Vec<Case> = of_water.step_by(args.every).collect();
     let made = shared_out(&all, |case| {
         let seed = match args.draw {
             0 => case.seed,

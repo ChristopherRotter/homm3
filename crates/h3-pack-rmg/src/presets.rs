@@ -15,18 +15,31 @@
 //!
 //! [preset.sea]                            # level 0's share of water, in ten-thousandths
 //! islands = 5000
-//! # With normal water the chance that a map is meant to have a sea, else to be dry, on one level and
-//! # on two.
-//! chance = { small = [3600, 1600], medium = [6000, 7100], large = [8400, 6300], extra_large = [7400, 6400] }
 //!
-//! [preset.sea.normal]                     # how much of one, the least and the greatest, likewise
-//! small = [[300, 1500], [500, 4500]]
-//! medium = [[2500, 5700], [2500, 5700]]
-//! large = [[2700, 5900], [2700, 5900]]
-//! extra_large = [[3300, 6500], [3300, 6500]]
+//! # With normal water, on one level and on two: the chance that a map is meant to have a sea, else to be
+//! # dry, and how much of one, the least and the greatest. By a ruleset with the flag
+//! # `quirk.rmg.partition_units` on, whatever its profile is called.
+//! [preset.sea.normal.partition_units_on]
+//! small = { chance = [3600, 1600], share = [[300, 1500], [500, 4500]] }
+//! medium = { chance = [6000, 7100], share = [[2500, 5700], [2500, 5700]] }
+//! large = { chance = [8400, 6300], share = [[2700, 5900], [2700, 5900]] }
+//! extra_large = { chance = [7400, 6400], share = [[3300, 6500], [3300, 6500]] }
 //!
-//! [preset.work]                           # the attempt's site pairs, on one level and on two
+//! [preset.sea.normal.partition_units_off] # by one with it off
+//! small = { chance = [10000, 10000], share = [[2100, 4100], [2800, 5300]] }
+//! medium = { chance = [10000, 10000], share = [[3400, 6300], [3200, 6400]] }
+//! large = { chance = [10000, 10000], share = [[2900, 5800], [3600, 6900]] }
+//! extra_large = { chance = [10000, 10000], share = [[3400, 6000], [4200, 6900]] }
+//!
+//! # The attempt's site pairs, on one level and on two, by the same flag.
+//! [preset.work.partition_units_on]
 //! small = [1_500_000, 2_500_000]
+//! medium = [6_000_000, 8_000_000]
+//! large = [13_000_000, 35_000_000]
+//! extra_large = [55_000_000, 60_000_000]
+//!
+//! [preset.work.partition_units_off]
+//! small = [1_000_000, 2_500_000]
 //! medium = [6_000_000, 8_000_000]
 //! large = [13_000_000, 35_000_000]
 //! extra_large = [55_000_000, 60_000_000]
@@ -38,7 +51,7 @@
 //! extra_large = [1, 1]
 //!
 //! [preset.recounts]                       # then draws of some of its guards' counts, the fairest kept;
-//! small = [30, 30]                        # in all attempts at most 2 000, a redraw as 40
+//! small = [30, 30]                        # together with the rest within the run's cap
 //! medium = [30, 30]
 //! large = [30, 30]
 //! extra_large = [30, 30]
@@ -76,8 +89,10 @@
 
 use std::collections::BTreeMap;
 
-use h3_content::{ContentKey, PackManifest};
-use h3_rmg::{AIMS, BalanceObjective, Fairness, LayoutObjective, MapSize, Pace, Preset};
+use h3_content::{ContentKey, PackManifest, Quirks, RMG_PARTITION_UNITS};
+use h3_rmg::{
+    AIMS, BalanceObjective, Fairness, LayoutObjective, MapSize, NormalSeas, Pace, Preset,
+};
 use serde::Deserialize;
 
 use crate::RmgPackError;
@@ -124,8 +139,8 @@ struct PresetDto {
     look: Option<u16>,
     sea: SeaDto,
     gate_room: u16,
-    /// Each size's on one level and on two, as the next two.
-    work: SizesDto<[u64; 2]>,
+    work: UnitsDto<[u64; 2]>,
+    /// Each size's on one level and on two, as the next.
     redraws: SizesDto<[u8; 2]>,
     recounts: SizesDto<[u16; 2]>,
     objectives: BTreeMap<String, ObjectiveDto>,
@@ -178,8 +193,32 @@ struct MinesDto {
 #[serde(deny_unknown_fields)]
 struct SeaDto {
     islands: u16,
-    chance: SizesDto<[u16; 2]>,
-    normal: SizesDto<[[u16; 2]; 2]>,
+    normal: UnitsDto<ShareDto>,
+}
+
+/// What goes by the size and by whether the ruleset has [`RMG_PARTITION_UNITS`] on.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct UnitsDto<T> {
+    partition_units_off: SizesDto<T>,
+    partition_units_on: SizesDto<T>,
+}
+
+impl<T> UnitsDto<T> {
+    /// By map size, S to XL: with the flag off, with it on.
+    fn both(self) -> [[T; 4]; 2] {
+        [
+            self.partition_units_off.all(),
+            self.partition_units_on.all(),
+        ]
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ShareDto {
+    chance: [u16; 2],
+    share: [[u16; 2]; 2],
 }
 
 #[derive(Deserialize)]
@@ -229,8 +268,12 @@ fn preset(manifest: &PackManifest, p: PresetDto) -> Result<Preset, RmgPackError>
     let (balance, balance_bounds) = by_name(&key, b.objectives, |name| {
         BalanceObjective::ALL.iter().position(|o| o.name() == name)
     })?;
-    let sea = p.sea.normal.all();
-    if let Some([least, most]) = sea.as_flattened().iter().find(|[least, most]| least > most) {
+    let seas = p.sea.normal.both().map(|sizes| NormalSeas {
+        chance: sizes.each_ref().map(|s| s.chance),
+        share: sizes.map(|s| s.share),
+    });
+    let mut shares = seas.iter().flat_map(|s| s.share.as_flattened());
+    if let Some([least, most]) = shares.find(|[least, most]| least > most) {
         return Err(RmgPackError::Invalid(format!(
             "the preset `{key}`: the sea's least target {least} is above its greatest {most}"
         )));
@@ -258,11 +301,10 @@ fn preset(manifest: &PackManifest, p: PresetDto) -> Result<Preset, RmgPackError>
         key: p.key,
         weights,
         bounds,
-        sea_chance: p.sea.chance.all(),
-        sea,
+        seas,
         islands: p.sea.islands,
         gate_room: p.gate_room,
-        work: p.work.all(),
+        work: p.work.both(),
         tries: p.tries,
         attempts: p.attempts,
         redraws: p.redraws.all(),
@@ -303,12 +345,14 @@ fn checked(preset: Preset) -> Result<Preset, RmgPackError> {
         MapSize::Large,
         MapSize::ExtraLarge,
     ];
-    for (size, two_levels) in sizes.into_iter().flat_map(|s| [(s, false), (s, true)]) {
+    let rules = [false, true].map(|on| Quirks::default().with(RMG_PARTITION_UNITS, on));
+    let maps = sizes.into_iter().flat_map(|s| [(s, false), (s, true)]);
+    for ((size, two_levels), quirks) in maps.flat_map(|map| rules.map(|quirks| (map, quirks))) {
         let refused = |error| RmgPackError::Preset {
             key: preset.key.clone(),
             error,
         };
-        let objectives = preset.objectives(size, two_levels);
+        let objectives = preset.objectives(quirks, size, two_levels);
         (objectives.check(size.cells(two_levels))).map_err(refused)?;
     }
     Ok(preset)

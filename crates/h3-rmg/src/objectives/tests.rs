@@ -372,16 +372,32 @@ fn a_preset_is_resolved_for_the_maps_size() {
         key: "p:q".into(),
         weights: plain().weights,
         bounds: [Some(7); AIMS],
-        sea_chance: [[1, 2], [3, 4], [5, 6], [7, 8]],
-        sea: [
-            [[1, 2], [3, 4]],
-            [[5, 6], [7, 8]],
-            [[9, 10], [11, 12]],
-            [[13, 14], [15, 16]],
+        seas: [
+            NormalSeas {
+                chance: [[21, 22], [23, 24], [25, 26], [27, 28]],
+                share: [
+                    [[21, 22], [23, 24]],
+                    [[25, 26], [27, 28]],
+                    [[29, 30], [31, 32]],
+                    [[33, 34], [35, 36]],
+                ],
+            },
+            NormalSeas {
+                chance: [[1, 2], [3, 4], [5, 6], [7, 8]],
+                share: [
+                    [[1, 2], [3, 4]],
+                    [[5, 6], [7, 8]],
+                    [[9, 10], [11, 12]],
+                    [[13, 14], [15, 16]],
+                ],
+            },
         ],
         islands: 17,
         gate_room: 3,
-        work: [[1, 2], [3, 4], [5, 6], [7, 8]],
+        work: [
+            [[11, 12], [13, 14], [15, 16], [17, 18]],
+            [[1, 2], [3, 4], [5, 6], [7, 8]],
+        ],
         tries: 5,
         attempts: 6,
         redraws: [[1, 2], [3, 7], [5, 6], [4, 8]],
@@ -399,10 +415,14 @@ fn a_preset_is_resolved_for_the_maps_size() {
         MapSize::Large,
         MapSize::ExtraLarge,
     ];
-    let all = sizes.map(|s| [false, true].map(|two| preset.objectives(s, two)));
-    assert_eq!(all.map(|s| s.map(|o| o.work)), preset.work);
-    assert_eq!(all.map(|s| s.map(|o| o.redraws)), preset.redraws);
-    assert_eq!(all.map(|s| s.map(|o| o.recounts)), preset.recounts);
+    let [without, with] = [false, true].map(|on| Quirks::default().with(RMG_PARTITION_UNITS, on));
+    let all = |quirks| sizes.map(|s| [false, true].map(|two| preset.objectives(quirks, s, two)));
+    let work = |quirks| all(quirks).map(|s| s.map(|o| o.work));
+    assert_eq!([work(without), work(with)], preset.work);
+    for quirks in [without, with] {
+        assert_eq!(all(quirks).map(|s| s.map(|o| o.redraws)), preset.redraws);
+        assert_eq!(all(quirks).map(|s| s.map(|o| o.recounts)), preset.recounts);
+    }
     let resolved = Objectives {
         template: None,
         bounds: [Some(7); AIMS],
@@ -423,6 +443,16 @@ fn a_preset_is_resolved_for_the_maps_size() {
         look: Some(9),
         ..plain()
     };
-    assert_eq!(preset.objectives(MapSize::Medium, true), resolved);
+    assert_eq!(preset.objectives(with, MapSize::Medium, true), resolved);
+    // By rules without the flag another sea with normal water and another work, all else the same.
+    let without = preset.objectives(without, MapSize::Medium, true);
+    let other = Objectives {
+        sea_chance: 24,
+        sea_least: 27,
+        sea: [28, 17],
+        work: 14,
+        ..resolved
+    };
+    assert_eq!(without, other);
     assert_eq!(RMG_OBJECTIVE_VERSION, 3);
 }

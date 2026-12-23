@@ -25,7 +25,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 
-use h3_content::Ruleset;
+use h3_content::{Quirks, Ruleset};
 use h3_pack_rmg::{DEFAULT_PRESET, ORIGINAL_PACKS, ORIGINAL_PRESETS, compile_with_core, presets};
 use h3_rmg::{
     BalanceMeasure, COST_WHOLE, GeneratedMap, Generator, LayoutObjective, LookMeasure, Monster,
@@ -127,7 +127,9 @@ fn brief(refusals: &[Refusal], balance: Option<u32>) -> String {
 /// The balance by other armies, their mean.
 fn by_others(map: &GeneratedMap, preset: &Preset) -> f64 {
     let total = |percent: u32| {
-        let mut fairness = preset.objectives(map.settings.size, false).fairness;
+        let mut fairness = preset
+            .objectives(Quirks::default(), map.settings.size, false)
+            .fairness;
         for beats in &mut fairness.pace.beats {
             *beats = *beats * percent / 100;
         }
@@ -145,7 +147,9 @@ fn held(map: &GeneratedMap, core: &Ruleset, preset: &Preset) -> String {
     for town in &map.placed.towns {
         zones[town.zone][0] += 1;
     }
-    let fairness = preset.objectives(map.settings.size, false).fairness;
+    let fairness = preset
+        .objectives(Quirks::default(), map.settings.size, false)
+        .fairness;
     let sites = Travels::new(map, &fairness.pace).sites;
     for site in &sites {
         let zone = usize::from(map.cells.cells()[site.cell].zone_byte());
@@ -239,7 +243,7 @@ fn make(args: &Args, path: &str) -> Result<(), String> {
         while let Some((k, case, name)) = todo.get(next.fetch_add(1, Ordering::Relaxed)) {
             let mut settings = case.settings();
             let of = known.iter().find(|p| p.key == *name).unwrap_or(preset);
-            let mut objectives = of.objectives(settings.size, settings.two_levels);
+            let mut objectives = of.objectives(core.quirks(), settings.size, settings.two_levels);
             if let Some((redraws, recounts, attempts)) = way(name) {
                 (objectives.redraws, objectives.recounts) = (redraws, recounts);
                 let attempts = attempts.or(args.attempts);

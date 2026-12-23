@@ -7,19 +7,27 @@ tries = 2
 attempts = 3
 look = 2500
 gate_room = 30
-work = { small = [1000, 2000], medium = [3000, 4000], large = [5000, 6000], extra_large = [7000, 8000] }
 redraws = { small = [2, 3], medium = [0, 1], large = [4, 0], extra_large = [1, 5] }
 recounts = { small = [5, 6], medium = [7, 8], large = [9, 10], extra_large = [0, 11] }
 
+[preset.work]
+partition_units_on = { small = [1000, 2000], medium = [3000, 4000], large = [5000, 6000], extra_large = [7000, 8000] }
+partition_units_off = { small = [900, 1900], medium = [2900, 3900], large = [4900, 5900], extra_large = [6900, 7900] }
+
 [preset.sea]
 islands = 4500
-chance = { small = [2500, 2600], medium = [3500, 3600], large = [4500, 4600], extra_large = [5500, 5600] }
 
-[preset.sea.normal]
-small = [[500, 1500], [600, 1700]]
-medium = [[1600, 1600], [1700, 1700]]
-large = [[1700, 2700], [1800, 2900]]
-extra_large = [[1800, 2800], [1900, 3000]]
+[preset.sea.normal.partition_units_on]
+small = { chance = [2500, 2600], share = [[500, 1500], [600, 1700]] }
+medium = { chance = [3500, 3600], share = [[1600, 1600], [1700, 1700]] }
+large = { chance = [4500, 4600], share = [[1700, 2700], [1800, 2900]] }
+extra_large = { chance = [5500, 5600], share = [[1800, 2800], [1900, 3000]] }
+
+[preset.sea.normal.partition_units_off]
+small = { chance = [6500, 6600], share = [[2100, 3100], [2200, 3200]] }
+medium = { chance = [7500, 7600], share = [[2300, 3300], [2400, 3400]] }
+large = { chance = [8500, 8600], share = [[2500, 3500], [2600, 3600]] }
+extra_large = { chance = [9500, 9600], share = [[2700, 3700], [2800, 3800]] }
 
 [preset.objectives]
 teleports = { weight = 3 }
@@ -45,19 +53,27 @@ key = "synthetic:strict"
 tries = 3
 attempts = 1
 gate_room = 0
-work = { small = [0, 0], medium = [0, 0], large = [0, 0], extra_large = [0, 0] }
 redraws = { small = [0, 0], medium = [0, 0], large = [0, 0], extra_large = [0, 0] }
 recounts = { small = [0, 0], medium = [0, 0], large = [0, 0], extra_large = [0, 0] }
 
+[preset.work]
+partition_units_on = { small = [0, 0], medium = [0, 0], large = [0, 0], extra_large = [0, 0] }
+partition_units_off = { small = [0, 0], medium = [0, 0], large = [0, 0], extra_large = [0, 0] }
+
 [preset.sea]
 islands = 10000
-chance = { small = [10000, 10000], medium = [10000, 10000], large = [10000, 10000], extra_large = [10000, 10000] }
 
-[preset.sea.normal]
-small = [[0, 0], [0, 0]]
-medium = [[0, 0], [0, 0]]
-large = [[0, 0], [0, 0]]
-extra_large = [[0, 0], [0, 0]]
+[preset.sea.normal.partition_units_on]
+small = { chance = [10000, 10000], share = [[0, 0], [0, 0]] }
+medium = { chance = [10000, 10000], share = [[0, 0], [0, 0]] }
+large = { chance = [10000, 10000], share = [[0, 0], [0, 0]] }
+extra_large = { chance = [10000, 10000], share = [[0, 0], [0, 0]] }
+
+[preset.sea.normal.partition_units_off]
+small = { chance = [10000, 10000], share = [[0, 0], [0, 0]] }
+medium = { chance = [10000, 10000], share = [[0, 0], [0, 0]] }
+large = { chance = [10000, 10000], share = [[0, 0], [0, 0]] }
+extra_large = { chance = [10000, 10000], share = [[0, 0], [0, 0]] }
 
 [preset.objectives]
 size = { weight = 1, bound = 0 }

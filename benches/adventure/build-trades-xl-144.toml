@@ -8,7 +8,7 @@ toolchain = "rustc 1.97.0 (2d8144b78 2026-07-07)"
 target = "x86_64-unknown-linux-gnu"
 
 [workload]
-description = "the game's build of 2 games on the trades XL map (E08 T135b2, increment 14's design note §18, as build-banks-xl-144; T135b1's e08-trades-144.h3m: 144 x 144 with an underground on the dwellings XL's lattice, the census's 49 trades and services, six Black Markets drawing their 42 from the whole pool), each Black Market's stock from the setup stream in object order (ADV-MKT-006: three treasures, three minors and one major from the one pool): about 8.06 M Ir a build, the artifact pool's draws 2.2 % (ArtifactPool::draw), the terrain shares 25 %, AdventureState::new 21 % itself, the static map's hash 15 %; counts only inside h3_cli::adventure::bench::game_build (GameState::new: the static map, its draws, the heroes, the start); baselined at its first count; E12 T40 re-baselined: the loop over the setup's tiles a function of its own that checks, then collects both lists without a push (h3_adventure::state::static_tiles): -9.13 %"
+description = "the game's build of 2 games on the trades XL map (E08 T135b2, increment 14's design note §18, as build-banks-xl-144; T135b1's e08-trades-144.h3m: 144 x 144 with an underground on the dwellings XL's lattice, the census's 49 trades and services, six Black Markets drawing their 42 from the whole pool), each Black Market's stock from the setup stream in object order (ADV-MKT-006: three treasures, three minors and one major from the one pool): about 8.06 M Ir a build, the artifact pool's draws 2.2 % (ArtifactPool::draw), the terrain shares 25 %, AdventureState::new 21 % itself, the static map's hash 15 %; counts only inside h3_cli::adventure::bench::game_build (GameState::new: the static map, its draws, the heroes, the start); baselined at its first count; E12 T40 re-baselined: the loop over the setup's tiles a function of its own that checks, then collects both lists without a push (h3_adventure::state::static_tiles): -9.13 %; E31 T7f2 re-baselined: -2.48 %, the same work, no gain by design (the map's hash and the tiles count what they did): the compiler lays StaticMap::finish and ::put out differently since E31's change of state.rs (T7c6, the hash of a world's map only when asked for); master 52abbe834 14 643 660"
 args = [
     "adventure",
     "bench",
@@ -24,5 +24,5 @@ args = [
     "1",
 ]
 collect = "*game_build*"
-instructions = 14644448
+instructions = 14281454
 threshold_percent = 2

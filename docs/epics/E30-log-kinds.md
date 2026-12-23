@@ -323,6 +323,100 @@ step 13 got cheaper (decision 20). That was counted for the very same maps with 
   M, L with one level and XL are few maps and leave more open.
 - `rmg/objective-xl`'s baseline moves with the preset; not set here.
 
+### The seas by the rules (decision 25, 2026-12-23)
+
+Decision 23's chances are the original's by `base:faithful`. By `base:strict-fixed` it leaves no map with
+normal water dry (`E30-log-guise.md`), so custom maps there were unlike it on every attempt. Now they follow
+it.
+
+- **What decides is one flag,** `quirk.rmg.partition_units` (RMG-QUIRK-14), read from the ruleset, never the
+  profile's name: `Preset::objectives` takes the ruleset's `Quirks`. By rules with only one of the look's two
+  flags on, the sea goes by this one alone (such rules have no look's table, so they need `look: None`).
+- **The form:** `[preset.sea.normal.partition_units_on]` and `..._off`, a line a size: `small = { chance =
+  [...], share = [...] }`, on one level and on two; both tables are required. In code `Preset::seas`, two
+  `NormalSeas`. The values off are the look's (`FIXED_SEAS` of `examples/look/guise.rs`, gone from there with
+  `--seas fixed`): every map has a sea, of the original's middle eight of ten.
+- **The work by the same flag,** `[preset.work.partition_units_on]` and `..._off`: with more sea the original
+  is done sooner, and our maps took over twice as long (below). `faithful`'s work could not go down with it.
+- **The provenance** prints the values resolved, as before: `--sea 2100-4100,5000` for a small map of one
+  level by `strict-fixed`.
+- **`faithful`'s maps are the same bytes,** as are their reports: 128 maps of every size, level and water (16
+  of them the original's), written by the builds before (763538176) and after. By `strict-fixed` the
+  original's are too (16); custom ones without water or with islands are where the work stayed.
+- **Tests:** `the_default_preset_is_the_labs` (both sets),
+  `the_seas_with_normal_water_go_by_partition_units_alone` (both profiles, each with either flag of the look
+  turned; twelve maps by `strict-fixed`, all with a sea of the range),
+  `a_preset_is_resolved_for_the_maps_size`, `the_synthetic_presets_are_as_written`,
+  `malformed_presets_are_refused` (a set missing, a range the wrong way round, a chance and a share over a
+  whole), the CLI's printed line by both profiles.
+
+**Measured,** `strict-fixed`, normal water, all player counts, the preset as it is now, fresh cases
+(`--example seas -- --profile base:strict-fixed --draw 12`; S `--seeds 3`, M `2`, L and XL `1`), the same
+cases in each row:
+
+| | maps | refused | over the look's limit | dry | a sea's tenth, median, nine tenths | cost without the sea |
+|---|---:|---:|---:|---:|---|---:|
+| original | 381 | 0 | 5.8 % | 0 | 27, 43, 63 | 11.7 |
+| `faithful`'s seas and work (before) | 381 | 0 | 64 % | 63 % | 27, 39, 51 | 2.9 |
+| **now, the first attempt** | 380 | 1 | 3.9 % | 0 | 30, 40, 54 | 3.8 |
+| **now, up to four** (what a player gets) | 381 | 0 | 2 maps | 0 | 30, 40, 54 | 3.8 |
+
+- Two players alone (248 cases): 64 to 4 % at the first attempt, one map after four. Draws 7, 10 and 11, 1 143
+  more cases while the work was tuned: 4.9 % at the first attempt (the original's 5.2), 4 maps after four.
+- **The cost goes up by 0.9 ± 0.1 points** (paired): by 0.2 ± 0.1 on one level, by 1.6 ± 0.2 on two, where a
+  sea leaves level 0 little ground for its zones. It stays a third of the original's.
+- S on one level is over the limit most at the first attempt (6 of 63), never after four.
+
+**The price,** by decision 20's rule: a whole run, all attempts, at most twice the original's before step 13
+got cheaper, the ratio of the sums over a size's maps without water, with normal water and with islands
+(`benches/rmg/budget.sh`'s sample; S and L on two levels with more seeds). The tool's fixed numbers are
+`faithful`'s, so the original was counted anew by `strict-fixed` with a build of ea39c23fa. Millions of
+instructions a map:
+
+| size, levels | maps | original, old | at `faithful`'s work | now | ratio now | normal water alone | work, million pairs |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| S, 1 | 132 | 226 | 2.31 | 421 | 1.87 | 1.91 | 1.7 → **1.2** |
+| S, 2 | 83 | 297 | 2.09 | 559 | 1.88 | 1.90 | 3.0 → **2.5** |
+| M, 1 | 27 | 1 044 | 1.47 | 1 538 | 1.47 | 2.15 | 6.25 |
+| M, 2 | 27 | 1 249 | 1.56 | 1 948 | 1.56 | 1.76 | 7.95 |
+| L, 1 | 20 | 2 749 | 1.35 | 3 714 | 1.35 | 1.60 | 13.25 |
+| L, 2 | 26 | 3 412 | 2.19 | 6 162 | 1.81 | 2.14 | 35 → **24** |
+| XL, 1 | 17 | 5 433 | 2.34 | 10 325 | 1.90 | 2.74 | 52 → **38** |
+| XL, 2 | 18 | 6 202 | 2.35 | 11 844 | 1.91 | 1.96 | 59.5 → **38** |
+
+- **Put together from parts,** as T2e's: the search's price a pair and the rest's an attempt from the counted
+  maps, the attempts from 30 to 60 maps a size and water. Six to seven maps a water are too few for the
+  attempts: one made four times moves L and XL by some tenths.
+- **Five sizes missed the limit and got less work;** with normal water alone M on one level, L on two and XL
+  on one are still above two, without water every size is under 1.5. The rule is the mean over the three;
+  holding it for normal water alone would leave XL on one level about half of what it has now.
+- **What the smaller work costs:** S on one level −0.11 ± 0.10 (at 1.3 million pairs), S on two +0.14 ± 0.17
+  (2.5 for 2.7), L on two +0.32 ± 0.20 (at 20), XL +0.00 ± 0.14 and +0.21 ± 0.27 (at 38 and 40), paired,
+  normal water.
+- `faithful`'s own price is not counted here again. Small maps of many players take two to four attempts by
+  its rules too (five seeds looked at), so it is worth a look with every water and count of players.
+
+**Open:**
+
+- **"Dragons" on L with one level refuses maps:** of 30 seeds with two players and normal water 10 end without
+  a start for a player at the first attempt, 3 after four; by `faithful` none do. Its starts get too little
+  ground beside a large sea: with the target set to 29, 35, 45, 50 and 58 % the first attempt fails for 0, 1,
+  5, 12 and 23 of 30. In the 1 524 cases of the draws above it is the only one refused after four attempts
+  (once). *(a)* leave it: another seed gives a map; *(b)* a target no larger than the template's starts leave
+  room for, which moves only maps with a sure sea; *(c)* a smaller sea on every attempt after one without a
+  start. Recommended: (b), as a task of its own.
+- **Islands stay at 50 %** (decision 13), for the user at the checkpoint. The original's islands, level 0's
+  share of water (`--water islands --original --draw 7`, 228 and 229 maps, all player counts):
+
+  | | mean | S | M | L | XL | tenth, median, nine tenths | over the look's limit |
+  |---|---:|---:|---:|---:|---:|---|---:|
+  | original, `faithful` | 51 | 35 | 52 | 54 | 58 | 21, 58, 74 | 10 % |
+  | original, `strict-fixed` | 66 | 65 | 69 | 65 | 65 | 55, 66, 78 | 6 % |
+  | custom, `strict-fixed`, first attempt | 46 | 48 | 47 | 46 | 45 | 42, 47, 51 | 11 % |
+
+  By `strict-fixed` nine tenths of its maps have more than 50 %.
+- **`rmg/objective-xl`** is `faithful`'s and does not move.
+
 ### For the user
 
 *Answered: (c), decision 23.* How much sea should small maps get?

@@ -25,7 +25,7 @@
 //! $look verdicts [--profile base:strict-fixed] REFERENCE SCALE TEST MAPS...
 //! $look refused [--profile base:strict-fixed] MAPS...
 //! $look places [--profile base:strict-fixed] STATISTIC MAPS...
-//! $look attempts --out FILE [--again 9] [--every 1] [--players 2] [--seas fixed]
+//! $look attempts --out FILE [--again 9] [--every 1] [--players 2] [--profile base:strict-fixed]
 //! $look missed FILE...
 //! ```
 //!
@@ -108,7 +108,6 @@ struct Args {
     maps: String,
     profile: String,
     flips: Vec<String>,
-    fixed_seas: bool,
 }
 
 fn args(rest: &[String]) -> Option<Args> {
@@ -124,7 +123,6 @@ fn args(rest: &[String]) -> Option<Args> {
         maps: String::new(),
         profile: "base:faithful".to_owned(),
         flips: Vec::new(),
-        fixed_seas: false,
     };
     for pair in rest.chunks(2) {
         let [name, value] = pair else { return None };
@@ -143,7 +141,6 @@ fn args(rest: &[String]) -> Option<Args> {
             "--players" => out.players = Some(value.parse().ok()?),
             "--maps" => out.maps = value.clone(),
             "--profile" => out.profile = value.clone(),
-            "--seas" if value == "fixed" => out.fixed_seas = true,
             "--flip" => out.flips = value.split(',').map(str::to_owned).collect(),
             _ => return None,
         }
@@ -202,7 +199,7 @@ fn attempts(rules: &Rules, args: &Args) {
     let cases = chosen(rules, args);
     let file = Mutex::new(File::create(&args.out).expect("written"));
     shared_out(&cases, |case| {
-        let line = guise::attempts(&rules.core, &rules.part, case, args.fixed_seas);
+        let line = guise::attempts(&rules.core, &rules.part, case);
         let mut file = file.lock().expect("no panic");
         file.write_all(line.as_bytes()).expect("written");
     });

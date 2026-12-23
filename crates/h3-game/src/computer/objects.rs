@@ -41,7 +41,6 @@ use h3_contracts::HeroId;
 use h3_heroes::PrimarySkill;
 use h3_kernel::arith::{SINGLE_BITS, SignedX87};
 
-use super::artifacts;
 use super::towns::Asked;
 use super::turn::primary_sum_of;
 use crate::{GameRuleset, GameState};
@@ -361,10 +360,11 @@ pub(super) fn at<'a>(state: &'a GameState, rules: &'a GameRuleset, pos: Pos) -> 
 }
 
 /// What stands at `pos` with `lifted` off its tile (CPU-PLN-006): another hero on it, else
-/// [`beneath`] it. The hero whose turn the original plans stands lifted off its tile through its
-/// planning and walk (`ai_hero_turn` 0x5261F0's `hero_select` 0x417B20 with b clear at 0x52634C,
-/// `hero_hide` 0x4D76E0; each step's `mobilize_hero` 0x4175E0 lifts it again), so its own tile
-/// reads as the object under it.
+/// [`beneath`] it. The hero whose turn the original plans stands lifted off its tile from its
+/// selection (`ai_hero_turn` 0x5261F0's `hero_select` 0x417B20 with b clear at 0x52634C,
+/// `hero_hide` 0x4D76E0) and through its walk (each step's `mobilize_hero` 0x4175E0 lifts it
+/// again), so its own tile reads as the object under it, until a stop shows it (CPU-WLK-015: then
+/// [`at`]).
 pub(super) fn lifted<'a>(
     state: &'a GameState,
     rules: &'a GameRuleset,
@@ -452,7 +452,7 @@ fn value_of(asking: Asking<'_, '_>, at: Option<At<'_>>, pos: Pos, cost: &mut i32
             Class::RefugeeCamp => fights::refugee_camp(asked, index),
             Class::Resource => fights::resource(asked, index, pos),
             Class::Scroll => fights::scroll(asked, index, pos),
-            Class::SeerHut => seer::value(asked, index),
+            Class::SeerHut => seer::value(asked, index, pos),
             Class::Town => fights::town(asked, index, (pos, *cost)),
             class => visits::value(asking, (index, ty, kind, class), pos, cost),
         },
@@ -468,8 +468,15 @@ fn value_of(asking: Asking<'_, '_>, at: Option<At<'_>>, pos: Pos, cost: &mut i32
 // `computer-turns-towns-36` (E31 T4d1a).
 #[inline(never)]
 pub(super) fn fight_answer(asking: Asking<'_, '_>, pos: Pos) -> i32 {
-    let mut cost = 0;
-    value(asking, pos, &mut cost)
+    let asked = (asking.destination, pos);
+    (asking.asked.hero.answers).of(
+        |&kept| kept == asked,
+        || asked,
+        || {
+            let mut cost = 0;
+            value(asking, pos, &mut cost)
+        },
+    )
 }
 
 /// [`fight_answer`] at a visit (CPU-ANS-001; `hero_visit_here` 0x4ACCA0, the tile the step
@@ -623,9 +630,7 @@ fn undead(asked: Asked<'_, '_>) -> bool {
 
 /// The hero's own luck as the values ask it (`hero_luck` 0x4E36C0 with its clamp: −3 to 3).
 fn luck(asked: Asked<'_, '_>) -> i32 {
-    let (_, luck) =
-        artifacts::own_morale_and_luck(asked.state(), asked.hero.rules, asked.fighter());
-    luck.clamp(-3, 3)
+    asked.hero.luck().clamp(-3, 3)
 }
 
 /// The bare value of a morale change by `c` (`ai_morale_change` 0x435830 from the hero's own

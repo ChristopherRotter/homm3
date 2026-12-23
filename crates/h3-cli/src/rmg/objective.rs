@@ -3,10 +3,11 @@
 //! of it: its version, the resolved values as these options again, the report.
 //!
 //! Any of these options turns it on. `--preset` takes a pack's preset
-//! (`<packs-dir>/<id>/rmg-presets.toml`) and the others override its values. Without one, a weight
-//! not given is 0, nothing is bounded, every map is meant to have the original's mean sea, gates get
-//! no room, one attempt is made and its map kept as first drawn, the finished map is judged as [`Fairness`] does by default, and
-//! `--work` and `--tries` are needed: nothing else says how long the search may take.
+//! (`<packs-dir>/<id>/rmg-presets.toml`), its values for the map's size and the profile's rules, and the
+//! others override them. Without one, a weight not given is 0, nothing is bounded, every map is meant to
+//! have the original's mean sea, gates get no room, one attempt is made and its map kept as first drawn,
+//! the finished map is judged as [`Fairness`] does by default, and `--work` and `--tries` are needed:
+//! nothing else says how long the search may take.
 //!
 //! - `--template`: a template's name, its words with one space between; `name#k`, the k-th of that
 //!   name from 1 (two are both named 6LM10); or its index in the part's table, `41` or `#41`.
@@ -36,6 +37,7 @@
 
 use std::fmt::Write as _;
 
+use h3_content::Ruleset;
 use h3_rmg::{
     AIMS, BalanceObjective, COST_WHOLE, Fairness, FinishedReport, GenerateError, LayoutObjective,
     LayoutReport, Objectives, RMG_OBJECTIVE_VERSION, RmgRuleset, SEA_TARGETS, Settings,
@@ -131,12 +133,12 @@ impl ObjectiveOptions {
         }))
     }
 
-    /// The configuration for a map of `settings`: the preset's for its size, then the values
-    /// given. The generation checks the values ([`Objectives::check`]) and the template's fit.
+    /// The configuration for a map of `settings`: the preset's for its size by the rules of `core`,
+    /// then the values given. The generation checks the values ([`Objectives::check`]) and the template's fit.
     pub(super) fn resolve(
         &self,
         options: &GenerateOptions,
-        part: &RmgRuleset,
+        (core, part): (&Ruleset, &RmgRuleset),
         settings: &Settings,
     ) -> Result<Objectives, String> {
         let mut out = match &self.preset {
@@ -152,7 +154,7 @@ impl ObjectiveOptions {
                     let keys: Vec<&str> = known.iter().map(|p| p.key.as_str()).collect();
                     format!("--preset: no preset `{key}` (known: {})", keys.join(", "))
                 })?;
-                preset.objectives(settings.size, settings.two_levels)
+                preset.objectives(core.quirks(), settings.size, settings.two_levels)
             }
             None => Objectives {
                 template: None,
