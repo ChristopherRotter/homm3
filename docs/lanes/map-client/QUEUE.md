@@ -4,6 +4,8 @@ Pre-refined tasks of the map client lane, in order, then the inbox of discovered
 
 ## Tasks
 
+**Next of M8:** T11, the others' turns shown at the start of one's own (below).
+
 Epic: E24, the adventure map client. **M1** (stills of the map view, closed 2026-10-24), **M2**
 (the map moving, closed 2026-10-28), **M3** (the adventure screen, closed 2026-10-31) and **M4**
 (the engine's games shown, closed 2026-11-23 at T6, its review list accepted at M5 T0) are
@@ -54,6 +56,43 @@ attacker's time under the 417 box and the result window (`-90`), a battle's spel
 lane), what an ally's town serves (`-85`, MCL-Q180) and its garrison hero (`-86`, after M7's T9). Never compared: the audit's
 table (d) for M8; the kit `m8-net` settles most.
 
+### E24 M8 T11 — the others' turns shown at the start of one's own (MCL-Q336, the user, 2026-12-23; not started)
+
+**The user's design:** (i) nothing moves a player's view during another player's turn; (ii) the map goes on being
+updated as the others' commands come in, a hero on its new tile at once; (iii) when the last player before him is done,
+all moves of the other players' heroes that he observed are replayed in one go, at the speed set for the enemies'
+heroes. In a server's view (`Hosted::others`); (i) and (ii) take the place of the followed walks of T5b1 and T5b2c1
+(design-m8 §8.20, §8.24) and are the original's; (iii) is the original's Replay Opponent Turn begun by itself.
+
+**Proposed, to be confirmed by the user at the start:**
+
+- A click or a key ends the replay at once at the present state (the original's too, below).
+- Computer Walk Speed "don't show" replays nothing (the original's button plays it at speed 4 then).
+- It runs before the turn's time starts, within the 15 s the server waits (MCL-Q168 (b)); after them the time runs.
+- Battles and meetings that concern the viewer stay live; the replay shows the walks alone.
+- A network game's computers are in it, in turn order.
+- A single game stays as it is (the computers live, the view following), a hot seat too (its button later: `MCL-STUB-7`).
+- The Adventure Options' button plays the same replay when they come.
+
+**Read already** (`exe.py`, 2026-12-23): `turn_records_replay` 0x49D7A0 whole. The game's records (+0x4E7B0 to +0x4E7B4)
+undone from the last to the first (each record's +0x14), the view drawn; then done again in order (+0x10), one input
+message read after each: a key down or a button (kinds 1, 8, 0x20, 0x200) and all that follow are done with the flag
+0, unshown, as are the current player's own. Computer Walk Speed above 4 is taken as 4 and Blackout Computer as off
+meanwhile (0x49D8D3 to 0x49D8FF), both put back; at the end the hero or town selected again, which centres the view.
+The button (`adventure_options_dialog_init` 0x4051D0, item 5) is enabled by 0x49DA70: a record of another player's.
+`turn_records_drop` 0x49D6C0 drops a player's own at his turn's start, so they reach back to his last turn.
+
+**To read first:** the records' own methods, six to a table from 0x63DE74 on: +0x10 (done) and +0x14 (undone) of a step
+(0x63DE8C, made by 0x49CD50), a relocation (0x63DEA4, `hero_relocate_inner`), a boat (0x63DEEC, `boat_step_record`), a
+hero aboard or ashore (0x63DF34, `hero_step_record`), a hero placed (0x63DF4C, `hero_move_record`: 0x49B800, 0x49B960)
+and the rest (0x63DEBC, 0x63DED4, 0x63DF04, 0x63DF1C, 0x63DF64, 0x63DF7C: makers not known); what a shown record draws in
+the shroud, by today's explored tiles or the turn's; which of them a remote step leaves on the waiting machine.
+
+**In the code:** the walks the viewer observed are the record's `Played::others` already; `Loop::ai_on` plays them. What
+changes is when: grafted as they come they set the map alone, and the turn's start plays them from the state before.
+`HandOver::replay` (MCL-Q97 (b), a hot seat's missed turns) is the nearest thing built. `Loop::rested` and `put_back`
+(design-m8 §8.24, the mend) stay for the replay's own walker.
+
 ### E24 M8 T9 — the closure (left: the user's part)
 
 T7 and T8 are done (2026-12-22; their entries in `QUEUE-ARCHIVE.md`), and of T9 the review by seven
@@ -74,7 +113,10 @@ reviewers and its fixes (design-m8 §8.51). Left, in this order:
   one open question of yours**): another player's walker stayed lifted after its walk in a server's view, so it was drawn
   over the viewer's own hero chosen in the list and vanished at a click on the minimap. It goes back on its tile at its
   walk's end and at each move of the view (`Loop::rested`, `Loop::put_back`; design-m8 §8.24). Mended here because the kit
-  shows it. **MCL-Q336** is new: the original's network game neither walks the other's hero nor moves the waiting view.
+  shows it. **The two meet in `timeline.rs`** with `map-client/e24-m8-look2-walk` (a walk's points and fog step by step):
+  few lines, each at a place that branch leaves alone (tried with `git merge-tree`: no conflict more by them); the one to
+  look at by hand is `Loop::ai_on`'s two calls of `rested`. **MCL-Q336** is new and answered the same day: the task "E24
+  M8 T11" above.
 - 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9`; **for M8, nothing to do**): **MCL-Q185** is
   answered (a) by the user: the menus' music plays on in the network lobby, as built. Do not ask it again; take it
   off the HANDOFF's open questions when you next edit them.

@@ -630,23 +630,6 @@ engine's `payable`, design-m7 §7.85); the button is disabled there in both. Opt
 the other's treasury is hidden information; (b) no remnant on another player's turn at all.
 **(a) built. Recommended (a).** Blocks nothing.
 
-#### MCL-Q336 — Another player's hero in a network game jumps, and the waiting player's view stays (E24 M8, design-m8 §8.24, §8.60; a reading)
-
-One code reading, not recorded (no network game of the original runs under Wine). Opening a network game clears
-0x682A38 (`network_open` 0x55441E). With it clear another human's step, told by his machine (`network_hero_step`
-0x481ED0), does two things less than a computer's on this machine: `hero_select` returns before it centres the view
-(0x417D06 to 0x417D43), and `hero_move_step` puts the hero on the next tile at once and draws the view where it is, with
-no walk between (0x4810F5 to 0x481142). So in the original the other player's hero jumps from tile to tile, and the
-waiting player's view stays where he left it. Ours (T5b1, T5b2c1) slides the hero at the viewer's Enemy Speed and
-centres his view on it at each step seen. Options:
-
-- **(a) as built:** the other's walks are seen as a computer's are; the view leaves what the waiting player looks at.
-- **(b) the original's, both:** the hero jumps, the view stays; a walk outside the view is not seen at all.
-- **(c) the walk slides, the view stays** where the waiting player moved it.
-
-**Ours, (a), kept meanwhile. Recommended (a)** until the user says otherwise: his hand test of `m8a` found the other's
-walks well, but he may not know that the original's view stays put. Blocks nothing.
-
 ### RMG lane (`RMG-Q<n>`)
 
 (no open questions)

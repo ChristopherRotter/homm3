@@ -2390,4 +2390,5 @@ On the user's Windows 10 PC, a server and two windows; his notes and the program
 - **Built:** `Loop::rested`, `Loop::put_back`; a step after a rest centres the view before it lifts the hero.
 - **Tests:** `timeline/tests/walkers.rs` (four; three fail without the mend, the fourth holds the one machine's turn as
   it was), `play/tests/graft.rs`' own case over the loopback.
-- **Asked:** MCL-Q336 (the original's remote hero jumps and moves no view); ours kept. **Sounds:** none new.
+- **Asked and answered:** MCL-Q336 (the original's remote hero jumps and moves no view): the user's own design, the walks
+  replayed at the own turn's start: "E24 M8 T11" in the queue. Ours kept until then. **Sounds:** none new.
