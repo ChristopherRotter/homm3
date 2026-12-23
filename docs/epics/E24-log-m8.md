@@ -2354,4 +2354,9 @@ On the user's Windows 10 PC, a server and two windows; his notes and the program
   hot seat's and single game's shield as before) and no cover, as there was none (§8.57, §8.60).
 - **Found:** a turn that opens with an event's boxes had no tone; tone and flash come before the boxes now, as the
   original's window (0x419F48 before 0x419FCD).
+- **Tests:** `h3-map-view`'s `timeline/tests/turned.rs`, `minimap.rs`; `h3-map-client`'s `window/front.rs`.
+- **Checks:** two windows over a local server under Xvfb (the map of `end.online.toml`): Blue's without the focus
+  as its turn began behind its box: X11's urgency mark set, gone at the focus; both windows' frames exact, the
+  headless loop's the same. `h3-map-client`'s play tests on the installation (142). CI: the pull request.
 - **Lifted:** `MCL-STUB-81` (the box is not wanted).
+- **Left:** the button itself on the user's Windows.
