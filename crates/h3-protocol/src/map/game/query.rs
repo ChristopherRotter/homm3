@@ -13,6 +13,7 @@ use h3_adventure::Reach;
 use h3_content::SpellId;
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_game::{Actor, GameRuleset, GameState};
+use h3_heroes::ArtifactPlace;
 
 use super::command::{army_to_wire, artifact_place, place_to_engine};
 use super::{
@@ -21,9 +22,10 @@ use super::{
 use crate::map::query as battle_query;
 use crate::wire::WireU64;
 use crate::wire::game::{
-    BookSpell, FactsTold, GameAnswer, GameQuery, GlanceAnswer, Held, HeldRefusal, LeaderStatistic,
-    Merchants, MonsterGlance, Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Pos, Puzzle,
-    PuzzlePictures, Route, Rumour, TownOffer, TownScreen, UpgradeOffer,
+    ArtifactAt, BookSpell, FactsTold, GameAnswer, GameQuery, GlanceAnswer, Held, HeldLift,
+    HeldRefusal, LeaderStatistic, Merchants, MonsterGlance, Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE,
+    PUZZLE_TERRAIN, Pos, Puzzle, PuzzlePictures, Route, Rumour, TownOffer, TownScreen,
+    UpgradeOffer,
 };
 
 /// The answer to `player`'s `query` now: its hero's moves (`h3_game::legal_moves`), its town's
@@ -152,6 +154,17 @@ pub fn held(view: &h3_game::HeldArtifact) -> Held {
         takes: (view.takes.iter())
             .filter_map(|at| u16::try_from(at.0).ok())
             .collect(),
+        lifts: (view.lifts.iter())
+            .filter_map(|lift| {
+                u16::try_from(lift.at.0).ok().map(|position| HeldLift {
+                    position,
+                    to: ArtifactAt {
+                        hero: lift.bag.raw(),
+                        place: artifact_place(ArtifactPlace::Backpack(lift.index)),
+                    },
+                })
+            })
+            .collect(),
         refusal: view.refusal.map(|refusal| match refusal {
             h3_game::HeldRefusal::Full => HeldRefusal::Full,
             h3_game::HeldRefusal::Large => HeldRefusal::Large,
@@ -176,7 +189,7 @@ pub fn glance(glance: h3_game::MonsterGlance) -> MonsterGlance {
 
 /// A town screen's facts on the wire ([`TownScreen`], v139; E09 T90a): the engine's, its arrays
 /// as vectors; since v158 its bars' stacks' upgrades (E24 M7 R6), since v159 its Artifact
-/// Merchants (MCL-Q315), since v162 an ally's heroes there (E24 M7 T9).
+/// Merchants (MCL-Q315), since v163 an ally's heroes there (E24 M7 T9).
 #[must_use]
 pub fn town_screen(view: &h3_game::TownScreenView) -> TownScreen {
     TownScreen {

@@ -33,10 +33,11 @@ use crate::map::game::{
 use crate::session::ConnId;
 use crate::session::game::{GameOutbound, GameSession};
 use crate::wire::game::{
-    AllyHero, AllySeen, Amount, ArmyStack, Artifact, ArtifactPlace, ArtifactSale, Formation,
-    GameAnswer, GameEvent, GameQuery, GameReject, GlanceAnswer, HeldRefusal, HeroFacts,
-    LeaderStatistic, Merchants, MonsterGlance, Moves, Pos, Puzzle, PuzzlePictures, PuzzleTile,
-    Route, Rumour, SkillLevel, StackFacts, StockEntry, TownArmy, TownOffer, UpgradeOffer,
+    AllyHero, AllySeen, Amount, ArmyStack, Artifact, ArtifactAt, ArtifactPlace, ArtifactSale,
+    Formation, GameAnswer, GameEvent, GameQuery, GameReject, GlanceAnswer, HeldLift, HeldRefusal,
+    HeroFacts, LeaderStatistic, Merchants, MonsterGlance, Moves, Pos, Puzzle, PuzzlePictures,
+    PuzzleTile, Route, Rumour, SkillLevel, StackFacts, StockEntry, TownArmy, TownOffer,
+    UpgradeOffer,
 };
 use crate::wire::{ClientMessage, GoodbyeReason, Query, ServerMessage, WireU64};
 
@@ -575,7 +576,8 @@ fn a_held_artifact_is_the_engines_for_the_asking_player() {
 // covers: GAM-HER-004, HER-ART-001
 #[test]
 fn a_held_artifact_goes_by_its_numbers() {
-    // E24 M6 T9 (v161): facts by hero, positions by number, each refusal and either place.
+    // E24 M6 T9 (v161, its lifts v162): facts by hero, positions by number, each refusal and either
+    // place.
     let details = h3_heroes::HeroDetails {
         hero_type: h3_content::HeroTypeId::from_raw(2),
         level: 1,
@@ -595,6 +597,13 @@ fn a_held_artifact_goes_by_its_numbers() {
         details: details.clone(),
         facts: vec![],
         takes: vec![h3_heroes::Position(3), h3_heroes::Position(usize::MAX)],
+        lifts: [5, usize::MAX]
+            .map(|at| h3_game::HeldLift {
+                at: h3_heroes::Position(at),
+                bag: HeroId::new(7),
+                index: 2,
+            })
+            .to_vec(),
         refusal,
         back,
     };
@@ -618,6 +627,11 @@ fn a_held_artifact_goes_by_its_numbers() {
         let wire = held(&engine(refusal, back));
         assert_eq!((wire.refusal, wire.back), (wired, at));
         assert_eq!((wire.takes, wire.facts), (vec![3], vec![]));
+        let to = ArtifactAt {
+            hero: 7,
+            place: ArtifactPlace::Backpack { index: 2 },
+        };
+        assert_eq!(wire.lifts, [HeldLift { position: 5, to }]);
         assert_eq!((wire.details.hero_type, wire.details.worn.len()), (2, 4));
     }
 }
@@ -809,7 +823,7 @@ fn a_hero_s_cast_targets_are_the_engines_for_the_asking_player() {
 
 #[test]
 fn an_ally_s_hero_goes_with_what_its_screen_shows_alone() {
-    // E24 M7 T9 (v162, TWN-VEW-009): a garrison hero with its screen's facts, without the levels
+    // E24 M7 T9 (v163, TWN-VEW-009): a garrison hero with its screen's facts, without the levels
     // last offered, the base primary skills and the spells its details hold; a visitor with none.
     let artifact = |raw, spell| h3_heroes::ArtifactInstance {
         artifact: h3_content::ArtifactTypeId::from_raw(raw),

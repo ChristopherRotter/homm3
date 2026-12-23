@@ -710,12 +710,17 @@ pub mod wire;
 /// `ManageReject::NoTrade` and `NotActing`. GAM-HER-004: `wire::game::GameQuery::Held` answered by
 /// `GameAnswer::Held` (`wire::game::Held`), what the hero screens show while the player holds an
 /// artifact.
-/// v162 (E24 M7 T9, the map client lane's sub-lane 2, `cross-lane`; TWN-VEW-009, GAM-SPL-002):
+/// v162 (E24 M6 T9, the map client lane's sub-lane 1, `cross-lane` adventure and server;
+/// HER-ART-005): `wire::game::Held::lifts` (`wire::game::HeldLift`), the positions of the player's
+/// own other hero that take the held artifact once what they hold, which cannot go back to its
+/// place, has gone to a backpack's end: that backpack and its index, of the player's own heroes
+/// alone.
+/// v163 (E24 M7 T9, the map client lane's sub-lane 2, `cross-lane`; TWN-VEW-009, GAM-SPL-002):
 /// `wire::game::TownScreen::allies`, an ally's heroes at the town as the original's town screen
 /// shows them (`wire::game::AllyHero`), told to whoever may open it, at the ask alone, each with its
 /// army: a visitor with its stacks' numbers and the guild's offer of a book, an ally's garrison hero
 /// with what its hero screen shows (`wire::game::AllySeen`), for whom `GameQuery::Book` answers.
-pub const PROTOCOL_VERSION: u32 = 162;
+pub const PROTOCOL_VERSION: u32 = 163;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

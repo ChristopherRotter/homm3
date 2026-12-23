@@ -313,7 +313,7 @@ MASKS = {name: [tuple(r) for r in rects]
 OWN_TOWN_NAMES = set()
 # What `lists` writes into a situation's hero's record (E24 M3 T4a, T5b1).
 HERO_WRITES = {"points", "mana", "skills", "morale", "luck", "army", "diplomacy", "secondary",
-               "tight", "doors"}
+               "tight", "doors", "disguise", "visions"}
 # Diplomacy's index among the secondary skills (SSTRAITS.TXT's fifth: `h3mem.DIPLOMACY`'s byte).
 DIPLOMACY_SKILL = 4
 # The status window's kinds the viewer draws (E24 M3 T5b1: a hero's and a town's, design §4.8;
@@ -665,6 +665,11 @@ def lists(game, mem, sit):
             if "doors" in hero:
                 mem.write_bytes(mem.hero_record(index) + h3mem.DOORS_CAST,
                                 struct.pack("<b", hero["doors"]))
+            # The day's Disguise's and Visions' levels (E24 M6 T9, design-m6 §6.58): what its
+            # popup shows and what its selected hero's right press tells; nothing draws them.
+            for key, at in (("disguise", h3mem.DISGUISE_LEVEL), ("visions", h3mem.VISIONS_LEVEL)):
+                if key in hero:
+                    mem.write_bytes(mem.hero_record(index) + at, struct.pack("<i", hero[key]))
     for town in sit.get("towns", []):
         if town.get("built"):
             mem.write_town_built(town_index(mem, town["at"]))
@@ -1153,13 +1158,22 @@ def look_over_view(game, mem, sit, points):
         if cost is not None:
             reach[tile] = cost
     mem.reach = reach
-    game.move(690, 212)
-    game.move(*h3adv.PARK)
+    # Each looked at before the next (E24 M6 T9: a busy machine lost the second): the bar names
+    # another item than before the move. The parking's own hint is `before`'s but where the stage
+    # ended before the game looked at it (the minimap's hint standing): then the parking's now,
+    # which the live part takes.
+    seen = {status_bar_text(mem)} - {before}
+    for point in ((690, 212), h3adv.PARK):
+        game.move(*point)
+        if points:
+            game.clock("step 0", settle_reads=500)
+        h3adv.wait_for(lambda: status_bar_text(mem) not in seen,
+                       lambda: f"the status bar's hint at {point} ({before!r} before, now "
+                               f"{status_bar_text(mem)!r})", 10)
+        seen |= {status_bar_text(mem)} - {before}
     manager = mem.u32(h3mem.ADVENTURE_MANAGER_POINTER)
     mem.write_u32(manager + 0xEC, 0xFFFFFFFF)
     mem.write_u32(manager + 0xF0, 0xFFFFFFFF)
-    h3adv.wait_for(lambda: status_bar_text(mem) == before,
-                   lambda: f"the status bar's hint as before the look ({status_bar_text(mem)!r})")
 
 
 def live_part(mem, sit, turn, k, k_rivers, kingdom=None):
@@ -1609,6 +1623,54 @@ def found_toml(found, t, own=()):
             f"amount = {found['amount']}\ntext = {json.dumps(h3lod.label(found['text'], own))}\n")
 
 
+# The records of a monster's answers under Visions (GENRLTXT, `monster_quick_view_create` 0x52FB90),
+# by the answer's number.
+POPUP_ANSWERS = {"246": 0, "247": 1, "244": 2, "245": 3}
+
+
+def popup_toml(mem, popup, t):
+    """A popup a right press on the map holds (E24 M6 T9, design-m6 §6.58), a `[[popup]]` table of the
+    live part: its millisecond, the view's `cell` under the mouse and what it was built of, as memory
+    holds it: a `monster`'s creature and count (its tile's word) and, under the selected hero's
+    Visions, its `answer` ([0 it would flee, 1 fight, 2 join, 3 join for gold, the price]: the second
+    line's record); a `hero`'s `window` (`Mem.status`'s keys; its army the popup's stacks in their
+    order, each with its count, 0 where its Disguise hides it), its `portrait`, `mana`, the `level` it
+    shows at (2 with its primary skills) and its `owner`. The viewer lays the popup out from them and
+    its pixels are compared."""
+    column, row = popup["cell"]
+    (x, y), level = mem.view(), mem.view_level()
+    out = f"\n[[popup]]\nat = {t}\ncell = [{column}, {row}]\n"
+    found = mem.tile_word(x + column, y + row, level)
+    if popup["of"] == "monster":
+        out += f"monster = [{found['subclass']}, {found['word'] & 0xFFF}]\n"
+        if len(popup["texts"]) > 1:
+            text = popup["texts"][1]
+            record = re.search(r"GENRLTXT:(\d+)", h3lod.label(text))
+            if record is None or record[1] not in POPUP_ANSWERS:
+                raise RuntimeError(f"a monster's answer is no record of its own: {h3lod.label(text)}")
+            answer = POPUP_ANSWERS[record[1]]
+            price = int("".join(re.findall(r"\d", text)) or 0) if answer == 3 else 0
+            out += f"answer = [{answer}, {price}]\n"
+        return out
+    index = found["hero"] if "hero" in found else mem.selected()[0]
+    hero = mem.hero(index)
+    record = mem.hero_record(index)
+    whole = h3mem.POPUP_SKILL in popup["ids"]
+    counts = [n for c, n in hero["slots"] if c >= 0]
+    if mem.i32(record + h3mem.DISGUISE_LEVEL) >= 2:
+        counts = [0] * len(counts)
+    army = [list(s) for s in zip(popup["stacks"], counts, strict=True)]
+    army += [[-1, 0]] * (len(hero["slots"]) - len(army))
+    frames = popup["bonuses"] if whole else [0, 0]
+    own = int(ids_from("HOTRAITS.TXT", 2)[index] != hero["name"])
+    mana, = struct.unpack("<h", mem.read(record + h3mem.SPELL_POINTS, 2))
+    return out + (f"hero = {{ window = {{ kind = 3, hero = {index}, own_name = {own}, "
+                  f"skills = {hero['primary']}, morale = {frames[0]}, luck = {frames[1]}, "
+                  f"army = {army} }}, "
+                  f"portrait = {mem.read(record + h3mem.HERO_PORTRAIT, 1)[0]}, mana = {mana}, "
+                  f"level = {2 if whole else 1}, owner = {hero['owner']} }}\n")
+
+
 def cast_toml(mem, casting, t):
     """A cast through the spell book in a sequence (E24 M4 T2d3, design §5.8), a `[[cast]]` table
     of the live part: `at` the millisecond the book left, the `spell` it answered (0 to 69, 0x7801
@@ -1719,7 +1781,7 @@ def sequence_inputs(entry):
     # string per command as `h3 adventure run --script` reads them).
     unknown = set(entry) - {"id", "situation", "ms", "why", "inputs", "status", "rolls",
                             "seed", "sound", "script", "engine_seed", "battle", "hot_seat",
-                            "duration", "start", "drawn", *OPTIONS}
+                            "duration", "start", "drawn", "offers", *OPTIONS}
     battle_plans(entry)
     hot_seat_of(entry)
     script = entry.get("script", [])
@@ -1740,6 +1802,9 @@ def sequence_inputs(entry):
         if name not in h3drive.ROLLS or not isinstance(value, int) or isinstance(value, bool):
             raise ValueError(f"{entry['id']}: the roll `{name} = {value!r}`: a roll of "
                              f"h3drive.ROLLS and a whole number")
+    # The engine's offers in Red's tavern (E24 M6 T9, design-m6 §6.59: a map Tavern's hire).
+    if not isinstance(entry.get("offers", False), bool):
+        raise ValueError(f"{entry['id']}: `offers` is true or false: {entry['offers']!r}")
     # The status window's kind asked at 0 and its end (E24 M3 T5b2; design §4.9).
     if "status" in entry:
         status = entry["status"]
@@ -1942,6 +2007,8 @@ def sequence(entry, out, sparse=False):
     else:
         game, mem, sit, turn = stage(situation_path, out, seed=seed, sound=sound, sequence=True,
                                      hot_seat=hot)
+    if entry.get("offers"):
+        town_tavern_offers(mem, situation_path)
     own = own_texts(sit)
     down = set()
     # Where the sequence holds the pointer (E24 M4 T5a): `h3adv.fight` parks it over the battle's
@@ -2116,6 +2183,7 @@ def sequence(entry, out, sparse=False):
         # Each message box opened and each status window of a resource found built (E24 M4
         # T2a1, design §5.3): their facts in the millisecond they first show, after the turns'.
         shown_box, shown_found, finds = None, mem.status_shown() == 6, []
+        shown_popup = False
         shown_level_up = None
         # The hero who won the last battle played (E24 M5 T6c: `level_up_of`), None for none.
         won = None
@@ -2202,6 +2270,11 @@ def sequence(entry, out, sparse=False):
                 finds.append(message_toml(box, t - t0, own))
                 opened = box
             shown_box = key
+            # E24 M6 T9 (design-m6 §6.58): a popup a right press holds, a table as it opens.
+            popup = None if away else mem.popup()
+            if popup is not None and not shown_popup:
+                finds.append(popup_toml(mem, popup, t - t0))
+            shown_popup = popup is not None
             # E24 M4 T2c (design §5.5): the level-up dialog, a table at its build and at each
             # change of its choice or its OK; since E24 M5 T6c its hero the last battle's winner
             # when that is another player's (`level_up_of`).
@@ -2515,8 +2588,8 @@ def run_frames(rest):
             TIMELINES.mkdir(exist_ok=True)
             shutil.copy(here / "live.toml", TIMELINES / f"{e['id']}-live.toml")
         # The frame check (T2; the walks since T3b): every kept screen against the viewer's at
-        # its time.
-        if not check:
+        # its time; none for a sequence the viewer does not draw (E24 M6 T9: `drawn = false`).
+        if not check or not e.get("drawn", True):
             continue
         try:
             checked, said, frames, differ = frame_check(e, here)
@@ -5431,7 +5504,7 @@ ARMY_VERBS = ("hover", "click", "press", "move", "release", "rpress", "rrelease"
 # A step's walk on the map (`step:<dir>` after the OK: the hero walked off the mine and on
 # again): the clock run until the dialog opens again, or this long without one.
 ARMY_STEP_WAIT = 3.0
-ARMY_KEYS = {"backspace": "BackSpace", "enter": "Return", "escape": "Escape"}
+ARMY_KEYS = {"backspace": "BackSpace", "d": "d", "enter": "Return", "escape": "Escape"}
 # The creature dialog's box over the army dialog (`creature_dialog` at (119, 20)): its picture
 # read at the capture while it shows, under a question too.
 ARMY_CREATURE_BOX = [119, 20, 298, 311]
@@ -7195,13 +7268,14 @@ def tavern_ours(entry, rumour, out):
 
 
 def tavern_shots(lines):
-    """Ours' shots by millisecond: (boxes, status line) or None once closed."""
+    """Ours' shots by millisecond: (boxes, status line) or None once closed, and while the Thieves'
+    Guild's window shows (E24 M6 T9: a full screen of its own, `h3map.py thieves`')."""
     shots, current = {}, None
     for line in lines:
         words = line.split(" ", 2)
         if words[0] == "shot":
             current = int(words[1])
-            shots[current] = None if words[2:] == ["closed"] else ([], None)
+            shots[current] = None if words[2:] in (["closed"], ["guild"]) else ([], None)
         elif words[0] == "box" and shots.get(current):
             shots[current][0].append([int(v) for v in line.split()[1:]])
         elif words[0] == "status" and shots.get(current):
@@ -7441,13 +7515,16 @@ HERO_CREATURE_AT = (119, 20)
 # How an entry opens the screen: a click on the hero on the map, or on its portrait in the hero
 # list once it is selected.
 HERO_OPENS = ("map", "list")
-HERO_KEY_NAMES = {"id", "situation", "hero", "open", "inputs", "pointer", "differing", "why"}
+HERO_KEY_NAMES = {"id", "situation", "hero", "open", "step", "inputs", "pointer", "differing",
+                  "why"}
 # Since T3b2a an entry's inputs: `hover:<x>,<y>`, the mouse moved to a point from the box's corner;
 # since T3b2b1 (design §6.8) a press last: `click:<x>,<y>` (the left button pressed and released
 # there: its OK box) or `rpress:<x>,<y>` (the right button pressed there and held to the capture).
 # Since T3c2b1 `rclick:<x>,<y>` (the right button pressed and released there: a question's box
-# stays, modal).
-HERO_VERBS = ("hover", "click", "sclick", "rpress", "rclick", "key")
+# stays, modal). Since T9 (design §6.59) `press:<x>,<y>` and `release:<x>,<y>`, the left button's
+# down and up apart. An entry's `step`, an arrow, first steps the hero onto an object beside it (an
+# event, a Spell Scroll), its message box closed by Enter.
+HERO_VERBS = ("hover", "click", "sclick", "rpress", "rclick", "press", "release", "key")
 HERO_PRESSES = ("click", "sclick", "rpress", "rclick")
 # The keys a `key:<name>` input presses (E24 M6 T3c1: Exit's Enter and Escape, the buttons'
 # hotkeys).
@@ -7520,9 +7597,10 @@ def hero_entries(only=None):
     entries = tomllib.loads((HERO / "set.toml").read_text())["screen"]
     for e in entries:
         extra = set(e) - HERO_KEY_NAMES
-        if extra or e.get("open", "map") not in HERO_OPENS:
-            raise ValueError(f"{e['id']}: unknown keys {sorted(extra)} or `open` not one of "
-                             f"{HERO_OPENS}")
+        if (extra or e.get("open", "map") not in HERO_OPENS
+                or e.get("step", "up") not in ARMY_STEPS):
+            raise ValueError(f"{e['id']}: unknown keys {sorted(extra)}, `open` not one of "
+                             f"{HERO_OPENS} or no such `step`")
         steps = e.get("inputs", [])
         for k, step in enumerate(steps):
             verb, _, spot = step.partition(":")
@@ -7556,6 +7634,9 @@ def hero_capture(entry, out):
         player = mem.player(mem.current_player())
         index = player["heroes"][entry.get("hero", 0)]
         name = mem.hero(index)["name"]
+        if "step" in entry:
+            h3adv.select(game, mem, name)
+            hero_stepped(game, mem, entry)
         if entry.get("open", "map") == "map":
             h3adv.open_hero_screen(game, mem, name)
         else:
@@ -7597,6 +7678,10 @@ def hero_capture(entry, out):
                 held.append(3)
             elif verb == "rclick":
                 h3drive.run("xdotool", "click", "3")
+                time.sleep(0.5)
+            elif verb in ("press", "release"):
+                h3drive.run("xdotool", "mousedown" if verb == "press" else "mouseup", "1")
+                (held.append if verb == "press" else held.remove)(1)
                 time.sleep(0.5)
             if verb == "hover":
                 continue
@@ -7659,6 +7744,20 @@ def hero_capture(entry, out):
     return cap, boxes, creature, after
 
 
+def hero_stepped(game, mem, entry):
+    """The selected hero stepped by the entry's arrow (T9, design §6.59) onto an object beside it,
+    each message box it shows closed by Enter, until none has shown for a second."""
+    game.key(ARMY_STEPS[entry["step"]], 0.5)
+    last, boxes = time.monotonic(), 0
+    while time.monotonic() < last + 1:
+        if mem.message_box() is not None:
+            game.key("Return", 0.5)
+            last, boxes = time.monotonic(), boxes + 1
+        time.sleep(0.1)
+    if not boxes:
+        raise RuntimeError(f"{entry['id']}: the step showed no box")
+
+
 def hero_ours(entry, png, creature=None):
     """Ours of `entry` (`h3-map-view hero`, from the engine's view) into `png`: its boxes (the
     screen's, then a press's box) and the facts it printed. Since T3b2a its inputs given as points
@@ -7667,6 +7766,8 @@ def hero_ours(entry, png, creature=None):
     box over the screen takes the park's move: the status line keeps the press's hint)."""
     args = [str(HERO / f"{entry['situation']}.toml"), "--hero", str(entry.get("hero", 0)),
             "--out", str(png)]
+    if "step" in entry:
+        args += ["--step", entry["step"]]
     steps = entry.get("inputs", [])
     for step in steps:
         if step.startswith("key:"):
@@ -7846,7 +7947,7 @@ MEETING_KEY_NAMES = {"id", "situation", "hero", "step", "inputs", "pointer", "di
 # Since T4b2a (design §6.17) the hero screen's verbs: a press's box, or a portrait's hero screen
 # (its box HERO_BOX over the meeting's), and the keys that close a box; since T4b2b (§6.18) Shift's
 # click (`sclick`) too.
-MEETING_VERBS = ("hover", "click", "sclick", "rpress", "rclick", "key")
+MEETING_VERBS = ("hover", "click", "sclick", "rpress", "rclick", "press", "release", "key")
 MEETING_KEYS = {"enter": "Return", "escape": "Escape"}
 # Since T4b2b ours' lines of both heroes after the inputs, compared with the original's records.
 MEETING_AFTER = tuple(f"{side} {what}" for side in ("left", "right")
@@ -7985,6 +8086,10 @@ def meeting_capture(entry, out):
                 held.append(3)
             elif verb == "rclick":
                 h3drive.run("xdotool", "click", "3")
+                time.sleep(0.5)
+            elif verb in ("press", "release"):
+                h3drive.run("xdotool", "mousedown" if verb == "press" else "mouseup", "1")
+                (held.append if verb == "press" else held.remove)(1)
                 time.sleep(0.5)
             if verb == "hover":
                 continue
@@ -8261,15 +8366,18 @@ def run_meeting(rest):
 # for (its vtable 0x641DCC, `Mem.spell_book`), the clock frozen. Then `inputs` in order as the hero
 # screen's (`hover:`, `click:`, `rpress:` last alone, `rclick:` at a point from the book's corner
 # (90, 2); `key:<name>`), the frozen clock stepped after each; `pointer` "keep" leaves it at the
-# last point (its cursor's square masked), else it is parked again.
+# last point (its cursor's square masked), else it is parked again. Since E24 M6 T9 (design-m6
+# §6.58) `animated = true` turns the option Animate SpellBook on (0x698788, off in the harness):
+# a turn plays its clip (PgTrnLft, PgTrnRgh), and the clock is stepped by `wait:<ms>` alone, 10 ms a
+# step; `pointer = "hidden"`: not parked, nothing masked (the clip hides the cursor).
 BOOK = CLIENTS / "map/book"
 OUT_BOOK = CLIENTS / "out/book"
 # The book's box (`spell_book_dialog` 0x59BDF0: (90, 2), 620 x 595).
 BOOK_BOX = [90, 2, 620, 595]
 # The pointer parked off the book: no item under it.
 BOOK_PARK = (790, 595)
-BOOK_KEY_NAMES = {"id", "situation", "hero", "inputs", "pointer", "differing", "why"}
-BOOK_VERBS = ("hover", "click", "rpress", "rclick", "key")
+BOOK_KEY_NAMES = {"id", "situation", "hero", "inputs", "pointer", "animated", "differing", "why"}
+BOOK_VERBS = ("hover", "click", "rpress", "rclick", "key", "wait")
 # The book's keys (`spell_book_proc` 0x59D1B4): Enter and Escape close, A and C the bookmarks, the
 # arrows the pages and tabs; with the book closed C opens it again (the map's hotkey).
 BOOK_KEYS = {"enter": "Return", "escape": "Escape", "a": "a", "c": "c", "left": "Left",
@@ -8300,7 +8408,7 @@ def book_held(entry):
 def book_pointer(entry):
     """The pointer kept after `entry`'s inputs (`pointer = "keep"`: the last point on the screen),
     its cursor's square masked; else None."""
-    points = [s for s in entry.get("inputs", []) if not s.startswith("key:")]
+    points = [s for s in entry.get("inputs", []) if not s.startswith(("key:", "wait:"))]
     if entry.get("pointer", "park") == "keep" and points:
         return book_point(points[-1])
     return None
@@ -8323,13 +8431,17 @@ def book_entries(only=None):
         steps = e.get("inputs", [])
         for k, step in enumerate(steps):
             verb, _, spot = step.partition(":")
+            if verb == "wait":
+                if not e.get("animated") or not spot.isdigit() or int(spot) % 10:
+                    raise ValueError(f"{e['id']}: `{step}`: an animated entry's wait, tens of ms")
+                continue
             if verb not in BOOK_VERBS or (spot not in BOOK_KEYS if verb == "key"
                                           else len(spot.split(",")) != 2):
                 raise ValueError(f"{e['id']}: `{step}` is no input")
             if verb == "rpress" and k + 1 != len(steps):
                 raise ValueError(f"{e['id']}: `{step}`: a right press comes last")
-        if e.get("pointer", "park") not in ("park", "keep"):
-            raise ValueError(f"{e['id']}: `pointer` is park or keep")
+        if e.get("pointer", "park") not in ("park", "keep", "hidden"):
+            raise ValueError(f"{e['id']}: `pointer` is park, keep or hidden")
     if only:
         entries = [e for e in entries if e["id"] == only]
         if not entries:
@@ -8400,8 +8512,15 @@ def book_capture(entry, out):
             raise RuntimeError(f"{entry['id']}: the book's box {box}, not {BOOK_BOX}")
         boxes, casts = [box], []
         steps = entry.get("inputs", [])
+        animated = entry.get("animated", False)
+        if animated:
+            mem.write_u32(h3mem.ANIMATE_SPELLBOOK, 1)
         for k, step in enumerate(steps):
             verb, _, arg = step.partition(":")
+            if verb == "wait":
+                for _ in range(int(arg) // 10):
+                    game.clock("step 10")
+                continue
             before = book_top(mem)
             if verb == "key":
                 game.key(BOOK_KEYS[arg], 0.5)
@@ -8413,7 +8532,10 @@ def book_capture(entry, out):
             else:
                 x, y = book_point(step)
                 game.move(x, y)
-                creature_settle(game)
+                if animated:
+                    time.sleep(0.3)
+                else:
+                    creature_settle(game)
             if verb == "click":
                 game.click(x, y, 0.5)
             elif verb == "rpress":
@@ -8422,7 +8544,8 @@ def book_capture(entry, out):
             elif verb == "rclick":
                 h3drive.run("xdotool", "click", "3")
                 time.sleep(0.5)
-            if verb == "hover":
+            if verb == "hover" or animated:
+                # (An animated entry's clock steps by its waits alone.)
                 continue
             if k + 1 == len(steps):
                 # The last press's or key's box waited for (none: it shows nothing).
@@ -8447,10 +8570,14 @@ def book_capture(entry, out):
                 boxes.append(top)
         if book_parks(entry):
             game.move(*BOOK_PARK)
-            creature_settle(game)
+            if animated:
+                game.clock("step 10")
+            else:
+                creature_settle(game)
+        # The screen settled first: after a clip's last step the page's spells follow its drawing.
+        cap = game.settled()
         places = book_places(mem)
         after = casts + ([places] if places else [])
-        cap = game.settled()
         game.dump(out / "book.xwd")
         if not np.array_equal(h3drive.xwd565((out / "book.xwd").read_bytes()), cap):
             raise RuntimeError("the screen changed at the frozen clock")
@@ -8467,8 +8594,10 @@ def book_ours(entry, png):
     the pointer is parked (over a box it is the box's)."""
     args = [str(BOOK / f"{entry['situation']}.toml"), "--hero", str(entry.get("hero", 0)),
             "--out", str(png)]
+    if entry.get("animated"):
+        args.append("--animated")
     for step in entry.get("inputs", []):
-        if step.startswith("key:"):
+        if step.startswith(("key:", "wait:")):
             args += ["--input", step]
             continue
         x, y = book_point(step)

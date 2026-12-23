@@ -1,0 +1,19 @@
+# The Altar of Sacrifice on a map of The Restoration of Erathia (E24 M6 T9;
+# docs/epics/E24-design-m6.md §6.59): the game is SoD's version all the same, so the window is any
+# other map's, its fifth miscellaneous place too. Red's Knight below the Altar with artifacts
+# worn, three miscellaneous ones among them, and two carried.
+kind = "roe"
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 0, experience = 50, map_army = [[0, 10]], map_secondary = [[6, 1], [1, 1]], worn = [[0, 123], [2, 71], [6, 94], [9, 60], [12, 62]], backpack = [20, 8] },
+    { at = [32, 32], owner = 1, class = 1 },
+]
+towns = [{ at = [24, 24], faction = 0, owner = 0, buildings = "fort" }]
+objects = [{ def = "AvXAltar.def", at = [10, 9] }]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { town = [24, 24] }
+reselect = [10, 10]
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]

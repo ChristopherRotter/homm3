@@ -1925,7 +1925,7 @@ the executable, nothing recorded; no id used (MCL-Q344 to Q346, MCL-STUB-230 and
 ### M7 T9: the ally's hero (items 9, 10 and 11; 2026-12-22)
 
 On `map-client/e24-m7-t9-ally` (one worker, from `map-client/e24-m7-merchants`; `cross-lane` by the
-user's decision of 2026-12-22 on M7's known differences). Design §7.93 to §7.96; protocol **v162**;
+user's decision of 2026-12-22 on M7's known differences). Design §7.93 to §7.96; protocol **v163**;
 the rule **TWN-VEW-009**; MCL-Q325 answered (b); MCL-Q330 and MCL-Q331 opened; `MCL-STUB-219` to `-221`.
 
 - **Built:** an ally's hero on a town's bars told with the town screen's facts
@@ -1958,7 +1958,7 @@ the rule **TWN-VEW-009**; MCL-Q325 answered (b); MCL-Q330 and MCL-Q331 opened; `
 
 ### M7 T9: the join (2026-12-23)
 
-The four branches on `map-client/e24-m7-t9`, protocol **v162**, one worker.
+The four branches on `map-client/e24-m7-t9`, protocol **v163**, one worker.
 
 - **One queue for a switch's and a show's inputs** (§7.89, §7.97): the press's branch kept the buttons
   and the keys, the comparisons' the mouse's moves; now every message in its order, the cursor alone

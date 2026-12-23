@@ -130,9 +130,9 @@
 //! Since T5e (design-m6 §6.27) Dimension Door's and Scuttle Boat's target dialogs, since T5e part
 //! B (design-m6 §6.28) Town Portal's town list from Advanced (`h3_ui::town_gate`: a town chosen
 //! and OK'd lands as below Advanced, the Cancel shows nothing and costs nothing).
-//! *Not built:* the book's own screens and inputs, the wait for the spell's sound with sound on
-//! (the original's ends the cast after it), the cast in the window (live: the button does nothing;
-//! play's book since E24 M6 T5c2).
+//! Since E24 M6 T9 (design-m6 §6.58) the wait for the spell's sound (`sounding`), the key V and a
+//! right press's popups (`popups`). *Not built:* the book's own screens and inputs in a recording
+//! (play's book since E24 M6 T5c2).
 
 use alloc::boxed::Box;
 use alloc::collections::{BTreeMap, VecDeque};
@@ -172,6 +172,7 @@ use crate::minimap::{MinimapArt, divided};
 use crate::notice::Notice;
 use crate::panels;
 use crate::picks::Picks;
+use crate::popup::{Popup, PopupAsked};
 use crate::reach::{
     AnswerAsked, AnswerKey, BattleAsked, BookAsked, Closing, Fought, HeroAsked, HiddenAsked,
     Hosted, LevelAsked, Pick, Reach, RevisitAsked, Stand, TargetAsked, ThievesAsked, TownAfter,
@@ -183,6 +184,8 @@ use crate::sound::{Cue, Sound, TileSounds};
 use crate::status::{DateArt, OtherArt};
 use crate::tables::{CastArt, Tables, WalkArt};
 use crate::turn::{self, TurnArt};
+
+use sounding::{Sample, Sounded, Sounding};
 
 /// The mouse manager's type of the adventure cursor (`cursor_defs` 0x67FF38: 1, `cradvntr.def`),
 /// the timeline's `cursor` lines' first number.
@@ -331,12 +334,14 @@ pub enum Action {
     /// Space (E24 M3 T6b3, design §4.15): the selected hero chosen again when it stands on its
     /// tile (the view centred on it), then the object it stands on visited.
     Visit,
+    /// V (E24 M6 T9, design-m6 §6.58): the plain view of the world, at its key down.
+    World,
     /// Another key released (a direction key's, Space's; E24 M3 T6b3): a message in the input
     /// queue (`input_key_message` 0x4EC0E0, kind 2) that does nothing on the map.
     Up,
     /// The right button pressed (E24 M3 T7b1, the review's F4-5): a message in the input queue
-    /// (kind 0x20) that ends a path's walk (0x407FB1); nothing else on the map in M3 (the
-    /// original's right click shows a help text while held: M4's).
+    /// (kind 0x20) that ends a path's walk (0x407FB1); on the map the popup of what lies under the
+    /// mouse, held until its release (E24 M6 T9, `popups`).
     RightPress,
     /// The right button released (kind 0x40): a message in the input queue; a button the mouse
     /// holds down takes it as the left one's release (`def_button_message` 0x456338: its command
@@ -417,6 +422,7 @@ impl Action {
                 | Self::BoxKey(_)
                 | Self::Offer(_)
                 | Self::Visit
+                | Self::World
         )
     }
 }
@@ -1013,6 +1019,9 @@ pub struct Start {
     /// viewer's colours, laid out by the adapter (`crate::casts::CastBox::text`); none for a cast
     /// that shows none.
     pub cast_boxes: Vec<Option<Arc<MessageBox>>>,
+    /// The popups its right presses on the map show laid out (E24 M6 T9, design-m6 §6.58,
+    /// [`crate::popup`]), each by its press's millisecond.
+    pub popups: Vec<Popup>,
     /// Each of [`Start::casts`]' Town Portal's town list from Advanced, in their order (E24 M6
     /// T5e part B, design-m6 §6.28, *provisional*): the dialog open on its `gate`'s towns, their
     /// names, Town Portal's title and line, laid out by the adapter (`h3_ui::town_gate`); none for
@@ -2406,6 +2415,21 @@ pub struct Dissolve {
     pub step: u8,
 }
 
+impl Dissolve {
+    /// A dissolve of `rect` ended: its box alone shows the draw, the rest of the screen the one
+    /// before's until something else is drawn (E24 M6 T9, recorded with the sound on, whose end the
+    /// cast waits for: the lake about the sunk boat at `cast-scuttle-sound`'s 864, the minimap at
+    /// `cast-portal-sound`'s 564).
+    const fn ended(before: Arc<Draw>, from: Option<Arc<Draw>>, rect: [i64; 4]) -> Self {
+        Self {
+            before,
+            from,
+            rect,
+            step: DISSOLVED,
+        }
+    }
+}
+
 /// The state after a millisecond.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct State {
@@ -2607,6 +2631,8 @@ pub struct Loop {
     /// The spell book asked of the host (E24 M6 T5c2: [`Hosted::books`]); none since
     /// [`Loop::close_book`].
     book_asked: Option<BookAsked>,
+    /// The plain view of the world asked of the host, by its millisecond (E24 M6 T9).
+    world_asked: Option<u32>,
     /// The Thieves' Guild's window asked of the host (E24 M7 T6b4: [`Hosted::thieves`]); none
     /// since [`Loop::close_thieves`].
     thieves_asked: Option<ThievesAsked>,
@@ -2633,6 +2659,10 @@ pub struct Loop {
     found: Option<FoundStatus>,
     /// An object's dissolve under way (E24 M4 T2a2 part B): the map stopped until its end.
     dissolving: Option<Dissolving>,
+    /// The last cast's spell's sound where its length is known, and the wait for it under way
+    /// (E24 M6 T9, `sounding`).
+    sample: Option<Sample>,
+    sounding: Option<Sounding>,
     /// A battle's switch under way (E24 M4 T5b2, design §5.21): the map stopped until its end.
     switching: Option<Switching>,
     /// The millisecond the last battle showed whole and its winner (the timeline's `battle`).
@@ -2694,6 +2724,10 @@ pub struct Loop {
     /// and the book open (E24 M4 T2d3).
     casts: Arc<Vec<Cast>>,
     cast_boxes: Arc<Vec<Option<Arc<MessageBox>>>>,
+    /// The popups known ([`Start::popups`], play's [`Loop::give_popup`]), by their right press's
+    /// millisecond, and the one asked of the host ([`Loop::popup_asked`]).
+    popups: Arc<Vec<Popup>>,
+    popup_asked: Option<PopupAsked>,
     next_cast: usize,
     book: bool,
     /// The hosted book closed by the host at this millisecond with its cast given (E24 M6 T5f1,
@@ -3343,6 +3377,8 @@ const TOWN_BODY: hover::Action = 5;
 
 /// A dissolve's steps (`screen_dissolve` 0x602DC0: eight, the blend's eighths).
 const DISSOLVE_STEPS: u32 = 8;
+/// A dissolve's step once it ended ([`Dissolve::step`]).
+const DISSOLVED: u8 = 8;
 
 /// A dissolve's step once it ended: its rectangle the new picture (E24 M4 T2d3).
 const DISSOLVE_DONE: u8 = 8;
@@ -3456,6 +3492,9 @@ enum Told {
     /// The box `k` the host told over the map (E24 M8 T8b, [`HostBox`]): its close told the host
     /// ([`Loop::boxes_closed`]), then the idle step.
     Host(usize),
+    /// What a right press on the map shows until the button's release (E24 M6 T9, `popups`), of
+    /// the press at this millisecond; nothing drawn until the host gave it.
+    Popup(u32),
 }
 
 impl Loop {
@@ -3628,6 +3667,7 @@ impl Loop {
             town_asked: None,
             hero_asked: None,
             book_asked: None,
+            world_asked: None,
             thieves_asked: None,
             entered: None,
             boxed: None,
@@ -3640,6 +3680,8 @@ impl Loop {
             days: -1,
             found: None,
             dissolving: None,
+            sample: None,
+            sounding: None,
             switching: None,
             whole: None,
             switched: Vec::new(),
@@ -3667,6 +3709,8 @@ impl Loop {
             aboard: None,
             casts: Arc::new(start.casts.clone()),
             cast_boxes: Arc::new(start.cast_boxes.clone()),
+            popups: Arc::new(start.popups.clone()),
+            popup_asked: None,
             next_cast: 0,
             book: false,
             book_closing: false,
@@ -3990,6 +4034,24 @@ impl Loop {
         }
     }
 
+    /// The plain view of the world asked of the host (E24 M6 T9, design-m6 §6.58), by the
+    /// millisecond of V's key down: in play with [`Hosted::worlds`]; the map under it runs the tick
+    /// alone until [`Loop::close_world`].
+    #[must_use]
+    pub const fn world_asked(&self) -> Option<u32> {
+        self.world_asked
+    }
+
+    /// The plain view of the world asked at `t` closed by the host (E24 M6 T9): as the spell
+    /// book's ([`Loop::close_book`]), its close given before it as a cast's ([`Cast::world`],
+    /// [`Loop::add_cast`]).
+    pub fn close_world(&mut self, t: u32, closing: Option<Closing>) {
+        self.hosted_closed(t, closing);
+        if self.world_asked == Some(t) {
+            self.world_asked = None;
+        }
+    }
+
     /// The host's cast at the hosted book's close (E24 M6 T5f1, design-m6 §6.29): the engine's
     /// answer turned into a cast as a recording's table gives it (`crate::casts::played`; its
     /// `at` the close's millisecond, [`crate::casts::CLOSED`] for a close with no spell) and its
@@ -4069,12 +4131,34 @@ impl Loop {
             || self.hero_asked.is_some_and(|a| a.at < t)
             || self.book_asked.is_some_and(|a| a.at < t)
             || self.thieves_asked.as_ref().is_some_and(|a| a.at < t)
+            || self.world_asked.is_some_and(|at| at < t)
             || self.window_open
             || self.host.as_ref().is_some_and(|h| {
                 h.closes
                     .iter()
                     .any(|(asked, closing)| *asked < t && t < closing.at)
             })
+    }
+
+    /// What a window the host runs over the map changed at `t` while it stays open (E24 M6 T9,
+    /// design-m6 §6.57): a hire's purchase that leaves its dialog open, after which the original
+    /// draws the status window alone (`recruit_dialog_proc` 0x550CDE: `status_window_choose` with
+    /// 1, 1, 1; the resource bar only at the visit's end, `visit_and_update` 0x4AAAA0). `gain` the
+    /// visitor's army by slot and its status after it. Kept with the host's facts for the run at
+    /// that millisecond.
+    pub fn enlist(&mut self, t: u32, gain: Gain) {
+        let host = self.host.get_or_insert_with(Arc::default);
+        Arc::make_mut(host).enlisted.push((t, gain));
+    }
+
+    /// The host's [`Loop::enlist`]ed changes of `t`: the status window built again with each.
+    fn enlisted(&mut self, t: u32) {
+        let told = self.host.iter().flat_map(|h| &h.enlisted);
+        let due: Vec<Gain> = told.filter(|(at, _)| *at == t).map(|&(_, g)| g).collect();
+        for gain in due {
+            self.gain(gain);
+            self.choose(t, true);
+        }
     }
 
     /// A hosted dialog's close at `t` (E27 M5 T2b1, CLT-Q182 (b), *provisional*: recorded,
@@ -4465,6 +4549,7 @@ impl Loop {
         self.tick(t);
         // A hosted dialog closed at `t` (E27 M5 T2b1): the screen drawn whole, the arrow.
         self.dialog_gone(t)?;
+        self.enlisted(t);
         // A battle's switch (E24 M4 T5b2): the map stopped until its end, then the battle's
         // result on the map.
         if self.switching.is_some() {
@@ -4477,8 +4562,9 @@ impl Loop {
             {
                 self.dissolved(t, dissolving)?;
             }
-        } else if !self.waiting(t)? {
-            // (A hot seat's wait after its cover's OK holds the loop: E24 M5 T5.)
+        } else if !self.sounding(t)? && !self.waiting(t)? {
+            // (A cast's wait for its spell's sound, E24 M6 T9, and a hot seat's after its cover's
+            // OK, E24 M5 T5, hold the loop.)
             self.turn_of_loop(t)?;
         }
         // The hosted book closed with its cast (E24 M6 T5f1, design-m6 §6.29): after the loop's
@@ -4511,8 +4597,9 @@ impl Loop {
                 dissolving.queued.push(action);
                 continue;
             }
-            // A hot seat's wait (E24 M5 T5): the messages stay queued for the start.
-            if self.wait_input(action) {
+            // A cast's wait for its spell's sound (E24 M6 T9): the messages stay queued for its
+            // end; a hot seat's wait (E24 M5 T5): for the start.
+            if self.sounding_input(action) || self.wait_input(action) {
                 continue;
             }
             // Another player's turn that takes the input (E24 M8 T5b2c1, design-m8 §8.24): each
@@ -4617,6 +4704,10 @@ impl Loop {
         {
             let id = clock::timed_out(&boxed.open);
             return self.close_box(t, id);
+        }
+        // A held popup a server's answer laid out (E24 M6 T9).
+        if self.popup_step(t) {
+            return self.close_box(t, 0);
         }
         // A box the host tells over the map, once nothing holds it (E24 M8 T8b).
         if self.host_box(t) {
@@ -4832,10 +4923,11 @@ impl Loop {
             Action::Key(key) => self.key(t, key),
             Action::KeyUp(key) => self.key_up(t, key)?,
             Action::Visit => self.visit(t)?,
+            Action::World => self.world(t)?,
+            Action::RightPress => self.popup(t)?,
             // A box's keys with no box open: nothing (*provisional*: the map's own keys,
             // `adventure_key_down` 0x408C40, were not read for Enter and Escape).
             Action::Up
-            | Action::RightPress
             | Action::RightRelease
             | Action::BoxKey(_)
             | Action::BoxKeyUp(_)
@@ -4902,13 +4994,16 @@ impl Loop {
                 Ok(())
             }
             Action::KeyUp(key) => self.key_up(t, key),
+            // V tests no turn (0x409340).
+            Action::World => self.world(t),
+            // A right press on the map tests none either (0x40A703).
+            Action::RightPress => self.popup(t),
             // A direction key alone and Space step and visit with the current player's hero alone
             // (0x408C40's own test); a box's keys with none open and the record player's nothing.
             Action::Step(_)
             | Action::Repeat(_)
             | Action::Visit
             | Action::Up
-            | Action::RightPress
             | Action::RightRelease
             | Action::BoxKey(_)
             | Action::BoxKeyUp(_)
@@ -4968,14 +5063,14 @@ impl Loop {
         let tile = self.rules.tile_at(self.view, self.pointer);
         let level = self.own_hero_at().map(|at| i32::from(at.z));
         if !hover.explored(tile) || level.is_some_and(|z| z != tile[2]) {
-            self.cursor.frame = self.rules.arrow;
+            self.map_cursor(self.rules.arrow);
             return;
         }
         let middle = column == self.rules.middle;
         self.show_hint(hover.hint(tile, middle, self.selection()));
         let town = matches!(self.kingdom.selected, Selected::Town(_));
         let cursor = hover.waiting_cursor(tile, town);
-        self.cursor.frame = cursor.frame;
+        self.map_cursor(cursor.frame);
         self.action = cursor.action;
     }
 
@@ -5206,6 +5301,7 @@ impl Loop {
         self.moving.is_none()
             && (self.ai.is_none() || self.ai_waits())
             && self.dissolving.is_none()
+            && self.sounding.is_none()
             && self.switching.is_none()
             && self.boxed.is_none()
             && self.waiting.is_empty()
@@ -5551,6 +5647,20 @@ impl Loop {
             }
             id => self.unbuilt(Unplayable::Command(id)),
         }
+    }
+
+    /// The key V (`adventure_key_down` 0x409340: `view_world_run` 0x5FBF90 with no spell; E24 M6
+    /// T9, design-m6 §6.58): the plain view of the world, the viewer's own explored map, with a
+    /// hero selected or none, no sound; in play with a host that takes it ([`Hosted::worlds`]) asked
+    /// of it unless the host closed the one asked at `t` already; else not built.
+    fn world(&mut self, t: u32) -> Result<(), Unplayable> {
+        let Some(host) = self.host.as_ref().filter(|h| h.worlds) else {
+            return self.unbuilt(Unplayable::Spell(VIEW_EARTH));
+        };
+        if !host.closed.contains(&t) {
+            self.world_asked.get_or_insert(t);
+        }
+        Ok(())
     }
 
     /// The System Options button's command (`adventure_command`'s item 10, 0x409D03; E27 design
@@ -7006,6 +7116,13 @@ impl Loop {
         self.cursor.at = self.rules.drawn_at(self.pointer);
     }
 
+    /// The adventure cursor's frame set by the mouse over the map or the panels
+    /// (`mouse_set_cursor(frame, 1)`, 0x40E360's: a box's or the book's cursor given back before it,
+    /// MCL-Q217, goes; recorded: `cast-visions-sound` at 1781), drawn where the poll moves it.
+    const fn map_cursor(&mut self, frame: u32) {
+        [self.cursor.kind, self.cursor.frame] = [CURSOR_TYPE, frame];
+    }
+
     /// A message box's loop's turn (0x602520 with `message_box_proc` 0x4F08D0): the week's box
     /// calls `status_panel_update` with 1, the adventure dialog's +0x6C set (0x4CCAE5), so the
     /// date's window steps behind it (§4.9); none while the mouse holds one of its buttons (the
@@ -7031,6 +7148,9 @@ impl Loop {
     /// click closes the box ([`Loop::close_box`]); every other message is dropped (no edge scroll,
     /// no hint: the map stands still). The mouse's point is the latest given.
     fn box_act(&mut self, t: u32, action: Action, fresh: bool) -> Result<(), Unplayable> {
+        if self.popup_held() {
+            return self.popup_act(t, action, fresh);
+        }
         if fresh
             && let Action::Pointer(at) | Action::Click(at) | Action::Press(at) | Action::Release(at) =
                 action
@@ -7148,6 +7268,7 @@ impl Loop {
             }
             Told::Cast(cast) => return self.cast_closed(t, &cast),
             Told::Host(k) => self.host_closed(t, k, id),
+            Told::Popup(_) => self.popup_gone(),
             // A hidden battle's question answered, its result window closed (E24 M8 T6c).
             Told::Hidden(k) => {
                 self.hidden_closed(t, k, id == boxes::YES);
@@ -8186,6 +8307,11 @@ impl Loop {
                 self.draw_lists();
                 self.draw(t);
                 self.cursor.shown = true;
+                // MCL-Q22 (b): over the view the mouse's tile looked at again, its hint of before
+                // the screen gone with the hero (off the view [`Loop::hint_again`]'s).
+                if self.rules.bugs == Bugs::Fixed && self.rules.over_view(self.pointer) {
+                    self.look_again();
+                }
                 return self.resume(t, queued);
             }
             Then::Beaten(find, defender) => {
@@ -8270,9 +8396,27 @@ impl Loop {
                 });
                 self.arrive(t, cast, boat, Some(back), queued);
             }
-            Then::Cast(cast) => self.cast_end(t, &cast, queued)?,
-            Then::Scuttled(cast) => self.scuttled(t, &cast, queued)?,
-            Then::Relocated(cast) => self.relocated(t, &cast, queued)?,
+            // The cast's wait for its spell's sound (E24 M6 T9, `sounding`), then its end.
+            Then::Cast(cast) => {
+                // The view shown with the objects' step when due (`view_show_step`), before it.
+                self.step_objects(t);
+                self.wait_sample(t, queued, Sounded::Summoned(cast))?;
+            }
+            Then::Scuttled(cast) => {
+                self.drawn.dissolve = Some(Dissolve::ended(before, from, rect));
+                // MCL-Q290 (b) (the user, 2026-12-22): play sets the adventure cursor back once
+                // the boat is sunk, as at a cast's box's close (MCL-Q217 (b)); the original leaves
+                // the dialog's until the mouse reaches another tile ([`Bugs::Original`], the
+                // comparisons').
+                if self.rules.bugs == Bugs::Fixed {
+                    self.set_cursor(CURSOR_TYPE, self.rules.arrow);
+                }
+                self.wait_sample(t, queued, Sounded::Scuttled(cast))?;
+            }
+            Then::Relocated(cast) => {
+                self.drawn.dissolve = Some(Dissolve::ended(before, from, rect));
+                self.wait_sample(t, queued, Sounded::Relocated(cast))?;
+            }
         }
         Ok(())
     }
@@ -8921,10 +9065,10 @@ impl Loop {
         self.resume(t, queued)
     }
 
-    /// The hero screen's dismissal at its close at `t` (E24 M6 T3c1b, design-m6 §6.11,
-    /// *provisional*: read, not recorded), `after` the screen's moves with the dismissed hero:
+    /// The hero screen's dismissal at its close at `t` (E24 M6 T3c1b, design-m6 §6.11; recorded
+    /// since E24 M6 T9, §6.59: `dismiss`), `after` the screen's moves with the dismissed hero:
     /// `hero_screen_show` 0x4E19AA, the window manager's result 0x81, calls `hero_leave_game`
-    /// 0x4D9EC0 with 1, 0 (the hero off its tile, its slot out of the kingdom's list drawn again
+    /// 0x4D9EC0 with 1, 0 (the selected hero lifted first, the hero off its tile, its slot out of the kingdom's list drawn again
     /// at once, the player's selected hero −1 when it was the one; the lists here as the engine's
     /// view has them after, [`Loop::relist`]), then from the adventure map `hero_loss_effect`
     /// with 0 ([`Loop::lose`]: `killfade.82M`, the view's middle dissolved into the view without
@@ -8934,8 +9078,20 @@ impl Loop {
     /// runs over the view as it is.
     fn dismissed(&mut self, t: u32, after: Arc<TownAfter>) {
         let index = after.dismissed.and_then(|id| self.standing_hero(id));
+        // The selected hero lifted and the view centred on it unless it is already
+        // (`mobilize_hero` 0x4D9FD9 with 0, 0, 1), so the picture dissolved shows it drawn once
+        // more at half strength (pass 9; recorded); its path no longer shown (`path_cancel`
+        // 0x4D9FE7 with 0, 0, 0: its destination kept).
+        if self.hero.is_some() && !self.lifted {
+            self.lift(t, true);
+        }
+        self.keep_path();
+        self.path.clear();
         self.relist(&after, &[]);
         self.draw_lists();
+        // The status bar empty until the dissolve's end (recorded, `dismiss`), not MCL-Q22's: the
+        // hint of before the screen may name the hero that left.
+        self.drawn.hint = Hint::Empty;
         self.draw(t);
         if let Some(index) = index {
             self.leave(index);
@@ -9229,11 +9385,19 @@ impl Loop {
     /// (`adventure_full_update` with 1, 0: the lists, the status window built, the view and the
     /// minimap, on which nothing of the window's stays), then the cost spent (its slot of the hero
     /// list drawn) and `status_window_choose` with 1, 1, 1; the adventure cursor, which the window
-    /// set (0x5FC425), then the idle step.
+    /// set (0x5FC425), then the idle step. Since E24 M6 T9 the plain view's too ([`Cast::world`]:
+    /// V's, no cost).
     fn world_closed(&mut self, t: u32, cast: &Cast) -> Result<(), Unplayable> {
-        self.lifted = false;
+        // On another player's turn (V's alone, *provisional*) its walker is not the viewer's to put
+        // back and the status window keeps the turn's panel, as the underground's key.
+        let waiting = self.drawn.waiting;
+        if !waiting {
+            self.lifted = false;
+        }
         self.draw_lists();
-        self.choose(t, true);
+        if !waiting {
+            self.choose(t, true);
+        }
         self.draw_minimap();
         self.draw(t);
         if cast.spent.is_some() {
@@ -9713,9 +9877,7 @@ impl Loop {
         }
         self.boats.empty.retain(|b| b.at != at);
         self.cast_reveals(&cast);
-        if let Some(sound) = &mut self.sound {
-            sound.effect(t, &self.rules.cast.scuttle_boat);
-        }
+        self.spell_sound(t, &cast);
         let before = self.drawn_over(t);
         let dissolving = self.cast_dissolve(t, before, None, at, Then::Scuttled(cast));
         self.dissolve_over(t, dissolving);
@@ -9723,12 +9885,12 @@ impl Loop {
     }
 
     /// Scuttle Boat's end at its dissolve's (`scuttle_boat_cast` 0x41CFE3 on; design-m6 §6.27):
-    /// the boat out of use, the sound waited for (none here, as §5.8 left it), then the cost spent
+    /// the boat out of use, the sound waited for (E24 M6 T9, `sounding`), then the cost spent
     /// (the facts', at their millisecond, else refused: [`Loop::spend_mana`], the hero list's slot,
     /// MCL-Q14) and `adventure_cast_open`'s `status_window_choose` with 1, 1, 1; no view shown of
     /// its own (Summon Boat's `view_show_step`), no cursor set (recorded: `cast-scuttle`'s scuttle
-    /// cursor over the map after it, as a box's close leaves the book's, MCL-Q217); then the
-    /// actions given meanwhile and the loop's turn, whose idle redraw (due since 720) draws the
+    /// cursor over the map after it; play's is the adventure one from the dissolve's end on,
+    /// MCL-Q290); then the actions given meanwhile and the loop's turn, whose idle redraw (due since 720) draws the
     /// view with the palettes as they stand (recorded: the lake's step of 800 shown at 864).
     fn scuttled(&mut self, t: u32, cast: &Cast, queued: Vec<Action>) -> Result<(), Unplayable> {
         if !cast.spends_at(t) {
@@ -9761,10 +9923,8 @@ impl Loop {
             .ok_or(Unplayable::Cast(t))?;
         // Visions' sound before its box (E24 M6 T5f1, design-m6 §6.29: `adventure_spell`
         // 0x41C549, the spell table's +0x4).
-        if shown == CastBox::Visions
-            && let Some(sound) = &mut self.sound
-        {
-            sound.effect(t, &self.rules.cast.visions);
+        if shown == CastBox::Visions {
+            self.spell_sound(t, &cast);
         }
         self.open_box(message, Told::Cast(Box::new(cast)));
         Ok(())
@@ -9801,9 +9961,8 @@ impl Loop {
             }
             self.spend_mana(cast.mana);
         }
-        self.choose(t, true);
-        self.idle_message(t);
-        Ok(())
+        // Visions' sound waited for after its cost (0x41C5BC; E24 M6 T9, `sounding`).
+        self.wait_sample(t, Vec::new(), Sounded::Told)
     }
 
     /// Fly or Water Walk cast (`adventure_spell` 0x41C490's cases 6 and 7; design-m6 §6.23):
@@ -9813,8 +9972,8 @@ impl Loop {
     /// its own redraw (`hero_cast_fly` 0x4E59A0), Water Walk's by `hero_spend_mana`, alike
     /// (MCL-Q14: recorded, the mana bar as before). Then the opening's `status_window_choose`
     /// with 1, 1, 1 and the adventure cursor where the mouse manager last drew one; the idle step
-    /// after it, the redraw due since the book opened. No wait for the sound (the viewer's sound
-    /// knows no lengths, design §5.8).
+    /// after it, the redraw due since the book opened; all of it once the spell's sound ended
+    /// (E24 M6 T9, `sounding`).
     fn cast_level(&mut self, t: u32, cast: &Cast) -> Result<(), Unplayable> {
         if !cast.boats.is_empty() {
             return Err(Unplayable::Spell(cast.spell));
@@ -9823,28 +9982,16 @@ impl Loop {
             if !cast.spends_at(t) {
                 return Err(Unplayable::Cast(t));
             }
-            if let Some(sound) = &mut self.sound {
-                let art = &self.rules.cast;
-                let effect = match cast.spell {
-                    FLY => &art.fly,
-                    DISGUISE => &art.disguise,
-                    _ => &art.water_walk,
-                };
-                sound.effect(t, effect);
-            }
+            self.spell_sound(t, cast);
             self.spend_mana(cast.mana);
         }
-        self.choose(t, true);
-        // Where the mouse manager last drew it (recorded: `cast-fly`'s arrow at 300 where the
-        // poll left it, not at the click's point).
-        [self.cursor.kind, self.cursor.frame] = [CURSOR_TYPE, self.rules.arrow];
-        self.idle_message(t);
-        Ok(())
+        self.wait_sample(t, Vec::new(), Sounded::Level)
     }
 
     /// The selected hero's mana set to `mana` (a cast's cost spent) and its slot drawn
     /// ([`Loop::draw_slot`], MCL-Q14), the status windows' hero's with it (the slot may show
-    /// another).
+    /// another), shown once the window is chosen again (recorded with the sound on:
+    /// `cast-visions-sound`'s number stands until the sound's end).
     fn spend_mana(&mut self, mana: i32) {
         if let Some(i) = self.selected_hero()
             && let Some(hero) = self.kingdom.heroes.get_mut(i)
@@ -9864,9 +10011,6 @@ impl Loop {
         {
             chosen.status.mana = Some(mana);
         }
-        Arc::make_mut(&mut self.drawn.kingdom)
-            .status
-            .clone_from(&self.kingdom.status);
     }
 
     /// Summon Boat cast (`adventure_spell` 0x41C490's case 0, `summon_boat_cast` 0x41C8A0; design
@@ -9910,9 +10054,7 @@ impl Loop {
         queued: Vec<Action>,
     ) {
         self.boats.empty.push(boat.to);
-        if let Some(sound) = &mut self.sound {
-            sound.effect(t, &self.rules.cast.summon_boat);
-        }
+        self.spell_sound(t, &cast);
         let before = self.drawn_over(t);
         let mut dissolving = self.cast_dissolve(t, before, back, boat.to.at, Then::Cast(cast));
         dissolving.queued = queued;
@@ -9972,8 +10114,9 @@ impl Loop {
         ]
     }
 
-    /// Summon Boat's end at its arrival's dissolve's (design §5.8): the view shown with the
-    /// objects' step when due (`view_show_step`), the cost spent (`hero_spend_mana` 0x4D92D0:
+    /// Summon Boat's end after its arrival's dissolve (design §5.8), the view shown with the
+    /// objects' step when due (`view_show_step`) and its sound waited for (E24 M6 T9,
+    /// `sounding`): the cost spent (`hero_spend_mana` 0x4D92D0:
     /// the facts' mana, at their millisecond, else refused; the hero list's slot drawn,
     /// [`Loop::draw_slot`], MCL-Q14), the status window built again with it (the opening's
     /// `status_window_choose` with 1, 1, 1), the adventure cursor; then the actions given
@@ -9982,7 +10125,6 @@ impl Loop {
         if !cast.spends_at(t) {
             return Err(Unplayable::Cast(t));
         }
-        self.step_objects(t);
         // The window built with the hero's mana now (MCL-Q14: the slot may show another).
         self.spend_mana(cast.mana);
         self.choose(t, true);
@@ -10003,9 +10145,10 @@ impl Loop {
     /// status window built, the minimap, the view at the new corner) and only the view's
     /// rectangle shown, dissolved in eight steps from the screen as it was (the tables'
     /// `relocate` and step; the palettes cycling on, the mouse shown, as Summon Boat's). A level
-    /// changed shows the underground's button at once (`underground_button_level`; not recorded):
-    /// the screen around the rectangle the new level's, the rectangle blending from the old
-    /// view ([`Dissolve::from`]). The facts' reach no longer the hero's. Its end at the
+    /// changed shows the underground's button at once (`underground_button_level`; recorded since
+    /// E24 M6 T9, §6.59, `cast-portal-below`, the minimap the old level's until the end): the
+    /// screen around the rectangle the new level's, the rectangle and the minimap the old view's
+    /// ([`Dissolve::from`]). The facts' reach no longer the hero's. Its end at the
     /// dissolve's ([`Loop::relocated`]). No `to` (a table recorded before T5d2b1) or a boat moved:
     /// refused ([`Unplayable::Spell`]). From Advanced (E24 M6 T5e part B, design-m6 §6.28) the
     /// same at the town list's OK ([`Loop::gate_chosen`]).
@@ -10015,18 +10158,7 @@ impl Loop {
         };
         self.lift(t, true);
         self.draw(t);
-        if let Some(sound) = &mut self.sound {
-            let art = &self.rules.cast;
-            let door = cast.spell == DIMENSION_DOOR;
-            sound.effect(
-                t,
-                if door {
-                    &art.dimension_door
-                } else {
-                    &art.town_portal
-                },
-            );
-        }
+        self.spell_sound(t, &cast);
         self.path.clear();
         self.buttons.move_hero = false;
         self.draw(t);
@@ -10063,8 +10195,8 @@ impl Loop {
         Ok(())
     }
 
-    /// Town Portal's landing's end at its dissolve's (design-m6 §6.25; no wait for the spell's
-    /// sound, as §5.8 left it): the ambient sounds around the view's middle and the terrain's
+    /// Town Portal's landing's end after its dissolve and the wait for the spell's sound (design-m6
+    /// §6.25, E24 M6 T9, `sounding`): the ambient sounds around the view's middle and the terrain's
     /// music when it differs; the minimap at the new corner drawn and shown; the view's objects'
     /// step when due; the mouse-over done again where the mouse is (`adventure_mouse_again`
     /// 0x419570: the adventure cursor, the hint and the cursor of the tile under it). Then the
@@ -10111,6 +10243,7 @@ impl Loop {
     /// from where it stands, asked of the host at `t`: a jump only subtracts, so points below the
     /// cheapest step may be left (`hero_can_move` 0x4E5F30; a walk's rest below it the engine
     /// drops to 0, ADV-MOV-006); until the reach is given by the points alone.
+    // stub: MCL-STUB-145 (the engine's own cheapest step, whatever stands about the hero)
     fn cast_points(&mut self, t: u32, cast: &Cast) {
         let stuck = cast.points.is_some()
             && matches!(self.hosted_reach(t), Reached::Given(reach) if reach.costs.is_empty());
@@ -10565,13 +10698,13 @@ impl Loop {
             match self.hover.clone() {
                 Some(hover) if self.drawn.waiting => self.over_map_waiting(&hover),
                 Some(hover) => self.over_map(&hover),
-                None if self.live => self.cursor.frame = self.rules.arrow,
+                None if self.live => self.map_cursor(self.rules.arrow),
                 None => {}
             }
             return;
         }
         if !(self.edge_cursor() && self.rules.keeps_edge(self.pointer)) {
-            self.cursor.frame = self.rules.arrow;
+            self.map_cursor(self.rules.arrow);
         }
         self.panel_hint();
     }
@@ -10586,7 +10719,7 @@ impl Loop {
         self.action = -1;
         let tile = self.rules.tile_at(self.view, self.pointer);
         if !hover.explored(tile) {
-            self.cursor.frame = self.rules.arrow;
+            self.map_cursor(self.rules.arrow);
             return;
         }
         // With the hot seat's host the reach is the engine's where the hero stands (E24 M5 T4a),
@@ -10605,7 +10738,7 @@ impl Loop {
             }
             None => hover.cursor(tile, selection, !self.walked),
         };
-        self.cursor.frame = cursor.frame;
+        self.map_cursor(cursor.frame);
         self.action = cursor.action;
         // After a walk the reach is the engine's: the recording's frame at this millisecond, if
         // any (E24 M4 T2b2 part B, *provisional*; a click there is not built).
@@ -10613,7 +10746,7 @@ impl Loop {
             && cursor.frame == hover::frame::ARROW
             && let Some(&(_, frame)) = self.reached.iter().find(|&&(at, _)| at == self.now)
         {
-            self.cursor.frame = frame;
+            self.map_cursor(frame);
             self.action = -1;
         }
     }
@@ -10636,7 +10769,7 @@ impl Loop {
         }
         self.last_item = item;
         if item.is_none() {
-            self.cursor.frame = self.rules.arrow;
+            self.map_cursor(self.rules.arrow);
         }
         let facts = self.hover.as_ref().map(|h| h.facts());
         let hint = hover::panel_hint(item, &self.kingdom, facts);
@@ -10679,7 +10812,7 @@ impl Loop {
                     && !self.scroll(t, direction, true)
                     && self.edge_cursor()
                 {
-                    self.cursor.frame = self.rules.arrow;
+                    self.map_cursor(self.rules.arrow);
                 }
             }
         }
@@ -10693,7 +10826,7 @@ impl Loop {
     fn scroll(&mut self, t: u32, direction: Direction, edge: bool) -> bool {
         self.scroll_at = t;
         if edge {
-            self.cursor.frame = self.rules.edges.saturating_add(direction.number());
+            self.map_cursor(self.rules.edges.saturating_add(direction.number()));
         }
         let [dx, dy] = direction.delta();
         let [mx, my] = self.rules.middle;
@@ -12306,6 +12439,12 @@ impl Loop {
             }
             self.kingdom.status = Some(status.clone());
             Arc::make_mut(&mut self.drawn.kingdom).status = Some(status);
+        } else if built && self.drawn.kingdom.status != self.kingdom.status {
+            // Built again with what changed under it since it was drawn (a cast's cost,
+            // [`Loop::spend_mana`]).
+            Arc::make_mut(&mut self.drawn.kingdom)
+                .status
+                .clone_from(&self.kingdom.status);
         }
     }
 
@@ -12724,6 +12863,8 @@ mod hand;
 mod hidden;
 mod hold;
 mod notices;
+mod popups;
+mod sounding;
 
 #[cfg(test)]
 pub(crate) mod tests;

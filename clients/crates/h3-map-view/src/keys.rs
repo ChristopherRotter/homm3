@@ -10,7 +10,8 @@
 //! battle takes F5 to F8 alone, and both windows' own keys stay the same); since
 //! E24 M3 T6b1 the panels' buttons' hotkeys (the original's letters K, U, Q, Z, W, M, C, A, O, H
 //! and E, design §4.13); since T6b3 Space (the selected hero chosen again and its tile visited,
-//! design §4.15); since E24 M4 T1a a message box's OK and Cancel (Enter and Escape, in the box's
+//! design §4.15), since E24 M6 T9 V (the plain view of the world, design-m6 §6.58);
+//! since E24 M4 T1a a message box's OK and Cancel (Enter and Escape, in the box's
 //! own [`Context`], the battle's way: Escape is the window's quit with no box open); since E24 M4
 //! T2c a level-up's offers (the keys 1 and 2, in the box's context too); since E24 M6 T5c1 the
 //! spell book's (the battle's names and keys, `spell_book_proc` 0x59D1B4, in the book's context);
@@ -136,6 +137,9 @@ pub enum Command {
     /// The selected hero chosen again and the object it stands on visited (the original's Space,
     /// E24 M3 T6b3).
     Visit,
+    /// The plain view of the world (the original's V, `adventure_key_down` 0x409340; E24 M6 T9,
+    /// design-m6 §6.58): at its key down, with a hero selected or none.
+    World,
     /// A message box's OK or Cancel (E24 M4 T1a): its key down presses the button, its key up
     /// clicks it.
     Message(Key),
@@ -203,6 +207,7 @@ impl Command {
             Self::Hero(d) => Some(Action::Step(d)),
             Self::Panel(key) => Some(Action::Key(key)),
             Self::Visit => Some(Action::Visit),
+            Self::World => Some(Action::World),
             Self::Message(key) => Some(Action::BoxKey(key)),
             Self::Offer(n) => Some(Action::Offer(n)),
             Self::Chat(key) => Some(chat_action(key)),
@@ -218,9 +223,12 @@ impl Command {
         match self {
             Self::Panel(key) => Some(Action::KeyUp(key)),
             Self::Message(key) => Some(Action::BoxKeyUp(key)),
-            Self::Scroll(_) | Self::Hero(_) | Self::Visit | Self::Offer(_) | Self::Chat(_) => {
-                Some(Action::Up)
-            }
+            Self::Scroll(_)
+            | Self::Hero(_)
+            | Self::Visit
+            | Self::World
+            | Self::Offer(_)
+            | Self::Chat(_) => Some(Action::Up),
             Self::Book(_) | Self::Window(_) | Self::Playback(_) => None,
         }
     }
@@ -232,12 +240,13 @@ impl keys::Command for Command {
     const TABLE: &'static str = "map";
 
     /// Every command, in the table's order: the scroll's eight directions, the hero's eight, the
-    /// panels' hotkeys, Space's, the box's, a level-up's offers', the window's own.
+    /// panels' hotkeys, Space's, V's, the box's, a level-up's offers', the window's own.
     fn all() -> Vec<Self> {
         let mut all: Vec<Self> = Direction::ALL.into_iter().map(Self::Scroll).collect();
         all.extend(Direction::ALL.into_iter().map(Self::Hero));
         all.extend(Hotkey::ALL.map(Self::Panel));
         all.push(Self::Visit);
+        all.push(Self::World);
         all.extend(MESSAGE.map(Self::Message));
         all.extend([0, 1].map(Self::Offer));
         all.extend(BOOK.map(Self::Book));
@@ -254,6 +263,7 @@ impl keys::Command for Command {
             Self::Hero(d) => format!("hero-{}", direction_name(d)),
             Self::Panel(key) => hotkey_name(key).into(),
             Self::Visit => "visit".into(),
+            Self::World => "view-world".into(),
             Self::Message(key) => message_key(key).0.into(),
             Self::Offer(n) => offer_key(n).0.into(),
             Self::Book(key) => book_key(key).0.into(),
@@ -284,6 +294,7 @@ impl keys::Command for Command {
             ));
         }
         defaults.push((Self::Visit, Vec::from([Chord::new(false, "Space")])));
+        defaults.push((Self::World, Vec::from([Chord::new(false, "V")])));
         for key in MESSAGE {
             let chord = Chord::new(false, message_key(key).1);
             defaults.push((Self::Message(key), Vec::from([chord])));
@@ -322,9 +333,12 @@ impl keys::Command for Command {
             Self::Book(_) => Some(Context::Book),
             Self::Chat(ChatKey::Open) => Some(Context::Map),
             Self::Chat(_) => Some(Context::Chat),
-            Self::Scroll(_) | Self::Hero(_) | Self::Panel(_) | Self::Visit | Self::Window(_) => {
-                Some(Context::Map)
-            }
+            Self::Scroll(_)
+            | Self::Hero(_)
+            | Self::Panel(_)
+            | Self::Visit
+            | Self::World
+            | Self::Window(_) => Some(Context::Map),
         }
     }
 

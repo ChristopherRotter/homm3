@@ -1535,7 +1535,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                         }],
                         artifact_sales: vec![],
                     }),
-                    // v162 (E24 M7 T9): an ally's garrison hero there and its visitor.
+                    // v163 (E24 M7 T9): an ally's garrison hero there and its visitor.
                     allies: vec![
                         game::AllyHero {
                             hero: 4,
@@ -1690,7 +1690,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             seq: 51,
             answer: game::GameAnswer::Rumour { rumour: None },
         },
-        // E24 M6 T9 (v161): a held artifact, none, and each refusal.
+        // E24 M6 T9 (v161; its lifts v162): a held artifact, none, and each refusal.
         ServerMessage::GameAnswer {
             n: 9,
             seq: 53,
@@ -1735,6 +1735,13 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                     facts: None,
                 }],
                 takes: vec![6, 7],
+                lifts: vec![game::HeldLift {
+                    position: 8,
+                    to: game::ArtifactAt {
+                        hero: 4,
+                        place: game::ArtifactPlace::Backpack { index: 1 },
+                    },
+                }],
                 refusal,
                 back: game::ArtifactPlace::Backpack { index: 2 },
             })),

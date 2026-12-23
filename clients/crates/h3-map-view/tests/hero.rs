@@ -631,6 +631,111 @@ fn an_ally_s_garrison_hero_a_town_tells_shows_its_screen_a_visitor_none() {
 }
 
 #[test]
+fn a_hero_pressed_on_the_map_shows_what_the_engine_tells_of_it() {
+    // E24 M6 T9 (design-m6 §6.58): Blue's hero at the engine's level 1, its stacks by their words'
+    // first counts; at level 2 the counts and the facts, the morale and luck held to −3 to 3; an
+    // own hero whole; none for one the view lacks, off the map or told nothing of.
+    let (view, manifest) = game();
+    let catalogue = catalogue();
+    let sources = Sources {
+        manifest: &manifest,
+        rules: rules(),
+        tables: tables(),
+        catalogue: &catalogue,
+    };
+    let (large, _) = portraits();
+    let index = |view: &GameObservation, id: u16| {
+        let info = view.heroes.iter().find(|h| h.id == id).unwrap();
+        u8::try_from(info.hero_type).unwrap()
+    };
+    let (ranger, blue) = (at(&view, 10, 10), at(&view, 14, 12));
+    let blues = index(&view, blue);
+    let quick = |view: &GameObservation| hero::glanced(&sources, view, blues, &large);
+    let info = |view: &mut GameObservation, change: &dyn Fn(&mut HeroQuickView)| {
+        let hero = view.heroes.iter_mut().find(|h| h.id == blue).unwrap();
+        change(hero.quick.as_mut().unwrap());
+    };
+    let stacks = |quick: &hero::Quick| {
+        let army = quick.status.army.iter().flatten();
+        army.map(|s| (s.creature, s.count)).collect::<Vec<_>>()
+    };
+    let one = quick(&view).unwrap();
+    assert_eq!((one.level, one.owner), (1, 1));
+    assert!(!stacks(&one).is_empty());
+    let mut told = view.clone();
+    let stack = |count_word, count| GarrisonStack {
+        creature: 0,
+        count_word,
+        count,
+    };
+    info(&mut told, &|q| {
+        q.stacks = vec![stack(Some(2), None), stack(None, None)];
+    });
+    assert_eq!(stacks(&quick(&told).unwrap()), [(0, 10), (0, 0)]);
+    info(&mut told, &|q| {
+        q.level = 2;
+        q.stacks = vec![stack(Some(2), Some(12))];
+        q.facts = Some(QuickFacts {
+            primary: [1, 2, 3, 200],
+            mana: 30,
+            morale: 5,
+            luck: -9,
+        });
+    });
+    let two = quick(&told).unwrap();
+    assert_eq!((two.level, two.mana, stacks(&two)), (2, 30, vec![(0, 12)]));
+    assert_eq!(two.status.skills, [1, 2, 3, 127]);
+    assert_eq!((two.status.morale, two.status.luck), (3, -3));
+    info(&mut told, &|q| q.level = 0);
+    assert_eq!(quick(&told), None);
+    let own = hero::glanced(&sources, &view, index(&view, ranger), &large);
+    assert_eq!(own, hero::quick(&sources, &view, ranger, &large));
+    assert!(own.is_some_and(|q| q.level == 2));
+    // None: no hero of the type, one off the map, no portrait, nothing told of another's.
+    assert_eq!(hero::glanced(&sources, &view, 250, &large), None);
+    assert_eq!(hero::glanced(&sources, &view, blues, &[]), None);
+    let mut off = view.clone();
+    off.adventure.heroes.retain(|h| h.id != blue);
+    assert_eq!(quick(&off), None);
+    let mut untold = view.clone();
+    let hero = untold.heroes.iter_mut().find(|h| h.id == blue).unwrap();
+    hero.quick = None;
+    assert_eq!(quick(&untold), None);
+}
+
+#[test]
+fn an_own_heros_quick_view_under_disguise_is_its_foes() {
+    // MCL-Q291: below Expert every stack its army's most valuable type (the Archers beside the
+    // Pikemen), from Advanced without its count; at Expert its true army (`MCL-STUB-147`).
+    let (view, manifest) = game();
+    let catalogue = catalogue();
+    let sources = Sources {
+        manifest: &manifest,
+        rules: rules(),
+        tables: tables(),
+        catalogue: &catalogue,
+    };
+    let (large, _) = portraits();
+    let ranger = at(&view, 10, 10);
+    for (level, army) in [
+        (None, [(0, 12), (2, 1)]),
+        (Some(0), [(2, 12), (2, 1)]),
+        (Some(1), [(2, 12), (2, 1)]),
+        (Some(2), [(2, 0), (2, 0)]),
+        (Some(3), [(0, 12), (2, 1)]),
+    ] {
+        let mut disguised = view.clone();
+        let mut heroes = disguised.adventure.heroes.iter_mut();
+        let hero = heroes.find(|h| h.id == ranger).unwrap();
+        hero.own.as_mut().unwrap().spells.disguise = level;
+        let quick = hero::quick(&sources, &disguised, ranger, &large).unwrap();
+        let shown = quick.status.army.iter().flatten();
+        let shown: Vec<_> = shown.map(|s| (s.creature, s.count)).collect();
+        assert_eq!(shown, army, "{level:?}");
+    }
+}
+
+#[test]
 fn the_kingdom_lists_the_heroes_the_view_lists_first() {
     let (mut view, manifest) = game();
     let ranger = at(&view, 10, 10);
@@ -853,6 +958,7 @@ fn a_screen() -> Screen {
         positions: core::array::from_fn(|p| u16::try_from(p).unwrap()),
         carried: 3,
         lit: [false; hero::POSITIONS],
+        lifts: [None; hero::POSITIONS],
         refusal: None,
         dropped: [None; hero::POSITIONS],
         waiting: false,
@@ -1329,6 +1435,7 @@ fn quick() -> hero::Quick {
         name: "hero 4".into(),
         mana: 3,
         owner: 0,
+        level: 2,
     }
 }
 
@@ -1416,11 +1523,12 @@ fn the_screen_tells_the_biography_scrolls_questions_and_quick_views() {
     }
     details.backpack[0] = Artifact {
         artifact: 1,
-        spell: Some(16),
+        spell: Some(61),
     };
+    // By the original's numbers (Blind's 62: E24 M6 T9).
     let scrolls = screen_of(&scrolled, &manifest, ranger).unwrap();
     assert_eq!(scrolls.scrolls[0], Some(15));
-    assert_eq!(scrolls.backpack_scrolls[..2], [Some(16), None]);
+    assert_eq!(scrolls.backpack_scrolls[..2], [Some(62), None]);
     // An artifact the rules lack: no question.
     let details = scrolled.heroes[i].details.as_mut().unwrap();
     for a in details.worn.iter_mut().flatten() {
@@ -2703,7 +2811,7 @@ fn a_right_press_s_question_yes_assembles_or_disassembles_at_the_position() {
     };
     // Its no: nothing (no drop's move waits for it).
     question(&mut open, 0);
-    assert_eq!(open.pending(), None);
+    assert_eq!(open.pending(), []);
     assert_eq!(answered(&mut open, false), Answer::Changed);
     // Its yes: the engine's assembly at the part's position, the spell points' text kept.
     question(&mut open, 0);
@@ -2878,7 +2986,7 @@ fn on_another_s_turn_the_screen_changes_nothing() {
         press(&mut open, worn, true),
         Answer::Open(Opening::Told(_, Style::Popup))
     ));
-    assert_eq!(open.pending(), None);
+    assert_eq!(open.pending(), []);
     // A stack's right press still its creature's popup; a kingdom row still its hero's screen.
     let mut open = opened(screen.clone()).with_artifact_moves();
     assert!(matches!(

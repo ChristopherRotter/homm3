@@ -209,6 +209,13 @@ pub struct Hosted {
     /// hosts it): a Den of Thieves' visit asks it after its box
     /// ([`crate::timeline::Loop::thieves_asked`]); not taken, the box alone, as before.
     pub thieves: bool,
+    /// The host takes the plain view of the world (E24 M6 T9, design-m6 §6.58: play's window hosts
+    /// it): the key V asks it ([`crate::timeline::Loop::world_asked`]); not taken, the key does
+    /// nothing, as before.
+    pub worlds: bool,
+    /// Whether it lays out the popups a right press on the map shows (E24 M6 T9, design-m6 §6.58):
+    /// asked by the press ([`crate::timeline::Loop::popup_asked`]); not taken, it shows nothing.
+    pub popups: bool,
     /// The input on every turn not the viewer's (E24 M8 T5b2c1, design-m8 §8.22, §8.24): a
     /// server's view, whose other players' turns (a computer's too: the server plays them all)
     /// take the map's own input as the original's network game takes it on the machines that do
@@ -232,6 +239,10 @@ pub struct Hosted {
     /// a box the viewer opened showed (E24 M8 T5b2c3c, design-m8 §8.28; MCL-Q104 (b)): the box
     /// open then closes there with its cancel ([`crate::timeline::Loop::keep`]).
     pub kept: Vec<u32>,
+    /// The window's focus lost (false) or regained, each at its millisecond, in order (E24 M6 T9,
+    /// design-m6 §6.58: a cast's wait for its spell's sound ends with the sound the loss stops,
+    /// [`crate::timeline::Loop::focus`]).
+    pub focus: Vec<(u32, bool)>,
     /// What a server's host grafted onto the view's turns while it waited (E24 M8 T5b1; kept in
     /// the start since E24 M8 T5c's check, design-m8 §8.33, [`timeline::Grafts`]): a loop started
     /// afresh, the window's headless check, holds each grown turn's parts until they came, as the
@@ -261,6 +272,10 @@ pub struct Hosted {
     /// What the host told of the map in the viewer's own turns that no walk, answer or cast shows
     /// (E24 M8 T9, the review's R3-1: [`crate::timeline::Loop::learn`]), each at its millisecond.
     pub learnt: Vec<(u32, timeline::Sighted)>,
+    /// What a window over the map showed in the map's status window while it stayed open (E24 M6
+    /// T9, design-m6 §6.57: a hire's purchase), each at its millisecond
+    /// ([`crate::timeline::Loop::enlist`]).
+    pub enlisted: Vec<(u32, crate::finds::Gain)>,
 }
 
 /// A hosted dialog's close as the host tells it (E27 M5 T2b1, CLT-Q182 (b); since E27 M5 T7,

@@ -58,11 +58,11 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use h3_content::ArtifactSlotId;
+use h3_content::{ArtifactSlotId, Ruleset};
 use h3_kernel::Handle;
 use h3_protocol::wire::game::{
-    ArmyStack, ArtifactPlace, Formation, GameObservation, HeroDetails, HeroFacts, HeroInfo, Loss,
-    MapHero, OfferLevels, OwnMapHero, Pos,
+    ArmyStack, Artifact, ArtifactAt, ArtifactPlace, Formation, GameObservation, HeroDetails,
+    HeroFacts, HeroInfo, HeroQuickView, Loss, MapHero, OfferLevels, OwnMapHero, Pos,
 };
 use h3_ui::message::MessageBox;
 use h3_ui::stats::{HeroList, describe};
@@ -74,6 +74,7 @@ use serde::Deserialize;
 use crate::creature::{self, Sources, hero_list};
 use crate::finds::HeroShown;
 use crate::live::{HeroStatus, Stack};
+use crate::spells;
 use crate::status::{self, StatusArt};
 
 /// The catalogue's keys the screen shows beside its families' (`hero-screen`, `hero`,
@@ -494,6 +495,10 @@ pub struct Screen {
     /// (`hero_can_replace_artifact` 0x4E2840; T3c2a, design §6.12): the host's, from the engine's
     /// hero model; none lit when none is held.
     pub lit: [bool; POSITIONS],
+    /// Where the artifact worn at a position goes first when the held one is dropped there, in
+    /// the original's order (E24 M6 T9, design §6.57: the meeting's, a combination that does not
+    /// go back to the held one's position): the host's; none where the engine's one move does it.
+    pub lifts: [Option<ArtifactAt>; POSITIONS],
     /// Why the backpack refuses the artifact held on the cursor (`hero_give_backpack_artifact`
     /// 0x4E2F90; T3c2a): the host's, from the engine's hero model; none when it takes it or none
     /// is held.
@@ -559,6 +564,9 @@ pub struct Quick {
     pub mana: i32,
     /// Its owner's colour (the background's).
     pub owner: u8,
+    /// The level it shows at: 2 everything, 1 the army by its counts' words alone (E24 M6 T9,
+    /// [`glanced`]: another player's hero).
+    pub level: u8,
 }
 
 /// The portraits the screen takes from the map's tables: each by a hero's portrait
@@ -652,7 +660,7 @@ fn worn(
     for (p, &e) in engine.iter().enumerate().take(POSITIONS) {
         let worn = details.worn.get(e).copied().flatten();
         shown[p] = worn.map(|a| u32::from(a.artifact));
-        spells[p] = worn.and_then(|a| a.spell);
+        spells[p] = scroll(core, worn);
         kinds[p] = core.artifact_slot_by_key(&positions[p].0).map(|s| s.raw());
     }
     let artifacts = shown;
@@ -674,6 +682,13 @@ fn worn(
         }
     }
     Some((shown, artifacts, spells))
+}
+
+/// The spell of `artifact`, a Spell Scroll, by the original's number (E24 M6 T9,
+/// [`crate::spells`]); none for any other or none.
+pub(crate) fn scroll(core: &Ruleset, artifact: Option<Artifact>) -> Option<u16> {
+    let spell = artifact?.spell?;
+    Some(spells::number(core, spell))
 }
 
 /// The worn positions' frames, artifacts and scrolls' spells ([`worn`]).
@@ -765,44 +780,23 @@ fn quick_of(
 ) -> Option<Quick> {
     let hero_type = info.hero_type;
     let look = view.hero_looks.of(info.id, hero_type);
-    // Another player's hero on the map (E24 M7 T9: an ally's on a town's bars) as its own quick
-    // view tells it: its stacks, a Disguise's too (`hero_displayed_army` 0x52EAD0), and points.
-    let seen = info.quick.as_ref();
-    let told = seen.and_then(|quick| quick.facts).map(|facts| HeroShown {
-        skills: facts.primary.map(|v| i8::try_from(v).unwrap_or(i8::MAX)),
-        morale: facts.morale.clamp(-3, 3),
-        luck: facts.luck.clamp(-3, 3),
+    let shown = info.facts.as_ref().map_or_else(
+        || HeroShown {
+            skills: info.details.as_ref().map_or([0; 4], |d| {
+                d.primary.map(|v| i8::try_from(v).unwrap_or(i8::MAX))
+            }),
+            morale: 0,
+            luck: 0,
+        },
+        HeroShown::of,
+    );
+    let own: Vec<_> = (map_hero.own.iter())
+        .flat_map(|o| disguised(sources, o))
+        .collect();
+    let army = core::array::from_fn(|place| {
+        (own.iter().find(|(slot, ..)| usize::from(*slot) == place))
+            .and_then(|&(_, creature, count)| stack(sources, creature, count))
     });
-    let own = info.facts.as_ref().map(HeroShown::of);
-    let shown = told.or(own).unwrap_or_else(|| HeroShown {
-        skills: info.details.as_ref().map_or([0; 4], |d| {
-            d.primary.map(|v| i8::try_from(v).unwrap_or(i8::MAX))
-        }),
-        morale: 0,
-        luck: 0,
-    });
-    let own = map_hero.own.iter().flat_map(|o| &o.army);
-    let own = own.map(|s| (usize::from(s.slot), s.creature, s.count));
-    let told = (0..).zip(seen.iter().flat_map(|quick| &quick.stacks));
-    let told = told.map(|(place, s)| (place, s.creature, s.count.unwrap_or(0)));
-    let mut army = [None; SLOTS];
-    for (place, creature, count) in own.filter(|_| seen.is_none()).chain(told) {
-        let number = sources
-            .manifest
-            .keys
-            .creatures
-            .get(usize::from(creature))
-            .and_then(|key| sources.tables.creatures.get(key))
-            .map(|c| c.original);
-        if let (Some(place), Some(creature)) = (army.get_mut(place), number) {
-            *place = Some(Stack {
-                creature,
-                count: i32::try_from(count).unwrap_or(i32::MAX),
-            });
-        }
-    }
-    let points = seen.and_then(|quick| quick.facts).map(|facts| facts.mana);
-    let mana = info.details.as_ref().map(|d| d.mana).or(points);
     let portrait = large
         .get(look.portrait.map_or(usize::from(hero_type), usize::from))?
         .clone();
@@ -823,12 +817,94 @@ fn quick_of(
                 .known(&format!("hero.{hero_type}"), &Args::new())
                 .unwrap_or_default()
         }),
-        mana: mana.map_or(0, i32::from),
+        mana: info.details.as_ref().map_or(0, |d| i32::from(d.mana)),
         owner: view
             .players
             .get(usize::from(map_hero.owner))
             .map_or(0, |p| p.colour),
+        level: status::QUICK_WHOLE,
     })
+}
+
+/// The quick view of the hero of the record's index `index` on the map in `view` as a right press
+/// on it shows it (E24 M6 T9, design §6.58: `hero_popup` 0x416590): an own hero's as [`quick`],
+/// another player's as the engine tells it (`HeroInfo::quick`: its level by the viewer's team and
+/// its heroes' Visions, its stacks packed and disguised already, a count's word as its first
+/// count); none for a hero not on the map, or one the engine shows nothing of.
+#[must_use]
+pub fn glanced(
+    sources: &Sources<'_>,
+    view: &GameObservation,
+    index: u8,
+    large: &[String],
+) -> Option<Quick> {
+    let info = (view.heroes.iter()).find(|h| h.hero_type == u16::from(index))?;
+    let on_map = view.adventure.heroes.iter().find(|h| h.id == info.id)?;
+    let quick = quick_of(sources, view, (on_map, info), large)?;
+    let Some(told) = &info.quick else {
+        return on_map.own.is_some().then_some(quick);
+    };
+    let level = Some(told.level).filter(|&l| l > 0)?;
+    Some(Quick {
+        level,
+        ..told_quick(sources, quick, told)
+    })
+}
+
+/// The quick view `quick` of another player's hero with what the engine tells of it, `told` (E24
+/// M6 T9, M7 T9: an ally's on a town's bars): its skills, morale, luck and points, its stacks, a
+/// Disguise's too (`hero_displayed_army` 0x52EAD0).
+fn told_quick(sources: &Sources<'_>, mut quick: Quick, told: &HeroQuickView) -> Quick {
+    if let Some(facts) = &told.facts {
+        quick.status.skills = facts.primary.map(|v| i8::try_from(v).unwrap_or(i8::MAX));
+        quick.status.morale = facts.morale.clamp(-3, 3);
+        quick.status.luck = facts.luck.clamp(-3, 3);
+        quick.mana = i32::from(facts.mana);
+    }
+    quick.status.army = [None; SLOTS];
+    for (place, s) in quick.status.army.iter_mut().zip(&told.stacks) {
+        let word = s.count_word.map_or(0, crate::engine::first_count_of);
+        *place = stack(sources, s.creature, s.count.unwrap_or(word));
+    }
+    quick
+}
+
+/// The Disguise level that shows the owner's faction's creature (0x52EF7B).
+const DISGUISE_EXPERT: u8 = 3;
+
+/// A stack of `count` of the creature of handle `creature` as the windows' facts have it.
+fn stack(sources: &Sources<'_>, creature: u16, count: u32) -> Option<Stack> {
+    (sources.manifest.keys.creatures.get(usize::from(creature)))
+        .and_then(|key| sources.tables.creatures.get(key))
+        .map(|known| Stack {
+            creature: known.original,
+            count: i32::try_from(count).unwrap_or(i32::MAX),
+        })
+}
+
+/// An own hero's army as its quick view shows it (slot, creature, count): under Disguise as its
+/// foes see it, to its owner too (`hero_displayed_army` 0x52EF5C asks no viewer, A-72; E24 M6 T9,
+/// MCL-Q291), by the engine's own derivation ([`h3_game::shown_stacks`]); at Expert, whose
+/// creature is the owner's faction's, which the view does not tell, its true army.
+// stub: MCL-STUB-147 (an own hero's quick view under Expert Disguise)
+fn disguised(sources: &Sources<'_>, own: &OwnMapHero) -> Vec<(u8, u16, u32)> {
+    let truly = own.army.iter().map(|s| (s.slot, s.creature, s.count));
+    let Some(level) = own.spells.disguise.filter(|&l| l < DISGUISE_EXPERT) else {
+        return truly.collect();
+    };
+    let army: Vec<h3_contracts::ArmyStack> = (own.army.iter())
+        .map(|s| h3_contracts::ArmyStack {
+            slot: s.slot,
+            creature: Handle::from_raw(s.creature),
+            count: s.count,
+        })
+        .collect();
+    let rules = (sources.rules.core(), sources.rules.adventure());
+    let shown = h3_game::shown_stacks(rules, (&army, Some(level), None), status::QUICK_WHOLE);
+    truly
+        .zip(shown)
+        .map(|((slot, ..), s)| (slot, s.creature.raw(), s.count.unwrap_or(0)))
+        .collect()
 }
 
 /// Each primary skill as shown (0x4E16D0): 99 above 99, else itself above 0, else 0 for Attack
@@ -859,7 +935,12 @@ pub fn quick(
     let garrisoned = garrisoned(view, hero);
     let listed = kingdom(view).into_iter().find(|(h, _)| h.id == hero);
     let listed = listed.or_else(|| garrisoned.as_ref().map(|(h, info)| (h, *info)));
-    quick_of(sources, view, listed.or_else(|| allied(view, hero))?, large)
+    let (map_hero, info) = listed.or_else(|| allied(view, hero))?;
+    let quick = quick_of(sources, view, (map_hero, info), large)?;
+    Some(match &info.quick {
+        Some(told) => told_quick(sources, quick, told),
+        None => quick,
+    })
 }
 
 /// The ally's hero `hero` on the map in `view`, a town's visitor, as its bars show it (E24 M7 T9,
@@ -1153,7 +1234,7 @@ fn screen(
             .backpack
             .iter()
             .take(PLACES)
-            .map(|a| a.spell)
+            .map(|a| scroll(sources.rules.core(), Some(*a)))
             .collect(),
         more: details.backpack.len() > PLACES,
         tight: own.is_some_and(|own| own.formation == Formation::Tight),
@@ -1171,6 +1252,7 @@ fn screen(
         positions,
         carried: details.backpack.len(),
         lit: [false; POSITIONS],
+        lifts: [None; POSITIONS],
         refusal: None,
         dropped: [None; POSITIONS],
         waiting: false,
@@ -2074,7 +2156,7 @@ pub fn quick_view(art: &StatusArt, quick: &Quick, texts: &Catalogue) -> Shown {
         art,
         &quick.status,
         (&quick.portrait, quick.mana, quick.name.clone()),
-        quick.owner,
+        (quick.owner, quick.level),
         texts,
     )
 }
@@ -2082,5 +2164,5 @@ pub fn quick_view(art: &StatusArt, quick: &Quick, texts: &Catalogue) -> Shown {
 mod open;
 pub use open::{Answer, Child, Done, Held, Kit, Open, Opening, child};
 pub(crate) use open::{
-    ArmyClick, Asked, army_click, asked_after, described, framed, refused, rotation,
+    ArmyClick, Asked, army_click, asked_after, described, framed, moves, refused, rotation,
 };

@@ -5679,8 +5679,9 @@ the writers of the adventure manager's +0x58.
   0x408153; 0x40872B at case 7's end). The playing name then is the result's tune (`battle_end`:
   loop count 1), so `play_music` takes the request: `music_thread` fades the tune out (10 × 100 ms),
   opens the terrain's track at the place kept when the combat music began (0x59AAF7) and starts it
-  (0x59AB2F) with its 900-ms fade in. The user heard it from its start: `AIL_start_stream` likely
-  rewinds (inferred, MCL-Q78).
+  (0x59AB2F) with its 900-ms fade in: it goes on where it stopped. The user heard it from its start on
+  his PC, with the HD mod, but the game's own `MSS32.DLL` does not rewind (run at E24 M6 T9, `mssprobe music`: heard one
+  second after the restart is the track's second after its place, sample for sample; MCL-Q78).
 - **When:** after the map's fade in and the visit's rest (a wandering monster's dissolve, about
   1 330 ms after the fade's start in `battle-won`; a mine's boxes, closed), not at the tune's end.
   A guard zone, a monster attacked and a visit's guards (a mine, a bank) by a click's walk all
@@ -5689,7 +5690,7 @@ the writers of the adventure manager's +0x58.
   the tune plays out, then silence (read, not observed). Space's visit (0x408E65) asks for no track.
   A lost battle's next hero or town on another terrain asks for that terrain's track first
   (`hero_select` 0x41811D, `town_select` 0x417AE8), the walk's request then a repeat; on the same
-  terrain the walk's request restarts it.
+  terrain the walk's request brings it back.
 - **The host** (part one; `h3_map_client::hot_seat`): from the `GameEvents` whose `BattleStarted`
   opens a battle with a human's side the host keeps that player's messages; `HotSeat::battle` gives a
   `GameSeat` fed with them (`opened`), `serve` is a host's pass (the seat's commands played as the
@@ -5761,7 +5762,7 @@ the writers of the adventure manager's +0x58.
   once. Before, `Player::take_back` asked for nothing (MCL-Q47's first answer): the tune played
   out, then silence until a choice or another terrain; a plain cut's loops silent until the next
   scan (`dwellings-guards-s1`: to 5 330 ms, the next day). The track comes back at its kept place,
-  not from its start (`MCL-STUB-11`, MCL-Q78). `--cues` also logs `<ms> heard <track>` when the
+  as the original's (MCL-Q78). `--cues` also logs `<ms> heard <track>` when the
   music heard changes (polled once per window turn), and play takes `--cues <file>` (one per view).
 - **Checked** under Xvfb (SDL's disk audio; the map's ms): play's click onto the Peasants asks at
   6 779 (the fade in's end 6 259 and the 520-ms dissolve), Grass heard at 7 678; a key's step into
@@ -6593,7 +6594,9 @@ T1c2 (its items (2) and (3)).
   from its mixer, and the code waits for it the same way: a start in the OK's step there means no
   sample played at the OK (Sound Volume 0, no driver, or an OK after the sound's end). The reading
   finds nothing that skips the wait with `NewWeek.wav` audible and an early OK; a recording cannot
-  settle it (the harness answers the status itself): MCL-Q89.
+  settle it (the harness answers the status itself): MCL-Q89. *E24 M6 T9:* nor does Miles: the game's own
+  DLL on a real-time device reports the sample playing for its 5.8 s (`mssprobe status`; MCL-Q289), so the
+  original waits; the user's run was the HD mod's (he confirmed it, 2026-12-22).
 - **Built** (*provisional*, MCL-Q89 (a): the user's observation wins for play): play's hand-over
   starts the turn in its OK's step. `Painter::play_seat` gives `HandOver::sample` none, so the
   view's `covered_ok` (and a defended battle's `defend_ok`, the same cover) does not wait;

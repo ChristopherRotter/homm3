@@ -15,8 +15,8 @@
 //!   the target when the source is left empty (onto an empty slot or merged), a `Move` of the
 //!   target onto the source when the target is, else the `Split` of the target's count.
 //! - **The frame's town** is the creature's by the rules; the original's neutral frame for the
-//!   four elementals in a map of RoE (`map_kind` 0, 0x44994E) is not built (*provisional*: the
-//!   view does not tell a map's kind; no RoE map is played yet).
+//!   four elementals in a game of RoE's version (`map_kind` 0, 0x44994E) is an RoE campaign's
+//!   alone, an RoE map's game being SoD's (E24 M6 T9, design-m6 §6.59).
 //!
 //! - **Recorded** (T1b2, `h3map.py split`: fifteen recordings over the original's hero screen,
 //!   each exact): the dialog as it opens, the bar's arrows and drag, typed counts, the edits'

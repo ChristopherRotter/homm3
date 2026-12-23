@@ -1312,12 +1312,13 @@ fn the_forts_and_the_guilds_facts_from_the_view() {
 
     // The guild: a Castle's four levels, the view's spells and Aurora; no hero, no offer.
     let shown = o.towns[0].buildings.as_mut().unwrap();
-    shown.guild[0] = vec![15, 16];
+    shown.guild[0] = vec![15, 61];
     shown.aurora = true;
     let (guild, book) = played::guild(&o, (0, [None, None], &[]), rules(), 2).unwrap();
     assert_eq!((guild.faction, guild.viewer), (0, 2));
     assert_eq!(guild.slots, [5, 4, 3, 2, 0]);
-    assert_eq!(guild.spells[0], [15, 16]);
+    // By the original's numbers (Blind's 62: E24 M6 T9).
+    assert_eq!(guild.spells[0], [15, 62]);
     assert!(guild.aurora && book.is_none());
     assert_eq!(
         played::guild(&o, (9, [None, None], &[]), rules(), 0).unwrap_err(),

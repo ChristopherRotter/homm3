@@ -2,6 +2,7 @@ use super::*;
 use alloc::collections::BTreeMap;
 
 use h3_map::Limits;
+use h3_map::model::Version;
 use h3_map::writer::{self, AnyObject, MapObject, ObjectTemplate, TownBuildings, TownEvent};
 
 use crate::art::MapArt;
@@ -599,6 +600,46 @@ towns = [
             .build(&BTreeMap::new(), &templates)
             .unwrap_err(),
         "town at [10, 10]: no template of faction 2"
+    );
+}
+
+#[test]
+fn a_map_s_kind_and_an_underground_town() {
+    // E24 M6 T9 (design-m6 §6.59): the file's format by the situation's `kind`, a town below.
+    let template = ObjectTemplate::from_objects_txt(&format!(
+        "avccast0.def {} {} 111111111 111111111 98 0 0 0",
+        "1".repeat(48),
+        "0".repeat(47) + "1"
+    ));
+    let templates = [template.unwrap()];
+    let text = r#"size = 36
+terrain = "grass"
+underground = { terrain = "subterranean", towns = [{ at = [20, 10], faction = 0, owner = 0, buildings = "fort", name = "Below" }] }
+heroes = [{ at = [34, 34], class = 2 }, { at = [34, 1], owner = 1 }]
+view = [0, 0, 0]
+"#;
+    let written = |text: &str| {
+        let situation = Situation::parse(text).unwrap();
+        assert!(situation.needs_templates());
+        let (map, extras) = situation.build(&BTreeMap::new(), &templates).unwrap();
+        let layout = writer::Layout::default();
+        let bytes = writer::write_laid_out(&map, &extras, &layout, situation.format()).unwrap();
+        h3_map::parse(&bytes, &Limits::default()).unwrap()
+    };
+    for (kind, version) in [
+        ("", Version::Sod),
+        ("kind = \"ab\"\n", Version::Ab),
+        ("kind = \"roe\"\n", Version::RoE),
+    ] {
+        let raw = written(&format!("{kind}{text}"));
+        assert_eq!(raw.header.version, version);
+        assert!(raw.objects.iter().any(|o| o.pos.z == 1));
+    }
+    let none = text.replace("faction = 0", "faction = 2");
+    let refused = Situation::parse(&none).unwrap();
+    assert_eq!(
+        refused.build(&BTreeMap::new(), &templates).unwrap_err(),
+        "town at [20, 10]: no template of faction 2"
     );
 }
 

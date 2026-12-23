@@ -617,6 +617,48 @@ fn the_descriptions_name_the_army_and_the_hero_s_effects() {
 }
 
 #[test]
+fn an_ally_s_stack_s_morale_tells_the_alliance_another_of_its_heroes_wears() {
+    // E24 M6 T9 (design-m6 §6.57): an ally's met hero's facts are summed with the Alliance's flag
+    // of all its owner's heroes; the details of the others are not the viewer's.
+    let mut g = game();
+    let catalogue = catalogue();
+    let id = hero(&g.view);
+    set_army(
+        &mut g.view,
+        &["base:skeleton", "base:dendroid_guard", "base:archangel"],
+    );
+    let own = facts(&mut g.view).morale;
+    let sources = Sources {
+        manifest: &g.manifest,
+        rules: rules(),
+        tables: tables(),
+        catalogue: &catalogue,
+    };
+    let mut alignments = |owner: u8, morale: i8| {
+        let on_map = g.view.adventure.heroes.iter_mut().find(|h| h.id == id);
+        on_map.unwrap().owner = owner;
+        for stack in &mut facts(&mut g.view).stacks {
+            stack.morale = morale;
+        }
+        let shown = creature::of(
+            &sources,
+            &g.view,
+            (id, 1).into(),
+            true,
+            (false, None),
+            Bugs::Fixed,
+        );
+        shown.unwrap().account.alignments
+    };
+    // Three alignments, an undead stack, an Archangel: −1; Castle and Rampart joined: 0. The
+    // skeletons have no morale either way.
+    assert_eq!(alignments(1, own - 1), 3);
+    assert_eq!(alignments(1, own), 2);
+    // The viewer's own hero: its heroes' details tell it.
+    assert_eq!(alignments(0, own), 3);
+}
+
+#[test]
 fn the_dialog_s_dismiss_asks_and_its_yes_dismisses_the_stack() {
     let g = game();
     let catalogue = catalogue();

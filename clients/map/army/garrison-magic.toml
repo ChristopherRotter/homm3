@@ -1,0 +1,15 @@
+# An anti-magic garrison's exchange (E24 M6 T9; docs/epics/E24-design-m6.md §6.59): `garrison-own`
+# with the class's second kind (subclass 1, `AVCgar20.def`).
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [5, 5], class = 0, map_army = [[0, 12], [2, 7], [4, 3]] },
+    { at = [32, 32], owner = 1, class = 1 },
+]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+objects = [
+    { def = "AVCgar20.def", class = 33, subclass = 1, at = [6, 4], owner = 0, guards = { army = [[24, 6], [16, 1]] } },
+]
+bonus = "gold"
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]

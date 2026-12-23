@@ -1283,7 +1283,7 @@ fn hero_details(d: &EngineDetails) -> HeroDetails {
     }
 }
 
-/// An ally's hero at a town on the wire ([`AllyHero`], v162; E24 M7 T9, TWN-VEW-009): the engine's
+/// An ally's hero at a town on the wire ([`AllyHero`], v163; E24 M7 T9, TWN-VEW-009): the engine's
 /// [`h3_game::AllyHeroView`], a garrison hero's details but what its hero screen does not show (the
 /// levels last offered, the base primary skills, the spells).
 pub(super) fn ally_hero(view: &h3_game::AllyHeroView) -> AllyHero {

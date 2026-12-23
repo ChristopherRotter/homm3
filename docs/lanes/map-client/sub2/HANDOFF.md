@@ -21,8 +21,8 @@ lane HANDOFF's (three sessions).
 - **Beside it:** the lane (M8) and `map-client-sub1` (M6), whose shared dialogs are hosted here.
 - **Ids:** MCL-Q300 to Q399, MCL-STUB-200 to -299, MCL-QUIRK-200 to -299, in this sub-lane's
   blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q336**, **MCL-STUB-222**
-  (numbers skipped below them stay unused). Protocol **v162** (TWN-VEW-009); M6's #1808 and E31's
-  #1809 say v162 too: whoever merges later takes the next number.
+  (numbers skipped below them stay unused). Protocol **v163** (TWN-VEW-009; v162 is M6's #1808); E31's
+  #1809 says v162 too: whoever merges later takes the next number.
 - **Open questions**, each built as recommended meanwhile but Q301 and Q331: MCL-Q301 (the Mana
   Vortex's first second with the fifth guild: the original's slip drawn, the start at 10 recommended),
   Q330 (an ally's garrison hero's screen at a visit changes nothing), Q331 (its Quest Log: nothing

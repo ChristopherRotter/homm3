@@ -260,6 +260,7 @@ fn start(situation: &str, speed: usize) -> Start {
         level_ups: Vec::new(),
         casts: Vec::new(),
         cast_boxes: Vec::new(),
+        popups: Vec::new(),
         cast_gates: Vec::new(),
         opening: Vec::new(),
         boats: Boats::default(),
@@ -480,6 +481,13 @@ fn the_walks_frames_are_m2_t3bs() {
             "cast-visions",
             "cast-disguise",
             "cast-escape",
+            "cast-fly-sound",
+            "cast-visions-sound",
+            "cast-portal-sound",
+            "cast-scuttle-sound",
+            "cast-boat-sound",
+            "popup-map",
+            "popup-visions",
             "game-walk",
             "game-day",
             "game-finds",
@@ -506,7 +514,13 @@ fn the_walks_frames_are_m2_t3bs() {
             "shipyard-flag",
             "shipyard-poor",
             "shipyard-taken",
-            "shipyard-blocked"
+            "shipyard-blocked",
+            "game-scholar",
+            "game-scholar-many",
+            "cast-portal-below",
+            "cast-portal-list-none",
+            "dismiss",
+            "tavern-hire"
         ]
     );
 }
@@ -545,6 +559,7 @@ fn looped(bugs: Bugs, speed: usize) -> Loop {
         level_ups: Vec::new(),
         casts: Vec::new(),
         cast_boxes: Vec::new(),
+        popups: Vec::new(),
         cast_gates: Vec::new(),
         opening: Vec::new(),
         boats: Boats::default(),
@@ -769,6 +784,7 @@ fn what_it_cannot_play_yet() {
         level_ups: Vec::new(),
         casts: Vec::new(),
         cast_boxes: Vec::new(),
+        popups: Vec::new(),
         cast_gates: Vec::new(),
         opening: Vec::new(),
         boats: Boats::default(),
@@ -930,6 +946,7 @@ pub(crate) fn walking_start(speed: usize, paths: Vec<Vec<Arrow>>) -> Start {
         level_ups: Vec::new(),
         casts: Vec::new(),
         cast_boxes: Vec::new(),
+        popups: Vec::new(),
         cast_gates: Vec::new(),
         opening: Vec::new(),
         boats: Boats::default(),
@@ -1615,6 +1632,7 @@ fn live(pointer: [i32; 2], hero: bool, path: Vec<Arrow>) -> Start {
         level_ups: Vec::new(),
         casts: Vec::new(),
         cast_boxes: Vec::new(),
+        popups: Vec::new(),
         cast_gates: Vec::new(),
         opening: Vec::new(),
         boats: Boats::default(),
@@ -2250,6 +2268,7 @@ fn hovering_start(live: bool) -> Start {
         level_ups: Vec::new(),
         casts: Vec::new(),
         cast_boxes: Vec::new(),
+        popups: Vec::new(),
         cast_gates: Vec::new(),
         opening: Vec::new(),
         boats: Boats::default(),
@@ -3300,10 +3319,12 @@ mod moves;
 mod notices;
 mod played;
 mod played_targets;
+mod popups;
 mod replies;
 mod run_outs;
 mod seats;
 mod shipyards;
+mod sounding;
 mod targets;
 mod timeouts;
 mod told;
@@ -3311,6 +3332,7 @@ mod turns;
 mod visits;
 mod waiting;
 mod walk_music;
+mod worlds;
 
 #[test]
 fn what_play_is_told_later_is_grafted_on_the_start_and_each_loop() {

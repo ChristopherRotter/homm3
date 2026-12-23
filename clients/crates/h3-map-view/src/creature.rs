@@ -46,8 +46,8 @@
 //!   read; the recruit dialog's cards at [`TYPE_AT`]): [`of_type`] and [`open_type`], no stack:
 //!   the creature's own numbers twice, its plural, no count, no morale and luck, no Dismiss nor
 //!   Upgrade (`h3_ui::stats::Form::Type`); run modally with its OK or held by the right button.
-//!   The four elementals' neutral frame in a map of RoE (0x5F4421) is not built (*provisional*,
-//!   as the recruit dialog's cards: the view does not tell a map's kind).
+//!   The four elementals' neutral frame of a game of RoE's version (0x5F4421) is an RoE campaign's
+//!   alone, which no client plays: an RoE map is played by SoD's version (E24 M6 T9, §6.59).
 
 use alloc::format;
 use alloc::string::String;
@@ -351,7 +351,7 @@ fn member(sources: &Sources<'_>, creature: u16) -> Member {
 /// The singular of the creature of original number `number`: the client's name of a stack whose
 /// count, shown beside it, is one (MCL-Q200, the user: the singular only where the number is
 /// known; everywhere else [`plural`]).
-fn singular(catalogue: &Catalogue, number: u16) -> String {
+pub(crate) fn singular(catalogue: &Catalogue, number: u16) -> String {
     catalogue.text(&format!("creature.{number}"), &Args::new().count(1))
 }
 
@@ -370,8 +370,8 @@ pub(crate) fn plural(catalogue: &Catalogue, number: u16) -> String {
 /// `player_hero_wears_artifact` 0x4BACB0, as the engine's facts take it); with neither a hero nor
 /// a town it passes none (the army dialog's group, 0x4C6E1D). Since E24 M6 T4b3b the view gives
 /// an ally's met hero's facts too (GAM-TEM-003): an own stack's flag is the viewer's heroes'
-/// alone, an ally's stack's its hero's (*provisional*: the ally's other heroes' details are not
-/// the viewer's).
+/// alone, an ally's stack's its hero's or, worn by another of the ally's heroes, whose details are
+/// not the viewer's, the one its stacks' morale tells ([`told_alliance`], E24 M6 T9).
 fn alliance_worn(view: &GameObservation, hero: Option<u16>) -> bool {
     let adventure = &view.adventure;
     // A hero not on the map (a town's garrison hero with facts) is its town's owner's: the
@@ -417,6 +417,41 @@ pub(crate) fn alliance() -> MoraleLuck {
             artifact: ANGELIC_ALLIANCE.raw(),
         },
     }
+}
+
+/// Whether the engine's `facts` of another player's `hero`, of its army `army`, were summed with
+/// the Angelic Alliance's flag of all its owner's heroes (`h3_game::facts::hero_facts_of`; E24 M6
+/// T9, design-m6 §6.57): a stack whose morale the flag changes tells it. None changed: not set, as
+/// every number is the same with it. The viewer's own heroes' details tell it themselves.
+// stub: MCL-STUB-144 (every stack's morale held by its creature's or an artifact's bound: the
+// description's alignments alone tell the flag then, which no fact gives)
+fn told_alliance(
+    sources: &Sources<'_>,
+    view: &GameObservation,
+    (hero, army, facts): (u16, &[ArmyStack], &HeroFacts),
+) -> bool {
+    let adventure = &view.adventure;
+    let mut others = adventure
+        .heroes
+        .iter()
+        .filter(|h| h.owner != adventure.viewer);
+    if !others.any(|h| h.id == hero) {
+        return false;
+    }
+    let rules = sources.rules;
+    let spirit = wears(view, hero, SPIRIT_OF_OPPRESSION.raw());
+    let creatures = || army.iter().map(|s| Handle::from_raw(s.creature));
+    let base = |join: &[FactionId]| {
+        base_morale(rules, creatures(), join).saturating_add(i32::from(facts.morale))
+    };
+    let (alone, joined) = (base(&[]), base(&alliance_factions(rules)));
+    army.iter().any(|stack| {
+        let creature = Handle::from_raw(stack.creature);
+        let morale = |base: i32| stack_morale(rules, creature, base, spirit);
+        let told = facts.stacks.iter().find(|s| s.slot == stack.slot);
+        morale(alone) != morale(joined)
+            && told.is_some_and(|told| i32::from(told.morale) == morale(joined))
+    })
 }
 
 /// A hero's morale or luck list (`kind`) from its facts' `effects` (`HeroFacts::morale_luck`):
@@ -516,15 +551,14 @@ pub fn of(
                 .find(|h| h.id == hero)
                 .and_then(|h| h.facts.as_ref())?;
             let now = facts.stacks.iter().find(|s| s.slot == slot)?;
-            let worn = alliance_worn(view, Some(hero));
-            // An ally's visitor's (E24 M7 T9): the town screen's answer's, the town in them; its
-            // details not told.
-            let answered = |hero: u16| {
-                let mut heroes = view.heroes.iter();
-                heroes.any(|h| h.id == hero && h.details.is_none())
-            };
+            // An ally's visitor's (E24 M7 T9): the town screen's answer's, the town in them and the
+            // Alliance told ([`alliance`]); its details not told.
+            let answered = matches!(whose, Whose::InTown(..))
+                && (view.heroes.iter()).any(|h| h.id == hero && h.details.is_none());
+            let worn = alliance_worn(view, Some(hero))
+                || (!answered && told_alliance(sources, view, (hero, army, facts)));
             let now = match whose {
-                Whose::InTown(..) if !answered(hero) => {
+                Whose::InTown(..) if !answered => {
                     let spirit = wears(view, hero, SPIRIT_OF_OPPRESSION.raw());
                     in_town(
                         sources,
@@ -1109,38 +1143,28 @@ impl Open {
     /// is held already.
     #[must_use]
     pub fn describe(&self, point: [i32; 2]) -> Option<(String, Option<Picture>)> {
-        if self.asked.is_some() || self.describes() {
+        if self.asked.is_some() {
             return None;
         }
         self.modal.describe(point)
     }
 
-    /// The description `popup` held over the dialog until an input ends it.
+    /// The description `popup` held over the dialog until an input ends it: the dialog's own
+    /// rule ([`Modal::held_input`]), no question open under it.
     pub fn hold(&mut self, popup: MessageBox) {
-        self.modal.popup = Some(popup);
+        self.modal.hold(popup);
     }
 
     /// Whether a description is held over the dialog (the cursor hidden).
     #[must_use]
     pub const fn describes(&self) -> bool {
-        self.modal.popup.is_some()
+        self.modal.describes()
     }
 
     /// The right button released: the description held closes.
     pub fn right_release(&mut self) -> Answer {
-        self.held(true, None).unwrap_or(Answer::Nothing)
-    }
-
-    /// An input while a description is held ([`Modal::held_input`]: `ends` it, or a key's release
-    /// `key_up`): its answer, none while none is held.
-    fn held(&mut self, ends: bool, key_up: Option<&str>) -> Option<Answer> {
-        self.describes().then(|| {
-            if self.modal.held_input(ends, key_up) {
-                Answer::Changed
-            } else {
-                Answer::Nothing
-            }
-        })
+        let outcome = self.modal.right_release();
+        self.answer(outcome)
     }
 
     /// The boxes it shows, in their order: the dialog's, its question's, a held description's.
@@ -1153,9 +1177,6 @@ impl Open {
     /// The left button pressed at `point`: a button of the question's, else the dialog's (its
     /// OK, Dismiss or Upgrade; a disabled one takes no press), goes down; a held description ends.
     pub fn press(&mut self, point: [i32; 2]) -> Answer {
-        if let Some(answer) = self.held(true, None) {
-            return answer;
-        }
         let outcome = match &mut self.asked {
             Some(asked) => asked.press(point),
             None => self.modal.press(point),
@@ -1165,9 +1186,6 @@ impl Open {
 
     /// The mouse moved to `point`: the button held follows it on or off.
     pub fn moved(&mut self, point: [i32; 2]) -> Answer {
-        if let Some(answer) = self.held(false, None) {
-            return answer;
-        }
         let outcome = match &mut self.asked {
             Some(asked) => asked.moved(point),
             None => self.modal.moved(point),
@@ -1177,9 +1195,6 @@ impl Open {
 
     /// The left button released: the button held clicks when the mouse is still over it.
     pub fn release(&mut self) -> Answer {
-        if let Some(answer) = self.held(true, None) {
-            return answer;
-        }
         let outcome = match &mut self.asked {
             Some(asked) => asked.release(),
             None => self.modal.release(),
@@ -1191,9 +1206,6 @@ impl Open {
     /// or no (Escape) while asked, else the dialog's OK (Enter and Escape alike, its
     /// `iOKAY.def`'s).
     pub fn key(&mut self, key: message::Key, by: &str) -> Answer {
-        if let Some(answer) = self.held(false, None) {
-            return answer;
-        }
         let outcome = match &mut self.asked {
             Some(asked) => asked.key(key, by),
             None => self.modal.key(by),
@@ -1203,9 +1215,6 @@ impl Open {
 
     /// A key up: the button its key held clicks.
     pub fn key_up(&mut self, by: &str) -> Answer {
-        if let Some(answer) = self.held(false, Some(by)) {
-            return answer;
-        }
         let outcome = match &mut self.asked {
             Some(asked) => asked.key_up(by),
             None => self.modal.key_up(by),
@@ -1216,7 +1225,7 @@ impl Open {
     /// The mouse moved to `point` over the dialog: its status line and cursor follow the item
     /// under it ([`Modal::hover`]); nothing while the question is asked. Whether anything changed.
     pub fn hover(&mut self, memory: &mut Memory, point: [i32; 2]) -> bool {
-        self.asked.is_none() && !self.describes() && self.modal.hover(memory, point)
+        self.asked.is_none() && self.modal.hover(memory, point)
     }
 
     /// The input's `outcome` as the host's answer: the Dismiss's click asks the question, its yes

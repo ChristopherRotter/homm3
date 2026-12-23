@@ -340,6 +340,13 @@ impl<'a> Screen<'a> {
         self.opening.windows = kit;
     }
 
+    /// A creature type's dialog ran modally at `t` over the hire (E24 M6 T9, design-m6 §6.57:
+    /// `creature_dialog_run` 0x5F47F3 sets the shared frames' deadline 100 ms on).
+    pub fn creature_ran(&mut self, t: u32) {
+        self.deadline = t + h3_ui::stats::STEP_MS;
+        self.line("due", format!("{}", self.deadline));
+    }
+
     /// The original's generator's state the windows draw from (E24 M7 T5c2: the fort's rows'
     /// groups, `rand()`'s): a recording's searched from its draws, play's the viewer's own.
     pub fn seed(&mut self, state: u32) {

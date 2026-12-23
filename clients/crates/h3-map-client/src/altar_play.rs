@@ -23,8 +23,9 @@
 //!   window, none under a held popup, the default one under a box, with the creature type's
 //!   dialog's own frame over it.
 //! - **A creature type's dialog's creature** steps as its loop's idle ticks step it
-//!   (`crate::creature_steps`) every 100 ms while it runs modally; a held one stands. Its
-//!   descriptions on a right press are not held (`MCL-STUB-126`).
+//!   (`crate::creature_steps`) every 100 ms while it runs modally; a held one stands. A right press
+//!   over it holds the description of the item there, laid out here (`crate::creature::popup`; E24
+//!   M6 T9, design §6.49), its creature standing meanwhile.
 //! - **The press sample**: the model's, and a level-up's `nwherolv` as its dialog shows.
 //!
 //! *Provisional* (the agent's): the session's error closes the window (told). The Spell Book's
@@ -185,6 +186,10 @@ impl<'s, 'a> Hosted<'s, 'a> {
                 ));
                 self.open.give(child);
             }
+            Answer::Described(text, picture) => {
+                let popup = self.laying.popup(&mut self.batch, (text, picture))?;
+                self.open.describe(popup);
+            }
             Answer::Sacrifice(command) => {
                 if self.send(answer_of(command)?, now)? {
                     let view = view(&*self.s)?;
@@ -295,7 +300,10 @@ impl Dialog for Hosted<'_, '_> {
     }
 
     fn due(&self) -> Option<u64> {
-        self.steps.next()
+        self.steps.due_type(match self.open.child() {
+            Some(Child::Creature(modal)) => Some(modal),
+            _ => None,
+        })
     }
 
     fn changed(&self) -> bool {
@@ -319,7 +327,10 @@ impl Dialog for Hosted<'_, '_> {
     }
 
     fn hides_cursor(&self) -> bool {
-        matches!(self.open.child(), Some(Child::Held(_)))
+        match self.open.child() {
+            Some(Child::Creature(modal)) => modal.describes(),
+            child => matches!(child, Some(Child::Held(_))),
+        }
     }
 
     fn cursor_frame(&self) -> Option<u32> {

@@ -117,7 +117,7 @@ impl Hire {
         };
         match answer {
             Answer::Nothing => Done::Nothing,
-            Answer::Changed | Answer::Open(_) => Done::Changed,
+            Answer::Changed | Answer::Open(_) | Answer::Described(..) => Done::Changed,
             Answer::Command(command) => Done::Command(command),
         }
     }

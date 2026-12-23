@@ -54,6 +54,7 @@ fn live(kingdom: Kingdom, path: Vec<Arrow>) -> Live {
         started: false,
         level_ups: Vec::new(),
         casts: Vec::new(),
+        popups: Vec::new(),
         seats: Vec::new(),
         covered: None,
         chat: Vec::new(),

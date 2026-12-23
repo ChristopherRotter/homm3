@@ -4471,7 +4471,8 @@ army dialog, the hero screen and the meeting; the town bars' dialog is the same 
   question is (`Screen::window_asks`: the topmost a message, the creature's idle steps waiting, the
   cursor back after it), no cursor meanwhile; the right button's release or a left one ends it.
   Play's and the replay's one path. A dialog held by the right button has none.
-- **`MCL-STUB-126`** keeps the recruit dialog's and the Hill Fort's creature dialogs alone.
+- **`MCL-STUB-126`** kept the recruit dialog's and the Hill Fort's creature dialogs alone; lifted at M6's
+  T9 (design-m6 §6.49), a town's hire's cards with them.
 - **The combination's question** (the same entry's second point; design-m6 §6.48) needed no change:
   a purchase at a town's Artifact Merchants asks it over the hosted window, its yes assembled once
   OK left the market, the town's facts after it (`market_closed` runs after the window's last
@@ -4672,7 +4673,7 @@ garrison hero alone:** found by the first recording, then read.
   stack's dialog held, in Blue's colours) and `ally-garrison` (the same hero written by the harness into
   Red's town's record, since no play puts him there and the harness opens Red's towns alone: his hero
   screen from the upper portrait, a stack held in it, his quick view).
-- **Told** (TWN-VEW-009, protocol **v162**): with the town screen's asked facts
+- **Told** (TWN-VEW-009, protocol **v163**): with the town screen's asked facts
   (`GameQuery::TownScreen`), to whoever may open that town's screen (`command::access`), each ally's
   hero by his bar (`h3_game::AllyHeroView`, `wire::game::AllyHero`): his army by slot; **a visitor**
   (`AllySeen::Visitor`) his stacks' numbers with the hero and the town (the engine's,

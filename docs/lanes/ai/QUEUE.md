@@ -69,6 +69,10 @@ budget held); their tasks in
 
 ## Inbox
 
+- 2026-12-22 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-hand`, docs only; **small, no hurry**): E31's traces b
+  and c are played and evaluated (`E31-log.md`, T5h and T3g; the catalog's sources), but `experiments/results/` holds
+  `E31-trace-a.md` alone: `E31-trace-b.toml` and `-c.toml` look like batches still to be played. Their results files, or
+  a line in the specs that says where the results are.
 - 2026-12-22 (this lane, E31 T7d12; **a small decision, for whoever next touches the towns' values**): under
   `strict-fixed`, and any rules without `TWN-QUIRK-40`'s flag, the **faithful** variant's value of an own
   town still counts the Statue of Legion parts the hero could hand its garrison hero

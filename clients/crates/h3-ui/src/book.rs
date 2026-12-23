@@ -15,8 +15,9 @@
 //! ([`Open::help`]) and a spell's whole text ([`whole_text`]); the boxes they show are each
 //! viewer's. The battle's [`Book::open`], [`Book::click`] and [`Open::new`] are kind 0's.
 //!
-//! *Not modelled* (later tasks): the page turns' animation (the videos `PgTrnLft` and
-//! `PgTrnRgh`, played only with the option "Animate SpellBook", 0x698788).
+//! Since E24 M6 T9 (`docs/epics/E24-design-m6.md` §6.58) which clip a turn plays first with the
+//! option "Animate SpellBook" (0x698788: `PgTrnLft` or `PgTrnRgh`, [`Turn`], [`Open::turned`]); the
+//! clip itself is each viewer's (the map's book plays it, the battle's shows the turn at once).
 
 use alloc::format;
 use alloc::string::{String, ToString};
@@ -619,6 +620,18 @@ impl Book {
     }
 }
 
+/// The clip a turn of the book plays before the new page shows, with the option "Animate
+/// SpellBook" on (E24 M6 T9, design-m6 §6.58; `spell_book_proc` 0x59D040's calls of 0x5972D0).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Turn {
+    /// `PgTrnLft` (the clip table's 0x24): the previous page (0x59D1FF, 0x59D6B9), the combat
+    /// bookmark (0x59D5CF).
+    Back,
+    /// `PgTrnRgh` (0x25): the next page (0x59D256, 0x59D65F), a tab (0x59D558, 0x59D2D5), the
+    /// adventure bookmark (0x59D617).
+    On,
+}
+
 /// The book open over the battle (E17 M5 T3a): the book, its hero, the page it shows, the status
 /// line and the cursor the mouse's moves over it set.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -636,6 +649,8 @@ pub struct Open {
     pub cursor: Option<u32>,
     /// Who opened it (E24 M6 T5c1): what a place's press does.
     pub opener: Opener,
+    /// The clip of its last turn (E24 M6 T9); none before one.
+    pub turned: Option<Turn>,
 }
 
 impl Open {
@@ -655,6 +670,7 @@ impl Open {
             status: String::new(),
             cursor: None,
             opener,
+            turned: None,
         }
     }
 
@@ -720,7 +736,7 @@ impl Open {
         let outcome = self
             .book
             .click_by(memory, id, (&self.hero, &self.page), self.opener);
-        self.turned(outcome, catalogue)
+        self.turn(outcome, matches!(id, PREVIOUS | COMBAT), catalogue)
     }
 
     /// The right button pressed at `point` (0x59D076, E24 M6 T5c1: either opener's): over a
@@ -752,12 +768,18 @@ impl Open {
     /// A key down ([`Book::key`]); a turned book's page is made again.
     pub fn key(&mut self, memory: &mut Memory, key: Key, catalogue: &Catalogue) -> Outcome {
         let outcome = self.book.key(memory, key, &self.page);
-        self.turned(outcome, catalogue)
+        self.turn(
+            outcome,
+            matches!(key, Key::Previous | Key::Combat),
+            catalogue,
+        )
     }
 
-    fn turned(&mut self, outcome: Outcome, catalogue: &Catalogue) -> Outcome {
+    /// A turned book's page made again, its clip (`back`: [`Turn::Back`]) kept.
+    fn turn(&mut self, outcome: Outcome, back: bool, catalogue: &Catalogue) -> Outcome {
         if outcome == Outcome::Turned {
             self.page = self.book.page(&self.hero, catalogue);
+            self.turned = Some(if back { Turn::Back } else { Turn::On });
         }
         outcome
     }

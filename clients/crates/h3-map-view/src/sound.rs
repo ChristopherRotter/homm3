@@ -496,9 +496,8 @@ pub enum Cue {
     Music(String),
     /// `play_music` with the music's terrain's track at the walk's end after a battle (E24 M5
     /// T6a, design §5.33, MCL-Q47: [`Sound::again`]): the result's tune, if it still plays, fades
-    /// out over 900 ms, then this track fades in from its start (MCL-Q78, built as its option
-    /// (b): only this return forgets the track's kept place). A request of the track playing or
-    /// pending changes nothing, as [`Cue::Music`]'s.
+    /// out over 900 ms, then this track fades in where it last stopped (MCL-Q78). A request of
+    /// the track playing or pending changes nothing, as [`Cue::Music`]'s.
     Again(String),
     /// A step sound starts looping (category 0's one sample: what played there stops).
     Step(String),
@@ -534,9 +533,6 @@ pub enum Cue {
         /// ([`Cue::effect`]).
         volume: u8,
     },
-    /// What is left of a sound played once ended (`stop_sample` 0x599E80; E24 M7 T9: the Skeleton
-    /// Transformer's conversions' at its dialog's end, 0x565FB7).
-    EffectEnd(String),
     /// The music faded out, its place kept (`music_fade_out` 0x59B010, a tenth of the volume less
     /// every 100 ms; E24 M5 T5, design §5.31: a hot seat's cover): the next track asked fades in
     /// where its fade began.
@@ -548,6 +544,11 @@ pub enum Cue {
     /// 0x59A4C0's `AIL_end_sample` after its wait, whether it waited or not): at the hand-over's
     /// start, at a defended battle's switch.
     CoverEnd,
+    /// What is left of the sound played once of this name cut (`wait_for_sample` 0x59A4C0's end,
+    /// AIL_end_sample; E24 M6 T9: a spell's when the focus went, or past the wait's most;
+    /// `stop_sample` 0x599E80, E24 M7 T9: the Skeleton Transformer's conversions' at its dialog's
+    /// end, 0x565FB7).
+    EffectEnd(String),
     /// The volume settings changed (0 to 9; `music_volume_apply` 0x59A1B0, `effects_volume_apply`
     /// 0x59A0C0: the system options' bars at their press; E24 M8, design-m8 §8.53): what plays
     /// takes them at once.
@@ -652,6 +653,11 @@ impl Sound {
     /// 0x45687E), which set the sound manager's +0x84 for their own sample.
     pub fn always(&mut self, t: u32, name: &str) {
         self.cues.push((t, Cue::effect(name)));
+    }
+
+    /// What is left of the sound `name` played once cut (E24 M6 T9, [`Cue::EffectEnd`]).
+    pub fn effect_end(&mut self, t: u32, name: &str) {
+        self.cues.push((t, Cue::EffectEnd(name.into())));
     }
 
     /// Whether the map's sounds are heard: not on another player's turn (the sound manager's
@@ -831,8 +837,8 @@ impl Sound {
     /// The walk's end's request of the music's terrain's track (+0x58's; E24 M5 T6a, design
     /// §5.33, MCL-Q47): `hero_move_loop` asks for it with no condition (0x408141 to 0x408153; a
     /// key's step after its step, 0x40908D), so after a battle, whose result's tune the music's
-    /// thread plays then, the tune fades out and the terrain's track comes back, from its start
-    /// ([`Cue::Again`], MCL-Q78 (b)). Nothing without a track (rock, none asked yet).
+    /// thread plays then, the tune fades out and the terrain's track comes back where it stopped
+    /// ([`Cue::Again`], MCL-Q78). Nothing without a track (rock, none asked yet).
     pub fn again(&mut self, t: u32) {
         let Some(name) = self.terrain.and_then(|c| self.rules.music.get(&c)).cloned() else {
             return;
@@ -1063,9 +1069,9 @@ pub fn line(t: u32, cue: &Cue) -> String {
         Cue::LoopVolume { slot, volume } => format!("{t} loop-volume {slot} {volume}"),
         Cue::Effect { name, .. } => format!("{t} effect {name}"),
         Cue::Fade => format!("{t} fade"),
-        Cue::EffectEnd(name) => format!("{t} effect {name} end"),
         Cue::Cover(name) => format!("{t} cover {name}"),
         Cue::CoverEnd => format!("{t} cover-end"),
+        Cue::EffectEnd(name) => format!("{t} effect-end {name}"),
         Cue::Volumes { music, effects } => format!("{t} volumes {music} {effects}"),
     }
 }

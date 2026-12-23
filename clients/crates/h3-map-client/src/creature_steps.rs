@@ -4,8 +4,9 @@
 //! time the clock reaches the frame deadline, which then moves to the later of now and itself plus
 //! 100 ms (the recruit dialog's cards' rule, `crate::recruit_play`). The first deadline is 100 ms
 //! after the host's first pass with the dialog; none is stepped while the dialog's Dismiss asks its
-//! question (its box's loop runs no procedure of the dialog's), and one held by the right button
-//! stands (`popup_run_held` 0x602A40 runs none either).
+//! question (its box's loop runs no procedure of the dialog's) or a description is held over it
+//! (E24 M6 T9), and one held by the right button stands (`popup_run_held` 0x602A40 runs none
+//! either).
 //!
 //! The hero screen ([`crate::hero_play`]), the army dialog ([`crate::army_play`]), the meeting
 //! ([`crate::meeting_play`]) and, with a creature type's dialog, the Hill Fort
@@ -30,7 +31,10 @@ impl Clock {
     /// window or none), its DEF's groups in `batch`: its clock started, or its creature stepped at
     /// the deadline. Whether it stepped (the window is drawn again).
     pub(crate) fn tick(&mut self, dialog: Option<&mut Open>, batch: &Batch, now: u64) -> bool {
-        let shown = dialog.map(|open| (&mut open.modal, open.asked.is_some()));
+        let shown = dialog.map(|open| {
+            let stands = open.asked.is_some() || open.describes();
+            (&mut open.modal, stands)
+        });
         self.pass(shown, batch, now)
     }
 
@@ -42,19 +46,24 @@ impl Clock {
         batch: &Batch,
         now: u64,
     ) -> bool {
-        self.pass(dialog.map(|modal| (modal, false)), batch, now)
+        let shown = dialog.map(|modal| {
+            let stands = modal.describes();
+            (modal, stands)
+        });
+        self.pass(shown, batch, now)
     }
 
-    /// The pass at `now` with the dialog shown and whether a question shows over it.
+    /// The pass at `now` with the dialog shown and whether its creature stands (a question or a
+    /// held description over it).
     fn pass(&mut self, shown: Option<(&mut Modal, bool)>, batch: &Batch, now: u64) -> bool {
-        let shown = shown.and_then(|(modal, asked)| def_of(modal).map(|def| (modal, asked, def)));
-        let Some((modal, asked, def)) = shown else {
+        let shown = shown.and_then(|(modal, stands)| def_of(modal).map(|def| (modal, stands, def)));
+        let Some((modal, stands, def)) = shown else {
             self.0 = None;
             return false;
         };
         match &mut self.0 {
             Some((stepped, steps, deadline)) if *stepped == def => {
-                if asked || now < *deadline {
+                if stands || now < *deadline {
                     return false;
                 }
                 steps.step();
@@ -73,14 +82,20 @@ impl Clock {
     }
 
     /// The host's millisecond it steps `dialog`'s creature next (`Dialog::due`); none while none
-    /// shows or its question does.
+    /// shows, or its question or a held description does.
     pub(crate) fn due(&self, dialog: Option<&Open>) -> Option<u64> {
-        dialog.filter(|open| open.asked.is_none())?;
+        dialog.filter(|open| open.asked.is_none() && !open.describes())?;
+        self.next()
+    }
+
+    /// [`Clock::due`] of a creature type's dialog run modally.
+    pub(crate) fn due_type(&self, dialog: Option<&Modal>) -> Option<u64> {
+        dialog.filter(|modal| !modal.describes())?;
         self.next()
     }
 
     /// The host's millisecond of the next step; none while no dialog shows.
-    pub(crate) fn next(&self) -> Option<u64> {
+    fn next(&self) -> Option<u64> {
         self.0.as_ref().map(|&(_, _, deadline)| deadline)
     }
 }
