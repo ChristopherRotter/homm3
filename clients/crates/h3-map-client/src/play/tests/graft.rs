@@ -22,21 +22,21 @@ use crate::remote::tests::{rules as host_rules, uploaded_pair};
 use crate::window::{Ended, Session as _, grafted};
 
 /// A server's view as the window keeps it.
-struct View<'a> {
-    painter: Painter<'a>,
-    start: Start,
-    replay: Replay,
+pub(super) struct View<'a> {
+    pub(super) painter: Painter<'a>,
+    pub(super) start: Start,
+    pub(super) replay: Replay,
     /// Each of the start's heroes' map hero.
     ids: Vec<(u16, usize)>,
     /// The turns grafted on that the record no longer lists.
     vanished: usize,
     /// The change shown last.
-    t: u32,
+    pub(super) t: u32,
 }
 
 impl<'a> View<'a> {
     /// `viewed`'s view from its record so far, no Move Reminder.
-    fn new(assets: &'a Assets<'a>, viewed: &Viewed<'_, Remote>) -> Self {
+    pub(super) fn new(assets: &'a Assets<'a>, viewed: &Viewed<'_, Remote>) -> Self {
         let (record, live) = viewed.record().unwrap();
         let label = "Red's view".to_owned();
         let (setup, ids) = paint::for_live(assets, (record, viewed.rules(), live), label).unwrap();
@@ -62,7 +62,7 @@ impl<'a> View<'a> {
     }
 
     /// Every change up to `until` drawn by the painter.
-    fn show(&mut self, until: u32) {
+    pub(super) fn show(&mut self, until: u32) {
         while let Some(change) = self.replay.after(self.t, until - self.t).unwrap() {
             (self.painter)
                 .screen(&change.drawn, change.buttons, change.cursor)
@@ -73,7 +73,7 @@ impl<'a> View<'a> {
     }
 
     /// What the session told since grafted on at the millisecond after the last shown.
-    fn graft(&mut self, viewed: &Viewed<'_, Remote>) -> Result<Vec<NextTurn>, String> {
+    pub(super) fn graft(&mut self, viewed: &Viewed<'_, Remote>) -> Result<Vec<NextTurn>, String> {
         let (record, live) = viewed.record().unwrap();
         let turns = paint::live_turns(
             &mut self.painter,
@@ -97,7 +97,7 @@ impl<'a> View<'a> {
     }
 
     /// Red's End Turn at the next milliseconds, played by the session: the view waits.
-    fn end_turn(&mut self, viewed: &mut Viewed<'_, Remote>) {
+    pub(super) fn end_turn(&mut self, viewed: &mut Viewed<'_, Remote>) {
         self.replay.give(self.t + 1, Action::Key(Hotkey::EndTurn));
         self.replay.give(self.t + 2, Action::KeyUp(Hotkey::EndTurn));
         self.show(self.t + 3);
@@ -107,7 +107,7 @@ impl<'a> View<'a> {
 }
 
 /// `viewed` waiting on until its record tells what `told` looks for.
-fn waited_for(viewed: &mut Viewed<'_, Remote>, told: impl Fn(&Played) -> bool) {
+pub(super) fn waited_for(viewed: &mut Viewed<'_, Remote>, told: impl Fn(&Played) -> bool) {
     waited(viewed, told, false);
 }
 
@@ -134,7 +134,7 @@ fn waited(viewed: &mut Viewed<'_, Remote>, told: impl Fn(&Played) -> bool, turn:
 }
 
 /// The tiles of the row `y` from `from` to `to`, `from` left out.
-fn row(from: u16, to: u16, y: u16) -> Vec<WirePos> {
+pub(super) fn row(from: u16, to: u16, y: u16) -> Vec<WirePos> {
     let tiles: Vec<u16> = if from < to {
         (from + 1..=to).collect()
     } else {

@@ -2334,6 +2334,11 @@ pub(crate) fn reported(
     // A hosted battle's map cursor to set again once its first frame after it shows (E24 M5
     // T12c).
     let mut cursor_after = false;
+    // The millisecond a battle was handed over at, until the map's next frame after it is made: the
+    // clock goes on from there then (E24 M8, the second look).
+    let mut returned: Option<u32> = None;
+    // The steps shown of the dissolve under way, the last of them, for the report.
+    let mut dissolved = (0_usize, None::<u8>);
     // The hero of the last walk asked (E24 M5 T6a): a battle's visitor, whose army the engine
     // projects after it.
     let mut fighter: Option<u16> = None;
@@ -3192,6 +3197,9 @@ pub(crate) fn reported(
                     made
                 }
             };
+            if let Some(t) = returned.take() {
+                clock.seek(win.ticks_ns(), t);
+            }
         }
         // End Turn's change asked for the turns after it (E24 M5 T3b): the session plays the End
         // Turn; the viewer's next turn its next day in this view (its turns' starts from its
@@ -3306,6 +3314,10 @@ pub(crate) fn reported(
                 lines.push(format!("{t} ms: End Turn, {why}"));
                 break 'run;
             }
+            // The map's clock stands while what was told is laid out (E24 M8, the second look,
+            // design-m8 §8.54): the work, longer with every turn of the record, else falls into what
+            // the map shows, and a beaten hero's dissolve (520 ms) was over before a frame of it was.
+            let standing = clock.ms(win.ticks_ns());
             let label = format!("play: colour {}'s view", s.colour());
             let (record, live) = s.record()?;
             let online = s.online();
@@ -3321,6 +3333,7 @@ pub(crate) fn reported(
                 start.tell(&grown);
                 replay.tell(&grown);
             }
+            clock.seek(win.ticks_ns(), standing);
             // The record's turns known (a hot seat's opening or replay's cover made covered is
             // none of them).
             let known = start
@@ -6121,6 +6134,7 @@ pub(crate) fn reported(
             // now, its result window due at once.
             if !asked.hidden {
                 clock.seek(win.ticks_ns(), t);
+                returned = Some(t);
             }
             hw = None;
             (renew, after_battle) = (true, true);
@@ -6229,6 +6243,7 @@ pub(crate) fn reported(
                 break 'run;
             }
             clock.seek(win.ticks_ns(), t);
+            returned = Some(t);
             hw = None;
             (renew, after_battle) = (true, true);
             continue 'run;
@@ -6271,7 +6286,16 @@ pub(crate) fn reported(
                 }
             }
             let ms = hold.map_or(ms, |(_, t)| t);
-            let latest = replay.at(ms).map_err(unplayable)?;
+            let mut latest = replay.at(ms).map_err(unplayable)?;
+            // No step of a dissolve left out by a late window: the map's clock goes on from it
+            // (E24 M8, the second look, design-m8 §8.54); not in a record played faster.
+            let mut slips = false;
+            if clock.rate() == 1
+                && let Some(step) = replay.dissolving(d.change.t, ms).map_err(unplayable)?
+            {
+                slips = step.t < latest.t && !clock.paused();
+                latest = step;
+            }
             // Live, no change at or past a battle's hand-over shown before the host hosted it
             // (E24 M5 T6e2, design §5.37): a late window's latest skipped past it, showing the
             // switch's battle whole open where the headless loop, given the host's close in that
@@ -6313,6 +6337,21 @@ pub(crate) fn reported(
                     }
                     if let Some(back) = back {
                         compare(&back, &due, look.frame, &mut report);
+                    }
+                    let step = due.change.drawn.dissolve.as_ref().map(|d| d.step);
+                    let (steps, last) = dissolved;
+                    if step.is_none() && steps > 0 {
+                        lines.push(format!(
+                            "{} ms: a dissolve shown in {steps} steps",
+                            due.change.t
+                        ));
+                    }
+                    dissolved = match step {
+                        Some(_) => (steps + usize::from(step != last), step),
+                        None => (0, None),
+                    };
+                    if slips {
+                        clock.seek(win.ticks_ns(), due.change.t);
                     }
                     let old = shown.replace(due);
                     maker.recycle(old);

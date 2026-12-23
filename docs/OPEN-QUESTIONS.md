@@ -502,6 +502,16 @@ while the names joined are fewer than their count less two, then ", & " for the 
 joint alone ", & ". **Recommended (b)** (a text's slip, no rule). Built (a) meanwhile
 (`h3_map_view::ending::Words::team`).
 
+#### MCL-Q181 — The map's music under a battle's opening tune (E24 M8, the second look; a reading)
+
+The user heard the other turn's tune under the battle's opening tune and expected it to fade as the tune
+starts. In the original it plays on: `battle_start` asks for the fight's music only when its tune has ended
+(at most 10 s), and that request fades the old track (0.9 s; design-m8 §8.53). So for whoever attacks, whom
+a computer attacks and the attacked side of a network game; only a hot seat's cover fades it before.
+Options: (a) the original's; (b) the map's track fades out as the tune starts, in every case. **Recommended
+(a)**: it is how every battle of the original opens, no slip of its code. Built: (a). (b) is one line in the
+battle client's sound (`Player::start`). Blocks nothing.
+
 #### MCL-Q187 — The other players' tune without the focus (E24 M8, the second hand test; a reading)
 
 While another player's turn runs, the original's sound manager takes no request (its +0x84 is 0,

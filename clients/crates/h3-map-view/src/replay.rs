@@ -884,6 +884,21 @@ impl Replay {
         Ok(found)
     }
 
+    /// The first step of a dissolve from the change at `from` (the one due after the one shown) to
+    /// `t`, the loop run to `t`; none without one. A window late past it shows it and runs its clock
+    /// on from it (E24 M8, the second look, design-m8 §8.54): the original draws every step of a
+    /// dissolve, each a wait after the one before (`screen_dissolve` 0x602DC0), however slow the
+    /// machine; a late window else showed a beaten hero gone at once.
+    ///
+    /// # Errors
+    /// As [`Replay::at`].
+    pub fn dissolving(&mut self, from: u32, t: u32) -> Result<Option<Change>, (u32, Unplayable)> {
+        self.run_to(t)?;
+        let mut changes = self.kept.iter().chain(iter::once(&self.now));
+        let step = changes.find(|(c, _)| c.t >= from && c.drawn.dissolve.is_some());
+        Ok(step.map(|(c, _)| c.clone()).filter(|c| c.t <= t))
+    }
+
     /// The first change after `t`, the loop run until one comes or `limit` milliseconds past `t`
     /// (none then); the changes before the one shown at `t` forgotten.
     ///

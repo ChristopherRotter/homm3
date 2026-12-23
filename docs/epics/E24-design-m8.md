@@ -1405,13 +1405,34 @@ messages, §8.25): it enters the screen chat at once, drawn at the view's next d
   (*provisional*: the original has none).
 - The whisper's word is the receiver's (`whisper`, {474} in its own catalogue) where the original
   sends it inside the text: the same line in one language (*provisional*).
-- No bound of the chat's own: the connection's messages a second (`[limits]`) bound it
-  (*provisional*).
+- The chat's own bound: since T9 `[limits] lines_per_second` (3), since the second look with a burst
+  before it (below).
 - Not on the wire: the names (the receiver names the player: MCL-Q107), the ping (MCL-Q106).
 
 **The headless client** (`remote::Remote`): `say` sends a line (refusing one that is no line, or
 a whisper to the seat's own player, before sending), `heard` gives the other players' lines read
 by the seat's calls since (`Heard`), kept apart from the frames told the seat.
+
+**No line lost unseen** (the second look, 2026-12-23, the user: of nine numbers typed one after another
+in the lobby the other player never had the fourth and the eighth). The original passes on every line;
+the server's bound refused a fourth line within a second, and nothing said so. On the map and in a
+battle it was worse: the seat took that refusal for its game's end. Since then (*provisional*: the
+numbers):
+
+- **The server** (`net::Lines`, a token bucket): ten lines at once (`[limits] lines_burst`), then three
+  a second; one refused takes nothing. A flood stays bounded: over any time no more than the burst and
+  the rate. One bucket a connection for the setup, the map and the battles: all three are `Say`. No
+  protocol change.
+- **The client** (`h3_map_client::lines::Lines`), one queue for all three: eight lines at once, then two a
+  second, under the server's so that lines the network brings closer together pass too; the rest wait
+  in their order and hold back no other message. The sender's own window shows each at once, as
+  before. What waits at Begin goes with the seat into the game; what waits when the connection is
+  lost, or was not handed to it yet, is said after the re-join. Dropped only by its player's leaving.
+- **A line refused all the same** (a server set tighter) is told to its sender: a system line,
+  `map.chat.unsaid` and in the lobby `shell.scenario.network.unsaid`, the client's own words.
+- *The listener's side* drops none: the setup's events, the wait's lines at Begin, the lobby's list (its
+  last 20, as the original's), the map's chat and a battle's each take every `Said`. A line on its way
+  while its receiver has no connection is not told again (above), nor one the lost connection took with it.
 
 **Tests:** `h3-protocol`'s `tests/game_chat.rs` (a line to the other seat, a whisper to one, no
 entry, record or state change, nothing for a seat no connection holds nor at its re-take; a line
@@ -3360,7 +3381,8 @@ Names are *provisional*.
   victory's and the loss's marks and texts are not drawn (`scenario_info_draw` 0x5842FE): the
   names' panel covers them. The focus goes to the edit (`scenario_chat_show` 0x58CA80), so every
   key but Tab is the edit's: Enter sends, Escape empties it, B and Escape begin and leave nothing.
-  F1 to F8 send too, to everyone (the handler ignores the colour).
+  F1 to F8 send too, to everyone (the handler ignores the colour). However quickly lines are typed,
+  each arrives (§8.29, "No line lost unseen").
 - *The lines:* the newest **8** wrapped lines up to the bar's (0x58AE96), 20 held, none expiring;
   the bar 336 has a tick a line held, its callback (0x57C7D0) moves the last line shown.
 - *The edit's strip:* `ircentry.pcx` is 70 wide, the edit's box 334. `edit_draw` hands the box to
@@ -4565,7 +4587,8 @@ network branch 0x584D9A), `scenario_new_player` 0x589FA0 (from 0x58A0E9), `scena
 - **The first duration** (R7-10) is the rules' (`turn_minutes`, unlimited without), as the first
   difficulty is; the host may choose any of the server's.
 - **A chat's bound** (R5-5): `[limits] lines_per_second` (3) a connection, kept by its task, in setup
-  and in play: one beyond is `Refused { TooManyLines }` and the game never has it.
+  and in play: one beyond is `Refused { TooManyLines }` and the game never has it. (Since the second look
+  after a burst of `lines_burst`, 10: §8.29.)
 - **In play:** a Quick Combat setting sent during a level-up no longer gives the level-up its time
   again (R6-3: `Timers::sync`); a turn that ran out tells no `GameTurn` for what is left of it, after
   its battle too, since the system answers it in the same step (R6-6); what the host plays for a side
@@ -4748,10 +4771,59 @@ is raised as before (§8.57).
 have waited for their OK behind the other window. `turn_start_screen` calls its player (0x419F48) before
 `player_turn_start` (0x419FCD) opens them: both come as the turn begins now, once.
 
-**Known differences,** each registered: the way back from a volume of 0 (`MCL-STUB-82`), the shell's
-clips without the focus (`MCL-STUB-83`), the other players' tune without the focus (MCL-Q187: silent as
-on every other turn since M3, and as the user's note asks; his answer is open). *Not comparable:* whether the own turn's second `AITheme` sounds for its
-0.9 s before the terrain's track, a race of two threads in the original; here it does not.
+**The Music bar and the map's surroundings** (the second look, 2026-12-23, the user: "Music slider seems to
+impact map ambient sounds, when it should only affect songs"). It moves no loop, in the original or here.
+
+- *Read again:* the system options' Music bar (0x5B33ED to 0x5B3471) writes 0x698760 and calls
+  `music_volume_apply` alone, which acts on the music's stream; every loop of the surroundings is a sample of
+  category 3, its volume `sound_volume(ambient_volumes[distance], effects)` by the Sound bar's 0x698764 at its
+  start (`ambient_sound_visit`), at each scan (`sample_control`) and at the Sound bar (`effects_volume_apply`).
+  The client's cues and gains are the same (`Cue::Loop`, `Levels::effect`): on SDL's dummy device each bar
+  through its ten values leaves the other's streams at their gain
+  (`the_music_bar_moves_the_music_alone_and_the_sound_bar_the_effects`).
+- *What he heard is in the songs:* the terrain tracks of his own installation carry nature sounds. By their
+  spectra (first 90 s of each): `GRASS.MP3` has 16 s with no tone in them, only wind and calls between 4 and
+  6 kHz, which go on under the melody; `SWAMP.MP3` a steady band at 2.5 to 3.5 kHz all through, alone for its
+  first 25 s; `ROUGH.MP3` a chirp every two or three seconds, alone for 17 s; `WATER.MP3` surf; `SAND.MP3` and
+  `SNOW.MP3` 15 to 20 s of wind. They are the music's file, so the original's Music bar moves them too. Built as
+  the original's: nothing changed.
+
+**A setting of 0 and its way back** (`MCL-STUB-82` lifted, the same day), as the original's:
+
+| | The original | The client since |
+|---|---|---|
+| Music to 0 | the stream playing fades out from the volume it had (0x59966C to 0x5996A6), its place kept; nothing is asked for any more (`play_music` 0x59ACED) | the same (`HostSound::fall_silent`; the fade heard at the volume before) |
+| Music up from 0 | the track it silenced asked for again, back where its fade began, whatever was asked meanwhile (0x599524 to 0x5995AF); without one the terrain's of the hero (0x599624) | the same (`Player::set_volumes`, `Quiet`); at once within the fade-out too, where the original's thread fades on to silence, a slip of two threads not copied |
+| Sound to 0 | every sample at 0, a loop goes on unheard (`effects_volume_apply`); no sample starts (`play_sample` 0x59A24B); a scan looks for nothing (`ambient_sounds_at` 0x41844D: a selection's ends the loops, a step's leaves them) | the same: the timeline knows whether the setting is above 0 (`Options::effects`, `Sound::audible`), the window how loud |
+| Sound up from 0 | the loops still playing heard at once; the dialog's close chooses the hero again, whose scan finds the surroundings | the same |
+| In a battle | as on the map, or `combat%02d` without a stream | the client's (CLT-Q73): its combat track plays on unheard and is heard as the bar rises; back on the map the setting of then |
+
+It holds at the bar's press, at a view's start (`Hosted::options` at 0, `Session::volumes`), after a battle whose
+combat options changed it (given before the map's return looks for its surroundings), and over a town, whose
+screen plays through the same player.
+
+**The music as a battle opens** (the second look, 2026-12-23, the user: "The 'battle begin' tune played over the
+'not your turn' song for Blue. The song then ended as the battle fully started, but it probably should have faded
+as soon as the tune started"). So it is in the original, for each side; read whole: `battle_start` 0x462A20 plays
+`battle%02d.wav` (0x462B0A), draws the field, waits for its end (0x46304B, 10 s at most) and only then asks for
+`combat%02d` (0x463085), whose thread fades the track of before out in 0.9 s. Nothing between touches the music's
+stream (every user of `music_stream` 0x69FE78 looked at): the map's exit asks for no track, and
+`music_fade_out` 0x59B010 has three callers, of which one stands before a battle, the hot seat's cover
+(`covered_view_new_week` 0x4CA8CD; it returns at once in a network game and with one human, 0x4CA840 to 0x4CA86D).
+
+| Who sees the battle | Under the start tune, in the original | The client |
+|---|---|---|
+| Who attacks in his own turn (every mode) | the terrain's track | the same |
+| Whom a computer attacks, the one human | that turn's `AITheme` | the same |
+| Whom a player or a computer attacks in a network game (the reported one) | that turn's `AITheme` | the same |
+| Whom a computer attacks in a hot seat | nothing: the cover faded it | the same since; before it the fight had **no music at all**: the cover's fade was made as a lost focus, and a music without the focus only holds the track asked for (`Player::lend`) |
+
+A fade at the tune's start would be the client's own: MCL-Q181.
+
+**Known differences,** each registered: the shell's clips without the focus (`MCL-STUB-83`), the other players'
+tune without the focus (MCL-Q187: silent as on every other turn since M3, and as the user's note asks; his answer
+is open). *Not comparable:* whether the own turn's second `AITheme` sounds for its 0.9 s before the terrain's
+track, a race of two threads in the original; here it does not.
 
 **Sounds:** `sysmsg.wav` at the own turn's start in a server's game; `docs/exe/sounds.toml`: 0x408935,
 0x419D04, 0x4C6F76, 0x4C6FB6 built; 0x419DC8, the box's tone again after its 15 s, never comes (MCL-Q186
@@ -4765,7 +4837,7 @@ alone; each own turn `Grass` again, a step's hooves and a pickup in the cues' lo
 (`--online`), Red's box closed without the focus, Blue's settings both 0 at its start and 9 set there:
 both main menus ask for `MainMenu` at the volume set.
 
-**Left:** the two stubs and MCL-Q187; the other settings of the system options on the map (the
+**Left:** `MCL-STUB-83`, MCL-Q181 and MCL-Q187; the other settings of the system options on the map (the
 speeds, Show Route, the reminder) are still read by nothing there.
 
 ### 8.55 A battle's time and its chat (M8, 2026-12-22)
@@ -4917,7 +4989,35 @@ the archive, so it is to be looked at again by hand.
 **Sounds:** none new; the result window's tune and the end screens' music as they were
 (`docs/exe/sounds.toml` unchanged). No mixer code touched.
 
-**Left:** MCL-Q188's answer; the original shows another player's pickup without a dissolve on the
+**The beaten hero's leave** (the second look, 2026-12-23, the user: "Red surrendered, but when Blue closed the
+battle result window, Red's hero was already gone without a fade animation"). In the original it does not
+depend on how the battle was lost:
+
+| Whose map | The original | The client |
+|---|---|---|
+| The attacker's (every mode; a hot seat's one screen) | dissolved in eight steps of 65 ms with `killfade.82M`, after the winner's level-ups (`adventure_battle` 0x4AE6B4, `hero_loss_effect` 0x4ACBB0) | the same |
+| The defender's in a network game (the reported one) | the same (0x4AE7E2) | the same |
+| A hot seat's human whom a computer attacked | the same, after the cover | the same |
+| Another human's in a network game | gone at once (`network_map_message` 0x4821B7) | the same |
+| Any, two computers' battle in sight on this machine | dissolved (`sim_apply_losses` 0x4248C5) | gone at once: `MCL-STUB-88` |
+
+- *Found:* the map's timeline had it in each case; the **window** left it out. While it laid out what the
+  battle had told and made its first frame of the map, the map's clock ran on, and a window shows the latest
+  change due: a pass of half a second and the dissolve's 520 ms were over unseen. Filmed so in the slow
+  (debug) build, a surrender over a local server: the hero stands, then is gone. The release build showed it
+  whole on the same machine, the kit's map with Quick Combat too, so that this was the cause on the user's
+  computer is inferred, not seen.
+- *Built:* no step of a dissolve is left out (`Replay::dissolving`): the original draws each, a wait after the
+  one before, however slow the machine; a late window shows the first step on the way and runs the map's clock on
+  from it. So for every dissolve on the map (a pickup, a boat), in every mode; not in a record played
+  faster. The clock also stands while what was told is laid out and until the first frame after a battle is
+  made. The report tells `a dissolve shown in 8 steps`. Filmed again in the debug build: whole.
+- *Tests:* `h3-map-client`'s `play/tests/loser.rs`: both fighters' maps and a third human's over a server and
+  a hot seat's, each side fallen, fled and surrendered; the attacker known from the start, come into sight or
+  beside; his turn over, or the hero hired back, before the result is closed; the winner's level-up first;
+  a window whose passes take 15, 300 and 900 ms. `duel.online.window.sh` asks both windows for the 8 steps.
+
+**Left:** MCL-Q188's answer; `MCL-STUB-88`; the original shows another player's pickup without a dissolve on the
 waiting machine (`network_map_message` 8: the object gone at once), the client dissolves it.
 
 ### 8.58 The lobby's and the battle's last differences (M8 T10, 2026-12-22)
