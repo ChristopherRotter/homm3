@@ -25,14 +25,15 @@ use crate::ruleset::MAX_CREATURE_INDEXES;
 use crate::view::Counts;
 
 /// Every level a viewer may be shown a town at, owned and neutral.
-const LEVELS: [TownShown; 7] = [
+const LEVELS: [TownShown; 8] = [
     TownShown::Object { owned: false },
     TownShown::Object { owned: true },
     TownShown::Seen { owned: false },
     TownShown::Seen { owned: true },
     TownShown::Top { owned: false },
     TownShown::Top { owned: true },
-    TownShown::Buildings,
+    TownShown::Buildings { vortex: false },
+    TownShown::Buildings { vortex: true },
 ];
 
 /// What a viewer shown `town` at `level` reads of it (the game's town views, TWN-VEW-001 to
@@ -60,8 +61,10 @@ fn facts(town: &Town, part: &TownRuleset, level: TownShown) -> Facts {
         TownShown::Object { .. } => (false, false, false),
         TownShown::Seen { .. } => (true, false, false),
         TownShown::Top { .. } => (true, true, false),
-        TownShown::Buildings => (true, true, true),
+        TownShown::Buildings { .. } => (true, true, true),
     };
+    // The Mana Vortex's flag: its owner's and a visiting ally's.
+    let vortex = level == TownShown::Buildings { vortex: true } && town.vortex();
     Facts {
         faction: town.faction(),
         view: view.then(|| {
@@ -78,7 +81,7 @@ fn facts(town: &Town, part: &TownRuleset, level: TownShown) -> Facts {
                 Counts::of(town.counts(), part.indexes()),
                 town.portal(),
                 shown_slots(town.guild(), town, part),
-                (has_aurora(town, part), town.vortex(), town.pond()),
+                (has_aurora(town, part), vortex, town.pond()),
             )
         }),
     }
@@ -268,7 +271,7 @@ fn what_its_viewer_is_not_shown_never_changes_a_world() {
             spell(spare),
         ))
     };
-    let level = TownShown::Buildings;
+    let level = TownShown::Buildings { vortex: true };
     let other = one(guild(7), "A", 1);
     let events = TownStatic {
         events: Vec::new(),
@@ -276,6 +279,10 @@ fn what_its_viewer_is_not_shown_never_changes_a_world() {
     };
     let events = Towns::new(vec![(guild(7), events)], part.indexes()).unwrap();
     one_world(&part, level, &other, &events);
+    // Its buildings to the rest of its owner's team (MCL-Q195): the Mana Vortex's flag too.
+    let level = TownShown::Buildings { vortex: false };
+    let flag = |set| one(guild(7).with_vortex(set), "A", 1);
+    one_world(&part, level, &flag(true), &flag(false));
 }
 
 // covers: TWN-VEW-004
@@ -291,7 +298,7 @@ fn a_world_keeps_the_views_counts_and_none_past_the_part() {
     let past = counted.with_available(MAX_CREATURE_INDEXES - 1, 6);
     let one = |town: &Town| Towns::new(vec![(town.clone(), TownStatic::default())], part.indexes());
     let (counted, past) = (one(&counted).unwrap(), one(&past).unwrap());
-    let shown = |_| Some(TownShown::Buildings);
+    let shown = |_| Some(TownShown::Buildings { vortex: true });
     let world = past.world(&part, &shown);
     assert!(world == counted.world(&part, &shown));
     let kept = world.get(TownId::new(0)).unwrap();
@@ -308,7 +315,7 @@ fn a_world_keeps_the_towns_slots_up_to_the_highest_shown() {
     let shown = |town: TownId| match town.raw() {
         1 => Some(TownShown::Seen { owned: true }),
         3 => Some(TownShown::Object { owned: false }),
-        7 => Some(TownShown::Buildings),
+        7 => Some(TownShown::Buildings { vortex: true }),
         _ => None,
     };
     let world = store.world(&part, &shown);

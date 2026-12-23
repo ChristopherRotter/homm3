@@ -2360,3 +2360,19 @@ On the user's Windows 10 PC, a server and two windows; his notes and the program
   headless loop's the same. `h3-map-client`'s play tests on the installation (142). CI: the pull request.
 - **Lifted:** `MCL-STUB-81` (the box is not wanted).
 - **Left:** the button itself on the user's Windows.
+
+### M8, the last items: an ally's town screen from afar (MCL-Q195, 2026-12-23)
+
+- **The start:** the user's answer (a) of 2026-12-23; `map-client/e24-m8-last-ally` on `map-client/e24-m8-last`;
+  `cross-lane` town and server.
+- **Read:** the town screen's owner tests, every window's (`exe.py`; TWN-VEW-004's source, design-m8 §8.57).
+- **Built:** a town's buildings told to its owner's team at any time but the Vortex's flag (`h3-game`'s
+  `town/view.rs`, `h3-towns`' `world.rs`); the screen's facts, the rumour and the Thieves' Guild with them; the
+  client's screen from the map, read alone (`hover::Facts::afar`, `Screen::reads`), a dwelling's hire read-only in
+  any ally's town, the screen's end with the town lost. No protocol version, state, hash or replay moved.
+- **Tests:** `h3-game`'s `town/tests/view/team.rs`, `market/ally.rs`, `screen.rs`; `h3-towns`' `world/tests.rs`;
+  `h3-map`'s `an_ally_s_town_shows_its_buildings_to_the_team_and_tells_their_changes` (random play in teams of
+  two); `h3-protocol`'s `an_ally_s_town_folds_as_observe_shows_it`; `h3-map-view`'s `services/tests.rs` and
+  `town_played.rs`; `h3-map-client`'s `play/tests/afar.rs` (a hot seat's and the loopback's: on the installation).
+- **Lifted:** `MCL-STUB-92`; **new:** `MCL-STUB-85`, `-86`, MCL-Q180. **Sounds:** none new.
+- **Left:** MCL-Q180 (what an ally's town serves); the ally's garrison hero (`MCL-STUB-86`, after M7's T9).

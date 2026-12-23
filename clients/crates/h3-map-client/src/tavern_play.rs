@@ -104,12 +104,16 @@ pub(crate) enum Place {
     Map,
     /// A town's: `visitor` whether the town has a visitor (Recruit refused, TvrnInfo's third hint:
     /// `tavern_recruit_visitor_test` 0x5D821E), `waiting` another player's turn in a server's view
-    /// (design-m8 §8.25: no rumour, Recruit disabled, its hint an empty line, MCL-Q313 (c)).
+    /// (design-m8 §8.25: no rumour, Recruit disabled, its hint an empty line, MCL-Q313 (c)),
+    /// `ally` an ally's town without one (design-m8 §8.57: Recruit disabled as then, the hire the
+    /// owner's alone, TWN-TAV-003; the rumour and the Thieves' Guild as in an own town).
     Town {
         /// The town has a visitor.
         visitor: bool,
         /// Another player's turn.
         waiting: bool,
+        /// An ally's town, which no hero visits.
+        ally: bool,
     },
 }
 
@@ -297,7 +301,7 @@ impl<'a> Tavern<'a> {
 
     /// The dialog opened at the host's `now` with the engine's `rumour` (module doc): a map
     /// Tavern's needs the engine's decision; a town's has its town's visitor's refusal and, on
-    /// another player's turn, no human's controls (Recruit disabled, its hint an empty line: the
+    /// another player's turn and in an ally's town, no human's controls (Recruit disabled, its hint an empty line: the
     /// original's `player_is_human_both` of the current player, design-m8 §8.25, MCL-Q313 (c)).
     fn opened<A: Answers + ?Sized>(
         &mut self,
@@ -306,16 +310,20 @@ impl<'a> Tavern<'a> {
         now: u64,
     ) -> Result<(), String> {
         let view = view(s)?;
-        let (visitor, waiting) = match self.fixed.place {
+        let (visitor, reads) = match self.fixed.place {
             Place::Map => {
                 if !matches!(view.decision, Some(Decision::Tavern { .. })) {
                     return Err(format!("no map Tavern in the view: {:?}", view.decision));
                 }
                 (false, false)
             }
-            Place::Town { visitor, waiting } => (visitor, waiting),
+            Place::Town {
+                visitor,
+                waiting,
+                ally,
+            } => (visitor, waiting || ally),
         };
-        let human = !waiting
+        let human = !reads
             && (view.players.get(usize::from(view.adventure.viewer))).is_none_or(|p| p.human);
         let fixed = &self.fixed;
         let sources = sources(fixed, s);
