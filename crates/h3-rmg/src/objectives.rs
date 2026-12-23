@@ -35,7 +35,7 @@ pub const MAX_WORK: u64 = 4_000_000_000;
 pub const MAX_TRIES: u8 = 16;
 
 /// What a try's steps 2 to 6 cost, in site pairs a cell of the map: a pair is some 100 instructions or 10
-/// ns, a try 220 to 1 000 of them a cell on most maps (24 of callgrind's, S to XL), one map's 2 000.
+/// ns, a try 200 to 1 000 of them a cell on most maps (24 of callgrind's, S to XL), one map's 2 000.
 const TRY: u64 = 1_000;
 
 /// What the rest of an attempt costs, steps 7 to 15 and the gates, in site pairs a cell: 500 to 1 000.
