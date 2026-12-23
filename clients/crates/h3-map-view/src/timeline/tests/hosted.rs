@@ -1534,7 +1534,7 @@ fn a_message_during_the_engine_s_walk_waits_for_its_end() {
 }
 
 /// A hero's status window with `count` creatures of type 0 in its first slot.
-fn hero_status(hero: u8, own_name: bool, count: i32) -> HeroStatus {
+pub(super) fn hero_status(hero: u8, own_name: bool, count: i32) -> HeroStatus {
     let mut army = [None; 7];
     army[0] = Some(Stack { creature: 0, count });
     HeroStatus {
@@ -1549,7 +1549,7 @@ fn hero_status(hero: u8, own_name: bool, count: i32) -> HeroStatus {
 }
 
 /// Red's town's status window with `count` creatures of type 1 in its garrison's first slot.
-fn town_status(count: i32) -> crate::live::TownStatus {
+pub(super) fn town_status(count: i32) -> crate::live::TownStatus {
     let mut army = [None; 7];
     army[0] = Some(Stack { creature: 1, count });
     crate::live::TownStatus {

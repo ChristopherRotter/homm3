@@ -827,6 +827,8 @@ None blocks anything; (a) is what is built and recommended.
 - *(MCL-Q214, a team-mate's hero met in a hot seat: gifts alone; MCL-Q285, a dismissed hero's visits' bonus
   ends with its service, `ADV-QUIRK-94`; MCL-Q286, a swapped artifact stays where the dropped one came from;
   MCL-Q291, the owner sees its own hero's disguise: each answered (a) by the user, 2026-12-22)*
+- **MCL-Q287**, a boat built at an own Shipyard clicked from afar: the original's resource bar keeps the old
+  numbers until something else draws it; play shows the price at once (b), recommended as a drawing slip.
 - *(MCL-Q289, a cast holds the map until its spell's sound is over: (a), the original's wait, settled by the game's
   own sound library, 2026-12-22)*
 
@@ -847,8 +849,6 @@ None blocks anything; (a) is what is built and recommended.
   the hero screen's right press assembles them.
 - **MCL-STUB-134:** a map's own rumour is an empty frame for a player who joined by the server without
   the map's file; the server is to send the text.
-- **MCL-STUB-135:** a click on an own or an ally's Shipyard from afar shows the ship pointer and does
-  nothing; the original opens the boat dialog.
 - **MCL-STUB-136:** the Scholar's box with an ally's hero tells only what your own hero learned, none
   where only the ally's did; the engine tells an ally's lessons to him alone.
 - **MCL-STUB-142, -144** (T9, §6.57): item 17's swap with both backpacks full; the alignments named for an

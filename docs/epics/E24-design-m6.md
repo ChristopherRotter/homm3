@@ -4537,7 +4537,7 @@ nothing recorded. Every rule and name here *provisional* (the agent's).
   text needs the wire (the server lane's inbox).
 - **Recruit's hint** (R5-9 (a)): in the fixed profile the selected offer's, so with the first offer
   missing the second's shows at once; the original's stays the slot last pressed.
-- **A click on an own Shipyard** (R5-8): not built, `MCL-STUB-135`, no longer inside `MCL-STUB-7`.
+- **A click on an own Shipyard** (R5-8): built at T9 (§6.65; it was `MCL-STUB-135`).
 - **The layout's names** (R7-7): `AdventureLayout::names` are the layout file's own strings, read by
   their keys and extensions as it parses, so that the asset gate finds and decodes every table's,
   a window added later among them; a font without its `.FNT`, a palette without its `.PAL` and any
@@ -5465,3 +5465,38 @@ the memory 0x684B40 is the one for all books. A right press on it shows the arti
   then `book_spells`.
 - **Tests:** `tests/altar.rs`; play's `the_altar_s_spell_book_opens_the_hero_s_over_the_window`.
 - **Sounds:** the book's own (its boxes' OK), none new.
+
+## 6.65 An own Shipyard clicked from afar (M6 T9, 2026-12-23)
+
+It was `MCL-STUB-135`. The stub said that the view tells neither the boat tile nor what stands there; it does
+(`Object::boat_tile`, for a player of the owner's team, ADV-SHY-001; the boats and heroes in sight), so nothing of
+the engine or the wire changed.
+
+**The original.** The mouse's move sets the ship and the **click mode 8** over a Shipyard (class 87) of the player's
+team: with a hero selected on the same level over its blocked tiles alone (0x40E7D0; its entrance is a walk's end),
+with none over every tile of it (0x40E636). The click (`tile_click_path` 0x40A5D0 to `hero_move_loop` 0x407B80's
+case 8, 0x4085A8): the mouse hidden, the adventure arrow set, then `visit_shipyard` 0x49E2E0 of the clicked tile
+(§6.31), no walk, no movement points, no visit's sound:
+
+1. `mobilize_hero` 0x4175E0 with 0, 0, 1: a hero lifted already stays; else the selected hero is chosen again (the
+   view centred on it), without one the next that can move (`next_hero_find` 0x4BAA40), without any the town after
+   the selected one (0x4BAB40).
+2. The visit's boxes or its boat dialog: GENRLTXT 135 with the selected hero's name without a boat tile
+   (**ADVEVENT 189 with no hero selected**: a player without a hero), 52, 330, or the dialog.
+3. After it (0x4086BA to 0x408743): the minimap and the view drawn and shown, the terrain's track asked for (it
+   plays: nothing), the mode and the mouse's tile forgotten, so the pointer stays the arrow until the mouse moves.
+   **Neither the resource bar nor the status window is drawn** (MCL-Q287).
+
+**Ours** (`timeline::shipyards`): `Loop::shipyard_click` runs the visit's own path (`Loop::tell_found`), its find a
+recording's or asked of the host (`Loop::shipyard_asked`, `Hosted::shipyards`). Play (`crate::shipyard_play`) makes
+it from the session's view (`h3_map_view::shipyard::own`: the object under the tile, its boat tile, a boat or a hero
+there, the treasury against the ruleset's price); Build sends the engine's `AdventureCommand::BuildBoat`
+(ADV-SHY-003, an ally's Shipyard's too), then the boat and the price show. A Build the engine refuses (a server's
+game: the tile taken meanwhile) shows nothing, told in play's report.
+
+- **Recorded** (`clients/map/sequences.toml`, each twice, the timeline and every frame exact): `shipyard-click`
+  (Build), `-cancel`, `-taken`, `-poor`, `-blocked`, `-town` (a town selected first: the next hero chosen, its name
+  in the box). Not recorded: a player without a hero (the harness's situations need one of Red's).
+- **Played** (`map/games/shipyard-click.window.txt`).
+- **Tests:** `timeline/tests/shipyards.rs`, `tests/shipyard.rs` (the engine's own Shipyard).
+- **Sounds:** none new: the dialog's buttons' `button.wav`; no visit's sound (recorded silent, read: none asked).

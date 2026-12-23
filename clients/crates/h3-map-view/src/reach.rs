@@ -160,6 +160,10 @@ pub struct Hosted {
     /// Space's revisits given (E24 M5 T4b), by their stands: the find each tells (its place among
     /// the loop's finds), none where the engine refused it or it tells nothing.
     pub revisits: Vec<(Stand, Option<usize>)>,
+    /// The clicks on a Shipyard of the player's team given (E24 M6 T9, design-m6 §6.65), by their
+    /// milliseconds: the find each tells (its place among the loop's finds), none where the host
+    /// has none.
+    pub shipyards: Vec<(u32, Option<usize>)>,
     /// The seed of the client's own picks (E24 M5 T4b, `crate::picks`: a pickup's sound, a
     /// computer turn's music); none: the picks in turn.
     pub picks: Option<u64>,
@@ -403,6 +407,12 @@ impl Hosted {
             .map(|&(_, told)| told)
     }
 
+    /// The Shipyard's click at `t` given: the find it tells, if any.
+    #[must_use]
+    pub fn shipyard(&self, t: u32) -> Option<Option<usize>> {
+        (self.shipyards.iter()).find_map(|&(at, told)| (at == t).then_some(told))
+    }
+
     /// Whether the battle the record's `GameEvents` numbered `battle` began was hosted and its
     /// result given (E24 M5 T6a).
     #[must_use]
@@ -594,6 +604,19 @@ pub struct RevisitAsked {
     pub at: u32,
     /// The stand.
     pub stand: Stand,
+}
+
+/// A click on a Shipyard of the player's team the loop lacks, asked of the host (E24 M6 T9,
+/// design-m6 §6.65): the click's millisecond, the tile clicked, and the selected hero as the click
+/// left it (its place among the map's heroes), none.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ShipyardAsked {
+    /// The click's millisecond.
+    pub at: u32,
+    /// The tile clicked, the Shipyard's.
+    pub tile: [i32; 3],
+    /// The selected hero.
+    pub hero: Option<usize>,
 }
 
 /// A battle whose result the loop lacks, asked of the host where the map hands it over (E24 M5

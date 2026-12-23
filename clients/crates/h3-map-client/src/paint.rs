@@ -4504,9 +4504,20 @@ impl<'a> Painter<'a> {
         let Some(ask) = Ask::of(&seen, &visitor, &tables.map.asks) else {
             return Ok(None);
         };
+        self.asks(&ask, (pos, o)).map(Some)
+    }
+
+    /// `ask`'s find about object `o` on its entrance `pos` ([`Painter::asked`]; since E24 M6 T9 a
+    /// Shipyard's used from afar in play, `h3_map_view::shipyard::own`): its box alone where it asks
+    /// nothing, else its question.
+    ///
+    /// # Errors
+    /// A box or the boat dialog does not lay out.
+    pub(crate) fn asks(&mut self, ask: &Ask, (pos, o): (Pos, usize)) -> Result<Found, String> {
+        let tables = self.assets.tables;
         if !ask.asks() {
-            let shown = box_placed(&ask, self.told(&ask.told(&tables.texts))?);
-            return Ok(Some(Found {
+            let shown = box_placed(ask, self.told(&ask.told(&tables.texts))?);
+            return Ok(Found {
                 marked: None,
                 at: pos,
                 first: vec![(Arc::clone(&shown), Gain::default())],
@@ -4525,9 +4536,9 @@ impl<'a> Painter<'a> {
                 levels: Vec::new(),
                 town: None,
                 thieves: None,
-            }));
+            });
         }
-        Ok(Some(Found {
+        Ok(Found {
             marked: None,
             at: pos,
             first: Vec::new(),
@@ -4538,7 +4549,7 @@ impl<'a> Painter<'a> {
             event: false,
             lists: Lists::Kept,
             blocks: ask.beside().then_some(o),
-            ask: Some(self.question(&ask, o)?),
+            ask: Some(self.question(ask, o)?),
             // A dwelling of another team's flag before its hire (E24 M4 T2d1).
             flag: ask.flags().then_some((o, self.live.viewer)),
             fight: None,
@@ -4546,7 +4557,7 @@ impl<'a> Painter<'a> {
             levels: Vec::new(),
             town: None,
             thieves: None,
-        }))
+        })
     }
 
     /// The notices of the screens without a decision (E24 M5 T4c, design §5.28, `MCL-STUB-7`:

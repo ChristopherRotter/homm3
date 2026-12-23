@@ -2693,3 +2693,6 @@ coordinator, 2026-12-23), each its own commit.
 - **The spell book at the Altar** (`MCL-STUB-115`, §6.64): hosted by the code of the cast button's book; recorded,
   exact three times. Left: a Tome laid on the altar still in the book (the stub narrowed: the engine's `Book` query
   must take what is off the hero).
+- **An own or an ally's Shipyard clicked from afar** (`MCL-STUB-135` lifted, §6.65): the visit's boxes and boat
+  dialog without a walk; the view told all it needed. Six sequences recorded, exact twice. **Asked:** MCL-Q287 (the
+  resource bar after Build: the new numbers at once, against the original's old ones).

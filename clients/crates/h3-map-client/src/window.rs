@@ -100,6 +100,7 @@ use crate::paint::{self, Assets, Painter, Setup, Widened};
 use crate::play::End;
 use crate::popup_play;
 use crate::recruit_play;
+use crate::shipyard_play;
 use crate::tavern_play;
 use crate::thieves_play;
 use crate::town_play;
@@ -1381,11 +1382,13 @@ enum Asked {
     Level,
     /// Space's revisit.
     Revisit,
+    /// A click on a Shipyard of the player's team (E24 M6 T9).
+    Shipyard,
 }
 
 /// The kind of `asked` (each kind with the millisecond it was asked at, if it was) answered
 /// first (E24 M5 T8, R2-5): the earliest, in one millisecond by [`Asked`]'s order.
-fn first_asked(asked: [(Asked, Option<u32>); 5]) -> Option<Asked> {
+fn first_asked(asked: [(Asked, Option<u32>); 6]) -> Option<Asked> {
     asked
         .into_iter()
         .filter_map(|(kind, at)| Some((at?, kind)))
@@ -2170,6 +2173,8 @@ pub(crate) fn reported(
     // Space's revisits the engine took in this view: the next one's key past them (E24 M5 T8,
     // F3, R3-2: `REVISIT` plus the revisits before it, as the record's).
     let mut revisits = 0;
+    // The Shipyards clicked in this view (E24 M6 T9), by the finds their use tells.
+    let mut shipyards: BTreeMap<usize, shipyard_play::Used> = BTreeMap::new();
     // The seed of the client's own picks in play (E24 M5 T4b, the hot seat's).
     let mut picks = None;
     // Play's casts with a target given to the loop and their casters (E24 M6 T5f2): the cast's
@@ -4701,6 +4706,7 @@ pub(crate) fn reported(
             (Asked::Answer, replay.answer_asked().map(|a| a.at)),
             (Asked::Level, replay.level_asked().map(|a| a.at)),
             (Asked::Revisit, replay.revisit_asked().map(|a| a.at)),
+            (Asked::Shipyard, replay.shipyard_asked().map(|a| a.at)),
         ]);
         // A walk asked of the host (E24 M5 T4a, design §5.26): the session plays its `MoveHero`;
         // taken, its facts and its end's finds from the record (the walk's change made again from
@@ -4820,6 +4826,19 @@ pub(crate) fn reported(
         {
             let t = asked.at;
             let key = asked.asked;
+            // A clicked Shipyard's boat dialog (E24 M6 T9, `crate::shipyard_play`): no decision of
+            // the engine's; Build its command, then the boat and the price.
+            if let Some(used) = shipyards.get(&key.find) {
+                let shown = used.answer(&mut *s, key.pick, (host_ms(win), t, &mut *lines))?;
+                hosted(&mut start).answers.push((key, shown.clone()));
+                if let Some(grown) = painter.grown()? {
+                    start.tell(&grown);
+                    replay.tell(&grown);
+                }
+                replay.add_answer(asked, &shown, &[]);
+                renew = true;
+                continue;
+            }
             // A gain's combination question (E24 M6 T6h, `crate::gain_play`): no decision of the
             // engine's; its assembly at a yes, then its visit's rest.
             let gained = gains.answer(s, (key.nth, key.pick), (host_ms(win), &mut *lines))?;
@@ -5480,6 +5499,40 @@ pub(crate) fn reported(
                 replay.tell(&grown);
             }
             replay.add_level(&asked, &next, status);
+            renew = true;
+            continue;
+        }
+        // A click on a Shipyard of the player's team asked of the host (E24 M6 T9, design-m6 §6.65,
+        // `crate::shipyard_play`): what its use shows by the session's view (the click's change made
+        // again from before it).
+        if first == Some(Asked::Shipyard)
+            && let Some(s) = session.as_deref_mut()
+            && let Some(asked) = replay.shipyard_asked()
+        {
+            let t = asked.at;
+            let id = (ids.iter()).find(|&&(_, i)| Some(i) == asked.hero);
+            let object = (start.hover.as_deref())
+                .and_then(|h| h.base(asked.tile))
+                .and_then(|tile| tile.object);
+            let used = shipyard_play::used(
+                (&mut painter, &tables.texts),
+                &*s,
+                (asked.tile, object),
+                id.map(|h| h.0),
+            )?;
+            lines.push(match &used {
+                Some((_, used)) => format!("{t} ms: the Shipyard clicked: {:?}", used.own.visit),
+                None => format!("{t} ms: no Shipyard at {:?}", asked.tile),
+            });
+            let told = used.map(|(found, used)| {
+                start.finds.push(found.clone());
+                let find = start.finds.len() - 1;
+                shipyards.insert(find, used);
+                (find, found)
+            });
+            let place = told.as_ref().map(|(find, _)| *find);
+            hosted(&mut start).shipyards.push((t, place));
+            replay.add_shipyard(&asked, told.as_ref().map(|(_, found)| found));
             renew = true;
             continue;
         }
@@ -6187,6 +6240,7 @@ pub(crate) fn reported(
                 || replay.answer_asked().is_some()
                 || replay.level_asked().is_some()
                 || replay.revisit_asked().is_some()
+                || replay.shipyard_asked().is_some()
                 || replay.target_asked().is_some()
             {
                 renew = true;
@@ -6757,6 +6811,7 @@ mod tests {
                 (Asked::Answer, None),
                 (Asked::Level, None),
                 (Asked::Revisit, revisit),
+                (Asked::Shipyard, None),
             ])
         };
         assert_eq!(asked(Some(9), Some(4), None), Some(Asked::Walk));

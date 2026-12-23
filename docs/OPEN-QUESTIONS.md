@@ -572,7 +572,14 @@ click skips it from then on; (c) as (b), the clip begun at its first picture too
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted
 from MCL-Q200.
 
-(no open questions)
+#### MCL-Q287 — The price on the resource bar after a boat built from afar (E24 M6 T9, a recording)
+
+A click on an own Shipyard (design-m6 §6.65) opens its boat dialog without a walk; after Build the original draws
+the minimap and the view again but not the resource bar: the 1 000 gold and 10 wood are gone from the treasury,
+while the bar shows the old numbers until something else draws it (recorded, `shipyard-click`). **Options:** (a)
+the original's, the old numbers kept; (b) the new numbers at once. **Built:** (b) in play, (a) for the
+comparisons. **Recommendation:** (b): a drawing slip, as those fixed before, and a false number misleads. Blocks
+nothing.
 
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 

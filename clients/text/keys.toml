@@ -2415,6 +2415,10 @@ args = { name = "text" }
 original = [{ at = "GENRLTXT:135", printf = ["name"] }]
 
 [[key]]
+id = "map.shipyard.blocked-alone"
+original = [{ at = "ADVEVENT:189" }]
+
+[[key]]
 id = "map.shipyard.taken"
 original = [{ at = "GENRLTXT:52" }]
 

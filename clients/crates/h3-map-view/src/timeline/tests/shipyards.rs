@@ -8,7 +8,11 @@ use super::*;
 use h3_ui::message::{Key, Style};
 use h3_ui::shipyard::{self as dialog, BUILD, CANCEL, Texts};
 
+use super::hosted::{hero_status, town_status};
 use super::turns::{laid, started_by};
+use crate::live::{ChosenHero, ChosenTown, Selected};
+use crate::reach::Hosted;
+use crate::replay::Replay;
 use crate::sound::Cue;
 
 /// The sequences' situations, timelines and kept live parts (their inputs and times the committed
@@ -313,4 +317,152 @@ fn its_buttons_give_the_press_sample_a_disabled_build_none() {
         (303, Action::BoxKeyUp(Key::Ok)),
     ];
     assert!(presses("shipyard-right", 300, disabled, &tried).is_empty());
+}
+
+/// The map of [`hovering_start`] (E24 M6 T9, design-m6 §6.65): an ally's Shipyard, its entrance
+/// (6, 2), its body (5, 2), Red's hero A (4, 3) selected; `finds` told. The recorded clicks
+/// (`shipyard-click` and its five kin) are compared by the harness, which has the objects' tiles.
+fn beside(finds: Vec<Found>) -> Start {
+    let mut start = hovering_start(false);
+    start.finds = finds;
+    start
+}
+
+/// The Shipyard's body on the screen.
+fn body() -> [i32; 2] {
+    on(5, 2)
+}
+
+/// The Shipyard's find on its entrance (6, 2): the boat dialog, or a box alone.
+fn used(dialog: bool) -> Found {
+    let mut told = found("");
+    told.at = Pos { x: 6, y: 2, z: 0 };
+    if !dialog {
+        let boxed = laid("told", Style::Ok);
+        told.first = vec![(Arc::clone(&boxed), Gain::default())];
+        (told.again, told.ask) = (Some(boxed), None);
+    }
+    told
+}
+
+#[test]
+fn a_click_on_the_team_s_shipyard_shows_its_visit_without_a_walk() {
+    use crate::hover::frame;
+    for bugs in [Bugs::Original, Bugs::Fixed] {
+        let mut l = Loop::start(rules(bugs), &beside(vec![used(true)])).unwrap();
+        let (hero, resources) = (l.hero, l.kingdom.resources);
+        l.run(1, &[Action::Pointer(body())]).unwrap();
+        assert_eq!((l.cursor.frame, l.action), (frame::BOARD, USE_SHIPYARD));
+        l.run(2, &[Action::Click(body())]).unwrap();
+        assert!(shown(&l).is_some() && l.lifted);
+        assert_eq!((l.cursor.frame, l.hero), (frame::ARROW, hero));
+        // Build: the boat, the price; the bar keeps the old number in the original (a slip), the
+        // mouse looks at the map again at its next move alone.
+        l.run(3, &[Action::Click(ON_BUILD)]).unwrap();
+        assert!(shown(&l).is_none() && l.boats.empty.iter().any(|b| b.at == TILE));
+        assert_ne!(l.kingdom.resources, resources);
+        let drawn = l.drawn.kingdom.resources;
+        let bar = if bugs == Bugs::Fixed {
+            l.kingdom.resources
+        } else {
+            resources
+        };
+        assert_eq!(drawn, bar, "{bugs:?}");
+        assert_eq!((l.action, l.column, l.shipyard), (-1, None, None));
+        // (The click lifted the hero, the view centred on it.)
+        let body = on(5 - l.view.x, 2 - l.view.y);
+        l.run(4, &[Action::Pointer(body)]).unwrap();
+        assert_eq!(l.action, USE_SHIPYARD);
+        // Built once, a recording tells it nothing more.
+        l.run(5, &[Action::Click(body)]).unwrap();
+        assert!(shown(&l).is_none() && l.shipyard.is_none());
+    }
+    // A box: gone by its OK, the map as before.
+    let mut l = Loop::start(rules(Bugs::Original), &beside(vec![used(false)])).unwrap();
+    l.run(1, &[Action::Pointer(body())]).unwrap();
+    l.run(2, &[Action::Click(body())]).unwrap();
+    assert!(l.boxed() && l.shipyard.is_some());
+    l.run(3, &[Action::BoxKey(Key::Ok)]).unwrap();
+    l.run(4, &[Action::BoxKeyUp(Key::Ok)]).unwrap();
+    assert!(!l.boxed() && l.shipyard.is_none());
+    // A recording without its find is refused.
+    let mut l = Loop::start(rules(Bugs::Original), &beside(Vec::new())).unwrap();
+    l.run(1, &[Action::Pointer(body())]).unwrap();
+    assert!(l.run(2, &[Action::Click(body())]).is_err());
+}
+
+#[test]
+fn a_clicked_shipyard_is_asked_of_the_host_and_so_is_its_boat() {
+    let mut start = beside(Vec::new());
+    start.live = true;
+    start.host = Some(Hosted::default());
+    let actions = BTreeMap::from([
+        (1, vec![Action::Pointer(body())]),
+        (2, vec![Action::Click(body())]),
+        (5, vec![Action::Click(ON_BUILD)]),
+    ]);
+    let run = || {
+        let mut replay = Replay::new(rules(Bugs::Fixed), &start, actions.clone()).unwrap();
+        replay.at(3).unwrap();
+        let asked = replay.shipyard_asked().unwrap();
+        assert_eq!((asked.at, asked.tile), (2, [5, 2, 0]));
+        assert!(replay.at(3).unwrap().drawn.shipyard.is_none());
+        (replay, asked)
+    };
+    let (mut replay, asked) = run();
+    let mut told = used(true);
+    if let Some(question) = &mut told.ask {
+        (question.yes, question.hosted) = (None, Some(0));
+    }
+    replay.add_shipyard(&asked, Some(&told));
+    assert!(replay.shipyard_asked().is_none());
+    assert!(replay.at(4).unwrap().drawn.shipyard.is_some());
+    replay.at(6).unwrap();
+    let answer = replay.answer_asked().unwrap();
+    assert_eq!((answer.at, answer.asked.pick), (5, Pick::Yes));
+    // None of the host's: nothing shows, the map goes on.
+    let (mut replay, asked) = run();
+    replay.add_shipyard(&asked, None);
+    assert!(replay.at(6).unwrap().drawn.shipyard.is_none());
+    assert!(replay.answer_asked().is_none());
+}
+
+#[test]
+fn a_clicked_shipyard_selects_a_hero_first_or_the_next_town() {
+    // `mobilize_hero` 0x4175E0 with 0, 0, 1: without a selected hero the first that can move, with
+    // none the town after the selected one, the first without one.
+    let at = |x, y| Hero {
+        at: Pos { x, y, z: 0 },
+        facing: Direction::South,
+    };
+    let clicked = |selected: Selected, movable: bool| {
+        let mut start = beside(vec![used(false)]);
+        start.heroes = vec![at(4, 3), at(7, 3)];
+        start.hero = None;
+        start.kingdom.selected = selected;
+        for hero in &mut start.kingdom.heroes {
+            hero.movable = movable;
+        }
+        start.chosen.heroes = vec![Some(ChosenHero {
+            hero: 0,
+            status: hero_status(16, false, 10),
+            path: Vec::new(),
+        })];
+        start.chosen.towns = vec![Some(ChosenTown {
+            at: Pos { x: 3, y: 2, z: 0 },
+            status: town_status(30),
+        })];
+        let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+        l.run(1, &[Action::Pointer(body())]).unwrap();
+        assert_eq!(l.action, USE_SHIPYARD);
+        l.run(2, &[Action::Click(body())]).unwrap();
+        assert!(l.boxed());
+        l
+    };
+    let l = clicked(Selected::Town(0), true);
+    assert_eq!((l.kingdom.selected, l.index), (Selected::Hero(0), Some(0)));
+    let l = clicked(Selected::Town(0), false);
+    assert_eq!((l.kingdom.selected, l.index), (Selected::Town(0), None));
+    let l = clicked(Selected::None, false);
+    assert_eq!(l.kingdom.selected, Selected::Town(0));
 }

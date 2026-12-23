@@ -1478,6 +1478,14 @@ impl Hover {
         Some(self.entrance(at, &tile).unwrap_or(at))
     }
 
+    /// The entrance of the Shipyard that `at` shows, on a tile the viewer explored (E24 M6 T9: a
+    /// click on one of the team's uses it).
+    #[must_use]
+    pub fn shipyard_door(&self, at: [i32; 3]) -> Option<[i32; 3]> {
+        let tile = (self.current(at, None)).filter(|t| self.explored(at) && t.class == SHIPYARD)?;
+        self.entrance(at, &tile)
+    }
+
     /// [`Hover::cursor`] with the selected hero's reach `costs` (the points each path costs, by
     /// column and row on its level; none: no tile is reached): in play the host's where it
     /// stands (E24 M5 T4a, `crate::reach`), else the facts'. The tiles a monster guards are

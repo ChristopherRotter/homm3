@@ -1,0 +1,44 @@
+# E24 M6 T9 (design-m6 §6.65): an own Shipyard used from afar in play, on `situations/seq-shipyard`
+# (Red's hero (6, 8) below its Shipyard's entrance (6, 7), the boat tile (4, 6)): write its map with
+# `h3-map-view situation map/situations/seq-shipyard.toml --out <m>.h3m`, gzip it (`gzip -c`), then
+# `h3play.py run clients/map/games/shipyard-click.window.txt --map <m>.gz --drawn-cursor`. The mouse
+# over its body (5, 7): the ship; clicked: the boat dialog, no step taken; Cancel; clicked again,
+# Build: the engine's `BuildBoat`, the boat on its tile and the price on the resource bar at once;
+# clicked a third time: the tile is taken (GENRLTXT 52), its box closed by Enter. Points at scale 1:
+# the hero at the view's middle (304, 280), the body (272, 248); Build (309, 433), Cancel (491, 433).
+
+# the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+move 272 248
+wait 1
+shot ship
+click 272 248
+wait 1.5
+shot dialog
+click 491 433
+wait 1
+shot cancelled
+move 400 400
+wait 0.5
+click 272 248
+wait 1.5
+click 309 433
+wait 1.5
+shot built
+move 400 400
+wait 0.5
+click 272 248
+wait 1.5
+shot taken
+key Return
+wait 1
+shot closed
+quit
+
+# What play's report says of it (h3play.py's `expect`), in order
+expect the Shipyard clicked: Dialog
+expect the Shipyard clicked: Dialog
+expect the clicked Shipyard's boat built
+expect the Shipyard clicked: Taken
