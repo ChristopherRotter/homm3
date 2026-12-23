@@ -5303,3 +5303,234 @@ length. The seats file: a seat kept under a name the client had cut is still fou
 
 *Provisional:* the names on the wire; an enemy's turn shown at his command's end, not at the attack's start.
 *Left:* a step seen only at its end still has no tile it came from (MCL-Q44, the epic's last task).
+
+### 8.63 A network game saved and loaded: the original's way, and the design (M8, the second look, 2026-12-23)
+
+The user, after Save in a network game and coming back through New Game's list: the load belongs under **Load
+Game**, and the game must not go on for one player while a clock hands the other's colour to the computer; the
+original lets a player host any save and restarts once all are in the lobby. A design; nothing is built. His two
+open choices: **MCL-Q198** (who may take which colour) and **MCL-Q199** (a player of the save who does not come).
+
+#### The original (`Heroes3.exe`)
+
+*Read whole* unless marked, on top of §8.40 (the entry, the scenario screen's messages), §8.49 (play) and E27's
+design §41 (the hot seat's load). No recording: Wine opens no session (§8.40).
+
+- **Saving.** Every player of a network game may save at any time on the map, on his own turn and while he waits
+  (System Options' Save or the key S: `game_save_dialog` 0x418160, `adventure_key_down` 0x4094A3); no test of
+  host or turn, **no message to anyone**. The file is the machine's own game, whole, in its own `games` folder,
+  `<name>.GM<n>` with *n* the humans still playing. GENRLTXT 351's box, then **play goes on**. In a battle there
+  is no Save.
+  - The header (`saved_game_header` 0x4BC350) holds the player in turn, the lost colours and which colours are
+    humans', **no name**. The saver is written as the player in turn (0x4182A1): a save made while waiting starts
+    again with the saver's turn, on the state his machine last had.
+  - **The autosave** (`next_player_turn` 0x4C70B1): each human's machine writes `AUTOSAVE.GM<n>` at its own turn's
+    end, *n* the humans the game began with.
+- **Load Game → Multiplayer → TCP/IP** is New Game's dialog, function for function (0x4EF03F, then `scenario_load`
+  0x4F0610): Host, Join, Search and the list as §8.40. The list does not tell a loading session from a new one,
+  and **a guest takes the host's mode** (1024's load flag over his own +0x64, 0x58A549): it does not matter by which
+  menu he came.
+- **The host's list** (`scenario_list_build` 0x582B40): every `*.gm?` of his folder, single and hot-seat saves and
+  the autosave too, whose map has at least two colours for humans. Delete does nothing (0x58DFEA). The guests get
+  the list as digests and see it with the host's selection, as a map list.
+- **The colours** (`scenario_players_init` 0x584CBB, the hot seat's load's two passes): the save's human colours in
+  order to the players **in the order they came**, then what is left of the colours a human may play, a computer's
+  in the save too; never by name. A newcomer while the host's options are shown takes the first free colour a
+  human may play and the save has not lost (0x58A168). **Only the host changes a colour**, by the flags
+  (`scenario_flag_click` 0x58B790), among all such colours.
+- **What can be changed otherwise:** nothing. Difficulty and duration are the save's, a row has no arrows (town,
+  hero: `scenario_town_choosable`, `scenario_hero_choosable`), the Random Map button does nothing. The chat works.
+- **Load** (the Begin button; `scenario_begin_tail` 0x58BFC0): GENRLTXT 530 with no save selected, 83 with fewer
+  than two players with a colour, 744 for a save of a newer edition; a host without a colour is not stopped (a new
+  game's 531 is skipped). The session closes, then `scenario_load_begin` 0x58C290: 1045 (the guests' wait,
+  GENRLTXT 534), the file loaded, `scenario_dialog_begin` 0x588330 with 0, 1039, and **the whole game sent to all**
+  (`network_game_send`), every secret in it; each guest loads it and shows his colour's side
+  (`network_game_join` 0x589B20; without a colour GENRLTXT 525 and out).
+- **A human's colour nobody took is a computer's from then on, with no word**: the human flags come from the
+  records alone. Its row in the options says "Computer"; the options are closed at the opening.
+- **Whose turn:** the save's player in turn. If his colour is a computer's now, the last human's machine plays it
+  (`adventure_input_gate` 0x408860). The turn's timer starts afresh at its full length (0x4EFE85).
+- *Inferred:* the look of the lobby in this mode (E27's hot-seat load and §8.47 together); the start's wait for all
+  machines (`network_start_wait` 0x554F10, read in part). *Not read:* the transfer's blocks, the rest of the
+  file's format.
+
+**So the user is right in all he says**, with two things he may not expect: nobody is matched to his old colour,
+and a missing player is silently the computer's.
+
+#### The exploit of today, and what closes it
+
+Save stops the game (MCL-Q148 (b)); it then waits three days, and **any one seat's return starts it for all**
+(`GameSession::join`: `Resumed`). The other players are "away" from that moment, and five minutes later
+(`whole_grace_ms`) the computer has their colours for good. The same without Save: both
+windows closed for the night, or the server's PC off, and one player back first in the morning.
+
+| Way | Today | With this design |
+|---|---|---|
+| Save, then one comes back alone | the game runs, the other's colour gone in 5 minutes | Save stops nothing; the save is a file nobody can start alone (Load needs two players) |
+| All windows closed, one comes back alone | the same for 3 days | a game nobody is in stops after 2 minutes and is only a save then |
+| The server stopped over night, one there first | the same | the same rule, counted from when the server last ran |
+| A lobby left to run | — | no clock starts a game; the lobby's own end (`setup_ms`, 4 h) changes nothing at the save |
+| The host loads without somebody | — | only by his answer to a question that names the missing (MCL-Q199); the missing player's own save stays as it was and can be hosted again |
+| A look at the other's side: host a save with a second window, take his colour | not possible | possible as in the original, unless MCL-Q198 (c) |
+
+*Unchanged:* one player drops while others play on: five minutes, then the computer (MCL-Q150 (a), the user's); Main
+Menu gives the colour up at once (MCL-Q149 (a)).
+
+#### The design in short
+
+1. **The server keeps the save, the player keeps its key.** A save is a *mark*: this game's journal up to this line.
+   The saver's client writes a small file `<name>.GM<n>` into his `Games` folder: where the save is, its key, what a
+   list shows. He sees, names, overwrites and deletes his saves as in the original; the file holds no secret of the
+   game (`06-security.md`: a save is the server's state).
+2. **Save goes on playing.** Nobody is told, as in the original.
+3. **Load Game → Multiplayer → TCP/IP → Host** opens the network lobby in its load mode; its list is the player's own
+   saves of the open server. Join lists the lobbies.
+4. **All start at once** by the host's Load, as at a new game's Begin (§8.44): one step seats everybody.
+5. **The loaded game is a new game** with a number, tokens and a journal of its own, begun by re-running the old one's
+   lines. The old one is not touched; if nobody is in it, it stops there.
+6. **A game nobody is in stops** and is loadable from its last moment by the automatic save each of its players has.
+
+#### The save on the server
+
+- **Mark:** `<data>/saves/<id>.toml`: the format, the game, `lines` and `bytes` of its journal, the state's hash there,
+  the saver's seat, the name (61 characters, the save screen's edit) or *automatic*, the key's SHA-256, `SaveSummary`,
+  when made and last loaded. Order: the time counted and the entries synced to the journal, the mark written whole
+  (a part file, renamed), then the answer. Taken between two messages of the game's thread, so exact. Any moment
+  will do: a third player may save during a battle of two others; a load into an open battle takes the way a re-join
+  takes (§8.50, T8a part 2).
+- **The position is the server's truth**, not the original's "saver's turn on the state he last had": whoever was in
+  turn is in turn. (There a waiting player's save gives him the turn and drops the other's: an exploit, not built.)
+- **A journal with a mark is never removed.** When its game ends, stops or turns out void it moves to
+  `<data>/saves/games/<game>.journal`; it goes with its last mark, then its host's map (`host::Store` looks there
+  too). A mark costs 2 to 3 KB, a journal about 1.5 MiB a game-year (E16-design §15's table), so no copy is made.
+- **The automatic save:** one a seat, moved to the end of each of its turns (a run-out one too), as the original's
+  `AUTOSAVE`; made at the game's start so that the first day is covered. **When the game stops because nobody is in
+  it, those of its remaining humans move to that last moment:** a crash costs nobody a turn, and closing the window
+  takes no bad result back. Its key is the seat's token, so the client has it already.
+- **The first line of a journal** gains, additive (format 3 stays): the players' names, the setup's summary, records
+  and duration (what `SaveSummary` is made of), and `loaded` (the game and line it came from).
+- **The replay is held back.** Today a whole game's end hands every seat the replay with the seed. A game that has a
+  save can go on from it, so its replay is archived closed and not served while a mark of it is left; a game that
+  ends because its last human left (GAM-END-005) after a save makes no replay at all, only a stopped game.
+- **Bounds** (`[limits]`, *provisional*): `saves_per_seat` 20 named ones a game, `saves_per_address` 200, `saves` 2 000,
+  `saves_bytes` 1 GiB of kept journals; full: refused in words, nothing deleted silently. `saved_game_ms` 180 days since
+  made or last loaded (0: for ever). Backup and restore take both directories; `check` counts the saves that load.
+- **The switch:** `[[host_rules]] saves = false` (default `true`, told in `HostRules`): no marks, no automatic ones, Save
+  disabled in the options; a game all have left is over. For duels and ranked play (E28), where a way back is an abuse.
+- **A limit that stays:** a save is commands, so it loads only on a server of the version it was played on (as an open
+  game today; README, "An upgrade"). Another's is refused in words. Only state saves (ADR-0004 point 9) would lift it.
+
+#### The load on the server
+
+- **The lobby** is the setup phase (§8.42) with `load`: slots, host's role, chat, leaving, `setup_ms` as they are. The
+  host's client sends its saves' summaries as the list (`MapSummary` with a `save`), as it sends maps. Its **selection
+  names the save and its key**; the server answers with its own summary in the list's place, sets difficulty, duration
+  and records, and seats the slots. A wrong key and no such save are one answer.
+- **Seats:** the original's two passes and the newcomer's rule; the flags among the colours a human may play that are
+  not lost; every other choice refused. (MCL-Q198 changes who gets what here, in one function.)
+- **Load** (`SetupLoad { without }`): the conditions of §8.44 but the upload's; `without` names the save's human colours
+  no slot holds, exactly, else `MissingPlayers { colours }` and nothing changes: so a player who left in that second is
+  never given away unseen. Then on the setup's thread: `Beginning` to all (534), the journal read up to the mark, a new
+  journal written: the old first line with the new number and tokens, the lines but the seats' (`Taken`, `Absent`,
+  `Back`, `Paused`, `Resumed`, `Watchable`), then **`Loaded {}`** (new, additive: every running timer afresh, as the
+  original's; each seat free), then a `HandOver` for each human's colour nobody holds and a `TakeOver` for each
+  computer's somebody holds (GAM-END-008, -009: the engine has both, the latter made for this). It is re-run as after a
+  restart, its hash at the mark compared, and all slots with a colour are seated in one step (§8.44). A slot without one:
+  `NoColour` (525). A failure: `SaveUnreadable`, the lobby goes on.
+- **A restart** finds an ordinary journal: a loaded game needs no code of its own there.
+- **Hidden information:** each seat gets its colour's snapshot, no more. The lobby shows what the original's shows to all: who was
+  human, who has lost, each colour's town and first hero as drawn (an opponent's Random ones too).
+
+#### A game nobody is in
+
+- The clock stands while no seat is held. After `[limits] whole_empty_ms` (2 minutes; new, battles keep
+  `empty_game_ms`) the game **stops**: automatic saves moved, journal kept, off the lobby, the tokens good for nothing
+  but the save. A short crash or restart of the server is bridged as today: it notes at each sweep that it runs (the time of
+  its `lock` file), and at a start after a longer absence every whole game stops at once. (Not the journal's last
+  write: a player may think for ten minutes without a line.)
+- `Pause`, `GamePauseAsked`, the resume by a join and `paused_game_ms` go for whole games (battles keep them). An old
+  journal's `Paused` and `Resumed` lines still read; one that ends paused is a stopped game.
+
+#### The wire
+
+One new version, the lead's to number (167 or later). Names *provisional*.
+
+| Message | From, to | Carries | Refused |
+|---|---|---|---|
+| `SaveGame` | a seat | `seq`, `name` | `SavesOff`, `BadName`, `TooManySaves`, not running |
+| `GameSaved` | to that seat alone, in no record | its `seq` (none: the automatic one), the save's id, the key (a named one's), `SaveSummary` | |
+| `DropSave` | anybody, in or out of a game | id, key | answered alike, there or not |
+| `OpenSetup.load`, `SetupView.save` | host; all slots | the mode; the save's humans, lost colours, players' names | `SavesOff` |
+| `SetupSelectSave` | host | the entry, the save, the key | `NoSuchSave`, `SaveUnreadable`, `NotSetupHost` |
+| `SetupLoad` | host | `seq`, `without` | `MissingPlayers`, §8.44's |
+| `GameJoined.names` | a seat | the players' names | |
+
+`SaveSummary`: the file's name, when made, the map's `MapSummary`, difficulty, duration, by colour human, lost, record
+and name. The same name saved again in a game replaces its mark. The last row also ends the known gap that a player who
+comes back reads "Red" for "Ann" (§8.58).
+
+#### The client
+
+- **Save:** System Options' Save, and the key S, which our map lacks in every mode, open the original's save screen
+  (E27 §45) in a server's game too; OK asks the server, the answer writes the file, then GENRLTXT 351; a refusal is a box in our words. The window does not wait (the
+  busy cursor until the answer). A file overwritten or deleted drops its save. `AUTOSAVE.GM<n>` is written at each
+  `GameSaved` without a `seq`. The files are private (0600), as `seats.toml`.
+- **The lists:** these files stand in the save screen's list and under TCP/IP; Load Game's Single and Hot Seat leave
+  them out, and TCP/IP leaves the local saves out (`MCL-STUB-97`, below).
+- **Load Game → Multiplayer → TCP/IP** (`CLT-STUB-6` narrowed by it): stage 2 as New Game's. **Host** opens the lobby on
+  the open server, the one found by Search included. **The list** shows the lobbies of both kinds under both menus, as
+  the original's; the client takes its screen's mode from the server.
+- **A running game that holds a seat of this machine** (a window closed while others play): its row is open **under Load
+  Game alone**, Join takes the seat as today; under New Game it is closed, as the original's begun session. That is
+  MCL-Q196 (b), which the user's words settle.
+- **The lobby:** §8.47's screen with E27 §42's load mode: title and caption of a load, the button Load, no arrows, the
+  difficulty and the duration's bar dimmed, Random Map dead, the chat. No save of this server: the original's notice.
+- **Load with somebody missing** (MCL-Q199 (b)): a question of our own to the host, Cancel the default: "Bob (Blue) is
+  not here. The computer will play Blue in this game. Load without him?"
+- **Gone:** `map.save.host`, `map.save.asked`, `map.gone.paused`, `Viewed::stops`, New Game's open begun row. New: the
+  words for a stopped game ("Nobody was left in this game. It is among your saved games: AUTOSAVE.") and the refusals'.
+- **Sounds:** none new: the lobby's are §8.47's, the buttons `button.wav`, the save screen's E27's.
+
+An evening: Ann saves on day 12 as "Friday", both play on to day 13, Bob goes to the main menu, then Ann. Next day Ann:
+Load Game, Multiplayer, TCP/IP, Host, "Friday"; Bob: Load Game (or New Game), the same way, Join. Ann presses Load: both
+see the bar, then day 12 as it was, its turn's time full.
+
+#### The parts
+
+Hours are builders' own by the clock of this milestone's tasks of the same kind (T7b1 1¾, T7b2a 1½, T7b2b 1¾, T10's four
+server items 2¾, T7c and T7d 5 each with the waiting for the two CPUs), tests and documents included.
+
+| Part | What | Files | Hours |
+|---|---|---|---|
+| **P1** server: save | the marks, keys, automatic saves, names and summary in the first line, bounds, the switch, the replay held back, backup, check | `h3-protocol`: `wire.rs`, `wire/setup.rs`, `session/game.rs`; `h3-server`: `saves.rs` (new), `whole.rs`, `whole/end.rs`, `whole/host.rs`, `journal/whole.rs`, `journal.rs`, `config.rs`, `backup.rs`, `check.rs`, `net.rs`, both example files, README | 2½ |
+| **P2** server: load | the lobby's load mode, `SetupLoad`, `Loaded`, the new journal | `h3-protocol`: `setup.rs`, `setup/load.rs` (new), `session/game.rs`; `h3-server`: `setup.rs`, `registry.rs`, `whole.rs`, `journal/whole.rs` | 2½ |
+| **P3** server: nobody there | the stop, the start's rule, the pause gone | `session/game.rs`, `whole.rs`, `registry.rs`, `fate.rs`, `config.rs` | 1 |
+| **P4** client: save | the save screen and S online, the files, the autosave, the words | `h3-map-client`: `remote/`, `play/leave.rs`, `leaving/view.rs`, `window.rs`, `dialogs.rs`; `h3-client`: `save.rs`, `save/kept.rs` (new), `in_play.rs`; `clients/text/` | 2½ |
+| **P5** client: load | stage 2 under Load Game, the lobby's load mode, the missing players' question, the rows | `h3-view`: `shell/multiplayer.rs`, `shell/scenario/network.rs`, `scenario/load.rs`; `h3-client`: `network.rs`, `network/setup.rs`, `shell.rs`; `h3-map-client`: `setup.rs`, `setup/ask.rs`, `setup/convert.rs`, `setup/headless.rs` | 3 |
+| **P6** together | `load.online.window.sh`: two windows save, play on, leave, load through the menus, play a turn; a third seat missing; the server restarted between; the kit; the security doc's lines (`shared/`) | `clients/map/games/`, docs | 1½ |
+
+**13 hours in all; two builders beside each other about 7 to 8 by the clock.** Order: P1's wire first (its first commit,
+both kinds of messages, so that the client can start), then server P1, P2, P3 and client P4, P5; P6 last. Merged as one:
+P3 alone would leave a stopped game with no way back. `cross-lane` server and client. MCL-Q198 (c) adds 1½ h to P2 and P5
+(each client proves its old seat by the token it kept).
+
+**A small first step, if a kit is wanted before all that (P0, 1½ to 2 h):** the exploit shut and the door moved, on
+today's pause. The server: a game nobody is in pauses at once, and a paused game goes on only when **every** human
+seat is back (`GameSession::join`), nobody's time counting before; the client: "waiting for Bob" with a Cancel in place of the loading screen, and the row
+under Load Game instead of New Game. The row stays; the server's rule and the wait are replaced by P2, P3 and P5, about
+an hour's work thrown away. Not recommended if P1 to P6 start at once.
+
+**Tests that must be there:** a save on another's turn and while two others fight; the state after the load equal to the
+hash at the mark; a game loaded twice, both playable; a restart in and after a loaded game; one player alone never moves
+a game on (each row of the table above); a wrong key and a missing save answered alike; a save outlives its game's end,
+its void and the upgrade's refusal; the replay withheld while a mark is left; the bounds; a computer's colour taken and
+a human's given; the old journals of format 1 to 3.
+
+**`MCL-STUB-97`** (P5 registers it with its marker): the original hosts *any* save, a single or hot-seat game's too, and
+loads a network save alone. Ours hosts network saves only: a local save would have to be sent and re-run by the server
+(it can: map, seed and commands), and its owner's machine knows every secret in it; a network save opened alone would
+need the server's state on the player's machine. The first half can be built after this (**P7**, about 3 h: an upload as
+a map's, judged by re-running); the second not without giving the secrets away.
+
+*Provisional:* names, bounds, file formats. *To look at in the kit `m8-net`* (the original by hand, four shots more):
+the load lobby of host and guest with the list and with the options shown, the missing colour's row, both maps after it.

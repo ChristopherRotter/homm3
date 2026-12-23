@@ -2377,3 +2377,17 @@ On the user's Windows 10 PC, a server and two windows; his notes and the program
   `map/games/town-afar.window.txt` in the window (50 of 50 frames exact, the headless loop's the same).
 - **Lifted:** `MCL-STUB-92`; **new:** `MCL-STUB-85`, `-86`, MCL-Q180. **Sounds:** none new.
 - **Left:** MCL-Q180 (what an ally's town serves); the ally's garrison hero (`MCL-STUB-86`, after M7's T9).
+
+### M8, the second look: a network game saved and loaded, read and designed (2026-12-23, docs only)
+
+- **The start:** the user's note on Save and New Game's list (the kit's second look), with Save's "ideally, save and
+  continue"; `map-client/e24-m8-look2-load`.
+- **Read:** the save (`game_save`, its header, the autosave), the load's slots, seats, start and first turn
+  (`scenario_slots_load`, `scenario_players_init`, `scenario_load_begin`, `game_load`), the guest's mode by the host's
+  1024; `docs/exe/map.toml`: 2 entries new, 10 corrected. No recording (Wine opens no session).
+- **Designed:** design-m8 §8.63: the server keeps the save as a mark in the game's journal, the saver's client its
+  key; play goes on; Load Game's TCP/IP with the lobby in its load mode; a game nobody is in stops; the exploit's ways
+  and what closes each; six parts, 13 hours; a first step of 2.
+- **New:** MCL-Q198, MCL-Q199; `MCL-STUB-97` named for its builder (no code yet). MCL-Q196's (b) follows from the
+  user's words. **Sounds:** none.
+- **Left:** everything to build; the original's load lobby by hand in the kit `m8-net`.
