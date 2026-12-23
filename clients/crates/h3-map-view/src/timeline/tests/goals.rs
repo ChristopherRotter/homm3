@@ -462,6 +462,7 @@ fn show_route_off_walks_at_once_and_keeps_the_rest_for_the_next_choice() {
         scroll_speed: 1,
         show_route: false,
         move_reminder: true,
+        effects: true,
     };
     start.host.as_mut().unwrap().options = vec![(0, options)];
     // A step that leaves points: the way goes on tomorrow for its dearer next one.
