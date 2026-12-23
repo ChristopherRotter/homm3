@@ -149,6 +149,60 @@ fn a_map_without_room_for_a_sea_is_meant_dry() {
     assert!(meant(i32::MIN, 1, 6_000) && !meant(i32::MAX, 2, 6_000));
 }
 
+// covers: RMG-AIM-012
+/// The sea leaves the smallest zone a player starts in 84 cells: of 1 296 cells a start of base 10
+/// beside another and a zone of 20 gets a sixth, 216, of 2 592 twice as many. A target under that stays
+/// as drawn, and the draws stay what they were.
+#[test]
+fn a_sea_leaves_the_starts_their_land() {
+    let start = |base: i32, ownership: i32| Zone {
+        base_size: base,
+        ..zone(1, ZoneKind::HumanStart, [0, 8], [0, 8], ownership)
+    };
+    let positions = [Some(0), Some(1), None, None, None, None, None, None];
+    let meant = |starts: [i32; 3], levels: i32, least: u16, target: u16, seed: u64| {
+        let [first, second, unused] = starts;
+        let mut zones = zones(20, 1);
+        zones.extend([start(first, 1), start(second, 2), start(unused, 3)]);
+        let map = PlacementInput {
+            positions: &positions,
+            ..map(&zones, levels, Water::Normal)
+        };
+        let o = Objectives {
+            sea_least: least,
+            sea: [target, SEA_TARGETS[1]],
+            ..objectives(10_000)
+        };
+        let mut stream = layouts(seed);
+        let one = o.meant(&map, &mut stream);
+        assert_eq!((one.sea_least, one.sea[1]), (one.sea[0], SEA_TARGETS[1]));
+        (one.sea[0], stream.next_u64())
+    };
+    let most = |starts: [i32; 3], levels: i32| meant(starts, levels, 10_000, 10_000, 1).0;
+    // The third start, of base 1, is no player's: it takes a six hundredth, no more.
+    assert_eq!(most([10, 10, 1], 1), 10_000 - 3_896);
+    assert_eq!(most([10, 10, 1], 2), 10_000 - 1_948);
+    // The smaller of the players' two, whichever it is.
+    assert_eq!(most([8, 10, 1], 1), most([10, 8, 1], 1));
+    assert!(most([8, 10, 1], 1) < most([10, 10, 1], 1));
+    // No room for any sea, for bases of any size.
+    assert_eq!(most([1, 10, 1], 1), 0);
+    assert_eq!(most([i32::MIN, i32::MAX, i32::MAX], 2), 0);
+    let mut held = 0;
+    for seed in 0..200 {
+        // A start of base 100 has room for any sea drawn here.
+        let (free, next) = meant([100, 100, 1], 1, 5_000, 7_000, seed);
+        assert!((5_000..=7_000).contains(&free));
+        let cap = most([10, 10, 1], 1);
+        assert_eq!(
+            meant([10, 10, 1], 1, 5_000, 7_000, seed),
+            (free.min(cap), next)
+        );
+        held += usize::from(free > cap);
+    }
+    assert!((60..120).contains(&held), "{held}");
+}
+
 // covers: RMG-ZON-010
 /// At the bare size step 2's own comparison refuses each of a zone's points, in whole cells; one
 /// cell more keeps one.

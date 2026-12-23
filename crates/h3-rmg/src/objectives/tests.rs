@@ -411,5 +411,5 @@ fn a_preset_is_resolved_for_the_maps_size() {
         ..resolved
     };
     assert_eq!(without, other);
-    assert_eq!(RMG_OBJECTIVE_VERSION, 3);
+    assert_eq!(RMG_OBJECTIVE_VERSION, 4);
 }

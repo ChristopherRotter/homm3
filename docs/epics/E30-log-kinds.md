@@ -398,13 +398,10 @@ instructions a map:
 
 **Open:**
 
-- **"Dragons" on L with one level refuses maps:** of 30 seeds with two players and normal water 10 end without
-  a start for a player at the first attempt, 3 after four; by `faithful` none do. Its starts get too little
-  ground beside a large sea: with the target set to 29, 35, 45, 50 and 58 % the first attempt fails for 0, 1,
-  5, 12 and 23 of 30. In the 1 524 cases of the draws above it is the only one refused after four attempts
-  (once). *(a)* leave it: another seed gives a map; *(b)* a target no larger than the template's starts leave
-  room for, which moves only maps with a sure sea; *(c)* a smaller sea on every attempt after one without a
-  start. Recommended: (b), as a task of its own.
+- **"Dragons" on L with one level refuses maps** (*answered: (b), below*): of 30 seeds with two players and
+  normal water 10 end without a start for a player at the first attempt, 3 after four; by `faithful` none do.
+  With the target set to 29, 35, 45, 50 and 58 % the first attempt fails for 0, 1, 5, 12 and 23 of 30. In the
+  1 524 cases of the draws above it is the only one refused after four attempts (once).
 - **Islands stay at 50 %** (decision 13), for the user at the checkpoint. The original's islands, level 0's
   share of water (`--water islands --original --draw 7`, 228 and 229 maps, all player counts):
 
@@ -416,6 +413,47 @@ instructions a map:
 
   By `strict-fixed` nine tenths of its maps have more than 50 %.
 - **`rmg/objective-xl`** is `faithful`'s and does not move.
+
+### No more sea than the starts leave room for (2026-12-23, for increment 6)
+
+A sea's target is held to what the players' starts leave room for: at it the smallest zone one of them starts
+in has **84 cells** (`most_sea` in `sea.rs`, RMG-AIM-012). The zones share out what the sea leaves by the
+squares of their base sizes (RMG-ZON-015), so the most is 1 − 84 × squares ÷ (cells × the start's square).
+Nothing more is drawn, and a target under it stays: every map changed below had a greater one.
+
+- **Why it fails:** beside a wide sea a small start becomes a shore two or three cells thin round it, with no
+  place for a town. "Dragons" on L, one level, a first attempt without a start, of 100 seeds a target: 9, 15,
+  18, 21, 35 and 43 at 38, 41, 44, 46, 48 and 50 %. "2SM4d" on S, one level: 0 at 35 %, 7 at 41 %.
+- **Which maps it touches:** of the 53 templates on every size that takes them, with every count of players and
+  computers, three, all by `strict-fixed`. By `faithful` none: a template with such small starts has
+  no room for a sea there. No other template's starts get under 84 cells.
+
+  | template | size, levels | the preset's range | the most now | targets held |
+  |---|---|---:|---:|---:|
+  | Dragons | L, 1 | 29 to 58 % | 47.9 % | 35 % |
+  | Dragons | M, 2 | 32 to 64 % | 41.4 % | 71 % |
+  | 2SM4d | S, 1 | 21 to 41 % | 35.2 % | 29 % |
+  | Gauntlet, one player and computers | M, 2 | 32 to 64 % | 60.9 % | 10 % |
+
+- **Before and after,** two players, up to four attempts (`h3 rmg generate --template n`), the same seeds:
+
+  | | seeds | refused | attempts a map | over the look's limit | mean look | cost without the sea |
+  |---|---:|---|---|---|---|---|
+  | Dragons L, 1: seeds 1 to 30 | 30 | 3 → **0** | 2.00 → 1.90 | 3 → 1 | 342 → 313 | 6.0 → 5.9 |
+  | Dragons L, 1: seeds 31 to 80 | 50 | 1 → **1** | 1.84 → 1.57 | 1 → 0 | 268 → 240 | 6.5 → 6.0 |
+  | Dragons M, 2 | 30 | 1 → **0** | 1.55 → 1.50 | 0 → 0 | 265 → 149 | 11.3 → 9.0 |
+  | 2SM4d S, 1 | 40 | 0 → 0 | 1.10 → 1.00 | 0 → 0 | 329 → 275 | 2.2 → 2.0 |
+  | Gauntlet M, 2, one player, two computers | 40 | 0 → 0 | 1.27 → 1.38 | 1 → 1 | 284 → 261 | 7.5 → 7.4 |
+
+  At the first attempt alone 10 → 7 of Dragons' seeds 1 to 30 are refused. So it is rarer, not gone: 4 → 1 of
+  80 after four attempts.
+- **84, not 80 or 88:** with 80 seed 23 stayed refused (1 of 30; 10 at the first attempt); from 85 on "4SM0d"
+  and "5SB0a" on S would be held too; "4SM0d" fails for none of 30 at the most it is asked for.
+- **`faithful`'s maps are the same bytes,** as are their reports: the 128 of the check above, and 48 by
+  `strict-fixed` (the original's, without water, with islands); 40 more by `strict-fixed` with normal water,
+  whose draws met neither template. Counted before the version below.
+- **`RMG_OBJECTIVE_VERSION` 4** (ADR-0032 point 8): by `strict-fixed` the same inputs can give another map.
+- **Tests:** `a_sea_leaves_the_starts_their_land`.
 
 ### For the user
 
