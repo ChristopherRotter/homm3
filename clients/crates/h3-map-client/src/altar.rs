@@ -39,6 +39,7 @@ use h3_map_view::hero::{Told, engine_worn};
 use h3_map_view::layout::AdventureLayout;
 use h3_map_view::levels::{self, Offer};
 use h3_map_view::scene::{Draw, Scene};
+use h3_map_view::spells;
 use h3_map_view::tables::ViewArt;
 use h3_protocol::map::game::{command_to_engine, events, observe, reject};
 use h3_protocol::wire::game::{
@@ -129,8 +130,9 @@ impl Laying<'_> {
                 (self.told(&Told::plain(text.clone()), Style::Popup)).map(Child::Held)
             }
             Opening::Artifact { artifact, spell } => {
+                let spell = spell.map(|s| spells::number(rules.core(), s));
                 let told =
-                    h3_map_view::hero::artifact_box(self.catalogue, u32::from(*artifact), *spell);
+                    h3_map_view::hero::artifact_box(self.catalogue, u32::from(*artifact), spell);
                 self.told(&told, Style::Popup).map(Child::Held)
             }
             Opening::Creature { creature, held } => {
@@ -162,6 +164,23 @@ impl Laying<'_> {
             // stub: MCL-STUB-115
             Opening::Book => None,
         }
+    }
+
+    /// The description `described` a right press holds over a creature type's dialog
+    /// (`crate::creature::popup`), its fonts decoded into `batch`.
+    ///
+    /// # Errors
+    /// A font in no archive, or one that does not decode.
+    pub fn popup(
+        &self,
+        batch: &mut Batch,
+        described: (String, Option<message::Picture>),
+    ) -> Result<MessageBox, String> {
+        let layout = &self.layout.message;
+        for name in [&layout.font, &layout.caption_font] {
+            crate::hero::load(batch, self.archives, name)?;
+        }
+        crate::creature::popup(batch, layout, described, (self.player, self.bugs))
     }
 
     /// The level-up `level` over the window, its hero's facts in `observation` (its name, class and
@@ -571,6 +590,11 @@ impl Run<'_> {
                 self.lines.push(format!("opened {opening:?}"));
                 let child = (self.laying).child(&opening, &self.begun.rules, &mut self.batch);
                 open.give(child);
+            }
+            Answer::Described(text, picture) => {
+                self.lines.push("described".into());
+                let popup = self.laying.popup(&mut self.batch, (text, picture))?;
+                open.describe(popup);
             }
             Answer::Sacrifice(command) => match self.apply(command) {
                 Ok(events) => {

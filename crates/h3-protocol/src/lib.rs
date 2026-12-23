@@ -710,7 +710,12 @@ pub mod wire;
 /// `ManageReject::NoTrade` and `NotActing`. GAM-HER-004: `wire::game::GameQuery::Held` answered by
 /// `GameAnswer::Held` (`wire::game::Held`), what the hero screens show while the player holds an
 /// artifact.
-pub const PROTOCOL_VERSION: u32 = 161;
+/// v162 (E24 M6 T9, the map client lane's sub-lane 1, `cross-lane` adventure and server;
+/// HER-ART-005): `wire::game::Held::lifts` (`wire::game::HeldLift`), the positions of the player's
+/// own other hero that take the held artifact once what they hold, which cannot go back to its
+/// place, has gone to a backpack's end: that backpack and its index, of the player's own heroes
+/// alone.
+pub const PROTOCOL_VERSION: u32 = 162;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

@@ -2246,6 +2246,11 @@ impl<'f, 's> Hosted<'f, 's> {
         };
         hire.step_at(self.screen.deadline());
         hire.input(&mut *self.s, given, now);
+        // A card's creature dialog run over it moves the frames' deadline (E24 M6 T9).
+        if hire.ran_creature() {
+            self.screen.creature_ran(at);
+            hire.step_at(self.screen.deadline());
+        }
         let lines = hire.report();
         let (changed, closed) = (hire.changed(), hire.closed().is_some());
         self.lines
@@ -3939,6 +3944,11 @@ impl<'f, 's> Hosted<'f, 's> {
         if let Event::Pointer(Some((x, y))) | Event::Click { at: (x, y), .. } = event {
             self.mouse = [x, y];
         }
+        // A box the right button holds is gone at the left button's press, which does nothing else
+        // (`popup_run_held` 0x602A40; E24 M6 T9, design-m6 §6.59).
+        if matches!(event, Event::Click { down: true, .. }) && self.holds_box() {
+            return Some(Input::RightRelease(self.mouse));
+        }
         // A window over the screen takes the button's press and release as they come (E24 M7 T3b:
         // the split dialog's bar is dragged); its edits take no typing here (*provisional*).
         let child = self.over.is_some() || self.level_up.is_some();
@@ -4077,6 +4087,18 @@ impl<'f, 's> Hosted<'f, 's> {
             Event::KeyUp(key) => key_of(key).map(Input::KeyUp),
             _ => None,
         }
+    }
+
+    /// Whether the right button holds a box over the screen: its own, the hall's popup, a bar's
+    /// creature dialog or quick view (as `town_screen::Kit::cursor` hides the mouse).
+    fn holds_box(&self) -> bool {
+        let screen = &self.screen;
+        screen.popup.as_ref().is_some_and(|p| p.held)
+            || screen.hall_held()
+            || matches!(
+                screen.window(),
+                Some(sequence::Window::Held | sequence::Window::Quick)
+            )
     }
 
     /// Whether the box over the screen is a question (E24 M7 T5d1: the spell book's offer).
@@ -4413,7 +4435,9 @@ impl Dialog for Hosted<'_, '_> {
     }
 
     fn cursor_frame(&self) -> Option<u32> {
-        self.hero.as_ref().and_then(HeroScreen::cursor_frame)
+        // A hire's: the default cursor's (E24 M6 T9).
+        let hire = self.hire.as_ref().map(Recruit::cursor);
+        (self.hero.as_ref()).map_or(hire, HeroScreen::cursor_frame)
     }
 
     fn hides_cursor(&self) -> bool {

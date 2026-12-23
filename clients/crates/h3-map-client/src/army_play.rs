@@ -21,8 +21,8 @@
 //!   its own (a creature's DEF) as it opens, before it is drawn.
 //! - **Input** (the window's, in the frame's coordinates): the pointer's moves (Shift as the
 //!   keys left it), the left button's press and release, the right button's (`Key::RightButton`),
-//!   Enter, Escape and Backspace as the original's scan codes, typed characters into the split
-//!   dialog's edit (the window's text input on while it shows).
+//!   Enter, Escape, Backspace and Split's D as the original's scan codes, typed characters into
+//!   the split dialog's edit (the window's text input on while it shows).
 //! - **The cursor** (`dialogs::host`'s arrow, the army dialog's `mouse_set_cursor(0, 1)`): the
 //!   default cursor's under the Dismiss's question (a message box), none under the held creature
 //!   dialog (*provisional*: as a held popup's), nor under a description held over the one that
@@ -338,17 +338,22 @@ impl<'s, 'a> Hosted<'s, 'a> {
             }
             Input::Event(Event::Key(Key::RightButton), _) => self.open.right_press(mouse, split),
             Input::Event(Event::KeyUp(Key::RightButton), _) => self.open.right_release(),
-            Input::Event(Event::Key(k @ (Key::Return | Key::Escape | Key::BackSpace)), _) => {
+            Input::Event(
+                Event::Key(k @ (Key::Return | Key::Escape | Key::BackSpace | Key::D)),
+                _,
+            ) => {
                 let (scan, by) = match k {
                     Key::Return => key(RETURN, "Return"),
                     Key::Escape => key(ESCAPE, "Escape"),
+                    Key::D => key(army::SPLIT_KEY, "D"),
                     _ => key(BACKSPACE, "BackSpace"),
                 };
                 self.open.key(scan, &by)
             }
-            Input::Event(Event::KeyUp(k @ (Key::Return | Key::Escape | Key::BackSpace)), _) => {
-                self.open.key_up(k.name())
-            }
+            Input::Event(
+                Event::KeyUp(k @ (Key::Return | Key::Escape | Key::BackSpace | Key::D)),
+                _,
+            ) => self.open.key_up(k.name()),
             Input::Typed(c) => self.open.typed(c),
             Input::Event(..) => Answer::Nothing,
         };

@@ -240,6 +240,7 @@ fn laid(
                 ..*h
             };
             screen.lit = held::lit(&read.takes, &own, &screen.positions);
+            held::lift(screen, &read.lifts);
             screen.refusal = read.refusal;
             screen.dropped = hero::dropped(run.sources, &screen.artifacts, h.artifact);
         }
@@ -268,9 +269,11 @@ fn after(
 ) -> Result<Vec<String>, String> {
     let held = held_of(open).filter(|_| !closed);
     let (off, held) = (held.map_or(0, |(off, _)| off), held.map(|(_, h)| h));
-    let view = match open.pending().filter(|_| !closed) {
-        Some(command) => run.view_after(command, off, held.as_ref())?,
-        None => run.view(off, held.as_ref())?,
+    let pending = if closed { Vec::new() } else { open.pending() };
+    let view = if pending.is_empty() {
+        run.view(off, held.as_ref())?
+    } else {
+        run.view_after(pending, off, held.as_ref())?
     };
     let mut lines = Vec::new();
     for (side, name) in ["left", "right"].into_iter().enumerate() {
@@ -447,7 +450,9 @@ impl Host<'_, '_> {
         if let Input::Hover(at)
         | Input::Click(at, _)
         | Input::RightPress(at)
-        | Input::RightClick(at) = input
+        | Input::RightClick(at)
+        | Input::Press(at)
+        | Input::Release(at) = input
         {
             self.point = at;
         }
@@ -495,6 +500,15 @@ impl Host<'_, '_> {
                     return Ok(());
                 }
                 open.right_release()
+            }
+            Input::Press(at) => {
+                open.moved(at, texts);
+                self.right = false;
+                open.press(at, (false, false), texts)
+            }
+            Input::Release(at) => {
+                open.moved(at, texts);
+                open.release()
             }
             Input::Type(c) => open.typed(c),
             Input::Wait(ms) => {
@@ -713,7 +727,7 @@ mod tests {
                 Options::parse(&args(&format!("s.toml --step up --out o.png {wrong}"))).is_err()
             );
         }
-        for wrong in ["press:1,2", "hover", "hover:1", "hover:x,2", "hover:1,y"] {
+        for wrong in ["tap:1,2", "hover", "hover:1", "hover:x,2", "hover:1,y"] {
             assert!(
                 Options::parse(&args(&format!(
                     "s.toml --step up --out o.png --input {wrong}"

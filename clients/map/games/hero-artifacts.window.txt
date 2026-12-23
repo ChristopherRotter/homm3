@@ -7,10 +7,10 @@
 # The Knight's screen from the hero list's slot: the necklace picked up from the backpack (the
 # cursor the necklace, the neck lit), dropped on the neck (SoD's question: the Admiral's Hat), its
 # No (the necklace worn), picked up and put back (no question: asked once per player), picked up
-# again and Enter (Exit: given back to the neck by the engine's move). The screen again: picked up
+# again and Enter (Exit: it stays on the neck, nothing sent since T9). The screen again: picked up
 # and put back, no question (the player's memory kept by the session). The Cleric's screen from
 # the kingdom's second row: its necklace dropped on the neck (no question: the same player and
-# combination), the Necklace of Swiftness then on the cursor; Enter gives it back to the backpack.
+# combination), the Necklace of Swiftness then on the cursor; Enter leaves it in the backpack.
 # Points at scale 1: the hero list's slot 0 (641, 228), the screen's box at (64, 7): the backpack's
 # first place (424, 386), the neck (530, 101), the question's No (440, 414), the kingdom's row k
 # (699, 110 + 54 k).
@@ -41,7 +41,7 @@ wait 0.5
 click 530 101
 wait 0.5
 shot remembered
-# picked up again, then Exit: given back to the neck
+# picked up again, then Exit: it stays on the neck
 click 530 101
 wait 0.5
 key Return
@@ -66,7 +66,7 @@ wait 0.5
 click 530 101
 wait 1
 shot swapped
-# Exit: the Necklace of Swiftness given back to the backpack
+# Exit: the Necklace of Swiftness stays in the backpack
 key Return
 wait 1.5
 shot given

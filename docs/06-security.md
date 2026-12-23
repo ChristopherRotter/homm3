@@ -377,7 +377,8 @@ gate checks that every change is told.
 - **Events:** `MarketOpened` and `UniversityOpened` name their place (a map object or a town);
   every change is an existing event (`ResourcePaid`, `ResourceGained`, `StackChanged`,
   `HeroChanged`, `BoatBuilt`, `DecisionClosed`), told to whom E08 tells it: `ResourceGained` to a
-  transfer's recipient alone, `BoatBuilt` by the fog's rules, `StackChanged` and `HeroChanged` to
+  transfer's recipient alone, with who sent it since E24 M6 T9 (`ResourceSent`, ADV-MKT-004: the
+  original's message names the sender), `BoatBuilt` by the fog's rules, `StackChanged` and `HeroChanged` to
   the owner and to the viewers who see the army or the hero. The fold gate covers each.
 
 ### The buildings for heroes and the map, the creature upgrade (E09 increment 7)
@@ -483,6 +484,11 @@ T87 to T91 implement it, each with its view tests.
   market window there would show them (its visitor at its own town or an ally's): the stock with its
   prices and that hero's own artifacts' sale prices; never to the owner for an ally's visitor, nor
   to anyone else. A query changes nothing and draws nothing.
+- **A held artifact is asked** (`GameQuery::Held { hero, place, onto }`, E24 M6 T9): what the hero
+  screens show with it off the player's own hero, of that hero, and where it goes on another own
+  hero or the open meeting's ally's; none for any other hero (every failure alike) and for a place
+  that holds nothing. It tells what the player's view and its commands' answers tell, changes
+  nothing and draws nothing: the artifact stays with its hero until a move is accepted.
 - **`Switch { town }`** is the owner's, checked as `Open` (the turn, no decision, `UnknownTown`,
   `NotOwner`); it teaches the town's visitor and garrison hero the guild's spells, each
   `HeroChanged` to the hero's owner, and visits no building.
@@ -512,14 +518,22 @@ checks that every change is told.
   (`ObjectKnown`, each ally told part by part). While a meeting with an ally's hero is open its
   visitor's owner sees that hero whole with its army (`MeetingPartSeen`) and, since E24 M6
   T4b3a (protocol v133), its facts as its owner has them (`GameFacts`), as the exchange screen's
-  other hero; the close ends the view of its details and facts. Not shared, each player's own: its treasury, the border gates' keys, its
+  other hero; the close ends the view of its details and facts. **In a network game's meeting of
+  two humans' heroes, a trade** (GAM-TEM-005; E24 M6 T9, protocol v161), the visited hero's owner
+  sees the visitor so too, each change of either hero as it is made, and which of the two acts,
+  until the trade closes; no third player learns of it. Not shared, each player's own: its treasury, the border gates' keys, its
   turn, its decisions, its days without a town, the Corpse's, the Lean To's, the Spring's and the
   University's visits.
 - **An ally's things are validated against the trusted actor:** at an ally's hero the meeting
   allows gifts only (the visitor's stack into an empty slot, its artifact into an empty place;
   nothing taken, but by the original computer's meeting, below; none of the ally's settings
   changed; each refusal typed, `AllyHero`, changing nothing, and none telling what an army the
-  player may not name holds); at an ally's town the trades are the visitor's (its treasury, its
+  player may not name holds); in a trade (GAM-TEM-005) only the one of its two players that acts is
+  taken (`NotActing`), by its seat, never by what a command says; the visited hero's owner, whose
+  turn it is not, only on the met hero's own stacks and artifacts and by the same rule of gifts
+  (any other command `NotYourTurn`), its commands numbered, journaled and counted against its
+  bound as a turn's; whether a game is a network game is the host's word before the first
+  command, never a client's; at an ally's town the trades are the visitor's (its treasury, its
   hero), building and recruiting the owner's alone; an ally's dwelling's hire dialog is read-only.
 - **The hand-over is the host's alone:** `SystemCommand::HandOver { player }` is a system command
   (ADR-0017 point 2), never a player's (`SystemOnly`); refused, changing nothing, after the end

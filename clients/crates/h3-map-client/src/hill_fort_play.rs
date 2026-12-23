@@ -19,7 +19,8 @@
 //!   [`Dialog::cursor_frame`]): the default cursor's under a box, none under a held window, the
 //!   creature dialog's own frame over it.
 //! - **A creature's dialog run modally** steps its creature (`crate::creature_steps`, E24 M6 T8);
-//!   one held stands. Its descriptions on a right press are not held (`MCL-STUB-126`).
+//!   one held stands. A right press over it holds the description of the item there, laid out here
+//!   (`crate::creature::popup`; E24 M6 T9, design §6.49), its creature standing meanwhile.
 //! - **The press sample**: the model's (`h3_map_view::hill_fort::Open::sounds`), taken after each
 //!   input and played by play as its own buttons' (`Dialog::sounds`).
 //! - **The original's three oddities** are not play's (the user, 2026-12-22: [`ODDITIES`]): an
@@ -222,6 +223,14 @@ impl<'s, 'a> Hosted<'s, 'a> {
                 Ok(())
             }
             Answer::Open(opening) => self.give(&opening),
+            Answer::Described(text, picture) => {
+                let message = &self.fixed.layout.message;
+                let profile = (self.fixed.player, self.fixed.bugs);
+                let popup = crate::creature::popup(&self.batch, message, (text, picture), profile)?;
+                self.open.describe(popup);
+                self.changed = true;
+                self.decode_shown()
+            }
             Answer::Command(command) => {
                 let GameCommand::Answer { answer: wire } = command else {
                     return Err(format!("not an answer: {command:?}"));
@@ -308,7 +317,10 @@ impl Dialog for Hosted<'_, '_> {
     }
 
     fn due(&self) -> Option<u64> {
-        self.steps.next()
+        self.steps.due_type(match self.open.child() {
+            Some(Child::Creature(modal)) => Some(modal),
+            _ => None,
+        })
     }
 
     fn changed(&self) -> bool {
@@ -335,7 +347,10 @@ impl Dialog for Hosted<'_, '_> {
     }
 
     fn hides_cursor(&self) -> bool {
-        self.open.child().is_some_and(Child::held)
+        match self.open.child() {
+            Some(Child::Creature(modal)) => modal.describes(),
+            child => child.is_some_and(Child::held),
+        }
     }
 
     fn cursor_frame(&self) -> Option<u32> {

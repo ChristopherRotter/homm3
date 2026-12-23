@@ -58,6 +58,8 @@ pub struct Stage {
     bag: Vec<ArtifactPlace>,
     altar: [Option<Taken>; PLACES],
     held: Option<Taken>,
+    /// The backpack's place the cursor's artifact was picked up from; none for any other.
+    picked: Option<usize>,
 }
 
 /// The artifact at `place` of `hero`.
@@ -92,6 +94,7 @@ impl Stage {
             bag,
             altar: [None; PLACES],
             held: None,
+            picked: None,
         }
     }
 
@@ -185,6 +188,7 @@ impl Stage {
             .and_then(|&q| self.worn.get_mut(q))
             .and_then(Option::take);
         self.held = place.map(|from| Taken { from, at: Some(p) });
+        self.picked = None;
     }
 
     /// The backpack's artifact `i` taken onto the empty cursor, the later ones moved up.
@@ -192,6 +196,7 @@ impl Stage {
         if i < self.bag.len() {
             let from = self.bag.remove(i);
             self.held = Some(Taken { from, at: None });
+            self.picked = Some(i);
         }
     }
 
@@ -242,6 +247,7 @@ impl Stage {
     pub fn exchange(&mut self, k: usize) {
         if let Some(place) = self.altar.get_mut(k) {
             core::mem::swap(place, &mut self.held);
+            self.picked = None;
         }
     }
 
@@ -298,6 +304,18 @@ impl Stage {
             self.bag.rotate_left(1);
         } else {
             self.bag.rotate_right(1);
+        }
+    }
+
+    /// The cursor's artifact, if it was picked up from the backpack, put back at its place there
+    /// (play's, before [`Self::give_back`]: the user, 2026-12-22, MCL-Q211's principle, nothing
+    /// changes before a drop; the original puts it at the backpack's end). One picked up off a
+    /// worn position goes back there by the give-back itself.
+    pub fn put_back(&mut self) {
+        if let Some(i) = self.picked.take()
+            && let Some(held) = self.held.take()
+        {
+            self.bag.insert(i.min(self.bag.len()), held.from);
         }
     }
 

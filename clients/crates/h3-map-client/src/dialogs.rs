@@ -48,6 +48,7 @@
 use std::collections::BTreeSet;
 
 use h3_map_view::ending::{Fact, Notice};
+use h3_map_view::finds::Gain;
 use h3_map_view::replay::{Change, Replay};
 use h3_map_view::sound::Cue;
 use h3_map_view::timeline::{ARTIFACT_CURSOR, CURSOR_TYPE, Cursor, DEFAULT_CURSOR};
@@ -364,6 +365,13 @@ pub trait Dialog {
         None
     }
 
+    /// What its last input changed of the visiting hero in the map's status window while it stays
+    /// open (E24 M6 T9, design-m6 §6.57: a hire's purchase), taken: shown at once under it. None
+    /// by default (a window's changes show at its close).
+    fn enlisted(&mut self) -> Option<Gain> {
+        None
+    }
+
     /// The music track it asks for since it was last asked (E24 M7 T3a: the town screen's
     /// faction's at each load), played as the map's `play_music` (`Cue::Music`). None by default.
     fn music(&mut self) -> Option<String> {
@@ -463,7 +471,9 @@ pub trait Dialogs {
 
 /// How a hosted dialog's run ended: how it closed (none: the unattended run's time spent), the
 /// window closed (play quits), the mouse's last point on the frame (none: off the window), the
-/// frames presented and the lines of the boxes told over it.
+/// frames presented, what it showed in the map's status window meanwhile, each at the map's
+/// millisecond ([`Dialog::enlisted`]; told the replay already, for the start kept), and the lines
+/// of the boxes told over it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Run {
     pub closed: Option<Closed>,
@@ -471,6 +481,7 @@ pub(crate) struct Run {
     pub pointer: Option<[i32; 2]>,
     pub frames: usize,
     pub told: Vec<String>,
+    pub enlisted: Vec<(u32, Gain)>,
 }
 
 /// What a pass's inputs did besides the dialog's own: the window closed, the arrow to draw
@@ -746,6 +757,7 @@ pub(crate) fn host(
         pointer: mouse,
         frames: 0,
         told: Vec::new(),
+        enlisted: Vec::new(),
     };
     let dialog = &mut Over::new(dialog);
     // The mouse's point the dialog's first input (E27 M5 T7, A3, B4).
@@ -811,6 +823,11 @@ pub(crate) fn host(
         if !pressed.is_empty() {
             sound(replay, clock.ms(win.ticks_ns()), pressed, &focus)?;
             focus.clear();
+        }
+        if let Some(gain) = dialog.enlisted() {
+            let at = clock.ms(win.ticks_ns());
+            replay.enlist(at, gain);
+            run.enlisted.push((at, gain));
         }
         if taken.quit {
             run.quit = true;

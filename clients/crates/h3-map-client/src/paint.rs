@@ -42,6 +42,7 @@ use h3_map_view::live::{
 use h3_map_view::minimap::Shown;
 use h3_map_view::notice::Notice;
 use h3_map_view::objects::{self, DrawLists, Shapes};
+use h3_map_view::popup::{self, Popup};
 use h3_map_view::scene::{self, Scene, TileIndex, ViewAt};
 use h3_map_view::sequence::{self, DEFAULT_HERO_SPEED, DEFAULT_SCROLL_SPEED, Sequence};
 use h3_map_view::situation::Situation;
@@ -57,7 +58,7 @@ use h3_map_view::timeline::{
 use h3_map_view::town::events::{self as town_events, EventTowns};
 use h3_map_view::town::fired::Fired;
 use h3_map_view::town::visit;
-use h3_map_view::{clock, engine, gained, scholar, shipyard, status, timeline, turn};
+use h3_map_view::{clock, engine, gained, panels, scholar, shipyard, status, timeline, turn};
 use h3_protocol::wire::game::{Decision, GameEvent, OfferKind};
 use h3_render::Bugs;
 use h3_render::screen::{Screen, Widening};
@@ -534,8 +535,21 @@ pub fn for_sequence<'a>(
         level_ups,
         // The spells cast on the map (E24 M4 T2d3): the recording's; since E24 M6 T5d1 their
         // boxes.
-        casts: painter.live.casts.clone(),
+        casts: if sequence.sound {
+            // A sound run's casts wait for their spells' sounds (E24 M6 T9, design-m6 §6.58).
+            let art = &assets.tables.map.cast;
+            let mut casts = painter.live.casts.clone();
+            for cast in &mut casts {
+                if let Some(name) = h3_map_view::casts::sound(art, cast.spell) {
+                    cast.sample = Some(sample_length(install, name)?);
+                }
+            }
+            casts
+        } else {
+            painter.live.casts.clone()
+        },
         cast_boxes: painter.cast_boxes()?,
+        popups: painter.popups(),
         cast_gates: painter.cast_gates()?,
         opening: Vec::new(),
         // The boats and the water (E24 M4 T2d2): the live part's, the map's.
@@ -1420,6 +1434,7 @@ fn played_start<'a>(
         level_ups: Vec::new(),
         casts: Vec::new(),
         cast_boxes: Vec::new(),
+        popups: Vec::new(),
         cast_gates: Vec::new(),
         opening: Vec::new(),
         boats: Boats::of(&painter.live),
@@ -1518,6 +1533,7 @@ pub fn for_situation<'a>(
         level_ups: Vec::new(),
         casts: Vec::new(),
         cast_boxes: Vec::new(),
+        popups: Vec::new(),
         cast_gates: Vec::new(),
         opening: Vec::new(),
         boats: Boats::of(&painter.live),
@@ -2124,8 +2140,8 @@ impl<'a> Painter<'a> {
             return Ok(());
         }
         // The told objects name the told templates by their numbers: the painter's must be those
-        // (the template `render::apply_live` adds for a random dwelling is a file's start's alone:
-        // a told one's is drawn by its `Drawn::own`).
+        // (the template `render::apply_live` adds for a random dwelling is a file's start's alone;
+        // a told one's lies in the told art, `ToldArt::resolve`).
         let held = self.art.templates.len();
         if art.templates.get(..held) != Some(&self.art.templates[..]) {
             return Err("the painter's templates are not the ones its view was told".to_owned());
@@ -3047,7 +3063,10 @@ impl<'a> Painter<'a> {
         let texts = &self.assets.tables.texts;
         let (viewer, days) = (self.live.viewer, i32::from(days));
         let told = match self.names.get(&viewer) {
-            Some(name) => finds::days_named(texts, (viewer, name), days),
+            Some(name) => {
+                let name = turn::seat_name(texts, viewer, Some(name));
+                finds::days_named(texts, (viewer, &name), days)
+            }
             None => finds::days_left(texts, viewer, days, self.assets.bugs == Bugs::Original),
         };
         self.told(&told)
@@ -3441,6 +3460,49 @@ impl<'a> Painter<'a> {
                     .and_then(h3_map_view::casts::CastBox::of_record)
                     .map(|shown| self.plain(&shown.text(&self.assets.tables.texts, &hero)))
                     .transpose()
+            })
+            .collect()
+    }
+
+    /// The live part's popups laid out (E24 M6 T9, design-m6 §6.58): each `[[popup]]` table's
+    /// monster's box or hero's quick view, where its press's tile puts it.
+    fn popups(&self) -> Vec<Popup> {
+        let assets = self.assets;
+        let (layout, texts) = (&assets.layout, &assets.tables.texts);
+        let art = &assets.tables.map.status;
+        let lay = |told: &popup::Told| {
+            let laid = match &told.facts {
+                popup::Facts::Monster(creature, count, glance) => popup::monster(
+                    (&layout.monster_quick_view, &layout.message),
+                    texts,
+                    (*creature, *count),
+                    glance.as_ref(),
+                    told.cell,
+                ),
+                popup::Facts::Hero(hero) => {
+                    let portrait = art.portraits.get(usize::from(hero.portrait))?;
+                    let name = match self.art.hero_names.get(&hero.status.hero) {
+                        Some(own) if hero.status.own_name => own.clone(),
+                        _ => texts.text(&status::hero_key(hero.status.hero), &Args::new()),
+                    };
+                    let shown = status::hero_quick_view(
+                        art,
+                        &hero.status,
+                        (portrait.as_str(), hero.mana, name),
+                        (hero.owner, hero.level),
+                        texts,
+                    );
+                    popup::hero(&layout.hero_quick_view, shown, told.cell)
+                }
+            };
+            Some(Arc::new(laid))
+        };
+        let popups = self.live.popups.iter();
+        popups
+            .map(|told| Popup {
+                asked: told.at,
+                at: told.at,
+                laid: lay(told),
             })
             .collect()
     }
@@ -4065,6 +4127,11 @@ impl<'a> Painter<'a> {
                     let said = Ask::Notice(notice).told(texts);
                     found.first = vec![(self.told(&said)?, Gain::default())];
                     found.town = (notice == Notice::Town).then_some(o);
+                }
+                // What Scholar taught before a record's meeting (E24 M6 T9, design-m6 §6.59).
+                Visited::Scholar(taught) => {
+                    let said = scholar::told(&taught, texts);
+                    found.first = vec![(self.pictured(&said)?, Gain::default())];
                 }
                 // A Den of Thieves' guild (E24 M7 T6b4, design-m7 §7.44; `visit_object`'s case
                 // 97): ADVEVENT 142's box (style 1, no picture), then the guild's window where the
@@ -5181,7 +5248,12 @@ impl<'a> Painter<'a> {
             None => self.view(before, buttons)?.clone(),
         };
         if let Some(from) = &dissolve.from {
-            screen.copy_rect(self.view(from, buttons)?, dissolve.rect);
+            let minimap = self.old_minimap(from, before);
+            let old = self.view(from, buttons)?;
+            screen.copy_rect(old, dissolve.rect);
+            if let Some(area) = minimap {
+                screen.copy_rect(old, area);
+            }
         }
         let after = Draw {
             dissolve: None,
@@ -5190,6 +5262,18 @@ impl<'a> Painter<'a> {
         let now = self.view(&after, buttons)?;
         screen.dissolve_rect(now, dissolve.rect, dissolve.step);
         Ok(screen)
+    }
+
+    /// The minimap's area (left, top, right, bottom) while a dissolve goes to the other level
+    /// (E24 M6 T9, design-m6 §6.59, recorded: `cast-portal-below`): the old level's until its end,
+    /// where the original draws the minimap again; the underground's button is the new level's.
+    fn old_minimap(&self, from: &Draw, before: &Draw) -> Option<[i64; 4]> {
+        let ([x, y], [w, h]) = (self.assets.layout.dialog.item(panels::id::MINIMAP))
+            .filter(|_| from.view.z != before.view.z)
+            .and_then(Item::area)?;
+        let [left, top] = self.assets.layout.dialog.place;
+        let (x, y) = (left.saturating_add(x), top.saturating_add(y));
+        Some([x, y, x.saturating_add(w), y.saturating_add(h)].map(i64::from))
     }
 
     /// [`Painter::dissolved`] composed afresh, with no frame kept.
@@ -5205,7 +5289,11 @@ impl<'a> Painter<'a> {
             None => self.composed(before, buttons)?,
         };
         if let Some(from) = &dissolve.from {
-            screen.copy_rect(&self.composed(from, buttons)?, dissolve.rect);
+            let old = self.composed(from, buttons)?;
+            screen.copy_rect(&old, dissolve.rect);
+            if let Some(area) = self.old_minimap(from, before) {
+                screen.copy_rect(&old, area);
+            }
         }
         let after = Draw {
             dissolve: None,

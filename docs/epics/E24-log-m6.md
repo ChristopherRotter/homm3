@@ -2482,6 +2482,138 @@ the time running out with a window open. His notes, the report and the records: 
   its code (0x596050 to 0x597150), and its press and release (`scrollbar_press` 0x596980,
   `scrollbar_release` 0x596AF0) call no `button_press`. Nothing to change.
 
+### M6 T9 (the windows) — the review list's windows made the original's, the user's answers built (2026-12-22)
+
+One of T9's four builders, beside the casts, the originals and the network: the list's items 1, 2, 4, 6, 17,
+18 (its second half), 23 and 26 and the answers MCL-Q201 to Q211. Design §6.57.
+
+- **Read** (`scripts/exe.py`): `creature_dialog_run` 0x5F47F0 (the shared deadline set anew), the hire's
+  cursor (0x550145) and its panel's draw (0x550CDE), Split's key (0x5CFF32), `swap_worn_click` 0x5AF7E3 to
+  0x5AF951, the rumour's leader (0x4CD263), a tavern hero's owner and his morale and luck (0x4E3B6F),
+  `hero_leave_game` 0x4D9EC0 whole, the army dialog's hover's OK case (0x5D07D6), each window's refusals.
+- **Built:** a card's creature dialog steps (4); a purchase that leaves the hire open shows in the map's
+  status window at once (26); D splits in the army dialog and at a garrison (6); a worn artifact goes onto
+  the other hero's combination by two of the engine's moves (17); a rumour's leader by his typed name, the
+  first letter upper-cased everywhere (23); an ally's Alliance read back for the morale's description (18). By
+  the user's answers, in play alone: a held artifact stays where it was picked up at every close (Q211 (b); item 1
+  as before T9: the original's, begun here, taken out again), the portrait's own text (Q201 (b)), the
+  meeting's frame, selection and line kept (Q209 (b), Q210 (b)).
+- **Was the original's already:** an offered hero's numbers on the Tavern's held screen (23), an ally's
+  creatures' morale (18), what the windows refuse (2: the list's own example is out of reach; 43 states given
+  1 000 random inputs each, no refusal).
+- **Recorded:** six new entries, each **exact in three runs** on the merged build: the army set's `split-key` (D as
+  Split's click) and `split-key-none` (disabled, no key), the meeting set's `lifted-lit`, `lifted-swap`,
+  `lifted-bag` and `lifted-closed` (item 17 on the new situation `meeting-swap`: the original's lit hand, the
+  Alliance on the cursor, dropped into the backpack, given at OK). Item 26 by one run not kept (design §6.57). The
+  sets whose windows changed drawn again without Wine, every entry the same: army, meeting, hero, altar, recruit,
+  tavern: the recordings' profile did not move.
+- **Played** in the window (`h3play.py`), each file's `expect` lines met, every frame read back exact, the same
+  made afresh and as the headless loop's: `factory` (new; 57 frames), `garrison-exchange` (Split by D; 47),
+  `meeting` (the Ranger's helm held at the OK, then on her screen; 70), `altar` (92), `hero-artifacts` (47),
+  `turn-ends` (175; the helmet still carried on day 4). All six again on the merged build: nothing amiss.
+- **Told:** `MCL-STUB-142` (17 with both backpacks full), `-143` (with MCL-Q285), `-144` (an ally's
+  alignments where no number tells the Alliance).
+- **Asked:** MCL-Q285 (a dismissed hero's unspent morale and luck in the tavern), MCL-Q286 (a swapped
+  artifact on the cursor at a close).
+- **Sounds:** none new (`exe.py sounds --check`: 156 sites covered); D presses with the button's sample
+  (`h3_ui::press`), as its click.
+- **Checks:** `ci-clients` green (fmt, clippy, the tests, deny, coverage 100 %) on 06ddc1dc58 (run
+  51147739494) and, with the closure's last merge, on 4691b1ef7e, the last commit of code (run 51164655039);
+  `h3-map-view`'s tests and `h3-map-client`'s 128 of play here with the original data; the harness's 119
+  Python tests; `exe.py check`, `cited` (0 not covered). Not run here: `drawn` in full, the scoped verify,
+  `check-lane` (the lead's, on T9's four branches joined).
+- **Left:** the two questions, the three stubs; held descriptions over a card's creature dialog
+  (`MCL-STUB-126`, built right after: below); over a server no artifact was held at all (`MCL-STUB-106`,
+  lifted by the network's part).
+
+### M6 T9, `MCL-STUB-126` — the descriptions over a creature type's dialog (2026-12-22)
+
+Added by the coordinator after the windows' items; branch `map-client/e24-m6-t9-126`. Design §6.49.
+
+- **Built:** a right press over the creature dialog the recruit dialog, the Hill Fort and the Altar run holds
+  the description of the item there. The popup's rules moved into the one dialog every host runs
+  (`h3_ui::stats::Modal`), `creature::Open`'s own copy gone; a town's hire has it with the recruit dialog.
+- **Found and mended:** the creature went on stepping under a description over the army dialog, the hero
+  screen and the meeting (since T8 gave it its clock); it stands now, as in the original.
+- **Recorded:** each twice and exact: `recruit` and `hill-fort` `creature-described`,
+  `creature-described-released`; `altar` `creature-described` (three shots); `hill-fort` `creature-enter` and
+  `university` `refused-enter` (below). Drawn again without Wine, every entry the same: recruit, hill-fort,
+  altar, university.
+- **Found by the recording and mended:** the Altar's last shot: closed by Enter, the original's status line
+  stays as it was before the dialog, ours named the item under the mouse. The Hill Fort and the University
+  did the same; a key's close writes no line now (§6.49).
+- **Played** (`h3play.py`): `factory` (the right button held on the attack), `garrison-exchange`, `altar`:
+  every `expect` met
+- **Tests:** `h3_ui`'s `a_held_description_takes_every_input_of_the_dialog`, the three models', play's
+  `a_description_is_held_over_every_window_s_creature_dialog` (six windows).
+- **Sounds:** none (the popup plays none).
+- **Checks:** `ci-clients` green on abbac06e86, the last commit of code (run 51191688452); the harness's 119
+  Python tests; `play::tests::hosted` here with the original data. Not run: `drawn` in full, the scoped verify
+  (the lead's).
+
+### M6 T9 (the spell book, the casts, the view of the world) (2026-12-22)
+
+The review list's entries 11 to 15 and 20, by the user's words of 17:51 and 18:40 (identical to the
+original, or a stub, or a question for a slip of its own); beside two other parts, on
+`map-client/e24-m6-t9-casts`. The design is design-m6 §6.58.
+
+- **Read:** `wait_for_sample` at its seven casts, `spell_book_proc`'s clips and `video_play_fullscreen`,
+  `hero_can_move` and `cheapest_step_from`, V in `adventure_key_down`, `tile_click_path`'s right branch,
+  `monster_popup` with its dialog, `hero_popup`, `popup_run_held` (all in `docs/exe/map.toml`).
+- **Built:** the casts' wait for their spell's sound, its end by the focus's loss (12); the page turns'
+  clips over the map's and the hero screen's book by the host's setting (11); V (20); the monsters' and the
+  heroes' popups of a right press on the map, with and without Visions (14), Disguise on an own hero's quick
+  view everywhere it shows; Scuttle Boat's pointer in play (15, MCL-Q290 (b)). Entry 13: a table, no
+  difference a player can meet.
+- **Recorded:** five casts with the sound on, ten book screens of the page turns, two sequences of the
+  popups, each twice and exact against ours in every frame. The sound runs showed three faults the
+  silent ones hide (§6.58) and one of the comparisons' cursor; the popups that a hero's stacks out of Visions'
+  reach take the short size words, not a monster's.
+- **Played** in the window, headless: `popup.window.txt` (new: the popups before and after Visions and
+  Disguise are cast, 12 of its report), `world.window.txt` with V (16), `book.window.txt` with the clips and
+  one stopped by Escape (9), `book-casts.window.txt` silent and with `--sound`, `book-targets.window.txt`
+  with `--sound` (the same final hash with the waits as without).
+- **Told:** the client lane (the battle's book's page turns). **Asked:** MCL-Q289 (does the user's Windows
+  wait for a spell's sound), MCL-Q291 (an own hero's Disguise shown to its owner).
+- **Stubbed:** `MCL-STUB-145` (whether a hero can still move after a jump: the engine and the wire),
+  `-146` (the other right presses), `-147` (Expert Disguise for its owner: the wire).
+- **The harness:** `frames` takes a right press's popup (`[[popup]]`), a hero's `disguise` and `visions`; the
+  look over the view one move at a time; `book` a running clip (`animated`, `wait:`); `h3play.py --sound`.
+- **Sounds:** the casts' rows (`timeline/sounding.rs`), the ocean's loop at the lift compared; no `missing`
+  row (`exe.py sounds --check`: 156 sites).
+- **Checks:** `ci-clients` green on c776b770d (run 51171994603: tests, clippy, 100 % coverage); `exe.py check` and `cited`, `test_h3map.py`, `test_h3play.py`.
+- **Left:** nothing of these entries but the three stubs and the two questions.
+
+### M6 T9 (originals) — what was never compared with the original (2026-12-22)
+
+The review list's items 3, 5, 8, 16, 22, 24, 27 and 28, each settled by a recording, by the code where none
+can show it (design-m6 §6.59).
+
+- **Read:** `mobilize_hero`'s call in `hero_leave_game`, `hero_loss_effect` and `hero_screen_show`'s end
+  again, `spells_sort`'s test, `random_dwellings_resolve`, `modal_loop`'s fade argument, `map_kind`'s
+  writers; `button_press` and `input_post_mouse_move`'s callers for the hint after a click (not found).
+- **Built, made the original's:** the Scholar's lists highest level first; a spell by the original's
+  number in every window (58 to 69 were one off in play: the book, scrolls, Shrines, visits, the Mage
+  Guild); every map on Shadow of Death's hero screen, meeting and Altar (`MCL-STUB-137` gone, the server
+  lane's request withdrawn); a dismissed hero lifted before it dissolves, the status bar empty meanwhile;
+  a random dwelling's one entrance; a record's Scholar's box and Shipyard dialog; the old level's minimap
+  while Town Portal's landing dissolves; the hero screen's hint after a press let go off its button; a
+  town screen's held boxes ending at the left press.
+- **Were the same:** no fade (ten kinds of window), a held box's end, the Tavern's film, a hire on the map,
+  the four elementals, bad morale's and luck's boxes, a Spell Scroll's, an anti-magic garrison, a
+  University visitor of eight skills, Town Portal with every town visited.
+- **Recorded,** each exact twice: 27 set entries (hero 14, meeting 5, Altar 2, hire 2, army 1, University 2,
+  Tavern 1) and six sequences (`game-scholar`, `game-scholar-many`, `cast-portal-below`,
+  `cast-portal-list-none`; `dismiss` and `tavern-hire`, whose windows only play hosts).
+- **Played:** `dismiss.window.txt` and `hire.window.txt` against their recordings: 0 pixels differing.
+- **Told:** nothing asked; what the map shows with another hero than the selected dismissed (the view
+  centres on the selected one) is the original's.
+- **Sounds:** none new.
+- **Checks:** `ci-clients` (the last commit's run in the report), `exe.py check`, `cited`, `sounds
+  --check`, the harness's Python tests. `drawn` in full and the scoped verify are the join's.
+- **Left:** Town Portal to an ally's town and Dimension Door from a boat not recorded; a random dwelling's
+  entrance and a record's Shipyard seen by tests alone.
+
 ### M6 T9 — the network meeting (2026-12-22, `cross-lane`: adventure, server, client; branch `map-client/e24-m6-t9-network`)
 
 The user's policy of 18:40 (faithful to the original but for its slips, security and exploits) on the
@@ -2514,3 +2646,23 @@ review list's items 10, 19 and 25 and MCL-Q214, with his consent to the engine's
 - **Checks:** GitHub on e97fff800 (`master` with #1799 in it): the core run 51169727481 (gates, coverage
   100 % on twelve crates, replays, bench) and the clients' 51169757128 all green; here the map client's
   360 unit tests with the installation. The last commit's runs are in the pull request.
+
+### M6 T9 (by hand) — nothing is left for the user to try in the original (2026-12-22, branch `map-client/e24-m6-t9-hand`)
+
+The user (23:12) wanted one test map for the hand experiments, of what cannot be settled any other way. Every
+lane's open questions, stubs, batches and review lists were searched for them: nothing is left for a map.
+
+- **Settled** with the game's own `MSS32.DLL` 5.0e run alone, without the harness's hooks, on devices that play in
+  real time (`clients/capture/mssprobe.c`; its README, "The sound library alone"): **MCL-Q289** (a), the original waits
+  for a cast's sound on Windows too; **MCL-Q78**, its music goes on at its place, as ours: `MCL-STUB-11` lifted, §5.33
+  and `music_stream_start` 0x59AB2F corrected. **MCL-Q89** (the hot seat's cover) is not
+  touched here: that call waits too, and the user decided on a setting (23:42), another agent's to build.
+- **An agent's, told in the inboxes:** batch 2i, BAT-Q58 and the unstaged candidates (battle); the kit `m8-net` under a
+  newer Wine first (the lane, M8); the results files of E31's traces b and c (ai); three recordings and a reading (the
+  epic's "The last task").
+- **The rule** in `TRAPS.md`: what goes to the user as "check it in the original" has been tried in the code, under
+  Wine and with the real DLL.
+- **All the user's tests of the original ran with the HD mod** (he confirmed it, 23:42: Windows 10 has no 16-bit
+  colour mode, so the bare game does not open in a window there): `TRAPS.md` says what follows.
+- **Not shown:** the whole game with the hooks off; what the HD mod does itself (its DLL is not staged).
+- **Sounds:** none new; no behaviour changed.

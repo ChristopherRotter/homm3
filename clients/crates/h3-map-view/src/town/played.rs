@@ -71,6 +71,7 @@ use crate::garrison::Picture;
 use crate::live::{KingdomTown, Stack, TownName, TownStatus};
 use crate::objects;
 use crate::picks::town_name;
+use crate::spells;
 use crate::status::{hero_key, listed_town, town_key};
 use crate::tables::ViewArt;
 
@@ -306,7 +307,14 @@ pub fn guild(
             faction: viewed.faction,
             viewer: colour,
             slots,
-            spells: viewed.shown.guild.to_vec(),
+            spells: (viewed.shown.guild.iter())
+                .map(|level| {
+                    level
+                        .iter()
+                        .map(|&s| spells::number(rules.core(), s))
+                        .collect()
+                })
+                .collect(),
             aurora: viewed.shown.aurora,
         },
         book,

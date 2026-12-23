@@ -13,6 +13,7 @@
 //!   release (a button's own loop, `def_button_message` 0x45641C, reads no network).
 
 use h3_map_view::ending::{Fact, Notice};
+use h3_map_view::finds::Gain;
 use h3_render::screen::Screen;
 use h3_sdl::{Event, Key};
 use h3_ui::message::{self, Key as BoxKey, MessageBox, Outcome};
@@ -219,6 +220,10 @@ impl Dialog for Over<'_> {
 
     fn cursor_frame(&self) -> Option<u32> {
         self.under.cursor_frame()
+    }
+
+    fn enlisted(&mut self) -> Option<Gain> {
+        self.under.enlisted()
     }
 
     fn music(&mut self) -> Option<String> {

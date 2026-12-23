@@ -61,6 +61,7 @@
 //! the guild's close (its status line's text then on the screen; the item last entered kept, the
 //! dialog's own +0x64/+0x68), a window that fails to open told, the dialog left as it was.
 
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use h3_formats::lod::LodArchive;
@@ -120,6 +121,11 @@ pub(crate) trait Answers: Reads {
     /// server's seat without it).
     // stub: MCL-STUB-134 (a server's seat without the map file reads no text of a map's rumour)
     fn map_rumours(&self) -> Vec<String>;
+    /// The players' own names by their colours, which a rumour of the leading player tells (E24 M6
+    /// T9; [`Session::names`]); none by default, the colours'.
+    fn player_names(&self) -> BTreeMap<u8, String> {
+        BTreeMap::new()
+    }
     /// The tavern's rumour asked: none while its answer has not come.
     ///
     /// # Errors
@@ -147,6 +153,10 @@ impl<S: Session + ?Sized> Answers for S {
                     .collect()
             },
         )
+    }
+
+    fn player_names(&self) -> BTreeMap<u8, String> {
+        self.names()
     }
 
     fn rumour_now(&mut self) -> Result<Option<Option<Rumour>>, String> {
@@ -310,7 +320,7 @@ impl<'a> Tavern<'a> {
             && (view.players.get(usize::from(view.adventure.viewer))).is_none_or(|p| p.human);
         let fixed = &self.fixed;
         let sources = sources(fixed, s);
-        let map = s.map_rumours();
+        let (map, names) = (s.map_rumours(), s.player_names());
         if let Some(&Rumour::Map { index }) = rumour
             && usize::from(index) >= map.len()
         {
@@ -319,7 +329,7 @@ impl<'a> Tavern<'a> {
                  file here (MCL-STUB-134)"
             ));
         }
-        let text = rumour.and_then(|r| tavern::rumour(&sources, &view, r, (&map, &[])));
+        let text = rumour.and_then(|r| tavern::rumour(&sources, &view, r, (&map, &names)));
         let portraits = &fixed.art.status.portraits;
         let (shown, texts) = tavern::of(
             &sources,
