@@ -5629,6 +5629,17 @@ In the second row each game's mean turn is 1.9 to 3.7 times shorter. The policie
   leads to (no dig on either, each tried once a week), one event alone, none, and the faithful player;
   two games side by side, one with the event, alike in listing, command, memory and stream until the
   hero stands on it with its day's points.
+- **Checked:** `h3-game` 1 266 lib tests, `h3-sim`'s `computer` 19 and env computers 6, `h3-cli`'s `ai` 28;
+  clippy on the workspace; fmt and the `check-*` steps; the seven touched files of `computer/` at 100 % of
+  lines by `h3-game`'s own lib tests. **Not checked:** the scoped verify, determinism, turn times.
+- **The effect.** T7c3's game (Twins, seed 32) goes another way since policy 33: version 41 is refused
+  nothing there. So Twins at seeds 100 to 119, all ten settings and both colours (400 games, `h3 ai duel`
+  with the shipped maps' seed set by hand), versions 41 and 42: **5 games with 53 refused digs before, none
+  after**. These five are the only games that end differently, none with another winner. One seed (119)
+  holds four of the five games and 52 of the 53 digs (up to 22 in a game), so the count is no rate.
+- **The measured games: none changed.** By state hash the same as version 41's: 720 of 720 duel games
+  (generated maps 0 to 299, the six shipped) and 1 600 of 1 600 of the fair sweep. Version 41's scores
+  (T7c8) stand for 42.
 
 ## T7f4 — the Thieves' Guild shows each player's kind, `TWN-STUB-18` lifted (2026-12-23, increment 7)
 
