@@ -282,8 +282,8 @@ of 148); none has a place cut off. The moves change none of them.
 
 | | ways round, of the planned | |
 |---|---:|---|
-| S islands, 2 players, template 27, seed 962588449 | 6 of 100 | forced: a way kept free joins two realms |
-| S islands, 2 players, template 17, seed 2061888320 (`fair`) | 67 of 152 | forced, two such ways on the redraws made |
+| S islands, 2 players, template 27, seed 962588449 | 6 of 100 | forced, a way of 4 cells |
+| S islands, 2 players, template 17, seed 2061888320 (`fair`) | 67 of 152 | forced, a way of 3 cells |
 | L2 normal, 5 players, template 7, seed 1942188967 | 75 of 2 810 | forced, three ways of 1, 22 and 39 cells |
 | M2 normal, 2 players, template 4, seed 1623037278 (`strict-fixed`) | 521 of 948 | **a fault of `hold`** |
 | XL normal, 8 players, template 36, seed 1041395906 | 4 of 7 248 | **a fault of `hold`** |
@@ -297,10 +297,50 @@ of 148); none has a place cut off. The moves change none of them.
   On M2 it leads to a subterranean gate (7383) whose other side comes out beside the ways behind the guard (2199, 2271), and there
   a Keymaster's Tent is reached past nobody: so 521 ways at once. On XL the sea is opened to an entrance (11809) that leads on ashore
   behind the guards.
+- The fair line tried in 6 made one more on the same 148 maps: XL2 normal, 2 players, template 42, seed 561947441, 200 of 1 178, by
+  way of a shipyard no start gets to by the plan. Ways that join two realms were kept on its redraws too, so which of the two kinds it is
+  was not settled.
 - **What would mend it, not built and not tried:** to ask of a cell opened also what the unreached entrances and teleporters beside it
   lead on to, up to the next cell some start gets to. It moves only maps on which such a way is kept. Two of 619 maps have the fault.
 
-## Still to do (T5d, the large part)
+### 6. One line a size, proposed
 
-On the fixed code: three to eight players; armies half and twice as strong; `sod:fair`'s moves; the ways round guards in all of
-them.
+Measured as whole lines on the same maps as 1 and 4. The work and tries stay the preset's. The presets are not changed: increment 6
+joins this with its own work.
+
+**The default,** at most twice the old cost. The price is reckoned from the parts' prices (three maps a size, all attempts counted), not
+measured for these lines:
+
+| | S | S2 | M | M2 | L | L2 | XL | XL2 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| redraws | 1 | 0 | 4 | 1 | 1 | 2 | 0 | 2 |
+| recounts | 50 | 50 | 50 | 50 | 30 | 50 | 30 | 50 |
+| moves | 200 | 100 | 300 | 300 | 300 | 300 | 300 | 300 |
+| times the old cost, about | 1.87 | 1.86 | 1.75 | 1.90 | 1.93 | 1.69 | 1.88 | 1.92 |
+| the four others, against the preset without moves | −0.99 ± 0.42 | +0.81 ± 0.82 | −1.91 ± 0.55 | −0.83 ± 0.29 | +0.43 ± 0.87 | −4.62 ± 1.35 | +1.21 ± 1.22 | −2.99 ± 1.20 |
+| the four others, against recounts for the moves | −0.25 | −0.35 | −0.44 | −0.86 | −1.50 | −0.61 | −1.63 | −0.23 |
+
+- **At the same price the line with moves beats the one with recounts in their place on every size,** by the four others −0.77 ± 0.19 in
+  all (half the armies −0.43 ± 0.21, twice −0.64 ± 0.20, the preset's −0.60 ± 0.15). Most single sizes are within the noise.
+- Against the preset as it is, without moves: −0.92 ± 0.30 by the four others, −1.07 ± 0.29 by the preset's armies. The gain comes from
+  M, L2 and XL2, where there was room for redraws. **S2, L and XL lose a redraw to get under twice the old cost;** each looks less fair
+  for it (none for certain).
+- **"No moves on S and S2" is no longer what the numbers say:** it rested on the preset's armies alone. By others it is a draw there.
+
+**`sod:fair`,** about six times. The line tried (redraws 12, 8, 20, 8, 9, 15, 7, 11; 50 recounts; 300 moves, none on S; 5.7 to 6.0 times the
+old by the same reckoning) **is no better than the preset as it is**: −0.01 ± 0.22 by the four others, +0.30 ± 0.12 by the preset's
+armies. More redraws on M and L2 won nothing sure, those on XL2 did (−3.56 ± 1.51 on 10 maps); one to three fewer on M2 and L
+look worse (+0.86 ± 0.53, +0.61 ± 0.70), but the preset is above six there. So what is proposed is the preset with three sizes moved, put together from the parts and not run as a whole:
+
+| | S | S2 | M | M2 | L | L2 | XL | XL2 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| redraws | 11 | 8 | 14 | 8 | 9 | 6 | 7 | 11 |
+| recounts | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 |
+| moves | 300 | 300 | 300 | 300 | 300 | 300 | 300 | 300 |
+| times the old cost, about | 5.8 | 6.2 | 4.4 | 5.9 | 6.2 | 3.1 | 5.8 | 5.9 |
+
+### Still open
+
+- The fault of `hold` in 5.
+- `strict-fixed` with normal water, once the seas by the rules are merged here.
+- The prices of the lines above by `benches/rmg/budget.sh`, when the work is fitted.
