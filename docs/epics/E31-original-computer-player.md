@@ -202,6 +202,8 @@ a pilot) a draw, half a point each.
   T7f waits for the user. `E31-log.md` T7f2.
 - **T7f3** (2026-12-22, AI-Q98): the fair player gives no dig its listing does not show (an event on the
   tile), and remembers the tile until the week turns (CPU-TRN-007). `E31-log.md` T7f3.
+- **T7f4** (2026-12-23, `cross-lane`): `TWN-STUB-18` lifted: the Thieves' Guild shows each player's kind
+  from level 3 (TWN-TAV-009); protocol v162. `E31-log.md` T7f4.
 
 ## Not in E31
 
