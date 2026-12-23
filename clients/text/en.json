@@ -24,7 +24,8 @@
     },
     "scenario": {
       "network": {
-        "server": "Server"
+        "server": "Server",
+        "unsaid": "A line of yours was not passed on: too many at once.  Type it again."
       }
     }
   }

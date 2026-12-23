@@ -2410,3 +2410,32 @@ Kit 4 (3c15fc09a: T10's state, protocol v163) on the user's Windows PC, the whol
   it was), `play/tests/graft.rs`' own case over the loopback.
 - **Asked and answered:** MCL-Q336 (the original's remote hero jumps and moves no view): the user's own design, the walks
   replayed at the own turn's start: "E24 M8 T11" in the queue. Ours kept until then. **Sounds:** none new.
+
+### M8, the second look: the chat's lines, the Music bar, a battle's opening, the loser's leave (2026-12-23)
+
+- **The start:** four findings of the user's hand test; `map-client/e24-m8-look2-client` on master (7d8785255),
+  merged with #1820 (protocol v166). `cross-lane` server (`[limits] lines_burst`) and client. No protocol change.
+- **Read** (`exe.py`): the system options' Music bar (0x5B33ED), `music_volume_apply`, `music_volume_tail`,
+  `ambient_sounds_at`, `play_music`'s and `play_sample`'s tests for 0; every user of `music_stream` 0x69FE78 and
+  every caller of `music_fade_out`; `battle_start`, `network_battle`, `covered_view_new_week`; `adventure_battle`'s
+  two ends, `network_map_message` 0x4821B7, `sim_apply_losses`.
+- **Built:**
+  - *The chat* (design-m8 §8.29): `h3-server`'s `net::Lines`, a burst of 10 before 3 a second; the client's queue
+    `h3_map_client::lines::Lines`, 8 at once and then two a second, through Begin and a lost connection; a
+    refused line told to its sender. In play a refusal had ended the seat's game.
+  - *The volumes* (§8.53): the Music bar moved no loop; what the user heard is in the terrains' songs.
+    `MCL-STUB-82` lifted (0 and back, as the original's).
+  - *A battle's opening* (§8.53): as the original's already, the map's track under the start tune (MCL-Q181);
+    found beside it: a hot seat's human whom a computer attacked fought without music, mended (`Player::lend`).
+  - *The loser's leave* (§8.54): the timeline had it for every loser and every machine, a late window left it
+    out: `Replay::dissolving`, the clock's stands, the report's `a dissolve shown in … steps`.
+- **Tests:** `h3-server`'s `tests/setup.rs`, `net.rs`; `h3-map-client`'s `lines.rs`, `remote/tests`, `setup` tests,
+  `audio.rs` (SDL's dummy device), `play/tests/loser.rs`; `h3-map-view`'s `sound/tests.rs`,
+  `timeline/tests/options.rs`, `finds.rs`; `h3-view`'s and `h3-map-view`'s chat tests; `h3-battle-client`'s
+  `audio.rs`.
+- **Checks:** GitHub on the branch: `clients.yml` (51427621240) and `ci.yml` (51421712408: gates, coverage,
+  replays, bench), again on the last merge (the pull request names them). On the installation: `h3-map-client`'s
+  own tests whole (419). Over a local server `duel.online.window.sh`: the dissolve's 8 steps in both windows, 425
+  and 778 frames exact, the headless loop's the same. A surrender filmed in the debug build before and after.
+- **New:** `MCL-STUB-88`, MCL-Q181. **Sounds:** none new; 0x599650's row built.
+- **Left:** MCL-Q181's answer; `MCL-STUB-88`; what the user's own computer shows of the loser's leave.

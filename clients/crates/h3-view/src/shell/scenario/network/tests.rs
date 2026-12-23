@@ -46,6 +46,7 @@ pub(crate) fn chat_texts(bugs: Bugs) -> ChatTexts {
         left: format!("<S>{NAMED} left"),
         new_host: format!("<S>{NAMED} hosts"),
         now_host: String::from("<S>You host"),
+        unsaid: String::from("<S>Unsaid"),
         ping_word: String::from("ping"),
         server: String::from("Server"),
         ping: format!("ping={SAID}ms"),
@@ -524,6 +525,7 @@ fn another_game_s_screen_takes_nothing_of_a_network_game_s() {
     assert_eq!(s.not_taken(Vec::new()), Did::default());
     assert_eq!(s.said("Ann", "x"), Did::default());
     assert_eq!(s.pinged(1), Did::default());
+    assert_eq!(s.unsaid(), Did::default());
     assert!(s.take_asks().is_empty() && s.take_sounds().is_empty());
     assert!(!s.tick(5) && s.chat_lines().is_empty());
     s.offered(Heroes::default());

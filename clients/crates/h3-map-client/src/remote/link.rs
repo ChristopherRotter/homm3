@@ -19,7 +19,6 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::time::Duration;
 
 use h3_battle_client::net::Connection;
-use h3_contracts::PlayerId;
 use h3_protocol::wire::{ClientMessage, GoodbyeReason, Refusal, ServerMessage};
 
 use super::{Ask, Dial, Fetched, Joined, KEPT, Redial, Remote, Sent, fetch, open};
@@ -174,6 +173,8 @@ pub enum News {
     Lost(String),
     /// The seat re-joined: the dial's lines, then what it missed and how long it was away.
     Back(Vec<String>),
+    /// A chat line of the seat's the server refused, and why (E24 M8, the second look).
+    Unsaid(Refusal),
 }
 
 impl News {
@@ -183,6 +184,7 @@ impl News {
         match self {
             Self::Lost(why) => vec![format!("the connection was lost: {why}")],
             Self::Back(lines) => lines,
+            Self::Unsaid(why) => vec![format!("a chat line refused: {why:?}")],
         }
     }
 }
@@ -298,7 +300,13 @@ impl Remote {
             due: now + pause,
             dial: None,
         });
-        self.pace.borrow_mut().clear();
+        // The chat's lines that did not go are said once the seat is back; the rest is asked again.
+        let unsent = self.pace.borrow_mut().clear().into_iter();
+        let said = unsent.filter_map(|message| match message {
+            ClientMessage::Say { to, text } => Some((to, text)),
+            _ => None,
+        });
+        self.lines.borrow_mut().again(said.collect());
         self.ping.set(None);
     }
 
@@ -496,9 +504,7 @@ impl Remote {
         if let Some(day) = self.begun.get() {
             self.put(ClientMessage::TurnBegun { day })?;
         }
-        for (to, text) in self.unsaid.take() {
-            self.put(ClientMessage::Say { to, text })?;
-        }
+        self.flush();
         Ok(())
     }
 
@@ -575,12 +581,6 @@ impl Remote {
     pub fn unattended(&self) {
         self.in_place.set(UNATTENDED);
         self.give_up.set(Some(UNATTENDED));
-    }
-
-    /// A chat line `text` for `to` kept until the seat is back.
-    pub(super) fn keep_line(&self, to: Option<PlayerId>, text: &str) {
-        let line = (to.map(PlayerId::raw), text.to_owned());
-        self.unsaid.borrow_mut().push(line);
     }
 }
 

@@ -180,9 +180,14 @@ fn what_it_cannot_play() {
     // Running ahead for the next change meets it too.
     r.restart();
     assert_eq!(r.after(0, 100), Err((5, Unplayable::OverView([300, 300]))));
-    // So does asking whether the map stands idle.
+    // So do asking whether the map stands idle and for a dissolve's step.
     r.restart();
     assert_eq!(r.settled(10), Err((5, Unplayable::OverView([300, 300]))));
+    r.restart();
+    assert_eq!(
+        r.dissolving(0, 10),
+        Err((5, Unplayable::OverView([300, 300])))
+    );
 }
 
 /// A sequence's actions given as a window gives the player's (E24 M2 T4b): each at its

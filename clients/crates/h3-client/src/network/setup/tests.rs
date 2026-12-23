@@ -113,6 +113,7 @@ fn texts() -> Texts {
             left: line(" left"),
             new_host: line(" hosts"),
             now_host: "you host".to_owned(),
+            unsaid: "unsaid".to_owned(),
             ping_word: "ping".to_owned(),
             server: "Server".to_owned(),
             ping: format!("{SAID} ms"),
@@ -382,7 +383,7 @@ fn a_guest_hears_the_setup_the_list_the_lines_and_the_end() {
     );
     let refused = |request, reason| Event::Refused { request, reason };
     for event in [
-        refused(Some(Request::Say), Refusal::BadLine),
+        refused(Some(Request::Say), Refusal::TooManyLines),
         refused(Some(Request::Begin), Refusal::NoSelection),
         refused(None, Refusal::BadChoice),
     ] {

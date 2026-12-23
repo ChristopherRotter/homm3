@@ -6218,6 +6218,7 @@ impl Loop {
             .iter()
             .filter_map(|&id| self.standing_hero(id))
             .collect();
+        // stub: MCL-STUB-88
         for &index in lost.iter().chain(&gone) {
             self.gone_hero(index);
         }

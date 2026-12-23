@@ -305,11 +305,11 @@ epic   = "E16"
 # where  = "clients/crates/h3-client/src/network/begin.rs::Launch::pass"
 # reason = "At a network game's start (E24 M8 T7e, design-m8 sections 8.48 and 8.52) the loading screen stands alone: the corner's transfer window (ProgressBar, clip 63, at (622, 403) with GENRLTXT 99 or 100 and the percentage; progress_step 0x5574B0) is not drawn over it, by the user's call of his first hand test; our reading of network_game_send 0x4CAFD0 and network_game_receive 0x4CBD40 has it there. The hand kit m8-net's shots net-17 to net-19 settle it; its drawing was taken out in one commit, which a revert brings back. Besides, a guest's bar stands still until its first view of the game (GameSnapshot) is there: the snapshot comes in one message whose size nothing tells before, where the original's transfer runs with the save's blocks. Needs the server to tell the snapshot's bytes (a field of GameJoined, a protocol version) and h3-battle-client's connection to count the bytes read (net::Connection, beside sent). The host's bar counts the pieces the socket took (Connection::sent), so a small file fills its part at once: a true share needs the server's word on the pieces read, with the same protocol version"
 
-# MCL-STUB-82, a comment for the same reason; its marker `// stub: MCL-STUB-82` is in the code.
+# MCL-STUB-88, a comment for the same reason; its marker `// stub: MCL-STUB-88` is in the code.
 # [[stub]]
-# id     = "MCL-STUB-82"
-# where  = "clients/crates/h3-map-client/src/audio.rs::Player::set_volumes"
-# reason = "A volume setting of 0 and its way back up on the map (E24 M8's second hand test, design-m8 section 8.53). The original at 0 asks for nothing (play_music 0x59ACED, play_sample 0x59A24B, ambient_sounds_at 0x41844D), fades the track playing out and stops the samples; raised again the bar asks for the track it silenced (music_volume_tail 0x5994B0), without one for the terrain's, and the ambient loops come back with the next selection or step. Built: silent at 0 as the original; meanwhile the music's model and the loops go on unheard, so raised again the track and the loops of now are heard at once. The battle's window does the same since E17. Closed by a task of the map client lane's queue (E24 M8 T10)."
+# id     = "MCL-STUB-88"
+# where  = "clients/crates/h3-map-view/src/timeline.rs::Loop::changed"
+# reason = "A computer's hero beaten by another computer's in sight on this machine (single player, hot seat; E24 M8's second look, design-m8 section 8.54): the original dissolves him as any beaten hero (sim_apply_losses 0x4248C5, battle_aftermath 0x4AC930: the view on him, killfade.82M, eight steps of 65 ms), the client takes him off the map at once at the walk's end (End::lost). A network game's waiting machine does so in the original too. To build with the computers' pickups beside them (MCL-Q46 (a), the epic's last task), which need the same view and dissolve"
 # epic   = "E24"
 
 # MCL-STUB-83, a comment for the same reason; its marker `// stub: MCL-STUB-83` is in the code.

@@ -737,6 +737,16 @@ impl Scenario {
         Did::CHANGED
     }
 
+    /// The server refused a line of this player's, whose own chat shows it as said (E24 M8, the
+    /// second look; the original's machines pass every line on): so told.
+    pub fn unsaid(&mut self) -> Did {
+        let (Some(network), Some(texts)) = (self.network.as_deref_mut(), &self.texts.chat) else {
+            return Did::default();
+        };
+        network.tell(texts.unsaid.clone(), ChatSound::System);
+        Did::CHANGED
+    }
+
     /// The ping's answer after `ms` (`scenario_ping_received` 0x589510: a player's line of the
     /// machine that answered; here the server did, so under a word for it: MCL-Q131 (b)).
     pub fn pinged(&mut self, ms: u32) -> Did {

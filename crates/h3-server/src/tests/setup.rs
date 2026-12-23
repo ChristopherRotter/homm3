@@ -337,12 +337,40 @@ async fn a_game_in_setup_counts_in_the_limits_and_ends_at_its_time_or_a_drain() 
     running.shutdown().await;
 }
 
+/// E24 M8, the second look: what a person types in quick succession is passed on whole and in
+/// order (the user's nine numbers, each a line, of which the guest never had two).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn nine_lines_in_quick_succession_all_arrive_in_order() {
+    let running = start(&with_rules(fast())).await.unwrap();
+    let (mut ann, game) = opened(&running, "Nine").await;
+    let mut bob = greeted(&running).await;
+    bob.join_setup(game, "Bob").await.unwrap();
+    assert_eq!(state(&mut bob).await.0, SetupCause::Joined { slot: 1 });
+    bob.recv().await.unwrap();
+    for k in 1..=9 {
+        let text = k.to_string();
+        ann.send(&ClientMessage::Say { to: None, text })
+            .await
+            .unwrap();
+    }
+    let mut heard = Vec::new();
+    while heard.last().is_none_or(|last| last != "9") {
+        match bob.recv().await {
+            Some(ServerMessage::Said { text, .. }) => heard.push(text),
+            other => panic!("{other:?} after {heard:?}"),
+        }
+    }
+    assert_eq!(heard, ["1", "2", "3", "4", "5", "6", "7", "8", "9"]);
+    running.shutdown().await;
+}
+
 /// E24 M8 T9 (R5-5): a connection's chat is bounded, in setup as in a game: a line past its bound
 /// goes nowhere, its sender told, and the connection stays.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_connections_lines_are_bounded() {
     let limits = Limits {
         lines_per_second: 2,
+        lines_burst: 4,
         ..fast()
     };
     let running = start(&with_rules(limits)).await.unwrap();
@@ -369,8 +397,8 @@ async fn a_connections_lines_are_bounded() {
             other => panic!("{other:?}"),
         }
     }
-    // Two in the first second, two more in each the burst lasted.
-    assert!((burst - 10..=burst - 2).contains(&refused), "{refused}");
+    // Four at once, two more in each second they lasted.
+    assert!((burst - 12..=burst - 4).contains(&refused), "{refused}");
     tokio::time::sleep(Duration::from_millis(1_100)).await;
     bob.send(&line(String::from("Quiet now."))).await.unwrap();
     let mut heard = 0;

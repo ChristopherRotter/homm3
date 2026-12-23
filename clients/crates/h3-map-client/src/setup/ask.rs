@@ -4,7 +4,8 @@
 //!
 //! - **The pace** ([`EVERY`], [`BURST`]): a server closes a connection past its messages a second
 //!   (20 by default), so the link sends a few at once, then ten a second. A list of maps goes
-//!   behind the other requests, but a selection waits for the piece with its map.
+//!   behind the other requests, but a selection waits for the piece with its map. The chat's lines
+//!   have a pace of their own ([`crate::lines`]) and hold back nothing else.
 //! - **The answers:** the server answers in order, an accepted request by the whole state (told
 //!   every slot when it changed, else the sender alone), a refused one by its reason to the sender
 //!   alone. Another slot's change tells a state too, so a state answers the first request sent
@@ -20,6 +21,7 @@ use std::time::Duration;
 use h3_protocol::wire::setup::{SLOTS, SetupChoice, SetupLook, SetupView};
 use h3_protocol::wire::{ClientMessage, Refusal};
 
+use crate::lines::Lines;
 use crate::remote::Sent;
 
 /// The time between two messages once the burst is spent (*provisional*: ten a second, half a
@@ -197,6 +199,8 @@ pub(super) struct Outbox {
     waiting: VecDeque<Asked>,
     /// The host's list after its first piece, behind them.
     list: VecDeque<Asked>,
+    /// The chat's lines, each before them as soon as the server takes it.
+    lines: Lines,
     /// The entries of the host's list sent so far.
     listed: usize,
     /// Those sent and not answered, in order.
@@ -212,6 +216,7 @@ impl Outbox {
         Self {
             waiting: VecDeque::new(),
             list: VecDeque::new(),
+            lines: Lines::new(),
             listed: 0,
             sent: VecDeque::new(),
             last: Sent::now(),
@@ -223,6 +228,7 @@ impl Outbox {
     pub fn clear(&mut self) {
         self.waiting.clear();
         self.list.clear();
+        self.lines.clear();
         self.listed = 0;
         self.sent.clear();
     }
@@ -241,7 +247,18 @@ impl Outbox {
 
     /// Whether anything waits to go.
     pub fn waits(&self) -> bool {
-        !self.waiting.is_empty() || !self.list.is_empty()
+        !self.waiting.is_empty() || !self.list.is_empty() || self.lines.waits()
+    }
+
+    /// A chat line `text` to every other slot.
+    pub fn say(&mut self, text: String) {
+        self.lines.say((None, text));
+    }
+
+    /// The chat's lines waiting and their pace, for the seat the connection goes on as: none is
+    /// lost at Begin.
+    pub fn take_lines(&mut self) -> Lines {
+        std::mem::replace(&mut self.lines, Lines::new())
     }
 
     /// The requests about the setup not answered yet, in the order the server takes them (E24 M8
@@ -303,6 +320,12 @@ impl Outbox {
         let now = Sent::now();
         if self.next > now + EVERY * (BURST - 1) {
             return None;
+        }
+        if let Some((to, text)) = self.lines.go(now) {
+            self.next = self.next.max(now) + EVERY;
+            let message = ClientMessage::Say { to, text };
+            (self.sent).push_back(Asked::new(Request::Say, message.clone()));
+            return Some(message);
         }
         let ready = match self.waiting.front().map(|a| a.request) {
             // Its entry's piece first, unless none comes any more (refused then).
