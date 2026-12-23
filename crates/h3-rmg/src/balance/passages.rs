@@ -123,9 +123,9 @@ impl<'a> Passages<'a> {
         self.land.round(cell)
     }
 
-    /// Whether a teleporter or a Border Guard on the cell `cell` stops who steps onto it.
-    pub(crate) fn stops(&self, cell: usize) -> bool {
-        self.land.stops(cell)
+    /// Whether a Border Guard stands on the cell `cell`.
+    pub(crate) fn barred(&self, cell: usize) -> bool {
+        self.land.barred(cell)
     }
 
     /// The cells a hero comes to otherwise than by a step, past none of the guards that hold them,

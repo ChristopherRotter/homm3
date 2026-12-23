@@ -477,15 +477,9 @@ impl<'a> Land<'a> {
         false
     }
 
-    /// Whether the door on the cell `at` stops who steps onto it: a teleporter carries him away, a
-    /// Border Guard asks for its tent.
-    pub(super) fn stops(&self, at: usize) -> bool {
-        self.ways[at].ground & GATED != 0
-            && match self.doors.get(&at) {
-                Some(Door::Jump(to)) => !to.is_empty(),
-                Some(Door::Guard(_)) => true,
-                _ => false,
-            }
+    /// Whether a Border Guard stands on the cell `at`, who asks for its tent.
+    pub(super) fn barred(&self, at: usize) -> bool {
+        matches!(self.doors.get(&at), Some(Door::Guard(_)))
     }
 
     /// Whether a teleporter on the cell `at` carries who steps onto it away.

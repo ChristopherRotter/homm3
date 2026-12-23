@@ -215,9 +215,8 @@ fn way(
                     door = Some(way);
                 }
             }
-            // A teleporter on the way is a place of its own and so is a Border Guard's tent: what
-            // lies behind is reached once they are.
-            if stands[i] || open.stops(i) {
+            // What lies behind a Border Guard is reached once his tent is, a place of its own.
+            if stands[i] || open.barred(i) {
                 continue;
             }
         }
