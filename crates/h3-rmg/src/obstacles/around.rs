@@ -261,7 +261,7 @@ type Windows = [u64; POSITIONS];
 #[derive(Debug)]
 pub(super) struct Around {
     /// Per level and row its [`LINES`], 6 empty rows above and below each level.
-    lines: Vec<[Line; LINES]>,
+    pub(super) lines: Vec<[Line; LINES]>,
     /// The objects on the cells around that are blocked or rock, by their index among those placed.
     near: Vec<u32>,
     /// Their rows, [`Values::width`] − 1 for none.
@@ -348,6 +348,19 @@ impl Around {
         if (land == rock || cell.tile_data & FREE == 0) && !cells.objects_of(i).is_empty() {
             set(TAKEN);
         }
+    }
+
+    /// [`Around::note`] for the cell of index `i` in the map's order, off which an object or a mark
+    /// may have gone.
+    pub(super) fn again(&mut self, cells: &Cells, i: usize) {
+        let (width, height, _) = cells.size();
+        let i = i as i32;
+        let [x, y, z] = [i % width, i / width % height, i / (width * height)];
+        let k = (width + 7 - x) as usize;
+        for line in &mut self.lines[(z * (height + 12) + y + MIDDLE[1]) as usize] {
+            line[k / 64] &= !(1 << (k % 64));
+        }
+        self.note(cells, [x, y, z]);
     }
 
     /// The object `o`'s bit; none when there are too many.

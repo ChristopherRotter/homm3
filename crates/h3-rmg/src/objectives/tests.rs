@@ -27,6 +27,7 @@ fn plain() -> Objectives {
         tries: 4,
         attempts: 1,
         passages_hold: false,
+        moves: 0,
         fairness: Fairness::default(),
         look: None,
     }
@@ -57,6 +58,7 @@ fn a_configuration_no_search_could_work_with_is_refused() {
         tries: MAX_TRIES,
         attempts: MAX_ATTEMPTS,
         passages_hold: false,
+        moves: MAX_MOVES,
         fairness: Fairness {
             weights: [MAX_WEIGHT.into(); 7],
             bounds: [Some(10_000); 7],
@@ -171,6 +173,11 @@ fn a_configuration_no_search_could_work_with_is_refused() {
             Objectives { tries: 17, ..ok },
             SettingsError::Tries(17),
             "17 tries: 1 to 16",
+        ),
+        (
+            Objectives { moves: 4_001, ..ok },
+            SettingsError::Moves(4_001),
+            "4001 moves: at most 4000",
         ),
         (
             Objectives {
@@ -293,6 +300,7 @@ fn a_preset_is_resolved_for_the_maps_size() {
         tries: 5,
         attempts: 6,
         passages_hold: false,
+        moves: [[10, 20], [30, 40], [50, 60], [70, 80]],
         fairness: Fairness {
             horizon: 9,
             ..Fairness::default()
@@ -319,6 +327,7 @@ fn a_preset_is_resolved_for_the_maps_size() {
         tries: 5,
         attempts: 6,
         passages_hold: false,
+        moves: 40,
         fairness: Fairness {
             horizon: 9,
             apart: 2,

@@ -9,6 +9,7 @@ look = 2500
 gate_room = 30
 passages_hold = false
 work = { small = [1000, 2000], medium = [3000, 4000], large = [5000, 6000], extra_large = [7000, 8000] }
+moves = { small = [10, 20], medium = [30, 40], large = [50, 60], extra_large = [70, 80] }
 
 [preset.sea]
 islands = 4500
@@ -41,6 +42,7 @@ attempts = 1
 gate_room = 0
 passages_hold = true
 work = { small = [0, 0], medium = [0, 0], large = [0, 0], extra_large = [0, 0] }
+moves = { small = [0, 0], medium = [0, 0], large = [0, 0], extra_large = [0, 0] }
 
 [preset.sea]
 islands = 10000

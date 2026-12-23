@@ -27,6 +27,11 @@
 //! large = [13_000_000, 35_000_000]
 //! extra_large = [55_000_000, 60_000_000]
 //!
+//! [preset.moves]                          # the search's over the finished map's obstacles, each
+//! made small = [300, 300]                      # near a guard and kept if the balance is fairer
+//! for it, on medium = [300, 300]                     # one level and on two, 0 to 4 000 large =
+//! [300, 300] extra_large = [300, 300]
+//!
 //! [preset.objectives]                     # by name (h3_rmg::LayoutObjective); one not named: off
 //! teleports = { weight = 4 }              # 0 to 1 000, one at least above 0
 //! size = { weight = 2, bound = 3000 }     # the greatest score accepted, in ten-thousandths
@@ -90,6 +95,7 @@ struct PresetDto {
     sea: SeaDto,
     gate_room: u16,
     passages_hold: bool,
+    moves: SizesDto<[u16; 2]>,
     work: SizesDto<[u64; 2]>,
     objectives: BTreeMap<String, ObjectiveDto>,
     balance: BalanceDto,
@@ -223,6 +229,7 @@ fn preset(manifest: &PackManifest, p: PresetDto) -> Result<Preset, RmgPackError>
         tries: p.tries,
         attempts: p.attempts,
         passages_hold: p.passages_hold,
+        moves: p.moves.all(),
         fairness,
         apart,
         look: p.look,

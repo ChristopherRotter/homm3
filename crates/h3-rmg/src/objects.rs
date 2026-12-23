@@ -12,6 +12,7 @@
 //! An object template's masks use [`ObjectTemplate`]'s bits: bit `k` is the cell `k % 8` columns
 //! left of and `k / 8` rows above the anchor, the original's bit 47 − `k`.
 
+use alloc::collections::BTreeSet;
 use alloc::vec::Vec;
 
 use crate::cells::{Cells, ENTRANCE, FREE, KEPT, OBSTACLES};
@@ -584,6 +585,32 @@ impl Objects {
             self.fail(fault);
         }
         cells.renumber(index as u32);
+    }
+
+    /// Forgets the last placed object, off the map already.
+    pub(crate) fn drop_last(&mut self) {
+        if let Some(o) = self.placed.pop() {
+            self.count_by_type[o.class as usize] -= 1;
+            self.prototypes[o.prototype].used -= 1;
+        }
+    }
+
+    /// Forgets the placed objects `gone`, off the map already: per object placed before its index
+    /// now, that of a forgotten one the next that stays'.
+    pub(crate) fn forget(&mut self, gone: &BTreeSet<usize>) -> Vec<u32> {
+        let mut now = Vec::with_capacity(self.placed.len());
+        let mut stay = Vec::with_capacity(self.placed.len());
+        for (index, o) in core::mem::take(&mut self.placed).into_iter().enumerate() {
+            now.push(stay.len() as u32);
+            if gone.contains(&index) {
+                self.count_by_type[o.class as usize] -= 1;
+                self.prototypes[o.prototype].used -= 1;
+            } else {
+                stay.push(o);
+            }
+        }
+        self.placed = stay;
+        now
     }
 
     /// `rmg_prototype_outline` 0x532C80 on `prototype`: its outline ([`outline`]), computed while

@@ -6,7 +6,7 @@ use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
 
-mod crossings;
+pub(crate) mod crossings;
 pub(crate) mod floods;
 mod model;
 
@@ -18,7 +18,7 @@ use crate::guards::{GuardCreature, Monster};
 use crate::mines::Mined;
 use crate::objects::Objects;
 use crate::objects::tests::{line, settings};
-use crate::part::{ObjectGenerator, ObjectGeneratorTables};
+use crate::part::{ObjectGenerator, ObjectGeneratorTables, ObjectTemplate};
 use crate::plan::Connected;
 use crate::settings::MapFormat;
 use crate::teams::{Colours, Teams};
@@ -54,6 +54,34 @@ const LINES: [(u32, u32); 20] = [
 
 /// An obstacle, which has no entrance.
 const TREES: (u32, u32) = (155, 0);
+
+/// Obstacles of more than a cell, by their width and height, and a river's end: none is ever put,
+/// but step 13 may grow the first three.
+const LARGE: [(u32, u32, [u8; 2]); 4] = [
+    (155, 1, [2, 1]),
+    (155, 2, [2, 2]),
+    (155, 3, [3, 2]),
+    (143, 0, [1, 1]),
+];
+
+/// The templates of the objects here: an entrance is what the anchor's action bit names; 1 × 1, but
+/// for the large obstacles.
+pub(crate) fn lines() -> Vec<ObjectTemplate> {
+    let small = LINES.iter().map(|&(class, subclass)| {
+        let mut l = line(class, subclass);
+        l.actions = u64::from((class, subclass) != TREES);
+        l
+    });
+    let large = LARGE.iter().map(|&(class, subclass, [width, height])| {
+        let mut l = line(class, subclass);
+        (l.width, l.height) = (width, height);
+        let body = (0..height).flat_map(|r| (0..width).map(move |c| 8 * r + c));
+        l.passability |= 1;
+        body.for_each(|k| l.passability &= !(1 << k));
+        l
+    });
+    small.chain(large).collect()
+}
 
 /// A map drawn in letters, a string per row, one level after the other, its objects placed on it.
 pub(crate) struct World {
@@ -99,18 +127,9 @@ impl World {
         classes[22].not_entered = true;
         classes[22].from_above = true;
         classes[111].from_above = true;
-        // An entrance is what the anchor's action bit names; 1 × 1.
-        let lines: Vec<_> = LINES
-            .iter()
-            .map(|&(class, subclass)| {
-                let mut l = line(class, subclass);
-                l.actions = u64::from((class, subclass) != TREES);
-                l
-            })
-            .collect();
         Self {
             cells,
-            objects: Objects::new(&lines, &classes, MapFormat::SoD, 1),
+            objects: Objects::new(&lines(), &classes, MapFormat::SoD, 1),
             guards: Vec::new(),
         }
     }

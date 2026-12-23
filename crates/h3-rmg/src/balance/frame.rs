@@ -53,7 +53,7 @@ impl TravelFrame {
     }
 
     /// Each guard's object and when it is beaten at `pace`.
-    pub(super) fn beaten(&self, pace: &Pace) -> impl Iterator<Item = (usize, u32)> {
+    pub(crate) fn beaten(&self, pace: &Pace) -> impl Iterator<Item = (usize, u32)> {
         (self.guards.iter()).map(|&(object, strength)| (object, pace.beaten(strength)))
     }
 

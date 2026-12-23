@@ -1,16 +1,18 @@
 //! E30 increment 5: what the obstacles' two steps do to the objective generator's maps
-//! (`docs/epics/E30-log-thicket.md`): the passages that hold (RMG-AIM-060). Port-only, the SoD format, the
-//! packs' whole template table.
+//! (`docs/epics/E30-log-thicket.md`): the passages that hold (RMG-AIM-060) and the search over the
+//! finished map's obstacles (RMG-AIM-061; `moved` 300 moves, `further` 1 000). Port-only, the SoD
+//! format, the packs' whole template table.
 //!
 //! ```text
-//! cargo run --release -p h3-pack-rmg --example thicket -- --rows FILE [--sets original,plain,hold]
+//! cargo run --release -p h3-pack-rmg --example thicket -- --rows FILE [--sets original,plain,hold,moved]
 //!     [--draw 0] [--seeds 1] [--players 2] [--every 60] [--from 0] [--threads 2]
 //! cargo run --release -p h3-pack-rmg --example thicket -- --read FILE[,FILE…] [--by size|water|players]
 //! ```
 //!
-//! `--rows` makes the maps of every case (`cases`) by each of the sets and adds a line for each to FILE as
-//! it is done; the same command again makes only what is missing. `--draw` takes other seeds of the same
-//! cases: 0 the surveys' own. `--read` prints the tables, of the cases every set made.
+//! `--rows` makes the maps of every case (`cases`) by each of the sets and adds a line for each to
+//! FILE as it is done; the same command again makes only what is missing. `--draw` takes other
+//! seeds of the same cases: 0 the surveys' own. `--read` prints the tables, of the cases every set
+//! made.
 // An adapter's tool: threads, reported numbers in floating point, never fed back.
 #![allow(clippy::disallowed_types, clippy::disallowed_methods)]
 
@@ -53,7 +55,7 @@ fn args() -> Result<Args, String> {
     let mut out = Args {
         rows: None,
         read: Vec::new(),
-        sets: list("original,plain,hold"),
+        sets: list("original,plain,hold,moved"),
         by: "size".to_owned(),
         draw: 0,
         seeds: 1,
@@ -89,17 +91,20 @@ fn args() -> Result<Args, String> {
     Ok(out)
 }
 
-/// Changes the default preset's values as `set` names it: `plain` is the generator without increment 5.
+/// Changes the default preset's values as `set` names it: `plain` is the generator without
+/// increment 5.
 fn change(o: &mut Objectives, set: &str) -> Result<(), String> {
     match set {
-        "plain" => o.passages_hold = false,
-        "hold" => o.passages_hold = true,
+        "plain" => (o.passages_hold, o.moves) = (false, 0),
+        "hold" => (o.passages_hold, o.moves) = (true, 0),
+        "moved" => (o.passages_hold, o.moves) = (true, 300),
+        "further" => (o.passages_hold, o.moves) = (true, 1_000),
         _ => return Err(format!("no set `{set}`")),
     }
     Ok(())
 }
 
-/// Each attempt's plan as step 10 leaves it.
+/// Each attempt's plan as step 12 leaves it.
 #[derive(Default)]
 struct Plan(Vec<Vec<Option<PlanMark>>>);
 
@@ -111,7 +116,7 @@ impl Trace for Plan {
     }
 
     fn step_end(&mut self, step: u8, state: StepState<'_>) {
-        if step == 10 {
+        if step == 12 {
             // The original's has no attempts.
             if self.0.is_empty() {
                 self.0.push(Vec::new());
@@ -122,8 +127,8 @@ impl Trace for Plan {
     }
 }
 
-/// What a row says of a map besides its case: the kept attempt, the players without a start, the total,
-/// the scores, the look, the ways, the cells walled and kept.
+/// What a row says of a map besides its case: the kept attempt, the players without a start, the
+/// total, the scores, the look, the ways, the cells walled and kept, what the search did.
 fn row(part: &RmgRuleset, map: &GeneratedMap, plan: &Plan) -> String {
     let fairness = Fairness::default();
     let measure = match map.finished.as_ref().and_then(|r| r.balance.as_ref()) {
@@ -143,7 +148,18 @@ fn row(part: &RmgRuleset, map: &GeneratedMap, plan: &Plan) -> String {
     ];
     out.extend(measure.scores);
     out.extend([look, ways.planned, ways.round, ways.cut, ways.chance]);
-    out.extend([walled, kept]);
+    let sought = map
+        .thicket
+        .as_ref()
+        .and_then(|t| t.sought)
+        .unwrap_or_default();
+    out.extend([
+        walled,
+        kept,
+        sought.taken.into(),
+        sought.opened,
+        sought.closed,
+    ]);
     let out: Vec<String> = out.iter().map(u32::to_string).collect();
     out.join("\t")
 }
@@ -249,11 +265,11 @@ type Rows = BTreeMap<String, BTreeMap<String, Vec<f64>>>;
 fn table(first: &str, sets: &[String], rows: &Rows, group: impl Fn(&str) -> Option<String>) {
     let names = BalanceObjective::ALL.map(BalanceObjective::name);
     println!(
-        "\n| {first} | set | maps | total | against {} | {} | look, median | above 1,000 | maps with a way round | ways round | cut | walled | kept |",
+        "\n| {first} | set | maps | total | against {} | {} | look, median | above 1,000 | maps with a way round | ways round | cut | walled | kept | moves | opened | closed |",
         sets[0],
         names.join(" | ")
     );
-    println!("|---|---|{}", "---:|".repeat(10 + AIMS));
+    println!("|---|---|{}", "---:|".repeat(13 + AIMS));
     let mut groups: BTreeMap<String, Vec<&BTreeMap<String, Vec<f64>>>> = BTreeMap::new();
     for (key, of) in rows {
         // Every player asked for has a start on all of them.
@@ -264,7 +280,10 @@ fn table(first: &str, sets: &[String], rows: &Rows, group: impl Fn(&str) -> Opti
     }
     for (name, of) in &groups {
         for set in sets {
-            let column = |k: usize| of.iter().map(|r| r[set][k]).collect::<Vec<f64>>();
+            // A row made before the search has no columns of it.
+            let at = |r: &BTreeMap<String, Vec<f64>>, k: usize| r[set].get(k).copied();
+            let column =
+                |k: usize| (of.iter().map(|r| at(r, k).unwrap_or(0.0))).collect::<Vec<f64>>();
             let hundredth = |k: usize| column(k).iter().map(|v| v / 100.0).collect::<Vec<_>>();
             let apart: Vec<f64> = (of.iter())
                 .map(|r| (r[set][2] - r[&sets[0]][2]) / 100.0)
@@ -288,7 +307,7 @@ fn table(first: &str, sets: &[String], rows: &Rows, group: impl Fn(&str) -> Opti
                 format!("{:.2} %", mean(&each.collect::<Vec<_>>()))
             };
             println!(
-                "| {name} | {set} | {} | {:.2} | {} | {} | {:.0} | {} | {} | {} | {} | {:.1} | {:.2} |",
+                "| {name} | {set} | {} | {:.2} | {} | {} | {:.0} | {} | {} | {} | {} | {:.1} | {:.2} | {:.1} | {:.1} | {:.1} |",
                 of.len(),
                 mean(&hundredth(2)),
                 shown(&apart),
@@ -300,6 +319,9 @@ fn table(first: &str, sets: &[String], rows: &Rows, group: impl Fn(&str) -> Opti
                 part(3),
                 mean(&column(look + 5)),
                 mean(&column(look + 6)),
+                mean(&column(look + 7)),
+                mean(&column(look + 8)),
+                mean(&column(look + 9)),
             );
         }
     }

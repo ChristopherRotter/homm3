@@ -2977,3 +2977,17 @@ numeric  = "integer"
   kind       = "design"
   ref        = "E30 increment 5 (T5b), the user's decision of 2026-12-22 (E30 decision 24) that the guards between zones hold; the record: docs/epics/E30-log-thicket.md"
   confidence = "high"
+
+[[rule]]
+id       = "RMG-AIM-061"
+title    = "The search over the obstacles"
+context  = "rmg"
+status   = "implemented"
+summary  = "On the finished map an objective run keeps, up to a configured number of moves (0 to 4000) shifts obstacles near guards so that the strategic balance (RMG-AIM-020 to -028) is fairer, with draws of its own; none is made once the balance is perfect. Six moves in ten are made at a monster on one of the plan's ways: they mean the cells two steps from it; half of the others mean one cell within three steps of a guard heroes wait for, half any cell. Of ten moves four take away the obstacles that close the cells meant, four put obstacles on those that are open, two take away what stands in the field around and let it grow again; what an obstacle taken away leaves is filled anew by step 13's rules, where the plan asks for an obstacle always. Only cells the plan leaves to chance are opened or closed, none on water or rock and none with a road or a river; river deltas and obstacles a river touches stay. So the passages that hold (RMG-AIM-060) still do. A move stays only if the sum of what the seven scores are above their bounds, then the total, falls, and every start still gets to every place it got to; else the map is as it was. If the map is in the end farther beyond the look's limit than before the search, all of it is taken back. The original has no such step."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 increment 5 (T5c), the user's decision of 2026-12-22 (E30 decision 24) for a search over the obstacles near guards; the record: docs/epics/E30-log-thicket.md"
+  confidence = "high"

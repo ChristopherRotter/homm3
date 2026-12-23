@@ -142,8 +142,8 @@ pub use objective::{
     sea_target,
 };
 pub use objectives::{
-    AIMS, COST_WHOLE, Generator, LayoutReport, MAX_GATE_ROOM, MAX_TRIES, MAX_WEIGHT, MAX_WORK,
-    MissedBound, Objectives, Preset, RMG_OBJECTIVE_VERSION,
+    AIMS, COST_WHOLE, Generator, LayoutReport, MAX_GATE_ROOM, MAX_MOVES, MAX_TRIES, MAX_WEIGHT,
+    MAX_WORK, MissedBound, Objectives, Preset, RMG_OBJECTIVE_VERSION,
 };
 pub use objects::{
     ARTIFACT_IDS, NO_ENTRANCE, Object, ObjectFault, Objects, PlaceZone, Prototype,
@@ -196,7 +196,7 @@ pub use strokes::{SITE_ROAD_RIVER_PICTURE, StrokeFault};
 pub use teams::{Colours, SITE_TEAM, Teams};
 pub use template::{Fit, KeptConnection, KeptTemplate, PositionError, kept_templates, positions};
 pub use terrain::{SITE_COAST_JITTER, TerrainFault};
-pub use thicket::{Thicket, Ways};
+pub use thicket::{Sought, Thicket, Ways};
 pub use towns::{
     Placed, SITE_TOWN_CENTRAL_CELL, SITE_TOWN_FAR_CELL, SITE_TOWN_TYPE_ANY, SITE_TOWN_TYPE_ZONE,
     Town, TownCounts,

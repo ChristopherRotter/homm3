@@ -10,7 +10,7 @@ use crate::objectives::AIMS;
 use crate::partition::PartitionFault;
 use crate::settings::{MapSize, Settings};
 
-fn objectives(attempts: u8) -> Objectives {
+pub(crate) fn objectives(attempts: u8) -> Objectives {
     Objectives {
         template: None,
         weights: [1; AIMS],
@@ -23,6 +23,7 @@ fn objectives(attempts: u8) -> Objectives {
         tries: 1,
         attempts,
         passages_hold: false,
+        moves: 0,
         fairness: Fairness::default(),
         look: None,
     }

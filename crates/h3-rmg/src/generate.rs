@@ -419,8 +419,8 @@ pub struct GeneratedMap {
     pub generators: ObjectGenerators,
     /// Step 10's treasures and their guard monsters.
     pub treasured: Treasured,
-    /// What step 13 was asked besides the original's rules (E30 increment 5); none by the original's
-    /// generator.
+    /// What step 13 was asked besides the original's rules (E30 increment 5); none by the
+    /// original's generator.
     pub thicket: Option<Thicket>,
     /// The colours as the header's player block takes them (the teams' draw's, RMG-WRT-004).
     pub colours: Colours,
@@ -525,6 +525,15 @@ impl Laid {
 }
 
 impl Frame<'_> {
+    /// What step 13 reads besides the map.
+    pub(crate) fn obstacles(&self) -> ObstacleInput<'_> {
+        ObstacleInput {
+            templates: self.part.object_templates(),
+            rows: self.part.obstacles(),
+            cosmetic: self.quirks.is_enabled(RMG_COSMETIC),
+        }
+    }
+
     /// An objective map's plan for step 13, its passages made to hold if the configuration asks;
     /// none for the original's. Before step 11 some rock underground is not yet ground.
     fn thicket(
@@ -561,6 +570,7 @@ impl Frame<'_> {
             walled,
             kept,
             placed: objects.placed().len(),
+            sought: None,
         })
     }
 
@@ -914,7 +924,6 @@ pub(crate) fn finish<T: Trace>(
 ) -> Result<GeneratedMap, GenerateError> {
     let Frame {
         core,
-        part,
         tables,
         quirks,
         guards,
@@ -1079,11 +1088,8 @@ pub(crate) fn finish<T: Trace>(
         let thicket = frame.thicket(&template, &zones, &connected, &objects, &mut cells);
         obstacles(
             &mut stream,
-            &ObstacleInput {
-                templates: part.object_templates(),
-                rows: part.obstacles(),
-                cosmetic: quirks.is_enabled(RMG_COSMETIC),
-            },
+            // The search over the finished map's obstacles reads the same.
+            &frame.obstacles(),
             &mut cells,
             &mut objects,
         )

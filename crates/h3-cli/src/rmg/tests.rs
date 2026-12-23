@@ -424,15 +424,35 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
     // Then the finished map: the attempts, the balance's scores and a line per start.
     let layout = 10 + LayoutObjective::ALL.len();
     assert_eq!(names[layout..layout + 2], ["attempts", "balance"]);
-    let looks = layout + 2 + BalanceObjective::ALL.len() + 4;
+    let looks = layout + 2 + BalanceObjective::ALL.len() + 5;
     let thicket = map.thicket.as_ref().unwrap();
-    assert_eq!(names[looks - 1], "passages");
+    assert_eq!(names[looks - 2..looks], ["passages", "obstacles"]);
     assert_eq!(
         line(&map, "passages"),
         format!(
             "they hold: {} cells left to chance closed, {} kept free",
             thicket.walled, thicket.kept
         )
+    );
+    let did = thicket.sought.unwrap();
+    assert!(did.taken > 0 && did.moves == 300);
+    assert_eq!(
+        line(&map, "obstacles"),
+        format!(
+            "{} of 300 moves kept: {} cells opened, {} closed; the balance was {}.{:02} %",
+            did.taken,
+            did.opened,
+            did.closed,
+            did.before / 100,
+            did.before % 100
+        )
+    );
+    // Past the look's limit none is moved.
+    let mut left = thicket.clone();
+    left.sought = None;
+    let text = finished::thicket_text(&objectives, Some(&left));
+    assert!(
+        text.ends_with("\nobstacles:  not moved: the map would have been past the look's limit\n")
     );
     let finished = map.finished.as_ref().unwrap();
     let made = finished.thrown.len() + 1;
@@ -774,6 +794,8 @@ fn values_by_hand_and_a_named_template_are_taken() {
         "7",
         "--passages",
         "hold",
+        "--moves",
+        "9",
         "--look",
         "none",
     ]))
@@ -794,7 +816,7 @@ fn values_by_hand_and_a_named_template_are_taken() {
     let o = asked.resolve(&options, &part, &settings).unwrap();
     assert_eq!(
         objective::options_line(&o),
-        "objectives: --weight teleports=3,size=5 --sea 7:1-3,2 --gate-room 7 --work 1000 --tries 2 --attempts 3 --passages hold\n"
+        "objectives: --weight teleports=3,size=5 --sea 7:1-3,2 --gate-room 7 --work 1000 --tries 2 --attempts 3 --passages hold --moves 9\n"
     );
     // A template by its index, `#` before it or not, one of two of a name, and one whose name has
     // a line break in the table.
@@ -883,6 +905,12 @@ fn bad_objective_arguments_are_refused_with_a_message() {
             "--passages",
             "open",
             "--passages: `open` is not hold or chance",
+        ),
+        ("--moves", "x", "--moves: `x` is not a number in range"),
+        (
+            "--moves",
+            "4001",
+            "the generation: settings: 4001 moves: at most 4000",
         ),
         ("--work", "x", "--work: `x` is not a number in range"),
         ("--judge", "day", "--judge: `day` is not `name=number`"),

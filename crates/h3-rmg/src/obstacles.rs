@@ -10,6 +10,10 @@ use alloc::vec::Vec;
 
 use around::{Around, Land, Scores, Values, stands};
 
+pub(crate) use refill::Refill;
+#[cfg(test)]
+pub(crate) use refill::tests::rows;
+
 use crate::cells::{Cell, Cells, ENTRANCE, FREE, KEPT, OBSTACLES};
 use crate::generate::{GenerateError, Stream, Trace};
 #[cfg(feature = "lab")]
@@ -19,6 +23,7 @@ use crate::painter::ROCK;
 use crate::part::{OBJECT_TYPES, ObjectTemplate, Obstacle};
 
 mod around;
+mod refill;
 
 /// The call site of step 13's weighted choice (`rmg_obstacle_weight_draw`): `rand() %` the
 /// positive scores summed (signed), per cell popped that has a candidate.

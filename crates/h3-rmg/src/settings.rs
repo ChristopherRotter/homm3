@@ -13,7 +13,7 @@ use crate::attempts::MAX_ATTEMPTS;
 use crate::balance::BalanceObjective;
 use crate::objective::LayoutObjective;
 use crate::objective::WORST;
-use crate::objectives::{Generator, MAX_GATE_ROOM, MAX_TRIES, MAX_WEIGHT, MAX_WORK};
+use crate::objectives::{Generator, MAX_GATE_ROOM, MAX_MOVES, MAX_TRIES, MAX_WEIGHT, MAX_WORK};
 
 /// The number of player colours (red to pink).
 pub const COLOURS: usize = 8;
@@ -269,6 +269,8 @@ pub enum SettingsError {
     Armies([u32; 5]),
     /// No try of the objective generator's, or more than [`MAX_TRIES`].
     Tries(u8),
+    /// More moves of the search over obstacles than [`MAX_MOVES`].
+    Moves(u16),
     /// The look's limit above the worst score, 10 000.
     Look(u16),
 }
@@ -345,6 +347,7 @@ impl core::fmt::Display for SettingsError {
             }
             Self::Attempts(attempts) => write!(f, "{attempts} attempts: 1 to {MAX_ATTEMPTS}"),
             Self::Tries(tries) => write!(f, "{tries} tries: 1 to {MAX_TRIES}"),
+            Self::Moves(moves) => write!(f, "{moves} moves: at most {MAX_MOVES}"),
             Self::Look(limit) => write!(f, "the look's limit {limit}: at most 10000"),
         }
     }

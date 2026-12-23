@@ -4,9 +4,10 @@
 //!
 //! Any of these options turns it on. `--preset` takes a pack's preset
 //! (`<packs-dir>/<id>/rmg-presets.toml`) and the others override its values. Without one, a weight
-//! not given is 0, nothing is bounded, every map is meant to have the original's mean sea, gates get
-//! no room, the obstacles are left to chance as the original leaves them, one attempt is made, the finished map is judged as [`Fairness`] does by default, and
-//! `--work` and `--tries` are needed: nothing else says how long the search may take.
+//! not given is 0, nothing is bounded, every map is meant to have the original's mean sea, gates
+//! get no room, the obstacles are left to chance as the original leaves them and none is moved, one
+//! attempt is made, the finished map is judged as [`Fairness`] does by default, and `--work` and
+//! `--tries` are needed: nothing else says how long the search may take.
 //!
 //! - `--template`: a template's name, its words with one space between; `name#k`, the k-th of that
 //!   name from 1 (two are both named 6LM10); or its index in the part's table, `41` or `#41`.
@@ -21,8 +22,10 @@
 //!   of the targets it draws its own from. Without a chance every map is meant to have a sea and without
 //!   a least one it is the target itself, whatever the preset says.
 //! - `--gate-room n`: the cells two connected zones on two levels get one above the other for a gate.
-//! - `--passages hold|chance`: whether the obstacles are planned so that no guard between two zones can be
-//!   walked round.
+//! - `--passages hold|chance`: whether the obstacles are planned so that no guard between two zones
+//!   can be walked round.
+//! - `--moves n`: how often the search over the finished map's obstacles moves some near a guard,
+//!   each time to stay if the balance is fairer for it; 0 without a preset.
 //! - `--attempts n`: whole maps, each with the work and the tries, made at most until one passes the
 //!   gates (every player has a start, no bound of the balance is missed, the look is within its limit).
 //! - `--look n|none`: the farthest the map may be from the look of the original's (0 an ordinary one of
@@ -42,7 +45,7 @@ use h3_rmg::{
 use super::{Args, GenerateOptions, pack_texts};
 
 /// The options that ask for the objective generator.
-pub(super) const OPTIONS: [&str; 12] = [
+pub(super) const OPTIONS: [&str; 13] = [
     "preset",
     "template",
     "weight",
@@ -50,6 +53,7 @@ pub(super) const OPTIONS: [&str; 12] = [
     "sea",
     "gate-room",
     "passages",
+    "moves",
     "work",
     "tries",
     "attempts",
@@ -73,6 +77,8 @@ pub struct ObjectiveOptions {
     gate_room: Option<u16>,
     /// Whether the passages hold.
     passages: Option<bool>,
+    /// The search's moves over the finished map's obstacles.
+    moves: Option<u16>,
     work: Option<u64>,
     tries: Option<u8>,
     attempts: Option<u8>,
@@ -108,6 +114,10 @@ impl ObjectiveOptions {
                 Some(other) => return Err(format!("--passages: `{other}` is not hold or chance")),
                 None => None,
             },
+            moves: args
+                .get("moves")
+                .map(|_| args.number("moves", 0))
+                .transpose()?,
             work: number("work")?,
             tries: args
                 .get("tries")
@@ -161,6 +171,7 @@ impl ObjectiveOptions {
                 tries: self.tries.ok_or("--tries is needed without --preset")?,
                 attempts: 1,
                 passages_hold: false,
+                moves: 0,
                 fairness: Fairness::default(),
                 look: None,
             },
@@ -189,6 +200,7 @@ impl ObjectiveOptions {
         }
         out.gate_room = self.gate_room.unwrap_or(out.gate_room);
         out.passages_hold = self.passages.unwrap_or(out.passages_hold);
+        out.moves = self.moves.unwrap_or(out.moves);
         out.work = self.work.unwrap_or(out.work);
         out.tries = self.tries.unwrap_or(out.tries);
         out.attempts = self.attempts.unwrap_or(out.attempts);
@@ -401,6 +413,9 @@ pub(super) fn options_line(o: &Objectives) -> String {
     );
     if o.passages_hold {
         out.push_str(" --passages hold");
+    }
+    if o.moves > 0 {
+        let _ = write!(out, " --moves {}", o.moves);
     }
     if let Some(limit) = o.look {
         let _ = write!(out, " --look {limit}");

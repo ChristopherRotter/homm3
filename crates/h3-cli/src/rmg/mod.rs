@@ -10,8 +10,8 @@
 //!                 [--format roe|ab|sod]
 //!                 [--preset pack:name] [--template name|name#k|index] [--weight objective=n,…]
 //!                 [--bound objective=n|none,…] [--sea [chance:][least-]n|normal,islands] [--gate-room N]
-//!                 [--passages hold|chance] [--work N] [--tries N] [--attempts N] [--judge name=n,…]
-//!                 [--look N|none] [--measure balance]
+//!                 [--passages hold|chance] [--moves N] [--work N] [--tries N] [--attempts N]
+//!                 [--judge name=n,…] [--look N|none] [--measure balance]
 //! h3 rmg bench [--maps N] [generate's options but --out]
 //! ```
 //!
@@ -69,8 +69,8 @@ pub const USAGE: &str = "usage:
                   [--format roe|ab|sod]
                   [--preset pack:name] [--template name|name#k|index] [--weight objective=n,…]
                   [--bound objective=n|none,…] [--sea [chance:][least-]n|normal,islands] [--gate-room N]
-                  [--passages hold|chance] [--work N] [--tries N] [--attempts N] [--judge name=n,…]
-                  [--look N|none] [--measure balance]
+                  [--passages hold|chance] [--moves N] [--work N] [--tries N] [--attempts N]
+                  [--judge name=n,…] [--look N|none] [--measure balance]
   h3 rmg bench [--maps N] [generate's options but --out]";
 
 /// The options `generate` takes besides the objective generator's ([`objective`]).

@@ -5,10 +5,10 @@
 use h3_rmg::{
     AIMS, BalanceMeasure, BalanceObjective, COST_WHOLE, Cells, CrtRand, Fairness, Fit,
     GenerateError, GeneratedMap, Generator, LayoutMeasure, LayoutObjective, LayoutReport,
-    LookMeasure, MAX_ATTEMPTS, MAX_GATE_ROOM, MAX_TRIES, MAX_WEIGHT, MAX_WORK, MapFormat, MapSize,
-    NoTrace, Objectives, Pace, Placement, Preset, Probe, Refusal, SEA_TARGETS, SITE_TEMPLATE,
-    SITE_ZONE_POSITION, Settings, SettingsError, StepState, Trace, WORST, Water, ZoneGenerator,
-    generate, kept_templates, resolve_random,
+    LookMeasure, MAX_ATTEMPTS, MAX_GATE_ROOM, MAX_MOVES, MAX_TRIES, MAX_WEIGHT, MAX_WORK,
+    MapFormat, MapSize, NoTrace, Objectives, Pace, Placement, Preset, Probe, Refusal, SEA_TARGETS,
+    SITE_TEMPLATE, SITE_ZONE_POSITION, Settings, SettingsError, StepState, Trace, WORST, Water,
+    ZoneGenerator, generate, kept_templates, resolve_random,
 };
 use proptest::prelude::*;
 
@@ -214,6 +214,7 @@ fn the_default_preset_is_the_labs() {
     assert_eq!(preset.gate_room, 60);
     // No guard between two zones is walked round (E30 decision 24).
     assert!(preset.passages_hold);
+    assert_eq!(preset.moves, [[300; 2]; 4]);
     assert!(preset.work.is_sorted_by(|a, b| a[0] < b[0] && a[1] < b[1]));
     assert!(preset.work.iter().all(|w| w[0] < w[1]));
 }
@@ -252,6 +253,7 @@ fn the_synthetic_presets_are_as_written() {
             islands: 4_500,
             gate_room: 30,
             passages_hold: false,
+            moves: [[10, 20], [30, 40], [50, 60], [70, 80]],
             work: [
                 [1_000, 2_000],
                 [3_000, 4_000],
@@ -304,6 +306,7 @@ fn malformed_presets_are_refused() {
         ("[2500, 2600]", "[2500]"),
         ("gate_room = 30\n", ""),
         ("passages_hold = false\n", ""),
+        ("moves = {", "steps = {"),
         ("medium = [3000, 4000]", "medium = [3000]"),
         ("weight = 3", "weight = -3"),
         ("weight = 3", "value = 3"),
@@ -360,6 +363,10 @@ fn malformed_presets_are_refused() {
     assert_eq!(
         with("attempts = 3", "attempts = 9"),
         preset(SettingsError::Attempts(9))
+    );
+    assert_eq!(
+        with("[70, 80]", "[70, 4001]"),
+        preset(SettingsError::Moves(4_001))
     );
     assert_eq!(
         with("small = [500, 1500]", "small = [1501, 1500]"),
@@ -1094,12 +1101,13 @@ fn any_objectives() -> impl Strategy<Value = Objectives> {
         prop_oneof![0u64..=20_000, 300_000u64..=2_000_000],
         1u8..5,
         1u8..4,
-        any::<bool>(),
+        // The passages, and the search over the obstacles.
+        (any::<bool>(), prop_oneof![1 => Just(0u16), 2 => 0u16..=200]),
         any_judge(),
         // Among them limits that every map and that none keeps.
         proptest::option::of(prop_oneof![0u16..=2_000, 0u16..=10_000]),
     );
-    let spoiled = prop_oneof![7 => Just(None), 1 => (0usize..12).prop_map(Some)];
+    let spoiled = prop_oneof![7 => Just(None), 1 => (0usize..13).prop_map(Some)];
     (good, spoiled, 0..AIMS).prop_map(|(good, spoiled, k)| {
         let (
             template,
@@ -1111,7 +1119,7 @@ fn any_objectives() -> impl Strategy<Value = Objectives> {
             work,
             tries,
             attempts,
-            passages_hold,
+            (passages_hold, moves),
             fairness,
             look,
         ) = good;
@@ -1127,6 +1135,7 @@ fn any_objectives() -> impl Strategy<Value = Objectives> {
             tries,
             attempts,
             passages_hold,
+            moves,
             fairness,
             look,
         };
@@ -1144,6 +1153,7 @@ fn any_objectives() -> impl Strategy<Value = Objectives> {
             Some(9) => o.fairness.pace.beats = [1, 0, 0, 0, 0],
             Some(7) => o.attempts = (k as u8 % 2) * (MAX_ATTEMPTS + 1),
             Some(10) => o.look = Some(10_001),
+            Some(11) => o.moves = MAX_MOVES + 1,
             Some(_) => o.tries = (k as u8 % 2) * (MAX_TRIES + 1),
         }
         o
