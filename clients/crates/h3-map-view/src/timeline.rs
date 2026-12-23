@@ -6860,8 +6860,8 @@ impl Loop {
         self.keep_hero();
         self.hidden = false;
         // One of the others' turns shown again (E24 M8 T11): the next of them, or the viewer's own.
-        if self.drawn.replaying {
-            return self.again_on(t, false).map(|_| ());
+        if self.again_on(t, false)? {
+            return Ok(());
         }
         self.set_cursor(CURSOR_TYPE, self.rules.arrow);
         self.cursor.shown = true;
