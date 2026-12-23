@@ -9,8 +9,8 @@ use h3_game::BonusChoice;
 
 use super::{Completed, Options, completed, of_play};
 use crate::hot_seat::{self, HotSeat};
-use crate::play::begin;
 use crate::play::tests::MapFile;
+use crate::play::{asks_at_start, begin};
 
 /// Red's hero and Blue's each wearing the Ring of Life and the Vial of Lifeblood of the
 /// Elixir of Life (131), Red's second hero the Skull Helmet; every treasure but the Ring of Vitality
@@ -47,12 +47,14 @@ fn a_start_s_artifact_that_completes_a_combination_is_asked_of_the_first_human()
         let memory = &hot.seat(player).unwrap().combinations;
         assert_eq!(*memory, BTreeSet::from([131]));
     }
+    assert!(asks_at_start(&given, &rules));
     // Another bonus or none completes nothing.
     for bonus in [None, Some(BonusChoice::Gold)] {
         let other = game(bonus);
         assert_eq!(completed((&other.setup, other.seed), &rules).unwrap(), []);
         let mut hot = HotSeat::start(&other, &rules).unwrap();
         assert_eq!(of_play(&other, &rules, &mut hot).unwrap(), []);
+        assert!(!asks_at_start(&other, &rules));
     }
     // Red the computer's: Blue is asked.
     let mut other = game(Some(BonusChoice::Artifact));

@@ -199,6 +199,12 @@ compared pixel for pixel outside the masks of what the viewer does not draw yet.
       from the window's corner, an item's name, `row:<i>` and the like). Open: the screen
       compared inside the boxes, the rows' states too; closed: the hero's army and the treasury
       after. `--record` and `--drawn` as recruit's. <dir> defaults to clients/out/hill-fort.
+  h3map.py start [--only <id>] [--out <dir>] [--record] [--drawn]
+      every recording of clients/map/start/set.toml (or one; E24 M6 T9, h3start.py; the
+      runbook's "The start's combination"): a new game begun with Red's bonus an artifact that
+      completes a combination: the original's question over its loading screen against ours
+      (`h3-map-view start`), and what the hero wears after either answer. `--record` and
+      `--drawn` as recruit's. <dir> defaults to clients/out/start.
   h3map.py altar [--only <id>] [--out <dir>] [--record] [--drawn]
       every recording of clients/map/altar/set.toml (or one; E24 M6 T6f, h3altar.py): the
       Altar of Sacrifice's window in the original against ours (`h3-map-view altar`)
@@ -2771,6 +2777,10 @@ def run_drawn(rest):
         hf_failed, hf_broken = h3hillfort.drawn(sys.modules[__name__], base / "hill-fort", record)
         failed += hf_failed
         broken += hf_broken
+        import h3start  # E24 M6 T9: a new game's artifact bonus (h3start.py)
+        st_failed, st_broken = h3start.drawn(sys.modules[__name__], base / "start", record)
+        failed += st_failed
+        broken += st_broken
         mk_failed, mk_broken = drawn_market(base / "market", record)
         failed += mk_failed
         broken += mk_broken
@@ -8772,6 +8782,9 @@ def main(args):
         return run_university(args[1:])
     if args[:1] == ["hill-fort"]:
         return h3hillfort.run(sys.modules[__name__], args[1:])
+    if args[:1] == ["start"]:  # E24 M6 T9 (h3start.py)
+        import h3start
+        return h3start.run(sys.modules[__name__], args[1:])
     if args[:1] == ["market"]:
         return run_market(args[1:])
     if args[:1] == ["altar"]:  # E24 M6 T6f (h3altar.py)

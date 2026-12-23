@@ -83,8 +83,20 @@ pub(crate) fn wears_whole(rules: &GameRuleset, details: &HeroDetails) -> bool {
     !gained::completed(rules.core(), (&bare, details), &mut memory).is_empty()
 }
 
+/// Whether play of `game` begins with a question over the host's loading screen ([`of_play`]'s): a
+/// host that asks it calls play before it fades that screen out (play fades it).
+#[must_use]
+pub fn asks(game: &Game, rules: &GameRuleset) -> bool {
+    let players = (0..=u8::MAX).map(PlayerId::new).zip(&game.setup.players);
+    let first = players.into_iter().find(|(_, p)| p.human).map(|(id, _)| id);
+    game.played.is_empty()
+        && completed((&game.setup, game.seed), rules)
+            .is_ok_and(|found| found.iter().any(|asked| Some(asked.player) == first))
+}
+
 /// What the first human of `game`, begun as `hot`, is asked at its start: nothing for a game that
 /// went on (a loaded one). The other humans' are kept in their memories.
+// stub: MCL-STUB-148 (a network game's host: the wire names no artifact of the bonus)
 ///
 /// # Errors
 /// As [`completed`]'s.

@@ -2719,3 +2719,9 @@ coordinator, 2026-12-23), each its own commit.
 - **An own or an ally's Shipyard clicked from afar** (`MCL-STUB-135` lifted, §6.65): the visit's boxes and boat
   dialog without a walk; the view told all it needed. Six sequences recorded, exact twice. **Asked:** MCL-Q287 (the
   resource bar after Build: the new numbers at once, against the original's old ones).
+- **The combinations' questions** (`MCL-STUB-148`, §6.48; branch `map-client/e24-m6-t9-rest2`): several of one
+  command each at its gift's place, a reward's eighth after its box (`game-gain-eight`, exact twice); a new
+  game's artifact bonus asks over the loading screen (`h3map.py start`: four recordings, exact twice; played:
+  `start-gain.window.txt`). Left: a network game's host (the stub narrowed, the server lane's inbox); the
+  loading screen held through the question (the client lane's). **Sounds:** `button.wav` at the question's
+  presses; none of its own.

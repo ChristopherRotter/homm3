@@ -17,6 +17,12 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
 
 ## Inbox
 
+- 2026-12-23 (`map-client-sub1`, E24 M6 T9; **a fact for the wire, `MCL-STUB-148`**): `StartBonus::Artifact` does not
+  say which artifact a player's bonus was. The original's host is asked over its loading screen whether to assemble
+  the combination that artifact completed (`new_game_heroes` 0x4C03AC; design-m6 §6.48). Told to its owner alone
+  (`docs/06-security.md`: the amounts are not told to the others), the map client asks the host as it does in a
+  single game.
+
 - 2026-12-23 (the map client lane, E24 M8's hand test and T10, `cross-lane`, protocol v160 and v163; **for your
   review**): no time limit in a battle between players unless `battle_ms` is set (a ranked server sets it itself); a
   turn's time starts at the seat's `TurnBegun`, 15 s at most; `GameQuery::BattleTargets`; a defender who leaves

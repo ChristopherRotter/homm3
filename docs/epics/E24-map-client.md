@@ -778,9 +778,9 @@ reading of its code. **29 entries, no open question, 21 stubs:**
     mines and towns (`MCL-STUB-120`) and its puzzle map's button (`MCL-STUB-121`) are not the original's yet.
 21. **The question to assemble a combination after a gain** (a purchase, a pickup, a reward), answered
     yes in a market or before a level-up, is carried out once that window closes; nothing on the
-    screen shows the difference. Two combinations completed by one gift, more than seven artifacts in
-    one reward and a new game's bonus artifact are not covered (`MCL-STUB-148`), nor a beaten hero's
-    (`MCL-STUB-125`; §6.48).
+    screen shows the difference. A new game's bonus artifact asks before the map, over the loading screen,
+    which comes back from its fade for it; a network game's host is not asked (`MCL-STUB-148`), and a beaten
+    hero's artifacts ask nothing (`MCL-STUB-125`; §6.48).
 
 **Tavern, markets**
 
@@ -861,8 +861,8 @@ None blocks anything; (a) is what is built and recommended.
   no town's or garrison's, none over the lists and the panels.
 - **MCL-STUB-147:** the owner's quick view of its hero under Expert Disguise shows the true army; the wire is
   to tell a player its own faction.
-- **MCL-STUB-148:** the combination's question for a new game's bonus artifact, a second combination of one
-  gift and the eighth artifact of one reward.
+- **MCL-STUB-148:** the combination's question for a network game's host whose new game's bonus artifact
+  completes one: the wire is to tell which artifact the bonus was.
 - **MCL-STUB-149:** in a network game's meeting the artifact on the acting player's pointer shows at its place
   to the other.
 - **MCL-STUB-151:** a box another player's message brings (resources sent, a player out of the game) waits

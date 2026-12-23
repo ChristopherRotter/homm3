@@ -102,6 +102,9 @@ use link::Refused;
 /// screens after play read them).
 pub use h3_protocol::wire::game::{EndReason, GameResult, Score};
 
+/// Whether play begins with a question over the host's loading screen (E24 M6 T9, design-m6 §6.48).
+pub use crate::start_gain::asks as asks_at_start;
+
 /// The host's dialogs over the map (E27 M5 T1b, decision 79): `crate::dialogs`' API.
 pub use crate::dialogs::{Closed, Dialog, Dialogs, Graphics, Input, Settings, Sounds};
 
