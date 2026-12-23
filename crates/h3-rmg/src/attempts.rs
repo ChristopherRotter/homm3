@@ -2,6 +2,8 @@
 //! steps 1 to 15. Its finished map is judged by the [`GATES`]; one a gate refuses is thrown away and
 //! made again, [`Objectives::attempts`] times in all at most. If none passes, the least bad is kept and
 //! its report says what it misses ([`FinishedReport`]).
+//! As many starts shut in twice running end the run early: that is the template's with these players, not
+//! the draws' ([`FinishedReport::shut`]).
 //!
 //! Attempt 0 draws what a run without gates draws. The later ones keep what was drawn for the map:
 //! the template, the water, whether it is meant to have a sea. Drawn again, those would come as often as
@@ -121,6 +123,19 @@ impl FinishedReport {
     pub fn excess(&self) -> Option<u32> {
         let each = self.refusals.iter().map(Refusal::excess);
         each.sum()
+    }
+
+    /// The share of starts shut in, where the map is refused for it. Of 812 cases seven had the same twice
+    /// running; six of those had it on all four attempts (`docs/epics/E30-log-fair.md`).
+    fn shut(&self) -> Option<u32> {
+        self.refusals.iter().find_map(|refusal| match refusal {
+            Refusal::Unfair {
+                objective: BalanceObjective::Shut,
+                score,
+                ..
+            } => Some(*score),
+            _ => None,
+        })
     }
 }
 
@@ -275,7 +290,8 @@ pub(crate) fn attempts<T: Trace>(
 }
 
 /// The first of the maps `make` makes, by their attempts' numbers, that every gate passes; after
-/// [`Objectives::attempts`] of them the one with the least excess, the earlier of equals.
+/// [`Objectives::attempts`] of them, or two running with as many starts shut in, the one with the least
+/// excess, the earlier of equals.
 ///
 /// # Errors
 ///
@@ -288,6 +304,7 @@ fn best(
 ) -> Result<GeneratedMap, GenerateError> {
     let mut kept: Option<(GeneratedMap, FinishedReport, u32)> = None;
     let mut thrown = Vec::new();
+    let mut shut = None;
     for number in 0..bar.objectives.attempts {
         let map = match make(number) {
             Ok(map) => map,
@@ -308,7 +325,8 @@ fn best(
                 break;
             }
         }
-        let done = report.refusals.is_empty();
+        let before = core::mem::replace(&mut shut, report.shut());
+        let done = report.refusals.is_empty() || shut.is_some() && shut == before;
         let least = kept.as_ref().map(|k| k.2);
         let other = match report.excess() {
             Some(excess) if least.is_none_or(|least| excess < least) => {

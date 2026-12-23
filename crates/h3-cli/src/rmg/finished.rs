@@ -27,9 +27,15 @@ pub(super) fn report_text(o: &Objectives, report: &FinishedReport) -> String {
     let made = report.thrown.len() + 1;
     let mut out = format!("attempts:   {made} of {}", o.attempts);
     if !report.refusals.is_empty() {
+        // The run ends before its last attempt for this alone.
+        let early = if made < usize::from(o.attempts) {
+            ", as many starts shut in twice running"
+        } else {
+            ""
+        };
         let _ = write!(
             out,
-            ", none passed: the least bad, attempt {}, is kept",
+            ", none passed{early}: the least bad, attempt {}, is kept",
             report.attempt + 1
         );
     } else if made > 1 {
