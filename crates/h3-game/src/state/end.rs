@@ -102,7 +102,7 @@ impl GameState {
             let days = self.players[index].days_without_town;
             match (self.has_hero(player), days) {
                 // E10 decision 26: the fixtures' switch defeats nobody.
-                (false, _) | (true, Some(0)) if self.endless => {}
+                (false, _) | (true, Some(0)) if self.is_endless() => {}
                 // rule: GAM-END-001
                 (false, _) => self.defeat(rules, player, DefeatReason::NoHeroNoTown, sink),
                 // rule: GAM-END-002
@@ -114,7 +114,7 @@ impl GameState {
                 (true, Some(_)) => {}
             }
         }
-        if self.endless {
+        if self.is_endless() {
             return;
         }
         if let Some(result) = self.verdict() {
@@ -128,13 +128,13 @@ impl GameState {
     /// never by a host of a real game. Hashed (game state hash v43).
     #[must_use]
     pub fn endless(mut self) -> Self {
-        self.endless = true;
+        self.switches |= super::ENDLESS;
         self
     }
 
     /// Whether the game was made [`Self::endless`] (E10 decision 26).
     pub const fn is_endless(&self) -> bool {
-        self.endless
+        self.switches & super::ENDLESS != 0
     }
 
     /// Whether a battle decision is open: no check runs then (the module's agent's call).
@@ -305,6 +305,8 @@ impl GameState {
         // movement bonus from its next maximum, ADV-MOV-014, its kind kept).
         self.adventure.set_human(player, false);
         sink.emit(GameEvent::PlayerHandedOver { player });
+        // rule: GAM-TEM-005
+        self.end_trade(player, sink);
         Ok(())
     }
 

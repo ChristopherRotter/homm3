@@ -55,7 +55,7 @@ const BATTLE: u32 = 8;
 /// by the recording's `hero` lines (out of the shown human's sight) and the battle at its end:
 /// the recording's winner, Red's hero's level-up (`seat-defend-level`), the hero it takes off
 /// (Red's, or Tan's walking one) and the town or the garrison it flags Tan's.
-fn attacked(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
+pub(super) fn attacked(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
     let entry = DEFENDS.iter().find(|d| d.0 == id).unwrap();
     let (mut start, actions, ms, timeline, _) = seated_by(entry);
     let live = entry.3;
@@ -140,7 +140,7 @@ fn listed(lines: Vec<String>) -> Vec<String> {
 }
 
 /// `start`'s loop run with `actions` to `until`.
-fn attacked_to(start: &Start, actions: &BTreeMap<u32, Vec<Action>>, until: u32) -> Loop {
+pub(super) fn attacked_to(start: &Start, actions: &BTreeMap<u32, Vec<Action>>, until: u32) -> Loop {
     let mut l = Loop::start(rules(Bugs::Original), start).unwrap();
     for t in 1..=until {
         l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
@@ -306,7 +306,7 @@ const NETWORK: u32 = 9;
 /// the walk ending in a battle against it with no box (a network game's), its end left to the
 /// host after `moves` of its moves (none: at its end); and that end given: the attacker's win,
 /// the viewer's hero off the map.
-fn network(moves: Option<usize>) -> (Start, BTreeMap<u32, Vec<Action>>, Defend) {
+pub(super) fn network(moves: Option<usize>) -> (Start, BTreeMap<u32, Vec<Action>>, Defend) {
     let (mut start, actions, ..) = computing("ai-walk");
     start.host = Some(Hosted {
         others: true,
@@ -388,7 +388,7 @@ fn hosted_attack(
 /// too), then its result and its close there; at `grafts`' milliseconds the turns given grown on (the start
 /// holding them and the replay's grafts, as the window's); at each level-up asked none after it.
 /// The changes shown and the start with the host's facts.
-fn played_live(
+pub(super) fn played_live(
     mut start: Start,
     actions: BTreeMap<u32, Vec<Action>>,
     (ends, grafts): (&[Defend], &[(u32, Vec<NextTurn>)]),
@@ -805,6 +805,7 @@ fn a_network_game_s_hidden_attack_shows_its_result_over_the_waiting_view() {
                 at: 2_000,
                 dialog: window.clone(),
                 track: "losecombat".into(),
+                clip: None,
             }),
         }),
         ..end

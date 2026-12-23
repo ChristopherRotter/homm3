@@ -3,7 +3,7 @@
 //! ([`moves`]). What leaves is the player's by construction: the engine answers a player's
 //! question about its own heroes, towns and battle side only, and since v74 the Thieves' Guild
 //! its Taverns open (every player's places and parts, as the original's window shows them), since
-//! v149 the tavern's rumour they tell.
+//! v149 the tavern's rumour they tell, since v161 what its screens show with an artifact held.
 
 use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::vec;
@@ -14,25 +14,26 @@ use h3_content::SpellId;
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_game::{Actor, GameRuleset, GameState};
 
-use super::command::army_to_wire;
-use super::{amounts, artifact_sales, pos, stock_entries, thieves_guild};
-use crate::map::query as battle_query;
-use crate::wire::WireU64;
+use super::command::{army_to_wire, artifact_place, place_to_engine};
+use super::{amounts, artifact_sales, hero_details, hero_facts, pos, stock_entries, thieves_guild};
+use crate::map::{castable, query as battle_query};
 use crate::wire::game::{
-    BookSpell, GameAnswer, GameQuery, GlanceAnswer, LeaderStatistic, Merchants, MonsterGlance,
-    Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Pos, Puzzle, PuzzlePictures, Route,
-    Rumour, TownOffer, TownScreen, UpgradeOffer,
+    BookSpell, FactsTold, GameAnswer, GameQuery, GlanceAnswer, Held, HeldRefusal, LeaderStatistic,
+    Merchants, MonsterGlance, Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Pos, Puzzle,
+    PuzzlePictures, Route, Rumour, SpellTargets, TownOffer, TownScreen, UpgradeOffer,
 };
+use crate::wire::{Query, WireU64};
 
 /// The answer to `player`'s `query` now: its hero's moves (`h3_game::legal_moves`), its town's
 /// hall (`h3_game::GameState::town_offer`), its battle's targets for the side it owns there (the
-/// battle's [`crate::map::query`]; none without a battle of its own), its Thieves' Guild
+/// battle's [`crate::map::query`]; none without a battle of its own; since v162 its battle turn's
+/// whole, [`battle_targets`]), its Thieves' Guild
 /// (`h3_game::thieves_guild`, v74), its hero's route (`h3_game::legal_route`, v111), its puzzle
 /// map (`h3_game::puzzle`, v125), its hero's book (`h3_game::GameState::book_spells`, v135), its
 /// town's screen (`h3_game::town_screen`, v139), a monster by its hero's Visions
 /// (`h3_game::monster_glance`, v144), its hero's targets for a spell
 /// (`h3_game::legal_cast_targets` and `h3_game::cast_target_refusal`, v145), the tavern's rumour
-/// (`h3_game::rumour`, v149).
+/// (`h3_game::rumour`, v149), an artifact held off its hero (`h3_game::held_artifact`, v161).
 pub fn answer(
     state: &GameState,
     rules: &GameRuleset,
@@ -58,6 +59,7 @@ pub fn answer(
                 .map(|(battle, side)| battle_query(battle.state(), rules.battle(), side, query))
                 .unwrap_or_default(),
         },
+        GameQuery::BattleTargets => battle_targets(state, rules, player),
         // rule: GAM-RUM-005
         GameQuery::Rumour => GameAnswer::Rumour {
             rumour: h3_game::rumour(state, rules, player).map(rumour),
@@ -122,6 +124,68 @@ pub fn answer(
                     .map(glance),
             }
         }
+        // rule: GAM-HER-004, HER-ART-001
+        GameQuery::Held { hero, place, onto } => {
+            let off = (HeroId::new(hero), place_to_engine(place));
+            GameAnswer::Held {
+                hero,
+                place,
+                onto,
+                held: h3_game::held_artifact(state, rules, player, off, HeroId::new(onto))
+                    .map(|view| held(&view)),
+            }
+        }
+    }
+}
+
+/// A held artifact on the wire ([`Held`], v161; E24 M6 T9): the engine's.
+#[must_use]
+pub fn held(view: &h3_game::HeldArtifact) -> Held {
+    Held {
+        details: hero_details(&view.details),
+        facts: (view.facts.iter())
+            .map(|(hero, facts)| FactsTold {
+                hero: hero.raw(),
+                facts: Some(hero_facts(facts)),
+            })
+            .collect(),
+        takes: (view.takes.iter())
+            .filter_map(|at| u16::try_from(at.0).ok())
+            .collect(),
+        refusal: view.refusal.map(|refusal| match refusal {
+            h3_game::HeldRefusal::Full => HeldRefusal::Full,
+            h3_game::HeldRefusal::Large => HeldRefusal::Large,
+        }),
+        back: artifact_place(view.back),
+    }
+}
+
+/// `player`'s battle turn's targets whole ([`GameAnswer::BattleTargets`], v162; E24 M8 T10,
+/// MCL-Q171 (b)): the battle's own queries for each spell `GameTurn` lists castable and for the
+/// active stack's own cast; none without a battle of the player's whose side is to act. Bounded: the
+/// battle's castable spells, each at most `h3_battle::MAX_CAST_TARGETS`.
+#[must_use]
+pub fn battle_targets(state: &GameState, rules: &GameRuleset, player: PlayerId) -> GameAnswer {
+    let own = state
+        .battle(player)
+        .and_then(|battle| battle.side_of(player).map(|side| (battle.state(), side)))
+        .filter(|(battle, side)| battle.side_to_act() == Some(*side));
+    let Some((battle, side)) = own else {
+        return GameAnswer::BattleTargets {
+            spells: Vec::new(),
+            creature: Vec::new(),
+        };
+    };
+    let targets = |query| battle_query(battle, rules.battle(), side, query);
+    let spells = castable(battle, rules.battle(), side);
+    GameAnswer::BattleTargets {
+        spells: (spells.into_iter())
+            .map(|spell| SpellTargets {
+                spell,
+                targets: targets(Query::CastTargets { spell }),
+            })
+            .collect(),
+        creature: targets(Query::CreatureCastTargets {}),
     }
 }
 

@@ -3941,3 +3941,99 @@ fn a_freed_prisoner_folds_as_a_hire_and_joins_the_end_of_its_owners_list() {
         .collect();
     assert_eq!(other.hero_list, others);
 }
+
+/// E24 M6 T9 (v161, GAM-TEM-005): a trade: the visited hero's owner sees the visitor whole from its
+/// opening to its close, or the game's end; the visitor's owner's view of the visited hero is its
+/// decision's.
+#[test]
+fn a_trade_shows_the_visited_hero_s_owner_the_visitor_until_it_closes() {
+    let trade = |heroes, players, visited| Trade {
+        heroes,
+        players,
+        visited,
+    };
+    let part = |part| GameEvent::MeetingPartSeen {
+        player: 1,
+        hero: 9,
+        part,
+    };
+    let head = part(MeetingPart::Head {
+        level: 3,
+        experience: 2_000,
+        primary: [1, 2, 1, 1],
+        mana: 8,
+        offered: OfferLevels {
+            wisdom: 1,
+            school: 1,
+        },
+        positions: 19,
+    });
+    let facts = HeroFacts {
+        primary: [1, 2, 1, 1],
+        morale: 1,
+        luck: 0,
+        mana_max: 10,
+        morale_luck: Vec::new(),
+        stacks: Vec::new(),
+    };
+    let known = |v: &GameObservation| {
+        let info = v.heroes.iter().find(|info| info.id == 9).unwrap();
+        (info.details.is_some(), info.facts.is_some())
+    };
+    // The viewer's hero 4 visited by the ally's hero 9.
+    let mut met = view();
+    met.trade = None;
+    let opened = GameEvent::TradeOpened {
+        player: 1,
+        trade: trade([9, 4], [0, 1], false),
+    };
+    fold(&mut met, &[opened, head.clone()]);
+    met.facts_told(&met_told(Some(&(9, facts.clone()))));
+    assert_eq!(met.trade, Some(trade([9, 4], [0, 1], false)));
+    assert_eq!((known(&met), met.decision.is_none()), ((true, true), true));
+    let passed = |visited| GameEvent::TradePassed { player: 1, visited };
+    fold(&mut met, &[passed(true)]);
+    assert_eq!(met.trade, Some(trade([9, 4], [0, 1], true)));
+    let mut ended = met.clone();
+    fold(&mut met, &[GameEvent::TradeClosed { player: 1 }]);
+    assert_eq!((met.trade, known(&met)), (None, (false, false)));
+    // Nothing open: nothing passed, nothing closed.
+    let before = met.clone();
+    let stray = [passed(true), GameEvent::TradeClosed { player: 1 }];
+    fold(&mut met, &stray);
+    assert_eq!(met, before);
+    let result = GameResult {
+        winner: Some(0),
+        why: EndReason::Conquest,
+    };
+    let over = GameEvent::GameOver {
+        result,
+        score: None,
+    };
+    fold(&mut ended, &[over]);
+    assert_eq!((ended.trade, known(&ended)), (None, (false, false)));
+    // The viewer's own meeting: the visited hero is seen until the decision closes.
+    let mut own = view();
+    let opened = [
+        GameEvent::MeetingOpened {
+            player: 1,
+            heroes: [4, 9],
+        },
+        head,
+        GameEvent::TradeOpened {
+            player: 1,
+            trade: trade([4, 9], [1, 0], false),
+        },
+    ];
+    fold(&mut own, &opened);
+    let mut left = own.clone();
+    fold(&mut left, &[GameEvent::TradeClosed { player: 1 }]);
+    assert_eq!((left.trade, known(&left).0), (None, true));
+    let close = [
+        GameEvent::DecisionClosed { player: 1 },
+        GameEvent::TradeClosed { player: 1 },
+    ];
+    fold(&mut own, &close);
+    assert_eq!((own.trade, own.decision.is_none()), (None, true));
+    assert_eq!(known(&own), (false, false));
+}

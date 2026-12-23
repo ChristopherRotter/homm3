@@ -28,10 +28,6 @@ impl Host for Frames {
         None
     }
 
-    fn targets(&self, _: PlayerId, _: Query) -> Option<Vec<h3_protocol::wire::Target>> {
-        None
-    }
-
     fn manifest(&self) -> &GameManifest {
         &self.0
     }
@@ -49,10 +45,6 @@ impl Host for Frames {
     }
 
     fn deadline(&self) -> Option<u64> {
-        None
-    }
-
-    fn artifact_held(&self, _: PlayerId, _: (u16, u16), _: &Held) -> Option<Read> {
         None
     }
 

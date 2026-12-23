@@ -297,6 +297,8 @@ impl Setup {
             | ClientMessage::FetchMap { seq }
             | ClientMessage::GameAuto { seq, .. }
             | ClientMessage::GameAutoAnswer { seq, .. } => out.push(game_unseated(conn, seq)),
+            // A running game's turn's word (T10): a setup has no turn, nor the word a number.
+            ClientMessage::TurnBegun { .. } => out.push(game_unseated(conn, 0)),
             ClientMessage::Command { seq, .. }
             | ClientMessage::Query { seq, .. }
             | ClientMessage::FetchReplay { seq }

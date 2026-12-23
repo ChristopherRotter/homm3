@@ -53,7 +53,8 @@
 //!   ends for good, [`Gone`].
 //! - **The pace** (E24 M8 T8a, the review's R1-1): what the seat sends goes at the client's pace
 //!   (`h3_view::remote::Pace`: at most ten messages in any second, half the server's default
-//!   limit, a turn's targets one per castable spell), in its order, released at each of its calls.
+//!   limit), in its order, released at each of its calls. A battle turn's targets are one query
+//!   (T10, MCL-Q171 (b)).
 //!
 //! *Provisional* (T4a, T4b, agent decisions): the names; one wait ([`SILENCE`]) for every answer;
 //! the other players' seats with a colour of their index until a view tells it; the client's picks
@@ -69,16 +70,14 @@ use h3_battle_client::connect::{hex, pin, printable, read_pins};
 use h3_battle_client::net::{self, Connection, Incoming};
 use h3_contracts::PlayerId;
 use h3_game::GameRuleset;
-use h3_map_view::hero::Held;
 use h3_protocol::upload;
 use h3_protocol::wire::game::{
     GameAnswer, GameCommand, GameEvent, GameManifest, GameQuery, GameReject, HostRules,
     MapGameInfo, MapOffer, OfferClock,
 };
-use h3_protocol::wire::{ClientMessage, OptionValue, Query, ServerMessage, Target, is_line};
+use h3_protocol::wire::{ClientMessage, OptionValue, ServerMessage, is_line};
 use h3_view::remote::{Client, Content, Note, Pace};
 
-use crate::held::Read;
 use crate::host::{Auto, AutoPlayed, Host, Told};
 use crate::hot_seat::{Seat, Seats, number, question_of};
 
@@ -251,6 +250,8 @@ pub struct Remote {
     renewed: Cell<bool>,
     /// The chat lines typed while the seat was away, each with its addressee.
     unsaid: RefCell<Vec<(Option<u8>, String)>>,
+    /// The day of the turn the seat's screen began last (E24 M8 T10, [`Remote::begun`]).
+    begun: Cell<Option<u32>>,
     /// How long a call under way at a loss waits, and how long an unattended session dials at all.
     in_place: Cell<Duration>,
     give_up: Cell<Option<Duration>>,
@@ -351,6 +352,7 @@ impl Remote {
             afresh: Cell::new(false),
             renewed: Cell::new(false),
             unsaid: RefCell::new(Vec::new()),
+            begun: Cell::new(None),
             in_place: Cell::new(IN_PLACE),
             give_up: Cell::new(None),
         }
@@ -490,6 +492,21 @@ impl Remote {
         let to = to.map(PlayerId::raw);
         let text = text.to_owned();
         self.put(ClientMessage::Say { to, text })
+    }
+
+    /// The seat's screen begins its player's turn of `day` (E24 M8 T10, design-m8 §8.56, protocol
+    /// v162; MCL-Q168 (b)): told the server, which waits for it before the turn's time runs, 15 s
+    /// at most. Said again at a re-join (the lost connection may have taken it), which begins
+    /// nothing twice.
+    ///
+    /// # Errors
+    /// The connection dropped.
+    pub fn begin_turn(&self, day: u32) -> Result<(), String> {
+        self.begun.set(Some(day));
+        if self.away() {
+            return Ok(());
+        }
+        self.put(ClientMessage::TurnBegun { day })
     }
 
     /// The other players' chat lines come since the last call (E24 M8 T5b2c4a), oldest first:
@@ -1041,14 +1058,6 @@ impl Host for Remote {
         std::mem::take(&mut *self.answered.borrow_mut())
     }
 
-    fn targets(&self, player: PlayerId, query: Query) -> Option<Vec<Target>> {
-        self.own(player).ok()?;
-        match self.ask(GameQuery::Battle { query }).ok().flatten()? {
-            GameAnswer::Battle { targets } => Some(targets),
-            _ => None,
-        }
-    }
-
     fn manifest(&self) -> &GameManifest {
         &self.manifest
     }
@@ -1115,11 +1124,6 @@ impl Host for Remote {
         self.drop_battle = None;
         self.drop_now(day, lines)?;
         Ok(true)
-    }
-
-    /// None: no query asks it over the wire (`MCL-STUB-106`).
-    fn artifact_held(&self, _player: PlayerId, _heroes: (u16, u16), _held: &Held) -> Option<Read> {
-        None
     }
 
     /// `GameAuto` or `GameAutoAnswer` (E24 M8 T6c, design-m8 §8.39), numbered as the seat's next

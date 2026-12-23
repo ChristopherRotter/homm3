@@ -120,7 +120,7 @@ fn fought(
     let began = host_ms(win);
     let kept = s.chat(began);
     let mut talk = Talk::new(s, (&texts, art, &samples), (&kept, 0), began);
-    let mut serve = |seat: &mut GameSeat, now: u64, sent| talk.pass(s, (seat, now), sent);
+    let mut serve = |seat: &mut GameSeat, now: u64, typed| talk.pass(s, (seat, now), typed);
     let (lent, shown) = battles::host_game(
         win,
         &mut list,

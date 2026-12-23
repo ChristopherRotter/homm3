@@ -42,12 +42,12 @@ where = "clients/crates/h3-map-client/src/battles.rs (the host's track kept into
 [[site]]
 va = 0x407D03
 function = "hero_move_loop"
-sample = "step sound (horse%02d.wav by terrain, horse10 flying or at sea)"
+sample = "step sound (horse%02d.wav by terrain, the water's in a boat, horse10 flying: Fly or Angel Wings)"
 what = "a hero's walk starts"
 area = "adventure"
 owner = "map-client (E24 M2)"
 status = "built"
-where = "clients/crates/h3-map-view/src/sound.rs (Cue::Step)"
+where = "clients/crates/h3-map-view/src/sound.rs (Cue::Step; flying since E24 M6 T8, Sound::fly)"
 
 [[site]]
 va = 0x408153
@@ -772,12 +772,12 @@ where = "clients/crates/h3-map-view/src/sound.rs (Sound::step_end)"
 [[site]]
 va = 0x4813B0
 function = "hero_move_step"
-sample = "step sound (manager +0x360 by terrain, +0x388 at sea or flying)"
+sample = "step sound (manager +0x360 by terrain, the water's in a boat, +0x388 flying: Fly or Angel Wings)"
 what = "a step's end at the hero's frame 0"
 area = "adventure"
 owner = "map-client (E24 M2)"
 status = "built"
-where = "clients/crates/h3-map-view/src/sound.rs (Sound::step_end)"
+where = "clients/crates/h3-map-view/src/sound.rs (Sound::step_end; flying since E24 M6 T8, Sound::fly)"
 
 [[site]]
 va = 0x488EF7

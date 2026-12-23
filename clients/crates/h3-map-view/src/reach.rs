@@ -4,8 +4,9 @@
 //!
 //! - **A stand** ([`Stand`]): the selected hero standing between two of the engine's commands, by
 //!   its place among the map's heroes and the walks and turns the loop took so far (since T4b the
-//!   answers, since T8 the battles given). The engine's answer for it holds until the next of
-//!   them, so the loop asks it once per stand.
+//!   answers, since T8 the battles given, since E24 M6 T8 the hosted windows closed, a cast's book
+//!   among them). The engine's answer for it holds until the next of them, so the loop asks it
+//!   once per stand.
 //! - **The reach** ([`Reach`]): the selected hero's moves today (`GameQuery::Moves`, the engine's
 //!   `h3_adventure::Reach`): each tile it reaches with the path there as a click shows it (every
 //!   arrow green: a step the points pay today, `timeline::arrows`) and what the path costs (the
@@ -80,8 +81,9 @@ pub struct Stand {
     /// The turns' starts taken so far.
     pub turns: usize,
     /// The host's answers taken so far (E24 M5 T4b: a reach asked under a decision the engine
-    /// held open is none, and an answer may change it), a town screen's close that told a hero
-    /// its Castle Gate sent among them (E24 M7 T6e4: the hero stands on another tile).
+    /// held open is none, and an answer may change it); since E24 M6 T8 (R4-1, design-m6 §6.51)
+    /// each hosted window's close one of them: a spell cast from the book, a worn artifact, an
+    /// army's move, a Castle Gate's jump from the town screen (E24 M7 T6e4) change the reach.
     pub answers: usize,
     /// The battles handed over whose results the host gave (E24 M5 T8, R2-1: a reach asked at a
     /// walk's plain cut, the engine holding its battle open, is none, and the battle changes it).
@@ -185,8 +187,9 @@ pub struct Hosted {
     /// The host's first graphics option (E27 M5 T7, decision 116, CLT-Q184; *provisional*, the
     /// agent's name): under its dialogs the objects step and the idle redraws run. Off (the
     /// default, the comparisons'): the map stands still under them, as the original's
-    /// (`system_options_proc` runs `adventure_tick` alone); the edge scroll and the turn's expiry
-    /// wait for the close either way.
+    /// (`system_options_proc` runs `adventure_tick` alone); the edge scroll waits for the close
+    /// either way, and so does the turn's expiry's box (the host closes its dialog as the turn's
+    /// time runs out: E24 M6 T8, `crate::timeline::Loop::expire`).
     pub animated_under_dialogs: bool,
     /// The host takes the town screen (E24 M7 T3a: play's window hosts it): the selected town's
     /// slot and a town of the viewer's clicked on the map ask it
@@ -218,6 +221,11 @@ pub struct Hosted {
     /// (E27 M5 T7: a run again from before the close keeps the map still from the ask to it):
     /// [`Closing`] ([`crate::timeline::Loop::close_dialog`]).
     pub closes: Vec<(u32, Closing)>,
+    /// The questions whose window ([`timeline::Question::window`]) the host could not open (E24 M6
+    /// T8, design-m6 §6.50), each by its find and its place among its visit's
+    /// ([`AnswerKey::find`], [`AnswerKey::nth`]): each opens its box, its window's notice, whose
+    /// OK asks the answer ([`crate::timeline::Loop::window_failed`]).
+    pub unopened: Vec<(usize, u8)>,
     /// The milliseconds at which a server's session kept a message on another player's turn while
     /// a box the viewer opened showed (E24 M8 T5b2c3c, design-m8 §8.28; MCL-Q104 (b)): the box
     /// open then closes there with its cancel ([`crate::timeline::Loop::keep`]).
@@ -251,6 +259,10 @@ pub struct Hosted {
     /// What the host told of the map in the viewer's own turns that no walk, answer or cast shows
     /// (E24 M8 T9, the review's R3-1: [`crate::timeline::Loop::learn`]), each at its millisecond.
     pub learnt: Vec<(u32, timeline::Sighted)>,
+    /// The system options play's map reads (E24 M8 T10, design-m8 §8.60), each set by the
+    /// millisecond they hold from: at 0 the view's start's, later a hosted dialog's close's
+    /// ([`crate::timeline::Loop::set_options`]); none: the start's own fields (a recording's).
+    pub options: Vec<(u32, timeline::Options)>,
     /// The allies' towns the viewer selected as the host's view has them (E24 M8 T10, design-m8
     /// §8.57: [`crate::timeline::Loop::ally_asked`]), each by its click's millisecond and its
     /// entrance; none where the view shows no town there.

@@ -116,6 +116,9 @@ pub struct AdventureLayout {
     /// its picture the status bar's (`AdRollvr.pcx`). None: no edit drawn.
     #[serde(default)]
     pub chat_edit: Option<h3_ui::ui::Label>,
+    /// Every archive entry name the file holds, upper-cased ([`files`]).
+    #[serde(skip)]
+    files: BTreeSet<String>,
 }
 
 /// What the panels' logic needs of the dialog's items (E24 M3 T2a, design §4.1).
@@ -239,8 +242,9 @@ impl View {
 }
 
 impl AdventureLayout {
-    /// Parses and checks a layout: the names with their extensions, the loops and the clip in
-    /// order, the clip inside the frame, a tile of at least one pixel.
+    /// Parses and checks a layout: the names with their extensions (every table's, by its keys:
+    /// [`files`]), the loops and the clip in order, the clip inside the frame, a tile of at least
+    /// one pixel.
     ///
     /// # Errors
     /// The parser's message, or the rule the layout breaks.
@@ -258,6 +262,11 @@ impl AdventureLayout {
         layout.world = layout.world.expanded();
         layout.book = layout.book.checked()?;
         layout.check()?;
+        // The text parsed above: it is a table.
+        let table = text.parse::<toml::Table>().unwrap_or_default();
+        for (key, value) in &table {
+            files(key, value, &mut layout.files)?;
+        }
         Ok(layout)
     }
 
@@ -514,20 +523,46 @@ impl AdventureLayout {
         out
     }
 
-    /// Every archive entry name the layout mentions, upper-cased, each once.
+    /// Every archive entry name the layout mentions, upper-cased, each once: the file's own (E24
+    /// M6 T8, R7-7: the asset gate read a list by hand that T1's to T5's windows were left out
+    /// of), so a new table's too.
     #[must_use]
-    pub fn names(&self) -> BTreeSet<String> {
-        core::iter::once(self.picture.as_str())
-            .chain([
-                self.player_palette.as_str(),
-                self.cursor.def.as_str(),
-                self.cursor.default_def.as_str(),
-                self.world.symbols.as_str(),
-            ])
-            .chain(self.view.gems.iter().map(|g| g.def.as_str()))
-            .chain(self.dialog_names().into_iter().map(|(n, _)| n))
-            .map(str::to_ascii_uppercase)
-            .collect()
+    pub const fn names(&self) -> &BTreeSet<String> {
+        &self.files
+    }
+}
+
+/// The keys whose strings with a dot name no archive entry: a hint's text (a catalogue's key), the
+/// tavern's clip (a video archive's).
+const NOT_FILES: [&str; 2] = ["hint", "clip"];
+
+/// The archive entry names of the layout's `value` under `key`, in every table and list below it,
+/// upper-cased into `out`: a font's or a palette's by its key's end, any other string with a dot
+/// (E24 M6 T8, R7-7).
+///
+/// # Errors
+/// A font without its `.FNT`, a palette without its `.PAL`, another name neither a picture's nor
+/// a DEF's.
+fn files(key: &str, value: &toml::Value, out: &mut BTreeSet<String>) -> Result<(), String> {
+    match value {
+        toml::Value::Table(table) => table.iter().try_for_each(|(k, v)| files(k, v, out)),
+        toml::Value::Array(list) => list.iter().try_for_each(|v| files(key, v, out)),
+        toml::Value::String(file) => {
+            if key.ends_with("font") {
+                name(file, ".FNT")?;
+            } else if key.ends_with("palette") {
+                name(file, ".PAL")?;
+            } else if NOT_FILES.contains(&key) || !file.contains('.') {
+                return Ok(());
+            } else {
+                name(file, ".PCX")
+                    .or_else(|_| name(file, ".DEF"))
+                    .map_err(|_| format!("`{file}` under `{key}` is not a .PCX or .DEF name"))?;
+            }
+            out.insert(file.to_ascii_uppercase());
+            Ok(())
+        }
+        _ => Ok(()),
     }
 }
 

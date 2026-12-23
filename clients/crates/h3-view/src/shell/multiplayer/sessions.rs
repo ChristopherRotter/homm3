@@ -49,7 +49,8 @@ pub struct Row {
     pub host: String,
     /// The players in it.
     pub players: u8,
-    /// Whether it takes a player (neither full nor begun).
+    /// Whether it takes this player: neither full nor begun, or begun with a seat this machine keeps
+    /// (MCL-Q196).
     pub open: bool,
 }
 
@@ -188,8 +189,9 @@ impl Sessions {
         Some(taken)
     }
 
-    /// The list let go of the mouse (a box opened over it).
-    pub(super) fn let_go(&mut self) {
+    /// The network closed, a failure's box opened over the list: it lets go of the mouse.
+    pub(super) fn close(&mut self) {
+        self.open = false;
         self.pressed = None;
         let _ = self.bar.release();
     }

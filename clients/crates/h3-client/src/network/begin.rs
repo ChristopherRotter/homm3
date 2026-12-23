@@ -1,7 +1,8 @@
 //! A server's game on its way into play (E24 M8 T7e, `docs/epics/E24-design-m8.md` §8.48,
 //! *provisional*): behind the loading screen, from the network scenario screen's Begin
 //! (`new_game_start` 0x58C570 on the host, `network_game_join` 0x589B20 on a guest) or from the
-//! command line's `--online`, until play takes the seat at the fade's black
+//! command line's `--online`, or Join on a game begun whose seat this machine keeps
+//! ([`super::Network::take_again`]), until play takes the seat at the fade's black
 //! (`h3_map_client::connect::play_seat`).
 //!
 //! - **The host's file** ([`super::setup::Room::sending`]): the loading screen shows over the
@@ -156,6 +157,12 @@ impl<S: Waiting> Launch<S> {
         went
     }
 
+    /// Whether the seat is taken: the dial is behind it, and no loss.
+    #[must_use]
+    pub const fn taken(&self) -> bool {
+        matches!(self.stage, Stage::Seat(_))
+    }
+
     /// The seat for play, once everything is there.
     #[must_use]
     pub fn seat(self) -> Option<Box<S>> {
@@ -200,7 +207,10 @@ impl Hosting<'_> {
         };
         let (mut lines, held, end) =
             connect::play_seat(seat, window, sound, &windowed, Some(dialogs))?;
+        let left = window.ticks_ns();
         let closed = seat.close(&end, self.check.is_some(), &mut lines);
+        let ms = window.ticks_ns().saturating_sub(left) / 1_000_000;
+        lines.push(format!("the seat closed in {ms} ms"));
         for line in lines {
             eprintln!("h3-client shell: online: {line}");
         }

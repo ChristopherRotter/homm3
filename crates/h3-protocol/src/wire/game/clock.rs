@@ -5,7 +5,8 @@
 //! the client's own clock.
 //!
 //! A map offer shows how its games are timed (E16 M5 T17, v60: [`OfferClock`]), before anyone
-//! joins; since v160 (E24 M8) with no limit in a battle where none is set.
+//! joins; since v160 (E24 M8) with no limit in a battle where none is set. Since v162 (E24 M8 T10) a
+//! turn's timer starts at its player's word that its screen begins the turn (`TurnBegun`).
 //!
 //! Provisional (the 2b review list): the shapes; a player told only its own timers (another
 //! player's turn timer would show where it fights: its timer stops in a battle between players);
@@ -19,9 +20,13 @@ use serde::{Deserialize, Serialize};
 #[serde(deny_unknown_fields)]
 pub struct GameClock {
     /// Its turn's timer, while its turn runs under a limited duration: stopped while a level-up
-    /// holds the game and while it fights another player's side; at 0 the server ends its turn
-    /// (its decisions answered by their defaults, its battle played by the computer).
+    /// holds the game, while it fights another player's side and until it begins
+    /// ([`Self::begins`]); at 0 the server ends its turn (its decisions answered by their
+    /// defaults, its battle played by the computer).
     pub turn: Option<Timer>,
+    /// Whether its turn's timer waits for its word that its screen begins the turn
+    /// (`ClientMessage::TurnBegun`, v162; 15 s at most, then it runs).
+    pub begins: bool,
     /// The chess clocks of its battle against another player's side, where the game limits it
     /// ([`OfferClock::battle_ms`]): the side to act's runs; a side at 0 is the computer's for the
     /// rest of the battle.

@@ -19,6 +19,7 @@ use crate::hover::{Facts, Hint};
 use crate::levels::LevelUp;
 use crate::minimap::Shown;
 use crate::tables::{self, TownArt};
+use crate::timeline::CastSeen;
 
 /// The live part.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -212,6 +213,9 @@ pub struct Cast {
     /// false while the dialog waits for them ([`crate::timeline::Loop::target_asked`]), and for
     /// every other cast.
     pub answered: bool,
+    /// What its reveal told of the map beside [`Cast::revealed`] (E24 M6 T8, R4-3, design-m6
+    /// §6.51): play's, from the session's record; nothing in a recording.
+    pub seen: CastSeen,
 }
 
 /// A town of Town Portal's list (E24 M6 T5e part B, design-m6 §6.28): its entrance (the landing's
@@ -305,13 +309,14 @@ impl Cast {
             points: None,
             targets: None,
             answered: false,
+            seen: CastSeen::default(),
         })
     }
 
     /// Play's book closed at `at` with no spell cast (E24 M6 T5f1, design-m6 §6.29: its close,
     /// Escape or Enter; a spell play does not cast), as a recording's table with `spell = -1`.
     #[must_use]
-    pub const fn closed(at: u32) -> Self {
+    pub fn closed(at: u32) -> Self {
         Self {
             at,
             spell: crate::casts::CLOSED,
@@ -327,6 +332,7 @@ impl Cast {
             points: None,
             targets: None,
             answered: false,
+            seen: CastSeen::default(),
         }
     }
 

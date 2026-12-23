@@ -29,9 +29,9 @@
 //!   out (`h3_map::import_map`).
 //! - **What a random object became** (design §2.7): a random resource the pile of its drawn
 //!   resource (`avtwood0` … `avtgold0`, 0x677958), a random monster the last template of class 54
-//!   with its creature (0x505EA0). A random artifact or dwelling keeps its random template
-//!   (`MCL-STUB-1`: the view names no drawn artifact, a dwelling's class and subclass are the
-//!   import's table).
+//!   with its creature (0x505EA0), a random dwelling the last of its type's class and subclass
+//!   (E24 M6 T8, [`dwellings`]). A random artifact keeps its random template (`MCL-STUB-1`: the
+//!   view names no drawn artifact).
 //! - **A town's picture** (T3b2) by its faction and its view's fort and Capitol, a random town a
 //!   town of its faction (class 98); a town the view does not show by the map's buildings at a
 //!   new game, as the capture's.
@@ -81,14 +81,16 @@ use crate::timeline::Sighted;
 mod after;
 mod changes;
 mod creatures;
+mod dwellings;
 mod gains;
 mod hover;
 mod panels;
 mod played;
 pub mod visits;
 
-pub use after::town_after;
+pub use after::{others_changed, town_after};
 pub use creatures::{Creatures, NONE};
+pub use dwellings::class_of as dwelling_class;
 pub use gains::Gained;
 pub use panels::{portal_towns, town_at};
 
@@ -928,14 +930,8 @@ pub(crate) fn sighted(
         let class = objects::template(art, index).map(|t| t.class);
         let became = class.and_then(|c| became(c, object, (rules, creatures), templates));
         let class = became.as_ref().map_or(class, |&(_, c, _)| Some(c));
-        if let Some((def, class, subclass)) = became {
-            let drawn = Drawn {
-                def,
-                own: None,
-                class,
-                subclass,
-            };
-            sighted.pictures.push((index, drawn));
+        if let Some(became) = became {
+            sighted.pictures.push((index, drawn_became(became)));
         }
         if let (Some(MONSTER), Some(monster)) = (class, object.monster) {
             let word = hover::first_count(monster.count_word);
@@ -1009,14 +1005,8 @@ pub(crate) fn sighted_told(
         let became = || class.and_then(|c| became(c, object, (rules, creatures), templates));
         let became = town.or_else(became);
         let class = became.as_ref().map_or(class, |&(_, c, _)| Some(c));
-        if let Some((def, class, subclass)) = became {
-            let drawn = Drawn {
-                def,
-                own: None,
-                class,
-                subclass,
-            };
-            sighted.pictures.push((index, drawn));
+        if let Some(became) = became {
+            sighted.pictures.push((index, drawn_became(became)));
         }
         if let (Some(MONSTER), Some(monster)) = (class, object.monster) {
             let word = hover::first_count(monster.count_word);
@@ -1070,10 +1060,25 @@ fn drawn_shift(rules: &GameRuleset, id: Option<ObjectTypeId>) -> Option<u16> {
     }
 }
 
+/// What a random object `became` is drawn as: a dwelling its own template's picture whole (E24 M6
+/// T8: the game gives it that template, 0x502B60, no copy of the random one), every other its DEF
+/// with its random template's masks.
+fn drawn_became((def, class, subclass): (String, u32, u32)) -> Drawn {
+    let own = matches!(class, dwellings::DWELLING | dwellings::DWELLINGS).then(|| def.clone());
+    Drawn {
+        def,
+        own,
+        class,
+        subclass,
+    }
+}
+
 /// What a random object of the file's class `class` became, as the original's copy of its
 /// template names it (design §2.7): its DEF, class and subclass; none for every other object and
 /// for the random kinds `MCL-STUB-1` leaves. A monster's creature by the original's number
-/// (`creatures`, E24 M5 T4c).
+/// (`creatures`, E24 M5 T4c). Since E24 M6 T8 (R1-1) a random dwelling the game's last template of
+/// its type's class and subclass ([`dwellings::class_of`]: the view's type is the drawn one's), so
+/// that its visit, its names and its hint are a placed one's.
 fn became(
     class: u32,
     object: &Object,
@@ -1094,18 +1099,28 @@ fn became(
             ((*def).to_string(), PILE, subclass)
         });
     }
-    // stub: MCL-STUB-1 (a random artifact or dwelling keeps its random template)
-    if !RANDOM_MONSTERS.contains(&class) {
-        return None;
-    }
-    object.monster.as_ref().and_then(|monster| {
-        let creature = u32::from(creatures.number(monster.creature));
+    let last = |(class, subclass): (u32, u32)| {
         templates
             .iter()
             .rev()
-            .find(|t| (t.class, t.subclass) == (MONSTER, creature))
-            .map(|t| (t.def.clone(), MONSTER, creature))
-    })
+            .find(|t| (t.class, t.subclass) == (class, subclass))
+            .map(|t| (t.def.clone(), class, subclass))
+    };
+    if (dwellings::RANDOM_DWELLING..=dwellings::RANDOM_FACTION_DWELLING).contains(&class) {
+        return rules
+            .adventure()
+            .object_type(ObjectTypeId::from_raw(object.object_type))
+            .and_then(|t| dwellings::class_of(t.key.as_str()))
+            .and_then(last);
+    }
+    // stub: MCL-STUB-1 (a random artifact keeps its random template)
+    if !RANDOM_MONSTERS.contains(&class) {
+        return None;
+    }
+    let creature = |monster: &h3_protocol::wire::game::Monster| {
+        last((MONSTER, u32::from(creatures.number(monster.creature))))
+    };
+    object.monster.as_ref().and_then(creature)
 }
 
 /// Whether the import's object `entry`, when the view does not show it though it covers a tile

@@ -1904,11 +1904,29 @@ fn what_shows_over_the_screen_takes_every_input_until_it_closes() {
     assert_eq!(open.boxes().len(), 2);
     assert!(open.draws("PLAYERS.PAL").len() > 1);
     assert!(!open.moved(skill, &texts));
-    assert_eq!(open.press(skill, (false, false), &texts), Answer::Nothing);
-    assert_eq!(open.release(&texts), Answer::Nothing);
     assert_eq!(open.key(Scan::plain(RETURN), "r", &texts), Answer::Nothing);
     assert_eq!(open.key_up("r", &texts), Answer::Nothing);
     assert_eq!(open.right_release(), Answer::Changed);
+    // A left press or release ends it too, the click dropped (`popup_run_held`, R6-5).
+    for press in [true, false] {
+        let held = open.press(skill, (true, false), &texts);
+        opening(&mut open, held);
+        let ended = if press {
+            open.press(skill, (false, false), &texts)
+        } else {
+            open.release(&texts)
+        };
+        assert_eq!(ended, Answer::Changed);
+        assert!(open.child().is_none());
+        assert_eq!(open.right_release(), Answer::Nothing);
+    }
+    // Exit's key held as the right press comes and let go under the box: no click (R5-1).
+    assert_eq!(open.key(Scan::plain(RETURN), "r", &texts), Answer::Changed);
+    let held = open.press(skill, (true, false), &texts);
+    opening(&mut open, held);
+    assert_eq!(open.key_up("r", &texts), Answer::Changed);
+    assert_eq!(open.right_release(), Answer::Changed);
+    assert_eq!(open.key_up("r", &texts), Answer::Nothing);
     // A box whose picture is not laid out: none shows.
     let catapult = item(&open, WORN + 16);
     assert_eq!(press_on(&mut open, catapult, false), Answer::Changed);
@@ -2051,6 +2069,45 @@ fn at_worn(open: &hero::Open, p: u16) -> [i32; 2] {
     centre(&open.window.message, WORN + p)
 }
 
+// E24 M6 T8, R2-9 (design §6.54): `hero_screen_redraw_stats` 0x4E16D0 after an artifact's change
+// leaves Split as it was; `hero_screen_refresh` 0x4E1A50 disables it.
+#[test]
+fn an_artifact_s_change_keeps_split_and_a_refresh_disables_it() {
+    let texts = catalogue();
+    let mut open = moving();
+    let disabled = |open: &hero::Open| open.window.message.shown.state(SPLIT).disabled;
+    let stack = centre(&open.window.message, FRAMES);
+    assert!(disabled(&open));
+    assert_eq!(
+        open.press(stack, (false, false), &texts),
+        Answer::Changed,
+        "a stack selected"
+    );
+    open.release(&texts);
+    assert!(!disabled(&open));
+    // The helm picked up and put back: the stack still selected, Split still enabled.
+    let head = at_worn(&open, 0);
+    assert_eq!(open.press(head, (false, false), &texts), Answer::Refresh);
+    let mut without = a_screen();
+    (without.worn[0], without.artifacts[0]) = (None, None);
+    without.lit[0] = true;
+    given(&mut open, without);
+    assert!(!disabled(&open));
+    assert_eq!(open.press(head, (false, false), &texts), Answer::Refresh);
+    given(&mut open, a_screen());
+    assert!(!disabled(&open));
+    assert_eq!(open.selection(), (Some(0), false));
+    // Its click enters the split mode.
+    let split = centre(&open.window.message, SPLIT);
+    open.press(split, (false, false), &texts);
+    open.release(&texts);
+    assert_eq!(open.selection(), (Some(0), true));
+    // The formation's change is a refresh: Split disabled, the stack still selected.
+    given(&mut open, a_screen());
+    assert!(disabled(&open));
+    assert_eq!(open.selection(), (Some(0), true));
+}
+
 // T3c2a (design §6.12): `hero_screen_worn` 0x4DAF90's lit positions.
 #[test]
 fn a_position_that_takes_the_held_artifact_is_lit_over_the_layer_under_it() {
@@ -2123,6 +2180,11 @@ fn a_worn_artifact_is_picked_up_and_dropped_where_it_goes() {
             ..held
         })
     );
+    // The move refused (the turn's time ran out before it; E24 M6 T8, R2-8): none is held, neither
+    // the one dropped nor the one the swap took off its position.
+    let mut refused = open.clone();
+    refused.move_refused();
+    assert_eq!((refused.held(), refused.cursor()), (None, None));
     // Its screen: the helm at 18, the head empty and lit; the spell points still kept. The hover
     // again after it writes nothing (one held).
     let mut swapped = without.clone();
@@ -2146,6 +2208,44 @@ fn a_worn_artifact_is_picked_up_and_dropped_where_it_goes() {
     assert_eq!(open.status(), "artifact artifact 74");
     // A refresh not after an artifact's move draws the spell points (the same formation's click).
     assert_eq!(open.window.message.shown.texts[&hero::MANA_TEXT], "5/20");
+}
+
+#[test]
+fn an_artifact_s_move_draws_the_spell_points_again_in_the_fixed_profile_alone() {
+    // MCL-Q206: `hero_screen_redraw_stats` 0x4E16D0 leaves their text with its old most until a
+    // refresh; play draws it with the primary skills, at the pick-up and at the drop alike.
+    let texts = catalogue();
+    for (bugs, held, dropped) in [
+        (Bugs::Original, "5/20", "5/20"),
+        (Bugs::Fixed, "5/10", "5/30"),
+    ] {
+        let mut screen = a_screen();
+        screen.lit = [false; hero::POSITIONS];
+        let window = hero::layout(&the_layout(), &screen, (0, true), &texts);
+        let mut open = hero::Open::new(window, screen, Memory::new(bugs)).with_artifact_moves();
+        let points = |open: &hero::Open| open.window.message.shown.texts[&hero::MANA_TEXT].clone();
+        assert_eq!(points(&open), "5/20");
+        let head = at_worn(&open, 0);
+        assert_eq!(open.press(head, (false, false), &texts), Answer::Refresh);
+        let mut without = a_screen();
+        without.worn[0] = None;
+        without.artifacts[0] = None;
+        without.lit = [false; hero::POSITIONS];
+        without.lit[0] = true;
+        without.lit[18] = true;
+        without.mana = [5, 10];
+        given(&mut open, without);
+        assert_eq!(points(&open), held, "{bugs:?}: picked up");
+        let misc = at_worn(&open, 18);
+        assert_eq!(
+            open.press(misc, (false, false), &texts),
+            artifact_moved(worn(0), worn(18))
+        );
+        let mut swapped = a_screen();
+        swapped.mana = [5, 30];
+        given(&mut open, swapped);
+        assert_eq!(points(&open), dropped, "{bugs:?}: dropped");
+    }
 }
 
 #[test]

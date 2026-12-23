@@ -35,11 +35,10 @@
 //! closes it (told); a close is the map's whole redraw as the other hosted windows' (the
 //! original's dialog manager restores what lay under it, the same pixels).
 
-use h3_map_view::batch::{self, Batch};
+use h3_map_view::batch::Batch;
 use h3_map_view::book::{self, Answer, Book, Facts, Over};
 use h3_map_view::creature::Sources;
 use h3_map_view::keys::{Command, Context, Keys};
-use h3_map_view::scene::{Draw, Scene};
 use h3_protocol::wire::game::BookSpell;
 use h3_render::screen::Screen;
 use h3_sdl::{Event, Key};
@@ -47,8 +46,8 @@ use h3_ui::book::{Memory, Opener};
 use h3_ui::edit::{ESCAPE, RETURN};
 use h3_ui::message::Key as BoxKey;
 
-use crate::army_play::decode;
-use crate::dialogs::{Closed, Dialog, Input};
+use crate::decoded;
+use crate::dialogs::{Attended, Closed, Dialog, Input};
 use crate::hero_play::Fixed;
 use crate::window::{Session, Targets};
 
@@ -97,19 +96,8 @@ pub(crate) fn facts(
 /// # Errors
 /// One is in no archive or does not decode.
 pub(crate) fn decode_book(batch: &mut Batch, fixed: &Fixed<'_>, book: &Book) -> Result<(), String> {
-    let scene = Scene {
-        draws: (book.draws(&fixed.layout.player_palette).into_iter())
-            .map(Draw::Dialog)
-            .collect(),
-        view: None,
-        cycles: Vec::new(),
-        flags: String::new(),
-        bugs: fixed.bugs,
-    };
-    for name in batch::names(&scene) {
-        decode(batch, fixed.archives, &name)?;
-    }
-    Ok(())
+    let draws = book.draws(&fixed.layout.player_palette);
+    decoded::draws(batch, fixed.archives, &draws, fixed.bugs)
 }
 
 /// The box an [`Answer::Open`] asks laid out with `fixed` (the hero screen's boxes:
@@ -307,7 +295,7 @@ impl<'s, 'a> Hosted<'s, 'a> {
                 self.chosen = Some(spell);
                 // E24 M6 T5f2: a spell with a target closes the book once its targets came.
                 if let Some((spell, mastery)) = self.chosen()
-                    && crate::cast_play::targeted(spell, mastery)
+                    && crate::cast_play::targeted(self.s.rules(), spell, mastery)
                 {
                     self.lines.push(format!(
                         "the spell book chose spell {spell}, its targets asked"
@@ -376,14 +364,26 @@ impl<'s, 'a> Hosted<'s, 'a> {
     }
 }
 
+impl Attended for Hosted<'_, '_> {
+    fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String> {
+        self.s.passed(now)
+    }
+
+    /// Closed on no spell, one whose targets were asked too: nothing is cast.
+    fn shut(&mut self, why: &str, _now: u64) {
+        self.chosen = None;
+        self.lines.push(format!("the spell book closed: {why}"));
+        self.close();
+    }
+}
+
 impl Dialog for Hosted<'_, '_> {
-    fn input(&mut self, input: &Input, _now: u64) {
+    fn input(&mut self, input: &Input, now: u64) {
         if self.closed || self.awaiting {
             return;
         }
         if let Err(why) = self.take(input) {
-            self.lines.push(format!("the spell book closed: {why}"));
-            self.close();
+            self.shut(&why, now);
         }
         if let Some(book) = &mut self.book {
             self.heard.extend(book.sounds());
@@ -392,7 +392,7 @@ impl Dialog for Hosted<'_, '_> {
 
     /// The facts asked again while they have not come (a server's); since E24 M6 T5f2 the chosen
     /// spell's targets alike.
-    fn tick(&mut self, _now: u64) {
+    fn tick(&mut self, now: u64) {
         let asked = if self.closed {
             return;
         } else if self.awaiting {
@@ -403,8 +403,7 @@ impl Dialog for Hosted<'_, '_> {
             return;
         };
         if let Err(why) = asked {
-            self.lines.push(format!("the spell book closed: {why}"));
-            self.close();
+            self.shut(&why, now);
         }
     }
 
@@ -422,9 +421,9 @@ impl Dialog for Hosted<'_, '_> {
 
     fn draw(&mut self, screen: &mut Screen) -> Result<(), String> {
         if let Some(book) = self.book.as_ref().filter(|_| !self.closed) {
-            for draw in book.draws(&self.fixed.layout.player_palette) {
-                h3_ui::paint::draw(screen, &draw, &self.batch, self.fixed.bugs)?;
-            }
+            let draws = book.draws(&self.fixed.layout.player_palette);
+            let from = (&mut self.batch, self.fixed.archives);
+            decoded::paint(screen, &draws, from, self.fixed.bugs)?;
         }
         self.changed = false;
         Ok(())

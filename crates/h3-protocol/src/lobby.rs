@@ -16,7 +16,7 @@ use alloc::collections::BTreeMap;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use crate::wire::game::{HostRules, MapGameInfo, MapOffer, SeatedPlayer};
+use crate::wire::game::{HostRules, MapGameInfo, MapOffer, SeatKind, SeatedPlayer};
 use crate::wire::setup::{BegunSetup, SetupInfo};
 use crate::wire::{GameInfo, Offer, Phase, Refusal, Seat, Seated, ServerMessage};
 
@@ -220,8 +220,9 @@ impl<O: Ord> Lobby<O> {
     /// Creates a whole game of the map offer `offer` for `origin`, whose creator takes `player`'s
     /// seat and names the players the server's computer plays (`computers`, E24 M8 T4b): the
     /// game's id and the offer's index, or why not. A draining server, an offer it does not have,
-    /// a player the map does not have (`NoSuchSeat`), computers that are not other players of the
-    /// map, each once (`BadComputers`), or a full server or origin, is refused. Every human's seat
+    /// a player the map does not have or no human may play (`NoSuchSeat`), computers that are not
+    /// other players of the map the computer may play, each once (`BadComputers`), or a full server
+    /// or origin, is refused. Every human's seat
     /// is open until taken. It is listed as taking spectators if `spectators` (E16 M5 T22a: its
     /// creator's setting on a server that takes them).
     pub fn create_map(
@@ -236,7 +237,7 @@ impl<O: Ord> Lobby<O> {
         let (index, found) = (self.maps.iter().enumerate())
             .find(|(_, o)| o.id == offer)
             .ok_or(Refusal::NoSuchOffer)?;
-        let open = seats(found.players.len(), player, computers)?;
+        let open = seats(&found.kinds, player, computers)?;
         let game = self.next(&origin, true)?;
         self.last = game;
         let info = MapGameInfo {
@@ -268,7 +269,7 @@ impl<O: Ord> Lobby<O> {
         if self.draining {
             return Err(Refusal::Draining);
         }
-        let open = seats(map.players.len(), player, computers)?;
+        let open = seats(&map.kinds, player, computers)?;
         let game = self.next(&origin, true)?;
         self.last = game;
         let info = MapGameInfo {
@@ -488,20 +489,27 @@ impl<O: Ord> Lobby<O> {
     }
 }
 
-/// A new whole game's open seats among its `players`, the creator's `player`'s among them, once
-/// `computers` are the server's (E24 M8 T4b): every player but those. `NoSuchSeat` for a creator's
-/// player the map does not have, `BadComputers` for a computer that is not another player of the
-/// map, or one named twice.
-fn seats(players: usize, player: u8, computers: &[u8]) -> Result<Vec<u8>, Refusal> {
-    let all = (0..=u8::MAX).take(players);
-    if usize::from(player) >= players {
+/// A new whole game's open seats among its players of these `kinds`, the creator's `player`'s
+/// among them, once `computers` are the server's (E24 M8 T4b): every player but those and, since
+/// E24 M8 T10 (MCL-Q100, the original's), those no human may play, the computer's whether named or
+/// not. `NoSuchSeat` for a creator's player the map does not have or no human may play,
+/// `BadComputers` for a computer that is not another player of the map, one only a human may play,
+/// or one named twice.
+fn seats(kinds: &[SeatKind], player: u8, computers: &[u8]) -> Result<Vec<u8>, Refusal> {
+    let kind = |player: u8| kinds.get(usize::from(player)).copied();
+    if kind(player).is_none_or(|kind| kind == SeatKind::Computer) {
         return Err(Refusal::NoSuchSeat);
     }
     for (i, &computer) in computers.iter().enumerate() {
         let twice = computers[..i].contains(&computer);
-        if twice || computer == player || usize::from(computer) >= players {
+        let takes = kind(computer).is_some_and(|kind| kind != SeatKind::Human);
+        if twice || computer == player || !takes {
             return Err(Refusal::BadComputers);
         }
     }
-    Ok(all.filter(|p| !computers.contains(p)).collect())
+    let seats = (0..=u8::MAX).zip(kinds);
+    Ok(seats
+        .filter(|(p, kind)| **kind != SeatKind::Computer && !computers.contains(p))
+        .map(|(p, _)| p)
+        .collect())
 }

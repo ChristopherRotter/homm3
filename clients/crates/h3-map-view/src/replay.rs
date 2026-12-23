@@ -41,7 +41,7 @@ use crate::reach::{
 use crate::sound::Cue;
 use crate::timeline::{
     Action, Answer, Cursor, Defend, Draw, Found, Grafts, Grown, Hero, HiddenAsk, HostBox,
-    HostClose, LevelBox, Loop, Move, NextTurn, Rules, Sighted, Start, Typed, Unplayable,
+    HostClose, LevelBox, Loop, Move, NextTurn, Options, Rules, Sighted, Start, Typed, Unplayable,
 };
 
 /// What the screen shows from a millisecond on.
@@ -498,6 +498,15 @@ impl Replay {
         }
     }
 
+    /// The system options from the millisecond `at` on (E24 M8 T10, [`Loop::set_options`]: a hosted
+    /// dialog's close), known to the loop from 0 on; it runs again from the latest change kept
+    /// before `at`.
+    pub fn set_options(&mut self, at: u32, options: Options) {
+        let at = at.max(1);
+        self.each(|l| l.set_options(at, options));
+        self.again_from(at);
+    }
+
     /// The town screen asked of the host as far as the loop ran (E24 M7 T3a,
     /// [`Loop::town_asked`]).
     #[must_use]
@@ -686,6 +695,13 @@ impl Replay {
     /// find's levels (E24 M5 T4b, [`Loop::add_answer`]), the loop run again from before it.
     pub fn add_answer(&mut self, asked: AnswerAsked, answer: &Answer, levels: &[LevelBox]) {
         self.each(|l| l.add_answer(asked.asked, answer, levels));
+        self.again_from(asked.at.max(1));
+    }
+
+    /// The window of the question `asked` could not be opened by the host (E24 M6 T8,
+    /// [`Loop::window_failed`]), the loop run again from before it: its box in the window's place.
+    pub fn window_failed(&mut self, asked: AnswerAsked) {
+        self.each(|l| l.window_failed(asked.asked));
         self.again_from(asked.at.max(1));
     }
 

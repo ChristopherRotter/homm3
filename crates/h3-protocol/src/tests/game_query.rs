@@ -27,15 +27,16 @@ use super::game_session::duel;
 use super::wire::moves as tree;
 use crate::map;
 use crate::map::game::{
-    answer, book_spell, cast_reject, events, glance, manifest, moves, pos, puzzle, rumour,
+    answer, book_spell, cast_reject, events, glance, held, manifest, moves, pos, puzzle, rumour,
     town_screen,
 };
 use crate::session::ConnId;
 use crate::session::game::{GameOutbound, GameSession};
 use crate::wire::game::{
     Amount, ArtifactPlace, ArtifactSale, GameAnswer, GameEvent, GameQuery, GameReject,
-    GlanceAnswer, LeaderStatistic, Merchants, MonsterGlance, Moves, Pos, Puzzle, PuzzlePictures,
-    PuzzleTile, Route, Rumour, StockEntry, TownArmy, TownOffer, UpgradeOffer,
+    GlanceAnswer, HeldRefusal, LeaderStatistic, Merchants, MonsterGlance, Moves, Pos, Puzzle,
+    PuzzlePictures, PuzzleTile, Route, Rumour, SpellTargets, StockEntry, TownArmy, TownOffer,
+    UpgradeOffer,
 };
 use crate::wire::{ClientMessage, GoodbyeReason, Query, ServerMessage, WireU64};
 
@@ -431,7 +432,11 @@ fn a_towns_hall_is_its_owners_alone() {
 
 #[test]
 fn a_battles_targets_are_its_own_querys_for_the_players_side() {
-    let (mut checked, mut aimed) = (0, 0);
+    let (mut checked, mut aimed, mut wholes) = (0, 0, 0);
+    let nothing = || GameAnswer::BattleTargets {
+        spells: vec![],
+        creature: vec![],
+    };
     golden(|_, rules, setup, replay| {
         if checked > 200 {
             return;
@@ -449,9 +454,34 @@ fn a_battles_targets_are_its_own_querys_for_the_players_side() {
                     };
                     let none = GameAnswer::Battle { targets: vec![] };
                     assert_eq!(answer(&state, rules, player, query), none);
+                    let whole = answer(&state, rules, player, GameQuery::BattleTargets);
+                    assert_eq!(whole, nothing());
                     continue;
                 };
                 let spells = map::castable(battle.state(), rules.battle(), side);
+                // The turn's whole (E24 M8 T10, v162), for the side to act: each query's own answer.
+                if battle.state().side_to_act() == Some(side) {
+                    let one = |query| map::query(battle.state(), rules.battle(), side, query);
+                    let whole = GameAnswer::BattleTargets {
+                        spells: (spells.iter())
+                            .map(|&spell| SpellTargets {
+                                spell,
+                                targets: one(Query::CastTargets { spell }),
+                            })
+                            .collect(),
+                        creature: one(Query::CreatureCastTargets {}),
+                    };
+                    assert_eq!(
+                        answer(&state, rules, player, GameQuery::BattleTargets),
+                        whole
+                    );
+                    wholes += spells.len();
+                } else {
+                    assert_eq!(
+                        answer(&state, rules, player, GameQuery::BattleTargets),
+                        nothing()
+                    );
+                }
                 let casts = spells.iter().map(|&spell| Query::CastTargets { spell });
                 for query in queries.chain(casts) {
                     let targets = map::query(battle.state(), rules.battle(), side, query);
@@ -467,6 +497,66 @@ fn a_battles_targets_are_its_own_querys_for_the_players_side() {
     });
     assert!(checked > 200, "{checked}");
     assert!(aimed > 0, "{aimed}");
+    assert!(wholes > 0, "{wholes}");
+}
+
+#[test]
+fn a_battle_turns_targets_whole_are_bounded_for_a_hero_of_every_spell() {
+    // E24 M8 T10 (v162; MCL-Q171 (b)): the golden battle between players at a town, both heroes
+    // with every spell in their books and the points for each.
+    let (rules, mut setup, replay) = one("towns-visitor-s1");
+    let core = rules.core();
+    let is_book = |a: &h3_content::ArtifactType| {
+        (a.effects.iter()).any(|e| matches!(e, h3_content::CompiledHeroEffect::SpellBook))
+    };
+    let book = core.artifacts().iter().position(is_book).unwrap();
+    let book = h3_content::ArtifactTypeId::from_index(book).unwrap();
+    let worn = h3_heroes::wearing(core, &[book.into()]);
+    for hero in &mut setup.heroes {
+        hero.details.primary = Some([30, 30, 99, 99]);
+        hero.details.spells = Some(
+            (0..core.spells().len())
+                .filter_map(SpellId::from_index)
+                .filter(|&id| {
+                    let spell = core.spell(id).unwrap();
+                    spell.category != h3_content::SpellCategory::Ability
+                })
+                .collect(),
+        );
+        hero.details.artifacts = Some(h3_game::HeroArtifactsSetup {
+            worn: worn.clone(),
+            backpack: vec![],
+        });
+    }
+    let mut state = GameState::new(&rules, &setup, replay.seed).unwrap();
+    let (actor, attack) = &replay.commands[0];
+    apply(&mut state, &rules, *actor, attack.clone(), &mut NoopSink).unwrap();
+    let player = (0..2)
+        .map(PlayerId::new)
+        .find(|p| {
+            let battle = state.battle(*p).unwrap();
+            battle.state().side_to_act() == battle.side_of(*p)
+        })
+        .unwrap();
+    let whole = answer(&state, &rules, player, GameQuery::BattleTargets);
+    let GameAnswer::BattleTargets { spells, creature } = &whole else {
+        panic!("{whole:?}")
+    };
+    // At most every spell of a book, each at most a target per hex, per stack and none.
+    assert!(spells.len() > 40, "{}", spells.len());
+    let most = spells.iter().map(|s| s.targets.len()).max().unwrap();
+    assert!(
+        (100..=h3_battle::MAX_CAST_TARGETS).contains(&most),
+        "{most}"
+    );
+    assert!(creature.len() <= h3_battle::MAX_CAST_TARGETS);
+    // One frame of tens of kilobytes at most (24 KB here).
+    let frame = crate::codec::encode_text(&ServerMessage::GameAnswer {
+        n: u32::MAX,
+        seq: u32::MAX,
+        answer: whole.clone(),
+    });
+    assert!((10_000..100_000).contains(&frame.len()), "{}", frame.len());
 }
 
 #[test]
@@ -519,6 +609,106 @@ fn the_rumour_is_the_engines_for_the_asking_player() {
         }
     });
     assert!(shown > 0 && none > 0, "{shown} {none}");
+}
+
+// covers: GAM-HER-004, HER-ART-001
+#[test]
+fn a_held_artifact_is_the_engines_for_the_asking_player() {
+    // E24 M6 T9 (v161): each hero's first positions and backpack artifact held, for each player,
+    // onto itself and the next hero, before each of the golden replays' first 6 commands.
+    let (mut shown, mut none) = (0, 0);
+    let places = (0..8)
+        .map(|position| ArtifactPlace::Worn { position })
+        .chain([ArtifactPlace::Backpack { index: 0 }]);
+    let engine_place = |place| match place {
+        ArtifactPlace::Worn { position } => {
+            h3_heroes::ArtifactPlace::Worn(h3_heroes::Position(usize::from(position)))
+        }
+        ArtifactPlace::Backpack { index } => h3_heroes::ArtifactPlace::Backpack(index.into()),
+    };
+    golden(|name, rules, setup, replay| {
+        let mut state = replay.new_game(rules, setup).unwrap();
+        for (actor, command) in replay.commands.iter().take(6) {
+            let heroes: Vec<u16> = (state.adventure().heroes().iter())
+                .map(|hero| hero.id.raw())
+                .take(4)
+                .collect();
+            for player in (0..=u8::MAX).take(state.players() + 1).map(PlayerId::new) {
+                for (hero, place) in
+                    (heroes.iter()).flat_map(|&hero| places.clone().map(move |place| (hero, place)))
+                {
+                    for onto in [hero, heroes[0]] {
+                        let off = (HeroId::new(hero), engine_place(place));
+                        let onto_hero = HeroId::new(onto);
+                        let engine = h3_game::held_artifact(&state, rules, player, off, onto_hero);
+                        shown += usize::from(engine.is_some());
+                        none += usize::from(engine.is_none());
+                        let expected = GameAnswer::Held {
+                            hero,
+                            place,
+                            onto,
+                            held: engine.as_ref().map(held),
+                        };
+                        let query = GameQuery::Held { hero, place, onto };
+                        let asked = answer(&state, rules, player, query);
+                        assert_eq!(asked, expected, "{name}");
+                    }
+                }
+            }
+            apply(&mut state, rules, *actor, command.clone(), &mut NoopSink).unwrap();
+        }
+    });
+    assert!(shown > 0 && none > 0, "{shown} {none}");
+}
+
+// covers: GAM-HER-004, HER-ART-001
+#[test]
+fn a_held_artifact_goes_by_its_numbers() {
+    // E24 M6 T9 (v161): facts by hero, positions by number, each refusal and either place.
+    let details = h3_heroes::HeroDetails {
+        hero_type: h3_content::HeroTypeId::from_raw(2),
+        level: 1,
+        experience: 0,
+        offered: h3_heroes::OfferLevels {
+            wisdom: 0,
+            school: 0,
+        },
+        primary: [1; 4],
+        skills: vec![],
+        worn: vec![None; 4],
+        backpack: vec![],
+        spells: vec![],
+        mana: 10,
+    };
+    let engine = |refusal, back| h3_game::HeldArtifact {
+        details: details.clone(),
+        facts: vec![],
+        takes: vec![h3_heroes::Position(3), h3_heroes::Position(usize::MAX)],
+        refusal,
+        back,
+    };
+    let backpack = h3_heroes::ArtifactPlace::Backpack(4);
+    let worn = h3_heroes::ArtifactPlace::Worn(h3_heroes::Position(3));
+    for (refusal, back, wired, at) in [
+        (None, worn, None, ArtifactPlace::Worn { position: 3 }),
+        (
+            Some(h3_game::HeldRefusal::Full),
+            backpack,
+            Some(HeldRefusal::Full),
+            ArtifactPlace::Backpack { index: 4 },
+        ),
+        (
+            Some(h3_game::HeldRefusal::Large),
+            worn,
+            Some(HeldRefusal::Large),
+            ArtifactPlace::Worn { position: 3 },
+        ),
+    ] {
+        let wire = held(&engine(refusal, back));
+        assert_eq!((wire.refusal, wire.back), (wired, at));
+        assert_eq!((wire.takes, wire.facts), (vec![3], vec![]));
+        assert_eq!((wire.details.hero_type, wire.details.worn.len()), (2, 4));
+    }
 }
 
 // covers: GAM-RUM-001

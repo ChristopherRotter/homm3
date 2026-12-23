@@ -22,6 +22,7 @@
 //! Not covered by the coverage gate (`clients/scripts/check.sh`: an adapter, as `src/bin/`); the
 //! viewer's `h3-view window --check` exercises it.
 
+use std::collections::BTreeSet;
 use std::ffi::{CStr, CString, c_int};
 use std::ptr::{null, null_mut};
 
@@ -521,9 +522,13 @@ pub struct Window {
     /// The pointer's last point a wait gave, in the frame's pixels (E27 M5 T2a): a move's or a
     /// button's; none before any and once it left the window ([`Window::pointer`]).
     pointer: Option<(i32, i32)>,
+    /// The keys down after the last wait (E24 M6 T8: [`Window::held`]).
+    held: BTreeSet<Key>,
     /// The frame shown last on a display (E27 M5 T3b: [`Window::shown`]), black before the
     /// first; a window with no display keeps its own ([`Headless`]).
     shown: Vec<u32>,
+    /// When it was shown ([`Window::shown_at`]).
+    shown_at: u64,
 }
 
 /// A keyboard key down's modifiers as a window reads them (E27 M2 T7, T7b: the shell's key table
@@ -701,11 +706,13 @@ impl Window {
                 typed: Vec::new(),
                 headless: None,
                 pointer: None,
+                held: BTreeSet::new(),
                 shown: vec![
                     0;
                     usize::try_from(u64::from(config.width) * u64::from(config.height))
                         .unwrap_or(0)
                 ],
+                shown_at: 0,
             };
             // The window's pixels per point, from its size at one point per frame pixel: the
             // display's usable area in pixels decides the scale (integers only).
@@ -798,7 +805,9 @@ impl Window {
                 frame: vec![0; pixels],
             }),
             pointer,
+            held: BTreeSet::new(),
             shown: Vec::new(),
+            shown_at: 0,
         }
     }
 
@@ -900,6 +909,13 @@ impl Window {
         self.headless.as_ref().map_or(&self.shown, |h| &h.frame)
     }
 
+    /// When the frame shown last was shown, on [`Window::ticks_ns`]'s clock (0 before the first):
+    /// how long play's last frame stood before the shell's first one (E24 M8).
+    #[must_use]
+    pub fn shown_at(&self) -> u64 {
+        self.shown_at
+    }
+
     /// SDL's clock: nanoseconds since SDL started.
     #[must_use]
     pub fn ticks_ns(&self) -> u64 {
@@ -975,12 +991,27 @@ impl Window {
         self.pointer
     }
 
-    /// The pointer's point after `events`.
+    /// The keys down as the waits so far gave their downs and ups, whoever took those (E24 M6 T8):
+    /// a loop that lends the window to another brings its own reading of the keys up to date with
+    /// them. The right mouse button's among them, as the events give it ([`Key::RightButton`]);
+    /// keys with no name of their own are one ([`Key::Other`]).
+    #[must_use]
+    pub const fn held(&self) -> &BTreeSet<Key> {
+        &self.held
+    }
+
+    /// The pointer's point and the keys down after `events`.
     fn follow(&mut self, events: &[Event]) {
         for event in events {
             match *event {
                 Event::Pointer(at) => self.pointer = at,
                 Event::Click { at, .. } => self.pointer = Some(at),
+                Event::Key(key) => {
+                    self.held.insert(key);
+                }
+                Event::KeyUp(key) => {
+                    self.held.remove(&key);
+                }
                 _ => {}
             }
         }
@@ -1168,6 +1199,7 @@ impl Window {
     }
 
     fn present_drawn(&mut self) -> Result<(), String> {
+        self.shown_at = self.ticks_ns();
         if self.headless.is_some() {
             return Ok(());
         }
@@ -1976,6 +2008,20 @@ mod tests {
         assert_eq!(win.pointer(), Some((3, 4)));
         win.follow(&[Event::Pointer(None)]);
         assert_eq!(win.pointer(), None);
+    }
+
+    #[test]
+    fn the_window_keeps_the_keys_down_whoever_waited_for_them() {
+        // E24 M6 T8 (R7-2): a key's down, its repeats and its up; the right button's as a key.
+        let mut win = Window::headless(3, 2, 0, Box::new(Pointed));
+        assert!(win.held().is_empty());
+        win.wait(10);
+        win.wait(10);
+        assert_eq!(win.held(), &BTreeSet::from([Key::O]));
+        win.follow(&[Event::Key(Key::RightButton), Event::KeyUp(Key::O)]);
+        assert_eq!(win.held(), &BTreeSet::from([Key::RightButton]));
+        win.follow(&[Event::KeyUp(Key::RightButton), Event::KeyUp(Key::A)]);
+        assert!(win.held().is_empty());
     }
 
     impl Script for Scripted {

@@ -55,6 +55,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use h3_adventure::{ObjectKind, ObjectTypeId};
+use h3_content::{ArtifactTypeId, HeroEffect};
 use h3_game::GameRuleset;
 use h3_kernel::Handle;
 use h3_map::model::Pos;
@@ -73,8 +74,9 @@ use crate::art::MapArt;
 use crate::art::told::ToldArt;
 use crate::levels::{LevelUp, Offer};
 use crate::live::{Boat, Chosen, ChosenTown, Facing, LiveBoat, LiveHero, Stack, TownListed};
+use crate::scholar::{self, Scholar};
 use crate::tables::TownArt;
-use crate::timeline::{Move, Sea, SeenHero, Sighted};
+use crate::timeline::{CastSeen, Move, Sea, SeenHero, Sighted};
 use crate::town::{self, fired::Fired};
 use crate::turn::{MONTH_NAMES, WEEK_NAMES};
 
@@ -169,6 +171,11 @@ pub struct Played {
     /// The visits' gains' combination questions with the record's answers (E24 M6 T6h, design-m6
     /// §6.48; a record of a SoD map's file alone: play asks its host).
     pub gains: Vec<Gained>,
+    /// What each of the viewer's casts' reveals told of the map in a live view's record (E24 M6
+    /// T8, R4-3, design-m6 §6.51), in order: given with the cast to the loop, no longer to the
+    /// next walk. None in a record drawn on its map's file, whose player shows no cast: the next
+    /// walk's as before.
+    pub casts: Vec<CastSeen>,
 }
 
 /// One of the viewer's commands in a record (E24 M4 T4c, *provisional*), as a record played
@@ -477,6 +484,9 @@ pub struct Visit {
     /// `ObjectFlagged` of its events, its answers' or its battle's end, its owner (a player id)
     /// in that player's colour by the observation then; none without one.
     pub flag: Option<u8>,
+    /// What Scholar taught its hero and the hero it met, of the viewer's (E24 M6 T8, R3-4, design
+    /// §6.54): the box before the meeting's window.
+    pub scholar: Option<Scholar>,
 }
 
 /// What a visit's hero held as its walk began (E24 M4 T6, the reviewer's R2-4): its spell points
@@ -620,6 +630,8 @@ struct Open {
     /// What its reveals (and those since the walk before) show of the map's objects (E24 M5 T8,
     /// R2-10).
     sighted: Sighted,
+    /// Its hero flies ([`flies`]).
+    flying: bool,
 }
 
 /// The walks and turns of `loaded`'s record (the module's documentation), its map's art `art`
@@ -713,6 +725,9 @@ pub fn played_drawn(
     // next table's, whichever comes first, the viewer's own turns' apart too (`loose`). The
     // import's objects as a start pairs them with the map's.
     let mut told_sighted = Sighted::default();
+    // What each cast's reveal told (E24 M6 T8, R4-3), and whether the last command is a cast.
+    let mut casts: Vec<CastSeen> = Vec::new();
+    let mut casting = false;
     let mut loose: Vec<Sighted> = Vec::new();
     // The table of the viewer's turn the last events started: what the reveal after them shows is
     // its start's (E24 M8 T9: a new day's Cover of Darkness).
@@ -792,6 +807,10 @@ pub fn played_drawn(
                 ) || (army && matches!(command, GameCommand::Manage { .. }));
                 resting = resting.filter(|_| levelling);
                 rested = resting.is_some();
+                casting = told.is_some() && matches!(command, GameCommand::Cast { .. });
+                if casting {
+                    casts.push(CastSeen::default());
+                }
                 match command {
                     // A flight with its stop (E12 T39, ADV-MOV-016, v153) is drawn as a walk.
                     GameCommand::Adventure {
@@ -822,6 +841,7 @@ pub fn played_drawn(
                                     revealed: Vec::new(),
                                     battle: None,
                                     flag: None,
+                                    scholar: None,
                                 });
                                 true
                             }
@@ -838,6 +858,7 @@ pub fn played_drawn(
                             battle: None,
                             boats: core::mem::take(&mut told_boats),
                             sighted: core::mem::take(&mut told_sighted),
+                            flying: flies(&observation, *hero, rules),
                         });
                     }
                     GameCommand::Answer { answer } => {
@@ -874,6 +895,7 @@ pub fn played_drawn(
                                 revealed: Vec::new(),
                                 battle: None,
                                 flag: None,
+                                scholar: None,
                             });
                             true
                         });
@@ -1192,6 +1214,11 @@ pub fn played_drawn(
                         _ => {}
                     }
                 }
+                // A meeting's lessons, by both heroes' details after them (E24 M6 T8, R3-4).
+                if let Some(visit) = visits.last_mut().filter(|_| visiting) {
+                    let taught = scholar::of(&observation, events, rules);
+                    visit.scholar = visit.scholar.take().or(taught);
+                }
                 // A town the batch's visit took, with what the batch told of it (E24 M8 T10).
                 let taken = events.iter().find_map(|e| match e {
                     GameEvent::Adventure {
@@ -1289,13 +1316,18 @@ pub fn played_drawn(
                 // The empty boats it shows (E24 M4 T6, the reviewer's R3-3): the open walk's, else
                 // the next walk's or table's.
                 let boats = reveal.adventure.boats.iter().filter_map(live_boat);
-                match open.as_mut() {
-                    Some(walk) => {
+                match (open.as_mut(), casts.last_mut().filter(|_| casting)) {
+                    (Some(walk), _) => {
                         walk.boats.extend(boats);
                         walk.sighted.add(sighted);
                     }
+                    // A cast's own (E24 M6 T8, R4-3): neither the next walk's nor told apart.
+                    (None, Some(cast)) => {
+                        cast.boats.extend(boats);
+                        cast.sighted.add(sighted);
+                    }
                     // No walk's: its tiles with the rest (E24 M8 T9, R3-1).
-                    None => {
+                    (None, None) => {
                         let tiles = explored_since(&observation, art, &before);
                         if let Some((kept, shown)) = answered.and_then(|v| v.revealed.last_mut()) {
                             kept.extend(&tiles);
@@ -1455,6 +1487,34 @@ pub fn played_drawn(
         left,
         opening_fired,
         gains: gains.map(|g| g.found).unwrap_or_default(),
+        casts,
+    })
+}
+
+/// Whether the viewer's hero `hero` flies as its step sounds test it (E24 M6 T8, R4-5, design-m6
+/// §6.51: `hero_move_loop` 0x407CCB, `hero_move_step` 0x481351): Fly's level on for the day
+/// (+0x112) or Angel Wings worn (by `rules`: a worn artifact, or a part of one, that flies), on
+/// land; in a boat the water's own sound.
+fn flies(observation: &GameObservation, hero: u16, rules: &GameRuleset) -> bool {
+    let core = rules.core();
+    let gives = |id: ArtifactTypeId| {
+        core.artifact(id)
+            .is_some_and(|a| (a.effects.iter()).any(|e| matches!(e, HeroEffect::Flying { .. })))
+    };
+    let worn = |raw: u16| {
+        let id = ArtifactTypeId::from_raw(raw);
+        gives(id)
+            || core
+                .artifact(id)
+                .is_some_and(|a| a.parts.iter().any(|&p| gives(p)))
+    };
+    let on_map = observation.adventure.heroes.iter().find(|h| h.id == hero);
+    let info = observation.heroes.iter().find(|h| h.id == hero);
+    let details = info.and_then(|h| h.details.as_ref());
+    on_map.is_some_and(|h| {
+        h.boat.is_none()
+            && (h.own.as_ref().is_some_and(|own| own.spells.fly.is_some())
+                || details.is_some_and(|d| d.worn.iter().flatten().any(|a| worn(a.artifact))))
     })
 }
 
@@ -1882,6 +1942,7 @@ fn open_visit(
         revealed: Vec::new(),
         battle: None,
         flag: None,
+        scholar: None,
     };
     Some((visit, up))
 }
@@ -2065,6 +2126,7 @@ fn close(
         boats: walk.boats,
         stops,
         sighted: walk.sighted,
+        flying: walk.flying,
     });
     ends.push(walk.end);
     walkers.push(walk.hero);

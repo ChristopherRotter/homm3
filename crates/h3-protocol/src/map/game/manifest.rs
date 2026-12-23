@@ -13,7 +13,7 @@ use crate::PROTOCOL_VERSION;
 use crate::map::{field, key_tables as battle_key_tables, options, wide};
 use crate::session::game::Clock;
 use crate::wire::game::{
-    Computer, GameKeyTables, GameManifest, HostRules, MapIdentity, MapOffer, OfferClock,
+    Computer, GameKeyTables, GameManifest, HostRules, MapIdentity, MapOffer, OfferClock, SeatKind,
 };
 use crate::wire::{Algorithm, GameOption, PackRef, WireU64};
 
@@ -57,7 +57,7 @@ pub fn manifest(rules: &GameRuleset, map: MapIdentity) -> GameManifest {
 /// their most).
 pub fn map_offer(
     (id, name): (&str, String),
-    (rules, setup): (&GameRuleset, &GameSetup),
+    (rules, setup, kinds): (&GameRuleset, &GameSetup, Vec<SeatKind>),
     map: MapIdentity,
     (computer, clock): (Computer, &Clock),
 ) -> MapOffer {
@@ -68,6 +68,7 @@ pub fn map_offer(
         size: setup.map.width,
         levels: setup.map.levels,
         players: setup.players.iter().map(|p| p.colour).collect(),
+        kinds,
         difficulty: setup.difficulty,
         packs,
         profile,

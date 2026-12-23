@@ -286,7 +286,7 @@ fn cancel_and_escape_go_back_and_ok_leaves() {
     assert_eq!(open.chosen(), None);
     // Enter on the skills' page is OK's; let go, nothing; then clicked.
     assert_eq!(open.key(Key::Ok, "Return"), Answer::Changed);
-    assert_eq!(open.let_go(Some("Return")), Answer::Changed);
+    assert_eq!(open.let_go("Return"), Answer::Changed);
     assert_eq!(open.key(Key::Cancel, "Escape"), Answer::Changed);
     assert_eq!(open.key_up("Escape"), Answer::Leave);
     // The right button's release ends a held button's loop.
@@ -343,7 +343,7 @@ fn a_button_down_gives_its_press_sample_once_a_disabled_one_and_an_icon_none() {
     assert!(open.sounds().is_empty());
     open.key(Key::Ok, "Return");
     assert_eq!(open.sounds(), sample());
-    open.let_go(Some("Return"));
+    open.let_go("Return");
     open.press(at(ICON1));
     open.press(at(ICON0));
     assert!(open.sounds().is_empty());

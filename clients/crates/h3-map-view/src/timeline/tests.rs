@@ -3280,6 +3280,7 @@ fn a_hotkeys_up_during_a_hold_releases_its_button_in_the_client() {
     }
 }
 
+mod after_casts;
 mod asks;
 mod battles;
 mod boats;
@@ -3287,8 +3288,10 @@ mod casts;
 mod chat;
 mod choices;
 mod clicks;
+mod clips;
 mod clocks;
 mod computers;
+mod cursors;
 mod defends;
 mod dialogs;
 mod director;
@@ -3301,6 +3304,7 @@ mod levels;
 mod moves;
 mod notices;
 mod opened;
+mod options;
 mod played;
 mod played_targets;
 mod replies;
@@ -3309,6 +3313,7 @@ mod seats;
 mod shield;
 mod shipyards;
 mod targets;
+mod timeouts;
 mod told;
 mod towns;
 mod turns;

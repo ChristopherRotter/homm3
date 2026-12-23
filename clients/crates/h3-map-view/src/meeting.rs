@@ -13,7 +13,8 @@
 //! - **The window**: its background (`trade2.pcx`, before SoD `trade.pcx`) in the viewing
 //!   player's colours; with the visited hero not the viewer's (an ally's, GAM-TEM-003) the right
 //!   arrow `trarrowr.pcx` over the middle (`swap_screen_create`'s branch for a local game), which
-//!   takes the colours instead: the background then in its own (T4b3b, [`layout`]).
+//!   takes the colours instead: the background then in its own (T4b3b, [`layout`]; in play the
+//!   player's too, MCL-Q215 (b)).
 //! - **Each side** (the visitor left, the visited right): the large portrait; "%s, Level %d %s"
 //!   with the name, the level and the class (GENRLTXT 139); the four primary skills' totals by
 //!   `%d` (99 above 99, else itself above 0, else 0 for Attack and Defense and 1 for Power and
@@ -53,7 +54,7 @@
 //!   and drawn whole, which draws the chat's edit 300 (the last item, the line's picture) over
 //!   the status line until a hover draws it again (observed).
 //! - **An ally's hero** (E24 M6 T4b3b, design §6.19): the owner tests above take the viewing
-//!   player's heroes alone (`Open`'s `own`), so the ally's hero takes gifts and gives nothing: its
+//!   player's heroes alone ([`Meeting::own`]), so the ally's hero takes gifts and gives nothing: its
 //!   stacks are not selected, a stack of the visitor's goes into its empty slot or merges onto its
 //!   own creature (MCL-Q212: `swap_army_move` merges before any owner test) but swaps with no
 //!   other, no split dialog opens onto it, its artifacts are not picked up nor swapped (one held
@@ -67,11 +68,19 @@
 //!   reads of the engine without the held artifact; E24 M6 T4b4, `h3-map-view meeting` and play's
 //!   session); without them the pick-ups and the arrows take nothing.
 //!
-//! *Not built:* the network game's trade (its arrows and button 302), the chat (the text 301 and
-//! the edit 300 over the status line: drawn as the line's picture), a campaign's refusal of the
+//! - **A network game's trade** (E24 M6 T9, design §6.61; GAM-TEM-005): two humans' heroes met,
+//!   open on both machines, the visitor on the left on both ([`Meeting::trade`]). The arrow over
+//!   the middle shows who acts (`swap_trade_show` 0x5AE430: `trarrowr.pcx` the visitor's player,
+//!   `trarrowl.pcx` the visited's), its button 302 passes the action to the other. The player that
+//!   acts moves its own hero's things and gives them, either side by one rule (MCL-Q256 (b)); the
+//!   other looks, turns either backpack in its window and leaves by OK. What the other player
+//!   changed is laid out at once ([`Open::synced`]). An artifact held as the action is passed goes
+//!   back where it was (the user, with MCL-Q257).
+//!
+//! *Not built:* the chat (the text 301 and
+//! the edit 300 over the status line: drawn as the line's picture; `MCL-STUB-153`), a campaign's refusal of the
 //! Grail (`swap_worn_click` 0x5AF7F0) and the Quest Log (`MCL-STUB-103`).
-//! *Provisional* (the agent's): a hot seat's team-mate's hero gifts-only as a computer ally's
-//! (MCL-Q214).
+//! *Deviation* (MCL-Q214 (a), the user): a hot seat's team-mate's hero gifts-only as every ally's.
 
 use alloc::boxed::Box;
 use alloc::collections::BTreeSet;
@@ -82,6 +91,7 @@ use alloc::vec::Vec;
 use h3_protocol::wire::game::{
     ArmyCommand, ArtifactAt, ArtifactPlace, Decision, GameCommand, GameObservation, Manage,
 };
+use h3_render::Bugs;
 use h3_ui::edit::{RETURN, Scan};
 use h3_ui::message::{self, MessageBox, Outcome, Style};
 use h3_ui::stats::Memory;
@@ -183,6 +193,8 @@ pub const STATUS: u16 = 123;
 pub const UNDER: u16 = 150;
 /// The visitor's secondary skills (200 to 207; the visited's 208 to 215).
 pub const SKILLS: u16 = 200;
+/// A trade's button, which passes the action (`trrecb.def`).
+pub const PASS: u16 = 302;
 /// OK (Enter).
 pub const OK: u16 = 0x7800;
 /// The selection's frame's picture in what the layout gives ([`layout`]'s `pictures`): no item
@@ -211,8 +223,13 @@ pub struct MeetingLayout {
     pub picture: String,
     /// The background before SoD (`trade.pcx`).
     pub picture_before: String,
-    /// The arrow over the middle at a meeting with an ally's hero (`trarrowr.pcx`, 67 × 271).
+    /// The arrow over the middle at a meeting with an ally's hero (`trarrowr.pcx`, 67 × 271): in a
+    /// trade while the visitor's player acts.
     pub arrow: String,
+    /// The arrow in a trade while the visited hero's player acts (`trarrowl.pcx`, as large).
+    pub arrow_back: String,
+    /// A trade's button (`trrecb.def`, 98 × 48).
+    pub pass: String,
     /// The texts' font (`smalfont.fnt`).
     pub font: String,
     /// The army's counts' font (`tiny.fnt`).
@@ -263,30 +280,84 @@ pub struct MeetingLayout {
 pub struct Meeting {
     /// The visitor (left), then the visited hero (right), each as its hero screen shows it.
     pub heroes: [Screen; 2],
-    /// The visited hero is not the viewer's (an ally's): the right arrow shows.
-    pub ally: bool,
+    /// The side of the hero that is not the viewer's, an ally's: the visited hero's, or the
+    /// visitor's in a trade the viewer is visited in; none between two of the viewer's.
+    pub ally: Option<usize>,
+    /// Each hero's whole backpack in the engine's order, each artifact with a Spell Scroll's spell,
+    /// where the arrows turn it in the window alone (E24 M6 T8, design §6.54, [`Open::release`]):
+    /// an ally's, in a trade the viewer's too (while the other acts); else empty.
+    pub bags: [Vec<(u32, Option<u16>)>; 2],
+    /// Who acts in a trade; none in any other meeting.
+    pub trade: Option<Trade>,
 }
 
-/// What the screen shows of the meeting the viewer of `view` is in (its decision's two heroes):
-/// each hero as its hero screen does ([`hero::of`] with `layout` and `portraits`); since T4b3b a
-/// visited hero of an ally's as the view gives it while the meeting is open ([`hero::met`]:
-/// GAM-TEM-003). None without a meeting, or for a hero neither shows.
+/// Who acts in a network game's trade (GAM-TEM-005; the manager's +0x5D, `swap_trade_show`
+/// 0x5AE430).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Trade {
+    /// The visited hero's player, else the visitor's: which arrow shows.
+    pub visited: bool,
+    /// The viewer: its button is enabled, its hero's things move.
+    pub acts: bool,
+}
+
+impl Meeting {
+    /// Whether the viewer moves the things of the hero on `side`: its own hero's, in a trade while
+    /// it acts (the owner tests of the selection, the split, the moves onto a stack, the pick-ups
+    /// and swaps, a portrait's and a backpack's press: `swap_army_click` 0x5AF2B0,
+    /// `swap_army_move` 0x5B0DA0, `swap_worn_click` 0x5AF590, `swap_backpack_click` 0x5AF990, each
+    /// with +0x5D before it).
+    #[must_use]
+    pub fn own(&self, side: usize) -> bool {
+        self.ally != Some(side) && self.trade.is_none_or(|trade| trade.acts)
+    }
+}
+
+/// What the screen shows of the meeting the viewer of `view` is in: its decision's two heroes, or
+/// its trade's (E24 M6 T9: the visited hero's player has no decision); each hero as its hero
+/// screen does ([`hero::of`] with `layout` and `portraits`), since T4b3b an ally's as the view
+/// gives it while the meeting is open ([`hero::met`]: GAM-TEM-003). None without a meeting, or for
+/// a hero neither shows.
 #[must_use]
 pub fn of(
     sources: &Sources<'_>,
     view: &GameObservation,
     (layout, portraits): (&HeroLayout, Portraits<'_>),
 ) -> Option<Meeting> {
-    let Some(Decision::Meeting { heroes }) = view.decision else {
-        return None;
+    let viewer = view.adventure.viewer;
+    let trade = view.trade.as_ref();
+    let heroes = match (trade, &view.decision) {
+        (Some(trade), _) => trade.heroes,
+        (None, Some(Decision::Meeting { heroes })) => *heroes,
+        _ => return None,
     };
     let screen = |hero: u16| {
         hero::of(sources, view, hero, (layout, portraits, false))
             .or_else(|| hero::met(sources, view, hero, (layout, portraits)))
     };
     let heroes = [screen(heroes[0])?, screen(heroes[1])?];
-    let ally = heroes[1].owner != heroes[0].owner;
-    Some(Meeting { heroes, ally })
+    let ally = heroes.iter().position(|hero| hero.owner != viewer);
+    let bags = [0, 1].map(|side| {
+        let turns = ally == Some(side) || trade.is_some();
+        let hero = view.heroes.iter().find(|h| h.id == heroes[side].hero);
+        (hero.filter(|_| turns))
+            .and_then(|h| h.details.as_ref())
+            .map(|d| {
+                (d.backpack.iter())
+                    .map(|a| (u32::from(a.artifact), a.spell))
+                    .collect()
+            })
+            .unwrap_or_default()
+    });
+    Some(Meeting {
+        heroes,
+        ally,
+        bags,
+        trade: trade.map(|trade| Trade {
+            visited: trade.visited,
+            acts: trade.players[usize::from(trade.visited)] == viewer,
+        }),
+    })
 }
 
 /// The id of `first` on `side` (0 the visitor, 1 the visited) for groups of `size`.
@@ -312,13 +383,14 @@ type TextStyle<'a> = (&'a str, u32, u32);
 
 /// The screen laid out as the executable builds it (`swap_screen_create` 0x5AAA80) and the open
 /// fills it, its background in the colours of `player` (the viewing player's; with an ally's hero
-/// its own, the arrow taking them: T4b3b); `sod` the map's: before SoD the other background and
-/// no fifth misc position (ids 45, 64, 168, 187).
+/// the original's keeps its own, the arrow taking them: T4b3b; `bugs` fixed, play's, the player's
+/// there too: MCL-Q215 (b)); `sod` the map's: before SoD the other background and no fifth misc
+/// position (ids 45, 64, 168, 187).
 #[must_use]
 pub fn layout(
     layout: &MeetingLayout,
     meeting: &Meeting,
-    (player, sod): (u8, bool),
+    (player, sod, bugs): (u8, bool, Bugs),
     texts: &Catalogue,
 ) -> MessageBox {
     let label = |id: u16, at: [i32; 2], size: [i32; 2], (font, colour, align): TextStyle<'_>| {
@@ -379,9 +451,13 @@ pub fn layout(
         &layout.picture_before
     };
     items.push(picture(BACKGROUND, background, [0, 0], SIZE));
-    if meeting.ally {
-        items.push(picture(BACKGROUND, &layout.arrow, [366, 250], [67, 271]));
-    }
+    // In a trade the original lays both arrows out, one of them hidden.
+    let arrow = match meeting.trade {
+        Some(Trade { visited: true, .. }) => Some(&layout.arrow_back),
+        Some(_) => Some(&layout.arrow),
+        None => meeting.ally.map(|_| &layout.arrow),
+    };
+    items.extend(arrow.map(|arrow| picture(BACKGROUND, arrow, [366, 250], [67, 271])));
     for (k, &frame) in layout.primary_frames.iter().enumerate() {
         items.push(def(
             PRIMARY_ICONS + i(k),
@@ -552,23 +628,27 @@ pub fn layout(
     items.push(picture(STATUS_BACK, &layout.status, [4, 578], [724, 18]));
     items.push(label(STATUS, [4, 578], [724, 18], text));
     items.push(button(OK, &layout.ok, [732, 567], [64, 30]));
+    if meeting.trade.is_some() {
+        items.push(button(PASS, &layout.pass, [351, 189], [98, 48]));
+    }
     MessageBox {
         dialog: Dialog {
             place: PLACE,
             shadow: None,
             items,
         },
-        shown: shown(layout, meeting, (player, positions), texts),
+        shown: shown(layout, meeting, (player, positions, bugs), texts),
     }
 }
 
 /// What the open gives the items of `meeting` (`swap_manager_open` 0x5AE750,
 /// `swap_selection_reset` 0x5AE5B0, `swap_screen_refresh` 0x5B0EF0, `swap_worn_refresh`
-/// 0x5AEF00, `swap_backpack_refresh` 0x5AF150) on a screen of `positions` worn positions.
+/// 0x5AEF00, `swap_backpack_refresh` 0x5AF150) on a screen of `positions` worn positions, the
+/// background's colours in the profile `bugs` ([`layout`]).
 fn shown(
     layout: &MeetingLayout,
     meeting: &Meeting,
-    (player, positions): (u8, usize),
+    (player, positions, bugs): (u8, usize, Bugs),
     texts: &Catalogue,
 ) -> Shown {
     let hidden = State {
@@ -582,8 +662,9 @@ fn shown(
     // items newest first until one takes them (`dialog_send_to_items` 0x5FEDE0; a picture of the
     // id takes them and answers 1, `dialog_picture_message` 0x4505B6): with an ally's hero the
     // arrow (id 0 too, added after the background) takes them, and having no player colours
-    // shows none; the background keeps trade2.pcx's own (blue: observed, `ally`; T4b3b).
-    if !meeting.ally {
+    // shows none; the background keeps trade2.pcx's own (blue: observed, `ally`; T4b3b). Play's
+    // takes the player's there too (MCL-Q215 (b), the user, 2026-12-22).
+    if meeting.ally.is_none() || bugs == Bugs::Fixed {
         shown.players.insert(BACKGROUND, player);
     }
     shown.pictures.insert(SELECTION, layout.selection.clone());
@@ -669,6 +750,9 @@ fn shown(
             (on(WORN, side, 19), on(UNDER, side, 19)),
             positions,
         );
+    }
+    if let Some(trade) = meeting.trade {
+        shown.states.entry(PASS).or_default().disabled = !trade.acts;
     }
     shown.texts.insert(STATUS, String::new());
     shown
@@ -842,7 +926,7 @@ pub enum Pressed {
 ///   owner test, 0x5AFA65); Split its text (HEROSCRN 32, enabled or not).
 #[must_use]
 pub fn pressed(meeting: &Meeting, id: u16, right: bool, texts: &Catalogue) -> Option<Pressed> {
-    let own = |side: usize| side == 0 || !meeting.ally;
+    let own = |side: usize| meeting.own(side);
     let told =
         |side: usize, item: u16| hero::told(&meeting.heroes[side], item, texts).map(Pressed::Told);
     // The right button's boxes of the hero screen's items.
@@ -960,7 +1044,7 @@ pub enum Answer {
     /// ([`Open::held`]), and gives it ([`Open::update`]).
     Refresh,
     /// OK: the host gives the artifact held, if any, to the visitor (`swap_manager_close`
-    /// 0x5AED20: `hero_give_artifact`) and closes the screen.
+    /// 0x5AED20: `hero_give_artifact`; in a trade it stays where it was) and closes the screen.
     Close,
 }
 
@@ -1016,9 +1100,9 @@ pub fn child(
     })
 }
 
-/// Whether item `id` keeps what it showed at the return from a portrait's hero screen opened by
-/// the `right` button or the left (design §6.17, MCL-Q207): the backpacks' places and arrows
-/// always (`swap_backpack_refresh` 0x5AF150 is not called); after a right press the primary
+/// Whether item `id` keeps in the original what it showed at the return from a portrait's hero
+/// screen opened by the `right` button or the left (design §6.17, MCL-Q207): the backpacks' places
+/// and arrows always (`swap_backpack_refresh` 0x5AF150 is not called); after a right press the primary
 /// skills' numbers, the armies' pictures and counts, the worn positions and their layers too
 /// (the procedure ends without `swap_screen_refresh`).
 fn kept(id: u16, right: bool) -> bool {
@@ -1093,6 +1177,11 @@ pub struct Open {
     end: End,
     reset: bool,
     covered: bool,
+    /// The first artifact shown of each backpack ([`Meeting::bags`]' index: its arrows' turns in the
+    /// window alone).
+    turned: [usize; 2],
+    /// The place of the ally's [`Meeting::bags`] a gift sent goes to, until the view after it.
+    gift: Option<usize>,
 }
 
 impl Open {
@@ -1118,6 +1207,8 @@ impl Open {
             end: End::Nothing,
             reset: false,
             covered: true,
+            turned: [0, 0],
+            gift: None,
         }
     }
 
@@ -1140,7 +1231,7 @@ impl Open {
     /// cursor, dropped on either hero, the backpacks' arrows): its host reads the engine for both
     /// heroes without the held artifact ([`Answer::Refresh`]) and gives it to the visitor at the
     /// close (`h3-map-view meeting`'s own engine; play's session where it reads them, E24 M6
-    /// T4b4). Without them (a session that reads none: a server's, `MCL-STUB-106`) those presses
+    /// T4b4). Without them (a session that reads none) those presses
     /// and clicks take nothing but the Catapult's and the Spell Book's box (the hero screen's
     /// `hero::Open::with_artifact_moves`); the combinations' questions of a right press stay.
     #[must_use]
@@ -1220,15 +1311,12 @@ impl Open {
         self.asked.pending()
     }
 
-    /// Whether the hero on `side` is the viewer's: the owner tests of the selection, the split,
-    /// the moves onto a stack and the pick-ups and swaps (`swap_army_click` 0x5AF2B0,
-    /// `swap_army_move` 0x5B0DA0, `swap_worn_click` 0x5AF590, `swap_backpack_click` 0x5AF990:
-    /// the hero's owner the viewing player outside a hot seat and a network trade). An ally's hero
-    /// (T4b3b) takes gifts alone. *Provisional* (MCL-Q214): in a hot seat the original's test takes
-    /// the viewer's team, so a team-mate's stacks and artifacts could be taken; the engine refuses
-    /// every take from an ally (GAM-TEM-003), so ours treats every ally's hero as gifts-only.
-    const fn own(&self, side: usize) -> bool {
-        side == 0 || !self.meeting.ally
+    /// Whether the viewer moves the things of the hero on `side` ([`Meeting::own`]). An ally's hero
+    /// (T4b3b) takes gifts alone. *Deviation* (MCL-Q214 (a), the user): in a hot seat the original's
+    /// test takes the viewer's team, so a team-mate's artifacts could be taken; every ally's hero
+    /// is gifts-only here (GAM-TEM-003).
+    fn own(&self, side: usize) -> bool {
+        self.meeting.own(side)
     }
 
     /// The mouse moved to `point`: over what shows over the screen, its own (a held one takes
@@ -1412,7 +1500,9 @@ impl Open {
             ArmyClick::View => Answer::Open(Opening::View {
                 side: from_side,
                 slot: from,
-                dismiss: stacks > 1,
+                // Never by a trade's visited hero's player, whose turn it is not
+                // (`creature_dialog_run`).
+                dismiss: stacks > 1 && self.meeting.ally != Some(0),
             }),
             _ if !self.own(from_side) => Answer::Changed,
             ArmyClick::Split => {
@@ -1592,7 +1682,16 @@ impl Open {
             let told = refused(refusal, held.artifact, texts);
             return Answer::Open(Opening::Told(told, Style::Ok));
         }
-        let index = u16::try_from(k.min(screen.carried)).unwrap_or(u16::MAX);
+        let mut index = k.min(screen.carried);
+        if self.meeting.ally == Some(side) {
+            // The place shown there of the backpack as its arrows turned it ([`Self::turn`]).
+            let turned = self.turned[side];
+            if turned > 0 {
+                index = (turned + k) % screen.carried;
+            }
+            self.gift = Some(index);
+        }
+        let index = u16::try_from(index).unwrap_or(u16::MAX);
         let from = self.artifact_at(from_side, held.place);
         let to = self.artifact_at(side, ArtifactPlace::Backpack { index });
         self.held = None;
@@ -1604,10 +1703,17 @@ impl Open {
         })
     }
 
+    /// The engine refused an artifact's move of the meeting's (as `crate::hero::Open::
+    /// move_refused`, E24 M6 T8, R2-8): none is held any more, each is where the engine has it.
+    pub fn move_refused(&mut self) {
+        self.held = None;
+    }
+
     /// Button `id` clicked (`sub_5B10D0`, the release of the left button over it or its key's):
     /// Split the split mode on, the screen refreshed and redrawn and the frames drawn (0x5B11AD);
     /// an arrow its side's backpack rotated ([`Self::rotate`]); the Quest Log its hero's for the
-    /// viewer's (`quest_log_open` 0x52E430: not built); OK the close.
+    /// viewer's (`quest_log_open` 0x52E430: not built); a trade's button the action passed
+    /// (0x5B1245); OK the close.
     fn clicked(&mut self, id: u16) -> Answer {
         if sided(id, SPLIT, 1).is_some() {
             self.split = true;
@@ -1623,6 +1729,17 @@ impl Open {
         if id == OK {
             return Answer::Close;
         }
+        if id == PASS {
+            // The window drawn whole, the selection kept without its frames (0x5B124C); the
+            // artifact held back where it was (the user, 2026-12-22; the original's stays on this
+            // machine's cursor and is lost to the other's).
+            self.held = None;
+            self.frames.clear();
+            self.covered = true;
+            return Answer::Command(GameCommand::Manage {
+                manage: Manage::Pass {},
+            });
+        }
         // stub: MCL-STUB-103 (the meeting's Quest Logs, the quest log unplaced)
         Answer::Nothing
     }
@@ -1631,9 +1748,22 @@ impl Open {
     /// `hero_backpack_last_first` 0x4DBDB0; 101 and 102 the first last, 0x4DBE10) as the engine's
     /// move of one artifact within it ([`rotation`]: with one held off it, its index moved
     /// along); the window redrawn whole without the frames and not refreshed (the buffer as it
-    /// was). Nothing without the artifacts' moves ([`Self::with_artifact_moves`]).
+    /// was). Nothing without the artifacts' moves ([`Self::with_artifact_moves`]). An ally's hero's
+    /// turns in the window alone (E24 M6 T8, design §6.54: the original's reorders the ally's own,
+    /// with no owner test; the engine takes no change of an ally's things, GAM-TEM-003); in a trade
+    /// the viewer's own too while the other player acts (each machine's copy, 0x5B1130).
     fn rotate(&mut self, side: usize, last_first: bool) -> Answer {
         let n = self.meeting.heroes[side].carried;
+        if !self.own(side) {
+            if n <= PLACES {
+                return Answer::Nothing;
+            }
+            self.turned[side] += if last_first { n - 1 } else { 1 };
+            self.turn();
+            self.frames.clear();
+            self.covered = true;
+            return Answer::Changed;
+        }
         if n <= PLACES || !self.artifacts {
             return Answer::Nothing;
         }
@@ -1656,6 +1786,28 @@ impl Open {
                 to: self.artifact_at(side, place(target)),
             },
         })
+    }
+
+    /// Each backpack its arrows turn in the window alone shown as they turned it
+    /// ([`Self::rotate`]): five artifacts from the one at `turned` on, round the backpack's end; as
+    /// the engine has it with no more than five.
+    fn turn(&mut self) {
+        for (side, bag) in self.meeting.bags.iter().enumerate() {
+            let turned = &mut self.turned[side];
+            if bag.len() <= PLACES {
+                *turned = 0;
+                continue;
+            }
+            *turned %= bag.len();
+            let from = bag.iter().cycle().skip(*turned);
+            let five: Vec<(u32, Option<u16>)> = from.take(PLACES).copied().collect();
+            let frames = &mut self.window.message.shown.frames;
+            for (id, &(artifact, _)) in (on(BACKPACK, side, 5)..).zip(&five) {
+                frames.insert(id, artifact);
+            }
+            let screen = &mut self.meeting.heroes[side];
+            (screen.backpack, screen.backpack_scrolls) = five.into_iter().unzip();
+        }
     }
 
     /// The left button released: what shows over the screen takes it; else the button it held
@@ -1686,7 +1838,8 @@ impl Open {
     }
 
     /// The right button released: the box or dialog it held closes, or the description held over
-    /// the creature dialog.
+    /// the creature dialog; so does a left press or release under it, the click dropped
+    /// (`popup_run_held` 0x602A40, design §6.52).
     pub fn right_release(&mut self) -> Answer {
         if matches!(self.child, Some(Child::Held(_))) {
             self.child = None;
@@ -1705,6 +1858,7 @@ impl Open {
             let done = child.key(scan, by);
             return self.done(done);
         }
+        // stub: MCL-STUB-153 (the exchange screen's chat: Tab's edit 300, the lines' text 301)
         if scan.code != RETURN {
             return Answer::Nothing;
         }
@@ -1719,6 +1873,10 @@ impl Open {
     pub fn key_up(&mut self, by: &str) -> Answer {
         if let Some(child) = &mut self.child {
             let done = child.key_up(by);
+            if matches!(done, Done::LetGo) {
+                let outcome = self.window.let_go(Some(by));
+                return self.window_answer(outcome);
+            }
             return self.done(done);
         }
         let outcome = self.window.key_up(by);
@@ -1742,8 +1900,9 @@ impl Open {
     /// or the press's end when it has none.
     fn done(&mut self, done: Done) -> Answer {
         match done {
-            Done::Nothing => Answer::Nothing,
+            Done::Nothing | Done::LetGo => Answer::Nothing,
             Done::Changed => Answer::Changed,
+            Done::Ended => self.right_release(),
             Done::Closed(id) => self.box_closed(id),
             Done::Viewed | Done::Split(None) => {
                 self.child = None;
@@ -1863,7 +2022,14 @@ impl Open {
         let status = String::from(self.status());
         self.window = message::Open::new(window);
         self.window.message.shown.texts.insert(STATUS, status);
+        // A gift taken into the ally's backpack before the first artifact shown of it: that one is
+        // a place further on.
+        if let (Some(at), Some(side)) = (self.gift.take(), meeting.ally) {
+            let came = meeting.bags[side].len() > self.meeting.bags[side].len();
+            self.turned[side] += usize::from(came && at < self.turned[side]);
+        }
         self.meeting = meeting;
+        self.turn();
         match core::mem::replace(&mut self.end, End::Nothing) {
             End::Press => self.press_end(),
             End::Redraw => {
@@ -1876,12 +2042,41 @@ impl Open {
         self.split_shown();
     }
 
+    /// The screen of a trade after the other player's change of it (`swap_network_message`
+    /// 0x5AEB00, GAM-TEM-005): `window` laid out again from the engine's view and `meeting` what it
+    /// shows now, what shows over it kept. A change of a hero (1066: both heroes written over this
+    /// machine's) gives the backpacks as they are, their turns gone, and the refresh's last number
+    /// in the buffer; the action passed (1070) the arrow and the button alone. The window drawn
+    /// whole, no frames; the status line kept.
+    pub fn synced(&mut self, window: MessageBox, meeting: Meeting) {
+        let status = String::from(self.status());
+        self.window = message::Open::new(window);
+        self.window.message.shown.texts.insert(STATUS, status);
+        let passed = meeting.trade != self.meeting.trade;
+        self.meeting = meeting;
+        if !passed {
+            self.turned = [0, 0];
+            self.buffer = None;
+        }
+        // The viewer's own backpack is the engine's once it acts.
+        for side in 0..2 {
+            if self.own(side) {
+                self.turned[side] = 0;
+            }
+        }
+        self.turn();
+        self.frames.clear();
+        self.covered = true;
+        self.split_shown();
+    }
+
     /// The screen after the hero screen a portrait opened by the `right` button's press or the
     /// left's closed (0x5B00E0 to 0x5B011B, then the left press's refresh 0x5B060C): `window` laid
     /// out again from the engine's view and `meeting` what it shows now, but for the items the
     /// original leaves as they were ([`kept`]: the backpacks and their arrows always,
     /// `swap_backpack_refresh` not called, MCL-Q207; after a right press the primary skills, the
-    /// armies and the worn positions too, `swap_screen_refresh` not called); the selection reset
+    /// armies and the worn positions too, `swap_screen_refresh` not called); in the client's
+    /// profile the whole screen is given again (MCL-Q207 (b)); the selection reset
     /// (`swap_selection_reset`) and the window redrawn whole (no frames); the refresh's last
     /// number in the buffer; the status line kept; the next mouse move writes the line again (the
     /// hero screen's moves and presses changed the window manager's last item). *Provisional*:
@@ -1890,16 +2085,18 @@ impl Open {
     pub fn refresh(&mut self, window: MessageBox, meeting: Meeting, right: bool) {
         let old = core::mem::take(&mut self.window.message.shown);
         let status = old.texts.get(&STATUS).cloned().unwrap_or_default();
+        let original = self.memory.bugs() == Bugs::Original;
         self.window = message::Open::new(window);
         let message = &mut self.window.message;
         for id in message.dialog.items.iter().map(Item::id) {
-            if kept(id, right) {
+            if original && kept(id, right) {
                 keep(&old, &mut message.shown, id);
             }
         }
         self.window.message.shown.texts.insert(STATUS, status);
         self.buffer = None;
         self.meeting = meeting;
+        self.turn();
         self.last = None;
         self.selected = None;
         self.split = false;

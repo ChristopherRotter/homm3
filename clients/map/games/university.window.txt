@@ -62,3 +62,12 @@ key Escape
 wait 1.5
 shot after
 quit
+
+# What play's report says of it (h3play.py's `expect`), in order
+expect Buy { slot: 2 } } taken
+expect the University dialog opened Refused
+expect the University dialog opened Popup
+expect Leave } taken
+expect the University dialog hosted
+expect Leave } taken
+expect the University dialog hosted

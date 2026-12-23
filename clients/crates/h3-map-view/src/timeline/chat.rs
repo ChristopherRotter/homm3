@@ -80,6 +80,7 @@ impl Loop {
             Action::Pointer(_)
             | Action::Click(_)
             | Action::Press(_)
+            | Action::PathPress(_)
             | Action::Release(_)
             | Action::KeyUp(_)
             | Action::Up

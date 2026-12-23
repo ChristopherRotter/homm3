@@ -75,3 +75,15 @@ click 400 416
 wait 1.5
 shot left
 quit
+
+# What play's report says of it (h3play.py's `expect`), in order
+expect the Hill Fort's window opened Told
+expect the Hill Fort's window opened Popup
+expect the Hill Fort's window opened Creature { slot: 4, held: false }
+expect the Hill Fort's window opened Creature { slot: 3, held: true }
+expect answer: Upgrade { slot: 4 } } taken
+expect answer: Upgrade { slot: 1 } } taken
+expect answer: All } taken
+expect the Hill Fort's window opened Told
+expect answer: Leave } taken
+expect the Hill Fort dialog hosted

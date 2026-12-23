@@ -716,6 +716,8 @@ fn a_hints_text() {
         "Arcton, Castle"
     );
     let monster = |creature, count| Hint::Monster { creature, count };
+    // A size word names the plural for one too: its number is not told (MCL-Q200, the user).
+    assert_eq!(text(monster(13, 1)), "A few Archangels");
     assert_eq!(text(monster(13, 4)), "A few Archangels");
     assert_eq!(text(monster(13, 5)), "Several Archangels");
     assert_eq!(text(monster(13, 1000)), "A Legion of Archangels");

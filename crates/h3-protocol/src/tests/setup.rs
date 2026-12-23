@@ -1421,6 +1421,8 @@ fn a_games_messages_are_answered_as_in_no_game() {
     ] {
         assert_eq!(send(&mut s, BOB, message), [(BOB, game(3))]);
     }
+    let word = ClientMessage::TurnBegun { day: 1 };
+    assert_eq!(send(&mut s, BOB, word), [(BOB, game(0))]);
     let battle = |seq| ServerMessage::Rejected {
         n: 0,
         seq,

@@ -3644,7 +3644,8 @@ fn seek(state: &GameState, legal: &[GameCommand], n: u16) -> GameCommand {
 }
 
 /// The armies the acting player may manage now (E08 T52; ADR-0017 point 6): a meeting's two
-/// heroes, an army dialog's hero and group, else each of its heroes alone; none while it may
+/// heroes, an army dialog's hero and group, and each of its other heroes alone (since E24 M6 T9
+/// beside those too); none while it may
 /// not manage (a battle, an offer or a level-up open, the game waiting for another player; since
 /// E08 T64b's plans a choice or a University open, GAM-DEC-005, GAM-DEC-006; since E08 T95b a
 /// hire dialog, GAM-DEC-008; since E09 T40b's plans a map Tavern's decision, GAM-DEC-010; since
@@ -3663,15 +3664,21 @@ fn managed(state: &GameState) -> Vec<Vec<ArmyRef>> {
     {
         return Vec::new();
     }
-    if let Some(heroes) = state.meeting(player) {
-        return vec![heroes.map(ArmyRef::Hero).to_vec()];
-    }
-    if let Some((hero, _)) = state.army_dialog(player) {
-        return vec![vec![ArmyRef::Hero(hero), ArmyRef::Group]];
-    }
+    let meeting = (state.meeting(player)).map(|heroes| heroes.map(ArmyRef::Hero));
+    let dialog = (state.army_dialog(player)).map(|(hero, _)| [ArmyRef::Hero(hero), ArmyRef::Group]);
     // E08 T114a2: an exchange's hero and map garrison (GAM-DEC-009).
-    if let Some(exchange) = state.exchange(player) {
-        return vec![vec![ArmyRef::Hero(exchange.hero), ArmyRef::MapGarrison]];
+    let exchange = (state.exchange(player))
+        .map(|exchange| [ArmyRef::Hero(exchange.hero), ArmyRef::MapGarrison]);
+    if let Some(together) = meeting.or(dialog).or(exchange) {
+        // E24 M6 T9 (GAM-MAN-001): its other heroes one at a time.
+        let mut armies = vec![together.to_vec()];
+        let others = (state.adventure().heroes().iter())
+            .chain(state.adventure().town_heroes().iter().map(|(_, held)| held))
+            .filter(|hero| hero.owner == player)
+            .map(|hero| ArmyRef::Hero(hero.id))
+            .filter(|army| !together.contains(army));
+        armies.extend(others.map(|army| vec![army]));
+        return armies;
     }
     // E09 T28a (TWN-ROW-001): a visitor of an own town with the town's upper bar (its garrison
     // hero's army, else its garrison), and each own garrison hero (with its town's own visitor).
@@ -11657,6 +11664,8 @@ fn check_management(
         Manage::Upgrade { hero, slot, target } => {
             check_specialist(rules, (before, after), player, (hero, slot, target), events)?;
         }
+        // Only in a network game's trade (GAM-TEM-005): no game here is one.
+        Manage::Pass => prop_assert!(false, "a trade passed"),
     }
     Ok(())
 }
@@ -11994,7 +12003,7 @@ fn check_dismissals(state: &GameState, rules: &GameRuleset) -> Result<(), TestCa
 
 /// Management's legality consistency, before a step (E08 T52; GAM-MAN-002, ADR-0017 point 6):
 /// only the acting player lists management commands, and only while it may manage ([`managed`]):
-/// for each of its heroes, or the heroes its meeting or army dialog holds; each hero lists both
+/// for each of its heroes, beside a meeting or an army dialog too; each hero lists both
 /// formations and both values of the flag and no command twice, and every command listed applies
 /// (a sample of a long listing). A hero not on the map, another player's, and the system list
 /// none. A pair of slots of the armies managed together has a split range exactly when a split
@@ -16245,6 +16254,8 @@ impl Managed {
             // The specialist's map plays them (E12 T46, `specialist_map.rs`): rare here, where
             // only a hired Gelu or Dracon has the specialty.
             Manage::Upgrade { .. } => {}
+            // Only in a network game's trade (GAM-TEM-005): no game here is one.
+            Manage::Pass => {}
         }
     }
 }
@@ -17464,7 +17475,11 @@ fn the_plans_capture_and_besiege_towns() {
     let mut besieged = Besieged::default();
     // E08 T142b: the flights over the hidden tiles changed the games; at 512 cases no siege
     // beside a garrison hero was won any more (3 sieges, 640 cases the first to win one): 768.
-    for _ in 0..768 {
+    // E24 M6 T9: the listings beside a decision changed them again; at 768 no market opened at a
+    // count of two: on until one did, 4 096 at most.
+    let mut cases = 0;
+    while cases < 768 || (besieged.counted == 0 && cases < 4_096) {
+        cases += 1;
         let (plan, strict, seed, steps) = strategy.new_tree(&mut runner).unwrap().current();
         let rules = if strict { &*STRICT } else { &*FAITHFUL };
         let mut state = start(&plan, rules, seed);

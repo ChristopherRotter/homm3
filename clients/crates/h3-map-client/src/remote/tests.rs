@@ -24,7 +24,7 @@ use h3_protocol::session::game::{
 };
 use h3_protocol::session::{ConnId, Outbound};
 use h3_protocol::wire::game::{
-    Answer, ChestChoice, Computer, GameEvent, GameQuestion, MapIdentity,
+    Answer, ChestChoice, Computer, GameEvent, GameQuestion, MapIdentity, SeatKind,
 };
 use h3_protocol::wire::{GameOption, PackRef, Phase, Refusal, WireU64};
 use tungstenite::Message;
@@ -78,6 +78,8 @@ struct Upload {
 /// What the host's connections share: the rules, the games by id, each connection's gate and
 /// queue, the game each connection's seat is of, each connection's open upload.
 struct Shared {
+    /// Its address (E24 M6 T8: [`Loopback::retaken`]).
+    address: String,
     rules: &'static GameRuleset,
     games: BTreeMap<u32, GameSession<'static>>,
     /// Each game's map file and setup, and its journal's entries so far (E24 M8 T4c: the game
@@ -195,7 +197,10 @@ fn lock(shared: &Mutex<Shared>) -> MutexGuard<'_, Shared> {
 
 /// A host of whole games: its address (`ws://127.0.0.1:…`) and what its connections share.
 fn host() -> (String, Arc<Mutex<Shared>>) {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = format!("ws://127.0.0.1:{}", listener.local_addr().unwrap().port());
     let shared = Arc::new(Mutex::new(Shared {
+        address: address.clone(),
         rules: Box::leak(Box::new(rules())),
         games: BTreeMap::new(),
         played: BTreeMap::new(),
@@ -210,8 +215,6 @@ fn host() -> (String, Arc<Mutex<Shared>>) {
         faults: faults::Faults::default(),
         setups: setups::Setups::default(),
     }));
-    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-    let address = format!("ws://127.0.0.1:{}", listener.local_addr().unwrap().port());
     let key = Arc::new(Key(SigningKey::from_bytes(&[42; 32])));
     let (id, all) = (address.clone(), shared.clone());
     std::thread::Builder::new()
@@ -571,6 +574,7 @@ fn games(shared: &Shared, seq: u32) -> ServerMessage {
         size: 36,
         levels: 1,
         players: vec![0, 1],
+        kinds: vec![SeatKind::Any; 2],
         difficulty: 1,
         packs: packs.clone(),
         profile: "base:faithful".to_owned(),
@@ -894,10 +898,13 @@ fn a_seat_s_calls_go_over_the_wire_its_query_answered_its_rejection_told() {
         online.query(PlayerId::new(1), GameQuery::Moves { hero }),
         None
     );
-    let battle = Query::CreatureCastTargets {};
-    assert_eq!(online.host().targets(PlayerId::new(1), battle), None);
-    // No battle of Red's: no targets, or the query's rejection told as a command's.
-    let _ = online.host().targets(PlayerId::new(0), battle);
+    // No battle of Red's: no targets.
+    let targets = online.query(PlayerId::new(0), GameQuery::BattleTargets);
+    let none = GameAnswer::BattleTargets {
+        spells: Vec::new(),
+        creature: Vec::new(),
+    };
+    assert_eq!(targets, Some(none));
     // Its End Turn: accepted once its events came; Blue's turn then.
     let ended = online
         .play(PlayerId::new(0), GameCommand::EndTurn {})
@@ -1268,6 +1275,19 @@ fn hosted_pair(name: &str, turn_ms: Option<u64>) -> (Online, Remote, Arc<Mutex<S
     paired(name, (clock, false, false), &Ask::Offer(OFFER.to_owned()))
 }
 
+/// [`timed_pair`]'s of a minute's turns whose time waits for its player's word, 15 s at most (E24
+/// M8 T10), with its host.
+pub(crate) fn waiting_pair(name: &str) -> (Online, Remote, Loopback) {
+    let clock = Clock {
+        turn_ms: Some(60_000),
+        begin_ms: Some(Clock::BEGIN_MS),
+        ..Clock::UNLIMITED
+    };
+    let ask = Ask::Offer(OFFER.to_owned());
+    let (online, blue, shared) = paired(name, (clock, false, false), &ask);
+    (online, blue, Loopback(shared))
+}
+
 /// [`timed_pair`]'s of a game of the map file `map` Red uploads (E24 M8 T6a: Red's battle
 /// against a map's monsters), with its host.
 pub(crate) fn uploaded_pair(
@@ -1379,6 +1399,35 @@ pub(crate) fn uploaded_alone_clocked(name: &str, map: &Path, clock: Clock) -> (O
 pub(crate) struct Loopback(Arc<Mutex<Shared>>);
 
 impl Loopback {
+    /// The protocol's `Ping`s its connections heard so far (E24 M6 T8: the keep-alive under a
+    /// hosted window).
+    pub(crate) fn pings(&self) -> u32 {
+        lock(&self.0).pings.values().sum()
+    }
+
+    /// `player`'s seat of game 1 re-taken by its token over a connection of its own that keeps
+    /// nothing, in its turn (E24 M6 T8: a client begun again).
+    pub(crate) fn retaken(&self, name: &str, player: u8) -> Online {
+        let address = lock(&self.0).address.clone();
+        let pins = scratch(name).join("pins.txt");
+        let token = format!("token-1-{player}");
+        let dial = Dial {
+            address: &address,
+            ask: &Ask::Join(1),
+            player,
+            computers: &[],
+            token: Some(&token),
+            name: "tester",
+            pins: &pins,
+        };
+        let mut online = Remote::join(&dial, &mut Vec::new()).unwrap().seated();
+        while online.turn() != Some(PlayerId::new(player)) {
+            online.host().wait(SILENCE).unwrap();
+            online.listen().unwrap();
+        }
+        online
+    }
+
     /// Game `game`'s journal so far (E24 M8 T6c: whose commands the host played).
     pub(crate) fn journal(&self, game: u32) -> Vec<GameEntry> {
         let shared = lock(&self.0);

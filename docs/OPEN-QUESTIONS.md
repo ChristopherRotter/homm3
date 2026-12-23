@@ -572,6 +572,67 @@ edit (0x4727F0), and the next Tab shows the old line again. Options: (a) as the 
 in both. **Recommended (a)**: harmless, and a line put aside for the battle is not lost. Built: (a).
 Blocks nothing.
 
+#### MCL-Q188 — The black before the lost scenario's clip (E24 M8, the second hand test; a cross-lane call)
+
+After a lost game the original is black for 2.2 s: `scenario_lose_screen` 0x4EE2B0 sleeps three times
+500 ms with nothing but the music served (E27 design §5.4), and the clip's own first six frames are
+black (0.7 s with its first wait). The user met it in the network game: "the window stayed black for
+way too long". Options: (a) the original's whole 2.2 s; (b) in the client's profile no sleep: the
+clip and `UltimateLose` start at the end of the fade, the first picture 0.7 s after it, a key or a
+click skips it from then on; (c) as (b), the clip begun at its first picture too (its sound's first
+0.6 s cut). **Recommended (b)**: the sleep shows and tells nothing, the clip stays whole. Built: (b)
+(`h3_view::shell::lost::slept`; the original's profile and the replays keep (a)). Blocks nothing.
+
+#### MCL-Q196 — A game begun in the Multiplayer dialog's list, for the player who holds a seat of it (E24 M8 T10, §8.58; ours)
+
+A game the server keeps ("The game stops here for today. The server keeps it: join it again to go on.") stood
+closed in the Multiplayer dialog's list, also for its own players; only `shell --window --online` led back.
+The original has no such case: a network game ends with its host, and goes on from the host's save (Load Game's
+TCP/IP, not built: the server loads no save). Options:
+
+- **(a) Its row is open to a player whose machine keeps a seat of it** (`seats.toml`), closed to everybody else
+  as the original's begun game; Join takes the seat again and the loading screen leads to the map. Several seats
+  kept on one machine: the one taken under the name in the dialog, else the newest. If the seat is lost (given
+  to the computer, the game over), GENRLTXT 456's box and a second one say so, and the row closes.
+- **(b) As (a), under Load Game's TCP/IP instead**, where the original goes on with a network game: New Game's list
+  then shows only games to begin. Truer to the original's menus, but the game waits where nobody looks for it
+  (the player reads "join it again"), and Load Game's TCP/IP shows a notice today.
+- **(c) As (a), and the row marked** (a word behind the game's name), so that the player tells his own begun game
+  from a new one.
+- **(d) As before:** closed to all, the command line the only way back.
+
+**Recommended (a)**, (b) added once Load Game's TCP/IP is built. Built: (a). Blocks nothing.
+
+#### MCL-Q197 — Auto Combat in a network battle of two humans (E24 M8 T10, §8.58; two readings)
+
+Your answer to MCL-Q178 (b) has Auto Combat's switch enabled while a human opponent acts. The question left out
+that the original has **no Auto Combat at all in a battle of two humans**: its button is disabled as the battle
+opens and at each turn when both sides are human (`battle_panel_base` 0x46BB40, `battle_controls_state`
+0x478670), in a hot seat and over a network alike. Ours disables it in a hot seat; a network battle has offered it
+on one's own turn since M8 T6c (the hand test's kit even asks for it), a difference nobody had put to you.
+Options: **(a) as built now:** in a network battle Auto Combat works on one's own turn and is switched on or off
+on the opponent's too (your answer needs it); a hot seat as the original's. (b) As the original's: disabled in every
+battle of two humans; of MCL-Q178 (b) the options alone remain. (c) The host's or the server's choice, as a ranked
+server may want none (the computer then plays a player's stacks well, and in no time). **Recommended (a)** for
+now, (c) once ranked games are played with it. Built: (a). Blocks nothing.
+
+#### MCL-Q192 — A human who leaves while the computer attacks him (E24 M8 T10, §8.56, a reading)
+
+MCL-Q152's answer (a defender who leaves counts as retreated) is the original's between two humans. When
+the **computer** attacks a human on another machine, the original's attacking machine only waits for the
+result, so when the defender leaves it knows nothing of the fight (0x4AE156): the computer has won, its
+army whole as before the battle, no experience, and the defender's hero is **gone for good** (between
+humans he is back in his owner's tavern). Options:
+
+- **(a) A retreat there too** (built): the battle as it stood ends, the computer keeps its losses and gets
+  the experience, the hero is in the tavern of the colour the computer now plays.
+- **(b) As the original's:** the computer's army as before the battle, no experience, the hero gone.
+
+**Recommended (a):** one rule for every battle; the original's comes from its machine not knowing the
+fight, where our server does. The one who left sees neither. A small part of the same rule: a garrison
+without a hero whose player leaves costs the winner 500 experience in the original, which can take
+experience away from him; ours takes it from the battle's sum only, never below 0. Blocks nothing.
+
 #### MCL-Q194 — The minimap under the shield while the computers play (E24 M8 T10, §8.57, a reading)
 
 Read again for item 10: the shield does not go at the next draw of the minimap, as §8.24 said. While
@@ -596,21 +657,11 @@ any time (never its legal builds; the engine's `observe`, the rule and its tests
 views if any); (b) as it is, a notice in place of the screen (`MCL-STUB-92`). **Recommended (a)**: the
 original's machine shows an ally exactly this. Built: (b). Blocks nothing but the stub.
 
+
 ### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted
 from MCL-Q200.
-
-#### MCL-Q200 — The map's creature dialog names a stack of one by the plural (E24 M6 T1b1, a recording)
-
-The map's creature dialog takes the creature record's plural (+0x18) for its name whatever the
-stack's count (`creature_dialog_create` 0x5F3D44; recorded at T1b1 part two, `army`: a lone
-Beholder shown "Beholders"), where the battle's names its stack by the count (the singular for
-one, E17 design §12). Built as the original's (`h3_map_view::creature::of`, in both profiles).
-Options: (a) the original's everywhere; (b) the client names the stack by its count as the
-battle's dialog does, the original's behind `--bugs original` for the comparisons. **Recommended
-(b)** (the same dialog names by the count in battle; one creature named in the plural reads as a
-slip). Blocks nothing.
 
 #### MCL-Q201 — The army dialog's status line over the portrait and the OK (E24 M6 T1c1, a reading and recordings)
 
@@ -654,33 +705,6 @@ hero model; every reader of the backpack); (c) the client draws the gap it saw m
 screen closes (a client's memory of a place the engine does not hold, lost at the next opening).
 **Recommended (a)**: a slip of the original that changes no rule (the same artifacts carried),
 and the engine is the authority on the backpack. Blocks nothing.
-
-#### MCL-Q206 — The spell points' most is not drawn again after an artifact's move (E24 M6 T3c2a, a reading and recordings)
-
-An artifact picked up, dropped or swapped on the hero screen draws the primary skills, morale and
-luck again (`hero_screen_redraw_stats` 0x4E16D0) but not the spell points' text, which only
-`hero_screen_refresh` 0x4E1A50 draws (at the opening, a formation's or the tactics' click, the
-creature dialog's close, another hero's screen): picking up a Knowledge artifact leaves "20/20"
-where the hero's most is 10 (recorded: `held-worn`, `held-hover`). Built as the original's (the
-text kept across the moves until a refresh, `h3_map_view::hero::Open::refresh`). Options: (a) as
-built in every profile; (b) the text drawn again after each move, the original's behind `--bugs
-original` for the comparisons. **Recommended (b)**: a stale number misinforms the player, and
-the engine's facts hold the right one. Blocks nothing.
-
-#### MCL-Q207 — The meeting's backpacks are not drawn again after a portrait's hero screen (E24 M6 T4b2a, a reading and recordings)
-
-A portrait pressed in the meeting opens that hero's screen (`hero_screen_show` from 0x5B00DB,
-design §6.17); at its close the meeting draws morale and luck again and, after the left button's
-press, the primary skills, the armies and the worn positions (`swap_screen_refresh`), but never
-the backpacks and their arrows (`swap_backpack_refresh` 0x5AF150 is not called): an artifact moved
-into or out of the backpack in the hero screen leaves the meeting's backpack as drawn before
-(recorded: `portrait-stale`, the ring put into the backpack shown gone from the hand and absent
-from the backpack). After the right button's press (which opens the screen too, MCL-Q208) the
-primary skills, armies and worn positions stay as they were as well (`portrait-stale-right`).
-Built as the original's (`h3_map_view::meeting::Open::refresh`, in every profile). Options: (a) as
-built; (b) the whole screen given again at the return, the original's behind `--bugs original`
-for the comparisons. **Recommended (b)**: a stale backpack hides an artifact the hero carries, and
-a press on its place then shows or moves another than the one drawn. Blocks nothing.
 
 #### MCL-Q208 — Two harmless turns of the meeting's presses (E24 M6 T4b2a, a reading and recordings)
 
@@ -737,45 +761,7 @@ Options: (a) as built, an ally's artifact (T4b3) given back to its own hero inst
 held artifact given back to the hero it was taken from. **Recommended (a)**: the original's
 outcome for the player's heroes, no exploit through the engine. Blocks nothing. Since T4b3b
 (design-m6 §6.19) nothing is taken from an ally's hero, so a held artifact is always one of the
-player's own and (a) and (b) agree but for a hot seat's team-mate (MCL-Q214).
-
-#### MCL-Q214 — A hot seat's team-mate's hero at a meeting: the original lets its things be taken (E24 M6 T4b3b, a reading)
-
-The meeting's owner tests (`swap_army_click` 0x5AF31F, `swap_army_move` 0x5B0E4F,
-`swap_worn_click` 0x5AF711 and 0x5AF8AC, `swap_backpack_click` 0x5AF9E6) take in a hot seat
-(`game_type` 3) the viewing player's **team** in place of the viewing player: there a human
-team-mate's stacks are selected and moved, swapped or split onto, and its artifacts picked up and
-swapped, as one's own. The engine refuses every take from an ally's hero (GAM-TEM-003,
-`AllyHero`), so play treats every ally's hero as a computer ally's: gifts alone (design-m6 §6.19;
-recorded against a computer ally only). Options: (a) as built, gifts alone for every ally (the
-engine's rule, one for all games); (b) the engine lets a hot seat's team-mates take from each
-other's heroes at a meeting (`cross-lane`, a rule the engine would need to know the game's kind
-for); (c) (b) behind an option. **Recommended (a)**: a hot seat's team-mates share one screen and
-can each give, and the engine knows no game kind. Blocks nothing.
-
-#### MCL-Q215 — The meeting's background keeps `trade2.pcx`'s own colours with an ally (E24 M6 T4b3b, a recording)
-
-At a meeting with an ally's hero the original sends the viewing player's colours to the dialog
-(0x5AE7E9); `dialog_send_to_items` 0x5FEDE0 stops at the first item of id 0 that takes the
-message, and the arrow `trarrowr.pcx` (added after the background, design-m6 §6.16; its
-picture's subtype 13 answers 1 at 0x4505B6) is that item and has no player colours, so the
-background shows `trade2.pcx`'s own (blue) whoever views it (recorded: `ally`). Between two own
-heroes no arrow stands in the way and the background takes the viewer's colours. Not read:
-whether a cached `trade2.pcx` keeps the colours an earlier screen gave it. Options: (a) copy, as
-built (`meeting::of` leaves the background uncoloured with an ally, design-m6 §6.19); (b) fix:
-the viewer's colours always; (c) an option. **Recommended (a)**: harmless, and the recordings
-match. Blocks nothing.
-
-#### MCL-Q255 — A reward's combination question comes before the box that shows its part (E24 M6 T6h, a reading and a recording)
-
-`grant_rewards` 0x49FA90 (Pandora's Box, an event) gives each artifact as it lists it for the box
-it is still gathering, and `hero_give_artifact` 0x4E3070 asks SoD's assembly (GENRLTXT 733) inside
-the gift: the player is asked to assemble a combination before the box says which artifact the
-reward gave (recorded, `game-gain-box`; design-m6 §6.48). Every other visit asks after its box.
-Options: (a) the original's order; (b) the question after the reward's artifacts' box, as at every
-other visit, the original's for the comparisons only. **Recommended (a)**, as built: the box
-names the combination, nothing is lost by either answer, the hero screen's right press assembles
-later, and the order is what players of the original know. Blocks nothing.
+player's own and (a) and (b) agree (a hot seat's team-mate's too: MCL-Q214 (a), answered).
 
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 

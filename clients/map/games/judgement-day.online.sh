@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # E24 M8 T4b (design-m8 §8.17): two map clients play Judgement Day on a local `h3-server` to day 8,
 # headless, each its own player's lines of `judgement-day.online.txt` (`h3-map-view connect
-# --script`, the plain player after them), the server's computer playing Purple from the game's
-# creation (`--computer 2`), its seeds pinned by the operator's `seeds` (`[[host_rules]]`) so that
+# --script`, the plain player after them), the server's computer playing Purple (a colour no human
+# may play: the server's own word since E24 M8 T10), its seeds pinned by the operator's `seeds` (`[[host_rules]]`) so that
 # every run repeats. Red creates the game by uploading the map (`--upload`), Blue joins it.
 # E24 M8 T4c (design-m8 §8.18): Blue drops its connection once its view shows day DROP (5) and
 # re-takes its seat by its token at once (`--drop`); each client checks its seat's record against
@@ -65,7 +65,7 @@ done
 
 address=ws://127.0.0.1:$port
 common=(--days "$days" --script "$script" --pins "$work/pins.txt" --packs "$root/packs")
-"$view" connect "$address" --upload "$map" --rules custom --player 0 --computer 2 \
+"$view" connect "$address" --upload "$map" --rules custom --player 0 \
     --name red --record "$work/red.jsonl" "${common[@]}" > "$work/red.txt" 2>&1 &
 red_pid=$!
 # A fresh data directory's first game is game 1 (the client prints its lines at its end): Blue

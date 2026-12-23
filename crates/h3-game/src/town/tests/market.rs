@@ -245,7 +245,8 @@ fn a_marketplace_opens_the_window_without_a_hero_for_trades_and_transfers() {
         amount: 100,
         to: BLUE,
     });
-    assert_eq!(run(&rules, &mut game, RED, sent).unwrap().len(), 2);
+    // Paid, gained, and blue told who sent it (ADV-MKT-004).
+    assert_eq!(run(&rules, &mut game, RED, sent).unwrap().len(), 3);
     // No hero: neither the sale nor the purchase (the town has neither building either).
     let sell = answer(MarketAnswer::Sell {
         slot: 0,

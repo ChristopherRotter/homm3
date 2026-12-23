@@ -69,9 +69,9 @@ use h3_map_view::timeline::{
 use h3_map_view::town::played;
 use h3_protocol::wire::game::{
     Answer as WireAnswer, ArenaChoice, ArmyStack, BookSpell, CastReject, ChestChoice, ChoiceKind,
-    Consent, Decision, GameCommand, GameEvent, GameObservation, HeroFacts, HireTarget, Moves,
-    Pos as WirePos, Rumour, SchoolChoice, SkillOffer, ThievesGuild, TownCommand, TownOffer,
-    TownScreen,
+    Consent, Decision, GameCommand, GameEvent, GameObservation, HeroFacts, HeroInfo, HireTarget,
+    MapHero, Moves, Pos as WirePos, Rumour, SchoolChoice, SkillOffer, ThievesGuild, TownCommand,
+    TownOffer, TownScreen, Trade,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, CursorImage, Event, Key, ReadBack, Window};
@@ -86,7 +86,7 @@ use crate::audio::{Library, Player};
 use crate::battles::{self, Battles};
 use crate::book_play;
 use crate::cast_play;
-use crate::dialogs::{self, Closed, Dialog, Graphics, Settings};
+use crate::dialogs::{self, Attended, Closed, Dialog as _, Graphics, Settings};
 use crate::files;
 use crate::gain_play::{self, Gains, Shown};
 use crate::hero_play;
@@ -108,6 +108,7 @@ use h3_battle_client::writes;
 pub(crate) mod before;
 mod front;
 pub(crate) mod opened;
+mod options;
 pub(crate) mod talk;
 use talk::Talk;
 
@@ -123,6 +124,10 @@ const POLL_MS: u32 = 10;
 
 /// The pointer's point once it left the window: off the frame, where no edge scrolls.
 const OFF: [i32; 2] = [-1, -1];
+
+/// Why a dialog hosted on the viewer's own turn closes once the turn is over ([`Session::passed`],
+/// in play's report).
+pub(crate) const TURN_OVER: &str = "the turn is over";
 
 /// How long the window shows each draw a millisecond of the map's clock holds before its last
 /// (E24 M4 T1b2, *provisional*, a review item: a computer's steps at speed 4, which the original
@@ -358,6 +363,21 @@ pub(crate) trait Session {
     fn kept(&mut self, _now: u64) -> Result<Option<KeptMessage>, String> {
         Ok(None)
     }
+    /// The viewer's trade in a network game and what its seat's view shows of the two heroes now
+    /// (GAM-TEM-005; E24 M6 T9, design-m6 §6.61): the hosted meeting lays itself out again as it
+    /// changes, and closes with it. None without one.
+    fn trade(&self) -> Option<Traded> {
+        None
+    }
+    /// Whether an ally's hero met the viewer's on another player's turn and its meeting is not
+    /// shown yet (E24 M6 T9): the view hosts it once the map stands idle, what the viewer had open
+    /// closed by [`KeptMessage::Trade`].
+    fn trade_due(&self) -> bool {
+        false
+    }
+    /// That meeting shown (E24 M6 T9), so due no more; or, not `shown`, closed by a message while
+    /// the trade goes on: due again.
+    fn trade_shown(&mut self, _shown: bool) {}
     /// The viewer's towns by their ids as its seat's view lists them now (E24 M8 T9, R4-2: an open
     /// town screen ends once they are not those it opened with); none without a host.
     fn towns(&self) -> Option<Vec<u16>> {
@@ -381,6 +401,21 @@ pub(crate) trait Session {
     /// # Errors
     /// The session's.
     fn tick(&mut self, now: u64) -> Result<bool, String>;
+    /// The session read on under a dialog hosted over the view at the host's `now` (E24 M6 T8,
+    /// design-m6 §6.50, `crate::dialogs::attend`): why the dialog closes now, a message kept on
+    /// another player's turn ([`Session::kept`]) or the turn it was opened in over
+    /// ([`Session::tick`]: its time ran out, the game ended, the viewer's next turn begun; a
+    /// battle of the viewer's or the next turn then waits for the view); none while it stays.
+    /// Reading a server's session sends its seat's keep-alive too.
+    ///
+    /// # Errors
+    /// The session's.
+    fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String> {
+        if let Some(kept) = self.kept(now)? {
+            return Ok(Some(kept.told()));
+        }
+        Ok((!self.tick(now)?).then_some(TURN_OVER))
+    }
     /// The view left with its heroes' facings (by hero id), the turn passed from it.
     fn leave(&mut self, facings: Vec<(u16, u8)>);
     /// The viewer's hero `hero`'s moves now (`GameQuery::Moves`, E24 M5 T4a): none outside its
@@ -529,6 +564,13 @@ pub(crate) trait Session {
     fn view(&self) -> Option<GameObservation> {
         None
     }
+    /// The viewer's game as a window's close tells it to the map (E24 M6 T8, design-m6 §6.54): as
+    /// [`Session::view`], or as the shown turn left it where its time ran out under the window with
+    /// the viewer's next turn running (that day's income and movement are told as it begins, after
+    /// the expiry's box).
+    fn closing_view(&self) -> Option<GameObservation> {
+        self.view()
+    }
     /// The viewer's hero `hero`'s facts as its seat was told them (E24 M6 T3a, MCL-Q65: the
     /// status window's primary skills, morale and luck after a reply; since E24 M8 T3c its
     /// `GameFacts`, `MCL-STUB-100` lifted); none for a hero not its own, or without a host (each
@@ -543,7 +585,7 @@ pub(crate) trait Session {
         false
     }
     /// What the viewer's hero `.0`'s screen reads of the engine while the artifact `held` is on
-    /// its cursor, dropped on hero `.1` (E24 M6 T3c2b2: `Host::artifact_held`, `MCL-STUB-106`; the
+    /// its cursor, dropped on hero `.1` (E24 M6 T3c2b2; since T9 the host's `GameQuery::Held`; the
     /// hero itself on the hero screen, since E24 M6 T4b4 either hero of a meeting); none for a hero
     /// not its own, or without a host (each source but play's).
     fn artifact_held(
@@ -797,7 +839,7 @@ pub(crate) trait Session {
     ///
     /// # Errors
     /// None lent, or the host's dialog does not open.
-    fn system_options(&mut self, _now: u64) -> Result<Box<dyn Dialog + '_>, String> {
+    fn system_options(&mut self, _now: u64) -> Result<Box<dyn Attended + '_>, String> {
         Err("no dialogs are lent".into())
     }
     /// The host's Save screen opened over the map at the host's `now` (ms; E27 M5 T1b, after the
@@ -805,7 +847,7 @@ pub(crate) trait Session {
     ///
     /// # Errors
     /// None lent, the session keeps no commands, or the host's screen does not open.
-    fn save(&mut self, _now: u64) -> Result<Box<dyn Dialog + '_>, String> {
+    fn save(&mut self, _now: u64) -> Result<Box<dyn Attended + '_>, String> {
         Err("no dialogs are lent".into())
     }
     /// The question or offer the viewer's hidden battle waits on (E24 M8 T6c, design-m8 §8.39:
@@ -835,9 +877,9 @@ pub(crate) trait Session {
     fn dialog_closed(&mut self, _closed: Closed) -> Result<Option<End>, String> {
         Ok(None)
     }
-    /// The host's settings as last read (E27 M5 T1b); none without its dialogs. Of their effects
-    /// on the map the volumes are built ([`Session::volumes`]) and Quick Combat; the speeds and
-    /// the flags are not (the map client's).
+    /// The host's settings as last read (E27 M5 T1b); none without its dialogs. The map's play
+    /// takes the volumes ([`Session::volumes`]), Quick Combat and Town Outlines from them, since
+    /// E24 M8 T10 the speeds, Show Route and Move Reminder too (`window::options`).
     fn settings(&self) -> Option<Settings> {
         None
     }
@@ -871,6 +913,16 @@ pub(crate) trait Session {
     fn stop(&mut self) -> Result<String, String> {
         Err("no server's game".into())
     }
+}
+
+/// The viewer's trade as its seat's view has it ([`Session::trade`]): who acts, and the two heroes'
+/// place, army and facts, the visitor's first.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct Traded {
+    /// The trade.
+    pub trade: Trade,
+    /// The heroes as the view shows them, on the map and their details.
+    pub heroes: Vec<(MapHero, Option<HeroInfo>)>,
 }
 
 /// What a view's End Turn did ([`Session::end_turn`]; E24 M5 T3b).
@@ -913,6 +965,8 @@ pub(crate) enum KeptMessage {
     /// The seat re-joined and its view opens again (E24 M8 T8a, [`Session::anew`]; the original
     /// has none).
     Anew,
+    /// An ally's hero met the viewer's (1064, a trade: E24 M6 T9, design-m6 §6.61).
+    Trade,
 }
 
 impl KeptMessage {
@@ -924,6 +978,7 @@ impl KeptMessage {
             Self::End => "the game ended",
             Self::Drop => "the player in turn handed over",
             Self::Anew => "the view opens again",
+            Self::Trade => "an ally's hero met the viewer's",
         }
     }
 }
@@ -983,6 +1038,13 @@ fn close_unasked(
     };
     lines.push(format!("{t} ms: the decision the battle left open {line}"));
     Ok(())
+}
+
+/// Whether the decision `was` a hosted window opened on is closed, `open` the viewer's now (E24 M6
+/// T8, design-m6 §6.50): none, or one of another kind (the next of its visit's).
+pub(crate) fn settled(was: Option<&Decision>, open: Option<&Decision>) -> bool {
+    use core::mem::discriminant;
+    was.map(discriminant) != open.map(discriminant)
 }
 
 /// The viewer's level-ups a battle that no find tells left holding the game (a plain cut's:
@@ -1217,7 +1279,8 @@ enum HostedWindow {
     University(u16),
     /// A map Tavern's dialog (`crate::tavern_play`), with its visitor (E24 M6 T6c2a).
     Tavern(u16),
-    /// A Trading Post's market window (`crate::market_play`), with its visitor (E24 M6 T6d1).
+    /// A map market's window (`crate::market_play`), with its visitor: a Trading Post's (E24 M6
+    /// T6d1), a Freelancer's Guild's (T6d2) or a Black Market's (T6d3a).
     Market(u16),
     /// A Hill Fort's window (`crate::hill_fort_play`), with its visitor (E24 M6 T6e).
     HillFort(u16),
@@ -1674,6 +1737,19 @@ impl HeldKeys {
         Some((repeat, command))
     }
 
+    /// Brought up to date with the keys `down` in the window (`Window::held`), those a hosted
+    /// dialog or a battle took since the map's last pass (E24 M6 T8, R7-2, design-m6 §6.52): one
+    /// still down is held here too, with no command, so that its repeats are repeats (Escape held
+    /// past the spell book's close quit play); one released there is let go, a Control key with
+    /// its state (every plain hotkey of the map was dead until it was pressed again).
+    fn follow(&mut self, down: &BTreeSet<Key>) {
+        self.keys.retain(|key, _| down.contains(key));
+        for &key in down {
+            self.keys.entry(key).or_insert(None);
+        }
+        self.ctrl = [Key::LeftCtrl, Key::RightCtrl].map(|key| down.contains(&key));
+    }
+
     /// A key's up: the command its down gave (none for a key whose down the window never saw).
     fn up(&mut self, key: Key) -> Option<Command> {
         if matches!(key, Key::LeftCtrl | Key::RightCtrl) {
@@ -1876,21 +1952,41 @@ pub(crate) fn hardware(
         return Ok(true);
     }
     let image = match cursor {
-        Some(c) if c.shown => {
-            let image = painter.cursor_image(c.kind, c.frame)?;
-            Some(CursorImage {
-                width: image.width,
-                height: image.height,
-                hot_x: image.hot.0,
-                hot_y: image.hot.1,
-                rgba: image.rgba,
-            })
-        }
+        Some(c) if c.shown => Some(cursor_image(painter.cursor_image(c.kind, c.frame)?)),
         _ => None,
     };
     let made = win.set_cursor(image).is_ok();
     *set = if made { want } else { None };
     Ok(made)
+}
+
+/// A cursor's image as the window takes it.
+pub(crate) fn cursor_image(image: h3_ui::cursor::Image) -> CursorImage {
+    CursorImage {
+        width: image.width,
+        height: image.height,
+        hot_x: image.hot.0,
+        hot_y: image.hot.1,
+        rgba: image.rgba,
+    }
+}
+
+/// The view's last frame, `change`'s, shown whole before play ends, with its hardware cursor (the
+/// drawn one from then on where SDL makes none): what the host fades out
+/// (`h3_sdl::Window::shown`).
+fn last_frame(
+    win: &mut Window,
+    painter: &mut Painter<'_>,
+    change: Change,
+    (look, hw): (&mut Look, &mut Option<([u32; 2], bool)>),
+    (texture, maker): (&mut Texture, &mut Maker),
+) -> Result<(), String> {
+    if look.hardware() && !hardware(win, painter, hw, Some(change.cursor))? {
+        look.hardware = false;
+    }
+    let f = Frame::of(painter, change, *look, (&*win, maker))?;
+    texture.held = None;
+    texture.show(win, painter, &f, false).map(|_| ())
 }
 
 /// A replay's error as a message.
@@ -2161,6 +2257,10 @@ pub(crate) fn reported(
         }
         _ => None,
     };
+    // The archives of its result window's clip (E24 M8, design-m8 §8.54).
+    let result_videos = hidden_texts
+        .as_ref()
+        .map(|_| h3_battle_client::videos::Videos::open(&options.install));
     // The town screen's tables and layout in play (E24 M7 T3a, `crate::town_play`), read at the
     // start: no freeze at its opening (its DEFs decoded as it opens).
     let town_tables = match &session {
@@ -2247,6 +2347,8 @@ pub(crate) fn reported(
             others: session.as_deref().is_some_and(|s| s.online()),
             ..Hosted::default()
         });
+        // The host's system options (E24 M8 T10, design-m8 §8.60).
+        options::begin(&mut start, session.as_deref().and_then(Session::settings));
     }
     // A decision the game holds open for the viewer: its box at the view's start (E24 M8 T10,
     // design-m8 §8.57), or closed as before the view where none can be laid out.
@@ -2585,6 +2687,17 @@ pub(crate) fn reported(
                 leaving::Pass::Ends => polls = true,
                 leaving::Pass::Left(why) => {
                     s.keep_chat(replay.chat(), ms, host_ms(win));
+                    // The map without the last box, which the host fades out (E24 M8, design-m8
+                    // §8.54), as after a dialog that ends play.
+                    let change = replay.at(ms).map_err(unplayable)?;
+                    let screen = (&mut texture, &mut maker);
+                    last_frame(
+                        &mut *win,
+                        &mut painter,
+                        change,
+                        (&mut look, &mut hw),
+                        screen,
+                    )?;
                     match why {
                         Leaving::Eliminated => {
                             let day = s.view().map_or(0, |v| v.day);
@@ -2642,6 +2755,8 @@ pub(crate) fn reported(
         let chatting = replay.chatting();
         win.set_text_input(chatting);
         let (events, typed) = if backlog.is_empty() {
+            // The keys a hosted dialog or a battle took since the last pass (R7-2).
+            held.follow(win.held());
             let events = win.wait(timeout);
             (events, win.typed().to_vec())
         } else {
@@ -2682,7 +2797,10 @@ pub(crate) fn reported(
                     // a move's (F4-7).
                     let (x, y) = (clamp(x, look.frame[0]), clamp(y, look.frame[1]));
                     (mouse, pointer) = (Some([x, y]), None);
-                    input.push(if down {
+                    input.push(if down && held.ctrl.contains(&true) {
+                        // With Ctrl a tile's path shows, never walked (E24 M8 T10, Show Route).
+                        Action::PathPress([x, y])
+                    } else if down {
                         Action::Press([x, y])
                     } else {
                         Action::Release([x, y])
@@ -2876,6 +2994,7 @@ pub(crate) fn reported(
                     Action::Pointer(_) => 2,
                     Action::Click(_)
                     | Action::Press(_)
+                    | Action::PathPress(_)
                     | Action::Release(_)
                     | Action::RightPress
                     | Action::RightRelease => 3,
@@ -3184,7 +3303,10 @@ pub(crate) fn reported(
             if s.seated().is_some() {
                 paint::cover_turns(&mut added);
             }
-            lines.push(format!("{t} ms: End Turn, the viewer's next turn in place"));
+            let why = if expired { ", its time ran out" } else { "" };
+            lines.push(format!(
+                "{t} ms: End Turn{why}, the viewer's next turn in place"
+            ));
             start.turns.extend_from_slice(&added);
             replay.add_turns(t, &added);
             renew = true;
@@ -3223,13 +3345,49 @@ pub(crate) fn reported(
         // design §4.3); a dialog that does not open told and the map going on. Then the
         // timeline told it closed, the mouse's point given again, the frame whole; an end ends
         // play.
+        // Hosted the same way, asked by no button: an ally's hero that met the viewer's on another
+        // player's turn in a network game (E24 M6 T9, design-m6 §6.61: message 1064 at the map's
+        // listener), once the map stands idle, its visitor's walk shown.
+        let host_t = clock.ms(win.ticks_ns());
+        let asked = replay.dialog_asked().filter(|&t| t <= host_t);
+        let trade = asked.is_none()
+            && waits
+            && session.as_deref().is_some_and(|s| s.trade_due())
+            && replay.settled(host_t).map_err(unplayable)?;
+        let traded_at =
+            (shown.as_ref()).map_or(host_t, |f| f.change.t.saturating_add(1).max(host_t));
         if let Some(s) = session.as_deref_mut()
-            && let Some(t) = replay.dialog_asked()
-            && t <= clock.ms(win.ticks_ns())
+            && let Some(t) = asked.or_else(|| trade.then_some(traded_at))
         {
             let (mut save, online) = (false, s.online());
+            let view_before = s.view().filter(|_| trade);
             let run = loop {
-                let opened = if save {
+                let opened = if trade {
+                    s.trade_shown(true);
+                    match &army_sources {
+                        Some((battle_tables, manifest)) => {
+                            let fixed = hero_play::Fixed {
+                                layout: &layout,
+                                archives: &archives,
+                                tables: battle_tables,
+                                art: &tables.map,
+                                catalogue: &tables.texts,
+                                manifest,
+                                visitors: &[],
+                                sod: sod_map(&*s),
+                                no_dismiss: true,
+                                player: s.colour(),
+                                bugs: options.bugs,
+                                // Its portrait's hero screen shows, as on another player's turn.
+                                waiting: true,
+                                keys: &keys,
+                            };
+                            meeting_play::Hosted::open(&mut *s, fixed)
+                                .map(|d| Box::new(d) as Box<dyn Attended + '_>)
+                        }
+                        None => Err("no battle's tables".to_owned()),
+                    }
+                } else if save {
                     s.save(host_ms(win))
                 } else {
                     s.system_options(host_ms(win))
@@ -3290,7 +3448,11 @@ pub(crate) fn reported(
                 drop(dialog);
                 lines.push(format!(
                     "{t} ms: the host's {} hosted, {} frames shown, {}",
-                    if save { "save" } else { "system options" },
+                    match (trade, save) {
+                        (true, _) => "meeting",
+                        (false, true) => "save",
+                        (false, false) => "system options",
+                    },
                     run.frames,
                     (run.closed.as_ref())
                         .map_or_else(|| "not closed".to_owned(), |c| format!("closed: {c:?}"))
@@ -3334,12 +3496,26 @@ pub(crate) fn reported(
                 },
                 _ => None,
             };
+            // What the meeting changed of the viewer's heroes, as after its own (`others_changed`).
+            let after = (view_before.as_ref().zip(s.closing_view()))
+                .filter(|(before, view)| {
+                    h3_map_view::engine::others_changed(before, view, u16::MAX)
+                })
+                .map(|(before, view)| {
+                    let creatures = Creatures::new(s.rules());
+                    Arc::new(h3_map_view::engine::town_after(
+                        (before, &view, &[]),
+                        (painter.art(), &tables.map.towns),
+                        picks,
+                        (s.rules(), &creatures),
+                    ))
+                });
             let closing = run.as_ref().map(|_| Closing {
                 at: clock.ms(win.ticks_ns()),
                 point: mouse.unwrap_or(OFF),
                 told,
                 select: None,
-                after: None,
+                after,
                 music: None,
             });
             let host = hosted(&mut start);
@@ -3358,6 +3534,12 @@ pub(crate) fn reported(
                     s.settings()
                 ));
             }
+            // What the map reads of them from the close on (E24 M8 T10, design-m8 §8.60).
+            options::closed(
+                (&mut start, &mut replay),
+                closed_at.unwrap_or(t),
+                s.settings(),
+            );
             // What the bars set stays, or what a kept message closed goes (E24 M8, design-m8
             // §8.53).
             if let (Some((_, player)), Some((music, effects))) = (&mut *audio, s.volumes()) {
@@ -3374,16 +3556,14 @@ pub(crate) fn reported(
                 // host does from the window's last frame (`h3_sdl::Window::shown`).
                 if let Some(ms) = closed_at {
                     let change = replay.at(ms).map_err(unplayable)?;
-                    if look.hardware()
-                        && !hardware(&mut *win, &mut painter, &mut hw, Some(change.cursor))?
-                    {
-                        lines.push("hardware cursor: SDL could not make it; drawn instead".into());
-                        look.hardware = false;
-                    }
-                    let f = Frame::of(&mut painter, change, look, (&*win, &mut maker))?;
-                    // Whole: the dialog's frames showed over the map's last.
-                    texture.held = None;
-                    texture.show(&mut *win, &painter, &f, false)?;
+                    let screen = (&mut texture, &mut maker);
+                    last_frame(
+                        &mut *win,
+                        &mut painter,
+                        change,
+                        (&mut look, &mut hw),
+                        screen,
+                    )?;
                 }
                 // A restart's setup is the whole map's: named, not printed (E27 M5 T3b).
                 let named = match &e {
@@ -3648,9 +3828,10 @@ pub(crate) fn reported(
                             // map hero of the view's after the close (`Loop::see`), for its walks.
                             let came = before
                                 .as_ref()
-                                .zip(s.view())
+                                .zip(s.closing_view())
                                 .map(|(before, view)| come_out(before, &view, &placed));
-                            let after = before.as_ref().zip(s.view()).map(|(before, view)| {
+                            let after = before.as_ref().zip(s.closing_view());
+                            let after = after.map(|(before, view)| {
                                 let rules = s.rules();
                                 let creatures = Creatures::new(rules);
                                 Arc::new(h3_map_view::engine::town_after(
@@ -3865,7 +4046,7 @@ pub(crate) fn reported(
                     // record's index. None on another player's turn (E24 M8 T5b2c3a): its
                     // changes disabled, the view's lists and status window the turn's.
                     let before = before.filter(|_| !asked.waiting);
-                    let after = before.as_ref().zip(s.view()).map(|(before, view)| {
+                    let after = before.as_ref().zip(s.closing_view()).map(|(before, view)| {
                         let rules = s.rules();
                         let creatures = Creatures::new(rules);
                         let mut after = h3_map_view::engine::town_after(
@@ -4037,8 +4218,9 @@ pub(crate) fn reported(
                             bugs: options.bugs,
                         };
                         let view = (change.drawn.view, &under);
+                        let now = host_ms(win);
                         let opened =
-                            world_play::Hosted::open(fixed, kept, Some(&world), view, host_ms(win));
+                            world_play::Hosted::open(&mut *s, fixed, kept, Some(&world), view, now);
                         match opened {
                             Ok(mut dialog) => {
                                 let map = dialogs::Map {
@@ -4117,7 +4299,7 @@ pub(crate) fn reported(
                         played.cast.at = at;
                     }
                     {
-                        let cast = &played.cast;
+                        let cast = &mut played.cast;
                         // A cast with a target's dialog (E24 M6 T5f2): its cancel's 732 laid out.
                         let shown = match cast.targets {
                             Some(_) => Some(h3_map_view::casts::CastBox::Cancelled),
@@ -4137,11 +4319,13 @@ pub(crate) fn reported(
                             cast_heroes.push((start.casts.len(), hero));
                         }
                         // Town Portal's landing's reveal (`crate::paint::live_told`): what the
-                        // view was told since drawn, grafted on as after a walk.
+                        // view was told since drawn, grafted on as after a walk; since E24 M6 T8
+                        // (R4-3) with the boats and the objects told, the cast's own.
                         if !cast.revealed.is_empty() {
                             let label = format!("play: colour {}'s view", s.colour());
                             let (record, live) = s.record()?;
-                            paint::live_told(&mut painter, (record, s.rules(), live), label)?;
+                            let session = (record, s.rules(), live);
+                            cast.seen = paint::live_told(&mut painter, session, label)?;
                             if let Some(grown) = painter.grown()? {
                                 start.tell(&grown);
                                 replay.tell(&grown);
@@ -4192,7 +4376,7 @@ pub(crate) fn reported(
             else {
                 return Err(format!("{} ms: a target asked of no cast given", asked.at));
             };
-            let (cast, said) = cast_play::chosen(&mut *s, host_ms(win), (&asked, hero), &cast)?;
+            let (mut cast, said) = cast_play::chosen(&mut *s, host_ms(win), (&asked, hero), &cast)?;
             lines.extend(said.iter().map(|l| format!("{} ms: {l}", asked.at)));
             let laid = match cast.told.and_then(h3_map_view::casts::CastBox::of_record) {
                 Some(shown) => {
@@ -4205,7 +4389,7 @@ pub(crate) fn reported(
             if !cast.revealed.is_empty() {
                 let label = format!("play: colour {}'s view", s.colour());
                 let (record, live) = s.record()?;
-                paint::live_told(&mut painter, (record, s.rules(), live), label)?;
+                cast.seen = paint::live_told(&mut painter, (record, s.rules(), live), label)?;
                 if let Some(grown) = painter.grown()? {
                     start.tell(&grown);
                     replay.tell(&grown);
@@ -4246,7 +4430,7 @@ pub(crate) fn reported(
                 player: s.colour(),
                 bugs: options.bugs,
             };
-            match thieves_play::Hosted::open(&*s, fixed, &asked.guild) {
+            match thieves_play::Hosted::open(&mut *s, fixed, &asked.guild) {
                 Ok(mut dialog) => {
                     let map = dialogs::Map {
                         painter: &mut painter,
@@ -4522,8 +4706,8 @@ pub(crate) fn reported(
                 {
                     Some(HostedWindow::Tavern(*hero))
                 }
-                // A Trading Post's market window (E24 M6 T6d1, design-m6 §6.37), with its
-                // visitor; a Black Market's and a Freelancer's Guild's keep their notice.
+                // A map market's window (E24 M6 T6d1, design-m6 §6.37; since T6d2 a Freelancer's
+                // Guild's, since T6d3a a Black Market's), with its visitor.
                 Some((_, Decision::Market { market }))
                     if matches!(s.decision(), Some(Decision::Market { .. }))
                         && h3_map_view::market::drawn(market) =>
@@ -4544,13 +4728,15 @@ pub(crate) fn reported(
                 }
                 _ => None,
             };
+            // One that did not open (E24 M6 T8): its notice's answer now, asked at the box's OK.
+            let unopened = |h: &Hosted| h.unopened.contains(&(key.find, key.nth));
+            let window = window.filter(|_| !start.host.as_ref().is_some_and(unopened));
             let army_hero = window.map(HostedWindow::hero);
             let treasury_before = s.view().map(|v| v.treasury);
-            // The view before a map Tavern's dialog (E24 M6 T6c2a): a hire's hero told to the map
-            // at the close (`Closing::after`, as a town screen's heroes come out).
-            let view_before = s
-                .view()
-                .filter(|_| matches!(window, Some(HostedWindow::Tavern(_))));
+            // The view before the window: what it changed beyond its visitor told to the map at the
+            // close (`Closing::after`, as a town screen's): a map Tavern's hired hero (E24 M6
+            // T6c2a), since E24 M6 T8 (R7-3, design-m6 §6.51) a meeting's other hero.
+            let view_before = window.and_then(|_| s.view());
             let (mut came, mut closed_at) = (Vec::new(), None);
             let mut answered = false;
             if let Some(window) = window
@@ -4566,7 +4752,7 @@ pub(crate) fn reported(
                 // Hosted in a block of its own: the dialog's borrow of the session ends with it
                 // (E24 M6 T6c2a: the tavern's close reads the view after it).
                 let ran = {
-                    let opened: Result<Box<dyn Dialog + '_>, String> = match window {
+                    let opened: Result<Box<dyn Attended + '_>, String> = match window {
                         HostedWindow::Army(_) => {
                             // The portrait's hero screen, without Dismiss (E24 M6 T3c1b).
                             let screen = hero_play::Fixed {
@@ -4597,7 +4783,7 @@ pub(crate) fn reported(
                                 screen: Some(screen),
                             };
                             army_play::Hosted::open(&mut *s, fixed)
-                                .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
+                                .map(|d| Box::new(d) as Box<dyn Attended + '_>)
                         }
                         HostedWindow::Recruit(_) => {
                             let fixed = recruit_play::Fixed {
@@ -4610,7 +4796,7 @@ pub(crate) fn reported(
                                 bugs: options.bugs,
                             };
                             recruit_play::Hosted::open(&mut *s, fixed, host_ms(win))
-                                .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
+                                .map(|d| Box::new(d) as Box<dyn Attended + '_>)
                         }
                         // The meeting, its portraits' hero screens without Dismiss (E24 M6 T4b4).
                         HostedWindow::Meeting(_) => {
@@ -4630,7 +4816,7 @@ pub(crate) fn reported(
                                 keys: &keys,
                             };
                             meeting_play::Hosted::open(&mut *s, fixed)
-                                .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
+                                .map(|d| Box::new(d) as Box<dyn Attended + '_>)
                         }
                         // A University's dialog (E24 M6 T6b).
                         HostedWindow::University(_) => {
@@ -4642,7 +4828,7 @@ pub(crate) fn reported(
                                 bugs: options.bugs,
                             };
                             university_play::Hosted::open(&mut *s, fixed)
-                                .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
+                                .map(|d| Box::new(d) as Box<dyn Attended + '_>)
                         }
                         // A Trading Post's market window (E24 M6 T6d1); since T6d2 a
                         // Freelancer's Guild's; since T6d3a a Black Market's.
@@ -4658,7 +4844,7 @@ pub(crate) fn reported(
                                 bugs: options.bugs,
                             };
                             market_play::Hosted::open(&mut *s, fixed)
-                                .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
+                                .map(|d| Box::new(d) as Box<dyn Attended + '_>)
                         }
                         // A Hill Fort's window (E24 M6 T6e).
                         HostedWindow::HillFort(_) => {
@@ -4673,7 +4859,7 @@ pub(crate) fn reported(
                                 bugs: options.bugs,
                             };
                             hill_fort_play::Hosted::open(&mut *s, fixed)
-                                .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
+                                .map(|d| Box::new(d) as Box<dyn Attended + '_>)
                         }
                         // The Altar of Sacrifice's window (E24 M6 T6f).
                         HostedWindow::Altar(_) => {
@@ -4688,7 +4874,7 @@ pub(crate) fn reported(
                                 bugs: options.bugs,
                             };
                             altar_play::Hosted::open(&mut *s, laying, sod)
-                                .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
+                                .map(|d| Box::new(d) as Box<dyn Attended + '_>)
                         }
                         // A map Tavern's dialog (E24 M6 T6c2a), its clip from the installation's
                         // videos or the repository's stand-in; since E24 M6 T6c2b the Thieves'
@@ -4710,7 +4896,7 @@ pub(crate) fn reported(
                                     place: tavern_play::Place::Map,
                                 };
                                 tavern_play::Hosted::open(&mut *s, fixed, host_ms(win))
-                                    .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
+                                    .map(|d| Box::new(d) as Box<dyn Attended + '_>)
                             }
                             None => Err("no town tables for the tavern's Thieves' Guild".into()),
                         },
@@ -4775,6 +4961,14 @@ pub(crate) fn reported(
                         }
                     }
                 };
+                // Not opened (E24 M6 T8, design-m6 §6.50): the question's box, its window's
+                // notice, in its place; the decision closed at its OK.
+                if ran.is_none() {
+                    hosted(&mut start).unopened.push((key.find, key.nth));
+                    replay.window_failed(asked);
+                    renew = true;
+                    continue;
+                }
                 if let Some(run) = ran {
                     answered = true;
                     lines.push(format!(
@@ -4796,28 +4990,27 @@ pub(crate) fn reported(
                     // the Tavern's visitable tile, the hero list, the treasury, as a town
                     // screen's heroes come out (`map_tavern_hire`'s `hero_place`, then
                     // `visit_and_update`'s lists and bars).
-                    came = view_before
-                        .as_ref()
-                        .zip(s.view())
-                        .map(|(before, view)| come_out(before, &view, &[]))
+                    let changed = view_before.as_ref().zip(s.closing_view());
+                    let changed = changed.filter(|(before, view)| {
+                        h3_map_view::engine::others_changed(before, view, window.hero())
+                    });
+                    came = (changed.as_ref())
+                        .map(|(before, view)| come_out(before, view, &[]))
                         .unwrap_or_default();
-                    let after = view_before
-                        .as_ref()
-                        .zip(s.view())
-                        .filter(|_| !came.is_empty())
-                        .map(|(before, view)| {
-                            let rules = s.rules();
-                            let creatures = Creatures::new(rules);
-                            Arc::new(h3_map_view::engine::town_after(
-                                (before, &view, &[]),
-                                (painter.art(), &tables.map.towns),
-                                picks,
-                                (rules, &creatures),
-                            ))
-                        });
+                    let after = changed.as_ref().map(|(before, view)| {
+                        let rules = s.rules();
+                        let creatures = Creatures::new(rules);
+                        Arc::new(h3_map_view::engine::town_after(
+                            (before, view, &[]),
+                            (painter.art(), &tables.map.towns),
+                            picks,
+                            (rules, &creatures),
+                        ))
+                    });
                     if let Some(after) = &after {
                         lines.push(format!(
-                            "{t} ms: the tavern's hire: heroes come {:?}, listed {:?}",
+                            "{t} ms: the {} dialog's heroes: come {:?}, listed {:?}",
+                            window.name(),
                             after.came.iter().map(|c| c.id).collect::<Vec<_>>(),
                             after.heroes.iter().map(|h| h.0).collect::<Vec<_>>(),
                         ));
@@ -4842,36 +5035,10 @@ pub(crate) fn reported(
                     after_battle = true;
                 }
             }
-            // The recruit dialog's own answers closed the hire (its Cancel's close, a single
-            // creature's purchase): no closing answer after it; so did the University's OK (E24
-            // M6 T6b: `UniversityAnswer::Leave`).
-            answered = answered
-                && match window {
-                    Some(HostedWindow::Recruit(_)) => {
-                        !matches!(s.decision(), Some(Decision::Hire { .. }))
-                    }
-                    Some(HostedWindow::University(_)) => {
-                        !matches!(s.decision(), Some(Decision::University { .. }))
-                    }
-                    // A map Tavern's Recruit and Cancel (E24 M6 T6c2a: `TavernAnswer::Hire`,
-                    // `Close`).
-                    Some(HostedWindow::Tavern(_)) => {
-                        !matches!(s.decision(), Some(Decision::Tavern { .. }))
-                    }
-                    // A Trading Post's OK (E24 M6 T6d1: `MarketAnswer::Leave`).
-                    Some(HostedWindow::Market(_)) => {
-                        !matches!(s.decision(), Some(Decision::Market { .. }))
-                    }
-                    // A Hill Fort's OK (E24 M6 T6e: `HillFortAnswer::Leave`).
-                    Some(HostedWindow::HillFort(_)) => {
-                        !matches!(s.decision(), Some(Decision::HillFort { .. }))
-                    }
-                    // The Altar's Done (E24 M6 T6f: `AltarAnswer::Leave`).
-                    Some(HostedWindow::Altar(_)) => {
-                        !matches!(s.decision(), Some(Decision::Altar { .. }))
-                    }
-                    _ => false,
-                };
+            // A window that closed its decision itself (the recruit dialog's purchase or Cancel,
+            // the University's, the map Tavern's and the market's OK), or whose turn's end did:
+            // no closing answer after it; else (the army dialog's, the meeting's) the notice's.
+            answered = answered && settled(decision.map(|(_, d)| d), s.decision().as_ref());
             // Shown as a notice (E24 M5 T8, F3, R3-1): asked where the visit's find is told.
             let at = start.finds.get(key.find).map(|f| f.at);
             let noticed = |d: &Decision| {
@@ -4979,7 +5146,7 @@ pub(crate) fn reported(
             // bar's order the handles'.
             if matches!(window, Some(HostedWindow::Recruit(_)))
                 && let (Some(before), Some(after)) =
-                    (&treasury_before, s.view().map(|v| v.treasury))
+                    (&treasury_before, s.closing_view().map(|v| v.treasury))
             {
                 for (slot, (b, a)) in
                     (shown.gain.resources.iter_mut()).zip(before.iter().zip(&after))
@@ -5389,7 +5556,7 @@ pub(crate) fn reported(
                     host_ms(win),
                 ));
                 let mut serve =
-                    |seat: &mut GameSeat, now: u64, sent| chat.pass(s, (seat, now), sent);
+                    |seat: &mut GameSeat, now: u64, typed| chat.pass(s, (seat, now), typed);
                 // The frames shown since its load began, and the latest of them (M5's follow-up,
                 // design §5.56: no freeze for loading content).
                 if let Some(from) = load_began.take() {
@@ -5494,9 +5661,10 @@ pub(crate) fn reported(
             }
             // A hidden battle's result window over the map (E24 M8 T6c, design-m8 §8.39): laid out
             // from its first and last snapshot in the record, shown from now.
-            let hidden = match (&army_sources, &result_layout, &hidden_texts, asked.hidden) {
-                (Some((battle_tables, _)), Some(layout), Some(texts), true) => {
-                    let sources = (battle_tables, layout, texts);
+            let words = hidden_texts.as_ref().zip(result_videos.as_ref());
+            let hidden = match (&army_sources, &result_layout, words, asked.hidden) {
+                (Some((battle_tables, _)), Some(layout), Some((texts, videos)), true) => {
+                    let sources = (battle_tables, layout, texts, videos);
                     crate::hidden::fought(s, &mut painter, sources, asked.battle, ms)?
                 }
                 _ => None,
@@ -5506,6 +5674,7 @@ pub(crate) fn reported(
             // by it at the hand-over, kept for the headless check as the host's other facts. A
             // battle against another player's side stopped it (E24 M8 T6b2, SRV-Q32): resumed at
             // its end with what it had left, only the time since (its result window's) taken.
+            // stub: MCL-STUB-90 (the original's stands until the map is back)
             let ran = s.battle_ran(host_ms(win));
             let stopped = talk.as_ref().is_some_and(Talk::against_a_player);
             let left = stopped.then(|| s.turn_left(host_ms(win))).flatten();
@@ -6846,6 +7015,37 @@ mod tests {
         held.up(Key::RightCtrl);
         assert_eq!(held.down(&table, h, Context::Map), Some((true, next)));
         assert_eq!(held.up(h), next);
+    }
+
+    #[test]
+    fn a_key_a_window_took_is_held_on_the_map_after_it() {
+        // R7-2 (E24 M6 T8): Escape down in the spell book, which closes on it: its repeats after
+        // the close are repeats on the map (a first press there quits play); its up gives nothing,
+        // and the next press is one. Ctrl let go in a window is let go on the map.
+        let table = Keys::original();
+        let quit = Some(Command::Window(Own::Quit));
+        let mut held = HeldKeys::default();
+        held.follow(&BTreeSet::from([Key::Escape]));
+        assert_eq!(
+            held.down(&table, Key::Escape, Context::Map),
+            Some((true, quit))
+        );
+        assert_eq!(held.up(Key::Escape), quit);
+        assert_eq!(
+            held.down(&table, Key::Escape, Context::Map),
+            Some((false, quit))
+        );
+        held.follow(&BTreeSet::new());
+        assert_eq!(held.up(Key::Escape), None);
+        held.down(&table, Key::LeftCtrl, Context::Map);
+        held.follow(&BTreeSet::new());
+        let hero = held.down(&table, Key::H, Context::Map);
+        assert!(matches!(hero, Some((false, Some(_)))), "{hero:?}");
+        // One a window took and holds is Ctrl on the map too; a key held as before keeps its
+        // command.
+        held.follow(&BTreeSet::from([Key::H, Key::RightCtrl]));
+        assert_eq!(held.down(&table, Key::H, Context::Map), Some((true, None)));
+        assert_eq!(held.up(Key::H), hero.and_then(|(_, command)| command));
     }
 
     #[test]

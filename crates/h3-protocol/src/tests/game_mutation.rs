@@ -33,7 +33,8 @@ use crate::codec::{decode, decode_server, encode, encode_text};
 use crate::map::game::{command, events, manifest};
 use crate::session::game::{GameEntry, GameOptions, GameOutbound, GameSession};
 use crate::wire::game::{
-    GameAnswer, GameCommand, GameObservation, GameQuery, GameRecordHeader, MapIdentity,
+    ArtifactPlace, GameAnswer, GameCommand, GameObservation, GameQuery, GameRecordHeader,
+    MapIdentity,
 };
 use crate::wire::{Query, ServerMessage, Target, WireU64};
 
@@ -122,6 +123,13 @@ static QUERIES: LazyLock<Vec<Vec<u8>>> = LazyLock::new(|| {
     // E24 M6 T5f2 (v145): every hero's targets of the three spells with a target.
     let targets =
         (0..24).flat_map(|hero| [1, 8, 9].map(|spell| GameQuery::CastTargets { hero, spell }));
+    // E24 M6 T9 (v161): every hero's first positions and backpack, onto itself and the next.
+    let held = (0..24).flat_map(|hero| {
+        let worn = |position| ArtifactPlace::Worn { position };
+        let places = [worn(0), worn(3), ArtifactPlace::Backpack { index: 0 }];
+        let onto = hero + hero % 2;
+        places.map(|place| GameQuery::Held { hero, place, onto })
+    });
     let towns = (0..8).map(|town| GameQuery::TownOffer { town });
     let target = Target::Stack { stack: 3 };
     let battle = [
@@ -129,12 +137,14 @@ static QUERIES: LazyLock<Vec<Vec<u8>>> = LazyLock::new(|| {
         Query::SecondTargets { spell: 63, target },
         Query::CreatureCastTargets {},
     ];
-    let battle = battle.into_iter().map(|query| GameQuery::Battle { query });
+    let battle = (battle.into_iter().map(|query| GameQuery::Battle { query }))
+        .chain([GameQuery::BattleTargets]);
     heroes
         .chain(towns)
         .chain(battle)
         .chain(books)
         .chain(targets)
+        .chain(held)
         .map(|q| encode(&q))
         .collect()
 });

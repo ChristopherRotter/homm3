@@ -8,6 +8,7 @@ use h3_assets::fnt::{Font, Glyph};
 use h3_map_client::setup::{BegunSetup, GoodbyeReason, Refusal, SetupInfo};
 use h3_render::Bugs;
 use h3_view::message::{self, Style};
+use h3_view::shell::keys::Command;
 use h3_view::shell::look::{ShellLayout, parse_layout};
 use h3_view::shell::menu::{Boxes, Kind, Menu};
 use h3_view::shell::multiplayer::{HOST, JOIN, SEARCH, Texts};
@@ -108,8 +109,10 @@ fn network(server: Option<&str>, servers: &[&str]) -> (Network<Fake>, Servers) {
             .cloned()
             .ok_or_else(|| "no such server".to_owned())
     };
+    let seats = Seats::at(std::env::temp_dir().join("h3-client-no-seats.toml"));
+    let retake = Box::new(|_: &Seat| Err("no seat's".to_owned()));
     (
-        Network::over(server.map(str::to_owned), Box::new(dial)),
+        Network::over(server.map(str::to_owned), Box::new(dial), seats, retake),
         all,
     )
 }
@@ -161,6 +164,10 @@ fn stage2(name: &str) -> Multiplayer {
         failures: Failure::ALL
             .iter()
             .map(|&(f, text)| (f, laid(text)))
+            .collect(),
+        reasons: Reason::ALL
+            .iter()
+            .map(|&(why, text)| (why, laid(text)))
             .collect(),
         edit_font: font.clone(),
     };
@@ -317,7 +324,7 @@ fn join_enters_the_selected_game() {
     let (mut n, _, a, _) = open("Bo");
     m2.take_ask();
     m2.told(Told::Opened(None));
-    m2.told(Told::Games(rows(a.lobby().unwrap())));
+    m2.told(Told::Games(rows(a.lobby().unwrap(), &[])));
     click(&mut m2, JOIN_AT);
     a.comes([Event::Joined(7), Event::List(0)]);
     assert_eq!(n.serve(&mut m2, 50).ended, Some(Ended::Network));
@@ -454,20 +461,22 @@ fn leaving_the_stage_closes_the_connections() {
     assert!(n.link.is_none() && n.search.is_none() && n.take_entered().is_none());
 }
 
+/// The game `game` begun, from `setup`, as the server lists it.
+fn begun(game: u32, setup: Option<BegunSetup>) -> h3_protocol::wire::game::MapGameInfo {
+    let text = format!(
+        "game = {game}\noffer = \"o\"\nclock = {{ battle_ms = 0, increment_ms = 0 }}\nphase = \"Running\"\nopen = []\n\
+         seated = []\nspectators = false\n"
+    );
+    let mut lobby = Lobby {
+        games: vec![toml::from_str(&text).unwrap()],
+        ..Lobby::default()
+    };
+    lobby.games[0].setup = setup;
+    lobby.games.remove(0)
+}
+
 #[test]
 fn the_rows_are_the_games_in_setup_and_those_begun_from_one() {
-    let begun = |game: u32, setup: Option<BegunSetup>| {
-        let text = format!(
-            "game = {game}\noffer = \"o\"\nclock = {{ battle_ms = 0, increment_ms = 0 }}\nphase = \"Running\"\nopen = []\n\
-             seated = []\nspectators = false\n"
-        );
-        let mut lobby = Lobby {
-            games: vec![toml::from_str(&text).unwrap()],
-            ..Lobby::default()
-        };
-        lobby.games[0].setup = setup;
-        lobby.games.remove(0)
-    };
     let duel = BegunSetup {
         name: "Duel".to_owned(),
         host: "Cid".to_owned(),
@@ -478,7 +487,7 @@ fn the_rows_are_the_games_in_setup_and_those_begun_from_one() {
         rules: Vec::new(),
         games: vec![begun(2, None), begun(7, Some(duel))],
     };
-    let shown: Vec<_> = rows(&lobby)
+    let shown: Vec<_> = rows(&lobby, &[2])
         .into_iter()
         .map(|r| (r.game, r.name, r.host, r.players, r.open))
         .collect();
@@ -540,5 +549,140 @@ fn the_server_is_the_flag_s_then_the_settings_file_s() {
     assert_eq!(configured(None, None), Ok(None));
     assert_eq!(configured(None, Some(&dir.join("none.toml"))), Ok(None));
     assert!(configured(None, Some(&dir)).is_err());
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+/// The boxes over `m` closed one after the other, each by its OK's key: how many there were.
+fn boxes(m: &mut Multiplayer) -> usize {
+    let mut n = 0;
+    while m.question().is_some() {
+        let ok = Command::Message(message::Key::Ok);
+        m.key(None, Some(ok), "Return");
+        m.key_up("Return");
+        n += 1;
+    }
+    n
+}
+
+#[test]
+fn a_join_refused_on_a_server_search_found_says_why_in_a_second_box() {
+    // E24 M8 T10 (`multiplayer_search` 0x511660): the same refusal on the configured server shows
+    // 456's box alone, on the server a search found a second one too, the server's network open
+    // again behind them.
+    let refused = |game| Event::Refused {
+        request: Some(Request::Join(game)),
+        reason: Refusal::SetupFull,
+    };
+    let (mut n, mut m, a, all) = open("Anna");
+    click(&mut m, JOIN_AT);
+    a.comes([refused(7)]);
+    n.serve(&mut m, 20);
+    assert_eq!(boxes(&mut m), 1);
+    let b = all.borrow().0["ws://b:7878"].clone();
+    search(&mut m, "b");
+    n.serve(&mut m, 100);
+    b.comes([Event::Welcomed(Vec::new())]);
+    b.lists(&[(1, false)]);
+    n.serve(&mut m, 110);
+    click(&mut m, JOIN_AT);
+    b.comes([refused(1)]);
+    n.serve(&mut m, 120);
+    assert_eq!(boxes(&mut m), 2);
+    assert_eq!(buttons(&m), [true, true, true]);
+    for (refusal, reason) in [
+        (Refusal::NoSuchGame, Reason::Gone),
+        (Refusal::SetupFull, Reason::Full),
+        (Refusal::BadName, Reason::Name),
+        (Refusal::NotLoggedIn, Reason::Account),
+        (Refusal::Draining, Reason::Closed),
+        (Refusal::AlreadyJoined, Reason::Other),
+    ] {
+        assert_eq!(reason_of(refusal), reason);
+    }
+}
+
+#[test]
+fn a_game_begun_is_open_to_its_seat_s_holder_and_join_takes_the_seat_again() {
+    // E24 M8 T10 (MCL-Q196): the games 7 (in setup), 8 and 9 (begun); this machine keeps two seats
+    // of 8, one of another server's 9 and one of 7's number, an older game's. 8's row is open, 9's
+    // closed; Join on 8 dials the seat taken under the typed name, on 7 joins the setup.
+    let dir = std::env::temp_dir().join(format!("h3-client-seats-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let seats = Seats::at(dir.join("seats.toml"));
+    let seat = |address: &str, game, player, name: &str| Seat {
+        address: address.to_owned(),
+        game,
+        player,
+        token: "t".to_owned(),
+        name: name.to_owned(),
+    };
+    for seat in [
+        seat("ws://a:1", 8, 0, "Anna"),
+        seat("ws://a:1", 8, 1, "Bob"),
+        seat("ws://b:7878", 9, 0, "Anna"),
+        seat("ws://a:1", 7, 0, "Anna"),
+    ] {
+        seats.keep(seat).unwrap();
+    }
+    let (mut n, mut m, a, _) = open("Anna");
+    n.seats = seats;
+    let dialed: Rc<RefCell<Vec<(u32, u8)>>> = Rc::default();
+    let taken = Rc::clone(&dialed);
+    // The dial finds nobody: a port of this machine none listens on.
+    let nobody = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = format!("ws://{}", nobody.local_addr().unwrap());
+    drop(nobody);
+    let pins = dir.join("pins.txt");
+    n.retake = Box::new(move |seat| {
+        taken.borrow_mut().push((seat.game, seat.player));
+        let seat = Seat {
+            address: address.clone(),
+            ..seat.clone()
+        };
+        Launch::dialing(kept_seat(&seat, &pins)?)
+    });
+    let duel = || BegunSetup {
+        name: "Duel".to_owned(),
+        host: "Bea".to_owned(),
+        slots: 2,
+    };
+    a.lists(&[(7, false)]);
+    a.0.borrow_mut().lobby.as_mut().unwrap().games =
+        vec![begun(8, Some(duel())), begun(9, Some(duel()))];
+    n.serve(&mut m, 20);
+    let open = |m: &Multiplayer| -> Vec<(u32, bool)> {
+        let rows = m.sessions().unwrap().rows();
+        rows.iter().map(|r| (r.game, r.open)).collect()
+    };
+    assert_eq!(open(&m), [(7, true), (8, true), (9, false)]);
+    click(&mut m, JOIN_AT);
+    n.serve(&mut m, 30);
+    assert_eq!(a.asked(), ["join 7 Anna"]);
+    a.comes([Event::Refused {
+        request: Some(Request::Join(7)),
+        reason: Refusal::SetupFull,
+    }]);
+    n.serve(&mut m, 40);
+    assert_eq!(boxes(&mut m), 1);
+    // The second row's.
+    click(&mut m, [300, 203]);
+    assert_eq!(m.sessions().unwrap().selected().map(|r| r.game), Some(8));
+    click(&mut m, JOIN_AT);
+    assert_eq!(n.serve(&mut m, 50), Did::default());
+    assert_eq!(*dialed.borrow(), [(8, 0)]);
+    assert!(a.asked().is_empty() && n.take_again().is_none());
+    // Nobody there: 456's box and why, the network open again.
+    for now in 60..3_000 {
+        n.serve(&mut m, now);
+        if m.question().is_some() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    assert_eq!(boxes(&mut m), 2);
+    assert_eq!(buttons(&m), [true, true, true]);
+    // The newest seat where none has the typed name.
+    assert_eq!(n.held(8, "Cleo").map(|s| s.player), Some(1));
+    assert!(n.held(9, "Anna").is_none() && n.held(7, "Anna").is_none());
     fs::remove_dir_all(&dir).unwrap();
 }

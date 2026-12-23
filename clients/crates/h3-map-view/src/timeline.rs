@@ -108,8 +108,9 @@
 //! `visit_and_update`'s redraws (the minimap, the lists, the status window, the buttons). On a
 //! record (E24 M4 T4b2, design §5.15) the record's boarding or landing ([`Move::sea`]) decides in
 //! place of the boats and the water; the dissolve's view draw shows the status window it chose at
-//! once (the date's step). *Not built:* the Admiral's Hat's points at sea, the mouse-over's boats
-//! (the live part's at 0), a computer's boarding or landing, a find on the tile landed on.
+//! once (the date's step). *Not built:* the Admiral's Hat's points at sea, a computer's boarding or
+//! landing, a find on the tile landed on. The mouse-over's boats follow the map's since E24 M6 T8
+//! ([`Hover::moor`]).
 //!
 //! A spell cast on the map (E24 M4 T2d3, design §5.8, *provisional*): the cast button's command
 //! lifts and centres the selected hero, shows the view and opens the spell book ([`State::book`];
@@ -177,7 +178,7 @@ use crate::reach::{
     TownAsked, TownOpened, WalkAsked,
 };
 use crate::scene::ViewAt;
-use crate::sequence::{DEFAULT_COMPUTER_SPEED, DEFAULT_HERO_SPEED, DEFAULT_SCROLL_SPEED};
+use crate::sequence::DEFAULT_COMPUTER_SPEED;
 use crate::sound::{Cue, Sound, TileSounds};
 use crate::status::{DateArt, OtherArt};
 use crate::tables::{CastArt, Tables, WalkArt};
@@ -214,6 +215,7 @@ const BACK_CYCLE_MS: u32 = 20;
 
 /// The last green arrow (1 to 25 green, a step the hero pays today; 26 to 50 red: design §2.10).
 pub use crate::live::GREEN;
+pub use clip::{ClipFrame, ResultClip, picture as clip_picture};
 pub use notices::{HostBox, HostClose};
 pub use opened::Opens;
 
@@ -320,6 +322,10 @@ pub enum Action {
     /// again the hero walks it (design §3.5); on a panel's button the button held down until the
     /// release; on a list's slot its hero or town chosen.
     Press([i32; 2]),
+    /// The left button pressed at a point with Ctrl held (E24 M8 T10, `tile_click_path`
+    /// 0x40A98D): as [`Action::Press`], but a tile clicked shows the path there and never walks it,
+    /// whatever Show Route says.
+    PathPress([i32; 2]),
     /// The left button released at a point (the pointer moved there): a button held clicks when
     /// the mouse is over it.
     Release([i32; 2]),
@@ -383,7 +389,11 @@ impl Action {
     #[must_use]
     pub const fn point(self) -> Option<[i32; 2]> {
         match self {
-            Self::Pointer(at) | Self::Click(at) | Self::Press(at) | Self::Release(at) => Some(at),
+            Self::Pointer(at)
+            | Self::Click(at)
+            | Self::Press(at)
+            | Self::PathPress(at)
+            | Self::Release(at) => Some(at),
             _ => None,
         }
     }
@@ -411,6 +421,7 @@ impl Action {
                 | Self::Scroll(_)
                 | Self::Click(_)
                 | Self::Press(_)
+                | Self::PathPress(_)
                 | Self::RightPress
                 | Self::Key(_)
                 | Self::BoxKey(_)
@@ -1257,6 +1268,9 @@ pub struct Move {
     /// What its reveal shows of the map's objects (E24 M5 T8, R2-10: in play the engine's, not
     /// the map file's), laid over the map's at its first step with its reveal.
     pub sighted: Sighted,
+    /// Its hero flies (E24 M6 T8, R4-5, design-m6 §6.51: Fly cast or Angel Wings worn, on land):
+    /// the flying step sound ([`Sound::fly`]).
+    pub flying: bool,
 }
 
 /// What a reveal shows of the map's objects (E24 M5 T8, the reviewer's R2-10, *provisional*;
@@ -1351,6 +1365,18 @@ impl Sighted {
     pub fn is_empty(&self) -> bool {
         *self == Self::default()
     }
+}
+
+/// What a cast's reveal told of the map beside its tiles (E24 M6 T8, R4-3, design-m6 §6.51,
+/// *provisional*): in play what `crate::engine::played` reads of the record after the cast's
+/// command, laid over the map's as a walk's first step's ([`Move::boats`], [`Move::sighted`]); the
+/// next walk's no longer. None in a recording (its map file's objects are the game's).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct CastSeen {
+    /// The empty boats it shows.
+    pub boats: Vec<LiveBoat>,
+    /// What it shows of the map's objects and heroes.
+    pub sighted: Sighted,
 }
 
 /// A hero a reveal brings into sight (E24 M5 T12a, [`Sighted::heroes`]): how it is drawn (its
@@ -1585,6 +1611,9 @@ pub struct HiddenResult {
     pub dialog: Arc<MessageBox>,
     /// Its tune's track (`Cue::Music`).
     pub track: String,
+    /// The clip in its slot (E24 M8, design-m8 §8.54); none where the viewer has none (the slot
+    /// bare, as the original's without its video archives).
+    pub clip: Option<Arc<ResultClip>>,
 }
 
 /// The box of a network game's wait for another player's level-up (E24 M8 T6b3, design-m8
@@ -1815,7 +1844,8 @@ pub struct Question {
     /// The host's window in place of its box (E24 M6 T1c2, *provisional*: the army dialog, which
     /// play hosts over the map, `crate::army`): live and hosted it opens no box, its OK's answer
     /// asked of the host at once ([`Loop::answer_asked`]), the map standing still under the
-    /// host's window until the answer ([`Loop::close_dialog`] then, as a hosted dialog's close).
+    /// host's window until the answer ([`Loop::close_dialog`] then, as a hosted dialog's close);
+    /// its box where the host could not open the window ([`Loop::window_failed`]).
     pub window: bool,
     /// A Shipyard's boat dialog in place of its box (E24 M6 T6a, design-m6 §6.31: laid out and
     /// open as its run starts, `h3_ui::shipyard`): its Build the question's OK, its Cancel its
@@ -2364,6 +2394,8 @@ pub struct Draw {
     /// A Shipyard's boat dialog over the map (E24 M6 T6a, design-m6 §6.31: its status line, its
     /// boat's frame and its buttons as last drawn); none without one.
     pub shipyard: Option<Arc<ShipyardOpen>>,
+    /// The clip over a hidden battle's result window (E24 M8, design-m8 §8.54); none without one.
+    pub clip: Option<ClipFrame>,
 }
 
 /// What a battle's switch shows (E24 M4 T5b2, design §5.21, *provisional*: the host draws it,
@@ -2661,7 +2693,11 @@ pub struct Loop {
     /// Computer Walk Speed's frames: the pixels each slides the view by (none: one draw); Blackout
     /// Computer (E24 M4 T1b2, [`Start::computer`]).
     computer_pixels: Vec<i32>,
+    /// Computer Walk Speed, read at each step ([`Start::computer`], [`Options::computer`]).
+    computer_speed: usize,
     blackout: bool,
+    /// Show Route and what its walks left (E24 M8 T10, [`Options::show_route`]).
+    route: options::Route,
     /// A computer player's turn under way (E24 M4 T1b2), and its step under way: its direction,
     /// its next frame and when that frame, or its end, comes.
     ai: Option<AiTurn>,
@@ -2737,7 +2773,8 @@ pub struct Loop {
     hidden_asked: Option<HiddenAsked>,
     /// The client's own picks in play (E24 M5 T4b, [`Hosted::picks`]); none: in turn.
     picks: Option<Picks>,
-    /// The host's answers and level-ups' offers taken so far (E24 M5 T4b: a stand's).
+    /// The host's answers and level-ups' offers taken so far (E24 M5 T4b: a stand's), since E24
+    /// M6 T8 (R4-1) the hosted windows' closes among them.
     answers_taken: usize,
     reach_asked: Option<(u32, Stand)>,
     next_move: usize,
@@ -2806,6 +2843,8 @@ pub struct Loop {
     chat_anew: bool,
     /// How many of the host's boxes opened ([`Loop::say_box`]; E24 M8 T8b) and those closed.
     boxes_next: usize,
+    /// The clip of the result window open and when it opened (E24 M8: [`Loop::clip_open`]).
+    clip: Option<(u32, Arc<ResultClip>)>,
     boxes_closed: Vec<HostClose>,
     /// How many of the host's finds opened ([`Loop::open_find`]; E24 M8 T10).
     opens_next: usize,
@@ -3114,6 +3153,8 @@ enum After {
 struct Dissolving {
     start: u32,
     before: Arc<Draw>,
+    /// Whether the mouse was shown before it (E24 M8, design-m8 §8.54): as after a computer's.
+    shown: bool,
     /// The picture its rectangle blends from when not the screen's ([`Dissolve::from`]), the
     /// rectangle and its steps' time (E24 M4 T2d3: an object's and a boat's the tables' middle
     /// at 65 ms, Summon Boat's a boat's box at 33 ms).
@@ -3444,30 +3485,9 @@ impl Loop {
     /// # Errors
     /// [`Unplayable::OverView`] for a pointer over the view (but live).
     pub fn start(rules: Rules, start: &Start) -> Result<Self, Unplayable> {
-        // A speed out of range is the original's default (`settings_check` 0x50B260: the scroll
-        // speed 1, the hero speed 2; M2 T6a, the reviewer's R1-7).
-        let step = rules
-            .steps
-            .get(start.scroll_speed)
-            .or_else(|| rules.steps.get(DEFAULT_SCROLL_SPEED))
-            .copied()
-            .unwrap_or(1);
-        let pixels = start
-            .hero_speed
-            .checked_sub(1)
-            .and_then(|i| rules.walk.pixels.get(i))
-            .or_else(|| rules.walk.pixels.get(DEFAULT_HERO_SPEED - 1))
-            .cloned()
-            .unwrap_or_default();
-        // Computer Walk Speed by the hero speeds' frames (design §5.2: `walk_frame_pixels` by
-        // the option's number); 5, past the tables, one draw (*provisional*: not recorded alone).
-        let computer_pixels = start
-            .computer
-            .speed
-            .checked_sub(1)
-            .and_then(|i| rules.walk.pixels.get(i))
-            .cloned()
-            .unwrap_or_default();
+        let step = rules.scroll_step(start.scroll_speed);
+        let pixels = rules.walk_pixels(start.hero_speed);
+        let computer_pixels = rules.computer_pixels(start.computer.speed);
         let cursor = Cursor {
             kind: CURSOR_TYPE,
             frame: rules.arrow,
@@ -3543,6 +3563,7 @@ impl Loop {
                 edit: None,
                 gate: None,
                 shipyard: None,
+                clip: None,
             },
             hero: start.hero,
             lifted: false,
@@ -3632,7 +3653,9 @@ impl Loop {
             slots_left: Vec::new(),
             flush: false,
             computer_pixels,
+            computer_speed: start.computer.speed,
             blackout: start.computer.blackout,
+            route: options::Route::default(),
             ai: None,
             ai_step: None,
             within: Vec::new(),
@@ -3710,6 +3733,7 @@ impl Loop {
             chat_lefts: start.chat.left.clone(),
             chat_anew: false,
             boxes_next: 0,
+            clip: None,
             boxes_closed: Vec::new(),
             opens_next: 0,
             expired_at: start
@@ -3731,6 +3755,8 @@ impl Loop {
                 .map_or_else(Vec::new, |c| c.holds.clone()),
             rules,
         };
+        // The system options the host starts it with (E24 M8 T10).
+        l.options_due(0);
         // A timed turn running at 0 (E24 M5 T5 part five: a sequence's, restarted then).
         if start.clock.as_ref().is_some_and(|c| c.running) {
             l.timer_start(0);
@@ -4068,7 +4094,8 @@ impl Loop {
     /// `mouse_set_cursor(0, 1)` 0x41AC38: the adventure cursor's frame 0) shown at the mouse's
     /// point, no mouse-over until the mouse moves. Since E27 M5 T7 (decision 116, B2) the close's
     /// box then opens over it (Save's GENRLTXT 351, `game_save_dialog` 0x41835A after the screen's
-    /// close: [`Told::Hosted`]).
+    /// close: [`Told::Hosted`]). Since E24 M6 T8 (R4-1, design-m6 §6.51) a new stand of the
+    /// selected hero ([`Stand::answers`]): its reach asked again after every hosted window.
     fn dialog_gone(&mut self, t: u32) -> Result<(), Unplayable> {
         let closes = self.host.as_ref().map_or(&[][..], |h| h.closes.as_slice());
         let Some((asked, closing)) = closes.iter().find(|(_, c)| c.at == t) else {
@@ -4081,6 +4108,8 @@ impl Loop {
             closing.select,
             closing.after.clone(),
         );
+        // What the window changed (a cast, worn artifacts, an army's moves) changes the reach.
+        self.answers_taken += 1;
         // The track the dialog asked for (E24 M7 T8b: the town screen's): the map's requests
         // compare with it from now. The close asks none of its own: the town's track plays on
         // over the map (`town_screen_done`, `manager_run`) until the visitor's selection on
@@ -4237,6 +4266,17 @@ impl Loop {
         }
         if let Some(found) = Arc::make_mut(&mut self.finds).get_mut(asked.find) {
             found.levels = levels.to_vec();
+        }
+        self.answer_asked = None;
+        self.window_open = false;
+    }
+
+    /// The window of the question `asked` could not be opened by the host (E24 M6 T8, design-m6
+    /// §6.50): run again from before it, the question opens its box, the window's notice
+    /// ([`crate::notice`]), whose button then asks the answer; the question cleared.
+    pub fn window_failed(&mut self, asked: AnswerKey) {
+        if let Some(host) = &mut self.host {
+            Arc::make_mut(host).unopened.push((asked.find, asked.nth));
         }
         self.answer_asked = None;
         self.window_open = false;
@@ -4435,6 +4475,8 @@ impl Loop {
         self.timer_holds(t);
         // The loop's turn and a walk's wait alike run the tick (0x4ED490: the poll, the palettes).
         self.tick(t);
+        // The system options a hosted dialog set by its close at `t` (E24 M8 T10).
+        self.options_due(t);
         // A hosted dialog closed at `t` (E27 M5 T2b1): the screen drawn whole, the arrow.
         self.dialog_gone(t)?;
         // A battle's switch (E24 M4 T5b2): the map stopped until its end, then the battle's
@@ -4503,6 +4545,7 @@ impl Loop {
                 if let Action::Pointer(at)
                 | Action::Click(at)
                 | Action::Press(at)
+                | Action::PathPress(at)
                 | Action::Release(at) = action
                 {
                     self.pointer = at;
@@ -4516,6 +4559,7 @@ impl Loop {
                     if let Action::Pointer(at)
                     | Action::Click(at)
                     | Action::Press(at)
+                    | Action::PathPress(at)
                     | Action::Release(at) = action
                     {
                         self.pointer = at;
@@ -4544,6 +4588,8 @@ impl Loop {
         }
         self.learn_now(t);
         self.hint_again();
+        #[cfg(test)]
+        self.mouse_held(t);
         match self.off_record.take() {
             Some(why) => Err(why),
             None => Ok(()),
@@ -4565,6 +4611,11 @@ impl Loop {
         }
         // A box timed out by the turn's clock (E24 M5 T5 part five, design §5.32).
         match self.box_timeout(t) {
+            Ok(false) => {}
+            done => return done.map(|_| ()),
+        }
+        // One of the loop's own dialogs closed by it (E24 M6 T8, design-m6 §6.50).
+        match self.dialog_timeout(t) {
             Ok(false) => {}
             done => return done.map(|_| ()),
         }
@@ -4729,6 +4780,7 @@ impl Loop {
     /// cursor read the mouse's point now, GetCursorPos: the latest given, M2 T6a, the reviewer's
     /// R1-3; a click's tile is its message's).
     fn act(&mut self, t: u32, action: Action, fresh: bool) -> Result<(), Unplayable> {
+        let action = self.aimed(action);
         if self.boxed.is_some() {
             return self.box_act(t, action, fresh);
         }
@@ -4801,6 +4853,7 @@ impl Loop {
             // A box's keys with no box open: nothing (*provisional*: the map's own keys,
             // `adventure_key_down` 0x408C40, were not read for Enter and Escape).
             Action::Up
+            | Action::PathPress(_)
             | Action::RightPress
             | Action::RightRelease
             | Action::BoxKey(_)
@@ -4830,6 +4883,7 @@ impl Loop {
     /// selected hero's or town's screen asks it of the host, its changes disabled
     /// ([`Loop::hero_screen`], [`Loop::town_screen`]; E24 M8 T5b2c3).
     fn wait_act(&mut self, t: u32, action: Action) -> Result<(), Unplayable> {
+        let action = self.aimed(action);
         if self.held.is_some() || self.dragging.is_some() {
             return self.holding(t, action, true);
         }
@@ -4874,6 +4928,7 @@ impl Loop {
             | Action::Repeat(_)
             | Action::Visit
             | Action::Up
+            | Action::PathPress(_)
             | Action::RightPress
             | Action::RightRelease
             | Action::BoxKey(_)
@@ -5705,6 +5760,7 @@ impl Loop {
         // message kept closes ([`Hosted::kept`](crate::reach::Hosted::kept)).
         self.drawn.waiting = false;
         self.drawn.started = true;
+        self.cover_started();
         self.drawn.hint = Hint::Empty;
         if let Some(facing) = before.facing {
             self.walk.group = self.group(u32::from(facing.number()));
@@ -5777,10 +5833,12 @@ impl Loop {
         // The turn's clock stopped (E24 M5 T5 part five: `turn_timer_stop` at the next player's
         // turn, 0x4C708B).
         self.timer_stop();
+        let path = self.route_again();
+        self.path.clear();
         Ended {
             before: self.kingdom.selected,
             window,
-            path: core::mem::take(&mut self.path),
+            path,
         }
     }
 
@@ -5850,6 +5908,8 @@ impl Loop {
             window,
             path,
         } = ended;
+        // A computer's turn's cover gone (E24 M8 T10: `adventure_full_update` draws the whole).
+        self.covered = None;
         self.passed = false;
         self.place(&heroes);
         self.changed(&taken, &flags, (&lost, &gone), &boats);
@@ -6047,8 +6107,8 @@ impl Loop {
     /// `covered_view_redraw` 0x4CA5B0: four buttons disabled and the lists, the quest log, the
     /// resource bar and every item drawn for the viewer (its kingdom, not the computer's), the
     /// shield in the minimap's place (every minimap draw returning at once until the next human's
-    /// start); under Blackout Computer the view drawn covered (not built: the turn falls in End
-    /// Turn's millisecond). Then `ai_player_turn` 0x525E80: kind 5 built (its value the facts')
+    /// start); under Blackout Computer the view drawn covered ([`Loop::black_out`], E24 M8 T10).
+    /// Then `ai_player_turn` 0x525E80: kind 5 built (its value the facts')
     /// and its heroes' turns ([`Loop::ai_on`]).
     fn computer_start(
         &mut self,
@@ -6124,6 +6184,7 @@ impl Loop {
             defended: 0,
             grafts: grafts.into(),
         });
+        self.black_out(t);
         // The mouse looked at again as the turn's own (E24 M8 T5b2c1).
         if waiting {
             self.others_minimap(turn.player);
@@ -6215,6 +6276,8 @@ impl Loop {
                 // view's middle asks for its music, its step sound played or queued.
                 let middle = self.middle();
                 if let (Some(sound), Some(hero)) = (&mut self.sound, self.hero) {
+                    // Whether a computer's hero flies no view tells: the terrain's.
+                    sound.fly(false);
                     sound.step_end(t, middle, hero.at, last, self.walk.frame);
                 }
                 self.walk.offset = [0, 0];
@@ -6339,7 +6402,9 @@ impl Loop {
         self.hero = self.heroes.get(index).copied();
         self.lifted = true;
         self.stand();
-        let seen = seen.unwrap_or_else(|| self.hero.is_some_and(|h| self.sees(h.at)));
+        // (Under Blackout Computer never, 0x417D80: a record's judgement too, E24 M8 T10.)
+        let seen =
+            !self.blackout && seen.unwrap_or_else(|| self.hero.is_some_and(|h| self.sees(h.at)));
         if seen {
             self.centre();
             self.draw(t);
@@ -6393,6 +6458,7 @@ impl Loop {
         if !self.drawn.waiting {
             self.cursor.shown = false;
         }
+        self.computer_pixels = self.rules.computer_pixels(self.computer_speed);
         let single = self.computer_pixels.is_empty();
         if !self.lifted {
             // A step after the hero's boarding in its walk (the Admiral's Hat's points; not
@@ -6728,8 +6794,6 @@ impl Loop {
         for &(id, at) in &after.moved {
             self.sent(id, at);
         }
-        // A hero sent stands elsewhere: its reach asked again ([`Stand::answers`]).
-        self.answers_taken += usize::from(!after.moved.is_empty());
         self.explore(&after.revealed);
         let mut came_asleep = Vec::new();
         for seen in &after.came {
@@ -6850,12 +6914,21 @@ impl Loop {
                     .zip(&rows)
                     .any(|(c, row)| row.asleep && c.as_ref().is_some_and(|c| c.hero == hero))
         };
+        // A jump's rest below the cheapest step (E24 M6 T8, R4-6): the same points, still none.
+        let stuck = |hero: usize, now: &KingdomHero| {
+            before.iter().zip(&rows).any(|(c, row)| {
+                !row.movable
+                    && row.points == now.points
+                    && c.as_ref().is_some_and(|c| c.hero == hero)
+            })
+        };
         self.kingdom.heroes = after
             .heroes
             .iter()
             .zip(&indexes)
             .map(|(&(_, row, _), &(_, index))| KingdomHero {
                 asleep: index.is_some_and(&asleep),
+                movable: row.movable && !index.is_some_and(|hero| stuck(hero, &row)),
                 ..row
             })
             .collect();
@@ -6885,8 +6958,9 @@ impl Loop {
         };
     }
 
-    /// A message box opened (`message_box` 0x4F6570; E17 design §7.19): the default cursor's frame 0
-    /// at the mouse (`mouse_set_cursor(0, 0)` at 0x4F74AC), the box drawn and shown over the map,
+    /// A message box opened (`message_box` 0x4F6570; E17 design §7.19): the mouse shown whatever
+    /// hid it, its hides' count forgotten (`mouse_show` with 1 at 0x4F749D), the default cursor's
+    /// frame 0 at it (`mouse_set_cursor(0, 0)` at 0x4F74AC), the box drawn and shown over the map,
     /// the input queue emptied as it opens; `question` End Turn's (its OK ends the turn), else the
     /// week's (the date's window stepping behind it).
     fn open_box(&mut self, message: Arc<MessageBox>, told: Told) {
@@ -6898,6 +6972,7 @@ impl Loop {
         }
         let cursor = [self.cursor.kind, self.cursor.frame];
         self.set_cursor(DEFAULT_CURSOR, 0);
+        self.cursor.shown = true;
         let deadline = self.deadline(&told);
         self.boxed = Some(Boxed {
             told,
@@ -7064,6 +7139,7 @@ impl Loop {
                 return Ok(());
             }
             Told::HiddenResult => {
+                self.clip_close();
                 return (self.switching.take())
                     .map(|switching| self.after_battle(t, switching))
                     .transpose()
@@ -7525,8 +7601,11 @@ impl Loop {
             self.choose(t, true);
         }
         // The host's window (E24 M6 T1c2): no box, its OK's answer asked at once; the map still
-        // until the host answers (`Loop::under_dialog`).
-        if question.window && question.hosted.is_some() && self.host.is_some() {
+        // until the host answers (`Loop::under_dialog`). One the host could not open (E24 M6 T8,
+        // design-m6 §6.50): its box.
+        let opens = (self.host.as_ref().zip(question.hosted))
+            .is_some_and(|(host, nth)| !host.unopened.contains(&(i, nth)));
+        if question.window && opens {
             let failed = self.answer(t, i, question, boxes::OK).err();
             self.off_record = self.off_record.take().or(failed);
             self.window_open = self.answer_asked.is_some();
@@ -8025,14 +8104,22 @@ impl Loop {
     /// The view's middle dissolved from `before` into the view as last drawn, from `t`
     /// (`screen_dissolve` 0x602DC0, [`Loop::dissolve_step`]): the mouse hidden, the palettes'
     /// cycling held when it `holds`, `gain` shown at its end and `then` after it.
+    ///
+    /// The mouse is hidden by a count (`mouse_hide` 0x50D540): after a computer's it is as before
+    /// (its steps in sight hide it to its turn's end); on another player's turn in a server's view
+    /// the viewer's all through (`network_map_message` 0x482010 dissolves and hides nothing: E24 M8,
+    /// design-m8 §8.54).
     fn dissolve(&mut self, t: u32, before: Arc<Draw>, gain: Gain, holds: bool, then: Then) {
-        self.cursor.shown = false;
+        let shown = self.cursor.shown;
+        let computers = matches!(then, Then::Ai | Then::AiLanded | Then::AiBoard(..));
+        self.cursor.shown = shown && computers && self.drawn.waiting;
         let [x, y, w, h] = self.rules.finds.dissolve.map(i64::from);
         self.dissolve_over(
             t,
             Dissolving {
                 start: t,
                 before,
+                shown,
                 from: None,
                 rect: [x, y, x + w, y + h],
                 step_ms: self.rules.finds.dissolve_ms,
@@ -8057,6 +8144,7 @@ impl Loop {
     fn dissolved(&mut self, t: u32, dissolving: Dissolving) -> Result<(), Unplayable> {
         let Dissolving {
             before,
+            shown,
             from,
             rect,
             mut queued,
@@ -8066,10 +8154,14 @@ impl Loop {
         } = dissolving;
         match then {
             // A computer's pickup or landing: its turn on in the dissolve's last millisecond.
-            Then::Ai | Then::AiLanded => return self.ai_on(t).map(|_| ()),
+            Then::Ai | Then::AiLanded => {
+                self.cursor.shown = shown;
+                return self.ai_on(t).map(|_| ());
+            }
             Then::Defended => return self.defended_left(t),
             // A computer's boarding: its step's animation onto the boat, its turn on.
             Then::AiBoard(to, single) => {
+                self.cursor.shown = shown;
                 self.ai_animate(t, to, single);
                 return self.ai_on(t).map(|_| ());
             }
@@ -8139,6 +8231,7 @@ impl Loop {
                     wait_in(&mut moving, action, self.rules.bugs);
                 }
                 self.animate(t, moving.direction, next, single);
+                self.stride_drawn(t, single);
                 if let Some(queued) = self.carry_on(t, moving) {
                     self.resume(t, queued)?;
                 }
@@ -8412,23 +8505,27 @@ impl Loop {
     /// record's at once), else its result window once given and due, with its tune (`Cue::Music`:
     /// `battle_end`'s, the music's terrain asked again at the walk's end, [`Loop::music_again`]).
     fn hidden_step(&mut self, t: u32) {
+        self.clip_step(t);
         let Some(switching) = self.switching.as_ref().filter(|_| self.boxed.is_none()) else {
             return;
         };
         let (k, hidden) = (switching.answered, &switching.hidden);
+        let result = || hidden.result.as_ref().filter(|r| r.at <= t);
         let opened = match hidden.asks.get(k) {
-            Some(ask) => (ask.at <= t).then(|| (ask.dialog.clone(), Told::Hidden(k), None)),
-            None => (hidden.result.as_ref())
-                .filter(|r| r.at <= t)
-                .map(|r| (r.dialog.clone(), Told::HiddenResult, Some(r.track.clone()))),
+            Some(ask) => (ask.at <= t).then(|| (ask.dialog.clone(), Told::Hidden(k), None, None)),
+            None => result().map(|r| {
+                let track = Some(r.track.clone());
+                (r.dialog.clone(), Told::HiddenResult, track, r.clip.clone())
+            }),
         };
-        let Some((dialog, told, track)) = opened else {
+        let Some((dialog, told, track, clip)) = opened else {
             return;
         };
         if let (Some(sound), Some(track)) = (&mut self.sound, &track) {
             sound.tune(t, track);
         }
         self.open_box(dialog, told);
+        self.clip_open(t, clip);
     }
 
     /// A hidden battle's question `k` closed at `t` with its OK where `ok` (E24 M8 T6c): live, the
@@ -8470,8 +8567,9 @@ impl Loop {
     fn map_back(&mut self, t: u32) {
         // A computer's attack's cover gone (E24 M5 T6c: `covered_view_redraw` after the battle);
         // its cursor set after the fade in (`adventure_battle` 0x4AE302: recorded,
-        // `seat-defend-*`'s at the fade in's end), not by the map's return.
-        self.covered = None;
+        // `seat-defend-*`'s at the fade in's end), not by the map's return. Under Blackout Computer
+        // the turn's own again (E24 M8 T10, 0x40757B).
+        self.covered = self.blackout_cover();
         self.palette_at = t.saturating_add(BACK_CYCLE_MS);
         let defended = self
             .switching
@@ -9275,12 +9373,12 @@ impl Loop {
             Some(CastBox::ScuttleFailed) if cast.spell == SCUTTLE_BOAT => {
                 self.cast_told(t, *cast, 338)
             }
-            Some(_) => Err(Unplayable::Spell(cast.spell)),
-            // Play's answer showing nothing (E24 M6 T5f2: a refusal with no box of the
-            // original's): the dialog closed free, as Town Portal's list's cancel.
-            None if cast.played && cast.to.is_none() && cast.scuttled.is_empty() => {
-                self.cast_closed(t, &cast)
+            // Play's refusal (E24 M6 T5f2: one with no box of the original's; since E24 M6 T8
+            // one with a box too, and (R4-7) a charged miss no box shows, its cost spent).
+            _ if cast.played && cast.to.is_none() && cast.scuttled.is_empty() => {
+                self.refused_cast(t, *cast)
             }
+            Some(_) => Err(Unplayable::Spell(cast.spell)),
             None if cast.spell == DIMENSION_DOOR => {
                 let at = cast.to.map(|p| [i32::from(p.x), i32::from(p.y)]);
                 if at.is_none() || at != tile {
@@ -9289,6 +9387,16 @@ impl Loop {
                 self.relocate(t, *cast)
             }
             None => self.scuttle(t, cast, tile),
+        }
+    }
+
+    /// Play's cast refused at the target chosen in its dialog or Town Portal's list (E24 M6 T8,
+    /// design-m6 §6.50: by the engine, or by the host once the turn's time ran out): the
+    /// original's box of the refusal, else closed free as the list's cancel.
+    fn refused_cast(&mut self, t: u32, cast: Cast) -> Result<(), Unplayable> {
+        match cast.told {
+            Some(record) => self.cast_told(t, cast, record),
+            None => self.cast_closed(t, &cast),
         }
     }
 
@@ -9408,9 +9516,14 @@ impl Loop {
     /// Town Portal's town list closed by its OK with the town `chosen` (its place in the list):
     /// the dialog gone (the screen under it shown again), then the landing on its entrance as
     /// below Advanced ([`Loop::relocate`], `hero_relocate_spell` 0x41D798 on); the facts' `to`
-    /// that town's entrance, else refused.
+    /// that town's entrance, else refused; play's answer with no landing (E24 M6 T8, design-m6
+    /// §6.50: the engine or the host refused the town) its box, or the list closed free, as the
+    /// target dialog's ([`Loop::refused_cast`]).
     fn gate_chosen(&mut self, t: u32, cast: Cast, chosen: usize) -> Result<(), Unplayable> {
         self.drawn.gate = None;
+        if cast.played && cast.to.is_none() {
+            return self.refused_cast(t, cast);
+        }
         let entrance = cast
             .gate
             .as_ref()
@@ -9550,6 +9663,7 @@ impl Loop {
             return Err(Unplayable::Cast(t));
         }
         self.boats.empty.retain(|b| b.at != at);
+        self.cast_reveals(&cast);
         if let Some(sound) = &mut self.sound {
             sound.effect(t, &self.rules.cast.scuttle_boat);
         }
@@ -9618,6 +9732,12 @@ impl Loop {
         if self.rules.bugs == Bugs::Fixed {
             self.set_cursor(CURSOR_TYPE, self.rules.arrow);
         }
+        // A miss's tile (E24 M6 T8, R4-7: `strict-fixed`'s Scuttle Boat and Dimension Door reveal
+        // a hidden target, `ADV-QUIRK-52` and `ADV-QUIRK-51` off; the original reveals nothing).
+        if self.cast_reveals(cast) {
+            self.draw_minimap();
+            self.draw(t);
+        }
         if cast.spent.is_some() {
             if !cast.spends_at(t) {
                 return Err(Unplayable::Cast(t));
@@ -9628,7 +9748,7 @@ impl Loop {
             if cast.spell == DIMENSION_DOOR {
                 self.draw_minimap();
                 self.spend(t);
-                self.cast_points(cast);
+                self.cast_points(t, cast);
             }
             self.spend_mana(cast.mana);
         }
@@ -9764,6 +9884,7 @@ impl Loop {
         Dissolving {
             start: t,
             before,
+            shown: self.cursor.shown,
             from,
             rect: self.boat_box(at),
             step_ms: self.rules.cast.dissolve_ms,
@@ -9868,7 +9989,7 @@ impl Loop {
         });
         self.hero = self.hero.map(|h| Hero { at: to, ..h });
         self.centre();
-        self.explore(&cast.revealed);
+        self.cast_reveals(&cast);
         self.walked = true;
         self.draw_lists();
         self.choose(t, true);
@@ -9880,6 +10001,7 @@ impl Loop {
             Dissolving {
                 start: t,
                 before,
+                shown: self.cursor.shown,
                 from,
                 rect: [x, y, x + w, y + h],
                 step_ms: self.rules.cast.dissolve_ms,
@@ -9915,21 +10037,39 @@ impl Loop {
         self.column = None;
         self.moved();
         self.spend(t);
-        self.cast_points(cast);
+        self.cast_points(t, cast);
         self.spend_mana(cast.mana);
         self.choose(t, true);
         self.resume(t, queued)
     }
 
+    /// What `cast`'s reveal shows laid over the map's (E24 M6 T8, R4-3, R4-7, design-m6 §6.51): its
+    /// tiles explored, the boats and the objects told with them, as a walk's first step's
+    /// ([`Loop::step_on_record`]); the view's next draw shows them. Whether it revealed a tile.
+    fn cast_reveals(&mut self, cast: &Cast) -> bool {
+        if cast.revealed.is_empty() {
+            return false;
+        }
+        self.explore(&cast.revealed);
+        self.put_boats(&cast.seen.boats);
+        self.sight(&cast.seen.sighted);
+        true
+    }
+
     /// Play's movement points of the selected hero after `cast`, the engine's ([`Cast::points`]:
     /// E24 M6 T5f1's landing, since E24 M6 T5f2 Dimension Door's failure too); memory's in a
-    /// recording.
-    fn cast_points(&mut self, cast: &Cast) {
+    /// recording. Since E24 M6 T8 (R4-6, design-m6 §6.51) whether it can still move by the reach
+    /// from where it stands, asked of the host at `t`: a jump only subtracts, so points below the
+    /// cheapest step may be left (`hero_can_move` 0x4E5F30; a walk's rest below it the engine
+    /// drops to 0, ADV-MOV-006); until the reach is given by the points alone.
+    fn cast_points(&mut self, t: u32, cast: &Cast) {
+        let stuck = cast.points.is_some()
+            && matches!(self.hosted_reach(t), Reached::Given(reach) if reach.costs.is_empty());
         if let (Some(points), Some(i)) = (cast.points, self.selected_hero())
             && let Some(hero) = self.kingdom.heroes.get_mut(i)
         {
             hero.points = i32::try_from(points).unwrap_or(i32::MAX);
-            hero.movable = points > 0;
+            hero.movable = points > 0 && !stuck;
         }
     }
 
@@ -10240,6 +10380,7 @@ impl Loop {
     /// engine's path from M4; move hero by its green arrows); the view drawn and the whole screen
     /// shown; the mouse's move posted (0x418146).
     fn reselect(&mut self, t: u32) {
+        self.path = self.route_again();
         self.lifted = false;
         self.lift(t, true);
         self.buttons.move_hero = self.green();
@@ -10262,7 +10403,7 @@ impl Loop {
     /// is kept in its order (E24 M5 T8, R2-3: the engine's turning back beside its start has no
     /// order by [`chain`]; [`remade`]), not memory's.
     fn keep_path(&mut self) {
-        let arrows = self.path.iter().map(|&(_, a)| a).collect();
+        let arrows = self.route_again().into_iter().map(|(_, a)| a).collect();
         if let (Some(i), Some(index), Some(hero)) = (self.selected_hero(), self.index, self.hero) {
             if let Some(Some(chosen)) = self.chosen.heroes.get_mut(i) {
                 chosen.path = arrows;
@@ -10566,7 +10707,17 @@ impl Loop {
             self.last_node(t, direction, next, node);
             return;
         }
+        self.flight();
         self.walk_off(t, true, direction, next, VecDeque::new());
+    }
+
+    /// The walk to come's step sounds by whether its hero flies, as the engine's walk tells it
+    /// (E24 M6 T8, R4-5: [`Move::flying`]).
+    fn flight(&mut self) {
+        let flying = self.record_walk().is_some_and(|w| w.flying);
+        if let Some(sound) = &mut self.sound {
+            sound.fly(flying);
+        }
     }
 
     /// A click on the view (the press on its area, E24 M3 T6b1; since E24 M7 T8b by
@@ -10615,7 +10766,7 @@ impl Loop {
             }
         }
         let pos = |a: &Arrow| [i32::from(a.at.x), i32::from(a.at.y), i32::from(a.at.z)];
-        if self.path.last().is_some_and(|(_, a)| pos(a) == tile) {
+        if self.walks_again() && self.path.last().is_some_and(|(_, a)| pos(a) == tile) {
             self.walk_path(t);
             return Ok(());
         }
@@ -10640,9 +10791,16 @@ impl Loop {
                 .filter_map(|p| chain(hero.at, p))
                 .find(|c| c.last().is_some_and(|(_, a)| pos(a) == tile)),
         });
+        // stub: MCL-STUB-135 (an own Shipyard's boat dialog from a click on the map, the mouse's
+        // move's mode 8: `shipyard_use_case` 0x4085A8; a click with no hero selected the same)
         let Some(path) = path else {
             return self.refused(Unplayable::NoPath(tile));
         };
+        // Show Route off (E24 M8 T10): the walk at once.
+        if self.walks_at_once() {
+            self.walk_at_once(t, path);
+            return Ok(());
+        }
         self.path = path;
         self.draw(t);
         // Move hero by the path's green arrows (`make_hero_path` from 0x40AA17, its third argument
@@ -10830,6 +10988,7 @@ impl Loop {
         // reviewer's R1-5): the messages behind the click are gone.
         self.flushed = true;
         // The start tile's step sound (0x407D03), then the lift (0x407DEC).
+        self.flight();
         if let (Some(sound), Some(hero)) = (&mut self.sound, self.hero) {
             sound.walk_start(t, hero.at);
         }
@@ -10882,6 +11041,7 @@ impl Loop {
         }
         self.cursor.shown = false;
         self.walked = true;
+        self.route_begins();
         self.take_move(next);
         let moving = Moving {
             key,
@@ -10935,7 +11095,16 @@ impl Loop {
             self.land_start(t, direction, boat);
         }
         self.animate(t, direction, next, single);
+        self.stride_drawn(t, single);
         Some(moving)
+    }
+
+    /// The one draw of a human's step at Walk Speed 4 kept for the window (E24 M8 T10), as a
+    /// computer's at its speed 4 is ([`Loop::ai_animate`]): shown at once, with no wait after it.
+    fn stride_drawn(&mut self, t: u32, single: bool) {
+        if single {
+            self.held_draw(t);
+        }
     }
 
     /// A step's start before its tile's class (`hero_move_step` 0x4805E0): a hero not lifted (after
@@ -11043,6 +11212,7 @@ impl Loop {
                     }
                     Some(i) => {
                         moving.rest.clear();
+                        self.route_stopped();
                         if let Some(Action::Click(at)) = moving.queued.get(i).copied() {
                             moving.queued.drain(..i);
                             moving.queued[0] = Action::Release(at);
@@ -11146,6 +11316,7 @@ impl Loop {
         // the original's (`hero_can_move` 0x4E5F30 at 0x408193, a key's at 0x40913E; E24 M5 T9b,
         // design §5.42); a boat's visit sets it itself ([`Loop::moored`]).
         let engine = self.moves.is_some() && self.aboard.is_none();
+        self.route_ends();
         if !key && self.path.is_empty() {
             // On its destination the path is cleared: move hero off (design §4.1; the walk keeps
             // the state its click set until here, *provisional*: as the recordings show it).
@@ -11546,7 +11717,9 @@ impl Loop {
 
     /// The path's arrows left in memory's order.
     fn arrows(&self) -> Vec<Arrow> {
-        let mut arrows: Vec<Arrow> = self.path.iter().map(|&(_, a)| a).collect();
+        // None of a walk that shows no path (E24 M8 T10, Show Route off).
+        let shown = self.path.iter().filter(|_| self.route_shown());
+        let mut arrows: Vec<Arrow> = shown.map(|&(_, a)| a).collect();
         arrows.sort_by_key(|a| (a.at.z, a.at.y, a.at.x));
         arrows
     }
@@ -12013,6 +12186,7 @@ impl Loop {
             edit: self.edit.clone(),
             gate: self.drawn.gate.take(),
             shipyard: self.drawn.shipyard.take(),
+            clip: self.drawn.clip.take(),
         };
         self.choose(t, false);
     }
@@ -12505,12 +12679,15 @@ pub fn changed(before: &Screen, after: &Screen, masked: &[[i32; 4]]) -> Option<[
 
 mod chat;
 pub use chat::sent;
+mod clip;
 mod clock;
 mod defend;
 mod hand;
 mod hidden;
 mod hold;
 mod notices;
+mod options;
+pub use options::Options;
 mod opened;
 mod shield;
 mod towns;
