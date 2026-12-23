@@ -8,3 +8,11 @@
 - 04:15 release + h3-cli/h3-server built; drawn9.sh -> integ/drawn9.log; games9.sh script (integ/play9/) for the play games
 - 04:28 coordinator: restart was the 04:06 one, already handled; drawn9/allgames9 running since 04:15 (do not start twice). epic, sub2 HANDOFF/QUEUE belong to map-client/e24-m7-t9-docs. Results so far: 99 town seqs all exact, played 78 exact/21 expected/0 unexpected, 22 games exact, exe/sounds/harness tests ok. Finding to report: town split dialog takes no typed digits (town_play::input_of, unlisted)
 - 05:02 every play game exact incl. town-game, windows-game (allgames9.log); drawn whole nearly done; xtask checks, then check.sh (integ/check9.log), then scoped verify
+- 05:03 repo checks ok. Coordinator: (1) build the town split dialog's typed digits (as M6's), test, design §7.103, log line; (2) merge map-client/e24-m7-t9-docs 38e0f530a, digits 'built' there; (3) before last check.sh fetch master (#1808/#1809 also v162) merge+renumber; then gates, touch done/gates-t9
+- 05:20 typed digits built (§7.103, test, town-bars exact), guild-castle-ally still fixed+recorded, drawn else all same; pushed. Next: merge t9-docs, master check, clippy+tests, check9, verify
+- 05:21 t9-docs merged with digits 'built', pushed; master still b390f707d; check.sh whole -> integ/check9.log
+- 05:48 check.sh: only 9 coverage regions missing (check9.log end): timeline choose_unshown, sequence.rs 1382, held.rs 121/124/223/230, windows.rs 789; writing tests
+- 05:55 coverage tests pushed; check.sh again (integ/check9b.log) + scoped verify beside it (integ/verify9.log)
+- 06:17 check.sh whole passed (100 %, check9b.log); scoped verify all pass but check-lane (cross-lane: passes with the flag); next: root coverage (integ/covr.log), last release build + drawn towns/games on the final code (town_play changed), then done/gates-t9
+- 06:19 resumed after a server stop (machine up): release is the final code; root coverage started again (integ/covr.log)
+- 06:32 all gates through, done/gates-t9 touched, log pushed: report
