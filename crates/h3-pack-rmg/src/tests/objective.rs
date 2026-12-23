@@ -879,7 +879,7 @@ fn the_probe_draws_the_map_the_layout_gets() {
     let mut seen = [0; 4];
     for profile in ["base:faithful", "base:strict-fixed"] {
         let packs = original(profile);
-        for (size, seeds) in [(MapSize::Small, 3), (MapSize::Medium, 1)] {
+        for (size, seeds) in [(MapSize::Small, 4), (MapSize::Medium, 1)] {
             for (two_levels, water) in [false, true]
                 .into_iter()
                 .flat_map(|l| [Water::None, Water::Normal, Water::Islands].map(|w| (l, w)))
@@ -906,7 +906,7 @@ fn the_probe_draws_the_map_the_layout_gets() {
             }
         }
     }
-    assert!(seen[0] == 96 && seen[2] > 70 && seen[3] > 7, "{seen:?}");
+    assert!(seen[0] == 120 && seen[2] > 90 && seen[3] > 10, "{seen:?}");
 }
 
 /// Asks the probe for the first try's layout with every size of a level the one of `sizes`, then for
