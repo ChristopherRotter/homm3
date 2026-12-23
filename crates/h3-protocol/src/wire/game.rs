@@ -55,8 +55,8 @@ pub use query::{
     TownScreen, TradeHeld, UpgradeOffer,
 };
 pub use world::{
-    FlatObject, SightKind, WorldGround, WorldObject, WorldPictures, WorldSight, WorldSpell,
-    WorldView,
+    FlatObject, SightKind, WorldGround, WorldMark, WorldObject, WorldPictures, WorldSight,
+    WorldSpell, WorldView,
 };
 
 /// A tile of the adventure map: its column, its row and its level (0 the surface, 1 the

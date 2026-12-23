@@ -126,7 +126,7 @@ pub use state::{
     SaleOffer, StaticMap, StaticTile, StockEntry, TradeOffer, VisitMarks, Visits, WalkPlan, Weekly,
     WhirlpoolTile, WorldShown, hire_price,
 };
-pub use state::{FlatObject, SightKind, WorldGround, WorldSight, WorldView};
+pub use state::{FlatObject, SightKind, WorldGround, WorldMark, WorldSight, WorldView};
 pub use town::{TavernVisit, TownHeroError, TownHeroMove, TownReveal};
 pub use visions::VisionsReach;
 

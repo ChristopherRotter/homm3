@@ -608,14 +608,13 @@ impl Source<'_> {
     /// The minimap's draws from the tiles `shown`, with what the engine told of the others.
     fn mapped(&self, mut shown: minimap::Tiles, part: &Part, zoom: &Zoom) -> Vec<Draw> {
         let z = part.corner.z;
-        // stub: MCL-STUB-120 (a revealed mine's and town's entrance alone on play's minimap)
         if let Some(told) = self.told {
             let side = shown.look.side;
-            for sight in told.sights.iter().filter(|s| s.at.z == z && s.mapped) {
-                let at = usize::from(sight.at.y)
+            for (tile, owner) in told.marks.iter().filter(|(tile, _)| tile.z == z) {
+                let at = usize::from(tile.y)
                     .saturating_mul(side)
-                    .saturating_add(usize::from(sight.at.x));
-                let colour = Colour::Owner(self.tables.map.owners.colour(sight.owner));
+                    .saturating_add(usize::from(tile.x));
+                let colour = Colour::Owner(self.tables.map.owners.colour(*owner));
                 shown.heroes.push((at, colour));
             }
         }

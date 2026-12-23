@@ -6,7 +6,7 @@ use h3_assets::build;
 use h3_assets::palette::{Palette, Rgb};
 use h3_map::model::Pos;
 use h3_protocol::wire::game::{
-    Pos as WirePos, SightKind, TemplatePicture, TilePicture, WorldObject, WorldPictures,
+    Pos as WirePos, SightKind, TemplatePicture, TilePicture, WorldMark, WorldObject, WorldPictures,
     WorldSight, WorldView,
 };
 use h3_ui::text::Catalogue;
@@ -577,13 +577,27 @@ fn what_the_engine_told_in_place_of_the_unexplored_map() {
             wire(300, 1, SightKind::Artifact, None),
             wire(1, 300, SightKind::Artifact, None),
         ],
+        marks: [
+            (20, 0, 0, Some(1)),
+            (21, 1, 0, Some(1)),
+            (22, 1, 0, None),
+            (23, 1, 1, Some(3)),
+            (24, 1, 0, Some(2)),
+            (300, 1, 0, None),
+        ]
+        .map(|(x, y, level, owner)| WorldMark {
+            pos: WirePos { x, y, level },
+            owner,
+        })
+        .to_vec(),
         ..WorldView::default()
     };
     let told = Told {
         sights: told::sights(&view, &layout().world),
+        marks: told::marks(&view),
         ground: None,
     };
-    assert_eq!(told.sights.len(), 6);
+    assert_eq!((told.sights.len(), told.marks.len()), (6, 5));
     let p = picture(&map, Some(&told), Some((3, 3)), (0, 0, 0)).unwrap();
     assert_eq!(
         symbols(&p, SMALL),
@@ -597,11 +611,12 @@ fn what_the_engine_told_in_place_of_the_unexplored_map() {
             (164, [3, 3]),
         ]
     );
-    // The minimap: the mines', the town's and the hero's tiles, the hero's over the town's; not
-    // the pile's nor the artifact's.
+    // The minimap: the marks of its level in their owners' colours (a mine's back tile among them),
+    // nothing of the symbols.
     assert_eq!(
         owned(&p, 36),
         [
+            (Colour::Owner(65), [20, 0]),
             (Colour::Owner(65), [21, 1]),
             (Colour::Owner(63), [22, 1]),
             (Colour::Owner(66), [24, 1]),
@@ -656,8 +671,8 @@ fn the_ground_the_engine_told() {
         Ground::new(told, shapes, (&tables(), &layout()), Bugs::Fixed)
     };
     let told = Told {
-        sights: Vec::new(),
         ground: Some(ground(&view).unwrap()),
+        ..Told::default()
     };
     let p = picture(&map, Some(&told), Some((3, 3)), (0, 0, 0)).unwrap();
     let at = |x: i32| [SMALL[0] + 11 * x, SMALL[1]];

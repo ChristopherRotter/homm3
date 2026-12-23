@@ -203,7 +203,7 @@ pub use visits::Visits;
 pub use walk::{MovePoints, WalkPlan};
 pub(crate) use walk::{Plan, PlanEnd};
 pub use world::WorldShown;
-pub use world_view::{FlatObject, SightKind, WorldGround, WorldSight, WorldView};
+pub use world_view::{FlatObject, SightKind, WorldGround, WorldMark, WorldSight, WorldView};
 
 /// An object of the static map: its position, footprint, type and contents (ADR-0016 point 4).
 #[derive(Debug, Clone, PartialEq, Eq)]

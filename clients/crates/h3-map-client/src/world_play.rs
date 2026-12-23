@@ -133,6 +133,7 @@ impl<'a> World<'a> {
         let mut known = Told::default();
         if let Some(cast) = cast {
             known.sights = told::sights(&cast.view, &fixed.layout.world);
+            known.marks = told::marks(&cast.view);
             if let Some(art) = told::art(&cast.view, map).map_err(|e| e.to_string())? {
                 let defs: Vec<String> = art.art.templates.iter().map(|t| t.def.clone()).collect();
                 let shapes = files::load_shapes(fixed.archives, &defs)?;

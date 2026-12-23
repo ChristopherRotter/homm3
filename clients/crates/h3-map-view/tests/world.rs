@@ -16,6 +16,7 @@ use h3_map_view::art::MapArt;
 use h3_map_view::art::told::map_pictures;
 use h3_map_view::layout::AdventureLayout;
 use h3_map_view::live::Live;
+use h3_map_view::minimap::Colour;
 use h3_map_view::objects::{Shape, Shapes};
 use h3_map_view::scene::{Draw, TileIndex, ViewAt};
 use h3_map_view::situation::Situation;
@@ -47,6 +48,7 @@ view = [0, 0, 0]
 objects = [
     { def = "tree.def", at = [22, 5] },
     { def = "tree.def", at = [24, 20] },
+    { def = "tree.def", at = [29, 27] },
     { def = "plains.def", at = [16, 8] },
     { def = "pond.def", at = [12, 12], owner = 1 },
     { def = "wood.def", at = [20, 24] },
@@ -152,13 +154,14 @@ fn cast(raw: &RawMap, rules: &GameRuleset, spell: u16) -> (WorldView, u8, GameOb
     (told, mastery, view)
 }
 
-/// Every template's shape, three tiles by two, and the heroes'.
+/// Every template's shape, six tiles by three (the largest's: a tile blocked past its picture is no
+/// object's in the original, and no mine or town of the installation has one), and the heroes'.
 fn shapes(art: &MapArt, tables: &Tables) -> Shapes {
     let mut shapes = Shapes::default();
     for t in &art.templates {
         let shape = Shape {
-            width: 3,
-            height: 2,
+            width: 6,
+            height: 3,
             colour: [0xff; 6],
             shadow: [0xff; 6],
             frames: 1,
@@ -199,6 +202,7 @@ fn pictures(raw: &RawMap, rules: &GameRuleset, spell: u8) -> [Picture; 2] {
     assert_eq!(ground.is_some(), spell == 3);
     let told = Told {
         sights: told::sights(&told, &layout.world),
+        marks: told::marks(&told),
         ground,
     };
     let zoom = &layout.world.zooms[1];
@@ -230,6 +234,37 @@ fn symbols(picture: &Picture) -> Vec<(u32, [i32; 2])> {
         .collect()
 }
 
+/// The minimap's colour of each tile, row by row, the tiles laid over the level's taken in.
+fn minimap(picture: &Picture) -> Vec<Colour> {
+    let tiles = (picture.over.draws.iter()).find_map(|d| match d {
+        Draw::Minimap(tiles) => Some(tiles),
+        _ => None,
+    });
+    let tiles = tiles.unwrap();
+    let mut colours = tiles.colours.to_vec();
+    for &(at, colour) in &tiles.heroes {
+        colours[at] = colour;
+    }
+    colours
+}
+
+/// Where two minimaps differ, by row and column, each with both colours.
+fn apart(a: &[Colour], b: &[Colour]) -> Vec<([usize; 2], [Colour; 2])> {
+    (a.iter().zip(b).enumerate())
+        .filter(|(_, (a, b))| a != b)
+        .map(|(i, (&a, &b))| ([i % 36, i / 36], [a, b]))
+        .collect()
+}
+
+/// The tiles of a minimap in an owner's colour, by row and column.
+fn owned(colours: &[Colour]) -> Vec<[usize; 2]> {
+    let owned = |c: &Colour| matches!(c, Colour::Owner(_));
+    (colours.iter().enumerate())
+        .filter(|(_, c)| owned(c))
+        .map(|(i, _)| [i % 36, i / 36])
+        .collect()
+}
+
 /// The place of the symbol of the tile (`x`, `y`).
 fn place(x: i32, y: i32) -> [i32; 2] {
     [106 + 11 * x - 10, 82 + 11 * y - 10]
@@ -257,6 +292,16 @@ fn what_the_engine_told_draws_as_the_whole_map() {
             (1, place(4, 32)),
         ]
     );
+    // The minimap: every tile of the mines, not their entrances alone (E24 M6 T9, `minimap_draw`
+    // 0x412C40), Blue's hero's tile and his town's no colour.
+    let mapped = minimap(&whole);
+    assert_eq!(apart(&minimap(&told), &mapped), []);
+    let seen = owned(&mapped);
+    assert!(seen.len() > 12 && seen.contains(&[29, 27]), "{seen:?}");
+    assert!(
+        !seen.contains(&[27, 14]) && !seen.contains(&[28, 14]),
+        "{seen:?}"
+    );
     // View Air: the artifact, Blue's hero over his town's entrance alone (ADV-QUIRK-88), his other
     // hero; not the scroll.
     let [whole, told] = pictures(&raw, &rules, 5);
@@ -273,6 +318,14 @@ fn what_the_engine_told_draws_as_the_whole_map() {
             (20, place(33, 33)),
         ]
     );
+    let mapped = minimap(&whole);
+    assert_eq!(apart(&minimap(&told), &mapped), []);
+    let seen = owned(&mapped);
+    assert!(
+        seen.contains(&[27, 14]) && seen.contains(&[28, 14]),
+        "{seen:?}"
+    );
+    assert!(!seen.contains(&[29, 27]), "{seen:?}");
 }
 
 #[test]
