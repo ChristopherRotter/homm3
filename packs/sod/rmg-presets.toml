@@ -48,11 +48,12 @@ extra_large = { chance = [10000, 10000], share = [[3400, 6000], [4200, 6900]] }
 # An attempt's site pairs, on one level and on two (E30 T2e, docs/epics/E30-log.md):
 # over the maps of a size a whole run takes at most twice what the original's took before step 13's
 # fill was made cheap (E30 decision 20), five per cent of room left (benches/rmg/budget.sh). Less
-# where the next step won at most 0.2 points of the cost (medium, and large on one level).
+# where the next step won at most 0.2 points of the cost (medium, and large on one level). Large on
+# two levels gave 6 of its 35 million to the recounts below: no loss (docs/epics/E30-log-fairest.md).
 [preset.work.partition_units_on]
 small = [1_700_000, 3_000_000]
 medium = [6_250_000, 7_950_000]
-large = [13_250_000, 35_000_000]
+large = [13_250_000, 29_000_000]
 extra_large = [52_000_000, 59_500_000]
 
 # By the same flag as the seas: with it off the original has more water, less land to fill, and is done
@@ -76,19 +77,19 @@ large = [1, 0]
 extra_large = [0, 0]
 
 [preset.redraws.partition_units_off]
-small = [0, 0]
+small = [1, 0]
 medium = [1, 0]
 large = [1, 0]
 extra_large = [0, 0]
 
 [preset.recounts.partition_units_on]
-small = [10, 30]
-medium = [100, 60]
-large = [100, 10]
-extra_large = [50, 20]
+small = [50, 20]
+medium = [100, 50]
+large = [100, 45]
+extra_large = [50, 15]
 
 [preset.recounts.partition_units_off]
-small = [20, 15]
+small = [10, 15]
 medium = [20, 50]
 large = [10, 30]
 extra_large = [20, 15]
