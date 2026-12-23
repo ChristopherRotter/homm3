@@ -4889,7 +4889,11 @@ pub(crate) fn reported(
             let facts = (&ids[..], &tables.map.walk.arrows[..]);
             let clocks = (clock.ms(win.ticks_ns()), host_ms(win));
             let ask = |hero, to| s.route(hero, to);
-            match routing.pass(replay.way_asked(), facts, clocks, ask)? {
+            // Not before the first frame, which no way changes: one asked at 0 (the mouse over a far
+            // tile as the view opens) is known from 1 on, so it was asked again for ever and
+            // nothing shown.
+            let wanted = replay.way_asked().filter(|_| shown.is_some());
+            match routing.pass(wanted, facts, clocks, ask)? {
                 ways::Pass::Given(given) => {
                     hosted(&mut start).ways.push(given.clone());
                     replay.add_way(given);
