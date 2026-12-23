@@ -8,7 +8,7 @@ use std::string::ToString;
 
 use super::*;
 use crate::objective::LayoutObjective as Aim;
-use crate::settings::Settings;
+use crate::settings::{MapSize, Settings};
 use crate::tests::settings;
 
 /// Weights 1 for `size`, nothing else on.
@@ -20,10 +20,14 @@ fn plain() -> Objectives {
         weights,
         bounds: [None; AIMS],
         sea_chance: 6_000,
+        sea_least: 2_000,
         sea: [2_000, 5_000],
         gate_room: 60,
         work: 1_000,
         tries: 4,
+        attempts: 1,
+        fairness: Fairness::default(),
+        look: None,
     }
 }
 
@@ -39,24 +43,37 @@ fn layout(measures: &[(Aim, u64, u64)]) -> LayoutMeasure {
 #[test]
 fn a_configuration_no_search_could_work_with_is_refused() {
     let ok = plain();
-    assert_eq!(ok.check(), Ok(()));
+    // The settings' map, 72 x 72 on one level.
+    let cells = 5_184;
+    assert_eq!(settings().size.cells(settings().two_levels), cells);
+    assert_eq!(ok.check(cells), Ok(()));
+    let most = MAX_WORK / u64::from(MAX_ATTEMPTS) - u64::from(cells) * 17_000;
     let edge = Objectives {
         template: Some(u16::MAX),
         weights: [MAX_WEIGHT; AIMS],
         bounds: [Some(10_000); AIMS],
         sea_chance: 10_000,
+        sea_least: 10_000,
         sea: [0, 10_000],
         gate_room: MAX_GATE_ROOM,
-        work: MAX_WORK,
+        work: most,
         tries: MAX_TRIES,
+        attempts: MAX_ATTEMPTS,
+        fairness: Fairness {
+            weights: [MAX_WEIGHT.into(); 7],
+            bounds: [Some(10_000); 7],
+            ..Fairness::default()
+        },
+        look: Some(10_000),
     };
-    assert_eq!(edge.check(), Ok(()));
+    assert_eq!(edge.run_work(cells), MAX_WORK);
+    assert_eq!(edge.check(cells), Ok(()));
     let idle = Objectives {
         work: 0,
         tries: 1,
         ..ok
     };
-    assert_eq!(idle.check(), Ok(()));
+    assert_eq!(idle.check(cells), Ok(()));
     let mut heavy = ok;
     heavy.weights[Aim::Pieces as usize] = MAX_WEIGHT + 1;
     let mut loose = ok;
@@ -99,6 +116,14 @@ fn a_configuration_no_search_could_work_with_is_refused() {
         ),
         (
             Objectives {
+                sea_least: 10_002,
+                ..ok
+            },
+            SettingsError::Sea(10_002),
+            "the sea's target 10002: 0 to 10000 ten-thousandths",
+        ),
+        (
+            Objectives {
                 sea_chance: 10_001,
                 ..ok
             },
@@ -118,8 +143,35 @@ fn a_configuration_no_search_could_work_with_is_refused() {
                 work: MAX_WORK + 1,
                 ..ok
             },
-            SettingsError::Work(MAX_WORK + 1),
-            "the work 1000000001: at most 1000000000 site pairs",
+            SettingsError::Work(MAX_WORK + 25_920_001),
+            "the attempts, tries and work come to 4025920001 site pairs: at most 4000000000",
+        ),
+        (
+            Objectives {
+                work: MAX_WORK / 2,
+                attempts: 3,
+                ..ok
+            },
+            SettingsError::Work(6_077_760_000),
+            "the attempts, tries and work come to 6077760000 site pairs: at most 4000000000",
+        ),
+        (
+            Objectives {
+                work: most + 1,
+                ..edge
+            },
+            SettingsError::Work(MAX_WORK + 8),
+            "the attempts, tries and work come to 4000000008 site pairs: at most 4000000000",
+        ),
+        (
+            Objectives { attempts: 0, ..ok },
+            SettingsError::Attempts(0),
+            "0 attempts: 1 to 8",
+        ),
+        (
+            Objectives { attempts: 9, ..ok },
+            SettingsError::Attempts(9),
+            "9 attempts: 1 to 8",
         ),
         (
             Objectives { tries: 0, ..ok },
@@ -130,6 +182,14 @@ fn a_configuration_no_search_could_work_with_is_refused() {
             Objectives { tries: 17, ..ok },
             SettingsError::Tries(17),
             "17 tries: 1 to 16",
+        ),
+        (
+            Objectives {
+                look: Some(10_001),
+                ..ok
+            },
+            SettingsError::Look(10_001),
+            "the look's limit 10001: at most 10000",
         ),
     ];
     for (objectives, error, message) in refused {
@@ -143,6 +203,47 @@ fn a_configuration_no_search_could_work_with_is_refused() {
     }
     assert_eq!(settings().generator, Generator::Original);
     assert_eq!(Generator::default(), Generator::Original);
+}
+
+/// The attempts, the tries of each and the work have one cap: the most tries at the most attempts are too
+/// much on the largest map without any work, about a minute's run, and not on one of half its cells. Four
+/// attempts of six times the original's run each leave half the cap.
+#[test]
+fn whatever_makes_a_run_long_has_one_cap() {
+    let most = Objectives {
+        work: 0,
+        tries: MAX_TRIES,
+        attempts: MAX_ATTEMPTS,
+        ..plain()
+    };
+    let largest = MapSize::ExtraLarge.cells(true);
+    let too_much = SettingsError::Work(5_640_192_000);
+    assert_eq!(most.check(largest), Err(too_much));
+    assert_eq!(most.check(MapSize::ExtraLarge.cells(false)), Ok(()));
+    let with = Settings {
+        size: MapSize::ExtraLarge,
+        two_levels: true,
+        generator: Generator::Objective(most),
+        ..settings()
+    };
+    assert_eq!(with.check(), Err(too_much));
+    let fewer = Objectives {
+        attempts: 5,
+        ..most
+    };
+    assert_eq!(fewer.check(largest), Ok(()));
+    // A run of the original's is a try and what comes after it.
+    let original = Objectives {
+        tries: 1,
+        attempts: 1,
+        ..most
+    };
+    assert!(4 * 6 * original.run_work(largest) <= MAX_WORK / 2);
+    let endless = Objectives {
+        work: u64::MAX,
+        ..most
+    };
+    assert_eq!(endless.run_work(u32::MAX), u64::MAX);
 }
 
 #[test]
@@ -236,11 +337,40 @@ fn a_preset_is_resolved_for_the_maps_size() {
         key: "p:q".into(),
         weights: plain().weights,
         bounds: [Some(7); AIMS],
-        sea_chance: 3,
-        sea: [1, 2],
+        seas: [
+            NormalSeas {
+                chance: [[21, 22], [23, 24], [25, 26], [27, 28]],
+                share: [
+                    [[21, 22], [23, 24]],
+                    [[25, 26], [27, 28]],
+                    [[29, 30], [31, 32]],
+                    [[33, 34], [35, 36]],
+                ],
+            },
+            NormalSeas {
+                chance: [[1, 2], [3, 4], [5, 6], [7, 8]],
+                share: [
+                    [[1, 2], [3, 4]],
+                    [[5, 6], [7, 8]],
+                    [[9, 10], [11, 12]],
+                    [[13, 14], [15, 16]],
+                ],
+            },
+        ],
+        islands: 17,
         gate_room: 3,
-        work: [[1, 2], [3, 4], [5, 6], [7, 8]],
+        work: [
+            [[11, 12], [13, 14], [15, 16], [17, 18]],
+            [[1, 2], [3, 4], [5, 6], [7, 8]],
+        ],
         tries: 5,
+        attempts: 6,
+        fairness: Fairness {
+            horizon: 9,
+            ..Fairness::default()
+        },
+        apart: [1, 2, 3, 4],
+        look: Some(9),
     };
     let sizes = [
         MapSize::Small,
@@ -248,18 +378,38 @@ fn a_preset_is_resolved_for_the_maps_size() {
         MapSize::Large,
         MapSize::ExtraLarge,
     ];
-    let work = sizes.map(|s| [false, true].map(|two| preset.objectives(s, two).work));
-    assert_eq!(work, preset.work);
+    let [without, with] = [false, true].map(|on| Quirks::default().with(RMG_PARTITION_UNITS, on));
+    let work =
+        |quirks| sizes.map(|s| [false, true].map(|two| preset.objectives(quirks, s, two).work));
+    assert_eq!([work(without), work(with)], preset.work);
     let resolved = Objectives {
         template: None,
         bounds: [Some(7); AIMS],
-        sea_chance: 3,
-        sea: [1, 2],
+        sea_chance: 4,
+        sea_least: 7,
+        sea: [8, 17],
         gate_room: 3,
         work: 4,
         tries: 5,
+        attempts: 6,
+        fairness: Fairness {
+            horizon: 9,
+            apart: 2,
+            ..Fairness::default()
+        },
+        look: Some(9),
         ..plain()
     };
-    assert_eq!(preset.objectives(MapSize::Medium, true), resolved);
-    assert_eq!(RMG_OBJECTIVE_VERSION, 2);
+    assert_eq!(preset.objectives(with, MapSize::Medium, true), resolved);
+    // By rules without the flag another sea with normal water and another work, all else the same.
+    let without = preset.objectives(without, MapSize::Medium, true);
+    let other = Objectives {
+        sea_chance: 24,
+        sea_least: 27,
+        sea: [28, 17],
+        work: 14,
+        ..resolved
+    };
+    assert_eq!(without, other);
+    assert_eq!(RMG_OBJECTIVE_VERSION, 3);
 }

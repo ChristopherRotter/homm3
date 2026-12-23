@@ -9,8 +9,9 @@
 //!                 [--water none|normal|islands|random] [--monsters weak|normal|strong|random]
 //!                 [--format roe|ab|sod]
 //!                 [--preset pack:name] [--template name|name#k|index] [--weight objective=n,…]
-//!                 [--bound objective=n|none,…] [--sea [chance:]n|normal,islands] [--gate-room N]
-//!                 [--work N] [--tries N]
+//!                 [--bound objective=n|none,…] [--sea [chance:][least-]n|normal,islands] [--gate-room N]
+//!                 [--work N] [--tries N] [--attempts N] [--judge name=n,…]
+//!                 [--look N|none] [--measure balance]
 //! h3 rmg bench [--maps N] [generate's options but --out]
 //! ```
 //!
@@ -26,9 +27,10 @@
 //! `random`; fewer than eight leave the rest random). The defaults: size `m`, one level, red human,
 //! every town random, the players and computers random, no teams, normal water and monsters, SoD.
 //!
-//! The last three lines' options, any of them, ask for the objective generator (E30, ADR-0032;
-//! [`objective`]): `--preset sod:default` alone will do. The provenance then names its version and
-//! the resolved values too, and the layout kept is reported.
+//! The options from `--preset` to `--judge`, any of them, ask for the objective generator (E30,
+//! ADR-0032; [`objective`]): `--preset sod:default` alone will do. The provenance then names its version
+//! and the resolved values too, and the layout kept and the finished map are reported ([`finished`]).
+//! `--measure balance` reports the balance of an original's map as well, which it does not change.
 //!
 //! `bench` (E14 T7e, the lane's bench workload `benches/rmg/`) compiles the packs once and
 //! generates `--maps` maps (1 by default) of the same choices, the k-th (from 0) with the seed
@@ -41,13 +43,16 @@
 use std::path::PathBuf;
 
 use h3_content::Ruleset;
+use h3_pack_rmg::PackTexts;
 use h3_rmg::{
-    Choices, CrtRand, Generator, LayoutReport, MapFormat, MapSize, Monsters, NoTrace,
-    RMG_GENERATOR_VERSION, RMG_RULESET_HASH_VERSION, RmgRuleset, Settings, Water,
-    generate as generate_map, resolve_random,
+    BalanceMeasure, BalanceReport, Choices, CrtRand, Fairness, FinishedReport, Generator,
+    LayoutReport, MapFormat, MapSize, Monsters, NoTrace, RMG_GENERATOR_VERSION,
+    RMG_RULESET_HASH_VERSION, RmgRuleset, Settings, Water, generate as generate_map,
+    resolve_random,
 };
 
 pub mod bench;
+mod finished;
 pub mod objective;
 #[cfg(test)]
 mod tests;
@@ -63,8 +68,9 @@ pub const USAGE: &str = "usage:
                   [--water none|normal|islands|random] [--monsters weak|normal|strong|random]
                   [--format roe|ab|sod]
                   [--preset pack:name] [--template name|name#k|index] [--weight objective=n,…]
-                  [--bound objective=n|none,…] [--sea [chance:]n|normal,islands] [--gate-room N]
-                  [--work N] [--tries N]
+                  [--bound objective=n|none,…] [--sea [chance:][least-]n|normal,islands] [--gate-room N]
+                  [--work N] [--tries N] [--attempts N] [--judge name=n,…]
+                  [--look N|none] [--measure balance]
   h3 rmg bench [--maps N] [generate's options but --out]";
 
 /// The options `generate` takes besides the objective generator's ([`objective`]).
@@ -183,8 +189,10 @@ pub struct Generated {
     /// The provenance, one `name: value` line each (ADR-0029 point 7), with the objective
     /// generator its report's lines at the end (ADR-0032 points 8 and 9).
     pub provenance: String,
-    /// The objective generator's report; none by the original's.
+    /// The objective generator's report of its layout; none by the original's.
     pub report: Option<LayoutReport>,
+    /// Its report of the finished map; none by the original's.
+    pub finished: Option<FinishedReport>,
 }
 
 /// Runs `h3 rmg <command> …` with everything after `rmg`.
@@ -200,7 +208,12 @@ pub fn main(raw: &[String]) -> Result<(), String> {
         "generate" => {
             let args = Args::parse(rest)?;
             let (out, options, objective) = generate_options(&args)?;
-            let generated = generate_with(&options, objective.as_ref())?;
+            let measure = match args.get("measure") {
+                None => false,
+                Some("balance") => true,
+                Some(other) => return Err(format!("--measure: `{other}` is not `balance`")),
+            };
+            let generated = generate_measured(&options, objective.as_ref(), measure)?;
             std::fs::write(&out, &generated.file).map_err(|e| format!("{}: {e}", out.display()))?;
             print!("map:        {}\n{}", out.display(), generated.provenance);
             Ok(())
@@ -224,7 +237,7 @@ pub fn main(raw: &[String]) -> Result<(), String> {
 fn generate_options(
     args: &Args,
 ) -> Result<(PathBuf, GenerateOptions, Option<ObjectiveOptions>), String> {
-    args.check(&[&OPTIONS[..], &objective::OPTIONS].concat())?;
+    args.check(&[&OPTIONS[..], &objective::OPTIONS, &["measure"]].concat())?;
     let out = PathBuf::from(args.get("out").ok_or("--out is required")?);
     Ok((out, options(args)?, ObjectiveOptions::parse(args)?))
 }
@@ -354,8 +367,22 @@ pub fn generate_with(
     options: &GenerateOptions,
     objective: Option<&ObjectiveOptions>,
 ) -> Result<Generated, String> {
+    generate_measured(options, objective, false)
+}
+
+/// [`generate_with`], an original's map's balance in the provenance too if `measure`: as
+/// [`Fairness`] judges by default. An objective map's is always there.
+///
+/// # Errors
+///
+/// [`generate_with`]'s.
+pub fn generate_measured(
+    options: &GenerateOptions,
+    objective: Option<&ObjectiveOptions>,
+    measure: bool,
+) -> Result<Generated, String> {
     let (core, part) = compile(options)?;
-    let settings = resolved(options, objective, &part, 0)?;
+    let settings = resolved(options, objective, (&core, &part), 0)?;
     let map = generate_map(&core, &part, &settings, options.seed, &mut NoTrace)
         .map_err(|e| objective::refusal(&part, &e))?;
     let bytes =
@@ -363,7 +390,10 @@ pub fn generate_with(
     // The objective generator's lines; the original's provenance has none.
     let (version, objectives) = match &settings.generator {
         Generator::Original => (String::new(), String::new()),
-        Generator::Objective(o) => (objective::version_line(), objective::options_line(o)),
+        Generator::Objective(o) => (
+            objective::version_line(),
+            objective::options_line(o) + &objective::fairness_line(&o.fairness),
+        ),
     };
     let mut provenance = format!(
         "template:   {}\ngenerator:  {RMG_GENERATOR_VERSION} (rmg part {:#018x}, hash version \
@@ -386,6 +416,16 @@ pub fn generate_with(
     if let (Generator::Objective(o), Some(report)) = (&settings.generator, &map.report) {
         provenance.push_str(&objective::report_text(o, report));
     }
+    if let (Generator::Objective(o), Some(report)) = (&settings.generator, &map.finished) {
+        provenance.push_str(&finished::report_text(o, report));
+        provenance.push_str(&objective::look_text(&part, o, report));
+    } else if measure {
+        let fairness = Fairness::of(map.settings.size);
+        let measure = BalanceMeasure::new(&map, &fairness);
+        let total = measure.total(&fairness.weights);
+        let balance = BalanceReport { measure, total };
+        provenance.push_str(&finished::balance_text(&fairness, &balance));
+    }
     Ok(Generated {
         template: map.template_name.clone(),
         settings,
@@ -393,6 +433,7 @@ pub fn generate_with(
         file: h3_map::writer::gzip(&bytes),
         provenance,
         report: map.report,
+        finished: map.finished,
     })
 }
 
@@ -401,7 +442,7 @@ pub fn generate_with(
 fn resolved(
     options: &GenerateOptions,
     objective: Option<&ObjectiveOptions>,
-    part: &RmgRuleset,
+    packs: (&Ruleset, &RmgRuleset),
     k: u32,
 ) -> Result<Settings, String> {
     let mut choices = CrtRand::new(options.choices_seed.wrapping_add(k));
@@ -409,7 +450,7 @@ fn resolved(
         resolve_random(&options.choices, &mut choices).map_err(|e| format!("the choices: {e}"))?;
     let generator = match objective {
         None => Generator::Original,
-        Some(asked) => Generator::Objective(asked.resolve(options, part, &settings)?),
+        Some(asked) => Generator::Objective(asked.resolve(options, packs, &settings)?),
     };
     Ok(Settings {
         generator,
@@ -425,9 +466,9 @@ fn resolved(
 /// An invalid pack id, an unreadable pack file, the packs' compile error.
 fn compile(options: &GenerateOptions) -> Result<(Ruleset, RmgRuleset), String> {
     let texts = pack_texts(options, "rmg.toml")?;
-    let packs: Vec<(&str, &str)> = texts
-        .iter()
-        .map(|(core, rmg)| (core.as_str(), rmg.as_str()))
+    let looks = pack_texts(options, "rmg-look.toml")?;
+    let packs: Vec<PackTexts<'_>> = (texts.iter().zip(&looks))
+        .map(|((core, rmg), (_, look))| PackTexts { core, rmg, look })
         .collect();
     h3_pack_rmg::compile_with_core(&packs, &options.profile)
         .map_err(|e| format!("{}: {e}", options.packs_dir.display()))

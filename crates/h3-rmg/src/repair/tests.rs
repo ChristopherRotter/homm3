@@ -244,6 +244,34 @@ fn a_gates_zones_get_their_room() {
 }
 
 // covers: RMG-ZON-016
+/// Islands that grow until their zones' straight border stops them: none comes within two cells of it,
+/// and what lies a third away is land in every second place or so, not a straight coast.
+#[test]
+fn a_coast_the_zones_border_stops_is_no_straight_line() {
+    let gens = [
+        generator(0, [8, 16, 0], false),
+        generator(1, [24, 16, 0], false),
+    ];
+    let zones = template(&[10, 10], &[]).zones;
+    let mut cells = map(32, 1, |[x, y, _]| {
+        let square = |x0: i32| (x - x0).abs() < 5 && (y - 16).abs() < 12;
+        (Some(u8::from(x > 15)), square(8) || square(23))
+    });
+    let repair = Repair {
+        sea: Some(0),
+        ..PLAIN
+    };
+    repair.coasts(&zones, &gens, &mut cells);
+    let land = |x: i32| {
+        let on = |&y: &i32| cells.get(x, y, 0).is_some_and(Cell::is_land);
+        (0..32).filter(on).count()
+    };
+    assert_eq!([14, 15, 16, 17].map(land), [0; 4]);
+    assert!([13, 18].iter().all(|&x| (8..=24).contains(&land(x))));
+    assert_eq!([10, 21].map(land), [32; 2]);
+}
+
+// covers: RMG-ZON-016
 /// The islands: zones 0 and 1 of the surface keep their cells; their land goes to its share of what
 /// the sea leaves, an islet drowned, two cells off any other zone. The water zone's land bits and the
 /// underground stay as they were.

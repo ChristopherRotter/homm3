@@ -102,6 +102,17 @@ fn density(zone: &Zone) -> [i32; 4] {
     ]
 }
 
+/// Whether the first town steps 4 and 5 ask for in `zone` is its colour's, which makes a start zone's
+/// town its player's own: the first kind with a least count, else with a density, whose turns begin with
+/// the colour's while no kind has a least count.
+pub(crate) fn asks_for_own_town(zone: &Zone) -> bool {
+    let kinds = || KINDS.into_iter();
+    let mut asked = kinds().zip(least(zone)).chain(kinds().zip(density(zone)));
+    asked
+        .find(|&(_, count)| count > 0)
+        .is_some_and(|(kind, _)| kind.colour)
+}
+
 /// What steps 4 and 5 read besides the stream and what they write.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct TownInput<'a> {
