@@ -2819,3 +2819,20 @@ one open). `cross-lane` adventure and server, in protocol v166.
   change the headless loop's; the scoped verify with the original data, its one failing step `check-lane` without the
   label.
 - **Not run:** two real windows on a server with the held artifact (the loopback server's tests stand for it).
+
+### M6 T9 (the third pull request) — a swap with both backpacks full, the network host's start question (2026-12-23, branch `map-client/e24-m6-t9-swap`)
+
+M6's last two known differences that were its own (the user's yes of 2026-12-23, 14:29: MCL-Q264 (a), MCL-Q265 (1)).
+`cross-lane` adventure and server, protocol v167, replay format 46.
+
+- **Built:** `Manage::Held` (HER-ART-009; design-m6 §6.68): an artifact taken up and what was done with it in a row, all of
+  it or none; the read with the same steps; the meeting holds on while an artifact has no other place
+  (`MCL-STUB-142` lifted). `GameObservation::bonus_artifact` to the bonus's owner alone, a network game's host asked over
+  its loading screen (`MCL-STUB-148` lifted; §6.69).
+- **Unchanged:** every state and hash (the golden replays' format line alone moved), the listings, so the
+  computer players and `h3-sim`'s encodings.
+- **Found:** two artifacts one hero wears always change places, so the hand never holds one in a network game's trade
+  or with an ally's hero; the message of what is held there needed nothing (built, then taken out again).
+- **Left:** the server's clock runs on while its host is asked (§6.69, *provisional*).
+- **Sounds:** none of their own.
+

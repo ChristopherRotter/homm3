@@ -451,15 +451,15 @@ impl<'s, 'a> Hosted<'s, 'a> {
 
     /// What is on the cursor in a trade told to the other player, whose screen shows it gone from
     /// its place (`swap_network_sync` 0x5AFBF0, after each press); nothing once the screen closed.
-    /// A pick-up in a portrait's hero screen is not told, as the original's: it stays the hero
+    /// (Never after steps: with an ally's hero one's own hero's artifacts alone change places, and
+    /// two that one hero wears always do.) A pick-up in a portrait's hero screen is not told, as the original's: it stays the hero
     /// screen's own until its drop.
     fn hold(&mut self) -> Result<(), String> {
         if self.traded.is_none() {
             return Ok(());
         }
         let held = self.open.held().filter(|_| self.closed.is_none());
-        self.s
-            .hold(held.map(|(_, held)| (held.place, self.open.steps())))
+        self.s.hold(held.map(|(_, held)| held.place))
     }
 
     /// OK in a trade: the action given back first by the visited hero's player who has it

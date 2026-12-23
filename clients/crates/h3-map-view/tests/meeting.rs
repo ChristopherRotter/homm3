@@ -35,7 +35,7 @@ use h3_protocol::map::game::{command_to_engine, events, manifest, observe};
 use h3_protocol::wire::WireU64;
 use h3_protocol::wire::game::{
     AdventureCommand, ArmyCommand, ArtifactAt, ArtifactPlace, Decision, GameCommand, GameEvent,
-    GameManifest, GameObservation, HeroChange, Manage, MapIdentity, Pos,
+    GameManifest, GameObservation, HeldStep, HeroChange, Manage, MapIdentity, Pos,
 };
 use h3_render::Bugs;
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
@@ -1987,6 +1987,164 @@ teams = [0, 0, 1, 2, 3, 4, 5, 6]
 teams_in_map = true
 view = [0, 0, 0]
 "#;
+
+#[test]
+fn what_a_drop_leaves_without_another_place_stays_in_hand_until_one_command() {
+    // E24 M6 T9 (design §6.68, HER-ART-009, MCL-Q264; both backpacks full): the knight's helm onto
+    // the ranger's combination, that onto the knight's cape, the cape onto the ranger: the original's
+    // cursor holds each in turn (`swap_worn_click` 0x5AF91C), one command makes them.
+    let (view, manifest) = met(MAP, (10, 10), [1, 0]);
+    let (_, shown) = the_meeting();
+    let (_, layout) = layouts();
+    let texts = catalogue();
+    let laid = |m: &Meeting| meeting::layout(&layout, m, (0, true, Bugs::Original), &texts);
+    let place = |side: usize, p: usize| ArtifactPlace::Worn {
+        position: shown.heroes[side].positions[p],
+    };
+    let at = |side: usize, place| ArtifactAt {
+        hero: shown.heroes[side].hero,
+        place,
+    };
+    let drop = |side: usize, p: usize| HeldStep::Drop {
+        to: at(side, place(side, p)),
+    };
+    let build = |side: usize, p: usize| HeldStep::Assemble {
+        hero: shown.heroes[side].hero,
+        at: shown.heroes[side].positions[p],
+    };
+    let made = |steps: Vec<HeldStep>| GameCommand::Manage {
+        manage: Manage::Held {
+            from: at(0, place(0, 0)),
+            steps,
+        },
+    };
+    // The heroes as the host reads them: each side's head (0) and shoulders (1).
+    let state = |worn: [[Option<u32>; 2]; 2]| {
+        let mut m = shown.clone();
+        for (screen, worn) in m.heroes.iter_mut().zip(worn) {
+            for (p, artifact) in worn.into_iter().enumerate() {
+                screen.worn[p] = artifact;
+                screen.artifacts[p] = artifact;
+                screen.lit[p] = true;
+            }
+        }
+        m
+    };
+    let begun = state([[Some(19), Some(55)], [Some(140), None]]);
+    let mut lifting = state([[None, Some(55)], [Some(140), None]]);
+    lifting.heroes[1].lifts[0] = Some(Lift::InHand);
+    let first = state([[None, Some(55)], [Some(19), None]]);
+    let second = state([[None, Some(140)], [Some(19), None]]);
+    let held = |artifact, at| Held {
+        artifact,
+        spell: None,
+        place: place(0, 0),
+        at,
+    };
+    let on = |open: &mut Open, m: &Meeting, id: u16| {
+        open.update(laid(m), m.clone());
+        press(open, id, false)
+    };
+    let (his, hers) = (WORN, WORN + 19);
+    with_kit(&manifest, |kit| {
+        let begin = || {
+            let mut open = Open::new(laid(&begun), begun.clone(), Memory::new(Bugs::Original))
+                .with_artifact_moves();
+            assert_eq!(press(&mut open, his, false), Answer::Refresh);
+            open
+        };
+        let mut open = begin();
+        assert_eq!(on(&mut open, &lifting, hers), Answer::Refresh);
+        assert_eq!(open.held(), Some((0, &held(140, None))));
+        assert_eq!(
+            (open.steps(), open.cursor()),
+            (&[drop(1, 0)][..], Some(140))
+        );
+        // The helm onto the combination again: the helm in hand once more, and back at its place
+        // nothing was done.
+        let mut undone = open.clone();
+        assert_eq!(on(&mut undone, &first, hers), Answer::Refresh);
+        assert_eq!(undone.held(), Some((0, &held(19, Some(0)))));
+        assert!(undone.steps().is_empty());
+        assert_eq!(on(&mut undone, &lifting, his), Answer::Refresh);
+        assert_eq!(undone.held(), None);
+        // The engine refused, or the action passed: nothing in hand, nothing done.
+        let mut refused = open.clone();
+        refused.move_refused();
+        assert_eq!((refused.held(), refused.steps()), (None, &[][..]));
+        // A backpack with room takes it, the last of the steps; a full one says so, it stays in hand.
+        let mut bag = open.clone();
+        let end = HeldStep::Drop {
+            to: at(1, ArtifactPlace::Backpack { index: 4 }),
+        };
+        let answer = on(&mut bag, &first, BACKPACK + 9);
+        assert_eq!(answer, Answer::Command(made(vec![drop(1, 0), end])));
+        assert_eq!((bag.held(), bag.steps()), (None, &[][..]));
+        let mut full = first.clone();
+        full.heroes[1].refusal = Some(Refusal::Full);
+        let mut kept = open.clone();
+        let answer = on(&mut kept, &full, BACKPACK + 5);
+        assert!(matches!(answer, Answer::Open(Opening::Told(_, Style::Ok))));
+        assert_eq!((kept.held(), kept.steps()), (open.held(), open.steps()));
+        // Its own first position free: the exchange of two.
+        let mut two = open.clone();
+        let answer = on(&mut two, &first, his);
+        assert_eq!(answer, Answer::Command(made(vec![drop(1, 0), drop(0, 0)])));
+        // A third taken up, and put back by the same drop.
+        assert_eq!(on(&mut open, &first, his + 1), Answer::Refresh);
+        assert_eq!(open.held(), Some((0, &held(55, None))));
+        assert_eq!(open.steps(), [drop(1, 0), drop(0, 1)]);
+        let mut back = open.clone();
+        assert_eq!(on(&mut back, &second, his + 1), Answer::Refresh);
+        assert_eq!(
+            (back.held(), back.steps()),
+            (Some((0, &held(140, None))), &[drop(1, 0)][..])
+        );
+        // The third put down: nothing in hand, all of it sent.
+        let all = vec![drop(1, 0), drop(0, 1), drop(1, 1)];
+        assert_eq!(on(&mut open, &second, hers + 1), Answer::Command(made(all)));
+        assert_eq!(
+            (open.held(), open.steps(), open.pending()),
+            (None, &[][..], Vec::new())
+        );
+        // A drop's question with another in hand, and at the last: the assembly one of the steps.
+        for yes in [true, false] {
+            let id = if yes { message::YES } else { message::NO };
+            let mut open = begin();
+            let mut asking = lifting.clone();
+            asking.heroes[1].dropped[0] = Some(Dropped::Completes(136));
+            let answer = on(&mut open, &asking, hers);
+            assert!(matches!(&answer, Answer::Open(Opening::Told(t, Style::OkCancel)) if t.asks));
+            assert_eq!((open.pending(), open.held().is_some()), (Vec::new(), true));
+            opened(&mut open, kit, &view, answer);
+            let button = over(&open, id);
+            assert_eq!(click_at(&mut open, button), Answer::Refresh);
+            let mut steps = vec![drop(1, 0)];
+            steps.extend(yes.then(|| build(1, 0)));
+            assert_eq!(open.steps(), steps);
+            let mut asking = first.clone();
+            asking.heroes[0].dropped[0] = Some(Dropped::Completes(137));
+            let answer = on(&mut open, &asking, his);
+            steps.push(drop(0, 0));
+            assert_eq!(open.pending(), [made(steps.clone())]);
+            opened(&mut open, kit, &view, answer);
+            let button = over(&open, id);
+            steps.extend(yes.then(|| build(0, 0)));
+            assert_eq!(click_at(&mut open, button), Answer::Command(made(steps)));
+        }
+        // An ally's hero takes it as a gift, asked nothing; what it wears stays (MCL-Q213, -Q214).
+        let mut open = begin();
+        let mut own = state([[None, Some(140)], [Some(20), None]]);
+        own.ally = Some(1);
+        own.heroes[0].lifts[1] = Some(Lift::InHand);
+        assert_eq!(on(&mut open, &own, his + 1), Answer::Refresh);
+        own.heroes[0].lifts[1] = None;
+        own.heroes[1].dropped[1] = Some(Dropped::Completes(138));
+        assert_eq!(on(&mut open, &own, hers), Answer::Changed);
+        let gift = vec![drop(0, 1), drop(1, 1)];
+        assert_eq!(on(&mut open, &own, hers + 1), Answer::Command(made(gift)));
+    });
+}
 
 #[test]
 fn an_ally_s_hero_shows_from_the_engine_s_view_and_takes_gifts_alone() {

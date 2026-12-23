@@ -913,6 +913,12 @@ proptest! {
                 prop_assert_eq!(parts(&r, &pair, None), parts(&r, &held.heroes, held.hand));
                 for (_, details) in &held.heroes {
                     prop_assert_eq!(validate(details, &r), Ok(()));
+                    // Two that one hero wears need the same slots after as before: either goes back.
+                    let places = 0..details.worn.len();
+                    for (i, j) in places.clone().flat_map(|i| places.clone().map(move |j| (i, j))) {
+                        let refused = check_move(details, None, &r, mv(w(i), w(j)));
+                        prop_assert!(!matches!(refused, Err(MoveError::CannotReturn(_))));
+                    }
                 }
             }
             let mut again = pair.clone();

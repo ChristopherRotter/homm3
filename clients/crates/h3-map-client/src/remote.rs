@@ -73,7 +73,7 @@ use h3_game::GameRuleset;
 use h3_protocol::upload;
 use h3_protocol::wire::game::{
     ArtifactPlace, GameAnswer, GameCommand, GameEvent, GameManifest, GameQuery, GameReject,
-    HeldStep, HostRules, MapGameInfo, MapOffer, OfferClock, TradeHeld,
+    HostRules, MapGameInfo, MapOffer, OfferClock, TradeHeld,
 };
 use h3_protocol::wire::{ClientMessage, OptionValue, ServerMessage, is_line};
 use h3_view::remote::{Client, Content, Note, Pace};
@@ -205,7 +205,7 @@ pub struct Remote {
     hosted_by: Cell<Option<PlayerId>>,
     /// What the seat said it holds on its cursor in its trade since its last command, and what it was
     /// told the other player holds (E24 M6 T9: [`Remote::hold`], [`Remote::other_holds`]).
-    holds: RefCell<Option<(ArtifactPlace, Vec<HeldStep>)>>,
+    holds: Cell<Option<ArtifactPlace>>,
     other_holds: RefCell<Option<Box<TradeHeld>>>,
     /// The chat's ping sent last and not answered yet (E24 M8 T5b2c4b, MCL-Q106 (b)): its nonce
     /// and when it went; the round trips come and not taken yet ([`Remote::pinged`]), ms.
@@ -334,7 +334,7 @@ impl Remote {
             heard: RefCell::new(Vec::new()),
             presence: RefCell::new(Vec::new()),
             hosted_by: Cell::new(None),
-            holds: RefCell::new(None),
+            holds: Cell::new(None),
             other_holds: RefCell::new(None),
             ping: Cell::new(None),
             pings: Cell::new(0),
@@ -1016,7 +1016,7 @@ impl Host for Remote {
         let setting = matches!(command, GameCommand::QuickCombat { .. });
         let sent = ClientMessage::GameCommand { seq, command };
         // It ends what the seat said it holds (E24 M6 T9): said again after it.
-        self.holds.replace(None);
+        self.holds.set(None);
         // A battle seat waits for its command's answer, and a setting lays out nothing: either is
         // sent again at a later re-join; the map's command is its player's to give again.
         let given = (seq, &sent, own.is_some() || setting);

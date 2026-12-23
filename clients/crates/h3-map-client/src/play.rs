@@ -632,12 +632,12 @@ pub(crate) trait Hosting {
         (Vec::new(), Vec::new())
     }
 
-    /// The viewer holds the artifact at the place given of its trade's hero on the cursor, after the
-    /// steps, or nothing (E24 M6 T9: [`crate::remote::Remote::hold`]); nobody to tell in a hot seat.
+    /// The viewer holds the artifact at `place` of its trade's hero on the cursor, or nothing (E24
+    /// M6 T9: [`crate::remote::Remote::hold`]); nobody to tell in a hot seat.
     ///
     /// # Errors
     /// The connection dropped.
-    fn hold(&mut self, _held: Option<(ArtifactPlace, &[HeldStep])>) -> Result<(), String> {
+    fn hold(&mut self, _place: Option<ArtifactPlace>) -> Result<(), String> {
         Ok(())
     }
 
@@ -733,8 +733,8 @@ impl Hosting for crate::remote::Online {
         (self.host().heard(), self.host().pinged())
     }
 
-    fn hold(&mut self, held: Option<(ArtifactPlace, &[HeldStep])>) -> Result<(), String> {
-        self.host().hold(held)
+    fn hold(&mut self, place: Option<ArtifactPlace>) -> Result<(), String> {
+        self.host().hold(place)
     }
 
     fn other_holds(&self) -> Option<TradeHeld> {
@@ -1071,8 +1071,8 @@ where
         })
     }
 
-    fn hold(&mut self, held: Option<(ArtifactPlace, &[HeldStep])>) -> Result<(), String> {
-        self.hot.hold(held)
+    fn hold(&mut self, place: Option<ArtifactPlace>) -> Result<(), String> {
+        self.hot.hold(place)
     }
 
     fn trade_due(&self) -> bool {

@@ -378,13 +378,6 @@ epic   = "E16"
 # reason = "A right press on the adventure screen shows the popups of monsters and heroes alone (E24 M6 T9, design-m6 section 6.58). Missing of the original's: every other tile's text (`object_popup_text` 0x4137C0, an unexplored tile's too), a town's popup (`town_popup` 0x4167A0 at the level the wire's town view tells) and a garrison's (`garrison_popup` 0x416F80); the hero list's and the town list's rows' quick views and the panels' items' help texts (the user's hand test of kit m7b, the lane's inbox, 2026-12-21). The press, the held box, its place and the wire's facts are there. Built by the adventure screen's next task (the lane HANDOFF's `Next`: right presses)"
 # epic   = "E24"
 
-# MCL-STUB-148, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-148` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-148"
-# where  = "clients/crates/h3-map-client/src/start_gain.rs::of_play"
-# reason = "A network game's host is not asked whether to assemble the combination its new game's artifact bonus completed (E24 M6 T9, design-m6 section 6.48; the single game's and the hot seat's are built): the original's host asks over its loading screen (0x4C03AC, the host alone builds the game). The hero keeps the parts and the hero screen's right press assembles them. Lifted by the wire telling the bonus's owner which artifact it was (`StartBonus::Artifact` names none; MCL-Q265, the user's yes of 2026-12-23), then `start_gain` asked before the seat's first view"
-# epic   = "E24"
-
 # MCL-STUB-152, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-152` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-152"

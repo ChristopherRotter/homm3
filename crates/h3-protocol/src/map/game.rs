@@ -68,8 +68,8 @@ mod manifest;
 mod query;
 mod world;
 
+pub(crate) use command::place_to_engine;
 pub use command::{cast_reject, command, command_to_engine, reject};
-pub(crate) use command::{held_step_to_engine, place_to_engine};
 pub use event::{ended, events};
 pub use manifest::{host_rules, key_tables, manifest, map_offer, offer_clock};
 pub use query::{answer, book_spell, glance, held, moves, puzzle, rumour, town_screen, trade_held};

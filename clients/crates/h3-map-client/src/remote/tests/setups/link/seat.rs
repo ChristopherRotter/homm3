@@ -127,7 +127,8 @@ fn a_begun_game_s_host_alone_is_asked_of_the_combination_its_bonus_completed() {
     let view = hers.online().seat(blue).unwrap().view.clone().unwrap();
     let details = h3_map_view::gained::details(&view, told[0]).unwrap();
     let worn: Vec<_> = details.worn.iter().flatten().map(|a| a.artifact).collect();
-    assert_eq!(worn, [131]);
+    // (Its Catapult too.)
+    assert!(worn.contains(&131) && [94, 95, 96].iter().all(|part| !worn.contains(part)));
     assert!(!hers.asks());
 }
 

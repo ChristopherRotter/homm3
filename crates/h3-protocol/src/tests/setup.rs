@@ -1434,10 +1434,7 @@ fn a_games_messages_are_answered_as_in_no_game() {
     ] {
         assert_eq!(send(&mut s, BOB, message), [(BOB, game(3))]);
     }
-    let held = ClientMessage::TradeHeld {
-        place: None,
-        steps: Vec::new(),
-    };
+    let held = ClientMessage::TradeHeld { place: None };
     assert_eq!(send(&mut s, BOB, held), [(BOB, game(0))]);
     let word = ClientMessage::TurnBegun { day: 1 };
     assert_eq!(send(&mut s, BOB, word), [(BOB, game(0))]);

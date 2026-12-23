@@ -3,8 +3,8 @@
 //! picked-up artifact off its hero at once and sends the other machine the hero's record after the
 //! press (`swap_network_sync` 0x5AFBF0), so that player sees it gone from its place. Here the game
 //! keeps it where it is until it is dropped (HER-ART-005), so a pick-up is no command and reaches
-//! nobody by itself: the seat says it (`ClientMessage::TradeHeld`), with what was done since where a
-//! drop left another in hand (HER-ART-009, v167), and the other is told the hero without it (`ServerMessage::TradeHeld`, `h3_game::trade_held`).
+//! nobody by itself: the seat says it (`ClientMessage::TradeHeld`) and the other is told the hero
+//! without it (`ServerMessage::TradeHeld`, `h3_game::trade_held`).
 //!
 //! - **Nothing of the game's**: no number, no record, no entry, no hash, as the chat's lines
 //!   ([`super::chat`]); a restore has none. The game's spectators are told none.
@@ -20,7 +20,7 @@
 use alloc::boxed::Box;
 use alloc::vec::Vec;
 
-use h3_heroes::{ArtifactPlace, HeldStep};
+use h3_heroes::ArtifactPlace;
 
 use super::{GameSession, game_unseated, players, reply};
 use crate::map;
@@ -31,34 +31,32 @@ use crate::wire::game::{self, TradeHeld};
 /// What a seat holds on its cursor, and what it was told that its trade's other player holds.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(super) struct Holds {
-    /// The place it said and the steps since, since its last command.
-    own: Option<(ArtifactPlace, Vec<HeldStep>)>,
+    /// The place it said, since its last command.
+    own: Option<ArtifactPlace>,
     /// The other's hero without its artifact, as it was last told.
     told: Option<Box<TradeHeld>>,
 }
 
 impl GameSession<'_> {
     /// Connection `conn`'s word that its player holds the artifact at `place` of its trade's hero
-    /// on the cursor, or what `steps` left there, or nothing: kept until its next command. A connection without a seat is
+    /// on the cursor, or nothing: kept until its next command. A connection without a seat is
     /// answered `NotSeated` numbered 0 (it is no viewer); nobody else is told anything here
     /// ([`Self::tell_held`]).
     pub(super) fn hold(
         &mut self,
         conn: ConnId,
         place: Option<game::ArtifactPlace>,
-        steps: Vec<game::HeldStep>,
         out: &mut Vec<Outbound>,
     ) {
         let Some(player) = self.seat_of(conn) else {
             return out.push(game_unseated(conn, 0));
         };
-        let steps = steps.into_iter().map(map::game::held_step_to_engine);
-        let own = place.map(|place| (map::game::place_to_engine(place), steps.collect::<Vec<_>>()));
+        let place = place.map(map::game::place_to_engine);
         // Kept only of the player who acts: the action passed to it later is another holding.
-        let held = |(place, steps): &(ArtifactPlace, Vec<HeldStep>)| {
-            h3_game::trade_held(&self.state, self.rules, player, *place, steps).is_some()
+        let held = |place: &ArtifactPlace| {
+            h3_game::trade_held(&self.state, self.rules, player, *place).is_some()
         };
-        self.viewers[player.index()].holds.own = own.filter(held);
+        self.viewers[player.index()].holds.own = place.filter(held);
     }
 
     /// Tells each seat a connection holds what its open trade's other player holds on the cursor
@@ -78,8 +76,8 @@ impl GameSession<'_> {
             let trade = self.state.trade(to);
             let other = trade.and_then(|trade| trade.players.into_iter().find(|p| *p != to));
             let held = other.and_then(|player| {
-                let (place, steps) = self.viewers[player.index()].holds.own.as_ref()?;
-                h3_game::trade_held(&self.state, self.rules, player, *place, steps)
+                let place = self.viewers[player.index()].holds.own?;
+                h3_game::trade_held(&self.state, self.rules, player, place)
             });
             let held = held.map(|view| Box::new(map::game::trade_held(&view)));
             let told = &mut self.viewers[to.index()].holds.told;

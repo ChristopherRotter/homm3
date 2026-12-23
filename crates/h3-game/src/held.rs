@@ -139,7 +139,8 @@ pub fn held_artifact(
     })
 }
 
-/// [`held_artifact`] after `steps`.
+/// [`held_artifact`] after `steps`: none too where nothing is in hand then.
+// rule: HER-ART-009
 fn held_after(
     state: &GameState,
     rules: &GameRuleset,
@@ -148,38 +149,10 @@ fn held_after(
     onto: HeroId,
     steps: &[HeldStep],
 ) -> Option<HeldArtifact> {
-    let (held, hand) = in_hand(state, rules, player, from, onto, steps)?;
-    let (_, target) = held.iter().find(|(hero, _)| *hero == onto)?;
-    let goes = |to| check_drop(target, rules.core(), hand, to).is_ok();
-    let copy = state.with_heroes(held.iter().cloned());
-    Some(HeldArtifact {
-        facts: changed_facts(state, &copy, rules, player),
-        takes: worn_where(target, goes),
-        lifts: Vec::new(),
-        refusal: refusal(rules, target, goes),
-        back: back(target, rules, hand),
-        details: (held.into_iter())
-            .filter(|(hero, details)| state.hero(*hero) != Some(details))
-            .collect(),
-    })
-}
-
-/// The heroes the artifact taken up at `from` and its `steps` name, and `onto`, as they stand after
-/// the steps, and what is in `player`'s hand then: none where nothing is, for steps the command
-/// would refuse and more than it takes ([`MOST_HELD_STEPS`]), and for an `onto` neither the player's
-/// nor its open meeting's ally's.
-// rule: HER-ART-009
-fn in_hand(
-    state: &GameState,
-    rules: &GameRuleset,
-    player: PlayerId,
-    from: (HeroId, ArtifactPlace),
-    onto: HeroId,
-    steps: &[HeldStep],
-) -> Option<(Vec<(HeroId, HeroDetails)>, ArtifactInstance)> {
     if steps.len() > MOST_HELD_STEPS {
         return None;
     }
+    let core = rules.core();
     let own = |hero| Some((hero, state.own_details(player, hero).ok()?.clone()));
     let named: BTreeSet<HeroId> = (steps.iter().map(HeldStep::hero)).chain([from.0]).collect();
     let mut now = named.into_iter().map(own).collect::<Option<Vec<_>>>()?;
@@ -189,8 +162,21 @@ fn in_hand(
         let ally = || Some((onto, state.hero(met?)?.clone()));
         now.push(own(onto).or_else(ally)?);
     }
-    let held = held_changes(now, rules.core(), from, steps).ok()?;
-    Some((held.heroes, held.hand?))
+    let held = held_changes(now, core, from, steps).ok()?;
+    let hand = held.hand?;
+    let (_, target) = held.heroes.iter().find(|(hero, _)| *hero == onto)?;
+    let goes = |to| check_drop(target, core, hand, to).is_ok();
+    let copy = state.with_heroes(held.heroes.iter().cloned());
+    Some(HeldArtifact {
+        facts: changed_facts(state, &copy, rules, player),
+        takes: worn_where(target, goes),
+        lifts: Vec::new(),
+        refusal: refusal(rules, target, goes),
+        back: back(target, rules, hand),
+        details: (held.heroes.into_iter())
+            .filter(|(hero, details)| state.hero(*hero) != Some(details))
+            .collect(),
+    })
 }
 
 /// The artifact at `place` of `details`, if there is one.
@@ -269,9 +255,8 @@ pub struct TradeHeld {
 /// The hero of `player`'s open trade (GAM-TEM-005) as if the artifact at `place` were off it, for
 /// the trade's other player: the original takes a picked-up artifact off the hero at once and sends
 /// the hero's record so after the press (`swap_worn_click` 0x5AF590, `swap_backpack_click` 0x5AF990;
-/// `swap_network_sync` 0x5AFBF0). After `steps` as it stands then, what is in hand off it
-/// (HER-ART-009). None without a trade, while the other player acts, for a place that holds nothing
-/// and for steps [`held_artifact`] has no answer to. A read: the game keeps the artifact where it is.
+/// `swap_network_sync` 0x5AFBF0). None without a trade, while the other player acts and for a place
+/// that holds nothing. A read: the game keeps the artifact where it is.
 // rule: GAM-TEM-005
 #[must_use]
 pub fn trade_held(
@@ -279,16 +264,10 @@ pub fn trade_held(
     rules: &GameRuleset,
     player: PlayerId,
     place: ArtifactPlace,
-    steps: &[HeldStep],
 ) -> Option<TradeHeld> {
     let trade = state.trade(player).filter(|trade| trade.acts() == player)?;
     let hero = trade.own(player);
-    let copy = if steps.is_empty() {
-        state.artifact_off(rules, hero, place)?
-    } else {
-        let (heroes, _) = in_hand(state, rules, player, (hero, place), hero, steps)?;
-        state.with_heroes(heroes)
-    };
+    let copy = state.artifact_off(rules, hero, place)?;
     copy.hero(hero).map(|details| TradeHeld {
         hero,
         details: details.clone(),

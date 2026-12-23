@@ -178,14 +178,13 @@ fn what_a_trade_s_players_hold_is_said_and_told_afresh_after_a_command_and_a_re_
     let (hero, details) = (view.heroes.iter())
         .find_map(|h| Some((h.id, h.details.clone()?)))
         .unwrap();
-    let place = ArtifactPlace::Backpack { index: 0 };
-    let place = Some((place, &[][..]));
-    let said = |online: &Online| online.host().holds.borrow().is_some();
+    let place = Some(ArtifactPlace::Backpack { index: 0 });
+    let said = |online: &Online| online.host().holds.get();
     online.host().hold(place).unwrap();
     online.host().hold(place).unwrap();
-    assert!(said(&online));
+    assert_eq!(said(&online), place);
     assert_eq!(online.play(RED, GameCommand::EndTurn {}).unwrap(), None);
-    assert!(!said(&online));
+    assert_eq!(said(&online), None);
     online.host().hold(place).unwrap();
     let held = TradeHeld {
         hero,
@@ -203,10 +202,10 @@ fn what_a_trade_s_players_hold_is_said_and_told_afresh_after_a_command_and_a_re_
     host.cut(host.seats()[0]);
     until(&mut online, |o, _| o.down());
     online.host().hold(None).unwrap();
-    assert!(said(&online));
+    assert_eq!(said(&online), place);
     host.faults(|f| f.deaf = false);
     until(&mut online, |_, news| back(news));
-    assert_eq!((said(&online), online.host().other_holds()), (false, None));
+    assert_eq!((said(&online), online.host().other_holds()), (None, None));
 }
 
 #[test]

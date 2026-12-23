@@ -401,14 +401,14 @@ pub(crate) trait Session {
     fn trade(&self) -> Option<Traded> {
         None
     }
-    /// The viewer's exchange screen in a trade holds the artifact at the place given of its hero on
-    /// the cursor, after the steps, or nothing (E24 M6 T9, design-m6 §6.61, §6.68): told to the trade's other player alone,
+    /// The viewer's exchange screen in a trade holds the artifact at `place` of its hero on the
+    /// cursor, or nothing (E24 M6 T9, design-m6 §6.61): told to the trade's other player alone,
     /// whose [`Traded::held`] it is. The screen says it at each pass; nobody is told in any other
     /// game.
     ///
     /// # Errors
     /// The session's (the connection dropped).
-    fn hold(&mut self, _held: Option<(ArtifactPlace, &[HeldStep])>) -> Result<(), String> {
+    fn hold(&mut self, _place: Option<ArtifactPlace>) -> Result<(), String> {
         Ok(())
     }
     /// Whether an ally's hero met the viewer's on another player's turn and its meeting is not

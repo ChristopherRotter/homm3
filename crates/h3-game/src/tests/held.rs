@@ -188,7 +188,7 @@ fn a_trade_s_other_player_sees_the_acting_one_s_hero_without_what_it_holds() {
     let (ring, bag) = (worn(2), carried(0));
     // Red acts: its hero without the artifact, its facts as red reads them itself.
     for place in [ring, bag] {
-        let seen = trade_held(&state, &rules, RED, place, &[]).unwrap();
+        let seen = trade_held(&state, &rules, RED, place).unwrap();
         let own = held_artifact(&state, &rules, RED, (RED_HERO, place), RED_HERO, &[]).unwrap();
         assert_eq!((seen.hero, &seen.details), (RED_HERO, &own.details[0].1));
         let now = hero_facts_of(&state, &rules, RED_HERO);
@@ -196,37 +196,26 @@ fn a_trade_s_other_player_sees_the_acting_one_s_hero_without_what_it_holds() {
         assert_eq!(seen.facts, without.map(|(_, facts)| facts).or(now));
     }
     // Nothing there; blue, who waits; then red, the action passed.
-    assert_eq!(trade_held(&state, &rules, RED, worn(1), &[]), None);
+    assert_eq!(trade_held(&state, &rules, RED, worn(1)), None);
     let blues = carried(0);
     assert!(!state.hero(SECOND).unwrap().backpack.is_empty());
-    assert_eq!(trade_held(&state, &rules, BLUE, blues, &[]), None);
+    assert_eq!(trade_held(&state, &rules, BLUE, blues), None);
     trades::pass(&mut state, &rules, RED);
-    let seen = trade_held(&state, &rules, BLUE, blues, &[]).unwrap();
+    let seen = trade_held(&state, &rules, BLUE, blues).unwrap();
     assert_eq!(seen.hero, SECOND);
     assert_eq!(
         seen.details.backpack,
         state.hero(SECOND).unwrap().backpack[1..]
     );
-    assert_eq!(trade_held(&state, &rules, RED, ring, &[]), None);
-    // The band put on the ring's position, the ring in hand: the hero so, as the original's record of
-    // it; nothing for steps that leave nothing in hand or name the other's hero.
-    let on = drop_on(SECOND, worn(2));
-    let seen = trade_held(&state, &rules, BLUE, blues, &[on]).unwrap();
-    let mut now = state.hero(SECOND).unwrap().clone();
-    now.worn[2] = Some(now.backpack.remove(0));
-    assert_eq!(seen.details, now);
-    for last in [drop_on(SECOND, worn(3)), drop_on(RED_HERO, worn(2))] {
-        let seen = trade_held(&state, &rules, BLUE, blues, &[on, last]);
-        assert_eq!(seen, None, "{last:?}");
-    }
+    assert_eq!(trade_held(&state, &rules, RED, ring), None);
     trades::pass(&mut state, &rules, BLUE);
     assert_eq!(state.state_hash(), hash);
     // No trade: the same two heroes met on one machine.
     let mut alone = game(&rules);
-    assert_eq!(trade_held(&alone, &rules, RED, ring, &[]), None);
+    assert_eq!(trade_held(&alone, &rules, RED, ring), None);
     alone = GameState::new(&rules, &setup_of(&rules, true), 1).unwrap();
     meet(&mut alone, &rules);
-    assert_eq!(trade_held(&alone, &rules, RED, ring, &[]), None);
+    assert_eq!(trade_held(&alone, &rules, RED, ring), None);
 }
 
 // covers: GAM-SPL-002, GAM-HER-004

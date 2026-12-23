@@ -19,8 +19,8 @@ use crate::session::game::{CommandBounds, GameEntry, GameOptions, GameSession, S
 use crate::session::{ConnId, Outbound};
 use crate::wire::game::{
     AdventureCommand, Answer, ArmyCommand, ArmyRef, ArmyReject, ArmySlot, ArtifactAt,
-    ArtifactPlace, GameCommand, GameEvent, GameReject, HeldStep, HeroChange, Manage, ManageReject,
-    Pos, Trade,
+    ArtifactPlace, GameCommand, GameEvent, GameReject, HeroChange, Manage, ManageReject, Pos,
+    Trade,
 };
 use crate::wire::{ClientMessage, ServerMessage};
 
@@ -46,7 +46,7 @@ const fn archers(slot: u8, count: u32) -> ArmyStack {
     stack(slot, 2, count)
 }
 
-/// The duel's two on one team, blue's hero, a sword worn, two artifacts in its backpack and three Pikemen and two
+/// The duel's two on one team, blue's hero, two artifacts in its backpack and three Pikemen and two
 /// Archers in its army, beside red's, of seven Archers, at `by`, and a computer's far hero, so that
 /// the game goes on.
 fn allies(setup: &GameSetup, by: (i32, i32)) -> GameSetup {
@@ -61,11 +61,10 @@ fn allies(setup: &GameSetup, by: (i32, i32)) -> GameSetup {
         human: false,
         ..setup.players[0]
     });
-    let [sword, axe, other] =
-        [8, 7, 37].map(|artifact| ArtifactInstance::from(Handle::from_raw(artifact)));
+    let carried = [7, 37].map(|artifact| ArtifactInstance::from(Handle::from_raw(artifact)));
     setup.heroes[1].details.artifacts = Some(HeroArtifactsSetup {
-        worn: wearing(duel().0.core(), &[sword]),
-        backpack: vec![axe, other],
+        worn: wearing(duel().0.core(), &[]),
+        backpack: carried.to_vec(),
     });
     setup.heroes[0].army = HeroArmy::Custom(vec![archers(0, 7)]);
     setup.heroes[1].army = HeroArmy::Custom(vec![pikemen(0, 3), archers(1, 2)]);
@@ -383,14 +382,10 @@ fn a_seat_out_of_its_turn_gives_a_bounded_number_of_commands_in_a_trade() {
 const fn holds(index: u16) -> ClientMessage {
     ClientMessage::TradeHeld {
         place: Some(ArtifactPlace::Backpack { index }),
-        steps: Vec::new(),
     }
 }
 
-const NOTHING: ClientMessage = ClientMessage::TradeHeld {
-    place: None,
-    steps: Vec::new(),
-};
+const NOTHING: ClientMessage = ClientMessage::TradeHeld { place: None };
 
 /// `conn` sends `message`: the host's step, what is held told after its frames.
 fn stepped(s: &mut GameSession<'_>, conn: ConnId, message: ClientMessage) -> Vec<Outbound> {
@@ -447,28 +442,6 @@ fn what_the_acting_seat_holds_is_told_the_other_alone_and_changes_nothing() {
     let out = stepped(&mut s, BLUE, holds(2));
     assert_eq!((held(&out, RED), out.len()), (vec![None], 1));
     assert_eq!(stepped(&mut s, BLUE, NOTHING), []);
-    // The first put on the sword's position, the sword in hand (v167): the hero so; back into the
-    // backpack nothing is.
-    let blue = s.state().hero(HeroId::new(1)).unwrap();
-    let at = blue.worn.iter().position(Option::is_some).unwrap();
-    let position = u16::try_from(at).unwrap();
-    let at = |place| HeldStep::Drop {
-        to: ArtifactAt { hero: 1, place },
-    };
-    let on = at(ArtifactPlace::Worn { position });
-    let after = |steps: &[HeldStep]| ClientMessage::TradeHeld {
-        place: Some(ArtifactPlace::Backpack { index: 0 }),
-        steps: steps.to_vec(),
-    };
-    let out = stepped(&mut s, BLUE, after(&[on]));
-    let [ServerMessage::TradeHeld { held: Some(told) }] = &to(&out, RED)[..] else {
-        panic!("{out:?}");
-    };
-    let worn = told.details.worn[usize::from(position)].as_ref();
-    let worn = worn.map(|artifact| u32::from(artifact.artifact));
-    assert_eq!((worn, told.details.backpack.len()), (Some(7), 1));
-    let end = at(ArtifactPlace::Backpack { index: 1 });
-    assert_eq!(held(&stepped(&mut s, BLUE, after(&[on, end])), RED), [None]);
     // Red waits: its hero's is nobody's to hear.
     assert_eq!(stepped(&mut s, RED, holds(0)), []);
     assert_eq!((s.state().state_hash(), records(&s)), before);
