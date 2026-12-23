@@ -221,17 +221,6 @@ wanted before.
   `seats.toml` holds a seat of it, while the paused words say "join it again to go on". Only `shell --window --online`
   does. Proposed: such a row open to its seat's holder, Join taking the seat by the kept token.
 
-- 2026-12-22 (E24 M8 T7e, the kit's find; **for you, after M8**): `MCL-STUB-55`: a click on a
-  wandering monster's own tile from farther than one tile shows no path and walks nowhere (the
-  cursor and the hint are right), a click beside it walks and fights. Not of M8: the engine's reach
-  ends on the guarded tiles since E08 T20a2b (ADV-MON-006). The original's search steps from a
-  guarded tile onto its guard's (`pathfinder_expand` 0x4B2401), so its arrows run to the monster.
-  Proposed: the view adds the last step from the reach's guarded tiles and the walk's command leaves
-  it out (`MoveHero` refuses a step after a guard's); the engine unchanged. A player meets it in
-  every game. The test: `play.rs`, `a_monster_s_own_tile_is_reached_from_beside_it_alone`.
-  **Checked in the history: an older gap**, the engine's reach ending there since 61068f1d3
-  (2026-10-15), play's paths that reach's since E24 M5 T4a (2026-11-26), neither changed by M8;
-  E24-design §5.52 speaks of the attack cursor there alone (by the monster's class), not of a path.
 - 2026-12-22 (`map-client-sub1`, E24 M6 T8, `map-client/e24-m6-closure`; **for this lane, M8 T9**): the
   review's **R4-4 is closed** by M6's closure (what is open as the viewer's own time runs out:
   `dialogs::Attended`, design-m6 §6.50, §6.56; played, `turn-ends.window.txt`): your HANDOFF can drop it.

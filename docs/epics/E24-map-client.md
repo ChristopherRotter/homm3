@@ -405,15 +405,11 @@ original ("Faithful to the original", `docs/08-work-process.md`).
   - *Walking and paths*
     - **A click or a key stops a walk** after the current step (MCL-Q87 (b); lifts `MCL-STUB-24`). Large: needs the
       server to stream `Walk` (the engine's half is built, F5).
-    - *(The next line's points and the path past today's reach are in work ahead of time by the lane with M8, 2026-12-23: the
-      user met both again.)*
-    - **Each step lifts its fog and takes its points** (MCL-Q39 (a)). Medium, with Q87: the points are told since
-      F5, the reveal per step needs the server.
-    - **The Swan Pond's bar empties once its box closed** (MCL-Q92 (a)). Small, with Q39.
-    - **A path past today's reach**, later days in red, kept for the next days and through a save (MCL-Q88 (a)).
-      Medium, the client's alone: the engine answers `GameQuery::Route` (F4); the save's place is the client lane's.
-    - **The cursor's days to a far tile, its swords over a defended town or garrison, a visited bank's guards in its
-      hint** (MCL-Q37 (a)). Medium: the days from `Route`, the other two need the engine.
+    - *Done ahead of time, 2026-12-23 (the user met them in M8's hand test; design-m8 §8.62): each step lifts its fog and
+      takes its points (MCL-Q39 (a)), the Swan Pond's bar (MCL-Q92 (a)), a path past today's reach (MCL-Q88 (a)), the
+      cursor's days (MCL-Q37 (a)'s first part), the way to a monster's own tile (`MCL-STUB-55`).*
+    - **The cursor's swords over a defended town or garrison, a visited bank's guards in its hint** (MCL-Q37 (a)'s rest).
+      Both need the engine.
   - *The fog and other players' moves*
     - **An enemy hero steps out of the fog and back into it** (MCL-Q44 (a)). Medium, needs the engine; amends
       ADR-0016 point 6 (its text in a `shared/` pull request).
@@ -878,6 +874,5 @@ Q147, Q152, Q167, Q168, Q171, Q172 and Q177 on 2026-12-22 (`QUESTIONS-ANSWERED.m
 
 *Older than M8*
 
-44. **[LOOK] A click on a wandering monster's own tile** from farther than one tile shows no path and walks
-    nowhere; a click beside it walks and fights (since E08; `MCL-STUB-55`). A player meets it in every
-    game. *Recommended:* the view adds the last step (the inbox), right after M8.
+44. **A click on a wandering monster's own tile** from farther than one tile showed no path (since E08): done
+    2026-12-23 (design-m8 §8.62).

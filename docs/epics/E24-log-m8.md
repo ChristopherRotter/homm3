@@ -2393,8 +2393,8 @@ Kit 4 (3c15fc09a: T10's state, protocol v163) on the user's Windows PC, the whol
   its end (MCL-Q39 (a), "The last task"); (6) no path for later days (MCL-Q88 (a), the same); (7) a stopped game goes on
   from New Game's list as soon as one player is back, the other's seat the computer's after five minutes, which one can
   use; wanted as the original's: Load Game, Multiplayer, TCP/IP, a save hosted, a lobby for all, one start.
-- **In work** (17:20): (1) to (4) `map-client/e24-m8-look2-client`; (5) and (6), taken out of "The last task" ahead of
-  time, `-look2-walk`; (7) read and designed first, `-look2-load`.
+- **Then:** (1) to (4) and (5), (6) (taken out of "The last task" ahead of time) the same evening, below; (7) read and
+  designed (§8.63), answered by the user at 18:52 (MCL-Q198 (a), Q199 (a): both the original's), its own pull request.
 
 ### M8, the walker of the other's turn back on its tile (the hand kit `m6b`, 2026-12-23)
 
