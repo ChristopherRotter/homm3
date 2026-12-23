@@ -9,64 +9,51 @@ lane HANDOFF's (three sessions).
 
 ## Current state
 
-- **E24 M7** (the town screen: the epic's M7 section and "The parallel plan"): **every task is
-  done** (each in `docs/epics/E24-log-m7.md`, the design `E24-design-m7.md` §7): T1 to T7, T8's
-  reviewers and checkpoint, T6e whole (T6e3 the market, §7.73 to §7.77; T6e4 the Castle Gate,
-  §7.78 to §7.81), the leftovers (§7.82 to §7.84), R6 (§7.85, §7.86). **Left: T9** (the review list's
-  known differences built as the original's, the user, 2026-12-22: the QUEUE) and **the user's hand
-  test of the kit `m7c`**, then M7's closure. No building's
-  window of the town screen is a notice any more.
+- **E24 M7** (the town screen: the epic's M7 section): **every task is done**, T9 (the review list's
+  known differences made the original's, the user, 2026-12-22) but for its item 13; each in
+  `docs/epics/E24-log-m7.md`, the design `E24-design-m7.md` §7 (T9: §7.89 to §7.102). **Next: the
+  user's hand test of the kit `m7c`** (built before T9, at 497665a96) and its fixes; item 13 (a
+  computer's style in the Thieves' Guild) once E31's #1809 merged; the split dialog's typed digits;
+  then M7's closure (`QUEUE.md`). No building's window of the town screen is a notice any more.
 - **Sounds** (the user, 2026-12-16): every client task names its sounds and sets its rows in
   `docs/exe/sounds.toml` (`docs/08-work-process.md`, "Sounds"); the town's rows are this
   sub-lane's (`owner = "map-client-sub2 (E24 M7)"`).
-- **Beside it:** the lane (M8) and `map-client-sub1` (M6). The dialogs both screens show are
-  M6's (both T0s): hosted here once merged (T6), a notice meanwhile.
+- **Beside it:** the lane (M8) and `map-client-sub1` (M6), whose shared dialogs are hosted here.
 - **Ids:** MCL-Q300 to Q399, MCL-STUB-200 to -299, MCL-QUIRK-200 to -299, in this sub-lane's
-  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q327**, **MCL-STUB-216**
-  (Q316 to Q319, Q322 to Q324, STUB-210, -211, -213, -214 unused); protocol **v159** (MCL-Q315).
-  **Open:** MCL-Q301, MCL-Q325 (an ally's hero's visit boxes in
-  a hot seat; as built unless the user misses them). Answered by the user 2026-12-22 and built:
-  MCL-Q314 (b), Q315 (a) (§7.88), Q320 (b), Q321 (a), Q326 (a); to build: Q38, Q310 (T9). Open stub: `MCL-STUB-212` (the
-  sent hero's path).
+  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q336**, **MCL-STUB-222**
+  (numbers skipped below them stay unused). Protocol **v162** (TWN-VEW-009); M6's #1808 and E31's
+  #1809 say v162 too: whoever merges later takes the next number.
+- **Open questions**, each built as recommended meanwhile but Q301 and Q331: MCL-Q301 (the Mana
+  Vortex's first second with the fifth guild: the original's slip drawn, the start at 10 recommended),
+  Q330 (an ally's garrison hero's screen at a visit changes nothing), Q331 (its Quest Log: nothing
+  built), Q334 (a new game without a hero: the
+  player's own first town), Q335 (the Upgrade's price on another's turn: the viewer's treasury).
+- **Open stubs:** `MCL-STUB-212` (a sent hero's old arrows left on the map), `-216` (a town taken later
+  last in the list: the town lane asked), `-219` (an ally's hero's boxes at a town event's build),
+  `-220` (Q331), `-221` (Q330).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** `map-client/e24-m7-merchants`'s (MCL-Q315 (a), protocol v159,
-  `cross-lane`): watch it until it merges. #1781, #1782, #1791 and #1793 merged 2026-12-22.
-- **M6's dialogs' sequences** (since T6d2): `town-frames --only <id>` of `hero-screen`,
-  `hero-right`, `castle-upgrade` (about four minutes each under Wine), `dungeon-levels` (two) and
-  since T6d3 `castle-morale` (MCL-Q312's); all five in `drawn` since T6d3 (the replay takes the
-  kept armies, experience and level-up offers into its engine game: `town_frames/heroes.rs`,
-  `levels.rs`, §7.52, §7.53).
-  Since T6e1 `shipyard-build` (with `every` over the ship's show), `shipyard-poor`, `university`
-  and `university-none` (`town-frames --only <id>`, in `drawn`); play's `town-shipyard` and
-  `town-university` (`h3play.py run`). Since T6e2 `tavern-hire` and `tavern-visitor`
-  (`town-frames --only <id>`, the situation's `tavern = true`: the engine's offers and rumour
-  written into the original from `h3-map-view tavern <situation> --offers`; `setup.sh` with
-  `H3_VIDEOS` naming `tavern-videos.vid`: the TRAPS), in `drawn`; play's `town-tavern`.
-- **The town events' sequences** (since T6c2): `h3map.py frames --only <id> --no-check` of
-  `seat-town-event`, `-many`, `-start` and `turn-town-visit` (about eight minutes each under Wine,
-  `turn-town-visit` three; nothing compiling beside: the TRAPS), then `frames --reuse --only <id>`
-  after each change of the viewer (seconds); all four in `drawn` since T6c3b.
-- **The hall's sequences** (since T4c2): `town-frames hall-<id>` asks the engine for the hall's
-  facts and the build (the runbook's "The town screen's sequences"); seconds each, no Wine.
-- **The town-only windows' sequences** (since T6a2): `town-frames --only <id>` of `smith-*`,
-  `transformer*` and `describe-*` (about two minutes each under Wine); ours since T6a3 by
-  `drawn_town_sequences` (seconds each, no Wine); the Transformer's with play's facts since T6a4
-  (`played_town_sequences`; the Blacksmith's visitor's random army is no engine's).
-- **The hall in play** (since T4d1): `map/games/town-build.window.txt` on `castle-hall`'s map
-  (`h3play.py run`, the release build; the runbook's "A game by hand in play"), about a minute;
-  since T4d2 `town-fort.window.txt` (the same map) and `town-ally.window.txt` (`ally-play`); since
-  T5d1 `town-windows.window.txt` (`castle-mixed`) and `town-book.window.txt` (`castle-book`); since
-  T5d2 the hires': `town-hire` and `town-fort-hire` (`castle-mixed`), `town-horde`
-  (`castle-horde`), `town-portal` (`dungeon-portal`); since T6a4 `town-smith` (`castle-smith`) and
-  `town-transformer` (`necropolis-transformer`); `h3play.py`'s `rclick` for the right button; since
-  T6b4 `town-thieves` (`den-four`: the Den's window), `rdown` and `rup` to hold the right button;
-  since T6c4 `town-events` (`castle-events`, `h3play.py run --humans 0`: a single game) and
-  `town-events-seat` (the same map, a hot seat): the turn start's boxes; since T6d4 `town-dialogs`
-  (`castle-upgrade`: the bars' dialogs) and `town-levels` (`levels-play`, a play situation: an
-  entry's and an opening's level-ups); since T7c2 `town-build-visit` (`build-visit-play`: a
-  build's visit, both heroes' boxes and level-ups); `town-game` (`game-play`, to day 9 since
-  T7c3, about 25 minutes).
+- **Open pull requests:** T9's, this branch's (`map-client/e24-m7-t9`, `cross-lane`: town, server), and
+  **#1807** (shared: `docs/06-security.md`'s lines for an ally's hero): watch both until they merge.
+- **T9's sequences** (all in `drawn`): `hold-list`, `-hall`, `-split`, `-smith`, `-transformer`,
+  `-fort` (a held button on, off, on); `build-keys`, `transformer-right`, `rampart-luck`,
+  `list-arrow-switch`, `tavern-hire-visit`; `ally-hero`, `ally-garrison`,
+  `ally-book`, `garrison-hero-screen`. Play games: `town-allies`, `town-ally-garrison`
+  (`h3play.py run --humans 0,1`, `PLAY_LIMIT=600`); `town-university` on `conflux-play`.
+- **The town screen's sequences** (the runbook's "The town screen's sequences"): the original's by
+  `h3map.py town-frames --only <id>` (two to four minutes each under Wine), ours by
+  `drawn_town_sequences` and, with play's facts, `played_town_sequences` (seconds each, no Wine).
+  With a wrinkle: `hall-<id>` ask the engine for the hall's facts and the build; `tavern-*` need the
+  situation's `tavern = true` and `setup.sh` with `H3_VIDEOS` naming `tavern-videos.vid` (the TRAPS);
+  the replay takes the kept armies, experience and level-up offers of `hero-screen`, `hero-right`,
+  `castle-upgrade`, `dungeon-levels`, `castle-morale` into its engine game (§7.52, §7.53).
+- **The town events' sequences:** `h3map.py frames --only <id> --no-check` of `seat-town-event`,
+  `-many`, `-start` and `turn-town-visit` (three to eight minutes each under Wine, nothing compiling
+  beside: the TRAPS), then `frames --reuse --only <id>` after each change of the viewer (seconds).
+- **Play's town games** (`clients/map/games/town-*.window.txt`, `h3play.py run` on the release build;
+  each names its situation at its head; the runbook's "A game by hand in play"): about a minute each,
+  the whole `town-game` (`game-play`, to day 9) about 25; `rclick`, `rdown` and `rup` for the right
+  button; `town-events` with `--humans 0` (a single game).
 - **The Thieves' Guild's stills** (since T6b2): `h3map.py thieves [--only <id>]`
   (`map/town/thieves.toml`, about 20 s a still under Wine; the Den's and the Tavern's ways in);
   ours since T6b3: `h3-map-view thieves kept/thieves-<id>.toml`, `drawn --only thieves-<id>`
@@ -78,37 +65,28 @@ lane HANDOFF's (three sessions).
 - **The hall's stills** (since T4c1): `h3-map-view hall kept/hall-<id>.toml` (the debug build
   with `--install`, the release one by `drawn`), `h3map.py drawn --only hall-<id>`; ours'
   digests in `town/kept/drawn.txt` as `hall-<id>`. Seconds a still, no Wine.
-- **The harness:** play's town games (`map/games/town-*.window.txt`, `h3play.py run` with a
-  situation's map; since T3b2b `town-heroes` on `castle-pair`): the release build, `xdotool` and
-  `x11-utils`, no Wine. `h3map.py town` records the town screen's stills (the runbook's "The town
-  screen's stills"; about 25 s a still under Wine here), `h3map.py town-frames` its sequences
-  ("The town screen's sequences"; about 125 ms a millisecond, the ten about 50 minutes a round:
-  one `--only` per run from a loop). Needs `clients/capture/setup.sh`, `cargo build --release -p
-  h3-map-client` and a ballast for the game's disk check (the lane's TRAPS). Ours: `h3-map-view
-  town-frames <id>` and `h3map.py drawn` (since T2c1; `drawn_town_sequences` alone from Python
-  for the town's sequences without the map's sets); play's facts against them: `town-frames <id>
-  --engine`, `h3map.played_town_sequences` (since T3a2; seconds, no Wine).
+- **The harness:** a recording needs `clients/capture/setup.sh` and a ballast for the game's disk
+  check (the lane's TRAPS), play and ours `cargo build --release -p h3-map-client`, play `xdotool`
+  and `x11-utils`. `h3map.py town` records the town screen's stills (the runbook's "The town screen's
+  stills"; about 25 s a still), a sequence costs about 125 ms a millisecond: one `--only` a run.
 - **Original data:** staged in the session's sandbox at T0 (the LODs, executables, sounds,
   videos, maps, the MP3s); a new sandbox stages them again (`docs/08-work-process.md`, "Cloud
   sandbox").
 
 ## Recent sessions
 
-- **2026-12-22, M7's rest in parallel** (the user: "in parallel with subagents, Opus 5.6 everywhere,
-  you only coordinate"). Four workers in worktrees of one sandbox (T6e3, T6e4, the leftovers, R6),
-  a read-only reviewer of T6e1 and T6e2, an integrator, the kit's builder. The user's answers: R6
-  with the first day's facts, `cross-lane`; the Castle Gate included. Two CPUs: the builds in two
-  slots, the recordings alone, the play games one at a time (display `:77`), by three small
-  wrappers (the branch `map-client/e24-m7-run-notes`, not for merging: briefs, notes, wrappers).
-  The account's weekly limit stopped the workers once; they resumed from their transcripts. A slip
-  at the start: `git status`/`log`/`branch` in the user's repo folder (no lock left).
+- **2026-12-22 to 23, M7's rest and T9 in parallel** (the user: "in parallel with subagents, Opus 5.6
+  everywhere, you only coordinate"; then the audit's known differences built like the original). T6e3,
+  T6e4, the leftovers and R6 (four workers, a reviewer, an integrator; #1793), MCL-Q315 (a) (#1797),
+  the kit `m7c`. Then T9: four workers in worktrees (the press; an ally's hero, `cross-lane`; the
+  comparisons; the volumes), one integrator, this docs branch. Fifteen new recordings, each twice, ours
+  exact; the audit's item 9 found half wrong by its first recording (an ally's visitor's portrait
+  opens nothing); the presses acting at the release and a switch's dropped input found beside the
+  list. Two CPUs: builds in two slots, recordings alone, one play game at a time, by three wrappers
+  (the branch `map-client/e24-m7-run-notes`, not for merging: briefs, notes, wrappers). The VM and the
+  weekly limit stopped the workers; they resumed from their notes. Gates: the integrator's on the
+  merged tree, in T9's pull request.
 
-- **2026-12-21 (night) to 22, M7 T6e2 and `MCL-STUB-208`** on `map-client/e24-m7-t6e2` (the
-  originals and `tavern-videos.vid` staged at the start; #1741 found merged; the setup's full
-  baseline passed). The user took T6e2 whole with `MCL-STUB-208`; one worker (about 4 h, resumed
-  once after the server and the VM stopped) recorded, drew and played the town's Tavern
-  (`tavern-hire`, `tavern-visitor` exact; `town-tavern` exact) and laid the University out
-  read-only on another player's turn; the lead re-ran M6's map Tavern (`tavern.window.txt` and the
-  thirteen recordings' digests the same) and built MCL-Q313's answer (c). Gates: `check.sh` whole
-  (coverage 100 %), the scoped verify `--with-original-data`, `exe.py sounds --check`. A slip at
-  the start: `git log`/`status` ran in the user's repo folder (no lock left: checked at once).
+- **2026-12-21 (night) to 22, M7 T6e2 and `MCL-STUB-208`** on `map-client/e24-m7-t6e2`, taken whole by
+  the user: one worker recorded, drew and played the town's Tavern and laid the University out
+  read-only on another player's turn; the lead re-ran M6's map Tavern and built MCL-Q313 (c).
