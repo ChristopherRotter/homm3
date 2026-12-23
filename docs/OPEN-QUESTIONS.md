@@ -502,22 +502,6 @@ while the names joined are fewer than their count less two, then ", & " for the 
 joint alone ", & ". **Recommended (b)** (a text's slip, no rule). Built (a) meanwhile
 (`h3_map_view::ending::Words::team`).
 
-#### MCL-Q185 — The menus' music in the network lobby (E24 M8, the second hand test; a reading)
-
-The user (2026-12-22): "I'm also rather sure it shouldn't keep playing in the lobby". Read: the
-original's menus ask for `MainMenu` at the main menu (0x4FB6F2), New Game's and Load Game's menus
-(0x4D5922) and the campaigns' dialogs alone; nothing in the Multiplayer dialog, the scenario screen
-(single, host or guest alike) or the loading screen asks for, stops or fades music. All 19 calls of
-`play_music`, the 15 functions that call `music_track_play` and the three callers of
-`music_fade_out` were looked at (the fades: the hot seat's cover, a network game's "your turn"
-window, a campaign's briefing). So the main menu's track plays on through the lobby and the loading
-screen until the map asks for its terrain's. What was wrong here was the window without the focus: the menus'
-music played on behind the other window (fixed, design-m8 §8.53; the original fades it out).
-Options: (a) as the original's: the track plays on in the lobby, silent while another window is in
-front; (b) the client fades it out as the network scenario screen opens, back at the menus.
-**Recommended (a)**: it is what the original does by this reading, and with the focus held the two
-windows of one PC no longer sound at once. Built (a). Blocks nothing.
-
 #### MCL-Q186 — A network game's "your turn" box (E24 M8, the second hand test; a reading)
 
 Each time another player's turn has ended and the viewer's comes, the original's network game brings
@@ -646,36 +630,7 @@ the players' rules, Blue's hero has its gains either way. Blocks nothing.
 
 ### RMG lane (`RMG-Q<n>`)
 
-#### RMG-Q6 — E30 increment 2's checkpoint, increment 3's cut
-
-Increment 2 is built (`docs/epics/E30-log.md`, T2a to T2e). Costs in % over the census's two-player cases, lower
-is better, the original 15.2.
-
-1. **The search beyond ADR-0032's point 4.** The point names a search on an estimate alone; the engine's ends
-   with a descent judged by the map step 2 really draws. (a) Keep it and add a sentence to the point; (b) take
-   it out: 8.4 for 6.5 at the same instructions, one module less. **Recommended (a);** in until answered.
-2. **One try a map** by default, the setting kept (point 3 stays): at the same instructions one is as good as two
-   and better than four. (a) One, as set now; (b) four as first planned. **Recommended (a).**
-3. **The budget** holds per size, not per map: single maps take up to 4.2 times the original's instructions,
-   where it floods a map ours keeps as land. (a) As it is; (b) per map: no search left on L with two levels, 0.7
-   to 2.2 points lost on others. **Recommended (a).**
-4. **The sea with normal water** (decision 13: 20 % on every map). Of the original's maps 54 % have next to none,
-   40 % over 30 %. Of 55 maps each, those that look unlike the original's (it: 1) and those without a sea (it: 29):
-   (a) the rule as built: 8 and 9; (b) the zones' size at most 0.7: 2 and 19; (c) each map draws whether it has a
-   sea (chance 60 %, then a target of 45 %), dry ones kept dry by their sizes: 5 and 30, the original's mix and nearly
-   its rim. (a) and (b) keep a rim of water one cell wide along the map's edge unless step 2 is changed for
-   objective maps (five lines). **Recommended (c),** if about half of the maps may have no sea.
-5. **Increment 3's cut.** (a) The borders' repair, then the search's next step: in the lab 6.1 → 3.8 → 3.3 %, the
-   maps with a teleport 22 → 23 → 14 %, for 2 to 2.5 % more instructions to step 6; (b) the repair alone; (c)
-   none, on to phase 2. (a) and (b) let objective maps differ in step 2, which ADR-0032 keeps as the original's: a
-   sentence there. **Recommended (a).** With it: a river the original's step cannot finish (about 2 in 3 500
-   maps) is left out on objective maps, not the map refused; the room for gates between levels a preset's value,
-   on; a small weight for equal starts once the repair is in.
-6. **Phase 1's closing thresholds** (the epic, increment 3): **recommended** a census cost of at most 4 %, every
-   template and every weighted objective better than the original's over all, the budget as in 3.
-
-Increment 4's own questions (the look's measure as a gate, the seven balance measures and their weights) are in
-the records on `e30/look` and `e30/balance` and are asked at its refinement. **Blocked:** increment 3.
+(no open questions)
 
 ### Town lane (`TWN-Q<n>`)
 

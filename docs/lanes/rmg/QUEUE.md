@@ -4,21 +4,14 @@ Pre-refined tasks of the rmg lane, in order, then the inbox of discovered work. 
 
 ## Tasks
 
-E30 (the custom map generator): **increment 2** is built (T2a to T2e; `docs/epics/E30-log.md`), its checkpoint
-open (RMG-Q6). After the answers, with their options as the scope:
+E30 (the custom map generator): increments 1 to 3 are closed; the rest by decisions 18 to 24 of
+`docs/epics/E30-custom-map-generator.md`, in this order:
 
-- **E30 T3a — The borders' repair.** Port from `e30/borders` (`docs/epics/E30-log-borders.md` there, "For the
-  port"): the zones' sizes with the sea's target, the islands' coasts, the rivers' rule, the gates' ground. In the
-  lab 6.1 → 3.8 % on the engine's search. Acceptance: the census under increment 2's on every objective it
-  aims at, the original's digests unchanged, the budget. Depends on: RMG-Q6 (it changes step 2 for objective
-  maps). Status: `blocked` (the user).
-- **E30 T3b — The search's next step.** Port from `e30/optimisers` (`docs/epics/E30-log-optimisers.md` there,
-  "For the port"): the starts by `embed`, two levels drawn one at a time, the soft misses. In the lab 3.8 →
-  3.3 % on top of T3a, nearly all of it on two levels. Depends on: T3a, RMG-Q6. Status: `blocked` (the user).
-- **E30 T3c — The sea's rule** as answered (`docs/epics/E30-log.md`, T2a's "Open"). Depends on: RMG-Q6. Status:
-  `blocked` (the user).
-- **E30 increment 4** (the measures): `e30/look` and `e30/balance` hold both, their questions in their records;
-  `e30/balance` needs `arch.toml` in a `shared/` pull request. Status: `blocked` (the user).
+- **E30 T4e — increment 4 out:** its review's findings mended (the look's table for `strict-fixed`, a player without a town, a cap
+  on the whole run), the bench baselines, the pull request, the checkpoint. Status: in progress (`e30/inc4`).
+- **E30 increment 6 — the fairest of several maps** (`e30/fairest`). Status: in progress.
+- **E30 increment 5 — the obstacles** (`e30/thicket`). Depends on: increment 6 for its last part. Status: in progress.
+- **E30 increment 7 — simulated games.** Depends on: E31 and E10's game end. Status: `blocked`.
 
 ## Inbox
 

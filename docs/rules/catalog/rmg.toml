@@ -553,6 +553,48 @@ numeric  = "integer"
   confidence = "medium"
 
 [[rule]]
+id       = "RMG-ZON-015"
+title    = "Objective maps: the zones' sizes repaired"
+context  = "rmg"
+status   = "implemented"
+summary  = "On the objective generator's maps alone, after step 2 and per level. Whole first: every piece (cells beside each other) of a zone but its largest goes to the region it has its longest border with, as does every pocket of no zone that holds none of the underground's points (RMG-ZON-010); a template zone without a cell takes the nearest pocket before that. Then the template's zones are brought to their targets, the shares of the level's zones' land by the squares of their base sizes (a base below 1 as 1), rounded so that they sum to it; on level 0 with normal water that land is what the sea's target (RMG-AIM-012) leaves of the level, all of it at a target of 0, but at least half of what the zones have. The cells to move are the least-squares flow over the common borders of which one side is a template zone's; a border gives its cells in layers from the line it has, in the order of 16 times the layer + a noise (0 to 80 over a lattice of 5 cells, 0 to 16 per cell, from a seed of the try's own) - 2 times the taker's cells around, so its jags stay. A cell stays where its zone would fall apart around it, where it is a gate's ground (RMG-ZON-017), or where it would take a border below what a connection step 6 makes a way for needs: 6 cell sides between two template zones, 12 with a water zone, or what there was of it. Up to 4 rounds until every region is within a hundredth of its target; the whole is done twice, the second time after RMG-ZON-017. With islands level 0 is only made whole: step 3 draws the islands from step 2's polygons, and with the zones moved their coasts would no longer face each other as shipyards need. Nothing is drawn from the original's stream; the probe of the search does not repair its maps."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 decision 16 (RMG-Q6) and T3a: docs/epics/E30-custom-map-generator.md; the research docs/epics/E30-log-borders.md, the port docs/epics/E30-log-repair.md"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-ZON-016"
+title    = "Objective maps: the islands' land repaired"
+context  = "rmg"
+status   = "implemented"
+summary  = "On the objective generator's maps with islands, after step 3's coasts (RMG-TER-002) and before the painting: every piece of a template zone's land but its largest is water again; then, in two passes, each such island takes from the sea or gives back to it, in RMG-ZON-015's order of layers, until its land is the zone's share, by the squares of the base sizes, of what the sea's target leaves of level 0 (at least half of what the islands have). A cell becomes land of its own zone alone, and only with every cell within 2 of it in the same zone or off the map, so the repair makes no two islands touch; where step 3 drew their coasts nearer to each other, or together, they stay so. No island is cut in two. The land bit alone changes, not the zones; water zones keep theirs."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 decision 16 (RMG-Q6) and T3a: docs/epics/E30-custom-map-generator.md; the research docs/epics/E30-log-borders.md, the port docs/epics/E30-log-repair.md"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-ZON-017"
+title    = "Objective maps: the ground for the gates"
+context  = "rmg"
+status   = "implemented"
+summary  = "On the objective generator's maps of two levels, between RMG-ZON-015's two passes: per connection of the template between zones a and b on different levels, in its order, the two are given the room for a gate, so many cells (the setting gate_room, 0 to 400; 0: none is made) of a's one above b's. Where they share fewer, both take the ground between them: the cells by their steps to a on its level + to b on its own, the least sum first and a whole sum at a time, none of another gate's ground. Refused, nothing changed: a least sum above 8; the room not found within a sum of 16; a taker in more than one piece; another zone losing its last cell, or cut so that the pieces but its largest are more than an eighth of that one or hold another gate's ground (others go to their neighbours); a border below its need. Of the ground they share then the cells nearest to its middle, as many as asked for, stay theirs."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 decision 16 (RMG-Q6) and T3a: docs/epics/E30-custom-map-generator.md; the research docs/epics/E30-log-borders.md, the port docs/epics/E30-log-repair.md"
+  confidence = "high"
+
+[[rule]]
 id       = "RMG-TER-001"
 title    = "Step 3's boxes and centroids"
 context  = "rmg"
@@ -2245,6 +2287,20 @@ numeric  = "integer"
   confidence = "high"
 
 [[rule]]
+id       = "RMG-RDR-015"
+title    = "Objective maps: a river that cannot be finished is left out"
+context  = "rmg"
+status   = "implemented"
+summary  = "On the objective generator's maps a Water Wheel's course that ends the original's run (RiverFault, RMG-RDR-007 to -009) is left out and the step goes on: one whose start is off the map, whose flood ran dry beside a cell with the course's bit it never entered or with its last point off the map, or whose delta's water is off the map. That is known before anything of the course is painted, so nothing of it is on the map; its flood's draws are made. The original's run still ends there: an objective map's zones may lie as its own never do, and a wheel without a river is worth less than a map."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 decision 16 (RMG-Q6) and T3a: docs/epics/E30-custom-map-generator.md; the research docs/epics/E30-log-borders.md, the port docs/epics/E30-log-repair.md"
+  confidence = "high"
+
+[[rule]]
 id       = "RMG-WRT-004"
 title    = "The writer: the teams' draw"
 context  = "rmg"
@@ -2601,11 +2657,25 @@ id       = "RMG-AIM-012"
 title    = "Layout: the sea"
 context  = "rmg"
 status   = "implemented"
-summary  = "Unit: ten-thousandths, 10 000 with water (normal or islands), nothing to measure without. The error 1 - min / max of level 0's water against its target: its cells of water, a zone's own (an island's shallows), a water zone's or no zone's alike, over a target share of the level's cells, 20 % with normal water and 50 % with islands unless the settings say otherwise (the means of the original's maps). The sea is so held to a size as a zone is (RMG-AIM-006): half the target and twice it are as wrong, no sea at all is the worst."
+summary  = "Unit: ten-thousandths, 10 000 with water (normal or islands), nothing to measure without. The error 1 - min / max of level 0's water against its target: its cells of water, a zone's own (an island's shallows), a water zone's or no zone's alike, over a target share of the level's cells. The sea is so held to a size as a zone is (RMG-AIM-006): half the target and twice it are as wrong, no sea at all is the worst. Against the target 0, a map meant dry, the error is min(1, share / 20 %) instead: 0 without a sea, rising evenly. The original's maps are measured against their means, 20 % with normal water and 50 % with islands. An objective map's target is its configuration's (the default preset's: 45 % and 50 %), but one with normal water first draws, once for all its tries, whether it is meant to have a sea: by a chance (60 %; at 100 % nothing is drawn and every map is) and where it has room for one, its zones' discs, which cover the map in the proportions of their bases, at least four fifths of these; else it is meant dry, and its zones' sizes on level 0 keep it so."
 quirks   = []
 numeric  = "integer"
 
   [[rule.source]]
   kind       = "design"
-  ref        = "E30 decision 13 (RMG-Q5) and T2a: docs/epics/E30-custom-map-generator.md; the log's T2a (docs/epics/E30-log.md)"
+  ref        = "E30 decisions 13 (RMG-Q5) and 15 (RMG-Q6), T2a and T3c: docs/epics/E30-custom-map-generator.md; the logs of T2a (docs/epics/E30-log.md) and T3c (docs/epics/E30-log-kinds.md)"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-AIM-013"
+title    = "Layout: equal starts"
+context  = "rmg"
+status   = "implemented"
+summary  = "How differently the players are served, over their start zones: the human and computer starts whose position has a colour (RMG-TPL-008). Two spreads, each 1 - min / max between those zones in ten-thousandths, and the unit is 10 000 a spread: of their land for their demand, the square of the base size (RMG-AIM-006), so that a template's larger start may stay larger; and of their ways, each zone's mean of the straight ways from its land's centroid to those of the template zones it is connected with, each once, in cells on the plan whatever the levels. A zone without land has no centroid: no way leads to it, and one without any way does not count for the ways. A spread needs two zones to compare; nothing to measure with fewer than two players."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 decision 16 (RMG-Q6) and T3b: docs/epics/E30-custom-map-generator.md; the record docs/epics/E30-log-search.md"
   confidence = "high"

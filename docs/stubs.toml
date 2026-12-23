@@ -411,11 +411,25 @@ epic   = "E16"
 # reason = "A right press on the adventure screen shows the popups of monsters and heroes alone (E24 M6 T9, design-m6 section 6.58). Missing of the original's: every other tile's text (`object_popup_text` 0x4137C0, an unexplored tile's too), a town's popup (`town_popup` 0x4167A0 at the level the wire's town view tells) and a garrison's (`garrison_popup` 0x416F80); the hero list's and the town list's rows' quick views and the panels' items' help texts (the user's hand test of kit m7b, the lane's inbox, 2026-12-21). The press, the held box, its place and the wire's facts are there. Built by the adventure screen's next task (the lane HANDOFF's `Next`: right presses)"
 # epic   = "E24"
 
+# MCL-STUB-148, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-148` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-148"
+# where  = "clients/crates/h3-map-client/src/gain_play.rs::Gains::pose"
+# reason = "Gains whose completed combination asks nothing in play, or asks one question where the original asks more (E24 M6 T6h, design-m6 section 6.48, not recorded; registered at T9): a new game's artifact bonus that completes one (0x4C03AC, the question before the map shows; the engine gives it at the start), two combinations completed by one gift (the first alone is asked), the eighth and further artifacts of one reward (each asked after its own box), and a visit of a record's with two. The hero keeps the parts and the hero screen's right press assembles them. Lifted by the client alone: the questions of a gain as a queue, and the start's gains asked before the first turn's boxes"
+# epic   = "E24"
+
+# MCL-STUB-149, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-149` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-149"
+# where  = "clients/crates/h3-map-client/src/meeting_play.rs::laid"
+# reason = "In a network game's meeting the artifact on the acting player's cursor still shows at its place on the other player's screen (E24 M6 T9, design-m6 section 6.61), where the original shows it gone: its machine sends both whole records after every press (`swap_network_sync` 0x5AFBF0), the pick-up's among them. Ours tells the server nothing before the drop, so that a held artifact is never lost or doubled (the user, 2026-12-22). Lifted by a word of the acting seat to the other alone, which changes no state (the picked-up place, or none; the server lane's wire, GAM-TEM-005), the other's screen then laid out without it"
+# epic   = "E24"
+
 # MCL-STUB-151, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-151` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-151"
 # where  = "clients/crates/h3-map-client/src/leaving/view.rs::pass"
-# reason = "A box another machine's message brings (a gift of resources, 1074; a player out of the game, 1018) opens at once in the original, over the dialog or the town screen that runs, whose loop reads the network on (E24 M6 T9, design-m6 section 6.60; design-m8 section 8.25); ours is told by the map's pass, so it waits for a hosted window's close. Lifted by a box of the host's own over a hosted window (dialogs::host, the town screen's pass)"
+# reason = "A box another machine's message brings (a gift of resources, 1074; a player out of the game, 1018) opens at once in the original, over the dialog or the town screen that runs, whose loop reads the network on (E24 M6 T9, design-m6 section 6.60; design-m8 section 8.25); ours is told by the map's pass, so it waits for a hosted window's close. Lifted by a box of the host's own over a hosted window (dialogs::host, the town screen's pass). With it the resource bar: the original adds a gift's amount once its box has closed, ours shows it at once (section 6.60)"
 # epic   = "E24"
 
 # MCL-STUB-152, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-152` is in the code.

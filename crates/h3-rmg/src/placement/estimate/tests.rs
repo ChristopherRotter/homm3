@@ -1,6 +1,7 @@
 use super::*;
 use crate::objective::LayoutObjective::{
-    Apart, Levels, NoZone, Pieces, Sea, Shipyards, Size, Spread, Teleports, Unmade, WorstSize,
+    Apart, Levels, NoZone, Pieces, Sea, Shipyards, Size, Spread, Starts, Teleports, Unmade,
+    WorstSize,
 };
 use crate::objective::SEA_TARGETS;
 
@@ -8,7 +9,9 @@ const NOTHING: Objectives = Objectives {
     template: None,
     weights: [0; AIMS],
     bounds: [None; AIMS],
+    sea_chance: 10_000,
     sea: SEA_TARGETS,
+    gate_room: 0,
     work: 0,
     tries: 1,
 };
@@ -41,6 +44,7 @@ const LAYOUT: Estimate = Estimate {
     levels: Some(0),
     no_zone: ONE / 16,
     sea: Some(ONE * 3 / 4),
+    starts: Some(ONE / 32),
     risk: ONE / 2,
 };
 
@@ -57,6 +61,7 @@ fn the_cost_is_the_weighted_mean() {
     };
     assert_eq!(cost(&[]), 0);
     assert_eq!(cost(&[(Size, 7)]), ONE * 3 / 8);
+    assert_eq!(cost(&[(Starts, 1)]), ONE / 32);
     assert_eq!(cost(&[(WorstSize, 1), (Levels, 1)]), ONE / 2);
     assert_eq!(
         cost(&[(LayoutObjective::Ungated, 5), (Spread, 1), (Pieces, 9)]),
@@ -117,4 +122,16 @@ fn a_ratio_drops_the_lowest_bits() {
     assert_eq!(ratio(i64::MAX, i64::MAX), ONE);
     assert_eq!(ratio(0, 5), 0);
     assert_eq!([error(0, 0), error(0, 3), error(6, 3)], [0, ONE, ONE / 2]);
+}
+
+// covers: RMG-AIM-012
+/// The sea against its target, or, meant dry, its part of a fifth of the level.
+#[test]
+fn the_seas_error_is_the_measures() {
+    assert_eq!(sea(ONE / 4, 5_000), ONE / 2);
+    assert_eq!(sea(ONE, 5_000), ONE / 2);
+    assert_eq!(sea(0, 1), ONE);
+    let dry = [0, ONE / 20, ONE / 5 - 1, ONE / 5 + 1, ONE].map(|water| sea(water, 0));
+    assert_eq!((dry[0], dry[3], dry[4]), (0, ONE, ONE));
+    assert!((dry[1] - ONE / 4).abs() < 10 && ONE - 10 < dry[2] && dry[2] < ONE);
 }

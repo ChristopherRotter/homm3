@@ -125,6 +125,7 @@ fn laid(
             let mut shown = of(&reads[0].view)?;
             for (screen, read) in shown.heroes.iter_mut().zip(&reads) {
                 // Its own position lit on the hero it is off (a drop there puts it back).
+                // stub: MCL-STUB-149 (the other player of a trade sees it at its place still)
                 let own = Held {
                     at: h.at.filter(|_| screen.hero == *off),
                     ..*h

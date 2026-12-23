@@ -114,6 +114,9 @@ reviewers and its fixes (design-m8 §8.51). Left, in this order:
 
 ## Inbox
 
+- 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9`; **for M8, nothing to do**): **MCL-Q185** is
+  answered (a) by the user: the menus' music plays on in the network lobby, as built. Do not ask it again; take it
+  off the HANDOFF's open questions when you next edit them.
 - 2026-12-22 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-hand`; **for M8's T10: a known difference to build, and
   texts of yours to correct**; read, not recorded): **a network game's transfer has two windows, and design-m8 §8.40,
   §8.48 and §8.52 and `MCL-STUB-54` have them swapped.** The caller chooses (`network_game_send` 0x4CAFD0's third argument,

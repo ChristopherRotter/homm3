@@ -83,22 +83,9 @@ pub(crate) struct LayoutInput<'a> {
     /// `quirk.rmg.terrain_towns_count` (RMG-QUIRK-12): the second town type drawn among all four
     /// entries of the terrain's row.
     pub all_four: bool,
-}
-
-/// What a layout of the lab's is made from (feature `lab`, [`Trace::lay_out`]).
-#[cfg(feature = "lab")]
-#[derive(Debug, Clone, Copy)]
-pub struct LabInput<'a> {
-    /// The kept template's zones, by zone generator.
-    pub zones: &'a [Zone],
-    /// Its connections.
-    pub connections: &'a [KeptConnection],
-    /// The map's side.
-    pub side: i32,
-    /// Its levels.
-    pub levels: i32,
-    /// Its water.
-    pub water: Water,
+    /// Step 2's, for the lab's probe.
+    #[cfg(feature = "lab")]
+    pub partition: crate::partition::PartitionInput<'a>,
 }
 
 /// `trunc(sqrt(n))` as `crt_sqrt` and `crt_ftol` give it for an `i32`: the integer square root
@@ -445,7 +432,7 @@ fn zone_generator<T: Trace>(
 }
 
 /// The zones' terrains and second town types, drawn once every zone stands (step 1's end).
-fn terrains<T: Trace>(
+pub(crate) fn terrains<T: Trace>(
     stream: &mut Stream<'_, T>,
     input: &LayoutInput<'_>,
     gens: &mut [ZoneGenerator],
@@ -572,16 +559,19 @@ pub(crate) fn lay_out<T: Trace>(
         };
     }
     #[cfg(feature = "lab")]
-    stream.lab().lay_out(
-        LabInput {
-            zones: input.zones,
-            connections: input.connections,
-            side: input.side,
-            levels: input.levels,
-            water: input.water,
-        },
-        &mut layout.gens,
-    );
+    {
+        let (own, unplaced) = (input, layout.gens.clone());
+        let mut probe = crate::LabProbe::new(own, own.partition, &unplaced, stream.rand);
+        let input = crate::LabInput {
+            zones: own.zones,
+            connections: own.connections,
+            positions: own.positions,
+            side: own.side,
+            levels: own.levels,
+            water: own.water,
+        };
+        (stream.lab()).lay_out(input, &mut layout.gens, &mut probe);
+    }
     terrains(stream, input, &mut layout.gens);
     Ok(layout.gens)
 }

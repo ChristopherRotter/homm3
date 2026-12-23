@@ -4,16 +4,19 @@
 //!
 //! Any of these options turns it on. `--preset` takes a pack's preset
 //! (`<packs-dir>/<id>/rmg-presets.toml`) and the others override its values. Without one, a weight
-//! not given is 0, nothing is bounded, the sea's targets are the original's means, and `--work` and
-//! `--tries` are needed: nothing else says how long the search may take.
+//! not given is 0, nothing is bounded, every map is meant to have the original's mean sea, gates get
+//! no room, and `--work` and `--tries` are needed: nothing else says how long the search may take.
 //!
 //! - `--template`: a template's name, its words with one space between; `name#k`, the k-th of that
 //!   name from 1 (two are both named 6LM10); or its index in the part's table, `41` or `#41`.
 //! - `--weight name=n,…` and `--bound name=n|none,…`: per objective ([`LayoutObjective`]), each as
 //!   often as wanted, a later value over an earlier one.
-//! - `--sea n` or `--sea normal,islands`: the sea's targets, with one value both.
+//! - `--sea [chance:]n` or `--sea [chance:]normal,islands`: the sea's targets, with one value both;
+//!   the chance that a map with normal water is meant to have it, else to be dry. Without a chance
+//!   every map is meant to have it, whatever the preset says.
+//! - `--gate-room n`: the cells two connected zones on two levels get one above the other for a gate.
 //!
-//! Bounds and targets are in ten-thousandths, as in the presets' file; the report is in per cent.
+//! Bounds, targets and the chance are in ten-thousandths, as in the presets' file; the report is in per cent.
 
 use std::fmt::Write as _;
 
@@ -25,9 +28,19 @@ use h3_rmg::{
 use super::{Args, GenerateOptions, pack_texts};
 
 /// The options that ask for the objective generator.
-pub(super) const OPTIONS: [&str; 7] = [
-    "preset", "template", "weight", "bound", "sea", "work", "tries",
+pub(super) const OPTIONS: [&str; 8] = [
+    "preset",
+    "template",
+    "weight",
+    "bound",
+    "sea",
+    "gate-room",
+    "work",
+    "tries",
 ];
+
+/// The chance of a sea on every map.
+const SURE: u16 = 10_000;
 
 /// What the options ask of the objective generator, before the packs are read.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -37,7 +50,9 @@ pub struct ObjectiveOptions {
     /// By the objective's place in [`LayoutObjective::ALL`], in the order given.
     weights: Vec<(usize, u16)>,
     bounds: Vec<(usize, Option<u16>)>,
-    sea: Option<[u16; 2]>,
+    /// The chance of a sea and its targets.
+    sea: Option<(u16, [u16; 2])>,
+    gate_room: Option<u16>,
     work: Option<u64>,
     tries: Option<u8>,
 }
@@ -58,6 +73,10 @@ impl ObjectiveOptions {
                 _ => v.parse().ok().map(Some),
             })?,
             sea: args.get("sea").map(sea).transpose()?,
+            gate_room: args
+                .get("gate-room")
+                .map(|_| args.number("gate-room", 0))
+                .transpose()?,
             work: number("work")?,
             tries: args
                 .get("tries")
@@ -93,7 +112,9 @@ impl ObjectiveOptions {
                 template: None,
                 weights: [0; AIMS],
                 bounds: [None; AIMS],
+                sea_chance: SURE,
                 sea: SEA_TARGETS,
+                gate_room: 0,
                 work: self.work.ok_or("--work is needed without --preset")?,
                 tries: self.tries.ok_or("--tries is needed without --preset")?,
             },
@@ -107,7 +128,8 @@ impl ObjectiveOptions {
         for &(k, bound) in &self.bounds {
             out.bounds[k] = bound;
         }
-        out.sea = self.sea.unwrap_or(out.sea);
+        (out.sea_chance, out.sea) = self.sea.unwrap_or((out.sea_chance, out.sea));
+        out.gate_room = self.gate_room.unwrap_or(out.gate_room);
         out.work = self.work.unwrap_or(out.work);
         out.tries = self.tries.unwrap_or(out.tries);
         Ok(out)
@@ -137,14 +159,19 @@ fn by_objective<T>(
         .collect()
 }
 
-/// `--sea`'s targets: one for both kinds of water, or normal water's and islands'.
-fn sea(value: &str) -> Result<[u16; 2], String> {
-    let targets: Option<Vec<u16>> = value.split(',').map(|v| v.parse().ok()).collect();
-    match targets.as_deref() {
-        Some(&[both]) => Ok([both; 2]),
-        Some(&[normal, islands]) => Ok([normal, islands]),
+/// `--sea`'s chance and targets: one for both kinds of water, or normal water's and islands'.
+fn sea(value: &str) -> Result<(u16, [u16; 2]), String> {
+    let (chance, targets) = match value.split_once(':') {
+        Some((chance, targets)) => (chance.parse().ok(), targets),
+        None => (Some(SURE), value),
+    };
+    let targets: Option<Vec<u16>> = targets.split(',').map(|v| v.parse().ok()).collect();
+    match (chance, targets.as_deref()) {
+        (Some(chance), Some(&[both])) => Ok((chance, [both; 2])),
+        (Some(chance), Some(&[normal, islands])) => Ok((chance, [normal, islands])),
         _ => Err(format!(
-            "--sea: `{value}` is neither a target nor `normal,islands`"
+            "--sea: `{value}` is neither a target nor `normal,islands`, with or without a `chance:` \
+             before it"
         )),
     }
 }
@@ -227,10 +254,14 @@ pub(super) fn options_line(o: &Objectives) -> String {
         let _ = write!(out, " --bound {}", list(bounds));
     }
     let [normal, islands] = o.sea;
+    out.push_str(" --sea ");
+    if o.sea_chance != SURE {
+        let _ = write!(out, "{}:", o.sea_chance);
+    }
     let _ = write!(
         out,
-        " --sea {normal},{islands} --work {} --tries {}",
-        o.work, o.tries
+        "{normal},{islands} --gate-room {} --work {} --tries {}",
+        o.gate_room, o.work, o.tries
     );
     // By its index: the only form that needs no quotes in a shell for every template.
     if let Some(index) = o.template {
@@ -241,7 +272,8 @@ pub(super) fn options_line(o: &Objectives) -> String {
 }
 
 /// The report (ADR-0032 point 9): the kept try, its cost, then each objective's score with its
-/// weight and bound. A missed bound is marked, no error: the user decides.
+/// weight and bound, the sea's with what the map was meant to have. A missed bound is marked, no
+/// error: the user decides.
 pub(super) fn report_text(o: &Objectives, report: &LayoutReport) -> String {
     let percent = |score: u32| format!("{}.{:02} %", score / 100, score % 100);
     let whole = COST_WHOLE / 100;
@@ -274,6 +306,13 @@ pub(super) fn report_text(o: &Objectives, report: &LayoutReport) -> String {
         if let Some(missed) = report.missed.iter().find(|m| m.objective == aim) {
             let above = missed.score.saturating_sub(missed.bound.into());
             let _ = write!(out, "  MISSED by {}", percent(above));
+        }
+        match report.sea.filter(|_| aim == LayoutObjective::Sea) {
+            None => {}
+            Some(0) => out.push_str("  meant dry"),
+            Some(target) => {
+                let _ = write!(out, "  meant {}", percent(target.into()));
+            }
         }
         out.push('\n');
     }

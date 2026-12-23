@@ -9,13 +9,18 @@ key = "sod:default"
 # Whole layouts, each taken through steps 2 to 6 and measured there, the best one kept. One: two at
 # the same instructions gain nothing (E30 T2e).
 tries = 1
-# Level 0's share of water in ten-thousandths, the original's means (E30 decision 13).
-sea = { normal = 2000, islands = 5000 }
+# Level 0's share of water in ten-thousandths. With normal water the original makes two kinds of
+# maps: 54 % next to dry, 38 % over 30 % water. So a map is meant to have a sea of `normal` by the
+# chance, else to be dry (E30 decision 15); with islands the original's mean (decision 13).
+sea = { chance = 6000, normal = 4500, islands = 5000 }
+# The cells two connected zones on two levels get one above the other, room for a gate; 0: as the
+# layout leaves them (E30 decision 16; what it wins and costs: docs/epics/E30-log-borders.md).
+gate_room = 60
 
 # The whole run's site pairs, on one level and on two (E30 T2e, docs/epics/E30-log.md):
-# over the maps of a size a whole run takes at most twice the original's instructions, five per cent
-# of room left (benches/rmg/budget.sh). Less where the next step won at most 0.2 points of the cost
-# (medium, and large on one level).
+# over the maps of a size a whole run takes at most twice what the original's took before step 13's
+# fill was made cheap (E30 decision 20), five per cent of room left (benches/rmg/budget.sh). Less
+# where the next step won at most 0.2 points of the cost (medium, and large on one level).
 [preset.work]
 small = [1_700_000, 3_000_000]
 medium = [6_250_000, 7_950_000]
@@ -31,3 +36,6 @@ spread = { weight = 1 }
 levels = { weight = 1 }
 no_zone = { weight = 1 }
 sea = { weight = 1 }
+# Small (decision 16): the starts' ways are half as unlike as without it, for under a tenth of a
+# point of the others' cost (E30 T3b, docs/epics/E30-log-search.md).
+starts = { weight = 1 }
