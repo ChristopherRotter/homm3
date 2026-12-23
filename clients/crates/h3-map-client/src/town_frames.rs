@@ -2321,10 +2321,14 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
             open.draw(&mut pixels)?;
         }
         // None under the University's held popup (E24 M7 T6e1: a held box hides the mouse), nor
-        // under the tavern's held hero screen or its guild's held boxes (E24 M7 T6e2).
+        // under the tavern's held hero screen or its guild's held boxes (E24 M7 T6e2), nor what a
+        // hero screen's right press holds (E24 M7 T9).
         let held = (university.as_ref()).is_some_and(|(open, _)| open.hides_cursor())
             || tavern.as_ref().is_some_and(Tavern::hides_cursor)
             || market.as_ref().is_some_and(market::Shown::hides_cursor)
+            || hero_screen
+                .as_ref()
+                .is_some_and(heroes::Screen::hides_cursor)
             || over.as_ref().is_some_and(town_play::Over::describes);
         if let Some((cursor, [cx, cy])) = kit.cursor(&screen).filter(|_| !held) {
             let [cx, cy] = at.unwrap_or([cx, cy]);

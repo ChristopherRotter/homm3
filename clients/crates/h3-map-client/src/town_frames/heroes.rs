@@ -19,7 +19,7 @@ use h3_formats::lod::LodArchive;
 use h3_game::{GameRuleset, GameSetup, HeroArmy, Viewer};
 use h3_map_view::creature::Sources;
 use h3_map_view::garrison::Bar;
-use h3_map_view::hero::{self, Kit as HeroKit, Portraits};
+use h3_map_view::hero::{self, Child, Kit as HeroKit, Portraits};
 use h3_map_view::layout::AdventureLayout;
 use h3_map_view::situation::{HeroSpec, Situation};
 use h3_map_view::tables::ViewArt;
@@ -408,6 +408,11 @@ impl Screen {
     /// What shows topmost: the screen, or what is over it ([`topmost`]).
     pub(super) const fn top(&self) -> &'static str {
         self.shown.top
+    }
+
+    /// Whether the right button holds something over it (the mouse hidden).
+    pub(super) fn hides_cursor(&self) -> bool {
+        self.open.child().is_some_and(Child::holds)
     }
 
     /// Whether a command was played in it (a move: the facts after it at its close).
