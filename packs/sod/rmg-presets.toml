@@ -56,13 +56,13 @@ large = [13_250_000, 35_000_000]
 extra_large = [52_000_000, 59_500_000]
 
 # By the same flag as the seas: with it off the original has more water, less land to fill, and is done
-# sooner. Less than above only where a size would take over twice as long (docs/epics/E30-log-kinds.md,
-# "The seas by the rules"); it costs the layouts nothing that could be measured.
+# sooner. Less than above only where a size would take over twice as long; that costs the layouts at most
+# about 0.3 points (docs/epics/E30-log-kinds.md, "The seas by the rules").
 [preset.work.partition_units_off]
-small = [1_200_000, 3_000_000]
+small = [1_200_000, 2_500_000]
 medium = [6_250_000, 7_950_000]
-large = [13_250_000, 28_000_000]
-extra_large = [52_000_000, 49_000_000]
+large = [13_250_000, 24_000_000]
+extra_large = [38_000_000, 38_000_000]
 
 [preset.objectives]
 teleports = { weight = 4 }

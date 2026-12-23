@@ -297,8 +297,9 @@ refuses some 3 % of the first attempts in both profiles):
   **Tried in the lab** (`$look attempts ... --water normal --seas fixed`): with a sea on every map, as large as
   the original's middle eight of ten there, the same 188 cases are above 1 000 at the first attempt 6 times for
   110, none fails four times for 107, 1.09 attempts for 2.73.
-- **To decide** (decision 23 was taken on `faithful`'s maps): shall the preset's seas follow the rules
-  as the table does? The numbers, by size and levels, are `FIXED_SEAS` in `examples/look/guise.rs`. Else
+- **Decided** (decision 25): the preset's seas follow the rules as the table does; built, with these numbers, in
+  `E30-log-kinds.md`, "The seas by the rules". What was asked (decision 23 was taken on `faithful`'s maps): shall
+  they? The numbers, by size and levels, were `FIXED_SEAS` in `examples/look/guise.rs`. Else
   `strict-fixed` keeps its dry maps, and they should not be held to this limit. Not changed here: it is the
   presets' format and the user's decision.
 - **Islands are the same, milder:** the original's sea there is 62 to 70 % of the surface, the preset's 50; 11 of 42
