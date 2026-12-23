@@ -5534,3 +5534,40 @@ a map's, judged by re-running); the second not without giving the secrets away.
 
 *Provisional:* names, bounds, file formats. *To look at in the kit `m8-net`* (the original by hand, four shots more):
 the load lobby of host and guest with the list and with the options shown, the missing colour's row, both maps after it.
+
+#### As built: the server's parts P1 to P3 (2026-12-23, protocol v167)
+
+`h3-protocol`: `wire/save.rs`, `session/game/saving.rs`, `setup/load.rs`; `h3-server`: `saves.rs`, `whole/saving.rs`,
+`whole/loading.rs`, `Prepared::stop` in `whole.rs`. Where it differs from the text above, or says more:
+
+- **The wire.** No `SaveSummary`: a save's facts are `MapSummary.save` (`SavedGame`), so the lobby's list, its look and
+  a client's rows need no second kind of entry. `SetupView.load` is the mode, the selection's facts come as
+  `SetupEntry` (the entry's place in the list, the server's own summary) before the state. A name has 1 to 60 characters
+  (the edit's 61 count its end). `GameSaved`'s key is always there, an automatic save's the seat's token.
+  `SetupLoad {}` has no number. New besides: `SaveFailed` (the disk), `GameStopped` (a stopped game's own token),
+  `GameReject::SaveKept` (its replay), `saves` in `[[map]]`, `MapOffer`, `HostRules` and `GameJoined`. A list's entry
+  with a save is about 2 KB, so the list mostly goes one in a message.
+- **A mark** holds its journal's length in `bytes`, no line count; "last loaded" is its file's time. Its id is
+  `<game>-<player>` for the automatic one, `<game>-<player>-<n>` for a named one.
+- **What a list shows of the towns and heroes:** a Random one stays Random. The original's shows what was drawn, but
+  its save is a file of the whole game; ours tells its seat the facts in the middle of the game, and would tell it an
+  opponent's town and hero.
+- **The replay:** a decided game's automatic saves go at its end, so its replay is published as before unless a *named*
+  save is left. A game its last human left is not decided: it makes no replay while any save of it is left.
+- **Room:** a named save beyond a bound is refused. A stopped game must be kept, so room is made of the oldest
+  automatic saves of the same address, and if that is not enough it is over, as without saves.
+- **The load** re-runs the journal once for the check and once more as the new game's own; a year's game is far under a
+  second. A computer's colour is taken over before a human's is handed over, or the last hand-over would end the game;
+  a level-up that holds the game when a colour changes hands is answered by its default first, as the engine lets
+  nobody else act then. A defender whose player is missing is fought on for by the computer, no retreat: he did not
+  leave.
+- **Nobody there:** no timer and no grace counts, and no hand-over is done, before a seat is held again. A stopped
+  game's spectators hear `Goodbye { Abandoned }`. A game under `saves = false` is ended by the hand-over of its humans
+  (GAM-END-005) and archived. The `lock` file's time is not in a backup: a restored server's games have their two
+  minutes from its start.
+- **The pause:** a whole game answers `Pause` as a battle's `ProposePause`, with nothing. `GamePauseAsked` and
+  `AlreadyAsked` stay in the wire for older records; no server sends them.
+- **What stays as it was:** a running game that still holds a seat: a seat's re-join by its token or account, the five
+  minutes' grace, the restart within two minutes.
+- **`check`** counts the saves and names the games whose saves do not load, by each journal's first line, without
+  re-running them and without a change of its exit code. **Backup** format 2 has the saves; one of format 1 restores.

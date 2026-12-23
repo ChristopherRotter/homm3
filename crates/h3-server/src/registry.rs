@@ -1246,12 +1246,11 @@ pub(crate) async fn sweep_every(
         tick.tick().await;
         lock(&shared).sweep(&shared, Instant::now());
         // The saves past their time (E24 M8, the second look): files, off the task and the lock.
-        let (saves, running) = (lock(&shared).saves(), Arc::clone(&running));
-        let files = move || {
-            saves.expire(crate::card::wall_ms());
-            fate::ran(&running);
-        };
-        let _ = tokio::task::spawn_blocking(files).await;
+        let saves = lock(&shared).saves();
+        let _ = tokio::task::spawn_blocking(move || saves.expire(crate::card::wall_ms())).await;
+        // On this task, which the server's end waits for: nothing else keeps the `lock` open. A
+        // file's time alone, not synced.
+        fate::ran(&running);
     }
 }
 

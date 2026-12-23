@@ -49,6 +49,7 @@ mod watch;
 mod whole;
 mod whole_auto;
 mod whole_computers;
+mod whole_empty;
 mod whole_end;
 mod whole_leave;
 

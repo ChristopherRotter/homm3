@@ -2391,3 +2391,21 @@ On the user's Windows 10 PC, a server and two windows; his notes and the program
 - **New:** MCL-Q198, MCL-Q199; `MCL-STUB-97` named for its builder (no code yet). MCL-Q196's (b) follows from the
   user's words. **Sounds:** none.
 - **Left:** everything to build; the original's load lobby by hand in the kit `m8-net`.
+
+### M8, the second look: the server's part of a network game's saves and loading (2026-12-23, protocol v167)
+
+- **The start:** design-m8 §8.63 (P1 to P3), the user's MCL-Q198 (a) and Q199 (a); `map-client/e24-m8-look2-load`,
+  `cross-lane` server.
+- **Built:** *Save* as a mark in the running game's journal, told its seat alone with its key; an automatic one a seat
+  at the start and at each of its turns' ends; `saves = false`; the bounds, the age, `backup`, `restore`, `check`.
+  *The lobby in load mode*: the host's own saves by their keys, the server's word of the one selected, colours by
+  arrival and the host's flags, Load seating all in one step in a game of its own; a colour nobody took the
+  computer's, a computer's taken over. *A game nobody is in* counts no time, stops after two minutes or a longer
+  absence of the server, and is its players' automatic saves then; the pause gone from whole games.
+- **Read:** nothing new. The differences from the design: §8.63, "As built".
+- **Tests:** `h3-protocol`: `game_saving`, `game_loaded` (a golden game loaded wherever it was saved), `setup_load`
+  (hostile messages); `h3-server`: `saves`, `loads`, `whole_empty`, the backup's every moment with a game kept meanwhile.
+- **New:** none (no stub, no question). **Sounds:** none.
+- **Left:** the client's parts P4 and P5 (`map-client/e24-m8-look2-load-client`), P6 together; whether a save's list
+  should show a Random town and hero as drawn, as the original's does (it stays Random: an opponent's would be told
+  in the middle of a game).

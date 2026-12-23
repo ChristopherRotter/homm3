@@ -103,7 +103,7 @@ pub(super) fn mark(config: &Config, id: &str) -> PathBuf {
 }
 
 /// The bytes of its journal the save `id` holds.
-fn bytes(config: &Config, id: &str) -> u64 {
+pub(super) fn bytes(config: &Config, id: &str) -> u64 {
     let text = fs::read_to_string(mark(config, id)).unwrap();
     toml::from_str::<saves::Mark>(&text).unwrap().bytes
 }

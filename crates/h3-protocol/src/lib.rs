@@ -776,7 +776,10 @@ pub mod wire;
 /// `SetupLoad`, `ServerMessage::SetupEntry`; `GameJoined`'s `names` and `saves`,
 /// `wire::game::HostRules::saves` and `MapOffer::saves`; the refusals `SavesOff`, `TooManySaves`,
 /// `SaveFailed`, `NoSuchSave`, `SaveUnreadable` and `GameStopped`, and
-/// `GameReject::SaveKept` (the replay of a game that may go on from a save).
+/// `GameReject::SaveKept` (the replay of a game that may go on from a save). A whole game pauses no
+/// more: `ClientMessage::Pause` is a battle's alone, `ServerMessage::GamePauseAsked` and
+/// `GameReject::AlreadyAsked` an older record's; one nobody is in stops, its spectators told
+/// `GoodbyeReason::Abandoned`.
 pub const PROTOCOL_VERSION: u32 = 167;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
