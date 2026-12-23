@@ -2355,6 +2355,7 @@ On the user's Windows 10 PC, a server and two windows; his notes and the program
 - **Tests:** `h3-game`'s `town/tests/view/team.rs`, `market/ally.rs`, `screen.rs`; `h3-towns`' `world/tests.rs`;
   `h3-map`'s `an_ally_s_town_shows_its_buildings_to_the_team_and_tells_their_changes` (random play in teams of
   two); `h3-protocol`'s `an_ally_s_town_folds_as_observe_shows_it`; `h3-map-view`'s `services/tests.rs` and
-  `town_played.rs`; `h3-map-client`'s `play/tests/afar.rs` (a hot seat's and the loopback's: on the installation).
+  `town_played.rs`; `h3-map-client`'s `play/tests/afar.rs` (a hot seat's and the loopback's: on the installation);
+  `map/games/town-afar.window.txt` in the window (50 of 50 frames exact, the headless loop's the same).
 - **Lifted:** `MCL-STUB-92`; **new:** `MCL-STUB-85`, `-86`, MCL-Q180. **Sounds:** none new.
 - **Left:** MCL-Q180 (what an ally's town serves); the ally's garrison hero (`MCL-STUB-86`, after M7's T9).

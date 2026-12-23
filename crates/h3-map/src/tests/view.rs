@@ -3620,8 +3620,7 @@ fn check_town_views(
                 portal: record.portal(),
                 guild: h3_towns::shown_slots(record.guild(), record, part),
                 aurora: h3_towns::has_aurora(record, part),
-                vortex: record.vortex()
-                    && [owner, visitor(town)].iter().any(|&of| of == Some(viewer)),
+                vortex: record.vortex() && [owner, visitor(town)].contains(&Some(viewer)),
                 pond: record.pond(),
                 // E24 M7 T4d1 (MCL-Q305): the town's boat spot.
                 water: map.town_boat_spot(town).is_some(),

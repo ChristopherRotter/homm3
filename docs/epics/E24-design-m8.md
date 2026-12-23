@@ -5186,6 +5186,8 @@ The original serves the opener in all of these but the hall, the dwellings and t
 `MCL-STUB-85`. *Left:* which hero stands in the ally's garrison (`MCL-STUB-86`: the crest over his army, told by M7's TWN-VEW-009 at a visit).
 The screen ends when the ally loses the town (`Session::tells`), as it does when the viewer's list changes.
 No message and no encoding changed, only who is told: no protocol version. No state, hash or replay moved.
+Played by hand in the window: `map/games/town-afar.window.txt` (`ally-afar-play`: Blue's Necropolis selected
+and opened from Red's hero's side of the map, each window above opened and closed; every frame exact).
 
 **Attacked while waiting** (item 5; `network_battle` 0x4ACD70, §8.49). The viewer's attacked hero is
 selected as the viewer itself selects one on another's turn (`hero_select` with its not-here flag), else its
