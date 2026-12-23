@@ -711,7 +711,7 @@ fn the_redraws_and_recounts_say_what_they_won() {
     let report = |total: u32| FinishedReport {
         redraws: vec![
             map(&[], Some(2_130)),
-            map(&[far.clone()], Some(905)),
+            map(std::slice::from_ref(&far), Some(905)),
             map(&[Refusal::NoStart { players: 1 }], None),
             map(&[], Some(1_410)),
         ],
