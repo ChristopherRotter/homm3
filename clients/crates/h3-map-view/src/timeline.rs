@@ -4185,9 +4185,10 @@ impl Loop {
     /// procedure, its boxes' loops) runs `adventure_tick` alone: no idle message
     /// ([`Loop::idle_message`]).
     fn under_dialog(&self, t: u32) -> bool {
-        self.dialog_asked.is_some()
-            // From the millisecond after its ask, as a run again's close (E24 M7 T3a2: a hero's
-            // entry asks it inside its walk's end, whose idle step at that millisecond runs).
+        // From the millisecond after its ask, as a run again's close (E24 M7 T3a2: a hero's entry
+        // asks it inside its walk's end, whose idle step at that millisecond runs; E24 M8: a
+        // button's release that asks a dialog, the redraw its hold kept).
+        self.dialog_asked.is_some_and(|at| at < t)
             || self.town_asked.is_some_and(|a| a.at < t)
             || self.hero_asked.is_some_and(|a| a.at < t)
             || self.book_asked.is_some_and(|a| a.at < t)

@@ -316,3 +316,34 @@ fn a_close_s_box_shows_over_its_redraw_and_its_ok_looks_at_the_mouse_again() {
     assert_eq!(closed.cursor.kind, CURSOR_TYPE);
     assert_eq!(closed.drawn.hint, before.drawn.hint);
 }
+
+#[test]
+fn a_dialog_asked_by_a_button_held_past_a_redraw_leaves_the_loop_a_run_again_has() {
+    // E24 M8, design-m8 §8.63: the redraw the hold kept runs at the button's release, in the
+    // millisecond that asks the dialog, live as when the loop runs again with its close known.
+    let r = rules(Bugs::Fixed);
+    for mut start in [waiting::waiting_start(), play(Some(dialogs()))] {
+        start.live = true;
+        let mut live = Replay::new(r.clone(), &start, BTreeMap::new()).unwrap();
+        if !start.turns.is_empty() {
+            live.give(1, Action::Key(Hotkey::EndTurn));
+            live.give(2, Action::KeyUp(Hotkey::EndTurn));
+        }
+        let [left, top, ..] = r.panels.area(panels::id::SYSTEM).unwrap();
+        live.give(100, Action::Press([left + 4, top + 4]));
+        live.give(900, Action::Release([left + 4, top + 4]));
+        let held = live.at(899).unwrap().drawn.frames;
+        assert!(live.at(900).unwrap().drawn.frames > held);
+        assert_eq!(live.dialog_asked(), Some(900));
+        assert_eq!(live.at(3_000).unwrap().t, 900);
+        let closing = closing(3_000, [left, top]);
+        live.close_dialog(900, Some(closing.clone()));
+        let host = start.host.as_mut().unwrap();
+        host.closed.push(900);
+        host.closes.push((900, closing));
+        let mut whole = Replay::new(r.clone(), &start, live.actions().clone()).unwrap();
+        for t in [900, 3_000, 3_500] {
+            assert_eq!(live.at(t).unwrap(), whole.at(t).unwrap(), "{t}");
+        }
+    }
+}

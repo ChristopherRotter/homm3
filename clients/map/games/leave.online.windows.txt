@@ -49,20 +49,18 @@ blue shot blue-03-options
 blue click 566 378
 blue wait 2
 blue shot blue-04-save
-blue type Waiting
+blue type 2
 blue key Return
-blue report the.save:
-blue wait 1
+blue wait 3
 blue shot blue-05-saved
 blue key Return
 red shot red-03-not-told
 red key s
 red wait 2
 red shot red-04-save
-red type Friday
+red type 3
 red key Return
-red report the.save:
-red wait 1
+red wait 3
 red shot red-05-saved
 red key Return
 red wait 1

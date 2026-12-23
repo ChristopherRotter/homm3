@@ -1,0 +1,248 @@
+# E24 M8 (design-m8 §8.63): the lines of `load.online.window.sh`'s two windows (`h3-client shell
+# --window` at the main menu) in turn: `<seat> <command>`, a command as `h3play.py do` reads it;
+# `<seat> report <regex>` waits for a line of the seat's report (the menus'; a view's come at its end).
+# Red is Ann, Blue Bob.
+#
+# What a step waits for that another's work ends is awaited by a pixel: the menu's Load Game
+# (548, 190), a box's button (396, 356; #633c21 is the first event's paper there), a question's Cancel
+# (446, 341), the map's frame (5, 5), End Turn (712, 377: bright in the seat's own turn), the date's
+# digit (774, 584: day 2's), the options' frame (638, 58).
+
+# The new game, as `begin.online.windows.txt` begins it, without its colours and choices.
+red await 548 190 ffffb5 90
+red click 643 70
+red wait 1
+red click 649 180
+red wait 1
+red type Ann
+red click 578 271
+red wait 2
+red click 578 157
+red wait 1
+red click 342 353
+red wait 4
+red click 514 91
+red wait 2
+red click 220 135
+red wait 1
+blue await 548 190 ffffb5 90
+blue click 643 70
+blue wait 1
+blue click 649 180
+blue wait 1
+blue type Bob
+blue click 578 271
+blue wait 3
+blue click 300 178
+blue wait 1
+blue click 578 214
+blue wait 4
+red click 497 561
+red await 5 5 ad9252 90
+blue await 5 5 ad9252 90
+red await 396 356 633c21 30
+red key Return
+red await 396 356 f7df84 30
+red key Return
+red wait 2
+# Ann saves by the key S at her turn: the name over NEWGAME, the box, and play goes on.
+red key s
+red wait 2
+red key BackSpace
+red key BackSpace
+red key BackSpace
+red key BackSpace
+red key BackSpace
+red key BackSpace
+red key BackSpace
+red type Friday
+red wait 1
+red shot red-01-save
+red key Return
+red wait 3
+red shot red-02-saved
+red key Return
+# Bob by his system options while Ann plays; Ann reads nothing of it.
+blue click 727 308
+blue await 638 58 f7df7b 30
+blue click 566 378
+blue wait 2
+blue type 2
+blue key Return
+blue wait 3
+blue shot blue-01-saved
+blue key Return
+red wait 1
+red shot red-03-plays-on
+red key e
+red await 446 341 ffefb5 30
+red key Return
+blue await 396 356 633c21 90
+blue key Return
+blue await 396 356 f7df84 30
+blue key Return
+blue await 712 377 c6beb5 30
+blue key e
+blue await 446 341 ffefb5 30
+blue key Return
+red await 774 584 ffffff 90
+red wait 3
+red shot red-04-day2
+# Both leave: nobody is in the game, which stops a second later.
+red quit
+blue quit
+red report ^main-menu
+blue report ^main-menu
+red await 548 190 ffffb5 60
+blue await 548 190 ffffb5 60
+red wait 3
+
+# Load Game, Multiplayer (Ann's name kept), TCP/IP, Host: her saves of this server, Friday chosen.
+red click 645 192
+red wait 1
+red click 649 180
+red wait 1
+red click 578 271
+red wait 2
+red shot red-05-no-running-game
+red click 578 157
+red wait 1
+red click 342 353
+red wait 4
+red click 220 160
+red wait 1
+red shot red-06-friday
+blue click 645 192
+blue wait 1
+blue click 649 180
+blue wait 1
+blue click 578 271
+blue wait 3
+blue shot blue-02-list
+blue click 300 178
+blue wait 1
+blue click 578 214
+blue wait 4
+blue shot blue-03-guest
+# The options: Ann gives her red to Bob and takes it back (Bob's flag, then hers).
+red click 514 519
+red wait 2
+red shot red-07-options
+red click 35 155
+red wait 2
+red shot red-08-colours-changed
+blue shot blue-04-colours-changed
+red click 35 205
+red wait 2
+red shot red-09-colours-back
+blue type ready
+blue key Return
+blue wait 1
+# Load: both at once; day 1 again, as Friday was saved; no event a second time.
+red click 497 561
+red await 5 5 ad9252 90
+blue await 5 5 ad9252 90
+red await 712 377 c6beb5 60
+red wait 3
+red shot red-10-friday
+blue shot blue-05-friday
+red key e
+red await 446 341 ffefb5 30
+red key Return
+blue await 396 356 633c21 90
+blue key Return
+blue await 396 356 f7df84 30
+blue key Return
+blue await 712 377 c6beb5 30
+blue key e
+blue await 446 341 ffefb5 30
+blue key Return
+red await 774 584 ffffff 90
+red wait 3
+red shot red-11-day2-again
+red quit
+blue quit
+red report ^main-menu
+blue report ^main-menu
+red await 548 190 ffffb5 60
+blue await 548 190 ffffb5 60
+red wait 3
+
+# Friday once more; Bob comes by New Game's list and is in a load all the same.
+red click 645 192
+red wait 1
+red click 649 180
+red wait 1
+red click 578 271
+red wait 2
+red click 578 157
+red wait 1
+red click 342 353
+red wait 4
+red click 220 160
+red wait 1
+blue click 643 70
+blue wait 1
+blue click 649 180
+blue wait 1
+blue click 578 271
+blue wait 3
+blue click 300 178
+blue wait 1
+blue click 578 214
+blue wait 4
+blue shot blue-06-guest-by-new-game
+red click 497 561
+red await 5 5 ad9252 90
+blue await 5 5 ad9252 90
+red await 712 377 c6beb5 60
+red wait 3
+red shot red-12-friday-twice
+# Bob's window leaves while Ann plays on: his game is open under Load Game, closed under New Game.
+blue quit
+blue report ^main-menu
+blue await 548 190 ffffb5 60
+blue click 643 70
+blue wait 1
+blue click 649 180
+blue wait 1
+blue click 578 271
+blue wait 3
+blue click 300 178
+blue wait 1
+blue shot blue-07-closed-under-new-game
+blue key Escape
+blue wait 1
+blue key Escape
+blue wait 1
+blue click 645 192
+blue wait 1
+blue click 649 180
+blue wait 1
+blue click 578 271
+blue wait 3
+blue click 300 178
+blue wait 1
+blue shot blue-08-open-under-load-game
+blue click 578 214
+blue await 5 5 ad9252 90
+red key e
+red await 446 341 ffefb5 30
+red key Return
+blue await 396 356 633c21 90
+blue shot blue-09-his-turn
+blue key Return
+blue await 396 356 f7df84 30
+blue key Return
+blue wait 1
+red quit
+blue quit
+red report ^main-menu
+blue report ^main-menu
+red await 548 190 ffffb5 60
+blue await 548 190 ffffb5 60
+red click 643 520
+blue click 643 520
+red wait 1
+red key Return
+blue key Return

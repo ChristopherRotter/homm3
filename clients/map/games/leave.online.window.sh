@@ -36,7 +36,7 @@ seats_ended red blue
 
 seats_checked purple 1
 for seat in red blue; do count "$work/$seat.txt" " ms: the save: " 1; done
-[ -f "$work/red/games/Friday.GM3" ] && [ -f "$work/blue/games/Waiting.GM3" ] || fail "a save's file is missing"
+[ -f "$work/red/games/NEWGAME3.GM3" ] && [ -f "$work/blue/games/NEWGAME2.GM3" ] || fail "a save's file is missing"
 # (Told at Red's second join too, where Blue's came after it.)
 expect "$work/red.txt" "player 1's seat is away: [0-9]+ ms of its grace left\$"
 expect "$work/red.txt" "player 1's seat is back\$"
