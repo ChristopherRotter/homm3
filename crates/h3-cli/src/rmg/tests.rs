@@ -871,6 +871,12 @@ fn bad_objective_arguments_are_refused_with_a_message() {
         ),
         (
             "--sea",
+            "1,x",
+            "--sea: `1,x` is neither a target nor normal water's and islands' with a comma \
+             between, each with or without a `chance:` and a `least-` before it",
+        ),
+        (
+            "--sea",
             "10001:1",
             "the generation: settings: the chance of a sea 10001: 0 to 10000 ten-thousandths",
         ),
