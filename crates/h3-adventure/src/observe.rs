@@ -29,9 +29,11 @@ use h3_content::{
     SpellId, TerrainId,
 };
 use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
+use h3_heroes::HeroDetails;
 
 use crate::command::{AdventureEvent, AdventureEventKind, Sink, Viewers};
 use crate::fog::Sight;
+use crate::movement::details_of;
 use crate::ruleset::{AdventureRuleset, ObjectKind, ObjectTypeId, RiverId, RoadId};
 use crate::setup::{Patrol, Pos, TileMask};
 use crate::state::{
@@ -548,6 +550,25 @@ impl AdventureState {
             },
             seen_by: newly,
         });
+    }
+
+    /// Tells `newly`, if they hold a player, that the hero `hero` of the map came into their
+    /// sight where it stands, with its type from the game's store of details `heroes`
+    /// (ADV-FOG-004): the defender of a jump's battle ([`crate::BattleStart::newly`]), which the
+    /// game tells before a battle decided at its start names it (GAM-BAT-018).
+    // rule: ADV-FOG-004
+    pub fn tell_seen<S: Sink>(
+        &self,
+        heroes: &[alloc::sync::Arc<HeroDetails>],
+        hero: HeroId,
+        newly: Viewers,
+        sink: &mut S,
+    ) {
+        let index = self.heroes().partition_point(|h| h.id < hero);
+        if let Some(seen) = self.heroes().get(index).filter(|_| !newly.is_empty()) {
+            let hero_type = details_of(heroes, hero).map(|details| details.hero_type);
+            self.tell_sighted((index, hero_type), (seen.pos, true), newly, sink);
+        }
     }
 
     /// Its owner's view of `hero` beyond what every viewer sees (ADV-FOG-006): its army, points,

@@ -2,7 +2,8 @@
 //! `E12-design.md` §56, §68): Red's flyer and the computer Blue's, each beside a monster on its
 //! way, for a flight stopped there (`FlyTo`, ADV-MOV-016). Written by [`crate::writer`];
 //! the golden replay `moves-flight-s1` plays it (`crates/h3-cli/tests/adventure_replays.rs`), its
-//! Blue turn the one the original's computer player gives here. The tests check that the
+//! Blue turn the one the original's computer player gives here where its hero drew a high fight
+//! factor (CPU-SIM-014; with a low one it goes round the Gnolls). The tests check that the
 //! committed file reads to the map written here and imports as written, and play Blue's turn. They
 //! rewrite the file when `H3_WRITE_FIXTURES` is set (a change invalidates the replays that name
 //! the map by content hash, ADV-Q2). §68's patrolling hero has a map of its own
@@ -41,7 +42,8 @@ const SHOULDERS: usize = 1;
 const HEROES: [((u8, u8), u8, u8); 2] = [((3, 4), 0, 6), ((28, 20), 1, 9)];
 /// The Gnolls' tiles and counts: each guards the row its flyer goes along. Blue's are few enough
 /// for its Adela to beat: the computer's search makes a tile a stop where a guard it could beat
-/// stands, and only flies over one that a stronger guard holds (`entrance_guarded`).
+/// stands, and only flies over one that a stronger guard holds (`entrance_guarded`). What the
+/// fight costs it, by its fight factor (CPU-SIM-014), decides between the corridor and the way round.
 const GNOLLS_AT: [((u8, u8), u16); 2] = [((7, 5), 200), ((24, 21), 10)];
 /// The rock (corners), which no flight crosses: a wall down column 14 between the two players'
 /// halves, and the walls that make Adela's way a corridor along row 20 past the Gnolls in the
@@ -138,7 +140,7 @@ fn committed() -> RawMap {
     committed
 }
 
-// covers: ADV-MOV-016, CPU-WLK-003
+// covers: ADV-MOV-016, CPU-WLK-003, CPU-SIM-014
 #[test]
 fn both_flyers_stop_beside_the_gnolls_on_their_way_and_fly_on() {
     let rules = &*FAITHFUL;
@@ -186,25 +188,31 @@ fn both_flyers_stop_beside_the_gnolls_on_their_way_and_fly_on() {
         );
     }
     assert!(guarded(&state, row[2]) && !guarded(&state, row[6]));
-    // Blue's whole turn by the computer player: nothing refused and no battle; it stops beside
-    // its Gnolls by flights alone, goes on, and takes the chest.
-    let mut memory = Memory::default();
-    let mut stream = Rng::for_stream(1, StreamId::AGENT);
-    let mut stops = 0;
-    while let Some(command) = choose(&state, rules, blue, &mut memory, &mut stream) {
-        println!("{command:?}");
-        let actor = Actor::Player(blue);
-        apply(&mut state, rules, actor, command.clone(), &mut NoopSink).unwrap();
-        assert!(state.battle(blue).is_none());
-        if let GameCommand::Adventure(AdventureCommand::FlyTo { hero, path, stop }) = command {
-            let tile = path[usize::try_from(stop).unwrap()];
-            assert_eq!((hero, stands(&state, hero)), (HeroId::new(1), Some(tile)));
-            assert!(guarded(&state, tile));
-            stops += 1;
+    // Blue's whole turn by the computer player: nothing refused and no battle, and it takes the
+    // chest. Adela fights at 0.48 to 0.80 (a Cleric's 0.80 times her two draws, CPU-SIM-014). The
+    // policy's stream 6 draws her 100 and 102 (0.78): the Gnolls cost her less than the way round,
+    // so she stops beside them by flights alone, on each of their three tiles, and goes on. Stream
+    // 1's lower one makes them dearer: she goes round by the row north of the wall, past no guard.
+    let played = |seed| {
+        let mut state = state.clone();
+        let mut memory = Memory::default();
+        let mut stream = Rng::for_stream(seed, StreamId::AGENT);
+        let mut stops = 0;
+        while let Some(command) = choose(&state, rules, blue, &mut memory, &mut stream) {
+            let actor = Actor::Player(blue);
+            apply(&mut state, rules, actor, command.clone(), &mut NoopSink).unwrap();
+            assert!(state.battle(blue).is_none());
+            if let GameCommand::Adventure(AdventureCommand::FlyTo { hero, path, stop }) = command {
+                let tile = path[usize::try_from(stop).unwrap()];
+                assert_eq!((hero, stands(&state, hero)), (HeroId::new(1), Some(tile)));
+                assert!(guarded(&state, tile));
+                stops += 1;
+            }
         }
-    }
-    assert!(stops > 0);
-    // The objects: the Gnolls' two, then the chest, gone.
-    let gone = [0, 1, 2].map(|index| state.adventure().is_removed(index));
-    assert_eq!(gone, [false, false, true]);
+        // The objects: the Gnolls' two, then the chest, gone.
+        let gone = [0, 1, 2].map(|index| state.adventure().is_removed(index));
+        assert_eq!(gone, [false, false, true]);
+        stops
+    };
+    assert_eq!([6, 1].map(played), [3, 0]);
 }

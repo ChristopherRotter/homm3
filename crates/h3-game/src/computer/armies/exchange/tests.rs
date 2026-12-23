@@ -6,6 +6,8 @@
 
 use alloc::vec::Vec;
 
+use h3_adventure::SearchFog;
+
 use super::*;
 use crate::computer::armies::run::tests::{
     GOG, HERO, IMP, Stacks, armies, bars_of, rules_with, stacks,
@@ -30,6 +32,7 @@ fn exchange_on(state: &mut GameState, rules: &GameRuleset) -> Vec<GameCommand> {
             player: RED,
             record: &mut record,
             kept: &[],
+            fog: SearchFog::Computer,
         };
         let on = exchange.next(&mut ctx, &mut queue);
         for step in queue {
@@ -137,6 +140,7 @@ fn an_exchange_without_its_hero_ends_and_has_one_encoding() {
         player: RED,
         record: &mut record,
         kept: &[],
+        fog: SearchFog::Computer,
     };
     let mut queue = Vec::new();
     assert!(!gone.next(&mut ctx, &mut queue));

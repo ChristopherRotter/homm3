@@ -13,8 +13,12 @@ use h3_content::{ResourceId, TerrainId};
 use h3_contracts::{HeroId, PlayerId};
 use h3_kernel::{Rng, StreamId};
 
+mod gains;
+mod ways;
+
 use super::*;
-use crate::computer::memory::{Marks, Memory, Pass, Plan, Plans, Turn, ZEROED};
+use crate::computer::left::Left;
+use crate::computer::memory::{Marks, Memory, Pass, Plan, Plans, Selection, Turn, ZEROED};
 use crate::computer::objects::tests::{self as fixture, object};
 use crate::computer::plan::tests::{jump_rules, jump_rules_edited, jump_rules_with, spell, worn};
 use crate::computer::plan::{Candidate, Danger};
@@ -27,7 +31,7 @@ const HERO: HeroId = HeroId::new(0);
 /// A place reached from a place.
 const STEP: u32 = REACHED | PLACE | FROM_PLACE;
 
-fn p(x: u16, y: u16) -> Pos {
+const fn p(x: u16, y: u16) -> Pos {
     Pos::new(x, y, 0)
 }
 
@@ -65,6 +69,7 @@ fn walk(path: Vec<Node>) -> Walk {
         reveal: None,
         marks: Vec::new(),
         phase: Phase::Node,
+        held: None,
     }
 }
 
@@ -88,6 +93,8 @@ fn turn() -> Turn {
         fold: None,
         marks: Marks::default(),
         gated: Vec::new(),
+        crossed: Vec::new(),
+        held: Vec::new(),
     }
 }
 
@@ -113,6 +120,7 @@ fn call_in(
         plans,
         rng: &mut rng,
         fog,
+        digs: &|_| true,
     };
     walk.resume(&mut ctx)
 }
@@ -278,6 +286,60 @@ fn a_walk_moves_stretch_by_stretch_lowering_its_cost_until_its_last_step() {
     assert_eq!(turn.spent, []);
 }
 
+/// Whether red's hero, selected and shown on its tile, still stands shown after one call of `walk`
+/// on `state`, which gives a command.
+fn stays_shown((state, rules): (&GameState, &GameRuleset), walk: Walk) -> bool {
+    let mut turn = Turn {
+        selected: Some(Selection {
+            shown: true,
+            ..Selection::of(HERO, Danger::default())
+        }),
+        ..turn()
+    };
+    let next = call((state, rules), (&mut turn, &mut Plans::default()), walk);
+    assert!(matches!(next, Resumed::Command(_)), "{next:?}");
+    turn.selection(HERO).unwrap().shown
+}
+
+// covers: CPU-WLK-015
+#[test]
+fn a_step_a_visit_here_and_a_dig_lift_the_hero_a_spell_leaves_it_as_it_stands() {
+    let rules = fixture::rules();
+    let mine = object(&rules, "t:mine", p(0, 0));
+    let state = fixture::game(&rules, vec![mine], |s| s.heroes[1].pos = p(11, 11));
+    let reads = (&state, &rules);
+    let step = walk(vec![node(p(1, 0), STEP, 100)]);
+    assert!(!stays_shown(reads, step));
+    let here = Walk {
+        phase: Phase::Start,
+        ..walk(vec![node(p(5, 5), STEP | VISIT_HERE, 50)])
+    };
+    assert!(!stays_shown(reads, here));
+    let bare = fixture::game(&rules, vec![], |s| s.heroes[1].pos = p(11, 11));
+    let dig = Walk {
+        phase: Phase::Dig,
+        ..walk(vec![])
+    };
+    assert!(!stays_shown((&bare, &rules), dig));
+    // Dimension Door along row 1: `hero_relocate` 0x41D930 leaves the hero as it stood.
+    let rules = jump_rules(64);
+    let state = door_game(&rules, 100, vec![]);
+    let hero = state.adventure().hero(HERO).unwrap();
+    let door = walk(row(10, u16::try_from(hero.max_movement / 5).unwrap()));
+    assert!(stays_shown((&state, &rules), door));
+    // A flight stopped beside a monster (E12 T39) steps as any move.
+    let rules = ring_rules(true);
+    let state = ringed(&rules, vec![monster(&rules, p(2, 1))], false, |_| {});
+    let flight = || walk(along(&[100, 200, 300]));
+    let next = call(
+        (&state, &rules),
+        (&mut turn(), &mut Plans::default()),
+        flight(),
+    );
+    assert_eq!(next, Resumed::Command(flying(&[p(1, 0), p(2, 0)], 0)));
+    assert!(!stays_shown((&state, &rules), flight()));
+}
+
 // covers: CPU-WLK-003, CPU-WLK-011
 #[test]
 fn a_stretch_the_hero_cannot_pay_or_onto_a_hidden_tile_ends_the_walk_with_no_points() {
@@ -410,7 +472,9 @@ fn a_lost_hero_an_empty_path_and_a_walk_past_its_path_end_at_once() {
         score: 5,
     };
     let empty = Walk::start(
-        (&state, hero, None),
+        (&state, &rules),
+        (SearchFog::Computer, &Left::default()),
+        (hero, None),
         walking,
         (&mut plans, 1000),
         vec![p(9, 9)],
@@ -589,6 +653,48 @@ fn a_stretch_onto_a_human_hero_splits_the_attacker_first_then_moves() {
     );
 }
 
+// covers: CPU-WLK-003, CPU-ARM-010
+#[test]
+fn a_stretch_onto_a_camp_prepares_the_purchase_first_then_moves() {
+    let rules = fixture::rules();
+    let imp = h3_content::CreatureTypeId::from_raw(0);
+    let camp = object(&rules, "t:camp", p(1, 0));
+    let mut state = fixture::game(&rules, vec![camp], |s| {
+        s.heroes[0].army = crate::HeroArmy::Custom(fixture::army(&[(imp, 5), (imp, 4)]));
+    });
+    let (mut turn, mut plans) = (turn(), Plans::default());
+    let onto = walk(vec![node(p(1, 0), STEP | STOP, 100)]);
+    let Resumed::Errand(mut errand) = call((&state, &rules), (&mut turn, &mut plans), onto) else {
+        panic!("no errand");
+    };
+    assert_eq!(kept(&turn).phase, Phase::Armed);
+    let to = |slot| crate::computer::errand::At(crate::computer::errand::Bar::Hero(HERO), slot);
+    let merge = crate::computer::errand::Step::Move(to(1), to(0)).command();
+    let mut record = turn.record.clone();
+    let mut given = Vec::new();
+    loop {
+        let mut ctx = crate::computer::errand::Ctx {
+            state: &state,
+            rules: &rules,
+            player: PlayerId::new(0),
+            record: &mut record,
+            kept: &[],
+            fog: SearchFog::Computer,
+        };
+        let Some(command) = errand.resume(&mut ctx) else {
+            break;
+        };
+        fixture::play(&mut state, &rules, command.clone());
+        given.push(command);
+    }
+    assert_eq!(given, [merge]);
+    let onto = turn.walk.take().unwrap();
+    assert_eq!(
+        call((&state, &rules), (&mut turn, &mut plans), onto),
+        moving(&[p(1, 0)])
+    );
+}
+
 // covers: CPU-ANS-012, CPU-TRN-006
 #[test]
 fn a_computer_hero_attacking_a_human_hero_merges_its_stacks_before_the_move() {
@@ -695,11 +801,11 @@ fn a_hero_walks_to_a_pile_planning_again_at_each_place_and_plans_again_after_its
     let walk = first.walk.as_ref().unwrap();
     assert_eq!((walk.destination.pos, walk.path.len()), (Some(p(3, 0)), 3));
     assert_eq!(walk.budget, 350);
-    assert_eq!(first.selected.as_ref().map(|(hero, _)| *hero), Some(HERO));
+    assert_eq!(first.selected.as_ref().map(|now| now.hero), Some(HERO));
     // The visit: the plan to the pile dropped, a point taken, the values per unit anew; the hero,
     // picked again and still selected, finds nothing and is done.
     let mut moved = played[2].1.clone();
-    assert_eq!(frame(&mut moved).selected.map(|(hero, _)| hero), Some(HERO));
+    assert_eq!(frame(&mut moved).selected.map(|now| now.hero), Some(HERO));
     let last = frame(&mut memory);
     assert_eq!(
         (last.spent.clone(), last.asleep.clone()),
@@ -839,7 +945,7 @@ fn a_replan_to_another_tile_walks_the_new_path_from_its_first_node() {
     let record = start::record(&state, &rules, RED);
     let mut turn = Turn {
         record,
-        selected: Some((HERO, Danger::default())),
+        selected: Some(Selection::of(HERO, Danger::default())),
         ..turn()
     };
     let mut plans = Plans::default();
@@ -927,6 +1033,30 @@ fn a_walk_that_reveals_its_unexplored_destination_clears_the_flag_and_wakes_the_
         over(Some(p(1, 0))),
     );
     assert_eq!((refreshed.flag, refreshed.record.eyes), (false, sum));
+    // The walking hero on the Eye: lifted off it its circle counts, shown on it not
+    // (CPU-WLK-015).
+    let eye = vec![object(&rules, "t:magi_eye", p(10, 10))];
+    let stood = fixture::game(&rules, eye, |s| {
+        s.heroes[0].pos = p(10, 10);
+        s.heroes[1].pos = p(0, 11);
+    });
+    let sum = vision::value(&stood, &rules, RED, 10, p(10, 10));
+    assert!(sum > 0);
+    for shown in [false, true] {
+        let mut turn = Turn {
+            selected: Some(Selection {
+                shown,
+                ..Selection::of(HERO, Danger::default())
+            }),
+            ..flagged()
+        };
+        call(
+            (&stood, &rules),
+            (&mut turn, &mut plans),
+            over(Some(p(10, 9))),
+        );
+        assert_eq!(turn.record.eyes, if shown { 0 } else { sum });
+    }
     // Still hidden, or the flag clear already: nothing.
     let mut hidden = flagged();
     call(reads, (&mut hidden, &mut plans), over(Some(p(11, 10))));
@@ -945,19 +1075,38 @@ fn a_walk_that_reveals_its_unexplored_destination_clears_the_flag_and_wakes_the_
         score: 0,
     };
     let start = Walk::start(
-        (&state, hero, None),
+        (&state, &rules),
+        (SearchFog::Computer, &Left::default()),
+        (hero, None),
         walking(p(1, 0)),
         (&mut plans, 0),
         vec![],
     );
     assert_eq!(start.reveal, None);
     let start = Walk::start(
-        (&state, hero, None),
+        (&state, &rules),
+        (SearchFog::Computer, &Left::default()),
+        (hero, None),
         walking(p(11, 10)),
         (&mut plans, 0),
         vec![],
     );
     assert_eq!(start.reveal, Some(p(11, 10)));
+    // The fair variant's explored tile beside the fog keeps the unexplored one it uncovers.
+    let mut fair = |pos| {
+        let fog = (SearchFog::Human, &Left::default());
+        let (read, plans) = ((&state, &rules), (&mut plans, 0));
+        Walk::start(read, fog, (hero, None), walking(pos), plans, vec![]).reveal
+    };
+    let adventure = state.adventure();
+    let edge = (0..12)
+        .map(|x| p(x, 0))
+        .rfind(|&pos| adventure.is_explored(RED, pos))
+        .unwrap();
+    let uncovered = fair(edge).unwrap();
+    assert!(!adventure.is_explored(RED, uncovered));
+    assert!(uncovered.x.abs_diff(edge.x) <= 1 && uncovered.y <= 1);
+    assert_eq!(fair(p(1, 0)), None);
 }
 
 /// The jumps' fixture's three rows of five, red's hero on (0, 1) with `spells` and 100 spell
@@ -1510,6 +1659,84 @@ fn the_original_s_computer_takes_the_door_without_points_and_out_of_a_garrison()
     }
 }
 
+// covers: CPU-WLK-005, CPU-WLK-011, ADV-SPL-007
+#[test]
+fn the_fair_variant_pays_for_its_door_from_the_overlay_where_the_engine_takes_nothing() {
+    // AI-Q101: a computer's seat under AI-QUIRK-1's flag casts for no points; the fair variant
+    // takes the human's price (300, 200 at Expert, at most the points left) from its own account
+    // of them. The engine charging (a human's seat, the flag off) or the faithful variant: nothing.
+    let legs = || {
+        vec![
+            node(p(1, 1), STEP, 100),
+            node(p(2, 1), REACHED | DOOR | FROM_PLACE, 100),
+            node(p(3, 1), REACHED | DOOR | PLACE, 400),
+        ]
+    };
+    for (slips, human) in [(true, false), (true, true), (false, false)] {
+        let rules = jump_rules_edited(64, [1; 4], |pack| {
+            if !slips {
+                crate::computer::tests::without_slips(pack);
+            }
+        });
+        let air = rules.core().skill_by_key("t:air_magic").unwrap();
+        for (mastery, price) in [(1, 300), (2, 300), (3, 200)] {
+            let rows = ["............"; 12];
+            let mut state = jumps_game(&rules, (&rows, p(0, 1)), vec![], |s| {
+                s.heroes[0].details.spells = Some(vec![spell(&rules, "t:door")]);
+                s.heroes[0].details.skills = Some(vec![(air, mastery)]);
+                s.heroes[1].pos = p(11, 11);
+                s.players[0].human = human;
+            });
+            state.set_mana(HERO, 45);
+            let before = state.adventure().hero(HERO).unwrap().clone();
+            let free = slips && !human;
+            // Points left in the account before the Door, and after it for the fair one.
+            for (fog, left, after) in [
+                (SearchFog::Computer, before.movement, before.movement),
+                (SearchFog::Human, before.movement, before.movement - price),
+                (SearchFog::Human, price + 1, 1),
+                (SearchFog::Human, 100, 0),
+            ] {
+                let case = (slips, human, mastery, fog, left);
+                let (mut turn, mut plans) = (turn(), Plans::default());
+                turn.spend(HERO, before.movement - left);
+                let spent = turn.spent.clone();
+                let kept = (&mut turn, &mut plans);
+                let next = call_in(fog, (&state, &rules), kept, walk(legs()));
+                assert_eq!(next, door_to(&rules, p(3, 1)), "{case:?}");
+                let Resumed::Command(cast) = next else {
+                    panic!("{next:?}");
+                };
+                let mut landed = state.clone();
+                fixture::play(&mut landed, &rules, cast);
+                let hero = landed.adventure().hero(HERO).unwrap();
+                assert_eq!(hero.pos, p(3, 1));
+                if free {
+                    assert_eq!(hero.movement, before.movement, "{case:?}");
+                    // Never more than was left: a later gain counts whole.
+                    let aside = turn.spent.iter().map(|&(_, less)| less).sum::<u32>();
+                    assert_eq!(aside, before.movement - after, "{case:?}");
+                    assert_eq!(turn.points(hero), after, "{case:?}");
+                } else {
+                    assert_eq!(hero.movement, before.movement - price, "{case:?}");
+                    assert_eq!(turn.spent, spent, "{case:?}");
+                }
+                // The account at 0 ends the hero's day: it comes no more in the order.
+                let next = crate::computer::turn::next_hero(&landed, &rules, RED, &mut turn);
+                let picked = matches!(next, crate::computer::turn::Pick::Hero(..));
+                assert_eq!(picked, turn.points(hero) > 0, "{case:?}");
+            }
+        }
+        // No points in the account, points in the state: no Door, no step, the day over.
+        let state = door_game_of(&rules, 45, vec![], human);
+        let (mut turn, mut plans) = (turn(), Plans::default());
+        turn.spend(HERO, state.adventure().hero(HERO).unwrap().movement);
+        let kept = (&mut turn, &mut plans);
+        let next = call_in(SearchFog::Human, (&state, &rules), kept, walk(legs()));
+        assert_eq!(next, Resumed::Over(HERO), "{slips} {human}");
+    }
+}
+
 // covers: CPU-WLK-005
 #[test]
 fn the_door_s_threshold_falls_with_the_casts_and_a_better_cast_later_waits() {
@@ -1914,7 +2141,7 @@ fn a_replan_reads_the_boat_marks_and_takes_no_node_dearer_by_its_surcharges() {
     let record = start::record(&state, &rules, RED);
     let mut turn = Turn {
         record,
-        selected: Some((HERO, Danger::default())),
+        selected: Some(Selection::of(HERO, Danger::default())),
         ..turn()
     };
     let mut plans = Plans::default();
@@ -2064,6 +2291,75 @@ fn a_flyer_s_walk_goes_on_past_the_tiles_a_monster_guards() {
     }
 }
 
+// covers: CPU-WLK-003, CPU-WLK-011, ADV-MOV-016
+#[test]
+fn a_flight_past_a_monster_is_paid_by_the_points_less_the_overlay() {
+    // The guarded (2, 0) and the next stretch, two steps to the next place: 300 points. With 299
+    // left of the hero's own by the overlay (the state's paying all) the stretch is not paid: the
+    // guard's fight, no flight past it.
+    let rules = ring_rules(true);
+    let state = ringed(&rules, vec![monster(&rules, p(3, 1))], false, |s| {
+        s.heroes[0].pos = p(1, 0);
+    });
+    let points = state.adventure().hero(HERO).unwrap().movement;
+    let path = || {
+        let mut path = along(&[100, 200, 300, 400])[1..].to_vec();
+        path[1].marks = REACHED;
+        path
+    };
+    let past = Resumed::Command(flying(&[p(2, 0), p(3, 0), p(4, 0)], 0));
+    for (left, next) in [
+        (points, past.clone()),
+        (300, past),
+        (299, moving(&[p(2, 0)])),
+    ] {
+        let (mut turn, mut plans) = (turn(), Plans::default());
+        turn.spend(HERO, points - left);
+        let mut walk = walk(path());
+        walk.before = 100;
+        let told = call((&state, &rules), (&mut turn, &mut plans), walk);
+        assert_eq!(told, next, "{left}");
+    }
+}
+
+// covers: CPU-WLK-003, CPU-WLK-011, ADV-MOV-005, ADV-MOV-016
+#[test]
+fn a_flight_past_a_monster_is_one_the_engine_s_points_pay_too() {
+    // A diagonal onto the guarded (2, 0), then a path of 40. With 141 points left the diagonal
+    // costs the straight 100 and the 41 pay the path; with the state's 180 it costs 141 and the 39
+    // do not. Where the overlay leaves the 141 of them the engine would refuse the flight: the
+    // guard's fight.
+    let rules = ring_rules(true);
+    let mut state = ringed(&rules, vec![monster(&rules, p(3, 1))], false, |s| {
+        s.heroes[0].pos = p(0, 3);
+        for at in [p(0, 3), p(0, 4), p(2, 0), p(3, 0)] {
+            s.map.tiles[usize::from(at.y * 12 + at.x)].road = Some(RoadId::from_raw(1));
+        }
+    });
+    // The day's 1500 less three steps of 40 and twelve of 100.
+    let way = [(0, 4), (0, 3), (0, 4), (1, 4), (1, 3), (1, 2)];
+    let to_and_fro = [(1, 1), (1, 2)].into_iter().cycle().take(9);
+    for (x, y) in way.into_iter().chain(to_and_fro) {
+        fixture::play(&mut state, &rules, fixture::walk(&[p(x, y)]));
+    }
+    let hero = state.adventure().hero(HERO).unwrap();
+    assert_eq!((hero.pos, hero.movement), (p(1, 1), 180));
+    let past = flying(&[p(2, 0), p(3, 0)], 0);
+    let red = Actor::Player(RED);
+    assert!(ordered(&mut state.clone(), &rules, red, past).is_err());
+    let path = vec![node(p(2, 0), STEP, 50), node(p(3, 0), STEP, 90)];
+    for left in [180, 141] {
+        let (mut turn, mut plans) = (turn(), Plans::default());
+        turn.spend(HERO, 180 - left);
+        let told = call(
+            (&state, &rules),
+            (&mut turn, &mut plans),
+            walk(path.clone()),
+        );
+        assert_eq!(told, moving(&[p(2, 0)]), "{left}");
+    }
+}
+
 // covers: CPU-WLK-003, ADV-MOV-016
 #[test]
 fn a_flyer_beside_a_monster_takes_the_pile_there_unattacked() {
@@ -2098,6 +2394,23 @@ fn a_flyer_beside_a_monster_takes_the_pile_there_unattacked() {
     assert_eq!(told, [fixture::walk(&[p(1, 0), p(2, 0), p(3, 0)])]);
     assert_eq!(stands(&state), (p(2, 0), false));
     assert!(state.adventure().is_removed(1), "the pile taken");
+    // What follows the move is what the visited tile gives (CPU-ART-015), not the tile before it:
+    // a pile's artifacts would be arranged, a beaten hero's are not.
+    for pile in [true, false] {
+        let mut objects = vec![monster(&rules, p(3, 1))];
+        objects.extend(pile.then(|| object(&rules, "t:pile", p(3, 0))));
+        objects.extend([p(1, 0), p(1, 1), p(2, 1)].map(blocker));
+        let state = ringed(&rules, objects, false, |s| {
+            s.players[1].human = false;
+            if !pile {
+                s.heroes[1].pos = p(3, 0);
+            }
+        });
+        let mut turn = self::turn();
+        let next = call((&state, &rules), (&mut turn, &mut plans), walk(path(false)));
+        assert_eq!(next, moving(&[p(1, 0), p(2, 0), p(3, 0)]), "{pile}");
+        assert_eq!(kept(&turn).held.as_ref().unwrap().arranges, pile);
+    }
     let mut state = pocket();
     let mut turn = self::turn();
     let mut jump = path(false);
@@ -2388,6 +2701,86 @@ fn the_fair_variant_flies_over_no_derelict_ship_s_water() {
             original || (path.len() == 3 && path[2] != p(3, 0)),
             "{path:?}"
         );
+    }
+}
+
+// covers: CPU-WLK-003, CPU-WLK-011, ADV-MOV-009, ADV-MOV-016
+#[test]
+fn a_flight_past_a_monster_and_over_a_ship_s_water_is_paid_by_the_points_less_the_overlay() {
+    // The monster beside (2, 0), the ship on (3, 0): the flight stopped on (2, 0) and on over the
+    // ship to (4, 0) costs 400. With 399 left of the hero's own by the overlay it is not paid,
+    // though the state's points pay it; what refuses it then is every other player's rule, the
+    // closed water (E12 T47), so a step to a tile around stands for the next stretch, at 300; with
+    // 299 none is paid: the guard's fight.
+    let rules = fog_rules();
+    let objects = vec![object(&rules, "t:bank", p(3, 0)), monster(&rules, p(2, 1))];
+    let state = ringed(&rules, objects, false, |s| {
+        ground(s, &["...~........"; 12]);
+    });
+    let points = state.adventure().hero(HERO).unwrap().movement;
+    let mut path = along(&[100, 200, 300, 400]);
+    path[0].marks = REACHED | FROM_PLACE;
+    path[2].marks = REACHED | FLY | FROM_PLACE;
+    let row: Vec<Pos> = (1..=4).map(|x| p(x, 0)).collect();
+    let told = |left| {
+        let (mut turn, mut plans) = (turn(), Plans::default());
+        turn.spend(HERO, points - left);
+        let kept = (&mut turn, &mut plans);
+        call((&state, &rules), kept, walk(path.clone()))
+    };
+    let over = Resumed::Command(flying(&row, 1));
+    assert_eq!([told(points), told(400)], [over.clone(), over]);
+    let Resumed::Command(GameCommand::Adventure(AdventureCommand::FlyTo {
+        path: around,
+        stop,
+        ..
+    })) = told(399)
+    else {
+        panic!("no step to a tile around")
+    };
+    assert_eq!((&around[..2], around.len(), stop), (&row[..2], 3, 1));
+    assert_ne!(around[2], p(3, 0));
+    assert_eq!(told(299), moving(&row[..2]));
+}
+
+// covers: CPU-WLK-003, CPU-TRN-007, ADV-MOV-009
+#[test]
+fn a_player_s_world_holds_what_a_computer_s_flight_over_water_reads() {
+    // Red's world of the game (its seat, the ship's or the monster's object and the water under it
+    // rebuilt) answers a flight over that water as the game does: the original's alone, on a
+    // computer's seat; so the fair variant, which plays on it, ends its walk before the water.
+    let rules = fog_rules();
+    for kind in ["t:bank", "t:monster"] {
+        for human in [false, true] {
+            let objects = match kind {
+                "t:monster" => vec![monster(&rules, p(3, 0))],
+                _ => vec![object(&rules, kind, p(3, 0))],
+            };
+            let state = ringed(&rules, objects, human, |s| {
+                ground(s, &["...~........"; 12]);
+                s.heroes[0].pos = p(2, 0);
+            });
+            let world = state.world(&rules, RED, 3);
+            let mut path = vec![node(p(3, 0), STEP, 100), node(p(4, 0), STEP, 200)];
+            path[0].marks = REACHED | FLY | FROM_PLACE;
+            for (game, fog) in [
+                (&state, SearchFog::Computer),
+                (&world, SearchFog::Computer),
+                (&state, SearchFog::Human),
+                (&world, SearchFog::Human),
+            ] {
+                let (mut turn, mut plans) = (turn(), Plans::default());
+                let kept = (&mut turn, &mut plans);
+                let next = call_in(fog, (game, &rules), kept, walk(path.clone()));
+                let flown = !human && fog == SearchFog::Computer;
+                let expected = if flown {
+                    moving(&[p(3, 0), p(4, 0)])
+                } else {
+                    Resumed::Over(HERO)
+                };
+                assert_eq!(next, expected, "{kind} {human} {fog:?}");
+            }
+        }
     }
 }
 
@@ -2720,6 +3113,7 @@ fn a_visit_recomputes_the_hero_s_values_listed_or_not() {
             plans: &mut plans,
             rng: &mut rng,
             fog: SearchFog::Computer,
+            digs: &|_| true,
         };
         visit(&mut ctx, &hero, p(5, 5), hero.movement);
         assert_eq!(turn.record.heroes.len(), 1);
@@ -2738,7 +3132,10 @@ fn a_hut_of_the_magi_s_visit_zeroes_the_eye_value() {
     let mut plans = Plans::default();
     let mut rng = stream();
     for (tile, eyes) in [(p(5, 5), 77), (p(4, 4), 0)] {
-        let mut turn = turn();
+        let mut turn = Turn {
+            selected: Some(Selection::of(HERO, Danger::default())),
+            ..turn()
+        };
         turn.record.eyes = 77;
         let mut ctx = Ctx {
             state: &state,
@@ -2748,9 +3145,12 @@ fn a_hut_of_the_magi_s_visit_zeroes_the_eye_value() {
             plans: &mut plans,
             rng: &mut rng,
             fog: SearchFog::Computer,
+            digs: &|_| true,
         };
         visit(&mut ctx, &hero, tile, hero.movement);
         assert_eq!(turn.record.eyes, eyes);
+        // The Hut's case shows the hero again (0x4A92B4), no other visit (CPU-WLK-015).
+        assert_eq!(turn.selection(HERO).unwrap().shown, eyes == 0);
     }
 }
 
@@ -2809,6 +3209,7 @@ fn a_visit_s_own_gain_is_the_day_maximum_s_rise_in_or_out_of_a_boat_alike() {
             plans: &mut plans,
             rng: &mut rng,
             fog: SearchFog::Computer,
+            digs: &|_| true,
         };
         let mut walk = ctx.turn.walk.take().unwrap();
         // A boarding or landing (the boat flag changed) converts the points: no gain.
@@ -2855,6 +3256,7 @@ fn full(phase: Phase) -> Walk {
         reveal: Some(p(2, 2)),
         marks: vec![p(1, 3), p(0, 3)],
         phase,
+        held: None,
     }
 }
 
@@ -2898,11 +3300,21 @@ fn the_memory_keeps_the_selection_s_map_the_overlay_and_the_walk_in_one_encoding
         Phase::Dig,
         Phase::Dug,
     ];
+    // The hero's artifacts before its last move with the first phase's walk (CPU-ART-015).
+    let held = |phase| {
+        (phase == Phase::Start).then(|| Held {
+            items: vec![None, Some(fixture::WORN_RING)],
+            arranges: true,
+        })
+    };
     for phase in phases {
         let memory = holding(Turn {
-            selected: Some((HERO, danger.clone())),
+            selected: Some(Selection::of(HERO, danger.clone())),
             spent: vec![(HERO, 1), (HeroId::new(4), ZEROED)],
-            walk: Some(full(phase)),
+            walk: Some(Walk {
+                held: held(phase),
+                ..full(phase)
+            }),
             ..turn()
         });
         let bytes = memory.encode();
@@ -2966,12 +3378,15 @@ fn the_memory_keeps_the_selection_s_map_the_overlay_and_the_walk_in_one_encoding
         ..turn()
     })
     .encode();
-    // From the end, past the marks' two counts and the gate-left towns' count (12): the plans'
-    // count (4), the fold's tag (5), the errand's tag (6), the phase
+    // From the end, past the marks' two counts, the gate-left towns' count, the came-out tiles'
+    // count and the turn's end's artifacts' count (20) and the walk's artifacts' tag (1): the plans' count (4), the fold's tag
+    // (5), the errand's tag (6), the phase
     // (7), the marks (15), the reveal's tag (27), the score (4), the must-go (32), near (33), the
     // cost and value (8), the destination's tag (42), the budget (4), the first step's flag (47);
-    // a move's last (13), ending (12) and boat flag (7; its day maximum 8 to 11, E31 T4e2).
-    let edits: [(&[u8], usize, u8); 9] = [
+    // a move's last (13), ending (12) and boat flag (7; its day maximum 8 to 11, E31 T4e2); at 6
+    // the artifacts' tag itself.
+    let edits: [(&[u8], usize, u8); 10] = [
+        (&node, 6, 2),
         (&node, 7, 10),
         (&moved, 7, 2),
         (&moved, 12, 3),
@@ -2984,18 +3399,40 @@ fn the_memory_keeps_the_selection_s_map_the_overlay_and_the_walk_in_one_encoding
     ];
     for (bytes, back, value) in edits {
         let mut edited = bytes.to_vec();
-        let at = edited.len() - back - 12;
+        let at = edited.len() - back - 21;
         edited[at] = value;
         assert_eq!(Memory::decode(&edited), malformed, "{back}");
     }
     // A danger tile past its map's size, of 0, and a map past 2^20 tiles.
     let mapped = holding(Turn {
-        selected: Some((HERO, danger.clone())),
+        selected: Some(Selection::of(HERO, danger.clone())),
         ..turn()
     })
     .encode();
     let value = (-0x0101_0101_i32).to_le_bytes();
     let at = mapped.windows(4).position(|w| w == value).unwrap();
+    // The selection's tag, before its hero, its map's size and numbers, the first tile and this
+    // one's index: 1 lifted, 2 shown on its tile (CPU-WLK-015), no other.
+    let tag = at - 4 - 8 - 4 - 4 - 2 - 2 - 2 - 1;
+    assert_eq!(mapped[tag], 1);
+    let mut shown = holding(Turn {
+        selected: Some(Selection {
+            shown: true,
+            ..Selection::of(HERO, danger.clone())
+        }),
+        ..turn()
+    })
+    .encode();
+    assert!(
+        frame(&mut Memory::decode(&shown).unwrap())
+            .selected
+            .unwrap()
+            .shown
+    );
+    shown[tag] = 1;
+    assert_eq!(shown, mapped);
+    shown[tag] = 3;
+    assert_eq!(Memory::decode(&shown), malformed);
     let mut past = mapped.clone();
     past[at - 4] = 6;
     let mut zeroed = mapped.clone();
@@ -3004,7 +3441,7 @@ fn the_memory_keeps_the_selection_s_map_the_overlay_and_the_walk_in_one_encoding
     assert_eq!(Memory::decode(&past), malformed);
     assert_eq!(Memory::decode(&zeroed), malformed);
     let huge = holding(Turn {
-        selected: Some((
+        selected: Some(Selection::of(
             HERO,
             Danger {
                 tiles: vec![0; (1 << 20) + 1],
@@ -3042,6 +3479,7 @@ fn a_walk_that_ends_on_the_hero_s_town_without_points_takes_its_garrison_step() 
     // With points left: no step after the walk; picked again on its town's entrance, the hero
     // visits the town first (CPU-TWN-016: its formation), kept to go on after the visit.
     let mut fresh = holding(Turn {
+        selected: Some(Selection::of(HERO, Danger::default())),
         walk: Some(Walk {
             phase: Phase::Over,
             ..walk(vec![])
@@ -3052,6 +3490,9 @@ fn a_walk_that_ends_on_the_hero_s_town_without_points_takes_its_garrison_step() 
     assert!(matches!(next, Some(GameCommand::Manage(_))), "{next:?}");
     assert_eq!(frame(&mut fresh).visit, Some((HERO, true)));
     assert_eq!(frame(&mut fresh).asleep, []);
+    // The visit's end shows the selected hero again (0x52596B): still selected, its turn plans
+    // with it shown (CPU-WLK-015).
+    assert!(frame(&mut fresh).selection(HERO).unwrap().shown);
 }
 
 // covers: CPU-TWN-016, CPU-WLK-003
@@ -3225,7 +3666,14 @@ fn a_hero_on_its_grail_target_digs_with_its_day_s_points_else_its_points_go_to_0
         score: 1,
     };
     let start = |target: Option<Pos>, to: Pos, plans: &mut Plans| {
-        Walk::start((&state, hero, target), walking(to), (plans, 1000), vec![])
+        Walk::start(
+            (&state, &rules),
+            (SearchFog::Computer, &Left::default()),
+            (hero, target),
+            walking(to),
+            (plans, 1000),
+            vec![],
+        )
     };
     // The target elsewhere, or the destination elsewhere: the path's walk.
     assert_eq!(start(Some(p(5, 5)), here, &mut plans).phase, Phase::Start);
@@ -3297,6 +3745,7 @@ fn a_first_obelisk_visit_refreshes_the_grail_target() {
             plans,
             rng: &mut rng,
             fog: SearchFog::Computer,
+            digs: &|_| true,
         };
         visit(&mut ctx, &hero, hero.pos, hero.movement);
         turn.record.grail
@@ -3536,6 +3985,57 @@ fn a_portal_the_engine_refuses_or_sends_elsewhere_ends_the_walk_with_no_points()
     refused(&tired, to);
     // A node off any town's entrance.
     refused(&portal_game(&rules, 2, |_| {}), p(0, 1));
+}
+
+// covers: CPU-WLK-014, CPU-WLK-011, TWN-TPT-004
+#[test]
+fn the_fair_variant_s_walk_jumps_only_where_a_human_s_cast_would_and_with_its_own_points() {
+    // AI-Q101: a computer's seat with the slips, whose jump the engine makes with any points and
+    // from anywhere. The fair variant's walk makes it with the human's price left of its own
+    // points (less the overlay), 300 or at Expert 200; short of it, or where a human's cast would
+    // lead elsewhere, it ends with the points 0, the hero where it stands. The faithful one jumps.
+    use crate::computer::plan::portal::tests::{
+        BESIDE_T1, RED as OWNER, T0_ENTRANCE, portal_game, portal_rules_with,
+    };
+    let rules = portal_rules_with(true);
+    let own = |mastery| {
+        portal_game(&rules, mastery, |s| {
+            s.heroes[0].pos = BESIDE_T1;
+            s.map.objects[1].owner = Some(OWNER);
+        })
+    };
+    let near = portal_game(&rules, 1, |_| {});
+    let allied = portal_game(&rules, 1, |s| {
+        s.heroes[0].pos = BESIDE_T1;
+        s.players[1].team = 0;
+    });
+    let to = Some(T0_ENTRANCE);
+    for (state, target, least) in [
+        (&near, None, Some(300)),
+        (&own(2), to, Some(300)),
+        (&own(3), to, Some(200)),
+        (&allied, None, None),
+    ] {
+        let points = state.adventure().hero(HERO).unwrap().movement;
+        for left in [points, 300, 299, 200, 199, 1] {
+            for fog in [SearchFog::Computer, SearchFog::Human] {
+                let (mut turn, mut plans) = (turn(), Plans::default());
+                turn.spend(HERO, points - left);
+                let spent = turn.spent.clone();
+                let kept = (&mut turn, &mut plans);
+                let next = call_in(fog, (state, &rules), kept, portal_walk(T0_ENTRANCE));
+                let paid = least.is_some_and(|least| left >= least);
+                let case = (target, least, left, fog);
+                if fog == SearchFog::Computer || paid {
+                    assert_eq!(next, portal_cast(&rules, target), "{case:?}");
+                    assert_eq!(turn.spent, spent, "{case:?}");
+                } else {
+                    assert_eq!(next, Resumed::Over(HERO), "{case:?}");
+                    assert_eq!(turn.spent, [(HERO, ZEROED)], "{case:?}");
+                }
+            }
+        }
+    }
 }
 
 // covers: CPU-WLK-014, TWN-TPT-004

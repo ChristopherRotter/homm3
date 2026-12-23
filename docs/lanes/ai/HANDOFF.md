@@ -18,19 +18,16 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** #1750 (`ai/e31-t7b2`, T7b2); watch it until it merges. #1746 (T7b1) merged
-  2026-12-21.
+- **Open pull requests:** none. The batch below is on the branch `claude/inspiring-bohr-cio9ld`,
+  without one (the user opens or asks for it; it needs the label `cross-lane`).
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v31 (E12 T28a, `cross-lane`: the information spells' casts), C ABI
-  v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 32 (E31 T7a: the
-  fair world keeps an event's landing refusal on the explored coast; 31 T6g, the fixed side's
-  free Castle Gate jump bounded) and memory encoding v21
-  (`MEMORY_ENCODING_VERSION`, T6g: the turn's towns left by a free gate jump)
-  (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q96, AI-QUIRK-7 (AI-QUIRK-1 reserved for the slips), AI-STUB-46 (-27
-  the battle lane's #1292);
-  CPU-SIM-014, CPU-STA-010, CPU-SPL-008, CPU-SKL-005, CPU-ART-015, CPU-ARM-010, CPU-TWN-029,
-  CPU-OBJ-016, CPU-PTH-010, CPU-PLN-012, CPU-WLK-015, CPU-TRN-008, CPU-TRD-006, CPU-ANS-014; the
-  survey's §5.5 #90, §5.2 #47.
+  v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 42 (39 the
+  batch of 2026-12-22, 40 AI-Q101, 41 AI-Q102, 42 AI-Q98) and memory encoding v25 (`MEMORY_ENCODING_VERSION`)
+  (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q103, AI-QUIRK-8
+  (AI-QUIRK-1 reserved for the slips), AI-STUB-46; CPU-SIM-015, CPU-STA-010, CPU-SPL-008, CPU-SKL-005, CPU-ART-016,
+  CPU-ARM-011, CPU-TWN-030, CPU-OBJ-018, CPU-PTH-010, CPU-PLN-013, CPU-WLK-016, CPU-TRN-008,
+  CPU-TRD-006, CPU-ANS-014, GAM-BAT-019 (the adventure lane's file); the survey's §5.5 #92, §5.2 #47.
 - **E31 in progress** (the original's computer player; refined 2026-11-21, AI-Q22:
   `docs/epics/E31-original-computer-player.md`, record `E31-log.md`, closed increments
   `E31-archive.md`, the survey `docs/rules/surveys/E31-computer-player.md`, the design note
@@ -49,7 +46,15 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   (AI-STUB-45 lifted); T7b cut in two (AI-Q95), T7b1 done (`h3_sim::computer::Host::seated`: a
   variant each seat, an unowned side by its foe's), T7b2 done (`h3 ai duel`;
   a trial run gave the fair variant about 0.24).
-  **Next T7c**, the measurement (`QUEUE.md`).
+  Built and merged on the branch since (2026-12-22): the fair player's faults and guesses (T7c1 to
+  T7c4), the stubs and rules of T7d1 to T7d8 (AI-STUB-8, -27, -37, -38, -42, -44, the quick battle,
+  the defender's split), its turns two to four times faster (T7c6), its own account for what the engine
+  gives its seat (T7d12, AI-Q101), a gate closed to a hero that came back through it (T7d13, AI-Q102).
+  **The score of policy 41** (T7c8): 0.541 ± 0.038 on 200 generated maps (0.5 is parity), 0.412 ± 0.049
+  on the six shipped ones.
+  **Next:** T7f, the closure. The fair variant is the default (T7e, AI-Q100): name
+  `--variant faithful` where the original is meant. Both variants
+  hold the turn budget on every shipped map (T7c9).
   Then E13 (refined in shape, `docs/epics/E13-adventure-ai.md`) once E10 is done whole.
 - Working agreement: increments with a user checkpoint (Q41's pattern); the user reviews ADRs and seams.
 
@@ -58,6 +63,18 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and replays, what `--scope ai` skips), **The computer player (E31)** (its coverage, its workload, the memory), **Environment** (what an agent sees, the batch, the pool's `unsafe`, benchmarks, the census, the encounter sampler, bots' tables) and **Python** (the trainer's resumable state, uv, PyTorch's pinned build, the sandbox's network).
 
 ## Recent sessions
+
+### 2026-12-22 — E31 T7c and T7d: the fair player mended, made fast and measured
+
+- A cloud clone at `master` 8a3bfd0, `master` merged in often (the last at protocol 160); the
+  executable, the maps and the text tables staged, no LODs (the original-data step cannot run here).
+  Up to eight workers at once, one worktree each, one integration branch (`wip/e31-int`). The user: AI-Q96
+  and AI-Q99 to AI-Q102. The fair variant's lost games gave four faults, an ablation one bad guess:
+  0.242 to parity on generated maps. Its turns broke the budget, so the world and the planning were
+  cut by instruction counts (the wall clock of the shared machine was no measure). Records:
+  `E31-log.md` T7c1 to T7f2.
+  **In progress:** T7f, with the user: the open stubs. `shared/` #1804 is merged;
+  open: #1805 (this branch, `claude/inspiring-bohr-cio9ld`, `cross-lane`).
 
 ### 2026-12-21 (night) — E31 T7b2: the head-to-head harness
 
@@ -80,15 +97,3 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   unchanged, no version moved. Two tests. Scoped verify (ai, original data): all pass but
   `master`'s 4 coverage regions (its `h3-sim` example stopped after 19 min in debug, then passed
   in release in 33 min: 800 games); bench-check passes. `master` 19f98a3 merged in. PR #1746.
-
-### 2026-12-21 — E31 increment 7 refined; T7a: the world's landing refusal
-
-- A cloud clone at `master` 13a850a (CI green); the PC's engine set staged; the setup's baseline
-  died with a VM restart (CI's run stands in). Slip at the start: `git status`/`git log` ran in
-  the user's repo folder again (no lock left). AI-Q94: increment 7 cut in six (T7a to T7f); the
-  head to head on generated and the six shipped 1v1 S maps, colours swapped, both profiles and
-  five difficulties, a neutral side by the variant of the hero it fights, a draw at the day
-  limit. T7a: AI-STUB-45 lifted, `cross-lane` in `h3_adventure`'s `state/world.rs`
-  (`landing_mark`: an event on the explored coast kept as one that fires for nobody);
-  `POLICY_VERSION` 32; the adventure lane told. Both scoped verifies pass but `check-lane`
-  (`--cross-lane` ok) and `master`'s 4 coverage regions; `master` 714bbaa merged in. PR #1739.

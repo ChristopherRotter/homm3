@@ -348,6 +348,29 @@ faction = "fortress"
 resources = ["wood", "ore"]
 range = [5, 10]
 
+# E31 T7d (CPU-SIM-014): the hero classes' aggression in hundredths, the column Aggression of
+# HCTRAITS.TXT (loaded by 0x4E6920 as an f32 at the class's +0x8): the class's part of the factor
+# its heroes fight at in the computer player's fight estimate, whose other part hero_reset
+# 0x4D8720 draws once per hero. No rule of the game reads it. The original-data gate compares both
+# packs' values with the file.
+[class_aggression]
+knight = 100
+cleric = 80
+ranger = 100
+druid = 80
+alchemist = 100
+wizard = 100
+demoniac = 120
+heretic = 110
+death_knight = 120
+necromancer = 100
+overlord = 100
+warlock = 100
+barbarian = 110
+battle_mage = 110
+beastmaster = 90
+witch = 100
+
 # ADV-MOV-003, ADV-MOV-007: the straight cost of a step on each terrain (the .h3m terrain codes 0-9
 # in this order). Wiki (Movement) and VCMI 1.7.5 config/terrains.json agree. Water is sailed by
 # boat only (VCMI type WATER); rock is never entered (VCMI moveCost -1, type ROCK).

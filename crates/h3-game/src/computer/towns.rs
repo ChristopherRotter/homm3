@@ -33,7 +33,7 @@ use h3_towns::{BuildingRoles, Town, TownRecord};
 use super::armies::{self, Offer, Plan};
 use super::artifacts::{self, Valued};
 use super::conditions::{self, MUST};
-use super::fight::{self, Fighter, Opponent};
+use super::fight::{self, Factors, Fighter, Opponent};
 use super::skills;
 use super::spells;
 use super::start::Record;
@@ -84,6 +84,11 @@ const WISDOM: h3_content::SkillId = h3_content::SkillId::from_raw(7);
 /// −3 to 3, a word).
 pub(super) fn morale(state: &GameState, rules: &GameRuleset, hero: Fighter<'_>) -> i16 {
     let (morale, _) = artifacts::own_morale_and_luck(state, rules, hero);
+    clamped(morale)
+}
+
+/// A hero's own morale `morale` with `hero_morale`'s clamp: −3 to 3, a word.
+fn clamped(morale: i32) -> i16 {
     i16::try_from(morale.clamp(-3, 3)).unwrap_or(0)
 }
 
@@ -135,14 +140,19 @@ impl<'a> Asked<'_, 'a> {
         self.hero.hero
     }
 
+    /// The hero as the fight estimate asks it, with the heroes' fight factors (CPU-SIM-014).
+    pub(super) fn fighting(&self) -> (Fighter<'a>, &Factors) {
+        (self.fighter(), &self.record.factors)
+    }
+
     /// The hero's owner, the player whose turn it is.
     pub(super) fn player(&self) -> PlayerId {
         self.hero.hero.on_map.owner
     }
 
-    /// The hero's own morale as the values ask it ([`morale`]).
+    /// The hero's own morale as the values ask it ([`morale`]), its reads' ([`Valued::morale`]).
     pub(super) fn morale(&self) -> i16 {
-        morale(self.state(), self.hero.rules, self.fighter())
+        clamped(self.hero.morale())
     }
 
     /// The Alliance's factions when any of the player's heroes wears the Angelic Alliance
@@ -224,7 +234,7 @@ pub(super) fn dwelling_value(asked: Asked<'_, '_>, index: usize, (cost, tile): (
             army: &guards,
             town: None,
         };
-        value = fight::fight(state, rules, asked.fighter(), opponent, Some(tile));
+        value = fight::fight(state, rules, asked.fighting(), opponent, Some(tile));
         if value <= LOST {
             return value;
         }
@@ -240,7 +250,9 @@ pub(super) fn dwelling_value(asked: Asked<'_, '_>, index: usize, (cost, tile): (
         Some(ObjectKind::Dwelling { creatures, .. }) => &creatures[..],
         _ => &[],
     };
-    let counts = adventure.dwelling_counts(index).unwrap_or_default();
+    // What the fair player's last visit this week left there, else the week's (CPU-TRN-007).
+    let counts = asked.record.left.at(tile);
+    let counts = counts.unwrap_or_else(|| adventure.dwelling_counts(index).unwrap_or_default());
     let offers = creatures
         .iter()
         .zip(counts)
@@ -354,7 +366,6 @@ fn standing(
 pub(super) fn capture_value(asked: Asked<'_, '_>, town: TownId, (cost, tile): (i32, Pos)) -> i32 {
     let (state, rules) = (asked.state(), asked.hero.rules);
     let adventure = state.adventure();
-    let hero = asked.fighter();
     let garrison = adventure.town_hero(town).and_then(|on_map| {
         state
             .hero(on_map.id)
@@ -365,7 +376,7 @@ pub(super) fn capture_value(asked: Asked<'_, '_>, town: TownId, (cost, tile): (i
         army: adventure.upper_bar(town),
         town: Some(town),
     };
-    let fought = fight::fight(state, rules, hero, opponent, Some(tile));
+    let fought = fight::fight(state, rules, asked.fighting(), opponent, Some(tile));
     let owns = towns_of(state, asked.player()).next().is_some();
     let fought = match (fought <= LOST, owns) {
         (true, true) => return fought,
@@ -679,7 +690,8 @@ fn guild_spells(asked: Asked<'_, '_>, town: &Town) -> Vec<SpellId> {
 /// heroes would take it (the start's threat count), 5 000 000 when the goal is to capture this town
 /// (goal 6), else 5 000 000 over the map's towns; for each part of the Statue of Legion the hero
 /// carries, its value to the garrison hero as it would wear it, counted
-/// (`artifacts::value_to_hero`); the strongest hero's share ([`capture_hold`]); at most
+/// (`artifacts::value_to_hero`; not for the fair variant, `Valued::under`, whose visit hands none
+/// over, CPU-TWN-026); the strongest hero's share ([`capture_hold`]); at most
 /// 5 000 000 (CPU-SIM-013 the goals' musts).
 // rule: CPU-TWN-005, CPU-SIM-013
 pub(super) fn town_value(asked: Asked<'_, '_>, town: TownId, (cost, tile): (i32, Pos)) -> i32 {
@@ -757,7 +769,9 @@ pub(super) fn town_value(asked: Asked<'_, '_>, town: TownId, (cost, tile): (i32,
             .hero(on_map.id)
             .map(|details| Fighter { on_map, details })
     });
-    if let Some(garrison) = garrison {
+    // The parts' way to the garrison hero is the visit's exchange (CPU-TWN-026), which the fair
+    // variant declines.
+    if let Some(garrison) = garrison.filter(|_| !asked.hero.fair) {
         let caster = spells::record(state, rules, garrison);
         let reads = Valued::with(
             state,
