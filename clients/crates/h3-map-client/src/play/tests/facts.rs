@@ -18,7 +18,7 @@ use h3_render::Bugs;
 use super::end::{kept as kept_of, seen};
 use super::town::{Drawn, with_drawn, with_game};
 use super::{Kept, online_view, red_view};
-use crate::hot_seat::{self, HotSeat, UNLIMITED};
+use crate::hot_seat::{HotSeat, UNLIMITED};
 use crate::play::begin;
 use crate::remote::tests::{rules as host_rules, uploaded_pair, uploaded_three};
 use crate::window::Session;
@@ -84,7 +84,7 @@ fn cast(
 ) -> Cast {
     let spell = drawn.rules.core().spell_by_key(key).unwrap().raw();
     let before = s.view().unwrap();
-    let events = s.cast(BEGAN, hero, u16::from(spell), target).unwrap();
+    let events = s.cast(BEGAN, hero, spell, target).unwrap();
     let events = events.unwrap_or_else(|refusal| panic!("{key}: {refusal:?}"));
     let after = s.view().unwrap();
     let asked = (original, 0, hero);
@@ -234,7 +234,7 @@ fn the_alliance_an_ally_s_other_hero_wears_joins_its_met_hero_s_alignments_in_bo
         assert_eq!(alignments(knight, 0), 1);
     };
     with_drawn(ALLIES, "facts-allies", |drawn, file| {
-        let game = begin(&file.0, None, (4, hot_seat::UNLIMITED), drawn.rules).unwrap();
+        let game = begin(&file.0, None, (4, UNLIMITED), drawn.rules).unwrap();
         let mut hot = HotSeat::start(&game, drawn.rules).unwrap();
         let mut kept = Kept::default();
         let mut own = red_view(&mut hot, (&file.0, drawn.rules), &mut kept);
