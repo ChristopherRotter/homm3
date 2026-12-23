@@ -177,6 +177,7 @@ fn shown(
         (&fixed.layout.hero, portraits, visiting),
     )
     .ok_or_else(|| format!("no hero screen of hero {hero} in the view"))?;
+    // stub: MCL-STUB-221 (an ally's garrison hero's: the original takes the changes, MCL-Q330)
     screen.waiting = fixed.waiting || ally.is_some_and(|(_, ally)| ally.hero == hero);
     if let Some((takes, refusal, held)) = read {
         screen.lit = crate::held::lit(&takes, held, &screen.positions);

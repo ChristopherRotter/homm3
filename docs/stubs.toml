@@ -400,6 +400,13 @@ epic   = "E16"
 # reason = "The Quest Log of an ally's garrison hero's screen at a visit of its town opens the ally's quests in the original (0x4DD5BB: the hero's owner; E24 M7 T9, MCL-Q331): ours nothing, as every Quest Log (MCL-STUB-103), and no fact tells an ally's quests. Lifted with MCL-STUB-103 by MCL-Q331's answer"
 # epic   = "E24"
 
+# MCL-STUB-221, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-221` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-221"
+# where  = "clients/crates/h3-map-client/src/hero_play.rs::shown"
+# reason = "The hero screen of an ally's garrison hero at a visit of its town is read-only (E24 M7 T9, design-m7 section 7.93): the original's tests the current player alone (player_is_human_both, 0x4DDEDA, 0x4DE162, 0x4E2107) and lets the visitor's owner move, split and dismiss the ally's stacks, rearrange its artifacts and set its formation; ours disables each and the engine refuses them (NotYourHero, GAM-TEM-003): another player's hero changed at will is held for an exploit until the user's answer to MCL-Q330. Lifted by that answer: (a) an exception of the ledger, or (b) the commands taken for such a hero"
+# epic   = "E24"
+
 # --- town (TWN-STUB-<n>) ---
 
 [[stub]]

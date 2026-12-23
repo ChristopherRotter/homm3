@@ -1859,7 +1859,7 @@ user's answer (a)). Design §7.88; protocol **v159**; `MCL-STUB-209` lifted.
 
 On `map-client/e24-m7-t9-ally` (one worker, from `map-client/e24-m7-merchants`; `cross-lane` by the
 user's decision of 2026-12-22 on M7's known differences). Design §7.93 to §7.96; protocol **v160**;
-the rule **TWN-VEW-009**; MCL-Q325 answered (b); MCL-Q330 and MCL-Q331 opened; `MCL-STUB-219`, `-220`.
+the rule **TWN-VEW-009**; MCL-Q325 answered (b); MCL-Q330 and MCL-Q331 opened; `MCL-STUB-219` to `-221`.
 
 - **Built:** an ally's hero on a town's bars told with the town screen's facts
   (`h3_game::AllyHeroView`, `wire::game::AllyHero`): a visitor's army, stacks' numbers and the guild's

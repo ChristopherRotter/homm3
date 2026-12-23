@@ -4589,8 +4589,8 @@ garrison hero alone:** found by the first recording, then read.
   as the answer to `GameQuery::Book`; never the levels last offered nor the base primary skills.
   Nothing of a hero of another team, and nothing once the hero or the asking player's right to the
   screen is gone. No event follows it, and no command changes it (`AllyHero`, `NotYourHero`)."*
-- **Left:** `MCL-STUB-220` (the Quest Log of an ally's garrison hero: the ally's quests, MCL-Q331,
-  with `MCL-STUB-103`).
+- **Left:** `MCL-STUB-221` (the changes the original's screen takes, MCL-Q330); `MCL-STUB-220` (the
+  Quest Log of an ally's garrison hero: the ally's quests, MCL-Q331, with `MCL-STUB-103`).
 - **Sounds:** the hero screen's and the held boxes' own (`h3-ui`'s press sample; §7.52); nothing more.
 
 ### 7.94 The guild's spell book offered to an ally's hero (M7 T9, item 10, 2026-12-22)

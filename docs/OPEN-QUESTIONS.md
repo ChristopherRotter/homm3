@@ -1287,7 +1287,8 @@ the Spell Book open); (b) the engine takes these commands for an ally's garrison
 player's hero visits its town (`cross-lane`, a change of `docs/06-security.md`: another player's army
 dismissed at will). **(a) built**, an exploit's fix (another player's hero managed), as MCL-Q214's
 answer (a) of 2026-12-22 keeps a hot seat's team-mate's things its own at the meeting; the replay of
-the recording draws the original's enabled buttons. **Recommended (a).** Blocks nothing.
+the recording draws the original's enabled buttons. Registered until the answer as `MCL-STUB-221`.
+**Recommended (a).** Blocks nothing.
 
 #### MCL-Q331 — The Quest Log of an ally's garrison hero's screen (E24 M7 T9, a reading)
 
