@@ -247,7 +247,7 @@ fn the_default_preset_is_the_labs() {
     assert_eq!(preset.apart, [4, 7, 7, 7]);
     // What is tried on a layout, less where a run takes most of the price already (decision 21).
     assert_eq!(preset.redraws, [[1, 1], [2, 1], [2, 1], [1, 1]]);
-    assert_eq!(preset.recounts, [[30, 30], [100, 60], [60, 30], [30, 30]]);
+    assert_eq!(preset.recounts, [[30, 30], [100, 60], [60, 10], [30, 30]]);
     // The original's look, a limit one in twenty of its own maps is beyond (E30 decision 14).
     assert_eq!(preset.look, Some(1_000));
     // Room for gates between the levels (E30 decision 16).

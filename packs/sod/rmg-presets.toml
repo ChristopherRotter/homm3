@@ -59,7 +59,7 @@ extra_large = [1, 1]
 [preset.recounts]
 small = [30, 30]
 medium = [100, 60]
-large = [60, 30]
+large = [60, 10]
 extra_large = [30, 30]
 
 [preset.objectives]
