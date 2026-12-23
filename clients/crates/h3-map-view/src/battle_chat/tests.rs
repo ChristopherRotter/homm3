@@ -1,6 +1,6 @@
 //! The chat through a battle: its lines' lives across the hand-over, and their sounds.
 
-use alloc::string::ToString as _;
+use alloc::string::{String, ToString as _};
 use alloc::vec::Vec;
 
 use super::BattleChat;

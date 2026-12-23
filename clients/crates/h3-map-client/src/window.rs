@@ -3414,7 +3414,7 @@ pub(crate) fn reported(
                                 waiting: true,
                                 keys: &keys,
                             };
-                            let library = audio.as_ref().map(|(library, _)| &*library);
+                            let library = audio.as_ref().map(|(library, _)| library);
                             let chat = talk::over_the_meeting(
                                 &*s,
                                 (&tables.texts, &tables.map.clock, library),
@@ -4974,7 +4974,7 @@ pub(crate) fn reported(
                                 waiting: false,
                                 keys: &keys,
                             };
-                            let library = audio.as_ref().map(|(library, _)| &*library);
+                            let library = audio.as_ref().map(|(library, _)| library);
                             let chat = talk::over_the_meeting(
                                 &*s,
                                 (&tables.texts, &tables.map.clock, library),
