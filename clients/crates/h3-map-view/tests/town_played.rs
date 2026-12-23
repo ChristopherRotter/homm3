@@ -982,7 +982,7 @@ fn an_allys_town_at_its_visit_outside_the_list() {
     assert_eq!(town.upper[0], [14, 10]);
     assert_eq!(town.lower.as_ref().map(|l| l[0]), Some([28, 20]));
     let hover = town.hover(&[]);
-    assert!(hover.ally);
+    assert!(hover.ally && !hover.afar());
     // Red's own town: its upper bar Red's.
     assert!(!played::of(&o, (&list, 0, 0), &sources).unwrap().ally);
     // The hall without an offer (the engine's is the owner's): nothing offered, Build greyed.
@@ -994,6 +994,37 @@ fn an_allys_town_at_its_visit_outside_the_list() {
             .unwrap()
             .own
     );
+}
+
+#[test]
+fn an_allys_town_from_afar_shows_whole() {
+    // E24 M8 (MCL-Q195, design-m8 §8.57): Red's hero below Elmwood, not on its entrance: the
+    // view tells the town's buildings to the team, so its screen shows as at the visit, with no
+    // visitor; the fort's rows, the guild and a dwelling's hire read from them, no book offered.
+    let afar = ALLIED.replacen("at = [28, 10]", "at = [28, 12]", 1);
+    let afar = afar.replacen("hero = [28, 10]", "hero = [28, 12]", 1);
+    assert_ne!(afar, ALLIED);
+    let (map, o) = game_of(&afar);
+    let creatures = Creatures::new(rules());
+    let texts = texts();
+    let sources = sources(&map, &creatures, &texts);
+    let list = played::list(&o, &sources);
+    let elmwood = played::visited(&o, [30, 10, 0], &sources).unwrap();
+    let town = played::outside(&o, (&list, &elmwood, 0), &sources).unwrap();
+    assert!(town.ally && town.visitor.is_none() && town.lower.is_none());
+    assert_eq!(town.upper[0], [14, 10]);
+    let hover = town.hover(&[]);
+    assert!(hover.afar());
+    let shown = o.towns.iter().find(|t| t.town == elmwood.town).unwrap();
+    let buildings = shown.buildings.as_ref().unwrap();
+    assert!(!buildings.vortex);
+    let tables = (rules(), sources.tables);
+    let fort = played::fort(&o, (elmwood.town, None), tables, 0).unwrap();
+    let counts: Vec<i32> = fort.rows.iter().filter_map(|row| row.count).collect();
+    let told: Vec<i32> = (buildings.available.iter()).map(|&n| n.into()).collect();
+    assert!(counts.iter().all(|n| told.contains(n)));
+    let (_, book) = played::guild(&o, (elmwood.town, [None, None]), rules(), 0).unwrap();
+    assert_eq!(book, None);
 }
 
 #[test]

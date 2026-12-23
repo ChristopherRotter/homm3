@@ -3664,6 +3664,62 @@ fn a_hero_out_of_its_garrison_folds_as_observe_shows_it_to_an_ally_too() {
     assert!(allies > 0, "no ally told a hero out of its garrison");
 }
 
+/// A town's buildings are its owner's whole team's (TWN-VEW-004; E24 M8, MCL-Q195) and fold into
+/// each player's views of the towns as `observe` shows them: builds, recruits and weeks told to an
+/// ally as to the owner, to nobody else. On golden games with their players in teams of
+/// two and no end, their own commands as far as they go in teams, and one of teams as it is.
+#[test]
+fn an_ally_s_town_folds_as_observe_shows_it() {
+    let mut changed = 0;
+    for name in ["builds-rows-s1", "towns-s173-d21", "teams-conquest-s1"] {
+        let (rules, mut setup, replay) = one(name);
+        for (index, player) in (0_u8..).zip(&mut setup.players) {
+            if !name.starts_with("teams") {
+                player.team = index / 2;
+            }
+        }
+        let mut state = replay.new_game(&rules, &setup).unwrap().endless();
+        let players: Vec<PlayerId> = (0..=u8::MAX)
+            .take(state.players())
+            .map(PlayerId::new)
+            .collect();
+        let observed = |state: &GameState| -> Vec<GameObservation> {
+            (players.iter())
+                .map(|&player| observe(state, &rules, Viewer::Player(player)))
+                .collect()
+        };
+        let mut views = observed(&state);
+        for (actor, command) in &replay.commands {
+            let mut events = Vec::new();
+            if apply(&mut state, &rules, *actor, command.clone(), &mut events).is_err() {
+                continue;
+            }
+            for ((&player, view), after) in players.iter().zip(&mut views).zip(observed(&state)) {
+                let was = view.clone();
+                for event in self::events(&events, Viewer::Player(player)) {
+                    view.fold(&event);
+                }
+                // The towns both views hold: one newly seen comes with the reveal.
+                for (town, now) in pairs(&view.towns, &after.towns, |t| t.town) {
+                    assert_eq!(town, now, "{name}: {player:?} {command:?}");
+                    let owner = now.owner.map(PlayerId::new);
+                    let team = |player| state.team(player);
+                    let ours = owner.is_some_and(|owner| team(owner) == team(player));
+                    assert_eq!(now.buildings.is_some(), ours, "{name}: {player:?}");
+                    let held = was.towns.iter().find(|t| t.town == now.town);
+                    let moved = held.is_some_and(|t| t.buildings != now.buildings);
+                    changed += usize::from(ours && owner != Some(player) && moved);
+                }
+                *view = after;
+            }
+        }
+    }
+    assert!(
+        changed > 5,
+        "{changed} changes of an ally's town's buildings told"
+    );
+}
+
 /// A dismissal (E09 T38b2, GAM-MAN-003) folds into every viewer's view as `observe` shows it
 /// after: the hero (and its boat) off the map for its owner and the players that see its tile,
 /// nothing else. On golden replays, the first state in each where the actor dismisses one of its

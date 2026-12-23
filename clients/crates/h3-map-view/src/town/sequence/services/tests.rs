@@ -622,6 +622,43 @@ fn on_another_players_turn_the_transformer_changes_nothing() {
 }
 
 #[test]
+fn an_ally_s_town_from_afar_is_read_alone() {
+    // E24 M8 (MCL-Q195, design-m8 §8.57): no hero of the screen player's in it, or the ally's own
+    // on its entrance: the Transformer, given the ally's garrison, changes nothing; with the
+    // player's own hero there it works.
+    let f = Fixture::new();
+    for (visitor, ally, changes) in [(None, false, false), (Some(&ARMY[..]), true, false)]
+        .into_iter()
+        .chain([(Some(&ARMY[..]), false, true)])
+    {
+        let mut town = town(&f, 4, (visitor, Some(&ARMY)));
+        (town.facts.ally, town.facts.visitor_ally) = (true, ally);
+        assert_eq!(town.facts.afar(), !changes);
+        let mut s = screen(&f, town, true);
+        assert_eq!(s.reads(), !changes);
+        s.give_window(Given::Transformer(transformer_facts()));
+        play(&mut s, 300, Input::Click(ON[2])).unwrap();
+        let shown = s.window_open().unwrap().shown;
+        assert_eq!(shown.state(transformer::id::ALL).disabled, !changes);
+        let presses = [
+            slot(&f, (GIVEN, 0)),
+            slot(&f, (HOLDING, 0)),
+            button(&f, transformer::id::CONVERT),
+        ];
+        for (t, at) in (400..).step_by(100).zip(presses) {
+            play(&mut s, t, Input::Click(at)).unwrap();
+        }
+        let cancel = button(&f, transformer::id::CANCEL);
+        assert_eq!(s.ask(Input::Click(cancel)).is_some(), changes);
+    }
+    // The player's own town is never read alone but on another's turn.
+    let mut s = screen(&f, town(&f, 4, (None, None)), true);
+    assert!(!s.reads());
+    s.wait();
+    assert!(s.reads());
+}
+
+#[test]
 fn the_blacksmith_s_buttons_report_their_press_sample_a_disabled_buy_none() {
     // E24 M7 T8b (`h3_ui::press`): play's press on a window's button taken at its release
     // (`Screen::down`): the enabled Cancel's `button.wav`, the disabled Buy's none; by their keys

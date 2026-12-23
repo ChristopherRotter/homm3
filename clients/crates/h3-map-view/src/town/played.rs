@@ -571,8 +571,8 @@ pub fn list(observation: &GameObservation, sources: &Sources<'_>) -> Vec<Listed>
 }
 
 /// The town anchored at `anchor` that the viewer's screen shows though it is not in its list (E24
-/// M7 T4d2, design-m7 §7.30): another player's whose buildings the view shows (an ally's, at its
-/// visit by the viewer's hero: TWN-VEW-004), with its name, entrance and picture; none else.
+/// M7 T4d2, design-m7 §7.30): another player's whose buildings the view shows (an ally's, at any
+/// time since E24 M8, MCL-Q195: TWN-VEW-004), with its name, entrance and picture; none else.
 #[must_use]
 pub fn visited(
     observation: &GameObservation,

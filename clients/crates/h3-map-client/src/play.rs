@@ -2974,6 +2974,7 @@ pub fn write_records(hot: &HotSeat<'_>, map: &Path, dir: &Path) -> Result<Vec<St
 pub(crate) mod tests {
     use std::collections::BTreeMap;
 
+    mod afar;
     mod duel;
     mod end;
     mod fights;
