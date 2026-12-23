@@ -1270,8 +1270,8 @@ pub enum Phase {
     Running,
     /// Over.
     Over,
-    /// Paused (E16 M2 T3): a seat's player resumes it by joining with the seat's token, or as the
-    /// seat's account (E16 M3 T3).
+    /// Paused (E16 M2 T3; a battle, since v167 no whole game): a seat's player resumes it by joining
+    /// with the seat's token, or as the seat's account (E16 M3 T3).
     Paused,
 }
 
@@ -1516,8 +1516,9 @@ pub enum ClientMessage {
         nonce: u32,
     },
     /// Ask to pause the running game (E16 M2 T3): the host's ask (the seat its creator took)
-    /// pauses it, another seat's is told to every viewer (`PauseAsked`; a whole game's
-    /// `GamePauseAsked`, E16 M5 T8b, v46, its rejections `GameRejected`).
+    /// pauses it, another seat's is told to every viewer (`PauseAsked`). A battle's alone since v167
+    /// (E24 M8): a whole game is saved ([`ClientMessage::SaveGame`]) and never pauses, and this is
+    /// not answered there.
     Pause {
         /// The client's sequence number.
         seq: u32,
@@ -2183,7 +2184,7 @@ pub enum GoodbyeReason {
     Replaced,
     /// The server shuts down.
     Shutdown,
-    /// The game paused (E16 M2 T3); a seat's player resumes it by joining with the token.
+    /// The battle paused (E16 M2 T3); a seat's player resumes it by joining with the token.
     Paused,
     /// The host closed the game to spectators (E16 M2 T4c).
     SpectatorsClosed,
@@ -2195,8 +2196,9 @@ pub enum GoodbyeReason {
     /// own commands in one of its battles reached their limit with the battle still open (a battle
     /// both of whose sides the server's computer played, which it did not end).
     CommandLimit,
-    /// The game had not started and none of its seats is held any more (E16 M3 T4a): it is gone,
-    /// and its spectators with it.
+    /// The game had not started and none of its seats is held any more (E16 M3 T4a), or a whole one
+    /// ran and nobody was left in it (E24 M8, v167; [`Refusal::GameStopped`]): it is gone, and its
+    /// spectators with it.
     Abandoned,
     /// The seat's player resigned from the whole game (E16 M7 T3, v105): its colour is the
     /// computer's, its seat no one's. The connection closes; the client may come back on a new one
@@ -2751,8 +2753,8 @@ pub enum ServerMessage {
         /// Whether the game takes spectators now.
         open: bool,
     },
-    /// A player asked to pause the whole game (E16 M5 T8b, v46; a battle's `PauseAsked`): told
-    /// to every player, for the host to decide; the host's ask pauses it (`Goodbye { Paused }`).
+    /// A player asked to pause the whole game (E16 M5 T8b, v46): told to every player, for the host
+    /// to decide. An older record's: none is sent since v167 (E24 M8), which has no such pause.
     GamePauseAsked {
         /// The viewer's message number.
         n: u32,
@@ -2848,7 +2850,7 @@ pub enum ServerMessage {
     },
     /// The host's role passed on (E24 M8 T8b, v157; the original's 1015, GENRLTXT 471 in the new
     /// host's chat): the host's player was handed over or defeated, and the next human in the game
-    /// by index hosts it, whose `Pause` pauses it. To every connection that holds a seat, after
+    /// by index hosts it. To every connection that holds a seat, after
     /// the command's messages; to a joiner after its `GameJoined` once the role passed on, before
     /// that the host is the game's creator. Unnumbered and unrecorded.
     GameHost {

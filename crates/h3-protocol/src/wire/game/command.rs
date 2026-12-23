@@ -790,11 +790,10 @@ pub enum GameReject {
     /// game.
     NotSeated {},
     /// The session's (E16 M5 T8a, v45): the game does not run: not every seat was held yet, or
-    /// (E16 M5 T8b, v46) it is paused, or (E16 M5 T20, v65) it is void (a battle the system
-    /// played reached the host's bound on its commands).
+    /// (E16 M5 T20, v65) it is void (a battle the system played reached the host's bound on its commands).
     NotStarted {},
     /// The session's (E16 M5 T8b, v46): the seat asked for a pause already since the game last
-    /// moved on.
+    /// moved on. An older record's: a whole game has no pause since v167.
     AlreadyAsked {},
     /// The session's (E16 M5 T8b, v46): the command's number is at or below the last its seat's
     /// accepted commands took, and the session keeps no answer for it (a number rejected or
