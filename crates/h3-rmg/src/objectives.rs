@@ -16,7 +16,7 @@ use crate::settings::{MapSize, SettingsError, Water};
 /// The objective generator's version (ADR-0032 point 8): bumped whenever the same rmg part,
 /// profile, settings and seed can give another objective map. An objective map depends on
 /// [`crate::RMG_GENERATOR_VERSION`] too, whose steps make all of it but the layout.
-pub const RMG_OBJECTIVE_VERSION: u32 = 2;
+pub const RMG_OBJECTIVE_VERSION: u32 = 3;
 
 /// The number of objectives.
 pub const AIMS: usize = LayoutObjective::ALL.len();
@@ -25,18 +25,34 @@ pub const AIMS: usize = LayoutObjective::ALL.len();
 /// apart, and the search's fixed-point sums keep their room.
 pub const MAX_WEIGHT: u16 = 1_000;
 
-/// The most work a run may ask for, all its attempts together, in site pairs: about 17 times what the
-/// default preset gives an attempt at the largest map, so that settings from outside cannot ask for
-/// an endless run (ADR-0008).
-pub const MAX_WORK: u64 = 1_000_000_000;
+/// The most work a whole run may ask for, in site pairs ([`Objectives::run_work`]): about 40 seconds
+/// (2026), so that settings from outside cannot ask for an endless run (ADR-0008). It is one cap for all
+/// that makes a run long, whatever multiplies what. The default preset asks for less than a third of it at
+/// the largest map, `sod:fair` for three quarters.
+pub const MAX_WORK: u64 = 4_000_000_000;
 
-/// The most tries a run may ask for: each goes through the ported steps 2 to 6 whatever its share
-/// of the work.
+/// The most tries an attempt may make.
 pub const MAX_TRIES: u8 = 16;
 
-/// The most moves a run's search over obstacles may be asked for: at worst each floods the map once
-/// per start, so that settings from outside cannot ask for an endless run (ADR-0008).
-pub const MAX_MOVES: u16 = 4_000;
+/// What a try's steps 2 to 6 cost, in site pairs a cell of the map: a pair is some 100 instructions or 10
+/// ns, a try 200 to 1 000 of them a cell on most maps (24 of callgrind's, S to XL), one map's 2 000.
+const TRY: u64 = 1_000;
+
+/// What the rest of an attempt costs, steps 7 to 15 and the gates, in site pairs a cell: 500 to 1 000.
+const FINISH: u64 = 1_000;
+
+/// What a redraw costs, steps 4 to 15 again and the gates (RMG-AIM-030), in site pairs a cell: 700 to
+/// 1 500 (S to XL).
+const REDRAW: u64 = 1_500;
+
+/// What a recount costs, the balance measured once more (RMG-AIM-031), in site pairs a cell: 4 to 6 with
+/// two players, 12 to 17 with eight, as it floods from every start.
+const RECOUNT: u64 = 16;
+
+/// What a move of the search over the kept map's obstacles costs (RMG-AIM-061), in site pairs a cell: up
+/// to 2 with two players, to 6 with eight, but nothing keeps one from flooding from every start as a
+/// recount does.
+const MOVE: u64 = RECOUNT;
 
 /// The most cells two zones may be asked to share for a gate: a square of 20, as much as a zone of
 /// a small map has.
@@ -96,6 +112,12 @@ pub struct Objectives {
     pub tries: u8,
     /// The attempts at a map its gates pass, whole runs (RMG-AIM-029): at most so many.
     pub attempts: u8,
+    /// How often an attempt makes the map again on its layout, steps 4 to 15 (RMG-AIM-030): the fairest
+    /// is kept.
+    pub redraws: u8,
+    /// How often an attempt then draws some of its guards' counts again, each time from the fairest so
+    /// far (RMG-AIM-031).
+    pub recounts: u16,
     /// Whether the obstacles are planned so that no guard of a passage between two zones is walked
     /// round (RMG-AIM-060); the original leaves that to chance.
     pub passages_hold: bool,
@@ -122,16 +144,16 @@ pub struct MissedBound {
 
 impl Objectives {
     /// Checks what no search could work with (the input is untrusted): the weights at most
-    /// [`MAX_WEIGHT`] and one of them above 0, the bounds, the sea's chance and its targets at most
-    /// a whole, the gates' room, the attempts, their work together, the tries and the moves within
-    /// their caps, the look's limit at most the worst score, then the balance
-    /// ([`Fairness::check`]). The template is checked where the templates are kept
-    /// ([`crate::GenerateError::TemplateNotKept`]).
+    /// [`MAX_WEIGHT`] and one of them above 0, the bounds, the sea's chance and its targets at most a
+    /// whole, the gates' room, the attempts, the tries and the whole run's work on a map of `cells`
+    /// cells, its redraws, recounts and moves among it ([`Objectives::run_work`]), within their caps,
+    /// the look's limit at most the worst score, then the balance ([`Fairness::check`]). The template
+    /// is checked where the templates are kept ([`crate::GenerateError::TemplateNotKept`]).
     ///
     /// # Errors
     ///
     /// The first [`SettingsError`] in that order.
-    pub fn check(&self) -> Result<(), SettingsError> {
+    pub fn check(&self, cells: u32) -> Result<(), SettingsError> {
         let objectives = || LayoutObjective::ALL.into_iter();
         if let Some((objective, weight)) =
             (objectives().zip(self.weights)).find(|&(_, weight)| weight > MAX_WEIGHT)
@@ -161,20 +183,28 @@ impl Objectives {
         if !(1..=MAX_ATTEMPTS).contains(&self.attempts) {
             return Err(SettingsError::Attempts(self.attempts));
         }
-        let work = self.work.saturating_mul(self.attempts.into());
-        if work > MAX_WORK {
-            return Err(SettingsError::Work(work));
-        }
         if !(1..=MAX_TRIES).contains(&self.tries) {
             return Err(SettingsError::Tries(self.tries));
         }
-        if self.moves > MAX_MOVES {
-            return Err(SettingsError::Moves(self.moves));
+        let work = self.run_work(cells);
+        if work > MAX_WORK {
+            return Err(SettingsError::Work(work));
         }
         if let Some(limit) = self.look.filter(|&limit| above(limit)) {
             return Err(SettingsError::Look(limit));
         }
         self.fairness.check()
+    }
+
+    /// What a whole run costs at most on a map of `cells` cells, about, in site pairs: every attempt with
+    /// its search, its tries' ported steps, what comes after them, its redraws and its recounts; then
+    /// the moves, made on the kept map alone.
+    pub fn run_work(&self, cells: u32) -> u64 {
+        let again = u64::from(self.redraws) * REDRAW + u64::from(self.recounts) * RECOUNT;
+        let ported = u64::from(self.tries) * TRY + FINISH + again;
+        let attempt = (self.work).saturating_add(u64::from(cells) * ported);
+        let moves = u64::from(self.moves) * MOVE * u64::from(cells);
+        (attempt.saturating_mul(self.attempts.into())).saturating_add(moves)
     }
 
     /// The sea's target with `water` ([`sea_target`]), in ten-thousandths; none without water. Of
@@ -271,8 +301,8 @@ pub struct Preset {
     pub bounds: [Option<u16>; AIMS],
     /// The chance of a sea with normal water per map size, S to XL, on one level and on two.
     pub sea_chance: [[u16; 2]; 4],
-    /// The least and the greatest target of such a sea, per size.
-    pub sea: [[u16; 2]; 4],
+    /// The least and the greatest target of such a sea, likewise.
+    pub sea: [[[u16; 2]; 2]; 4],
     /// The sea's target with islands.
     pub islands: u16,
     /// The gates' room.
@@ -283,6 +313,10 @@ pub struct Preset {
     pub tries: u8,
     /// The attempts.
     pub attempts: u8,
+    /// The redraws per map size, as the work: what one costs beside the original's run differs.
+    pub redraws: [[u8; 2]; 4],
+    /// The recounts likewise.
+    pub recounts: [[u16; 2]; 4],
     /// Whether the passages hold.
     pub passages_hold: bool,
     /// The search's moves per map size, S to XL, on one level and on two.
@@ -299,17 +333,20 @@ impl Preset {
     /// The preset resolved for a map of `size` with one level or two, the template left to the
     /// draw; the caller may then override any value.
     pub const fn objectives(&self, size: MapSize, two_levels: bool) -> Objectives {
+        let [sea_least, sea_most] = self.sea[size as usize][two_levels as usize];
         Objectives {
             template: None,
             weights: self.weights,
             bounds: self.bounds,
             sea_chance: self.sea_chance[size as usize][two_levels as usize],
-            sea_least: self.sea[size as usize][0],
-            sea: [self.sea[size as usize][1], self.islands],
+            sea_least,
+            sea: [sea_most, self.islands],
             gate_room: self.gate_room,
             work: self.work[size as usize][two_levels as usize],
             tries: self.tries,
             attempts: self.attempts,
+            redraws: self.redraws[size as usize][two_levels as usize],
+            recounts: self.recounts[size as usize][two_levels as usize],
             passages_hold: self.passages_hold,
             moves: self.moves[size as usize][two_levels as usize],
             fairness: Fairness {

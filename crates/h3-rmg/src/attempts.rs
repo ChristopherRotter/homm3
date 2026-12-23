@@ -1,7 +1,7 @@
 //! The objective generator's attempts (E30 increment 4, RMG-AIM-029): an attempt is a whole run,
-//! steps 1 to 15. Its finished map is judged by the [`GATES`]; one a gate refuses is thrown away and
-//! made again, [`Objectives::attempts`] times in all at most. If none passes, the least bad is kept and
-//! its report says what it misses ([`FinishedReport`]).
+//! steps 1 to 15, and the fairest map its layout gives ([`fairest`], [`recount`]). That is judged by the
+//! [`GATES`]; one a gate refuses is thrown away and made again, [`Objectives::attempts`] times in all at
+//! most. If none passes, the least bad is kept and its report says what it misses ([`FinishedReport`]).
 //!
 //! Attempt 0 draws what a run without gates draws. The later ones keep what was drawn for the map:
 //! the template, the water, whether it is meant to have a sea. Drawn again, those would come as often as
@@ -15,16 +15,18 @@ use alloc::vec::Vec;
 use h3_kernel::rng::CrtRand;
 use h3_kernel::{Rng, StreamId};
 
-use crate::balance::{BalanceMeasure, BalanceObjective};
+use crate::balance::{BalanceMeasure, BalanceObjective, Fairness};
 use crate::cells::Cells;
 use crate::generate::{Frame, GenerateError, GeneratedMap, Stream, Trace, finish};
 use crate::look::{LookMeasure, LookScore, LookTable};
 use crate::objectives::Objectives;
 use crate::part::{Zone, ZoneKind};
 use crate::placement::PlacementInput;
+use crate::redraws::{Redrawn, fairest, recount, redraw};
 use crate::settings::{COLOURS, SettingsError};
 use crate::template::KeptTemplate;
 use crate::thicket::seek;
+use crate::towns::{Town, asks_for_own_town};
 use crate::tries::best_of_tries;
 
 /// The most attempts a run may ask for: each is a whole run, so that settings from outside cannot ask
@@ -40,7 +42,7 @@ const SEARCH: u8 = u8::MAX;
 pub enum Refusal {
     /// A step could not go on: the attempt has no map.
     Failed(GenerateError),
-    /// So many of the players asked for have no main town: nobody can play them.
+    /// So many of the players asked for have no main town of their own: nobody can play them.
     NoStart {
         /// How many.
         players: u8,
@@ -117,6 +119,13 @@ pub struct FinishedReport {
     /// How far the kept map is from the original's look; none without a limit to hold it to
     /// ([`Objectives::look`]).
     pub look: Option<LookScore>,
+    /// Every map made on the kept attempt's layout, by its number: 0 the attempt's first, then its
+    /// redraws (RMG-AIM-030), each before any recount.
+    pub redraws: Vec<Redrawn>,
+    /// The kept one's number.
+    pub redraw: u8,
+    /// How many of its recounts made the kept map fairer and were kept (RMG-AIM-031).
+    pub recounts: u16,
 }
 
 impl FinishedReport {
@@ -128,28 +137,74 @@ impl FinishedReport {
     }
 }
 
-/// What the gates judge by.
+impl BalanceReport {
+    /// What `fairness` says of a map measured so.
+    pub(crate) fn new(measure: BalanceMeasure, fairness: &Fairness) -> Self {
+        Self {
+            total: measure.total(&fairness.weights),
+            measure,
+        }
+    }
+}
+
+/// What finished maps are judged by.
 #[derive(Debug, Clone, Copy)]
-struct Bar<'a> {
+pub(crate) struct Bar<'a> {
     /// The run's objectives, the limits among them.
-    objectives: &'a Objectives,
+    pub(crate) objectives: &'a Objectives,
     /// The original's maps the look is compared with.
     look: Option<&'a LookTable>,
+    /// The gates, in their order. After one whose refusal leaves nothing to keep the others are not
+    /// asked.
+    gates: &'a [Gate],
+}
+
+impl Bar<'_> {
+    /// `map` as the gates find it.
+    pub(crate) fn judge(&self, map: GeneratedMap) -> Judged {
+        let mut report = FinishedReport::default();
+        for gate in self.gates {
+            gate(&map, self, &mut report);
+            if report.excess().is_none() {
+                break;
+            }
+        }
+        Judged { map, report }
+    }
+}
+
+/// A finished map and what the gates say of it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Judged {
+    pub(crate) map: GeneratedMap,
+    pub(crate) report: FinishedReport,
 }
 
 /// A gate: judges a finished map and writes into the map's report what it measured and, if it refuses
 /// the map, why.
 type Gate = fn(&GeneratedMap, &Bar<'_>, &mut FinishedReport);
 
-/// The gates, in their order. After one whose refusal leaves nothing to keep the others are not
-/// asked.
+/// The gates of every run.
 const GATES: [Gate; 3] = [start, balance, look];
 
-/// Refuses a map on which a player asked for has no main town. A start zone's town may find no
-/// place; the original goes on without it.
+/// Whether `colour` plays `map` from a main town of its own. The header names the first town of a
+/// colour's start zone, a neutral one where the zone has no other.
+fn starts(map: &GeneratedMap, colour: usize) -> bool {
+    let at = map.colours.start(colour);
+    let cell = at.and_then(|[x, y, z]| map.cells.index(x, y, z));
+    cell.is_some_and(|cell| {
+        let on = map.cells.objects_of(cell);
+        let own = |t: &Town| usize::try_from(t.owner) == Ok(colour);
+        let mut towns = map.placed.towns.iter();
+        towns.any(|t| own(t) && on.contains(&(t.object as u32)))
+    })
+}
+
+/// Refuses a map on which a player asked for has no main town of its own. A start zone's town may
+/// find no place; the original goes on without it.
 fn start(map: &GeneratedMap, _: &Bar<'_>, report: &mut FinishedReport) {
     let asked = map.settings.players + map.settings.computers;
-    let started = (0..COLOURS).filter(|&colour| map.colours.start(colour).is_some());
+    let started = (0..COLOURS).filter(|&colour| starts(map, colour));
     let players = asked.saturating_sub(started.count() as u8);
     if players > 0 {
         report.refusals.push(Refusal::NoStart { players });
@@ -160,20 +215,24 @@ fn start(map: &GeneratedMap, _: &Bar<'_>, report: &mut FinishedReport) {
 fn balance(map: &GeneratedMap, bar: &Bar<'_>, report: &mut FinishedReport) {
     let fairness = &bar.objectives.fairness;
     let measure = BalanceMeasure::new(map, fairness);
+    report.refusals.extend(unfair(&measure, fairness));
+    report.balance = Some(BalanceReport::new(measure, fairness));
+}
+
+/// `fairness`' bounds that `measure` is above.
+pub(crate) fn unfair(
+    measure: &BalanceMeasure,
+    fairness: &Fairness,
+) -> impl Iterator<Item = Refusal> {
     let all = BalanceObjective::ALL.into_iter().zip(fairness.bounds);
-    let above = all.filter_map(|(objective, bound)| {
+    all.filter_map(|(objective, bound)| {
         let (bound, score) = (bound?, measure.get(objective));
         (score > u32::from(bound)).then_some(Refusal::Unfair {
             objective,
             bound,
             score,
         })
-    });
-    report.refusals.extend(above);
-    report.balance = Some(BalanceReport {
-        total: measure.total(&fairness.weights),
-        measure,
-    });
+    })
 }
 
 /// Refuses a map farther from the look of the original's than the limit.
@@ -189,19 +248,44 @@ fn look(map: &GeneratedMap, bar: &Bar<'_>, report: &mut FinishedReport) {
     }
 }
 
-/// The stream of attempt `number`'s own draws: the map's layout stream, and for a later attempt that
-/// of a seed no map has, the number above the seed's 32 bits.
-fn luck(seed: u32, number: u8) -> Rng {
-    let seed = u64::from(number) << 32 | u64::from(seed);
-    Rng::for_stream(seed, StreamId::MAP_LAYOUT)
+/// Whose draws a stream gives: an attempt's, of its layout and the map made with it, or those of one of
+/// its redraws or recounts.
+#[derive(Debug, Clone, Copy, Default)]
+struct Part {
+    /// The attempt, from 0.
+    attempt: u8,
+    /// Its redraw, from 1; 0: none.
+    redraw: u8,
+    /// Its recount, from 1; 0: none.
+    recount: u16,
 }
 
-/// The players at a position no start zone of `zones` has (RMG-QUIRK-24): no map gives them a start.
-fn unseated(zones: &[Zone], positions: &[Option<u8>; COLOURS]) -> u8 {
+impl Part {
+    /// Its stream: the map's layout stream, and for all but the first attempt's own that of a seed no
+    /// map has, the numbers above the seed's 32 bits. So none depends on how many of a kind are made.
+    fn luck(self, seed: u32) -> Rng {
+        let numbers =
+            u32::from(self.recount) << 16 | u32::from(self.redraw) << 8 | u32::from(self.attempt);
+        let seed = u64::from(numbers) << 32 | u64::from(seed);
+        Rng::for_stream(seed, StreamId::MAP_LAYOUT)
+    }
+
+    /// The original's stream as its own first number seeds it.
+    fn rand(self, seed: u32) -> CrtRand {
+        CrtRand::new(self.luck(seed).next_u32())
+    }
+}
+
+/// The players at a position no start zone of `zones` has (RMG-QUIRK-24), or none that asks for a town
+/// of theirs: no map gives them a start. A template with such a player is not drawn, and one asked for is
+/// not made.
+// rule: RMG-AIM-029
+pub fn unseated(zones: &[Zone], positions: &[Option<u8>; COLOURS]) -> u8 {
     let starts = |zone: &&Zone| matches!(zone.kind, ZoneKind::HumanStart | ZoneKind::ComputerStart);
     let none = (1..).zip(positions).filter(|(position, colour)| {
         let mut starts = zones.iter().filter(starts);
-        colour.is_some() && !starts.any(|zone| zone.ownership == *position)
+        let seats = |zone: &Zone| zone.ownership == *position && asks_for_own_town(zone);
+        colour.is_some() && !starts.any(seats)
     });
     none.count() as u8
 }
@@ -225,7 +309,7 @@ pub(crate) fn attempts<T: Trace>(
         return Err(GenerateError::NoStart { players });
     }
     let Stream { mut rand, trace } = stream;
-    let mut layouts = luck(frame.seed, 0);
+    let mut layouts = Part::default().luck(frame.seed);
     // What the kind asks of the map: no town types, which are each attempt's own.
     let map = PlacementInput {
         zones: &template.zones,
@@ -241,13 +325,18 @@ pub(crate) fn attempts<T: Trace>(
     let bar = Bar {
         objectives,
         look: frame.part.look(),
+        gates: &GATES,
     };
-    let map = best(&bar, &GATES, |number| {
-        if number > 0 {
-            layouts = luck(frame.seed, number);
+    let map = best(&bar, |attempt| {
+        let part = Part {
+            attempt,
+            ..Part::default()
+        };
+        if attempt > 0 {
+            layouts = part.luck(frame.seed);
             rand = CrtRand::new(layouts.next_u32());
         }
-        trace.attempt_begins(number);
+        trace.attempt_begins(attempt);
         let mut stream = Stream::from(rand, &mut *trace);
         let kept = best_of_tries(
             &mut stream,
@@ -257,7 +346,25 @@ pub(crate) fn attempts<T: Trace>(
             cells,
             &mut layouts,
         )?;
-        finish(stream, frame, kept.laid, Some(kept.report))
+        let (rand, report) = (stream.rand, kept.report);
+        let mut first = Some(kept.laid);
+        let mut one = fairest(&bar, |number| {
+            if let Some(laid) = first.take() {
+                let stream = Stream::from(rand, &mut *trace);
+                return finish(stream, frame, laid, Some(report.clone()));
+            }
+            trace.redraw_begins(number);
+            let redraw_of = Part {
+                redraw: number,
+                ..part
+            };
+            let stream = Stream::from(redraw_of.rand(frame.seed), &mut *trace);
+            redraw(stream, frame, objectives, &kept.painted, &report)
+        })?;
+        recount(&mut one, objectives, |recount| {
+            Part { recount, ..part }.rand(frame.seed)
+        });
+        Ok(one)
     })?;
     Ok(sought(map, &bar, frame))
 }
@@ -273,7 +380,11 @@ fn sought(map: GeneratedMap, bar: &Bar<'_>, frame: &Frame<'_>) -> GeneratedMap {
         &mut moved,
         bar.objectives,
         &frame.obstacles(),
-        &mut luck(frame.seed, SEARCH),
+        &mut Part {
+            attempt: SEARCH,
+            ..Part::default()
+        }
+        .luck(frame.seed),
     );
     let mut report = FinishedReport {
         refusals: Vec::new(),
@@ -304,14 +415,13 @@ fn sought(map: GeneratedMap, bar: &Bar<'_>, frame: &Frame<'_>) -> GeneratedMap {
 /// [`GenerateError::Stopped`] at once: the trace stops the run, no attempt fails by it.
 fn best(
     bar: &Bar<'_>,
-    gates: &[Gate],
-    mut make: impl FnMut(u8) -> Result<GeneratedMap, GenerateError>,
+    mut make: impl FnMut(u8) -> Result<Judged, GenerateError>,
 ) -> Result<GeneratedMap, GenerateError> {
     let mut kept: Option<(GeneratedMap, FinishedReport, u32)> = None;
     let mut thrown = Vec::new();
     for number in 0..bar.objectives.attempts {
-        let map = match make(number) {
-            Ok(map) => map,
+        let Judged { map, mut report } = match make(number) {
+            Ok(judged) => judged,
             Err(stopped @ GenerateError::Stopped { .. }) => return Err(stopped),
             Err(error) => {
                 let refusals = alloc::vec![Refusal::Failed(error)];
@@ -319,16 +429,7 @@ fn best(
                 continue;
             }
         };
-        let mut report = FinishedReport {
-            attempt: number,
-            ..FinishedReport::default()
-        };
-        for gate in gates {
-            gate(&map, bar, &mut report);
-            if report.excess().is_none() {
-                break;
-            }
-        }
+        report.attempt = number;
         let done = report.refusals.is_empty();
         let least = kept.as_ref().map(|k| k.2);
         let other = match report.excess() {

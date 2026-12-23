@@ -24,23 +24,47 @@ gate_room = 60
 passages_hold = true
 
 # Level 0's share of water in ten-thousandths; with islands the original's mean (E30 decision 13). With
-# normal water the original makes two kinds of maps: 54 % next to dry, 38 % over 30 % water. So a map
-# is meant to have a sea of `normal`, the least and the greatest, by the chance, on one level and on
-# two, else to be dry (decision 15).
+# normal water the original makes two kinds of maps, next to dry ones and ones with a sea, and how many
+# and how much of one goes by the size: nine of ten small maps are dry, four to five of ten larger ones.
+# So a map is meant to have a sea by the chance, on one level and on two, else to be dry, and draws how
+# much from `normal`, the least and the greatest (decision 23). The chance is the original's share of maps
+# with a sea by ours with room for one; the range is about its seas' middle eight of ten
+# (docs/epics/E30-log-kinds.md, "The seas by map size").
 [preset.sea]
 islands = 5000
-chance = { small = [6000, 6000], medium = [6000, 6000], large = [6000, 6000], extra_large = [6000, 6000] }
-normal = { small = [4500, 4500], medium = [4500, 4500], large = [4500, 4500], extra_large = [4500, 4500] }
+chance = { small = [3600, 1600], medium = [6000, 7100], large = [8400, 6300], extra_large = [7400, 6400] }
+
+[preset.sea.normal]
+small = [[300, 1500], [500, 4500]]
+medium = [[2500, 5700], [2500, 5700]]
+large = [[2700, 5900], [2700, 5900]]
+extra_large = [[3300, 6500], [3300, 6500]]
 
 # An attempt's site pairs, on one level and on two (E30 T2e, docs/epics/E30-log.md):
-# over the maps of a size a whole run takes at most twice the original's instructions, five per cent
-# of room left (benches/rmg/budget.sh). Less where the next step won at most 0.2 points of the cost
-# (medium, and large on one level).
+# over the maps of a size a whole run takes at most twice what the original's took before step 13's
+# fill was made cheap (E30 decision 20), five per cent of room left (benches/rmg/budget.sh). Less
+# where the next step won at most 0.2 points of the cost (medium, and large on one level).
 [preset.work]
 small = [1_700_000, 3_000_000]
 medium = [6_250_000, 7_950_000]
 large = [13_250_000, 35_000_000]
 extra_large = [52_000_000, 59_500_000]
+
+# What an attempt tries on its layout, the fairest map kept (E30 increment 6, RMG-AIM-030, -031): maps
+# made again from the towns on, then draws of some guards' counts. As many as bring a whole run to about
+# two times what the original's took before step 13 got cheaper (the user, 2026-12-22, decisions 20 and
+# 21; docs/epics/E30-log-fairest.md, "The price"): fewer where the layout takes the most of it.
+[preset.redraws]
+small = [1, 1]
+medium = [2, 1]
+large = [2, 1]
+extra_large = [1, 1]
+
+[preset.recounts]
+small = [30, 30]
+medium = [100, 60]
+large = [60, 10]
+extra_large = [30, 30]
 
 # The moves of the search over the finished map's obstacles, on one level and on two: each opens,
 # closes or grows anew what stands near a guard and stays if the balance is fairer for it (the user,
@@ -65,12 +89,13 @@ sea = { weight = 1 }
 starts = { weight = 1 }
 
 # How fair a finished map is (RMG-AIM-020 to -028; E30, the user's decisions of 2026-12-22;
-# docs/rules/surveys/E30-balance.md). No bounds: no map is made again for its balance.
+# docs/rules/surveys/E30-balance.md). `apart`: four days on small, where by a week four maps in five
+# would be too close (decision 22).
 [preset.balance]
 horizon = 28
 contest = 1
 basics = 7
-apart = { small = 7, medium = 7, large = 7, extra_large = 7 }
+apart = { small = 4, medium = 7, large = 7, extra_large = 7 }
 mines = { wood = 500, mercury = 500, ore = 500, sulfur = 500, crystal = 500, gems = 500, gold = 1000 }
 day = 1560
 boats = true
@@ -84,4 +109,29 @@ towns = { weight = 2 }
 basics = { weight = 2 }
 rush = { weight = 2 }
 close = { weight = 1 }
-shut = { weight = 4 }
+# A map on which two sides never meet is made again (decision 22); no other measure is a gate.
+shut = { weight = 4, bound = 0 }
+
+# For those who wait longer for a fairer map (decision 21): the default in all else, about six times the
+# original's old cost instead of two.
+[[variant]]
+key = "sod:fair"
+of = "sod:default"
+
+[variant.redraws]
+small = [11, 8]
+medium = [14, 9]
+large = [12, 6]
+extra_large = [7, 8]
+
+[variant.recounts]
+small = [100, 100]
+medium = [100, 100]
+large = [100, 100]
+extra_large = [100, 100]
+
+[variant.moves]
+small = [300, 300]
+medium = [300, 300]
+large = [300, 300]
+extra_large = [300, 300]

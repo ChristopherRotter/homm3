@@ -161,8 +161,9 @@ pub(super) enum Door {
     Boat(Option<usize>),
     /// A Keymaster's Tent, by its colour.
     Tent(usize),
-    /// A Border Guard, by its colour.
-    Guard(usize),
+    /// The Border Guards on the cell, the colours of all of them, a bit each: where two ways cross
+    /// there may be two, and a hero passes both.
+    Guard(u8),
 }
 
 /// A finished map as heroes cross it, the same for every start.
@@ -317,7 +318,7 @@ impl<'a> Land<'a> {
             .collect();
         for &(cell, class, subclass) in &all {
             let colour = subclass as usize % COLOURS;
-            let door = match class {
+            let mut door = match class {
                 ENTRY | TWO_WAY => {
                     let to = if class == ENTRY { EXIT } else { TWO_WAY };
                     let leads = |e: &(usize, u32, u32)| e.1 == to && e.2 == subclass && e.0 != cell;
@@ -326,9 +327,13 @@ impl<'a> Land<'a> {
                 GATE => Door::Jump(self.gate(cell, &exits).into_iter().collect()),
                 SHIPYARD => Door::Boat(self.boat(cell)),
                 _ if class == TENTS as u32 => Door::Tent(colour),
-                BORDER_GUARDS => Door::Guard(colour),
+                BORDER_GUARDS => Door::Guard(1 << colour),
                 _ => continue,
             };
+            if let (Door::Guard(own), Some(Door::Guard(other))) = (&mut door, self.doors.get(&cell))
+            {
+                *own |= other;
+            }
             let asks = matches!(door, Door::Guard(_));
             self.marks[cell] |= DOOR | if asks { ASKS } else { 0 };
             self.ways[cell].ground |= GATED;
@@ -380,13 +385,24 @@ impl<'a> Land<'a> {
     /// there.
     // rule: RMG-AIM-020
     pub(super) fn flood(&self, start: usize, home: u32) -> Vec<u32> {
+        let mut times = self.arrivals(start, home);
+        let out = times.split_off(self.marks.len());
+        for (&cell, out) in self.exits.iter().zip(out) {
+            times[cell] = times[cell].min(out);
+        }
+        times
+    }
+
+    /// The flood from `start` for heroes at home on `home`: per cell the time a hero first steps
+    /// onto it, then per one of the exits ([`Land::exits`]) the time he first comes out of it.
+    fn arrivals(&self, start: usize, home: u32) -> Vec<u32> {
         let n = self.marks.len();
         let prices = Prices::new(self.pace, home);
         let steps = self.steps();
         let mut flood = Flood {
             times: vec![NEVER; n + self.exits.len()],
             queue: Queue::new(n),
-            keys: [false; COLOURS],
+            keys: 0,
             waiting: Default::default(),
         };
         flood.reach(start, 0);
@@ -416,12 +432,22 @@ impl<'a> Land<'a> {
                 self.asked(at, to, (time, prices.of(ways, k)), &mut flood);
             }
         }
-        let mut times = flood.times;
-        for (e, &cell) in self.exits.iter().enumerate() {
-            times[cell] = times[cell].min(times[n + e]);
+        flood.times
+    }
+
+    /// Whether a hero from `start` gets to each cell: by a step, and so that he stands there. Who
+    /// steps onto a teleporter does not, who comes out of it does.
+    pub(super) fn fronts(&self, start: usize) -> [Vec<bool>; 2] {
+        let mut stepped: Vec<bool> = (self.arrivals(start, 0).into_iter())
+            .map(|time| time != NEVER)
+            .collect();
+        let out = stepped.split_off(self.marks.len());
+        let of = stepped.iter().enumerate();
+        let mut stands: Vec<bool> = of.map(|(i, &on)| on && !self.carries(i)).collect();
+        for (&cell, out) in self.exits.iter().zip(out) {
+            stands[cell] |= out;
         }
-        times.truncate(n);
-        times
+        [stepped, stands]
     }
 
     /// Per direction from a cell's index to the next one's, back by wrapping round.
@@ -441,9 +467,9 @@ impl<'a> Land<'a> {
             }
             Some(&Door::Boat(Some(boat))) => flood.reach(boat, self.pace.morning(time)),
             Some(&Door::Tent(colour)) => {
-                flood.keys[colour] = true;
-                for (guard, came) in core::mem::take(&mut flood.waiting[colour]) {
-                    flood.reach(guard, came.max(time));
+                flood.keys |= 1 << colour;
+                for (guard, colours, came) in core::mem::take(&mut flood.waiting[colour]) {
+                    flood.pass(guard, colours, came.max(time));
                 }
             }
             _ => {}
@@ -517,9 +543,7 @@ impl<'a> Land<'a> {
             None
         };
         match door {
-            Some(&Door::Guard(colour)) if !flood.keys[colour] => {
-                flood.waiting[colour].push((to, came));
-            }
+            Some(&Door::Guard(colours)) => flood.pass(to, colours, came),
             _ => flood.reach(to, came),
         }
     }
@@ -802,13 +826,24 @@ struct Flood {
     /// The least time found per place.
     times: Vec<u32>,
     queue: Queue,
-    /// The Keymasters' colours whose tent was reached.
-    keys: [bool; COLOURS],
-    /// Per colour the Border Guards that wait for its tent, and since when.
-    waiting: [Vec<(usize, u32)>; COLOURS],
+    /// The Keymasters' colours whose tent was reached, a bit each.
+    keys: u8,
+    /// Per colour the cells whose Border Guards wait for its tent, the colours of all of them and since
+    /// when.
+    waiting: [Vec<(usize, u8, u32)>; COLOURS],
 }
 
 impl Flood {
+    /// The cell `node` with Border Guards of `colours` come to at `time`: reached, or waited at until
+    /// the first of their tents still unvisited is.
+    fn pass(&mut self, node: usize, colours: u8, time: u32) {
+        let missing = (colours & !self.keys).trailing_zeros();
+        match self.waiting.get_mut(missing as usize) {
+            Some(waiting) => waiting.push((node, colours, time)),
+            None => self.reach(node, time),
+        }
+    }
+
     /// The place `node` reached at `time`, kept when it is sooner.
     #[inline]
     fn reach(&mut self, node: usize, time: u32) {

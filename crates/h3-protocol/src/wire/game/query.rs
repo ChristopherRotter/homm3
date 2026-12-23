@@ -12,7 +12,8 @@
 //! T31) what Visions shows of a wandering monster by a hero (`h3_game::monster_glance`,
 //! [`MonsterGlance`]), since v145 (E24 M6 T5f2) a cast's targets
 //! (`h3_game::legal_cast_targets`, `h3_game::cast_target_refusal`) and since v149 (E24 M6 T6c1a)
-//! the tavern's rumour (`h3_game::rumour`, [`Rumour`]).
+//! the tavern's rumour (`h3_game::rumour`, [`Rumour`]); since v161 what a screen shows while its
+//! player holds an artifact (`h3_game::held_artifact`, [`Held`]).
 //!
 //! A hero's moves travel as a path tree ([`Moves`]): each tile it can reach today with the points
 //! it would have left there, and the path to it as its node's chain of steps, the paths' common
@@ -29,8 +30,8 @@ use alloc::vec::Vec;
 use serde::{Deserialize, Serialize};
 
 use super::{
-    Amount, ArtifactSale, CastReject, Pos, StockEntry, TemplatePicture, ThievesGuild, TilePicture,
-    TownArmy,
+    Amount, ArtifactPlace, ArtifactSale, CastReject, FactsTold, HeroDetails, Pos, StockEntry,
+    TemplatePicture, ThievesGuild, TilePicture, TownArmy,
 };
 use crate::wire::{Query, Target, WireU64};
 
@@ -109,6 +110,18 @@ pub enum GameQuery {
     /// asked as a tavern dialog opens (a town's Tavern, a map Tavern's visit), as the Thieves'
     /// Guild.
     Rumour,
+    /// What the hero screens show while the player holds the artifact at `place` of its hero `hero`
+    /// on the mouse's cursor, dropped on hero `onto` (`h3_game::held_artifact`; GAM-HER-004,
+    /// HER-ART-001, v161; E24 M6 T9): asked as the client picks an artifact up, once for each hero
+    /// its window shows, and at any time. The game holds none: a move is one command.
+    Held {
+        /// The hero it is off.
+        hero: u16,
+        /// Its place there.
+        place: ArtifactPlace,
+        /// The hero it would go to: `hero`, another of the player's or its open meeting's ally's.
+        onto: u16,
+    },
 }
 
 /// The answer to a [`GameQuery`] (E16 M5 T11, v50), by the question's kind.
@@ -213,6 +226,45 @@ pub enum GameAnswer {
         /// (`h3_game::rumour`).
         rumour: Option<Rumour>,
     },
+    /// A held artifact (v161).
+    Held {
+        /// The hero asked about.
+        hero: u16,
+        /// The place asked about.
+        place: ArtifactPlace,
+        /// The hero asked about to take it.
+        onto: u16,
+        /// What the screens show; none for a hero not the player's, a place that holds nothing and
+        /// an `onto` neither the player's nor its open meeting's ally's
+        /// (`h3_game::held_artifact`).
+        held: Option<Held>,
+    },
+}
+
+/// An artifact held on the mouse's cursor (`h3_game::HeldArtifact`; E24 M6 T9, v161).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Held {
+    /// The details of the hero it is off, without it.
+    pub details: HeroDetails,
+    /// The facts without it of the heroes the player is told them of that change by it, by hero.
+    pub facts: Vec<FactsTold>,
+    /// The positions of the hero it goes to that take it, ascending.
+    pub takes: Vec<u16>,
+    /// Why that hero's backpack refuses it, if it does.
+    pub refusal: Option<HeldRefusal>,
+    /// Where it goes when it is given to that hero.
+    pub back: ArtifactPlace,
+}
+
+/// Why a backpack refuses a held artifact (`h3_game::HeldRefusal`; v161; the box is the client's).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub enum HeldRefusal {
+    /// It carries its most.
+    Full,
+    /// It carries no such artifact: a war machine.
+    Large,
 }
 
 /// The tavern's rumour (E24 M6 T6c1a, v149; GAM-RUM-001 to -005; `h3_game::Rumour`): its kind and

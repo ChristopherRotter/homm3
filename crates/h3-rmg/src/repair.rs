@@ -30,7 +30,7 @@ const SHALLOWS: usize = 2;
 
 /// What repairs a try's map.
 #[derive(Debug, Clone, Copy)]
-pub(crate) struct Repair {
+pub struct Repair {
     /// The noise's seed.
     pub seed: u64,
     /// The sea's target of this map, level 0's share of water in ten-thousandths: 0 with water on a
@@ -184,21 +184,15 @@ impl Repair {
             false => Cell::NO_ZONE,
         });
         let mut regions = Regions::new(side, gens.len(), bytes, self.seed);
-        // The cells with their own zone alone around them, by rows, then by columns.
-        let n = side.cast_unsigned() as usize;
+        // The cells with their own zone alone around them. The zones' borders run straight here: every
+        // second cell keeps one more off them, or the coasts that reach the fence would too.
         let mut fence: Vec<u8> = surface.iter().map(Cell::zone_byte).collect();
-        for by_columns in [false, true] {
-            let before = fence.clone();
-            for (cell, own) in fence.iter_mut().enumerate() {
-                let (at, step) = if by_columns {
-                    (cell / n, n)
-                } else {
-                    (cell % n, 1)
-                };
-                let mut near = at.saturating_sub(SHALLOWS)..=(at + SHALLOWS).min(n - 1);
-                if near.any(|other| before[cell - at * step + other * step] != *own) {
-                    *own = Cell::NO_ZONE;
-                }
+        wear(&mut fence, side, SHALLOWS);
+        let mut wider = fence.clone();
+        wear(&mut wider, side, 1);
+        for (cell, own) in fence.iter_mut().enumerate() {
+            if regions.odd(cell) {
+                *own = wider[cell];
             }
         }
         regions.keep_within(fence);
@@ -209,6 +203,26 @@ impl Repair {
         for (cell, byte) in cells.cells_mut().iter_mut().zip(regions.bytes()) {
             if of_zone(cell) {
                 cell.remark(cell.zone_byte(), byte != Cell::NO_ZONE);
+            }
+        }
+    }
+}
+
+/// Leaves the cells of a level of `side` their zones where no other lies within `reach` of them, in
+/// rows and in columns; the others get none.
+fn wear(zones: &mut [u8], side: i32, reach: usize) {
+    let n = side.cast_unsigned() as usize;
+    for by_columns in [false, true] {
+        let before = zones.to_vec();
+        for (cell, own) in zones.iter_mut().enumerate() {
+            let (at, step) = if by_columns {
+                (cell / n, n)
+            } else {
+                (cell % n, 1)
+            };
+            let mut near = at.saturating_sub(reach)..=(at + reach).min(n - 1);
+            if near.any(|other| before[cell - at * step + other * step] != *own) {
+                *own = Cell::NO_ZONE;
             }
         }
     }

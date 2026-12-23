@@ -9,12 +9,19 @@ look = 2500
 gate_room = 30
 passages_hold = false
 work = { small = [1000, 2000], medium = [3000, 4000], large = [5000, 6000], extra_large = [7000, 8000] }
+redraws = { small = [2, 3], medium = [0, 1], large = [4, 0], extra_large = [1, 5] }
+recounts = { small = [5, 6], medium = [7, 8], large = [9, 10], extra_large = [0, 11] }
 moves = { small = [10, 20], medium = [30, 40], large = [50, 60], extra_large = [70, 80] }
 
 [preset.sea]
 islands = 4500
 chance = { small = [2500, 2600], medium = [3500, 3600], large = [4500, 4600], extra_large = [5500, 5600] }
-normal = { small = [500, 1500], medium = [1600, 1600], large = [1700, 2700], extra_large = [1800, 2800] }
+
+[preset.sea.normal]
+small = [[500, 1500], [600, 1700]]
+medium = [[1600, 1600], [1700, 1700]]
+large = [[1700, 2700], [1800, 2900]]
+extra_large = [[1800, 2800], [1900, 3000]]
 
 [preset.objectives]
 teleports = { weight = 3 }
@@ -42,12 +49,19 @@ attempts = 1
 gate_room = 0
 passages_hold = true
 work = { small = [0, 0], medium = [0, 0], large = [0, 0], extra_large = [0, 0] }
+redraws = { small = [0, 0], medium = [0, 0], large = [0, 0], extra_large = [0, 0] }
+recounts = { small = [0, 0], medium = [0, 0], large = [0, 0], extra_large = [0, 0] }
 moves = { small = [0, 0], medium = [0, 0], large = [0, 0], extra_large = [0, 0] }
 
 [preset.sea]
 islands = 10000
 chance = { small = [10000, 10000], medium = [10000, 10000], large = [10000, 10000], extra_large = [10000, 10000] }
-normal = { small = [0, 0], medium = [0, 0], large = [0, 0], extra_large = [0, 0] }
+
+[preset.sea.normal]
+small = [[0, 0], [0, 0]]
+medium = [[0, 0], [0, 0]]
+large = [[0, 0], [0, 0]]
+extra_large = [[0, 0], [0, 0]]
 
 [preset.objectives]
 size = { weight = 1, bound = 0 }
@@ -65,3 +79,10 @@ armies = [0, 0, 0, 0, 0]
 
 [preset.balance.objectives]
 treasure = { bound = 0 }
+
+[[variant]]
+key = "synthetic:more"
+of = "synthetic:plain"
+redraws = { small = [1, 2], medium = [3, 4], large = [5, 6], extra_large = [7, 8] }
+recounts = { small = [9, 10], medium = [11, 12], large = [13, 14], extra_large = [15, 16] }
+moves = { small = [15, 25], medium = [35, 45], large = [55, 65], extra_large = [75, 85] }

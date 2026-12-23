@@ -82,6 +82,7 @@ mod pile;
 mod placement;
 mod plan;
 mod probe;
+mod redraws;
 mod repair;
 mod rivers;
 mod roads;
@@ -99,7 +100,7 @@ mod treasures;
 mod triangulation;
 mod tries;
 
-pub use attempts::{BalanceReport, FinishedReport, MAX_ATTEMPTS, Refusal, Thrown};
+pub use attempts::{BalanceReport, FinishedReport, MAX_ATTEMPTS, Refusal, Thrown, unseated};
 pub use balance::{
     BalanceMeasure, BalanceObjective, Crossing, Fairness, MAX_DAYS, NEVER, Pace, Prize, Site,
     Start, StartMeasure, TravelFrame, Travels,
@@ -123,7 +124,7 @@ pub use hooks::{
 };
 pub use junctions::{JunctionFault, SITE_JUNCTION_JITTER};
 #[cfg(feature = "lab")]
-pub use lab::{LabInput, LabProbe};
+pub use lab::{LabInput, LabProbe, LabRepair};
 pub use layout::{
     SITE_ZONE_POSITION, SITE_ZONE_TERRAIN, SITE_ZONE_TERRAIN_TOWN, SITE_ZONE_TOWN_TYPE,
     ZoneGenerator,
@@ -142,8 +143,8 @@ pub use objective::{
     sea_target,
 };
 pub use objectives::{
-    AIMS, COST_WHOLE, Generator, LayoutReport, MAX_GATE_ROOM, MAX_MOVES, MAX_TRIES, MAX_WEIGHT,
-    MAX_WORK, MissedBound, Objectives, Preset, RMG_OBJECTIVE_VERSION,
+    AIMS, COST_WHOLE, Generator, LayoutReport, MAX_GATE_ROOM, MAX_TRIES, MAX_WEIGHT, MAX_WORK,
+    MissedBound, Objectives, Preset, RMG_OBJECTIVE_VERSION,
 };
 pub use objects::{
     ARTIFACT_IDS, NO_ENTRANCE, Object, ObjectFault, Objects, PlaceZone, Prototype,
@@ -164,8 +165,6 @@ pub use part::{
     PictureSet, RmgCompileError, RmgPack, RmgRuleset, RockPicture, Strength, TERRAIN_TOWNS,
     TERRAINS, Template, TypeLimits, WriterTexts, Zone, ZoneKind,
 };
-#[cfg(feature = "lab")]
-pub use partition::lab::{LabCell, LabPartition, LabSite};
 pub use partition::{
     MemoryZone, Partition, PartitionFault, SITE_BORDER_JITTER, UNREACHED, ZoneMemory,
 };
@@ -186,6 +185,7 @@ pub use plan::{
     SITE_PASSAGE_CELL, SITE_PASSAGE_GUARD_SIDE, SITE_SHIPYARD_PROTOTYPE, SITE_SHIPYARD_SITE,
     SITE_ZONE_OBJECT_CELL, Way,
 };
+pub use redraws::Redrawn;
 pub use rivers::{RiverFault, SITE_RIVER_MOUTH_COST, SITE_RIVER_SOURCE_COST};
 pub use roads::{RoadFault, SITE_ROAD_TYPE};
 pub use settings::{

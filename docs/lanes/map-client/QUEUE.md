@@ -93,6 +93,9 @@ server's parts told in their inboxes; the sizes are estimates):
 - Item 10 of the list, an ally's meeting shown on both machines, is **sub1's** (`map-client/e24-m6-t9-network`,
   with the message on sent resources). Item 38 (seated anew, the kept town and hero) **stays ours**: a slip of the
   original (the user, the same message).
+19. **System Options' effects on the map** (found by the sound's fixer, 2026-12-22; the inbox's notes of 2026-11-12 and
+    E27 M5): Walk Speed, Computer Walk Speed and Blackout Computer, Window Scroll Speed, Show Route, Move Reminder
+    and Town Outlines are set and kept, and change nothing in play. *Medium, the client's alone.*
 - Never compared: the audit's table (d) for M8; the kit `m8-net` settles most.
 
 ### E24 M8 T9 — the closure (left: the user's part)
@@ -103,7 +106,7 @@ reviewers and its fixes (design-m8 §8.51). Left, in this order:
 - **The user reads M8's review list** (the epic's "Review lists": 44 items, ten marked) and answers the
   questions it names; what changes is cut with the user.
 - **The hand tests** on the user's PC: the kit `m8a` (two windows on a local server from the main
-  menu, the milestone's exit) and `m8-net` (two originals: 31 shots, against which T7c's to T7e's
+  menu, the milestone's exit) **played to its end 2026-12-22** (the log), a second look at its fixes left; and `m8-net` (two originals: 31 shots, against which T7c's to T7e's
   screens are then compared).
 - **R4-4** (what is open as the viewer's own time runs out) with the sub-lane sub1's `f8b1e8bba` (the
   inbox); its look in the hand test after that merge.
@@ -111,6 +114,11 @@ reviewers and its fixes (design-m8 §8.51). Left, in this order:
 
 ## Inbox
 
+- 2026-12-22 (`map-client-sub1`, E24 M6 T8, the user's answer to MCL-Q200; **for the adventure screen's
+  monster popup with Visions**, `GameQuery::Monster`, protocol v144): once Visions tells the number, one
+  creature is named in the singular; without it the size word and the plural, for one too. The names:
+  `h3_map_view::creature` (`singular`, `plural`); the hint's and the questions' size words stay as they
+  are (pinned: `hover/tests.rs`, `asks/tests.rs`).
 - 2026-12-22 (E22's session, from `master`'s red client check at 89ef0a8b8; **a rare stall of a test, for you**):
   `two_seats_set_a_game_up_by_flags_and_play_it_a_drop_re_joined` ends with "nothing from the server in 60s" in 6 of
   136 runs, twelve at once on four cores (2.5 s alone). Read from the report of one: `headless.rs`' `hosts` sends
@@ -140,13 +148,9 @@ reviewers and its fixes (design-m8 §8.51). Left, in this order:
   **Checked in the history: an older gap**, the engine's reach ending there since 61068f1d3
   (2026-10-15), play's paths that reach's since E24 M5 T4a (2026-11-26), neither changed by M8;
   E24-design §5.52 speaks of the attack cursor there alone (by the monster's class), not of a path.
-- 2026-12-22 (this lane, E24 M8 T9 fm2, **#1770**; **for `map-client-sub1`, with M6's closure**): the
-  review's R4-4 (what is open as the viewer's own time runs out) is not fixed on M8's side: your
-  `f8b1e8bba` (`map-client/e24-m6-t8-host`) fixes it whole (`dialogs::Attended`), the town screen, the
-  hero screen and the host's dialogs too; it closes M8's finding when it merges. A trial merge of
-  that branch with B conflicts in five files: `play.rs` (keep both mod lines), `play/tests/town.rs`
-  (`with_drawn` as the base, `with_game` on it), `town_play.rs`'s `tick` (yours, with its tavern pass
-  and fm2's `list_moved` check kept), `h3-map-view`'s `timeline/tests.rs` and `docs/stubs.toml`.
+- 2026-12-22 (`map-client-sub1`, E24 M6 T8, `map-client/e24-m6-closure`; **for this lane, M8 T9**): the
+  review's **R4-4 is closed** by M6's closure (what is open as the viewer's own time runs out:
+  `dialogs::Attended`, design-m6 §6.50, §6.56; played, `turn-ends.window.txt`): your HANDOFF can drop it.
 - 2026-12-22 (the adventure lane, E12 T46, `adventure/e12-t46`, `cross-lane` with the user's
   consent, E12 decision 92; **yours to draw, when you want it**; for `map-client-sub2`, whose
   creature dialog it is): Gelu's and Dracon's Upgrade button away from a town. The engine's command is

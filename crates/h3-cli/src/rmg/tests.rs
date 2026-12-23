@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use h3_game::DEFAULT_DIFFICULTY;
 use h3_rmg::{
     BalanceObjective, GenerateError, LayoutObjective, LookPlace, LookScore, LookStatistic,
-    Objectives, Refusal, Start, StartMeasure, Thrown,
+    Objectives, Redrawn, Refusal, Start, StartMeasure, Thrown,
 };
 use h3_sim::adventure::replay::RecordOptions;
 
@@ -392,7 +392,7 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
     for name in ["template", "generator", "profile", "settings", "seed"] {
         assert_eq!(line(&map, name), line(&original, name));
     }
-    assert_eq!(line(&map, "objective"), "2");
+    assert_eq!(line(&map, "objective"), "3");
     // The preset's values, whatever they are tuned to.
     let packs =
         [("base", ""), ("ab", ""), ("sod", h3_pack_rmg::SOD_PRESETS)].map(|(id, presets)| {
@@ -409,7 +409,7 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
     let text = objective::options_line(&objectives);
     assert_eq!(format!("objectives: {}\n", line(&map, "objectives")), text);
     assert!(
-        text.contains(" --sea 6000:4500,5000 --gate-room 60 --work "),
+        text.contains(" --sea 3600:300-1500,5000 --gate-room 60 --work "),
         "{text}"
     );
     assert_eq!(again(&map, &dir), map);
@@ -421,10 +421,16 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
         objectives.tries,
         report.lost
     )));
-    // Then the finished map: the attempts, the balance's scores and a line per start.
+    // Then the finished map: the attempts, a line per map of its layout and the recounts, the
+    // balance's scores and a line per start, what its obstacles were asked.
     let layout = 10 + LayoutObjective::ALL.len();
-    assert_eq!(names[layout..layout + 2], ["attempts", "balance"]);
-    let looks = layout + 2 + BalanceObjective::ALL.len() + 5;
+    let finished = map.finished.as_ref().unwrap();
+    assert_eq!(names[layout..layout + 2], ["attempts", "redraws"]);
+    let balance = layout + 3 + finished.redraws.len();
+    assert_eq!(names[balance - 1..=balance], ["recounts", "balance"]);
+    let kept = format!("{} of {} kept, ", finished.recounts, objectives.recounts);
+    assert!(line(&map, "recounts").starts_with(&kept));
+    let looks = balance + 1 + BalanceObjective::ALL.len() + 5;
     let thicket = map.thicket.as_ref().unwrap();
     assert_eq!(names[looks - 2..looks], ["passages", "obstacles"]);
     assert_eq!(
@@ -454,7 +460,6 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
     assert!(
         text.ends_with("\nobstacles:  not moved: the map would have been past the look's limit\n")
     );
-    let finished = map.finished.as_ref().unwrap();
     let made = finished.thrown.len() + 1;
     assert!(line(&map, "attempts").starts_with(&format!("{made} of {}", objectives.attempts)));
     let total = finished.balance.as_ref().unwrap().total;
@@ -469,16 +474,18 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
     );
     assert_eq!(
         fairness,
-        "fairness:   --weight treasure=3,mines=2,towns=2,basics=2,rush=2,close=1,shut=4 --judge \
-         horizon=28,contest=1,basics=7,apart=7,mines=500/500/500/500/500/500/1000,day=1560,\
+        "fairness:   --weight treasure=3,mines=2,towns=2,basics=2,rush=2,close=1,shut=4 --bound \
+         shut=0 --judge horizon=28,contest=1,basics=7,apart=4,mines=500/500/500/500/500/500/1000,day=1560,\
          boats=1,armies=1500/6000/15000/30000/50000\n"
     );
     // Then the look's line, with the table it was judged by, and what is farthest out.
     let look = finished.look.unwrap();
     let far = look.farthest.iter().flatten().count();
     assert_eq!((names[looks], names.len()), ("look", looks + 1 + far));
-    let table = h3_pack_rmg::parse_look(h3_pack_rmg::SOD_LOOK).unwrap();
-    let table = table.unwrap().table;
+    let looks = h3_pack_rmg::parse_look(h3_pack_rmg::SOD_LOOK).unwrap();
+    // `faithful` has every quirk.
+    let table = looks.iter().find(|look| look.rules.values().all(|&on| on));
+    let table = &table.unwrap().table;
     let judged = format!(
         "{} of at most 1000, table {:#018x}",
         look.score,
@@ -523,7 +530,7 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
         }),
         ..FinishedReport::default()
     };
-    assert_eq!(part.look(), Some(&table), "the pack's table is attached");
+    assert_eq!(part.look(), Some(table), "the pack's table is attached");
     let text = objective::look_text(&part, &objectives, &finished);
     let lines: Vec<&str> = text.lines().collect();
     assert_eq!(
@@ -634,7 +641,6 @@ fn a_finished_map_is_reported_for_a_player() {
             bound: 3_000,
             score: 4_510,
         }],
-        look: None,
         thrown: vec![
             Thrown {
                 number: 0,
@@ -659,12 +665,15 @@ fn a_finished_map_is_reported_for_a_player() {
             },
         ],
         balance: Some(balance),
+        ..FinishedReport::default()
     };
     let preset = h3_pack_rmg::presets(&h3_pack_rmg::ORIGINAL_PRESETS).unwrap();
     let mut o = preset[0].objectives(MapSize::Small, false);
     o.fairness = fairness;
+    // What was tried on a layout has a test of its own.
+    (o.redraws, o.recounts) = (0, 0);
     assert_eq!(
-        finished::report_text(&o, &report),
+        finished::report_text(&o, &report, None),
         "attempts:   4 of 4, none passed: the least bad, attempt 2, is kept
   attempt 1: no start for a player
   attempt 2: treasure 45.10 %, its bound 30.00 %
@@ -691,9 +700,66 @@ balance:    12.34 % (0 % is fair)
         ..FinishedReport::default()
     };
     assert_eq!(
-        finished::report_text(&o, &passed),
+        finished::report_text(&o, &passed, None),
         "attempts:   2 of 4, 1 thrown away\n  attempt 1: no start for a player\n"
     );
+}
+
+/// What was tried on the layout and what it won, the balance before and after; nothing of what was not
+/// asked for.
+#[test]
+fn the_redraws_and_recounts_say_what_they_won() {
+    let far = Refusal::Look {
+        limit: 1_000,
+        look: LookScore {
+            score: 1_230,
+            farthest: [None; 3],
+        },
+    };
+    let map = |refusals: &[Refusal], balance| Redrawn {
+        refusals: refusals.to_vec(),
+        balance,
+    };
+    let report = |total: u32| FinishedReport {
+        redraws: vec![
+            map(&[], Some(2_130)),
+            map(std::slice::from_ref(&far), Some(905)),
+            map(&[Refusal::NoStart { players: 1 }], None),
+            map(&[], Some(1_410)),
+        ],
+        redraw: 3,
+        recounts: 6,
+        balance: Some(BalanceReport {
+            measure: BalanceMeasure {
+                scores: [0; 7],
+                starts: vec![],
+            },
+            total,
+        }),
+        ..FinishedReport::default()
+    };
+    let preset = h3_pack_rmg::presets(&h3_pack_rmg::ORIGINAL_PRESETS).unwrap();
+    let text = |redraws, recounts| {
+        let mut o = preset[0].objectives(MapSize::Small, false);
+        (o.redraws, o.recounts) = (redraws, recounts);
+        let text = finished::report_text(&o, &report(1_140), None);
+        let end = text.find("balance:    ").unwrap();
+        text[..end].to_owned()
+    };
+    let redraws = "redraws:    3, the fairest map kept
+  as first drawn 21.30 %
+  redraw 1       9.05 %; look 1230, its limit 1000
+  redraw 2       no start for a player
+  redraw 3       14.10 %, kept
+";
+    let recounts = "recounts:   6 of 30 kept, balance 14.10 % to 11.40 %\n";
+    assert_eq!(
+        text(3, 30),
+        format!("attempts:   1 of 4\n{redraws}{recounts}")
+    );
+    assert_eq!(text(3, 0), format!("attempts:   1 of 4\n{redraws}"));
+    assert_eq!(text(0, 30), format!("attempts:   1 of 4\n{recounts}"));
+    assert_eq!(text(0, 0), "attempts:   1 of 4\n");
 }
 
 /// An original's map measured when asked: its lines after the provenance, nothing else changed.
@@ -760,7 +826,8 @@ fn values_by_hand_and_a_named_template_are_taken() {
         line(&map, "objectives"),
         format!(
             "--weight teleports=4,size=2,sea=3 --bound size=10000,spread=0 --sea 3000,3000 \
-             --gate-room 0 --work 1000 --tries 2 --attempts 1 --look 10000 --template {index}"
+             --gate-room 0 --work 1000 --tries 2 --attempts 1 --redraws 0 \
+             --recounts 0 --look 10000 --template {index}"
         )
     );
     assert_eq!(again(&map, &dir), map);
@@ -816,7 +883,8 @@ fn values_by_hand_and_a_named_template_are_taken() {
     let o = asked.resolve(&options, &part, &settings).unwrap();
     assert_eq!(
         objective::options_line(&o),
-        "objectives: --weight teleports=3,size=5 --sea 7:1-3,2 --gate-room 7 --work 1000 --tries 2 --attempts 3 --passages hold --moves 9\n"
+        "objectives: --weight teleports=3,size=5 --sea 7:1-3,2 --gate-room 7 --work 1000 --tries 2 \
+         --attempts 3 --redraws 2 --recounts 5 --passages hold --moves 9\n"
     );
     // A template by its index, `#` before it or not, one of two of a name, and one whose name has
     // a line break in the table.
@@ -909,8 +977,8 @@ fn bad_objective_arguments_are_refused_with_a_message() {
         ("--moves", "x", "--moves: `x` is not a number in range"),
         (
             "--moves",
-            "4001",
-            "the generation: settings: 4001 moves: at most 4000",
+            "65536",
+            "--moves: `65536` is not a number in range",
         ),
         ("--work", "x", "--work: `x` is not a number in range"),
         ("--judge", "day", "--judge: `day` is not `name=number`"),
@@ -945,6 +1013,23 @@ fn bad_objective_arguments_are_refused_with_a_message() {
             "--attempts",
             "9",
             "the generation: settings: 9 attempts: 1 to 8",
+        ),
+        ("--redraws", "x", "--redraws: `x` is not a number in range"),
+        (
+            "--redraws",
+            "256",
+            "--redraws: `256` is not a number in range",
+        ),
+        (
+            "--recounts",
+            "65536",
+            "--recounts: `65536` is not a number in range",
+        ),
+        (
+            "--recounts",
+            "65535",
+            "the generation: settings: the attempts, tries, redraws, recounts, moves and work come to 5466899840 \
+             site pairs: at most 4000000000",
         ),
         ("--look", "x", "--look: `x` is not a number in range"),
         (
@@ -981,7 +1066,7 @@ fn bad_objective_arguments_are_refused_with_a_message() {
     );
     assert_eq!(
         with(&["--preset", "sod:best"]),
-        "--preset: no preset `sod:best` (known: sod:default)"
+        "--preset: no preset `sod:best` (known: sod:default, sod:fair)"
     );
     // By hand: how long to search is asked for, and something to search for.
     assert_eq!(

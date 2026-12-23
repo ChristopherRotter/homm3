@@ -2,11 +2,12 @@
 //! belongs to the statistics.
 
 use h3_rmg::{
-    LOOK_STATISTICS, LOOK_VERSION, LookFamily, LookFault, LookMeasure, LookStatistic, MapSize,
-    NoTrace, Water, generate,
+    GenerateError, Generator, LOOK_STATISTICS, LOOK_VERSION, LookFamily, LookFault, LookMeasure,
+    LookStatistic, MapSize, NoTrace, Water, generate,
 };
 
 use super::generate::{choices, original, settings};
+use super::objective::by_default;
 use super::*;
 
 mod witness;
@@ -14,7 +15,12 @@ mod witness;
 /// The synthetic table as written: a map by its hand-made numbers.
 #[test]
 fn the_synthetic_look_is_as_written() {
-    let look = parse_look(SYNTHETIC_LOOK).unwrap().unwrap();
+    let looks = parse_look(SYNTHETIC_LOOK).unwrap();
+    let [look] = &looks[..] else {
+        panic!("{}", looks.len());
+    };
+    let rule = look.rules.iter().next().unwrap();
+    assert_eq!((rule.0.as_str(), rule.1), ("quirk.rmg.cosmetic", &true));
     assert_eq!(look.witness, 0x0123_4567_89AB_CDEF);
     let mut surface = [None; LOOK_STATISTICS];
     let mut under = surface;
@@ -50,7 +56,7 @@ fn the_synthetic_look_is_as_written() {
         look.table.places(&map, 1)[LookStatistic::RoadEnds as usize].far
     };
     assert_eq!([MapSize::Medium, MapSize::Large].map(place), [0, 1_500]);
-    assert_eq!(parse_look(""), Ok(None), "a pack without a table");
+    assert_eq!(parse_look(""), Ok(Vec::new()), "a pack without a table");
 }
 
 /// Text that is no table is refused, each with its reason.
@@ -73,13 +79,34 @@ fn malformed_looks_are_refused() {
         "the look's table: no statistic `beauty`"
     );
     let twice = format!(
-        "{SYNTHETIC_LOOK}\n[[statistic]]\nname = \"density\"\nlevel = \"surface\"\nfloor = 1\n\
+        "{SYNTHETIC_LOOK}\n[[table.statistic]]\nname = \"density\"\nlevel = \"surface\"\nfloor = 1\n\
          limit = 1\nrarely = []\nquantiles = []\n"
     );
     assert_eq!(
         invalid(parse_look(&twice).unwrap_err()),
         "the look's table: `density` is given twice"
     );
+    assert_eq!(
+        invalid(refused("rmg.cosmetic", "rmg.beauty")),
+        "the look's table: no quirk flag `quirk.rmg.beauty`"
+    );
+    // Another table is for the flag's other value, not for its own or for another flag's.
+    let from = SYNTHETIC_LOOK.find("[[table]]").unwrap();
+    let and = |rules: &str| {
+        let other = SYNTHETIC_LOOK[from..].replacen("\"quirk.rmg.cosmetic\" = true", rules, 1);
+        parse_look(&format!("{SYNTHETIC_LOOK}\n{other}"))
+    };
+    assert_eq!(and("\"quirk.rmg.cosmetic\" = false").unwrap().len(), 2);
+    for rules in [
+        "\"quirk.rmg.cosmetic\" = true",
+        "\"quirk.rmg.delta_bound\" = false",
+        "\"quirk.rmg.cosmetic\" = false, \"quirk.rmg.delta_bound\" = true",
+    ] {
+        assert_eq!(
+            invalid(and(rules).unwrap_err()),
+            "the look's table: two of them could suit one ruleset"
+        );
+    }
     assert_eq!(
         invalid(refused("[100, 200, 300,", "[100, 200,")),
         "the look's table: `road_ends` has a row of 6 quantiles"
@@ -100,23 +127,94 @@ fn malformed_looks_are_refused() {
     );
 }
 
-/// The SoD pack's table belongs to the statistics as they are: it has every one of them, and the
-/// witnesses, maps of the original's, measure as when it was written. When this fails, a statistic
-/// has changed: raise `LOOK_VERSION` if a table is out, and write the table again (the command:
+/// The game's profiles.
+const PROFILES: [&str; 2] = ["base:faithful", "base:strict-fixed"];
+
+/// The SoD pack's table for the rules of `core`.
+fn table_of(core: &Ruleset) -> PackLook {
+    let looks = parse_look(SOD_LOOK).unwrap();
+    let mut suit = looks.into_iter().filter(|look| look.suits(core));
+    let look = suit.next().unwrap();
+    assert_eq!(suit.next(), None);
+    look
+}
+
+/// The SoD pack's tables belong to the statistics as they are, one to each of the game's profiles:
+/// each has every statistic, and the witnesses, maps of the original's, measure as when it was
+/// written. When this fails, a statistic or a rule has changed: raise `LOOK_VERSION` if a table is
+/// out and a statistic changed, and write the tables again (the command:
 /// `docs/epics/E30-log-guise.md`).
 // covers: RMG-AIM-047
 #[test]
 fn the_packs_look_belongs_to_the_statistics() {
-    let look = parse_look(SOD_LOOK).unwrap().unwrap();
     for (level, name) in ["surface", "underground"].into_iter().enumerate() {
         for s in LookStatistic::ALL {
-            let has = SOD_LOOK.contains(&format!("name = \"{}\"\nlevel = \"{name}\"", s.name()));
+            let of = format!("name = \"{}\"\nlevel = \"{name}\"", s.name());
             let should = level == 0 || s.family() != LookFamily::Coast;
-            assert_eq!(has, should, "{} of the {name}", s.name());
+            let has = SOD_LOOK.matches(&of).count();
+            assert_eq!(has, 2 * usize::from(should), "{} of the {name}", s.name());
         }
     }
-    let (core, part) = original("base:faithful");
-    assert_eq!(witness::witness(core, part), look.witness);
+    let tables = PROFILES.map(|profile| {
+        let (core, part) = original(profile);
+        let look = table_of(core);
+        assert_eq!(part.look(), Some(&look.table), "{profile}");
+        assert_eq!(witness::witness(core, part), look.witness, "{profile}");
+        look.table
+    });
+    assert_ne!(tables[0], tables[1]);
+}
+
+/// By each profile the limit of the default preset refuses about one in twenty of the original's own
+/// maps: each profile's are judged by its own (the review of increment 4: by `faithful`'s table
+/// alone four in five of `strict-fixed`'s small maps were refused).
+// covers: RMG-AIM-047, RMG-AIM-049
+#[test]
+fn the_originals_maps_are_ordinary_by_either_profile() {
+    let settings = settings(&choices(MapSize::Small, 2, 0));
+    let above = PROFILES.map(|profile| {
+        let (core, part) = original(profile);
+        let table = part.look().unwrap();
+        let maps = (0..20).map(|seed| {
+            let map = generate(core, part, &settings, seed, &mut NoTrace).unwrap();
+            table.score(&LookMeasure::new(&map)).score
+        });
+        maps.filter(|&score| score > 1_000).count()
+    });
+    assert!(above.iter().all(|&n| n <= 3), "{above:?} of 20");
+}
+
+/// A ruleset between the profiles has no table where a flag that moves the look is not as its other
+/// ones: a limit on the look is refused, none is not. Any other flag leaves the table.
+// covers: RMG-AIM-047, RMG-AIM-049
+#[test]
+fn rules_no_table_is_of_have_none() {
+    let with = |flag: &str, profile: &str, was: bool| {
+        let flag = format!("\"{flag}\" = ");
+        let base = h3_pack::BASE_CORE;
+        assert_eq!(base.matches(&format!("{flag}{was}")).count(), 1);
+        let base = base.replace(&format!("{flag}{was}"), &format!("{flag}{}", !was));
+        let mut packs = ORIGINAL_PACKS;
+        packs[0].core = &base;
+        compile_with_core(&packs, profile).unwrap()
+    };
+    let rules = table_of(&original(PROFILES[0]).0).rules;
+    assert!(!rules.is_empty());
+    let base = settings(&choices(MapSize::Small, 2, 0));
+    for (profile, was) in PROFILES.into_iter().zip([true, false]) {
+        for flag in rules.keys() {
+            let (core, part) = with(flag, profile, was);
+            assert_eq!(part.look(), None, "{profile} without {flag}");
+            let mut limited = base;
+            let mut objectives = by_default(base).0;
+            objectives.look = Some(1_000);
+            limited.generator = Generator::Objective(objectives);
+            let map = generate(&core, &part, &limited, 0, &mut NoTrace);
+            assert_eq!(map, Err(GenerateError::NoLook));
+        }
+        let (_, part) = with("quirk.rmg.keymaster_colour_unset", profile, was);
+        assert_eq!(part.look(), original(profile).1.look());
+    }
 }
 
 /// The packs' part has the table, outside its hash, and it judges an original map as an ordinary one;
@@ -124,14 +222,14 @@ fn the_packs_look_belongs_to_the_statistics() {
 #[test]
 fn the_look_is_no_part_of_the_rmg_parts_hash() {
     let (core, part) = original("base:faithful");
-    let look = parse_look(SOD_LOOK).unwrap().unwrap().table;
+    let look = table_of(core).table;
     assert_eq!(part.look(), Some(&look));
     let compiled = |base, sod| {
         let mut packs = ORIGINAL_PACKS;
         (packs[0].look, packs[2].look) = (base, sod);
         compile(&packs, "base:faithful")
     };
-    let made = parse_look(SYNTHETIC_LOOK).unwrap().unwrap().table;
+    let made = parse_look(SYNTHETIC_LOOK).unwrap().remove(0).table;
     for (base, sod, found) in [
         ("", "", None),
         (SYNTHETIC_LOOK, "", Some(&made)),

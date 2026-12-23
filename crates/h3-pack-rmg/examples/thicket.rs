@@ -1,16 +1,19 @@
 //! E30 increment 5: what the obstacles' two steps do to the objective generator's maps
 //! (`docs/epics/E30-log-thicket.md`): the passages that hold (RMG-AIM-060) and the search over the
-//! finished map's obstacles (RMG-AIM-061; `moved` 300 moves, `further` 1 000). Port-only, the SoD
-//! format, the packs' whole template table.
+//! finished map's obstacles (RMG-AIM-061), beside the redraws and recounts of increment 6. Port-only,
+//! the SoD format, the packs' whole template table.
 //!
 //! ```text
-//! cargo run --release -p h3-pack-rmg --example thicket -- --rows FILE [--sets original,plain,hold,moved]
+//! cargo run --release -p h3-pack-rmg --example thicket -- --rows FILE [--sets original,0+0+0,-+-+300]
 //!     [--draw 0] [--seeds 1] [--players 2] [--every 60] [--from 0] [--threads 2]
 //! cargo run --release -p h3-pack-rmg --example thicket -- --read FILE[,FILE…] [--by size|water|players]
 //! ```
 //!
 //! `--rows` makes the maps of every case (`cases`) by each of the sets and adds a line for each to
-//! FILE as it is done; the same command again makes only what is missing. `--draw` takes other
+//! FILE as it is done; the same command again makes only what is missing. A set is `original` or the
+//! default preset with `REDRAWS+RECOUNTS+MOVES` over its own: `-` the preset's, one number, or eight
+//! with `/` between them (S on one level, S on two, M …). With `open:` before it the passages are left
+//! to chance. `--draw` takes other
 //! seeds of the same cases: 0 the surveys' own. `--read` prints the tables, of the cases every set
 //! made.
 // An adapter's tool: threads, reported numbers in floating point, never fed back.
@@ -27,8 +30,9 @@ use std::thread;
 use h3_content::Ruleset;
 use h3_pack_rmg::{DEFAULT_PRESET, ORIGINAL_PACKS, ORIGINAL_PRESETS, compile_with_core, presets};
 use h3_rmg::{
-    BalanceMeasure, BalanceObjective, Fairness, GeneratedMap, Generator, LookMeasure, Objectives,
-    PlanMark, Preset, RmgRuleset, Settings, StepState, Trace, Ways, generate,
+    BalanceMeasure, BalanceObjective, Fairness, FinishedReport, GeneratedMap, Generator,
+    LookMeasure, Objectives, PlanMark, Preset, RmgRuleset, Settings, StepState, Trace, Ways,
+    generate,
 };
 
 mod cases;
@@ -55,7 +59,7 @@ fn args() -> Result<Args, String> {
     let mut out = Args {
         rows: None,
         read: Vec::new(),
-        sets: list("original,plain,hold,moved"),
+        sets: list("original,0+0+0,-+-+0,-+-+300"),
         by: "size".to_owned(),
         draw: 0,
         seeds: 1,
@@ -91,38 +95,55 @@ fn args() -> Result<Args, String> {
     Ok(out)
 }
 
-/// Changes the default preset's values as `set` names it: `plain` is the generator without
-/// increment 5.
-fn change(o: &mut Objectives, set: &str) -> Result<(), String> {
-    match set {
-        "plain" => (o.passages_hold, o.moves) = (false, 0),
-        "hold" => (o.passages_hold, o.moves) = (true, 0),
-        "moved" => (o.passages_hold, o.moves) = (true, 300),
-        "further" => (o.passages_hold, o.moves) = (true, 1_000),
-        _ => return Err(format!("no set `{set}`")),
-    }
+/// Changes the preset's values `o` of a map of the size `size`, 0 to 7 (S on one level, S on two, M …),
+/// as `set` names it.
+fn change(o: &mut Objectives, set: &str, size: usize) -> Result<(), String> {
+    let tries = set.strip_prefix("open:");
+    o.passages_hold &= tries.is_none();
+    let bad = || format!("no set `{set}`");
+    let tries: Vec<&str> = tries.unwrap_or(set).split('+').collect();
+    let [redraws, recounts, moves] = tries[..] else {
+        return Err(bad());
+    };
+    let of = |text: &str, preset: u16| {
+        let each: Vec<&str> = text.split('/').collect();
+        match (each[0], each.len()) {
+            ("-", 1) => Ok(preset),
+            (one, 1) => one.parse().map_err(|_| bad()),
+            (_, 8) => each[size].parse().map_err(|_| bad()),
+            _ => Err(bad()),
+        }
+    };
+    o.redraws = of(redraws, o.redraws.into())?
+        .try_into()
+        .map_err(|_| bad())?;
+    (o.recounts, o.moves) = (of(recounts, o.recounts)?, of(moves, o.moves)?);
     Ok(())
 }
 
-/// Each attempt's plan as step 12 leaves it.
+/// The plan step 12 leaves of each attempt's every map: the first, then its redraws.
 #[derive(Default)]
-struct Plan(Vec<Vec<Option<PlanMark>>>);
+struct Plan(Vec<Vec<Vec<Option<PlanMark>>>>);
 
 impl Trace for Plan {
     fn draw(&mut self, _: u32, _: u32) {}
 
     fn attempt_begins(&mut self, _: u8) {
-        self.0.push(Vec::new());
+        self.0.push(vec![Vec::new()]);
+    }
+
+    fn redraw_begins(&mut self, _: u8) {
+        self.0.last_mut().expect("an attempt").push(Vec::new());
     }
 
     fn step_end(&mut self, step: u8, state: StepState<'_>) {
         if step == 12 {
             // The original's has no attempts.
             if self.0.is_empty() {
-                self.0.push(Vec::new());
+                self.0.push(vec![Vec::new()]);
             }
-            *self.0.last_mut().expect("one") =
-                state.cells.cells().iter().map(PlanMark::of).collect();
+            let map = self.0.last_mut().and_then(|maps| maps.last_mut());
+            *map.expect("one") = state.cells.cells().iter().map(PlanMark::of).collect();
         }
     }
 }
@@ -138,8 +159,9 @@ fn row(part: &RmgRuleset, map: &GeneratedMap, plan: &Plan) -> String {
     let players = usize::from(map.settings.players + map.settings.computers);
     let look = part.look().expect("the packs have one");
     let look = look.score(&LookMeasure::new(map)).score;
-    let attempt = map.finished.as_ref().map_or(0, |r| usize::from(r.attempt));
-    let ways = Ways::of(map, &plan.0[attempt], true);
+    let kept = |r: &FinishedReport| (usize::from(r.attempt), usize::from(r.redraw));
+    let (attempt, redraw) = map.finished.as_ref().map_or((0, 0), kept);
+    let ways = Ways::of(map, &plan.0[attempt][redraw], true);
     let (walled, kept) = map.thicket.as_ref().map_or((0, 0), |t| (t.walled, t.kept));
     let mut out = vec![
         attempt as u32,
@@ -174,7 +196,7 @@ fn made(
     let mut settings = case.settings();
     if set != "original" {
         let mut o = preset.objectives(settings.size, settings.two_levels);
-        change(&mut o, set)?;
+        change(&mut o, set, 2 * case.size + case.levels)?;
         settings = Settings {
             generator: Generator::Objective(o),
             ..settings

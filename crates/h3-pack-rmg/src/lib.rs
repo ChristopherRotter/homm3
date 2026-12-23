@@ -779,8 +779,10 @@ pub fn parse_rmg(manifest: &PackManifest, text: &str) -> Result<RmgPack, RmgPack
 }
 
 /// Compiles the core packs and the rmg part from the packs' texts in load order, with the profile
-/// `profile`. The last pack's look that has one is attached to the part, outside its hash
-/// ([`RmgRuleset::with_look`]).
+/// `profile`. Of the last pack's looks that has any, the one for the ruleset's rules is attached to the
+/// part, outside its hash ([`RmgRuleset::with_look`]); a pack that has none for them leaves the part
+/// without, and a limit on the look is then refused
+/// ([`GenerateError::NoLook`](h3_rmg::GenerateError::NoLook)).
 ///
 /// # Errors
 ///
@@ -816,10 +818,15 @@ pub fn compile_with_core<'a, P: Into<PackTexts<'a>> + Copy>(
         .collect::<Result<Vec<_>, _>>()?;
     let core = Ruleset::compile(&core_packs, profile).map_err(PackError::from)?;
     let mut part = RmgRuleset::compile(&core, &rmg)?;
+    let mut looks = Vec::new();
     for pack in packs {
-        if let Some(look) = parse_look(pack.look)? {
-            part = part.with_look(look.table);
+        let own = parse_look(pack.look)?;
+        if !own.is_empty() {
+            looks = own;
         }
+    }
+    if let Some(look) = looks.into_iter().find(|look| look.suits(&core)) {
+        part = part.with_look(look.table);
     }
     Ok((core, part))
 }

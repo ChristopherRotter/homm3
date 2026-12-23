@@ -97,15 +97,21 @@ L asks for less than in the lab (499), so doors still flood it whole. That is le
   `Passages::landings`.
 - Obstacles may overlap. Taking one off frees only the cells nothing else stands on.
 - After step 13 every free cell is marked as kept. `Refill` rests on it.
-- `examples/thicket.rs` measures all of this: `--rows FILE --sets original,plain,hold,moved,further`, then `--read FILE` with the same `--sets`.
+- `examples/thicket.rs` measures all of this: `--rows FILE --sets original,open:-+-+0,-+-+0,-+-+300` (redraws, recounts, moves; `-` the
+  preset's), then `--read FILE` with the same `--sets`.
 
-## For the coordinator: merging `e30/fairest` and `e30/inc4`
+## Merged with increment 6 (`e30/fairest`, 351c9a90d; 2026-12-23)
 
-- `attempts.rs`: `sought` runs after `best`. It needs `Bar` and the frame, and draws by attempt number 255 (`SEARCH`), which no
-  attempt, redraw or recount has.
-- `objectives.rs`, `presets.rs`, both `rmg-presets.toml`, the command line's list of options: both branches add fields side by side.
-- The objective version is 3 on `e30/inc4` by now. This branch changes objective maps too and still says 2: take 3.
-- Rule ids: this branch has -060 and -061, `e30/fairest` ends at -049.
+- **The search runs once, on the map the run keeps,** after all redraws, recounts and attempts. It draws by attempt number 255
+  (`SEARCH`), which nothing else has.
+- **Moves are part of the one cap** (`Objectives::run_work`): 16 site pairs a cell each, once a run. Measured: up to 2 with two
+  players, up to 6 with eight. A cap of their own (4 000) is gone.
+- **Two gaps in T5b,** found by the random test on the worlds of the merged code, where Border Guards of two colours stand:
+  a place beside a Border Guard was counted as reachable from the guard's own cell, though its tent was nowhere; and ground
+  behind a teleporter that a hero comes out of but cannot step back onto was given up. Both left a place cut off. 12 000 random
+  worlds hold now.
+- **The same maps:** with both switches off 432 maps are `e30/fairest`'s to the byte, counts and reports too; the
+  original's are as before.
 
 ## Still to do (T5d)
 

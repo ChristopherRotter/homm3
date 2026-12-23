@@ -90,6 +90,12 @@ impl<'a> Passages<'a> {
         self.land.flood(start, 0)
     }
 
+    /// Whether a hero from the cell `start` gets to each cell, past whomever: by a step, and so
+    /// that he stands there ([`Land::fronts`]).
+    pub(crate) fn fronts(&self, start: usize) -> [Vec<bool>; 2] {
+        self.land.fronts(start)
+    }
+
     /// The post that holds the cell `cell`: who is passed to stand there. 0: nobody.
     pub(crate) fn post(&self, cell: usize) -> usize {
         self.held[cell]

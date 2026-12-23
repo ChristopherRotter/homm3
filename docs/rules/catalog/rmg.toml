@@ -557,7 +557,7 @@ id       = "RMG-ZON-015"
 title    = "Objective maps: the zones' sizes repaired"
 context  = "rmg"
 status   = "implemented"
-summary  = "On the objective generator's maps alone, after step 2 and per level. Whole first: every piece (cells beside each other) of a zone but its largest goes to the region it has its longest border with, as does every pocket of no zone that holds none of the underground's points (RMG-ZON-010); a template zone without a cell takes the nearest pocket before that. Then the template's zones are brought to their targets, the shares of the level's zones' land by the squares of their base sizes (a base below 1 as 1), rounded so that they sum to it; on level 0 with normal water that land is what the sea's target (RMG-AIM-012) leaves of the level, all of it at a target of 0, but at least half of what the zones have. The cells to move are the least-squares flow over the common borders of which one side is a template zone's; a border gives its cells in layers from the line it has, in the order of 16 times the layer + a noise (0 to 80 over a lattice of 5 cells, 0 to 16 per cell, from a seed of the try's own) - 2 times the taker's cells around, so its jags stay. A cell stays where its zone would fall apart around it, where it is a gate's ground (RMG-ZON-017), or where it would take a border below what a connection step 6 makes a way for needs: 6 cell sides between two template zones, 12 with a water zone, or what there was of it. Up to 4 rounds until every region is within a hundredth of its target; the whole is done twice, the second time after RMG-ZON-017. With islands level 0 is only made whole: step 3 draws the islands from step 2's polygons, and with the zones moved their coasts would no longer face each other as shipyards need. Nothing is drawn from the original's stream; the probe of the search does not repair its maps."
+summary  = "On the objective generator's maps alone, after step 2 and per level. Whole first: every piece (cells beside each other) of a zone but its largest goes to the region it has its longest border with, as does every pocket of no zone that holds none of the underground's points (RMG-ZON-010); a template zone without a cell takes the nearest pocket before that. Then the template's zones are brought to their targets, the shares of the level's zones' land by the squares of their base sizes (a base below 1 as 1), rounded so that they sum to it; on level 0 with normal water that land is what the sea's target (RMG-AIM-012) leaves of the level, all of it at a target of 0, but at least half of what the zones have. The cells to move are the least-squares flow over the common borders of which one side is a template zone's; a border gives its cells in layers from the line it has, in the order of 16 times the layer + a noise (0 to 80 over a lattice of 5 cells, 0 to 24 per cell, from a seed of the try's own) - 2 times the taker's cells around, so its jags stay. A cell stays where its zone would fall apart around it, where it is a gate's ground (RMG-ZON-017), or where it would take a border below what a connection step 6 makes a way for needs: 6 cell sides between two template zones, 12 with a water zone, or what there was of it. Up to 4 rounds until every region is within a hundredth of its target; the whole is done twice, the second time after RMG-ZON-017. With islands level 0 is only made whole: step 3 draws the islands from step 2's polygons, and with the zones moved their coasts would no longer face each other as shipyards need. Nothing is drawn from the original's stream; the probe of the search does not repair its maps."
 quirks   = []
 numeric  = "integer"
 
@@ -571,7 +571,7 @@ id       = "RMG-ZON-016"
 title    = "Objective maps: the islands' land repaired"
 context  = "rmg"
 status   = "implemented"
-summary  = "On the objective generator's maps with islands, after step 3's coasts (RMG-TER-002) and before the painting: every piece of a template zone's land but its largest is water again; then, in two passes, each such island takes from the sea or gives back to it, in RMG-ZON-015's order of layers, until its land is the zone's share, by the squares of the base sizes, of what the sea's target leaves of level 0 (at least half of what the islands have). A cell becomes land of its own zone alone, and only with every cell within 2 of it in the same zone or off the map, so the repair makes no two islands touch; where step 3 drew their coasts nearer to each other, or together, they stay so. No island is cut in two. The land bit alone changes, not the zones; water zones keep theirs."
+summary  = "On the objective generator's maps with islands, after step 3's coasts (RMG-TER-002) and before the painting: every piece of a template zone's land but its largest is water again; then, in two passes, each such island takes from the sea or gives back to it, in RMG-ZON-015's order of layers, until its land is the zone's share, by the squares of the base sizes, of what the sea's target leaves of level 0 (at least half of what the islands have). A cell becomes land of its own zone alone, and only with every cell within 2 of it in the same zone or off the map, within 3 for every second cell by the noise (the zones' borders run straight with islands, and a coast along them would too), so the repair makes no two islands touch; where step 3 drew their coasts nearer to each other, or together, they stay so. No island is cut in two. The land bit alone changes, not the zones; water zones keep theirs."
 quirks   = []
 numeric  = "integer"
 
@@ -2657,7 +2657,7 @@ id       = "RMG-AIM-012"
 title    = "Layout: the sea"
 context  = "rmg"
 status   = "implemented"
-summary  = "Unit: ten-thousandths, 10 000 with water (normal or islands), nothing to measure without. The error 1 - min / max of level 0's water against its target: its cells of water, a zone's own (an island's shallows), a water zone's or no zone's alike, over a target share of the level's cells. The sea is so held to a size as a zone is (RMG-AIM-006): half the target and twice it are as wrong, no sea at all is the worst. Against the target 0, a map meant dry, the error is min(1, share / 20 %) instead: 0 without a sea, rising evenly. The original's maps are measured against their means, 20 % with normal water and 50 % with islands. An objective map's target is its configuration's (the default preset's: 45 % and 50 %), but one with normal water first draws, once for all its tries, whether it is meant to have a sea: by a chance (60 %; at 100 % nothing is drawn and every map is) and where it has room for one, its zones' discs, which cover the map in the proportions of their bases, at least four fifths of these; else it is meant dry, and its zones' sizes on level 0 keep it so. How much of a sea it is meant to have it draws next, evenly between the least and the greatest target, if these differ. The chance goes by the map's size and levels, the targets by its size (the default preset gives every size the same, and one target)."
+summary  = "Unit: ten-thousandths, 10 000 with water (normal or islands), nothing to measure without. The error 1 - min / max of level 0's water against its target: its cells of water, a zone's own (an island's shallows), a water zone's or no zone's alike, over a target share of the level's cells. The sea is so held to a size as a zone is (RMG-AIM-006): half the target and twice it are as wrong, no sea at all is the worst. Against the target 0, a map meant dry, the error is min(1, share / 20 %) instead: 0 without a sea, rising evenly. The original's maps are measured against their means, 20 % with normal water and 50 % with islands. An objective map's target is its configuration's (the default preset's with islands: 50 %), but one with normal water first draws, once for all its tries, whether it is meant to have a sea: by a chance (at 100 % nothing is drawn and every map is) and where it has room for one, its zones' discs, which cover the map in the proportions of their bases, at least four fifths of these; else it is meant dry, and its zones' sizes on level 0 keep it so. How much of a sea it is meant to have it draws next, evenly between the least and the greatest target, if these differ. A preset gives the chance and the two targets by the map's size and levels. The default one follows the original's maps (E30 decision 23): on small maps, nine of ten of them dry, 36 and 16 % on one level and on two and a sea of 3 to 15 and of 5 to 45 %; on larger ones 60 to 84 % and a sea of 25 to 57 (medium), 27 to 59 (large) and 33 to 65 % (extra large)."
 quirks   = []
 numeric  = "integer"
 
@@ -2689,7 +2689,7 @@ id       = "RMG-AIM-020"
 title    = "Balance: the travel times"
 context  = "rmg"
 status   = "implemented"
-summary  = "The time a start's heroes first stand on each cell, in movement points since the first day, 1 560 a day: one least-time flood per start from its main town. A step costs what ADV-MOV-001 to -005 ask (its source cell's terrain, the home terrain of the start's town at 100, a road's price from a road onto a road, the diagonal's square root of two), entrances as ADV-OBJ-004, an object picked up on the way two steps, objects neither entered nor removed never crossed, teleporters to every exit (ADV-TEL-001, -002) with no guard asked at the arrival, a Border Guard once its colour's tent has been visited. A monster's 3 x 3 (ADV-MON-005) opens when an army beats it: a guard of strength (count times AI value) 1 500 on the first day, 6 000, 15 000, 30 000 and 50 000 after one to four weeks, evenly between, then as in the fourth week. A shipyard's boat (ADV-SHY-001) sails from the next morning and lands with the day's rest gone. A place's time is its entrance's, or the step's toward it where it is visited from beside. The best case, the same for every start: days' lost rests, one hero's many errands and fog are left out."
+summary  = "The time a start's heroes first stand on each cell, in movement points since the first day, 1 560 a day: one least-time flood per start from its main town. A step costs what ADV-MOV-001 to -005 ask (its source cell's terrain, the home terrain of the start's town at 100, a road's price from a road onto a road, the diagonal's square root of two), entrances as ADV-OBJ-004, an object picked up on the way two steps, objects neither entered nor removed never crossed, teleporters to every exit (ADV-TEL-001, -002) with no guard asked at the arrival, a cell's Border Guards once the tent of each one's colour has been visited. A monster's 3 x 3 (ADV-MON-005) opens when an army beats it: a guard of strength (count times AI value) 1 500 on the first day, 6 000, 15 000, 30 000 and 50 000 after one to four weeks, evenly between, then as in the fourth week. A shipyard's boat (ADV-SHY-001) sails from the next morning and lands with the day's rest gone. A place's time is its entrance's, or the step's toward it where it is visited from beside. The best case, the same for every start: days' lost rests, one hero's many errands and fog are left out."
 quirks   = []
 numeric  = "integer"
 
@@ -2773,7 +2773,7 @@ id       = "RMG-AIM-026"
 title    = "Balance: starts too close"
 context  = "rmg"
 status   = "implemented"
-summary  = "How much less than a week the nearest enemy needs to a start's main town, of a week: absolute, not compared."
+summary  = "How much less than the days the configuration asks the nearest enemy needs to a start's main town, of those days: absolute, not compared. By default four days on a small map and a week on the others."
 quirks   = []
 numeric  = "integer"
 
@@ -2787,7 +2787,7 @@ id       = "RMG-AIM-027"
 title    = "Balance: starts shut in"
 context  = "rmg"
 status   = "implemented"
-summary  = "The starts that no enemy reaches within four weeks and that reach none, and the players asked for without a start (the original goes on when a start zone's town finds no place), of all players: absolute, not compared."
+summary  = "The starts that no enemy reaches within four weeks and that reach none, and the players asked for without a start (the original goes on when a start zone's town finds no place), of all players: absolute, not compared. In the default configuration its bound is 0: a map with such a start is made again (RMG-AIM-029)."
 quirks   = []
 numeric  = "integer"
 
@@ -2815,13 +2815,41 @@ id       = "RMG-AIM-029"
 title    = "Gates and attempts"
 context  = "rmg"
 status   = "implemented"
-summary  = "An objective map is an attempt, a whole run of steps 1 to 15, that the gates judge when it is finished; the original's maps are not judged. A map a gate refuses is thrown away and made again, up to the configuration's number of attempts (1 to 8). Every attempt keeps the template, the water and whether the map is meant to have a sea (RMG-AIM-012), so that the gates do not change how often each comes; everything else is drawn anew. Attempt 0 draws what a run without gates draws; attempt k's layout stream is that of the seed with k above its 32 bits, whose first number seeds its copy of the original's stream. An attempt a step refuses is thrown away as well. If no attempt passes, the map with the least excess is kept, the earlier of equals, and its report names what it misses; a map without a start for a player asked for is never kept: without another the generation ends with the first attempt's error. Where a player's position is no start zone's (RMG-QUIRK-24), it ends so before any attempt. The gates: the start (every player and computer asked for has a main town), then the balance (no score of RMG-AIM-021 to -027 above its bound in the configuration, none by default; a map's excess is the sum of what it is above them)."
+summary  = "An objective map is an attempt, a whole run of steps 1 to 15 and what is tried on its layout (RMG-AIM-030, -031), that the gates judge when it is finished; the original's maps are not judged. A map a gate refuses is thrown away and made again, up to the configuration's number of attempts (1 to 8). The run has one cap whatever makes it long: its attempts times the work, the tries, the redraws and the recounts of each, a try and what follows the tries at 1 000 site pairs a cell, a redraw at 1 500 and a recount at 16, and once its moves (RMG-AIM-061), each at 16 as well, are at most 4 000 000 000 site pairs, or the configuration is refused. Every attempt keeps the template, the water and whether the map is meant to have a sea (RMG-AIM-012), so that the gates do not change how often each comes; everything else is drawn anew. Attempt 0 draws what a run without gates draws; attempt k's layout stream is that of the seed with k above its 32 bits, whose first number seeds its copy of the original's stream. An attempt a step refuses is thrown away as well. If no attempt passes, the map with the least excess is kept, the earlier of equals, and its report names what it misses; a map without a start for a player asked for (a main town of its own) is never kept: without another the generation ends with the first attempt's error. A template that cannot give every player asked for a start zone's position (RMG-QUIRK-4, RMG-QUIRK-24) with a town of its own, the first its zone asks for (RMG-TWN-001), is left out before the template is drawn, still one draw; without any other there is no map, and one asked for by name ends in its error before any attempt. The gates: the start (every player and computer asked for has a main town and owns it), then the balance (no score of RMG-AIM-021 to -027 above its bound in the configuration; by default 0 for RMG-AIM-027 and none for the others; a map's excess is the sum of what it is above them)."
 quirks   = []
 numeric  = "integer"
 
   [[rule.source]]
   kind       = "design"
-  ref        = "E30 increment 4 (T4c), the user's decisions of 2026-12-22 (E30 decisions 18 to 20): a map on which a player has no usable start is thrown away; the record: docs/epics/E30-log-fair.md"
+  ref        = "E30 increment 4 (T4c), the user's decisions of 2026-12-22 (E30 decisions 18 to 20 and 22): a map on which a player has no usable start is thrown away, one whose sides never meet as well, and a template that cannot seat every player is not drawn; the record: docs/epics/E30-log-fair.md"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-AIM-030"
+title    = "Redraws: a layout's fairest map"
+context  = "rmg"
+status   = "implemented"
+summary  = "An attempt (RMG-AIM-029) goes through steps 4 to 15 again on its layout, as many times as the configuration says (within the run's cap, RMG-AIM-029), each time from the state after step 3 and with other draws: towns, mines, treasure, guards, obstacles and roads as the original would have made them on it. All are made and the best is kept, the earlier of equals: first by the gates' excess, a map not to be kept (without a start, or refused by a step) after all others, so a refused one loses to any that passes; then by the excess over the bounds the configuration sets the layout, as step 6 makes the connections anew; then by the balance's total (RMG-AIM-028). The layout's report is measured again on the kept map. Redraw k's stream is that of the layout stream (RMG-AIM-029) with k from 1 in the bits 40 to 47 of its seed, so none depends on how many follow."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 increment 6 (T6b), the user's decision of 2026-12-22 to build it; what it wins and costs: docs/epics/E30-log-objects.md (the prototype), docs/epics/E30-log-fairest.md"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-AIM-031"
+title    = "Recounts: the guards' counts drawn again"
+context  = "rmg"
+status   = "implemented"
+summary  = "On the map an attempt keeps (RMG-AIM-030) the guards' counts are drawn again, as many times as the configuration says: of the guard monsters of steps 6, 8 and 10, in placing order, each with a chance of one in six (`rand()` % 6 = 0), its count then drawn for the value it was made for as the original draws it (RMG-CON-021). Creature and place stay, so the look does too. A recount starts from the fairest counts so far and is kept if the map has less above the balance's bounds, or as much and a smaller total (RMG-AIM-028). The bounds' refusals are then those of the map as it is. A map without a start for every player is not counted again. Recount k's stream has k from 1 in the bits 48 to 63 of the seed."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 increment 6 (T6a), the user's decision of 2026-12-22 to build it; what it wins and costs: docs/epics/E30-log-objects.md (the prototype), docs/epics/E30-log-fairest.md"
   confidence = "high"
 
 [[rule]]
@@ -2927,8 +2955,8 @@ id       = "RMG-AIM-047"
 title    = "Look: a statistic's place among the original's maps"
 context  = "rmg"
 status   = "implemented"
-summary  = "The table holds, for each statistic, seven quantiles (2.5, 10, 25, 50, 75, 90, 97.5 per cent) of the original's own maps, on the surface by size and water, underground by size. A value's place is that of a normal variable: between two quantiles linear between -1.960, -1.282, -0.674, 0, 0.674, 1.282 and 1.960, on several equal quantiles their middle, beyond the last ones onwards by the group's deviation (the way between the second and the last but one, over 2.563; at least the statistic's floor), at most 40. How far it is counts in the statistic's limit, the place one of the original's maps in a hundred reaches. A statistic the map lacks where all but one in a hundred have it counts one and a half limits."
-quirks   = []
+summary  = "A map is compared with the original's own maps under the same rules: there is a table for each way the quirk flags that move the look are set together in the game's profiles (`rules` in the pack's `rmg-look.toml`; today both on as in `faithful` or both off as in `strict-fixed`); rules between these have none. A table holds, for each statistic, seven quantiles (2.5, 10, 25, 50, 75, 90, 97.5 per cent) of these maps, on the surface by size and water, underground by size. A value's place is that of a normal variable: between two quantiles linear between -1.960, -1.282, -0.674, 0, 0.674, 1.282 and 1.960, on several equal quantiles their middle, beyond the last ones onwards by the group's deviation (the way between the second and the last but one, over 2.563; at least the statistic's floor), at most 40. How far it is counts in the statistic's limit, the place one of the original's maps in a hundred reaches. A statistic the map lacks where all but one in a hundred have it counts one and a half limits."
+quirks   = ["RMG-QUIRK-14", "RMG-QUIRK-21"]
 numeric  = "integer"
 
   [[rule.source]]
@@ -2955,7 +2983,7 @@ id       = "RMG-AIM-049"
 title    = "Gate: the look"
 context  = "rmg"
 status   = "implemented"
-summary  = "The gate after the start's (RMG-AIM-029): a finished objective map whose look's score (RMG-AIM-048) is above the configuration's limit (0 to 10 000; none: every look passes) is refused, its excess the score less the limit; it can be kept if no attempt is better. A configuration with a limit on a rmg part without a table is refused before anything is drawn. The table is pack data beside the part, not in its hash: it changes which attempt is kept, never an attempt, and no map of the original's."
+summary  = "The gate after the start's (RMG-AIM-029): a finished objective map whose look's score (RMG-AIM-048) is above the configuration's limit (0 to 10 000; none: every look passes) is refused, its excess the score less the limit; it can be kept if no attempt is better. A configuration with a limit on a rmg part without a table, or whose rules no table is of, is refused before anything is drawn: judged by other rules' maps it would refuse the original's own, and judged by none it would let every map pass. The table is pack data beside the part, not in its hash: it changes which attempt is kept, never an attempt, and no map of the original's."
 quirks   = []
 numeric  = "integer"
 
@@ -2983,7 +3011,7 @@ id       = "RMG-AIM-061"
 title    = "The search over the obstacles"
 context  = "rmg"
 status   = "implemented"
-summary  = "On the finished map an objective run keeps, up to a configured number of moves (0 to 4000) shifts obstacles near guards so that the strategic balance (RMG-AIM-020 to -028) is fairer, with draws of its own; none is made once the balance is perfect. Six moves in ten are made at a monster on one of the plan's ways: they mean the cells two steps from it; half of the others mean one cell within three steps of a guard heroes wait for, half any cell. Of ten moves four take away the obstacles that close the cells meant, four put obstacles on those that are open, two take away what stands in the field around and let it grow again; what an obstacle taken away leaves is filled anew by step 13's rules, where the plan asks for an obstacle always. Only cells the plan leaves to chance are opened or closed, none on water or rock and none with a road or a river; river deltas and obstacles a river touches stay. So the passages that hold (RMG-AIM-060) still do. A move stays only if the sum of what the seven scores are above their bounds, then the total, falls, and every start still gets to every place it got to; else the map is as it was. If the map is in the end farther beyond the look's limit than before the search, all of it is taken back. The original has no such step."
+summary  = "On the finished map an objective run keeps, up to a configured number of moves (within the run's cap, RMG-AIM-029) shifts obstacles near guards so that the strategic balance (RMG-AIM-020 to -028) is fairer, with draws of its own; none is made once the balance is perfect. Six moves in ten are made at a monster on one of the plan's ways: they mean the cells two steps from it; half of the others mean one cell within three steps of a guard heroes wait for, half any cell. Of ten moves four take away the obstacles that close the cells meant, four put obstacles on those that are open, two take away what stands in the field around and let it grow again; what an obstacle taken away leaves is filled anew by step 13's rules, where the plan asks for an obstacle always. Only cells the plan leaves to chance are opened or closed, none on water or rock and none with a road or a river; river deltas and obstacles a river touches stay. So the passages that hold (RMG-AIM-060) still do. A move stays only if the sum of what the seven scores are above their bounds, then the total, falls, and every start still gets to every place it got to; else the map is as it was. If the map is in the end farther beyond the look's limit than before the search, all of it is taken back. The original has no such step."
 quirks   = []
 numeric  = "integer"
 

@@ -120,3 +120,18 @@ key Return
 wait 1.5
 shot after
 quit
+
+# What play's report says of it (h3play.py's `expect`), in order
+expect answer: Artifacts { worn: 8, backpack: 0 } } taken
+expect the level-up to level 2 over the Altar's window
+expect LevelUp { offer: First } taken
+expect the Altar's window opened Artifact { artifact: 37
+expect the Altar's window opened Creature { creature: 86, held: false }
+expect answer: Creatures { amounts: [0, 4, 0, 0, 0, 0, 0] } } taken
+expect answer: Leave } taken
+expect place: Worn { position: 0 } } } } taken
+expect the Altar's window closed
+expect answer: Leave } taken
+expect the Altar's window closed
+expect answer: Leave } taken
+expect the Altar's window closed

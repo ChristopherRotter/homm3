@@ -383,9 +383,12 @@ a short form of its own, in integers throughout:
 - **Why so few:** they were left when statistics were taken away one by one as long as the damages were
   found no worse. All 232 columns together find 61 % of the damaged maps, these 25 (48 columns with the
   underground's) 76 %: a statistic that says nothing only adds chance to the farthest few.
-- **The table** (`packs/sod/rmg-look.toml`, 813 lines, 21 kB, `$look quantiles`): seven quantiles a
+- **The tables** (`packs/sod/rmg-look.toml`, 21 kB each, `$look quantiles`): seven quantiles a
   statistic and group, on the surface by size and water, underground by size alone: 748 rows instead of
-  1 668, and 5 of 644 verdicts differ.
+  1 668, and 5 of 644 verdicts differ. One table for each of the game's profiles: two quirk flags move the
+  look (`cosmetic`, the obstacles' scores; `partition_units`, the sea), and by the other profile's table half of
+  the original's own maps are unlike the original's. All numbers of this survey are `faithful`'s; those
+  of `strict-fixed` are in the record.
 - **The score** as section 4's short form, on it: 0 to 10 000, 1 000 what one in twenty is beyond.
 
 Both short forms, each at 1 000 (`$look verdicts`; the damages of section 5, 161 maps a way, fresh seeds):

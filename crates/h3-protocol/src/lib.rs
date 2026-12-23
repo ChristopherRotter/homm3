@@ -694,7 +694,23 @@ pub mod wire;
 /// player's market window there shows them (`wire::game::Merchants`: the window's hero, the stock
 /// with its prices and what the hero sells there), told on any turn where its
 /// `TownCommand::Market` would show them in its own.
-pub const PROTOCOL_VERSION: u32 = 159;
+/// v160 (E24 M8, the map client lane, `cross-lane` server; design-m8 §8.55): a battle between two
+/// players' sides without a limit, the default: `wire::game::OfferClock::battle_ms` is none then
+/// (its `increment_ms` 0), and `GameClock::battle` tells no chess clocks in such a battle, whose
+/// attacker's turn timer is stopped as in a limited one.
+/// v161 (E24 M6 T9, the map client lane's sub-lane 1, `cross-lane` adventure and server;
+/// ADV-MKT-004): `GameEvent::ResourceSent`, who sent a player a resource by a market's transfer
+/// and how much, to the receiver alone, after the gain it made. GAM-TEM-005: a meeting of two
+/// humans' heroes in a game of connections, told to both: `wire::game::GameObservation::trade`
+/// (`wire::game::Trade`), `GameEvent::TradeOpened`, `TradePassed` and `TradeClosed`, the visitor
+/// shown whole to the visited hero's owner (`MeetingPartSeen`, its facts in `GameFacts`), each
+/// change of either hero told to both; `wire::game::Manage::Pass`, and the visited hero's owner's
+/// `Manage::Army` (its met hero's stacks moved or split), `Artifact`, `Assemble` and `Disassemble`
+/// outside its turn while it acts; refused
+/// `ManageReject::NoTrade` and `NotActing`. GAM-HER-004: `wire::game::GameQuery::Held` answered by
+/// `GameAnswer::Held` (`wire::game::Held`), what the hero screens show while the player holds an
+/// artifact.
+pub const PROTOCOL_VERSION: u32 = 161;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

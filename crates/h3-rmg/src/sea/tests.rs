@@ -20,6 +20,8 @@ fn objectives(sea_chance: u16) -> Objectives {
         work: 0,
         tries: 1,
         attempts: 1,
+        redraws: 0,
+        recounts: 0,
         passages_hold: false,
         moves: 0,
         fairness: crate::Fairness::default(),

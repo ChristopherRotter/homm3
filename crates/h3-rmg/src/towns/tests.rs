@@ -297,6 +297,27 @@ fn a_towns_owner_is_its_zones_colour_or_neutral() {
     }
 }
 
+// covers: RMG-TWN-001, RMG-AIM-029
+/// A zone's first town is its colour's where a least count of the colour's comes first, or no least
+/// count at all and a density of the colour's: not by a density behind a neutral least one.
+#[test]
+fn a_zone_asks_for_its_colours_town_first_or_not() {
+    let own = |player, neutral| asks_for_own_town(&zone(1, player, neutral, 1, false));
+    let none = [0; 4];
+    for (player, neutral, first) in [
+        (none, none, false),
+        ([1, 0, 0, 0], [1, 1, 1, 1], true),
+        ([0, 1, 0, 0], [1, 1, 1, 1], true),
+        (none, [1, 0, 0, 0], false),
+        ([0, 0, 1, 1], [0, 1, 0, 0], false),
+        ([0, 0, 1, 0], [0, 0, 1, 1], true),
+        ([0, 0, 0, 1], none, true),
+        (none, [0, 0, 1, 0], false),
+    ] {
+        assert_eq!(own(player, neutral), first, "{player:?} {neutral:?}");
+    }
+}
+
 // covers: RMG-TWN-002
 /// RMG-QUIRK-4's town cases are typed errors: a position past 7 (the colours read outside), a
 /// town type past the type-98 vector, a town line without an entrance (the cell below its

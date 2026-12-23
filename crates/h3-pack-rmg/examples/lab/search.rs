@@ -3,9 +3,8 @@
 //! no model foresees them; step 2 itself shows them for the price of some dozens of the model's
 //! estimates, so the last part of the work tries small moves on it and keeps what comes out best.
 
-use h3_rmg::{Cells, LabInput, LabProbe, Probe, Water, ZoneGenerator};
+use h3_rmg::{Cells, LabInput, LabProbe, LabRepair, Probe, Water, ZoneGenerator};
 
-use crate::borders::Borders;
 use crate::drawn::{Drawn, codes, placed};
 use crate::model::{Cutter, Expected, Layout, Problem, Rng, expected};
 use crate::symmetry::{Symmetry, symmetries};
@@ -27,8 +26,8 @@ struct Run<'a, 'p> {
     problem: &'a Problem,
     probe: &'a mut LabProbe<'p>,
     zones: &'a [ZoneGenerator],
-    /// The variant's borders, and whether the draws have them now.
-    borders: &'a Borders,
+    /// The variant's repair, and whether the draws have it now.
+    repair: Option<LabRepair>,
     seen: bool,
     rng: Rng,
 }
@@ -40,12 +39,14 @@ impl Run<'_, '_> {
     }
 
     fn drawn(&mut self, layout: &Layout) -> Option<Drawn> {
-        let mut borders = if self.seen {
-            self.borders.again()
-        } else {
-            Borders::default()
-        };
-        Drawn::draw(self.problem, layout, self.probe, self.zones, &mut borders)
+        let repair = self.repair.filter(|_| self.seen);
+        Drawn::draw(
+            self.problem,
+            layout,
+            self.probe,
+            self.zones,
+            repair.as_ref(),
+        )
     }
 
     /// What a drawn map is worth.
@@ -227,10 +228,10 @@ fn best_first(pool: &mut Vec<Start>, kept: usize) {
 }
 
 /// The best layout of `work` site pairs; with `symmetric` among those that treat the players
-/// alike, where the template has any. `borders` are the variant's, for [`Options::seen`].
+/// alike, where the template has any. `repair` is the variant's, for [`Options::seen`].
 pub fn lay_out(
     problem: &Problem,
-    (input, zones, borders): (&LabInput<'_>, &[ZoneGenerator], &Borders),
+    (input, zones, repair): (&LabInput<'_>, &[ZoneGenerator], Option<LabRepair>),
     probe: &mut LabProbe<'_>,
     symmetric: bool,
     work: u64,
@@ -241,7 +242,7 @@ pub fn lay_out(
         problem,
         probe,
         zones,
-        borders,
+        repair,
         seen: false,
         rng: Rng(seed ^ 0x5EA7),
     };
@@ -309,7 +310,7 @@ pub fn lay_out(
     };
     let cells = problem.side * problem.side * problem.levels as f64;
     let all = work as f64 * o.draws;
-    let seen = if borders.style.repair { o.seen } else { 0.0 };
+    let seen = if repair.is_some() { o.seen } else { 0.0 };
     if seen < 1.0 {
         let draws = (all * (1.0 - seen) / (cells * o.cell * islands * halves)) as usize;
         let to = if seen > 0.0 { o.finalists as usize } else { 1 };

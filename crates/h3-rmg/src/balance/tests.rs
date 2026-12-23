@@ -29,9 +29,11 @@ use crate::treasures::{Treasure, Treasured};
 /// The classes placed here, each with its subclasses: a Border Guard, a tent, a corpse, a
 /// campfire, the monoliths, a mine, a monster, a Pandora's Box, a dwelling, a shipyard, a
 /// subterranean gate, a town, a whirlpool (111, entered from above) a prison and trees.
-const LINES: [(u32, u32); 20] = [
+const LINES: [(u32, u32); 22] = [
     (9, 1),
+    (9, 2),
     (10, 1),
+    (10, 2),
     (22, 0),
     (12, 0),
     (43, 0),
@@ -397,6 +399,38 @@ fn a_border_guard_waits_for_its_tent() {
 }
 
 // covers: RMG-AIM-020
+/// Two Border Guards on one cell let a hero by once both their tents were visited, whichever was placed
+/// first and whichever tent is found first; two of one colour as one.
+#[test]
+fn two_border_guards_on_a_cell_wait_for_both_tents() {
+    let pace = Pace {
+        pickup: 1,
+        ..Pace::default()
+    };
+    let guarded = |colours: [u32; 2], tents: &[(u32, i32)]| {
+        let mut world = World::new(&["......", "######", "######", "######", "######", "######"]);
+        for colour in colours {
+            world.put((9, colour), [4, 0, 0]);
+        }
+        for &(colour, x) in tents {
+            world.put((10, colour), [x, 0, 0]);
+        }
+        world.flood([2, 0], &pace)[0][4..].to_vec()
+    };
+    let shut = [-1, -1];
+    for colours in [[1, 2], [2, 1]] {
+        assert_eq!(guarded(colours, &[]), shut);
+        assert_eq!(guarded(colours, &[(1, 1)]), shut);
+        assert_eq!(guarded(colours, &[(2, 1)]), shut);
+        // The Guards are waited at from 200 on, the farther tent is found at 200 too or at 100.
+        assert_eq!(guarded(colours, &[(1, 1), (2, 0)]), [200, 300]);
+        assert_eq!(guarded(colours, &[(2, 1), (1, 0)]), [200, 300]);
+        assert_eq!(guarded(colours, &[(2, 1), (1, 3)]), [200, 300]);
+    }
+    assert_eq!(guarded([1, 1], &[(1, 1)]), [200, 300]);
+}
+
+// covers: RMG-AIM-020
 /// A shipyard's boat lies on the first open water of its places and sails from the next morning, by
 /// no corner of land; it lands on a free shore, the day's rest gone, and never on an
 /// object. Without boats, or without a place for one, the water parts the land.
@@ -492,6 +526,7 @@ fn finished(
         object,
         serial: 0,
         count,
+        value: 0,
     };
     GeneratedMap {
         settings: crate::tests::settings(),
@@ -560,6 +595,50 @@ pub(crate) fn a_map(blue: Option<i32>) -> GeneratedMap {
     let mut map = finished(world, towns, Vec::new(), Vec::new(), Vec::new());
     map.colours.computer[3..].fill(false);
     map
+}
+
+/// [`a_map`], a wall between red and blue and a wood mine below each town behind a monster made for
+/// `value`: red's of step 6 with the count such a guard has in the middle, blue's of step 8 with three
+/// quarters of it. Step 10's monster, in a corner, is worth a creature.
+pub(crate) fn a_guarded_map(value: i32) -> GeneratedMap {
+    let mut world = World::new(&["...##..."; 8]);
+    let towns = vec![
+        (world.put((98, 7), [0, 1, 0]), 0),
+        (world.put((98, 7), [7, 1, 0]), 1),
+    ];
+    let mines = [0, 7].map(|x| world.put((53, 0), [x, 6, 0])).to_vec();
+    let mut at = |x, y| world.put((54, 0), [x, y, 0]);
+    let monsters = [at(1, 6), at(6, 6), at(2, 0)];
+    let mut map = finished(world, towns, mines, Vec::new(), Vec::new());
+    map.colours.computer[3..].fill(false);
+    let monster = |object, count, value| {
+        vec![Monster {
+            object,
+            serial: 0,
+            count,
+            value,
+        }]
+    };
+    map.connected.monsters = monster(monsters[0], value / 100, value);
+    map.mined.monsters = monster(monsters[1], value / 400 * 3, value);
+    map.treasured.monsters = monster(monsters[2], 1, 100);
+    map
+}
+
+// covers: RMG-AIM-026
+/// The default judge is every size's but for the days between two enemies: four on S, else a week.
+#[test]
+fn enemies_may_start_nearer_on_a_small_map() {
+    let sizes = [
+        MapSize::Small,
+        MapSize::Medium,
+        MapSize::Large,
+        MapSize::ExtraLarge,
+    ];
+    let judges = sizes.map(Fairness::of);
+    assert_eq!(judges.map(|judge| judge.apart), [4, 7, 7, 7]);
+    let week = |judge| Fairness { apart: 7, ..judge };
+    assert_eq!(judges.map(week), [Fairness::default(); 4]);
 }
 
 /// A judge from outside is refused for its first weight, bound or number out of range, or for

@@ -15,7 +15,7 @@ use crate::generators::{Content, Reward};
 use crate::objective::{WORST, error, share};
 use crate::objectives::MAX_WEIGHT;
 use crate::part::GeneratorKind;
-use crate::settings::{COLOURS, SettingsError};
+use crate::settings::{COLOURS, MapSize, SettingsError};
 
 mod crossing;
 mod frame;
@@ -168,6 +168,22 @@ impl Fairness {
             return Err(SettingsError::Armies(pace.beats));
         }
         Ok(())
+    }
+}
+
+impl Fairness {
+    /// The default for a map of `size`: two enemies four days apart are far enough on a small map,
+    /// where by a week four maps in five would be too close (E30 decision 22).
+    // rule: RMG-AIM-026
+    pub fn of(size: MapSize) -> Self {
+        let apart = match size {
+            MapSize::Small => 4,
+            MapSize::Medium | MapSize::Large | MapSize::ExtraLarge => WEEK,
+        };
+        Self {
+            apart,
+            ..Self::default()
+        }
     }
 }
 

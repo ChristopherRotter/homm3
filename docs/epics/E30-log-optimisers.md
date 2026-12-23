@@ -222,6 +222,7 @@
 
 ## The search and the borders' repair together (2026-12-22, increment 3's research)
 
+- **Where it is now:** the variants with `+all` or another prototype's name run on `e30/research` alone.
 - **The question:** `drawn` (5.3) and the borders' repair `all` (`E30-log-borders.md`; `hybrid+all` 3.3 with four
   tries) had only been measured apart.
 - **The answer:** the engine's search of today has 6.1. With the repair on its result alone it has 3.8, with the

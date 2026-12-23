@@ -60,7 +60,7 @@ fn timed(
 }
 
 /// A clock of `turn_ms` a turn, `level_up_ms` a level-up and `battle` between players.
-const fn clock(turn_ms: u64, level_up_ms: u64, battle: Allowance) -> Clock {
+const fn clock(turn_ms: u64, level_up_ms: u64, battle: Option<Allowance>) -> Clock {
     Clock {
         turn_ms: Some(turn_ms),
         level_up_ms: Some(level_up_ms),
@@ -165,7 +165,7 @@ fn turn_clock(data: &std::path::Path, game: u32) -> Vec<GameEntry> {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_turn_runs_out_at_its_end_and_a_restart_keeps_the_time_left() {
     let offer = config::MapOffer {
-        test_clock: Some(clock(TURN_MS, 60_000, Allowance::DEFAULT)),
+        test_clock: Some(clock(TURN_MS, 60_000, None)),
         ..duel_map()
     };
     let config = with(vec![offer]);
@@ -176,8 +176,8 @@ async fn a_turn_runs_out_at_its_end_and_a_restart_keeps_the_time_left() {
     let shown = OfferClock {
         turn_ms: Some(1_500),
         level_up_ms: Some(60_000),
-        battle_ms: 180_000,
-        increment_ms: 10_000,
+        battle_ms: None,
+        increment_ms: 0,
     };
     assert_eq!(maps[0].clock, shown);
     // Nobody acts: the first player's turn runs out at its end, the system ends it, and the
@@ -246,11 +246,7 @@ async fn a_turn_runs_out_at_its_end_and_a_restart_keeps_the_time_left() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_battle_against_a_monster_is_played_out_by_the_computer_at_the_turns_end() {
     // Three seconds a turn: the replay's opening plays well within each.
-    let (offer, golden) = timed(
-        "duel-map",
-        MONSTER_REPLAY,
-        clock(2 * TURN_MS, 60_000, Allowance::DEFAULT),
-    );
+    let (offer, golden) = timed("duel-map", MONSTER_REPLAY, clock(2 * TURN_MS, 60_000, None));
     let config = with(vec![offer]);
     let running = start(&config).await.unwrap();
     let (mut a, mut b, game, _) = started_on(&running, "duel-map").await;
@@ -302,14 +298,14 @@ async fn a_side_whose_chess_clock_runs_out_is_the_computers_the_attackers_turn_t
     let (offer, golden) = timed(
         "towns-map",
         "fixtures/replays/adventure/towns-visitor-s1.toml",
-        clock(60_000, 60_000, allowance),
+        clock(60_000, 60_000, Some(allowance)),
     );
     let config = with(vec![offer]);
     let running = start(&config).await.unwrap();
     let (maps, _) = map_listed(&running).await;
     assert_eq!(
         (maps[0].clock.battle_ms, maps[0].clock.increment_ms),
-        (1_000, 500)
+        (Some(1_000), 500)
     );
     let (mut a, mut b, game, _) = started_on(&running, "towns-map").await;
     // The first player's hero attacks the second's; the defender acts first and sends nothing. Its
@@ -404,7 +400,7 @@ async fn a_level_up_is_answered_by_its_default_at_its_limit() {
     let (offer, golden) = timed(
         "rewards-map",
         "fixtures/replays/adventure/rewards-stone-guard-s1.toml",
-        clock(60_000, level_up_ms, Allowance::DEFAULT),
+        clock(60_000, level_up_ms, None),
     );
     let config = with(vec![offer]);
     let running = start(&config).await.unwrap();
@@ -528,7 +524,7 @@ async fn two_clients_play_a_timed_game_through_a_duel_held_level_ups_and_restart
     let (offer, golden) = timed(
         "towns-map",
         DUEL_REPLAY,
-        clock(turn_ms, level_up_ms, allowance),
+        clock(turn_ms, level_up_ms, Some(allowance)),
     );
     let config = with(vec![offer.clone()]);
     let running = start(&config).await.unwrap();
@@ -758,11 +754,7 @@ async fn a_spectator_watches_a_timed_game_through_a_restart_to_a_stalled_battles
     // 2c's closure (E16 M5 T24; SRV-Q35, SRV-Q36): three seconds a turn, the game open to
     // spectators.
     let turn_ms = 2 * TURN_MS;
-    let (offer, golden) = timed(
-        "duel-map",
-        MONSTER_REPLAY,
-        clock(turn_ms, 60_000, Allowance::DEFAULT),
-    );
+    let (offer, golden) = timed("duel-map", MONSTER_REPLAY, clock(turn_ms, 60_000, None));
     let config = Config {
         limits: config::Limits {
             system_commands_per_battle: SYSTEM_BOUND,

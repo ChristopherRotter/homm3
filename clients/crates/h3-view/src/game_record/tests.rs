@@ -454,6 +454,7 @@ fn game_snapshot(n: u32, battle: Option<Observation>) -> ServerMessage {
     ServerMessage::GameSnapshot {
         n,
         observation: GameObservation {
+            trade: None,
             viewer: 0,
             day: 1,
             month: Month::Normal {},

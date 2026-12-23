@@ -1,0 +1,109 @@
+//! Tests of the held artifact's read (GAM-HER-004, HER-ART-001, -005; E24 M6 T9, design note
+//! `docs/epics/E24-design-m6.md` §6.61): the hero without it, where it goes, what refuses it, of the
+//! player's own heroes and onto its open meeting's ally's alone.
+
+use h3_heroes::{ArtifactPlace, Position, wearing};
+
+use super::allies::{meet, setup_of};
+use super::manage::{RED, RED_HERO, SECOND, art, game, manage_rules};
+use super::*;
+
+const fn worn(at: usize) -> ArtifactPlace {
+    ArtifactPlace::Worn(Position(at))
+}
+
+const fn carried(at: usize) -> ArtifactPlace {
+    ArtifactPlace::Backpack(at)
+}
+
+// covers: GAM-HER-004, HER-ART-001, HER-ART-005
+#[test]
+fn a_held_artifact_is_off_its_hero_and_goes_where_its_moves_do() {
+    let rules = manage_rules();
+    let state = game(&rules);
+    let before = state.state_hash();
+    let hero = |id| state.hero(id).unwrap();
+    // The worn ring: off, its position takes it again, and it goes back there.
+    let ring = held_artifact(&state, &rules, RED, (RED_HERO, worn(2)), RED_HERO).unwrap();
+    assert_eq!(hero(RED_HERO).worn[2], Some(art(&rules, "t:ring")));
+    assert_eq!(ring.details.worn[2], None);
+    assert_eq!(ring.details.backpack, hero(RED_HERO).backpack);
+    assert_eq!((ring.refusal, ring.back), (None, worn(2)));
+    assert!(ring.takes.windows(2).all(|pair| pair[0] < pair[1]));
+    // A carried one closes up, and is taken by the backpack it is off, full or not.
+    let band = held_artifact(&state, &rules, RED, (RED_HERO, carried(0)), RED_HERO).unwrap();
+    assert_eq!(band.details.backpack, hero(RED_HERO).backpack[1..]);
+    assert_eq!(band.refusal, None);
+    // Onto the player's other hero: its places, what it does without it.
+    let other = held_artifact(&state, &rules, RED, (RED_HERO, carried(1)), SECOND).unwrap();
+    assert_eq!(other.details.backpack, hero(RED_HERO).backpack[..1]);
+    assert_eq!(other.refusal, None);
+    // What the player sees of its heroes changes with it alone.
+    let facts = observe(&state, &rules, Viewer::Player(RED));
+    for (changed, now) in &ring.facts {
+        let seen = facts.heroes.iter().find(|info| info.id == *changed);
+        assert_ne!(seen.and_then(|info| info.facts.as_ref()), Some(now));
+    }
+    // Nothing there, no place at all, a hero not the player's, none such.
+    let foreign = HeroId::new(1);
+    let nobody = HeroId::new(99);
+    for (off, onto) in [
+        ((RED_HERO, worn(1)), RED_HERO),
+        ((RED_HERO, worn(99)), RED_HERO),
+        ((RED_HERO, carried(2)), RED_HERO),
+        ((foreign, worn(2)), RED_HERO),
+        ((nobody, worn(2)), RED_HERO),
+        ((RED_HERO, worn(2)), foreign),
+        ((RED_HERO, worn(2)), nobody),
+    ] {
+        assert_eq!(held_artifact(&state, &rules, RED, off, onto), None);
+    }
+    assert_eq!(state.state_hash(), before);
+}
+
+// covers: GAM-HER-004, GAM-TEM-003, HER-ART-005
+#[test]
+fn a_held_artifact_is_given_to_the_met_ally_and_a_full_backpack_refuses_it() {
+    let rules = manage_rules();
+    let most = usize::from(rules.core().hero_params().unwrap().backpack);
+    let machine = art(&rules, "t:cart_art");
+    for full in [false, true] {
+        let mut setup = setup_of(&rules, true);
+        let red = setup.heroes[0].details.artifacts.as_mut().unwrap();
+        red.worn = wearing(rules.core(), &[machine]);
+        if full {
+            let artifacts = setup.heroes[2].details.artifacts.as_mut().unwrap();
+            artifacts.backpack = vec![art(&rules, "t:charm"); most];
+        }
+        let mut state = GameState::new(&rules, &setup, 1)
+            .unwrap()
+            .endless_if_one_team();
+        let off = (RED_HERO, carried(1));
+        let asked = |state: &GameState| held_artifact(state, &rules, RED, off, SECOND);
+        assert_eq!(asked(&state), None);
+        meet(&mut state, &rules);
+        let held = asked(&state).unwrap();
+        assert_eq!(held.refusal, full.then_some(HeldRefusal::Full));
+        // A war machine no backpack carries, its hero's own neither; its position takes it.
+        for (onto, full) in [(SECOND, full), (RED_HERO, false)] {
+            let off = (RED_HERO, worn(1));
+            let held = held_artifact(&state, &rules, RED, off, onto).unwrap();
+            let refusal = if full {
+                HeldRefusal::Full
+            } else {
+                HeldRefusal::Large
+            };
+            assert_eq!(held.refusal, Some(refusal));
+            // Its own place is no move (HER-ART-005): its screen's own to light.
+            let takes = if onto == SECOND {
+                vec![Position(1)]
+            } else {
+                vec![]
+            };
+            assert_eq!((held.takes, held.back), (takes, worn(1)));
+        }
+        // Nothing is taken off the ally's hero.
+        let theirs = (SECOND, carried(0));
+        assert_eq!(held_artifact(&state, &rules, RED, theirs, RED_HERO), None);
+    }
+}

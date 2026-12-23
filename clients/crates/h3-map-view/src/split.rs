@@ -5,8 +5,8 @@
 //! viewing player's colours) and the engine's command its OK answers ([`Open::command`]). The hero
 //! screen's (its bounds none, 0x4DDB7F); since E24 M6 T1c2 the army dialog's too (design §6.3:
 //! its two bars' slots, the group's and the hero's army's, [`Shared`], with the bars' flags, the
-//! bounds by them, [`bounds`]), which play hosts; the meeting's (the same flags) come with T4, the
-//! hero screen's host with T3.
+//! bounds by them, [`bounds`]), the meeting's with the same flags (T4b2b) and the hero screen's
+//! (T3c1b), all of which play hosts.
 //!
 //! - **The OK's command:** the original writes both slots (0x44A0E2: the target takes the source's
 //!   creature, a count of 0 empties its slot); the engine's `ArmyCommand::Split` keeps a creature

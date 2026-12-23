@@ -1,6 +1,7 @@
 //! What `h3 rmg generate` prints of a finished map (E30 T4c): the attempts it took and why others
-//! were thrown away (RMG-AIM-029), its balance and what each start gets of it (RMG-AIM-020 to
-//! -028), what its obstacles were asked (RMG-AIM-060, -061).
+//! were thrown away (RMG-AIM-029), what the redraws and the recounts won (RMG-AIM-030, -031), its
+//! balance and what each start gets of it (RMG-AIM-020 to -028), what its obstacles were asked
+//! (RMG-AIM-060, -061).
 //!
 //! A score is how much less the poorest start (or team) has than the richest: 0 % is fair. `close` and
 //! `shut` say how much too near each other enemies are, and how many players nobody can reach or fight.
@@ -24,8 +25,13 @@ fn percent(score: u64) -> String {
     format!("{}.{:02} %", score / 100, score % 100)
 }
 
-/// The finished map's lines of an objective map: the attempts, then the balance.
-pub(super) fn report_text(o: &Objectives, report: &FinishedReport) -> String {
+/// The finished map's lines of an objective map: the attempts, the redraws and the recounts asked for,
+/// then the balance.
+pub(super) fn report_text(
+    o: &Objectives,
+    report: &FinishedReport,
+    thicket: Option<&Thicket>,
+) -> String {
     let made = report.thrown.len() + 1;
     let mut out = format!("attempts:   {made} of {}", o.attempts);
     if !report.refusals.is_empty() {
@@ -43,9 +49,12 @@ pub(super) fn report_text(o: &Objectives, report: &FinishedReport) -> String {
     let mut all: Vec<_> = thrown.chain(kept).collect();
     all.sort_by_key(|a| a.0);
     for (number, refusals) in all {
-        let each: Vec<String> = refusals.iter().map(refusal).collect();
-        let _ = writeln!(out, "  attempt {}: {}", number + 1, each.join("; "));
+        let _ = writeln!(out, "  attempt {}: {}", number + 1, listed(refusals));
     }
+    // The recounts' balance is the one before the obstacles moved.
+    let sought = thicket.and_then(|t| t.sought).map(|did| did.before);
+    let after = sought.or(report.balance.as_ref().map(|b| b.total));
+    out.push_str(&tries_text(o, report, after));
     if let Some(balance) = &report.balance {
         out.push_str(&balance_text(&o.fairness, balance));
     }
@@ -81,6 +90,50 @@ pub(super) fn thicket_text(o: &Objectives, thicket: Option<&Thicket>) -> String 
             out.push_str("obstacles:  not moved: the map would have been past the look's limit\n");
         }
         None => {}
+    }
+    out
+}
+
+fn listed(refusals: &[Refusal]) -> String {
+    let each: Vec<String> = refusals.iter().map(refusal).collect();
+    each.join("; ")
+}
+
+/// What was tried on the kept map's layout and the balance before and after: each redraw's, then the
+/// recounts', which left it at `after`. Nothing where none was asked for.
+fn tries_text(o: &Objectives, report: &FinishedReport, after: Option<u32>) -> String {
+    let mut out = String::new();
+    if o.redraws > 0 {
+        let _ = writeln!(out, "redraws:    {}, the fairest map kept", o.redraws);
+        for (number, map) in report.redraws.iter().enumerate() {
+            let name = match number {
+                0 => "as first drawn".to_owned(),
+                _ => format!("redraw {number}"),
+            };
+            let balance = map.balance.map(|b| percent(b.into()));
+            let refused = Some(listed(&map.refusals)).filter(|r| !r.is_empty());
+            let said: Vec<String> = balance.into_iter().chain(refused).collect();
+            let kept = if number == usize::from(report.redraw) {
+                ", kept"
+            } else {
+                ""
+            };
+            let _ = writeln!(out, "  {name:<14} {}{kept}", said.join("; "));
+        }
+    }
+    let before = report.redraws.get(usize::from(report.redraw));
+    let before = before.and_then(|map| map.balance);
+    if let Some((before, after)) = before.zip(after)
+        && o.recounts > 0
+    {
+        let _ = writeln!(
+            out,
+            "recounts:   {} of {} kept, balance {} to {}",
+            report.recounts,
+            o.recounts,
+            percent(before.into()),
+            percent(after.into())
+        );
     }
     out
 }

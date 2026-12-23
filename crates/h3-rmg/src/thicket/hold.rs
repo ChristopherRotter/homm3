@@ -83,7 +83,7 @@ pub(crate) fn hold(cells: &mut Cells, held: &Held<'_>) -> [u32; 2] {
         .collect();
     for &start in held.starts {
         loop {
-            let freed = shortest(&open, &plan.flood(start), &places, &mut ground);
+            let freed = shortest(&open, &plan.fronts(start), &places, &mut ground);
             if freed.is_empty() {
                 break;
             }
@@ -112,56 +112,71 @@ pub(crate) fn hold(cells: &mut Cells, held: &Held<'_>) -> [u32; 2] {
     [walled, kept].map(|list| list.len() as u32)
 }
 
-/// The cells left to chance on the shortest ways, on the map `open`, from what a start's `front`
-/// reaches to the `places` it does not; from here on they are ways.
+/// The cells left to chance on the shortest ways, on the map `open`, from where a start's heroes
+/// stand, its `fronts` ([`Passages::fronts`]), to the `places` they do not get to; from here on
+/// they are ways.
 fn shortest(
     open: &Passages<'_>,
-    front: &[u32],
+    [stepped, stands]: &[Vec<bool>; 2],
     places: &[Vec<usize>],
     ground: &mut [Ground],
 ) -> Vec<usize> {
-    let lost: Vec<&Vec<usize>> = (places.iter())
-        .filter(|visitors| Passages::least(front, visitors) == NEVER)
-        .collect();
+    let cells = stepped.len();
+    let lost = |visitors: &&Vec<usize>| !visitors.iter().any(|&i| stepped[i] || stands[i]);
+    let mut lost: Vec<Vec<usize>> = places.iter().filter(lost).cloned().collect();
     let mut out = Vec::new();
     if lost.is_empty() {
         return out;
     }
-    // Per cell how many left to chance lead to it at least, and the cell before it on that way.
-    let mut far = vec![NEVER; front.len()];
-    let mut before = vec![0; front.len()];
-    let mut queue: VecDeque<usize> = (0..front.len()).filter(|&i| front[i] != NEVER).collect();
-    queue.iter().for_each(|&i| far[i] = 0);
+    // One may lie behind a teleporter whose other side is come out of, but not stepped onto.
+    lost.extend(
+        (0..cells)
+            .filter(|&i| stands[i] && !stepped[i] && open.carries(i))
+            .map(|i| vec![i]),
+    );
+    // Per cell how many left to chance lead to it at least, and the cell before it on that way if
+    // no hero stands there yet.
+    let mut far = vec![NEVER; cells];
+    let mut before = vec![None; cells];
+    let mut queue: VecDeque<usize> = (0..cells).filter(|&i| stands[i]).collect();
+    let there = queue.iter().filter(|&&i| stepped[i]);
+    there.for_each(|&i| far[i] = 0);
     while let Some(i) = queue.pop_front() {
         // A teleporter on the way is a place of its own and so is a Border Guard's tent: what lies
         // behind is reached once they are.
-        if front[i] == NEVER && open.stops(i) {
+        if !stands[i] && open.stops(i) {
             continue;
         }
         open.onward(i, |to| {
             if far[to] != NEVER {
                 return;
             }
-            before[to] = i;
+            let (near, way) = if stands[i] {
+                (0, None)
+            } else {
+                (far[i], Some(i))
+            };
+            before[to] = way;
             // A part of the plan no start reaches is entered once and walked through whole.
             if ground[to] == Ground::Chance {
-                far[to] = far[i] + 1;
+                far[to] = near + 1;
                 queue.push_back(to);
             } else {
-                far[to] = far[i];
+                far[to] = near;
                 queue.push_front(to);
             }
         });
     }
     for visitors in lost {
-        let nearest = visitors.iter().copied().min_by_key(|&i| (far[i], i));
-        let mut at = nearest.filter(|&i| far[i] != NEVER);
+        // Where nothing stops him first: a Border Guard's cell may never be his.
+        let found = visitors.iter().copied().filter(|&i| far[i] != NEVER);
+        let mut at = found.min_by_key(|&i| (open.stops(i), far[i], i));
         while let Some(i) = at {
             if ground[i] == Ground::Chance {
                 ground[i] = Ground::Way;
                 out.push(i);
             }
-            at = (front[i] == NEVER).then_some(before[i]);
+            at = before[i];
         }
     }
     out

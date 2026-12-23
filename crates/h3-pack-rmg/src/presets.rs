@@ -16,10 +16,15 @@
 //!
 //! [preset.sea]                            # level 0's share of water, in ten-thousandths
 //! islands = 5000
-//! # With normal water the chance that a map is meant to have a sea, else to be dry, on one level and on
-//! # two; and how much of one, the least and the greatest.
-//! chance = { small = [6000, 6000], medium = [6000, 6000], large = [6000, 6000], extra_large = [6000, 6000] }
-//! normal = { small = [4500, 4500], medium = [4500, 4500], large = [4500, 4500], extra_large = [4500, 4500] }
+//! # With normal water the chance that a map is meant to have a sea, else to be dry, on one level and
+//! # on two.
+//! chance = { small = [3600, 1600], medium = [6000, 7100], large = [8400, 6300], extra_large = [7400, 6400] }
+//!
+//! [preset.sea.normal]                     # how much of one, the least and the greatest, likewise
+//! small = [[300, 1500], [500, 4500]]
+//! medium = [[2500, 5700], [2500, 5700]]
+//! large = [[2700, 5900], [2700, 5900]]
+//! extra_large = [[3300, 6500], [3300, 6500]]
 //!
 //! [preset.work]                           # the attempt's site pairs, on one level and on two
 //! small = [1_500_000, 2_500_000]
@@ -27,10 +32,23 @@
 //! large = [13_000_000, 35_000_000]
 //! extra_large = [55_000_000, 60_000_000]
 //!
-//! [preset.moves]                          # the search's over the finished map's obstacles, each
-//! made small = [300, 300]                      # near a guard and kept if the balance is fairer
-//! for it, on medium = [300, 300]                     # one level and on two, 0 to 4 000 large =
-//! [300, 300] extra_large = [300, 300]
+//! [preset.redraws]                        # maps made besides the first on an attempt's layout, the
+//! small = [1, 1]                          # fairest kept, on one level and on two
+//! medium = [1, 1]
+//! large = [1, 1]
+//! extra_large = [1, 1]
+//!
+//! [preset.recounts]                       # then draws of some of its guards' counts, the fairest kept;
+//! small = [30, 30]                        # in all attempts at most 2 000, a redraw as 40
+//! medium = [30, 30]
+//! large = [30, 30]
+//! extra_large = [30, 30]
+//!
+//! [preset.moves]                          # at last the kept map's obstacles, moved near a guard so
+//! small = [300, 300]                      # often, each time to stay if the balance is fairer for it
+//! medium = [300, 300]
+//! large = [300, 300]
+//! extra_large = [300, 300]
 //!
 //! [preset.objectives]                     # by name (h3_rmg::LayoutObjective); one not named: off
 //! teleports = { weight = 4 }              # 0 to 1 000, one at least above 0
@@ -51,6 +69,15 @@
 //! [preset.balance.objectives]             # by name (h3_rmg::BalanceObjective), as above; all may be off
 //! treasure = { weight = 3 }
 //! rush = { weight = 2, bound = 5000 }     # a map above it is made again, as often as `attempts` lets
+//!
+//! # A preset that differs from another of the file by what is tried on a layout alone, so that a change
+//! # of the one is a change of both.
+//! [[variant]]
+//! key = "sod:fair"
+//! of = "sod:default"
+//! redraws = { small = [10, 10], medium = [10, 10], large = [10, 10], extra_large = [10, 10] }
+//! recounts = { small = [30, 30], medium = [30, 30], large = [30, 30], extra_large = [30, 30] }
+//! moves = { small = [300, 300], medium = [300, 300], large = [300, 300], extra_large = [300, 300] }
 //! ```
 //!
 //! What a step costs is the game's, not a preset's ([`h3_rmg::Pace`]).
@@ -83,6 +110,18 @@ pub const DEFAULT_PRESET: &str = "sod:default";
 struct PresetFile {
     #[serde(default)]
     preset: Vec<PresetDto>,
+    #[serde(default)]
+    variant: Vec<VariantDto>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct VariantDto {
+    key: String,
+    of: String,
+    redraws: SizesDto<[u8; 2]>,
+    recounts: SizesDto<[u16; 2]>,
+    moves: SizesDto<[u16; 2]>,
 }
 
 #[derive(Deserialize)]
@@ -95,8 +134,11 @@ struct PresetDto {
     sea: SeaDto,
     gate_room: u16,
     passages_hold: bool,
-    moves: SizesDto<[u16; 2]>,
+    /// Each size's on one level and on two, as the next three.
     work: SizesDto<[u64; 2]>,
+    redraws: SizesDto<[u8; 2]>,
+    recounts: SizesDto<[u16; 2]>,
+    moves: SizesDto<[u16; 2]>,
     objectives: BTreeMap<String, ObjectiveDto>,
     balance: BalanceDto,
 }
@@ -148,7 +190,7 @@ struct MinesDto {
 struct SeaDto {
     islands: u16,
     chance: SizesDto<[u16; 2]>,
-    normal: SizesDto<[u16; 2]>,
+    normal: SizesDto<[[u16; 2]; 2]>,
 }
 
 #[derive(Deserialize)]
@@ -177,14 +219,20 @@ fn by_name<W: Copy + Default + From<u16>, const N: usize>(
     Ok((weights, bounds))
 }
 
-fn preset(manifest: &PackManifest, p: PresetDto) -> Result<Preset, RmgPackError> {
-    let key = ContentKey::parse(&p.key).map_err(|e| RmgPackError::Invalid(e.to_string()))?;
+/// The key `text` of a preset of the pack `manifest`.
+fn key(manifest: &PackManifest, text: &str) -> Result<ContentKey, RmgPackError> {
+    let key = ContentKey::parse(text).map_err(|e| RmgPackError::Invalid(e.to_string()))?;
     if key.pack() != manifest.id {
         return Err(RmgPackError::Invalid(format!(
             "pack `{}` defines the preset `{key}` outside its namespace",
             manifest.id
         )));
     }
+    Ok(key)
+}
+
+fn preset(manifest: &PackManifest, p: PresetDto) -> Result<Preset, RmgPackError> {
+    let key = key(manifest, &p.key)?;
     let (weights, bounds) = by_name::<_, AIMS>(&key, p.objectives, |name| {
         LayoutObjective::ALL.iter().position(|o| o.name() == name)
     })?;
@@ -193,7 +241,7 @@ fn preset(manifest: &PackManifest, p: PresetDto) -> Result<Preset, RmgPackError>
         BalanceObjective::ALL.iter().position(|o| o.name() == name)
     })?;
     let sea = p.sea.normal.all();
-    if let Some([least, most]) = sea.into_iter().find(|[least, most]| least > most) {
+    if let Some([least, most]) = sea.as_flattened().iter().find(|[least, most]| least > most) {
         return Err(RmgPackError::Invalid(format!(
             "the preset `{key}`: the sea's least target {least} is above its greatest {most}"
         )));
@@ -228,12 +276,41 @@ fn preset(manifest: &PackManifest, p: PresetDto) -> Result<Preset, RmgPackError>
         work: p.work.all(),
         tries: p.tries,
         attempts: p.attempts,
+        redraws: p.redraws.all(),
+        recounts: p.recounts.all(),
         passages_hold: p.passages_hold,
         moves: p.moves.all(),
         fairness,
         apart,
         look: p.look,
     };
+    checked(preset)
+}
+
+/// The preset `v` makes of the one it names among `known`, its pack's.
+fn variant(
+    manifest: &PackManifest,
+    known: &[Preset],
+    v: VariantDto,
+) -> Result<Preset, RmgPackError> {
+    let key = key(manifest, &v.key)?;
+    let of = known.iter().find(|p| p.key == v.of).ok_or_else(|| {
+        RmgPackError::Invalid(format!(
+            "the preset `{key}` is a variant of `{}`, which this file has not",
+            v.of
+        ))
+    })?;
+    checked(Preset {
+        key: v.key,
+        redraws: v.redraws.all(),
+        recounts: v.recounts.all(),
+        moves: v.moves.all(),
+        ..of.clone()
+    })
+}
+
+/// `preset` if its values are accepted at every map size.
+fn checked(preset: Preset) -> Result<Preset, RmgPackError> {
     let sizes = [
         MapSize::Small,
         MapSize::Medium,
@@ -245,25 +322,29 @@ fn preset(manifest: &PackManifest, p: PresetDto) -> Result<Preset, RmgPackError>
             key: preset.key.clone(),
             error,
         };
-        (preset.objectives(size, two_levels).check()).map_err(refused)?;
+        let objectives = preset.objectives(size, two_levels);
+        (objectives.check(size.cells(two_levels))).map_err(refused)?;
     }
     Ok(preset)
 }
 
 /// Parses one pack's `rmg-presets.toml` (`""` for a pack folder without one) for the core pack of
-/// `manifest`: its presets in the file's order.
+/// `manifest`: its presets in the file's order, then its variants.
 ///
 /// # Errors
 ///
 /// [`RmgPackError::Syntax`] for text that does not fit the schema, [`RmgPackError::Invalid`] for a
-/// key that is not `pack:name` of this pack or an objective of no such name,
+/// key that is not `pack:name` of this pack, an objective of no such name or a variant of no preset
+/// of the file,
 /// [`RmgPackError::Preset`] for values [`h3_rmg::Objectives::check`] refuses at some map size.
 pub fn parse_presets(manifest: &PackManifest, text: &str) -> Result<Vec<Preset>, RmgPackError> {
     let file: PresetFile = toml::from_str(text).map_err(|e| RmgPackError::Syntax(e.to_string()))?;
-    file.preset
-        .into_iter()
-        .map(|p| preset(manifest, p))
-        .collect()
+    let presets = file.preset.into_iter().map(|p| preset(manifest, p));
+    let mut out = presets.collect::<Result<Vec<_>, _>>()?;
+    for v in file.variant {
+        out.push(variant(manifest, &out, v)?);
+    }
+    Ok(out)
 }
 
 /// The presets of `(core.toml, rmg-presets.toml)` texts in load order, every key once.

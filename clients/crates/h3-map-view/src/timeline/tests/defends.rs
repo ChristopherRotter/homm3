@@ -140,7 +140,7 @@ fn listed(lines: Vec<String>) -> Vec<String> {
 }
 
 /// `start`'s loop run with `actions` to `until`.
-fn attacked_to(start: &Start, actions: &BTreeMap<u32, Vec<Action>>, until: u32) -> Loop {
+pub(super) fn attacked_to(start: &Start, actions: &BTreeMap<u32, Vec<Action>>, until: u32) -> Loop {
     let mut l = Loop::start(rules(Bugs::Original), start).unwrap();
     for t in 1..=until {
         l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
@@ -306,7 +306,7 @@ const NETWORK: u32 = 9;
 /// the walk ending in a battle against it with no box (a network game's), its end left to the
 /// host after `moves` of its moves (none: at its end); and that end given: the attacker's win,
 /// the viewer's hero off the map.
-fn network(moves: Option<usize>) -> (Start, BTreeMap<u32, Vec<Action>>, Defend) {
+pub(super) fn network(moves: Option<usize>) -> (Start, BTreeMap<u32, Vec<Action>>, Defend) {
     let (mut start, actions, ..) = computing("ai-walk");
     start.host = Some(Hosted {
         others: true,
@@ -388,7 +388,7 @@ fn hosted_attack(
 /// too), then its result and its close there; at `grafts`' milliseconds the turns given grown on (the start
 /// holding them and the replay's grafts, as the window's); at each level-up asked none after it.
 /// The changes shown and the start with the host's facts.
-fn played_live(
+pub(super) fn played_live(
     mut start: Start,
     actions: BTreeMap<u32, Vec<Action>>,
     (ends, grafts): (&[Defend], &[(u32, Vec<NextTurn>)]),
@@ -464,6 +464,34 @@ fn a_network_game_s_attack_switches_at_the_walk_s_end_without_a_box() {
     assert_eq!(l.slots_left(), [0]);
     let l = attacked_to(&given, &actions, 8000);
     assert!(l.ai.is_none() && l.next_turn == 2);
+}
+
+#[test]
+fn an_attack_on_another_s_turn_is_heard_and_a_computer_s_tune_comes_back_after_it() {
+    // E24 M8 (design-m8 §8.53; `adventure_battle` 0x4AE1BB, 0x4AE8BA to 0x4AE8D8): the viewer's hero
+    // beaten in the computer's turn leaves with its sound, then the turn's tune again and nothing
+    // more until the own start; after another human's attack no tune, the map heard on.
+    use crate::sound::{self, Cue};
+    let (start, actions, end) = network(None);
+    let (_, _, mut given, actions) = hosted_attack(start, actions, &end, 8000);
+    let tiles = sound::tests::tiles(36, |_, _| 2, |_, _| None);
+    given.sound = Some(sound::tests::sound(tiles));
+    let heard = |given: &Start| {
+        let (_, cues) = play_heard(rules(Bugs::Original), given, &actions, 8000).unwrap();
+        let after: Vec<Cue> = (cues.into_iter())
+            .filter(|(t, _)| *t > 1910)
+            .map(|(_, cue)| cue)
+            .collect();
+        let own = Cue::Effect("sysmsg.wav".into());
+        let own = after.iter().position(|c| *c == own).unwrap();
+        after[..own].to_vec()
+    };
+    let killfade = Cue::Effect(rules(Bugs::Original).finds.killfade);
+    let cues = heard(&given);
+    assert_eq!(cues.first(), Some(&killfade));
+    assert!(matches!(&cues[1..], [Cue::Music(m)] if m.starts_with("AITheme")));
+    given.chat.humans = vec![given.turns[0].turn.player];
+    assert_eq!(heard(&given), [killfade]);
 }
 
 #[test]
@@ -774,6 +802,7 @@ fn a_network_game_s_hidden_attack_shows_its_result_over_the_waiting_view() {
                 at: 2_000,
                 dialog: window.clone(),
                 track: "losecombat".into(),
+                clip: None,
             }),
         }),
         ..end

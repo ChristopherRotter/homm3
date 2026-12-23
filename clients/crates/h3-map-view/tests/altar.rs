@@ -541,12 +541,21 @@ fn the_buttons_lay_the_backpack_and_everything() {
     open.give(Some(Child::Held(laid())));
     assert_eq!(open.boxes(), [[100, 3, 600, 593], [0, 0, 100, 50]]);
     assert!(open.draws("P", "G").len() > alone);
-    assert_eq!(open.press(rules().core(), [15, 15]), Answer::Nothing);
-    assert_eq!(open.release(rules().core()), Answer::Nothing);
     assert_eq!(open.key(Scan::plain(RETURN), "Return"), Answer::Nothing);
     assert_eq!(open.key_up(rules().core(), "Return"), Answer::Nothing);
     assert!(!open.moved(rules().core(), [15, 15]) && open.sounds().is_empty());
     assert_eq!(open.right_release(rules().core()), Answer::Changed);
+    // A left press or release ends it too, its click dropped (`popup_run_held` 0x602A40; E24 M6 T8).
+    let done = centre(&open, altar::DONE);
+    open.give(Some(Child::Held(laid())));
+    assert_eq!(open.press(rules().core(), done), Answer::Changed);
+    assert!(open.child().is_none());
+    // Its release is a move there too: the status line names Done, nothing is clicked.
+    assert_eq!(open.release(rules().core()), Answer::Changed);
+    assert!(open.sounds().is_empty());
+    open.give(Some(Child::Held(laid())));
+    assert_eq!(open.release(rules().core()), Answer::Changed);
+    assert!(open.child().is_none() && open.sounds().is_empty());
     // A button held: no hover, no other press; the right release clicks it (its own loop).
     let at = centre(&open, altar::DONE);
     open.press(rules().core(), at);
@@ -701,6 +710,39 @@ fn a_full_backpack_refuses() {
 const BARBARIAN: &str = "experience = 0, map_army = [[84, 10], [86, 4]], map_secondary = [[22, \
                          1], [10, 1]], worn = [[3, 7]], backpack = [12, 49]";
 
+/// A creature type's dialog run modally, its creature's picture an item more.
+fn creature_dialog(bugs: Bugs) -> Box<Modal> {
+    let mut window = laid();
+    window.dialog.items.push(Item::Def(Def {
+        id: h3_ui::stats::CREATURE,
+        def: Some("creature.def".into()),
+        at: [0, 0],
+        size: [10, 10],
+        frame: 0,
+        mirrored: false,
+        group: 2,
+        creature: true,
+        frames_of: None,
+        repeat: None,
+    }));
+    Box::new(Modal::new(window, Hints::default(), &mut Memory::new(bugs)))
+}
+
+#[test]
+fn a_creature_dialog_opened_again_takes_the_mouse_anew_in_the_fixed_profile() {
+    // The item last entered outlives the original's dialog (§6.4): the next one's first move onto
+    // it changes nothing there.
+    let game = Game::new(12, BARBARIAN);
+    for bugs in [Bugs::Original, Bugs::Fixed] {
+        let mut open = open(&game.view, bugs).unwrap();
+        let entered = [(); 2].map(|()| {
+            open.give(Some(Child::Creature(creature_dialog(bugs))));
+            open.moved(rules().core(), [15, 15])
+        });
+        assert_eq!(entered, [true, bugs == Bugs::Fixed]);
+    }
+}
+
 #[test]
 fn the_creatures_are_given_slot_by_slot() {
     let game = Game::new(12, BARBARIAN);
@@ -792,24 +834,17 @@ fn the_creatures_are_given_slot_by_slot() {
     assert_eq!((open.total(), open.shows_artifacts()), (0, true));
     click(&mut open, altar::TO_CREATURES);
     assert_eq!(open.amounts(), [0; 7]);
-    let mut window = laid();
-    window.dialog.items.push(Item::Def(Def {
-        id: h3_ui::stats::CREATURE,
-        def: Some("creature.def".into()),
-        at: [0, 0],
-        size: [10, 10],
-        frame: 0,
-        mirrored: false,
-        group: 2,
-        creature: true,
-        frames_of: None,
-        repeat: None,
-    }));
-    let modal = Modal::new(window, Hints::default(), &mut Memory::new(Bugs::Original));
-    let modal = Box::new(modal);
-    assert!(open.creature_mut().is_none());
+    let modal = creature_dialog(Bugs::Original);
+    assert!(open.creature_mut().is_none() && open.modal_mut().is_none());
     open.sounds();
     open.give(Some(Child::Creature(modal.clone())));
+    // Its hints and its cursor follow the mouse as its procedure sets them (0x5F4E30): the default
+    // cursor's frame 1 over an item, 0 off it.
+    assert_eq!(open.modal_mut().unwrap().cursor, None);
+    assert!(open.moved(rules().core(), [15, 15]));
+    assert_eq!(open.modal_mut().unwrap().cursor, Some(1));
+    assert!(open.moved(rules().core(), [700, 590]));
+    assert_eq!(open.modal_mut().unwrap().cursor, Some(0));
     open.moved(rules().core(), [15, 15]);
     assert_eq!(open.press(rules().core(), [15, 15]), Answer::Changed);
     assert_eq!(open.sounds(), [h3_ui::press::SAMPLE]);

@@ -2152,6 +2152,20 @@ impl Open {
         self.market.backpack = backpack;
     }
 
+    /// The hero's artifacts' `prices` by (artifact, resource), their `offers` and their `names`
+    /// after a purchase (screen 2's: the artifact bought sells on screen 3 as every other; E24
+    /// M6 T8, R6-2), as [`Self::artifacts`]' kept for what follows.
+    pub fn sales(
+        &mut self,
+        prices: BTreeMap<(u16, usize), u32>,
+        offers: BTreeMap<(u16, usize, u32), String>,
+        names: BTreeMap<u16, String>,
+    ) {
+        self.market.sale_prices = prices;
+        self.texts.sale_offers = offers;
+        self.texts.artifact_names = names;
+    }
+
     /// The host's `treasury` (the view after a refused trade, say), shown.
     pub fn treasury(&mut self, treasury: [u32; RESOURCES]) {
         self.market.treasury = treasury;

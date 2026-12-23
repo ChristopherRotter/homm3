@@ -8,7 +8,7 @@ use std::string::ToString;
 
 use super::*;
 use crate::objective::LayoutObjective as Aim;
-use crate::settings::Settings;
+use crate::settings::{MapSize, Settings};
 use crate::tests::settings;
 
 /// Weights 1 for `size`, nothing else on.
@@ -26,6 +26,8 @@ fn plain() -> Objectives {
         work: 1_000,
         tries: 4,
         attempts: 1,
+        redraws: 0,
+        recounts: 0,
         passages_hold: false,
         moves: 0,
         fairness: Fairness::default(),
@@ -45,7 +47,12 @@ fn layout(measures: &[(Aim, u64, u64)]) -> LayoutMeasure {
 #[test]
 fn a_configuration_no_search_could_work_with_is_refused() {
     let ok = plain();
-    assert_eq!(ok.check(), Ok(()));
+    // The settings' map, 72 x 72 on one level.
+    let cells = 5_184;
+    assert_eq!(settings().size.cells(settings().two_levels), cells);
+    assert_eq!(ok.check(cells), Ok(()));
+    // The cap's share of an attempt less 16 tries, the rest, 6 redraws and 10 recounts.
+    let most = MAX_WORK / u64::from(MAX_ATTEMPTS) - u64::from(cells) * (17_000 + 9_000 + 160 + 16);
     let edge = Objectives {
         template: Some(u16::MAX),
         weights: [MAX_WEIGHT; AIMS],
@@ -54,11 +61,13 @@ fn a_configuration_no_search_could_work_with_is_refused() {
         sea_least: 10_000,
         sea: [0, 10_000],
         gate_room: MAX_GATE_ROOM,
-        work: MAX_WORK / u64::from(MAX_ATTEMPTS),
+        work: most,
         tries: MAX_TRIES,
         attempts: MAX_ATTEMPTS,
+        redraws: 6,
+        recounts: 10,
         passages_hold: false,
-        moves: MAX_MOVES,
+        moves: 8,
         fairness: Fairness {
             weights: [MAX_WEIGHT.into(); 7],
             bounds: [Some(10_000); 7],
@@ -66,13 +75,14 @@ fn a_configuration_no_search_could_work_with_is_refused() {
         },
         look: Some(10_000),
     };
-    assert_eq!(edge.check(), Ok(()));
+    assert_eq!(edge.run_work(cells), MAX_WORK);
+    assert_eq!(edge.check(cells), Ok(()));
     let idle = Objectives {
         work: 0,
         tries: 1,
         ..ok
     };
-    assert_eq!(idle.check(), Ok(()));
+    assert_eq!(idle.check(cells), Ok(()));
     let mut heavy = ok;
     heavy.weights[Aim::Pieces as usize] = MAX_WEIGHT + 1;
     let mut loose = ok;
@@ -142,8 +152,8 @@ fn a_configuration_no_search_could_work_with_is_refused() {
                 work: MAX_WORK + 1,
                 ..ok
             },
-            SettingsError::Work(MAX_WORK + 1),
-            "the work 1000000001 of all attempts: at most 1000000000 site pairs",
+            SettingsError::Work(MAX_WORK + 25_920_001),
+            "the attempts, tries, redraws, recounts, moves and work come to 4025920001 site pairs: at most 4000000000",
         ),
         (
             Objectives {
@@ -151,8 +161,16 @@ fn a_configuration_no_search_could_work_with_is_refused() {
                 attempts: 3,
                 ..ok
             },
-            SettingsError::Work(1_500_000_000),
-            "the work 1500000000 of all attempts: at most 1000000000 site pairs",
+            SettingsError::Work(6_077_760_000),
+            "the attempts, tries, redraws, recounts, moves and work come to 6077760000 site pairs: at most 4000000000",
+        ),
+        (
+            Objectives {
+                work: most + 1,
+                ..edge
+            },
+            SettingsError::Work(MAX_WORK + 8),
+            "the attempts, tries, redraws, recounts, moves and work come to 4000000008 site pairs: at most 4000000000",
         ),
         (
             Objectives { attempts: 0, ..ok },
@@ -175,9 +193,30 @@ fn a_configuration_no_search_could_work_with_is_refused() {
             "17 tries: 1 to 16",
         ),
         (
-            Objectives { moves: 4_001, ..ok },
-            SettingsError::Moves(4_001),
-            "4001 moves: at most 4000",
+            Objectives {
+                moves: u16::MAX,
+                ..ok
+            },
+            SettingsError::Work(5_461_656_040),
+            "the attempts, tries, redraws, recounts, moves and work come to 5461656040 site pairs: at most 4000000000",
+        ),
+        (
+            Objectives {
+                recounts: u16::MAX,
+                ..ok
+            },
+            SettingsError::Work(5_461_656_040),
+            "the attempts, tries, redraws, recounts, moves and work come to 5461656040 site pairs: at most 4000000000",
+        ),
+        (
+            Objectives {
+                attempts: MAX_ATTEMPTS,
+                redraws: u8::MAX,
+                recounts: u16::MAX,
+                ..ok
+            },
+            SettingsError::Work(59_556_288_320),
+            "the attempts, tries, redraws, recounts, moves and work come to 59556288320 site pairs: at most 4000000000",
         ),
         (
             Objectives {
@@ -199,6 +238,58 @@ fn a_configuration_no_search_could_work_with_is_refused() {
     }
     assert_eq!(settings().generator, Generator::Original);
     assert_eq!(Generator::default(), Generator::Original);
+}
+
+/// The attempts, the tries of each and the work have one cap: the most tries at the most attempts are too
+/// much on the largest map without any work, about a minute's run, and not on one of half its cells. Four
+/// attempts of six times the original's run each leave half the cap.
+#[test]
+fn whatever_makes_a_run_long_has_one_cap() {
+    let most = Objectives {
+        work: 0,
+        tries: MAX_TRIES,
+        attempts: MAX_ATTEMPTS,
+        ..plain()
+    };
+    let largest = MapSize::ExtraLarge.cells(true);
+    let too_much = SettingsError::Work(5_640_192_000);
+    assert_eq!(most.check(largest), Err(too_much));
+    assert_eq!(most.check(MapSize::ExtraLarge.cells(false)), Ok(()));
+    let with = Settings {
+        size: MapSize::ExtraLarge,
+        two_levels: true,
+        generator: Generator::Objective(most),
+        ..settings()
+    };
+    assert_eq!(with.check(), Err(too_much));
+    let fewer = Objectives {
+        attempts: 5,
+        ..most
+    };
+    assert_eq!(fewer.check(largest), Ok(()));
+    // A run of the original's is a try and what comes after it.
+    let original = Objectives {
+        tries: 1,
+        attempts: 1,
+        ..most
+    };
+    assert!(4 * 6 * original.run_work(largest) <= MAX_WORK / 2);
+    // So may two dozen redraws and a hundred recounts, once, and four times 12 of the one and 100 of the
+    // other.
+    let again = |attempts, redraws| Objectives {
+        attempts,
+        redraws,
+        recounts: 100,
+        ..original
+    };
+    assert_eq!(again(1, 24).run_work(largest), 1_642_291_200);
+    assert_eq!(again(4, 12).check(largest), Ok(()));
+    assert!(again(4, 14).check(largest).is_err());
+    let endless = Objectives {
+        work: u64::MAX,
+        ..most
+    };
+    assert_eq!(endless.run_work(u32::MAX), u64::MAX);
 }
 
 #[test]
@@ -293,12 +384,19 @@ fn a_preset_is_resolved_for_the_maps_size() {
         weights: plain().weights,
         bounds: [Some(7); AIMS],
         sea_chance: [[1, 2], [3, 4], [5, 6], [7, 8]],
-        sea: [[1, 2], [3, 4], [5, 6], [7, 8]],
-        islands: 9,
+        sea: [
+            [[1, 2], [3, 4]],
+            [[5, 6], [7, 8]],
+            [[9, 10], [11, 12]],
+            [[13, 14], [15, 16]],
+        ],
+        islands: 17,
         gate_room: 3,
         work: [[1, 2], [3, 4], [5, 6], [7, 8]],
         tries: 5,
         attempts: 6,
+        redraws: [[1, 2], [3, 7], [5, 6], [4, 8]],
+        recounts: [[9, 10], [11, 8], [13, 14], [15, 16]],
         passages_hold: false,
         moves: [[10, 20], [30, 40], [50, 60], [70, 80]],
         fairness: Fairness {
@@ -314,18 +412,22 @@ fn a_preset_is_resolved_for_the_maps_size() {
         MapSize::Large,
         MapSize::ExtraLarge,
     ];
-    let work = sizes.map(|s| [false, true].map(|two| preset.objectives(s, two).work));
-    assert_eq!(work, preset.work);
+    let all = sizes.map(|s| [false, true].map(|two| preset.objectives(s, two)));
+    assert_eq!(all.map(|s| s.map(|o| o.work)), preset.work);
+    assert_eq!(all.map(|s| s.map(|o| o.redraws)), preset.redraws);
+    assert_eq!(all.map(|s| s.map(|o| o.recounts)), preset.recounts);
     let resolved = Objectives {
         template: None,
         bounds: [Some(7); AIMS],
         sea_chance: 4,
-        sea_least: 3,
-        sea: [4, 9],
+        sea_least: 7,
+        sea: [8, 17],
         gate_room: 3,
         work: 4,
         tries: 5,
         attempts: 6,
+        redraws: 7,
+        recounts: 8,
         passages_hold: false,
         moves: 40,
         fairness: Fairness {
@@ -337,5 +439,5 @@ fn a_preset_is_resolved_for_the_maps_size() {
         ..plain()
     };
     assert_eq!(preset.objectives(MapSize::Medium, true), resolved);
-    assert_eq!(RMG_OBJECTIVE_VERSION, 2);
+    assert_eq!(RMG_OBJECTIVE_VERSION, 3);
 }

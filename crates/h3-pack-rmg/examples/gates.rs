@@ -108,6 +108,8 @@ fn row(core: &Ruleset, part: &RmgRuleset, preset: &Preset, case: &Case, seed: u3
     let mut settings = case.settings();
     let mut objectives = preset.objectives(settings.size, settings.two_levels);
     objectives.attempts = ATTEMPTS;
+    // What an attempt's first map gets, whatever is tried on its layout.
+    (objectives.redraws, objectives.recounts) = (0, 0);
     objectives.look = Some(0);
     objectives.fairness.bounds = [Some(0); AIMS];
     settings.generator = Generator::Objective(objectives);
@@ -202,11 +204,12 @@ fn read(paths: &[String]) -> Result<Vec<(Vec<String>, Tried)>, String> {
 }
 
 /// The share of the cases whose first map within `bounds` (the look's first) is that of each attempt,
-/// those with none, and the mean total of the maps kept, as `h3_rmg` keeps them.
+/// those with none; of the maps kept, as `h3_rmg` keeps them, the mean total and look and how many are
+/// shut (RMG-AIM-027).
 fn rates(of: &[&Tried], bounds: &[u32]) -> String {
     let weights = Fairness::default().weights;
     let mut at = [0usize; ATTEMPTS as usize + 1];
-    let (mut total, mut looks, mut kept) = (0.0, 0.0, 0usize);
+    let (mut total, mut looks, mut kept, mut shut) = (0.0, 0.0, 0usize, 0usize);
     for tried in of {
         let excess = |map: &[u32; 1 + AIMS]| {
             let above = map.iter().zip(bounds).map(|(s, b)| s.saturating_sub(*b));
@@ -225,6 +228,7 @@ fn rates(of: &[&Tried], bounds: &[u32]) -> String {
             let sum: u32 = map[1..].iter().zip(weights).map(|(s, w)| s * w).sum();
             total += f64::from(sum) / f64::from(weights.iter().sum::<u32>()) / 100.0;
             looks += f64::from(map[0]);
+            shut += usize::from(map[AIMS] > 0);
             kept += 1;
         }
     }
@@ -234,7 +238,7 @@ fn rates(of: &[&Tried], bounds: &[u32]) -> String {
         .map(|(k, n)| n * k.min(ATTEMPTS.into()))
         .sum();
     format!(
-        "{} | {:.2} | {:.1} | {:.0}",
+        "{} | {:.2} | {:.1} | {:.0} | {shut}",
         at.map(share).join(" | "),
         made as f64 / of.len().max(1) as f64,
         total / kept.max(1) as f64,
@@ -263,9 +267,9 @@ fn tables(args: &Args, all: &[(Vec<String>, Tried)]) {
         ("players", Some(3)),
     ] {
         println!(
-            "\n| {name} | cases | gates | 1 | 2 | 3 | 4 | none | maps made | balance kept | look kept |"
+            "\n| {name} | cases | gates | 1 | 2 | 3 | 4 | none | maps made | balance kept | look kept | shut kept |"
         );
-        println!("|---|---:|---|{}", "---:|".repeat(8));
+        println!("|---|---:|---|{}", "---:|".repeat(9));
         let mut groups: BTreeMap<(usize, String), Vec<&Tried>> = BTreeMap::new();
         for (key, tried) in all {
             let group = column.map_or("all".to_owned(), |c: usize| key[c].clone());

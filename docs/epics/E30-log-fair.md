@@ -18,8 +18,9 @@
 - **Built, the report** (`GeneratedMap.finished`): the attempts and why each other one was thrown away,
   the scores and the total, each start's shares. The CLI prints it for a player; the provenance has the
   options that make the map again. `--measure balance` measures an original's map too.
-- **The original's generator is not gated** and none of its maps moved; `RMG_GENERATOR_VERSION` and
-  `RMG_OBJECTIVE_VERSION` are still 2.
+- **The original's generator is not gated** and none of its maps moved: `RMG_GENERATOR_VERSION` stays 2.
+  `RMG_OBJECTIVE_VERSION` is 3 with increment 4: made again, rougher borders and other seas, the same inputs
+  give other objective maps than increment 3's 2 (ADR-0032 point 8).
 - **Attempt 0 is the map as it was:** 288 cases (four sizes, one and two levels, three waters, two, four
   and six players, four seeds, the default preset at full work), built before and after: 280 equal
   digests, 8 equal refusals.
@@ -173,7 +174,7 @@ does on M. The value stays a week everywhere; the format takes one per size.
 - The numbers above were made before increment 3 was merged into `e30/inc4` and, but for the table of
   gates, before the look's gate. Neither the pairs nor the prices were repeated for it.
 
-### Questions for the user (the increment's checkpoint)
+### Questions for the user (the increment's checkpoint; answered: all three as recommended, below)
 
 1. **`close` on S.** (a) A week on every size: S maps stay "too near" in four of five cases, which moves the
    total by about one point. (b) Four days on S, a week elsewhere: S is judged as M is. *Recommended: (b);*
@@ -189,3 +190,110 @@ does on M. The value stays a week everywhere; the format takes one per size.
    template that cannot seat everybody (RMG-QUIRK-24 fixed for it alone): no such error, but three and four
    players on S and M then get other templates for the same seeds. *Recommended: (b),* with increment 5,
    whose maps move anyway.
+
+## T4c, second part — the three answers built (2026-12-22, E30 decision 22)
+
+- **`close` asks for four days on S,** a week elsewhere: `apart` in `sod:default`, and `Fairness::of(size)`
+  for whoever judges without a preset (`--measure balance`, a run without `--preset`, the example `fair`).
+- **`shut` has the bound 0** in `sod:default`; no other measure has one. A map on which a side meets nobody
+  is made again. If no attempt passes, the least bad is kept and its report names it, as before.
+- **A template that cannot seat every player is not drawn** by the custom generator (`generate`): the kept
+  templates are asked for their positions first (`positions`, `unseated`), then one is drawn. It is one draw
+  whether or not some were left out. Both kinds are out: a position no zone has (RMG-QUIRK-24, 2SM2i(2)
+  with three) and too few positions (RMG-QUIRK-4, the same with four). None left is `NoTemplate`. One asked
+  for by name ends as before in `NoStart` or `Positions`, before any map is made. The original draws as it did.
+
+**Which custom maps change** against `5defc7f39`: 288 cases (four sizes, one and two levels, three waters, 2,
+3, 4 and 8 players, three seeds; `--work 20000`), each made by the old binary with the old packs, by the new
+one with the old packs (the template's draw alone) and with the new ones.
+
+| | cases | another template | another attempt, for `shut` | the same map |
+|---|---:|---:|---:|---:|
+| 2 players | 72 | 0 | 2 | 70 |
+| 3 and 4, S and M | 72 | 63 | 5 | 7 |
+| 3 and 4, L and XL | 72 | 12 | 7 | 53 |
+| 8 | 72 | 0 | 11 | 61 |
+
+- **The template's draw** changes the maps of three and four players where 2SM2i(2) fits: S, M, and one level
+  of islands on L and XL. The list is one shorter, so the same number names another template. Eight of
+  these cases were an error before and are maps now; no case is an error any more.
+- **`shut`** changes the maps that were shut and nothing else (three of them have another template too). One
+  more was made four times and kept its first map.
+- **The four days** change no map: `close` has a weight and no bound, and the attempts look at bounds alone.
+- No layout, no step and none of the original's maps moved.
+
+**The attempts with these defaults** (start, look, `shut` 0), a small fresh sample, draw 41 (`examples/gates.rs
+--draw 41 --players 2 --every 3`, 3 and 4 with `--every 4`, 5 to 8 with `--every 6`; read with `--bounds
+10000,10000,10000,10000,10000,10000,0`); in brackets without the bound on `shut`:
+
+| | cases | made again | none of four passes | runs a map | shut at first | shut and kept |
+|---|---:|---:|---:|---:|---:|---:|
+| 2 players | 198 | 12.1 % (8.6) | 3.0 % (2.0) | 1.19 (1.13) | 8 | 1 |
+| 3 to 8 | 308 | 14.0 % (10.1) | 3.9 % (2.6) | 1.27 (1.19) | 13 | 4 |
+| S, all counts | 98 | 20.4 % (18.4) | 10.2 % (10.2) | 1.48 (1.46) | 2 | 0 |
+| M | 173 | 5.2 % (5.2) | 0.6 % (0.6) | 1.08 (1.08) | 1 | 0 |
+| L | 130 | 11.5 % (4.6) | 0.8 % (0) | 1.15 (1.05) | 10 | 1 |
+| XL | 105 | 21.9 % (14.3) | 5.7 % (1.0) | 1.40 (1.21) | 8 | 4 |
+
+- **Three in four of the shut maps are mended:** 21 at first, 5 kept, all five on L and XL and of
+  three templates: Meeting in Muzgob (2), 8XM8 (2), 8XM12 (1). Each was shut on all four attempts, by the
+  same number of players: that is the template with these players, not luck, and more attempts would not help.
+- No player was without a start in any of the 506 cases, and no template refused.
+
+### Agent decisions of this part (change freely)
+
+- The survey stays by a week on every size and says so; only its section 3 has what four days change on S.
+- With four players a template asked for by name keeps its own error, `Positions`: it says more than `NoStart`.
+
+## T4c, third part — what the independent review found (2026-12-22)
+
+- **A player needs a town of its own** (RMG-AIM-029). "Dragons" (AB) gives its sixth position a start zone
+  with neutral towns alone; the header names one of them that player's main town, and the start gate took it.
+  The gate now asks whose the main town is. A start zone seats its player only if the first town it asks for
+  is the player's (`asks_for_own_town`: the kinds in RMG-TWN-001's order, the least counts, then the
+  densities); a template without such a zone for everybody is not drawn, and asked for by name it is `NoStart`
+  before anything is made.
+- **All templates by that rule:** the packs' 53 templates are kept for 753 pairs of (template, players and
+  computers) in all; 9 cannot seat everybody. Dragons for six (1 + 5 and 2 + 4 of players + computers), new;
+  2SM2i(2) for three and four (seven pairs), out since decision 22. In `strict-fixed` 2SM2i(2) is not kept for
+  more than two anyway (RMG-QUIRK-24 fixed): 2 of 746. No other start zone with a position is
+  without a town of its player's. `the_templates_that_cannot_seat_every_player` holds the list.
+- **One cap on a whole run** (ADR-0008). `Objectives::run_work(cells)` counts a run in site pairs: the attempts
+  times the work and, a cell of the map, 1 000 pairs for each try's steps 2 to 6 and 1 000 for what comes after
+  them. `check` knows the map's cells and refuses more than `MAX_WORK`, now 4 000 000 000, as
+  `SettingsError::Work`. The most tries at the most attempts were a minute and more on XL with two levels and are
+  refused there; on XL with one level they are not. `sod:default` asks for a seventh of the cap at most, four
+  attempts of six times an original's run each for half of it.
+- **Two Border Guards on one cell** ask for both their tents (RMG-AIM-020; `strict-fixed` alone, 1 of some 490
+  maps). The travels kept the colour of the Guard placed last. The search's travels (`TravelFrame`, `Crossing`)
+  read the same doors.
+
+**Where the prices come from** (`benches/rmg/budget.sh --maps 1 --each`: callgrind, one map a water, S to XL, one
+and two levels, two players). A pair is about 90 to 125 instructions. A try's steps 2 to 6 are 20 000 to 68 000
+instructions a cell, on islands 24 000 to 100 000 and 196 000 on one map; steps 7 to 15 with the gates 48 000 to
+101 000. By the clock on XL with two levels, islands, eight players, two seeds: a pair 10 ns, a try 0.28 to
+0.36 s (680 to 860 pairs a cell), the rest of an attempt 0.33 s (780). So the cap is about 40 s of CPU.
+
+**Which custom maps change** against `585da1019` (`--work 20000 --preset sod:default`; four sizes, one and two
+levels, three waters, 2 to 8 players, all of them players or one with computers, and 2 + 4; a seed per count):
+
+| | cases | another map | the same map |
+|---|---:|---:|---:|
+| six players, 1 + 5 or 2 + 4, where Dragons fits (M with two levels but for islands, L but for one level of islands, XL) | 52 | 52 | 0 |
+| the other custom maps | 668 | 0 | 668 |
+| the original generator's maps, 3 and 6 players | 240 | 0 | 240 |
+
+- One reason for all 52: the list the template is drawn from is one shorter, so the same number names another
+  template (a list whose number still names the same would leave the map alone). Dragons itself was drawn in 12
+  of them. Half the cases are `faithful`, half `strict-fixed`.
+- The cap and the Border Guards change no map here: no preset comes near the cap, and the travels count only
+  through the bound on `shut` with these settings.
+- One custom case is an error before and after: Dragons for 1 + 4 on M with two levels, seed 905, no place for a
+  start's town on any of four attempts at this small work. The preset's own work makes the map.
+
+### Agent decisions of this part (change freely)
+
+- The cap is on what a run can cost at most, all its attempts made. Most runs make one.
+- `unseated` is public: a setup screen can ask it which templates to offer for a number of players.
+- A start zone whose first town would be neutral is out even if it asks for the player's later: the header would
+  name the neutral one. No template of the packs has such a zone.

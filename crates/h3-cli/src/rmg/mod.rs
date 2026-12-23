@@ -10,7 +10,8 @@
 //!                 [--format roe|ab|sod]
 //!                 [--preset pack:name] [--template name|name#k|index] [--weight objective=n,…]
 //!                 [--bound objective=n|none,…] [--sea [chance:][least-]n|normal,islands] [--gate-room N]
-//!                 [--passages hold|chance] [--moves N] [--work N] [--tries N] [--attempts N]
+//!                 [--work N] [--tries N] [--attempts N] [--redraws N] [--recounts N]
+//!                 [--passages hold|chance] [--moves N]
 //!                 [--judge name=n,…] [--look N|none] [--measure balance]
 //! h3 rmg bench [--maps N] [generate's options but --out]
 //! ```
@@ -69,7 +70,8 @@ pub const USAGE: &str = "usage:
                   [--format roe|ab|sod]
                   [--preset pack:name] [--template name|name#k|index] [--weight objective=n,…]
                   [--bound objective=n|none,…] [--sea [chance:][least-]n|normal,islands] [--gate-room N]
-                  [--passages hold|chance] [--moves N] [--work N] [--tries N] [--attempts N]
+                  [--work N] [--tries N] [--attempts N] [--redraws N] [--recounts N]
+                  [--passages hold|chance] [--moves N]
                   [--judge name=n,…] [--look N|none] [--measure balance]
   h3 rmg bench [--maps N] [generate's options but --out]";
 
@@ -419,11 +421,11 @@ pub fn generate_measured(
         provenance.push_str(&objective::report_text(o, report));
     }
     if let (Generator::Objective(o), Some(report)) = (&settings.generator, &map.finished) {
-        provenance.push_str(&finished::report_text(o, report));
+        provenance.push_str(&finished::report_text(o, report, map.thicket.as_ref()));
         provenance.push_str(&finished::thicket_text(o, map.thicket.as_ref()));
         provenance.push_str(&objective::look_text(&part, o, report));
     } else if measure {
-        let fairness = Fairness::default();
+        let fairness = Fairness::of(map.settings.size);
         let measure = BalanceMeasure::new(&map, &fairness);
         let total = measure.total(&fairness.weights);
         let balance = BalanceReport { measure, total };
