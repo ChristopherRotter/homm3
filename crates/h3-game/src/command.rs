@@ -899,12 +899,25 @@ pub enum GameEvent {
     /// Scholar taught each (their `HeroChanged`, the visitor's first). Seen by the owner. Since
     /// E10 T3b1 also the meeting of the player's hero with an ally's (GAM-TEM-003): seen by the
     /// visitor's owner alone, the ally's hero's parts following as [`Self::MeetingPartSeen`] (the
-    /// Scholar's lessons of the ally's hero told to its owner).
+    /// Scholar's lessons of the ally's hero told to its owner, and to the visitor's as
+    /// [`Self::MeetingTaught`]).
     MeetingOpened {
         /// The visitor's owner.
         player: PlayerId,
         /// The visitor, then the visited hero.
         heroes: [HeroId; 2],
+    },
+    /// Scholar taught the ally's hero the player's hero meets a spell (HER-SPL-007, GAM-TEM-003; E24
+    /// M6 T9), one each before [`Self::MeetingOpened`], in the order it learned them: the
+    /// original's box (`meeting_scholar` 0x4A2940) names to the visitor's player what both learned.
+    /// The hero's own change is its owner's [`Self::HeroChanged`]. Seen by `player`.
+    MeetingTaught {
+        /// The visitor's owner.
+        player: PlayerId,
+        /// The ally's hero.
+        hero: HeroId,
+        /// The spell.
+        spell: SpellId,
     },
     /// The meeting that just opened is a trade (GAM-TEM-005; E24 M6 T9: a network game's meeting of
     /// two humans' heroes), told to each of its players after [`Self::MeetingOpened`] and the ally's
@@ -1548,8 +1561,8 @@ impl<S: Sink> h3_adventure::Sink for AdventureSink<'_, S> {
 /// the system's command for the owner, judged as the owner's (its default answer past the hold).
 /// After the command the rests whose owners have no open decision run (GAM-DEC-007, E08 T63b).
 /// Each battle the command ends goes to the sink as it ended ([`Sink::battle_ended`]; SRV-Q27
-/// (1)). Last, a sink that keeps events ([`Sink::RECORDS`]) is told each hero's movement points
-/// and day's maximum that the command changed (`AdventureEventKind::MovementChanged`, to its
+/// (1)). Last, a sink that keeps events ([`Sink::RECORDS`]) is told each hero's movement points,
+/// day's maximum and (E24 M6 T9, ADV-MOV-018) whether it can still move that the command changed (`AdventureEventKind::MovementChanged`, to its
 /// owner; SRV-Q26 (b)) and since E08 T115a its battle bonuses and timed marks
 /// (`AdventureEventKind::BonusChanged`, `OnceMarkChanged`, `TimedMarkChanged`; `h3_adventure::
 /// OwnHeroes`), told after each viewer's quick views of other players' heroes that the command
@@ -1630,7 +1643,11 @@ fn told<S: Sink>(
     sink: &mut S,
     step: impl FnOnce(&mut GameState, &mut Watch<'_, S>) -> Result<(), GameCommandError>,
 ) -> Result<(), GameCommandError> {
-    let own = S::RECORDS.then(|| state.adventure().own_heroes());
+    // rule: ADV-MOV-018
+    let own = S::RECORDS.then(|| {
+        let with = (rules.core(), rules.adventure(), state.heroes());
+        state.adventure().own_heroes(with)
+    });
     let glances = S::RECORDS.then(|| crate::glance::Glances::of(state, rules));
     let visits = S::RECORDS.then(|| crate::town::Visits::of(state)).flatten();
     let moved = S::RECORDS.then(|| crate::visions::Moved::of(state, rules));
@@ -1655,7 +1672,8 @@ fn told<S: Sink>(
         glances.tell(state, rules, &sighted, sink);
     }
     if let Some(own) = own {
-        own.tell(state.adventure(), &mut AdventureSink(sink));
+        let with = (rules.core(), rules.adventure(), state.heroes());
+        own.tell(state.adventure(), with, &mut AdventureSink(sink));
     }
     Ok(())
 }

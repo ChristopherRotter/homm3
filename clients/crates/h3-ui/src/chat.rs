@@ -1,8 +1,9 @@
 //! A chat's edit, the base of every one (`chat_edit_create` 0x5541A0, its vtable 0x640E30): its keys
 //! ([`ChatKey`]: `chat_edit_base_key` 0x554240, moved from the map's key table at E24 M8, design-m8
 //! §8.55) and the line typed with them ([`ChatEdit`], the battle's: `combat_dialog_create`
-//! 0x4721D0's item, its key 0x472600). Closed it takes Tab alone; open, Escape closes it with its
-//! line kept for the next Tab (`battle_chat_edit_cancel` 0x4727F0; the map's empties it: MCL-Q191),
+//! 0x4721D0's item, its key 0x472600; since E24 M6 T9 the exchange screen's too). Closed it takes
+//! Tab alone; open, Escape closes it with its line kept for the next Tab (`battle_chat_edit_cancel`
+//! 0x4727F0; the map's and the exchange screen's empty it, [`ChatEdit::emptied`]: MCL-Q191),
 //! Enter sends the line to everyone and F1 to F8 whisper it to a colour (an empty line sends
 //! nothing and keeps it open), every other key is the edit's.
 
@@ -76,6 +77,8 @@ pub struct Sent {
 pub struct ChatEdit {
     /// The line, with the focus while it is open.
     edit: Edit,
+    /// Whether Escape empties the line.
+    empties: bool,
 }
 
 impl ChatEdit {
@@ -84,7 +87,16 @@ impl ChatEdit {
     pub fn new(room: usize) -> Self {
         Self {
             edit: Edit::new("", room),
+            empties: false,
         }
+    }
+
+    /// The edit whose Escape empties the line (`chat_edit_cancel` 0x402240: the adventure map's
+    /// and the exchange screen's).
+    #[must_use]
+    pub fn emptied(mut self) -> Self {
+        self.empties = true;
+        self
     }
 
     /// The line being typed; none while closed.
@@ -102,6 +114,9 @@ impl ChatEdit {
         let to = match key {
             ChatKey::Open => return None,
             ChatKey::Cancel => {
+                if self.empties {
+                    self.edit.set_text("");
+                }
                 self.edit.set_focus(false);
                 return None;
             }

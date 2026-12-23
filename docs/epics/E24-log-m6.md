@@ -2647,6 +2647,34 @@ review list's items 10, 19 and 25 and MCL-Q214, with his consent to the engine's
   100 % on twelve crates, replays, bench) and the clients' 51169757128 all green; here the map client's
   360 unit tests with the installation. The last commit's runs are in the pull request.
 
+### M6 T9 (the chat) — the exchange screen's chat, a box over an open window (2026-12-23, branch `map-client/e24-m6-t9-chat`)
+
+The two stubs the network meeting left, built because a milestone does not close over a known difference (the
+user). The client alone, no word of the wire changed.
+
+- **The chat** (`MCL-STUB-153` gone; design-m6 §6.61): every game's, the map's edit and keys, the lines between the
+  armies; #1800's battle chat reused, one host's part (`Voices`) for the battle and this screen. Read on the way:
+  the lines are drawn at a change alone, so older ones of the map wait for the next; Escape leaves the status line
+  covered.
+- **A box over what is open** (`MCL-STUB-151` gone; §6.60): a gift and another player's end open at once over
+  every hosted window, the town screen and the system options, one at a time; the window waits under it, and what
+  would close it too. The resource bars take a gift at its box's close: the map's had it only at the
+  viewer's next turn.
+- **Recorded:** six stills of the chat in a single game, each exact twice; the set's older ones unchanged
+  (`--drawn`). **Not recorded:** a line of another player's, any box over a window (no network game under Wine).
+- **The harness:** the meeting's inputs `key:tab`, `key:f1`, `key:f2`, `type:`, `wait:` (`clients/capture/README.md`).
+- **Asked:** MCL-Q258 (a window's own box closed by a gift's deadline: a slip). **Told:** the ai lane
+  (`MCL-STUB-152`, its inbox; "The last task" has the client's half).
+- **Left:** `MCL-STUB-149` (an artifact on the acting player's cursor: the server's wire); the changes of a
+  portrait's hero screen told one by one (the server's way).
+- **Sounds:** the chat's four rows name the exchange screen; the box has none of its own but its button's press.
+- **Tested** over the loopback server with the installation: a line typed in one window shown in both; two
+  gifts over the town screen, the second after the first, the bar after them.
+- **Not run:** two real windows on a server.
+- **Checks:** on GitHub `ci-clients` 51216796105 (tests, clippy, 100 % coverage of `h3-ui` and `h3-map-view`) and
+  `ci-core` 51214764292 (gates, coverage, replays, bench) green; `exe.py check`, `cited`, `sounds --check`; here, with
+  the installation, the map client's window tests of the boxes, the trade, the game's end and every hosted window.
+
 ### M6 T9 (by hand) — nothing is left for the user to try in the original (2026-12-22, branch `map-client/e24-m6-t9-hand`)
 
 The user (23:12) wanted one test map for the hand experiments, of what cannot be settled any other way. Every
@@ -2689,3 +2717,105 @@ The windows, the casts, the originals, the network's (#1802), `MCL-STUB-126` and
   `h3-map-client`'s tests with the installation: 370 of 371; `two_seats_set_a_game_up_by_flags_…` waited 60 s for its
   server in vain on a loaded VM and passed three times alone.
 - **Not played:** two real windows on a server, by hand or by a script.
+
+### M6 T9, the waits for a sound (2026-12-23)
+
+The user's decision of 2026-12-22 (23:42) on MCL-Q89 and MCL-Q289: both variants, waiting the default; his
+runs of the original had the HD mod, which does not wait. Branch `map-client/e24-m6-t9-waits`. Design §6.62.
+
+- **Built:** the player's setting `wait_for_sounds` (`settings.toml`'s `[sound]`, `--wait-for-sounds on|off`
+  for the shell's window and `h3-map-view play`), on by default. New waits: a hot seat's cover (a turn's start,
+  a computer's attack on a human) and the town's shows (a building, a ship, a hire). Behind the setting too:
+  the casts' waits and a hosted battle's.
+- **Read:** a timed turn's clock starts after the cover's wait (0x4C781E), a network game's turn has no cover
+  (0x419CAE): no server's clock is held.
+- **Left:** the battle's start sound waits either way (the client lane's `Setup` has no switch: its inbox).
+- **Tests:** both ways in the models, the settings and both programs' options (§6.62's list).
+- **Sounds:** none new; the rows of `NewWeek.wav` and `buildtwn.82M` name the wait.
+
+### M6 T9, the rest: the focus, the held button, the Altar's book, the own Shipyard (2026-12-23)
+
+Branch `map-client/e24-m6-t9-rest`, from the waits' head: the last known differences of M6's windows (the
+coordinator, 2026-12-23), each its own commit.
+
+- **The focus ends the town's wait too:** one rule for the map and the town (`h3_map_view::waits`, §6.62).
+- **A button the left button holds clicks at the right one's release** in every window and box of the map
+  (§6.63): one procedure in the original, one rule here.
+- **The spell book at the Altar** (`MCL-STUB-115`, §6.64): hosted by the code of the cast button's book; recorded,
+  exact three times. Left: a Tome laid on the altar still in the book (the stub narrowed: the engine's `Book` query
+  must take what is off the hero).
+- **An own or an ally's Shipyard clicked from afar** (`MCL-STUB-135` lifted, §6.65): the visit's boxes and boat
+  dialog without a walk; the view told all it needed. Six sequences recorded, exact twice. **Asked:** MCL-Q287 (the
+  resource bar after Build: the new numbers at once, against the original's old ones).
+- **The combinations' questions** (`MCL-STUB-148`, §6.48; branch `map-client/e24-m6-t9-rest2`): several of one
+  command each at its gift's place, a reward's eighth after its box (`game-gain-eight`, exact twice); a new
+  game's artifact bonus asks over the loading screen (`h3map.py start`: four recordings, exact twice; played:
+  `start-gain.window.txt`). Left: a network game's host (the stub narrowed, the server lane's inbox); the
+  loading screen held through the question (the client lane's). **Sounds:** `button.wav` at the question's
+  presses; none of its own.
+- **`strict-fixed`: both symbols on an explored hero's tile** (MCL-Q249 (b), §6.47): the view of the world reads
+  the quirk in the session's rules, so no wire change; tested in both profiles, on the engine's own sights too;
+  `h3map.py world --drawn` the same.
+
+### M6 T9 (facts) — what only the engine could tell the client (2026-12-23, branch `map-client/e24-m6-t9-facts`)
+
+Three stubs of T9's parts that needed the engine and the wire, and a fourth that became a question (design-m6
+§6.66; `cross-lane` adventure and server by the user's consent of 2026-12-22, 23:12).
+
+- **Built:** whether a hero can still move (ADV-MOV-018, `MCL-STUB-145`), the player's own faction
+  (TWN-SET-001, `MCL-STUB-147`) and the Alliance's flag of a hero's facts (GAM-HER-005, `MCL-STUB-144`):
+  protocol **v166**, no new message; play reads each. No state, hash, replay or pack format changed.
+- **Asked:** MCL-Q264, a drop onto a combination with both backpacks full: no engine move without a new kind
+  of saved state, so `MCL-STUB-142` stays.
+- **Read again whole:** `hero_can_move` 0x4E5F30; `adventure_map_item` 0x412BD0 new in the address map. What the
+  original does with an artifact on the cursor nobody can take: it is lost (0x5AED20, 0x4E3070).
+- **Found:** `can_move` first built every terrain's price for each hero, before and after each recorded command
+  (+44 % of its `apply`); it reads its own tile's price now (+3 %). The hygiene property met the own faction at
+  once: a Random choice is a draw of the seed, so it is left out as the tavern's heroes are.
+- **Left:** the Admiral's Hat's share of the points after a boarding or a landing (§6.66, not new).
+- **Sounds:** none.
+- **Checks:** GitHub: the core run 51214500669 on cc62cf615 (gates, coverage 100 %, replays unchanged, bench) and
+  the clients' 51216270763 on 49556b4a3 (one client test later). Here: the map client's 374 unit tests with the
+  installation, `check-lane --cross-lane`, `check-docs`, `exe.py check` and `cited`.
+- **Not run:** a window game (`h3play.py`), the recordings' `drawn`, two real windows on a server.
+
+### M6 T9 (the second pull request) — the held artifact on both screens, the Admiral's Hat (2026-12-23, branch `map-client/e24-m6-t9-second`)
+
+The facts and the chat joined, and M6's two known differences left built (the user: a milestone does not close with
+one open). `cross-lane` adventure and server, in protocol v166.
+
+- **Built:** in a network meeting the artifact on the acting player's cursor is gone from its place on the other's
+  screen (`MCL-STUB-149`; design-m6 §6.61): `ClientMessage::TradeHeld`, checked by the session
+  (`session::game::held`), and `ServerMessage::TradeHeld` to the trade's other player alone; no state, no hash, no
+  record. After a boarding or a landing with the Admiral's Hat the view keeps the engine's points and the hero moves on
+  (`Loop::moored`; §6.66).
+- **Built later the same day** (the user's word for each engine and wire change; design-m6 §6.64, §6.67): the world
+  view's minimap colours every tile an unexplored mine or town is recorded on (`MCL-STUB-120`, ADV-INF-010, -011:
+  `WorldView::marks`, tiles and owners, no object's mask); a map's own rumour told with its text (`MCL-STUB-134`,
+  GAM-RUM-005); the Scholar's box names what the ally's hero learned (`MCL-STUB-136`, HER-SPL-007: `MeetingTaught`); the
+  book over the Altar lists what the hero wears in the window (`MCL-STUB-115`, GAM-SPL-002: `GameQuery::Book`'s
+  `moved`, `h3_game::book_with`), its Tome case recorded.
+- **Left for the next pull request, both the user's yes (14:29):** `MCL-STUB-142` (MCL-Q264: the way first answered, two
+  of the engine's moves held back by the client, cannot make the exchange where a third artifact is in it, which is every
+  position the original lights on the giver, and a turn's time can end between the two; so one command made whole or not
+  at all) and the network host's start question (`MCL-STUB-148`, MCL-Q265). `map-client/e24-m6-t9-swap`.
+- **The loading screen** stays up for a new game's combination question (MCL-Q265; `h3-client`'s shell; §6.48).
+- **Joined with M7's T9** (#1811), which had built the town's wait for `buildtwn` too: one rule now (§6.62; design-m7
+  §7.91, whose reading of a volume of 0 was wrong: 0x59A24B starts no sample). Protocol v166.
+- **Found by its test:** a lost connection's held artifact was told as ended only at the host's next step (the seats
+  read in one pass); the seats without a connection are cleared first.
+- **Left:** a pick-up inside a portrait's hero screen over the meeting is not told, as the original's.
+- **Sounds:** none of their own.
+- **Tested** over the loopback server with the installation: both windows through a worn axe picked up and put back
+  (its Attack too), a carried one picked up and given, one held as the action passes and as the visited player
+  leaves; the word and what was told across a command and a lost connection; the Hat on one machine and over a server.
+- **Checks on the joined branch:** `ci-core` 51350076322 on 4689c3fbd (nothing under `crates/` changed after it) and
+  `ci-clients` 51353980831 on 09695a341, both green (the run before it found two merged rules without a test);
+  `check-lane --cross-lane`; the shell's own window with the start's question, looked at. **The heavy gates** on
+  09695a341: `h3map.py drawn` in full, nothing not the same (56 situations, 227 sequences, the town's; `dismiss` and
+  `tavern-hire` have no drawn half, as before); the fourteen windows' sets `--drawn`, all the same; twelve window games
+  (`h3play.py`: the Altar, the view of the world, both meetings, the gains, the start's question, the Shipyard from afar,
+  the Tavern, the book, the hero screen's artifacts, the turn's ends, a build), every frame read back exact and every
+  change the headless loop's; the scoped verify with the original data, its one failing step `check-lane` without the
+  label.
+- **Not run:** two real windows on a server with the held artifact (the loopback server's tests stand for it).

@@ -171,6 +171,10 @@
 //!   (`GameHost`), whenever the host asks for it ([`GameSession::tell_presence`]): unnumbered and
 //!   unrecorded. An ended game knows whether a seat that was away at its end did not come since
 //!   ([`GameSession::awaited`]).
+//! - **An artifact on the cursor in a trade** (E24 M6 T9; [`held`]'s own text): what the acting
+//!   player's seat says it holds is told to the trade's other player (`TradeHeld`), whenever the
+//!   host asks for it ([`GameSession::tell_held`]): unnumbered and unrecorded, nothing of the
+//!   game's.
 //! - **Auto Combat and the hidden battle** (E24 M8 T6c; [`auto`]'s own text). A seat's `GameAuto`
 //!   has the host's computer decide its battle side as of a human's side ([`Bot::human`]), played
 //!   as the seat's numbered command or asking Auto Combat's question (`GameAsked`), which
@@ -232,6 +236,7 @@ mod auto;
 mod bounds;
 mod chat;
 mod clock;
+mod held;
 mod pictures;
 mod presence;
 mod saving;
@@ -481,6 +486,9 @@ struct Viewer {
     quests: Vec<QuestLogEntry>,
     /// What its connection was told of the other seats' (E24 M8 T8b).
     presence: presence::Presence,
+    /// What it holds on its cursor in its open trade, and what it was told the other holds (E24 M6
+    /// T9).
+    holds: held::Holds,
 }
 
 impl Viewer {
@@ -1161,6 +1169,7 @@ impl<'r> GameSession<'r> {
             met: None,
             quests: Vec::new(),
             presence: presence::Presence::default(),
+            holds: held::Holds::default(),
         };
         let mut clock = clock::Timers::new(options.clock, state.players());
         clock.sync(&state, None, (None, false));
@@ -1299,7 +1308,7 @@ impl<'r> GameSession<'r> {
     /// account's requests are the connection's ([`crate::connection`]), the lobby's the host's;
     /// `FetchRecord` gives the seat's record (E16 M5 T9b), `GameQuery` the server's answer for
     /// the seat's player (T11), `Say` a chat line sent on to the other seats (E24 M8 T5b2c4a,
-    /// [`chat`]); a battle's other messages are none of a whole game's yet: they are ignored here
+    /// [`chat`]), `TradeHeld` the artifact on the seat's cursor (E24 M6 T9, [`held`]); a battle's other messages are none of a whole game's yet: they are ignored here
     /// (its `Query` is the whole game's `GameQuery::Battle`).
     pub fn handle(&mut self, conn: ConnId, message: ClientMessage, out: &mut Vec<Outbound>) {
         match message {
@@ -1318,6 +1327,7 @@ impl<'r> GameSession<'r> {
             ClientMessage::Resign { seq } => self.resign(conn, seq, out),
             ClientMessage::SetSpectators { seq, open } => self.set_spectators(conn, seq, open, out),
             ClientMessage::Say { to, text } => self.say(conn, to, text, out),
+            ClientMessage::TradeHeld { place } => self.hold(conn, place, out),
             ClientMessage::GameAuto { seq, cast } => self.auto(conn, seq, cast, out),
             ClientMessage::GameAutoAnswer { seq, ok } => self.auto_answer(conn, seq, ok, out),
             ClientMessage::TurnBegun { day } => self.turn_begun(conn, day, out),
@@ -1535,6 +1545,8 @@ impl<'r> GameSession<'r> {
         // It hears its end, if it missed it, and of the other seats afresh (E24 M8 T8b).
         seat.missed = false;
         self.viewers[usize::from(player)].presence = presence::Presence::default();
+        // Nor of what its trade's other player holds, nor holds itself (E24 M6 T9).
+        self.viewers[usize::from(player)].holds = held::Holds::default();
         // Every human's seat (E24 M8 T4b: a colour built as the computer's has no holder; nor has
         // one that lost before the save a loaded game goes on from, v167).
         let state = &self.state;
@@ -1618,6 +1630,7 @@ impl<'r> GameSession<'r> {
         let Some(player) = self.seat_of(conn) else {
             return out.push(game_unseated(conn, seq));
         };
+        self.let_go(player);
         let mut frames = Vec::new();
         if !self.resend(player, seq, &mut frames) {
             // A battle side whose question is open waits for its answer (E24 M8 T6c).
@@ -1912,7 +1925,8 @@ impl<'r> GameSession<'r> {
     /// town's hall, its battle's targets), nothing of another player's (none for a player outside
     /// the game); it changes nothing. A puzzle with a map takes the map's pictures of its tiles in
     /// sight from the session's pictures, read at the view's place on the map, which only the
-    /// server knows (E09 T81b2, decision 306: `h3_game::puzzle_origin`, `Puzzle::pictures`).
+    /// server knows (E09 T81b2, decision 306: `h3_game::puzzle_origin`, `Puzzle::pictures`); a
+    /// rumour of the map's own takes its text from the map's texts (E24 M6 T9).
     ///
     /// # Errors
     ///
@@ -1932,6 +1946,16 @@ impl<'r> GameSession<'r> {
             && let Some(origin) = h3_game::puzzle_origin(&self.state, self.rules)
         {
             puzzle.pictures = painter.puzzle(puzzle, origin);
+        }
+        // rule: GAM-RUM-002
+        if let (
+            GameAnswer::Rumour {
+                rumour: Some(rumour),
+            },
+            Some(painter),
+        ) = (&mut answer, &self.painter)
+        {
+            painter.texts.rumour(rumour);
         }
         Ok(answer)
     }

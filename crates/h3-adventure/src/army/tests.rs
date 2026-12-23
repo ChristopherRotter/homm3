@@ -739,7 +739,7 @@ fn the_formation_and_the_tactics_flag_are_set_at_no_cost_and_hashed() {
     state.set_formation(RED, red, Formation::Tight).unwrap();
     assert_eq!(state, set);
     // The owner sees the flag.
-    let seen = state.observe(&rules.0, &rules.1, RED);
+    let seen = state.observe(&rules.0, &rules.1, &[], RED);
     assert_eq!(
         seen.hero(red).unwrap().own.as_ref().map(|own| own.tactics),
         Some(false)

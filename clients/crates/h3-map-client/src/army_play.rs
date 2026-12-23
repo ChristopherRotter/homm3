@@ -50,8 +50,9 @@ use crate::creature::popup;
 use crate::creature_steps::Clock;
 use crate::decoded;
 pub(crate) use crate::decoded::decode;
-use crate::dialogs::{Attended, Closed, Dialog, Hands, Input};
+use crate::dialogs::{Attended, Closed, Dialog, Hands, Input, Telling};
 use crate::hero_play::{self, HeroScreen};
+use crate::paint::Painter;
 use crate::window::Session;
 
 /// What the hosted dialog is laid out and drawn with: the map client's layout and archives, the
@@ -363,6 +364,10 @@ impl<'s, 'a> Hosted<'s, 'a> {
 impl Attended for Hosted<'_, '_> {
     fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String> {
         self.s.passed(now)
+    }
+
+    fn tells(&mut self, painter: &Painter<'_>) -> Option<Telling> {
+        crate::leaving::over(&mut *self.s, painter)
     }
 
     /// The portrait's hero screen with it (its memories kept).

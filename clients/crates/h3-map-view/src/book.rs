@@ -455,8 +455,12 @@ impl Book {
     }
 
     /// The right button released: the box it held closes; so does a left press or release under
-    /// it, the click dropped (`popup_run_held` 0x602A40, design-m6 §6.52).
+    /// it, the click dropped (`popup_run_held` 0x602A40, design-m6 §6.52); the OK the mouse holds
+    /// clicks as at the left's release (CLT-Q72 (a), design-m6 §6.63).
     pub fn right_release(&mut self) -> Answer {
+        if matches!(&self.over, Some(Over::Told(open)) if open.holds_mouse()) {
+            return self.release();
+        }
         if matches!(self.over, Some(Over::Held(_))) {
             self.over = None;
             return Answer::Changed;

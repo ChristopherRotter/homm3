@@ -11,7 +11,9 @@
 //! - **a sign's or an ocean bottle's** with `AdventureEvent::MessageRead`, by type and anchor;
 //! - **an event's** with `AdventureEvent::EventFired`, by its tile;
 //! - **a timed event's** with `GameEvent::TimedEventFired`, by its index in the map's list, and
-//!   **a town's event's** with `GameEvent::TownEventFired`, by the town and its index in the town's.
+//!   **a town's event's** with `GameEvent::TownEventFired`, by the town and its index in the town's;
+//! - **a rumour of the map's own** with the tavern's rumour (`GameAnswer::Rumour`; E24 M6 T9), by its
+//!   index in the map's list, to a player who may ask it, while it is the game's.
 //!
 //! Where several objects of one type share an anchor, the last in the map's order (the engine's
 //! `object_named`: the one a step visits). The texts are bounded as the frames are (ADR-0018 point
@@ -27,7 +29,7 @@ use alloc::sync::Arc;
 use alloc::vec::Vec;
 
 use super::pictures::MapPictures;
-use crate::wire::game::{AdventureEvent, Decision, GameEvent, OfferKind, Pos};
+use crate::wire::game::{AdventureEvent, Decision, GameEvent, OfferKind, Pos, Rumour};
 
 /// A game's map's texts as its host gives them to the session (`h3_map::texts` in the protocol's
 /// terms).
@@ -41,6 +43,8 @@ pub struct MapTexts {
     /// The towns' events' messages, by town in the map's order (the engine's town ids), each
     /// town's in its list's order; an empty one empty.
     pub towns: Vec<Vec<String>>,
+    /// The map's own rumours' texts in its list's order; an empty one empty.
+    pub rumours: Vec<String>,
 }
 
 /// An object's own text (`h3_map::texts::ObjectText`).
@@ -160,6 +164,14 @@ impl Teller {
         }
     }
 
+    /// Tells a rumour's text: the map's own one's (one message's budget).
+    pub(super) fn rumour(&self, rumour: &mut Rumour) {
+        if let Rumour::Map { index, text } = rumour {
+            let found = self.pictures.texts.rumours.get(usize::from(*index));
+            *text = Budget::new().take(found.map(String::as_str));
+        }
+    }
+
     /// Tells the texts of one message's events.
     pub(super) fn events(&self, events: &mut [GameEvent]) {
         let mut budget = Budget::new();
@@ -267,6 +279,7 @@ mod tests {
             ],
             timed: vec!["A week".to_string(), String::new()],
             towns: vec![vec![String::new(), "Town".to_string()]],
+            rumours: vec!["Gold in the hills".to_string(), String::new()],
         };
         let anchors = [at(1), at(2), at(2), at(3), at(4), at(5)];
         let types = [Some(6), Some(91), Some(91), None, Some(26), Some(79)];
@@ -424,6 +437,25 @@ mod tests {
                 Some("not a text's"),
             ]
         );
+    }
+
+    #[test]
+    fn a_rumour_of_the_map_s_tells_its_own_text() {
+        let t = teller();
+        let told = |mut rumour: Rumour| {
+            t.rumour(&mut rumour);
+            rumour
+        };
+        let map = |index, text: Option<&str>| Rumour::Map {
+            index,
+            text: text.map(ToString::to_string),
+        };
+        assert_eq!(told(map(0, None)), map(0, Some("Gold in the hills")));
+        // An empty one, and one the map does not have: none.
+        assert_eq!(told(map(1, None)), map(1, None));
+        assert_eq!(told(map(2, None)), map(2, None));
+        let other = Rumour::Text { row: 0 };
+        assert_eq!(told(other.clone()), other);
     }
 
     #[test]

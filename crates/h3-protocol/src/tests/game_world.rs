@@ -322,7 +322,9 @@ const fn anchor_of(p: Pos) -> EnginePos {
 // covers: ADV-INF-010, ADV-INF-011
 #[test]
 fn every_sight_kind_and_owner_maps_to_the_wire() {
-    use h3_adventure::{SightKind as Kind, WorldSight as Sight, WorldView as View};
+    use h3_adventure::{
+        SightKind as Kind, WorldMark as Mark, WorldSight as Sight, WorldView as View,
+    };
     let (rules, setup, replay) = one("duel-s3560-d28");
     let state = replay.new_game(&rules, &setup).unwrap();
     let ore = h3_kernel::handle::Handle::from_raw(2);
@@ -343,6 +345,14 @@ fn every_sight_kind_and_owner_maps_to_the_wire() {
         sights: sights.collect(),
         ground: Vec::new(),
         flat: Vec::new(),
+        marks: [Some(PlayerId::new(1)), None]
+            .into_iter()
+            .zip(7u16..)
+            .map(|(owner, x)| Mark {
+                pos: EnginePos::new(x, 2, 1),
+                owner,
+            })
+            .collect(),
     };
     let view = world_view(&engine, state.adventure().map());
     let told: Vec<(u16, SightKind, Option<u8>)> = (view.sights.iter())
@@ -357,5 +367,9 @@ fn every_sight_kind_and_owner_maps_to_the_wire() {
         (5, SightKind::Town, None),
     ];
     assert_eq!(told, expected);
+    let marks: Vec<_> = (view.marks.iter())
+        .map(|m| ([m.pos.x, m.pos.y], m.pos.level, m.owner))
+        .collect();
+    assert_eq!(marks, [([7, 2], 1, Some(1)), ([8, 2], 1, None)]);
     assert!(view.grounds.is_empty() && view.ground.is_empty() && view.flat.is_empty());
 }
