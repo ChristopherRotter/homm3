@@ -2809,3 +2809,6 @@ one open). `cross-lane` adventure and server, in protocol v166.
 - **Tested** over the loopback server with the installation: both windows through a worn axe picked up and put back
   (its Attack too), a carried one picked up and given, one held as the action passes and as the visited player
   leaves; the word and what was told across a command and a lost connection; the Hat on one machine and over a server.
+- **Checks on the joined branch:** `ci-core` 51350076322 on 4689c3fbd (nothing under `crates/` changed after it) and
+  `ci-clients` 51353980831 on 09695a341, both green (the run before it found two merged rules without a test);
+  `check-lane --cross-lane`; the shell's own window with the start's question, looked at; the heavy gates below.
