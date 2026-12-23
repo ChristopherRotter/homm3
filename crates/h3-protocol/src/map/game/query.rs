@@ -22,7 +22,7 @@ use crate::wire::WireU64;
 use crate::wire::game::{
     ArtifactAt, BookSpell, FactsTold, GameAnswer, GameQuery, GlanceAnswer, Held, HeldLift,
     HeldRefusal, LeaderStatistic, Merchants, MonsterGlance, Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE,
-    PUZZLE_TERRAIN, Pos, Puzzle, PuzzlePictures, Route, Rumour, TownOffer, TownScreen,
+    PUZZLE_TERRAIN, Pos, Puzzle, PuzzlePictures, Route, Rumour, TownOffer, TownScreen, TradeHeld,
     UpgradeOffer,
 };
 
@@ -168,6 +168,17 @@ pub fn held(view: &h3_game::HeldArtifact) -> Held {
             h3_game::HeldRefusal::Large => HeldRefusal::Large,
         }),
         back: artifact_place(view.back),
+    }
+}
+
+/// A trade's hero without the artifact on its player's cursor on the wire ([`TradeHeld`], v163; E24
+/// M6 T9): the engine's.
+#[must_use]
+pub fn trade_held(view: &h3_game::TradeHeld) -> TradeHeld {
+    TradeHeld {
+        hero: view.hero.raw(),
+        details: hero_details(&view.details),
+        facts: view.facts.as_ref().map(hero_facts),
     }
 }
 

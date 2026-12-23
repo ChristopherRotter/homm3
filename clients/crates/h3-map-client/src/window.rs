@@ -69,10 +69,10 @@ use h3_map_view::timeline::{
 };
 use h3_map_view::town::played;
 use h3_protocol::wire::game::{
-    Answer as WireAnswer, ArenaChoice, ArmyStack, BookSpell, CastReject, ChestChoice, ChoiceKind,
-    Consent, Decision, GameCommand, GameEvent, GameObservation, HeroFacts, HeroInfo, HireTarget,
-    MapHero, MonsterGlance, Moves, Pos as WirePos, Rumour, SchoolChoice, SkillOffer, ThievesGuild,
-    TownCommand, TownOffer, TownScreen, Trade,
+    Answer as WireAnswer, ArenaChoice, ArmyStack, ArtifactPlace, BookSpell, CastReject,
+    ChestChoice, ChoiceKind, Consent, Decision, GameCommand, GameEvent, GameObservation, HeroFacts,
+    HeroInfo, HireTarget, MapHero, MonsterGlance, Moves, Pos as WirePos, Rumour, SchoolChoice,
+    SkillOffer, ThievesGuild, TownCommand, TownOffer, TownScreen, Trade, TradeHeld,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, CursorImage, Event, Key, ReadBack, Window};
@@ -378,6 +378,16 @@ pub(crate) trait Session {
     /// changes, and closes with it. None without one.
     fn trade(&self) -> Option<Traded> {
         None
+    }
+    /// The viewer's exchange screen in a trade holds the artifact at `place` of its hero on the
+    /// cursor, or nothing (E24 M6 T9, design-m6 §6.61): told to the trade's other player alone,
+    /// whose [`Traded::held`] it is. The screen says it at each pass; nobody is told in any other
+    /// game.
+    ///
+    /// # Errors
+    /// The session's (the connection dropped).
+    fn hold(&mut self, _place: Option<ArtifactPlace>) -> Result<(), String> {
+        Ok(())
     }
     /// Whether an ally's hero met the viewer's on another player's turn and its meeting is not
     /// shown yet (E24 M6 T9): the view hosts it once the map stands idle, what the viewer had open
@@ -964,6 +974,9 @@ pub(crate) struct Traded {
     pub trade: Trade,
     /// The heroes as the view shows them, on the map and their details.
     pub heroes: Vec<(MapHero, Option<HeroInfo>)>,
+    /// The other player's hero without the artifact on that player's cursor (`swap_network_sync`
+    /// 0x5AFBF0); none: nothing held.
+    pub held: Option<TradeHeld>,
 }
 
 /// What a view's End Turn did ([`Session::end_turn`]; E24 M5 T3b).

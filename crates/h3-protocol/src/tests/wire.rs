@@ -159,6 +159,14 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             to: Some(2),
             text: "Ally?".to_string(),
         },
+        // E24 M6 T9 (v163): the artifact on the cursor in a trade, worn, carried, none.
+        ClientMessage::TradeHeld {
+            place: Some(game::ArtifactPlace::Worn { position: 5 }),
+        },
+        ClientMessage::TradeHeld {
+            place: Some(game::ArtifactPlace::Backpack { index: 63 }),
+        },
+        ClientMessage::TradeHeld { place: None },
         // E24 M8 T6c (v148): Auto Combat's request, with and without the hero's cast, and the
         // question's answers.
         ClientMessage::GameAuto {
@@ -1710,6 +1718,15 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             whisper: true,
             text: "Ally?".to_string(),
         },
+        // E24 M6 T9 (v163): a trade's hero without the artifact on its player's cursor; none.
+        ServerMessage::TradeHeld {
+            held: Some(std::boxed::Box::new(game::TradeHeld {
+                hero: 9,
+                details: hero_details(),
+                facts: None,
+            })),
+        },
+        ServerMessage::TradeHeld { held: None },
         // E24 M8 T8b (v157): a seat away with its grace left and without one, one back, the
         // host's role passed on.
         ServerMessage::SeatAway {
@@ -1896,6 +1913,17 @@ fn the_json_is_serdes_default_enum_form() {
         })
         .unwrap(),
         r#"{"Said":{"from":1,"whisper":true,"text":"hi"}}"#
+    );
+    // E24 M6 T9 (v163): the artifact on the cursor in a trade.
+    assert_eq!(
+        text(&ClientMessage::TradeHeld {
+            place: Some(game::ArtifactPlace::Backpack { index: 3 })
+        }),
+        r#"{"TradeHeld":{"place":{"Backpack":{"index":3}}}}"#
+    );
+    assert_eq!(
+        serde_json::to_string(&ServerMessage::TradeHeld { held: None }).unwrap(),
+        r#"{"TradeHeld":{"held":null}}"#
     );
     // E24 M8 T8b (v157): the seats' presence and the host's role.
     let told = [

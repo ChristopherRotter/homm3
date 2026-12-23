@@ -65,10 +65,11 @@ mod manifest;
 mod query;
 mod world;
 
+pub(crate) use command::place_to_engine;
 pub use command::{cast_reject, command, command_to_engine, reject};
 pub use event::{events, scored};
 pub use manifest::{host_rules, key_tables, manifest, map_offer, offer_clock};
-pub use query::{answer, book_spell, glance, held, moves, puzzle, rumour, town_screen};
+pub use query::{answer, book_spell, glance, held, moves, puzzle, rumour, town_screen, trade_held};
 pub use world::{world_effect, world_view};
 
 /// What `viewer` may know of the game, on the wire (`h3_game::observe`).

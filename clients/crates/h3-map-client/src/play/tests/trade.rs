@@ -39,6 +39,8 @@ const fn army(side: i32, slot: i32) -> (i32, i32) {
 const fn carried(side: i32, k: i32) -> (i32, i32) {
     (90 + 432 * side + 46 * k, 537)
 }
+/// The visitor's right hand, its axe.
+const AXE: (i32, i32) = (70, 241);
 const PASS: (i32, i32) = (400, 213);
 const OK: (i32, i32) = (764, 582);
 
@@ -114,10 +116,31 @@ fn a_trade_is_open_in_both_players_windows_over_a_server() {
         click(&mut right, 3, army(0, 4));
         click(&mut right, 3, PASS);
         assert_eq!(shown(&right, 0).army[4], None);
-        // Red picks an artifact up over the server and gives it: blue sees it.
+        // Red's axe on the cursor: gone from its hero on blue's screen, its Attack too (MCL-STUB-149
+        // lifted, `swap_network_sync` 0x5AFBF0); put back, it is there again. Nothing is moved.
+        let axe = |window: &Hosted<'_, '_>| {
+            let red = shown(window, 0);
+            (red.artifacts.contains(&Some(7)), red.primary[0])
+        };
+        let (_, attack) = axe(&right);
+        for (held, want) in [(true, (false, attack - 2)), (false, (true, attack))] {
+            click(&mut left, 3, AXE);
+            assert_eq!(left.artifact(), held.then_some(7), "{:?}", left.report());
+            passes(&mut [&mut left, &mut right], 3, |[_, right]| {
+                axe(right) == want
+            });
+            assert_eq!((axe(&left), right.artifact()), (want, None));
+            drawn(&mut right);
+        }
+        assert!(told(&left.report(), "holds"));
+        // Red picks an artifact up over the server and gives it: blue sees it gone, the next one in
+        // its place, then on its own hero.
         click(&mut left, 3, carried(0, 0));
         assert_eq!(left.artifact(), Some(62), "{:?}", left.report());
         drawn(&mut left);
+        passes(&mut [&mut left, &mut right], 3, |[_, right]| {
+            shown(right, 0).backpack == [37]
+        });
         click(&mut left, 3, carried(1, 2));
         assert_eq!(shown(&left, 1).backpack, [20, 8, 62]);
         passes(&mut [&mut left, &mut right], 4, |[_, right]| {
@@ -127,6 +150,9 @@ fn a_trade_is_open_in_both_players_windows_over_a_server() {
         // Red's next one on the cursor as it passes the action: it stays red's hero's.
         click(&mut left, 5, carried(0, 0));
         assert_eq!(left.artifact(), Some(37));
+        passes(&mut [&mut left, &mut right], 5, |[_, right]| {
+            shown(right, 0).backpack.is_empty()
+        });
         click(&mut left, 5, PASS);
         assert_eq!((left.artifact(), trade(&left).acts), (None, false));
         passes(&mut [&mut left, &mut right], 6, |[_, right]| {
@@ -153,6 +179,9 @@ fn a_trade_is_open_in_both_players_windows_over_a_server() {
         // the artifact where it was.
         click(&mut right, 9, carried(1, 0));
         assert_eq!(right.artifact(), Some(20));
+        passes(&mut [&mut left, &mut right], 9, |[left, _]| {
+            shown(left, 1).backpack == [8, 62]
+        });
         click(&mut right, 9, OK);
         assert_eq!(right.closed(), Some(Closed::Return));
         assert!(told(&right.report(), "the meeting's action given back"));

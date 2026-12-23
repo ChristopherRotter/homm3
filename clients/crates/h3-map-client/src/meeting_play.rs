@@ -94,9 +94,17 @@ fn sources<'b>(fixed: &'b Fixed<'_>, s: &'b dyn Session) -> Sources<'b> {
     }
 }
 
-/// The session's view now.
+/// The session's view now; in a trade the other player's hero without the artifact on that player's
+/// cursor (`Traded::held`: the original's machines send each other the hero so, 0x5AFBF0).
 fn view(s: &dyn Session) -> Result<GameObservation, String> {
-    s.view().ok_or_else(|| "the session gives no view".into())
+    let mut view = s.view().ok_or("the session gives no view")?;
+    if let Some(held) = s.trade().and_then(|trade| trade.held) {
+        for info in view.heroes.iter_mut().filter(|info| info.id == held.hero) {
+            info.details = Some(held.details.clone());
+            info.facts.clone_from(&held.facts);
+        }
+    }
+    Ok(view)
 }
 
 /// An artifact held on the meeting's cursor: both heroes (the visitor first), the hero it is off
@@ -138,7 +146,6 @@ fn laid(
             let mut shown = of(&reads[0].view)?;
             for (screen, read) in shown.heroes.iter_mut().zip(&reads) {
                 // Its own position lit on the hero it is off (a drop there puts it back).
-                // stub: MCL-STUB-149 (the other player of a trade sees it at its place still)
                 let own = Held {
                     at: h.at.filter(|_| screen.hero == *off),
                     ..*h
@@ -411,6 +418,18 @@ impl<'s, 'a> Hosted<'s, 'a> {
             self.lines.push("the meeting laid out again".into());
         }
         Ok(())
+    }
+
+    /// What is on the cursor in a trade told to the other player, whose screen shows it gone from
+    /// its place (`swap_network_sync` 0x5AFBF0, after each press); nothing once the screen closed.
+    /// A pick-up in a portrait's hero screen is not told, as the original's: it stays the hero
+    /// screen's own until its drop.
+    fn hold(&mut self) -> Result<(), String> {
+        if self.traded.is_none() {
+            return Ok(());
+        }
+        let held = self.open.held().filter(|_| self.closed.is_none());
+        self.s.hold(held.map(|(_, held)| held.place))
     }
 
     /// OK in a trade: the action given back first by the visited hero's player who has it
@@ -717,6 +736,11 @@ impl Attended for Hosted<'_, '_> {
         self.lines.push(format!("the meeting closed: {why}"));
         self.closed = Some(Closed::Return);
         self.changed = true;
+        // Closed by a message while the trade goes on: nothing held any more.
+        if let Err(why) = self.hold() {
+            self.lines
+                .push(format!("the held artifact not told: {why}"));
+        }
     }
 }
 
@@ -740,7 +764,8 @@ impl Dialog for Hosted<'_, '_> {
         } else {
             Vec::new()
         };
-        if let Err(why) = self.follow(now).and_then(|()| self.talk(now, heard)) {
+        let read = self.follow(now).and_then(|()| self.hold());
+        if let Err(why) = read.and_then(|()| self.talk(now, heard)) {
             self.shut(&why, now);
         }
         if let Some(screen) = &mut self.hero {

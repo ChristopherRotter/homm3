@@ -70,9 +70,9 @@ use h3_game::{
 use h3_map_view::engine::{self, GameRecord, Leveled, Live};
 use h3_map_view::hero::Held;
 use h3_protocol::wire::game::{
-    AdventureCommand, Answer, ArmyStack, BookSpell, Decision, GameAnswer, GameCommand, GameEvent,
-    GameObservation, GameQuery, GameReject, HeroFacts, MonsterGlance, Moves, Pos as WirePos,
-    Rumour, ThievesGuild, TownCommand, TownOffer, TownScreen,
+    AdventureCommand, Answer, ArmyStack, ArtifactPlace, BookSpell, Decision, GameAnswer,
+    GameCommand, GameEvent, GameObservation, GameQuery, GameReject, HeroFacts, MonsterGlance,
+    Moves, Pos as WirePos, Rumour, ThievesGuild, TownCommand, TownOffer, TownScreen, TradeHeld,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, Window};
@@ -592,6 +592,21 @@ pub(crate) trait Hosting {
         (Vec::new(), Vec::new())
     }
 
+    /// The viewer holds the artifact at `place` of its trade's hero on the cursor, or nothing (E24
+    /// M6 T9: [`crate::remote::Remote::hold`]); nobody to tell in a hot seat.
+    ///
+    /// # Errors
+    /// The connection dropped.
+    fn hold(&mut self, _place: Option<ArtifactPlace>) -> Result<(), String> {
+        Ok(())
+    }
+
+    /// The hero of its trade's other player without the artifact on that player's cursor (E24 M6
+    /// T9: [`crate::remote::Remote::other_holds`]); none in a hot seat.
+    fn other_holds(&self) -> Option<TradeHeld> {
+        None
+    }
+
     /// What the server told of the others' seats since the last call (E24 M8 T8b:
     /// [`crate::remote::Remote::presence`]); nothing in a hot seat.
     fn presence(&mut self) -> Vec<crate::remote::Presence> {
@@ -676,6 +691,14 @@ impl Hosting for crate::remote::Online {
 
     fn heard(&mut self) -> (Vec<crate::remote::Heard>, Vec<u32>) {
         (self.host().heard(), self.host().pinged())
+    }
+
+    fn hold(&mut self, place: Option<ArtifactPlace>) -> Result<(), String> {
+        self.host().hold(place)
+    }
+
+    fn other_holds(&self) -> Option<TradeHeld> {
+        self.host().other_holds()
     }
 
     fn presence(&mut self) -> Vec<crate::remote::Presence> {
@@ -978,7 +1001,17 @@ where
                 Some((on.clone(), info.cloned()))
             })
             .collect();
-        Some(Traded { trade, heroes })
+        // Of the open trade's other hero alone.
+        let held = (self.hot.other_holds()).filter(|held| trade.heroes.contains(&held.hero));
+        Some(Traded {
+            trade,
+            heroes,
+            held,
+        })
+    }
+
+    fn hold(&mut self, place: Option<ArtifactPlace>) -> Result<(), String> {
+        self.hot.hold(place)
     }
 
     fn trade_due(&self) -> bool {

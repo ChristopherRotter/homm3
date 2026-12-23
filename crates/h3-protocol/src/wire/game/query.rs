@@ -30,8 +30,8 @@ use alloc::vec::Vec;
 use serde::{Deserialize, Serialize};
 
 use super::{
-    Amount, ArtifactAt, ArtifactPlace, ArtifactSale, CastReject, FactsTold, HeroDetails, Pos,
-    StockEntry, TemplatePicture, ThievesGuild, TilePicture, TownArmy,
+    Amount, ArtifactAt, ArtifactPlace, ArtifactSale, CastReject, FactsTold, HeroDetails, HeroFacts,
+    Pos, StockEntry, TemplatePicture, ThievesGuild, TilePicture, TownArmy,
 };
 use crate::wire::{Query, Target, WireU64};
 
@@ -258,6 +258,19 @@ pub struct Held {
     pub refusal: Option<HeldRefusal>,
     /// Where it goes when it is given to that hero.
     pub back: ArtifactPlace,
+}
+
+/// The hero of a trade's acting player as if the artifact on that player's cursor were off it
+/// (`h3_game::TradeHeld`; E24 M6 T9, v163): what `ServerMessage::TradeHeld` tells the other player.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TradeHeld {
+    /// The hero.
+    pub hero: u16,
+    /// Its details without it.
+    pub details: HeroDetails,
+    /// Its facts without it.
+    pub facts: Option<HeroFacts>,
 }
 
 /// A position that takes a held artifact once what it holds has gone to a backpack's end

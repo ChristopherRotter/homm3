@@ -552,19 +552,22 @@ fn a_whole_games_messages_are_no_battles() {
             }]
         );
     }
-    // A whole game's chat line too (E24 M8 T5b2c4a): a battle has no chat, a line no number.
+    // A whole game's chat line too (E24 M8 T5b2c4a), and a trade's held artifact (M6 T9): a
+    // battle has neither, and neither a number.
     let line = ClientMessage::Say {
         to: None,
         text: "hi".to_string(),
     };
-    assert_eq!(
-        to(&send(&mut s, A, line), A),
-        [ServerMessage::GameRejected {
-            n: 0,
-            seq: 0,
-            code: crate::wire::game::GameReject::NotSeated {}
-        }]
-    );
+    for message in [line, ClientMessage::TradeHeld { place: None }] {
+        assert_eq!(
+            to(&send(&mut s, A, message), A),
+            [ServerMessage::GameRejected {
+                n: 0,
+                seq: 0,
+                code: crate::wire::game::GameReject::NotSeated {}
+            }]
+        );
+    }
     assert_eq!(s.state_hash(), hash);
     assert!(
         drained(&mut s)

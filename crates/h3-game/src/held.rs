@@ -152,3 +152,38 @@ pub fn held_artifact(
         back,
     })
 }
+
+/// What the other player of a trade is shown of the acting player's hero while an artifact of it is
+/// on that player's cursor ([`trade_held`]).
+#[derive(Debug, Clone, PartialEq)]
+pub struct TradeHeld {
+    /// The hero.
+    pub hero: HeroId,
+    /// Its details without the artifact.
+    pub details: HeroDetails,
+    /// Its facts without it, as the other player has them of it (GAM-TEM-003).
+    pub facts: Option<HeroFacts>,
+}
+
+/// The hero of `player`'s open trade (GAM-TEM-005) as if the artifact at `place` were off it, for
+/// the trade's other player: the original takes a picked-up artifact off the hero at once and sends
+/// the hero's record so after the press (`swap_worn_click` 0x5AF590, `swap_backpack_click` 0x5AF990;
+/// `swap_network_sync` 0x5AFBF0). None without a trade, while the other player acts and for a place
+/// that holds nothing. A read: the game keeps the artifact where it is.
+// rule: GAM-TEM-005
+#[must_use]
+pub fn trade_held(
+    state: &GameState,
+    rules: &GameRuleset,
+    player: PlayerId,
+    place: ArtifactPlace,
+) -> Option<TradeHeld> {
+    let trade = state.trade(player).filter(|trade| trade.acts() == player)?;
+    let hero = trade.own(player);
+    let copy = state.artifact_off(rules, hero, place)?;
+    copy.hero(hero).map(|details| TradeHeld {
+        hero,
+        details: details.clone(),
+        facts: hero_facts_of(&copy, rules, hero),
+    })
+}

@@ -345,6 +345,7 @@ fn gone(shared: &Mutex<Shared>, n: u64) {
         session.disconnected(ConnId(n));
         let mut told = Vec::new();
         session.tell_presence(&mut told);
+        session.tell_held(&mut told);
         routed(&shared, told);
     }
     setups::gone(&mut shared, n);
@@ -470,6 +471,7 @@ fn play(
     if let Some(session) = shared.games.get_mut(&game) {
         session.handle(ConnId(n), message, &mut sent);
         session.tell_presence(&mut sent);
+        session.tell_held(&mut sent);
         let entries = session.drain_entries();
         if let Some((_, _, journal)) = shared.played.get_mut(&game) {
             journal.extend(entries);
@@ -1432,6 +1434,7 @@ impl Loopback {
             session.elapse(now, &mut sent);
             session.route(sent, &mut out);
             session.tell_presence(&mut out);
+            session.tell_held(&mut out);
             let entries: Vec<_> = session.drain_entries().collect();
             if let Some((_, _, journal)) = shared.played.get_mut(&game) {
                 journal.extend(entries);

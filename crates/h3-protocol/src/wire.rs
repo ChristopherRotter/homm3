@@ -1772,6 +1772,19 @@ pub enum ClientMessage {
         /// The line.
         text: String,
     },
+    /// The artifact on the seat's cursor in its open trade (E24 M6 T9, v163; GAM-TEM-005, design-m6
+    /// §6.61): the place of its trade's hero it was picked up at, none once nothing is held. The
+    /// trade's other player alone is told it (`TradeHeld`), as the original sends the hero without it
+    /// after the press (`swap_network_sync` 0x5AFBF0). No command: it takes no number, moves
+    /// nothing, changes no state, is not journaled and enters no record. Heeded only of the player
+    /// who acts in an open trade and for a place that holds an artifact, else nothing is held; the
+    /// seat's next `GameCommand` ends it (said again if it is still held), as the loss of its
+    /// connection does.
+    /// `GameRejected { NotSeated }` numbered 0 from a connection without a seat.
+    TradeHeld {
+        /// The place; none: nothing is held.
+        place: Option<game::ArtifactPlace>,
+    },
     /// Auto Combat's request for the seat's battle turn (E24 M8 T6c, v148; design-m8 §8.39,
     /// MCL-Q98 (b) refined: one action at a time): the server's computer decides the seat's side,
     /// a human's, as the original's computer as of a human's side (`h3_battle_ai::Decision::human`,
@@ -2706,6 +2719,16 @@ pub enum ServerMessage {
         whisper: bool,
         /// The line.
         text: String,
+    },
+    /// What the acting player of the receiver's open trade holds on its cursor (E24 M6 T9, v163; its
+    /// `TradeHeld`; GAM-TEM-005): its hero as if the artifact were off it, none once nothing is held.
+    /// Unnumbered and unrecorded, as `Said`; to the trade's other player alone, whenever it changes, a
+    /// drop's after the drop's own messages, and to a joiner after its `GameJoined`. The game holds
+    /// the artifact where it was: nothing but that it is held is new to the receiver, who sees the
+    /// hero whole.
+    TradeHeld {
+        /// The hero without it.
+        held: Option<Box<game::TradeHeld>>,
     },
     /// Another player's seat lost its connection in the running game (E24 M8 T8b, v157;
     /// design-m8 §8.50, MCL-Q150 (a)), however it went: unnumbered and unrecorded, as `Said`. To

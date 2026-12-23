@@ -297,6 +297,8 @@ impl Setup {
             | ClientMessage::FetchMap { seq }
             | ClientMessage::GameAuto { seq, .. }
             | ClientMessage::GameAutoAnswer { seq, .. } => out.push(game_unseated(conn, seq)),
+            // No trade before the game (E24 M6 T9).
+            ClientMessage::TradeHeld { .. } => out.push(game_unseated(conn, 0)),
             ClientMessage::Command { seq, .. }
             | ClientMessage::Query { seq, .. }
             | ClientMessage::FetchReplay { seq }
