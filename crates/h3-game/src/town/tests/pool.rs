@@ -170,6 +170,17 @@ fn a_random_choice_is_drawn_from_its_factions() {
     assert_eq!((a.adventure(), a.heroes()), (b.adventure(), b.heroes()));
     assert!(a.pool().taverns().iter().all(|t| t.faction.is_some()));
     assert!(b.pool().taverns().iter().all(|t| t.faction.is_none()));
+    // E24 M6 T9 (`MCL-STUB-147`): each player is told its own drawn faction, never another's; a
+    // player without a choice and a viewer that is no player none.
+    let told = |state: &GameState, viewer| {
+        let seen = crate::observe(state, &rules, crate::Viewer::Player(viewer));
+        seen.players.iter().map(|p| p.faction).collect::<Vec<_>>()
+    };
+    let own = |player| a.pool().tavern(player).unwrap().faction;
+    assert_eq!(told(&a, RED), [own(RED), None]);
+    assert_eq!(told(&a, BLUE), [None, own(BLUE)]);
+    assert_eq!(told(&a, PlayerId::new(5)), [None, None]);
+    assert_eq!(told(&b, RED), [None, None]);
 }
 
 // covers: TWN-SET-008, TWN-SET-007

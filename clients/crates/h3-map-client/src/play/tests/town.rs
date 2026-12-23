@@ -26,8 +26,8 @@ use h3_map_view::town::Table;
 use h3_map_view::town::panel::TownLayout;
 use h3_protocol::wire::game::{
     Answer, ArmyStack, BookSpell, Decision, GameCommand, GameEvent, GameManifest, GameObservation,
-    HeroFacts, Moves, Pos as WirePos, Rumour, ThievesGuild, TownCommand, TownHeroChange, TownOffer,
-    TownScreen,
+    HeroFacts, MovedArtifact, Moves, Pos as WirePos, Rumour, ThievesGuild, TownCommand,
+    TownHeroChange, TownOffer, TownScreen,
 };
 use h3_render::Bugs;
 use h3_sdl::{Event, Key};
@@ -317,11 +317,15 @@ impl Session for Late<'_, '_> {
         self.inner.town_screen(town)
     }
 
-    fn book(&mut self, hero: u16) -> Result<Option<Option<Vec<BookSpell>>>, String> {
+    fn book(
+        &mut self,
+        hero: u16,
+        moved: &[MovedArtifact],
+    ) -> Result<Option<Option<Vec<BookSpell>>>, String> {
         if late(&self.plan.queries) {
             return Ok(None);
         }
-        self.inner.book(hero)
+        self.inner.book(hero, moved)
     }
 
     fn rumour(&mut self) -> Result<Option<Option<Rumour>>, String> {
@@ -500,7 +504,7 @@ impl Drawn<'_> {
             waiting: false,
             keys: self.keys,
             videos: &[],
-            build_ms: 0,
+            build: None,
         }
     }
 }
@@ -1498,7 +1502,8 @@ fn a_hire_without_room_shows_its_box_over_the_dialog_kept_open() {
     // E24 M7 T8b (R4; `recruit_dialog_proc`'s purchase, `army_can_take` false): Ashford's garrison
     // full of seven other creatures, its Guardhouse's hire: Max and Recruit refused by the engine
     // (`HireReject::NoRoom`): the no-room box (GENRLTXT 18, a town's) over the dialog, which stays
-    // open; the box's OK by Enter, the dialog still open, nothing bought.
+    // open; the box's OK by Enter, the dialog still open, nothing bought. Under the box the shared
+    // deadline stands (design-m7 §7.105), its overdue step at the OK.
     with_town(FULL_GARRISON, "full-garrison", |drawn, viewed| {
         open_first(drawn, viewed);
         let (chain, kit, halls) = drawn.opened(viewed, &[]);
@@ -1514,7 +1519,9 @@ fn a_hire_without_room_shows_its_box_over_the_dialog_kept_open() {
         assert_eq!(town.screen().window(), hire);
         click(&mut town, 1_700, (309, 345));
         click(&mut town, 1_800, (387, 345));
-        town.tick(1_900);
+        let held = town.screen().deadline();
+        town.tick(1_990);
+        assert_eq!(town.screen().deadline(), held);
         let lines = town.report();
         assert!(told(&lines, "refused: Hire { error: NoRoom"), "{lines:?}");
         assert!(
@@ -1525,6 +1532,7 @@ fn a_hire_without_room_shows_its_box_over_the_dialog_kept_open() {
         assert!(!told(&lines, "the hire closed"), "{lines:?}");
         assert_eq!(town.screen().window(), hire);
         key(&mut town, 2_000, Key::Return);
+        assert!(held < 2_000 && town.screen().deadline() >= 2_100);
         town.tick(2_100);
         let lines = town.report();
         assert!(!told(&lines, "the hire closed"), "{lines:?}");

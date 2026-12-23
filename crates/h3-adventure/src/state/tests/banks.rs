@@ -257,7 +257,7 @@ fn looted(rules: &Rules, k: &str) -> AdventureEvent {
 
 /// What `player` knows of the bank of type `k` at [`AT`]: that it was visited, nothing more.
 fn known(rules: &Rules, s: &AdventureState, player: PlayerId) -> Vec<KnownObject> {
-    s.observe(&rules.0, &rules.1, player).known
+    s.observe(&rules.0, &rules.1, &[], player).known
 }
 
 /// The battle of red's hero against these guards at [`AT`], on the tile's grass.
@@ -675,7 +675,7 @@ fn a_bank_without_its_draw_is_looted_and_gives_nothing() {
 
 /// `player`'s view of the bank at [`AT`]: its mark and its guards.
 fn view(rules: &Rules, s: &AdventureState, player: PlayerId) -> (bool, Option<GuardsView>) {
-    let seen = s.observe(&rules.0, &rules.1, player).objects;
+    let seen = s.observe(&rules.0, &rules.1, &[], player).objects;
     let bank = seen.into_iter().find(|o| o.anchor == AT).unwrap();
     (bank.visited, bank.guards)
 }

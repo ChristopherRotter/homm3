@@ -10,7 +10,7 @@
 use alloc::vec::Vec;
 
 use h3_map::model::Pos;
-use h3_protocol::wire::game::{SightKind, WorldSight, WorldView};
+use h3_protocol::wire::game::{Pos as WirePos, SightKind, WorldSight, WorldView};
 use h3_render::Bugs;
 
 use super::WorldLayout;
@@ -35,8 +35,6 @@ pub struct Sight {
     pub frame: u32,
     /// Its owner's colour, none for none.
     pub owner: Option<u8>,
-    /// The minimap shows it too: a mine, a hero, a town.
-    pub mapped: bool,
 }
 
 /// What the engine told of a cast's view of the world.
@@ -44,6 +42,8 @@ pub struct Sight {
 pub struct Told {
     /// The symbols ([`sights`]).
     pub sights: Vec<Sight>,
+    /// The minimap's tiles and their owners ([`marks`]).
+    pub marks: Vec<(Pos, Option<u8>)>,
     /// Expert View Earth's ground.
     pub ground: Option<Ground>,
 }
@@ -69,28 +69,42 @@ pub struct Ground {
 pub fn sights(view: &WorldView, layout: &WorldLayout) -> Vec<Sight> {
     let sight = |sight: &WorldSight| {
         let of = |first: u32, resource: u16| first.saturating_add(u32::from(resource));
-        let (frame, mapped) = match sight.kind {
-            SightKind::Pile { resource } => (of(layout.piles.frame, resource), false),
-            SightKind::Mine { resource } => (of(layout.mines.frame, resource), true),
-            SightKind::AbandonedMine => (layout.mines.frame.saturating_add(ABANDONED), true),
-            SightKind::Artifact => (layout.artifacts.frame, false),
-            SightKind::Hero => (layout.heroes.frame, true),
-            SightKind::Town => (layout.towns.frame, true),
+        let frame = match sight.kind {
+            SightKind::Pile { resource } => of(layout.piles.frame, resource),
+            SightKind::Mine { resource } => of(layout.mines.frame, resource),
+            SightKind::AbandonedMine => layout.mines.frame.saturating_add(ABANDONED),
+            SightKind::Artifact => layout.artifacts.frame,
+            SightKind::Hero => layout.heroes.frame,
+            SightKind::Town => layout.towns.frame,
         };
         Some(Sight {
-            at: Pos {
-                x: u8::try_from(sight.pos.x).ok()?,
-                y: u8::try_from(sight.pos.y).ok()?,
-                z: sight.pos.level,
-            },
+            at: tile(sight.pos)?,
             frame,
             owner: sight.owner,
-            mapped,
         })
     };
     let mut sights: Vec<Sight> = view.sights.iter().filter_map(sight).collect();
     sights.sort_by_key(|s| key(s.at));
     sights
+}
+
+/// The tiles `view`'s minimap colours past the explored ones, each with its owner: every tile of a
+/// shown mine or town, a shown hero's (a tile off the bytes of a map left out).
+#[must_use]
+pub fn marks(view: &WorldView) -> Vec<(Pos, Option<u8>)> {
+    let marks = view.marks.iter();
+    marks
+        .filter_map(|mark| Some((tile(mark.pos)?, mark.owner)))
+        .collect()
+}
+
+/// A tile of the wire, none off the bytes of a map.
+fn tile(pos: WirePos) -> Option<Pos> {
+    Some(Pos {
+        x: u8::try_from(pos.x).ok()?,
+        y: u8::try_from(pos.y).ok()?,
+        z: pos.level,
+    })
 }
 
 /// The art of the ground `view` shows on a map of `size` and `levels`, for its shapes to be

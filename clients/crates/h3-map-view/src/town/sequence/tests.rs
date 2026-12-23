@@ -2312,6 +2312,18 @@ fn an_empty_portal_of_summoning_shows_its_box_a_summoning_one_its_hire() {
     screen.creature_ran(420);
     assert_eq!(screen.deadline(), 520);
     assert_eq!(screen.lines.last().unwrap().2, "520");
+    // A window of its own loop over the hire (design-m7 §7.105): nothing due, the deadline standing;
+    // the overdue tick as it goes, once.
+    screen.hire_covered(430, true);
+    assert_eq!(screen.next_due(), None);
+    screen.play(&[], 700).unwrap();
+    screen.hire_covered(700, true);
+    assert_eq!(screen.deadline(), 520);
+    screen.hire_covered(700, false);
+    assert_eq!((screen.deadline(), screen.next_due()), (800, Some(800)));
+    screen.hire_covered(750, false);
+    screen.play(&[], 800).unwrap();
+    assert_eq!(screen.deadline(), 900);
     // An empty one with the art: its box still, no hire.
     let mut screen = portal(None, Some(kit), art);
     assert_eq!(screen.ask(Input::Click(piece(0))), None);

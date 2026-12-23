@@ -390,6 +390,10 @@ pub struct Source<'a> {
     /// What the engine told of the tiles the viewer has not explored (play's); none: the art and
     /// the live part hold the whole map.
     pub told: Option<&'a Told>,
+    /// Whether an explored tile shows the object beneath a hero too, its symbol under the hero's
+    /// (the game's profile without `ADV-QUIRK-88`, as the engine tells an unexplored one: MCL-Q249
+    /// (b)); else the hero stands for its tile, as the original (D-99).
+    pub beneath: bool,
     /// The original's drawing bugs fixed or reproduced (the objects', as the view's).
     pub bugs: Bugs,
 }
@@ -465,7 +469,11 @@ impl Source<'_> {
             }
             let whole = self.told.is_none();
             if explored || whole {
-                symbols.extend(self.symbol(&own, [x, y], |shown| explored || shown, reveals));
+                let shown = |shown| explored || shown;
+                let beneath = self.beneath.then(|| own.beneath(x, y)).flatten();
+                for on in beneath.into_iter().chain(own.on(x, y)) {
+                    symbols.extend(self.symbol(on, [x, y], shown, reveals));
+                }
             }
             if let (false, Some(told)) = (explored, self.told) {
                 let sights = told.sights_at(x, y, z).iter();
@@ -543,18 +551,19 @@ impl Source<'_> {
         )
     }
 
-    /// The symbol of a tile of the map (`view_world_symbol` 0x5F80E0): an entrance's by the class
-    /// the tile records, a hero's on its own, none for the kinds `shown` refuses (given whether
-    /// the cast reveals it), a hero or a boat hiding the object beneath (D-99).
+    /// The symbol of what `on` a tile of the map stands for it (`view_world_symbol` 0x5F80E0): an
+    /// entrance's by the class the tile records, a hero's on its own, none for the kinds `shown`
+    /// refuses (given whether the cast reveals it), a hero or a boat hiding the object beneath
+    /// (D-99; [`Source::beneath`]).
     fn symbol(
         &self,
-        tiles: &Tiles<'_>,
+        on: On,
         [x, y]: [i32; 2],
         shown: impl Fn(bool) -> bool,
         reveals: Reveals,
     ) -> Option<([i32; 2], u32, Option<u8>)> {
         let world = &self.layout.world;
-        let (frame, owner, revealed) = match tiles.on(x, y)? {
+        let (frame, owner, revealed) = match on {
             On::Boat => return None,
             On::Hero(owner) => (world.heroes.frame, Some(owner), reveals.heroes),
             On::Object(record, _) if !record.entrance => return None,
@@ -608,14 +617,13 @@ impl Source<'_> {
     /// The minimap's draws from the tiles `shown`, with what the engine told of the others.
     fn mapped(&self, mut shown: minimap::Tiles, part: &Part, zoom: &Zoom) -> Vec<Draw> {
         let z = part.corner.z;
-        // stub: MCL-STUB-120 (a revealed mine's and town's entrance alone on play's minimap)
         if let Some(told) = self.told {
             let side = shown.look.side;
-            for sight in told.sights.iter().filter(|s| s.at.z == z && s.mapped) {
-                let at = usize::from(sight.at.y)
+            for (tile, owner) in told.marks.iter().filter(|(tile, _)| tile.z == z) {
+                let at = usize::from(tile.y)
                     .saturating_mul(side)
-                    .saturating_add(usize::from(sight.at.x));
-                let colour = Colour::Owner(self.tables.map.owners.colour(sight.owner));
+                    .saturating_add(usize::from(tile.x));
+                let colour = Colour::Owner(self.tables.map.owners.colour(*owner));
                 shown.heroes.push((at, colour));
             }
         }

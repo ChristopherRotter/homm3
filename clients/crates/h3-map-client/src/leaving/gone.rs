@@ -130,6 +130,7 @@ pub(crate) fn told(
                     at: (x, y),
                 } => open.press([x, y]),
                 Event::Click { down: false, .. } => open.release(),
+                Event::KeyUp(Key::RightButton) if open.holds_mouse() => open.release(),
                 Event::Key(key @ (Key::Return | Key::Escape)) => open.key(BoxKey::Ok, key.name()),
                 Event::KeyUp(key) => open.key_up(key.name()),
                 _ => Outcome::Nothing,

@@ -13,7 +13,7 @@ use h3_adventure::Reach;
 use h3_content::SpellId;
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_game::{Actor, GameRuleset, GameState};
-use h3_heroes::ArtifactPlace;
+use h3_heroes::{ArtifactPlace, Position};
 
 use super::command::{army_to_wire, artifact_place, place_to_engine};
 use super::{
@@ -24,7 +24,7 @@ use crate::wire::game::{
     ArtifactAt, BookSpell, FactsTold, GameAnswer, GameQuery, GlanceAnswer, Held, HeldLift,
     HeldRefusal, LeaderStatistic, Merchants, MonsterGlance, Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE,
     PUZZLE_TERRAIN, Pos, Puzzle, PuzzlePictures, Route, Rumour, SpellTargets, TownOffer,
-    TownScreen, UpgradeOffer,
+    TownScreen, TradeHeld, UpgradeOffer,
 };
 use crate::wire::{Query, WireU64};
 
@@ -88,12 +88,19 @@ pub fn answer(
             puzzle: h3_game::puzzle(state, rules, player).map(|view| puzzle(&view)),
         },
         // rule: GAM-SPL-002
-        GameQuery::Book { hero } => GameAnswer::Book {
-            hero,
-            spells: state
-                .book_spells(rules, player, HeroId::new(hero))
-                .map(|spells| spells.iter().map(book_spell).collect()),
-        },
+        GameQuery::Book { hero, moved } => {
+            let moved: Vec<_> = (moved.iter())
+                .map(|m| {
+                    let to = m.to.map(|at| Position(usize::from(at)));
+                    (place_to_engine(m.from), to)
+                })
+                .collect();
+            GameAnswer::Book {
+                hero,
+                spells: h3_game::book_with(state, rules, player, HeroId::new(hero), &moved)
+                    .map(|spells| spells.iter().map(book_spell).collect()),
+            }
+        }
         // rule: TWN-VEW-008
         GameQuery::TownScreen { town } => GameAnswer::TownScreen {
             town,
@@ -172,6 +179,17 @@ pub fn held(view: &h3_game::HeldArtifact) -> Held {
             h3_game::HeldRefusal::Large => HeldRefusal::Large,
         }),
         back: artifact_place(view.back),
+    }
+}
+
+/// A trade's hero without the artifact on its player's cursor on the wire ([`TradeHeld`], v166; E24
+/// M6 T9): the engine's.
+#[must_use]
+pub fn trade_held(view: &h3_game::TradeHeld) -> TradeHeld {
+    TradeHeld {
+        hero: view.hero.raw(),
+        details: hero_details(&view.details),
+        facts: view.facts.as_ref().map(hero_facts),
     }
 }
 
@@ -274,12 +292,13 @@ pub fn book_spell(spell: &h3_game::BookSpell) -> BookSpell {
 }
 
 /// The tavern's rumour on the wire ([`Rumour`], v149; E24 M6 T6c1a): the engine's, a player by
-/// its id, a region by its place in the names' order, a terrain by its handle.
+/// its id, a region by its place in the names' order, a terrain by its handle; a map's own without
+/// its text, which the session tells (`session::game::texts`).
 #[must_use]
 pub fn rumour(rumour: h3_game::Rumour) -> Rumour {
     match rumour {
         h3_game::Rumour::Text { row } => Rumour::Text { row },
-        h3_game::Rumour::Map { index } => Rumour::Map { index },
+        h3_game::Rumour::Map { index } => Rumour::Map { index, text: None },
         h3_game::Rumour::Leader { statistic, player } => Rumour::Leader {
             statistic: match statistic {
                 h3_game::LeaderStatistic::Obelisks => LeaderStatistic::Obelisks,

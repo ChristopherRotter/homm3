@@ -148,6 +148,7 @@ fn moved(events: &[GameEvent]) -> Vec<(HeroId, u32, u32)> {
                     hero,
                     movement,
                     max_movement,
+                    ..
                 } => Some((hero, movement, max_movement)),
                 _ => None,
             },

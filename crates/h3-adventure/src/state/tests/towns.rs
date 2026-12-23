@@ -379,7 +379,7 @@ fn a_town_fixes_its_spot_when_the_game_is_built() {
     assert_eq!(spots(&built(water, vec![blocker, visited]))[0], None);
     // Every town gets one, owned or neutral; the owner's view keeps it out of the town's object
     // (the Shipyard's boat tile, ADV-OWN-003, stays the Shipyard's).
-    let seen = state.observe(&rules.0, &rules.1, RED);
+    let seen = state.observe(&rules.0, &rules.1, &[], RED);
     let town = seen.objects.iter().find(|o| o.town == Some(TownId::new(0)));
     assert_eq!(
         town.map(|o| (o.owner, o.boat_tile)),

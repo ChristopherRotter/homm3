@@ -40,7 +40,7 @@ design §6.1.
 
 **Done** 2026-12-04 in two parts (the log's "M6 T1b1, part one" and "part two": the engine's facts
 at protocol v108, PR #1416; eight recordings over the original's hero screen exact,
-`h3map.py creature`, MCL-Q200). The Upgrade's seam told in `sub2/QUEUE.md`'s inbox.
+`h3map.py creature`, MCL-Q200). The Upgrade's seam told in `../QUEUE-ARCHIVE.md`'s inbox.
 
 ##### E24 M6 T1b2 — the split dialog
 
@@ -727,7 +727,7 @@ From T6's entry (E24 M6 T6, the other visit windows).
   inbox's 2026-12-10 entry); **T6d** the market (its five screens; cut again at its start);
   **T6e** the Hill Fort; **T6f** the Altar of Sacrifice with its level-ups (cut again at its
   start). Each piece read, drawn in `h3-ui` where the town shares it, recorded exact and put in
-  play by one worker agent; each shared one's entry told in `sub2/QUEUE.md`'s inbox as it merges.
+  play by one worker agent; each shared one's entry told in `../QUEUE-ARCHIVE.md`'s inbox as it merges.
   **T6a and T6b taken together** by the user for the session of 2026-12-16 (one branch,
   `map-client/e24-m6-t6ab`, two parts: the Shipyard first).
 - **T6c** (the map Tavern) and **T6d** (the market): their cuts and pieces in full in
@@ -744,7 +744,7 @@ From T6's entry (E24 M6 T6, the other visit windows).
     pickup, a reward: `MCL-STUB-111`) and the right presses over the army dialog's creature dialog
     (`MCL-STUB-101`).
 - **Acceptance:** each in play in place of its notice (`MCL-STUB-7` lifted when none is left of
-  M6's); their recordings exact; each shared one's entry told in `sub2/QUEUE.md`'s inbox.
+  M6's); their recordings exact; each shared one's entry told in `../QUEUE-ARCHIVE.md`'s inbox.
 - **Depends on:** T1, T2 (done). **Status:** **T6a and T6b done** 2026-12-16 (design §6.31,
   §6.32; the log's "M6 T6a", "M6 T6b"; MCL-Q221 answered (a) and built); **T6c1 done**
   2026-12-17 (design §6.33, §6.34); **T6c2 done** 2026-12-17 (T6c2a, T6c2b; design §6.35,
@@ -782,3 +782,22 @@ From T6's entry (E24 M6 T6, the other visit windows).
   (`with_drawn` as the base, `with_game` on it), `town_play.rs`'s `tick` (yours, with its tavern pass
   and fm2's `list_moved` check kept), `h3-map-view`'s `timeline/tests.rs` and `docs/stubs.toml`.
   *(Closed by M6's closure, T8, 2026-12-22.)*
+
+### The profiles' next pass — MCL-Q249 (b)
+
+- **Scope:** under `strict-fixed` (without `ADV-QUIRK-88`) the view of the world shows an explored
+  tile's object and the hero over it both, as it does an unexplored one's: the window is given the
+  game's profile (`GameManifest::profile`'s quirks) and play's own sights keep the object's symbol
+  under the hero's. Where: `h3_map_view::world` (`world::told` and the sights of the viewer's own
+  view), `crate::world_play` (`Hosted::open`); design-m6 §6.47.
+- **Acceptance:** tested in both profiles; `faithful` unchanged (`h3map.py world --drawn` the same).
+- **Depends on:** T6g. **Status:** done 2026-12-23 at T9 (`map-client/e24-m6-t9-rest2`).
+
+### E24 M6 T9, the second pull request — the facts, the chat
+
+- **Scope:** what T9 left to an engine or wire change the user agreed to (2026-12-22), and the exchange screen's
+  chat, joined with what else of the review list was open (`map-client/e24-m6-t9-second`, protocol v166): all
+  built but `MCL-STUB-142`, which waits for MCL-Q264 (`map-client/e24-m6-t9-swap`) and leaves this pull request.
+  T9's five joined parts: done 2026-12-23 (the log's "M6 T9" entries).
+- **Acceptance:** each as the original's, its stub gone; `h3map.py drawn` unchanged but where it says so.
+- **Depends on:** `map-client/e24-m6-t9`. **Status:** done 2026-12-23 (the gates in the log).

@@ -32,7 +32,8 @@
 //! handed over by the session at its deadline (the hosting's grace, a restored game's too), the
 //! stretch journaled (`Absent`, `Back`), so a restart keeps it. A game the last human's leaving
 //! ends is finished as any other. After each of its steps the session tells the held seats which
-//! others are away and which came back, and a new host (E24 M8 T8b, `tell_presence`).
+//! others are away and which came back, and a new host (E24 M8 T8b, `tell_presence`), and a trade's
+//! other player what the acting one holds on its cursor (E24 M6 T9, `tell_held`).
 //!
 //! The unowned battle sides (E16 M5 T10): the server's computer plays them, the original's battle
 //! AI (`h3_battle_ai`, ADR-0027), fair by default (`choose_fair`: it reads only what its side may
@@ -420,6 +421,7 @@ pub(crate) fn map_texts(texts: h3_map::Texts) -> MapTexts {
         objects,
         timed: all(texts.timed),
         towns: texts.towns.into_iter().map(all).collect(),
+        rumours: all(texts.rumours),
     }
 }
 
@@ -1170,6 +1172,8 @@ impl Prepared {
             }
             // What the seats' connections were not told of each other's yet (E24 M8 T8b).
             session.tell_presence(&mut out);
+            // What a trade's acting player holds on its cursor (E24 M6 T9).
+            session.tell_held(&mut out);
             // The seats it stayed for came, or its time is over.
             stays = stays.filter(|until| session.awaited() && Instant::now() < *until);
             // Paused before its players hear it (E22, as a battle): its journal is the game now, a

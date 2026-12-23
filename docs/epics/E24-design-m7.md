@@ -1,6 +1,6 @@
 # E24 design notes, M7
 
-Working detail of E24 M7 (the town screen; the sub-lane `map-client-sub2`): its code readings, formats
+Working detail of E24 M7 (the town screen, closed 2026-12-23; the sub-lane `map-client-sub2`): its code readings, formats
 and layouts, as section 7 of E24's design notes. The conventions of
 [`E24-design.md`](E24-design.md) hold (its addresses, the manager, each reading compared with
 VCMI 1.7.5 and confirmed by captures); decisions live in the epic file
@@ -73,7 +73,8 @@ the panel's drawing (T1a2), the network branches, the build's appearance on the 
     counter's frame over it unless it is 10, the counter stepping to 19 and back to 10; without
     the guild frame 0 and the counter's over it, 0 to 9. The counter starts at 0 in both cases,
     so with the guild the first nine steps draw frames 0 to 9 (the guildless vortex's) over frame
-    10 before the loop settles on 10 to 19: **MCL-Q301** (VCMI 1.7.5 starts it at 10).
+    10 before the loop settles on 10 to 19: **MCL-Q301** (VCMI 1.7.5 starts it at 10), answered
+    (b): the client's profile starts it at 10 (§7.105).
 - **The outline** of the hovered building (§7.3) is drawn right after its piece at each step, so
   pieces later in the order draw over it, and it appears or goes at the next step (up to 150 ms
   after the mouse's move): the hover draws nothing itself. Only while the option Town Outlines
@@ -3321,7 +3322,7 @@ protocol change.
 
 ### 7.57 A whole hot-seat game through the town screen, headless by a script (M7 T7a, 2026-12-15)
 
-T7 cut by the user at its start as M5's T7 (`docs/lanes/map-client/sub2/QUEUE.md`): T7a the game
+T7 cut by the user at its start as M5's T7 (`docs/lanes/map-client/QUEUE-ARCHIVE.md`): T7a the game
 headless by `h3_map_client::script` (M5 T7a's, design §5.38), T7b the same game in play's window
 by hand; the build's visit (`MCL-STUB-205`, §7.55) its own task after T7b. No library code: a
 situation, a script and a test.
@@ -3604,8 +3605,8 @@ section); the fixes by one agent at a time on `map-client/e24-m7-t8b`.
   level-up over the town screen `nwherolv` before its dialog (0x4DAA2B). The spell book's purchase
   plays only its box's press (the original's). *Provisional:* the samples at the effects' volume
   (no volume in `Cue::Effect`; the original's press at 64): the press's own since T9, §7.102. Built at T9 (§7.89 to §7.91): the press
-  sample at the re-entry of a town screen's held button, the show's wait for `buildtwn`'s end, the
-  Transformer's sound cut at its close.
+  sample at the re-entry of a town screen's held button, the show's wait for `buildtwn`'s end (with M6's T9: the
+  window's focus and the player's switch end or drop it, design-m6 §6.62), the Transformer's sound cut at its close.
 - **The music at the close** (the user: a cut, silence, the town's track again, then the map's):
   the original asks for no music at the town screen's close (`town_screen_done`); the town's track
   plays on until `hero_select` of a hero on another terrain (0x418117), a click's walk's end
@@ -3869,7 +3870,8 @@ window over it) over the town screen. Read: `town_screen_proc`'s building 5 case
   again and shown: the resource bar's price at once), `screen_save_rect` of the lower bar (241,
   483, 494 × 64), the visitor's bar made again, `buildtwn.82M` (0x5D83D1), the dialog drawn unseen,
   both bars drawn, `screen_dissolve` of the bar's rectangle with −1 (eight steps of 33 ms),
-  `wait_for_sample` (none in the captures: their effects are silent), `town_visit_buildings` for
+  `wait_for_sample` (none in the captures: their effects are silent; in play since M6 T9, design-m6
+  §6.62), `town_visit_buildings` for
   the hired hero (its visit's boxes), then the case's refresh and 0x5D4217 as Cancel's.
 - **The Thieves' Guild** over the dialog as on the map (design-m6 §6.36): the viewer's tavern count.
 - **Another player's turn** (design-m8 §8.25's row, read again): no rumour (0x5D7F7F); Recruit
@@ -4588,8 +4590,9 @@ town screen's buttons, boxes, portraits and shows (the queue's items 2 to 6 and 
 
 - **Read:** `wait_for_sample` 0x59A4C0 with -1: until Miles says the sample is done, at most 4 000 ms
   of the game clock from its call, then the sample ended; at once without a handle, with the sound
-  off (0x699290) or without a driver (+0x3C). A volume setting of 0 starts the sample silent
-  (0x59A372) and waits all the same. Its callers here: `town_screen_show_build` after the flash
+  off (0x699290) or without a driver (+0x3C). With a volume setting of 0 no sample is started at all
+  (`play_sample` returns no handle at 0x59A24B; read again at the merge with M6's T9: the silent start at
+  0x59A372 is past that test), so nothing is waited for. Its callers here: `town_screen_show_build` after the flash
   (0x5D6E6A; the ship's show is the same function), `town_tavern_click` after the dissolve
   (0x5D843C), before the hired hero's visit. The flash's own end draws first (0x5D6A00 to 0x5D6A70:
   the outline's colour back, the building still hovered), so that is what stands during the wait;
@@ -4597,9 +4600,10 @@ town screen's buttons, boxes, portraits and shows (the queue's items 2 to 6 and 
 - **Read:** the Transformer's conversions each keep their WAV (+0x15C's vector); its destructor
   (`transformer_dialog_destroy` 0x565F60) stops each (`stop_sample` 0x599E80, 0x565FB7). Their
   category 0 has one handle, so a conversion's sound also ends the one before.
-- **Built:** `Screen::sample_lasts` (play: the decoded WAV's length, `Library::lasts`; 0 without
-  sound, as the recordings run), the show's end at its sample's end (`Show::steps`, `waited`,
-  `show_ended`; the hire's too). `buildtwn` lasts 2.4 s, so a build's show ends about 1.2 s later
+- **Built** (here and by M6's T9 at once, one since the merge: design-m6 §6.62): `Screen::sample_heard` (play: the
+  decoded WAV's length where it is heard, `window::waited`; none without sound, as the recordings run), the show's end
+  at its sample's end (`Show::steps`, `Screen::show_end`, `sample_waits`, `show_ended`; the hire's too), at the
+  focus's loss before it. `buildtwn` lasts 2.4 s, so a build's show ends about 1.2 s later
   than before, its input queued meanwhile (§7.89). `Screen::ended`, `Dialog::ended`,
   `Cue::EffectEnd`: the conversions' sound cut at the next Convert, at the dialog's end and at the
   screen's.
@@ -4663,7 +4667,7 @@ garrison hero alone:** found by the first recording, then read.
   0x4DE162, 0x4E2107), the view-only global 0x6AA9D8 being 0 on the town screen: it shows of an
   ally's hero all it shows of an own one, with the screen player's own kingdom list and **no frame on
   its rows** (the hero's place −1: `hero_screen_list_slot` 0x4E1695 shows item 138 at that place
-  alone), and lets the current player **change** him: **MCL-Q330**.
+  alone), and lets the current player **change** him: **MCL-Q330**, answered (a): not here (§7.105).
 - **Corrected with it:** the list's frame of one's **own** garrison hero, gone in by play and so out of
   the list, hidden too (§7.52's `hero-screen` had it at the first row: that hero is the harness's
   write, still listed there); `garrison-hero-screen` (`castle-pair`) records it. `hero::Screen::place`
@@ -4713,8 +4717,9 @@ garrison hero alone:** found by the first recording, then read.
   as the answer to `GameQuery::Book`; never the levels last offered nor the base primary skills.
   Nothing of a hero of another team, and nothing once the hero or the asking player's right to the
   screen is gone. No event follows it, and no command changes it (`AllyHero`, `NotYourHero`)."*
-- **Left:** `MCL-STUB-221` (the changes the original's screen takes, MCL-Q330); `MCL-STUB-220` (the
-  Quest Log of an ally's garrison hero: the ally's quests, MCL-Q331, with `MCL-STUB-103`).
+- **Left:** `MCL-STUB-220` (the Quest Log of an ally's garrison hero: the ally's quests, MCL-Q331 (b),
+  with `MCL-STUB-103`). The changes the original's screen takes are none of it: MCL-Q330 (a),
+  `MCL-QUIRK-200` (`MCL-STUB-221` lifted, §7.105).
 - **Sounds:** the hero screen's and the held boxes' own (`h3-ui`'s press sample; §7.52); nothing more.
 
 ### 7.94 The guild's spell book offered to an ally's hero (M7 T9, item 10, 2026-12-22)
@@ -4781,13 +4786,13 @@ another human's too, in the viewer's turn.
 
 ### 7.97 What M7 had never compared (M7 T9, 2026-12-22)
 
-The audit's table (d) for M7 (`docs/lanes/map-client/sub2/QUEUE.md`, T9): each settled in the
+The audit's table (d) for M7 (`docs/lanes/map-client/QUEUE-ARCHIVE.md`, T9): each settled in the
 executable, or recorded where a reading leaves a doubt (§7.100), then ours made the same.
 
 - **A new game with no hero** (7-3): `player_record_reset` 0x4B9E34 leaves the selected town 0, an
   index of the **game's** towns; the start selects a hero alone (0x40778C), so with none that town is
   the selection. Ours the player's own first: the same where the first town is its own; another
-  owner's is a slip that shows an enemy's town: **MCL-Q334**.
+  owner's is a slip that shows an enemy's town: **MCL-Q334**, answered (a): as built (`MCL-QUIRK-201`).
 - **The town's luck and buildings on the bars' dialogs** (7-19, `h3_map_view::creature`):
   `stack_base_luck` 0x44B2EB returns 0 for a hero with the Hourglass of the Evil Hour **before** the
   hero's and the town's luck; ours added the Fountain of Fortune's +2: 0 now. Found beside it, both
@@ -4804,7 +4809,8 @@ executable, or recorded where a reading leaves a doubt (§7.100), then ours made
   by `dialog_item_enable` (state 0x20), which `dialog_item_message` sets **without a draw**
   (0x5FE588); only the constructor's state 8 for an Upgrade past the treasury (0x5F41E8) is drawn
   before the dialog shows and stays after it. Ours left the Dismiss too: gone
-  (`creature::Open::poor`, `town_play::remnant`). The price's treasury there: **MCL-Q335**.
+  (`creature::Open::poor`, `town_play::remnant`). The price's treasury there: **MCL-Q335**, answered
+  (a): the asker's own (`MCL-QUIRK-202`).
 - **The panel's picture after a change that follows a build** (7-31): item 150 has one writer after
   the dialog's creation, `town_screen_load` 0x5C69FA: it stays until the next load, as ours.
 - **A garrison hero in the hero screen's list** (7-33): `hero_screen_refresh` 0x4E1BC5 hides the frame
@@ -5006,3 +5012,41 @@ recorded (the recordings hold a sample's length and time, neither its volume nor
   original data), `a_map_s_own_style_shows_at_its_den` (a map's tactic through the import, the Den's
   visit and the facts), `the_report_names_the_kinds`; the play game `town-thieves` expects its line.
 - **Sounds:** none new (the window's presses as they were).
+
+### 7.105 The user's last answers: the Mana Vortex, the exceptions, a hire's clock (M7, 2026-12-23)
+
+The user's five answers of 2026-12-23, 17:10 ("All as recommended"; `docs/lanes/map-client/QUESTIONS-ANSWERED.md`),
+and the inbox's last look at the town's hire.
+
+- **The Mana Vortex** (MCL-Q301 (b); the slip: §7.2, §7.12, §7.13). In the client's profile
+  (`Bugs::Fixed`) the Dungeon's Mana Vortex with the fifth guild is in its loop from the first draw on: its
+  counter 10 in place of 0 at each load of a town, the opening's, a switch's and a Castle Gate's jump's
+  (`View::enter_vortex_loop`, by `Opening::vortex_looped`). The original's profile keeps 0, so the recordings and
+  the stills compare as before. The rule is one: *with the guild standing the counter is in the loop; from
+  below it, ten on.*
+  - **The guild built beside the Vortex** adds 10 in the original (0x5D6D72), the counter 0 to 9 then: the same
+    function, in both profiles; since it acts below 10 alone, the client's facts after the build and the build's
+    own step add it once.
+  - **The Vortex built with the guild standing:** hidden from the load on, a piece keeps its counter: 10 in the
+    client's profile, so its loop shows with the build; in the original's 0 (nine steps of the slip after the
+    build too).
+  - **A server's late answer** (`Screen::renew`) that brings the guild steps the counter the same way.
+- **The exceptions registered** (`docs/08-work-process.md`, "Faithful to the original"): an ally's garrison hero
+  managed from its hero screen (MCL-Q330 (a), an exploit, `MCL-QUIRK-200`; `MCL-STUB-221` lifted), a new game's
+  start with no hero (MCL-Q334 (a), `MCL-QUIRK-201`) and the Upgrade's price on another's turn (MCL-Q335 (a),
+  `MCL-QUIRK-202`), hidden information both; all three as built. The lane had no ledger: `docs/lanes/map-client/QUIRKS.md`,
+  until `lanes.toml` names `docs/rules/quirks-map-client.md` its own.
+- **An ally's quests** (MCL-Q331 (b)): with the quest log (`MCL-STUB-103`), which no milestone has yet;
+  `MCL-STUB-220` stays, the lane's inbox tells the task that builds it.
+- **A hire's clock under a window over it** (`map-client-sub1`'s note at `MCL-STUB-126`, design-m6 §6.49).
+  Over the town screen the hire's cards step as the shared frames' deadline moves; a description held over its
+  creature dialog, a card's held dialog and the no-room box run loops of their own that call no procedure of the
+  dialog's (`popup_run_held` 0x602A40, `message_box`), so in the original the deadline stands and the overdue step
+  comes as they close. Ours held the cards but let the deadline go on: the first step after came up to 100 ms
+  late. Built as over the map (`Recruit::covered`, `Screen::hire_covered`). Not recorded.
+- **Tests:** `town/tests.rs` `the_mana_vortex_enters_the_fifth_guild_s_loop_once`; `town/sequence/hall/tests.rs`
+  `the_dungeon_s_fifth_guild_steps_its_vortex_on_by_ten` (both profiles),
+  `the_vortex_loops_with_the_fifth_guild_from_each_load_in_the_client_s_profile_alone`,
+  `the_vortex_enters_its_loop_with_new_facts_in_the_client_s_profile_alone`; `town/sequence/tests.rs`'s Portal's hire
+  (the deadline held); play's `a_hire_without_room_shows_its_box_over_the_dialog_kept_open`.
+- **Sounds:** none.

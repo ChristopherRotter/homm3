@@ -110,4 +110,5 @@ pub mod timeline;
 pub mod town;
 pub mod turn;
 pub mod university;
+mod waits;
 pub mod world;

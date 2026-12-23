@@ -184,6 +184,13 @@ pub enum GameEvent {
         player: u8,
         heroes: [u16; 2],
     },
+    // E24 M6 T9 (v166): a spell Scholar taught the ally's hero the viewer's hero meets
+    // (HER-SPL-007, GAM-TEM-003), before its `MeetingOpened`; it changes nothing of the view.
+    MeetingTaught {
+        player: u8,
+        hero: u16,
+        spell: u16,
+    },
     // E10 T3b1 (v89): the meeting's ally's hero as the visitor's owner sees it (GAM-TEM-003),
     // after its `MeetingOpened`, one part each in `MeetingPart`'s order.
     MeetingPartSeen {
@@ -608,10 +615,12 @@ pub enum AdventureEvent {
         creature: u16,
         count: u32,
     },
+    // `can_move` since v166 (ADV-MOV-018; E24 M6 T9): told too when it alone changed.
     MovementChanged {
         hero: u16,
         movement: u32,
         max_movement: u32,
+        can_move: bool,
     },
     BonusChanged {
         hero: u16,

@@ -246,7 +246,7 @@ const PARTS: &[Part] = &[
     Part {
         name: "movement",
         stubs: &[],
-        agree: |a, b| own(a, b, |o| (o.movement, o.max_movement)),
+        agree: |a, b| own(a, b, |o| (o.movement, o.max_movement, o.can_move)),
     },
     Part {
         name: "formation and tactics",
@@ -1269,6 +1269,12 @@ fn the_fold_leaves_the_view_for_messages_and_what_no_event_carries() {
                 creature: 3,
                 count: 5,
             },
+            // E24 M6 T9: an ally's hero's lesson.
+            GameEvent::MeetingTaught {
+                player: 1,
+                hero: 4,
+                spell: 5,
+            },
             // Heroes without details or own view, an unknown one, a town not in sight.
             GameEvent::HeroChanged {
                 player: 1,
@@ -1475,6 +1481,7 @@ fn the_fold_leaves_the_view_for_messages_and_what_no_event_carries() {
                 hero: 9,
                 movement: 100,
                 max_movement: 1_500,
+                can_move: true,
             }),
             adventure(AdventureEvent::WhirlpoolLoss {
                 hero: 4,
@@ -1586,6 +1593,7 @@ fn a_meeting_s_ally_hero_folds_its_parts_until_the_meeting_closes() {
         luck: 0,
         mana_max: 10,
         morale_luck: Vec::new(),
+        alliance: false,
         stacks: Vec::new(),
     };
     v.facts_told(&met_told(Some(&(9, facts.clone()))));
@@ -4125,6 +4133,7 @@ fn a_trade_shows_the_visited_hero_s_owner_the_visitor_until_it_closes() {
         luck: 0,
         mana_max: 10,
         morale_luck: Vec::new(),
+        alliance: false,
         stacks: Vec::new(),
     };
     let known = |v: &GameObservation| {

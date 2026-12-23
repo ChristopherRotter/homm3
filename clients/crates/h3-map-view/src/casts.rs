@@ -368,6 +368,7 @@ pub fn played(
         gate: None,
         played: true,
         points: None,
+        can_move: false,
         targets: None,
         answered: false,
         seen: CastSeen::default(),
@@ -449,13 +450,11 @@ pub fn played(
     // Dimension Door's failure (GENRLTXT 71, E24 M6 T5f2) is charged its movement points too.
     let door_failed = spell == DIMENSION_DOOR && cast.told == Some(CastBox::DoorFailed.record());
     if cast.to.is_some() || door_failed {
-        cast.points = after
-            .adventure
-            .heroes
-            .iter()
+        let own = (after.adventure.heroes.iter())
             .find(|h| h.id == hero)
-            .and_then(|h| h.own.as_ref())
-            .map(|own| own.movement);
+            .and_then(|h| h.own.as_ref());
+        cast.points = own.map(|own| own.movement);
+        cast.can_move = own.is_some_and(|own| own.can_move);
     }
     Some(cast)
 }
@@ -486,6 +485,7 @@ pub fn targeting(
         gate,
         played: true,
         points: None,
+        can_move: false,
         targets,
         answered: false,
         seen: CastSeen::default(),

@@ -48,14 +48,12 @@ fn seen(
         AllySeen::Held {
             details,
             facts,
-            alliance,
             formation,
             tactics,
         } => {
             assert_eq!(own.details.as_ref(), Some(details));
             assert_eq!(own.facts.as_ref(), Some(facts));
             assert_eq!((*formation, *tactics), (on.formation, on.tactics));
-            assert!(!alliance);
             None
         }
         AllySeen::Visitor { stacks, book } => {
