@@ -323,7 +323,7 @@ impl core::fmt::Display for SettingsError {
             }
             Self::Work(work) => write!(
                 f,
-                "the attempts, tries and work come to {work} site pairs: at most {MAX_WORK}"
+                "the attempts, tries, redraws, recounts and work come to {work} site pairs: at most {MAX_WORK}"
             ),
             Self::BalanceWeight { objective, weight } => {
                 write!(

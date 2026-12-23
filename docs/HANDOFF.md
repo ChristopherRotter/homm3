@@ -15,7 +15,7 @@ Read first, then your lane's HANDOFF: the lane index and the few traps that cros
 | ai | `h3-sim`, `h3-ffi`, `python/`; `h3-game`'s `computer`; E31 done (2026-12-23), next work the user's | [HANDOFF](lanes/ai/HANDOFF.md), [QUEUE](lanes/ai/QUEUE.md) |
 | server | `h3-protocol`, `h3-server`, `packaging/`; E22 (packaging) built, M2 closed; the user's part open (two Windows starts, the name, the release) | [HANDOFF](lanes/server/HANDOFF.md), [QUEUE](lanes/server/QUEUE.md) |
 | client | `clients/` (own Cargo workspace): the battle client (E17), the game shell (E27), done; next E28 M1, E32 M1 | [HANDOFF](lanes/client/HANDOFF.md), [QUEUE](lanes/client/QUEUE.md) |
-| map-client | adventure map client: `clients/crates/h3-map…`, `clients/map/`; sub-lanes `map-client-sub1` (E24 M6) and `-sub2` (M7) beside it | [HANDOFF](lanes/map-client/HANDOFF.md), [QUEUE](lanes/map-client/QUEUE.md); sub-lanes in `lanes/map-client/sub1/`, `sub2/` |
+| map-client | adventure map client: `clients/crates/h3-map…`, `clients/map/`; sub-lane `map-client-sub1` (E24 M6) beside it | [HANDOFF](lanes/map-client/HANDOFF.md), [QUEUE](lanes/map-client/QUEUE.md); sub-lane in `lanes/map-client/sub1/` |
 | web | `web/` (from E21 M1 T1): the web portal, E21 | [HANDOFF](lanes/web/HANDOFF.md), [QUEUE](lanes/web/QUEUE.md) |
 
 **E18** (the extension shape, shared) is **done** (2026-12-01): ADR-0031 accepted (Q61), ADR-0006 and ADR-0007 amended; `h3-content` has the setup's ranking (`RulesetSetup`), game options (`options.toml`) and switches (`[[switch]]`, per-context registries); the follow-ups are in the lanes' inboxes.
