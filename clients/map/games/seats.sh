@@ -9,6 +9,7 @@
 #   seats_begin <name> <port> [--windows] [<a line of the server's rules>]…
 #   seats_map <situation.toml>                  writes $work/map.h3m, gzipped as the server takes it
 #   seats_window <seat> <connect's arguments>…  a window at a seat: $work/<seat>.txt its report
+#   seats_shell <seat> <shell's arguments>…     the same window at the main menu
 #   seats_until_game <n>                        waits until the server has game <n>
 #   seats_drive <file>                          plays the file's lines, `<seat> <h3play's command>`,
 #                                               or `<seat> report <regex>`: waits for the next line
@@ -90,6 +91,12 @@ seats_map() {
 }
 
 seats_window() {
+    local seat=$1
+    shift
+    seats_shell "$seat" --online "$*"
+}
+
+seats_shell() {
     local seat=$1 display
     shift
     if [ -z "${seat_display[$seat]:-}" ]; then
@@ -103,7 +110,7 @@ seats_window() {
     fi
     (cd "$work/$seat" && DISPLAY=${seat_display[$seat]} H3_PLAYER_DIR="$work/$seat" \
         exec "$client" shell --window --no-intro \
-        --scale 1 --install "$install" --check "$seconds" --online "$*") \
+        --scale 1 --install "$install" --check "$seconds" "$@") \
         < /dev/null >> "$work/$seat.txt" 2>&1 &
     seat_pid[$seat]=$!
     pids+=($!)

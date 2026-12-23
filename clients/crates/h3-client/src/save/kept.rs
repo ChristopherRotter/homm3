@@ -82,6 +82,7 @@ pub fn of_server(dir: &Path, address: &str, pins: &Path) -> (Vec<Filed>, Vec<Str
     for (file, path) in crate::saves::files(dir).unwrap_or_default() {
         match read(&path) {
             Ok(Some(kept)) if same(&kept.address) => filed.push(Filed { file, kept }),
+            // stub: MCL-STUB-97 (this machine's own saves, and another server's)
             Ok(_) => {}
             Err(why) => unread.push(why),
         }
