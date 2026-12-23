@@ -1,8 +1,9 @@
 //! The computer's simulated combat (E31 T2b and T2c; AI-Q34; survey
 //! `docs/rules/surveys/E31-computer-player.md` §2.2): the original's estimate of a fight in
 //! army-value units, not hit points, with no battle. The adventure's computer player
-//! (`h3_game::computer`'s fight estimate, `ai_army_fight_sim` 0x427330) calls it; the quick
-//! battle between computers will too (ADR-0030 point 6). Its rules are the computer's (`CPU-SIM`,
+//! (`h3_game::computer`'s fight estimate, `ai_army_fight_sim` 0x427330) calls it; a hidden
+//! battle's end and the battle with no human side fight their armies by it
+//! ([`crate::simulate`]: BAT-END-004, GAM-BAT-018). Its rules are the computer's (`CPU-SIM`,
 //! `docs/rules/catalog/computer.toml`); it lives here because its casts take the battle's own
 //! spell rules (the creature's part of the effect test, the target's damage factors, the caster's
 //! bonuses, the mastery on a field, the cost; ADR-0027 point 6's pattern).
@@ -634,7 +635,7 @@ impl Side {
     /// The army after the fight (`sim_apply_losses` 0x424880; CPU-SIM-002): with the strength
     /// at 0 none; else each stack of `army` with its simulated stack's count, a count of 0
     /// cleared. The original's flag that sends a beaten hero out of the game belongs to the
-    /// quick battle's result (`ai_quick_battle`, ADR-0030 point 7), not the estimate.
+    /// quick battle's result (`ai_quick_battle`, GAM-BAT-018), not the estimate.
     // rule: CPU-SIM-002
     pub fn survivors(&self, army: &[ArmyStack]) -> Vec<ArmyStack> {
         if self.strength == 0 {

@@ -7,16 +7,16 @@
 //! head, the building in the building head; TWN-BLD-001), and since E09 T27 (encoding v10) it
 //! recruits with `RECRUIT` (the same heads; TWN-REC-001, -002), the dialog's purchases its hire
 //! entries, and since E09 T38a2 (encoding v12) it hires with `TAVERN_HIRE` (the town's entrance in
-//! the tile head; TWN-TAV-003). Random play of one seed (searched again at E09 T38a2, T27 and
-//! T19c1: the hires, the recruitments and the builds in the random agent's draw changed every
-//! random game's course, as the revisits did
-//! at E08 T105b2; the golden replays `towns-s173-d21`, `-s1702-d21` and `-s3435-d21` keep the
-//! games of before as their commands) runs to the day limit with the masks agreeing with the game
-//! at every step and meets the town's features, its builds and its recruitments; the main property
-//! `steps_agree_with_the_masks_and_the_game` aims moves at the towns' entrances ([`entrances`]).
+//! the tile head; TWN-TAV-003). Each of the towns' features has a script on the map, its setup
+//! made to need no particular seed ([`Watched::script`]): an undefended capture, the sieges, a
+//! build, a purchase into the garrison, a hire at the Tavern, the visitor's purchases and the market
+//! window; one random game ([`play`]) runs to the day limit with the masks agreeing with the game.
+//! The golden replays `towns-s173-d21`, `-s1702-d21` and `-s3435-d21` keep three random games of
+//! E09 T9a as their commands; the main property `steps_agree_with_the_masks_and_the_game` aims
+//! moves at the towns' entrances ([`entrances`]).
 
 use h3_adventure::{AdventureEvent, AdventureEventKind, Pos};
-use h3_contracts::{BattleResult, BattleSide, TownId};
+use h3_contracts::{BattleResult, BattleSide, HeroId, TownId};
 use h3_game::GameEvent;
 
 use super::*;
@@ -43,15 +43,18 @@ pub(super) fn entrances(state: &GameState) -> Vec<Pos> {
 /// What a game on the town map did with its towns, counted from the steps' events.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 struct Played {
-    /// Towns captured undefended: a `TownCaptured` in a step that ended no battle (TWN-CAP-001).
+    /// Towns captured undefended: a `TownCaptured` that follows no siege won there (TWN-CAP-001).
     undefended: u32,
     /// Battles opened on a town's entrance: sieges (TWN-SIE-003).
     sieges: u32,
     /// Sieges whose step merged the garrison into the defending visitor's army before the battle
     /// (`StackChanged` before `BattleStarted`; TWN-SIE-002).
     merged: u32,
-    /// Sieges the attacker won: the town captured after the battle (TWN-CAP-003).
+    /// Sieges the attacker won.
     won: u32,
+    /// Towns captured after a siege won, in its step or, with the winner's level-up open, in its
+    /// answer's (TWN-CAP-003).
+    taken: u32,
     /// Sieges the attacker lost.
     lost: u32,
     /// Buildings built by their owners' commands (TWN-BLD-001: a `TownBuilt` of no town event).
@@ -78,209 +81,539 @@ struct Played {
     boats: u32,
 }
 
-/// Plays the town map with the env's random agent (as `random_rollout` and `h3 adventure run
-/// --seed N --agent-seed N`) to its day limit `days`, checking the masks against the game before
-/// each step (the map's where the towns matter, below), the observation of a town's new owner
-/// after its capture and, after a build, that its town offers no other build that day
-/// (TWN-BLD-004: its entrance out of `BUILD`'s tile mask): what the game did with its towns.
-fn play(seed: u64, days: u32) -> (AdventureEnv, Played) {
-    let mut env = AdventureEnv::new(FAITHFUL.clone(), town_setup(&FAITHFUL, 1), seed, days)
-        .unwrap()
-        .endless();
-    let mut rng = Rng::for_stream(seed, StreamId::AGENT);
-    let mut played = Played::default();
-    // The town of the siege in progress.
-    let mut siege: Option<TownId> = None;
-    let seats = [
-        Seat::Player(PlayerId::new(0)),
-        Seat::Player(PlayerId::new(1)),
-        Seat::Neutral,
-    ];
-    let gates = entrances(env.state());
-    // The last step captured a town, merged a garrison or ended a siege.
-    let mut touched = false;
-    loop {
-        let Some(seat) = env.to_move().next() else {
-            break;
-        };
-        let action = choose(&env, seat, &mut rng);
-        let aimed = match action {
-            Action::Adventure(a) => {
-                a.entry == BUILD
-                    || a.entry == RECRUIT
-                    || a.entry >= TAVERN_HIRE
-                    || is_move(a.entry)
-                        && tile_pos(env.state(), a.tile).is_some_and(|p| gates.contains(&p))
-            }
-            Action::Battle(_) => false,
-        };
-        // Every seat's battle masks at every step. The map's (each hero's reach over the map)
-        // cost the most in a debug build: the acting seat's before a move onto a town's entrance
-        // or a build, after a step that changed a town and at every eighth step, every seat's at
-        // every fortieth (the main property checks them at every step on every map).
-        let steps = env.steps();
-        for other in seats {
-            let map = other == seat && (aimed || touched || steps.is_multiple_of(8));
-            if map || steps.is_multiple_of(40) || env.phase(other) == Phase::Battle {
-                check_masks(&env, other).unwrap();
-            } else {
-                check_battle_masks(&env, other).unwrap();
-            }
+const RED: PlayerId = PlayerId::new(0);
+const BLUE: PlayerId = PlayerId::new(1);
+
+/// The seats of a game on the town map.
+const SEATS: [Seat; 3] = [Seat::Player(RED), Seat::Player(BLUE), Seat::Neutral];
+
+/// The map's heroes and towns the scripts use, by their index in its setup (`h3-map`'s
+/// `tests/towns_map.rs`): red's Orrin, Valeska and Sorsha, blue's Yog, who stands on the Tower's
+/// entrance; red's random town, the neutral Inferno and Necropolis and blue's Tower.
+const ORRIN: usize = 0;
+const VALESKA: usize = 1;
+const SORSHA: usize = 2;
+const YOG: usize = 4;
+const OWN: usize = 1;
+const INFERNO: usize = 2;
+const NECROPOLIS: usize = 3;
+const TOWER: usize = 6;
+
+/// A game on the town map through the env, each step checked and what it did with the towns
+/// counted ([`Self::step`]).
+struct Watched {
+    env: AdventureEnv,
+    played: Played,
+    /// The town of the siege in progress.
+    siege: Option<TownId>,
+    /// The town of the last siege won, until it is captured.
+    beaten: Option<TownId>,
+}
+
+impl Watched {
+    /// The game of `seed` on `setup` to its day limit `days`.
+    fn new(setup: Arc<GameSetup>, seed: u64, days: u32) -> Self {
+        Self {
+            env: AdventureEnv::new(FAITHFUL.clone(), setup, seed, days)
+                .unwrap()
+                .endless(),
+            played: Played::default(),
+            siege: None,
+            beaten: None,
         }
-        assert!(legal_by_masks(&env, seat, action), "{seat:?} {action:?}");
-        // E09 T58a2: an answer in a town's market window.
+    }
+
+    /// A script's game: the town map with `edit` made to its setup (what the script's feature
+    /// needs, so that it rests on no seed), every seat's masks checked against the game.
+    fn script(edit: impl FnOnce(&mut GameSetup)) -> Self {
+        let mut setup = GameSetup::clone(&town_setup(&FAITHFUL, 1));
+        edit(&mut setup);
+        let game = Self::new(Arc::new(setup), 1, 0);
+        game.check();
+        game
+    }
+
+    /// Every seat's masks agree with the game.
+    fn check(&self) {
+        for seat in SEATS {
+            check_masks(&self.env, seat).unwrap();
+        }
+    }
+
+    /// A script's step ([`Self::step`]), every seat's masks checked after it.
+    fn act(&mut self, seat: impl Into<Seat>, action: Action) {
+        self.step(seat.into(), action);
+        self.check();
+    }
+
+    /// Steps `action` of `seat`: it is legal by the masks and accepted, and only the day limit
+    /// ends the episode. Counts what it did with the towns; a captured town is its new owner's in
+    /// its observation at once, and a town built in offers no other build that day (TWN-BLD-004:
+    /// its entrance out of `BUILD`'s tile mask).
+    fn step(&mut self, seat: Seat, action: Action) {
+        assert!(
+            legal_by_masks(&self.env, seat, action),
+            "{seat:?} {action:?}"
+        );
         let trading = seat
             .player()
-            .and_then(|player| env.state().market(player))
+            .and_then(|player| self.env.state().market(player))
             .is_some_and(|visit| matches!(visit.place, h3_game::MarketPlace::Town(_)));
         let mut events = Vec::new();
-        let result = env.step_with(seat, action, &mut events).unwrap();
-        played.books += u32::from(matches!(action, Action::Adventure(a) if a.entry == SPELL_BOOK));
-        played.machines += u32::from(
-            matches!(action, Action::Adventure(a) if (WAR_MACHINE..TOWN_BOAT).contains(&a.entry)),
-        );
-        played.boats += u32::from(matches!(action, Action::Adventure(a) if a.entry == TOWN_BOAT));
+        let result = self.env.step_with(seat, action, &mut events).unwrap();
+        let over = self.env.is_done();
+        assert_eq!((result.done, result.truncated), (over, over));
+        let entry = match action {
+            Action::Adventure(a) => a.entry,
+            Action::Battle(_) => ENTRY_COUNT,
+        };
+        let played = &mut self.played;
+        played.books += u32::from(entry == SPELL_BOOK);
+        played.machines += u32::from((WAR_MACHINE..TOWN_BOAT).contains(&entry));
+        played.boats += u32::from(entry == TOWN_BOAT);
         played.traded += u32::from(trading && action != Action::map(DECLINE, 0));
-        // Only the day limit ends an episode: the step that starts the day after it.
-        assert_eq!(
-            (result.done, result.truncated),
-            (env.is_done(), env.is_done())
-        );
-        let map = env.state().adventure().map();
-        let mut ended = false;
-        let mut changed = false;
-        touched = false;
         let battle = events
             .iter()
             .any(|e| matches!(e, GameEvent::BattleStarted { .. }));
+        // Whether the step told a stack's change before the event at hand.
+        let mut changed = false;
         for event in &events {
-            match *event {
-                GameEvent::StackChanged { at, .. } => {
-                    changed = true;
-                    touched = true;
-                    let garrison = matches!(at.army, h3_game::ArmyRef::Garrison(_));
-                    played.bought += u32::from(garrison && !battle);
-                }
-                GameEvent::HireOpened {
-                    target: h3_game::HireTarget::Garrison(_),
-                    ..
-                } => played.recruited += 1,
-                GameEvent::MarketOpened {
-                    place: h3_game::MarketSeen::Town(_),
-                    ..
-                } => {
-                    played.markets += 1;
-                    touched = true;
-                }
-                GameEvent::HeroHired { slot: Some(_), .. } => {
-                    played.hired += 1;
-                    touched = true;
-                }
-                GameEvent::BattleStarted { tile, .. } => {
-                    if let Some(town) = map.town_at(tile) {
-                        played.sieges += 1;
-                        played.merged += u32::from(changed);
-                        siege = Some(town);
-                    }
-                }
-                GameEvent::BattleEnded { result, .. } => {
-                    ended = true;
-                    if siege.take().is_some() {
-                        touched = true;
-                        // The attacker is side 0: it won when the defender fell, fled or yielded.
-                        let won = matches!(
-                            result,
-                            BattleResult::Victory(BattleSide::Attacker)
-                                | BattleResult::Retreat(BattleSide::Defender)
-                                | BattleResult::Surrender(BattleSide::Defender)
-                        );
-                        played.won += u32::from(won);
-                        played.lost += u32::from(!won);
-                    }
-                }
-                GameEvent::TownBuilt {
-                    player,
-                    town,
-                    event: None,
-                    ..
-                } => {
-                    played.built += 1;
-                    touched = true;
-                    // One build a town a day (TWN-BLD-004): its entrance leaves `BUILD`'s tiles.
-                    let mut tiles = Vec::new();
-                    env.tile_mask(player, BUILD, &mut tiles);
-                    let gate = town_tile(env.state(), town).unwrap() as usize;
-                    assert!(!tiles[gate], "{town:?} built twice a day");
-                }
-                GameEvent::Adventure(AdventureEvent {
-                    kind: AdventureEventKind::TownCaptured { town, owner, .. },
-                    ..
-                }) => {
-                    played.undefended += u32::from(!ended);
-                    touched = true;
-                    // The new owner sees its town as its own at once.
-                    let view = env.observation(owner);
-                    let seen = view.towns.iter().find(|t| t.town == town).unwrap();
-                    assert_eq!(seen.owner, Some(owner));
-                }
-                _ => {}
-            }
+            self.count(event, battle, changed);
+            changed |= matches!(event, GameEvent::StackChanged { .. });
         }
     }
-    (env, played)
+
+    /// Counts an event of a step, which started a `battle` or not and had already told a stack's
+    /// change (`changed`) or not ([`Self::step`]).
+    fn count(&mut self, event: &GameEvent, battle: bool, changed: bool) {
+        let (env, played) = (&self.env, &mut self.played);
+        match *event {
+            GameEvent::StackChanged { at, .. } => {
+                let garrison = matches!(at.army, h3_game::ArmyRef::Garrison(_));
+                played.bought += u32::from(garrison && !battle);
+            }
+            GameEvent::HireOpened {
+                target: h3_game::HireTarget::Garrison(_),
+                ..
+            } => {
+                played.recruited += 1;
+            }
+            GameEvent::MarketOpened {
+                place: h3_game::MarketSeen::Town(_),
+                ..
+            } => {
+                played.markets += 1;
+            }
+            GameEvent::HeroHired { slot: Some(_), .. } => {
+                played.hired += 1;
+            }
+            GameEvent::BattleStarted { tile, .. } => {
+                self.siege = env.state().adventure().map().town_at(tile);
+                played.sieges += u32::from(self.siege.is_some());
+                played.merged += u32::from(self.siege.is_some() && changed);
+            }
+            GameEvent::BattleEnded { result, .. } if self.siege.is_some() => {
+                // The attacker is side 0: it won when the defender fell, fled or yielded.
+                let won = matches!(
+                    result,
+                    BattleResult::Victory(BattleSide::Attacker)
+                        | BattleResult::Retreat(BattleSide::Defender)
+                        | BattleResult::Surrender(BattleSide::Defender)
+                );
+                played.won += u32::from(won);
+                played.lost += u32::from(!won);
+                self.beaten = self.siege.take().filter(|_| won);
+            }
+            GameEvent::TownBuilt {
+                player,
+                town,
+                event: None,
+                ..
+            } => {
+                played.built += 1;
+                let mut tiles = Vec::new();
+                env.tile_mask(player, BUILD, &mut tiles);
+                let gate = town_tile(env.state(), town).unwrap() as usize;
+                assert!(!tiles[gate], "{town:?} built twice a day");
+            }
+            GameEvent::Adventure(AdventureEvent {
+                kind: AdventureEventKind::TownCaptured { town, owner, .. },
+                ..
+            }) => {
+                let taken = self.beaten == Some(town);
+                self.beaten = self.beaten.filter(|_| !taken);
+                played.taken += u32::from(taken);
+                played.undefended += u32::from(!taken);
+                assert_eq!(owner_seen(env, owner, town), Some(owner));
+            }
+            _ => {}
+        }
+    }
+
+    /// Red's hero of the setup's index `hero` moves onto `to`.
+    fn walk(&mut self, hero: usize, to: Pos) {
+        let state = self.env.state();
+        let id = hero_id(hero);
+        let slot = (0..HERO_SLOTS)
+            .find(|&slot| hero_in_slot(state, RED, slot) == Some(id))
+            .unwrap();
+        let tile = tile_index(state, to).unwrap();
+        self.act(RED, Action::move_to(slot, tile));
+    }
+
+    /// Plays the open siege to its end: the side to act strikes the first enemy it can, else
+    /// defends.
+    fn fight(&mut self) {
+        // The scripts' sieges end by the strong side's first blows; the bound only stops a loop.
+        for _ in 0..32 {
+            if self.siege.is_none() {
+                return;
+            }
+            let seat = self.env.to_move().next().unwrap();
+            let (state, rules) = (self.env.state(), self.env.rules().battle());
+            let (battle, side) = action::battle_of(state, seat).unwrap();
+            let mut legal = LegalCommands::new();
+            h3_battle::legal_commands(battle, rules, side, &mut legal);
+            let blow = legal
+                .iter()
+                .find(|c| matches!(c, h3_battle::Command::Attack { .. }))
+                .copied()
+                .unwrap_or(h3_battle::Command::Defend);
+            let action = battle::encode(battle, rules, blow).unwrap();
+            self.act(seat, Action::Battle(action));
+        }
+        panic!("the siege goes on");
+    }
+
+    /// The first command listed for red that `wanted` takes, as its action.
+    fn listed(&self, wanted: impl Fn(&GameCommand) -> bool) -> Option<Action> {
+        let (state, rules) = (self.env.state(), self.env.rules());
+        let command = legal_commands(state, rules, Actor::Player(RED))
+            .into_iter()
+            .find(wanted)?;
+        Some(action::encode(state, rules, RED, &command).unwrap())
+    }
 }
 
-/// Random play on the town map (E09 T59a: a search over the seeds 1 to 3 000 after a town's war
-/// machines and boats joined the agent's draw, encoding v24: seed 128 the only one of the four
-/// meeting every feature that bought war machines, 1 223 steps, 26 builds, 117 dialogs, 14 hires,
-/// 3 books, 22 windows, 117 answers in them and 4 machines; the map has no boat spot, so no boat;
-/// E09 T58a2: a search over the seeds 1 to 3 000 after a town's
-/// market windows joined the agent's draw, encoding v22: seed 864 the shortest of the four
-/// meeting every feature, 980 steps, 29 builds, 96 dialogs, 15 hires, 3 books, 30 windows and 176
-/// answers in them; E08 T141a after #1136: a search over the seeds 1 to 3 000, cut
-/// short by a restart with five found, after the env's hero slots followed each player's list of
-/// heroes, GAM-HER-003, encoding v20: seed 264 the shortest, 765 steps, 26 builds, 53 dialogs, 13
-/// hires and 3 books; E09 T49b's seed 277: a search over the seeds 1 to 3 000 after the spell
-/// books' purchases joined the agent's draw, encoding v19: seed 277 the shortest of the four
-/// meeting every feature, 657 steps, 30 builds, 29 dialogs, 9 hires and a book; E09 T38b1's seed
-/// 2541, the shortest of ten after a hero that leaves the game came back, TWN-TAV-006, its
-/// returns drawing from its owner's stream and its freed type drawn again, 543 steps, 28 builds,
-/// 58 dialogs and 13 hires; E09 T38a2's seed 2369, the shortest of ten over the seeds
-/// 1 to 2 400 after the hires joined the agent's draw (encoding v12), E09 T27's seed 70, E09 T19c1's 142 and 244, E08 T105b2's 36 and 330 and E09 T9a's, the golden
-/// replays' three, changed course with the hires, the recruitments, the builds and the revisits)
-/// plays through the env to its day limit: the masks agree with the game before each
-/// step ([`play`]), each chosen action is legal by them and accepted, a captured town is its new
-/// owner's in its observation; it meets an undefended capture, a siege against a garrison alone
-/// and one against a visitor with the garrison merged, a siege won (the town captured after it)
-/// and one lost, builds by the towns' owners, each town's the only one of its day, town hire
-/// dialogs with purchases into a garrison (TWN-REC-001; [`play`]) and tavern heroes hired
-/// (TWN-TAV-003, E09 T38a2) and spell books bought at a town's Mage Guild (TWN-GLD-007, E09
-/// T49b) and towns' market windows opened and traded in (TWN-MKT-002, E09 T58a2) and war machines
-/// bought at a town (TWN-SMT-001, E09 T59a). The game ends
-/// on the day after
-/// the limit with no seat to move.
+/// The hero of the setup's index `hero`.
+fn hero_id(hero: usize) -> HeroId {
+    HeroId::new(u16::try_from(hero).unwrap())
+}
+
+/// The town of the setup's index `town`.
+fn town_id(town: usize) -> TownId {
+    TownId::new(u16::try_from(town).unwrap())
+}
+
+/// The owner of `town` in `player`'s observation.
+fn owner_seen(env: &AdventureEnv, player: PlayerId, town: TownId) -> Option<PlayerId> {
+    let view = env.observation(player);
+    view.towns.iter().find(|t| t.town == town).unwrap().owner
+}
+
+fn creature(key: &str) -> h3_content::CreatureTypeId {
+    FAITHFUL.core().creature_by_key(key).unwrap()
+}
+
+/// A stack of a script's: its creature's key and its count.
+type Stack = (&'static str, u32);
+
+/// The garrison a siege's script merges into the visitor's army.
+const GREMLIN: Stack = ("base:gremlin", 1);
+
+/// The stacks of a siege's attacker and defender, so uneven that whoever strikes first the battle
+/// goes as asked: `won` by the attacker or lost.
+fn sides(won: bool) -> [Stack; 2] {
+    let (strong, weak) = (("base:archangel", 10), ("base:pikeman", 1));
+    if won { [strong, weak] } else { [weak, strong] }
+}
+
+/// An army of one stack.
+fn army((key, count): Stack) -> h3_game::HeroArmy {
+    h3_game::HeroArmy::Custom(vec![h3_contracts::ArmyStack {
+        slot: 0,
+        creature: creature(key),
+        count,
+    }])
+}
+
+/// A garrison of one stack.
+fn garrison((key, count): Stack) -> Option<Vec<h3_towns::GarrisonStack>> {
+    Some(vec![h3_towns::GarrisonStack {
+        slot: 0,
+        creature: h3_towns::GarrisonCreature::Creature(creature(key)),
+        count,
+    }])
+}
+
+/// Red's random town made a Castle with the buildings of the map's `slots`, its garrison empty
+/// and Valeska, a Knight without a spell book, on its entrance.
+fn own_castle(setup: &mut GameSetup, slots: &[u8]) {
+    let castle = FAITHFUL.core().faction_by_key("base:castle").unwrap();
+    let town = &mut setup.towns[OWN];
+    town.faction = h3_towns::TownFaction::Fixed(castle);
+    town.buildings = h3_towns::BuildingsSetup::Custom {
+        built: slots
+            .iter()
+            .copied()
+            .fold(h3_towns::SlotSet::EMPTY, h3_towns::SlotSet::with),
+        forbidden: h3_towns::SlotSet::EMPTY,
+    };
+    town.garrison = Some(Vec::new());
+    setup.heroes[VALESKA].pos = Pos::new(7, 12, 0);
+}
+
+/// Plays the town map with the env's random agent (as `random_rollout` and `h3 adventure run
+/// --seed N --agent-seed N`) to its day limit `days`, each step checked ([`Watched::step`]) and
+/// the masks against the game before it: every seat's battle masks at every step, the map's (each
+/// hero's reach over the map, nearly all of the cost in a debug build) of the acting seat at every
+/// sixteenth and of every seat at every forty-eighth. The scripts check every seat's around their
+/// towns' features, the main property (`steps_agree_with_the_masks_and_the_game`) at every step.
+fn play(seed: u64, days: u32) -> Watched {
+    let mut game = Watched::new(town_setup(&FAITHFUL, 1), seed, days);
+    let mut rng = Rng::for_stream(seed, StreamId::AGENT);
+    loop {
+        let env = &game.env;
+        let Some(seat) = env.to_move().next() else {
+            return game;
+        };
+        let steps = env.steps();
+        for other in SEATS {
+            let map = steps.is_multiple_of(48) || other == seat && steps.is_multiple_of(16);
+            if map || env.phase(other) == Phase::Battle {
+                check_masks(env, other).unwrap();
+            } else {
+                check_battle_masks(env, other).unwrap();
+            }
+        }
+        let action = choose(env, seat, &mut rng);
+        game.step(seat, action);
+    }
+}
+
+/// A random game on the town map to its end of days (three weeks), on a seed like any other: what
+/// every game shows. The masks agree with the game before each step ([`play`]), each chosen action
+/// is legal by them and accepted ([`Watched::step`]), every siege opened ends won or lost, no town
+/// builds a boat (none of the map's has a boat spot, TWN-SHY-001), and the game ends on the day
+/// after the limit with no seat to move. What a game does with its towns depends on its seed, so
+/// this test asks for none of it: each feature has its script below.
 #[test]
-// stub: AI-STUB-27
-#[ignore = "AI-STUB-27: needs a seed meeting every feature at once; none in 1 to 4 400 since #1288"]
 fn the_env_plays_the_town_map_to_its_end_of_days() {
-    let (env, all) = play(128, 21);
+    let Watched { env, played, .. } = play(1, 21);
     assert!(env.is_done());
     assert_eq!((env.day(), env.to_move().count()), (22, 0));
     assert_eq!(
-        env.fork().step(PlayerId::new(0), Action::end_turn()),
+        env.fork().step(RED, Action::end_turn()),
         Err(StepError::EpisodeOver)
     );
-    assert!(all.undefended > 0, "{all:?}");
-    assert!(all.sieges > all.merged && all.merged > 0, "{all:?}");
-    assert!(all.won > 0 && all.lost > 0, "{all:?}");
-    assert_eq!(all.won + all.lost, all.sieges, "{all:?}");
-    assert!(all.built > 0, "{all:?}");
-    assert!(all.recruited > 0 && all.bought > 0, "{all:?}");
-    assert!(all.hired > 0, "{all:?}");
-    assert!(all.books > 0, "{all:?}");
-    assert!(all.markets > 0 && all.traded > 0, "{all:?}");
-    assert!(all.machines > 0, "{all:?}");
-    assert_eq!(all.boats, 0, "{all:?}");
+    assert_eq!(played.won + played.lost, played.sieges, "{played:?}");
+    let map = env.state().adventure().map();
+    assert!((0..map.towns().len()).all(|t| map.town_boat_spot(town_id(t)).is_none()));
+    assert_eq!(played.boats, 0, "{played:?}");
+}
+
+/// Valeska, two steps from the neutral Necropolis, whose garrison is empty, walks onto its
+/// entrance: captured without a battle (TWN-CAP-001), red's in red's observation at once.
+#[test]
+fn an_undefended_town_is_captured_by_the_move_onto_its_entrance() {
+    let mut game = Watched::script(|setup| setup.heroes[VALESKA].pos = Pos::new(12, 20, 0));
+    let town = town_id(NECROPOLIS);
+    assert_eq!(owner_seen(&game.env, RED, town), None);
+    let gate = entrances(game.env.state())[NECROPOLIS];
+    game.walk(VALESKA, gate);
+    let undefended = Played {
+        undefended: 1,
+        ..Played::default()
+    };
+    assert_eq!(game.played, undefended);
+    assert_eq!(owner_seen(&game.env, RED, town), Some(RED));
+}
+
+/// A siege against a garrison alone, the neutral Inferno's (the neutral seat plays it), won and
+/// lost: Orrin stands beside its entrance, ten Archangels against a Pikeman ([`sides`]).
+/// Won, the town is captured after the battle (TWN-CAP-003), no undefended capture; lost, it stays
+/// neutral and Orrin leaves the map.
+#[test]
+fn a_siege_against_a_garrison_alone_is_won_or_lost() {
+    for won in [true, false] {
+        let [red, theirs] = sides(won);
+        let mut game = Watched::script(|setup| {
+            setup.heroes[ORRIN].pos = Pos::new(18, 6, 0);
+            setup.heroes[ORRIN].army = army(red);
+            setup.towns[INFERNO].garrison = garrison(theirs);
+        });
+        let gate = entrances(game.env.state())[INFERNO];
+        game.walk(ORRIN, gate);
+        assert_eq!(game.siege, Some(town_id(INFERNO)));
+        game.fight();
+        let siege = Played {
+            sieges: 1,
+            won: u32::from(won),
+            taken: u32::from(won),
+            lost: u32::from(!won),
+            ..Played::default()
+        };
+        assert_eq!(game.played, siege);
+        let owner = owner_seen(&game.env, RED, town_id(INFERNO));
+        assert_eq!(owner, won.then_some(RED));
+        let orrin = game.env.state().adventure().hero(hero_id(ORRIN));
+        assert_eq!(orrin.is_some(), won);
+    }
+}
+
+/// A siege against a visitor, blue's Yog in the Tower, won and lost: Sorsha stands beside the
+/// entrance, ten Archangels against a Pikeman ([`sides`]). The step that opens the battle first
+/// merges the garrison, a Gremlin, into Yog's free slot (TWN-SIE-002). Won, the experience for Yog
+/// gives Sorsha a level, and the Tower is captured once she has chosen her skill (TWN-CAP-003);
+/// lost, it stays blue's, the Gremlin in Yog's army.
+#[test]
+fn a_siege_against_a_visitor_merges_the_garrison_and_is_won_or_lost() {
+    for won in [true, false] {
+        let [red, theirs] = sides(won);
+        let mut game = Watched::script(|setup| {
+            setup.heroes[SORSHA].pos = Pos::new(28, 11, 0);
+            setup.heroes[SORSHA].army = army(red);
+            setup.heroes[SORSHA].details.experience = Some(500);
+            setup.heroes[YOG].army = army(theirs);
+            setup.towns[TOWER].garrison = garrison(GREMLIN);
+        });
+        let gate = entrances(game.env.state())[TOWER];
+        game.walk(SORSHA, gate);
+        assert_eq!(game.siege, Some(town_id(TOWER)));
+        let adventure = game.env.state().adventure();
+        let index = adventure.map().towns()[TOWER];
+        assert_eq!(adventure.town_garrison(index), Some(&[][..]));
+        let held = |stacks: &[h3_contracts::ArmyStack]| {
+            stacks
+                .iter()
+                .map(|s| (s.creature, s.count))
+                .collect::<Vec<_>>()
+        };
+        let merged = [theirs, GREMLIN].map(|(key, count)| (creature(key), count));
+        let yog = |game: &Watched| {
+            let hero = game.env.state().adventure().hero(hero_id(YOG));
+            hero.map(|hero| held(&hero.army))
+        };
+        assert_eq!(yog(&game).as_deref(), Some(&merged[..]));
+        game.fight();
+        assert_eq!(game.env.state().level_up(RED).is_some(), won);
+        if won {
+            assert_eq!(game.played.taken, 0);
+            game.act(RED, Action::first());
+        }
+        let siege = Played {
+            sieges: 1,
+            merged: 1,
+            won: u32::from(won),
+            taken: u32::from(won),
+            lost: u32::from(!won),
+            ..Played::default()
+        };
+        assert_eq!(game.played, siege);
+        let owner = owner_seen(&game.env, RED, town_id(TOWER));
+        assert_eq!(owner, Some(if won { RED } else { BLUE }));
+        assert_eq!(yog(&game).as_deref(), (!won).then_some(&merged[..]));
+    }
+}
+
+/// Red builds in each of its two towns on day 1, each town once ([`Watched::step`]; TWN-BLD-001,
+/// TWN-BLD-004), after which no build is listed; the next day the first builds again.
+#[test]
+fn a_town_builds_once_a_day_and_again_the_next() {
+    let mut game = Watched::script(|_| ());
+    let build = |c: &GameCommand| matches!(c, GameCommand::Town(TownCommand::Build { .. }));
+    let first = game.listed(build).unwrap();
+    game.act(RED, first);
+    let second = game.listed(build).unwrap();
+    game.act(RED, second);
+    assert_eq!(game.listed(build), None);
+    game.act(RED, Action::end_turn());
+    game.act(BLUE, Action::end_turn());
+    let next = game.listed(build).unwrap();
+    game.act(RED, next);
+    let built = Played {
+        built: 3,
+        ..Played::default()
+    };
+    assert_eq!(game.played, built);
+}
+
+/// Red opens the hire dialog of its Castle's Guardhouse (TWN-REC-001) and buys: the Pikemen join
+/// the town's empty garrison, though a hero visits, and the dialog, sold out, closes.
+#[test]
+fn a_towns_hire_dialog_buys_into_its_garrison() {
+    let mut game = Watched::script(|setup| own_castle(setup, &[22]));
+    let town = town_id(OWN);
+    let dialog = game
+        .listed(
+            |c| matches!(*c, GameCommand::Town(TownCommand::Recruit { town: t, .. }) if t == town),
+        )
+        .unwrap();
+    game.act(RED, dialog);
+    game.act(RED, Action::hire(0));
+    let bought = Played {
+        recruited: 1,
+        bought: 1,
+        ..Played::default()
+    };
+    assert_eq!(game.played, bought);
+    assert!(game.env.state().hire_dialog(RED).is_none());
+    let adventure = game.env.state().adventure();
+    let garrison = adventure.town_garrison(adventure.map().towns()[OWN]);
+    let stacks: Vec<_> = garrison.unwrap().iter().map(|s| s.creature).collect();
+    assert_eq!(stacks, [creature("base:pikeman")]);
+}
+
+/// Red hires a hero at a town's Tavern (TWN-TAV-003): one more on its list.
+#[test]
+fn a_tavern_hero_is_hired_at_a_town() {
+    let mut game = Watched::script(|_| ());
+    let heroes = |game: &Watched| game.env.state().adventure().hero_list(RED).len();
+    let before = heroes(&game);
+    let hire = |c: &GameCommand| matches!(c, GameCommand::Town(TownCommand::Hire { .. }));
+    let hire = game.listed(hire).unwrap();
+    game.act(RED, hire);
+    let hired = Played {
+        hired: 1,
+        ..Played::default()
+    };
+    assert_eq!((game.played, heroes(&game)), (hired, before + 1));
+}
+
+/// Valeska, visiting red's Castle, buys a spell book at its Mage Guild (TWN-GLD-007) and a
+/// Ballista at its Blacksmith (TWN-SMT-001), each offered no second time; then red opens the
+/// Castle's market window, trades one lot and leaves it (TWN-MKT-002).
+#[test]
+fn a_visitor_is_served_at_its_town_and_the_market_window_trades() {
+    let mut game = Watched::script(|setup| own_castle(setup, &[7, 8, 11]));
+    let gate = town_tile(game.env.state(), town_id(OWN)).unwrap();
+    for purchase in [Action::spell_book(gate), Action::war_machine(gate, 0)] {
+        game.act(RED, purchase);
+        assert!(!legal_by_masks(&game.env, RED.into(), purchase));
+    }
+    let mut played = Played {
+        books: 1,
+        machines: 1,
+        ..Played::default()
+    };
+    assert_eq!(game.played, played);
+    game.act(RED, Action::town_market(gate));
+    let treasury = |game: &Watched| game.env.state().treasury(RED).unwrap().to_vec();
+    let before = treasury(&game);
+    let trade = |c: &GameCommand| {
+        matches!(
+            c,
+            GameCommand::Answer(h3_game::Answer::Market(h3_game::MarketAnswer::Trade { .. }))
+        )
+    };
+    let trade = game.listed(trade).unwrap();
+    game.act(RED, trade);
+    assert_ne!(treasury(&game), before);
+    game.act(RED, Action::decline());
+    assert!(game.env.state().market(RED).is_none());
+    played.markets = 1;
+    played.traded = 1;
+    assert_eq!(game.played, played);
 }
 
 /// The town map's rollouts are deterministic, and a fork taken while a siege is open (seed 29: a
@@ -603,7 +936,7 @@ fn a_university_action_names_its_town_by_the_entrance_and_the_student_by_its_ent
     // A hero that is neither of the town's encodes to nothing.
     let stranger = GameCommand::Town(TownCommand::University {
         town,
-        hero: h3_contracts::HeroId::new(5),
+        hero: HeroId::new(5),
     });
     assert_eq!(action::encode(state, rules, red, &stranger), None);
 }

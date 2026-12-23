@@ -303,13 +303,14 @@ const fn placed(direction: u32) -> u32 {
 
 /// The caller's numbers by tile: the danger and the fight answers, 0 elsewhere, and the boat
 /// marks with their purchase's change of the key; the Quest Guards that pass by object, with
-/// their prices.
+/// their prices; the teleporters closed to the hero.
 #[derive(Default)]
 struct Asks {
     danger: Vec<(Pos, i32)>,
     answers: Vec<(Pos, i32)>,
     boats: Vec<(Pos, i32)>,
     quests: Vec<(usize, i32)>,
+    closed: Vec<Pos>,
 }
 
 /// The value of `pos` in `list`, 0 without one.
@@ -340,6 +341,10 @@ impl SearchAsks for Asks {
             .iter()
             .find(|&&(at, _)| at == index)
             .map(|&(_, price)| price)
+    }
+
+    fn teleporter_closed(&self, pos: Pos) -> bool {
+        self.closed.contains(&pos)
     }
 }
 
@@ -1067,6 +1072,45 @@ fn a_stop_passes_by_its_class_and_the_mode() {
         vec![],
         Plan
     ));
+}
+
+// covers: CPU-PTH-001, CPU-PTH-005
+#[test]
+fn a_hero_lifted_off_its_tile_is_no_other_search_s_stop() {
+    // A colleague in the corridor stops red's claims' search; lifted off its tile, as the
+    // original's planning hero is while its colleagues' claims are searched, it stands in no way.
+    struct Lifted(Option<HeroId>);
+    impl SearchAsks for Lifted {
+        fn fight_answer(&self, _pos: Pos) -> i32 {
+            0
+        }
+
+        fn lifted(&self) -> Option<HeroId> {
+            self.0
+        }
+    }
+    let rules = rules();
+    let colleague = HeroId::new(2);
+    let state = game(
+        &rules,
+        &["#####", "ggggg", "#####"],
+        vec![
+            hero_at(1, 0, p(0, 1), &[PIKEMAN]),
+            hero_at(2, 0, p(2, 1), &[PIKEMAN]),
+        ],
+        vec![],
+    );
+    let start = start(p(0, 1), SearchMode::Claims);
+    let reached = |lifted| {
+        let found = search_with(&rules, &state, &[], &start, &Lifted(lifted));
+        assert!(found.node(p(2, 1)).is_some());
+        found.node(p(3, 1)).map(|node| node.cost)
+    };
+    assert_eq!(reached(None), None);
+    assert_eq!(reached(Some(colleague)), Some(300));
+    // Its own search hides it whoever is lifted; another's lift moves nobody else.
+    assert_eq!(reached(Some(HERO)), None);
+    assert_eq!(NoAsks.lifted(), None);
 }
 
 // covers: CPU-PTH-005
@@ -1887,6 +1931,44 @@ fn from_mode_3_the_start_on_a_monolith_or_a_gate_goes_through_it_at_once() {
         found.node(p(2, 0)).map(|node| (node.marks, node.cost2)),
         Some((placed(2) | VISIT_HERE, 150))
     );
+}
+
+// covers: CPU-PTH-006
+#[test]
+fn a_teleporter_the_caller_closed_leads_nowhere_on_the_path_and_from_the_start() {
+    // A way of two over the rock and a gate down, the hero beside or on each.
+    let rules = rules();
+    let below = |x, y| Pos::new(x, y, 1);
+    let state = |at| {
+        let objects = [
+            ("t:two_way", p(1, 0)),
+            ("t:two_way", p(3, 0)),
+            ("t:underground_gate", p(0, 1)),
+            ("t:underground_gate", below(0, 1)),
+        ];
+        let objects = objects.map(|(k, at)| teleporter(&rules, k, at)).to_vec();
+        let heroes = vec![hero_at(1, 0, at, &[PIKEMAN])];
+        deep(&rules, &["gg#g"; 4], heroes, objects)
+    };
+    let reached = |from, closed: &[Pos]| {
+        let asks = Asks {
+            closed: closed.to_vec(),
+            ..Asks::default()
+        };
+        let state = state(from);
+        [SearchMode::Threat, SearchMode::Plan].map(|mode| {
+            let found = search_with(&rules, &state, &[], &start(from, mode), &asks);
+            [p(3, 0), below(0, 1)].map(|exit| found.node(exit).is_some())
+        })
+    };
+    for from in [p(0, 0), p(1, 0), p(0, 1)] {
+        assert_eq!(reached(from, &[]), [[true, true]; 2], "{from:?}");
+        // Closed by its own tile, not its exit's; the other one stays open.
+        let exits = [p(3, 0), below(0, 1)];
+        assert_eq!(reached(from, &exits), [[true, true]; 2], "{from:?}");
+        assert_eq!(reached(from, &[p(1, 0)]), [[false, true]; 2], "{from:?}");
+        assert_eq!(reached(from, &[p(0, 1)]), [[true, false]; 2], "{from:?}");
+    }
 }
 
 // covers: CPU-PTH-007

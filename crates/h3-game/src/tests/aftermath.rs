@@ -24,7 +24,7 @@ fn art(rules: &GameRuleset, k: &str) -> ArtifactInstance {
 /// [`setup`] with custom details: red's hero has Expert Lore, a ring and the cart's artifact
 /// worn and a charm in the backpack; blue's two rings, the cart's artifact and the spell book,
 /// a scroll of Gust and a charm in the backpack.
-fn equipped(rules: &GameRuleset) -> GameSetup {
+pub(super) fn equipped(rules: &GameRuleset) -> GameSetup {
     let core = rules.core();
     let lore = core.skill_by_key("t:lore").unwrap();
     let gust = core.spell_by_key("t:gust").unwrap();
@@ -392,7 +392,7 @@ fn the_heroes_removal_comes_before_their_changes() {
 
 /// [`equipped`] with red's hero (the winner) also at `dark` Dark (Necromancy: 10/20/70 %) and
 /// `sense` Sense (Wisdom), wearing the spell book when `book`.
-fn necromancer(rules: &GameRuleset, dark: u8, sense: u8, book: bool) -> GameSetup {
+pub(super) fn necromancer(rules: &GameRuleset, dark: u8, sense: u8, book: bool) -> GameSetup {
     let core = rules.core();
     let mut setup = equipped(rules);
     let red = &mut setup.heroes[0].details;
@@ -409,7 +409,7 @@ fn necromancer(rules: &GameRuleset, dark: u8, sense: u8, book: bool) -> GameSetu
 }
 
 /// The `CreaturesRaised` events among `events`, as (player, hero, creature, count).
-fn raised(events: &[GameEvent]) -> Vec<(PlayerId, HeroId, CreatureTypeId, u32)> {
+pub(super) fn raised(events: &[GameEvent]) -> Vec<(PlayerId, HeroId, CreatureTypeId, u32)> {
     events
         .iter()
         .filter_map(|e| match *e {

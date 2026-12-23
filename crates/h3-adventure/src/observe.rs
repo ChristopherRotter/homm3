@@ -564,6 +564,25 @@ impl AdventureState {
         });
     }
 
+    /// Tells `newly`, if they hold a player, that the hero `hero` of the map came into their
+    /// sight where it stands, with its type from the game's store of details `heroes`
+    /// (ADV-FOG-004): the defender of a jump's battle ([`crate::BattleStart::newly`]), which the
+    /// game tells before a battle decided at its start names it (GAM-BAT-018).
+    // rule: ADV-FOG-004
+    pub fn tell_seen<S: Sink>(
+        &self,
+        heroes: &[Arc<HeroDetails>],
+        hero: HeroId,
+        newly: Viewers,
+        sink: &mut S,
+    ) {
+        let index = self.heroes().partition_point(|h| h.id < hero);
+        if let Some(seen) = self.heroes().get(index).filter(|_| !newly.is_empty()) {
+            let hero_type = details_of(heroes, hero).map(|details| details.hero_type);
+            self.tell_sighted((index, hero_type), (seen.pos, true), newly, sink);
+        }
+    }
+
     /// Its owner's view of `hero` beyond what every viewer sees (ADV-FOG-006): its army, points,
     /// formation, flag, marks and, since E12 T40, its patrol (GAM-HER-007); since E09 T28a a
     /// garrison hero's too; since E24 M6 T9 whether it can still move (ADV-MOV-017).

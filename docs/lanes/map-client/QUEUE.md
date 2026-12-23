@@ -141,6 +141,27 @@ reviewers and its fixes (design-m8 §8.51). Left, in this order:
   unpack it into a folder of its own (a small root of that release if it must be), with a prefix of its own, never over
   the installed Wine 9.0, on which every recording rests. Two copies of the game, 127.0.0.1, as the kit does. What it
   cannot show stays the kit's.
+- 2026-12-22 (the ai lane, E31 T7e, AI-Q100; **for `MCL-STUB-5`, for your planning; nothing
+  blocks**): the fair variant is the game's default computer player and the faithful original a
+  game's option (AI-Q22, decision 3). Your stub's text and our entries of 2026-11-25 and
+  2026-12-08 name `h3_game::computer::choose` and `h3_battle_ai::choose`, which are the faithful
+  one's. When you lift `MCL-STUB-5`: host the computer colours with
+  `h3_sim::computer::Host::new(seed, players, &seats, variant)`, `variant` the game's option or
+  `Variant::default()` (fair), one for the game's life, kept in the save with each computer's
+  `Memory`; `Seat::Neutral` in the same variant, so that the unowned sides (`host.rs`, `sides`)
+  are played by it too (`h3_sim::computer::fight(variant, …)`: `choose_fair` or `choose`). A
+  computer attacking a human (`MCL-STUB-13`) is a battle side of the same host. Auto Combat's
+  sight for a human's side is your own decision and stays. A turn's cost: at most 50, 160, 200 and
+  300 ms on average on S, M, L and XL, no turn past 1 s (ADR-0030 point 13).
+- 2026-12-22 (the ai lane, E31 T7d6's fix; **nothing changed in your paths; one question, yours to
+  decide with the server and client lanes**): a *fought* battle at a jump's exit its player had not
+  in sight: `BattleStarted` names the defending hero before any view or event has shown it, until
+  the command ends and the view shows it (on `master` too; found by reading, not met in a test). The
+  quick battle tells `HeroSighted` first in the same case (E31 T7d6's fix: `BattleStart::newly`,
+  `AdventureState::tell_seen`; ADV-FOG-004). The same line before a fought battle's start would
+  change the events of human games, so nothing was changed. A client that names or draws the enemy
+  hero at the battle's start from its own view would not find it until then. If you want it, the
+  adventure lane builds it (the event's owner).
 
 - 2026-12-22 (`map-client-sub1`, E24 M6 T8, the user's answer to MCL-Q200; **for the adventure screen's
   monster popup with Visions**, `GameQuery::Monster`, protocol v144): once Visions tells the number, one
