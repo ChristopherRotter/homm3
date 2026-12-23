@@ -9,7 +9,7 @@ use h3_kernel::Rng;
 use h3_kernel::rng::CrtRand;
 
 use crate::cells::Cells;
-use crate::generate::{Frame, GenerateError, Laid, Stream, Trace};
+use crate::generate::{Frame, GenerateError, Laid, Painted, Stream, Trace};
 use crate::layout::{place_at, unplaced};
 use crate::objective::LayoutMeasure;
 use crate::objectives::{LayoutReport, Objectives};
@@ -23,8 +23,24 @@ use crate::template::KeptTemplate;
 pub(crate) struct Kept {
     pub(crate) laid: Laid,
     pub(crate) report: LayoutReport,
+    /// Its layout before anything stood on it, at its step 3's end.
+    pub(crate) painted: Painted,
     /// The original's stream after its step 6.
     rand: CrtRand,
+}
+
+/// What `objectives` say of the layout of try `number` as the map has it after step 6, `sea` the sea it
+/// is meant to have.
+pub(crate) fn measured(
+    frame: &Frame<'_>,
+    objectives: &Objectives,
+    laid: &Laid,
+    sea: Option<u16>,
+    number: u8,
+) -> LayoutReport {
+    // Never without a measure: step 6 has made its connections.
+    let layout = LayoutMeasure::new(&laid.state(frame.positions), sea).unwrap_or_default();
+    objectives.report(layout, number)
 }
 
 /// Makes `objectives`' tries for `template` on the empty map `cells` and keeps the best: the least
@@ -80,15 +96,22 @@ pub(crate) fn best_of_tries<T: Trace>(
             sea,
             gate_room: objectives.gate_room,
         };
-        match frame.to_step_6(stream, template.clone(), gens, cells.clone(), Some(&repair)) {
-            Ok(laid) => {
-                // Never without a measure: step 6 has made its connections.
-                let state = laid.state(input.positions);
-                let layout = LayoutMeasure::new(&state, sea).unwrap_or_default();
-                let report = objectives.report(layout, number);
+        let (template, cells) = (template.clone(), cells.clone());
+        let painted = frame.to_step_3(stream, template, gens, cells, Some(&repair));
+        let laid = painted.and_then(|painted| {
+            let laid = frame.to_step_6(stream, painted.clone())?;
+            Ok((painted, laid))
+        });
+        match laid {
+            Ok((painted, laid)) => {
+                let report = measured(frame, objectives, &laid, sea, number);
                 if (kept.as_ref()).is_none_or(|k| report.better_than(&k.report)) {
-                    let rand = stream.rand;
-                    kept = Some(Kept { laid, report, rand });
+                    kept = Some(Kept {
+                        laid,
+                        report,
+                        painted,
+                        rand: stream.rand,
+                    });
                 }
             }
             Err(stopped @ GenerateError::Stopped { .. }) => return Err(stopped),

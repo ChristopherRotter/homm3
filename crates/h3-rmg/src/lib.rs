@@ -82,6 +82,7 @@ mod pile;
 mod placement;
 mod plan;
 mod probe;
+mod redraws;
 mod repair;
 mod rivers;
 mod roads;
@@ -142,7 +143,7 @@ pub use objective::{
 };
 pub use objectives::{
     AIMS, COST_WHOLE, Generator, LayoutReport, MAX_GATE_ROOM, MAX_TRIES, MAX_WEIGHT, MAX_WORK,
-    MissedBound, NormalSeas, Objectives, Preset, RMG_OBJECTIVE_VERSION,
+    MissedBound, Objectives, Preset, RMG_OBJECTIVE_VERSION, Seas,
 };
 pub use objects::{
     ARTIFACT_IDS, NO_ENTRANCE, Object, ObjectFault, Objects, PlaceZone, Prototype,
@@ -183,6 +184,7 @@ pub use plan::{
     SITE_PASSAGE_CELL, SITE_PASSAGE_GUARD_SIDE, SITE_SHIPYARD_PROTOTYPE, SITE_SHIPYARD_SITE,
     SITE_ZONE_OBJECT_CELL, Way,
 };
+pub use redraws::Redrawn;
 pub use rivers::{RiverFault, SITE_RIVER_MOUTH_COST, SITE_RIVER_SOURCE_COST};
 pub use roads::{RoadFault, SITE_ROAD_TYPE};
 pub use settings::{

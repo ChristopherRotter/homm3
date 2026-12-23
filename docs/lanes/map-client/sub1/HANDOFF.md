@@ -36,8 +36,8 @@ lane HANDOFF's (three sessions).
   `-108`, `-121`, `-125`, `-146`, `-152`.
 - **Left for M7** (told in sub2's inbox): a Conflux's Marketplace has no button 18 in the original,
   ours shows it.
-- **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
-  are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s inbox each one's entry for a town
+- **Beside it:** the lane (M8); M7 closed 2026-12-23, its sub-lane ended. The dialogs the town screen shows too
+  are this sub-lane's (confirmed at T0): tell the lane's `QUEUE.md` each one's entry for a town
   when it merges (T1c2's, T2b's and T3a's facts told).
 - **Ids:** MCL-Q200 to Q299, MCL-STUB-100 to -199, MCL-QUIRK-100 to -199, in this sub-lane's
   blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q292**, **MCL-STUB-154** (free below them: Q266 to Q269). Done tasks in full:

@@ -888,7 +888,7 @@ dismissal and the army dialog's portrait into a task of their own. No engine cha
   Ranger left unselected. Four commands, 57 of 57 frames read back exact, 61 of 61 changes the
   headless loop's.
 - **Left:** the town screen's hero portraits (the visitor's, the garrison hero's: edx 1) keep the
-  hero screen's notice: M7's, `sub2/QUEUE.md`'s inbox told (`hero_play::HeroScreen` with
+  hero screen's notice: M7's, `QUEUE-ARCHIVE.md`'s inbox told (`hero_play::HeroScreen` with
   `no_dismiss`). The artifacts' moves: T3c2.
 
 ## 6.12 The hero screen's artifact held on the cursor (M6 T3c2a, read 2026-12-08)
@@ -2485,7 +2485,7 @@ flags-0x10 switch on the DEF's type (an adventure DEF, 0x44: `def_draw_group_fla
 - **Left:** the click on an own Shipyard from the map (click mode 8, `shipyard_use_case`:
   `AdventureCommand::BuildBoat`; the cursor drawn, the click neither recorded nor played),
   ADVEVENT 189, a record's accepted boat in the record player (no dialog: its boat at the walk's
-  end, as before), and the town's dialog and disabled Build (M7's T6e, `sub2/QUEUE.md`'s inbox).
+  end, as before), and the town's dialog and disabled Build (M7's T6e, `QUEUE-ARCHIVE.md`'s inbox).
 
 ## 6.32 The University's dialog (M6 T6b, read 2026-12-16)
 
@@ -2636,7 +2636,7 @@ game's universities). The engine agreed with every rule but one order of two ref
   was the window's quit. Fixed: `Loop::box_keys` (the list or a target dialog open, as far as
   the loop ran; `Replay::box_keys`) joins the window's check (tests: `gates`, `targets`,
   `played_targets`).
-- **Left:** the town's dialog on the town screen (M7's T6e, `sub2/QUEUE.md`'s inbox), MCL-Q221's
+- **Left:** the town's dialog on the town screen (M7's T6e, `QUEUE-ARCHIVE.md`'s inbox), MCL-Q221's
   case recorded, the turn's time's close.
 
 ## 6.33 The tavern's rumour (M6 T6c1a, read 2026-12-17)
@@ -3187,7 +3187,7 @@ comment); no question opened.
   it); a Black Market's and a Freelancer's Guild's `Decision::Market` keep `Notice::Market`.
 - **Left:** screen 4 (T6d2: the Freelancer's Guild), screens 2 and 3 (T6d3: the Black Market, a
   town's artifacts sold for M7), the town's Marketplace on the town screen (M7's T6e,
-  `sub2/QUEUE.md`'s inbox), the turn's time's close.
+  `QUEUE-ARCHIVE.md`'s inbox), the turn's time's close.
 
 ## 6.38 The Freelancer's Guild's market window (M6 T6d2, read 2026-12-20)
 
@@ -3320,7 +3320,7 @@ as T6d1's. No question opened.
   `h3_map_view::creature::open`; its `Fixed` now with the battle's tables and the manifest), OK,
   Enter and Escape its `Leave`; a Black Market's keeps `Notice::Market`.
 - **Left:** screens 2 and 3 (T6d3: the Black Market, a town's artifacts sold for M7), the town's
-  Marketplace and Freelancer's Guild on the town screen (M7's T6e, `sub2/QUEUE.md`'s inbox), the
+  Marketplace and Freelancer's Guild on the town screen (M7's T6e, `QUEUE-ARCHIVE.md`'s inbox), the
   turn's time's close.
 
 ## 6.39 The Black Market's market window (M6 T6d3a, read 2026-12-21)
@@ -3470,7 +3470,7 @@ window pays and loses the artifact; the window then as it was (answered (a) by t
   screen (M7's), its key and notice kept so no fallback is lost.
 - **Left:** screen 3 (T6d3b: a town's artifacts sold, read and recorded for M7), the town's
   Marketplace, Artifact Merchants and Freelancer's Guild on the town screen (M7's T6e,
-  `sub2/QUEUE.md`'s inbox), a purchase's combination question (`MCL-STUB-111`), the turn's time's
+  `QUEUE-ARCHIVE.md`'s inbox), a purchase's combination question (`MCL-STUB-111`), the turn's time's
   close.
 
 ## 6.40 A town's artifact sale, the market window's screen 3 (M6 T6d3b, read 2026-12-21)
@@ -3630,7 +3630,7 @@ engine change, no question (MCL-Q229 not needed), no stub.
   `TownCommand::Market`, screen 3 through screens 0 and 2) and `h3map.py market`'s town entries
   (`market_town_open`, `told`, the keys, the places' spots).
 - **Left:** M7's T6e (the town's Marketplace, Artifact Merchants and Freelancer's Guild hosted on
-  the town screen: `sub2/QUEUE.md`'s inbox), a purchase's combination question (`MCL-STUB-111`),
+  the town screen: `QUEUE-ARCHIVE.md`'s inbox), a purchase's combination question (`MCL-STUB-111`),
   the turn's time's close.
 
 ## 6.41 The Hill Fort's window (M6 T6e, read 2026-12-21)

@@ -2015,3 +2015,52 @@ Item 13, the last of T9, on `map-client/e24-m7-t9-style` once E31's #1809 told t
   situations' maps set none and the engine still makes the draw, so no seed moved: the twelve stills,
   the three sequences and `town-thieves` as before on the merged release build; a test for a map's own
   style (design §7.104). Two recordings came as another draw of the same seed (the lane's TRAPS).
+
+### M7: the user's answers of 2026-12-23 (2026-12-23)
+
+On `map-client/e24-m7-answers`, one worker: MCL-Q301 (b), Q330 (a), Q331 (b), Q334 (a) and Q335 (a), "All as
+recommended" (the user, 17:10); design §7.105. No protocol, engine or layout change. **Not in the kit `m7d`,**
+which shows the Vortex's slip and a hire's clock as before.
+
+- **Built:** the Mana Vortex with the fifth guild in its loop from the first draw on, in the client's profile;
+  a hire's shared deadline standing under a window over it (the sub-lane's inbox asked for a look at it).
+- **Registered:** `MCL-QUIRK-200` to `-202`, the first entries of the lane's own ledger
+  (`docs/lanes/map-client/QUIRKS.md`: `docs/rules/quirks-<lane>.md` needs a line in `lanes.toml`, a `shared/`
+  change); `MCL-STUB-221` lifted; `MCL-STUB-220` waits for the quest log, the lane's inbox tells it. MCL-Q180
+  (M8's), written into this sub-lane's block of the open questions, moved to the lane's.
+- **The inbox:** both entries looked at and archived with their results.
+- **Checked:** the tests of `h3-map-view` and `h3-map-client` with the original data; the 99 town sequences exact
+  as before, with play's facts too (their known reasons unchanged); the play games `town-portal` (a Dungeon with
+  the fifth guild), `town-build-visit` (the Vortex built beside the guild), `town-levels`, `town-hire`,
+  `town-fort-hire` and `town-ally-garrison`, every frame read back exact; in play half a second after the
+  opening the Vortex is drawn with its loop's frame 13, the same pixels as the recording's at 1 950, where the
+  original still draws the guildless frame 3.
+  `clients/scripts/check.sh` whole with the original data out of sight, as CI's (100 % of regions);
+  `check-docs`, `check-stubs`, `check-rules`, `check-lane`. Not run: the scoped verify's other steps.
+
+### M7's closure (2026-12-23)
+
+Docs only, one worker, on `map-client/e24-m7-answers` after the answers above; the shared part on
+`shared/e24-m7-close`. **M7 is closed.**
+
+- **The hand test of the kit `m7d`** (the user, 2026-12-23): all six parts "ok", nothing to fix: the markets, the
+  Castle Gate, the University, Shipyard and Tavern, a build that visits both heroes, the first day's boxes, the hall's
+  bar with an Upgrade and a split. It replaced `m7c`, which he never ran; it was built at c1ed1285a, so it still shows
+  the Mana Vortex's slip that his answer MCL-Q301 (b) took away since. One number looked into: he noted +530 gold for
+  the 20 Pikemen's sale; the kit's own run on the same map goes from 12 990 to 13 530, +540, as the sheet says.
+- **What M7 is, in numbers:** 115 stills (28 of the town screen, 31 the hall's, 25 the fort's, 19 the guild's, 12
+  the Thieves' Guild's) and 99 sequences drawn exact against the original's; the sequences with play's own facts 78
+  exact, 21 for their known reasons; 31 games in play's window by hand (`town-*.window.txt`), each frame read back
+  exact, among them `town-game`, two humans to day 9, which plays headless too; four kits (`m7a` to `m7d`), three run.
+- **Questions:** 24 asked (MCL-Q300 to Q315, Q320, Q321, Q325, Q326, Q330, Q331, Q334, Q335), all answered; one of
+  them is not built, an ally's quests (Q331 (b)), which waits for the quest log.
+- **Stubs left:** `MCL-STUB-212`, `-216`, `-219`, `-220`. **Quirks:** `MCL-QUIRK-200` to `-202`.
+- **The review list:** read with the user on 2026-12-16, its known differences built since (T8b, R6, R8, T9). Six
+  entries he has not read singly stand as built until he says so (the archive, "M7's closure additions").
+- **Moved:** M7's section and review list to `E24-archive.md` (verbatim but the task line's end); the sub-lane
+  `map-client-sub2` ended: its HANDOFF and QUEUE gone, its queue's archive at the end of the lane's
+  `QUEUE-ARCHIVE.md`, what is left in the lane's queue ("E24 M7's rest"), the kits' recipe in the lane's `TRAPS.md`,
+  the town games and the town events' sequences in the runbook ("The town screen's games"). The README's E24 row:
+  6/8 M. The quirks ledger keeps its place in the lane's folder until `lanes.toml` names the other (the queue).
+- **The epic's "The last task"** falls to the first milestone's lane that finished, which is M7's: nobody has taken it,
+  the sub-lane having ended; the user's to give.
