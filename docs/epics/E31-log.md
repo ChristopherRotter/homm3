@@ -5737,4 +5737,7 @@ In the second row each game's mean turn is 1.9 to 3.7 times shorter. The policie
   their counts of commands, the same 37 for both variants. No refused command, stall or stuck game. The
   fair variant alone on the machine over the three largest (Myth and Legend, Race for Ardintinny, The
   Five Rings): no turn over 1 s (the longest 718 ms), each game's mean within its size's budget (at
-  most 263 of 300 ms). None of the duel's six shipped maps sets a tactic, so version 41's scores stand.
+  most 263 of 300 ms). These times are the machine's, not the change's: the same day T7c9's own binary,
+  playing the same games to the same hashes, took 2 to 4 times its recorded times (Race for Ardintinny in
+  `faithful` on Impossible 1 090 and 1 167 ms at worst for 356), and in turns with it, twice round, this
+  version was no slower (612 to 727 ms at worst over the two largest maps for 757 to 1 167 in `faithful`). None of the duel's six shipped maps sets a tactic, so version 41's scores stand.
