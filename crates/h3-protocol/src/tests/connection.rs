@@ -353,6 +353,7 @@ fn without_anonymous_play_a_game_waits_for_the_login() {
         rules: "custom".to_string(),
         name: "Duel night".to_string(),
         player: "Ann".to_string(),
+        load: false,
     };
     let join_setup = ClientMessage::JoinSetup {
         game: 1,

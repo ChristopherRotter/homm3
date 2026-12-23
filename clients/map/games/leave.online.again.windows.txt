@@ -1,9 +1,9 @@
 # E24 M8 T8b step b8 (design-m8 §8.50): the second part of `leave.online.window.sh`: Red and Blue at
-# the seats they kept, each in a new window; the stopped game goes on where it was, Red's turn of
-# day 2. Blue's window is closed (Escape): Red reads that Blue is away, with the minutes of its
-# grace. The runner opens Blue's window again (`blue joins`): Red reads that it is back. Red gives
-# its seat up: Blue reads who left, and that it hosts the game now; Blue ends the turn that comes
-# to it and quits.
+# the seats they kept, each in a new window; the game, nobody in it for some seconds, goes on where
+# it was, Red's turn of day 2. Blue's window is closed (Escape): Red reads that Blue is away, with the
+# minutes of its grace. The runner opens Blue's window again (`blue joins`): Red reads that it is back.
+# Red gives its seat up: Blue reads who left, and that it hosts the game now; Blue ends the turn that
+# comes to it and quits.
 #
 # What is awaited: as in `leave.online.windows.txt`.
 

@@ -191,6 +191,7 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             rules: "custom".to_string(),
             name: "Duel night".to_string(),
             player: "Ann".to_string(),
+            load: false,
         },
         ClientMessage::JoinSetup {
             game: 4,
@@ -229,6 +230,34 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             seq: 24,
             size: 4096,
         },
+        // E24 M8 (v168): a save made and dropped, a setup in the load mode.
+        ClientMessage::SaveGame {
+            seq: 25,
+            name: "Friday".to_string(),
+        },
+        ClientMessage::DropSave {
+            seq: 26,
+            save: "17-0-2".to_string(),
+            key: "ab".repeat(16),
+        },
+        ClientMessage::OpenSetup {
+            seq: 27,
+            rules: "custom".to_string(),
+            name: "Friday again".to_string(),
+            player: "Ann".to_string(),
+            load: true,
+        },
+        ClientMessage::SetupMaps {
+            from: 0,
+            entries: vec![saved()],
+            last: true,
+        },
+        ClientMessage::SetupSelectSave {
+            entry: 0,
+            save: "17-0-2".to_string(),
+            key: "ab".repeat(16),
+        },
+        ClientMessage::SetupLoad {},
     ];
     out.extend(
         [
@@ -693,6 +722,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                     battle_ms: Some(180_000),
                     increment_ms: 10_000,
                 },
+                saves: false,
             }],
             // E24 M8 T2c2b (v119): the rules for hosts' maps.
             host_rules: vec![HostRules {
@@ -712,6 +742,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                     battle_ms: Some(180_000),
                     increment_ms: 10_000,
                 },
+                saves: true,
             }],
             map_games: vec![MapGameInfo {
                 game: 5,
@@ -947,6 +978,13 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             Refusal::TooFewPlayers,
             Refusal::OtherMap,
             Refusal::TooManyLines,
+            // E24 M8 (v168): the saves.
+            Refusal::SavesOff,
+            Refusal::TooManySaves,
+            Refusal::SaveFailed,
+            Refusal::NoSuchSave,
+            Refusal::SaveUnreadable,
+            Refusal::GameStopped,
         ]
         .map(|reason| ServerMessage::Refused { reason }),
     );
@@ -1061,6 +1099,12 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             n: 7,
             seq: 13,
             code: game::GameReject::NoMapFile {},
+        },
+        // E24 M8 (v168).
+        ServerMessage::GameRejected {
+            n: 7,
+            seq: 13,
+            code: game::GameReject::SaveKept {},
         },
         // E16 M5 T5c (v43).
         ServerMessage::GameReveal {
@@ -1924,7 +1968,160 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             state: std::boxed::Box::new(super::setup::view()),
         }),
     );
+    // E24 M8 (v168): a save told and dropped, the load mode's entry as the server has it.
+    out.extend([
+        ServerMessage::GameSaved {
+            seq: Some(25),
+            save: "17-0-2".to_string(),
+            key: "ab".repeat(16),
+            summary: std::boxed::Box::new(saved()),
+        },
+        ServerMessage::GameSaved {
+            seq: None,
+            save: "17-0".to_string(),
+            key: "cd".repeat(16),
+            summary: std::boxed::Box::new(saved()),
+        },
+        ServerMessage::SaveDropped { seq: 26 },
+        ServerMessage::SetupEntry {
+            entry: 3,
+            summary: std::boxed::Box::new(saved()),
+        },
+    ]);
     out
+}
+
+/// [`super::setup::summary`]'s map saved (v168): Ann on red, Bob on blue, a computer on tan that
+/// lost.
+pub(super) fn saved() -> setup::MapSummary {
+    let seat = |human, name: &str| save::SavedSeat {
+        human,
+        lost: false,
+        name: name.to_string(),
+        record: setup::SetupRecord::default(),
+    };
+    let mut seats: [save::SavedSeat; 8] = Default::default();
+    seats[0] = seat(true, "Ann");
+    seats[1] = save::SavedSeat {
+        record: setup::SetupRecord {
+            town: Some(2),
+            hero: Some(33),
+            bonus: setup::SetupBonus::Gold,
+            handicap: 1,
+        },
+        ..seat(true, "Bob")
+    };
+    seats[2] = save::SavedSeat {
+        lost: true,
+        ..seat(false, "")
+    };
+    setup::MapSummary {
+        save: Some(std::boxed::Box::new(save::SavedGame {
+            name: "Friday".to_string(),
+            game: 17,
+            made_ms: WireU64(1_800_000_000_000),
+            began: 3,
+            difficulty: 2,
+            duration: 7,
+            seats,
+        })),
+        ..super::setup::summary()
+    }
+}
+
+/// E24 M8 (v168, design-m8 §8.63): the saves' messages as a client reads them; the humans still
+/// playing are a named save's count.
+#[test]
+fn a_saves_json_is_serdes_default_enum_form() {
+    let text = |m: &ClientMessage| serde_json::to_string(m).unwrap();
+    assert_eq!(text(&ClientMessage::SetupLoad {}), r#"{"SetupLoad":{}}"#);
+    assert_eq!(
+        text(&ClientMessage::SetupSelectSave {
+            entry: 2,
+            save: "17-0".to_string(),
+            key: "ab".to_string(),
+        }),
+        r#"{"SetupSelectSave":{"entry":2,"save":"17-0","key":"ab"}}"#
+    );
+    let server = |m: &ServerMessage| serde_json::to_string(m).unwrap();
+    let entry = server(&ServerMessage::SetupEntry {
+        entry: 3,
+        summary: std::boxed::Box::new(saved()),
+    });
+    let save = r#""save":{"name":"Friday","game":17,"made_ms":"1800000000000","began":3,"difficulty":2,"duration":7,"seats":[{"human":true,"lost":false,"name":"Ann","record":"#;
+    assert!(entry.starts_with(r#"{"SetupEntry":{"entry":3,"summary":{"name":"Four Winds","#));
+    assert!(entry.contains(save), "{entry}");
+    let save = saved().save.unwrap();
+    assert_eq!(save.humans(), 2);
+    assert!(!save.seats[2].plays() && !save.seats[3].plays());
+    // A map's summary names none.
+    let map = serde_json::to_string(&super::setup::summary()).unwrap();
+    assert!(map.ends_with(r#""save":null}"#), "{map}");
+}
+
+/// E24 M8 (v168): a save's name is 1 to 60 characters, none a control character: the original's
+/// save screen's edit's room.
+#[test]
+fn a_saves_name_is_1_to_60_characters_without_a_control_character() {
+    use save::{AUTOSAVE, is_save_name};
+    for name in ["Friday", " ", "é", AUTOSAVE, "../../etc/passwd"] {
+        assert!(is_save_name(name), "{name}");
+    }
+    assert!(is_save_name(&"é".repeat(60)));
+    for name in ["", "a\nb", "a\u{0}", "\u{85}"] {
+        assert!(!is_save_name(name), "{name:?}");
+    }
+    assert!(!is_save_name(&"x".repeat(61)));
+}
+
+/// E24 M8 (v168): the longest entry of a load mode's list, its description left out, goes in one
+/// frame of a client's by default; the server's own summary has the description again.
+#[test]
+fn a_saved_games_entry_without_its_description_fits_a_clients_frame() {
+    use crate::codec::DEFAULT_MAX_CLIENT_FRAME;
+    let long = |chars: usize| "\u{1d11e}".repeat(chars);
+    let mut entry = saved();
+    entry.name = long(setup::SUMMARY_NAME_BYTES / 4);
+    entry.description = String::new();
+    for seat in &mut entry.seats {
+        *seat = setup::SummarySeat {
+            human: false,
+            computer: false,
+            factions: 511,
+            random_town: false,
+            generates: false,
+            random_hero: false,
+            main_hero: Some(setup::MainHero {
+                hero_type: 255,
+                portrait: Some(255),
+            }),
+        };
+    }
+    let mut game = entry.save.take().unwrap();
+    game.name = long(save::SAVE_NAME_CHARS);
+    game.game = u32::MAX;
+    game.made_ms = WireU64(u64::MAX);
+    for seat in &mut game.seats {
+        *seat = save::SavedSeat {
+            human: false,
+            lost: false,
+            name: long(setup::PLAYER_CHARS),
+            record: setup::SetupRecord {
+                town: Some(8),
+                hero: Some(255),
+                bonus: setup::SetupBonus::Artifact,
+                handicap: 2,
+            },
+        };
+    }
+    entry.save = Some(game);
+    let message = ClientMessage::SetupMaps {
+        from: u32::MAX,
+        entries: vec![entry],
+        last: false,
+    };
+    let len = serde_json::to_string(&message).unwrap().len();
+    assert!(len <= DEFAULT_MAX_CLIENT_FRAME, "{len}");
 }
 
 /// A hero's moves (E16 M5 T11): east, then from there south-east, and one tile it passes north

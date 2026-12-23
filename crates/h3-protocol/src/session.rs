@@ -508,6 +508,8 @@ enum Published {
     Replay(String),
     /// Withheld: the game did not verify (E16 M2 T3).
     Withheld,
+    /// Held back: a save of the whole game is kept, from which it may go on (E24 M8, v168).
+    Held,
 }
 
 /// One hosted battle and its seats.
@@ -745,7 +747,9 @@ impl<'r> Session<'r> {
             | ClientMessage::SetupSet { .. }
             | ClientMessage::SetupOptions { .. }
             | ClientMessage::SetupPanel { .. }
-            | ClientMessage::SetupBegin { .. } => {
+            | ClientMessage::SetupBegin { .. }
+            | ClientMessage::SetupSelectSave { .. }
+            | ClientMessage::SetupLoad { .. } => {
                 out.push(refused(conn, Refusal::NoSuchGame));
             }
             ClientMessage::GameCommand { seq, .. }
@@ -753,7 +757,8 @@ impl<'r> Session<'r> {
             | ClientMessage::Resign { seq }
             | ClientMessage::FetchMap { seq }
             | ClientMessage::GameAuto { seq, .. }
-            | ClientMessage::GameAutoAnswer { seq, .. } => out.push(game_unseated(conn, seq)),
+            | ClientMessage::GameAutoAnswer { seq, .. }
+            | ClientMessage::SaveGame { seq, .. } => out.push(game_unseated(conn, seq)),
             // A whole game's chat (E24 M8 T5b2c4a), its turn's word (T10) and its trades' held
             // artifact (M6 T9): a battle has none, neither a number.
             ClientMessage::Say { .. }
@@ -788,7 +793,8 @@ impl<'r> Session<'r> {
             | ClientMessage::ListPeers { .. }
             | ClientMessage::Lists { .. }
             | ClientMessage::OpenSetup { .. }
-            | ClientMessage::JoinSetup { .. } => {}
+            | ClientMessage::JoinSetup { .. }
+            | ClientMessage::DropSave { .. } => {}
         }
     }
 
@@ -1263,7 +1269,9 @@ impl<'r> Session<'r> {
                 let n = self.seats[side.index()].viewer.n;
                 out.push(reply(conn, &ServerMessage::Replay { n, seq, replay }));
             }
-            Published::Withheld => self.reject(side, seq, RejectCode::Unverified, out),
+            Published::Withheld | Published::Held => {
+                self.reject(side, seq, RejectCode::Unverified, out)
+            }
             Published::Not => self.reject(side, seq, RejectCode::NotOver, out),
         }
     }

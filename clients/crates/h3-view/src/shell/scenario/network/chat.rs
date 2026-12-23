@@ -137,6 +137,9 @@ pub struct ChatTexts {
     pub late: Option<MessageBox>,
     /// The client's: the server refused Begin for a reason the original has no text for.
     pub refused: Option<MessageBox>,
+    /// The client's: the server has no such save any more, or its game does not go on there (E24
+    /// M8, design-m8 §8.63).
+    pub unloaded: [Option<MessageBox>; 2],
 }
 
 /// A sample of the chat's, played unless its last still plays (`sample_query` 0x59A030).

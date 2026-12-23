@@ -1,12 +1,13 @@
 # E24 M8 T7e (design-m8 §8.48): the second part of `begin.online.window.sh`: both windows closed
 # on day 2 and started again with the seats they kept: Red's by `shell --online "<address> --game 1
-# --player 0"`, Blue's from the main menu (E24 M8 T10, §8.58): New Game, Multiplayer, its name there
-# as the settings kept it, TCP/IP, the begun game's row, open to its seat's holder, Join. Each opens
+# --player 0"`, Blue's from the main menu (E24 M8 T10, §8.58; under Load Game since §8.63, MCL-Q196 (b)):
+# Load Game, Multiplayer, its name there as the settings kept it, TCP/IP, the begun game's row, open to
+# its seat's holder, Join. Each opens
 # where the game stands, not at its start: the date's digit is day 2's (774, 584),
 # no event's box shows. The points awaited are `begin.online.windows.txt`'s.
 red await 774 584 ffffff 90
 blue await 548 190 ffffb5 90
-blue click 643 70
+blue click 645 192
 blue wait 1
 blue click 649 180
 blue wait 1

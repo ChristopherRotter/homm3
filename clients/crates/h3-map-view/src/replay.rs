@@ -502,6 +502,12 @@ impl Replay {
         self.l.dialog_asked()
     }
 
+    /// Whether that dialog is Save's screen, by its key ([`Loop::save_asked`]; E24 M8).
+    #[must_use]
+    pub const fn save_asked(&self) -> bool {
+        self.l.save_asked()
+    }
+
     /// The dialog asked at `t` closed by the host (E27 M5 T1b, [`Loop::close_dialog`]), known to
     /// the loop from 0 on; with `closing` (its close's millisecond and the mouse's point: E27 M5
     /// T2b1; the box after it: E27 M5 T7) the loop runs again from the latest change kept before

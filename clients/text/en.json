@@ -19,13 +19,17 @@
         "account": "The server takes only players with an account.",
         "seat": "Your place in this game could not be taken again.",
         "closed": "The server takes no players at the moment.",
+        "stopped": "Nobody was left in this game, so it stopped.  Load it from your last saved game: AUTOSAVE.",
+        "saves": "This server keeps no saved games.",
         "other": "The server refused."
       }
     },
     "scenario": {
       "network": {
         "server": "Server",
-        "unsaid": "A line of yours was not passed on: too many at once.  Type it again."
+        "unsaid": "A line of yours was not passed on: too many at once.  Type it again.",
+        "save-gone": "{Load Game}\n\nThe server does not have this saved game any more.",
+        "save-unreadable": "{Load Game}\n\nThe server cannot go on with this saved game: another version of it was played, or its map or rules are gone."
       }
     }
   }

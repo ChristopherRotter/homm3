@@ -669,10 +669,10 @@ impl Advanced {
     /// Whether item `id` takes the mouse: not a single player's handicap (not enabled; the hot
     /// seat's is, 0x58170E), nor a load's (not enabled, 0x581743: no popup on its right press,
     /// recorded; E27 M4 T5b1).
-    /// A network game's host's is, a guest's not (0x581725; E24 M8 T7d).
+    /// A network game's host's is, a guest's not (0x581725; E24 M8 T7d), a network load's neither.
     pub(super) fn takes(&self, id: u16) -> bool {
         let enabled = match &self.net {
-            Some(net) => net.host,
+            Some(net) => net.host && !self.load,
             None => self.hot_seat && !self.load,
         };
         enabled || !(HANDICAP..HANDICAP + 8).contains(&id)
@@ -1147,7 +1147,8 @@ impl Advanced {
     /// The screen's flags are the caller's. In a load (E27 M4 T5b2; design §43) a record that
     /// moves takes its new colour's saved choices (a row shows the game's, §3.14:
     /// `adv-load` flag-3, flag-1), and in the client's profile a press is taken only on a colour
-    /// the save holds as human (CLT-Q110 (b), decision 22; *provisional* in its detail).
+    /// the save holds as human (CLT-Q110 (b), decision 22; *provisional* in its detail); a network
+    /// load's host's on any colour a human may still play (MCL-Q198 (a), the original's).
     pub(super) fn flag_click(&mut self, c: u8, map: &Map, shown: &mut Shown) {
         self.close_edit(shown);
         let seat = map.seats[usize::from(c & 7)];
@@ -1155,7 +1156,9 @@ impl Advanced {
         if self.hot_seat || self.net.is_some() {
             let loaded = map.saved.filter(|_| self.load);
             let taken = match (self.bugs, loaded) {
-                (Bugs::Fixed, Some(saved)) => saved.humans[usize::from(c & 7)],
+                (Bugs::Fixed, Some(saved)) if self.net.is_none() => {
+                    saved.humans[usize::from(c & 7)]
+                }
                 _ => true,
             };
             if seat.human && taken {

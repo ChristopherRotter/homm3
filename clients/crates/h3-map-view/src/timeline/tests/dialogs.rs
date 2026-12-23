@@ -72,6 +72,49 @@ fn the_system_options_ask_the_host_for_its_dialog_in_play() {
 }
 
 #[test]
+fn the_key_s_asks_for_save_s_screen_on_any_turn() {
+    // E24 M8, design-m8 §8.63 (`adventure_key_down` 0x4094A3): at the key's down, no button
+    // pressed, no test of the turn.
+    let r = rules(Bugs::Fixed);
+    let mut l = Loop::start(r.clone(), &play(Some(dialogs()))).unwrap();
+    l.run(1, &[Action::Save, Action::Up]).unwrap();
+    assert_eq!((l.dialog_asked(), l.save_asked()), (Some(1), true));
+    assert!(l.state(1).drawn.pressed.is_empty());
+    l.close_dialog(1, None);
+    assert_eq!((l.dialog_asked(), l.save_asked()), (None, false));
+    // Under the system options asked first: they stay what they were.
+    l.command(2, panels::id::SYSTEM).unwrap();
+    l.save(3).unwrap();
+    assert_eq!((l.dialog_asked(), l.save_asked()), (Some(2), false));
+    l.close_dialog(2, None);
+    // It ends a walk, as every key down.
+    assert!(Action::Save.ends_walk());
+    // Nothing without its host; a recording's refused.
+    let mut l = Loop::start(r.clone(), &play(None)).unwrap();
+    l.run(1, &[Action::Save]).unwrap();
+    assert!(l.dialog_asked().is_none() && !l.save_asked());
+    let (start, _, _, _) = choosing("choose-lists");
+    let mut l = Loop::start(r, &start).unwrap();
+    let refused = Err(Unplayable::Command(panels::id::SYSTEM));
+    assert_eq!(l.run(1, &[Action::Save]), refused);
+    // On another player's turn over a server.
+    let mut start = waiting::waiting_start();
+    if let Some(host) = &mut start.host {
+        host.dialogs = true;
+    }
+    let mut l = waiting::waiting(&start);
+    l.run(3, &[Action::Save]).unwrap();
+    assert_eq!((l.dialog_asked(), l.save_asked()), (Some(3), true));
+    // Through the replay.
+    let mut r = Replay::new(rules(Bugs::Fixed), &play(Some(dialogs())), BTreeMap::new()).unwrap();
+    r.give(100, Action::Save);
+    r.at(200).unwrap();
+    assert_eq!((r.dialog_asked(), r.save_asked()), (Some(100), true));
+    r.close_dialog(100, None);
+    assert!(!r.save_asked());
+}
+
+#[test]
 fn without_a_host_that_takes_them_the_system_options_stay_unbuilt() {
     let r = rules(Bugs::Original);
     // A host without the dialogs (the map client's own `play`), a live view without a host:
@@ -272,4 +315,35 @@ fn a_close_s_box_shows_over_its_redraw_and_its_ok_looks_at_the_mouse_again() {
     assert_eq!(closed.drawn.message, None);
     assert_eq!(closed.cursor.kind, CURSOR_TYPE);
     assert_eq!(closed.drawn.hint, before.drawn.hint);
+}
+
+#[test]
+fn a_dialog_asked_by_a_button_held_past_a_redraw_leaves_the_loop_a_run_again_has() {
+    // E24 M8, design-m8 §8.63: the redraw the hold kept runs at the button's release, in the
+    // millisecond that asks the dialog, live as when the loop runs again with its close known.
+    let r = rules(Bugs::Fixed);
+    for mut start in [waiting::waiting_start(), play(Some(dialogs()))] {
+        start.live = true;
+        let mut live = Replay::new(r.clone(), &start, BTreeMap::new()).unwrap();
+        if !start.turns.is_empty() {
+            live.give(1, Action::Key(Hotkey::EndTurn));
+            live.give(2, Action::KeyUp(Hotkey::EndTurn));
+        }
+        let [left, top, ..] = r.panels.area(panels::id::SYSTEM).unwrap();
+        live.give(100, Action::Press([left + 4, top + 4]));
+        live.give(900, Action::Release([left + 4, top + 4]));
+        let held = live.at(899).unwrap().drawn.frames;
+        assert!(live.at(900).unwrap().drawn.frames > held);
+        assert_eq!(live.dialog_asked(), Some(900));
+        assert_eq!(live.at(3_000).unwrap().t, 900);
+        let closing = closing(3_000, [left, top]);
+        live.close_dialog(900, Some(closing.clone()));
+        let host = start.host.as_mut().unwrap();
+        host.closed.push(900);
+        host.closes.push((900, closing));
+        let mut whole = Replay::new(r.clone(), &start, live.actions().clone()).unwrap();
+        for t in [900, 3_000, 3_500] {
+            assert_eq!(live.at(t).unwrap(), whole.at(t).unwrap(), "{t}");
+        }
+    }
 }

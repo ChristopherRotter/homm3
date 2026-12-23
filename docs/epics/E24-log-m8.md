@@ -2458,3 +2458,56 @@ Kit 4 (3c15fc09a: T10's state, protocol v163) on the user's Windows PC, the whol
   `play/tests/ways.rs`; `h3-client`'s `save/tests.rs`; `map/games/route-days.window.txt` in the window.
 - **Lifted:** `MCL-STUB-55`; **new:** `MCL-STUB-89`, MCL-Q189. **Sounds:** none new.
 - **Left:** MCL-Q189's answer.
+
+### M8, the second look: a network game saved and loaded, read and designed (2026-12-23, docs only)
+
+- **The start:** the user's note on Save and New Game's list (the kit's second look), with Save's "ideally, save and
+  continue"; `map-client/e24-m8-look2-load`.
+- **Read:** the save (`game_save`, its header, the autosave), the load's slots, seats, start and first turn
+  (`scenario_slots_load`, `scenario_players_init`, `scenario_load_begin`, `game_load`), the guest's mode by the host's
+  1024; `docs/exe/map.toml`: 2 entries new, 10 corrected. No recording (Wine opens no session).
+- **Designed:** design-m8 §8.63: the server keeps the save as a mark in the game's journal, the saver's client its
+  key; play goes on; Load Game's TCP/IP with the lobby in its load mode; a game nobody is in stops; the exploit's ways
+  and what closes each; six parts, 13 hours; a first step of 2.
+- **New:** MCL-Q198, MCL-Q199; `MCL-STUB-97` named for its builder (no code yet). MCL-Q196's (b) follows from the
+  user's words. **Sounds:** none.
+- **Left:** everything to build; the original's load lobby by hand in the kit `m8-net`.
+
+### M8, the second look: the server's part of a network game's saves and loading (2026-12-23, protocol v168)
+
+- **The start:** design-m8 §8.63 (P1 to P3), the user's MCL-Q198 (a) and Q199 (a); `map-client/e24-m8-look2-load`,
+  `cross-lane` server.
+- **Built:** *Save* as a mark in the running game's journal, told its seat alone with its key; an automatic one a seat
+  at the start and at each of its turns' ends; `saves = false`; the bounds, the age, `backup`, `restore`, `check`.
+  *The lobby in load mode*: the host's own saves by their keys, the server's word of the one selected, colours by
+  arrival and the host's flags, Load seating all in one step in a game of its own; a colour nobody took the
+  computer's, a computer's taken over. *A game nobody is in* counts no time, stops after two minutes or a longer
+  absence of the server, and is its players' automatic saves then; the pause gone from whole games.
+- **Read:** nothing new. The differences from the design: §8.63, "As built".
+- **Tests:** `h3-protocol`: `game_saving`, `game_loaded` (a golden game loaded wherever it was saved), `setup_load`
+  (hostile messages); `h3-server`: `saves`, `loads`, `whole_empty`, the backup's every moment with a game kept meanwhile.
+- **New:** none (no stub, no question). **Sounds:** none.
+- **Left:** the client's parts P4 and P5 (`map-client/e24-m8-look2-load-client`), P6 together; whether a save's list
+  should show a Random town and hero as drawn, as the original's does (it stays Random: an opponent's would be told
+  in the middle of a game).
+
+### M8, the second look: a network game saved and loaded, the client's parts (P4, P5, P6's core; 2026-12-23)
+
+- **The start:** design-m8 §8.63 with the user's answers MCL-Q198 (a) and MCL-Q199 (a);
+  `map-client/e24-m8-look2-load-client` on the server's `map-client/e24-m8-look2-load` (protocol v168).
+- **Built, saving:** System Options' Save and the key S (new in every mode) open the save screen in a server's game on
+  anybody's turn; the server is asked, play goes on, GENRLTXT 351 or a refusal's words come with its answer; the small
+  `.GM<n>` file (the save's place, its key, what a list shows; its owner's alone) and `AUTOSAVE.GM<n>` at each own turn's
+  end; the players' names after a return. Gone: Save's stop for the day, its question and its words.
+- **Built, loading:** Load Game, Multiplayer, TCP/IP: Host with one's own saves of the open server, the lobby in its load
+  mode (names on colours, the flags, the chat, nothing else), Load for all at once; a guest by either menu; a running
+  game that holds a seat of this machine under Load Game alone. Headless: `connect --saves`, `--save`, `--load`.
+- **Tests:** `h3-view`'s `network/tests/load.rs`, `multiplayer/tests.rs`; `h3-client`'s `save/kept/tests.rs`,
+  `network/tests.rs`, `network/setup/tests/late.rs` (random presses in a load against the server's own rules);
+  `h3-map-client`'s `remote/tests/saves.rs`, `setups/link/load.rs`, `setups/connect.rs`, `play/tests/saves.rs`;
+  `h3-map-view`'s `timeline/tests/dialogs.rs`.
+- **Runs against the server:** `load.online.sh`, `load.online.window.sh`; the older `begin.online.window.sh` (Blue's
+  return now by Load Game) and `leave.online.window.sh` (both save and play on).
+- **Fixed on the way:** `Loop::under_dialog` in the ask's own millisecond (§8.63, "As built").
+- **Stubs:** `MCL-STUB-97` new (local saves are not hosted); `CLT-STUB-6` narrowed. **Sounds:** none new.
+- **Left:** P6's rest (a third seat missing, the kit); P7, a local save hosted; the original's load lobby by hand.

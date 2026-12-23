@@ -301,7 +301,7 @@ fn the_menus_and_the_multiplayer_dialog_are_built_the_others_stubs_or_not() {
 }
 
 #[test]
-fn a_network_game_leads_to_its_scenario_screen_from_new_game_alone() {
+fn a_network_game_leads_to_its_scenario_screen() {
     // E24 M8 T7c, T7d: Host's or Join's end.
     let screen = Screen::Scenario(Game::New, Kind::Network);
     let mut shell = at(Screen::Multiplayer(Game::New));
@@ -323,10 +323,14 @@ fn a_network_game_leads_to_its_scenario_screen_from_new_game_alone() {
     assert_eq!(at(screen).end(Ended::Disconnected), Ok(Screen::MainMenu));
     let single = Screen::Scenario(Game::New, Kind::Single);
     assert!(at(single).end(Ended::Disconnected).is_err());
-    assert!(
-        at(Screen::Multiplayer(Game::Load))
-            .end(Ended::Network)
-            .is_err()
+    // A load's (design-m8 §8.63): the same, back to Load Game's menu.
+    let load = Screen::Scenario(Game::Load, Kind::Network);
+    let mut shell = at(Screen::Multiplayer(Game::Load));
+    assert_eq!(shell.end(Ended::Network), Ok(load));
+    assert_eq!((load.built(), load.task()), (Built::Whole, "E24 M8 T7d"));
+    assert_eq!(
+        shell.end(Ended::Scenario(false)),
+        Ok(Screen::GameType(Game::Load))
     );
 }
 

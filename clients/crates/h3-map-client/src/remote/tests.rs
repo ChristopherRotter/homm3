@@ -35,6 +35,7 @@ mod auto;
 pub(crate) mod faults;
 mod leave;
 mod lost;
+pub(crate) mod saves;
 mod setups;
 use crate::connect::{self, Done, Game, Options};
 use crate::host::map_pictures;
@@ -106,6 +107,8 @@ struct Shared {
     faults: faults::Faults,
     /// The games in setup (E24 M8 T7b3: [`setups`]).
     setups: setups::Setups,
+    /// The saves of its games (E24 M8, design-m8 §8.63), as a test asks.
+    saves: saves::Saves,
 }
 
 /// The host's computer for the battles' unowned sides (E24 M8 T6a), as the server's
@@ -214,6 +217,7 @@ fn host() -> (String, Arc<Mutex<Shared>>) {
         asking: false,
         faults: faults::Faults::default(),
         setups: setups::Setups::default(),
+        saves: saves::Saves::default(),
     }));
     let key = Arc::new(Key(SigningKey::from_bytes(&[42; 32])));
     let (id, all) = (address.clone(), shared.clone());
@@ -453,7 +457,9 @@ fn lobby(shared: &mut Shared, n: u64, message: ClientMessage, out: &mut Vec<(u64
             }
         }
         message => {
-            if let Some(&game) = shared.seated.get(&n) {
+            if let Some(message) = saves::lobby(shared, n, message, out)
+                && let Some(&game) = shared.seated.get(&n)
+            {
                 play(shared, (n, game), message, out);
             }
         }
@@ -532,6 +538,7 @@ fn hosted(shared: &Shared, game: u32, (bytes, setup): (&[u8], &GameSetup)) -> Ga
     let token = |p: PlayerId| format!("token-{game}-{}", p.raw());
     GameSession::new(rules, setup, 7, manifest(rules, identity), options, token)
         .unwrap()
+        .named(shared.saves.names.clone(), shared.saves.on)
         .pictured(Arc::new(map_pictures(&raw).unwrap()))
         .unwrap()
 }
@@ -585,6 +592,7 @@ fn games(shared: &Shared, seq: u32) -> ServerMessage {
         map,
         computer: Computer::Fair,
         clock,
+        saves: true,
     };
     let rules = HostRules {
         id: RULES.to_owned(),
@@ -595,6 +603,7 @@ fn games(shared: &Shared, seq: u32) -> ServerMessage {
         ruleset_hash: WireU64(0),
         computer: Computer::Fair,
         clock,
+        saves: true,
     };
     let map_games = (shared.games.keys())
         .map(|&game| MapGameInfo {
@@ -696,6 +705,8 @@ fn options(address: &str, game: Game, player: u8, dir: &Path, days: u32) -> Opti
         resign: None,
         leave: None,
         seats: dir.join(format!("seats-{player}.toml")),
+        saves: None,
+        save: None,
     }
 }
 

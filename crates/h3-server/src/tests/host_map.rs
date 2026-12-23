@@ -30,7 +30,8 @@ fn duel() -> Vec<u8> {
     fs::read(root().join("fixtures/maps/e08-duel-36.h3m")).unwrap()
 }
 
-/// Rules for hosts' maps on the duel map's packs and profile.
+/// Rules for hosts' maps on the duel map's packs and profile, their games without saves
+/// (`loads.rs` has those with them).
 pub(super) fn custom() -> config::HostRules {
     config::HostRules {
         id: String::from("custom"),
@@ -44,6 +45,7 @@ pub(super) fn custom() -> config::HostRules {
         level_up_ms: 60_000,
         battle_ms: 0,
         battle_increment_ms: 10_000,
+        saves: false,
         seeds: None,
         test_clock: None,
     }

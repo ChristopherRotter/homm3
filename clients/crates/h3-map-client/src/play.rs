@@ -90,6 +90,7 @@ use crate::hot_seat::{self, HotSeat, Left, Seats};
 use crate::leaving;
 use crate::page_turn::PageTurns;
 use crate::paint::{Painter, Seated};
+use crate::saved::{NotSaved, SaveTold};
 use crate::start_gain;
 use crate::window::before::Before;
 use crate::window::{self, Ended, Host, KeptMessage, Refusal, Source, Traded};
@@ -109,7 +110,7 @@ pub use h3_protocol::wire::game::{EndReason, GameResult, Score};
 pub use crate::start_gain::asks as asks_at_start;
 
 /// The host's dialogs over the map (E27 M5 T1b, decision 79): `crate::dialogs`' API.
-pub use crate::dialogs::{Closed, Dialog, Dialogs, Graphics, Input, Settings, Sounds};
+pub use crate::dialogs::{Closed, Dialog, Dialogs, Graphics, Input, Settings, Sounds, Written};
 
 /// A game the shell began (its `begin::Game`, by the client lane's own type): what play needs of
 /// it.
@@ -686,14 +687,24 @@ pub(crate) trait Hosting {
         Ok(None)
     }
 
-    /// A server's game stopped for another day (E24 M8 T8b: [`crate::remote::Remote::pause`]):
-    /// paused, asked of its host, or refused; no hot seat's.
-    ///
-    /// # Errors
-    /// The connection dropped; no server's game.
-    fn pause(&mut self) -> Result<crate::remote::Pausing, String> {
-        Err("no server's game".to_owned())
+    /// How many humans began a server's game, where it may be saved (E24 M8, design-m8 §8.63); none
+    /// in a hot seat, or under rules without saves.
+    fn savers(&self) -> Option<usize> {
+        None
     }
+
+    /// The game saved by its server as `name` ([`crate::remote::Remote::save`]); nothing in a hot
+    /// seat, whose Save's screen writes it itself.
+    fn save_as(&mut self, _name: &str) {}
+
+    /// What the server told of the seat's saves since the last call
+    /// ([`crate::remote::Remote::saves`]); nothing in a hot seat.
+    fn saves(&mut self) -> Vec<SaveTold> {
+        Vec::new()
+    }
+
+    /// A save dropped on the server ([`crate::remote::Remote::drop_save`]).
+    fn drop_save(&mut self, _save: (&str, &str)) {}
 
     /// Whether the seat is dialed no more ([`crate::remote::Remote::gone`]); never in a hot seat.
     fn gone(&self) -> bool {
@@ -783,8 +794,26 @@ impl Hosting for crate::remote::Online {
         self.host().resign()
     }
 
-    fn pause(&mut self) -> Result<crate::remote::Pausing, String> {
-        self.host().pause()
+    fn savers(&self) -> Option<usize> {
+        let host = self.host();
+        let named = host.names().iter().filter(|name| !name.is_empty()).count();
+        // (No name known: those still playing in the seat's view.)
+        let view = self.seat(host.player()).and_then(|s| s.view.as_ref());
+        let playing = view.map_or(0, |v| v.players.iter().filter(|p| p.human).count());
+        host.keeps_saves()
+            .then_some(if named > 0 { named } else { playing })
+    }
+
+    fn save_as(&mut self, name: &str) {
+        self.host().save(name);
+    }
+
+    fn saves(&mut self) -> Vec<SaveTold> {
+        self.host().saves()
+    }
+
+    fn drop_save(&mut self, save: (&str, &str)) {
+        self.host().drop_save(save);
     }
 
     fn gone(&self) -> bool {
@@ -819,9 +848,9 @@ impl Hosting for crate::remote::Online {
         }
     }
 
-    /// A server's game is saved by the server (ADR-0018 point 12): Save over the wire is T8's.
+    /// A server's game is saved by the server (ADR-0018 point 12; E24 M8: [`Hosting::save_as`]).
     fn save_of(&self, _game: Option<&Game>) -> Result<Game, String> {
-        Err("a network game is saved by its server (E24 M8 T8)".to_owned())
+        Err("a network game is saved by its server".to_owned())
     }
 
     /// No Restart over the wire (E24 M8 T7, T8).
@@ -897,8 +926,6 @@ struct Kept {
     /// the next view (E24 M8 T8b, `play/leave.rs`).
     standing: h3_map_view::ending::Standing,
     facts: Vec<h3_map_view::ending::Fact>,
-    /// The number of the last message looked at for another player's ask to stop (E24 M8 T8b).
-    asked: u32,
     /// Which players were human as the chat last looked (E24 M8 T8b: a player handed over since
     /// left the game); none before it looked.
     human: Option<Vec<bool>>,
@@ -929,6 +956,19 @@ impl Kept {
             chat: shown.said.iter().map(line).collect(),
             names: (names.filter_map(|(colour, name)| Some((colour, name.clone()?)))).collect(),
             ..Self::default()
+        }
+    }
+
+    /// The names `online`'s server tells of its players (E24 M8, v168), for those its setup did not:
+    /// a seat taken again by another run of the program has none (§8.58's gap).
+    fn told_names(&mut self, online: &crate::remote::Online) {
+        let host = online.host();
+        let view = online.seat(host.player()).and_then(|s| s.view.as_ref());
+        let players = view.map_or(&[][..], |v| v.players.as_slice());
+        let named = host.names().iter().zip(players);
+        for (name, player) in named.filter(|(name, _)| !name.is_empty()) {
+            let own = self.names.entry(player.colour);
+            own.or_insert_with(|| name.clone());
         }
     }
 
@@ -1837,16 +1877,32 @@ where
     }
 
     fn save(&mut self, now: u64) -> Result<Box<dyn Attended + '_>, String> {
-        let game = Game {
-            goals: self.kept.goals.clone(),
-            ..self.hot.save_of(self.game)?
+        let online = self.hot.online().then(|| self.hot.savers());
+        let game = match online {
+            Some(_) => None,
+            None => Some(Game {
+                goals: self.kept.goals.clone(),
+                ..self.hot.save_of(self.game)?
+            }),
         };
         let colour = self.colour;
         let (dialogs, read) = self.split();
-        let dialog = dialogs
-            .ok_or("no dialogs are lent")?
-            .save(&game, colour, now)?;
+        let dialogs = dialogs.ok_or("no dialogs are lent")?;
+        let dialog = match (game, online.flatten()) {
+            (Some(game), _) => dialogs.save(&game, colour, now)?,
+            (None, Some(humans)) => dialogs.save_online(humans, colour, now)?,
+            (None, None) => return Err("the game's rules keep no saves".to_owned()),
+        };
         Ok(Box::new(Watched::new(dialog, read)))
+    }
+
+    fn saveless(&self) -> Option<&'static str> {
+        let off = self.hot.online() && self.hot.savers().is_none();
+        off.then(|| NotSaved::Refused(h3_protocol::wire::Refusal::SavesOff).key())
+    }
+
+    fn saved(&mut self) -> Option<Result<String, &'static str>> {
+        self.saves_told()
     }
 
     fn hidden_question(&self) -> Option<h3_battle_client::live::Question> {
@@ -1868,6 +1924,10 @@ where
             // A changed Quick Combat sent (E24 M8 T6c, design-m8 §8.39: `system_options_run`
             // 0x5B30B0 sends a network game's at its change), where the views hold another.
             self.quick_combat(settings.quick_combat)?;
+        }
+        // The save's name confirmed over a server's game (E24 M8): the server makes it.
+        if let Closed::Saving(name) = &closed {
+            self.hot.save_as(name);
         }
         let end = ended(closed, || self.hot.restart_of(self.game));
         // A server's game is left first (E24 M8 T8b).
@@ -1904,10 +1964,6 @@ where
     fn leaving(&self) -> Option<leaving::Leaving> {
         self.leaves()
     }
-
-    fn stop(&mut self) -> Result<String, String> {
-        self.stops()
-    }
 }
 
 /// Play's end after a hosted dialog closed as `closed` (E27 M5 T1b; E27 design §4.3): none to go
@@ -1916,7 +1972,7 @@ where
 /// M8 T5a none over the wire: the main menu), or the program's end.
 fn ended(closed: Closed, restarted: impl FnOnce() -> Option<GameSetup>) -> Option<End> {
     match closed {
-        Closed::Return | Closed::Save | Closed::Saved(_) => None,
+        Closed::Return | Closed::Save | Closed::Saved(_) | Closed::Saving(_) => None,
         Closed::Load => Some(End::Load),
         Closed::MainMenu => Some(End::MainMenu),
         Closed::Restart => Some(restarted().map_or(End::MainMenu, |s| End::Restart(Box::new(s)))),
@@ -2863,10 +2919,10 @@ pub(crate) fn online_viewed(
         clocked: clocked(online, window),
         ..Kept::of_setup(shown)
     };
+    kept.told_names(online);
     // What was told before the first view is its past (E24 M8 T8b); what is told while a view opens
     // again is the next's.
     let told = online.seat(player).map_or(0, hot_seat::Seat::told);
-    kept.asked = told;
     (kept.standing).begin(
         player.raw(),
         told,
@@ -3226,6 +3282,7 @@ pub(crate) mod tests {
     mod opened;
     mod over;
     mod rejoin;
+    mod saves;
     mod screens;
     mod town;
     mod trade;

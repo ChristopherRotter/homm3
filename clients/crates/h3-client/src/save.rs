@@ -43,6 +43,8 @@ use serde::Deserialize;
 
 use crate::begin::Game;
 
+pub mod kept;
+
 /// The version of the client's table (`[save]`'s `version`, *provisional*): a file of another, or
 /// of none, is refused (version 1's too: E27 M4 T6 added the colours' `town` and `hero`). The
 /// replay part has its own (`h3_sim`'s `REPLAY_FORMAT_VERSION`), checked at the load.

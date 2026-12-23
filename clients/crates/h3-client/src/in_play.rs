@@ -34,7 +34,8 @@
 use std::fs;
 use std::path::Path;
 
-use h3_map_client::play::{Closed, Dialog, Dialogs, Game, Input, Settings};
+use h3_map_client::play::{Closed, Dialog, Dialogs, Game, Input, Settings, Written};
+use h3_map_client::saved::Kept;
 use h3_render::Bugs;
 use h3_render::screen::Screen as Pixels;
 use h3_sdl::{Event, Key};
@@ -43,6 +44,9 @@ use h3_view::batch::Batch;
 use h3_view::message::{self, MessageLayout, Open, Outcome, Style};
 use h3_view::shell::keys::{self as shell_keys, Command, Context};
 use h3_view::shell::system::{self, SystemLayout};
+
+/// Why there is no Save's screen.
+const NO_SCREEN: &str = "Save's screen is not made (InPlay::with_saves)";
 
 /// The words of the dialogs in play: the system options' (their questions among them), Save's
 /// box once the game is saved (E27 M5 T4b: GENRLTXT 351, its name `save::NAME`).
@@ -121,6 +125,33 @@ impl<'d> InPlay<'d> {
     /// load mode's after play), none without the screen's making.
     pub(crate) fn kept(&self) -> Option<&str> {
         self.saves.as_ref().map(|s| s.kept.as_str())
+    }
+
+    /// Save's screen `screen` over the map, of the game `of`.
+    ///
+    /// # Errors
+    /// It is not made.
+    fn save_screen(
+        &mut self,
+        screen: h3_view::shell::scenario::Scenario,
+        of: save::Of,
+    ) -> Result<Box<dyn Dialog + '_>, String> {
+        let saves = self.saves.as_mut().ok_or(NO_SCREEN)?;
+        Ok(Box::new(save::SaveScreen {
+            screen,
+            saves,
+            of,
+            batch: self.batch,
+            keys: self.keys,
+            bugs: self.bugs,
+            saved_text: &self.words.saved,
+            write: self.write,
+            pointer: [0, 0],
+            sound: &self.system.sound,
+            sounds: Vec::new(),
+            changed: true,
+            closed: None,
+        }))
     }
 
     /// The box of text `text` framed in `colour`'s colours.
@@ -243,30 +274,34 @@ impl Dialogs for InPlay<'_> {
     fn save(&mut self, game: &Game, colour: u8, _now: u64) -> Result<Box<dyn Dialog + '_>, String> {
         // The box's fonts checked at the opening (the overwrite question's).
         self.message(&self.words.saved, colour)?;
-        let saves = self
-            .saves
-            .as_mut()
-            .ok_or("Save's screen is not made (InPlay::with_saves)")?;
+        let saves = self.saves.as_mut().ok_or(NO_SCREEN)?;
         // Play's game recorded as it stands (its commands replayed by the engine): the original's
         // extension counts the humans still playing, and Save writes it.
         let recorded = crate::save::recorded(game, saves.folder.install, saves.folder.rules);
         let screen = saves.open(game, recorded.as_ref().ok());
-        Ok(Box::new(save::SaveScreen {
-            screen,
-            saves,
+        let own = save::Own {
             game: game.clone(),
             recorded,
-            batch: self.batch,
-            keys: self.keys,
-            bugs: self.bugs,
-            saved_text: &self.words.saved,
-            write: self.write,
-            pointer: [0, 0],
-            sound: &self.system.sound,
-            sounds: Vec::new(),
-            changed: true,
-            closed: None,
-        }))
+        };
+        self.save_screen(screen, save::Of::Own(Box::new(own)))
+    }
+
+    fn save_online(
+        &mut self,
+        humans: usize,
+        colour: u8,
+        _now: u64,
+    ) -> Result<Box<dyn Dialog + '_>, String> {
+        self.message(&self.words.saved, colour)?;
+        let saves = self.saves.as_mut().ok_or(NO_SCREEN)?;
+        let screen = saves.open_online(humans);
+        self.save_screen(screen, save::Of::Server)
+    }
+
+    fn keep(&mut self, kept: &Kept, asked: bool) -> Result<Written, String> {
+        let how = (asked, self.settings.autosave);
+        let saves = self.saves.as_mut().ok_or(NO_SCREEN)?;
+        saves.keep(kept, how, &self.words.saved)
     }
 }
 

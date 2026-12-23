@@ -24,6 +24,8 @@
 //!   and leaves out a file that fails to read (`scenario_list_build`), where the client lists
 //!   every file it cannot read, so the player sees it and may Delete it. The full load (the
 //!   commands replayed, `save::load`) is Load's (T4b2).
+//! - **A server's game's save** (E24 M8, [`crate::save::kept`]): Save's screen lists it beside the
+//!   others ([`Which::All`]: its name is taken), a load of this machine's does not ([`Which::Own`]).
 //! - **Delete** (E27 M4 T4b2, [`delete`]): a listed file of the folder alone, by its plain name
 //!   (the original's `DeleteFileA` in `games`, 0x58E08B).
 
@@ -57,13 +59,19 @@ pub fn folder() -> Result<PathBuf, String> {
     folder::settle(GAMES, here, folder::in_installation, own)
 }
 
-/// Whether a save of the client's lies in `dir`: a listed file ([`listed`]) that begins as one.
+/// Whether a save of the client's lies in `dir`: a listed file ([`listed`]) that begins as one,
+/// this machine's or a server's game's.
 fn holds_a_save(dir: &Path) -> bool {
-    let begins = |path: &Path| {
-        let mut head = [0; crate::save::BEGINS.len()];
+    let begins_as = |path: &Path, begins: &str| {
+        let mut head = vec![0; begins.len()];
         fs::File::open(path)
             .and_then(|mut file| file.read_exact(&mut head))
-            .is_ok_and(|()| head == *crate::save::BEGINS.as_bytes())
+            .is_ok_and(|()| head == begins.as_bytes())
+    };
+    let begins = |path: &Path| {
+        [crate::save::BEGINS, h3_map_client::saved::BEGINS]
+            .iter()
+            .any(|b| begins_as(path, b))
     };
     fs::read_dir(dir).is_ok_and(|files| {
         files
@@ -96,19 +104,35 @@ pub struct Listing {
     pub unread: Vec<String>,
 }
 
-/// The saves in `dir` listed ([`listing`]): their entries alone.
+/// Which saves a listing shows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Which {
+    /// This machine's games', which it can load.
+    Own,
+    /// Every one, servers' games' among them (Save's screen: E24 M8).
+    All,
+}
+
+/// This machine's saves in `dir` listed ([`listing`]): their entries alone.
 #[must_use]
 pub fn entries(dir: &Path, install: &Path, rules: &GameRuleset, broken: &Broken) -> Vec<Entry> {
-    listing(dir, install, rules, broken).entries
+    listing(dir, install, rules, broken, Which::Own).entries
 }
 
 /// The saves in `dir` (none without the folder) whose maps `install`'s `Maps` holds, imported
 /// under `rules`, in the list's order ([`scenario::sort`]); one the client cannot list shows
-/// `broken`; what could not be read told ([`Listing::unread`]).
+/// `broken`; what could not be read told ([`Listing::unread`]). The servers' games' among them with
+/// [`Which::All`].
 #[must_use]
-pub fn listing(dir: &Path, install: &Path, rules: &GameRuleset, broken: &Broken) -> Listing {
-    let read = match fs::read_dir(dir) {
-        Ok(read) => read,
+pub fn listing(
+    dir: &Path,
+    install: &Path,
+    rules: &GameRuleset,
+    broken: &Broken,
+    which: Which,
+) -> Listing {
+    let files = match files(dir) {
+        Ok(files) => files,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Listing::default(),
         Err(e) => {
             return Listing {
@@ -117,7 +141,38 @@ pub fn listing(dir: &Path, install: &Path, rules: &GameRuleset, broken: &Broken)
             };
         }
     };
-    let mut files: Vec<(String, PathBuf)> = read
+    let mut unread = Vec::new();
+    let mut entry_told = |name: String, path: &Path| {
+        let (entry, why) = entry_or_why(name, path, install, rules, broken);
+        unread.extend(why.map(|why| format!("{}: listed broken: {why}", path.display())));
+        entry
+    };
+    // A server's game's by its own file's text; one of those that does not read is broken as any.
+    let kept = |name: &str, path: &Path| {
+        let kept = crate::save::kept::read(path).transpose()?;
+        Some(
+            kept.ok()
+                .map(|kept| crate::save::kept::entry(name.to_owned(), &kept)),
+        )
+    };
+    let mut entries: Vec<Entry> = files
+        .into_iter()
+        .filter_map(|(name, path)| match (kept(&name, &path), which) {
+            (Some(_), Which::Own) => None,
+            (Some(Some(entry)), Which::All) => Some(entry),
+            _ => Some(entry_told(name, &path)),
+        })
+        .collect();
+    scenario::sort(&mut entries);
+    Listing { entries, unread }
+}
+
+/// The saves' files in `dir` ([`listed`]), by their names, at most [`MOST`].
+///
+/// # Errors
+/// The folder does not read.
+pub(crate) fn files(dir: &Path) -> std::io::Result<Vec<(String, PathBuf)>> {
+    let mut files: Vec<(String, PathBuf)> = fs::read_dir(dir)?
         .filter_map(Result::ok)
         .filter(|e| e.file_type().is_ok_and(|t| t.is_file()))
         .filter_map(|e| Some((e.file_name().to_str()?.to_owned(), e.path())))
@@ -125,17 +180,7 @@ pub fn listing(dir: &Path, install: &Path, rules: &GameRuleset, broken: &Broken)
         .collect();
     files.sort();
     files.truncate(MOST);
-    let mut unread = Vec::new();
-    let mut entries: Vec<Entry> = files
-        .into_iter()
-        .map(|(name, path)| {
-            let (entry, why) = entry_or_why(name, &path, install, rules, broken);
-            unread.extend(why.map(|why| format!("{}: listed broken: {why}", path.display())));
-            entry
-        })
-        .collect();
-    scenario::sort(&mut entries);
-    Listing { entries, unread }
+    Ok(files)
 }
 
 /// Deletes the save `name` of the folder `dir` (E27 M4 T4b2: Delete's OK): a plain file name the

@@ -35,8 +35,12 @@
 //! - **Leaving** ([`Link::leave`]): the server closes the connection; the link dials again for the
 //!   lobby and tells [`Event::Left`]. After a goodbye or a loss the link is over until
 //!   [`Link::again`].
+//! - **A saved game loaded** (the original's load mode, v168, design-m8 §8.63): a setup opened so
+//!   ([`Link::open_setup`]'s `load`) whose host's list holds saves ([`MapSummary::save`]); the
+//!   selection names the save with its key ([`Link::select_save`]), the server puts its own summary in
+//!   the entry's place ([`Event::Entry`]), and the host's Load ([`Link::load`]) has no file to send.
 //! - **The rows' conversions** ([`summary`], [`entry`], [`heroes`], [`shown_heroes`], [`record`],
-//!   [`shown_record`], [`bonus`], [`shown_bonus`]): between the scenario screen's and the wire's.
+//!   [`shown_record`], [`bonus`], [`shown_bonus`], [`saved`], [`save_file`]): between the scenario screen's and the wire's.
 //!
 //! *Provisional* (agent decisions): the names; the paces and bounds of [`mod@ask`]; the file's
 //! pieces kept [`AHEAD`] of the socket.
@@ -60,7 +64,11 @@ mod tests;
 
 pub use ask::Request;
 use ask::{Asked, Outbox};
-pub use convert::{bonus, entry, heroes, record, shown_bonus, shown_heroes, shown_record, summary};
+pub use convert::{
+    bonus, entry, heroes, record, save_file, saved, shown_bonus, shown_heroes, shown_record,
+    summary,
+};
+pub use h3_protocol::wire::save::{SavedGame, SavedSeat};
 /// The wire's types the link gives and takes, for a caller without the protocol's crate.
 pub use h3_protocol::wire::setup::{
     BegunSetup, MapSummary, SLOTS, SetupBonus, SetupCause, SetupChoice, SetupHeroes, SetupInfo,
@@ -122,6 +130,9 @@ pub enum Event {
     /// The host's list came or grew ([`Link::list`]), from this entry on (0: a new one); whether it
     /// is whole is [`Link::listed`]'s.
     List(usize),
+    /// The server's own summary of the selected save came in the place of this entry of the list (a
+    /// load's: [`Link::list`] has it).
+    Entry(usize),
     /// The selected map's heroes came or grew ([`Link::heroes`]).
     Heroes,
     /// Another slot's chat line.
@@ -399,13 +410,14 @@ impl Link {
 
     /// Opens a game in setup under the server's rules `rules` (a [`Lobby::rules`]' id), named
     /// `name`, this client its host in slot 0 as `player` (1 to 19 characters, `player` to 20):
-    /// [`Event::Opened`].
-    pub fn open_setup(&mut self, rules: &str, name: &str, player: &str) {
+    /// [`Event::Opened`]. With `load` it loads a saved game: its host's list holds saves.
+    pub fn open_setup(&mut self, rules: &str, name: &str, player: &str, load: bool) {
         let message = ClientMessage::OpenSetup {
             seq: self.next(),
             rules: rules.to_owned(),
             name: name.to_owned(),
             player: player.to_owned(),
+            load,
         };
         self.ask(Request::Open, message);
     }
@@ -458,6 +470,19 @@ impl Link {
             let asked = Asked::new(Request::Select(entry), message);
             self.queue(|outbox| outbox.push(asked));
         }
+    }
+
+    /// The host of a load selects its list's entry `entry`, the server's save `save` with its key: the
+    /// server's own summary comes in the entry's place ([`Event::Entry`]), and the setup takes the
+    /// save's difficulty, duration, records and colours.
+    pub fn select_save(&mut self, entry: u32, save: &str, key: &str) {
+        self.heroes = SetupHeroes::default();
+        let message = ClientMessage::SetupSelectSave {
+            entry,
+            save: save.to_owned(),
+            key: key.to_owned(),
+        };
+        self.ask(Request::Select(Some(entry)), message);
     }
 
     /// The host gives every slot its colour, one a human may play each, or none (an empty slot
@@ -539,6 +564,15 @@ impl Link {
             next: 0,
             before: 0,
         });
+    }
+
+    /// The host of a load loads the selected save ([`Link::begin`]'s answers; there is no file to
+    /// send: the save is the server's). Nothing outside a setup, or while it begins already.
+    pub fn load(&mut self) {
+        let begins = self.outbox.any(|request| request == Request::Begin);
+        if !begins && self.stage == Stage::Setup {
+            self.ask(Request::Begin, ClientMessage::SetupLoad {});
+        }
     }
 
     /// Leaves the setup: what waits is dropped, the server closes the connection, the link dials
@@ -745,6 +779,13 @@ impl Link {
                 self.listed = last;
                 self.events.push(Event::List(from));
             }
+            ServerMessage::SetupEntry { entry, summary } => {
+                let entry = usize::try_from(entry).unwrap_or(usize::MAX);
+                if let Some(listed) = self.list.get_mut(entry) {
+                    *listed = *summary;
+                    self.events.push(Event::Entry(entry));
+                }
+            }
             ServerMessage::SetupHeroes { first, heroes } => {
                 if first {
                     self.heroes = *heroes;
@@ -778,6 +819,8 @@ impl Link {
                 token,
                 manifest,
                 last,
+                names,
+                saves,
                 ..
             } => {
                 let joined = Joined {
@@ -787,6 +830,8 @@ impl Link {
                     manifest,
                     last,
                     clock: self.clock(),
+                    names,
+                    saves,
                 };
                 self.seated(joined);
             }

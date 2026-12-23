@@ -29,13 +29,16 @@
       "back": "Connected again."
     },
     "save": {
-      "host": "The server keeps this game.  Stop here for everyone and go on another day?",
-      "asked": "{{name}} asks the host to stop here for today."
+      "off": "This game cannot be saved.  Its server keeps no saved games.",
+      "name": "The server does not take this name for a saved game.",
+      "full": "The server keeps no more saved games of yours.  Save under a name you have used in this game.",
+      "failed": "The game could not be saved.",
+      "lost": "The game may not be saved: the connection to the server was lost.  Save it again."
     },
     "gone": {
       "held": "Another player's hero gains a level.  Leave when the game goes on.",
       "handed": "You were away too long.  The computer plays your colour now.",
-      "paused": "The game stops here for today.  The server keeps it: join it again to go on.",
+      "stopped": "Nobody was left in this game, so it stopped.  Go on from your last saved game: AUTOSAVE.",
       "replaced": "Your seat was taken on another connection.",
       "void": "The server ended this game: it reached its limit without an end.",
       "over": "This game is over."

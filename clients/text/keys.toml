@@ -6432,6 +6432,14 @@ id = "shell.multiplayer.reason.seat"
 [[key]]
 id = "shell.multiplayer.reason.closed"
 
+# A game nobody was left in, which goes on by being loaded, and a server that keeps no saves (E24 M8,
+# design-m8 §8.63).
+[[key]]
+id = "shell.multiplayer.reason.stopped"
+
+[[key]]
+id = "shell.multiplayer.reason.saves"
+
 [[key]]
 id = "shell.multiplayer.reason.other"
 
@@ -6603,6 +6611,14 @@ id = "shell.scenario.network.server"
 # §8.29): the client's own, after the system's mark. The map's and the battle's is `map.chat.unsaid`.
 [[key]]
 id = "shell.scenario.network.unsaid"
+
+# A load the server does not make (E24 M8, design-m8 §8.63; the client's own, as the save is the
+# server's): it has no such save any more; the save's game does not go on there.
+[[key]]
+id = "shell.scenario.network.save-gone"
+
+[[key]]
+id = "shell.scenario.network.save-unreadable"
 
 [[key]]
 id = "shell.scenario.chat.show"
