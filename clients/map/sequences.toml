@@ -1053,6 +1053,7 @@ ms = 1600
 hero_speed = 4
 seed = 7
 why = "a Swan Pond visited (E24 M5 T9c2): its box with the luck, the points left taken, closed by Enter"
+stepped = [100, 1600]
 inputs = [
     { at = 100, keydown = "Right" }, { at = 160, keyup = "Right" },
     { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },

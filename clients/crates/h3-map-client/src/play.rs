@@ -3065,6 +3065,7 @@ pub(crate) mod tests {
     mod screens;
     mod town;
     mod trade;
+    mod ways;
     mod word;
 
     use h3_map_view::clock::Linked;
@@ -3439,6 +3440,8 @@ pub(crate) mod tests {
     struct Host {
         opened: Vec<(&'static str, u8, u64, usize)>,
         settings: Settings,
+        /// The destinations Save was given (E24 M8).
+        goals: Vec<Goal>,
     }
 
     /// A dialog closed at once.
@@ -3486,6 +3489,7 @@ pub(crate) mod tests {
             now: u64,
         ) -> Result<Box<dyn Dialog + '_>, String> {
             self.opened.push(("save", colour, now, game.played.len()));
+            self.goals.clone_from(&game.goals);
             Ok(Box::new(Shut(Closed::Return)))
         }
     }
@@ -3512,6 +3516,7 @@ pub(crate) mod tests {
         let mut host = Host {
             opened: Vec::new(),
             settings: Settings::default(),
+            goals: Vec::new(),
         };
         let restarted = hot.restarted(&game);
         let mut kept = Kept {
@@ -3558,6 +3563,8 @@ pub(crate) mod tests {
                 .all(|s| s.view.as_ref().is_some_and(|v| v.quick_combat))
         );
         let sent = humans.count();
+        // The heroes' destinations go with the game saved (E24 M8, MCL-Q88 (a)).
+        viewed.keep_goals(&[(9, Pos { x: 7, y: 8, z: 1 })]);
         let closed = viewed.save(2_000).unwrap().closed().unwrap();
         assert_eq!(viewed.dialog_closed(closed), Ok(None));
         // The game saved (E27 M5 T7, B2): back to the map, its box play's.
@@ -3581,6 +3588,12 @@ pub(crate) mod tests {
                 ("save", 3, 2_000, 1 + sent)
             ]
         );
+        let goal = Goal {
+            colour: 3,
+            hero: 9,
+            to: [7, 8, 1],
+        };
+        assert_eq!(host.goals, [goal]);
         // Without the host's dialogs: none to open, the settings none.
         let mut kept = Kept::default();
         let mut bare = Viewed {

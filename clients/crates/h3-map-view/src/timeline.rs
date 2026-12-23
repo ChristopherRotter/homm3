@@ -11386,7 +11386,7 @@ impl Loop {
                 continue;
             }
             // The points the step left (0x48118C, after its frames).
-            self.spend(t);
+            self.spend_by(t, true);
             if moving.last {
                 self.stand();
             }
@@ -11404,6 +11404,11 @@ impl Loop {
             // (E24 M4 T2a2 part B, [`Found::event`]).
             if !(moving.last && self.event_due()) {
                 self.draw_slot();
+            }
+            // A recording's visit's change in this millisecond: memory's before its box, the hero
+            // list's after it (MCL-Q92 (a)).
+            if self.moves.is_none() {
+                self.spend(t);
             }
             if !moving.key {
                 // The messages' kinds 1, 8, 0x20 and 0x200 end the walk (0x407FA7): a key-down,
@@ -11950,6 +11955,11 @@ impl Loop {
     /// cheapest step from its tile to 0 (ADV-MOV-006) as the original's step does (0x481182), so
     /// points left are its `hero_can_move` 0x4E5F30 (points at least that step).
     fn spend(&mut self, t: u32) {
+        self.spend_by(t, false);
+    }
+
+    /// [`Loop::spend`], at a step's end (`stepped`) before the visit there.
+    fn spend_by(&mut self, t: u32, stepped: bool) {
         let given = match (&self.moves, self.walking) {
             (Some(moves), Some((m, k))) => {
                 self.walking = Some((m, k.saturating_add(1)));
@@ -11960,12 +11970,16 @@ impl Loop {
                     .flatten()
             }
             (Some(_), None) => None,
-            (None, _) => self
-                .points
-                .iter()
-                .take_while(|(at, _)| *at <= t)
-                .last()
-                .map(|&(_, points)| points),
+            (None, _) => {
+                let held = self.points.partition_point(|&(at, _)| at <= t);
+                let last = self.points[..held].last();
+                // At a step's end the step's own (a visit's of the same millisecond after it).
+                let step = self
+                    .points
+                    .iter()
+                    .find(|p| last.is_some_and(|l| p.0 == l.0));
+                (if stepped { step } else { last }).map(|&(_, points)| points)
+            }
         };
         if let Some(points) = given {
             self.left_with(points);
