@@ -2458,3 +2458,22 @@ Kit 4 (3c15fc09a: T10's state, protocol v163) on the user's Windows PC, the whol
   `play/tests/ways.rs`; `h3-client`'s `save/tests.rs`; `map/games/route-days.window.txt` in the window.
 - **Lifted:** `MCL-STUB-55`; **new:** `MCL-STUB-89`, MCL-Q189. **Sounds:** none new.
 - **Left:** MCL-Q189's answer.
+
+### M8 T11: the others' turns shown at the start of one's own (2026-12-24)
+
+- **The start:** MCL-Q336, the user's design of 2026-12-23; `map-client/e24-m8-t11` on the second look's branch (#1827,
+  protocol v167). The map client alone; no server, engine or protocol change.
+- **Read** (`exe.py`; design-m8 §8.64): every "again" and "undone" method of the twelve turn records, `step_seen`,
+  `hero_walk_animation`, `hero_select` under 0x696A04, `remove_map_object`'s third argument. 0x49B800 and 0x49B960
+  are records' methods, no network handlers, as the address map had them.
+- **Built:** `timeline/missed.rs` (the turns taken at once, the map before and after kept, the walks shown again, a hot
+  seat's rest of the wait), `Draw::replaying`, `Action::Down`; the window's keys while they show, two lines in its
+  report. `Loop::rested` gone.
+- **Found with it:** another player's hero told elsewhere by a teleport went back to his old tile at the next choice of
+  a hero (since T9).
+- **Tests:** `timeline/tests/missed.rs`, `play/tests/missed.rs`, `graft.rs`; `paint/running` compares a server's
+  waiting view too; the waiting tests of `defends`, `walkers`, `waiting`, `options`, `ends`, `clips`, `cursors`,
+  `turned` told anew.
+- **Checks:** CHECKS
+- **New:** MCL-Q179, MCL-Q193. `MCL-STUB-84` not needed. **Sounds:** none new.
+- **Left:** the two answers; the Adventure Options' button (`MCL-STUB-7`).

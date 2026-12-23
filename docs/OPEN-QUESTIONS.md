@@ -540,12 +540,34 @@ the hero list's bar shows them, and the Move Reminder asks at End Turn. Options:
 one who keeps the points can still end his turn. (a) is the original's to the point, should you want it. Blocks
 nothing.
 
+#### MCL-Q179 — A click meant for the map as the others' walks begin ends them (E24 M8 T11, §8.64; ours)
+
+A waiting player may click his lists or the minimap. If his turn comes at that moment, the click ends the others'
+walks before he saw them, and nothing shows them again until the Adventure Options' button is built
+(`MCL-STUB-7`). The original has no such case: its replay starts by the player's own click. Options:
+
+- **(a) As agreed:** any click or key ends them at once.
+- **(b) In their first half second a click or a key does nothing;** after it as (a).
+
+**Recommended (b)**: nobody reads the walks and ends them within half a second. Built: (a). Blocks nothing.
+
 #### MCL-Q191 — Escape while typing in a battle keeps the line (E24 M8, §8.55, an oddity of the original)
 
 On the map Escape empties the chat's line (`chat_edit_cancel` 0x402240); in a battle it only closes the
 edit (0x4727F0), and the next Tab shows the old line again. Options: (a) as the original's; (b) emptied
 in both. **Recommended (a)**: harmless, and a line put aside for the battle is not lost. Built: (a).
 Blocks nothing.
+
+#### MCL-Q193 — The walk that ended in an attack on you shows after the battle (E24 M8 T11, §8.64; ours)
+
+A battle against a waiting player opens at once, without the attacker's walk (nothing moves his view meanwhile). The
+walk shows with the others at his own turn's start, the battle's result at its place. Options:
+
+- **(a) So:** every walk in order at the turn's start, as the original's records have it.
+- **(b) The attacker's own walk live before its battle,** the view following it, and left out later. You see who comes
+  before you fight, but the view moves in another's turn.
+
+**Recommended (a)**, which is your rule to the letter and the original's order. Built: (a). Blocks nothing.
 
 #### MCL-Q196 — A game begun in the Multiplayer dialog's list, for the player who holds a seat of it (E24 M8 T10, §8.58; ours)
 
