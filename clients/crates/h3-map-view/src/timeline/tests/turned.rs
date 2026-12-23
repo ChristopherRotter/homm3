@@ -42,7 +42,7 @@ fn played(online: bool, boxed: bool) -> (Vec<(u32, bool)>, Vec<u32>) {
         turned.extend(l.turned().filter(|now| turned.last() != Some(now)));
     }
     assert!(l.ai.is_none() && l.starting.is_none());
-    let tone = Cue::Effect("sysmsg.wav".into());
+    let tone = Cue::effect("sysmsg.wav");
     let tones = (l.take_cues().into_iter())
         .filter(|(_, cue)| *cue == tone)
         .map(|(t, _)| t);
