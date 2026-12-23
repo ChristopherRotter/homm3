@@ -592,6 +592,20 @@ struct Restored {
     loaded: bool,
 }
 
+/// The replay's first part a journal's first line `start` holds, if this build plays it on `rules`; why
+/// not, otherwise.
+fn replayed(start: &GameStart, rules: &GameRuleset) -> Result<Replay, String> {
+    // The replay holds the seed: its parser's errors, which may quote it, stay out of the log (as a
+    // battle's, E16 M2 T5e); the header's name a field only.
+    let replay = h3_files::adventure::parse_replay(&start.replay)
+        .map_err(|_| String::from("the journal's replay does not read"))?;
+    replay.header.check(rules).map_err(|e| match e {
+        ReplayError::Incompatible(field) => engine::unlike(field),
+        other => other.to_string(),
+    })?;
+    Ok(replay)
+}
+
 impl Prepared {
     /// Draws game `game`'s secrets from the OS (ADR-0018 point 8): its seed and a token per
     /// player's seat; the game's id is the game's for the server's life before anything names it.
@@ -677,14 +691,7 @@ impl Prepared {
         (server, limits, stores): (&config::Server, &config::Limits, Stores),
         listing: Option<Listing>,
     ) -> Result<Self, String> {
-        // The replay holds the seed: its parser's errors, which may quote it, stay out of the log
-        // (as a battle's, E16 M2 T5e); the header's name a field only.
-        let replay = h3_files::adventure::parse_replay(&read.start.replay)
-            .map_err(|_| String::from("the journal's replay does not read"))?;
-        replay.header.check(&offer.rules).map_err(|e| match e {
-            ReplayError::Incompatible(field) => engine::unlike(field),
-            other => other.to_string(),
-        })?;
+        let replay = replayed(&read.start, &offer.rules)?;
         let map = (replay.map.content_hash, replay.map.import_version);
         if map != (offer.map.content_hash, offer.map.import_version) {
             return Err(String::from("the journal's map is not the offer's"));

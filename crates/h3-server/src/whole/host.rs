@@ -64,7 +64,7 @@ pub(crate) struct HostRules {
     /// As configured.
     pub config: config::HostRules,
     /// Its ruleset, compiled through its setup (its profile, ranking and options).
-    rules: GameRuleset,
+    pub(super) rules: GameRuleset,
     /// What the lobby lists of it (E24 M8 T2c2b): its id, its ruleset's identity, its games'
     /// difficulty, computer and clock.
     pub info: h3_protocol::wire::game::HostRules,

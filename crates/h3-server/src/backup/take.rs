@@ -7,9 +7,13 @@
 //! must hold each game once: as its journal alone (the restored server plays it on), or as its
 //! replay and its line without its journal (it is over). So ([`Copy::data`]):
 //!
-//! 1. **The journals first**, each whole game's stored map (`maps/`, which goes after its journal)
+//! 1. **The players' saves first** (`saves/`, E24 M8): each points into its game's journal, which only
+//!    grows, so the journal copied after it holds what it needs. **Then the journals**, each whole game's stored map (`maps/`, which goes after its journal)
 //!    right behind it: the games in progress, **open** in the copy as they are now, whatever becomes
 //!    of them meanwhile. (A map that is gone already went with its journal: that game is over.)
+//!    Then **those kept for saves** (`saves/games/`), where the journal of a game that has some goes
+//!    when it ends or stops: one copied before it went there stays the open game's alone. A save
+//!    without a journal in the copy goes at a start.
 //! 2. The archive and the void journals are **listed**, then the journals' names once more: a game
 //!    begun since step 1 may have ended up in that list with its journal still there. It is open
 //!    too, though not in the copy.
@@ -117,8 +121,14 @@ pub fn backup(config: &Path, target: &Path) -> Result<Vec<String>, Error> {
 /// The moments between a copy's steps (the module's "The order"): a test's server writes at each.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Step {
+    /// The players' saves are copied (1).
+    Saves,
     /// A journal is copied, the stored map it names not yet (1).
     Map,
+    /// The open games' journals are copied, those kept for saves not yet (1).
+    Open,
+    /// A journal kept for saves is copied, the stored map it names not yet (1).
+    KeptMap,
     /// The journals are copied (1).
     Journals,
     /// The archive and the void journals are listed (2).
@@ -288,7 +298,12 @@ impl Copy<'_> {
             ));
         }
         ServerKey::existing(&self.target.join("data"))?;
-        // 1. The journals, by their file: each its game, if its name is one's.
+        // 1. The saves, before the journals they point into.
+        for name in self.list("saves")? {
+            self.take(&name, false)?;
+        }
+        at(Step::Saves);
+        // The journals, by their file: each its game, if its name is one's.
         let mut journals: BTreeMap<String, Option<u32>> = BTreeMap::new();
         for dir in ["games", "whole"] {
             for name in self.list(dir)? {
@@ -317,6 +332,13 @@ impl Copy<'_> {
                 }
                 let game = journal_game(&name);
                 journals.insert(name, game);
+            }
+        }
+        at(Step::Open);
+        for name in self.list("saves/games")? {
+            let open = format!("whole/{}", name.trim_start_matches("saves/games/"));
+            if !self.has(&open) {
+                self.kept(&name, at)?;
             }
         }
         let mut open: BTreeSet<u32> = journals.values().copied().flatten().collect();
@@ -384,6 +406,27 @@ impl Copy<'_> {
         // 6. The game ids, beyond every one named above.
         self.take(NEXT_GAME, false)?;
         Ok(journals.len())
+    }
+
+    /// Copies the journal `name` kept for its game's saves, and the stored map it names; neither if it
+    /// went meanwhile with its last save.
+    fn kept(&mut self, name: &str, at: &mut dyn FnMut(Step)) -> Result<(), Error> {
+        let Some(bytes) = self.take(name, true)? else {
+            return Ok(());
+        };
+        let Some(first) = First::of(&bytes) else {
+            return Ok(());
+        };
+        if first.map.is_some() {
+            at(Step::KeptMap);
+        }
+        if !self.map(&first)? && !self.is_there(name)? {
+            self.leave_out(name)?;
+        } else if first.format <= Formats::KNOWN.whole_journal {
+            // A newer server's is copied as it is: its saves wait for the build that plays them.
+            self.formats.whole_journal = first.format.max(self.formats.whole_journal);
+        }
+        Ok(())
     }
 
     /// What the operator is told of the copied journals this build does not know. They are copied
@@ -536,10 +579,13 @@ mod tests {
     use crate::journal;
 
     /// The moments a test's server writes at, in their order: before a copy, after each step of it
-    /// (a step a journal, of the two that name a map).
-    const STEPS: [Step; 8] = [
+    /// (a step a journal, of the two that name a map; `KeptMap` only for one that was kept meanwhile).
+    const STEPS: [Step; 11] = [
+        Step::Saves,
         Step::Map,
         Step::Map,
+        Step::Open,
+        Step::KeptMap,
         Step::Journals,
         Step::Listed,
         Step::OpenAgain,
@@ -580,7 +626,8 @@ mod tests {
     }
 
     /// A server's data directory: games 1 (rated) and 2 (of a host's map, closed) are over, 3 (a
-    /// match), 4 and 5 (whole ones, each of a host's map) in progress; the next is 6.
+    /// match), 4 and 5 (whole ones, each of a host's map) in progress; the next is 6. Game 2 is kept for
+    /// a save, game 5 has one.
     fn data() -> PathBuf {
         let data = fresh();
         lay(&data, KEY_FILE, &format!("{}\n", "0f".repeat(32)));
@@ -603,6 +650,9 @@ mod tests {
         lay(&data, MAP, "map five");
         let whole = format!("{{\"format\":3,\"map\":\"sha256:{}\"}}\n", "cd".repeat(32));
         lay(&data, "whole/5.journal", &whole);
+        lay(&data, "saves/games/2.journal", "{\"format\":3}\n");
+        lay(&data, "saves/2-0-1.toml", "of two");
+        lay(&data, "saves/5-0.toml", "of five");
         lay(&data, NEXT_GAME, "6\n");
         data
     }
@@ -648,6 +698,8 @@ mod tests {
         let made = made.filter(|(_, kind)| *kind == super::super::Kind::File);
         assert_eq!(made.count(), files.len());
         assert!(files.contains_key("whole/4.journal") && files.contains_key(OLD_MAP));
+        assert!(files.contains_key("saves/2-0-1.toml"));
+        assert!(files.contains_key("saves/games/2.journal"));
         assert_eq!(copy.made.undo(), Vec::<String>::new());
         fs::remove_dir(&target).unwrap();
         files
@@ -715,6 +767,45 @@ mod tests {
             assert_eq!(files.contains_key(MAP), journal, "{way}");
             let beside = files.contains_key("replays/closed/custom-game5-05.h3m");
             assert_eq!(beside, replay, "{way}");
+        });
+    }
+
+    #[test]
+    fn a_game_kept_for_its_saves_meanwhile_is_copied_once_with_its_map() {
+        // Decided, its replay closed, its journal kept (E24 M8, the second look).
+        let deeds: [fn(&Path); 2] = [
+            |data| lay(data, REPLAY_5, "five"),
+            |data| {
+                let kept = data.join("saves/games/5.journal");
+                fs::rename(data.join("whole/5.journal"), kept).unwrap();
+            },
+        ];
+        at_every_moment(&deeds, |files, way| {
+            let open = files.contains_key("whole/5.journal");
+            let kept = files.contains_key("saves/games/5.journal");
+            assert!(open != kept, "{way}");
+            assert_eq!(files.contains_key(REPLAY_5), kept, "{way}");
+            assert!(files.contains_key(MAP), "{way}");
+            assert!(files.contains_key("saves/5-0.toml"), "{way}");
+        });
+    }
+
+    #[test]
+    fn a_stopped_game_that_goes_with_its_last_save_meanwhile_takes_its_map_along() {
+        let deeds: [fn(&Path); 4] = [
+            |data| {
+                let kept = data.join("saves/games/5.journal");
+                fs::rename(data.join("whole/5.journal"), kept).unwrap();
+            },
+            |data| gone(data, "saves/5-0.toml"),
+            |data| gone(data, "saves/games/5.journal"),
+            |data| gone(data, MAP),
+        ];
+        at_every_moment(&deeds, |files, way| {
+            let open = files.contains_key("whole/5.journal");
+            let kept = files.contains_key("saves/games/5.journal");
+            assert!(!(open && kept), "{way}");
+            assert_eq!(files.contains_key(MAP), open || kept, "{way}");
         });
     }
 

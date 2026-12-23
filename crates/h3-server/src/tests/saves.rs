@@ -20,7 +20,7 @@ use super::{archive_page, config, fast, greeted};
 use crate::client::Client;
 use crate::config::{self, Config, Limits};
 use crate::journal::whole as journal;
-use crate::{saves, start};
+use crate::{check, saves, start};
 
 /// The test servers' configuration with the duel map offered, its games saved.
 fn with_saves() -> Config {
@@ -84,7 +84,12 @@ pub(super) async fn ends_turn(client: &mut Client, seq: u32) {
 
 /// The files in the directory `dir` below `config`'s data directory, in order.
 pub(super) fn files(config: &Config, dir: &str) -> Vec<String> {
-    let entries = fs::read_dir(config.server.data.join(dir));
+    files_in(&config.server.data.join(dir))
+}
+
+/// The files in the directory `dir`, in order.
+pub(super) fn files_in(dir: &Path) -> Vec<String> {
+    let entries = fs::read_dir(dir);
     let paths = entries.into_iter().flatten().map(|e| e.unwrap().path());
     let name = |path: PathBuf| path.file_name().unwrap().to_string_lossy().into_owned();
     let mut names: Vec<String> = paths.filter(|p| p.is_file()).map(name).collect();
@@ -385,6 +390,19 @@ async fn a_game_its_last_human_left_is_kept_for_its_automatic_saves() {
     let refused = |reason| Some(ServerMessage::Refused { reason });
     assert_eq!(answer, refused(Refusal::GameStopped));
     running.shutdown().await;
+    // `check` counts them, by whether a Load takes them; a start works either way.
+    let report = check::checked(Ok(config.clone()));
+    let all = "2 saves of 1 game, 0 not to load.";
+    assert!(report.text.lines().any(|l| l == all), "{}", report.text);
+    let mut off = config.clone();
+    off.maps[0].saves = false;
+    let report = check::checked(Ok(off));
+    let why = format!("Game {game}: 2 saves not to load: `duel-map` keeps no saves now");
+    for line in [&why, "2 saves of 1 game, 2 not to load."] {
+        assert!(report.text.lines().any(|l| l == line), "{}", report.text);
+    }
+    assert_eq!(report.code, 0, "{}", report.text);
+    assert_eq!(files(&config, "saves"), own);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

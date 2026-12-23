@@ -265,7 +265,7 @@ async fn a_save_is_loaded_in_a_lobby_and_goes_on_as_a_game_of_its_own() {
     turn(&mut bob).await;
     let path = journal::dir(&config.server.data).join(format!("{game}.journal"));
     let start_line = journal::read(&path).unwrap().start;
-    let from = start_line.loaded.clone().unwrap();
+    let from = start_line.loaded.unwrap();
     assert_eq!((from.game, start_line.game), (old, game));
     assert_eq!(start_line.names, names);
     // The save loads again, with others.
