@@ -209,6 +209,14 @@ impl Facts<'_> {
             Bar::Lower => self.visitor_ally,
         }
     }
+
+    /// Whether the town is an ally's with no hero of the screen player's in it (opened from the
+    /// map from afar: E24 M8, MCL-Q195, design-m8 §8.57): read alone, since the engine lets an ally
+    /// use a town only where its hero visits it (`town::command::access`, E10 T3c2).
+    #[must_use]
+    pub const fn afar(&self) -> bool {
+        self.ally && (self.visitor.hero.is_none() || self.visitor_ally)
+    }
 }
 
 /// What the item under the mouse is (`town_screen_hover`'s message's item, as the dialog finds

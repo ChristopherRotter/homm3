@@ -2272,9 +2272,6 @@ pub struct Minimap {
     pub walked: Walked,
     /// The tiles hidden again since 0 as the minimap was last drawn (E24 M8 T9).
     pub fogged: Walked,
-    /// The shield in its place in a server's view (E24 M8 T10, design-m8 §8.57); a computer's turn
-    /// that takes no input shows it whatever this says ([`Draw::computer`]).
-    pub shield: bool,
 }
 
 /// The objects whose owner changed since the sequence's 0 (E24 M4 T2d1, design §5.6: a flag
@@ -2847,8 +2844,8 @@ pub struct Loop {
     attacked: bool,
     /// The last network game's attack that began ([`Loop::called`]; E24 M8 T10).
     called: Option<(u32, u32)>,
-    /// Another human's turn came since the viewer's own ([`Loop::others_minimap`]; E24 M8 T10).
-    passed: bool,
+    /// The last turn begun in a server's view ([`Loop::turned`]; E24 M8, MCL-Q186).
+    turned: Option<(u32, bool)>,
     ends: BTreeMap<u8, Ended>,
     viewer: u8,
     /// A timed turn's clock (E24 M5 T5 part five, design §5.32: [`Start::clock`]): the turn timer
@@ -3565,7 +3562,6 @@ impl Loop {
             owners: Arc::new(Vec::new()),
             walked: Arc::new(Vec::new()),
             fogged: Arc::default(),
-            shield: false,
         };
         let mut l = Self {
             last: start.size.saturating_sub(1),
@@ -3783,7 +3779,9 @@ impl Loop {
             defending: None,
             attacked: false,
             called: None,
-            passed: false,
+            turned: (start.host.as_ref())
+                .is_some_and(|h| h.others)
+                .then_some((0, true)),
             ends: BTreeMap::new(),
             viewer: start.player,
             clock: start.clock.clone().map(Arc::new),
@@ -4253,9 +4251,9 @@ impl Loop {
             self.town_after(t, &after);
         }
         self.draw_lists();
-        // On another's turn in a server's view the shield down with it (E24 M8 T10).
+        // On another's turn in a server's view the minimap with it (E24 M8 T10).
         if self.drawn.waiting {
-            self.unshielded();
+            self.draw_minimap();
         }
         self.draw(t);
         // The town screen's visitor chosen (E24 M7 T3a, `town_screen_open`'s `hero_select`).
@@ -5301,9 +5299,7 @@ impl Loop {
         let listed = [self.kingdom.heroes.len(), self.kingdom.towns.len()][list];
         let top = &mut self.kingdom.tops[list];
         *top = top_showing(*top, place, listed);
-        let view = at.map_or(self.view, |at| self.centred(at));
-        self.drawn.minimap.shield &= !self.updates_whole(selected, view.z);
-        self.view = view;
+        self.view = at.map_or(self.view, |at| self.centred(at));
         self.draw_lists();
         self.draw_minimap();
         self.draw(t);
@@ -5856,7 +5852,7 @@ impl Loop {
         self.timer_start(t);
         // Boxes before its redraw (E24 M7 T6c3b, design-m7 §7.48).
         if next.before.as_ref().is_some_and(|b| !b.events.is_empty()) {
-            self.before_open(next, choice, ended);
+            self.before_open(t, next, choice, ended);
             return Ok(());
         }
         self.day_start(t, next, choice, ended);
@@ -5869,7 +5865,12 @@ impl Loop {
     /// gone, the last computer's window ([`Before::status`]), the lists and the resource bar drawn
     /// (the day's); then its first box ([`Told::Before`]), the others waiting, the start kept for
     /// the last one's close ([`Loop::before_end`]).
-    fn before_open(&mut self, next: NextTurn, choice: Choice, ended: Ended) {
+    fn before_open(&mut self, t: u32, next: NextTurn, choice: Choice, ended: Ended) {
+        // The turn begun before its boxes in a server's view too (`turn_start_screen` 0x419F48
+        // before `player_turn_start` 0x419FCD, which opens them).
+        if self.drawn.waiting {
+            self.own_begins(t);
+        }
         let before = next.before.clone().unwrap_or_default();
         let status = (before.status.map(Status::Turn)).or_else(|| self.kingdom.status.take());
         let mut kingdom = next.turn.kingdom.clone();
@@ -6047,7 +6048,6 @@ impl Loop {
         } = ended;
         // A computer's turn's cover gone (E24 M8 T10: `adventure_full_update` draws the whole).
         self.covered = None;
-        self.passed = false;
         self.place(&heroes);
         self.changed(&taken, &flags, (&lost, &gone), &boats);
         self.sight(&told);
@@ -6096,7 +6096,10 @@ impl Loop {
             });
         self.kingdom = kingdom;
         self.flush = true;
-        self.own_sound(t, self.drawn.waiting);
+        if self.drawn.waiting {
+            self.own_begins(t);
+        }
+        self.own_sound(t);
         self.drawn.computer = false;
         self.drawn.waiting = false;
         // The screen redrawn whole (its frame's picture in the colours shown: E24 M5 T5), the
@@ -6322,9 +6325,12 @@ impl Loop {
             grafts: grafts.into(),
         });
         self.black_out(t);
-        // The mouse looked at again as the turn's own (E24 M8 T5b2c1).
+        // The minimap drawn as the turn begins (`next_player_turn` 0x4C76EC; E24 M8 T10), a
+        // computer's too: no shield, no cover (MCL-Q194 (b)). The mouse looked at again as the
+        // turn's own (E24 M8 T5b2c1).
         if waiting {
-            self.others_minimap(turn.player);
+            self.turned = Some((t, false));
+            self.draw_minimap();
             self.look_again();
         }
         self.ai_on(t)?;
@@ -6349,16 +6355,11 @@ impl Loop {
 
     /// The viewer's own turn's sounds from `t` (`player_turn_start` 0x4CC85D to 0x4CC88A; E24 M8,
     /// design-m8 §8.53): the map's heard again, the terrain's track asked and the ambient sounds
-    /// restarted around the view's middle as it stands ([`Sound::own_turn`]); `waited`: after
-    /// another player's turn in a server's view first the "your turn" window's tone
-    /// (`network_turn_window` 0x419D04, sysmsg.wav; its box: `MCL-STUB-81`).
-    fn own_sound(&mut self, t: u32, waited: bool) {
+    /// restarted around the view's middle as it stands ([`Sound::own_turn`]); after another
+    /// player's turn in a server's view its tone before them ([`Loop::own_begins`]).
+    fn own_sound(&mut self, t: u32) {
         let (middle, standing) = (self.middle(), self.standing());
         if let Some(sound) = &mut self.sound {
-            // stub: MCL-STUB-81
-            if waited {
-                sound.always(t, &self.rules.clock.system);
-            }
             sound.own_turn(t, middle, standing);
         }
     }
@@ -6781,7 +6782,7 @@ impl Loop {
         // Boxes before its redraw (E24 M7 T6c4, design-m7 §7.49: play's start after a computer's
         // turn in sight, or a hot seat's viewer's after the turns its replay's cover played).
         if next.before.as_ref().is_some_and(|b| !b.events.is_empty()) {
-            self.before_open(next, choice, ended);
+            self.before_open(t, next, choice, ended);
             return Ok(());
         }
         self.day_start(t, next, choice, ended);
@@ -8836,10 +8837,10 @@ impl Loop {
         self.cursor.shown = false;
         // Every item drawn (`adventure_full_update`): the lists, the chat's edit over the hint
         // (E24 M5 T6c: `seat-human-hero`'s hint from its click gone by the lists' draw at 1 830);
-        // in a server's view the minimap, the shield down (E24 M8 T10).
+        // in a server's view the minimap (E24 M8 T10).
         self.draw_lists();
         if self.drawn.waiting {
-            self.unshielded();
+            self.draw_minimap();
         }
         self.draw(t);
         self.drawn.switch = Some(Switch {
@@ -12939,14 +12940,15 @@ mod defend;
 mod hand;
 mod hidden;
 mod hold;
+mod minimap;
 mod notices;
 mod options;
 pub use options::Options;
 mod opened;
 mod popups;
-mod shield;
 mod sounding;
 mod towns;
+mod turned;
 
 #[cfg(test)]
 pub(crate) mod tests;

@@ -502,20 +502,6 @@ while the names joined are fewer than their count less two, then ", & " for the 
 joint alone ", & ". **Recommended (b)** (a text's slip, no rule). Built (a) meanwhile
 (`h3_map_view::ending::Words::team`).
 
-#### MCL-Q186 — A network game's "your turn" box (E24 M8, the second hand test; a reading)
-
-Each time another player's turn has ended and the viewer's comes, the original's network game brings
-its window to the front (restored if minimised), fades the music out, plays `SysMsg.wav` and shows a
-box, GENRLTXT 14 ("%s's turn.") with the player's crest; after 15 s without an answer it flashes the
-window, sounds and asks again until the turn's time is out (`network_turn_window` 0x419C80). The
-client passed the turn with neither sound nor box. Since this fix it sounds (`sysmsg.wav`, without
-the focus too) and the terrain's music comes back; the box and the window's coming to the front are
-not built (`MCL-STUB-81`). Options: (a) the original's whole: the box, the window raised; (b) the
-sound alone, and the window's button in the task bar flashing while it lacks the focus; (c) the
-sound alone. **Recommended (b)**: a player waiting in another window learns that it is his turn,
-and one who watches is not stopped by a box each turn; on one PC a window that raises itself would
-also jump over the other player's. Built (c). Blocks nothing.
-
 #### MCL-Q187 — The other players' tune without the focus (E24 M8, the second hand test; a reading)
 
 While another player's turn runs, the original's sound manager takes no request (its +0x84 is 0,
@@ -526,46 +512,12 @@ original's. **Recommended (a)**: the original's reads as a slip of the shared sw
 one PC would sound at once. Built since M3: (a), left so meanwhile because the user's note of this
 test asks for silence without the focus. Blocks nothing.
 
-#### MCL-Q190 — Where a host sets a limit for battles between players (E24 M8, §8.55)
-
-Since the user's word of 2026-12-22 such a battle has no limit unless "the host or server" sets one. The
-server can (`battle_ms`, `battle_increment_ms`); the original has no control for a host. On the scenario
-screen the only free place is in the advanced options: below the eighth player's row (y 530) stand the
-label "Player Turn Duration" (58, 534, 334 x 20), its slider (58, 557, 194 x 16) and its text (256, 556,
-134 x 18), down to the panel's end. Options:
-
-- **(a) A second slider beside the turn's**, in the client's profile alone (the original's screen stays
-  as it is under `--bugs original`): the line cut in two halves of 160 pixels, each with its label, a
-  slider of 90 and its text: left "Player Turn Duration", right "Battle Time": unlimited (the default), 1,
-  2, 3, 5, 10 or 15 minutes a side, each with 10 seconds more a command. The guests see it dimmed, as the
-  turn's; a server that sets its own shows it dimmed to the host too.
-- **(b) A choice behind the turn's text:** a press on "10 Minutes" opens a small list with both times.
-  Nothing moves on the screen, but nobody finds it unless told, and a guest does not see the battle's.
-- **(c) The server's configuration alone**, as built. Who runs the server decides; a host on somebody
-  else's server cannot, and nobody sees on the screen whether a limit holds.
-
-(a) and (b) need the same of the wire: a field in `SetupOptions` and in the setup's state (an index, none
-for unlimited), `Choices::seat` taking it in place of the rules' where the rules set none, and a new
-protocol version; about a day with the drawing. **Recommended (a)**: seen by every player before Begin,
-where the turn's time already is. Built: (c). Blocks nothing.
-
 #### MCL-Q191 — Escape while typing in a battle keeps the line (E24 M8, §8.55, an oddity of the original)
 
 On the map Escape empties the chat's line (`chat_edit_cancel` 0x402240); in a battle it only closes the
 edit (0x4727F0), and the next Tab shows the old line again. Options: (a) as the original's; (b) emptied
 in both. **Recommended (a)**: harmless, and a line put aside for the battle is not lost. Built: (a).
 Blocks nothing.
-
-#### MCL-Q188 — The black before the lost scenario's clip (E24 M8, the second hand test; a cross-lane call)
-
-After a lost game the original is black for 2.2 s: `scenario_lose_screen` 0x4EE2B0 sleeps three times
-500 ms with nothing but the music served (E27 design §5.4), and the clip's own first six frames are
-black (0.7 s with its first wait). The user met it in the network game: "the window stayed black for
-way too long". Options: (a) the original's whole 2.2 s; (b) in the client's profile no sleep: the
-clip and `UltimateLose` start at the end of the fade, the first picture 0.7 s after it, a key or a
-click skips it from then on; (c) as (b), the clip begun at its first picture too (its sound's first
-0.6 s cut). **Recommended (b)**: the sleep shows and tells nothing, the clip stays whole. Built: (b)
-(`h3_view::shell::lost::slept`; the original's profile and the replays keep (a)). Blocks nothing.
 
 #### MCL-Q196 — A game begun in the Multiplayer dialog's list, for the player who holds a seat of it (E24 M8 T10, §8.58; ours)
 
@@ -587,66 +539,6 @@ TCP/IP, not built: the server loads no save). Options:
 
 **Recommended (a)**, (b) added once Load Game's TCP/IP is built. Built: (a). Blocks nothing.
 
-#### MCL-Q197 — Auto Combat in a network battle of two humans (E24 M8 T10, §8.58; two readings)
-
-Your answer to MCL-Q178 (b) has Auto Combat's switch enabled while a human opponent acts. The question left out
-that the original has **no Auto Combat at all in a battle of two humans**: its button is disabled as the battle
-opens and at each turn when both sides are human (`battle_panel_base` 0x46BB40, `battle_controls_state`
-0x478670), in a hot seat and over a network alike. Ours disables it in a hot seat; a network battle has offered it
-on one's own turn since M8 T6c (the hand test's kit even asks for it), a difference nobody had put to you.
-Options: **(a) as built now:** in a network battle Auto Combat works on one's own turn and is switched on or off
-on the opponent's too (your answer needs it); a hot seat as the original's. (b) As the original's: disabled in every
-battle of two humans; of MCL-Q178 (b) the options alone remain. (c) The host's or the server's choice, as a ranked
-server may want none (the computer then plays a player's stacks well, and in no time). **Recommended (a)** for
-now, (c) once ranked games are played with it. Built: (a). Blocks nothing.
-
-#### MCL-Q192 — A human who leaves while the computer attacks him (E24 M8 T10, §8.56, a reading)
-
-MCL-Q152's answer (a defender who leaves counts as retreated) is the original's between two humans. When
-the **computer** attacks a human on another machine, the original's attacking machine only waits for the
-result, so when the defender leaves it knows nothing of the fight (0x4AE156): the computer has won, its
-army whole as before the battle, no experience, and the defender's hero is **gone for good** (between
-humans he is back in his owner's tavern). Options:
-
-- **(a) A retreat there too** (built): the battle as it stood ends, the computer keeps its losses and gets
-  the experience, the hero is in the tavern of the colour the computer now plays.
-- **(b) As the original's:** the computer's army as before the battle, no experience, the hero gone.
-
-**Recommended (a):** one rule for every battle; the original's comes from its machine not knowing the
-fight, where our server does. The one who left sees neither. A small part of the same rule: a garrison
-without a hero whose player leaves costs the winner 500 experience in the original, which can take
-experience away from him; ours takes it from the battle's sum only, never below 0. Blocks nothing.
-
-#### MCL-Q194 — The minimap under the shield while the computers play (E24 M8 T10, §8.57, a reading)
-
-Read again for item 10: the shield does not go at the next draw of the minimap, as §8.24 said. While
-it stands and the current player is a computer, every draw returns at once (0x412D33 to 0x412D4A), in a
-network game too; only a whole redraw of the screen (a town selected, a screen or a battle closed) or
-the next human's turn takes it down. It stands on the one machine that plays the computers, the last
-human's, which takes no input meanwhile; the others see their minimap throughout. Here the server plays
-them and every seat has its map's input: the last human (or the only one) can scroll, select and click
-the minimap through the computers' turns, but sees the shield there. Options: (a) as the original's;
-(b) no shield in a server's game, so that the waiting player has its minimap, as before this task.
-**Recommended (b)**: the original's shield marks a machine that is busy and takes no input, which no
-seat's is here. Built meanwhile: (a). Blocks nothing.
-**The same question for Blackout Computer's cover** (item 19, §8.60): `covered_view_redraw` draws it with the
-shield, on that same machine. §8.60 has none in a server's view, since the server plays the computers: that is
-(b). The two never draw together (the cover outside a server's view alone, this shield inside one alone), but
-they answer this differently: with (b) the shield goes and they agree; with (a) the cover belongs in the view
-where the shield stands (`Loop::blackout_cover`, by `Loop::passed`).
-
-#### MCL-Q195 — An ally's town screen from afar (E24 M8 T10, §8.57, a reading; the town lane's rule)
-
-In the original a player selects an ally's town on the map (built now) and opens its town screen with the
-next click, from anywhere and at any time (`tile_click_path` 0x40AAC4, `hero_move_loop` 0x408204,
-`town_screen_open`: no test of the owner). TWN-VEW-004 and `docs/06-security.md` tell a town's buildings
-to its owner and to an ally whose hero stands in it, "not the owner's team": the reading behind it had the
-town list alone. Options: (a) as the original's: the view tells a town's buildings to its owner's team at
-any time (never its legal builds; the engine's `observe`, the rule and its tests, the replays' hashes of
-views if any); (b) as it is, a notice in place of the screen (`MCL-STUB-92`). **Recommended (a)**: the
-original's machine shows an ally exactly this. Built: (b). Blocks nothing but the stub.
-
-
 ### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted
@@ -657,6 +549,22 @@ from MCL-Q200.
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 
 The sub-lane `map-client-sub2`'s questions, counted from MCL-Q300.
+
+#### MCL-Q180 — What an ally's town serves a player who opens it from afar (E24 M8, design-m8 §8.57, a reading)
+
+With MCL-Q195 an ally's town screen opens from anywhere. The original tests the owner there in three places
+alone (the build dialog's Build, a dwelling's Recruit, the Marketplace) and serves the opener in all others, for
+his own gold: a hero hired in the ally's tavern onto the ally's gate (`town_tavern_click` 0x5D82B0), a boat at his
+Shipyard (0x5D36B4), the Portal of Summoning's creatures into his garrison (0x5D2950, whose hire leaves out the
+dwellings' owner flag), a spell book, war machines, artifacts and University skills for his hero there, his
+garrison turned into Skeletons, his garrison hero sent out, his hero sent through his Castle Gate to the
+opener's town. The engine takes these commands from the owner and, a visit's services, from the player of a
+visiting hero (E10 decisions 23 and 24, TWN-TAV-003, TWN-REC-001; the user, 2026-12-16: an ally's town sells
+nothing). Options: (a) as built: from afar an ally's town is read, nothing is served (`MCL-STUB-85`'s
+controls disabled); (b) the original's, each service (the engine's rules changed, `cross-lane` town); (c) only
+the two that touch nothing of the ally's, the hire and the boat. **Recommended (a)**: where the original thought
+of the owner it refuses, the rest is a missing test, and several of them change another player's town or
+heroes. Built (a). Blocks nothing.
 
 #### MCL-Q301 — The Mana Vortex's first second with the fifth guild (E24 M7 T1a1, a reading)
 

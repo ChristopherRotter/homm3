@@ -13,10 +13,10 @@ use core::ops::Bound::{Excluded, Unbounded};
 
 use h3_adventure::HeroOnMap;
 use h3_content::{CreatureTypeId, GUILD_ARTIFACTS_BY_BACKPACKS, HeroTypeId, Ruleset};
-use h3_contracts::{ArmyStack, HeroId, PlayerId};
+use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
 use h3_heroes::HeroDetails;
 
-use super::view::tavern_count;
+use super::view::{tavern_count, tells_buildings};
 use crate::command::{GameEvent, Sink};
 use crate::{GameRuleset, GameState};
 
@@ -220,9 +220,10 @@ pub(crate) fn tell_den<S: Sink>(
 
 /// The Thieves' Guild `viewer` may open now (TWN-TAV-007; E09 decision 119, design note §73):
 /// while its turn runs and it owns a town with a standing Tavern (the original's tavern dialog's
-/// button, 0x5D7BFF) or its open decision is a map Tavern's (GAM-DEC-010); otherwise none. Its
-/// level is the viewer's towns with a standing Tavern, counted to [`GUILD_LEVELS`]: 0 at a map
-/// Tavern without one.
+/// button, 0x5D7BFF), an ally of its does (since E24 M8, MCL-Q195: it opens that town's screen from
+/// the map) or its open decision is a map Tavern's (GAM-DEC-010); otherwise none. Its level is the
+/// viewer's own towns with a standing Tavern, counted to [`GUILD_LEVELS`]: 0 at a map Tavern or an
+/// ally's without one.
 // rule: TWN-TAV-007
 pub fn thieves_guild(
     state: &GameState,
@@ -235,7 +236,8 @@ pub fn thieves_guild(
 /// The level of the Thieves' Guild `viewer` may open now (TWN-TAV-007; [`thieves_guild`]'s gate,
 /// since E24 M6 T6c1a the tavern's rumour's too, GAM-RUM-005): while its turn runs, its towns with
 /// a standing Tavern counted to [`GUILD_LEVELS`] when it owns one, 0 when its open decision is a
-/// map Tavern's; none otherwise.
+/// map Tavern's or it sees the buildings of an ally's town with one ([`tells_buildings`]); none
+/// otherwise.
 // rule: TWN-TAV-007
 pub(crate) fn guild_level(state: &GameState, rules: &GameRuleset, viewer: PlayerId) -> Option<u8> {
     if !state.is_acting(viewer) {
@@ -243,7 +245,14 @@ pub(crate) fn guild_level(state: &GameState, rules: &GameRuleset, viewer: Player
     }
     let (adventure, towns) = (state.adventure(), state.towns());
     let level = tavern_count(adventure, towns, rules.towns(), viewer, GUILD_LEVELS);
-    (level > 0 || state.tavern(viewer).is_some()).then_some(level)
+    let allied = || {
+        let mut every = (0..=u16::MAX).take(towns.len()).map(TownId::new);
+        every.any(|town| {
+            (towns.get(town)).is_some_and(|t| h3_towns::has_tavern(t, rules.towns()))
+                && tells_buildings(state, viewer, town)
+        })
+    };
+    (level > 0 || state.tavern(viewer).is_some() || allied()).then_some(level)
 }
 
 /// The Thieves' Guild at `level` (TWN-TAV-007 to -009; a Den of Thieves' at [`DEN_LEVEL`]): the

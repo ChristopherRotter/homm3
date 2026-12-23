@@ -410,6 +410,11 @@ pub(crate) trait Session {
     fn towns(&self) -> Option<Vec<u16>> {
         None
     }
+    /// Whether its seat's view still tells the buildings of the town `town` (E24 M8, MCL-Q195: an
+    /// open screen of an ally's town ends once its owner lost it); true without a host.
+    fn tells(&self, _town: u16) -> bool {
+        true
+    }
     /// The connection dropped and the seat re-taken by its token at the host's `now` (ms) once
     /// the drop planned is due (E24 M8 T5c2, design-m8 §8.32: a server's seat, `connect --window
     /// --drop`): what happened, a line each (none: nothing dropped). The view lives on through
@@ -2578,6 +2583,8 @@ pub(crate) fn reported(
     let mut ending = leaving::Ending::default();
     // The last battle against the waiting viewer the window was called to the front for (E24 M8 T10).
     let mut called: Option<u32> = None;
+    // The window's button flashing for the viewer's turn (E24 M8, MCL-Q186 (b)).
+    let mut flash = front::Flash::default();
     // Another player's turns grafted on that the record no longer lists (E24 M8 T5b1: closed with
     // no walk the viewer saw): the view's turns past the record's.
     let mut vanished = 0_usize;
@@ -2769,6 +2776,13 @@ pub(crate) fn reported(
             && called.replace(battle) != Some(battle)
         {
             front::call(win, at, "the viewer is attacked", &mut *lines);
+        }
+        // The viewer's turn begun in a window without the focus, its end, the focus (E24 M8,
+        // design-m8 §8.53).
+        if let Some((at, own)) = replay.turned()
+            && at <= clock.ms(now)
+        {
+            flash.pass(win, (at, own && runs), clock.ms(now), &mut *lines);
         }
         // The map's clock held at a change's millisecond while its held draws show.
         if let Some((_, t)) = hold {
@@ -3706,9 +3720,9 @@ pub(crate) fn reported(
                 .view()
                 .filter(|_| opened.is_some())
                 .and_then(|view| town_play::opened_town(&view, asked.opened, &sources));
-            // An ally's town, its buildings in the view while a hero of the viewer's is in it
-            // (TWN-VEW-004): no `Open` either (the owner's alone), so no visit's boxes.
-            // stub: MCL-STUB-92 (from afar its buildings are not in the view: no town screen)
+            // An ally's town, from anywhere: its buildings are in the view of its owner's whole
+            // team (TWN-VEW-004; MCL-Q195, design-m8 §8.57). No `Open` either (the owner's alone),
+            // so no visit's boxes.
             let ally = replay.ally_selected();
             // A hero's entry sends no `Open` (E24 M7 T3a2): its walk's visit ran the buildings and
             // the learning; its walk's events are the visit's boxes', as an `Open`'s are. Nor does
@@ -3728,9 +3742,7 @@ pub(crate) fn reported(
                     }
                 }
                 (None, _) if came => Err(KeptMessage::Turn.told().to_owned()),
-                (None, _) if ally => {
-                    Err("an ally's town, its buildings not in the view".to_owned())
-                }
+                (None, _) if ally => Err("the ally's town is the team's no more".to_owned()),
                 (None, _) => Err("no town of the viewer's opened".to_owned()),
             };
             let events = if asked.waiting || ally {
@@ -3977,20 +3989,8 @@ pub(crate) fn reported(
                 }
                 Err(why) => {
                     lines.push(format!("{t} ms: the town screen did not open: {why}"));
-                    let host = hosted(&mut start);
-                    host.closed.push(t);
-                    // An ally's town's screen from afar: its notice (`MCL-STUB-92`).
-                    let notice = host.notice(Notice::Town).filter(|_| ally).cloned();
-                    let closing = notice.map(|told| Closing {
-                        at: clock.ms(win.ticks_ns()),
-                        point: mouse.unwrap_or(OFF),
-                        told: Some(told),
-                        select: None,
-                        after: None,
-                        music: None,
-                    });
-                    host.closes.extend(closing.clone().map(|c| (t, c)));
-                    replay.close_town(t, closing);
+                    hosted(&mut start).closed.push(t);
+                    replay.close_town(t, None);
                     if !asked.waiting {
                         close_levels(s, t, &mut *lines)?;
                     }
@@ -6359,6 +6359,7 @@ pub(crate) fn reported(
             texture.show(&mut *win, &painter, f, false)?;
         }
     }
+    flash.stop(win);
     let seconds = win.ticks_ns().saturating_sub(started) / 1_000_000;
     lines.push(win.describe());
     if let Some((library, player)) = &*audio {

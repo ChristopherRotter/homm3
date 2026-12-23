@@ -1135,9 +1135,9 @@ the viewer's own selection is the kingdom's (`Kingdom::selected`) alone, apart f
 player's team; the viewer's list holds its own; built since T10, §8.57), the right button's popups (none on the map yet,
 on any turn). **Kept as the turn's** (*provisional*, the review list): the status window keeps
 the turn's panel and the turn's music plays on when the viewer selects (`hero_select` builds the
-window and plays the terrain's music: not read on such a turn); a computer's turn shows no shield
-(the original's network game draws it at a computer's start until the next minimap draw; read
-again and built in T10, §8.57: it stands until the whole screen is drawn, on one machine alone).
+window and plays the terrain's music: not read on such a turn). A computer's turn shows no shield:
+the original's network game has one on the machine that plays the computers alone (read in T10,
+§8.57); in a server's game nobody's, by the user's word (MCL-Q194 (b)).
 
 **Tests:** `timeline/tests/waiting.rs` (the hover fixture's map with a computer's open turn after
 End Turn, and `ai-walk`'s walk grafted): the cursor and hint over a town, a monster, off the map
@@ -4730,14 +4730,32 @@ still decoding, which held the music's thread (`Track::Decoding`) through the wh
 - **The logs say what played:** `<ms> ms: the music <track>` in every view's report, `the music
   <track>, volume <v> of 127` in the shell's; `connect --window --cues <file>`.
 
+**The "your turn" notice** (MCL-Q186 (b), the user's exception, 2026-12-23; `MCL-STUB-81` lifted). The
+original's window comes to the front, the music fades, `SysMsg.wav`, GENRLTXT 14's box, all again every
+15 s until its OK or the turn's time is out. Here **no box and no window raised at a turn's start**: on one
+PC a window that raises itself jumps over the other player's, and a box each turn stops one who watches.
+Instead the tone and, where the window lacks the focus as the turn begins, **its button in the task bar
+flashing** (`h3_sdl::Window::flash`, SDL's `SDL_FlashWindow` until focused): Windows' button, on a desktop
+of another kind its mark of a window that wants its user, nothing where a system has none (the report says so;
+play goes on). It stops as the focus comes or the turn is over (its time run out, another's turn, the view
+left), and starts once a turn: a focus lost later in the turn starts it no more. A view that opens in the
+viewer's own turn (a game's start, a re-join) flashes too, without the tone, which the original plays at a turn
+received alone (`turn_start_screen` from 0x41A1B2, 0x556753). `Loop::turned` (`timeline/turned.rs`) tells
+the window whose turn began and when; `window/front.rs`'s `Flash` decides. A window attacked while waiting
+is raised as before (§8.57).
+
+*Found with it:* a turn that opens with boxes (a map's or a town's event) had no tone, and the notice would
+have waited for their OK behind the other window. `turn_start_screen` calls its player (0x419F48) before
+`player_turn_start` (0x419FCD) opens them: both come as the turn begins now, once.
+
 **Known differences,** each registered: the way back from a volume of 0 (`MCL-STUB-82`), the shell's
-clips without the focus (`MCL-STUB-83`), the "your turn" box (`MCL-STUB-81`, MCL-Q186), the other
-players' tune without the focus (MCL-Q187: silent as on every other turn since M3, and as the user's
-note asks; his answer is open). *Not comparable:* whether the own turn's second `AITheme` sounds for its
+clips without the focus (`MCL-STUB-83`), the other players' tune without the focus (MCL-Q187: silent as
+on every other turn since M3, and as the user's note asks; his answer is open). *Not comparable:* whether the own turn's second `AITheme` sounds for its
 0.9 s before the terrain's track, a race of two threads in the original; here it does not.
 
 **Sounds:** `sysmsg.wav` at the own turn's start in a server's game; `docs/exe/sounds.toml`: 0x408935,
-0x419D04, 0x4C6F76, 0x4C6FB6 built, 0x419DC8 `MCL-STUB-81`.
+0x419D04, 0x4C6F76, 0x4C6FB6 built; 0x419DC8, the box's tone again after its 15 s, never comes (MCL-Q186
+(b): no box).
 
 **Checked in two windows** (Xvfb, SDL's dummy sound; the kit's map, both programs' own logs): from the
 menus through the lobby and Begin into two days; the focus taken from Red in the lobby (`MainMenu` out
@@ -4747,7 +4765,7 @@ alone; each own turn `Grass` again, a step's hooves and a pickup in the cues' lo
 (`--online`), Red's box closed without the focus, Blue's settings both 0 at its start and 9 set there:
 both main menus ask for `MainMenu` at the volume set.
 
-**Left:** the three stubs and MCL-Q186, Q187; the other settings of the system options on the map (the
+**Left:** the two stubs and MCL-Q187; the other settings of the system options on the map (the
 speeds, Show Route, the reminder) are still read by nothing there.
 
 ### 8.55 A battle's time and its chat (M8, 2026-12-22)
@@ -5110,9 +5128,11 @@ over it with the minimap and the lists drawn. A computer's attack: its battle is
 battle), the map comes back covered, a beaten hero's dissolve shows the map, then the cover again. A
 computer's turn of a single game or a hot seat takes no time on the map's clock (`MCL-STUB-5`: they play in
 an instant), so the cover shows for one drawing of the window, 20 ms, where the original's stands while its
-computer thinks. **In a server's view there is no cover:** the original covers only the machine that plays the
-computer; a guest gets message 1016, which draws nothing, and every client of the server is one (§8.24). There
-the viewer's map stays as he left it, and the others' heroes stand where they walked to at the next redraw.
+computer thinks. **In a server's view there is no cover** (MCL-Q194 (b), the user's exception for the last
+human's seat): the original covers only the machine that plays the computer, which takes no input meanwhile; a
+guest gets message 1016, which draws nothing. Here the server plays the computers and every seat is such a
+guest (§8.24), as with the shield (§8.57). There the viewer's map stays as he left it, and the others' heroes
+stand where they walked to at the next redraw.
 
 **Built:** `h3-map-view`: `timeline/options.rs` (`Options`, `Loop::set_options`, Show Route's walk, the cover),
 `Hosted::options` (each set by the millisecond it holds from, so that a restart and the window's check play them
@@ -5132,7 +5152,7 @@ eleven files: nothing to hear. At speed 4 and under Blackout the others' turns s
 ### 8.57 The view's known differences made the original's (M8 T10, 2026-12-22)
 
 Items 2, 3, 5, 10 and 17 of T10's list (`QUEUE.md`). The client alone: no server, engine or protocol
-change.
+change; but item 3's town screen from afar, built after it (2026-12-23, MCL-Q195: `cross-lane` town).
 
 **A town just taken** (item 2). The original appends it to its new owner's list as it changes hands
 (`town_change_owner` 0x4C61E0) and draws the lists and the minimap: after a battle at 0x4AB39E, before an
@@ -5154,8 +5174,40 @@ the mouse shows the arrow over it, though the click works (`view_mouse_tile` kno
 Clicked again (or Enter, 0x409606, which play has not on the map: MCL-Q108) its town screen opens, from
 anywhere. Built: `live::Selected::Ally`; what it shows is asked of the session's view at the click
 (`Loop::ally_asked`), so it is what the view knows then; the view tells the team all of the status window
-(TWN-VEW-003). The town screen opens while a hero of the viewer's is in the town, no `Open` sent (the
-owner's alone); from afar its buildings are not told: the screen's notice (`MCL-STUB-92`, **MCL-Q195**).
+(TWN-VEW-003). No `Open` is sent (the owner's alone).
+
+*Its town screen from afar* (**MCL-Q195 (a)**, the user, 2026-12-23; `MCL-STUB-92` lifted). Read whole for its
+owner tests: `town_screen_open` and everything it loads (the view, the bars, the panel, the hall, the fort,
+the guild, the descriptions) draw the town as it stands for whoever opened it. Three places test the
+owner: the build dialog's Build (0x5D5AE2: greyed), a dwelling's hire (0x5515C8: Recruit, Max and the bar
+disabled) and the Marketplace (0x5D388A: nothing). The rest serves the opener for his own gold, the ally's
+heroes and garrison included. So the engine tells a town's buildings to its owner's whole team at any time
+(TWN-VEW-004), and the client opens the screen as at a visit (`played::visited`), on any player's turn. What
+an ally without a hero in the town sees there, and by what it is told:
+
+| Shown | Told by | To whom |
+|---|---|---|
+| The view, the hall, the descriptions (the Pond's week too) | `Town::buildings`: built, forbidden, `water`, `pond` | the owner's team |
+| The panel's cells, the fort's rows, a dwelling's and the Portal's hire | `available`, `portal` | the owner's team |
+| The guild's spells, the Aurora | `guild` (what the guild shows, never the spare or a level above), `aurora` | the owner's team |
+| The ship, the cells' weeks, the growth box | `GameQuery::TownScreen` (TWN-VEW-008) | who sees the town's buildings, asked |
+| The garrison by slot, the owner's hero on the entrance with his army | `Town::garrison`, his quick view | the owner's team, as before |
+| The tavern: the viewer's own two offers, the rumour, the Thieves' Guild at the viewer's own level | its own view; the queries now also where an ally's town has the Tavern (TWN-TAV-007, GAM-RUM-005) | the asking player |
+
+Not told, since no part of the screen shows it: the Mana Vortex's week flag (the owner's, a visiting ally's;
+`false` to the rest of the team), the legal builds, the owner's treasury, the owner's tavern offers, the
+upgrades and the merchants' stock (the asking player's own bars' and hero's: none there).
+What it may press: the windows open, the hall with every building greyed (MCL-Q306), the hires with Recruit
+and Max disabled (at a visit too: a click there did nothing before), the guild without the book's offer, the
+tavern with Recruit disabled, the Shipyard with Build disabled, the Transformer (the ally's garrison) with
+its changes disabled, the Marketplace nothing, the Blacksmith, the merchants and the Castle Gate their box
+of a town without a visitor (with the ally's own hero on the entrance the Blacksmith's dialog, Buy disabled).
+The original serves the opener in all of these but the hall, the dwellings and the Marketplace: **MCL-Q180**,
+`MCL-STUB-85`. *Left:* which hero stands in the ally's garrison (`MCL-STUB-86`: the crest over his army, told by M7's TWN-VEW-009 at a visit).
+The screen ends when the ally loses the town (`Session::tells`), as it does when the viewer's list changes.
+No message and no encoding changed, only who is told: no protocol version. No state, hash or replay moved.
+Played by hand in the window: `map/games/town-afar.window.txt` (`ally-afar-play`: Blue's Necropolis selected
+and opened from Red's hero's side of the map, each window above opened and closed; every frame exact).
 
 **Attacked while waiting** (item 5; `network_battle` 0x4ACD70, §8.49). The viewer's attacked hero is
 selected as the viewer itself selects one on another's turn (`hero_select` with its not-here flag), else its
@@ -5163,20 +5215,23 @@ town, the view centred on it: at every attack now, before only the view and only
 A hero in its town's garrison is selected in the original though no list holds it: the view on the town, no
 slot marked; here nothing is selected then, which looks the same. The window comes to the front as the
 battle begins over the map (0x4ACE76 to 0x4ACE96): `h3_sdl::Window::raise` (restored where minimised, then
-raised), through `window/front.rs`'s `call`, which the "your turn" box can use (MCL-Q186). It returns nothing
-and never fails: Windows may only flash the task bar's button of a window in the background, and a desktop
-may ignore it; the report says that it was called.
+raised), through `window/front.rs`'s `call`; at a turn's start it does not (MCL-Q186 (b), §8.53). It returns
+nothing and never fails: Windows may only flash the task bar's button of a window in the background, and a
+desktop may ignore it; the report says that it was called.
 
 **The shield** (item 10). §8.24's "until the next minimap draw" was not right. `ai_shield_draw` sets the
 manager's +0x38C at a computer's start on the machine that plays it (`covered_view_redraw` from
 `next_player_turn` 0x4C756B); while it is set and the current player is no human every `minimap_draw` returns
 (0x412D33 to 0x412D4A), in a network game too. `adventure_full_update` clears it (0x417478), so does the
 next human's turn. In a network game the humans' turns come first and the last human's machine plays the
-computers; every other one is told of their turns (message 1016), without a shield. So in a server's view it
-stands through the computers' turns that follow the viewer's own with no other human's between
-(`timeline/shield.rs`), down at a town's selection, a hero's on the other level, a screen's or a battle's
-close. **MCL-Q194**: the original's machine takes no input then, ours does; the same answer decides Blackout
-Computer's cover in a server's view (§8.60 has none).
+computers; every other one is told of their turns (message 1016), without a shield. T10 built it so in a
+server's view, through the computers' turns that follow the viewer's own with no other human's between.
+**Taken out again by the user's word (MCL-Q194 (b), 2026-12-23), as an exception:** the original's stands on the
+one machine that plays the computers and takes no input meanwhile; here the server plays them and every seat
+has its map's input, so **in a server's game neither the shield nor Blackout Computer's cover (§8.60) stands**:
+the waiting player keeps his minimap, drawn as each other's turn begins, a computer's too. A single game's and
+a hot seat's computers play on this machine: the shield and the cover as the original's
+(`timeline/minimap.rs`).
 
 *Found with it, a defect since T5b2c1:* on **every** other player's turn in a server's view the minimap was
 never drawn again (`draw_minimap` returned for any turn not the viewer's): the box of the view stood still
