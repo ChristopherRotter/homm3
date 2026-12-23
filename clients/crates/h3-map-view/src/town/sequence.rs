@@ -2035,10 +2035,11 @@ impl<'a> Screen<'a> {
     /// selected: the text stays) and mode. The last stack (with a town, E09 T21's 0x5C7436): the
     /// selected bar's only stack with the target in the other bar, the lower bar's or the upper's
     /// with a garrison hero; the split argument the split mode. Since E24 M7 T4d2 (design-m7
-    /// §7.30) the owner tests (an ally's town: its upper bar another player's): the selected slot
-    /// itself views it whoever's (0x5C747C); a stack of another player's bar selected, or a held
-    /// target in a bar of another owner than the selected's, the hover with nothing selected
-    /// (0x5C74EE, 0x5C7700: its select); the same creature there not merged but taken the
+    /// §7.30) the owner tests (an ally's town: its upper bar another player's): a stack of another
+    /// player's bar selected (`town_screen_hover`'s own test, 0x5C7A5E and 0x5C7B53: the selected
+    /// slot itself too, so an ally's stack is never viewed; E24 M7 T9, recorded, `ally-hero`), or a
+    /// held target in a bar of another owner than the selected's (0x5C74EE, 0x5C7700), the hover
+    /// with nothing selected: its select; the same creature there not merged but taken the
     /// empty target's way (0x5C7532); an empty target the same for any bar (a move or split into
     /// another player's empty slot).
     fn bar_hover(&self, target: (Bar, u8)) -> (Option<String>, Mode) {
@@ -2052,7 +2053,6 @@ impl<'a> Screen<'a> {
             (Some(text), mode)
         };
         if let Some((selected, _)) = source
-            && selected != target
             && (foreign(selected.0) || (held.is_some() && foreign(selected.0) != foreign(target.0)))
         {
             return other(held.as_ref());

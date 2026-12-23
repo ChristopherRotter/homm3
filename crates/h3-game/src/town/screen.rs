@@ -3,20 +3,26 @@
 //! the town's view, computed at each ask, never kept or told: the ship at the Shipyard (the
 //! original's `town_ship_update` 0x5BF210 at every `town_screen_load`) and the growth box's parts
 //! (`town_dwelling_growth` 0x5BFB60 at every `RefreshScreen`), since E24 M7 R6 the upgrades its
-//! creature dialogs offer (`creature_dialog` 0x4C6C50 with the town). A client asks at each load of its
-//! town screen and after each command it sends from it; nothing it shows changes between (other
-//! players act outside its turn).
+//! creature dialogs offer (`creature_dialog` 0x4C6C50 with the town), since E24 M7 T9 the heroes
+//! of an ally there, as the bars and their dialogs show them (TWN-VEW-009). A client asks at each
+//! load of its town screen and after each command it sends from it; nothing it shows changes
+//! between (other players act outside its turn).
 
+use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use h3_contracts::{PlayerId, TownId};
-use h3_towns::Counts;
+use h3_adventure::HeroOnMap;
+use h3_content::{Formation, HeroTypeId};
+use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
+use h3_heroes::HeroDetails;
+use h3_towns::{Counts, Town};
 
-use super::command::access;
+use super::command::{Access, access};
 use super::growth::inputs_of;
 use super::market::{MerchantsView, merchants};
 use super::upgrade::{UpgradeOffer, offered};
-use crate::{GameRuleset, GameState};
+use crate::facts::{hero_facts_of, player_alliance, stacks_in_town};
+use crate::{GameRuleset, GameState, HeroFacts, StackFacts};
 
 /// What a town's screen shows beside its view (TWN-VEW-008; E09 T90a, design §168.1, §168.2):
 /// the facts its owner (or an ally's visiting player) sees there and no view holds.
@@ -46,6 +52,126 @@ pub struct TownScreenView {
     /// (a)): the stock with its prices and what its hero sells there, on any turn; none where its
     /// `TownCommand::Market` would show no stock (no visitor of its, no merchants standing).
     pub merchants: Option<MerchantsView>,
+    /// Another player's heroes at the town, an ally's of the asking player, as the bars and their
+    /// dialogs show them (TWN-VEW-009; E24 M7 T9): the garrison hero, then the visitor; none of the
+    /// asking player's own, which its view holds whole.
+    pub allies: Vec<AllyHeroView>,
+}
+
+/// An ally's hero at a town whose screen the asking player may open, as the original's town screen
+/// shows it (TWN-VEW-009; E24 M7 T9): told with the town's screen, at the ask alone, while the hero
+/// stands there.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AllyHeroView {
+    /// The hero.
+    pub id: HeroId,
+    /// Its hero type: its name, class and portrait.
+    pub hero_type: HeroTypeId,
+    /// Its army by slot, exact, as the town's bar shows it.
+    pub army: Vec<ArmyStack>,
+    /// What shows of it by its bar.
+    pub seen: AllySeen,
+}
+
+/// What the town screen shows of an ally's hero beside its army, by its bar (TWN-VEW-009).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AllySeen {
+    /// The visitor of the asking player's own town: its portrait opens no hero screen (the original
+    /// only selects one not the viewing player's), its quick view is the map's.
+    Visitor {
+        /// Each stack's numbers with the hero and the town: its dialog's under the right button.
+        stacks: Vec<StackFacts>,
+        /// Whether the town's Mage Guild offers it a spell book for the asking player's gold
+        /// (TWN-GLD-007: it wears none, the guild stands).
+        book: bool,
+    },
+    /// The garrison hero of an ally's town a hero of the asking player's visits: its portrait opens
+    /// its hero screen.
+    Held {
+        /// Its details. The levels last offered (HER-LVL-004) are no screen's: `h3-protocol` tells
+        /// none of them, nor the base primary skills ([`HeroFacts::primary`]'s show) nor the
+        /// spells (the book's own question, [`GameState::book_spells`]).
+        details: Arc<HeroDetails>,
+        /// Its facts as its owner has them (GAM-HER-004, [`crate::hero_facts_of`]).
+        facts: HeroFacts,
+        /// Whether its owner's Angelic Alliance joins its army's factions (its stacks' dialogs).
+        alliance: bool,
+        /// Its battle formation.
+        formation: Formation,
+        /// Its tactics flag.
+        tactics: bool,
+    },
+}
+
+/// The garrison hero of `player`'s ally in `town`, its owner's own, visited by a hero of
+/// `player`'s ([`Access::Visit`]): its portrait opens its hero screen for the visitor's player.
+fn held_ally(state: &GameState, player: PlayerId, town: TownId) -> Option<&HeroOnMap> {
+    let visit = matches!(access(state, town, player), Ok(Access::Visit(_)));
+    state.adventure().town_hero(town).filter(|_| visit)
+}
+
+/// The visitor of `player`'s own `town` that is its ally's.
+fn visiting_ally(state: &GameState, player: PlayerId, town: TownId) -> Option<&HeroOnMap> {
+    let own = matches!(access(state, town, player), Ok(Access::Own));
+    let adventure = state.adventure();
+    (adventure.town_visitor(town))
+        .and_then(|visitor| adventure.hero(visitor))
+        .filter(|on| own && on.owner != player && adventure.allied(on.owner, player))
+}
+
+/// The ally's hero `hero` where a town's screen opens its hero screen for `player` (TWN-VEW-009,
+/// [`AllySeen::Held`]): its spell book is opened from it (GAM-SPL-002).
+// rule: TWN-VEW-009
+pub(crate) fn shown_ally(state: &GameState, player: PlayerId, hero: HeroId) -> Option<&HeroOnMap> {
+    (0..state.towns().len())
+        .filter_map(|town| u16::try_from(town).ok())
+        .filter_map(|town| held_ally(state, player, TownId::new(town)))
+        .find(|on| on.id == hero)
+}
+
+/// The ally's heroes at `player`'s screen of `town` ([`held_ally`], then [`visiting_ally`]).
+// rule: TWN-VEW-009
+fn allies(
+    state: &GameState,
+    rules: &GameRuleset,
+    (player, town, record): (PlayerId, TownId, &Town),
+) -> Vec<AllyHeroView> {
+    let (core, part) = (rules.core(), rules.towns());
+    let view = |on: &HeroOnMap, hero_type, seen| AllyHeroView {
+        id: on.id,
+        hero_type,
+        army: on.army.clone(),
+        seen,
+    };
+    // Every hero on the map or in a garrison has its details in the store (GAM-HER-001).
+    let of = |on: &HeroOnMap| state.heroes().get(usize::from(on.id.raw())).cloned();
+    let held = held_ally(state, player, town).and_then(|on| {
+        let told = of(on).zip(hero_facts_of(state, rules, on.id));
+        told.map(|(details, facts)| {
+            let hero_type = details.hero_type;
+            let seen = AllySeen::Held {
+                details,
+                facts,
+                alliance: player_alliance(state, on.owner),
+                formation: on.formation,
+                tactics: on.tactics,
+            };
+            view(on, hero_type, seen)
+        })
+    });
+    let visitor = visiting_ally(state, player, town).and_then(|on| {
+        let siege = h3_towns::siege(record, part);
+        let given = (siege.morale(), siege.luck());
+        let told = of(on).zip(stacks_in_town(state, rules, on, given));
+        told.map(|(details, stacks)| {
+            // rule: TWN-GLD-007
+            let book = h3_towns::check_spell_book(record, part).is_ok()
+                && h3_heroes::spell_book(core).is_some()
+                && !h3_heroes::wears_spell_book(&details, core);
+            view(on, details.hero_type, AllySeen::Visitor { stacks, book })
+        })
+    });
+    held.into_iter().chain(visitor).collect()
 }
 
 /// A town's growth inputs as its screen lists them (TWN-GRO-001, TWN-VEW-008; E09 T90a): the
@@ -80,8 +206,9 @@ impl GrowthInputs {
 /// §168.2): `None` for a town the game does not have, and unless `player` owns the town or plays
 /// the ally's hero that is its visitor (the town screen's viewers, TWN-VEW-004's buildings rule:
 /// `command::access`). In its turn or not, as [`GameState::town_offer`]; a pure function of the
-/// state: nothing is drawn, kept or told. Every fact but the upgrades (E24 M7 R6) and the
-/// merchants (MCL-Q315) is the town's, the same for both viewers.
+/// state: nothing is drawn, kept or told. Every fact but the upgrades (E24 M7 R6), the
+/// merchants (MCL-Q315) and the allies' heroes (E24 M7 T9) is the town's, the same for both
+/// viewers.
 // rule: TWN-VEW-008, TWN-SHY-001, TWN-GRO-001, TWN-UPG-001, TWN-MKT-004
 #[must_use]
 pub fn town_screen(
@@ -108,5 +235,6 @@ pub fn town_screen(
         inputs,
         upgrades: offered(state, rules, player, (town, record)),
         merchants: merchants(state, rules, (town, player)),
+        allies: allies(state, rules, (player, town, record)),
     })
 }

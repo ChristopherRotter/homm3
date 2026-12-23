@@ -1172,6 +1172,7 @@ impl Open {
             }
             EXIT => Answer::Exit,
             // stub: MCL-STUB-103 (the hero screen's Quest Log, the quest log unplaced)
+            // stub: MCL-STUB-220 (an ally's hero's: the ally's quests, told by nothing)
             _ => Answer::Nothing,
         }
     }
@@ -1697,11 +1698,14 @@ pub fn child(
             dismiss,
             held,
         } => {
+            // In its hero's owner's colours (`creature_dialog_create` 0x5F3CE6): an ally's its own
+            // (E24 M7 T9; the meeting's recorded, `ally-rpress-army`).
+            let player = open.screen.owner;
             let dialog = creature::open(
                 kit.sources,
                 view,
                 ((hero, slot).into(), !held, (dismiss && !held, None)),
-                (kit.stats, HERO_SCREEN, kit.player, kit.sizes),
+                (kit.stats, HERO_SCREEN, player, kit.sizes),
                 kit.question.clone(),
                 open.memory(),
             )?;

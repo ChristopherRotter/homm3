@@ -1921,3 +1921,37 @@ the executable, nothing recorded; no id used (MCL-Q344 to Q346, MCL-STUB-230 and
   while a town's track plays on over the map. T8c's quick close unchanged.
 - **On the way:** the ledger's row 0x40872B is the Shipyard used from the map (`MCL-STUB-135`), not
   a walk's end.
+
+### M7 T9: the ally's hero (items 9, 10 and 11; 2026-12-22)
+
+On `map-client/e24-m7-t9-ally` (one worker, from `map-client/e24-m7-merchants`; `cross-lane` by the
+user's decision of 2026-12-22 on M7's known differences). Design §7.93 to §7.96; protocol **v162**;
+the rule **TWN-VEW-009**; MCL-Q325 answered (b); MCL-Q330 and MCL-Q331 opened; `MCL-STUB-219` to `-221`.
+
+- **Built:** an ally's hero on a town's bars told with the town screen's facts
+  (`h3_game::AllyHeroView`, `wire::game::AllyHero`): a visitor's army, stacks' numbers and the guild's
+  offer, a garrison hero's hero screen (`GameQuery::Book` for him); in play the visitor's quick view
+  and held dialogs, an ally's garrison hero shown at his town's visit with his hero screen, read-only
+  (`played::with_allies`, `HeroScreen::open_told`); the guild's book offered to an ally's visitor of
+  the player's own town (the engine sold it already); a hot seat's human ally's visit's boxes and
+  level-ups in the viewer's turn (`Session::lent`, `Seats::since_command`).
+- **Found:** the first recording showed the audit's item 9 half wrong: an ally's **visitor's** portrait
+  opens nothing (the owner tests sit in `town_screen_hover`, not in the functions it calls, which had
+  been read as without any). The first build had told his details to the town's owner; the telling was
+  cut to what the original shows before anything was merged. An ally's stack clicked twice opens no
+  dialog either (§7.30's sentence corrected). The engine held item 10 since E09 T49b: only the view
+  lacked it. Two level-ups open at once in a hot seat were asked of the first seat, not of the one the
+  game waits for.
+- **Found too:** a hero in no place of the kingdom's list (a garrison hero gone in by play, an ally's)
+  has no frame on the hero screen's rows (`hero_screen_list_slot` 0x4E1695; `ally-garrison`,
+  `garrison-hero-screen`); ours had it on the first row for one's own garrison hero.
+- **Recorded, each twice, the second as the first:** `ally-hero`, `ally-garrison`, `ally-book`,
+  `garrison-hero-screen`, the guild still `castle-ally`.
+- **Checked:** the four drawn exact; all 88 town sequences drawn exact and as before, with play's facts
+  69 exact and 19 for their known reasons; the play games `town-allies` and `town-ally-garrison`
+  (design §7.96); both workspaces' checks and the changed crates' clippy; the tests of `h3-protocol`,
+  `h3-map-view` and `h3-map-client` whole, of `h3-game` its town's, casts' and allies'; `check-arch`,
+  `-stubs`, `-docs`, `-rules`, `-exe-map`, `check-lane --cross-lane`, `exe.py check`, the sound ledger.
+  Not run: the coverage gate and the scoped verify (the integrator's), the engine's other tests.
+- **A play game that never ended:** a player without a town gets a box on day 2 that takes every later
+  input, `quit` too; its map gives Red a town now.

@@ -710,7 +710,12 @@ pub mod wire;
 /// `ManageReject::NoTrade` and `NotActing`. GAM-HER-004: `wire::game::GameQuery::Held` answered by
 /// `GameAnswer::Held` (`wire::game::Held`), what the hero screens show while the player holds an
 /// artifact.
-pub const PROTOCOL_VERSION: u32 = 161;
+/// v162 (E24 M7 T9, the map client lane's sub-lane 2, `cross-lane`; TWN-VEW-009, GAM-SPL-002):
+/// `wire::game::TownScreen::allies`, an ally's heroes at the town as the original's town screen
+/// shows them (`wire::game::AllyHero`), told to whoever may open it, at the ask alone, each with its
+/// army: a visitor with its stacks' numbers and the guild's offer of a book, an ally's garrison hero
+/// with what its hero screen shows (`wire::game::AllySeen`), for whom `GameQuery::Book` answers.
+pub const PROTOCOL_VERSION: u32 = 162;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

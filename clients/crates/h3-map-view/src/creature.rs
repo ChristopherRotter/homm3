@@ -61,11 +61,11 @@ use h3_game::facts::{
     stack_morale,
 };
 use h3_kernel::Handle;
-use h3_protocol::wire::MoraleLuck;
 use h3_protocol::wire::game::{
     ArmyCommand, ArmyRef, ArmySlot, ArmyStack, Decision, GameCommand, GameManifest,
-    GameObservation, HeroFacts, Manage, StackFacts, TownArmy, TownCommand, UpgradeOffer,
+    GameObservation, HeroFacts, HeroInfo, Manage, StackFacts, TownArmy, TownCommand, UpgradeOffer,
 };
+use h3_protocol::wire::{MoraleLuck, Source};
 use h3_render::Bugs;
 use h3_ui::message::{self, MessageBox, MessageLayout, Outcome, Picture, Style};
 use h3_ui::stats::{
@@ -374,15 +374,28 @@ pub(crate) fn plural(catalogue: &Catalogue, number: u16) -> String {
 /// the viewer's).
 fn alliance_worn(view: &GameObservation, hero: Option<u16>) -> bool {
     let adventure = &view.adventure;
-    // A hero not on the map (a town's garrison hero with facts) is the viewer's.
+    // A hero not on the map (a town's garrison hero with facts) is its town's owner's: the
+    // viewer's, an ally's at its town's visit (E24 M7 T9).
+    let held = |id: u16| {
+        let mut garrisoned = adventure.garrison_heroes.iter().filter(|g| g.id == id);
+        let at = garrisoned.next().map(|g| g.town);
+        let town = view.towns.iter().find(|t| Some(t.town) == at);
+        town.and_then(|t| t.owner)
+    };
     let owner = |id: u16| {
-        adventure
-            .heroes
-            .iter()
-            .find(|h| h.id == id)
-            .map_or(adventure.viewer, |h| h.owner)
+        (adventure.heroes.iter().find(|h| h.id == id))
+            .map(|h| h.owner)
+            .or_else(|| held(id))
+            .unwrap_or(adventure.viewer)
     };
     let whose = hero.map_or(adventure.viewer, owner);
+    let told = |h: &HeroInfo| {
+        let facts = h.facts.as_ref();
+        facts.is_some_and(|facts| facts.morale_luck.contains(&alliance()))
+    };
+    if view.heroes.iter().filter(|h| Some(h.id) == hero).any(told) {
+        return true;
+    }
     view.heroes
         .iter()
         .filter(|h| h.facts.is_some() && owner(h.id) == whose)
@@ -393,6 +406,17 @@ fn alliance_worn(view: &GameObservation, hero: Option<u16>) -> bool {
                 .flatten()
                 .any(|a| a.artifact == ANGELIC_ALLIANCE.raw())
         })
+}
+
+/// The Angelic Alliance's flag among an ally's hero's effects (E24 M7 T9: the town screen's answer
+/// tells it, `AllyHero::alliance`; `town::played::lay_in` lays it in, no own hero's facts hold it).
+pub(crate) fn alliance() -> MoraleLuck {
+    MoraleLuck::AlignmentGroup {
+        factions: Vec::new(),
+        source: Source::Artifact {
+            artifact: ANGELIC_ALLIANCE.raw(),
+        },
+    }
 }
 
 /// A hero's morale or luck list (`kind`) from its facts' `effects` (`HeroFacts::morale_luck`):
@@ -493,8 +517,14 @@ pub fn of(
                 .and_then(|h| h.facts.as_ref())?;
             let now = facts.stacks.iter().find(|s| s.slot == slot)?;
             let worn = alliance_worn(view, Some(hero));
+            // An ally's visitor's (E24 M7 T9): the town screen's answer's, the town in them; its
+            // details not told.
+            let answered = |hero: u16| {
+                let mut heroes = view.heroes.iter();
+                heroes.any(|h| h.id == hero && h.details.is_none())
+            };
             let now = match whose {
-                Whose::InTown(..) => {
+                Whose::InTown(..) if !answered(hero) => {
                     let spirit = wears(view, hero, SPIRIT_OF_OPPRESSION.raw());
                     in_town(
                         sources,

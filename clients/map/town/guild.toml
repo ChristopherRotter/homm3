@@ -141,3 +141,13 @@ town = [20, 20]
 seed = 1
 digest = "c6b29f3911196b01"
 opens = "message"
+
+# E24 M7 T9 (design-m7 §7.94): the offer to an ally's visitor of Red's town, the guild's spells
+# of `ally-book`.
+[[still]]
+id = "castle-ally"
+situation = "castle-ally"
+town = [20, 20]
+seed = 1
+digest = "11e1546bf4b778b8"
+opens = "message"

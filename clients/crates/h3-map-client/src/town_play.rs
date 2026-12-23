@@ -290,6 +290,9 @@ impl Facts {
         colour: u8,
     ) -> Result<Self, String> {
         let creatures = Creatures::new(sources.rules);
+        // An ally's heroes at the towns as the towns' answers tell them (E24 M7 T9).
+        let told = played::with_allies(view, sources.screens);
+        let view = &*told;
         let played = played::Sources {
             rules: sources.rules,
             art: sources.tables,
@@ -353,7 +356,7 @@ impl Facts {
         let kingdom = town_layout
             .kingdom_bar
             .draws(&kingdom, &town_layout.player_palette);
-        let heroes = played::heroes(view, &list[place]);
+        let heroes = played::heroes(view, &list[place], sources.screens);
         Ok(Self {
             list,
             listed,
@@ -630,7 +633,7 @@ pub(crate) struct Bars {
     /// The town.
     pub town: u16,
     /// Its garrison hero and its visitor (the viewer's, or an ally's on the viewer's own town's:
-    /// E24 M7 T8, R3-3), by id.
+    /// E24 M7 T8, R3-3; since E24 M7 T9 an ally's in its own garrison), by id.
     pub heroes: [Option<u16>; 2],
 }
 
@@ -640,7 +643,7 @@ impl Bars {
         let listed = facts.list.get(place)?;
         Some(Self {
             town: listed.town,
-            heroes: played::heroes(view, listed),
+            heroes: played::heroes(view, listed, &facts.screens),
         })
     }
 
@@ -675,6 +678,16 @@ impl Bars {
             Bar::Upper => Some(self.heroes[0].map_or(Whose::Garrison(town), in_town)),
             Bar::Lower => self.heroes[1].map(in_town),
         }
+    }
+
+    /// The colour of the owner of the hero of `bar` in `view` (E24 M7 T9: a garrison hero's its
+    /// town's owner), none without one.
+    fn colour(self, bar: Bar, view: &GameObservation) -> Option<u8> {
+        let hero = self.heroes[usize::from(bar == Bar::Lower)]?;
+        let on = view.adventure.heroes.iter().find(|h| h.id == hero);
+        let town = || view.towns.iter().find(|t| t.town == self.town)?.owner;
+        let owner = on.map(|h| h.owner).or_else(town)?;
+        Some(view.players.get(usize::from(owner))?.colour)
     }
 
     /// The held quick view of the hero of `bar` (E24 M7 T6d3, design-m7 §7.52:
@@ -860,11 +873,14 @@ impl Bars {
                 let upgrade = (modal.then_some(offers))
                     .and_then(|offers| creature_dialog::upgrade(view, (at, army), offers));
                 let offered = (dismiss, upgrade.as_ref().map(|u| u.enabled));
+                // In its hero's owner's colours (`creature_dialog_create` 0x5F3CE6), an ally's its
+                // own (E24 M7 T9); a garrison's without a hero the viewer's.
+                let colours = self.colour(bar, view).unwrap_or(player);
                 let open = creature_dialog::open(
                     sources,
                     view,
                     (at, modal, offered),
-                    (&layout.stats, army::CREATURE_AT, player, sizes),
+                    (&layout.stats, army::CREATURE_AT, colours, sizes),
                     question,
                     memory,
                 );
@@ -1707,9 +1723,10 @@ impl<'f, 's> Hosted<'f, 's> {
                     ..VisitedTown::of(view, town, &levels::here(s))
                 }
             });
+        let lent = levels::lent(s, facts.heroes);
         let visiting = levels::visiting(
             events,
-            (facts.heroes, place),
+            (facts.heroes, place, &lent),
             (view.as_ref(), s.rules()),
             kit.texts,
         );
@@ -2013,8 +2030,9 @@ impl<'f, 's> Hosted<'f, 's> {
         let laid = match (self.levels.pop_front(), self.s.view()) {
             (Some(level), Some(view)) => {
                 let names = (&view, &self.fixed.map.hero_names);
-                levels::Shown::lay(&mut self.kit, names, &level, self.fixed.colour)
-                    .map(|shown| (level, shown))
+                // An ally's human's (E24 M7 T9) in its own colours, as the original's.
+                let colour = level.lent.unwrap_or(self.fixed.colour);
+                levels::Shown::lay(&mut self.kit, names, &level, colour).map(|shown| (level, shown))
             }
             (None, _) => Err("no level-up left".to_owned()),
             (Some(_), None) => Err("the session gives no view".to_owned()),
@@ -2073,9 +2091,12 @@ impl<'f, 's> Hosted<'f, 's> {
                     ));
                     let events = self.s.last_events();
                     let rules = self.s.rules();
-                    self.s.view().map_or_else(Vec::new, |view| {
-                        levels::levels_of(&events, level.hero, (&view, rules), true)
-                    })
+                    match self.s.lent(level.hero) {
+                        Some(lent) => levels::lent_levels(&lent, level.hero, rules, true),
+                        None => self.s.view().map_or_else(Vec::new, |view| {
+                            levels::levels_of(&events, level.hero, (&view, rules), true)
+                        }),
+                    }
                 }
                 Ok(Some(why)) => {
                     self.lines
@@ -2212,7 +2233,12 @@ impl<'f, 's> Hosted<'f, 's> {
             waiting: self.fixed.waiting,
             keys: self.fixed.keys,
         };
-        match HeroScreen::open(&*self.s, fixed, hero) {
+        // An ally's (E24 M7 T9, design-m7 §7.93): what the town's answer tells of it.
+        let ally = self.facts.screens.iter().find_map(|(town, screen)| {
+            let ally = screen.allies.iter().find(|a| a.hero == hero)?;
+            Some((*town, ally.clone()))
+        });
+        match HeroScreen::open_told(&*self.s, fixed, hero, ally) {
             Ok(mut screen) => {
                 self.lines
                     .extend((screen.report().into_iter()).map(|l| format!("at {at} ms: {l}")));
@@ -2699,9 +2725,10 @@ impl<'f, 's> Hosted<'f, 's> {
         let visited = (view.as_ref()).map_or_else(VisitedTown::default, |view| {
             VisitedTown::of(view, town, &levels::here(self.s))
         });
+        let lent = levels::lent(&*self.s, heroes);
         let visiting = levels::visiting(
             &events,
-            (heroes, visited),
+            (heroes, visited, &lent),
             (view.as_ref(), self.s.rules()),
             self.kit.texts,
         );
@@ -3030,6 +3057,9 @@ impl<'f, 's> Hosted<'f, 's> {
                 .push(format!("at {at} ms: {ask:?}: the session gives no view"));
             return false;
         };
+        // An ally's hero there as the town's answer tells it (E24 M7 T9, design-m7 §7.93): the bars'
+        // dialogs show it as an own one.
+        let view = played::with_allies(&view, &self.facts.screens);
         let Some(bars) = Bars::of(&view, self.facts, place) else {
             self.lines
                 .push(format!("at {at} ms: {ask:?}: the town is not in the list"));
@@ -3201,8 +3231,11 @@ impl<'f, 's> Hosted<'f, 's> {
             .view()
             .ok_or_else(|| "the session gives no view".to_owned())
             .and_then(|view| {
-                let heroes = played::heroes(&view, listed);
-                played::guild(&view, (town, heroes), self.s.rules(), self.fixed.colour)
+                // Whether an ally's visitor is offered the book, the town's answer (E24 M7 T9).
+                let screens = &self.facts.screens[..];
+                let heroes = played::heroes(&view, listed, screens);
+                let asked = (town, heroes, screens);
+                played::guild(&view, asked, self.s.rules(), self.fixed.colour)
             });
         match facts {
             Ok((facts, book)) => {
@@ -3230,7 +3263,7 @@ impl<'f, 's> Hosted<'f, 's> {
             .view()
             .ok_or_else(|| "the session gives no view".to_owned())
             .and_then(|view| {
-                let [_, visitor] = played::heroes(&view, listed);
+                let [_, visitor] = played::heroes(&view, listed, &[]);
                 let sources = (self.s.rules(), self.fixed.battle);
                 played::smith(&view, (town, visitor, building), sources, self.fixed.colour)
             })
@@ -3373,7 +3406,7 @@ impl<'f, 's> Hosted<'f, 's> {
         };
         let town = listed.town;
         let buyer = self.s.view().and_then(|view| {
-            let [garrison, visitor] = played::heroes(&view, listed);
+            let [garrison, visitor] = played::heroes(&view, listed, &[]);
             visitor.or(garrison)
         });
         let known = |s: &dyn Session| {
@@ -3467,9 +3500,10 @@ impl<'f, 's> Hosted<'f, 's> {
         let heroes = (view.as_ref())
             .and_then(|view| Bars::of(view, self.facts, place))
             .map_or([None, None], |bars| bars.heroes);
+        let lent = levels::lent(&*self.s, heroes);
         let visiting = levels::visiting(
             &events,
-            (heroes, visited),
+            (heroes, visited, &lent),
             (view.as_ref(), self.s.rules()),
             self.kit.texts,
         );

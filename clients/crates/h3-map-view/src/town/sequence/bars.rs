@@ -632,10 +632,14 @@ impl Screen<'_> {
     /// The hover over the portrait of `bar` (`town_screen_hover`'s cases 0x5C797E, 0x5C7A65): with
     /// a portrait selected `town_hero_hover` (none without the selected portrait's hero); else the
     /// select of its hero (mode 0; the text the panel's, `hover::item_text`) or nothing without
-    /// one. The text none: the panel's.
+    /// one. The text none: the panel's. The visitor's asks `town_hero_hover` only of the viewing
+    /// player's own (0x5C7A83: the lower bar's owner; E24 M7 T9, recorded, `ally-hero`): an ally's
+    /// is ever the select, so its portrait opens no hero screen, where the upper bar's opens an
+    /// ally's garrison hero's (0x5C797E tests no owner).
     pub(super) fn portrait_hover(&self, bar: Bar) -> (Option<String>, Mode) {
         let facts = &self.opening.town.facts;
-        if let Some(selected) = self.portrait {
+        let foreign = bar == Bar::Lower && facts.visitor_ally;
+        if let Some(selected) = self.portrait.filter(|_| !foreign) {
             let heroes = (facts.garrison.hero, facts.visitor.hero);
             // The two heroes not one owner's (E24 M7 T8, R3-3: an ally's visitor too).
             let allied = facts.ally || facts.visitor_ally;

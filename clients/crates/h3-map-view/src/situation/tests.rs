@@ -1179,6 +1179,12 @@ fn the_status_windows_writes() {
             "{hero} {town}"
         );
     }
+    // An ally's hero (E24 M7 T9): one of Red's team written into Red's town.
+    let allied = format!("{town_selected}\nteams = [0, 0, 1, 2, 3, 4, 5, 6]");
+    assert_eq!(
+        build("", ", garrison_hero = [9, 9]", &allied).map(|_| ()),
+        Ok(())
+    );
     // E24 M5 T6b (design §5.34): another colour's town's garrison, written without a selection
     // (no list shows it); its garrison hero still refused.
     let theirs = |extra: &str| {

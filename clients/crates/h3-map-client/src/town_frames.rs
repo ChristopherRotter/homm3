@@ -452,9 +452,26 @@ struct Engine {
     /// The visit's boxes and, since E24 M7 T6d4 part b (design-m7 §7.55), its level-ups from the
     /// opening's events (`town_play::levels::visiting`).
     visiting: town_play::levels::Visiting,
+    /// The ally's heroes the harness wrote into Red's towns as their garrison heroes (E24 M7 T9,
+    /// [`Self::holding`]).
+    written: Vec<heroes::Written>,
+    /// The towns whose garrison hero went in by play, the hero shown there where the engine's map
+    /// keeps it (E24 M7 T9).
+    entered: Vec<heroes::Staged>,
 }
 
 impl Engine {
+    /// The game with the ally's heroes the harness writes into Red's towns of `situation`, and
+    /// Red's own that went into a garrison by play, shown there ([`Self::told`]; E24 M7 T9) while
+    /// the engine's map keeps them where the map has them.
+    fn holding(self, situation: &Situation) -> Self {
+        Self {
+            written: heroes::written(situation),
+            entered: heroes::entered(situation),
+            ..self
+        }
+    }
+
     /// The game of the situation `path` begun, the `kept` facts written into its setup first
     /// (E24 M7 T6d3, [`heroes::kept_setup`]), the garrison heroes of `staged` and their visitors
     /// brought into their towns by Red's own commands (E24 M7's leftovers, design-m7 §7.83; none
@@ -478,6 +495,8 @@ impl Engine {
             town,
             place,
             visiting: town_play::levels::Visiting::default(),
+            written: Vec::new(),
+            entered: Vec::new(),
         };
         let mut entered = None;
         for town in staged {
@@ -509,7 +528,11 @@ impl Engine {
         let view = engine.view();
         engine.visiting = town_play::levels::visiting(
             &events,
-            (facts.heroes, VisitedTown::of(&view, id, &[0])),
+            (
+                facts.heroes,
+                VisitedTown::of(&view, id, &[0]),
+                &[None, None],
+            ),
             (Some(&view), &engine.begun.rules),
             given.2,
         );
@@ -564,6 +587,22 @@ impl Engine {
                     .map(|view| (t.town, h3_protocol::map::game::town_screen(&view)))
             })
             .collect()
+    }
+
+    /// Red's view now with its ally's heroes its towns' answers tell laid in (E24 M7 T9, design-m7
+    /// §7.93: `played::with_allies`, as play's bars' dialogs read it), those the harness wrote
+    /// into a garrison as their own player's view holds them ([`heroes::Written::lay_in`]).
+    fn told(&self) -> GameObservation {
+        let mut view = played::with_allies(&self.view(), &self.screens()).into_owned();
+        for hero in &self.written {
+            hero.lay_in(&mut view, &self.begun);
+        }
+        for staged in &self.entered {
+            if let Ok(town) = self.town_at(staged.town) {
+                staged.go_in(&mut view, town);
+            }
+        }
+        view
     }
 
     /// Red's `TownCommand::Switch` to the town at `place` of its list played (E24 M7's T90
@@ -963,6 +1002,7 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
             );
             Ok(TownShown {
                 place: places[n],
+                visitor_ally: still.visitor >= 0 && heroes::ally_on(&situation, spec.at),
                 ..shown
             })
         })
@@ -993,13 +1033,14 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                 town.place(setup);
             }
         };
-        Some(Engine::begin(
+        let begun = Engine::begin(
             options,
             (&situation_path, &written, &staged, engine_seed),
             place,
             given,
             &battle_tables,
-        )?)
+        )?;
+        Some(begun.holding(&situation))
     } else {
         None
     };
@@ -1417,7 +1458,8 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                                 let (view, id) = (engine.view(), engine.town_at(entry.town)?);
                                 let hired = town_play::Bars::of(&view, &after, engine.place)
                                     .and_then(|bars| bars.heroes[1]);
-                                let visited = ([None, hired], VisitedTown::of(&view, id, &[0]));
+                                let place = VisitedTown::of(&view, id, &[0]);
+                                let visited = ([None, hired], place, &[None, None]);
                                 let rules = &engine.begun.rules;
                                 let visiting = town_play::levels::visiting(
                                     &events,
@@ -1529,10 +1571,17 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
             let mut closed = false;
             for timed in &here {
                 let engine = engine.as_mut().ok_or("a hero screen without the engine")?;
+                let top = shown_hero.top();
                 closed = shown_hero.step(engine, hero_fixed, timed.input)?;
-                screen.window_changed(t);
                 if closed {
+                    screen.window_changed(t);
                     break;
+                }
+                // What a press holds over it (E24 M7 T9, `ally-garrison`'s stack).
+                if shown_hero.top() == top {
+                    screen.window_changed(t);
+                } else {
+                    screen.window_top(t, shown_hero.top());
                 }
             }
             if closed {
@@ -1773,13 +1822,14 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                 };
                 if engine.is_none() {
                     let place = kept.first().and_then(|k| k.place).unwrap_or(0);
-                    engine = Some(Engine::begin(
+                    let begun = Engine::begin(
                         options,
                         (&situation_path, &kept_facts, &[], crate::creature::SEED),
                         place,
                         given,
                         &battle_tables,
-                    )?);
+                    )?;
+                    engine = Some(begun.holding(&situation));
                 }
                 let Some(engine) = engine.as_mut() else {
                     continue;
@@ -1999,7 +2049,7 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                     let heroes = town_play::Bars::of(&view, &after, engine.place)
                         .map_or([None, None], |bars| bars.heroes);
                     let rules = &engine.begun.rules;
-                    let visited = (heroes, VisitedTown::of(&view, id, &[0]));
+                    let visited = (heroes, VisitedTown::of(&view, id, &[0]), &[None, None]);
                     let visiting =
                         town_play::levels::visiting(&events, visited, (Some(&view), rules), &texts);
                     notes.push(format!("play's build's boxes {:?}", visiting.boxes));
@@ -2011,7 +2061,7 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                     screen.build_visit(visiting.steps);
                     continue;
                 }
-                let view = engine.view();
+                let view = engine.told();
                 let facts = engine.facts(given, &battle_tables)?;
                 let mut bars = town_play::Bars::of(&view, &facts, engine.place)
                     .ok_or("the opened town not in Red's list")?;
@@ -2337,10 +2387,14 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
             open.draw(&mut pixels)?;
         }
         // None under the University's held popup (E24 M7 T6e1: a held box hides the mouse), nor
-        // under the tavern's held hero screen or its guild's held boxes (E24 M7 T6e2).
+        // under the tavern's held hero screen or its guild's held boxes (E24 M7 T6e2), nor what a
+        // hero screen's right press holds (E24 M7 T9).
         let held = (university.as_ref()).is_some_and(|(open, _)| open.hides_cursor())
             || tavern.as_ref().is_some_and(Tavern::hides_cursor)
             || market.as_ref().is_some_and(market::Shown::hides_cursor)
+            || hero_screen
+                .as_ref()
+                .is_some_and(heroes::Screen::hides_cursor)
             || over.as_ref().is_some_and(town_play::Over::describes);
         if let Some((cursor, [cx, cy])) = kit.cursor(&screen).filter(|_| !held) {
             let [cx, cy] = at.unwrap_or([cx, cy]);

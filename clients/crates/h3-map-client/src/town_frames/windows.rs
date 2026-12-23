@@ -480,7 +480,7 @@ impl Engine {
         let listed = (facts.list.iter())
             .find(|l| l.town == raw)
             .ok_or("the opened town not in play's list")?;
-        Ok(played::heroes(&self.view(), listed))
+        Ok(played::heroes(&self.view(), listed, &facts.screens))
     }
 
     /// The fort's facts of the town at `anchor` as play builds them (E24 M7 T8, R4-3, `--engine`:
@@ -515,7 +515,12 @@ impl Engine {
         heroes: [Option<u16>; 2],
     ) -> Result<(GuildFacts, Option<Book>), String> {
         let raw = self.town_at(anchor)?;
-        let (mut facts, book) = played::guild(&self.view(), (raw, heroes), &self.begun.rules, 0)?;
+        let (mut facts, book) = played::guild(
+            &self.view(),
+            (raw, heroes, &self.screens()),
+            &self.begun.rules,
+            0,
+        )?;
         let engine: Vec<usize> = facts.spells.iter().map(Vec::len).collect();
         kept_counts(&engine, counts)?;
         facts.spells = spells;

@@ -1544,6 +1544,25 @@ where
         self.hot.last_events(self.player)
     }
 
+    fn lent(&self, hero: u16) -> Option<window::Lent> {
+        // A server's seat holds its own frames alone: nothing to lend (`docs/06-security.md`).
+        if self.hot.online() {
+            return None;
+        }
+        let mut others = (self.hot.seats().iter()).filter(|s| s.human && s.player != self.player);
+        let (seat, view) = others.find_map(|seat| {
+            let view = seat.view.as_ref()?;
+            let on_map = (view.adventure.heroes.iter()).any(|h| h.id == hero && h.own.is_some());
+            let held = view.adventure.garrison_heroes.iter().any(|g| g.id == hero);
+            (on_map || held).then_some((seat, view))
+        })?;
+        Some(window::Lent {
+            colour: seat.colour,
+            view: view.clone(),
+            events: self.hot.since_command(seat.player),
+        })
+    }
+
     fn opening(&mut self, battle: u32) -> Option<GameSeat> {
         (self.hot.fighting() == Some(self.player))
             .then(|| self.hot.battle_ahead(self.player, battle))
@@ -6253,7 +6272,7 @@ pub(crate) mod tests {
         let briarwood = listed.town;
         let spells_of = |viewed: &dyn window::Session| {
             let view = viewed.view().unwrap();
-            let [_, visitor] = h3_map_view::town::played::heroes(&view, &listed);
+            let [_, visitor] = h3_map_view::town::played::heroes(&view, &listed, &[]);
             (view.heroes.iter())
                 .find(|h| Some(h.id) == visitor)
                 .and_then(|h| h.details.as_ref())

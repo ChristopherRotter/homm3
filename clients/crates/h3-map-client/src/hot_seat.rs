@@ -558,6 +558,9 @@ pub struct Seats<H> {
     /// Each player's frames as delivered, decoded, by player (E24 M5 T8, F1, R1-5: its record's
     /// messages, read for [`HotSeat::since`] and [`HotSeat::record`]).
     told: Vec<Vec<ServerMessage>>,
+    /// How many of each player's frames were told before the last command a seat gave (E24 M7 T9),
+    /// by player: [`Seats::since_command`].
+    given: Vec<usize>,
     /// The battles of a human's held in a row, each from its start until its return (E24 M5 T6a;
     /// one behind the other since E24 M8 T8a, design-m8 §8.50): the front is the one shown, a later
     /// one may start before it returned (a server plays on once a battle is over, its result
@@ -613,6 +616,7 @@ impl<'r> HotSeat<'r> {
             host,
             picks: game.seed ^ PICKS,
             told: vec![Vec::new(); seats.len()],
+            given: vec![0; seats.len()],
             opening: vec![None; seats.len()],
             renewed: 0,
             seats,
@@ -714,7 +718,11 @@ impl<H: Host> Seats<H> {
     /// read from the seats' frames).
     #[must_use]
     pub fn held(&self) -> Option<PlayerId> {
-        self.seats.iter().find(|s| s.levelling()).map(|s| s.player)
+        // Of two open at once (a town's visit's, E24 M7 T9) the one the game waits for: its seat
+        // alone is told what it may do.
+        let levelling = || self.seats.iter().filter(|s| s.levelling());
+        let first = levelling().find(|s| s.legal.is_some());
+        first.or_else(|| levelling().next()).map(|s| s.player)
     }
 
     /// Another player whose level-up holds the game while `player`'s turn runs (E24 M5 T9b,
@@ -769,6 +777,7 @@ impl<H: Host> Seats<H> {
             return Err(format!("colour {colour}: not the human in turn"));
         }
         self.forget(player);
+        self.given = self.told.iter().map(Vec::len).collect();
         let mut told = Vec::new();
         let played = self.host.play(player, None, command, &mut told);
         self.deliver(told)?;
@@ -1497,6 +1506,23 @@ impl<H: Host> Seats<H> {
             .collect()
     }
 
+    /// The events `player` was told since the last command any seat gave ([`Self::play`]), in
+    /// order (E24 M7 T9, MCL-Q325 (b): what a visit in another player's turn gave its hero, lent to
+    /// the screen both share); none for a player outside the game.
+    #[must_use]
+    pub fn since_command(&self, player: PlayerId) -> Vec<GameEvent> {
+        let index = player.index();
+        let since = self.given.get(index).copied().unwrap_or(0);
+        let told = self.told.get(index).and_then(|told| told.get(since..));
+        (told.unwrap_or_default().iter())
+            .filter_map(|m| match m {
+                ServerMessage::GameEvents { events, .. } => Some(events.iter().cloned()),
+                _ => None,
+            })
+            .flatten()
+            .collect()
+    }
+
     /// The events `player` was told in its messages numbered past `after`, up to `upto`, in order
     /// (E24 M8 T8b: what its view tells of the eliminations since it last looked).
     #[must_use]
@@ -1970,6 +1996,7 @@ impl<H: Host> Seats<H> {
             host,
             picks,
             told: vec![Vec::new(); seats.len()],
+            given: vec![0; seats.len()],
             opening: vec![None; seats.len()],
             renewed: 0,
             seats,

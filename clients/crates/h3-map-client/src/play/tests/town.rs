@@ -46,6 +46,7 @@ use crate::town_play::{Chain, Facts, Fixed, Halls, Hosted, Sources, opened_town}
 use crate::town_screen::Kit;
 use crate::window::{self, Ended, KeptMessage, Session, SideClock};
 
+mod ally;
 mod gate;
 mod market;
 
@@ -364,6 +365,10 @@ impl Session for Late<'_, '_> {
 
     fn last_events(&self) -> Vec<GameEvent> {
         self.inner.last_events()
+    }
+
+    fn lent(&self, hero: u16) -> Option<window::Lent> {
+        self.inner.lent(hero)
     }
 
     fn opening(&mut self, battle: u32) -> Option<GameSeat> {

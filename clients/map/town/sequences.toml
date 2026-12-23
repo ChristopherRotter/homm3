@@ -1824,3 +1824,77 @@ inputs = [
     { at = 1250, keyup = "Return" },
     { at = 1500, pointer = [233, 470] },
 ]
+
+# E24 M7 T9 (design-m7 §7.93, §7.94): an ally's hero on the bars of Red's town: a visitor's
+# portrait and stacks are only ever selected (`town_screen_hover` 0x5C7A83, 0x5C7B53), its quick
+# view and its stacks' dialogs held by the right button; a garrison hero's portrait opens its hero
+# screen (0x5C797E tests no owner); the guild's spell book offered to a visitor for Red's gold.
+[[sequence]]
+id = "ally-hero"
+situation = "castle-ally"
+town = [20, 20]
+seed = 1
+ms = 2300
+why = "The ally's visitor's portrait selected and clicked again (selected again: no hero screen), its stack clicked twice (no dialog), Red's empty garrison hovered; its quick view and a stack's dialog held."
+inputs = [
+    { at = 400, click = [270, 515] },
+    { at = 600, click = [270, 515] },
+    { at = 800, click = [334, 515] },
+    { at = 1000, click = [334, 515] },
+    { at = 1200, pointer = [334, 419] },
+    { at = 1400, rpress = [270, 515] },
+    { at = 1600, rrelease = [270, 515] },
+    { at = 1700, rpress = [334, 515] },
+    { at = 1900, rrelease = [334, 515] },
+    { at = 2000, pointer = [233, 470] },
+]
+
+[[sequence]]
+id = "ally-garrison"
+situation = "castle-ally-garrison"
+town = [20, 20]
+seed = 1
+ms = 2300
+why = "The upper portrait of another player's hero (Blue's, the harness's write into Red's town) selected and clicked again: its hero screen (Dismiss disabled, Red's own kingdom list, the crest Blue's), a stack held by the right button (Blue's colours), a skill's hover, Escape; its quick view held on the bars."
+engine = "the harness's written heroes"
+inputs = [
+    { at = 400, click = [270, 419] },
+    { at = 600, click = [270, 419] },
+    { at = 900, rpress = [108, 524] },
+    { at = 1100, rrelease = [108, 524] },
+    { at = 1200, pointer = [120, 290] },
+    { at = 1400, keydown = "Escape" },
+    { at = 1410, keyup = "Escape" },
+    { at = 1700, rpress = [270, 419] },
+    { at = 1900, rrelease = [270, 419] },
+    { at = 2100, pointer = [233, 470] },
+]
+
+[[sequence]]
+id = "garrison-hero-screen"
+situation = "castle-pair"
+town = [20, 20]
+seed = 1
+ms = 1300
+why = "Red's own garrison hero, gone in by play, so out of its kingdom's list (`hero-screen`'s is the harness's write, still listed): its hero screen from the upper portrait, no frame on the list's rows; Escape."
+inputs = [
+    { at = 400, click = [270, 419] },
+    { at = 600, click = [270, 419] },
+    { at = 1000, keydown = "Escape" },
+    { at = 1010, keyup = "Escape" },
+]
+
+[[sequence]]
+id = "ally-book"
+situation = "castle-ally"
+town = [20, 20]
+seed = 1
+ms = 1600
+why = "The ally's visitor (no spell book) at Red's guild: GENRLTXT 215 with the book's picture, Yes by Enter: the book bought for Red's gold (500), the window opened; Exit by Enter."
+inputs = [
+    { at = 400, click = [752, 172] },
+    { at = 700, keydown = "Return" },
+    { at = 750, keyup = "Return" },
+    { at = 1100, keydown = "Return" },
+    { at = 1150, keyup = "Return" },
+]
