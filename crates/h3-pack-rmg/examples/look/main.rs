@@ -27,6 +27,7 @@
 //! $look places [--profile base:strict-fixed] STATISTIC MAPS...
 //! $look attempts --out FILE [--again 9] [--every 1] [--players 2] [--profile base:strict-fixed]
 //! $look missed FILE...
+//! $look scores --out FILE [--of original,layout,custom,custom:3500] [--seeds 60] [--size S] [--levels 1] [--players 2]
 //! ```
 //!
 //! `measure` makes the baseline's cases (the example `layouts`) each `way` and writes their
@@ -87,6 +88,7 @@ mod witness; // The test of the pack's table makes the same maps.
 use canvas::Canvas;
 use cases::{Case, SIZES, WATERS, cases, mix, shared_out};
 use damage::Treatment;
+use guise::Maker;
 use record::Record;
 use rules::Rules;
 use score::{BLOCKS, ORDINARY, Reference, Score};
@@ -103,9 +105,11 @@ struct Args {
     ways: Vec<Treatment>,
     out: String,
     size: Option<usize>,
+    levels: Option<usize>,
     water: Option<usize>,
     players: Option<u8>,
     maps: String,
+    of: String,
     profile: String,
     flips: Vec<String>,
 }
@@ -118,9 +122,11 @@ fn args(rest: &[String]) -> Option<Args> {
         ways: vec![Treatment::ORIGINAL],
         out: String::new(),
         size: None,
+        levels: None,
         water: None,
         players: None,
         maps: String::new(),
+        of: "original".to_owned(),
         profile: "base:faithful".to_owned(),
         flips: Vec::new(),
     };
@@ -137,8 +143,10 @@ fn args(rest: &[String]) -> Option<Args> {
                     .collect::<Option<_>>()?;
             }
             "--size" => out.size = Some(SIZES.iter().position(|s| s.1 == value)?),
+            "--levels" => out.levels = Some(["1", "2"].iter().position(|l| l == value)?),
             "--water" => out.water = Some(WATERS.iter().position(|w| w.1 == value)?),
             "--players" => out.players = Some(value.parse().ok()?),
+            "--of" => out.of = value.clone(),
             "--maps" => out.maps = value.clone(),
             "--profile" => out.profile = value.clone(),
             "--flip" => out.flips = value.split(',').map(str::to_owned).collect(),
@@ -157,6 +165,7 @@ fn chosen(rules: &Rules, args: &Args) -> Vec<Case> {
     order.truncate(count);
     let mut out: Vec<Case> = (order.into_iter().map(|k| all[k]))
         .filter(|c| args.size.is_none_or(|s| s == c.size))
+        .filter(|c| args.levels.is_none_or(|l| l == c.levels))
         .filter(|c| args.water.is_none_or(|w| w == c.water))
         .collect();
     if args.again > 0 {
@@ -192,6 +201,21 @@ fn features(map: &Canvas) -> Vec<stats::Features> {
     }
     guise::note(map, &mut out);
     out
+}
+
+/// The score and the statistics of each case's map by each of `--of`'s makers, a line a map
+/// ([`guise::scored`]).
+fn scores(rules: &Rules, args: &Args) {
+    let cases = chosen(rules, args);
+    let makers: Vec<(&str, Maker)> = (args.of.split(','))
+        .map(|of| (of, Maker::parse(of).expect("a maker")))
+        .collect();
+    let lines = shared_out(&cases, |case| {
+        let line = |&maker: &(&str, Maker)| guise::scored(rules, case, maker);
+        makers.iter().filter_map(line).collect::<String>()
+    });
+    std::fs::write(&args.out, lines.concat()).expect("written");
+    println!("{} cases, {}", cases.len(), args.out);
 }
 
 /// How the attempts at each case's custom map were judged, a line a map as they are done.
@@ -823,6 +847,7 @@ fn main() -> ExitCode {
             };
             match what.as_str() {
                 "measure" => measure(&rules, &args),
+                "scores" => scores(&rules, &args),
                 "attempts" => attempts(&rules, &args),
                 "files" => files(&rules, &args),
                 "borders" => borders_early(&rules, &args),

@@ -134,7 +134,7 @@ impl FinishedReport {
     }
 
     /// The share of starts shut in, where the map is refused for it. Of 812 cases seven had the same twice
-    /// running; six of those had it on all four attempts (`docs/epics/E30-log-fairest.md`).
+    /// running; six of those had it on all four attempts (`docs/epics/E30-log-fair.md`).
     fn shut(&self) -> Option<u32> {
         self.refusals.iter().find_map(|refusal| match refusal {
             Refusal::Unfair {
