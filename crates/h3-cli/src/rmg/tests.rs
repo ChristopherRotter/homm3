@@ -1,7 +1,11 @@
 use std::path::{Path, PathBuf};
 
+use h3_content::{Quirks, RMG_PARTITION_UNITS};
 use h3_game::DEFAULT_DIFFICULTY;
-use h3_rmg::LayoutObjective;
+use h3_rmg::{
+    BalanceObjective, GenerateError, LayoutObjective, LookPlace, LookScore, LookStatistic,
+    Objectives, Refusal, Start, StartMeasure, Thrown,
+};
 use h3_sim::adventure::replay::RecordOptions;
 
 use super::*;
@@ -351,7 +355,7 @@ fn line<'a>(map: &'a Generated, name: &str) -> &'a str {
 /// The map of nothing but a provenance's options and seed.
 fn again(map: &Generated, dir: &Path) -> Generated {
     let mut args = s1_2p(dir)[..4].to_vec();
-    for name in ["settings", "objectives"] {
+    for name in ["settings", "objectives", "fairness"] {
         args.extend(line(map, name).split_whitespace().map(str::to_owned));
     }
     args.extend(strings(&["--seed", line(map, "seed")]));
@@ -372,7 +376,7 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
         .map(|l| l.split_once(':').map_or(l, |(name, _)| name))
         .collect();
     assert_eq!(
-        names[..9],
+        names[..10],
         [
             "template",
             "generator",
@@ -380,6 +384,7 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
             "profile",
             "settings",
             "objectives",
+            "fairness",
             "seed",
             "bytes",
             "layout"
@@ -388,7 +393,7 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
     for name in ["template", "generator", "profile", "settings", "seed"] {
         assert_eq!(line(&map, name), line(&original, name));
     }
-    assert_eq!(line(&map, "objective"), "2");
+    assert_eq!(line(&map, "objective"), "3");
     // The preset's values, whatever they are tuned to.
     let packs =
         [("base", ""), ("ab", ""), ("sod", h3_pack_rmg::SOD_PRESETS)].map(|(id, presets)| {
@@ -400,15 +405,25 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
         .map(|(core, presets)| (core.as_str(), *presets));
     let known = h3_pack_rmg::presets(&packs).unwrap();
     let preset = known.iter().find(|p| p.key == h3_pack_rmg::DEFAULT_PRESET);
-    let objectives = preset.unwrap().objectives(MapSize::Small, false);
+    // By the rules of the profile, `base:faithful`: a sea in four small maps of ten.
+    let faithful = Quirks::default().with(RMG_PARTITION_UNITS, true);
+    let objectives = preset.unwrap().objectives(faithful, MapSize::Small, false);
     assert_eq!(map.settings.generator, Generator::Objective(objectives));
     let text = objective::options_line(&objectives);
     assert_eq!(format!("objectives: {}\n", line(&map, "objectives")), text);
     assert!(
-        text.contains(" --sea 6000:4500,5000 --gate-room 60 --work "),
+        text.contains(" --sea 3600:300-1500,5000 --gate-room 60 --work "),
         "{text}"
     );
     assert_eq!(again(&map, &dir), map);
+    // By the other's a sea on every map, and the options printed are these.
+    let args = ["--preset", "sod:default", "--profile", "base:strict-fixed"];
+    let fixed = generated(&s1_2p_with(&dir, &args)).unwrap();
+    let text = line(&fixed, "objectives");
+    assert!(
+        text.contains(" --sea 2100-4100,5000 --gate-room 60 --work "),
+        "{text}"
+    );
     // The report: every objective on a line, one level's `levels` without a score.
     let report = map.report.as_ref().unwrap();
     assert!(line(&map, "layout").starts_with(&format!(
@@ -417,7 +432,43 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
         objectives.tries,
         report.lost
     )));
-    assert_eq!(names.len(), 9 + LayoutObjective::ALL.len());
+    // Then the finished map: the attempts, the balance's scores and a line per start.
+    let layout = 10 + LayoutObjective::ALL.len();
+    assert_eq!(names[layout..layout + 2], ["attempts", "balance"]);
+    let looks = layout + 2 + BalanceObjective::ALL.len() + 3;
+    let finished = map.finished.as_ref().unwrap();
+    let made = finished.thrown.len() + 1;
+    assert!(line(&map, "attempts").starts_with(&format!("{made} of {}", objectives.attempts)));
+    let total = finished.balance.as_ref().unwrap().total;
+    assert_eq!(
+        line(&map, "balance"),
+        format!("{}.{:02} % (0 % is fair)", total / 100, total % 100)
+    );
+    let fairness = objective::fairness_line(&objectives.fairness);
+    assert_eq!(
+        format!("fairness:   {}\n", line(&map, "fairness")),
+        fairness
+    );
+    assert_eq!(
+        fairness,
+        "fairness:   --weight treasure=3,mines=2,towns=2,basics=2,rush=2,close=1,shut=4 --bound \
+         shut=0 --judge horizon=28,contest=1,basics=7,apart=4,mines=500/500/500/500/500/500/1000,day=1560,\
+         boats=1,armies=1500/6000/15000/30000/50000\n"
+    );
+    // Then the look's line, with the table it was judged by, and what is farthest out.
+    let look = finished.look.unwrap();
+    let far = look.farthest.iter().flatten().count();
+    assert_eq!((names[looks], names.len()), ("look", looks + 1 + far));
+    let looks = h3_pack_rmg::parse_look(h3_pack_rmg::SOD_LOOK).unwrap();
+    // `faithful` has every quirk.
+    let table = looks.iter().find(|look| look.rules.values().all(|&on| on));
+    let table = &table.unwrap().table;
+    let judged = format!(
+        "{} of at most 1000, table {:#018x}",
+        look.score,
+        table.content_hash()
+    );
+    assert_eq!(line(&map, "look"), judged);
     assert!(
         names.contains(&"  levels             -  weight 1"),
         "{names:?}"
@@ -434,6 +485,230 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
         let sea = text.lines().find(|l| l.starts_with("  sea "));
         assert!(sea.unwrap().ends_with(end), "{text}");
     }
+    // A map kept above its limit, whatever is farthest on it.
+    let args = Args::parse(&s1_2p(&dir)).unwrap();
+    let part = compile(&options(&args).unwrap()).unwrap().1;
+    let place = |statistic, level, place| {
+        Some(LookPlace {
+            level,
+            statistic,
+            place,
+            far: 1_000,
+        })
+    };
+    let finished = FinishedReport {
+        look: Some(LookScore {
+            score: 1_230,
+            farthest: [
+                place(LookStatistic::Density, 0, Some(-3_190)),
+                place(LookStatistic::Sea, 1, Some(2_049)),
+                place(LookStatistic::Sea, 0, None),
+            ],
+        }),
+        ..FinishedReport::default()
+    };
+    assert_eq!(part.look(), Some(table), "the pack's table is attached");
+    let text = objective::look_text(&part, &objectives, &finished);
+    let lines: Vec<&str> = text.lines().collect();
+    assert_eq!(
+        lines[0],
+        format!(
+            "look:       1230 of at most 1000, table {:#018x}, MISSED by 230",
+            table.content_hash()
+        )
+    );
+    assert_eq!(
+        lines[1..],
+        [
+            "  density          -3.1  surface",
+            "  sea              +2.0  underground",
+            "  sea              none  surface",
+        ]
+    );
+    let free = Objectives {
+        look: None,
+        ..objectives
+    };
+    assert_eq!(objective::look_text(&part, &free, &finished), "");
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// The balance judged otherwise by hand: weights and bounds beside the layout's, the judge's numbers;
+/// a bound no map keeps takes every attempt, and the map is the same again from what is printed.
+#[test]
+fn the_balance_is_judged_as_asked() {
+    let dir = scratch("judge");
+    let map = generated(&s1_2p_with(
+        &dir,
+        &[
+            "--weight",
+            "size=1,treasure=0,rush=9",
+            "--bound",
+            "treasure=0,shut=10000",
+            "--judge",
+            "horizon=14,contest=2,mines=1/2/3/4/5/6/7,boats=0",
+            "--judge",
+            "basics=8,apart=9,day=1500,armies=1/2/3/4/5,boats=1",
+            "--work",
+            "0",
+            "--tries",
+            "1",
+            "--attempts",
+            "2",
+        ],
+    ))
+    .unwrap();
+    assert_eq!(
+        line(&map, "fairness"),
+        "--weight treasure=0,mines=2,towns=2,basics=2,rush=9,close=1,shut=4 --bound \
+         treasure=0,shut=10000 --judge horizon=14,contest=2,basics=8,apart=9,mines=1/2/3/4/5/6/7,\
+         day=1500,boats=1,armies=1/2/3/4/5"
+    );
+    assert_eq!(again(&map, &dir), map);
+    let finished = map.finished.as_ref().unwrap();
+    assert_eq!((finished.thrown.len(), finished.refusals.len()), (1, 1));
+    assert_eq!(
+        line(&map, "attempts"),
+        format!(
+            "2 of 2, none passed: the least bad, attempt {}, is kept",
+            finished.attempt + 1
+        )
+    );
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// What is printed of a finished map: each refusal in words, each start's shares, allies by their
+/// side, an enemy that never comes.
+#[test]
+fn a_finished_map_is_reported_for_a_player() {
+    let start = |colour, side, treasure, enemy| StartMeasure {
+        start: Start {
+            colour,
+            side,
+            zone: 0,
+            cell: 0,
+            home: 0,
+        },
+        treasure,
+        mines: 0,
+        towns: 1_000,
+        basics: 7_550,
+        enemy,
+        shut: false,
+    };
+    let mut fairness = Fairness::default();
+    fairness.bounds[0] = Some(3_000);
+    fairness.bounds[1] = Some(0);
+    fairness.weights[5] = 0;
+    let balance = BalanceReport {
+        measure: BalanceMeasure {
+            scores: [4_510, 0, 0, 0, 25, 10_000, 0],
+            starts: vec![
+                start(0, 0, 200, 4 * 1_560 + 1_000),
+                start(1, 1, 100, 28 * 1_560),
+                start(7, 1, 0, 0),
+            ],
+        },
+        total: 1_234,
+    };
+    let report = FinishedReport {
+        attempt: 1,
+        refusals: vec![Refusal::Unfair {
+            objective: BalanceObjective::Treasure,
+            bound: 3_000,
+            score: 4_510,
+        }],
+        look: None,
+        thrown: vec![
+            Thrown {
+                number: 0,
+                refusals: vec![Refusal::NoStart { players: 1 }],
+            },
+            Thrown {
+                number: 2,
+                refusals: vec![
+                    Refusal::NoStart { players: 2 },
+                    Refusal::Look {
+                        limit: 1_000,
+                        look: LookScore {
+                            score: 1_230,
+                            farthest: [None; 3],
+                        },
+                    },
+                ],
+            },
+            Thrown {
+                number: 3,
+                refusals: vec![Refusal::Failed(GenerateError::Stopped { step: 3 })],
+            },
+        ],
+        balance: Some(balance),
+    };
+    let preset = h3_pack_rmg::presets(&h3_pack_rmg::ORIGINAL_PRESETS).unwrap();
+    let mut o = preset[0].objectives(Quirks::default(), MapSize::Small, false);
+    o.fairness = fairness;
+    assert_eq!(
+        finished::report_text(&o, &report),
+        "attempts:   4 of 4, none passed: the least bad, attempt 2, is kept
+  attempt 1: no start for a player
+  attempt 2: treasure 45.10 %, its bound 30.00 %
+  attempt 3: no start for 2 players; look 1230, its limit 1000
+  attempt 4: stopped by the trace after step 3
+balance:    12.34 % (0 % is fair)
+  treasure     45.10 %  weight 3  bound 30.00 %  MISSED by 15.10 %
+  mines         0.00 %  weight 2  bound 0.00 %
+  towns         0.00 %  weight 2
+  basics        0.00 %  weight 2
+  rush          0.25 %  weight 2
+  close       100.00 %
+  shut          0.00 %  weight 4
+  start           treasure     mines     towns wood and ore  first enemy
+  red              66.66 %    0.00 %   33.33 %      75.50 %  after 4.6 days
+  blue, side 2     33.33 %    0.00 %   33.33 %      75.50 %  none in 28 days
+  pink, side 2      0.00 %    0.00 %   33.33 %      75.50 %  after 0.0 days
+"
+    );
+    // A run that ended before its last attempt.
+    o.attempts = 6;
+    let early = "attempts:   4 of 6, none passed, as many starts shut in twice running: the least bad, \
+                 attempt 2, is kept\n";
+    assert!(finished::report_text(&o, &report).starts_with(early));
+    o.attempts = 4;
+    // A map every gate passed after one was thrown away.
+    let passed = FinishedReport {
+        attempt: 1,
+        thrown: report.thrown[..1].to_vec(),
+        ..FinishedReport::default()
+    };
+    assert_eq!(
+        finished::report_text(&o, &passed),
+        "attempts:   2 of 4, 1 thrown away\n  attempt 1: no start for a player\n"
+    );
+}
+
+/// An original's map measured when asked: its lines after the provenance, nothing else changed.
+#[test]
+fn an_originals_balance_is_measured_when_asked() {
+    let dir = scratch("measure");
+    let args = Args::parse(&s1_2p(&dir)).unwrap();
+    let options = options(&args).unwrap();
+    let plain = generate(&options).unwrap();
+    let measured = generate_measured(&options, None, true).unwrap();
+    assert_eq!((&measured.finished, &measured.file), (&None, &plain.file));
+    let more = measured.provenance.strip_prefix(&plain.provenance).unwrap();
+    assert!(more.starts_with("balance:    "), "{more}");
+    assert_eq!(more.lines().count(), 1 + BalanceObjective::ALL.len() + 3);
+    let with = |value| {
+        let mut args = s1_2p(&dir);
+        args.insert(0, "generate".to_owned());
+        args.extend(strings(&["--measure", value]));
+        main(&args)
+    };
+    assert_eq!(with("balance"), Ok(()));
+    assert_eq!(
+        with("look"),
+        Err("--measure: `look` is not `balance`".to_owned())
+    );
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -459,6 +734,8 @@ fn values_by_hand_and_a_named_template_are_taken() {
             "2",
             "--sea",
             "3000",
+            "--look",
+            "10000",
         ],
     ))
     .unwrap();
@@ -471,7 +748,7 @@ fn values_by_hand_and_a_named_template_are_taken() {
         line(&map, "objectives"),
         format!(
             "--weight teleports=4,size=2,sea=3 --bound size=10000,spread=0 --sea 3000,3000 \
-             --gate-room 0 --work 1000 --tries 2 --template {index}"
+             --gate-room 0 --work 1000 --tries 2 --attempts 1 --look 10000 --template {index}"
         )
     );
     assert_eq!(again(&map, &dir), map);
@@ -500,9 +777,11 @@ fn values_by_hand_and_a_named_template_are_taken() {
         "--bound",
         "size=none",
         "--sea",
-        "7:1,2",
+        "7:1-3,2",
         "--gate-room",
         "7",
+        "--look",
+        "none",
     ]))
     .unwrap();
     let options = GenerateOptions {
@@ -510,18 +789,17 @@ fn values_by_hand_and_a_named_template_are_taken() {
         packs: strings(&["synthetic"]),
         ..options(&args).unwrap()
     };
-    let part = compile(&GenerateOptions {
+    let (core, part) = compile(&GenerateOptions {
         packs: strings(&["base", "ab", "sod"]),
         ..options.clone()
     })
-    .unwrap()
-    .1;
+    .unwrap();
     let asked = ObjectiveOptions::parse(&args).unwrap().unwrap();
     let settings = map.settings;
-    let o = asked.resolve(&options, &part, &settings).unwrap();
+    let o = asked.resolve(&options, (&core, &part), &settings).unwrap();
     assert_eq!(
         objective::options_line(&o),
-        "objectives: --weight teleports=3,size=5 --sea 7:1,2 --gate-room 7 --work 1000 --tries 2\n"
+        "objectives: --weight teleports=3,size=5 --sea 7:1-3,2 --gate-room 7 --work 1000 --tries 2 --attempts 3\n"
     );
     // A template by its index, `#` before it or not, one of two of a name, and one whose name has
     // a line break in the table.
@@ -542,7 +820,7 @@ fn values_by_hand_and_a_named_template_are_taken() {
         let args = ["--template", asked, "--work", "0", "--tries", "1"];
         let args = Args::parse(&strings(&args)).unwrap();
         let named = ObjectiveOptions::parse(&args).unwrap().unwrap();
-        let o = named.resolve(&super::options(&args).unwrap(), &part, &settings);
+        let o = named.resolve(&super::options(&args).unwrap(), (&core, &part), &settings);
         assert_eq!(o.unwrap().template, Some(index), "{asked}");
     }
     std::fs::remove_dir_all(&dir).unwrap();
@@ -577,13 +855,19 @@ fn bad_objective_arguments_are_refused_with_a_message() {
             "--sea",
             "1,2,3",
             "--sea: `1,2,3` is neither a target nor `normal,islands`, with or without a \
-             `chance:` before it",
+             `chance:` and a `least-` before it",
         ),
         (
             "--sea",
             "x:1",
             "--sea: `x:1` is neither a target nor `normal,islands`, with or without a \
-             `chance:` before it",
+             `chance:` and a `least-` before it",
+        ),
+        (
+            "--sea",
+            "x-1",
+            "--sea: `x-1` is neither a target nor `normal,islands`, with or without a \
+             `chance:` and a `least-` before it",
         ),
         (
             "--sea",
@@ -601,6 +885,45 @@ fn bad_objective_arguments_are_refused_with_a_message() {
             "the generation: settings: the gates' room 401: at most 400 cells",
         ),
         ("--work", "x", "--work: `x` is not a number in range"),
+        ("--judge", "day", "--judge: `day` is not `name=number`"),
+        (
+            "--judge",
+            "day=-1",
+            "--judge: `-1` is not a number in range",
+        ),
+        (
+            "--judge",
+            "week=7",
+            "--judge: no number `week` (known: horizon, contest, basics, apart, mines, day, boats, \
+             armies)",
+        ),
+        (
+            "--judge",
+            "armies=1/2",
+            "--judge: `armies` takes 5 numbers, not 2",
+        ),
+        ("--judge", "boats=2", "--judge: `boats` is 0 or 1"),
+        (
+            "--judge",
+            "apart=0",
+            "the generation: settings: the balance's `apart` 0: 1 to 112",
+        ),
+        (
+            "--weight",
+            "shut=1001",
+            "the generation: settings: the weight 1001 of `shut`: at most 1000",
+        ),
+        (
+            "--attempts",
+            "9",
+            "the generation: settings: 9 attempts: 1 to 8",
+        ),
+        ("--look", "x", "--look: `x` is not a number in range"),
+        (
+            "--look",
+            "10001",
+            "the generation: settings: the look's limit 10001: at most 10000",
+        ),
         ("--tries", "256", "--tries: `256` is not a number in range"),
         (
             "--tries",

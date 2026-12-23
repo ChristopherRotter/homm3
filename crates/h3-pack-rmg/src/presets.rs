@@ -1,20 +1,45 @@
 //! The objective generator's presets (E30, ADR-0032 point 7): each pack's hand-written
 //! `rmg-presets.toml`, apart from the harvested `rmg.toml` and not in the rmg part's hash. A map
 //! depends on the values a preset resolves to ([`Preset::objectives`]), which its settings hold,
-//! so a retuned preset changes no recorded map. The format, every field but `objectives`' entries
-//! and theirs required, unknown ones refused:
+//! so a retuned preset changes no recorded map. The format, every field but `look`,
+//! `objectives`' entries and theirs required, unknown ones refused:
 //!
 //! ```toml
 //! [[preset]]
 //! key = "sod:default"                     # pack:name, the pack's own
 //! tries = 1                               # whole layouts measured after step 6, 1 to 16
-//! # Level 0's share of water, in ten-thousandths: with normal water that of the maps that are meant
-//! # to have a sea, by a chance in ten-thousandths, the others meant dry; with islands.
-//! sea = { chance = 6000, normal = 4500, islands = 5000 }
+//! attempts = 4                            # whole maps made at most until one passes the gates, 1 to 8
+//! look = 1000                             # the farthest a finished map may be from the look of the
+//!                                         # original's, 0 to 10 000; left out: as far as it likes
 //! gate_room = 60                          # cells a gate's two zones share, 0 (none) to 400
 //!
-//! [preset.work]                           # the whole run's site pairs, on one level and on two
+//! [preset.sea]                            # level 0's share of water, in ten-thousandths
+//! islands = 5000
+//!
+//! # With normal water, on one level and on two: the chance that a map is meant to have a sea, else to be
+//! # dry, and how much of one, the least and the greatest. By a ruleset with the flag
+//! # `quirk.rmg.partition_units` on, whatever its profile is called.
+//! [preset.sea.normal.partition_units_on]
+//! small = { chance = [3600, 1600], share = [[300, 1500], [500, 4500]] }
+//! medium = { chance = [6000, 7100], share = [[2500, 5700], [2500, 5700]] }
+//! large = { chance = [8400, 6300], share = [[2700, 5900], [2700, 5900]] }
+//! extra_large = { chance = [7400, 6400], share = [[3300, 6500], [3300, 6500]] }
+//!
+//! [preset.sea.normal.partition_units_off] # by one with it off
+//! small = { chance = [10000, 10000], share = [[2100, 4100], [2800, 5300]] }
+//! medium = { chance = [10000, 10000], share = [[3400, 6300], [3200, 6400]] }
+//! large = { chance = [10000, 10000], share = [[2900, 5800], [3600, 6900]] }
+//! extra_large = { chance = [10000, 10000], share = [[3400, 6000], [4200, 6900]] }
+//!
+//! # The attempt's site pairs, on one level and on two, by the same flag.
+//! [preset.work.partition_units_on]
 //! small = [1_500_000, 2_500_000]
+//! medium = [6_000_000, 8_000_000]
+//! large = [13_000_000, 35_000_000]
+//! extra_large = [55_000_000, 60_000_000]
+//!
+//! [preset.work.partition_units_off]
+//! small = [1_000_000, 2_500_000]
 //! medium = [6_000_000, 8_000_000]
 //! large = [13_000_000, 35_000_000]
 //! extra_large = [55_000_000, 60_000_000]
@@ -22,12 +47,32 @@
 //! [preset.objectives]                     # by name (h3_rmg::LayoutObjective); one not named: off
 //! teleports = { weight = 4 }              # 0 to 1 000, one at least above 0
 //! size = { weight = 2, bound = 3000 }     # the greatest score accepted, in ten-thousandths
+//!
+//! [preset.balance]                        # how a finished map's balance is judged (h3_rmg::Fairness)
+//! horizon = 28                            # the days that count, 1 to 112, as the next three
+//! contest = 1                             # a start so many behind the first still contests a place
+//! basics = 7                              # the days the first wood and ore should come within
+//! apart = { small = 7, medium = 7, large = 7, extra_large = 7 } # enemies should be apart
+//! # A mine's worth, its day's income in gold, 0 to 1 000 000.
+//! mines = { wood = 500, mercury = 500, ore = 500, sulfur = 500, crystal = 500, gems = 500, gold = 1000 }
+//! day = 1560                              # a hero's movement points, 1 to 100 000
+//! boats = true                            # whether heroes buy boats at shipyards
+//! # The guard an army beats, its count times its AI value, on day 1 and after 1 to 4 weeks.
+//! armies = [1500, 6000, 15000, 30000, 50000]
+//!
+//! [preset.balance.objectives]             # by name (h3_rmg::BalanceObjective), as above; all may be off
+//! treasure = { weight = 3 }
+//! rush = { weight = 2, bound = 5000 }     # a map above it is made again, as often as `attempts` lets
 //! ```
+//!
+//! What a step costs is the game's, not a preset's ([`h3_rmg::Pace`]).
 
 use std::collections::BTreeMap;
 
-use h3_content::{ContentKey, PackManifest};
-use h3_rmg::{AIMS, LayoutObjective, MapSize, Preset};
+use h3_content::{ContentKey, PackManifest, Quirks, RMG_PARTITION_UNITS};
+use h3_rmg::{
+    AIMS, BalanceObjective, Fairness, LayoutObjective, MapSize, NormalSeas, Pace, Preset,
+};
 use serde::Deserialize;
 
 use crate::RmgPackError;
@@ -59,27 +104,87 @@ struct PresetFile {
 struct PresetDto {
     key: String,
     tries: u8,
+    attempts: u8,
+    look: Option<u16>,
     sea: SeaDto,
     gate_room: u16,
-    work: WorkDto,
+    work: UnitsDto<[u64; 2]>,
+    objectives: BTreeMap<String, ObjectiveDto>,
+    balance: BalanceDto,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct BalanceDto {
+    horizon: u32,
+    contest: u32,
+    basics: u32,
+    apart: SizesDto<u32>,
+    mines: MinesDto,
+    day: u32,
+    boats: bool,
+    armies: [u32; 5],
     objectives: BTreeMap<String, ObjectiveDto>,
 }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct SeaDto {
-    chance: u16,
-    normal: u16,
-    islands: u16,
+struct SizesDto<T> {
+    small: T,
+    medium: T,
+    large: T,
+    extra_large: T,
+}
+
+impl<T> SizesDto<T> {
+    /// By map size, S to XL.
+    fn all(self) -> [T; 4] {
+        [self.small, self.medium, self.large, self.extra_large]
+    }
 }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct WorkDto {
-    small: [u64; 2],
-    medium: [u64; 2],
-    large: [u64; 2],
-    extra_large: [u64; 2],
+struct MinesDto {
+    wood: u32,
+    mercury: u32,
+    ore: u32,
+    sulfur: u32,
+    crystal: u32,
+    gems: u32,
+    gold: u32,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SeaDto {
+    islands: u16,
+    normal: UnitsDto<ShareDto>,
+}
+
+/// What goes by the size and by whether the ruleset has [`RMG_PARTITION_UNITS`] on.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct UnitsDto<T> {
+    partition_units_off: SizesDto<T>,
+    partition_units_on: SizesDto<T>,
+}
+
+impl<T> UnitsDto<T> {
+    /// By map size, S to XL: with the flag off, with it on.
+    fn both(self) -> [[T; 4]; 2] {
+        [
+            self.partition_units_off.all(),
+            self.partition_units_on.all(),
+        ]
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ShareDto {
+    chance: [u16; 2],
+    share: [[u16; 2]; 2],
 }
 
 #[derive(Deserialize)]
@@ -90,6 +195,24 @@ struct ObjectiveDto {
     bound: Option<u16>,
 }
 
+/// The weights and bounds of `objectives`, each at the place `at` finds its name; one not named is
+/// off.
+fn by_name<W: Copy + Default + From<u16>, const N: usize>(
+    key: &ContentKey,
+    objectives: BTreeMap<String, ObjectiveDto>,
+    at: impl Fn(&str) -> Option<usize>,
+) -> Result<([W; N], [Option<u16>; N]), RmgPackError> {
+    let (mut weights, mut bounds) = ([W::default(); N], [None; N]);
+    for (name, objective) in objectives {
+        let index = at(&name).ok_or_else(|| {
+            RmgPackError::Invalid(format!("the preset `{key}` names no objective `{name}`"))
+        })?;
+        weights[index] = objective.weight.into();
+        bounds[index] = objective.bound;
+    }
+    Ok((weights, bounds))
+}
+
 fn preset(manifest: &PackManifest, p: PresetDto) -> Result<Preset, RmgPackError> {
     let key = ContentKey::parse(&p.key).map_err(|e| RmgPackError::Invalid(e.to_string()))?;
     if key.pack() != manifest.id {
@@ -98,31 +221,55 @@ fn preset(manifest: &PackManifest, p: PresetDto) -> Result<Preset, RmgPackError>
             manifest.id
         )));
     }
-    let (mut weights, mut bounds) = ([0; AIMS], [None; AIMS]);
-    for (name, objective) in p.objectives {
-        let index = LayoutObjective::ALL
-            .iter()
-            .position(|o| o.name() == name)
-            .ok_or_else(|| {
-                RmgPackError::Invalid(format!("the preset `{key}` names no objective `{name}`"))
-            })?;
-        weights[index] = objective.weight;
-        bounds[index] = objective.bound;
+    let (weights, bounds) = by_name::<_, AIMS>(&key, p.objectives, |name| {
+        LayoutObjective::ALL.iter().position(|o| o.name() == name)
+    })?;
+    let b = p.balance;
+    let (balance, balance_bounds) = by_name(&key, b.objectives, |name| {
+        BalanceObjective::ALL.iter().position(|o| o.name() == name)
+    })?;
+    let seas = p.sea.normal.both().map(|sizes| NormalSeas {
+        chance: sizes.each_ref().map(|s| s.chance),
+        share: sizes.map(|s| s.share),
+    });
+    let mut shares = seas.iter().flat_map(|s| s.share.as_flattened());
+    if let Some([least, most]) = shares.find(|[least, most]| least > most) {
+        return Err(RmgPackError::Invalid(format!(
+            "the preset `{key}`: the sea's least target {least} is above its greatest {most}"
+        )));
     }
+    let (m, apart) = (b.mines, b.apart.all());
+    let fairness = Fairness {
+        pace: Pace {
+            day: b.day,
+            boats: b.boats,
+            beats: b.armies,
+            ..Pace::default()
+        },
+        horizon: b.horizon,
+        contest: b.contest,
+        basics: b.basics,
+        // Each size's own, from `apart`.
+        apart: apart[0],
+        mines: [
+            m.wood, m.mercury, m.ore, m.sulfur, m.crystal, m.gems, m.gold,
+        ],
+        weights: balance,
+        bounds: balance_bounds,
+    };
     let preset = Preset {
         key: p.key,
         weights,
         bounds,
-        sea_chance: p.sea.chance,
-        sea: [p.sea.normal, p.sea.islands],
+        seas,
+        islands: p.sea.islands,
         gate_room: p.gate_room,
-        work: [
-            p.work.small,
-            p.work.medium,
-            p.work.large,
-            p.work.extra_large,
-        ],
+        work: p.work.both(),
         tries: p.tries,
+        attempts: p.attempts,
+        fairness,
+        apart,
+        look: p.look,
     };
     let sizes = [
         MapSize::Small,
@@ -130,12 +277,15 @@ fn preset(manifest: &PackManifest, p: PresetDto) -> Result<Preset, RmgPackError>
         MapSize::Large,
         MapSize::ExtraLarge,
     ];
-    for (size, two_levels) in sizes.into_iter().flat_map(|s| [(s, false), (s, true)]) {
+    let rules = [false, true].map(|on| Quirks::default().with(RMG_PARTITION_UNITS, on));
+    let maps = sizes.into_iter().flat_map(|s| [(s, false), (s, true)]);
+    for ((size, two_levels), quirks) in maps.flat_map(|map| rules.map(|quirks| (map, quirks))) {
         let refused = |error| RmgPackError::Preset {
             key: preset.key.clone(),
             error,
         };
-        (preset.objectives(size, two_levels).check()).map_err(refused)?;
+        let objectives = preset.objectives(quirks, size, two_levels);
+        (objectives.check(size.cells(two_levels))).map_err(refused)?;
     }
     Ok(preset)
 }

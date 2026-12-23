@@ -924,6 +924,30 @@ pub fn necromancy(
     ruleset: &Ruleset,
     towns: impl IntoIterator<Item = u16>,
 ) -> Option<Necromancy> {
+    let share = necromancy_sum(details, ruleset, towns).rate(FULL_BP.into());
+    let creature = raised_creature(details, ruleset)?;
+    (share.bp > 0).then_some(Necromancy { share, creature })
+}
+
+/// The hero's Necromancy share before its cap (HER-NEC-001): [`necromancy`]'s sum with the towns'
+/// part, above 10 000 basis points where its sources give more, 0 without one, whatever creature it
+/// would raise. The original's `hero_necromancy_power` (0x4E3CD0) with its argument 0, as the
+/// computer's artifact values alone read it (CPU-ART-005); a battle's end and the simulated
+/// combat pass 1, the cap.
+pub fn necromancy_share(
+    details: &HeroDetails,
+    ruleset: &Ruleset,
+    towns: impl IntoIterator<Item = u16>,
+) -> Rate {
+    necromancy_sum(details, ruleset, towns).rate(u32::MAX)
+}
+
+/// The sum of the hero's Necromancy sources and its owner's `towns`' ([`necromancy`]), uncapped.
+fn necromancy_sum(
+    details: &HeroDetails,
+    ruleset: &Ruleset,
+    towns: impl IntoIterator<Item = u16>,
+) -> RateSum {
     // rule: HER-NEC-001
     let single = single_precision(ruleset);
     let mut sum = RateSum::default();
@@ -941,9 +965,7 @@ pub fn necromancy(
             sum.add(bp.into(), Growth::NONE, single);
         }
     }
-    let share = sum.rate(FULL_BP.into());
-    let creature = raised_creature(details, ruleset)?;
-    (share.bp > 0).then_some(Necromancy { share, creature })
+    sum
 }
 
 /// Whether one of the hero's secondary skills gives it a Necromancy share at its level: the

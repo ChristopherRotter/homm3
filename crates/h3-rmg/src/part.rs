@@ -32,6 +32,7 @@ use h3_kernel::{CanonicalHash, StateHasher};
 
 use crate::RMG_RULESET_HASH_VERSION;
 use crate::guards::GUARD_CREATURES;
+use crate::look::LookTable;
 use crate::objects::MONSTERS;
 use crate::settings::{COLOURS, MapFormat, TOWN_TYPES};
 
@@ -838,6 +839,8 @@ pub struct RmgRuleset {
     obstacles: Vec<Obstacle>,
     generator: Option<GeneratorTables>,
     hash: u64,
+    /// No part of the hash ([`RmgRuleset::with_look`]).
+    look: Option<LookTable>,
 }
 
 impl RmgRuleset {
@@ -900,6 +903,7 @@ impl RmgRuleset {
             obstacles: tables.obstacles,
             generator: tables.generator,
             hash: 0,
+            look: None,
         };
         part.hash = hash_of(&part);
         part
@@ -915,6 +919,21 @@ impl RmgRuleset {
     /// (ADR-0029 point 7).
     pub const fn content_hash(&self) -> u64 {
         self.hash
+    }
+
+    /// The part with the table the look of finished maps is judged by. A map of the original's
+    /// generator does not depend on it, so the part's hash does not either: the table has its own
+    /// ([`LookTable::content_hash`]). It is of maps made by the part's own rules, as far as they move
+    /// the look: who loads the packs picks it so.
+    #[must_use]
+    pub fn with_look(self, look: LookTable) -> Self {
+        let look = Some(look);
+        Self { look, ..self }
+    }
+
+    /// The table the look is judged by, if one was given.
+    pub const fn look(&self) -> Option<&LookTable> {
+        self.look.as_ref()
     }
 
     /// `rmg.txt`'s templates in row order.

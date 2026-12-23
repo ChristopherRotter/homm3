@@ -8,7 +8,7 @@ use h3_rmg::{
 };
 
 use super::generate::{choices, original, settings};
-use super::objective::by_default;
+use super::objective::by_rules;
 
 /// A run's maps of step 2, or of a step 3 with islands, before the repair and after it.
 #[derive(Default)]
@@ -57,7 +57,7 @@ fn repaired(
     let packs = original(profile);
     let mut base = settings(&choices(size, 2, 0));
     (base.two_levels, base.water) = (two_levels, water);
-    let (mut objectives, _) = by_default(base);
+    let (mut objectives, _) = by_rules(&packs.0, base);
     objectives.tries = 1;
     change(&mut objectives);
     let s = Settings {
@@ -161,10 +161,10 @@ fn the_zones_of_an_objective_map_have_their_sizes() {
 fn the_sea_is_what_its_target_asks() {
     // The share of level 0 that is no zone's land, in ten-thousandths, before and after; every map with
     // normal water is meant to have the target asked for.
-    let sea = |water, targets, seed| {
+    let sea = |water, targets: [u16; 2], seed| {
         let kind = (MapSize::Medium, seed % 2 == 1, water);
         let run = repaired("base:faithful", kind, seed, |o| {
-            (o.sea_chance, o.sea) = (10_000, targets);
+            (o.sea_chance, o.sea_least, o.sea) = (10_000, targets[0], targets);
         });
         let (start, drawn) = (run.before.last().unwrap(), run.after.last().unwrap());
         let share = |cells| {
@@ -181,9 +181,10 @@ fn the_sea_is_what_its_target_asks() {
             usual.abs_diff(SEA_TARGETS[0].into()) < 300,
             "{seed} {usual}"
         );
+        // Where the zones are small, the sea their coasts keep off the next zone is more than that.
         let [_, usual] = sea(Water::Islands, SEA_TARGETS, seed);
         assert!(
-            usual.abs_diff(SEA_TARGETS[1].into()) < 300,
+            usual.abs_diff(SEA_TARGETS[1].into()) < 400,
             "{seed} {usual}"
         );
         let [_, wide] = sea(Water::Islands, [4_500, 6_000], seed);
