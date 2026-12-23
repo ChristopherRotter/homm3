@@ -467,7 +467,7 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   a new reader of the bars' heroes takes that copy, never `observation.heroes` for them.
 - **A play game past day 1 needs a town for every human** (E24 M7 T9): without one the box of the days
   left to capture a town opens at the turn's start, takes every later input and `quit`, and the game
-  holds the display and its build slot until it is killed; run a new script with `PLAY_LIMIT=600`.
+  holds the display and its build slot until it is killed; run a new script with `--seconds 600`.
 - **The engine's standing set is not the original's** (E24 M7 T8, R4-1): `h3_towns::Town::standing`
   drops a dwelling its base horde supersedes, the original keeps both standing; read the town's
   standing set through `town::played::standing` (play, the replay, `town-window`), and hire
@@ -524,6 +524,15 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   with into `out/win/<task>/` and pass those. A `.cmd`'s PowerShell `Media.SoundPlayer` plays PCM
   only, and the original's samples are IMA ADPCM (format 17): convert them for the kit
   (`ffmpeg -c:a pcm_s16le`).
+- **A hand-test kit's recipe** (E24 M7, `m7b` to `m7d`): in `clients/`, `cargo build --release --target
+  x86_64-pc-windows-gnu -p h3-map-client --bin h3-map-view -p h3-client --bin h3-client` (`mingw-w64`'s gcc and
+  g++; about 14 minutes on two CPUs), both `.exe`s stripped (`x86_64-w64-mingw32-strip`). The zip holds `<kit>/`
+  (`git archive` of the same commit's `clients/{assets,map,layouts,text,scenarios,situations}` and `packs/`, the
+  `.exe`s in `clients/bin/`, the parts' maps in `maps/`; nothing of the original's) and beside it `<kit>.cmd` and
+  `<kit>-notes.txt`, both with CRLF: a command and a few exact steps for **every** part, each with what to
+  expect and "ok / not ok" (`m7b`'s part 2 was started and nothing pressed: its notes did not guide). Before it goes
+  out each part is played by a window script on its own map (`h3play.py`), and the packed `.exe` plays each map
+  headless under Wine (`unset TMPDIR` first), its record the Linux build's.
 - **A new table in the common catalogue fails the client lane's test** (M4 T2a2):
   `h3-battle-client`'s `text::tests::the_committed_catalogue_parses` lists every original table
   `clients/text/keys.toml`'s keys name (a family's do not count), so a key from a new file
