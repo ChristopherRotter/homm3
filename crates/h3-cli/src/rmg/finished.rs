@@ -62,7 +62,12 @@ fn listed(refusals: &[Refusal]) -> String {
 fn tries_text(o: &Objectives, report: &FinishedReport) -> String {
     let mut out = String::new();
     if o.redraws > 0 {
-        let _ = writeln!(out, "redraws:    {}, the fairest map kept", o.redraws);
+        let made = report.redraws.len().saturating_sub(1);
+        let _ = writeln!(
+            out,
+            "redraws:    {} asked for, {made} made, the fairest map kept",
+            o.redraws
+        );
         for (number, map) in report.redraws.iter().enumerate() {
             let name = match number {
                 0 => "as first drawn".to_owned(),

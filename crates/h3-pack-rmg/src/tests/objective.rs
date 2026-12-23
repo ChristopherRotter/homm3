@@ -257,7 +257,7 @@ fn the_default_preset_is_the_labs() {
     // A whole run of it, all four attempts, leaves most of the cap to what else a run may do.
     let largest = MapSize::ExtraLarge;
     let work = (preset.objectives(largest, true)).run_work(largest.cells(true));
-    assert!(work < MAX_WORK / 4, "{work}");
+    assert!(work < MAX_WORK / 2, "{work}");
 }
 
 /// The second preset (decision 21) makes the same layouts and judges the maps alike: a variant of the
@@ -452,7 +452,7 @@ fn malformed_presets_are_refused() {
     );
     assert_eq!(
         with("[7000, 8000]", "[7000, 8000000000]"),
-        preset(SettingsError::Work(25_328_265_216))
+        preset(SettingsError::Work(25_701_513_216))
     );
     assert_eq!(
         with("attempts = 3", "attempts = 9"),
@@ -475,7 +475,7 @@ fn malformed_presets_are_refused() {
     );
     // One size's alone, the recounts with its redraws and all attempts.
     let run_of = |redraws: u64| {
-        let a_cell = 2 * 1_000 + 1_000 + redraws * 1_500 + 5_000 * 16;
+        let a_cell = 2 * 1_000 + 1_000 + (redraws + 2) * 1_500 + 5_000 * 16;
         SettingsError::Work(3 * (8_000 + 144 * 144 * 2 * a_cell))
     };
     assert_eq!(with("[0, 11]", "[0, 5000]"), preset(run_of(5)));
@@ -1353,8 +1353,16 @@ proptest! {
             let report = map.report.unwrap();
             prop_assert!(report.number < objectives.tries && report.lost < objectives.tries);
             // The layout's report is the kept map's: a redraw makes the connections anew.
-            prop_assert_eq!(finished.redraws.len(), 1 + usize::from(objectives.redraws));
-            prop_assert_eq!(trace.redraws.len(), usize::from(objectives.redraws));
+            // As many redraws as asked for, up to two more until a map of the layout passes.
+            let asked = usize::from(objectives.redraws);
+            let passed = finished.redraws.iter().position(|r| r.refusals.is_empty());
+            let redraws = match (asked, passed) {
+                (0, _) => 0,
+                (_, None) => asked + 2,
+                (_, Some(first)) => asked.max(first),
+            };
+            prop_assert_eq!(finished.redraws.len(), 1 + redraws);
+            prop_assert_eq!(trace.redraws.len(), redraws);
             let made = match finished.redraw {
                 0 => &trace.tries[usize::from(report.number)],
                 number => &trace.redraws[usize::from(number) - 1],

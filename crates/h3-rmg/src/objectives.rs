@@ -11,6 +11,7 @@ use alloc::vec::Vec;
 use crate::attempts::MAX_ATTEMPTS;
 use crate::balance::Fairness;
 use crate::objective::{LayoutMeasure, LayoutObjective, Measured, WORST, sea_target};
+use crate::redraws::RESCUES;
 use crate::settings::{MapSize, SettingsError, Water};
 
 /// The objective generator's version (ADR-0032 point 8): bumped whenever the same rmg part,
@@ -27,8 +28,8 @@ pub const MAX_WEIGHT: u16 = 1_000;
 
 /// The most work a whole run may ask for, in site pairs ([`Objectives::run_work`]): about 40 seconds
 /// (2026), so that settings from outside cannot ask for an endless run (ADR-0008). It is one cap for all
-/// that makes a run long, whatever multiplies what. The default preset asks for less than a quarter of it at
-/// the largest map, `sod:fair` for three quarters.
+/// that makes a run long, whatever multiplies what. The default preset asks for a third of it at the largest
+/// map, `sod:fair` for five sixths.
 pub const MAX_WORK: u64 = 4_000_000_000;
 
 /// The most tries an attempt may make.
@@ -108,7 +109,7 @@ pub struct Objectives {
     /// The attempts at a map its gates pass, whole runs (RMG-AIM-029): at most so many.
     pub attempts: u8,
     /// How often an attempt makes the map again on its layout, steps 4 to 15 (RMG-AIM-030): the fairest
-    /// is kept.
+    /// is kept. Above 0 a layout whose maps are all refused gets up to two more.
     pub redraws: u8,
     /// How often an attempt then draws some of its guards' counts again, each time from the fairest so
     /// far (RMG-AIM-031).
@@ -185,10 +186,19 @@ impl Objectives {
         self.fairness.check()
     }
 
+    /// The most redraws of a layout, those included that a layout gets whose maps are all refused
+    /// (RMG-AIM-030).
+    pub(crate) const fn most_redraws(&self) -> u8 {
+        match self.redraws {
+            0 => 0,
+            redraws => redraws.saturating_add(RESCUES),
+        }
+    }
+
     /// What a whole run costs at most on a map of `cells` cells, about, in site pairs: every attempt with
     /// its search, its tries' ported steps, what comes after them, its redraws and its recounts.
     pub fn run_work(&self, cells: u32) -> u64 {
-        let again = u64::from(self.redraws) * REDRAW + u64::from(self.recounts) * RECOUNT;
+        let again = u64::from(self.most_redraws()) * REDRAW + u64::from(self.recounts) * RECOUNT;
         let ported = u64::from(self.tries) * TRY + FINISH + again;
         let attempt = (self.work).saturating_add(u64::from(cells) * ported);
         attempt.saturating_mul(self.attempts.into())

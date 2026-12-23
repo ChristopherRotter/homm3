@@ -49,8 +49,9 @@ fn a_configuration_no_search_could_work_with_is_refused() {
     let cells = 5_184;
     assert_eq!(settings().size.cells(settings().two_levels), cells);
     assert_eq!(ok.check(cells), Ok(()));
-    // The cap's share of an attempt less 16 tries, the rest, 6 redraws and 10 recounts.
-    let most = MAX_WORK / u64::from(MAX_ATTEMPTS) - u64::from(cells) * (17_000 + 9_000 + 160);
+    // The cap's share of an attempt less 16 tries, the rest, 6 redraws with the two more
+    // of a layout whose maps are all refused, and 10 recounts.
+    let most = MAX_WORK / u64::from(MAX_ATTEMPTS) - u64::from(cells) * (17_000 + 12_000 + 160);
     let edge = Objectives {
         template: Some(u16::MAX),
         weights: [MAX_WEIGHT; AIMS],
@@ -262,7 +263,7 @@ fn whatever_makes_a_run_long_has_one_cap() {
         ..most
     };
     assert!(4 * 6 * original.run_work(largest) <= MAX_WORK / 2);
-    // So may two dozen redraws and a hundred recounts, once, and four times 12 of the one and 100 of the
+    // So may two dozen redraws and a hundred recounts, once, and four times 11 of the one and 100 of the
     // other.
     let again = |attempts, redraws| Objectives {
         attempts,
@@ -270,8 +271,8 @@ fn whatever_makes_a_run_long_has_one_cap() {
         recounts: 100,
         ..original
     };
-    assert_eq!(again(1, 24).run_work(largest), 1_642_291_200);
-    assert_eq!(again(4, 12).check(largest), Ok(()));
+    assert_eq!(again(1, 24).run_work(largest), 1_766_707_200);
+    assert_eq!(again(4, 11).check(largest), Ok(()));
     assert!(again(4, 14).check(largest).is_err());
     let endless = Objectives {
         work: u64::MAX,

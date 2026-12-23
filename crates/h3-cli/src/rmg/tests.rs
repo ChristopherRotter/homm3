@@ -717,7 +717,7 @@ fn the_redraws_and_recounts_say_what_they_won() {
         let end = text.find("balance:    ").unwrap();
         text[..end].to_owned()
     };
-    let redraws = "redraws:    3, the fairest map kept
+    let redraws = "redraws:    3 asked for, 3 made, the fairest map kept
   as first drawn 21.30 %
   redraw 1       9.05 %; look 1230, its limit 1000
   redraw 2       no start for a player
@@ -982,7 +982,7 @@ fn bad_objective_arguments_are_refused_with_a_message() {
         (
             "--recounts",
             "65535",
-            "the generation: settings: the attempts, tries, redraws, recounts and work come to 5460679040 \
+            "the generation: settings: the attempts, tries, redraws, recounts and work come to 5476231040 \
              site pairs: at most 4000000000",
         ),
         ("--look", "x", "--look: `x` is not a number in range"),
