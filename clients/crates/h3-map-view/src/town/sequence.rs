@@ -591,6 +591,15 @@ impl<'a> Screen<'a> {
         self.waiting = true;
     }
 
+    /// Whether the town shown is read alone: on another player's turn ([`Self::wait`]), or an
+    /// ally's with no hero of the screen player's in it ([`super::hover::Facts::afar`]: E24 M8,
+    /// MCL-Q195), whose services the engine refuses. The Skeleton Transformer's changing controls
+    /// are disabled then, and the host's dialogs' (the Shipyard's Build, the tavern's Recruit).
+    #[must_use]
+    pub const fn reads(&self) -> bool {
+        self.waiting || self.opening.town.facts.afar()
+    }
+
     /// How many changes' facts ([`Opening::after`]) the panel shows taken: 0 the opening's town,
     /// n the n-th's (a switch's new town from its load on).
     #[must_use]

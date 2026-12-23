@@ -2262,7 +2262,8 @@ impl<'f, 's> Hosted<'f, 's> {
 
     /// The Shipyard's boat dialog of the town shown laid out at the model's `at` (E24 M7 T6e1,
     /// design-m7 §7.65: [`shipyard`] with the town's faction, the viewer's treasury from the view
-    /// and the turn); one that does not lay out told (the window closed at once).
+    /// and whether the town is read alone, [`Screen::reads`]: Build disabled then); one that does
+    /// not lay out told (the window closed at once).
     fn shipyard_open(&mut self, at: u32) {
         let place = self.shown();
         let town = self.facts.list.get(place).map(|l| l.town);
@@ -2277,7 +2278,7 @@ impl<'f, 's> Hosted<'f, 's> {
                     .ok_or("the town is not in the view")?;
                 let (treasury, _) = kingdom_bar(&view, self.s.rules());
                 let price = h3_map_view::shipyard::town_price(self.s.rules());
-                let given = (&treasury, price, self.fixed.waiting);
+                let given = (&treasury, price, self.screen.reads());
                 shipyard(&mut self.kit, (faction, town), given, self.fixed.colour)
             });
         match laid {
@@ -2522,7 +2523,8 @@ impl<'f, 's> Hosted<'f, 's> {
 
     /// The town shown's tavern dialog laid out at the model's `at` and the host's `now` (E24 M7
     /// T6e2, design-m7 §7.71): M6's `tavern_play::Tavern` at the town's place (its visitor's
-    /// refusal, on another player's turn no rumour and Recruit disabled), its rumour asked of the
+    /// refusal, on another player's turn no rumour and Recruit disabled, in an ally's town no hero
+    /// visits Recruit disabled: `MCL-STUB-85`), its rumour asked of the
     /// session (it opens once the answer came, the screen's window meanwhile shown without it).
     fn tavern_open(&mut self, at: u32, now: u64) {
         let place = self.shown();
@@ -2530,6 +2532,8 @@ impl<'f, 's> Hosted<'f, 's> {
         let visitor = (self.s.view())
             .and_then(|view| Bars::of(&view, self.facts, place))
             .is_some_and(|bars| bars.heroes[1].is_some());
+        // stub: MCL-STUB-85 (the original's hires in an ally's town: MCL-Q180)
+        let ally = self.of_ally(place) && !visitor;
         let fixed = tavern_play::Fixed {
             layout: self.fixed.layout,
             town: &self.fixed.town.1,
@@ -2545,6 +2549,7 @@ impl<'f, 's> Hosted<'f, 's> {
             place: Place::Town {
                 visitor,
                 waiting: self.fixed.waiting,
+                ally,
             },
         };
         let mut tavern = Tavern::new(fixed);
@@ -2746,7 +2751,9 @@ impl<'f, 's> Hosted<'f, 's> {
     /// The hire of the original id `building` in the town shown, at the model's `at` and the host's
     /// `now` (E24 M7 T5d2): `TownCommand::Recruit` through the session (one the engine refuses:
     /// the other buildings of its creature line and step by the record's roles, `played::recruiting`,
-    /// since E24 M7 T8), M6's recruit dialog laid out from the view for the window the click opens;
+    /// since E24 M7 T8), M6's recruit dialog laid out from the view for the window the click opens
+    /// (an ally's town's read-only, no `Recruit` sent: `recruit_dialog_init_town` 0x5515C8 sets its
+    /// +0x4C for a town not the current player's);
     /// a refusal or a dialog that does not lay out told (the window closed at once), an open hire
     /// then closed.
     fn hire_open(&mut self, at: u32, building: u8, now: u64) {
@@ -2765,8 +2772,8 @@ impl<'f, 's> Hosted<'f, 's> {
             || vec![building],
             |f| played::recruiting(self.s.rules(), f, building),
         );
-        if self.fixed.waiting {
-            self.hire_waiting(at, (town, &buildings), now);
+        if self.fixed.waiting || self.of_ally(place) {
+            self.hire_read(at, (town, &buildings), now);
             return;
         }
         let mut taken = false;
@@ -2832,12 +2839,18 @@ impl<'f, 's> Hosted<'f, 's> {
         }
     }
 
+    /// Whether the town at `place` of the facts' list is another player's, an ally's.
+    fn of_ally(&self, place: usize) -> bool {
+        self.facts.towns.get(place).is_some_and(|town| town.ally)
+    }
+
     /// The hire of the first of the original ids `buildings` that sells (`played::recruiting`'s) in
-    /// `town` on another player's turn, at the model's `at` and the host's `now` (E24 M8 T5b2c3b,
-    /// design-m8 §8.27): no `Recruit` sent (a server refuses it off the player's turn), M6's
-    /// recruit dialog laid out read-only from the view's hire (`played::hire`); a hire that does
-    /// not read or lay out told (the window closed at once).
-    fn hire_waiting(&mut self, at: u32, (town, buildings): (u16, &[u8]), now: u64) {
+    /// `town` on another player's turn (E24 M8 T5b2c3b, design-m8 §8.27) or in an ally's town
+    /// (MCL-Q195, §8.57), at the model's `at` and the host's `now`: no `Recruit` sent (the engine
+    /// refuses it off the player's turn and in a town not its own), M6's recruit dialog laid out
+    /// read-only from the view's hire (`played::hire`); a hire that does not read or lay out told
+    /// (the window closed at once).
+    fn hire_read(&mut self, at: u32, (town, buildings): (u16, &[u8]), now: u64) {
         let hire = self
             .s
             .view()
@@ -2856,7 +2869,12 @@ impl<'f, 's> Hosted<'f, 's> {
         match opened {
             Ok(hire) => {
                 self.lines.push(format!(
-                    "at {at} ms: the recruit dialog opened on another's turn"
+                    "at {at} ms: the recruit dialog opened {}",
+                    if self.fixed.waiting {
+                        "on another's turn"
+                    } else {
+                        "in an ally's town"
+                    }
                 ));
                 self.pending_hire = Some(hire);
             }
@@ -3625,11 +3643,12 @@ impl<'f, 's> Hosted<'f, 's> {
     }
 
     /// Whether the viewer's towns are not those the screen opened with (E24 M8 T9, R4-2: one lost
-    /// to another player under a waiting screen): its places name others then.
+    /// to another player under a waiting screen): its places name others then. An ally's town it
+    /// opened with lost to another team too (MCL-Q195): the view tells nothing more of it.
     fn list_moved(&self) -> bool {
-        let own = &self.facts.list[..self.facts.listed];
+        let (own, outside) = self.facts.list.split_at(self.facts.listed);
         let same = |now: Vec<u16>| own.iter().map(|l| l.town).eq(now);
-        !self.s.towns().is_none_or(same)
+        !self.s.towns().is_none_or(same) || !outside.iter().all(|l| self.s.tells(l.town))
     }
 
     /// The facts of the town at `place` from the session's view as it is with the town screen's

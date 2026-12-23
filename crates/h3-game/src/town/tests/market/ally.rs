@@ -3,9 +3,9 @@
 //! entrance of blue's T1. The market's window opens there where the Artifact Merchants or the
 //! Freelancer's Guild stand, its hero the visitor, at red's count and treasury (TWN-MKT-002); a
 //! Marketplace alone, a town without red's visitor and an enemy's town refuse it; an ally's
-//! visitor at an own town is never the window's hero (decision 24). Red sees T1's buildings while
-//! its hero stays, told at the entering step, at every change and at the leaving
-//! (TWN-VEW-004).
+//! visitor at an own town is never the window's hero (decision 24). Red sees T1's buildings at any
+//! time (TWN-VEW-004; E24 M8, MCL-Q195), the Mana Vortex's flag among them while its hero stays,
+//! told at the entering step, at every change and at the leaving.
 
 use h3_contracts::TownId;
 
@@ -208,15 +208,22 @@ fn told_to_red(events: &[GameEvent]) -> Vec<Option<TownBuildingsView>> {
 
 // covers: TWN-VEW-004, GAM-TEM-001
 #[test]
-fn an_ally_s_visiting_player_sees_the_buildings_while_its_hero_stays() {
+fn an_ally_s_visiting_player_sees_the_vortex_s_flag_while_its_hero_stays() {
     let rules = rules();
     let mut game = allied(&rules, (&[], &[MERCHANTS_SLOT]), true, false);
-    // Beside the town: red sees it, not its buildings.
-    assert_eq!(seen_t1(&rules, &game).buildings, None);
-    // The entering step tells red the owner's buildings.
+    // The view from afar: the owner's without the flag (set in every town, TWN-GLD-009).
+    let afar = |buildings: Option<TownBuildingsView>| {
+        buildings.map(|view| TownBuildingsView {
+            vortex: false,
+            ..view
+        })
+    };
+    let buildings = blue_buildings(&rules, &game);
+    assert!(buildings.is_some_and(|view| view.vortex));
+    assert_eq!(seen_t1(&rules, &game).buildings, afar(buildings));
+    // The entering step tells red the owner's buildings whole.
     let entered = step(&rules, &mut game, T1_ENTRANCE);
     let buildings = blue_buildings(&rules, &game);
-    assert!(buildings.is_some());
     assert_eq!(told_to_red(&entered).last(), Some(&buildings));
     assert_eq!(seen_t1(&rules, &game).buildings, buildings);
     // Blue's build while red's hero stays: told to red as to blue.
@@ -225,15 +232,17 @@ fn an_ally_s_visiting_player_sees_the_buildings_while_its_hero_stays() {
     let buildings = blue_buildings(&rules, &game);
     assert_eq!(told_to_red(&built), [buildings]);
     assert_eq!(seen_t1(&rules, &game).buildings, buildings);
-    // The leaving step takes them away, told.
+    // The leaving step takes the flag away, told.
     end_turn(&rules, &mut game, BLUE);
+    let buildings = afar(blue_buildings(&rules, &game));
     let left = step(&rules, &mut game, BESIDE);
-    assert_eq!(told_to_red(&left), [None]);
-    assert_eq!(seen_t1(&rules, &game).buildings, None);
-    // Blue's next build is blue's alone.
+    assert_eq!(told_to_red(&left), [buildings]);
+    assert_eq!(seen_t1(&rules, &game).buildings, buildings);
+    // Blue's next build is told to red without it.
     end_turn(&rules, &mut game, RED);
     let later = run(&rules, &mut game, BLUE, build(T1, TOWN_HALL)).unwrap();
-    assert!(told_to_red(&later).iter().all(Option::is_none));
+    let buildings = afar(blue_buildings(&rules, &game));
+    assert_eq!(told_to_red(&later), [buildings]);
     // An enemy visiting sees none.
     let enemy = allied(&rules, (&[], &[MERCHANTS_SLOT]), false, true);
     assert_eq!(seen_t1(&rules, &enemy).buildings, None);
@@ -241,19 +250,21 @@ fn an_ally_s_visiting_player_sees_the_buildings_while_its_hero_stays() {
 
 // covers: TWN-VEW-004, GAM-TEM-001
 #[test]
-fn neither_the_owner_s_own_visitor_nor_a_neutral_town_shows_an_ally_the_buildings() {
+fn neither_the_owner_s_own_visitor_nor_a_neutral_town_gives_an_ally_a_visit() {
     let rules = rules();
-    // Blue's hero on its own T1's entrance, red's beside: red sees no buildings, before or after
-    // a command, and is told none.
+    // Blue's hero on its own T1's entrance, red's beside: red's view from afar, before and after a
+    // command, no visit told.
     let mut setup = setup(&rules, &[MERCHANTS_SLOT]);
     setup.players[1].team = 0;
     setup.heroes[0].pos = BESIDE;
     setup.heroes[1].pos = T1_ENTRANCE;
     let mut owned = game(&rules, &setup);
     assert_eq!(owned.adventure().town_visitor(T1), Some(BLUE_HERO));
-    assert_eq!(seen_t1(&rules, &owned).buildings, None);
+    let afar = seen_t1(&rules, &owned).buildings;
+    assert!(afar.is_some_and(|view| !view.vortex));
     let stepped = step(&rules, &mut owned, Pos::new(2, 1, 0));
     assert_eq!(told_to_red(&stepped), []);
+    assert_eq!(seen_t1(&rules, &owned).buildings, afar);
     // T1 neutral in a game with allies: nobody's visit.
     let mut setup = setup.clone();
     setup.map.objects[1].owner = None;

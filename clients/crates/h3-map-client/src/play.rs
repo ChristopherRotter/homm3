@@ -981,6 +981,12 @@ where
         Some(own.map(|t| t.town).collect())
     }
 
+    fn tells(&self, town: u16) -> bool {
+        (self.hot.seat(self.player))
+            .and_then(|seat| seat.view.as_ref())
+            .is_some_and(|v| (v.towns.iter()).any(|t| t.town == town && t.buildings.is_some()))
+    }
+
     fn trade(&self) -> Option<Traded> {
         let view = self.hot.seat(self.player)?.view.as_ref()?;
         let trade = view.trade?;

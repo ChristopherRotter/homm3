@@ -16,10 +16,11 @@ use super::command::access;
 use super::growth::inputs_of;
 use super::market::{MerchantsView, merchants};
 use super::upgrade::{UpgradeOffer, offered};
+use super::view::tells_buildings;
 use crate::{GameRuleset, GameState};
 
 /// What a town's screen shows beside its view (TWN-VEW-008; E09 T90a, design §168.1, §168.2):
-/// the facts its owner (or an ally's visiting player) sees there and no view holds.
+/// the facts its owner (or since E24 M8 a player of its team) sees there and no view holds.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TownScreenView {
     /// Whether the screen draws the ship (the original's building 20): a building of role
@@ -77,11 +78,13 @@ impl GrowthInputs {
 }
 
 /// The facts of `town`'s screen as `player` sees them now (TWN-VEW-008; E09 T90a, design §168.1,
-/// §168.2): `None` for a town the game does not have, and unless `player` owns the town or plays
-/// the ally's hero that is its visitor (the town screen's viewers, TWN-VEW-004's buildings rule:
-/// `command::access`). In its turn or not, as [`GameState::town_offer`]; a pure function of the
-/// state: nothing is drawn, kept or told. Every fact but the upgrades (E24 M7 R6) and the
-/// merchants (MCL-Q315) is the town's, the same for both viewers.
+/// §168.2): `None` for a town the game does not have, and unless `player` owns the town or is of
+/// its owner's team and sees the town (the town screen's viewers, TWN-VEW-004's buildings rule:
+/// `view::tells_buildings`; at an ally's visit alone before E24 M8, MCL-Q195: the original opens
+/// an ally's town from afar). In its turn or not, as [`GameState::town_offer`]; a pure function of
+/// the state: nothing is drawn, kept or told. Every fact but the upgrades (E24 M7 R6) and the
+/// merchants (MCL-Q315) is the town's, the same for every viewer; these two are the asking
+/// player's bars' and hero's, so an ally without its hero there has none.
 // rule: TWN-VEW-008, TWN-SHY-001, TWN-GRO-001, TWN-UPG-001, TWN-MKT-004
 #[must_use]
 pub fn town_screen(
@@ -91,7 +94,10 @@ pub fn town_screen(
     town: TownId,
 ) -> Option<TownScreenView> {
     let record = state.towns().get(town)?;
-    access(state, town, player).ok()?;
+    let opens = access(state, town, player).is_ok() || tells_buildings(state, player, town);
+    if !opens {
+        return None;
+    }
     let (part, core, adventure) = (rules.towns(), rules.core(), state.adventure());
     let engine = inputs_of(state, rules, town);
     let growth = Counts::from_fn(part.indexes(), |at| {
