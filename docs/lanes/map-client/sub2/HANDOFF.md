@@ -32,8 +32,8 @@ lane HANDOFF's (three sessions).
   `-220` (Q331), `-221` (Q330).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T9's, this branch's (`map-client/e24-m7-t9`, `cross-lane`: town, server), and
-  **#1807** (shared: `docs/06-security.md`'s lines for an ally's hero): watch both until they merge.
+- **Open pull requests:** #1818 (T9's item 13, this branch's; contains the hotfix #1817 for `master`'s
+  client tests): watch it until it merges. #1807 and #1811 (T9) merged 2026-12-23.
 - **T9's sequences** (all in `drawn`): `hold-list`, `-hall`, `-split`, `-smith`, `-transformer`,
   `-fort` (a held button on, off, on); `build-keys`, `transformer-right`, `rampart-luck`,
   `list-arrow-switch`, `tavern-hire-visit`; `ally-hero`, `ally-garrison`,
