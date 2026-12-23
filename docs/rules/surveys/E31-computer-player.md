@@ -2034,7 +2034,7 @@ without a word, and where nothing is shown three such stacks of level 3 (E31 T7c
 | 43 | A Fountain of Fortune's value once its team visited it | `ai_object_value` (§2.1; `objects::visits::fortune`; E31 T6e2) | hero's turn | never (ADV-BON-003: the visitor learns its hero's bonus) |
 | 44 | The Magic Springs' emptied entrances | `ai_object_value` (§2.1; `objects::visits`, `emptied_springs`; E31 T6e2) | hero's turn | never |
 | 45 | A placed artifact's identity (the original draws its picture; the observation names none) | `ai_object_value` class 5 (§2.1; `objects::fights::artifact`; E31 T6e2) | hero's turn | the object's type only (`docs/06-security.md`) |
-| 46 | Another computer's kind (the player record's +0x34, GAM-SET-005's draw): its heroes' movement bonus in every enemy reach and day of points | `computer_points` in the reach folds, the danger map and row 31's day of points (`h3_adventure`'s `state/computer.rs`; E31 T6e4b1) | start, middle, hero's turn | nothing (a seat's human flag only) |
+| 46 | Another computer's kind (the player record's +0x34, GAM-SET-005's draw): its heroes' movement bonus in every enemy reach and day of points | `computer_points` in the reach folds, the danger map and row 31's day of points (`h3_adventure`'s `state/computer.rs`; E31 T6e4b1) | start, middle, hero's turn | nothing (a seat's human flag only); the Thieves' Guild from level 3 (TWN-TAV-009, since T7f4), which the world does not take: 0 |
 
 ### 5.3 The asymmetries: where they went (T1b)
 

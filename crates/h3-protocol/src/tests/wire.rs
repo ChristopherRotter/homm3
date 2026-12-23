@@ -1403,6 +1403,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                             hero_type: 9,
                             skills: Some([3, 2, 1, 0]),
                         }),
+                        kind: None,
                         creature: None,
                     }],
                 }),

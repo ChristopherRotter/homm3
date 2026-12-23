@@ -1346,6 +1346,7 @@ fn the_fold_leaves_the_view_for_messages_and_what_no_event_carries() {
                             hero_type: 4,
                             skills: Some([1, 2, 3, 4]),
                         }),
+                        kind: Some(PlayerKind::Warrior),
                         creature: Some(3),
                     },
                 },
