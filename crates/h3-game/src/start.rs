@@ -1,7 +1,8 @@
 //! The build's per-player step (E10 T15a; increment 3's design note §41 to §44): the original's
 //! per-colour loop of `new_game_heroes` (0x4C018E to 0x4C042E; survey `E10-bonus.md` §1.2) for
 //! each player in the setup's order: since E31 T5h its kind (GAM-SET-005: a computer's drawn
-//! first, 0x4C0214; the map's where it sets one, E31 T7f6), its seat's starting row (GAM-RES-002), its starting bonus (GAM-BON-001 to
+//! first, 0x4C0214; the map's where it sets one, E31 T7f6), its seat's starting row (GAM-RES-002),
+//! its starting bonus (GAM-BON-001 to
 //! -004) and its handicap's cut (GAM-HCP-001). [`crate::GameState::new`] runs it from the setup
 //! stream after every other draw of the build but the Artifact Merchants' stock, so the
 //! merchants' picker sees the bonus's artifact given; a game without a bonus and without a
@@ -47,10 +48,10 @@ pub(crate) struct Built<'a> {
 /// Runs the step for every player of `setup` at the difficulty's row `row`, drawing from the
 /// setup stream `draws` (design note §41): for each player in the setup's order, since E31 T5h its
 /// kind (GAM-SET-005: a computer's drawn among [`COMPUTER_KINDS`], or [`PlayerStart::kind`] with
-/// the draw made all the same, a human's [`HUMAN_KIND`]; [`AdventureState::set_kind`]), its seat's row (the human row when it counts as human, the
-/// computer row otherwise; E10 decision 54), then its bonus when it chose one and the part has
-/// the start's parameters (none: no bonus, nothing drawn), then its handicap's cut of all seven
-/// amounts.
+/// the draw made all the same, a human's [`HUMAN_KIND`]; [`AdventureState::set_kind`]), its seat's
+/// row (the human row when it counts as human, the computer row otherwise; E10 decision 54), then
+/// its bonus when it chose one and the part has the start's parameters (none: no bonus, nothing
+/// drawn), then its handicap's cut of all seven amounts.
 // rule: GAM-SET-005, GAM-RES-002, GAM-BON-001, GAM-HCP-001
 pub(crate) fn run(
     rules: &GameRuleset,

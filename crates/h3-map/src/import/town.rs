@@ -111,8 +111,8 @@ const COLOURS: u8 = 8;
 /// E09 T87 to the empty set, decision 326: a colour with bits keeps them), its choice
 /// `Fixed` with exactly one, else `Random`; no pick; its main town the town whose entrance is the
 /// header's position (survey finding 3), generating a hero by the map's flag (an RoE map's
-/// always); its random-hero flag; its computer's kind ([`tactic`]). `towns` are the towns' footprints in `TownId` order, `objects`
-/// the towns themselves in the same order.
+/// always); its random-hero flag; its computer's kind ([`tactic`]). `towns` are the towns'
+/// footprints in `TownId` order, `objects` the towns themselves in the same order.
 ///
 /// # Errors
 ///
