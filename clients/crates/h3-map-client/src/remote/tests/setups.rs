@@ -99,6 +99,7 @@ pub(super) fn lobby(
             rules,
             name,
             player,
+            ..
         } => {
             let open = shared.setups.open();
             let reason = if held.is_some() || shared.seated.contains_key(&n) {

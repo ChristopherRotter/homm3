@@ -45,6 +45,7 @@ fn maps() -> Vec<MapOffer> {
         },
         computer: Computer::Fair,
         clock: offer_clock(&Clock::UNLIMITED),
+        saves: true,
     }]
 }
 
@@ -62,6 +63,7 @@ fn host_rules() -> Vec<HostRules> {
             turn_ms: Some(TURN_MS),
             ..offer_clock(&Clock::UNLIMITED)
         },
+        saves: true,
     }]
 }
 

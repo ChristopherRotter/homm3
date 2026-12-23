@@ -116,7 +116,7 @@ fn a_map_offer_names_the_maps_size_players_and_rules() {
         all_seeing,
         (rules, &setup, Vec::from([SeatKind::Any, SeatKind::Human])),
         at,
-        (Computer::AllSeeing, &clock),
+        (Computer::AllSeeing, &clock, true),
     );
     let m = manifest(rules, at);
     assert_eq!(
@@ -141,6 +141,7 @@ fn a_map_offer_names_the_maps_size_players_and_rules() {
                 battle_ms: Some(u32::MAX),
                 increment_ms: 10_000,
             },
+            saves: true,
         }
     );
     round_trips(&offer);
@@ -168,7 +169,7 @@ fn the_rules_for_hosts_maps_name_a_map_offers_rules_and_no_map() {
             increment_ms: 10_000,
         }),
     };
-    let listed = host_rules("custom", (rules, 3), (Computer::Fair, &clock));
+    let listed = host_rules("custom", (rules, 3), (Computer::Fair, &clock, false));
     let m = manifest(rules, golden_map());
     assert_eq!(
         listed,
@@ -186,6 +187,7 @@ fn the_rules_for_hosts_maps_name_a_map_offers_rules_and_no_map() {
                 battle_ms: Some(180_000),
                 increment_ms: 10_000,
             },
+            saves: false,
         }
     );
     round_trips(&listed);
@@ -267,7 +269,8 @@ fn a_game_records_header_round_trips_in_serdes_default_form() {
 }
 
 /// E16 M5 T8a (v45): a seat's `GameJoined` carries the game's manifest, as its record's header;
-/// its last number since T8b (v46), whether it may be watched since T24 (v68).
+/// its last number since T8b (v46), whether it may be watched since T24 (v68), the players' names
+/// and whether it may be saved since E24 M8 (v167).
 #[test]
 fn a_seats_joined_round_trips_in_serdes_default_form() {
     let manifest = manifest(&RULES, golden_map());
@@ -278,6 +281,8 @@ fn a_seats_joined_round_trips_in_serdes_default_form() {
         manifest: manifest.clone(),
         last: Some(5),
         spectators: true,
+        names: Vec::from(["Ann".into(), String::new()]),
+        saves: true,
     };
     round_trips(&joined);
     let text = serde_json::to_string(&joined).unwrap();
@@ -285,7 +290,7 @@ fn a_seats_joined_round_trips_in_serdes_default_form() {
     assert_eq!(
         text,
         format!(
-            r#"{{"GameJoined":{{"game":4,"player":1,"token":"t","manifest":{manifest},"last":5,"spectators":true}}}}"#
+            r#"{{"GameJoined":{{"game":4,"player":1,"token":"t","manifest":{manifest},"last":5,"spectators":true,"names":["Ann",""],"saves":true}}}}"#
         )
     );
 }

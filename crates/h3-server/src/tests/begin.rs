@@ -122,6 +122,7 @@ fn a_file_begins_only_as_the_map_its_summary_shows() {
             none,
         ],
         teams: [0, 1, 2, 3, 4, 5, 6, 7],
+        save: None,
     };
     assert_eq!(good.summary, summary);
     assert!(begun(&rules, &bytes, &good).is_ok());

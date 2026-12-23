@@ -213,7 +213,7 @@ impl MapOffer {
             (&config.id, name),
             (&rules, &setup, kinds(raw)),
             identity,
-            (computer, &clock),
+            (computer, &clock, config.saves),
         );
         Ok(Self {
             id: config.id.clone(),

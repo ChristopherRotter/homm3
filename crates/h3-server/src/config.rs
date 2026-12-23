@@ -524,6 +524,10 @@ pub struct MapOffer {
     /// amended).
     #[serde(default)]
     pub seeds: Option<(u64, u64)>,
+    /// Whether its games may be saved and loaded (E24 M8, design-m8 §8.63), each seat's automatic
+    /// save among them. `false`: a game nobody is in is over (a way back is an abuse in a duel).
+    #[serde(default = "yes")]
+    pub saves: bool,
     /// A test's clock in place of the configured one (E16 M5 T17): times of a test's length.
     #[cfg(test)]
     #[serde(skip)]
@@ -586,6 +590,9 @@ pub struct HostRules {
     /// The operator's seeds, as a `[[map]]`'s (E24 M8 T4b): its hosts' games alike on every run.
     #[serde(default)]
     pub seeds: Option<(u64, u64)>,
+    /// Whether its games may be saved and loaded, as a `[[map]]`'s (E24 M8).
+    #[serde(default = "yes")]
+    pub saves: bool,
     /// A test's clock, as a `[[map]]`'s.
     #[cfg(test)]
     #[serde(skip)]
@@ -612,6 +619,7 @@ impl HostRules {
             battle_ms: self.battle_ms,
             battle_increment_ms: self.battle_increment_ms,
             seeds: self.seeds,
+            saves: self.saves,
             #[cfg(test)]
             test_clock: self.test_clock,
         }
@@ -658,6 +666,11 @@ const fn level_up_ms() -> u32 {
 /// A `[[map]]`'s battle increment by default, where it limits its battles: ten seconds (SRV-Q32).
 const fn battle_increment_ms() -> u32 {
     10_000
+}
+
+/// A `[[map]]`'s and `[[host_rules]]`' `saves` by default: their games may be saved (E24 M8).
+const fn yes() -> bool {
+    true
 }
 
 /// One `[[ladder]]` (E16 M4 T1; ADR-0019 points 4–6; `E16-design.md` §11): a ranked game

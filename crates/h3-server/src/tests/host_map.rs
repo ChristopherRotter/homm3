@@ -44,6 +44,7 @@ pub(super) fn custom() -> config::HostRules {
         level_up_ms: 60_000,
         battle_ms: 0,
         battle_increment_ms: 10_000,
+        saves: true,
         seeds: None,
         test_clock: None,
     }

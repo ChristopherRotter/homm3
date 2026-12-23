@@ -868,6 +868,10 @@ pub enum GameReject {
     QuestionOpen {},
     /// The session's (E24 M8 T6c, v148): `GameAutoAnswer` without an open question.
     NoQuestion {},
+    /// The session's (E24 M8, v167): `FetchReplay` or `FetchMap` of a game that ended but whose
+    /// save the server keeps, from which it may go on: its replay, which holds every secret of the
+    /// game, is held back.
+    SaveKept {},
 }
 
 /// Auto Combat's question to a human's side (E24 M8 T6c, v148; design-m8 §8.39, E17 design

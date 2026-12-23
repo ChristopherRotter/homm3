@@ -148,6 +148,7 @@ pub(crate) fn read(raw: &RawMap) -> MapSummary {
         },
         seats: raw.players.each_ref().map(seat),
         teams: (raw.teams.as_ref()).map_or([0, 1, 2, 3, 4, 5, 6, 7], |t| t.of_player),
+        save: None,
     }
 }
 

@@ -62,6 +62,7 @@ pub(super) fn summary() -> MapSummary {
         loss: Some(2),
         seats,
         teams: [0, 1, 2, 3, 4, 5, 6, 7],
+        save: None,
     }
 }
 
@@ -147,6 +148,7 @@ pub(super) fn view() -> SetupView {
         },
         panel: 2,
         beginning: true,
+        load: false,
     }
 }
 
@@ -1409,6 +1411,7 @@ fn a_games_messages_are_answered_as_in_no_game() {
             rules: "custom".to_string(),
             name: "Again".to_string(),
             player: "Bob".to_string(),
+            load: true,
         },
     ] {
         assert_eq!(send(&mut s, BOB, message), [(BOB, no_game.clone())]);
@@ -1431,6 +1434,10 @@ fn a_games_messages_are_answered_as_in_no_game() {
         ClientMessage::FetchMap { seq: 3 },
         ClientMessage::GameAuto { seq: 3, cast: true },
         ClientMessage::GameAutoAnswer { seq: 3, ok: true },
+        ClientMessage::SaveGame {
+            seq: 3,
+            name: "Friday".to_string(),
+        },
     ] {
         assert_eq!(send(&mut s, BOB, message), [(BOB, game(3))]);
     }
@@ -1467,6 +1474,11 @@ fn a_games_messages_are_answered_as_in_no_game() {
         ClientMessage::Ping { nonce: 1 },
         ClientMessage::ListGames { seq: 5 },
         ClientMessage::SetupBegin { seq: 5, size: 9 },
+        ClientMessage::DropSave {
+            seq: 5,
+            save: "7-0".to_string(),
+            key: "00".to_string(),
+        },
     ] {
         assert_eq!(send(&mut s, BOB, message), []);
     }

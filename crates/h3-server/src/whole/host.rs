@@ -78,7 +78,11 @@ impl HostRules {
         let info = host_rules(
             &config.id,
             (&rules, config.difficulty),
-            (super::computer(config.computer), &offer.clock()),
+            (
+                super::computer(config.computer),
+                &offer.clock(),
+                config.saves,
+            ),
         );
         Ok(Self {
             config: config.clone(),

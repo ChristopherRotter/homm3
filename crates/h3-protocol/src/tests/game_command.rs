@@ -709,7 +709,8 @@ fn reject_back(reject: w::GameReject) -> Option<GameCommandError> {
         | R::Unverified {}
         | R::NoMapFile {}
         | R::QuestionOpen {}
-        | R::NoQuestion {} => return None,
+        | R::NoQuestion {}
+        | R::SaveKept {} => return None,
         R::UnknownPlayer { player } => E::UnknownPlayer(PlayerId::new(player)),
         R::NotYourTurn { player } => E::NotYourTurn(PlayerId::new(player)),
         R::DecisionOpen {} => E::DecisionOpen,
@@ -949,6 +950,8 @@ fn every_rejection_maps_back_and_round_trips() {
         // E24 M8 T6c (v148): Auto Combat's question.
         w::GameReject::QuestionOpen {},
         w::GameReject::NoQuestion {},
+        // E24 M8 (v167): a save of the game kept.
+        w::GameReject::SaveKept {},
     ];
     for code in own {
         round_trips(&code);

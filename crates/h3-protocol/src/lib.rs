@@ -19,7 +19,8 @@
 //!   of the cards it relays (M6 T3);
 //! - [`list`]: lists of servers signed by a list's key, their bounds and their reading (M6 T5);
 //! - [`upload`]: a host's map file in pieces, as base64 text (E24 M8 T2c2a);
-//! - [`setup`]: a game in setup, the network scenario screen the server judges (E24 M8 T7b1).
+//! - [`setup`]: a game in setup, the network scenario screen the server judges (E24 M8 T7b1),
+//!   since v167 of a saved game too (`wire::save`).
 //!
 //! Logic crate in the adapter layer (ADR-0018 point 1): pure, deterministic, `no_std` + `alloc`
 //! (ADR-0003, ADR-0005). The lint header below is required and checked by `cargo xtask check-arch`.
@@ -743,7 +744,18 @@ pub mod wire;
 /// shows them (`wire::game::AllyHero`), told to whoever may open it, at the ask alone, each with its
 /// army: a visitor with its stacks' numbers and the guild's offer of a book, an ally's garrison hero
 /// with what its hero screen shows (`wire::game::AllySeen`), for whom `GameQuery::Book` answers.
-pub const PROTOCOL_VERSION: u32 = 165;
+///
+/// v167 (E24 M8, the second look, the map client lane, `cross-lane` server; design-m8 §8.63): a
+/// network game saved and loaded, its save the server's, its key its player's
+/// ([`wire::save`]): `ClientMessage::SaveGame` and `DropSave`, `ServerMessage::GameSaved` (the
+/// seat's own save alone, its automatic one unasked) and `SaveDropped`; a game in setup's load mode:
+/// `OpenSetup`'s `load`, `wire::setup::SetupView::load`, a list's entry's saved game
+/// (`wire::setup::MapSummary::save`, `wire::save::SavedGame`), `SetupSelectSave`, `SetupClaim` and
+/// `SetupLoad`, `ServerMessage::SetupEntry`; `GameJoined`'s `names` and `saves`,
+/// `wire::game::HostRules::saves` and `MapOffer::saves`; the refusals `SavesOff`, `TooManySaves`,
+/// `SaveFailed`, `NoSuchSave`, `SaveUnreadable`, `MissingPlayers` and `GameStopped`, and
+/// `GameReject::SaveKept` (the replay of a game that may go on from a save).
+pub const PROTOCOL_VERSION: u32 = 167;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

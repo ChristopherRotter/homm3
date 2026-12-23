@@ -178,6 +178,9 @@
 //!   computer's to play as their players' commands, its question holding the battle until the
 //!   seat's answer; a human side's run-out is played without the question (MCL-Q111 (a')), an
 //!   open question answered as its Cancel (MCL-Q110 (a)).
+//! - **Saves** (E24 M8, v167; [`saving`]'s own text). A seat's `SaveGame` is its host's to make
+//!   (`h3-server`: a mark in the game's journal); the session says whether the seat may
+//!   ([`GameSession::may_save`]).
 //! - **Not here yet:** a battle's `ProposePause`, `AnswerPause` (no whole game is ranked),
 //!   ignored here; its `Query` too (a whole game's is `GameQuery::Battle`).
 //!
@@ -231,6 +234,7 @@ mod chat;
 mod clock;
 mod pictures;
 mod presence;
+mod saving;
 mod texts;
 
 use crate::RECORD_FORMAT_VERSION;
@@ -749,6 +753,11 @@ pub struct GameSession<'r> {
     /// By player index, its human side's Auto Combat in its open battle, as the host's computer
     /// decides it (E24 M8 T6c, [`auto`]): the retreat facts, `may_ask`, the open question.
     autos: Vec<Option<auto::Kept>>,
+    /// The players' names by index, as the host said ([`Self::named`]; E24 M8, v167): empty ones
+    /// unknown.
+    names: Vec<String>,
+    /// Whether the host keeps saves of the game ([`Self::named`]).
+    saves: bool,
 }
 
 /// The most system steps one [`GameSession::drive`] takes (E16 M5 T20, *provisional*): the rest
@@ -1181,6 +1190,8 @@ impl<'r> GameSession<'r> {
             map: None,
             grace: None,
             painter: None,
+            names: Vec::new(),
+            saves: false,
         })
     }
 
@@ -1292,6 +1303,12 @@ impl<'r> GameSession<'r> {
             ClientMessage::GameAuto { seq, cast } => self.auto(conn, seq, cast, out),
             ClientMessage::GameAutoAnswer { seq, ok } => self.auto_answer(conn, seq, ok, out),
             ClientMessage::TurnBegun { day } => self.turn_begun(conn, day, out),
+            // The save is the host's to make (E24 M8, v167), which takes the request before.
+            ClientMessage::SaveGame { seq, name } => {
+                if self.may_save(conn, (seq, &name), out).is_some() {
+                    out.push(refused(conn, Refusal::SaveFailed));
+                }
+            }
             ClientMessage::Leave {} => {
                 self.disconnected(conn);
                 out.push(goodbye(conn, GoodbyeReason::Left));
@@ -1308,7 +1325,10 @@ impl<'r> GameSession<'r> {
             | ClientMessage::SetupSet { .. }
             | ClientMessage::SetupOptions { .. }
             | ClientMessage::SetupPanel { .. }
-            | ClientMessage::SetupBegin { .. } => out.push(refused(conn, Refusal::NoSuchGame)),
+            | ClientMessage::SetupBegin { .. }
+            | ClientMessage::SetupSelectSave { .. }
+            | ClientMessage::SetupClaim { .. }
+            | ClientMessage::SetupLoad { .. } => out.push(refused(conn, Refusal::NoSuchGame)),
             ClientMessage::Command { seq, .. } => out.push(unseated(conn, seq)),
             ClientMessage::Hello { .. }
             | ClientMessage::Ping { .. }
@@ -1337,7 +1357,8 @@ impl<'r> GameSession<'r> {
             | ClientMessage::Query { .. }
             | ClientMessage::ProposePause { .. }
             | ClientMessage::AnswerPause { .. }
-            | ClientMessage::OpenSetup { .. } => {}
+            | ClientMessage::OpenSetup { .. }
+            | ClientMessage::DropSave { .. } => {}
         }
     }
 
@@ -1503,6 +1524,7 @@ impl<'r> GameSession<'r> {
             .all(|(seat, player)| seat.holder.is_some() || self.state.human(player) == Some(false));
         let manifest = self.manifest.clone();
         let spectators = self.may_be_watched();
+        let (names, saves) = (self.names.clone(), self.saves);
         out.push(reply(
             conn,
             &ServerMessage::GameJoined {
@@ -1512,6 +1534,8 @@ impl<'r> GameSession<'r> {
                 manifest,
                 last,
                 spectators,
+                names,
+                saves,
             },
         ));
         let (player, mut frames) = (PlayerId::new(player), Vec::new());
@@ -1655,7 +1679,8 @@ impl<'r> GameSession<'r> {
     /// `FetchReplay` (E16 M7 T2, as a battle's): the game's replay, for a seat once the game is
     /// over and its host published it ([`GameSession::publish_replay`]), answered `Replay` with
     /// the number of the seat's last message (the answer takes none, as `Record`); before the end
-    /// `NotOver`, a withheld one `Unverified`, each a rejection of its seat's.
+    /// `NotOver`, a withheld one `Unverified`, one held back for a save `SaveKept`, each a rejection
+    /// of its seat's.
     fn fetch_replay(&mut self, conn: ConnId, seq: u32, out: &mut Vec<Outbound>) {
         let Some(player) = self.seat_of(conn) else {
             return out.push(game_unseated(conn, seq));
@@ -1666,6 +1691,7 @@ impl<'r> GameSession<'r> {
                 return out.push(reply(conn, &ServerMessage::Replay { n, seq, replay }));
             }
             (true, Published::Withheld) => GameReject::Unverified {},
+            (true, Published::Held) => GameReject::SaveKept {},
             _ => GameReject::NotOver {},
         };
         let mut frames = Vec::new();
@@ -1689,6 +1715,7 @@ impl<'r> GameSession<'r> {
             }
             (true, Published::Replay(_), None) => GameReject::NoMapFile {},
             (true, Published::Withheld, _) => GameReject::Unverified {},
+            (true, Published::Held, _) => GameReject::SaveKept {},
             _ => GameReject::NotOver {},
         };
         let mut frames = Vec::new();
@@ -2308,6 +2335,13 @@ impl<'r> GameSession<'r> {
     /// withheld, and a `FetchReplay` after the end is rejected `Unverified`.
     pub fn withhold_replay(&mut self) {
         self.replay = Published::Withheld;
+    }
+
+    /// The game verified, but its host keeps a save of it, from which it may go on (E24 M8, v167):
+    /// its replay, which holds every secret of the game, is held back, and a `FetchReplay` after the
+    /// end is rejected `SaveKept`.
+    pub fn hold_replay(&mut self) {
+        self.replay = Published::Held;
     }
 
     /// Whether the game is void (E16 M5 T20, SRV-Q35): the system's commands in one battle reached

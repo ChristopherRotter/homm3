@@ -51,6 +51,8 @@ pub struct MapOffer {
     pub computer: Computer,
     /// How its games are timed (E16 M5 T17, v60).
     pub clock: OfferClock,
+    /// Whether its games may be saved (E24 M8, v167).
+    pub saves: bool,
 }
 
 /// Who a map lets play a colour (E24 M8 T10, v163; the original's `scenario_players_init`
@@ -92,6 +94,8 @@ pub struct HostRules {
     pub computer: Computer,
     /// How its games are timed.
     pub clock: OfferClock,
+    /// Whether its games may be saved, and loaded (E24 M8, v167).
+    pub saves: bool,
 }
 
 /// The server's computer that plays a whole game's unowned battle sides (E16 M5 T10): a

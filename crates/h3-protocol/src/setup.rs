@@ -168,6 +168,7 @@ fn summary_fits(summary: &MapSummary) -> bool {
         && summary.loss.is_none_or(|code| code <= LOSS_CODES)
         && summary.seats.iter().all(seat)
         && summary.teams.iter().all(|&team| usize::from(team) < SLOTS)
+        && summary.save.is_none()
 }
 
 /// Whether `heroes` keeps every field within its bound ([`SetupHeroes`]'s).
@@ -276,6 +277,10 @@ impl Setup {
                 duration,
             } => self.options(conn, difficulty, duration),
             ClientMessage::SetupPanel { panel } => self.show_panel(conn, panel),
+            // A setup of a new game loads nothing (v167).
+            ClientMessage::SetupSelectSave { .. }
+            | ClientMessage::SetupClaim { .. }
+            | ClientMessage::SetupLoad { .. } => Err(Refusal::BadChoice),
             message => return self.other(conn, message, out),
         };
         match done {
@@ -308,7 +313,8 @@ impl Setup {
             | ClientMessage::Resign { seq }
             | ClientMessage::FetchMap { seq }
             | ClientMessage::GameAuto { seq, .. }
-            | ClientMessage::GameAutoAnswer { seq, .. } => out.push(game_unseated(conn, seq)),
+            | ClientMessage::GameAutoAnswer { seq, .. }
+            | ClientMessage::SaveGame { seq, .. } => out.push(game_unseated(conn, seq)),
             // A running game's turn's word (T10): a setup has no turn, nor the word a number.
             ClientMessage::TurnBegun { .. } => out.push(game_unseated(conn, 0)),
             ClientMessage::Command { seq, .. }
@@ -341,6 +347,9 @@ impl Setup {
             | ClientMessage::SetupSet { .. }
             | ClientMessage::SetupOptions { .. }
             | ClientMessage::SetupPanel { .. }
+            | ClientMessage::SetupSelectSave { .. }
+            | ClientMessage::SetupClaim { .. }
+            | ClientMessage::SetupLoad { .. }
             | ClientMessage::ListReplays { .. }
             | ClientMessage::FetchArchived { .. }
             | ClientMessage::FetchArchivedMap { .. }
@@ -353,7 +362,8 @@ impl Setup {
             | ClientMessage::Standing { .. }
             | ClientMessage::Describe { .. }
             | ClientMessage::ListPeers { .. }
-            | ClientMessage::Lists { .. } => {}
+            | ClientMessage::Lists { .. }
+            | ClientMessage::DropSave { .. } => {}
         }
     }
 
@@ -543,6 +553,7 @@ impl Setup {
             look: self.look,
             panel: self.panel,
             beginning: self.beginning,
+            load: false,
         }
     }
 

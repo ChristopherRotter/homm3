@@ -928,9 +928,13 @@ impl Link {
                 rules,
                 name,
                 player,
+                load,
             } => {
                 if self.bound.is_some() {
                     return Routed::Reply(refused(Refusal::AlreadyJoined));
+                }
+                if load {
+                    return Routed::Reply(refused(Refusal::SavesOff));
                 }
                 if !setup::is_name(&name) || !setup::is_player_name(&player) {
                     return Routed::Reply(refused(Refusal::BadName));
@@ -966,6 +970,12 @@ impl Link {
                             .await
                     }
                 }
+            }
+            // A save dropped, by any connection (E24 M8, v167): answered alike, there or not.
+            ClientMessage::DropSave { seq, .. } => {
+                Routed::Reply(text(codec::encode_text(&ServerMessage::SaveDropped {
+                    seq,
+                })))
             }
             // With an upload open, the connection's task takes its pieces before the lobby: here
             // there is none (E24 M8 T2c2a).
@@ -1401,7 +1411,8 @@ fn unbound(message: &ClientMessage) -> Frame {
         | ClientMessage::Resign { seq }
         | ClientMessage::FetchMap { seq }
         | ClientMessage::GameAuto { seq, .. }
-        | ClientMessage::GameAutoAnswer { seq, .. } => {
+        | ClientMessage::GameAutoAnswer { seq, .. }
+        | ClientMessage::SaveGame { seq, .. } => {
             return text(codec::encode_text(&ServerMessage::GameRejected {
                 n: 0,
                 seq: *seq,
@@ -1420,7 +1431,10 @@ fn unbound(message: &ClientMessage) -> Frame {
         | ClientMessage::SetupSet { .. }
         | ClientMessage::SetupOptions { .. }
         | ClientMessage::SetupPanel { .. }
-        | ClientMessage::SetupBegin { .. } => return refused(Refusal::NoSuchGame),
+        | ClientMessage::SetupBegin { .. }
+        | ClientMessage::SetupSelectSave { .. }
+        | ClientMessage::SetupClaim { .. }
+        | ClientMessage::SetupLoad { .. } => return refused(Refusal::NoSuchGame),
         // A chat line (E24 M8 T5b2c4a) and a turn's word (T10) have no number: as a game answers a
         // connection without a seat.
         ClientMessage::Say { .. } | ClientMessage::TurnBegun { .. } => {
@@ -1452,6 +1466,7 @@ fn unbound(message: &ClientMessage) -> Frame {
         | ClientMessage::Dequeue { seq }
         | ClientMessage::AcceptMatch { seq }
         | ClientMessage::DeclineMatch { seq }
+        | ClientMessage::DropSave { seq, .. }
         | ClientMessage::Leaderboard { seq, .. }
         | ClientMessage::Standing { seq, .. }
         | ClientMessage::ProposePause { seq, .. }

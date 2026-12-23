@@ -59,7 +59,7 @@ pub fn map_offer(
     (id, name): (&str, String),
     (rules, setup, kinds): (&GameRuleset, &GameSetup, Vec<SeatKind>),
     map: MapIdentity,
-    (computer, clock): (Computer, &Clock),
+    (computer, clock, saves): (Computer, &Clock, bool),
 ) -> MapOffer {
     let (packs, profile, options, ruleset_hash) = identity(rules);
     MapOffer {
@@ -77,6 +77,7 @@ pub fn map_offer(
         map,
         computer,
         clock: offer_clock(clock),
+        saves,
     }
 }
 
@@ -86,7 +87,7 @@ pub fn map_offer(
 pub fn host_rules(
     id: &str,
     (rules, difficulty): (&GameRuleset, u8),
-    (computer, clock): (Computer, &Clock),
+    (computer, clock, saves): (Computer, &Clock, bool),
 ) -> HostRules {
     let (packs, profile, options, ruleset_hash) = identity(rules);
     HostRules {
@@ -98,6 +99,7 @@ pub fn host_rules(
         ruleset_hash,
         computer,
         clock: offer_clock(clock),
+        saves,
     }
 }
 

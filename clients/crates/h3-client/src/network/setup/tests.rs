@@ -172,6 +172,7 @@ fn view(you: u8) -> SetupView {
         },
         panel: 1,
         beginning: false,
+        load: false,
     }
 }
 

@@ -583,6 +583,7 @@ fn games(shared: &Shared, seq: u32) -> ServerMessage {
         map,
         computer: Computer::Fair,
         clock,
+        saves: true,
     };
     let rules = HostRules {
         id: RULES.to_owned(),
@@ -593,6 +594,7 @@ fn games(shared: &Shared, seq: u32) -> ServerMessage {
         ruleset_hash: WireU64(0),
         computer: Computer::Fair,
         clock,
+        saves: true,
     };
     let map_games = (shared.games.keys())
         .map(|&game| MapGameInfo {

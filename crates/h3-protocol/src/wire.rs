@@ -11,9 +11,11 @@
 //! hexes are the engine's indices (hex `x + y × width`, the width in [`Field`]).
 //!
 //! Provisional (E16 M1 review): the message schema inside ADR-0018. The whole game's types are in
-//! [`game`] (E16 M5), a game in setup's in [`setup`] (E24 M8 T7b1).
+//! [`game`] (E16 M5), a game in setup's in [`setup`] (E24 M8 T7b1), a network game's save's in
+//! [`save`] (E24 M8, v167).
 
 pub mod game;
+pub mod save;
 pub mod setup;
 
 use alloc::boxed::Box;
@@ -1822,6 +1824,8 @@ pub enum ClientMessage {
     /// [`setup::NAME_CHARS`] characters or a `player` that is not 1 to [`setup::PLAYER_CHARS`],
     /// neither with a control character), `AlreadyJoined` for a
     /// connection in a game or a setup already. Never ranked, no spectators, never journaled.
+    /// With `load` (v167; the original's load mode, [`save`]) its host's list holds saved games and
+    /// its Begin is `SetupLoad`; refused `SavesOff` under rules without saves too.
     OpenSetup {
         /// The client's sequence number.
         seq: u32,
@@ -1831,6 +1835,8 @@ pub enum ClientMessage {
         name: String,
         /// The host's slot's name.
         player: String,
+        /// Whether it loads a saved game (v167).
+        load: bool,
     },
     /// Join the game in setup `game` (E24 M8 T7b1, v150) in its first free slot, named `player`:
     /// the state (`Joined`) told to every slot, then the host's list to the joiner (`SetupList`)
@@ -1944,6 +1950,70 @@ pub enum ClientMessage {
         seq: u32,
         /// The file's size in bytes.
         size: u32,
+    },
+    /// Save the running whole game under `name` (E24 M8, v167; [`save`], design-m8 §8.63), by a
+    /// seat, in its turn or while it waits: a mark of the server's in the game's journal as it
+    /// stands. Answered `GameSaved` with `seq` to that seat alone; nobody else is told and the game
+    /// goes on. The same name saved again by the same seat of a game replaces its save. `Refused`:
+    /// `SavesOff`, `BadName` ([`save::is_save_name`]), `TooManySaves`, `SaveFailed` (what was saved
+    /// under the name stays). `GameRejected` as a command's: `NotSeated`, `NotStarted`,
+    /// `GameOver`.
+    SaveGame {
+        /// The client's sequence number.
+        seq: u32,
+        /// The save's name.
+        name: String,
+    },
+    /// Drop the save `save` with its key (E24 M8, v167): its player deleted or overwrote the file,
+    /// from any connection, in a game or not. Answered `SaveDropped` whether the server had it,
+    /// with that key, or not.
+    DropSave {
+        /// The client's sequence number.
+        seq: u32,
+        /// The save's id (`GameSaved`).
+        save: String,
+        /// Its key.
+        key: String,
+    },
+    /// The host's selection in a game in setup's load mode (E24 M8, v167): the list's entry
+    /// `entry`, the saved game `save` with its key. The server puts its own summary in the entry's
+    /// place (`SetupEntry`, to every slot, the host's too), tells the map's main and customised
+    /// heroes (`SetupHeroes`, to every slot), takes the difficulty, the duration and the records
+    /// of the save and gives the slots their colours; then the state (`Changed`) to all. An empty
+    /// selection is `SetupSelect`'s of no entry. `Refused`: `NotSetupHost`, `BadChoice` (no such
+    /// entry, a setup that loads nothing), `NoSuchSave` (no such save or another key, alike),
+    /// `SaveUnreadable`.
+    SetupSelectSave {
+        /// The list's entry.
+        entry: u32,
+        /// The save's id.
+        save: String,
+        /// Its key.
+        key: String,
+    },
+    /// A slot proves which seat it held in the game of the selected save (E24 M8, v167): the token
+    /// of that game its client kept (`SavedGame::game` names the game). To know a save's players
+    /// again, should its colours be theirs (MCL-Q198); a claim that proves nothing changes nothing
+    /// and says nothing. The state (`Changed`), to the sender alone where nothing changed.
+    /// `Refused`: `BadChoice` in a setup that loads nothing or has no selection.
+    SetupClaim {
+        /// The seat's token.
+        token: String,
+    },
+    /// The host loads the selected save (E24 M8, v167; the original's Load,
+    /// `scenario_begin_tail` 0x58BFC0): every slot that holds a colour is seated in one step in a
+    /// new game that goes on from the save, under the setup's id; one without a colour leaves
+    /// (`Goodbye { NoColour }`). A player of the save whose colour no slot holds is the computer's
+    /// from then on, a computer's colour a slot holds is that player's. First the state
+    /// (`Beginning`) to all, then as at a begun game `GameJoined` and `GameSnapshot`. `Refused`:
+    /// `NotSetupHost`, `SetupBeginning`, `BadChoice` (a setup that loads nothing), `NoSelection`,
+    /// `TooFewPlayers`; `MissingPlayers` when a player of the save has no slot and is not named in
+    /// `without`, so that nobody's colour is given away unseen; nothing changed then. Once it
+    /// began, the setup going on (the state, `Changed`, to all): `SaveUnreadable`,
+    /// `TooFewPlayers`, `Draining`.
+    SetupLoad {
+        /// The colours of the save's players the computer may take, though no slot holds them.
+        without: Vec<u8>,
     },
 }
 
@@ -2070,6 +2140,30 @@ pub enum Refusal {
     /// `Say` past the lines the server passes on from one connection (`[limits]
     /// lines_per_second`; v152): this one went nowhere.
     TooManyLines,
+    /// The game's rules keep no saves (E24 M8, v167; the operator's `saves = false`).
+    SavesOff,
+    /// `SaveGame` past the saves the server keeps, of the seat, of the game's creator's address or
+    /// in all, or past the bytes of the games it keeps for them (E24 M8, v167; `[limits]
+    /// saves_per_seat`, `saves_per_address`, `saves`, `saves_bytes`).
+    TooManySaves,
+    /// The server could not write the save (E24 M8, v167; its disk): nothing was saved.
+    SaveFailed,
+    /// The server has no save of that id with that key (E24 M8, v167), whichever is wrong.
+    NoSuchSave,
+    /// The save's game does not go on on this server (E24 M8, v167): another version of it played
+    /// it, or it lacks its rules or its map now. The save stays as it is.
+    SaveUnreadable,
+    /// `SetupLoad` while no slot holds the colours of these players of the save and the request
+    /// does not say that the computer may take them (E24 M8, v167; MCL-Q199): their names are the
+    /// selected entry's (`SavedSeat::name`).
+    MissingPlayers {
+        /// By colour, red first, whether its player is missing.
+        colours: [bool; setup::SLOTS],
+    },
+    /// The whole game stopped because nobody was left in it (E24 M8, v167; `[limits]
+    /// whole_empty_ms`): it goes on only by being loaded, from its seats' automatic saves. Told
+    /// only to a seat's own token; to another `NoSuchGame`.
+    GameStopped,
 }
 
 /// Why the server closes the connection.
@@ -2645,6 +2739,12 @@ pub enum ServerMessage {
         /// (the creator's, the host's until the start, then the one it started with) on a server
         /// that takes spectators, as the lobby lists it; taking the seat agrees to it.
         spectators: bool,
+        /// The players' names, by index (E24 M8, v167): as the game's setup had them, so that a
+        /// player who comes back reads them again; empty for a computer's colour and where the
+        /// server knows none (a game created otherwise).
+        names: Vec<String>,
+        /// Whether the game may be saved (E24 M8, v167; `SaveGame`): its rules' `saves`.
+        saves: bool,
     },
     /// The host changed the whole game's spectator setting before the start (E16 M5 T24, v68,
     /// SRV-Q38): told to every other player, numbered in its sequence, so that a seat which does
@@ -2797,6 +2897,35 @@ pub enum ServerMessage {
         first: bool,
         /// The heroes.
         heroes: Box<setup::SetupHeroes>,
+    },
+    /// The server's own summary in the place of the list's entry `entry` (E24 M8, v167; the load
+    /// mode's `SetupSelectSave`): to every slot, the host's too, before the state that selects it.
+    SetupEntry {
+        /// The entry.
+        entry: u32,
+        /// Its summary, with its save.
+        summary: Box<setup::MapSummary>,
+    },
+    /// The game was saved (E24 M8, v167; [`save`]): to the seat whose save it is alone, unnumbered
+    /// and unrecorded, as `Said`. What the seat's client writes into its file.
+    GameSaved {
+        /// The request's sequence number; none for the seat's automatic save, told at the game's
+        /// start and at the end of each of its turns, whose file is `AUTOSAVE.GM<n>`
+        /// ([`save::SavedGame::began`]).
+        seq: Option<u32>,
+        /// The save's id: at most [`save::SAVE_ID_CHARS`] characters, letters, digits and dashes.
+        /// A seat's automatic save keeps its id for the game's life.
+        save: String,
+        /// Its key: whoever has it may load the save, or drop it. The automatic save's is the
+        /// seat's token.
+        key: String,
+        /// What a list shows of it: the map's summary, its `save` told.
+        summary: Box<setup::MapSummary>,
+    },
+    /// `DropSave`'s answer (E24 M8, v167), whether there was such a save or not.
+    SaveDropped {
+        /// The request's sequence number.
+        seq: u32,
     },
 }
 

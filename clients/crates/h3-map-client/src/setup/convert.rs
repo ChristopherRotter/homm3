@@ -55,6 +55,7 @@ pub fn summary(entry: &Entry) -> MapSummary {
             }),
         }),
         teams: entry.teams,
+        save: None,
     }
 }
 
