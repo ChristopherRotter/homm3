@@ -24,7 +24,7 @@ use h3_protocol::session::game::{
 };
 use h3_protocol::session::{ConnId, Outbound};
 use h3_protocol::wire::game::{
-    Answer, ChestChoice, Computer, GameEvent, GameQuestion, MapIdentity,
+    Answer, ChestChoice, Computer, GameEvent, GameQuestion, MapIdentity, SeatKind,
 };
 use h3_protocol::wire::{GameOption, PackRef, Phase, Refusal, WireU64};
 use tungstenite::Message;
@@ -574,6 +574,7 @@ fn games(shared: &Shared, seq: u32) -> ServerMessage {
         size: 36,
         levels: 1,
         players: vec![0, 1],
+        kinds: vec![SeatKind::Any; 2],
         difficulty: 1,
         packs: packs.clone(),
         profile: "base:faithful".to_owned(),
@@ -897,10 +898,13 @@ fn a_seat_s_calls_go_over_the_wire_its_query_answered_its_rejection_told() {
         online.query(PlayerId::new(1), GameQuery::Moves { hero }),
         None
     );
-    let battle = Query::CreatureCastTargets {};
-    assert_eq!(online.host().targets(PlayerId::new(1), battle), None);
-    // No battle of Red's: no targets, or the query's rejection told as a command's.
-    let _ = online.host().targets(PlayerId::new(0), battle);
+    // No battle of Red's: no targets.
+    let targets = online.query(PlayerId::new(0), GameQuery::BattleTargets);
+    let none = GameAnswer::BattleTargets {
+        spells: Vec::new(),
+        creature: Vec::new(),
+    };
+    assert_eq!(targets, Some(none));
     // Its End Turn: accepted once its events came; Blue's turn then.
     let ended = online
         .play(PlayerId::new(0), GameCommand::EndTurn {})
@@ -1269,6 +1273,19 @@ fn hosted_pair(name: &str, turn_ms: Option<u64>) -> (Online, Remote, Arc<Mutex<S
         ..Clock::UNLIMITED
     };
     paired(name, (clock, false, false), &Ask::Offer(OFFER.to_owned()))
+}
+
+/// [`timed_pair`]'s of a minute's turns whose time waits for its player's word, 15 s at most (E24
+/// M8 T10), with its host.
+pub(crate) fn waiting_pair(name: &str) -> (Online, Remote, Loopback) {
+    let clock = Clock {
+        turn_ms: Some(60_000),
+        begin_ms: Some(Clock::BEGIN_MS),
+        ..Clock::UNLIMITED
+    };
+    let ask = Ask::Offer(OFFER.to_owned());
+    let (online, blue, shared) = paired(name, (clock, false, false), &ask);
+    (online, blue, Loopback(shared))
 }
 
 /// [`timed_pair`]'s of a game of the map file `map` Red uploads (E24 M8 T6a: Red's battle

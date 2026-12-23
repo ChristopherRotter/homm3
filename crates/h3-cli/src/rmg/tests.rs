@@ -1,5 +1,6 @@
 use std::path::{Path, PathBuf};
 
+use h3_content::{Quirks, RMG_PARTITION_UNITS};
 use h3_game::DEFAULT_DIFFICULTY;
 use h3_rmg::{
     BalanceObjective, GenerateError, LayoutObjective, LookPlace, LookScore, LookStatistic,
@@ -392,7 +393,7 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
     for name in ["template", "generator", "profile", "settings", "seed"] {
         assert_eq!(line(&map, name), line(&original, name));
     }
-    assert_eq!(line(&map, "objective"), "3");
+    assert_eq!(line(&map, "objective"), "5");
     // The preset's values, whatever they are tuned to.
     let packs =
         [("base", ""), ("ab", ""), ("sod", h3_pack_rmg::SOD_PRESETS)].map(|(id, presets)| {
@@ -404,15 +405,25 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
         .map(|(core, presets)| (core.as_str(), *presets));
     let known = h3_pack_rmg::presets(&packs).unwrap();
     let preset = known.iter().find(|p| p.key == h3_pack_rmg::DEFAULT_PRESET);
-    let objectives = preset.unwrap().objectives(MapSize::Small, false);
+    // By the rules of the profile, `base:faithful`: a sea in four small maps of ten.
+    let faithful = Quirks::default().with(RMG_PARTITION_UNITS, true);
+    let objectives = preset.unwrap().objectives(faithful, MapSize::Small, false);
     assert_eq!(map.settings.generator, Generator::Objective(objectives));
     let text = objective::options_line(&objectives);
     assert_eq!(format!("objectives: {}\n", line(&map, "objectives")), text);
     assert!(
-        text.contains(" --sea 3600:300-1500,5000 --gate-room 60 --work "),
+        text.contains(" --sea 3600:300-1500,2900-4100 --gate-room 60 --work "),
         "{text}"
     );
     assert_eq!(again(&map, &dir), map);
+    // By the other's a sea on every map, and the options printed are these.
+    let args = ["--preset", "sod:default", "--profile", "base:strict-fixed"];
+    let fixed = generated(&s1_2p_with(&dir, &args)).unwrap();
+    let text = line(&fixed, "objectives");
+    assert!(
+        text.contains(" --sea 2100-4100,5500-7400 --gate-room 60 --work "),
+        "{text}"
+    );
     // The report: every objective on a line, one level's `levels` without a score.
     let report = map.report.as_ref().unwrap();
     assert!(line(&map, "layout").starts_with(&format!(
@@ -668,7 +679,7 @@ fn a_finished_map_is_reported_for_a_player() {
         ..FinishedReport::default()
     };
     let preset = h3_pack_rmg::presets(&h3_pack_rmg::ORIGINAL_PRESETS).unwrap();
-    let mut o = preset[0].objectives(MapSize::Small, false);
+    let mut o = preset[0].objectives(Quirks::default(), MapSize::Small, false);
     o.fairness = fairness;
     // What was tried on a layout has a test of its own.
     (o.redraws, o.recounts) = (0, 0);
@@ -693,6 +704,12 @@ balance:    12.34 % (0 % is fair)
   pink, side 2      0.00 %    0.00 %   33.33 %      75.50 %  after 0.0 days
 "
     );
+    // A run that ended before its last attempt.
+    o.attempts = 6;
+    let early = "attempts:   4 of 6, none passed, as many starts shut in twice running: the least bad, \
+                 attempt 2, is kept\n";
+    assert!(finished::report_text(&o, &report, None).starts_with(early));
+    o.attempts = 4;
     // A map every gate passed after one was thrown away.
     let passed = FinishedReport {
         attempt: 1,
@@ -740,13 +757,13 @@ fn the_redraws_and_recounts_say_what_they_won() {
     };
     let preset = h3_pack_rmg::presets(&h3_pack_rmg::ORIGINAL_PRESETS).unwrap();
     let text = |redraws, recounts| {
-        let mut o = preset[0].objectives(MapSize::Small, false);
+        let mut o = preset[0].objectives(Quirks::default(), MapSize::Small, false);
         (o.redraws, o.recounts) = (redraws, recounts);
         let text = finished::report_text(&o, &report(1_140), None);
         let end = text.find("balance:    ").unwrap();
         text[..end].to_owned()
     };
-    let redraws = "redraws:    3, the fairest map kept
+    let redraws = "redraws:    3 asked for, 3 made, the fairest map kept
   as first drawn 21.30 %
   redraw 1       9.05 %; look 1230, its limit 1000
   redraw 2       no start for a player
@@ -847,7 +864,7 @@ fn values_by_hand_and_a_named_template_are_taken() {
         format!("  spread     {score:>9}  bound 0.00 %  MISSED by {score}")
     );
     assert!(of("size ").ends_with("  weight 2  bound 100.00 %"));
-    // Over a preset: a bound of its own taken back, one target for each water.
+    // Over a preset: a bound of its own taken back, a sea of its own for each water.
     let args = Args::parse(&strings(&[
         "--preset",
         "synthetic:plain",
@@ -856,7 +873,7 @@ fn values_by_hand_and_a_named_template_are_taken() {
         "--bound",
         "size=none",
         "--sea",
-        "7:1-3,2",
+        "7:1-3,9:2-4",
         "--gate-room",
         "7",
         "--passages",
@@ -872,18 +889,17 @@ fn values_by_hand_and_a_named_template_are_taken() {
         packs: strings(&["synthetic"]),
         ..options(&args).unwrap()
     };
-    let part = compile(&GenerateOptions {
+    let (core, part) = compile(&GenerateOptions {
         packs: strings(&["base", "ab", "sod"]),
         ..options.clone()
     })
-    .unwrap()
-    .1;
+    .unwrap();
     let asked = ObjectiveOptions::parse(&args).unwrap().unwrap();
     let settings = map.settings;
-    let o = asked.resolve(&options, &part, &settings).unwrap();
+    let o = asked.resolve(&options, (&core, &part), &settings).unwrap();
     assert_eq!(
         objective::options_line(&o),
-        "objectives: --weight teleports=3,size=5 --sea 7:1-3,2 --gate-room 7 --work 1000 --tries 2 \
+        "objectives: --weight teleports=3,size=5 --sea 7:1-3,9:2-4 --gate-room 7 --work 1000 --tries 2 \
          --attempts 3 --redraws 2 --recounts 5 --passages hold --moves 9\n"
     );
     // A template by its index, `#` before it or not, one of two of a name, and one whose name has
@@ -905,7 +921,7 @@ fn values_by_hand_and_a_named_template_are_taken() {
         let args = ["--template", asked, "--work", "0", "--tries", "1"];
         let args = Args::parse(&strings(&args)).unwrap();
         let named = ObjectiveOptions::parse(&args).unwrap().unwrap();
-        let o = named.resolve(&super::options(&args).unwrap(), &part, &settings);
+        let o = named.resolve(&super::options(&args).unwrap(), (&core, &part), &settings);
         assert_eq!(o.unwrap().template, Some(index), "{asked}");
     }
     std::fs::remove_dir_all(&dir).unwrap();
@@ -939,20 +955,26 @@ fn bad_objective_arguments_are_refused_with_a_message() {
         (
             "--sea",
             "1,2,3",
-            "--sea: `1,2,3` is neither a target nor `normal,islands`, with or without a \
-             `chance:` and a `least-` before it",
+            "--sea: `1,2,3` is neither a target nor normal water's and islands' with a comma \
+             between, each with or without a `chance:` and a `least-` before it",
         ),
         (
             "--sea",
             "x:1",
-            "--sea: `x:1` is neither a target nor `normal,islands`, with or without a \
-             `chance:` and a `least-` before it",
+            "--sea: `x:1` is neither a target nor normal water's and islands' with a comma \
+             between, each with or without a `chance:` and a `least-` before it",
         ),
         (
             "--sea",
             "x-1",
-            "--sea: `x-1` is neither a target nor `normal,islands`, with or without a \
-             `chance:` and a `least-` before it",
+            "--sea: `x-1` is neither a target nor normal water's and islands' with a comma \
+             between, each with or without a `chance:` and a `least-` before it",
+        ),
+        (
+            "--sea",
+            "1,x",
+            "--sea: `1,x` is neither a target nor normal water's and islands' with a comma \
+             between, each with or without a `chance:` and a `least-` before it",
         ),
         (
             "--sea",
@@ -1028,7 +1050,7 @@ fn bad_objective_arguments_are_refused_with_a_message() {
         (
             "--recounts",
             "65535",
-            "the generation: settings: the attempts, tries, redraws, recounts, moves and work come to 5466899840 \
+            "the generation: settings: the attempts, tries, redraws, recounts, moves and work come to 5482451840 \
              site pairs: at most 4000000000",
         ),
         ("--look", "x", "--look: `x` is not a number in range"),

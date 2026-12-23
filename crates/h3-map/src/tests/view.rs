@@ -1453,6 +1453,8 @@ fn check_told(
     // The turn group: the players whose turns start after the last turn that ended, if any did.
     let mut group = before.turn_group.clone();
     let mut started = false;
+    // The heroes told coming into sight with no view of them yet (`HeroSighted`).
+    let mut sighted: Vec<(HeroId, TilePos)> = Vec::new();
     let mut heroes: Vec<(HeroId, TilePos)> = before
         .adventure
         .heroes
@@ -2309,7 +2311,10 @@ fn check_told(
                     .garrison_heroes
                     .iter()
                     .any(|g| g.id == hero);
-                if !(garrisoned && at.is_none()) {
+                // E31's quick battle (GAM-BAT-018): nor was a hero a jump's exit showed, told into
+                // sight just before the battle that beat it in the same command.
+                let shown = ended && sighted.contains(&(hero, pos));
+                if !((garrisoned || shown) && at.is_none()) {
                     prop_assert_eq!(at.map(|i| heroes[i].1), Some(pos), "{:?}", event);
                     heroes.remove(at.unwrap());
                 }
@@ -2743,14 +2748,27 @@ fn check_told(
             }
             // E24 M5 T11b: a hero coming into the viewer's sight is told first, another
             // player's that the viewer did not see; the step, jump or garrison exit that follows
-            // puts it on the map.
+            // puts it on the map (E31's quick battle: or the battle that follows takes it off).
             GameEvent::Adventure(AdventureEvent {
-                kind: AdventureEventKind::HeroSighted { hero, owner, .. },
+                kind:
+                    AdventureEventKind::HeroSighted {
+                        hero, owner, pos, ..
+                    },
                 seen_by,
             }) => {
                 prop_assert_eq!(seen_by, alone);
                 prop_assert!(owner != viewer, "{:?}", event);
                 prop_assert!(!heroes.iter().any(|&(id, _)| id == hero), "{:?}", event);
+                sighted.push((hero, pos));
+            }
+            // E24 M8 T10 (ADV-MOV-017): a turn without a step, of a hero the viewer sees.
+            GameEvent::Adventure(AdventureEvent {
+                kind: AdventureEventKind::HeroTurned { hero, facing },
+                seen_by,
+            }) => {
+                prop_assert_eq!(seen_by, alone);
+                prop_assert!(heroes.iter().any(|&(id, _)| id == hero), "{:?}", event);
+                prop_assert!(facing < 8, "{:?}", event);
             }
             // E08 T105a1: a jump is told as a step's two ends (ADV-FOG-004, A-41 not reproduced):
             // a viewer is told an end only where it sees the hero.
@@ -3439,7 +3457,8 @@ fn check_hire_sources(
 /// `TownId` and nothing else (no monster, production, guards, visited mark or boat tile); and each
 /// town a tile of which it has explored has a view, in `TownId` order, with the town's anchor,
 /// owner, faction, name, fort level, Capitol and day's mark as they stand (E09 T18b2a: the mark
-/// public, the record's sets to the owner alone, TWN-VEW-004) and its garrison by the viewer's
+/// public, the record's sets to the owner's team, its Mana Vortex's flag to the owner and an ally's
+/// visitor's player, TWN-VEW-004) and its garrison by the viewer's
 /// level. The level is the top one ([`OWNER_LEVEL`]) for a town of the viewer's team, or whose
 /// entrance one of its own heroes with a Visions creature in its army sees (on the entrance's
 /// level, nearer than the part's factor times the hero's Power, at least the part's least
@@ -3510,6 +3529,12 @@ fn check_town_views(
             );
             pos.level == entrance.level && dx * dx + dy * dy < radius * radius
         })
+    };
+    let visitor = |town| {
+        let hero = adventure
+            .town_visitor(town)
+            .and_then(|id| adventure.hero(id));
+        hero.map(|hero| hero.owner)
     };
     let words = rules.adventure().params().monsters();
     let mut expected = Vec::new();
@@ -3587,15 +3612,15 @@ fn check_town_views(
                 garrison_hero: held.is_some(),
             }),
             // E09 T26b: the owner's counts and Portal; E09 T47b: its guild; E09 T68b: its Pond's
-            // week (TWN-VEW-004).
-            buildings: (owner == Some(viewer)).then(|| TownBuildingsView {
+            // week (TWN-VEW-004); its team's since E24 M8 (MCL-Q195).
+            buildings: ours.then(|| TownBuildingsView {
                 built: record.built(),
                 forbidden: record.forbidden(),
                 available: h3_towns::Counts::of(record.counts(), part.indexes()),
                 portal: record.portal(),
                 guild: h3_towns::shown_slots(record.guild(), record, part),
                 aurora: h3_towns::has_aurora(record, part),
-                vortex: record.vortex(),
+                vortex: record.vortex() && [owner, visitor(town)].contains(&Some(viewer)),
                 pond: record.pond(),
                 // E24 M7 T4d1 (MCL-Q305): the town's boat spot.
                 water: map.town_boat_spot(town).is_some(),
@@ -3670,7 +3695,9 @@ type Hired = (
 /// from the visitor's army and the seed, which the test changes, and its flight removes it for
 /// every viewer that sees it (a case of `master`'s that T19b's draws found: another player's hero
 /// declined a monster's offer to join, and the monster fled in one game and asked again in the
-/// other). (E09 T9b2b) And the
+/// other); (E24 M8 T10) and the monsters' words it changed (`MonsterChanged`'s kind): a battle
+/// decided at its start (GAM-BAT-018) leaves a monster by the army that attacked it, in the command
+/// that began it, so no fought command tells the two games apart before. (E09 T9b2b) And the
 /// Capitols it changed (`TownChanged`'s town and Capitol, since E09 T18b2a those told to `viewer`,
 /// each viewer's: the events tell every viewer's views): a capture takes the town's Capitol away
 /// when its new owner holds another (TWN-CAP-002), which may stand in a town the viewer never
@@ -3766,6 +3793,7 @@ fn outcome(
             GameEvent::Adventure(AdventureEvent {
                 kind:
                     kind @ (AdventureEventKind::GuardsChanged { .. }
+                    | AdventureEventKind::MonsterChanged { .. }
                     | AdventureEventKind::ObjectRemoved { .. }),
                 ..
             }) => Some(*kind),
@@ -4634,6 +4662,71 @@ fn town_views_move_as_the_events_say() {
     assert!(m.merges > 0 && m.new > 0, "{m:?}");
     assert!(m.marks.iter().all(|&n| n > 0), "{m:?}");
     assert!(m.buildings > 0 && m.fired > 0, "{m:?}");
+}
+
+/// An ally's towns over plans of three to six towns with their players in teams of two, no end (E24
+/// M8, MCL-Q195; TWN-VEW-004; the plans' players are each on a team of its own
+/// everywhere else): over 128 cases of proptest's deterministic runner each player's views show the
+/// towns as they stand ([`check_town_views`]: the buildings to the owner's whole team, to nobody
+/// else) and move as the events say, the last told of a town's buildings being the view's and none
+/// told a view as it was; the cases meet an ally's buildings changed and an ally's town lost.
+#[test]
+fn an_ally_s_town_shows_its_buildings_to_the_team_and_tells_their_changes() {
+    use proptest::strategy::ValueTree;
+    let mut runner = proptest::test_runner::TestRunner::deterministic();
+    let towns = (plan(), vec(super::play::town(), 3..=6))
+        .prop_map(|(plan, towns)| super::play::Plan { towns, ..plan });
+    let strategy = (towns, any::<bool>(), any::<u64>(), steps());
+    let (mut changed, mut lost) = (0, 0);
+    for _ in 0..128 {
+        let (plan, strict, seed, steps) = strategy.new_tree(&mut runner).unwrap().current();
+        let rules = if strict { &*STRICT } else { &*FAITHFUL };
+        let bytes = crate::tests::encode(&lay_out(&plan));
+        let map = crate::parse(&bytes, &crate::Limits::default()).unwrap();
+        let mut setup = crate::import(&map, rules).unwrap();
+        for (index, player) in (0_u8..).zip(&mut setup.players) {
+            player.team = index / 2;
+        }
+        let mut state = GameState::new(rules, &setup, seed).unwrap().endless();
+        let players: Vec<PlayerId> = (0..u8::try_from(state.players()).unwrap())
+            .map(PlayerId::new)
+            .collect();
+        let mut views: Vec<GameObservation> = (players.iter())
+            .map(|&p| observe(&state, rules, Viewer::Player(p)))
+            .collect();
+        for step in &steps {
+            let legal = options(&state, rules);
+            let (actor, command) = resolve(&state, rules, &legal, step);
+            let mut events = Vec::new();
+            let _ = apply(&mut state, rules, actor, command, &mut events);
+            for (&player, view) in players.iter().zip(&mut views) {
+                let after = observe(&state, rules, Viewer::Player(player));
+                check_town_views(&state, rules, player, &after).unwrap();
+                let events = told(&events, player);
+                for now in &after.towns {
+                    // A town newly seen comes with the reveal.
+                    let Some(was) = view.towns.iter().find(|t| t.town == now.town) else {
+                        continue;
+                    };
+                    let told = events.iter().rev().find_map(|event| match *event {
+                        GameEvent::TownChanged {
+                            town, buildings, ..
+                        } if town == now.town => Some(buildings),
+                        _ => None,
+                    });
+                    assert_eq!(told.unwrap_or(was.buildings), now.buildings, "{player:?}");
+                    let moved = was.buildings.is_some() && was.buildings != now.buildings;
+                    let own = [was.owner, now.owner].contains(&Some(player));
+                    let kept = now.buildings.is_some();
+                    changed += usize::from(moved && !own && kept);
+                    lost += usize::from(moved && !own && !kept);
+                }
+                *view = after;
+            }
+        }
+    }
+    eprintln!("{changed} changes of an ally's buildings, {lost} towns an ally lost");
+    assert!(changed > 0 && lost > 0, "{changed} {lost}");
 }
 
 /// [`vary`] changes what it may and nothing else: with every tile unseen, each kind of change

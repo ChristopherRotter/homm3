@@ -67,6 +67,7 @@ fn a_players_start_defaults_to_none_of_it() {
             pick: None,
             main_town: None,
             random_hero: false,
+            kind: None,
         }
     );
 }
@@ -383,7 +384,7 @@ pub(super) fn rules_edited(
 }
 
 /// [`rules_edited`] with `fields` made to the battle pack last (E09 T92c: Town Portal's grounds).
-pub(super) fn rules_edited_with(
+pub(crate) fn rules_edited_with(
     core: Ruleset,
     towns: &TownPack,
     (elf, side): (bool, u16),
@@ -531,6 +532,7 @@ fn start(castle: FactionId, generates_hero: bool) -> PlayerStart {
             generates_hero,
         }),
         random_hero: true,
+        kind: None,
     }
 }
 

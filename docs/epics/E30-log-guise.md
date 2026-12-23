@@ -32,10 +32,10 @@ one side only.
   ```bash
   look="cargo run --release -p h3-pack-rmg --features lab --example look --"
   $look measure --out ref.txt   --seeds 4        # 2 561 maps
-  $look measure --out scale.txt --again 1        # 644 of other seeds: the scales
+  $look measure --out scale.txt --seeds 8 --again 1          # 5 126 of other seeds: the scales
   fixed="--profile base:strict-fixed"
   $look measure --out sref.txt   --seeds 4 $fixed            # 2 580 maps
-  $look measure --out sscale.txt --seeds 4 --again 1 $fixed  # 2 580 of other seeds
+  $look measure --out sscale.txt --seeds 8 --again 1 $fixed  # 5 160 of other seeds
   $look quantiles ref.txt scale.txt sref.txt sscale.txt packs/sod/rmg-look.toml
   ```
 
@@ -297,8 +297,9 @@ refuses some 3 % of the first attempts in both profiles):
   **Tried in the lab** (`$look attempts ... --water normal --seas fixed`): with a sea on every map, as large as
   the original's middle eight of ten there, the same 188 cases are above 1 000 at the first attempt 6 times for
   110, none fails four times for 107, 1.09 attempts for 2.73.
-- **To decide** (decision 23 was taken on `faithful`'s maps): shall the preset's seas follow the rules
-  as the table does? The numbers, by size and levels, are `FIXED_SEAS` in `examples/look/guise.rs`. Else
+- **Decided** (decision 25): the preset's seas follow the rules as the table does; built, with these numbers, in
+  `E30-log-kinds.md`, "The seas by the rules". What was asked (decision 23 was taken on `faithful`'s maps): shall
+  they? The numbers, by size and levels, were `FIXED_SEAS` in `examples/look/guise.rs`. Else
   `strict-fixed` keeps its dry maps, and they should not be held to this limit. Not changed here: it is the
   presets' format and the user's decision.
 - **Islands are the same, milder:** the original's sea there is 62 to 70 % of the surface, the preset's 50; 11 of 42
@@ -311,3 +312,86 @@ refuses some 3 % of the first attempts in both profiles):
   only the flags it names; the witness test catches a change of what the two profiles do.
 - **A test or a tool with a ruleset between the profiles** and `sod:default` gets `NoLook` if it is one of the two
   flags that differs.
+
+## T4d — small maps of many zones, and a scale for each size (2026-12-23)
+
+The question: S with one level took 1.9 attempts a map in `budget.sh`, nearly always on 7SB0b, 5SB0b, Small Ring
+and 4SM0d. A fault of ours, or a limit that does not fit these templates? **Both,** and the first half of it is
+mended.
+
+The original's own maps and ours of S with one level, `faithful`, all player counts, above 1 000 in per cent by
+the table as it was (`$look scores`; 180 and 72 maps a template, 60 and 24 for each water):
+
+| template | zones | original | no water | normal | islands | custom, first attempt | no water | normal | islands |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 5SB0b | 7 | **38** | 28 | 37 | 48 | 38 | 29 | 25 | 58 |
+| 6SM0d | 6 | **36** | 37 | 30 | 42 | 49 | 42 | 38 | 67 |
+| 7SB0b | 7 | **24** | 18 | 18 | 36 | 51 | 38 | 58 | 58 |
+| 2SM4d | 10 | 12 | 7 | 7 | 23 | 31 | 4 | 0 | 88 |
+| 5SB0a | 9 | 11 | 7 | 5 | 20 | 21 | 8 | 17 | 38 |
+| Small Ring | 8 | 10 | 7 | 7 | 17 | 32 | 33 | 21 | 42 |
+| 4SM0d | 9 | 8 | 12 | 2 | 10 | 31 | 21 | 25 | 46 |
+| the other 14 | | 2 to 8 | | | | 3 to 22 | | | |
+| **all 21** | | **10** | 8 | 8 | 13 | **20** | 13 | 14 | 32 |
+
+- **The limit misjudged the size:** the score's last scale was one for all sizes, and the original's small maps
+  of one level differ more from each other than its others: 10 % of them were above 1 000, of M with
+  two levels 3 %.
+- **It still judges the template a little:** three templates are refused more often than others whoever makes the
+  map (many zones close together: few walls to stand against, one-celled obstacles, open squares). On larger
+  maps Newcomers and 8XM12 are such (39 to 67 % and 28 to 58 % by the old scale, 12 to 18 maps each). Zones
+  by the map's area do not explain it: only the class of 170 to 250 cells a zone stands out (13 %), the others
+  are at 5 to 6 %.
+- **Ours are the other half,** by the old scale, in per cent of 504 maps a water:
+
+  | S, one level | original | our layout alone | with the repair (the custom map) | the islands' sea at 35 % |
+  |---|---:|---:|---:|---:|
+  | no water | 7 | 11 | 13 | 13 |
+  | normal water | 7 | 8 | 14 | 14 |
+  | islands | 12 | **33** | 32 | **13** |
+
+  The islands' sea is meant to be 50 % on every size (decision 13); the original's on S is 35. With that
+  the islands are the original's again.
+
+**Built: the last scale by the map's size** (`LookScales::sizes`, `sizes` in `rmg-look.toml`; RMG-AIM-048): the median
+and the way to the 95th percentile of the original's maps of the same size and number of levels, 8 pairs of numbers
+for 2 a table. "Farther than all but one in twenty of the original's maps" now holds on every size. The scales are
+learnt from 5 126 and 5 160 maps (`--seeds 8 --again 1`), the quantiles and the limits of the statistics are unchanged.
+Every scale by size, not the last alone, gave the same shares, so that was left out.
+
+- **Held out** (`--again 9`, 21 to 23, and 24 with two players), the original's maps above 1 000, before and after:
+
+  | rules | S | M | L | XL | all |
+  |---|---:|---:|---:|---:|---:|
+  | `faithful`, 3 171 maps, before | 7.3 | 4.4 | 6.0 | 7.1 | 6.0 |
+  | after | 6.0 | 5.8 | 4.5 | 5.9 | **5.5** |
+  | `strict-fixed`, 2 527 maps, after | 5.7 | 5.3 | 4.4 | 7.2 | **5.5** |
+
+- **Custom maps, the first attempt above 1 000, and the attempts a map** (`$look attempts`, fresh cases):
+
+  | rules, maps | above 1 000 | attempts, mean | never passed |
+  |---|---:|---:|---:|
+  | `faithful`, S one level, all player counts, 378 (before: 20 % of 1 512) | 7.4 % | 1.13 | 0 |
+  | `strict-fixed`, the same, 189 | 13.2 % | 1.22 | 2 |
+  | `faithful`, two players, S, 140 | 7.9 % | 1.11 | 0 |
+  | M, 207 | 3.4 % | 1.05 | 2 |
+  | L, 136 | 2.9 % | 1.07 | 1 |
+  | XL, 109 | 1.8 % | 1.12 | 3 |
+
+  M to XL under `strict-fixed` were not made again. Of the six that never
+  pass three end on shut starts and three on the look.
+- **`budget.sh`'s 45 maps of S with one level:** by their old scores 1.87 attempts a map before and about 1.18 after; 2
+  never passed in four before, none after. Not run again: the price is to be read with `budget.sh`.
+- **What it finds less:** of the damaged maps of the survey's section 5 (161 a way) 0 to 6 points fewer are above
+  1 000, on S up to 11 (roads removed by a quarter 36 to 25 %).
+- **Test:** `small_maps_have_a_scale_of_their_own`: 80 of the original's maps for five and six players; by the old
+  table 12 above 1 000, by this one none.
+
+**Not built, for the user or later:**
+
+1. **The islands' sea by size** (decision 13 says 50 % on all): 35 % on S, 50 to 58 above. By the scores of the 1 512 maps above,
+   put to the new scale, S with one level goes from 11 to 6 % at the first attempt with it. It needs the
+   preset's `islands` by size, and with more land to fill it costs more a map. *Recommended.*
+2. **A limit for each template:** three on S would have one of their own (1.4 to 2.4 times), more on L and XL. It
+   gains 2 more points on S, needs 200 maps a template and size to know it, and a template of a player's own has
+   none. *Not recommended:* four attempts mend it.

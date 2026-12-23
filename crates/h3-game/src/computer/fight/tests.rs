@@ -9,11 +9,13 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use h3_adventure::{
-    AdventureRuleset, Holds, ObjectKindDef, ObjectSetup, ObjectTypeDef, Scenery, TileMask, Visit,
+    AdventureRuleset, ClassAggressionDef, Holds, ObjectKindDef, ObjectSetup, ObjectTypeDef,
+    Scenery, TileMask, Visit,
 };
 use h3_content::{ContentPack, Ruleset};
 use h3_content_battle::BattlefieldDef;
 use h3_contracts::{HeroId, PlayerId, Rate};
+use h3_kernel::StreamId;
 use h3_towns::TownRuleset;
 
 use super::*;
@@ -29,8 +31,13 @@ const CART: CreatureTypeId = CreatureTypeId::from_raw(2);
 /// The crate's test core with values (the imp Fight Value 100 and AI value 10, the gog 300 and
 /// 40, the cart 0 and 50: worth something, fighting with nothing) and the battle's hit points
 /// (the imp 4, the gog 13, the cart 100); a ground `t:plains_ground` of the battlefield
-/// `t:plains` (air at Expert).
+/// `t:plains` (air at Expert); its one hero class's aggression 1.20.
 fn valued_rules() -> GameRuleset {
+    aggressive_rules(Some(120))
+}
+
+/// [`valued_rules`] with the hero class's aggression `hundredths`, none for none.
+fn aggressive_rules(hundredths: Option<u16>) -> GameRuleset {
     let mut pack: ContentPack = core_pack(false);
     for (creature, (fight, ai)) in pack
         .creatures
@@ -43,6 +50,11 @@ fn valued_rules() -> GameRuleset {
     crate::computer::tests::with_slips(&mut pack);
     let core = Arc::new(Ruleset::compile(&[pack], "t:faithful").unwrap());
     let mut adventure = adventure_pack(vec![88, 25], 2);
+    let class = |hundredths| ClassAggressionDef {
+        class: key("t:knight"),
+        hundredths,
+    };
+    adventure.class_aggression = hundredths.into_iter().map(class).collect();
     adventure.object_types.push(ObjectTypeDef {
         key: key("t:plains_ground"),
         name: "Ground".into(),
@@ -142,7 +154,13 @@ fn a_won_fight_is_worth_its_experience_less_its_losses() {
     // The carts fight with nothing: no losses. 20 × 100 experience points at
     // (f32(2 500) + f32(9 × 10)) / f32(40 × 1 000) = 0.064 75 each: ftol(129.5) = 129.
     assert_eq!(
-        fight(&state, &rules, fighter(&state, RED), opponent, Some(tile)),
+        fight(
+            &state,
+            &rules,
+            (fighter(&state, RED), &Factors::default()),
+            opponent,
+            Some(tile)
+        ),
         129
     );
 }
@@ -158,7 +176,13 @@ fn an_enemy_heros_army_adds_its_value_weighted_by_its_owner() {
             army: &enemy,
             town: None,
         };
-        fight(state, &rules, fighter(state, RED), opponent, None)
+        fight(
+            state,
+            &rules,
+            (fighter(state, RED), &Factors::default()),
+            opponent,
+            None,
+        )
     };
     // A human owner on Normal: 0.5 of the carts' 1 000 and the 129.
     assert_eq!(worth(&game(&rules, |_| {})), 629);
@@ -192,7 +216,13 @@ fn a_fight_without_strength_is_lost_and_a_town_counts_its_walls_and_owner() {
     };
     let tile = Some(Pos::new(3, 0, 0));
     assert_eq!(
-        fight(&state, &rules, fighter(&state, RED), opponent, tile),
+        fight(
+            &state,
+            &rules,
+            (fighter(&state, RED), &Factors::default()),
+            opponent,
+            tile
+        ),
         LOST
     );
 }
@@ -318,6 +348,33 @@ fn necromancy_raises_its_share_of_the_enemys_hit_points_into_the_survivors() {
 }
 
 /// The special goal to defeat the hero `hero`, without the computers' flag.
+// covers: CPU-SIM-012
+#[test]
+fn a_fight_is_estimated_once_by_its_ground_and_army() {
+    let rules = valued_rules();
+    let state = game(&rules, |_| {});
+    let (red, factors) = (fighter(&state, RED), Factors::default());
+    let fights = Fights::default();
+    let ask = |army: &[ArmyStack]| {
+        let own = (red, &factors, &fights);
+        fight_army(&state, &rules, own, army, Pos::new(0, 0, 0))
+    };
+    let (few, many) = (carts(20), carts(40));
+    let opponent = |army| Opponent {
+        hero: None,
+        army,
+        town: None,
+    };
+    let anew = |army| {
+        let tile = Some(Pos::new(0, 0, 0));
+        fight(&state, &rules, (red, &factors), opponent(army), tile)
+    };
+    let asked = [ask(&few), ask(&many), ask(&few)];
+    assert_eq!(asked, [anew(&few), anew(&many), anew(&few)]);
+    // The third is the first's: a kept fight is not fought again.
+    assert_eq!(fights.0.borrow().len(), 2);
+}
+
 fn defeat(hero: u16) -> Victory {
     Victory::Special {
         goal: Goal::Hero(Some(HeroId::new(hero))),
@@ -343,7 +400,13 @@ fn the_goals_hero_fights_at_half_its_factor() {
             army: enemy,
             town: None,
         };
-        fight(state, &rules, fighter(state, RED), opponent, None)
+        fight(
+            state,
+            &rules,
+            (fighter(state, RED), &Factors::default()),
+            opponent,
+            None,
+        )
     };
     // Red a computer, its hero the one blue (human) must defeat: its 9 imps lose to 2 gogs at
     // the factor 0.5 that they beat at 1.0, and lose more against one.
@@ -359,6 +422,89 @@ fn the_goals_hero_fights_at_half_its_factor() {
     assert_eq!(worth(&wanted, &gogs(1)), -50);
 }
 
+// covers: CPU-SIM-014
+#[test]
+fn a_heros_factor_is_its_classs_aggression_and_its_draws() {
+    let rules = valued_rules();
+    let state = game(&rules, |_| {});
+    let hero = fighter(&state, RED).details;
+    let of = |rules: &GameRuleset, pair| {
+        let mut pairs = vec![[75, 100]; hero.hero_type.index()];
+        pairs.push(pair);
+        Factors(pairs).of(rules, hero).to_f32_bits()
+    };
+    // f32(f32(draw × f32(1.20)) / draw), by an IEEE model: the product's own rounding tells (the
+    // exact 93 × 1.2 / 117 is one ulp less, 0x3F74_2F43).
+    assert_eq!(of(&rules, [100, 100]), 0x3F99_999A);
+    assert_eq!(of(&rules, [93, 117]), 0x3F74_2F44);
+    assert_eq!(of(&rules, [75, 125]), 0x3F38_51EC);
+    // A class no pack names counts 1.00.
+    let plain = aggressive_rules(None);
+    assert_eq!(of(&plain, [100, 100]), 0x3F80_0000);
+    assert_eq!(of(&plain, [99, 101]), 0x3F7A_EE42);
+    // Before the memory's first turn: 1.0.
+    assert_eq!(Factors::default().of(&rules, hero), X87::ONE);
+    // An aggression below 1.
+    let low = aggressive_rules(Some(80));
+    assert_eq!(of(&low, [100, 100]), 0x3F4C_CCCD);
+    assert_eq!(of(&low, [75, 125]), 0x3EF5_C28F);
+}
+
+// covers: CPU-SIM-014
+#[test]
+fn the_draws_are_two_a_hero_type_in_order() {
+    let rules = valued_rules();
+    let types = rules.core().hero_types().len();
+    assert!(types > 1);
+    let mut rng = Rng::for_stream(7, StreamId::AGENT);
+    let mut same = rng.clone();
+    let factors = Factors::draw(&rules, &mut rng);
+    assert_eq!(factors.0.len(), types);
+    for &pair in &factors.0 {
+        let expected = [
+            same.range_inclusive(75, 100),
+            same.range_inclusive(100, 125),
+        ];
+        assert_eq!(pair.map(u32::from), expected);
+        assert!(Factors::drawn(pair));
+    }
+    assert_eq!(rng, same, "no other draw");
+    for pair in [[74, 100], [101, 100], [75, 99], [100, 126]] {
+        assert!(!Factors::drawn(pair), "{pair:?}");
+    }
+}
+
+// covers: CPU-SIM-012, CPU-SIM-014
+#[test]
+fn a_hero_fights_at_its_own_factor() {
+    let rules = valued_rules();
+    let state = game(&rules, |s| s.players[0].human = false);
+    let red = fighter(&state, RED);
+    let gogs = [ArmyStack {
+        slot: 0,
+        creature: GOG,
+        count: 2,
+    }];
+    let opponent = Opponent {
+        hero: None,
+        army: &gogs,
+        town: None,
+    };
+    let worth = |factors: &Factors| fight(&state, &rules, (red, factors), opponent, None);
+    let with = |pair| Factors(vec![pair; rules.core().hero_types().len()]);
+    // 9 imps beat 2 gogs at 1.0 at a cost of 49 (`the_goals_hero_fights_at_half_its_factor`): at
+    // 1.2 at less, at 0.9 at more, and at 0.72 they lose.
+    assert_eq!(worth(&Factors::default()), -49);
+    assert_eq!(
+        [[100, 100], [90, 120], [75, 125]].map(|pair| worth(&with(pair))),
+        [-29, -69, LOST]
+    );
+    // Only its own pair counts.
+    let mut other = with([75, 125]);
+    other.0[red.details.hero_type.index()] = [100, 100];
+    assert_eq!(worth(&other), worth(&with([100, 100])));
+}
+
 // covers: CPU-SIM-013
 #[test]
 fn an_enemy_hero_the_scenario_names_is_worth_5_000_000_more() {
@@ -370,7 +516,13 @@ fn an_enemy_hero_the_scenario_names_is_worth_5_000_000_more() {
             army: &enemy,
             town: None,
         };
-        fight(state, &rules, fighter(state, RED), opponent, None)
+        fight(
+            state,
+            &rules,
+            (fighter(state, RED), &Factors::default()),
+            opponent,
+            None,
+        )
     };
     // Blue a computer on Normal: 0.5 of the carts' 1 000 and the 129.
     let base = worth(&game(&rules, |s| s.players[1].human = false));

@@ -1,8 +1,8 @@
 //! Tests of the town screen's facts asked (E09 T90a, the town epic's design note §168.1, §168.2;
 //! TWN-VEW-008, MCL-Q300, MCL-Q303): `town_screen` draws the ship while the Shipyard stands and
 //! the town's spot is taken (an empty boat, a hero in a boat), never
-//! without the Shipyard or a spot; it answers the town's owner and an ally's visiting player, no
-//! one else; its growth is the town's inputs and the cells' growth with them, which the week then
+//! without the Shipyard or a spot; it answers the town's owner and, since E24 M8 (MCL-Q195), every
+//! player of its team that sees the town, no one else; its growth is the town's inputs and the cells' growth with them, which the week then
 //! adds; asking changes nothing. The ship on the boat tests' game (red's T0 on (1, 1) with the
 //! sea on (0, 3) and (1, 3), its spot (0, 3)); the growth on the growth tests' four towns.
 
@@ -88,26 +88,35 @@ fn no_ship_without_a_standing_shipyard_or_a_spot() {
 
 // covers: TWN-VEW-008, TWN-VEW-004
 #[test]
-fn the_screen_is_its_owner_s_and_an_ally_s_visiting_player_s_alone() {
+fn the_screen_is_its_owner_s_team_s_alone_from_anywhere() {
     let rules = towns_rules();
     let own = game(&rules, &wet_setup(setup(&rules, &[SHIPYARD_SLOT])));
     assert!(town_screen(&own, &rules, RED, T0).is_some());
     assert_eq!(town_screen(&own, &rules, BLUE, T0), None);
     assert_eq!(town_screen(&own, &rules, RED, T1), None);
     assert_eq!(town_screen(&own, &rules, RED, TownId::new(9)), None);
-    // Red's hero on the entrance of blue's T1: red sees blue's screen while blue is its ally.
+    // Red's hero on the entrance of blue's T1, or beside it: red sees blue's screen while blue is
+    // its ally, with nothing of its own to use there from afar.
     let allied = |team, visiting| {
         let setup = allied_setup(&rules, (&[], &[SHIPYARD_SLOT]), team, visiting);
         game(&rules, &setup)
     };
     let mut visit = allied(true, true);
-    let blue = town_screen(&visit, &rules, BLUE, T1).unwrap();
+    let mut blue = town_screen(&visit, &rules, BLUE, T1).unwrap();
+    // The same town's facts but the ally's heroes, each its own (`ally`'s tests).
+    assert_eq!(blue.allies.len(), 1);
+    blue.allies.clear();
     assert_eq!(town_screen(&visit, &rules, RED, T1), Some(blue));
-    assert_eq!(town_screen(&allied(true, false), &rules, RED, T1), None);
+    let afar = allied(true, false);
+    let blue = town_screen(&afar, &rules, BLUE, T1).unwrap();
+    assert_eq!(town_screen(&afar, &rules, RED, T1), Some(blue));
     assert_eq!(town_screen(&allied(false, true), &rules, RED, T1), None);
-    // The hero steps off: no screen.
+    // The hero steps off: the screen stays, on another's turn too.
     step(&rules, &mut visit, BESIDE_T1);
-    assert_eq!(town_screen(&visit, &rules, RED, T1), None);
+    assert!(town_screen(&visit, &rules, RED, T1).is_some());
+    end_turn(&rules, &mut visit, RED);
+    assert!(town_screen(&visit, &rules, RED, T1).is_some());
 }
 
+mod ally;
 mod growth;

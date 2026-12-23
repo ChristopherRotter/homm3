@@ -31,15 +31,20 @@
 //! - **The cursor** the book's (`crdeflt.def` frame 1 over an item, 0 elsewhere,
 //!   [`Dialog::cursor_frame`]), the default arrow under an OK box, none under a held box.
 //!
+//! - **The page turns** (E24 M6 T9, design-m6 §6.58): with Animate SpellBook on (the host's
+//!   setting) a turn plays its clip (`crate::page_turn`), the mouse hidden, until its end or a key
+//!   down or a press, which it takes.
+//!
 //! *Provisional* (the agent's): the book opens and closes without a fade; the session's error
 //! closes it (told); a close is the map's whole redraw as the other hosted windows' (the
 //! original's dialog manager restores what lay under it, the same pixels).
 
+use h3_game::GameRuleset;
 use h3_map_view::batch::Batch;
 use h3_map_view::book::{self, Answer, Book, Facts, Over};
 use h3_map_view::creature::Sources;
 use h3_map_view::keys::{Command, Context, Keys};
-use h3_protocol::wire::game::BookSpell;
+use h3_protocol::wire::game::{BookSpell, GameObservation};
 use h3_render::screen::Screen;
 use h3_sdl::{Event, Key};
 use h3_ui::book::{Memory, Opener};
@@ -49,6 +54,7 @@ use h3_ui::message::Key as BoxKey;
 use crate::decoded;
 use crate::dialogs::{Attended, Closed, Dialog, Input};
 use crate::hero_play::Fixed;
+use crate::page_turn::Turns;
 use crate::window::{Session, Targets};
 
 /// The original's scan code of the window's `key` (`ctrl` held) for a spell book by the table
@@ -69,25 +75,25 @@ pub(crate) fn scan(keys: &Keys, (key, ctrl): (Key, bool), boxed: bool) -> Option
     }
 }
 
-/// The book's facts of the viewer's hero `hero` from the engine's `spells` (the session's
-/// answer), as `fixed`'s layout shows them (`h3_map_view::book::facts`).
+/// The book's facts of the hero `hero` of `view` (the viewer's, or since E24 M7 T9 an ally's laid in
+/// it) from the engine's `spells` (the session's answer) by its `rules`, as `fixed`'s layout shows
+/// them (`h3_map_view::book::facts`).
 ///
 /// # Errors
-/// No view, or no details of the hero in it.
+/// No details of the hero in the view.
 pub(crate) fn facts(
     fixed: &Fixed<'_>,
-    s: &dyn Session,
+    (view, rules): (&GameObservation, &GameRuleset),
     hero: u16,
     spells: &[BookSpell],
 ) -> Result<Facts, String> {
-    let view = s.view().ok_or("the session gives no view")?;
     let sources = Sources {
         manifest: fixed.manifest,
-        rules: s.rules(),
+        rules,
         tables: fixed.tables,
         catalogue: fixed.catalogue,
     };
-    book::facts(&sources, &view, hero, spells, &fixed.layout.book)
+    book::facts(&sources, view, hero, spells, &fixed.layout.book)
         .ok_or_else(|| format!("no book of hero {hero} in the view"))
 }
 
@@ -145,6 +151,8 @@ pub(crate) struct Hosted<'s, 'a> {
     targets: Option<Targets>,
     awaiting: bool,
     heard: Vec<String>,
+    /// The turns' clips (E24 M6 T9, `crate::page_turn`).
+    turns: Turns,
 }
 
 impl<'s, 'a> Hosted<'s, 'a> {
@@ -176,6 +184,7 @@ impl<'s, 'a> Hosted<'s, 'a> {
             chosen: None,
             targets: None,
             awaiting: false,
+            turns: Turns::default(),
         };
         hosted.ask()?;
         Ok(hosted)
@@ -195,7 +204,9 @@ impl<'s, 'a> Hosted<'s, 'a> {
             self.close();
             return Ok(());
         };
-        let facts = facts(&self.fixed, &*self.s, self.hero, &spells)?;
+        let view = self.s.view().ok_or("the session gives no view")?;
+        let seen = (&view, self.s.rules());
+        let facts = facts(&self.fixed, seen, self.hero, &spells)?;
         self.spells = spells;
         let texts = self.fixed.catalogue;
         let mut book = Book::open(
@@ -204,6 +215,7 @@ impl<'s, 'a> Hosted<'s, 'a> {
             (&self.fixed.layout.book, texts),
             (Opener::Cast, self.fixed.player),
         );
+        self.turns = Turns::of(&*self.s, &mut book, self.fixed.bugs);
         if let Some(at) = self.mouse {
             book.moved(&mut self.memory, texts, at);
         }
@@ -258,6 +270,10 @@ impl<'s, 'a> Hosted<'s, 'a> {
                 book.press(memory, texts, (at, true))
             }
             Input::Event(Event::KeyUp(Key::RightButton), _) => book.right_release(),
+            // A turn's clip takes every key down but F4 (0x59742E).
+            Input::Event(Event::Key(k), _) if book.turning().is_some() && k != Key::F4 => {
+                book.stop()
+            }
             Input::Event(Event::Key(k), _) => {
                 let boxed = matches!(book.over(), Some(Over::Told(_)));
                 match scan(self.fixed.keys, (k, self.ctrl), boxed) {
@@ -358,6 +374,14 @@ impl<'s, 'a> Hosted<'s, 'a> {
         self.book.as_ref().filter(|_| !self.closed)
     }
 
+    /// A turn's clip over the book on to the host's `now` (E24 M6 T9).
+    fn turn_on(&mut self, now: u64) {
+        if let Some(book) = self.book.as_mut().filter(|_| !self.closed) {
+            let into = (&mut self.batch, &mut self.lines);
+            self.changed |= self.turns.pass(book, into, now);
+        }
+    }
+
     /// What shows over the book.
     fn over(&self) -> Option<&Over> {
         self.book.as_ref().and_then(Book::over)
@@ -388,6 +412,7 @@ impl Dialog for Hosted<'_, '_> {
         if let Some(book) = &mut self.book {
             self.heard.extend(book.sounds());
         }
+        self.turn_on(now);
     }
 
     /// The facts asked again while they have not come (a server's); since E24 M6 T5f2 the chosen
@@ -400,6 +425,7 @@ impl Dialog for Hosted<'_, '_> {
         } else if self.book.is_none() {
             self.ask()
         } else {
+            self.turn_on(now);
             return;
         };
         if let Err(why) = asked {
@@ -409,6 +435,11 @@ impl Dialog for Hosted<'_, '_> {
 
     fn waits(&self) -> bool {
         !self.closed && (self.book.is_none() || self.awaiting)
+    }
+
+    /// A turn's clip's next look.
+    fn due(&self) -> Option<u64> {
+        self.turns.due(self.book.as_ref().filter(|_| !self.closed))
     }
 
     fn changed(&self) -> bool {
@@ -434,7 +465,8 @@ impl Dialog for Hosted<'_, '_> {
     }
 
     fn hides_cursor(&self) -> bool {
-        matches!(self.over(), Some(Over::Held(_)))
+        let turning = self.book.as_ref().and_then(Book::turning).is_some();
+        turning || matches!(self.over(), Some(Over::Held(_)))
     }
 
     fn cursor_frame(&self) -> Option<u32> {

@@ -429,6 +429,8 @@ impl<'a> Market<'a> {
                 match self.open.right_press(self.mouse) {
                     Some(Held::Creature(at)) => self.hold(&*s, at)?,
                     Some(Held::Artifact { artifact, spell }) => {
+                        let core = s.rules().core();
+                        let spell = spell.map(|n| h3_map_view::spells::number(core, n));
                         self.hold_artifact(artifact, spell)?;
                     }
                     None => {}

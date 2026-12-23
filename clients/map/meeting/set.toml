@@ -820,6 +820,41 @@ differing = 0
 why = "The helm dropped on the visited hero's Skull Helmet: the Skull Helmet on the cursor (the swap through it)."
 
 [[screen]]
+id = "lifted-lit"
+situation = "meeting-swap"
+step = "right"
+inputs = ["click:70,241"]
+pointer = "keep"
+differing = 0
+why = "The visitor's axe held (E24 M6 T9): the visited hero's right hand lit though the Angelic Alliance worn there does not fit on the visitor, who wears a helm."
+
+[[screen]]
+id = "lifted-swap"
+situation = "meeting-swap"
+step = "right"
+inputs = ["click:70,241", "click:502,241"]
+pointer = "keep"
+differing = 0
+why = "The axe dropped there: the Alliance on the cursor, its locks gone, neither backpack changed (swap_worn_click 0x5AF91C)."
+
+[[screen]]
+id = "lifted-bag"
+situation = "meeting-swap"
+step = "right"
+inputs = ["click:70,241", "click:502,241", "click:90,537"]
+differing = 0
+why = "The Alliance then dropped into the visitor's backpack's first place."
+
+[[screen]]
+id = "lifted-closed"
+situation = "meeting-swap"
+step = "right"
+inputs = ["click:70,241", "click:502,241", "key:enter"]
+closed = true
+differing = 0
+why = "OK with the Alliance held: the visitor's, who cannot wear it, at its backpack's end."
+
+[[screen]]
 id = "worn-to-bag-across"
 situation = "meeting-pair"
 step = "right"
@@ -1172,3 +1207,41 @@ step = "right"
 inputs = ["click:136,537", "click:764,582"]
 closed = true
 why = "OK with the Quiet Eye held: given back to the visitor (swap_manager_close)."
+
+[[screen]]
+id = "roe"
+situation = "meeting-roe"
+step = "right"
+differing = 0
+why = "A map of The Restoration of Erathia (E24 M6 T9, design-m6 §6.59): any other map's screen, the fifth miscellaneous place on both sides."
+
+[[screen]]
+id = "roe-part"
+situation = "meeting-roe"
+step = "right"
+inputs = ["rclick:196,202"]
+differing = 0
+why = "RoE: the head's part of the Admiral's Hat right-clicked: its question."
+
+[[screen]]
+id = "ab"
+situation = "meeting-ab"
+step = "right"
+differing = 0
+why = "A map of Armageddon's Blade: as RoE's."
+
+[[screen]]
+id = "press-over-another"
+situation = "meeting-pair"
+step = "right"
+inputs = ["press:85,147", "release:611,147"]
+differing = 0
+why = "A stack pressed, let go over the other side's empty slot (E24 M6 T9, design-m6 §6.59): selected at the press, nothing moved."
+
+[[screen]]
+id = "press-ok-elsewhere"
+situation = "meeting-pair"
+step = "right"
+inputs = ["press:764,582", "release:400,300"]
+differing = 0
+why = "OK pressed, let go off it: the meeting stays, the button up."

@@ -143,12 +143,12 @@ fn an_enemy_sees_another_player_s_hero_at_level_1_its_stacks_packed_with_their_w
     let own = observe(&game, &rules, Viewer::Player(RED)).heroes;
     assert_eq!(own.iter().find(|info| info.id == HERO).unwrap().quick, None);
     // Red's world keeps blue's hero's army as the view shows it: packed from slot 0, each at the
-    // least count of its word (E31's world, `state/world.rs`).
+    // middle count of its word (E31's world, `state/world.rs`).
     world::holds(&game, &rules);
     let seen = game.world(&rules, RED, world::WORLD_SEED);
     assert_eq!(
         seen.adventure().hero(BLUES).unwrap().army,
-        [imps(0, 1), imps(1, 5), imps(2, 500), imps(3, 1000)]
+        [imps(0, 3), imps(1, 7), imps(2, 750), imps(3, 1500)]
     );
 }
 

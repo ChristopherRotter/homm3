@@ -10,6 +10,22 @@
       "play-refused": "{Begin}\n\nThe game cannot begin with these choices.",
       "loaded": "{Load Game}\n\nThe saved game is loaded, but playing it with other human players than it was saved with is not available yet.",
       "load-refused": "{Load Game}\n\nThe saved game cannot be loaded."
+    },
+    "multiplayer": {
+      "reason": {
+        "gone": "The game is not open any more.",
+        "full": "The game is full.",
+        "name": "The server does not take your name.",
+        "account": "The server takes only players with an account.",
+        "seat": "Your place in this game could not be taken again.",
+        "closed": "The server takes no players at the moment.",
+        "other": "The server refused."
+      }
+    },
+    "scenario": {
+      "network": {
+        "server": "Server"
+      }
     }
   }
 }

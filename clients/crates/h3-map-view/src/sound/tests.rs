@@ -498,6 +498,7 @@ pub(crate) fn map_with(
         started: false,
         level_ups: Vec::new(),
         casts: Vec::new(),
+        popups: Vec::new(),
         seats: Vec::new(),
         covered: None,
         chat: Vec::new(),
@@ -847,8 +848,25 @@ fn a_buttons_press_and_its_sound() {
     // The tables' press (E24 M3 T6b1); without one, silent.
     let mut s = sound(tiles(4, |_, _| 2, |_, _| None));
     s.press(5);
-    assert_eq!(s.take(), [(5, Cue::Effect("button.wav".into()))]);
+    assert_eq!(s.take(), [(5, Cue::effect("button.wav"))]);
+    // The press at its own volume whatever the tables' sample (0x45688F; E24 M7 T9), the chat's
+    // and the effects as their files load.
+    let cue = |name: &str, volume| Cue::Effect {
+        name: name.into(),
+        volume,
+    };
+    assert_eq!(Cue::effect("button.wav"), cue("button.wav", 64));
+    s.always(6, "chat.wav");
+    s.effect(6, "newday.wav");
+    let told = [(6, cue("chat.wav", 127)), (6, cue("newday.wav", 127))];
+    assert_eq!(s.take(), told);
     let mut a = art();
+    a.button = Some("other.wav".into());
+    let other = SoundRules::new(&a, records(), BTreeMap::new(), BTreeMap::new()).unwrap();
+    let other_tiles = Arc::new(tiles(4, |_, _| 2, |_, _| None));
+    let mut s = Sound::new(Arc::new(other), other_tiles, Bugs::Fixed);
+    s.press(7);
+    assert_eq!(s.take(), [(7, cue("other.wav", 64))]);
     a.button = None;
     let silent = SoundRules::new(&a, records(), BTreeMap::new(), BTreeMap::new()).unwrap();
     let mut s = Sound::new(
@@ -962,6 +980,9 @@ fn a_hot_seat_s_cover_fades_the_music_and_plays_its_sound() {
     let cues = s.take();
     assert_eq!(cues, [(8, Cue::CoverEnd)]);
     assert_eq!(line(8, &Cue::CoverEnd), "8 cover-end");
+    // A spell's sound cut (E24 M6 T9).
+    let end = Cue::EffectEnd("flyspell.wav".into());
+    assert_eq!(line(9, &end), "9 effect-end flyspell.wav");
     let volumes = Cue::Volumes {
         music: 0,
         effects: 9,

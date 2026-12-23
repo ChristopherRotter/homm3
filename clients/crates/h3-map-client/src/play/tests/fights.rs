@@ -235,7 +235,7 @@ fn a_command_lost_with_its_connection_is_refused_and_the_view_told_once_it_is_kn
     });
     let taken = "the server took a command given up at the connection's loss";
     assert_eq!(why.as_deref(), Some(taken));
-    viewed.leave(Vec::new());
+    viewed.leave();
     let left = viewed.left.take().unwrap();
     let moved = (left.view.adventure.heroes.iter()).any(|h| h.id == ours && h.pos == west);
     assert!(moved, "{:?}", left.view.adventure.heroes);

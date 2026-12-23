@@ -30,7 +30,8 @@
 //!
 //! [table.one_level]                       # the scales of maps of one level, then `two_levels`:
 //! surface = [[300, 350]]                  # per family and for the whole the median and the way
-//! parts = [[0, 1000], [900, 1000], [100, 1000]] # of the whole, the farthest family, the farther
+//! parts = [[0, 1000], [900, 1000]]        # of the whole, of the farthest family
+//! sizes = [[100, 1000], [100, 1000], [100, 1000], [100, 1000]] # of the farther by size, S to XL
 //! ```
 
 use std::collections::BTreeMap;
@@ -90,7 +91,8 @@ struct ScalesDto {
     surface: Vec<(i32, u32)>,
     #[serde(default)]
     underground: Vec<(i32, u32)>,
-    parts: [(i32, u32); 3],
+    parts: [(i32, u32); 2],
+    sizes: [(i32, u32); 4],
 }
 
 /// One of a pack's tables, with whose maps it is of and what a test holds it against.
@@ -164,6 +166,7 @@ fn scales(s: ScalesDto) -> Result<LookScales, RmgPackError> {
     Ok(LookScales {
         blocks: [blocks(s.surface)?, blocks(s.underground)?],
         parts: s.parts.map(scale),
+        sizes: s.sizes.map(scale),
     })
 }
 

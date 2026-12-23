@@ -362,7 +362,8 @@ impl Context<'_> {
 
 impl Context<'_> {
     /// A sound run's samples (E24 M5 T5): our cues' one-shot samples (an effect, a hot seat's
-    /// cover's sound) and since part five the step sound's loop as `<ms> <length> <loops>`, against the recorded `<id>-sounds.txt` without
+    /// cover's sound), since part five the step sound's loop and since E24 M6 T9 the ambient loops
+    /// started after 0 as `<ms> <length> <loops>`, against the recorded `<id>-sounds.txt` without
     /// its channels (the game's handles, not the same from run to run: the lane's TRAPS), each
     /// millisecond's in order of length; a game's start's cover at 0 is the recording's −1 (its
     /// Begin's click before it the shell's), written as `<dir>/ours-sounds.txt` with `--frames`.
@@ -372,8 +373,12 @@ impl Context<'_> {
             // A step sound loops (E24 M5 T5 part five: `seat-clock-walk`'s, a sample of its own
             // in the recording, its loops 0).
             let (name, loops) = match cue {
-                Cue::Effect(name) | Cue::Cover(name) => (name, 1),
+                Cue::Effect { name, .. } | Cue::Cover(name) => (name, 1),
                 Cue::Step(name) => (name, 0),
+                // An ambient loop the lift starts again (E24 M6 T9: `cast-fly-sound`'s ocean as the
+                // spell book opens, `hero_select` 0x4180FF); what the map's start plays is before
+                // the recording's 0.
+                Cue::Loop { name, .. } if *t > 0 => (name, 0),
                 _ => continue,
             };
             let length = self

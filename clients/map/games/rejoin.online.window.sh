@@ -10,7 +10,8 @@
 # first command in the battle was answered (`--drop-battle 1`) and its seat re-joins inside it; after
 # its second command the server is stopped (SIGTERM twice: the first only drains it) and started
 # again on the same data and port: both windows lose their connection, dial again, are told the game
-# afresh, leave their battle and view, fight the battle on and open the view after it; End Turn.
+# afresh, leave their battle and view, fight the battle on and open the view after it, Red's level-ups
+# open over it (their boxes, each answered by its keys); End Turn.
 # Blue's turn runs out in its window. Day 2: Red quits; Blue's window ends at its seconds.
 #
 #   clients/map/games/rejoin.online.window.sh [--keep]
@@ -191,8 +192,11 @@ done
 count "$report" "battle: [0-9]+ ms in, day 1: dropped the connection\$" 1
 count "$report" "re-joined after message [0-9]+: [0-9]+ since, [0-9]+ ms down" 2
 count "$work/blue.txt" "re-joined after message [0-9]+: [0-9]+ since, [0-9]+ ms down" 1
-# Red's level-ups, which no box of the view asks (MCL-STUB-58).
-expect "$report" "a level-up open as the view opens, which no box of it asks: answered with its default\$"
+# Red's level-ups, the first open as the view opens: its box asks it, each answered by its keys (E24
+# M8 T10, design-m8 §8.57), none with its default.
+expect "$report" "^ *0 ms: a decision open as the view opens: its box asks it\$"
+count "$report" "which no box of it asks" 0
+count "$journal" '"command":"0 answer ' "$(grep -c '^key 2 ' "$commands")"
 # The journal: Red's two steps, its End Turn, Blue's turn ended by the server's clock, the battle's
 # commands on both sides before and after the restart, no seat's number twice or left out.
 for command in "0 move 0 6,5,0" "0 move 0 7,5,0" "0 end-turn"; do

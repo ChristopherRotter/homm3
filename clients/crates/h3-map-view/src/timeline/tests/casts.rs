@@ -16,7 +16,7 @@ use super::turns::{laid, started_by};
 /// T5d2b1 its landing, §6.25; since T5d2b2 its landing on the caster's own town, MCL-Q218; since
 /// T5e the casts with a target, §6.27: `super::targets`; since T5f1 Visions, Disguise and the
 /// book's close with no spell, §6.29: `super::played`).
-const CASTING: [(&str, &str, &str, &str); 37] = [
+const CASTING: [(&str, &str, &str, &str); 41] = [
     (
         "cast-boat",
         include_str!("../../../../../map/situations/seq-cast-boat.toml"),
@@ -247,6 +247,40 @@ const CASTING: [(&str, &str, &str, &str); 37] = [
         include_str!("../../../../../map/timelines/cast-escape.txt"),
         include_str!("../../../../../map/timelines/cast-escape-live.toml"),
     ),
+    // E24 M6 T9: the casts with the sound on (`super::sounding`), their sounds' lengths below
+    // (`cast-portal-sound`'s ends over a town these tests' map has not: the frame check's).
+    (
+        "cast-fly-sound",
+        include_str!("../../../../../map/situations/seq-cast-fly.toml"),
+        include_str!("../../../../../map/timelines/cast-fly-sound.txt"),
+        include_str!("../../../../../map/timelines/cast-fly-sound-live.toml"),
+    ),
+    (
+        "cast-visions-sound",
+        include_str!("../../../../../map/situations/seq-cast-visions.toml"),
+        include_str!("../../../../../map/timelines/cast-visions-sound.txt"),
+        include_str!("../../../../../map/timelines/cast-visions-sound-live.toml"),
+    ),
+    (
+        "cast-scuttle-sound",
+        include_str!("../../../../../map/situations/seq-cast-scuttle.toml"),
+        include_str!("../../../../../map/timelines/cast-scuttle-sound.txt"),
+        include_str!("../../../../../map/timelines/cast-scuttle-sound-live.toml"),
+    ),
+    (
+        "cast-boat-sound",
+        include_str!("../../../../../map/situations/seq-cast-boat.toml"),
+        include_str!("../../../../../map/timelines/cast-boat-sound.txt"),
+        include_str!("../../../../../map/timelines/cast-boat-sound-live.toml"),
+    ),
+];
+
+/// The spells' sounds' lengths of the sound runs, ms (the installation's `flyspell.wav` ...).
+const SAMPLES: [(&str, u32); 4] = [
+    ("cast-fly-sound", 1251),
+    ("cast-visions-sound", 1481),
+    ("cast-scuttle-sound", 1418),
+    ("cast-boat-sound", 1200),
 ];
 
 /// The live part's heroes, boats and casts as the binary's live part holds them.
@@ -275,6 +309,7 @@ fn live_part(text: &str) -> Live {
         started: false,
         level_ups: Vec::new(),
         casts: Cast::read_all(&table["cast"]).unwrap(),
+        popups: Vec::new(),
         seats: Vec::new(),
         covered: None,
         chat: Vec::new(),
@@ -303,10 +338,14 @@ pub(super) fn casting(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'st
         .map(|c| c.gate.as_deref().map(gates::opened))
         .collect();
     start.casts = live.casts;
+    if let Some(&(_, length)) = SAMPLES.iter().find(|(s, _)| *s == id) {
+        start.casts[0].sample = Some(length);
+    }
     // E24 M6 T5e: a target dialog's cursor reads the mouse-over's tiles (the kept live part's
     // facts on a grass map without objects: the heroes and the boats stand on it); after a
     // landing the cursor the recording's where the reach is the engine's (as the binary's).
     if id.starts_with("cast-door")
+        || id.ends_with("-sound")
         || id.starts_with("cast-scuttle")
         || id.starts_with("cast-portal-list")
     {
@@ -599,7 +638,7 @@ pub(super) fn effects(id: &str, until: u32) -> Vec<String> {
     });
     l.take_cues()
         .iter()
-        .filter(|(_, c)| matches!(c, Cue::Effect(_)))
+        .filter(|(_, c)| matches!(c, Cue::Effect { .. }))
         .map(|(t, c)| crate::sound::line(*t, c))
         .collect()
 }

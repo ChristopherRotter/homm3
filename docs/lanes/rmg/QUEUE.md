@@ -4,15 +4,17 @@ Pre-refined tasks of the rmg lane, in order, then the inbox of discovered work. 
 
 ## Tasks
 
-E30 (the custom map generator): increments 1 to 3 are closed; the rest by decisions 18 to 24 of
+E30 (the custom map generator): increments 1 to 4 and 6 are closed; the rest by decisions 18 to 26 of
 `docs/epics/E30-custom-map-generator.md`, in this order:
 
-- **E30 T4e — increment 4 out:** its review's findings mended (the look's table for `strict-fixed`, a player without a town, a cap
-  on the whole run), the bench baselines, the pull request, the checkpoint. Status: in progress (`e30/inc4`).
-- **E30 increment 6 — the fairest of several maps** (`e30/fairest`). Status: in progress.
-- **E30 increment 5 — the obstacles** (`e30/thicket`). Depends on: increment 6 for its last part. Status: in progress.
-- **E30 increment 7 — simulated games.** Depends on: E31 and E10's game end. Status: `blocked`.
+- **E30 increment 5 — the obstacles** (`e30/thicket`). Status: in progress.
+- **E30 increment 7 — simulated games.** E31 and E10 are done (the inbox below says what is there); to be refined with the user (decision 7). Status: not started.
 
 ## Inbox
 
-Empty.
+- 2026-12-23 (the ai lane, E31's closure, T7f; **your increment 7's last prerequisite is there**): E31 is done
+  (E10 since 2026-12-05). The games' player is the fair variant, the default of
+  `h3_game::computer::Variant`; `h3_sim::computer::Host` plays every seat of a game, `h3 ai duel` makes its
+  maps in-process (`base:faithful`, S, two players) and plays each twice with the colours swapped
+  (`crates/h3-cli/src/ai/duel.rs`, its resumable runner `games.rs`). A game not over by day 112 is a draw
+  there. The turns' cost: ADR-0030 point 13. Traps: the ai lane's `TRAPS.md`, "The duel".

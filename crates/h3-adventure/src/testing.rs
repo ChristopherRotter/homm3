@@ -20,7 +20,9 @@ use h3_heroes::{HeroDetails, OfferLevels};
 use h3_kernel::hash::hash_of;
 use h3_kernel::{Rng, StreamId};
 
-use crate::command::{AdventureCommand, AdventureCommandError, AdventureEvent, AdventureOutcome};
+use crate::command::{
+    AdventureCommand, AdventureCommandError, AdventureEvent, AdventureEventKind, AdventureOutcome,
+};
 use crate::movement::{day_movement, details_of};
 use crate::ruleset::{
     AdventurePack, AdventureParamsDef, AdventureRuleset, BattleTerrainsDef, CalendarParams,
@@ -805,6 +807,12 @@ fn tile_of(
         'M' => (GRASS, None, Some((1, 1, Some(MONSTER)))),
         _ => (GRASS, None, None),
     }
+}
+
+/// Whether `events` tell the hero's turn to what it visits from beside (ADV-MOV-017), nothing else.
+pub(crate) fn turned_alone(events: &[AdventureEvent]) -> bool {
+    let turned = |e: &AdventureEvent| matches!(e.kind, AdventureEventKind::HeroTurned { .. });
+    events.len() == 1 && turned(&events[0])
 }
 
 /// An adventure setup for two players from text rows, one character per tile (level by level,

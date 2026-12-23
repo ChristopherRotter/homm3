@@ -2,8 +2,9 @@
 # set's `den-four` situation's map (Red's hero on (14, 10) beside the Den's entrance (13, 10);
 # Red, Blue, Green and Orange in the game, Tan absent): write it with `h3-map-view situation
 # map/town/situations/den-four.toml --out <m>.h3m`, gzip it (`gzip -c`), then `h3play.py run
-# clients/map/games/town-thieves.window.txt --map <m>.gz`. Red's hero walks onto the Den, ADVEVENT
-# 142's box, its OK: the window at 99 (four columns, three strips); the hovers (Red's Attack, Red's
+# clients/map/games/town-thieves.window.txt --map <m>.gz --humans 0` (a single game since T9: the
+# three others computers, each column's line its kind, design-m7 §7.104). Red's hero walks onto the
+# Den, ADVEVENT 142's box, its OK: the window at 99 (four columns, three strips); the hovers (Red's Attack, Red's
 # best hero, Blue's, Red's best creature, Exit, a flag); the right presses held (Red's Attack: its
 # description; Red's best hero: its screen, no Dismiss; Red's best creature: its dialog at
 # (119, 20)) and Blue's hero (nothing); Exit: the map. Points at scale 1 (the view centred on the
@@ -11,9 +12,6 @@
 # first): a best hero at (284, 376), Attack at (300, 404), a best creature at (284, 510), Exit
 # (771, 576).
 
-# the cover's box ("Red's turn.")
-wait 3
-key Return
 wait 3
 # the Den: the path shown, then walked; its box (ADVEVENT 142)
 click 272 280
@@ -69,3 +67,6 @@ click 771 576
 wait 1.5
 shot map-back
 quit
+# What play's report says of it (h3play.py's `expect`): each player's kind
+# (the computers' drawn by the engine under play's seed, 0)
+expect the Thieves' Guild opened at level 5: 4 columns, [Human, Builder, Warrior, Explorer]

@@ -68,12 +68,12 @@ pub(super) fn waiting(start: &Start) -> Loop {
 
 /// The view's corner at (0, 0) again, where [`on`] points at the map's tiles (a selection on
 /// another's turn centres the view).
-fn home(l: &mut Loop) {
+pub(super) fn home(l: &mut Loop) {
     l.view = ViewAt { x: 0, y: 0, z: 0 };
 }
 
 /// A point inside the panels' item `id`.
-fn item(l: &Loop, id: u16) -> [i32; 2] {
+pub(super) fn item(l: &Loop, id: u16) -> [i32; 2] {
     let [left, top, ..] = l.rules.panels.area(id).unwrap();
     [left + 4, top + 4]
 }

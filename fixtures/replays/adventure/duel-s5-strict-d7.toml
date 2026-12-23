@@ -210,7 +210,7 @@ packs = [
 ]
 profile = "base:strict-fixed"
 ruleset_hash = "0xaadc57c6b5f4bd81"
-adventure_ruleset_hash = "0x37cafd4eb7bf5ecf"
+adventure_ruleset_hash = "0x34d5601679d5445b"
 town_ruleset_hash = "0xfb958b4a7a88cfd7"
 rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
@@ -223,7 +223,7 @@ checkpoint_every = 25
 [map]
 path = "fixtures/maps/e08-duel-36.h3m"
 hash = "0x5918efa3271a85e0"
-import_version = 42
+import_version = 43
 
 [result]
 day = 8

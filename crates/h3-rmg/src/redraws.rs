@@ -28,6 +28,11 @@ use crate::tries::measured;
 /// needs, more undo what the recounts before won (`docs/epics/E30-log-objects.md`).
 const PART: u32 = 6;
 
+/// How many redraws more a layout gets, one by one, while the gates refuse all of its maps. Where one was
+/// refused the next passed in 10 of 20 cases and the one after in 4 of 10, each for two fifths of what a new
+/// attempt costs, which passes in 6 of 10; further ones hardly did (`docs/epics/E30-log-fairest.md`).
+pub(crate) const RESCUES: u8 = 2;
+
 /// A map made on a layout, as the gates found it before any recount.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Redrawn {
@@ -53,7 +58,8 @@ impl Judged {
 
 /// The best of the maps `make` makes on one layout, by their numbers: 0 the attempt's first, then
 /// [`Objectives::redraws`] more, all of them made. One a gate refuses loses to any that passes, the
-/// fairer wins, the earlier of equals.
+/// fairer wins, the earlier of equals. If they are all refused, up to [`RESCUES`] more follow until one
+/// passes: the layout is paid for, a new attempt's is not. Without redraws there are none of these.
 ///
 /// # Errors
 ///
@@ -79,8 +85,14 @@ pub(crate) fn fairest(
         one
     };
     let (mut best, mut kept) = (judged(0), 0);
-    for number in 1..=bar.objectives.redraws {
-        if let Err(GenerateError::Stopped { .. }) = best {
+    let redraws = bar.objectives.redraws;
+    for number in 1..=bar.objectives.most_redraws() {
+        let done = match &best {
+            Err(GenerateError::Stopped { .. }) => true,
+            Ok(best) => number > redraws && best.report.refusals.is_empty(),
+            Err(_) => false,
+        };
+        if done {
             break;
         }
         let one = judged(number);

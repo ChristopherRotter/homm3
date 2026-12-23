@@ -2,6 +2,8 @@
 # pixels inside its boxes (h3map.creature_digest), `<id> <sha256, 16 digits>`;
 # since T3c1 the modal creature dialog's picture's group and frame at the capture
 # after it where one shows.
+ab db90b669217fd8f2
+ab-part-held 5d6dd0c69f8b0fd5
 army-empty 595831c5fc1f0150
 army-hover-combine ecc6af014f18a2db
 army-hover-exchange 7679fb161bbf2381
@@ -66,17 +68,20 @@ box-list-kingdom-held d47d02bd47328233
 box-list-past-held fdb8da79c1ebb84a
 box-list-self-held ce9c3017be4c197a
 box-loose-held 0626f894e4356238
+box-luck-bad 03878b779b1a6b75
 box-luck-good 5788eb40ac4e549e
 box-luck-neutral-held 7d52469f139c5c34
 box-mana e2b2e86aba938b7c
 box-mana-held 0f7f81ee5d5b2eeb
 box-misc-held 8d8913d299b5718a
+box-morale-bad da40d5d167e2622c
 box-morale-good 5682270fbc76abd5
 box-morale-neutral-held 9d5d803c8c4fa73c
 box-part-held aedadb434e00446c
 box-power a2c10acf4ec6df3d
 box-power-zero 7020fcfdd531bfe0
 box-quests-held 74927288e674e982
+box-scroll-held 942c9bd76037af10
 box-skill fbc3a113a3036495
 box-skill-level-held 7b9d97bd56106e4d
 box-skill-name-held 2ba6b288f91790ce
@@ -126,6 +131,7 @@ hover-loose a19b7bafb1fbff69
 hover-luck-good f6616b29e0c72576
 hover-luck-neutral 58178863ea55fc48
 hover-mana e92989705d950e27
+hover-morale-bad 6d5a02936b708bf4
 hover-morale-good 3704e38d7f86b8df
 hover-morale-neutral f32d9ac919d79c39
 hover-park fc69b77f6297b30d
@@ -149,9 +155,17 @@ list fc69b77f6297b30d
 list-other 21ee29f1ee1b3166
 magic 55aaea4a634276bf
 map fc69b77f6297b30d
+press-artifact-over-place 5caae99d698b83ab
+press-off-and-back f5c494364b4fd3f0
+press-over-another 03aeac28ab31aa92
+press-stack-over-slot ccda2e1f9af464d9
 right-assemble-no e51daa5cd3c1d28b
 right-assemble-yes 7c63a5b35b4cbb80
 right-disassemble-yes db10ef28e7b2f0c5
+roe db90b669217fd8f2
+roe-elemental-held 0800f9e16f27ecd8
+roe-elemental-split da98397b169e317f
+roe-part-held 5d6dd0c69f8b0fd5
 skills 8c413b4a6ca125d2
 swap-from-backpack fbea4be417c46527
 swap-into-backpack 0828a7a2c62ad5bc

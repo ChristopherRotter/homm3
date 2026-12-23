@@ -80,13 +80,44 @@ fn the_fairest_map_of_a_layout_is_kept() {
         (Some(far), true),
     ];
     assert_eq!(kept(&one.unwrap()), (2, all));
-    let (one, _) = run(2, &[none.clone(), map(7, 1_100), map(3, 1_050)]);
-    let one = one.unwrap();
-    assert_eq!((one.report.redraw, one.report.excess()), (2, Some(50)));
     // Nothing to keep but it is told: the attempt is thrown away for it.
-    let (one, _) = run(1, &[none.clone(), none]);
+    let (one, _) = run(1, &[none.clone(), none.clone(), none.clone(), none]);
     let one = one.unwrap();
     assert_eq!((one.report.redraw, one.report.excess()), (0, None));
+}
+
+// covers: RMG-AIM-030
+/// A layout whose maps are all refused gets two redraws more, the second only if the first of them is
+/// refused as well; one with a map that passes gets none, nor does a run without redraws.
+#[test]
+fn a_layout_whose_maps_are_all_refused_gets_more_of_them() {
+    let refused = |seed| {
+        Ok(GeneratedMap {
+            seed,
+            ..a_map(Some(7))
+        })
+    };
+    let passes = || Ok(a_map(Some(3)));
+    let outside = || Err(failed(PartitionFault::Outside));
+    let all = [refused(1_100), outside(), refused(1_050), refused(1_060)];
+    let (one, made) = run(1, &all);
+    let one = one.unwrap();
+    assert_eq!(made, 4);
+    assert_eq!((one.report.redraw, one.report.excess()), (2, Some(50)));
+    let (one, made) = run(1, &[refused(1_100), outside(), passes()]);
+    assert_eq!((one.unwrap().report.redraw, made), (2, 3));
+    let (one, made) = run(2, &[refused(1_100), passes(), refused(1_060)]);
+    assert_eq!((one.unwrap().report.redraw, made), (1, 3));
+    let (one, made) = run(0, &[refused(1_100)]);
+    assert_eq!((one.unwrap().report.redraw, made), (0, 1));
+    let most = |redraws| {
+        let objectives = Objectives {
+            redraws,
+            ..objectives(1)
+        };
+        objectives.most_redraws()
+    };
+    assert_eq!([0, 1, 254].map(most), [0, 3, 255]);
 }
 
 // covers: RMG-AIM-030
@@ -137,8 +168,10 @@ fn a_layout_is_given_up_when_no_map_of_it_is_left() {
     assert!(refusals.eq(expected));
     let (one, _) = run(1, &[Ok(a_map(Some(3))), Err(outside.clone())]);
     assert_eq!(one.unwrap().report.redraw, 0);
-    let (none, made) = run(1, &[Err(limit.clone()), Err(outside)]);
-    assert_eq!((none, made), (Err(limit), 2));
+    let others = [(); 3].map(|()| Err(outside.clone()));
+    let all: Vec<_> = [Err(limit.clone())].into_iter().chain(others).collect();
+    let (none, made) = run(1, &all);
+    assert_eq!((none, made), (Err(limit), 4));
     let stop = GenerateError::Stopped { step: 7 };
     let (none, made) = run(2, &[Err(stop.clone())]);
     assert_eq!((none, made), (Err(stop.clone()), 1));

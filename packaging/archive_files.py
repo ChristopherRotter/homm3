@@ -50,6 +50,7 @@ LEFT_OUT = {
     "server": {},
     "client": {
         "packs/*/rmg-presets.toml": "the objective map generator's (E30), which it does not have",
+        "packs/*/rmg-look.toml": "the objective map generator's too: what its maps are measured by",
     },
 }
 # Windows has no systemd.

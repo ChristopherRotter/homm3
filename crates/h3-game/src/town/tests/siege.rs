@@ -11,8 +11,8 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use h3_adventure::{
-    AdventureCommand, AdventureEventKind, BattleStart, Combatant, Defender, Holds, ObjectSetup,
-    Pos, Scenery, TileMask,
+    AdventureCommand, AdventureEventKind, AdventurePack, BattleStart, Combatant, Defender, Holds,
+    ObjectSetup, Pos, Scenery, TileMask, Viewers,
 };
 use h3_adventure::{ArmyRef, ArmySlot};
 use h3_battle::{BattleState, Command};
@@ -28,7 +28,7 @@ use h3_towns::{
     SlotSet, TownFaction, TownSetup,
 };
 
-use super::{faction, rules_of, town_pack, towns_core_pack, towns_rules, towns_setup};
+use super::{faction, rules_edited, town_pack, towns_core_pack, towns_rules, towns_setup};
 use crate::tests::key;
 use crate::town::pool::HeroStatus;
 use crate::town::siege::{SIEGE_EXPERIENCE, raise};
@@ -63,6 +63,15 @@ fn siege_rules() -> GameRuleset {
 
 /// [`siege_rules`] with its core pack changed by `edit` first.
 fn siege_rules_with(edit: impl FnOnce(&mut ContentPack)) -> GameRuleset {
+    siege_rules_edited("t:faithful", edit, |_| {})
+}
+
+/// [`siege_rules_with`] under the profile `profile`, its adventure pack changed by `adventure` too.
+fn siege_rules_edited(
+    profile: &str,
+    edit: impl FnOnce(&mut ContentPack),
+    adventure: impl FnOnce(&mut AdventurePack),
+) -> GameRuleset {
     let mut core = towns_core_pack(false);
     core.factions[0].native_terrain = Some(key("t:rock"));
     edit(&mut core);
@@ -88,12 +97,8 @@ fn siege_rules_with(edit: impl FnOnce(&mut ContentPack)) -> GameRuleset {
         },
         war_machine: None,
     });
-    rules_of(
-        Ruleset::compile(&[core], "t:faithful").unwrap(),
-        &towns,
-        false,
-        4,
-    )
+    let core = Ruleset::compile(&[core], profile).unwrap();
+    rules_edited(core, &towns, false, 4, adventure)
 }
 
 /// [`towns_setup`] with red's hero below blue's town 1, which has `buildings` and a garrison of
@@ -149,6 +154,7 @@ fn siege_start(game: &GameState, town: Option<TownId>) -> BattleStart {
         background: 2,
         attacker_ground: None,
         town,
+        newly: Viewers::NONE,
     }
 }
 
@@ -1113,3 +1119,5 @@ fn a_visitors_siege_with_nothing_to_merge_tells_no_stack() {
 
 mod ally;
 mod held;
+mod quick;
+mod split;

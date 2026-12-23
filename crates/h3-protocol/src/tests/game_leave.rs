@@ -25,7 +25,7 @@ use crate::map::game::{command, manifest};
 use crate::session::ConnId;
 use crate::session::game::{GameEntry, GameOutbound, GameRestoreError, GameSession};
 use crate::wire::game::{GameEvent, GameReject};
-use crate::wire::{ClientMessage, GoodbyeReason, Phase, Refusal, ServerMessage};
+use crate::wire::{ClientMessage, GoodbyeReason, Outcome, Phase, Refusal, ServerMessage, Side};
 
 const P0: PlayerId = PlayerId::new(0);
 const P1: PlayerId = PlayerId::new(1);
@@ -402,6 +402,140 @@ fn a_handed_over_colours_battle_side_is_the_computers_asked_the_leave_question()
         assert!(seq < 2_000, "the battle did not end");
     }
     assert!(played > 0);
+}
+
+/// The golden game of a battle between players at a town, player 0's hero attacking player 1's,
+/// both seats held, under `grace`; its entries drained.
+fn attacked<'r>(rules: &'r GameRuleset, setup: &GameSetup, grace: Option<u64>) -> GameSession<'r> {
+    let (_, _, replay) = one("towns-visitor-s1");
+    let mut s = hosted(rules, &humans(setup.clone()), replay.seed, grace);
+    let attack = ClientMessage::GameCommand {
+        seq: 1,
+        command: command(&replay.commands[0].1),
+    };
+    send(&mut s, conn(0), attack);
+    let battle = s.state().battle(P0).unwrap();
+    assert_eq!(battle.owners(), [Some(P0), Some(P1)]);
+    s.drain_entries().for_each(drop);
+    s
+}
+
+/// The system's retreat of player 1's side, as the engine's command.
+const RETREAT: h3_game::GameCommand = h3_game::GameCommand::System(SystemCommand::Battle {
+    player: P1,
+    command: h3_battle::Command::Retreat,
+});
+
+/// Whether `message` tells its reader the battle over as the defender's retreat.
+fn retreated(message: &ServerMessage) -> bool {
+    let left = |event: &GameEvent| {
+        matches!(
+            event,
+            GameEvent::BattleEnded {
+                result: Outcome::Retreat {
+                    side: Side::Defender
+                },
+                ..
+            }
+        )
+    };
+    matches!(message, ServerMessage::GameEvents { events, .. } if events.iter().any(left))
+}
+
+// E24 M8 T10 (MCL-Q152), the original's `network_player_left` 0x47A500.
+// covers: GAM-END-010
+#[test]
+fn a_defender_who_resigns_in_its_battle_retreats_from_it() {
+    let (rules, setup, _) = one("towns-visitor-s1");
+    let mut s = attacked(&rules, &setup, None);
+    let out = send(&mut s, conn(1), resign(1));
+    let system =
+        |command: &h3_game::GameCommand| GameEntry::Command(Actor::System, command.clone());
+    let entries: Vec<GameEntry> = s.drain_entries().collect();
+    assert_eq!(entries[..2], [system(&HAND_OVER), system(&RETREAT)]);
+    // The town's attacker won; its turn goes on, the colour the computer's.
+    assert!(s.state().battle(P0).is_none() && s.state().battle(P1).is_none());
+    assert!(s.state().is_acting(P0));
+    assert_eq!(s.state().human(P1), Some(false));
+    // The attacker hears the hand-over, then the battle's end as the retreat.
+    let told = to(&out, conn(0));
+    let handed_at = told.iter().position(handed).unwrap();
+    let ended_at = told.iter().position(retreated).unwrap();
+    assert!(handed_at < ended_at);
+    // The leaver heard both, its connection then closed.
+    let told = to(&out, conn(1));
+    assert!(told.iter().any(retreated));
+    assert_eq!(
+        told.last(),
+        Some(&ServerMessage::Goodbye {
+            reason: GoodbyeReason::HandedOver
+        })
+    );
+}
+
+// covers: GAM-END-010
+#[test]
+fn a_defender_away_its_grace_retreats_and_an_attacker_is_fought_on_for() {
+    let (rules, setup, _) = one("towns-visitor-s1");
+    let mut s = attacked(&rules, &setup, Some(10_000));
+    s.disconnected(conn(1));
+    s.elapse(10_000, &mut Vec::new());
+    let entries: Vec<GameEntry> = s.drain_entries().collect();
+    let system =
+        |command: &h3_game::GameCommand| GameEntry::Command(Actor::System, command.clone());
+    assert_eq!(entries[2..4], [system(&HAND_OVER), system(&RETREAT)]);
+    assert!(s.state().battle(P0).is_none());
+    // The attacker: its battle goes on, the computer its side's.
+    let mut s = attacked(&rules, &setup, Some(10_000));
+    s.disconnected(conn(0));
+    s.elapse(10_000, &mut Vec::new());
+    assert_eq!(s.state().human(P0), Some(false));
+    let entries: Vec<GameEntry> = s.drain_entries().collect();
+    assert!(!entries.contains(&system(&RETREAT)));
+    let battle = s.state().battle(P1).expect("the battle goes on");
+    assert_eq!(battle.state().side_to_act(), Some(BattleSide::Defender));
+}
+
+// covers: GAM-END-010
+#[test]
+fn a_journal_cut_before_the_retreat_takes_it_and_an_older_one_fights_on() {
+    let (rules, setup, replay) = one("towns-visitor-s1");
+    let setup = humans(setup);
+    let attack = GameEntry::Numbered(P0, 1, replay.commands[0].1.clone());
+    let hand_over = GameEntry::Command(Actor::System, HAND_OVER);
+    let begun = [
+        GameEntry::Taken(P0),
+        GameEntry::Taken(P1),
+        GameEntry::Started,
+    ];
+    let mut journal: Vec<GameEntry> = begun.into_iter().chain([attack, hand_over]).collect();
+    let reopen = |journal: &[GameEntry]| {
+        let manifest = manifest(&rules, MAP);
+        let mut s = GameSession::reopen(
+            &rules,
+            &setup,
+            replay.seed,
+            manifest,
+            OPTIONS,
+            token,
+            journal,
+        )
+        .unwrap();
+        s.computer(Box::new(Striker(7)), 0, Variant::Faithful, &mut Vec::new());
+        s.drain_entries().collect::<Vec<_>>()
+    };
+    // A crash between the two: the retreat first.
+    let system =
+        |command: &h3_game::GameCommand| GameEntry::Command(Actor::System, command.clone());
+    assert_eq!(reopen(&journal)[..1], [system(&RETREAT)]);
+    // A game of before E24 M8 T10: the computer took the side up, and goes on with it.
+    let defend = h3_game::GameCommand::System(SystemCommand::Battle {
+        player: P1,
+        command: h3_battle::Command::Defend,
+    });
+    journal.push(GameEntry::Command(Actor::System, defend));
+    let entries = reopen(&journal);
+    assert!(!entries.contains(&system(&RETREAT)), "{entries:?}");
 }
 
 #[test]

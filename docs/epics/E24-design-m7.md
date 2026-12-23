@@ -822,7 +822,7 @@ moves, Space's second press).
   learns and visits nothing: **MCL-Q304** (play sends no `Open` at a switch, (a) built).
 - **The facts** (`h3_map_view::town::shown::TownShown`, owned: what the model's `Town` and the
   drawing read of a town; a kept still's by `Still::shown`, the engine's view's by
-  `town::played::of`): the list the viewer's towns in the view's order (MCL-Q38's stub), each
+  `town::played::of`): the list the viewer's towns in the view's order (since T9 its list's: §7.92), each
   named by the map or the client's draw; the buildings the view's `built` by the faction's town
   record, the standing ones `h3_towns::Town::standing` (the engine's derivation), each by its
   original id; the cells the levels' creatures with a dwelling ever built (the upgrade's with its
@@ -831,7 +831,7 @@ moves, Space's second press).
   fort's icons, the income, the pictures, the Pond, the available creatures, the garrison (the
   garrison hero's army, else the town's under the owner's crest), the visitor (the viewer's hero
   on the entrance), the heroes' names (the map's for their type, else the type's) and portraits
-  (the type's, *provisional*), each town's quick view. `h3-map-view` depends on `h3-towns` (pure,
+  (the type's; since T9 the hero's own, §7.92), each town's quick view. `h3-map-view` depends on `h3-towns` (pure,
   the purity allowlist).
 - **The model** (`town::sequence`): `Screen::switch_place` (the place a switch by an input shows)
   and `Screen::give` (play gives that town's facts first, by place; the recordings' queue as it
@@ -854,8 +854,8 @@ moves, Space's second press).
   clock the host's milliseconds since the opening; the inputs before 250 and during a switch or
   the closing dropped (the original's load holds the procedure and flushes the input); the window's
   left press on an arrow, a slot or the resource bar the model's press, any other press taken at
-  its release as a click (Exit, Split, a bar's slot); a press over an OK box its OK (Enter); the
-  keys Up, Down, Space, Enter, Escape. The window has no right button (`h3_sdl::Event`): the held
+  its release as a click (Exit, Split, a bar's slot); a press over an OK box its OK (Enter): since T9 each press
+  and release as it comes, §7.90; the keys Up, Down, Space, Enter, Escape. The window has no right button (`h3_sdl::Event`): the held
   boxes are not reached in play. A left click on a building of the view: its window's notice over
   the screen (`Notice::TownWindow`, `map.stub.town-window`; MCL-STUB-7 narrowed); any other input
   the model refuses told in the report. A switch: the target's facts given by place (each town of
@@ -1544,7 +1544,8 @@ garrison: the engine, `cross-lane`).
   nothing (0x5D49D9: the place not above 0); **Down** the list's first town (0x5D491F: −1 below
   the count less one), the top moved down one while three are below it, as from any place (its
   frame then out of view with more than three towns). The bars' owner tests
-  (`town_garrison_hover` 0x5C7400): the selected slot itself views it whoever's (0x5C747C); a
+  (`town_garrison_hover` 0x5C7400): the selected slot itself views it whoever's (0x5C747C; T9,
+  §7.93: reached only for a stack of the player's own, 0x5C7B53); a
   stack of another player's bar selected, the hover with nothing selected (0x5C74EE); the same
   creature merges only into its own owner's bar (0x5C7532), else the empty target's way: an empty
   target a move or a split whatever its bar's owner (0x5C7609 to 0x5C76FA), a held one of another
@@ -1574,7 +1575,7 @@ garrison: the engine, `cross-lane`).
   greyed, the Tavern's dialog with Build greyed, Down to Ashford); every frame read back exact and
   every change the headless loop's; the five earlier town games too.
 - **Left:** the hero screen of an ally's garrison hero (mode 4 over the ally's portrait: play's
-  hero screen is the viewer's, M6's); an ally's dwellings and windows (T5, T6; the engine sells an
+  hero screen is the viewer's, M6's; built at T9, §7.93); an ally's dwellings and windows (T5, T6; the engine sells an
   ally's visitor nothing, TD-11); `MCL-STUB-7`'s notice for the other buildings' windows.
 
 ### 7.31 The fort's window and the Mage Guild read (M7 T5a, 2026-12-08)
@@ -2380,7 +2381,7 @@ Monster"), GENRLTXT 185 (the skills' four names), ArrayTxt 169 to 172 (the tacti
   the players shown (the defeated left out: the original's out-of-the-game columns) and each
   one's best hero (its type, its skills from level 2) and best creature (its type, from level 4)
   are there. **Not there:** the best hero's own portrait and name where the map gives them
-  (MCL-Q309), and the tactic line (`TWN-STUB-18`; MCL-Q310). The own column's right presses need
+  (MCL-Q309), and the tactic line (`TWN-STUB-18`; MCL-Q310; both there now: §7.104). The own column's right presses need
   the hero (the viewer's own: found in the view by the same rule) and the army and slot of the
   best creature (the viewer's own: its towns' shown armies, then its heroes', the first stack of
   the creature), both from the viewer's own view.
@@ -2456,7 +2457,8 @@ three held overlays). All eleven of T6b2's stills drawn exact (`h3map.py drawn`'
 - **A column's parts** by the level: the hero's small portrait by its type's look (MCL-Q309 (a),
   `thieves::hero_look`: the map's look of the type over the type's own; since E09 T92b MCL-Q309
   (b): the hero's own look by the guild's id where the map gives one), its skills (most 99),
-  the tactic line (MCL-Q310 (a), `Tactic::of`: Human for a human, a computer's empty), the
+  the tactic line (MCL-Q310 (a): Human for a human, a computer's empty; since T9 the kind the
+  engine tells, §7.104), the
   creature (`twcrport.def` frame number + 2); each from its level, the tactic in every column.
 - **The hover** (`Thieves::hover`): the kingdom bar's areas first, then the window's shown items;
   a skill's value its name, a best hero its name, a best creature its plural, Exit GENRLTXT 601,
@@ -2503,7 +2505,7 @@ held against the own column's held hero screen and creature dialog).
   (`thieves_play::facts`): the guild's players by the view's (their colours, in colour order, the
   rows' places by column), each best hero by its type's look (MCL-Q309 (a); since E09 T92b its own
   look by the guild's id, (b)), the tactic line by
-  the view's human mark (MCL-Q310 (a)), the best creature's original number (the manifest's keys,
+  the view's human mark (MCL-Q310 (a); since T9 the guild's kind, §7.104), the best creature's original number (the manifest's keys,
   the battle's tables), the viewer's colour; the kingdom bar's amounts and date the view's
   (`town_play::kingdom_bar`, the town screen's own, factored out). **Input:** the hover
   (`Thieves::hover`); none while the right button is down, whatever its press opened (T6b3's
@@ -3565,7 +3567,7 @@ by section (each amended where it applies):
 - **The host** (§7.54, §7.58): a refused `BuyWarMachine` drops Buy's click (no "purchased" box);
   the book's question acts on a release over the pressed button alone; the garrison hero's hero
   screen and quick view open from the upper portrait (M6's `hero::of`, `hero::quick` take an own
-  garrison hero, its list frame on row 0, *provisional*); the screen's own right presses are
+  garrison hero, its list frame on row 0; none since T9, §7.97); the screen's own right presses are
   passed in play (`Screen::right_own`: a building's description or a dwelling's popup, the
   icons', the list's quick view, the resource bar's, a cell's growth box), where only the bars'
   were.
@@ -3601,16 +3603,16 @@ section); the fixes by one agent at a time on `map-client/e24-m7-t8b`.
   Transformer's Convert the last converted stack's death sound (one channel, 0x566CE9); every
   level-up over the town screen `nwherolv` before its dialog (0x4DAA2B). The spell book's purchase
   plays only its box's press (the original's). *Provisional:* the samples at the effects' volume
-  (no volume in `Cue::Effect`; the original's press at 64); no press sample at the re-entry of a
-  town screen's held button (the model keeps none); the show's wait for `buildtwn`'s end not built
-  (the recordings ran silent); the Transformer's sound not cut at its close.
+  (no volume in `Cue::Effect`; the original's press at 64): the press's own since T9, §7.102. Built at T9 (§7.89 to §7.91): the press
+  sample at the re-entry of a town screen's held button, the show's wait for `buildtwn`'s end, the
+  Transformer's sound cut at its close.
 - **The music at the close** (the user: a cut, silence, the town's track again, then the map's):
   the original asks for no music at the town screen's close (`town_screen_done`); the town's track
   plays on until `hero_select` of a hero on another terrain (0x418117), a click's walk's end
   (0x408153) or a key's step (0x40908D) asks. Play asked for the map's track at the close (an
   emptied queue until after the fade in): gone; the close reports its last track (`Closing`'s
-  `music`). *Provisional:* the walk's terrain track asked before its last tile's visit (the
-  original's after it).
+  `music`). The walk's terrain track, asked before its last tile's visit here, comes after
+  it since T9, as the original's (§7.102).
 - **The map's clicks** (K1): an own-turn click follows `tile_click_path` 0x40A5D0: with no hero
   selected (or one on another level) an own hero on the tile is selected, else an own town (body
   or entrance) selected, opened only by a click on the selected town; with a hero selected its own
@@ -4011,7 +4013,7 @@ town screen. Read: `town_screen_proc`'s cases 14 (0x5D3869, named `town_marketpl
   read-only (MCL-Q103 (a)), the merchants' too since §7.88 (**MCL-Q315** (a): their stock
   told with the town screen's facts).
 - **An ally's visitor at an own town** is served in the original and by the engine never (E10
-  decision 24): ours shows the refusal's box, never a dead click (*provisional*); at an ally's town
+  decision 24, the user's): ours shows the refusal's box, never a dead click (§7.99); at an ally's town
   the viewer's visitor opens the merchants and the guild (`TownCommand::Market`: E10 T3c2).
 - **Sounds:** the press sample (`button.wav`) of the window's Trade, Max, its screens' buttons, the
   backpack's arrows and OK, and of the boxes' OK (the ledger's `button_press` row, `h3_ui::press`
@@ -4111,7 +4113,8 @@ and the same; with `--engine` all six exact too. `town_play::Hosted` hosts the w
 
 - **MCL-Q314** (a Conflux's Marketplace without its merchants' button: answered (b), built, §7.73)
   and **MCL-Q315** (the merchants on another player's turn: answered (a), built, §7.88).
-- *Provisional:* an ally's visitor at an own town shows the refusal's box (the engine serves none);
+- **Not the original's (§7.99):** an ally's visitor at an own town shows the refusal's box (the engine
+  serves none: E10 decision 24, the user's);
   with `quirk.town.visitor_only_trades` off (strict-fixed) the garrison hero trades by the engine's
   rule once the Marketplace's window is open, while the merchants' and the guild's clicks still show
   the original's box (as the Blacksmith's).
@@ -4241,7 +4244,7 @@ town sequences exact with the same digests (after the two corrections below).
   (`jump_pending`).
 - **A visitor the engine does not send** (an ally's hero under `strict-fixed`, or in the ally's own
   town): the box of a gate without a visitor instead of the list, told in the report
-  (*provisional*: the original sends it, no box of its own exists).
+  (the original sends it, no box of its own exists: `TWN-QUIRK-29`, the user's, §7.99).
 - **Another player's turn:** the list opens, a row selects, nothing is sent; a kept message drops
   it with the screen (`Hosted::cancel`).
 - **The map at the close** (`reach::TownAfter::moved`, `revealed`; `engine::town_after`): each hero
@@ -4249,7 +4252,8 @@ town sequences exact with the same digests (after the two corrections below).
   too). The loop puts the same map hero on its new tile facing as it did (`Loop::sent`), its path
   from the old tile gone, and explores the tiles; then the close chooses the visitor of the town
   shown last or, without one, the hero sent last (`Hosted::visitor`: `hero_relocate`'s
-  `hero_select`; seen in `gate-jump`'s local frames after the close). *Not built:* in that second
+  `hero_select`; seen in `gate-jump`'s local frames after the close). *Built since at T9 (§7.98), but
+  for `MCL-STUB-212`'s one case:* in that second
   case the original leaves Sleep and Cast a Spell drawn disabled until the next choice
   (`hero_select` with its last flag clear draws no button); ours draws them for the hero. Nor is
   a path laid before the town screen laid again from the new entrance (**`MCL-STUB-212`**; a probe
@@ -4287,7 +4291,8 @@ town sequences exact with the same digests (after the two corrections below).
   ("Date": the screen is the date's own release's at 2 200), the button's message reaching the hall
   after the box as at a window's close by the mouse (§7.67); the date held at 2 000. A town
   screen's own OK box hovers at its close (§7.17). In play a click on the OK is its Enter (as over
-  the town), so no hover until the next move (*provisional*).
+  the town), so no hover until the next move. Since T9 the box closes by its OK's click and every
+  button up gives the mouse's move after it, so the hover is there at once (§7.89, `hold-list`).
 - **The model** (`town::sequence::hall`): `Input::Press` (or a click) on the bar's items shows
   `Screen::popup`, over the hall now too, by `resource_box`; `hall_box` takes every input while it
   shows (Enter the OK, the right button's release the held one, the rest dropped, Escape too: an
@@ -4374,7 +4379,7 @@ the original, all confirmed):
 - **T6E-3:** the Tavern's Thieves' Guild on another player's turn: the engine answers none, a
   security rule: **MCL-Q326** answered (a) by the user, 2026-12-22: the button disabled then
   (`h3_ui::tavern`), `MCL-STUB-215` lifted; §7.69 and design-m8 §8.25 corrected.
-- **T6E-4** (*provisional*): the student is a hero of the viewer's own (the engine refuses an
+- **T6E-4** (E10 decision 24, the user's; §7.99): the student is a hero of the viewer's own (the engine refuses an
   ally's, E10 decision 24, where the original teaches it); with none left the description's box.
 - **T6E-5:** the host notes the mouse for every window it hosts in one place
   (`Hosted::given`), so a right press after a window's close is where the mouse is; the
@@ -4382,7 +4387,7 @@ the original, all confirmed):
 - **T6E-6, T6E-7:** the boat's price waits for the ship's show's end though a server's answer comes
   in it (`poll_screen` waits as for a box); a hire's price shows at the close, its panel from the
   dissolve's first step.
-- **T6E-8** (*provisional*, not recorded): the hired hero's visit's end runs the case's refresh and
+- **T6E-8** (recorded since, `tavern-hire-visit`, §7.97): the hired hero's visit's end runs the case's refresh and
   the overdue steps; no hover, as a build's visit's recorded end (§7.59).
 - **T6E-9:** Blue's turn in the Tavern's and the Shipyard's play tests is a game of its own (no
   hired visitor, no ship over the dock); the prices' moments tested by the bar's pixels.
@@ -4416,7 +4421,7 @@ the engine's own offer. `cross-lane` with the user's consent (2026-12-22): town,
   `payable`; the client's own derivation (the ever-built set, the hero's specialty, the price)
   gone. An offer whose creature or count is not the view's stack's is passed over: a server's
   answer older than the last move, asked again after it, so an Upgrade shows late at worst, never
-  a wrong one (*provisional*).
+  a wrong one (no difference to compare: the original asks no server, §7.99).
 - **The replay** (`town_frames`): the engine game's offers, payable from the treasury the screen
   shows (the kept one, whose amounts the harness wrote into the original; with `--engine` the
   engine's), as the hall's paid marks are (§7.28).
@@ -4431,7 +4436,7 @@ the engine's own offer. `cross-lane` with the user's consent (2026-12-22): town,
 
 ### 7.86 The first day's facts told by the engine (M7 R6, 2026-12-22)
 
-The rest of the ask (§7.63's *provisional* points; the user's consent also for the adventure and
+The rest of the ask (§7.63's open points; the user's consent also for the adventure and
 ai lanes' paths): what the first day's boxes needed of the counts and the marks before them.
 
 - **A town event's creatures** (TWN-EVT-004): `GameEvent::TownCreaturesAdded { player, town, event,
@@ -4467,7 +4472,8 @@ army dialog, the hero screen and the meeting; the town bars' dialog is the same 
   question is (`Screen::window_asks`: the topmost a message, the creature's idle steps waiting, the
   cursor back after it), no cursor meanwhile; the right button's release or a left one ends it.
   Play's and the replay's one path. A dialog held by the right button has none.
-- **`MCL-STUB-126`** keeps the recruit dialog's and the Hill Fort's creature dialogs alone.
+- **`MCL-STUB-126`** kept the recruit dialog's and the Hill Fort's creature dialogs alone; lifted at M6's
+  T9 (design-m6 §6.49), a town's hire's cards with them.
 - **The combination's question** (the same entry's second point; design-m6 §6.48) needed no change:
   a purchase at a town's Artifact Merchants asks it over the hosted window, its yes assembled once
   OK left the market, the town's facts after it (`market_closed` runs after the window's last
@@ -4501,7 +4507,7 @@ or recorded (no network game under Wine: TRAPS).
   `merchants`, `h3_map_view::market::waiting` with the screens 0, 1, 2 and 3), its Trade disabled
   on every screen, OK, Enter and Escape its close, nothing sent; `Hosted::cancel` drops it as it
   drops every market. A stock not told for the visitor in the view (a server's answer not come yet)
-  opens no window, told in the report (*provisional*: the next click finds it).
+  opens no window, told in the report: the next click finds it (no original's case, §7.99).
 - **Tests:** `h3-game`'s `town/tests/market/told.rs` (a table: two profiles, seven sets of
   buildings, five places of the hero, before and after a purchase: the told equals the decision's
   on the asker's turn and on the next player's, none where the command shows none); `h3-protocol`'s
@@ -4513,3 +4519,490 @@ or recorded (no network game under Wine: TRAPS).
   a purchase and a sale take in one's own turn send nothing; dropped by a kept message) and
   `the_merchants_not_told_open_no_window_on_another_players_turn`.
 - **Sounds:** the market window's own (§7.75); nothing more.
+
+### 7.89 The buttons the mouse holds and what a press does at once, read and recorded (M7 T9, items 2 and 3, 2026-12-22)
+
+T9 (the user, 2026-12-22): the review list's known differences made the original's. This part: the
+town screen's buttons, boxes, portraits and shows (the queue's items 2 to 6 and 8).
+
+- **A DEF button** (`def_button_message` 0x456190, its loop 0x456338 to 0x456451): the left press on
+  it runs a loop of its own until either button is up (messages 0x10, 0x40): `button_press`
+  0x456860 (down, its sample, message 0x200/12), a move (4) off it draws it up, back on it presses
+  it again with its sample (0x4563A2), everything else is dropped after the mouse manager took it
+  (the cursor moves); up while down is its command (0x200/13, or 10 where it closes its dialog),
+  else nothing. The dialog's procedure sees none of it: no hover, no frame step, no key.
+- **Anything else acts at the press.** `town_screen_proc`'s switch on the 0x200 messages (0x5D3476,
+  its table 0x5D4AAC): 12 and 14 (the left press, the right one) the buildings of the view, the
+  bars' slots and portraits, the list's slots, the resource bar (0x5D347D); 13 the arrows (0x5D47A9,
+  0x5D47DF) and Split (0x5D480E); 10 and 13 with 0x7800 Exit. The hall's slots and the Transformer's
+  the same (0x461AB0, `transformer_slot_notify`). Ours took every press but the arrows', the
+  slots' and the bar's at its release, which no list named.
+- **A box** (`message_box`): its OK, Yes and No are such buttons; a press beside them nothing.
+- **After every button up a mouse's move** (`input_mouse_message` 0x4EC290: `SetCapture` at each
+  down, `ReleaseCapture` 0x4EC359 at each up, after which the window gets a move at the point): the
+  topmost's hover runs at the release's point. Nothing within the item last found (§7.80), so it
+  shows after a release away from the pressed item alone.
+- **What comes while the loop is held** (a switch's load and fades, a build's show with its wait) is
+  queued (64 messages) and taken as it ends: `input_flush` 0x4EC570's callers are the modal loops'
+  starts (0x6025E0, 0x60287D), the town screen's opening (0x5C63E4, 0x5C65C0) and none of a
+  switch's or a show's. A dialog opened by the queue's first input drops the rest.
+- **Recorded** (`clients/map/town/sequences.toml`, `town-frames --only <id>`): `hold-list`
+  (`list-five`: an arrow, a box's OK and Exit held off, on, off, released off, clicked), `hold-hall`
+  (`castle-hall`: the hall and a slot's dialog at the press, Cancel, Build and the hall's Exit),
+  `hold-split` (`castle-heroes`), `hold-smith` and `hold-fort` (a clocked window's Buy, Cancel and
+  Exit held over its steps), `hold-transformer`. Seen: the button's state 7 at the press, 6 at the
+  move off, 7 at the move on, each in its own millisecond; the town's step due during the hold at the
+  release (`hold-list`'s 600: due 750); the status text emptied at a release away (1 450), at the
+  hall's too (900, 1 050), HallInfo 9 at the release of the press that opened the hall (450); the
+  box gone at its OK's click with the hover where the mouse is (1 150).
+
+### 7.90 The buttons and the boxes built (M7 T9, items 2 and 3, 2026-12-22)
+
+- **The model** (`h3_map_view::town::sequence::held`): `Screen::held` (the item, the mouse over it)
+  for the topmost's DEF buttons: a box's, the hall's or its building's dialog's, a window's, the
+  panel's (Split, Exit, the list's arrows); `hold` takes the press that puts one down and every
+  input until the release; its click is the model's old click (`Input::Click`, still one
+  millisecond's press and release, now with its sample). `Input::Press` elsewhere acts at once,
+  `Input::Release` elsewhere nothing but the move after it (`Screen::mouse_at`). Held: the frame
+  steps, the fort's and the Blacksmith's clocks, `next_due` and the switches wait.
+  `Screen::ask` asks at the press or at the button's click; `Screen::let_go` lifts a button whose
+  click the engine refused (Buy, Build), a key's too.
+- **A box's buttons** are where its pictures' sizes put them, so the host lays them out:
+  `Screen::box_asked`, `Screen::give_box` (`Kit::popup_buttons`), for play and the replay.
+- **The queue:** `Screen::holds`, `frees_at`, `covered`, `late`; play keeps the events
+  (`Hosted::queued`, each with the mouse then), the replay the inputs, given at the end up to the
+  next one that holds the loop.
+- **Play:** the window's left button's press and release passed as they come; `Hosted`'s own press,
+  its question's keys, `Screen::down`, `hall_bar_at` and `offer_released` gone. A hall's click
+  waiting for a server's offer survives its release.
+- **Tests:** `town/sequence/tests.rs` `a_button_the_mouse_holds_follows_it_and_clicks_at_a_release_over_it`,
+  `the_mouse_takes_an_ok_box_by_its_ok_alone`, `what_comes_during_a_switch_waits_for_its_end`;
+  `hall/tests.rs` `the_hall_s_buttons_follow_the_mouse_that_holds_them`; `services/tests.rs`
+  `a_window_s_button_the_mouse_holds_holds_its_clock`; `windows/tests.rs`
+  `the_books_offer_released_away_from_its_button_does_nothing`; play's
+  `what_comes_during_a_switch_is_taken_at_its_end`,
+  `a_press_on_the_halls_resource_bar_shows_its_box`.
+- **Sounds:** `button_press` 0x4568B8 (built; its volume §7.102's).
+
+### 7.91 A show's wait for its sample, the Transformer's sound cut (M7 T9, items 5 and 6, 2026-12-22)
+
+- **Read:** `wait_for_sample` 0x59A4C0 with -1: until Miles says the sample is done, at most 4 000 ms
+  of the game clock from its call, then the sample ended; at once without a handle, with the sound
+  off (0x699290) or without a driver (+0x3C). A volume setting of 0 starts the sample silent
+  (0x59A372) and waits all the same. Its callers here: `town_screen_show_build` after the flash
+  (0x5D6E6A; the ship's show is the same function), `town_tavern_click` after the dissolve
+  (0x5D843C), before the hired hero's visit. The flash's own end draws first (0x5D6A00 to 0x5D6A70:
+  the outline's colour back, the building still hovered), so that is what stands during the wait;
+  the hover's end, the panel and the list follow it (0x5D6E79).
+- **Read:** the Transformer's conversions each keep their WAV (+0x15C's vector); its destructor
+  (`transformer_dialog_destroy` 0x565F60) stops each (`stop_sample` 0x599E80, 0x565FB7). Their
+  category 0 has one handle, so a conversion's sound also ends the one before.
+- **Built:** `Screen::sample_lasts` (play: the decoded WAV's length, `Library::lasts`; 0 without
+  sound, as the recordings run), the show's end at its sample's end (`Show::steps`, `waited`,
+  `show_ended`; the hire's too). `buildtwn` lasts 2.4 s, so a build's show ends about 1.2 s later
+  than before, its input queued meanwhile (§7.89). `Screen::ended`, `Dialog::ended`,
+  `Cue::EffectEnd`: the conversions' sound cut at the next Convert, at the dialog's end and at the
+  screen's.
+- **Not compared with sound:** the recordings run silent; the wait is the code's (seen once in play
+  with sound: the log).
+- **Tests:** `hall/tests.rs` `a_build_s_show_waits_for_its_sample_s_end`,
+  `a_tavern_s_hire_waits_for_its_sample_s_end`; `services/tests.rs`
+  `convert_plays_the_last_changed_stack_s_death_sound`.
+- **Sounds:** `town_screen_show_build` 0x5D6D35, 0x5D6E19, `town_tavern_click` 0x5D83D1 and
+  `transformer_convert` 0x566CE9, their ends now the original's.
+
+### 7.92 The bars' portraits, the split mode's item, what T9's press leaves (M7 T9, items 4 and 8, 2026-12-22)
+
+- **The bars' portraits** (item 4): the original's bars take the hero's own portrait (the record's
+  +0x34, `garrison_interface_create` 0x5A9D20 from 0x5D8398), a map's repainted one too;
+  `town::played::hero` now the view's looks' (`GameObservation::hero_looks`), as every other window
+  (MCL-Q61 (a)).
+- **The split mode after a switch** (item 8): gone. The list's item was a select after a switch in
+  the mode drawing the frame of its place alone (0x5D4C79) where ours drew the split frames; since
+  MCL-Q321 (a) (§7.78) the mode ends at every load, so no select runs in it (the original ends the
+  game there).
+- **A new game's town list** (the queue's item 12, MCL-Q38 (a)). **Read:** `setup_towns` 0x4CAA70 walks
+  the map level by level, row by row, column by column (0x4CABDD, 0x4CABF6, 0x4CAC03 to 0x4CADF5) and
+  sets up each town at its entrance's tile (class 98 or 77 with the entrance's bit 0x10, 0x4CAC3C):
+  `town_setup` 0x5C0670 calls `town_change_owner` 0x4C61E0, which writes the town at the end of its
+  owner's list (+0x40 + the count +0x3E, 0x4C6414 to 0x4C642E). So the list is by the entrances'
+  tiles, whatever the map's order: Hoard's Red has its Fortress (the map's 9) before its Castle (3).
+  The main town plays no part. Recorded so wherever a map's order is another (the kept live parts):
+  `start-hoard` [9, 3], `seat-defend-town` [1, 0] (rows 20, 6), `cast-portal-list` [0, 2, 1] (rows 15,
+  26, 20). **Built:** `h3_map_view::engine::viewer_towns` (the level, the row, the
+  column of the anchor, every town's entrance lying two tiles left of it), the one list of the
+  panels, the hover, the town screen and play's own towns; no engine change. The sequences' reason
+  "MCL-Q38's list order" is gone (`castle-hall`'s Ashford was the original's second for this); what is
+  left there is the treasury the harness writes (the resource bar and the hall's marks by it, no
+  other pixel).
+  **Left (`MCL-STUB-216`):** a town taken later stands last in the original's list until its end; ours
+  by its tile from the next view on, for want of an order in the view (the heroes' is there,
+  `hero_list`).
+
+### 7.93 An ally's hero on the town's bars (M7 T9, item 9, 2026-12-22)
+
+The user's decision of 2026-12-22 (M7's known differences built like the original) is the consent for
+this `cross-lane` work (town, adventure, server). Until here an ally's hero's portrait opened nothing
+and its stacks' dialogs did not lay out (§7.30, its details not on the wire), and an ally's garrison
+hero was not even shown at a visit (the upper bar's crest over his army). **The audit's sentence, that
+the portrait of an ally's hero, visiting or in the garrison, opens his hero screen, holds for the
+garrison hero alone:** found by the first recording, then read.
+
+- **Read** (`town_screen_hover` 0x5C77A0's bars, 0x5C797E to 0x5C7BA0; `map.toml`): the owner tests
+  §7.30 and §7.50 had not seen are in the callers. **The lower portrait** goes to `town_hero_hover`
+  (mode 4 and the moves) only where the lower bar's owner (+0x28) is the viewing player (0x5C7A83);
+  else its select again, with its text ("Select … (visiting)"). **The upper** has no such test
+  (0x5C797E). **A slot** goes to `town_garrison_hover` only where the selected bar's owner is the
+  current player (0x5C7A5E, 0x5C7B53), else to `town_garrison_hover_other`'s select. So an ally's
+  **visitor** of one's own town is only ever selected, portrait and stacks; the right presses
+  (`town_screen_bars_right` 0x5D4060, no owner test) hold his quick view and his stacks' dialogs with
+  the hero and the town. An ally's **garrison hero**, at a visit of his town, opens his hero screen
+  from his portrait (mode 4, 0x5D4F0B). That screen (`hero_screen_show` 0x4E1800, `hero_screen_proc`)
+  reads the hero's owner twice, for the crest (0x4E1EF4) and whose quests the Quest Log opens
+  (0x4DD5BB), and otherwise tests the current player alone (`player_is_human_both`: 0x4DDEDA,
+  0x4DE162, 0x4E2107), the view-only global 0x6AA9D8 being 0 on the town screen: it shows of an
+  ally's hero all it shows of an own one, with the screen player's own kingdom list and **no frame on
+  its rows** (the hero's place −1: `hero_screen_list_slot` 0x4E1695 shows item 138 at that place
+  alone), and lets the current player **change** him: **MCL-Q330**.
+- **Corrected with it:** the list's frame of one's **own** garrison hero, gone in by play and so out of
+  the list, hidden too (§7.52's `hero-screen` had it at the first row: that hero is the harness's
+  write, still listed there); `garrison-hero-screen` (`castle-pair`) records it. `hero::Screen::place`
+  is an option now, in place of the tavern's own view-only flag.
+- **Recorded** (`castle-ally`, `castle-ally-garrison`; twice each, the second as the first: 158 and 994
+  lines): `ally-hero` (Blue's Knight on
+  Red's Castle's entrance: portrait and stack clicked twice each, nothing; the quick view and a
+  stack's dialog held, in Blue's colours) and `ally-garrison` (the same hero written by the harness into
+  Red's town's record, since no play puts him there and the harness opens Red's towns alone: his hero
+  screen from the upper portrait, a stack held in it, his quick view).
+- **Told** (TWN-VEW-009, protocol **v165**): with the town screen's asked facts
+  (`GameQuery::TownScreen`), to whoever may open that town's screen (`command::access`), each ally's
+  hero by his bar (`h3_game::AllyHeroView`, `wire::game::AllyHero`): his army by slot; **a visitor**
+  (`AllySeen::Visitor`) his stacks' numbers with the hero and the town (the engine's,
+  `facts::stacks_in_town`) and whether the guild offers him a book (§7.94), nothing else: his quick
+  view is on the wire already (`HeroInfo::quick`, E12 T32); **a garrison hero** (`AllySeen::Held`) what
+  his hero screen shows: level, experience, secondary skills, worn and carried artifacts, spell
+  points, `HeroFacts` as his owner's, the Alliance's flag, formation, tactics flag. **Not told**, for
+  no screen shows them: the levels last offered, the base primary skills, the spells (the book is a
+  question of its own: `GameQuery::Book` answers for such a garrison hero too,
+  `town::screen::shown_ally`). At the ask alone (each load of the screen, each command sent from it):
+  nothing kept, no event, no change of the state's hash. M6's open meeting tells an ally's hero its
+  own way (GAM-TEM-003, `MeetingPartSeen`), its network trade too (`map-client/e24-m6-t9-network`,
+  GAM-TEM-005: read; no fact is told twice by one path).
+- **The model** (`h3_map_view::town::sequence`): `portrait_hover` and `bar_hover` with the two owner
+  tests above.
+- **The view** (`town::played::with_allies`, `lay_in`): a copy of the observation with the told heroes
+  laid in, for the bars and their dialogs alone: an ally's garrison hero among the garrison heroes,
+  its owner its town's, so the upper bar shows him (`played::heroes`) and `hero::of`, `hero::quick`
+  and the creature dialog read him as an own one; a visitor his army and the answer's numbers (his
+  details none, so `creature::of` adds the town's no second time), his quick view the view's own (a
+  Disguise's stacks: `hero_displayed_army`). The dialogs in the hero's owner's colours (0x5F3CE6; the
+  meeting's `ally-rpress-army`).
+- **Play:** `hero_play::HeroScreen::open_told` with what the town's answer tells; every change
+  disabled as the original's own on another player's turn (`hero::Screen::waiting`, 0x4E2107): the
+  engine refuses each one (GAM-TEM-003, GAM-MAN-001). Its boxes, held dialogs, the Spell Book and the
+  list's rows (the viewer's own heroes' screens) as ever. A server's answer not come yet: an ally's
+  garrison hero is not shown and a visitor's stack's dialog not laid out until it came (asked at the
+  opening).
+- **`docs/06-security.md`**, for a `shared/` pull request (in "The town screen's facts are asked",
+  after the merchants' sentence): *"Its allies' heroes (E24 M7 T9, TWN-VEW-009), as the original's
+  town screen shows them: of an ally's visitor of the asking player's own town its army by slot, its
+  stacks' numbers with the hero and the town and whether the guild offers it a spell book, never its
+  artifacts, skills, experience or spells; of an ally's garrison hero, while a hero of the asking
+  player's visits its town, what its hero screen shows: its level, experience, secondary skills,
+  artifacts worn and carried, spell points, facts, army, formation and tactics flag, and its spells
+  as the answer to `GameQuery::Book`; never the levels last offered nor the base primary skills.
+  Nothing of a hero of another team, and nothing once the hero or the asking player's right to the
+  screen is gone. No event follows it, and no command changes it (`AllyHero`, `NotYourHero`)."*
+- **Left:** `MCL-STUB-221` (the changes the original's screen takes, MCL-Q330); `MCL-STUB-220` (the
+  Quest Log of an ally's garrison hero: the ally's quests, MCL-Q331, with `MCL-STUB-103`).
+- **Sounds:** the hero screen's and the held boxes' own (`h3-ui`'s press sample; §7.52); nothing more.
+
+### 7.94 The guild's spell book offered to an ally's hero (M7 T9, item 10, 2026-12-22)
+
+- **Read** (`mage_guild_open` 0x5CE560 to 0x5CE6F9 again): the visitor, else the garrison hero; no
+  book (`hero_has_artifact`); the current player human here; its own gold (0x5CE64F: 500) or
+  GENRLTXT 214; GENRLTXT 215, Yes: the book the hero's, 500 gold the **current player's** (0x5CE6EA).
+  No owner test: an ally's visitor of the player's own town is asked for too.
+- **Recorded:** `ally-book` (twice, 334 lines; the guild's spells its still `castle-ally`, twice): the
+  question, Yes, Red's gold 500 less, the guild.
+- **The engine** had it: `TownCommand::BuySpellBook` sells to the visitor, any player's, for the
+  town's owner's gold (TWN-GLD-007), listed so; a test of an ally's visitor added. An ally's **town**
+  sells its visitor nothing (R1, the user, 2026-12-16).
+- **The view:** `played::book_offer` takes for an ally's visitor what the town's answer tells
+  (`AllySeen::Visitor`'s `book`, §7.93); before the answer came no offer.
+- **Sounds:** the question's and the guild's own (§7.35).
+
+### 7.95 A visit's boxes to the player they are for (M7 T9, item 11; MCL-Q325 (b), 2026-12-22)
+
+§7.84's reading: every box of `town_visit_buildings` 0x5BD8E0 but the Vortex's, and the Academy's
+level-up, go to the hero's owner human here (`player_id_is_human_here` 0x4CE970): in a hot seat
+another human's too, in the viewer's turn.
+
+- **Built:** `Session::lent(hero)`: a hot seat's host holds every seat, so it lends the events the
+  hero's owner's own seat was told of the viewer's last command (`hot_seat::Seats::since_command`:
+  each seat's frames since the last command any seat gave) and that seat's view; none for a computer's
+  hero, and **never over a server** (`Seats::online`: a client holds its own seat's frames alone).
+  `town_play::levels::visiting` adds the lent changes and marks that name the hero to the viewer's
+  events, so the boxes come in the original's order; the hero's level-ups are laid out from the lent
+  view in its owner's colours and answered through its seat (`Session::answer`, as a two humans'
+  battle's defender's since E24 M5 T9b). At the opening, a build, a hire and the Castle Gate's arrival.
+- **`Seats::held`** names, of two level-ups open at once, the one the game waits for (its seat alone is
+  told its legal commands): a garrison hero's of the viewer's and its ally's visitor's from one build.
+- **Not built:** a town event's building's visit at a turn's start (`MCL-STUB-219`: those boxes come
+  from the viewer's record, which holds its own events alone).
+- **Sounds:** the boxes' and the level-up's own (`nwherolv`, §7.63).
+
+### 7.96 Checked (M7 T9, items 9 to 11, 2026-12-23)
+
+- **The replay** (`town_frames`): the kept parts' own mode tells an ally's visitor from the situation
+  (`heroes::ally_on`), lays the harness's written ally into the view as its own player's view holds it
+  (`heroes::Written`), takes a garrison hero gone in by play out of the kingdom's list
+  (`heroes::entered`) and names what a hero screen's press holds in the timeline's `top`, the mouse
+  hidden under it.
+- **Against the recordings:** each recorded twice, the second run as the first; ours drawn exact:
+  `ally-hero` 29 of 29 screens, `ally-garrison` 23 of 23, `ally-book` 12 of 12, `garrison-hero-screen`
+  11 of 11; with play's facts (`--engine`) all exact but `ally-garrison`, whose hero no play puts there
+  (`the harness's written heroes`). Every town sequence after it: 88 drawn exact and as before; with
+  play's facts 69 exact, 19 for their known reasons, none else.
+- **In play** (`h3play.py`, `--humans 0,1`): `town-allies` (`allies-play`): the Stables' box of Blue's
+  hero in Red's turn, the visitor selected alone, its quick view and a stack's dialog held, the book
+  for Red's 500 gold, the guild again without an offer: 42 of 42 frames read back exact, 51 of 51 as
+  composed afresh, 44 of 44 changes as the headless loop's. `town-ally-garrison`
+  (`ally-garrison-play`): Blue's Cleric into Elmwood's garrison in Blue's turn, Red's hero in on day 2,
+  the Cleric's hero screen, a stack held in it, its Spell Book, its quick view and a stack's dialog on
+  the bar: 113 of 113 read back over the three turns, 140 of 140 afresh, 114 of 114 headless; six
+  commands, none from the ally's screen.
+- **Tests:** the engine's `town/tests/screen/ally.rs` (who is told what, in which town, while whose hero
+  stands there; the town's morale and luck in a visitor's numbers) and `tests/book.rs` (the owner's
+  gold); the wire's round trip and mapping; the view's `tests/hero.rs`, `tests/town_played.rs` and the
+  model's owner tests; play's `play/tests/town/ally.rs` (the visitor selected alone; the garrison
+  hero's screen without a command; the engine's refusal of a management; the book bought once; the
+  boxes and the level-up of a human ally, none of a computer's).
+
+### 7.97 What M7 had never compared (M7 T9, 2026-12-22)
+
+The audit's table (d) for M7 (`docs/lanes/map-client/sub2/QUEUE.md`, T9): each settled in the
+executable, or recorded where a reading leaves a doubt (§7.100), then ours made the same.
+
+- **A new game with no hero** (7-3): `player_record_reset` 0x4B9E34 leaves the selected town 0, an
+  index of the **game's** towns; the start selects a hero alone (0x40778C), so with none that town is
+  the selection. Ours the player's own first: the same where the first town is its own; another
+  owner's is a slip that shows an enemy's town: **MCL-Q334**.
+- **The town's luck and buildings on the bars' dialogs** (7-19, `h3_map_view::creature`):
+  `stack_base_luck` 0x44B2EB returns 0 for a hero with the Hourglass of the Evil Hour **before** the
+  hero's and the town's luck; ours added the Fountain of Fortune's +2: 0 now. Found beside it, both
+  wrong before: the town's **own** garrison has the Fountain's +2 too (ours 0), and the held
+  descriptions name the Tavern, the Brotherhood of the Sword and the Fountain
+  (`creature_dialog_create` passes the town to 0x44B960 and 0x44C1C0, 0x5F3F36 and 0x5F4015), as a
+  siege's do for its defender (`town_siege`, `siege_buildings`). `rampart-luck`.
+- **A held window's close with a stack selected** (7-19): 0x5D4060 to 0x5D41FB writes neither the
+  selection nor the bars; kept, as ours. `rampart-luck` at 1 450.
+- **Two level-ups in a row** (7-19): the map's recorded `level-up-twice` builds the second in the
+  millisecond the first closes; the town's come from the same loop (`hero_level_up` 0x4DAA56): the
+  same.
+- **The Dismiss disabled on another player's turn** (7-19): `creature_dialog_run` 0x5F4806 disables it
+  by `dialog_item_enable` (state 0x20), which `dialog_item_message` sets **without a draw**
+  (0x5FE588); only the constructor's state 8 for an Upgrade past the treasury (0x5F41E8) is drawn
+  before the dialog shows and stays after it. Ours left the Dismiss too: gone
+  (`creature::Open::poor`, `town_play::remnant`). The price's treasury there: **MCL-Q335**.
+- **The panel's picture after a change that follows a build** (7-31): item 150 has one writer after
+  the dialog's creation, `town_screen_load` 0x5C69FA: it stays until the next load, as ours.
+- **A garrison hero in the hero screen's list** (7-33): `hero_screen_refresh` 0x4E1BC5 hides the frame
+  138 first and only the row of the hero's place shows it again (0x4E1699): in no row there is **no
+  frame**; ours drew it on the first row (`hero::Screen::place` none now; an ally's met hero's
+  likewise).
+- **A hired hero's visit** (7-4): after the lower bar's dissolve its box, at the close the refresh and
+  the step overdue, **no hover** (the status bar keeps the Tavern's hover to the next move): as ours
+  modelled it from a build's. The replay now shows it from its engine's events, as play
+  (`tavern-hire-visit`).
+- **The Blacksmith's keys** (7-25): Buy's hotkey is Enter (0x1C, 0x5D1814) and Cancel's Escape (1,
+  0x5D1869), each a DEF button's: down at the key, its command at the release, none while disabled
+  (`def_button_message`): the same.
+- **A right press on the Transformer's buttons** (7-25): the button's text held, centred
+  (`transformer_convert` 0x566C37: style 4 at (−1, −1)), on a **disabled** button too
+  (`def_button_message` 0x4567AD tests only that it shows): ours passed a disabled one over
+  (`Transformer::button_under` now). `transformer-right`.
+- **The creature type's dialog modal** (7-25, a left press on the selected stack): the creature
+  dialog's procedure (its vtable, 0x5F42A3) run by `creature_dialog_run`: the frames' deadline
+  100 ms on from its opening, its creature stepping, the selection kept after it. Ours had no clock:
+  now as the creature dialog's (`Window::Type`). `transformer-right`.
+- **The mouse moved in a switch** (7-30): each message waits in the input queue (`town_screen_load`
+  flushes none) and is taken as the switch ends, after the hover at −1 and the step due; ours kept the
+  point alone. Now one queue with the other inputs of a switch or a show (§7.89), each message in its
+  order: the host keeps them (`Hosted::queued`, the replay's `queued`), the cursor alone follows
+  the mouse meanwhile (`Screen::mouse_now`), and `Screen::late` takes each at the end with the mouse
+  where it is by then. A key under a held arrow is dropped, as ours. `list-arrow-switch`.
+- **The hall's held popup in motion, its building's dialog's keys** (7-29): the popup stays as it is
+  while the mouse moves under it, the hall again at the release with the hover at the mouse; Escape
+  and Enter down their button at the key, Cancel and Build at the release: the same. `build-keys`.
+- **The hover at a build's show's end after a visit's boxes** (7-24): a move during the dissolve hovers
+  at its end, a mouse that stayed under the boxes not (`hall-build-stables`): the same. `build-keys`.
+- **Sounds:** none new: the dialogs' presses are §7.54's and §7.63's.
+
+### 7.98 The hero a Castle Gate sent, on the map after the close (M7 T9, `MCL-STUB-212` narrowed, 2026-12-22)
+
+- **Read:** `hero_relocate` with its flags clear keeps the hero's destination (+0x35) and selects it
+  with `hero_select`'s last flag clear: no button drawn, no path made, no terrain's music, the ambient
+  sounds alone (0x417EDF, 0x417F64, 0x418117, 0x4180FF). At the close the town screen's visitor is
+  chosen with the flag set (0x417B5B on): the buttons drawn, the path made again from +0x35
+  (0x417FD5, 0x417FE2).
+- **Built** (`timeline`): the sent hero's destination (`Loop::destinations`: of the path shown, or of
+  the one its choice kept) laid again from where it stands when the close chooses it
+  (`Loop::lay`, the host's reach there: asked at the close, the loop run again with it); none where
+  it leads there no more. With no visitor in the town shown last (`TownAfter::unshown`,
+  `Hosted::sent_alone`) the hero is chosen as the gate left it (`Loop::choose_unshown`): Sleep and
+  Cast a Spell drawn disabled where a town was selected at the opening (`Buttons::off`), until the
+  next choice; no path; no terrain's music.
+- **Left** (`MCL-STUB-212`): in that second case a path shown at the opening (the town opened again by
+  Space) keeps its arrows on the map in the original; ours clears them.
+- **Tests:** the loop's `a_hero_the_castle_gate_sent_has_its_path_laid_again_to_its_destination` and
+  `a_hero_the_castle_gate_alone_selected_is_shown_with_the_buttons_as_they_were`.
+- **Sounds:** the terrain's music only by a choice, as above; nothing else.
+
+### 7.99 The provisional calls of 2026-12-22 settled (M7 T9)
+
+What the review list's bullets and §7.73 to §7.88 had marked *provisional*, each by what it is:
+
+| Call | The original | Ours |
+|---|---|---|
+| An ally's visitor at an own town: the merchants, the guild, the University (§7.73, §7.84) | served, its owner no matter | refused: **the user's** (E10 decision 24, 2026-11-30: it could be robbed) |
+| An ally's visitor at the Castle Gate (§7.81) | sent | sent in the original's profile; under `strict-fixed` the no-visitor box: **the user's** (`TWN-QUIRK-29`, E09 decision 279) |
+| A garrison hero with `visitor_only_trades` off (§7.77) | the box | the box in the original's profile; the flag off is no original's |
+| A school the scenario bans at a waiting University (§7.72) | offered and taught | offered, as the engine in the original's profile (`TWN-QUIRK-16`) |
+| Split's mode at a change of town (§7.78) | a crash | the mode ended: **the user's** (MCL-Q321 (a)) |
+| The sent hero's path and buttons (§7.81) | §7.98 | built, but for `MCL-STUB-212`'s case |
+| A hired hero's visit's end (§7.71, §7.84) | the refresh, the overdue step, no hover | the same (§7.97, `tavern-hire-visit`) |
+| No hover after a hall's OK by a click (§7.82) | a click's release hovers | the same (§7.89, `hold-list`) |
+| An older answer's Upgrade offer, a stock not told yet (§7.85, §7.88) | no server, nothing late | late at worst, never wrong: no difference to compare |
+| The Transformer's army (§7.73's rule) | the bar's, whoever's | the viewer's own (E10 decision 24); an ally's hero shown in a bar (T9's item 9) changes nothing here |
+
+### 7.100 What T9 recorded (M7 T9, 2026-12-22)
+
+Two situations (`rampart-luck`: the Tavern and the Fountain of Fortune, a garrison, a visitor with the
+Hourglass; `castle-tavern-visit`: `castle-tavern` with the Stables) and five sequences on them and on
+kept ones, each recorded twice (`list-arrow-switch`'s hover comes at the switch's end in one run and a
+millisecond later in the other, as an input is delivered: TRAPS; the first kept):
+
+| Sequence | Situation | What it settles | Ours |
+|---|---|---|---|
+| `build-keys` | `hall-build-stables` | 7-24, 7-29: a held popup in motion, Escape, Enter, a move during the dissolve | exact, 39 screens, as built |
+| `transformer-right` | `necropolis-transformer` | 7-25: Convert held right while disabled, the modal type dialog's steps, Escape nothing | exact, 18 screens, after two fixes |
+| `rampart-luck` | `rampart-luck` | 7-19: the garrison's luck +2, both descriptions, the Hourglass's 0, the selection after a held window | exact, 33 screens, after three fixes |
+| `list-arrow-switch` | `list-five` | 7-30: Up under the held up arrow, the mouse moved in a switch | exact, 20 screens, after a switch's moves were taken |
+| `tavern-hire-visit` | `castle-tavern-visit` | 7-4: the visit's box after a hire, its end | exact, 24 screens, as built |
+
+- **Found on the way** (no item of the audit's): a held description over the creature dialog comes
+  after the mouse's move to its item, so the default cursor's frame 1 and the status line stay after
+  it (`Over::step_child`'s right press hovers first).
+- **Not recorded, settled by the code:** a new game without a hero, the disabled Dismiss on another
+  player's turn (no network game under Wine: TRAPS), the garrison hero's list frame, the panel's
+  picture, the Blacksmith's keys, two level-ups in a row (the map's recording).
+
+### 7.101 The steps the play games took (M7 T9, 2026-12-22)
+
+What only unit tests covered of the user's answers of 2026-12-22, a step in a play game each (release
+build, read back exact):
+
+- **A Conflux's button to its merchants** (MCL-Q314 (b)): `town-university.window.txt`, on the new play
+  situation `conflux-play` (`conflux-university` with the Marketplace and the Artifact Merchants: the
+  recording's own town unchanged): the merchants, their button to screen 0, screen 0's back to them,
+  OK: 42 of 42 frames.
+- **The town list's frame on the town shown after a Castle Gate** (MCL-Q320 (b)):
+  `town-gate.window.txt`: Down from Briarwood shows Coldpeak, Up Briarwood again (the original would
+  step from the town left), then on to Elmgrave as before: 75 of 75, six commands.
+- `town-dialogs.window.txt` again (the remnant, the descriptions): 42 of 42.
+
+### 7.102 The press's volume and the terrain's track at a walk's end (M7 T9, items 1 and 7, 2026-12-23)
+
+Two known differences of §7.63 built as the original's; both read in the executable, nothing
+recorded (the recordings hold a sample's length and time, neither its volume nor the music).
+
+- **The press's volume, read:** a sample's own volume is its WAV object's +0x2C, which `play_sample`
+  0x59A210 gives Miles through the setting (`sound_volume`). The file loads at 127
+  (`wav_object_load` 0x55C48A, 0x55C6DC). Four kinds of site write it afterwards: `button_press`
+  (0x45688F) and the two option dialogs' boxes (0x5B36C7, 0x46FDE7), all on `button_sample`, 0x40;
+  the battle's stacks (0x43DCEB, 0x40); the map's ambient loops (0x418D34, by distance). So of all
+  the map and its dialogs play once **only the press has one**: `buildtwn`, `nwherolv`, the
+  Transformer's death sounds (`transformer_convert` loads and plays them as they are), the chat's,
+  the visits' and the pickups' sound at 127, as ours did.
+- **Built:** `h3_ui::press::VOLUME` (64) and `volume(name)`; `h3_map_view::sound::Cue::Effect` carries
+  `name` and `volume`, `Cue::effect(name)` with the name's own (a dialog tells its samples by name:
+  `Dialog::sounds` as it was), the panels' and boxes' press (`Sound::press`) always at 64;
+  `audio::Player` plays it through the setting as the loops' (64 at 9, 38 at 5). A report's and a
+  cue file's line stays `<ms> effect <name>`.
+- **The terrain's track, read again** (`hero_move_loop` 0x4080D2 to 0x408153; one path, no jump past
+  it once the walk began): the walk's end, `visit_and_update` 0x4080E9 of the object the last step
+  gave, the mouse, then `music_track_play` of +0x58's track. The visit is a call that returns when
+  all of it is over: `town_visit`'s town screen, a dialog or a box of its own loop, a battle and the
+  map's return from it. So **the request follows every visit**, whatever it opens. A key's step
+  (`adventure_key_down`) has it the other way: 0x40908D, then the visit at 0x4090A9; only what
+  `hero_move_step` runs itself comes before it: an event (`event_fire`, 0x481741) and a monster's
+  zone (`after_step_guard_check`, 0x48169D). Space's visit (0x408E65) asks nothing.
+- **What it changes to the ear:** only where another track than the terrain's plays over the map: a
+  town's after its screen (§7.63). A click's walk to a chest, a shrine, a monster, a dwelling then
+  keeps the town's track under the visit's boxes and windows and up to its battle; the terrain's
+  comes as the last closes. A key's visit from beside asked after it in ours: now before.
+- **Built:** `timeline.rs`: `Due` (the request still to come: after a visit, after its battle),
+  `Loop::before_visit` (a key's step asks, a click's walk owes it), `Loop::walk_end_music` at every
+  end of a visit (nothing visited, the last box or window closed, a town screen's close, a
+  dissolve, the level-ups, the return from a battle, a lost hero's next choice, a landing), which
+  E24 M5 T6a's `music_again` did after a battle alone.
+- **T8c's case holds** (§7.64): a walked-in town asks where its screen closes, as before (the visit's
+  end), and `Cue::Again` still goes through the original's drop (`audio::repeated`): a close within
+  the map's track's fade leaves the town's playing.
+- **The ledger:** 0x40872B is no walk's end but `shipyard_use_case`'s (a Shipyard used from the map):
+  `MCL-STUB-135`, not built.
+- **Tests:** `h3-ui` `the_press_alone_has_a_volume_of_its_own`; `sound/tests.rs`
+  `a_buttons_press_and_its_sound`; `audio.rs` `the_volumes_follow_the_settings`;
+  `timeline/tests/walk_music.rs` (a click's walk with boxes, told again, from beside, a battle, no
+  step paid; a key's step before its visit, after an event and a zone's offer; a boat boarded and
+  left); T8b's and T8c's as they were.
+- **Sounds:** `button_press` 0x4568B8 (its volume), `hero_move_loop` 0x408153, `adventure_key_down`
+  0x40908D; no new sample.
+
+### 7.103 The split dialog's typed digits (M7 T9, found at the join, 2026-12-23)
+
+- **Read:** `town_garrison_click` calls `split_dialog` 0x449E90 (0x5D4FB5), the one dialog of the hero
+  screen (0x4DDB72) and the exchange (0x5AF57A); every key `edit_key` takes in the focused amount is
+  read, held to the stack and written to both (`split_dialog_proc` 0x44A180, design-m6 §6.2). Ours over
+  the town's bars took the arrows, the bar, Enter and Escape alone.
+- **Built** (`town_play::Hosted::split_typed`): a typed character and Backspace go to the split dialog
+  over the screen as over M6's dialogs (`h3_ui::split::Open::typed`, `key`); `Dialog::types` asks the
+  window's text input while it shows. No recording: the dialog and its edits are M6's.
+- **Test:** play's `the_town_s_split_dialog_takes_typed_digits`; `town-bars.window.txt` types one amount.
+- **Sounds:** none (`edit_key` plays none).
+
+### 7.104 The Thieves' Guild's line of a computer (M7 T9, item 13; MCL-Q310, `TWN-STUB-18` lifted, 2026-12-23)
+
+- **Read** (`thieves_guild_fill` 0x5DE77E to 0x5DE80C; E31 T7f4 read the same): from a count of 3 every
+  column of a player in the game gets the line `player_tactic_names` 0x6A7794 by its record's +0x34,
+  ArrayTxt 169 Warrior, 170 Builder, 171 Explorer, 172 Human, in smalfont.fnt centred; a column
+  without a best hero too (0x5DE1C1 jumps there). The human flag is not asked: the new game draws a
+  computer's kind (GAM-SET-005) and a seat taken over keeps it.
+- **A map's own style:** since E31 T7f6 (AI-Q104, `ADV-QUIRK-95`) the AI tactic a map's editor set for a
+  colour is its computer's kind, where the original reads it and draws all the same; the window
+  shows what the engine tells, so such a map's style. The engine makes the draw and drops it, and
+  the situations' maps set none: the stills' seeds below stand.
+- **Built:** `town::thieves::Column::kind` is the wire's `GuildPlayer::kind` (protocol v164), its line
+  `map.town.thieves-tactic` by the kind; the view's human mark and `Tactic` are gone. Every way in
+  draws it, the facts being one function's (`thieves_play::facts`): a Den's window over the map, the
+  map Tavern's and the town's Tavern's button, the town sequences' replay. Play's report names the
+  kinds beside the level.
+- **Compared with the engine's guild:** the twelve stills of §7.42 (all three words among them) took
+  the original's kept guild until now, but for the map Tavern's; each is drawn from the engine's now
+  (`thieves_window::engine_facts`), the situation begun as the original's single game
+  (`creature::single`: a map's import seats a human wherever one may play, so every column would have
+  said Human) under an `engine_seed` whose draws are the original's. Everything the engine tells is
+  the original's: heroes, skills, kinds, creatures, every place; `den-eight`'s gold row alone is the
+  kept part's (`drawn_rows`: no seed searched repeats seven kinds and seven bonuses).
+- **Not in a town sequence:** the replay's engine game still seats every colour a human (its seats
+  move the setup's stream, which the offers and the stock the harness wrote come from), so a sequence
+  that opened the guild from level 3 would need `creature::single` and a new recording. None does:
+  `tavern-hire`'s guild has level 1, below the line. The allies' and the Mage Guild's sets
+  (`castle-ally`, `guild.toml`) never open this window.
+- **Tests:** `h3-map-view` `each_kinds_tactic_line` (each of the four, levels 0 to 5) and
+  `a_level_shows_its_parts` (no hero, the line); `h3-map-client`
+  `each_line_names_the_kind_the_engine_tells` (each of the four, a computer's seat taken over; no
+  original data), `a_map_s_own_style_shows_at_its_den` (a map's tactic through the import, the Den's
+  visit and the facts), `the_report_names_the_kinds`; the play game `town-thieves` expects its line.
+- **Sounds:** none new (the window's presses as they were).

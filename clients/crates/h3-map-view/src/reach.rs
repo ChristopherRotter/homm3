@@ -66,9 +66,7 @@ use h3_protocol::wire::game::{Moves, Pos as WirePos, ThievesGuild};
 use h3_ui::message::MessageBox;
 
 use crate::finds::HeroShown;
-use crate::live::{
-    Arrow, Drawn, HeroStatus, KingdomHero, KingdomTown, LiveBoat, Stack, TownStatus,
-};
+use crate::live::{Arrow, Drawn, HeroStatus, KingdomHero, LiveBoat, Stack, TownListed};
 use crate::notice::Notice;
 use crate::timeline::{self, Answer, LevelBox, SeenHero};
 
@@ -209,6 +207,13 @@ pub struct Hosted {
     /// hosts it): a Den of Thieves' visit asks it after its box
     /// ([`crate::timeline::Loop::thieves_asked`]); not taken, the box alone, as before.
     pub thieves: bool,
+    /// The host takes the plain view of the world (E24 M6 T9, design-m6 §6.58: play's window hosts
+    /// it): the key V asks it ([`crate::timeline::Loop::world_asked`]); not taken, the key does
+    /// nothing, as before.
+    pub worlds: bool,
+    /// Whether it lays out the popups a right press on the map shows (E24 M6 T9, design-m6 §6.58):
+    /// asked by the press ([`crate::timeline::Loop::popup_asked`]); not taken, it shows nothing.
+    pub popups: bool,
     /// The input on every turn not the viewer's (E24 M8 T5b2c1, design-m8 §8.22, §8.24): a
     /// server's view, whose other players' turns (a computer's too: the server plays them all)
     /// take the map's own input as the original's network game takes it on the machines that do
@@ -232,6 +237,10 @@ pub struct Hosted {
     /// a box the viewer opened showed (E24 M8 T5b2c3c, design-m8 §8.28; MCL-Q104 (b)): the box
     /// open then closes there with its cancel ([`crate::timeline::Loop::keep`]).
     pub kept: Vec<u32>,
+    /// The window's focus lost (false) or regained, each at its millisecond, in order (E24 M6 T9,
+    /// design-m6 §6.58: a cast's wait for its spell's sound ends with the sound the loss stops,
+    /// [`crate::timeline::Loop::focus`]).
+    pub focus: Vec<(u32, bool)>,
     /// What a server's host grafted onto the view's turns while it waited (E24 M8 T5b1; kept in
     /// the start since E24 M8 T5c's check, design-m8 §8.33, [`timeline::Grafts`]): a loop started
     /// afresh, the window's headless check, holds each grown turn's parts until they came, as the
@@ -261,6 +270,21 @@ pub struct Hosted {
     /// What the host told of the map in the viewer's own turns that no walk, answer or cast shows
     /// (E24 M8 T9, the review's R3-1: [`crate::timeline::Loop::learn`]), each at its millisecond.
     pub learnt: Vec<(u32, timeline::Sighted)>,
+    /// The system options play's map reads (E24 M8 T10, design-m8 §8.60), each set by the
+    /// millisecond they hold from: at 0 the view's start's, later a hosted dialog's close's
+    /// ([`crate::timeline::Loop::set_options`]); none: the start's own fields (a recording's).
+    pub options: Vec<(u32, timeline::Options)>,
+    /// The allies' towns the viewer selected as the host's view has them (E24 M8 T10, design-m8
+    /// §8.57: [`crate::timeline::Loop::ally_asked`]), each by its click's millisecond and its
+    /// entrance; none where the view shows no town there.
+    pub allies: Vec<((u32, Pos), Option<TownListed>)>,
+    /// The finds of the decisions the game held open as the view opened (E24 M8 T10, design-m8
+    /// §8.57: [`crate::timeline::Loop::open_find`]), each opened once at its millisecond.
+    pub opens: Vec<timeline::Opens>,
+    /// What a window over the map showed in the map's status window while it stayed open (E24 M6
+    /// T9, design-m6 §6.57: a hire's purchase), each at its millisecond
+    /// ([`crate::timeline::Loop::enlist`]).
+    pub enlisted: Vec<(u32, crate::finds::Gain)>,
 }
 
 /// A hosted dialog's close as the host tells it (E27 M5 T2b1, CLT-Q182 (b); since E27 M5 T7,
@@ -312,13 +336,13 @@ pub struct TownAfter {
     /// one's record's index, its slot's row and its status window (its army after the screen's
     /// stacks' moves).
     pub heroes: Vec<(u8, KingdomHero, HeroStatus)>,
-    /// The kingdom's towns' status windows after the moves, by the town list's place (their
-    /// garrisons'); none: the choice's as it was.
-    pub towns: Vec<Option<TownStatus>>,
-    /// The town list's rows after the screen (E24 M7 T4d2, design-m7 §7.30), by its place: each
-    /// one's portrait by its faction, fort and day's mark (a build marks the day, a Fort its
-    /// portrait), as the engine's view gives them; a place past them as it was.
-    pub rows: Vec<KingdomTown>,
+    /// The kingdom's towns after the screen as the engine's view gives them: each one's status
+    /// window (its garrison's) and its row in the town list (E24 M7 T4d2, design-m7 §7.30: its
+    /// portrait by its faction, fort and day's mark; a build marks the day, a Fort its portrait).
+    /// Since E24 M8 T10 (design-m8 §8.57) by their entrances ([`crate::live::ChosenTown::at`]),
+    /// not by the running list's places, which hold a town taken in the view last; one left out as
+    /// it was, one the list does not hold yet at its end.
+    pub towns: Vec<TownListed>,
     /// The towns whose map picture the screen's builds changed (E24 M7 T4d2, design-m7 §7.30:
     /// `town_build_effects` 0x5BEDE0 gives the town's object a new picture,
     /// `object_template_redraw` 0x4C9990, when a first fort level or the Capitol stands where
@@ -345,6 +369,10 @@ pub struct TownAfter {
     /// The tiles the screen's moves explored (E24 M7 T6e4: `hero_relocate`'s `reveal_disk` round
     /// the entrance; a build's reveal too).
     pub revealed: Vec<Pos>,
+    /// The hero the close chooses was selected by a Castle Gate alone, no visitor in the town
+    /// shown last (E24 M7 T9, design-m7 §7.98: `hero_select` with its last flag clear, then no
+    /// choice at the close): no button drawn for it, no path laid, no terrain's music asked.
+    pub unshown: bool,
 }
 
 impl Hosted {

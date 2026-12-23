@@ -18,39 +18,27 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** #1750 (`ai/e31-t7b2`, T7b2); watch it until it merges. #1746 (T7b1) merged
-  2026-12-21.
+- **Open pull requests:** this branch's pull request (E31's closure and T7f6; the label
+  `cross-lane`) and `shared/e31-close`'s, the shared documents' lines.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v31 (E12 T28a, `cross-lane`: the information spells' casts), C ABI
-  v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 32 (E31 T7a: the
-  fair world keeps an event's landing refusal on the explored coast; 31 T6g, the fixed side's
-  free Castle Gate jump bounded) and memory encoding v21
-  (`MEMORY_ENCODING_VERSION`, T6g: the turn's towns left by a free gate jump)
-  (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q96, AI-QUIRK-7 (AI-QUIRK-1 reserved for the slips), AI-STUB-46 (-27
-  the battle lane's #1292);
-  CPU-SIM-014, CPU-STA-010, CPU-SPL-008, CPU-SKL-005, CPU-ART-015, CPU-ARM-010, CPU-TWN-029,
-  CPU-OBJ-016, CPU-PTH-010, CPU-PLN-012, CPU-WLK-015, CPU-TRN-008, CPU-TRD-006, CPU-ANS-014; the
-  survey's §5.5 #90, §5.2 #47.
-- **E31 in progress** (the original's computer player; refined 2026-11-21, AI-Q22:
-  `docs/epics/E31-original-computer-player.md`, record `E31-log.md`, closed increments
-  `E31-archive.md`, the survey `docs/rules/surveys/E31-computer-player.md`, the design note
-  `E31-design.md`; **ADR-0030** accepted 2026-11-25, AI-Q32). Increments 1 to 6 closed
-  (2026-11-24 AI-Q31, 2026-12-01 AI-Q45, 2026-12-03 AI-Q51, 2026-12-07 AI-Q59, 2026-12-10 AI-Q76,
-  2026-12-16 AI-Q93; scopes, task lists and each task's line in `E31-archive.md`). Increment 5
-  played whole games (the host and the env's seats `h3_sim::computer::Host`, the server's
-  handed-over colours, the sweep `h3 ai sweep`, the Grail, trace T-B, the budget per map size in
-  ADR-0030 point 13: each game's mean turn at most 50, 160, 200 and 300 ms on S, M, L and XL, no
-  turn over 1 s). Increment 6 built the fair variant: the player's world (`GameState::world`,
-  survey §5.2's 46 hidden reads, `E31-design.md` §5), `choose_fair` on it with the human's fog,
-  every host's choice (`h3_game::computer::Variant`), the world's cost cut; T6g swept both
-  variants (1 600 games each to day 28: the fair one with AI-STUB-45 alone, the budget held).
-  **Increment 7** (fair against faithful head to head, the closure) refined 2026-12-21 (AI-Q94:
-  T7a to T7f, the head to head's maps, settings and neutrals in the epic file); T7a done
-  (AI-STUB-45 lifted); T7b cut in two (AI-Q95), T7b1 done (`h3_sim::computer::Host::seated`: a
-  variant each seat, an unowned side by its foe's), T7b2 done (`h3 ai duel`;
-  a trial run gave the fair variant about 0.24).
-  **Next T7c**, the measurement (`QUEUE.md`).
-  Then E13 (refined in shape, `docs/epics/E13-adventure-ai.md`) once E10 is done whole.
+  v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 43 (39 the
+  batch of 2026-12-22, 40 AI-Q101, 41 AI-Q102, 42 AI-Q98, 43 T7f5) and memory encoding v25 (`MEMORY_ENCODING_VERSION`)
+  (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q105, AI-QUIRK-8
+  (AI-QUIRK-1 reserved for the slips), AI-STUB-46; CPU-SIM-015, CPU-STA-010, CPU-SPL-008, CPU-SKL-005, CPU-ART-016,
+  CPU-ARM-011, CPU-TWN-030, CPU-OBJ-018, CPU-PTH-010, CPU-PLN-013, CPU-WLK-016, CPU-TRN-008,
+  CPU-TRD-006, CPU-ANS-014, GAM-BAT-019 (the adventure lane's file); the survey's §5.5 #92, §5.2 #47.
+- **E31 done 2026-12-23** (the original's computer player: `docs/epics/E31-original-computer-player.md`,
+  record `E31-log.md`, closed increments and the closure's audit `E31-archive.md`, the survey
+  `docs/rules/surveys/E31-computer-player.md`, the design note `E31-design.md`, the contract
+  **ADR-0030**). `h3_game::computer` plays whole games in two variants (`Variant`): **the fair one is
+  the default** (AI-Q100), so name `--variant faithful` where the original is meant. The score
+  (`h3 ai duel`, T7c8): 0.541 ± 0.038 on 200 generated maps (0.5 is parity), 0.412 ± 0.049 on the six
+  shipped ones; both variants inside the turn budget on every shipped map (T7c9). Its eight open stubs
+  are E13's now; its small leftovers: `QUEUE.md`, "Left over from E31".
+- **Next: the user's to name.** **E13** (the adventure agent, `docs/epics/E13-adventure-ai.md`): refined in
+  shape, it waited for E31 alone, its increments are cut at its start. Or E25's increment 11 (expert
+  iteration), paused for E31.
 - Working agreement: increments with a user checkpoint (Q41's pattern); the user reviews ADRs and seams.
 
 ## Standing traps
@@ -58,6 +46,20 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and replays, what `--scope ai` skips), **The computer player (E31)** (its coverage, its workload, the memory), **Environment** (what an agent sees, the batch, the pool's `unsafe`, benchmarks, the census, the encounter sampler, bots' tables) and **Python** (the trainer's resumable state, uv, PyTorch's pinned build, the sandbox's network).
 
 ## Recent sessions
+
+### 2026-12-22 and 23 — E31 T7c to T7f: the fair player mended, made fast and measured; E31 closed
+
+- A cloud clone at `master` 8a3bfd0, `master` merged in often; the executable, the maps and the text
+  tables staged, no LODs (the original-data step cannot run here). Up to eight workers at once, one
+  worktree each, one integration branch (`wip/e31-int`). The user: AI-Q96 to AI-Q104. The fair variant's lost
+  games gave four faults, an ablation one bad guess: 0.242 to parity on generated maps. Its turns broke
+  the budget, so the world and the planning were cut by instruction counts (the wall clock of the shared
+  machine was no measure). Merged: #1804, #1805, #1809, #1812.
+  **The closure** (T7f, docs only): the audit (`E31-archive.md`) found nothing of the exit missing, with three
+  notes: the score by difficulty is policy 40's, the turn times are 41's, and five parts of the fair
+  variant were never measured alone. Increment 7 archived, the stubs handed on, survey §5.3 and §5.4
+  marked, the queue cut to what is open. Beside it T7f6 (AI-Q104): the map's AI tactic sets a computer's
+  kind (ADV-QUIRK-95; map import v43); 37 of 170 games on the 17 maps that set one play differently.
 
 ### 2026-12-21 (night) — E31 T7b2: the head-to-head harness
 
@@ -80,15 +82,3 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   unchanged, no version moved. Two tests. Scoped verify (ai, original data): all pass but
   `master`'s 4 coverage regions (its `h3-sim` example stopped after 19 min in debug, then passed
   in release in 33 min: 800 games); bench-check passes. `master` 19f98a3 merged in. PR #1746.
-
-### 2026-12-21 — E31 increment 7 refined; T7a: the world's landing refusal
-
-- A cloud clone at `master` 13a850a (CI green); the PC's engine set staged; the setup's baseline
-  died with a VM restart (CI's run stands in). Slip at the start: `git status`/`git log` ran in
-  the user's repo folder again (no lock left). AI-Q94: increment 7 cut in six (T7a to T7f); the
-  head to head on generated and the six shipped 1v1 S maps, colours swapped, both profiles and
-  five difficulties, a neutral side by the variant of the hero it fights, a draw at the day
-  limit. T7a: AI-STUB-45 lifted, `cross-lane` in `h3_adventure`'s `state/world.rs`
-  (`landing_mark`: an event on the explored coast kept as one that fires for nobody);
-  `POLICY_VERSION` 32; the adventure lane told. Both scoped verifies pass but `check-lane`
-  (`--cross-lane` ok) and `master`'s 4 coverage regions; `master` 714bbaa merged in. PR #1739.

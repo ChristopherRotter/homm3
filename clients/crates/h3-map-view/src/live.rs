@@ -79,9 +79,8 @@ pub struct Live {
     /// and the shield (`aishield.pcx`, `ai_shield_draw` 0x4CA780) in the minimap's place.
     pub computer: bool,
     /// Another player's turn taking the map's input (E24 M8 T5b2c1, design-m8 §8.24, a server's
-    /// view): as [`Live::computer`]'s four buttons disabled, but no shield (the minimap drawn,
-    /// scrolled and clicked as on the viewer's own turn; *provisional*: the original's network
-    /// game draws the shield at a computer's start alone, until the next minimap draw).
+    /// view): as [`Live::computer`]'s four buttons disabled, but no shield: the minimap drawn,
+    /// scrolled and clicked as on the viewer's own turn, whoever plays (§8.57, MCL-Q194 (b)).
     pub waiting: bool,
     /// An uncovered human's start shown before its redraw (E24 M7 T6c3b, design-m7 §7.48: the
     /// boxes of `player_turn_start` 0x4CC7D0's events open before `adventure_full_update`): as
@@ -96,6 +95,9 @@ pub struct Live {
     /// *provisional*: a comparison's `[[cast]]` tables, what the original's memory showed of each;
     /// the engine's from Part B).
     pub casts: Vec<Cast>,
+    /// The popups a recording's right presses on the map show, in order (E24 M6 T9, design-m6
+    /// §6.58: a comparison's `[[popup]]` tables; play's the host's).
+    pub popups: Vec<crate::popup::Told>,
     /// A hot seat's hand-overs a recording reaches, in order (E24 M5 T5, design §5.31,
     /// *provisional*: a comparison's `[[seat]]` tables): each new human's view as its start shows
     /// it.
@@ -217,6 +219,10 @@ pub struct Cast {
     /// What its reveal told of the map beside [`Cast::revealed`] (E24 M6 T8, R4-3, design-m6
     /// §6.51): play's, from the session's record; nothing in a recording.
     pub seen: CastSeen,
+    /// How long the spell's sound plays, ms (E24 M6 T9, design-m6 §6.58), which the cast waits for
+    /// (`wait_for_sample` 0x59A4C0): the host's, as it plays it; none without sound (the effects at
+    /// volume 0, a silent recording).
+    pub sample: Option<u32>,
 }
 
 /// A town of Town Portal's list (E24 M6 T5e part B, design-m6 §6.28): its entrance (the landing's
@@ -311,6 +317,7 @@ impl Cast {
             targets: None,
             answered: false,
             seen: CastSeen::default(),
+            sample: None,
         })
     }
 
@@ -334,6 +341,18 @@ impl Cast {
             targets: None,
             answered: false,
             seen: CastSeen::default(),
+            sample: None,
+        }
+    }
+
+    /// The plain view of the world closed at `at` (E24 M6 T9, design-m6 §6.58: the map's V, no
+    /// spell cast): the close's drawing is View Earth's ([`crate::casts::VIEW_EARTH`]) with no
+    /// cost spent.
+    #[must_use]
+    pub fn world(at: u32) -> Self {
+        Self {
+            spell: crate::casts::VIEW_EARTH,
+            ..Self::closed(at)
         }
     }
 
@@ -530,6 +549,17 @@ pub struct ChosenTown {
     pub at: Pos,
     /// Its status window.
     pub status: TownStatus,
+}
+
+/// A town as the lists and its choice show it (E24 M8 T10, design-m8 §8.57): its list's row and
+/// what its choice shows. One the viewer took ([`crate::timeline::Start::took`]), or an ally's
+/// the viewer selects ([`Selected::Ally`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TownListed {
+    /// Its row in its owner's list.
+    pub row: KingdomTown,
+    /// What its choice shows.
+    pub chosen: ChosenTown,
 }
 
 impl Chosen {
@@ -974,15 +1004,19 @@ pub enum Selected {
     Hero(usize),
     /// The town at this place of the town list.
     Town(usize),
+    /// An ally's town (E24 M8 T10, design-m8 §8.57: `town_select` 0x417830 takes any town by its
+    /// number, the player's +0x3F), which the player's list does not hold: its row and its
+    /// entrance. No slot shows it.
+    Ally(KingdomTown, Pos),
 }
 
 impl Selected {
     /// As a live part's kingdom's `selected` writes it ([`Kingdom::read`]): `[<0 none, 1 a hero,
-    /// 2 a town>, <its place in its list>]`.
+    /// 2 a town>, <its place in its list>]`; an ally's town, in no list of its, as none.
     #[must_use]
     pub const fn row(self) -> [usize; 2] {
         match self {
-            Self::None => [0, 0],
+            Self::None | Self::Ally(..) => [0, 0],
             Self::Hero(i) => [1, i],
             Self::Town(i) => [2, i],
         }
@@ -1004,6 +1038,11 @@ pub struct Buttons {
     /// recorded: `town_visitor_to_garrison` redraws neither), until the next choice. Never in a
     /// still or a timeline line.
     pub left: bool,
+    /// Sleep and cast a spell drawn disabled with a hero selected (E24 M7 T9, design-m7 §7.98): a
+    /// town's Castle Gate selected it with no button drawn (`hero_select` 0x417B20 with its last
+    /// flag clear) where none was selected as the town opened, until the next choice. Never in a
+    /// still or a timeline line.
+    pub off: bool,
 }
 
 impl Kingdom {
@@ -1128,6 +1167,7 @@ impl Buttons {
             move_hero: selected && path.iter().any(|a| (1..=GREEN).contains(&a.arrow)),
             next_hero: kingdom.next_hero(),
             left: false,
+            off: false,
         }
     }
 }
@@ -1639,7 +1679,7 @@ impl Live {
                 .collect(),
         };
         let status = match selected {
-            Selected::None => Some(Status::Date(DateStatus { frame: 0 })),
+            Selected::None | Selected::Ally(..) => Some(Status::Date(DateStatus { frame: 0 })),
             Selected::Hero(_) => chosen
                 .heroes
                 .first()
@@ -1722,6 +1762,7 @@ impl Live {
             turns: Vec::new(),
             level_ups: Vec::new(),
             casts: Vec::new(),
+            popups: Vec::new(),
             computer: false,
             waiting: false,
             started: false,

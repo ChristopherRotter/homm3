@@ -3,8 +3,8 @@
 //! hold on what is kept.
 
 use h3_rmg::{
-    FinishedReport, GeneratedMap, MapFormat, MapSize, Monster, NoTrace, Objectives, Prize,
-    Settings, Travels, generate, guard_creatures,
+    AIMS, FinishedReport, GenerateError, GeneratedMap, Generator, MapFormat, MapSize, Monster,
+    NoTrace, Objectives, Prize, Settings, StepState, Trace, Travels, generate, guard_creatures,
 };
 use proptest::prelude::*;
 
@@ -60,6 +60,35 @@ fn redraws(trace: &Tries) -> Vec<&[(u32, u32)]> {
     (from.iter().zip(to))
         .map(|(&from, to)| &trace.draws[from..to])
         .collect()
+}
+
+/// A trace that stops the run after step 5 of its first redraw.
+#[derive(Default)]
+struct StopsRedrawing(bool);
+
+impl Trace for StopsRedrawing {
+    fn draw(&mut self, _site: u32, _value: u32) {}
+
+    fn step_end(&mut self, _step: u8, _state: StepState<'_>) {}
+
+    fn redraw_begins(&mut self, number: u8) {
+        assert_eq!(number, 1);
+        self.0 = true;
+    }
+
+    fn stop_after(&self) -> Option<u8> {
+        self.0.then_some(5)
+    }
+}
+
+// covers: RMG-AIM-030
+/// A trace that stops the run in a redraw ends it, though the first map was made.
+#[test]
+fn a_run_stopped_in_a_redraw_has_no_map() {
+    let packs = original("base:faithful");
+    let s = tried(2, 0, settings(&choices(MapSize::Small, 2, 0)));
+    let stopped = generate(&packs.0, &packs.1, &s, 1, &mut StopsRedrawing::default());
+    assert_eq!(stopped, Err(GenerateError::Stopped { step: 5 }));
 }
 
 // covers: RMG-AIM-030
@@ -217,4 +246,35 @@ fn what_the_template_promises_holds_on_the_map_that_is_kept() {
         "{mines:?}"
     );
     assert!(value[0].abs_diff(value[1]) <= value[0] / 10, "{value:?}");
+}
+
+// covers: RMG-AIM-030
+/// What a configuration bounds comes before the balance: under bounds on the layout, whose
+/// connections every redraw makes anew, the map kept is closer to them and at times less fair. With as
+/// much above them, or without any, it is never less fair.
+#[test]
+fn a_bound_of_the_layouts_comes_before_the_balance() {
+    let (core, part) = original("base:faithful");
+    let base = settings(&choices(MapSize::Small, 2, 0));
+    let kept = |bounds, redraws, seed| {
+        let mut s = tried(redraws, 0, base);
+        if let Generator::Objective(o) = &mut s.generator {
+            (o.bounds, o.look) = (bounds, None);
+        }
+        let map = generate(core, part, &s, seed, &mut NoTrace).unwrap();
+        let report = finished(&map);
+        let layout = map.report.as_ref().unwrap().excess();
+        let balance = report.balance.as_ref().unwrap().total;
+        ((report.excess().unwrap(), layout), balance)
+    };
+    let mut less_fair = 0;
+    for seed in 0..12 {
+        let [alone, tried] = [0, 4].map(|redraws| kept([Some(0); AIMS], redraws, seed));
+        assert!(tried <= alone, "{seed}: {tried:?} {alone:?}");
+        less_fair += usize::from(tried.1 > alone.1);
+        let [alone, tried] = [0, 4].map(|redraws| kept([None; AIMS], redraws, seed));
+        assert!(tried <= alone, "{seed}: {tried:?} {alone:?}");
+        assert_eq!((tried.0.1, alone.0.1), (0, 0), "no bound, nothing above it");
+    }
+    assert!(less_fair > 0);
 }

@@ -138,7 +138,7 @@ The review's fix C3 follows the reading of 0x47A100: a created stack whose round
 
 ### AI lane (`AI-Q<n>`)
 
-(no open questions)
+(no open questions; next AI-Q105)
 
 ### Client lane (`CLT-Q<n>`)
 
@@ -502,36 +502,6 @@ while the names joined are fewer than their count less two, then ", & " for the 
 joint alone ", & ". **Recommended (b)** (a text's slip, no rule). Built (a) meanwhile
 (`h3_map_view::ending::Words::team`).
 
-#### MCL-Q185 — The menus' music in the network lobby (E24 M8, the second hand test; a reading)
-
-The user (2026-12-22): "I'm also rather sure it shouldn't keep playing in the lobby". Read: the
-original's menus ask for `MainMenu` at the main menu (0x4FB6F2), New Game's and Load Game's menus
-(0x4D5922) and the campaigns' dialogs alone; nothing in the Multiplayer dialog, the scenario screen
-(single, host or guest alike) or the loading screen asks for, stops or fades music. All 19 calls of
-`play_music`, the 15 functions that call `music_track_play` and the three callers of
-`music_fade_out` were looked at (the fades: the hot seat's cover, a network game's "your turn"
-window, a campaign's briefing). So the main menu's track plays on through the lobby and the loading
-screen until the map asks for its terrain's. What was wrong here was the window without the focus: the menus'
-music played on behind the other window (fixed, design-m8 §8.53; the original fades it out).
-Options: (a) as the original's: the track plays on in the lobby, silent while another window is in
-front; (b) the client fades it out as the network scenario screen opens, back at the menus.
-**Recommended (a)**: it is what the original does by this reading, and with the focus held the two
-windows of one PC no longer sound at once. Built (a). Blocks nothing.
-
-#### MCL-Q186 — A network game's "your turn" box (E24 M8, the second hand test; a reading)
-
-Each time another player's turn has ended and the viewer's comes, the original's network game brings
-its window to the front (restored if minimised), fades the music out, plays `SysMsg.wav` and shows a
-box, GENRLTXT 14 ("%s's turn.") with the player's crest; after 15 s without an answer it flashes the
-window, sounds and asks again until the turn's time is out (`network_turn_window` 0x419C80). The
-client passed the turn with neither sound nor box. Since this fix it sounds (`sysmsg.wav`, without
-the focus too) and the terrain's music comes back; the box and the window's coming to the front are
-not built (`MCL-STUB-81`). Options: (a) the original's whole: the box, the window raised; (b) the
-sound alone, and the window's button in the task bar flashing while it lacks the focus; (c) the
-sound alone. **Recommended (b)**: a player waiting in another window learns that it is his turn,
-and one who watches is not stopped by a box each turn; on one PC a window that raises itself would
-also jump over the other player's. Built (c). Blocks nothing.
-
 #### MCL-Q187 — The other players' tune without the focus (E24 M8, the second hand test; a reading)
 
 While another player's turn runs, the original's sound manager takes no request (its +0x84 is 0,
@@ -542,29 +512,6 @@ original's. **Recommended (a)**: the original's reads as a slip of the shared sw
 one PC would sound at once. Built since M3: (a), left so meanwhile because the user's note of this
 test asks for silence without the focus. Blocks nothing.
 
-#### MCL-Q190 — Where a host sets a limit for battles between players (E24 M8, §8.55)
-
-Since the user's word of 2026-12-22 such a battle has no limit unless "the host or server" sets one. The
-server can (`battle_ms`, `battle_increment_ms`); the original has no control for a host. On the scenario
-screen the only free place is in the advanced options: below the eighth player's row (y 530) stand the
-label "Player Turn Duration" (58, 534, 334 x 20), its slider (58, 557, 194 x 16) and its text (256, 556,
-134 x 18), down to the panel's end. Options:
-
-- **(a) A second slider beside the turn's**, in the client's profile alone (the original's screen stays
-  as it is under `--bugs original`): the line cut in two halves of 160 pixels, each with its label, a
-  slider of 90 and its text: left "Player Turn Duration", right "Battle Time": unlimited (the default), 1,
-  2, 3, 5, 10 or 15 minutes a side, each with 10 seconds more a command. The guests see it dimmed, as the
-  turn's; a server that sets its own shows it dimmed to the host too.
-- **(b) A choice behind the turn's text:** a press on "10 Minutes" opens a small list with both times.
-  Nothing moves on the screen, but nobody finds it unless told, and a guest does not see the battle's.
-- **(c) The server's configuration alone**, as built. Who runs the server decides; a host on somebody
-  else's server cannot, and nobody sees on the screen whether a limit holds.
-
-(a) and (b) need the same of the wire: a field in `SetupOptions` and in the setup's state (an index, none
-for unlimited), `Choices::seat` taking it in place of the rules' where the rules set none, and a new
-protocol version; about a day with the drawing. **Recommended (a)**: seen by every player before Begin,
-where the turn's time already is. Built: (c). Blocks nothing.
-
 #### MCL-Q191 — Escape while typing in a battle keeps the line (E24 M8, §8.55, an oddity of the original)
 
 On the map Escape empties the chat's line (`chat_edit_cancel` 0x402240); in a battle it only closes the
@@ -572,125 +519,52 @@ edit (0x4727F0), and the next Tab shows the old line again. Options: (a) as the 
 in both. **Recommended (a)**: harmless, and a line put aside for the battle is not lost. Built: (a).
 Blocks nothing.
 
-#### MCL-Q188 — The black before the lost scenario's clip (E24 M8, the second hand test; a cross-lane call)
+#### MCL-Q196 — A game begun in the Multiplayer dialog's list, for the player who holds a seat of it (E24 M8 T10, §8.58; ours)
 
-After a lost game the original is black for 2.2 s: `scenario_lose_screen` 0x4EE2B0 sleeps three times
-500 ms with nothing but the music served (E27 design §5.4), and the clip's own first six frames are
-black (0.7 s with its first wait). The user met it in the network game: "the window stayed black for
-way too long". Options: (a) the original's whole 2.2 s; (b) in the client's profile no sleep: the
-clip and `UltimateLose` start at the end of the fade, the first picture 0.7 s after it, a key or a
-click skips it from then on; (c) as (b), the clip begun at its first picture too (its sound's first
-0.6 s cut). **Recommended (b)**: the sleep shows and tells nothing, the clip stays whole. Built: (b)
-(`h3_view::shell::lost::slept`; the original's profile and the replays keep (a)). Blocks nothing.
+A game the server keeps ("The game stops here for today. The server keeps it: join it again to go on.") stood
+closed in the Multiplayer dialog's list, also for its own players; only `shell --window --online` led back.
+The original has no such case: a network game ends with its host, and goes on from the host's save (Load Game's
+TCP/IP, not built: the server loads no save). Options:
+
+- **(a) Its row is open to a player whose machine keeps a seat of it** (`seats.toml`), closed to everybody else
+  as the original's begun game; Join takes the seat again and the loading screen leads to the map. Several seats
+  kept on one machine: the one taken under the name in the dialog, else the newest. If the seat is lost (given
+  to the computer, the game over), GENRLTXT 456's box and a second one say so, and the row closes.
+- **(b) As (a), under Load Game's TCP/IP instead**, where the original goes on with a network game: New Game's list
+  then shows only games to begin. Truer to the original's menus, but the game waits where nobody looks for it
+  (the player reads "join it again"), and Load Game's TCP/IP shows a notice today.
+- **(c) As (a), and the row marked** (a word behind the game's name), so that the player tells his own begun game
+  from a new one.
+- **(d) As before:** closed to all, the command line the only way back.
+
+**Recommended (a)**, (b) added once Load Game's TCP/IP is built. Built: (a). Blocks nothing.
 
 ### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted
 from MCL-Q200.
 
-#### MCL-Q201 — The army dialog's status line over the portrait and the OK (E24 M6 T1c1, a reading and recordings)
-
-`garrison_dialog_hover` 0x5D05F0 (design §6.3) writes no status text over the hero's portrait
-(only the hero screen's mode): the line shows the town manager's buffer (+0x144) again, the last
-text any garrison logic wrote, so a stack's text stays (recorded: `hover-portrait`), and a first
-hover over the portrait would show a text left from an earlier town screen or exchange. Over the
-OK it tests the town screen's Exit (0x7800), never this dialog's OK (0x7802): the text is emptied
-as over the background (recorded: `hover-ok`). Built as the original's within the dialog, the
-buffer starting empty at each opening (`h3_map_view::army`). Options: (a) as built; (b) the
-portrait's own text (TCOMMAND 13, "View Hero", the town screen's) and the OK's none, the
-original's behind `--bugs original` for the comparisons. **Recommended (a)**: both are harmless,
-and the buffer kept across screens is no fact the client holds. Blocks nothing.
-
-#### MCL-Q202 — The split dialog's bound on the source by the target's last stack (E24 M6 T1c2, a reading)
-
-`split_dialog` 0x449E90 (design §6.3, the army dialog's mode 5) sets m₁, the least the source
-keeps, to 1 when the keep-source flag is set and the source's army holds one stack, **or when the
-keep-target flag is set and the target's army holds one stack** (0x449F99 to 0x449FB8); m₂, the
-least the target takes, to 1 by the second test alone. The army dialog passes the hero's bar's
-flag 1 and the group's 0, so a split from the group into a hero who holds a single stack must
-leave at least one creature in the group: the group's whole stack cannot be split into an empty
-slot of such a hero (a move does it: the group has no protected stack). Built as the original's
-(`h3_map_view::split::bounds`; the engine's `Split` keeps a creature on each side anyway, so the
-bound only narrows the bar). Options: (a) as built; (b) m₁ by the source's test alone, the
-original's behind `--bugs original` for the comparisons. **Recommended (a)**: harmless (a move
-does what the bound forbids) and the meeting (M6 T4) passes the same flags. Blocks nothing.
-
-#### MCL-Q205 — A held artifact dropped past the backpack's end leaves a gap (E24 M6 T3c2a, a reading and a recording)
-
-`hero_give_backpack_artifact` 0x4E2F90 (design §6.12), given the place pressed, writes the artifact
-into that entry when it is empty, without moving it down: a helm dropped on the third place of an
-empty backpack sits at index 2 with two empty entries before it (recorded: `worn-to-backpack-gap`,
-the original's third place shown, the first two empty). The array keeps the gap: the next
-artifact given with −1 fills its first empty entry, the arrows rotate it along, the shown places
-follow the array. The engine's backpack keeps no gaps (HER-ART-002, a list), so ours puts the
-artifact at the backpack's end (`Manage::Artifact` to the index past the last): the same artifacts
-in the same order, drawn at the first free place. Options: (a) as built, the recording's
-difference listed; (b) the engine keeps the original's array with its gaps (the adventure lane's
-hero model; every reader of the backpack); (c) the client draws the gap it saw made until the
-screen closes (a client's memory of a place the engine does not hold, lost at the next opening).
-**Recommended (a)**: a slip of the original that changes no rule (the same artifacts carried),
-and the engine is the authority on the backpack. Blocks nothing.
-
-#### MCL-Q208 — Two harmless turns of the meeting's presses (E24 M6 T4b2a, a reading and recordings)
-
-(1) The four primary skills' pictures in the middle of the meeting are shared by both heroes, but
-their box (`hero_primary_skill_box`, 0x5B05BC) is the visited hero's: its picture's caption shows
-the visited hero's value, not the visitor's (recorded: `rpress-primary-icon`); the numbers beside
-them give each side's own. (2) A portrait takes either button: the right button's press opens the
-hero's screen too, not a held box (recorded: `rclick-portrait`; the hero screen's own portrait
-shows the biography). Both built as the original's (`h3_map_view::meeting::pressed`). Options: (a)
-as built; (b) the pictures' box the visitor's or none, the right press on a portrait nothing (or
-its biography held), the original's behind `--bugs original` for the comparisons. **Recommended
-(a)**: neither misinforms (the numbers are beside the pictures, the screen opened is the hero's
-own). Blocks nothing.
-
-#### MCL-Q209 — The meeting's selection frame lost at an arrow's click (E24 M6 T4b2b, a reading and a recording)
-
-The meeting's army selection frame (`TradeSel.pcx`) is no item: `swap_army_frames` 0x5AEDC0
-draws it over the window after a left press and at Split's click. A backpack arrow's click
-(`swap_button_click` 0x5B10D0) and a right press's question's yes (`swap_worn_click` 0x5AF689)
-draw the window whole without it, so the stack stays selected (Split enabled, the next press its
-move) with no frame (recorded: `select-arrow`). Related: a carried artifact's pick-up does not
-reset the selection (`swap_backpack_click`), a worn one's does, so a stack may stay selected while
-an artifact is held (the army's presses take nothing until it is dropped). Both built as the
-original's (`h3_map_view::meeting::Open`, design §6.18). Options: (a) as built; (b) the frames
-drawn again after each whole redraw and the selection reset at every pick-up, the original's
-behind `--bugs original` for the comparisons. **Recommended (a)**: the selection still works and
-the next press shows what it did; nothing misinforms for long. Blocks nothing.
-
-#### MCL-Q210 — The meeting's status line hidden after every press (E24 M6 T4b2b, recordings)
-
-The meeting's status line (items 122, 123) lies under the chat's edit 300 (`swap_screen_create`:
-the last item, the line's picture `TStatBar.pcx`, empty outside a network game's chat). Every
-left press's end draws the window whole (`swap_manager_proc` 0x5B0611), as do Split's and the
-arrows' clicks, a right press's yes and the modal creature dialog's run: the edit then covers the
-line's text until a mouse move over another item draws items 122 and 123 again
-(`swap_screen_hover`); a move within the pressed item writes nothing (the window manager's last
-item). So after a press the line shows empty (recorded: `pick-worn`, `held-hover-same`,
-`view-keep`; eleven recordings first differed there). Built as the original's (`Open`'s cover).
-Options: (a) as built; (b) the line's text kept after a press (the edit not drawn over it), the
-original's behind `--bugs original`. **Recommended (a)**: harmless, the next move writes it.
-Blocks nothing.
-
-#### MCL-Q211 — OK gives a held artifact to the visitor, whoever it was taken from (E24 M6 T4b2b, a reading and recordings)
-
-`swap_manager_close` 0x5AED20 gives an artifact still on the cursor at OK to the visitor
-(`hero_give_artifact`: its first worn position that takes it, else its backpack's end), whichever
-hero it was picked up from: one of the visited hero's carried artifacts held at OK changes hands
-(recorded: `close-held`). Between two of the player's heroes this is a move the screen allows
-anyway; in a hot seat the pick-up's owner test passes for a team-mate's hero
-(`swap_worn_click`, `swap_backpack_click`: the viewer's team), so a team-mate's artifact held at OK
-would go to the visitor (the engine refuses a take from an ally's hero, GAM-TEM-003: T4b3's to
-show). Built as the original's for the player's own heroes (`h3-map-view meeting`, play's T4b4).
-Options: (a) as built, an ally's artifact (T4b3) given back to its own hero instead; (b) every
-held artifact given back to the hero it was taken from. **Recommended (a)**: the original's
-outcome for the player's heroes, no exploit through the engine. Blocks nothing. Since T4b3b
-(design-m6 §6.19) nothing is taken from an ally's hero, so a held artifact is always one of the
-player's own and (a) and (b) agree (a hot seat's team-mate's too: MCL-Q214 (a), answered).
+(no open questions)
 
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 
 The sub-lane `map-client-sub2`'s questions, counted from MCL-Q300.
+
+#### MCL-Q180 — What an ally's town serves a player who opens it from afar (E24 M8, design-m8 §8.57, a reading)
+
+With MCL-Q195 an ally's town screen opens from anywhere. The original tests the owner there in three places
+alone (the build dialog's Build, a dwelling's Recruit, the Marketplace) and serves the opener in all others, for
+his own gold: a hero hired in the ally's tavern onto the ally's gate (`town_tavern_click` 0x5D82B0), a boat at his
+Shipyard (0x5D36B4), the Portal of Summoning's creatures into his garrison (0x5D2950, whose hire leaves out the
+dwellings' owner flag), a spell book, war machines, artifacts and University skills for his hero there, his
+garrison turned into Skeletons, his garrison hero sent out, his hero sent through his Castle Gate to the
+opener's town. The engine takes these commands from the owner and, a visit's services, from the player of a
+visiting hero (E10 decisions 23 and 24, TWN-TAV-003, TWN-REC-001; the user, 2026-12-16: an ally's town sells
+nothing). Options: (a) as built: from afar an ally's town is read, nothing is served (`MCL-STUB-85`'s
+controls disabled); (b) the original's, each service (the engine's rules changed, `cross-lane` town); (c) only
+the two that touch nothing of the ally's, the hire and the boat. **Recommended (a)**: where the original thought
+of the owner it refuses, the rest is a missing test, and several of them change another player's town or
+heroes. Built (a). Blocks nothing.
 
 #### MCL-Q301 — The Mana Vortex's first second with the fifth guild (E24 M7 T1a1, a reading)
 
@@ -702,22 +576,61 @@ Options: (a) the original's; (b) the client's profile starts at 10, the original
 comparisons (`h3_render::Bugs`, E17's decision on drawing bugs). **Built** as (b) once T1b shows
 the slip (as (a) if it does not show). **Recommended (b)**. Blocks nothing. **T1b1** (design §7.12):
 the stills of a Dungeon with the fifth guild hold the counter at 7 at 1 050 ms (`dungeon-all`,
-`dungeon-portal`): the slip is in the original's state; its frames are compared at T2.
+`dungeon-portal`): the slip is in the original's state; its frames are compared at T2. **As it stands**
+(checked 2026-12-23): the original's in every profile (`h3_map_view::town`'s `piece_step`); (b)'s start
+at 10 in play not built.
 
-#### MCL-Q325 — An ally's hero's visit boxes in a hot seat (E24 M7's leftovers, R8 (a), a reading)
+#### MCL-Q330 — An ally's garrison hero managed from its hero screen at a visit (E24 M7 T9, a reading and a recording)
 
-At a town's opening (and an entry's, a build's, a hire's visit) the original shows each visit's
-box but the Vortex's to the hero's owner when that player is human here (`town_visit_buildings`
-0x5BD9FD, 0x5BDAB1 and on): in a hot seat Red, opening its own town with its human ally Blue's hero
-on the entrance, sees Blue's hero's Stables, Wall of Knowledge, Academy, … boxes (and the Academy's
-level-up). The engine tells a hero's changes to its owner alone (`docs/06-security.md`), so Red's
-view shows none of them (the Vortex's box is the town's owner's, told by its own town's flag, and
-shows: design-m7 §7.84), nor does Blue's later view. Options: (a) as built: none, the view hides
-an ally's hero's gains; (b) the hot seat's host lends the ally's own events of the command to the
-screen (the machine holds both seats; a server's seat never), the boxes as the original's; (c) the
-engine tells a team's players the visit's gains (a change of `docs/06-security.md`, the town
-lane's). **(a) built.** **Recommended (b)** if the user misses them, else (a): nothing is lost to
-the players' rules, Blue's hero has its gains either way. Blocks nothing.
+At a visit of an ally's town the original's upper portrait opens the hero screen of the ally's garrison
+hero (`town_screen_hover` 0x5C797E, `hero_screen_show` 0x4E1800; an ally's **visitor** of one's own
+town has none: 0x5C7A83), and that screen tests no owner: only whether the current player is a human
+here (`player_is_human_both`, for a pick-up 0x4DDEDA, 0x4DE162 and the buttons 0x4E2107). So the
+visitor's owner may there move, split, merge and **dismiss** the ally's stacks, rearrange its
+artifacts and set its formation, a computer's or another human's alike, though the meeting guards the
+same hero (gifts alone: `swap_army_click` 0x5AF2B0). Options: (a) the screen shows everything and
+changes nothing (the engine refuses each change, GAM-TEM-003, as at the meeting; its items disabled
+as the original's own on another player's turn, `hero_screen_refresh` 0x4E2107; its views, boxes and
+the Spell Book open); (b) the engine takes these commands for an ally's garrison hero while the
+player's hero visits its town (`cross-lane`, a change of `docs/06-security.md`: another player's army
+dismissed at will). **(a) built**, an exploit's fix (another player's hero managed), as MCL-Q214's
+answer (a) of 2026-12-22 keeps a hot seat's team-mate's things its own at the meeting; the replay of
+the recording draws the original's enabled buttons. Registered until the answer as `MCL-STUB-221`.
+**Recommended (a).** Blocks nothing.
+
+#### MCL-Q331 — The Quest Log of an ally's garrison hero's screen (E24 M7 T9, a reading)
+
+The hero screen's Quest Log opens the quest log of the **hero's owner** (0x4DD5BB: +0x22 given to
+`quest_log_open` 0x52E430): from an ally's garrison hero's screen (MCL-Q330) the ally's quests. Ours
+has no quest log yet (`MCL-STUB-103`), and a player's quests are its own (`docs/06-security.md`: "Not
+shared"). Options, once the quest log is built: (a) the button on an ally's hero opens nothing (or
+the viewer's own log), the ally's quests staying its own; (b) the ally's quests told by a query while
+a hero of the player's visits that town, as TWN-VEW-009 tells the hero (`cross-lane`). **Nothing
+built** (`MCL-STUB-220`). **Recommended (b)**: the original shows them, to an ally, only there.
+Blocks nothing.
+
+#### MCL-Q334 — A new game's start with no hero shows the game's first town, whoever owns it (E24 M7 T9, a reading)
+
+A new game's reset sets a player's selected town to 0, an index of the game's own town list
+(`player_record_reset` 0x4B9E34), and the start selects a hero alone (0x40778C): with a hero the byte
+is cleared; with none it stays, so the first day shows the game's town 0 as the selection, the view on
+it (0x4199C4) and its status window (0x45232D). Where that town is the player's own (its first: the
+lists follow the game's order, but for MCL-Q38) ours is the same. Where another player owns it, the
+original shows an enemy's town in the shroud with its name, buildings and garrison until the first
+choice: a slip, and hidden information (`docs/06-security.md`: the engine tells no such town).
+Options: (a) the player's own first town, as every later turn's start does (`player_turn_start`
+0x4CCAC7); (b) nothing selected. **(a) built. Recommended (a).** Which shipped
+maps start so was not counted. Blocks nothing.
+
+#### MCL-Q335 — The Upgrade's price weighed on the current player's treasury (E24 M7 T9, a reading)
+
+The creature dialog's Upgrade is disabled where the **current** player's treasury lacks its price
+(0x5F41B8), on another player's turn too: a player looking at its own stack while another human or a
+computer moves sees, for the moment after the close (the disabled button's draw left to the town's
+next frame step), whether that player could pay it. Ours weighs the asker's own treasury (the
+engine's `payable`, design-m7 §7.85); the button is disabled there in both. Options: (a) as built:
+the other's treasury is hidden information; (b) no remnant on another player's turn at all.
+**(a) built. Recommended (a).** Blocks nothing.
 
 ### RMG lane (`RMG-Q<n>`)
 

@@ -13,7 +13,7 @@ use super::turns::laid;
 use crate::finds::HeroShown;
 use crate::hover::frame;
 use crate::levels::{self, LevelUp, Offer};
-use crate::live::{Drawn, HeroStatus, KingdomHero, KingdomTown, Status, TOWN_CLASS};
+use crate::live::{Drawn, HeroStatus, KingdomHero, KingdomTown, Status, TOWN_CLASS, TownListed};
 use crate::reach::{
     AnswerAsked, AnswerKey, Closing, Hosted, LevelAsked, Pick, Reach, RevisitAsked, Stand,
     TownAfter, WalkAsked,
@@ -890,11 +890,8 @@ fn play_s_status_takes_the_engine_s_facts_after_its_replies() {
     assert_eq!(status(&mut r, 1300), ([4, 4, 2, 1], 1, 1));
 }
 
-#[test]
-fn a_window_s_question_asks_its_answer_at_once_with_no_box() {
-    // E24 M6 T1c2 (design §6.3): the visit's question the host's window (the army dialog):
-    // live and hosted, no box, its OK's answer asked at its opening; the map still until the
-    // host closes its window and answers.
+/// The hero's walk east onto a find whose question is a window of the host's (E24 M6 T1c2).
+fn windowed() -> Start {
     let mut start = walking_start(3, Vec::new());
     start.live = true;
     start.heroes = start.hero.into_iter().collect();
@@ -953,6 +950,64 @@ fn a_window_s_question_asks_its_answer_at_once_with_no_box() {
         town: None,
         thieves: None,
     }];
+    start
+}
+
+#[test]
+fn a_purchase_that_leaves_its_window_open_shows_the_hero_s_army_at_once() {
+    // E24 M6 T9 (design-m6 §6.57; `recruit_dialog_proc` 0x550CDE): the status window alone, at
+    // the purchase's millisecond, forced over the kind it shows; the resources wait for the close.
+    let mut start = windowed();
+    let status = Status::Hero(hero_status(1, false, 5));
+    start.kingdom.status = Some(status.clone());
+    let mut r = Replay::new(rules(Bugs::Fixed), &start, BTreeMap::new()).unwrap();
+    r.give(1, Action::Click(tile(21, 17)));
+    r.give(2, Action::Click(tile(21, 17)));
+    r.at(900).unwrap();
+    let asked = r.answer_asked().unwrap();
+    let before = r.at(asked.at + 1).unwrap();
+    assert_eq!(before.drawn.kingdom.status, Some(status));
+    let mut army = hero_status(1, false, 5).army;
+    army[2] = Some(Stack {
+        creature: 32,
+        count: 4,
+    });
+    let gain = Gain {
+        army,
+        slotted: true,
+        ..Gain::default()
+    };
+    r.at(2000).unwrap();
+    r.enlist(1500, gain);
+    let shown = r.at(1499).unwrap();
+    assert_eq!(shown.drawn.kingdom.status, before.drawn.kingdom.status);
+    let shown = r.at(1500).unwrap();
+    assert_eq!(shown.t, 1500);
+    let Some(Status::Hero(hero)) = &shown.drawn.kingdom.status else {
+        panic!("{:?}", shown.drawn.kingdom.status);
+    };
+    assert_eq!(hero.army, army);
+    assert_eq!(
+        shown.drawn.kingdom.resources,
+        before.drawn.kingdom.resources
+    );
+    assert_eq!(r.answer_asked(), Some(asked));
+    // A loop started afresh with it (the window's headless check) shows the same.
+    if let Some(host) = &mut start.host {
+        host.enlisted.push((1500, gain));
+    }
+    let mut again = Replay::new(rules(Bugs::Fixed), &start, BTreeMap::new()).unwrap();
+    again.give(1, Action::Click(tile(21, 17)));
+    again.give(2, Action::Click(tile(21, 17)));
+    assert_eq!(again.at(1500).unwrap().drawn, shown.drawn);
+}
+
+#[test]
+fn a_window_s_question_asks_its_answer_at_once_with_no_box() {
+    // E24 M6 T1c2 (design §6.3): the visit's question the host's window (the army dialog):
+    // live and hosted, no box, its OK's answer asked at its opening; the map still until the
+    // host closes its window and answers.
+    let start = windowed();
     let mut r = Replay::new(rules(Bugs::Fixed), &start, BTreeMap::new()).unwrap();
     let click = Action::Click(tile(21, 17));
     r.give(1, click);
@@ -1084,6 +1139,29 @@ fn a_visit_s_level_ups_and_no_box_open_at_its_walk_s_end() {
         .unwrap();
     assert!(l.boxed.is_none());
     assert_eq!(l.level_asked(), None);
+}
+
+/// A walk's (`walk` of a record's) find: a hero's entry into the fixture's town, its first object.
+pub(super) fn entry(walk: usize) -> Found {
+    Found {
+        marked: None,
+        at: at(3, 2),
+        first: Vec::new(),
+        again: None,
+        gain: Gain::default(),
+        found: None,
+        taken: None,
+        event: false,
+        lists: Lists::Kept,
+        blocks: None,
+        ask: None,
+        flag: None,
+        fight: None,
+        walk: Some(walk),
+        levels: Vec::new(),
+        town: Some(0),
+        thieves: None,
+    }
 }
 
 #[test]
@@ -1479,7 +1557,7 @@ fn a_message_during_the_engine_s_walk_waits_for_its_end() {
 }
 
 /// A hero's status window with `count` creatures of type 0 in its first slot.
-fn hero_status(hero: u8, own_name: bool, count: i32) -> HeroStatus {
+pub(super) fn hero_status(hero: u8, own_name: bool, count: i32) -> HeroStatus {
     let mut army = [None; 7];
     army[0] = Some(Stack { creature: 0, count });
     HeroStatus {
@@ -1504,6 +1582,17 @@ fn town_status(count: i32) -> crate::live::TownStatus {
         army,
         silo: Vec::new(),
         income: 500,
+    }
+}
+
+/// Red's town listed with [`town_status`]'s window of `count` creatures.
+fn town_listed(count: i32) -> TownListed {
+    TownListed {
+        row: KingdomTown::default(),
+        chosen: ChosenTown {
+            at: at(3, 2),
+            status: town_status(count),
+        },
     }
 }
 
@@ -1550,6 +1639,16 @@ pub(super) fn town_start() -> Start {
 /// `start`'s loop with its town screen asked at 10 and closed at 20 with `after`, its visitor's
 /// tile `select`, run to the close.
 fn town_closed(start: &Start, after: TownAfter, select: Option<[i32; 3]>) -> Loop {
+    town_closed_with(start, after, select, Vec::new())
+}
+
+/// [`town_closed`] with the `reaches` the host gave.
+fn town_closed_with(
+    start: &Start,
+    after: TownAfter,
+    select: Option<[i32; 3]>,
+    reaches: Vec<(Stand, Arc<Reach>)>,
+) -> Loop {
     let mut l = Loop::start(rules(Bugs::Fixed), start).unwrap();
     let closing = Closing {
         at: 20,
@@ -1563,6 +1662,7 @@ fn town_closed(start: &Start, after: TownAfter, select: Option<[i32; 3]>) -> Loo
         towns: true,
         closed: vec![10],
         closes: vec![(10, closing)],
+        reaches,
         ..Hosted::default()
     }));
     for t in 1..=20 {
@@ -1606,14 +1706,14 @@ fn the_dismissed_hero_dissolves_off_the_map_then_the_close_updates_the_map() {
         gone: vec![16],
         came: Vec::new(),
         heroes: vec![(20, row(700), hero_status(20, true, 25))],
-        towns: vec![None],
-        rows: Vec::new(),
+        towns: Vec::new(),
         pictures: Vec::new(),
         resources: None,
         dismissed: Some(16),
         boats: Vec::new(),
         moved: Vec::new(),
         revealed: Vec::new(),
+        unshown: false,
     };
     let l = hero_closed(&start, &after, 20);
     assert_eq!(l.left, [0]);
@@ -1644,19 +1744,22 @@ fn the_dismissed_hero_dissolves_off_the_map_then_the_close_updates_the_map() {
         gone: vec![20],
         came: Vec::new(),
         heroes: vec![(16, row(5), hero_status(16, false, 10))],
-        towns: vec![None],
-        rows: Vec::new(),
+        towns: Vec::new(),
         pictures: Vec::new(),
         resources: None,
         dismissed: Some(20),
         boats: Vec::new(),
         moved: Vec::new(),
         revealed: Vec::new(),
+        unshown: false,
     };
     let l = hero_closed(&start, &after, end);
     assert_eq!(l.left, [1]);
     assert_eq!((l.index, l.kingdom.selected), (Some(0), Selected::Hero(0)));
     assert_eq!(l.kingdom.heroes, [row(5)]);
+    // A lifted, its path no longer shown, kept for its next choice (`path_cancel` 0x419300).
+    assert!(l.lifted && l.path.is_empty());
+    assert_eq!(l.chosen.heroes[0].as_ref().unwrap().path.len(), 1);
     // A hero the map does not hold: nothing leaves, the dissolve runs over the view as it is.
     let after = TownAfter {
         heroes: vec![
@@ -1686,6 +1789,63 @@ fn row(points: i32) -> KingdomHero {
 }
 
 #[test]
+fn a_dismissed_hero_s_hint_leaves_with_it() {
+    // E24 M6 T9 (design-m6 §6.59, recorded: `dismiss`): the status bar is empty while the hero
+    // dissolves, not its hint of before the screen; then the mouse's item's hint again (MCL-Q22
+    // (b)), over the view the tile's: none where the hero stood, another hero's. The original's
+    // own bar stays empty there.
+    let after = TownAfter {
+        gone: vec![16],
+        heroes: vec![(20, row(700), hero_status(20, true, 25))],
+        towns: vec![town_listed(5)],
+        dismissed: Some(16),
+        ..TownAfter::default()
+    };
+    let end = 20 + rules(Bugs::Fixed).finds.dissolve_ms * DISSOLVE_STEPS + 1;
+    // The view centred on the hero before it goes: its tile the view's middle (9, 8), the other
+    // hero's three columns right of it.
+    for (bugs, point, told) in [
+        (Bugs::Fixed, PARK, true),
+        (Bugs::Fixed, on(9, 8), false),
+        (Bugs::Fixed, on(12, 8), true),
+        (Bugs::Original, on(12, 8), false),
+    ] {
+        let mut l = Loop::start(rules(bugs), &town_start()).unwrap();
+        l.run(1, &[Action::Pointer(on(4, 3))]).unwrap();
+        // Lifted already in the first case (as after a walk): the view stays where it is.
+        l.lifted = point == PARK;
+        let before = l.drawn().hint.clone();
+        assert_ne!(before, Hint::Empty);
+        let closing = Closing {
+            at: 20,
+            point,
+            told: None,
+            select: None,
+            after: Some(Arc::new(after.clone())),
+            music: None,
+        };
+        l.host = Some(Arc::new(Hosted {
+            heroes: true,
+            closed: vec![10],
+            closes: vec![(10, closing)],
+            ..Hosted::default()
+        }));
+        for t in 2..=end {
+            l.run(t, &[]).unwrap();
+            if let Some(dissolving) = &l.dissolving {
+                // The hero lifted in the picture dissolved, gone from the one below it.
+                assert_eq!(dissolving.before.hint, Hint::Empty, "{t}");
+                assert!(dissolving.before.lifted.is_some() && l.drawn().lifted.is_none());
+            }
+        }
+        assert!(l.dissolving.is_none());
+        assert_eq!(l.view.x == 0, point == PARK);
+        assert_ne!(l.drawn().hint, before, "{bugs:?} {point:?}");
+        assert_eq!(l.drawn().hint != Hint::Empty, told, "{bugs:?} {point:?}");
+    }
+}
+
+#[test]
 fn the_visitor_into_the_garrison_leaves_the_map_and_the_list_at_the_close() {
     // E24 M7 T3b2a (design-m7 §7.23): the selected visitor A gone into the garrison: off the map,
     // the mouse-over and the list, none selected (the date's window built), B's slot the first
@@ -1696,14 +1856,14 @@ fn the_visitor_into_the_garrison_leaves_the_map_and_the_list_at_the_close() {
         gone: vec![16, 99],
         came: Vec::new(),
         heroes: vec![(20, row(700), hero_status(20, true, 25))],
-        towns: vec![Some(town_status(5))],
-        rows: Vec::new(),
+        towns: vec![town_listed(5)],
         pictures: Vec::new(),
         resources: None,
         dismissed: None,
         boats: Vec::new(),
         moved: Vec::new(),
         revealed: Vec::new(),
+        unshown: false,
     };
     let l = town_closed(&start, after, None);
     assert_eq!(l.left, [0]);
@@ -1773,12 +1933,104 @@ fn a_hero_the_castle_gate_sent_stands_at_the_other_entrance_from_the_close() {
     assert_eq!(l.heroes[1].at, at(20, 20));
 }
 
+/// A Castle Gate's close (E24 M7 T9): the hero of record `id` at (7, 5) now, both in Red's list.
+fn gate_after(id: u8) -> TownAfter {
+    TownAfter {
+        heroes: vec![
+            (16, row(5), hero_status(16, false, 10)),
+            (20, row(6), hero_status(20, true, 20)),
+        ],
+        moved: vec![(id, at(7, 5))],
+        ..TownAfter::default()
+    }
+}
+
+#[test]
+fn a_hero_the_castle_gate_sent_has_its_path_laid_again_to_its_destination() {
+    // E24 M7 T9 (design-m7 §7.98): `hero_relocate` keeps the destination (+0x35), so the close's
+    // choice lays the path from the other entrance: the host's reach there asked at the close,
+    // then the path shown with move hero by its arrows. A's path shown and B's kept one.
+    let mut start = town_start();
+    start.chosen.heroes[1].as_mut().unwrap().path = vec![arrow(8, 3, 26), arrow(9, 3, 1)];
+    let select = Some([7, 5, 0]);
+    for (id, hero, by, to) in [(16, 0, at(6, 4), at(5, 3)), (20, 1, at(8, 4), at(9, 3))] {
+        let there = Stand {
+            hero,
+            answers: 1,
+            ..stand(0)
+        };
+        let asking = town_closed(&start, gate_after(id), select);
+        assert_eq!(asking.reach_asked(), Some((20, there)));
+        assert!(asking.path.is_empty() && !asking.buttons.move_hero);
+        let laid = |arrows: Vec<Arrow>| {
+            let reach = Reach {
+                paths: vec![vec![arrow(7, 6, 1)], arrows],
+                ..Reach::default()
+            };
+            let reaches = vec![(there, Arc::new(reach))];
+            town_closed_with(&start, gate_after(id), select, reaches)
+        };
+        let l = laid(vec![
+            Arrow { at: by, arrow: 10 },
+            Arrow { at: to, arrow: 1 },
+        ]);
+        assert_eq!(l.index, Some(hero));
+        assert_eq!(
+            l.path.iter().map(|(_, a)| a.at).collect::<Vec<_>>(),
+            [by, to]
+        );
+        assert!(l.buttons.move_hero);
+        // Its destination out of reach from there: none.
+        let l = laid(Vec::new());
+        assert!(l.path.is_empty() && !l.buttons.move_hero);
+    }
+}
+
+#[test]
+fn a_hero_the_castle_gate_alone_selected_is_shown_with_the_buttons_as_they_were() {
+    // E24 M7 T9 (design-m7 §7.98): no visitor in the town shown last: the gate's `hero_select`
+    // with its last flag clear draws no button, lays no path and asks no music, and the close
+    // chooses none: Sleep and Cast a Spell stay disabled where a town was selected at the opening,
+    // until the next choice; enabled where a hero was.
+    let unshown = TownAfter {
+        unshown: true,
+        ..gate_after(20)
+    };
+    let select = Some([7, 5, 0]);
+    let mut town = town_start();
+    town.sound = Some(crate::sound::tests::sound(crate::sound::tests::tiles(
+        8,
+        |_, _| 2,
+        |_, _| None,
+    )));
+    let hero = town_closed(&town, unshown.clone(), select);
+    town.kingdom.selected = Selected::Town(0);
+    (town.index, town.hero, town.path) = (None, None, Vec::new());
+    let mut l = town_closed(&town, unshown.clone(), select);
+    for (l, off) in [(&hero, false), (&l, true)] {
+        assert_eq!((l.index, l.kingdom.selected), (Some(1), Selected::Hero(1)));
+        assert_eq!((l.buttons.off, l.reach_asked()), (off, None));
+        let disabled = panels::disabled(&l.kingdom, l.buttons, 1);
+        assert_eq!((disabled[2].1, disabled[4].1), (off, off));
+    }
+    // The same without sound.
+    town.sound = None;
+    assert!(town_closed(&town, unshown.clone(), select).buttons.off);
+    // The next choice draws them.
+    let chosen = l.chosen_hero(0).cloned().unwrap();
+    l.choose_hero(21, 0, chosen);
+    assert!(!l.buttons.off);
+    // With the visitor in the town shown last the choice draws them at once.
+    let shown = town_closed(&town, gate_after(20), select);
+    assert!(!shown.buttons.off);
+}
+
 #[test]
 fn a_build_marks_the_towns_row_and_gives_its_object_a_new_picture_at_the_close() {
     // E24 M7 T4d2 (design-m7 §7.30): the town's row after the screen (its Fort and the day's
     // mark: its portrait in the list), its object drawn as a fortified town from the close's
     // draw on (the view's pictures: `object_template_redraw` at the build), the resource bar
-    // with the cost spent; a row past the list passed over. The heroes as they were.
+    // with the cost spent. The heroes as they were.
     let mut start = town_start();
     let village = KingdomTown {
         faction: 0,
@@ -1802,8 +2054,10 @@ fn a_build_marks_the_towns_row_and_gives_its_object_a_new_picture_at_the_close()
             (16, row(5), hero_status(16, false, 10)),
             (20, row(6), hero_status(20, true, 20)),
         ],
-        towns: vec![None],
-        rows: vec![fort, village],
+        towns: vec![TownListed {
+            row: fort,
+            ..town_listed(30)
+        }],
         pictures: vec![(2, picture.clone())],
         resources: Some([1, 2, 3, 4, 5, 6, 700]),
         ..TownAfter::default()
@@ -1821,7 +2075,7 @@ fn a_build_marks_the_towns_row_and_gives_its_object_a_new_picture_at_the_close()
             (16, row(5), hero_status(16, false, 10)),
             (20, row(6), hero_status(20, true, 20)),
         ],
-        towns: vec![None],
+        towns: Vec::new(),
         ..TownAfter::default()
     };
     let l = town_closed(&start, after, None);
@@ -1852,14 +2106,14 @@ fn the_selected_hero_keeps_its_choice_where_the_list_moved_it() {
         gone: vec![16],
         came: Vec::new(),
         heroes: vec![(20, row(700), hero_status(20, true, 25))],
-        towns: vec![None],
-        rows: Vec::new(),
+        towns: Vec::new(),
         pictures: Vec::new(),
         resources: None,
         dismissed: None,
         boats: Vec::new(),
         moved: Vec::new(),
         revealed: Vec::new(),
+        unshown: false,
     };
     let l = town_closed(&start, after, None);
     assert_eq!(l.kingdom.selected, Selected::Hero(0));
@@ -1899,13 +2153,13 @@ fn the_garrison_hero_out_stands_after_the_map_s_heroes_and_is_chosen() {
             (42, row(1500), hero_status(42, false, 40)),
         ],
         towns: Vec::new(),
-        rows: Vec::new(),
         pictures: Vec::new(),
         resources: None,
         dismissed: None,
         boats: Vec::new(),
         moved: Vec::new(),
         revealed: Vec::new(),
+        unshown: false,
     };
     let l = town_closed(&start, after, Some([4, 3, 0]));
     assert_eq!(l.heroes.len(), 4);
@@ -1946,14 +2200,14 @@ fn a_town_s_stacks_moves_alone_build_its_window_again() {
             (16, row(0), hero_status(16, false, 10)),
             (20, row(0), hero_status(20, true, 20)),
         ],
-        towns: vec![Some(town_status(12))],
-        rows: Vec::new(),
+        towns: vec![town_listed(12)],
         pictures: Vec::new(),
         resources: None,
         dismissed: None,
         boats: Vec::new(),
         moved: Vec::new(),
         revealed: Vec::new(),
+        unshown: false,
     };
     let l = town_closed(&start, after, None);
     assert_eq!(l.kingdom.selected, Selected::Town(0));
@@ -1974,13 +2228,13 @@ fn without_the_mouse_over_s_facts_a_town_s_moves_know_no_hero() {
         came: Vec::new(),
         heroes: vec![(16, row(5), hero_status(16, false, 10))],
         towns: Vec::new(),
-        rows: Vec::new(),
         pictures: Vec::new(),
         resources: None,
         dismissed: None,
         boats: Vec::new(),
         moved: Vec::new(),
         revealed: Vec::new(),
+        unshown: false,
     };
     let l = town_closed(&start, after, None);
     assert!(l.left.is_empty());
@@ -2023,13 +2277,13 @@ fn a_sleeping_hero_stays_asleep_through_the_close() {
             (42, row(7), hero_status(42, false, 40)),
         ],
         towns: Vec::new(),
-        rows: Vec::new(),
         pictures: Vec::new(),
         resources: None,
         dismissed: None,
         boats: Vec::new(),
         moved: Vec::new(),
         revealed: Vec::new(),
+        unshown: false,
     };
     let l = town_closed(&start, after, None);
     let asleep: Vec<bool> = l.kingdom.heroes.iter().map(|h| h.asleep).collect();
@@ -2144,13 +2398,13 @@ fn a_hero_back_out_of_the_garrison_faces_right() {
         came: Vec::new(),
         heroes: vec![(20, row(0), hero_status(20, true, 20))],
         towns: Vec::new(),
-        rows: Vec::new(),
         pictures: Vec::new(),
         resources: None,
         dismissed: None,
         boats: Vec::new(),
         moved: Vec::new(),
         revealed: Vec::new(),
+        unshown: false,
     };
     let second = TownAfter {
         gone: Vec::new(),
@@ -2160,13 +2414,13 @@ fn a_hero_back_out_of_the_garrison_faces_right() {
             (16, row(0), hero_status(16, false, 10)),
         ],
         towns: Vec::new(),
-        rows: Vec::new(),
         pictures: Vec::new(),
         resources: None,
         dismissed: None,
         boats: Vec::new(),
         moved: Vec::new(),
         revealed: Vec::new(),
+        unshown: false,
     };
     let l = towns_closed(&start, first, second);
     assert_eq!(l.left, [0]);
@@ -2229,7 +2483,7 @@ fn a_hero_in_and_out_of_the_garrison_on_one_screen_faces_right() {
 
 /// `walking_start`'s live start over all grass with sound, the host taking the town screen, a
 /// click's walk east onto (21, 17), whose find is a town's entry with `town`.
-fn sounded_entry(town: bool) -> Start {
+pub(super) fn sounded_entry(town: bool) -> Start {
     let mut start = walking_start(3, Vec::new());
     start.live = true;
     start.heroes = start.hero.into_iter().collect();
@@ -2270,7 +2524,7 @@ fn sounded_entry(town: bool) -> Start {
 }
 
 /// The music's cues of `l` taken (`Cue::Music`'s and `Cue::Again`'s lines).
-fn music_lines(l: &mut Loop) -> Vec<String> {
+pub(super) fn music_lines(l: &mut Loop) -> Vec<String> {
     (l.take_cues().iter())
         .filter(|(_, c)| matches!(c, Cue::Music(_) | Cue::Again(_)))
         .map(|(t, c)| crate::sound::line(*t, c))

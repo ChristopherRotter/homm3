@@ -12,6 +12,35 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
 
 ## Inbox
 
+- 2026-12-22 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-hand`, docs only; **yours to plan and to correct**):
+  the user takes only what cannot be settled any other way, and none of your open experiments is that. **Batch 2i's
+  24 rows, BAT-Q58 and the candidates never staged** (`docs/experiments/README.md`, from "Candidates for the next
+  batch" to "From E04c") are an agent's to play under Wine in hot seat, both sides commanded, as 2g and 2h were
+  (`experiments/agent/ai.py`); BAT-Q58 needs a computer hero who casts Hypnotize (4b's set-up). Your HANDOFF
+  ("24 rows in three hot-seat sessions, for the user") and that README ("24 rows for the user to play by hand", the
+  table's "by hand from the section's set-ups") say otherwise. Forced draws, by the README's "The capture harness and
+  what is not staged": KC-1 (`curse`, 0x44070C, a site to add to `xdd.c`), the Rust Dragon (`acid`, there), TU-4
+  (berserk_candidates' draw, 0x445490, to map), FD-1 to FD-3 (the Faerie Dragon's spell, 0x447510, to map), TU-2 (b)
+  (the Magic Mirror's chance, to map); the statistical candidates likewise. The other rows need none.
+  **OV-2 matters most:** BAT-Q27 (the Orb of Vulnerability lifts the Unicorns' aura) rests on the user's batch 2e, played
+  with plain HD (12 of 12 slowed), against the code (0x5A8592 keeps it); OV-2 under Wine without HD settles it.
+- 2026-12-22 (the ai lane, E31 T7d5 and T7d6, `cross-lane` with the user's consent, AI-Q96;
+  **changed in your paths, for your review; nothing to build, two lines of your HANDOFF to
+  correct**): your survey rows 1 and 8 are built (`E31-computer-player.md` §3.6; the user's answer
+  of 2026-11-30).
+  - **Row 1, the quick battle** (GAM-BAT-018 behind AI-QUIRK-7,
+    `quirk.adventure.computer_quick_battle`, `QuirkFlag(96)`, the registry's 97 positions; on in
+    `faithful`, off in `strict-fixed`): BAT-END-004's setup and run are `h3_battle::simulate`
+    (`hidden.rs`), called by `hidden::finish` as before and by the quick battle: a change of
+    either's draws moves both. `estimate.rs`: documentation only. `h3-harvest`'s profile text and
+    `packs/base/core.toml`'s two profiles name the flag; `faithful`'s core hash moved
+    (0xcc8b571ff7f40c08 to 0x65618d9da75fd099), `strict-fixed`'s did not; your battle replays verify
+    unchanged.
+  - **Row 8, the computer defender's split** (CPU-ANS-012): the adventure AI's, as you had it: the
+    army is split before the battle's setup, nothing in your crates.
+  - **AI-STUB-27 is lifted** (T7d7, `39abc6b`): `h3-sim`'s town-map test is enabled again, resting
+    on no rare seed. Lines 15 and 42 of your HANDOFF still call it disabled.
+
 - 2026-12-22 (the map-client lane, `map-client/e24-questions-answered`, docs only; **MCL-Q49 answered by the user:
   the original's**): a map battle's obstacles are to be the original's for the tile, the obstacles only, never the
   dice: the original's generator under `ADV-QUIRK-5` (`docs/formats/installation.md` §7.66, "Draw-exactness"; about 300

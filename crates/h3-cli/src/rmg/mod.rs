@@ -9,7 +9,7 @@
 //!                 [--water none|normal|islands|random] [--monsters weak|normal|strong|random]
 //!                 [--format roe|ab|sod]
 //!                 [--preset pack:name] [--template name|name#k|index] [--weight objective=n,…]
-//!                 [--bound objective=n|none,…] [--sea [chance:][least-]n|normal,islands] [--gate-room N]
+//!                 [--bound objective=n|none,…] [--sea [chance:][least-]n,…] [--gate-room N]
 //!                 [--work N] [--tries N] [--attempts N] [--redraws N] [--recounts N]
 //!                 [--passages hold|chance] [--moves N]
 //!                 [--judge name=n,…] [--look N|none] [--measure balance]
@@ -69,7 +69,7 @@ pub const USAGE: &str = "usage:
                   [--water none|normal|islands|random] [--monsters weak|normal|strong|random]
                   [--format roe|ab|sod]
                   [--preset pack:name] [--template name|name#k|index] [--weight objective=n,…]
-                  [--bound objective=n|none,…] [--sea [chance:][least-]n|normal,islands] [--gate-room N]
+                  [--bound objective=n|none,…] [--sea [chance:][least-]n,…] [--gate-room N]
                   [--work N] [--tries N] [--attempts N] [--redraws N] [--recounts N]
                   [--passages hold|chance] [--moves N]
                   [--judge name=n,…] [--look N|none] [--measure balance]
@@ -386,7 +386,7 @@ pub fn generate_measured(
     measure: bool,
 ) -> Result<Generated, String> {
     let (core, part) = compile(options)?;
-    let settings = resolved(options, objective, &part, 0)?;
+    let settings = resolved(options, objective, (&core, &part), 0)?;
     let map = generate_map(&core, &part, &settings, options.seed, &mut NoTrace)
         .map_err(|e| objective::refusal(&part, &e))?;
     let bytes =
@@ -448,7 +448,7 @@ pub fn generate_measured(
 fn resolved(
     options: &GenerateOptions,
     objective: Option<&ObjectiveOptions>,
-    part: &RmgRuleset,
+    packs: (&Ruleset, &RmgRuleset),
     k: u32,
 ) -> Result<Settings, String> {
     let mut choices = CrtRand::new(options.choices_seed.wrapping_add(k));
@@ -456,7 +456,7 @@ fn resolved(
         resolve_random(&options.choices, &mut choices).map_err(|e| format!("the choices: {e}"))?;
     let generator = match objective {
         None => Generator::Original,
-        Some(asked) => Generator::Objective(asked.resolve(options, part, &settings)?),
+        Some(asked) => Generator::Objective(asked.resolve(options, packs, &settings)?),
     };
     Ok(Settings {
         generator,

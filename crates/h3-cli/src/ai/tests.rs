@@ -687,9 +687,54 @@ fn the_computer_plays_the_town_maps_games_the_same_whether_checked_or_not() {
     let fair = ["computer", "--map", map, "--games", "1", "--days", "1"];
     main(&words(&[&fair[..], &["--variant", "fair"]].concat())).unwrap();
     let wrong = main(&words(&[&fair[..], &["--variant", "fairest"]].concat())).unwrap_err();
-    assert!(wrong.contains("neither faithful nor fair"), "{wrong}");
+    assert!(wrong.contains("neither fair nor faithful"), "{wrong}");
     assert!(main(&words(&["computer", "--map", "nowhere.h3m"])).is_err());
     assert!(main(&words(&["computer", "--wrong", "1"])).is_err());
+}
+
+/// E31 T7e (AI-Q22, decision 3): without `--variant` the lane's commands play the fair variant, the
+/// game's own computer player; the faithful original is named, as the gated workload names it, whose
+/// count is `h3_game::computer::choose`'s.
+#[test]
+fn the_commands_play_the_fair_variant_unless_the_faithful_one_is_named() {
+    use h3_sim::computer::Variant;
+    let words = |w: &[&str]| w.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+    let variant = |w: &[&str]| super::Args::parse(&words(w)).unwrap().variant();
+    assert_eq!(variant(&[]), Ok(Variant::Fair));
+    assert_eq!(variant(&["--variant", "fair"]), Ok(Variant::Fair));
+    assert_eq!(variant(&["--variant", "faithful"]), Ok(Variant::Faithful));
+    // A sweep's result names it.
+    let out = std::env::temp_dir().join(format!("h3-ai-sweep-default-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&out);
+    let map = root().join("fixtures/maps/e09-towns-36.h3m");
+    main(&words(&[
+        "sweep",
+        map.to_str().unwrap(),
+        "--days",
+        "1",
+        "--profiles",
+        "base:faithful",
+        "--difficulties",
+        "1",
+        "--out",
+        out.to_str().unwrap(),
+    ]))
+    .unwrap();
+    let found = super::sweep::results(&out).unwrap();
+    let variants: Vec<&str> = found.iter().map(|r| r.variant.as_str()).collect();
+    assert_eq!(variants, ["fair"]);
+    let _ = std::fs::remove_dir_all(&out);
+    // The gated workload's arguments.
+    let file = root().join("benches/ai/computer-turns-towns-36.toml");
+    let baseline: toml::Table = std::fs::read_to_string(file).unwrap().parse().unwrap();
+    let args: Vec<String> = baseline["workload"]["args"].clone().try_into().unwrap();
+    assert_eq!(args[..2], ["ai", "computer"]);
+    let named = super::Args::parse(&args[2..]).unwrap().variant();
+    assert_eq!(named, Ok(Variant::Faithful));
+    assert_eq!(
+        baseline["workload"]["collect"].as_str(),
+        Some("h3_game::computer::choose")
+    );
 }
 
 /// E31 T5e1: the sweep plays `h3_sim::computer::play`'s games, resumes where its results stop,
@@ -835,7 +880,8 @@ fn the_sweep_plays_games_resumes_and_sums_them() {
 
 /// E31 T5f1 (T5e2's finding 2): a battle still fought past `--battle-rounds` ends its game,
 /// `endless`, counted as a problem; the run goes on. With a bound of 0 the town map's first
-/// battle command is past it.
+/// battle command is past it. Under `strict-fixed`: `faithful` fights no battle between computers
+/// (GAM-BAT-018).
 #[test]
 fn a_battle_past_the_sweeps_bound_ends_its_game() {
     use super::sweep::{Outcome, SweepOptions, results, run, summary};
@@ -844,7 +890,7 @@ fn a_battle_past_the_sweeps_bound_ends_its_game() {
     let options = SweepOptions {
         maps: vec![root().join("fixtures/maps/e09-towns-36.h3m")],
         days: 2,
-        profiles: vec![String::from("base:faithful")],
+        profiles: vec![String::from("base:strict-fixed")],
         difficulties: vec![1],
         seed: 1,
         threads: 1,
@@ -948,6 +994,8 @@ fn the_duel_plays_swapped_pairs_to_the_games_end() {
         assert!(state.defeated(winner).is_none(), "{result:?}");
         let loser = if winner == fair { other } else { fair };
         assert!(state.defeated(loser).is_some(), "{result:?}");
+        let standing = [0, 1].map(|index| PlayerId::new(index) == winner);
+        assert_eq!(result.standing, Some(standing), "{result:?}");
     }
     assert!(won[0] > 0 && won[1] > 0, "{won:?}");
     let text = summary(&found);
@@ -1006,8 +1054,102 @@ fn the_duel_plays_swapped_pairs_to_the_games_end() {
     let _ = std::fs::remove_dir_all(&out);
 }
 
+/// A small map for two foes whose victory excludes the conquest (GAM-VIC-015), blue with no town
+/// and no hero: out at the first check (GAM-END-001), and the game goes on.
+fn map_without_conquest() -> Vec<u8> {
+    use h3_map::writer as w;
+    let player = || {
+        Some(w::Player {
+            human: true,
+            computer: true,
+            towns: 0x1FF,
+        })
+    };
+    let mut players: [Option<w::Player>; w::PLAYERS] = Default::default();
+    (players[0], players[1]) = (player(), player());
+    let castle = w::ObjectTemplate::from_objects_txt(
+        "AVCstrx0.def 000001110000011110001111111111111111111111111111 \
+         001000000000000000000000000000000000000000000000 011111111 011111111 98 0 1 0",
+    );
+    let map = w::Map {
+        name: "No conquest".to_owned(),
+        description: String::new(),
+        size: 36,
+        terrain: w::Terrain::Grass,
+        patches: Vec::new(),
+        roads: Vec::new(),
+        players,
+        objects: vec![w::MapObject::Town(w::Town {
+            tile: (14, 14),
+            template: castle.unwrap(),
+            owner: Some(0),
+            garrison: None,
+            tight_formation: false,
+            buildings: w::TownBuildings::Standard { fort: true },
+        })],
+        underground: None,
+        level_limit: 0,
+        banned_skills: Vec::new(),
+        banned_artifacts: Vec::new(),
+        banned_spells: Vec::new(),
+        events: Vec::new(),
+        teams: None,
+    };
+    let conditions = w::Conditions {
+        victory: w::Victory::Special {
+            allow_standard: false,
+            applies_to_ai: false,
+            goal: w::VictoryGoal::AccumulateResources {
+                resource: 6,
+                amount: 1_000_000,
+            },
+        },
+        loss: w::Loss::default(),
+    };
+    let (extras, layout) = (w::Extras::default(), w::Layout::default());
+    let bytes = w::write_with_conditions(&map, &extras, &layout, w::Format::Sod, conditions);
+    w::gzip(&bytes.unwrap())
+}
+
+/// The duel's record of a player out of the game at the day limit: a draw in the agreed score
+/// (AI-Q94), and counted by who was out.
+#[test]
+fn the_duel_records_a_player_out_at_the_limit() {
+    use super::duel::{DuelOptions, results, run, summary};
+    let out = std::env::temp_dir().join(format!("h3-ai-duel-out-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&out);
+    std::fs::create_dir_all(&out).unwrap();
+    let map = out.join("no-conquest.h3m");
+    std::fs::write(&map, map_without_conquest()).unwrap();
+    let report = run(&DuelOptions {
+        shipped: vec![map],
+        maps: 0,
+        seed: 0,
+        days: 2,
+        threads: 2,
+        out: out.clone(),
+        packs_dir: root().join("packs"),
+        hang_s: 600,
+        battle_rounds: 100,
+    });
+    assert_eq!(report.unwrap().played, 20);
+    let found = results(&out).unwrap();
+    for result in &found {
+        assert_eq!((result.winner, result.end.as_str()), (None, "limit"));
+        assert_eq!(result.standing, Some([true, false]), "{result:?}");
+    }
+    let text = summary(&found);
+    let has = |line: &str| assert!(text.contains(line), "{line} in\n{text}");
+    has("| all | – | 0.500 ± 0.000 (10) |");
+    has("| draws | 0 | 20 |");
+    has("| the fair player out | 0 | 10 |");
+    has("| the faithful player out | 0 | 10 |");
+    let _ = std::fs::remove_dir_all(&out);
+}
+
 /// E31 T7b2: the duel's summary: the score's mean and interval over the pairs, by set, profile and
-/// difficulty; a game without a score takes its pair out and is listed; the turns over the budget.
+/// difficulty; a game without a score takes its pair out and is listed; the turns over the budget;
+/// beside the score, the draws with a player out counted as that player's loss.
 #[test]
 fn the_duels_summary_scores_pairs() {
     use super::duel::{DuelResult, MapSet, summary};
@@ -1023,6 +1165,7 @@ fn the_duels_summary_scores_pairs() {
         } else {
             "limit"
         }),
+        standing: Some(winner.map_or([true, true], |winner| [winner == 0, winner == 1])),
         fair_times: Times {
             turns: 10,
             ms_total: 100.0,
@@ -1079,4 +1222,42 @@ fn the_duels_summary_scores_pairs() {
     has("| faithful | Shipped | 20 | 60.0 | 60.0 (x.h3m base:faithful d1 p0) | 2 | 1200.0 ");
     has("| c | base:faithful | 1 | 1 | Stuck | 0 | day 9, player 1: a stall |");
     assert!(summary(&[]).contains("0 games"));
+    // No draw with a player out: the second mean is the score's.
+    has("| all, such draws as losses | 0.875 ± 0.245 (2) | 0.000 (1) |");
+    has("| draws | 1 | 0 |");
+    has("| the fair player out | 0 | 0 |");
+    assert!(!text.contains("not recorded"), "{text}");
+    // Draws alone: the fair player out of both games of one pair; of the other the faithful one
+    // out of a game, neither of the second. The score is a half; with those draws as losses the
+    // pairs are 0 and 0.75: the mean 0.375, 1.96 × √(0.28125 / 2) = 0.735.
+    let draw = |map: &str, fair, standing| DuelResult {
+        standing,
+        ..game(map, MapSet::Shipped, fair, None, 57)
+    };
+    let results = [
+        draw("y.h3m", 0, Some([false, true])),
+        draw("y.h3m", 1, Some([true, false])),
+        draw("z.h3m", 0, Some([true, false])),
+        draw("z.h3m", 1, Some([true, true])),
+    ];
+    let text = summary(&results);
+    let has = |line: &str| assert!(text.contains(line), "{line} in\n{text}");
+    has("| all | – | 0.500 ± 0.000 (2) |");
+    has("| all, such draws as losses | – | 0.375 ± 0.735 (2) |");
+    has("| draws | 0 | 4 |");
+    has("| the fair player out | 0 | 2 |");
+    has("| the faithful player out | 0 | 1 |");
+    // Both out is a draw either way; so is a result written before the field, which still reads
+    // and is counted apart.
+    let old = draw("w.h3m", 0, None);
+    let file = toml::to_string(&old).unwrap();
+    assert!(!file.contains("standing"), "{file}");
+    assert_eq!(toml::from_str::<DuelResult>(&file).unwrap(), old);
+    let results = [old, draw("w.h3m", 1, Some([false, false]))];
+    let text = summary(&results);
+    let has = |line: &str| assert!(text.contains(line), "{line} in\n{text}");
+    has("| all, such draws as losses | – | 0.500 (1) |");
+    has("| the fair player out | 0 | 0 |");
+    has("| the faithful player out | 0 | 0 |");
+    has("| not recorded (an older result: half a point) | 0 | 1 |");
 }

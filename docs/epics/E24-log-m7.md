@@ -1854,3 +1854,164 @@ user's answer (a)). Design §7.88; protocol **v159**; `MCL-STUB-209` lifted.
   `h3-map-client`, clippy `-D warnings` over the changed crates, `cargo check` of both workspaces,
   `check-arch`, `-stubs`, `-docs`, `-rules`, `check-lane --cross-lane`. No play game by hand and
   no recording (no network game under Wine); coverage and the long verify the integrator's.
+
+### M7 T9: the press — the town screen's buttons, boxes, portraits and shows made the original's (2026-12-22)
+
+On `map-client/e24-m7-t9-press` (one worker, from `map-client/e24-m7-merchants`): the queue's items 2,
+3, 4, 5, 6, 8 and 12. Design §7.89 to §7.92; no question, `MCL-STUB-216`.
+
+- **Built:** the buttons the mouse holds (`town/sequence/held.rs`) and the boxes' OK, Yes and No by
+  the mouse; every other press at the press; a release's move; the input a switch or a show holds up
+  taken after it; the shows' wait for `buildtwn`; the Transformer's sound cut (`Cue::EffectEnd`); the
+  bars' own portraits; the town list by the towns' tiles (MCL-Q38 (a)). Item 8 had gone with
+  MCL-Q321 (a).
+- **Found beside the list:** the town screen's presses acted at the release (the view's buildings, the
+  bars, the hall's slots, the Transformer's); the input during a switch or a show was dropped.
+- **Recorded:** `hold-list`, `hold-hall`, `hold-split`, `hold-smith`, `hold-transformer`, `hold-fort`
+  (`town-frames --only <id>`), each twice as recorded; ours exact in all six (37, 39, 23, 24,
+  35 and 22 screens).
+- **Checked:** the 84 older town sequences the same and exact (`drawn_town_sequences`; the new ones'
+  digests in `drawn.txt`); `played_town_sequences`: 70 exact, 20 expected (`castle-hall`'s five now for
+  the treasury the harness writes alone), none unexpected; Hoard's Red's list `[9, 3]` as captured
+  (`hoard_s_town_list_is_the_original_s`). Play's games on the release build, every frame read back
+  exact: the 28 `town-*` games before item 12 (the hashes of the merged tree's runs where those are
+  kept), after it `town-build`, `-fort`, `-ship`, `-visit`, `-levels`, `-smith`, `-gate` and the whole
+  `town-game` (103 commands, day 9), each with its hash of before.
+  `town-build`, `-fort`, `-ship`, `-visit` and `-levels` click the second slot now (Ashford's and
+  Fenhollow's place by the tiles). `h3-map-view`'s and `h3-map-client`'s tests, clippy
+  `-D warnings` of the changed crates, `exe.py check` and `sounds --check`. Not run: the coverage, the
+  scoped verify, `check.sh`, the map's own drawn sets (the integrator's); the original with
+  sound (its recordings run silent). Ours once with sound (SDL's dummy device, `town-build`'s build):
+  the panel and the hovered building's text stand 1.6 and 2.0 s after Build, gone at 3.5 s.
+
+### M7 T9: the comparisons — what M7 had never compared, and the provisional calls of 2026-12-22 (2026-12-22 to 23)
+
+On `map-client/e24-m7-t9-compare` (one worker, from `map-client/e24-m7-merchants`). Design §7.97 to
+§7.101; MCL-Q334 and MCL-Q335 (new); `MCL-STUB-212` narrowed.
+
+- **Settled** (the audit's table (d), nine items): six by the executable alone, the rest with five
+  recordings (§7.100), each twice. The same as ours: a hired hero's visit's end, the held window's
+  close, two level-ups, the hover after a build, the Blacksmith's and the hall's keys, the held popup,
+  the panel's picture. **Different and built:** the town's luck under the Hourglass, the garrison's
+  luck and the buildings' lines of the descriptions, the Dismiss's remnant (none), the list's frame
+  for a garrison hero (none), a disabled Transformer button's right press, the clock of its modal
+  type dialog, the mouse moved in a switch, the hover before a held description.
+- **The provisional calls** (§7.99): the ally's visitor is the user's decision (E10's 24, the gate's
+  `TWN-QUIRK-29`), the University's banned schools `TWN-QUIRK-16`; the sent hero's path and its
+  buttons built.
+- **Played:** `town-university` on the new `conflux-play` (the merchants' button of a Conflux) 42 of 42
+  frames, `town-gate` (Down and Up after the jump) 75 of 75, `town-dialogs` 42 of 42.
+- **Checked:** the drawn town sequences all the same and exact, the five new exact; play's facts
+  (`played_town_sequences`) without an unexpected one; `h3-map-view`'s tests, `h3-map-client`'s town and
+  hero tests, clippy `-D warnings` of both; `exe.py check`, `sounds --check` (156 sites). Not run:
+  `check.sh`, the scoped verify, coverage (the integrator's).
+
+### M7 T9, items 1 and 7 — the press's volume, the terrain's track after a walk's visit (2026-12-23)
+
+On `map-client/e24-m7-t9-sound` (worker `t9-sound`, from `master` 54e5d3738). Design §7.102; read in
+the executable, nothing recorded; no id used (MCL-Q344 to Q346, MCL-STUB-230 and -231 free).
+
+- **Item 1:** `button.wav` plays at 64 of 127 in every map and town dialog, box and panel
+  (`h3_ui::press::VOLUME`, `Cue::Effect`'s `volume`, `Cue::effect`); no other sample of these
+  dialogs has a volume of its own in the original (the writes of a WAV object's +0x2C listed:
+  the press, the options' boxes, the battle's stacks, the ambient loops).
+- **Item 7:** a click's walk asks for the terrain's track once the visit of its last tile is over
+  (0x4080E9, then 0x408153), a key's step before its visit (0x40908D, then 0x4090A9) but after an
+  event or a monster's zone inside the step: `Loop::before_visit`, `Loop::walk_end_music`. Heard only
+  while a town's track plays on over the map. T8c's quick close unchanged.
+- **On the way:** the ledger's row 0x40872B is the Shipyard used from the map (`MCL-STUB-135`), not
+  a walk's end.
+
+### M7 T9: the ally's hero (items 9, 10 and 11; 2026-12-22)
+
+On `map-client/e24-m7-t9-ally` (one worker, from `map-client/e24-m7-merchants`; `cross-lane` by the
+user's decision of 2026-12-22 on M7's known differences). Design §7.93 to §7.96; protocol **v165**;
+the rule **TWN-VEW-009**; MCL-Q325 answered (b); MCL-Q330 and MCL-Q331 opened; `MCL-STUB-219` to `-221`.
+
+- **Built:** an ally's hero on a town's bars told with the town screen's facts
+  (`h3_game::AllyHeroView`, `wire::game::AllyHero`): a visitor's army, stacks' numbers and the guild's
+  offer, a garrison hero's hero screen (`GameQuery::Book` for him); in play the visitor's quick view
+  and held dialogs, an ally's garrison hero shown at his town's visit with his hero screen, read-only
+  (`played::with_allies`, `HeroScreen::open_told`); the guild's book offered to an ally's visitor of
+  the player's own town (the engine sold it already); a hot seat's human ally's visit's boxes and
+  level-ups in the viewer's turn (`Session::lent`, `Seats::since_command`).
+- **Found:** the first recording showed the audit's item 9 half wrong: an ally's **visitor's** portrait
+  opens nothing (the owner tests sit in `town_screen_hover`, not in the functions it calls, which had
+  been read as without any). The first build had told his details to the town's owner; the telling was
+  cut to what the original shows before anything was merged. An ally's stack clicked twice opens no
+  dialog either (§7.30's sentence corrected). The engine held item 10 since E09 T49b: only the view
+  lacked it. Two level-ups open at once in a hot seat were asked of the first seat, not of the one the
+  game waits for.
+- **Found too:** a hero in no place of the kingdom's list (a garrison hero gone in by play, an ally's)
+  has no frame on the hero screen's rows (`hero_screen_list_slot` 0x4E1695; `ally-garrison`,
+  `garrison-hero-screen`); ours had it on the first row for one's own garrison hero.
+- **Recorded, each twice, the second as the first:** `ally-hero`, `ally-garrison`, `ally-book`,
+  `garrison-hero-screen`, the guild still `castle-ally`.
+- **Checked:** the four drawn exact; all 88 town sequences drawn exact and as before, with play's facts
+  69 exact and 19 for their known reasons; the play games `town-allies` and `town-ally-garrison`
+  (design §7.96); both workspaces' checks and the changed crates' clippy; the tests of `h3-protocol`,
+  `h3-map-view` and `h3-map-client` whole, of `h3-game` its town's, casts' and allies'; `check-arch`,
+  `-stubs`, `-docs`, `-rules`, `-exe-map`, `check-lane --cross-lane`, `exe.py check`, the sound ledger.
+  Not run: the coverage gate and the scoped verify (the integrator's), the engine's other tests.
+- **A play game that never ended:** a player without a town gets a box on day 2 that takes every later
+  input, `quit` too; its map gives Red a town now.
+
+### M7 T9: the join (2026-12-23)
+
+The four branches on `map-client/e24-m7-t9`, protocol **v165**, one worker.
+
+- **One queue for a switch's and a show's inputs** (§7.89, §7.97): the press's branch kept the buttons
+  and the keys, the comparisons' the mouse's moves; now every message in its order, the cursor alone
+  following the mouse (`Screen::late`, `Screen::mouse_now`). Both branches' recordings exact on it.
+- **The guild's still `castle-ally`** replayed the situation's first sequence with a click
+  (`ally-hero`'s portrait), so ours showed no offer; `sequence` names it in `guild.toml` now: exact.
+- **The split dialog's typed digits** (§7.103), on no list before.
+- **The *provisional* marks** of §7.73 to §7.99: each built, recorded, or its decision named.
+- **`master` merged three times more** as M6's T9 (#1808, v162), M8's T10 (#1810, v163) and E31's T7f
+  (#1809, v164) landed. Built by both sides, one kept: a sound cut before its end (`Cue::EffectEnd`, its
+  line M6's `effect-end`), another player's hero's quick view (M6's `glanced` and a town's bars share
+  `hero::told_quick`), an ally's Alliance (told by the town's answer there, else read back from its
+  numbers), the held box's end at the left press (M6's `holds_box`, before §7.89's buttons). A list's slot
+  opens its town by its entrance (M8's), so a town just taken, last in the running list, opens as itself
+  (`MCL-STUB-216`). The turned look at the mouse after a release that M6 had not found is §7.89's.
+- **Of `master`'s own, mended:** the Altar's harness test counted one recording too few;
+  `judgement-day.online.window.sh` expected the turn's time of before design-m8 §8.56.
+- **Checked** on the merged tree (v165): `check.sh` whole and its coverage once with the original data out
+  of sight, as CI's (100 % of regions both), every scoped verify step but `check-lane`, which passes with
+  `--cross-lane`, the tests of `h3-game`, `h3-towns`, `h3-adventure`, `h3-protocol` and `h3-server`;
+  `h3map.py drawn` whole, the 99 town sequences exact, with play's facts 78 exact and 21 for their known
+  reasons; the 31 town games (`town-game` too, `town-bars` with a typed amount), M6's `market`, `guild`,
+  `black`, `windows-game`, `popup`, `dismiss`, `hire`, `factory`, `book`, `book-casts`, `world`,
+  `garrison-exchange`, `hero-artifacts`, `meeting`, `altar`, `hill-fort`, `tavern`, `university` exact; M8's
+  over a local server (`judgement-day`, headless and in a window, `rejoin`, `duel`, `quick`, `begin`,
+  `exit`) with every expectation met; `exe.py check`, the sound ledger, the harness's tests. Not run: the
+  bench gate, the full verify (CI's); `dismiss` and `hire` against the original's recordings again.
+
+- **Checked** on the joined tree: `check.sh` whole (100 % of regions; nine the join had left uncovered
+  tested), every scoped verify step but `check-lane`, which passes with `--cross-lane`, the tests of
+  `h3-game`, `h3-towns`, `h3-adventure`, `h3-protocol` and `h3-server`; `h3map.py drawn` whole, the 99
+  town sequences exact, with play's facts 78 exact and 21 for their known reasons; the 31 town games
+  (`town-game` too, `town-bars` with a typed amount), `market`, `guild`, `black` and `windows-game`
+  exact; `exe.py check`, the sound ledger, the harness's tests. Not run: the bench gate, the full
+  verify (CI's).
+
+### M7 T9: the guild's style (2026-12-23)
+
+Item 13, the last of T9, on `map-client/e24-m7-t9-style` once E31's #1809 told the kind: MCL-Q310 built
+(design §7.104). No protocol, engine or layout change.
+
+- **Built:** the Thieves' Guild names each computer Warrior, Builder or Explorer from the engine's
+  `GuildPlayer::kind`, in play from the Den, the map's and the town's Tavern alike.
+- **Compared:** no new recording, the kept stills hold all three words; the twelve are drawn from the
+  engine's guild now instead of the original's kept one, each begun as a single game with a searched
+  `engine_seed`. The first try told every computer Human: the import's seats, not the window's.
+- **Checked:** the twelve stills exact by `h3map.py drawn`, ours' pixels as before; `tavern-hire`,
+  `ally-hero`, `ally-book` and the Mage Guild's `castle-ally` exact, as before; `town-thieves` as a
+  single game (`--humans 0`): Human, Builder, Warrior, Explorer, its report as expected; the tests and
+  clippy of `h3-map-view` and `h3-map-client` (the guild's, the taverns', the hosted windows'), the
+  harness's `ThievesStills`. Not run: the whole gates (the integrator's), M6's stepped dialogs drawn
+  again (`army::stepped` gives its events now, its callers but the guild's drop them).
+- **After E31's T7f6** (a map's AI tactic its computer's kind, map import v43; merged the same day): the
+  situations' maps set none and the engine still makes the draw, so no seed moved: the twelve stills,
+  the three sequences and `town-thieves` as before on the merged release build; a test for a map's own
+  style (design §7.104). Two recordings came as another draw of the same seed (the lane's TRAPS).

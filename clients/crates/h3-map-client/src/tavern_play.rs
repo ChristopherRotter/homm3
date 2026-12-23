@@ -61,6 +61,7 @@
 //! the guild's close (its status line's text then on the screen; the item last entered kept, the
 //! dialog's own +0x64/+0x68), a window that fails to open told, the dialog left as it was.
 
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use h3_formats::lod::LodArchive;
@@ -103,12 +104,16 @@ pub(crate) enum Place {
     Map,
     /// A town's: `visitor` whether the town has a visitor (Recruit refused, TvrnInfo's third hint:
     /// `tavern_recruit_visitor_test` 0x5D821E), `waiting` another player's turn in a server's view
-    /// (design-m8 §8.25: no rumour, Recruit disabled, its hint an empty line, MCL-Q313 (c)).
+    /// (design-m8 §8.25: no rumour, Recruit disabled, its hint an empty line, MCL-Q313 (c)),
+    /// `ally` an ally's town without one (design-m8 §8.57: Recruit disabled as then, the hire the
+    /// owner's alone, TWN-TAV-003; the rumour and the Thieves' Guild as in an own town).
     Town {
         /// The town has a visitor.
         visitor: bool,
         /// Another player's turn.
         waiting: bool,
+        /// An ally's town, which no hero visits.
+        ally: bool,
     },
 }
 
@@ -119,6 +124,11 @@ pub(crate) trait Answers: Reads {
     /// server's seat without it).
     // stub: MCL-STUB-134 (a server's seat without the map file reads no text of a map's rumour)
     fn map_rumours(&self) -> Vec<String>;
+    /// The players' own names by their colours, which a rumour of the leading player tells (E24 M6
+    /// T9; [`Session::names`]); none by default, the colours'.
+    fn player_names(&self) -> BTreeMap<u8, String> {
+        BTreeMap::new()
+    }
     /// The tavern's rumour asked: none while its answer has not come.
     ///
     /// # Errors
@@ -146,6 +156,10 @@ impl<S: Session + ?Sized> Answers for S {
                     .collect()
             },
         )
+    }
+
+    fn player_names(&self) -> BTreeMap<u8, String> {
+        self.names()
     }
 
     fn rumour_now(&mut self) -> Result<Option<Option<Rumour>>, String> {
@@ -287,7 +301,7 @@ impl<'a> Tavern<'a> {
 
     /// The dialog opened at the host's `now` with the engine's `rumour` (module doc): a map
     /// Tavern's needs the engine's decision; a town's has its town's visitor's refusal and, on
-    /// another player's turn, no human's controls (Recruit disabled, its hint an empty line: the
+    /// another player's turn and in an ally's town, no human's controls (Recruit disabled, its hint an empty line: the
     /// original's `player_is_human_both` of the current player, design-m8 §8.25, MCL-Q313 (c)).
     fn opened<A: Answers + ?Sized>(
         &mut self,
@@ -296,20 +310,24 @@ impl<'a> Tavern<'a> {
         now: u64,
     ) -> Result<(), String> {
         let view = view(s)?;
-        let (visitor, waiting) = match self.fixed.place {
+        let (visitor, reads) = match self.fixed.place {
             Place::Map => {
                 if !matches!(view.decision, Some(Decision::Tavern { .. })) {
                     return Err(format!("no map Tavern in the view: {:?}", view.decision));
                 }
                 (false, false)
             }
-            Place::Town { visitor, waiting } => (visitor, waiting),
+            Place::Town {
+                visitor,
+                waiting,
+                ally,
+            } => (visitor, waiting || ally),
         };
-        let human = !waiting
+        let human = !reads
             && (view.players.get(usize::from(view.adventure.viewer))).is_none_or(|p| p.human);
         let fixed = &self.fixed;
         let sources = sources(fixed, s);
-        let map = s.map_rumours();
+        let (map, names) = (s.map_rumours(), s.player_names());
         if let Some(&Rumour::Map { index }) = rumour
             && usize::from(index) >= map.len()
         {
@@ -318,7 +336,7 @@ impl<'a> Tavern<'a> {
                  file here (MCL-STUB-134)"
             ));
         }
-        let text = rumour.and_then(|r| tavern::rumour(&sources, &view, r, (&map, &[])));
+        let text = rumour.and_then(|r| tavern::rumour(&sources, &view, r, (&map, &names)));
         let portraits = &fixed.art.status.portraits;
         let (shown, texts) = tavern::of(
             &sources,

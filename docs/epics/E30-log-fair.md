@@ -297,3 +297,21 @@ levels, three waters, 2 to 8 players, all of them players or one with computers,
 - `unseated` is public: a setup screen can ask it which templates to offer for a number of players.
 - A start zone whose first town would be neutral is out even if it asks for the player's later: the header would
   name the neutral one. No template of the packs has such a zone.
+
+## T4c, fourth part — shut in twice running ends the run (2026-12-23)
+
+- **Built** (RMG-AIM-029): two maps running refused for the same share of starts shut in end the run; the least bad is
+  kept, and the report says why it stopped early. Found while increment 6's price was counted: templates that shut
+  a player in by their nature (above, "Three in four of the shut maps are mended") cost four runs for nothing.
+- **What it saves and loses:** 812 cases of two to eight players with all four attempts made and judged. Seven
+  had the same share on their first two maps; one of these would have passed on its third or fourth.
+- **The price of increment 4 as it goes out,** `faithful`, no redraws, times the original's old cost (decision 20's limit
+  is 2). An estimate: the attempts counted on each of `budget.sh`'s 222 maps, times the counted price of one
+  attempt (`E30-log-close3.md`).
+
+  | | S, 1 | S, 2 | M, 1 | M, 2 | L, 1 | L, 2 | XL, 1 | XL, 2 |
+  |---|---:|---:|---:|---:|---:|---:|---:|---:|
+  | before | 2.4 | 1.4 | 1.1 | 1.1 | 1.2 | 2.2 | 2.3 | 1.9 |
+  | with it | 2.4 | 1.4 | 1.1 | 1.1 | 1.2 | 2.0 | 1.8 | 1.8 |
+
+  S on one level stays above the limit: there it is the look that refuses, on small templates of many zones.

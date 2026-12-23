@@ -24,8 +24,8 @@
 //!   `player_hero_wears_artifact` 0x4BACB0, as the engine's facts take it; war machines left out,
 //!   `army_alignment_count` 0x44ABB0), undead, Angels and the minimums from the rules; the hero's
 //!   morale and luck lists, the caps' artifacts among its effects and the owner's Grail building
-//!   from its facts' effects (`HeroFacts::morale_luck`; the engine's facts name no Grail structure
-//!   yet, `AI-STUB-17`, so none shows).
+//!   from its facts' effects (`HeroFacts::morale_luck`; the engine names it there since E09 T83b,
+//!   TWN-GRB-002).
 //! - **The Upgrade** (M7's seam): its caller says whether it is offered and enabled (`upgrade`,
 //!   [`Form::Map`]). A town's caller answers its click ([`Answer::Closed`] with
 //!   `h3_ui::stats::UPGRADE`) with `TownCommand::Upgrade { town, army, slot, target }` (protocol
@@ -46,8 +46,8 @@
 //!   read; the recruit dialog's cards at [`TYPE_AT`]): [`of_type`] and [`open_type`], no stack:
 //!   the creature's own numbers twice, its plural, no count, no morale and luck, no Dismiss nor
 //!   Upgrade (`h3_ui::stats::Form::Type`); run modally with its OK or held by the right button.
-//!   The four elementals' neutral frame in a map of RoE (0x5F4421) is not built (*provisional*,
-//!   as the recruit dialog's cards: the view does not tell a map's kind).
+//!   The four elementals' neutral frame of a game of RoE's version (0x5F4421) is an RoE campaign's
+//!   alone, which no client plays: an RoE map is played by SoD's version (E24 M6 T9, §6.59).
 
 use alloc::format;
 use alloc::string::String;
@@ -61,16 +61,16 @@ use h3_game::facts::{
     stack_morale,
 };
 use h3_kernel::Handle;
-use h3_protocol::wire::MoraleLuck;
 use h3_protocol::wire::game::{
     ArmyCommand, ArmyRef, ArmySlot, ArmyStack, Decision, GameCommand, GameManifest,
-    GameObservation, HeroFacts, Manage, StackFacts, TownArmy, TownCommand, UpgradeOffer,
+    GameObservation, HeroFacts, HeroInfo, Manage, StackFacts, TownArmy, TownCommand, UpgradeOffer,
 };
+use h3_protocol::wire::{MoraleLuck, Source};
 use h3_render::Bugs;
 use h3_ui::message::{self, MessageBox, MessageLayout, Outcome, Picture, Style};
 use h3_ui::stats::{
-    Account, DISMISS, Described, Form, HeroList, Hints, Memory, Modal, Pair, Stats, StatsLayout,
-    Texts, UPGRADE,
+    Account, Building, DISMISS, Described, Form, HeroList, Hints, Memory, Modal, Pair, Stats,
+    StatsLayout, Texts, UPGRADE,
 };
 use h3_ui::text::{Args, Catalogue};
 use h3_view::account::{self as shared, ANGELS, HALFLINGS, Kind, MINOTAURS, Member, Ruled};
@@ -351,7 +351,7 @@ fn member(sources: &Sources<'_>, creature: u16) -> Member {
 /// The singular of the creature of original number `number`: the client's name of a stack whose
 /// count, shown beside it, is one (MCL-Q200, the user: the singular only where the number is
 /// known; everywhere else [`plural`]).
-fn singular(catalogue: &Catalogue, number: u16) -> String {
+pub(crate) fn singular(catalogue: &Catalogue, number: u16) -> String {
     catalogue.text(&format!("creature.{number}"), &Args::new().count(1))
 }
 
@@ -370,19 +370,32 @@ pub(crate) fn plural(catalogue: &Catalogue, number: u16) -> String {
 /// `player_hero_wears_artifact` 0x4BACB0, as the engine's facts take it); with neither a hero nor
 /// a town it passes none (the army dialog's group, 0x4C6E1D). Since E24 M6 T4b3b the view gives
 /// an ally's met hero's facts too (GAM-TEM-003): an own stack's flag is the viewer's heroes'
-/// alone, an ally's stack's its hero's (*provisional*: the ally's other heroes' details are not
-/// the viewer's).
+/// alone, an ally's stack's its hero's or, worn by another of the ally's heroes, whose details are
+/// not the viewer's, the one its stacks' morale tells ([`told_alliance`], E24 M6 T9).
 fn alliance_worn(view: &GameObservation, hero: Option<u16>) -> bool {
     let adventure = &view.adventure;
-    // A hero not on the map (a town's garrison hero with facts) is the viewer's.
+    // A hero not on the map (a town's garrison hero with facts) is its town's owner's: the
+    // viewer's, an ally's at its town's visit (E24 M7 T9).
+    let held = |id: u16| {
+        let mut garrisoned = adventure.garrison_heroes.iter().filter(|g| g.id == id);
+        let at = garrisoned.next().map(|g| g.town);
+        let town = view.towns.iter().find(|t| Some(t.town) == at);
+        town.and_then(|t| t.owner)
+    };
     let owner = |id: u16| {
-        adventure
-            .heroes
-            .iter()
-            .find(|h| h.id == id)
-            .map_or(adventure.viewer, |h| h.owner)
+        (adventure.heroes.iter().find(|h| h.id == id))
+            .map(|h| h.owner)
+            .or_else(|| held(id))
+            .unwrap_or(adventure.viewer)
     };
     let whose = hero.map_or(adventure.viewer, owner);
+    let told = |h: &HeroInfo| {
+        let facts = h.facts.as_ref();
+        facts.is_some_and(|facts| facts.morale_luck.contains(&alliance()))
+    };
+    if view.heroes.iter().filter(|h| Some(h.id) == hero).any(told) {
+        return true;
+    }
     view.heroes
         .iter()
         .filter(|h| h.facts.is_some() && owner(h.id) == whose)
@@ -393,6 +406,52 @@ fn alliance_worn(view: &GameObservation, hero: Option<u16>) -> bool {
                 .flatten()
                 .any(|a| a.artifact == ANGELIC_ALLIANCE.raw())
         })
+}
+
+/// The Angelic Alliance's flag among an ally's hero's effects (E24 M7 T9: the town screen's answer
+/// tells it, `AllyHero::alliance`; `town::played::lay_in` lays it in, no own hero's facts hold it).
+pub(crate) fn alliance() -> MoraleLuck {
+    MoraleLuck::AlignmentGroup {
+        factions: Vec::new(),
+        source: Source::Artifact {
+            artifact: ANGELIC_ALLIANCE.raw(),
+        },
+    }
+}
+
+/// Whether the engine's `facts` of another player's `hero`, of its army `army`, were summed with
+/// the Angelic Alliance's flag of all its owner's heroes (`h3_game::facts::hero_facts_of`; E24 M6
+/// T9, design-m6 §6.57): a stack whose morale the flag changes tells it. None changed: not set, as
+/// every number is the same with it. The viewer's own heroes' details tell it themselves.
+// stub: MCL-STUB-144 (every stack's morale held by its creature's or an artifact's bound: the
+// description's alignments alone tell the flag then, which no fact gives)
+fn told_alliance(
+    sources: &Sources<'_>,
+    view: &GameObservation,
+    (hero, army, facts): (u16, &[ArmyStack], &HeroFacts),
+) -> bool {
+    let adventure = &view.adventure;
+    let mut others = adventure
+        .heroes
+        .iter()
+        .filter(|h| h.owner != adventure.viewer);
+    if !others.any(|h| h.id == hero) {
+        return false;
+    }
+    let rules = sources.rules;
+    let spirit = wears(view, hero, SPIRIT_OF_OPPRESSION.raw());
+    let creatures = || army.iter().map(|s| Handle::from_raw(s.creature));
+    let base = |join: &[FactionId]| {
+        base_morale(rules, creatures(), join).saturating_add(i32::from(facts.morale))
+    };
+    let (alone, joined) = (base(&[]), base(&alliance_factions(rules)));
+    army.iter().any(|stack| {
+        let creature = Handle::from_raw(stack.creature);
+        let morale = |base: i32| stack_morale(rules, creature, base, spirit);
+        let told = facts.stacks.iter().find(|s| s.slot == stack.slot);
+        morale(alone) != morale(joined)
+            && told.is_some_and(|told| i32::from(told.morale) == morale(joined))
+    })
 }
 
 /// A hero's morale or luck list (`kind`) from its facts' `effects` (`HeroFacts::morale_luck`):
@@ -480,6 +539,10 @@ pub fn of(
 ) -> Option<Stats> {
     let army = army_of(view, whose)?;
     let stack = army.iter().find(|s| s.slot == slot)?;
+    let town = match whose {
+        Whose::InTown(_, town) | Whose::Garrison(town) => town_siege(sources.rules, view, town),
+        _ => None,
+    };
     let (now, effects, worn) = match whose {
         Whose::Hero(hero) | Whose::InTown(hero, _) => {
             let facts = view
@@ -488,15 +551,19 @@ pub fn of(
                 .find(|h| h.id == hero)
                 .and_then(|h| h.facts.as_ref())?;
             let now = facts.stacks.iter().find(|s| s.slot == slot)?;
-            let worn = alliance_worn(view, Some(hero));
+            // An ally's visitor's (E24 M7 T9): the town screen's answer's, the town in them and the
+            // Alliance told ([`alliance`]); its details not told.
+            let answered = matches!(whose, Whose::InTown(..))
+                && (view.heroes.iter()).any(|h| h.id == hero && h.details.is_none());
+            let worn = alliance_worn(view, Some(hero))
+                || (!answered && told_alliance(sources, view, (hero, army, facts)));
             let now = match whose {
-                Whose::InTown(_, town) => {
+                Whose::InTown(..) if !answered => {
                     let spirit = wears(view, hero, SPIRIT_OF_OPPRESSION.raw());
                     in_town(
                         sources,
-                        view,
                         (army, stack, facts),
-                        (*now, town, worn, spirit),
+                        (*now, bonus(town.as_ref()), worn, spirit),
                     )
                 }
                 _ => *now,
@@ -504,18 +571,18 @@ pub fn of(
             (now, &facts.morale_luck[..], worn)
         }
         Whose::Group | Whose::MapGarrison | Whose::CopiedHero(_) | Whose::CopiedGarrison(_) => {
-            (group_facts(sources, army, stack, (&[], 0))?, &[][..], false)
+            let facts = group_facts(sources, army, stack, (&[], (0, 0)))?;
+            (facts, &[][..], false)
         }
         // A town's own garrison (E24 M7 T3b): no hero passed, but the town and its owner's
-        // Alliance (0x4C6DF5): the town's morale and the Alliance's factions joined.
-        Whose::Garrison(town) => {
+        // Alliance (0x4C6DF5): the town's morale and luck and the Alliance's factions joined.
+        Whose::Garrison(_) => {
             let worn = alliance_worn(view, None);
             let join: Vec<FactionId> = alliance_factions(sources.rules)
                 .into_iter()
                 .filter(|_| worn)
                 .collect();
-            let (morale, _) = town_bonus(sources.rules, view, town);
-            let facts = group_facts(sources, army, stack, (&join, morale))?;
+            let facts = group_facts(sources, army, stack, (&join, bonus(town.as_ref())))?;
             (facts, &[][..], worn)
         }
     };
@@ -571,7 +638,11 @@ pub fn of(
         morale: i32::from(now.morale),
         luck: i32::from(now.luck),
         effects: Vec::new(),
-        account: account(sources, (effects, army, worn), (info, &this)),
+        account: Account {
+            siege_morale: siege_buildings(sources, town.as_ref(), Kind::Morale),
+            siege_luck: siege_buildings(sources, town.as_ref(), Kind::Luck),
+            ..account(sources, (effects, army, worn), (info, &this))
+        },
         ability: Some(catalogue.text(&format!("creature-ability.{number}"), &Args::new())),
         cast: false,
         modal,
@@ -661,13 +732,13 @@ pub fn open_type(
 /// lack its creature.
 ///
 /// Since E24 M7 T3b a town's own garrison too: `join` the factions its owner's Angelic Alliance
-/// joins, `town` the town's morale (`stack_base_morale` 0x44AE60 with the town: its standing
-/// buildings', [`town_morale`]) added to the base.
+/// joins, `town` the town's morale (`stack_base_morale` 0x44AE60 with the town) added to the base
+/// and since E24 M7 T9 its luck (`stack_base_luck` 0x44B2D0 with the town, no hero): [`bonus`].
 fn group_facts(
     sources: &Sources<'_>,
     group: &[ArmyStack],
     stack: &ArmyStack,
-    (join, town): (&[FactionId], i32),
+    (join, (town_morale, town_luck)): (&[FactionId], (i32, i32)),
 ) -> Option<StackFacts> {
     let rules = sources.rules;
     let handle = Handle::from_raw(stack.creature);
@@ -676,7 +747,7 @@ fn group_facts(
         rules,
         group.iter().map(|s| Handle::from_raw(s.creature)),
         join,
-    ) + town;
+    ) + town_morale;
     let morale = stack_morale(rules, handle, base, false);
     Some(StackFacts {
         slot: stack.slot,
@@ -687,59 +758,109 @@ fn group_facts(
         speed: creature.speed,
         // Within `i8` after the clamp; the luck within ±3.
         morale: i8::try_from(morale.clamp(-128, 127)).unwrap_or_default(),
-        luck: i8::try_from(stack_luck(rules, handle, 0)).unwrap_or_default(),
+        luck: i8::try_from(stack_luck(rules, handle, town_luck)).unwrap_or_default(),
     })
 }
 
-/// The morale town `town` of `view` gives its own garrison's stacks (E24 M7 T3b, design-m7
-/// §7.22: `stack_base_morale` 0x44AE60 with the town, the Tavern's +1 standing and the Castle's
-/// Brotherhood of the Sword's +2, read): the engine's defender's morale of its buildings
-/// (`h3_towns::siege`, TWN-SIE-003), not a copy; 0 for a town whose buildings the view does not
-/// show. Since E24 M7 T6d3 its luck too (`stack_base_luck` 0x44B2D0 with the town: the
-/// Fountain of Fortune's +2 once ever built), the siege's the same way: (morale, luck).
-fn town_bonus(rules: &GameRuleset, view: &GameObservation, town: u16) -> (i32, i32) {
-    view.towns
-        .iter()
-        .find(|t| t.town == town)
-        .and_then(|t| t.buildings.as_ref().map(|b| (t.faction, b)))
-        .map_or((0, 0), |(faction, b)| {
-            let set = crate::town::played::set_of;
-            let town = h3_towns::Town::new(
-                FactionId::from_raw(faction),
-                set(b.built.0),
-                set(b.forbidden.0),
-            );
-            let siege = h3_towns::siege(&town, rules.towns());
-            (siege.morale(), siege.luck())
+/// What town `town` of `view` gives the stacks on its bars (E24 M7 T3b, design-m7 §7.22; T6d3 its
+/// luck; T9, §7.97, for the descriptions too), with its faction: `creature_dialog` 0x4C6C50 passes
+/// the town to the numbers (`stack_base_morale` 0x44AE60: the Tavern's +1, a Castle's Brotherhood
+/// of the Sword's +2; `stack_base_luck` 0x44B2D0: a Rampart's Fountain of Fortune's +2, once ever
+/// built) and to the descriptions (0x44B960, 0x44C1C0), as a siege does for its defender: the
+/// engine's (`h3_towns::siege`, TWN-SIE-003), not a copy; none for a town whose buildings the
+/// view does not show.
+fn town_siege(rules: &GameRuleset, view: &GameObservation, town: u16) -> Option<Gives> {
+    let town = view.towns.iter().find(|t| t.town == town)?;
+    let buildings = town.buildings.as_ref()?;
+    let set = crate::town::played::set_of;
+    let built = h3_towns::Town::new(
+        FactionId::from_raw(town.faction),
+        set(buildings.built.0),
+        set(buildings.forbidden.0),
+    );
+    let siege = h3_towns::siege(&built, rules.towns());
+    Some(Gives {
+        faction: town.faction,
+        morale: siege.morale(),
+        luck: siege.luck(),
+        buildings: (siege.bonuses.iter())
+            .map(|b| (b.building, [b.morale, b.luck]))
+            .collect(),
+    })
+}
+
+/// What a town gives the stacks on its bars ([`town_siege`]): the morale and the luck summed, and
+/// each building that changes one (its index in the faction's record) with its two changes.
+struct Gives {
+    faction: u16,
+    morale: i32,
+    luck: i32,
+    buildings: Vec<(u8, [i8; 2])>,
+}
+
+/// The morale and the luck `town` gives; 0 without one.
+fn bonus(town: Option<&Gives>) -> (i32, i32) {
+    town.map_or((0, 0), |town| (town.morale, town.luck))
+}
+
+/// The buildings of `town` that `kind`'s description names (`stats.building`'s lines), in the
+/// original's order, by their keys in the faction's town record: the battle's dialog's rule
+/// (`h3_battle_client::stats`), on the engine's bonuses.
+fn siege_buildings(sources: &Sources<'_>, town: Option<&Gives>, kind: Kind) -> Vec<Building> {
+    let Some(town) = town else {
+        return Vec::new();
+    };
+    let keys = (sources.manifest.game_keys.buildings).get(usize::from(town.faction));
+    let changing: Vec<&str> = (town.buildings.iter())
+        .filter(|(_, [morale, luck])| match kind {
+            Kind::Morale => *morale != 0,
+            Kind::Luck => *luck != 0,
         })
+        .filter_map(|&(building, _)| keys.and_then(|k| k.get(usize::from(building))))
+        .map(String::as_str)
+        .collect();
+    let order: &[(&str, Building)] = match kind {
+        Kind::Morale => &[
+            ("tavern", Building::Tavern),
+            ("brotherhood_of_the_sword", Building::Brotherhood),
+        ],
+        Kind::Luck => &[("fountain_of_fortune", Building::Fountain)],
+    };
+    (order.iter().filter(|(key, _)| changing.contains(key)))
+        .map(|&(_, building)| building)
+        .collect()
 }
 
 /// The numbers `now` of a stack `stack` of a hero whose `facts` the view gives, of its army
-/// `army`, with town `town` of `view` (E24 M7 T6d3, design-m7 §7.52: `creature_dialog` 0x4C6C50
-/// with the hero and the town, `stack_base_morale` 0x44AE60 and `stack_base_luck` 0x44B2D0): its
-/// morale the engine's `stack_morale` of the hero's base as the engine's `hero_facts` sums it (the
-/// army's base, the Alliance's factions joined when `worn`, and the hero's own) with the town's
-/// morale ([`town_bonus`]) added, the Spirit of Oppression's cap when the hero wears it
-/// (`spirit`); its luck `stack_luck` of the hero's own with the town's luck added (*provisional*:
-/// the town's luck under the Hourglass of the Evil Hour, whose cap zeroes the hero's own, not
-/// read). The rest the hero's facts'.
+/// `army`, in a town that gives `town` ([`bonus`]; E24 M7 T6d3, design-m7 §7.52: `creature_dialog`
+/// 0x4C6C50 with the hero and the town, `stack_base_morale` 0x44AE60 and `stack_base_luck`
+/// 0x44B2D0): its morale the engine's `stack_morale` of the hero's base as the engine's
+/// `hero_facts` sums it (the army's base, the Alliance's factions joined when `worn`, and the
+/// hero's own) with the town's morale added, the Spirit of Oppression's cap when the hero wears it
+/// (`spirit`); its luck `stack_luck` of the hero's own with the town's added, of 0 when the hero
+/// wears the Hourglass of the Evil Hour (0x44B2EB, before the hero's and the town's: E24 M7 T9,
+/// design-m7 §7.97). The rest the hero's facts'.
 fn in_town(
     sources: &Sources<'_>,
-    view: &GameObservation,
     (army, stack, facts): (&[ArmyStack], &ArmyStack, &HeroFacts),
-    (now, town, worn, spirit): (StackFacts, u16, bool, bool),
+    (now, (town_morale, town_luck), worn, spirit): (StackFacts, (i32, i32), bool, bool),
 ) -> StackFacts {
     let rules = sources.rules;
     let join: Vec<FactionId> = alliance_factions(rules)
         .into_iter()
         .filter(|_| worn)
         .collect();
-    let (morale, luck) = town_bonus(rules, view, town);
     let creatures = army.iter().map(|s| Handle::from_raw(s.creature));
-    let base = base_morale(rules, creatures, &join) + i32::from(facts.morale) + morale;
+    let base = base_morale(rules, creatures, &join) + i32::from(facts.morale) + town_morale;
     let handle = Handle::from_raw(stack.creature);
     let morale = stack_morale(rules, handle, base, spirit);
-    let luck = stack_luck(rules, handle, i32::from(facts.luck) + luck);
+    let hourglass = (facts.morale_luck.iter()).any(|e| matches!(e, MoraleLuck::LuckAtMost { .. }));
+    let own = if hourglass {
+        0
+    } else {
+        i32::from(facts.luck) + town_luck
+    };
+    let luck = stack_luck(rules, handle, own);
     StackFacts {
         // Within `i8` after the clamp; the luck within ±3.
         morale: i8::try_from(morale.clamp(-128, 127)).unwrap_or_default(),
@@ -950,13 +1071,17 @@ pub struct Open {
     upgrading: bool,
     /// The stack: whose and its slot.
     at: At,
+    /// Its Upgrade is disabled for its price ([`Self::poor`]).
+    poor: bool,
 }
 
 impl Open {
     /// The dialog `modal` open on stack `at`, `question` its dismissal's box ([`question`]).
     #[must_use]
-    pub const fn new(modal: Modal, question: MessageBox, at: At) -> Self {
+    pub fn new(modal: Modal, question: MessageBox, at: At) -> Self {
+        let poor = modal.open.message.shown.state(UPGRADE).disabled;
         Self {
+            poor,
             modal,
             asked: None,
             question,
@@ -979,6 +1104,15 @@ impl Open {
     #[must_use]
     pub fn offered(&self) -> Option<&GameCommand> {
         self.upgrade.as_ref().map(|(_, command)| command)
+    }
+
+    /// Whether its Upgrade was laid out disabled, its price past the treasury: the original's
+    /// constructor adds the button's state 8 (0x5F41E8), which draws it at once, before the dialog
+    /// shows; another player's turn's state 0x20 ([`Self::wait`]) is set without a draw
+    /// (`dialog_item_message` 0x5FE588; E24 M7 T9, design-m7 §7.97).
+    #[must_use]
+    pub const fn poor(&self) -> bool {
+        self.poor
     }
 
     /// The dialog on another player's turn (E24 M8 T5b2c3b; `creature_dialog_run` 0x5F4806: for
@@ -1009,38 +1143,28 @@ impl Open {
     /// is held already.
     #[must_use]
     pub fn describe(&self, point: [i32; 2]) -> Option<(String, Option<Picture>)> {
-        if self.asked.is_some() || self.describes() {
+        if self.asked.is_some() {
             return None;
         }
         self.modal.describe(point)
     }
 
-    /// The description `popup` held over the dialog until an input ends it.
+    /// The description `popup` held over the dialog until an input ends it: the dialog's own
+    /// rule ([`Modal::held_input`]), no question open under it.
     pub fn hold(&mut self, popup: MessageBox) {
-        self.modal.popup = Some(popup);
+        self.modal.hold(popup);
     }
 
     /// Whether a description is held over the dialog (the cursor hidden).
     #[must_use]
     pub const fn describes(&self) -> bool {
-        self.modal.popup.is_some()
+        self.modal.describes()
     }
 
     /// The right button released: the description held closes.
     pub fn right_release(&mut self) -> Answer {
-        self.held(true, None).unwrap_or(Answer::Nothing)
-    }
-
-    /// An input while a description is held ([`Modal::held_input`]: `ends` it, or a key's release
-    /// `key_up`): its answer, none while none is held.
-    fn held(&mut self, ends: bool, key_up: Option<&str>) -> Option<Answer> {
-        self.describes().then(|| {
-            if self.modal.held_input(ends, key_up) {
-                Answer::Changed
-            } else {
-                Answer::Nothing
-            }
-        })
+        let outcome = self.modal.right_release();
+        self.answer(outcome)
     }
 
     /// The boxes it shows, in their order: the dialog's, its question's, a held description's.
@@ -1053,9 +1177,6 @@ impl Open {
     /// The left button pressed at `point`: a button of the question's, else the dialog's (its
     /// OK, Dismiss or Upgrade; a disabled one takes no press), goes down; a held description ends.
     pub fn press(&mut self, point: [i32; 2]) -> Answer {
-        if let Some(answer) = self.held(true, None) {
-            return answer;
-        }
         let outcome = match &mut self.asked {
             Some(asked) => asked.press(point),
             None => self.modal.press(point),
@@ -1065,9 +1186,6 @@ impl Open {
 
     /// The mouse moved to `point`: the button held follows it on or off.
     pub fn moved(&mut self, point: [i32; 2]) -> Answer {
-        if let Some(answer) = self.held(false, None) {
-            return answer;
-        }
         let outcome = match &mut self.asked {
             Some(asked) => asked.moved(point),
             None => self.modal.moved(point),
@@ -1077,9 +1195,6 @@ impl Open {
 
     /// The left button released: the button held clicks when the mouse is still over it.
     pub fn release(&mut self) -> Answer {
-        if let Some(answer) = self.held(true, None) {
-            return answer;
-        }
         let outcome = match &mut self.asked {
             Some(asked) => asked.release(),
             None => self.modal.release(),
@@ -1091,9 +1206,6 @@ impl Open {
     /// or no (Escape) while asked, else the dialog's OK (Enter and Escape alike, its
     /// `iOKAY.def`'s).
     pub fn key(&mut self, key: message::Key, by: &str) -> Answer {
-        if let Some(answer) = self.held(false, None) {
-            return answer;
-        }
         let outcome = match &mut self.asked {
             Some(asked) => asked.key(key, by),
             None => self.modal.key(by),
@@ -1103,9 +1215,6 @@ impl Open {
 
     /// A key up: the button its key held clicks.
     pub fn key_up(&mut self, by: &str) -> Answer {
-        if let Some(answer) = self.held(false, Some(by)) {
-            return answer;
-        }
         let outcome = match &mut self.asked {
             Some(asked) => asked.key_up(by),
             None => self.modal.key_up(by),
@@ -1116,7 +1225,7 @@ impl Open {
     /// The mouse moved to `point` over the dialog: its status line and cursor follow the item
     /// under it ([`Modal::hover`]); nothing while the question is asked. Whether anything changed.
     pub fn hover(&mut self, memory: &mut Memory, point: [i32; 2]) -> bool {
-        self.asked.is_none() && !self.describes() && self.modal.hover(memory, point)
+        self.asked.is_none() && self.modal.hover(memory, point)
     }
 
     /// The input's `outcome` as the host's answer: the Dismiss's click asks the question, its yes

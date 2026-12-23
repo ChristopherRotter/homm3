@@ -4,7 +4,7 @@
 # (`clients/capture/h3play.py run --connect`: `h3-map-view connect --window --check`), against
 # Blue's seat headless (`h3-map-view connect`: a line said in the chat in its first turn, by its
 # script, then the plain player, each turn ended at once), the server's computer playing Purple
-# (`--computer 2`). The game's turns are timed (`[[host_rules]] turn_minutes = 1`) and its seeds
+# (no human may play it). The game's turns are timed (`[[host_rules]] turn_minutes = 1`) and its seeds
 # pinned (`seeds`), as T5c1's to T5c's check's runs by hand were.
 # Red walks, says a line in the chat and ends its turn on day 1; drops its connection at day 2's
 # first pass and re-takes its seat by its token (`--drop 2`, T5c2), then leaves its turn to run out
@@ -20,8 +20,9 @@
 #
 # The expectations: each seat ends well (Red's window's check held: every frame read back exact,
 # every frame made afresh the same, the headless loop's check of the whole view the same); Red's
-# report holds the game's clock, its timer with the server's time left at each start (days 1 and
-# 2 nearly the whole minute, day 3 less the expiry's box's 15 s), its inputs (the refused step, the
+# report holds the game's clock, its timer whole at each start (the turn's time begins as the
+# window begins the turn: E24 M8 T10, design-m8 §8.56; the expiry's box before day 3 costs
+# nothing), its inputs (the refused step, the
 # walk, the key's step), Blue's line heard, the drop at day 2 and its re-join, the expiry's box;
 # Blue's report holds Red's line heard;
 # the server's journal holds Red's walk and step and one End Turn of Red's (day 2's ended by the
@@ -87,7 +88,7 @@ done
 address=ws://127.0.0.1:$port
 common=(--pins "$work/pins.txt" --packs "$root/packs")
 # Red creates the game by uploading the map; its window opens once Blue joined (the game runs).
-printf -v quoted '%q ' "$address" --upload "$map" --rules custom --player 0 --computer 2 \
+printf -v quoted '%q ' "$address" --upload "$map" --rules custom --player 0 \
     --name red --drop 2 --record "$work/red.jsonl" "${common[@]}"
 python3 "$root/clients/capture/h3play.py" run "$commands" --install "$install" \
     --out "$work/red" --seconds "$seconds" --connect "$quoted" > "$work/red.out" 2>&1 &
@@ -125,14 +126,12 @@ expect "$report" "read back: ([0-9]+) of \\1 frames exact"
 expect "$report" "afresh: ([0-9]+) of \\1 frames made as the same frame"
 expect "$report" "headless: ([0-9]+) of \\1 changes shown as the headless loop's\$"
 expect "$report" "^the game's turns: 60000 ms each\$"
-# The server's time left at each of its days' starts, day by day (the least and the most, ms): the
-# whole limit at every start is a time left never told.
-starts=(55000 59999 55000 59999 40000 50000)
+# The time left at each of its days' starts: the whole minute (§8.56; within what the wire took),
+# day 3's too.
 mapfile -t left < <(sed -nE "s/^.* ms: the turn's timer started, ([0-9]+) ms left\$/\1/p" "$report")
 for day in 0 1 2; do
     at=${left[$day]:-none}
-    [ "$at" != none ] && [ "$at" -ge "${starts[$((2 * day))]}" ] \
-        && [ "$at" -le "${starts[$((2 * day + 1))]}" ] \
+    [ "$at" != none ] && [ "$at" -ge 59900 ] && [ "$at" -le 60000 ] \
         || { echo "day $((day + 1)): the timer started with $at ms left" >&2; failed=1; }
 done
 expect "$report" " ms: colour 1 said: $answer\$"

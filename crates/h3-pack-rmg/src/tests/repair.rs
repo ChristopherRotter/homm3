@@ -8,7 +8,7 @@ use h3_rmg::{
 };
 
 use super::generate::{choices, original, settings};
-use super::objective::by_default;
+use super::objective::by_rules;
 
 /// A run's maps of step 2, or of a step 3 with islands, before the repair and after it.
 #[derive(Default)]
@@ -57,7 +57,7 @@ fn repaired(
     let packs = original(profile);
     let mut base = settings(&choices(size, 2, 0));
     (base.two_levels, base.water) = (two_levels, water);
-    let (mut objectives, _) = by_default(base);
+    let (mut objectives, _) = by_rules(&packs.0, base);
     objectives.tries = 1;
     change(&mut objectives);
     let s = Settings {
@@ -164,7 +164,7 @@ fn the_sea_is_what_its_target_asks() {
     let sea = |water, targets: [u16; 2], seed| {
         let kind = (MapSize::Medium, seed % 2 == 1, water);
         let run = repaired("base:faithful", kind, seed, |o| {
-            (o.sea_chance, o.sea_least, o.sea) = (10_000, targets[0], targets);
+            (o.sea_chance, o.sea_least, o.sea) = ([10_000; 2], targets, targets);
         });
         let (start, drawn) = (run.before.last().unwrap(), run.after.last().unwrap());
         let share = |cells| {

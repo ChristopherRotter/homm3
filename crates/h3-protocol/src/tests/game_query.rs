@@ -33,9 +33,11 @@ use crate::map::game::{
 use crate::session::ConnId;
 use crate::session::game::{GameOutbound, GameSession};
 use crate::wire::game::{
-    Amount, ArtifactPlace, ArtifactSale, GameAnswer, GameEvent, GameQuery, GameReject,
-    GlanceAnswer, HeldRefusal, LeaderStatistic, Merchants, MonsterGlance, Moves, Pos, Puzzle,
-    PuzzlePictures, PuzzleTile, Route, Rumour, StockEntry, TownArmy, TownOffer, UpgradeOffer,
+    AllyHero, AllySeen, Amount, ArmyStack, Artifact, ArtifactAt, ArtifactPlace, ArtifactSale,
+    Formation, GameAnswer, GameEvent, GameQuery, GameReject, GlanceAnswer, HeldLift, HeldRefusal,
+    HeroFacts, LeaderStatistic, Merchants, MonsterGlance, Moves, Pos, Puzzle, PuzzlePictures,
+    PuzzleTile, Route, Rumour, SkillLevel, SpellTargets, StackFacts, StockEntry, TownArmy,
+    TownOffer, UpgradeOffer,
 };
 use crate::wire::{ClientMessage, GoodbyeReason, Query, ServerMessage, WireU64};
 
@@ -431,7 +433,11 @@ fn a_towns_hall_is_its_owners_alone() {
 
 #[test]
 fn a_battles_targets_are_its_own_querys_for_the_players_side() {
-    let (mut checked, mut aimed) = (0, 0);
+    let (mut checked, mut aimed, mut wholes) = (0, 0, 0);
+    let nothing = || GameAnswer::BattleTargets {
+        spells: vec![],
+        creature: vec![],
+    };
     golden(|_, rules, setup, replay| {
         if checked > 200 {
             return;
@@ -449,9 +455,34 @@ fn a_battles_targets_are_its_own_querys_for_the_players_side() {
                     };
                     let none = GameAnswer::Battle { targets: vec![] };
                     assert_eq!(answer(&state, rules, player, query), none);
+                    let whole = answer(&state, rules, player, GameQuery::BattleTargets);
+                    assert_eq!(whole, nothing());
                     continue;
                 };
                 let spells = map::castable(battle.state(), rules.battle(), side);
+                // The turn's whole (E24 M8 T10, v163), for the side to act: each query's own answer.
+                if battle.state().side_to_act() == Some(side) {
+                    let one = |query| map::query(battle.state(), rules.battle(), side, query);
+                    let whole = GameAnswer::BattleTargets {
+                        spells: (spells.iter())
+                            .map(|&spell| SpellTargets {
+                                spell,
+                                targets: one(Query::CastTargets { spell }),
+                            })
+                            .collect(),
+                        creature: one(Query::CreatureCastTargets {}),
+                    };
+                    assert_eq!(
+                        answer(&state, rules, player, GameQuery::BattleTargets),
+                        whole
+                    );
+                    wholes += spells.len();
+                } else {
+                    assert_eq!(
+                        answer(&state, rules, player, GameQuery::BattleTargets),
+                        nothing()
+                    );
+                }
                 let casts = spells.iter().map(|&spell| Query::CastTargets { spell });
                 for query in queries.chain(casts) {
                     let targets = map::query(battle.state(), rules.battle(), side, query);
@@ -467,6 +498,66 @@ fn a_battles_targets_are_its_own_querys_for_the_players_side() {
     });
     assert!(checked > 200, "{checked}");
     assert!(aimed > 0, "{aimed}");
+    assert!(wholes > 0, "{wholes}");
+}
+
+#[test]
+fn a_battle_turns_targets_whole_are_bounded_for_a_hero_of_every_spell() {
+    // E24 M8 T10 (v163; MCL-Q171 (b)): the golden battle between players at a town, both heroes
+    // with every spell in their books and the points for each.
+    let (rules, mut setup, replay) = one("towns-visitor-s1");
+    let core = rules.core();
+    let is_book = |a: &h3_content::ArtifactType| {
+        (a.effects.iter()).any(|e| matches!(e, h3_content::CompiledHeroEffect::SpellBook))
+    };
+    let book = core.artifacts().iter().position(is_book).unwrap();
+    let book = h3_content::ArtifactTypeId::from_index(book).unwrap();
+    let worn = h3_heroes::wearing(core, &[book.into()]);
+    for hero in &mut setup.heroes {
+        hero.details.primary = Some([30, 30, 99, 99]);
+        hero.details.spells = Some(
+            (0..core.spells().len())
+                .filter_map(SpellId::from_index)
+                .filter(|&id| {
+                    let spell = core.spell(id).unwrap();
+                    spell.category != h3_content::SpellCategory::Ability
+                })
+                .collect(),
+        );
+        hero.details.artifacts = Some(h3_game::HeroArtifactsSetup {
+            worn: worn.clone(),
+            backpack: vec![],
+        });
+    }
+    let mut state = GameState::new(&rules, &setup, replay.seed).unwrap();
+    let (actor, attack) = &replay.commands[0];
+    apply(&mut state, &rules, *actor, attack.clone(), &mut NoopSink).unwrap();
+    let player = (0..2)
+        .map(PlayerId::new)
+        .find(|p| {
+            let battle = state.battle(*p).unwrap();
+            battle.state().side_to_act() == battle.side_of(*p)
+        })
+        .unwrap();
+    let whole = answer(&state, &rules, player, GameQuery::BattleTargets);
+    let GameAnswer::BattleTargets { spells, creature } = &whole else {
+        panic!("{whole:?}")
+    };
+    // At most every spell of a book, each at most a target per hex, per stack and none.
+    assert!(spells.len() > 40, "{}", spells.len());
+    let most = spells.iter().map(|s| s.targets.len()).max().unwrap();
+    assert!(
+        (100..=h3_battle::MAX_CAST_TARGETS).contains(&most),
+        "{most}"
+    );
+    assert!(creature.len() <= h3_battle::MAX_CAST_TARGETS);
+    // One frame of tens of kilobytes at most (24 KB here).
+    let frame = crate::codec::encode_text(&ServerMessage::GameAnswer {
+        n: u32::MAX,
+        seq: u32::MAX,
+        answer: whole.clone(),
+    });
+    assert!((10_000..100_000).contains(&frame.len()), "{}", frame.len());
 }
 
 #[test]
@@ -574,7 +665,8 @@ fn a_held_artifact_is_the_engines_for_the_asking_player() {
 // covers: GAM-HER-004, HER-ART-001
 #[test]
 fn a_held_artifact_goes_by_its_numbers() {
-    // E24 M6 T9 (v161): facts by hero, positions by number, each refusal and either place.
+    // E24 M6 T9 (v161, its lifts v162): facts by hero, positions by number, each refusal and either
+    // place.
     let details = h3_heroes::HeroDetails {
         hero_type: h3_content::HeroTypeId::from_raw(2),
         level: 1,
@@ -594,6 +686,13 @@ fn a_held_artifact_goes_by_its_numbers() {
         details: details.clone(),
         facts: vec![],
         takes: vec![h3_heroes::Position(3), h3_heroes::Position(usize::MAX)],
+        lifts: [5, usize::MAX]
+            .map(|at| h3_game::HeldLift {
+                at: h3_heroes::Position(at),
+                bag: HeroId::new(7),
+                index: 2,
+            })
+            .to_vec(),
         refusal,
         back,
     };
@@ -617,6 +716,11 @@ fn a_held_artifact_goes_by_its_numbers() {
         let wire = held(&engine(refusal, back));
         assert_eq!((wire.refusal, wire.back), (wired, at));
         assert_eq!((wire.takes, wire.facts), (vec![3], vec![]));
+        let to = ArtifactAt {
+            hero: 7,
+            place: ArtifactPlace::Backpack { index: 2 },
+        };
+        assert_eq!(wire.lifts, [HeldLift { position: 5, to }]);
         assert_eq!((wire.details.hero_type, wire.details.worn.len()), (2, 4));
     }
 }
@@ -807,6 +911,124 @@ fn a_hero_s_cast_targets_are_the_engines_for_the_asking_player() {
 }
 
 #[test]
+fn an_ally_s_hero_goes_with_what_its_screen_shows_alone() {
+    // E24 M7 T9 (v165, TWN-VEW-009): a garrison hero with its screen's facts, without the levels
+    // last offered, the base primary skills and the spells its details hold; a visitor with none.
+    let artifact = |raw, spell| h3_heroes::ArtifactInstance {
+        artifact: h3_content::ArtifactTypeId::from_raw(raw),
+        spell,
+    };
+    let spell = SpellId::from_raw(15);
+    let details = h3_heroes::HeroDetails {
+        hero_type: h3_content::HeroTypeId::from_raw(17),
+        level: 5,
+        experience: 4_800,
+        offered: h3_heroes::OfferLevels {
+            wisdom: 3,
+            school: 4,
+        },
+        primary: [1, 2, 3, 4],
+        skills: vec![(h3_content::SkillId::from_raw(7), 2)],
+        worn: vec![None, Some(artifact(40, None))],
+        backpack: vec![artifact(1, Some(spell))],
+        spells: vec![spell],
+        mana: 12,
+    };
+    let stacks = vec![h3_game::StackFacts {
+        slot: 2,
+        attack: 9,
+        defense: 8,
+        damage: [2, 3],
+        health: 10,
+        speed: 5,
+        morale: 1,
+        luck: -1,
+    }];
+    let hero_type = details.hero_type;
+    let army = vec![h3_contracts::ArmyStack {
+        slot: 2,
+        creature: h3_content::CreatureTypeId::from_raw(12),
+        count: 6,
+    }];
+    let hero = |seen| h3_game::AllyHeroView {
+        id: HeroId::new(4),
+        hero_type,
+        army: army.clone(),
+        seen,
+    };
+    let view = hero(h3_game::AllySeen::Held {
+        details: alloc::sync::Arc::new(details),
+        facts: h3_game::HeroFacts {
+            primary: [3, 2, 3, 4],
+            morale: 1,
+            luck: -1,
+            mana_max: 40,
+            morale_luck: vec![],
+            stacks: stacks.clone(),
+        },
+        alliance: true,
+        formation: h3_content::Formation::Tight,
+        tactics: true,
+    });
+    let visitor = hero(h3_game::AllySeen::Visitor { stacks, book: true });
+    let screen = h3_game::TownScreenView {
+        ship: false,
+        growth: h3_game::Counts::from_fn(14, |_| 0),
+        inputs: h3_game::GrowthInputs {
+            owned: true,
+            share_bp: 0,
+            legion: h3_game::Counts::from_fn(7, |_| 0),
+            dwellings: h3_game::Counts::from_fn(14, |_| 0),
+        },
+        upgrades: vec![],
+        merchants: None,
+        allies: vec![view, visitor],
+    };
+    let artifact = |artifact, spell| Artifact { artifact, spell };
+    let stacks = vec![StackFacts {
+        slot: 2,
+        attack: 9,
+        defense: 8,
+        damage: [2, 3],
+        health: 10,
+        speed: 5,
+        morale: 1,
+        luck: -1,
+    }];
+    let hero = |seen| AllyHero {
+        hero: 4,
+        hero_type: 17,
+        army: vec![ArmyStack {
+            slot: 2,
+            creature: 12,
+            count: 6,
+        }],
+        seen,
+    };
+    let held = hero(AllySeen::Held {
+        level: 5,
+        experience: 4_800,
+        skills: vec![SkillLevel { skill: 7, level: 2 }],
+        worn: vec![None, Some(artifact(40, None))],
+        backpack: vec![artifact(1, Some(15))],
+        mana: 12,
+        facts: HeroFacts {
+            primary: [3, 2, 3, 4],
+            morale: 1,
+            luck: -1,
+            mana_max: 40,
+            morale_luck: vec![],
+            stacks: stacks.clone(),
+        },
+        alliance: true,
+        formation: Formation::Tight,
+        tactics: true,
+    });
+    let visitor = hero(AllySeen::Visitor { stacks, book: true });
+    assert_eq!(town_screen(&screen).allies, [held, visitor]);
+}
+
+#[test]
 fn a_town_screen_goes_by_its_parts() {
     // E09 T90a (v139): the ship, the growth by index and the inputs' parts as the engine's.
     // E09 T91e: each list the part's length (SoD's 14 indexes, 7 levels; here a tree's 24 and 8).
@@ -856,6 +1078,7 @@ fn a_town_screen_goes_by_its_parts() {
                 prices: vec![(h3_content::ResourceId::from_raw(0), 2)],
             }],
         }),
+        allies: vec![],
     };
     let wire = town_screen(&view);
     assert!(wire.ship);

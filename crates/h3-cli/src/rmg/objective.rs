@@ -3,11 +3,12 @@
 //! of it: its version, the resolved values as these options again, the report.
 //!
 //! Any of these options turns it on. `--preset` takes a pack's preset
-//! (`<packs-dir>/<id>/rmg-presets.toml`) and the others override its values. Without one, a weight
-//! not given is 0, nothing is bounded, every map is meant to have the original's mean sea, gates
-//! get no room, one attempt is made and its map kept as first drawn, the obstacles are left to
-//! chance as the original leaves them, the finished map is judged as [`Fairness`] does by default,
-//! and `--work` and `--tries` are needed: nothing else says how long the search may take.
+//! (`<packs-dir>/<id>/rmg-presets.toml`), its values for the map's size and the profile's rules, and the
+//! others override them. Without one, a weight not given is 0, nothing is bounded, every map is meant to
+//! have the original's mean sea, gates get no room, one attempt is made and its map kept as first drawn,
+//! the obstacles are left to chance as the original leaves them, the finished map is judged as
+//! [`Fairness`] does by default, and `--work` and `--tries` are needed: nothing else says how long the
+//! search may take.
 //!
 //! - `--template`: a template's name, its words with one space between; `name#k`, the k-th of that
 //!   name from 1 (two are both named 6LM10); or its index in the part's table, `41` or `#41`.
@@ -17,10 +18,10 @@
 //! - `--judge name=n,…`: how the balance is judged: `horizon`, `contest`, `basics` and `apart` in days,
 //!   `day` in movement points, `boats=1` or `0`, `mines` (seven of them, wood, mercury, ore, sulfur,
 //!   crystal, gems, gold) and `armies` (five) with `/` between ([`Fairness`]).
-//! - `--sea [chance:][least-]n` or `--sea [chance:][least-]normal,islands`: the sea's targets, with one
-//!   value both; the chance that a map with normal water is meant to have it, else to be dry; the least
-//!   of the targets it draws its own from. Without a chance every map is meant to have a sea and without
-//!   a least one it is the target itself, whatever the preset says.
+//! - `--sea [chance:][least-]n`: the sea's target; the chance that a map is meant to have one, else to be
+//!   dry; the least of the targets it draws its own from. Without a chance every map is meant to have a
+//!   sea and without a least one it is the target itself, whatever the preset says. Two of them with a
+//!   comma between are normal water's and islands', one is both's.
 //! - `--gate-room n`: the cells two connected zones on two levels get one above the other for a gate.
 //! - `--passages hold|chance`: whether the obstacles are planned so that no guard between two zones
 //!   can be walked round.
@@ -41,6 +42,7 @@
 
 use std::fmt::Write as _;
 
+use h3_content::Ruleset;
 use h3_rmg::{
     AIMS, BalanceObjective, COST_WHOLE, Fairness, FinishedReport, GenerateError, LayoutObjective,
     LayoutReport, Objectives, RMG_OBJECTIVE_VERSION, RmgRuleset, SEA_TARGETS, Settings,
@@ -79,7 +81,7 @@ pub struct ObjectiveOptions {
     weights: Vec<(usize, u16)>,
     bounds: Vec<(usize, Option<u16>)>,
     /// The chance of a sea, its least target and its targets.
-    sea: Option<(u16, u16, [u16; 2])>,
+    sea: Option<[[u16; 2]; 3]>,
     gate_room: Option<u16>,
     /// Whether the passages hold.
     passages: Option<bool>,
@@ -152,12 +154,12 @@ impl ObjectiveOptions {
         }))
     }
 
-    /// The configuration for a map of `settings`: the preset's for its size, then the values
-    /// given. The generation checks the values ([`Objectives::check`]) and the template's fit.
+    /// The configuration for a map of `settings`: the preset's for its size by the rules of `core`,
+    /// then the values given. The generation checks the values ([`Objectives::check`]) and the template's fit.
     pub(super) fn resolve(
         &self,
         options: &GenerateOptions,
-        part: &RmgRuleset,
+        (core, part): (&Ruleset, &RmgRuleset),
         settings: &Settings,
     ) -> Result<Objectives, String> {
         let mut out = match &self.preset {
@@ -173,14 +175,14 @@ impl ObjectiveOptions {
                     let keys: Vec<&str> = known.iter().map(|p| p.key.as_str()).collect();
                     format!("--preset: no preset `{key}` (known: {})", keys.join(", "))
                 })?;
-                preset.objectives(settings.size, settings.two_levels)
+                preset.objectives(core.quirks(), settings.size, settings.two_levels)
             }
             None => Objectives {
                 template: None,
                 weights: [0; AIMS],
                 bounds: [None; AIMS],
-                sea_chance: SURE,
-                sea_least: SEA_TARGETS[0],
+                sea_chance: [SURE; 2],
+                sea_least: SEA_TARGETS,
                 sea: SEA_TARGETS,
                 gate_room: 0,
                 work: self.work.ok_or("--work is needed without --preset")?,
@@ -214,7 +216,7 @@ impl ObjectiveOptions {
             judged(&mut out.fairness, name, values)?;
         }
         if let Some(sea) = self.sea {
-            (out.sea_chance, out.sea_least, out.sea) = sea;
+            [out.sea_chance, out.sea_least, out.sea] = sea;
         }
         out.gate_room = self.gate_room.unwrap_or(out.gate_room);
         out.passages_hold = self.passages.unwrap_or(out.passages_hold);
@@ -313,32 +315,32 @@ fn by_objective<T>(
         .collect()
 }
 
-/// `--sea`'s chance, least target and targets: one for both kinds of water, or normal water's and
-/// islands'.
-fn sea(value: &str) -> Result<(u16, u16, [u16; 2]), String> {
-    let (chance, targets) = match value.split_once(':') {
-        Some((chance, targets)) => (chance.parse().ok(), targets),
-        None => (Some(SURE), value),
+/// `--sea`'s chances, least targets and targets, each with normal water and with islands.
+fn sea(value: &str) -> Result<[[u16; 2]; 3], String> {
+    let one = |text: &str| -> Option<[u16; 3]> {
+        let (chance, targets) = match text.split_once(':') {
+            Some((chance, targets)) => (chance.parse().ok()?, targets),
+            None => (SURE, text),
+        };
+        let (least, target) = match targets.split_once('-') {
+            Some((least, target)) => (Some(least.parse().ok()?), target),
+            None => (None, targets),
+        };
+        let target = target.parse().ok()?;
+        Some([chance, least.unwrap_or(target), target])
     };
-    let (least, targets) = match targets.split_once('-') {
-        Some((least, targets)) => (least.parse().ok().map(Some), targets),
-        None => (Some(None), targets),
-    };
-    let targets: Option<Vec<u16>> = targets.split(',').map(|v| v.parse().ok()).collect();
-    let targets = targets.and_then(|all| match all[..] {
-        [both] => Some([both; 2]),
-        [normal, islands] => Some([normal, islands]),
-        _ => None,
-    });
-    match (chance, least, targets) {
-        (Some(chance), Some(least), Some(targets)) => {
-            Ok((chance, least.unwrap_or(targets[0]), targets))
+    let each: Option<Vec<[u16; 3]>> = value.split(',').map(one).collect();
+    let (normal, islands) = match each.as_deref() {
+        Some(&[both]) => (both, both),
+        Some(&[normal, islands]) => (normal, islands),
+        _ => {
+            return Err(format!(
+                "--sea: `{value}` is neither a target nor normal water's and islands' with a comma \
+                 between, each with or without a `chance:` and a `least-` before it"
+            ));
         }
-        _ => Err(format!(
-            "--sea: `{value}` is neither a target nor `normal,islands`, with or without a `chance:` \
-             and a `least-` before it"
-        )),
-    }
+    };
+    Ok([0, 1, 2].map(|k| [normal[k], islands[k]]))
 }
 
 /// The index in `part`'s table of the template `asked` for (the forms in the module's docs).
@@ -418,17 +420,20 @@ pub(super) fn options_line(o: &Objectives) -> String {
     if !bounds.is_empty() {
         let _ = write!(out, " --bound {}", list(bounds));
     }
-    let [normal, islands] = o.sea;
-    out.push_str(" --sea ");
-    if o.sea_chance != SURE {
-        let _ = write!(out, "{}:", o.sea_chance);
-    }
-    if o.sea_least < normal {
-        let _ = write!(out, "{}-", o.sea_least);
+    for (water, before) in [" --sea ", ","].into_iter().enumerate() {
+        out.push_str(before);
+        let [chance, least, target] = [o.sea_chance, o.sea_least, o.sea].map(|of| of[water]);
+        if chance != SURE {
+            let _ = write!(out, "{chance}:");
+        }
+        if least < target {
+            let _ = write!(out, "{least}-");
+        }
+        let _ = write!(out, "{target}");
     }
     let _ = write!(
         out,
-        "{normal},{islands} --gate-room {} --work {} --tries {} --attempts {} --redraws {} \
+        " --gate-room {} --work {} --tries {} --attempts {} --redraws {} \
          --recounts {}",
         o.gate_room, o.work, o.tries, o.attempts, o.redraws, o.recounts
     );

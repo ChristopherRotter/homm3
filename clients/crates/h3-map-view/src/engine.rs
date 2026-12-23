@@ -14,13 +14,12 @@
 //!   the viewer's load refuses a map the import refuses).
 //! - **The record is the whole game's** (its header's `first` is 1, its first message the game's
 //!   snapshot): a server's bounded record that let its oldest go begins at a later snapshot,
-//!   which the start's new-game rules (heroes facing right) would misread, so it is refused
+//!   which the start's new-game rules (the map's objects at their first) would misread, so it is refused
 //!   ([`Refused::Cut`]); showing one from there is not M4's.
 //! - **A live start** (E24 M5 T3b, [`live`], *provisional*): the hot seat's host sets a human's
 //!   view up from its record since it last left it, its first message a snapshot of the view then
-//!   (a later one than the game's), with what the host saw of each hero's facing ([`Live`]): the
-//!   cut is let through, every hero the host did not see facing right as at a new game. The view
-//!   names no facing (MCL-Q58): the host's is the last the viewer's timeline drew.
+//!   (a later one than the game's): the cut is let through, each hero facing as the view tells it
+//!   (E24 M8 T10, MCL-Q58 (a); before, as the host last saw it drawn).
 //! - **Each object of the view** (in tile order, without an index: `docs/06-security.md`) is
 //!   found in the map's file by its type, anchor and masks (two alike special grounds either
 //!   way), else as a random object at its anchor (a random dwelling's also one column right of
@@ -36,8 +35,8 @@
 //!   town of its faction (class 98); a town the view does not show by the map's buildings at a
 //!   new game, as the capture's.
 //! - **The owners, heroes and boats** by colour (the view names players: its `players` give their
-//!   colours); a hero's class its type's, facing right as the original's new game has them (the
-//!   engine keeps no facing: M4 T4 takes it from the steps), its boat's flag its owner's; an
+//!   colours); a hero's class its type's, facing as the view tells it (right at a new game), its
+//!   boat's flag its owner's; an
 //!   object the view does not show keeps the file's owner (under the fog it is not drawn).
 //! - **The explored tiles** as the view's bits, `size × levels` rows of `size` tiles.
 //! - **The objects gone** (E24 M5 T4c, T4's game; `gone`, only when there are some): an object
@@ -88,15 +87,17 @@ mod panels;
 mod played;
 pub mod visits;
 
+pub(crate) use changes::word as first_count_of;
+
 pub use after::{others_changed, town_after};
 pub use creatures::{Creatures, NONE};
 pub use dwellings::class_of as dwelling_class;
 pub use gains::Gained;
-pub use panels::portal_towns;
+pub use panels::{portal_towns, town_at, viewer_towns};
 
 pub use played::{
-    Battled, Command, Defended, Held, Leveled, OtherEnd, OtherStep, OtherTurn, OtherWalk, Played,
-    REVISIT, Visit, leveled, pickup, played, played_drawn, told_level,
+    Battled, Command, Defended, Held, Leveled, OPENED, OtherEnd, OtherStep, OtherTurn, OtherWalk,
+    Played, REVISIT, Visit, leveled, pickup, played, played_drawn, told_level,
 };
 
 /// A random hero (class 70): the import places it as a hero, not a static object.
@@ -123,8 +124,6 @@ const PILES: [&str; 7] = [
     "avtgems0.def",
     "avtgold0.def",
 ];
-/// A hero's facing at a new game's start: right (`live::Facing::Right`).
-const RIGHT: i64 = 2;
 
 /// A whole game's record, read.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -288,26 +287,12 @@ impl<'a> Art<'a> {
     }
 }
 
-/// A live start's facts the view lacks (E24 M5 T3b, *provisional*): each hero's facing as the
-/// host last saw it drawn, by hero id, in the original's order of eight (0 up, 2 right); a hero
-/// not among them faces right (MCL-Q58: the view names no facing).
+/// A live start's facts the view lacks (E24 M5 T3b, *provisional*).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Live {
-    /// The facings, by hero id.
-    pub facings: Vec<(u16, u8)>,
     /// The seed of the client's own picks in play (E24 M5 T4b, `crate::picks`: an unnamed
     /// town's name); none: the picks in turn.
     pub picks: Option<u64>,
-}
-
-impl Live {
-    /// The facing of hero `id`: the host's, else right.
-    fn facing(&self, id: u16) -> i64 {
-        self.facings
-            .iter()
-            .find(|&&(hero, _)| hero == id)
-            .map_or(RIGHT, |&(_, facing)| i64::from(facing % 8))
-    }
 }
 
 /// Reads the record `text` of a game on the map file `map` under the viewer's `rules`.
@@ -527,10 +512,7 @@ pub fn start(
             i64::from(p.y),
             i64::from(p.level),
             int(class.index()),
-            loaded
-                .live
-                .as_ref()
-                .map_or(RIGHT, |live| live.facing(hero.id)),
+            i64::from(hero.facing % 8),
             owner,
             boat,
             flag,
@@ -585,7 +567,8 @@ pub fn start(
 
 /// The art the view `observation` was told (E24 M8 T2b3a, [`ToldArt::of`]), with the objects added
 /// in play it shows (E24 M8 T9, the review's R3-7: a creature month's monsters, dug Holes; no
-/// picture of the map's is told for one), drawn from the game's `templates` under `rules`, the
+/// picture of the map's is told for one) and its random dwellings as what they became
+/// ([`changes::resolve_dwellings`]), drawn from the game's `templates` under `rules`, the
 /// creatures numbered by `creatures`.
 ///
 /// # Errors
@@ -601,6 +584,7 @@ pub fn told(
         templates,
         towns: None,
     };
+    changes::resolve_dwellings(&mut told, 0, by);
     changes::add_missing(&mut told, &observation.adventure.objects, by);
     Ok(told)
 }

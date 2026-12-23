@@ -366,9 +366,11 @@ impl GameState {
     /// ([`h3_heroes::map_spells`]); since E24 M6 T5c1 a damage spell with the damage its
     /// description names ([`BookSpell::damage`]). The original's book reads the hero's
     /// `hero_spell_mastery` 0x4E5080 and `hero_spell_cost` 0x4E5240 with the field under it
-    /// (`adventure_cast_open` 0x41C2F0 passes it to `spell_book_dialog` 0x59BDF0). None for a hero
-    /// not the player's there; at any time, as the book opens outside a turn too.
-    // rule: GAM-SPL-002
+    /// (`adventure_cast_open` 0x41C2F0 passes it to `spell_book_dialog` 0x59BDF0). Since E24 M7 T9
+    /// an ally's garrison hero's too while a hero of the player's visits its town (TWN-VEW-009: the
+    /// book its hero screen opens). None for any other hero not the player's there; at any time, as the book
+    /// opens outside a turn too.
+    // rule: GAM-SPL-002, TWN-VEW-009
     #[must_use]
     pub fn book_spells(
         &self,
@@ -379,7 +381,8 @@ impl GameState {
         let adventure = &self.adventure;
         let held = adventure.town_heroes().iter().map(|(_, on)| on);
         let on = (adventure.heroes().iter().chain(held))
-            .find(|on| on.id == hero && on.owner == player)?;
+            .find(|on| on.id == hero && on.owner == player)
+            .or_else(|| town::screen::shown_ally(self, player, hero))?;
         let core = rules.core();
         let every: Vec<SpellId> = (0..core.spells().len())
             .filter_map(SpellId::from_index)

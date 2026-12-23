@@ -32,9 +32,12 @@ use h3_map_view::casts::{self, Answered, TOWN_PORTAL};
 use h3_map_view::live::{Cast, TownName};
 use h3_map_view::reach::TargetAsked;
 use h3_map_view::status;
+use h3_map_view::tables::CastArt;
 use h3_protocol::wire::game::{AdventureEvent, GameEvent, GameObservation, Pos as WirePos};
 use h3_ui::text::{Args, Catalogue};
 
+use crate::audio::{Library, Player};
+use crate::paint;
 use crate::window::{Refusal, Session, Targets};
 use crate::world_play;
 
@@ -265,6 +268,20 @@ pub(crate) fn chosen(
     };
     let cast = casts::answered(cast, hero, answered, (&before, &after));
     Ok((cast, vec![line]))
+}
+
+/// How long the sound of `cast`'s spell plays in play, ms (E24 M6 T9, design-m6 §6.58), which the
+/// map waits for as the original (`h3_map_view::live::Cast::sample`): none where none is heard,
+/// no device or the effects at 0 ([`Player::effects_heard`]: `play_sample` 0x59A210 starts no sample
+/// then), and for a name the installation does not hold.
+pub(crate) fn sample(
+    audio: Option<&(Library, Player)>,
+    (art, cast): (&CastArt, &Cast),
+) -> Option<u32> {
+    let (library, _) = audio.filter(|(_, player)| player.effects_heard())?;
+    casts::sound(art, cast.spell)
+        .and_then(|name| library.sample(name))
+        .map(paint::length_of)
 }
 
 /// The viewer's hero `hero`'s name in `view` as a cast's box writes it (GENRLTXT 334, 337): its

@@ -24,13 +24,19 @@
 //! The shipped set's interval is over its few maps' pairs: it speaks for these maps, not for
 //! others.
 //!
+//! That is the agreed score (AI-Q94). On a map whose victory condition excludes the conquest
+//! (GAM-VIC-015) it hides eliminations: a game goes on to the day limit, a draw, with one player
+//! long out of it (GAM-END-003). So the summary gives beside it, for reading only, the same mean
+//! with such a draw counted as lost by the player out ([`DuelResult::standing`]), and how many
+//! there were.
+//!
 //! **Resumable** as the sweep (`super::games`): a result file a game,
 //! `<out>/generated/<map seed>-p<fair player>.toml` and
 //! `<out>/shipped/<map>/<profile>-d<difficulty>-p<fair player>.toml`. A folder holds one
 //! measurement: a run refuses one whose results have another day limit or `POLICY_VERSION`.
 //!
 //! **The summary** (`<out>/summary.md`, printed): the score by set, profile, difficulty and
-//! shipped map, by the fair variant's seat, the days the decided games ended on (the day limit's
+//! shipped map, the draws with a player out, the score by the fair variant's seat, the days the decided games ended on (the day limit's
 //! input), both variants' turn times (ADR-0030 point 13's budget on S), the games with a problem.
 
 use std::collections::BTreeMap;
@@ -127,6 +133,11 @@ pub struct DuelResult {
     /// Why the game ended (`h3_game::EndReason`'s variant), `limit` at the day limit, empty for a
     /// game not played out.
     pub end: String,
+    /// Whether each player, by index, still stood at the end: not defeated (GAM-END-003, as
+    /// [`GameState::defeated`] says). `None` for a game not played out, and in a result written
+    /// before the field.
+    #[serde(default)]
+    pub standing: Option<[bool; 2]>,
     /// The fair variant's turn times.
     pub fair_times: Times,
     /// The faithful variant's turn times.
@@ -143,6 +154,32 @@ impl DuelResult {
             Some(winner) if winner == self.fair => 1.0,
             Some(_) => 0.0,
         })
+    }
+
+    /// Whether the game was a draw.
+    fn drawn(&self) -> bool {
+        self.score() == Some(0.5)
+    }
+
+    /// The variant of the player out of the game in a draw, if one of the two was.
+    fn out(&self) -> Option<Variant> {
+        let standing = self.standing.filter(|_| self.drawn())?;
+        let fair = usize::from(self.fair);
+        match (standing[fair], standing[1 - fair]) {
+            (false, true) => Some(Variant::Fair),
+            (true, false) => Some(Variant::Faithful),
+            _ => None,
+        }
+    }
+
+    /// [`Self::score`] with a draw lost by the player out of the game: not the agreed score (the
+    /// module's documentation).
+    fn score_by_standing(&self) -> Option<f64> {
+        match self.out() {
+            Some(Variant::Fair) => Some(0.0),
+            Some(Variant::Faithful) => Some(1.0),
+            None => self.score(),
+        }
     }
 }
 
@@ -212,6 +249,7 @@ impl Games for Duel {
             policy: POLICY_VERSION,
             winner: None,
             end: String::new(),
+            standing: None,
             fair_times: Times::default(),
             faithful_times: Times::default(),
             game: GameResult {
@@ -433,6 +471,10 @@ fn play(
     } else if result.game.outcome == Outcome::Played {
         result.end = String::from("limit");
     }
+    if result.game.outcome == Outcome::Played {
+        let stands = |index| state.defeated(PlayerId::new(index)).is_none();
+        result.standing = Some([stands(0), stands(1)]);
+    }
     Ok(())
 }
 
@@ -458,10 +500,12 @@ pub fn results(out: &Path) -> Result<Vec<DuelResult>, String> {
 /// A pair's identity: its map, profile, difficulty and seed.
 type PairKey<'a> = (MapSet, &'a str, &'a str, u8, u64);
 
-/// A pair with both games scored: its identity and mean score.
+/// A pair with both games scored: its identity, mean score and mean
+/// [`DuelResult::score_by_standing`].
 struct Pair<'a> {
     key: PairKey<'a>,
     score: f64,
+    by_standing: f64,
 }
 
 /// The mean score of `scores` (pairs' means) with its 95 % interval's half-width (from two pairs
@@ -499,6 +543,7 @@ pub fn summary(results: &[DuelResult]) -> String {
             [one, other] => Some(Pair {
                 key,
                 score: f64::midpoint(one.score()?, other.score()?),
+                by_standing: f64::midpoint(one.score_by_standing()?, other.score_by_standing()?),
             }),
             _ => None,
         })
@@ -517,6 +562,7 @@ pub fn summary(results: &[DuelResult]) -> String {
         results.first().map_or(POLICY_VERSION, |r| r.policy)
     );
     scores(&mut text, &pairs);
+    eliminations(&mut text, &pairs, &scored);
     ends(&mut text, &scored, limit);
     turn_times(&mut text, results);
     problems(&mut text, results);
@@ -559,6 +605,44 @@ fn scores(text: &mut String, pairs: &[Pair<'_>]) {
         for (map, scores) in maps {
             let _ = writeln!(text, "| {map} | {} |", mean_text(&scores));
         }
+    }
+    text.push('\n');
+}
+
+/// The draws with one player out of the game: the score were they lost, and their number by who
+/// was out.
+fn eliminations(text: &mut String, pairs: &[Pair<'_>], scored: &[&DuelResult]) {
+    text.push_str(
+        "### Draws with a player already out\n\nThe score above is the agreed one: a draw is half a \
+         point each. For reading beside it, the same mean with a draw counted as lost by a player \
+         already out of the game (no town and no hero, or a week without a town).\n\n\
+         | | generated | shipped |\n|---|---|---|\n",
+    );
+    let mut row = |name: &str, cell: &dyn Fn(MapSet) -> String| {
+        let (generated, shipped) = (cell(MapSet::Generated), cell(MapSet::Shipped));
+        let _ = writeln!(text, "| {name} | {generated} | {shipped} |");
+    };
+    let count = |set: MapSet, keep: &dyn Fn(&DuelResult) -> bool| {
+        let of_set = scored.iter().filter(|r| r.set == set && r.drawn());
+        of_set.filter(|r| keep(r)).count()
+    };
+    row("all, such draws as losses", &|set| {
+        let of_set = pairs.iter().filter(|p| p.key.0 == set);
+        mean_text(&of_set.map(|p| p.by_standing).collect::<Vec<_>>())
+    });
+    row("draws", &|set| count(set, &|_| true).to_string());
+    for (name, variant) in [
+        ("the fair player out", Variant::Fair),
+        ("the faithful player out", Variant::Faithful),
+    ] {
+        row(name, &|set| {
+            count(set, &|r| r.out() == Some(variant)).to_string()
+        });
+    }
+    if scored.iter().any(|r| r.drawn() && r.standing.is_none()) {
+        row("not recorded (an older result: half a point)", &|set| {
+            count(set, &|r| r.standing.is_none()).to_string()
+        });
     }
     text.push('\n');
 }

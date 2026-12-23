@@ -83,7 +83,7 @@ pub use command::{
 pub use conditions::{
     ConditionsView, Goal, GoalKind, GoalView, Loss, LossKind, LossView, Victory, VictoryView,
 };
-pub use end::{Defeat, DefeatReason, EndReason, GameResult, Score};
+pub use end::{Defeat, DefeatReason, EndReason, EndTown, GameResult, Score};
 pub use facts::{
     FactsInputs, HeroFacts, StackFacts, facts_from, hero_facts, hero_facts_of, own_facts,
 };
@@ -156,7 +156,7 @@ pub use h3_towns::{
 /// length, design §169; a [`TownScreenView`]'s too); since E09 T47b its `guild`'s slots; since E09
 /// T68b its `pond`'s week.
 pub use h3_towns::{Counts, GuildSlots, PondDraw, Summoned};
-pub use held::{HeldArtifact, HeldRefusal, held_artifact};
+pub use held::{HeldArtifact, HeldLift, HeldRefusal, held_artifact};
 pub use legal::{
     cast_target_refusal, default_answer, hire_range, legal_cast_targets, legal_commands,
     legal_management, legal_moves, legal_route, legal_town_management, monster_glance, split_range,
@@ -171,9 +171,9 @@ pub use observe::{
 pub use ruleset::{GameRuleset, RulesetMismatch};
 pub use rumour::{LeaderStatistic, Region, Rumour, rumour};
 pub use setup::{
-    Bonus, BonusChoice, DEFAULT_DIFFICULTY, GameHeroSetup, GamePrisonerSetup, GameSetup,
-    GameSetupError, Handicap, HeroArmy, HeroArtifactsSetup, HeroDetailsSetup, PlayerSetup,
-    TimedEventSetup,
+    Bonus, BonusChoice, ComputerKind, DEFAULT_DIFFICULTY, GameHeroSetup, GamePrisonerSetup,
+    GameSetup, GameSetupError, Handicap, HeroArmy, HeroArtifactsSetup, HeroDetailsSetup,
+    PlayerSetup, TimedEventSetup,
 };
 pub use state::{BookSpell, GameState, MonthKind, OpenBattle, Trade};
 pub use system::SystemCommand;
@@ -182,10 +182,10 @@ pub use town::market::MerchantsView;
 pub use town::offer::TownOffer;
 pub use town::pool::{HeroStatus, PlayerTavern};
 pub use town::puzzle::{ObeliskCount, PuzzleOrigin, PuzzleTile, PuzzleView, puzzle, puzzle_origin};
-pub use town::screen::{GrowthInputs, TownScreenView, town_screen};
+pub use town::screen::{AllyHeroView, AllySeen, GrowthInputs, TownScreenView, town_screen};
 pub use town::tavern::{TAVERN_BACKPACK_SHOWN, TavernHero, TavernHeroView, TavernPart};
 pub use town::thieves::{
-    DEN_LEVEL, GUILD_LEVELS, GuildHero, GuildPart, GuildPlayer, GuildRanking, GuildRow,
+    DEN_LEVEL, GUILD_LEVELS, GuildHero, GuildPart, GuildPlayer, GuildRanking, GuildRow, PlayerKind,
     ThievesGuildView, thieves_guild,
 };
 pub use town::upgrade::UpgradeOffer;

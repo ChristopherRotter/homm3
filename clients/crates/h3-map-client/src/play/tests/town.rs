@@ -46,6 +46,7 @@ use crate::town_play::{Chain, Facts, Fixed, Halls, Hosted, Sources, opened_town}
 use crate::town_screen::Kit;
 use crate::window::{self, Ended, KeptMessage, Session, SideClock};
 
+mod ally;
 mod gate;
 mod market;
 
@@ -164,8 +165,8 @@ impl Session for Late<'_, '_> {
         self.inner.tick(now)
     }
 
-    fn leave(&mut self, facings: Vec<(u16, u8)>) {
-        self.inner.leave(facings);
+    fn leave(&mut self) {
+        self.inner.leave();
     }
 
     fn moves(&mut self, hero: u16) -> Result<Option<Option<Moves>>, String> {
@@ -362,8 +363,16 @@ impl Session for Late<'_, '_> {
         self.inner.keep_book(memory);
     }
 
+    fn page_turns(&self) -> Option<std::sync::Arc<crate::page_turn::PageTurns>> {
+        self.inner.page_turns()
+    }
+
     fn last_events(&self) -> Vec<GameEvent> {
         self.inner.last_events()
+    }
+
+    fn lent(&self, hero: u16) -> Option<window::Lent> {
+        self.inner.lent(hero)
     }
 
     fn opening(&mut self, battle: u32) -> Option<GameSeat> {
@@ -491,6 +500,7 @@ impl Drawn<'_> {
             waiting: false,
             keys: self.keys,
             videos: &[],
+            build_ms: 0,
         }
     }
 }
@@ -574,7 +584,12 @@ pub(super) fn with_drawn(text: &str, name: &str, test: impl FnOnce(&Drawn<'_>, &
 
 /// Red's `Open` of its first town in `s`: the town.
 pub(super) fn open_first(drawn: &Drawn<'_>, s: &mut dyn Session) -> u16 {
-    let opened = TownOpened::Listed(0);
+    open_at(drawn, s, 0)
+}
+
+/// Red's `Open` of its town at `place` of its list in `s`: the town.
+fn open_at(drawn: &Drawn<'_>, s: &mut dyn Session, place: usize) -> u16 {
+    let opened = TownOpened::Listed(place);
     let town = opened_town(&s.view().unwrap(), opened, &drawn.sources(&[])).unwrap();
     assert_eq!(s.town(0, TownCommand::Open { town }).unwrap(), None);
     town
@@ -591,6 +606,15 @@ pub(super) fn click(town: &mut dyn Dialog, now: u64, at: (i32, i32)) {
     for down in [true, false] {
         town.input(&Input::Event(Event::Click { down, at }, None), now);
     }
+}
+
+/// The centre of the button `id` of the box over the screen (E24 M7 T9).
+fn centre_of(town: &mut Hosted<'_, '_>, id: u16) -> (i32, i32) {
+    let [left, top, right, bottom] = (town.box_buttons().into_iter())
+        .find(|&(button, _)| button == id)
+        .map(|(_, at)| at)
+        .unwrap();
+    ((left + right) / 2, (top + bottom) / 2)
 }
 
 /// The key `k` pressed and released at the host's `now`.
@@ -610,12 +634,12 @@ const AT: (u64, [i32; 2]) = (0, [233, 470]);
 #[test]
 fn a_late_town_screen_answer_renews_the_screen_but_not_during_a_switch() {
     // `ship-play`'s Ashford opened without its screen's facts (a server's answer not come): asked
-    // at each pass, the ship's line once it came; then Down's switch to Briarwood, its answer
+    // at each pass, the ship's line once it came; then Up's switch to Briarwood, its answer
     // late at the switch's facts: not asked again while the switch runs, its line after it.
     with_town(SHIP_PLAY, "late-ship", |drawn, viewed| {
-        let ashford = open_first(drawn, viewed);
-        let (chain, kit, halls) = drawn.opened(viewed, &[]);
-        let briarwood = chain.item.list[1].town;
+        let ashford = open_at(drawn, viewed, 1);
+        let (chain, kit, halls) = drawn.opened_at(viewed, 1, &[]);
+        let briarwood = chain.item.list[0].town;
         let plan = Plan::default();
         plan.screens.set(2);
         let mut late = Late {
@@ -634,9 +658,9 @@ fn a_late_town_screen_answer_renews_the_screen_but_not_during_a_switch() {
         let lines = town.report();
         assert!(told(&lines, &ship), "{lines:?}");
         assert_eq!(plan.asked.get(), 3);
-        // Down: the switch's facts asked once, late.
+        // Up: the switch's facts asked once, late.
         plan.screens.set(1);
-        key(&mut town, 600, Key::Down);
+        key(&mut town, 600, Key::Up);
         assert!(town.screen().switching());
         let lines = town.report();
         assert!(told(&lines, "Switch {"), "{lines:?}");
@@ -653,6 +677,61 @@ fn a_late_town_screen_answer_renews_the_screen_but_not_during_a_switch() {
         let lines = town.report();
         let screen = format!("town {briarwood}'s screen: ship false");
         assert!(told(&lines, &screen), "{lines:?}");
+    });
+}
+
+#[test]
+fn hoard_s_town_list_is_the_original_s() {
+    // E24 M7 T9 (MCL-Q38 (a), design-m7 §7.92; captured, `start-hoard`'s `town_list = [9, 3]`):
+    // Red's Fortress, the map's town 9, before its Castle, 3, by their tiles. Skipped without the
+    // installation's map (ADR-0009).
+    let map = files::default_install().join("Maps/Hoard.h3m");
+    if !map.exists() {
+        return;
+    }
+    let rules = h3_battle_client::maps::rules().unwrap();
+    let game = begin(&map, None, (0, hot_seat::UNLIMITED), &rules).unwrap();
+    let mut hot = HotSeat::start(&game, &rules).unwrap();
+    let mut kept = Kept::default();
+    let red = red_view(&mut hot, (&map, &rules), &mut kept);
+    assert_eq!(red.towns().unwrap(), [9, 3]);
+}
+
+#[test]
+fn what_comes_during_a_switch_is_taken_at_its_end() {
+    // E24 M7 T9 (the game's input queue): Down again during Down's switch waits for its end, then
+    // switches on; Up beside it follows; a press on Exit held then, its release over it the close.
+    with_town(SHIP_PLAY, "queued", |drawn, viewed| {
+        open_first(drawn, viewed);
+        let (chain, kit, halls) = drawn.opened(viewed, &[]);
+        let towns = chain.item.listed;
+        assert!(towns > 1);
+        let given = (viewed, drawn.fixed(&halls));
+        let mut town = Hosted::open(&chain, kit, given, AT, (true, Bugs::Original), &[]).unwrap();
+        town.tick(400);
+        key(&mut town, 600, Key::Down);
+        assert!(town.screen().switching());
+        key(&mut town, 700, Key::Up);
+        let exit = (768, 559);
+        town.input(&point(exit), 710);
+        for (now, down) in [(710, true), (720, false)] {
+            town.input(&Input::Event(Event::Click { down, at: exit }, None), now);
+        }
+        town.tick(840);
+        assert_eq!(town.screen().list().1, Some(1), "the first switch");
+        assert_eq!(town.screen().taken(), 1);
+        // Its end: Up's switch begins, Exit's click still waits.
+        town.tick(860);
+        assert!(town.screen().switching() && town.screen().closed.is_none());
+        town.tick(1_100);
+        assert_eq!(
+            (town.screen().taken(), town.screen().list().1),
+            (2, Some(0))
+        );
+        town.tick(1_140);
+        assert!(town.screen().closed.is_some());
+        let lines = town.report();
+        assert_eq!(lines.iter().filter(|l| l.contains("Switch {")).count(), 2);
     });
 }
 
@@ -674,7 +753,7 @@ fn the_halls_click_waits_for_its_offer_and_a_refused_build_keeps_its_dialog() {
         town.tick(400);
         town.report();
         let hall = (89, 266);
-        plan.offers.set(1);
+        plan.offers.set(2);
         click(&mut town, 500, hall);
         assert!(town.screen().hall_open().is_none());
         town.input(&Input::Event(Event::Key(Key::Space), None), 550);
@@ -682,8 +761,8 @@ fn the_halls_click_waits_for_its_offer_and_a_refused_build_keeps_its_dialog() {
         let lines = town.report();
         assert!(told(&lines, "the hall's click dropped"), "{lines:?}");
         assert!(town.screen().hall_open().is_none());
-        // Again, its offer late twice: held at the next pass, opened at the one after.
-        plan.offers.set(2);
+        // Again, its offer late at the press, the release and a pass: opened at the one after.
+        plan.offers.set(3);
         click(&mut town, 700, hall);
         town.tick(800);
         assert!(town.screen().hall_open().is_none());
@@ -774,11 +853,7 @@ fn the_books_question_acts_on_a_release_over_its_button_alone() {
         click(&mut town, 450, (752, 172));
         town.tick(500);
         assert!(town.screen().popup.is_some());
-        let yes = (200..600)
-            .step_by(8)
-            .flat_map(|x| (150..500).step_by(8).map(move |y| (x, y)))
-            .find(|&(x, y)| town.question_at([x, y]) == Some(message::YES))
-            .unwrap();
+        let yes = centre_of(&mut town, message::YES);
         let away = (100, 100);
         let button = |town: &mut Hosted<'_, '_>, now: u64, down: bool, at: (i32, i32)| {
             town.input(&point(at), now);
@@ -789,7 +864,6 @@ fn the_books_question_acts_on_a_release_over_its_button_alone() {
         button(&mut town, 700, false, away);
         town.tick(800);
         let lines = town.report();
-        assert!(told(&lines, "released away"), "{lines:?}");
         assert!(!told(&lines, "BuySpellBook"), "{lines:?}");
         assert!(town.screen().popup.as_ref().is_some_and(|p| !p.ok));
         assert!(town.screen().window_open().is_none());
@@ -835,11 +909,80 @@ fn the_town_screens_own_right_presses_hold_their_boxes() {
             assert!(!town.hides_cursor(), "{at:?}");
             now += 200;
         }
+        // The left button's press ends one too and does nothing else (E24 M6 T9, design-m6 §6.59),
+        // nor the right button's release after it.
+        town.input(&point((99, 432)), now);
+        town.input(&Input::Event(Event::Key(Key::RightButton), None), now);
+        assert!(town.hides_cursor());
+        let at = (99, 432);
+        town.input(
+            &Input::Event(Event::Click { down: true, at }, None),
+            now + 20,
+        );
+        assert_eq!(town.screen().popup, None);
+        town.input(
+            &Input::Event(Event::Click { down: false, at }, None),
+            now + 40,
+        );
+        town.input(
+            &Input::Event(Event::KeyUp(Key::RightButton), None),
+            now + 60,
+        );
+        assert!(town.screen().popup.is_none() && town.screen().hall_open().is_none());
+        now += 200;
         town.input(&point((760, 555)), now);
         town.input(&Input::Event(Event::Key(Key::RightButton), None), now);
         assert_eq!(town.screen().popup, None);
         let lines = town.report();
         assert!(!told(&lines, "not modelled"), "{lines:?}");
+    });
+}
+
+#[test]
+fn the_town_s_split_dialog_takes_typed_digits() {
+    // E24 M7 T9 (design-m7 §7.103: `split_dialog` 0x449E90, the same dialog as M6's):
+    // `build-visit-play`'s Fenhollow, its visitor's first stack split onto its fourth slot: the
+    // amount typed into the target's edit, a digit taken back, a letter nothing; OK by Enter sends
+    // it. Nothing typed before the dialog shows or after it.
+    with_town(BUILD_VISIT_PLAY, "split-typed", |drawn, viewed| {
+        open_first(drawn, viewed);
+        let (chain, kit, halls) = drawn.opened(viewed, &[]);
+        let given = (viewed, drawn.fixed(&halls));
+        let mut town = Hosted::open(&chain, kit, given, AT, (true, Bugs::Original), &[]).unwrap();
+        town.tick(400);
+        let (slot, split, empty) = ((334, 515), (768, 397), (520, 515));
+        click(&mut town, 500, slot);
+        assert!(!town.types());
+        town.input(&Input::Typed('2'), 550);
+        click(&mut town, 600, split);
+        click(&mut town, 700, empty);
+        assert!(town.over_shown() && town.types());
+        // The dialog's two edits, (177, 20) + (20, 218) to (177 + 101, 218 + 37), alone: the town
+        // steps under it.
+        let edits = |town: &mut Hosted<'_, '_>| {
+            let mut frame =
+                h3_render::screen::Screen::new(800, 600, h3_map_view::compose::FORMAT).unwrap();
+            town.draw(&mut frame).unwrap();
+            let row = |y: usize| frame.pixels()[y * 800 + 197..y * 800 + 455].to_vec();
+            (238..275).flat_map(row).collect::<Vec<_>>()
+        };
+        let before = edits(&mut town);
+        town.input(&Input::Typed('x'), 750);
+        assert!(edits(&mut town) == before);
+        town.input(&Input::Typed('1'), 800);
+        let one = edits(&mut town);
+        assert!(one != before);
+        town.input(&Input::Typed('0'), 850);
+        assert!(edits(&mut town) != one);
+        key(&mut town, 900, Key::BackSpace);
+        assert!(edits(&mut town) == one);
+        key(&mut town, 1_000, Key::Return);
+        assert!(!town.over_shown() && !town.types());
+        let lines = town.report();
+        assert!(
+            told(&lines, "Split {") && told(&lines, "count: 1 }"),
+            "{lines:?}"
+        );
     });
 }
 
@@ -950,10 +1093,27 @@ fn a_press_on_the_halls_resource_bar_shows_its_box() {
         assert_ne!(frame, hall);
         left(&mut town, 650, false);
         assert!(town.screen().popup.as_ref().is_some_and(|p| !p.ok));
-        left(&mut town, 700, true);
-        assert!(town.screen().popup.as_ref().is_some_and(|p| p.ok));
-        assert_eq!(town.sounds().len(), 1);
-        left(&mut town, 750, false);
+        // A press beside its OK nothing (E24 M7 T9), its OK by the mouse down, up as the mouse
+        // leaves it, down as it comes back, the box gone at a release over it.
+        left(&mut town, 660, true);
+        left(&mut town, 670, false);
+        assert!(town.screen().popup.is_some() && town.sounds().is_empty());
+        let ok = centre_of(&mut town, message::OK);
+        for (now, input, down) in [
+            (700, Some(true), true),
+            (710, None, false),
+            (720, None, true),
+            (750, Some(false), false),
+        ] {
+            let at = if now == 710 { (10, 10) } else { ok };
+            town.input(&point(at), now);
+            if let Some(down) = input {
+                town.input(&Input::Event(Event::Click { down, at }, None), now);
+            }
+            let shown = town.screen().popup.as_ref().is_some_and(|p| p.ok);
+            assert_eq!(shown, down, "{now}");
+        }
+        assert_eq!(town.sounds().len(), 2);
         assert!(town.screen().popup.is_none() && town.screen().hall_open().is_some());
         town.input(&point((480, 587)), 800);
         town.input(&Input::Event(Event::Key(Key::RightButton), None), 800);
@@ -1174,7 +1334,7 @@ fn a_button_s_press_reaches_play_s_cues_once_at_the_press() {
         let effects = |town: &mut Hosted<'_, '_>| {
             crate::dialogs::cues(town)
                 .into_iter()
-                .filter(|c| matches!(c, Cue::Effect(_)))
+                .filter(|c| matches!(c, Cue::Effect { .. }))
                 .collect::<Vec<_>>()
         };
         assert!(effects(&mut town).is_empty());
@@ -1184,7 +1344,7 @@ fn a_button_s_press_reaches_play_s_cues_once_at_the_press() {
         };
         let exit = (768, 559);
         button(&mut town, 450, true, exit);
-        assert_eq!(effects(&mut town), [Cue::Effect("button.wav".into())]);
+        assert_eq!(effects(&mut town), [Cue::effect("button.wav")]);
         assert!(effects(&mut town).is_empty());
         button(&mut town, 500, false, exit);
         assert!(effects(&mut town).is_empty());

@@ -201,24 +201,27 @@ commands:
   tavern <situation.toml> --offers [--install <dir>] [--map <dir>] [--packs <dir>]
           prints the engine's offers and rumour of the situation's map begun (E24 M7 T6e2), no
           step and no dialog: a town sequence's `tavern` writes them into the original's game.
-  hero <situation.toml> --out <png> [--hero <k>] [--input <input>]... [--shown <group>,<frame>]
-       [--pointer <x>,<y>] [--install <dir>] [--map <dir>] [--packs <dir>]
+  hero <situation.toml> --out <png> [--hero <k>] [--step <up|down|left|right>]
+       [--input <input>]... [--shown <group>,<frame>] [--pointer <x>,<y>] [--install <dir>]
+       [--map <dir>] [--packs <dir>]
           draws the map's hero screen (E24 M6 T3b1) of Red's hero <k> (default 0) of the
           situation's map begun with the repository's packs, as it opens: alone on a black
           screen, the original's profile, its box and the facts it shows printed; after the
           inputs in their order: hover:<x>,<y>, click:<x>,<y>, sclick:<x>,<y> (Shift held),
-          rpress:<x>,<y> (the right button held: last alone), rclick:<x>,<y>, key:<enter|escape|
-          l|t|b|d|q> (since E24 M6 T5c1 a click on the worn Spell Book opens the spell book over
-          the screen, its keys key:<a|c|left|right|up|down> too), the boxes and windows over it
-          printed after its own.
-  book <situation.toml> --out <png> [--hero <k>] [--input <input>]... [--install <dir>]
+          rpress:<x>,<y> (the right button held: last alone), rclick:<x>,<y>, press:<x>,<y> and
+          release:<x>,<y> (the left button's apart), key:<enter|escape|l|t|b|d|q> (since E24 M6
+          T5c1 a click on the worn Spell Book opens the spell book over the screen, its keys
+          key:<a|c|left|right|up|down> too), the boxes and windows over it printed after its own;
+          after a step onto the object beside it with --step (E24 M6 T9).
+  book <situation.toml> --out <png> [--hero <k>] [--input <input>]... [--animated] [--install <dir>]
        [--map <dir>] [--packs <dir>]
           draws the map's spell book (E24 M6 T5c1) of Red's hero <k> (default 0) of the
           situation's map begun with the repository's packs, opened by the cast button (the
           adventure bookmark; the hero's spells, masteries, costs and damages the engine's),
           after the inputs in their order (the hero screen's: hover:, click:, rpress: last alone,
           rclick: at <x>,<y> on the screen; key:<enter|escape|a|c|left|right|up|down>; with the
-          book closed key:c opens it again), the box a press shows over it: alone on a black
+          book closed key:c opens it again), the box a press shows over it; with --animated a turn
+          plays its clip, the clock stepped by wait:<ms> alone (E24 M6 T9): alone on a black
           screen, the original's profile; each opening, close or cast, the book's bookmark, tab,
           page, places, spell points, status line and boxes printed.
   meeting <situation.toml> --step <up|down|left|right> --out <png> [--hero <k>]
@@ -296,7 +299,8 @@ commands:
           turns vsync on or off, F9 the cursor's kind, F11 fullscreen, Esc quits (the battle
           window's own keys too); the
           panels' hotkeys are the original's letters (E24 M3 T6b1), Space chooses the selected
-          hero again and visits what it stands on (T6b3), Enter and Escape a message box's OK and
+          hero again and visits what it stands on (T6b3), V opens the plain view of the world in
+          play (E24 M6 T9), Enter and Escape a message box's OK and
           Cancel (E24 M4 T1a), 1 and 2 a level-up's offers (T2c). A user's file (--keys, else
           keys.toml in the working directory, else in the player's folder, when there is one:
           clients/README.md; its [map] table, the battle window's
@@ -304,8 +308,8 @@ commands:
           [\"P\"]`, `quit = [\"Escape\", \"Ctrl+F12\"]` (the commands: scroll-north ...
           scroll-north-west, hero-north ... hero-north-west, kingdom-overview, underground,
           quest-log, sleep, wake, move-hero, cast-spell, adventure-options, system-options,
-          next-hero, end-turn, visit, box-ok, box-cancel, offer-left, offer-right, music,
-          effects, pause, frame, restart, vsync, cursor,
+          next-hero, end-turn, visit, view-world, box-ok, box-cancel, offer-left, offer-right,
+          music, effects, pause, frame, restart, vsync, cursor,
           fullscreen, quit, faster, slower, next-command; [] unbinds one). Without the window's
           focus the effects are held and the music fades out, both coming back with it (T6b3).
           --record (E24 M4 T4c) plays a whole game's record as `record` does, in the window:
@@ -325,7 +329,7 @@ commands:
   play <map.h3m> [--seed <n>] [--humans <c>,...] [--duration <record>] [--keys <file>]
        [--scale <n>] [--mute] [--bugs fixed|original] [--install <dir>] [--map <dir>]
        [--check <s> | --measure <s> | --turns <n> | --script <file>] [--by-hand]
-       [--records <dir>] [--replay <file>] [--cues <file>]
+       [--records <dir>] [--replay <file>] [--cues <file>] [--frames <dir>]
           begins a game on a map file as the game shell's Begin makes it (E24 M5 T2b): the map
           imported, its humans the import's or only the colours --humans names (0 red to 7), the
           setup validated by the engine, the game's seed --seed (default 0), the turn's duration
@@ -337,7 +341,8 @@ commands:
           the unattended run's end; Quit: the window closed). --check and --measure as
           `window`'s; with --by-hand (E24 M5 T7b) their battles take the window's mouse and keys
           as an attended run's (a game played by hand under --check), not the unattended
-          presses. Headless instead: --turns, that many End Turns of the humans in turn (E24 M5
+          presses, and with --frames (E24 M6 T9) the map's frames written there as they show
+          (`t<ms>.xrgb`: `h3play.py against`). Headless instead: --turns, that many End Turns of the humans in turn (E24 M5
           T3a); --script, a script's lines played in turn (E24 M5 T7a): a human's command a line,
           `<player> <command>` as `h3 adventure run --script` reads it, `<player> to <hero>
           <x,y,z>` (a walk as a click on the tile gives it) or `<player> auto` (its battle by

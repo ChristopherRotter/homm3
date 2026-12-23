@@ -28,11 +28,13 @@ use alloc::vec::Vec;
 use core::iter;
 
 use crate::clock::{ChatLine, Said};
-use crate::finds::HeroShown;
+use crate::finds::{Gain, HeroShown};
+use h3_map::model::Pos;
 use h3_ui::message::MessageBox;
 use h3_ui::town_gate::Open as TownGate;
 
-use crate::live::{Buttons, Cast, Stack};
+use crate::live::{Buttons, Cast, Stack, TownListed};
+use crate::popup::{Popup, PopupAsked};
 use crate::reach::{
     AnswerAsked, BattleAsked, BookAsked, Closing, Fought, HeroAsked, HiddenAsked, LevelAsked,
     Reach, RevisitAsked, Stand, TargetAsked, ThievesAsked, TownAsked, WalkAsked,
@@ -40,7 +42,7 @@ use crate::reach::{
 use crate::sound::Cue;
 use crate::timeline::{
     Action, Answer, Cursor, Defend, Draw, Found, Grafts, Grown, Hero, HiddenAsk, HostBox,
-    HostClose, LevelBox, Loop, Move, NextTurn, Rules, Sighted, Start, Typed, Unplayable,
+    HostClose, LevelBox, Loop, Move, NextTurn, Options, Rules, Sighted, Start, Typed, Unplayable,
 };
 
 /// What the screen shows from a millisecond on.
@@ -377,6 +379,14 @@ impl Replay {
         self.again_from(t.max(1));
     }
 
+    /// What a window over the map changed in the map's status window at `t` while it stays open
+    /// (E24 M6 T9, [`Loop::enlist`]): known to the loop from 0 on, it runs again from the latest
+    /// change kept before `t`.
+    pub fn enlist(&mut self, t: u32, gain: Gain) {
+        self.each(|l| l.enlist(t, gain));
+        self.again_from(t.max(1));
+    }
+
     /// The lines typed in the view as far as the loop ran (E24 M8 T5b2c4b, [`Loop::typed`]).
     #[must_use]
     pub fn typed(&self) -> &[(u32, Typed)] {
@@ -497,6 +507,15 @@ impl Replay {
         }
     }
 
+    /// The system options from the millisecond `at` on (E24 M8 T10, [`Loop::set_options`]: a hosted
+    /// dialog's close), known to the loop from 0 on; it runs again from the latest change kept
+    /// before `at`.
+    pub fn set_options(&mut self, at: u32, options: Options) {
+        let at = at.max(1);
+        self.each(|l| l.set_options(at, options));
+        self.again_from(at);
+    }
+
     /// The town screen asked of the host as far as the loop ran (E24 M7 T3a,
     /// [`Loop::town_asked`]).
     #[must_use]
@@ -558,6 +577,44 @@ impl Replay {
         gate: Option<&Arc<TownGate>>,
     ) {
         self.each(|l| l.add_cast(cast.clone(), laid.cloned(), gate.cloned()));
+    }
+
+    /// The plain view of the world asked of the host as far as the loop ran (E24 M6 T9,
+    /// [`Loop::world_asked`]).
+    #[must_use]
+    pub const fn world_asked(&self) -> Option<u32> {
+        self.l.world_asked()
+    }
+
+    /// The plain view of the world asked at `t` closed by the host (E24 M6 T9,
+    /// [`Loop::close_world`]), the loop run again from the latest change kept before the close as
+    /// after a dialog's.
+    pub fn close_world(&mut self, t: u32, closing: Option<Closing>) {
+        let at = closing.as_ref().map(|c| c.at);
+        self.each(|l| l.close_world(t, closing.clone()));
+        if let Some(at) = at {
+            self.again_from(at.max(1));
+        }
+    }
+
+    /// The window's focus lost or regained at `t` (E24 M6 T9, [`Loop::focus`]), the loop run again
+    /// from it.
+    pub fn focus(&mut self, t: u32, on: bool) {
+        self.each(|l| l.focus(t, on));
+        self.again_from(t.max(1));
+    }
+
+    /// The popup asked of the host as far as the loop ran (E24 M6 T9, [`Loop::popup_asked`]).
+    #[must_use]
+    pub const fn popup_asked(&self) -> Option<PopupAsked> {
+        self.l.popup_asked()
+    }
+
+    /// The popup asked given by the host (E24 M6 T9, [`Loop::give_popup`]), the loop run again from
+    /// the millisecond it shows from.
+    pub fn give_popup(&mut self, popup: &Popup) {
+        self.each(|l| l.give_popup(popup.clone()));
+        self.again_from(popup.at.max(1));
     }
 
     /// Whether the dialog over the map takes Enter and Escape as far as the loop ran (E24 M6 T6b,
@@ -638,6 +695,47 @@ impl Replay {
     pub fn add_reach(&mut self, t: u32, stand: Stand, reach: &Arc<Reach>) {
         self.each(|l| l.add_reach(stand, reach));
         self.again_from(t.max(1));
+    }
+
+    /// The last battle against the waiting viewer that began, as far as the loop ran (E24 M8 T10,
+    /// [`Loop::called`]).
+    #[must_use]
+    pub const fn called(&self) -> Option<(u32, u32)> {
+        self.l.called()
+    }
+
+    /// The last turn begun in a server's view, as far as the loop ran (E24 M8,
+    /// [`Loop::turned`]).
+    #[must_use]
+    pub const fn turned(&self) -> Option<(u32, bool)> {
+        self.l.turned()
+    }
+
+    /// The ally's town asked of the host as far as the loop ran (E24 M8 T10,
+    /// [`Loop::ally_asked`]).
+    #[must_use]
+    pub const fn ally_asked(&self) -> Option<(u32, Pos)> {
+        self.l.ally_asked()
+    }
+
+    /// The find `found` of a decision open that no walk of the view asks, opened at `t` for the map's
+    /// hero `hero` (E24 M8 T10, [`Loop::open_find`]), the loop run again from before it.
+    pub fn open_find(&mut self, t: u32, found: &Found, hero: usize) {
+        self.each(|l| l.open_find(t, found, hero));
+        self.again_from(t.max(1));
+    }
+
+    /// Whether an ally's town is the selected one ([`Loop::ally_selected`]).
+    #[must_use]
+    pub const fn ally_selected(&self) -> bool {
+        self.l.ally_selected()
+    }
+
+    /// The ally's town `asked` as the host's view has it (E24 M8 T10, [`Loop::add_ally`]), the loop
+    /// run again from before its click.
+    pub fn add_ally(&mut self, asked: (u32, Pos), town: Option<&TownListed>) {
+        self.each(|l| l.add_ally(asked, town.cloned()));
+        self.again_from(asked.0.max(1));
     }
 
     /// The question's answer asked of the host as far as the loop ran (E24 M5 T4b,

@@ -41,6 +41,16 @@ fn rules(kind: SpellAiKind, machine: bool) -> GameRuleset {
 /// [`rules`] in the profile `profile` (`t:fixed`: without the original computer's slips,
 /// AI-QUIRK-1).
 fn rules_in(profile: &str, kind: SpellAiKind, machine: bool) -> GameRuleset {
+    rules_with(profile, kind, machine, |_| {})
+}
+
+/// [`rules_in`] with `edit` made to the pack last.
+fn rules_with(
+    profile: &str,
+    kind: SpellAiKind,
+    machine: bool,
+    edit: impl FnOnce(&mut ContentPack),
+) -> GameRuleset {
     let mut pack: ContentPack = core_pack(false);
     for (creature, ai) in pack.creatures.iter_mut().zip([10, 40, 50]) {
         creature.info.ai_value = ai;
@@ -66,6 +76,7 @@ fn rules_in(profile: &str, kind: SpellAiKind, machine: bool) -> GameRuleset {
         });
     }
     crate::computer::tests::with_slips(&mut pack);
+    edit(&mut pack);
     let core = Arc::new(Ruleset::compile(&[pack], profile).unwrap());
     let mut adventure = adventure_pack(vec![88, 25], 2);
     adventure.params.as_mut().unwrap().market = Some(MarketParamsDef {
@@ -473,4 +484,108 @@ fn a_level_ups_choice_reads_the_hero_with_its_primary_skill_raised() {
         Choice::First
     );
     assert_eq!(choice(PrimarySkill::Attack, Offers::None), Choice::First);
+}
+
+/// The skill the default answer takes at the level-up red's hero of Spell Power `power` (its book,
+/// the gust, 10 gogs, no skill) gets for a won battle when only `offered` may be offered, and the
+/// one the setup's inputs take (HER-LVL-006's flag-clear path), under `profile`.
+fn defaulted(profile: &str, power: u8, offered: [SkillId; 2]) -> [SkillId; 2] {
+    use h3_contracts::{Army, BattleOutcome, BattleResult, BattleSide, StackOrigin, StackRecord};
+    use h3_heroes::{ArmyWorth, Choice, Offers, original_choice};
+    let rules = rules_with(profile, SpellAiKind::Damage, false, |pack| {
+        for i in [7, 13, 15] {
+            let skill = key(&alloc::format!("t:s{i}"));
+            pack.hero_classes[0].skill_weights.push((skill, 1));
+        }
+    });
+    let mut setup = setup();
+    setup.banned_skills = (0..18)
+        .map(SkillId::from_raw)
+        .filter(|skill| !offered.contains(skill))
+        .collect();
+    let gogs = vec![ArmyStack {
+        slot: 0,
+        creature: CreatureTypeId::from_raw(1),
+        count: 10,
+    }];
+    let book = ArtifactInstance::from(rules.core().artifact_by_key("t:book").unwrap());
+    let details = &mut setup.heroes[0].details;
+    details.experience = Some(950);
+    details.primary = Some([1, 1, power, 2]);
+    details.skills = Some(vec![]);
+    details.spells = Some(vec![gust(&rules)]);
+    details.artifacts = Some(crate::HeroArtifactsSetup {
+        worn: h3_heroes::wearing(rules.core(), &[book]),
+        backpack: vec![],
+    });
+    // Blue's second hero keeps it in the game.
+    let mut other = setup.heroes[1].clone();
+    other.pos = h3_adventure::Pos::new(0, 3, 0);
+    setup.heroes.push(other);
+    let mut state = GameState::new(&rules, &setup, 3).unwrap();
+    let hero = |at: usize| Some(h3_contracts::HeroId::new(u16::try_from(at).unwrap()));
+    let sides = (
+        [Some(RED), Some(PlayerId::new(1))],
+        [hero(0), hero(1)],
+        h3_adventure::Pos::new(0, 0, 0),
+    );
+    let outcome = BattleOutcome {
+        result: BattleResult::Victory(BattleSide::Attacker),
+        survivors: [Army { stacks: gogs }, Army { stacks: vec![] }],
+        war_machines: [vec![], vec![]],
+        stacks: [
+            vec![],
+            vec![StackRecord {
+                origin: StackOrigin::Army(0),
+                creature: CreatureTypeId::from_raw(1),
+                start: 2,
+                end: 0,
+            }],
+        ],
+        surrender_cost: None,
+        heroes: [None, None],
+        rounds: 1,
+    };
+    state.end_battle(&rules, sides, None, &outcome, &mut Vec::new());
+    let (view, level_up) = state.open_level_up(RED).unwrap();
+    let Offers::Two(first, second) = level_up.offers else {
+        panic!("{level_up:?} has no two offers");
+    };
+    let taken = |choice| match choice {
+        Choice::First => first,
+        Choice::Second => second,
+    };
+    let default = match crate::default_answer(&state, &rules, RED) {
+        Some(crate::Answer::LevelUp(crate::SkillOffer::First)) => first,
+        Some(crate::Answer::LevelUp(crate::SkillOffer::Second)) => second,
+        other => panic!("{other:?}"),
+    };
+    let details = state.hero(view.hero).unwrap();
+    let shares = state.adventure().map().terrain_shares();
+    let setups = original_choice(details, rules.core(), &level_up, ArmyWorth::SETUP, shares);
+    [default, taken(setups)]
+}
+
+// covers: HER-LVL-006, GAM-DEC-002, CPU-SKL-004
+/// The default answer to a level-up is the original's when the dialog's time runs out: the
+/// computer's choice on a hero and an owner no computer's turn valued (E31 T7f5).
+#[test]
+fn the_default_answer_to_a_level_up_values_the_hero_as_the_computer_does() {
+    let [archery, logistics, wisdom, estates] = [1, 2, 7, 13].map(SkillId::from_raw);
+    // Estates (725 at the setup) is worth nothing without a gold weight, Wisdom (25 a Spell Power)
+    // nothing without a value of one: Logistics (1 400 / 10) and Archery (16 x 500 / 100) win.
+    for profile in ["t:faithful", "t:fixed"] {
+        assert_eq!(
+            defaulted(profile, 3, [estates, logistics]),
+            [logistics, estates]
+        );
+        assert_eq!(defaulted(profile, 9, [wisdom, archery]), [archery, wisdom]);
+    }
+    // A new school by its spells (25 without Wisdom at the setup): Air at Expert (the slip, over
+    // 200) beats Logistics' 140, at Basic (about 100) it does not.
+    assert_eq!(
+        defaulted("t:faithful", 3, [AIR, logistics]),
+        [AIR, logistics]
+    );
+    assert_eq!(defaulted("t:fixed", 3, [AIR, logistics]), [logistics; 2]);
 }

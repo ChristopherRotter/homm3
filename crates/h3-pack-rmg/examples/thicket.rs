@@ -219,7 +219,7 @@ fn made(
     set: &str,
 ) -> Result<String, String> {
     let mut settings = case.settings();
-    let mut o = preset.objectives(settings.size, settings.two_levels);
+    let mut o = preset.objectives(core.quirks(), settings.size, settings.two_levels);
     let own = o.fairness;
     if set != "original" {
         change(&mut o, set, 2 * case.size + case.levels)?;

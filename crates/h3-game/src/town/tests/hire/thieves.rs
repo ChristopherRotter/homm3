@@ -1,14 +1,14 @@
 //! Tests of the Thieves' Guild (E09 T39b1, design note `E09-design.md` §73; TWN-TAV-007 to -009,
 //! TD-23, `TWN-QUIRK-13`): the query in its viewer's turn by its towns' Taverns (or at a map
-//! Tavern), the rows each level shows as places, each row's value, the best hero, its skills and
-//! the best creature. On the hire tests' game: red's hero 0 on (0, 0) with 9 imps, blue's hero 1 on
+//! Tavern), the rows each level shows as places, each row's value, the best hero, its skills, the
+//! players' kinds (E31 T7f4) and the best creature. On the hire tests' game: red's hero 0 on (0, 0) with 9 imps, blue's hero 1 on
 //! (2, 2), red's T0 on (1, 1) and blue's T1 on (3, 0), each with a Tavern; the guild's first
 //! resource row the core's one resource (gold), the imp worth 50 and the gog 100. Since E09 T80a
 //! the obelisks' row (TWN-OBL-001) with an Obelisk on (1, 2).
 
 use h3_adventure::{
-    AdventureCommand, Holds, ObjectKindDef, ObjectSetup, ObjectTypeDef, Pos, Scenery, TileMask,
-    Visit,
+    AdventureCommand, HUMAN_KIND, Holds, ObjectKindDef, ObjectSetup, ObjectTypeDef, Pos, Scenery,
+    TileMask, Visit,
 };
 use h3_content::ArtifactTypeId;
 use h3_contracts::HeroId;
@@ -18,8 +18,8 @@ use super::super::town_object;
 use super::*;
 use crate::town::thieves::{places, thieves_guild_at, value};
 use crate::{
-    DEN_LEVEL, GUILD_LEVELS, GuildRanking, GuildRow, HeroArmy, HeroArtifactsSetup,
-    HeroDetailsSetup, HeroLook, thieves_guild,
+    ComputerKind, DEN_LEVEL, GUILD_LEVELS, GuildRanking, GuildRow, HeroArmy, HeroArtifactsSetup,
+    HeroDetailsSetup, HeroLook, PlayerKind, thieves_guild,
 };
 
 /// The core's edit: the profile `t:guild` with `TWN-QUIRK-13`'s flag on, the imp's and the gog's
@@ -178,6 +178,7 @@ fn each_level_shows_its_rows_and_parts() {
         let red = guild.players[0];
         assert_eq!(red.hero.is_some(), level >= 1, "{level}");
         assert_eq!(red.hero.and_then(|h| h.skills).is_some(), level >= 2);
+        assert_eq!(red.kind.is_some(), level >= 3);
         assert_eq!(red.creature.is_some(), level >= 4);
     }
     // A Den of Thieves shows everything; past five the same.
@@ -370,6 +371,49 @@ fn the_best_hero_is_named_by_its_id_only_with_a_look_of_its_own() {
     let game = self::game(&rules, &towns_setup(&rules), 5000);
     let red = thieves_guild_at(&game, &rules, 1).players[0].hero.unwrap();
     assert_eq!(red.hero, None);
+}
+
+// covers: TWN-TAV-009, GAM-SET-005
+#[test]
+fn each_players_kind_is_shown_from_level_3() {
+    // E31 T7f4: red a human; blue a computer whose kind the build drew, without a hero on the
+    // map: its kind shows all the same (0x5DE1C1 passes the hero's part alone).
+    let rules = guild_rules("t:faithful");
+    let mut setup = towns_setup(&rules);
+    setup.players[1].human = false;
+    setup.heroes.truncate(1);
+    let mut drawn = [false; 3];
+    for seed in 0..24 {
+        let mut game = GameState::new(&rules, &setup, seed).unwrap();
+        let blue = usize::from(game.adventure().kind(BLUE).unwrap());
+        drawn[blue] = true;
+        for level in 0..=GUILD_LEVELS {
+            let view = thieves_guild_at(&game, &rules, level);
+            let kinds: Vec<_> = view.players.iter().map(|shown| shown.kind).collect();
+            let shown = [PlayerKind::Human, PlayerKind::ALL[blue]];
+            assert_eq!(kinds, shown.map(|kind| (level >= 3).then_some(kind)));
+            assert_eq!(view.players[1].hero, None);
+        }
+        // It stays when a human takes the seat over, as the original's record's.
+        game.adventure_with_heroes().0.set_human(BLUE, true);
+        let after = thieves_guild_at(&game, &rules, DEN_LEVEL).players[1].kind;
+        assert_eq!(after, Some(PlayerKind::ALL[blue]));
+    }
+    assert_eq!(drawn, [true; 3]);
+    // E31 T7f6 (`ADV-QUIRK-95`): the kind the map sets, whatever the build draws.
+    setup.players[1].start.kind = Some(ComputerKind::Explorer);
+    for seed in 0..6 {
+        let game = GameState::new(&rules, &setup, seed).unwrap();
+        let shown = thieves_guild_at(&game, &rules, 3).players[1].kind;
+        assert_eq!(shown, Some(PlayerKind::Explorer));
+    }
+    let names = [PlayerKind::Warrior, PlayerKind::Builder];
+    assert_eq!(PlayerKind::ALL[..2], names);
+    assert_eq!(
+        PlayerKind::ALL[2..],
+        [PlayerKind::Explorer, PlayerKind::Human]
+    );
+    assert_eq!(PlayerKind::ALL[usize::from(HUMAN_KIND)], PlayerKind::Human);
 }
 
 // covers: TWN-TAV-009

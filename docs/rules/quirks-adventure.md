@@ -1172,3 +1172,28 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Defaults: the original's in every profile
 - Regression test: `a_patrolling_hero_beaten_and_hired_by_another_player_keeps_its_patrol` (`crates/h3-game/src/town/tests/hire.rs`), `a_beaten_heros_prospects_lie_inside_the_patrol_it_keeps` (`crates/h3-game/src/computer/hire/tests.rs`)
 - Decided by / date: the user 2026-12-21 (E12 decision 86, ADV-Q76); built by E12 T40 (2026-12-22)
+
+### ADV-QUIRK-94 — A dismissed hero keeps its visits' morale and luck
+- Class: harmless, not reproduced (no flag; the user, 2026-12-22, MCL-Q285 (a), as recommended; E08 decision 307 before it)
+- Context / rules affected: adventure and game, HER-ADV-008, GAM-BAT-014 (a visit's bonus until the next battle's end), GAM-MAN-003 (the dismissal), the tavern's offered hero's screen
+- Original behavior: a visit's morale and luck (+0x11A, +0x11B) and its marks (+0x105) are cleared by `hero_battle_bonuses_clear` 0x4DA510 alone, which `battle_end` and `sim_battle_result` call; `hero_leave_game` 0x4D9EC0 leaves them, so a hero dismissed with one unspent shows it on the tavern's held hero screen and has it still when any player hires it again, weeks later. One that lost or fled a battle has none.
+- Intended/expected behavior: a visit's bonus ends with the hero's service, as everything else of its time on the map does.
+- Impact: small: ±1 to ±3 morale or luck in the hired hero's first battle, for a hero dismissed after such a visit and hired again.
+- Community status: not documented.
+- Flag: none (not reproduced)
+- Defaults: the engine's rule in every profile
+- Regression test: `a_battles_end_clears_the_bonuses_of_its_heroes_still_on_the_map` (`crates/h3-adventure/src/state/tests/bonuses.rs`: a hero that leaves the map leaves with them)
+- Decided by / date: the user 2026-12-22 (MCL-Q285)
+
+### ADV-QUIRK-95 — The computer players' styles set in the map editor do nothing
+- Class: fix, no flag (the user, 2026-12-23, AI-Q104: "Use the styles, that is clearly a bug")
+- Context / rules affected: game, GAM-SET-005 (a player's kind); through it ADV-MOV-014 (the computer's movement bonus) and TWN-TAV-009 (the Thieves' Guild's line)
+- Original behavior: the map editor lets a map maker set each colour's computer behaviour (Random, Warrior, Builder or Explorer; the player record's AI tactic), and the game reads it into the map's header (`map_player_read` 0x4C3EF0, +0x4), copies and saves it, but a new game draws every computer's kind (`new_game_heroes` 0x4C0214) without looking at it.
+- Intended/expected behavior: a computer that plays a colour whose style the map sets has that style; only Random is drawn.
+- Impact: small: on Expert and Impossible an Explorer's heroes get 50 movement points a day more than the others' (ADV-MOV-014), and the Thieves' Guild names another style than the map maker's; the original's computer player reads its kind nowhere else (E31 T5a). 43 of the 744 seats a computer may take, in 17 of the installation's 160 maps, set one.
+- Community status: the community's page says the editor's setting counts (GAM-SET-005's source), so the bug is not known there; VCMI 1.7.5 shows the map's in its Thieves' Guild.
+- Sources: GAM-SET-005's (the code reading of E31 T7f4, the community's page).
+- Flag: none (fixed in every profile)
+- Defaults: faithful = fixed, strict-fixed = fixed. The draw is made all the same and dropped, so a game on such a map differs from the original's rules by the kind alone.
+- Regression test: `crates/h3-game/src/tests/kinds.rs`, `adv_quirk_95_a_computer_seat_takes_the_kind_its_map_sets_and_the_stream_stays`; `crates/h3-map/src/tests/towns.rs`, `adv_quirk_95_a_colour_s_ai_tactic_is_its_computer_s_kind`
+- Decided by / date: the user 2026-12-23 (AI-Q104); built by E31 T7f6

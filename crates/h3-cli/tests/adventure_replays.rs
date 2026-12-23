@@ -1200,7 +1200,8 @@
 //! and Blue's Adela (28, 20) wearing Angel Wings, savage Gnolls beside the way of each, a treasure
 //! chest beyond Blue's. Recorded with `h3 adventure run --map
 //! fixtures/maps/e12-moves-36.h3m --seed 1 --script <commands>`; Blue's commands are those the
-//! original's computer player gives there (`moves_map.rs`' test plays them):
+//! original's computer player gives there where Adela drew a high fight factor (CPU-SIM-014;
+//! `moves_map.rs`' test plays them):
 //!
 //! - `moves-flight-s1`: Tyris stops his flight beside his Gnolls (`FlyTo`), unattacked, and flies on
 //!   past them (ADV-MOV-016, `ADV-QUIRK-72`); Adela flies past hers to the chest, three stops

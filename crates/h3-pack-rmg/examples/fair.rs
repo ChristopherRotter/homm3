@@ -122,7 +122,11 @@ fn maps(core: &Ruleset, part: &RmgRuleset, preset: &Preset, case: &Case, seed: u
     let base = case.settings();
     let players = usize::from(base.players + base.computers);
     let custom = Settings {
-        generator: Generator::Objective(preset.objectives(base.size, base.two_levels)),
+        generator: Generator::Objective(preset.objectives(
+            core.quirks(),
+            base.size,
+            base.two_levels,
+        )),
         ..base
     };
     [base, custom].map(|settings| {

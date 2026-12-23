@@ -25,6 +25,7 @@ use h3_map_view::live::{
     Status, TOWN_CLASS, Turn,
 };
 use h3_map_view::objects::{self, DrawLists};
+use h3_map_view::popup;
 use h3_map_view::scene::{self, Draw, ViewAt};
 use h3_map_view::tables::{PATH_FRAMES, Tables};
 use h3_map_view::timeline::Rules;
@@ -748,10 +749,8 @@ pub fn apply_live(
                 // Only an artifact's copy names a wrong picture (MCL-Q3); a town's is named by its
                 // buildings, and a class the game loads as another (object_class_values
                 // 0x63A6E4: the vertical garrison 219 as 33, the decorations 165-205) keeps its
-                // DEF. A random dwelling of play's told art its own template's picture whole (E24 M6
-                // T8, R1-1, *provisional*: its cells stay the told template's, whose number the
-                // art told later goes by).
-                let own = own.filter(|_| class == ARTIFACT_CLASS || random_dwelling);
+                // DEF.
+                let own = own.filter(|_| class == ARTIFACT_CLASS);
                 live.objects[index].drawn = Some(Drawn {
                     def: def.to_string(),
                     own: own.map(|t| t.def.clone()),
@@ -881,6 +880,7 @@ pub fn apply_live(
                 move_hero,
                 next_hero,
                 left: false,
+                off: false,
             }),
             _ => return Err(failed("`buttons` is not [move, next], each 0 or 1")),
         };
@@ -971,6 +971,16 @@ pub fn apply_live(
             failed(
                 "`[[cast]]` is not at, spell (0 to 69), spent (-1 none), mana and boats = [[from \
                  x, y, level, to x, y, level, type, facing], ...] (from -1, -1, -1 for one made)",
+            )
+        })?;
+    }
+    if let Some(value) = table.get("popup") {
+        // The popups its right presses on the map showed (E24 M6 T9, design-m6 §6.58).
+        live.popups = popup::Told::read_all(value).ok_or_else(|| {
+            failed(
+                "`[[popup]]` is not at, cell = [column, row] and monster = [creature, count] (under Visions answer = \
+                 [kind, price]) or hero = { window = { ... }, portrait, mana, level (1 or 2), \
+                 owner }",
             )
         })?;
     }

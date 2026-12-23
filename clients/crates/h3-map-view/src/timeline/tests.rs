@@ -187,6 +187,7 @@ fn live_kingdom(text: &str) -> (Kingdom, Option<Buttons>) {
         move_hero: flags[0] == 1,
         next_hero: flags[1] == 1,
         left: false,
+        off: false,
     };
     (kingdom, Some(buttons))
 }
@@ -259,10 +260,12 @@ fn start(situation: &str, speed: usize) -> Start {
         level_ups: Vec::new(),
         casts: Vec::new(),
         cast_boxes: Vec::new(),
+        popups: Vec::new(),
         cast_gates: Vec::new(),
         opening: Vec::new(),
         boats: Boats::default(),
         water: Arc::default(),
+        took: Arc::default(),
         moves: None,
         host: None,
         seat: None,
@@ -479,6 +482,13 @@ fn the_walks_frames_are_m2_t3bs() {
             "cast-visions",
             "cast-disguise",
             "cast-escape",
+            "cast-fly-sound",
+            "cast-visions-sound",
+            "cast-portal-sound",
+            "cast-scuttle-sound",
+            "cast-boat-sound",
+            "popup-map",
+            "popup-visions",
             "game-walk",
             "game-day",
             "game-finds",
@@ -505,7 +515,13 @@ fn the_walks_frames_are_m2_t3bs() {
             "shipyard-flag",
             "shipyard-poor",
             "shipyard-taken",
-            "shipyard-blocked"
+            "shipyard-blocked",
+            "game-scholar",
+            "game-scholar-many",
+            "cast-portal-below",
+            "cast-portal-list-none",
+            "dismiss",
+            "tavern-hire"
         ]
     );
 }
@@ -544,10 +560,12 @@ fn looped(bugs: Bugs, speed: usize) -> Loop {
         level_ups: Vec::new(),
         casts: Vec::new(),
         cast_boxes: Vec::new(),
+        popups: Vec::new(),
         cast_gates: Vec::new(),
         opening: Vec::new(),
         boats: Boats::default(),
         water: Arc::default(),
+        took: Arc::default(),
         moves: None,
         host: None,
         seat: None,
@@ -768,10 +786,12 @@ fn what_it_cannot_play_yet() {
         level_ups: Vec::new(),
         casts: Vec::new(),
         cast_boxes: Vec::new(),
+        popups: Vec::new(),
         cast_gates: Vec::new(),
         opening: Vec::new(),
         boats: Boats::default(),
         water: Arc::default(),
+        took: Arc::default(),
         moves: None,
         host: None,
         seat: None,
@@ -929,10 +949,12 @@ pub(crate) fn walking_start(speed: usize, paths: Vec<Vec<Arrow>>) -> Start {
         level_ups: Vec::new(),
         casts: Vec::new(),
         cast_boxes: Vec::new(),
+        popups: Vec::new(),
         cast_gates: Vec::new(),
         opening: Vec::new(),
         boats: Boats::default(),
         water: Arc::default(),
+        took: Arc::default(),
         moves: None,
         host: None,
         seat: None,
@@ -1614,10 +1636,12 @@ fn live(pointer: [i32; 2], hero: bool, path: Vec<Arrow>) -> Start {
         level_ups: Vec::new(),
         casts: Vec::new(),
         cast_boxes: Vec::new(),
+        popups: Vec::new(),
         cast_gates: Vec::new(),
         opening: Vec::new(),
         boats: Boats::default(),
         water: Arc::default(),
+        took: Arc::default(),
         moves: None,
         host: None,
         seat: None,
@@ -1738,6 +1762,7 @@ fn move_hero_and_next_hero_through_a_walk() {
         move_hero,
         next_hero,
         left: false,
+        off: false,
     };
     let walk = |l: &mut Loop| {
         l.run(1, &[Action::Click(tile(21, 17))]).unwrap();
@@ -2144,10 +2169,10 @@ fn the_day_s_window_plays_its_sound_when_built() {
     let effects = |l: &mut Loop| -> Vec<(u32, Cue)> {
         l.take_cues()
             .into_iter()
-            .filter(|(_, c)| matches!(c, Cue::Effect(_)))
+            .filter(|(_, c)| matches!(c, Cue::Effect { .. }))
             .collect()
     };
-    assert_eq!(effects(&mut l), [(0, Cue::Effect("newday.wav".into()))]);
+    assert_eq!(effects(&mut l), [(0, Cue::effect("newday.wav"))]);
     for t in 1..=600 {
         l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
             .unwrap();
@@ -2194,7 +2219,7 @@ fn the_day_s_window_plays_its_sound_when_built() {
     for t in 1..=200 {
         l.run(t, &[]).unwrap();
     }
-    assert_eq!(effects(&mut l), [(180, Cue::Effect("newday.wav".into()))]);
+    assert_eq!(effects(&mut l), [(180, Cue::effect("newday.wav"))]);
 }
 
 /// The middle of the tile (x, y) of a view from (0, 0).
@@ -2248,10 +2273,12 @@ fn hovering_start(live: bool) -> Start {
         level_ups: Vec::new(),
         casts: Vec::new(),
         cast_boxes: Vec::new(),
+        popups: Vec::new(),
         cast_gates: Vec::new(),
         opening: Vec::new(),
         boats: Boats::default(),
         water: Arc::default(),
+        took: Arc::default(),
         moves: None,
         host: None,
         seat: None,
@@ -2797,7 +2824,7 @@ fn a_choice_with_the_facts_and_the_sound() {
             .any(|(_, c)| matches!(c, Cue::Music(_)))
     );
     l.run(2, &[Action::Press([695, 212])]).unwrap();
-    assert_eq!(l.take_cues(), [(2, Cue::Effect("button.wav".into()))]);
+    assert_eq!(l.take_cues(), [(2, Cue::effect("button.wav"))]);
 }
 
 /// A start on `seq-underground` (E24 M3 T6b2): a map of two levels, Red's first hero selected,
@@ -3294,20 +3321,29 @@ mod flags;
 mod gates;
 mod hosted;
 mod levels;
+mod minimap;
 mod moves;
 mod notices;
+mod opened;
+mod options;
 mod played;
 mod played_targets;
+mod popups;
 mod replies;
 mod run_outs;
 mod seats;
 mod shipyards;
+mod sounding;
 mod targets;
 mod timeouts;
 mod told;
+mod towns;
+mod turned;
 mod turns;
 mod visits;
 mod waiting;
+mod walk_music;
+mod worlds;
 
 #[test]
 fn what_play_is_told_later_is_grafted_on_the_start_and_each_loop() {
@@ -3326,6 +3362,7 @@ fn what_play_is_told_later_is_grafted_on_the_start_and_each_loop() {
         hover: Some(Arc::clone(&grown_hover)),
         tiles: Some(Arc::clone(&grown_tiles)),
         water: Arc::new(vec![true; 36 * 36]),
+        took: Arc::default(),
     };
     let mut replay = crate::replay::Replay::new(rules(Bugs::Original), &start, actions).unwrap();
     replay.at(300).unwrap();
@@ -3344,6 +3381,7 @@ fn what_play_is_told_later_is_grafted_on_the_start_and_each_loop() {
         hover: None,
         tiles: None,
         water: Arc::new(Vec::new()),
+        took: Arc::default(),
     };
     replay.tell(&nothing);
     start.tell(&nothing);
