@@ -2872,8 +2872,9 @@ at his own turn he was told, and did not object.
 - **Looked over for what M6 leaves behind:** no open question in its block; its stubs, each with its holder, "The last
   task" of the epic; nothing `missing` of M6's in the sound ledger. **Found:** Gelu's and Dracon's Upgrade away from a town, told in
   the lane's inbox (E12 T46, 2026-12-22) after the windows were built and on no list since: `MCL-STUB-154`, in "The last task".
-- **The hand kits' sources** (`m6a`, `m6b`: scripts that build and dry-run a kit in one sandbox) are not kept in the repo, as
-  M5's and M7's were not; what they showed is here and in the scripted games.
+- **The hand kits' sources** (`m6a`, `m6b`: the sheets, the scripts that build and dry-run a kit, the user's results) are on the
+  review branch `map-client/e24-m6-t9-review` (`docs/lanes/map-client/review-m6/`, not for merging). `m6b/dryrun.py` plays
+  two windows side by side on one display: M8's next kit can start from it.
 - **Next:** the lane's rest of M8 (T11 first), and "The last task", by the user's rule M7's sub-lane's, which has ended: a new
   session's.
 - **Sounds:** none.
