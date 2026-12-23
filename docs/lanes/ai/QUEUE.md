@@ -39,6 +39,12 @@ budget held); their tasks in
 
 ## Inbox
 
+- 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-chat`; **asked, no hurry**): the original's computer
+  also **asks** a human ally for resources (`MCL-STUB-152`; `ai_ally_resource_share` 0x4294FB, a share below 0:
+  design-m6 §6.60). Your computer computes the shares it gives alone (CPU-TWN-015). Needed: an event beside
+  `ResourceSent`, told to the asked player alone (who asks, each resource with its amount); the client's box is E24's
+  "The last task".
+
 - 2026-12-22 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-hand`, docs only; **small, no hurry**): E31's traces b
   and c are played and evaluated (`E31-log.md`, T5h and T3g; the catalog's sources), but `experiments/results/` holds
   `E31-trace-a.md` alone: `E31-trace-b.toml` and `-c.toml` look like batches still to be played. Their results files, or

@@ -572,6 +572,16 @@ click skips it from then on; (c) as (b), the clip begun at its first picture too
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted
 from MCL-Q200.
 
+#### MCL-Q258 — A window's own box closed by the time of a gift's over it (E24 M6 T9, a reading)
+
+In a network game another player's gift opens its box over whatever is open, for 15 s (design-m6 §6.60). The
+original keeps **one** deadline for all message boxes (0x697784) and does not put the older one back: with a
+box of the window's own open under it (a question, "Dismiss this stack?"), a gift closed by its OK after
+3 s leaves its deadline to that box, which then closes by itself 12 s later, unanswered (as a no). A gift
+left to its time clears the deadline, and the box below stays. Options: (a) the original's; (b) the box below
+stays until it is answered. **Recommended (b)**: a slip (the deadline of a box that is gone), and a
+question that vanishes helps nobody. Built: (b). Blocks nothing.
+
 #### MCL-Q264 — A drop onto a combination while both backpacks are full (E24 M6 T9, a reading)
 
 At a meeting of two of the player's heroes, an artifact worn by one (A) is dropped onto the other's

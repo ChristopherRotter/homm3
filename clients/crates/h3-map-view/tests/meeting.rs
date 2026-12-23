@@ -24,10 +24,10 @@ use h3_map_view::hero::{
 };
 use h3_map_view::layout::AdventureLayout;
 use h3_map_view::meeting::{
-    self, ARMY, Answer, BACKGROUND, BACKPACK, COUNTS, EXPERIENCE, EXPERIENCE_ICON, LEFT, LUCK,
-    MANA, MANA_ICON, MORALE, Meeting, MeetingLayout, NAME, OK, Open, Opening, PASS, PORTRAIT,
+    self, ARMY, Answer, BACKGROUND, BACKPACK, COUNTS, EDIT, EXPERIENCE, EXPERIENCE_ICON, LEFT,
+    LUCK, MANA, MANA_ICON, MORALE, Meeting, MeetingLayout, NAME, OK, Open, Opening, PASS, PORTRAIT,
     PRIMARY, PRIMARY_ICONS, Pressed, QUESTS, RIGHT, SELECTION, SKILLS, SPECIALTY, SPLIT, STATUS,
-    STATUS_BACK, UNDER, WORN,
+    STATUS_BACK, TEXT, UNDER, WORN,
 };
 use h3_map_view::scholar::{self, Named, Scholar};
 use h3_map_view::split::Shared;
@@ -346,8 +346,8 @@ fn the_items_are_the_executable_s_in_its_order() {
     let items = &laid.dialog.items;
     assert_eq!(laid.dialog.place, [0, 0]);
     assert_eq!(laid.dialog.shadow, None);
-    // The order `swap_screen_create` makes them in (the chat's and the trade's items not built).
-    let mut order: Vec<u16> = vec![BACKGROUND, 115, 116, 117, 118];
+    // The order `swap_screen_create` adds them in (the trade's below).
+    let mut order: Vec<u16> = vec![BACKGROUND, TEXT, 115, 116, 117, 118];
     for side in [0, 1] {
         order.extend([105 + side, 111 + side, 113 + side, 107 + side, 109 + side]);
         order.extend((0..4).map(|k| PRIMARY + 5 * side + k));
@@ -363,7 +363,7 @@ fn the_items_are_the_executable_s_in_its_order() {
     order.extend((0..38).map(|p| WORN + p));
     order.extend((0..10).map(|k| BACKPACK + k));
     order.extend((0..16).map(|k| SKILLS + k));
-    order.extend([STATUS_BACK, STATUS, OK]);
+    order.extend([STATUS_BACK, STATUS, OK, EDIT]);
     assert_eq!(items.iter().map(Item::id).collect::<Vec<_>>(), order);
     // Each side's places (the visited's: x + 491, 490, 94 and y − 1, 511, 730, 431).
     for (id, at, size) in [
@@ -437,7 +437,7 @@ fn before_sod_and_with_an_ally_s_hero() {
     for id in [45, 64, 168, 187] {
         assert!(items.iter().all(|i| i.id() != id), "item {id}");
     }
-    assert_eq!(items.len(), 1 + 4 + 2 * 16 + 2 + 28 + 4 * 18 + 10 + 16 + 3);
+    assert_eq!(items.len(), 2 + 4 + 2 * 16 + 2 + 28 + 4 * 18 + 10 + 16 + 4);
     let Item::Picture(background) = item(items, BACKGROUND) else {
         panic!()
     };
@@ -2406,6 +2406,87 @@ fn a_trade_is_moved_by_the_player_that_acts_and_shown_to_both() {
     assert_eq!(press(&mut blue, PORTRAIT + 1, false), Answer::Hero(1));
     assert_eq!(click(&mut blue, OK), Answer::Close);
     assert_eq!(click(&mut red, OK), Answer::Close);
+}
+
+// E24 M6 T9 (design §6.61): `swap_manager_proc` 0x5B06C1, `chat_edit_key` 0x4021F0,
+// `swap_screen_hover`'s chat test.
+#[test]
+fn the_chat_s_line_is_typed_over_the_status_line_and_its_lines_show_between_the_armies() {
+    use h3_ui::chat::{ChatKey, Sent};
+    let (_, shown) = the_meeting();
+    let (_, layout) = layouts();
+    let texts = catalogue();
+    let laid = || meeting::layout(&layout, &shown, (0, true, Bugs::Fixed), &texts);
+    let mut open = Open::new(laid(), shown.clone(), Memory::new(Bugs::Fixed));
+    let items = &open.window.message.dialog.items;
+    assert_eq!(area(items, TEXT), ([325, 250], [148, 306]));
+    assert_eq!(area(items, EDIT), ([4, 578], [724, 18]));
+    let edit = |open: &Open| {
+        (open.draws("players").into_iter()).find_map(|draw| match draw {
+            Draw::Edit {
+                item,
+                x,
+                y,
+                text,
+                caret,
+            } => Some((item.id, [x, y], text, caret)),
+            _ => None,
+        })
+    };
+    let hovered = |open: &mut Open, id: u16| {
+        let at = spot(open, id);
+        open.moved(at, &texts)
+    };
+    // Closed: a hover writes its text, a character typed goes nowhere.
+    assert!(hovered(&mut open, SPECIALTY));
+    assert_eq!(open.status(), "specialty");
+    assert_eq!(open.typed('x'), Answer::Nothing);
+    assert_eq!((open.chatting(), edit(&open)), (None, None));
+    // Tab: the edit over the line; the hover writes nothing, the line kept.
+    assert_eq!(open.chat(ChatKey::Open), None);
+    assert_eq!(edit(&open), Some((EDIT, [4, 578], String::new(), Some(0))));
+    assert!(!hovered(&mut open, OK));
+    assert_eq!(open.status(), "specialty");
+    for c in "hi".chars() {
+        assert_eq!(open.typed(c), Answer::Changed);
+    }
+    assert_eq!(open.chatting(), Some("hi"));
+    assert_eq!(edit(&open), Some((EDIT, [4, 578], "hi".into(), Some(2))));
+    // Sent: closed, the line covered until a hover.
+    let sent = Sent {
+        to: None,
+        text: "hi".into(),
+    };
+    assert_eq!(open.chat(ChatKey::Send), Some(sent));
+    assert_eq!((open.chatting(), edit(&open)), (None, None));
+    let covers = |open: &Open| {
+        let draws = open.draws("players");
+        let line = |d: &&Draw| matches!(d, Draw::Picture { y: 578, .. });
+        draws.iter().filter(line).count()
+    };
+    assert_eq!(covers(&open), 2);
+    assert!(hovered(&mut open, SPECIALTY));
+    assert_eq!(covers(&open), 1);
+    // A line in the chat: the text, the window redrawn whole, a selection's frame gone; the text
+    // stays as the window is laid out again.
+    press(&mut open, ARMY, false);
+    let frames = |open: &Open| {
+        let draws = open.draws("players");
+        let frame =
+            |d: &&Draw| matches!(d, Draw::Picture { picture, .. } if picture == "TradeSel.pcx");
+        draws.iter().filter(frame).count()
+    };
+    assert_eq!(frames(&open), 1);
+    open.said("Red: hi".into());
+    assert_eq!((frames(&open), covers(&open)), (0, 2));
+    let text = |open: &Open| open.window.message.shown.texts[&TEXT].clone();
+    assert_eq!(text(&open), "Red: hi");
+    open.update(laid(), shown.clone());
+    assert_eq!(text(&open), "Red: hi");
+    open.synced(laid(), shown.clone());
+    assert_eq!(text(&open), "Red: hi");
+    open.refresh(laid(), shown.clone(), true);
+    assert_eq!(text(&open), "Red: hi");
 }
 
 /// Two of Red's heroes, both with the Spell Book: the Knight (Basic Scholar, Basic Wisdom) with

@@ -77,8 +77,14 @@
 //!   changed is laid out at once ([`Open::synced`]). An artifact held as the action is passed goes
 //!   back where it was (the user, with MCL-Q257).
 //!
-//! *Not built:* the chat (the text 301 and
-//! the edit 300 over the status line: drawn as the line's picture; `MCL-STUB-153`), a campaign's refusal of the
+//! - **The chat**, every game's (E24 M6 T9, design §6.61): Tab opens the edit 300 over the status
+//!   line ([`Open::chat`]; the map's edit's keys, `chat_edit_key` 0x4021F0, its line sent by
+//!   `swap_chat_send` 0x5AE370, `chat_send` alone: no single game's codes), and while it is open the
+//!   hover writes nothing. The screen chat's lines show in the text 301 between the armies, bottom
+//!   up, from the first change of the chat after the opening on ([`Open::said`]), each change
+//!   redrawing the window whole (0x5B06E1: no frames, the message buffer the refresh's number).
+//!
+//! *Not built:* a campaign's refusal of the
 //! Grail (`swap_worn_click` 0x5AF7F0) and the Quest Log (`MCL-STUB-103`).
 //! *Deviation* (MCL-Q214 (a), the user): a hot seat's team-mate's hero gifts-only as every ally's.
 
@@ -92,7 +98,8 @@ use h3_protocol::wire::game::{
     ArmyCommand, ArtifactAt, ArtifactPlace, Decision, GameCommand, GameObservation, Manage,
 };
 use h3_render::Bugs;
-use h3_ui::edit::{RETURN, Scan};
+use h3_ui::chat::{ChatEdit, ChatKey, Sent};
+use h3_ui::edit::{Edit, RETURN, Scan};
 use h3_ui::message::{self, MessageBox, Outcome, Style};
 use h3_ui::stats::Memory;
 use h3_ui::text::{Args, Catalogue};
@@ -193,6 +200,20 @@ pub const STATUS: u16 = 123;
 pub const UNDER: u16 = 150;
 /// The visitor's secondary skills (200 to 207; the visited's 208 to 215).
 pub const SKILLS: u16 = 200;
+/// The chat's edit over the status line, 127 characters with the terminator (0x5AAC4C).
+pub const EDIT: u16 = 300;
+/// The chat's lines between the armies (0x5AABEF).
+pub const TEXT: u16 = 301;
+/// The chat's lines' most wrapped lines (0x5B06E4).
+pub const TEXT_LINES: i64 = 20;
+/// Where the chat's lines lie, and how large their text and the edit are.
+const TEXT_AT: [i32; 2] = [325, 250];
+/// The text's size.
+pub const TEXT_SIZE: [i32; 2] = [148, 306];
+/// The edit's size.
+pub const EDIT_SIZE: [i32; 2] = [724, 18];
+/// The edit's room with the terminator.
+const EDIT_ROOM: usize = 127;
 /// A trade's button, which passes the action (`trrecb.def`).
 pub const PASS: u16 = 302;
 /// OK (Enter).
@@ -461,6 +482,7 @@ pub fn layout(
         None => meeting.ally.map(|_| &layout.arrow),
     };
     items.extend(arrow.map(|arrow| picture(BACKGROUND, arrow, [366, 250], [67, 271])));
+    items.push(label(TEXT, TEXT_AT, TEXT_SIZE, (&layout.font, 13, 8)));
     for (k, &frame) in layout.primary_frames.iter().enumerate() {
         items.push(def(
             PRIMARY_ICONS + i(k),
@@ -631,6 +653,7 @@ pub fn layout(
     items.push(picture(STATUS_BACK, &layout.status, [4, 578], [724, 18]));
     items.push(label(STATUS, [4, 578], [724, 18], text));
     items.push(button(OK, &layout.ok, [732, 567], [64, 30]));
+    items.push(label(EDIT, [4, 578], EDIT_SIZE, (&layout.font, 4, 0)));
     if meeting.trade.is_some() {
         items.push(button(PASS, &layout.pass, [351, 189], [98, 48]));
     }
@@ -1185,6 +1208,10 @@ pub struct Open {
     turned: [usize; 2],
     /// The place of the ally's [`Meeting::bags`] a gift sent goes to, until the view after it.
     gift: Option<usize>,
+    /// The chat's edit.
+    chat: ChatEdit,
+    /// The chat's lines as the text shows them.
+    said: String,
 }
 
 impl Open {
@@ -1213,7 +1240,48 @@ impl Open {
             covered: original,
             turned: [0, 0],
             gift: None,
+            chat: ChatEdit::new(EDIT_ROOM).emptied(),
+            said: String::new(),
         }
+    }
+
+    /// The chat's line being typed; none while its edit is closed.
+    #[must_use]
+    pub fn chatting(&self) -> Option<&str> {
+        self.chat.open().map(Edit::text)
+    }
+
+    /// A key of the chat's (`chat_edit_key` 0x4021F0; Tab's with nothing over the screen): the line
+    /// it sent, if any. Closed, the edit draws empty over the status line until a hover writes it
+    /// (`chat_edit_close` 0x402280).
+    pub fn chat(&mut self, key: ChatKey) -> Option<Sent> {
+        let sent = self.chat.key(key);
+        self.covered = true;
+        sent
+    }
+
+    /// The chat's lines changed: `text` between the armies, the screen refreshed and redrawn whole
+    /// (0x5B06E1 to 0x5B0725: the selection's frames gone, the message buffer the refresh's number,
+    /// the status line covered).
+    pub fn said(&mut self, text: String) {
+        self.said = text;
+        self.window
+            .message
+            .shown
+            .texts
+            .insert(TEXT, self.said.clone());
+        self.buffer = None;
+        self.frames.clear();
+        self.covered = true;
+    }
+
+    /// The window laid out again as `window`, its status line and its chat's lines kept.
+    fn laid(&mut self, window: MessageBox) {
+        let status = String::from(self.status());
+        self.window = message::Open::new(window);
+        let texts = &mut self.window.message.shown.texts;
+        texts.insert(STATUS, status);
+        texts.insert(TEXT, self.said.clone());
     }
 
     /// The screen of a player whose questions after a drop were asked of these combinations, or
@@ -1339,6 +1407,10 @@ impl Open {
             return false;
         }
         self.last = Some(now);
+        // Nothing while the chat's edit is open (`swap_screen_hover` 0x5B08B0: its +0x6D).
+        if self.chatting().is_some() {
+            return false;
+        }
         let buffer = self
             .buffer
             .clone()
@@ -1884,7 +1956,6 @@ impl Open {
             let done = child.key(scan, by);
             return self.done(done);
         }
-        // stub: MCL-STUB-153 (the exchange screen's chat: Tab's edit 300, the lines' text 301)
         if scan.code != RETURN {
             return Answer::Nothing;
         }
@@ -1909,12 +1980,18 @@ impl Open {
         self.window_answer(outcome)
     }
 
-    /// A character typed (the window's text input): the split dialog's focused edit's.
+    /// A character typed (the window's text input): the split dialog's focused edit's, else the
+    /// chat's while it is open.
     pub fn typed(&mut self, c: char) -> Answer {
+        let chatting = self.chatting().is_some();
         match &mut self.child {
             Some(child) => {
                 let done = child.typed(c);
                 self.done(done)
+            }
+            None if chatting => {
+                self.chat.typed(c);
+                Answer::Changed
             }
             None => Answer::Nothing,
         }
@@ -2064,9 +2141,7 @@ impl Open {
     /// redraw (the frames gone, the buffer the refresh's, the status line covered); the Splits by
     /// the selection.
     pub fn update(&mut self, window: MessageBox, meeting: Meeting) {
-        let status = String::from(self.status());
-        self.window = message::Open::new(window);
-        self.window.message.shown.texts.insert(STATUS, status);
+        self.laid(window);
         // A gift taken into the ally's backpack before the first artifact shown of it: that one is
         // a place further on.
         if let (Some(at), Some(side)) = (self.gift.take(), meeting.ally) {
@@ -2093,9 +2168,7 @@ impl Open {
     /// in the buffer; the action passed (1070) the arrow and the button alone. The window drawn
     /// whole, no frames; the status line kept.
     pub fn synced(&mut self, window: MessageBox, meeting: Meeting) {
-        let status = String::from(self.status());
-        self.window = message::Open::new(window);
-        self.window.message.shown.texts.insert(STATUS, status);
+        self.laid(window);
         let passed = meeting.trade != self.meeting.trade;
         self.meeting = meeting;
         if !passed {
@@ -2137,7 +2210,9 @@ impl Open {
                 keep(&old, &mut message.shown, id);
             }
         }
-        self.window.message.shown.texts.insert(STATUS, status);
+        let texts = &mut self.window.message.shown.texts;
+        texts.insert(STATUS, status);
+        texts.insert(TEXT, self.said.clone());
         self.buffer = None;
         self.meeting = meeting;
         self.turn();
@@ -2158,7 +2233,7 @@ impl Open {
         let message = &self.window.message;
         let mut draws = message.dialog.draws(&message.shown, players);
         let [x, y] = message.dialog.place;
-        if self.covered
+        if (self.covered || self.chatting().is_some())
             && let Some(Item::Picture(line)) = message.dialog.item(STATUS_BACK)
         {
             draws.push(Draw::Picture {
@@ -2167,6 +2242,17 @@ impl Open {
                 y: y + line.at[1],
                 player: None,
                 size: line.size,
+            });
+        }
+        // The line being typed, its caret in it (`edit_draw` 0x5BB400).
+        if let (Some(edit), Some(Item::Label(line))) = (self.chat.open(), message.dialog.item(EDIT))
+        {
+            draws.push(Draw::Edit {
+                item: line.clone(),
+                x: x + line.at[0],
+                y: y + line.at[1],
+                text: String::from(edit.text()),
+                caret: u32::try_from(edit.caret()).ok(),
             });
         }
         let i = |n: usize| i32::try_from(n).unwrap_or(i32::MAX);

@@ -36,8 +36,9 @@ use h3_ui::edit::{ESCAPE, RETURN};
 use h3_ui::message::{self, Key as BoxKey, MessageBox, Outcome};
 
 use crate::decoded::{self, decode};
-use crate::dialogs::{Attended, Closed, Dialog, Input};
+use crate::dialogs::{Attended, Closed, Dialog, Input, Telling};
 use crate::files;
+use crate::paint::Painter;
 use crate::window::Session;
 
 /// The map as the painter draws it, copied for the window.
@@ -364,6 +365,10 @@ impl World<'_> {
 impl Attended for Hosted<'_, '_> {
     fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String> {
         self.s.passed(now)
+    }
+
+    fn tells(&mut self, painter: &Painter<'_>) -> Option<Telling> {
+        crate::leaving::over(&mut *self.s, painter)
     }
 
     fn shut(&mut self, why: &str, _now: u64) {

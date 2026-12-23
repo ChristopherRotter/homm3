@@ -204,7 +204,8 @@ fn meeting<'s>(
     s: &'s mut dyn Session,
     _hero: u16,
 ) -> Result<Box<dyn Attended + 's>, String> {
-    meeting_play::Hosted::open(s, screen(drawn)).map(|d| Box::new(d) as Box<dyn Attended + 's>)
+    meeting_play::Hosted::open(s, screen(drawn), None)
+        .map(|d| Box::new(d) as Box<dyn Attended + 's>)
 }
 
 fn university<'s>(
@@ -884,7 +885,7 @@ fn before_sod_a_set_worn_whole_asks_nothing() {
                     };
                     let mut window: Box<dyn Attended + '_> = match step {
                         None => Box::new(hero_play::Hosted::open(s, fixed, hero).unwrap()),
-                        Some(_) => Box::new(meeting_play::Hosted::open(s, fixed).unwrap()),
+                        Some(_) => Box::new(meeting_play::Hosted::open(s, fixed, None).unwrap()),
                     };
                     window.input(&point(helm), BEGAN + 50);
                     right(&mut *window, true);

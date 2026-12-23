@@ -51,9 +51,10 @@ use h3_ui::edit::{ESCAPE, RETURN};
 use h3_ui::message::Key as BoxKey;
 
 use crate::decoded;
-use crate::dialogs::{Attended, Closed, Dialog, Input};
+use crate::dialogs::{Attended, Closed, Dialog, Input, Telling};
 use crate::hero_play::Fixed;
 use crate::page_turn::Turns;
+use crate::paint::Painter;
 use crate::window::{Session, Targets};
 
 /// The original's scan code of the window's `key` (`ctrl` held) for a spell book by the table
@@ -388,6 +389,10 @@ impl<'s, 'a> Hosted<'s, 'a> {
 impl Attended for Hosted<'_, '_> {
     fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String> {
         self.s.passed(now)
+    }
+
+    fn tells(&mut self, painter: &Painter<'_>) -> Option<Telling> {
+        crate::leaving::over(&mut *self.s, painter)
     }
 
     /// Closed on no spell, one whose targets were asked too: nothing is cast.

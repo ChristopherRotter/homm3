@@ -2647,6 +2647,34 @@ review list's items 10, 19 and 25 and MCL-Q214, with his consent to the engine's
   100 % on twelve crates, replays, bench) and the clients' 51169757128 all green; here the map client's
   360 unit tests with the installation. The last commit's runs are in the pull request.
 
+### M6 T9 (the chat) — the exchange screen's chat, a box over an open window (2026-12-23, branch `map-client/e24-m6-t9-chat`)
+
+The two stubs the network meeting left, built because a milestone does not close over a known difference (the
+user). The client alone, no word of the wire changed.
+
+- **The chat** (`MCL-STUB-153` gone; design-m6 §6.61): every game's, the map's edit and keys, the lines between the
+  armies; #1800's battle chat reused, one host's part (`Voices`) for the battle and this screen. Read on the way:
+  the lines are drawn at a change alone, so older ones of the map wait for the next; Escape leaves the status line
+  covered.
+- **A box over what is open** (`MCL-STUB-151` gone; §6.60): a gift and another player's end open at once over
+  every hosted window, the town screen and the system options, one at a time; the window waits under it, and what
+  would close it too. The resource bars take a gift at its box's close: the map's had it only at the
+  viewer's next turn.
+- **Recorded:** six stills of the chat in a single game, each exact twice; the set's older ones unchanged
+  (`--drawn`). **Not recorded:** a line of another player's, any box over a window (no network game under Wine).
+- **The harness:** the meeting's inputs `key:tab`, `key:f1`, `key:f2`, `type:`, `wait:` (`clients/capture/README.md`).
+- **Asked:** MCL-Q258 (a window's own box closed by a gift's deadline: a slip). **Told:** the ai lane
+  (`MCL-STUB-152`, its inbox; "The last task" has the client's half).
+- **Left:** `MCL-STUB-149` (an artifact on the acting player's cursor: the server's wire); the changes of a
+  portrait's hero screen told one by one (the server's way).
+- **Sounds:** the chat's four rows name the exchange screen; the box has none of its own but its button's press.
+- **Tested** over the loopback server with the installation: a line typed in one window shown in both; two
+  gifts over the town screen, the second after the first, the bar after them.
+- **Not run:** two real windows on a server.
+- **Checks:** on GitHub `ci-clients` 51216796105 (tests, clippy, 100 % coverage of `h3-ui` and `h3-map-view`) and
+  `ci-core` 51214764292 (gates, coverage, replays, bench) green; `exe.py check`, `cited`, `sounds --check`; here, with
+  the installation, the map client's window tests of the boxes, the trade, the game's end and every hosted window.
+
 ### M6 T9 (by hand) — nothing is left for the user to try in the original (2026-12-22, branch `map-client/e24-m6-t9-hand`)
 
 The user (23:12) wanted one test map for the hand experiments, of what cannot be settled any other way. Every

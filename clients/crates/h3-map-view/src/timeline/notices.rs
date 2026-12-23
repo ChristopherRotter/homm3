@@ -12,6 +12,7 @@ use alloc::sync::Arc;
 use h3_ui::message::MessageBox;
 
 use super::{Loop, NextTurn, Told};
+use crate::finds::Gain;
 
 /// A box the host tells over the map ([`Loop::say_box`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -24,6 +25,9 @@ pub struct HostBox {
     pub dialog: Arc<MessageBox>,
     /// How long it shows before it closes by itself; none: until its button.
     pub ms: Option<u32>,
+    /// The resources the bar takes at its close on another player's turn (E24 M6 T9, a gift's;
+    /// the viewer's own turn began with them).
+    pub adds: [i32; 7],
 }
 
 /// A box of the host's closed: its place among the ones told, the millisecond, the button.
@@ -167,6 +171,13 @@ impl Loop {
     /// The host's box `k` closed at `t` by its button `id` (its own time: its OK), then the map's
     /// idle step as after any box.
     pub(super) fn host_closed(&mut self, t: u32, k: usize, id: u16) {
+        let said = self.host.as_ref().and_then(|h| h.boxes.get(k));
+        if let (true, Some(resources)) = (self.drawn.waiting, said.map(|b| b.adds)) {
+            self.gain(Gain {
+                resources,
+                ..Gain::default()
+            });
+        }
         self.boxes_closed.push((k, t, id));
     }
 }

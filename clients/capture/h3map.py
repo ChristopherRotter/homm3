@@ -7949,7 +7949,12 @@ MEETING_KEY_NAMES = {"id", "situation", "hero", "step", "inputs", "pointer", "di
 # (its box HERO_BOX over the meeting's), and the keys that close a box; since T4b2b (§6.18) Shift's
 # click (`sclick`) too.
 MEETING_VERBS = ("hover", "click", "sclick", "rpress", "rclick", "press", "release", "key")
-MEETING_KEYS = {"enter": "Return", "escape": "Escape"}
+MEETING_KEYS = {"enter": "Return", "escape": "Escape", "tab": "Tab", "f1": "F1", "f2": "F2"}
+# Since M6 T9 (design-m6 §6.61) the chat's: `type:<text>` (letters, digits and spaces typed one by
+# one) and `wait:<ms>` (the frozen clock stepped).
+MEETING_WORDS = {"key": lambda arg: arg in MEETING_KEYS,
+                 "type": lambda arg: bool(re.fullmatch(r"[a-z0-9 ]+", arg)),
+                 "wait": lambda arg: arg.isdigit()}
 # Since T4b2b ours' lines of both heroes after the inputs, compared with the original's records.
 MEETING_AFTER = tuple(f"{side} {what}" for side in ("left", "right")
                       for what in ("army", "artifacts", "bag")) + ("cursor",)
@@ -7971,8 +7976,8 @@ def meeting_entries(only=None):
         steps = e.get("inputs", [])
         for k, step in enumerate(steps):
             verb, _, spot = step.partition(":")
-            if verb not in MEETING_VERBS or (spot not in MEETING_KEYS if verb == "key"
-                                             else len(spot.split(",")) != 2):
+            fits = MEETING_WORDS.get(verb, lambda arg: len(arg.split(",")) == 2)
+            if verb not in (*MEETING_VERBS, *MEETING_WORDS) or not fits(spot):
                 raise ValueError(f"{e['id']}: `{step}` is no input")
             if verb == "rpress" and k + 1 != len(steps):
                 raise ValueError(f"{e['id']}: `{step}`: a right press comes last")
@@ -7986,9 +7991,9 @@ def meeting_entries(only=None):
 
 
 def meeting_points(entry):
-    """`entry`'s pointing inputs' points on the screen, in order (its keys left out)."""
+    """`entry`'s pointing inputs' points on the screen, in order (its keys and words left out)."""
     return [tuple(int(v) for v in s.partition(":")[2].split(","))
-            for s in entry.get("inputs", []) if not s.startswith("key:")]
+            for s in entry.get("inputs", []) if s.partition(":")[0] not in MEETING_WORDS]
 
 
 def meeting_held(entry):
@@ -8070,6 +8075,11 @@ def meeting_capture(entry, out):
             before = list(mem.dialog()["box"])
             if verb == "key":
                 game.key(MEETING_KEYS[arg], 0.5)
+            elif verb == "type":
+                for c in arg:
+                    game.key("space" if c == " " else c, 0.05)
+            elif verb == "wait":
+                game.clock(f"step {arg}")
             else:
                 x, y = (int(v) for v in arg.split(","))
                 game.move(x, y)

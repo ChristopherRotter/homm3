@@ -1,6 +1,6 @@
 //! The chat through a battle: its lines' lives across the hand-over, and their sounds.
 
-use alloc::string::ToString as _;
+use alloc::string::{String, ToString as _};
 use alloc::vec::Vec;
 
 use super::BattleChat;
@@ -95,4 +95,31 @@ fn each_line_plays_its_sound_but_over_the_chat_s_last() {
     ]
     .into();
     assert_eq!(chat.shown(), last);
+}
+
+#[test]
+fn a_quiet_chat_tells_its_lines_at_their_next_change_and_the_newest_that_fit_are_built() {
+    // E24 M6 T9 (design-m6 §6.61): the exchange screen's: a line of the map's drawn before shows
+    // once another comes, or as its time is over.
+    let lines = [ChatLine {
+        said: player("before"),
+        drawn: Some(1_000),
+    }];
+    let quiet = || BattleChat::new(&art(), &lines, [None; 4]).quiet();
+    let mut chat = quiet();
+    assert!(!chat.draw(5_000));
+    assert_eq!(chat.say(6_000, player("now")), None);
+    assert!(chat.draw(6_000));
+    assert_eq!(chat.shown().len(), 2);
+    let mut chat = quiet();
+    assert!(!chat.draw(21_000));
+    assert!(chat.draw(21_001));
+    assert!(chat.shown().is_empty());
+    // The newest lines, oldest first, of three wrapped lines at most.
+    let lines = ["a long one", "one", "two two"].map(String::from);
+    let words = |line: &str| i64::try_from(line.split(' ').count()).unwrap();
+    assert_eq!(super::built(&lines, words, 3), "one\ntwo two");
+    assert_eq!(super::built(&lines, words, 6), "a long one\none\ntwo two");
+    assert_eq!(super::built(&lines, words, 1), "");
+    assert_eq!(super::built(&[], words, 1), "");
 }

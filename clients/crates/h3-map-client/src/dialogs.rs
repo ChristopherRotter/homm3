@@ -39,12 +39,15 @@
 //!   kept from the network; `docs/epics/E16-timer-survey.md` §4, design-m8 §8.25). What [`host`]
 //!   takes is an [`Attended`], so no dialog can be hosted without saying what it reads and how
 //!   it shuts. The expiry's box is the map's, once the dialog closed.
+//! - **A box told over it** ([`over`], E24 M6 T9): what another player's machine tells at once,
+//!   whatever is open.
 //! - *Provisional* (the agent's, M5's review list): the map's key
 //!   repeats stay on (the dialogs' own keys see repeats); the composite drawn whole at each change
 //!   (no partial upload).
 
 use std::collections::BTreeSet;
 
+use h3_map_view::ending::{Fact, Notice};
 use h3_map_view::finds::Gain;
 use h3_map_view::replay::{Change, Replay};
 use h3_map_view::sound::Cue;
@@ -56,6 +59,12 @@ use h3_ui::clock::Clock;
 
 use crate::paint::Painter;
 use crate::play::Game;
+
+mod over;
+pub(crate) use over::Over;
+
+/// What another player's machine tells over a dialog, with its box (E24 M6 T9, [`over`]).
+pub(crate) type Telling = (Fact, Notice);
 
 /// The longest wait for input while a dialog shows, ms (the window's own, so the clock is read).
 const WAIT_MS: u32 = 250;
@@ -391,6 +400,21 @@ pub(crate) trait Attended: Dialog {
     /// The session's (the connection dropped, a frame that does not fold).
     fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String>;
 
+    /// What another player's machine tells over it at once (E24 M6 T9, [`over`]), with its box's
+    /// words (`crate::leaving::over`); none for a window whose listener does not take it (the
+    /// exchange screen's), which the map tells after its close.
+    fn tells(&mut self, painter: &Painter<'_>) -> Option<Telling>;
+
+    /// The box told over it closed: what it shows of the treasury drawn again (the town screen's
+    /// resource bar, `town_network_gift_received` 0x5C66B0). Nothing by default.
+    fn taken(&mut self) {}
+
+    /// The map's chat as it leaves it, by the map's clock (E24 M6 T9: the exchange screen's, which
+    /// shows and takes its lines meanwhile); none where the map's went on under it.
+    fn chat_left(&self) -> Option<Vec<h3_map_view::clock::ChatLine>> {
+        None
+    }
+
     /// Closed with its cancel at the host's `now` by what the session told, `why` (a line of its
     /// report): whatever is over it gone too, nothing sent (the turn is over: no command of the
     /// viewer's is taken), what play keeps of it kept (the hero screen's combinations, the
@@ -447,14 +471,16 @@ pub trait Dialogs {
 
 /// How a hosted dialog's run ended: how it closed (none: the unattended run's time spent), the
 /// window closed (play quits), the mouse's last point on the frame (none: off the window), the
-/// frames presented and what it showed in the map's status window meanwhile, each at the map's
-/// millisecond ([`Dialog::enlisted`]; told the replay already, for the start kept).
+/// frames presented, what it showed in the map's status window meanwhile, each at the map's
+/// millisecond ([`Dialog::enlisted`]; told the replay already, for the start kept), and the lines
+/// of the boxes told over it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Run {
     pub closed: Option<Closed>,
     pub quit: bool,
     pub pointer: Option<[i32; 2]>,
     pub frames: usize,
+    pub told: Vec<String>,
     pub enlisted: Vec<(u32, Gain)>,
 }
 
@@ -618,14 +644,15 @@ pub(crate) const fn drawn_at([x, y]: [i32; 2], bugs: Bugs) -> [i32; 2] {
     }
 }
 
-/// The map's `change` drawn with `dialog` over it and `cursor` over both, widened into `out`.
+/// The map's `change` drawn with `dialog` over it, the box told over that and `cursor` over all,
+/// widened into `out`.
 ///
 /// # Errors
 /// The map's or the dialog's drawing fails.
-pub(crate) fn compose(
+fn compose(
     painter: &mut Painter<'_>,
     change: &Change,
-    dialog: &mut dyn Dialog,
+    dialog: &mut Over<'_>,
     cursor: Option<Cursor>,
     out: &mut Vec<u32>,
 ) -> Result<(), String> {
@@ -635,6 +662,9 @@ pub(crate) fn compose(
     };
     let mut screen = painter.screen(&change.drawn, change.buttons, hidden)?;
     dialog.draw(&mut screen)?;
+    if let Some(message) = dialog.message() {
+        painter.box_onto(&mut screen, message)?;
+    }
     if let Some(cursor) = cursor {
         painter.cursor_onto(&mut screen, cursor)?;
     }
@@ -726,8 +756,10 @@ pub(crate) fn host(
         quit: false,
         pointer: mouse,
         frames: 0,
+        told: Vec::new(),
         enlisted: Vec::new(),
     };
+    let dialog = &mut Over::new(dialog);
     // The mouse's point the dialog's first input (E27 M5 T7, A3, B4).
     give_mouse(dialog, mouse, win.ticks_ns() / 1_000_000);
     give_modifiers(dialog, win.held(), win.ticks_ns() / 1_000_000);
@@ -792,17 +824,18 @@ pub(crate) fn host(
             sound(replay, clock.ms(win.ticks_ns()), pressed, &focus)?;
             focus.clear();
         }
-        if let Some(gain) = dialog.enlisted() {
-            let at = clock.ms(win.ticks_ns());
-            replay.enlist(at, gain);
-            run.enlisted.push((at, gain));
-        }
         if taken.quit {
             run.quit = true;
             break;
         }
         again |= taken.redraw || (taken.moved && !hardware_on);
         dialog.tick(host_ms);
+        if let Some(gain) = dialog.enlisted() {
+            let at = clock.ms(win.ticks_ns());
+            replay.enlist(at, gain);
+            run.enlisted.push((at, gain));
+        }
+        dialog.tell(painter, host_ms, change.drawn.waiting)?;
         attend(dialog, host_ms);
         if let Some(closed) = dialog.closed() {
             run.closed = Some(closed);
@@ -810,6 +843,7 @@ pub(crate) fn host(
         }
     }
     run.pointer = mouse;
+    run.told = dialog.lines();
     Ok(run)
 }
 

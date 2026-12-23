@@ -78,13 +78,14 @@ use h3_render::Bugs;
 use h3_sdl::{Config, Window};
 use h3_ui::book::Memory as BookMemory;
 
-use crate::dialogs::Attended;
+use crate::dialogs::{Attended, Telling};
 use crate::files;
 use crate::held::Read;
 use crate::host::Host as GameHost;
 use crate::hot_seat::{self, HotSeat, Left, Seats};
+use crate::leaving;
 use crate::page_turn::PageTurns;
-use crate::paint::Seated;
+use crate::paint::{Painter, Seated};
 use crate::window::before::Before;
 use crate::window::{self, Ended, Host, KeptMessage, Refusal, Source, Traded};
 use h3_battle_client::writes;
@@ -1710,7 +1711,11 @@ where
         self.told_facts(ended)
     }
 
-    fn leaving(&self) -> Option<crate::leaving::Leaving> {
+    fn told_over(&mut self) -> Option<h3_map_view::ending::Fact> {
+        leave::told_over(self.hot, self.kept, self.player)
+    }
+
+    fn leaving(&self) -> Option<leaving::Leaving> {
         self.leaves()
     }
 
@@ -1804,6 +1809,7 @@ fn kept_of(
 /// clock, and the view's player, turns shown, humans as it last waited, and what a reading leaves
 /// for the view.
 struct Reader<'d, H> {
+    rules: &'d GameRuleset,
     hot: &'d mut Seats<H>,
     clock: &'d mut Kept,
     ran_out: &'d mut Option<Left>,
@@ -1935,6 +1941,17 @@ where
 {
     fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String> {
         self.read.passed(now)
+    }
+
+    /// The system options run `dialog_proc_base` as every dialog.
+    fn tells(&mut self, painter: &Painter<'_>) -> Option<Telling> {
+        let read = &mut self.read;
+        let player = read.player;
+        let fact = leave::told_over(read.hot, read.clock, player)?;
+        let view = read.hot.seat(player)?.view.as_ref()?;
+        let viewer = (view, read.rules, player, true);
+        let notice = leaving::words_of(viewer, painter, |w| w.fact(&fact));
+        Some((fact, notice))
     }
 
     fn shut(&mut self, why: &str, _now: u64) {
@@ -2071,6 +2088,7 @@ where
     /// a dialog opened from the first is hosted over the second ([`Watched`]).
     fn split(&mut self) -> (Option<&mut (dyn Dialogs + 'h)>, Reader<'_, H>) {
         let read = Reader {
+            rules: self.rules,
             hot: &mut *self.hot,
             clock: &mut *self.kept,
             ran_out: &mut self.ran_out,
@@ -2792,7 +2810,7 @@ fn gone_told(
         return Err(why);
     };
     lines.push(format!("the seat is gone: {gone:?} ({why})"));
-    let told = crate::leaving::gone::told(window, options, gone, colour);
+    let told = leaving::gone::told(window, options, gone, colour);
     Ok(told.unwrap_or_else(|e| {
         lines.push(format!("the box of it: {e}"));
         End::MainMenu
@@ -2957,6 +2975,7 @@ pub(crate) mod tests {
     mod graft;
     mod hosted;
     mod level;
+    mod over;
     mod rejoin;
     mod screens;
     mod town;

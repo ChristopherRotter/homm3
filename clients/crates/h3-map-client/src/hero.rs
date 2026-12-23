@@ -109,10 +109,19 @@ pub enum Input {
     Release([i32; 2]),
     /// A key pressed and released (`key:<name>`, T3c1), by the original's scan code.
     Key(u8),
+    /// A character typed (the meeting's `type:<text>`, one each; E24 M6 T9: its chat).
+    Type(char),
+    /// The clock on by so many milliseconds (the meeting's `wait:<ms>`; E24 M6 T9).
+    Wait(u32),
 }
 
+/// Tab's scan code (the chat's, E24 M6 T9).
+pub(crate) const TAB: u8 = 0x0F;
+/// F1's, the colours' up to F8 after it.
+pub(crate) const F1: u8 = 0x3B;
+
 /// A key by its name: `enter`, `escape`, or the hotkeys' letters `l`, `t`, `b`, `d`, `q`; since
-/// E24 M6 T5c1 the spell book's `a`, `c` and the arrows `left`, `right`, `up`, `down`.
+/// E24 M6 T5c1 the spell book's `a`, `c` and the arrows `left`, `right`, `up`, `down`, since T9 the chat's `tab`, `f1` and `f2`.
 fn scan(name: &str) -> Option<u8> {
     Some(match name {
         "enter" => edit::RETURN,
@@ -128,6 +137,9 @@ fn scan(name: &str) -> Option<u8> {
         "right" => 0x4D,
         "up" => 0x48,
         "down" => 0x50,
+        "tab" => TAB,
+        "f1" => F1,
+        "f2" => F1 + 1,
         _ => return None,
     })
 }
@@ -589,6 +601,8 @@ pub(crate) fn step(
 ) -> Result<bool, String> {
     let texts = run.sources.catalogue;
     let answer = match input {
+        // The exchange screen's chat's alone.
+        Input::Type(_) | Input::Wait(_) => Answer::Nothing,
         Input::Hover(at) => {
             open.moved(at, texts);
             Answer::Nothing

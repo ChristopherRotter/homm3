@@ -72,8 +72,9 @@ use h3_view::tables::Tables;
 use crate::creature::popup;
 use crate::creature_steps::Clock;
 use crate::decoded::{self, decode};
-use crate::dialogs::{Attended, Closed, Dialog, Hands, Input};
+use crate::dialogs::{Attended, Closed, Dialog, Hands, Input, Telling};
 use crate::page_turn::Turns;
+use crate::paint::Painter;
 use crate::window::Session;
 
 /// The keys the screen takes by the original's scan codes: Enter, Escape (Exit's), Backspace (the
@@ -818,6 +819,10 @@ impl<'s, 'a> Hosted<'s, 'a> {
 impl Attended for Hosted<'_, '_> {
     fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String> {
         self.s.passed(now)
+    }
+
+    fn tells(&mut self, painter: &Painter<'_>) -> Option<Telling> {
+        crate::leaving::over(&mut *self.s, painter)
     }
 
     fn shut(&mut self, why: &str, _now: u64) {

@@ -264,6 +264,7 @@ impl Run<'_> {
         };
         let memory = &mut self.memory;
         match input {
+            Input::Type(_) | Input::Wait(_) => {}
             Input::Hover(at) => {
                 book.moved(memory, texts, at);
             }
