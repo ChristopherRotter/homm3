@@ -91,6 +91,7 @@ use h3_adventure::SearchFog;
 use h3_contracts::{HeroId, PlayerId};
 use h3_kernel::Rng;
 
+pub(crate) use answer::unvalued_level_up;
 pub(crate) use battle::{defending_split, retreat_facts};
 pub(crate) use fight::{ground as battle_ground, walls as town_walls};
 pub use memory::{MEMORY_ENCODING_VERSION, Memory, MemoryError};
@@ -239,7 +240,8 @@ fn slips(rules: &GameRuleset) -> bool {
 /// it remembers the tile until the week turns and takes the next one for its Grail target
 /// (CPU-TRN-007, CPU-WLK-012); the faithful one's choices unchanged; v43 (E31 T7f5): the
 /// Necromancy artifacts valued by the hero's share without its cap (CPU-ART-005), so one a hero
-/// over 100 % wears by what the share would lose without it.
+/// over 100 % wears by what the share would lose without it, and a level-up before its first turn
+/// answered on the original's start-up record (CPU-SKL-004).
 pub const POLICY_VERSION: u32 = 43;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`
@@ -248,8 +250,8 @@ pub const POLICY_VERSION: u32 = 43;
 /// battle, whose side the host's battle seat plays (point 7: `h3_battle_ai::choose`, or
 /// `choose_fair` in the fair variant, as the player's `GameCommand::Battle`); the answer of a
 /// level-up of its own (first, before an errand goes on: since E31 T3g; its own choice since T4b,
-/// CPU-SKL-004, [`default_answer`]'s before its first turn, `AI-STUB-6`); the next command of the
-/// errand in progress, its dialogs' answers too (CPU-TRN-006, since E31 T3a); an open army
+/// CPU-SKL-004, [`default_answer`]'s before its first turn, the original's then); the next command
+/// of the errand in progress, its dialogs' answers too (CPU-TRN-006, since E31 T3a); an open army
 /// dialog's join without room (CPU-ARM-008, since T3b); an own mine's Leave Guards closed at once
 /// (CPU-ANS-013, since T4e1); an open meeting's or map garrison's
 /// exchange (CPU-ANS-010, since T4b, an errand); an open offer's or choice's answer (CPU-ANS-001
@@ -400,7 +402,7 @@ fn play(
         if let Some(command) = answer::level_up(state, rules, player, memory) {
             return Some(command);
         }
-        // stub: AI-STUB-6
+        // Before its first turn: the original's start-up record, which the default answers on.
         return default_answer(state, rules, player).map(|answer| {
             memory.defaulted(true);
             GameCommand::Answer(answer)
