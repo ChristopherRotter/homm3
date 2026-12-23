@@ -356,16 +356,30 @@ fn each_decision_s_notice_and_its_closing_answer() {
 #[test]
 fn a_decision_s_visitor_is_the_hero_whose_visit_asks_it() {
     // E24 M8 T10: every decision of a visit names its hero; a walk the server steps on and a town's
-    // hire none.
+    // windows none, whatever hero of the town's they name.
     for (decision, ..) in decisions() {
         let hero = match &decision {
-            Decision::Walk { .. } => None,
-            Decision::Market { market } => market.hero,
+            Decision::University { visit, .. }
+                if matches!(visit.place, UniversitySeen::Town { .. }) =>
+            {
+                None
+            }
+            Decision::Market { market } if matches!(market.place, MarketSeen::Town { .. }) => None,
             _ => Some(0),
         };
         assert_eq!(visitor(&decision), hero, "{decision:?}");
     }
     assert_eq!(visitor(&Decision::Walk { hero: 0 }), None);
+    let university = Decision::University {
+        visit: UniversityVisit {
+            hero: 3,
+            place: UniversitySeen::Object { object: OBJECT },
+            skills: Vec::new(),
+            price: Vec::new(),
+        },
+        slots: Vec::new(),
+    };
+    assert_eq!(visitor(&university), Some(3));
     let garrison = Decision::Hire {
         hire: Hire {
             target: HireTarget::Garrison { town: 2 },

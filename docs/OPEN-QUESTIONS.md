@@ -645,6 +645,11 @@ the minimap through the computers' turns, but sees the shield there. Options: (a
 (b) no shield in a server's game, so that the waiting player has its minimap, as before this task.
 **Recommended (b)**: the original's shield marks a machine that is busy and takes no input, which no
 seat's is here. Built meanwhile: (a). Blocks nothing.
+**The same question for Blackout Computer's cover** (item 19, §8.60): `covered_view_redraw` draws it with the
+shield, on that same machine. §8.60 has none in a server's view, since the server plays the computers: that is
+(b). The two never draw together (the cover outside a server's view alone, this shield inside one alone), but
+they answer this differently: with (b) the shield goes and they agree; with (a) the cover belongs in the view
+where the shield stands (`Loop::blackout_cover`, by `Loop::passed`).
 
 #### MCL-Q195 — An ally's town screen from afar (E24 M8 T10, §8.57, a reading; the town lane's rule)
 

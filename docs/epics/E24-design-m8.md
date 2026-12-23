@@ -5178,7 +5178,8 @@ next human's turn. In a network game the humans' turns come first and the last h
 computers; every other one is told of their turns (message 1016), without a shield. So in a server's view it
 stands through the computers' turns that follow the viewer's own with no other human's between
 (`timeline/shield.rs`), down at a town's selection, a hero's on the other level, a screen's or a battle's
-close. **MCL-Q194**: the original's machine takes no input then, ours does.
+close. **MCL-Q194**: the original's machine takes no input then, ours does; the same answer decides Blackout
+Computer's cover in a server's view (§8.60 has none).
 
 *Found with it, a defect since T5b2c1:* on **every** other player's turn in a server's view the minimap was
 never drawn again (`draw_minimap` returned for any turn not the viewer's): the box of the view stood still
@@ -5192,9 +5193,11 @@ its own on its hero's tile (`engine::OPENED`), so its answers, its battle, its l
 go the ways a walk's visit's go; its find opens over the map at the view's first millisecond
 (`Loop::open_find`, `window/opened.rs`), its hero selected and in the view's middle. Every decision of a
 hero's visit: the offers, a chest, the Arena, a School, a level-up, and the hosted windows (hire, meeting,
-army, garrison, University, Tavern, market, Altar, Hill Fort). A level-up of a battle the viewer defended,
+army, garrison, University, Tavern, market, Altar, Hill Fort: M6's windows open again in place of a box, by the
+question a walk's visit asks) and a Shipyard's dialog. A level-up of a battle the viewer defended,
 open in another's turn, opens over it and holds it. After a level-up what the engine opens next (a guarded
-dwelling's hire) is asked the same way. Closed as before, with a line in the report: a town's window without
-a hero, whose town screen is not open (`MCL-STUB-93`), and one whose box does not lay out.
+dwelling's hire) is asked the same way. Closed as before, with a line in the report: a town's own window, whose
+town screen is not open (`MCL-STUB-93`: a hire into its garrison, its market and its University, also where
+they name the town's visitor or garrison hero: `notice::visitor`), and one whose box does not lay out.
 
 **Sounds:** none new: a level-up's `nwherolv.82m` at the view's start, as at any level-up.

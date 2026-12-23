@@ -7,21 +7,24 @@ use std::path::PathBuf;
 
 use h3_contracts::PlayerId;
 use h3_map_view::engine::OPENED;
+use h3_map_view::notice;
 use h3_map_view::reach::Hosted;
 use h3_map_view::replay::Replay;
-use h3_map_view::timeline::{Action, Rules, Start};
-use h3_protocol::wire::game::{Answer, Decision, Pos as WirePos, SkillOffer};
+use h3_map_view::timeline::{Action, Found, Rules, Start};
+use h3_protocol::wire::game::{Answer, Consent, Decision, Pos as WirePos, SkillOffer};
 use h3_ui::message::Key;
 
-use super::{MapFile, PEASANTS, fought_online, online_view, peasants};
+use super::hosted::{BEGAN, EAST, UP, WINDOWS, walked};
+use super::town::with_drawn;
+use super::{MapFile, PEASANTS, fought_online, online_view, peasants, red_view};
 use crate::hot_seat::tests::{hero, walk};
+use crate::hot_seat::{HotSeat, UNLIMITED};
 use crate::paint::{self, Assets, Painter, Setup};
-use crate::play::{Kept, Viewed, view_begins, view_due};
-use crate::remote::Remote;
+use crate::play::{Kept, begin, view_begins, view_due};
 use crate::remote::tests::faults::retaken;
 use crate::remote::tests::{rules as host_rules, uploaded_pair};
 use crate::window::before::close_open;
-use crate::window::{Ended, Session as _, opened, wire_answer};
+use crate::window::{Ended, Session, opened, wire_answer};
 
 const RED: PlayerId = PlayerId::new(0);
 
@@ -36,7 +39,7 @@ struct View<'a> {
 
 impl<'a> View<'a> {
     /// `viewed`'s view with the box of the decision its game holds for the hero `asks`.
-    fn new(assets: &'a Assets<'a>, viewed: &Viewed<'_, Remote>, asks: u16) -> Self {
+    fn new(assets: &'a Assets<'a>, viewed: &dyn Session, asks: u16) -> Self {
         let (record, live) = viewed.record().unwrap();
         let label = "Red's view".to_owned();
         let (setup, ids) = paint::for_live(assets, (record, viewed.rules(), live), label).unwrap();
@@ -47,7 +50,8 @@ impl<'a> View<'a> {
         } = setup;
         start.live = true;
         start.host = Some(Hosted {
-            others: true,
+            others: viewed.online(),
+            notices: painter.notices().unwrap(),
             ..Hosted::default()
         });
         let mut opened = Vec::new();
@@ -84,9 +88,22 @@ impl<'a> View<'a> {
         self.replay.at(t + 40).unwrap();
     }
 
+    /// The decision's find as the record of `viewed` lays it out now.
+    fn laid(&mut self, viewed: &dyn Session) -> Found {
+        let (record, live) = viewed.record().unwrap();
+        let (_, finds) = paint::live_walks(
+            &mut self.painter,
+            (record, viewed.rules(), live),
+            (self.start.hover.as_deref(), &self.opened),
+            "Red's view".to_owned(),
+        )
+        .unwrap();
+        finds.into_iter().find(|f| f.walk == Some(OPENED)).unwrap()
+    }
+
     /// The level-up open at `t`, its second offer taken and answered as the window answers it: its
     /// level, and whether the view opened another question's box after it.
-    fn levels(&mut self, viewed: &mut Viewed<'_, Remote>, t: u32) -> (u8, bool) {
+    fn levels(&mut self, viewed: &mut dyn Session, t: u32) -> (u8, bool) {
         assert!(self.shows(t));
         let open = self.replay.level_open().unwrap();
         self.chooses(t, Action::Offer(1));
@@ -97,16 +114,11 @@ impl<'a> View<'a> {
         };
         assert_eq!(viewed.answer(1_000, second).unwrap(), None);
         // The levels after it, as the record lays them out now.
-        let (record, live) = viewed.record().unwrap();
-        let (_, finds) = paint::live_walks(
-            &mut self.painter,
-            (record, viewed.rules(), live),
-            (self.start.hover.as_deref(), &self.opened),
-            "Red's view".to_owned(),
-        )
-        .unwrap();
-        let laid = finds.into_iter().find(|f| f.walk == Some(OPENED)).unwrap();
-        let after = laid.levels.into_iter().filter(|l| l.level > asked.level);
+        let after = self
+            .laid(viewed)
+            .levels
+            .into_iter()
+            .filter(|l| l.level > asked.level);
         let next: Vec<_> = after.collect();
         let host = self.start.host.get_or_insert_default();
         host.levels.push(((asked.hero, asked.level), next.clone()));
@@ -167,16 +179,7 @@ fn a_school_s_choice_open_as_the_view_opens_shows_its_box_and_the_player_chooses
         let answer = wire_answer(&view.opened[0].1, asked.asked.pick, false).unwrap();
         assert_eq!(viewed.answer(1_000, answer).unwrap(), None);
         assert_eq!(viewed.decision(), None);
-        let (record, live) = viewed.record().unwrap();
-        let hover = view.start.hover.as_deref();
-        let (_, finds) = paint::live_walks(
-            &mut view.painter,
-            (record, viewed.rules(), live),
-            (hover, &view.opened),
-            "Red's view".to_owned(),
-        )
-        .unwrap();
-        let found = finds.into_iter().find(|f| f.walk == Some(OPENED)).unwrap();
+        let found = view.laid(&viewed);
         let shown = found.ask.unwrap().second.unwrap();
         view.replay.add_answer(asked, &shown, &found.levels);
         assert!(!view.shows(200));
@@ -232,5 +235,94 @@ fn a_level_up_open_as_the_view_opens_shows_its_dialog() {
         let shown = view.replay.at(400).unwrap();
         assert_eq!(again.at(400).unwrap().drawn, shown.drawn);
         assert_eq!(viewed.end_turn(1_100).unwrap(), Ended::Waits);
+    });
+}
+
+/// An own mine's Leave Guards dialog and a joined group's, which [`WINDOWS`] does not list; a
+/// Shipyard's boat, a dialog of the map's own.
+const GUARDS: &str = include_str!("../../../../../map/army/army-guards.toml");
+const JOINED: &str = include_str!("../../../../../map/army/army-room.toml");
+const SHIPYARD: &str = include_str!("../../../../../map/situations/seq-shipyard.toml");
+
+/// `test` on the situation `text`'s view (its map written as `name`) of a hot seat's Red whose first
+/// hero stepped by `step` onto its object, its first question accepted if `accepts`: opened with the
+/// decision open, where the game stands; nothing without the installation.
+fn reopened(
+    (name, text, step): (&str, &str, Option<[i32; 2]>),
+    accepts: bool,
+    test: impl FnOnce(&mut View<'_>, &mut dyn Session),
+) {
+    crate::script::tests::with_assets(|assets| {
+        with_drawn(text, &format!("reopened-{name}"), |drawn, file| {
+            let game = begin(&file.0, None, (4, UNLIMITED), drawn.rules).unwrap();
+            let mut hot = HotSeat::start(&game, drawn.rules).unwrap();
+            let map = (file.0.as_path(), drawn.rules);
+            let mut kept = Kept::default();
+            let mut first = red_view(&mut hot, map, &mut kept);
+            let hero = walked(&mut first, step);
+            if accepts && matches!(first.decision(), Some(Decision::Offer { .. })) {
+                let consent = Consent::Accept;
+                assert_eq!(first.answer(BEGAN, Answer::Offer { consent }), Ok(None));
+            }
+            let from = hot.leave(RED, Vec::new());
+            let mut kept = Kept::default();
+            let mut viewed = red_view(&mut hot, map, &mut kept);
+            viewed.from = from;
+            // The view asks it: nothing closed before it.
+            let mut lines = Vec::new();
+            assert_eq!(
+                close_open(&mut viewed, (BEGAN, false), &mut lines),
+                Ok(false)
+            );
+            assert!(viewed.decision().is_some() && lines.is_empty(), "{name}");
+            let mut view = View::new(assets, &viewed, hero);
+            test(&mut view, &mut viewed);
+        });
+    });
+}
+
+#[test]
+fn every_window_s_decision_open_as_the_view_opens_asks_the_window_again() {
+    // Every window a hero's visit opens (E24 M6's): the garrison's, a dwelling's hire, the meeting,
+    // the University, the Tavern, the markets, the Hill Fort, the Altar, a mine's guards and a
+    // joined group. No box: the host's window asked at the view's first millisecond, by the same
+    // question as after a walk; closed, the map goes on.
+    let hosted = WINDOWS.iter().filter(|h| h.step.is_some());
+    let hosted = hosted.map(|h| (h.name, h.text, h.step));
+    for case in hosted.chain([("mine", GUARDS, UP), ("joined", JOINED, EAST)]) {
+        let name = case.0;
+        reopened(case, true, |view, s| {
+            let decision = s.decision().unwrap();
+            assert!(!view.shows(1), "{name}");
+            let asked = view.replay.answer_asked().unwrap();
+            let key = asked.asked;
+            assert_eq!(view.start.finds[key.find].walk, Some(OPENED), "{name}");
+            assert_eq!(
+                view.opened[usize::from(key.nth)],
+                (OPENED, decision),
+                "{name}"
+            );
+            // Its window closed with the engine's own closing answer.
+            let closing = notice::closing(&view.opened[0].1).unwrap();
+            assert_eq!(s.answer(BEGAN, closing), Ok(None), "{name}");
+            assert_eq!(s.decision(), None, "{name}");
+            let found = view.laid(s);
+            let shown = found.ask.and_then(|q| q.yes).unwrap_or_default();
+            view.replay.add_answer(asked, &shown, &found.levels);
+            assert!(!view.shows(100), "{name}");
+            assert_eq!(view.replay.answer_asked(), None, "{name}");
+            let ended = s.end_turn(BEGAN).unwrap();
+            assert!(!matches!(ended, Ended::Refused(_)), "{name}: {ended:?}");
+        });
+    }
+}
+
+#[test]
+fn a_shipyard_s_offer_open_as_the_view_opens_shows_its_boat_dialog() {
+    reopened(("shipyard", SHIPYARD, UP), false, |view, _| {
+        assert!(!view.shows(1));
+        let change = view.replay.at(1).unwrap();
+        assert!(change.drawn.shipyard.is_some());
+        assert_eq!(view.replay.answer_asked(), None);
     });
 }

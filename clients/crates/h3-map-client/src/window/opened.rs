@@ -6,8 +6,8 @@
 //! ([`h3_map_view::engine::OPENED`]), laid out as a walk's, opened over the map
 //! ([`h3_map_view::replay::Replay::open_find`]).
 //!
-//! What no box can ask ([`h3_map_view::notice::visitor`]: a hire into a town's garrison, whose town
-//! screen is not open) is closed before the view as before ([`super::before::close_open`]:
+//! What no box can ask ([`h3_map_view::notice::visitor`]: a town's own window, whose town screen is
+//! not open) is closed before the view as before ([`super::before::close_open`]:
 //! `MCL-STUB-93`).
 
 use h3_map_view::engine::OPENED;

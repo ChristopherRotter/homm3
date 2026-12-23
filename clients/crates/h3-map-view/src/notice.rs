@@ -26,7 +26,8 @@
 
 use h3_protocol::wire::game::{
     AltarAnswer, Answer, ArenaChoice, ChestChoice, ChoiceKind, Consent, Decision, HillFortAnswer,
-    HireAnswer, HireTarget, MarketAnswer, SchoolChoice, TavernAnswer, UniversityAnswer,
+    HireAnswer, HireTarget, MarketAnswer, MarketSeen, SchoolChoice, TavernAnswer, UniversityAnswer,
+    UniversitySeen,
 };
 
 /// A screen or window play does not build (the module's documentation), by its notice.
@@ -93,7 +94,8 @@ pub enum Notice {
 
 /// The hero whose visit asks `decision` on the map (E24 M8 T10, design-m8 §8.57: a decision open as
 /// a seat comes back, whose box its new view opens at its start); none for a walk the server steps
-/// on by itself and for a town's window (a hire into its garrison), which its town screen asks.
+/// on by itself and for a town's window, which its town screen asks: a hire into its garrison, its
+/// market and its University, whose visitor's or garrison's hero is no visit of the map's.
 #[must_use]
 pub fn visitor(decision: &Decision) -> Option<u16> {
     match decision {
@@ -101,12 +103,18 @@ pub fn visitor(decision: &Decision) -> Option<u16> {
         Decision::LevelUp { level_up } => Some(level_up.hero),
         Decision::Meeting { heroes } => Some(heroes[0]),
         Decision::Choice { choice } => Some(choice.hero),
-        Decision::University { visit, .. } => Some(visit.hero),
+        Decision::University { visit, .. } => match visit.place {
+            UniversitySeen::Object { .. } => Some(visit.hero),
+            UniversitySeen::Town { .. } => None,
+        },
         Decision::Hire { hire } => match hire.target {
             HireTarget::Hero { hero } => Some(hero),
             HireTarget::Garrison { .. } => None,
         },
-        Decision::Market { market } => market.hero,
+        Decision::Market { market } => match market.place {
+            MarketSeen::Object { .. } => market.hero,
+            MarketSeen::Town { .. } => None,
+        },
         Decision::ArmyDialog { hero, .. }
         | Decision::Exchange { hero, .. }
         | Decision::Tavern { hero, .. } => Some(*hero),

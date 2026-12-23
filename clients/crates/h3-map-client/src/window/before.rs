@@ -8,8 +8,8 @@
 //!   after it. A hidden one (Quick Combat) shows nothing: its question is answered with its Cancel,
 //!   and its end waited for, the window pumped meanwhile.
 //! - **A decision open** is the view's to ask at its start (E24 M8 T10, [`super::opened`]), but for one
-//!   no box of the map can ask (stub: `MCL-STUB-93`, a hire into a town's garrison, whose town screen
-//!   is not open): every walk and End Turn would be refused, so it is answered at once with its
+//!   no box of the map can ask (stub: `MCL-STUB-93`, a town's own window, whose town screen is not
+//!   open): every walk and End Turn would be refused, so it is answered at once with its
 //!   closing answer, a line in play's report.
 
 use std::path::Path;

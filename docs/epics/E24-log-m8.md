@@ -2309,6 +2309,8 @@ On the user's Windows 10 PC, a server and two windows; his notes and the program
 - **Tests:** `h3-map-view`'s `timeline/tests/towns.rs`, `shield.rs`, `opened.rs`, `defends.rs` (what an attack
   selects), `battles.rs`; `tests/engine/changes.rs` (a town taken, a decision open at a record's start),
   `notice/tests.rs`; `h3-map-client`'s loopback `play/tests/opened.rs` (a School's choice and a level-up open
-  for a client that kept nothing: on the installation), `rejoin.rs`.
+  for a client that kept nothing: on the installation; since the merge with M6 every window a hero's visit
+  opens and a Shipyard's dialog, over a hot seat), `rejoin.rs`. The runner `rejoin.online.window.sh` answers its
+  three level-ups by their boxes; it found the levels after the first given twice to the headless check.
 - **Lifted:** `MCL-STUB-58`; **new:** `MCL-STUB-92`, `-93`, MCL-Q194, `-195`.
 - **Left:** the town list's order on later days (MCL-Q38); an ally's town screen from afar (MCL-Q195).
