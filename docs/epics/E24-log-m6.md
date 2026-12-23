@@ -2666,3 +2666,26 @@ lane's open questions, stubs, batches and review lists were searched for them: n
   colour mode, so the bare game does not open in a window there): `TRAPS.md` says what follows.
 - **Not shown:** the whole game with the hooks off; what the HD mod does itself (its DLL is not staged).
 - **Sounds:** none new; no behaviour changed.
+
+### M6 T9 (the join) — the five parts on one head (2026-12-22, 23:03 to 12-23, 03:45; branch `map-client/e24-m6-t9`, `cross-lane`: adventure, server)
+
+The windows, the casts, the originals, the network's (#1802), `MCL-STUB-126` and the hand tests' docs merged, then
+`master` to #1805.
+
+- **Where they met:** the held artifact is the engine's read over the wire since the network's part, so the windows'
+  two moves onto a combination come with it: `h3_game::HeldArtifact::lifts`, `wire::game::Held::lifts`, protocol
+  **v162** (§6.57). A cast's wait asks the player's own levels, which the system options' bars change at once. #1800's
+  rule that a box shows the mouse failed on the popup the right button holds: `popup_run_held` 0x602A40 hides it, and
+  the frames of `popup-map` and `popup-visions` under a held popup are the original's: exempt.
+- **Tested on purpose:** `play/tests/hosted.rs` (a listed hero's artifact held over the meeting; the held reads, the two
+  moves and the turn's end over a loopback server; the popups and the plain view of the world there as in process),
+  `timeline/tests/sounding.rs` and `popups.rs` (a player's line, the turn's time, a kept message).
+- **Answered:** MCL-Q285, Q286, Q291 (a), MCL-Q185 (a); `ADV-QUIRK-94`; `MCL-STUB-143` withdrawn, `-148` and `-149`
+  registered for differences that had been told without an id.
+- **Checks:** `ci-clients` 51223712150 and the core run 51223737228 green on a0e1f4cc5. `h3map.py drawn` in full on
+  08c2a2872, in two runs (the VM restarted during the first; its 202 sequences not drawn again): nothing changed; four
+  sequences of the originals' part had no digests yet, recorded now (their frames exact against the original). The
+  scoped verify with original data on a0e1f4cc5: every step passes but `check-lane`, which passes with `--cross-lane`.
+  `h3-map-client`'s tests with the installation: 370 of 371; `two_seats_set_a_game_up_by_flags_…` waited 60 s for its
+  server in vain on a loaded VM and passed three times alone.
+- **Not played:** two real windows on a server, by hand or by a script.
