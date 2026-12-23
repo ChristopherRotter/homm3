@@ -415,6 +415,7 @@ fn the_host_s_answers_play_the_actions_again_from_before_them() {
     let south = Move {
         tiles: step.tiles.clone(),
         points: vec![None],
+        can_move: None,
         revealed: vec![Vec::new()],
         sea: None,
         battle: None,

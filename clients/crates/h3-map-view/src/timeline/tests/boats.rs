@@ -383,6 +383,7 @@ fn on_record(x: u8, sea: Option<Sea>) -> impl FnOnce(&mut Start) {
         start.moves = Some(vec![Move {
             tiles: vec![at(x)],
             points: vec![Some(0)],
+            can_move: None,
             revealed: vec![Vec::new()],
             sea,
             battle: None,

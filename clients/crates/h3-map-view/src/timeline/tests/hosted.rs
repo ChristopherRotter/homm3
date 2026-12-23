@@ -69,6 +69,7 @@ fn east_walk() -> Move {
     Move {
         tiles: vec![at(18, 17), at(19, 17), at(20, 17), at(21, 17)],
         points: vec![None, None, None, Some(1160)],
+        can_move: None,
         revealed: vec![Vec::new(); 4],
         sea: None,
         battle: None,

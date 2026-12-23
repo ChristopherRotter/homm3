@@ -35,6 +35,7 @@ fn west() -> (Vec<Arrow>, Move) {
     let walk = Move {
         tiles: vec![at(20, 17), at(19, 17), at(18, 17), at(17, 17)],
         points: vec![None, None, None, Some(760)],
+        can_move: None,
         revealed: vec![Vec::new(); 4],
         sea: None,
         battle: None,
@@ -148,6 +149,7 @@ fn a_box_declined_from_beside_then_opened() {
     let onto = Move {
         tiles: vec![EAST],
         points: vec![Some(1000)],
+        can_move: None,
         revealed: vec![Vec::new()],
         sea: None,
         battle: None,
