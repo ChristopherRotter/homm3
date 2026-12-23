@@ -215,6 +215,7 @@ fn a_player_sees_where_other_heroes_stand_and_its_own_in_full() {
                 owner: RED,
                 pos: p(2, 2),
                 boat: None,
+                facing: crate::HERO_FACING,
                 own: Some(OwnHeroView {
                     army: own.army.clone(),
                     movement: own.movement,
@@ -237,6 +238,7 @@ fn a_player_sees_where_other_heroes_stand_and_its_own_in_full() {
                 owner: BLUE,
                 pos: p(6, 3),
                 boat: None,
+                facing: crate::HERO_FACING,
                 own: None,
             })
         );
@@ -387,6 +389,7 @@ fn a_step_on_the_fringe_is_seen_under_the_quirk() {
                     | AdventureEventKind::KeyGained { .. }
                     | AdventureEventKind::HeroRemoved { .. }
                     | AdventureEventKind::HeroSighted { .. }
+                    | AdventureEventKind::HeroTurned { .. }
                     | AdventureEventKind::GarrisonEntered { .. }
                     | AdventureEventKind::GarrisonLeft { .. }
                     | AdventureEventKind::CreaturesJoined { .. }
@@ -515,6 +518,7 @@ fn a_step_into_another_player_s_sight_tells_it_the_hero_first() {
             owner: RED,
             pos: p(5, 0),
             boat: None,
+            facing: 2,
         },
         seen_by: blue,
     };

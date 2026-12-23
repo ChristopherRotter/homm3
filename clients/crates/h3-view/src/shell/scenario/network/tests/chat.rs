@@ -110,7 +110,7 @@ fn the_word_ping_is_answered_and_no_line() {
     assert!(s.chat_lines().is_empty());
     table.pass();
     assert_eq!(table.asked.last(), Some(&(1, Ask::Ping)));
-    assert_eq!(table.screen(1).chat_lines(), ["Bob: ping=12ms"]);
+    assert_eq!(table.screen(1).chat_lines(), ["Server: ping=12ms"]);
 }
 
 #[test]

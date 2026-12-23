@@ -1487,6 +1487,24 @@ impl Hover {
             .and_then(|tile| self.entrance(at, &tile))
     }
 
+    /// The entrance of the town of an ally of `owner`'s that `at` shows, on a tile the viewer
+    /// explored (E24 M8 T10, design-m8 §8.57: `tile_click_path` 0x40AB2C takes the shown player's
+    /// team's towns); none for one of its own or any other tile.
+    #[must_use]
+    pub fn ally_door(&self, at: [i32; 3], owner: u8) -> Option<Pos> {
+        let tile = self
+            .current(at, None)
+            .filter(|t| self.explored(at) && t.class == crate::live::TOWN_CLASS)
+            .filter(|t| t.owner != Some(owner) && self.allied(t.owner, owner))?;
+        let [x, y, z] = self.entrance(at, &tile).unwrap_or(at);
+        let byte = |v: i32| u8::try_from(v).unwrap_or(u8::MAX);
+        Some(Pos {
+            x: byte(x),
+            y: byte(y),
+            z: byte(z),
+        })
+    }
+
     /// [`Hover::cursor`] with the selected hero's reach `costs` (the points each path costs, by
     /// column and row on its level; none: no tile is reached): in play the host's where it
     /// stands (E24 M5 T4a, `crate::reach`), else the facts'. The tiles a monster guards are

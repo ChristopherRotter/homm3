@@ -9,10 +9,10 @@ use std::time::Duration;
 use h3_battle_client::battle::Remote as _;
 use h3_battle_client::game_seat::GameSeat;
 use h3_contracts::PlayerId;
-use h3_map_view::clock::{ChatLine, ClockArt, DuelSaid, DuelWarnings, Line, Said, Warning};
+use h3_map_view::clock::{ChatLine, ClockArt, DuelSaid, DuelWarnings, Line, Linked, Said, Warning};
 use h3_protocol::session::game::{Allowance, Clock};
-use h3_protocol::wire::Seat;
 use h3_protocol::wire::game::Pos as WirePos;
+use h3_protocol::wire::{Outcome, Seat, ServerMessage, Side};
 use h3_ui::chat::Sent;
 use h3_ui::text::Catalogue;
 use h3_ui::text::pack::Pack;
@@ -170,23 +170,32 @@ fn a_battle_without_a_limit_holds_the_turn_and_both_talk_in_its_chat() {
     let mut red_talk = Talk::new(&red, show, (&kept, 9_000), 10_000);
     let mut blue_talk = Talk::new(&defender, show, (&[], 9_000), 10_000);
     // Each chat's first pass gives its lines; then only what changes.
-    let first = red_talk.pass(&mut red, (&mut red_seat, 10_000), Vec::new());
+    let open = || (Vec::new(), false);
+    let first = red_talk.pass(&mut red, (&mut red_seat, 10_000), open());
     assert_eq!(first.unwrap().chat, Some(vec!["Blue: come".to_owned()]));
-    let first = blue_talk.pass(&mut defender, (&mut blue_seat, 10_000), Vec::new());
+    let first = blue_talk.pass(&mut defender, (&mut blue_seat, 10_000), open());
     assert_eq!(first.unwrap().chat, Some(Vec::new()));
     let typed = vec![Sent {
         to: None,
         text: "hello".to_owned(),
     }];
     let said = red_talk
-        .pass(&mut red, (&mut red_seat, 11_000), typed)
+        .pass(&mut red, (&mut red_seat, 11_000), (typed, false))
         .unwrap();
     let both = ["Blue: come", "Red: hello"].map(str::to_owned).to_vec();
     assert_eq!(said.chat, Some(both));
     assert_eq!(said.notes, ["a line in the chat: Red: hello"]);
+    // Behind a dialog over Blue's battle the line waits, as the original's; once it closed it shows.
+    for _ in 0..40 {
+        let covered = (Vec::new(), true);
+        let served = blue_talk.pass(&mut defender, (&mut blue_seat, 11_000), covered);
+        let served = served.unwrap();
+        assert!(served.chat.is_none() && served.sounds.is_empty() && served.notes.is_empty());
+        std::thread::sleep(Duration::from_millis(5));
+    }
     let mut heard = None;
     for _ in 0..1_000 {
-        let served = blue_talk.pass(&mut defender, (&mut blue_seat, 11_000), Vec::new());
+        let served = blue_talk.pass(&mut defender, (&mut blue_seat, 11_000), open());
         heard = served.unwrap().chat;
         if heard.is_some() {
             break;
@@ -232,6 +241,53 @@ fn a_battle_without_a_limit_holds_the_turn_and_both_talk_in_its_chat() {
 }
 
 #[test]
+fn a_defender_who_leaves_the_game_has_retreated_and_is_told_in_the_battle_first() {
+    // E24 M8 T10 (design-m8 §8.56; MCL-Q152, the original's `network_player_left`): the same attack,
+    // Blue resigns in it. Red's battle ends as Blue's retreat, its seat telling that Blue left (the
+    // window's box before the result window); the chat's line of the leaving waits for the map.
+    let file = MapFile::with("online-left", &attack("[[12, 2]]", "[[0, 20]]"), &[CASTLE]);
+    let (mut online, blue, host) = uploaded_pair("online-left", &file.0, Some(60_000));
+    host.elapse(1, 0);
+    let mut blue = blue.seated();
+    let rules = host_rules();
+    let map = PathBuf::from("game 1");
+    let (mut kept_red, mut kept_blue) = (Kept::default(), Kept::default());
+    clocked((&online, RED), &mut kept_red);
+    told_view(&mut blue);
+    clocked((&blue, BLUE), &mut kept_blue);
+    let ours = hero(&online, RED);
+    let mut red = online_view(&mut online, (&map, &rules), (RED, 0), &mut kept_red);
+    let mut defender = online_view(&mut blue, (&map, &rules), (BLUE, 1), &mut kept_blue);
+    let (mut red_seat, _blue_seat) = met(&mut red, &mut defender, ours, &host);
+    assert_eq!(red.hot.leaver(RED), None);
+    let left = Said::Link(Linked::Left(1));
+    assert!(!red.heard().contains(&left) && !red_seat.left());
+    assert_eq!(defender.hot.host().resign().unwrap(), None);
+    for _ in 0..1_000 {
+        red.serve(&mut red_seat).unwrap();
+        red_seat.poll(0).unwrap();
+        if red_seat.over() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert!(red_seat.over() && red_seat.left());
+    let ended = red_seat.record().unwrap().messages.iter().rev();
+    let result = ended.clone().find_map(|m| match m {
+        ServerMessage::GameEnded { result, .. } => Some(*result),
+        _ => None,
+    });
+    let side = Side::Defender;
+    assert_eq!(result, Some(Outcome::Retreat { side }));
+    assert_eq!(red.hot.leaver(RED), Some(1));
+    assert!(!red.heard().contains(&left));
+    // Back on the map, Red's turn running on: the line.
+    assert!(red.returned(12_000).unwrap());
+    assert_eq!(red.hot.leaver(RED), None);
+    assert!(red.heard().contains(&left));
+}
+
+#[test]
 fn two_humans_battle_in_both_views_the_idle_side_warned_then_played_out() {
     // E24 M8 T6b2 (design-m8 §8.37): Red's two Angels walk two steps east at the host's 9 s and
     // attack Blue's twenty Pikemen, both seats human, the turns a minute. Red's turn's timer stops
@@ -245,6 +301,7 @@ fn two_humans_battle_in_both_views_the_idle_side_warned_then_played_out() {
     let file = MapFile::with("online-duel", &attack("[[12, 2]]", "[[0, 20]]"), &[CASTLE]);
     let clock = Clock {
         turn_ms: Some(60_000),
+        begin_ms: None,
         battle: Some(Allowance {
             base_ms: 180_000,
             increment_ms: 10_000,

@@ -20,7 +20,9 @@ use h3_adventure::{
     RewardRecord, StaticTile, TileMask, TileView, UniversityPlace as EngineUniversityPlace,
     UniversityVisit as EngineVisit,
 };
-use h3_content::{CreatureTypeId, Formation as EngineFormation, HeroTypeId, ResourceId, SpellId};
+use h3_content::{
+    CreatureTypeId, FactionId, Formation as EngineFormation, HeroTypeId, ResourceId, SpellId,
+};
 use h3_contracts::{ArmyStack as EngineStack, FortLevel, HeroId, PlayerId, TownId};
 use h3_game::{
     AltarView, DecisionView, GameRuleset, GameState, GarrisonStackView, GarrisonView,
@@ -44,7 +46,7 @@ use crate::wire::WireU64;
 use crate::wire::game::{
     Adventure, AdventureReveal, AltarItem, AltarStack, AltarWindow, Amount, ArmyStack, ArmyTold,
     Artifact, ArtifactSale, Boat, Bonuses, Choice, ChoiceKind, Conditions, CreatureCount, Decision,
-    Defeat, DefeatReason, DetailsTold, EndReason, Formation, GameObservation, GameResult,
+    Defeat, DefeatReason, DetailsTold, EndReason, EndTown, Formation, GameObservation, GameResult,
     GameReveal, Garrison, GarrisonHero, GarrisonStack, Goal, GoalKind, Guards, GuardsSeen,
     GuildHero, GuildPart, GuildPlayer, GuildRanking, GuildRow, Handicap, HeroDetails, HeroFacts,
     HeroInfo, HeroLook, HeroLooks, HeroQuickView, HillFortRow, HillFortState, HillFortWindow, Hire,
@@ -66,7 +68,7 @@ mod query;
 mod world;
 
 pub use command::{cast_reject, command, command_to_engine, reject};
-pub use event::{events, scored};
+pub use event::{ended, events};
 pub use manifest::{host_rules, key_tables, manifest, map_offer, offer_clock};
 pub use query::{answer, book_spell, glance, held, moves, puzzle, rumour, town_screen};
 pub use world::{world_effect, world_view};
@@ -266,6 +268,7 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
         result,
         conditions,
         score,
+        end_town: ended,
         obelisks,
         quests,
     } = o;
@@ -314,6 +317,7 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
         result: result.map(game_result),
         conditions: conditions_view(*conditions),
         score: score.map(score_wire),
+        end_town: ended.as_ref().map(end_town),
         obelisks: obelisk_count(*obelisks),
         quests: quest_log(quests),
     }
@@ -384,6 +388,22 @@ pub(super) const fn obelisk_count(
     h3_game::ObeliskCount { visited, numbered }: h3_game::ObeliskCount,
 ) -> ObeliskCount {
     ObeliskCount { visited, numbered }
+}
+
+/// The name of the town that ended the game on the wire (E24 M8 T10, v163).
+pub(super) fn end_town(town: &h3_game::EndTown) -> EndTown {
+    EndTown {
+        name: town.name.clone(),
+        listed: town.listed.map(listed_name),
+    }
+}
+
+/// A listed town name's place on the wire (E09 T88).
+const fn listed_name((record, index): (FactionId, u8)) -> ListedName {
+    ListedName {
+        faction: record.raw(),
+        index,
+    }
 }
 
 /// A won game's score on the wire (GAM-SCO-001, -002; E10 T10c, v100).
@@ -1334,10 +1354,7 @@ fn town(t: &TownView) -> Town {
         owner: owner.map(PlayerId::raw),
         faction: faction.raw(),
         name: name.clone(),
-        listed: listed.map(|(record, index)| ListedName {
-            faction: record.raw(),
-            index,
-        }),
+        listed: listed.map(listed_name),
         fort: fort_level(*fort),
         capitol: *capitol,
         built_today: *built_today,
@@ -1733,6 +1750,7 @@ fn map_hero(h: &HeroView) -> MapHero {
         owner,
         pos: at,
         boat,
+        facing,
         own,
     } = h;
     MapHero {
@@ -1740,6 +1758,7 @@ fn map_hero(h: &HeroView) -> MapHero {
         owner: owner.raw(),
         pos: pos(*at),
         boat: *boat,
+        facing: *facing,
         own: own.as_ref().map(own_map_hero),
     }
 }

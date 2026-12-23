@@ -30,6 +30,7 @@ const OPTIONS: GameOptions = GameOptions {
     record_bytes: usize::MAX,
     clock: Clock {
         turn_ms: Some(60_000),
+        begin_ms: None,
         level_up_ms: None,
         battle: Some(Allowance {
             base_ms: 0,

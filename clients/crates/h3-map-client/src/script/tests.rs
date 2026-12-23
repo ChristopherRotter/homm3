@@ -702,7 +702,7 @@ fn a_week_s_first_view_keeps_its_cover_s_box_for_the_player() {
         let before = hot.turn();
         run.step(&mut hot, line).unwrap();
         if before == Some(blue) && hot.turn() != Some(blue) {
-            left = hot.leave(blue, Vec::new());
+            left = hot.leave(blue);
         }
     }
     assert_eq!(hot.turn(), Some(blue));
@@ -827,7 +827,7 @@ fn a_random_monster_fought_where_the_walk_stopped_attacks_as_what_it_became() {
         let before = hot.turn();
         run.step(&mut hot, line).unwrap();
         if before == Some(BLUE) && hot.turn() != Some(BLUE) {
-            left = hot.leave(BLUE, Vec::new());
+            left = hot.leave(BLUE);
         }
     }
     assert_eq!(hot.turn(), Some(BLUE));
@@ -980,7 +980,7 @@ fn a_hot_seat_s_cover_takes_its_turn_s_events_boxes() {
         let game = begin(&file.0, Some(&[0, 1]), (0, UNLIMITED), &rules).unwrap();
         let mut hot = HotSeat::start(&game, &rules).unwrap();
         assert_eq!(hot.end_turn().unwrap(), Some(BLUE));
-        let left = hot.leave(RED, Vec::new());
+        let left = hot.leave(RED);
         assert_eq!(hot.end_turn().unwrap(), Some(RED));
         let (record, live) = hot.since(RED, left.as_ref()).unwrap();
         let label = "Red's day 2".to_owned();

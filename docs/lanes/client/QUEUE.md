@@ -45,6 +45,10 @@ task's scope in full, with its "Sounds:"; the exit after T7):
 
 ## Inbox
 
+- 2026-12-23 (the map client lane, E24 M8 T10): a player gets back into a begun game from the Multiplayer dialog's list
+  now (its row, JOIN; MCL-Q196): `packaging/client/README.txt` still names `--online` as the only way. `h3-sdl` has
+  `Event::Wheel` (the scenario list's wheel can use it).
+
 - 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-waits`; **for E29, whose HD features you
   hold, and one step yours to plan; changed in `h3-client`**): HD does not wait for sounds: built, the setting
   is `wait_for_sounds` in `settings.toml`'s new `[sound]` table (on by default, the original's; the user,

@@ -30,6 +30,10 @@ pub struct MapOffer {
     /// Its players, each a seat, by index (`GameJoin`'s `player`): each one's colour in the
     /// original's order (0 red to 7 pink).
     pub players: Vec<u8>,
+    /// Who may play each of them, by index (v163, E24 M8 T10; MCL-Q100): the map's own word. A
+    /// colour no human may play is the computer's in every game, its seat no one's; a creator
+    /// names no colour the computer's that only a human may play.
+    pub kinds: Vec<SeatKind>,
     /// The game's difficulty (0 easy to 4 impossible in the original packs).
     pub difficulty: u8,
     /// The packs, in load order.
@@ -47,6 +51,18 @@ pub struct MapOffer {
     pub computer: Computer,
     /// How its games are timed (E16 M5 T17, v60).
     pub clock: OfferClock,
+}
+
+/// Who a map lets play a colour (E24 M8 T10, v163; the original's `scenario_players_init`
+/// 0x584C40 offers a colour's seat by it).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum SeatKind {
+    /// A human or the computer.
+    Any,
+    /// A human alone.
+    Human,
+    /// The computer alone.
+    Computer,
 }
 
 /// Rules a host's own map may be played on (E24 M8 T2c2b, v119; ADR-0018 point 11 as amended at

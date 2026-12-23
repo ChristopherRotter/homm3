@@ -23,13 +23,11 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use h3_assets::lod::LodArchive;
 use h3_battle_client::audio::HostSound;
 use h3_battle_client::writes;
 use h3_contracts::PlayerId;
-use h3_game::{
-    Actor, Bonus, BonusChoice, GameRuleset, GameSetup, GameState, NoopSink, Viewer,
-};
+use h3_formats::lod::LodArchive;
+use h3_game::{Actor, Bonus, BonusChoice, GameRuleset, GameSetup, GameState, NoopSink, Viewer};
 use h3_map_view::batch::{self, Batch};
 use h3_map_view::compose::FORMAT;
 use h3_map_view::gained;
@@ -37,13 +35,13 @@ use h3_map_view::layout::AdventureLayout;
 use h3_map_view::scene::{Draw as SceneDraw, Scene};
 use h3_map_view::tables::ViewArt;
 use h3_protocol::map::game::{command_to_engine, observe};
-use h3_protocol::wire::game::{GameCommand, HeroDetails, Manage};
+use h3_protocol::wire::game::{GameCommand, HeroDetails, Manage, StartBonus};
 use h3_render::Bugs;
 use h3_render::blit::draw_image;
 use h3_render::screen::{Screen, Widening};
 use h3_sdl::{Event, Key, Window};
 use h3_ui::cursor::Cursor;
-use h3_ui::message::{Key as BoxKey, Open, Outcome, Style};
+use h3_ui::message::{self, Key as BoxKey, Open, Outcome, Style};
 use h3_ui::text::Catalogue;
 use h3_ui::ui::Draw;
 use h3_view::clip_sound::ClipSound;
@@ -52,6 +50,8 @@ use h3_view::shell::start::{FADE_STEP, faded};
 
 use crate::army_play::decode;
 use crate::files;
+use crate::hot_seat::{HotSeat, Seat};
+use crate::play::Game;
 use crate::sounds;
 use crate::window::{Options as Windowed, cursor_image};
 
@@ -81,6 +81,41 @@ pub(crate) fn wears_whole(rules: &GameRuleset, details: &HeroDetails) -> bool {
     bare.worn.iter_mut().for_each(|worn| *worn = None);
     let mut memory = BTreeSet::new();
     !gained::completed(rules.core(), (&bare, details), &mut memory).is_empty()
+}
+
+/// What the first human of `game`, begun as `hot`, is asked at its start: nothing for a game that
+/// went on (a loaded one). The other humans' are kept in their memories.
+///
+/// # Errors
+/// As [`completed`]'s.
+pub(crate) fn of_play(
+    game: &Game,
+    rules: &GameRuleset,
+    hot: &mut HotSeat<'_>,
+) -> Result<Vec<Completed>, String> {
+    // The start built again for a hero that wears a combination's parts alone.
+    let likely = |seat: &Seat| {
+        let Some(view) = seat.view.as_ref().filter(|_| seat.human) else {
+            return false;
+        };
+        (view.players.get(seat.player.index()))
+            .is_some_and(|p| p.bonus == Some(StartBonus::Artifact))
+            && (view.heroes.iter().filter_map(|h| h.details.as_ref()))
+                .any(|d| wears_whole(rules, d))
+    };
+    if !game.played.is_empty() || !hot.seats().iter().any(likely) {
+        return Ok(Vec::new());
+    }
+    let mut found = completed((&game.setup, game.seed), rules)?;
+    for asked in &found {
+        let seat = hot.seat(asked.player);
+        let mut memory = seat.map(|s| s.combinations.clone()).unwrap_or_default();
+        memory.insert(asked.whole);
+        hot.remember(asked.player, memory);
+    }
+    let first = hot.seats().iter().find(|s| s.human).map(|s| s.player);
+    found.retain(|asked| Some(asked.player) == first);
+    Ok(found)
 }
 
 /// The combinations the artifact bonuses of the game begun from `setup` and `seed` complete on its
@@ -244,7 +279,7 @@ impl Click<'_> {
 }
 
 /// The question of `whole` asked in the host's `window` and on its `sound`, in `colour`'s colours,
-/// with the window's `options` and the effects' volume `effects` (0 to 9): its answer, then the
+/// with the window's `options` and the effects' volume `effects` (0 to 9, full without one): its answer, then the
 /// loading screen full and faded out to black; none when the window closed. What it could not play
 /// goes to `lines`.
 ///
@@ -255,7 +290,7 @@ pub(crate) fn ask(
     (window, sound): (&mut Window, &mut Option<HostSound>),
     options: &Windowed,
     (whole, colour): (u32, u8),
-    effects: u8,
+    effects: Option<u8>,
     lines: &mut Vec<String>,
 ) -> Result<Option<bool>, String> {
     let mut tables = files::load_tables(&options.map)?;
@@ -265,7 +300,10 @@ pub(crate) fn ask(
     tables.texts = crate::texts::catalogue(&options.install, &options.map, &archives)?;
     let look = (&layout, &tables.map, &tables.texts);
     let mut asked = Asked::new(&archives, look, whole, (colour, options.bugs))?;
-    let clip = match (&*sound, tables.sound.as_ref().and_then(|s| s.button.clone())) {
+    let clip = match (
+        &*sound,
+        tables.sound.as_ref().and_then(|s| s.button.clone()),
+    ) {
         (Some(_), Some(name)) => sample(options, &name)
             .map_err(|why| lines.push(format!("sound: {why}; not played")))
             .ok(),
@@ -274,7 +312,7 @@ pub(crate) fn ask(
     let mut click = Click {
         sound,
         clip,
-        volume: sound_volume(FULL, effects),
+        volume: effects.map_or(FULL, |setting| sound_volume(FULL, setting)),
         streams: Vec::new(),
     };
     let arrow = asked.arrow()?;
@@ -310,7 +348,7 @@ pub(crate) fn ask(
             match outcome {
                 Outcome::Nothing => {}
                 Outcome::Changed => dirty = true,
-                Outcome::Closed(key) => break 'asked key == BoxKey::Ok,
+                Outcome::Closed(id) => break 'asked id == message::OK,
             }
         }
     };

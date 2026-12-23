@@ -29,10 +29,11 @@ use core::iter;
 
 use crate::clock::{ChatLine, Said};
 use crate::finds::{Gain, HeroShown};
+use h3_map::model::Pos;
 use h3_ui::message::MessageBox;
 use h3_ui::town_gate::Open as TownGate;
 
-use crate::live::{Buttons, Cast, Stack};
+use crate::live::{Buttons, Cast, Stack, TownListed};
 use crate::popup::{Popup, PopupAsked};
 use crate::reach::{
     AnswerAsked, BattleAsked, BookAsked, Closing, Fought, HeroAsked, HiddenAsked, LevelAsked,
@@ -41,7 +42,7 @@ use crate::reach::{
 use crate::sound::Cue;
 use crate::timeline::{
     Action, Answer, Cursor, Defend, Draw, Found, Grafts, Grown, Hero, HiddenAsk, HostBox,
-    HostClose, LevelBox, Loop, Move, NextTurn, Rules, Sighted, Start, Typed, Unplayable,
+    HostClose, LevelBox, Loop, Move, NextTurn, Options, Rules, Sighted, Start, Typed, Unplayable,
 };
 
 /// What the screen shows from a millisecond on.
@@ -506,6 +507,15 @@ impl Replay {
         }
     }
 
+    /// The system options from the millisecond `at` on (E24 M8 T10, [`Loop::set_options`]: a hosted
+    /// dialog's close), known to the loop from 0 on; it runs again from the latest change kept
+    /// before `at`.
+    pub fn set_options(&mut self, at: u32, options: Options) {
+        let at = at.max(1);
+        self.each(|l| l.set_options(at, options));
+        self.again_from(at);
+    }
+
     /// The town screen asked of the host as far as the loop ran (E24 M7 T3a,
     /// [`Loop::town_asked`]).
     #[must_use]
@@ -692,6 +702,40 @@ impl Replay {
     pub fn add_reach(&mut self, t: u32, stand: Stand, reach: &Arc<Reach>) {
         self.each(|l| l.add_reach(stand, reach));
         self.again_from(t.max(1));
+    }
+
+    /// The last battle against the waiting viewer that began, as far as the loop ran (E24 M8 T10,
+    /// [`Loop::called`]).
+    #[must_use]
+    pub const fn called(&self) -> Option<(u32, u32)> {
+        self.l.called()
+    }
+
+    /// The ally's town asked of the host as far as the loop ran (E24 M8 T10,
+    /// [`Loop::ally_asked`]).
+    #[must_use]
+    pub const fn ally_asked(&self) -> Option<(u32, Pos)> {
+        self.l.ally_asked()
+    }
+
+    /// The find `found` of a decision open that no walk of the view asks, opened at `t` for the map's
+    /// hero `hero` (E24 M8 T10, [`Loop::open_find`]), the loop run again from before it.
+    pub fn open_find(&mut self, t: u32, found: &Found, hero: usize) {
+        self.each(|l| l.open_find(t, found, hero));
+        self.again_from(t.max(1));
+    }
+
+    /// Whether an ally's town is the selected one ([`Loop::ally_selected`]).
+    #[must_use]
+    pub const fn ally_selected(&self) -> bool {
+        self.l.ally_selected()
+    }
+
+    /// The ally's town `asked` as the host's view has it (E24 M8 T10, [`Loop::add_ally`]), the loop
+    /// run again from before its click.
+    pub fn add_ally(&mut self, asked: (u32, Pos), town: Option<&TownListed>) {
+        self.each(|l| l.add_ally(asked, town.cloned()));
+        self.again_from(asked.0.max(1));
     }
 
     /// The question's answer asked of the host as far as the loop ran (E24 M5 T4b,

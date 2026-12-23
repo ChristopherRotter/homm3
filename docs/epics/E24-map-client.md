@@ -528,8 +528,10 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
     (v157); MCL-Q148 to Q151 answered by the user (2026-12-22, as built), Q146, Q147, Q152, Q171,
     Q172 and Q177 too (the same day); Q174 open.
   - **T9 in progress**, the closure: seven reviewers and their findings' fixes **done** 2026-12-22
-    (§8.51; R4-4 with M6's closure, T8 there, 2026-12-22). **Left:** the user's reading of the review list (below), the
-    hand tests (the kits `m8a` and `m8-net`), M8's archive.
+    (§8.51; R4-4 with M6's closure, T8 there, 2026-12-22); the hand test of the kit `m8a` **played to its end**
+    2026-12-22, its findings fixed (§8.52 to §8.55). **Left:** the user's second look, the kit `m8-net`, his answers,
+    M8's archive.
+  - **T10 done** 2026-12-23, the known differences made the original's (19 items; §8.55 to §8.60; protocol v163).
 
 ### The last task — the client's gaps no milestone holds (the user, 2026-12-22)
 

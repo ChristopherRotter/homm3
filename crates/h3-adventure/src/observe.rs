@@ -327,6 +327,9 @@ pub struct HeroView {
     /// Its boat's type when it is in a boat (ADV-FOG-006, E08 T72: public, the original draws the
     /// hero's flag on its boat); never the boat's index, owner or captain.
     pub boat: Option<u8>,
+    /// The way it faces ([`AdventureState::facing`]; ADV-MOV-017, ADV-FOG-006: the original draws every
+    /// hero in sight by it, so whoever sees the hero sees it).
+    pub facing: u8,
     /// Its army and movement points, for its owner only (ADV-FOG-006).
     pub own: Option<OwnHeroView>,
 }
@@ -514,6 +517,7 @@ impl AdventureState {
             owner: hero.owner,
             pos: hero.pos,
             boat: self.boat_kind(hero),
+            facing: self.facing(hero.id),
             own: (hero.owner == viewer).then(|| self.own_view(hero)),
         }
     }
@@ -547,6 +551,7 @@ impl AdventureState {
                 owner: hero.owner,
                 pos,
                 boat: self.boat_kind(hero).filter(|_| aboard),
+                facing: self.facing(hero.id),
             },
             seen_by: newly,
         });
@@ -918,6 +923,8 @@ impl AdventureEvent {
                 | AdventureEventKind::HeroRemoved { .. }
                 // E24 M5 T11b: told to the viewers that newly see the hero, what each sees.
                 | AdventureEventKind::HeroSighted { .. }
+                // E24 M8 T10: told to the viewers that see the hero, whose picture shows it.
+                | AdventureEventKind::HeroTurned { .. }
                 | AdventureEventKind::CreaturesJoined { .. }
                 | AdventureEventKind::EventFired { .. }
                 | AdventureEventKind::MonsterChanged { .. }

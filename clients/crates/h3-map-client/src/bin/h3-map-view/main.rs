@@ -6,8 +6,8 @@ use std::process::ExitCode;
 
 use h3_map_client::{
     altar, army, book, connect, creature, gate, hall, hero, hill_fort, market, meeting, play,
-    records, recruit, render, sequences, situation, split, start_gain, tavern, thieves_window, town,
-    town_frames, town_window, university, window, world,
+    records, recruit, render, sequences, situation, split, start_gain, tavern, thieves_window,
+    town, town_frames, town_window, university, window, world,
 };
 
 const USAGE: &str = "\

@@ -42,7 +42,7 @@ const POPUPS: &str = include_str!("../../../../../map/situations/game-popup.toml
 /// The timer's index of one-minute turns, and the host's milliseconds of its first reading and of
 /// one past the turn's end.
 const MINUTE: u8 = 0;
-const BEGAN: u64 = 1_000;
+pub(super) const BEGAN: u64 = 1_000;
 const OVER: u64 = 61_500;
 
 /// How a window opens over the session `s`, as `crate::window` opens it, for the viewer's hero.
@@ -51,18 +51,18 @@ type Opens =
 
 /// A window: its name, its situation, the step the viewer's hero takes to its object (none: a
 /// screen of the viewer's own opening) and how it opens.
-struct Hosts {
-    name: &'static str,
-    text: &'static str,
-    step: Option<[i32; 2]>,
+pub(super) struct Hosts {
+    pub(super) name: &'static str,
+    pub(super) text: &'static str,
+    pub(super) step: Option<[i32; 2]>,
     opens: Opens,
 }
 
 /// Up onto the object, and east onto the other hero.
-const UP: Option<[i32; 2]> = Some([0, -1]);
-const EAST: Option<[i32; 2]> = Some([1, 0]);
+pub(super) const UP: Option<[i32; 2]> = Some([0, -1]);
+pub(super) const EAST: Option<[i32; 2]> = Some([1, 0]);
 
-const WINDOWS: [Hosts; 13] = [
+pub(super) const WINDOWS: [Hosts; 13] = [
     Hosts {
         name: "army",
         text: GARRISON,
@@ -364,6 +364,16 @@ fn world<'s>(
 /// The viewer's first hero walked by `step` at the session's first reading and its object's first
 /// question accepted (a dwelling's before its hire): the hero.
 fn entered(s: &mut dyn Session, step: Option<[i32; 2]>) -> u16 {
+    let hero = walked(s, step);
+    if matches!(s.decision(), Some(Decision::Offer { .. })) {
+        let consent = Consent::Accept;
+        assert_eq!(s.answer(BEGAN, Answer::Offer { consent }), Ok(None));
+    }
+    hero
+}
+
+/// The viewer's first hero walked by `step` at the session's first reading: the hero.
+pub(super) fn walked(s: &mut dyn Session, step: Option<[i32; 2]>) -> u16 {
     assert_eq!(s.tick(BEGAN), Ok(true));
     let view = s.view().unwrap();
     let hero = view.hero_list[0];
@@ -377,10 +387,6 @@ fn entered(s: &mut dyn Session, step: Option<[i32; 2]>) -> u16 {
             ..at
         };
         assert_eq!(s.walk(BEGAN, hero, vec![to]), Ok(None));
-    }
-    if matches!(s.decision(), Some(Decision::Offer { .. })) {
-        let consent = Consent::Accept;
-        assert_eq!(s.answer(BEGAN, Answer::Offer { consent }), Ok(None));
     }
     hero
 }
@@ -1897,15 +1903,15 @@ fn a_decision_open_as_a_view_begins_is_closed() {
             inner: &mut *s,
             plan: &plan,
         };
-        assert!(!close_open(&mut late, BEGAN + 150, &mut lines).unwrap());
+        assert!(!close_open(&mut late, (BEGAN + 150, true), &mut lines).unwrap());
         assert_eq!(lines.len(), 1);
         assert!(!told(&lines, "answered with its default"), "{lines:?}");
         lines.clear();
-        assert!(close_open(s, BEGAN + 200, &mut lines).unwrap());
+        assert!(close_open(s, (BEGAN + 200, true), &mut lines).unwrap());
         assert_eq!(lines.len(), 1);
         assert!(told(&lines, "answered with its default"), "{lines:?}");
         assert_eq!(s.decision(), None);
-        assert!(!close_open(s, BEGAN + 250, &mut lines).unwrap());
+        assert!(!close_open(s, (BEGAN + 250, true), &mut lines).unwrap());
         assert_eq!(lines.len(), 1);
         let ended = s.end_turn(BEGAN + 300).unwrap();
         assert!(!matches!(ended, Ended::Refused(_)), "{ended:?}");
@@ -2085,7 +2091,7 @@ fn a_seat_re_taken_with_a_window_s_decision_open_plays_on() {
         let mut viewed = online_view(&mut online, (&map, &rules), (RED, 0), &mut kept);
         assert!(viewed.decision().is_some());
         let mut lines = Vec::new();
-        assert!(close_open(&mut viewed, BEGAN, &mut lines).unwrap());
+        assert!(close_open(&mut viewed, (BEGAN, true), &mut lines).unwrap());
         assert!(told(&lines, "answered with its default"), "{lines:?}");
         assert_eq!(viewed.decision(), None);
         assert_eq!(viewed.end_turn(BEGAN + 100).unwrap(), Ended::Waits);

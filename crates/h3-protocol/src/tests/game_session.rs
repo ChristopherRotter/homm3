@@ -21,7 +21,7 @@ use super::game_fold::{golden, met_told, one};
 use crate::RECORD_FORMAT_VERSION;
 use crate::codec;
 use crate::map;
-use crate::map::game::{command, events, manifest, observe, scored};
+use crate::map::game::{command, ended, events, manifest, observe};
 use crate::session::game::{
     GameEntry, GameJournal, GameOptions, GameOutbound, GameRestoreError, GameSession,
 };
@@ -631,9 +631,9 @@ fn the_golden_replays_run_through_the_session() {
                     // world view it is shown.
                     (
                         world_viewed(
-                            scored(
+                            ended(
                                 events(&kept.events, Viewer::Player(player)),
-                                shadow.score(player),
+                                (shadow.score(player), shadow.end_town(rules, player)),
                             ),
                             (&shadow, rules),
                             player,

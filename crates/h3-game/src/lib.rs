@@ -83,7 +83,7 @@ pub use command::{
 pub use conditions::{
     ConditionsView, Goal, GoalKind, GoalView, Loss, LossKind, LossView, Victory, VictoryView,
 };
-pub use end::{Defeat, DefeatReason, EndReason, GameResult, Score};
+pub use end::{Defeat, DefeatReason, EndReason, EndTown, GameResult, Score};
 pub use facts::{
     FactsInputs, HeroFacts, StackFacts, facts_from, hero_facts, hero_facts_of, own_facts,
 };

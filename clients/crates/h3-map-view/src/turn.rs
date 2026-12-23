@@ -19,7 +19,7 @@ use h3_map::model::Pos;
 
 use crate::engine::{OtherEnd, OtherTurn};
 use crate::live::{
-    Calendar, Date, DateStatus, LiveBoat, LiveHero, Selected, Status, Turn, TurnStatus,
+    Calendar, Date, DateStatus, Facing, LiveBoat, LiveHero, Selected, Status, Turn, TurnStatus,
 };
 use crate::timeline::{Before, Direction, End, Hero, Steps};
 
@@ -255,8 +255,13 @@ mod tests;
 fn hero_of(h: &LiveHero) -> Hero {
     Hero {
         at: h.at,
-        facing: Direction::ALL[usize::from(h.facing.number()) % Direction::ALL.len()],
+        facing: way(h.facing),
     }
+}
+
+/// The live part's facing as the timeline's direction.
+fn way(facing: Facing) -> Direction {
+    Direction::ALL[usize::from(facing.number()) % Direction::ALL.len()]
 }
 
 /// The map's heroes `turn`'s facts hold standing (E24 M4 T1b2, *provisional*: the tables name no
@@ -441,7 +446,8 @@ pub fn record_heroes(shown: &[(u16, Pos)], map: &[LiveHero]) -> Vec<(u16, usize)
 /// loss by its type, [`End::gone`]), its place in the computer's
 /// kingdom the order its heroes first walk in (the turn's table's), its steps: one with both tiles
 /// facing from the one to the other; one into sight (no tile it left: MCL-Q44) taken unseen onto
-/// its tile, facing as the timeline's hero did (E24 M4 T6, R1-8); one out of sight (no tile it
+/// its tile, facing as told there (E24 M8 T10), else as the timeline's hero did (E24 M4 T6, R1-8);
+/// one out of sight (no tile it
 /// entered: MCL-Q44) left out, the hero standing where the viewer last saw it; a step's boarding
 /// or landing (E24 M4 T4c2) kept by its place, one out of sight's left out with it (MCL-Q44: the
 /// boat a landing out of sight leaves is not shown). Since E24 M4 T6 each of its moves' ends
@@ -545,6 +551,7 @@ pub fn record_walks(
                     }
                     (None, Some(to)) => {
                         // stub: MCL-Q44 (a step into sight: the tile it left not told)
+                        facing = step.facing.map_or(facing, way);
                         unseen.push(steps.len());
                         steps.push(Hero { at: to, facing });
                     }
