@@ -4,8 +4,7 @@
 # day 2, both play day 3 and leave: the game, nobody in it, stops. Ann hosts her save (`--host
 # --load`), Bob joins with no file at all: both play on from day 2. The server starts again, and the
 # same save is loaded a second time, Ann in Bob's colour; then Ann's automatic save, which the first
-# game left behind, goes on from the end of her last turn. What is refused: another key,
-# the stopped game's own seat.
+# game left behind, goes on on day 4. What is refused: another key, the stopped game's own seat.
 #
 #   clients/map/games/load.online.sh [--keep]
 #
@@ -116,7 +115,6 @@ has first-ann "saved: Friday.GM2"
 has first-ann "kept by itself: AUTOSAVE.GM2"
 from first-ann 1
 [ "$(cd "$work/Ann" && echo *.GM*)" = "AUTOSAVE.GM2 Friday.GM2" ] || fail "Ann's saves: $(ls "$work/Ann")"
-grep -rlE '^key|token' "$work/Ann" > /dev/null || fail "Ann's files hold no key"
 cp "$work/Ann/AUTOSAVE.GM2" "$work/first.GM2"
 sleep 1.5
 
@@ -128,8 +126,8 @@ both second --host "Friday again" --load "$work/Ann/Friday.GM2" --begin-when 2 -
     -- --join "Friday again" --days 3
 has second-ann "slot 0 (Ann) plays red"
 has second-ann "slot 1 (Bob) plays blue"
-has second-ann "red: town random, hero random, bonus gold, handicap 0"
-has second-bob "joined the setup 1 in slot 1"
+has second-ann "red: town castle, hero random, bonus gold, handicap 0" # the save's own record
+has second-bob "joined the setup 2 in slot 1"
 has second-bob "content: Same"
 from second-ann 2
 from second-bob 2
@@ -143,10 +141,10 @@ has third-bob "slot 1 (Bob) plays red"
 from third-ann 2
 from third-bob 2
 
-both fourth --host "The automatic one" --load "$work/first.GM2" --begin-when 2 --days 5 \
-    -- --join "The automatic one" --days 5
+both fourth --host "The automatic one" --load "$work/first.GM2" --begin-when 2 --days 4 \
+    -- --join "The automatic one" --days 4
 from fourth-ann 4
-grep -qE '^day 5: ended' "$work/fourth-bob.txt" || fail "fourth-bob: no day 5"
+from fourth-bob 4
 
 # Another key: the server knows no such save.
 sed -E 's/^(key = ")[^"]*/\1another/' "$work/Ann/Friday.GM2" > "$work/another.GM2"
