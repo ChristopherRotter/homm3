@@ -1133,6 +1133,41 @@ fn the_altar_s_spell_book_opens_the_hero_s_over_the_window() {
 }
 
 #[test]
+fn the_altar_s_spell_book_lists_what_the_hero_wears_in_the_window() {
+    // E24 M6 T9 (`MCL-STUB-115` lifted; recorded: `book-tome`): the Tome of Earth Magic laid on the
+    // altar, its spells gone from the book; worn again, there again. Nothing is sent.
+    let altar = Hosts {
+        name: "altar-book-tome",
+        text: include_str!("../../../../../map/altar/altar-book.toml"),
+        step: UP,
+        opens: sacrifices,
+    };
+    let (tome, place, book) = ((141, 157), (438, 76), (368, 325));
+    with_window(&altar, UNLIMITED, |window, plan| {
+        let combat = |window: &mut dyn Attended| {
+            click(window, BEGAN + 100, book);
+            click(window, BEGAN + 110, (327, 429));
+            let shown = pixels(window);
+            let lines = window.report();
+            key(window, BEGAN + 120, Key::Return);
+            assert!(told(&window.report(), "spell book closed"), "{lines:?}");
+            shown
+        };
+        let whole = combat(window);
+        assert!(combat(window) == whole);
+        click(window, BEGAN + 200, tome);
+        assert_eq!(window.artifact(), Some(89), "{:?}", window.report());
+        click(window, BEGAN + 210, place);
+        assert_eq!(window.artifact(), None);
+        assert!(combat(window) != whole);
+        click(window, BEGAN + 220, place);
+        click(window, BEGAN + 230, tome);
+        assert!(combat(window) == whole);
+        assert_eq!(sent(plan), 0, "{:?}", plan.sent);
+    });
+}
+
+#[test]
 fn a_button_the_left_button_holds_clicks_at_the_right_one_s_release_in_every_window() {
     // E24 M6 T9 (design-m6 §6.63; `def_button_message` 0x45632D to 0x45644B, CLT-Q72 (a)): each
     // window's closing button found from the bottom right by its press sample, held by the left button

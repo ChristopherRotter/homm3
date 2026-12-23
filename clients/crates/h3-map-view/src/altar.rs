@@ -54,7 +54,7 @@ use h3_heroes::{
 };
 use h3_protocol::wire::game::{
     self as wire, AltarAnswer, AltarWindow, Answer as WireAnswer, ArtifactAt, Decision,
-    GameCommand, GameObservation, Manage, SkillOffer,
+    GameCommand, GameObservation, Manage, MovedArtifact, SkillOffer,
 };
 use h3_render::Bugs;
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
@@ -982,6 +982,19 @@ impl Open {
     #[must_use]
     pub const fn stage(&self) -> &Stage {
         &self.stage
+    }
+
+    /// The artifacts the hero wears otherwise than in the engine ([`Stage::moved`]), as the spell
+    /// book's question takes them (`GameQuery::Book`).
+    #[must_use]
+    pub fn moved_artifacts(&self) -> Vec<MovedArtifact> {
+        let moved = self.stage.moved().into_iter();
+        moved
+            .map(|(from, to)| MovedArtifact {
+                from: wire_place(from),
+                to: to.map(|q| u16::try_from(q).unwrap_or(u16::MAX)),
+            })
+            .collect()
     }
 
     /// The amounts on the altar by slot.

@@ -690,7 +690,7 @@ impl Remote {
     /// the start and while the game pauses), answers it with none and is returned (a numbered
     /// frame, the seat's to fold), its number taken. Anything else returned.
     fn came(&self, message: ServerMessage) -> Option<ServerMessage> {
-        let first = self.sent.borrow().front().copied();
+        let first = self.sent.borrow().front().cloned();
         let Some((seq, query)) = first else {
             return Some(message);
         };
@@ -716,6 +716,7 @@ impl Remote {
     fn post(&self, query: GameQuery) -> Result<(), String> {
         let seq = self.seq.get().saturating_add(1);
         if !self.away() {
+            let query = query.clone();
             self.put(ClientMessage::GameQuery { seq, query })?;
         }
         self.sent.borrow_mut().push_back((seq, query));
@@ -868,6 +869,7 @@ impl Remote {
                 return Err(self.lost());
             }
             let seq = self.seq.get().saturating_add(1);
+            let query = query.clone();
             self.put(ClientMessage::GameQuery { seq, query })?;
             loop {
                 match self.read(self.silence.get()) {

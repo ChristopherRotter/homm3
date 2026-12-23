@@ -13,7 +13,7 @@ use h3_adventure::Reach;
 use h3_content::SpellId;
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_game::{Actor, GameRuleset, GameState};
-use h3_heroes::ArtifactPlace;
+use h3_heroes::{ArtifactPlace, Position};
 
 use super::command::{army_to_wire, artifact_place, place_to_engine};
 use super::{amounts, artifact_sales, hero_details, hero_facts, pos, stock_entries, thieves_guild};
@@ -86,12 +86,19 @@ pub fn answer(
             puzzle: h3_game::puzzle(state, rules, player).map(|view| puzzle(&view)),
         },
         // rule: GAM-SPL-002
-        GameQuery::Book { hero } => GameAnswer::Book {
-            hero,
-            spells: state
-                .book_spells(rules, player, HeroId::new(hero))
-                .map(|spells| spells.iter().map(book_spell).collect()),
-        },
+        GameQuery::Book { hero, moved } => {
+            let moved: Vec<_> = (moved.iter())
+                .map(|m| {
+                    let to = m.to.map(|at| Position(usize::from(at)));
+                    (place_to_engine(m.from), to)
+                })
+                .collect();
+            GameAnswer::Book {
+                hero,
+                spells: h3_game::book_with(state, rules, player, HeroId::new(hero), &moved)
+                    .map(|spells| spells.iter().map(book_spell).collect()),
+            }
+        }
         // rule: TWN-VEW-008
         GameQuery::TownScreen { town } => GameAnswer::TownScreen {
             town,

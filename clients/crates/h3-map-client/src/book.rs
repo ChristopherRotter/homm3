@@ -18,13 +18,14 @@
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use h3_contracts::{HeroId, PlayerId};
+use h3_contracts::PlayerId;
 use h3_map_view::batch::{self, Batch};
 use h3_map_view::book::{self, Answer, Book, Clips, Facts};
 use h3_map_view::compose::compose;
 use h3_map_view::creature::Sources;
 use h3_map_view::scene::{Draw, Scene};
-use h3_protocol::map::game::book_spell;
+use h3_protocol::map::game::answer;
+use h3_protocol::wire::game::{GameAnswer, GameQuery, MovedArtifact};
 use h3_render::Bugs;
 use h3_ui::book::{BookLayout, Kind, Memory, Opener};
 use h3_ui::message::MessageBox;
@@ -150,17 +151,22 @@ pub fn run(options: &Options) -> ExitCode {
 
 /// The book's facts of Red's hero `hero` in `begun`'s game: the engine's book
 /// (`GameState::book_spells`, as `GameAnswer::Book` gives it on the wire) as `layout` shows it
-/// (`h3_map_view::book::facts`); none for a hero not Red's (the hero screen's too).
+/// (`h3_map_view::book::facts`), its artifacts as the window under it holds them (`moved`: the
+/// Altar's, `h3_game::book_with`); none for a hero not Red's (the hero screen's too).
 pub(crate) fn facts(
     begun: &Begun,
     sources: &Sources<'_>,
-    hero: u16,
+    (hero, moved): (u16, Vec<MovedArtifact>),
     layout: &BookLayout,
 ) -> Option<Facts> {
-    let spells = begun
-        .state
-        .book_spells(&begun.rules, PlayerId::new(0), HeroId::new(hero))?;
-    let wire: Vec<_> = spells.iter().map(book_spell).collect();
+    let asked = GameQuery::Book { hero, moved };
+    let answer = answer(&begun.state, &begun.rules, PlayerId::new(0), asked);
+    let GameAnswer::Book {
+        spells: Some(wire), ..
+    } = answer
+    else {
+        return None;
+    };
     book::facts(sources, &begun.view, hero, &wire, layout)
 }
 
@@ -210,7 +216,7 @@ struct Run<'a> {
 impl Run<'_> {
     /// The cast button's book of hero `hero` opened (the kind 1).
     fn open(&mut self, hero: u16) -> Result<Book, String> {
-        let facts = facts(self.begun, self.sources, hero, self.layout)
+        let facts = facts(self.begun, self.sources, (hero, Vec::new()), self.layout)
             .ok_or_else(|| format!("no book of hero {hero}"))?;
         let mut book = Book::open(
             &mut self.memory,

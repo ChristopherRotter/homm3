@@ -246,8 +246,9 @@ impl<'s, 'a> Hosted<'s, 'a> {
         self.laying.decode(&self.open, &mut self.batch).map(|_| ())
     }
 
-    /// The hero's spell book over the window, its facts asked of the session.
-    // stub: MCL-STUB-115 (what lies on the altar is still worn in the engine's book)
+    /// The hero's spell book over the window, its facts asked of the session with the hero's
+    /// artifacts as the window has them: those on the altar and what it took off or put on
+    /// (`Stage::moved`; the original's hero is changed as each is picked up and dropped).
     fn open_book(&mut self) -> Result<(), String> {
         let l = self.laying;
         let fixed = Fixed {
@@ -265,7 +266,11 @@ impl<'s, 'a> Hosted<'s, 'a> {
             waiting: false,
             keys: self.keys,
         };
-        let by = (self.open.id, Opener::HeroScreen);
+        let by = (
+            self.open.id,
+            self.open.moved_artifacts(),
+            Opener::HeroScreen,
+        );
         let hands = (Some(self.mouse), self.ctrl);
         let book = book_play::Shown::open(&mut *self.s, fixed, by, hands)?;
         self.book = Some(Box::new(book));

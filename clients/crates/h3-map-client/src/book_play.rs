@@ -44,7 +44,7 @@ use h3_map_view::batch::Batch;
 use h3_map_view::book::{self, Answer, Book, Facts, Over};
 use h3_map_view::creature::Sources;
 use h3_map_view::keys::{Command, Context, Keys};
-use h3_protocol::wire::game::BookSpell;
+use h3_protocol::wire::game::{BookSpell, MovedArtifact};
 use h3_render::screen::Screen;
 use h3_sdl::{Event, Key};
 use h3_ui::book::{Memory, Opener};
@@ -136,6 +136,8 @@ pub(crate) fn give_box(
 pub(crate) struct Shown<'a> {
     fixed: Fixed<'a>,
     hero: u16,
+    /// The hero's artifacts as the window under the book holds them (the Altar's; none others').
+    moved: Vec<MovedArtifact>,
     opener: Opener,
     memory: Memory,
     book: Option<Book>,
@@ -166,13 +168,14 @@ impl<'a> Shown<'a> {
     pub(crate) fn open(
         s: &mut dyn Session,
         fixed: Fixed<'a>,
-        (hero, opener): (u16, Opener),
+        (hero, moved, opener): (u16, Vec<MovedArtifact>, Opener),
         (mouse, ctrl): (Option<[i32; 2]>, bool),
     ) -> Result<Self, String> {
         let memory = s.book_memory().unwrap_or_else(|| Memory::new(fixed.bugs));
         let mut shown = Self {
             fixed,
             hero,
+            moved,
             opener,
             memory,
             book: None,
@@ -198,7 +201,7 @@ impl<'a> Shown<'a> {
     /// the mouse's point hovered; closed (told) for a hero the engine gives no book of; nothing
     /// while the answer has not come.
     fn ask(&mut self, s: &mut dyn Session) -> Result<(), String> {
-        let Some(spells) = s.book(self.hero)? else {
+        let Some(spells) = s.book(self.hero, &self.moved)? else {
             return Ok(());
         };
         let Some(spells) = spells else {
@@ -511,7 +514,8 @@ impl<'s, 'a> Hosted<'s, 'a> {
         fixed: Fixed<'a>,
         hero: u16,
     ) -> Result<Self, String> {
-        let shown = Shown::open(&mut *s, fixed, (hero, Opener::Cast), (None, false))?;
+        let by = (hero, Vec::new(), Opener::Cast);
+        let shown = Shown::open(&mut *s, fixed, by, (None, false))?;
         Ok(Self { s, shown })
     }
 

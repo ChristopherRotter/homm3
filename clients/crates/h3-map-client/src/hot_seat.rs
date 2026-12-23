@@ -1071,7 +1071,7 @@ impl<H: Host> Seats<H> {
                 ToHost::Targets { seq, side } => {
                     let Some(player) = by(side) else { continue };
                     // An earlier turn's answer, not come yet, is none of this one's.
-                    self.forget(player, |q| q == GameQuery::BattleTargets);
+                    self.forget(player, |q| *q == GameQuery::BattleTargets);
                     if let Some(fight) = self.fights.front_mut() {
                         fight.asks = Some((seq, player));
                     }
@@ -1445,8 +1445,9 @@ impl<H: Host> Seats<H> {
         player: PlayerId,
         query: GameQuery,
     ) -> Result<Option<Option<GameAnswer>>, String> {
-        let wanted =
-            |asked: &VecDeque<(PlayerId, GameQuery, bool)>| asked.contains(&(player, query, true));
+        let wanted = |asked: &VecDeque<(PlayerId, GameQuery, bool)>| {
+            (asked.iter()).any(|(p, q, wanted)| *wanted && *p == player && *q == query)
+        };
         if wanted(&self.asked) {
             self.settle()?;
         }
@@ -1458,14 +1459,14 @@ impl<H: Host> Seats<H> {
         if let Some(at) = self
             .answered
             .iter()
-            .position(|&(p, q, _)| (p, q) == (player, query))
+            .position(|(p, q, _)| *p == player && *q == query)
         {
             return Ok(Some(self.answered.remove(at).2));
         }
         if wanted(&self.asked) {
             return Ok(None);
         }
-        let answer = self.host.send(player, query)?;
+        let answer = self.host.send(player, query.clone())?;
         if answer.is_none() {
             self.asked.push_back((player, query, true));
         }
@@ -1474,11 +1475,11 @@ impl<H: Host> Seats<H> {
 
     /// `player`'s queries `which` asked and not answered, or answered and not taken, no longer
     /// wanted (E24 M8 T5a): its command, or a battle's next turn, changes what they ask about.
-    fn forget(&mut self, player: PlayerId, which: impl Fn(GameQuery) -> bool) {
+    fn forget(&mut self, player: PlayerId, which: impl Fn(&GameQuery) -> bool) {
         for asked in &mut self.asked {
-            asked.2 &= asked.0 != player || !which(asked.1);
+            asked.2 &= asked.0 != player || !which(&asked.1);
         }
-        (self.answered).retain(|&(p, query, _)| p != player || !which(query));
+        (self.answered).retain(|(p, query, _)| *p != player || !which(query));
     }
 
     /// The host's clock reads `now`, in milliseconds ([`Host::elapse`]): a turn whose time ran out

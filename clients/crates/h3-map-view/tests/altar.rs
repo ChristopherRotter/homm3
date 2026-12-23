@@ -1165,3 +1165,34 @@ fn the_stage_gives_back_and_moves_as_the_hero_model_takes_it() {
     let worn = ArtifactPlace::Worn(Position(0));
     assert!(empty.artifact(worn).is_none());
 }
+
+#[test]
+fn what_the_window_took_off_or_put_on_is_told_for_the_book() {
+    // `altar_worn_click` 0x563320: the hero's book as it wears its artifacts in the window; the
+    // backpack's order and what lies on the altar off it tell nothing.
+    let mut stage = Stage::new(details(&[(9, 46), (12, 47)], &[89, 49]), positions());
+    let place = |p: usize| ArtifactPlace::Worn(Position(positions()[p]));
+    let machine = place(16);
+    assert!(stage.worn(16) == Some(machine) && stage.moved().is_empty());
+    stage.turn(true);
+    stage.take_carried(0);
+    stage.exchange(0);
+    assert!(stage.moved().is_empty());
+    // One on the cursor, then on the altar; the other onto the first's position; the Tome worn.
+    stage.take_worn(9);
+    assert_eq!(stage.moved(), [(place(9), None)]);
+    stage.exchange(1);
+    stage.take_worn(12);
+    stage.wear(9);
+    stage.take_carried(0);
+    stage.wear(12);
+    let carried = ArtifactPlace::Backpack(0);
+    let mut moved = stage.moved();
+    moved.sort_unstable_by_key(|(_, to)| *to);
+    let mut on = [
+        (place(12), Some(positions()[9])),
+        (carried, Some(positions()[12])),
+    ];
+    on.sort_unstable_by_key(|(_, to)| *to);
+    assert_eq!(moved, [&[(place(9), None)][..], &on].concat());
+}

@@ -102,11 +102,11 @@ fn a_burst_of_queries_goes_at_the_client_s_pace() {
     let queries: Vec<GameQuery> = (0..25)
         .map(|k| GameQuery::Moves { hero: hero + k })
         .collect();
-    for &query in &queries {
+    for query in queries.clone() {
         assert_eq!(online.ask(RED, query).unwrap(), None);
     }
     for query in queries {
-        let (_, answer) = answered(&mut online, RED, query);
+        let (_, answer) = answered(&mut online, RED, query.clone());
         let GameQuery::Moves { hero: asked } = query else {
             unreachable!()
         };
@@ -137,7 +137,7 @@ fn a_connection_cut_re_joins_by_itself_and_the_record_stays_whole() {
     online.host().times(SILENCE, Duration::from_millis(50));
     assert_eq!(online.host().wait(SILENCE), Ok(false));
     let moves = GameQuery::Moves { hero };
-    assert_eq!(online.ask(RED, moves).unwrap(), None);
+    assert_eq!(online.ask(RED, moves.clone()).unwrap(), None);
     crate::play::Hosting::say(&mut online, None, "still here").unwrap();
     crate::play::Hosting::ping(&mut online).unwrap();
     assert_eq!(online.turn(), Some(RED));

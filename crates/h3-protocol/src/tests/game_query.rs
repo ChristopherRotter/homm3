@@ -34,9 +34,9 @@ use crate::session::ConnId;
 use crate::session::game::{GameOutbound, GameSession};
 use crate::wire::game::{
     Amount, ArtifactAt, ArtifactPlace, ArtifactSale, GameAnswer, GameEvent, GameQuery, GameReject,
-    GlanceAnswer, HeldLift, HeldRefusal, LeaderStatistic, Merchants, MonsterGlance, Moves, Pos,
-    Puzzle, PuzzlePictures, PuzzleTile, Route, Rumour, SpellTargets, StockEntry, TownArmy,
-    TownOffer, UpgradeOffer,
+    GlanceAnswer, HeldLift, HeldRefusal, LeaderStatistic, Merchants, MonsterGlance, MovedArtifact,
+    Moves, Pos, Puzzle, PuzzlePictures, PuzzleTile, Route, Rumour, SpellTargets, StockEntry,
+    TownArmy, TownOffer, UpgradeOffer,
 };
 use crate::wire::{ClientMessage, GoodbyeReason, Query, ServerMessage, WireU64};
 
@@ -830,8 +830,41 @@ fn a_hero_s_book_is_the_engines_for_the_asking_player() {
                         hero,
                         spells: engine.map(|b| b.iter().map(book_spell).collect()),
                     };
-                    let asked = answer(&state, rules, player, GameQuery::Book { hero });
+                    let asked = answer(
+                        &state,
+                        rules,
+                        player,
+                        GameQuery::Book {
+                            hero,
+                            moved: Vec::new(),
+                        },
+                    );
                     assert_eq!(asked, expected, "{name}");
+                    // Its first worn artifact off it, its first carried one on that place (v164).
+                    let from = ArtifactPlace::Worn { position: 0 };
+                    let bag = ArtifactPlace::Backpack { index: 0 };
+                    let asked = GameQuery::Book {
+                        hero,
+                        moved: vec![
+                            MovedArtifact { from, to: None },
+                            MovedArtifact {
+                                from: bag,
+                                to: Some(0),
+                            },
+                        ],
+                    };
+                    let first = h3_heroes::Position(0);
+                    let places = [
+                        (h3_heroes::ArtifactPlace::Worn(first), None),
+                        (h3_heroes::ArtifactPlace::Backpack(0), Some(first)),
+                    ];
+                    let engine =
+                        h3_game::book_with(&state, rules, player, HeroId::new(hero), &places);
+                    let expected = GameAnswer::Book {
+                        hero,
+                        spells: engine.map(|b| b.iter().map(book_spell).collect()),
+                    };
+                    assert_eq!(answer(&state, rules, player, asked), expected, "{name}");
                 }
             }
             apply(&mut state, rules, *actor, command.clone(), &mut NoopSink).unwrap();
@@ -1102,9 +1135,9 @@ fn a_query_takes_no_number_and_is_rejected_outside_a_running_game() {
         .unwrap()
         .id
         .raw();
-    let moves_of = GameQuery::Moves { hero };
+    let moves_of = || GameQuery::Moves { hero };
     // Without a seat: rejected, numbered 0.
-    let out = send(&mut s, C, ask(1, moves_of));
+    let out = send(&mut s, C, ask(1, moves_of()));
     assert_eq!(
         to(&out, C),
         [ServerMessage::GameRejected {
@@ -1115,7 +1148,7 @@ fn a_query_takes_no_number_and_is_rejected_outside_a_running_game() {
     );
     // Before the start: rejected as a command, numbered and recorded.
     send(&mut s, A, join(0, None));
-    let out = send(&mut s, A, ask(2, moves_of));
+    let out = send(&mut s, A, ask(2, moves_of()));
     assert_eq!(
         to(&out, A),
         [ServerMessage::GameRejected {
@@ -1124,13 +1157,13 @@ fn a_query_takes_no_number_and_is_rejected_outside_a_running_game() {
             code: GameReject::NotStarted {},
         }]
     );
-    assert_eq!(s.query(red, moves_of), Err(GameReject::NotStarted {}));
+    assert_eq!(s.query(red, moves_of()), Err(GameReject::NotStarted {}));
     // Once started: answered with the number of the player's last message, unrecorded.
     let out = send(&mut s, B, join(1, None));
     let last = to(&out, A).iter().map(number).max().unwrap_or(2);
     let record = s.record(red);
-    let out = send(&mut s, A, ask(3, moves_of));
-    let expected = answer(s.state(), rules, red, moves_of);
+    let out = send(&mut s, A, ask(3, moves_of()));
+    let expected = answer(s.state(), rules, red, moves_of());
     assert!(matches!(
         &expected,
         GameAnswer::Moves { moves: Some(m), .. } if !m.steps.is_empty()
@@ -1145,10 +1178,10 @@ fn a_query_takes_no_number_and_is_rejected_outside_a_running_game() {
     );
     assert!(to(&out, B).is_empty());
     assert_eq!(s.record(red), record);
-    assert_eq!(s.query(red, moves_of), Ok(expected));
+    assert_eq!(s.query(red, moves_of()), Ok(expected));
     // Blue's question about red's hero is none of its.
     let blue = s.record(PlayerId::new(1)).unwrap();
-    let out = send(&mut s, B, ask(1, moves_of));
+    let out = send(&mut s, B, ask(1, moves_of()));
     assert_eq!(
         to(&out, B),
         [ServerMessage::GameAnswer {
@@ -1160,7 +1193,7 @@ fn a_query_takes_no_number_and_is_rejected_outside_a_running_game() {
     // Its turn not running, red's hero has no moves after its end.
     send(&mut s, A, end_turn(4));
     assert_eq!(
-        s.query(red, moves_of),
+        s.query(red, moves_of()),
         Ok(GameAnswer::Moves { hero, moves: None })
     );
     // Paused: the host's pause drops the holders; the game rejects every query.
@@ -1169,7 +1202,7 @@ fn a_query_takes_no_number_and_is_rejected_outside_a_running_game() {
         reason: GoodbyeReason::Paused,
     }));
     assert!(s.paused());
-    assert_eq!(s.query(red, moves_of), Err(GameReject::NotStarted {}));
+    assert_eq!(s.query(red, moves_of()), Err(GameReject::NotStarted {}));
 }
 
 #[test]

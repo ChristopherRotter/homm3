@@ -38,7 +38,7 @@ use super::{
 use crate::wire::{Query, Target, WireU64};
 
 /// A question about the whole game for the seat's player (E16 M5 T11, v50).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum GameQuery {
     /// Where the player's hero `hero` may move now (`h3_game::legal_moves`).
@@ -79,10 +79,14 @@ pub enum GameQuery {
     Puzzle,
     /// The spells in the book of the player's hero `hero`, each at its mastery and cost on the
     /// ground under the hero (`h3_game::GameState::book_spells`; GAM-SPL-002, v135): asked as the
-    /// book opens on the map (E24 M6 T5b), at any time.
+    /// book opens on the map (E24 M6 T5b), at any time. Since E24 M6 T9 (v164) with the hero's
+    /// artifacts as the client's window holds them (`h3_game::book_with`: the Altar's, which moves
+    /// nothing in the game before it is left).
     Book {
         /// The hero.
         hero: u16,
+        /// Its artifacts elsewhere than the game has them, each once; empty: none.
+        moved: Vec<MovedArtifact>,
     },
     /// What the screen of the player's town `town` shows beside its view (`h3_game::town_screen`;
     /// TWN-VEW-008, v139): the ship, the growth box's parts and since v158 the bars' stacks'
@@ -192,7 +196,8 @@ pub enum GameAnswer {
         /// The hero asked about.
         hero: u16,
         /// Its book's spells in spell order; none for a hero not the player's on the map or in a
-        /// garrison of its towns (`h3_game::GameState::book_spells`).
+        /// garrison of its towns (`h3_game::GameState::book_spells`), and for artifacts it does not
+        /// have so (`h3_game::book_with`).
         spells: Option<Vec<BookSpell>>,
     },
     /// A town screen's facts (v139).
@@ -254,6 +259,16 @@ pub enum GameAnswer {
         /// (`h3_game::held_artifact`).
         held: Option<Held>,
     },
+}
+
+/// An artifact of a hero's that a window of its player's holds elsewhere (E24 M6 T9, v164).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MovedArtifact {
+    /// Its place in the game.
+    pub from: ArtifactPlace,
+    /// The worn position it is on in the window; none: off the hero, or carried.
+    pub to: Option<u16>,
 }
 
 /// An artifact held on the mouse's cursor (`h3_game::HeldArtifact`; E24 M6 T9, v161).

@@ -2187,13 +2187,25 @@ impl GameState {
         hero: HeroId,
         place: ArtifactPlace,
     ) -> Option<Self> {
-        let change = HeroChange::RemoveArtifact(place);
-        check_change(self.hero(hero)?, rules.core(), change).ok()?;
+        self.hero_changed(rules, hero, &[HeroChange::RemoveArtifact(place)])
+    }
+
+    /// The game as if `changes` were made of `hero`'s details, in order ([`Self::artifact_off`]'s
+    /// copy, never played); none when the game has no such hero or one of them is refused.
+    pub(crate) fn hero_changed(
+        &self,
+        rules: &GameRuleset,
+        hero: HeroId,
+        changes: &[HeroChange],
+    ) -> Option<Self> {
+        let mut details = self.hero(hero)?.clone();
+        for &change in changes {
+            check_change(&details, rules.core(), change).ok()?;
+            apply_change(&mut details, rules.core(), change);
+        }
         let mut copy = self.clone();
-        let store = Arc::make_mut(&mut copy.heroes);
         // The hero is there: `hero` found it.
-        let details = Arc::make_mut(&mut store[usize::from(hero.raw())]);
-        apply_change(details, rules.core(), change);
+        Arc::make_mut(&mut copy.heroes)[usize::from(hero.raw())] = Arc::new(details);
         Some(copy)
     }
 

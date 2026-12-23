@@ -462,7 +462,7 @@ impl<'a> HeroScreen<'a> {
     /// decoded and the mouse's point hovered; told when the engine gives no book; nothing while
     /// the answer has not come (asked again at the host's next pass, [`HeroScreen::tick`]).
     fn ask_book(&mut self, s: &mut dyn Session) -> Result<(), String> {
-        let Some(spells) = s.book(self.hero)? else {
+        let Some(spells) = s.book(self.hero, &[])? else {
             return Ok(());
         };
         self.book_asked = false;

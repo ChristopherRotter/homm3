@@ -439,3 +439,15 @@ inputs = [
 ]
 differing = 0
 why = "The book's keys over the window: Right the combat bookmark's second page, Escape its close alone (the window's own status line as it was); opened again on the bookmark and page it was left on; Enter its close, not Done's."
+
+[[window]]
+id = "book-tome"
+situation = "altar-book"
+step = "up"
+inputs = [
+    "click:worn:9", "click:worn:17", "shot", "click:place:0", "click:worn:17", "click:227,426",
+    "shot", "key:right", "shot", "key:escape", "shot", "click:place:0", "click:worn:9",
+    "click:worn:17", "shot", "key:escape",
+]
+differing = 0
+why = "The Tome of Earth Magic off the hero (`hero_remove_artifact` 0x4E2BD0): with it on the cursor the book's click nothing; laid on the altar, the combat bookmark's pages without its spells; worn again, with them."

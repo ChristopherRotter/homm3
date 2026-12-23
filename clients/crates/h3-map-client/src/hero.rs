@@ -494,7 +494,12 @@ impl<'a> Run<'a> {
                     let Some(layout) = self.book else {
                         return Ok(false);
                     };
-                    let facts = crate::book::facts(self.begun, self.sources, self.hero, layout);
+                    let facts = crate::book::facts(
+                        self.begun,
+                        self.sources,
+                        (self.hero, Vec::new()),
+                        layout,
+                    );
                     open.open_book(facts, (layout, texts), 0)
                 }
                 Answer::Open(opening) => {

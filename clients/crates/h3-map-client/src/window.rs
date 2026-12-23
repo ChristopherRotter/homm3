@@ -71,8 +71,8 @@ use h3_map_view::town::played;
 use h3_protocol::wire::game::{
     Answer as WireAnswer, ArenaChoice, ArmyStack, ArtifactPlace, BookSpell, CastReject,
     ChestChoice, ChoiceKind, Consent, Decision, GameCommand, GameEvent, GameObservation, HeroFacts,
-    HeroInfo, HireTarget, MapHero, MonsterGlance, Moves, Pos as WirePos, Rumour, SchoolChoice,
-    SkillOffer, ThievesGuild, TownCommand, TownOffer, TownScreen, Trade, TradeHeld,
+    HeroInfo, HireTarget, MapHero, MonsterGlance, MovedArtifact, Moves, Pos as WirePos, Rumour,
+    SchoolChoice, SkillOffer, ThievesGuild, TownCommand, TownOffer, TownScreen, Trade, TradeHeld,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, CursorImage, Event, Key, ReadBack, Window};
@@ -673,12 +673,17 @@ pub(crate) trait Session {
     /// The spells in the book of the viewer's hero `hero` now (`GameQuery::Book`, E24 M6 T5c2,
     /// design-m6 §6.22: the cast button's book and the hero screen's Spell Book), each at its
     /// mastery and cost on the hero's ground; none for a hero not its own, or without a host
-    /// (each source but play's). Asked without waiting, as [`Session::moves`]: none outside while
-    /// its answer has not come.
+    /// (each source but play's). `moved`: its artifacts as the window that opens the book holds
+    /// them (the Altar's; E24 M6 T9), none elsewhere. Asked without waiting, as
+    /// [`Session::moves`]: none outside while its answer has not come.
     ///
     /// # Errors
     /// The session's.
-    fn book(&mut self, _hero: u16) -> Result<Option<Option<Vec<BookSpell>>>, String> {
+    fn book(
+        &mut self,
+        _hero: u16,
+        _moved: &[MovedArtifact],
+    ) -> Result<Option<Option<Vec<BookSpell>>>, String> {
         Ok(Some(None))
     }
     /// The viewer's hero `hero` casts the spell `spell` at `target` (`GameCommand::Cast`, E24 M6

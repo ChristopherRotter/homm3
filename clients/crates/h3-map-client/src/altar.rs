@@ -545,8 +545,9 @@ struct Run<'a> {
 }
 
 impl Run<'_> {
-    /// The hero's spell book opened over the window, its facts the engine's.
-    fn open_book(&mut self, hero: u16) -> Result<(), String> {
+    /// The spell book of the hero of the window `open` opened over it, its facts the engine's with
+    /// the hero's artifacts as the window holds them.
+    fn open_book(&mut self, open: &Open) -> Result<(), String> {
         let l = &self.laying;
         let sources = Sources {
             manifest: l.manifest,
@@ -555,7 +556,8 @@ impl Run<'_> {
             catalogue: l.catalogue,
         };
         let layout = &l.layout.book;
-        let facts = crate::book::facts(self.begun, &sources, hero, layout).ok_or("no book")?;
+        let asked = (open.id, open.moved_artifacts());
+        let facts = crate::book::facts(self.begun, &sources, asked, layout).ok_or("no book")?;
         let (texts, by) = ((layout, l.catalogue), (Opener::HeroScreen, l.player));
         self.book = Some(Book::open(&mut self.memory, facts, texts, by));
         Ok(())
@@ -680,7 +682,7 @@ impl Run<'_> {
             Answer::Nothing | Answer::Changed => {}
             Answer::Open(Opening::Book) => {
                 self.lines.push("opened Book".into());
-                self.open_book(open.id)?;
+                self.open_book(open)?;
             }
             Answer::Open(opening) => {
                 self.lines.push(format!("opened {opening:?}"));

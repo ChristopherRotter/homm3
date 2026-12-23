@@ -12,11 +12,14 @@ use alloc::vec::Vec;
 
 use h3_contracts::{HeroId, PlayerId};
 use h3_heroes::{
-    ArtifactMove, ArtifactPlace, HeroDetails, MoveError, Position, check_move, first_position,
+    ArtifactMove, ArtifactPlace, HeroChange, HeroDetails, MoveError, Position, check_move,
+    first_position,
 };
 
+use h3_kernel::order::sort_by_unique_key;
+
 use crate::facts::{HeroFacts, hero_facts_of, own_facts};
-use crate::{GameRuleset, GameState};
+use crate::{BookSpell, GameRuleset, GameState};
 
 /// An artifact held off a hero of the player's, as dropped on a hero ([`held_artifact`]).
 #[derive(Debug, Clone, PartialEq)]
@@ -186,4 +189,57 @@ pub fn trade_held(
         details: details.clone(),
         facts: hero_facts_of(&copy, rules, hero),
     })
+}
+
+/// The spells in the book of `player`'s hero `hero` ([`GameState::book_spells`], GAM-SPL-002) with
+/// its artifacts as a window of the player's holds them (GAM-HER-004; E24 M6 T9): each of `moved` off
+/// its place there and on the worn position it names, or off the hero. The original's Altar takes
+/// an artifact off its hero as it is picked up (`hero_remove_artifact` 0x4E2BD0) and puts it on at its
+/// drop, so the hero's book opened over the window (`altar_worn_click` 0x563320) lists what it wears
+/// then; the engine moves nothing before the Altar is left. None for a hero whose book the player may
+/// not open, more places than the hero has artifacts, one that holds none or is named twice, and a
+/// position that does not take its artifact. A read: nothing changes.
+// rule: GAM-SPL-002, GAM-HER-004
+#[must_use]
+pub fn book_with(
+    state: &GameState,
+    rules: &GameRuleset,
+    player: PlayerId,
+    hero: HeroId,
+    moved: &[(ArtifactPlace, Option<Position>)],
+) -> Option<Vec<BookSpell>> {
+    if moved.is_empty() {
+        return state.book_spells(rules, player, hero);
+    }
+    let details = state.own_details(player, hero).ok()?;
+    let artifact = |place| match place {
+        ArtifactPlace::Worn(at) => details.worn.get(at.0).copied().flatten(),
+        ArtifactPlace::Backpack(at) => details.backpack.get(at).copied(),
+    };
+    if moved.len() > details.worn.len() + details.backpack.len() {
+        return None;
+    }
+    // Off, the backpack's last first, so that each place is still the one named.
+    let mut off: Vec<ArtifactPlace> = moved.iter().map(|&(from, _)| from).collect();
+    let last = |place: &ArtifactPlace| match *place {
+        ArtifactPlace::Worn(at) => (false, usize::MAX - at.0),
+        ArtifactPlace::Backpack(at) => (true, usize::MAX - at),
+    };
+    // One named twice: no such arrangement.
+    sort_by_unique_key(&mut off, last).ok()?;
+    let changes = (off
+        .into_iter()
+        .map(|place| Some(HeroChange::RemoveArtifact(place))))
+    .chain(moved.iter().filter_map(|&(from, to)| {
+        to.map(|at| {
+            artifact(from).map(|artifact| HeroChange::PlaceArtifact {
+                artifact,
+                at: ArtifactPlace::Worn(at),
+            })
+        })
+    }))
+    .collect::<Option<Vec<_>>>()?;
+    state
+        .hero_changed(rules, hero, &changes)?
+        .book_spells(rules, player, hero)
 }

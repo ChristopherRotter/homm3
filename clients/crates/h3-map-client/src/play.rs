@@ -72,7 +72,8 @@ use h3_map_view::hero::Held;
 use h3_protocol::wire::game::{
     AdventureCommand, Answer, ArmyStack, ArtifactPlace, BookSpell, Decision, GameAnswer,
     GameCommand, GameEvent, GameObservation, GameQuery, GameReject, HeroFacts, MonsterGlance,
-    Moves, Pos as WirePos, Rumour, ThievesGuild, TownCommand, TownOffer, TownScreen, TradeHeld,
+    MovedArtifact, Moves, Pos as WirePos, Rumour, ThievesGuild, TownCommand, TownOffer, TownScreen,
+    TradeHeld,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, Window};
@@ -1500,9 +1501,14 @@ where
         }))
     }
 
-    fn book(&mut self, hero: u16) -> Result<Option<Option<Vec<BookSpell>>>, String> {
+    fn book(
+        &mut self,
+        hero: u16,
+        moved: &[MovedArtifact],
+    ) -> Result<Option<Option<Vec<BookSpell>>>, String> {
         // E24 M6 T5c2: the hero's book, the engine's; asked without waiting as the hall's offer.
-        let asked = self.hot.ask(self.player, GameQuery::Book { hero })?;
+        let moved = moved.to_vec();
+        let asked = (self.hot).ask(self.player, GameQuery::Book { hero, moved })?;
         Ok(asked.map(|answer| match answer {
             Some(GameAnswer::Book { spells, .. }) => spells,
             _ => None,
@@ -4455,10 +4461,10 @@ pub(crate) mod tests {
         }
         assert_eq!(offered, Some(None));
         // The hero's spell book (E24 M6 T5c2) likewise.
-        assert_eq!(viewed.book(hero).unwrap(), None);
+        assert_eq!(viewed.book(hero, &[]).unwrap(), None);
         let mut book = None;
         for _ in 0..500 {
-            book = viewed.book(hero).unwrap();
+            book = viewed.book(hero, &[]).unwrap();
             if book.is_some() {
                 break;
             }
@@ -4881,12 +4887,12 @@ pub(crate) mod tests {
             .hero_list[0];
         let mut kept = Kept::default();
         let mut viewed = red_view(&mut hot, (&file.0, &rules), &mut kept);
-        let Some(Some(spells)) = viewed.book(hero).unwrap() else {
+        let Some(Some(spells)) = viewed.book(hero, &[]).unwrap() else {
             panic!("no book of hero {hero}");
         };
         // Dimension Door (8) at 20 points on the grass at Basic Air.
         assert!(spells.iter().any(|s| (s.spell, s.cost) == (8, 20)));
-        assert_eq!(viewed.book(u16::MAX).unwrap(), Some(None));
+        assert_eq!(viewed.book(u16::MAX, &[]).unwrap(), Some(None));
         assert_eq!(viewed.book_memory(), None);
         viewed.keep_book(BookMemory::new(Bugs::Fixed));
         drop(viewed);

@@ -363,7 +363,19 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
         // E24 M6 T5b (v135).
         ClientMessage::GameQuery {
             seq: 42,
-            query: game::GameQuery::Book { hero: 3 },
+            query: game::GameQuery::Book {
+                hero: 3,
+                moved: vec![
+                    game::MovedArtifact {
+                        from: game::ArtifactPlace::Worn { position: 5 },
+                        to: None,
+                    },
+                    game::MovedArtifact {
+                        from: game::ArtifactPlace::Backpack { index: 2 },
+                        to: Some(5),
+                    },
+                ],
+            },
         },
         // E09 T90a (v139).
         ClientMessage::GameQuery {
