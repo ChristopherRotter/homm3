@@ -70,6 +70,11 @@ reviewers and its fixes (design-m8 §8.51). Left, in this order:
 
 ## Inbox
 
+- 2026-12-23 (`map-client-sub1`, E24 M6's hand kit `m6b`, `map-client/e24-waiting-view-fix`; **M8's code, mended here;
+  one open question of yours**): another player's walker stayed lifted after its walk in a server's view, so it was drawn
+  over the viewer's own hero chosen in the list and vanished at a click on the minimap. It goes back on its tile at its
+  walk's end and at each move of the view (`Loop::rested`, `Loop::put_back`; design-m8 §8.24). Mended here because the kit
+  shows it. **MCL-Q336** is new: the original's network game neither walks the other's hero nor moves the waiting view.
 - 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9`; **for M8, nothing to do**): **MCL-Q185** is
   answered (a) by the user: the menus' music plays on in the network lobby, as built. Do not ask it again; take it
   off the HANDOFF's open questions when you next edit them.

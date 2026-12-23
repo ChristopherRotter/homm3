@@ -1121,14 +1121,14 @@ the viewer's own selection is the kingdom's (`Kingdom::selected`) alone, apart f
 |---|---|
 | The turn's start | no busy cursor (the adventure cursor; the mouse looked at again), no shield in the minimap's place (`Live::waiting`), the four buttons disabled (`Live::computer`), the viewer's selection cleared as before |
 | The mouse over the view | `view_mouse_tile` 0x40DEB0 (read whole at this task): every move, the action none; on a tile the viewer explored (and on its selected hero's level when it has one) the tile's hint, a town of the viewer's the town's cursor (action 3 with a town selected, else 5), anything else the arrow; no reach asked (`Hover::waiting_cursor`) |
-| The edge scroll, Ctrl with a direction key, the minimap | as on the viewer's own turn; the edge scroll between the walker's steps (`Loop::wait_idle`), none while the mouse holds a button or the minimap down; the minimap and the underground's button never put the walker back, the status window keeping the turn's panel |
+| The edge scroll, Ctrl with a direction key, the minimap | as on the viewer's own turn; the edge scroll between the walker's steps (`Loop::wait_idle`), none while the mouse holds a button or the minimap down; the walker put back on its tile by each, the status window keeping the turn's panel (*mended 2026-12-23*, below) |
 | A direction key alone, Space, the right button | nothing |
 | A click on the view | `tile_click_path`'s not-here branches: explored tiles only; with a hero of the viewer's selected on that level nothing (its own tile its screen: T5b2c3, `MCL-STUB-35`); else a hero of the viewer's selected, another town of the viewer's selected, the selected town its screen (T5b2c3) |
 | The lists' slots | the viewer's hero or town selected (`hero_select`, `town_select` with not-here: not lifted, the lists updated, the view on it when seen, a town's always), the selected one again its screen (T5b2c3) |
 | The buttons and their hotkeys | sleep, move hero, cast a spell and End Turn take neither the mouse nor their keys (`WAITING_OFF`; their hints none, as a disabled button's); the others as on the viewer's own turn (the kingdom overview's, the quest log's and the adventure options' notices, the system options' hosted dialog, the lists' arrows) |
 | Next Hero | the viewer's own next hero (MCL-Q101 (b), `Loop::wait_next_hero`) |
 | A box or a hosted dialog the viewer opened | holds the turn until it closes (the original keeps the network's messages aside while something else runs, *inferred*); its input its own |
-| Another's walk in sight | the cursor stays shown (a computer's own machine hides it at a seen step; `network_map_message` 0x482010 not read); each step seen centres the view on the walker, so the view follows between the viewer's scrolls |
+| Another's walk in sight | the cursor stays shown (a computer's own machine hides it at a seen step; `network_map_message` 0x482010 never does, §8.54); each step seen centres the view on the walker, so the view follows between the viewer's scrolls (the original's view stays: MCL-Q336) |
 
 **Not built here:** the screens (T5b2c3), the chat (T5b2c4), Save on another's turn (T8's,
 §8.2's table), an ally's town clicked (the original's `town_select` takes a town of the shown
@@ -1145,6 +1145,27 @@ and on another level; the clicks on the view and the lists (the walker untouched
 End Turn's key and button refused; the scrolls, the edge scroll and the holds; a notice's box and
 the system options' dialog holding the turn; the cursor kept and the view following through a
 walk scrolled away from. Without `Hosted::others` the input waits as before.
+
+**The walker back on its tile** (mended 2026-12-23, `map-client/e24-waiting-view-fix`; the hand kit `m6b`'s
+find). *Seen:* Red walks beside Blue's hero; Blue, waiting, clicks his own hero in the list: the view on it, and
+Red's hero drawn there in its place, Blue's nowhere; by the minimap Red's hero gone. *The cause:* another's walker
+stayed lifted after its walk, as a computer's does on the machine that plays it, and a lifted hero is drawn at the
+view's middle; the notes here said it was not the viewer's to put back. *Read:*
+
+- **Each remote step ends with its hero on its tile:** `hero_move_step` in a network game, for a player not human
+  here and with the network's flag (0x4810F5 to 0x481142), moves the hero's position, boards its boat (0x481137) and
+  calls `adventure_hero_stop` (0, 1): shown on the tile, `+0x20C` and `+0x1EC` cleared, the view drawn.
+- **Every move of the view puts back whoever is lifted**, with no test of the turn: `view_scroll` 0x4196F2,
+  `minimap_click` 0x40A112, the underground's command 0x409F84, `view_world_run` 0x5FC096. `hero_select` with the
+  not-here flag does not (the flag is the stop's first argument, 0x417BA7 to 0x417BAC): nothing is lifted then.
+
+*Ours since:* `Loop::rested` puts the walker back, in a server's view alone, as nothing more of its turn is known
+(its walk's end, a boat boarded or left, a visit from beside); `Loop::put_back` does at each move of the view, the
+rest of a step under way showing it on the step's tile in the same time; its next step lifts it and centres the
+view again. A computer's turn on this machine keeps its hero lifted up to the next one's choice (0x526337), its
+recorded frames as they were. **Tests:** `timeline/tests/walkers.rs` (seven ways to move the view, after the walk and
+inside a step; a boat; the one machine's turn), `play/tests/graft.rs`
+(`another_player_s_hero_beside_the_viewer_s_stands_there_as_the_viewer_chooses_his_own`, over the loopback).
 
 ### 8.25 The screens' own gates read (M8 T5b2c2, 2026-12-10)
 
@@ -5085,7 +5106,7 @@ branch, `hero_move_loop`'s start and end, `network_hero_step` 0x481ED0.
 | Setting (its values) | The original | The client |
 |---|---|---|
 | Walk Speed (1 to 4) | read at each step of a player **human here** (`hero_walk_animation` 0x480421): 4 frames of 8 pixels, 3 of 10, 12, 10, 2 of 16, each 50 ms (200, 150, 100 ms a tile); 4 draws the view once with no wait | the same; at 4 each step's one draw is shown 20 ms by the window, as a computer's was already |
-| Computer Walk Speed (2 to 5) | the same table for **every other** player: a computer and, in a network game, **another machine's human** (`player_is_human_both`: its +0xE1 is clear here) | the same: another human's walks go at the viewer's Enemy Speed, not at his own Hero Speed nor at the walker's |
+| Computer Walk Speed (2 to 5) | the same table for **every other** player whose walk this machine animates: a computer it plays. *Corrected 2026-12-23:* in a network game another machine's step is never animated (`hero_move_step` 0x4810F5 to 0x481142, MCL-Q336), though `player_is_human_both` would take this speed for it | the same; and another human's walks, which ours does animate (MCL-Q336), go at the viewer's Enemy Speed, not at his own Hero Speed nor at the walker's |
 | Blackout Computer (with 5) | the steps of those same players draw nothing and take no time (`hero_move_step` 0x4806CF), their heroes' choice moves no view (`hero_select` 0x417D80), no mouse hidden (`step_seen`); at the start of a **computer's** turn on this machine the whole view is drawn unexplored, both lists empty, the shield on the minimap (`covered_view_redraw` 0x4CA633) | the same; the cover below |
 | Window Scroll Speed (0 to 2) | the tiles a scroll step moves: 1, 2, 3 (`view_scroll` 0x4195C6), by the edge and by Ctrl with an arrow; the time between two at the edge stays 70 ms | the same |
 | Show Route | below | the same |
