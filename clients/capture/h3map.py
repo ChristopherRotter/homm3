@@ -8746,7 +8746,18 @@ def run_book(rest):
     return 1 if failed else 0
 
 
+def help_of(name):
+    """What this module's text says of the subcommand `name`; all of it for none of its own."""
+    head, *parts = __doc__.split("\n  h3map.py ")
+    own = [p for p in parts if p.split(None, 1)[0] == name]
+    return "\n".join("  h3map.py " + p for p in own) if own else __doc__
+
+
 def main(args):
+    # Asked before any subcommand, which takes its ids by hand: `meeting --help` ran its whole set.
+    if "-h" in args or "--help" in args:
+        print(help_of(args[0]))
+        return 0
     if args[:1] == ["still"] and len(args) >= 2:
         out = args[args.index("--out") + 1] if "--out" in args else None
         n, compared, where = still(args[1], out, "--keep" in args)
