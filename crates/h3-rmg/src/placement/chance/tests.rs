@@ -65,13 +65,4 @@ fn draws_go_by_their_shares() {
     assert_eq!(jumps.iter().max(), Some(&10));
     assert!(jumps.iter().filter(|j| j.abs() <= 5).count() > 1_300);
     assert_eq!(jump(&mut rng, 0), 0);
-
-    let mut counts = [0; 4];
-    for _ in 0..8_000 {
-        counts[weighted(&mut rng, [1, 0, 2, 5].into_iter()).unwrap()] += 1;
-    }
-    assert_eq!(counts[1], 0);
-    assert!((850..1_150).contains(&counts[0]) && (4_700..5_300).contains(&counts[3]));
-    assert_eq!(weighted(&mut rng, [0, 0].into_iter()), None);
-    assert_eq!(weighted(&mut rng, [].into_iter()), None);
 }

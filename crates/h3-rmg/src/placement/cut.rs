@@ -27,9 +27,6 @@ pub const ONE: i64 = 1 << 20;
 pub const AREA_CELL: i64 = 2 * square(1);
 /// Further off a centre than any point of the map, in units.
 const FAR: i64 = 1 << 17;
-/// The least side, in cells, taken for a common border: step 2's lines are jagged (the lab's
-/// tuning).
-const BORDER: i64 = 6;
 /// The least side, in cells, of any common border at all (RMG-AIM-004).
 const TOUCH: i64 = 1;
 
@@ -171,6 +168,8 @@ pub struct Shape {
     /// [`ONE`]: 0 while they reach at most half the way, a whole once they can reach all of it; 0
     /// on a map, which shows it.
     pub risk: i64,
+    /// Where its centroid is, in units.
+    pub middle: [i32; 2],
 }
 
 /// A corner of a finished cell, and the site across the side that ends in it.
@@ -188,10 +187,7 @@ pub struct Cell {
     pub shape: Shape,
     /// Its box on the map, in units: least x, y, greatest x, y.
     pub bounds: [i32; 4],
-    /// The zones it has a border with that step 2's jags leave one, of six cells or more, a bit
-    /// each.
-    pub borders: u128,
-    /// The zones it has any border with, of a cell or more.
+    /// The zones it has any border with, of a cell or more, a bit each.
     pub touches: u128,
     /// All zones across its sides.
     zones: u128,
@@ -229,6 +225,16 @@ impl Cell {
     pub fn may_lose_to(&self, to: [i32; 2]) -> bool {
         let far = dot(to, to);
         far < horizon(self.reach) && may_cut(self.corners.iter().map(|c| c.at), to, far)
+    }
+
+    /// The length of its side with `zone`, in units; 0 without one.
+    pub fn border(&self, zone: u8) -> i64 {
+        let Some(k) = self.corners.iter().position(|c| c.site == zone.into()) else {
+            return 0;
+        };
+        let before = k.checked_sub(1).unwrap_or(self.corners.len() - 1);
+        let along = minus(self.corners[k].at, self.corners[before].at);
+        dot(along, along).isqrt()
     }
 
     /// The area both boxes cover, in square units; 0 when they do not overlap.
@@ -457,7 +463,7 @@ impl Cutter {
         // The greatest reach of a border's jags over the way to the centre, squared, of 2^30.
         let mut jag = 0;
         let mut bounds = [i32::MAX, i32::MAX, i32::MIN, i32::MIN];
-        (out.borders, out.touches, out.zones) = (0, 0, 0);
+        (out.touches, out.zones) = (0, 0);
         out.corners.clear();
         let mut a = self.polygon.last().map_or([0; 2], |s| s.near);
         for s in &self.polygon {
@@ -481,9 +487,6 @@ impl Cutter {
                 out.zones |= bit;
                 if length >= square(TOUCH) {
                     out.touches |= bit;
-                }
-                if length >= square(BORDER) {
-                    out.borders |= bit;
                 }
                 moves = moves.min(square(size.into()));
             }
@@ -538,6 +541,7 @@ impl Cutter {
             land,
             spread: (ONE - round).max(0),
             risk: (((jag.isqrt() << 1) - (1 << 15)) << 5).clamp(0, ONE),
+            middle: [0, 1].map(|v| centre.at[v] + (first[v] / (3 * area)) as i32),
         };
     }
 

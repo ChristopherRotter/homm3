@@ -86,6 +86,7 @@ fn run(
         tables,
         zones: &zones,
         polygons,
+        repair: None,
     };
     let result = paint(&mut stream, &input, gens, cells);
     (result, log.draws)
