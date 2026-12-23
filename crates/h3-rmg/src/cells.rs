@@ -63,6 +63,11 @@ impl Cell {
         self.tile & 0x3F
     }
 
+    /// The road type, +0x24 bits 26-29 (0 none).
+    pub const fn road(&self) -> u32 {
+        self.tile >> 26 & 0xF
+    }
+
     /// The zone byte as the signed index the placing tests compare (-1 none).
     pub(crate) const fn zone_index(&self) -> i32 {
         self.zone_byte() as i8 as i32

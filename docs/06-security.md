@@ -187,14 +187,16 @@ it with builds.
   resources in a town it does not own. A refused build changes nothing.
 - **Public where the town is seen:** as increment 1's, plus **whether it was built in today**
   (the popup's portrait); its fort level and Capitol change with a build.
-- **The owner's:** the town's buildings (ever built, forbidden, so the standing ones) and the
-  legal builds, as the town screen opens from the town list at any time. Not the owner's team,
-  not Visions' top level (the popup shows no buildings).
-- **An ally's visit** (E10 T3c2, TWN-VEW-004): the visiting player sees the town's buildings
-  while its hero stays, told at the entering step, at every change and at the leaving, as the
-  original's town screen opens at the visit; never its legal builds.
-- **Never public:** another player's town's buildings and legal builds; the town's boat spot
-  (increment 5 places its view as a Shipyard's boat tile, the owner's team).
+- **The owner's team's** (since E24 M8, MCL-Q195; TWN-VEW-004): the town's buildings (ever built,
+  forbidden, so the standing ones), at any time and on any turn, each change told as to the owner:
+  the original opens the town screen of any town of the viewing player's team from the map, with no
+  test of the owner. Not Visions' top level (the popup shows no buildings).
+- **The owner's alone:** the legal builds.
+- **An ally's visit** (E10 T3c2, TWN-VEW-004): while its hero stays the visiting player also sees
+  the Mana Vortex's week flag (increment 5), told at the entering step, at every change and at the
+  leaving.
+- **Never public:** another team's town's buildings, another player's legal builds; the town's boat
+  spot (increment 5 places its view as a Shipyard's boat tile, the owner's team).
 - **Events:** a build and a town event's buildings (`TownBuilt`) and a town event's firing
   (`TownEventFired`) to the owner alone, the creatures it added (`TownCreaturesAdded`, E24 M7 R6)
   to the owner alone, its resources in the owner's `ResourceGained` and
@@ -214,10 +216,11 @@ TWN-VEW-001, -004). The build tasks (E09 T25 to T28) implement it; `h3-game`'s v
 hygiene and told-views properties check it with growth, recruits and garrison heroes.
 
 - **Public:** the week's kind (`WeekStarted`, the observation's calendar), as the month's.
-- **The owner's alone:** a town's available creatures and its Portal of Summoning (its creature
-  and count), in the owner part of the town view beside its buildings; the hire dialog's view and
-  `HireOpened` for a town's source. Another player learns a town's counts only by what its own
-  view's level shows of the garrison.
+- **The owner's team's:** a town's available creatures and its Portal of Summoning (its creature
+  and count), beside its buildings in the town view (since E24 M8, MCL-Q195: the ally's screen's
+  panel, its fort's rows and its read-only hires show them). **The owner's alone:** the hire
+  dialog's view and `HireOpened` for a town's source. Another team's player learns a town's counts
+  only by what its own view's level shows of the garrison.
 - **The towns' stream is server-only** (ADR-0017 point 5): the week's kind is told once drawn;
   a neutral town's garrison week and a Portal's pick are told only as their results, never their
   draws. A Portal's other draws come from the acting player's stream after every check, so a
@@ -289,9 +292,10 @@ heroes, hires, leaves and the guild.
   look of its own (`hero_looks.heroes`: a map's hero or prisoner, whose id every viewer already
   holds), never otherwise: another hero's id would tell when its record was made, a part of the
   taverns' draws (E09 T92b, MCL-Q309 (b); TWN-Q53); from level 3 each shown player's kind (a computer's
-  Warrior, Builder or Explorer as drawn at the start, a human's Human; GAM-SET-005, MCL-Q310),
-  none below; never a screen of another player's hero or creature. It
-  is a query answered only in the viewer's turn while it owns a town with a Tavern or has a tavern
+  Warrior, Builder or Explorer, as its map sets it or as drawn at the start, a human's Human;
+  GAM-SET-005, MCL-Q310), none below; never a screen of another player's hero or creature. It
+  is a query answered only in the viewer's turn while it owns a town with a Tavern, sees the
+  buildings of an ally's with one (E24 M8: that town's screen opens for it) or has a tavern
   decision open (on the wire `GameQuery::ThievesGuild`, for the asking seat's player only); a Den
   of Thieves' visit tells its visitor's owner alone the guild at everything (`ThievesGuildSeen`
   and its `GuildPartSeen`s). It changes nothing and draws nothing.
@@ -304,10 +308,13 @@ TWN-GLD-002 to -009, TWN-VEW-004 amended). The build tasks (E09 T47b to T49) imp
 `h3-game`'s view tests (`town/tests/view.rs`) and the hygiene and told-views properties check it
 with guilds, learning, the Vortex and the book.
 
-- **The owner's alone:** a town's guild in the owner part of its view, per level 1 to 5 the spells
-  the guild shows (none above the guild level), whether an Aurora Borealis teaches every spell
-  there and the Mana Vortex's week flag. Never to another viewer, not even Visions' top level (the
-  original's quick view shows no spells, survey `rules/surveys/E09-towns.md` §12.3).
+- **The owner's team's:** a town's guild, with its buildings, per level 1 to 5 the spells the guild
+  shows (none above the guild level) and whether an Aurora Borealis teaches every spell there (since
+  E24 M8, MCL-Q195: the guild's window tests no owner). Never to another team's viewer, not even
+  Visions' top level (the original's quick view shows no spells, survey
+  `rules/surveys/E09-towns.md` §12.3).
+- **The owner's and a visiting ally's:** the Mana Vortex's week flag, which no part of the screen
+  shows, only the box of a hero it serves; false to the rest of the owner's team.
 - **Never shown:** a guild's slots it does not show (the spare without the Tower's Library, every
   level above the guild level), not even to the owner: a build that shows them tells them then
   (`TownChanged`); a capture shows the new owner what the guild shows.
@@ -480,9 +487,9 @@ T87 to T91 implement it, each with its view tests.
 - **The town's name** is public: drawn on the server's setup stream at the new game, the one name
   every viewer sees; no command changes it.
 - **The town screen's facts are asked** (`GameQuery::TownScreen { town }`): answered only to the
-  town's owner or to the player of an ally's hero standing as its visitor (TWN-VEW-004's buildings
-  rule), else none; that ally sees the owner's Statue of Legion share and dwellings by creature, as
-  the original's box shows them at the visit. Its upgrades (E24 M7 R6) are the asking player's own:
+  town's owner and to the players of its team that see the town (TWN-VEW-004's buildings rule; at an
+  ally's visit alone before E24 M8, MCL-Q195), else none; an ally sees the owner's Statue of Legion
+  share and dwellings by creature, as the original's box shows them to whoever opens the screen. Its upgrades (E24 M7 R6) are the asking player's own:
   its own town's bars and its visitor's stacks, an ally's visitor never the upper bar's, payable by
   its own treasury. Its Artifact Merchants (MCL-Q315) are told on any turn to the player whose own
   market window there would show them (its visitor at its own town or an ally's): the stock with its

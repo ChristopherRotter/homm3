@@ -631,7 +631,7 @@ fn main() -> ExitCode {
         }
     };
     let objectives = |preset: &Preset, case: &Case| {
-        let mut o = preset.objectives(SIZES[case.size].0, case.levels == 1);
+        let mut o = preset.objectives(core.quirks(), SIZES[case.size].0, case.levels == 1);
         o.work = (o.work as f64 * args.work) as u64;
         o.tries = args.tries.unwrap_or(o.tries);
         o

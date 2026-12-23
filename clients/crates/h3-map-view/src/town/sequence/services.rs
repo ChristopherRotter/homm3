@@ -281,8 +281,9 @@ impl<'a> Screen<'a> {
             (facts.viewer, kit.creature_frame),
             self.opening.texts,
         );
-        // On another player's turn its changing controls disabled (E24 M8 T5b2c3b, MCL-Q103 (a)).
-        if self.waiting {
+        // On another player's turn its changing controls disabled (E24 M8 T5b2c3b, MCL-Q103 (a)),
+        // and in an ally's town from afar (MCL-Q195: the ally's own garrison).
+        if self.reads() {
             transformer.wait();
         }
         self.opened = Some(Opened::Transformer(Box::new(TransformerOpen {
@@ -359,7 +360,7 @@ impl<'a> Screen<'a> {
                 return;
             }
             // On another player's turn the slots' presses nothing (E24 M8 T5b2c3b, MCL-Q103 (a)).
-            if !self.waiting {
+            if !self.reads() {
                 d.press(slot);
             }
         }

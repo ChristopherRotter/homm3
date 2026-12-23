@@ -44,6 +44,9 @@
 # with 10 Centaurs and 6 Dwarves. Near the Castle: 300 gold (13, 23), 5 wood (5, 21), the sawmill
 # (entrance (15, 31)), the gold mine (entrance (17, 26)). Near the Tower: 5 ore (14, 12), the ore
 # pit (entrance (17, 18)), 400 gold (24, 21). Between them: 3 crystal (14, 17).
+#
+# **Played, nothing left to do:** days 1 to 7 at E31 T3g, equal in every row, and again at T4e2; the
+# results are in `docs/epics/E31-log.md` ("T3g", "T4e2"), no file under `experiments/results/`.
 
 [map]
 name = "E31 trace T-C"

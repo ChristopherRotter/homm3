@@ -1,8 +1,8 @@
 # E31 — design note (working detail; not binding)
 
-The handover beside ADR-0030 (`docs/adr/0030-original-computer-player.md`, the draft until AI-Q32). Each
-task that builds a section deletes it (`docs/adr/README.md`, "Keep ADRs short"); the file goes when
-E31 closes. The reading: `docs/rules/surveys/E31-computer-player.md` (cited as §n).
+The handover beside ADR-0030 (`docs/adr/0030-original-computer-player.md`, the draft until AI-Q32). E31 is
+closed (2026-12-23); the file stays because the code, the trace specs and the capture harness cite §1,
+§2 and §5. The reading: `docs/rules/surveys/E31-computer-player.md` (cited as §n).
 
 ## 1. The traces (decision 1; written at T1b)
 

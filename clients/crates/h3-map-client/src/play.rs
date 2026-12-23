@@ -980,6 +980,12 @@ where
         Some(own.into_iter().map(|t| t.town).collect())
     }
 
+    fn tells(&self, town: u16) -> bool {
+        (self.hot.seat(self.player))
+            .and_then(|seat| seat.view.as_ref())
+            .is_some_and(|v| (v.towns.iter()).any(|t| t.town == town && t.buildings.is_some()))
+    }
+
     fn trade(&self) -> Option<Traded> {
         let view = self.hot.seat(self.player)?.view.as_ref()?;
         let trade = view.trade?;
@@ -2986,6 +2992,7 @@ pub fn write_records(hot: &HotSeat<'_>, map: &Path, dir: &Path) -> Result<Vec<St
 pub(crate) mod tests {
     use std::collections::BTreeMap;
 
+    mod afar;
     mod duel;
     mod end;
     mod fights;

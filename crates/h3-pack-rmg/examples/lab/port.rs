@@ -103,7 +103,11 @@ pub fn run(
     };
     let whole = match generate(core, part, &settings, seed, &mut watch) {
         Err(GenerateError::Stopped { .. }) => None,
-        end => Some(Whole::of(&end.map_err(|e| e.to_string())?)),
+        end => Some(Whole::of(
+            &end.map_err(|e| e.to_string())?,
+            case,
+            plan.judge,
+        )),
     };
     let mut kept = watch.kept.expect("a try is kept before the stop");
     if kept.sea == Some(0) {

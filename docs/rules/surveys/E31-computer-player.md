@@ -2055,18 +2055,23 @@ combat (§5.5 #7 to #9) are the quick battle's too. Row 1 was built by the ai la
 battle, the user's answer of 2026-11-30: GAM-BAT-018 behind AI-QUIRK-7, those candidates with it.
 Row 8 is built (E31 increment 7, §3.5).
 
-**Where the rows stand** (2026-12-22, the audit for E31's closure). *Done:* 1 (E31 T7d6, GAM-BAT-018);
-2 (E31 T5f1, BAT-END-004, GAM-BAT-016); 5 (E09 T89b1, `TWN-QUIRK-38`); 7 at the Artifact Merchants
-(E09 T89b2, `TWN-QUIRK-38`); 8 (E31 T7d5, CPU-ANS-012); the tenth rule below (E09 T89b2,
-`TWN-QUIRK-38`) and the eleventh (E09 T89a, `TWN-QUIRK-40`). *Closed, no asymmetry:* 3 (E12 T36a).
-*Decided, E12's increment 4 builds them:* 4, 6, the ninth and the twelfth rule below, and 7 at the
-Black Market.
+**Where the rows stand** (2026-12-23, E31's closure): every one is built or closed. *Built:* 1 (E31
+T7d6, GAM-BAT-018); 2 (E31 T5f1, BAT-END-004, GAM-BAT-016); 4 (E12 T38, ADV-SPL-007,
+`ADV-QUIRK-92`); 5 (E09 T89b1, TWN-CGT-002, `TWN-QUIRK-38`); 6 (E12 T40, GAM-HER-007 and the policy's
+five places); 7 at the Artifact Merchants (E09 T89b2, TWN-MKT-006, `TWN-QUIRK-38`) and at the Black
+Market (E12 T41, ADV-MKT-007, `ADV-QUIRK-92`); 8 (E31 T7d5, CPU-ANS-012); the ninth rule below (E12
+T38 and T39, ADV-MOV-015 and -016, `ADV-QUIRK-89`), the tenth (E09 T89b2, TWN-MKT-006,
+`TWN-QUIRK-38`), the eleventh (E09 T89a, TWN-ROW-006, `TWN-QUIRK-40`) and the twelfth (E12 T41,
+GAM-TEM-003, `ADV-QUIRK-90`). *Closed, no asymmetry:* 3 (E12 T36a). The texts below keep their
+wording of the day each was found.
 
 **A ninth rule** (not in §3.6's table; §1.7): the pathfinder's fog test lets a computer player step
 from an explored tile into an unexplored one while it owns a town, and anywhere while it owns none
 (`pathfinder_fog_test` 0x4B25D4); ADV-MOV-008 holds every player to the human's rule (a path on
 explored tiles only). Row 9, the adventure lane's (its inbox); until it decides, the policy's
-candidates and walks keep to explored tiles, which changes a townless computer's plans most.
+candidates and walks keep to explored tiles, which changes a townless computer's plans most. Decided
+(E12 decision 82) and built (E12 T38, T39): ADV-MOV-015 under `ADV-QUIRK-89`'s flag (`faithful` on),
+the policy's walk using it (CPU-WLK-003).
 
 **A tenth rule** (E31 T3a; AI-Q47): the computer's market trade (`ai_market_trades` 0x42AC20) is
 made at its own lot, `market_trade_factor` 0x5ECD20's (f64, rounding against the computer), and
@@ -2077,7 +2082,7 @@ count of Marketplaces is the human's trader count (TWN-MKT-001), and the policy 
 at one of them, so the lot is the only difference. The user (AI-Q47): **a faithful quirk**, the
 town lane's (its inbox, 2026-12-01; the computer's lot in `faithful`, the human's in
 `strict-fixed`); until it is built the policy trades as a human at the engine's lot (CPU-TRD-004).
-
+Built (E09 T89b2): TWN-MKT-006 under AI-QUIRK-1's flag (`TWN-QUIRK-38`), CPU-TRD-004 trading at it.
 
 **An eleventh rule** (E31 T3f; AI-Q50): at a visit of an own town above Easy the computer moves
 artifacts between the town's visitor and its garrison hero (`ai_heroes_artifact_exchange` 0x433FE0
@@ -2117,8 +2122,8 @@ https://heroes.thelazy.net/index.php/AI_Behavior, https://bugs.vcmi.eu/view.php?
 ranges: the computer's daily resource bonus by difficulty (Easy less gold; Expert and Impossible
 more of every resource), which GAM's day-start income rule leaves to E10 with the handicap; and an
 explorer-type computer hero's 50 more movement points a day, for which no rule or reading exists
-yet (the adventure lane's inbox, to be read in the hero's day start). The starting resources by
-difficulty are a rule already (GAM's starting resources).
+yet (the adventure lane's inbox, to be read in the hero's day start; built since: ADV-MOV-014, E31
+T5h). The starting resources by difficulty are a rule already (GAM's starting resources).
 
 ### 5.4 The engine's gaps by epic
 
@@ -2126,12 +2131,16 @@ The computer's parts whose game rule the engine lacks or has in part (the catalo
 by rule titles and text, not the code), by the epic that delivers them. Each becomes an `AI-STUB`
 naming its epic when the port reaches it (decision 6); "§3.6 r" is a row of §3.6's rules.
 
+**Where the rows stand** (2026-12-23, E31's closure): each feature is a rule of the engine now and the
+policy plays by it, but for the garrison exchange in RoE's campaigns (E20, `AI-STUB-21`). "Engine now"
+and "Lifted by" read as of 2026-11-24, but for the rows of §3.6's rules, which say what was built.
+
 | Feature | AI part (§) | Engine now | Lifted by |
 |---|---|---|---|
 | Fly cast on the walk | the walk's spells (§1.10) | partial: ADV-MOV-009 flying, HER-ADV-005 levels; `GameCommand::Cast` since E08 T142a, listed by `legal_commands` from T144a | E08 increment 15 |
 | Water Walk cast on the walk | the walk's spells (§1.10) | partial: ADV-MOV-010 water walking, HER-ADV-005; `GameCommand::Cast` since E08 T142a, listed from T144a | E08 increment 15 |
 | Summon Boat cast on a boat node | the walk's spells (§1.10) | none (HER-SPL-002 lists the spell only) | E08 increment 15 |
-| Dimension Door jump, applied without points | the walk's jumps (§1.10, §3.6 r4) | none | E08 increment 15 (the asymmetry: adventure lane) |
+| Dimension Door jump, applied without points | the walk's jumps (§1.10, §3.6 r4) | ADV-SPL-007, free for a computer's seat in `faithful` (`ADV-QUIRK-92`) | done: E08 increment 15; the asymmetry E12 increment 4, T38 |
 | A town's Marketplace trades and the rate by Marketplaces owned | weights and trades (§1.5, §2.3, §3.6) | partial: ADV-MKT-001, -002 (Trading Posts' rates) | E09 increment 6 |
 | Resources given to an ally through a Marketplace | allies' shares (§3.5) | partial: ADV-MKT-004 (the Trading Post's transfer) | E09 increment 6 (teams: E10 increment 1) |
 | The Artifact Merchants' stock and purchase | town visit (§3.3, §3.6 r7) | partial: ADV-MKT-006, -007 (the Black Market's) | E09 increment 6 |
@@ -2141,14 +2150,14 @@ naming its epic when the port reaches it (decision 6); "§3.6 r" is a row of §3
 | The faction's visit-once buildings (Wall of Knowledge, Order of Fire, Academy, Valhalla, Cage of Warlords) | visit value, town visit (§2.4, §3.3) | none | E09 increment 7 |
 | The build choice's faction specials (Treasury, Mystic Pond, Lookout Tower, Necromancy Amplifier, Cover of Darkness) | build choice (§3.1) | partial: built by TWN-BLD-*; their effects none | E09 increment 7 |
 | Town Portal applied on the walk | the walk's jumps (§1.10, §3.6) | none | E09 increment 8 |
-| Castle Gate jump with building 22 bought mid-walk | the walk's jumps (§1.10, §3.6 r5) | none | E09 increment 8 |
+| Castle Gate jump with building 22 bought mid-walk | the walk's jumps (§1.10, §3.6 r5) | TWN-CGT-001; the computer's TWN-CGT-002 (`TWN-QUIRK-38`) | done: E09 increment 8; the asymmetry E09 increment 9, T89b1 |
 | Obelisk (57) | object value (§2.1) | none | E09 increment 8; ported at T5g (CPU-OBJ-013) |
 | The puzzle map and its target | turn start (§1.5, §2.4) | none | E09 increment 8; ported at T5g (CPU-STA-009) |
 | The dig for the Grail | the walk (§1.10) | none | E09 increment 8 |
 | The Grail's building built at a town visit | town visit (§3.3) | partial: TWN-INC-001 (its gold), TWN-BLD-002 | E09 increment 8 |
 | Creature upgrades in a town | build choice's upgrade value, town visit (§3.1, §3.3) | none found in the catalog | not found: asked of the town lane (its inbox) |
 | Teams: players not on its team, allies' towns, garrisons and dwellings | threats, danger map, answers (§1.5, §1.9, §3.4) | partial: team marks (ADV-DWL-004, ADV-BNK-003, ADV-SHY-003); teams in the setup none | E10 increment 1 |
-| A meeting with an ally's hero (the visitor moves both) | answers (§3.4, §3.6) | partial: GAM-DEC-003 (one player's heroes) | E10 increment 1 |
+| A meeting with an ally's hero (the visitor moves both) | answers (§3.4, §3.6) | GAM-TEM-003 (`ADV-QUIRK-90`: in `faithful` the computer takes too) | done: E10 increment 1; the asymmetry E12 increment 4, T41 |
 | Defeated players skipped; living allies | threats, danger map, shares (§1.5, §1.9, §3.5) | none | E10 increment 1 |
 | "Defeat a monster" target | object value class 54 (§2.1) | none | E10 increment 2 |
 | "Flag all mines" | object value class 53 (§2.1) | none | E10 increment 2 |
@@ -2160,14 +2169,14 @@ naming its epic when the port reaches it (decision 6); "§3.6 r" is a row of §3
 | Hut of the Magi (37) | object value, the walk (§2.1, §1.10) | none | E12 |
 | Eye of the Magi (the Eye value) | turn start (§1.5) | none | E12 |
 | No garrison exchange in RoE's campaigns | answers (§3.4) | none (no campaigns) | E20 |
-| A computer-only team's build every second day on Easy and Normal | build choice (§3.1) | partial: TWN-BLD-004 (one a day for every player) | the town lane's (`E09-construction.md` §3), not placed; the policy keeps it itself until then (since T3c, CPU-TWN-011) |
-| A computer's step into the fog (one step with a town, the fog ignored without one) | pathfinder (§1.7) | none: ADV-MOV-008 holds every player to the human's rule | E12 increment 4 (decided, its decision 82; §5.3 row 9) |
-| A placed computer hero's patrol radius | hero order, hero's turn (§1.2, §1.3, §3.6 r6) | partial: the map's field read by `h3-map`; no rule | E12 increment 4 (decided, its decision 86) |
+| A computer-only team's build every second day on Easy and Normal | build choice (§3.1) | TWN-BLD-004 (one a day for every player) | done: the policy's own for good (E31 T3c, CPU-TWN-011; the user, E09 decision 324) |
+| A computer's step into the fog (one step with a town, the fog ignored without one) | pathfinder (§1.7) | ADV-MOV-015, ADV-MOV-016 (`FlyTo`), in `faithful` (`ADV-QUIRK-89`) | done: E12 increment 4, T38 and T39 (§5.3 row 9) |
+| A placed computer hero's patrol radius | hero order, hero's turn (§1.2, §1.3, §3.6 r6) | GAM-HER-007 (`AdventureState::patrol`); the policy keeps to it (CPU-TRN-003, -004) | done: E12 increment 4, T40 |
 | A battle with no human side not fought (`ai_quick_battle`) | the fight (§2.2, §3.6 r1) | GAM-BAT-018 (`GameState::quick_battle`), in `faithful` (AI-QUIRK-7) | done: E31 increment 7, T7d6 (`cross-lane`) |
-| A hidden battle past round 30 re-fought by the simulation | the fight (§2.2, §3.6 r2) | BAT-END-004 (`BattleState::hide`), GAM-BAT-016: every battle with no human side hidden (AI-Q66) | E31 T5f1 (`cross-lane`) |
+| A hidden battle past round 30 re-fought by the simulation | the fight (§2.2, §3.6 r2) | BAT-END-004 (`BattleState::hide`), GAM-BAT-016: every battle with no human side hidden (AI-Q66) | done: E31 increment 5, T5f1 (`cross-lane`) |
 | A computer defender's split with the better Tactics | battle's split (§3.5, §3.6 r8) | CPU-ANS-012 (`GameState::start_battle`) | done: E31 increment 7, T7d5 (`cross-lane`) |
-| The computer's artifact price truncated, not rounded | markets (§3.5, §3.6 r7) | the Artifact Merchants': TWN-MKT-006 (`TWN-QUIRK-38`); the Black Market's: none, ADV-MKT-007 is the human's | done at the merchants: E09 increment 9, T89b2; the Black Market's: E12 increment 4 (decided, its decision 87) |
-| A map Shipyard's boat bought from afar | the walk (§1.10, §3.6 r3) | ADV-SHY-003 (an own or an ally's Shipyard, no visit) | E08 increment 9 (closed); no asymmetry: the original buys at an own Shipyard only (E12 T36a) |
+| The computer's artifact price truncated, not rounded | markets (§3.5, §3.6 r7) | the Artifact Merchants': TWN-MKT-006 (`TWN-QUIRK-38`); the Black Market's: ADV-MKT-007 (`ADV-QUIRK-92`) | done: the merchants' E09 increment 9, T89b2; the Black Market's E12 increment 4, T41 |
+| A map Shipyard's boat bought from afar | the walk (§1.10, §3.6 r3) | ADV-SHY-003 (an own or an ally's Shipyard, no visit) | done: E08 increment 9; no asymmetry: the original buys at an own Shipyard only (E12 T36a) |
 
 ### 5.5 The second look at the quirk candidates (T1b)
 

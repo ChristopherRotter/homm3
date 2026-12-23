@@ -25,7 +25,7 @@ use crate::facts::{hero_facts_of, player_alliance, stacks_in_town};
 use crate::{GameRuleset, GameState, HeroFacts, StackFacts};
 
 /// What a town's screen shows beside its view (TWN-VEW-008; E09 T90a, design §168.1, §168.2):
-/// the facts its owner (or an ally's visiting player) sees there and no view holds.
+/// the facts its owner (or since E24 M8 a player of its team) sees there and no view holds.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TownScreenView {
     /// Whether the screen draws the ship (the original's building 20): a building of role
@@ -203,8 +203,8 @@ impl GrowthInputs {
 }
 
 /// The facts of `town`'s screen as `player` sees them now (TWN-VEW-008; E09 T90a, design §168.1,
-/// §168.2): `None` for a town the game does not have, and unless `player` owns the town or plays
-/// the ally's hero that is its visitor (the town screen's viewers, TWN-VEW-004's buildings rule:
+/// §168.2): `None` for a town the game does not have, and unless `player` is of its owner's team
+/// (TWN-VEW-004's buildings rule, `view::tells_buildings`: MCL-Q195, from afar too; an own town by
 /// `command::access`). In its turn or not, as [`GameState::town_offer`]; a pure function of the
 /// state: nothing is drawn, kept or told. Every fact but the upgrades (E24 M7 R6), the
 /// merchants (MCL-Q315) and the allies' heroes (E24 M7 T9) is the town's, the same for both
@@ -218,7 +218,9 @@ pub fn town_screen(
     town: TownId,
 ) -> Option<TownScreenView> {
     let record = state.towns().get(town)?;
-    access(state, town, player).ok()?;
+    // An ally's from afar (MCL-Q195): the town's facts, no bar and no hero there its own.
+    let tells = || super::view::tells_buildings(state, player, town);
+    (access(state, town, player).is_ok() || tells()).then_some(())?;
     let (part, core, adventure) = (rules.towns(), rules.core(), state.adventure());
     let engine = inputs_of(state, rules, town);
     let growth = Counts::from_fn(part.indexes(), |at| {

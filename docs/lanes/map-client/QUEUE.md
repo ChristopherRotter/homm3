@@ -48,10 +48,11 @@ is that sub-lane's to take.
 ### E24 M8 T10 — the review list's known differences made the original's (**done** 2026-12-23)
 
 Its 19 items built the night of 2026-12-22 (the entry in `QUEUE-ARCHIVE.md`; design-m8 §8.55 to §8.60, the log's
-"M8 T10" entries). Left of it, each a stub: the ally's town screen from afar (`MCL-STUB-92`, MCL-Q195: the town and
-server lanes), a town's own window open as a view opens (`-93`), the attacker's time under the 417 box and the
-result window (`-90`), the spell book's page turns (`-96`); the "your turn" box (`-81`, MCL-Q186). Never compared: the
-audit's table (d) for M8; the kit `m8-net` settles most.
+"M8 T10" entries), and the user's answers of 2026-12-23 after it (the task bar's flash, no shield in a server's game, an
+ally's town screen from afar). Left of it, each a stub: a town's own window open as a view opens (`MCL-STUB-93`), the
+attacker's time under the 417 box and the result window (`-90`), a battle's spell book's page turns (`-96`, the client
+lane), what an ally's town serves (`-85`, MCL-Q180) and its garrison hero (`-86`, after M7's T9). Never compared: the audit's
+table (d) for M8; the kit `m8-net` settles most.
 
 ### E24 M8 T9 — the closure (left: the user's part)
 

@@ -153,7 +153,10 @@ pub use texts::{Texts, texts};
 /// hero's and a prisoner's patrol (`GameHeroSetup::patrol`, `GamePrisonerSetup::patrol`: the
 /// body's radius around the tile the hero stands on when the game is built, none with the byte's
 /// top bit set).
-pub const MAP_IMPORT_VERSION: u32 = 42;
+/// v43 (E31 T7f6, the ai lane's, `cross-lane`; GAM-SET-005, AI-Q104): each playing colour's AI
+/// tactic into its start (`PlayerStart::kind`: 1 Warrior, 2 Builder, 3 Explorer, any other none),
+/// the kind of a computer that plays it.
+pub const MAP_IMPORT_VERSION: u32 = 43;
 
 /// Reads a map file as the game stores it (gzip-compressed) within `limits`.
 ///

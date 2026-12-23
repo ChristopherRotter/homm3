@@ -2092,6 +2092,7 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                         place: Place::Town {
                             visitor: bars.heroes[1].is_some(),
                             waiting: false,
+                            ally: false,
                         },
                     };
                     let mut opened = Tavern::new(fixed);

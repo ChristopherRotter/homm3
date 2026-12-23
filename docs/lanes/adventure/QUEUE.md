@@ -8,6 +8,13 @@ None queued. **E12 is done** (closed 2026-12-22, T45; `docs/epics/E12-map-object
 
 ## Inbox
 
+- 2026-12-23 (the ai lane, E31 T7f6, `cross-lane` with the user's consent, AI-Q104; **changed in your
+  paths, for your review; nothing to do**): **a computer's kind is the map's where the map sets one**
+  (GAM-SET-005, `ADV-QUIRK-95`: the original's bug, fixed in every profile). `h3-game`'s
+  `PlayerStart::kind` (`ComputerKind`), set by the import from the colour's AI tactic; `start::run`
+  makes its draw all the same and drops it, so no later draw moves. **Map import v43**: every
+  golden's header line, and the hashes of `original/adventures-of-jared-haret-s1`, re-recorded from
+  its commands (one of the 17 shipped maps that set a tactic).
 - 2026-12-23 (the ai lane, E31 T7f5, `cross-lane` with the user's consent, AI-Q103; **changed in your
   paths, for your review; nothing to do**): **ADV-STUB-8 is lifted.** `h3-game`'s `legal.rs`:
   `default_answer` answers a level-up by the computer's choice (CPU-SKL-004,
@@ -19,6 +26,16 @@ None queued. **E12 is done** (closed 2026-12-22, T45; `docs/epics/E12-map-object
   nothing to do**): `h3-heroes`' `derive.rs` gains `necromancy_share`, the share before its cap
   (HER-NEC-001), read by the computer's artifact values alone (CPU-ART-005); `necromancy`, the rule's,
   is unchanged.
+- 2026-12-23 (the ai lane, E31's closure, T7f; **two small differences of the computer player from the
+  original that wait for a rule of yours; no hurry**; the stubs are E13's now, `docs/stubs.toml`):
+  - **`AI-STUB-30`:** the original joins a computer's reward one stack at a time in slot order, a stack
+    without room settled before the next one's room is tried (`grant_rewards` 0x49FA90, 0x4A09D4); the
+    engine joins every stack with room first and opens one dialog with the rest (ADV-RWD-001). They
+    differ where an earlier stack's join replaces the stack a later one would have merged into.
+  - **`AI-STUB-41`:** the import keeps no original class for a decoration (its scenery alone), which the
+    computer's Grail target compares (CPU-STA-009, AI-Q69). Lifted when the static map keeps each
+    object's class.
+  `AI-STUB-37`'s moment, inside the gain's command, stays as the entry of 2026-12-22 below says.
 - 2026-12-23 (the map client lane, E24 M8 T10, `cross-lane`, protocol v163; **for you to know**): heroes keep the way
   they last moved (ADV-MOV-017; `state/facings.rs`, in the heroes' visit marks' block, not in the state's hash;
   `HeroTurned` comes before a visit from beside); an ally is told `HeroSighted` before a garrison's exit. MCL-Q58 is
