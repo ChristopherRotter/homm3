@@ -29,7 +29,7 @@
 //!   selected map's file comes (its connection's upload, not this core's), refusing every join and
 //!   request but a line and a leaving (`SetupBeginning`); its host takes what the game is made of
 //!   ([`Setup::begun`]), or it goes on ([`Setup::resume`]).
-//! - **The load mode** (E24 M8, v167; [`load`]'s own text): the host's list holds saves, the
+//! - **The load mode** (E24 M8, v168; [`load`]'s own text): the host's list holds saves, the
 //!   selected one its server's to find, and who plays which colour is all that is chosen.
 //! - **A reset** (a new list or selection, the host's leaving): every record's town and hero
 //!   Random, its bonus and handicap kept (`scenario_select` 0x585500, 0x585774 to 0x58579B: all
@@ -123,7 +123,7 @@ pub struct Setup {
     /// Whether it begins: the host's file on its way ([`Setup::begin`]), or its save's game made
     /// ([`Setup::load`]).
     beginning: bool,
-    /// Whether it loads a saved game ([`load`]; E24 M8, v167).
+    /// Whether it loads a saved game ([`load`]; E24 M8, v168).
     load: bool,
 }
 
@@ -145,7 +145,7 @@ pub struct Begun {
     /// first seated is the whole game's host.
     pub seats: Vec<(ConnId, Option<u8>)>,
     /// The name of the slot that holds each colour, red first; empty for a colour no slot holds
-    /// (v167: the whole game tells them its seats).
+    /// (v168: the whole game tells them its seats).
     pub names: [String; SLOTS],
 }
 
@@ -288,7 +288,7 @@ impl Setup {
                 duration,
             } => self.options(conn, difficulty, duration),
             ClientMessage::SetupPanel { panel } => self.show_panel(conn, panel),
-            // The save is its server's to find (E24 M8, v167), which takes the request before.
+            // The save is its server's to find (E24 M8, v168), which takes the request before.
             ClientMessage::SetupSelectSave { entry, .. } => self
                 .may_select_save(conn, entry)
                 .and(Err(Refusal::NoSuchSave)),
@@ -482,7 +482,7 @@ impl Setup {
     fn placed(&self) -> Result<&MapSummary, Refusal> {
         let selected = self.selected().ok_or(Refusal::NoSelection)?;
         let coloured = |slot: &Slot| slot.colour.is_some();
-        // A load asks no colour of the host's (v167, `scenario_begin_tail` 0x58BFC0).
+        // A load asks no colour of the host's (v168, `scenario_begin_tail` 0x58BFC0).
         if !self.load && !self.slots[self.host].as_ref().is_some_and(coloured) {
             return Err(Refusal::NoColour);
         }
@@ -550,7 +550,7 @@ impl Setup {
     }
 
     /// The colours a human may play on the selected map, in order, those that lost in a selected
-    /// save left out (v167); none without one.
+    /// save left out (v168); none without one.
     fn humans(&self) -> impl Iterator<Item = u8> + use<> {
         let mut seats = self
             .selected()
@@ -623,7 +623,7 @@ impl Setup {
     }
 
     /// The colours given anew (`scenario_players_init` 0x584D9A): each one a human may play on the
-    /// selected map, in order, to the next held slot; past the last, none. Of a selected save (v167;
+    /// selected map, in order, to the next held slot; past the last, none. Of a selected save (v168;
     /// its two passes, 0x584CBB) its humans' first.
     fn seat(&mut self) {
         let played = |colour: &u8| {
@@ -742,7 +742,7 @@ impl Setup {
         self.hosted(conn)?;
         let listed = |e: u32| usize::try_from(e).is_ok_and(|e| e < self.list.len());
         let fits = match entry {
-            // A save is selected with its key (`SetupSelectSave`; v167).
+            // A save is selected with its key (`SetupSelectSave`; v168).
             Some(entry) => !self.load && listed(entry) && heroes_fit(&heroes),
             None => heroes == SetupHeroes::default(),
         };
@@ -844,7 +844,7 @@ impl Setup {
     /// and bonus; any colour's handicap); its value checked against the selected map's summary
     /// and heroes.
     fn set(&mut self, conn: ConnId, colour: u8, choice: SetupChoice) -> Result<(), Refusal> {
-        // A save's records are its own (v167).
+        // A save's records are its own (v168).
         if self.load {
             return Err(Refusal::BadChoice);
         }

@@ -1,4 +1,4 @@
-//! A network game's saves (E24 M8, the second look, v167; `docs/epics/E24-design-m8.md` §8.63;
+//! A network game's saves (E24 M8, the second look, v168; `docs/epics/E24-design-m8.md` §8.63;
 //! [`crate::wire::save`]): what the session knows of them. The save itself is its host's, a mark in
 //! the game's journal: `h3-server` keeps it.
 //!

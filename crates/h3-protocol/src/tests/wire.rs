@@ -230,7 +230,7 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             seq: 24,
             size: 4096,
         },
-        // E24 M8 (v167): a save made and dropped, a setup in the load mode.
+        // E24 M8 (v168): a save made and dropped, a setup in the load mode.
         ClientMessage::SaveGame {
             seq: 25,
             name: "Friday".to_string(),
@@ -963,7 +963,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             Refusal::TooFewPlayers,
             Refusal::OtherMap,
             Refusal::TooManyLines,
-            // E24 M8 (v167): the saves.
+            // E24 M8 (v168): the saves.
             Refusal::SavesOff,
             Refusal::TooManySaves,
             Refusal::SaveFailed,
@@ -1085,7 +1085,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             seq: 13,
             code: game::GameReject::NoMapFile {},
         },
-        // E24 M8 (v167).
+        // E24 M8 (v168).
         ServerMessage::GameRejected {
             n: 7,
             seq: 13,
@@ -1944,7 +1944,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             state: std::boxed::Box::new(super::setup::view()),
         }),
     );
-    // E24 M8 (v167): a save told and dropped, the load mode's entry as the server has it.
+    // E24 M8 (v168): a save told and dropped, the load mode's entry as the server has it.
     out.extend([
         ServerMessage::GameSaved {
             seq: Some(25),
@@ -1967,7 +1967,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
     out
 }
 
-/// [`super::setup::summary`]'s map saved (v167): Ann on red, Bob on blue, a computer on tan that
+/// [`super::setup::summary`]'s map saved (v168): Ann on red, Bob on blue, a computer on tan that
 /// lost.
 pub(super) fn saved() -> setup::MapSummary {
     let seat = |human, name: &str| save::SavedSeat {
@@ -2005,7 +2005,7 @@ pub(super) fn saved() -> setup::MapSummary {
     }
 }
 
-/// E24 M8 (v167, design-m8 §8.63): the saves' messages as a client reads them; the humans still
+/// E24 M8 (v168, design-m8 §8.63): the saves' messages as a client reads them; the humans still
 /// playing are a named save's count.
 #[test]
 fn a_saves_json_is_serdes_default_enum_form() {
@@ -2035,7 +2035,7 @@ fn a_saves_json_is_serdes_default_enum_form() {
     assert!(map.ends_with(r#""save":null}"#), "{map}");
 }
 
-/// E24 M8 (v167): a save's name is 1 to 60 characters, none a control character: the original's
+/// E24 M8 (v168): a save's name is 1 to 60 characters, none a control character: the original's
 /// save screen's edit's room.
 #[test]
 fn a_saves_name_is_1_to_60_characters_without_a_control_character() {
@@ -2050,7 +2050,7 @@ fn a_saves_name_is_1_to_60_characters_without_a_control_character() {
     assert!(!is_save_name(&"x".repeat(61)));
 }
 
-/// E24 M8 (v167): the longest entry of a load mode's list, its description left out, goes in one
+/// E24 M8 (v168): the longest entry of a load mode's list, its description left out, goes in one
 /// frame of a client's by default; the server's own summary has the description again.
 #[test]
 fn a_saved_games_entry_without_its_description_fits_a_clients_frame() {

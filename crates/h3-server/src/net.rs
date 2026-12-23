@@ -968,7 +968,7 @@ impl Link {
                     }
                 }
             }
-            // A save dropped, by any connection (E24 M8, v167): answered alike, there or not.
+            // A save dropped, by any connection (E24 M8, v168): answered alike, there or not.
             ClientMessage::DropSave { seq, save, key } => {
                 let saves = lock(&self.registry).saves();
                 let _ = tokio::task::spawn_blocking(move || saves.drop_save(&save, &key)).await;

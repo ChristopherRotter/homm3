@@ -51,7 +51,7 @@ pub struct MapOffer {
     pub computer: Computer,
     /// How its games are timed (E16 M5 T17, v60).
     pub clock: OfferClock,
-    /// Whether its games may be saved (E24 M8, v167).
+    /// Whether its games may be saved (E24 M8, v168).
     pub saves: bool,
 }
 
@@ -94,7 +94,7 @@ pub struct HostRules {
     pub computer: Computer,
     /// How its games are timed.
     pub clock: OfferClock,
-    /// Whether its games may be saved, and loaded (E24 M8, v167).
+    /// Whether its games may be saved, and loaded (E24 M8, v168).
     pub saves: bool,
 }
 
@@ -135,7 +135,7 @@ pub struct MapGameInfo {
     /// How it is timed: its own clock, the offer's at its creation (E16 M5 T19, v63), which a
     /// restart keeps whatever the offer's is now.
     pub clock: OfferClock,
-    /// Where it is: waiting until every seat is held at once, then running (never paused, v167).
+    /// Where it is: waiting until every seat is held at once, then running (never paused, v168).
     pub phase: Phase,
     /// The players whose seats a newcomer may take without a token: those never taken.
     pub open: Vec<u8>,

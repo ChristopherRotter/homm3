@@ -5455,7 +5455,7 @@ Menu gives the colour up at once (MCL-Q149 (a)).
 
 #### The wire
 
-One new version, the lead's to number (167 or later). Names *provisional*.
+One new version, v168. Names *provisional*.
 
 | Message | From, to | Carries | Refused |
 |---|---|---|---|
@@ -5535,7 +5535,7 @@ a map's, judged by re-running); the second not without giving the secrets away.
 *Provisional:* names, bounds, file formats. *To look at in the kit `m8-net`* (the original by hand, four shots more):
 the load lobby of host and guest with the list and with the options shown, the missing colour's row, both maps after it.
 
-#### As built: the server's parts P1 to P3 (2026-12-23, protocol v167)
+#### As built: the server's parts P1 to P3 (2026-12-23, protocol v168)
 
 `h3-protocol`: `wire/save.rs`, `session/game/saving.rs`, `setup/load.rs`; `h3-server`: `saves.rs`, `whole/saving.rs`,
 `whole/loading.rs`, `Prepared::stop` in `whole.rs`. Where it differs from the text above, or says more:

@@ -950,7 +950,7 @@ fn every_rejection_maps_back_and_round_trips() {
         // E24 M8 T6c (v148): Auto Combat's question.
         w::GameReject::QuestionOpen {},
         w::GameReject::NoQuestion {},
-        // E24 M8 (v167): a save of the game kept.
+        // E24 M8 (v168): a save of the game kept.
         w::GameReject::SaveKept {},
     ];
     for code in own {

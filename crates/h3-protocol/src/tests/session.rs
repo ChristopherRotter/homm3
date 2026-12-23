@@ -552,7 +552,7 @@ fn a_whole_games_messages_are_no_battles() {
             }]
         );
     }
-    // A whole game's save too (E24 M8, v167).
+    // A whole game's save too (E24 M8, v168).
     let save = ClientMessage::SaveGame {
         seq: 8,
         name: "Friday".to_string(),

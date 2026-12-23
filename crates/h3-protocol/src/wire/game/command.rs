@@ -793,7 +793,7 @@ pub enum GameReject {
     /// (E16 M5 T20, v65) it is void (a battle the system played reached the host's bound on its commands).
     NotStarted {},
     /// The session's (E16 M5 T8b, v46): the seat asked for a pause already since the game last
-    /// moved on. An older record's: a whole game has no pause since v167.
+    /// moved on. An older record's: a whole game has no pause since v168.
     AlreadyAsked {},
     /// The session's (E16 M5 T8b, v46): the command's number is at or below the last its seat's
     /// accepted commands took, and the session keeps no answer for it (a number rejected or
@@ -867,7 +867,7 @@ pub enum GameReject {
     QuestionOpen {},
     /// The session's (E24 M8 T6c, v148): `GameAutoAnswer` without an open question.
     NoQuestion {},
-    /// The session's (E24 M8, v167): `FetchReplay` or `FetchMap` of a game that ended but whose
+    /// The session's (E24 M8, v168): `FetchReplay` or `FetchMap` of a game that ended but whose
     /// save the server keeps, from which it may go on: its replay, which holds every secret of the
     /// game, is held back.
     SaveKept {},

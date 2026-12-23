@@ -2392,7 +2392,7 @@ On the user's Windows 10 PC, a server and two windows; his notes and the program
   user's words. **Sounds:** none.
 - **Left:** everything to build; the original's load lobby by hand in the kit `m8-net`.
 
-### M8, the second look: the server's part of a network game's saves and loading (2026-12-23, protocol v167)
+### M8, the second look: the server's part of a network game's saves and loading (2026-12-23, protocol v168)
 
 - **The start:** design-m8 §8.63 (P1 to P3), the user's MCL-Q198 (a) and Q199 (a); `map-client/e24-m8-look2-load`,
   `cross-lane` server.

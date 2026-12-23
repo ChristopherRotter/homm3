@@ -1,4 +1,4 @@
-//! A game in setup in its load mode (E24 M8, the second look, v167;
+//! A game in setup in its load mode (E24 M8, the second look, v168;
 //! `docs/epics/E24-design-m8.md` §8.63): the original's scenario screen over its saved games
 //! (`scenario_load` 0x4F0610), whose host's list holds saves in the maps' place.
 //!

@@ -1,4 +1,4 @@
-//! A network game's save on the wire (E24 M8, the second look, v167; `docs/epics/E24-design-m8.md`
+//! A network game's save on the wire (E24 M8, the second look, v168; `docs/epics/E24-design-m8.md`
 //! §8.63): the save is the server's (a mark in the game's journal), its player's client keeps where
 //! it is, its key and what a list shows of it.
 //!

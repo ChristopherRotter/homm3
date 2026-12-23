@@ -1,4 +1,4 @@
-//! A whole game that goes on from a save (E24 M8, the second look, v167;
+//! A whole game that goes on from a save (E24 M8, the second look, v168;
 //! `docs/epics/E24-design-m8.md` §8.63): the saved game's commands re-run, then made its new
 //! players': whoever held a colour, every seat is free and the game waits for its humans; a colour
 //! nobody took is the computer's and a computer's can be taken, never leaving the game without a
@@ -268,7 +268,7 @@ fn a_level_up_that_holds_the_game_is_answered_before_a_colour_changes_hands() {
     assert_eq!(load(&[P0]), (None, vec![answer, gives(P1)]));
     // Its own does: the hold's owner may leave.
     assert_eq!(load(&[P1]), (Some(P0), vec![gives(P0)]));
-    // Nobody in it and no save to go on from: over, the level-up answered before (v167).
+    // Nobody in it and no save to go on from: over, the level-up answered before (v168).
     let mut n = from_save(of, OPTIONS, &journal).loaded(&[P0, P1]).unwrap();
     for player in 0..2 {
         sits(&mut n, conn(player), player);

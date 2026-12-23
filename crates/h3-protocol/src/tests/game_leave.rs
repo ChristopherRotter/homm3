@@ -336,7 +336,7 @@ fn a_stretch_counts_only_while_another_seat_is_held_and_a_restore_keeps_it() {
     assert_eq!(r.deadline(), Some(4_000));
     r.elapse(4_000, &mut out);
     assert_eq!(r.state().human(P1), Some(false));
-    // A crash between the stretch's end and its hand-over (E24 M8, v167): nobody there, nothing is
+    // A crash between the stretch's end and its hand-over (E24 M8, v168): nobody there, nothing is
     // done for it; the first seat back has it done, told right after its snapshot.
     journal.push(GameEntry::Absent(P1, 4_000));
     let made = manifest(rules, MAP);

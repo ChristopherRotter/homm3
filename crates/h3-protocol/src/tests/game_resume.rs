@@ -1,8 +1,8 @@
 //! A whole game's command numbers and its journal of seats (E16 M5 T8b): a resend applies nothing and
 //! is answered as the first time while its seat keeps that answer, else `Stale`, and a rejected
 //! command takes no number; a game of connections reopens from its journal with its seats taken,
-//! none held, its numbers kept, one from before v167 with its pauses too; a seat downloads its
-//! record (E16 M5 T9b); a game nobody is in whose host keeps no save is over (E24 M8, v167).
+//! none held, its numbers kept, one from before v168 with its pauses too; a seat downloads its
+//! record (E16 M5 T9b); a game nobody is in whose host keeps no save is over (E24 M8, v168).
 
 use std::string::ToString;
 use std::vec::Vec;
@@ -145,7 +145,7 @@ fn a_game_of_connections_reopens_with_its_seats_taken_and_its_numbers_kept() {
             GameEntry::Numbered(waiting, 1, Engine::EndTurn),
         ]
     );
-    // As a server before v167 kept it: its host's pause, a seat's join, the pause again.
+    // As a server before v168 kept it: its host's pause, a seat's join, the pause again.
     entries.insert(4, GameEntry::Paused);
     entries.insert(5, GameEntry::Resumed);
     let ran = entries.clone();
