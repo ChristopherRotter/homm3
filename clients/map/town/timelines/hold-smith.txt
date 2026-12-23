@@ -1,0 +1,204 @@
+0 top map 63a5e4
+0 cursor 1 1 700 300
+0 due 150
+0 counters 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 shown 1 1 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 1 0
+0 hovered -1
+0 list 0 0
+0 split 0
+0 screen 0 0 800 600 -
+33 cursor 1 1 232 470
+50 screen 0 0 800 600 -
+100 screen 0 0 800 600 -
+150 screen 0 0 800 600 6ad99f120726e0e6
+150 top town 64372c
+150 counters 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0
+150 items 100:6:0 101:2:0 102:2:0 103:2:0 104:2:0 105:2:0 106:2:0 107:2:0 108:2:-1 109:2:-1 110:2:-1 111:2:-1 112:2:-1 113:2:-1 114:2:-1 115:2:1 116:2:1 117:2:1 118:2:1 119:2:1 120:2:1 121:2:1 122:2:-1 123:2:1 124:6:-1 125:2:1 126:6:2 127:6:4 128:2:0 129:2:0 130:2:0 131:2:0 132:2:0 133:6:-1 134:6:-1 135:2:-1 136:2:-1 137:2:-1 138:2:-1 139:2:-1 140:2:1 141:2:1 142:2:1 143:2:1 144:2:1 145:2:1 146:2:1 147:6:-1 148:6:-1 149:6:-1 150:6:0 151:6:-1 152:14:0 153:14:0 154:14:0 155:6:2 156:4:0 157:4:0 158:6:0 159:6:0 160:6:-1 163:4:1 164:2:0 165:2:0 166:2:0 167:2:0 168:2:0 169:2:0 170:2:0 171:2:0 172:2:-1 173:2:-1 174:2:-1 175:2:-1 176:2:-1 177:2:-1 178:2:-1 179:2:-1 1000:6:-1 1001:6:-1 1002:6:-1 1003:6:-1 1004:6:-1 1005:6:-1 1006:6:-1 1007:6:-1 1008:6:-1 1009:6:-1 1010:6:-1 1011:6:-1 1012:6:-1 1013:6:-1 1014:6:-1 1015:6:-1 30720:6:4
+150 label 108 0
+150 label 109 0
+150 label 110 0
+150 label 111 0
+150 label 112 0
+150 label 113 0
+150 label 114 0
+150 label 133 12
+150 label 134 7
+150 label 135 0
+150 label 136 0
+150 label 137 0
+150 label 138 0
+150 label 139 0
+150 label 149 [the map's text]
+150 label 160 5500
+150 label 1001 20
+150 label 1002 10
+150 label 1003 20
+150 label 1004 10
+150 label 1005 10
+150 label 1006 10
+150 label 1007 20000
+150 label 1008 [GENRLTXT:63]: 1, [GENRLTXT:64]: 1, [GENRLTXT:65]: 1
+200 screen 0 0 800 600 8375f68ec85bce8e
+250 screen 0 0 800 600 e1bd836950e21b02
+250 cursor 1 0 232 470
+250 due 300
+250 counters 0 2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 0 0 0 0 0 0
+300 screen 47 119 190 309 6e8efc6922a3122f
+300 due 450
+300 counters 0 3 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3 0 0 0 0 0 0
+400 screen 235 106 572 568 372c826d305381bd
+400 top smith 6438cc
+400 due 500
+400 machine 0
+400 over 235 106 329 388
+400 over-item 0 6 -1
+400 over-item 1 6 -1 [GENRLTXT:275]
+400 over-item 2 6 -1 [JKTEXT:14]
+400 over-item 3 6 -1 2500
+400 over-item 4 6 6
+400 over-item 5 6 -1
+400 over-item 7 6 -1
+400 over-item 8 6 -1
+400 over-item 30721 6 0
+400 over-item 30722 6 0
+400 over-picture smbal.def 0
+400 over-picture resource.def 6
+429 screen 233 316 316 488 a3a9d38cb5ce94f5
+429 cursor 1 0 306 316
+500 due 600
+600 screen 277 418 438 482 36f46ae5c60b445a
+600 due 700
+600 over 235 106 329 388
+600 over-item 0 6 -1
+600 over-item 1 6 -1 [GENRLTXT:275]
+600 over-item 2 6 -1 [JKTEXT:14]
+600 over-item 3 6 -1 2500
+600 over-item 4 6 6
+600 over-item 5 6 -1
+600 over-item 7 6 -1
+600 over-item 8 6 -1 [GENRLTXT:596]
+600 over-item 30721 6 0
+600 over-item 30722 7 0
+600 over-picture smbal.def 0
+600 over-picture resource.def 6
+627 screen 306 316 318 451 9d43ef9ac77ddbcb
+627 cursor 1 0 308 433
+650 screen 277 418 341 448 6ab4528ab595de85
+650 over 235 106 329 388
+650 over-item 0 6 -1
+650 over-item 1 6 -1 [GENRLTXT:275]
+650 over-item 2 6 -1 [JKTEXT:14]
+650 over-item 3 6 -1 2500
+650 over-item 4 6 6
+650 over-item 5 6 -1
+650 over-item 7 6 -1
+650 over-item 8 6 -1 [GENRLTXT:596]
+650 over-item 30721 6 0
+650 over-item 30722 6 0
+650 over-picture smbal.def 0
+650 over-picture resource.def 6
+660 screen 308 231 408 451 dec41e5ee027884b
+660 cursor 1 0 398 231
+700 screen 277 418 341 448 66a80e43d200d300
+700 over 235 106 329 388
+700 over-item 0 6 -1
+700 over-item 1 6 -1 [GENRLTXT:275]
+700 over-item 2 6 -1 [JKTEXT:14]
+700 over-item 3 6 -1 2500
+700 over-item 4 6 6
+700 over-item 5 6 -1
+700 over-item 7 6 -1
+700 over-item 8 6 -1 [GENRLTXT:596]
+700 over-item 30721 6 0
+700 over-item 30722 7 0
+700 over-picture smbal.def 0
+700 over-picture resource.def 6
+726 screen 308 231 408 451 9d43ef9ac77ddbcb
+726 cursor 1 0 308 433
+750 screen 277 418 341 448 6ab4528ab595de85
+750 over 235 106 329 388
+750 over-item 0 6 -1
+750 over-item 1 6 -1 [GENRLTXT:275]
+750 over-item 2 6 -1 [JKTEXT:14]
+750 over-item 3 6 -1 2500
+750 over-item 4 6 6
+750 over-item 5 6 -1
+750 over-item 7 6 -1
+750 over-item 8 6 -1 [GENRLTXT:596]
+750 over-item 30721 6 0
+750 over-item 30722 6 0
+750 over-picture smbal.def 0
+750 over-picture resource.def 6
+759 screen 308 231 408 451 dec41e5ee027884b
+759 cursor 1 0 398 231
+950 screen 359 472 438 482 6f5e227d1b8e9f10
+950 due 1050
+950 over 235 106 329 388
+950 over-item 0 6 -1
+950 over-item 1 6 -1 [GENRLTXT:275]
+950 over-item 2 6 -1 [JKTEXT:14]
+950 over-item 3 6 -1 2500
+950 over-item 4 6 6
+950 over-item 5 6 -1
+950 over-item 7 6 -1
+950 over-item 8 6 -1
+950 over-item 30721 6 0
+950 over-item 30722 6 0
+950 over-picture smbal.def 0
+950 over-picture resource.def 6
+1050 screen 342 418 523 482 3412f66f4be81a43
+1050 due 1150
+1050 over 235 106 329 388
+1050 over-item 0 6 -1
+1050 over-item 1 6 -1 [GENRLTXT:275]
+1050 over-item 2 6 -1 [JKTEXT:14]
+1050 over-item 3 6 -1 2500
+1050 over-item 4 6 6
+1050 over-item 5 6 -1
+1050 over-item 7 6 -1
+1050 over-item 8 6 -1 [GENRLTXT:597]
+1050 over-item 30721 7 0
+1050 over-item 30722 6 0
+1050 over-picture smbal.def 0
+1050 over-picture resource.def 6
+1056 screen 398 231 500 451 a8267d2a8f8adc29
+1056 cursor 1 0 490 433
+1100 screen 459 418 523 448 2fa82296f6da2f83
+1100 over 235 106 329 388
+1100 over-item 0 6 -1
+1100 over-item 1 6 -1 [GENRLTXT:275]
+1100 over-item 2 6 -1 [JKTEXT:14]
+1100 over-item 3 6 -1 2500
+1100 over-item 4 6 6
+1100 over-item 5 6 -1
+1100 over-item 7 6 -1
+1100 over-item 8 6 -1 [GENRLTXT:597]
+1100 over-item 30721 6 0
+1100 over-item 30722 6 0
+1100 over-picture smbal.def 0
+1100 over-picture resource.def 6
+1122 screen 398 231 500 451 049c13b1554b0b51
+1122 cursor 1 0 398 231
+1150 screen 459 418 523 448 3412f66f4be81a43
+1150 over 235 106 329 388
+1150 over-item 0 6 -1
+1150 over-item 1 6 -1 [GENRLTXT:275]
+1150 over-item 2 6 -1 [JKTEXT:14]
+1150 over-item 3 6 -1 2500
+1150 over-item 4 6 6
+1150 over-item 5 6 -1
+1150 over-item 7 6 -1
+1150 over-item 8 6 -1 [GENRLTXT:597]
+1150 over-item 30721 7 0
+1150 over-item 30722 6 0
+1150 over-picture smbal.def 0
+1150 over-picture resource.def 6
+1155 screen 398 231 500 451 a8267d2a8f8adc29
+1155 cursor 1 0 490 433
+1200 screen 235 106 572 571 ccaa0d1968a08c16
+1200 top town 64372c
+1200 due 1250
+1200 item 151 6 -1 [GENRLTXT:508]
+1250 screen 48 119 190 309 511cd4f55698416d
+1250 due 1400
+1250 counters 0 4 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 4 0 0 0 0 0 0

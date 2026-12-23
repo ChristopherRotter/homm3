@@ -668,22 +668,61 @@ Options: (a) the original's; (b) the client's profile starts at 10, the original
 comparisons (`h3_render::Bugs`, E17's decision on drawing bugs). **Built** as (b) once T1b shows
 the slip (as (a) if it does not show). **Recommended (b)**. Blocks nothing. **T1b1** (design §7.12):
 the stills of a Dungeon with the fifth guild hold the counter at 7 at 1 050 ms (`dungeon-all`,
-`dungeon-portal`): the slip is in the original's state; its frames are compared at T2.
+`dungeon-portal`): the slip is in the original's state; its frames are compared at T2. **As it stands**
+(checked 2026-12-23): the original's in every profile (`h3_map_view::town`'s `piece_step`); (b)'s start
+at 10 in play not built.
 
-#### MCL-Q325 — An ally's hero's visit boxes in a hot seat (E24 M7's leftovers, R8 (a), a reading)
+#### MCL-Q330 — An ally's garrison hero managed from its hero screen at a visit (E24 M7 T9, a reading and a recording)
 
-At a town's opening (and an entry's, a build's, a hire's visit) the original shows each visit's
-box but the Vortex's to the hero's owner when that player is human here (`town_visit_buildings`
-0x5BD9FD, 0x5BDAB1 and on): in a hot seat Red, opening its own town with its human ally Blue's hero
-on the entrance, sees Blue's hero's Stables, Wall of Knowledge, Academy, … boxes (and the Academy's
-level-up). The engine tells a hero's changes to its owner alone (`docs/06-security.md`), so Red's
-view shows none of them (the Vortex's box is the town's owner's, told by its own town's flag, and
-shows: design-m7 §7.84), nor does Blue's later view. Options: (a) as built: none, the view hides
-an ally's hero's gains; (b) the hot seat's host lends the ally's own events of the command to the
-screen (the machine holds both seats; a server's seat never), the boxes as the original's; (c) the
-engine tells a team's players the visit's gains (a change of `docs/06-security.md`, the town
-lane's). **(a) built.** **Recommended (b)** if the user misses them, else (a): nothing is lost to
-the players' rules, Blue's hero has its gains either way. Blocks nothing.
+At a visit of an ally's town the original's upper portrait opens the hero screen of the ally's garrison
+hero (`town_screen_hover` 0x5C797E, `hero_screen_show` 0x4E1800; an ally's **visitor** of one's own
+town has none: 0x5C7A83), and that screen tests no owner: only whether the current player is a human
+here (`player_is_human_both`, for a pick-up 0x4DDEDA, 0x4DE162 and the buttons 0x4E2107). So the
+visitor's owner may there move, split, merge and **dismiss** the ally's stacks, rearrange its
+artifacts and set its formation, a computer's or another human's alike, though the meeting guards the
+same hero (gifts alone: `swap_army_click` 0x5AF2B0). Options: (a) the screen shows everything and
+changes nothing (the engine refuses each change, GAM-TEM-003, as at the meeting; its items disabled
+as the original's own on another player's turn, `hero_screen_refresh` 0x4E2107; its views, boxes and
+the Spell Book open); (b) the engine takes these commands for an ally's garrison hero while the
+player's hero visits its town (`cross-lane`, a change of `docs/06-security.md`: another player's army
+dismissed at will). **(a) built**, an exploit's fix (another player's hero managed), as MCL-Q214's
+answer (a) of 2026-12-22 keeps a hot seat's team-mate's things its own at the meeting; the replay of
+the recording draws the original's enabled buttons. Registered until the answer as `MCL-STUB-221`.
+**Recommended (a).** Blocks nothing.
+
+#### MCL-Q331 — The Quest Log of an ally's garrison hero's screen (E24 M7 T9, a reading)
+
+The hero screen's Quest Log opens the quest log of the **hero's owner** (0x4DD5BB: +0x22 given to
+`quest_log_open` 0x52E430): from an ally's garrison hero's screen (MCL-Q330) the ally's quests. Ours
+has no quest log yet (`MCL-STUB-103`), and a player's quests are its own (`docs/06-security.md`: "Not
+shared"). Options, once the quest log is built: (a) the button on an ally's hero opens nothing (or
+the viewer's own log), the ally's quests staying its own; (b) the ally's quests told by a query while
+a hero of the player's visits that town, as TWN-VEW-009 tells the hero (`cross-lane`). **Nothing
+built** (`MCL-STUB-220`). **Recommended (b)**: the original shows them, to an ally, only there.
+Blocks nothing.
+
+#### MCL-Q334 — A new game's start with no hero shows the game's first town, whoever owns it (E24 M7 T9, a reading)
+
+A new game's reset sets a player's selected town to 0, an index of the game's own town list
+(`player_record_reset` 0x4B9E34), and the start selects a hero alone (0x40778C): with a hero the byte
+is cleared; with none it stays, so the first day shows the game's town 0 as the selection, the view on
+it (0x4199C4) and its status window (0x45232D). Where that town is the player's own (its first: the
+lists follow the game's order, but for MCL-Q38) ours is the same. Where another player owns it, the
+original shows an enemy's town in the shroud with its name, buildings and garrison until the first
+choice: a slip, and hidden information (`docs/06-security.md`: the engine tells no such town).
+Options: (a) the player's own first town, as every later turn's start does (`player_turn_start`
+0x4CCAC7); (b) nothing selected. **(a) built. Recommended (a).** Which shipped
+maps start so was not counted. Blocks nothing.
+
+#### MCL-Q335 — The Upgrade's price weighed on the current player's treasury (E24 M7 T9, a reading)
+
+The creature dialog's Upgrade is disabled where the **current** player's treasury lacks its price
+(0x5F41B8), on another player's turn too: a player looking at its own stack while another human or a
+computer moves sees, for the moment after the close (the disabled button's draw left to the town's
+next frame step), whether that player could pay it. Ours weighs the asker's own treasury (the
+engine's `payable`, design-m7 §7.85); the button is disabled there in both. Options: (a) as built:
+the other's treasury is hidden information; (b) no remnant on another player's turn at all.
+**(a) built. Recommended (a).** Blocks nothing.
 
 ### RMG lane (`RMG-Q<n>`)
 

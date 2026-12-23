@@ -99,14 +99,15 @@ const STILL_CLICK: u32 = sequence::SHOWN + 1;
 /// The guild's book offer's still of `situation`'s town at `town` with the new game's `seed`
 /// (E24 M7 T5c2, design §7.34): the town screen as a town still's opening leaves it is the town
 /// sequence's of the same situation, town and seed at its first frame step (its first live part:
-/// `town_open` stops there), the click its first input's (the guild's); the offer's box over it,
+/// `town_open` stops there), the click its first input's (the guild's; the sequence `named` where
+/// the situation's first with a click is another's); the offer's box over it,
 /// the default cursor at the kept `pointer`, drawn into `out` from `install`, `map` and `packs`.
 ///
 /// # Errors
 /// No such sequence, or its replay's.
 pub(crate) fn book_still(
     (install, map, packs): (&Path, &Path, &Path),
-    (situation, town, seed): (&str, [u16; 2], u32),
+    (situation, town, seed, named): (&str, [u16; 2], u32, Option<&str>),
     pointer: [i32; 2],
     out: &Path,
 ) -> Result<(), String> {
@@ -117,7 +118,7 @@ pub(crate) fn book_still(
         .sequence
         .iter()
         .filter(|e| e.situation == situation && e.seed == seed)
-        .filter(|e| e.town.map(u16::from) == town)
+        .filter(|e| e.town.map(u16::from) == town && named.is_none_or(|id| e.id == id))
         .find_map(|e| e.inputs.first().and_then(|i| i.click).map(|c| (e, c)))
         .ok_or_else(|| format!("no town sequence of `{situation}` with a click to replay"))?;
     let options = Options {
@@ -452,9 +453,26 @@ struct Engine {
     /// The visit's boxes and, since E24 M7 T6d4 part b (design-m7 §7.55), its level-ups from the
     /// opening's events (`town_play::levels::visiting`).
     visiting: town_play::levels::Visiting,
+    /// The ally's heroes the harness wrote into Red's towns as their garrison heroes (E24 M7 T9,
+    /// [`Self::holding`]).
+    written: Vec<heroes::Written>,
+    /// The towns whose garrison hero went in by play, the hero shown there where the engine's map
+    /// keeps it (E24 M7 T9).
+    entered: Vec<heroes::Staged>,
 }
 
 impl Engine {
+    /// The game with the ally's heroes the harness writes into Red's towns of `situation`, and
+    /// Red's own that went into a garrison by play, shown there ([`Self::told`]; E24 M7 T9) while
+    /// the engine's map keeps them where the map has them.
+    fn holding(self, situation: &Situation) -> Self {
+        Self {
+            written: heroes::written(situation),
+            entered: heroes::entered(situation),
+            ..self
+        }
+    }
+
     /// The game of the situation `path` begun, the `kept` facts written into its setup first
     /// (E24 M7 T6d3, [`heroes::kept_setup`]), the garrison heroes of `staged` and their visitors
     /// brought into their towns by Red's own commands (E24 M7's leftovers, design-m7 §7.83; none
@@ -478,6 +496,8 @@ impl Engine {
             town,
             place,
             visiting: town_play::levels::Visiting::default(),
+            written: Vec::new(),
+            entered: Vec::new(),
         };
         let mut entered = None;
         for town in staged {
@@ -509,7 +529,11 @@ impl Engine {
         let view = engine.view();
         engine.visiting = town_play::levels::visiting(
             &events,
-            (facts.heroes, VisitedTown::of(&view, id, &[0])),
+            (
+                facts.heroes,
+                VisitedTown::of(&view, id, &[0]),
+                &[None, None],
+            ),
             (Some(&view), &engine.begun.rules),
             given.2,
         );
@@ -564,6 +588,22 @@ impl Engine {
                     .map(|view| (t.town, h3_protocol::map::game::town_screen(&view)))
             })
             .collect()
+    }
+
+    /// Red's view now with its ally's heroes its towns' answers tell laid in (E24 M7 T9, design-m7
+    /// §7.93: `played::with_allies`, as play's bars' dialogs read it), those the harness wrote
+    /// into a garrison as their own player's view holds them ([`heroes::Written::lay_in`]).
+    fn told(&self) -> GameObservation {
+        let mut view = played::with_allies(&self.view(), &self.screens()).into_owned();
+        for hero in &self.written {
+            hero.lay_in(&mut view, &self.begun);
+        }
+        for staged in &self.entered {
+            if let Ok(town) = self.town_at(staged.town) {
+                staged.go_in(&mut view, town);
+            }
+        }
+        view
     }
 
     /// Red's `TownCommand::Switch` to the town at `place` of its list played (E24 M7's T90
@@ -720,8 +760,7 @@ impl Engine {
         })
     }
 
-    /// The id of the town anchored at `anchor` (on the surface), the sequence's (play's list
-    /// orders Red's towns its own way: MCL-Q38).
+    /// The id of the town anchored at `anchor` (on the surface), the sequence's.
     fn town_at(&self, [x, y]: [u8; 2]) -> Result<u16, String> {
         self.view()
             .towns
@@ -964,6 +1003,7 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
             );
             Ok(TownShown {
                 place: places[n],
+                visitor_ally: still.visitor >= 0 && heroes::ally_on(&situation, spec.at),
                 ..shown
             })
         })
@@ -994,13 +1034,14 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                 town.place(setup);
             }
         };
-        Some(Engine::begin(
+        let begun = Engine::begin(
             options,
             (&situation_path, &written, &staged, engine_seed),
             place,
             given,
             &battle_tables,
-        )?)
+        )?;
+        Some(begun.holding(&situation))
     } else {
         None
     };
@@ -1249,8 +1290,35 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
     // asked it.
     let mut market: Option<market::Shown<'_>> = None;
     let mut pending_market: Option<market::Shown<'_>> = None;
+    // What came during a switch or a show (E24 M7 T9, design-m7 §7.89: the game's input queue),
+    // taken at the millisecond it ends, up to the next one's.
+    let mut queued: Vec<Timed> = Vec::new();
     for t in 1..=ms {
-        let here: Vec<Timed> = inputs.iter().filter(|i| i.at == t).copied().collect();
+        let mut here: Vec<Timed> = inputs.iter().filter(|i| i.at == t).copied().collect();
+        let mut late = false;
+        if screen.holds() {
+            // The mouse's cursor at once, its move's message in its order.
+            queued.extend(&here);
+            here.retain(|i| matches!(i.input, Input::Pointer(_)));
+            if screen.frees_at() == Some(t) && !queued.is_empty() {
+                screen.play(&here, t).map_err(|e| e.to_string())?;
+                late = true;
+                here.clear();
+                if screen.covered() {
+                    queued.clear();
+                }
+            }
+        } else if !queued.is_empty() {
+            queued.extend(here);
+            here = Vec::new();
+        }
+        if !screen.holds() && !queued.is_empty() {
+            let next = queued.iter().position(|i| {
+                screen.switch_place(i.input).is_some() || screen.ask(i.input).is_some()
+            });
+            let taken = next.map_or(queued.len(), |k| k + 1);
+            here.extend(queued.drain(..taken).map(|i| Timed { at: t, ..i }));
+        }
         // A hire over the screen takes the millisecond's inputs, the screen the mouse's point and
         // its tick (its cards stepped as the deadline moves).
         if hire.is_some() {
@@ -1356,34 +1424,54 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                                 slot: u8::try_from(slot).unwrap_or(u8::MAX),
                             },
                         };
-                        if let Some(why) = engine.apply(command)? {
-                            notes.push(format!("at {t} ms the engine refused the hire: {why}"));
-                            false
-                        } else {
-                            // The price on the resource bar at once (`town_tavern_click`'s
-                            // `town_screen_refresh` 0x5D8301 before the dissolve: recorded).
-                            let paid = charged(treasury_now, (before, engine.treasury()))?;
-                            treasury_now = Some(paid);
-                            let shown_bar = panels::resource_bar_of(
-                                &layout,
-                                0,
-                                Some(&paid),
-                                date,
-                                &texts,
-                                Bugs::Original,
-                            );
-                            bar_draws = layout
-                                .resource_bar
-                                .draws(&shown_bar, &layout.player_palette);
-                            let after = engine.facts(given, &battle_tables)?;
-                            let mut ours = played(&after, Some(engine.place), shown.len(), notes)?;
-                            let before = shown.last().ok_or("no facts shown")?;
-                            ours.keep_panel(before);
-                            let music = kit.music(ours.faction).to_owned();
-                            let link = chain.push((ours, music));
-                            shown.push(&link.item.0);
-                            screen.give(town_of(&mut kit, &link.item, &towns)?);
-                            true
+                        match engine.played(command)? {
+                            Err(why) => {
+                                notes.push(format!("at {t} ms the engine refused the hire: {why}"));
+                                false
+                            }
+                            Ok(events) => {
+                                // The price on the resource bar at once (`town_tavern_click`'s
+                                // `town_screen_refresh` 0x5D8301 before the dissolve: recorded).
+                                let paid = charged(treasury_now, (before, engine.treasury()))?;
+                                treasury_now = Some(paid);
+                                let shown_bar = panels::resource_bar_of(
+                                    &layout,
+                                    0,
+                                    Some(&paid),
+                                    date,
+                                    &texts,
+                                    Bugs::Original,
+                                );
+                                bar_draws = layout
+                                    .resource_bar
+                                    .draws(&shown_bar, &layout.player_palette);
+                                let after = engine.facts(given, &battle_tables)?;
+                                let mut ours =
+                                    played(&after, Some(engine.place), shown.len(), notes)?;
+                                let before = shown.last().ok_or("no facts shown")?;
+                                ours.keep_panel(before);
+                                let music = kit.music(ours.faction).to_owned();
+                                let link = chain.push((ours, music));
+                                shown.push(&link.item.0);
+                                screen.give(town_of(&mut kit, &link.item, &towns)?);
+                                // The hired hero's visit (`town_tavern_click` 0x5D846C), its events'
+                                // boxes as play's (`Hosted::hire_hero`; E24 M7 T9, `tavern-hire-visit`).
+                                let (view, id) = (engine.view(), engine.town_at(entry.town)?);
+                                let hired = town_play::Bars::of(&view, &after, engine.place)
+                                    .and_then(|bars| bars.heroes[1]);
+                                let place = VisitedTown::of(&view, id, &[0]);
+                                let visited = ([None, hired], place, &[None, None]);
+                                let rules = &engine.begun.rules;
+                                let visiting = town_play::levels::visiting(
+                                    &events,
+                                    visited,
+                                    (Some(&view), rules),
+                                    &texts,
+                                );
+                                engine_ups.extend(visiting.levels);
+                                screen.build_visit(visiting.steps);
+                                true
+                            }
                         }
                     }
                     None => false,
@@ -1484,10 +1572,17 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
             let mut closed = false;
             for timed in &here {
                 let engine = engine.as_mut().ok_or("a hero screen without the engine")?;
+                let top = shown_hero.top();
                 closed = shown_hero.step(engine, hero_fixed, timed.input)?;
-                screen.window_changed(t);
                 if closed {
+                    screen.window_changed(t);
                     break;
+                }
+                // What a press holds over it (E24 M7 T9, `ally-garrison`'s stack).
+                if shown_hero.top() == top {
+                    screen.window_changed(t);
+                } else {
+                    screen.window_top(t, shown_hero.top());
                 }
             }
             if closed {
@@ -1701,7 +1796,12 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
             // What each input of the millisecond asks first (design §7.22), as play's host
             // answers it: a switch's town and a move's facts the engine's (`--engine`), a
             // refusal's box the engine's or the recording's, a window laid out from the engine's
-            // view.
+            // view. The box over the screen's buttons laid out first (E24 M7 T9).
+            if !here.is_empty() && screen.box_asked() {
+                let facts = shown.get(screen.taken()).ok_or("no facts shown")?;
+                let buttons = kit.popup_buttons(&screen, facts)?;
+                screen.give_box(buttons);
+            }
             for timed in &here {
                 if let Some(engine) = engine.as_mut()
                     && let Some(place) = screen.switch_place(timed.input)
@@ -1723,13 +1823,14 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                 };
                 if engine.is_none() {
                     let place = kept.first().and_then(|k| k.place).unwrap_or(0);
-                    engine = Some(Engine::begin(
+                    let begun = Engine::begin(
                         options,
                         (&situation_path, &kept_facts, &[], crate::creature::SEED),
                         place,
                         given,
                         &battle_tables,
-                    )?);
+                    )?;
+                    engine = Some(begun.holding(&situation));
                 }
                 let Some(engine) = engine.as_mut() else {
                     continue;
@@ -1949,7 +2050,7 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                     let heroes = town_play::Bars::of(&view, &after, engine.place)
                         .map_or([None, None], |bars| bars.heroes);
                     let rules = &engine.begun.rules;
-                    let visited = (heroes, VisitedTown::of(&view, id, &[0]));
+                    let visited = (heroes, VisitedTown::of(&view, id, &[0]), &[None, None]);
                     let visiting =
                         town_play::levels::visiting(&events, visited, (Some(&view), rules), &texts);
                     notes.push(format!("play's build's boxes {:?}", visiting.boxes));
@@ -1961,7 +2062,7 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                     screen.build_visit(visiting.steps);
                     continue;
                 }
-                let view = engine.view();
+                let view = engine.told();
                 let facts = engine.facts(given, &battle_tables)?;
                 let mut bars = town_play::Bars::of(&view, &facts, engine.place)
                     .ok_or("the opened town not in Red's list")?;
@@ -2114,7 +2215,12 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                 shown.push(&link.item.0);
                 screen.give(town_of(&mut kit, &link.item, &towns)?);
             }
-            screen.play(&inputs, t).map_err(|e| e.to_string())?;
+            if late {
+                for timed in &here {
+                    screen.late(timed.input).map_err(|e| e.to_string())?;
+                }
+            }
+            screen.play(&here, t).map_err(|e| e.to_string())?;
             // The resource bar after the Shipyard's boat, at the ship's show's end (E24 M7 T6e1:
             // its price taken then, 0x5D37C9 to 0x5D3813).
             if !screen.shows()
@@ -2282,10 +2388,14 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
             open.draw(&mut pixels)?;
         }
         // None under the University's held popup (E24 M7 T6e1: a held box hides the mouse), nor
-        // under the tavern's held hero screen or its guild's held boxes (E24 M7 T6e2).
+        // under the tavern's held hero screen or its guild's held boxes (E24 M7 T6e2), nor what a
+        // hero screen's right press holds (E24 M7 T9).
         let held = (university.as_ref()).is_some_and(|(open, _)| open.hides_cursor())
             || tavern.as_ref().is_some_and(Tavern::hides_cursor)
             || market.as_ref().is_some_and(market::Shown::hides_cursor)
+            || hero_screen
+                .as_ref()
+                .is_some_and(heroes::Screen::hides_cursor)
             || over.as_ref().is_some_and(town_play::Over::describes);
         if let Some((cursor, [cx, cy])) = kit.cursor(&screen).filter(|_| !held) {
             let [cx, cy] = at.unwrap_or([cx, cy]);

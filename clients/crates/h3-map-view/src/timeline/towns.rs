@@ -14,7 +14,7 @@
 //!   is asked of the host at the click ([`Loop::ally_asked`]), the view's then. Clicked again its
 //!   town screen, as the selected town's (`hero_move_loop`'s mode 3).
 //! - **A town screen's facts** come by the towns' entrances: the engine's view lists the viewer's
-//!   towns in the map's order, the running list a taken one last.
+//!   towns by their tiles (`crate::engine::viewer_towns`), the running list a taken one last.
 
 use alloc::sync::Arc;
 use alloc::vec::Vec;

@@ -2703,11 +2703,11 @@ pub struct Loop {
     /// The battles a switch handed over (their record's numbers): a walk's end lists none of
     /// them again ([`Loop::battles`]).
     switched: Vec<u32>,
-    /// How the hero's move under way began, and whether the walk's end asks for the terrain's
-    /// music again once the visit's rest after its battle's switch ended (E24 M5 T6a, design
-    /// §5.33, MCL-Q47: [`Loop::music_again`]).
+    /// How the hero's move under way began, and the walk's end's request of the terrain's music
+    /// still to come once its visit is over (E24 M5 T6a, design §5.33, MCL-Q47: after its battle;
+    /// since E24 M7 T9 after every visit: [`Loop::walk_end_music`]).
     by: By,
-    again: bool,
+    due: Due,
     /// The heroes off the map (E24 M4 T5b2: a battle lost; since E24 M4 T6, R1-5, another
     /// player's hero lost in sight), by their indexes among the map's heroes.
     left: Vec<usize>,
@@ -3345,7 +3345,8 @@ enum Aboard {
 }
 
 /// How the hero's move under way began (E24 M5 T6a, design §5.33, MCL-Q47): whether the walk's
-/// end asks for the terrain's music again after a battle of its visit ([`Loop::asks_again`]).
+/// end asks for the terrain's music again after a battle of its visit ([`Loop::asks_again`]), and
+/// since E24 M7 T9 before or after its visit ([`Loop::before_visit`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum By {
     /// A click's walk (`hero_move_loop` 0x407B80): its end's request after the visit (0x408141
@@ -3356,6 +3357,29 @@ enum By {
     Key,
     /// Space's visit (0x408E65): no request.
     Space,
+}
+
+/// The walk's end's request of the terrain's music still to come after its visit
+/// ([`Loop::walk_end_music`]; E24 M7 T9).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+enum Due {
+    /// None: asked already, or never.
+    #[default]
+    None,
+    /// After a visit: heard where a window's track plays since ([`Sound::walk_music`]), a repeat
+    /// anywhere else.
+    Visit,
+    /// After a battle, whose result's tune plays ([`Sound::again`]).
+    Battle,
+}
+
+/// Whether a visit runs inside the step onto its tile (E24 M7 T9), so before a key's step's
+/// request (0x40908D, after `hero_move_step`): an event (`event_fire`, 0x481741), a monster's zone
+/// entered (`after_step_guard_check`, 0x48169D: its fight or its offer told where the walk
+/// stopped); every other visit comes after the step.
+fn in_step(found: &Found) -> bool {
+    let monster = || found.ask.as_ref().is_some_and(|q| q.attacker.is_some());
+    found.blocks.is_none() && (found.event || found.fight.is_some() || monster())
 }
 
 /// What a path's last node takes in place of a step (E24 M4 T6, [`Loop::last_node`]).
@@ -3689,7 +3713,7 @@ impl Loop {
             whole: None,
             switched: Vec::new(),
             by: By::Walk,
-            again: false,
+            due: Due::None,
             left: Vec::new(),
             slept: Vec::new(),
             slots_left: Vec::new(),
@@ -4220,7 +4244,11 @@ impl Loop {
             self.dismissed(t, Arc::clone(after));
             return Ok(());
         }
-        // A town screen's moves (E24 M7 T3b2a), its close's whole update with them.
+        // A town screen's moves (E24 M7 T3b2a), its close's whole update with them. A hero its
+        // Castle Gate sent keeps its path's destination (E24 M7 T9: +0x35).
+        let kept = (after.as_ref()).map_or_else(Vec::new, |a| self.destinations(&a.moved));
+        let unshown = after.as_ref().is_some_and(|a| a.unshown);
+        let off = !(matches!(self.kingdom.selected, Selected::Hero(_)) || self.buttons.left);
         if let Some(after) = after {
             self.town_after(t, &after);
         }
@@ -4243,7 +4271,16 @@ impl Loop {
         if let Some(i) = standing
             && let Some(chosen) = self.chosen_hero(i).cloned()
         {
-            self.choose_hero(t, i, chosen);
+            let to = kept.iter().find(|&&(index, _)| index == chosen.hero);
+            if unshown {
+                self.choose_unshown(t, i, chosen);
+                self.buttons.off = off;
+            } else {
+                self.choose_hero(t, i, chosen);
+                if let Some(&(_, to)) = to {
+                    self.lay(t, to);
+                }
+            }
         }
         if let Some(told) = told {
             self.open_box(told, Told::Hosted);
@@ -4253,19 +4290,9 @@ impl Loop {
         if let Some((_, i)) = self.entered.filter(|(at, _)| *at == asked) {
             self.entered = None;
             let finds = Arc::clone(&self.finds);
-            let done = finds
+            return finds
                 .get(i)
                 .map_or(Ok(()), |found| self.found_done(t, i, found));
-            // A click's walk's end after its visit (E24 M7 T8b: `hero_move_loop`'s request of
-            // the terrain's track, 0x408153, after the town's visit at 0x4080E9): the town's
-            // track fades out for it. A key's step asked before its visit (0x40908D), Space's
-            // visit asks none: the town's track plays on.
-            if self.by == By::Walk
-                && let Some(sound) = &mut self.sound
-            {
-                sound.walk_music(t);
-            }
-            return done;
         }
         Ok(())
     }
@@ -6929,18 +6956,74 @@ impl Loop {
     }
 
     /// The map hero of record index `id` on the tile `at` now, facing as it did (E24 M7 T6e4,
-    /// design-m7 §7.81: a town's Castle Gate, `hero_relocate` 0x41D930); the path the view showed
-    /// from its old tile cleared when it is the selected one. Nothing for a hero not on the map.
-    // stub: MCL-STUB-212 (its path to the old destination not laid again from the new tile)
+    /// design-m7 §7.81: a town's Castle Gate, `hero_relocate` 0x41D930); its path from the old tile
+    /// gone, shown or kept (its destination [`Loop::destinations`]'s). Nothing for a hero not on
+    /// the map.
+    // stub: MCL-STUB-212 (the old path's arrows gone where no visitor is chosen at the close)
     fn sent(&mut self, id: u8, at: Pos) {
         let Some(index) = self.standing_hero(id) else {
             return;
         };
         (self.heroes.get_mut(index).into_iter()).for_each(|hero| hero.at = at);
+        (self.chosen.heroes.iter_mut().flatten())
+            .filter(|c| c.hero == index)
+            .for_each(|c| c.path.clear());
         if self.index == Some(index) {
             self.hero = self.hero.map(|h| Hero { at, ..h });
             self.path.clear();
             self.buttons.move_hero = false;
+        }
+    }
+
+    /// The map heroes of `moved` (a Castle Gate's, [`TownAfter::moved`]) with a path, each with its
+    /// destination (E24 M7 T9, design-m7 §7.98: the hero's +0x35, which `hero_relocate` keeps): the
+    /// path shown for the selected one, else the one its choice kept ([`Loop::keep_path`]).
+    fn destinations(&self, moved: &[(u8, Pos)]) -> Vec<(usize, Pos)> {
+        moved
+            .iter()
+            .filter_map(|&(id, _)| {
+                let index = self.standing_hero(id)?;
+                let last = if self.index == Some(index) {
+                    self.path.last().map(|&(_, arrow)| arrow)
+                } else {
+                    (self.chosen.heroes.iter().flatten())
+                        .find(|c| c.hero == index)
+                        .and_then(|c| c.path.last().copied())
+                };
+                Some((index, last?.at))
+            })
+            .collect()
+    }
+
+    /// The path of the hero just chosen laid again to `to` by its reach where it stands now (E24
+    /// M7 T9: `hero_select`'s `make_hero_path` 0x417FE2 from +0x35); none where it leads there no
+    /// more. Its host asked for the reach first runs the loop again from before `t`.
+    fn lay(&mut self, t: u32, to: Pos) {
+        let Reached::Given(reach) = self.hosted_reach(t) else {
+            return;
+        };
+        let path = self.hero.and_then(|hero| {
+            (reach.paths.iter())
+                .filter_map(|p| in_order(hero.at, p))
+                .find(|c| c.last().is_some_and(|(_, a)| a.at == to))
+        });
+        if let Some(path) = path {
+            self.path = path;
+            self.buttons.move_hero = self.green();
+            self.draw(t);
+        }
+    }
+
+    /// The kingdom's hero `i` chosen as a Castle Gate selected it alone (E24 M7 T9, design-m7
+    /// §7.98, [`TownAfter::unshown`]): [`Loop::choose_hero`] with no terrain's music asked, the
+    /// ambient sounds as at every `hero_select` (0x4180FF).
+    fn choose_unshown(&mut self, t: u32, i: usize, chosen: ChosenHero) {
+        let sound = self.sound.take();
+        self.choose_hero(t, i, chosen);
+        self.sound = sound;
+        let middle = self.middle();
+        if let (Some(sound), Some(hero)) = (&mut self.sound, self.hero) {
+            sound.select(t, middle, hero.at, false);
         }
     }
 
@@ -6978,7 +7061,7 @@ impl Loop {
             // that left the game ([`Buttons::left`]): nothing redraws them here, and an
             // entry's visit end draws them by the hero taken before the visit
             // (`visit_and_update` 0x4AAB35, 0x4AAB3E), owned still.
-            self.buttons.left = true;
+            self.buttons.left = !self.buttons.off;
         }
         if let Some(hover) = &mut self.hover {
             Arc::make_mut(hover).leave(index);
@@ -7300,6 +7383,13 @@ impl Loop {
                 self.idle_message(t);
                 Ok(())
             }
+            // A visit's last box of its own (told again, an event's warning): the walk's end's
+            // request after it (E24 M7 T9).
+            (Told::Plain, _) => {
+                self.walk_end_music(t);
+                self.idle_message(t);
+                Ok(())
+            }
             _ => {
                 self.idle_message(t);
                 Ok(())
@@ -7372,8 +7462,9 @@ impl Loop {
     /// (E24 M5's follow-up, design §5.55: [`Lists::After`]), and `visit_and_update` 0x4AAAA0's
     /// redraws after the visit ([`Loop::visit_redraws`]); then the step's end's test (a key's
     /// 0x40913E, the path's 0x408193): a hero that cannot move on turns Move Hero off and Next
-    /// Hero by the kingdom (`find-swan-pond`'s 0 0 at 1060; another's buttons stay); then the
-    /// idle step.
+    /// Hero by the kingdom (`find-swan-pond`'s 0 0 at 1060; another's buttons stay); then a click's
+    /// walk's request of the terrain's music (E24 M7 T9: [`Loop::walk_end_music`]) and the idle
+    /// step.
     fn found_end(&mut self, t: u32, i: usize) -> Result<(), Unplayable> {
         let (event, lists) = self
             .finds
@@ -7408,6 +7499,7 @@ impl Loop {
             self.open_box(warning, Told::Plain);
             return Ok(());
         }
+        self.walk_end_music(t);
         self.idle_message(t);
         Ok(())
     }
@@ -7557,7 +7649,7 @@ impl Loop {
             After::Found(i) => self.found_end(t, i),
             After::Answer(i, answer) => self.answer_end(t, i, *answer),
             After::Step(queued) => {
-                self.finish(t, true);
+                self.finish_beside(t);
                 self.resume(t, queued)
             }
             After::Visited(i) => {
@@ -7597,17 +7689,6 @@ impl Loop {
         self.finds.iter().position(|f| {
             f.at == at && f.blocks.is_none() && f.walk.is_none_or(|w| Some(w) == walk)
         })
-    }
-
-    /// Whether the walk's end enters a town of the viewer's whose screen the host takes (E24 M7
-    /// T8b, [`Loop::tell_found`]'s entry): its close's visit end asks for the terrain's track
-    /// ([`Loop::dialog_gone`]).
-    fn entering(&self) -> bool {
-        self.host.as_ref().is_some_and(|h| h.towns)
-            && self
-                .find_here()
-                .and_then(|i| self.finds.get(i))
-                .is_some_and(|f| f.town.is_some())
     }
 
     /// Find `i` told on the selected hero's tile ([`Loop::tell_find`]'s; since E24 M5 T4b Space's
@@ -7903,7 +7984,7 @@ impl Loop {
         if self.finds.get(i).is_some_and(|f| f.blocks.is_some()) {
             // The redraws after the visit (E24 M5's follow-up, design §5.55), then the step's end.
             self.visit_redraws(t);
-            self.finish(t, true);
+            self.finish_beside(t);
         } else {
             // The redraws after the visit (`visit_and_update` 0x4AAAA0; E24 M4 T2d1 the
             // minimap: a dwelling's flag raised before its hire, `flag-dwelling`'s at 1660;
@@ -7911,9 +7992,9 @@ impl Loop {
             self.visit_redraws(t);
             self.column = None;
             self.moved();
-            // The visit on the walk's last tile ended: the walk's end's request after its battle
-            // (E24 M5 T6a, MCL-Q47).
-            self.music_again(t);
+            // The visit on the walk's last tile ended: the walk's end's request after it (E24 M5
+            // T6a, MCL-Q47: after its battle; every visit since E24 M7 T9).
+            self.walk_end_music(t);
         }
         self.idle_message(t);
     }
@@ -8013,6 +8094,7 @@ impl Loop {
     /// the step's ([`Loop::visited`]).
     fn visit_beside(&mut self, t: u32, direction: Direction, at: Pos, i: usize) {
         self.beside_start(t, direction, at);
+        self.before_visit(t, false);
         self.visit_sound(t, Some(at));
         self.told.push(i);
         self.visiting(i);
@@ -8119,8 +8201,9 @@ impl Loop {
     /// ([`Loop::visited`]'s for an object that blocks its tile), its events folded.
     fn pass_by(&mut self, t: u32, direction: Direction, next: Pos) {
         self.beside_start(t, direction, next);
+        self.before_visit(t, false);
         self.visit_sound(t, Some(next));
-        self.finish(t, true);
+        self.finish_beside(t);
         self.idle_message(t);
     }
 
@@ -8314,7 +8397,7 @@ impl Loop {
             Then::Resume => {
                 // A draw's monster taken after the hero: the walk's end's request after it (E24
                 // M5 T6a, MCL-Q47).
-                self.music_again(t);
+                self.walk_end_music(t);
                 self.cursor.shown = true;
                 self.resume(t, queued)?;
             }
@@ -8339,7 +8422,7 @@ impl Loop {
                 };
                 match self.level_up(t, after)? {
                     Some(After::Step(steps)) => {
-                        self.finish(t, true);
+                        self.finish_beside(t);
                         queued = steps;
                     }
                     Some(After::Visited(i)) => self.visited(t, i),
@@ -8368,6 +8451,7 @@ impl Loop {
                 if key {
                     self.stuck(t);
                 }
+                self.walk_end_music(t);
                 self.resume(t, queued)?;
             }
             Then::Summoned(cast, boat) => {
@@ -8455,14 +8539,14 @@ impl Loop {
         // the host at once (live: its questions and its result told back), its boxes over the map
         // ([`Loop::hidden_step`]).
         if fight.hidden.is_some() {
-            let again = self.asks_again(i);
-            self.hidden_out(t, (i, again), fight, rest);
+            let due = self.asks_again(i);
+            self.hidden_out(t, (i, due), fight, rest);
             return;
         }
         self.set_cursor(DEFAULT_CURSOR, self.rules.busy);
         self.cursor.shown = false;
         self.switched.push(fight.battle);
-        self.again = self.asks_again(i);
+        self.due = self.asks_again(i);
         self.switching = Some(Switching {
             phase: Phase::Out,
             start: t,
@@ -8565,32 +8649,59 @@ impl Loop {
 
     /// Whether the walk's end asks for the terrain's music again after the battle of find `i`'s
     /// visit (E24 M5 T6a, design §5.33, MCL-Q47, read; [`By`]): a click's walk after every visit
-    /// (0x408141); a key's step after its step (0x40908D), so after a battle inside the step (a
-    /// monster's zone entered: its find on no tile of its own, a monster's fight or question)
-    /// but not after its visit's (0x4090A9: a monster attacked, a mine's guards; the tune plays
-    /// out, then silence, read, not observed); Space's visit never (0x408E65).
-    fn asks_again(&self, i: usize) -> bool {
-        match self.by {
+    /// (0x408141); a key's step after its step (0x40908D), so after a battle inside the step
+    /// ([`in_step`]) but not after its visit's (0x4090A9: a monster attacked, a mine's guards; the
+    /// tune plays out, then silence, read, not observed); Space's visit never (0x408E65).
+    fn asks_again(&self, i: usize) -> Due {
+        let asks = match self.by {
             By::Walk => true,
-            By::Key => self.finds.get(i).is_some_and(|f| {
-                f.blocks.is_none()
-                    && (f.fight.is_some() || f.ask.as_ref().is_some_and(|q| q.attacker.is_some()))
-            }),
+            By::Key => self.finds.get(i).is_some_and(in_step),
             By::Space => false,
+        };
+        if asks { Due::Battle } else { Due::None }
+    }
+
+    /// A walk or a step over at `t`, its visit still to come (E24 M7 T9, design-m7 §7.102; read):
+    /// a click's walk asks for the terrain's music after the visit (`visit_and_update` at
+    /// 0x4080E9, which runs its town screen, its dialogs and its battles, then 0x408153:
+    /// [`Loop::walk_end_music`]); a key's step before it (0x40908D, the visit at 0x4090A9), but
+    /// after one `inside` the step ([`in_step`]); Space's visit never asks. Heard where a window's
+    /// track plays over the map since ([`Sound::walk_music`]).
+    fn before_visit(&mut self, t: u32, inside: bool) {
+        match self.by {
+            By::Key if !inside => {
+                if let Some(sound) = &mut self.sound {
+                    sound.walk_music(t);
+                }
+            }
+            By::Walk | By::Key => self.due = Due::Visit,
+            By::Space => {}
         }
     }
 
-    /// The walk's end's request of the terrain's music after a battle (E24 M5 T6a, design §5.33,
-    /// MCL-Q47 read; [`Sound::again`]), once, where the rest of the visit its switch's battle
-    /// ended does (the map faded in, then a monster's dissolve, an object's boxes closed, a
-    /// level-up's dialogs, a lost hero's next choice): `hero_move_loop`'s end asks for +0x58's
-    /// track after the visit (0x408141), whose result's tune the music's thread then fades out
-    /// for it, the track from where it stopped (MCL-Q78).
-    fn music_again(&mut self, t: u32) {
-        if core::mem::take(&mut self.again)
-            && let Some(sound) = &mut self.sound
-        {
-            sound.again(t);
+    /// Whether the visit the walk's end is about to tell ([`Loop::tell_find`]) runs inside its
+    /// last step ([`in_step`]; E24 M7 T9): not one told before or answered.
+    fn inside(&self) -> bool {
+        self.find_here().is_some_and(|i| {
+            let again = self.finds[i].ask.is_some() || !self.told.contains(&i);
+            in_step(&self.finds[i]) && again && !self.answered.contains(&i)
+        })
+    }
+
+    /// The walk's end's request of the terrain's music (0x408153, MCL-Q47 read), once, where its
+    /// visit is over (E24 M7 T9; E24 M5 T6a, design §5.33, after a battle's alone): nothing
+    /// visited, its boxes closed, its window's or its town screen's close, a taken object's
+    /// dissolve, a level-up's dialogs, after a battle the map faded in and its monster dissolved, a
+    /// lost hero's next choice. After a battle the result's tune fades out for it
+    /// ([`Sound::again`]), else a window's track that plays since ([`Sound::walk_music`]).
+    fn walk_end_music(&mut self, t: u32) {
+        let due = core::mem::take(&mut self.due);
+        if let Some(sound) = &mut self.sound {
+            match due {
+                Due::None => {}
+                Due::Visit => sound.walk_music(t),
+                Due::Battle => sound.again(t),
+            }
         }
     }
 
@@ -8605,12 +8716,12 @@ impl Loop {
     /// A hidden battle begun at `t` by find `i`'s visit (or a defended one's, E24 M8 T6b1) with
     /// `fight` (E24 M8 T6c, design-m8 §8.39, [`Phase::Hidden`]): no fade and nothing drawn, the
     /// battle handed over to the host at once (live: its questions told back, its result given),
-    /// the questions it told already its; the walk's end asks the terrain's music `again` after
-    /// it.
+    /// the questions it told already its; the walk's end's request of the terrain's music still
+    /// `due` after it.
     fn hidden_out(
         &mut self,
         t: u32,
-        (i, again): (usize, bool),
+        (i, due): (usize, Due),
         mut fight: Fight,
         rest: Option<Box<Answer>>,
     ) {
@@ -8622,7 +8733,7 @@ impl Loop {
                 .filter(|(b, _)| *b == battle)
                 .map(|(_, ask)| ask.clone()),
         );
-        self.again = again;
+        self.due = due;
         self.switching = Some(Switching {
             phase: Phase::Hidden,
             start: t,
@@ -8647,7 +8758,7 @@ impl Loop {
     /// A hidden battle's turn at `t` (E24 M8 T6c, design-m8 §8.39, [`Phase::Hidden`]): while no
     /// box is open, its next question once asked opens over the map (the host's millisecond, a
     /// record's at once), else its result window once given and due, with its tune (`Cue::Music`:
-    /// `battle_end`'s, the music's terrain asked again at the walk's end, [`Loop::music_again`]).
+    /// `battle_end`'s, the music's terrain asked again at the walk's end, [`Loop::walk_end_music`]).
     fn hidden_step(&mut self, t: u32) {
         self.clip_step(t);
         let Some(switching) = self.switching.as_ref().filter(|_| self.boxed.is_none()) else {
@@ -8775,7 +8886,7 @@ impl Loop {
         // (0x4180FF: each slot stopped and emptied, then found again), so the loops the
         // hand-over's `effects_stop_all` ended play again, and asks for the terrain's music only
         // where it differs from the one asked for last (none on the same terrain: the walk's end
-        // asks for it again after the visit's rest, E24 M5 T6a, MCL-Q47, [`Loop::music_again`]).
+        // asks for it again after the visit's rest, E24 M5 T6a, MCL-Q47, [`Loop::walk_end_music`]).
         // A hero that leaves restarts none here: the next choice's lift does ([`Loop::left_map`]).
         // *Provisional:* a level-up's dialogs come first in the original (`hero_level_up`
         // 0x4AE324), so with one the restart waits for their close; here it comes with the lift.
@@ -8875,7 +8986,7 @@ impl Loop {
         self.walking = None;
         self.slots_left.extend(slot);
         self.kingdom.selected = Selected::None;
-        self.buttons.left = true;
+        self.buttons.left = !self.buttons.off;
         // Its slot out of the kingdom's list at once (`hero_leave_game` 0x4D9EC0: recorded,
         // `battle-retreat`'s list at 810).
         let mut i = 0;
@@ -8996,7 +9107,7 @@ impl Loop {
         self.draw_lists();
         self.draw_minimap();
         // The next choice draws sleep and cast a spell again ([`Buttons::left`]).
-        self.buttons.left = false;
+        (self.buttons.left, self.buttons.off) = (false, false);
         if self.kingdom.heroes.is_empty() {
             if let Some(chosen) = self.chosen.towns.first().cloned().flatten() {
                 self.choose_town(t, 0, chosen);
@@ -9011,7 +9122,7 @@ impl Loop {
         }
         // The walk's end's request after the next choice's own (E24 M5 T6a, design §5.33,
         // MCL-Q47: a repeat where that choice asked for its terrain's track).
-        self.music_again(t);
+        self.walk_end_music(t);
         self.cursor.shown = true;
         self.resume(t, queued)
     }
@@ -10559,7 +10670,7 @@ impl Loop {
     fn choose_hero(&mut self, t: u32, i: usize, chosen: ChosenHero) {
         self.buttons.move_hero = false;
         // Sleep and cast a spell drawn by the choice (`hero_select`'s button states).
-        self.buttons.left = false;
+        (self.buttons.left, self.buttons.off) = (false, false);
         self.path.clear();
         self.lifted = false;
         let hero = self.heroes.get(chosen.hero).copied();
@@ -10596,7 +10707,7 @@ impl Loop {
     fn choose_town_as(&mut self, t: u32, (selected, i): (Selected, usize), chosen: ChosenTown) {
         self.lifted = false;
         // Sleep and cast a spell drawn disabled by the choice (`town_select`'s button states).
-        self.buttons.left = false;
+        (self.buttons.left, self.buttons.off) = (false, false);
         self.hero = None;
         self.index = None;
         self.selected_id = None;
@@ -11139,7 +11250,12 @@ impl Loop {
         }
         match steps.pop_front() {
             Some((direction, next)) => self.walk_off(t, false, direction, next, steps),
-            None => self.finish(t, false),
+            // No step paid: no visit, the walk's end's request at once.
+            None => {
+                self.finish(t, false);
+                self.before_visit(t, false);
+                self.walk_end_music(t);
+            }
         }
     }
 
@@ -11358,6 +11474,8 @@ impl Loop {
             }
             let Some((direction, next)) = moving.rest.pop_front() else {
                 self.finish(t, moving.key);
+                let inside = self.inside();
+                self.before_visit(t, inside);
                 // A landing's dissolve (E24 M4 T2d2): the actions waiting wait for its end.
                 if let Some(dissolving) = &mut self.dissolving {
                     dissolving.queued.append(&mut moving.queued);
@@ -11369,6 +11487,8 @@ impl Loop {
                 // A find on its last tile told (E24 M4 T2a2): its box empties the queue.
                 if self.tell_find(t) {
                     moving.queued.clear();
+                } else {
+                    self.walk_end_music(t);
                 }
                 return Some(moving.queued);
             };
@@ -11495,21 +11615,13 @@ impl Loop {
             // a boat's visit only).
             self.cannot_move_on();
         }
-        // After a battle the visit began, the terrain's music again (E24 M5 T6a, MCL-Q47).
-        self.music_again(t);
-        // Where a window's track plays since (E24 M7 T8b: a town screen's, closed with no
-        // request), the walk's end's own request of the terrain's (0x408153; a key's step's,
-        // 0x40908D): the window's track fades out for it. A click's walk onto a town's entrance
-        // asks it after the screen's close ([`Loop::dialog_gone`]). *Provisional:* a click's
-        // walk asks before the visit of its last tile, the original's after it.
-        let asks = match self.by {
-            By::Walk => !self.entering(),
-            By::Key => true,
-            By::Space => false,
-        };
-        if asks && let Some(sound) = &mut self.sound {
-            sound.walk_music(t);
-        }
+    }
+
+    /// The end of a walk's or a step's visit from beside: the step's end ([`Loop::finish`]), then
+    /// a click's walk's request of the terrain's music ([`Loop::walk_end_music`]; E24 M7 T9).
+    fn finish_beside(&mut self, t: u32) {
+        self.finish(t, true);
+        self.walk_end_music(t);
     }
 
     /// Whether the selected hero can still move (its [`crate::live::KingdomHero::movable`]); none

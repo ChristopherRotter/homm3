@@ -15,10 +15,28 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use crate::input::{self, Did};
+use crate::music::FULL;
 use crate::ui::{Dialog, Shown};
 
 /// The press sample's name (`button_sample` 0x694DA4).
 pub const SAMPLE: &str = "button.wav";
+
+/// The press sample's own volume, of 127 (E24 M7 T9): its +0x2C, set before each play (`button_press`
+/// 0x45688F; the options' boxes' presses the same, 0x5B36C7, 0x46FDE7).
+pub const VOLUME: u8 = 0x40;
+
+/// The own volume, of 127, of a sample a dialog of the map plays once, by its WAV's name in any
+/// case (E24 M7 T9): the press sample's [`VOLUME`], every other's as its file loads
+/// (`wav_object_load` 0x55C3C0: 127; past it only the press, the map's ambient loops and the
+/// battle's stacks write a sample's +0x2C).
+#[must_use]
+pub const fn volume(name: &str) -> u8 {
+    if name.eq_ignore_ascii_case(SAMPLE) {
+        VOLUME
+    } else {
+        FULL
+    }
+}
 
 /// The press samples a dialog's inputs started since its host last took them.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -78,5 +96,15 @@ mod tests {
         });
         assert_eq!(samples.take(), [SAMPLE, SAMPLE]);
         assert!(samples.take().is_empty());
+    }
+
+    #[test]
+    fn the_press_alone_has_a_volume_of_its_own() {
+        // E24 M7 T9: 0x40 of 127 (0x45688F), in any case of its name; a hire's, a level-up's and
+        // a conversion's samples as loaded.
+        assert_eq!((volume(SAMPLE), volume("BUTTON.WAV")), (64, 64));
+        for name in ["buildtwn.wav", "nwherolv.wav", "pikeKill.wav", "newday.wav"] {
+            assert_eq!(volume(name), 127, "{name}");
+        }
     }
 }

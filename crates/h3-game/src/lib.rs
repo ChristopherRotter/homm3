@@ -182,7 +182,7 @@ pub use town::market::MerchantsView;
 pub use town::offer::TownOffer;
 pub use town::pool::{HeroStatus, PlayerTavern};
 pub use town::puzzle::{ObeliskCount, PuzzleOrigin, PuzzleTile, PuzzleView, puzzle, puzzle_origin};
-pub use town::screen::{GrowthInputs, TownScreenView, town_screen};
+pub use town::screen::{AllyHeroView, AllySeen, GrowthInputs, TownScreenView, town_screen};
 pub use town::tavern::{TAVERN_BACKPACK_SHOWN, TavernHero, TavernHeroView, TavernPart};
 pub use town::thieves::{
     DEN_LEVEL, GUILD_LEVELS, GuildHero, GuildPart, GuildPlayer, GuildRanking, GuildRow, PlayerKind,

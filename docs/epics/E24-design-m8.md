@@ -5141,9 +5141,9 @@ nothing), and one walked into was in no list at all. Now a record tells each tow
 with its row and its choice as the view then has them (`engine::Played::took`, by the visit's walk), told to
 the running map with the rest (`timeline::Grown::took`), a hot seat's, a server's and a record player's
 alike. A screen's close gives the towns' facts by their entrances, not by the list's places
-(`reach::TownAfter::towns`): the engine's view lists them in the map's order, the running list the new one
-last. The kingdom's window counts it by its hall. *Left:* on the next day the list is the view's order
-again (the original keeps a taken town last), which is MCL-Q38's task (sub2).
+(`reach::TownAfter::towns`): the view's list has them by their tiles, the running list the new one last.
+The kingdom's window counts it by its hall. *Left* (`MCL-STUB-216`, design-m7 §7.92): on the next day the
+list is by the tiles again (the original keeps a taken town last).
 
 **An ally's town** (item 3). Read: a click on the map takes any town of the shown player's team, on any
 turn (0x40AB2C; with a hero selected on its level its body alone, the mouse's mode 5), and selects it as an

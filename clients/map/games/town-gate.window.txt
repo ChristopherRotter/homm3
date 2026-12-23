@@ -4,7 +4,9 @@
 # (`gzip -c`), then `h3play.py run clients/map/games/town-gate.window.txt --map <m>.gz`.
 # Ashford opened from the town list, its gate's list cancelled, then its first row (Briarwood) and
 # the OK (`TownCommand::CastleGate`: Briarwood's screen with the hero, its Order of Fire's box),
-# the gate again from there to Elmgrave, the town's Exit: the hero selected on Elmgrave's entrance,
+# Down and Up from there (E24 M7 T9, design §7.101: the list's frame is on Briarwood, so Down goes to
+# Coldpeak; the original steps from the town left, MCL-Q320 (b)), the gate again to Elmgrave, the
+# town's Exit: the hero selected on Elmgrave's entrance,
 # then two tiles south on foot. Points at scale 1: the map's town list's first slot (771, 228), the
 # gate (258, 215), the list's rows (392, 230) and (392, 255), its OK (294, 482) and Cancel (507,
 # 482), the town's Exit (760, 555), the tile two south of the view's middle (312, 344).
@@ -36,6 +38,13 @@ wait 2
 shot gate-arrived
 key Return
 wait 1
+# Down: Coldpeak, the town after Briarwood; Up: Briarwood again
+key Down
+wait 1.5
+shot gate-down
+key Up
+wait 1.5
+shot gate-up
 # the gate from Briarwood: Elmgrave's row, the OK
 click 258 215
 wait 1

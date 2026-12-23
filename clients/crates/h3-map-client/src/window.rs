@@ -59,7 +59,9 @@ use h3_map_view::keys::{Command, Context, Keys, Playback, refuse_shift};
 use h3_map_view::live::{Stack, Status};
 use h3_map_view::notice::{self, Notice};
 use h3_map_view::popup::Popup;
-use h3_map_view::reach::{Closing, Fought, Hosted, LevelAsked, Pick, Reach, TownAsked, TownOpened};
+use h3_map_view::reach::{
+    Closing, Fought, Hosted, LevelAsked, Pick, Reach, TownAfter, TownAsked, TownOpened,
+};
 use h3_map_view::replay::{Change, Replay};
 use h3_map_view::sequence::Sequences;
 use h3_map_view::sound;
@@ -68,6 +70,7 @@ use h3_map_view::timeline::{
     Start, Typed, Unplayable,
 };
 use h3_map_view::town::played;
+use h3_map_view::town::sequence::BUILD_SAMPLE;
 use h3_protocol::wire::game::{
     Answer as WireAnswer, ArenaChoice, ArmyStack, BookSpell, CastReject, ChestChoice, ChoiceKind,
     Consent, Decision, GameCommand, GameEvent, GameObservation, HeroFacts, HeroInfo, HireTarget,
@@ -309,6 +312,17 @@ pub(crate) enum Refusal {
     Cast(CastReject),
     /// Another, in words.
     Other(String),
+}
+
+/// Another human's part of the last command at a machine they share ([`Session::lent`]; E24 M7 T9).
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct Lent {
+    /// Its colour.
+    pub colour: u8,
+    /// Its own view after the command.
+    pub view: GameObservation,
+    /// What it was told of it, in order.
+    pub events: Vec<GameEvent>,
 }
 
 pub(crate) trait Session {
@@ -759,6 +773,15 @@ pub(crate) trait Session {
     /// play's).
     fn last_events(&self) -> Vec<GameEvent> {
         Vec::new()
+    }
+    /// What the ally's hero `hero` of another human of this machine's was told of the last command
+    /// (E24 M7 T9, MCL-Q325 (b), design-m7 §7.95): the original shows a town's visit's boxes and
+    /// level-ups to their hero's owner when that player is human here (`player_id_is_human_here`
+    /// 0x4CE970). A hot seat's host holds every seat, so it lends the owner's own events and view;
+    /// none for a hero of the viewer's, a computer's or, over a server, any other seat's (each
+    /// source but play's in a hot seat).
+    fn lent(&self, _hero: u16) -> Option<Lent> {
+        None
     }
     /// The viewer's battle the host holds as [`Session::battle`] gives it, the clock not held (E24
     /// M5 T6a: its first frame, which a switch fades in before the battle is handed over), by the
@@ -2447,7 +2470,7 @@ pub(crate) fn reported(
         first_cues = replay.take_cues(0).map_err(unplayable)?;
         // (Not on another player's turn, which hears its tune alone: E24 M8, design-m8 §8.53.)
         let first_day = first_day.filter(|_| replay.map().hears());
-        first_cues.extend(first_day.map(|name| (0, sound::Cue::Effect(name))));
+        first_cues.extend(first_day.map(|name| (0, sound::Cue::effect(name))));
         library.prepare(&first_cues, player, &mut *lines);
     }
     // The map is live after a sequence's last input (from the start without one).
@@ -3779,6 +3802,8 @@ pub(crate) fn reported(
                         waiting: asked.waiting,
                         keys: &keys,
                         videos: &videos,
+                        build_ms: (audio.as_ref())
+                            .map_or(0, |(library, _)| library.lasts(BUILD_SAMPLE)),
                     };
                     let opened = town_play::Hosted::open(
                         &chain,
@@ -3833,6 +3858,7 @@ pub(crate) fn reported(
                                 dialog.report().into_iter().map(|l| format!("{t} ms: {l}")),
                             );
                             let visitor = dialog.visitor();
+                            let unshown = dialog.sent_alone();
                             let track = dialog.track().map(str::to_owned);
                             let placed = dialog.placed().to_vec();
                             drop(dialog);
@@ -3870,12 +3896,13 @@ pub(crate) fn reported(
                             let after = after.map(|(before, view)| {
                                 let rules = s.rules();
                                 let creatures = Creatures::new(rules);
-                                Arc::new(h3_map_view::engine::town_after(
+                                let after = h3_map_view::engine::town_after(
                                     (before, &view, &placed),
                                     (painter.art(), &tables.map.towns),
                                     picks,
                                     (rules, &creatures),
-                                ))
+                                );
+                                Arc::new(TownAfter { unshown, ..after })
                             });
                             if let Some(after) = &after {
                                 lines.push(format!(
@@ -4297,7 +4324,7 @@ pub(crate) fn reported(
                                     };
                                 let sound = &tables.map.cast.view_world;
                                 if !sound.is_empty() {
-                                    let cue = sound::Cue::Effect(sound.clone());
+                                    let cue = sound::Cue::effect(sound.as_str());
                                     serve(&mut *map.replay, ms, vec![cue], &[])?;
                                 }
                                 let stop = stop_ns.map(|s| started.saturating_add(s));

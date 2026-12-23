@@ -1735,6 +1735,10 @@ impl Situation {
         // The status window's (E24 M3 T5b1): Red's towns' garrison heroes, of Red's; seven
         // slots at most; a silo with chosen buildings. A garrison any town's since E24 M5 T6b
         // (design §5.34: a siege of another colour's town).
+        // Red's own or, since E24 M7 T9 (design-m7 §7.93), its ally's (the harness's write alone:
+        // what the town screen's upper portrait shows of another player's hero).
+        let team =
+            |colour: u8| (self.teams.as_ref()).map_or(colour, |t| t[usize::from(colour % 8)]);
         for t in &self.towns {
             if t.garrison_hero.is_some() && t.owner != Some(0) {
                 return Err(format!(
@@ -1746,7 +1750,8 @@ impl Situation {
                 && !self
                     .heroes
                     .iter()
-                    .any(|h| h.owner == 0 && h.walk.last().copied().unwrap_or(h.at) == at)
+                    .filter(|h| team(h.owner) == team(0))
+                    .any(|h| h.walk.last().copied().unwrap_or(h.at) == at)
             {
                 return Err(format!(
                     "town at {:?}: its garrison hero is none of Red's",

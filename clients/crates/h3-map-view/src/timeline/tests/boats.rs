@@ -82,7 +82,7 @@ fn live_part(text: &str) -> Live {
 
 /// A boat sequence's start (its boats the live part's, the inlet's water), its actions, its end
 /// and its timeline.
-fn boating(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
+pub(super) fn boating(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
     let sequences = Sequences::parse(SEQUENCES).unwrap();
     let entry = BOATING.iter().find(|(b, ..)| *b == id).unwrap();
     let (mut start, actions, ms, timeline) = started_by(sequences.get(id).unwrap(), entry);
@@ -191,6 +191,7 @@ fn the_boat_boarded_is_lifted_as_the_heros() {
             move_hero: false,
             next_hero: false,
             left: false,
+            off: false,
         }
     );
     assert!(s.cursor.shown && l.aboard.is_none() && l.dissolving.is_none());
@@ -246,6 +247,7 @@ fn the_landing_puts_the_boat_back_and_dissolves_the_hero_in() {
             move_hero: true,
             next_hero: false,
             left: false,
+            off: false,
         }
     );
     // Its end at 770: the redraws, Move Hero off, the mouse shown.
@@ -316,7 +318,7 @@ fn sounds(id: &str, until: u32) -> Vec<String> {
     });
     l.take_cues()
         .iter()
-        .filter(|(_, c)| matches!(c, Cue::Step(_) | Cue::StepStop | Cue::Effect(_)))
+        .filter(|(_, c)| matches!(c, Cue::Step(_) | Cue::StepStop | Cue::Effect { .. }))
         .map(|(t, c)| crate::sound::line(*t, c))
         .collect()
 }

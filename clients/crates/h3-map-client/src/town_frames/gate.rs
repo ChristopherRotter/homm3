@@ -63,7 +63,7 @@ impl Engine {
         let view = self.view();
         Ok(Ok(town_play::levels::visiting(
             &events,
-            ([None, facts.heroes[1]], visited),
+            ([None, facts.heroes[1]], visited, &[None, None]),
             (Some(&view), &self.begun.rules),
             given.2,
         )))

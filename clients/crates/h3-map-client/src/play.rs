@@ -67,7 +67,7 @@ use h3_contracts::{HeroId, PlayerId};
 use h3_game::{
     Actor, FactionChoice, GameCommand as EngineCommand, GameRuleset, GameSetup, GameState,
 };
-use h3_map_view::engine::{self, GameRecord, Leveled, Live};
+use h3_map_view::engine::{self, GameRecord, Leveled, Live, viewer_towns};
 use h3_map_view::hero::Held;
 use h3_protocol::wire::game::{
     AdventureCommand, Answer, ArmyStack, BookSpell, Decision, GameAnswer, GameCommand, GameEvent,
@@ -976,9 +976,8 @@ where
 
     fn towns(&self) -> Option<Vec<u16>> {
         let view = self.hot.seat(self.player)?.view.as_ref()?;
-        let viewer = view.adventure.viewer;
-        let own = view.towns.iter().filter(|t| t.owner == Some(viewer));
-        Some(own.map(|t| t.town).collect())
+        let own = viewer_towns(view);
+        Some(own.into_iter().map(|t| t.town).collect())
     }
 
     fn trade(&self) -> Option<Traded> {
@@ -1576,6 +1575,25 @@ where
 
     fn last_events(&self) -> Vec<GameEvent> {
         self.hot.last_events(self.player)
+    }
+
+    fn lent(&self, hero: u16) -> Option<window::Lent> {
+        // A server's seat holds its own frames alone: nothing to lend (`docs/06-security.md`).
+        if self.hot.online() {
+            return None;
+        }
+        let mut others = (self.hot.seats().iter()).filter(|s| s.human && s.player != self.player);
+        let (seat, view) = others.find_map(|seat| {
+            let view = seat.view.as_ref()?;
+            let on_map = (view.adventure.heroes.iter()).any(|h| h.id == hero && h.own.is_some());
+            let held = view.adventure.garrison_heroes.iter().any(|g| g.id == hero);
+            (on_map || held).then_some((seat, view))
+        })?;
+        Some(window::Lent {
+            colour: seat.colour,
+            view: view.clone(),
+            events: self.hot.since_command(seat.player),
+        })
     }
 
     fn opening(&mut self, battle: u32) -> Option<GameSeat> {
@@ -5227,6 +5245,7 @@ pub(crate) mod tests {
             waiting,
             keys: &keys,
             videos: &[],
+            build_ms: 0,
         };
         let at = (0, [233, 470]);
         let (chain, kit, halls) = open(&viewed);
@@ -5295,8 +5314,9 @@ pub(crate) mod tests {
         };
         assert_eq!(slots(visitor), [0, 3]);
         assert_eq!(before.treasury[6] - after.treasury[6], 150);
-        // On another player's turn (Blue's): the Archers' dialog, its Dismiss disabled, left
-        // drawn after its close (*provisional*), the hero screen opened.
+        // On another player's turn (Blue's): the Archers' dialog, its Dismiss disabled without a
+        // draw (`dialog_item_message` 0x5FE588), so none left after its close; the hero screen
+        // opened.
         assert_eq!(viewed.end_turn(0).unwrap(), Ended::Left);
         let (chain, kit, halls) = open(&viewed);
         let s: &mut dyn window::Session = &mut viewed;
@@ -5306,7 +5326,7 @@ pub(crate) mod tests {
         click(&mut town, 500, archers);
         click(&mut town, 600, archers);
         key(&mut town, 700, Key::Return);
-        assert!(town.remains() > 0);
+        assert_eq!(town.remains(), 0);
         click(&mut town, 800, portrait);
         click(&mut town, 900, portrait);
         let lines = town.report();
@@ -5457,6 +5477,7 @@ pub(crate) mod tests {
             waiting: false,
             keys: &keys,
             videos: &[],
+            build_ms: 0,
         };
         let s: &mut dyn window::Session = &mut viewed;
         let at = (0, [233, 470]);
@@ -5633,6 +5654,7 @@ pub(crate) mod tests {
             waiting: false,
             keys: &keys,
             videos: &[],
+            build_ms: 0,
         };
         let s: &mut dyn window::Session = &mut viewed;
         let at = (0, [233, 470]);
@@ -5657,7 +5679,7 @@ pub(crate) mod tests {
         let effects = |town: &mut dyn Dialog| -> Vec<String> {
             (crate::dialogs::cues(town).into_iter())
                 .filter_map(|c| match c {
-                    h3_map_view::sound::Cue::Effect(name) => Some(name),
+                    h3_map_view::sound::Cue::Effect { name, .. } => Some(name),
                     _ => None,
                 })
                 .collect()
@@ -5761,16 +5783,16 @@ pub(crate) mod tests {
             "{lines:?}"
         );
         // The show's dissolve (8 steps of 66 ms from the box's close at 1600), its flash from
-        // 2128 (the Academy hovered by the show), a click at its first step + 50 ms: dropped, no
+        // 2128 (the Academy hovered by the show), a click at its first step + 50 ms on the garrison
+        // hero's first stack: taken once the show ended (E24 M7 T9: the game's input queue), no
         // notice of a building's window over the show (E24 M7 T8, R2-1); the show runs on, its
         // refresh after the visit.
         for now in [1700, 1800, 1900, 2000, 2100, 2128] {
             town.tick(now);
         }
-        click(&mut town, 2178, (400, 280));
-        let lines = town.report();
-        assert!(told(&lines, "an input during a build's show"), "{lines:?}");
-        assert!(!told(&lines, "its notice"), "{lines:?}");
+        click(&mut town, 2178, (334, 419));
+        assert!(town.report().is_empty());
+        assert!(town.screen().showing() && town.screen().selected.is_none());
         for now in (2200..=3000).step_by(100) {
             town.tick(now);
         }
@@ -5783,7 +5805,7 @@ pub(crate) mod tests {
         let built = town.panel_pictures();
         assert_eq!(built.0, opening);
         assert_ne!(built.1, slot);
-        click(&mut town, 3100, (334, 419));
+        assert!(!town.screen().showing() && town.screen().selected.is_some());
         click(&mut town, 3200, (706, 419));
         town.tick(3300);
         let lines = town.report();
@@ -5915,6 +5937,7 @@ pub(crate) mod tests {
                 waiting,
                 keys: &keys,
                 videos: &[],
+                build_ms: 0,
             };
             let at = (0, [233, 470]);
             let before = viewed.view().unwrap();
@@ -6129,6 +6152,7 @@ pub(crate) mod tests {
             waiting,
             keys: &keys,
             videos: &videos,
+            build_ms: 0,
         };
         let at = (0, [233, 470]);
         let before = viewed.view().unwrap();
@@ -6275,8 +6299,9 @@ pub(crate) mod tests {
             bugs: Bugs::Original,
             screens: &[],
         };
-        // Ashford's `Open`, then its screen's facts: the ship.
-        let opened = TownOpened::Listed(0);
+        // Ashford's `Open` (the list's second: by the tiles, MCL-Q38), then its screen's facts: the
+        // ship.
+        let opened = TownOpened::Listed(1);
         let ashford = opened_town(&viewed.view().unwrap(), opened, &bare).unwrap();
         assert_eq!(
             viewed.town(0, TownCommand::Open { town: ashford }).unwrap(),
@@ -6295,14 +6320,14 @@ pub(crate) mod tests {
         let recorded: Vec<u8> = (recorded["standing"].as_array().unwrap().iter())
             .map(|n| u8::try_from(n.as_integer().unwrap()).unwrap())
             .collect();
-        assert_eq!(facts.towns[0].standing, recorded);
+        assert_eq!(facts.towns[1].standing, recorded);
         let without = Facts::of(&view, opened, &bare, 0).unwrap();
-        assert!(!without.towns[0].standing.contains(&20));
-        let listed = facts.list[1].clone();
+        assert!(!without.towns[1].standing.contains(&20));
+        let listed = facts.list[0].clone();
         let briarwood = listed.town;
         let spells_of = |viewed: &dyn window::Session| {
             let view = viewed.view().unwrap();
-            let [_, visitor] = h3_map_view::town::played::heroes(&view, &listed);
+            let [_, visitor] = h3_map_view::town::played::heroes(&view, &listed, &[]);
             (view.heroes.iter())
                 .find(|h| Some(h.id) == visitor)
                 .and_then(|h| h.details.as_ref())
@@ -6335,6 +6360,7 @@ pub(crate) mod tests {
             waiting,
             keys: &keys,
             videos: &[],
+            build_ms: 0,
         };
         let key = |town: &mut dyn Dialog, now: u64, k: Key| {
             town.input(&Input::Event(Event::Key(k), None), now);
@@ -6342,7 +6368,7 @@ pub(crate) mod tests {
         };
         let told = |lines: &[String], text: &str| lines.iter().any(|l| l.contains(text));
         let at = (0, [233, 470]);
-        // Down: Briarwood's `Switch` taken, its screen's facts asked (no ship: no Shipyard).
+        // Up: Briarwood's `Switch` taken, its screen's facts asked (no ship: no Shipyard).
         let (chain, kit, halls) = open(facts);
         let s: &mut dyn window::Session = &mut viewed;
         let mut town = Hosted::open(
@@ -6357,7 +6383,7 @@ pub(crate) mod tests {
         town.tick(400);
         let lines = town.report();
         assert!(!told(&lines, "'s screen:"), "{lines:?}");
-        key(&mut town, 500, Key::Down);
+        key(&mut town, 500, Key::Up);
         town.tick(1_000);
         let lines = town.report();
         let switch = format!("Switch {{ town: {briarwood} }} taken");
@@ -6379,7 +6405,7 @@ pub(crate) mod tests {
             &[],
         )
         .unwrap();
-        key(&mut town, 500, Key::Down);
+        key(&mut town, 500, Key::Up);
         let lines = town.report();
         assert!(told(&lines, "switched to Briarwood"), "{lines:?}");
         assert!(!told(&lines, "Switch {"), "{lines:?}");
