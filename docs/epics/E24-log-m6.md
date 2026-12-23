@@ -2690,3 +2690,6 @@ coordinator, 2026-12-23), each its own commit.
 - **The focus ends the town's wait too:** one rule for the map and the town (`h3_map_view::waits`, §6.62).
 - **A button the left button holds clicks at the right one's release** in every window and box of the map
   (§6.63): one procedure in the original, one rule here.
+- **The spell book at the Altar** (`MCL-STUB-115`, §6.64): hosted by the code of the cast button's book; recorded,
+  exact three times. Left: a Tome laid on the altar still in the book (the stub narrowed: the engine's `Book` query
+  must take what is off the hero).

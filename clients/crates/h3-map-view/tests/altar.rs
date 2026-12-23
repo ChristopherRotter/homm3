@@ -456,6 +456,14 @@ fn the_altar_refuses_the_catapult_and_the_backpack_a_machine() {
     let game = Game::new(0, KNIGHT);
     let mut open = open(&game.view, Bugs::Original).unwrap();
     assert_eq!(click(&mut open, worn(17)), Answer::Open(Opening::Book));
+    // Its host's book closed (§6.64) by a key: the status line as it was; by the mouse: the item
+    // under it looked at again.
+    let status = open.status().to_owned();
+    let at = centre(&open, altar::DONE);
+    open.back(at, true);
+    assert_eq!(open.status(), status);
+    open.back(at, false);
+    assert_ne!(open.status(), status);
     assert_eq!(open.give(None), Answer::Nothing);
     assert_eq!(
         click(&mut open, worn(16)),

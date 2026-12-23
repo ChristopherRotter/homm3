@@ -838,7 +838,8 @@ None blocks anything; (a) is what is built and recommended.
   name); the engine's view lacks it.
 - **MCL-STUB-103:** the Quest Log button does nothing on the hero screen and at the meeting.
 - **MCL-STUB-108:** the map's spell book does not remember the page the battle's was left on.
-- **MCL-STUB-115:** the Spell Book pressed at the Altar opens nothing; the original opens the book.
+- **MCL-STUB-115:** the spell book opened at the Altar still lists the spells of an artifact that lies on the
+  altar (a Tome's); the engine is to answer for the hero without it. The book itself is built (§6.64).
 - **MCL-STUB-120:** the view of the world's minimap marks an unexplored mine or town by its entrance
   tile, not its whole shape; a change of the wire.
 - **MCL-STUB-121:** the view of the world's puzzle map button shows a notice.

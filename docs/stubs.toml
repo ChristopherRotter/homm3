@@ -359,8 +359,9 @@ epic   = "E16"
 # MCL-STUB-115, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-115` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-115"
-# where  = "clients/crates/h3-map-client/src/altar.rs::Laying::child"
-# reason = "The Spell Book worn at the Altar of Sacrifice opens nothing (E24 M6 T6f, design-m6 section 6.43): the original's `altar_worn_click` 0x5632A0 runs the hero's spell book over the window (`spell_book_dialog` 0x59BDF0 with the kind 2, reading alone: nothing cast), as the hero screen's press on it does; ours answers `Opening::Book` and lays nothing out. Not recorded here (the same book over the hero screen is, design-m6 section 6.27). Lifted by hosting the book over the Altar's window as the hero screen's play hosts it (`crate::hero_play`'s book)"
+# where  = "clients/crates/h3-map-client/src/altar_play.rs::Hosted::open_book"
+# reason = "The spell book opened over the Altar of Sacrifice while an artifact lies on the altar shows the book as if it were still worn (narrowed by E24 M6 T9, design-m6 section 6.64: the book itself is hosted there, recorded exact): the original takes an artifact off its hero as it is picked up (`hero_remove_artifact` 0x4E2BD0), so a Tome's or the Spellbinder's Hat's spells leave the book and a spell-power artifact's part leaves the damage texts (recorded once with the Tome of Earth Magic on the altar: 24206 pixels of the combat page); ours moves nothing in the engine before the leave, and `GameQuery::Book` names the hero alone. Lifted when `GameQuery::Book` takes the places held off the hero (`GameState::artifact_off` for each, then `GameState::book_spells`; the wire's answer as now), which `Session::book` then gives from the window's `Stage`"
+# epic   = "E24"
 
 # MCL-STUB-120, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-120` is in the code.
 # [[stub]]

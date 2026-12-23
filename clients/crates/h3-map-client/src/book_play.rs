@@ -4,7 +4,8 @@
 //! (`crate::dialogs::host`, the map still under it) in place of its notice, asked of the host by
 //! the cast button or its hotkey C (`h3_map_view::timeline::Loop::book_asked`); its facts the
 //! engine's (`Session::book`, the `Host` seam's `GameQuery::Book`). The hero screen's Spell Book
-//! opens the same book's kind 2 over its screen (`crate::hero_play`), with the same memory.
+//! opens the same book's kind 2 over its screen (`crate::hero_play`), with the same memory; since
+//! E24 M6 T9 the Altar of Sacrifice's over its window (`crate::altar_play`), by [`Shown`].
 //!
 //! - **The facts** asked as it opens, without waiting (a server's: the map runs on under nothing
 //!   drawn until the answer came, the host polling, [`Dialog::waits`]); the engine's "no book"
@@ -125,16 +126,16 @@ pub(crate) fn give_box(
     book.give(laid, style)
 }
 
-/// The cast button's book hosted over play's map: the session it asks and keeps the memory
-/// through, what it is drawn with, its hero, the memory, the book (none while its facts are
-/// asked), the assets it decoded, the mouse's last point and Ctrl as the inputs left them,
-/// whether its drawing changed, whether it closed, the lines it tells play's report, the press
-/// samples its inputs started not taken yet (E24 M7 T8b: its box's OK; the book's own items are no
-/// DEF buttons).
-pub(crate) struct Hosted<'s, 'a> {
-    s: &'s mut dyn Session,
+/// A book in play, the session given with each call (E24 M6 T9: the cast button's over the map,
+/// [`Hosted`], and the worn Spell Book's over the Altar's window, `crate::altar_play`): what it is
+/// drawn with, its hero, who opened it, the memory, the book (none while its facts are asked), the
+/// assets it decoded, the mouse's last point and Ctrl as the inputs left them, whether its drawing
+/// changed, whether it closed, the lines it tells play's report, the press samples its inputs
+/// started not taken yet (E24 M7 T8b: its box's OK; the book's own items are no DEF buttons).
+pub(crate) struct Shown<'a> {
     fixed: Fixed<'a>,
     hero: u16,
+    opener: Opener,
     memory: Memory,
     book: Option<Book>,
     batch: Batch,
@@ -154,27 +155,29 @@ pub(crate) struct Hosted<'s, 'a> {
     turns: Turns,
 }
 
-impl<'s, 'a> Hosted<'s, 'a> {
-    /// The cast button's book of the viewer's hero `hero`, its facts asked of the session `s` (the
-    /// book opened when they came at once), laid out with `fixed`, the session's memory taken.
+impl<'a> Shown<'a> {
+    /// The book of the viewer's hero `hero` opened by `opener`, its facts asked of the session `s`
+    /// (the book opened when they came at once), laid out with `fixed`, the session's memory taken,
+    /// the mouse's point and Ctrl as `hands` have them.
     ///
     /// # Errors
     /// The session's; no view; an asset that does not decode.
     pub(crate) fn open(
-        s: &'s mut dyn Session,
+        s: &mut dyn Session,
         fixed: Fixed<'a>,
-        hero: u16,
+        (hero, opener): (u16, Opener),
+        (mouse, ctrl): (Option<[i32; 2]>, bool),
     ) -> Result<Self, String> {
         let memory = s.book_memory().unwrap_or_else(|| Memory::new(fixed.bugs));
-        let mut hosted = Self {
-            s,
+        let mut shown = Self {
             fixed,
             hero,
+            opener,
             memory,
             book: None,
             batch: Batch::default(),
-            mouse: None,
-            ctrl: false,
+            mouse,
+            ctrl,
             changed: true,
             closed: false,
             lines: vec![format!("the spell book of hero {hero} asked")],
@@ -185,34 +188,34 @@ impl<'s, 'a> Hosted<'s, 'a> {
             awaiting: false,
             turns: Turns::default(),
         };
-        hosted.ask()?;
-        Ok(hosted)
+        shown.ask(s)?;
+        Ok(shown)
     }
 
-    /// The book's facts asked of the session: the book opened with them (the kind 1: the
+    /// The book's facts asked of the session: the book opened with them (the cast button's on the
     /// adventure bookmark, its tab and page remembered when it was the last), its assets decoded,
     /// the mouse's point hovered; closed (told) for a hero the engine gives no book of; nothing
     /// while the answer has not come.
-    fn ask(&mut self) -> Result<(), String> {
-        let Some(spells) = self.s.book(self.hero)? else {
+    fn ask(&mut self, s: &mut dyn Session) -> Result<(), String> {
+        let Some(spells) = s.book(self.hero)? else {
             return Ok(());
         };
         let Some(spells) = spells else {
             self.lines
                 .push(format!("the engine gives no book of hero {}", self.hero));
-            self.close();
+            self.close(s);
             return Ok(());
         };
-        let facts = facts(&self.fixed, &*self.s, self.hero, &spells)?;
+        let facts = facts(&self.fixed, &*s, self.hero, &spells)?;
         self.spells = spells;
         let texts = self.fixed.catalogue;
         let mut book = Book::open(
             &mut self.memory,
             facts,
             (&self.fixed.layout.book, texts),
-            (Opener::Cast, self.fixed.player),
+            (self.opener, self.fixed.player),
         );
-        self.turns = Turns::of(&*self.s, &mut book, self.fixed.bugs);
+        self.turns = Turns::of(&*s, &mut book, self.fixed.bugs);
         if let Some(at) = self.mouse {
             book.moved(&mut self.memory, texts, at);
         }
@@ -227,15 +230,15 @@ impl<'s, 'a> Hosted<'s, 'a> {
     }
 
     /// Closed: the memory given back to the session.
-    fn close(&mut self) {
+    fn close(&mut self, s: &mut dyn Session) {
         self.closed = true;
         self.changed = true;
-        self.s.keep_book(self.memory);
+        s.keep_book(self.memory);
     }
 
     /// `input` given to the book (the module's documentation); the mouse's point and Ctrl kept
     /// while its facts are asked.
-    fn take(&mut self, input: &Input) -> Result<(), String> {
+    fn take(&mut self, s: &mut dyn Session, input: &Input) -> Result<(), String> {
         let texts = self.fixed.catalogue;
         match *input {
             Input::Event(Event::Pointer(Some((x, y))) | Event::Click { at: (x, y), .. }, _) => {
@@ -281,13 +284,13 @@ impl<'s, 'a> Hosted<'s, 'a> {
             Input::Event(Event::KeyUp(k), _) => book.key_up(k.name()),
             Input::Event(..) | Input::Typed(_) => Answer::Nothing,
         };
-        self.play(answer)
+        self.play(s, answer)
     }
 
     /// `answer` played through: a box laid out over the book and its assets decoded, a turn's
     /// assets decoded, the close; a spell chosen closes it too, told, kept for the host
-    /// ([`Hosted::chosen`]).
-    fn play(&mut self, answer: Answer) -> Result<(), String> {
+    /// ([`Shown::chosen`]).
+    fn play(&mut self, s: &mut dyn Session, answer: Answer) -> Result<(), String> {
         let Some(book) = &mut self.book else {
             return Ok(());
         };
@@ -301,24 +304,24 @@ impl<'s, 'a> Hosted<'s, 'a> {
             }
             Answer::Closed => {
                 self.lines.push("the spell book closed".into());
-                self.close();
+                self.close(s);
                 return Ok(());
             }
             Answer::Cast(spell) => {
                 self.chosen = Some(spell);
                 // E24 M6 T5f2: a spell with a target closes the book once its targets came.
                 if let Some((spell, mastery)) = self.chosen()
-                    && crate::cast_play::targeted(self.s.rules(), spell, mastery)
+                    && crate::cast_play::targeted(s.rules(), spell, mastery)
                 {
                     self.lines.push(format!(
                         "the spell book chose spell {spell}, its targets asked"
                     ));
                     self.awaiting = true;
-                    return self.ask_targets();
+                    return self.ask_targets(s);
                 }
                 self.lines
                     .push(format!("the spell book closed on spell {spell}"));
-                self.close();
+                self.close(s);
                 return Ok(());
             }
         }
@@ -329,11 +332,11 @@ impl<'s, 'a> Hosted<'s, 'a> {
     /// The targets of the spell chosen asked of the session (E24 M6 T5f2): the book closed on it
     /// when they came (at once in-process; a server's later, the book shown meanwhile, its inputs
     /// dropped: *provisional*).
-    fn ask_targets(&mut self) -> Result<(), String> {
+    fn ask_targets(&mut self, s: &mut dyn Session) -> Result<(), String> {
         let Some(spell) = self.chosen else {
             return Ok(());
         };
-        let Some(targets) = self.s.cast_targets(self.hero, spell)? else {
+        let Some(targets) = s.cast_targets(self.hero, spell)? else {
             return Ok(());
         };
         self.lines.push(match &targets {
@@ -345,7 +348,7 @@ impl<'s, 'a> Hosted<'s, 'a> {
         });
         self.targets = Some(targets);
         self.awaiting = false;
-        self.close();
+        self.close(s);
         Ok(())
     }
 
@@ -383,28 +386,22 @@ impl<'s, 'a> Hosted<'s, 'a> {
     fn over(&self) -> Option<&Over> {
         self.book.as_ref().and_then(Book::over)
     }
-}
 
-impl Attended for Hosted<'_, '_> {
-    fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String> {
-        self.s.passed(now)
-    }
-
-    /// Closed on no spell, one whose targets were asked too: nothing is cast.
-    fn shut(&mut self, why: &str, _now: u64) {
+    /// Closed on no spell, one whose targets were asked too (`why`, a line): nothing is cast.
+    pub(crate) fn shut(&mut self, s: &mut dyn Session, why: &str) {
         self.chosen = None;
         self.lines.push(format!("the spell book closed: {why}"));
-        self.close();
+        self.close(s);
     }
-}
 
-impl Dialog for Hosted<'_, '_> {
-    fn input(&mut self, input: &Input, now: u64) {
+    /// `input` given to the book at the host's `now` through the session `s`; the session's error
+    /// closes it (told).
+    pub(crate) fn input(&mut self, s: &mut dyn Session, input: &Input, now: u64) {
         if self.closed || self.awaiting {
             return;
         }
-        if let Err(why) = self.take(input) {
-            self.shut(&why, now);
+        if let Err(why) = self.take(s, input) {
+            self.shut(s, &why);
         }
         if let Some(book) = &mut self.book {
             self.heard.extend(book.sounds());
@@ -412,42 +409,49 @@ impl Dialog for Hosted<'_, '_> {
         self.turn_on(now);
     }
 
-    /// The facts asked again while they have not come (a server's); since E24 M6 T5f2 the chosen
-    /// spell's targets alike.
-    fn tick(&mut self, now: u64) {
+    /// The host's pass at its `now`: the facts asked again while they have not come (a server's);
+    /// since E24 M6 T5f2 the chosen spell's targets alike; else a turn's clip on.
+    pub(crate) fn tick(&mut self, s: &mut dyn Session, now: u64) {
         let asked = if self.closed {
             return;
         } else if self.awaiting {
-            self.ask_targets()
+            self.ask_targets(s)
         } else if self.book.is_none() {
-            self.ask()
+            self.ask(s)
         } else {
             self.turn_on(now);
             return;
         };
         if let Err(why) = asked {
-            self.shut(&why, now);
+            self.shut(s, &why);
         }
     }
 
-    fn waits(&self) -> bool {
+    /// Whether what it asked has not come.
+    pub(crate) const fn waits(&self) -> bool {
         !self.closed && (self.book.is_none() || self.awaiting)
     }
 
     /// A turn's clip's next look.
-    fn due(&self) -> Option<u64> {
+    pub(crate) fn due(&self) -> Option<u64> {
         self.turns.due(self.book.as_ref().filter(|_| !self.closed))
     }
 
-    fn changed(&self) -> bool {
+    /// Whether its drawing changed since it was last drawn.
+    pub(crate) const fn changed(&self) -> bool {
         self.changed
     }
 
-    fn report(&mut self) -> Vec<String> {
+    /// The lines it tells play's report, taken.
+    pub(crate) fn report(&mut self) -> Vec<String> {
         self.lines.drain(..).collect()
     }
 
-    fn draw(&mut self, screen: &mut Screen) -> Result<(), String> {
+    /// The book drawn over `screen` (nothing while its facts are asked).
+    ///
+    /// # Errors
+    /// An asset that does not decode.
+    pub(crate) fn draw(&mut self, screen: &mut Screen) -> Result<(), String> {
         if let Some(book) = self.book.as_ref().filter(|_| !self.closed) {
             let draws = book.draws(&self.fixed.layout.player_palette);
             let from = (&mut self.batch, self.fixed.archives);
@@ -457,21 +461,25 @@ impl Dialog for Hosted<'_, '_> {
         Ok(())
     }
 
-    fn boxed(&self) -> bool {
+    /// Whether an OK box shows over the book.
+    pub(crate) fn boxed(&self) -> bool {
         matches!(self.over(), Some(Over::Told(_)))
     }
 
-    fn hides_cursor(&self) -> bool {
+    /// Whether the cursor is hidden: a turn's clip or a held box.
+    pub(crate) fn hides_cursor(&self) -> bool {
         let turning = self.book.as_ref().and_then(Book::turning).is_some();
         turning || matches!(self.over(), Some(Over::Held(_)))
     }
 
-    fn cursor_frame(&self) -> Option<u32> {
+    /// The cursor's frame the book set, while no box shows over it.
+    pub(crate) fn cursor_frame(&self) -> Option<u32> {
         let book = self.book.as_ref().filter(|b| b.over().is_none())?;
         book.open.cursor
     }
 
-    fn sounds(&mut self) -> Vec<String> {
+    /// The press samples it started since they were last taken, taken.
+    pub(crate) fn sounds(&mut self) -> Vec<String> {
         let mut sounds = core::mem::take(&mut self.heard);
         if let Some(book) = &mut self.book {
             sounds.extend(book.sounds());
@@ -479,7 +487,106 @@ impl Dialog for Hosted<'_, '_> {
         sounds
     }
 
+    /// Whether it closed.
+    pub(crate) const fn closed(&self) -> bool {
+        self.closed
+    }
+}
+
+/// The cast button's book hosted over play's map: the session it asks and keeps the memory
+/// through, and the book.
+pub(crate) struct Hosted<'s, 'a> {
+    s: &'s mut dyn Session,
+    shown: Shown<'a>,
+}
+
+impl<'s, 'a> Hosted<'s, 'a> {
+    /// The cast button's book of the viewer's hero `hero` ([`Shown::open`]).
+    ///
+    /// # Errors
+    /// [`Shown::open`]'s.
+    pub(crate) fn open(
+        s: &'s mut dyn Session,
+        fixed: Fixed<'a>,
+        hero: u16,
+    ) -> Result<Self, String> {
+        let shown = Shown::open(&mut *s, fixed, (hero, Opener::Cast), (None, false))?;
+        Ok(Self { s, shown })
+    }
+
+    /// [`Shown::targets`].
+    pub(crate) fn targets(&mut self) -> Option<Targets> {
+        self.shown.targets()
+    }
+
+    /// [`Shown::chosen`].
+    pub(crate) fn chosen(&self) -> Option<(u16, u8)> {
+        self.shown.chosen()
+    }
+
+    /// [`Shown::book`].
+    #[cfg(test)]
+    pub(crate) fn book(&self) -> Option<&Book> {
+        self.shown.book()
+    }
+}
+
+impl Attended for Hosted<'_, '_> {
+    fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String> {
+        self.s.passed(now)
+    }
+
+    fn shut(&mut self, why: &str, _now: u64) {
+        self.shown.shut(&mut *self.s, why);
+    }
+}
+
+impl Dialog for Hosted<'_, '_> {
+    fn input(&mut self, input: &Input, now: u64) {
+        self.shown.input(&mut *self.s, input, now);
+    }
+
+    fn tick(&mut self, now: u64) {
+        self.shown.tick(&mut *self.s, now);
+    }
+
+    fn waits(&self) -> bool {
+        self.shown.waits()
+    }
+
+    fn due(&self) -> Option<u64> {
+        self.shown.due()
+    }
+
+    fn changed(&self) -> bool {
+        self.shown.changed()
+    }
+
+    fn report(&mut self) -> Vec<String> {
+        self.shown.report()
+    }
+
+    fn draw(&mut self, screen: &mut Screen) -> Result<(), String> {
+        self.shown.draw(screen)
+    }
+
+    fn boxed(&self) -> bool {
+        self.shown.boxed()
+    }
+
+    fn hides_cursor(&self) -> bool {
+        self.shown.hides_cursor()
+    }
+
+    fn cursor_frame(&self) -> Option<u32> {
+        self.shown.cursor_frame()
+    }
+
+    fn sounds(&mut self) -> Vec<String> {
+        self.shown.sounds()
+    }
+
     fn closed(&self) -> Option<Closed> {
-        self.closed.then_some(Closed::Return)
+        self.shown.closed().then_some(Closed::Return)
     }
 }

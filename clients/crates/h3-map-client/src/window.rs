@@ -5047,7 +5047,7 @@ pub(crate) fn reported(
                                 player,
                                 bugs: options.bugs,
                             };
-                            altar_play::Hosted::open(&mut *s, laying, sod)
+                            altar_play::Hosted::open(&mut *s, laying, (sod, &keys))
                                 .map(|d| Box::new(d) as Box<dyn Attended + '_>)
                         }
                         // A map Tavern's dialog (E24 M6 T6c2a), its clip from the installation's

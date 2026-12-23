@@ -32,6 +32,7 @@ use h3_formats::lod::LodArchive;
 use h3_game::{Actor, GameRuleset, Viewer};
 use h3_map_view::altar::{self as view, Answer, Child, LevelBox, Open, Opening};
 use h3_map_view::batch::{self, Batch};
+use h3_map_view::book::{self as spell_book, Book, Over};
 use h3_map_view::compose::compose;
 use h3_map_view::creature::{self, Sources};
 use h3_map_view::engine::Leveled;
@@ -46,6 +47,7 @@ use h3_protocol::wire::game::{
     Answer as WireAnswer, GameCommand, GameEvent, GameManifest, GameObservation,
 };
 use h3_render::Bugs;
+use h3_ui::book::Opener;
 use h3_ui::edit::{self, Scan};
 use h3_ui::message::{self, MessageBox, Style};
 use h3_ui::stats::Memory;
@@ -113,7 +115,8 @@ impl Laying<'_> {
 
     /// What `opening` shows over the window, laid out: a box, a held text, an artifact's box, a
     /// creature type's dialog centred (`dialog_place` 0x565334 with -1, -1), its hints' pictures
-    /// decoded into `batch`; none for the Spell Book (`MCL-STUB-115`) or what does not lay out.
+    /// decoded into `batch`; none for the Spell Book, whose book is its host's
+    /// (`crate::altar_play`, [`Run::book`]), or what does not lay out.
     pub fn child(
         &self,
         opening: &Opening,
@@ -161,7 +164,6 @@ impl Laying<'_> {
                     Child::Creature(Box::new(modal))
                 })
             }
-            // stub: MCL-STUB-115
             Opening::Book => None,
         }
     }
@@ -213,14 +215,19 @@ impl Laying<'_> {
     /// # Errors
     /// An asset in no archive, or one that does not decode.
     pub fn decode(&self, open: &Open, batch: &mut Batch) -> Result<Scene, String> {
+        self.scene(self.draws(open), batch)
+    }
+
+    /// The draw list of `open` ([`Open::draws`]).
+    fn draws(&self, open: &Open) -> Vec<h3_ui::ui::Draw> {
+        let layout = self.layout;
+        open.draws(&layout.player_palette, &layout.message.font_palette)
+    }
+
+    /// `draws` alone as a scene, their assets decoded into `batch`.
+    fn scene(&self, draws: Vec<h3_ui::ui::Draw>, batch: &mut Batch) -> Result<Scene, String> {
         let scene = Scene {
-            draws: (open.draws(
-                &self.layout.player_palette,
-                &self.layout.message.font_palette,
-            ))
-            .into_iter()
-            .map(Draw::Dialog)
-            .collect(),
+            draws: draws.into_iter().map(Draw::Dialog).collect(),
             view: None,
             cycles: Vec::new(),
             flags: String::new(),
@@ -268,7 +275,7 @@ pub enum Spot {
 }
 
 /// The spots by name.
-const ITEMS: [(&str, u16); 24] = [
+const ITEMS: [(&str, u16); 25] = [
     ("background", view::BACKGROUND),
     ("arrow-left", view::LEFT),
     ("arrow-right", view::RIGHT),
@@ -293,6 +300,7 @@ const ITEMS: [(&str, u16); 24] = [
     ("next", view::NEXT),
     ("total", view::TOTAL),
     ("status", view::STATUS),
+    ("book-close", h3_ui::book::CLOSE),
 ];
 
 /// The spots by index: the first item, the step to the next, how many.
@@ -529,9 +537,93 @@ struct Run<'a> {
     batch: Batch,
     lines: Vec<String>,
     drawn: VecDeque<Drawn>,
+    /// The hero's spell book over the window while it shows (E24 M6 T9, design §6.64), its memory
+    /// and the mouse's last point on it.
+    book: Option<Book>,
+    memory: h3_ui::book::Memory,
+    mouse: [i32; 2],
 }
 
 impl Run<'_> {
+    /// The hero's spell book opened over the window, its facts the engine's.
+    fn open_book(&mut self, hero: u16) -> Result<(), String> {
+        let l = &self.laying;
+        let sources = Sources {
+            manifest: l.manifest,
+            rules: &self.begun.rules,
+            tables: l.tables,
+            catalogue: l.catalogue,
+        };
+        let layout = &l.layout.book;
+        let facts = crate::book::facts(self.begun, &sources, hero, layout).ok_or("no book")?;
+        let (texts, by) = ((layout, l.catalogue), (Opener::HeroScreen, l.player));
+        self.book = Some(Book::open(&mut self.memory, facts, texts, by));
+        Ok(())
+    }
+
+    /// The spell book's `answer` played through (a box laid out over it): whether it closed.
+    fn booked(&self, book: &mut Book, answer: spell_book::Answer) -> bool {
+        match answer {
+            spell_book::Answer::Nothing | spell_book::Answer::Changed => false,
+            spell_book::Answer::Open(told, style) => {
+                book.give(self.laying.told(&told, style), style);
+                false
+            }
+            spell_book::Answer::Closed | spell_book::Answer::Cast(_) => true,
+        }
+    }
+
+    /// `input` given to the spell book over the window `open`, which takes the inputs again once
+    /// it closed.
+    fn book_input(&mut self, open: &mut Open, mut book: Book, input: &Input) -> Result<(), String> {
+        let texts = self.laying.catalogue;
+        if let Input::Hover(spot)
+        | Input::Click(spot)
+        | Input::Press(spot)
+        | Input::RightPress(spot) = *input
+        {
+            self.mouse = match spot {
+                Spot::At(at) => at,
+                Spot::Item(id) => {
+                    let dialog = match book.over() {
+                        Some(Over::Told(told)) => &told.message.dialog,
+                        Some(Over::Held(_)) | None => &book.layout.dialog,
+                    };
+                    let ([x, y], [w, h]) = (dialog.item(id).and_then(Item::area))
+                        .ok_or_else(|| format!("no item {id} in the spell book"))?;
+                    [dialog.place[0] + x + w / 2, dialog.place[1] + y + h / 2]
+                }
+                Spot::Arrow(_) => return Err("the spell book has no bar".into()),
+            };
+            book.moved(&mut self.memory, texts, self.mouse);
+        }
+        let first = match input {
+            Input::Hover(_) => spell_book::Answer::Nothing,
+            Input::Click(_) | Input::Press(_) => {
+                book.press(&mut self.memory, texts, (self.mouse, false))
+            }
+            Input::RightPress(_) => book.press(&mut self.memory, texts, (self.mouse, true)),
+            Input::Release => book.release(),
+            Input::RightRelease => book.right_release(),
+            Input::Key(scan) => book.key(&mut self.memory, texts, (scan.code, "key")),
+        };
+        let mut closed = self.booked(&mut book, first);
+        if !closed {
+            let then = match input {
+                Input::Click(_) => book.release(),
+                Input::Key(_) => book.key_up("key"),
+                _ => spell_book::Answer::Nothing,
+            };
+            closed = self.booked(&mut book, then);
+        }
+        if closed {
+            open.back(self.mouse, matches!(input, Input::Key(_)));
+        } else {
+            self.book = Some(book);
+        }
+        Ok(())
+    }
+
     /// `command` played by Red in the engine, its view taken again: its events, or the refusal.
     fn apply(&mut self, command: GameCommand) -> Result<Vec<GameEvent>, String> {
         self.lines.push(format!("command {command:?}"));
@@ -586,6 +678,10 @@ impl Run<'_> {
     fn play(&mut self, open: &mut Open, answer: Answer) -> Result<bool, String> {
         match answer {
             Answer::Nothing | Answer::Changed => {}
+            Answer::Open(Opening::Book) => {
+                self.lines.push("opened Book".into());
+                self.open_book(open.id)?;
+            }
             Answer::Open(opening) => {
                 self.lines.push(format!("opened {opening:?}"));
                 let child = (self.laying).child(&opening, &self.begun.rules, &mut self.batch);
@@ -632,6 +728,9 @@ impl Run<'_> {
 
     /// `input` given to `open`, its answers played through: whether the window closed.
     fn input(&mut self, open: &mut Open, input: &Input) -> Result<bool, String> {
+        if let Some(book) = self.book.take() {
+            return self.book_input(open, book, input).map(|()| false);
+        }
         let answer = match input {
             Input::Hover(spot) => {
                 open.moved(self.begun.rules.core(), point(open, *spot)?);
@@ -640,9 +739,13 @@ impl Run<'_> {
             Input::Click(spot) => {
                 let at = point(open, *spot)?;
                 open.moved(self.begun.rules.core(), at);
+                self.mouse = at;
                 let pressed = open.press(self.begun.rules.core(), at);
                 if self.play(open, pressed)? {
                     return Ok(true);
+                }
+                if let Some(book) = self.book.take() {
+                    return self.book_input(open, book, &Input::Release).map(|()| false);
                 }
                 open.release(self.begun.rules.core())
             }
@@ -761,6 +864,9 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         batch: Batch::default(),
         lines: Vec::new(),
         drawn: options.levels.iter().cloned().collect(),
+        book: None,
+        memory: h3_ui::book::Memory::new(bugs),
+        mouse: [0, 0],
     };
     let mut closed = false;
     for input in &options.inputs {
@@ -774,6 +880,7 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
     let Run {
         mut batch,
         mut lines,
+        book,
         ..
     } = run;
     let positions = engine_worn(&begun.rules, &layout.hero.positions).unwrap_or_default();
@@ -783,16 +890,21 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
     if let (Some([group, frame]), Some(def)) = (options.shown, open.creature_mut()) {
         (def.group, def.frame) = (group, frame);
     }
-    let mut scene = laying.decode(&open, &mut batch)?;
+    let mut draws = laying.draws(&open);
+    if let Some(book) = &book {
+        draws.extend(book.draws(&layout.player_palette));
+    }
+    let mut scene = laying.scene(draws, &mut batch)?;
     if closed {
         lines.push("answer closed".into());
         lines.extend(hero_lines(&details(open.id)?, &positions));
         scene.draws.clear();
     } else {
-        for [x, y, w, h] in open.boxes() {
+        let over = book.iter().flat_map(Book::boxes);
+        for [x, y, w, h] in open.boxes().into_iter().chain(over) {
             lines.push(format!("box {x} {y} {w} {h}"));
         }
-        if open.child().is_none() && open.level().is_none() {
+        if open.child().is_none() && open.level().is_none() && book.is_none() {
             lines.extend(window_lines(&open));
         }
         lines.extend(hero_lines(&open.stage().left(), &positions));

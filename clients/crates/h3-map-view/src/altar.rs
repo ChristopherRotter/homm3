@@ -1828,6 +1828,15 @@ impl Open {
         true
     }
 
+    /// The spell book over the window ([`Opening::Book`], its host's) closed with the mouse at
+    /// `point`, by a key (`keyed`) or by the mouse: the item under it looked at again as after any
+    /// close.
+    pub fn back(&mut self, point: [i32; 2], keyed: bool) {
+        (self.mouse, self.keyed) = (point, keyed);
+        self.hovered = None;
+        self.hover_again();
+    }
+
     /// The status line written for the item under the mouse after a close or an answer the mouse
     /// gave ([`Self::keyed`]: none after a key's).
     fn hover_again(&mut self) {

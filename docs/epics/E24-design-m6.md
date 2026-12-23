@@ -3829,8 +3829,8 @@ model's `gained_experience` (Learning over an amount) give every fact. No engine
   `Open`, `Answer`, `Opening`) and `altar::stage`; the layout's `[altar]`; the keys `map.altar.*`
   and the family `artifact-slot` (ArtSlots.txt); the viewer's `h3-map-view altar` and what shows
   over it (`h3_map_client::altar::Laying`); the harness's `h3map.py altar` (`h3altar.py`) with the
-  runbook's "The Altar of Sacrifice". The Spell Book's press opens nothing in play
-  (**MCL-STUB-115**; its book is recorded by the hero screen, §6.27).
+  runbook's "The Altar of Sacrifice". The Spell Book's press opens the hero's
+  book since T9 (§6.64).
 - **Sounds:** `button.wav` at each button's down (`button_press` 0x4568B8), the OK boxes' their
   own; none for a press on a picture, at the opening or the close.
 
@@ -3943,14 +3943,14 @@ the bar's `altar_slider_moved` 0x565380, the three buttons).
   two `Manage::Artifact`), the hero's status on the panel; the window again, everything laid by
   its button (then dead with the backpack's), the Helmet worn again (the button alive by it alone),
   Escape (Done's, everything given back); the window once more, Enter.
-- **Not recorded:** the Spell Book opened at the Altar (`MCL-STUB-115`), the 18 positions of a map
+- **Not recorded:** *(the Spell Book opened at the Altar: recorded at T9, §6.64)* the 18 positions of a map
   before SoD (`AltarArt.pcx`; the harness' maps are SoD's), a Spell Scroll's box, a full backpack's
   refusal (GENRLTXT 153: the same box as 154's, `machine`), a thumb dragged, the turn's time
   expiring with the window open (`altar_time_expired` 0x565430: A-48), a level with one offer or
   none (§5's dialogs, recorded there).
 - **Answered** by the user (2026-12-22): MCL-Q235 (a), MCL-Q238 (a) and MCL-Q239 (a) as built;
   MCL-Q236 (b) and MCL-Q237 (b), §6.43, in play's profile alone.
-- **Left:** the book over the window (`MCL-STUB-115`; the shared pass: §6.56).
+- **Left:** *(the book over the window: built at T9, §6.64; the shared pass: §6.56)*.
 
 ## 6.46 The view of the world (M6 T6g, read 2026-12-21)
 
@@ -5439,3 +5439,29 @@ drawn up and answers its click. So nothing tells the two apart, and a right pres
   `h3_ui`'s `stats`), and play's over twelve windows,
   `a_button_the_left_button_holds_clicks_at_the_right_one_s_release_in_every_window`.
 - **Sounds:** none new (the press's `button.wav` is at the press).
+
+## 6.64 The spell book over the Altar's window (M6 T9, 2026-12-23)
+
+`MCL-STUB-115`, but for one fact. `altar_worn_click` 0x5632A0, with nothing on the cursor and the left button on
+the worn Spell Book (artifact 0, 0x563320): `spell_book_dialog` 0x59BDF0 of the Altar's hero with **the kind 2**
+and the ground it stands on (`hero_tile_spell_field` 0x4E4FA0), run modal, its answer ignored. It is the hero
+screen's call word for word, so the book is §6.21's: the bookmark last taken, every press its text, nothing cast;
+the memory 0x684B40 is the one for all books. A right press on it shows the artifact's box, as before.
+
+- **Ours:** `crate::book_play::Shown`, the hosted book without its session, now holds what the cast button's host
+  (`book_play::Hosted`) held; the Altar's host opens it with `Opener::HeroScreen` over its window
+  (`altar_play::Hosted::open_book`), gives it every input until it closes and then looks at the item under the
+  mouse again, by a key not (`h3_map_view::altar::Open::back`, the window's own rule). Its page turns' clips, its
+  cursor, its keys by the table (`Context::Book`), its samples and a server's late facts come with it.
+- **Recorded** (`clients/map/altar/set.toml`'s `book` and `book-keys`, each three times, every pixel inside both
+  boxes the same): the opening, Fly's hint, Dimension Door's text and its OK, Fly's text held, the combat bookmark
+  and its second page, the close by the mouse and by Escape (the status line after each), opened again where it was
+  left, Enter closing the book and not the window.
+- **Left** (`MCL-STUB-115` narrowed): an artifact laid on the altar or held is off the hero in the original
+  (`hero_remove_artifact` 0x4E2BD0), so its spells are gone from the book (recorded once: the Tome of Earth Magic
+  on the altar, the combat page without its spells); ours moves nothing in the engine before Done, and
+  `GameQuery::Book { hero }` answers for the hero as the engine has it. **The engine and the wire must take the
+  places that are off the hero**: `GameQuery::Book { hero, off }`, answered by `GameState::artifact_off` for each and
+  then `book_spells`.
+- **Tests:** `tests/altar.rs`; play's `the_altar_s_spell_book_opens_the_hero_s_over_the_window`.
+- **Sounds:** the book's own (its boxes' OK), none new.

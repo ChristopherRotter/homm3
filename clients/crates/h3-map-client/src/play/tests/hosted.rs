@@ -332,7 +332,8 @@ fn sacrifices<'s>(
         player: 0,
         bugs: Bugs::Fixed,
     };
-    altar_play::Hosted::open(s, laying, true).map(|d| Box::new(d) as Box<dyn Attended + 's>)
+    altar_play::Hosted::open(s, laying, (true, drawn.keys))
+        .map(|d| Box::new(d) as Box<dyn Attended + 's>)
 }
 
 /// The view of the world over a map of its own (`crate::world_play::tests`), its tables the test's
@@ -1074,9 +1075,60 @@ fn a_description_is_held_over_every_window_s_creature_dialog() {
 }
 
 #[test]
+fn the_altar_s_spell_book_opens_the_hero_s_over_the_window() {
+    // E24 M6 T9 (`MCL-STUB-115`; `altar_worn_click` 0x563320, design-m6 §6.64): the worn Spell
+    // Book's click opens the hero's book as the hero screen's does: its cursor, its boxes, its keys,
+    // nothing cast; Enter closes it alone; its memory the session's, the next book on its bookmark.
+    let altar = Hosts {
+        name: "altar-book",
+        text: include_str!("../../../../../map/altar/altar-book.toml"),
+        step: UP,
+        opens: sacrifices,
+    };
+    let book = (368, 325);
+    with_window(&altar, UNLIMITED, |window, plan| {
+        window.input(&point(book), BEGAN + 90);
+        let alone = pixels(window);
+        click(window, BEGAN + 100, book);
+        let lines = window.report();
+        assert!(
+            told(&lines, "spell book opened: adventure 15 0"),
+            "{lines:?}"
+        );
+        assert!(pixels(window) != alone && !window.boxed() && !window.waits());
+        // Fly's place: the book's cursor; its text held by the right button.
+        window.input(&point((332, 315)), BEGAN + 110);
+        assert_eq!(window.cursor_frame(), Some(1));
+        right(window, true);
+        assert!(window.hides_cursor());
+        right(window, false);
+        // Its left press tells the text too: nothing is cast.
+        click(window, BEGAN + 120, (332, 315));
+        assert!(window.boxed());
+        key(window, BEGAN + 130, Key::Return);
+        assert!(!window.boxed());
+        // The combat bookmark, then Enter: the book closed, the window open.
+        click(window, BEGAN + 140, (327, 429));
+        key(window, BEGAN + 150, Key::Return);
+        assert!(told(&window.report(), "spell book closed"));
+        assert_eq!((window.closed(), window.cursor_frame()), (None, None));
+        assert!(window.changed() && pixels(window) == alone);
+        click(window, BEGAN + 160, book);
+        let lines = window.report();
+        assert!(told(&lines, "spell book opened: combat"), "{lines:?}");
+        // The session's error closes both.
+        plan.error.set(true);
+        pass(window, BEGAN + 200);
+        assert_eq!(window.closed(), Some(Closed::Return));
+        let lines = window.report();
+        assert!(told(&lines, "spell book closed: ") && told(&lines, "Altar's window closed: "));
+    });
+}
+
+#[test]
 fn a_button_the_left_button_holds_clicks_at_the_right_one_s_release_in_every_window() {
     // E24 M6 T9 (design-m6 §6.63; `def_button_message` 0x45632D to 0x45644B, CLT-Q72 (a)): each
-    // window's closing button found from the bottom up by its press sample, held by the left button
+    // window's closing button found from the bottom right by its press sample, held by the left button
     // and let go by the right one: the window closes. The spell book has no such button.
     for hosts in WINDOWS.iter().filter(|h| h.name != "book") {
         let name = hosts.name;
@@ -1084,7 +1136,7 @@ fn a_button_the_left_button_holds_clicks_at_the_right_one_s_release_in_every_win
             let mut points = (6..600)
                 .step_by(12)
                 .rev()
-                .flat_map(|y| (6..800).step_by(12).map(move |x| (x, y)));
+                .flat_map(|y| (6..800).step_by(12).rev().map(move |x| (x, y)));
             let closes = points.find(|&at| {
                 window.input(&point(at), BEGAN + 50);
                 window.sounds();
