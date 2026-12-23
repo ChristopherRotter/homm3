@@ -566,14 +566,14 @@ pub(super) fn accepts(
     game: &GameState,
     rules: &GameRuleset,
     actor: Actor,
-    command: Manage,
+    command: &Manage,
 ) -> bool {
     let mut copy = game.clone();
     apply(
         &mut copy,
         rules,
         actor,
-        GameCommand::Manage(command),
+        GameCommand::Manage(command.clone()),
         &mut NoopSink,
     )
     .is_ok()
@@ -589,7 +589,7 @@ fn the_listing_gives_a_heros_commands_apply_accepts_but_the_splits() {
         let listed = legal_management(game, &rules, red, RED_HERO);
         let accepted: Vec<Manage> = candidates(&rules, RED_HERO, (4, 3))
             .into_iter()
-            .filter(|&command| accepts(game, &rules, red, command))
+            .filter(|command| accepts(game, &rules, red, command))
             .collect();
         assert_eq!(listed.len(), accepted.len());
         assert!(accepted.iter().all(|command| listed.contains(command)));

@@ -37,10 +37,10 @@ pub use clock::{Duel, GameClock, OfferClock, Timer};
 pub use command::{
     AdventureCommand, AdventureReject, AltarAnswer, AltarReject, Answer, ArenaChoice, ArmyCommand,
     ArmyRef, ArmyReject, ArmySlot, ArtifactAt, ArtifactPlace, CastReject, ChestChoice,
-    CombineReject, Consent, GameCommand, GameQuestion, GameReject, HillFortAnswer, HillFortReject,
-    HireAnswer, HireReject, Manage, ManageReject, MarketAnswer, MarketReject, MoveReject,
-    SchoolChoice, SkillOffer, SpellReject, StandReject, SystemCommand, TavernAnswer, TavernReject,
-    TownArmy, TownCommand, TownHeroChange, TownReject, UniversityAnswer,
+    CombineReject, Consent, GameCommand, GameQuestion, GameReject, HeldStep, HillFortAnswer,
+    HillFortReject, HireAnswer, HireReject, Manage, ManageReject, MarketAnswer, MarketReject,
+    MoveReject, SchoolChoice, SkillOffer, SpellReject, StandReject, SystemCommand, TavernAnswer,
+    TavernReject, TownArmy, TownCommand, TownHeroChange, TownReject, UniversityAnswer,
 };
 pub use event::{
     AdventureEvent, CastFailure, GameEvent, HeroChange, KnownPart, NothingWhy, QuestText,
@@ -49,10 +49,10 @@ pub use event::{
 pub use lobby::{Computer, HostRules, MapGameInfo, MapOffer, SeatKind, SeatedPlayer};
 pub use manifest::{GameKeyTables, GameManifest, GameRecordHeader, MapIdentity};
 pub use query::{
-    AllyHero, AllySeen, BookSpell, DIRECTIONS, GameAnswer, GameQuery, GlanceAnswer, Held, HeldLift,
-    HeldRefusal, LeaderStatistic, Merchants, MonsterGlance, MovedArtifact, Moves, PUZZLE_COVERED,
-    PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Puzzle, PuzzleObject, PuzzlePictures, PuzzleTile, Route,
-    Rumour, SpellTargets, TownOffer, TownScreen, TradeHeld, UpgradeOffer,
+    AllyHero, AllySeen, BookSpell, DIRECTIONS, GameAnswer, GameQuery, GlanceAnswer, Held,
+    HeldDetails, HeldLift, HeldRefusal, LeaderStatistic, Merchants, MonsterGlance, MovedArtifact,
+    Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Puzzle, PuzzleObject, PuzzlePictures,
+    PuzzleTile, Route, Rumour, SpellTargets, TownOffer, TownScreen, TradeHeld, UpgradeOffer,
 };
 pub use world::{
     FlatObject, SightKind, WorldGround, WorldMark, WorldObject, WorldPictures, WorldSight,

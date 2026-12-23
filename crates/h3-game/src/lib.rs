@@ -128,7 +128,7 @@ pub use h3_adventure::{HireDialog, HireError, HireSource, HireTarget};
 pub use h3_heroes::SlotState;
 /// The hero changes a battle's outcome applies, which [`GameEvent::HeroChanged`] carries (E08
 /// T19a2a; `h3_heroes`' types).
-pub use h3_heroes::{ArtifactPlace, HeroChange};
+pub use h3_heroes::{ArtifactPlace, HeldStep, HeroChange};
 /// A hero's movement levels from its details ([`GameState::hero`]): whether it flies or walks on
 /// water (E08 T42, for the adventure's benchmarks; `h3_heroes`' derivation, HER-ADV-005).
 pub use h3_heroes::{Movement, movement};
@@ -164,7 +164,7 @@ pub use legal::{
     legal_management, legal_moves, legal_route, legal_town_management, monster_glance, split_range,
 };
 pub use looks::{HeroLook, HeroLooks};
-pub use manage::{Manage, ManageError, MeetingPart};
+pub use manage::{MOST_HELD_STEPS, Manage, ManageError, MeetingPart};
 pub use observe::{
     AltarView, DecisionView, GameObservation, GameReveal, GuardsSeen, HeroInfo, HillFortRowView,
     HillFortState, HillFortView, HireCreature, HireSeen, HireView, LevelUpView, MarketSeen,

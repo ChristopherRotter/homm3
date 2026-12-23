@@ -191,7 +191,7 @@ fn another_team_s_hero_is_never_told_and_an_ally_s_never_managed() {
             to: slot(1),
         }),
     ] {
-        let refused = run(&rules, &mut game, RED, GameCommand::Manage(manage));
+        let refused = run(&rules, &mut game, RED, GameCommand::Manage(manage.clone()));
         assert!(refused.is_err(), "{manage:?}");
         assert_eq!(game.state_hash(), before);
     }

@@ -15,16 +15,16 @@ use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_game::{Actor, GameRuleset, GameState};
 use h3_heroes::{ArtifactPlace, Position};
 
-use super::command::{army_to_wire, artifact_place, place_to_engine};
+use super::command::{army_to_wire, artifact_place, held_step_to_engine, place_to_engine};
 use super::{
     ally_hero, amounts, artifact_sales, hero_details, hero_facts, pos, stock_entries, thieves_guild,
 };
 use crate::map::{castable, query as battle_query};
 use crate::wire::game::{
-    ArtifactAt, BookSpell, FactsTold, GameAnswer, GameQuery, GlanceAnswer, Held, HeldLift,
-    HeldRefusal, LeaderStatistic, Merchants, MonsterGlance, Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE,
-    PUZZLE_TERRAIN, Pos, Puzzle, PuzzlePictures, Route, Rumour, SpellTargets, TownOffer,
-    TownScreen, TradeHeld, UpgradeOffer,
+    ArtifactAt, BookSpell, FactsTold, GameAnswer, GameQuery, GlanceAnswer, Held, HeldDetails,
+    HeldLift, HeldRefusal, LeaderStatistic, Merchants, MonsterGlance, Moves, PUZZLE_COVERED,
+    PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Pos, Puzzle, PuzzlePictures, Route, Rumour, SpellTargets,
+    TownOffer, TownScreen, TradeHeld, UpgradeOffer,
 };
 use crate::wire::{Query, WireU64};
 
@@ -136,13 +136,22 @@ pub fn answer(
             }
         }
         // rule: GAM-HER-004, HER-ART-001
-        GameQuery::Held { hero, place, onto } => {
+        GameQuery::Held {
+            hero,
+            place,
+            onto,
+            ref steps,
+        } => {
             let off = (HeroId::new(hero), place_to_engine(place));
+            let steps: Vec<_> = steps
+                .iter()
+                .map(|&step| held_step_to_engine(step))
+                .collect();
             GameAnswer::Held {
                 hero,
                 place,
                 onto,
-                held: h3_game::held_artifact(state, rules, player, off, HeroId::new(onto))
+                held: h3_game::held_artifact(state, rules, player, off, HeroId::new(onto), &steps)
                     .map(|view| held(&view)),
             }
         }
@@ -153,7 +162,12 @@ pub fn answer(
 #[must_use]
 pub fn held(view: &h3_game::HeldArtifact) -> Held {
     Held {
-        details: hero_details(&view.details),
+        details: (view.details.iter())
+            .map(|(hero, details)| HeldDetails {
+                hero: hero.raw(),
+                details: hero_details(details),
+            })
+            .collect(),
         facts: (view.facts.iter())
             .map(|(hero, facts)| FactsTold {
                 hero: hero.raw(),
@@ -167,10 +181,10 @@ pub fn held(view: &h3_game::HeldArtifact) -> Held {
             .filter_map(|lift| {
                 u16::try_from(lift.at.0).ok().map(|position| HeldLift {
                     position,
-                    to: ArtifactAt {
-                        hero: lift.bag.raw(),
-                        place: artifact_place(ArtifactPlace::Backpack(lift.index)),
-                    },
+                    to: lift.to.map(|(bag, index)| ArtifactAt {
+                        hero: bag.raw(),
+                        place: artifact_place(ArtifactPlace::Backpack(index)),
+                    }),
                 })
             })
             .collect(),

@@ -12,6 +12,7 @@
 //! each told to its owner too, but since E12 T41 the original computer's, which takes as from its
 //! own (`ADV-QUIRK-90`, [`GameState::takes_from_allies`]).
 
+use alloc::vec;
 use alloc::vec::Vec;
 
 use h3_adventure::{ArmyCommand, ArmyCommandError, ArmyRef, ArmySlot, Beside};
@@ -19,12 +20,12 @@ use h3_content::{COMPUTER_TAKES_FROM_ALLIES, Ruleset};
 use h3_contracts::{ArmyStack, HeroId, PlayerId};
 use h3_heroes::{
     ArtifactMove, ArtifactPlace, HeroChange, HeroDetails, Position, assemble_changes,
-    disassemble_changes, move_changes,
+    disassemble_changes, held_changes, move_changes,
 };
 
 use super::{Decision, GameState, Together, Trade};
 use crate::command::{Actor, GameCommandError, GameEvent, Sink};
-use crate::manage::{Manage, ManageError};
+use crate::manage::{MOST_HELD_STEPS, Manage, ManageError};
 use crate::{GameRuleset, garrisons};
 
 impl GameState {
@@ -93,6 +94,8 @@ impl GameState {
             | Manage::Disassemble { .. }
             | Manage::Upgrade { .. }
             | Manage::Pass => {}
+            // Its heroes are checked as its steps are (`manage_checked`).
+            Manage::Held { .. } => {}
         }
         self.manage_checked(rules, player, together, command, sink)
     }
@@ -230,6 +233,11 @@ impl GameState {
                                 .is_some_and(Option::is_some),
                             ArtifactPlace::Backpack(_) => false,
                         })
+            }
+            // Nothing of it changes places through a hand, not even for the original's computer,
+            // which gives no such command.
+            Manage::Held { from, ref steps } => {
+                from.0 == ally || steps.iter().any(|step| step.hero() == ally)
             }
             Manage::Formation { hero, .. }
             | Manage::Tactics { hero, .. }
@@ -374,6 +382,31 @@ impl GameState {
                     } else {
                         self.change_all(core, player, hero, changes, sink);
                     }
+                }
+            }
+            // rule: HER-ART-009
+            Manage::Held { from, steps } => {
+                if steps.len() > MOST_HELD_STEPS {
+                    return Err(ManageError::TooManySteps.into());
+                }
+                let mut heroes = vec![(from.0, self.own_details(player, from.0)?.clone())];
+                // The met hero with it, both the player's (GAM-DEC-003).
+                if let Together::Meeting(met) = together
+                    && met.contains(&from.0)
+                {
+                    let others = met.into_iter().filter(|&hero| hero != from.0);
+                    heroes.extend(others.filter_map(|hero| {
+                        let details = self.own_details(player, hero).ok()?;
+                        Some((hero, details.clone()))
+                    }));
+                }
+                let held =
+                    held_changes(heroes, core, from, &steps).map_err(ManageError::of_held)?;
+                if held.hand.is_some() {
+                    return Err(ManageError::InHand.into());
+                }
+                for (hero, change) in held.changes {
+                    self.change_all(core, player, hero, vec![change], sink);
                 }
             }
             Manage::Assemble { hero, at } => {

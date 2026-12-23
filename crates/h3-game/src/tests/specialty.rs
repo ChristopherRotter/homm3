@@ -75,7 +75,7 @@ fn listed(game: &GameState, rules: &GameRuleset, hero: HeroId) -> Vec<Manage> {
     let targets = [IMP, GOG, CreatureTypeId::from_raw(99)];
     let accepted: Vec<Manage> = (0..=7)
         .flat_map(|slot| targets.map(|target| turned(hero, slot, target)))
-        .filter(|&command| accepts(game, rules, RED_ACTOR, command))
+        .filter(|command| accepts(game, rules, RED_ACTOR, command))
         .collect();
     assert_eq!(listed, accepted);
     listed
@@ -122,7 +122,8 @@ fn a_specialist_upgrades_its_stacks_on_the_map_for_the_cost_difference() {
     let both = [1, 3].map(|slot| turned(RED_HERO, slot, GOG));
     let commands = legal_management(&game, &rules, RED_ACTOR, RED_HERO);
     let dismissal = Manage::Dismiss { hero: RED_HERO };
-    let last = [both[0], both[1], dismissal];
+    let [first, second] = both.clone();
+    let last = [first, second, dismissal];
     assert_eq!(commands[commands.len() - 3..], last);
     assert_eq!(listed(&game, &rules, SECOND), []);
     // Refused, each changing nothing: a hero without the specialty; another's hero and one the

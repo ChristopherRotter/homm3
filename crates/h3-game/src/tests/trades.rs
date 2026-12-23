@@ -407,10 +407,10 @@ fn a_trade_lists_what_each_of_its_players_may_do_now() {
             let listed = legal_management(&game, &rules, actor, hero);
             let mut accepted: Vec<Manage> = every_command(&game)
                 .into_iter()
-                .filter(|&command| accepts(&game, &rules, actor, command))
+                .filter(|command| accepts(&game, &rules, actor, command))
                 .collect();
             let acts = visited == (actor == BLUE_ACTOR);
-            assert_eq!(accepts(&game, &rules, actor, Manage::Pass), acts);
+            assert_eq!(accepts(&game, &rules, actor, &Manage::Pass), acts);
             accepted.extend(acts.then_some(Manage::Pass));
             assert_eq!(accepted.len() > 1, acts);
             assert_eq!(listed.len(), accepted.len(), "{actor:?} {visited}");
