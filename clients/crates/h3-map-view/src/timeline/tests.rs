@@ -3308,6 +3308,7 @@ mod told;
 mod turns;
 mod visits;
 mod waiting;
+mod walk_music;
 
 #[test]
 fn what_play_is_told_later_is_grafted_on_the_start_and_each_loop() {
