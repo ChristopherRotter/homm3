@@ -53,7 +53,7 @@ fn reads_a_hot_seat() {
 #[test]
 fn reads_the_recorded_sequences() {
     let sequences = Sequences::parse(SEQUENCES).unwrap();
-    assert_eq!(sequences.sequence.len(), 227);
+    assert_eq!(sequences.sequence.len(), 229);
     // A sequence the viewer does not draw (E24 M7 T6c2): `drawn = false`, read; the two whose
     // window play hosts (E24 M6 T9: `h3play.py against` compares them).
     let undrawn = |s: &&Sequence| s.drawn.is_some();
@@ -62,7 +62,8 @@ fn reads_the_recorded_sequences() {
         .iter()
         .filter(undrawn)
         .map(|s| s.id.as_str());
-    assert_eq!(ids.collect::<Vec<_>>(), ["dismiss", "tavern-hire"]);
+    let known = ["battle-garrison-exchange", "dismiss", "tavern-hire"];
+    assert_eq!(ids.collect::<Vec<_>>(), known);
     assert_eq!(one("drawn = false").drawn, Some(false));
     // A scripted game's engine commands (E24 M4 T4a2): read, the viewer plays its record; since
     // E24 M4 T4b1 its engine's seed, accepted.

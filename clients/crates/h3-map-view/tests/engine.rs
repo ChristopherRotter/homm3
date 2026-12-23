@@ -6665,7 +6665,9 @@ fn a_live_visit_asks_the_question_of_the_decision_held_open() {
     // Another object's class: since E24 M5 T8 (F3, R3-1) a choice of a primary skill by its kind,
     // another offer or choice a visit's notice; a level-up none.
     let visit_notice = Some(Ask::Notice(h3_map_view::notice::Notice::Visit));
-    assert_eq!(ask(&chest, 4), visit_notice);
+    // A chest's by its kind too (E24 M7's review, item 3: asked again once the chest is gone).
+    assert_eq!(ask(&chest, 4), ask(&chest, 101));
+    assert_eq!(ask(&chest, 0), ask(&chest, 101));
     assert_eq!(
         ask(&primary(2, Vec::new(), false), 101),
         Some(Ask::Arena(2))

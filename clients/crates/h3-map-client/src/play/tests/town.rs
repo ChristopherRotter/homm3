@@ -193,10 +193,6 @@ impl Session for Late<'_, '_> {
         self.inner.revisit(now, hero)
     }
 
-    fn answer_default(&mut self) -> Result<bool, String> {
-        self.inner.answer_default()
-    }
-
     fn held_level(&self) -> Option<(Leveled, u8)> {
         self.inner.held_level()
     }

@@ -1659,6 +1659,10 @@ pub enum Defender {
     /// taken, and the colour its flag takes then (the viewer's). Since E24 M5 T8 (F5, R5-1) a
     /// town taken alone: a beaten visitor in its gate leaves first (`Loop::won`).
     Town(KingdomTown, u8),
+    /// Its map garrison, a neutral one's too (E24 M7's review, item 3, design-m7 §7.106): the
+    /// object, on its entrance or from beside it, and the colour its flag takes once it is won (the
+    /// viewer's).
+    Garrison(usize, u8),
 }
 
 impl Defender {
@@ -1684,15 +1688,16 @@ impl Defender {
 
     /// What the map shows after a fight against it (E24 M5 T6c, design §5.34; E24 M5 T8, F5,
     /// R5-1): its town taken; its hero beaten (another hero `beaten` off the map, the visitor not
-    /// `lost`: a draw takes both, `MCL-STUB-12`); else the visitor gone where it is `lost`, or
-    /// nothing.
+    /// `lost`: a draw takes both, `MCL-STUB-12`); its garrison the viewer's (the visitor `won`);
+    /// else the visitor gone where it is `lost`, or nothing.
     #[must_use]
-    pub const fn after(self, beaten: bool, lost: bool) -> AfterBattle {
+    pub const fn after(self, won: bool, beaten: bool, lost: bool) -> AfterBattle {
         match self {
             Self::Town(..) => AfterBattle::Captured,
+            Self::Garrison(..) if won => AfterBattle::Captured,
             Self::Hero if beaten && !lost => AfterBattle::Beaten,
             // stub: MCL-STUB-12 (a draw against a hero: the defender stays drawn)
-            Self::Hero => AfterBattle::of_fight(false, lost),
+            Self::Hero | Self::Garrison(..) => AfterBattle::of_fight(false, lost),
         }
     }
 }
@@ -2747,6 +2752,9 @@ pub struct Loop {
     /// the level-ups due (E24 M4 T6, the reviewer's R2-3: [`Found::levels`]).
     leveling: Option<usize>,
     due_levels: VecDeque<LevelBox>,
+    /// Whether the selected hero is lifted again after its battle's level-ups under way
+    /// ([`Loop::lift_after`]).
+    lift_due: bool,
     /// Play's status after a reply whose level-ups follow its gain (E24 M6 T3a, [`Gain::shown`]):
     /// taken at the last level-up's close, not before their dialogs.
     shown_due: Option<HeroShown>,
@@ -3176,6 +3184,9 @@ enum After {
     /// A battle won against another player's side (E24 M5 T6c, the find's place): its
     /// defending hero's leave or its town's capture, then the visit's end ([`Loop::won`]).
     Won(usize, Defender),
+    /// A wandering monster beaten (the find's place, the monster's object): taken off the map after
+    /// the winner's level-ups ([`Loop::monster_taken`]).
+    Taken(usize, usize),
     /// A computer's attack on a hot seat's human (E24 M5 T6c, design §5.34): what its end
     /// changes on the map, then the computer's turn ([`Loop::defended_end`]).
     Defended,
@@ -3740,6 +3751,7 @@ impl Loop {
             level_ups: Arc::new(start.level_ups.clone()),
             leveling: None,
             due_levels: VecDeque::new(),
+            lift_due: false,
             shown_due: None,
             rest: None,
             boats: start.boats.clone(),
@@ -7702,6 +7714,10 @@ impl Loop {
             self.column = None;
             self.moved();
         }
+        // The hero lifted again after its battle's levels.
+        if core::mem::take(&mut self.lift_due) {
+            self.lift_after(t, true);
+        }
         match leveling.after {
             After::Found(i) => self.found_end(t, i),
             After::Answer(i, answer) => self.answer_end(t, i, *answer),
@@ -7715,6 +7731,10 @@ impl Loop {
             }
             After::Won(i, defender) => {
                 self.won(t, i, defender);
+                Ok(())
+            }
+            After::Taken(i, object) => {
+                self.monster_taken(t, i, object);
                 Ok(())
             }
             After::Defended => self.defended_end(t),
@@ -8449,7 +8469,7 @@ impl Loop {
                 self.draw_lists();
                 match defender {
                     Defender::Town(town, colour) => self.captured(t, find, town, colour),
-                    Defender::Hero => self.visited(t, find),
+                    Defender::Hero | Defender::Garrison(..) => self.visited(t, find),
                 }
                 return self.resume(t, queued);
             }
@@ -8921,45 +8941,31 @@ impl Loop {
         if fight.after == AfterBattle::Defended {
             return self.defended_after(t);
         }
-        // The selected hero's path made again (`mobilize_hero(0, 0, 1)`, design §5.19): none to
-        // the tile it fought for, so move hero is disabled (recorded, `battle-won` at 810).
-        self.path.clear();
-        self.buttons.move_hero = false;
-        // The mouse shown after `manager_run` (0x4AE30F) and the hero lifted again, the view
-        // drawn (E24 M5 T1a, design §5.22, *provisional*: recorded, every `battle-*` at the fade
-        // in's end; `mobilize_hero` lifts it after a won battle, `adventure_battle`'s at its end
-        // 0x4AE8F3 (E24 M5 T1c: 0x4AD62E is a battle without a human's), `monster_battle`'s
-        // 0x4AC917 then finding it lifted, but a retreated hero shows lifted in
-        // `adventure_battle`'s draw before it leaves, 0x4AE6BB, by a lift not read). The battle's visitor is the selected hero ([`Loop::visit_beside`],
-        // [`Loop::answered`]).
+        // The mouse shown after `manager_run` (0x4AE30F). The battle's visitor is the selected hero
+        // ([`Loop::visit_beside`], [`Loop::answered`]).
         self.cursor.shown = true;
-        self.lifted = true;
-        self.stand();
         // Live, its army as the engine projects it (E24 M5 T6a: its losses).
         if let Some(army) = fight.army {
             self.army_now(army);
         }
-        self.draw(t);
-        // Its sounds when it stays on the map (E24 M5 T1c, MCL-Q52 (a), design §5.24):
-        // `adventure_battle`'s end lifts it through `mobilize_hero(0, 0, 1)` (0x4AE8F3, after
-        // every outcome), whose `hero_select` restarts the ambient sounds around the view's middle
-        // (0x4180FF: each slot stopped and emptied, then found again), so the loops the
-        // hand-over's `effects_stop_all` ended play again, and asks for the terrain's music only
-        // where it differs from the one asked for last (none on the same terrain: the walk's end
-        // asks for it again after the visit's rest, E24 M5 T6a, MCL-Q47, [`Loop::walk_end_music`]).
-        // A hero that leaves restarts none here: the next choice's lift does ([`Loop::left_map`]).
-        // *Provisional:* a level-up's dialogs come first in the original (`hero_level_up`
-        // 0x4AE324), so with one the restart waits for their close; here it comes with the lift.
-        if !matches!(fight.after, AfterBattle::Lost | AfterBattle::Both) {
-            let middle = self.middle();
-            if let (Some(sound), Some(hero)) = (&mut self.sound, self.hero) {
-                sound.select(t, middle, hero.at, true);
-            }
+        // The winner's levels first (`hero_level_up` 0x4AE324, recorded: `battle-garrison`), over
+        // the map as `manager_run` drew it; the hero lifted again after them (0x4AE8F3), a beaten
+        // monster taken by its caller after that (`monster_fight`).
+        let stays = !matches!(fight.after, AfterBattle::Lost | AfterBattle::Both);
+        if stays {
+            self.gain(Gain {
+                experience: fight.experience,
+                ..Gain::default()
+            });
+            self.due_levels = self.levels_due()?;
         }
-        let gain = Gain {
-            experience: fight.experience,
-            ..Gain::default()
-        };
+        self.lift_due = !self.due_levels.is_empty();
+        if self.lift_due {
+            self.stand();
+            self.draw(t);
+        } else {
+            self.lift_after(t, stays);
+        }
         // The monster: the find's blocking object, else the fight's own (E24 M5 T6a: live, told
         // where the walk stopped or by an answer on the way, [`Fight::object`]).
         let beside = self.finds.get(find).and_then(|f| f.blocks);
@@ -8971,25 +8977,23 @@ impl Loop {
             // them, GAM-DEC-007): live, the rest laid out again once they are answered
             // ([`Loop::add_rest`]).
             (AfterBattle::Boxes, _) => {
-                self.gain(gain);
                 self.draw(t);
                 self.rest = rest.map(|answer| (fight.battle, answer));
                 if let Some(After::Rest(find)) = self.level_up(t, After::Rest(find))? {
                     return self.rest_after(t, find);
                 }
             }
-            (AfterBattle::Taken, Some(object)) if beside.is_some() => {
-                self.take(t, object, gain, Fade::Killfade);
-            }
-            // Its walk ended before the visit (E24 M5 T6a): the visit's end after the dissolve.
             (AfterBattle::Taken, Some(object)) => {
-                self.take_then(t, object, gain, Fade::Killfade, Then::Visited(find));
+                if let Some(After::Taken(find, object)) =
+                    self.level_up(t, After::Taken(find, object))?
+                {
+                    self.monster_taken(t, find, object);
+                }
             }
             // Another player's side beaten (E24 M5 T6c, design §5.34): the winner's level-ups
             // first (`adventure_battle` 0x4AE324), then the defending hero's leave or the town's
             // capture.
             (AfterBattle::Beaten | AfterBattle::Captured, _) => {
-                self.gain(gain);
                 self.draw(t);
                 let defender = fight.defender.unwrap_or(Defender::Hero);
                 if let Some(After::Won(find, defender)) =
@@ -9017,7 +9021,6 @@ impl Loop {
                 }
             }
             _ => {
-                self.gain(gain);
                 self.draw(t);
                 // Its levels (E24 M4 T6, R2-3: a record's, none dropped), then the visit's end.
                 if let Some(After::Visited(find)) = self.level_up(t, After::Visited(find))? {
@@ -9069,6 +9072,45 @@ impl Loop {
         self.lose(t, Then::Lost(monster));
     }
 
+    /// The selected hero lifted again after its battle at `t`, the view drawn (`mobilize_hero(0, 0,
+    /// 1)`, design §5.19; at `adventure_battle`'s end, 0x4AE8F3, after the winner's level-ups:
+    /// recorded, `battle-garrison-exchange` at 1 660; E24 M5 T1a, design §5.22, *provisional*:
+    /// recorded, every `battle-*` at the fade in's end without one; a retreated hero shows lifted in
+    /// `adventure_battle`'s draw before it leaves, 0x4AE6BB, by a lift not read): its path made
+    /// again, none to the tile it fought for, so move hero is disabled (recorded, `battle-won` at
+    /// 810). Its sounds where it `stays` on the map (E24 M5 T1c, MCL-Q52 (a), design §5.24): the
+    /// lift's `hero_select` restarts the ambient sounds around the view's middle (0x4180FF: each
+    /// slot stopped and emptied, then found again), so the loops the hand-over's
+    /// `effects_stop_all` ended play again, and asks for the terrain's music only where it differs
+    /// from the one asked for last (none on the same terrain: the walk's end asks for it again
+    /// after the visit's rest, E24 M5 T6a, MCL-Q47, [`Loop::walk_end_music`]). A hero that leaves
+    /// restarts none here: the next choice's lift does ([`Loop::left_map`]).
+    fn lift_after(&mut self, t: u32, stays: bool) {
+        self.path.clear();
+        self.buttons.move_hero = false;
+        self.lifted = true;
+        self.stand();
+        self.draw(t);
+        if stays {
+            let middle = self.middle();
+            if let (Some(sound), Some(hero)) = (&mut self.sound, self.hero) {
+                sound.select(t, middle, hero.at, true);
+            }
+        }
+    }
+
+    /// The monster `object` find `find`'s battle beat taken off the map at `t` after the winner's
+    /// level-ups (`monster_fight` 0x4A6C60's rest: `killfade.82M`, the view's middle dissolved);
+    /// where its walk ended before the visit (E24 M5 T6a) the visit's end after the dissolve.
+    fn monster_taken(&mut self, t: u32, find: usize, object: usize) {
+        let gain = Gain::default();
+        if self.finds.get(find).is_some_and(|f| f.blocks.is_some()) {
+            self.take(t, object, gain, Fade::Killfade);
+        } else {
+            self.take_then(t, object, gain, Fade::Killfade, Then::Visited(find));
+        }
+    }
+
     /// The defending hero's level-ups `levels` (E24 M5 T9b, design §5.42:
     /// [`Fight::defender_levels`]) shown one after another from `t`, the hero `hero` (its place
     /// among the map's heroes: the host's key), `after` following the last; `after` given back
@@ -9118,11 +9160,22 @@ impl Loop {
     /// the kingdom's list with no choice of its own, both lists and the minimap drawn, the view
     /// with it; no town screen); then the visit's end. Since E24 M5 T8 (F5, R5-1, *provisional*:
     /// read, not recorded) a town's beaten visitor (the map's hero in its gate) leaves first, as a
-    /// beaten defender, the town taken at its dissolve's end ([`Then::Beaten`]).
+    /// beaten defender, the town taken at its dissolve's end ([`Then::Beaten`]). Since E24 M7's
+    /// review (item 3, design-m7 §7.106) a map garrison the viewer's in memory
+    /// (`garrison_set_owner` 0x4C6960), then the find the host opens after it, its exchange
+    /// ([`Loop::open_find`]); none: the visit's end.
     fn won(&mut self, t: u32, find: usize, defender: Defender) {
         let beaten = self.defender_hero(find);
         match (defender, beaten) {
             (Defender::Town(town, colour), None) => self.captured(t, find, town, colour),
+            // Its exchange in the same millisecond, the flag drawn at its close alone (recorded,
+            // `battle-garrison-exchange` at 1 660 and 2 660).
+            (Defender::Garrison(object, colour), _) => {
+                self.raise(Some((object, colour)));
+                if !self.find_opens(t) {
+                    self.visited(t, find);
+                }
+            }
             _ => {
                 self.step_objects(t);
                 self.draw(t);

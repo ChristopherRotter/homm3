@@ -503,6 +503,8 @@ fn the_walks_frames_are_m2_t3bs() {
             "battle-won",
             "battle-mine",
             "battle-retreat",
+            "battle-garrison",
+            "battle-garrison-exchange",
             "battle-mine-retreat",
             "seat-clock-walk",
             "chat-typing",

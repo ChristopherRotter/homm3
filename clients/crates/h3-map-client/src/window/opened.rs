@@ -9,15 +9,23 @@
 //! What no box can ask ([`h3_map_view::notice::visitor`]: a town's own window, whose town screen is
 //! not open) is closed before the view as before ([`super::before::close_open`]:
 //! `MCL-STUB-93`).
+//!
+//! Since E24 M7's review (item 3) the same at any time of the view ([`over`]): whatever the game
+//! holds open that no box asked is asked once the map stands idle, so no choice of a player's is
+//! ever made for him.
 
-use h3_map_view::engine::OPENED;
+use h3_map::model::Pos;
+use h3_map_view::engine::{self, Creatures, Leveled, OPENED};
+use h3_map_view::finds::{Gain, Lists};
+
 use h3_map_view::notice;
 use h3_map_view::replay::Replay;
-use h3_map_view::timeline::{Found, LevelBox, Start};
-use h3_protocol::wire::game::Decision;
+use h3_map_view::timeline::{Found, LevelBox, Question, Start};
+use h3_protocol::wire::game::{Decision, GameEvent};
 
-use super::{Session, asks, hosted};
+use super::{Session, hosted};
 use crate::paint::{self, Painter};
+use crate::town_play::levels::levels_of;
 
 /// The millisecond the box opens at: the view's first.
 const AT: u32 = 1;
@@ -66,6 +74,178 @@ pub(crate) fn lay(
     Ok(Some(hero))
 }
 
+/// Whether the game holds open what a box over the map may ask (`waits`: in another player's turn,
+/// [`asked`]): a decision of the viewer's, or another human's level-up in the viewer's turn.
+pub(crate) fn holds(s: &dyn Session, waits: bool) -> bool {
+    s.decision().is_some_and(|d| asked(&d, waits)) || s.held_level().is_some()
+}
+
+/// What the game holds open that no box of the view asked, laid out by `painter` and opened over
+/// the map of `ids` from `t` on, once nothing holds the map (E24 M7's review, item 3, the user 2026-12-23: a
+/// player's choice is always his; `docs/epics/E24-design-m7.md` §7.106; `MCL-STUB-20` and `-21`
+/// lifted): a level-up after a battle no find tells or one a town screen could not show, a won
+/// garrison's exchange, an event's reward's army dialog, a question whose answer was refused;
+/// another human's level-up that holds the game in the viewer's turn, in his colours. Nothing of it
+/// is answered here. What it opened, a line for play's report, and its hero (the viewer's); none
+/// with nothing open.
+///
+/// # Errors
+/// Its box does not lay out: play ends with it told, the decision as it stands, never answered for
+/// the player.
+pub(crate) fn over(
+    s: &dyn Session,
+    painter: &mut Painter<'_>,
+    (start, replay, ids): (&mut Start, &mut Replay, &[(u16, usize)]),
+    opened: &mut Vec<(usize, Decision)>,
+    (t, waits): (u32, bool),
+) -> Result<Option<(String, Option<u16>)>, String> {
+    let open = s.decision().filter(|d| asked(d, waits));
+    let visits = open.as_ref().and_then(notice::visitor);
+    let map_hero = ids
+        .iter()
+        .find(|(id, _)| Some(*id) == visits)
+        .map(|&(_, i)| i);
+    let told = |what: &str, why: String| format!("{t} ms: {what} the game holds open: {why}");
+    let (found, hero, what) = match open {
+        Some(Decision::LevelUp { level_up }) => {
+            let what = format!("the level-up to level {}", level_up.level);
+            let view = s.view().ok_or_else(|| told(&what, "no view".into()))?;
+            let leveled = engine::leveled(&view, s.rules(), &level_up)
+                .ok_or_else(|| told(&what, "its hero's details not known".into()))?;
+            let hero = map_hero.unwrap_or_else(|| off_map(&leveled));
+            // One asked before whose answer was refused: a key of its own, or its first answer's
+            // would close it.
+            let given = start.host.as_ref().map_or(&[][..], |h| &h.levels);
+            let again = given.iter().any(|(key, _)| *key == (hero, level_up.level));
+            let hero = if again { AGAIN - opened.len() } else { hero };
+            let level =
+                (painter.defender_level(&leveled, s.colour())).map_err(|e| told(&what, e))?;
+            opened.push((OPENED, Decision::LevelUp { level_up }));
+            (found_of(None, vec![level]), hero, what)
+        }
+        Some(decision) => {
+            let what = "a visit's question".to_owned();
+            let nth = opened.iter().filter(|(walk, _)| *walk == OPENED).count();
+            let nth = u8::try_from(nth).map_err(|e| told(&what, e.to_string()))?;
+            let at = visits.and_then(|id| standing(s, id)).unwrap_or_default();
+            let numbered = Creatures::new(s.rules()).decision(&decision);
+            let question = match start.hover.as_deref() {
+                Some(hover) => paint::live_question(painter, &numbered, (hover, at), nth)
+                    .map_err(|e| told(&what, e))?,
+                None => None,
+            };
+            let question =
+                question.ok_or_else(|| told(&what, format!("no box asks {decision:?}")))?;
+            opened.push((OPENED, decision));
+            let mut found = found_of(Some(question), Vec::new());
+            found.at = at;
+            (found, map_hero.unwrap_or(usize::MAX), what)
+        }
+        None => {
+            let Some((leveled, colour)) = s.held_level() else {
+                return Ok(None);
+            };
+            let what = format!("colour {colour}'s level-up to level {}", leveled.up.level);
+            let level = (painter.defender_level(&leveled, colour)).map_err(|e| told(&what, e))?;
+            let hero = off_map(&leveled);
+            (found_of(None, vec![level]), hero, what)
+        }
+    };
+    start.finds.push(found.clone());
+    let opens = (t, start.finds.len() - 1, hero);
+    hosted(start).opens.push(opens);
+    replay.open_find(t, &found, hero);
+    let line = format!("{t} ms: {what} the game holds open: its box over the map");
+    Ok(Some((line, visits)))
+}
+
+/// The keys of the level-ups asked again are below it: no hero's place nor [`off_map`]'s.
+const AGAIN: usize = usize::MAX - 0x1_0000;
+
+/// The key of a level-up's hero that stands nowhere on the view's map (a town's garrison hero's, an
+/// unseen one of another human's), one a hero (by its type): none of the map's heroes' places.
+fn off_map(leveled: &Leveled) -> usize {
+    usize::MAX - usize::from(leveled.up.hero)
+}
+
+/// The tile the viewer's hero `id` stands on in the session's view.
+fn standing(s: &dyn Session, id: u16) -> Option<Pos> {
+    let view = s.view()?;
+    let at = view.adventure.heroes.iter().find(|h| h.id == id)?.pos;
+    let (x, y) = (u8::try_from(at.x).ok()?, u8::try_from(at.y).ok()?);
+    Some(Pos { x, y, z: at.level })
+}
+
+/// A find of the game's open decision alone: its question or its level-ups, on no walk.
+fn found_of(ask: Option<Question>, levels: Vec<LevelBox>) -> Found {
+    Found {
+        at: Pos::default(),
+        first: Vec::new(),
+        again: None,
+        gain: Gain::default(),
+        found: None,
+        taken: None,
+        event: false,
+        lists: Lists::Kept,
+        blocks: None,
+        ask,
+        flag: None,
+        marked: None,
+        fight: None,
+        walk: Some(OPENED),
+        levels,
+        town: None,
+        thieves: None,
+    }
+}
+
+/// Whether the level-up to `level` of the map's hero `hero` is one a find opened over the map asks
+/// ([`lay`], [`over`]): its own, or one the host gave after it (`start`'s
+/// [`h3_map_view::reach::Hosted::levels`]).
+pub(crate) fn levels(start: &Start, (hero, level): (usize, u8)) -> bool {
+    let Some(host) = &start.host else {
+        return false;
+    };
+    let finds = host.opens.iter().filter(|&&(_, _, of)| of == hero);
+    finds
+        .filter_map(|&(_, i, _)| start.finds.get(i))
+        .any(|f| ups_of(&f.levels, &host.levels, hero).contains(&level))
+}
+
+/// The hero's levels after the one to `level` just answered over the map, laid out by `painter`: what
+/// the answer's own events tell (the engine draws a level after the one before is answered), else
+/// the level-up the game holds open now (a server's default took the answer); none after the last.
+///
+/// # Errors
+/// A level that does not lay out.
+pub(crate) fn levels_after(
+    s: &dyn Session,
+    painter: &mut Painter<'_>,
+    level: u8,
+) -> Result<Vec<LevelBox>, String> {
+    let Some(view) = s.view() else {
+        return Ok(Vec::new());
+    };
+    let events = s.last_events();
+    let gained = events.iter().find_map(|e| match *e {
+        GameEvent::LevelGained { hero, level: l, .. } if l == level => Some(hero),
+        _ => None,
+    });
+    let next: Vec<Leveled> = match (gained, s.decision()) {
+        (Some(hero), _) => levels_of(&events, hero, (&view, s.rules()), true)
+            .into_iter()
+            .map(|l| l.leveled)
+            .collect(),
+        (None, Some(Decision::LevelUp { level_up })) => {
+            (engine::leveled(&view, s.rules(), &level_up).into_iter()).collect()
+        }
+        (None, _) => Vec::new(),
+    };
+    next.iter()
+        .map(|leveled| painter.defender_level(leveled, s.colour()))
+        .collect()
+}
+
 /// The levels of the map's hero `hero` that a find holding `levels` opens: its own, then those the
 /// host gave after each (`given`, in their order: [`h3_map_view::reach::Hosted::levels`]).
 fn ups_of(levels: &[LevelBox], given: &[((usize, u8), Vec<LevelBox>)], hero: usize) -> Vec<u8> {
@@ -76,49 +256,4 @@ fn ups_of(levels: &[LevelBox], given: &[((usize, u8), Vec<LevelBox>)], hero: usi
         }
     }
     ups
-}
-
-/// What the game holds open once the level-up to `level` of a decision's find opened at the view's
-/// start was answered (a guards' battle's reward after its winner's level-ups: a dwelling's hire, an
-/// army dialog), its box opened over the map at `t` the same: whether there was one. The levels the
-/// engine opened after it come first (the host's, given before: no box then).
-///
-/// # Errors
-/// As [`paint::live_question`]'.
-pub(crate) fn after_level(
-    s: &dyn Session,
-    painter: &mut Painter<'_>,
-    (start, replay): (&mut Start, &mut Replay),
-    opened: &mut Vec<(usize, Decision)>,
-    (t, hero, level): (u32, usize, u8),
-) -> Result<bool, String> {
-    let given = start.host.as_ref().map_or(&[][..], |h| &h.levels);
-    let of = |f: &&Found| f.walk == Some(OPENED) && ups_of(&f.levels, given, hero).contains(&level);
-    let Some(found) = start.finds.iter().find(of).cloned() else {
-        return Ok(false);
-    };
-    let Some(decision) = s.decision() else {
-        return Ok(false);
-    };
-    let nth = opened.iter().filter(|(walk, _)| *walk == OPENED).count();
-    opened.push((OPENED, decision.clone()));
-    let question = match (start.hover.as_deref(), u8::try_from(nth)) {
-        (Some(hover), Ok(nth)) if asks(&decision) => {
-            paint::live_question(painter, &decision, (hover, found.at), nth)?
-        }
-        _ => None,
-    };
-    let Some(question) = question else {
-        return Ok(false);
-    };
-    let found = Found {
-        ask: Some(question),
-        levels: Vec::new(),
-        ..found
-    };
-    start.finds.push(found.clone());
-    let opens = (t, start.finds.len() - 1, hero);
-    hosted(start).opens.push(opens);
-    replay.open_find(t, &found, hero);
-    Ok(true)
 }

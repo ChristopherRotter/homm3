@@ -577,13 +577,66 @@ fn the_side_a_fight_is_against_is_the_battle_s() {
     assert_eq!(Defender::of(false, false, Some(town), 0), None);
     // Taken; beaten; a draw takes both (`MCL-STUB-12`: the attacker leaves); lost; nothing.
     assert_eq!(
-        Defender::Town(town, 0).after(true, false),
+        Defender::Town(town, 0).after(true, true, false),
         AfterBattle::Captured
     );
-    assert_eq!(Defender::Hero.after(true, false), AfterBattle::Beaten);
-    assert_eq!(Defender::Hero.after(true, true), AfterBattle::Lost);
-    assert_eq!(Defender::Hero.after(false, true), AfterBattle::Lost);
-    assert_eq!(Defender::Hero.after(false, false), AfterBattle::Stays);
+    let hero = |beaten, lost: bool| Defender::Hero.after(!lost, beaten, lost);
+    assert_eq!(hero(true, false), AfterBattle::Beaten);
+    assert_eq!(hero(true, true), AfterBattle::Lost);
+    assert_eq!(hero(false, true), AfterBattle::Lost);
+    assert_eq!(hero(false, false), AfterBattle::Stays);
+    // A map garrison (E24 M7's review, item 3): the viewer's once won, else as a hero's defence.
+    let garrison = |won, lost| Defender::Garrison(3, 0).after(won, false, lost);
+    assert_eq!(garrison(true, false), AfterBattle::Captured);
+    assert_eq!(garrison(false, true), AfterBattle::Lost);
+    assert_eq!(garrison(false, false), AfterBattle::Stays);
+}
+
+#[test]
+fn a_garrison_won_is_the_viewer_s_after_the_winner_s_level_ups() {
+    // E24 M7's review, item 3 (`visit_object`'s case 33, 0x4A9061: the battle, the winner's levels
+    // in it, `garrison_set_owner`): `seat-human-town`'s battle against a map garrison, on its
+    // entrance or from beside it. At the fade in's end (1 310) nothing drawn attacking, its flag
+    // the viewer's, no town listed; with a level-up the flag after its close, none of its battle's
+    // left.
+    let (mut start, actions, ..) = humans("seat-human-town");
+    if let Some(fight) = &mut start.finds[0].fight {
+        fight.defender = Some(Defender::Garrison(BLUE_TOWN, 0));
+        fight.experience = 1;
+    }
+    let flagged = |l: &Loop| l.owners.contains(&(BLUE_TOWN, Some(0)));
+    let l = run_start(&start, &actions, 1309);
+    assert!(!flagged(&l) && l.drawn().attacking.is_none());
+    let l = run_start(&start, &actions, 1310);
+    assert!(flagged(&l) && l.boxed.is_none());
+    assert_eq!(l.kingdom.towns.len(), 1);
+    // Its level-up first, as the map's return's.
+    start.finds[0].levels = vec![LevelBox {
+        level: 2,
+        dialog: laid("Level 2.", Style::Ok),
+        offers: Vec::new(),
+        primary: 0,
+        chosen: None,
+        hosted: false,
+    }];
+    let l = run_start(&start, &actions, 1310);
+    assert!(!flagged(&l) && l.boxed.is_some());
+    let mut later = actions.clone();
+    later.insert(1400, vec![Action::BoxKey(Key::Ok)]);
+    later.insert(1410, vec![Action::BoxKeyUp(Key::Ok)]);
+    let l = run_start(&start, &later, 1410);
+    assert!(flagged(&l) && l.boxed.is_none());
+    assert!(l.drawn().minimap.owners.contains(&(BLUE_TOWN, Some(0))));
+    // Its exchange as the host told it (recorded, `battle-garrison-exchange` at 1 660): in that
+    // millisecond, the flag in memory alone until it closes.
+    let mut l = run_start(&start, &later, 1399);
+    l.open_find(1310, &opened::asking(Vec::new()), 0);
+    for t in 1400..=1410 {
+        l.run(t, later.get(&t).map_or(&[][..], Vec::as_slice))
+            .unwrap();
+    }
+    assert!(flagged(&l) && l.boxed.is_some());
+    assert!(!l.drawn().minimap.owners.contains(&(BLUE_TOWN, Some(0))));
 }
 
 #[test]
@@ -1194,8 +1247,10 @@ fn a_live_fight_where_the_walk_stopped_switches_there() {
     let dissolving = run_start(&start, &actions, ask.at + 500);
     assert!(dissolving.dissolving.is_some() && !dissolving.cursor().shown);
     assert!(l.cursor().shown);
-    // Its experience reaching a level: the level's dialog after the dissolve, the visit's end
-    // after its close.
+    // Its experience reaching a level: the level's dialog at the map's return, the monster still
+    // there and the hero not lifted again (`hero_level_up` 0x4AE324 in `adventure_battle`, before
+    // `monster_fight`'s removal; the order recorded in `battle-garrison-exchange`); at its close
+    // the lift and the dissolve, then the visit's end.
     let mut leveled = start.clone();
     leveled.finds[0].levels = vec![LevelBox {
         level: 2,
@@ -1206,7 +1261,20 @@ fn a_live_fight_where_the_walk_stopped_switches_there() {
         hosted: false,
     }];
     let l = run_start(&leveled, &actions, 2_000);
-    assert!(l.drawn().gone.contains(&OBJECT) && l.drawn().message.is_some());
+    assert!(l.drawn().gone.is_empty() && l.drawn().message.is_some());
+    assert!(l.lift_due && l.drawn().lifted.is_none() && l.cursor().shown);
+    let mut closed = actions.clone();
+    closed.insert(2_100, vec![Action::BoxKey(Key::Ok)]);
+    closed.insert(2_110, vec![Action::BoxKeyUp(Key::Ok)]);
+    let l = run_start(&leveled, &closed, 2_110);
+    assert!(!l.lift_due && l.dissolving.is_some() && l.drawn().message.is_none());
+    let l = run_start(&leveled, &closed, 3_000);
+    assert!(l.drawn().gone.contains(&OBJECT) && l.drawn().lifted.is_some());
+    assert!(l.idle());
+    // The same from beside its tile, as a key's step onto it.
+    leveled.finds[0].blocks = Some(OBJECT);
+    let l = run_start(&leveled, &closed, 3_000);
+    assert!(l.drawn().gone.contains(&OBJECT) && l.drawn().message.is_none());
 }
 
 #[test]

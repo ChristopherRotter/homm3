@@ -13,6 +13,7 @@ use h3_ui::message::MessageBox;
 
 use super::{Loop, NextTurn, Told};
 use crate::finds::Gain;
+use crate::reach::Hosted;
 
 /// A box the host tells over the map ([`Loop::say_box`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -123,11 +124,14 @@ impl Loop {
     }
 
     /// Whether the map stands idle at `t` with everything the host told shown: its turns' starts
-    /// and walks, its boxes (the window's: the view may end).
+    /// and walks, its boxes, its finds (the window's: the view may end).
     #[must_use]
     pub fn settled(&self, t: u32) -> bool {
-        let boxes = self.host.as_ref().map_or(0, |h| h.boxes.len());
-        self.free(t) && self.boxes_next >= boxes && self.begun_turns() >= self.told_turns()
+        let told =
+            |h: &Hosted| self.boxes_next >= h.boxes.len() && self.opens_next >= h.opens.len();
+        self.free(t)
+            && self.host.as_deref().is_none_or(told)
+            && self.begun_turns() >= self.told_turns()
     }
 
     /// The host's next box due at `t` opened: whether it was. Its own close counts from now.

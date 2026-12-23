@@ -14,11 +14,11 @@ use h3_game::GameCommand as EngineCommand;
 use h3_map_view::clock::Linked;
 use h3_protocol::session::game::GameEntry;
 use h3_protocol::wire::ServerMessage;
-use h3_protocol::wire::game::{Decision, GameCommand, Pos as WirePos};
+use h3_protocol::wire::game::{Answer, Decision, GameCommand, Pos as WirePos, SchoolChoice};
 
 use super::{
-    CASTLE, MapFile, PEASANTS, attack, attacked, fought_online, links, online_view, peasants,
-    played_now, snapshots, waited_on,
+    CASTLE, MapFile, PEASANTS, attack, attacked, fought_online, leveled, links, online_view,
+    peasants, played_now, snapshots, waited_on,
 };
 use crate::hot_seat::tests::{hero, strike, walk};
 use crate::play::{Kept, Viewed, view_begins, view_due};
@@ -261,21 +261,13 @@ fn opened(online: &mut Online) {
     let mut kept = Kept::default();
     let left = online.leave(RED);
     let mut viewed = online_view(online, (&map, &rules), (RED, 0), &mut kept);
-    let mut lines = Vec::new();
-    // The winner's level-up.
+    // The winner's level-up, its player's to answer (its box is `super::opened`'s).
     let level = matches!(viewed.decision(), Some(Decision::LevelUp { .. }));
-    // (Every one: the view's own box of it is `super::opened`'s.)
-    assert_eq!(
-        close_open(&mut viewed, (3_000, true), &mut lines).unwrap(),
-        level
-    );
+    let mut lines = Vec::new();
+    assert!(!close_open(&mut viewed, 3_000, &mut lines).unwrap());
+    assert!(lines.is_empty());
+    leveled(&mut viewed, 3_000);
     assert_eq!(viewed.decision(), None);
-    assert!(
-        lines
-            .iter()
-            .all(|l| l.ends_with("answered with its default"))
-    );
-    assert_eq!(lines.is_empty(), !level);
     viewed.from = if level { viewed.hot.leave(RED) } else { left };
     // Nothing of what came before lies in it.
     let played = played_now(&viewed);
@@ -492,10 +484,10 @@ fn a_server_restarted_inside_a_battle_has_it_fought_on() {
 }
 
 #[test]
-fn a_decision_open_as_a_view_opens_is_the_view_s_unless_it_cannot_ask_it() {
+fn a_decision_open_as_a_view_opens_is_the_player_s() {
     // Red's hero in a School of War, its choice open, then a client that kept nothing: the view asks
-    // it at its start (`super::opened`), so it is left open; where its box does not lay out, every
-    // walk and End Turn would be refused: closed with its answer, a line told.
+    // it at its start (`super::opened`), so it is left open; every walk and End Turn is refused
+    // until its player answers it.
     let war = "AVSwar20.def 100111110000111110011111111111111111111111111111 \
         010000000000000000000000000000000000000000000000 111111111 011111111 107 0 0 0";
     let map = "size = 36\nterrain = \"grass\"\n\
@@ -513,15 +505,15 @@ fn a_decision_open_as_a_view_opens_is_the_view_s_unless_it_cannot_ask_it() {
     let mut kept = Kept::default();
     let mut viewed = online_view(&mut online, (&map, &rules), (RED, 0), &mut kept);
     let mut lines = Vec::new();
-    assert!(!close_open(&mut viewed, (1_000, false), &mut lines).unwrap());
+    assert!(!close_open(&mut viewed, 1_000, &mut lines).unwrap());
     assert!(lines.is_empty() && viewed.decision().is_some());
-    assert!(close_open(&mut viewed, (1_000, true), &mut lines).unwrap());
-    assert_eq!(
-        lines,
-        ["a decision open as the view opens, which no box of it asks: answered with its default"]
-    );
+    let refused = viewed.end_turn(1_050).unwrap();
+    assert!(matches!(refused, Ended::Refused(_)), "{refused:?}");
+    let leave = Answer::School {
+        choice: SchoolChoice::Leave,
+    };
+    assert_eq!(viewed.answer(1_050, leave).unwrap(), None);
     assert_eq!(viewed.decision(), None);
-    assert!(!close_open(&mut viewed, (1_000, true), &mut lines).unwrap());
     assert_eq!(viewed.end_turn(1_100).unwrap(), Ended::Waits);
     whole(&mut online, Some(1));
 }

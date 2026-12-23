@@ -24,7 +24,7 @@ fn level() -> LevelBox {
 }
 
 /// A find on no walk of the view's: a question the host answers, or `levels` alone.
-fn asking(levels: Vec<LevelBox>) -> Found {
+pub(super) fn asking(levels: Vec<LevelBox>) -> Found {
     let ask = levels.is_empty().then(|| Question {
         asked: laid("A School?", Style::OkCancel),
         chooses: false,
@@ -107,4 +107,38 @@ fn a_defender_s_level_up_open_in_another_s_turn_holds_it() {
     l.run(12, &[Action::BoxKeyUp(Key::Ok)]).unwrap();
     assert!(!l.boxed() && l.ai.is_some());
     assert_eq!(l.level_asked(), None);
+}
+
+#[test]
+fn another_hero_s_level_up_is_none_of_the_viewer_s_panels() {
+    // E24 M7's review, item 3: told at 5 in the viewer's own turn for a hero that is not the
+    // selected one (a town's garrison hero's, another human's: its key none of the map's
+    // heroes'): the map not idle until it opened, its dialog, then the map as it was.
+    let key = usize::MAX - 7;
+    let start = town_start();
+    let mut replay =
+        crate::replay::Replay::new(rules(Bugs::Fixed), &start, BTreeMap::new()).unwrap();
+    replay.at(4).unwrap();
+    assert!(replay.settled(4).unwrap());
+    let before = replay.at(4).unwrap().drawn.kingdom.clone();
+    replay.open_find(9, &asking(vec![level()]), key);
+    assert!(!replay.settled(6).unwrap());
+    replay.at(10).unwrap();
+    assert_eq!(replay.level_open(), Some((key, 2)));
+    replay.give(12, Action::Offer(1));
+    replay.give(14, Action::BoxKey(Key::Ok));
+    replay.give(16, Action::BoxKeyUp(Key::Ok));
+    replay.at(20).unwrap();
+    let asked = replay.level_asked().unwrap();
+    assert_eq!((asked.hero, asked.level, asked.offer), (key, 2, 1));
+    replay.add_level(&asked, &[], None);
+    assert_eq!(replay.at(30).unwrap().drawn.kingdom, before);
+    assert_eq!((replay.level_open(), replay.level_asked()), (None, None));
+    assert!(replay.settled(30).unwrap());
+    // A find of no level at all opens nothing.
+    let mut none = asking(vec![level()]);
+    none.levels.clear();
+    replay.open_find(35, &none, key);
+    replay.at(400).unwrap();
+    assert!(replay.settled(400).unwrap() && !replay.map().boxed());
 }

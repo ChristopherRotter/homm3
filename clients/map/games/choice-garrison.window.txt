@@ -1,0 +1,52 @@
+# E24 M7's review, item 3 (design-m7 §7.106; the user, 2026-12-23: a player's choice is always his):
+# another player's map garrison won in play, on `clients/map/situations/seq-battle-garrison.toml`'s
+# map: write it with `h3-map-view situation map/situations/seq-battle-garrison.toml --out <m>.h3m`,
+# gzip it (`gzip -c`), then `h3play.py run clients/map/games/choice-garrison.window.txt --map <m>.gz
+# --humans 0`. Red's hero steps up onto Blue's garrison: the battle at once, Auto Combat to its
+# result, its OK; at the map's return the level-up of Red's hero, its OK disabled until an offer is
+# chosen (Enter does nothing), the second offer by its key 2, Enter: the engine takes the second
+# skill; then the garrison's exchange, empty: two of the hero's five Archers split off into its
+# first slot (D, the slot, 2), its OK; the garrison Red's. End Turn is taken. Before this change the
+# engine's default took the first offer and closed the exchange, both unseen. Points at scale 1: the
+# exchange at (125, 102), the garrison's slot i at (246 + 62 i, 260), the hero's at (246 + 62 i,
+# 356), the OK (556, 431).
+
+wait 3
+shot start
+key Up
+await 179 578 fff7de 60
+click 179 578
+await 582 542 e7cb6b 120
+wait 1
+click 582 542
+wait 3
+shot level
+key Return
+wait 1
+shot level-still
+key 2
+wait 1
+shot level-second
+key Return
+wait 1.5
+shot exchange
+click 246 356
+wait 1
+key d
+wait 1
+click 246 260
+wait 1.5
+type 2
+wait 0.5
+key Return
+wait 1.5
+shot exchange-split
+click 556 431
+wait 1.5
+shot map
+key e
+wait 1.5
+key Return
+wait 4
+shot day2
+quit

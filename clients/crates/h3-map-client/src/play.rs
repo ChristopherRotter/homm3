@@ -562,18 +562,11 @@ struct Viewed<'h, H> {
 
 /// What play's view asks of its game beyond the seats' side (E24 M8 T5a, *provisional*): whether
 /// it is a server's (whose other players' turns the view waits through), and the hot seat's own
-/// reads (a default answer, Save's game, Restart's setup), which a server's
+/// reads (Save's game, Restart's setup), which a server's
 /// game answers as it can.
 pub(crate) trait Hosting {
     /// Whether the game is a server's: the other players' turns run there, the view waits.
     fn online(&self) -> bool;
-
-    /// `player`'s first open decision answered by default ([`window::Session::answer_default`]):
-    /// whether it had one.
-    ///
-    /// # Errors
-    /// The game rejects it; a frame does not read or fold.
-    fn default_answer(&mut self, player: PlayerId) -> Result<bool, String>;
 
     /// The game so far as Save writes it, `game` the one play was given.
     ///
@@ -703,10 +696,6 @@ impl Hosting for HotSeat<'_> {
         false
     }
 
-    fn default_answer(&mut self, player: PlayerId) -> Result<bool, String> {
-        self.answer_default(player)
-    }
-
     fn save_of(&self, game: Option<&Game>) -> Result<Game, String> {
         self.saved(game.ok_or("no game to save")?)
     }
@@ -779,26 +768,6 @@ impl Hosting for crate::remote::Online {
 
     fn dropped(&mut self, lines: &mut Vec<String>) -> Result<bool, String> {
         crate::remote::Online::dropped(self, lines)
-    }
-
-    /// The seat's first legal answer (*provisional*: the plain player's, `crate::connect::plain`;
-    /// the engine's default needs the whole state, which a seat has not).
-    // stub: MCL-STUB-21 (a plain cut's level-up dialogs)
-    fn default_answer(&mut self, player: PlayerId) -> Result<bool, String> {
-        let first = self.seat(player).and_then(|seat| {
-            let legal = seat.legal.as_ref()?;
-            legal
-                .iter()
-                .find(|c| matches!(c, GameCommand::Answer { .. }))
-                .cloned()
-        });
-        let Some(answer) = first else {
-            return Ok(false);
-        };
-        match self.play(player, answer)? {
-            Some(code) => Err(format!("the default answer rejected: {code:?}")),
-            None => Ok(true),
-        }
     }
 
     /// A server's game is saved by the server (ADR-0018 point 12): Save over the wire is T8's.
@@ -1723,11 +1692,6 @@ where
         let open = self.hot.fights_on(self.player);
         let began = self.hot.began(self.player).filter(|_| open)?;
         Some((began, self.hot.unseen(self.player)))
-    }
-
-    fn answer_default(&mut self) -> Result<bool, String> {
-        let player = self.hot.held_over(self.player).unwrap_or(self.player);
-        self.hot.default_answer(player)
     }
 
     // Its owner's open decision alone: a level with no offer or one, which the engine takes at
@@ -4039,6 +4003,14 @@ pub(crate) mod tests {
         );
     }
 
+    /// The viewer's level-ups open answered as its player answers them, each its second offer.
+    pub(super) fn leveled(viewed: &mut dyn window::Session, now: u64) {
+        while let Some(Decision::LevelUp { .. }) = viewed.decision() {
+            let offer = h3_protocol::wire::game::SkillOffer::Second;
+            assert_eq!(viewed.answer(now, Answer::LevelUp { offer }), Ok(None));
+        }
+    }
+
     #[test]
     fn a_server_s_view_fights_its_battle_against_monsters_over_the_wire() {
         // E24 M8 T6a (design-m8 §8.35): Red's timed view (a minute's turn, read first at the
@@ -4046,9 +4018,8 @@ pub(crate) mod tests {
         // opened from the seat's frames, its targets asked without waiting, the Peasants' turns
         // the server's, fought to its end through the view's session. The turn's timer runs on
         // through it (the server's, SRV-Q31): the 40 s to the return at 50 s are not given back,
-        // the battle's time told at the return. The level-up it opened is the seat's decision
-        // (answered by default where no box asks it); End Turn waits for Blue. The seat's record
-        // is the server's.
+        // the battle's time told at the return. The level-up it opened is the seat's decision,
+        // the player's to answer; End Turn waits for Blue. The seat's record is the server's.
         use crate::hot_seat::tests::hero;
         use crate::remote::tests::{rules as host_rules, uploaded_pair};
         use crate::window::Session as _;
@@ -4081,10 +4052,7 @@ pub(crate) mod tests {
         // The level-up holds the game: the turn's timer stopped with 11 s left.
         assert_eq!(viewed.turn_left(55_000), Some(11_000));
         assert!(matches!(viewed.decision(), Some(Decision::LevelUp { .. })));
-        let mut lines = Vec::new();
-        window::close_levels(&mut viewed, 50_000, &mut lines).unwrap();
-        assert_eq!(viewed.decision(), None);
-        assert!(!lines.is_empty());
+        leveled(&mut viewed, 50_000);
         assert_eq!(viewed.end_turn(51_000).unwrap(), Ended::Waits);
         let mut lines = Vec::new();
         crate::connect::checked(&mut online, &mut lines).unwrap();
@@ -4556,11 +4524,9 @@ pub(crate) mod tests {
             told: 0,
             humans: Vec::new(),
         };
-        // A server's: the wire names no map kind; no Save, no default answer without one open;
-        // its first turn the game's first day.
+        // A server's: the wire names no map kind; no Save; its first turn the game's first day.
         assert!(viewed.sod() && viewed.first_day());
         assert!(viewed.save(0).is_err());
-        assert_eq!(viewed.answer_default(), Ok(false));
         assert!(viewed.tick(0).unwrap());
         // The reach and the hall's offer asked without waiting, given once their answers came.
         assert_eq!(viewed.moves(hero).unwrap(), None);
@@ -6860,76 +6826,6 @@ pub(crate) mod tests {
         // Red's turn goes on: End Turn passes it to Blue.
         assert_eq!((view.hot.held(), view.hot.turn()), (None, Some(red)));
         assert_eq!(view.end_turn(6_000).unwrap(), Ended::Left);
-        // With no box of the view to ask it (a battle no find tells), the engine's default
-        // answers it through Blue's seat, a line each (`close_levels`, MCL-STUB-21).
-        let mut hot = HotSeat::start(&game, &rules).unwrap();
-        let mut kept = Kept::default();
-        let mut view = viewed(&mut hot, (&game, &rules), red, None, &mut kept);
-        assert_eq!(view.walk(2_000, ours, vec![east]).unwrap(), None);
-        let mut seat = view.shown_battle(3_000).unwrap();
-        let serve = |s: &mut GameSeat| {
-            view.serve(s).unwrap();
-            Vec::new()
-        };
-        fight(&mut seat, serve, strike);
-        assert!(view.returned(4_000).unwrap());
-        let mut lines = Vec::new();
-        window::close_levels(&mut view, 4_000, &mut lines).unwrap();
-        assert_eq!((view.hot.held(), view.held_level()), (None, None));
-        assert!(!lines.is_empty());
-        assert!(
-            lines.iter().all(|l| l
-                == "4000 ms: colour 1's level-up after a battle no find tells: the engine's \
-                    default answer given (no box of the view asks it)"),
-            "{lines:?}"
-        );
-        assert_eq!(accepted(&view, red), reds);
-    }
-
-    #[test]
-    fn the_viewer_s_level_up_after_a_battle_no_find_tells_is_answered_by_default() {
-        // E24 M5 T8 (F6, F5's leftover): Red's twenty Archangels beat a thousand Peasants and the
-        // hero levels up. Where no find tells the battle (a plain cut: another player's garrison),
-        // the view lays out no level box: its return answers each level with the engine's
-        // default, a line in play's report each, and Red's walks and End Turn are taken again.
-        // Nothing is answered while no level-up is open.
-        use crate::hot_seat::tests::{fight, hero, strike};
-        use crate::window::Session as _;
-        let rules = h3_battle_client::maps::rules().unwrap();
-        let file = MapFile::with("level-view", &peasants("[[13, 20]]", 1_000), &[PEASANTS]);
-        let game = begin(&file.0, Some(&[0]), (4, hot_seat::UNLIMITED), &rules).unwrap();
-        let mut hot = HotSeat::start(&game, &rules).unwrap();
-        let red = PlayerId::new(0);
-        let (ours, at) = hero(&hot, red);
-        let mut kept = Kept::default();
-        let mut view = viewed(&mut hot, (&game, &rules), red, None, &mut kept);
-        let mut lines = Vec::new();
-        window::close_levels(&mut view, 500, &mut lines).unwrap();
-        assert!(lines.is_empty());
-        let north = WirePos { y: at.y - 1, ..at };
-        assert_eq!(view.walk(1_000, ours, vec![north]).unwrap(), None);
-        let mut seat = view.shown_battle(2_000).unwrap();
-        let serve = |s: &mut GameSeat| {
-            let refused = view.serve(s).unwrap();
-            assert!(refused.is_empty(), "{refused:?}");
-            Vec::new()
-        };
-        fight(&mut seat, serve, strike);
-        assert!(view.returned(3_000).unwrap());
-        assert!(matches!(view.decision(), Some(Decision::LevelUp { .. })));
-        let Ended::Refused(_) = view.end_turn(3_500).unwrap() else {
-            panic!("End Turn with a level-up open");
-        };
-        window::close_levels(&mut view, 4_000, &mut lines).unwrap();
-        assert_eq!(view.decision(), None);
-        assert!(!lines.is_empty());
-        assert!(
-            lines.iter().all(|l| l
-                == "4000 ms: the viewer's level-up after a battle no find tells: the engine's \
-                    default answer given (no box of the view asks it)"),
-            "{lines:?}"
-        );
-        assert_eq!(view.end_turn(5_000).unwrap(), Ended::Again);
     }
 
     /// The committed towns map (`fixtures/maps/e09-towns-36.h3m`): Red's main Castle generates its

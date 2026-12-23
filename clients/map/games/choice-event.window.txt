@@ -1,0 +1,62 @@
+# E24 M7's review, item 3 (design-m7 §7.106; the user, 2026-12-23: a player's choice is always his):
+# what a battle's rest gives with no room for it, in play, on `choice-event.toml`'s map: write it
+# with `h3-map-view situation map/games/choice-event.toml --out <m>.h3m`, gzip it (`gzip -c`), then
+# `h3play.py run clients/map/games/choice-event.window.txt --map <m>.gz --humans 0`. Red's hero
+# steps up onto the event: its guards fight at once, Auto Combat, the result's OK; the level-up, its
+# second offer by the key 2, Enter; then the army dialog with the event's six Unicorns, which the
+# player swaps with his eight Archers (slot 2) before its OK. Then east, the Box: its question, its
+# guards' battle, the Gold Dragon's box, its army dialog: the Dragon swapped with the five
+# Halberdiers (slot 1). End Turn is taken. Points at scale 1: the dialog at (125, 102), the group's slot i at (246 +
+# 62 i, 260), the hero's at (246 + 62 i, 356), the OK (556, 431).
+
+wait 3
+shot start
+key Up
+await 179 578 fff7de 60
+click 179 578
+await 582 542 e7cb6b 120
+wait 1
+click 582 542
+wait 3
+shot level
+key 2
+wait 1
+key Return
+wait 1.5
+shot army
+click 246 260
+wait 1
+click 370 356
+wait 1
+shot army-swapped
+click 556 431
+wait 2
+shot map
+key Right
+wait 1.5
+shot box
+key Return
+await 179 578 fff7de 60
+click 179 578
+await 582 542 e7cb6b 120
+wait 1
+click 582 542
+wait 3
+shot box-joins
+key Return
+wait 1.5
+shot box-army
+click 246 260
+wait 1
+click 308 356
+wait 1
+shot box-swapped
+click 556 431
+wait 2
+shot map-later
+key e
+wait 1.5
+key Return
+wait 4
+shot day2
+quit

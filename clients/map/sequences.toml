@@ -2807,6 +2807,51 @@ inputs = [
 ]
 script = ["0 move 0 5,4,0", "0 battle retreat"]
 
+# Another player's garrison won, its winner a level up (E24 M7's review, item 3; design-m7 §7.106):
+# drawn to the level-up's OK pressed; the second to the end, whose exchange play hosts
+# (`map/games/choice-garrison.window.txt` against it, `h3play.py against`). The engine's seed draws
+# the original's two offers.
+
+[[sequence]]
+id = "battle-garrison"
+situation = "seq-battle-garrison"
+ms = 1650
+hero_speed = 4
+seed = 7
+battle = "auto"
+why = "another player's garrison fought at once from its entrance and beaten: the result's Enter, the winner's level-up over the map at the return (the right offer by its key 2), its OK pressed"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 500, keydown = "Return" }, { at = 560, keyup = "Return" },
+    { at = 1300, keydown = "2" }, { at = 1360, keyup = "2" },
+    { at = 1600, keydown = "Return" },
+]
+engine_seed = 136
+script = [
+    "0 move 0 5,4,0",
+    "0 battle shoot 1 100",
+    "1 battle defend",
+    "0 battle shoot 1 100",
+    "0 answer level-up second",
+]
+
+[[sequence]]
+id = "battle-garrison-exchange"
+situation = "seq-battle-garrison"
+ms = 3600
+hero_speed = 4
+seed = 7
+battle = "auto"
+drawn = false
+why = "`battle-garrison` on: the level-up's OK released, the garrison's exchange in that millisecond (its flag not drawn yet), its OK by Enter, the garrison Red's on the map and the minimap"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 500, keydown = "Return" }, { at = 560, keyup = "Return" },
+    { at = 1300, keydown = "2" }, { at = 1360, keyup = "2" },
+    { at = 1600, keydown = "Return" }, { at = 1660, keyup = "Return" },
+    { at = 2600, keydown = "Return" }, { at = 2660, keyup = "Return" },
+]
+
 # A mine's guards' battle not won (E24 M5 T1b, MCL-Q51 (b), design §5.23): `battle-mine`'s
 # situation, the hero retreating at its first turn. `visit_mine` 0x4A39A0 then shows nothing more:
 # `monster_battle` gives back a winner that is not the hero (1, or -1 a draw), its count left

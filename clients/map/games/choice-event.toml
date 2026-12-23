@@ -1,0 +1,25 @@
+# E24 M7's review, item 3 (design-m7 §7.106; `choice-event.window.txt`'s map): Red's hero, its seven
+# slots full and 10 points short of level 2, below an event guarded by 15 Peasants that gives six
+# Unicorns, beside a Pandora's Box guarded the same that gives a Gold Dragon: after each battle the
+# creatures have no room, so the army dialog asks what to keep.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [5, 5], class = 2, experience = 990, map_army = [[13, 5], [1, 5], [2, 8], [3, 4], [4, 6], [5, 2], [6, 9]] },
+    { at = [32, 32], owner = 1, class = 1 },
+]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+bonus = "gold"
+view = [0, 0, 0]
+
+[[objects]]
+def = "AVZevnt0.def"
+at = [5, 4]
+guards = { army = [[139, 15]] }
+rewards = { creatures = [[24, 6]] }
+
+[[objects]]
+def = "AVA0128.def"
+at = [6, 4]
+guards = { army = [[139, 15]] }
+rewards = { creatures = [[27, 1]] }

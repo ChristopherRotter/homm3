@@ -967,7 +967,8 @@ fn asked_on(
     });
     let ask = engine::visits::opened(decision, class, word, "")?;
     let ask = engine::visits::owned(ask, owner_of(o));
-    (o != engine::visits::NO_OBJECT || matches!(ask, Ask::Notice(_))).then_some((o, ask))
+    let nowhere = matches!(ask, Ask::Notice(_) | Ask::Chest { .. });
+    (o != engine::visits::NO_OBJECT || nowhere).then_some((o, ask))
 }
 
 /// Whether play hosts `ask`'s window in place of its notice (`Question::window`; `MCL-STUB-7`
@@ -1198,14 +1199,15 @@ fn placed(
     // its object the decision's; a level-up's on none.
     let came_back = visit.walk == engine::OPENED;
     let asked = open.and_then(|open| open.iter().find(|(w, _)| *w == visit.walk));
+    let nowhere = engine::visits::Placed {
+        at: visit.at,
+        object: engine::visits::NO_OBJECT,
+        class: [0, 0],
+        word: None,
+        beside: false,
+    };
     if came_back && asked.is_none_or(|(_, d)| matches!(d, Decision::LevelUp { .. })) {
-        return Some(engine::visits::Placed {
-            at: visit.at,
-            object: engine::visits::NO_OBJECT,
-            class: [0, 0],
-            word: None,
-            beside: false,
-        });
+        return Some(nowhere);
     }
     let walk = moves.get(visit.walk);
     let beside = walk.is_some_and(|m| m.stops.is_some_and(|n| n + 1 == m.tiles.len()));
@@ -1263,10 +1265,13 @@ fn placed(
     // entered) on the fought object, as play's.
     let fought = visit.battle.as_ref().and_then(|b| b.tile);
     let tile = match decided {
-        Some((_, decision)) => tile_of(anchor_of(decision)?)?,
-        None => tile_of(fought?)?,
+        Some((_, decision)) => anchor_of(decision).and_then(tile_of),
+        None => fought.and_then(tile_of),
     };
-    Some(on(*end()?, tile.object?, tile, false))
+    let placed = tile.and_then(|tile| Some(on(*end()?, tile.object?, tile, false)));
+    // Open as the view opened, its object gone or none (a chest taken before its choice, an army
+    // dialog's; E24 M7's review, item 3): on its hero's tile alone.
+    placed.or(came_back.then_some(nowhere))
 }
 
 /// The anchor of the object `decision` asks about (E24 M5 T4c): an offer's or a choice's; none
@@ -3921,18 +3926,25 @@ impl<'a> Painter<'a> {
                     // E24 M5 T8, F5, R5-1) or town (E24 M5 T6c, design §5.34): nothing drawn
                     // attacking; won, the hero beaten leaves, the town is the viewer's (its
                     // beaten visitor gone first).
-                    let defender = Defender::of(
-                        class == h3_map_view::live::TOWN_CLASS,
-                        o == engine::visits::NO_OBJECT,
-                        captured,
-                        self.live.viewer,
-                    );
+                    // A map garrison, a neutral one's too (E24 M7's review, item 3, design-m7
+                    // §7.106): the viewer's once won.
+                    let viewer = self.live.viewer;
+                    let defender = if engine::visits::GARRISONS.contains(&class) {
+                        Some(Defender::Garrison(o, viewer))
+                    } else {
+                        Defender::of(
+                            class == h3_map_view::live::TOWN_CLASS,
+                            o == engine::visits::NO_OBJECT,
+                            captured,
+                            viewer,
+                        )
+                    };
                     // An event's guards (E24 M5 T6e2, design §5.37, live: `MCL-STUB-9` lifted):
                     // nothing drawn attacking, nothing taken off (an event shows none).
                     let event = class == EVENT_CLASS;
                     let after = defender
                         .map_or(AfterBattle::of_fight(taken && !event, lost), |d| {
-                            d.after(beaten, lost)
+                            d.after(winner == 0, beaten, lost)
                         });
                     // Live (E24 M5 T6a, design §5.33; a record's since E24 M5 T6e3, design
                     // §5.37): the monster the fight's own, and told where the walk stopped (its
@@ -6000,6 +6012,28 @@ mod tests {
                 },
             );
             assert_eq!(asked_on(&nowhere, pos(1), &tile_of, &|_| None), None);
+            // A chest's choice on none too: the engine takes the chest off first (E24 M7's review,
+            // item 3).
+            let mut chest = war.clone();
+            if let Decision::Choice { choice } = &mut chest {
+                choice.kind = ChoiceKind::Chest {
+                    gold: h3_protocol::wire::game::Amount {
+                        resource: 6,
+                        amount: 1_000,
+                    },
+                    experience: 500,
+                };
+            }
+            assert_eq!(
+                asked_on(&chest, pos(1), &tile_of, &|_| None),
+                Some((
+                    NO_OBJECT,
+                    Ask::Chest {
+                        gold: 1_000,
+                        experience: 500
+                    }
+                ))
+            );
         }
 
         #[test]
