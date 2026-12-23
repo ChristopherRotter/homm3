@@ -337,7 +337,7 @@ fn the_fair_preset_tries_more_on_the_same_layouts() {
         MapSize::Large,
         MapSize::ExtraLarge,
     ];
-    let rules = ["base:faithful", "base:strict-fixed"].map(|p| original(p).0.quirks().clone());
+    let rules = ["base:faithful", "base:strict-fixed"].map(|p| original(p).0.quirks());
     for (size, two_levels) in sizes.into_iter().flat_map(|s| [(s, false), (s, true)]) {
         for (players, computers) in (1..=8).flat_map(|p| (0..=8 - p).map(move |c| (p, c))) {
             if players + computers < 2 {
@@ -348,7 +348,7 @@ fn the_fair_preset_tries_more_on_the_same_layouts() {
                 ..choices(size, players, computers)
             };
             for (preset, quirks) in known.iter().flat_map(|p| rules.iter().map(move |q| (p, q))) {
-                let objectives = preset.objectives(quirks.clone(), size, two_levels);
+                let objectives = preset.objectives(*quirks, size, two_levels);
                 assert_eq!(
                     with(objectives, settings(&choices)).check(),
                     Ok(()),
