@@ -4,16 +4,18 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 
 ## Current state
 
-- **E30** (the custom map generator; `docs/epics/E30-custom-map-generator.md`, decisions 1 to 25, ADR-0032):
+- **E30** (the custom map generator; `docs/epics/E30-custom-map-generator.md`, decisions 1 to 27, ADR-0032):
   phase 1 the layout (increments 1 to 3) is **closed** (2026-12-22, decision 17's thresholds): `h3 rmg generate --preset
   sod:default` makes maps at a layout cost of 3.3 % for the original's 14 to 16 %. Phase 2 obstacles and objects (4 to 6) is
-  under way, then the verdict by simulated games (7, after E31).
+  under way, then the verdict by simulated games (7; E31 is done).
 - **Increment 4** (the balance and the look judge every finished custom map, a failed one is made again; seas by the map's
   size and the ruleset; decisions 18, 19, 22, 23, 25) is closed. The custom maps are as fair as the original's, not
   fairer: that is increments 6 and 5.
-- **Next,** each merged onto `e30/inc4` and brought out as a pull request of its own: **increment 6** (the fairest of several
-  maps of one layout, decision 21) on `e30/fairest`, then **increment 5** (the obstacles, decision 24) on `e30/thicket`; its
-  review's findings are being mended.
+- **Increment 6** (the fairest of several finished maps, `sod:fair`; the islands' seas; decisions 21 and 26) is closed: custom
+  maps are fairer than the original's (two players 13 for 23, 0 is fair; `sod:fair` 6).
+- **Next:** **increment 5** (the obstacles, decision 24) on `e30/thicket`: its review's findings are mended but for one way round a guard
+  (2 of 619 maps), its presets by map size are proposed; then **increment 7**, whose prerequisites are there, refined with
+  the user.
 - **The E30 branches on GitHub** (backups without pull requests; the user allowed all of `e30/*`, 2026-12-22), each with its
   record `docs/epics/E30-log-<name>.md`: `borders`, `optimisers`, `look`, `balance`, `research` (increments 3 and 4's
   research), `obstacles`, `objects`, `joined`, `joined-fill`, `joined-flood` (the prototypes of increments 5 and 6, one lab in
@@ -21,25 +23,23 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   and ruleset), `close3` (T3d). A branch without new commits of its own is not pushed.
 - **E14** (the original's generator, the same map per seed): **done** (2026-12-03, decision 39;
   `docs/epics/E14-original-map-generator.md`, its archive and log; ADR-0029).
-- **Open pull requests:** increment 4's, from `claude/funny-mayer-ky65j0` (check its CI and mergeability first; when it is merged, restart the branch from `master`).
+- **Open pull requests:** increment 6's, from `claude/funny-mayer-ky65j0` (check its CI and mergeability first; when it is merged, restart the branch from `master`).
 - **Owns** (`lanes.toml`): `crates/h3-rmg/`, `crates/h3-pack-rmg/`, `h3-map`'s `src/generated*`, `h3-cli`'s `src/rmg/`, `benches/rmg/`, the packs' `rmg.toml`, `rmg-presets.toml` and `rmg-look.toml`, the RMG rules and quirks, E14's and E30's epics, surveys and experiments, this folder.
-- **Versions:** `RMG_RULESET_HASH_VERSION` 8, `RMG_GENERATOR_VERSION` 2 (T7e: `strict-fixed`'s maps moved); the core's `RULESET_HASH_VERSION` 56 (shared). `CrtRand` has none. `RMG_OBJECTIVE_VERSION` 3 (ADR-0032 point 8: raised once in a pull request that gives another objective map for the same inputs).
-- **Ids:** questions `RMG-Q<n>` (next 8; none open), quirks `RMG-QUIRK-<n>` (next 35; **none open**), stubs `RMG-STUB-<n>` (next 6; none open), E14's decisions closed at 39, E30's at 25; objectives `RMG-AIM-<nnn>` (next 014; 020 to 029 the balance's and the attempts', 040 to 049 the look's; 030, 031 taken on `e30/fairest`, 060, 061 on `e30/thicket`). Registry: 80 of 128 positions taken (52, 53, 56 to 72, 74 to 79 the rmg lane's flags, 73 the town lane's); `faithful`'s core hash `0x6b2b44bcc8ee8b09` (E14 T7e), `strict-fixed`'s `0x0bd901a144728cc7`.
+- **Versions:** `RMG_RULESET_HASH_VERSION` 8, `RMG_GENERATOR_VERSION` 2 (T7e: `strict-fixed`'s maps moved); the core's `RULESET_HASH_VERSION` 56 (shared). `CrtRand` has none. `RMG_OBJECTIVE_VERSION` 4 (ADR-0032 point 8: raised once in a pull request that gives another objective map for the same inputs).
+- **Ids:** questions `RMG-Q<n>` (next 8; none open), quirks `RMG-QUIRK-<n>` (next 35; **none open**), stubs `RMG-STUB-<n>` (next 6; none open), E14's decisions closed at 39, E30's at 27; objectives `RMG-AIM-<nnn>` (next 014; 020 to 029 the balance's and the attempts', 040 to 049 the look's; 030, 031 the redraws and recounts; 060, 061 taken on `e30/thicket`). Registry: 80 of 128 positions taken (52, 53, 56 to 72, 74 to 79 the rmg lane's flags, 73 the town lane's); `faithful`'s core hash `0x6b2b44bcc8ee8b09` (E14 T7e), `strict-fixed`'s `0x0bd901a144728cc7`.
 - **Waiting on other lanes:** the ai lane's slow `original_data` example (its inbox, 2026-12-01); the town lane's review of the RoE Conflux import (its inbox, T7e).
 - **Working agreement:** a checkpoint with the user per increment (E30 decision 8); tokens first; a big task cut at a seam with the user, worker sub-agents allowed for its parts (2026-11-23); a couple of small tasks or one bigger per session (2026-11-24); quirk candidates asked one by one with their context and consequences (the user, 2026-11-30).
-
-- **For the user, with increment 4:** the islands' sea by the map's size and rules (decision 13 says 50 % everywhere, the original has 35 % on S to 58 % on XL by `faithful`); measured on `e30/seas`.
+- **Owed to `shared/`** (needs the user's word for the branch): E30's row in the README and the global HANDOFF (increments 4 and 6 closed), ADR-0032's sentences on decision 20 and on phase 2.
 
 ## Recent sessions
 
-### 2026-12-22 to 23 — E30 increments 2 to 4, 5 and 6 begun (`claude/funny-mayer-ky65j0`)
+### 2026-12-22 to 23 — E30 increments 2 to 4 and 6, 5 begun (`claude/funny-mayer-ky65j0`)
 
-A coordinator with parallel workers, as the user asked; #1761, #1773, #1774, #1803 and #1806 merged; nothing staged. Increment 2: the
+A coordinator with parallel workers, as the user asked; #1761, #1773, #1774, #1803, #1806 and #1813 merged; nothing staged. Increment 2: the
 settings with presets and tries, the integer model, the search, the census. Increment 3: the borders' repair, the
 better search, a sea or none, step 13 at a fourteenth of its instructions with the same maps. Increment 4: the
-balance and the look in the generator, the attempts, the seas. An independent review each (five, seven and five
-findings, all mended: a hang, a zone in pieces, a player without a town). Beside it, on the branches above: the tries and
-the obstacles' search. Records: `docs/epics/E30-log.md` and `E30-log-*.md`.
+balance and the look in the generator, the attempts, the seas. Increment 6: redraws and recounts, `sod:fair`. An independent review each (five, seven, five and four
+findings, all mended: a hang, a zone in pieces, a player without a town). Beside it, on `e30/thicket`: the obstacles' search. Records: `docs/epics/E30-log.md` and `E30-log-*.md`.
 
 ### 2026-12-21 (2) — E30 T1c and T1d (`claude/zealous-cannon-c9ecvw`)
 

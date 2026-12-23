@@ -92,3 +92,18 @@ Scope: a finished custom map is judged, by its balance and its look, and made ag
 - **T3c, second part — The seas: done** (`E30-log-kinds.md`): chance and size by the map's size and by `partition_units`.
 - **T4e — Review, price: done** (2026-12-23). An independent review found two serious faults (the look under
   `strict-fixed`, a player with neutral towns only) and three small ones, all mended with tests.
+
+## Increment 6 — closed 2026-12-23 (its review's four findings done)
+
+### Increment 6 — objects (decisions 21 and 26; `e30/fairest`, `e30/seas`)
+
+Scope: several finished maps of one layout, the fairest kept.
+
+- **T6a, T6d — Redraws: done** (`E30-log-fairest.md`): steps 4 to 15 made again on the same layout, two more while all are
+  refused, before a new attempt.
+- **T6b — Recounts: done:** the kept map's guards counted again, one in six at a time, kept where fairer.
+- **T6c — Cheaper recounts: tried and left out,** dearer on most sizes.
+- **The numbers in the presets** by size, levels and `partition_units`; `sod:fair`; one cap on a run's work holds them too.
+- **Step 6's seal** goes over what was painted since its last pass alone: the same maps, islands 10 to 20 % cheaper.
+- **The islands' seas** by the original's range (decision 26) and land kept for the starts (`E30-log-kinds.md`).
+- **Review: done** (2026-12-23): two medium and two small findings, two mended, two written into the rules.
