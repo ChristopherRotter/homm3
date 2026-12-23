@@ -912,20 +912,13 @@ impl<'a> Screen<'a> {
         Some([piece.x, piece.y, piece.x + w, piece.y + h])
     }
 
-    /// The millisecond the show under way ends, its sample's end waited for (as heard so far:
-    /// [`Self::focus`] may bring it forward); none without one.
+    /// The millisecond the show under way ends, its sample's end waited for as it is heard so far
+    /// ([`Self::focus`] may bring it forward; without its length none is heard); none without one.
     pub(super) fn show_end(&self) -> Option<u32> {
         let show = self.show.as_ref()?;
         let over = show.at + show.steps();
-        let waits = || {
-            let sound = (show.at, show.at + self.build_length?);
-            let end = waits::end(&self.focus, Some(sound), over, WAIT_MS);
-            Some(end.max(over))
-        };
-        Some(match show.waits {
-            Some((_, end)) => end,
-            None => waits().unwrap_or(over),
-        })
+        let sound = (show.at, show.at + self.build_length.unwrap_or(0));
+        Some(waits::end(&self.focus, Some(sound), over, WAIT_MS))
     }
 
     /// The first millisecond from `next` on at which the build's show changes what shows (E24 M7
@@ -939,14 +932,14 @@ impl<'a> Screen<'a> {
         }
         let dissolve = DISSOLVE_STEPS * show.step;
         let since = next.saturating_sub(show.at).max(1);
+        // Past the last step only where a play came late: due at once.
+        let last = show.steps().max(since);
         Some(
             show.at
                 + if since <= dissolve {
                     since.div_ceil(show.step) * show.step
                 } else {
-                    // Past the last step only where a play came late: due at once.
-                    let flash = (since - dissolve).div_ceil(FLASH_MS) * FLASH_MS;
-                    (dissolve + flash).min(show.steps().max(since))
+                    (dissolve + (since - dissolve).div_ceil(FLASH_MS) * FLASH_MS).min(last)
                 },
         )
     }
