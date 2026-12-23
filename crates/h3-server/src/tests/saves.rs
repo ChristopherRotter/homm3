@@ -93,7 +93,7 @@ pub(super) fn files(config: &Config, dir: &str) -> Vec<String> {
 }
 
 /// The save `id`'s file.
-fn mark(config: &Config, id: &str) -> PathBuf {
+pub(super) fn mark(config: &Config, id: &str) -> PathBuf {
     saves::dir(&config.server.data).join(format!("{id}.toml"))
 }
 
