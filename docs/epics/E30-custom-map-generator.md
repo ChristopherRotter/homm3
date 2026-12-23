@@ -164,7 +164,9 @@ T4a to T4e; its scope in `E30-archive.md`, its records `E30-log-{look,balance,gu
 finished custom map is judged, by its starts, its balance (RMG-AIM-020 to -028) and its look (RMG-AIM-040 to -049), and
 made again up to four times when it fails; borders and coasts as rough as the original's, seas by the map's size and
 the ruleset's flag. The custom maps are **as fair as the original's, not fairer** (both 22.5 % unfair with two players, 0 is fair):
-the rest is the objects' and the obstacles', increments 6 and 5.
+the rest is the objects' and the obstacles', increments 6 and 5. The price, all attempts counted, by `faithful` in
+times the original's old instructions: S 1.47 and 1.48 (one and two levels), M 1.10 and 1.14, L 1.24 and 2.03, XL 1.81 and
+1.83; L with two levels, a hair over decision 20's two, gets its work anew with increment 6.
 
 ### Increments 6 and 5 (being built)
 
