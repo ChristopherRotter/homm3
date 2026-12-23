@@ -936,8 +936,7 @@ pub fn quick(
     let listed = kingdom(view).into_iter().find(|(h, _)| h.id == hero);
     let listed = listed.or_else(|| garrisoned.as_ref().map(|(h, info)| (h, *info)));
     let (map_hero, info) = listed.or_else(|| allied(view, hero))?;
-    let quick = quick_of(sources, view, (map_hero, info), large)?;
-    Some(match &info.quick {
+    quick_of(sources, view, (map_hero, info), large).map(|quick| match &info.quick {
         Some(told) => told_quick(sources, quick, told),
         None => quick,
     })
