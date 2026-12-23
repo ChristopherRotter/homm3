@@ -1,9 +1,9 @@
 # E13 — Adventure AI (hierarchical)
 
 Status: **refined in shape, not started** (the user, 2026-11-21, AI-Q21) · Lane: **ai** (moved
-from the adventure lane by AI-Q21) · Starts when **E10 is done whole** and **E31** (the
-original's computer player) is done; its increments are cut at its start, with the measurements
-of that time.
+from the adventure lane by AI-Q21) · It waited for **E10 whole** (done 2026-12-05) and **E31** (the
+original's computer player, done 2026-12-23), so it can start when the user names it; its increments
+are cut at its start, with the measurements of that time.
 
 ## Goal
 
@@ -60,15 +60,21 @@ its player's projection (`docs/06-security.md`, "Information hiding"), as the ba
 
 ## Prerequisites (each another epic's or lane's)
 
-- **E10** whole (the adventure lane): the game's end, the teams, the setup's choices.
-- **E31** (this lane): the faithful computer player, then the fair one.
-- **E09** (the town lane): the towns' economy far enough that a game is the original's
-  (construction, growth, recruitment, the Tavern and the mage guild exist; travel and the Grail
-  are increment 7).
+- **E10** whole (the adventure lane): the game's end, the teams, the setup's choices. *Done
+  2026-12-05.*
+- **E31** (this lane): the faithful computer player, then the fair one. *Done 2026-12-23.* What it
+  leaves here: `h3_game::computer` (`Variant`, the fair one the default) under ADR-0030, its turn's
+  budget in point 13; the env's computer seats (`AdventureEnv::with_computers`) and a host with a
+  variant a seat (`h3_sim::computer::Host::seated`); `h3 ai duel`, swapped pairs on generated and shipped
+  1v1 S maps with their score's interval; the baseline between the two variants (`E31-log.md` T7c8);
+  a game as its player knows it (`GameState::world`); and the eight stubs of `docs/stubs.toml` with this
+  epic, where that player still differs from the original.
+- **E09** (the town lane): the towns' economy far enough that a game is the original's. *Done
+  2026-12-15.*
 - **The adventure observation encoding** (none exists, `docs/08-work-process.md`, "Versions"):
-  E13's first increment, unless E31's fair variant needs it first.
-- The AI queue's inbox note for E13 (the env's ABI: both mask heads read in one step; the current
-  state's queries in the env).
+  E13's first increment (E31's fair variant did without one: it plays on a world, not on an encoding).
+- The AI queue's inbox notes for E13 ("For E13": the env's ABI, both mask heads read in one step, the
+  current state's queries in the env; what the observation should show).
 
 ## Increments (sketch; cut at E13's start)
 
@@ -94,8 +100,6 @@ The original's computer player itself (E31). The game's end and setup (E10). The
 
 ## Risks
 
-- **Waiting long.** E13 waits on E10 and E31, both large; E31's code reading of the adventure AI
-  is likely bigger than E23's.
 - **Horizon and cost.** A small map's game runs for weeks of game days, with hundreds of steps on
   the random agent (463 a game on `e08-trades-36` over 28 days, E08 T135b1). The executor and the
   in-engine system actor keep the policy's decisions few. Sample throughput on the user's CPU and
