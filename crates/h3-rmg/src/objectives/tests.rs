@@ -383,5 +383,5 @@ fn a_preset_is_resolved_for_the_maps_size() {
         ..plain()
     };
     assert_eq!(preset.objectives(MapSize::Medium, true), resolved);
-    assert_eq!(RMG_OBJECTIVE_VERSION, 2);
+    assert_eq!(RMG_OBJECTIVE_VERSION, 3);
 }

@@ -16,7 +16,7 @@ use crate::settings::{MapSize, SettingsError, Water};
 /// The objective generator's version (ADR-0032 point 8): bumped whenever the same rmg part,
 /// profile, settings and seed can give another objective map. An objective map depends on
 /// [`crate::RMG_GENERATOR_VERSION`] too, whose steps make all of it but the layout.
-pub const RMG_OBJECTIVE_VERSION: u32 = 2;
+pub const RMG_OBJECTIVE_VERSION: u32 = 3;
 
 /// The number of objectives.
 pub const AIMS: usize = LayoutObjective::ALL.len();
