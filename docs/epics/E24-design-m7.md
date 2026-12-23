@@ -5034,7 +5034,7 @@ and the inbox's last look at the town's hire.
 - **The exceptions registered** (`docs/08-work-process.md`, "Faithful to the original"): an ally's garrison hero
   managed from its hero screen (MCL-Q330 (a), an exploit, `MCL-QUIRK-200`; `MCL-STUB-221` lifted), a new game's
   start with no hero (MCL-Q334 (a), `MCL-QUIRK-201`) and the Upgrade's price on another's turn (MCL-Q335 (a),
-  `MCL-QUIRK-202`), hidden information both; all three as built. The lane had no ledger: `docs/lanes/map-client/QUIRKS.md`,
+  `MCL-QUIRK-202`), hidden information both; all three as built. The lane had no ledger: `docs/rules/quirks-map-client.md`,
   until `lanes.toml` names `docs/rules/quirks-map-client.md` its own.
 - **An ally's quests** (MCL-Q331 (b)): with the quest log (`MCL-STUB-103`), which no milestone has yet;
   `MCL-STUB-220` stays, the lane's inbox tells the task that builds it.

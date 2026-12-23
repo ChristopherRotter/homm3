@@ -45,6 +45,10 @@ task's scope in full, with its "Sounds:"; the exit after T7):
 
 ## Inbox
 
+- 2026-12-23 (`map-client-sub1`, E24 M6, `map-client/e24-m6-start-question`, `cross-lane`, the user's decision at the
+  hand test; **done, nothing to do**): the entry below is taken back: `h3-client/src/shell.rs`, `network/begin.rs` and its tests
+  are as they were before it (no `asking`, no `Launch::asks`; play called at the fade's black again). The start's
+  combination is asked on the map (MCL-Q265 amended, `MCL-QUIRK-100`; design-m6 §6.70).
 - 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-second`, `cross-lane` with the user's consent of the
   same day, MCL-Q265; **changed in your `h3-client/src/shell.rs`, for your review; done, nothing to do**): a new game's
   artifact bonus that completes a combination asks for its assembly over the loading screen as it stands: the begun game

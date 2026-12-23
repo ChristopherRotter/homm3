@@ -1,0 +1,34 @@
+# E24 M6 (design-m6 §6.70, MCL-Q265, MCL-QUIRK-100): a hot seat's two humans each asked of the
+# combination their own bonus completed, on `start-gain.window.txt`'s map (Blue's hero wears two parts
+# of the Elixir of Life too): `h3play.py run clients/map/games/start-gain-seat.window.txt --map <m>.gz
+# --humans 0,1 --bonus artifact --drawn-cursor`. Red's cover, its OK, the question over the cover:
+# Enter (yes), End Turn; Blue's cover, its OK, his own question: Escape (no); then Blue's day.
+
+wait 3
+# the cover's box ("Red's turn.")
+shot red-cover
+key Return
+wait 6
+shot red-ask
+key Return
+wait 3
+shot red-day
+# End Turn, the move reminder's question
+key e
+wait 1.5
+key Return
+wait 4
+# Blue's cover's box
+shot blue-cover
+key Return
+wait 6
+shot blue-ask
+key Escape
+wait 3
+shot blue-day
+quit
+
+# What play's report says of it (h3play.py's `expect`), in order
+expect the start's combination 131 answered yes
+expect the combination 131 assembled
+expect the start's combination 131 answered no

@@ -1689,7 +1689,7 @@ the ally's hero.
   book in an ally's town (R1), the Transformer at Cancel (R2), and MCL-Q302, Q306, Q309 (b), Q313 (c),
   Q314 (b), Q320 (b), Q321 (a), Q326 (a) (`docs/lanes/map-client/QUESTIONS-ANSWERED.md`); since
   2026-12-23, 17:10: MCL-Q301 (b) (the Mana Vortex's first second, §7.105), Q330 (a), Q334 (a), Q335 (a)
-  (`docs/lanes/map-client/QUIRKS.md`).
+  (`docs/rules/quirks-map-client.md`).
 - **Held by a stub:** `MCL-STUB-212` (a sent hero's old arrows on the map), `-216`, `-219`, `-220`
   (MCL-Q331 (b): an ally's quests, with the quest log). No question of M7's is open.
 - **Built last:** the split dialog's typed digits over the town screen, on no list before (§7.103), a

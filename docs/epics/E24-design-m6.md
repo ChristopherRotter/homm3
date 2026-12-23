@@ -4215,22 +4215,16 @@ its picture, style 2, centred, without the part's description: `h3_map_view::her
   map), the box in the asked player's colours, the default cursor. The **viewing player** alone is asked: a
   single game's human, a hot seat's first (`current_player_first` ran before), a network game's host (its
   machine alone builds the game); another's combination sets its bit unasked.
-  - *Ours* (`crate::start_gain`): the engine tells the bonus's owner its artifact and place (§6.69), and the hero's
-    details as the game began are compared with the same without it (`gained::completed`); the question over the loading screen (`[loading]` of
-    `map/layouts/adventure.toml`), its yes the engine's `Assemble` before the first view is set up, no turn's
-    time running meanwhile; then the bar full, faded out in three steps of 50 ms, the map faded in. The other
-    humans' memories keep theirs. A loaded game asks nothing.
+  - *Ours* since the user's decision of 2026-12-23 (`MCL-QUIRK-100`): asked on the map, first thing in each
+    human's own first turn (§6.70); over the loading screen only in the recordings' comparison (`h3-map-view
+    start`: `[loading]` of `map/layouts/adventure.toml`). The engine tells the bonus's owner its artifact and place (§6.69), and
+    the hero's details as the game began are compared with the same without it (`gained::completed`). A loaded
+    game asks nothing.
   - *Recorded* (`h3map.py start`, `clients/map/start/`: every treasure banned but the Ring of Vitality, Red's
     bonus Artifact), each twice, the whole screen exact: `ask`, `held` (Enter held), `yes` and `no` (what the
     hero wears once the map shows). A hot seat with both humans' bonus so, looked at once: one question, Red's;
     Blue's parts kept, its record's bit set unasked. *Played:* `clients/map/games/start-gain.window.txt`.
-  - *The loading screen stays* (MCL-Q265 (2)): `h3-client`'s shell makes the begun game ready as its load ends and,
-    where `h3_map_client::play::asks_at_start` says play asks, calls play over the screen as it stands, before its own
-    fade; play fades it after the answer. A begin whose first human's bonus is neither Artifact nor Random builds
-    nothing for that. A game play refuses fades to the client's notice as before.
-  - *A network game's host* is asked as well since T9's third pull request (§6.69).
-  - *Left:* a computer's hero the original assembles at once; the engine leaves the parts. Where a computer's colour
-    moves before the first human's, the yes is carried out at the human's first turn, after that computer's.
+  - *Left:* a computer's hero the original assembles at once; the engine leaves the parts.
 - **Not built:** a beaten hero's artifacts (over the battle's screen: `MCL-STUB-125`); an event's reward's box
   (play tells none yet, `MCL-STUB-14`: its question shows alone).
 - **The computer's heroes** build a completed combination at once in the original, at every gift
@@ -5697,26 +5691,47 @@ No state and no hash changed: the golden replays' format lines alone.
   reading of §6.66 holds. A close with no place for what is held was not recorded: the original loses it (read).
 - **Sounds:** none.
 
-## 6.69 A network game's host asked of its start's combination (M6 T9, 2026-12-23)
+## 6.69 A bonus's artifact told to its owner (M6 T9, 2026-12-23)
 
-`MCL-STUB-148` lifted by MCL-Q265 (1), in protocol **v167** (`cross-lane` adventure and server).
+`MCL-STUB-148` lifted by MCL-Q265 (1), in protocol **v167** (`cross-lane` adventure and server). Who is asked, and when,
+changed the same day: §6.70.
 
 - **Told:** `GameObservation::bonus_artifact` (GAM-BON-004, `GameState::bonus_artifact`): the hero, the artifact and
   where the start put it, **to the bonus's owner alone**; every other player is told the kind (`Player::bonus`), as before,
   and a computer's believed world has no more. The state keeps it beside the bonus and does not hash it: the setup and the seed
   draw it, the hero's details hold it and no rule reads it.
-- **Asked:** a server's seat whose machine began the game (the setup's host, or a lobby's creator: `connect::Shown::host`),
-  while the game is in the seat's opening (`Seats::opening`), from its first snapshot (`Seats::first_told`); the shell
-  keeps its loading screen for the question as it does for a game of its own (`Launch::asks`). A guest's combination asks nothing, as
-  the original's, whose host builds the game (0x4C03AC). A seat taken again asks nothing.
-- **Its yes** is the engine's `Assemble` in the seat's own turn: before the view where the turn is its, else as the turn comes
-  (`Session::begun`).
-- *Provisional:* the turn's time waits for the seat's screen, but 15 s at most (`TurnBegun`, MCL-Q168 (b)): a host that
-  thinks longer than that over the question pays for it, where the original's time starts after. What comes over the
-  connection meanwhile is read, so the seat stays alive, and the clock is counted from where it is told.
-- The single game and the hot seat read the same fact now; the start is no longer built twice.
-- **Tested:** through a setup on the loopback server (`remote/tests/setups/link/seat.rs`): both players' bonus the
-  Ring of Vitality, the host asked and the guest not, each told its own hero's alone, the assembly held until the
-  host's turn and played then. *Looked at:* two real windows on `h3-server` (`connect --host`, `--join`, `--bonus
-  artifact`): the question over the loading screen as the single game's, a click on its yes, the Elixir assembled, the turn's
-  whole time left; the guest's window went straight to the map. **Sounds:** none.
+- **Read** from the seat's first snapshot (`Seats::first_told`) while its game is in the seat's opening
+  (`Seats::opening`); a seat taken again asks nothing. The single game and the hot seat read the same fact; the start is
+  no longer built twice.
+- *As first built* the network game's host alone was asked, over its loading screen, as the original's; the turn's
+  time waited 15 s at most for his answer (MCL-Q168 (b)). Both gone with §6.70.
+
+## 6.70 The start's combination asked in the game (M6, the user's decision at the hand test, 2026-12-23)
+
+The user, of the hand kit `m6b`'s part 6: the question over the loading screen "seems to be a bug in the original; the
+question should only appear inside the game, at the start of the player's turn" (MCL-Q265 amended, `MCL-QUIRK-100`).
+
+- **When:** the first of the player's own first turn's boxes, before a timed event's, a town event's and the week's:
+  - a view that begins in that turn (a single game, the first player of a network game): over the map as it opens
+    (`Start::opening`);
+  - a hot seat: after "<name>'s turn" and the wait for its sound (`Cover::events`, `Painter::play_seat`): the game's first player's over
+    his map, a later one's over the map still covered, as the day's other boxes there (recorded: `seat-timed-event`); where
+    the cover is followed by a replay of the others' walks (MCL-Q97 (b)), after it, with the turn's other boxes;
+  - a view that waits for its turn (a network game's later player), or whose game a computer's turn in sight begins: before the
+    turn's start's redraw (`Before::events`), put there as that turn is told (`Painter::start_asked`).
+- **Whom:** every human whose own bonus completed a combination, each of his own; the original asks the machine's own
+  player alone. *Not asked:* a hero that no longer wears every part as the turn comes (another player's turn before it
+  may have taken one: `start_gain::still`).
+- **The answer:** the loop tells it (`Loop::start_answers`, `Replay::start_answers`), the window plays it once: a yes the engine's
+  `Assemble`, at once. What it makes of the hero's status is told back to the loop
+  (`Loop::equipped`: the status window, the hero's choice and the window the start still to come shows), since the
+  Angelic Alliance joins the alignments and so changes a mixed army's morale. The turn's time runs as in any turn; a box closed by
+  its end is a no (the message box's own rule).
+- **Gone:** the shell's play called before its fade (`Launch::asks`, `asks_at_start`), the ask's own window loop, `Session::begun`
+  and `connect::Shown::host`. The server is untouched: its wait for a turn's screen (`TurnBegun`, MCL-Q168) is every turn's.
+- **The comparison** stays (`h3map.py start --drawn`: `h3-map-view start` draws the four recordings' question over the loading
+  screen); nothing of play is kept alive for it.
+- **Tested:** the view's three places (`timeline/tests/turns.rs`), a single game and a hot seat with a combination each
+  (`play/tests/start.rs`), a network game's two players each in his own first turn, the later one's grafted onto his waiting
+  view (`remote/tests/setups/link/seat.rs`). *Played:* `clients/map/games/start-gain.window.txt` and
+  `start-gain-seat.window.txt`. **Sounds:** none.
