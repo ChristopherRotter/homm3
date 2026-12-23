@@ -422,6 +422,25 @@ fn a_walk_of_the_hero_shown_last_goes_on_and_another_s_is_chosen() {
 }
 
 #[test]
+fn the_viewer_s_own_hero_stands_where_its_turn_left_it_as_the_walks_show_again() {
+    // The hero chosen at the view's start walked two tiles in its own turn.
+    let (mut start, actions) = server();
+    // (A record's turns place no hero; the recording's do.)
+    start.turns.iter_mut().for_each(|n| n.heroes.clear());
+    let mut l = to(&start, &actions, 159);
+    let from = start.heroes[0].at;
+    let there = Pos {
+        x: from.x + 2,
+        ..from
+    };
+    l.hero = l.hero.map(|h| Hero { at: there, ..h });
+    assert_eq!(l.heroes[0].at, from);
+    on(&mut l, &actions, 160, 300);
+    assert!(l.drawn().replaying);
+    assert_eq!(l.drawn().heroes[0].at, there);
+}
+
+#[test]
 fn what_the_mouse_and_a_hotkey_hold_is_let_go_as_the_walks_begin() {
     let (whole, actions) = server();
     let mut open = whole.clone();

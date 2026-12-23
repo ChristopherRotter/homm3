@@ -141,6 +141,8 @@ impl Loop {
     /// the map as it stands; `wait` a hot seat's cover's.
     pub(super) fn misses(&mut self, wait: Option<(u32, u32)>) {
         if self.missed.is_none() {
+            // The viewer's own hero where its turn left it, not where it was chosen.
+            self.keep_hero();
             self.missed = Some(Box::new(Missed {
                 from: self.next_turn,
                 before: Arc::new(self.ground()),
