@@ -298,13 +298,6 @@ epic   = "E16"
 # where  = "clients/crates/h3-client/src/network/begin.rs::Launch::pass"
 # reason = "At a network game's start (E24 M8 T7e, design-m8 sections 8.48 and 8.52) the loading screen stands alone: the corner's transfer window (ProgressBar, clip 63, at (622, 403) with GENRLTXT 99 or 100 and the percentage; progress_step 0x5574B0) is not drawn over it, by the user's call of his first hand test; our reading of network_game_send 0x4CAFD0 and network_game_receive 0x4CBD40 has it there. The hand kit m8-net's shots net-17 to net-19 settle it; its drawing was taken out in one commit, which a revert brings back. Besides, a guest's bar stands still until its first view of the game (GameSnapshot) is there: the snapshot comes in one message whose size nothing tells before, where the original's transfer runs with the save's blocks. Needs the server to tell the snapshot's bytes (a field of GameJoined, a protocol version) and h3-battle-client's connection to count the bytes read (net::Connection, beside sent). The host's bar counts the pieces the socket took (Connection::sent), so a small file fills its part at once: a true share needs the server's word on the pieces read, with the same protocol version"
 
-# MCL-STUB-81, a comment for the same reason; its marker `// stub: MCL-STUB-81` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-81"
-# where  = "clients/crates/h3-map-view/src/timeline.rs::Loop::own_sound"
-# reason = "A network game's \"your turn\" window (network_turn_window 0x419C80; E24 M8's second hand test, design-m8 section 8.53): the original restores and raises its window, fades the music, plays SysMsg.wav and shows GENRLTXT 14 with the player's crest for 15 s, then flashes the window, sounds and asks again until the turn's time is out. Built: the sound and the music. The box and the window's coming to the front wait for MCL-Q186."
-# epic   = "E24"
-
 # MCL-STUB-82, a comment for the same reason; its marker `// stub: MCL-STUB-82` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-82"

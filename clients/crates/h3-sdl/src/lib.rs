@@ -850,6 +850,23 @@ impl Window {
         }
     }
 
+    /// The window's button in the task bar flashing until the window has the focus (`on`), or no
+    /// more (E24 M8, MCL-Q186 (b); SDL's `SDL_FlashWindow`: Windows' button, a desktop's mark of a
+    /// window that wants its user). Whether the system took it: never an error where it has no such
+    /// thing (nothing shows then), nor without a display.
+    pub fn flash(&mut self, on: bool) -> bool {
+        if self.headless.is_some() {
+            return false;
+        }
+        let operation = if on {
+            SDL_FLASH_UNTIL_FOCUSED
+        } else {
+            SDL_FLASH_CANCEL
+        };
+        // SAFETY: a plain SDL call on the window.
+        unsafe { SDL_FlashWindow(self.window, operation) }
+    }
+
     /// The focus's changes during the last [`Window::wait`], in order (`false` lost, `true`
     /// gained): a loss and a regain in one batch are both here, though [`Window::focused`] then
     /// shows no change (E24 M3 T7's review of the map viewer, F4-8: each WM_ACTIVATEAPP holds and

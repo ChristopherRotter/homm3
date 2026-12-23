@@ -167,7 +167,7 @@ what = "a network game's \"your turn\" window"
 area = "network"
 owner = "map-client (E24 M8)"
 status = "built"
-where = "clients/crates/h3-map-view/src/timeline.rs (Loop::own_sound, waited: [map.clock] system); its box MCL-STUB-81"
+where = "clients/crates/h3-map-view/src/timeline/turned.rs (Loop::own_begins: [map.clock] system); no box and no window raised by the user's word (MCL-Q186 (b)), the window's task bar button flashes"
 
 [[site]]
 va = 0x419DC8
@@ -176,8 +176,8 @@ sample = "SysMsg.wav"
 what = "a network game's \"your turn\" window again after its 15 s without an answer"
 area = "network"
 owner = "map-client (E24 M8)"
-status = "stub"
-stub = "MCL-STUB-81"
+status = "built"
+where = "none, by the user's word (MCL-Q186 (b)): no box, so nothing asks again; the tone at the turn's start alone (0x419D04)"
 
 [[site]]
 va = 0x41A874
