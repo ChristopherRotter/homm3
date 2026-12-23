@@ -53,9 +53,10 @@ struct Ground {
 impl Ground {
     /// What `grown` tells grafted on ([`Loop::tell`]).
     fn graft(&mut self, grown: &Hover) {
-        if let Some(hover) = &mut self.hover {
-            Arc::make_mut(hover).graft(grown);
-        }
+        self.hover = self.hover.take().map(|mut hover| {
+            Arc::make_mut(&mut hover).graft(grown);
+            hover
+        });
     }
 }
 
@@ -199,27 +200,22 @@ impl Loop {
     }
 
     /// The viewer's own turn comes at `t` after the others', what its own last turn's end left
-    /// being `ended`: their walks shown again first where it saw any (in a server's view the
-    /// turn's tone before them, so that a player who is away hears it), then what is left of a hot
-    /// seat's cover's sound's wait. Whether either holds the turn's start; else `ended` given back.
-    pub(super) fn others_over(
-        &mut self,
-        t: u32,
-        ended: Ended,
-    ) -> Result<Option<Ended>, Unplayable> {
-        let Some(mut missed) = self.missed.take() else {
-            return Ok(Some(ended));
+    /// being `ended`: the map put back for their walks shown again first where it saw any
+    /// ([`Loop::again_on`] begins them; in a server's view the turn's tone before them, so that a
+    /// player who is away hears it), else what is left of a hot seat's cover's sound's wait. `ended`
+    /// given back where neither holds the turn's start.
+    pub(super) fn others_over(&mut self, t: u32, ended: Ended) -> Option<Ended> {
+        let walked = self.missed.as_ref().map(|m| self.walked_from(m.from));
+        let after = Arc::new(self.ground());
+        let Some(missed) = self.missed.as_deref_mut().filter(|_| walked == Some(true)) else {
+            return self.others_shown(t, ended);
         };
-        if !self.walked_from(missed.from) {
-            return Ok(self.others_shown(t, *missed, ended));
-        }
-        let before = (*missed.before).clone();
         missed.stage = Stage::Again {
             next: missed.from,
-            after: Arc::new(self.ground()),
+            after,
             ended,
         };
-        self.missed = Some(missed);
+        let before = (*missed.before).clone();
         self.lay(before);
         // What the mouse or a hotkey held down when the turn came is let go.
         let held = self.held.take().map(|(id, _)| id);
@@ -231,30 +227,40 @@ impl Loop {
         self.drawn.replaying = true;
         self.own_begins(t);
         self.own_sound(t);
-        self.again_next(t)?;
-        Ok(None)
+        None
     }
 
-    /// The next of the others' turns shown again from `t`, after the last the viewer's own turn
-    /// ([`Loop::again_over`]). Whether they are being shown.
-    pub(super) fn again_next(&mut self, t: u32) -> Result<bool, Unplayable> {
-        let until = self.next_turn;
-        let Some(Stage::Again { next, .. }) = self.missed.as_deref_mut().map(|m| &mut m.stage)
+    /// The others' walks being shown again on from `t`: the next turn's, or after the last, or
+    /// `over` at the player's word, the map as it stands and the viewer's own turn (after what is
+    /// left of a hot seat's cover's sound's wait). Whether they were being shown.
+    pub(super) fn again_on(&mut self, t: u32, over: bool) -> Result<bool, Unplayable> {
+        let Some(Stage::Again { next, after, ended }) =
+            self.missed.as_deref_mut().map(|m| &mut m.stage)
         else {
             return Ok(false);
         };
-        let place = *next;
+        let turn = self.turns.get(*next).filter(|_| !over).cloned();
         *next += 1;
-        match self.turns.get(place).filter(|_| place < until).cloned() {
-            Some(turn) => self.again_turn(t, turn)?,
-            None => self.again_over(t)?,
+        if let Some(turn) = turn
+            && let Status::Turn(status) = turn.turn.status
+        {
+            return self.again_turn(t, turn, status).map(|()| true);
         }
-        Ok(true)
+        let (after, ended) = ((**after).clone(), core::mem::take(ended));
+        (self.ai, self.ai_step, self.aboard) = (None, None, None);
+        self.drawn.replaying = false;
+        self.lay(after);
+        self.set_cursor(CURSOR_TYPE, self.rules.arrow);
+        match self.others_shown(t, ended) {
+            Some(ended) => self.own_next(t, ended).map(|()| true),
+            None => Ok(true),
+        }
     }
 
     /// The other's turn `next` shown again from `t`: what it told as it began, its player's crest
-    /// in the status window where a walk of it shows, then its walks ([`Loop::ai_on`]).
-    fn again_turn(&mut self, t: u32, next: NextTurn) -> Result<(), Unplayable> {
+    /// in the status window (`status` its facts) where a walk of it shows, then its walks
+    /// ([`Loop::ai_on`]).
+    fn again_turn(&mut self, t: u32, next: NextTurn, status: TurnStatus) -> Result<(), Unplayable> {
         let NextTurn {
             turn,
             heroes,
@@ -271,15 +277,11 @@ impl Loop {
         self.changed(&taken, &flags, (&lost, &gone), &boats);
         self.sight(&told);
         self.player = turn.player;
-        let value = match turn.status {
-            Status::Turn(status) => status.value,
-            _ => 0,
-        };
         let status = TurnStatus {
             crest: u32::from(turn.player),
             sand: 0,
             glass: 0,
-            value,
+            ..status
         };
         if walks.iter().any(|w| seen(w, |step| self.sees(step.at))) {
             self.show_status(Status::Turn(status));
@@ -306,42 +308,27 @@ impl Loop {
         self.ai_on(t).map(|_| ())
     }
 
-    /// The others' walks shown, or ended by the player, at `t`: the map as it stands, the viewer's
-    /// own turn (after what is left of a hot seat's cover's sound's wait).
-    fn again_over(&mut self, t: u32) -> Result<(), Unplayable> {
-        (self.ai, self.ai_step, self.aboard) = (None, None, None);
-        self.drawn.replaying = false;
-        if let Some(missed) = self.missed.take()
-            && let Stage::Again { after, ended, .. } = &missed.stage
-        {
-            self.lay((**after).clone());
-            self.set_cursor(CURSOR_TYPE, self.rules.arrow);
-            let ended = ended.clone();
-            if let Some(ended) = self.others_shown(t, *missed, ended) {
-                return self.own_next(t, ended);
-            }
-        }
-        Ok(())
-    }
-
-    /// Nothing of `missed` left to show at `t`: a hot seat's cover's sound still waited for holds
-    /// the turn's start, the map drawn as it stands; else `ended` given back, the sound's rest
+    /// Nothing of the others' turns left to show at `t`: a hot seat's cover's sound still waited for
+    /// holds the turn's start, the map drawn as it stands; else `ended` given back, the sound's rest
     /// ended.
-    fn others_shown(&mut self, t: u32, missed: Missed, ended: Ended) -> Option<Ended> {
-        let Some(wait) = missed.wait else {
-            return Some(ended);
-        };
-        if self.wait_over(t, wait) {
-            self.cover_over(t);
-            return Some(ended);
+    fn others_shown(&mut self, t: u32, ended: Ended) -> Option<Ended> {
+        let wait = self.missed.as_ref().and_then(|m| m.wait);
+        if wait.is_some_and(|wait| !self.wait_over(t, wait)) {
+            self.draw_minimap();
+            self.draw(t);
+            self.missed = self.missed.take().map(|missed| {
+                Box::new(Missed {
+                    stage: Stage::Rest(ended),
+                    ..*missed
+                })
+            });
+            return None;
         }
-        self.draw_minimap();
-        self.draw(t);
-        self.missed = Some(Box::new(Missed {
-            stage: Stage::Rest(ended),
-            ..missed
-        }));
-        None
+        self.missed = None;
+        if wait.is_some() {
+            self.cover_over(t);
+        }
+        Some(ended)
     }
 
     /// What is left of a hot seat's cover's sound's wait at `t`: whether it holds the loop's turn;
@@ -361,8 +348,7 @@ impl Loop {
         let ended = ended.clone();
         self.missed = None;
         self.cover_over(t);
-        self.own_next(t, ended)?;
-        Ok(false)
+        self.own_next(t, ended).map(|()| false)
     }
 
     /// An action given at `t` while the others' walks show again (`turn_records_replay` reads one
@@ -386,7 +372,7 @@ impl Loop {
         let typed = again && self.edit.is_some() && self.chat_act(t, action);
         let down = action.ends_walk() || matches!(action, Action::Down | Action::Tab);
         if again && !typed && down {
-            self.again_over(t)?;
+            return self.again_on(t, true);
         }
         Ok(true)
     }

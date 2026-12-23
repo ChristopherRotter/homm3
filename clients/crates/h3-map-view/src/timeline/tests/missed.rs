@@ -248,6 +248,10 @@ fn what_the_others_changed_comes_undone_and_again_at_its_place() {
         },
         End {
             taken: vec![(Pos { x: 21, y: 24, z: 0 }, 0)],
+            told: Sighted {
+                gone: vec![4],
+                ..Sighted::default()
+            },
             ..end(15)
         },
     ];
@@ -267,7 +271,7 @@ fn what_the_others_changed_comes_undone_and_again_at_its_place() {
             !l.open(fog) && d.fogged.contains(&fog),
         )
     };
-    let whole = (vec![0, 1, 2], vec![(3, Some(1))], true, true);
+    let whole = (vec![0, 1, 2, 4], vec![(3, Some(1))], true, true);
     assert_eq!(told(&open), whole);
     // Shown again: the part without a hero at once, each of the rest once its step ended.
     let mut l = to(&start, &actions, 160);
@@ -348,6 +352,8 @@ fn a_battle_fought_while_waiting_comes_again_without_its_fight() {
             walk.ends.truncate(1);
             end.lost = vec![fought];
         }
+        // A tile told lost that no hero stands on any more changes nothing.
+        end.lost.push(Pos { x: 0, y: 0, z: 0 });
         let (shown, given, actions) = played_live(start, actions, (&[end], &[]), 5000);
         assert!(as_headless(&shown, &given, &actions));
         // The changes shown by their milliseconds while the walk shows again.
@@ -556,6 +562,28 @@ fn a_click_ends_a_hot_seat_s_walks_and_the_cover_s_sound_is_waited_for() {
     assert!(replay.at(500).unwrap().drawn.replaying);
     assert!(!replay.at(501).unwrap().drawn.replaying);
     assert_eq!(replay.at(3_000).unwrap().drawn, *l.drawn());
+}
+
+#[test]
+fn a_turn_a_recording_cannot_start_is_refused_after_the_walks() {
+    // Not live: the next day's selected hero no map hero's. Refused as the turn begins: after the
+    // walks, at a click that ends them, at the end of the cover's sound's rest; and with no walk to
+    // show.
+    let refused = Err(Unplayable::Command(panels::id::END_TURN));
+    let unknown = |start: &mut Start| {
+        start.live = false;
+        let last = start.turns.last_mut().unwrap();
+        last.turn.kingdom.selected = Selected::Hero(9);
+    };
+    let (mut start, actions) = server();
+    unknown(&mut start);
+    let l = to(&start, &actions, 1_659);
+    assert_eq!(l.clone().run(1_660, &[]), refused);
+    assert_eq!(l.clone().run(1_660 - 1, &[Action::Down]), refused);
+    let mut seat = seat();
+    unknown(&mut seat);
+    let mut l = to(&seat, &ok(), 2_999);
+    assert_eq!(l.run(3_000, &[]), refused);
 }
 
 #[test]

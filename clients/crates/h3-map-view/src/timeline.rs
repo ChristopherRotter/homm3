@@ -6860,8 +6860,8 @@ impl Loop {
         self.keep_hero();
         self.hidden = false;
         // One of the others' turns shown again (E24 M8 T11): the next of them, or the viewer's own.
-        if self.again_next(t)? {
-            return Ok(());
+        if self.drawn.replaying {
+            return self.again_on(t, false).map(|_| ());
         }
         self.set_cursor(CURSOR_TYPE, self.rules.arrow);
         self.cursor.shown = true;
@@ -6892,9 +6892,9 @@ impl Loop {
             return self.computer_start(t, next, status, ended);
         }
         // The walks the viewer waited through first (E24 M8 T11).
-        match self.others_over(t, ended)? {
+        match self.others_over(t, ended) {
             Some(ended) => self.own_next(t, ended),
-            None => Ok(()),
+            None => self.again_on(t, false).map(|_| ()),
         }
     }
 
@@ -8415,13 +8415,12 @@ impl Loop {
     /// cycling held when it `holds`, `gain` shown at its end and `then` after it.
     ///
     /// The mouse is hidden by a count (`mouse_hide` 0x50D540): after a computer's it is as before
-    /// (its steps in sight hide it to its turn's end); on another player's turn in a server's view
-    /// the viewer's all through (`network_map_message` 0x482010 dissolves and hides nothing: E24 M8,
-    /// design-m8 §8.54).
+    /// (its steps in sight hide it to its turn's end). On another player's turn in a server's view
+    /// nothing dissolves (`network_map_message` 0x482010; E24 M8 T11), but a hero beaten in the
+    /// viewer's own battle.
     fn dissolve(&mut self, t: u32, before: Arc<Draw>, gain: Gain, holds: bool, then: Then) {
         let shown = self.cursor.shown;
-        let computers = matches!(then, Then::Ai | Then::AiLanded | Then::AiBoard(..));
-        self.cursor.shown = shown && computers && self.drawn.waiting;
+        self.cursor.shown = false;
         let [x, y, w, h] = self.rules.finds.dissolve.map(i64::from);
         self.dissolve_over(
             t,
