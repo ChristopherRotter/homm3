@@ -173,6 +173,133 @@ stands without moves; the others are against it, on the same cases (± is the st
   there. Nothing is changed in the presets yet. More recounts on S, S2, L2, XL and XL2 are the other way to spend the time; they
   are increment 6's figures, and beyond 100 they partly fit the armies the balance assumes.
 
+## T5d — the large part (2026-12-23, on 89f3dcb2a)
+
+`examples/thicket.rs` asks the finished map's total by other armies now: half and twice as strong as the preset has them, and the
+mean of the four `E30-log-fairest.md` uses (70, 85, 120 and 140 %). It takes any preset and rules profile (`--preset`,
+`--profile`).
+
+### 1. By other armies
+
+The 296 maps of two players again. (a), (b) and (d) as above. The balance's total, all sizes:
+
+| | the preset's armies | half | twice | the four others |
+|---|---:|---:|---:|---:|
+| (a) the preset, no moves | 10.78 | 16.63 | 15.34 | 13.59 |
+| (b) and 300 moves | −0.97 ± 0.14 | −0.85 ± 0.16 | −0.61 ± 0.15 | **−0.85 ± 0.13** |
+| (d) recounts at the same price | −0.75 ± 0.08 | −0.10 ± 0.19 | −0.08 ± 0.11 | **−0.31 ± 0.08** |
+| (c) moves for half the recounts, (a)'s price | +0.03 ± 0.17 | −0.17 ± 0.25 | −0.42 ± 0.20 | −0.19 ± 0.17 |
+| (c) moves for all recounts, (a)'s price | +2.85 ± 0.34 | +1.13 ± 0.42 | +0.01 ± 0.28 | +1.23 ± 0.30 |
+| no recounts, no moves | +4.97 ± 0.31 | +2.56 ± 0.39 | +0.96 ± 0.22 | +2.78 ± 0.25 |
+
+By the four others, per size:
+
+| | S | S2 | M | M2 | L | L2 | XL | XL2 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| (b) against (a) | −0.78 | −0.72 | −0.94 | −0.89 | −1.22 | −0.40 | −0.69 | −0.96 |
+| (d) against (a) | −0.72 | −0.41 | +0.05 | +0.09 | −0.05 | −0.96 | −0.51 | −0.73 |
+| (b) against (d) | −0.06 ± 0.34 | −0.31 ± 0.37 | **−0.99 ± 0.27** | **−0.98 ± 0.26** | **−1.17 ± 0.61** | +0.56 ± 0.50 | −0.17 ± 0.34 | −0.23 ± 0.87 |
+| moves for half the recounts | +0.16 ± 0.27 | +0.63 ± 0.66 | **−0.67 ± 0.27** | −0.35 ± 0.32 | **−1.27 ± 0.60** | +0.89 ± 0.54 | +0.29 ± 0.35 | −0.92 ± 0.97 |
+
+- **What moves win holds for other armies, what more recounts win hardly does.** Of the moves' gain nine tenths are left with the
+  four others and two thirds with armies twice as strong; of the recounts' four tenths, and nothing with half or twice.
+- **M, M2 and L: moves beat recounts** of the same price clearly, even in place of half of those there are. **S, S2, XL and XL2:
+  a draw.** L2 has 10 recounts; there more of them come first, if anything (not sure).
+- The first recounts are worth their price by any armies: without them a map is 2.8 points less fair by the four others.
+- S and S2 had looked better with recounts by the preset's armies alone. By others that was a part of the fit.
+
+### 2. Three to eight players
+
+76 maps, 12 or 13 for each number of players, spread over the sizes (`--players 3 --every 36 --from 5`, 4: 32 and 3, 5: 16 and 1, 6: 17
+and 2, 7: 8 and 0, 8: 8 and 4). "Many": M, M2 and L, where the preset makes 60 to 100 recounts; "few": the others, with 10 to 30.
+
+| | maps | the preset's armies | half | twice | the four others |
+|---|---:|---:|---:|---:|---:|
+| (a) the preset, no moves | 76 | 26.94 | | | |
+| (b) and 300 moves | 76 | −0.94 ± 0.15 | −0.94 ± 0.32 | −0.62 ± 0.24 | **−0.79 ± 0.18** |
+| (d) recounts at the same price | 76 | −1.07 ± 0.15 | −0.91 ± 0.25 | −0.05 ± 0.12 | **−0.60 ± 0.11** |
+| (b) against (d), many | 36 | −0.47 ± 0.21 | −0.30 ± 0.38 | −1.00 ± 0.46 | **−0.79 ± 0.27** |
+| (b) against (d), few | 40 | +0.68 ± 0.34 | +0.21 ± 0.72 | −0.17 ± 0.30 | +0.34 ± 0.31 |
+
+- **The moves win as much as with two players,** with any number of them (0.6 to 1.2 points each, 12 or 13 maps). By share it is less,
+  as such maps are less fair to begin with.
+- The same split: after many recounts moves, after few a draw or recounts. Both player counts together (372 maps), by the four
+  others: more recounts win +0.02 ± 0.07 where there are many and −0.74 ± 0.12 where there are few; 300 moves −0.97 ± 0.18 and
+  −0.71 ± 0.13.
+- **So about 50 recounts are worth making before any move, and beyond that only moves are.**
+- No map is above the look's limit, none has a place cut off.
+
+### 3. `strict-fixed`
+
+99 maps of two players (`--profile base:strict-fixed --players 2 --every 6 --from 1`; one template of the hundred has no place for a
+start). (b) against (a):
+
+| | maps | the preset's armies | half | twice | the four others |
+|---|---:|---:|---:|---:|---:|
+| all | 99 | −1.06 ± 0.21 | −1.02 ± 0.32 | −0.28 ± 0.17 | **−0.86 ± 0.20** |
+| without water and islands | 67 | −1.20 ± 0.29 | −1.27 ± 0.40 | −0.36 ± 0.24 | **−1.10 ± 0.28** |
+| normal water | 32 | −0.76 ± 0.21 | −0.51 ± 0.52 | −0.12 ± 0.14 | −0.37 ± 0.18 |
+
+- **The moves win there what they win in `faithful`** (−0.97 and −0.85 on its 296).
+- **The normal water's row is not the generator as it will be.** This branch gives `strict-fixed` the seas of `faithful`; the seas by
+  the rules (decision 25) are in increment 4 on `e30/inc4` and not merged here. 18 of the 32 are above the look's limit for
+  it, with and without moves alike, against 1 of the 67 others and 3 of 50 of the original's own. To be measured again after the merge.
+
+### 4. `sod:fair`
+
+148 maps of two players (`--preset sod:fair --players 2 --every 4`). Without moves its total is 5.51 by the preset's armies, 11.59 by
+half, 11.83 by twice and 8.65 by the four others.
+
+| against no moves | the preset's armies | half | twice | the four others |
+|---|---:|---:|---:|---:|
+| 300 moves, as the preset has now | −0.34 ± 0.04 | −0.23 ± 0.12 | −0.18 ± 0.14 | **−0.21 ± 0.04** |
+| 1 000 moves | −0.59 ± 0.08 | −0.23 ± 0.16 | −0.37 ± 0.18 | −0.31 ± 0.08 |
+| 2 500 moves (1 700 on XL with two levels) | −0.71 ± 0.09 | −0.37 ± 0.16 | −0.42 ± 0.18 | −0.34 ± 0.10 |
+| **against 300 moves, at the same price** | | | | |
+| a redraw less, moves for it (613 to 3 105) | −0.24 ± 0.10 | +0.44 ± 0.36 | +0.10 ± 0.25 | +0.17 ± 0.18 |
+| 50 recounts for 100, moves for them (430 to 1 230) | +0.10 ± 0.08 | +0.05 ± 0.18 | −0.08 ± 0.18 | +0.04 ± 0.11 |
+
+- **Beside so many redraws the moves win a third or a quarter of what they win in the default.** 300 pay: they cost 0.04 to 0.33 times
+  the old run. **More do not:** from 300 to 1 000 the four others see −0.09 ± 0.06, from there to 2 500 −0.04 ± 0.06.
+- On S 300 moves cost as much as a redraw and win 0.10; from 300 on they find nothing more there (−0.02).
+- A redraw is not worth giving up for moves. Whether 100 recounts are better than 50 cannot be seen by any armies but the preset's.
+- The cap on a run's work (`MAX_WORK`) refuses about 1 770 moves and more on XL with two levels beside the preset's eight redraws.
+
+The price, callgrind, one map a size with normal water, no moves (times the old cost of the size's mean map; the moves of the
+section above added):
+
+| | S | S2 | M | M2 | L | L2 | XL | XL2 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| fair against the default, same map | 3.44 | 2.76 | 3.34 | 3.44 | 3.13 | 2.46 | 2.49 | 3.21 |
+| fair with 300 moves, times the old | 5.8 | 6.2 | 4.4 | 6.4 | 7.8 | 3.1 | 5.8 | 4.6 |
+| a redraw | 0.37 | 0.49 | 0.25 | 0.54 | 0.51 | 0.32 | 0.55 | 0.43 |
+| 50 recounts | 0.15 | 0.21 | 0.09 | 0.19 | 0.18 | 0.10 | 0.15 | 0.10 |
+
+### 5. Ways round guards
+
+Of all the maps above, each counted once with the preset as it is: **5 of 619** have a way round a guard (1 of 296, 2 of 76, 1 of 99, 1
+of 148); none has a place cut off. The moves change none of them.
+
+| | ways round, of the planned | |
+|---|---:|---|
+| S islands, 2 players, template 27, seed 962588449 | 6 of 100 | forced: a way kept free joins two realms |
+| S islands, 2 players, template 17, seed 2061888320 (`fair`) | 67 of 152 | forced, two such ways on the redraws made |
+| L2 normal, 5 players, template 7, seed 1942188967 | 75 of 2 810 | forced, three ways of 1, 22 and 39 cells |
+| M2 normal, 2 players, template 4, seed 1623037278 (`strict-fixed`) | 521 of 948 | **a fault of `hold`** |
+| XL normal, 8 players, template 36, seed 1041395906 | 4 of 7 248 | **a fault of `hold`** |
+
+- **Forced**, as the two known ones of the 746 with no redraws and recounts: a place the plan leaves to chance has no way that does not
+  join two realms; the best is kept. Those two: XL2 normal, 2 players, template 43, seed 112789433: 570 of 2 093, two ways equally bad
+  exist; L2 normal, 8 players, template 36, seed 2020715439: 1 960 of 8 548, one opened cell (8664) lies beside two realms.
+- **The fault.** `way` asks what a cell joins amiss (`Realms::amiss`) only of the cells it opens. An object's entrance no start gets
+  to by the plan is not opened, as it is free already, and not closed either, as nothing may be built on it. It has no realm, so what lies
+  behind it is not seen: the way kept free counts as joining nothing, and does.
+  On M2 it leads to a subterranean gate (7383) whose other side comes out beside the ways behind the guard (2199, 2271), and there
+  a Keymaster's Tent is reached past nobody: so 521 ways at once. On XL the sea is opened to an entrance (11809) that leads on ashore
+  behind the guards.
+- **What would mend it, not built and not tried:** to ask of a cell opened also what the unreached entrances and teleporters beside it
+  lead on to, up to the next cell some start gets to. It moves only maps on which such a way is kept. Two of 619 maps have the fault.
+
 ## Still to do (T5d, the large part)
 
 On the fixed code: three to eight players; armies half and twice as strong; `sod:fair`'s moves; the ways round guards in all of
