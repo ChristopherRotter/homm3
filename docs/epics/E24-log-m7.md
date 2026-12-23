@@ -1967,3 +1967,10 @@ The four branches on `map-client/e24-m7-t9`, protocol **v162**, one worker.
   (`ally-hero`'s portrait), so ours showed no offer; `sequence` names it in `guild.toml` now: exact.
 - **The split dialog's typed digits** (§7.103), on no list before.
 - **The *provisional* marks** of §7.73 to §7.99: each built, recorded, or its decision named.
+- **Checked** on the joined tree: `check.sh` whole (100 % of regions; nine the join had left uncovered
+  tested), every scoped verify step but `check-lane`, which passes with `--cross-lane`, the tests of
+  `h3-game`, `h3-towns`, `h3-adventure`, `h3-protocol` and `h3-server`; `h3map.py drawn` whole, the 99
+  town sequences exact, with play's facts 78 exact and 21 for their known reasons; the 30 town games
+  (`town-game` too, `town-bars` with a typed amount), `market`, `guild`, `black` and `windows-game`
+  exact; `exe.py check`, the sound ledger, the harness's tests. Not run: the bench gate, the full
+  verify (CI's).
