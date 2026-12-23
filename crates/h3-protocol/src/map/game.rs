@@ -29,10 +29,11 @@ use h3_game::{
     HeroInfo as EngineInfo, HeroQuickView as EngineQuick, HillFortView,
     HireCreature as EngineCreature, HireSeen as EngineSeen, HireView, HiredPart as EngineHiredPart,
     LevelUpView, MapGarrisonView, MarketScreen as EngineScreen, MarketSeen as EngineMarketSeen,
-    MarketView, MeetingPart as EngineMeetingPart, MonthKind, PlayerView,
-    QuickFacts as EngineQuickFacts, SlotState as EngineSlot, TavernHero as EngineTavernHero,
-    TavernHeroView as EngineTavernView, TavernPart as EngineTavernPart, ThievesGuildView,
-    TownBuildingsView, TownOwnerView, TownView, Viewer, WeekKind,
+    MarketView, MeetingPart as EngineMeetingPart, MonthKind, PlayerKind as EnginePlayerKind,
+    PlayerView, QuickFacts as EngineQuickFacts, SlotState as EngineSlot,
+    TavernHero as EngineTavernHero, TavernHeroView as EngineTavernView,
+    TavernPart as EngineTavernPart, ThievesGuildView, TownBuildingsView, TownOwnerView, TownView,
+    Viewer, WeekKind,
 };
 use h3_heroes::{
     ArtifactInstance, HeroDetails as EngineDetails, HeroReward, OfferLevels as EngineLevels,
@@ -51,12 +52,12 @@ use crate::wire::game::{
     HireCreature, HireSeen, HireTarget, HiredPart, Known, KnownObject as WireKnownObject, LevelUp,
     ListedName, Loss, LossKind, LostView, Lot, MapGarrison, MapHero, MarketScreen, MarketSeen,
     MarketWindow, MeetingPart, Monster, Month, ObeliskCount, Object, ObjectRef, Offer, OfferKind,
-    OfferLevels, OwnLook, OwnMapHero, Patrol, Pictures, Player, Pos, PrimarySkill, QuestLogEntry,
-    QuestMission, QuestMonster, QuickFacts, ResourceChange, ResourceLot, RevealedArea,
-    RevealedView, Reward, SaleLots, Score, SkillLevel, SlotState, StackFacts, StartBonus,
-    StockEntry, Summoned, TavernHero, TavernHeroHead, TavernPart, ThievesGuild, Tile, Town,
-    TownBuildings, TownOwnerFacts, Trade, TradeLot, TypeLook, UniversitySeen, UniversityVisit,
-    Victory, VisitBonus, Week,
+    OfferLevels, OwnLook, OwnMapHero, Patrol, Pictures, Player, PlayerKind, Pos, PrimarySkill,
+    QuestLogEntry, QuestMission, QuestMonster, QuickFacts, ResourceChange, ResourceLot,
+    RevealedArea, RevealedView, Reward, SaleLots, Score, SkillLevel, SlotState, StackFacts,
+    StartBonus, StockEntry, Summoned, TavernHero, TavernHeroHead, TavernPart, ThievesGuild, Tile,
+    Town, TownBuildings, TownOwnerFacts, Trade, TradeLot, TypeLook, UniversitySeen,
+    UniversityVisit, Victory, VisitBonus, Week,
 };
 
 mod command;
@@ -614,8 +615,24 @@ const fn guild_row(row: EngineGuildRow) -> GuildRow {
     }
 }
 
-/// What the guild shows of a player on the wire (protocol v74).
-fn guild_player(EngineGuildPlayer { hero, creature }: EngineGuildPlayer) -> GuildPlayer {
+/// A player's kind on the wire (protocol v162, E31 T7f4).
+const fn player_kind(kind: EnginePlayerKind) -> PlayerKind {
+    match kind {
+        EnginePlayerKind::Warrior => PlayerKind::Warrior,
+        EnginePlayerKind::Builder => PlayerKind::Builder,
+        EnginePlayerKind::Explorer => PlayerKind::Explorer,
+        EnginePlayerKind::Human => PlayerKind::Human,
+    }
+}
+
+/// What the guild shows of a player on the wire (protocol v74; its kind since v162).
+fn guild_player(
+    EngineGuildPlayer {
+        hero,
+        kind,
+        creature,
+    }: EngineGuildPlayer,
+) -> GuildPlayer {
     GuildPlayer {
         hero: hero.map(
             |EngineGuildHero {
@@ -628,6 +645,7 @@ fn guild_player(EngineGuildPlayer { hero, creature }: EngineGuildPlayer) -> Guil
                 skills,
             },
         ),
+        kind: kind.map(player_kind),
         creature: creature.map(CreatureTypeId::raw),
     }
 }

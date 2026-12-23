@@ -5629,3 +5629,21 @@ In the second row each game's mean turn is 1.9 to 3.7 times shorter. The policie
   leads to (no dig on either, each tried once a week), one event alone, none, and the faithful player;
   two games side by side, one with the event, alike in listing, command, memory and stream until the
   hero stands on it with its day's points.
+
+## T7f4 — the Thieves' Guild shows each player's kind, `TWN-STUB-18` lifted (2026-12-23, increment 7)
+
+- **What** (the user's MCL-Q310, "as the original's"; `cross-lane` in the town lane's code and the
+  server's protocol, AI-Q103): from level 3, and so at a Den of Thieves, every player the guild shows
+  has its kind (GAM-SET-005): a computer's Warrior, Builder or Explorer, a human's Human; none below.
+- **Read again** (`thieves_guild_fill`, 0x5DE1AC to 0x5DE79F): the line stands for a player without a
+  best hero too, and it is the record's +0x34, not the seat's human flag: a colour handed over keeps
+  its line. Batch TWN-4's row TWN-4-7 saw it from three taverns, both players human.
+- **Built:** `town::thieves`' `PlayerKind` and `GuildPlayer::kind`; `wire::game::PlayerKind` and
+  `GuildPlayer::kind`, `PROTOCOL_VERSION` 162. The client's line is the map-client lane's
+  (`sub2/QUEUE.md` item 13). No state, hash or replay moved.
+- **The fair player's world is unchanged** (survey §5.2 row 46): another computer's kind stays 0 there
+  whatever its guild shows. `computer/` names no kind, but takes its movement bonus (ADV-MOV-014) with
+  an enemy hero's points and search (`plan/danger.rs`, `start.rs`: `day_maximum_of`).
+- **Tests:** `each_players_kind_is_shown_from_level_3` (every kind as drawn, every level, a player
+  without a hero, a seat a human took over); `each_player_kind_of_the_guild_is_the_engines_and_no_other_is_read`
+  (the mapping, the round trip, bad input) and the Den's events in the protocol.

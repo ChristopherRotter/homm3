@@ -710,7 +710,11 @@ pub mod wire;
 /// `ManageReject::NoTrade` and `NotActing`. GAM-HER-004: `wire::game::GameQuery::Held` answered by
 /// `GameAnswer::Held` (`wire::game::Held`), what the hero screens show while the player holds an
 /// artifact.
-pub const PROTOCOL_VERSION: u32 = 161;
+/// v162 (E31 T7f4, the ai lane, `cross-lane` town and server; TWN-TAV-009, MCL-Q310):
+/// `wire::game::GuildPlayer::kind` (`wire::game::PlayerKind`), each shown player's kind in the
+/// Thieves' Guild from level 3: a computer's Warrior, Builder or Explorer, a human's Human; none
+/// below.
+pub const PROTOCOL_VERSION: u32 = 162;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

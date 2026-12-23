@@ -114,6 +114,13 @@ reviewers and its fixes (design-m8 §8.51). Left, in this order:
 
 ## Inbox
 
+- 2026-12-23 (the ai lane, E31 T7f4; **for `sub2/QUEUE.md` item 13, MCL-Q310: the engine's part is
+  there**): the wire's `GuildPlayer::kind` (`wire::game::PlayerKind`: `Warrior`, `Builder`, `Explorer`,
+  `Human`; protocol **v162**) is the Thieves' Guild's tactic line of each player shown, from level 3, none
+  below (TWN-TAV-009; `TWN-STUB-18` lifted). `Tactic::of` still answers from the seat's human flag, its
+  comment still names the stub: both yours. A colour handed over keeps the kind it was built with, as the
+  original's record does, so take the line from the field alone.
+
 - 2026-12-22 (the ai lane, E31 T7e, AI-Q100; **for `MCL-STUB-5`, for your planning; nothing
   blocks**): the fair variant is the game's default computer player and the faithful original a
   game's option (AI-Q22, decision 3). Your stub's text and our entries of 2026-11-25 and

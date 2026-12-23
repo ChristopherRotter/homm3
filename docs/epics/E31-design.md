@@ -216,8 +216,9 @@ until T6e4b row 27's guards. Rows 11's and 28's details, 25 and 39 are built.
 `state/world.rs`, `h3_adventure`'s `state/world.rs` and `world/contents.rs` the record): every other
 player's heroes' points (row 31) their world's day maximum, none spent (`AdventureState::start_turn`
 on the world: their world's details and army, no week marks, the towns' sea points 0 and the seen
-Lighthouses' flags); another computer's kind (row 46, new: the original's +0x34, never shown, its
-heroes' movement bonus) its seat's start, 0. The viewer's open offer is the adventure part's
+Lighthouses' flags); another computer's kind (row 46, new: the original's +0x34, its heroes'
+movement bonus; the Thieves' Guild alone shows it, from level 3 since T7f4, and the world does not
+take it from there) its seat's start, 0. The viewer's open offer is the adventure part's
 (`WorldShown::offer`, the caller's): a guarded artifact's or scroll's named stack alone at its
 word's middle count, a monster's price to join its count, a dwelling's guards' creature and word its
 week's guards alone at the word's middle (row 27; the least before E31 T7c2). For the world of a
