@@ -2660,7 +2660,7 @@ user). The client alone, no word of the wire changed.
   every hosted window, the town screen and the system options, one at a time; the window waits under it, and what
   would close it too. The resource bars take a gift at its box's close: the map's had it only at the
   viewer's next turn.
-- **Recorded:** six stills of the chat in a single game, each exact twice; the set's older 137 unchanged
+- **Recorded:** six stills of the chat in a single game, each exact twice; the set's older ones unchanged
   (`--drawn`). **Not recorded:** a line of another player's, any box over a window (no network game under Wine).
 - **The harness:** the meeting's inputs `key:tab`, `key:f1`, `key:f2`, `type:`, `wait:` (`clients/capture/README.md`).
 - **Asked:** MCL-Q258 (a window's own box closed by a gift's deadline: a slip). **Told:** the ai lane
@@ -2671,7 +2671,9 @@ user). The client alone, no word of the wire changed.
 - **Tested** over the loopback server with the installation: a line typed in one window shown in both; two
   gifts over the town screen, the second after the first, the bar after them.
 - **Not run:** two real windows on a server.
-- **Checks:** CHECKS.
+- **Checks:** on GitHub `ci-clients` 51216796105 (tests, clippy, 100 % coverage of `h3-ui` and `h3-map-view`) and
+  `ci-core` 51214764292 (gates, coverage, replays, bench) green; `exe.py check`, `cited`, `sounds --check`; here, with
+  the installation, the map client's window tests of the boxes, the trade, the game's end and every hosted window.
 
 ### M6 T9 (by hand) — nothing is left for the user to try in the original (2026-12-22, branch `map-client/e24-m6-t9-hand`)
 
