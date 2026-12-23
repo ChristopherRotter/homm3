@@ -87,6 +87,7 @@ press = [350, 376]
 right = true
 press_opens = "thieves"
 
+# The seed's other draw (the lane's TRAPS, "A seeded new game"): 67bbc6d89ef77224, as good a recording.
 [[still]]
 id = "den-eight"
 digest = "ad1b8503481c5f0e"
@@ -123,6 +124,7 @@ town = [6, 6]
 seed = 1
 engine_seed = 13
 
+# The seed's other draw (the lane's TRAPS, "A seeded new game"): 38838b100949660f, as good a recording.
 [[still]]
 id = "tavern-4"
 digest = "9a8f9261044a798b"
