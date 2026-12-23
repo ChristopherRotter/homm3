@@ -144,6 +144,11 @@ class Runs(unittest.TestCase):
         opts.duration = 0
         args, _ = h3play.play_args(Path("/bin/play"), opts)
         self.assertEqual(args[-2:], ["--duration", "0"])
+        # E24 M6 T9: --bonus the humans' starting bonus.
+        self.assertNotIn("--bonus", args)
+        opts.bonus = "artifact"
+        args, _ = h3play.play_args("play", opts)
+        self.assertEqual(args[-2:], ["--bonus", "artifact"])
         # E24 M6 T9: --sound plays on the dummy driver, not muted.
         self.assertIn("--mute", args)
         opts.sound = True

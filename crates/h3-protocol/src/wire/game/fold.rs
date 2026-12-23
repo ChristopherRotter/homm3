@@ -557,6 +557,8 @@ impl GameObservation {
                 }
             }
             GameEvent::TradeClosed { player: _ } => self.close_trade(),
+            // An ally's hero's lesson (v166): the hero's details come with the meeting's parts.
+            GameEvent::MeetingTaught { .. } => {}
             // Who sent it (v161): its gain came before it.
             GameEvent::ResourceSent { .. } => {}
             // The new counts come as the owner's `TownChanged` after it.
@@ -950,10 +952,12 @@ impl GameObservation {
                 hero,
                 movement,
                 max_movement,
+                can_move,
             } => {
                 if let Some(own) = self.own_mut(hero) {
                     own.movement = movement;
                     own.max_movement = max_movement;
+                    own.can_move = can_move;
                 }
             }
             // Then its day spells (v82, E08 T142a).
@@ -1250,6 +1254,7 @@ impl GameObservation {
                 army,
                 movement: 0,
                 max_movement: 0,
+                can_move: false,
                 formation: hero.formation,
                 tactics: hero.tactics,
                 marks: Vec::new(),

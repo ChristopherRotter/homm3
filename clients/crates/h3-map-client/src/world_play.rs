@@ -16,6 +16,7 @@
 //! - **The palettes** step on while it is open (`adventure_tick` in its modal loop), seen when the
 //!   map is drawn again: here from the window's opening moment, a step each `cycle_ms`.
 
+use h3_content::WORLD_VIEW_HERO_HIDES_OBJECT;
 use h3_formats::lod::LodArchive;
 use h3_map_view::art::MapArt;
 use h3_map_view::batch::Batch;
@@ -36,8 +37,9 @@ use h3_ui::edit::{ESCAPE, RETURN};
 use h3_ui::message::{self, Key as BoxKey, MessageBox, Outcome};
 
 use crate::decoded::{self, decode};
-use crate::dialogs::{Attended, Closed, Dialog, Input};
+use crate::dialogs::{Attended, Closed, Dialog, Input, Telling};
 use crate::files;
+use crate::paint::Painter;
 use crate::window::Session;
 
 /// The map as the painter draws it, copied for the window.
@@ -81,6 +83,7 @@ pub(crate) struct World<'a> {
     fixed: Fixed<'a>,
     kept: Kept,
     told: Told,
+    beneath: bool,
     reveals: Reveals,
     open: Open,
     canvas: Canvas,
@@ -108,14 +111,18 @@ impl<'s, 'a> Hosted<'s, 'a> {
         at: (ViewAt, &Screen),
         now: u64,
     ) -> Result<Self, String> {
-        let world = World::open(fixed, kept, cast, at, now)?;
+        // The game's profile (`strict-fixed`: MCL-Q249 (b)), the session's rules' as compiled by it.
+        let quirks = s.rules().core().quirks();
+        let beneath = !quirks.is_enabled(WORLD_VIEW_HERO_HIDES_OBJECT);
+        let world = World::open(fixed, kept, (cast, beneath), at, now)?;
         Ok(Self { s, world })
     }
 }
 
 impl<'a> World<'a> {
     /// The window opened for `cast` (none: the plain view) on the map `kept` over the adventure
-    /// screen `under`, whose view's corner is `view`, at the host's `now` (ms).
+    /// screen `under`, whose view's corner is `view`, at the host's `now` (ms); `beneath`: an
+    /// explored tile's object under a hero shown too ([`Source::beneath`]).
     ///
     /// # Errors
     /// What the engine told does not draw (a picture or an object off its map), or an asset does
@@ -123,7 +130,7 @@ impl<'a> World<'a> {
     pub(crate) fn open(
         fixed: Fixed<'a>,
         mut kept: Kept,
-        cast: Option<&Cast>,
+        (cast, beneath): (Option<&Cast>, bool),
         (view, under): (ViewAt, &Screen),
         now: u64,
     ) -> Result<Self, String> {
@@ -132,6 +139,7 @@ impl<'a> World<'a> {
         let mut known = Told::default();
         if let Some(cast) = cast {
             known.sights = told::sights(&cast.view, &fixed.layout.world);
+            known.marks = told::marks(&cast.view);
             if let Some(art) = told::art(&cast.view, map).map_err(|e| e.to_string())? {
                 let defs: Vec<String> = art.art.templates.iter().map(|t| t.def.clone()).collect();
                 let shapes = files::load_shapes(fixed.archives, &defs)?;
@@ -152,6 +160,7 @@ impl<'a> World<'a> {
             reveals: Reveals::of(cast.map(|c| (c.spell, c.mastery))),
             canvas: Canvas::new(under),
             told: known,
+            beneath,
             boxed: None,
             mouse: [0, 0],
             changed: true,
@@ -210,6 +219,7 @@ impl<'a> World<'a> {
             tables: self.fixed.tables,
             layout: self.fixed.layout,
             told: Some(&self.told),
+            beneath: self.beneath,
             bugs: self.fixed.bugs,
         };
         let picture =
@@ -265,6 +275,9 @@ impl<'a> World<'a> {
             Input::Event(Event::Pointer(Some((x, y))), _) => boxed.moved([x, y]),
             Input::Event(Event::Click { down: true, at }, _) => boxed.press([at.0, at.1]),
             Input::Event(Event::Click { down: false, .. }, _) => boxed.release(),
+            Input::Event(Event::KeyUp(Key::RightButton), _) if boxed.holds_mouse() => {
+                boxed.release()
+            }
             Input::Event(Event::Key(Key::Return), _) => boxed.key(BoxKey::Ok, Key::Return.name()),
             Input::Event(Event::Key(Key::Escape), _) => {
                 boxed.key(BoxKey::Cancel, Key::Escape.name())
@@ -364,6 +377,10 @@ impl World<'_> {
 impl Attended for Hosted<'_, '_> {
     fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String> {
         self.s.passed(now)
+    }
+
+    fn tells(&mut self, painter: &Painter<'_>) -> Option<Telling> {
+        crate::leaving::over(&mut *self.s, painter)
     }
 
     fn shut(&mut self, why: &str, _now: u64) {

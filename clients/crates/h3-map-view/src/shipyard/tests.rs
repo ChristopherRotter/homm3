@@ -8,7 +8,8 @@ fn texts() -> Catalogue {
     let json = r#"{ "map.shipyard.title": "JK13", "map.shipyard.cost": "JK14",
         "map.shipyard.build": "599", "map.shipyard.cancel": "600",
         "map.shipyard.blocked": "135 {{name}}", "map.shipyard.taken": "52",
-        "map.shipyard.poor": "330" }"#;
+        "map.shipyard.poor": "330",
+        "map.shipyard.blocked-alone": "189" }"#;
     Catalogue {
         packs: vec![Pack::from_json("en", json).unwrap()],
     }
@@ -70,6 +71,8 @@ fn the_boxes_and_the_dialogs_texts() {
         refusal(Visit::Blocked, "Orrin", &texts).unwrap(),
         "135 Orrin"
     );
+    // No hero selected (E24 M6 T9): a player without one.
+    assert_eq!(refusal(Visit::Blocked, "", &texts).unwrap(), "189");
     assert_eq!(refusal(Visit::Taken, "Orrin", &texts).unwrap(), "52");
     assert_eq!(refusal(Visit::Poor, "Orrin", &texts).unwrap(), "330");
     assert_eq!(refusal(Visit::Dialog { tile: None }, "Orrin", &texts), None);

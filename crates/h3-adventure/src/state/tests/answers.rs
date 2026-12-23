@@ -690,7 +690,7 @@ fn a_monsters_battle_leaves_its_survivors_or_removes_it_with_its_treasure() {
     };
     let mut events: Vec<AdventureEvent> = Vec::new();
     let word = |s: &AdventureState| {
-        s.observe(&rules.0, &rules.1, RED).objects[0]
+        s.observe(&rules.0, &rules.1, &[], RED).objects[0]
             .monster
             .unwrap()
             .count_word

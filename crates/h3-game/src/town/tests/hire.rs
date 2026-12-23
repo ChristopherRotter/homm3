@@ -226,6 +226,7 @@ fn a_hire_places_the_slots_hero_on_the_entrance_with_its_away_record() {
         hero: id,
         movement: away.movement,
         max_movement: away.max_movement,
+        can_move: true,
     };
     assert!(
         matches!(events.last(), Some(GameEvent::Adventure(e)) if e.kind == moved),

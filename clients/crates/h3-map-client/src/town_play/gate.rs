@@ -72,6 +72,7 @@ impl Gate {
             },
             Input::Press(point) => open.press(point),
             Input::Release(_) => open.release(),
+            Input::RightRelease(_) if open.window.holds_mouse() => open.release(),
             Input::KeyDown(Key::Return) => open.key(message::Key::Ok, "Return"),
             Input::KeyDown(Key::Escape) => open.key(message::Key::Cancel, "Escape"),
             Input::KeyUp(Key::Return) => open.key_up("Return"),

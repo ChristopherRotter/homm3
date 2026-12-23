@@ -29,6 +29,7 @@ fn east_move() -> Move {
     Move {
         tiles: vec![at(18, 17), at(19, 17), at(20, 17), at(21, 17)],
         points: vec![None, None, None, Some(1160)],
+        can_move: None,
         revealed: vec![
             vec![at(22, 17), at(23, 17)],
             Vec::new(),
@@ -91,6 +92,7 @@ fn a_key_s_step_takes_the_next_walk() {
     let step = Move {
         tiles: vec![at(18, 17)],
         points: vec![Some(1460)],
+        can_move: None,
         revealed: vec![Vec::new()],
         sea: None,
         battle: None,
@@ -128,6 +130,7 @@ fn a_step_off_the_record_refuses_its_millisecond() {
     let longer = Move {
         tiles: vec![at(18, 17), at(19, 17), at(20, 17), at(21, 17), at(22, 17)],
         points: vec![None; 5],
+        can_move: None,
         revealed: vec![Vec::new(); 5],
         sea: None,
         battle: None,

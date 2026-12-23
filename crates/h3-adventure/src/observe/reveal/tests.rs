@@ -39,7 +39,7 @@ fn through(
 ) -> AdventureObservation {
     let mut other = state.clone();
     *other.explored_mut(viewer).0 = grid.clone();
-    other.observe(&rules.0, &rules.1, viewer)
+    other.observe(&rules.0, &rules.1, &[], viewer)
 }
 
 /// The tiles of the map, in tile order.
@@ -64,7 +64,7 @@ fn expected(
     viewer: PlayerId,
     since: &BitGrid,
 ) -> AdventureReveal {
-    let now = state.observe(&rules.0, &rules.1, viewer);
+    let now = state.observe(&rules.0, &rules.1, &[], viewer);
     let old = through(rules, state, viewer, since);
     let sight = |o: &AdventureObservation, pos| (o.is_explored(pos), o.is_fringe(pos));
     let tiles = positions(state)
@@ -158,12 +158,12 @@ fn a_step_reveals_what_its_new_tiles_show() {
         let rules = movement_rules(faithful);
         let mut state = state(&rules);
         let since = state.explored(RED).unwrap().clone();
-        let before = state.observe(&rules.0, &rules.1, RED);
+        let before = state.observe(&rules.0, &rules.1, &[], RED);
         step(&rules, &mut state);
         let reveal = state.reveal(&rules.0, &rules.1, RED, &since);
         assert_eq!(reveal, expected(&rules, &state, RED, &since), "{faithful}");
         // Every tile whose sight changed, and only those: the planes' difference.
-        let after = state.observe(&rules.0, &rules.1, RED);
+        let after = state.observe(&rules.0, &rules.1, &[], RED);
         let changed = positions(&state)
             .into_iter()
             .filter(|&pos| {
@@ -242,7 +242,7 @@ fn since_nothing_a_reveal_is_all_the_viewer_sees_but_its_own_heroes() {
             let nothing = BitGrid::new(16, 16, 1);
             let reveal = state.reveal(&rules.0, &rules.1, viewer, &nothing);
             assert_eq!(reveal, expected(&rules, &state, viewer, &nothing));
-            let all = state.observe(&rules.0, &rules.1, viewer);
+            let all = state.observe(&rules.0, &rules.1, &[], viewer);
             let seen = positions(&state)
                 .into_iter()
                 .filter(|&pos| all.tile(pos) != Some(&TileView::Hidden))

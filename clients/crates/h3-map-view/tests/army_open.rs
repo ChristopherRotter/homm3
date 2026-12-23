@@ -381,6 +381,10 @@ fn the_ok_closes_and_a_key_s_enter_too() {
     open.moved(p, false);
     assert_eq!(open.press(p, false), Answer::Changed);
     assert_eq!(open.release(), Answer::Ok);
+    // By the right button's release over the held one too (§6.63).
+    let mut open = opened(guards());
+    assert_eq!(open.press(p, false), Answer::Changed);
+    assert_eq!(open.right_release(), Answer::Ok);
     let mut open = opened(guards());
     assert_eq!(open.key(Scan::plain(RETURN), "Return"), Answer::Changed);
     assert_eq!(open.key_up("Return"), Answer::Ok);
@@ -525,6 +529,7 @@ fn the_portrait_opens_the_hero_screen_s_notice_whose_ok_ends_the_click() {
         Answer::Nothing
     );
     assert_eq!(open.typed('1'), Answer::Nothing);
+    assert_eq!(open.right_release(), Answer::Nothing);
     assert_eq!(open.press(ok, false), Answer::Changed);
     assert_eq!(open.release(), Answer::Changed);
     assert!(open.child().is_none());

@@ -21,7 +21,7 @@ use super::command::{Access, access};
 use super::growth::inputs_of;
 use super::market::{MerchantsView, merchants};
 use super::upgrade::{UpgradeOffer, offered};
-use crate::facts::{hero_facts_of, player_alliance, stacks_in_town};
+use crate::facts::{hero_facts_of, stacks_in_town};
 use crate::{GameRuleset, GameState, HeroFacts, StackFacts};
 
 /// What a town's screen shows beside its view (TWN-VEW-008; E09 T90a, design §168.1, §168.2):
@@ -94,8 +94,6 @@ pub enum AllySeen {
         details: Arc<HeroDetails>,
         /// Its facts as its owner has them (GAM-HER-004, [`crate::hero_facts_of`]).
         facts: HeroFacts,
-        /// Whether its owner's Angelic Alliance joins its army's factions (its stacks' dialogs).
-        alliance: bool,
         /// Its battle formation.
         formation: Formation,
         /// Its tactics flag.
@@ -152,7 +150,6 @@ fn allies(
             let seen = AllySeen::Held {
                 details,
                 facts,
-                alliance: player_alliance(state, on.owner),
                 formation: on.formation,
                 tactics: on.tactics,
             };

@@ -74,7 +74,7 @@ fn one_told_later_opens_once_nothing_holds_the_map() {
     let mut replay =
         crate::replay::Replay::new(rules(Bugs::Fixed), &start, BTreeMap::new()).unwrap();
     replay.at(4).unwrap();
-    replay.say_box(3, laid("Said.", Style::Ok), Some(10));
+    replay.say_box(3, laid("Said.", Style::Ok), (Some(10), [0; 7]));
     replay.open_find(5, &asking(Vec::new()), 0);
     let asked = |replay: &mut crate::replay::Replay, t| {
         replay.at(t).unwrap();

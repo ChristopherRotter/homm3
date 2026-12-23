@@ -148,6 +148,20 @@ impl Stage {
             .map(|t| t.from)
     }
 
+    /// The artifacts the hero wears otherwise than in the engine, each once by its engine's place:
+    /// the engine's position it is on in the window, or none for one the engine has it wear and the
+    /// window does not (on the altar, the cursor or in the backpack).
+    #[must_use]
+    pub fn moved(&self) -> Vec<(ArtifactPlace, Option<usize>)> {
+        let own = |q: usize| ArtifactPlace::Worn(Position(q));
+        let on = (self.worn.iter().enumerate())
+            .filter_map(|(q, place)| place.filter(|&p| p != own(q)).map(|p| (p, Some(q))));
+        let off = (self.hero.worn.iter().enumerate())
+            .filter(|(q, worn)| worn.is_some() && !self.worn.contains(&Some(own(*q))))
+            .map(|(q, _)| (own(q), None));
+        on.chain(off).collect()
+    }
+
     /// The hero as the window leaves it: its worn artifacts and backpack without what is taken.
     #[must_use]
     pub fn left(&self) -> HeroDetails {

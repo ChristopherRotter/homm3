@@ -27,7 +27,7 @@ mod tests;
 mod view;
 
 pub use gone::words as gone_words;
-pub(crate) use view::{Ending, Leaving, Pass, pass, warned};
+pub(crate) use view::{Ending, Leaving, Pass, over, pass, warned, words_of};
 
 /// A seat taken on a server: where, the game and the player by the server's numbers, the token
 /// that takes it again, and the name it was taken under.
