@@ -199,7 +199,8 @@ on its branch).
 
 - **7 — Simulated games:** generated maps played by E31's fair computer player on every side
   (decision 7), the balance criteria (for example each start's win rate within a band over N games
-  per template and settings) set at its refinement; waits for E31 and E10's game end.
+  per template and settings) set at its refinement; waits for E31 and E10's game end. A pilot and a draft of
+  the refinement for the user: `E30-log-verdict.md` (T7a).
 
 ## Risks
 

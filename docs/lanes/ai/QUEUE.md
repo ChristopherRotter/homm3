@@ -54,6 +54,16 @@ shape, it waited for E31 alone; its increments are cut at its start. Or E25's in
 
 ## Inbox
 
+- 2026-12-23 (the rmg lane, E30 T7a, `e30/verdict`; **two findings of about 5 700 fair games, no hurry, but before E30's
+  verdict**; `docs/epics/E30-log-verdict.md`):
+  (a) **The fair player gives a refused command** in two games, `MoveHero` with a one-step path, refused
+  `NotNeighbour { step: 0 }` (`base:faithful`, Normal). S, from day 55, 15 times: `h3 rmg games --out <folder>
+  --generators sod:default --size s --seed 1009 --maps 1 --first-game 12 --games 1`, the game as made; the first is
+  `HeroId(1)` to (10, 14, 0). M, day 79: `--size m --seed 1 --maps 1 --games 1`, `HeroId(5)` to (11, 33, 1).
+  `h3 rmg games --rows <folder>` prints the first refusal.
+  (b) **Who moves first wins only 42 ± 2 of 100 games** (S, 2 400 games of two fair players, one town type on both
+  sides, colours swapped), 44 to 45 in the other samples. The player, the seat or the engine: not known.
+
 - 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-chat`; **asked, no hurry**): the original's computer
   also **asks** a human ally for resources (`MCL-STUB-152`; `ai_ally_resource_share` 0x4294FB, a share below 0:
   design-m6 §6.60). Your computer computes the shares it gives alone (CPU-TWN-015). Needed: an event beside
