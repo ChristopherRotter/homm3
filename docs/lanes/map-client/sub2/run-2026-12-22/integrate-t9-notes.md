@@ -2,3 +2,9 @@
 - 03:35 press merged (base trick: -s ours of b035f2fb4 = #1797), clippy clean, pushed; compare next
 - 03:38 compare merged and pushed: one queue (host's queued + Screen::late/mouse_now, Switch::moves gone), clippy clean; sound next
 - 03:39 sound merged and pushed, clippy clean; ally next (protocol v160 -> master's 161+1=162)
+- 03:43 ally merged in the tree (not committed), v162; clippy/tests by /home/claude/integ/t9t.sh all -> integ/t9t.log
+- 04:03 ally merged and pushed (master has nothing newer: b390f707d); root tests still running (t9t.log). Next: provisional marks (design 7.73-7.102 + settled code comments), release build, drawn, played, games
+- 04:06 VM restarted; client and root tests all passed (t9t.log); provisional marks settled (uncommitted -> commit now); release build -> integ/rel.log
+- 04:15 release + h3-cli/h3-server built; drawn9.sh -> integ/drawn9.log; games9.sh script (integ/play9/) for the play games
+- 04:28 coordinator: restart was the 04:06 one, already handled; drawn9/allgames9 running since 04:15 (do not start twice). epic, sub2 HANDOFF/QUEUE belong to map-client/e24-m7-t9-docs. Results so far: 99 town seqs all exact, played 78 exact/21 expected/0 unexpected, 22 games exact, exe/sounds/harness tests ok. Finding to report: town split dialog takes no typed digits (town_play::input_of, unlisted)
+- 05:02 every play game exact incl. town-game, windows-game (allgames9.log); drawn whole nearly done; xtask checks, then check.sh (integ/check9.log), then scoped verify
