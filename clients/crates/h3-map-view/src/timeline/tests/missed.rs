@@ -441,6 +441,70 @@ fn the_viewer_s_own_hero_stands_where_its_turn_left_it_as_the_walks_show_again()
 }
 
 #[test]
+fn a_hero_told_elsewhere_in_its_walk_stands_there() {
+    // A teleport after the fifth step (its record's no step), nothing told after it, or a walk on
+    // from there: on its tile at once while the viewer waits, and again at its place in the walks.
+    let (start, actions) = server();
+    let there = Pos { x: 12, y: 12, z: 0 };
+    let id = start.hover.as_ref().unwrap().facts().heroes[WALKER].0;
+    let jump = SeenHero {
+        hero: LiveHero {
+            at: there,
+            class: 3,
+            owner: 1,
+            facing: Facing::Right,
+            boat: None,
+        },
+        id,
+        own_name: false,
+    };
+    for on_from in [false, true] {
+        let mut start = start.clone();
+        start.turns.iter_mut().for_each(|n| n.heroes.clear());
+        let walk = &mut start.turns[0].walks[0];
+        walk.steps.truncate(5);
+        walk.ends = vec![End {
+            after: 5,
+            told: Sighted {
+                heroes: vec![jump],
+                ..Sighted::default()
+            },
+            ..End::default()
+        }];
+        let mut end = there;
+        if on_from {
+            end.x += 1;
+            let next = Steps {
+                steps: vec![Hero {
+                    at: end,
+                    facing: Direction::East,
+                }],
+                ends: Vec::new(),
+                ..walk.clone()
+            };
+            start.turns[0].walks.push(next);
+        }
+        let mut open = start.clone();
+        open.turns.truncate(1);
+        open.turns[0].open = true;
+        let l = to(&open, &actions, 200);
+        assert_eq!(
+            (l.drawn().heroes[WALKER].at, l.drawn().hero.unwrap().at),
+            (end, end)
+        );
+        let mut l = to(&start, &actions, 659);
+        assert_ne!(l.hero.unwrap().at, there);
+        on(&mut l, &actions, 660, 660);
+        if on_from {
+            assert!(l.drawn().replaying && l.view == l.centred(end));
+            on(&mut l, &actions, 661, 760);
+        }
+        assert!(!l.drawn().replaying && l.next_turn == 2);
+        assert_eq!(l.drawn().heroes[WALKER].at, end, "{on_from}");
+    }
+}
+
+#[test]
 fn what_the_mouse_and_a_hotkey_hold_is_let_go_as_the_walks_begin() {
     let (whole, actions) = server();
     let mut open = whole.clone();

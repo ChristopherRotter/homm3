@@ -12375,6 +12375,12 @@ impl Loop {
         };
         if let Some(index) = standing {
             self.heroes[index] = hero;
+            // Another player's walker told elsewhere (a teleport) or turned (E24 M8 T11): it stands
+            // there, chosen again for its next walk; else its old tile came back with that choice.
+            if self.ai.is_some() && self.index == Some(index) {
+                self.hero = Some(hero);
+                self.lifted = false;
+            }
             if let Some(sailed) = self.boats.sailed.get_mut(index) {
                 *sailed = seen.hero.boat;
             }
