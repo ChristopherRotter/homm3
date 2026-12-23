@@ -4,6 +4,14 @@ Done tasks of `map-client-sub2`, moved verbatim from `QUEUE.md` by the session t
 (`docs/08-work-process.md`, "Keeping the start-of-session reading small"). Newest first.
 
 
+## Done 2026-12-23 (M7 T9's item 13; the log's "M7 T9: the guild's style", design §7.104)
+
+- **T9's item 13, the Thieves' Guild's style of a computer** (Warrior, Builder, Explorer; **MCL-Q310**,
+  the user's answer: as the original's). *Small; waits for E31's #1809* (`TWN-STUB-18` lifted there, the
+  wire's `GuildPlayer::kind`: the ai lane's note in the lane's inbox comes with it): `Tactic::of`
+  (`h3_map_view::town::thieves`) takes the told kind in place of the seat's human flag; until then a
+  computer's line stays empty.
+
 ## Done 2026-12-23 (M7 T6e, T8 and T9, but for what `QUEUE.md` keeps; T9's record: the log's four "M7 T9" entries, design §7.89 to §7.102; its item 8 void since MCL-Q321 (a))
 
 ### E24 M7 T6e and T8 (T8 taken whole 2026-12-16; T6e written in full and cut at its start)

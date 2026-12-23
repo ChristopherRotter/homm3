@@ -454,15 +454,15 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   with the first day's facts, `cross-lane`, **done** 2026-12-22 (the log's "M7 R6", design §7.85,
   §7.86, protocol v158); T9 the review list's known differences made the original's (the user,
   2026-12-22: thirteen items and the nine never compared; four workers, `cross-lane` town and
-  server) **done** but for item 13 2026-12-23 (the log's four "M7 T9" entries): the press, design
+  server) **done** 2026-12-23 (the log's "M7 T9" entries): the press, design
   §7.89 to §7.92 (the buttons the mouse holds, boxes by their buttons, a show's wait for its sound,
   the town list by the towns' tiles: MCL-Q38 (a), `MCL-STUB-216`); an ally's hero, §7.93 to §7.96
   (his bars, his garrison hero's screen, the guild's book, his visit's boxes: TWN-VEW-009, protocol
   v165, MCL-Q325 (b), Q330, Q331, `MCL-STUB-219` to `-221`); the comparisons, §7.97 to §7.101
   (MCL-Q334, Q335); the press's volume and the terrain's track, §7.102; the split dialog's typed
-  digits, found at the join, §7.103; fifteen recordings exact;
-  **left:** the user's hand test of the last kit `m7c` (M7 closes when it passes), item 13 (a
-  computer's style in the Thieves' Guild, MCL-Q310: waits for E31's, `TWN-STUB-18`). Done tasks in full:
+  digits, found at the join, §7.103; a computer's style in the Thieves' Guild (MCL-Q310, from E31's
+  T7f4), §7.104; fifteen recordings exact;
+  **left:** the user's hand test of the last kit `m7d` (M7 closes when it passes). Done tasks in full:
   [`E24-log-m7.md`](E24-log-m7.md); the design: [`E24-design-m7.md`](E24-design-m7.md) (§7).
 - **Exit:** the town screen and each window as recorded; a hot-seat game that builds, recruits
   and opens each window through play, every command the engine's; no client table for a fact
@@ -1003,8 +1003,8 @@ The entries:
 - The Thieves' Guild (M7 T6b3 and T6b4, *provisional*; design §7.43, §7.44): the layout's
   `[thieves]` format, the window's facts' shape and the client's ids for the fill's id −1 items
   (`town::thieves`); in play the Den's window asked at its box's close and hosted over the map
-  (`thieves_play`), a fact the view lacks closing it (told in the report). A computer's style is
-  still an empty line: MCL-Q310, T9's item 13, waits for the engine (`TWN-STUB-18`, E31's).
+  (`thieves_play`), a fact the view lacks closing it (told in the report). A computer's style is the
+  engine's kind since T9 (MCL-Q310, design §7.104).
 - M6's dialogs over the town screen (M7 T6d3 and T6d4, *provisional*; design §7.52 to §7.55): the
   replay's engine game begun with the kept facts (the replay host alone); a level given at once laid
   out from the view after the command; `close_levels`' default kept only for a level-up the screen

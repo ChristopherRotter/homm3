@@ -10,11 +10,11 @@ lane HANDOFF's (three sessions).
 ## Current state
 
 - **E24 M7** (the town screen: the epic's M7 section): **every task is done**, T9 (the review list's
-  known differences made the original's, the user, 2026-12-22) but for its item 13; each in
-  `docs/epics/E24-log-m7.md`, the design `E24-design-m7.md` §7 (T9: §7.89 to §7.103). **Next: the
-  user's hand test of the kit `m7c`** (built before T9, at 497665a96) and its fixes; item 13 (a
-  computer's style in the Thieves' Guild) once E31's #1809 merged;
-  then M7's closure (`QUEUE.md`). No building's window of the town screen is a notice any more.
+  known differences made the original's, the user, 2026-12-22) whole; each in
+  `docs/epics/E24-log-m7.md`, the design `E24-design-m7.md` §7 (T9: §7.89 to §7.104). **Next: the
+  user's hand test of the kit `m7d`** (built with T9 at c1ed1285a, before `master`'s #1808 to #1816; it
+  replaces `m7c`) and its fixes; then M7's
+  closure (`QUEUE.md`). No building's window of the town screen is a notice any more.
 - **Sounds** (the user, 2026-12-16): every client task names its sounds and sets its rows in
   `docs/exe/sounds.toml` (`docs/08-work-process.md`, "Sounds"); the town's rows are this
   sub-lane's (`owner = "map-client-sub2 (E24 M7)"`).
@@ -33,8 +33,8 @@ lane HANDOFF's (three sessions).
   `-220` (Q331), `-221` (Q330).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T9's, this branch's (`map-client/e24-m7-t9`, `cross-lane`: town, server), and
-  **#1807** (shared: `docs/06-security.md`'s lines for an ally's hero): watch both until they merge.
+- **Open pull requests:** #1818 (T9's item 13, this branch's; contains the hotfix #1817 for `master`'s
+  client tests): watch it until it merges. #1807 and #1811 (T9) merged 2026-12-23.
 - **T9's sequences** (all in `drawn`): `hold-list`, `-hall`, `-split`, `-smith`, `-transformer`,
   `-fort` (a held button on, off, on); `build-keys`, `transformer-right`, `rampart-luck`,
   `list-arrow-switch`, `tavern-hire-visit`; `ally-hero`, `ally-garrison`,
@@ -57,7 +57,7 @@ lane HANDOFF's (three sessions).
 - **The Thieves' Guild's stills** (since T6b2): `h3map.py thieves [--only <id>]`
   (`map/town/thieves.toml`, about 20 s a still under Wine; the Den's and the Tavern's ways in);
   ours since T6b3: `h3-map-view thieves kept/thieves-<id>.toml`, `drawn --only thieves-<id>`
-  (seconds a still, no Wine).
+  (seconds a still, no Wine), since T9 from the engine's guild (`engine_seed`, `drawn_rows`).
 - **The fort's and the guild's stills** (since T5b): `h3map.py fort` and `guild` (the runbook's
   "The fort's and the guild's stills"; about 30 s a still under Wine), `seed = 1` for every guild
   still; ours: `h3-map-view fort` and `guild kept/<fort|guild>-<id>.toml`, `drawn --only

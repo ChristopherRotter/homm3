@@ -643,13 +643,21 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   battle's winning hero (and its level) when it is not the current player's (provisional: the
   hero comes from the battle, not the dialog). Every recorded level-up's portrait (`hpl<hero>`)
   names its hero: a test checks them all, a cheap check after a recording.
-- **A seeded new game sometimes draws differently** (M7 T6b2): the seed is written just before
-  Begin and the menu may draw in between, so about one run in ten (2 of 26 Thieves' Guild stills)
-  gets other computer tactics, starting bonuses and gold. A still that shows them (the guild's
-  tactics and rows) comes back `CHANGED` now and then: record it again; the two runs of three that
-  agree are the still. Not always one in ten: `tavern-4` came back `CHANGED` twice in a row at
-  T6b3 (the same other draw both times). Ours draws a still from its kept part, so a still kept
-  stands; only its pixels are then not local (`drawn`'s pixel count names no box).
+- **A seeded new game sometimes draws differently** (M7 T6b2; settled at T9): the seed is written just
+  before Begin and the menu may draw a few numbers in between, so a run gets other computer tactics
+  and starting gold, **from the same seed's stream a few draws on** (`den-eight`'s two outcomes begin
+  at draw 1542 and 1546 of seed 1, the only places of the first 19 000 that give them). Not the load:
+  recorded alone too. A still that shows them comes back `CHANGED` now and then: `den-eight` as
+  67bbc6d89ef77224 (1 of 4 alone), **`tavern-4` as 38838b100949660f mostly** (9 of 10; its kept
+  9a8f9261044a798b once). Those digests are the known other draw, nothing to do; another one is a
+  change. A new still: the two runs of three that agree. Ours draws a still from its kept part, so a
+  still kept stands; only its pixels are then not local (`drawn`'s pixel count names no box).
+- **An engine game begun from a situation seats every colour a human** (M7 T9, design-m7 §7.104): a
+  map's import makes a seat human wherever a human may play, where the original's recorded single
+  game has Red alone. What reads the seat then differs: the Thieves' Guild's kinds, a computer's
+  starting row and bonus. `creature::single` in `begin_with`'s setup makes it the original's; it
+  moves the setup's stream, so not where the harness wrote the engine's draws (a Tavern's offers,
+  the Merchants' stock) from a game without it.
 - **A right press's pointer moves with the button held** (M7 T6b3, design-m7 §7.43): the
   harness's `right = true` releases the button after the dump, so the pointer's move to `pointer`
   runs no hover in the original, whatever the press opened (`thieves-den-four-other` keeps Blue's

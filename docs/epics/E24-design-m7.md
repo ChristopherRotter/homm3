@@ -2381,7 +2381,7 @@ Monster"), GENRLTXT 185 (the skills' four names), ArrayTxt 169 to 172 (the tacti
   the players shown (the defeated left out: the original's out-of-the-game columns) and each
   one's best hero (its type, its skills from level 2) and best creature (its type, from level 4)
   are there. **Not there:** the best hero's own portrait and name where the map gives them
-  (MCL-Q309), and the tactic line (`TWN-STUB-18`; MCL-Q310). The own column's right presses need
+  (MCL-Q309), and the tactic line (`TWN-STUB-18`; MCL-Q310; both there now: §7.104). The own column's right presses need
   the hero (the viewer's own: found in the view by the same rule) and the army and slot of the
   best creature (the viewer's own: its towns' shown armies, then its heroes', the first stack of
   the creature), both from the viewer's own view.
@@ -2457,7 +2457,8 @@ three held overlays). All eleven of T6b2's stills drawn exact (`h3map.py drawn`'
 - **A column's parts** by the level: the hero's small portrait by its type's look (MCL-Q309 (a),
   `thieves::hero_look`: the map's look of the type over the type's own; since E09 T92b MCL-Q309
   (b): the hero's own look by the guild's id where the map gives one), its skills (most 99),
-  the tactic line (MCL-Q310 (a), `Tactic::of`: Human for a human, a computer's empty), the
+  the tactic line (MCL-Q310 (a): Human for a human, a computer's empty; since T9 the kind the
+  engine tells, §7.104), the
   creature (`twcrport.def` frame number + 2); each from its level, the tactic in every column.
 - **The hover** (`Thieves::hover`): the kingdom bar's areas first, then the window's shown items;
   a skill's value its name, a best hero its name, a best creature its plural, Exit GENRLTXT 601,
@@ -2504,7 +2505,7 @@ held against the own column's held hero screen and creature dialog).
   (`thieves_play::facts`): the guild's players by the view's (their colours, in colour order, the
   rows' places by column), each best hero by its type's look (MCL-Q309 (a); since E09 T92b its own
   look by the guild's id, (b)), the tactic line by
-  the view's human mark (MCL-Q310 (a)), the best creature's original number (the manifest's keys,
+  the view's human mark (MCL-Q310 (a); since T9 the guild's kind, §7.104), the best creature's original number (the manifest's keys,
   the battle's tables), the viewer's colour; the kingdom bar's amounts and date the view's
   (`town_play::kingdom_bar`, the town screen's own, factored out). **Input:** the hover
   (`Thieves::hover`); none while the right button is down, whatever its press opened (T6b3's
@@ -4970,3 +4971,38 @@ recorded (the recordings hold a sample's length and time, neither its volume nor
   window's text input while it shows. No recording: the dialog and its edits are M6's.
 - **Test:** play's `the_town_s_split_dialog_takes_typed_digits`; `town-bars.window.txt` types one amount.
 - **Sounds:** none (`edit_key` plays none).
+
+### 7.104 The Thieves' Guild's line of a computer (M7 T9, item 13; MCL-Q310, `TWN-STUB-18` lifted, 2026-12-23)
+
+- **Read** (`thieves_guild_fill` 0x5DE77E to 0x5DE80C; E31 T7f4 read the same): from a count of 3 every
+  column of a player in the game gets the line `player_tactic_names` 0x6A7794 by its record's +0x34,
+  ArrayTxt 169 Warrior, 170 Builder, 171 Explorer, 172 Human, in smalfont.fnt centred; a column
+  without a best hero too (0x5DE1C1 jumps there). The human flag is not asked: the new game draws a
+  computer's kind (GAM-SET-005) and a seat taken over keeps it.
+- **A map's own style:** since E31 T7f6 (AI-Q104, `ADV-QUIRK-95`) the AI tactic a map's editor set for a
+  colour is its computer's kind, where the original reads it and draws all the same; the window
+  shows what the engine tells, so such a map's style. The engine makes the draw and drops it, and
+  the situations' maps set none: the stills' seeds below stand.
+- **Built:** `town::thieves::Column::kind` is the wire's `GuildPlayer::kind` (protocol v164), its line
+  `map.town.thieves-tactic` by the kind; the view's human mark and `Tactic` are gone. Every way in
+  draws it, the facts being one function's (`thieves_play::facts`): a Den's window over the map, the
+  map Tavern's and the town's Tavern's button, the town sequences' replay. Play's report names the
+  kinds beside the level.
+- **Compared with the engine's guild:** the twelve stills of §7.42 (all three words among them) took
+  the original's kept guild until now, but for the map Tavern's; each is drawn from the engine's now
+  (`thieves_window::engine_facts`), the situation begun as the original's single game
+  (`creature::single`: a map's import seats a human wherever one may play, so every column would have
+  said Human) under an `engine_seed` whose draws are the original's. Everything the engine tells is
+  the original's: heroes, skills, kinds, creatures, every place; `den-eight`'s gold row alone is the
+  kept part's (`drawn_rows`: no seed searched repeats seven kinds and seven bonuses).
+- **Not in a town sequence:** the replay's engine game still seats every colour a human (its seats
+  move the setup's stream, which the offers and the stock the harness wrote come from), so a sequence
+  that opened the guild from level 3 would need `creature::single` and a new recording. None does:
+  `tavern-hire`'s guild has level 1, below the line. The allies' and the Mage Guild's sets
+  (`castle-ally`, `guild.toml`) never open this window.
+- **Tests:** `h3-map-view` `each_kinds_tactic_line` (each of the four, levels 0 to 5) and
+  `a_level_shows_its_parts` (no hero, the line); `h3-map-client`
+  `each_line_names_the_kind_the_engine_tells` (each of the four, a computer's seat taken over; no
+  original data), `a_map_s_own_style_shows_at_its_den` (a map's tactic through the import, the Den's
+  visit and the facts), `the_report_names_the_kinds`; the play game `town-thieves` expects its line.
+- **Sounds:** none new (the window's presses as they were).
