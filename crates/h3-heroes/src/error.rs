@@ -4,6 +4,7 @@
 use core::fmt;
 
 use h3_content::{ArtifactSlotId, ArtifactTypeId, SkillId, SpellId};
+use h3_contracts::HeroId;
 
 use crate::change::ArtifactPlace;
 use crate::details::PrimarySkill;
@@ -225,6 +226,29 @@ impl fmt::Display for CombineError {
 }
 
 impl core::error::Error for CombineError {}
+
+/// A reason why a held artifact's steps are refused ([`crate::held_changes`], HER-ART-009).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HeldError {
+    /// A step names a hero that is not one of those whose artifacts may change places.
+    Hero(HeroId),
+    /// Nothing to take up, or a drop refused.
+    Move(MoveError),
+    /// An assembly or a disassembly refused.
+    Combine(CombineError),
+}
+
+impl fmt::Display for HeldError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Hero(hero) => write!(f, "hero {} takes no part", hero.raw()),
+            Self::Move(error) => error.fmt(f),
+            Self::Combine(error) => error.fmt(f),
+        }
+    }
+}
+
+impl core::error::Error for HeldError {}
 
 /// A place as text: "at position p" or "in the backpack at i".
 struct PlaceName(ArtifactPlace);

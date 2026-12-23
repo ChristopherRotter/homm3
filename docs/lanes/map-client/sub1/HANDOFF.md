@@ -27,12 +27,13 @@ lane HANDOFF's (three sessions).
 - **T9's second pull request**, `map-client/e24-m6-t9-second` (`cross-lane` adventure, server and town, protocol
   **v166**): the chat, the facts of the engine and the wire (§6.66, §6.67), the held artifact on both screens, the
   waits' switch, the held button, the book over the Altar, the own Shipyard from afar, each gain's question at its
-  gift and a new game's over the loading screen (`MCL-STUB-148` narrowed), MCL-Q249 (b). Built; its pull request is
-  the coordinator's to open.
-- **Next:** `map-client/e24-m6-t9-swap` (`MCL-STUB-142`, `-148`; MCL-Q264, MCL-Q265 answered), its own pull request;
-  then M6 archived (`QUEUE.md`).
-- **Stubs of M6 left** (the review list tells each): `MCL-STUB-7`, `-102`, `-103`, `-108`, `-121`, `-125`,
-  `-142`, `-146`, `-148`, `-152`.
+  gift and a new game's over the loading screen, MCL-Q249 (b); merged as #1820.
+- **T9's third**, `map-client/e24-m6-t9-swap` (`cross-lane` adventure and server, protocol **v167**, replay format 46):
+  a swap with both backpacks full by one command (`MCL-STUB-142`, MCL-Q264; §6.68), a network host asked of its
+  start's combination (`MCL-STUB-148`, MCL-Q265; §6.69). Built: **T9 done**.
+- **Next:** the user's checkpoint of M6, then M6 archived (`QUEUE.md`).
+- **Stubs of M6 left**, none M6's to build (the epic's "The last task" takes them): `MCL-STUB-7`, `-102`, `-103`,
+  `-108`, `-121`, `-125`, `-146`, `-152`.
 - **Left for M7** (told in sub2's inbox): a Conflux's Marketplace has no button 18 in the original,
   ours shows it.
 - **Beside it:** the lane (M8); M7 closed 2026-12-23, its sub-lane ended. The dialogs the town screen shows too
@@ -44,10 +45,14 @@ lane HANDOFF's (three sessions).
   `QUEUE-ARCHIVE.md`.
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T9's second (`cross-lane`: adventure, server, town) and its `shared/e24-m6-t9-facts` (the
-  security lines, ADR-0016's), opened by the coordinator on the gates' word.
+- **Open pull requests:** T9's third (`cross-lane`: adventure, server) and its `shared/e24-m6-t9-swap` (the security
+  lines, ADR-0017's), opened by the coordinator on the gates' word.
 
 ## Recent sessions
+
+- **2026-12-23, M6 T9's third pull request** (one builder; the VM restarted twice, nothing lost that was committed). Ask first
+  whether a case can arise: the trade's message had learnt the steps before it was clear that two artifacts one hero
+  wears always change places, so that nothing is ever left in hand there; taken out again.
 
 - **2026-12-23, M6 T9's second pull request** (several builders in worktrees; the VM restarted now and then, nothing lost). Its engine and wire
   part is this file's branch's (the log's "M6 T9 (facts)" and "(the second pull request)"). Two things to know: a stub's
@@ -62,9 +67,3 @@ lane HANDOFF's (three sessions).
   `play/tests/hosted.rs` (a listed hero's artifact held over the meeting, the held reads and the turn's end over a
   server, the popups and V over a server), `timeline/tests/sounding.rs` and `popups.rs` (a player's line, the
   turn's time and a kept message beside a spell's wait and a popup). Two registered late: `MCL-STUB-148`, `-149`.
-
-- **2026-12-22, M6 T7 and T8** (a lead, seven reviewers, five fixers, one builder of T7 and of the
-  merge; the server stopped once, nothing lost). T7's game found nothing new. The merge put the Hill
-  Fort, the Altar and the view of the world through the fixers' shared pass, and every window game was
-  played again on it: one script (`hero-screen`) fell to M8 T8b's last town box, answered now, its
-  sibling `hero-artifacts` too. MCL-Q215 (b) and MCL-Q255 (a) answered by the user.

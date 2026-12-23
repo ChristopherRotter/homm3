@@ -765,7 +765,15 @@ pub mod wire;
 /// `GameEvent::MeetingTaught`, what the visitor taught an ally's hero, to the visitor's owner alone
 /// (HER-SPL-007); `wire::game::GameQuery::Book`'s `moved` (`wire::game::MovedArtifact`), the
 /// hero's book as if its artifacts were where a window holds them (GAM-SPL-002).
-pub const PROTOCOL_VERSION: u32 = 166;
+///
+/// v167 (E24 M6 T9, the same sub-lane, `cross-lane` adventure and server; design-m6 §6.68, §6.69):
+/// a held artifact's steps in one command, all of it or none (HER-ART-009, MCL-Q264):
+/// `wire::game::Manage::Held` with `wire::game::HeldStep`, its refusals `ManageReject::InHand` and
+/// `TooManySteps`; `wire::game::GameQuery::Held`'s `steps`, what the answer shows after them, so its
+/// `details` are the changed heroes' (`wire::game::HeldDetails`) and a `HeldLift`'s `to` is none
+/// where neither backpack has room. GAM-BON-004: `wire::game::GameObservation::bonus_artifact`, the
+/// treasure of the viewer's own starting bonus, to its owner alone.
+pub const PROTOCOL_VERSION: u32 = 167;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

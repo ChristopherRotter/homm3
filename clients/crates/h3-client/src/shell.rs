@@ -3167,7 +3167,9 @@ fn in_window(
                 eprintln!("h3-client shell: online: {why}");
                 p.notice(drawer.play.lost.clone());
             }
-            if went.ready || went.lost.is_some() {
+            // (A question of play's own over this screen: play fades it, as for this machine's.)
+            asking |= went.asks;
+            if (went.ready && !went.asks) || went.lost.is_some() {
                 p.loaded(now(&win));
                 dirty = true;
             }

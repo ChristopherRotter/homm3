@@ -69,6 +69,11 @@ drop-question-yes a1f65b6cd26aa784
 drop-refused 4be88372a12a6051
 empty-press 8411cc088ac691bd
 full c4946d1347aa1629
+hand-back 43dbc118955d342c
+hand-closed ee98852b4673480f
+hand-one a5b272ea3b0693a9
+hand-three 369897337e4ae85c
+hand-two d5f1931a7725b6af
 held-army df49a4a5c0144889
 held-hover-bag 12f3f0ad70335f93
 held-hover-head 01d5017e5ca658ce

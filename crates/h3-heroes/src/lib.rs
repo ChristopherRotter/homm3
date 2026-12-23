@@ -51,6 +51,7 @@ mod day;
 mod derive;
 mod details;
 mod error;
+mod hand;
 mod level;
 mod level_up;
 mod movement;
@@ -79,7 +80,8 @@ pub use details::{
     ArtifactInstance, HeroDetails, OfferLevels, PrimarySkill, catapult, validate,
     validate_artifact, war_machines,
 };
-pub use error::{ChangeError, CombineError, DetailsError, MoveError};
+pub use error::{ChangeError, CombineError, DetailsError, HeldError, MoveError};
+pub use hand::{Held, HeldStep, held_changes};
 pub use level::{
     experience_bound, experience_cap, experience_for, gained_under_limit, level_of, pending_levels,
 };
@@ -88,7 +90,7 @@ pub use movement::{
     Movement, free_boarding, land_points, movement, movement_speed, scouting_radius, sea_points,
     whirlpool_protection,
 };
-pub use moves::{ArtifactMove, MoveChanges, check_move, move_changes};
+pub use moves::{ArtifactMove, MoveChanges, check_drop, check_move, move_changes};
 pub use positions::{Position, equip, first_position, positions, takes, wearing};
 pub use reward::{Granted, HeroReward, can_receive_artifact, grant};
 pub use spells::{

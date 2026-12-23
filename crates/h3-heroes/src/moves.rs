@@ -115,12 +115,7 @@ fn plan(
     move_: ArtifactMove,
 ) -> Result<Plan, MoveError> {
     // rule: HER-ART-005
-    let (item, artifact) = at(from, move_.from)
-        .and_then(|item| ruleset.artifact(item.artifact).map(|a| (item, a)))
-        .ok_or(MoveError::NoArtifact(move_.from))?;
-    if unmovable(ruleset, artifact) {
-        return Err(MoveError::Unmovable(item.artifact));
-    }
+    let (item, artifact) = take_up(from, ruleset, move_.from)?;
     if to.is_none() && move_.from == move_.to {
         return Err(MoveError::SamePlace);
     }
@@ -132,15 +127,7 @@ fn plan(
             if slot.is_none() || slot != artifact.slot {
                 return Err(MoveError::CannotPlace(move_.to));
             }
-            let displaced = at(target, move_.to);
-            let fixed = displaced.filter(|other| {
-                ruleset
-                    .artifact(other.artifact)
-                    .is_some_and(|a| unmovable(ruleset, a))
-            });
-            if let Some(other) = fixed {
-                return Err(MoveError::Unmovable(other.artifact));
-            }
+            let displaced = displaced(target, ruleset, move_.to)?;
             // Within one hero a worn source leaves its position too, and the target's artifact
             // comes back to it: a swap keeps the set.
             let source = match move_.from {
@@ -180,17 +167,109 @@ fn plan(
         ArtifactPlace::Backpack(j) => {
             let left = usize::from(same && matches!(move_.from, ArtifactPlace::Backpack(_)));
             let length = target.backpack.len().saturating_sub(left);
-            let most = ruleset
-                .hero_params()
-                .map_or(0, |params| usize::from(params.backpack));
-            let fits = carried(ruleset, artifact) && j <= length && length < most;
-            fits.then_some(Plan {
-                item,
-                displaced: None,
-            })
-            .ok_or(MoveError::CannotPlace(move_.to))
+            packs(ruleset, artifact, j, length)
+                .then_some(Plan {
+                    item,
+                    displaced: None,
+                })
+                .ok_or(MoveError::CannotPlace(move_.to))
         }
     }
+}
+
+/// The artifact at `place` of `details`, to be taken up (HER-ART-005).
+///
+/// # Errors
+/// [`MoveError::NoArtifact`] for an empty place, [`MoveError::Unmovable`] for the Spell Book and the
+/// Catapult.
+pub(crate) fn movable(
+    details: &HeroDetails,
+    ruleset: &Ruleset,
+    place: ArtifactPlace,
+) -> Result<ArtifactInstance, MoveError> {
+    take_up(details, ruleset, place).map(|(item, _)| item)
+}
+
+/// [`movable`], with the artifact's record.
+fn take_up<'a>(
+    details: &HeroDetails,
+    ruleset: &'a Ruleset,
+    place: ArtifactPlace,
+) -> Result<(ArtifactInstance, &'a ArtifactType), MoveError> {
+    let (item, artifact) = at(details, place)
+        .and_then(|item| ruleset.artifact(item.artifact).map(|a| (item, a)))
+        .ok_or(MoveError::NoArtifact(place))?;
+    if unmovable(ruleset, artifact) {
+        return Err(MoveError::Unmovable(item.artifact));
+    }
+    Ok((item, artifact))
+}
+
+/// What a drop onto `place` of `details` takes away, if anything lies there.
+///
+/// # Errors
+/// [`MoveError::Unmovable`] for the Spell Book and the Catapult.
+fn displaced(
+    details: &HeroDetails,
+    ruleset: &Ruleset,
+    place: ArtifactPlace,
+) -> Result<Option<ArtifactInstance>, MoveError> {
+    let other = at(details, place);
+    let fixed = other.filter(|other| {
+        ruleset
+            .artifact(other.artifact)
+            .is_some_and(|a| unmovable(ruleset, a))
+    });
+    fixed.map_or(Ok(other), |other| Err(MoveError::Unmovable(other.artifact)))
+}
+
+/// Checks a drop of artifact `item`, in hand and so on neither hero, onto `to` of `details`
+/// (HER-ART-009; `hero_can_replace_artifact` 0x4E2840, `hero_give_backpack_artifact` 0x4E2F90): a
+/// position of its slot whose locks fit once what it holds is gone (HER-ART-001), or a backpack
+/// index up to the backpack's length while it carries the artifact and holds fewer than its most
+/// (HER-ART-002). Gives what the position held, in hand then.
+///
+/// # Errors
+/// [`MoveError::Unmovable`] for the Spell Book's and the Catapult's positions while they hold them,
+/// [`MoveError::CannotPlace`] for a place that refuses it.
+pub fn check_drop(
+    details: &HeroDetails,
+    ruleset: &Ruleset,
+    item: ArtifactInstance,
+    to: ArtifactPlace,
+) -> Result<Option<ArtifactInstance>, MoveError> {
+    // rule: HER-ART-009
+    let artifact = ruleset.artifact(item.artifact);
+    let (other, fits) = match to {
+        ArtifactPlace::Worn(q) => {
+            let slot = positions(ruleset).get(q.0).copied();
+            let other = displaced(details, ruleset, to)?;
+            let fits = artifact.is_some_and(|artifact| {
+                slot.is_some()
+                    && slot == artifact.slot
+                    && locks_fit(
+                        ruleset,
+                        &details.worn,
+                        &[Some(q), None],
+                        [Some(artifact), None],
+                    )
+            });
+            (other, fits)
+        }
+        ArtifactPlace::Backpack(j) => {
+            let length = details.backpack.len();
+            (None, artifact.is_some_and(|a| packs(ruleset, a, j, length)))
+        }
+    };
+    fits.then_some(other).ok_or(MoveError::CannotPlace(to))
+}
+
+/// Whether a backpack of `length` takes `artifact` at index `j` (HER-ART-002).
+fn packs(ruleset: &Ruleset, artifact: &ArtifactType, j: usize, length: usize) -> bool {
+    let most = ruleset
+        .hero_params()
+        .map_or(0, |params| usize::from(params.backpack));
+    carried(ruleset, artifact) && j <= length && length < most
 }
 
 /// The artifact at `place`, if there is one.

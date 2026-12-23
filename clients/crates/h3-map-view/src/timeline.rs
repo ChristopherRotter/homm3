@@ -5281,11 +5281,11 @@ impl Loop {
     /// The viewer's hero `i` selected on another player's turn (`hero_select` 0x417B20 with its
     /// not-here flag b and c, E24 M8 T5b2b; E24 M8 T5b2c1): the screen player's selected hero
     /// written and its town cleared, the hero not lifted (the current player's walker keeps
-    /// its own, [`Loop::index`]); the hero list updated to show it and the town list, the view's
-    /// corner its tile less the middle when the viewer sees it (never clamped), the minimap and
-    /// the view drawn and shown; the mouse's move posted. *Provisional*: the status window keeps
-    /// the turn's panel and the turn's music plays on (`hero_select` builds the window and
-    /// plays the terrain's music; neither read on such a turn).
+    /// its own, [`Loop::index`], on its tile: [`Loop::put_back`]); the hero list updated to show it
+    /// and the town list, the view's corner its tile less the middle when the viewer sees it (never
+    /// clamped), the minimap and the view drawn and shown; the mouse's move posted. *Provisional*:
+    /// the status window keeps the turn's panel and the turn's music plays on (`hero_select` builds
+    /// the window and plays the terrain's music; neither read on such a turn).
     fn wait_choose_hero(&mut self, t: u32, i: usize) {
         let hero = self.map_hero(i).and_then(|j| self.heroes.get(j));
         let seen = hero.map(|h| h.at).filter(|&at| self.sees(at));
@@ -5314,6 +5314,7 @@ impl Loop {
         (list, place): (usize, usize),
         at: Option<Pos>,
     ) {
+        self.put_back();
         self.kingdom.selected = selected;
         let listed = [self.kingdom.heroes.len(), self.kingdom.towns.len()][list];
         let top = &mut self.kingdom.tops[list];
@@ -6456,6 +6457,7 @@ impl Loop {
                 && ai.at() >= mark
             {
                 if t < g {
+                    self.rested(t);
                     return Ok(Some(false));
                 }
                 ai.grafts.pop_front();
@@ -6532,12 +6534,51 @@ impl Loop {
             }
             // A turn the record ends in (E24 M4 T6, R1-1): the map left in its screen.
             if ai.open {
+                self.rested(t);
                 return Ok(Some(false));
             }
             let ended = core::mem::take(&mut ai.ended);
             self.ai = None;
             self.ai_end(t, ended)?;
             return Ok(Some(true));
+        }
+    }
+
+    /// Another player's walker back on its tile once nothing more of its walk is known (the view
+    /// waiting through its turn, [`Hosted::others`](crate::reach::Hosted::others)): the original's
+    /// remote step ends so each time (`hero_move_step` 0x4810F5 to 0x481142: `adventure_hero_stop`
+    /// 0x417680 with 0, 1, the view drawn), a boat boarded or left among them. Else the hero
+    /// lifted stood at the view's middle wherever the waiting viewer moved the view (E24 M6's hand
+    /// kit `m6b`: over his own hero). A computer's turn on this machine keeps its hero lifted up to
+    /// the next one's choice (`ai_hero_turn` 0x526337).
+    fn rested(&mut self, t: u32) {
+        if self.drawn.waiting && (self.lifted || self.hidden) {
+            self.put_back();
+            self.draw(t);
+        }
+    }
+
+    /// The lifted hero put back on its tile as the view moves (`adventure_hero_stop` 0x417680 with
+    /// 0, 0; its callers `view_scroll` 0x4196F2, `minimap_click` 0x40A112, the underground's
+    /// command 0x409F84, `view_world_run` 0x5FC096, none with a test of the turn). On another
+    /// player's turn it is that player's walker: the rest of a step of its under way shows it
+    /// standing on the step's tile, in the same time; its next step lifts it and centres the view
+    /// on it again ([`Loop::computer_step`]).
+    fn put_back(&mut self) {
+        self.lifted = false;
+        if !self.drawn.waiting {
+            return;
+        }
+        self.keep_hero();
+        // One boarding or landing stays unseen until its step's end ([`Loop::board_start`]).
+        self.hidden &= self.aboard.is_some();
+        self.walk.offset = [0, 0];
+        self.stand();
+        if let Some((_, frame, until)) = &mut self.ai_step {
+            let left = self.computer_pixels.len().saturating_sub(*frame);
+            let left = u32::try_from(left).unwrap_or(0);
+            *until = until.saturating_add(left.saturating_mul(self.rules.walk.frame_ms));
+            *frame = usize::MAX;
         }
     }
 
@@ -6621,10 +6662,12 @@ impl Loop {
         if !self.lifted {
             // A step after the hero's boarding in its walk (the Admiral's Hat's points; not
             // recorded, *provisional*): `mobilize_hero` 0x480914 lifts it and shows the view,
-            // without a human's path.
+            // without a human's path; the view centred on it (`hero_select` with 0, 0, 1), which
+            // the waiting viewer moved since ([`Loop::put_back`]).
             self.lifted = true;
             self.hidden = false;
             self.stand();
+            self.centre();
             self.draw(t);
         }
         match sea {
@@ -9472,12 +9515,10 @@ impl Loop {
     /// set (0x5FC425), then the idle step. Since E24 M6 T9 the plain view's too ([`Cast::world`]:
     /// V's, no cost).
     fn world_closed(&mut self, t: u32, cast: &Cast) -> Result<(), Unplayable> {
-        // On another player's turn (V's alone, *provisional*) its walker is not the viewer's to put
-        // back and the status window keeps the turn's panel, as the underground's key.
+        // On another player's turn (V's alone, *provisional*) the status window keeps the turn's
+        // panel, as the underground's key.
         let waiting = self.drawn.waiting;
-        if !waiting {
-            self.lifted = false;
-        }
+        self.put_back();
         self.draw_lists();
         if !waiting {
             self.choose(t, true);
@@ -10348,12 +10389,10 @@ impl Loop {
         if self.levels < 2 {
             return;
         }
-        // On another player's turn (E24 M8 T5b2c1, *provisional*): its walker is not the
-        // viewer's to put back, and the status window keeps the turn's panel.
+        // On another player's turn (E24 M8 T5b2c1, *provisional*) the status window keeps the
+        // turn's panel.
         let waiting = self.drawn.waiting;
-        if !waiting {
-            self.lifted = false;
-        }
+        self.put_back();
         self.view.z = u8::from(self.view.z == 0);
         self.draw_lists();
         if !waiting {
@@ -10370,10 +10409,7 @@ impl Loop {
     /// shown 0x40A2D3) with the objects' step when due; then its own loop holds the mouse
     /// ([`Loop::drag`]).
     fn minimap_press(&mut self, t: u32, at: [i32; 2]) {
-        // Another player's walker is not the viewer's to put back (E24 M8 T5b2c1).
-        if !self.drawn.waiting {
-            self.lifted = false;
-        }
+        self.put_back();
         let Some([left, top, ..]) = self.rules.panels.area(panels::id::MINIMAP) else {
             return;
         };
@@ -10410,6 +10446,8 @@ impl Loop {
             self.pointer = at;
         }
         if matches!(action, Action::Pointer(_)) || moved {
+            // (Another player's walker lifted again by a step since the press.)
+            self.put_back();
             if let Some([left, top, right, _]) = self.rules.panels.area(panels::id::MINIMAP) {
                 let last = right.saturating_sub(1);
                 let bottom = top
@@ -10935,7 +10973,7 @@ impl Loop {
         }
         self.view.x = x;
         self.view.y = y;
-        self.lifted = false;
+        self.put_back();
         self.draw_minimap();
         self.draw(t);
         self.step_objects(t);

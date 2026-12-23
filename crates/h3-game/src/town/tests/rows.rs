@@ -296,7 +296,7 @@ fn the_owner_manages_its_town_s_bars_outside_a_decision() {
     let worn = listed
         .iter()
         .find(|m| matches!(m, Manage::Artifact { .. }))
-        .copied()
+        .cloned()
         .unwrap();
     run(&rules, &mut game, RED, GameCommand::Manage(worn)).unwrap();
     let tight = Manage::Formation {

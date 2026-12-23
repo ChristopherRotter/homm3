@@ -264,6 +264,90 @@ fn the_others_turns_graft_on_after_the_view_drew_their_pickup_and_their_return_i
 }
 
 #[test]
+fn another_player_s_hero_beside_the_viewer_s_stands_there_as_the_viewer_chooses_his_own() {
+    // The hand kit `m6b`'s find (E24 M8, design-m8 §8.24; `adventure_hero_stop` 0x481142 at a remote
+    // step's end): Red waits; Blue's hero walks beside Red's in Red's sight; Red clicks his own in
+    // his list, then the minimap, then his own again: each hero on its own tile, where Blue's was
+    // drawn at the view's middle over Red's. A walk told later is followed again. On the
+    // installation; skipped without it.
+    let text = "size = 36\nterrain = \"grass\"\n\
+        heroes = [{ at = [5, 5], class = 2 }, { at = [9, 5], owner = 1 }]\n\
+        towns = [{ at = [25, 30], faction = 0, owner = 0, buildings = \"fort\" }, \
+        { at = [31, 12], faction = 0, owner = 1, buildings = \"fort\" }]\n\
+        view = [0, 0, 0]\n";
+    crate::script::tests::with_assets(|assets| {
+        let file = MapFile::with("online-graft-beside", text, &[CASTLE]);
+        let (mut online, blue, _host) = uploaded_pair("online-graft-beside", &file.0, None);
+        let (red_p, blue_p) = (PlayerId::new(0), PlayerId::new(1));
+        let mut blue = blue.seated();
+        let rules = host_rules();
+        let map = PathBuf::from("game 1");
+        let mut kept = Kept::default();
+        let mut viewed = online_view(&mut online, (&map, &rules), (red_p, 0), &mut kept);
+        assert!(viewed.tick(0).unwrap());
+        let mut view = View::new(assets, &viewed);
+        view.show(200);
+        view.end_turn(&mut viewed);
+        let mut walks = |view: &mut View<'_>, tiles: Vec<WirePos>, ends: usize| {
+            for _ in 0..1_000 {
+                blue.listen().unwrap();
+                if blue.turn() == Some(blue_p) {
+                    break;
+                }
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            let theirs = hero(&blue, blue_p).0;
+            assert_eq!(blue.play(blue_p, walk(theirs, tiles)).unwrap(), None);
+            waited_for(&mut viewed, |p| {
+                p.others.last().is_some_and(|o| {
+                    o.open && o.walks.iter().map(|w| w.ends.len()).sum::<usize>() >= ends
+                })
+            });
+            view.graft(&viewed).unwrap();
+            view.show(view.t + 3_000);
+        };
+        // The map as shown: its corner, and every hero on its own tile, none at the view's middle.
+        let stand = |view: &mut View<'_>| {
+            let drawn = view.replay.at(view.t).unwrap().drawn;
+            assert!(drawn.waiting && drawn.lifted.is_none() && !drawn.hidden);
+            assert_eq!(drawn.offset, [0, 0]);
+            let tiles: Vec<_> = drawn.heroes.iter().map(|h| (h.at.x, h.at.y)).collect();
+            (drawn.view.x, drawn.view.y, tiles)
+        };
+        walks(&mut view, row(9, 6, 5), 1);
+        let beside = vec![(5, 5), (6, 5)];
+        assert_eq!(stand(&mut view), (6 - 9, 5 - 8, beside.clone()));
+        // The first slot of the hero list; a place of the minimap.
+        let clicks = |view: &mut View<'_>, given: &[Action]| {
+            for &action in given {
+                view.replay.give(view.t + 1, action);
+                view.show(view.t + 1);
+            }
+            view.show(view.t + 400);
+        };
+        let own = [Action::Click([641, 228])];
+        clicks(&mut view, &own);
+        assert_eq!(stand(&mut view), (5 - 9, 5 - 8, beside.clone()));
+        let minimap = [700, 100];
+        clicks(
+            &mut view,
+            &[Action::Press(minimap), Action::Release(minimap)],
+        );
+        let (x, y, tiles) = stand(&mut view);
+        assert_eq!(tiles, beside);
+        assert!((x, y) != (5 - 9, 5 - 8) && (x, y) != (6 - 9, 5 - 8));
+        // The next walk is followed, the hero on its tile at its end.
+        let south = vec![WirePos {
+            x: 6,
+            y: 6,
+            level: 0,
+        }];
+        walks(&mut view, south, 2);
+        assert_eq!(stand(&mut view), (6 - 9, 6 - 8, vec![(5, 5), (6, 6)]));
+    });
+}
+
+#[test]
 fn a_find_the_view_never_closed_is_off_the_map_from_the_next_turn_on() {
     // E24 M8 T9 (R5-2): Red's hero takes the pile beside it on the server, its box dropped as the
     // turn's time ran out (here never shown: the view does not play the walk): the pile still

@@ -37,10 +37,10 @@ pub use clock::{Duel, GameClock, OfferClock, Timer};
 pub use command::{
     AdventureCommand, AdventureReject, AltarAnswer, AltarReject, Answer, ArenaChoice, ArmyCommand,
     ArmyRef, ArmyReject, ArmySlot, ArtifactAt, ArtifactPlace, CastReject, ChestChoice,
-    CombineReject, Consent, GameCommand, GameQuestion, GameReject, HillFortAnswer, HillFortReject,
-    HireAnswer, HireReject, Manage, ManageReject, MarketAnswer, MarketReject, MoveReject,
-    SchoolChoice, SkillOffer, SpellReject, StandReject, SystemCommand, TavernAnswer, TavernReject,
-    TownArmy, TownCommand, TownHeroChange, TownReject, UniversityAnswer,
+    CombineReject, Consent, GameCommand, GameQuestion, GameReject, HeldStep, HillFortAnswer,
+    HillFortReject, HireAnswer, HireReject, Manage, ManageReject, MarketAnswer, MarketReject,
+    MoveReject, SchoolChoice, SkillOffer, SpellReject, StandReject, SystemCommand, TavernAnswer,
+    TavernReject, TownArmy, TownCommand, TownHeroChange, TownReject, UniversityAnswer,
 };
 pub use event::{
     AdventureEvent, CastFailure, GameEvent, HeroChange, KnownPart, NothingWhy, QuestText,
@@ -49,10 +49,10 @@ pub use event::{
 pub use lobby::{Computer, HostRules, MapGameInfo, MapOffer, SeatKind, SeatedPlayer};
 pub use manifest::{GameKeyTables, GameManifest, GameRecordHeader, MapIdentity};
 pub use query::{
-    AllyHero, AllySeen, BookSpell, DIRECTIONS, GameAnswer, GameQuery, GlanceAnswer, Held, HeldLift,
-    HeldRefusal, LeaderStatistic, Merchants, MonsterGlance, MovedArtifact, Moves, PUZZLE_COVERED,
-    PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Puzzle, PuzzleObject, PuzzlePictures, PuzzleTile, Route,
-    Rumour, SpellTargets, TownOffer, TownScreen, TradeHeld, UpgradeOffer,
+    AllyHero, AllySeen, BookSpell, DIRECTIONS, GameAnswer, GameQuery, GlanceAnswer, Held,
+    HeldDetails, HeldLift, HeldRefusal, LeaderStatistic, Merchants, MonsterGlance, MovedArtifact,
+    Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Puzzle, PuzzleObject, PuzzlePictures,
+    PuzzleTile, Route, Rumour, SpellTargets, TownOffer, TownScreen, TradeHeld, UpgradeOffer,
 };
 pub use world::{
     FlatObject, SightKind, WorldGround, WorldMark, WorldObject, WorldPictures, WorldSight,
@@ -706,6 +706,10 @@ pub struct GameObservation {
     /// The viewer's Quick Combat setting (GAM-BAT-017; v148, E24 M8 T6c): its own, never another
     /// player's; its `GameEvent::QuickCombatSet` sets it.
     pub quick_combat: bool,
+    /// The treasure the viewer's starting bonus gave its first hero, and where (GAM-BON-004; v167,
+    /// E24 M6 T9): its own, never another player's, of which [`Player::bonus`] tells the kind alone.
+    /// No event changes it: the fold keeps the snapshot's.
+    pub bonus_artifact: Option<BonusArtifact>,
     /// The game's result, once it is over (GAM-END-004 to -007; v92, E10 T4): public.
     pub result: Option<GameResult>,
     /// The scenario's victory and loss as the build settled them (GAM-VIC-001; v95, E10 T10a2b):
@@ -829,6 +833,17 @@ pub enum StartBonus {
     Gold,
     /// Its faction's resource, or nothing without a faction.
     Resource,
+}
+
+/// The treasure of the viewer's own starting bonus (`h3_game::BonusArtifact`; v167, E24 M6 T9).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BonusArtifact {
+    /// The hero it was given.
+    pub hero: u16,
+    /// The artifact, by handle.
+    pub artifact: u16,
+    /// Its place there at the game's start.
+    pub place: ArtifactPlace,
 }
 
 /// A player's defeat (`h3_game::Defeat`, GAM-END-003; v92, E10 T4): the day of the check that

@@ -43,7 +43,9 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
   say which artifact a player's bonus was. The original's host is asked over its loading screen whether to assemble
   the combination that artifact completed (`new_game_heroes` 0x4C03AC; design-m6 §6.48). Told to its owner alone
   (`docs/06-security.md`: the amounts are not told to the others), the map client asks the host as it does in a
-  single game.
+  single game. **Fulfilled by us** (`map-client/e24-m6-t9-swap`, `cross-lane` with the user's consent; protocol v167; for your
+  review, nothing to do): `GameObservation::bonus_artifact`, and `Manage::Held` with `GameQuery::Held`'s `steps`
+  (MCL-Q264, HER-ART-009): bounded at 64 steps, checked whole, the seat's own heroes and a gift to the met ally's.
 - 2026-12-23 (the map client lane, E24 M8, `map-client/e24-m8-last-ally`, `cross-lane`; **for your review, nothing to
   do**): MCL-Q195 (a): `Town::buildings` and `GameQuery::TownScreen` now go to the town's owner's whole team, on
   any turn; no message or encoding changed, so no new version (who is told changed alone). `docs/06-security.md`.

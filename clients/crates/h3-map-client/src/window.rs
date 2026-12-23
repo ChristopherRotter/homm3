@@ -73,9 +73,10 @@ use h3_map_view::town::played;
 use h3_map_view::town::sequence::BUILD_SAMPLE;
 use h3_protocol::wire::game::{
     Answer as WireAnswer, ArenaChoice, ArmyStack, ArtifactPlace, BookSpell, CastReject,
-    ChestChoice, ChoiceKind, Consent, Decision, GameCommand, GameEvent, GameObservation, HeroFacts,
-    HeroInfo, HireTarget, MapHero, MonsterGlance, MovedArtifact, Moves, Pos as WirePos, Rumour,
-    SchoolChoice, SkillOffer, ThievesGuild, TownCommand, TownOffer, TownScreen, Trade, TradeHeld,
+    ChestChoice, ChoiceKind, Consent, Decision, GameCommand, GameEvent, GameObservation, HeldStep,
+    HeroFacts, HeroInfo, HireTarget, MapHero, MonsterGlance, MovedArtifact, Moves, Pos as WirePos,
+    Rumour, SchoolChoice, SkillOffer, ThievesGuild, TownCommand, TownOffer, TownScreen, Trade,
+    TradeHeld,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, CursorImage, Event, Key, ReadBack, Window};
@@ -631,14 +632,25 @@ pub(crate) trait Session {
     }
     /// What the viewer's hero `.0`'s screen reads of the engine while the artifact `held` is on
     /// its cursor, dropped on hero `.1` (E24 M6 T3c2b2; since T9 the host's `GameQuery::Held`; the
-    /// hero itself on the hero screen, since E24 M6 T4b4 either hero of a meeting); none for a hero
-    /// not its own, or without a host (each source but play's).
+    /// hero itself on the hero screen, since E24 M6 T4b4 either hero of a meeting), after the
+    /// meeting's `steps`; none for a hero not its own, steps the host would refuse, or without a host
+    /// (each source but play's).
     fn artifact_held(
         &self,
         _heroes: (u16, u16),
         _held: &h3_map_view::hero::Held,
+        _steps: &[HeldStep],
     ) -> Option<crate::held::Read> {
         None
+    }
+    /// The assemblies the viewer said yes to before its first view (E24 M6 T9, design-m6 §6.48: its
+    /// start's bonus's), played once its turn runs with no decision open, a line each into `lines`;
+    /// none by default.
+    ///
+    /// # Errors
+    /// The session's.
+    fn begun(&mut self, _now: u64, _lines: &mut Vec<String>) -> Result<(), String> {
+        Ok(())
     }
     /// The combinations the viewer's hero screens asked of after a drop or saw equipped (E24 M6
     /// T3c2b2: the original's player record bits +0xE8, the client's per session); none without a
@@ -3340,6 +3352,7 @@ pub(crate) fn reported(
                     let t = clock.ms(win.ticks_ns());
                     lines.push(format!("{t} ms: the viewer's next turn came"));
                     waits = false;
+                    s.begun(host_ms(win), &mut *lines)?;
                     ended_turn = Some(Ended::Grew);
                 }
                 ended => ended_turn = Some(ended),

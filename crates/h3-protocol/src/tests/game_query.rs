@@ -34,10 +34,10 @@ use crate::session::ConnId;
 use crate::session::game::{GameOutbound, GameSession};
 use crate::wire::game::{
     AllyHero, AllySeen, Amount, ArmyStack, Artifact, ArtifactAt, ArtifactPlace, ArtifactSale,
-    Formation, GameAnswer, GameEvent, GameQuery, GameReject, GlanceAnswer, HeldLift, HeldRefusal,
-    HeroFacts, LeaderStatistic, Merchants, MonsterGlance, MovedArtifact, Moves, Pos, Puzzle,
-    PuzzlePictures, PuzzleTile, Route, Rumour, SkillLevel, SpellTargets, StackFacts, StockEntry,
-    TownArmy, TownOffer, UpgradeOffer,
+    Formation, GameAnswer, GameEvent, GameQuery, GameReject, GlanceAnswer, HeldDetails, HeldLift,
+    HeldRefusal, HeldStep, HeroFacts, LeaderStatistic, Merchants, MonsterGlance, MovedArtifact,
+    Moves, Pos, Puzzle, PuzzlePictures, PuzzleTile, Route, Rumour, SkillLevel, SpellTargets,
+    StackFacts, StockEntry, TownArmy, TownOffer, UpgradeOffer,
 };
 use crate::wire::{ClientMessage, GoodbyeReason, Query, ServerMessage, WireU64};
 
@@ -641,18 +641,36 @@ fn a_held_artifact_is_the_engines_for_the_asking_player() {
                     for onto in [hero, heroes[0]] {
                         let off = (HeroId::new(hero), engine_place(place));
                         let onto_hero = HeroId::new(onto);
-                        let engine = h3_game::held_artifact(&state, rules, player, off, onto_hero);
-                        shown += usize::from(engine.is_some());
-                        none += usize::from(engine.is_none());
-                        let expected = GameAnswer::Held {
-                            hero,
-                            place,
-                            onto,
-                            held: engine.as_ref().map(held),
-                        };
-                        let query = GameQuery::Held { hero, place, onto };
-                        let asked = answer(&state, rules, player, query);
-                        assert_eq!(asked, expected, "{name}");
+                        // Just taken up, and since v167 after it was dropped where it was.
+                        for steps in [vec![], vec![place; 2], vec![place]] {
+                            let drops = steps.iter().map(|&at| h3_heroes::HeldStep::Drop {
+                                hero: HeroId::new(hero),
+                                at: engine_place(at),
+                            });
+                            let drops: Vec<_> = drops.collect();
+                            let engine = h3_game::held_artifact(
+                                &state, rules, player, off, onto_hero, &drops,
+                            );
+                            shown += usize::from(engine.is_some());
+                            none += usize::from(engine.is_none());
+                            let expected = GameAnswer::Held {
+                                hero,
+                                place,
+                                onto,
+                                held: engine.as_ref().map(held),
+                            };
+                            let steps = steps.into_iter().map(|place| HeldStep::Drop {
+                                to: ArtifactAt { hero, place },
+                            });
+                            let query = GameQuery::Held {
+                                hero,
+                                place,
+                                onto,
+                                steps: steps.collect(),
+                            };
+                            let asked = answer(&state, rules, player, query);
+                            assert_eq!(asked, expected, "{name}");
+                        }
                     }
                 }
             }
@@ -665,8 +683,8 @@ fn a_held_artifact_is_the_engines_for_the_asking_player() {
 // covers: GAM-HER-004, HER-ART-001
 #[test]
 fn a_held_artifact_goes_by_its_numbers() {
-    // E24 M6 T9 (v161, its lifts v162): facts by hero, positions by number, each refusal and either
-    // place.
+    // E24 M6 T9 (v161, its lifts v162, without a place v167): details and facts by hero, positions
+    // by number, each refusal and either place.
     let details = h3_heroes::HeroDetails {
         hero_type: h3_content::HeroTypeId::from_raw(2),
         level: 1,
@@ -683,16 +701,19 @@ fn a_held_artifact_goes_by_its_numbers() {
         mana: 10,
     };
     let engine = |refusal, back| h3_game::HeldArtifact {
-        details: details.clone(),
+        details: vec![(HeroId::new(9), details.clone())],
         facts: vec![],
         takes: vec![h3_heroes::Position(3), h3_heroes::Position(usize::MAX)],
-        lifts: [5, usize::MAX]
-            .map(|at| h3_game::HeldLift {
-                at: h3_heroes::Position(at),
-                bag: HeroId::new(7),
-                index: 2,
-            })
-            .to_vec(),
+        lifts: [
+            (5, Some((HeroId::new(7), 2))),
+            (6, None),
+            (usize::MAX, None),
+        ]
+        .map(|(at, to)| h3_game::HeldLift {
+            at: h3_heroes::Position(at),
+            to,
+        })
+        .to_vec(),
         refusal,
         back,
     };
@@ -720,8 +741,15 @@ fn a_held_artifact_goes_by_its_numbers() {
             hero: 7,
             place: ArtifactPlace::Backpack { index: 2 },
         };
-        assert_eq!(wire.lifts, [HeldLift { position: 5, to }]);
-        assert_eq!((wire.details.hero_type, wire.details.worn.len()), (2, 4));
+        let lifts = [(5, Some(to)), (6, None)];
+        assert_eq!(
+            wire.lifts,
+            lifts.map(|(position, to)| HeldLift { position, to })
+        );
+        let [HeldDetails { hero: 9, details }] = &wire.details[..] else {
+            panic!("{:?}", wire.details);
+        };
+        assert_eq!((details.hero_type, details.worn.len()), (2, 4));
     }
 }
 
