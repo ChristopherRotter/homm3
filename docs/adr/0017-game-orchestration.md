@@ -568,8 +568,8 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    TD-23 the reading, decision 118: the best hero by army power, the towns' shown armies in the army
    row and the best creature). The artifacts row ranks the backpacks alone under `TWN-QUIRK-13`
    (T-17, decision 117: `fix-optional`, on in `faithful`; off, the worn and the backpack's
-   artifacts, VCMI's). The player's tactic (from 3) is the computer's play and not shown
-   (`TWN-STUB-18`); the obelisks row reads 0 for every player until increment 6 places the obelisks
+   artifacts, VCMI's). From 3 the player's tactic, its kind (GAM-SET-005; shown since
+   E31 T7f4, MCL-Q310); the obelisks row reads 0 for every player until increment 6 places the obelisks
    (`TWN-STUB-17`). A defeated player's column is E10's (every player is in the game until then).
    The guild shows nothing a click opens: another player's best hero and creature open no screen
    (`thieves_guild_proc` 0x5C9930). Batch TWN-4's TWN-4-7 (E09 T34) read every level, row and part
@@ -1138,7 +1138,9 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    The system actor's default answer to a level-up is the original's choice (ADR-0013 point 12),
    as the original's when the dialog's time runs out; until E10 gives the engine the computer
    player's state that choice reads with the army counted, it chooses with the setup's inputs, as
-   at load (ADV-Q17).
+   at load (ADV-Q17). *Amended 2026-12-23 (E31 T7f5; AI-Q103, the user):* it is that choice whole,
+   the computer's one implementation (ADR-0030 point 6) on a hero and an owner no computer's turn
+   valued.
    Increment 6 adds two kinds, each its player's alone, holding no one else and blocking its
    owner's `EndTurn` like an offer:
    - **A meeting** of two of its heroes, opened by the step toward the visited one after Scholar
