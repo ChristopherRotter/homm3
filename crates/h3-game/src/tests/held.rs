@@ -160,7 +160,7 @@ fn a_held_artifact_is_given_to_the_met_ally_and_a_full_backpack_refuses_it() {
 #[test]
 fn a_trade_s_other_player_sees_the_acting_one_s_hero_without_what_it_holds() {
     let rules = manage_rules();
-    let mut state = super::trades::met(&rules);
+    let mut state = trades::met(&rules);
     let hash = state.state_hash();
     let (ring, bag) = (worn(2), carried(0));
     // Red acts: its hero without the artifact, its facts as red reads them itself.
@@ -168,24 +168,24 @@ fn a_trade_s_other_player_sees_the_acting_one_s_hero_without_what_it_holds() {
         let seen = trade_held(&state, &rules, RED, place).unwrap();
         let own = held_artifact(&state, &rules, RED, (RED_HERO, place), RED_HERO).unwrap();
         assert_eq!((seen.hero, &seen.details), (RED_HERO, &own.details));
-        let now = crate::facts::hero_facts_of(&state, &rules, RED_HERO);
+        let now = hero_facts_of(&state, &rules, RED_HERO);
         let without = own.facts.into_iter().find(|(hero, _)| *hero == RED_HERO);
         assert_eq!(seen.facts, without.map(|(_, facts)| facts).or(now));
     }
     // Nothing there; blue, who waits; then red, the action passed.
     assert_eq!(trade_held(&state, &rules, RED, worn(1)), None);
     let blues = carried(0);
-    assert!(state.hero(SECOND).unwrap().backpack.first().is_some());
-    assert_eq!(trade_held(&state, &rules, super::manage::BLUE, blues), None);
-    super::trades::pass(&mut state, &rules, RED);
-    let seen = trade_held(&state, &rules, super::manage::BLUE, blues).unwrap();
+    assert!(!state.hero(SECOND).unwrap().backpack.is_empty());
+    assert_eq!(trade_held(&state, &rules, manage::BLUE, blues), None);
+    trades::pass(&mut state, &rules, RED);
+    let seen = trade_held(&state, &rules, manage::BLUE, blues).unwrap();
     assert_eq!(seen.hero, SECOND);
     assert_eq!(
         seen.details.backpack,
         state.hero(SECOND).unwrap().backpack[1..]
     );
     assert_eq!(trade_held(&state, &rules, RED, ring), None);
-    super::trades::pass(&mut state, &rules, super::manage::BLUE);
+    trades::pass(&mut state, &rules, manage::BLUE);
     assert_eq!(state.state_hash(), hash);
     // No trade: the same two heroes met on one machine.
     let mut alone = game(&rules);
