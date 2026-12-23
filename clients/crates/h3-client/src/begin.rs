@@ -70,6 +70,7 @@ impl Game {
             duration: self.duration,
             seed,
             played: Vec::new(),
+            goals: Vec::new(),
         }
     }
 }
@@ -339,6 +340,7 @@ mod tests {
                 duration: 3,
                 seed: 0x1234,
                 played: Vec::new(),
+                goals: Vec::new(),
             }
         );
     }

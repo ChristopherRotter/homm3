@@ -10,11 +10,12 @@
 //! - **The reach** ([`Reach`]): the selected hero's moves today (`GameQuery::Moves`, the engine's
 //!   `h3_adventure::Reach`): each tile it reaches with the path there as a click shows it (every
 //!   arrow green: a step the points pay today, `timeline::arrows`) and what the path costs (the
-//!   cursor's, `Hover::cursor`). Only today's: the original's cursor counts the days of a longer
-//!   path and its red arrows show it, which the engine's query does not answer (MCL-Q37): a tile
-//!   beyond today's reach shows the arrow and a click there only moves the pointer. Since E24 M5
+//!   cursor's, `Hover::cursor`). Only today's: a tile beyond it has its way. Since E24 M5
 //!   T11d (protocol v109, MCL-Q37 (a) for them) the tiles it reaches that a monster guards
 //!   (`Moves::guarded`): the cursor's attack there, as the original's guard bit gives it.
+//! - **The way** ([`Way`], E24 M8, design-m8 §8.62): the selected hero's path to one tile past
+//!   today's reach, its later days' arrows red, with the days the cursor shows
+//!   (`GameQuery::Route`).
 //! - **The host's facts** ([`Hosted`]): the reaches given so far and the walks the engine refused
 //!   (a direction key's step into an obstacle: nothing happens, as the original's
 //!   `hero_step_allowed` refuses it), so that a loop run again from before them plays them alike.
@@ -99,7 +100,7 @@ pub struct Reach {
     pub costs: BTreeMap<(i32, i32), u32>,
     /// The tiles it reaches that a monster guards, by column and row on the hero's level (E24 M5
     /// T11d, `Moves::guarded` since protocol v109; MCL-Q37 (a) for them): the cursor's attack
-    /// there (`Hover::cursor_by`).
+    /// there (`Hover::cursor_in`).
     pub guarded: BTreeSet<(i32, i32)>,
 }
 
@@ -129,7 +130,6 @@ impl Reach {
             let cost = moves.points.saturating_sub(left - 1);
             reach.costs.insert((i32::from(to.x), i32::from(to.y)), cost);
         }
-        // stub: MCL-STUB-55 (a monster's own tile, reached through a tile it guards)
         let guarded = moves.guarded_tiles().into_iter();
         reach.guarded = guarded.map(|t| (i32::from(t.x), i32::from(t.y))).collect();
         Some(reach)
@@ -143,6 +143,15 @@ impl Reach {
 pub struct Hosted {
     /// The reaches given, by their stands.
     pub reaches: Vec<(Stand, Arc<Reach>)>,
+    /// The host answers ways (E24 M8, design-m8 §8.62: `GameQuery::Route`): the paths past today's
+    /// reach and the cursor's days ([`crate::timeline::Loop::way_asked`]); not taken, today's reach
+    /// alone, as before.
+    pub routes: bool,
+    /// The ways given, by their milliseconds.
+    pub ways: Vec<WayGiven>,
+    /// The destinations of the viewer's heroes at the view's start, each by its record's index
+    /// ([`crate::timeline::Loop::goals`]: the view's before, a save's).
+    pub goals: Vec<(u8, Pos)>,
     /// The walks refused: each one's stand and tiles.
     pub refused: Vec<(Stand, Vec<Pos>)>,
     /// The answers given (E24 M5 T4b): what each shows, by its question ([`AnswerKey`]).
@@ -684,6 +693,9 @@ fn tile(at: WirePos) -> Option<Pos> {
         z: at.level,
     })
 }
+
+mod ways;
+pub use ways::{Way, WayAsked, WayGiven, Ways};
 
 #[cfg(test)]
 mod tests;

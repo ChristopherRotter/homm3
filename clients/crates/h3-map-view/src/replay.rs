@@ -37,7 +37,8 @@ use crate::live::{Buttons, Cast, Stack, TownListed};
 use crate::popup::{Popup, PopupAsked};
 use crate::reach::{
     AnswerAsked, BattleAsked, BookAsked, Closing, Fought, HeroAsked, HiddenAsked, LevelAsked,
-    Reach, RevisitAsked, Stand, TargetAsked, ThievesAsked, TownAsked, WalkAsked,
+    Reach, RevisitAsked, Stand, TargetAsked, ThievesAsked, TownAsked, WalkAsked, WayAsked,
+    WayGiven,
 };
 use crate::sound::Cue;
 use crate::timeline::{
@@ -695,6 +696,28 @@ impl Replay {
     pub fn add_reach(&mut self, t: u32, stand: Stand, reach: &Arc<Reach>) {
         self.each(|l| l.add_reach(stand, reach));
         self.again_from(t.max(1));
+    }
+
+    /// The way asked of the host as far as the loop ran (E24 M8, [`Loop::way_asked`]).
+    #[must_use]
+    pub const fn way_asked(&self) -> Option<WayAsked> {
+        self.l.way_asked()
+    }
+
+    /// A way the host gives (E24 M8), known from its millisecond on, the loop run again from before
+    /// it.
+    pub fn add_way(&mut self, given: WayGiven) {
+        let at = given.asked.at;
+        let mut ways = Arc::clone(self.l.ways());
+        Arc::make_mut(&mut ways).give(given);
+        self.each(|l| l.set_ways(&ways));
+        self.again_from(at.max(1));
+    }
+
+    /// The destinations of the viewer's heroes as far as the loop ran (E24 M8, [`Loop::goals`]).
+    #[must_use]
+    pub fn goals(&self) -> &[(u8, Pos)] {
+        self.l.goals()
     }
 
     /// The last battle against the waiting viewer that began, as far as the loop ran (E24 M8 T10,

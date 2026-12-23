@@ -1,0 +1,553 @@
+//! The heroes' destinations and the host's ways past today's reach (E24 M8, MCL-Q88 (a), MCL-Q37
+//! (a)'s days, MCL-Q92 (a); design-m8 §8.62): the red arrows of the days to come, walked today as far
+//! as the points go and shown again the next day and at each choice of the hero, the cursor's days,
+//! a server's answer that comes later, and what a visit changes shown once its box closed.
+
+use super::*;
+
+use h3_ui::message::Key;
+
+use super::hosted::town_start;
+use super::turns::turn_on;
+use super::visits::told;
+use crate::hover::frame;
+use crate::live::KingdomHero;
+use crate::reach::{Hosted, Reach, Stand, Way, WayAsked, WayGiven};
+use crate::replay::Replay;
+use crate::timeline::{Date, Options};
+
+/// Hero A's record's index in the fixture, and B's.
+const A: u8 = 16;
+const B: u8 = 20;
+
+fn at(x: u8, y: u8) -> Pos {
+    Pos { x, y, z: 0 }
+}
+
+/// The far tile: four steps west of A's (4, 3), a day's points paying the first alone.
+const FAR: Pos = Pos { x: 0, y: 3, z: 0 };
+
+fn stand(walks: usize) -> Stand {
+    Stand {
+        hero: 0,
+        walks,
+        turns: 0,
+        answers: 0,
+        battles: 0,
+    }
+}
+
+/// The straight arrows west along row 3 to [`FAR`] from the column `from`, the first `green` of them
+/// today's.
+fn west(from: u8, green: usize) -> Vec<Arrow> {
+    (0..from)
+        .rev()
+        .enumerate()
+        .map(|(k, x)| {
+            let frame = if x == 0 { 1 } else { 14 };
+            arrow(x, 3, frame + if k < green { 0 } else { GREEN })
+        })
+        .collect()
+}
+
+fn way(from: u8, green: usize, days: u32) -> Option<Arc<Way>> {
+    let arrows = west(from, green);
+    Some(Arc::new(Way { arrows, days }))
+}
+
+/// A reach of `tiles`, each a step from (`from`, 3) or a path along the row.
+fn reach(from: u8, tiles: &[u8]) -> Arc<Reach> {
+    let path = |to: u8| {
+        (to..from)
+            .rev()
+            .map(|x| arrow(x, 3, if x == to { 1 } else { 14 }))
+            .collect()
+    };
+    Arc::new(Reach {
+        paths: tiles.iter().map(|&x| path(x)).collect(),
+        costs: (tiles.iter())
+            .map(|&x| ((i32::from(x), 3), 100 * u32::from(from - x)))
+            .collect(),
+        ..Reach::default()
+    })
+}
+
+/// Play's start with the ways asked of its host: A at (4, 3) able to move, its reach the tile
+/// west of it, then nothing where it stands after a walk.
+fn routed() -> Start {
+    let mut start = town_start();
+    for chosen in start.chosen.heroes.iter_mut().flatten() {
+        chosen.path.clear();
+    }
+    start.path = Vec::new();
+    start.moves = Some(Vec::new());
+    for hero in &mut start.kingdom.heroes {
+        *hero = KingdomHero {
+            points: 100,
+            movable: true,
+            ..*hero
+        };
+    }
+    start.host = Some(Hosted {
+        routes: true,
+        reaches: vec![(stand(0), reach(4, &[3])), (stand(1), reach(3, &[]))],
+        ..Hosted::default()
+    });
+    start
+}
+
+fn looped(start: &Start) -> Loop {
+    Loop::start(rules(Bugs::Fixed), start).unwrap()
+}
+
+/// The way `told` from the stand after `walks` walks to `to`, known from `t` on.
+fn given(t: u32, walks: usize, to: Pos, told: Option<Arc<Way>>) -> WayGiven {
+    WayGiven {
+        asked: WayAsked {
+            at: t,
+            stand: stand(walks),
+            to,
+        },
+        way: told,
+    }
+}
+
+fn tell(l: &mut Loop, way: WayGiven) {
+    let mut ways = Arc::clone(l.ways());
+    Arc::make_mut(&mut ways).give(way);
+    l.set_ways(&ways);
+}
+
+fn run(l: &mut Loop, from: u32, until: u32) {
+    for t in from..=until {
+        l.run(t, &[]).unwrap();
+    }
+}
+
+fn shown(l: &Loop) -> Vec<Arrow> {
+    l.path.iter().map(|&(_, a)| a).collect()
+}
+
+const CLICK: Action = Action::Click([16, 112]);
+
+/// The engine's walk onto (3, 3), nothing left.
+fn first_step() -> Move {
+    Move {
+        tiles: vec![at(3, 3)],
+        points: vec![Some(0)],
+        revealed: vec![Vec::new()],
+        ..Move::default()
+    }
+}
+
+#[test]
+fn a_click_past_today_s_reach_shows_the_days_to_come_in_red() {
+    let mut l = looped(&routed());
+    let before = l.clone();
+    l.run(1, &[CLICK]).unwrap();
+    let asked = WayAsked {
+        at: 1,
+        stand: stand(0),
+        to: FAR,
+    };
+    assert_eq!(l.way_asked(), Some(asked));
+    assert!(l.path.is_empty() && l.goals().is_empty());
+    // The hot seat's answer, in the question's millisecond: the click played again with it.
+    let mut l = before;
+    tell(&mut l, given(1, 0, FAR, way(4, 1, 2)));
+    l.run(1, &[CLICK]).unwrap();
+    assert_eq!((l.way_asked(), shown(&l)), (None, west(4, 1)));
+    assert!(l.buttons.move_hero);
+    assert_eq!(l.goals(), [(A, FAR)]);
+    // The cross red, the first arrow alone green.
+    let frames: Vec<u16> = l.state(1).arrows.iter().map(|a| a.arrow).collect();
+    assert_eq!(frames, [26, 39, 39, 14]);
+}
+
+#[test]
+fn a_server_s_answer_shows_the_click_s_path_when_it_comes() {
+    let mut l = looped(&routed());
+    l.run(1, &[CLICK]).unwrap();
+    // The mouse goes on over another far tile: the click's question stays the one asked.
+    l.run(2, &[Action::Pointer(on(1, 3))]).unwrap();
+    assert_eq!(l.way_asked().map(|a| a.to), Some(FAR));
+    tell(&mut l, given(40, 0, FAR, way(4, 1, 2)));
+    run(&mut l, 3, 39);
+    assert!(l.path.is_empty());
+    run(&mut l, 40, 40);
+    assert_eq!((shown(&l), l.goals()), (west(4, 1), &[(A, FAR)][..]));
+    // Then the mouse's own tile is asked, its cursor the arrow until it is told.
+    assert_eq!(l.way_asked().map(|a| (a.at, a.to)), Some((40, at(1, 3))));
+    assert_eq!(l.cursor.frame, l.rules.arrow);
+    tell(&mut l, given(90, 0, at(1, 3), way(4, 1, 1)));
+    run(&mut l, 41, 90);
+    assert_eq!(l.cursor.frame, frame::MOVE + frame::DAY);
+    assert_eq!(l.way_asked(), None);
+}
+
+#[test]
+fn a_click_waiting_for_its_path_is_no_more_after_another() {
+    let mut l = looped(&routed());
+    l.run(1, &[CLICK]).unwrap();
+    // A click on a tile of today's reach, its path there at once.
+    l.run(2, &[Action::Click(on(3, 3))]).unwrap();
+    assert_eq!(l.goals(), [(A, at(3, 3))]);
+    tell(&mut l, given(5, 0, FAR, way(4, 1, 2)));
+    run(&mut l, 3, 6);
+    assert_eq!(shown(&l), [arrow(3, 3, 1)]);
+}
+
+#[test]
+fn the_cursor_shows_the_days_to_a_far_tile() {
+    // MCL-Q37 (a): kind + 6 for each day, at most 3 (0x40E9AF); a tile the search does not reach
+    // the arrow; the monster's tile and the tiles it guards the attack a day away.
+    let cursor = |to: Pos, told: Option<Arc<Way>>| {
+        let mut l = looped(&routed());
+        tell(&mut l, given(1, 0, to, told));
+        let point = on(i32::from(to.x), i32::from(to.y));
+        l.run(1, &[Action::Pointer(point)]).unwrap();
+        (l.cursor.frame, l.action)
+    };
+    let days = |days| way(4, 1, days);
+    for (told, shown) in [(0, 0), (1, 1), (2, 2), (3, 3), (7, 3)] {
+        assert_eq!(
+            cursor(FAR, days(told)),
+            (frame::MOVE + frame::DAY * shown, 1)
+        );
+    }
+    assert_eq!(cursor(FAR, None), (rules(Bugs::Fixed).arrow, -1));
+    for monster in [at(5, 4), at(5, 5)] {
+        assert_eq!(cursor(monster, days(1)).0, frame::ATTACK + frame::DAY);
+    }
+    // Today's tile: the day the original's search first finds (MCL-Q19 (a)), today until told.
+    let today = at(3, 3);
+    assert_eq!(cursor(today, days(1)).0, frame::MOVE + frame::DAY);
+    assert_eq!(cursor(today, None).0, frame::MOVE);
+    let mut l = looped(&routed());
+    l.run(1, &[Action::Pointer(on(3, 3))]).unwrap();
+    assert_eq!(
+        (l.cursor.frame, l.way_asked().unwrap().to),
+        (frame::MOVE, today)
+    );
+    // No path's cursor there: nothing asked (a tree, a tile not explored, the town's body).
+    for (x, y) in [(2, 5), (0, 6), (2, 2)] {
+        l.run(2, &[Action::Pointer(on(x, y)), Action::Click(on(x, y))])
+            .unwrap();
+        assert_eq!(l.way_asked().map(|a| a.to), Some(today), "{x}, {y}");
+    }
+}
+
+/// A at (4, 3) walked onto (3, 3) toward [`FAR`], its points spent, the way from there told as of
+/// the walk's end; the millisecond after.
+fn walked(mut start: Start, told: Option<Arc<Way>>) -> Loop {
+    start.moves = Some(vec![first_step()]);
+    let mut l = looped(&start);
+    tell(&mut l, given(1, 0, FAR, way(4, 1, 2)));
+    tell(&mut l, given(2, 1, FAR, told));
+    l.run(1, &[CLICK]).unwrap();
+    l.run(2, &[CLICK]).unwrap();
+    assert!(l.moving.is_some());
+    run(&mut l, 3, 300);
+    assert_eq!(l.hero.map(|h| h.at), Some(at(3, 3)));
+    l
+}
+
+#[test]
+fn the_second_click_walks_today_s_part_and_the_rest_stays_in_red() {
+    let mut l = looped(&routed());
+    tell(&mut l, given(1, 0, FAR, way(4, 1, 2)));
+    l.run(1, &[CLICK]).unwrap();
+    l.run(2, &[CLICK]).unwrap();
+    assert_eq!(l.walk_asked().unwrap().tiles, [at(3, 3)]);
+    let l = walked(routed(), way(3, 0, 2));
+    assert_eq!((shown(&l), l.goals()), (west(3, 0), &[(A, FAR)][..]));
+    assert!(!l.buttons.move_hero && !l.can_move_on());
+    // Not told yet: the rest of the arrows it had.
+    let mut start = routed();
+    start.moves = Some(vec![first_step()]);
+    let mut l = looped(&start);
+    tell(&mut l, given(1, 0, FAR, way(4, 1, 2)));
+    l.run(1, &[CLICK]).unwrap();
+    l.run(2, &[CLICK]).unwrap();
+    run(&mut l, 3, 300);
+    assert_eq!(shown(&l), west(3, 0));
+    assert_eq!(
+        l.way_asked().map(|a| (a.stand, a.to)),
+        Some((stand(1), FAR))
+    );
+    // No way there any more: the path and the destination gone (0x418EB7).
+    let l = walked(routed(), None);
+    assert!(l.path.is_empty() && l.goals().is_empty());
+}
+
+#[test]
+fn move_hero_walks_the_path_on() {
+    // The panel's button and its hotkey (0x409C80: `hero_move_loop`'s mode 7).
+    for press in [Action::Click([695, 276]), Action::Key(Hotkey::MoveHero)] {
+        let mut l = looped(&routed());
+        tell(&mut l, given(1, 0, FAR, way(4, 1, 2)));
+        l.run(1, &[CLICK, press, Action::KeyUp(Hotkey::MoveHero)])
+            .unwrap();
+        assert_eq!(
+            l.walk_asked().map(|w| w.tiles.clone()),
+            Some(vec![at(3, 3)])
+        );
+    }
+    // With no step paid today it is disabled.
+    let mut l = walked(routed(), way(3, 0, 2));
+    l.run(
+        301,
+        &[
+            Action::Key(Hotkey::MoveHero),
+            Action::KeyUp(Hotkey::MoveHero),
+        ],
+    )
+    .unwrap();
+    assert_eq!(l.walk_asked(), None);
+}
+
+#[test]
+fn a_hero_that_cannot_move_is_shown_its_path_again() {
+    // 0x40A986: no walk without a step to pay, the path made again in red.
+    let mut l = walked(routed(), way(3, 0, 2));
+    l.run(301, &[CLICK]).unwrap();
+    assert_eq!((l.walk_asked(), shown(&l)), (None, west(3, 0)));
+    assert!(l.moving.is_none());
+}
+
+#[test]
+fn the_path_stands_again_the_next_day() {
+    // `hero_select` from the day's start (0x4CCAB4): the path from the destination, by the new
+    // day's points.
+    let date = Date {
+        month: 1,
+        week: 1,
+        day: 2,
+    };
+    let mut next = turn_on(date, Selected::Hero(0));
+    next.turn.kingdom.heroes = routed().kingdom.heroes;
+    let mut start = routed();
+    start.turns = vec![next];
+    let tomorrow = Stand {
+        turns: 1,
+        ..stand(1)
+    };
+    let host = start.host.as_mut().unwrap();
+    host.reaches.push((tomorrow, reach(3, &[2, 1])));
+    let mut l = walked(start, way(3, 0, 2));
+    let mut told = given(301, 1, FAR, way(3, 2, 1));
+    told.asked.stand = tomorrow;
+    tell(&mut l, told);
+    l.run(
+        301,
+        &[Action::Key(Hotkey::EndTurn), Action::KeyUp(Hotkey::EndTurn)],
+    )
+    .unwrap();
+    run(&mut l, 302, 303);
+    assert_eq!(l.kingdom.date, date);
+    assert_eq!((shown(&l), l.goals()), (west(3, 2), &[(A, FAR)][..]));
+    assert!(l.buttons.move_hero);
+}
+
+#[test]
+fn another_hero_s_choice_keeps_each_one_s_destination() {
+    let mut l = looped(&routed());
+    tell(&mut l, given(1, 0, FAR, way(4, 1, 2)));
+    l.run(1, &[CLICK]).unwrap();
+    l.next_hero(2).unwrap();
+    assert_eq!((l.selected_id, shown(&l)), (Some(B), Vec::new()));
+    assert!(!l.buttons.move_hero);
+    l.next_hero(3).unwrap();
+    assert_eq!((l.selected_id, shown(&l)), (Some(A), west(4, 1)));
+    // Space chooses it again (`hero_select` 0x408D83).
+    l.run(4, &[Action::Scroll(Direction::East), Action::Visit])
+        .unwrap();
+    assert_eq!(shown(&l), west(4, 1));
+}
+
+#[test]
+fn a_view_begins_with_the_destinations_kept() {
+    // A save's, another human's turn's over: the path made as the map first waits.
+    let mut start = routed();
+    let host = start.host.as_mut().unwrap();
+    host.goals = vec![(A, FAR), (B, at(7, 1))];
+    host.ways = vec![given(1, 0, FAR, way(4, 1, 2))];
+    let mut l = looped(&start);
+    assert!(l.path.is_empty());
+    l.run(1, &[]).unwrap();
+    assert_eq!(shown(&l), west(4, 1));
+    assert!(l.buttons.move_hero);
+    assert_eq!(l.state(1).arrows.len(), 4);
+    assert_eq!(l.goals(), [(A, FAR), (B, at(7, 1))]);
+}
+
+#[test]
+fn the_destination_goes_with_the_visit_the_guard_the_key_and_the_jump() {
+    let aimed = || {
+        let mut l = looped(&routed());
+        l.aim(Some(FAR));
+        l.path = in_order(at(4, 3), &west(4, 1)).unwrap();
+        l
+    };
+    // Short of it, nothing in the way: kept, the path to be made again.
+    let mut l = aimed();
+    l.hero = l.hero.map(|h| Hero { at: at(3, 3), ..h });
+    l.walked_to(false);
+    assert_eq!(l.goals(), [(A, FAR)]);
+    // Beside the monster at (5, 4): its guard attacked (`guard_attack` 0x481A1D).
+    let mut l = aimed();
+    l.walked_to(false);
+    assert!(l.goals().is_empty());
+    l.run(1, &[]).unwrap();
+    assert!(l.path.is_empty() && !l.buttons.move_hero);
+    // On it, or a visit from beside (`visit_from_neighbour` 0x48031D).
+    let mut l = aimed();
+    l.walked_to(true);
+    assert!(l.goals().is_empty());
+    // A key's step's is its neighbour.
+    let mut l = aimed();
+    l.add_walks(&[first_step()], &[]);
+    l.run(1, &[Action::Step(Direction::West)]).unwrap();
+    assert_eq!(l.goals(), [(A, at(3, 3))]);
+    run(&mut l, 2, 300);
+    assert!(l.goals().is_empty() && l.path.is_empty());
+    // The hero off the map.
+    let mut l = aimed();
+    l.aim_lost(0);
+    assert!(l.goals().is_empty());
+    l.aim_lost(99);
+}
+
+#[test]
+fn today_s_steps_end_where_the_hero_may_stand() {
+    let steps =
+        |tiles: &[Pos]| -> VecDeque<_> { tiles.iter().map(|&at| (Direction::West, at)).collect() };
+    let ends = |reach: Reach, tiles: &[Pos]| {
+        let mut start = routed();
+        start.host.as_mut().unwrap().reaches = vec![(stand(0), Arc::new(reach))];
+        let l = looped(&start);
+        l.todays(steps(tiles))
+            .into_iter()
+            .map(|s| s.1)
+            .collect::<Vec<_>>()
+    };
+    let costs = |tiles: &[(i32, i32)]| tiles.iter().map(|&t| (t, 100)).collect();
+    // A monster's tile past the one it guards (MCL-STUB-55 lifted): the guard attacks there.
+    let row = [at(3, 3), at(2, 3), at(1, 3)];
+    let guarded = Reach {
+        costs: costs(&[(3, 3), (2, 3), (1, 3)]),
+        guarded: [(2, 3)].into_iter().collect(),
+        ..Reach::default()
+    };
+    assert_eq!(ends(guarded, &row), row[..2]);
+    // A flyer's day that ends over water: the last tile it may stand on.
+    let flying = Reach {
+        costs: costs(&[(3, 3)]),
+        ..Reach::default()
+    };
+    assert_eq!(ends(flying, &row), row[..1]);
+    assert_eq!(ends(Reach::default(), &row), []);
+    // Without the host's ways the path's as it is.
+    let mut start = routed();
+    start.host = Some(Hosted::default());
+    assert_eq!(looped(&start).todays(steps(&row)), steps(&row));
+}
+
+#[test]
+fn show_route_off_walks_at_once_and_keeps_the_rest_for_the_next_choice() {
+    let mut start = routed();
+    let options = Options {
+        hero_speed: 2,
+        computer: Computer::default(),
+        scroll_speed: 1,
+        show_route: false,
+        move_reminder: true,
+    };
+    start.host.as_mut().unwrap().options = vec![(0, options)];
+    // A step that leaves points: the way goes on tomorrow for its dearer next one.
+    start.moves = Some(vec![Move {
+        points: vec![Some(60)],
+        ..first_step()
+    }]);
+    let mut l = looped(&start);
+    tell(&mut l, given(1, 0, FAR, way(4, 1, 2)));
+    tell(&mut l, given(2, 1, FAR, way(3, 0, 2)));
+    l.run(1, &[CLICK]).unwrap();
+    assert!(l.moving.is_some());
+    run(&mut l, 2, 300);
+    assert_eq!(l.goals(), [(A, FAR)]);
+    // No step of the rest is paid: shown in red whatever the setting says (0x4081A6).
+    assert_eq!(shown(&l), west(3, 0));
+}
+
+#[test]
+fn a_visit_s_change_of_the_points_shows_once_its_box_closed() {
+    // The Swan Pond (MCL-Q92 (a)), an Oasis', an observatory's tiles (0x4A9AC6): under the box the
+    // step's points and the fog; at its close the visit's.
+    let boxed = |walk: Move| {
+        let mut start = routed();
+        start.moves = Some(vec![walk]);
+        start.finds = vec![Found {
+            at: at(3, 3),
+            ..told(0, "A pond.", Gain::default())
+        }];
+        let mut l = looped(&start);
+        l.run(1, &[Action::Click(on(3, 3))]).unwrap();
+        l.run(2, &[Action::Click(on(3, 3))]).unwrap();
+        run(&mut l, 3, 300);
+        assert!(l.boxed.is_some());
+        l
+    };
+    let bar = |l: &Loop| l.drawn.kingdom.heroes[0].points;
+    let mut l = boxed(Move {
+        points: vec![Some(70), Some(0)],
+        ..first_step()
+    });
+    assert_eq!((bar(&l), l.can_move_on()), (70, true));
+    l.run(301, &[Action::BoxKey(Key::Ok), Action::BoxKeyUp(Key::Ok)])
+        .unwrap();
+    assert_eq!((bar(&l), l.can_move_on()), (0, false));
+    let mut l = boxed(Move {
+        points: vec![Some(70)],
+        revealed: vec![Vec::new(), vec![at(0, 6)]],
+        ..first_step()
+    });
+    assert!(!l.open(at(0, 6)));
+    l.run(301, &[Action::BoxKey(Key::Ok), Action::BoxKeyUp(Key::Ok)])
+        .unwrap();
+    assert!(l.open(at(0, 6)));
+    assert_eq!(bar(&l), 70);
+}
+
+#[test]
+fn a_visit_that_shows_nothing_changes_the_points_as_the_map_waits() {
+    let mut start = routed();
+    start.moves = Some(vec![Move {
+        points: vec![Some(70), Some(470)],
+        ..first_step()
+    }]);
+    let mut l = looped(&start);
+    l.run(1, &[Action::Click(on(3, 3))]).unwrap();
+    l.run(2, &[Action::Click(on(3, 3))]).unwrap();
+    run(&mut l, 3, 300);
+    assert_eq!(l.drawn.kingdom.heroes[0].points, 470);
+    assert!(!l.settle(301));
+}
+
+#[test]
+fn the_replay_gives_each_loop_the_way_from_its_millisecond_on() {
+    let mut start = routed();
+    let actions = BTreeMap::from([(5, vec![CLICK])]);
+    let mut replay = Replay::new(rules(Bugs::Fixed), &start, actions.clone()).unwrap();
+    let arrows = |r: &mut Replay, t| r.at(t).unwrap().drawn.path.len();
+    assert_eq!(arrows(&mut replay, 60), 0);
+    assert_eq!(replay.way_asked().map(|a| a.at), Some(5));
+    let told = given(40, 0, FAR, way(4, 1, 2));
+    replay.add_way(told.clone());
+    assert_eq!((arrows(&mut replay, 39), arrows(&mut replay, 60)), (0, 4));
+    assert_eq!(replay.goals(), [(A, FAR)]);
+    // The window's headless check plays the same.
+    start.host.as_mut().unwrap().ways.push(told);
+    let mut afresh = Replay::new(rules(Bugs::Fixed), &start, actions).unwrap();
+    assert_eq!((arrows(&mut afresh, 39), arrows(&mut afresh, 60)), (0, 4));
+}

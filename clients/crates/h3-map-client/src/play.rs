@@ -67,11 +67,12 @@ use h3_contracts::{HeroId, PlayerId};
 use h3_game::{
     Actor, FactionChoice, GameCommand as EngineCommand, GameRuleset, GameSetup, GameState,
 };
+use h3_map::model::Pos;
 use h3_map_view::engine::{self, GameRecord, Leveled, Live, viewer_towns};
 use h3_map_view::hero::Held;
 use h3_protocol::wire::game::{
     AdventureCommand, Answer, ArmyStack, BookSpell, Decision, GameAnswer, GameCommand, GameEvent,
-    GameObservation, GameQuery, GameReject, HeroFacts, MonsterGlance, Moves, Pos as WirePos,
+    GameObservation, GameQuery, GameReject, HeroFacts, MonsterGlance, Moves, Pos as WirePos, Route,
     Rumour, ThievesGuild, TownCommand, TownOffer, TownScreen,
 };
 use h3_render::Bugs;
@@ -123,6 +124,22 @@ pub struct Game {
     /// the setup and the seed before it goes on (`GameSession::restore`; the setup's humans the
     /// save's).
     pub played: Vec<(Actor, EngineCommand)>,
+    /// The humans' heroes' destinations (E24 M8, MCL-Q88 (a)): none for a game begun, a loaded
+    /// one's as its save has them.
+    pub goals: Vec<Goal>,
+}
+
+/// A human's hero's destination, which play keeps from view to view and with a save (the hero
+/// record's +0x35 to +0x3D, `hero_read` 0x4D7C76; E24 M8, design-m8 §8.62): the path to it is made
+/// again whenever the hero is chosen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Goal {
+    /// The human's colour.
+    pub colour: u8,
+    /// The hero, by its type.
+    pub hero: u8,
+    /// The tile: its column, row and level.
+    pub to: [u8; 3],
 }
 
 /// Where play reads its files and how it draws: the installation copy (its archives, sounds and
@@ -349,6 +366,7 @@ fn played(
         .map(|ms| u32::try_from(ms).unwrap_or(u32::MAX));
     let mut kept = Kept {
         settings: dialogs.as_deref().map(Dialogs::settings),
+        goals: game.goals.clone(),
         ..Kept::default()
     };
     // The machine's Quick Combat for every human at the start or a load (E24 M8 T6c, design-m8
@@ -790,6 +808,8 @@ struct Kept {
     /// The host's settings as last read (E27 M5 T1b: at play's start and after each dialog);
     /// none without the host's dialogs.
     settings: Option<Settings>,
+    /// The humans' heroes' destinations as each one's last view left them (E24 M8).
+    goals: Vec<Goal>,
     /// The spell book's memory as the last book on the map left it (E24 M6 T5c2, design-m6
     /// §6.22: one per play session, every view's and player's, as the original's one global);
     /// none before the first book.
@@ -1080,6 +1100,42 @@ where
             Some(GameAnswer::Moves { moves, .. }) => moves,
             _ => None,
         }))
+    }
+
+    fn route(&mut self, hero: u16, to: WirePos) -> Result<Option<Option<Route>>, String> {
+        let query = GameQuery::Route { hero, to };
+        let asked = self.hot.ask(self.player, query)?;
+        Ok(asked.map(|answer| match answer {
+            Some(GameAnswer::Route { route, .. }) => route,
+            _ => None,
+        }))
+    }
+
+    fn goals(&self) -> Vec<(u8, Pos)> {
+        let own = |hero: u8| {
+            let view = self.hot.seat(self.player).and_then(|s| s.view.as_ref());
+            view.is_none_or(|v| {
+                (v.heroes.iter().filter_map(|h| h.details.as_ref()))
+                    .any(|d| d.hero_type == u16::from(hero))
+            })
+        };
+        (self.kept.goals.iter())
+            .filter(|g| g.colour == self.colour && own(g.hero))
+            .map(|g| {
+                let [x, y, z] = g.to;
+                (g.hero, Pos { x, y, z })
+            })
+            .collect()
+    }
+
+    fn keep_goals(&mut self, goals: &[(u8, Pos)]) {
+        let colour = self.colour;
+        self.kept.goals.retain(|g| g.colour != colour);
+        self.kept.goals.extend(goals.iter().map(|&(hero, to)| Goal {
+            colour,
+            hero,
+            to: [to.x, to.y, to.z],
+        }));
     }
 
     fn walk(&mut self, now: u64, hero: u16, path: Vec<WirePos>) -> Result<Option<String>, String> {
@@ -1699,7 +1755,10 @@ where
     }
 
     fn save(&mut self, now: u64) -> Result<Box<dyn Attended + '_>, String> {
-        let game = self.hot.save_of(self.game)?;
+        let game = Game {
+            goals: self.kept.goals.clone(),
+            ..self.hot.save_of(self.game)?
+        };
         let colour = self.colour;
         let (dialogs, read) = self.split();
         let dialog = dialogs
@@ -2440,6 +2499,7 @@ pub fn begin(
         duration,
         seed,
         played: Vec::new(),
+        goals: Vec::new(),
     })
 }
 

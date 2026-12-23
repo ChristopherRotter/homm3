@@ -1950,8 +1950,13 @@ fn a_hero_the_castle_gate_sent_has_its_path_laid_again_to_its_destination() {
     // E24 M7 T9 (design-m7 §7.98): `hero_relocate` keeps the destination (+0x35), so the close's
     // choice lays the path from the other entrance: the host's reach there asked at the close,
     // then the path shown with move hero by its arrows. A's path shown and B's kept one.
+    // Since E24 M8 (design-m8 §8.62) from the destinations every choice makes its path from.
     let mut start = town_start();
     start.chosen.heroes[1].as_mut().unwrap().path = vec![arrow(8, 3, 26), arrow(9, 3, 1)];
+    start.host = Some(Hosted {
+        goals: vec![(16, at(5, 3)), (20, at(9, 3))],
+        ..Hosted::default()
+    });
     let select = Some([7, 5, 0]);
     for (id, hero, by, to) in [(16, 0, at(6, 4), at(5, 3)), (20, 1, at(8, 4), at(9, 3))] {
         let there = Stand {

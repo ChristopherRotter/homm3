@@ -24,7 +24,7 @@
 
 pub mod contents;
 
-use alloc::collections::{BTreeMap, BTreeSet};
+use alloc::collections::BTreeMap;
 use alloc::string::String;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
@@ -710,6 +710,14 @@ pub struct Cursor {
 pub const NOT_ENTERED: [u32; 42] = [
     3, 5, 6, 8, 9, 11, 12, 22, 26, 29, 34, 36, 52, 54, 59, 62, 65, 66, 67, 68, 69, 70, 71, 72, 73,
     74, 75, 162, 163, 164, 76, 79, 81, 82, 85, 86, 92, 93, 95, 101, 214, 215,
+];
+
+/// The classes whose objects a hero steps to and from over the row above their entrance too
+/// (`object_classes_from_above` 0x63AB00, the object settings' second byte): the others' entrance
+/// no monster of that row guards (`find_guarding_monster` 0x41A460).
+pub const FROM_ABOVE: [u32; 42] = [
+    3, 5, 6, 8, 9, 11, 12, 22, 26, 29, 33, 34, 36, 54, 59, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74,
+    75, 76, 79, 81, 82, 85, 86, 93, 101, 111, 162, 163, 164, 212, 214, 215, 219,
 ];
 
 /// The mouse-over of a map: its tiles as the map's objects make them and the game's facts.
@@ -1441,7 +1449,12 @@ impl Hover {
     /// after it walked: the engine's from M4), else no tile is reached.
     #[must_use]
     pub fn cursor(&self, at: [i32; 3], selected: Option<Selection>, reach: bool) -> Cursor {
-        self.cursor_by(at, selected, reach.then_some(&self.facts.reach), None)
+        let cost = self.facts.reach.get(&(at[0], at[1])).filter(|_| reach);
+        let points = selected.map_or(0, |s| s.points);
+        let days = cost.map(|&cost| days(cost, points, self.facts.day_points));
+        let level = u8::try_from(at[2]).unwrap_or(u8::MAX);
+        let guarded = self.facts.guarded.explored(at[0], at[1], level);
+        self.cursor_in(at, selected, days, guarded)
     }
 
     /// The cursor over `at` on another player's turn (`view_mouse_tile` 0x40DEB0, read whole; E24
@@ -1496,18 +1509,17 @@ impl Hover {
         })
     }
 
-    /// [`Hover::cursor`] with the selected hero's reach `costs` (the points each path costs, by
-    /// column and row on its level; none: no tile is reached): in play the host's where it
-    /// stands (E24 M5 T4a, `crate::reach`), else the facts'. The tiles a monster guards are
-    /// `guarded`'s (by column and row on the hero's level: in play the host's reach's, E24 M5
-    /// T11d), none: the facts' (a capture's guard bits).
+    /// [`Hover::cursor`] with the days the selected hero's path to the tile takes, 0 today (none: the
+    /// tile not reached), and whether a monster guards it (`guarded`): in play the host's (E24 M5
+    /// T4a and T11d, `crate::reach`; past today's reach since E24 M8, design-m8 §8.62), else the
+    /// facts'. The original's days end at 3 (0x40E9AF).
     #[must_use]
-    pub fn cursor_by(
+    pub fn cursor_in(
         &self,
         at: [i32; 3],
         selected: Option<Selection>,
-        costs: Option<&BTreeMap<(i32, i32), u32>>,
-        guarded: Option<&BTreeSet<(i32, i32)>>,
+        days: Option<u32>,
+        guarded: bool,
     ) -> Cursor {
         let arrow = Cursor {
             frame: frame::ARROW,
@@ -1579,10 +1591,9 @@ impl Hover {
             return arrow;
         }
         // 0x40E91B: the pathfinder's node of the tile; the days by the points left.
-        let Some(&cost) = costs.and_then(|c| c.get(&(at[0], at[1]))) else {
+        let Some(days) = days.map(|d| d.min(LAST_DAY)) else {
             return arrow;
         };
-        let days = days(cost, hero.points, self.facts.day_points);
         let mut action = 1;
         let kind = match tile.class {
             COAST if boat => frame::DISEMBARK,
@@ -1598,16 +1609,7 @@ impl Hover {
             }
             crate::live::HERO_CLASS if ours(tile.owner) => frame::EXCHANGE,
             crate::live::HERO_CLASS | MONSTER => frame::ATTACK,
-            _ => {
-                let guarded = guarded.map_or_else(
-                    || {
-                        let level = u8::try_from(at[2]).unwrap_or(u8::MAX);
-                        self.facts.guarded.explored(at[0], at[1], level)
-                    },
-                    |tiles| tiles.contains(&(at[0], at[1])),
-                );
-                kind(&tile, guarded, boat)
-            }
+            _ => kind(&tile, guarded, boat),
         };
         let frame = if boat && kind == frame::SAIL_VISIT {
             kind + days
@@ -1615,6 +1617,23 @@ impl Hover {
             kind + frame::DAY * days
         };
         Cursor { frame, action }
+    }
+
+    /// Whether a monster the map shows guards `at` (ADV-MON-005; `find_guarding_monster` 0x41A460): one on a
+    /// tile around it, on water with the tile alone, not in the row above an entrance that is none
+    /// from there ([`FROM_ABOVE`]). For the tiles past the host's reach, which names its own.
+    #[must_use]
+    pub fn guarded(&self, at: [i32; 3], selected: Option<Selection>) -> bool {
+        let [x, y, z] = at;
+        let Some(tile) = self.current(at, selected) else {
+            return false;
+        };
+        let closed = tile.entrance && !FROM_ABOVE.contains(&tile.class);
+        (-1..=1)
+            .flat_map(|dx| (-1..=1).map(move |dy| (dx, dy)))
+            .filter(|&(_, dy)| !(closed && dy == -1))
+            .filter_map(|(dx, dy)| self.current([x + dx, y + dy, z], selected))
+            .any(|t| t.entrance && t.class == MONSTER && t.water == tile.water)
     }
 
     /// Whether a town's or garrison's tile holds an army that defends it.
@@ -1745,6 +1764,9 @@ impl Hover {
 /// How many tiles whose hints differ [`Hover::differences`] names.
 pub const NAMED: usize = 5;
 
+/// The most days the cursor shows (0x40E9AF).
+const LAST_DAY: u32 = 3;
+
 /// The days a path of `cost` takes beyond today with `points` left and `day` points a day
 /// (0x40E98F): 0 within the points, else one more for each day's points beyond, at most 3.
 #[must_use]
@@ -1758,7 +1780,7 @@ pub fn days(cost: u32, points: i32, day: i32) -> u32 {
         .checked_div(i64::from(day))
         .unwrap_or(0)
         .saturating_add(1);
-    u32::try_from(more.clamp(0, 3)).unwrap_or(3)
+    u32::try_from(more.clamp(0, i64::from(LAST_DAY))).unwrap_or(LAST_DAY)
 }
 
 /// The special ground of a tile whose draw list is `entries` (0x4FCE20): the class of the

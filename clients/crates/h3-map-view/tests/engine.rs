@@ -1944,17 +1944,23 @@ fn a_record_s_walks_and_turns() {
     let text = session_record(&g, 7);
     let loaded = engine::load(&text, &g.bytes, rules()).unwrap();
     let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
-    // The walk: its tiles, its points at its last step, its whole reveal at its first (MCL-Q39
-    // (c)): the rows above the explored circle.
+    // The walk: its tiles, each step's points and the row above the explored circle it lifts
+    // (MCL-Q39 (a), design-m8 §8.62).
     let [walk] = &played.moves[..] else {
         panic!("one walk: {:?}", played.moves);
     };
     let at = |x, y| h3_map::model::Pos { x, y, z: 0 };
     assert_eq!(walk.tiles, [at(10, 9), at(10, 8)]);
-    assert_eq!(walk.points[0], None);
-    assert!(walk.points[1].is_some_and(|p| p > 0 && p < 2000));
-    assert!(!walk.revealed[0].is_empty() && walk.revealed[1].is_empty());
-    assert!(walk.revealed[0].iter().all(|t| t.y < 8));
+    let [Some(first), Some(second)] = walk.points[..] else {
+        panic!("each step's points: {:?}", walk.points);
+    };
+    assert!(second > 0 && first > second && first < 2000);
+    // Within 5 tiles of (10, 9), then of (10, 8): rows 4 and 3 at their nearest.
+    let rows = |k: usize| walk.revealed[k].iter().map(|t| t.y).min();
+    assert_eq!(
+        (rows(0), rows(1), walk.revealed.len()),
+        (Some(4), Some(3), 2)
+    );
     assert_eq!(played.ends, [Some(at(10, 8))]);
     // Red's turns' starts, days 2 to 8: the date's window, the panels' kingdom with the day, the
     // week's kind and its client's name (MCL-Q40 (b): week 2 the names' second).

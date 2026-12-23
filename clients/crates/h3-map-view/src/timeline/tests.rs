@@ -3319,6 +3319,7 @@ mod ends;
 mod finds;
 mod flags;
 mod gates;
+mod goals;
 mod hosted;
 mod levels;
 mod minimap;
