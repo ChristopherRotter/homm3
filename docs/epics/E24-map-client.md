@@ -568,6 +568,8 @@ original ("Faithful to the original", `docs/08-work-process.md`).
   - *Walking and paths*
     - **A click or a key stops a walk** after the current step (MCL-Q87 (b); lifts `MCL-STUB-24`). Large: needs the
       server to stream `Walk` (the engine's half is built, F5).
+    - *(The next line's points and the path past today's reach are in work ahead of time by the lane with M8, 2026-12-23: the
+      user met both again.)*
     - **Each step lifts its fog and takes its points** (MCL-Q39 (a)). Medium, with Q87: the points are told since
       F5, the reveal per step needs the server.
     - **The Swan Pond's bar empties once its box closed** (MCL-Q92 (a)). Small, with Q39.

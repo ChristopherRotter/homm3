@@ -2377,3 +2377,21 @@ On the user's Windows 10 PC, a server and two windows; his notes and the program
   `map/games/town-afar.window.txt` in the window (50 of 50 frames exact, the headless loop's the same).
 - **Lifted:** `MCL-STUB-92`; **new:** `MCL-STUB-85`, `-86`, MCL-Q180. **Sounds:** none new.
 - **Left:** MCL-Q180 (what an ally's town serves); the ally's garrison hero (`MCL-STUB-86`, after M7's T9).
+
+### M8 T9 — the second look at the kit `m8a`, the user's results (2026-12-23)
+
+Kit 4 (3c15fc09a: T10's state, protocol v163) on the user's Windows PC, the whole sheet played; his notes in the chat of
+2026-12-23, 17:04.
+
+- **Well:** the presses at once in both windows, the wheel over the chat, no flask window, the focus and the menus' music
+  (MCL-Q185 (a) stands), both volume bars at once, the own turn's tone and music, Quick Combat's and the battle's films,
+  the chat in a battle, Auto Combat and the options on the opponent's turn, the music after Save, both players back
+  through the menu, the mouse over the elimination's box, the defeat's film at once.
+- **Found:** (1) lines of the lobby's chat lost when said quickly (`lines_per_second = 3`: the fourth in a second goes
+  nowhere); (2) the music's bar changes the map's surroundings' sounds; (3) the battle's opening tune over the other
+  players' song; (4) a hero who surrendered gone from the winner's map without the dissolve; (5) a walk's points taken at
+  its end (MCL-Q39 (a), "The last task"); (6) no path for later days (MCL-Q88 (a), the same); (7) a stopped game goes on
+  from New Game's list as soon as one player is back, the other's seat the computer's after five minutes, which one can
+  use; wanted as the original's: Load Game, Multiplayer, TCP/IP, a save hosted, a lobby for all, one start.
+- **In work** (17:20): (1) to (4) `map-client/e24-m8-look2-client`; (5) and (6), taken out of "The last task" ahead of
+  time, `-look2-walk`; (7) read and designed first, `-look2-load`.
