@@ -5734,4 +5734,5 @@ question should only appear inside the game, at the start of the player's turn" 
 - **Tested:** the view's three places (`timeline/tests/turns.rs`), a single game and a hot seat with a combination each
   (`play/tests/start.rs`), a network game's two players each in his own first turn, the later one's grafted onto his waiting
   view (`remote/tests/setups/link/seat.rs`). *Played:* `clients/map/games/start-gain.window.txt` and
-  `start-gain-seat.window.txt`. **Sounds:** none.
+  `start-gain-seat.window.txt`; two real windows on `h3-server` (`connect --host`, `--join`, `--bonus artifact`): the guest,
+  Red, asked over his map as it opened, the host, Blue, over hers as her turn came, each yes assembled. **Sounds:** none.

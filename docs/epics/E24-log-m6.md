@@ -2855,6 +2855,7 @@ combination completed at the start (part 6). **Parts 1 to 5: ok**; part 6 as des
   Build, the show's own 8 × 66 ms and 7 × 100 ms (1 228) and a frame; with them on 2 411 ms, `buildtwn.82M`'s 2 409. The
   sample is loud up to about 1.8 s, so the two seem near. Nothing else holds the show.
 - **Tested:** design-m6 §6.70's list; the clients' whole tests with the installation; `h3map.py start --drawn` the same (four
-  recordings); the window games `start-gain`, `start-gain-seat`, `gain`, `town-events-seat`, every frame read back exact.
+  recordings); the window games `start-gain`, `start-gain-seat`, `gain`, `town-events-seat` and two real windows on `h3-server`, every
+  frame read back exact.
 - **The lane's quirks ledger** moved to `docs/rules/quirks-map-client.md` (the queue's "E24 M7's rest").
 - **Sounds:** none.
