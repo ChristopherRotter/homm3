@@ -237,8 +237,10 @@ fn slips(rules: &GameRuleset) -> bool {
 /// AI-QUIRK-1; with it the faithful one as before; v42 (E31 T7f3, AI-Q98): the fair variant gives no
 /// dig its player's listing does not show (an event on the tile, which its world does not hold):
 /// it remembers the tile until the week turns and takes the next one for its Grail target
-/// (CPU-TRN-007, CPU-WLK-012); the faithful one's choices unchanged.
-pub const POLICY_VERSION: u32 = 42;
+/// (CPU-TRN-007, CPU-WLK-012); the faithful one's choices unchanged; v43 (E31 T7f5): the
+/// Necromancy artifacts valued by the hero's share without its cap (CPU-ART-005), so one a hero
+/// over 100 % wears by what the share would lose without it.
+pub const POLICY_VERSION: u32 = 43;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`
 /// says (ADR-0030 points 2, 11; CPU-TRN-001), with its memory `memory` and the caller's stream

@@ -636,12 +636,12 @@ id       = "CPU-ART-005"
 title    = "Necromancy's artifact values"
 context  = "computer"
 status   = "implemented"
-summary  = "Codes 6 and 21 (ai_artifact_effect_necromancy 0x432640, _undead_king 0x4333A0): the room h = trunc((1.0 - s) x 100.0) of the hero's Necromancy share s (hero_necromancy_power 0x4E3CD0, single precision; the engine's h3_heroes::necromancy, capped at 1.0, AI-STUB-17), n = p + min(h, 0) for a worn artifact, min(p, h) for a candidate, the value A x n / 250 when n is above 0 (32 bits; 64 without AI-QUIRK-1, survey 5.5 #52). Code 6 needs the skill. Code 21 without the skill code 6's value of p; with it that value times r = f32((f32(AI c) - f32(AI 56)) / f32(AI 56)) of the creature c of its level (58, 60, 64), trunc(f32(w) x r)."
+summary  = "Codes 6 and 21 (ai_artifact_effect_necromancy 0x432640, _undead_king 0x4333A0): the room h = trunc((1.0 - s) x 100.0) of the hero's Necromancy share s (hero_necromancy_power 0x4E3CD0, single precision, with its argument 0: not capped at 1.0, where a battle's end and the simulated combat pass 1; `h3_heroes::necromancy_share`, since E31 T7f5), n = p + min(h, 0) for a worn artifact, min(p, h) for a candidate (so above 1.0, h below 0, a worn one counts only what the share would lose of its first 1.0 without it and a candidate nothing), the value A x n / 250 when n is above 0 (32 bits; 64 without AI-QUIRK-1, survey 5.5 #52). Code 6 needs the skill. Code 21 without the skill code 6's value of p; with it that value times r = f32((f32(AI c) - f32(AI 56)) / f32(AI 56)) of the creature c of its level (58, 60, 64), trunc(f32(w) x r)."
 numeric  = "integer"
 
   [[rule.source]]
   kind       = "original-data"
-  ref        = "Heroes3.exe code reading (survey section 4.1; E31 T1a4a, re-read at T2f): 0x432640, 0x4333A0 (the creatures at 0x433440 to 0x43344E, 0x19A0 the Skeleton's record)"
+  ref        = "Heroes3.exe code reading (survey section 4.1; E31 T1a4a, re-read at T2f): 0x432640, 0x4333A0 (the creatures at 0x433440 to 0x43344E, 0x19A0 the Skeleton's record); the cap (E31 T7f5): hero_necromancy_power 0x4E3CD0 holds the share to 1.0 only with its argument set (0x4E3F14), 0 from 0x432661, 0x4333BA and 0x43348A, 1 from sim_necromancy 0x426DFE and battle_end 0x4775A1"
   confidence = "high"
 
 [[rule]]

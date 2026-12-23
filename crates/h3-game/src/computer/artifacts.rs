@@ -15,10 +15,8 @@
 //! not the original's id (SoD appends Titan's Lightning Bolt), is the one its artifact grants.
 //!
 //! Not here: `ai_hero_equipped_value` 0x433C60 (the hero's value as equipped), with the
-//! arrangements that ask it (E31 T3f, `super::equip`); the Necromancy share's cap at 1.0
-//! (`AI-STUB-17`; the Necromancy buildings since E09 T69a, the Grail structures' morale and luck
-//! since E09 T83b, TWN-GRB-002). The victory condition's artifact (5 000 000) since E31 T5a
-//! ([`hero_value`], `super::conditions`).
+//! arrangements that ask it (E31 T3f, `super::equip`). The victory condition's artifact (5 000 000)
+//! since E31 T5a ([`hero_value`], `super::conditions`).
 
 use alloc::vec::Vec;
 
@@ -616,22 +614,20 @@ fn own_sides(state: &GameState, rules: &GameRuleset, hero: Fighter<'_>) -> (i32,
 }
 
 /// The hero's Necromancy share's room (0x432640, 0x4333A0): `h = trunc((1.0 − s) × 100.0)` of its
-/// share `s` (`hero_necromancy_power` 0x4E3CD0 in single precision: `h3_heroes::necromancy`,
-/// with its owner's towns' part since E09 T69a, TWN-NEC-001 and E09 decision 265, capped at 1.0
-/// and 0 with nothing to raise, `AI-STUB-17`), then `p + min(h, 0)` for a worn artifact, `min(p, h)` for a
-/// candidate.
+/// share `s` (`hero_necromancy_power` 0x4E3CD0 in single precision, without its cap:
+/// `h3_heroes::necromancy_share`, with its owner's towns' part, TWN-NEC-001 and E09 decision 265),
+/// then `p + min(h, 0)` for a worn artifact, `min(p, h)` for a candidate. Above a share of 1.0 `h`
+/// is below 0: a worn artifact is worth only what the share would lose of its first 1.0 without
+/// it, a candidate nothing.
 fn room(v: &Valued<'_>, p: i32, worn: bool) -> i32 {
-    // stub: AI-STUB-17
     // rule: TWN-NEC-001
     let towns = crate::town::necromancy::points(v.state, v.rules, Some(v.hero.on_map.owner));
-    let share =
-        h3_heroes::necromancy(v.hero.details, v.rules.core(), towns).map_or(X87::ZERO, |n| {
-            n.share
-                .single
-                .map(core::num::NonZeroU32::get)
-                .map(X87::from_f32_bits)
-                .unwrap_or(X87::ratio(n.share.bp, FULL_BP.into(), SINGLE_BITS).unwrap_or(X87::ZERO))
-        });
+    let share = h3_heroes::necromancy_share(v.hero.details, v.rules.core(), towns);
+    let share = share
+        .single
+        .map(core::num::NonZeroU32::get)
+        .map(X87::from_f32_bits)
+        .unwrap_or(X87::ratio(share.bp, FULL_BP.into(), SINGLE_BITS).unwrap_or(X87::ZERO));
     let h = SignedX87::ONE
         .minus(share.into())
         .times(SignedX87::int(100))
