@@ -117,10 +117,14 @@ pub fn objectives(tuning: &Tuning) -> Objectives {
         weights,
         bounds: [None; AIMS],
         sea_chance,
+        sea_least: normal,
         sea: [normal, SEA_TARGETS[1]],
         gate_room: 60,
         work: 0,
         tries: 1,
+        attempts: 1,
+        fairness: h3_rmg::Fairness::default(),
+        look: None,
     }
 }
 

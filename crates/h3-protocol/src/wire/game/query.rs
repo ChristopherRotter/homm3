@@ -79,7 +79,7 @@ pub enum GameQuery {
     Puzzle,
     /// The spells in the book of the player's hero `hero`, each at its mastery and cost on the
     /// ground under the hero (`h3_game::GameState::book_spells`; GAM-SPL-002, v135): asked as the
-    /// book opens on the map (E24 M6 T5b), at any time. Since E24 M6 T9 (v164) with the hero's
+    /// book opens on the map (E24 M6 T5b), at any time. Since E24 M6 T9 (v165) with the hero's
     /// artifacts as the client's window holds them (`h3_game::book_with`: the Altar's, which moves
     /// nothing in the game before it is left).
     Book {
@@ -261,7 +261,7 @@ pub enum GameAnswer {
     },
 }
 
-/// An artifact of a hero's that a window of its player's holds elsewhere (E24 M6 T9, v164).
+/// An artifact of a hero's that a window of its player's holds elsewhere (E24 M6 T9, v165).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MovedArtifact {
@@ -291,7 +291,7 @@ pub struct Held {
 }
 
 /// The hero of a trade's acting player as if the artifact on that player's cursor were off it
-/// (`h3_game::TradeHeld`; E24 M6 T9, v164): what `ServerMessage::TradeHeld` tells the other player.
+/// (`h3_game::TradeHeld`; E24 M6 T9, v165): what `ServerMessage::TradeHeld` tells the other player.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TradeHeld {

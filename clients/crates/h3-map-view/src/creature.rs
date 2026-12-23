@@ -24,8 +24,8 @@
 //!   `player_hero_wears_artifact` 0x4BACB0, as the engine's facts take it; war machines left out,
 //!   `army_alignment_count` 0x44ABB0), undead, Angels and the minimums from the rules; the hero's
 //!   morale and luck lists, the caps' artifacts among its effects and the owner's Grail building
-//!   from its facts' effects (`HeroFacts::morale_luck`; the engine's facts name no Grail structure
-//!   yet, `AI-STUB-17`, so none shows).
+//!   from its facts' effects (`HeroFacts::morale_luck`; the engine names it there since E09 T83b,
+//!   TWN-GRB-002).
 //! - **The Upgrade** (M7's seam): its caller says whether it is offered and enabled (`upgrade`,
 //!   [`Form::Map`]). A town's caller answers its click ([`Answer::Closed`] with
 //!   `h3_ui::stats::UPGRADE`) with `TownCommand::Upgrade { town, army, slot, target }` (protocol

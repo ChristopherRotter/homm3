@@ -840,7 +840,7 @@ fn a_hero_s_book_is_the_engines_for_the_asking_player() {
                         },
                     );
                     assert_eq!(asked, expected, "{name}");
-                    // Its first worn artifact off it, its first carried one on that place (v164).
+                    // Its first worn artifact off it, its first carried one on that place (v165).
                     let from = ArtifactPlace::Worn { position: 0 };
                     let bag = ArtifactPlace::Backpack { index: 0 };
                     let asked = GameQuery::Book {

@@ -18,8 +18,8 @@ use h3_contracts::{ArmyStack as EngineStack, BattleResult, FortLevel, HeroId, Pl
 use h3_game::{
     ArmyRef, ArmySlot, ArtifactPlace, BuildingId, BuildingSet, DefeatReason, EndReason, GameEvent,
     GameResult, GarrisonStackView, GuildHero, GuildPart, GuildPlayer, GuildRanking, GuildRow,
-    GuildSlots, HeroChange, HireSeen, HireTarget, MonthKind, Position, ThievesGuildView,
-    TownBuildingsView, Viewer, WeekKind,
+    GuildSlots, HeroChange, HireSeen, HireTarget, MonthKind, PlayerKind, Position,
+    ThievesGuildView, TownBuildingsView, Viewer, WeekKind,
 };
 use h3_heroes::{ArtifactInstance, OfferLevels, PrimarySkill as EnginePrimary};
 use h3_kernel::handle::Handle;
@@ -604,6 +604,14 @@ pub(super) const GUILD_ROWS: [(w::GuildRow, GuildRow); 9] = [
     (w::GuildRow::Income, GuildRow::Income),
 ];
 
+/// The players' kinds, the wire's beside the engine's (E31 T7f4, v164).
+const PLAYER_KINDS: [(w::PlayerKind, PlayerKind); 4] = [
+    (w::PlayerKind::Warrior, PlayerKind::Warrior),
+    (w::PlayerKind::Builder, PlayerKind::Builder),
+    (w::PlayerKind::Explorer, PlayerKind::Explorer),
+    (w::PlayerKind::Human, PlayerKind::Human),
+];
+
 /// A row of the Thieves' Guild back to the engine's.
 fn guild_row_back(row: w::GuildRow) -> GuildRow {
     GUILD_ROWS.iter().find(|(wire, _)| *wire == row).unwrap().1
@@ -635,6 +643,11 @@ pub(super) fn guild_wire(view: &ThievesGuildView) -> w::ThievesGuild {
                     hero_type: h.hero_type.raw(),
                     skills: h.skills,
                 }),
+                kind: shown.kind.map(|kind| {
+                    (PLAYER_KINDS.iter().find(|(_, engine)| *engine == kind))
+                        .unwrap()
+                        .0
+                }),
                 creature: shown.creature.map(Handle::raw),
             })
             .collect(),
@@ -648,6 +661,11 @@ fn guild_player_back(shown: w::GuildPlayer) -> GuildPlayer {
             hero: h.hero.map(HeroId::new),
             hero_type: Handle::from_raw(h.hero_type),
             skills: h.skills,
+        }),
+        kind: shown.kind.map(|kind| {
+            (PLAYER_KINDS.iter().find(|(wire, _)| *wire == kind))
+                .unwrap()
+                .1
         }),
         creature: shown.creature.map(Handle::from_raw),
     }
@@ -944,7 +962,7 @@ fn event_back(e: &w::GameEvent, viewer: PlayerId, battle: Option<h3_battle::Even
             player: p(player),
             heroes: heroes.map(HeroId::new),
         },
-        // E24 M6 T9 (v164).
+        // E24 M6 T9 (v165).
         G::MeetingTaught {
             player,
             hero,
@@ -1646,7 +1664,7 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             visited: true,
         },
         GameEvent::TradeClosed { player: P0 },
-        // E24 M6 T9 (v164, HER-SPL-007): the meeting's ally's hero's lesson.
+        // E24 M6 T9 (v165, HER-SPL-007): the meeting's ally's hero's lesson.
         GameEvent::MeetingTaught {
             player: P0,
             hero: HeroId::new(5),
@@ -2013,6 +2031,7 @@ pub(super) fn every_event() -> Vec<GameEvent> {
                         hero_type: Handle::from_raw(14),
                         skills: Some([5, 4, 99, 0]),
                     }),
+                    kind: Some(PlayerKind::Explorer),
                     creature: Some(Handle::from_raw(8)),
                 },
             },
@@ -2023,6 +2042,7 @@ pub(super) fn every_event() -> Vec<GameEvent> {
                 of: P0,
                 shown: GuildPlayer {
                     hero: None,
+                    kind: Some(PlayerKind::Human),
                     creature: None,
                 },
             },
@@ -2698,7 +2718,8 @@ fn a_dens_guild_on_the_wire_is_the_guild_its_parts_make() {
     // seen in order from the told level (`ThievesGuild::see`), the parts make the whole guild's
     // wire view, which is the query's mapping of it. E10 T4 (v92): players 0 and 2, player 1
     // defeated and left out, the places and the players' parts by their place among them. E09
-    // T92b (v143): player 0's best hero named by its id (a look of its own), player 2's not.
+    // T92b (v143): player 0's best hero named by its id (a look of its own), player 2's not. E31
+    // T7f4 (v164): player 0 a human, player 2 a computer's Builder.
     let hero = |own: Option<u16>, ty, skills| {
         Some(GuildHero {
             hero: own.map(HeroId::new),
@@ -2718,10 +2739,12 @@ fn a_dens_guild_on_the_wire_is_the_guild_its_parts_make() {
         players: vec![
             GuildPlayer {
                 hero: hero(Some(4), 3, Some([1, 2, 3, 99])),
+                kind: Some(PlayerKind::Human),
                 creature: Some(Handle::from_raw(5)),
             },
             GuildPlayer {
                 hero: hero(None, 7, None),
+                kind: Some(PlayerKind::Builder),
                 creature: None,
             },
         ],
@@ -2751,7 +2774,55 @@ fn a_dens_guild_on_the_wire_is_the_guild_its_parts_make() {
     assert_eq!(told.of, [0, 2]);
     let heroes = told.players.iter().map(|shown| shown.hero.map(|h| h.hero));
     assert_eq!(heroes.collect::<Vec<_>>(), [Some(Some(4)), Some(None)]);
+    let kinds = told.players.iter().map(|shown| shown.kind);
+    let expected = [w::PlayerKind::Human, w::PlayerKind::Builder];
+    assert_eq!(kinds.collect::<Vec<_>>(), expected.map(Some));
     round_trips(&told);
+}
+
+#[test]
+fn each_player_kind_of_the_guild_is_the_engines_and_no_other_is_read() {
+    // E31 T7f4 (v164): the four kinds by the engine's numbers map to the wire's and round-trip;
+    // none (below level 3) stays none; a kind that is none of them, or its number, is refused.
+    let shown = |kind| GuildPlayer {
+        hero: None,
+        kind,
+        creature: None,
+    };
+    let told = |kind| {
+        let view = ThievesGuildView {
+            level: 3,
+            rows: vec![],
+            of: vec![P1],
+            players: vec![shown(kind)],
+        };
+        crate::map::game::thieves_guild(&view).players[0]
+    };
+    assert_eq!(PLAYER_KINDS.map(|(_, engine)| engine), PlayerKind::ALL);
+    for (wire, engine) in PLAYER_KINDS {
+        let player = told(Some(engine));
+        assert_eq!(player.kind, Some(wire));
+        assert_eq!(guild_player_back(player), shown(Some(engine)));
+        round_trips(&player);
+    }
+    assert_eq!(told(None).kind, None);
+    let json = |kind: &str| std::format!(r#"{{"hero":null,"kind":{kind},"creature":null}}"#);
+    let read = |kind: &str| serde_json::from_str::<w::GuildPlayer>(&json(kind));
+    assert_eq!(
+        read(r#""Warrior""#).unwrap(),
+        told(Some(PlayerKind::Warrior))
+    );
+    assert_eq!(read("null").unwrap(), told(None));
+    for bad in [
+        r#""warrior""#,
+        r#""Pirate""#,
+        "0",
+        "3",
+        "-1",
+        r#"["Human"]"#,
+    ] {
+        assert!(read(bad).is_err(), "{bad}");
+    }
 }
 
 #[test]

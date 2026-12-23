@@ -180,7 +180,7 @@ pub fn held(view: &h3_game::HeldArtifact) -> Held {
     }
 }
 
-/// A trade's hero without the artifact on its player's cursor on the wire ([`TradeHeld`], v164; E24
+/// A trade's hero without the artifact on its player's cursor on the wire ([`TradeHeld`], v165; E24
 /// M6 T9): the engine's.
 #[must_use]
 pub fn trade_held(view: &h3_game::TradeHeld) -> TradeHeld {

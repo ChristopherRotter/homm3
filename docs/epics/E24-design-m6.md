@@ -466,7 +466,7 @@ derivation each, the engine's (`h3-heroes`, the global trap "Hero-level properti
   windows draw them held to -3..3) and `mana_max` (`h3_heroes::max_mana`, HER-MAN-001). Owner
   only, derived by `observe` and since E24 M8 T3c told to a session's viewer by `GameFacts` as
   they change (design-m8 §8.13). The Grail
-  structures' +2 stay out (`AI-STUB-17`, as the stacks').
+  structures' +2 among them since E09 T83b (TWN-GRB-002), as the stacks'.
 - **An offer's level** (HER-LVL-005): `h3_heroes::offered_level` (one above the known level, 1
   for a new skill, as `GainLevel` learns it); `LevelUpView::levels` and `LevelUpOpened`'s
   `levels`, computed when the level-up opens (the state hash leaves them out: the store's
@@ -5355,7 +5355,7 @@ Nothing recorded (no network game runs under Wine).
   time or a lost connection, stays with its hero where it was picked up: nothing is sent (the user,
   2026-12-22). The original's goes to the visitor, or is lost or doubled.
 
-**The artifact on the acting player's cursor** (`MCL-STUB-149` lifted, 2026-12-23; protocol v164): gone from
+**The artifact on the acting player's cursor** (`MCL-STUB-149` lifted, 2026-12-23; protocol v165): gone from
 its place on the other's screen from the pick-up on, a backpack closed up behind it and its bonuses off the
 hero's skills, as the record `swap_network_sync` sends after the press shows it. The game does not move it: the
 acting seat says its place (`ClientMessage::TradeHeld`), the server checks it (this seat acts, in an open trade,
@@ -5557,7 +5557,7 @@ game: the tile taken meanwhile) shows nothing, told in play's report.
 ## 6.66 The facts the client could not tell: moving on, the own faction, the Alliance's flag (M6 T9, 2026-12-23)
 
 Three differences left by §6.57 and §6.58 needed the engine and the wire (`cross-lane` adventure and server
-by the user's consent, 2026-12-22 23:12; protocol **v164**, no new message, no state, hash or replay moved).
+by the user's consent, 2026-12-22 23:12; protocol **v165**, no new message, no state, hash or replay moved).
 A fourth has no answer that keeps the engine's rules: MCL-Q264.
 
 - **Whether a hero can still move** (`MCL-STUB-145` lifted; ADV-MOV-018). `hero_can_move` 0x4E5F30 was read

@@ -733,7 +733,12 @@ pub mod wire;
 /// garrison comes into an ally's sight as into any other viewer's (`HeroSighted` before the
 /// `GarrisonLeft` that names it).
 ///
-/// v164 (E24 M6 T9, the map client lane's sub-lane 1, `cross-lane` adventure and server;
+/// v164 (E31 T7f4, the ai lane, `cross-lane` town and server; TWN-TAV-009, MCL-Q310):
+/// `wire::game::GuildPlayer::kind` (`wire::game::PlayerKind`), each shown player's kind in the
+/// Thieves' Guild from level 3: a computer's Warrior, Builder or Explorer, a human's Human; none
+/// below.
+///
+/// v165 (E24 M6 T9, the map client lane's sub-lane 1, `cross-lane` adventure and server;
 /// ADV-MOV-018): `wire::game::OwnMapHero::can_move` and `AdventureEvent::MovementChanged`'s, whether
 /// an own hero can still move today (its points left against the cheapest straight step from its
 /// own tile, whatever stands around it), the event told too when it alone changed; the hero's
@@ -746,7 +751,14 @@ pub mod wire;
 /// that player's hero, or none) and `wire::ServerMessage::TradeHeld` (`wire::game::TradeHeld`: the
 /// hero without it), to the trade's other player alone; no number, no record, no entry, nothing of
 /// the game's.
-pub const PROTOCOL_VERSION: u32 = 164;
+///
+/// Also v165 (the same task, `cross-lane` adventure and server; design-m6 §6.64, §6.67):
+/// `wire::game::WorldMark`, the tiles and owners a world view's minimap colours (ADV-INF-010,
+/// -011); a map's own rumour with its text (`wire::game::Rumour::Map`, GAM-RUM-005);
+/// `GameEvent::MeetingTaught`, what the visitor taught an ally's hero, to the visitor's owner alone
+/// (HER-SPL-007); `wire::game::GameQuery::Book`'s `moved` (`wire::game::MovedArtifact`), the
+/// hero's book as if its artifacts were where a window holds them (GAM-SPL-002).
+pub const PROTOCOL_VERSION: u32 = 165;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

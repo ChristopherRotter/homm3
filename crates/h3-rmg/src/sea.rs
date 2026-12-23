@@ -23,21 +23,30 @@ pub const DRY_WORST: u16 = 2_000;
 const ROOM: [u128; 2] = [16, 25];
 
 impl Objectives {
-    /// These objectives for one map, its kind drawn: with normal water it is meant to have a sea by
-    /// the chance [`Objectives::sea_chance`] and where it has room for one, else to be dry, which
-    /// its target 0 says from here on. Where every map is meant to have one there is nothing to draw
-    /// nor to ask. `layouts` is the map's layout stream before its first try
-    /// ([`h3_kernel::StreamId::MAP_LAYOUT`]), of which it takes a draw at most.
+    /// These objectives for one map, its sea drawn: with normal water it is meant to have one by the
+    /// chance [`Objectives::sea_chance`] and where it has room for one, else to be dry, which its
+    /// target 0 says from here on. Where every map is meant to have one there is nothing to draw nor to
+    /// ask. How much of a sea is drawn next, evenly from [`Objectives::sea_least`] on, if that leaves
+    /// anything to draw. `layouts` is the map's layout stream before its first try
+    /// ([`h3_kernel::StreamId::MAP_LAYOUT`]), of which it takes two draws at most.
     // rule: RMG-AIM-012
     pub(crate) fn meant(&self, map: &PlacementInput<'_>, layouts: &mut Rng) -> Self {
         let mut out = *self;
-        if map.water == Water::Normal && u32::from(self.sea_chance) < WORST {
+        if map.water != Water::Normal {
+            return out;
+        }
+        if u32::from(self.sea_chance) < WORST {
             let drawn = layouts.below(WORST) < u32::from(self.sea_chance);
             if !(drawn && has_room(map)) {
                 out.sea[0] = 0;
             }
             out.sea_chance = WORST as u16;
         }
+        if self.sea_least < out.sea[0] {
+            let [least, most] = [self.sea_least, out.sea[0]].map(u32::from);
+            out.sea[0] = layouts.range_inclusive(least, most) as u16;
+        }
+        out.sea_least = out.sea[0];
         out
     }
 }

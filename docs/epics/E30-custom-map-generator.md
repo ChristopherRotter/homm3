@@ -1,9 +1,9 @@
 # E30 — The custom map generator
 
 Status: **refined** (2026-12-03, with the user, RMG-Q4). Three phases: phase 1 the layout
-(increments 1 to 3; **increment 1 closed 2026-12-21, increment 2 refined**, 3 sketched), phase 2 obstacles and objects
-(increments 4 to 6, sketched), then the verdict by simulated games (increment 7, sketched; after
-E31 and E10). · Lane: **rmg** · Builds on E14 (`h3-rmg`, ADR-0029) · Input: the user's generator
+(increments 1 to 3, **closed 2026-12-22**), phase 2 obstacles and objects (increment 4 **closed
+2026-12-23**, 6 and 5 being built, in this order), then the verdict by simulated games (increment 7,
+sketched; after E31 and E10). · Lane: **rmg** · Builds on E14 (`h3-rmg`, ADR-0029) · Input: the user's generator
 project, read into `E30-design.md` · Consumers: E13 (generated maps for adventure training), the
 server and the shell (a random map, through E14's paths)
 
@@ -119,6 +119,11 @@ A template connection whose zones do not touch falls back to a shipyard or to mo
 24. **Increment 5 is built:** obstacles near guards opened and closed by a search under the balance, 300 moves to start with,
     and the guards between zones hold (no way round them), a switch in the preset.
 
+**At increment 4's review (the user, 2026-12-23, in chat: "Yes"; `E30-log-guise.md`):**
+
+25. **The seas follow the original's under the same rules:** decision 23's chances and sizes are `faithful`'s; by
+    `strict-fixed` the original gives every map with normal water a sea, so the custom one does too, of its sizes.
+
 **Agent decisions** (change freely):
 
 - The objective generator lives in `h3-rmg` (decision 5's setting dispatches inside `generate`), in
@@ -151,14 +156,20 @@ refuse a map. **Phase 1 is closed by decision 17's thresholds:** 3.3 % on 4 736 
 14.0), under the original on every template, nearer its aim on all nine weighted objectives, 0.94 to 1.48 times the
 original's old instructions per size. Its open question, the seas, is decision 23.
 
-## Phase 2 — obstacles and objects (decisions 18 to 24)
+## Phase 2 — obstacles and objects (decisions 18 to 25)
 
-- **4 — The measures** (started 2026-12-22, decisions 18, 19, 22 and 23; on `e30/inc4` until increment 3's
-  pull request is merged): a finished custom map is judged, by its balance and its look, and made again when it fails.
-  - T4a, T4b, the research: done (`docs/rules/surveys/E30-look.md`, `E30-balance.md`, with their branches).
-  - **T4c — The balance** (`e30/fair`): the loop of attempts, `Fairness` in the presets, the report, the numbers.
-  - **T4d — The look** (`e30/guise`): the statistics in integers, their table in the packs, the limit.
-  - **T4e — Review, price, the checkpoint.**
+### Increment 4 — the measures (closed 2026-12-23)
+
+T4a to T4e; its scope in `E30-archive.md`, its records `E30-log-{look,balance,guise,fair,flood,coasts,kinds}.md`. Every
+finished custom map is judged, by its starts, its balance (RMG-AIM-020 to -028) and its look (RMG-AIM-040 to -049), and
+made again up to four times when it fails; borders and coasts as rough as the original's, seas by the map's size and
+the ruleset's flag. The custom maps are **as fair as the original's, not fairer** (both 22.5 % unfair with two players, 0 is fair):
+the rest is the objects' and the obstacles', increments 6 and 5. The price, all attempts counted, by `faithful` in
+times the original's old instructions: S 1.47 and 1.48 (one and two levels), M 1.10 and 1.14, L 1.24 and 2.03, XL 1.81 and
+1.83; L with two levels, a hair over decision 20's two, gets its work anew with increment 6.
+
+### Increments 6 and 5 (being built)
+
 - **6 — Objects** (before 5, decision 21; started 2026-12-22 on `e30/fairest`): the guards' counts drawn again (cheap
   tries), steps 4 to 15 made again (whole tries), the fairest map kept, the counts in the presets. Its research:
   placement by rules won nothing (`E30-log-objects.md`, on its branch).

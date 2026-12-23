@@ -557,7 +557,7 @@ id       = "RMG-ZON-015"
 title    = "Objective maps: the zones' sizes repaired"
 context  = "rmg"
 status   = "implemented"
-summary  = "On the objective generator's maps alone, after step 2 and per level. Whole first: every piece (cells beside each other) of a zone but its largest goes to the region it has its longest border with, as does every pocket of no zone that holds none of the underground's points (RMG-ZON-010); a template zone without a cell takes the nearest pocket before that. Then the template's zones are brought to their targets, the shares of the level's zones' land by the squares of their base sizes (a base below 1 as 1), rounded so that they sum to it; on level 0 with normal water that land is what the sea's target (RMG-AIM-012) leaves of the level, all of it at a target of 0, but at least half of what the zones have. The cells to move are the least-squares flow over the common borders of which one side is a template zone's; a border gives its cells in layers from the line it has, in the order of 16 times the layer + a noise (0 to 80 over a lattice of 5 cells, 0 to 16 per cell, from a seed of the try's own) - 2 times the taker's cells around, so its jags stay. A cell stays where its zone would fall apart around it, where it is a gate's ground (RMG-ZON-017), or where it would take a border below what a connection step 6 makes a way for needs: 6 cell sides between two template zones, 12 with a water zone, or what there was of it. Up to 4 rounds until every region is within a hundredth of its target; the whole is done twice, the second time after RMG-ZON-017. With islands level 0 is only made whole: step 3 draws the islands from step 2's polygons, and with the zones moved their coasts would no longer face each other as shipyards need. Nothing is drawn from the original's stream; the probe of the search does not repair its maps."
+summary  = "On the objective generator's maps alone, after step 2 and per level. Whole first: every piece (cells beside each other) of a zone but its largest goes to the region it has its longest border with, as does every pocket of no zone that holds none of the underground's points (RMG-ZON-010); a template zone without a cell takes the nearest pocket before that. Then the template's zones are brought to their targets, the shares of the level's zones' land by the squares of their base sizes (a base below 1 as 1), rounded so that they sum to it; on level 0 with normal water that land is what the sea's target (RMG-AIM-012) leaves of the level, all of it at a target of 0, but at least half of what the zones have. The cells to move are the least-squares flow over the common borders of which one side is a template zone's; a border gives its cells in layers from the line it has, in the order of 16 times the layer + a noise (0 to 80 over a lattice of 5 cells, 0 to 24 per cell, from a seed of the try's own) - 2 times the taker's cells around, so its jags stay. A cell stays where its zone would fall apart around it, where it is a gate's ground (RMG-ZON-017), or where it would take a border below what a connection step 6 makes a way for needs: 6 cell sides between two template zones, 12 with a water zone, or what there was of it. Up to 4 rounds until every region is within a hundredth of its target; the whole is done twice, the second time after RMG-ZON-017. With islands level 0 is only made whole: step 3 draws the islands from step 2's polygons, and with the zones moved their coasts would no longer face each other as shipyards need. Nothing is drawn from the original's stream; the probe of the search does not repair its maps."
 quirks   = []
 numeric  = "integer"
 
@@ -571,7 +571,7 @@ id       = "RMG-ZON-016"
 title    = "Objective maps: the islands' land repaired"
 context  = "rmg"
 status   = "implemented"
-summary  = "On the objective generator's maps with islands, after step 3's coasts (RMG-TER-002) and before the painting: every piece of a template zone's land but its largest is water again; then, in two passes, each such island takes from the sea or gives back to it, in RMG-ZON-015's order of layers, until its land is the zone's share, by the squares of the base sizes, of what the sea's target leaves of level 0 (at least half of what the islands have). A cell becomes land of its own zone alone, and only with every cell within 2 of it in the same zone or off the map, so the repair makes no two islands touch; where step 3 drew their coasts nearer to each other, or together, they stay so. No island is cut in two. The land bit alone changes, not the zones; water zones keep theirs."
+summary  = "On the objective generator's maps with islands, after step 3's coasts (RMG-TER-002) and before the painting: every piece of a template zone's land but its largest is water again; then, in two passes, each such island takes from the sea or gives back to it, in RMG-ZON-015's order of layers, until its land is the zone's share, by the squares of the base sizes, of what the sea's target leaves of level 0 (at least half of what the islands have). A cell becomes land of its own zone alone, and only with every cell within 2 of it in the same zone or off the map, within 3 for every second cell by the noise (the zones' borders run straight with islands, and a coast along them would too), so the repair makes no two islands touch; where step 3 drew their coasts nearer to each other, or together, they stay so. No island is cut in two. The land bit alone changes, not the zones; water zones keep theirs."
 quirks   = []
 numeric  = "integer"
 
@@ -2657,13 +2657,13 @@ id       = "RMG-AIM-012"
 title    = "Layout: the sea"
 context  = "rmg"
 status   = "implemented"
-summary  = "Unit: ten-thousandths, 10 000 with water (normal or islands), nothing to measure without. The error 1 - min / max of level 0's water against its target: its cells of water, a zone's own (an island's shallows), a water zone's or no zone's alike, over a target share of the level's cells. The sea is so held to a size as a zone is (RMG-AIM-006): half the target and twice it are as wrong, no sea at all is the worst. Against the target 0, a map meant dry, the error is min(1, share / 20 %) instead: 0 without a sea, rising evenly. The original's maps are measured against their means, 20 % with normal water and 50 % with islands. An objective map's target is its configuration's (the default preset's: 45 % and 50 %), but one with normal water first draws, once for all its tries, whether it is meant to have a sea: by a chance (60 %; at 100 % nothing is drawn and every map is) and where it has room for one, its zones' discs, which cover the map in the proportions of their bases, at least four fifths of these; else it is meant dry, and its zones' sizes on level 0 keep it so."
-quirks   = []
+summary  = "Unit: ten-thousandths, 10 000 with water (normal or islands), nothing to measure without. The error 1 - min / max of level 0's water against its target: its cells of water, a zone's own (an island's shallows), a water zone's or no zone's alike, over a target share of the level's cells. The sea is so held to a size as a zone is (RMG-AIM-006): half the target and twice it are as wrong, no sea at all is the worst. Against the target 0, a map meant dry, the error is min(1, share / 20 %) instead: 0 without a sea, rising evenly. The original's maps are measured against their means, 20 % with normal water and 50 % with islands. An objective map's target is its configuration's (the default preset's with islands: 50 %), but one with normal water first draws, once for all its tries, whether it is meant to have a sea: by a chance (at 100 % nothing is drawn and every map is) and where it has room for one, its zones' discs, which cover the map in the proportions of their bases, at least four fifths of these; else it is meant dry, and its zones' sizes on level 0 keep it so. How much of a sea it is meant to have it draws next, evenly between the least and the greatest target, if these differ. A preset gives the chance and the two targets by the map's size and levels, one set for rulesets with RMG-QUIRK-14's flag and one for those without it, whatever their other flags are. The default one follows the original's maps by the same rules (E30 decisions 23 and 25). With the flag: on small maps, nine of ten of them dry, a chance of 36 and 16 % on one level and on two and a sea of 3 to 15 and of 5 to 45 %; on larger ones 60 to 84 % and a sea of 25 to 57 (medium), 27 to 59 (large) and 33 to 65 % (extra large). Without it every map has a sea, on one level and on two of 21 to 41 and 28 to 53 % (small), 34 to 63 and 32 to 64 (medium), 29 to 58 and 36 to 69 (large), 34 to 60 and 42 to 69 % (extra large)."
+quirks   = ["RMG-QUIRK-14"]
 numeric  = "integer"
 
   [[rule.source]]
   kind       = "design"
-  ref        = "E30 decisions 13 (RMG-Q5) and 15 (RMG-Q6), T2a and T3c: docs/epics/E30-custom-map-generator.md; the logs of T2a (docs/epics/E30-log.md) and T3c (docs/epics/E30-log-kinds.md)"
+  ref        = "E30 decisions 13 (RMG-Q5), 15 (RMG-Q6), 23 and 25, T2a and T3c: docs/epics/E30-custom-map-generator.md; the logs of T2a (docs/epics/E30-log.md) and T3c (docs/epics/E30-log-kinds.md)"
   confidence = "high"
 
 [[rule]]
@@ -2678,4 +2678,288 @@ numeric  = "integer"
   [[rule.source]]
   kind       = "design"
   ref        = "E30 decision 16 (RMG-Q6) and T3b: docs/epics/E30-custom-map-generator.md; the record docs/epics/E30-log-search.md"
+  confidence = "high"
+
+# E30 increment 4: phase 2's strategic balance, measured on the finished map (h3-rmg's `balance`).
+# Proxies for who wins, every number a preset's (`Fairness`). Proposed: the user confirms the
+# measures, their weights, the allies' and the water's part at increment 4's refinement.
+
+[[rule]]
+id       = "RMG-AIM-020"
+title    = "Balance: the travel times"
+context  = "rmg"
+status   = "implemented"
+summary  = "The time a start's heroes first stand on each cell, in movement points since the first day, 1 560 a day: one least-time flood per start from its main town. A step costs what ADV-MOV-001 to -005 ask (its source cell's terrain, the home terrain of the start's town at 100, a road's price from a road onto a road, the diagonal's square root of two), entrances as ADV-OBJ-004, an object picked up on the way two steps, objects neither entered nor removed never crossed, teleporters to every exit (ADV-TEL-001, -002) with no guard asked at the arrival, a cell's Border Guards once the tent of each one's colour has been visited. A monster's 3 x 3 (ADV-MON-005) opens when an army beats it: a guard of strength (count times AI value) 1 500 on the first day, 6 000, 15 000, 30 000 and 50 000 after one to four weeks, evenly between, then as in the fourth week. A shipyard's boat (ADV-SHY-001) sails from the next morning and lands with the day's rest gone. A place's time is its entrance's, or the step's toward it where it is visited from beside. The best case, the same for every start: days' lost rests, one hero's many errands and fog are left out."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 increment 4: proposed by its research on the strategic balance (docs/epics/E30-log-balance.md; the numbers: docs/rules/surveys/E30-balance.md), decided by the user on 2026-12-22 (E30 decisions 18 to 20)"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-AIM-021"
+title    = "Balance: treasure"
+context  = "rmg"
+status   = "implemented"
+summary  = "The treasures' values as each start gets to them, compared. A place is the first start's; one less than a day behind shares it, each by how much of the day is left to it. It counts its value times the part of four weeks left at that time. Values: the object generator's (RMG-OBJ-002 to -008); creatures in Pandora's Box and a dwelling's week their AI value, a Seer's creatures two thirds of it, a Keymaster's Tent none. The score is 1 - the least side's / the greatest side's."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 increment 4: proposed by its research on the strategic balance (docs/epics/E30-log-balance.md; the numbers: docs/rules/surveys/E30-balance.md), decided by the user on 2026-12-22 (E30 decisions 18 to 20)"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-AIM-022"
+title    = "Balance: mines"
+context  = "rmg"
+status   = "implemented"
+summary  = "As RMG-AIM-021 for the mines, each worth its day's income in gold: 500, a gold mine 1 000."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 increment 4: proposed by its research on the strategic balance (docs/epics/E30-log-balance.md; the numbers: docs/rules/surveys/E30-balance.md), decided by the user on 2026-12-22 (E30 decisions 18 to 20)"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-AIM-023"
+title    = "Balance: towns"
+context  = "rmg"
+status   = "implemented"
+summary  = "As RMG-AIM-021 for the towns, each worth one; an owned town is its owner's from the first day, so a start's own is always in its sum."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 increment 4: proposed by its research on the strategic balance (docs/epics/E30-log-balance.md; the numbers: docs/rules/surveys/E30-balance.md), decided by the user on 2026-12-22 (E30 decisions 18 to 20)"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-AIM-024"
+title    = "Balance: wood and ore"
+context  = "rmg"
+status   = "implemented"
+summary  = "How soon each start visits a wood mine and an ore mine, whoever else does: each counts the part of the first week left at that time, half the whole each. The score is 1 - the least side's / the greatest side's."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 increment 4: proposed by its research on the strategic balance (docs/epics/E30-log-balance.md; the numbers: docs/rules/surveys/E30-balance.md), decided by the user on 2026-12-22 (E30 decisions 18 to 20)"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-AIM-025"
+title    = "Balance: rush"
+context  = "rmg"
+status   = "implemented"
+summary  = "When the first enemy's hero can stand at each start's main town, at most four weeks. The score is 1 - the least side's / the greatest side's: a start whose enemy is at the door long before the others'."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 increment 4: proposed by its research on the strategic balance (docs/epics/E30-log-balance.md; the numbers: docs/rules/surveys/E30-balance.md), decided by the user on 2026-12-22 (E30 decisions 18 to 20)"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-AIM-026"
+title    = "Balance: starts too close"
+context  = "rmg"
+status   = "implemented"
+summary  = "How much less than the days the configuration asks the nearest enemy needs to a start's main town, of those days: absolute, not compared. By default four days on a small map and a week on the others."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 increment 4: proposed by its research on the strategic balance (docs/epics/E30-log-balance.md; the numbers: docs/rules/surveys/E30-balance.md), decided by the user on 2026-12-22 (E30 decisions 18 to 20)"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-AIM-027"
+title    = "Balance: starts shut in"
+context  = "rmg"
+status   = "implemented"
+summary  = "The starts that no enemy reaches within four weeks and that reach none, and the players asked for without a start (the original goes on when a start zone's town finds no place), of all players: absolute, not compared. In the default configuration its bound is 0: a map with such a start is made again (RMG-AIM-029)."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 increment 4: proposed by its research on the strategic balance (docs/epics/E30-log-balance.md; the numbers: docs/rules/surveys/E30-balance.md), decided by the user on 2026-12-22 (E30 decisions 18 to 20)"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-AIM-028"
+title    = "Balance: sides and total"
+context  = "rmg"
+status   = "implemented"
+summary  = "Allies are one side: a side's amount in RMG-AIM-021 to -025 is its members' mean, and an ally is no enemy in RMG-AIM-025 to -027; without teams every start is a side, and one side has nothing to compare (0). The total is the scores' weighted mean, half up; the default preset's weights: treasure 3, mines, towns, wood and ore and rush 2 each, too close 1, shut in 4."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 increment 4: proposed by its research on the strategic balance (docs/epics/E30-log-balance.md; the numbers: docs/rules/surveys/E30-balance.md), decided by the user on 2026-12-22 (E30 decisions 18 to 20)"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-AIM-029"
+title    = "Gates and attempts"
+context  = "rmg"
+status   = "implemented"
+summary  = "An objective map is an attempt, a whole run of steps 1 to 15, that the gates judge when it is finished; the original's maps are not judged. A map a gate refuses is thrown away and made again, up to the configuration's number of attempts (1 to 8). The run has one cap whatever makes it long: its attempts times the work and the tries of each, a try and what follows the tries at 1 000 site pairs a cell, are at most 4 000 000 000 site pairs, or the configuration is refused. Every attempt keeps the template, the water and whether the map is meant to have a sea (RMG-AIM-012), so that the gates do not change how often each comes; everything else is drawn anew. Attempt 0 draws what a run without gates draws; attempt k's layout stream is that of the seed with k above its 32 bits, whose first number seeds its copy of the original's stream. An attempt a step refuses is thrown away as well. Two attempts running with a map refused by RMG-AIM-027 for the same share of starts end the run, one a step refused between them or not: the template cannot do better with these players. If no attempt passes, the map with the least excess is kept, the earlier of equals, and its report names what it misses; a map without a start for a player asked for (a main town of its own) is never kept: without another the generation ends with the first attempt's error. A template that cannot give every player asked for a start zone's position (RMG-QUIRK-4, RMG-QUIRK-24) with a town of its own, the first its zone asks for (RMG-TWN-001), is left out before the template is drawn, still one draw; without any other there is no map, and one asked for by name ends in its error before any attempt. The gates: the start (every player and computer asked for has a main town and owns it), then the balance (no score of RMG-AIM-021 to -027 above its bound in the configuration; by default 0 for RMG-AIM-027 and none for the others; a map's excess is the sum of what it is above them)."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 increment 4 (T4c), the user's decisions of 2026-12-22 (E30 decisions 18 to 20 and 22): a map on which a player has no usable start is thrown away, one whose sides never meet as well, and a template that cannot seat every player is not drawn; the record: docs/epics/E30-log-fair.md"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-AIM-040"
+title    = "Look: a finished map as it is measured"
+context  = "rmg"
+status   = "implemented"
+summary  = "The look of a finished map is read level by level from its land types (8 water, 9 rock, below 8 the lands), its zones, its roads and its objects with the cells they stand on. An object is an obstacle (the classes 114 to 161 and 165 to 211: step 13's and the editor's other scenery), a guard (54, 71 to 75, 162 to 164: the monsters), another thing (towns, mines, dwellings, the ways between zones, random towns and dwellings) or, all the rest, a goal (what a hero goes for). A wall is land under an obstacle, or rock, with no other object on it; open ground is land without a wall. 25 statistics in six families, version 1; a statistic of nothing (no road, no sea) is lacking, not 0."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 increment 4 (T4d): the short form of the research on the original's look (docs/rules/surveys/E30-look.md, section 10), chosen by how well it finds damaged maps; the user's decision of 2026-12-22 to take it as a limit on finished maps; the record: docs/epics/E30-log-guise.md"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-AIM-041"
+title    = "Look: the walls and the ground between them"
+context  = "rmg"
+status   = "implemented"
+summary  = "Shares in ten-thousandths. The density: walls of the land. The widths: the cells that are the lower right corner of an open square of 2, 3 and 7 cells, of the open ones; the side of the greatest open square. The pockets: open ground in parts (joined by a side or a corner) of fewer than 40 cells, of the open ground. The windows, 12 cells square, at least half land: the density of the least dense one; the walls' sides against open ground per land cell in the window with the fewest and in the one with the most."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 increment 4 (T4d): the short form of the research on the original's look (docs/rules/surveys/E30-look.md, section 10), chosen by how well it finds damaged maps; the user's decision of 2026-12-22 to take it as a limit on finished maps; the record: docs/epics/E30-log-guise.md"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-AIM-042"
+title    = "Look: the borders' course"
+context  = "rmg"
+status   = "implemented"
+summary  = "An outline runs between two cells of different labels. It turns at a corner where exactly two edges meet, one along a row and one along a column. Two turns to the same side at most two edges apart are a tooth; a straight run of six edges or more is a long one. Measured of the zones' borders: their teeth for ten thousand turns; of the borders between two lands (water has none): their turns of all the corners passed, and their teeth."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 increment 4 (T4d): the short form of the research on the original's look (docs/rules/surveys/E30-look.md, section 10), chosen by how well it finds damaged maps; the user's decision of 2026-12-22 to take it as a limit on finished maps; the record: docs/epics/E30-log-guise.md"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-AIM-043"
+title    = "Look: the obstacles' mix"
+context  = "rmg"
+status   = "implemented"
+summary  = "Of the obstacles that begin on land: how many for ten thousand land cells; the cells of those of one cell, of all the cells they cover; how often two on the same land have the same picture (of the pairs, each land's)."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 increment 4 (T4d): the short form of the research on the original's look (docs/rules/surveys/E30-look.md, section 10), chosen by how well it finds damaged maps; the user's decision of 2026-12-22 to take it as a limit on finished maps; the record: docs/epics/E30-log-guise.md"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-AIM-044"
+title    = "Look: the objects' surroundings"
+context  = "rmg"
+status   = "implemented"
+summary  = "Of the objects that are no obstacles, those that touch a wall, by a side or a corner; of the guards, those that touch no other such object: a guard that guards nothing to be seen."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 increment 4 (T4d): the short form of the research on the original's look (docs/rules/surveys/E30-look.md, section 10), chosen by how well it finds damaged maps; the user's decision of 2026-12-22 to take it as a limit on finished maps; the record: docs/epics/E30-log-guise.md"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-AIM-045"
+title    = "Look: the roads"
+context  = "rmg"
+status   = "implemented"
+summary  = "The road cells for ten thousand of land; of them the ends (at most one road cell around) and the bends (two arms, not opposite each other); and the distance in steps from the median goal's entrance to the nearest road cell."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 increment 4 (T4d): the short form of the research on the original's look (docs/rules/surveys/E30-look.md, section 10), chosen by how well it finds damaged maps; the user's decision of 2026-12-22 to take it as a limit on finished maps; the record: docs/epics/E30-log-guise.md"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-AIM-046"
+title    = "Look: the sea"
+context  = "rmg"
+status   = "implemented"
+summary  = "On the surface alone: the water's share of the level; if that is more than a hundredth, the coast's teeth and the share of its edges in long straight runs (RMG-AIM-042), and its rim: the cells of the map's edge that are water with land right behind, of all the edge's."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 increment 4 (T4d): the short form of the research on the original's look (docs/rules/surveys/E30-look.md, section 10), chosen by how well it finds damaged maps; the user's decision of 2026-12-22 to take it as a limit on finished maps; the record: docs/epics/E30-log-guise.md"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-AIM-047"
+title    = "Look: a statistic's place among the original's maps"
+context  = "rmg"
+status   = "implemented"
+summary  = "A map is compared with the original's own maps under the same rules: there is a table for each way the quirk flags that move the look are set together in the game's profiles (`rules` in the pack's `rmg-look.toml`; today both on as in `faithful` or both off as in `strict-fixed`); rules between these have none. A table holds, for each statistic, seven quantiles (2.5, 10, 25, 50, 75, 90, 97.5 per cent) of these maps, on the surface by size and water, underground by size. A value's place is that of a normal variable: between two quantiles linear between -1.960, -1.282, -0.674, 0, 0.674, 1.282 and 1.960, on several equal quantiles their middle, beyond the last ones onwards by the group's deviation (the way between the second and the last but one, over 2.563; at least the statistic's floor), at most 40. How far it is counts in the statistic's limit, the place one of the original's maps in a hundred reaches. A statistic the map lacks where all but one in a hundred have it counts one and a half limits."
+quirks   = ["RMG-QUIRK-14", "RMG-QUIRK-21"]
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 increment 4 (T4d): the short form of the research on the original's look (docs/rules/surveys/E30-look.md, section 10), chosen by how well it finds damaged maps; the user's decision of 2026-12-22 to take it as a limit on finished maps; the record: docs/epics/E30-log-guise.md"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-AIM-048"
+title    = "Look: the score"
+context  = "rmg"
+status   = "implemented"
+summary  = "Of each level the mean of each family's three farthest statistics and of the whole's five farthest, each counted from the original's median in ways from there to what one in twenty of its maps reaches; a map's levels in the mean; then the farther of the whole and the farthest family, counted likewise from the median of the original's maps of the same size and number of levels: 0 at most as far as that, 1 000 as far as one in twenty of them, 10 000 at most. By size since small maps of one level differ more from each other than large ones. Above 1 000 a map is unlike the original's. The score is a limit, never an aim."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 increment 4 (T4d): the short form of the research on the original's look (docs/rules/surveys/E30-look.md, section 10), chosen by how well it finds damaged maps; the user's decision of 2026-12-22 to take it as a limit on finished maps; the record: docs/epics/E30-log-guise.md"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-AIM-049"
+title    = "Gate: the look"
+context  = "rmg"
+status   = "implemented"
+summary  = "The gate after the start's (RMG-AIM-029): a finished objective map whose look's score (RMG-AIM-048) is above the configuration's limit (0 to 10 000; none: every look passes) is refused, its excess the score less the limit; it can be kept if no attempt is better. A configuration with a limit on a rmg part without a table, or whose rules no table is of, is refused before anything is drawn: judged by other rules' maps it would refuse the original's own, and judged by none it would let every map pass. The table is pack data beside the part, not in its hash: it changes which attempt is kept, never an attempt, and no map of the original's."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 increment 4 (T4d): the short form of the research on the original's look (docs/rules/surveys/E30-look.md, section 10), chosen by how well it finds damaged maps; the user's decision of 2026-12-22 to take it as a limit on finished maps; the record: docs/epics/E30-log-guise.md"
   confidence = "high"

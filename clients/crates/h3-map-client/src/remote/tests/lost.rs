@@ -171,7 +171,7 @@ fn a_connection_cut_re_joins_by_itself_and_the_record_stays_whole() {
 
 #[test]
 fn what_a_trade_s_players_hold_is_said_and_told_afresh_after_a_command_and_a_re_join() {
-    // E24 M6 T9 (design-m6 §6.61, protocol v164): the seat says what it holds once, again after a
+    // E24 M6 T9 (design-m6 §6.61, protocol v165): the seat says what it holds once, again after a
     // command of its own and over a new connection; what it was told goes with its connection.
     let (mut online, _blue, host) = pair("lost-held");
     let view = online.seat(RED).and_then(|s| s.view.clone()).unwrap();
