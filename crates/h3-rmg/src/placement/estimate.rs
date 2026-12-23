@@ -6,20 +6,32 @@ use super::cut::{ONE, Shape};
 use super::problem::Problem;
 use crate::objective::{LayoutObjective, WORST};
 use crate::objectives::{AIMS, Objectives};
+use crate::sea::DRY_WORST;
 
 /// A connection between two zones.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Meeting {
     /// Whether its zones stand on two levels.
     pub across: bool,
-    /// How likely no land way and no gate can join its zones, of [`ONE`]; the model says all or
-    /// nothing.
+    /// How likely no land way and no gate can join its zones, of [`ONE`] ([`doubt`]).
     pub missed: i64,
     /// Whether its zones meet at all, as RMG-AIM-004 and -005 have it: any common border, or
     /// boxes that overlap.
     pub near: bool,
     /// How far apart its zones stand when they do not meet, in units.
     pub gap: i64,
+}
+
+/// How likely, about, a connection whose zones have `common` in common still ends in monoliths, of
+/// [`ONE`]: 1 with nothing, 0 from `safe` on, the square of what is lacking between, so that a
+/// search has a slope to follow.
+pub const fn doubt(common: i64, safe: i64) -> i64 {
+    let lacks = safe - common;
+    if lacks <= 0 {
+        return 0;
+    }
+    let share = lacks * ONE / safe;
+    (share * share) >> ONE.ilog2()
 }
 
 /// What the objectives see of a layout beside its zones and connections, each of [`ONE`].
@@ -31,6 +43,22 @@ pub struct Ground {
     pub no_zone: i64,
     /// The share of the zones' land outside its zone's largest piece; none: not looked at.
     pub pieces: Option<i64>,
+    /// How unlike the players' starts are ([`unequal`]); none: nothing to compare, or not asked for.
+    pub starts: Option<i64>,
+}
+
+/// How unlike the players' starts are served, by the ways between zones of these shapes; none where
+/// nobody asks ([`Problem::starts`]). Of their land nothing, though it is half of the measure: the
+/// repair gives every zone its share whatever the search leaves (RMG-ZON-015, RMG-ZON-016), and a
+/// search that looks at it pays for what it gets anyway.
+// rule: RMG-AIM-013
+pub fn unequal(problem: &Problem, shape: impl Fn(usize) -> Shape) -> Option<i64> {
+    let middle = |k: usize| {
+        let Shape { land, middle, .. } = shape(k);
+        (land > 0).then_some(middle)
+    };
+    let ways = problem.starts.ways(ONE as u32, middle)?;
+    Some(i64::from(ways) / 2)
 }
 
 /// What a layout is expected to score, each objective a share of its worst, of [`ONE`]; none:
@@ -61,6 +89,8 @@ pub struct Estimate {
     pub no_zone: i64,
     /// RMG-AIM-012.
     pub sea: Option<i64>,
+    /// RMG-AIM-013; none also where nobody asks for it.
+    pub starts: Option<i64>,
     /// The zones' mean risk of an empty fill.
     pub risk: i64,
 }
@@ -78,6 +108,18 @@ fn error(a: i64, b: i64) -> i64 {
         ONE - ratio(a.min(b), more)
     } else {
         0
+    }
+}
+
+/// The error of a share of water, of [`ONE`], against its target, as `h3_rmg::LayoutMeasure` has
+/// it.
+// rule: RMG-AIM-012
+fn sea(water: i64, target: u16) -> i64 {
+    let whole = i64::from(WORST);
+    match target {
+        // Up to 2^32 × 10 000.
+        0 => (water * whole / i64::from(DRY_WORST)).min(ONE),
+        _ => error(water, i64::from(target) * ONE / whole),
     }
 }
 
@@ -139,8 +181,8 @@ impl Estimate {
                 _ => error(lands[0], lands[1]),
             }),
             no_zone: ground.no_zone,
-            sea: (problem.sea)
-                .map(|target| error(ground.water, i64::from(target) * ONE / i64::from(WORST))),
+            sea: problem.sea.map(|target| sea(ground.water, target)),
+            starts: ground.starts,
             risk: risk / n,
         }
     }
@@ -160,6 +202,7 @@ impl Estimate {
             LayoutObjective::Levels => self.levels,
             LayoutObjective::NoZone => Some(self.no_zone),
             LayoutObjective::Sea => self.sea,
+            LayoutObjective::Starts => self.starts,
         }
     }
 }

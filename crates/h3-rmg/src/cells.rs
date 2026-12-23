@@ -109,6 +109,12 @@ impl Cell {
         }
     }
 
+    /// An objective map's repair: the zone byte `index`, +0x28 bit 28 as `land` says.
+    pub(crate) const fn remark(&mut self, index: u8, land: bool) {
+        self.tile_data &= !LAND;
+        self.mark(index, land);
+    }
+
     /// A cell as `rmg_map_cell_init` 0x530E90 leaves it: `rmg_map_cell_reset` 0x530F10 on the
     /// heap's bytes, which a fresh start's first map holds as 0 (the phase oracle's dumps;
     /// ORACLE.md, "Cell bits from memory"): +0x10 -1, +0x14 and +0x18 kept, both costs 32700, the
@@ -154,6 +160,11 @@ impl Cells {
     /// The map as [`Cells::new`] makes it again, for a map no object was placed on.
     pub(crate) fn reset(&mut self) {
         self.cells.fill(Cell::RESET);
+    }
+
+    /// The cells of `other`, a map of the same size; for maps no object was placed on.
+    pub(crate) fn copy_from(&mut self, other: &Self) {
+        self.cells.copy_from_slice(&other.cells);
     }
 
     /// The width, the height and the levels.

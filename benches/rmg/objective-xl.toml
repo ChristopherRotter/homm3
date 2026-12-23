@@ -8,7 +8,7 @@ toolchain = "rustc 1.97.0 (2d8144b78 2026-07-07)"
 target = "x86_64-unknown-linux-gnu"
 
 [workload]
-description = "E30 T2e: the objective map generator (h3_rmg::generate with Generator::Objective, ADR-0032) by the preset sod:default on the settings of rmg/generate-xl: 2 extra-large maps with an underground and normal water, the players and computers drawn from the choices stream (seeds 1 and 2), at the preset's work and tries; 26 530 505 251 Ir, 2.15 times generate-xl's on these two maps. That is not the budget of E30's decision 6 (at most twice the original's over the maps of a size), which benches/rmg/budget.sh measures: 1.69 over 18 maps of this size and level count; counts only inside h3_cli::rmg::bench::generation, a call of h3_rmg::generate alone. A change of the preset's work or weights moves the count: update it with the preset"
+description = "E30 T2e: the objective map generator (h3_rmg::generate with Generator::Objective, ADR-0032) by the preset sod:default on the settings of rmg/generate-xl: 2 extra-large maps with an underground and normal water, the players and computers drawn from the choices stream (seeds 1 and 2), at the preset's work and tries; 20 328 082 746 Ir at increment 3's close (26 530 505 251 at increment 2's; the search's next step and the repair +16 %, then step 13's fill -34 %), 2.60 times generate-xl's on these two maps. That is not the budget of E30's decisions 6 and 20 (at most twice what the original's took before the fill, over the maps of a size), which benches/rmg/budget.sh measures: 1.37 over 18 maps of this size and level count; counts only inside h3_cli::rmg::bench::generation, a call of h3_rmg::generate alone. A change of the preset's work or weights moves the count: update it with the preset"
 args = [
     "rmg",
     "bench",
@@ -26,5 +26,5 @@ args = [
     "sod:default",
 ]
 collect = "h3_cli::rmg::bench::generation"
-instructions = 26530505251
+instructions = 20328082746
 threshold_percent = 2

@@ -9,8 +9,8 @@ use std::collections::BTreeMap;
 use h3_content::Ruleset;
 use h3_rmg::integer::{AREA_CELL, Aims, Layout as Whole, Model, ONE, PlacementInput, UNIT};
 use h3_rmg::{
-    AIMS, GenerateError, LabInput, LayoutMeasure, Objectives, RmgRuleset, SEA_TARGETS, StepState,
-    Trace, ZoneGenerator, generate, integer, sea_target,
+    AIMS, GenerateError, LabInput, LabProbe, LayoutMeasure, Objectives, RmgRuleset, SEA_TARGETS,
+    StepState, Trace, ZoneGenerator, generate, integer, sea_target,
 };
 
 use crate::cases::{Case, SIZES, WATERS, mix, shared_out};
@@ -102,17 +102,23 @@ impl Row {
     }
 }
 
-/// The weights of the default preset (decisions 10 and 13).
-pub fn objectives() -> Objectives {
+/// The weights of the default preset (decisions 10 and 13), the sea by [`Tuning::kinds`].
+pub fn objectives(tuning: &Tuning) -> Objectives {
     let mut weights = [0; AIMS];
     for (o, w) in crate::WEIGHTS {
         weights[o as usize] = w as u16;
     }
+    let (sea_chance, normal) = match tuning.kinds > 0.0 {
+        true => ((tuning.kinds * 1e4) as u16, (tuning.much * 1e4) as u16),
+        false => (10_000, SEA_TARGETS[0]),
+    };
     Objectives {
         template: None,
         weights,
         bounds: [None; AIMS],
-        sea: SEA_TARGETS,
+        sea_chance,
+        sea: [normal, SEA_TARGETS[1]],
+        gate_room: 60,
         work: 0,
         tries: 1,
     }
@@ -124,6 +130,7 @@ fn whole(input: &LabInput<'_>, zones: &[ZoneGenerator]) -> integer::Problem {
     let input = PlacementInput {
         zones: input.zones,
         connections: input.connections,
+        positions: input.positions,
         town_types: &town_types,
         side: input.side,
         levels: input.levels,
@@ -233,7 +240,7 @@ fn compare(
         factor: 1.0,
     };
     let sizes = (0..port.zones())
-        .map(|k| f64::from(port.size(k, layout.factor)))
+        .map(|k| f64::from(port.size(k, layout.level[k], layout.factor)))
         .collect();
     let own = std::mem::replace(&mut problem.size, sizes);
     let mut cells: Vec<Cell> = Vec::new();
@@ -262,7 +269,21 @@ fn compare(
             row.apart[5].add(*x, f64::from(y) / unit);
         }
     }
-    let (e, m) = (expected(problem, &floats, &cells), model.estimate());
+    let (mut e, m) = (expected(problem, &floats, &cells), model.estimate());
+    // The port's misses are the square of what is lacking, its distances those of zones that have
+    // nothing in common. From 12 cells of a border and 150 of ground on it calls a connection sure.
+    let tuning = problem.tuning;
+    (problem.tuning.border, problem.tuning.ground) = (12.0, 150.0);
+    let links = problem.links.len().max(1) as f64;
+    (e.miss, e.apart) = (0.0, 0.0);
+    for &[a, b] in &problem.links {
+        let part = common(problem, &floats, &cells, [a, b]);
+        e.miss += (1.0 - part).max(0.0).powi(2) / links;
+        if part == 0.0 {
+            let (p, q) = (floats.at[a], floats.at[b]);
+            e.apart += (p[0] - q[0]).hypot(p[1] - q[1]) / problem.side / links;
+        }
+    }
     let two = f64::from(u8::from(problem.levels > 1));
     let wet = f64::from(u8::from(problem.sea.is_some()));
     let cost = (4.0 * (e.miss + e.apart / 2.0)
@@ -283,7 +304,10 @@ fn compare(
         (e.levels, one(m.levels.unwrap_or(0))),
         (e.no_zone, one(m.no_zone)),
         (e.sea, one(m.sea.unwrap_or(0))),
-        (cost, one(Aims::new(&objectives()).worth(m).cost)),
+        (
+            cost,
+            one(Aims::new(&objectives(&Tuning::default())).worth(m).cost),
+        ),
     ];
     for (apart, (a, b)) in row.apart[6..].iter_mut().zip(pairs) {
         apart.add(a, b);
@@ -298,7 +322,7 @@ fn compare(
         .map(|(_, &link)| (common(problem, &floats, &cells, link) - 1.0).abs())
         .reduce(f64::max);
     row.differ = words.iter().zip(&port).filter(|(a, b)| a != b).count() as u32;
-    problem.size = own;
+    (problem.size, problem.tuning) = (own, tuning);
     (row, words, port)
 }
 
@@ -316,7 +340,12 @@ struct Both {
 impl Trace for Both {
     fn draw(&mut self, _site: u32, _value: u32) {}
 
-    fn lay_out(&mut self, input: LabInput<'_>, zones: &mut [ZoneGenerator]) {
+    fn lay_out(
+        &mut self,
+        input: LabInput<'_>,
+        zones: &mut [ZoneGenerator],
+        _probe: &mut LabProbe<'_>,
+    ) {
         let mut problem = Problem::new(&input, zones, Tuning::default());
         let port = whole(&input, zones);
         let factor;
@@ -451,11 +480,16 @@ struct Moves {
 impl Trace for Moves {
     fn draw(&mut self, _site: u32, _value: u32) {}
 
-    fn lay_out(&mut self, input: LabInput<'_>, zones: &mut [ZoneGenerator]) {
+    fn lay_out(
+        &mut self,
+        input: LabInput<'_>,
+        zones: &mut [ZoneGenerator],
+        _probe: &mut LabProbe<'_>,
+    ) {
         let mut problem = Problem::new(&input, zones, Tuning::default());
         let port = whole(&input, zones);
         problem.size = (0..port.zones())
-            .map(|k| f64::from(port.size(k, UNIT)))
+            .map(|k| f64::from(port.size(k, 0, UNIT)))
             .collect();
         let mut rng = Rng(self.seed);
         let mut now = input::connected(&problem, 2_000_000, self.seed);
@@ -502,7 +536,7 @@ impl Trace for Moves {
 #[inline(never)]
 fn integers(port: &integer::Problem, first: &Whole, walk: &[(Whole, bool)]) -> u64 {
     let mut model = Model::new(port, first);
-    let aims = Aims::new(&objectives());
+    let aims = Aims::new(&objectives(&Tuning::default()));
     let mut sum = 0;
     for (layout, kept) in walk {
         model.go(layout);

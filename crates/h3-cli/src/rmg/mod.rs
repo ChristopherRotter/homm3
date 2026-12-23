@@ -9,7 +9,8 @@
 //!                 [--water none|normal|islands|random] [--monsters weak|normal|strong|random]
 //!                 [--format roe|ab|sod]
 //!                 [--preset pack:name] [--template name|name#k|index] [--weight objective=n,…]
-//!                 [--bound objective=n|none,…] [--sea n|normal,islands] [--work N] [--tries N]
+//!                 [--bound objective=n|none,…] [--sea [chance:]n|normal,islands] [--gate-room N]
+//!                 [--work N] [--tries N]
 //! h3 rmg bench [--maps N] [generate's options but --out]
 //! ```
 //!
@@ -25,7 +26,7 @@
 //! `random`; fewer than eight leave the rest random). The defaults: size `m`, one level, red human,
 //! every town random, the players and computers random, no teams, normal water and monsters, SoD.
 //!
-//! The last two lines' options, any of them, ask for the objective generator (E30, ADR-0032;
+//! The last three lines' options, any of them, ask for the objective generator (E30, ADR-0032;
 //! [`objective`]): `--preset sod:default` alone will do. The provenance then names its version and
 //! the resolved values too, and the layout kept is reported.
 //!
@@ -62,7 +63,8 @@ pub const USAGE: &str = "usage:
                   [--water none|normal|islands|random] [--monsters weak|normal|strong|random]
                   [--format roe|ab|sod]
                   [--preset pack:name] [--template name|name#k|index] [--weight objective=n,…]
-                  [--bound objective=n|none,…] [--sea n|normal,islands] [--work N] [--tries N]
+                  [--bound objective=n|none,…] [--sea [chance:]n|normal,islands] [--gate-room N]
+                  [--work N] [--tries N]
   h3 rmg bench [--maps N] [generate's options but --out]";
 
 /// The options `generate` takes besides the objective generator's ([`objective`]).
