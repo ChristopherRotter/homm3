@@ -13,6 +13,7 @@
 //!                 [--work N] [--tries N] [--attempts N] [--redraws N] [--recounts N]
 //!                 [--judge name=n,…] [--look N|none] [--measure balance]
 //! h3 rmg bench [--maps N] [generate's options but --out]
+//! h3 rmg games --out <folder> …      (games on generated maps: `games`)
 //! ```
 //!
 //! `generate` compiles the packs' core and rmg parts with the profile (`<packs-dir>/<id>/core.toml`
@@ -53,6 +54,7 @@ use h3_rmg::{
 
 pub mod bench;
 mod finished;
+pub mod games;
 pub mod objective;
 #[cfg(test)]
 mod tests;
@@ -71,7 +73,13 @@ pub const USAGE: &str = "usage:
                   [--bound objective=n|none,…] [--sea [chance:][least-]n,…] [--gate-room N]
                   [--work N] [--tries N] [--attempts N] [--redraws N] [--recounts N]
                   [--judge name=n,…] [--look N|none] [--measure balance]
-  h3 rmg bench [--maps N] [generate's options but --out]";
+  h3 rmg bench [--maps N] [generate's options but --out]
+  h3 rmg games --out <folder> [--generators original,sod:default,sod:default/0+0] [--maps N]
+                  [--games N] [--first-game N] [--days 112] [--difficulty 0..4] [--threads 2]
+                  [--hang-s 1800] [--seed N] [--size s|m|l|xl] [--levels 1|2]
+                  [--water none|normal|islands|random] [--packs-dir packs] [--packs base,ab,sod]
+                  [--profile base:faithful]
+  h3 rmg games --rows|--summary <folder>";
 
 /// The options `generate` takes besides the objective generator's ([`objective`]).
 const OPTIONS: [&str; 17] = [
@@ -229,6 +237,7 @@ pub fn main(raw: &[String]) -> Result<(), String> {
             );
             Ok(())
         }
+        "games" => games::main(&Args::parse(rest)?),
         _ => Err(format!("unknown rmg command `{command}`\n{USAGE}")),
     }
 }
