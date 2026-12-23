@@ -607,7 +607,7 @@ fn a_battle_is_the_battle_seats_and_a_level_up_is_answered_while_it_holds_the_ga
         assert_eq!(memory, Memory::new());
     }
     // Blue's hero wins as the defender and levels up: the game waits for its answer, which is
-    // the default (AI-STUB-6); red has no command meanwhile.
+    // the default (no turn's record yet: CPU-SKL-004); red has no command meanwhile.
     let mut setup = crate::tests::setup();
     for hero in &mut setup.heroes {
         hero.details.experience = Some(950);
@@ -1234,7 +1234,7 @@ fn a_garrison_heros_level_up_is_its_owners_choice_on_its_last_record() {
     held.end_battle(&rules, sides, Some(T0), &outcome, &mut Vec::new());
     let (_, level_up) = held.open_level_up(RED).unwrap();
     // The policy's choice on its memory's last record (here another day's), the hero in the
-    // garrison; the default's with the hero's army counted.
+    // garrison; the default's on a record no computer's turn wrote.
     let memory = holding(Turn {
         day: held.day() + 5,
         pass: Pass::First,
@@ -1267,16 +1267,14 @@ fn a_garrison_heros_level_up_is_its_owners_choice_on_its_last_record() {
     );
     let mut memory = memory;
     assert!(choose(&held, &rules, RED, &mut memory, &mut stream()).is_some());
-    let (army, shooters) = h3_heroes::counted_worth(rules.core(), &on_map.army);
-    let worth = h3_heroes::ArmyWorth {
-        army: u32::try_from(army).unwrap(),
-        shooters: u32::try_from(shooters).unwrap(),
-    };
-    let shares = held.adventure().map().terrain_shares();
-    let details = held.hero(defender).unwrap();
-    let original = h3_heroes::original_choice(details, rules.core(), &level_up, worth, shares);
+    let empty = Record::default();
+    let original = skills::level_up_choice(&held, &rules, fighter, &level_up, &empty);
     let default = Answer::LevelUp(crate::SkillOffer::of(original));
     assert_eq!(default_answer(&held, &rules, RED), Some(default));
-    // Without a turn in the memory: none here (the default's).
+    // Without a turn in the memory: none here (the default's), which the policy then gives.
     assert_eq!(answer::level_up(&held, &rules, RED, &Memory::new()), None);
+    assert_eq!(
+        choose(&held, &rules, RED, &mut Memory::new(), &mut stream()),
+        Some(GameCommand::Answer(default))
+    );
 }
