@@ -2795,10 +2795,13 @@ one open). `cross-lane` adventure and server, in protocol v166.
   GAM-RUM-005); the Scholar's box names what the ally's hero learned (`MCL-STUB-136`, HER-SPL-007: `MeetingTaught`); the
   book over the Altar lists what the hero wears in the window (`MCL-STUB-115`, GAM-SPL-002: `GameQuery::Book`'s
   `moved`, `h3_game::book_with`), its Tome case recorded.
-- **Not built, asked again:** `MCL-STUB-142`. MCL-Q264's answered way, two of the engine's moves held back by the client,
-  cannot make the exchange where a third artifact is in it, which is every position the original lights on the giver, and
-  a turn's time can end between the two. One command made whole or not at all is asked for; a draft of its read is on
-  `map-client/e24-m6-t9-swap`.
+- **Left for the next pull request, both the user's yes (14:29):** `MCL-STUB-142` (MCL-Q264: the way first answered, two
+  of the engine's moves held back by the client, cannot make the exchange where a third artifact is in it, which is every
+  position the original lights on the giver, and a turn's time can end between the two; so one command made whole or not
+  at all) and the network host's start question (`MCL-STUB-148`, MCL-Q265). `map-client/e24-m6-t9-swap`.
+- **The loading screen** stays up for a new game's combination question (MCL-Q265; `h3-client`'s shell; §6.48).
+- **Joined with M7's T9** (#1811), which had built the town's wait for `buildtwn` too: one rule now (§6.62; design-m7
+  §7.91, whose reading of a volume of 0 was wrong: 0x59A24B starts no sample). Protocol v166.
 - **Found by its test:** a lost connection's held artifact was told as ended only at the host's next step (the seats
   read in one pass); the seats without a connection are cleared first.
 - **Left:** a pick-up inside a portrait's hero screen over the meeting is not told, as the original's.

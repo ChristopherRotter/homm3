@@ -279,8 +279,8 @@ ally's stack, `cross-lane`, MCL-Q212 to Q215)), T4b4 the meeting in play, **done
   game's meeting, `MCL-STUB-126`; design §6.57 to §6.61), then a second pull request the same day (protocol v166: the
   exchange screen's chat and the artifact held there on both screens, the facts of the engine and the wire, the waits for
   a sound, the book over the Altar, the own Shipyard from afar, each gain's question at its gift; §6.62 to §6.67);
-  **left:** ten stubs (the review list, below), of which `MCL-STUB-142` alone is M6's to build now (MCL-Q264), M6's
-  archive. Done tasks in full:
+  **left:** ten stubs (the review list, below), of which `MCL-STUB-142` and `-148` are M6's to build now (MCL-Q264,
+  MCL-Q265), M6's archive. Done tasks in full:
   [`E24-log-m6.md`](E24-log-m6.md); the design: [`E24-design-m6.md`](E24-design-m6.md) (§6).
 - **Exit:** each window as recorded; a hot-seat game that opens each one through play, every
   command the engine's; no client table for a fact these screens show; M6's review list
@@ -714,7 +714,7 @@ additions T9 to T12): `E24-archive.md`. Later milestones add theirs here.
 **M6's** (compiled 2026-12-22 at its closure, T8, from the design notes §6.1 to §6.56 and the fixers'
 reports; read with the user the same day, who accepted an entry only where it is the original's; brought to
 that at T9, §6.57 to §6.67). "Not recorded": no capture of the original shows the case, ours follows the
-reading of its code. **29 entries, one open question (MCL-Q264), 10 stubs:**
+reading of its code. **29 entries, no open question, 10 stubs:**
 
 - **The original's now, nothing left:** 2 to 6, 8, 10 to 13, 16, 19, 22, 23, 26, 27.
 - **Other than the original's by the user's word:** 1 and 9 (an artifact on the pointer stays where it was
@@ -791,8 +791,8 @@ reading of its code. **29 entries, one open question (MCL-Q264), 10 stubs:**
     mines and towns as the original's since T9 (§6.67); its puzzle map's button (`MCL-STUB-121`) shows a notice yet.
 21. **The question to assemble a combination after a gain** (a purchase, a pickup, a reward), answered
     yes in a market or before a level-up, is carried out once that window closes; nothing on the
-    screen shows the difference. A new game's bonus artifact asks before the map, over the loading screen,
-    which comes back from its fade for it; a network game's host is not asked (`MCL-STUB-148`), and a beaten
+    screen shows the difference. A new game's bonus artifact asks before the map, over the loading screen;
+    a network game's host is not asked (`MCL-STUB-148`), and a beaten
     hero's artifacts ask nothing (`MCL-STUB-125`; §6.48).
 
 **Tavern, markets**
@@ -837,8 +837,8 @@ reading of its code. **29 entries, one open question (MCL-Q264), 10 stubs:**
 
 None blocks anything.
 
-- **MCL-Q264**, item 17's swap with both backpacks full: the user wants the original's; how the engine is told of it is
-  asked (one command, all of it or none).
+- *(MCL-Q264, item 17's swap with both backpacks full: one command, all of it or none; MCL-Q265, the start's question
+  for a network host and over the loading screen: both yes, by the user, 2026-12-23)*
 
 - *(MCL-Q201, Q202, Q205, Q208 to Q211: answered by the user, 2026-12-22, `QUESTIONS-ANSWERED.md`; what
   they change built at T9, §6.57)*
@@ -861,12 +861,12 @@ None blocks anything.
 - **MCL-STUB-121:** the view of the world's puzzle map button shows a notice.
 - **MCL-STUB-125:** a beaten hero's artifacts that complete a combination ask nothing after the battle;
   the hero screen's right press assembles them.
-- **MCL-STUB-142** (T9, §6.57, §6.66): item 17's swap with both backpacks full; the user wants the original's
-  (MCL-Q264), how the engine is told it is asked.
+- **MCL-STUB-142** (T9, §6.57, §6.66): item 17's swap with both backpacks full; one engine command by
+  the user's word (MCL-Q264), the next pull request's.
 - **MCL-STUB-146:** a right press on the map shows a monster's and a hero's popup alone: no other tile's text,
   no town's or garrison's, none over the lists and the panels.
 - **MCL-STUB-148:** the combination's question for a network game's host whose new game's bonus artifact
-  completes one: the wire is to tell which artifact the bonus was.
+  completes one: the wire is to tell its owner which artifact the bonus was (MCL-Q265), the next pull request's.
 - **MCL-STUB-152:** a computer ally's requests for resources are not told; the engine makes none yet.
 
 The town's market screens (the Conflux's button to the Artifact Merchants, a town's Freelancer's Guild)

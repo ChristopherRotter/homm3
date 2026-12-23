@@ -375,7 +375,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-142"
 # where  = "clients/crates/h3-map-client/src/held.rs::lift"
-# reason = "At a meeting an artifact worn by one hero dropped onto the other's combination, which does not fit back on the first, goes by two of the engine's moves, the combination to a backpack's end first (E24 M6 T9, design-m6 section 6.57). With 64 artifacts in both heroes' backpacks neither takes it, so the position stays dark and the press does nothing, where the original (`swap_worn_click` 0x5AF91C) puts the artifact on and leaves the combination on the cursor. Lifted by one engine command that makes a drop and what followed it whole or not at all (MCL-Q264, open for its shape: two of the engine's moves cannot make the exchange where a third artifact is in it); the client shows it from a read meanwhile and sends nothing at a close"
+# reason = "At a meeting an artifact worn by one hero dropped onto the other's combination, which does not fit back on the first, goes by two of the engine's moves, the combination to a backpack's end first (E24 M6 T9, design-m6 section 6.57). With 64 artifacts in both heroes' backpacks neither takes it, so the position stays dark and the press does nothing, where the original (`swap_worn_click` 0x5AF91C) puts the artifact on and leaves the combination on the cursor. Lifted by one engine command that makes a drop and what followed it whole or not at all (MCL-Q264, the user's yes of 2026-12-23: two of the engine's moves cannot make the exchange where a third artifact is in it); the client shows it from a read meanwhile and sends nothing at a close"
 # epic   = "E24"
 
 # MCL-STUB-146, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-146` is in the code.
@@ -389,7 +389,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-148"
 # where  = "clients/crates/h3-map-client/src/start_gain.rs::of_play"
-# reason = "A network game's host is not asked whether to assemble the combination its new game's artifact bonus completed (E24 M6 T9, design-m6 section 6.48; the single game's and the hot seat's are built): the original's host asks over its loading screen (0x4C03AC, the host alone builds the game). The hero keeps the parts and the hero screen's right press assembles them. Lifted by the wire telling the bonus's owner which artifact it was (`StartBonus::Artifact` names none; the server lane's inbox), then `start_gain` asked before the seat's first view"
+# reason = "A network game's host is not asked whether to assemble the combination its new game's artifact bonus completed (E24 M6 T9, design-m6 section 6.48; the single game's and the hot seat's are built): the original's host asks over its loading screen (0x4C03AC, the host alone builds the game). The hero keeps the parts and the hero screen's right press assembles them. Lifted by the wire telling the bonus's owner which artifact it was (`StartBonus::Artifact` names none; MCL-Q265, the user's yes of 2026-12-23), then `start_gain` asked before the seat's first view"
 # epic   = "E24"
 
 # MCL-STUB-152, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-152` is in the code.

@@ -45,12 +45,11 @@ task's scope in full, with its "Sounds:"; the exit after T7):
 
 ## Inbox
 
-- 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-rest2`; **yours to plan, small**): a new game's
-  artifact bonus that completes a combination asks for its assembly **over the loading screen**, nine pieces of
-  its bar drawn (recorded: `h3map.py start`; design-m6 §6.48). Play asks it, but your loading screen is full and
-  faded out before play is called, so it comes back for the question. To do it as the original: where
-  `h3_map_client::play::asks_at_start(&game, &rules)` is true, call play before `Play::loaded` begins the fade
-  (play fills the bar and fades it out itself then).
+- 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-second`, `cross-lane` with the user's consent of the
+  same day, MCL-Q265; **changed in your `h3-client/src/shell.rs`, for your review; done, nothing to do**): a new game's
+  artifact bonus that completes a combination asks for its assembly over the loading screen as it stands: the begun game
+  is made ready for play as its load ends (its seed drawn then), and where `h3_map_client::play::asks_at_start` says so
+  play is called at once, before `Play::loaded` begins the fade (`asking`; design-m6 §6.48).
 
 - 2026-12-23 (the map client lane, E24 M8 T10): a player gets back into a begun game from the Multiplayer dialog's list
   now (its row, JOIN; MCL-Q196): `packaging/client/README.txt` still names `--online` as the only way. `h3-sdl` has

@@ -29,8 +29,8 @@ lane HANDOFF's (three sessions).
   waits' switch, the held button, the book over the Altar, the own Shipyard from afar, each gain's question at its
   gift and a new game's over the loading screen (`MCL-STUB-148` narrowed), MCL-Q249 (b). Built; its pull request is
   the coordinator's to open.
-- **Next:** `map-client/e24-m6-t9-swap` (`MCL-STUB-142`) once MCL-Q264's open part is answered; then M6
-  archived (`QUEUE.md`).
+- **Next:** `map-client/e24-m6-t9-swap` (`MCL-STUB-142`, `-148`; MCL-Q264, MCL-Q265 answered), its own pull request;
+  then M6 archived (`QUEUE.md`).
 - **Stubs of M6 left** (the review list tells each): `MCL-STUB-7`, `-102`, `-103`, `-108`, `-121`, `-125`,
   `-142`, `-146`, `-148`, `-152`.
 - **Left for M7** (told in sub2's inbox): a Conflux's Marketplace has no button 18 in the original,
@@ -39,7 +39,7 @@ lane HANDOFF's (three sessions).
   are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s inbox each one's entry for a town
   when it merges (T1c2's, T2b's and T3a's facts told).
 - **Ids:** MCL-Q200 to Q299, MCL-STUB-100 to -199, MCL-QUIRK-100 to -199, in this sub-lane's
-  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q292**, **MCL-STUB-154** (free below them: Q265 to Q269). Done tasks in full:
+  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q292**, **MCL-STUB-154** (free below them: Q266 to Q269). Done tasks in full:
   `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6); the queue's done tasks:
   `QUEUE-ARCHIVE.md`.
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this

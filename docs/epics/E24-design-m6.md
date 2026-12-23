@@ -4225,10 +4225,13 @@ its picture, style 2, centred, without the part's description: `h3_map_view::her
     bonus Artifact), each twice, the whole screen exact: `ask`, `held` (Enter held), `yes` and `no` (what the
     hero wears once the map shows). A hot seat with both humans' bonus so, looked at once: one question, Red's;
     Blue's parts kept, its record's bit set unasked. *Played:* `clients/map/games/start-gain.window.txt`.
-  - *Left:* the host faded its loading screen out before it calls play, so the screen comes back for the
-    question (*provisional*; the client lane's inbox: hold the fade where `h3_map_client::play::asks_at_start`
-    says so). A **network game's host** is not asked: its client has the hero's artifacts but neither the
-    setup nor which artifact the bonus was (`StartBonus::Artifact` names none; the server lane's inbox).
+  - *The loading screen stays* (MCL-Q265 (2)): `h3-client`'s shell makes the begun game ready as its load ends and,
+    where `h3_map_client::play::asks_at_start` says play asks, calls play over the screen as it stands, before its own
+    fade; play fades it after the answer. A begin whose first human's bonus is neither Artifact nor Random builds
+    nothing for that. A game play refuses fades to the client's notice as before.
+  - *Left:* a **network game's host** is not asked: its client has the hero's artifacts but neither the
+    setup nor which artifact the bonus was (`StartBonus::Artifact` names none): the wire is to tell its owner
+    (MCL-Q265 (1)).
     A computer's hero the original assembles at once; the engine leaves the parts. Where a computer's colour
     moves before the first human's, the yes is carried out at the human's first turn, after that computer's.
 - **Not built:** a beaten hero's artifacts (over the battle's screen: `MCL-STUB-125`); an event's reward's box
@@ -5609,13 +5612,13 @@ A fourth has no answer that keeps the engine's rules: MCL-Q264.
   ally's hero it met. The morale's description joins the alignments by it (`creature::of`), so reading it back
   from the numbers (`told_alliance`) is gone. A town's garrison without a hero takes the flag of the viewer's
   own heroes (0x4C6DF5).
-- **A drop onto a combination with both backpacks full** (`MCL-STUB-142` stays; MCL-Q264, open for the shape). The original
+- **A drop onto a combination with both backpacks full** (`MCL-STUB-142`; MCL-Q264). The original
   asks no backpack (0x5AF91C to 0x5AF956) and leaves the combination on the cursor. At the close
   `swap_manager_close` 0x5AED20 gives it to the visitor by `hero_give_artifact` 0x4E3070, whose refusal nobody
   tests before the cursor is cleared (0x5AED39, 0x5AED3E): where the visitor cannot wear it **it is lost**. The
   user wants the original's swap without that loss (2026-12-23): nothing sent until the combination has a place. Two of
   the engine's moves cannot always make it (a third artifact in the exchange, the turn's time between the two), so one
-  command that is made whole or not at all is asked for (MCL-Q264).
+  command that is made whole or not at all does it (the user, 14:29; `map-client/e24-m6-t9-swap`).
 - **Who learns what** (`docs/06-security.md`): the first two are the owner's alone. `can_move` reads the hero's
   own tile, which it sees, and nothing around it, so it tells of no hidden tile or object. The flag says that
   one of the ally's heroes wears the artifact, never which; the stacks' morale told it already but for a bound.
