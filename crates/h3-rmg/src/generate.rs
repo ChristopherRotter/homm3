@@ -525,8 +525,8 @@ impl Laid {
 }
 
 impl Frame<'_> {
-    /// An objective map's plan for step 13 at step 10's end, its passages made to hold if the
-    /// configuration asks; none for the original's.
+    /// An objective map's plan for step 13, its passages made to hold if the configuration asks;
+    /// none for the original's. Before step 11 some rock underground is not yet ground.
     fn thicket(
         &self,
         template: &KeptTemplate,
@@ -934,7 +934,6 @@ pub(crate) fn finish<T: Trace>(
         placed,
         connected,
     } = laid;
-    let mut thicket = None;
     let done = junctions(
         &mut stream,
         &JunctionInput {
@@ -1043,7 +1042,6 @@ pub(crate) fn finish<T: Trace>(
         stream
             .lab()
             .plan_obstacles(&mut crate::ObstaclePlan::new(&mut cells, objects.placed()));
-        thicket = frame.thicket(&template, &zones, &connected, &objects, &mut cells);
         let cosmetic = quirks.is_enabled(RMG_COSMETIC);
         let painted = if levels > 1 {
             underground(&mut stream, frame.pictures, cosmetic, &zones, &mut cells)
@@ -1078,6 +1076,7 @@ pub(crate) fn finish<T: Trace>(
                 Some(&connected),
             ),
         )?;
+        let thicket = frame.thicket(&template, &zones, &connected, &objects, &mut cells);
         obstacles(
             &mut stream,
             &ObstacleInput {

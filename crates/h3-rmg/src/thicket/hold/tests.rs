@@ -1,4 +1,5 @@
-//! The passages hold on maps drawn in letters, and on maps drawn at random whatever step 13 leaves open.
+//! The passages hold on maps drawn in letters, and on maps drawn at random whatever step 13 leaves
+//! open.
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -6,10 +7,9 @@ use alloc::vec::Vec;
 use super::*;
 use crate::balance::tests::World;
 use crate::balance::tests::floods::{Numbers, world};
-use crate::objects::Object;
 
-/// A map of `rows`: `.` a way of the plan, `?` left to chance, `#` marked for an obstacle, `~` water that
-/// is a way, `w` water left to chance.
+/// A map of `rows`: `.` a way of the plan, `?` left to chance, `#` marked for an obstacle, `~`
+/// water that is a way, `w` water left to chance.
 fn drawn(rows: &[&str]) -> World {
     let ground = |row: &&str| row.replace(['?', '#'], ".").replace('w', "~");
     let ground: Vec<String> = rows.iter().map(ground).collect();
@@ -54,8 +54,8 @@ fn shown(world: &World) -> Vec<String> {
 }
 
 // covers: RMG-AIM-060
-/// The cell beside a guarded passage that would let a hero walk round it is given an obstacle; one that
-/// leads nowhere else, or past the same guard, is left to chance.
+/// The cell beside a guarded passage that would let a hero walk round it is given an obstacle; one
+/// that leads nowhere else, or past the same guard, is left to chance.
 #[test]
 fn the_way_round_a_guard_is_closed() {
     let mut world = drawn(&[
@@ -72,8 +72,8 @@ fn the_way_round_a_guard_is_closed() {
 }
 
 // covers: RMG-AIM-060
-/// Two guards in line ask for both: between them lies a realm of its own, and so does each cell both
-/// hold.
+/// Two guards in line ask for both: between them lies a realm of its own, and so does each cell
+/// both hold.
 #[test]
 fn a_guard_is_not_skipped_past_another() {
     let mut world = drawn(&[
@@ -97,8 +97,8 @@ fn a_guard_is_not_skipped_past_another() {
 }
 
 // covers: RMG-AIM-060
-/// A place only cells left to chance lead to keeps the fewest of them free, and what the plan joined to it
-/// comes with it; the cells beside are left to chance.
+/// A place only cells left to chance lead to keeps the fewest of them free, and what the plan
+/// joined to it comes with it; the cells beside are left to chance.
 #[test]
 fn what_only_chance_reaches_is_kept() {
     let mut world = drawn(&[
@@ -134,8 +134,8 @@ fn a_border_guard_holds_its_passage() {
 }
 
 // covers: RMG-AIM-060
-/// Teleporters join what they stand on: the way between them past no guard may as well stay open. Shores
-/// are no way round where no boat lands; where one does, those behind a guard are closed.
+/// Teleporters join what they stand on: the way between them past no guard may as well stay open.
+/// Shores are no way round where no boat lands; where one does, those behind a guard are closed.
 #[test]
 fn doors_and_landings_are_ways() {
     let rows = [
@@ -162,20 +162,74 @@ fn doors_and_landings_are_ways() {
 }
 
 // covers: RMG-AIM-060
-/// On any map without teleporters, whatever of the cells still left to chance step 13 leaves open: every place reached with
-/// all of them open is reached with all of them closed, and no cell of the plan is reached past less of
-/// its guards, each asked alone, than by the plan's own ways.
+/// Who comes out of a teleporter has not passed the guard that holds it: a way on from there that
+/// the guard does not hold is closed if the plan's own leads past it, and left if the plan has one
+/// too.
+#[test]
+fn a_teleporter_leads_behind_no_guard() {
+    let rows = [
+        "..#####", //
+        "#######", "..#..##", "..?.###", ".......", "#######", "#######",
+    ];
+    for [onto, out] in [[45, 45], [43, 44]] {
+        let mut world = drawn(&rows);
+        world.put((onto, 0), [1, 0, 0]);
+        world.put((out, 0), [3, 2, 0]);
+        world.guard(1, [4, 2, 0]);
+        assert_eq!(held(&mut world, &[], false), [1, 0], "{onto}");
+        assert_eq!(shown(&world)[3], "..#.###");
+        // Where the plan leads on from there past nobody, and by boat back, the way there from the
+        // start is worth no more.
+        let mut world = drawn(&[
+            "..#####", //
+            ".######", ".#...##", ".?.....", ".#.....", "~~~~~~~", "~~~~~~~",
+        ]);
+        world.put((onto, 0), [1, 0, 0]);
+        world.put((out, 0), [3, 2, 0]);
+        world.put((87, 0), [4, 4, 0]);
+        world.guard(1, [4, 2, 0]);
+        assert_eq!(held(&mut world, &[], true), [0, 0], "{onto}");
+    }
+    // One walks over where a teleporter only leads out, too.
+    let mut world = drawn(&[
+        ".......", //
+        "#???###", "#######", "#######", "#######", "#######", "#######",
+    ]);
+    world.put((44, 0), [2, 0, 0]);
+    assert_eq!(held(&mut world, &[], false), [0, 0]);
+}
+
+// covers: RMG-AIM-060
+/// A boat lands on every coast, but from none one gets back to sea: that the plan's boat lands on
+/// two does not join them.
+#[test]
+fn a_landing_leads_one_way() {
+    let mut world = drawn(&[
+        "~~~~~~~", //
+        "..?..#.", ".#####.", ".......", "#######", "#######", "#######",
+    ]);
+    world.guard(1, [3, 3, 0]);
+    world.put((87, 0), [6, 1, 0]);
+    let held = Held {
+        objects: &world.objects,
+        guards: &[0],
+        starts: &[7],
+        boats: true,
+    };
+    assert_eq!(hold(&mut world.cells, &held), [1, 0]);
+    assert_eq!(shown(&world)[1], "..#..#o");
+}
+
+// covers: RMG-AIM-060
+/// On any map, whatever of the cells still left to chance step 13 leaves open: every place reached
+/// with all of them open is reached with all of them closed, and no cell of the plan is reached and
+/// no place visited past less of its guards, each asked alone, than by the plan's own ways.
 #[test]
 fn no_draw_leads_round_a_guard_or_cuts_a_place_off() {
     let mut rng = Numbers(60);
     let mut seen = [0; 4];
     for _ in 0..400 {
         let mut world = world(&mut rng);
-        // A teleporter drawn into a corner lets nobody come back; the plan's have room around them.
-        let carries = |o: &Object| matches!(o.class, 43 | 45 | 103);
-        if world.objects.placed().iter().any(carries) {
-            continue;
-        }
         for cell in world.cells.cells_mut() {
             let mark = [
                 PlanMark::Loose,
@@ -190,7 +244,8 @@ fn no_draw_leads_round_a_guard_or_cuts_a_place_off() {
         let borders = world.objects.placed().iter().enumerate();
         let borders = borders.filter(|(_, o)| o.class == 9).map(|(k, _)| k);
         let guards: Vec<usize> = world.guards.iter().map(|g| g.0).chain(borders).collect();
-        let pace = Passages::pace(false);
+        let boats = rng.below(2) == 0;
+        let pace = Passages::pace(boats);
         // Heroes set out from cells no guard holds.
         let map = Passages::new(&world.cells, &world.objects, &guards, &pace);
         let free: Vec<usize> = (0..world.cells.cells().len())
@@ -224,7 +279,7 @@ fn no_draw_leads_round_a_guard_or_cuts_a_place_off() {
             objects: &world.objects,
             guards: &guards,
             starts: &starts,
-            boats: false,
+            boats,
         };
         let [walled, kept] = hold(&mut world.cells, &held);
         let (after, places) = fronts(&world, None, &|_| false);
@@ -242,6 +297,12 @@ fn no_draw_leads_round_a_guard_or_cuts_a_place_off() {
             for (now, plan) in now.iter().flatten().zip(plan.iter().flatten()) {
                 assert!(now == plan || *plan == NEVER, "round {guard}");
                 seen[2] += usize::from(*plan == 1);
+            }
+            for (now, plan) in now.iter().zip(&plan) {
+                for visitors in &places {
+                    let [now, plan] = [now, plan].map(|f| Passages::least(f, visitors));
+                    assert!(now == plan || plan == NEVER, "seen past {guard}");
+                }
             }
         }
         seen[0] += walled as usize;

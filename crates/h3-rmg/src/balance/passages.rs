@@ -1,28 +1,30 @@
-//! A map as its guards part it: who has to be beaten to get from one cell to the next, whatever the way
-//! there costs or takes.
+//! A map as its guards part it: who has to be beaten to get from one cell to the next, whatever the
+//! way there costs or takes.
 
+use alloc::collections::BTreeSet;
 use alloc::vec::Vec;
 
 use super::travel::{Land, NEVER, Pace, Prices};
 use crate::cells::Cells;
 use crate::objects::Objects;
 
-/// A map and some of its guards: monsters, which hold their 3 × 3, and Border Guards, which hold their own
-/// cell whether or not their tents have been visited.
+/// A map and some of its guards: monsters, which hold their 3 × 3, and Border Guards, which hold
+/// their own cell whether or not their tents have been visited.
 #[derive(Debug, Clone)]
 pub(crate) struct Passages<'a> {
     land: Land<'a>,
     /// Per cell held by one of the guards its place in `posts`, 0 for the others.
     held: Vec<usize>,
-    /// Who holds a cell: each set of guards that holds one, by their places among those given, ascending.
+    /// Who holds a cell: each set of guards that holds one, by their places among those given,
+    /// ascending.
     posts: Vec<Vec<usize>>,
     prices: Prices,
     steps: [usize; 8],
 }
 
 impl<'a> Passages<'a> {
-    /// The pace of heroes who walk, sail and wait for nothing, with `boats` or without. Days of one point
-    /// have no rest that a landing takes.
+    /// The pace of heroes who walk, sail and wait for nothing, with `boats` or without. Days of one
+    /// point have no rest that a landing takes.
     pub(crate) const fn pace(boats: bool) -> Pace {
         Pace {
             day: 1,
@@ -37,7 +39,8 @@ impl<'a> Passages<'a> {
         }
     }
 
-    /// The map of `cells` and `objects` with `guards`, by their objects; `pace` is [`Passages::pace`].
+    /// The map of `cells` and `objects` with `guards`, by their objects; `pace` is
+    /// [`Passages::pace`].
     pub(crate) fn new(
         cells: &'a Cells,
         objects: &Objects,
@@ -79,8 +82,8 @@ impl<'a> Passages<'a> {
         self.land.mend(cells);
     }
 
-    /// Per cell how one gets there from the cell `start`: 0 past no guard, 1 past one or more of them,
-    /// [`NEVER`] not at all.
+    /// Per cell how one gets there from the cell `start`: 0 past no guard, 1 past one or more of
+    /// them, [`NEVER`] not at all.
     pub(crate) fn flood(&self, start: usize) -> Vec<u32> {
         self.land.flood(start, 0)
     }
@@ -96,8 +99,8 @@ impl<'a> Passages<'a> {
         self.posts[post].iter().all(by)
     }
 
-    /// Every step from the cell `cell`, once a hero stands there: the cell it leads to. On a teleporter
-    /// one stands who came out of it; on one that only leads away nobody does.
+    /// Every step from the cell `cell`, once a hero stands there: the cell it leads to. On a
+    /// teleporter one stands who came out of it; on one that only leads away nobody does.
     pub(crate) fn onward(&self, cell: usize, mut each: impl FnMut(usize)) {
         if !self.land.leaves(cell) {
             let cost = (&self.prices, &self.steps);
@@ -110,13 +113,24 @@ impl<'a> Passages<'a> {
         self.land.stops(cell)
     }
 
+    /// The cells a hero comes to otherwise than by a step, past none of the guards that hold them,
+    /// or is carried away from.
+    pub(crate) fn landings(&self) -> BTreeSet<usize> {
+        self.land.landings()
+    }
+
+    /// Whether a teleporter on the cell `cell` carries who steps onto it away.
+    pub(crate) fn carries(&self, cell: usize) -> bool {
+        self.land.carries(cell)
+    }
+
     /// The cells the teleporter or shipyard on the cell `cell` leads to; none without one.
     pub(crate) fn leads(&self, cell: usize) -> Vec<usize> {
         self.land.leads(cell)
     }
 
-    /// The cells from which the placed object `object` is visited: its entrance, or those beside it; none
-    /// without one.
+    /// The cells from which the placed object `object` is visited: its entrance, or those beside
+    /// it; none without one.
     pub(crate) fn visitors(&self, objects: &Objects, object: usize) -> Vec<usize> {
         let entrance = self.land.entrance(objects, object);
         entrance.map_or(Vec::new(), |cell| {

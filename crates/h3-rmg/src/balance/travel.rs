@@ -7,7 +7,7 @@
 //! case: every place is walked to straight, by whichever hero, the army at full strength. It is
 //! the same best case for every start, and the starts are only ever compared.
 
-use alloc::collections::{BTreeMap, BinaryHeap};
+use alloc::collections::{BTreeMap, BTreeSet, BinaryHeap};
 use alloc::vec;
 use alloc::vec::Vec;
 use core::cmp::Reverse;
@@ -210,8 +210,8 @@ fn visited_from(mark: u8, objects: &Objects, on: &[u32]) -> u8 {
 }
 
 impl<'a> Land<'a> {
-    /// The map of `cells` and `objects` with the guards `guards`, each its object and the time it is
-    /// beaten.
+    /// The map of `cells` and `objects` with the guards `guards`, each its object and the time it
+    /// is beaten.
     pub(super) fn new(
         cells: &'a Cells,
         objects: &Objects,
@@ -265,9 +265,9 @@ impl<'a> Land<'a> {
         [i % w, i / w % h, i / (w * h)]
     }
 
-    /// The cells the guard on the cell `own` holds: a monster its 3 × 3 (ADV-MON-005), on land the land, on
-    /// water the water, and not the cell below it whose object is not visited from above; a Border Guard
-    /// its own.
+    /// The cells the guard on the cell `own` holds: a monster its 3 × 3 (ADV-MON-005), on land the
+    /// land, on water the water, and not the cell below it whose object is not visited from above;
+    /// a Border Guard its own.
     pub(super) fn guarded(&self, own: usize) -> impl Iterator<Item = usize> {
         let (w, h, _) = self.cells.size();
         let [x, y, z] = self.at(own);
@@ -448,8 +448,8 @@ impl<'a> Land<'a> {
         false
     }
 
-    /// Whether the door on the cell `at` stops who steps onto it: a teleporter carries him away, a Border
-    /// Guard asks for its tent.
+    /// Whether the door on the cell `at` stops who steps onto it: a teleporter carries him away, a
+    /// Border Guard asks for its tent.
     pub(super) fn stops(&self, at: usize) -> bool {
         self.ways[at].ground & GATED != 0
             && match self.doors.get(&at) {
@@ -459,11 +459,25 @@ impl<'a> Land<'a> {
             }
     }
 
+    /// Whether a teleporter on the cell `at` carries who steps onto it away.
+    pub(super) fn carries(&self, at: usize) -> bool {
+        matches!(self.doors.get(&at), Some(Door::Jump(to)) if !to.is_empty())
+    }
+
+    /// The cells a hero comes to otherwise than by a step, or is carried away from: a teleporter's
+    /// two sides and where a shipyard's boat lies.
+    pub(super) fn landings(&self) -> BTreeSet<usize> {
+        let doors = self.doors.iter().filter_map(|(&at, door)| match door {
+            Door::Jump(_) => self.carries(at).then_some(at),
+            Door::Boat(boat) => *boat,
+            _ => None,
+        });
+        doors.chain(self.exits.iter().copied()).collect()
+    }
+
     /// Whether nobody ever stands on the cell `at`: a teleporter on it leads away and none back.
     pub(super) fn leaves(&self, at: usize) -> bool {
-        self.ways[at].ground & GATED != 0
-            && matches!(self.doors.get(&at), Some(Door::Jump(to)) if !to.is_empty())
-            && !self.exits.contains(&at)
+        self.ways[at].ground & GATED != 0 && self.carries(at) && !self.exits.contains(&at)
     }
 
     /// The cells the door on the cell `at` leads to.
@@ -537,7 +551,8 @@ impl<'a> Land<'a> {
         first
     }
 
-    /// Whether the object with the entrance `cell` is visited from the cell itself, not from beside it.
+    /// Whether the object with the entrance `cell` is visited from the cell itself, not from beside
+    /// it.
     pub(super) fn entered(&self, cell: usize) -> bool {
         self.marks[cell] & (TWICE | WALK) == WALK
     }
