@@ -13,7 +13,8 @@
 //! [`MonsterGlance`]), since v145 (E24 M6 T5f2) a cast's targets
 //! (`h3_game::legal_cast_targets`, `h3_game::cast_target_refusal`) and since v149 (E24 M6 T6c1a)
 //! the tavern's rumour (`h3_game::rumour`, [`Rumour`]); since v161 what a screen shows while its
-//! player holds an artifact (`h3_game::held_artifact`, [`Held`]).
+//! player holds an artifact (`h3_game::held_artifact`, [`Held`]); since v163 (E24 M8 T10, MCL-Q171
+//! (b)) a battle turn's targets whole ([`GameQuery::BattleTargets`]).
 //!
 //! A hero's moves travel as a path tree ([`Moves`]): each tile it can reach today with the points
 //! it would have left there, and the path to it as its node's chain of steps, the paths' common
@@ -30,8 +31,8 @@ use alloc::vec::Vec;
 use serde::{Deserialize, Serialize};
 
 use super::{
-    Amount, ArtifactPlace, ArtifactSale, CastReject, FactsTold, HeroDetails, Pos, StockEntry,
-    TemplatePicture, ThievesGuild, TilePicture, TownArmy,
+    Amount, ArtifactAt, ArtifactPlace, ArtifactSale, CastReject, FactsTold, HeroDetails, Pos,
+    StockEntry, TemplatePicture, ThievesGuild, TilePicture, TownArmy,
 };
 use crate::wire::{Query, Target, WireU64};
 
@@ -56,6 +57,11 @@ pub enum GameQuery {
         /// The question.
         query: Query,
     },
+    /// Every target of the player's battle turn (E24 M8 T10, v163; MCL-Q171 (b)): what
+    /// [`Query::CastTargets`] answers for each spell its hero may cast now and
+    /// [`Query::CreatureCastTargets`] for its active stack, in one message, so that a hero with
+    /// many spells does not wait on a message each.
+    BattleTargets,
     /// The Thieves' Guild the player may open now (`h3_game::thieves_guild`; TWN-TAV-007, v74).
     ThievesGuild,
     /// The player's hero `hero`'s route to `to`, past today's reach (`h3_game::legal_route`;
@@ -148,6 +154,14 @@ pub enum GameAnswer {
         /// The targets the server's rules allow, as a battle's `QueryResult` gives them: none
         /// without a battle of the player's.
         targets: Vec<Target>,
+    },
+    /// A battle turn's targets (v163), at most `h3_battle::MAX_CAST_TARGETS` a spell.
+    BattleTargets {
+        /// Those of each spell the hero may cast now, in the spells' order (`GameTurn`'s
+        /// `castable`): none without a battle of the player's whose side is to act.
+        spells: Vec<SpellTargets>,
+        /// Those of the active stack's own cast.
+        creature: Vec<Target>,
     },
     /// The Thieves' Guild (v74).
     ThievesGuild {
@@ -251,10 +265,24 @@ pub struct Held {
     pub facts: Vec<FactsTold>,
     /// The positions of the hero it goes to that take it, ascending.
     pub takes: Vec<u16>,
+    /// The positions of the player's own hero it goes to that take it by two moves alone,
+    /// ascending (v162).
+    pub lifts: Vec<HeldLift>,
     /// Why that hero's backpack refuses it, if it does.
     pub refusal: Option<HeldRefusal>,
     /// Where it goes when it is given to that hero.
     pub back: ArtifactPlace,
+}
+
+/// A position that takes a held artifact once what it holds has gone to a backpack's end
+/// (`h3_game::HeldLift`; v162).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HeldLift {
+    /// The position.
+    pub position: u16,
+    /// Where what it holds goes first.
+    pub to: ArtifactAt,
 }
 
 /// Why a backpack refuses a held artifact (`h3_game::HeldRefusal`; v161; the box is the client's).
@@ -265,6 +293,16 @@ pub enum HeldRefusal {
     Full,
     /// It carries no such artifact: a war machine.
     Large,
+}
+
+/// A spell's targets in a battle turn (E24 M8 T10, v163; [`GameAnswer::BattleTargets`]).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SpellTargets {
+    /// The spell, by handle.
+    pub spell: u16,
+    /// Where its hero may cast it now, as a battle's `QueryResult` gives them.
+    pub targets: Vec<Target>,
 }
 
 /// The tavern's rumour (E24 M6 T6c1a, v149; GAM-RUM-001 to -005; `h3_game::Rumour`): its kind and

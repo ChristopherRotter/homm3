@@ -11,6 +11,7 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
+use h3_adventure::SearchFog;
 use h3_content::{Affects, ContentPack, HeroEffectDef};
 use h3_content_battle::{AbilityDef, BattlePack};
 use h3_contracts::ArmyStack;
@@ -397,6 +398,7 @@ fn offered(
         player: RED,
         record: &mut record,
         kept: &[],
+        fog: SearchFog::Computer,
     };
     let steps = exchanged(&ctx, (giver, receiver));
     for &step in &steps {
@@ -566,6 +568,102 @@ fn a_machine_offered_onto_the_receiver_s_own_is_not_taken_the_original_losing_it
         offered(&mut state, &machine, (HERO, other)),
         [across(HERO, Worn(Position(1)), other, Worn(Position(1)))]
     );
+}
+
+/// The fixture's rules with two combinations, rings themselves: artifact 20 of the rings 11 and 12,
+/// artifact 21 of 13 and 14.
+fn combining() -> GameRuleset {
+    rules_edited(|pack| {
+        let parts =
+            |pack: &ContentPack, list: [usize; 2]| list.map(|n| pack.artifacts[n].key.clone());
+        pack.artifacts[20].parts = parts(pack, [11, 12]).into();
+        pack.artifacts[21].parts = parts(pack, [13, 14]).into();
+    })
+}
+
+// covers: CPU-ART-015
+#[test]
+fn a_gain_s_builds_are_the_combinations_its_equipped_parts_complete() {
+    let rules = combining();
+    let core = rules.core();
+    let army: &[(CreatureTypeId, u32)] = &[(GOG, 250)];
+    let of = |worn: &[(usize, u16)], backpack: &[u16]| {
+        let state = game(&rules, army, (worn, backpack), 0);
+        state.hero(HERO).unwrap().clone()
+    };
+    let builds = |before: &HeroDetails, after: &HeroDetails| {
+        Held::of(before, true).builds(core, (HERO, after))
+    };
+    let set = of(&[(2, 12), (3, 11)], &[]);
+    let build = Step::Assemble(HERO, Position(3));
+    // Either part given last, or both at once: one build, at the highest part's position.
+    for before in [of(&[(2, 12)], &[]), of(&[(3, 11)], &[]), of(&[], &[])] {
+        assert_eq!(builds(&before, &set), [build]);
+    }
+    // All worn before: a gain elsewhere builds nothing (the original tests the given part).
+    let more = of(&[(2, 12), (3, 11)], &[7]);
+    assert_eq!(builds(&set, &more), []);
+    // The last part in the backpack, an incomplete set, a set without a combination.
+    let carried = of(&[(2, 12), (3, 7)], &[11]);
+    assert_eq!(builds(&of(&[(2, 12), (3, 7)], &[]), &carried), []);
+    assert_eq!(
+        builds(&of(&[(2, 12)], &[]), &of(&[(2, 12), (3, 13)], &[])),
+        []
+    );
+    let plain = rules_edited(|_| {});
+    let before = Held::of(&of(&[(2, 12)], &[]), true);
+    assert_eq!(before.builds(plain.core(), (HERO, &set)), []);
+    // A purchase's, told before it: the position the part would take, none for another ring, for
+    // one that goes to the backpack and in a ruleset without combinations.
+    let ring = ArtifactTypeId::from_raw(11);
+    let after = |details: &HeroDetails, raw| {
+        build_after(core, (HERO, details), ArtifactTypeId::from_raw(raw))
+    };
+    assert_eq!(after(&of(&[(2, 12)], &[]), 11), Some(build));
+    assert_eq!(after(&of(&[(3, 12)], &[]), 11), Some(build));
+    assert_eq!(after(&of(&[(2, 12)], &[]), 13), None);
+    assert_eq!(after(&of(&[(2, 12), (3, 7)], &[]), 11), None);
+    let details = of(&[(2, 12)], &[]);
+    assert_eq!(build_after(plain.core(), (HERO, &details), ring), None);
+}
+
+// covers: CPU-ART-015
+#[test]
+fn a_gain_is_followed_by_an_errand_only_when_there_is_one() {
+    let rules = combining();
+    let core = rules.core();
+    let of = |worn: &[(usize, u16)], backpack: &[u16]| {
+        let state = game(&rules, &[(GOG, 250)], (worn, backpack), 0);
+        state.hero(HERO).unwrap().clone()
+    };
+    let errand = |arranges, before: &HeroDetails, after: &HeroDetails| {
+        Held::of(before, arranges).errand(core, (HERO, after))
+    };
+    let arrange = |queue, arranges| {
+        Some(Errand {
+            queue,
+            routine: Routine::Arrange(Arrange::new(HERO, arranges)),
+        })
+    };
+    let one = of(&[(2, 12)], &[]);
+    let set = of(&[(2, 12), (3, 11)], &[]);
+    let build = Step::Assemble(HERO, Position(3));
+    // A part gained: the build, then the arrangement where the original arranges.
+    assert_eq!(errand(true, &one, &set), arrange(vec![build], true));
+    assert_eq!(errand(false, &one, &set), arrange(vec![build], false));
+    // Another artifact: the arrangement alone, or nothing. One more of a kind is a gain too.
+    let carrying = of(&[(2, 12)], &[7]);
+    assert_eq!(errand(true, &one, &carrying), arrange(vec![], true));
+    assert_eq!(errand(false, &one, &carrying), None);
+    let two = of(&[(2, 12)], &[7, 7]);
+    assert_eq!(errand(true, &carrying, &two), arrange(vec![], true));
+    // The same artifacts, one lost, one only moved: no gain.
+    assert_eq!(errand(true, &one, &one), None);
+    assert_eq!(errand(true, &two, &carrying), None);
+    assert_eq!(errand(true, &carrying, &of(&[(2, 7)], &[12])), None);
+    // One lost and one gained (a quest's artifact handed in for another).
+    let swapped = of(&[(2, 12)], &[8]);
+    assert_eq!(errand(true, &carrying, &swapped), arrange(vec![], true));
 }
 
 // covers: CPU-ART-014, GAM-TEM-003

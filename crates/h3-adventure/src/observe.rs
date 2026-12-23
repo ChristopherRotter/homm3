@@ -29,9 +29,11 @@ use h3_content::{
     SpellId, TerrainId,
 };
 use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
+use h3_heroes::HeroDetails;
 
 use crate::command::{AdventureEvent, AdventureEventKind, Sink, Viewers};
 use crate::fog::Sight;
+use crate::movement::details_of;
 use crate::ruleset::{AdventureRuleset, ObjectKind, ObjectTypeId, RiverId, RoadId};
 use crate::setup::{Patrol, Pos, TileMask};
 use crate::state::{
@@ -325,6 +327,9 @@ pub struct HeroView {
     /// Its boat's type when it is in a boat (ADV-FOG-006, E08 T72: public, the original draws the
     /// hero's flag on its boat); never the boat's index, owner or captain.
     pub boat: Option<u8>,
+    /// The way it faces ([`AdventureState::facing`]; ADV-MOV-017, ADV-FOG-006: the original draws every
+    /// hero in sight by it, so whoever sees the hero sees it).
+    pub facing: u8,
     /// Its army and movement points, for its owner only (ADV-FOG-006).
     pub own: Option<OwnHeroView>,
 }
@@ -512,6 +517,7 @@ impl AdventureState {
             owner: hero.owner,
             pos: hero.pos,
             boat: self.boat_kind(hero),
+            facing: self.facing(hero.id),
             own: (hero.owner == viewer).then(|| self.own_view(hero)),
         }
     }
@@ -545,9 +551,29 @@ impl AdventureState {
                 owner: hero.owner,
                 pos,
                 boat: self.boat_kind(hero).filter(|_| aboard),
+                facing: self.facing(hero.id),
             },
             seen_by: newly,
         });
+    }
+
+    /// Tells `newly`, if they hold a player, that the hero `hero` of the map came into their
+    /// sight where it stands, with its type from the game's store of details `heroes`
+    /// (ADV-FOG-004): the defender of a jump's battle ([`crate::BattleStart::newly`]), which the
+    /// game tells before a battle decided at its start names it (GAM-BAT-018).
+    // rule: ADV-FOG-004
+    pub fn tell_seen<S: Sink>(
+        &self,
+        heroes: &[alloc::sync::Arc<HeroDetails>],
+        hero: HeroId,
+        newly: Viewers,
+        sink: &mut S,
+    ) {
+        let index = self.heroes().partition_point(|h| h.id < hero);
+        if let Some(seen) = self.heroes().get(index).filter(|_| !newly.is_empty()) {
+            let hero_type = details_of(heroes, hero).map(|details| details.hero_type);
+            self.tell_sighted((index, hero_type), (seen.pos, true), newly, sink);
+        }
     }
 
     /// Its owner's view of `hero` beyond what every viewer sees (ADV-FOG-006): its army, points,
@@ -897,6 +923,8 @@ impl AdventureEvent {
                 | AdventureEventKind::HeroRemoved { .. }
                 // E24 M5 T11b: told to the viewers that newly see the hero, what each sees.
                 | AdventureEventKind::HeroSighted { .. }
+                // E24 M8 T10: told to the viewers that see the hero, whose picture shows it.
+                | AdventureEventKind::HeroTurned { .. }
                 | AdventureEventKind::CreaturesJoined { .. }
                 | AdventureEventKind::EventFired { .. }
                 | AdventureEventKind::MonsterChanged { .. }

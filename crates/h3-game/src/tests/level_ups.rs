@@ -188,7 +188,9 @@ fn a_won_battle_opens_the_winners_level_up_which_its_answer_gives() {
     assert_eq!(legal_commands(&ended, &rules, red), [FIRST, SECOND]);
     assert_eq!(legal_moves(&ended, &rules, red, RED_HERO), None);
     assert_eq!(legal_commands(&ended, &rules, blue), []);
-    // The system actor's default: the original's choice with the setup's inputs (ADV-STUB-8).
+    // The system actor's default: the original's choice, here the setup's (the pack's four skills
+    // read no value of the computer's, its creatures are worth none; where the two differ:
+    // `computer/spells/tests.rs`).
     let shares = ended.adventure().map().terrain_shares();
     let choice = original_choice(&details, rules.core(), &drawn, ArmyWorth::SETUP, shares);
     assert_eq!(

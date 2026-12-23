@@ -46,6 +46,7 @@ use h3_ui::text::{Args, Catalogue};
 use h3_ui::ui::{Dialog, Shown, State};
 use serde::Deserialize;
 
+use crate::hover::size_word;
 use crate::layout::AdventureLayout;
 use crate::lists::ListArt;
 use crate::live::{
@@ -417,14 +418,18 @@ pub fn window<'l>(
             }
             None => None,
         },
-        (Some(Status::Town(status)), Selected::Town(at)) => match kingdom.towns.get(at) {
-            Some(&town) => {
+        (Some(Status::Town(status)), selected) => {
+            let town = match selected {
+                Selected::Town(at) => kingdom.towns.get(at).copied(),
+                Selected::Ally(town, _) => Some(town),
+                Selected::None | Selected::Hero(_) => None,
+            };
+            town.map(|town| {
                 let picture = lists.towns.frame(town).saturating_sub(art.town_list);
                 let shown = town_window(art, status, picture, texts);
-                Some((&layout.status_town, shown))
-            }
-            None => None,
-        },
+                (&layout.status_town, shown)
+            })
+        }
         _ => None,
     })
 }
@@ -579,19 +584,41 @@ fn hero_window(
 /// portrait, the name, the skills, the spell points `mana`, morale and luck) with its army packed
 /// from the first place (0x52F328 steps the places with a filled slot only), on its background in
 /// the colours of `owner` (the hero's owner's, `dialog_picture_player_colours` 0x450520 at
-/// 0x52EBFF), as the layout's `hero_quick_view` places them.
+/// 0x52EBFF), as the layout's `hero_quick_view` places them. Since E24 M6 T9 (design-m6 §6.58) at
+/// `level` 1 too, another player's hero's out of the reach of an own hero's Advanced Visions: no
+/// skills, spell points, morale and luck (0x52ECD0), each stack's count its size word (0x52F284).
 #[must_use]
 pub fn hero_quick_view(
     art: &StatusArt,
     status: &HeroStatus,
     (portrait, mana, name): (&str, i32, String),
-    owner: u8,
+    (owner, level): (u8, u8),
     texts: &Catalogue,
 ) -> Shown {
     let mut shown = hero_window(art, status, (portrait, mana, name), Places::Packed, texts);
     shown.players.insert(id::PICTURE, owner);
+    if level < QUICK_WHOLE {
+        for id in [id::MANA, id::MORALE, id::LUCK]
+            .into_iter()
+            .chain((id::SKILLS..).take(status.skills.len()))
+        {
+            shown.texts.remove(&id);
+            shown.frames.remove(&id);
+            shown.states.entry(id).or_default().hidden = true;
+        }
+        for (id, stack) in (id::COUNTS..).zip(status.army.iter().flatten()) {
+            let count = u32::try_from(stack.count).unwrap_or_default();
+            shown
+                .texts
+                .insert(id, size_word(texts, "map.popup.word", count));
+        }
+    }
     shown
 }
+
+/// The level from which a hero's quick view shows its facts and its army's numbers (0x52ECD0,
+/// 0x52F1C3).
+pub const QUICK_WHOLE: u8 = 2;
 
 /// A town's window (0x4521F0).
 pub(crate) fn town_window(

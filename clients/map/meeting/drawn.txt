@@ -3,6 +3,7 @@
 # since T4b2b once closed of its after lines (`left ...`, `right ...`), and the
 # modal creature dialog's picture's group and frame at the capture after it where
 # one shows.
+ab 6a474c183c8a7a44
 alliance-yes 32e9f0c0a638caed
 ally efdb5280b186c7d6
 ally-close-held 87967ccc3624d2d2
@@ -95,6 +96,10 @@ hover-worn-empty 53a7f48bf6eafeb9
 last-alone fab652773266110e
 last-merge 1527946685c242a3
 last-swap 757e536d51ee784d
+lifted-bag ce45b35fea63c16b
+lifted-closed aac289776379ea0e
+lifted-lit 62718357778e2734
+lifted-swap e2045b5e39f14cdc
 locks fab652773266110e
 merge-across 8fa03747d90e19d0
 merge-into-last 1dfb0af4703515fd
@@ -107,8 +112,12 @@ pick-worn e9b7eaded6fdc737
 portrait-exit 9475d3ea6789de29
 portrait-stale 4fd4bfda7b925722
 portrait-stale-right 8411cc088ac691bd
+press-ok-elsewhere 8411cc088ac691bd
+press-over-another a1463cbd8953aa33
 rclick-alliance ec2617f3736897c5
 rclick-portrait b60b2ef2fd3c3531
+roe 6a474c183c8a7a44
+roe-part 5f581d13497d946f
 rpress-army ce90faff6af725ce
 rpress-backpack 73b026b56e83aa47
 rpress-book 602b417932c5ee45

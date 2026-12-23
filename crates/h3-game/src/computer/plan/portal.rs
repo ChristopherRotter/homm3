@@ -32,12 +32,14 @@ pub(in crate::computer) mod tests;
 /// computer's form ([`town::travel::computer_portal`], TWN-TPT-004) always, the engine's jump
 /// testing no points and no ground and going to the search's town; in the human's (the fixed
 /// side), none where that cast refuses the jump whatever the hero's points ([`refused`]), and a
-/// walk short of them waits a day (CPU-WLK-014).
+/// walk short of them waits a day (CPU-WLK-014). The fair variant's (`fair`) is the fixed side's on
+/// every seat (AI-Q101): it jumps only where a human's cast would be taken and lead to the same
+/// town, though on a computer's seat the engine makes the jump in the computer's form.
 // rule: CPU-PLN-011
-pub(super) fn answer(
+pub(in crate::computer) fn answer(
     state: &GameState,
     rules: &GameRuleset,
-    hero: &HeroOnMap,
+    (hero, fair): (&HeroOnMap, bool),
     (spell, mastery): (SpellId, u8),
 ) -> Option<SearchPortal> {
     // A part that binds Town Portal has its parameters (ADV-SPL-001).
@@ -45,7 +47,7 @@ pub(super) fn answer(
     let price = points.map_or(0, |params| {
         params.portal_points[usize::from(mastery.min(3))]
     });
-    let jumps = town::travel::computer_portal(state, rules, hero.owner);
+    let jumps = !fair && town::travel::computer_portal(state, rules, hero.owner);
     (jumps || !refused(state, rules, hero, (spell, mastery)))
         .then_some(SearchPortal { mastery, price })
 }

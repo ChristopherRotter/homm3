@@ -7,8 +7,9 @@
 //!
 //! - a dwelling and a Refugee Camp (`ai_dwelling_visit` 0x527B00, `ai_refugee_camp_hire` 0x527E10;
 //!   CPU-ANS-006): the army plan's run on the hero's army with no spare, bought through the hire
-//!   dialog (`AI-STUB-38`: without the trades, the merges and a stack replaced, which the engine
-//!   takes from no command while the question or the dialog is open);
+//!   dialog, its merges, trades and displaced stacks before the step that visits ([`ahead`],
+//!   CPU-ARM-010: the engine takes none of them while the question or the dialog is open;
+//!   `AI-STUB-38`: what that order leaves);
 //! - a War Machine Factory (`ai_war_machine_factory_visit` 0x524FC0; CPU-ANS-007): the Ballista,
 //!   the First Aid Tent and the Ammo Cart in that order, each when its value is above 0;
 //! - a Hill Fort (`ai_hill_fort_visit` 0x527BB0; CPU-ANS-008): each stack with an upgrade whose
@@ -25,6 +26,7 @@
 //! upgrade left; the plan's next step is its best on the army and treasury its last purchase
 //! left), so the routine's next purchase computed anew is the original's.
 
+pub(super) mod ahead;
 #[cfg(test)]
 mod tests;
 
@@ -32,7 +34,7 @@ use alloc::vec::Vec;
 
 use h3_adventure::{
     HillFortVisit, HireDialog, HireSource, HireTarget, MarketPlace, MarketVisit, ObjectKind,
-    ObjectTypeId, Offer, Trader, UniversityVisit,
+    ObjectTypeId, Offer, Pos, Trader, UniversityVisit,
 };
 use h3_content::{ArtifactTypeId, CreatureTypeId, ResourceId};
 use h3_contracts::{HeroId, PlayerId};
@@ -163,11 +165,28 @@ fn object_hire(dialog: &HireDialog) -> Option<(HeroId, ObjectTypeId)> {
     }
 }
 
+/// What the open hire `dialog` of a dwelling shows left in it, by the entrance its hero stands on
+/// (CPU-TRN-007, `super::left`): its creatures' counts in the dwelling's order, a free one's
+/// ([`free`]: those that joined at the question) 0; none for a camp, a factory or a town.
+pub(super) fn left(
+    state: &GameState,
+    rules: &GameRuleset,
+    dialog: &HireDialog,
+) -> Option<(Pos, Vec<u32>)> {
+    let hero = object_hire(dialog)
+        .filter(|&(_, ty)| shop(rules, ty) == Some(Shop::Dwelling))
+        .and_then(|(hero, _)| state.adventure().hero(hero));
+    let left = |(creature, count)| if free(rules, creature) { 0 } else { count };
+    hero.zip(state.hire_stock(rules, dialog))
+        .map(|(hero, stock)| (hero.pos, stock.into_iter().map(left).collect()))
+}
+
 /// The next purchase in a map object's hire `dialog` (CPU-ANS-006, -007): a dwelling's or a
 /// camp's plan's ([`purchase`]; a dwelling's free creatures not sold: those its question gave
 /// joined, the rest found no room), where the engine sells it (`crate::hire_range`: the plan's
-/// copy merged the hero's stacks of one creature, the game's army may have no room,
-/// `AI-STUB-38`), a factory's machine ([`machine`]); none: the dialog closed.
+/// copy merged the hero's stacks of one creature, the game's army may have no room where the
+/// preparation left it unmerged, `AI-STUB-38`), a factory's machine ([`machine`]); none: the
+/// dialog closed.
 fn hire(
     state: &GameState,
     rules: &GameRuleset,
@@ -229,7 +248,7 @@ fn offers(
 /// The hero's next purchase of `offers` (CPU-ANS-006): the plan's run on its army with no spare,
 /// the player's resources, the Alliance's flag and its own morale (`Plan::next_purchase`): the
 /// creature and the count, none without a gain or when it would replace another creature's stack
-/// (`AI-STUB-38`).
+/// (the preparation dismissed it, CPU-ARM-010, but where `AI-STUB-38` says).
 // rule: CPU-ANS-006
 fn purchase(asked: Asked<'_, '_>, offers: &[armies::Offer]) -> Option<(CreatureTypeId, u32)> {
     let rules = asked.hero.rules;
@@ -315,8 +334,9 @@ fn market(buyer: Buyer<'_>, visit: &MarketVisit) -> MarketAnswer {
 /// original's 5), the best net above 0 whose price the treasury covers, the first on ties
 /// (`super::visit::chosen`: the window's trader's prices, since E12 T41 the original computer's
 /// own for a computer's seat, ADV-MKT-007, `ADV-QUIRK-92`; the original's choice of resource), and
-/// the
-/// resource it pays in. A part that completes a combination is not assembled (`AI-STUB-37`).
+/// the resource it pays in. The combinations the parts complete are built once the window is left
+/// (the engine takes no assembly while it is open: `AI-STUB-37`), so a later purchase is valued
+/// with the parts still worn.
 fn black_market(buyer: Buyer<'_>, visit: &MarketVisit) -> Option<(u8, ResourceId)> {
     let Buyer {
         state,
@@ -324,28 +344,35 @@ fn black_market(buyer: Buyer<'_>, visit: &MarketVisit) -> Option<(u8, ResourceId
         player,
         ..
     } = buyer;
-    let adventure = state.adventure();
     let (count, trader) = state
         .market_window(rules, player, visit)
         .map_or((0, Trader::Human), |window| (window.count, window.trader));
-    black_index(rules, visit)
+    black_market_entries(state, rules, visit)
         .filter(|_| room(state, rules, visit))
-        .and_then(|index| {
-            let stock = adventure
-                .object(index)
-                .map_or(&[][..], |object| object.resolved.stock());
-            let entries: Vec<(u8, Option<ArtifactTypeId>)> = (0..=u8::MAX)
-                .zip(stock)
-                .map(|(entry, &artifact)| {
-                    (
-                        entry,
-                        (!adventure.is_sold(index, entry)).then_some(artifact),
-                    )
-                })
-                .collect();
+        .and_then(|entries| {
             // stub: AI-STUB-37
             visit::chosen(buyer, (&entries, count, trader))
         })
+}
+
+/// The entries of the stock of the Black Market `visit` opened, each its place and its artifact,
+/// none for a sold one; none for another market.
+pub(super) fn black_market_entries(
+    state: &GameState,
+    rules: &GameRuleset,
+    visit: &MarketVisit,
+) -> Option<Vec<(u8, Option<ArtifactTypeId>)>> {
+    let adventure = state.adventure();
+    black_index(rules, visit).map(|index| {
+        let stock = adventure
+            .object(index)
+            .map_or(&[][..], |object| object.resolved.stock());
+        let entries = (0..=u8::MAX).zip(stock).map(|(entry, &artifact)| {
+            let left = !adventure.is_sold(index, entry);
+            (entry, left.then_some(artifact))
+        });
+        entries.collect()
+    })
 }
 
 /// The object index of the Black Market `visit` opened, none for another market.
@@ -371,17 +398,17 @@ fn room(state: &GameState, rules: &GameRuleset, visit: &MarketVisit) -> bool {
         .is_some_and(|details| details.backpack.len() < most)
 }
 
-/// Whether leaving the market `visit` ends a Black Market's purchases whose hero's artifacts
-/// the computer arranges next (`ai_buy_stock_artifacts` 0x524400: `ai_artifact_received`
-/// 0x433B40 once none is left, not with the backpack full): its hero.
-pub(super) fn arranged_after(
+/// The end of the purchases at a Black Market, the market `visit` left: its hero, and whether the
+/// computer arranges its artifacts next (`ai_buy_stock_artifacts` 0x524400: `ai_artifact_received`
+/// 0x433B40 once none is left, not with the backpack full); none at another market.
+pub(super) fn ended(
     state: &GameState,
     rules: &GameRuleset,
     visit: &MarketVisit,
-) -> Option<HeroId> {
+) -> Option<(HeroId, bool)> {
     black_index(rules, visit)
         .and(visit.hero)
-        .filter(|_| room(state, rules, visit))
+        .map(|hero| (hero, room(state, rules, visit)))
 }
 
 /// The University's next skill on the map (`ai_university` 0x524ED0 with its four skills;
@@ -399,9 +426,10 @@ fn skill(asked: Asked<'_, '_>, visit: &UniversityVisit) -> UniversityAnswer {
     slot.map_or(UniversityAnswer::Leave, UniversityAnswer::Buy)
 }
 
-/// The arrangement of a hero's artifacts after it left a Black Market (`ai_artifact_received`
-/// 0x433B40 at `ai_buy_stock_artifacts` 0x524400's end; CPU-ANS-009, CPU-ART-013): an errand of
-/// the frame (`super::errand`) whose batch starts with the window's leaving.
+/// The arrangement of a hero's artifacts after a gain (`ai_artifact_received` 0x433B40; a Black
+/// Market's at `ai_buy_stock_artifacts` 0x524400's end, CPU-ANS-009; CPU-ART-013, CPU-ART-015): an
+/// errand of the frame (`super::errand`), its queue the builds that come first
+/// (`super::equip::follow`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct Arrange {
     hero: HeroId,
@@ -409,9 +437,12 @@ pub(super) struct Arrange {
 }
 
 impl Arrange {
-    /// The arrangement of `hero`'s artifacts.
-    pub(super) const fn new(hero: HeroId) -> Self {
-        Self { hero, done: false }
+    /// The arrangement of `hero`'s artifacts, when `arranges`; else nothing after the queue.
+    pub(super) const fn new(hero: HeroId, arranges: bool) -> Self {
+        Self {
+            hero,
+            done: !arranges,
+        }
     }
 
     /// Its batch (`super::equip::received`'s moves), false once given.

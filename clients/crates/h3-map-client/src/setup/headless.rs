@@ -26,7 +26,7 @@ use h3_view::shell::scenario::Entry;
 
 use super::{
     Event, Link, Refusal, Request, SLOTS, SetupBonus, SetupCause, SetupChoice, SetupRecord,
-    SetupView, Stage, heroes, summary,
+    SetupSlot, SetupView, Stage, heroes, summary,
 };
 use crate::host::TURN_MINUTES;
 use crate::remote::{Remote, Sent, turns};
@@ -546,6 +546,10 @@ impl Entrant<'_> {
             colours[usize::from(view.you)] = Some(wanted);
             return self.link.give_colours(colours);
         }
+        let human = |c: usize| map.entry.seats.get(c).is_some_and(|s| s.human);
+        if let Some(colours) = coloured(&view, human) {
+            return self.link.give_colours(colours);
+        }
         let coloured = view.slots.iter().flatten().filter(|s| s.colour.is_some());
         let settled = self.came.elapsed() >= SETTLED;
         if coloured.count() >= hosting.begin_when && settled {
@@ -553,6 +557,23 @@ impl Entrant<'_> {
             self.link.begin(map.file.clone());
         }
     }
+}
+
+/// The colours of `view`'s slots, the first held without one given the first a `human` may play
+/// that no slot holds (E24 M8 T10): the host's colours given as a guest came, whom its view did
+/// not show yet, took the guest's away, and nobody else gives it one. None where none is to give.
+pub(super) fn coloured(
+    view: &SetupView,
+    human: impl Fn(usize) -> bool,
+) -> Option<[Option<u8>; SLOTS]> {
+    let mut colours = view.slots.each_ref().map(|slot| slot.as_ref()?.colour);
+    let bare = |slot: &Option<SetupSlot>| slot.as_ref().is_some_and(|s| s.colour.is_none());
+    let at = view.slots.iter().position(bare)?;
+    let free = (0_u8..)
+        .take(SLOTS)
+        .find(|&c| human(usize::from(c)) && !colours.contains(&Some(c)))?;
+    colours[at] = Some(free);
+    Some(colours)
 }
 
 /// A record as the report names it.

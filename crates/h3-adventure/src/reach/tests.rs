@@ -643,8 +643,14 @@ proptest! {
                 prop_assert!(!path.iter().any(refuge), "{:?}", path);
                 let mut moved = state.clone();
                 let mut events = walk_of(&mut moved, &rules, &store, 1, path.clone()).unwrap();
-                // E24 M5 T11b: a sighting comes with a step, before it.
-                events.retain(|e| !matches!(e.kind, AdventureEventKind::HeroSighted { .. }));
+                // E24 M5 T11b: a sighting comes with a step, before it; E24 M8 T10: a turn before a
+                // visit from beside.
+                events.retain(|e| {
+                    !matches!(
+                        e.kind,
+                        AdventureEventKind::HeroSighted { .. } | AdventureEventKind::HeroTurned { .. }
+                    )
+                });
                 let steps = events
                     .iter()
                     .filter(|e| matches!(e.kind, AdventureEventKind::HeroStepped { .. }))

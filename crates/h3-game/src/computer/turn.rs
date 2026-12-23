@@ -19,7 +19,9 @@
 //! the hire ([`Pass::Hire`], `super::hire`, CPU-TWN-012 to -014), then the weights and the gifts to
 //! the allies ([`Pass::Shares`], `super::shares`, CPU-TWN-015), each an errand. Since T3e a hero's
 //! turn on its own town's entrance and a walk's move into its own town visit the town first
-//! (`super::visit`, CPU-TWN-016, an errand; [`visit`]), the hero's turn going on after it.
+//! (`super::visit`, CPU-TWN-016, an errand; [`visit`]), the hero's turn going on after it. Since
+//! `AI-STUB-37` was narrowed the turn's first step builds the combinations the battles of the other
+//! players' turns completed ([`captured`], CPU-ART-015).
 //!
 //! Since E12 T40 a hero with a patrol from the map (GAM-HER-007,
 //! `h3_adventure::AdventureState::patrol`) plays after the free ones and, at radius 0, never moves;
@@ -39,21 +41,23 @@ use super::armies::join::Join;
 use super::artifacts::Valued;
 use super::build::{self, Builds};
 use super::defence::Fold;
+use super::equip::{self, Held};
 use super::errand::{self, Errand, Routine};
-use super::fight::Fighter;
+use super::fight::{Factors, Fighter};
 use super::hire::{self, Hiring};
+use super::left::Left;
 use super::meeting::{Meeting, Met};
-use super::memory::{Marks, Memory, Pass, Plans, Turn, ZEROED};
+use super::memory::{Marks, Memory, Pass, Plans, Selection, Turn, ZEROED};
 use super::plan::{self, Danger, Outcome, Planner};
 use super::shares::Shares;
-use super::shop::{self, Arrange};
+use super::shop;
 use super::spells;
 use super::start::{self, Record};
 use super::trace::{self, TraceEvent};
 use super::trades;
 use super::visit::{Visit, holds};
 use super::walk::{self, Ctx, Resumed, Walk};
-use crate::{Answer, GameCommand, GameRuleset, GameState, MarketAnswer};
+use crate::{Answer, GameCommand, GameRuleset, GameState, HireAnswer, MarketAnswer};
 
 /// The player's heroes on the map from which `ai_next_hero` 0x526A90 sends no garrison hero out
 /// (its test of the player record's count +0x1 against 8, as read; the engine's own bound, the
@@ -65,8 +69,8 @@ const HEROES_SENT_OUT_BELOW: usize = 8;
 /// garrison step or a garrison hero sent out, else, once both passes find no hero, `EndTurn`
 /// (CPU-TRN-002; survey §1.1). A turn of another day than the memory's starts anew ([`start`]),
 /// the kept plans of the heroes `player` no longer owns (on the map or in a town's garrison)
-/// dropped. The frame draws nothing (survey §1.1); the planning and the walk's replans draw from
-/// `rng` (T2i) and search with the variant's fog `fog` (the planner's, [`Planner::fog`]).
+/// dropped. The frame draws nothing (survey §1.1) but the first turn's start the heroes' fight
+/// factors ([`start`], CPU-SIM-014); the planning and the walk's replans draw from `rng` (T2i) and search with the variant's fog `fog` (the planner's, [`Planner::fog`]).
 // rule: CPU-TRN-002
 pub(super) fn step(
     state: &GameState,
@@ -74,6 +78,7 @@ pub(super) fn step(
     player: PlayerId,
     memory: &mut Memory,
     (rng, fog): (&mut Rng, SearchFog),
+    digs: &dyn Fn(HeroId) -> bool,
 ) -> GameCommand {
     let adventure = state.adventure();
     let owns = |hero| {
@@ -81,10 +86,17 @@ pub(super) fn step(
         let held = towns_of(state, player).filter_map(|town| adventure.town_hero(town));
         on_map.chain(held).any(|h| h.id == hero)
     };
-    let (turn, plans) = memory.turn_of(state.day(), |last| start(state, rules, player, last), owns);
+    let (turn, plans) = memory.turn_of(
+        state.day(),
+        |last| start(state, rules, player, last, rng),
+        owns,
+    );
+    if let Some(command) = captured(state, rules, player, turn, fog) {
+        return command;
+    }
     loop {
         if matches!(turn.pass, Pass::Start | Pass::Middle) {
-            if let Some(command) = fold(state, rules, player, turn) {
+            if let Some(command) = fold(state, rules, player, turn, fog) {
                 return command;
             }
             if turn.pass == Pass::First {
@@ -94,7 +106,7 @@ pub(super) fn step(
         }
         let rest = match turn.pass {
             Pass::Hire => hire(state, rules, player, (&mut *turn, &*plans), fog),
-            Pass::Shares => gifts(state, rules, player, turn),
+            Pass::Shares => gifts(state, rules, player, turn, fog),
             _ => None,
         };
         if let Some(command) = rest {
@@ -112,17 +124,22 @@ pub(super) fn step(
                 plans: &mut *plans,
                 rng: &mut *rng,
                 fog,
+                digs,
             };
             let after = match walk.resume(&mut ctx) {
                 Resumed::Command(command) => Some(command),
-                Resumed::Visit(hero, town) => visit(state, rules, player, turn, (hero, town)),
-                // An errand that gives nothing (the attacker's split with nothing to change):
-                // the walk goes on at once.
-                Resumed::Errand(errand) => match resumed(state, rules, player, turn, *errand) {
-                    None => continue,
-                    command => command,
-                },
+                Resumed::Visit(hero, town) => visit(state, rules, player, turn, (hero, town), fog),
+                // An errand that gives nothing (the attacker's split with nothing to change, a
+                // gain with nothing to arrange): the walk goes on at once.
+                Resumed::Errand(errand) => {
+                    match resumed(state, rules, player, turn, *errand, fog) {
+                        None => continue,
+                        command => command,
+                    }
+                }
                 Resumed::Over(hero) => {
+                    // A hero lost in its own attack: the next one is selected anew.
+                    // stub: AI-STUB-42
                     let on_map = state.adventure().hero(hero);
                     on_map.into_iter().for_each(|hero| {
                         plans.trace(|plans| TraceEvent::WalkEnd(trace::hero(turn, plans, hero)));
@@ -142,6 +159,7 @@ pub(super) fn step(
                 TraceEvent::TurnEnd(mine.map(|hero| trace::hero(turn, plans, hero)).collect())
             });
             turn.marks.next = build::marks(state, player);
+            turn.held = held(state, player);
             return GameCommand::EndTurn;
         }
         let visited = turn.visit.take().and_then(|(hero, alone)| {
@@ -177,6 +195,59 @@ pub(super) fn step(
     }
 }
 
+/// The experience and the artifacts of `player`'s heroes, on the map or in a town's garrison, by
+/// hero in ascending order (CPU-ART-015): what a battle of another player's turn gives them is
+/// found by comparison.
+fn held(state: &GameState, player: PlayerId) -> Vec<(HeroId, (u32, Held))> {
+    let adventure = state.adventure();
+    let on_map = adventure.heroes().iter().filter(|h| h.owner == player);
+    let garrisoned = towns_of(state, player).filter_map(|town| adventure.town_hero(town));
+    let mut held: Vec<(HeroId, (u32, Held))> = on_map
+        .chain(garrisoned)
+        .filter_map(|hero| {
+            let details = state.hero(hero.id);
+            details.map(|details| (hero.id, (details.experience, Held::of(details, false))))
+        })
+        .collect();
+    // A hero is on the map or in one garrison: each once.
+    let _ = h3_kernel::order::sort_by_unique_key(&mut held, |&(hero, _)| hero);
+    held
+}
+
+/// The combinations that `player`'s heroes completed since its last turn's end ([`Turn::held`]),
+/// as the turn's first errand (CPU-ART-015): its first command, the errand kept; none for none.
+/// A battle gives a hero artifacts outside its player's turn: the loser's
+/// (`battle_capture_artifacts` 0x46A070, each through `hero_give_artifact` 0x4E3070), built in
+/// the original at once, in the battle's end, and arranged by nothing. Since E12 T41 so does an
+/// ally's computer that meets it (`ADV-QUIRK-90`), which builds nothing (`hero_equip_artifact`
+/// 0x4E2A00): in a team a hero's new artifacts are a battle's when it gained experience since, as
+/// the winner that captures does (GAM-BAT-002, GAM-BAT-004).
+// rule: CPU-ART-015
+fn captured(
+    state: &GameState,
+    rules: &GameRuleset,
+    player: PlayerId,
+    turn: &mut Turn,
+    fog: SearchFog,
+) -> Option<GameCommand> {
+    let adventure = state.adventure();
+    let mut others = (0..adventure.players()).map(PlayerId::new);
+    let team = others.any(|other| other != player && adventure.allied(other, player));
+    let mut last = None;
+    let mut builds = Vec::new();
+    for (hero, (experience, held)) in core::mem::take(&mut turn.held) {
+        let details = state.own_details(player, hero);
+        if let Ok(details) = details
+            && (!team || details.experience != experience)
+        {
+            builds.extend(held.builds(rules.core(), (hero, details)));
+            last = Some(hero);
+        }
+    }
+    let errand = last.and_then(|hero| equip::follow(builds, (hero, false)))?;
+    resumed(state, rules, player, turn, errand, fog)
+}
+
 /// The errand in progress of `player`'s turn now (CPU-TRN-006; `super::errand`): its next command,
 /// the errand kept, or none when the memory holds no turn of the day or no errand or the errand
 /// ends (dropped). [`super::choose`] asks it first, before an open decision's answer and the
@@ -187,6 +258,7 @@ pub(super) fn errand(
     rules: &GameRuleset,
     player: PlayerId,
     memory: &mut Memory,
+    fog: SearchFog,
 ) -> Option<GameCommand> {
     let turn = memory.today(state.day())?;
     let mut errand = turn.errand.take()?;
@@ -196,6 +268,7 @@ pub(super) fn errand(
         player,
         record: &mut turn.record,
         kept: &turn.marks.kept,
+        fog,
     };
     let command = errand.resume(&mut ctx);
     if command.is_some() {
@@ -213,18 +286,37 @@ pub(super) fn errand(
 /// demand of its last computation; a memory with no last turn holds the original's zeros, with
 /// the rate's first row); no hero selected (the last pass ended with none), no points overlaid,
 /// no walk; the towns the last turn built in kept marked when it was the day before's
-/// (CPU-TWN-011: the mark's second day of a computer-only team below Hard, `super::build::marks`).
+/// (CPU-TWN-011: the mark's second day of a computer-only team below Hard, `super::build::marks`);
+/// the last turn's end's artifacts, for [`captured`]. A record without the heroes' fight factors
+/// (the memory's first turn; the original draws them at the new game) draws them from `rng`
+/// ([`Factors::draw`], CPU-SIM-014).
+// rule: CPU-SIM-014
 pub(super) fn start(
     state: &GameState,
     rules: &GameRuleset,
     player: PlayerId,
     last: Option<Turn>,
+    rng: &mut Rng,
 ) -> Turn {
     let day = state.day();
+    // The first day of this week: a turn before it leaves nothing of what its visits left.
+    let since = day.saturating_sub(u32::from(state.weekday(rules).get()).saturating_sub(1));
     let kept = last
         .as_ref()
         .filter(|last| last.day.wrapping_add(1) == day)
         .map_or(Vec::new(), |last| last.marks.next.clone());
+    let first = Record {
+        markets: 1,
+        ..Record::default()
+    };
+    let before = last.as_ref().is_some_and(|last| last.day < since);
+    let (mut record, held) = last.map_or((first, Vec::new()), |last| (last.record, last.held));
+    if before {
+        record.left = Left::default();
+    }
+    if record.factors == Factors::default() {
+        record.factors = Factors::draw(rules, rng);
+    }
     Turn {
         day,
         pass: Pass::Start,
@@ -232,13 +324,7 @@ pub(super) fn start(
         next: None,
         visit: None,
         asleep: Vec::new(),
-        record: last.map_or(
-            Record {
-                markets: 1,
-                ..Record::default()
-            },
-            |last| last.record,
-        ),
+        record,
         selected: None,
         spent: Vec::new(),
         walk: None,
@@ -249,6 +335,8 @@ pub(super) fn start(
             next: Vec::new(),
         },
         gated: Vec::new(),
+        crossed: Vec::new(),
+        held,
     }
 }
 
@@ -265,6 +353,7 @@ fn fold(
     rules: &GameRuleset,
     player: PlayerId,
     turn: &mut Turn,
+    fog: SearchFog,
 ) -> Option<GameCommand> {
     let mut fold = turn.fold.take().unwrap_or_default();
     let mut ctx = errand::Ctx {
@@ -273,6 +362,7 @@ fn fold(
         player,
         record: &mut turn.record,
         kept: &turn.marks.kept,
+        fog,
     };
     if let Some((errand, command)) = fold.defend(&mut ctx) {
         turn.fold = Some(fold);
@@ -280,10 +370,21 @@ fn fold(
         return Some(command);
     }
     if turn.pass == Pass::Start {
-        // The census of the errands dropped so far goes on with the new record (E31 T5e1).
-        let dropped = turn.record.dropped;
-        turn.record = start::recorded(state, rules, player, &fold.reaches, turn.flag);
-        turn.record.dropped = dropped;
+        // The census of the errands dropped so far goes on with the new record (E31 T5e1), as do
+        // the heroes' fight factors (CPU-SIM-014), what the player saw in the markets (CPU-OBJ-017)
+        // and what the week's visits left (CPU-TRN-007).
+        let factors = core::mem::take(&mut turn.record.factors);
+        let seen = core::mem::take(&mut turn.record.seen);
+        let left = core::mem::take(&mut turn.record.left);
+        let read = (&fold.reaches[..], &left);
+        let recorded = start::recorded(state, rules, player, read, turn.flag);
+        turn.record = Record {
+            factors,
+            seen,
+            left,
+            dropped: turn.record.dropped,
+            ..recorded
+        };
         turn.pass = Pass::First;
         return None;
     }
@@ -310,6 +411,7 @@ fn visit(
     player: PlayerId,
     turn: &mut Turn,
     (hero, town): (HeroId, TownId),
+    fog: SearchFog,
 ) -> Option<GameCommand> {
     let held = holds(state, rules, (player, &turn.record), (hero, town));
     if held {
@@ -320,7 +422,7 @@ fn visit(
         .hero(hero)
         .is_some_and(|on_map| turn.points(on_map) > 0);
     let routine = Routine::Visit(Visit::new(hero, town, (moves, held)));
-    begin(state, rules, player, turn, routine)
+    begin(state, rules, player, turn, routine, fog)
 }
 
 /// The middle's hire (`ai_turn_middle` 0x428DD0 at 0x428EA4, after its builds; CPU-TWN-012):
@@ -344,7 +446,7 @@ fn hire(
         fog,
     };
     let chosen = hire::choice(&hiring);
-    chosen.and_then(|hire| begin(state, rules, player, turn, Routine::Hire(hire)))
+    chosen.and_then(|hire| begin(state, rules, player, turn, Routine::Hire(hire), fog))
 }
 
 /// The middle's end (`ai_turn_middle` 0x428DD0 at 0x428EA9 to 0x429002; CPU-TWN-015): the
@@ -360,6 +462,7 @@ fn gifts(
     rules: &GameRuleset,
     player: PlayerId,
     turn: &mut Turn,
+    fog: SearchFog,
 ) -> Option<GameCommand> {
     start::reweigh(&mut turn.record, state, rules, player);
     turn.flag = turn_flag(state, player);
@@ -370,9 +473,10 @@ fn gifts(
         player,
         record: &mut turn.record,
         kept: &turn.marks.kept,
+        fog,
     };
     let shares = Shares::of(&ctx);
-    shares.and_then(|shares| begin(state, rules, player, turn, Routine::Shares(shares)))
+    shares.and_then(|shares| begin(state, rules, player, turn, Routine::Shares(shares), fog))
 }
 
 /// The errand of `routine` started in `turn` (CPU-TRN-006): its first command, the errand kept;
@@ -383,8 +487,9 @@ fn begin(
     player: PlayerId,
     turn: &mut Turn,
     routine: Routine,
+    fog: SearchFog,
 ) -> Option<GameCommand> {
-    resumed(state, rules, player, turn, Errand::of(routine))
+    resumed(state, rules, player, turn, Errand::of(routine), fog)
 }
 
 /// The errand `errand`, its batch perhaps given already, started in `turn` (CPU-TRN-006): its
@@ -395,6 +500,7 @@ fn resumed(
     player: PlayerId,
     turn: &mut Turn,
     mut errand: Errand,
+    fog: SearchFog,
 ) -> Option<GameCommand> {
     let mut ctx = errand::Ctx {
         state,
@@ -402,6 +508,7 @@ fn resumed(
         player,
         record: &mut turn.record,
         kept: &turn.marks.kept,
+        fog,
     };
     let command = errand.resume(&mut ctx);
     turn.errand = command.is_some().then_some(errand);
@@ -432,6 +539,7 @@ pub(super) fn join(
     rules: &GameRuleset,
     player: PlayerId,
     memory: &mut Memory,
+    fog: SearchFog,
 ) -> Option<GameCommand> {
     let open = state
         .army_dialog(player)
@@ -443,6 +551,7 @@ pub(super) fn join(
         player,
         turn,
         Routine::Join(Join::new(hero, group)),
+        fog,
     )
 }
 
@@ -464,7 +573,9 @@ pub(super) fn leave_guards(state: &GameState, player: PlayerId) -> Option<GameCo
 /// outside its turn (the default then closes it). An ally's hero as an own one where the engine
 /// takes it (GAM-TEM-003, `GameState::takes_from_allies`: a seat that is no human's), else left at
 /// once; always left by the fair variant, which `fog` tells, as it plays by a human's rules (E12
-/// T41, ADR-0030 points 11 and 14).
+/// T41, ADR-0030 points 11 and 14). A meeting with a hero, an own or an ally's, exchanged or left,
+/// shows the visitor on its tile again (`visit_hero` 0x4A2800 at 0x4A280C, before its test of the
+/// team, no lift after `ai_meeting`; CPU-WLK-015).
 pub(super) fn meet(
     state: &GameState,
     rules: &GameRuleset,
@@ -491,30 +602,49 @@ pub(super) fn meet(
                 .map(|exchange| Meeting::new(exchange.hero, Met::Garrison))
         });
     let (meeting, turn) = met.zip(memory.today(state.day()))?;
-    begin(state, rules, player, turn, Routine::Meeting(meeting))
+    if state.meeting(player).is_some() {
+        turn.show(true);
+        // What the exchange puts on completes nothing and is arranged by itself (CPU-ART-015):
+        // the walk that met it at a gate's other end kept the artifacts before its jump.
+        turn.walk.iter_mut().for_each(|walk| walk.held = None);
+    }
+    begin(state, rules, player, turn, Routine::Meeting(meeting), fog)
 }
 
 /// The answer in an open purchase's window of `player`'s (`super::shop::answer`; CPU-ANS-006 to
-/// -009), with the memory's turn of the day; leaving a Black Market whose purchases end with the
-/// hero's artifacts arranged begins that arrangement's errand (`super::shop::Arrange`), resumed
-/// at the next call. None for any other decision or outside its turn.
+/// -009), with the memory's turn of the day; leaving a Black Market begins the errand
+/// (`super::shop::Arrange`), resumed at the next call, of the combinations its purchases completed
+/// (CPU-ART-015: against the walk's artifacts before its move there, taken from it, so that the
+/// walk deals with no gain of its own), then of the hero's arrangement when the purchases end with
+/// it. None for any other decision or outside its turn.
 pub(super) fn shop(
     state: &GameState,
     rules: &GameRuleset,
     player: PlayerId,
     memory: &mut Memory,
+    fog: SearchFog,
 ) -> Option<GameCommand> {
     let answer = memory
         .record_of(state.day())
         .and_then(|turn| shop::answer(state, rules, player, turn))?;
+    let stock = state
+        .hire_dialog(player)
+        .filter(|_| fog == SearchFog::Human && answer == Answer::Hire(HireAnswer::Close))
+        .and_then(|dialog| shop::left(state, rules, dialog));
     let left = matches!(answer, Answer::Market(MarketAnswer::Leave));
-    let arranged = state
-        .market(player)
-        .filter(|_| left)
-        .and_then(|visit| shop::arranged_after(state, rules, visit));
-    let turn = memory.today(state.day());
-    turn.zip(arranged).into_iter().for_each(|(turn, hero)| {
-        turn.errand = Some(Errand::of(Routine::Arrange(Arrange::new(hero))));
+    let visit = state.market(player).filter(|_| left);
+    let ended = visit.and_then(|visit| shop::ended(state, rules, visit));
+    let mut turn = memory.today(state.day());
+    let kept = turn.as_deref_mut().zip(stock);
+    kept.into_iter()
+        .for_each(|(turn, (pos, counts))| turn.record.left.keep(pos, counts));
+    turn.zip(ended).into_iter().for_each(|(turn, hero)| {
+        let held = turn.walk.as_mut().and_then(|walk| walk.held.take());
+        let builds = held.zip(state.hero(hero.0)).map(|(held, details)| {
+            let bought = (hero.0, details);
+            held.builds(rules.core(), bought)
+        });
+        turn.errand = equip::follow(builds.unwrap_or_default(), hero);
     });
     Some(GameCommand::Answer(answer))
 }
@@ -646,10 +776,12 @@ pub(super) fn counted(value: u8, floor: u16) -> u16 {
 /// visit's errand, the hero kept to go on ([`Turn::visit`]); then a hero with a patrol of radius 0
 /// (GAM-HER-007, E12 T40) loses its points and its turn ends, no selection, search or garrison
 /// step (0x526267 to 0x526281): it never moves; then with points left (the visit spends none, but
-/// its victory town's hold sets them to 0, CPU-TWN-024) the selection and the danger map
+/// its victory town's hold sets them to 0, CPU-TWN-024: then nothing but the garrison step,
+/// 0x5262B0) the selection and the danger map
 /// ([`select`]), the boat marks (`walk::marks`) and the search ([`search_and_walk`]): a destination
 /// starts the walk, which the frame resumes, its garrison step after it; else the hero is done and
-/// [`garrison`]'s step.
+/// [`garrison`]'s step. A pick on a town's entrance, the player's or an ally's,
+/// ends its visit with the selected hero shown on its tile (0x52596B; CPU-WLK-015).
 // rule: CPU-TRN-004
 fn hero_turn(
     state: &GameState,
@@ -666,10 +798,11 @@ fn hero_turn(
             second,
         });
         let entered = state.adventure().map().town_at(hero.pos);
+        entered.iter().for_each(|_| turn.show(true));
         let town = entered.filter(|&town| owner(state, town) == Some(player));
         if let Some(town) = town {
             turn.visit = Some((hero.id, alone));
-            return visit(state, rules, player, turn, (hero.id, town));
+            return visit(state, rules, player, turn, (hero.id, town), fog);
         }
     }
     // The points the overlay's (CPU-WLK-011), so the hero is not picked again in either pass.
@@ -677,6 +810,9 @@ fn hero_turn(
     if patrol.is_some_and(|patrol| patrol.radius == 0) {
         turn.spend(hero.id, ZEROED);
         return None;
+    }
+    if turn.points(hero) == 0 {
+        return garrison(state, rules, player, turn, hero);
     }
     let alone = select(state, rules, turn, (hero, alone));
     let marks = walk::marks(state, rules, player);
@@ -691,7 +827,14 @@ fn hero_turn(
             plans.trace(|plans| TraceEvent::WalkStart(trace::hero(turn, plans, hero)));
             let points = turn.points(hero);
             let target = turn.record.grail.target;
-            let walk = Walk::start((state, hero, target), walking, (plans, points), marks);
+            let walk = Walk::start(
+                (state, rules),
+                (fog, &turn.record.left),
+                (hero, target),
+                walking,
+                (plans, points),
+                marks,
+            );
             turn.walk = Some(walk);
             None
         }
@@ -704,21 +847,18 @@ fn hero_turn(
 
 /// The selection (`ai_hero_turn` 0x5261F0 at 0x526340..0x5263B1; survey §1.3 steps 3, 4;
 /// CPU-WLK-010): a hero not the player's selected one is selected, the turn's buffer cleared and
-/// the danger map built into it (`plan::danger_map`: none on Easy without a human on the team);
-/// the selected hero picked again (it walked last) keeps the buffer and loses its alone flag.
+/// the danger map built into it (`plan::danger_map`: none on Easy without a human on the team),
+/// the hero lifted off its tile; the selected hero picked again (it walked last) keeps the buffer,
+/// stands as its last stop left it (shown or lifted, CPU-WLK-015) and loses its alone flag.
 /// Returns the alone flag.
-// rule: CPU-WLK-010
+// rule: CPU-WLK-010, CPU-WLK-015
 fn select(
     state: &GameState,
     rules: &GameRuleset,
     turn: &mut Turn,
     (hero, alone): (&HeroOnMap, bool),
 ) -> bool {
-    let again = turn
-        .selected
-        .as_ref()
-        .is_some_and(|&(selected, _)| selected == hero.id);
-    if again {
+    if turn.selection(hero.id).is_some() {
         return false;
     }
     let danger = state.hero(hero.id).map_or_else(Danger::default, |details| {
@@ -726,9 +866,9 @@ fn select(
             on_map: hero,
             details,
         };
-        plan::danger_map(state, rules, fighter)
+        plan::danger_map(state, rules, (fighter, &turn.record.factors))
     });
-    turn.selected = Some((hero.id, danger));
+    turn.selected = Some(Selection::of(hero.id, danger));
     alone
 }
 
@@ -751,7 +891,8 @@ fn search_and_walk(
 
 /// `f` of the planner of `hero` in `turn` (none for a hero without details): on its values'
 /// reads (the turn start's record and weights, its caster record), the turn's danger map (the
-/// selection's, CPU-WLK-010; an empty one for another hero's), the turn's flag, the boat marks,
+/// selection's, CPU-WLK-010; an empty one for another hero's) and whether it stands shown on its
+/// tile (the selection's, CPU-WLK-015), the turn's flag, the boat marks,
 /// the search's mode and the variant's fog of `marks`, its points and its colleagues' through the
 /// overlay (CPU-WLK-011).
 pub(super) fn planning<T>(
@@ -763,11 +904,9 @@ pub(super) fn planning<T>(
     f: impl FnOnce(&Planner<'_>) -> T,
 ) -> Option<T> {
     let empty = Danger::default();
-    let danger = turn
-        .selected
-        .as_ref()
-        .filter(|&&(selected, _)| selected == hero.id)
-        .map_or(&empty, |(_, danger)| danger);
+    let selected = turn.selection(hero.id);
+    let danger = selected.map_or(&empty, |now| &now.danger);
+    let shown = selected.is_some_and(|now| now.shown);
     let on_map = HeroOnMap {
         movement: turn.points(hero),
         ..hero.clone()
@@ -780,7 +919,7 @@ pub(super) fn planning<T>(
         let record = &turn.record;
         let weights = record.weights(rules);
         let caster = spells::record(state, rules, fighter);
-        let valued = Valued::with(state, rules, (record, &weights), (fighter, caster));
+        let valued = Valued::with(state, rules, (record, &weights), (fighter, caster)).under(fog);
         let planner = Planner {
             mode,
             marks,
@@ -788,6 +927,8 @@ pub(super) fn planning<T>(
             spent: &turn.spent,
             kept: &turn.marks.kept,
             gated: &turn.gated,
+            crossed: &turn.crossed,
+            shown,
             ..Planner::new((state, rules), &valued, (record, danger, turn.flag))
         };
         f(&planner)

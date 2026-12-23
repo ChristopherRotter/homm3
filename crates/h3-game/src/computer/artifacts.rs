@@ -15,13 +15,12 @@
 //! not the original's id (SoD appends Titan's Lightning Bolt), is the one its artifact grants.
 //!
 //! Not here: `ai_hero_equipped_value` 0x433C60 (the hero's value as equipped), with the
-//! arrangements that ask it (E31 T3f, `super::equip`); the Necromancy share's cap at 1.0
-//! (`AI-STUB-17`; the Necromancy buildings since E09 T69a, the Grail structures' morale and luck
-//! since E09 T83b, TWN-GRB-002). The victory condition's artifact (5 000 000) since E31 T5a
-//! ([`hero_value`], `super::conditions`).
+//! arrangements that ask it (E31 T3f, `super::equip`). The victory condition's artifact (5 000 000)
+//! since E31 T5a ([`hero_value`], `super::conditions`).
 
 use alloc::vec::Vec;
 
+use h3_adventure::{Pos, SearchFog, SearchStart};
 use h3_battle::estimate::{CasterRecord, change_value, luck_values, morale_values};
 use h3_content::{
     ArtifactSlotId, ArtifactTypeId, CreatureFlag, CreatureTypeId, FULL_BP, HeroEffect, SchoolId,
@@ -33,7 +32,8 @@ use h3_kernel::arith::{SINGLE_BITS, SignedX87, X87};
 use h3_towns::{Town, TownRecord};
 
 use super::conditions::{self, MUST};
-use super::fight::{self, Fighter};
+use super::fight::{self, Fighter, Fights, Once};
+use super::plan::Reach;
 use super::slips;
 use super::spells::{self, SpellGains};
 use super::start::Record;
@@ -412,6 +412,16 @@ pub(super) struct Valued<'a> {
     plain_fits: Vec<bool>,
     /// The player's resources by resource in place of the game's, when set ([`Self::paying`]).
     pub(super) treasury: Option<Vec<i32>>,
+    /// Its fights against the map's armies estimated so far.
+    pub(super) fights: Fights,
+    /// Its searches' fight answers so far, by its kept destination and the tile
+    /// (`objects::fight_answer`): a search asks a guard's at every step past it.
+    pub(super) answers: Once<(Option<Pos>, Pos)>,
+    /// What its colleagues reached on the searches of their claims so far, by the search's start and
+    /// whether the hero stands shown (`Planner::reach_of`): the runs of one planning ask the same.
+    pub(super) reaches: Once<(SearchStart, bool), Reach>,
+    /// Whether they are the fair variant's ([`Self::under`]).
+    pub(super) fair: bool,
 }
 
 impl<'a> Valued<'a> {
@@ -469,6 +479,10 @@ impl<'a> Valued<'a> {
             slips: slips(rules),
             plain_fits,
             treasury: None,
+            fights: Fights::default(),
+            answers: Once::default(),
+            reaches: Once::default(),
+            fair: false,
         }
     }
 
@@ -478,6 +492,18 @@ impl<'a> Valued<'a> {
     pub(super) fn paying(self, treasury: Vec<i32>) -> Self {
         Self {
             treasury: Some(treasury),
+            answers: Once::default(),
+            ..self
+        }
+    }
+
+    /// The reads of the variant whose searches have the fog `fog` (`super::plan::Planner::fog`):
+    /// the fair one's plan counts on nothing of the original computer's alone that it declines
+    /// (AI-Q101: Town Portal's form, CPU-PLN-011; the town exchange, CPU-TWN-005).
+    pub(super) fn under(self, fog: SearchFog) -> Self {
+        Self {
+            fair: fog == SearchFog::Human,
+            answers: Once::default(),
             ..self
         }
     }
@@ -588,22 +614,20 @@ fn own_sides(state: &GameState, rules: &GameRuleset, hero: Fighter<'_>) -> (i32,
 }
 
 /// The hero's Necromancy share's room (0x432640, 0x4333A0): `h = trunc((1.0 − s) × 100.0)` of its
-/// share `s` (`hero_necromancy_power` 0x4E3CD0 in single precision: `h3_heroes::necromancy`,
-/// with its owner's towns' part since E09 T69a, TWN-NEC-001 and E09 decision 265, capped at 1.0
-/// and 0 with nothing to raise, `AI-STUB-17`), then `p + min(h, 0)` for a worn artifact, `min(p, h)` for a
-/// candidate.
+/// share `s` (`hero_necromancy_power` 0x4E3CD0 in single precision, without its cap:
+/// `h3_heroes::necromancy_share`, with its owner's towns' part, TWN-NEC-001 and E09 decision 265),
+/// then `p + min(h, 0)` for a worn artifact, `min(p, h)` for a candidate. Above a share of 1.0 `h`
+/// is below 0: a worn artifact is worth only what the share would lose of its first 1.0 without
+/// it, a candidate nothing.
 fn room(v: &Valued<'_>, p: i32, worn: bool) -> i32 {
-    // stub: AI-STUB-17
     // rule: TWN-NEC-001
     let towns = crate::town::necromancy::points(v.state, v.rules, Some(v.hero.on_map.owner));
-    let share =
-        h3_heroes::necromancy(v.hero.details, v.rules.core(), towns).map_or(X87::ZERO, |n| {
-            n.share
-                .single
-                .map(core::num::NonZeroU32::get)
-                .map(X87::from_f32_bits)
-                .unwrap_or(X87::ratio(n.share.bp, FULL_BP.into(), SINGLE_BITS).unwrap_or(X87::ZERO))
-        });
+    let share = h3_heroes::necromancy_share(v.hero.details, v.rules.core(), towns);
+    let share = share
+        .single
+        .map(core::num::NonZeroU32::get)
+        .map(X87::from_f32_bits)
+        .unwrap_or(X87::ratio(share.bp, FULL_BP.into(), SINGLE_BITS).unwrap_or(X87::ZERO));
     let h = SignedX87::ONE
         .minus(share.into())
         .times(SignedX87::int(100))

@@ -114,6 +114,7 @@ fn texts() -> Texts {
             new_host: line(" hosts"),
             now_host: "you host".to_owned(),
             ping_word: "ping".to_owned(),
+            server: "Server".to_owned(),
             ping: format!("{SAID} ms"),
             lost: None,
             late: None,
@@ -374,7 +375,7 @@ fn a_guest_hears_the_setup_the_list_the_lines_and_the_end() {
             "Cid joined",
             "Cid left",
             "Ann: hello",
-            "Bob: 9 ms",
+            "Server: 9 ms",
             "Eve left",
             "Ann hosts"
         ]

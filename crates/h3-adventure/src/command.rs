@@ -1213,6 +1213,11 @@ pub struct BattleStart {
     /// from the town (its facts, the defending hero's bonuses, its terrain; TWN-SIE-003 to -005)
     /// and an attacker's win captures it (TWN-CAP-003). None for every other battle.
     pub town: Option<TownId>,
+    /// The players that see the defending hero only since this visit: a jump explores the tiles
+    /// around an exit an enemy hero stands on with no event (`AdventureState::jump`). The game
+    /// tells them the hero came into sight ([`crate::AdventureState::tell_seen`]) where the battle
+    /// may take it off the map before a view shows it (GAM-BAT-018). None for every other battle.
+    pub newly: Viewers,
 }
 
 /// The defending side of a battle on the map (ADR-0017 point 10).
@@ -1570,9 +1575,12 @@ pub enum AdventureEventKind {
     /// M5 T11b, SRV-Q26 (c)): what every viewer sees of it, as the observation shows it. Told just
     /// before the step ([`Self::HeroStepped`]), the jump ([`Self::HeroTeleported`]) or the
     /// garrison exit ([`Self::GarrisonLeft`]) that brings it into their sight, so that a viewer
-    /// knows the hero that event names. Seen by exactly the players that see the hero where it
-    /// now stands and did not see it before; a garrison exit's only by those of them not told the
-    /// exit by name (its `named`).
+    /// knows the hero that event names; since E31's quick battle also just before a battle decided
+    /// at its start (GAM-BAT-018) with a hero a jump's exit showed ([`BattleStart::newly`]), which
+    /// may leave the map in the same command. Seen by exactly the players that see the hero where it
+    /// now stands and did not see it before; a garrison exit's by all of them but its owner, who
+    /// has its own view of it (E24 M8 T10: an ally told the exit by name too, whose view had no
+    /// hero to put there).
     HeroSighted {
         /// The hero.
         hero: HeroId,
@@ -1585,6 +1593,18 @@ pub enum AdventureEventKind {
         pos: Pos,
         /// Its boat's type when it is in a boat (appearance only, as the observation's).
         boat: Option<u8>,
+        /// The way it faces there (ADV-MOV-017; E24 M8 T10): a step's direction already.
+        facing: u8,
+    },
+    /// A hero turned without a step (ADV-MOV-017; E24 M8 T10, MCL-Q58 (a)): toward what it visits
+    /// from beside, a monster, another hero, an object not entered; told before the visit, only
+    /// when it faced another way. Seen by the players that see the hero where it stands: the
+    /// original draws it so on every machine. A step's own turn is the step's.
+    HeroTurned {
+        /// The hero.
+        hero: HeroId,
+        /// The way it faces now, in the original's order of eight directions from up, clockwise.
+        facing: u8,
     },
     /// An object left the map (ADV-OBJ-005; a pickup in E08 T13b, an accepted border guard in
     /// T15a). Seen by the players that see

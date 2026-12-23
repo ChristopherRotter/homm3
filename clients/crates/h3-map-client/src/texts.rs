@@ -20,8 +20,8 @@ use h3_formats::text::TextTable;
 use h3_map_view::asks::Traits;
 use h3_map_view::{
     altar, army, asks, book, casts, clock, creature, ending, finds, garrison, hero, hill_fort,
-    hover, levels, market, meeting, notice, panels, recruit, scholar, shipyard, split, status,
-    tavern, town, turn, university, world,
+    hover, levels, market, meeting, notice, panels, popup, recruit, scholar, shipyard, split,
+    status, tavern, town, turn, university, world,
 };
 use h3_ui::text::Catalogue;
 use h3_ui::text::keys::{EXECUTABLE, Entry, Keys, KeysFile, Row, address_field};
@@ -233,6 +233,7 @@ pub fn keys(text: &str, ids: &BTreeMap<String, usize>) -> Result<Keys, String> {
         .chain(market::KEYS)
         .chain(hill_fort::KEYS)
         .chain(altar::KEYS)
+        .chain(popup::KEYS)
         .chain(world::TEXTS.map(|(_, key)| key))
     {
         let key = all
@@ -469,6 +470,7 @@ mod tests {
                 .chain(market::KEYS)
                 .chain(hill_fort::KEYS)
                 .chain(altar::KEYS)
+                .chain(popup::KEYS)
                 .chain(world::TEXTS.map(|(_, key)| key))
                 .collect();
             // E24 M6 T3b1: the hero screen's specialties, listed by the heroes' ids; T3b2b1

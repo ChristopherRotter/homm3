@@ -78,7 +78,9 @@ garrison hero (and +0x43), so nothing a human would call sleeping lasts past the
    neither Blackout Computer nor a network game hides the computer's moves. A hero that is not
    the player's selected one is selected, the turn's tile buffer cleared and step 4 taken; a hero
    already selected (it played last and is picked again) skips both, and its alone flag is
-   dropped.
+   dropped. The selection lifts the hero off its tile (0x52634C), as each step does; a town's
+   visit, a Hut of the Magi and a meeting with its team's hero show it there again until its next
+   step, so a hero picked again may plan standing on its tile (CPU-WLK-015).
 4. **The danger map** (`ai_danger_map` 0x42DE50, §1.9) into the turn's tile buffer, except on
    Easy for a player whose team has no human (that player's heroes then plan with an empty map).
 5. **The boat marks**, with at least 10 wood and 1000 gold: each of the player's towns marks its
@@ -189,7 +191,7 @@ and +0x6C, and its nodes' +0x10 and +0x14 (`pathfinder_node`, §1.9).
 **What persists between turns** (decision 5's input): nothing in the record is carried into the
 computer's own next turn, since the start recomputes every field from the game's state. But the
 record is read **during other players' turns**: the gold weight by a computer hero's level-up
-(`ai_secondary_skill_value`, ADV-STUB-8) and the Eye value by the fight estimate, so the values of
+(`ai_secondary_skill_value`, CPU-SKL-004) and the Eye value by the fight estimate, so the values of
 the computer's last turn decide there. In the game's records, the hero's destination (+0x35) and
 +0x41 survive into the next turn: they widen its search (§1.4), the destination is favoured again
 (× 1.5 + 20, §1.9) and the other heroes' destinations and +0x41 shape a hero's claims (§1.9);
@@ -650,7 +652,12 @@ the other is wiped, the winner loses (loser/winner + 0.05) × loser. Equal value
 (the attacker) loses.
 
 **`ai_army_fight_sim`** 0x427330 (the estimate; no state changes): own factor the hero's +0x47A
-(an f32, H3API's aiAggressiveness), halved for the victory condition's hero; the enemy's 1.25, or
+(an f32, H3API's aiAggressiveness; its one reader), halved for the victory condition's hero;
+`hero_reset` 0x4D8720 draws it for each of the 156 records of a new game (0x4D890A to 0x4D8967):
+`random_between(75, 100)` × the class's Aggression (`HCTRAITS.TXT`, 0.80 to 1.20, the class record's
++0x8) / `random_between(100, 125)`, each step stored as an f32, 0.6 to 1.0 of the class's.
+`hero_write` 0x4D80C0 never reads it, so a loaded game has new ones (inferred: `game_load` resets
+the records first). Built at T7d (CPU-SIM-014, the policy's memory). The enemy's factor 1.25, or
 with any human owner involved `ai_human_enemy_factor` 0x6604D0 (0.5, 0.5, 1.0, 1.25, 1.25 by
 difficulty: the computer underestimates humans below Expert). A loss returns −1 000 000 000. A win:
 the experience (enemy army's health total × Learning) converted by `ai_experience_value`
@@ -667,9 +674,11 @@ two draws `random_between(75, 125)` / 100 give the factors, the simulation decid
 attacker while its strength stays above 0), and `sim_battle_result` writes real outcomes: both
 armies' survivors, a beaten side's hero leaving the game (`battle_aftermath`), spell points,
 experience to the winner (the loser's whole army's health + 500 for a hero, × Learning), a third
-draw `random_between(0, 99)` < 60 making a beaten hero a retreat (it keeps its artifacts, no 500),
-else its artifacts to the winner, the loser's Grail removed, the town captured, Necromancy, and
-Eagle Eye learning the loser's lowest-id spell (no chance draw).
+draw `random_between(0, 99)` < 60 making a beaten hero a retreat (no 500; it leaves the game all the
+same, never into a tavern: the flags 0x6985A3 and 0x697744 stay clear), else artifacts moved, the
+wrong way (0x4E23D0 empties the winner into the beaten hero, §5.5 #91, E31's quick battle), the loser's Grail
+removed, the town captured, Necromancy, and Eagle Eye learning the loser's lowest-id spell (no
+chance draw). Built at E31's quick battle as GAM-BAT-018 behind AI-QUIRK-7 (`GameState::quick_battle`).
 
 **A second rule:** with Quick Combat (`battle_is_hidden`) a battle past round 30 is ended by
 0x476200: `sim_battle_finish` 0x427210 re-fights the armies as they stood at the battle's start
@@ -698,7 +707,7 @@ Eagle Eye learning the loser's lowest-id spell (no chance draw).
    battle counts the loser's army after it was cleared, so it raises 1 (0x427003); a mutual wipe
    and an equal stand-off go to the defender; Eagle Eye takes a spell from the loser's available
    spells, not its cast ones.
-6. **Not read**: 0x4E23D0; the container code 0x4276C0, 0x427780, 0x427A90, 0x427C30. The spell
+6. **Not read**: the container code 0x4276C0, 0x427780, 0x427A90, 0x427C30. The spell
    value leaves 0x4249D0 to 0x425B10, 0x423C80, 0x423D00, 0x423DE0 and the record's helpers
    0x436930 to 0x436980 were read whole at T2c (two earlier names swapped: 0x4249D0 is the chain's
    next stack, 0x424BF0 the area's value), 0x4E5AA0 and 0x4E5B80 at T2b. The port: AI-Q34's
@@ -1154,8 +1163,17 @@ displaced one goes to the giver or to the receiver's backpack. Then the giver's 
 first, each taken when it raises the receiver's value. The value (`ai_hero_equipped_value`
 0x433C60): the army's AI value with each stack's morale and luck factors, times the attack/defense
 factor, plus the two best spells' values, plus each worn artifact's own value.
-`ai_artifact_received` 0x433B40 (after every artifact a computer hero gains) is the same arrangement
-of one hero alone. Read whole at T3f with the stacks' morale and luck the value asks
+`ai_artifact_received` 0x433B40 is the same arrangement of one hero alone, at 19 call sites, each
+right after a `hero_give_artifact` 0x4E3070 to a visitor not human: the map's artifacts and scrolls
+(0x49E930, 0x49EC3E, 0x49EEF8, 0x49F5C4, 0x49F6C7, 0x49F900; 0x4A5BE0, 0x4A5D96, 0x4A5F9B), sea
+chest 0x4A510C, survivor 0x4A5339, corpse 0x4A5530, treasure chest 0x4A65D3, wagon 0x4A6AB3, a
+monster's treasure 0x4A6C01, tomb 0x4A7D58, the rewards of a Pandora's Box and an event 0x4A04DD
+(per artifact), a Seer's Hut's 0x573E25, the stock's purchases 0x52453B (after the last). Not after
+a battle's captures (0x46A070), a bank's artifacts (0x4AC443), a war machine, a book or the Grail
+dug. Before it the give itself builds, in SoD, the combination whose last part it equipped
+(0x4E30A6 to 0x4E323C; first flag set, as at all of these), so banks and captures build without an
+arrangement; a set the arrangement or an exchange completes is never built (CPU-ART-015).
+The arrangement was read whole at T3f with the stacks' morale and luck the value asks
 (`army_stack_morale` 0x44B100, `army_stack_luck` 0x44B3C0, `stack_base_luck` 0x44B2D0, never read
 before; map.toml): with no special ground, a stack's morale is 0 for a creature without morale,
 else the hero's own and the army's base (`stack_base_morale`'s army part, CPU-ARM-001), at least 1
@@ -1278,11 +1296,13 @@ visits and takes only answers while it is open (GAM-DEC-001; a meeting's and an 
 management commands, GAM-MAN-001): the purchases are answered one command a call, each the
 routine's next computed on the state as it stands (nothing a routine skipped becomes worth buying
 later in the same visit), the exchanges as errands of management commands, then their close.
-Three differences follow, each stubbed: at a map dwelling and a Refugee Camp the run's trades
+Three differences followed, each stubbed: at a map dwelling and a Refugee Camp the run's trades
 (`ai_pay_with_trades` at the computer's own lot, AI-Q47), its merges of one creature's stacks and
-a stack it replaces in a full army cannot be given while the question or the dialog is open
-(AI-STUB-38); an ally's hero met was left, as a human may only give it gifts (GAM-TEM-003,
-AI-STUB-39; since E12 T41 exchanged with, `ADV-QUIRK-90`); a level-up before the computer's first turn takes the default's choice (AI-STUB-6).
+a stack it replaces in a full army cannot be given while the question or the dialog is open, so
+the walk gives them before the step that visits (CPU-ARM-010; what that leaves: AI-STUB-38); an
+ally's hero met was left, as a human may only give it gifts (GAM-TEM-003, AI-STUB-39; since E12
+T41 exchanged with, `ADV-QUIRK-90`); a level-up before the computer's first turn takes the
+default's choice (the original's on its start-up record since T7f5).
 The two heroes' artifact exchange (`ai_heroes_artifact_exchange` 0x433FE0, read again whole):
 both shed, the giver's worn positions 0 to 16 offered with a bar of its loss (the receiver's
 displaced artifact back to the giver's emptied position when the giver gains wearing it), a refused
@@ -1418,6 +1438,21 @@ move would meet it (a siege's visitor after the garrison's merge, TWN-SIE-002: t
 test's facts (0x41E570, 0x41E626 to 0x41E81E) go to the battle's setup for a computer side's hero
 (CPU-ANS-011, GAM-BAT-015), computed from the state at the battle (the record is the memory's).
 
+**The defender's split (E31 increment 7).** Read again with its callers: after the attacker's,
+`adventure_battle` leaves out a human defending player (0x4AE298, the player its caller passed:
+the hero's owner, a siege's the town's, 0x4AB319) and a side without a hero (0x4AE29E: every
+guard, mine, map garrison and town army), then takes a defending hero whose Tactics level (+0xDC)
+is above the attacking hero's (0x4AE2A0 to 0x4AE2AE, signed bytes; no test of the tactics flag or
+of `battle_is_hidden`), against the attacking hero's army as it stands. It writes the hero's own
+record (+0x91: the army each caller passes, a siege's visitor's after `garrison_merge` 0x44B820,
+a garrison hero's own through `town_garrison_army` 0x5C1460), so the battle's slots, the hidden
+battle's copies (0x476200) and the survivors (`rebuild_armies_after_battle` 0x4641F0) are the split
+army's: it stays split. The siege's bonuses come later (`battle_start_setup` 0x463C60). What it
+reads of the attacker (stacks, counts, attack and defence) the battle shows its defender from
+its start, and the better Tactics is its tactics phase, so nothing of it is hidden from the fair
+computer at the battle. Built as a rule of the game's battle start on CPU-ANS-012's split
+(`computer::defending_split`, `GameState::start_battle`): a defender has no command then.
+
 **Quirk candidates** (not flagged; T1b's second look): (a) 0x573B02: the Seer's luck reward is
 valued as a resource of index a (its luck amount, upper bytes unwritten by the loader, 0x5747B8) and
 amount b (never written, `seer_hut_record_init` 0x573580): leftover stack data (what the stack held
@@ -1441,14 +1476,14 @@ matters to the port and the fair variant. The rows go into the owning lanes' inb
 
 | # | The original (address, §) | What a human gets instead | Lane |
 |---|---|---|---|
-| 1 | `ai_quick_battle` 0x4270C0 (§2.2): a battle with no human side is not fought; the simulated combat and three draws decide the winner, the survivors, experience, artifacts, the Grail, the town, Necromancy and Eagle Eye | every battle with a human side is fought by the battle rules (Quick Combat too) | battle, adventure (and ai: "battles through the system actor's seat" revisited at T1b) |
+| 1 | `ai_quick_battle` 0x4270C0 (§2.2): a battle with no human side is not fought; the simulated combat and three draws decide the winner, the survivors, experience, artifacts, the Grail, the town, Necromancy and Eagle Eye | every battle with a human side is fought by the battle rules (Quick Combat too) | battle, adventure (and ai: "battles through the system actor's seat" revisited at T1b); built as GAM-BAT-018 behind AI-QUIRK-7 (the user, 2026-11-30 and 2026-12-21; E31's quick battle) |
 | 2 | `sim_battle_finish` 0x427210 from 0x476200 (§2.2): a hidden (Quick Combat) battle past round 30 is re-fought by the simulation from its start, its two draws overwriting the counts | the same for a human's Quick Combat: a rule of hidden battles, not of the computer, met in its code | battle |
 | 3 | `ai_boat_create` 0x430F80 (§1.10): a marked tile's boat bought from afar, at a map Shipyard without its visit | a map Shipyard's boat is bought at the Shipyard's dialog by a visiting hero (a town's Shipyard: the town screen, a choice) | adventure |
 | 4 | `ai_walk_dimension_door` 0x430AB0 (§1.10): Dimension Door applied directly, the mana spent and no movement points | the cast (`adventure_spell_cast` 0x41D090) takes 300 points, 200 at Expert | adventure |
 | 5 | The Castle Gate's jump (§1.10): made even when a purchase of building 22 fails (the result not tested); the pathfinder offers it only when the owner's resources cover the gates' cost and `town_can_buy` allows a missing one, an ally's Inferno town included (§4.2), so a failure needs the treasury to change between the plan and the walk | the jump needs the Gate built in both towns | town, adventure |
 | 6 | The patrol (§1.2, §1.3): a placed computer hero with a patrol radius stays inside it, radius 0 never moves | a human's heroes have no patrol | adventure (the map's field kept), ai (the policy honours it) |
 | 7 | `ai_artifact_market_price` 0x524550 (0x524581, §3.5): an artifact at the Black Market or the Artifact Merchants costs trunc(cost / rate) gold, a resource's amount that floored over twice its value | the human's price is rounded half up (`market_buy_artifact_proc` 0x5ED9E0, 0x5EDCCF): the computer pays the same or one unit less (61 % of costs one less), never more | adventure (the Black Market), town (the Merchants) |
-| 8 | `ai_battle_army_split` 0x42DB20 (0x4AE2A0, §3.5): a computer defending hero with the better Tactics merges and splits its army after the battle's sides are set, before the stacks are placed (only in a battle with a human side) | a human defender's army enters as it stands (the attacker's split is a choice: a human splits in the hero screen before attacking) | battle, adventure (`adventure_battle`'s setup) |
+| 8 | `ai_battle_army_split` 0x42DB20 (0x4AE2A0, §3.5): a computer defending hero with the better Tactics merges and splits its army after the battle's sides are set, before the stacks are placed (only in a battle with a human side) | a human defender's army enters as it stands (the attacker's split is a choice: a human splits in the hero screen before attacking) | battle, adventure (`adventure_battle`'s setup); the user (2026-11-30): the adventure AI's, not the battle's; built by the ai lane, `cross-lane` (E31 increment 7, CPU-ANS-012) |
 | 9 | The Town Portal's jump (§1.10, E31 T6c2b's re-read, AI-Q80): `hero_relocate` 0x41D930 with the mana and 300 points (200 at Expert) at least 0, no points, ground or anti-magic test; below Advanced the owner's nearest town on the hero's level (the search's); no guild learning, no transport-goal test | the cast (`hero_relocate_spell` 0x41D360) refuses below 300 (200) points, on Cursed Ground and an anti-magic garrison, goes below Advanced to the team's nearest town on either level, teaches the town's guild and tests goal 10 (TWN-TPT-001 to -003) | town (the ai lane's answer narrowed meanwhile, AI-STUB-43) |
 
 **Choices** (each a human's command; the port issues the command, the lane's tests decide):
@@ -1888,7 +1923,7 @@ game's records' fields named in §1 to §3, with their readers outside the range
 | The patrol (+0x44 to +0x46) | the map's loader | the planning | the map's |
 | The sleep (+0x11C) | the hero's turn (the done mark) | the hero order; the game's (the human's sleep command, the town screen, the next-hero button) | cleared at the start and by `next_player_turn` 0x4C74B4 |
 | The threat (+0x11D) of every enemy hero | cleared and set by each computer's folds (`ai_enemy_reach_fold` 0x4280E0, `ai_reach_fold_towns` 0x4282B0) at its start and middle | `ai_object_value`'s hero case | until the next computer's fold; each computer clears it before it reads |
-| The hero's values (+0x109, +0x47A to +0x48E, f32) | `ai_hero_effectiveness` 0x527760 at the start and after each visit; `hero_reset` sets the defaults | the values, the simulated combat (`ai_army_fight_sim`), the Seer's value; the game only copies them (four whole-hero copies, the battle's among them) | **into other players' turns**: a quick battle between two computers uses the defender's values of its last turn |
+| The hero's values (+0x109, +0x47A to +0x48E, f32) | `ai_hero_effectiveness` 0x527760 at the start and after each visit, the only code that computes them; `hero_reset` 0x4D8720 alone writes +0x47A, the fight factor (once a game, §2.2), and none of the others (*corrected by T7f5*, the routine read whole: it sets no defaults, nor does `hero_construct`), so a hero no computer valued has what the program's memory began with: 0 in its first game (inferred: the game object comes from the heap without the zero flag, on fresh pages) | the values, the simulated combat (`ai_army_fight_sim`), the Seer's value; the game only copies them (four whole-hero copies, the battle's among them) | **into other players' turns**: a quick battle between two computers uses the defender's values of its last turn |
 | The town's +0x3 (the enemy heroes that reach it) | the threat fold (`ai_town_threat_vtable` 0x63B670) | the defence and the values | until the next fold |
 | The boat marks (map item +0xD bit 0x08) | the walk | the pathfinder | during the walk only (§1.3) |
 | Start-up constants: ten `std::bitset<10>` masks (0x692590 to 0x6925A8, 0x692E10, 0x692E14, 0x693800, 0x693804) and the guard byte's low bit (`start_up_guard_byte` 0x6ABAA0, §4.2) | the C runtime's initialisers | nothing (the masks); 151 functions' static guards (the byte) | constants |
@@ -1899,13 +1934,14 @@ game's records' fields named in §1 to §3, with their readers outside the range
 So the computer carries three things from one of its turns into the game: the heroes'
 destinations (+0x35, +0x41) into its own next turn, and the record and the heroes' values into the
 other players' turns, where its level-ups and the quick battles of another computer read them. A
-saved game keeps the game's records (the destination, the values, the threat) but not
-`ai_player_records`: they are set once when the program starts (`game_init` 0x4ED650 calls
+saved game keeps the game's records (the destination, the threat; not the hero's values, *corrected
+by T7f5:* `hero_read` and `hero_write` pass +0x47A to +0x48E by) and not `ai_player_records`: they are set once when the program starts (`game_init` 0x4ED650 calls
 `ai_player_records_init`, the colours only), and neither a new game nor a load writes them (no
 loader refers to them). Until a computer's first turn start in a game, its record holds the last
 values the process computed for that colour, in an earlier game too, or zeros after the start-up:
 a computer hero's level-up before then (defending in the first turns after a load) reads that gold
-weight. A quirk candidate for T1b (the engine's port starts the record at its first turn).
+weight. A quirk candidate for T1b (the engine's port starts the record at its first turn; before it
+the zeros of the start-up, since T7f5).
 
 ## 5. The survey's close (T1b)
 
@@ -1944,7 +1980,13 @@ reads them all (ADR draft point 4); the fair variant's world replaces each (poin
 list is its checklist. The last column is what the game shows its player, checked against the
 projection's rules (`docs/06-security.md`, `h3_game::observe`) at E31 T6d (AI-Q82), which added
 rows 31 to 40 (reads of the port the first list lacked), T6e2 rows 41 to 45 and T6e4b1 row 46; each row's
-replacement in the player's world: `docs/epics/E31-design.md` §5 and the world's modules.
+replacement in the player's world: `docs/epics/E31-design.md` §5 and the world's modules. Of rows 15,
+16, 42 and 44 the player also knows what its own visits left this week: the fair variant keeps it in
+its memory (`h3_game::computer::left`, E31 T7c), not the world. Of rows 9, 10, 11, 17, 27 and 36 the
+player knows a count by its word, or its creature alone: the world takes the word's middle count,
+and a week's growth of a creature named without a word (E31 T7c; the word's least and one before).
+A map garrison nobody owns (row 10) it mans as maps do: three weeks' growth of a creature named
+without a word, and where nothing is shown three such stacks of level 3 (E31 T7c; empty before).
 
 | # | What the computer reads | Where | Phase | What its player can see instead |
 |---|---|---|---|---|
@@ -1969,7 +2011,7 @@ replacement in the player's world: `docs/epics/E31-design.md` §5 and the world'
 | 19 | The Grail's true tile at an Obelisk (worth 0 once the target is right) | `ai_obelisk_value` 0x52A2B0 (0x52A30B) (§2.1) | hero's turn | the puzzle map's uncovered pieces |
 | 20 | Objects under the fog in radius 20 of a Redwood Observatory or Pillar of Fire | `ai_vision_area_value` 0x432220 (classes 58, 60) (§2.1, §2.4) | hero's turn | nothing under the fog |
 | 21 | The map's counts of towns and of mines (Lighthouses included) in the victory bonuses | `ai_town_value` 0x52AB80, `ai_town_capture_value` 0x529CB0, `ai_mine_value` 0x52A010 (§2.1, §2.4) | hero's turn | explored towns and mines only |
-| 22 | The Artifact Merchants' stock, before any merchant is built and before their window opens | `ai_artifact_merchants_visit` 0x5259E0 (§3.3) | hero's turn | the stock while its window is open, to that window's player |
+| 22 | The Artifact Merchants' stock, before any merchant is built and before their window opens | `ai_artifact_merchants_visit` 0x5259E0 (§3.3) | hero's turn | the stock while its window is open, to that window's player (since E31 T7d the fair variant opens it before it buys, CPU-TWN-029; before a building the stock's mean over the artifacts not banned) |
 | 23 | Through a hire's prospects, the true map's candidates from a town's entrance | `ai_town_hero_prospects` 0x431BD0 (§3.2) | middle | explored tiles only |
 | 24 | On Easy, every human's towns' dwellings and growth (the level-7 and growth handicap) | `ai_build_excluded_creatures` 0x429D50 (§3.1) | middle | nothing |
 | 25 | The allies' treasuries, for the shares | `ai_ally_resource_share` 0x429110 (§3.5) | middle | nothing |
@@ -1982,7 +2024,7 @@ replacement in the player's world: `docs/epics/E31-design.md` §5 and the world'
 | 32 | A pile's or campfire's amount and resource, a scroll's spell, a random artifact's draw | `ai_object_value` (§2.1; the port's `objects::fights`, `visits`; E31 T6d) | hero's turn | the object's type (a drawn resource's picture) |
 | 33 | A Refugee Camp's creature and count | `ai_object_value` (§2.3; `objects::fights` `camp`; E31 T6d) | hero's turn | the camp's type |
 | 34 | An abandoned mine's production (resource and amount) | `ai_mine_value` 0x52A010 (§2.1; E31 T6d) | hero's turn | its owner's team's only |
-| 35 | A Black Market's stock | `ai_object_value` (§2.1; `objects::visits`; E31 T6d) | hero's turn | the stock while its window is open |
+| 35 | A Black Market's stock | `ai_object_value` (§2.1; `objects::visits`; E31 T6d) | hero's turn | the stock while its window is open (since E31 T7d the fair variant's guess: what it saw left in the window, else the stock's mean over the artifacts not banned, CPU-OBJ-017) |
 | 36 | Whether another team emptied an object (a bank looted, a find taken) | `ai_object_value` (§2.1; `is_emptied`; E31 T6d) | hero's turn | its own team's marks and finds only |
 | 37 | A Seer's Hut's defeat record (whether a monster or hero mission is met) | `seer_reward_value` 0x573A70 (§3.5; `quests::passes`; E31 T6d) | hero's turn | the quest log's mission and deadline, never the record |
 | 38 | An ally's town's buildings ever built and its guild's spells (its visit value) | `ai_town_value` 0x52AB80 into the town visit's value (§2.4, §3.3; E31 T6d) | hero's turn | its top level (hall, income, fort, garrison); its buildings only while its own hero visits (TWN-VEW-004) |
@@ -1993,7 +2035,7 @@ replacement in the player's world: `docs/epics/E31-design.md` §5 and the world'
 | 43 | A Fountain of Fortune's value once its team visited it | `ai_object_value` (§2.1; `objects::visits::fortune`; E31 T6e2) | hero's turn | never (ADV-BON-003: the visitor learns its hero's bonus) |
 | 44 | The Magic Springs' emptied entrances | `ai_object_value` (§2.1; `objects::visits`, `emptied_springs`; E31 T6e2) | hero's turn | never |
 | 45 | A placed artifact's identity (the original draws its picture; the observation names none) | `ai_object_value` class 5 (§2.1; `objects::fights::artifact`; E31 T6e2) | hero's turn | the object's type only (`docs/06-security.md`) |
-| 46 | Another computer's kind (the player record's +0x34, GAM-SET-005's draw): its heroes' movement bonus in every enemy reach and day of points | `computer_points` in the reach folds, the danger map and row 31's day of points (`h3_adventure`'s `state/computer.rs`; E31 T6e4b1) | start, middle, hero's turn | nothing (a seat's human flag only) |
+| 46 | Another computer's kind (the player record's +0x34, GAM-SET-005's draw): its heroes' movement bonus in every enemy reach and day of points | `computer_points` in the reach folds, the danger map and row 31's day of points (`h3_adventure`'s `state/computer.rs`; E31 T6e4b1) | start, middle, hero's turn | nothing (a seat's human flag only); the Thieves' Guild from level 3 (TWN-TAV-009, since T7f4), which the world does not take: 0 |
 
 ### 5.3 The asymmetries: where they went (T1b)
 
@@ -2009,7 +2051,16 @@ lane's) to both. Also told: the meeting of two heroes of one team moving an ally
 artifacts (`visit_hero` 0x4A2800, the adventure lane's meeting command), the trades' rounding to
 compare with the human's screen before the port relies on it (the town lane), the loader's two
 crashes of §5.5 (#54, #60: the adventure lane's reader). The quirk candidates of the simulated
-combat (§5.5 #7 to #9) are the quick battle's too, if the battle lane builds it.
+combat (§5.5 #7 to #9) are the quick battle's too. Row 1 was built by the ai lane at E31's quick
+battle, the user's answer of 2026-11-30: GAM-BAT-018 behind AI-QUIRK-7, those candidates with it.
+Row 8 is built (E31 increment 7, §3.5).
+
+**Where the rows stand** (2026-12-22, the audit for E31's closure). *Done:* 1 (E31 T7d6, GAM-BAT-018);
+2 (E31 T5f1, BAT-END-004, GAM-BAT-016); 5 (E09 T89b1, `TWN-QUIRK-38`); 7 at the Artifact Merchants
+(E09 T89b2, `TWN-QUIRK-38`); 8 (E31 T7d5, CPU-ANS-012); the tenth rule below (E09 T89b2,
+`TWN-QUIRK-38`) and the eleventh (E09 T89a, `TWN-QUIRK-40`). *Closed, no asymmetry:* 3 (E12 T36a).
+*Decided, E12's increment 4 builds them:* 4, 6, the ninth and the twelfth rule below, and 7 at the
+Black Market.
 
 **A ninth rule** (not in §3.6's table; §1.7): the pathfinder's fog test lets a computer player step
 from an explored tile into an unexplored one while it owns a town, and anywhere while it owns none
@@ -2047,7 +2098,7 @@ decision 85) and built (E12 T41): GAM-TEM-003 under `ADV-QUIRK-90`'s flag (`fait
 policy exchanging (CPU-ANS-010). And at a map
 dwelling and a Refugee Camp the computer's run trades inside the visit (AI-Q47's own lot, the
 tenth rule) and replaces a stack, which the engine's open dialog does not take from any player:
-the town lane's computer trade, once built, has to be usable there (its inbox; AI-STUB-38).
+the policy does both before the visit (E09 decision 325; CPU-ARM-010, AI-STUB-38).
 
 **The sources beside the reading** (the wiki and VCMI, read at T1b; `docs/04-rules-and-sources.md`
 §2): the wiki's Difficulty level and AI Behavior pages agree where they speak: the computer builds
@@ -2110,13 +2161,13 @@ naming its epic when the port reaches it (decision 6); "§3.6 r" is a row of §3
 | Eye of the Magi (the Eye value) | turn start (§1.5) | none | E12 |
 | No garrison exchange in RoE's campaigns | answers (§3.4) | none (no campaigns) | E20 |
 | A computer-only team's build every second day on Easy and Normal | build choice (§3.1) | partial: TWN-BLD-004 (one a day for every player) | the town lane's (`E09-construction.md` §3), not placed; the policy keeps it itself until then (since T3c, CPU-TWN-011) |
-| A computer's step into the fog (one step with a town, the fog ignored without one) | pathfinder (§1.7) | none: ADV-MOV-008 holds every player to the human's rule | not placed (adventure; §5.3 row 9) |
-| A placed computer hero's patrol radius | hero order, hero's turn (§1.2, §1.3, §3.6 r6) | partial: the map's field read by `h3-map`; no rule | not placed (adventure, ai) |
-| A battle with no human side not fought (`ai_quick_battle`) | the fight (§2.2, §3.6 r1) | none | not placed (battle, adventure) |
+| A computer's step into the fog (one step with a town, the fog ignored without one) | pathfinder (§1.7) | none: ADV-MOV-008 holds every player to the human's rule | E12 increment 4 (decided, its decision 82; §5.3 row 9) |
+| A placed computer hero's patrol radius | hero order, hero's turn (§1.2, §1.3, §3.6 r6) | partial: the map's field read by `h3-map`; no rule | E12 increment 4 (decided, its decision 86) |
+| A battle with no human side not fought (`ai_quick_battle`) | the fight (§2.2, §3.6 r1) | GAM-BAT-018 (`GameState::quick_battle`), in `faithful` (AI-QUIRK-7) | done: E31 increment 7, T7d6 (`cross-lane`) |
 | A hidden battle past round 30 re-fought by the simulation | the fight (§2.2, §3.6 r2) | BAT-END-004 (`BattleState::hide`), GAM-BAT-016: every battle with no human side hidden (AI-Q66) | E31 T5f1 (`cross-lane`) |
-| A computer defender's split with the better Tactics | battle's split (§3.5, §3.6 r8) | none | not placed (battle, adventure) |
-| The computer's artifact price truncated, not rounded | markets (§3.5, §3.6 r7) | partial: ADV-MKT-007 (the human's price) | not placed (adventure, town) |
-| A map Shipyard's boat bought from afar | the walk (§1.10, §3.6 r3) | ADV-SHY-003 (an own or an ally's Shipyard, no visit) | E08 increment 9 (closed); another player's Shipyard left to compare (§5.3) |
+| A computer defender's split with the better Tactics | battle's split (§3.5, §3.6 r8) | CPU-ANS-012 (`GameState::start_battle`) | done: E31 increment 7, T7d5 (`cross-lane`) |
+| The computer's artifact price truncated, not rounded | markets (§3.5, §3.6 r7) | the Artifact Merchants': TWN-MKT-006 (`TWN-QUIRK-38`); the Black Market's: none, ADV-MKT-007 is the human's | done at the merchants: E09 increment 9, T89b2; the Black Market's: E12 increment 4 (decided, its decision 87) |
+| A map Shipyard's boat bought from afar | the walk (§1.10, §3.6 r3) | ADV-SHY-003 (an own or an ally's Shipyard, no visit) | E08 increment 9 (closed); no asymmetry: the original buys at an own Shipyard only (E12 T36a) |
 
 ### 5.5 The second look at the quirk candidates (T1b)
 
@@ -2139,7 +2190,7 @@ increment 2 (ADR draft point 1), the exploit-fix entries first.
 
 Counts: 36 slips, 6 state, 5 exploit-fix, 13 none, 2 fixed (one item); T2b's re-read added two
 state rows, #63 and #64, T2c's reading two more, #65 and #66 (10 state), T2d's two slips, #67
-and #68 (38 slips), T2e's one, #69 (39 slips). T2f to T2h added #70 to #73 (slips); T2i0's search #74 to #79 (five slips, one none); T2k's #80 (a slip), T3a's #81 and #82 and T3d's #83 (exploit-fixes), T3e's #84 (state); T4d3's sweep #86 (a slip of the meeting's sums, made frequent by #1's fixed side; built at T4e1). T5f2's sweep #87 (a slip of the exchange's value, a shed stack taken back; built at T5f2). T5g's reading #88 (a slip of the Grail target's pick; built at T5g).
+and #68 (38 slips), T2e's one, #69 (39 slips). T2f to T2h added #70 to #73 (slips); T2i0's search #74 to #79 (five slips, one none); T2k's #80 (a slip), T3a's #81 and #82 and T3d's #83 (exploit-fixes), T3e's #84 (state); T4d3's sweep #86 (a slip of the meeting's sums, made frequent by #1's fixed side; built at T4e1). T5f2's sweep #87 (a slip of the exchange's value, a shed stack taken back; built at T5f2). T5g's reading #88 (a slip of the Grail target's pick; built at T5g). E31's quick battle's reading #91 (the spoils' direction, state; not copied, AI-Q97).
 
 | # | § | Candidate | Address | Class | Lane | Confirm | Note |
 |---|---|---|---|---|---|---|---|
@@ -2149,9 +2200,9 @@ and #68 (38 slips), T2e's one, #69 (39 slips). T2f to T2h added #70 to #73 (slip
 | 4 | §2.1 (2) | luck clamp above 3 replaces luck by 3 − luck instead of capping the change | 0x527D80; 0x528040 (cases 14, 28) | slip | ai | blind 0x527D80 | morale's twin caps the change; read at T2h, ported as read (CPU-OBJ-002); blind-confirmed and built behind AI-QUIRK-1 (E31 T4d1a) |
 | 5 | §2.1 (3) | War Machine Factory ignores a machine's price within 500 | 0x525120 | slip | ai | blind 0x525120 | read at T2h, ported as read (CPU-OBJ-011); blind-confirmed and built behind AI-QUIRK-1 (E31 T4d1a; the visit's cost 0 too) |
 | 6 | §2.1 (4) | "flag all mines" bonus divided by the mines' list, Lighthouses included | 0x528040 (case 53) | slip | ai | blind 0x528040 | stubbed with the conditions at T2h (AI-STUB-18); built behind AI-QUIRK-1 (E31 T5a: the goal needs the Lighthouses too, GAM-VIC-013, so the slip is the Lighthouse's case without the share; without the flag, the user's fixed side (AI-Q61), a Lighthouse not the team's gets a mine's share, CPU-SIM-013) |
-| 7 | §2.2 (a) | only a defender's engagement fights both sides fully in melee | 0x426D17 | state | battle, adventure (§3.6 row 1) | blind 0x426D17 | quick battle's result and the estimate; may be the model's design |
-| 8 | §2.2 (b) | mass-damage running total carried from stack to stack | 0x425FF6 | state | battle, adventure (§3.6 row 1) | blind 0x425FF6 | quick battle's result and the estimate |
-| 9 | §2.2 (c) | quick battle's Necromancy counts the cleared loser army: raises 1 | 0x427003 | state | battle, adventure (§3.6 row 1) | experiment: unseen computer Necromancer beats neutrals; Skeletons gained = 1? |  |
+| 7 | §2.2 (a) | only a defender's engagement fights both sides fully in melee | 0x426D17 | state | battle, adventure (§3.6 row 1) | blind 0x426D17 | quick battle's result and the estimate; may be the model's design; built with the rule behind AI-QUIRK-7 (GAM-BAT-018, E31's quick battle) |
+| 8 | §2.2 (b) | mass-damage running total carried from stack to stack | 0x425FF6 | state | battle, adventure (§3.6 row 1) | blind 0x425FF6 | quick battle's result and the estimate; built with the rule behind AI-QUIRK-7 (GAM-BAT-018, E31's quick battle) |
+| 9 | §2.2 (c) | quick battle's Necromancy counts the cleared loser army: raises 1 | 0x427003 | state | battle, adventure (§3.6 row 1) | experiment: unseen computer Necromancer beats neutrals; Skeletons gained = 1? | confirmed by a second whole reading instead (E31's quick battle: the call 0x427003 after both `sim_apply_losses`); built with the rule behind AI-QUIRK-7 (GAM-BAT-018, E31's quick battle) |
 | 10 | §2.2 (d) | mutual wipe and equal stand-off go to the defender | 0x4270C0 | none | battle, adventure | none | a tie ported as read |
 | 11 | §2.2 (e) | quick battle's Eagle Eye: loser's lowest-id available spell, no chance | 0x426EE0 | none | battle, adventure | none | the asymmetry's own design: no cast spells exist |
 | 12 | §2.3 (a) | Angelic Alliance worn: factionless creature indexes the town set at −1, std::out_of_range | 0x42C8B6, 0x42C781 | exploit-fix | ai | none | crash if uncaught; port tests the faction; fixed (AI-QUIRK-2, E31 T2g, CPU-ARM-001) |
@@ -2179,7 +2230,7 @@ and #68 (38 slips), T2e's one, #69 (39 slips). T2f to T2h added #70 to #73 (slip
 | 34 | §3.4 (b) | boat cost counts a Shipyard without asking whether it can be built | 0x431160 | slip | ai | blind 0x431160 | plan only; blind-confirmed at T4d3 (no `town_can_buy`, 0x4312F7 to 0x431315) and built behind AI-QUIRK-1: without it the first town at the tile that makes boats (the marks' test), else the map Shipyards, the walk buying there (the user's, AI-Q57) |
 | 35 | §3.4 (c) | join without room passes no spare army: replaced stack lost | 0x52BC60 | slip | ai | blind 0x52BC60 | answers the human's army_full_dialog; blind-confirmed at T4d2 (no spare passed to 0x42D690): the army dialog lets no stack leave for a garrison or another hero, a human's alike (GAM-DEC-004), both sides alike, nothing to build (the user, AI-Q56) |
 | 36 | §3.5 (a) | Seer's luck reward valued as resource a, amount b: leftover bytes | 0x573B02, 0x5747B8, 0x573580 | fixed | ai | none | the user, AI-Q31: valued as luck in every profile |
-| 37 | §3.5 (b1) | army split's threshold read as i16: wraps above 32 767 | 0x42DDA1 (0x42DB20) | state | battle, adventure (§3.6 row 8) | blind 0x42DDA1 | defender's split; attacker's only a choice; the attacker's half blind-confirmed (movsx word at 0x42DDA1) and built behind AI-QUIRK-1 (E31 T4d2, CPU-ANS-012: without it the threshold whole); the defender's half stays the battle and adventure lanes' rule |
+| 37 | §3.5 (b1) | army split's threshold read as i16: wraps above 32 767 | 0x42DDA1 (0x42DB20) | state | battle, adventure (§3.6 row 8) | blind 0x42DDA1 | defender's split; attacker's only a choice; the attacker's half blind-confirmed (movsx word at 0x42DDA1) and built behind AI-QUIRK-1 (E31 T4d2, CPU-ANS-012: without it the threshold whole); the defender's half built with it on the same routine and flag (E31 increment 7: the split is the adventure AI's, the user, 2026-11-30) |
 | 38 | §3.5 (b2) | the split divides by zero (zero low half, empty enemy army) | 0x42DDA1 | exploit-fix | ai | none |  |
 | 39 | §3.5 (c) | spell-points reward below 0 adds the hero's mana to itself | 0x573CF9 | none | ai | none | unreachable: unsigned amounts |
 | 40 | §4.1 (a) | single-stat weapons, shields 7-11, 13-17 one point below their bonus | 0x63AC7C, 0x434100 | slip | ai | blind 0x63AC7C | blind-confirmed and built behind AI-QUIRK-1 (E31 T4d1b: without it +2 to +6, the list's rows fixed, CPU-ART-001) |
@@ -2200,15 +2251,15 @@ and #68 (38 slips), T2e's one, #69 (39 slips). T2f to T2h added #70 to #73 (slip
 | 55 | §4.2 (b) | luck reward's leftover bytes = loader local ebp-0x28 | 0x5747B8 | fixed | ai | none | the user, AI-Q31: valued as luck in every profile |
 | 56 | §4.2 (c) | Whirlpool exits carry 500 more penalty each in list order | 0x56A6AF | slip | ai | blind 0x56A6AF | blind-confirmed at T4d3 (0x56A6AF, 0x56A6BC: −500 per exit, cumulative) and built behind AI-QUIRK-1: without it every exit 500 lower (the user's, AI-Q57) |
 | 57 | §4.2 (d) | unvisited Quest Guard passed at no cost, no check | 0x56AC22 | none | ai | none | no hidden read before the visit |
-| 58 | §4.2 (e) | plan: Castle Gate 0, Dimension Door 300 (200); walk 100 and none | 0x56AA94, 0x4B2984 | slip | ai | blind 0x56AA94, 0x4B2984 | walk's own costs: §3.6 rows 4-5; blind-confirmed at T4d3 (the gate's node at the source's cost, 0x56AA7E; the leg 300 or 200 by mastery, 0x4B298B; the walk's 100 at 0x4304C2, the Door's none): nothing to build, the engine has no Castle Gate (AI-STUB-22) and its Door spends what the plan counts (AI-STUB-25) (the user, AI-Q57); the gate built at E31 T6c2a (CPU-WLK-013): the walk's jump is the engine's `TownCommand::CastleGate`, 100 points under AI-QUIRK-1's flag (TWN-CGT-002), else free as the plan prices it |
+| 58 | §4.2 (e) | plan: Castle Gate 0, Dimension Door 300 (200); walk 100 and none | 0x56AA94, 0x4B2984 | slip | ai | blind 0x56AA94, 0x4B2984 | walk's own costs: §3.6 rows 4-5; blind-confirmed at T4d3 (the gate's node at the source's cost, 0x56AA7E; the leg 300 or 200 by mastery, 0x4B298B; the walk's 100 at 0x4304C2, the Door's none): nothing to build, the engine has no Castle Gate (AI-STUB-22) and its Door spent what the plan counts (AI-STUB-25) (the user, AI-Q57), free for a computer's seat since E12 T38 (the stub lifted, ADV-SPL-007; the plan's price kept, the original's slip); the gate built at E31 T6c2a (CPU-WLK-013): the walk's jump is the engine's `TownCommand::CastleGate`, 100 points under AI-QUIRK-1's flag (TWN-CGT-002), else free as the plan prices it |
 | 59 | §4.2 (f) | Castle Gate jump from an ally's Inferno: the walk buys the missing gate there | 0x56A8A2 | state | town, adventure (§3.6 row 5) | experiment: allied computer in an ally's gateless Inferno; who builds, who pays |  |
 | 60 | §4.2 (g) | creature quest's counts indexed by the types' count, no length test | 0x5704C0 | exploit-fix | adventure | none | malformed map only |
 | 61 | §4.4 | turn start's Grail target reseeds the game's generator | 0x4BAE50, 0x52C9B0, 0x4BAF00, 0x4CEA70 | state | ai (the reseeds are the puzzle's) | confirmed by experiment X1 (E31 T5h, trace T-B: every seed as read, days 1 to 7, two seeds); recorded, not reproduced (AI-Q71) | the policy's noise only: the engine's streams are per player |
 | 62 | §4.6 | ai_player_records never reset by a new game or a load | 0x4ED650, 0x4340E0, 0x52BBD0 | none | ai  | experiment X2 (`E31-design.md` §2) | ported as a fresh process's first game: zeros before the first start |
-| 63 | §2.2 | a hero's shooters' share reads the Archery bonus alone (0 without the skill, against 0.2 without a hero) | 0x42426D | state | battle, adventure (§3.6 row 1) | blind at T2b (done) | quick battle's result and the estimate; ported as read (E31 T2b) |
-| 64 | §2.2 | the wall halving spares creature 35 (the Arch Magi) alone, not the Magi (34) | 0x424412 | state | battle, adventure (§3.6 row 1) | blind at T2b (done) | quick battle's result and the estimate; the port reads the battle part's `no_wall_penalty`, which the Magi have too (no data names 35 alone; E31 T2b) |
-| 65 | §2.2 | an other spell's value per hit point becomes the new value over old value × old value per hit point (the hit points would be the old value over it): damage spells and raises on that stack then misvalue | 0x4259B2, 0x425ADF | state | battle, adventure (§3.6 row 1) | read at T2c | quick battle's result and the estimate; ported as read (E31 T2c) |
-| 66 | §2.2 | an other spell and a raise change the stacks' values but not the side's strength (the stand-off reads the stacks, the beaten test the strength) | 0x4259A2, 0x42613F | state | battle, adventure (§3.6 row 1) | read at T2c | quick battle's result and the estimate; ported as read (E31 T2c) |
+| 63 | §2.2 | a hero's shooters' share reads the Archery bonus alone (0 without the skill, against 0.2 without a hero) | 0x42426D | state | battle, adventure (§3.6 row 1) | blind at T2b (done) | quick battle's result and the estimate; ported as read (E31 T2b); built with the rule behind AI-QUIRK-7 (GAM-BAT-018, E31's quick battle) |
+| 64 | §2.2 | the wall halving spares creature 35 (the Arch Magi) alone, not the Magi (34) | 0x424412 | state | battle, adventure (§3.6 row 1) | blind at T2b (done) | quick battle's result and the estimate; the port reads the battle part's `no_wall_penalty`, which the Magi have too (no data names 35 alone; E31 T2b); built with the rule behind AI-QUIRK-7 (GAM-BAT-018, E31's quick battle) |
+| 65 | §2.2 | an other spell's value per hit point becomes the new value over old value × old value per hit point (the hit points would be the old value over it): damage spells and raises on that stack then misvalue | 0x4259B2, 0x425ADF | state | battle, adventure (§3.6 row 1) | read at T2c | quick battle's result and the estimate; ported as read (E31 T2c); built with the rule behind AI-QUIRK-7 (GAM-BAT-018, E31's quick battle) |
+| 66 | §2.2 | an other spell and a raise change the stacks' values but not the side's strength (the stand-off reads the stacks, the beaten test the strength) | 0x4259A2, 0x42613F | state | battle, adventure (§3.6 row 1) | read at T2c | quick battle's result and the estimate; ported as read (E31 T2c); built with the rule behind AI-QUIRK-7 (GAM-BAT-018, E31's quick battle) |
 | 67 | §1.5 | the recruit reserve counts nothing for a town with a single available stack: the loop's bound, the count less 2, is compared unsigned | 0x429CC6 (0x429AD0) | slip | ai | read at T2d | the build choice's reserve; ported as read (E31 T2d, CPU-STA-002); blind-confirmed and built behind AI-QUIRK-1 (E31 T4d1c: without it the single stack counts) |
 | 68 | §1.5 | the recruit reserve values a stack at the low 16 bits of the AI value times the count, in 16 bits: dear stacks wrap and sort low | 0x429BD4 (0x429AD0) | slip | ai | read at T2d | the build choice's reserve; ported as read (E31 T2d, CPU-STA-002); blind-confirmed and built behind AI-QUIRK-1 (E31 T4d1c: without it the whole AI value times the count, 64 bits; the counts' 16 bits, 0x429B98 and 0x429CE3, never wrap in the engine, whose towns hold at most 32 767) |
 | 69 | §2.4 | the caster record's army list values a stack at the AI value times its count's low 16 bits as a signed word: a stack of more than 32 767 creatures sorts and counts wrong, below 0 from 32 768 | 0x526E2F (0x526D40) | slip | ai | read at T2e | the effect spells' values (CPU-SPL-005); ported as read (E31 T2e, CPU-SPL-001); blind-confirmed and built behind AI-QUIRK-1 (E31 T4d1c, `h3_battle::estimate` `cross-lane`: without it the whole count, 32 bits as the record's strength) |
@@ -2232,3 +2283,5 @@ and #68 (38 slips), T2e's one, #69 (39 slips). T2f to T2h added #70 to #73 (slip
 | 87 | §2.3, §3.4 (a) | an army exchange's value (`ai_army_exchange_value` 0x42C4A0) sums only its steps' gains (0x42C594), nothing for the stacks the shed (`ai_army_plan_shed` 0x42C5B0) moved into the other army (its result unused, 0x42C576); the steps scan that army whole (`ai_army_exchange_step` 0x42C280 at 0x42C2A9, no stack excluded) and value each on the army as it stands, so a stack shed as morale-bad with no stack alone in its alignment to replace comes back over one that came in alone, and the value counts its worth though the armies end as they began: a hero meets its colleague again while its points last, each exchange 5 moves that change nothing | 0x42C4A0, 0x42C5B0, 0x42C280, 0x42C690 | slip | ai | observed at T5f2 (the strict-fixed sweep's second longest turn, 373 commands: Back For Revenge, Impossible, day 24, player 1's heroes 33 and 34 visiting each other 57 times: 17 Skeletons shed from a Castle army, 6 Harpies taken, the Skeletons back over them, +96); blind-confirmed at T5f2 | built behind AI-QUIRK-1 (E31 T5f2: without it the value less each shed stack's worth times the advantage over 40, rounded up, at least 0: the army's change, nothing for an exchange that ends where it began; the user's, AI-Q67); the exchange carried out unchanged |
 | 88 | §2.4 | the Grail target's pick (`puzzle_target_pick` 0x52CF10) compares the cells in sight from the first cell's row r0 down in every column (0x52D1A4), r0 found column by column, so cells in sight above it in later columns are never compared; and its right and bottom bounds keep the cells one tile short of the map's last column and row (0x52D046; the bottom bound also takes the map's width for its height, 0x52D0B3, no effect on a square map): a wrong placement wins more easily, and a view reaching the map's right or bottom edge loses its true placement (the target then mostly none) | 0x52CF10, 0x52D1A4, 0x52D046 | slip | ai | read at T5g (`puzzle_target_pick` read whole); blind-confirmed at T5g (the re-read also found the bounds) | built behind AI-QUIRK-1 (E31 T5g: without it every cell in sight is compared and the placements reach the last column and row; the user's, AI-Q69); the width for the height ported as read |
 | 89 | §3.3 | an exchange's offer (`ai_artifact_offer` 0x433E20) displaces the receiver's own artifact into its backpack without testing the result (0x433FBC): a war machine there, which `hero_give_backpack_artifact` 0x4E2F90 refuses (types 3 to 6), is lost. Reached when the giver's machine lowers its value (a bar below 0, the shed keeping machines) and the receiver wears the same machine (a gain of 0): the receiver's machine vanishes, the giver's goes on | 0x433F8E, 0x433FBC (0x433E20); 0x4E2FA7 (0x4E2F90) | fixed | ai | read at E31 T6c2b (seen at T6c2a's sweep as the engine's refusal of the backpack step: Caught in the Middle, `faithful`, Impossible, day 24, 11 errands dropped) | fixed in every profile (the user's, AI-Q81): no command loses an artifact; the offer passes such a position unless the giver takes the machine back (CPU-ART-013, -014), both heroes keep theirs |
+| 90 | §1.3 | the selected hero lost in its own attack: `battle_aftermath` 0x4AC930's `hero_leave_game` clears the selection and the lift (0x4DA149, 0x4DA17C), and the battle's end (`mobilize_hero` 0x4175E0 at 0x4AD62E) selects the player's next hero that can move and is awake (`next_hero_find` 0x4BAA40) without clearing the turn's tile buffer: picked next, it counts as already selected (0x526320), plans with the lost hero's danger map and loses its alone flag | 0x4AD62E, 0x4175E0; 0x526320 (0x5261F0) | slip | ai | read once (E31, `AI-STUB-42`): the blind re-read owed (Q30) | not ported (`AI-STUB-42`): the hero selected anew, its own danger map built, which is the fixed side |
+| 91 | §2.2 | the quick battle's spoils go the wrong way: `sim_battle_result` calls `hero_artifacts_to_winner` 0x4E23D0 with the beaten hero as the receiver (ecx) and the winner as the giver (the argument), so where the beaten hero does not retreat (four of ten) the *winner's* worn artifacts and backpack, all but the Grail, the Spell Book and the war machines, go into the beaten hero's backpack until it is full, and the beaten hero leaves the game with them (`hero_leave_game`) | 0x426F9E to 0x426FA4; 0x4E23D8, 0x4E23DE, 0x4E241C, 0x4E2433 | state | adventure, battle (§3.6 row 1) | read whole at E31's quick battle; one reading | not copied: the winner takes the beaten hero's artifacts (GAM-BAT-004), the user's answer (AI-Q97, AI-QUIRK-7's entry); HotA 1.8.1 patches both routines (`docs/exe/hota-map.toml`) |

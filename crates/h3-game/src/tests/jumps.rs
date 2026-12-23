@@ -15,7 +15,7 @@ const RED: PlayerId = PlayerId::new(0);
 const BLUE: PlayerId = PlayerId::new(1);
 
 /// A monolith of type `k` on `anchor`, visited from it.
-fn monolith(rules: &GameRuleset, k: &str, anchor: Pos) -> ObjectSetup {
+pub(super) fn monolith(rules: &GameRuleset, k: &str, anchor: Pos) -> ObjectSetup {
     ObjectSetup {
         scenery: Default::default(),
         anchor,

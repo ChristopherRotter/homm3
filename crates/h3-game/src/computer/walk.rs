@@ -48,12 +48,16 @@ use h3_kernel::Rng;
 pub(super) use boats::{marks, purchase};
 
 use super::battle;
+use super::equip::Held;
 use super::errand::Errand;
 use super::fight::Fighter;
 use super::grail;
+use super::left::Left;
 use super::memory::{Plan, Plans, Reader, Turn, ZEROED, write_count, write_maybe_pos, write_pos};
 use super::objects::{self, Class};
-use super::plan::{Candidate, Walking, around, entrance, spell_of};
+use super::plan::{self, Candidate, Walking, around, entrance, spell_of, ways};
+use super::shop::ahead;
+use super::slips;
 use super::start;
 use super::turn::{owner, planning};
 use super::vision;
@@ -126,8 +130,9 @@ pub(super) enum Phase {
     /// (`super::visit`) ran before the step's bookkeeping, which is next (E31 T3e); the second
     /// the hero's points before the visit's own gain (E31 T4e2, [`visit_here`]).
     Visited(usize, u32),
-    /// At the node after the attacker's split for its stretch's battle with a human side (E31
-    /// T4c, `super::battle::before_attack`): the stretch's move, without the split again.
+    /// At the node after its stretch's errand, the attacker's split for a battle with a human side
+    /// (E31 T4c, `super::battle::before_attack`) or a purchase's preparation
+    /// (`super::shop::ahead::before_visit`): the stretch's move, without the errand again.
     Armed,
     /// On the player's Grail target with its destination there (E31 T5g): the dig ([`Walk::dig`]).
     Dig,
@@ -161,6 +166,9 @@ pub(super) struct Walk {
     pub(super) marks: Vec<Pos>,
     /// Where it stands.
     pub(super) phase: Phase,
+    /// The hero's artifacts before the move given last, for what it gives (CPU-ART-015): dealt
+    /// with at the next call, before the step's bookkeeping, as the original does inside the visit.
+    pub(super) held: Option<Held>,
 }
 
 /// How a flyer's walk goes on past a tile a monster guards ([`Walk::passing`]; E12 T39).
@@ -183,7 +191,8 @@ pub(super) enum Resumed {
     /// (`ai_town_visit` 0x5253D0, E31 T3e); the walk goes on at the next call after it.
     Visit(HeroId, TownId),
     /// The errand to run before the walk goes on (E31 T4c: the attacker's split before its
-    /// move); the walk goes on at the next call after it.
+    /// move; a purchase's preparation before the visit; since `AI-STUB-37` was narrowed the builds
+    /// and the arrangement after a gain); the walk goes on at the next call after it.
     Errand(Box<Errand>),
 }
 
@@ -212,15 +221,19 @@ pub(super) struct Ctx<'c> {
     pub(super) rng: &'c mut Rng,
     /// The variant's fog of the replans' searches ([`super::plan::Planner::fog`]).
     pub(super) fog: SearchFog,
+    /// Whether the player's listing gives a dig of its hero where it stands, asked of one its
+    /// `state` accepts ([`Walk::dig`]): the fair variant's state is a world without events
+    /// ([`super::choose_fair`]); always so in the faithful one, whose state is the game.
+    pub(super) digs: &'c dyn Fn(HeroId) -> bool,
 }
 
 impl Ctx<'_> {
     /// Whether the walk asks for what the rules give the original's computer alone (the move
-    /// into the fog, ADV-MOV-015; the Door a human's cast would be refused, ADV-SPL-007; E12
-    /// T38; the flight over water an object is entered from or a monster's, ADV-MOV-009, T47): the
-    /// faithful variant's alone. The fair one ([`super::choose_fair`]) plays by a human's rules
-    /// whatever its seat, and knows of a hidden tile no more than a guess, so a move into the fog
-    /// it asked for the game could refuse.
+    /// into the fog, ADV-MOV-015; the Door a human's cast would be refused or charged for,
+    /// ADV-SPL-007; E12 T38, AI-Q101; the flight over water an object is entered from or a
+    /// monster's, ADV-MOV-009, T47): the faithful variant's alone. The fair one
+    /// ([`super::choose_fair`]) plays by a human's rules whatever its seat, and knows of a hidden
+    /// tile no more than a guess, so a move into the fog it asked for the game could refuse.
     fn original(&self) -> bool {
         self.fog == SearchFog::Computer
     }
@@ -268,7 +281,9 @@ impl Walk {
     /// 350.
     // rule: CPU-WLK-001, CPU-WLK-009, CPU-WLK-012
     pub(super) fn start(
-        (state, hero, target): (&GameState, &HeroOnMap, Option<Pos>),
+        (state, rules): (&GameState, &GameRuleset),
+        (fog, left): (SearchFog, &Left),
+        (hero, target): (&HeroOnMap, Option<Pos>),
         walking: Walking,
         (plans, points): (&mut Plans, u32),
         marks: Vec<Pos>,
@@ -278,9 +293,13 @@ impl Walk {
             mut destination,
             score,
         } = walking;
-        let reveal = destination
-            .pos
-            .filter(|&pos| !state.adventure().is_explored(hero.owner, pos));
+        let reveal = destination.pos.and_then(|pos| {
+            if state.adventure().is_explored(hero.owner, pos) {
+                plan::frontier(state, rules, (hero, fog, left), pos)
+            } else {
+                Some(pos)
+            }
+        });
         if target == Some(hero.pos) && destination.pos == Some(hero.pos) {
             return Self {
                 hero: hero.id,
@@ -294,6 +313,7 @@ impl Walk {
                 reveal,
                 marks,
                 phase: Phase::Dig,
+                held: None,
             };
         }
         let built = path::build(search.as_ref(), hero.pos, destination.pos);
@@ -315,16 +335,30 @@ impl Walk {
             reveal,
             marks,
             phase: Phase::Start,
+            held: None,
         }
     }
 
     /// One call of the walk in `ctx`'s turn (CPU-WLK-001): from its phase until a command, kept in
     /// the turn's frame, or its end, its reveal done ([`Self::reveal`]). The hero no longer the
-    /// player's on the map (lost) ends it (`ai_hero_step` 0x42FE2D).
+    /// player's on the map (lost) ends it (`ai_hero_step` 0x42FE2D). A move, a visit here and a
+    /// dig lift the hero off its tile (CPU-WLK-015).
     pub(super) fn resume(mut self, ctx: &mut Ctx<'_>) -> Resumed {
         let hero = self.hero;
         match self.go(ctx) {
             Next::Command(command) => {
+                // Each step lifts the hero off its tile first (`mobilize_hero` 0x4175E0 at
+                // 0x480914), as do the visit here (0x430095) and the dig (0x40EDBB); a spell or a
+                // purchase leaves it as it stands.
+                if let GameCommand::Adventure(
+                    AdventureCommand::MoveHero { .. }
+                    | AdventureCommand::FlyTo { .. }
+                    | AdventureCommand::Revisit { .. }
+                    | AdventureCommand::Dig { .. },
+                ) = command
+                {
+                    ctx.turn.show(false);
+                }
                 ctx.turn.walk = Some(self);
                 Resumed::Command(command)
             }
@@ -343,8 +377,9 @@ impl Walk {
         }
     }
 
-    /// The walk's phases from where it stands: the next command, a town's visit, or its end.
-    // rule: CPU-WLK-001
+    /// The walk's phases from where it stands: the next command, a town's visit, or its end; before
+    /// any of them what follows the last move's gains ([`Held::errand`], CPU-ART-015).
+    // rule: CPU-WLK-001, CPU-ART-015
     fn go(&mut self, ctx: &mut Ctx<'_>) -> Next {
         loop {
             let adventure = ctx.state.adventure();
@@ -354,6 +389,12 @@ impl Walk {
             else {
                 return Next::End;
             };
+            let gained = self.held.take().zip(ctx.state.hero(hero.id));
+            let follows = gained
+                .and_then(|(held, details)| held.errand(ctx.rules.core(), (hero.id, details)));
+            if let Some(errand) = follows {
+                return Next::Errand(Box::new(errand));
+            }
             let next = match self.phase {
                 Phase::Start => self.begin(ctx, hero),
                 Phase::Node => self.node(ctx, hero),
@@ -371,13 +412,20 @@ impl Walk {
                     visit(ctx, hero, self.path[end].pos, before);
                     Next::End
                 }
-                Phase::Over => Next::End,
+                Phase::Over => {
+                    // After a visit here (`begin`) the path's first node is its exit planned.
+                    let exit = self.path.first();
+                    if let Some(from) = exit.and_then(|exit| ways::exit(ctx.state, exit.pos)) {
+                        came_through(ctx, hero, from);
+                    }
+                    Next::End
+                }
                 Phase::Dig => self.dig(ctx, hero),
                 Phase::Dug => {
                     // `hero_dig` 0x40EC90 at 0x40F153: every colour not defeated refreshes its
                     // target (`player_puzzle_target_refresh` 0x4BAED0); the others' start anew at
                     // their turn's start before they read it.
-                    ctx.turn.record.grail = grail::grail(ctx.state, ctx.rules, ctx.player);
+                    refresh(ctx);
                     Next::End
                 }
             };
@@ -391,20 +439,28 @@ impl Walk {
     /// CPU-WLK-012): with its points (the overlay's, +0x4D) its day's maximum (+0x49), the
     /// engine's `Dig` where it accepts it (`hero_dig` 0x40EC90; the target refreshed after,
     /// [`Phase::Dug`]), else the target cleared (`hero_dig`'s refusals of a computer, free:
-    /// 0x40ED0F, 0x40ED79, 0x40EE8F); with fewer points they go to 0. The walk ends either way.
-    // rule: CPU-WLK-012
+    /// 0x40ED0F, 0x40ED79, 0x40EE8F); with fewer points they go to 0. The walk ends either way. A
+    /// dig the fair variant's world accepts and its player's listing does not give (an event on the
+    /// tile, TWN-DIG-001; [`Ctx::digs`]) is not given: the tile is remembered until the week turns
+    /// ([`Left::refuse`]) and the target computed again without it (CPU-TRN-007; AI-Q98).
+    // rule: CPU-WLK-012, CPU-TRN-007
     fn dig(&mut self, ctx: &mut Ctx<'_>, hero: &HeroOnMap) -> Next {
         if ctx.turn.points(hero) != hero.max_movement {
             ctx.zero(hero.id);
             return Next::End;
         }
         let dig = GameCommand::Adventure(AdventureCommand::Dig { hero: hero.id });
-        if ctx.accepts(&dig) {
-            self.phase = Phase::Dug;
-            return Next::Command(dig);
+        if !ctx.accepts(&dig) {
+            ctx.turn.record.grail.target = None;
+            return Next::End;
         }
-        ctx.turn.record.grail.target = None;
-        Next::End
+        if !(ctx.digs)(hero.id) {
+            ctx.turn.record.left.refuse(hero.pos);
+            refresh(ctx);
+            return Next::End;
+        }
+        self.phase = Phase::Dug;
+        Next::Command(dig)
     }
 
     /// The path's start (0x430047..0x430113): an empty path sets the points to 0 and ends the
@@ -630,14 +686,16 @@ impl Walk {
                 None => ending = Ending::Guard,
             }
         }
-        // E31 T4c: the attacker's split first, when the move starts a battle with a human side.
-        let split = (!armed && ending == Ending::Visit)
+        // E31 T4c: the attacker's split first, when the move starts a battle with a human side; the
+        // merges, trades and displaced stacks first, when it visits a dwelling or a camp.
+        let (who, visited) = ((ctx.player, hero.id), self.path[end].pos);
+        let first = (!armed && ending == Ending::Visit)
             .then(|| {
-                let visited = self.path[end].pos;
-                battle::before_attack(state, rules, (ctx.player, hero.id), visited)
+                battle::before_attack(state, rules, who, visited)
+                    .or_else(|| ahead::before_visit(state, rules, who, (visited, ctx.fog)))
             })
             .flatten();
-        if let Some(errand) = split {
+        if let Some(errand) = first {
             self.phase = Phase::Armed;
             return Next::Errand(Box::new(errand));
         }
@@ -648,6 +706,9 @@ impl Walk {
             maximum: hero.max_movement,
             boat: hero.boat.is_some(),
         };
+        self.held = arranges(ctx, visited)
+            .zip(state.hero(hero.id))
+            .map(|(arranges, details)| Held::of(details, arranges));
         let hero = hero.id;
         Next::Command(GameCommand::Adventure(
             command.unwrap_or(AdventureCommand::MoveHero { hero, path }),
@@ -684,13 +745,13 @@ impl Walk {
     /// - [`Past::Visiting`], where no tile around does, the next stretch's visit from it by one
     ///   move, which enters no guarded tile last (without the replan there).
     ///
-    /// None, the guard's fight, where the hero's own points do not pay the next stretch (the
-    /// original's stays over the tile it cannot leave, with no points: `ADV-QUIRK-91`; not told
-    /// where that stretch crosses water every other flight is refused, whose refusal comes first,
-    /// so that a tile around is tried), where neither way is open, and without `ADV-QUIRK-72`
-    /// (every stop's guard attacks). A walk that may not enter the fog ([`Ctx::enters_the_fog`]:
-    /// the fair variant's, a human's seat's) names no tile its player has not explored; the fair
-    /// variant's none a human's flight is refused.
+    /// None, the guard's fight, where the hero's own points (less the overlay, CPU-WLK-011) do not
+    /// pay the next stretch (the original's stays over the tile it cannot leave, with no points:
+    /// `ADV-QUIRK-91`; not told where that stretch crosses water every other flight is refused,
+    /// whose refusal comes first, so that a tile around is tried), where neither way is open, and
+    /// without `ADV-QUIRK-72` (every stop's guard attacks). A walk that may not enter the fog
+    /// ([`Ctx::enters_the_fog`]: the fair variant's, a human's seat's) names no tile its player has
+    /// not explored; the fair variant's none a human's flight is refused.
     // rule: CPU-WLK-003
     #[cold]
     #[inline(never)]
@@ -707,10 +768,18 @@ impl Walk {
         let (adventure, fog) = (state.adventure(), ctx.enters_the_fog());
         let reads = (rules.core(), rules.adventure(), state.heroes());
         let mover = (hero.owner, hero.id);
+        // The hero's own points pay it (CPU-WLK-011), and the state's, with which the engine makes
+        // it, too: more points can pay less (a diagonal at the straight price, ADV-MOV-005).
+        let points = ctx.turn.points(hero);
         let along = |rest: &[Pos]| {
             let known = |&pos: &Pos| fog || adventure.is_explored(hero.owner, pos);
             let whole = (rest.iter().all(known)).then(|| [path, rest].concat())?;
-            let course = adventure.move_points(reads, mover, &whole, hero.movement);
+            let priced = |at| adventure.move_points(reads, mover, &whole, at);
+            // What the hero's own points do not pay is told by their refusal, whichever it is.
+            let mut course = priced(points);
+            if course.is_ok() && points != hero.movement {
+                course = priced(hero.movement);
+            }
             let others = |course: &MovePoints| ctx.original() || !course.is_a_computer_s_alone();
             (course.as_ref().map_or(true, others)).then(|| course.map(|course| (course, whole)))
         };
@@ -775,6 +844,7 @@ impl Walk {
                     self.phase = Phase::Visited(end, before);
                     return Next::Visit(town);
                 }
+                came_through(ctx, hero, self.path[end].pos);
                 visit(ctx, hero, self.path[end].pos, before);
                 return Next::End;
             }
@@ -842,7 +912,8 @@ impl Walk {
     /// The reveal after the walk (`ai_hero_search_and_walk` 0x5267B0 at 0x5269D5..0x526A81;
     /// CPU-WLK-009): the destination's tile unexplored before the walk and explored now, with the
     /// turn's flag set: the record's Eye value recomputed with the flag clear and the walking hero
-    /// lifted (`ai_eyes_value_refresh` 0x429AB0, `vision::eyes`; E12 T26), the flag cleared and
+    /// lifted unless its last stop shows it (`ai_eyes_value_refresh` 0x429AB0, `vision::eyes`;
+    /// E12 T26, CPU-WLK-015), the flag cleared and
     /// every hero of the player on the map woken (+0x11C 0, over the player's list of heroes).
     // rule: CPU-WLK-009
     fn reveal(&self, ctx: &mut Ctx<'_>) {
@@ -854,7 +925,9 @@ impl Walk {
         if !(explored && ctx.turn.flag) {
             return;
         }
-        ctx.turn.record.eyes = vision::eyes(ctx.state, ctx.rules, player, false, Some(self.hero));
+        let shown = ctx.turn.selection(self.hero).is_some_and(|now| now.shown);
+        let lifted = (!shown).then_some(self.hero);
+        ctx.turn.record.eyes = vision::eyes(ctx.state, ctx.rules, player, false, lifted);
         ctx.turn.flag = false;
         let mine = |id: &HeroId| adventure.hero(*id).is_some_and(|h| h.owner == player);
         ctx.turn.asleep.retain(|id| !mine(id));
@@ -869,7 +942,8 @@ impl Walk {
     /// the start, 1 a node, 2 walking, 3 the step, 4 moved and its end u32, its last u8 0 or 1, its
     /// ending u8 0 plain, 1 a visit, 2 a guard, the day maximum before the move u32 and the boat
     /// before u8 0 or 1 (E31 T4e2); 5 over; 6 visited and its end u32, the points before the
-    /// visit's gain u32 (E31 T4e2); 7 armed, E31 T4c; 8 the dig, 9 dug, E31 T5g).
+    /// visit's gain u32 (E31 T4e2); 7 armed, E31 T4c; 8 the dig, 9 dug, E31 T5g); the artifacts
+    /// before the move given last (u8 0 none, else 1 and them, [`Held::encode`]).
     pub(super) fn encode(&self, out: &mut Vec<u8>) {
         out.extend_from_slice(&self.hero.raw().to_le_bytes());
         write_count(out, self.path.len());
@@ -927,6 +1001,8 @@ impl Walk {
             Phase::Dig => out.push(8),
             Phase::Dug => out.push(9),
         }
+        out.push(u8::from(self.held.is_some()));
+        self.held.iter().for_each(|held| held.encode(out));
     }
 
     /// The walk [`Self::encode`] wrote, read from `reader`: none for bytes of no walk's (an index
@@ -995,6 +1071,11 @@ impl Walk {
             9 => Phase::Dug,
             _ => return None,
         };
+        let held = if reader.flag()? {
+            Some(Held::decode(reader)?)
+        } else {
+            None
+        };
         (next <= path.len()).then_some(Self {
             hero,
             path,
@@ -1007,6 +1088,7 @@ impl Walk {
             reveal,
             marks,
             phase,
+            held,
         })
     }
 }
@@ -1033,6 +1115,34 @@ fn lifted(ctx: &Ctx<'_>, hero: &HeroOnMap) -> (bool, bool) {
 /// the Fly effect or Angel Wings): [`lifted`]'s first.
 fn flies(ctx: &Ctx<'_>, hero: &HeroOnMap) -> bool {
     lifted(ctx, hero).0
+}
+
+/// Whether the original arranges the artifacts a step onto `pos` gives (CPU-ART-015): none (no
+/// gain to deal with) onto a hero of the player's team, whose meeting's exchange puts its artifacts
+/// on itself (`ai_meeting` 0x525DC0, `hero_equip_artifact` 0x4E2A00: no build); not after a hero's
+/// or a town's battle (`battle_capture_artifacts` 0x46A070), a bank's (`bank_battle_reward`
+/// 0x4ABDC0), a Black Market's purchases (`ai_buy_stock_artifacts` 0x524400 arranges them itself:
+/// `super::turn::shop`) or the War Machine Factory's (0x524FC0): those give and build alone; else
+/// it does (`ai_artifact_received` 0x433B40's other 18 call sites: the artifacts and scrolls lying
+/// on the map, guarded or not, the chests, the corpse, the wagon, the tomb, the survivor, a
+/// monster's treasure, a Pandora's Box, an event, a Seer's Hut).
+// rule: CPU-ART-015
+fn arranges(ctx: &Ctx<'_>, pos: Pos) -> Option<bool> {
+    let at = objects::at(ctx.state, ctx.rules, pos);
+    let friend = |owner| ctx.state.adventure().allied(owner, ctx.player);
+    match at {
+        Some(objects::At::Hero(other)) if friend(other.owner) => None,
+        at => Some(!at.is_some_and(|at| {
+            matches!(
+                at.class(),
+                Class::Hero
+                    | Class::Town
+                    | Class::Bank
+                    | Class::BlackMarket
+                    | Class::WarMachineFactory
+            )
+        })),
+    }
 }
 
 /// What the end of a stretch at `node` is for `hero` (`hero_move_step` 0x4805E0's object and out
@@ -1084,22 +1194,52 @@ fn visit_here(ctx: &mut Ctx<'_>, hero: HeroId, tile: Pos, before: u32) {
     ctx.turn.visited(hero, before);
 }
 
+/// `hero` after its visit of the tile `from` (CPU-PLN-012; AI-Q102): on the one exit of the
+/// teleporter there, it came through, which the turn keeps, so that its plans go through it and
+/// back once; still on `from` (a hero met or fought on the exit), it did not. Nothing in the
+/// faithful variant with AI-QUIRK-1: the original's computer goes back and forth, a point each
+/// time (CPU-WLK-011).
+// rule: CPU-PLN-012
+fn came_through(ctx: &mut Ctx<'_>, hero: &HeroOnMap, from: Pos) {
+    let kept = !(ctx.original() && slips(ctx.rules));
+    if kept && ways::exit(ctx.state, from) == Some(hero.pos) {
+        ctx.turn.came_out(hero.id, hero.pos);
+    }
+}
+
+/// The player's Grail target computed again in its record (`player_puzzle_target_refresh` 0x4BAED0;
+/// CPU-STA-009).
+fn refresh(ctx: &mut Ctx<'_>) {
+    let left = &ctx.turn.record.left;
+    ctx.turn.record.grail = grail::grail(ctx.state, ctx.rules, ctx.player, left);
+}
+
 /// The step's visit (`ai_hero_step` 0x42FC50 at 0x42FE61..0x42FEB7; CPU-WLK-003): `hero_visit_here`
 /// ([`visit_here`]) at `tile`, inside whose visit a first Obelisk visit refreshes the player's
 /// Grail target (`visit_obelisk_case` 0x4A9872 at 0x4A9930, CPU-STA-009: the team's count unlike
 /// the record's); after a Hut of the Magi's (the class under the hero 37 with its entrance,
-/// 0x42FE88..0x42FEA9: `objects::beneath`, the walking hero lifted) the record's Eye value 0
-/// until the next turn start (E12 T26); the hero's values per unit recomputed in the record
+/// 0x42FE88..0x42FEA9: `objects::beneath`, `tile_object_class` 0x4FCBD0 looking under a hero
+/// shown) the record's Eye value 0 until the next turn start (E12 T26) and the hero shown on its
+/// tile (`visit_object` 0x4A84F0's stop at 0x4A92B4, CPU-WLK-015); the hero's values per unit recomputed in the record
 /// (`ai_hero_effectiveness` 0x527760, `start::hero_values`).
 // rule: CPU-WLK-003, CPU-STA-009
 fn visit(ctx: &mut Ctx<'_>, hero: &HeroOnMap, tile: Pos, before: u32) {
     visit_here(ctx, hero.id, tile, before);
     if ctx.state.adventure().obelisks_visited(ctx.player) != ctx.turn.record.grail.visited {
-        ctx.turn.record.grail = grail::grail(ctx.state, ctx.rules, ctx.player);
+        refresh(ctx);
     }
     let (state, rules) = (ctx.state, ctx.rules);
-    if objects::beneath(state, rules, tile).is_some_and(|at| at.class() == Class::HutOfTheMagi) {
+    let class = objects::beneath(state, rules, tile).map(|at| at.class());
+    if class == Some(Class::HutOfTheMagi) {
         ctx.turn.record.eyes = 0;
+        ctx.turn.show(true);
+    }
+    // The fair variant alone: the state holds what the faithful one's visits left.
+    if ctx.fog == SearchFog::Human {
+        let left = &mut ctx.turn.record.left;
+        class
+            .into_iter()
+            .for_each(|class| left.visited(tile, class));
     }
     let heroes = &mut ctx.turn.record.heroes;
     state.hero(hero.id).into_iter().for_each(|details| {

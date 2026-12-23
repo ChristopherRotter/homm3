@@ -10,21 +10,26 @@ use alloc::vec::Vec;
 
 use h3_adventure::{AdventureCommand, ArmyCommand, ArmyRef, ArmySlot, Pos};
 use h3_battle::BattleSide;
-use h3_content::CreatureTypeId;
+use h3_content::{ArtifactTypeId, CreatureTypeId, SpellId};
 use h3_contracts::{
     Army, ArmyStack, BattleOutcome, BattleResult, HeroId, PlayerId, StackOrigin, StackRecord,
     TownId,
 };
+use h3_heroes::ArtifactInstance;
 use h3_kernel::hash::{StateHasher, hash_of};
 use h3_kernel::{Rng, StreamId};
 use h3_towns::{TownCommand, TownHeroChange};
 use proptest::prelude::*;
 
 use super::defence::Fold;
+use super::equip::Held;
+use super::fight::Factors;
 use super::grail::Grail;
-use super::memory::{Marks, Pass, Plan, Turn};
+use super::left::Left;
+use super::memory::{Marks, Pass, Plan, Selection, Turn};
 use super::spells::SpellGains;
 use super::start::{self, HeroValues, Record};
+use super::stock::Seen;
 use super::turn::{Pick, counted, next_hero};
 use super::*;
 use crate::town::tests::{rules_with_adventure, town_pack, towns_core_pack, towns_setup};
@@ -32,6 +37,7 @@ use crate::{Actor, Answer, GameCommandError, GameEvent, GameSetup, HeroArmy, Man
 
 mod fair;
 mod patrol;
+mod ways;
 
 /// The flag of the original computer's slips (AI-QUIRK-1, ADR-0030 point 10).
 const SLIPS: &str = "quirk.computer.original_ai_slips";
@@ -157,12 +163,18 @@ fn frame(memory: &mut Memory, day: u32) -> Turn {
         .clone()
 }
 
-// covers: CPU-TRN-001, CPU-TRN-002, CPU-TRN-004
+// covers: CPU-TRN-001, CPU-TRN-002, CPU-TRN-004, CPU-SIM-014
 #[test]
 fn a_turn_without_a_step_ends_at_once_and_a_new_day_starts_a_new_turn() {
     let (rules, mut game) = town_game(|_| {});
     let (mut red, mut blue) = (Memory::new(), Memory::new());
-    let record = start::record(&game, &rules, RED);
+    // The first turn's start draws the heroes' fight factors before anything else.
+    let factors = Factors::draw(&rules, &mut stream());
+    assert_eq!(factors.0.len(), rules.core().hero_types().len());
+    let record = Record {
+        factors: factors.clone(),
+        ..start::record(&game, &rules, RED)
+    };
     // Only the acting player has a command; none for a player not in the game.
     assert_eq!(choose(&game, &rules, BLUE, &mut blue, &mut stream()), None);
     let nobody = PlayerId::new(7);
@@ -192,6 +204,17 @@ fn a_turn_without_a_step_ends_at_once_and_a_new_day_starts_a_new_turn() {
             fold: None,
             marks: Marks::default(),
             gated: Vec::new(),
+            crossed: Vec::new(),
+            held: vec![(
+                HeroId::new(0),
+                (
+                    game.hero(HeroId::new(0)).unwrap().experience,
+                    Held {
+                        items: vec![None; 4],
+                        arranges: false,
+                    },
+                ),
+            )],
         }
     );
     assert_eq!(choose(&game, &rules, RED, &mut red, &mut stream()), None);
@@ -204,8 +227,12 @@ fn a_turn_without_a_step_ends_at_once_and_a_new_day_starts_a_new_turn() {
         choose(&game, &rules, RED, &mut fresh, &mut rng),
         Some(GameCommand::EndTurn)
     );
-    // Its records anew too: the treasury grew by the day's income.
-    let record = start::record(&game, &rules, RED);
+    // Its records anew too, the treasury grown by the day's income, but for the heroes' fight
+    // factors: drawn once a game.
+    let record = Record {
+        factors,
+        ..start::record(&game, &rules, RED)
+    };
     assert_ne!(record.means, played.record.means);
     assert_eq!(
         frame(&mut fresh, 2),
@@ -215,7 +242,7 @@ fn a_turn_without_a_step_ends_at_once_and_a_new_day_starts_a_new_turn() {
             ..played
         }
     );
-    // The frame draws nothing; the planning draws once a scored candidate (CPU-PLN-005).
+    // The frame draws nothing more; the planning draws once a scored candidate (CPU-PLN-005).
     assert_ne!(rng, stream());
 }
 
@@ -277,6 +304,60 @@ fn a_hero_done_on_its_town_goes_into_the_empty_garrison() {
         turn(&mut game, &rules, &mut Memory::new()),
         [GameCommand::EndTurn]
     );
+}
+
+/// Red's turn of day 1 in its first pass, its hero 0 on T0's entrance after its visit, `selected`
+/// its player's selection and `spent` its overlay.
+fn visited(selected: Option<Selection>, spent: Vec<(HeroId, u32)>) -> Memory {
+    holding(Turn {
+        day: 1,
+        pass: Pass::First,
+        flag: false,
+        next: None,
+        visit: Some((HeroId::new(0), true)),
+        asleep: Vec::new(),
+        record: sample_record(),
+        selected,
+        spent,
+        walk: None,
+        errand: None,
+        fold: None,
+        marks: Marks::default(),
+        gated: Vec::new(),
+        crossed: Vec::new(),
+        held: Vec::new(),
+    })
+}
+
+// covers: CPU-WLK-015, CPU-WLK-010, CPU-TRN-004
+#[test]
+fn the_selected_hero_picked_again_stands_as_its_stop_left_it_a_new_one_is_lifted() {
+    let (rules, game) = town_game(|setup| setup.heroes[0].pos = ENTRANCE);
+    let hero = HeroId::new(0);
+    let shown = |id| Selection {
+        shown: true,
+        ..Selection::of(id, plan::Danger::default())
+    };
+    // Its visit over, the hero finds nothing to walk to and goes into the garrison.
+    let after = |selected, spent| {
+        let mut memory = visited(selected, spent);
+        let mut rng = stream();
+        let command = choose(&game, &rules, RED, &mut memory, &mut rng);
+        assert_eq!(command, Some(heroes(TownHeroChange::Enter)));
+        frame(&mut memory, 1)
+            .selected
+            .map(|now| (now.hero, now.shown, now.danger.width))
+    };
+    let width = game.adventure().map().width();
+    // Still selected: its danger map kept, no lift before its next step (0x526320).
+    assert_eq!(after(Some(shown(hero)), vec![]), Some((hero, true, 0)));
+    // Another one's selection, or none: the hero selected anew, its map built, lifted.
+    let other = Some(shown(HeroId::new(1)));
+    assert_eq!(after(other, vec![]), Some((hero, false, width)));
+    assert_eq!(after(None, vec![]), Some((hero, false, width)));
+    // With no points left (the victory town's hold) nothing is selected (0x5262B0).
+    let held = vec![(hero, memory::ZEROED)];
+    assert_eq!(after(None, held), None);
 }
 
 // covers: CPU-TWN-024, CPU-TRN-004
@@ -465,6 +546,8 @@ fn the_weakest_hero_by_its_primary_skills_plays_first_a_tie_to_the_earlier_in_th
             fold: None,
             marks: Marks::default(),
             gated: Vec::new(),
+            crossed: Vec::new(),
+            held: Vec::new(),
         },
         |_| true,
     );
@@ -524,7 +607,7 @@ fn a_battle_is_the_battle_seats_and_a_level_up_is_answered_while_it_holds_the_ga
         assert_eq!(memory, Memory::new());
     }
     // Blue's hero wins as the defender and levels up: the game waits for its answer, which is
-    // the default (AI-STUB-6); red has no command meanwhile.
+    // the default (no turn's record yet: CPU-SKL-004); red has no command meanwhile.
     let mut setup = crate::tests::setup();
     for hero in &mut setup.heroes {
         hero.details.experience = Some(950);
@@ -604,6 +687,8 @@ fn a_battle_is_the_battle_seats_and_a_level_up_is_answered_while_it_holds_the_ga
         fold: None,
         marks: Marks::default(),
         gated: Vec::new(),
+        crossed: Vec::new(),
+        held: Vec::new(),
     });
     let kept = busy.clone();
     assert_eq!(
@@ -652,14 +737,30 @@ fn record_strategy() -> impl Strategy<Value = Record> {
             .prop_map(move |v| (v[..n].to_vec(), v[n..2 * n].to_vec(), v[2 * n..].to_vec()))
     });
     let means = (any::<i32>(), any::<u32>());
+    let factors = proptest::collection::vec([75_u8..=100, 100_u8..=125], 0..4);
     let tile = (any::<u16>(), any::<u16>(), any::<u8>()).prop_map(|(x, y, l)| Pos::new(x, y, l));
     let grail = (proptest::option::of(tile), any::<u8>())
         .prop_map(|(target, visited)| Grail { target, visited });
-    let (record, start) = ((any::<i32>(), arrays, 1_u8..=10), (means, grail, lists));
+    let record = (any::<i32>(), arrays, 1_u8..=10, factors);
+    let left = proptest::collection::vec(any::<u16>(), 0..3);
+    let seen = proptest::collection::vec((any::<(u16, u16, u8)>(), left), 0..3);
+    let merchants = proptest::option::of(proptest::collection::vec(any::<u16>(), 0..3));
+    let seen = (seen, merchants).prop_map(|(markets, merchants)| {
+        let mut seen = Seen::default();
+        let ids = |left: Vec<u16>| left.into_iter().map(ArtifactTypeId::from_raw).collect();
+        merchants
+            .into_iter()
+            .for_each(|it| seen.see_merchants(ids(it)));
+        for ((x, y, level), left) in markets {
+            seen.see(Pos::new(x, y, level), ids(left));
+        }
+        seen
+    });
+    let start = (means, grail, lists, seen);
     (record, start).prop_map(
         |(
-            (eyes, (reserve, means, demand), markets),
-            ((mean, artifacts), grail, (heroes, threats, towns)),
+            (eyes, (reserve, means, demand), markets, factors),
+            ((mean, artifacts), grail, (heroes, threats, towns), seen),
         )| {
             Record {
                 eyes,
@@ -693,6 +794,8 @@ fn record_strategy() -> impl Strategy<Value = Record> {
                     .into_iter()
                     .map(|(t, c)| (TownId::new(t), c))
                     .collect(),
+                factors: Factors(factors),
+                seen,
                 ..Record::default()
             }
         },
@@ -730,6 +833,8 @@ fn turn_strategy() -> impl Strategy<Value = Turn> {
             fold: None,
             marks: Marks::default(),
             gated: Vec::new(),
+            crossed: Vec::new(),
+            held: Vec::new(),
         })
 }
 
@@ -762,8 +867,28 @@ fn sample_record() -> Record {
         )],
         threats: vec![(HeroId::new(9), 2_500_000)],
         towns: vec![(TownId::new(0), 2)],
+        factors: Factors(vec![[75, 125], [100, 101]]),
+        seen: sample_seen(),
+        left: {
+            let mut left = Left::default();
+            left.keep(Pos::new(7, 8, 1), vec![5, 0]);
+            left.refuse(Pos::new(0x0102, 3, 1));
+            left
+        },
         ..Record::default()
     }
+}
+
+/// A Black Market and the Artifact Merchants seen with one artifact left each (CPU-OBJ-017,
+/// CPU-TWN-029).
+fn sample_seen() -> Seen {
+    let mut seen = Seen::default();
+    seen.see(
+        Pos::new(0x0102, 3, 1),
+        vec![ArtifactTypeId::from_raw(0x0405)],
+    );
+    seen.see_merchants(vec![ArtifactTypeId::from_raw(0x0607)]);
+    seen
 }
 
 /// The two kept plans of [`the_memory_has_one_encoding_and_refuses_any_other_bytes`].
@@ -804,7 +929,7 @@ fn planned(turn: Turn, plans: &[(HeroId, Plan)]) -> Memory {
 fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     let empty = Memory::new();
     assert_eq!(empty, Memory::default());
-    assert_eq!(empty.encode(), [22, 0, 0, 0, 0, 0, 0, 0, 0]);
+    assert_eq!(empty.encode(), [25, 0, 0, 0, 0, 0, 0, 0, 0]);
     let turn = Turn {
         day: 0x0102_0304,
         pass: Pass::Second,
@@ -826,26 +951,53 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
             (HeroId::new(2), TownId::new(1)),
             (HeroId::new(2), TownId::new(0x0304)),
         ],
+        crossed: vec![
+            (HeroId::new(2), Pos::new(1, 2, 0)),
+            (HeroId::new(2), Pos::new(0x0304, 5, 1)),
+        ],
+        held: vec![(
+            HeroId::new(3),
+            (
+                0x0405_0607,
+                Held {
+                    items: vec![
+                        None,
+                        Some(ArtifactInstance {
+                            artifact: ArtifactTypeId::from_raw(5),
+                            spell: Some(SpellId::from_raw(6)),
+                        }),
+                    ],
+                    arranges: true,
+                },
+            ),
+        )],
     };
     let full = planned(turn.clone(), &sample_plans());
     let bytes = full.encode();
     let frame: [u8; 26] = [
-        22, 0, 0, 0, 1, 4, 3, 2, 1, 3, 1, 1, 6, 5, 1, 8, 7, 1, 2, 0, 0, 0, 1, 0, 3, 2,
+        25, 0, 0, 0, 1, 4, 3, 2, 1, 3, 1, 1, 6, 5, 1, 8, 7, 1, 2, 0, 0, 0, 1, 0, 3, 2,
     ];
     // ... the artifacts' mean, the Grail target (its tag, column, row and level) and the Obelisk
-    // count it was computed at (CPU-STA-009), the heroes' values ...
-    let record: [u8; 95] = [
+    // count it was computed at (CPU-STA-009), the heroes' values ..., their fight factors' draws
+    // (CPU-SIM-014), the Black Market and the merchants seen (CPU-OBJ-017, CPU-TWN-029), what this
+    // week's visits left (CPU-TRN-007: its tile, its creatures) and the tile it was refused a dig on.
+    let record: [u8; 155] = [
         0xFE, 0xFF, 0xFF, 0xFF, 2, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 0xFF, 0xFF, 0xFF,
         0xFF, 0, 1, 0, 0, 4, 0, 0, 0, 3, 7, 0, 0, 0, 0, 0, 0x20, 0x41, 1, 2, 1, 3, 0, 1, 4, 1, 0,
         0, 0, 1, 0, 0, 0, 0x80, 0x3F, 10, 0, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF, 12, 0, 0, 0, 3, 0, 0, 0,
-        4, 3, 2, 1, 1, 0, 0, 0, 9, 0, 0xA0, 0x25, 0x26, 0, 1, 0, 0, 0, 0, 0, 2,
+        4, 3, 2, 1, 1, 0, 0, 0, 9, 0, 0xA0, 0x25, 0x26, 0, 1, 0, 0, 0, 0, 0, 2, 2, 0, 0, 0, 75,
+        125, 100, 101, 1, 0, 0, 0, 2, 1, 3, 0, 1, 1, 0, 0, 0, 5, 4, 1, 1, 0, 0, 0, 7, 6, 1, 0, 0,
+        0, 7, 0, 8, 0, 1, 2, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 2, 1, 3, 0, 1,
     ];
     // No selection, no overlay, no walk, no errand, no fold (CPU-WLK-001, -010, -011; CPU-TRN-006;
     // CPU-TWN-006); the kept marks, today's and the next day's (CPU-TWN-011); the towns a hero
-    // left by a free gate jump (E31 T6g).
-    let after: [u8; 34] = [
+    // left by a free gate jump (E31 T6g); the tiles it came out at from a teleporter with one exit
+    // (CPU-PLN-012); a hero's experience and artifacts at the turn's end (CPU-ART-015): an empty
+    // position and a scroll, the flag.
+    let after: [u8; 75] = [
         0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 3, 0, 2, 0, 0, 0, 1, 0, 3, 2, 2, 0, 0, 0, 2, 0, 1, 0,
-        2, 0, 4, 3,
+        2, 0, 4, 3, 2, 0, 0, 0, 2, 0, 1, 0, 2, 0, 0, 2, 0, 4, 3, 5, 0, 1, 1, 0, 0, 0, 3, 0, 7, 6,
+        5, 4, 2, 0, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF, 5, 0, 6, 0, 1,
     ];
     let plans: [u8; 24] = [
         2, 0, 0, 0, 1, 0, 2, 1, 3, 0, 1, 5, 4, 1, 3, 2, 4, 0, 5, 0, 0, 0, 0, 0,
@@ -863,8 +1015,9 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     assert_ne!(full.hash(), empty.hash());
     // Every shorter prefix, a longer one and each value out of its range are refused: the tags,
     // the pass, the flag, the visited hero's tag and alone flag, the done heroes' order, the rate's
-    // row (0 and 11), the Grail target's tag, a threat of 0, a town's count of 0, the next day's
-    // marks' order, the gate-left towns' order, a must-go of 2 and the plans' heroes' order.
+    // row (0 and 11), the Grail target's tag, a threat of 0, a town's count of 0, a hero's draw
+    // past each bound (CPU-SIM-014), the next day's marks' order, the gate-left towns' and the
+    // came-out tiles' order, an empty position's spell and the artifacts' flag, a must-go of 2 and the plans' heroes' order.
     let malformed = Err(MemoryError::Malformed);
     for end in 0..bytes.len() {
         assert_eq!(Memory::decode(&bytes[..end]), malformed, "{end}");
@@ -872,7 +1025,7 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     let mut longer = bytes.clone();
     longer.push(0);
     assert_eq!(Memory::decode(&longer), malformed);
-    let edits: [(usize, &[u8]); 16] = [
+    let edits: [(usize, &[u8]); 23] = [
         (4, &[2]),
         (9, &[7]),
         (10, &[2]),
@@ -885,10 +1038,17 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
         (67, &[2]),
         (110, &[0, 0, 0, 0]),
         (120, &[0]),
-        (141, &[1, 0]),
-        (153, &[0, 0]),
-        (168, &[2]),
-        (169, &[1, 0]),
+        (125, &[74]),
+        (126, &[126]),
+        (127, &[101]),
+        (128, &[99]),
+        (201, &[1, 0]),
+        (213, &[0, 0]),
+        (228, &[0, 0]),
+        (249, &[0]),
+        (255, &[2]),
+        (269, &[2]),
+        (270, &[1, 0]),
     ];
     for (at, values) in edits {
         let mut edited = bytes.clone();
@@ -928,7 +1088,7 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     let mut other = bytes;
     other[0] = 1;
     assert_eq!(Memory::decode(&other), Err(MemoryError::Version(1)));
-    assert_eq!(MEMORY_ENCODING_VERSION, 22);
+    assert_eq!(MEMORY_ENCODING_VERSION, 25);
     // A fold of the start: its searches and its place.
     let folding = holding(Turn {
         pass: Pass::Start,
@@ -964,6 +1124,8 @@ fn a_new_turn_clears_the_must_goes_and_drops_the_plans_of_heroes_not_owned() {
         fold: None,
         marks: Marks::default(),
         gated: Vec::new(),
+        crossed: Vec::new(),
+        held: Vec::new(),
     };
     let mut memory = planned(day(1), &sample_plans());
     // The same day's turn goes on: the plans stay.
@@ -1072,7 +1234,7 @@ fn a_garrison_heros_level_up_is_its_owners_choice_on_its_last_record() {
     held.end_battle(&rules, sides, Some(T0), &outcome, &mut Vec::new());
     let (_, level_up) = held.open_level_up(RED).unwrap();
     // The policy's choice on its memory's last record (here another day's), the hero in the
-    // garrison; the default's with the hero's army counted.
+    // garrison; the default's on a record no computer's turn wrote.
     let memory = holding(Turn {
         day: held.day() + 5,
         pass: Pass::First,
@@ -1088,6 +1250,8 @@ fn a_garrison_heros_level_up_is_its_owners_choice_on_its_last_record() {
         fold: None,
         marks: Marks::default(),
         gated: Vec::new(),
+        crossed: Vec::new(),
+        held: Vec::new(),
     });
     let on_map = held.adventure().garrisoned(defender).unwrap().1;
     let fighter = fight::Fighter {
@@ -1103,16 +1267,14 @@ fn a_garrison_heros_level_up_is_its_owners_choice_on_its_last_record() {
     );
     let mut memory = memory;
     assert!(choose(&held, &rules, RED, &mut memory, &mut stream()).is_some());
-    let (army, shooters) = h3_heroes::counted_worth(rules.core(), &on_map.army);
-    let worth = h3_heroes::ArmyWorth {
-        army: u32::try_from(army).unwrap(),
-        shooters: u32::try_from(shooters).unwrap(),
-    };
-    let shares = held.adventure().map().terrain_shares();
-    let details = held.hero(defender).unwrap();
-    let original = h3_heroes::original_choice(details, rules.core(), &level_up, worth, shares);
+    let empty = Record::default();
+    let original = skills::level_up_choice(&held, &rules, fighter, &level_up, &empty);
     let default = Answer::LevelUp(crate::SkillOffer::of(original));
     assert_eq!(default_answer(&held, &rules, RED), Some(default));
-    // Without a turn in the memory: none here (the default's).
+    // Without a turn in the memory: none here (the default's), which the policy then gives.
     assert_eq!(answer::level_up(&held, &rules, RED, &Memory::new()), None);
+    assert_eq!(
+        choose(&held, &rules, RED, &mut Memory::new(), &mut stream()),
+        Some(GameCommand::Answer(default))
+    );
 }

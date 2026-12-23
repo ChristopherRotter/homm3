@@ -259,10 +259,12 @@ fn start(situation: &str, speed: usize) -> Start {
         level_ups: Vec::new(),
         casts: Vec::new(),
         cast_boxes: Vec::new(),
+        popups: Vec::new(),
         cast_gates: Vec::new(),
         opening: Vec::new(),
         boats: Boats::default(),
         water: Arc::default(),
+        took: Arc::default(),
         moves: None,
         host: None,
         seat: None,
@@ -479,6 +481,13 @@ fn the_walks_frames_are_m2_t3bs() {
             "cast-visions",
             "cast-disguise",
             "cast-escape",
+            "cast-fly-sound",
+            "cast-visions-sound",
+            "cast-portal-sound",
+            "cast-scuttle-sound",
+            "cast-boat-sound",
+            "popup-map",
+            "popup-visions",
             "game-walk",
             "game-day",
             "game-finds",
@@ -505,7 +514,13 @@ fn the_walks_frames_are_m2_t3bs() {
             "shipyard-flag",
             "shipyard-poor",
             "shipyard-taken",
-            "shipyard-blocked"
+            "shipyard-blocked",
+            "game-scholar",
+            "game-scholar-many",
+            "cast-portal-below",
+            "cast-portal-list-none",
+            "dismiss",
+            "tavern-hire"
         ]
     );
 }
@@ -544,10 +559,12 @@ fn looped(bugs: Bugs, speed: usize) -> Loop {
         level_ups: Vec::new(),
         casts: Vec::new(),
         cast_boxes: Vec::new(),
+        popups: Vec::new(),
         cast_gates: Vec::new(),
         opening: Vec::new(),
         boats: Boats::default(),
         water: Arc::default(),
+        took: Arc::default(),
         moves: None,
         host: None,
         seat: None,
@@ -768,10 +785,12 @@ fn what_it_cannot_play_yet() {
         level_ups: Vec::new(),
         casts: Vec::new(),
         cast_boxes: Vec::new(),
+        popups: Vec::new(),
         cast_gates: Vec::new(),
         opening: Vec::new(),
         boats: Boats::default(),
         water: Arc::default(),
+        took: Arc::default(),
         moves: None,
         host: None,
         seat: None,
@@ -929,10 +948,12 @@ pub(crate) fn walking_start(speed: usize, paths: Vec<Vec<Arrow>>) -> Start {
         level_ups: Vec::new(),
         casts: Vec::new(),
         cast_boxes: Vec::new(),
+        popups: Vec::new(),
         cast_gates: Vec::new(),
         opening: Vec::new(),
         boats: Boats::default(),
         water: Arc::default(),
+        took: Arc::default(),
         moves: None,
         host: None,
         seat: None,
@@ -1614,10 +1635,12 @@ fn live(pointer: [i32; 2], hero: bool, path: Vec<Arrow>) -> Start {
         level_ups: Vec::new(),
         casts: Vec::new(),
         cast_boxes: Vec::new(),
+        popups: Vec::new(),
         cast_gates: Vec::new(),
         opening: Vec::new(),
         boats: Boats::default(),
         water: Arc::default(),
+        took: Arc::default(),
         moves: None,
         host: None,
         seat: None,
@@ -1790,6 +1813,7 @@ fn the_minimap_drawn_again_by_a_scroll_a_lift_and_each_steps_end() {
         owners: Arc::new(Vec::new()),
         walked: Arc::default(),
         fogged: Arc::default(),
+        shield: false,
     };
     let run = |l: &mut Loop, from: u32, to: u32| {
         for t in from..=to {
@@ -2248,10 +2272,12 @@ fn hovering_start(live: bool) -> Start {
         level_ups: Vec::new(),
         casts: Vec::new(),
         cast_boxes: Vec::new(),
+        popups: Vec::new(),
         cast_gates: Vec::new(),
         opening: Vec::new(),
         boats: Boats::default(),
         water: Arc::default(),
+        took: Arc::default(),
         moves: None,
         host: None,
         seat: None,
@@ -3296,18 +3322,25 @@ mod hosted;
 mod levels;
 mod moves;
 mod notices;
+mod opened;
+mod options;
 mod played;
 mod played_targets;
+mod popups;
 mod replies;
 mod run_outs;
 mod seats;
+mod shield;
 mod shipyards;
+mod sounding;
 mod targets;
 mod timeouts;
 mod told;
+mod towns;
 mod turns;
 mod visits;
 mod waiting;
+mod worlds;
 
 #[test]
 fn what_play_is_told_later_is_grafted_on_the_start_and_each_loop() {
@@ -3326,6 +3359,7 @@ fn what_play_is_told_later_is_grafted_on_the_start_and_each_loop() {
         hover: Some(Arc::clone(&grown_hover)),
         tiles: Some(Arc::clone(&grown_tiles)),
         water: Arc::new(vec![true; 36 * 36]),
+        took: Arc::default(),
     };
     let mut replay = crate::replay::Replay::new(rules(Bugs::Original), &start, actions).unwrap();
     replay.at(300).unwrap();
@@ -3344,6 +3378,7 @@ fn what_play_is_told_later_is_grafted_on_the_start_and_each_loop() {
         hover: None,
         tiles: None,
         water: Arc::new(Vec::new()),
+        took: Arc::default(),
     };
     replay.tell(&nothing);
     start.tell(&nothing);

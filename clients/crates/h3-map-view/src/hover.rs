@@ -574,6 +574,30 @@ pub const SIZES: [u32; 8] = [5, 10, 20, 50, 100, 250, 500, 1000];
 /// The last creature whose name a monster's hint shows (0x40C350).
 pub const LAST_CREATURE: u32 = 150;
 
+/// A count's size word (`creature_quantity_word` 0x44ADE0) in the form the keys `form` have:
+/// `map.army` a monster's (form 1), `map.popup.word` the word alone (form 0).
+pub(crate) fn size_word(texts: &Catalogue, form: &str, count: u32) -> String {
+    let size = SIZES.iter().take_while(|&&s| count >= s).count();
+    texts.text(&alloc::format!("{form}.{size}"), &Args::new())
+}
+
+/// A monster's size word and creature, the plural whatever the count (MCL-Q200): its hint and its
+/// popup without Visions ([`crate::popup`]).
+pub(crate) fn monster_text(texts: &Catalogue, creature: u32, count: u32) -> String {
+    let creature = if creature <= LAST_CREATURE {
+        let args = Args::new().count(2);
+        texts
+            .known(&alloc::format!("creature.{creature}"), &args)
+            .unwrap_or_default()
+    } else {
+        String::new()
+    };
+    let args = Args::new()
+        .text("size", &size_word(texts, "map.army", count))
+        .text("creature", &creature);
+    texts.text("map.hint.monster", &args)
+}
+
 impl Hint {
     /// The hint's text by `texts`, a hero's own names `names` (the map's, by type).
     #[must_use]
@@ -609,21 +633,7 @@ impl Hint {
             }
             Self::Object(class) if class < CLASSES => plain(&alloc::format!("object.{class}")),
             Self::Object(_) => String::new(),
-            Self::Monster { creature, count } => {
-                let size = SIZES.iter().take_while(|&&s| count >= s).count();
-                let creature = if creature <= LAST_CREATURE {
-                    let args = Args::new().count(2);
-                    texts
-                        .known(&alloc::format!("creature.{creature}"), &args)
-                        .unwrap_or_default()
-                } else {
-                    String::new()
-                };
-                let args = Args::new()
-                    .text("size", &plain(&alloc::format!("map.army.{size}")))
-                    .text("creature", &creature);
-                texts.text("map.hint.monster", &args)
-            }
+            Self::Monster { creature, count } => monster_text(texts, creature, count),
             Self::Visits {
                 class,
                 bonus,
@@ -1466,6 +1476,24 @@ impl Hover {
             .filter(|t| self.explored(at) && t.class == crate::live::TOWN_CLASS)
             .filter(|t| t.owner == Some(owner))?;
         Some(self.entrance(at, &tile).unwrap_or(at))
+    }
+
+    /// The entrance of the town of an ally of `owner`'s that `at` shows, on a tile the viewer
+    /// explored (E24 M8 T10, design-m8 §8.57: `tile_click_path` 0x40AB2C takes the shown player's
+    /// team's towns); none for one of its own or any other tile.
+    #[must_use]
+    pub fn ally_door(&self, at: [i32; 3], owner: u8) -> Option<Pos> {
+        let tile = self
+            .current(at, None)
+            .filter(|t| self.explored(at) && t.class == crate::live::TOWN_CLASS)
+            .filter(|t| t.owner != Some(owner) && self.allied(t.owner, owner))?;
+        let [x, y, z] = self.entrance(at, &tile).unwrap_or(at);
+        let byte = |v: i32| u8::try_from(v).unwrap_or(u8::MAX);
+        Some(Pos {
+            x: byte(x),
+            y: byte(y),
+            z: byte(z),
+        })
     }
 
     /// [`Hover::cursor`] with the selected hero's reach `costs` (the points each path costs, by

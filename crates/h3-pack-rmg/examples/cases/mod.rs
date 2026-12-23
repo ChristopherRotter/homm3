@@ -149,9 +149,11 @@ impl Case {
 }
 
 /// Water's terrain, as the cells hold it.
+#[allow(dead_code)] // Not `balance`'s.
 pub const WATER_LAND: u32 = 8;
 
 /// Level 0's share of water.
+#[allow(dead_code)] // Not `balance`'s.
 pub fn water(state: &StepState<'_>) -> f64 {
     let (w, h, _) = state.cells.size();
     let level = &state.cells.cells()[..(w * h) as usize];
@@ -169,6 +171,7 @@ impl Case {
 }
 
 /// `work` on every item, shared out over the machine's threads, the results in the items' order.
+#[allow(dead_code)] // Not `fair`'s.
 pub fn shared_out<I: Sync, O: Send>(items: &[I], work: impl Fn(&I) -> O + Sync) -> Vec<O> {
     let threads = thread::available_parallelism().map_or(1, usize::from);
     let mut out: Vec<Option<O>> = items.iter().map(|_| None).collect();

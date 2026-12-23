@@ -19,30 +19,40 @@ lane HANDOFF's (three sessions).
   findings fixed, asked or stubbed, every branch merged (`map-client/e24-m6-closure`; §6.50 to §6.54,
   §6.56; the log's "M6 T8"). No engine change.
 - **The hand test of the kit `m6a` passed** in all six parts (2026-12-22; the log's "M6 T8's hand test").
-  **Next:** the rest of M6's review list (the epic, "Review lists", before M7's: 29 choices, 8 open
-  questions, 14 stubs) read with the user, who answered three of its questions the same day (MCL-Q200,
-  Q206, Q207: built), its known differences built or stubbed (his rule of the same day,
-  `docs/08-work-process.md`, "Faithful to the original"), then M6 archived (`QUEUE.md`'s T8). Beside it, waiting: "The profiles' next pass"
-  (MCL-Q249 (b)).
-- **Stubs of M6 left** (the review list tells each): `MCL-STUB-7`, `-102`, `-103`, `-106`, `-108`, `-115`,
-  `-120`, `-121`, `-125`, `-126`, `-134` to `-137`; `-106`, `-120`, `-134`, `-136` and `-137` need the
-  engine's or the server's lane (asked in their inboxes where a field is missing).
+- **T9, the review list's known differences made the original's** (the user, 2026-12-22; `cross-lane`): five
+  parts joined 2026-12-23 on `map-client/e24-m6-t9`: the windows (§6.57), the spell book, the casts and the
+  view of the world (§6.58), what was never compared (§6.59), the network game's meeting and gifts (§6.60,
+  §6.61; merged on its own as #1802) and `MCL-STUB-126` (§6.49). Engine: `h3_game::HeldArtifact::lifts`; wire:
+  **v162**. Every question of M6 is answered.
+- **Next:** T9's second pull request, on this one: the chat of the exchange screen (`-t9-chat`,
+  `MCL-STUB-153`), the facts of the engine and the wire (`-t9-facts`, `MCL-STUB-142`, `-144`, `-145`, `-147`,
+  protocol v163); then what the review list's stubs leave with M6, then M6 archived (`QUEUE.md`). Beside it,
+  waiting: "The profiles' next pass" (MCL-Q249 (b)).
+- **Stubs of M6 left** (the review list tells each): `MCL-STUB-7`, `-102`, `-103`, `-108`, `-115`, `-120`,
+  `-121`, `-125`, `-134` to `-136`, `-142`, `-144` to `-149`, `-151` to `-153`.
 - **Left for M7** (told in sub2's inbox): a Conflux's Marketplace has no button 18 in the original,
   ours shows it.
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
   are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s inbox each one's entry for a town
   when it merges (T1c2's, T2b's and T3a's facts told).
 - **Ids:** MCL-Q200 to Q299, MCL-STUB-100 to -199, MCL-QUIRK-100 to -199, in this sub-lane's
-  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q280**, **MCL-STUB-140**. Done tasks in full:
+  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q292**, **MCL-STUB-154** (Q256, Q257, Q285, Q286, Q289 to Q291 used at T9). Done tasks in full:
   `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6); the queue's done tasks:
   `QUEUE-ARCHIVE.md`.
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** the closure's (`map-client/e24-m6-closure`, not `cross-lane`): watch it
-  until it merges, then correct this line (T6e's #1777, T6g's #1779, T6f's #1783, T6h's #1785 and
-  #1786 merged 2026-12-22).
+- **Open pull requests:** none of this branch yet: the lead opens T9's (`cross-lane`: adventure, server) once the
+  gates below are green.
 
 ## Recent sessions
+
+- **2026-12-22 evening to 12-23, M6 T9** (a lead, six builders, a worktree and a Wine instance each; the
+  server stopped once, nothing lost). The join: the held artifact's read had moved behind the wire on one
+  branch while another computed two moves of the state, so the read carries them now (v162); #1800's rule that a
+  box shows the mouse did not know the popup the right button holds. Tests where the parts meet:
+  `play/tests/hosted.rs` (a listed hero's artifact held over the meeting, the held reads and the turn's end over a
+  server, the popups and V over a server), `timeline/tests/sounding.rs` and `popups.rs` (a player's line, the
+  turn's time and a kept message beside a spell's wait and a popup). Two registered late: `MCL-STUB-148`, `-149`.
 
 - **2026-12-22, M6 T7 and T8** (a lead, seven reviewers, five fixers, one builder of T7 and of the
   merge; the server stopped once, nothing lost). T7's game found nothing new. The merge put the Hill
@@ -65,14 +75,3 @@ lane HANDOFF's (three sessions).
   (13:42; nothing lost). **T6h:** one builder (the log's "M6 T6h"): thirteen recordings exact,
   `gain.window.txt` new; the integrator: T6f merged, three traps, four lanes told, the pull
   request.
-
-- **2026-12-21 evening, M6 T6d3b** (17:42 to ~23:00). The PC's originals staged first (the usual
-  list, `games/`, `maps-installs/`, `shell-videos.vid`, `tavern-videos.vid`); #1736 found merged
-  (`master` 4f98936); Wine set up with the three video archives. **T6d3b taken whole by the user**
-  (three offered: whole, drawn first with the recordings next, whole with kind 0's screens 0 and 2
-  from the town); **MCL-Q228 answered (a)**: SoD's fifth misc position not shown. One worker built
-  it (~4 h over two runs: stopped by a server stop at ~21:39 after its checks, resumed at 22:15 for
-  `master`'s merge, the verify and its report): 47 recordings exact twice, coverage 100 %,
-  verify-once clients verified code 08f99c8 on d807b7d. The lead: six traps (one merged into "The
-  sandbox's disk fills"), HANDOFF/QUEUE/epic line, the PR. A slip at the start: `git log` and
-  `status` in the user's repo folder (no lock: checked at once; `.git/index` rewritten).

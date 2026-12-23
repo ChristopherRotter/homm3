@@ -472,6 +472,7 @@ pub(crate) fn chat_texts(
         new_host: named("shell.scenario.network.new-host"),
         now_host: named("shell.scenario.network.now-host"),
         ping_word: text("map.chat.ping-word"),
+        server: text("shell.scenario.network.server"),
         // (Its number the screen's to fill.)
         ping: catalogue
             .text("map.chat.ping", &Args::new().number("ms", PLACE))

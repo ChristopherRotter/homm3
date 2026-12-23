@@ -171,6 +171,12 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
         },
         ClientMessage::GameAutoAnswer { seq: 21, ok: true },
         ClientMessage::GameAutoAnswer { seq: 22, ok: false },
+        // E24 M8 T10 (v163): the turn's word, and a battle turn's targets whole.
+        ClientMessage::TurnBegun { day: u32::MAX },
+        ClientMessage::GameQuery {
+            seq: 22,
+            query: game::GameQuery::BattleTargets,
+        },
         // E24 M8 T7b1 (v150): a game in setup's messages, each choice of a record.
         ClientMessage::OpenSetup {
             seq: 23,
@@ -630,7 +636,12 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                 name: "Duel".to_string(),
                 size: 36,
                 levels: 2,
-                players: vec![0, 1],
+                players: vec![0, 1, 2],
+                kinds: vec![
+                    game::SeatKind::Any,
+                    game::SeatKind::Human,
+                    game::SeatKind::Computer,
+                ],
                 difficulty: 1,
                 packs: vec![],
                 profile: "base:faithful".to_string(),
@@ -1324,6 +1335,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                     left_ms: 120_000,
                     running: false,
                 }),
+                begins: true,
                 battle: Some(game::Duel {
                     attacker: game::Timer {
                         left_ms: 0,
@@ -1385,6 +1397,24 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                 targets: vec![Target::Stack { stack: 2 }, Target::Hex { hex: 40 }],
             },
         },
+        // E24 M8 T10 (v163): a battle turn's targets whole.
+        ServerMessage::GameAnswer {
+            n: 7,
+            seq: 17,
+            answer: game::GameAnswer::BattleTargets {
+                spells: vec![
+                    game::SpellTargets {
+                        spell: 15,
+                        targets: vec![Target::Stack { stack: 2 }, Target::Hex { hex: 40 }],
+                    },
+                    game::SpellTargets {
+                        spell: 53,
+                        targets: vec![],
+                    },
+                ],
+                creature: vec![Target::Stack { stack: 3 }],
+            },
+        },
         // E09 T39b2 (v74): the Thieves' Guild, and none; E09 T92b (v143): its best hero by id.
         ServerMessage::GameAnswer {
             n: 7,
@@ -1403,6 +1433,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                             hero_type: 9,
                             skills: Some([3, 2, 1, 0]),
                         }),
+                        kind: None,
                         creature: None,
                     }],
                 }),
@@ -1632,7 +1663,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             seq: 51,
             answer: game::GameAnswer::Rumour { rumour: None },
         },
-        // E24 M6 T9 (v161): a held artifact, none, and each refusal.
+        // E24 M6 T9 (v161; its lifts v162): a held artifact, none, and each refusal.
         ServerMessage::GameAnswer {
             n: 9,
             seq: 53,
@@ -1677,6 +1708,13 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                     facts: None,
                 }],
                 takes: vec![6, 7],
+                lifts: vec![game::HeldLift {
+                    position: 8,
+                    to: game::ArtifactAt {
+                        hero: 4,
+                        place: game::ArtifactPlace::Backpack { index: 1 },
+                    },
+                }],
                 refusal,
                 back: game::ArtifactPlace::Backpack { index: 2 },
             })),
@@ -1920,6 +1958,11 @@ fn the_json_is_serdes_default_enum_form() {
     assert_eq!(
         text(&ClientMessage::GameAutoAnswer { seq: 5, ok: false }),
         r#"{"GameAutoAnswer":{"seq":5,"ok":false}}"#
+    );
+    // E24 M8 T10 (v163): the word that the seat's screen begins its turn.
+    assert_eq!(
+        text(&ClientMessage::TurnBegun { day: 8 }),
+        r#"{"TurnBegun":{"day":8}}"#
     );
     assert_eq!(
         serde_json::to_string(&ServerMessage::GameAsked {
@@ -2290,7 +2333,7 @@ fn the_json_is_serdes_default_enum_form() {
                 ..game::GameClock::default()
             },
         }),
-        r#"{"GameClock":{"n":3,"clock":{"turn":{"left_ms":90000,"running":true},"battle":null,"level_up":null,"waits":false}}}"#
+        r#"{"GameClock":{"n":3,"clock":{"turn":{"left_ms":90000,"running":true},"begins":false,"battle":null,"level_up":null,"waits":false}}}"#
     );
     // E16 M4 T6: a proposal's length is a plain number (at most a year: far below 2^53).
     assert_eq!(

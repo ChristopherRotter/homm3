@@ -66,3 +66,5 @@ cc fb3e44d57299ce5f2f7f76335b6ce92e5ac8a2c972563ba117acda1fa4caae18
 cc b02a66a34b52f30e3fcbafd66ee526f8e6c752a29a190f1ef682ada522794b9a # E12 T34b: a move then a DaysOut defeat (the invariant took the frees as the move's)
 cc 642435f4d325af2a9bdb1bff915c30d083415243c719a749491cc095769a72b4 # E12 T43: a town event's build at a new day's start gave the town's visitor the Stables' week mark (TWN-STB-001; the oracle allowed no mark joining on a new day)
 cc fdeb5789672f0582cd2598affdfe40096954a5a3372e783f5f01b5a35725b03c # E12 T43: the same, met by #1700's CI
+cc 0dbe57e9be21103413fd94ba03eb5df8e59418a6c5d576090fefffe5b984988e # E31 T7f2: a Whirlpool's loss after its guard's battle was decided at its start (GAM-BAT-018), met by #1805's CI
+cc 5748ee3b99b82539402593ebe6cbcfa43ca5f3a6154666fbb65cbab222fcbf84 # E31 T7f2: a guard's battle, then its garrison's, both decided at their start in one answer (GAM-BAT-018)

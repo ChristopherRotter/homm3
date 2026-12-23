@@ -356,29 +356,56 @@ fn word(n: u32) -> i32 {
     i32::from_ne_bytes(n.to_ne_bytes())
 }
 
-/// The computer's answer to `player`'s open level-up (`ai_level_up_choice` 0x52BBD0 with its flag
-/// set; CPU-SKL-004): its hero's choice of the two offers (`super::skills::level_up_choice`) on the
-/// record of its memory's last turn, the hero on the map or in a town's garrison; none before the
-/// memory holds a turn (the caller answers by default: the original's start-up record, `AI-STUB-6`).
-// rule: CPU-SKL-004
+/// The computer's answer to `player`'s open level-up on the record of its memory's last turn
+/// ([`level_up_on`]; CPU-SKL-004); none before the memory holds a turn (the caller answers by
+/// default: [`unvalued_level_up`], as the original's on its start-up record).
 pub(super) fn level_up(
     state: &GameState,
     rules: &GameRuleset,
     player: PlayerId,
     memory: &Memory,
 ) -> Option<GameCommand> {
+    let record = memory.last_record()?;
+    level_up_on(state, rules, player, record).map(GameCommand::Answer)
+}
+
+/// The original's answer to `player`'s open level-up when nobody gives one (HER-LVL-006; the
+/// system actor's default, [`crate::default_answer`]): the computer's choice on a record nothing
+/// was written to, the hero valued by no computer's turn (+0x47E and +0x486 are 0) and its owner
+/// played by none (the start-up record's gold weight, 0). The state holds neither (ADR-0030 points
+/// 5 and 6), so a hero or a colour some computer did value in this game is answered so too.
+pub(crate) fn unvalued_level_up(
+    state: &GameState,
+    rules: &GameRuleset,
+    player: PlayerId,
+) -> Option<Answer> {
+    level_up_on(state, rules, player, &Record::default())
+}
+
+/// The original's choice of the two offers of `player`'s open level-up (`ai_level_up_choice`
+/// 0x52BBD0 with its flag set; CPU-SKL-004) by what `record` says of the hero and its owner
+/// (`super::skills::level_up_choice`), the hero on the map or in a town's garrison (the first
+/// offer for one in neither, which no level-up is open for); none without an open level-up.
+// rule: CPU-SKL-004, HER-LVL-006
+fn level_up_on(
+    state: &GameState,
+    rules: &GameRuleset,
+    player: PlayerId,
+    record: &Record,
+) -> Option<Answer> {
     let adventure = state.adventure();
-    let open = state.open_level_up(player).zip(memory.last_record());
-    open.and_then(|((view, level_up), record)| {
-        let on_map = adventure
-            .hero(view.hero)
-            .or_else(|| adventure.garrisoned(view.hero).map(|(_, h)| h));
-        on_map.zip(state.hero(view.hero)).map(|(on_map, details)| {
-            let hero = Fighter { on_map, details };
-            let choice = super::skills::level_up_choice(state, rules, hero, &level_up, record);
-            GameCommand::Answer(Answer::LevelUp(SkillOffer::of(choice)))
-        })
-    })
+    let (view, level_up) = state.open_level_up(player)?;
+    let on_map = adventure
+        .hero(view.hero)
+        .or_else(|| adventure.garrisoned(view.hero).map(|(_, h)| h));
+    let hero = on_map.zip(state.hero(view.hero));
+    let offer = hero.map_or(SkillOffer::First, |(on_map, details)| {
+        let hero = Fighter { on_map, details };
+        SkillOffer::of(super::skills::level_up_choice(
+            state, rules, hero, &level_up, record,
+        ))
+    });
+    Some(Answer::LevelUp(offer))
 }
 
 #[cfg(test)]

@@ -13,7 +13,7 @@ use alloc::vec::Vec;
 
 use h3_adventure::{
     AdventurePack, DwellingParams, HeroOnMap, Holds, ObjectKindDef, ObjectSetup, ObjectTypeDef,
-    TileMask, Visit,
+    SearchFog, TileMask, Visit,
 };
 use h3_content::{ArtifactClass, ArtifactDef, ContentPack, HeroEffectDef, ResourceDef, ResourceId};
 use h3_heroes::{HeroDetails, PrimarySkill};
@@ -25,7 +25,7 @@ use h3_towns::{
 
 use super::*;
 use crate::tests::key;
-use crate::town::tests::{rules_with_adventure, town_pack, towns_core_pack, towns_setup};
+use crate::town::tests::{town_pack, towns_core_pack, towns_setup};
 use crate::{Actor, GameCommand, GameEvent, GameRuleset, GameSetup, apply};
 
 const RED: PlayerId = PlayerId::new(0);
@@ -34,7 +34,7 @@ const T0: TownId = TownId::new(0);
 const T1: TownId = TownId::new(1);
 /// The dwelling's object index (after the two towns) and its tile.
 const HUT: usize = 2;
-const HUT_AT: Pos = Pos::new(0, 2, 0);
+pub(in crate::computer) const HUT_AT: Pos = Pos::new(0, 2, 0);
 
 /// The fixture's rules, the gog's AI value `gog`.
 pub(in crate::computer) fn rules_with(gog: u32) -> GameRuleset {
@@ -52,6 +52,17 @@ pub(in crate::computer) fn rules_edited(
     (gog, side): (u32, u16),
     edit: impl FnOnce(&mut ContentPack, &mut TownPack),
     part: impl FnOnce(&mut AdventurePack),
+) -> GameRuleset {
+    rules_edited_with((gog, side), edit, part, |_| {})
+}
+
+/// [`rules_edited`] with `fields` made to the battle pack last (AI-Q102: a ground that raises a
+/// school, a spell's AI values).
+pub(in crate::computer) fn rules_edited_with(
+    (gog, side): (u32, u16),
+    edit: impl FnOnce(&mut ContentPack, &mut TownPack),
+    part: impl FnOnce(&mut AdventurePack),
+    fields: impl FnOnce(&mut h3_content_battle::BattlePack),
 ) -> GameRuleset {
     let mut core = towns_core_pack(false);
     for (creature, ai) in core.creatures.iter_mut().zip([10, gog]) {
@@ -118,7 +129,8 @@ pub(in crate::computer) fn rules_edited(
     crate::computer::tests::with_slips(&mut core);
     edit(&mut core, &mut towns);
     let adventure = part;
-    rules_with_adventure(core, &towns, |part| {
+    let core = h3_content::Ruleset::compile(&[core], "t:faithful").unwrap();
+    let edit = |part: &mut AdventurePack| {
         let params = part.params.as_mut().unwrap();
         params.max_map_size = core::num::NonZeroU16::new(side).unwrap();
         // No starting resources: each test gives red its gold.
@@ -157,7 +169,8 @@ pub(in crate::computer) fn rules_edited(
             free_level: 1,
         });
         adventure(part);
-    })
+    };
+    crate::town::tests::rules_edited_with(core, &towns, (false, 4), edit, fields)
 }
 
 /// [`rules_with`] the gog at 40.
@@ -297,7 +310,13 @@ fn a_dwellings_value_is_its_guards_fight_and_its_purchase() {
             army: &guards,
             town: None,
         };
-        fight::fight(&state, &rules, fighter, opponent, Some(HUT_AT))
+        fight::fight(
+            &state,
+            &rules,
+            (fighter, &Factors::default()),
+            opponent,
+            Some(HUT_AT),
+        )
     };
     let strong = (big.0.clone(), big.1.clone());
     let won = fought(&strong);
@@ -339,7 +358,13 @@ fn a_captures_value_is_the_fight_the_income_and_the_recruits() {
         army: state.adventure().upper_bar(T1),
         town: Some(T1),
     };
-    let r = fight::fight(&state, &rules, fighter, opponent, Some(tile));
+    let r = fight::fight(
+        &state,
+        &rules,
+        (fighter, &Factors::default()),
+        opponent,
+        Some(tile),
+    );
     let available = i32::from(state.towns().get(T1).unwrap().available(0));
     assert_eq!(available, 15);
     let town = state.towns().get(T1).unwrap();
@@ -390,7 +415,13 @@ fn without_ai_quirk_1_a_capture_counts_a_weeks_growth_only_past_its_seventh_day(
             army: state.adventure().upper_bar(T1),
             town: Some(T1),
         };
-        let r = fight::fight(&state, &rules, fighter, opponent, Some(tile));
+        let r = fight::fight(
+            &state,
+            &rules,
+            (fighter, &Factors::default()),
+            opponent,
+            Some(tile),
+        );
         let value = |cost| {
             ask(&state, &rules, &hero, (&record, &weights), |a| {
                 capture_value(a, T1, (cost, tile))
@@ -775,7 +806,13 @@ fn a_towns_value_by_its_owner() {
         on_map: &hero.0,
         details: &hero.1,
     };
-    let r = fight::fight(&state, &rules, fighter, opponent, Some(tile));
+    let r = fight::fight(
+        &state,
+        &rules,
+        (fighter, &Factors::default()),
+        opponent,
+        Some(tile),
+    );
     let capture = ask(&state, &rules, &hero, (&none, &weights), |a| {
         capture_value(a, T0, (0, tile))
     });
@@ -1069,6 +1106,36 @@ fn a_towns_value_reads_the_allies_and_the_goals() {
         town: T1,
     };
     assert_eq!(at(Some(carry_part), &[part]), MOST);
+}
+
+// covers: CPU-TWN-005
+#[test]
+fn a_legion_part_s_worth_to_the_garrison_hero_is_not_the_fair_variant_s() {
+    // AI-Q101: the fair variant's visit hands the garrison hero nothing (CPU-TWN-026), so its plan
+    // counts on nothing there: the part carried to T0 is worth to it what the town is without one.
+    let rules = rules();
+    let part = ArtifactInstance::from(ArtifactTypeId::from_raw(118));
+    let carry_part = Goal::Transport {
+        artifact: part.artifact,
+        town: T1,
+    };
+    let state = sage_game(&rules, |s| s.victory = special(carry_part));
+    let (record, weights) = (Record::default(), [tenths(3), SignedX87::ZERO]);
+    let value = |fog, backpack: &[ArtifactInstance]| {
+        let (on_map, details) = &carrier(&state, backpack);
+        let hero = Fighter { on_map, details };
+        let reads = Valued::new(&state, &rules, (&record, &weights), hero).under(fog);
+        let asked = Asked {
+            hero: &reads,
+            record: &record,
+        };
+        town_value(asked, T0, (0, Pos::new(1, 1, 0)))
+    };
+    let plain = value(SearchFog::Computer, &[]);
+    assert!(plain < MOST);
+    assert_eq!(value(SearchFog::Computer, &[part]), MOST);
+    assert_eq!(value(SearchFog::Human, &[part]), plain);
+    assert_eq!(value(SearchFog::Human, &[]), plain);
 }
 
 // covers: CPU-TWN-005, CPU-SIM-013

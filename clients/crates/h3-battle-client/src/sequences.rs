@@ -721,7 +721,11 @@ fn sequences(options: &Options) -> Result<usize, String> {
             )?
             .with_auto(
                 snapshot,
-                pointer::auto(&inputs, (&timeline, pointer::human_sides(&record)), &itself),
+                pointer::auto(
+                    &inputs,
+                    (&timeline, pointer::human_sides(&record)),
+                    (&itself, &[]),
+                ),
                 Bugs::Original,
             );
             // Auto Combat's questions and offers (E17 M6 T5b2a): the side's own view before the

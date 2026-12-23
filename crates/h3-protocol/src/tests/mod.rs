@@ -32,6 +32,7 @@ mod game_session;
 mod game_texts;
 mod game_trade;
 mod game_watch;
+mod game_word;
 mod game_world;
 mod ladder;
 mod list;

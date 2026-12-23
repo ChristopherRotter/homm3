@@ -68,6 +68,9 @@ impl Loop {
             Action::Visit => {
                 edit.typed(' ');
             }
+            Action::World => {
+                edit.typed('v');
+            }
             Action::Offer(n) => {
                 edit.typed(if n == 0 { '1' } else { '2' });
             }
@@ -80,6 +83,7 @@ impl Loop {
             Action::Pointer(_)
             | Action::Click(_)
             | Action::Press(_)
+            | Action::PathPress(_)
             | Action::Release(_)
             | Action::KeyUp(_)
             | Action::Up

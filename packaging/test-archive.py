@@ -57,7 +57,7 @@ REQUIRED = {
 ALLOWED = [re.compile(pattern) for pattern in (
     r"scenarios/[a-z0-9-]+\.toml",
     r"packs/README\.md",
-    r"packs/(base|ab|sod|synthetic|synthetic-ext)/(core|battle|adventure|towns|rmg|rmg-presets)\.toml",
+    r"packs/(base|ab|sod|synthetic|synthetic-ext)/(core|battle|adventure|towns|rmg|rmg-presets|rmg-look)\.toml",
     r"packs/synthetic/scenarios/[a-z0-9-]+\.toml",
     # The portal (E21): no picture or font yet, so none is allowed.
     r"web/([A-Za-z0-9_-]+/)*[A-Za-z0-9_.-]+\.(html|js|css|svg|json|txt|webmanifest)",
