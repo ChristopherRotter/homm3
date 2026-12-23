@@ -63,7 +63,7 @@ fn opens(rules: &str, player: &str) -> ClientMessage {
 }
 
 /// `host` opened a game in setup as `name` in the load mode, its list `saves`: its id.
-async fn lobby(host: &mut Client, name: &str, saves: &[&Told]) -> u32 {
+pub(super) async fn lobby(host: &mut Client, name: &str, saves: &[&Told]) -> u32 {
     host.send(&opens("custom", name)).await.unwrap();
     let opened = host.recv().await;
     let Some(ServerMessage::SetupOpened { game, .. }) = opened else {
@@ -87,7 +87,11 @@ fn selects(entry: u32, save: &str, key: &str) -> ClientMessage {
 
 /// `host` selects the list's first save, `save`: the state everybody hears, with the server's
 /// summary of it and its map's heroes before.
-async fn selected(host: &mut Client, save: &Told, guests: &mut [&mut Client]) -> SetupView {
+pub(super) async fn selected(
+    host: &mut Client,
+    save: &Told,
+    guests: &mut [&mut Client],
+) -> SetupView {
     let select = selects(0, &save.save, &save.key);
     host.send(&select).await.unwrap();
     let mut view = None;
@@ -123,7 +127,7 @@ async fn coloured(clients: &mut [&mut Client], slots: &[Option<u8>]) {
 }
 
 /// Load by the first of `clients`: every one hears that it begins.
-async fn loads(clients: &mut [&mut Client]) {
+pub(super) async fn loads(clients: &mut [&mut Client]) {
     clients[0].send(&ClientMessage::SetupLoad {}).await.unwrap();
     assert!(told(clients, SetupCause::Beginning {}).await);
 }
@@ -142,7 +146,7 @@ async fn joins_early(client: &mut Client, (game, name): (u32, &str), host: &mut 
 
 /// `client` is seated in the loaded game `game` as `player`, the names its colours' `names`: its
 /// token and what it sees.
-async fn seated(
+pub(super) async fn seated(
     client: &mut Client,
     (game, player): (u32, u8),
     names: &[&str],

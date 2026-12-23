@@ -10,7 +10,7 @@ use std::time::{Duration, UNIX_EPOCH};
 
 use h3_protocol::wire::{ClientMessage, GoodbyeReason, Phase, Seat, ServerMessage};
 
-use super::whole::{goodbye_after, map_listed, map_listed_as, next, started_on, voided, with_map};
+use super::whole::{map_listed, next, started_on, voided, with_map};
 use super::whole_end::{ends, with_goal};
 use super::{
     GAME_TIME, config, created, fast, goodbye, journal_file, listed, listed_as, play, play_turns,
@@ -78,6 +78,14 @@ pub(super) fn roomy(config: Config) -> Config {
         },
         ..config
     }
+}
+
+/// The journal at `path` of a whole game that ran, as a server before E24 M8 left it at its host's
+/// pause.
+pub(super) fn paused_by_an_older(path: &Path) {
+    use std::io::Write as _;
+    let mut file = fs::File::options().append(true).open(path).unwrap();
+    file.write_all(b"{\"Paused\":{}}\n").unwrap();
 }
 
 /// The report's line about game `game`.
@@ -214,11 +222,11 @@ async fn a_check_says_of_each_whole_game_what_the_next_start_makes_of_it() {
     let running = start(&config).await.unwrap();
     let (_a, _b, kin_game, _) = started_on(&running, "duel-map").await;
     let (_c, _d, foreign_game, _) = started_on(&running, "duel-map").await;
-    let (mut e, _f, paused_game, _) = started_on(&running, "duel-map").await;
-    e.send(&ClientMessage::Pause { seq: 1 }).await.unwrap();
-    assert_eq!(goodbye_after(&mut e).await, GoodbyeReason::Paused);
+    let (_e, _f, paused_game, _) = started_on(&running, "duel-map").await;
     running.shutdown().await;
     let path = |game: u32| journal::whole::dir(data).join(format!("{game}.journal"));
+    // As a server before E24 M8 left a paused one.
+    paused_by_an_older(&path(paused_game));
     written_by(&path(kin_game), &kin());
     written_by(&path(foreign_game), FOREIGN);
     let secrets = secrets(
@@ -243,16 +251,17 @@ async fn a_check_says_of_each_whole_game_what_the_next_start_makes_of_it() {
         "{}",
         report.text
     );
-    assert!(line(&report, paused_game).contains("; paused, 0 commands; kept"));
+    let stops = line(&report, paused_game);
+    assert!(
+        stops.contains("; nobody in it, 0 commands; kept: it stops at the start"),
+        "{stops}"
+    );
 
     let again = start(&config).await.unwrap();
     let games: Vec<(u32, Phase)> = (map_listed(&again).await.1.iter())
         .map(|g| (g.game, g.phase))
         .collect();
-    assert_eq!(
-        games,
-        [(kin_game, Phase::Running), (paused_game, Phase::Paused)]
-    );
+    assert_eq!(games, [(kin_game, Phase::Running)]);
     let void = voided(data);
     assert!(
         matches!(&void[..], [one] if one.starts_with(&format!("{foreign_game}-"))),
@@ -263,7 +272,7 @@ async fn a_check_says_of_each_whole_game_what_the_next_start_makes_of_it() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_paused_game_past_its_deadline_is_void_to_a_check_and_the_next_sweep() {
-    let base = with_map();
+    let base = config(fast());
     let config = Config {
         limits: Limits {
             // The sweep runs at a quarter of it.
@@ -285,33 +294,23 @@ async fn a_paused_game_past_its_deadline_is_void_to_a_check_and_the_next_sweep()
     play_turns(&mut battle, 1, 1).await;
     battle.send(&ClientMessage::Pause { seq: 9 }).await.unwrap();
     assert_eq!(goodbye(&mut battle).await, GoodbyeReason::Paused);
-    let (mut a, _b, second, _) = started_on(&running, "duel-map").await;
-    a.send(&ClientMessage::Pause { seq: 1 }).await.unwrap();
-    assert_eq!(goodbye_after(&mut a).await, GoodbyeReason::Paused);
     running.shutdown().await;
     let report = checked(&long);
     assert_eq!(report.code, 0, "no deadline: {}", report.text);
     let paused_at = UNIX_EPOCH + Duration::from_secs(1_000_000_000);
-    for path in [
-        journal_file(data, first),
-        journal::whole::dir(data).join(format!("{second}.journal")),
-    ] {
-        let file = fs::File::options().write(true).open(path).unwrap();
-        file.set_modified(paused_at).unwrap();
-    }
+    let path = journal_file(data, first);
+    let file = fs::File::options().write(true).open(path).unwrap();
+    file.set_modified(paused_at).unwrap();
     let report = checked(&config);
     assert_eq!(report.code, VOID_GAMES, "{}", report.text);
-    for game in [first, second] {
-        let line = line(&report, game);
-        assert!(
-            line.contains("; paused, ") && line.contains("; void: abandoned: paused for 400 ms"),
-            "{line}"
-        );
-    }
+    let line = line(&report, first);
+    assert!(
+        line.contains("; paused, ") && line.contains("; void: abandoned: paused for 400 ms"),
+        "{line}"
+    );
     let again = start(&config).await.unwrap();
     listed_as(&again, first, None).await;
-    map_listed_as(&again, second, None).await;
-    assert_eq!(voided(data).len(), 2);
+    assert_eq!(voided(data).len(), 1);
     again.shutdown().await;
 }
 
