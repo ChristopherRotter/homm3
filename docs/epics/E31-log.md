@@ -5629,3 +5629,73 @@ In the second row each game's mean turn is 1.9 to 3.7 times shorter. The policie
   leads to (no dig on either, each tried once a week), one event alone, none, and the faithful player;
   two games side by side, one with the event, alike in listing, command, memory and stream until the
   hero stands on it with its day's points.
+- **Checked:** `h3-game` 1 266 lib tests, `h3-sim`'s `computer` 19 and env computers 6, `h3-cli`'s `ai` 28;
+  clippy on the workspace; fmt and the `check-*` steps; the seven touched files of `computer/` at 100 % of
+  lines by `h3-game`'s own lib tests. **Not checked:** the scoped verify, determinism, turn times.
+- **The effect.** T7c3's game (Twins, seed 32) goes another way since policy 33: version 41 is refused
+  nothing there. So Twins at seeds 100 to 119, all ten settings and both colours (400 games, `h3 ai duel`
+  with the shipped maps' seed set by hand), versions 41 and 42: **5 games with 53 refused digs before, none
+  after**. These five are the only games that end differently, none with another winner. One seed (119)
+  holds four of the five games and 52 of the 53 digs (up to 22 in a game), so the count is no rate.
+- **The measured games: none changed.** By state hash the same as version 41's: 720 of 720 duel games
+  (generated maps 0 to 299, the six shipped) and 1 600 of 1 600 of the fair sweep. Version 41's scores
+  (T7c8) stand for 42.
+
+## T7f4 — the Thieves' Guild shows each player's kind, `TWN-STUB-18` lifted (2026-12-23, increment 7)
+
+- **What** (the user's MCL-Q310, "as the original's"; `cross-lane` in the town lane's code and the
+  server's protocol, AI-Q103): from level 3, and so at a Den of Thieves, every player the guild shows
+  has its kind (GAM-SET-005): a computer's Warrior, Builder or Explorer, a human's Human; none below.
+- **Read again** (`thieves_guild_fill`, 0x5DE1AC to 0x5DE79F): the line stands for a player without a
+  best hero too, and it is the record's +0x34, not the seat's human flag: a colour handed over keeps
+  its line. Batch TWN-4's row TWN-4-7 saw it from three taverns, both players human.
+- **Built:** `town::thieves`' `PlayerKind` and `GuildPlayer::kind`; `wire::game::PlayerKind` and
+  `GuildPlayer::kind`, `PROTOCOL_VERSION` 164. The client's line is the map-client lane's
+  (`sub2/QUEUE.md` item 13). No state, hash or replay moved.
+- **The map's AI tactic is not the kind** (read after the build; GAM-SET-005's open point closed): the
+  map's byte stays in the header's record, copied and saved but not used, so every computer's kind is
+  drawn. 43 seats in 17 of the installation's maps set one; the addresses are in the rule's source.
+- **The fair player's world is unchanged** (survey §5.2 row 46): another computer's kind stays 0 there
+  whatever its guild shows. `computer/` names no kind, but takes its movement bonus (ADV-MOV-014) with
+  an enemy hero's points and search (`plan/danger.rs`, `start.rs`: `day_maximum_of`).
+- **Tests:** `each_players_kind_is_shown_from_level_3` (every kind as drawn, every level, a player
+  without a hero, a seat a human took over); `each_player_kind_of_the_guild_is_the_engines_and_no_other_is_read`
+  (the mapping, the round trip, bad input) and the Den's events in the protocol.
+
+## T7f5 — AI-STUB-17 and ADV-STUB-8 lifted (AI-Q103; 2026-12-23, increment 7)
+
+- **The Necromancy artifacts (AI-STUB-17; CPU-ART-005, HER-NEC-001):** `hero_necromancy_power` 0x4E3CD0
+  holds the share to 1.0 only with its argument set (0x4E3F14). The computer's artifact codes 6 and 21
+  pass 0 (0x432661, 0x4333BA, 0x43348A); `sim_necromancy` and `battle_end` pass 1, so the quick fights'
+  share stays the capped one. `h3_heroes::necromancy_share` is the sum before the cap, `necromancy` that
+  sum capped. Above 1.0 the room h is below 0: a worn artifact counts `p + h`, what the share would lose
+  of its first 1.0 without it, and nothing where the rest gives 1.0 alone; a candidate's `min(p, h)` is
+  not above 0, as it was with the cap. So only what such a hero already wears is worth less.
+- **The default answer to a level-up (ADV-STUB-8, `cross-lane`; HER-LVL-006, GAM-DEC-002, CPU-SKL-004):**
+  a human's dialog out of time (`hero_level_up`, result 9999) makes the computer's call, its flag set
+  (0x4DAC5F). `default_answer` calls the port (`computer::unvalued_level_up`) on an empty record. Against
+  the setup's inputs it took before: Wisdom, Mysticism, Eagle Eye, Scholar, Sorcery, Intelligence and
+  Estates are worth 0, First Aid and Artillery by the worn machines, a school by the hero's own spells.
+- **Whose values are 0 (read, against the stub's words):** `hero_reset` 0x4D8720, read whole, sets
+  +0x47A alone, no default of +0x47E or +0x486, and `hero_construct` 0x4D85F0 neither.
+  `ai_hero_effectiveness` 0x527760 alone computes them, for a computer's own heroes; the other writers
+  copy whole records; `hero_read` and `hero_write` pass them by. A human's hero keeps what the program's
+  memory began with: 0 in its first game (inferred: a heap block without the zero flag, on fresh
+  pages), as survey §5.5 #62 takes `ai_player_records`. **What stays different:** a hero a computer
+  valued before it changed hands, and a colour a computer played earlier in the same program, keep those
+  values in the original; the engine's state holds none (ADR-0030 point 5).
+- **A computer's own level-up before its first turn** reads the same zeros, the original's start-up
+  record, so its default is the original's there too: AI-STUB-6 is narrowed to the decisions outside its
+  turn. The census still counts such a default (none in the sweeps).
+- **Recorded games:** a default answer is recorded as such and answered anew when replayed
+  (`SystemCommand::Answer`), so a server's journal that holds one for a level-up may take the other
+  offer; no golden replay holds one, and none moved.
+- **Tests:** `computer/artifacts/tests.rs` and `h3-heroes`' `tests/outcome.rs` (a hero over 100 %);
+  `computer/spells/tests.rs` (`the_default_answer_to_a_level_up_values_the_hero_as_the_computer_does`:
+  Estates and Wisdom lose against the setup's pick, Air at Expert with AI-QUIRK-1 and at Basic without);
+  `computer/tests.rs` (a computer without a turn's record answers as the default).
+- **Versions:** `POLICY_VERSION` 43; no encoding, hash or replay format moved.
+- **The computer's games:** the 160 shipped maps to day 28 at difficulties 2 and 4 under `faithful` and
+  `strict-fixed`, 640 games a variant: every final state hash as before (the fair variant against policy
+  42, the faithful against 41, whose choices 42 left alone). So these games do not reach the change (no
+  level-up before a first turn; no hash moved by an artifact's value); the tests above alone show it.

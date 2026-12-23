@@ -33,8 +33,8 @@
 //! - **Read-only** (+0x4C, `dwelling_offer_hire` 0x4ABA50): a source another player owns (an
 //!   ally's dwelling, ADV-DWL-004; a town of another player's) as the view tells its owner.
 //! - **The frame's town** is the creature's by the rules; the original's neutral frame for the
-//!   four elementals in a map of RoE (`map_kind` 0, `sub_54FB90`) is not built (*provisional*, as
-//!   the split dialog's: the view does not tell a map's kind).
+//!   four elementals in a game of RoE's version (`map_kind` 0, `recruit_card_create` 0x54FBD7) is
+//!   an RoE campaign's alone, as the split dialog's.
 
 use alloc::format;
 use alloc::string::String;
@@ -245,6 +245,9 @@ pub enum Answer {
     Changed,
     /// Open this over the dialog: the host lays it out and gives it back ([`Open::give`]).
     Open(Opening),
+    /// Lay this description (its text and picture) out as a popup and give it back
+    /// ([`Open::describe`]): a right press over the creature's dialog run modally.
+    Described(String, Option<message::Picture>),
     /// The engine's answer the host sends (a purchase, the close), then gives the dialog the
     /// engine's view and the refusal ([`Open::after`]).
     Command(GameCommand),
@@ -580,25 +583,47 @@ impl Open {
         }
     }
 
-    /// The right button pressed at `point`: on a card its creature dialog held (nothing while
-    /// something shows over the dialog).
+    /// The right button pressed at `point`: on a card its creature dialog held; over the creature
+    /// dialog run modally the description of the item there (E24 M6 T9, design §6.49); nothing
+    /// under another window.
     pub fn right_press(&mut self, point: [i32; 2]) -> Answer {
-        // stub: MCL-STUB-126 (a held description over the modal creature dialog)
-        if self.child.is_some() {
-            return Answer::Nothing;
+        match &self.child {
+            None => {
+                let answer = self.dialog.right_press(point);
+                self.answer(answer)
+            }
+            Some(Child::Creature(modal)) => match modal.describe(point) {
+                Some((text, picture)) => Answer::Described(text, picture),
+                None => Answer::Nothing,
+            },
+            Some(_) => Answer::Nothing,
         }
-        let answer = self.dialog.right_press(point);
-        self.answer(answer)
     }
 
-    /// The right button released: the creature dialog it held closes; so does a left press or
-    /// release under it, the click dropped (`popup_run_held` 0x602A40, design §6.52).
-    pub fn right_release(&mut self) -> Answer {
-        if matches!(self.child, Some(Child::Held(_))) {
-            self.child = None;
-            return Answer::Changed;
+    /// The description `popup` laid out by the host for [`Answer::Described`], held over the
+    /// creature's dialog until an input ends it ([`Modal::held_input`]).
+    pub fn describe(&mut self, popup: MessageBox) -> Answer {
+        if let Some(Child::Creature(modal)) = &mut self.child {
+            modal.hold(popup);
         }
-        Answer::Nothing
+        Answer::Changed
+    }
+
+    /// The right button released: the creature dialog it held closes, or the description over the
+    /// one that runs; so does a left press or release under it, the click dropped
+    /// (`popup_run_held` 0x602A40, design §6.52).
+    pub fn right_release(&mut self) -> Answer {
+        match &mut self.child {
+            Some(Child::Held(_)) => {
+                self.child = None;
+                Answer::Changed
+            }
+            Some(Child::Creature(modal)) => {
+                let outcome = modal.right_release();
+                self.child_outcome(outcome)
+            }
+            _ => Answer::Nothing,
+        }
     }
 
     /// A key down by the original's scan code `scan` (`by` the key whose release clicks): Enter
@@ -680,8 +705,9 @@ impl Open {
         let mut draws = self.dialog.draws(players);
         match &self.child {
             Some(Child::Creature(modal) | Child::Held(modal)) => {
-                let message = &modal.open.message;
-                draws.extend(message.dialog.draws(&message.shown, players));
+                for message in modal.boxes() {
+                    draws.extend(message.dialog.draws(&message.shown, players));
+                }
             }
             Some(Child::Box(open)) => {
                 let message = &open.message;
@@ -698,12 +724,12 @@ impl Open {
         let [x, y] = self.dialog.window.message.dialog.place;
         let [w, h] = ui::SIZE;
         let mut boxes = alloc::vec![[x, y, w, h]];
-        let over = match &self.child {
-            Some(Child::Creature(modal) | Child::Held(modal)) => Some(&modal.open.message),
-            Some(Child::Box(open)) => Some(&open.message),
-            None => None,
+        let over: Vec<&MessageBox> = match &self.child {
+            Some(Child::Creature(modal) | Child::Held(modal)) => modal.boxes().collect(),
+            Some(Child::Box(open)) => alloc::vec![&open.message],
+            None => Vec::new(),
         };
-        if let Some(message) = over {
+        for message in over {
             let [x, y] = message.dialog.place;
             let [w, h] = message.dialog.shadow.unwrap_or_default();
             boxes.push([x, y, w, h]);

@@ -4283,6 +4283,12 @@ original = [{ at = "GENRLTXT:33", printf = ["hero", "price"] }]
 id = "battle.surrender.poor"
 original = [{ at = "GENRLTXT:30" }]
 
+# The other side's player left the game in the battle, whose side then retreats (E24 M8 T10, the map
+# client lane's design-m8 §8.56; `network_player_left` 0x47A5AC: record 417, an OK box of 15 s).
+[[key]]
+id = "battle.left"
+original = [{ at = "GENRLTXT:417" }]
+
 # Auto Combat's question to the human whose stack plays itself when the computer's retreat test
 # says yes, once a battle (E17 M6 T5b2a; design §12.19: 0x477F56, record 414 with the side's own
 # hero's name), and the offer after its OK (0x478160: record 130 with the hero's name and the
@@ -4684,7 +4690,8 @@ original = [{ at = "GENRLTXT:595" }]
 # selected, the same slot (4, plural), the same creature (2, singular; the hero's last stack 1),
 # an empty slot (6, plural; the last stack 5), another creature (7, both plurals), with the split
 # mode or Shift the same creature (0, singular) or an empty slot (3); the split button (3 with
-# nothing selected, else 0 with the selected stack's plural).
+# nothing selected, else 0 with the selected stack's plural); the hero's portrait (13, the town
+# screen's; over the army dialog's in play alone, MCL-Q201).
 [[key]]
 id = "map.garrison.hint.split"
 args = { creature = "text" }
@@ -4729,6 +4736,10 @@ original = [{ at = "TCOMMAND:9" }]
 [[key]]
 id = "map.garrison.hint.empty"
 original = [{ at = "TCOMMAND:11" }]
+
+[[key]]
+id = "map.garrison.hint.hero"
+original = [{ at = "TCOMMAND:13" }]
 
 [[key]]
 id = "map.garrison.hint.select-garrison"
@@ -5588,6 +5599,76 @@ id = "map.hint.monster"
 args = { size = "text", creature = "text" }
 original = [{ at = "EXE:0x660344", printf = ["size", "creature"] }]
 
+# A wandering monster's popup under the selected hero's Visions (E24 M6 T9;
+# docs/epics/E24-design-m6.md §6.58, `monster_quick_view_create` 0x52F8C0): its number and its
+# creature's name (the executable's "%d %s"), from 1000 in thousands ("%dk %s"), then its answer to
+# the hero: it would flee, fight, join, or join for its price in gold.
+[[key]]
+id = "map.popup.count"
+args = { number = "number", creature = "text" }
+original = [{ at = "EXE:0x6778A4", printf = ["number", "creature"] }]
+
+[[key]]
+id = "map.popup.thousands"
+args = { thousands = "number", creature = "text" }
+original = [{ at = "EXE:0x6823B0", printf = ["thousands", "creature"] }]
+
+[[key]]
+id = "map.popup.flee"
+original = [{ at = "GENRLTXT:246" }]
+
+[[key]]
+id = "map.popup.fight"
+original = [{ at = "GENRLTXT:247" }]
+
+[[key]]
+id = "map.popup.join"
+original = [{ at = "GENRLTXT:244" }]
+
+[[key]]
+id = "map.popup.join-for"
+args = { price = "number" }
+original = [{ at = "GENRLTXT:245", printf = ["price"] }]
+
+# The size words of another player's hero's stacks in its popup out of Visions' reach (E24 M6 T9,
+# `hero_displayed_army` 0x52F284: `creature_quantity_word` 0x44ADE0 with form 0, the word alone;
+# ARRAYTXT.TXT's records 174 + 3 n).
+[[key]]
+id = "map.popup.word.0"
+original = [{ at = "ARRAYTXT:174" }]
+
+[[key]]
+id = "map.popup.word.1"
+original = [{ at = "ARRAYTXT:177" }]
+
+[[key]]
+id = "map.popup.word.2"
+original = [{ at = "ARRAYTXT:180" }]
+
+[[key]]
+id = "map.popup.word.3"
+original = [{ at = "ARRAYTXT:183" }]
+
+[[key]]
+id = "map.popup.word.4"
+original = [{ at = "ARRAYTXT:186" }]
+
+[[key]]
+id = "map.popup.word.5"
+original = [{ at = "ARRAYTXT:189" }]
+
+[[key]]
+id = "map.popup.word.6"
+original = [{ at = "ARRAYTXT:192" }]
+
+[[key]]
+id = "map.popup.word.7"
+original = [{ at = "ARRAYTXT:195" }]
+
+[[key]]
+id = "map.popup.word.8"
+original = [{ at = "ARRAYTXT:198" }]
+
 # What a map object's hint adds on its entrance (E24 M3 T6a2a; docs/epics/E24-design.md §4.11):
 # its bonus, once the viewing player knows its kind, then its mark, each by the executable's " %s"
 # (0x66034C); the bonus XtraInfo.txt's record per class (`xtra_info` 0x69127C as `xtrainfo_load`
@@ -6326,6 +6407,30 @@ original = [{ at = "GENRLTXT:463" }]
 id = "shell.multiplayer.failure.refused"
 original = [{ at = "GENRLTXT:456" }]
 
+# Why a join was refused (E24 M8 T10, design-m8 §8.58), the client's own: the second box of the
+# original's Search holds its network library's error text (`dplay_error_text` 0x497C50), which no
+# refusal of a server has.
+[[key]]
+id = "shell.multiplayer.reason.gone"
+
+[[key]]
+id = "shell.multiplayer.reason.full"
+
+[[key]]
+id = "shell.multiplayer.reason.name"
+
+[[key]]
+id = "shell.multiplayer.reason.account"
+
+[[key]]
+id = "shell.multiplayer.reason.seat"
+
+[[key]]
+id = "shell.multiplayer.reason.closed"
+
+[[key]]
+id = "shell.multiplayer.reason.other"
+
 # The hot seat's names (E27 M2 T7; §2.7): the title (GENRLTXT 447), each edit's hint and help
 # (Help.txt 559), OK's and Cancel's hints (560, 561), their help their hint (their right-click
 # texts are empty: dialog_right_click falls back to the hint).
@@ -6485,7 +6590,11 @@ original = [{ at = "GENRLTXT:83" }]
 # client's `map.clock.system`: an arrival 0x58A253, a leaving 0x588A0D, the new host's name 0x58B5AC,
 # this player the new host 0x58B132), the guests' wait at Begin (0x588F67), the session lost
 # (0x58899A) and the game begun without this player (0x588935). The lines, the ping's word and its
-# answer are `map.chat.*`.
+# answer are `map.chat.*`; the name the answer stands under is the client's own (the server answers,
+# where the original's other machines do: MCL-Q131 (b)).
+[[key]]
+id = "shell.scenario.network.server"
+
 [[key]]
 id = "shell.scenario.chat.show"
 original = [{ at = "GENRLTXT:533" }]

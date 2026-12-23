@@ -82,6 +82,12 @@ pub trait Remote: core::fmt::Debug {
     fn seat(&self) -> Seat;
     /// Whether the seat's record holds the battle's end.
     fn over(&self) -> bool;
+    /// Whether the other side's player left the game in this battle (E24 M8 T10): its side then
+    /// retreats. Told by a whole game's host ([`GameSeat::leaves`]); a battle's server ends its
+    /// game otherwise.
+    fn left(&self) -> bool {
+        false
+    }
     /// The battle sides a human plays here (E24 M5 T6c): the seat's own ([`seat_humans`]); both,
     /// a host's seat over a battle of two of its humans (`GameSeat::both`).
     fn humans(&self) -> [bool; 2] {
@@ -885,6 +891,9 @@ pub struct Battle<'g> {
     /// `YourTurn` and whether Auto Combat handed it to the seat's host ([`Battle::auto_request`]);
     /// a turn not handed over waits for the human's command.
     decided: Option<(usize, bool)>,
+    /// The seat's record grew since the battle last took it (behind the options dialog; E24 M8
+    /// T10).
+    untaken: bool,
     /// The battle's turn (its index among the timeline's starts) whose hero's cast a seat asked
     /// its host for under Auto Combat (E24 M5 T6d): once a turn.
     cast_asked: Option<usize>,
@@ -972,6 +981,8 @@ pub struct Battle<'g> {
     /// The result window was closed (E17 M5 T4b1): the battle's screen is done (since E17 M6 T5c
     /// after Eagle Eye's message, when it shows one).
     result_closed: bool,
+    /// The other side's player's leaving was told ([`Battle::open_left`]; E24 M8 T10).
+    left_told: bool,
     /// The boxes of Eagle Eye's message still to open after the result window (E17 M6 T5c,
     /// design §12.21), each with its pickup sound's N: laid out as the window opened.
     eagle_eye: Vec<(MessageBox, u8)>,
@@ -1283,6 +1294,7 @@ impl<'g> Battle<'g> {
             served: None,
             served_events: None,
             decided: None,
+            untaken: false,
             cast_asked: None,
             entered: None,
             head,
@@ -1313,6 +1325,7 @@ impl<'g> Battle<'g> {
             audio: false,
             speed: ground.speed,
             result_closed: false,
+            left_told: false,
             eagle_eye: Vec::new(),
             pickup: None,
             window_behind: None,
@@ -1472,7 +1485,8 @@ impl<'g> Battle<'g> {
         }
         let k = starts.len() - 1;
         let casts = crate::pointer::casts(&self.record, self.played.timeline());
-        let auto = Auto::casting(&self.switches, &starts, &self.itself(next), &casts);
+        let stacks = (&self.itself(next)[..], &self.away_turns()[..]);
+        let auto = Auto::against(&self.switches, &starts, stacks, &casts);
         let plays = if next {
             auto.from_start(k)
         } else {
@@ -1515,7 +1529,79 @@ impl<'g> Battle<'g> {
             self.played.timeline(),
             crate::pointer::human_sides(&self.record),
         );
-        crate::pointer::auto(&self.switches, played, &itself)
+        crate::pointer::auto(&self.switches, played, (&itself, &self.away_turns()))
+    }
+
+    /// The battle side a human plays elsewhere (E24 M8 T10, MCL-Q178 (b)): a server's seat's
+    /// opponent, as the seat's own record names him (the battle's marks only the sides played
+    /// here, [`seat_opening`]). None: a computer's or nobody's, both played here, no seat.
+    fn away(&self) -> Option<Side> {
+        let Some(Fight::Server(remote)) = &self.fight else {
+            return None;
+        };
+        let remote = remote.borrow();
+        let sides = &remote.record()?.first_snapshot()?.sides;
+        let away = (sides.iter().zip(remote.humans())).position(|(side, here)| side.human && !here);
+        away.map(|side| [Side::Attacker, Side::Defender][side])
+    }
+
+    /// Which turns the human elsewhere plays ([`Battle::away`]; the opening's, then each one
+    /// started, by the acting stack's controller); empty without one.
+    fn away_turns(&self) -> Vec<bool> {
+        let Some(away) = self.away() else {
+            return Vec::new();
+        };
+        let opening = self.record.first_snapshot().and_then(opening_controller);
+        std::iter::once(opening)
+            .chain(self.played.timeline().controllers.iter().copied().map(Some))
+            .map(|side| side == Some(away))
+            .collect()
+    }
+
+    /// The turn at `at` when the human elsewhere plays it (E24 M8 T10, MCL-Q178 (b)), the battle not
+    /// over: the one started last by then, but never one before a turn of this side's that is played
+    /// already (a press while Restart replays the battle).
+    fn away_turn(&self, at: u32) -> Option<usize> {
+        if matches!(self.played, Played::Finished(_)) {
+            return None;
+        }
+        let away = self.away_turns();
+        let played = (0..away.len().saturating_sub(1)).rev().find(|&k| !away[k]);
+        let turn = turn_at(&self.played.timeline().turns, at).max(played.unwrap_or(0));
+        away.get(turn).is_some_and(|&a| a).then_some(turn)
+    }
+
+    /// Whether the human elsewhere plays the turn at `at` ([`Battle::away_turn`]).
+    pub fn away_at(&self, at: u32) -> bool {
+        self.away_turn(at).is_some()
+    }
+
+    /// When Auto Combat was last switched or stopped by `at` on a turn the human elsewhere plays: a
+    /// frame's time of its own, since nothing else of the battle changes then.
+    pub fn switched_by(&self, at: u32) -> Option<u32> {
+        let away = self.away_turns();
+        self.switches.iter().rev().find_map(|input| match *input {
+            Input::Auto { at: t, turn } | Input::Stop { at: t, turn }
+                if t <= at && away.get(turn) == Some(&true) =>
+            {
+                Some(t)
+            }
+            _ => None,
+        })
+    }
+
+    /// Whether the battle takes the panel's button `id` at `at`, by the mouse or its key: any of
+    /// them where it takes a command ([`Battle::takes`]); on a turn a human plays elsewhere the
+    /// player's own settings (E24 M8 T10, MCL-Q178 (b)): Auto Combat's switch whenever, the
+    /// options once the turn's last action played (the dialog holds the battle still).
+    pub fn takes_button(&self, at: u32, id: u16) -> bool {
+        self.takes(at)
+            || (self.away_at(at)
+                && match id {
+                    h3_view::panel::AUTO_COMBAT => self.takes_auto(),
+                    h3_view::panel::OPTIONS => self.takes_keys(at),
+                    _ => false,
+                })
     }
 
     /// When Auto Combat stopped in turn `k` at the end of the computer's cast for the human's
@@ -1546,10 +1632,12 @@ impl<'g> Battle<'g> {
         }
         let timeline = self.played.timeline();
         let (auto, k) = (self.auto(), timeline.turns.len());
+        // A turn a human plays elsewhere reads every press (E24 M8 T10, `Auto::against`).
+        let away = self.away_turns().last().is_some_and(|&a| a);
         // An action of the last turn started, from its start on: the computer's cast (or one
         // that took no time and started it, whose press a turn not played drops all the same).
         let within = within(timeline);
-        auto.on(k, u32::MAX) && !auto.stopped(k) && (auto.plays(k, u32::MAX) || !within)
+        auto.on(k, u32::MAX) && !auto.stopped(k) && (away || auto.plays(k, u32::MAX) || !within)
     }
 
     /// While the battle fought here grows, the end of the computer's cast for the human's hero
@@ -1582,10 +1670,20 @@ impl<'g> Battle<'g> {
     /// the bot playing the turn from then; on over one that does not, or off, nothing more (the
     /// panel's button shows which, CLT-Q45 (1)). The switch joins the battle's, in the turn
     /// waiting (T8b2, R5c-1: the bot's command may take no time, the next turn starting at `at`
-    /// too). Whether it did.
+    /// too). E24 M8 T10 (MCL-Q178 (b)): on a turn a human plays elsewhere it toggles too, from
+    /// one's next stack on; pressed there and let go as one's own turn began under Auto Combat, it
+    /// stops it as any key does. Whether it did.
     pub fn switch_auto(&mut self, at: u32) -> Result<bool, String> {
-        if !self.takes_auto() || !self.takes(at) {
+        if !self.takes_auto() {
             return Ok(false);
+        }
+        if let Some(turn) = self.away_turn(at) {
+            self.switches.push(Input::Auto { at, turn });
+            self.panels = self.panel()?;
+            return Ok(true);
+        }
+        if !self.takes(at) {
+            return Ok(self.stop_auto(at).is_some());
         }
         let turn = self.played.timeline().turns.len();
         self.switches.push(Input::Auto { at, turn });
@@ -1792,14 +1890,29 @@ impl<'g> Battle<'g> {
     /// clock reaches the cast's end (`Battle::cast_end`, the window's `Changes::after`), its
     /// stop read before it (`Battle::play_next`). A press the battle reads after a later action
     /// started (Restart's replay) counts from that action's start ([`stop_read`]), never for a
-    /// cast already passed.
+    /// cast already passed. On a turn a human plays elsewhere it stops at once
+    /// ([`Battle::away_turn`]).
     pub fn stop_auto(&mut self, at: u32) -> Option<usize> {
         if !self.auto_on() {
             return None;
         }
-        let (at, turn) = stop_read(self.played.timeline(), at);
+        let read = || stop_read(self.played.timeline(), at);
+        let (at, turn) = self.away_turn(at).map_or_else(read, |turn| (at, turn));
         self.switches.push(Input::Stop { at, turn });
         Some(self.auto().stop_comes(turn))
+    }
+
+    /// The panel again after a stop at `at` on a turn the human elsewhere plays, which shows there at
+    /// once ([`Battle::stop_auto`]); whether it was one.
+    ///
+    /// # Errors
+    /// The panel's.
+    pub fn stop_shown(&mut self, at: u32) -> Result<bool, String> {
+        let away = self.away_at(at);
+        if away {
+            self.panels = self.panel()?;
+        }
+        Ok(away)
     }
 
     /// A human's `command`, pressed at `at` while the battle waits for it (E17 M5 T2b): sent
@@ -1927,7 +2040,14 @@ impl<'g> Battle<'g> {
         if self.opened_afresh() {
             return Ok(true);
         }
-        let mut changed = grew && self.take_served(Some(at))?;
+        // Behind the combat options dialog the battle takes nothing (E24 M8 T10: open on another
+        // human's turn too): its loop reads no message of the network, the opponent's actions and
+        // one's own turn come once it closed (`battle_loop_turn` 0x4743F7 reads them).
+        self.untaken |= grew;
+        if self.options.is_some() {
+            return Ok(false);
+        }
+        let mut changed = core::mem::take(&mut self.untaken) && self.take_served(Some(at))?;
         changed |= self.serve_turn();
         changed |= self.auto_request(at)?;
         if changed {
@@ -2248,9 +2368,10 @@ impl<'g> Battle<'g> {
             crate::pointer::hint_text(record, &writer.catalogue, hint, observation)
         };
         let inputs = inputs.unwrap_or(&self.inputs);
-        let itself = self.itself(false);
+        let (itself, away) = (self.itself(false), self.away_turns());
         let words = (&ground.layout, &name as _, Bugs::Fixed);
-        (self.follower).shown(timeline, (inputs, &self.switches, &itself), words)
+        let switched = (inputs, &self.switches[..], (&itself[..], &away[..]));
+        (self.follower).shown(timeline, switched, words)
     }
 
     /// The mouse, the timeline shown and the panel after the battle grew (or as it starts): the
@@ -2329,7 +2450,8 @@ impl<'g> Battle<'g> {
     fn panel(&self) -> Result<Panels, String> {
         let mut panels = self.logged_panel()?;
         if let Some(snapshot) = self.record.first_snapshot() {
-            panels = panels.with_auto(snapshot, self.auto(), Bugs::Fixed);
+            let auto = self.auto();
+            panels = (panels.with_away(self.away())).with_auto(snapshot, auto, Bugs::Fixed);
         }
         // A whole game's battle played live (E17 M7 T3b2) takes it since E24 M5 T6d: its host,
         // which holds the battle's state, plays the human's side under Auto Combat on request.
@@ -2948,7 +3070,8 @@ impl<'g> Battle<'g> {
     /// (`battle_buttons`' +0x132B4: a battle fought here whose human's turn waits, its last
     /// action played), nothing else open over it; its background in the acting side's player's
     /// colours ([`Self::box_player`]), its settings the battle's at the speed it grows at
-    /// ([`shown_settings`]). Whether it opened (not without the text tables).
+    /// ([`shown_settings`]). E24 M8 T10 (MCL-Q178 (b)): on a turn a human plays elsewhere too, in
+    /// this side's player's colours. Whether it opened (not without the text tables).
     pub fn open_options(&mut self, at: u32) -> bool {
         if self.stats.is_some()
             || self.message.is_some()
@@ -2956,11 +3079,11 @@ impl<'g> Battle<'g> {
             || self.aiming.is_some()
             || self.options.is_some()
             || self.fight.is_none()
-            || !self.takes(at)
+            || !self.takes_button(at, h3_view::panel::OPTIONS)
         {
             return false;
         }
-        let player = self.box_player(at, None);
+        let player = self.box_player(at, self.own_side(at));
         let Some(writer) = self.ground.writer.as_ref() else {
             return false;
         };
@@ -3017,8 +3140,19 @@ impl<'g> Battle<'g> {
             return false;
         };
         let text = writer.catalogue.text(&key, &h3_ui::text::Args::new());
-        let opened = *opened;
-        self.tell(opened, &text, (Style::Popup, None), Asked::Held)
+        let opened = (*opened, self.own_side(*opened));
+        self.tell_framed(opened, &text, (Style::Popup, None), Asked::Held)
+    }
+
+    /// This side on a turn a human plays elsewhere (E24 M8 T10): the options' colours there; none
+    /// on another, whose acting side gives them.
+    fn own_side(&self, at: u32) -> Option<Side> {
+        let away = self.away_turn(at).and_then(|_| self.away())?;
+        Some(if away == Side::Attacker {
+            Side::Defender
+        } else {
+            Side::Attacker
+        })
     }
 
     /// A release the right button's help popup over the options dialog took (`by` the key's, none
@@ -3527,6 +3661,36 @@ impl<'g> Battle<'g> {
             Answered::Closed => MessageDid::Changed,
             Answered::Auto(then) => MessageDid::Answer(then.ok()),
         }
+    }
+
+    /// Opens the box of the other side's player's leaving once `at` reaches the battle's end
+    /// (E24 M8 T10, the map client lane's design-m8 §8.56; `network_player_left` 0x47A500:
+    /// GENRLTXT 417 as the battle ends by that side's retreat), before the result window. Once a
+    /// battle; whether it opened.
+    pub fn open_left(&mut self, at: u32) -> bool {
+        let left = match self.fight.as_ref() {
+            Some(Fight::Server(online)) => online.borrow().left(),
+            _ => false,
+        };
+        if !left || self.left_told || self.result_closed || self.message.is_some() {
+            return false;
+        }
+        let Some((ended, _)) = self.timeline().ended.filter(|&(t, _)| t <= at) else {
+            return false;
+        };
+        let Some(writer) = self.ground.writer.as_ref() else {
+            return false;
+        };
+        let text = (writer.catalogue).text("battle.left", &h3_ui::text::Args::new());
+        self.left_told = self.tell(ended, &text, (Style::Ok, None), Asked::Left);
+        self.left_told
+    }
+
+    /// The box [`Battle::open_left`] opened closed without its OK ([`crate::boxes::LEFT_MS`] past);
+    /// whether it was open.
+    pub fn close_left(&mut self) -> bool {
+        let open = |(_, _, asked): &mut (h3_view::message::Open, u32, Asked)| *asked == Asked::Left;
+        self.message.take_if(open).is_some()
     }
 
     /// Opens the battle's result window once `at` reaches the battle's end (E17 M5 T4b1; design
@@ -4457,18 +4621,17 @@ fn acting_colour(
     let acting = side.or_else(
         || match timeline.turns.iter().rposition(|&(t, _)| t <= at) {
             Some(turn) => timeline.controllers.get(turn).copied(),
-            None => {
-                let opening = opening?;
-                let id = opening.active?;
-                opening
-                    .stacks
-                    .iter()
-                    .find(|s| s.id == id)
-                    .map(|s| s.controller)
-            }
+            None => opening.and_then(opening_controller),
         },
     );
     acting.map(|s| side_colour(opening, usize::from(s == Side::Defender)))
+}
+
+/// The controller of the `opening`'s active stack: its turn's side, before the first the timeline
+/// holds.
+fn opening_controller(opening: &Observation) -> Option<Side> {
+    let id = opening.active?;
+    (opening.stacks.iter().find(|s| s.id == id)).map(|s| s.controller)
 }
 
 #[cfg(test)]
@@ -4607,6 +4770,33 @@ pub(crate) mod tests {
         assert_eq!(timeline.turns.last().map(|&(_, s)| s), Some(dwarves));
         let asked = battle.asked_at.unwrap();
         assert_eq!(timeline.outlines.last(), Some(&(asked, Some(dwarves))));
+    }
+
+    #[test]
+    fn a_leaver_s_box_closes_by_its_ok_or_by_itself_the_battle_going_on() {
+        // E24 M8 T10 (the map client lane's design-m8 §8.56): the box before the result window.
+        use h3_view::message::{OK, Open, Outcome};
+        let Some(source) = staged("seq-auto-retreat.toml", [true, false]) else {
+            return;
+        };
+        let ground = Ground::load(&source).unwrap();
+        let mut battle = Battle::new(&ground).unwrap();
+        let ok = crate::spellbook::tests::one_button(OK);
+        assert!(!battle.open_left(u32::MAX), "nobody left");
+        for closed_by_itself in [false, true] {
+            battle.message = Some((Open::new(ok.clone()), 100, Asked::Left));
+            if closed_by_itself {
+                assert!(battle.close_left());
+            } else {
+                let did = battle.message_did(|_| Outcome::Closed(OK));
+                assert_eq!(did, MessageDid::Changed);
+            }
+            assert!(battle.message.is_none() && !battle.result_closed());
+            assert!(!battle.close_left());
+        }
+        // Another box is none of it.
+        battle.message = Some((Open::new(ok), 100, Asked::Told));
+        assert!(!battle.close_left() && battle.message.is_some());
     }
 
     #[test]

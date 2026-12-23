@@ -2195,6 +2195,11 @@ fn every_creature_by_the_original_s_number() {
     let handles = ["ab:pixie", "ab:peasant"].map(handle);
     assert_eq!(handles, [123, 140]);
     assert_eq!(handles.map(|h| creatures.number(h)), [118, 139]);
+    // The spells' (E24 M6 T9): the base game's past 57 one more, Titan's Lightning Bolt 57, a later
+    // pack's and one the rules do not hold their handles.
+    let number = |h| h3_map_view::spells::number(rules().core(), h);
+    assert_eq!([56, 57, 79, 80, 81].map(number), [56, 58, 80, 57, 81]);
+    assert_eq!([61, 80, 999].map(|h| creatures.spell(h)), [62, 57, 999]);
 }
 
 /// A start's creatures by the original's numbers (E24 M5 T4c, design §5.29): a hero's army, a
@@ -3072,6 +3077,7 @@ fn a_record_s_other_players_turns() {
         from: Some(tile(12, from)),
         to: to.map(|y| tile(12, y)),
         sea,
+        facing: None,
     };
     assert_eq!(other.walks[0].hero, blue);
     assert_eq!(
@@ -3180,6 +3186,7 @@ fn a_record_s_heroes_come_into_sight_in_another_player_s_turn() {
             owner: 1,
             pos: at,
             boat: None,
+            facing: 3,
         })
     };
     let removed = |hero, at| event(AdventureEvent::HeroRemoved { hero, pos: at });
@@ -3234,7 +3241,7 @@ fn a_record_s_heroes_come_into_sight_in_another_player_s_turn() {
                 at,
                 class: u8::try_from(record.class.index()).unwrap(),
                 owner: blue,
-                facing: Facing::Right,
+                facing: Facing::ALL[3],
                 boat: None,
             },
             id,
@@ -3245,6 +3252,7 @@ fn a_record_s_heroes_come_into_sight_in_another_player_s_turn() {
         from: from.map(|(x, y)| tile(x, y)),
         to: Some(tile(to.0, to.1)),
         sea: None,
+        facing: None,
     };
     // 99's walk: two moves, its loss by its type; 98 (no type told) left out; 97's walk.
     let [first, second] = &turn.walks[..] else {
@@ -3258,8 +3266,10 @@ fn a_record_s_heroes_come_into_sight_in_another_player_s_turn() {
         first.steps,
         [
             // Into sight on land as it was told (E24 M8 T9, R3-6).
+            // and facing as told there (E24 M8 T10).
             OtherStep {
                 sea: Some(Sea::Seen(None)),
+                facing: Some(Facing::ALL[3]),
                 ..walked(None, (12, 9))
             },
             walked(Some((12, 9)), (12, 8)),
@@ -5129,6 +5139,41 @@ fn a_record_s_flags_in_their_owners_colours() {
 }
 
 #[test]
+fn a_spell_learned_on_a_walk_is_the_original_s_number() {
+    // E24 M6 T9 (design-m6 §6.59): a visit's box pictures the spell its events tell by the
+    // original's number (Blind's 62, its handle 61), as their creatures'.
+    use h3_protocol::wire::game::{AdventureCommand, GameCommand, GameEvent, HeroChange, Pos};
+    let g = game();
+    let heroes = &g.observation.adventure.heroes;
+    let red = heroes.iter().find(|h| h.owner == 0).unwrap().id;
+    let learnt = |spell| GameEvent::HeroChanged {
+        player: 0,
+        hero: red,
+        change: HeroChange::LearnSpell { spell },
+    };
+    let record = text(
+        &g.header,
+        &[
+            snapshot(&g.observation),
+            accepted(GameCommand::Adventure {
+                command: AdventureCommand::MoveHero {
+                    hero: red,
+                    path: vec![Pos {
+                        x: 5,
+                        y: 4,
+                        level: 0,
+                    }],
+                },
+            }),
+            events(vec![learnt(61)]),
+        ],
+    );
+    let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
+    let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
+    assert_eq!(played.visits[0].events, [learnt(62)]);
+}
+
+#[test]
 fn a_walk_s_reveal_shows_the_engine_s_objects_over_the_map_s() {
     // E24 M5 T8 (the reviewer's R2-10): the view's start with the wood pile's and the sawmill's
     // tiles unexplored (both as the file has them, under the fog); the walk's reveal explores
@@ -5281,6 +5326,7 @@ fn a_walk_s_reveal_brings_the_heroes_the_view_did_not_show_into_sight() {
         owner: 1,
         pos: Pos { x, y: 9, level: 0 },
         boat,
+        facing: 2,
         own: None,
     };
     let typed = |id: u16, hero_type: u16| h3_protocol::wire::game::HeroInfo {
@@ -6313,7 +6359,7 @@ fn live_since(record: &engine::GameRecord, n: u32) -> engine::GameRecord {
 #[test]
 fn a_live_start_from_a_later_snapshot() {
     // E24 M5 T3b: the hot seat's host sets a view up from a later snapshot of it. A record's file
-    // cut so is refused; a live start takes it, the facings the host saw (else right).
+    // cut so is refused; a live start takes it, its heroes facing as the view tells (E24 M8 T10).
     let g = game();
     let text = session_record(&g, 10);
     let whole = engine::parse(&text).unwrap();
@@ -6361,20 +6407,17 @@ fn a_live_start_from_a_later_snapshot() {
         .find(|h| h.owner == 0)
         .unwrap()
         .id;
-    let facings = engine::Live {
-        facings: vec![(red, 6)],
-        picks: None,
-    };
-    let loaded = engine::live_on_file(since, &g.bytes, rules(), facings).unwrap();
+    let loaded = engine::live_on_file(since, &g.bytes, rules(), engine::Live::default()).unwrap();
     let start = start_of(&loaded);
     let first = loaded.first().unwrap();
     assert_eq!(first.day, 9);
     let heroes = start.table["heroes"].as_array().unwrap();
     for (hero, row) in first.adventure.heroes.iter().zip(heroes) {
         let facing = numbers(row)[4];
-        assert_eq!(facing, if hero.id == red { 6 } else { 2 }, "{}", hero.id);
+        assert_eq!(facing, i64::from(hero.facing), "{}", hero.id);
+        assert_eq!(facing, if hero.id == red { 0 } else { 2 }, "{}", hero.id);
     }
-    // Red's walk north is in the snapshot: its hero where the walk left it.
+    // Red's walk north is in the snapshot: its hero where the walk left it, facing north.
     assert_eq!(numbers(&heroes[0])[..2], [10, 8]);
     // Its next turn, day 10, as the whole record's: the week's and the month's numbers by the
     // start's day.
@@ -7206,6 +7249,109 @@ fn a_live_shipyard_s_dialog_and_its_boxes() {
 }
 
 #[test]
+fn a_record_s_shipyard_opens_its_dialog() {
+    // E24 M6 T9 (design-m6 §6.59): a record's boat offer shows the dialog the game showed: Build
+    // with the boat and what it cost by the answer's events, Cancel with neither; the boat the
+    // answer's, so the walk's end does not put it there before the dialog.
+    use h3_map_view::asks::Ask;
+    use h3_map_view::engine::visits::{self, Answered, Told};
+    use h3_map_view::shipyard::Visit;
+    use h3_protocol::wire::game::{
+        AdventureCommand, AdventureEvent, Answer, Consent, GameCommand, GameEvent, Pos as WirePos,
+    };
+    let g = game();
+    let red = (g.observation.adventure.heroes.iter())
+        .find(|h| h.owner == 0)
+        .unwrap()
+        .id;
+    let pos = |x, y| WirePos { x, y, level: 0 };
+    let anchor = pos(12, 10);
+    let answered = |accepted| GameEvent::OfferAnswered {
+        player: 0,
+        object_type: 1,
+        anchor,
+        accepted,
+    };
+    let paid = |resource, amount| GameEvent::ResourcePaid {
+        player: 0,
+        resource,
+        amount,
+    };
+    let built = GameEvent::Adventure {
+        event: AdventureEvent::BoatBuilt {
+            tile: pos(4, 6),
+            boat_type: 1,
+        },
+    };
+    let answer = |consent| Answer::Offer { consent };
+    let played = |consent, after: Vec<GameEvent>| {
+        let walk = AdventureCommand::MoveHero {
+            hero: red,
+            path: vec![pos(11, 10)],
+        };
+        let stepped = GameEvent::Adventure {
+            event: AdventureEvent::HeroStepped {
+                hero: red,
+                from: None,
+                to: Some(pos(11, 10)),
+                points: None,
+            },
+        };
+        let record = text(
+            &g.header,
+            &[
+                snapshot(&g.observation),
+                accepted(GameCommand::Adventure { command: walk }),
+                events(vec![stepped]),
+                accepted(GameCommand::Answer {
+                    answer: answer(consent),
+                }),
+                events(after),
+                accepted(GameCommand::EndTurn {}),
+                events(vec![GameEvent::TurnEnded { player: 0 }]),
+            ],
+        );
+        let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
+        engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap()
+    };
+    let dialog = |played: &engine::Played| {
+        let told = visits::told(&played.visits[0], [87, 0], "Rion");
+        let Some(Told::Ask {
+            ask: Ask::Shipyard { visit, price, .. },
+            answered,
+            ..
+        }) = told
+        else {
+            panic!("no dialog: {told:?}");
+        };
+        (visit, price, answered)
+    };
+    let tile = Some(h3_map::model::Pos { x: 4, y: 6, z: 0 });
+    let yes = played(
+        Consent::Accept,
+        vec![answered(true), built, paid(6, 900), paid(0, 7)],
+    );
+    let shown = (Visit::Dialog { tile }, [900, 7], Answered::Yes);
+    assert_eq!(dialog(&yes), shown);
+    let boats = |p: &engine::Played| {
+        let walked: usize = p.moves.iter().map(|m| m.boats.len()).sum();
+        walked
+            + p.between
+                .iter()
+                .map(|(_, end)| end.boats.len())
+                .sum::<usize>()
+    };
+    assert_eq!(boats(&yes), 0);
+    let no = played(Consent::Decline, vec![answered(false)]);
+    let shown = (
+        Visit::Dialog { tile: None },
+        h3_map_view::shipyard::PRICE,
+        Answered::No,
+    );
+    assert_eq!(dialog(&no), shown);
+}
+
+#[test]
 fn a_live_visit_s_notice_of_a_decision_the_view_does_not_ask() {
     // E24 M5 T4c (design §5.28): a boat's, a hire's, a window's notice, whatever the object, its
     // every answer its OK's; laid out from beside where the object blocks its tile, a meeting's on
@@ -7429,7 +7575,8 @@ fn a_den_of_thieves_tells_its_guild() {
     // on its own tile (the hero enters it), no answer kept. A visit without one tells none.
     use h3_map_view::engine::visits::{self, Kept, Laid, Told};
     use h3_protocol::wire::game::{
-        GameEvent, GuildHero, GuildPart, GuildPlayer, GuildRanking, GuildRow, ThievesGuild,
+        GameEvent, GuildHero, GuildPart, GuildPlayer, GuildRanking, GuildRow, PlayerKind,
+        ThievesGuild,
     };
     let place = |row, of, place| GameEvent::GuildPartSeen {
         player: 0,
@@ -7441,6 +7588,7 @@ fn a_den_of_thieves_tells_its_guild() {
             hero_type: 7,
             skills: Some([1, 2, 3, 4]),
         }),
+        kind: Some(PlayerKind::Human),
         creature: Some(12),
     };
     let events = vec![
@@ -7463,6 +7611,7 @@ fn a_den_of_thieves_tells_its_guild() {
                 of: 1,
                 shown: GuildPlayer {
                     hero: None,
+                    kind: Some(PlayerKind::Warrior),
                     creature: None,
                 },
             },
@@ -7487,6 +7636,7 @@ fn a_den_of_thieves_tells_its_guild() {
             shown,
             GuildPlayer {
                 hero: None,
+                kind: Some(PlayerKind::Warrior),
                 creature: None,
             },
         ],
@@ -8609,10 +8759,7 @@ fn an_unnamed_town_named_by_the_client_s_picks_in_play() {
                 .collect(),
         )
     };
-    let picked = engine::Live {
-        facings: Vec::new(),
-        picks: Some(5),
-    };
+    let picked = engine::Live { picks: Some(5) };
     let live =
         engine::live_on_file(engine::parse(&record).unwrap(), &g.bytes, rules(), picked).unwrap();
     let (hover, status) = names(&start_of(&live));

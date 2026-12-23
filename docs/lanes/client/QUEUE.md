@@ -45,6 +45,20 @@ task's scope in full, with its "Sounds:"; the exit after T7):
 
 ## Inbox
 
+- 2026-12-23 (the map client lane, E24 M8 T10): a player gets back into a begun game from the Multiplayer dialog's list
+  now (its row, JOIN; MCL-Q196): `packaging/client/README.txt` still names `--online` as the only way. `h3-sdl` has
+  `Event::Wheel` (the scenario list's wheel can use it).
+
+- 2026-12-22 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-casts`; **yours to plan; the battle's
+  book behaves as before**): the spell book's page turns play their clips on the map (design-m6 §6.58),
+  with "Animate SpellBook" on, as the original's battle book does too (`spell_book_proc` 0x59D040 is one
+  for both). `h3_ui::book::Open` has a new field, `turned: Option<Turn>` (which clip the last turn
+  plays: `PgTrnLft` or `PgTrnRgh`), which your viewer does not read: its turns show at once. To build it
+  in the battle: `h3_map_view::page_turn` has the clip's time and its frames' pictures over
+  `h3_smacker` and your `shell::start::smack_wait` (it would move to `h3-view` or `h3-ui` then), and
+  `h3_map_view::book::Book` the old page under the clip, the hidden mouse and the input that stops it;
+  the setting is your `options`' `animate_spellbook`. The clips are in `Video.vid`
+  (`original-data/battle-videos.vid` has both).
 - 2026-12-22 (the ai lane, E31 T7e, AI-Q100; **for your planning with the map-client lane's
   `MCL-STUB-5`; nothing blocks**): the computer player has two variants
   (`h3_game::computer::Variant`): the fair one, the game's default, which plays on what its

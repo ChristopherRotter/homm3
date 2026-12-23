@@ -46,12 +46,13 @@ pub use event::{
     AdventureEvent, CastFailure, GameEvent, HeroChange, KnownPart, NothingWhy, QuestText,
     ShipyardBlock,
 };
-pub use lobby::{Computer, HostRules, MapGameInfo, MapOffer, SeatedPlayer};
+pub use lobby::{Computer, HostRules, MapGameInfo, MapOffer, SeatKind, SeatedPlayer};
 pub use manifest::{GameKeyTables, GameManifest, GameRecordHeader, MapIdentity};
 pub use query::{
-    BookSpell, DIRECTIONS, GameAnswer, GameQuery, GlanceAnswer, Held, HeldRefusal, LeaderStatistic,
-    Merchants, MonsterGlance, Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Puzzle,
-    PuzzleObject, PuzzlePictures, PuzzleTile, Route, Rumour, TownOffer, TownScreen, UpgradeOffer,
+    BookSpell, DIRECTIONS, GameAnswer, GameQuery, GlanceAnswer, Held, HeldLift, HeldRefusal,
+    LeaderStatistic, Merchants, MonsterGlance, Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE,
+    PUZZLE_TERRAIN, Puzzle, PuzzleObject, PuzzlePictures, PuzzleTile, Route, Rumour, SpellTargets,
+    TownOffer, TownScreen, UpgradeOffer,
 };
 pub use world::{
     FlatObject, SightKind, WorldGround, WorldObject, WorldPictures, WorldSight, WorldSpell,
@@ -242,6 +243,10 @@ pub struct MapHero {
     /// Its boat's type when it is in a boat (ADV-FOG-006: public, the original draws the hero's
     /// flag on its boat); never the boat's index, owner or captain.
     pub boat: Option<u8>,
+    /// The way it faces (v163, E24 M8 T10; ADV-MOV-017, MCL-Q58 (a)), in the original's order of
+    /// eight directions from up, clockwise: its last step's, right (2) since it joined the map.
+    /// Every viewer's that sees the hero, as the original draws it for them.
+    pub facing: u8,
     /// Its army and movement points, for its owner only (ADV-FOG-006).
     pub own: Option<OwnMapHero>,
 }
@@ -707,6 +712,11 @@ pub struct GameObservation {
     /// (GAM-SCO-001, -002; v100, E10 T10c): its own, never another player's; told with the end
     /// (`GameEvent::GameOver`'s `score`).
     pub score: Option<Score>,
+    /// The town whose capture or loss ended the game (v163, E24 M8 T10), once it is over, where the
+    /// end's box names it to the viewer: a captured one to every player, a lost one to the team
+    /// that lost it, whether the viewer ever saw it or not; told with the end
+    /// (`GameEvent::GameOver`'s `town`).
+    pub end_town: Option<EndTown>,
     /// The viewer's count of the Obelisks, v of n (TWN-VEW-007; v125, E09 T81b1): its team's
     /// marks, never another team's; a marking visit's `AdventureEvent::ObeliskVisited` adds one.
     /// Its puzzle is `GameQuery::Puzzle`'s.
@@ -854,6 +864,17 @@ pub struct Score {
     pub base: i32,
     /// The final score: the base times the difficulty's factor, truncated toward zero.
     pub total: i32,
+}
+
+/// The name of the town whose capture or loss ended the game (`h3_game::EndTown`; v163, E24 M8
+/// T10), as [`Town::name`] and [`Town::listed`] name it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EndTown {
+    /// Its text.
+    pub name: String,
+    /// The listed name's place; none for a map's name.
+    pub listed: Option<ListedName>,
 }
 
 /// Why the game ended (`h3_game::EndReason`, GAM-END-004, -005; v92, E10 T4; the scenario's
@@ -2252,6 +2273,20 @@ pub struct GuildHero {
     pub skills: Option<[u8; 4]>,
 }
 
+/// A player's kind as the guild names it (`h3_game::PlayerKind`; TWN-TAV-009, GAM-SET-005;
+/// protocol v164, E31 T7f4).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum PlayerKind {
+    /// A computer's, the original's line ArrayTxt 169.
+    Warrior,
+    /// A computer's, ArrayTxt 170.
+    Builder,
+    /// A computer's, ArrayTxt 171.
+    Explorer,
+    /// A human's, ArrayTxt 172.
+    Human,
+}
+
 /// What the guild shows of one player beside the rows (`h3_game::GuildPlayer`; TWN-TAV-009,
 /// protocol v74).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -2259,6 +2294,8 @@ pub struct GuildHero {
 pub struct GuildPlayer {
     /// From level 1 its best hero.
     pub hero: Option<GuildHero>,
+    /// From level 3 its kind (v164), with or without a hero; none below.
+    pub kind: Option<PlayerKind>,
     /// From level 4 its best creature, by handle.
     pub creature: Option<u16>,
 }
@@ -2298,7 +2335,7 @@ pub enum GuildPart {
     Player {
         /// The player.
         of: u8,
-        /// Its best hero and best creature.
+        /// Its best hero, its kind and its best creature.
         shown: GuildPlayer,
     },
 }

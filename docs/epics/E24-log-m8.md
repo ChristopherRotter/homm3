@@ -2156,7 +2156,7 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
 ### M8, the first game's end by hand (kit m8a) (2026-12-22)
 
 - **The start:** the user's second hand test, part 3 on (`map-client/e24-m8-hand-end` from the lobby
-  branch, `master` d69c16a merged in); `cross-lane` client (`h3-view`, `h3-client`, `h3-sdl`), no
+  branch, `master` d7d4551 merged in); `cross-lane` client (`h3-view`, `h3-client`, `h3-sdl`), no
   server or protocol change.
 - **Built** (design-m8 §8.54): the mouse shown under every box and through another player's turn
   (`Loop::open_box`, `Loop::defended_left`, `Dissolving::shown`, `leaving::gone`); the server left
@@ -2173,10 +2173,13 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   turn, a pickup in sight; `Loop::mouse_held` after every millisecond of every timeline test: six
   tests failed by it before the fix), `clips.rs`; `h3-view`'s `clip/tests.rs`, `shell/lost/tests.rs`;
   `h3-map-client`'s `remote/tests/leave.rs`; `h3-client`'s `black.rs`.
-- **Checks:** CI's `clients.yml` by hand (run 51160579720: fmt, clippy, every test, the coverage 100 %):
-  passed. `end.online.window.sh` and `quick.online.window.sh` (release) whole: every frame read back,
-  afresh and headless the same, the records the server's. The original's `battle-won-quick` recorded
-  for 5.2 s: the clip's 71 changes at our times, two stills exact but the cursor.
+- **Checks:** CI's `clients.yml` by hand (run 51160579720 on 94eedcb: fmt, clippy, every test, the
+  coverage 100 %): passed. `end.online.window.sh` and `quick.online.window.sh` (release) whole: every
+  frame read back, afresh and headless the same, the records the server's. The original's
+  `battle-won-quick` recorded for 5.2 s: the clip's 71 changes at our times, two stills exact but the
+  cursor. `h3map.py drawn` over 12 sequences with boxes, battles and computers' turns: all the same.
+  `h3shell.py drawn --group end`: the clips exact as before; the `fade` lines of its five recipes with
+  an end are not as recorded, and were not before this change (the same pixels by an earlier build).
 - **Left:** MCL-Q188's answer; another player's pickup dissolves on the waiting machine, where the
   original takes the object off at once; the mouse and the clips on the user's Windows by his hand.
 
@@ -2200,3 +2203,142 @@ On the user's Windows 10 PC, a server and two windows; his notes and the program
 - **His answers:** Save as it is, since the server keeps every move anyway (MCL-Q148 (b) stands); Main Menu gives
   the seat up, a closed window keeps it for five minutes (MCL-Q149 (a) stands).
 - **Left:** the second look with the fixes (the kit's new sheet, 15 minutes), the optional week on Judgement Day.
+
+### M8 T10, the lobby's and the battle's client items (2026-12-22)
+
+- **The start:** the queue's "E24 M8 T10", items 8, 9, 11, 18, `MCL-STUB-87` and the second gap of E22's try;
+  `map-client/e24-m8-t10-lobby` on the second hand test's branch (ef48a7f87); `cross-lane` client (`h3-view`,
+  `h3-ui`, `h3-battle-client`, `h3-client`), no server or protocol change.
+- **Read again:** `battle_controls_state` 0x4782D0 and `battle_loop_turn` 0x4740D0 (the stop is read only while
+  the side to act is played here, 0x474195; the network's messages in the battle's loop alone, 0x4743F7),
+  `edit_key` 0x5BAC50's end (the line count of the text before the character), `dplay_error_text` 0x497C50.
+- **Built** (design-m8 §8.58): the options and Auto Combat's switch on a turn a human plays elsewhere
+  (`Auto::against`, `Autoplay::away`, `Battle::away_turn`, `takes_button`), the opponent's actions waiting behind
+  the options; the chat behind a dialog as it was drawn last, a key typed under Auto Combat its stop
+  (`MCL-STUB-87` lifted); the second box after a join refused on a server Search found (`multiplayer::Reason`);
+  the Host's and Search's edits by the original's line count (`Form::wrapped`); the setup's ping under "Server";
+  a begun game open in the list to the holder of a kept seat, Join taking it again (`Network::take_again`).
+- **Found while building:** in a network battle of two humans Auto Combat is offered at all, where the original
+  disables it in every battle of two humans (MCL-Q197).
+- **Tests:** `h3-view`'s `auto`, `panel`, `scene`, `shell/multiplayer` and `form` tests (the coverage's);
+  `h3-battle-client`'s `the_options_and_auto_combat_are_the_player_s_while_a_human_elsewhere_acts` and
+  `a_key_typed_in_the_chat_stops_auto_combat_and_is_no_letter` (on the installation); `h3-map-client`'s
+  `a_battle_without_a_limit_holds_the_turn_and_both_talk_in_its_chat` (Blue's chat behind a dialog); `h3-client`'s
+  `a_join_refused_on_a_server_search_found_says_why_in_a_second_box` and
+  `a_game_begun_is_open_to_its_seat_s_holder_and_join_takes_the_seat_again`.
+- **Checks:** CI's `clients.yml` by hand on the branch's head (run 51191940717: fmt, clippy, every test, the coverage
+  100 %): passed. Locally on the installation: the tests above; `h3shell.py drawn` of `net-host`, `net-search`,
+  `net-stages`, `mp-tcp`, `mp-new` and `hotseat-names`: 171 of 171 shots exact, as recorded.
+  `begin.online.window.sh` whole, its second round now with Blue's seat taken again from the main menu (the begun
+  game's row open, Join, the map on day 2, his turn): both records the server's, every frame exact.
+  `duel.online.window.sh` whole: the chat's lines, warnings and run-out as before, both records the server's.
+- **Left:** MCL-Q196, MCL-Q197; a refused Host says nothing (MCL-Q127).
+
+### M8 T10, the server's items: a turn's time, a turn's targets, a leaving defender, computer-only colours (items 12 to 15) (2026-12-22)
+
+- **The start:** the user's answers of 2026-12-22 (MCL-Q168 (b) with Q167 (a), Q171 (b), Q152, Q100);
+  branch `map-client/e24-m8-t10-server` on the second hand test's fixes; `cross-lane` server
+  (`h3-protocol`, `h3-server`, protocol **v163**), engine (`h3-game`, `h3-battle`) and client
+  (`h3-battle-client`).
+- **Read:** `network_player_left` 0x47A500 whole again, `battle_experience` 0x46A350 (the 500 off after any
+  retreat), `adventure_battle`'s end of a computer's attack whose defender dropped (0x4AE156: no retreat
+  flag, the hero gone: MCL-Q192); the rest as §8.49 and E27's design have it.
+- **Built** (design-m8 §8.56): `TurnBegun`, `GameClock::begins`, `Clock::begin_ms` and the journal's
+  `Begun`; `GameQuery::BattleTargets`, one question a turn from the battle's seat; GAM-END-010
+  (`h3_battle::forfeit`, `GameState::side_command`, `GameSession::due`), the box GENRLTXT 417 before the
+  attacker's result window, the chat's line after the battle; `whole::kinds`, `MapOffer::kinds`; the
+  headless host's stall of the inbox (`headless::coloured`).
+- **Old journals:** open as they were timed and played (no wait, a handed-over defender's side the
+  computer's); no replay format, state hash or golden replay changed.
+- **Tests:** `h3-protocol`'s `game_word.rs` (the word, the bound, a command and a setting, a restore, no
+  seat), `game_leave.rs` (a resigning and an absent defender, an attacker fought on for, a journal cut
+  between the two commands and one from before), `game_query.rs` (the whole turn's targets against the
+  single queries over the golden battles, their bound with every spell in the book), `lobby.rs`;
+  `h3-game`'s `battles.rs` and `aftermath.rs`; `h3-server`'s `clock.rs` (the word over the wire and in the
+  journal), `host_map_store.rs` (the colours' kinds), `journal/whole.rs`; `h3-map-client`'s
+  `play/tests/word.rs` and `duel.rs` (`a_defender_who_leaves_the_game_has_retreated_and_is_told_in_the_
+  battle_first`), `setup/tests.rs`; `h3-battle-client`'s `a_leaver_s_box_closes_by_its_ok_or_by_itself_
+  the_battle_going_on`.
+- **Checks:** on 5f8555a8b, by hand on GitHub: `ci.yml` (run 51181786463: the gates, coverage 100 %, replays,
+  bench) passed; `clients.yml` on 6c579116e (run 51175953330: fmt, clippy, every test, coverage 100 %) passed.
+  Locally on the installation: the leaving defender's run (design-m8 §8.56, "Run by hand"); `exe.py check` and
+  `cited`. The last head's runs: the task's report.
+- **Left:** MCL-Q192 (a human who leaves under a computer's attack); `MCL-STUB-90` (the attacker's time
+  under his result window); the runners that lost their `--computer 2` run by the lead with the merge.
+
+### M8 T10 item 19 — the system options on the map (2026-12-22)
+
+- **The start:** `map-client/e24-m8-t10-options` from the second hand test's branch (600374e05). Client only:
+  no server, engine or protocol change.
+- **Read:** every reader of the settings' globals; `tile_click_path`'s path branch, `hero_move_loop`'s start and
+  end, `network_hero_step` 0x481ED0 whole (`docs/exe/map.toml`).
+- **Built** (design-m8 §8.60): Walk Speed, Computer Walk Speed, Blackout Computer, Window Scroll Speed, Show
+  Route and Move Reminder from the host's settings at a view's start and from a dialog's close on
+  (`timeline/options.rs`, `Hosted::options`, `Replay::set_options`; `h3-map-client`'s `window/options.rs`), in
+  a single game, a hot seat and a network game. Ctrl and a click show a path without walking it
+  (`Action::PathPress`). The map covered through a computer's turn under Blackout.
+- **Found by reading:** in a network game another human's walks go at the viewer's Enemy Speed and Blackout
+  hides them; with Show Route off a red path still shows for a hero out of points.
+- **Found while building:** a record's walk judged seen by the engine moved the view under Blackout.
+- **Already so, checked:** Town Outlines (read as the town opens), Quick Combat (§8.39); Video Subtitles has no
+  reader on the map. **Stub:** `MCL-STUB-96`, Animate SpellBook.
+- **Sounds:** none new, the ledger unchanged.
+- **Tests:** `h3-map-view`'s `timeline/tests/options.rs` (each setting's every value against the read table, a
+  change in the middle of play and of another's step, the others' walks in a server's view at each speed);
+  `h3-map-client`'s `window/options.rs`.
+- **Checks:** on 79feb16fc (`master` 54e5d3738 merged in), by hand on GitHub: `clients.yml` (run 51193927596: fmt,
+  clippy, every test, the coverage 100 %): passed; `check-lane`, `check-stubs`, `check-exe-map`, `check-docs` and
+  `exe.py check`, `cited`. On the installation: `h3-map-client`'s `play`, `window` and `dialogs` tests (160),
+  `h3-client`'s `in_play` and `replay_play`; `h3map.py drawn` of the walks, the computers' turns, the attacks
+  and the `game-*` records: every frame and line as recorded. The shell played headless on Arrogance: the options set in the
+  real dialog (Hero Speed 4, the scroll 3, Show Route and the reminder off), then one click a walk with no
+  path left after it and End Turn without a question; a `settings.toml` with Walk Speed 1 and Show Route off held
+  from the next start (a new frame every 50 ms, four tiles in 800 ms).
+- **Left:** `MCL-STUB-96`; the cover's time with E31's computers (`MCL-STUB-5`); two windows on a server at each
+  Enemy Speed, and Blackout, by hand (tested in the timeline alone).
+
+### M8 T10, the view's items 2, 3, 5, 10 and 17 (2026-12-22)
+
+- **The start:** T10's list; `map-client/e24-m8-t10-view` on the second hand test's fixes; the client alone.
+- **Read:** `town_select`, `town_list_update`, `tile_click_path` from 0x40AA25, `hero_move_loop`'s modes 3 and
+  5, `town_visit`'s redraws, `network_battle` and `hero_select`'s list lookup, `minimap_draw`'s gate,
+  `ai_shield_draw`, `covered_view_redraw`'s callers, message 1016, `adventure_key_down`'s Enter.
+- **Built** (design-m8 §8.57): a town just taken in the list with its choice; an ally's town selected; the
+  attacked hero or town selected and the window raised; the shield as read, and the minimap drawn on the
+  others' turns (it never was); a decision open as a view opens asked by its box.
+- **Tests:** `h3-map-view`'s `timeline/tests/towns.rs`, `shield.rs`, `opened.rs`, `defends.rs` (what an attack
+  selects), `battles.rs`; `tests/engine/changes.rs` (a town taken, a decision open at a record's start),
+  `notice/tests.rs`; `h3-map-client`'s loopback `play/tests/opened.rs` (a School's choice and a level-up open
+  for a client that kept nothing: on the installation; since the merge with M6 every window a hero's visit
+  opens and a Shipyard's dialog, over a hot seat), `rejoin.rs`. The runner `rejoin.online.window.sh` answers its
+  three level-ups by their boxes; it found the levels after the first given twice to the headless check.
+- **Lifted:** `MCL-STUB-58`; **new:** `MCL-STUB-92`, `-93`, MCL-Q194, `-195`.
+- **Left:** the town list's order on later days (MCL-Q38); an ally's town screen from afar (MCL-Q195).
+
+### M8 T10, the engine's and the wire's items 16, 4, 6 and 7 (2026-12-23)
+
+- **The start:** T10's list; `map-client/e24-m8-t10-wire` on `map-client/e24-m8-t10` (6df7fe814), its later merges
+  taken in. Its first commit mends the merge (`WireU64` imported twice in `h3-protocol`'s `query.rs`), a later one
+  `Visit::scholar` in `open_visit`.
+- **Read:** every write of the hero's +0x47 (`exe.py grep`), `scenario_loss_test`'s team test.
+- **Built** (design-m8 §8.59, protocol v163): `state/facings.rs`, `HeroView::facing`, `HeroTurned`,
+  `HeroSighted::facing` (ADV-MOV-017, new in the catalog); `HeroSighted` to an ally at a garrison exit;
+  `GameState::end_town`, `GameOver::town`; `PLAYER_CHARS`; the client's own facings removed.
+- **Tried and dropped:** the facing as a byte on `HeroOnMap` (+0.65 % on the fork workloads, which stand at +1.8 % of
+  their 2 %: five red) and a block of its own (+0.55 %: three red); in the visit marks' block a fork pays nothing.
+- **A recording nearer to the original's:** `game-ai-boat`'s day 3, where Blue's hero takes the gold above him
+  without a step: he turns up to it now, as the original's timeline has him from 4460 (its seven frames'
+  digests in `drawn.txt`); the pile's dissolve and the view on him stay MCL-Q46's. The other 36 records played
+  from the engine's games (`game-*`, `seat-*`) as recorded.
+- **Checks:** GitHub on the branch: `clients.yml` (51223593855) and `ci.yml` (51219783914: gates, coverage 100 %,
+  bench, replays: no golden moved). On the installation: `h3-map-client`'s hot seat, script, running map, re-join, end,
+  opened and town tests (119); the records above; over a local server `end.online.sh` and `duel.online.window.sh`
+  (both windows' frames exact, the headless loop's the same).
+- **Found by CI, not of these items:** the plans' hygiene (`h3-map`'s `a_viewer_learns_nothing_it_cannot_see`) met
+  another player's battle decided at its start (GAM-BAT-018, E31) that left a monster of another word in one game
+  alone: `outcome` compares the words now, the seed pinned.
+- **Tests:** `h3-adventure`'s `state/tests/facing.rs` and the visits' (each turn told); `h3-game`'s
+  `goals.rs` (whom the end's town is named to); `h3-protocol`'s `game_fold.rs` (the goldens' fold equals the view
+  with the facing after every command; an ally's view of a garrison exit), `setup.rs`; `h3-server`'s `setup.rs`;
+  `h3-map-view`'s `engine.rs`, `engine/changes.rs`, `ending.rs`, `turn/tests.rs`, `told.rs`; `h3-client`'s
+  `network/tests.rs`.

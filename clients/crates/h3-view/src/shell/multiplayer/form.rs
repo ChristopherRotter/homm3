@@ -19,16 +19,19 @@
 //!
 //! **The room:** 19 characters in the Host dialog's edits and Search's (20 with the terminator).
 //! In the client's profile Search's address takes more ([`ADDRESS_LIMIT`]: a name and a port do
-//! not fit 19), and those edits take no character past their box's width ([`Form::typed`],
-//! measured in the edits' font with the caret's glyph: 19 of the widest would be 247 pixels in a
-//! box of 198, where the original wraps the text: `edit_key`'s line count, not built).
+//! not fit 19). An edit whose text takes more lines than its one takes no character more
+//! (`edit_key` 0x5BB05D: a character typed is taken back when the text before it, not with it, takes
+//! more than one, `text_line_count` 0x4B5820 at the box's width): a text wider than its box is
+//! wrapped by its last character, and the box, a line high, shows its first line alone, cut where
+//! it is full (`text_draw`'s last line; E24 M8 T10, design-m8 §8.58). Only the 198 pixels of these
+//! two dialogs' edits can be too few: the hot seat's hold 20 of the widest letter.
 
 use alloc::string::String;
 use alloc::vec::Vec;
 
 use h3_assets::fnt::Font;
 use h3_render::Bugs;
-use h3_render::text::widest_line;
+use h3_render::text::line_count;
 use h3_ui::edit::{self, Edit, Scan};
 use h3_ui::text::encode_1252;
 use h3_ui::ui::{Dialog, Draw, Item};
@@ -248,37 +251,37 @@ impl Form {
         &mut self.edits[self.focus].1
     }
 
-    /// A character the window's text input typed, to the focused edit, unless its text would no
-    /// longer fit its box (the Host dialog's and Search's, measured in `font`): whether its text
-    /// changed.
+    /// A character the window's text input typed, to the focused edit, unless its text is wrapped
+    /// already (measured in `font`): whether its text changed.
     pub(super) fn typed(&mut self, c: char, font: &Font) -> bool {
+        if self.wrapped(font) {
+            return false;
+        }
         let before = self.focused().clone();
         self.focused().typed(c);
-        if self.which != Which::HotSeat && !self.fits(font) {
-            *self.focused() = before.clone();
-        }
         self.check();
         *self.focused() != before
     }
 
-    /// Whether the focused edit's text, the caret's glyph after it, fits its box on one line.
-    fn fits(&self, font: &Font) -> bool {
+    /// Whether the focused edit's text takes more than one line of its box: it takes no character
+    /// more.
+    fn wrapped(&self, font: &Font) -> bool {
         let (id, edit) = &self.edits[self.focus];
         let width = match self.part.dialog.item(*id) {
             Some(Item::Label(l)) => i64::from(l.size[0]),
             _ => i64::MAX,
         };
-        let mut text = encode_1252(edit.text()).0;
-        text.push(b'_');
-        widest_line(font, &text) <= width
+        line_count(font, &encode_1252(edit.text()).0, width, self.bugs) > 1
     }
 
     /// A key down `scan` to the focused edit in the original's profile (`hot_seat_edit_key`
-    /// 0x50DF60, `multiplayer_edit_key` 0x50DE50): whether it took it.
-    pub(super) fn edit_key(&mut self, scan: Scan) -> bool {
+    /// 0x50DF60, `multiplayer_edit_key` 0x50DE50): whether it took it. A character to a text
+    /// wrapped already ([`Form::wrapped`], in `font`) is taken and changes nothing.
+    pub(super) fn edit_key(&mut self, scan: Scan, font: &Font) -> bool {
         match (scan.code, scan.shift) {
             (edit::TAB, true) | (edit::UP, _) => self.ring(false),
             (edit::TAB | edit::RETURN | edit::DOWN, _) => self.ring(true),
+            _ if edit::types(scan) && self.wrapped(font) => {}
             _ => {
                 if !self.focused().key(scan) {
                     return false;
@@ -306,10 +309,15 @@ impl Form {
     }
 
     /// A key down: the focused edit takes it first (by `scan` in the original's profile, by
-    /// `command` in the client's).
-    pub(super) fn takes_key(&mut self, scan: Option<Scan>, command: Option<Command>) -> bool {
+    /// `command` in the client's), its text measured in `font`.
+    pub(super) fn takes_key(
+        &mut self,
+        scan: Option<Scan>,
+        command: Option<Command>,
+        font: &Font,
+    ) -> bool {
         match self.bugs {
-            Bugs::Original => scan.is_some_and(|s| self.edit_key(s)),
+            Bugs::Original => scan.is_some_and(|s| self.edit_key(s, font)),
             Bugs::Fixed => self.edit_command(command),
         }
     }

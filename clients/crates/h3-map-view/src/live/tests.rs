@@ -509,8 +509,9 @@ fn a_maps_start_its_kingdom_and_buttons() {
     };
     assert_eq!(towns.turn_selection(), Selected::Town(0));
     // As the live part writes them.
-    let rows = [Selected::None, Selected::Hero(2), Selected::Town(1)].map(Selected::row);
-    assert_eq!(rows, [[0, 0], [1, 2], [2, 1]]);
+    let ally = Selected::Ally(KingdomTown::default(), Pos { x: 1, y: 1, z: 0 });
+    let rows = [Selected::None, Selected::Hero(2), Selected::Town(1), ally].map(Selected::row);
+    assert_eq!(rows, [[0, 0], [1, 2], [2, 1], [0, 0]]);
 }
 
 #[test]
@@ -758,6 +759,7 @@ fn a_live_parts_casts_read() {
                 targets: None,
                 answered: false,
                 seen: CastSeen::default(),
+                sample: None,
             },
             Cast {
                 at: 900,
@@ -775,6 +777,7 @@ fn a_live_parts_casts_read() {
                 targets: None,
                 answered: false,
                 seen: CastSeen::default(),
+                sample: None,
             },
             // E24 M6 T5d1: the box's GENRLTXT record.
             Cast {
@@ -793,6 +796,7 @@ fn a_live_parts_casts_read() {
                 targets: None,
                 answered: false,
                 seen: CastSeen::default(),
+                sample: None,
             },
             // E24 M6 T5d2b1: Town Portal's landing, the hero's tile and the reveal.
             Cast {
@@ -811,6 +815,7 @@ fn a_live_parts_casts_read() {
                 targets: None,
                 answered: false,
                 seen: CastSeen::default(),
+                sample: None,
             },
             // E24 M6 T5e: Scuttle Boat's boat.
             Cast {
@@ -829,6 +834,7 @@ fn a_live_parts_casts_read() {
                 targets: None,
                 answered: false,
                 seen: CastSeen::default(),
+                sample: None,
             },
             // E24 M6 T5e part B: Town Portal's town list, a record's name and a situation's own.
             Cast {
@@ -856,6 +862,7 @@ fn a_live_parts_casts_read() {
                 targets: None,
                 answered: false,
                 seen: CastSeen::default(),
+                sample: None,
             },
         ]
     );

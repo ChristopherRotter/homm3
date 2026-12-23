@@ -233,7 +233,7 @@ pub fn top_showing(top: usize, at: usize, heroes: usize) -> usize {
 #[must_use]
 pub fn selected_slot(kingdom: &Kingdom) -> Option<(Selected, usize)> {
     let (at, top) = match kingdom.selected {
-        Selected::None => return None,
+        Selected::None | Selected::Ally(..) => return None,
         Selected::Hero(at) => (at, kingdom.tops[0]),
         Selected::Town(at) => (at, kingdom.tops[1]),
     };

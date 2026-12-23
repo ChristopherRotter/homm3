@@ -8,7 +8,9 @@
 //! `key:<name>`, the book's keys `enter`, `escape`, `a`, `c`, `left`, `right`, `up`, `down`), a
 //! box a press shows laid out over the book as the hero screen's (`crate::hero::told_box`). Once
 //! the book closed `key:c` opens it again (the cast button's hotkey; the book's memory kept); a
-//! spell cast closes it (`cast <spell>`: the cast is T5d's). Drawn alone on a black screen in the
+//! spell cast closes it (`cast <spell>`: the cast is T5d's). Since E24 M6 T9 (design-m6 §6.58)
+//! `--animated` turns the option Animate SpellBook on: a turn plays its clip (`crate::page_turn`),
+//! the clock 0 at the first input and stepped by `wait:<ms>` alone, 10 ms a step. Drawn alone on a black screen in the
 //! original's profile; printed: each opening's `opened <bookmark> <tab> <page>`, each close's
 //! `closed` or `cast <spell>`, then the book's `book`, `places`, `mana` and `status` lines and its
 //! boxes (`box <x> <y> <width> <height>`: the book's, then a box over it).
@@ -18,7 +20,7 @@ use std::process::ExitCode;
 
 use h3_contracts::{HeroId, PlayerId};
 use h3_map_view::batch::{self, Batch};
-use h3_map_view::book::{self, Answer, Book, Facts};
+use h3_map_view::book::{self, Answer, Book, Clips, Facts};
 use h3_map_view::compose::compose;
 use h3_map_view::creature::Sources;
 use h3_map_view::scene::{Draw, Scene};
@@ -31,6 +33,7 @@ use h3_ui::text::Catalogue;
 use crate::creature::{Begun, begin};
 use crate::files;
 use crate::hero::{Input, input, load, told_box};
+use crate::page_turn::PageTurns;
 
 /// The command's arguments.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -48,22 +51,51 @@ pub struct Options {
     /// The picture written.
     pub out: PathBuf,
     /// The inputs in order (`--input`).
-    pub inputs: Vec<Input>,
+    pub inputs: Vec<Step>,
+    /// The book's turns animated.
+    pub animated: bool,
 }
 
+/// An `--input`: the hero screen's, or the clock's steps (E24 M6 T9).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Step {
+    /// The book's.
+    Input(Input),
+    /// `wait:<ms>`.
+    Wait(u32),
+}
+
+impl Step {
+    /// The step of `text`, if it is one.
+    fn read(text: &str) -> Option<Self> {
+        match text.strip_prefix("wait:") {
+            Some(ms) => ms.parse().ok().map(Self::Wait),
+            None => input(text).map(Self::Input),
+        }
+    }
+}
+
+/// The clock's step in a wait, ms (the harness's).
+const STEP_MS: u32 = 10;
+
 impl Options {
-    /// Parses `<situation.toml> --out <png> [--hero <k>] [--input <input>]... [--install <dir>]
-    /// [--map <dir>] [--packs <dir>]`.
+    /// Parses `<situation.toml> --out <png> [--hero <k>] [--input <input>]... [--animated]
+    /// [--install <dir>] [--map <dir>] [--packs <dir>]`.
     ///
     /// # Errors
     /// An argument not understood.
     pub fn parse(args: &[String]) -> Result<Self, String> {
         let (mut file, mut hero, mut inputs) = (None, 0, Vec::new());
         let (mut install, mut map, mut packs, mut out) = (None, None, None, None);
+        let mut animated = false;
         let mut rest = args.iter();
         while let Some(arg) = rest.next() {
             if !arg.starts_with("--") && file.is_none() {
                 file = Some(PathBuf::from(arg));
+                continue;
+            }
+            if arg == "--animated" {
+                animated = true;
                 continue;
             }
             let value = rest
@@ -76,7 +108,8 @@ impl Options {
                         .map_err(|_| format!("book: `--hero {value}` is no number"))?;
                 }
                 "--input" => inputs.push(
-                    input(value).ok_or_else(|| format!("book: `--input {value}` is no input"))?,
+                    Step::read(value)
+                        .ok_or_else(|| format!("book: `--input {value}` is no input"))?,
                 ),
                 "--install" => install = Some(PathBuf::from(value)),
                 "--map" => map = Some(PathBuf::from(value)),
@@ -93,6 +126,7 @@ impl Options {
             packs: packs.unwrap_or_else(files::default_packs),
             out: out.ok_or("book: --out is required")?,
             inputs,
+            animated,
         })
     }
 }
@@ -132,7 +166,7 @@ pub(crate) fn facts(
 
 /// What the book shows, as printed: its bookmark, tab and page.
 pub(crate) fn shown(book: &Book) -> String {
-    let b = &book.open.book;
+    let b = &book.showing().book;
     let kind = match b.kind {
         Kind::Combat => "combat",
         Kind::Adventure => "adventure",
@@ -144,7 +178,7 @@ pub(crate) fn shown(book: &Book) -> String {
 /// places' spells (`-` an empty one), the hero's spell points and the status line.
 pub(crate) fn lines(book: &Book) -> Vec<String> {
     let places: Vec<String> = book
-        .open
+        .showing()
         .page
         .places
         .iter()
@@ -156,7 +190,7 @@ pub(crate) fn lines(book: &Book) -> Vec<String> {
     vec![
         format!("book {}", shown(book)),
         format!("places {}", places.join(" ")),
-        format!("mana {}", book.open.hero.mana),
+        format!("mana {}", book.showing().hero.mana),
         format!("book-status {}", book.status()),
     ]
 }
@@ -170,6 +204,7 @@ struct Run<'a> {
     told: &'a dyn Fn(&h3_map_view::hero::Told, h3_ui::message::Style) -> Option<MessageBox>,
     memory: Memory,
     lines: Vec<String>,
+    clips: Clips,
 }
 
 impl Run<'_> {
@@ -177,12 +212,13 @@ impl Run<'_> {
     fn open(&mut self, hero: u16) -> Result<Book, String> {
         let facts = facts(self.begun, self.sources, hero, self.layout)
             .ok_or_else(|| format!("no book of hero {hero}"))?;
-        let book = Book::open(
+        let mut book = Book::open(
             &mut self.memory,
             facts,
             (self.layout, self.sources.catalogue),
             (Opener::Cast, 0),
         );
+        book.animate(self.clips);
         self.lines.push(format!("opened {}", shown(&book)));
         Ok(book)
     }
@@ -236,6 +272,8 @@ impl Run<'_> {
                 let pressed = book.press(memory, texts, (at, false));
                 self.play(shown, pressed, &mut lines);
                 if let Some(book) = shown {
+                    // The release's own message hovers too (seen after a clip a press stopped).
+                    book.moved(&mut self.memory, texts, at);
                     let released = book.release();
                     self.play(shown, released, &mut lines);
                 }
@@ -250,6 +288,16 @@ impl Run<'_> {
                 if let (Some(book), Input::RightClick(_)) = (shown.as_mut(), input) {
                     book.right_release();
                 }
+            }
+            Input::Press(at) => {
+                book.moved(memory, texts, at);
+                let pressed = book.press(memory, texts, (at, false));
+                self.play(shown, pressed, &mut lines);
+            }
+            Input::Release(at) => {
+                book.moved(memory, texts, at);
+                let released = book.release();
+                self.play(shown, released, &mut lines);
             }
             Input::Key(code) => {
                 let by = format!("{code:#x}");
@@ -298,6 +346,8 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
             (0, bugs),
         )
     };
+    let turns = (options.animated)
+        .then(|| PageTurns::read(&crate::page_turn::archives_of(&options.install)));
     let mut run = Run {
         begun: &begun,
         sources: &sources,
@@ -305,11 +355,27 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         told: &told,
         memory: Memory::new(bugs),
         lines: Vec::new(),
+        clips: turns
+            .as_ref()
+            .map_or_else(Clips::default, |t| t.clips(bugs)),
     };
     let hero = begun.hero;
     let mut shown = Some(run.open(hero)?);
-    for (k, &input) in options.inputs.iter().enumerate() {
-        run.step(&mut shown, (input, k + 1 == options.inputs.len()), hero)?;
+    let mut now = 0;
+    for (k, &step) in options.inputs.iter().enumerate() {
+        let steps = match step {
+            Step::Input(input) => {
+                run.step(&mut shown, (input, k + 1 == options.inputs.len()), hero)?;
+                0
+            }
+            Step::Wait(ms) => ms / STEP_MS,
+        };
+        for passed in 0..=steps {
+            now += if passed > 0 { STEP_MS } else { 0 };
+            if let Some(book) = &mut shown {
+                book.tick(now);
+            }
+        }
     }
     let mut lines = std::mem::take(&mut run.lines);
     let mut draws = Vec::new();
@@ -332,8 +398,13 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         bugs,
     };
     let mut batch = Batch::default();
+    if let (Some(turns), Some(turn)) = (&turns, shown.as_ref().and_then(Book::turning)) {
+        turns.give(&mut batch, turn, (&layout.book, bugs))?;
+    }
     for name in batch::names(&scene) {
-        load(&mut batch, &archives, &name)?;
+        if batch.picture(&name).is_none() {
+            load(&mut batch, &archives, &name)?;
+        }
     }
     let screen = compose(&scene, &batch, layout.frame).map_err(|e| e.to_string())?;
     crate::hero::write_png(&options.out, &h3_render::png::encode(&screen))?;
@@ -352,9 +423,10 @@ mod tests {
     fn the_options_parse() {
         let o = Options::parse(&args(
             "s.toml --out o.png --hero 1 --input hover:100,20 --install i --map m --packs p \
-             --input key:c --input rpress:7,8",
+             --input key:c --animated --input wait:70 --input rpress:7,8",
         ))
         .unwrap();
+        assert!(o.animated);
         assert_eq!(
             (o.file, o.hero, o.install, o.map, o.packs, o.out, o.inputs),
             (
@@ -365,14 +437,16 @@ mod tests {
                 PathBuf::from("p"),
                 PathBuf::from("o.png"),
                 vec![
-                    Input::Hover([100, 20]),
-                    Input::Key(C),
-                    Input::RightPress([7, 8])
+                    Step::Input(Input::Hover([100, 20])),
+                    Step::Input(Input::Key(C)),
+                    Step::Wait(70),
+                    Step::Input(Input::RightPress([7, 8]))
                 ]
             )
         );
         for wrong in [
-            "s.toml --out o.png --input press:1,2",
+            "s.toml --out o.png --input tap:1,2",
+            "s.toml --out o.png --input wait:x",
             "s.toml",
             "--out o.png",
             "s.toml --out",

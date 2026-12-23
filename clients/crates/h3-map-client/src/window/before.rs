@@ -7,9 +7,10 @@
 //!   it is hosted first, as the map's hand-over hosts one ([`super::talk`]), and the view opens
 //!   after it. A hidden one (Quick Combat) shows nothing: its question is answered with its Cancel,
 //!   and its end waited for, the window pumped meanwhile.
-//! - **A decision open** (stub: `MCL-STUB-58`): no box asks one the view did not see open, and
-//!   every walk and End Turn would be refused: answered at once with its closing answer, a level-up
-//!   with its default, a line in play's report each.
+//! - **A decision open** is the view's to ask at its start (E24 M8 T10, [`super::opened`]), but for one
+//!   no box of the map can ask (stub: `MCL-STUB-93`, a town's own window, whose town screen is not
+//!   open): every walk and End Turn would be refused, so it is answered at once with its
+//!   closing answer, a line in play's report.
 
 use std::path::Path;
 
@@ -73,7 +74,7 @@ pub(crate) fn before(
         }
         return Ok(Before::Went);
     }
-    let closed = close_open(s, host_ms(win), lines)?;
+    let closed = close_open(s, (host_ms(win), false), lines)?;
     Ok(if closed {
         Before::Went
     } else {
@@ -119,7 +120,7 @@ fn fought(
     let began = host_ms(win);
     let kept = s.chat(began);
     let mut talk = Talk::new(s, (&texts, art, &samples), (&kept, 0), began);
-    let mut serve = |seat: &mut GameSeat, now: u64, sent| talk.pass(s, (seat, now), sent);
+    let mut serve = |seat: &mut GameSeat, now: u64, typed| talk.pass(s, (seat, now), typed);
     let (lent, shown) = battles::host_game(
         win,
         &mut list,
@@ -186,20 +187,25 @@ fn unseen(
     }
 }
 
-/// The viewer's decisions open answered at the host's `now` (the module's text), a line in `lines`
-/// each; whether the game took one.
+/// The viewer's decisions open answered at the host's `now` (the module's text): those the view
+/// cannot ask at its start, or `every` one (its box did not lay out); a line in `lines` each;
+/// whether the game took one.
 ///
 /// # Errors
 /// The session's.
-// stub: MCL-STUB-58 (no box asks a decision open as the view opens)
+// stub: MCL-STUB-93 (a town's window open as the view opens)
 pub(crate) fn close_open(
     s: &mut dyn Session,
-    now: u64,
+    (now, every): (u64, bool),
     lines: &mut Vec<String>,
 ) -> Result<bool, String> {
     let mut closed = false;
     for _ in 0..DECISIONS {
-        let Some(decision) = s.decision() else { break };
+        let waits = s.waits();
+        let open = s
+            .decision()
+            .filter(|d| every || !super::opened::asked(d, waits));
+        let Some(decision) = open else { break };
         let level = matches!(decision, Decision::LevelUp { .. });
         let refused = if level {
             (!s.answer_default()?).then(|| "not the seat's to answer now".to_owned())

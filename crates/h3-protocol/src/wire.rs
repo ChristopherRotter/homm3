@@ -1803,12 +1803,24 @@ pub enum ClientMessage {
         /// The answer: OK, else Cancel.
         ok: bool,
     },
+    /// The seat's screen begins its player's turn of `day` (E24 M8 T10, v163; MCL-Q168 (b),
+    /// MCL-Q167 (a); the original's turn's time starts on its player's screen): said once what
+    /// comes before it was shown (the other players' walks, a battle's result, the last turn's
+    /// "Your time has expired"), it starts the turn's timer, which waits for it 15 s at most
+    /// (`GameClock::begins`). Unnumbered and unanswered but by the seat's `GameClock`; nothing for
+    /// another day's turn or a timer that runs, `GameRejected { NotSeated }` numbered 0 for a
+    /// connection without a seat. The seat's first accepted command of the turn says it too.
+    TurnBegun {
+        /// The day of the turn, as the seat's view has it.
+        day: u32,
+    },
     /// Open a game in setup (E24 M8 T7b1, v150; design-m8 §8.42): played under the server's rules
     /// for hosts' maps `rules` (`HostRules::id`; its difficulty the setup's first), named `name`,
     /// its host's slot 0 named `player`. Answered `SetupOpened`, then the state (`SetupState`,
     /// `Opened`), or `Refused`: `NoSuchRules`, `TooManyGames` (counted as a whole game's
-    /// creation), `Draining`, `BadName` (a name or `player` that is not 1 to
-    /// [`setup::NAME_CHARS`] characters without a control character), `AlreadyJoined` for a
+    /// creation), `Draining`, `BadName` (a name that is not 1 to
+    /// [`setup::NAME_CHARS`] characters or a `player` that is not 1 to [`setup::PLAYER_CHARS`],
+    /// neither with a control character), `AlreadyJoined` for a
     /// connection in a game or a setup already. Never ranked, no spectators, never journaled.
     OpenSetup {
         /// The client's sequence number.

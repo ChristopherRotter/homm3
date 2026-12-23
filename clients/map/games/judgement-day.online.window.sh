@@ -4,7 +4,7 @@
 # (`clients/capture/h3play.py run --connect`: `h3-map-view connect --window --check`), against
 # Blue's seat headless (`h3-map-view connect`: a line said in the chat in its first turn, by its
 # script, then the plain player, each turn ended at once), the server's computer playing Purple
-# (`--computer 2`). The game's turns are timed (`[[host_rules]] turn_minutes = 1`) and its seeds
+# (no human may play it). The game's turns are timed (`[[host_rules]] turn_minutes = 1`) and its seeds
 # pinned (`seeds`), as T5c1's to T5c's check's runs by hand were.
 # Red walks, says a line in the chat and ends its turn on day 1; drops its connection at day 2's
 # first pass and re-takes its seat by its token (`--drop 2`, T5c2), then leaves its turn to run out
@@ -87,7 +87,7 @@ done
 address=ws://127.0.0.1:$port
 common=(--pins "$work/pins.txt" --packs "$root/packs")
 # Red creates the game by uploading the map; its window opens once Blue joined (the game runs).
-printf -v quoted '%q ' "$address" --upload "$map" --rules custom --player 0 --computer 2 \
+printf -v quoted '%q ' "$address" --upload "$map" --rules custom --player 0 \
     --name red --drop 2 --record "$work/red.jsonl" "${common[@]}"
 python3 "$root/clients/capture/h3play.py" run "$commands" --install "$install" \
     --out "$work/red" --seconds "$seconds" --connect "$quoted" > "$work/red.out" 2>&1 &

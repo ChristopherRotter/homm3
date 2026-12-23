@@ -8,7 +8,9 @@
 //! actor, a seat's with its number; in the replay's text form), a state hash, a pause and a
 //! resume, the time the clock counted (E16 M5 T16: format 1 still, the line is new and every
 //! journal written so far reads the same), a seat's stretch away and its end (E16 M7 T3: format 1
-//! still, as T16's), a colour's computer's memory (E31 T5d1: format 2 still, additive as T16's).
+//! still, as T16's), a colour's computer's memory (E31 T5d1: format 2 still, additive as T16's),
+//! a turn's timer begun at its player's word (E24 M8 T10: format 3 still, additive as T16's; the
+//! clock's wait for it, in the first line, none in a journal written before).
 //! A whole game's journal has its own format ([`GAME_JOURNAL_FORMAT_VERSION`]), beside the
 //! battle's.
 //!
@@ -82,6 +84,10 @@ pub(crate) struct GameStart {
 pub(crate) struct StartClock {
     /// A turn's duration; none: unlimited.
     pub turn_ms: Option<u64>,
+    /// How long a turn's timer waits at most for its player's word (E24 M8 T10, format 3 still);
+    /// none, also in a journal written before: it starts with the turn, as its game's did.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub begin_ms: Option<u64>,
     /// A level-up's time; none: the game waits for it.
     pub level_up_ms: Option<u64>,
     /// Each side's time at a battle's start between two players' sides; none (E24 M8, format 3
@@ -95,6 +101,7 @@ impl From<Clock> for StartClock {
     fn from(clock: Clock) -> Self {
         Self {
             turn_ms: clock.turn_ms,
+            begin_ms: clock.begin_ms,
             level_up_ms: clock.level_up_ms,
             battle_ms: clock.battle.map(|battle| battle.base_ms),
             increment_ms: clock.battle.map_or(0, |battle| battle.increment_ms),
@@ -106,6 +113,7 @@ impl From<StartClock> for Clock {
     fn from(clock: StartClock) -> Self {
         Self {
             turn_ms: clock.turn_ms,
+            begin_ms: clock.begin_ms,
             level_up_ms: clock.level_up_ms,
             battle: clock.battle_ms.map(|base_ms| Allowance {
                 base_ms,
@@ -153,6 +161,8 @@ enum GameLine {
     Absent { player: u8, ms: u64 },
     /// [`GameEntry::Back`]: a seat's stretch away ended (E16 M7 T3; additive).
     Back { player: u8 },
+    /// [`GameEntry::Begun`]: a turn's timer began at its player's word (E24 M8 T10; additive).
+    Begun { player: u8 },
     /// [`GameEntry::Memory`]: a colour's computer's memory in its canonical encoding, as hex
     /// digits (E31 T5d1; additive).
     Memory { player: u8, memory: String },
@@ -190,6 +200,9 @@ impl GameLine {
                 ms,
             },
             GameEntry::Back(player) => Self::Back {
+                player: player.raw(),
+            },
+            GameEntry::Begun(player) => Self::Begun {
                 player: player.raw(),
             },
             GameEntry::Memory(player, memory) => Self::Memory {
@@ -230,6 +243,7 @@ impl GameLine {
             Self::Elapsed { ms } => GameEntry::Elapsed(ms),
             Self::Absent { player, ms } => GameEntry::Absent(PlayerId::new(player), ms),
             Self::Back { player } => GameEntry::Back(PlayerId::new(player)),
+            Self::Begun { player } => GameEntry::Begun(PlayerId::new(player)),
             Self::Memory { player, memory } => {
                 GameEntry::Memory(PlayerId::new(player), hex(&memory).ok_or("bad memory")?)
             }
@@ -337,12 +351,19 @@ mod tests {
         // E24 M8: a game without a limit in its battles; one written before names its time.
         let unlimited = Clock {
             turn_ms: Some(60_000),
+            begin_ms: None,
             level_up_ms: Some(60_000),
             battle: None,
         };
-        let line = serde_json::to_string(&StartClock::from(unlimited)).unwrap();
+        let write = |clock: Clock| serde_json::to_string(&StartClock::from(clock)).unwrap();
         let read = |line: &str| Clock::from(serde_json::from_str::<StartClock>(line).unwrap());
-        assert_eq!(read(&line), unlimited);
+        assert_eq!(read(&write(unlimited)), unlimited);
+        // E24 M8 T10: a turn's timer's wait for its player's word; none before.
+        let waits = Clock {
+            begin_ms: Some(15_000),
+            ..unlimited
+        };
+        assert_eq!(read(&write(waits)), waits);
         let before =
             r#"{"turn_ms":60000,"level_up_ms":60000,"battle_ms":180000,"increment_ms":10000}"#;
         let limited = Allowance {

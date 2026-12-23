@@ -129,7 +129,9 @@
 //!   chess clock's hands its side to the computer for the rest of the battle. Each player is told
 //!   what it may see of the clock (`GameClock`) whenever that changes otherwise than by counting
 //!   down, after a command's other messages and before the turns, and after a snapshot that
-//!   leaves something to tell; the time counted is journaled ([`GameEntry::Elapsed`]).
+//!   leaves something to tell; the time counted is journaled ([`GameEntry::Elapsed`]). A turn's
+//!   timer waits, where the host says so ([`Clock::begin_ms`]), for the seat's `TurnBegun`, an
+//!   entry too ([`GameEntry::Begun`]; E24 M8 T10).
 //! - **The bounds** (E16 M5 T18; [`bounds`]' own text). The host bounds a player's commands
 //!   ([`GameOptions::commands`]): its map commands in its running turn, past which they are
 //!   rejected `TurnLimit` (ending the turn, answering a decision and fighting a battle never
@@ -152,7 +154,9 @@
 //!   its level-up's hold too; the stretch counts on the host's clock and is journaled (`Absent`,
 //!   `Back` when the seat is taken again), so a restore keeps it. A handed-over player's seat is
 //!   refused `HandedOver` to its own claim, gets no `GameTurn`, and the host's computer plays it
-//!   (`computer_plays`): its battle sides, and since E31 T5d1 its turns and decisions by the
+//!   (`computer_plays`): its battle sides (but the battle it defends as it is handed over, which
+//!   ends as its retreat: E24 M8 T10, GAM-END-010, the original's; one it attacks in is fought on),
+//!   and since E31 T5d1 its turns and decisions by the
 //!   original's computer player in the variant the host names (since E31 T6f2, AI-Q90: the
 //!   offer's `Computer`, the fair `h3_game::computer::choose_fair` for `Fair`, the faithful
 //!   `choose` for `AllSeeing`), each command journaled as the colour's player's (a restore re-runs
@@ -374,6 +378,9 @@ pub enum GameEntry {
     /// A connection took the player's seat again after a stretch away (E16 M7 T3): the stretch
     /// ends.
     Back(PlayerId),
+    /// The player's seat said its screen begins the player's turn (E24 M8 T10): the turn's timer
+    /// waits no longer ([`Clock::begin_ms`]).
+    Begun(PlayerId),
     /// The memory of the player's computer as it stood, in its canonical encoding
     /// (`h3_game::computer::Memory::encode`; E31 T5d1, ADR-0030 point 5): kept after the system's
     /// steps of a host's call that asked the colour's computer player and left none due (its
@@ -735,6 +742,10 @@ pub struct GameSession<'r> {
     /// The map's pictures the viewers are told (E24 M8 T2b2, [`Self::pictured`]); none: the
     /// host gave none.
     painter: Option<Painter>,
+    /// The defender the last command handed over in its open battle (E24 M8 T10, GAM-END-010): the
+    /// system retreats its side next ([`Self::due`]); none once another command was taken (a journal
+    /// written before has the computer's commands there).
+    left: Option<PlayerId>,
     /// By player index, its human side's Auto Combat in its open battle, as the host's computer
     /// decides it (E24 M8 T6c, [`auto`]): the retreat facts, `may_ask`, the open question.
     autos: Vec<Option<auto::Kept>>,
@@ -1064,6 +1075,14 @@ impl<'r> GameSession<'r> {
                     }
                     continue;
                 }
+                // Its turn's timer began at its word (E24 M8 T10); a player the game does not
+                // have diverges, as for `Absent`.
+                GameEntry::Begun(player) => {
+                    if self.clock.begin(*player) {
+                        self.entries.push(entry.clone());
+                    }
+                    continue;
+                }
                 // The colour's computer's memory as it stood (E31 T5d1): one of another encoding
                 // a fresh memory; a player the game does not have diverges, as for `Absent`.
                 GameEntry::Memory(player, bytes) => {
@@ -1118,7 +1137,7 @@ impl<'r> GameSession<'r> {
             presence: presence::Presence::default(),
         };
         let mut clock = clock::Timers::new(options.clock, state.players());
-        clock.sync(&state, (None, false));
+        clock.sync(&state, None, (None, false));
         let mut counts = bounds::Counts::new(options.commands, state.players());
         counts.sync(&state, None);
         let mind = || Mind {
@@ -1131,6 +1150,7 @@ impl<'r> GameSession<'r> {
             viewers: vec![viewer; state.players()],
             minds: (0..state.players()).map(|_| mind()).collect(),
             autos: vec![None; state.players()],
+            left: None,
             variant: Variant::Faithful,
             state,
             manifest,
@@ -1271,6 +1291,7 @@ impl<'r> GameSession<'r> {
             ClientMessage::Say { to, text } => self.say(conn, to, text, out),
             ClientMessage::GameAuto { seq, cast } => self.auto(conn, seq, cast, out),
             ClientMessage::GameAutoAnswer { seq, ok } => self.auto_answer(conn, seq, ok, out),
+            ClientMessage::TurnBegun { day } => self.turn_begun(conn, day, out),
             ClientMessage::Leave {} => {
                 self.disconnected(conn);
                 out.push(goodbye(conn, GoodbyeReason::Left));
@@ -1318,6 +1339,27 @@ impl<'r> GameSession<'r> {
             | ClientMessage::AnswerPause { .. }
             | ClientMessage::OpenSetup { .. } => {}
         }
+    }
+
+    /// `TurnBegun` (E24 M8 T10, v163; MCL-Q168 (b)): the seat's screen begins its player's turn of
+    /// `day`, whose timer then runs ([`clock`]), an entry ([`GameEntry::Begun`]) before its
+    /// `GameClock`. Nothing where nothing waits for it: another day's turn, a timer that runs, a
+    /// game that does not. A connection without a seat is told `NotSeated`, numbered 0, as a chat
+    /// line's.
+    fn turn_begun(&mut self, conn: ConnId, day: u32, out: &mut Vec<Outbound>) {
+        let Some(player) = self.seat_of(conn) else {
+            return out.push(game_unseated(conn, 0));
+        };
+        if !self.timed() || !self.clock.begins(&self.state, player, day) {
+            return;
+        }
+        // The time counted so far, the wait's, precedes it.
+        self.flush();
+        self.clock.begin(player);
+        self.entries.push(GameEntry::Begun(player));
+        let mut frames = Vec::new();
+        self.tell_clocks(&mut frames);
+        self.route(frames, out);
     }
 
     /// The host's word that connection `conn` is logged in as the account `login` (E16 M5 T8a,
@@ -2054,6 +2096,8 @@ impl<'r> GameSession<'r> {
     ///
     /// 1. While a level-up holds the game, its default answer when the owner's time or turn ran
     ///    out; nothing else moves then.
+    ///    Else the retreat of a defender handed over in its battle (E24 M8 T10, GAM-END-010;
+    ///    MCL-Q152), then the hand-over of a seat away its grace.
     /// 2. An unowned battle side to act, by the host's computer (none without one: the
     ///    in-process host plays the system actor itself).
     /// 3. A battle side to act that is the computer's, a player's whose turn or chess clock ran
@@ -2121,6 +2165,12 @@ impl<'r> GameSession<'r> {
             return self
                 .overdue_seat(owner)
                 .then(|| vec![system(SystemCommand::HandOver { player: owner })]);
+        }
+        // A defender who left the game in its battle retreats (E24 M8 T10, GAM-END-010).
+        let left = self.left.take();
+        if let Some(player) = left.filter(|player| self.computer_plays(*player)) {
+            let command = h3_battle::Command::Retreat;
+            return Some(vec![system(SystemCommand::Battle { player, command })]);
         }
         if let Some(player) = self.overdue() {
             return Some(vec![system(SystemCommand::HandOver { player })]);
@@ -2546,9 +2596,21 @@ impl<'r> GameSession<'r> {
         // The time counted so far precedes the command, which may change what runs; it counted
         // in the state before it.
         self.flush();
-        self.clock.sync(&self.state, (commanded, setting));
+        let by = match actor {
+            Actor::Player(player) => Some(player),
+            Actor::System => None,
+        };
+        self.clock.sync(&self.state, by, (commanded, setting));
         self.counts.sync(&self.state, counted);
         self.sync_autos();
+        self.left = match &command {
+            h3_game::GameCommand::System(SystemCommand::HandOver { player }) => {
+                own_battle(&self.state, *player)
+                    .filter(|(_, side)| *side == BattleSide::Defender)
+                    .map(|_| *player)
+            }
+            _ => None,
+        };
         // The host's player handed over or defeated: another hosts (E24 M8 T8b).
         self.pass_host();
         for seat in self.taken_mut() {
@@ -2813,7 +2875,8 @@ fn own_facts(
 }
 
 /// The engine's `events` as `player`'s `GameEvents` tells them: as it may see them
-/// (`map::game::events`), its score with the game's end (E10 T10c, v100), the map's texts they
+/// (`map::game::events`), its score and the town that ended the game with the game's end (E10
+/// T10c, v100; E24 M8 T10, v163), the map's texts they
 /// show (E24 M8 T3b, MCL-Q62 (a)) and since E12 T34b each world view it is shown ([`viewed`]); a
 /// command's and the game's start's alike (E09 T92a).
 fn told_events(
@@ -2822,7 +2885,10 @@ fn told_events(
     player: PlayerId,
 ) -> Vec<GameEvent> {
     let projected = map::game::events(events, EngineViewer::Player(player));
-    let mut events = map::game::scored(projected, state.score(player));
+    let mut events = map::game::ended(
+        projected,
+        (state.score(player), state.end_town(rules, player)),
+    );
     if let Some(painter) = painter {
         painter.texts.events(&mut events);
     }

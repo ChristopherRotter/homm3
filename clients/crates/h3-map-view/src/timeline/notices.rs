@@ -83,11 +83,12 @@ impl Loop {
     /// dissolve, no battle's switch, no turn's start under way, nothing the host must answer first
     /// (a reach aside: it is asked where the hero stands idle; the chat's edit stays open under a
     /// box).
-    fn free(&self, t: u32) -> bool {
+    pub(super) fn free(&self, t: u32) -> bool {
         let still = self.boxed.is_none()
             && self.waiting.is_empty()
             && self.moving.is_none()
             && self.dissolving.is_none()
+            && self.sounding.is_none()
             && self.switching.is_none()
             && self.handing.is_none()
             && self.starting.is_none()

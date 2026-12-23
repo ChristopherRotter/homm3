@@ -6,9 +6,10 @@
 //! answer. On the installation's archives (skipped without them).
 
 use h3_contracts::PlayerId;
-use h3_protocol::wire::game::{Answer, Consent, Decision, Pos as WirePos};
+use h3_protocol::wire::game::{Answer, Artifact, Consent, Decision, HeroInfo, Pos as WirePos};
 use h3_sdl::{Event, Key};
 
+use super::end::{kept as kept_of, seen};
 use super::town::{Drawn, Late, Plan, click, key, open_first, point, told, with_game};
 use super::{Ended, Kept, online_view};
 use crate::dialogs::{Attended, Closed, Dialog as _, Input, attend};
@@ -18,8 +19,10 @@ use crate::window::before::close_open;
 use crate::window::{Session, settled};
 use crate::{
     altar, altar_play, army_play, book_play, files, hero_play, hill_fort_play, market_play,
-    meeting_play, recruit_play, tavern_play, thieves_play, town_play, university_play, world_play,
+    meeting_play, popup_play, recruit_play, tavern_play, thieves_play, town_play, university_play,
+    world_play,
 };
+use h3_map_view::popup::{PopupAsked, PopupOf};
 use h3_render::Bugs;
 
 const GARRISON: &str = include_str!("../../../../../map/army/garrison-own.toml");
@@ -34,11 +37,12 @@ const FORT: &str = include_str!("../../../../../map/hill-fort/fort-mixed.toml");
 const ALTAR: &str = include_str!("../../../../../map/altar/altar-both.toml");
 const CASTER: &str = include_str!("../../../../../map/book/book-caster.toml");
 const CARRIED: &str = include_str!("../../../../../map/hero/hero-carried-part.toml");
+const POPUPS: &str = include_str!("../../../../../map/situations/game-popup.toml");
 
 /// The timer's index of one-minute turns, and the host's milliseconds of its first reading and of
 /// one past the turn's end.
 const MINUTE: u8 = 0;
-const BEGAN: u64 = 1_000;
+pub(super) const BEGAN: u64 = 1_000;
 const OVER: u64 = 61_500;
 
 /// How a window opens over the session `s`, as `crate::window` opens it, for the viewer's hero.
@@ -47,18 +51,18 @@ type Opens =
 
 /// A window: its name, its situation, the step the viewer's hero takes to its object (none: a
 /// screen of the viewer's own opening) and how it opens.
-struct Hosts {
-    name: &'static str,
-    text: &'static str,
-    step: Option<[i32; 2]>,
+pub(super) struct Hosts {
+    pub(super) name: &'static str,
+    pub(super) text: &'static str,
+    pub(super) step: Option<[i32; 2]>,
     opens: Opens,
 }
 
 /// Up onto the object, and east onto the other hero.
-const UP: Option<[i32; 2]> = Some([0, -1]);
-const EAST: Option<[i32; 2]> = Some([1, 0]);
+pub(super) const UP: Option<[i32; 2]> = Some([0, -1]);
+pub(super) const EAST: Option<[i32; 2]> = Some([1, 0]);
 
-const WINDOWS: [Hosts; 13] = [
+pub(super) const WINDOWS: [Hosts; 13] = [
     Hosts {
         name: "army",
         text: GARRISON,
@@ -359,6 +363,16 @@ fn world<'s>(
 /// The viewer's first hero walked by `step` at the session's first reading and its object's first
 /// question accepted (a dwelling's before its hire): the hero.
 fn entered(s: &mut dyn Session, step: Option<[i32; 2]>) -> u16 {
+    let hero = walked(s, step);
+    if matches!(s.decision(), Some(Decision::Offer { .. })) {
+        let consent = Consent::Accept;
+        assert_eq!(s.answer(BEGAN, Answer::Offer { consent }), Ok(None));
+    }
+    hero
+}
+
+/// The viewer's first hero walked by `step` at the session's first reading: the hero.
+pub(super) fn walked(s: &mut dyn Session, step: Option<[i32; 2]>) -> u16 {
     assert_eq!(s.tick(BEGAN), Ok(true));
     let view = s.view().unwrap();
     let hero = view.hero_list[0];
@@ -373,17 +387,16 @@ fn entered(s: &mut dyn Session, step: Option<[i32; 2]>) -> u16 {
         };
         assert_eq!(s.walk(BEGAN, hero, vec![to]), Ok(None));
     }
-    if matches!(s.decision(), Some(Decision::Offer { .. })) {
-        let consent = Consent::Accept;
-        assert_eq!(s.answer(BEGAN, Answer::Offer { consent }), Ok(None));
-    }
     hero
 }
 
 /// `hosts`' window opened in a game of turns timed by `timer` over a session planned by a new
 /// [`Plan`], given to `test`.
 fn with_window(hosts: &Hosts, timer: u8, test: impl FnOnce(&mut dyn Attended, &Plan)) {
-    let file = format!("hosted-{}-{timer}", hosts.name);
+    // A file of its own: tests that open the same window run beside each other.
+    static FILES: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    let n = FILES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let file = format!("hosted-{}-{timer}-{n}", hosts.name);
     with_game(hosts.text, &file, timer, |drawn, s| {
         let hero = entered(s, hosts.step);
         let plan = Plan::default();
@@ -965,6 +978,141 @@ fn a_creature_dialog_over_a_window_steps_and_sets_the_default_cursor() {
     }
 }
 
+#[test]
+fn a_card_s_creature_dialog_steps_its_creature_and_the_cards_go_on_after_it() {
+    // E24 M6 T9 (`creature_dialog_run` 0x5F47F0 over `creature_type_dialog_create` 0x5F4210): the
+    // Archers' Tower's card pressed (its creature's dialog modal): its creature steps 100 ms on
+    // and every 100 ms, the cards from that deadline once it closed; held it stands, and the
+    // cards' deadline waits for its release.
+    const CARD: (i32, i32) = (386, 146);
+    with_window(window("recruit"), UNLIMITED, |window, _| {
+        assert_eq!(window.cursor_frame(), Some(0));
+        assert_eq!(window.due(), Some(BEGAN + 100));
+        pass(window, BEGAN + 100);
+        assert_eq!(window.due(), Some(BEGAN + 200));
+        click(window, BEGAN + 130, CARD);
+        drawn(window);
+        assert_eq!(window.due(), Some(BEGAN + 230), "{:?}", window.report());
+        window.input(&point((200, 60)), BEGAN + 140);
+        assert_eq!(window.cursor_frame(), Some(1));
+        let still = pixels(window);
+        pass(window, BEGAN + 229);
+        assert!(!window.changed());
+        pass(window, BEGAN + 230);
+        assert!(window.changed());
+        assert_ne!(pixels(window), still, "the creature stands");
+        assert_eq!(window.due(), Some(BEGAN + 330));
+        // Its OK: the cards at the deadline it left, its cursor's frame kept.
+        key(window, BEGAN + 250, Key::Return);
+        assert_eq!(window.due(), Some(BEGAN + 330));
+        assert_eq!(window.cursor_frame(), Some(1));
+        let still = pixels(window);
+        pass(window, BEGAN + 330);
+        assert_ne!(pixels(window), still, "the cards stand");
+        // Held: it stands and wakes nobody; at its release the cards step at once.
+        window.input(&point(CARD), BEGAN + 340);
+        right(window, true);
+        assert_eq!((window.due(), window.hides_cursor()), (None, true));
+        let still = pixels(window);
+        pass(window, BEGAN + 900);
+        assert_eq!(pixels(window), still, "the held creature steps");
+        right(window, false);
+        assert_eq!(window.due(), Some(BEGAN + 430));
+        assert!(window.closed().is_none(), "{:?}", window.report());
+    });
+}
+
+#[test]
+fn a_description_is_held_over_every_window_s_creature_dialog() {
+    // E24 M6 T9 (`MCL-STUB-126`; `creature_dialog_proc` 0x5F4850, `popup_run_held` 0x602A40): over
+    // the creature dialog each window runs a right press holds the description of the item under
+    // the mouse: no cursor, the creature standing and waking nobody, the keys dropped, until the
+    // right button's release or a left press, which is taken; the dialog then as before.
+    let hero = Hosts {
+        name: "hero-described",
+        text: PAIR,
+        step: None,
+        opens: hero,
+    };
+    let runs: [(&Hosts, &[At]); 6] = [
+        (window("army"), &[ARMY_SLOTS[0]; 2]),
+        (&hero, &[HERO_SLOT; 2]),
+        (window("meeting"), &[MEETING_SLOTS[0]; 2]),
+        (window("recruit"), &[(386, 146)]),
+        (window("hill-fort"), &[(511, 218)]),
+        (window("altar"), &[(642, 440), (174, 144), (174, 144)]),
+    ];
+    for (hosts, clicks) in runs {
+        let name = hosts.name;
+        with_window(hosts, UNLIMITED, |window, plan| {
+            for (&at, now) in clicks.iter().zip(BEGAN + 100..) {
+                click(window, now, at);
+            }
+            pass(window, BEGAN + 110);
+            let due = window.due();
+            assert!(due.is_some(), "{name}: {:?}", window.report());
+            let at = popup(window).unwrap_or_else(|| panic!("{name}: no description"));
+            assert_eq!(window.due(), None, "{name}");
+            let still = pixels(window);
+            pass(window, BEGAN + 1_000);
+            key(window, BEGAN + 1_000, Key::Return);
+            assert!(!window.changed(), "{name}: the creature steps");
+            assert!(pixels(window) == still && window.hides_cursor(), "{name}");
+            right(window, false);
+            assert_eq!(
+                (window.hides_cursor(), window.due()),
+                (false, due),
+                "{name}"
+            );
+            assert!(pixels(window) != still, "{name}: the description stays");
+            pass(window, BEGAN + 1_000);
+            assert_eq!(window.due(), Some(BEGAN + 1_000), "{name}");
+            right(window, true);
+            assert!(window.hides_cursor(), "{name}");
+            click(window, BEGAN + 1_010, at);
+            assert!(!window.hides_cursor(), "{name}");
+            assert!(window.cursor_frame().is_some(), "{name}: the dialog closed");
+            key(window, BEGAN + 1_020, Key::Return);
+            assert_eq!(window.closed(), None, "{name}: {:?}", window.report());
+            assert_eq!(sent(plan), 0, "{name}: {:?}", plan.sent);
+        });
+    }
+}
+
+#[test]
+fn a_hire_that_leaves_its_dialog_open_tells_the_map_the_army_at_once() {
+    // E24 M6 T9 (`recruit_dialog_proc` 0x550CDE): a Golem Factory's purchase: the visitor's army
+    // told the map once, the dialog open; none at its opening, a selection or its close.
+    let golems = Hosts {
+        name: "golems",
+        text: include_str!("../../../../../map/recruit/recruit-golems.toml"),
+        step: UP,
+        opens: recruit,
+    };
+    with_window(&golems, UNLIMITED, |window, _| {
+        assert!(window.enlisted().is_none());
+        key(window, BEGAN + 100, Key::M);
+        assert!(window.enlisted().is_none());
+        key(window, BEGAN + 200, Key::Return);
+        let told = window.enlisted().expect("the army");
+        assert!(told.slotted && told.shown.is_some());
+        assert_eq!(told.army.iter().flatten().count(), 2, "{told:?}");
+        assert_eq!((told.resources, told.emptied), ([0; 7], 0));
+        assert!(window.closed().is_none(), "{:?}", window.report());
+        assert!(window.enlisted().is_none());
+        key(window, BEGAN + 300, Key::Escape);
+        assert!(window.enlisted().is_none());
+        assert_eq!(window.closed(), Some(Closed::Return));
+    });
+    // A source of one creature closes with its purchase: the close shows it.
+    with_window(window("recruit"), UNLIMITED, |window, _| {
+        key(window, BEGAN + 100, Key::M);
+        key(window, BEGAN + 200, Key::Return);
+        assert_eq!(window.closed(), Some(Closed::Return));
+        assert!(window.enlisted().is_none());
+    });
+}
+
 /// `window` drawn over a frame: its pixels.
 fn pixels(window: &mut dyn Attended) -> Vec<u16> {
     let format = h3_map_view::compose::FORMAT;
@@ -1022,55 +1170,269 @@ fn sent(plan: &Plan) -> usize {
     plan.sent.borrow().len()
 }
 
+/// Each of the viewer's heroes' worn artifacts by position and its backpack.
+type Wears = Vec<(Vec<Option<Artifact>>, Vec<Artifact>)>;
+
+/// The viewer's heroes' artifacts as the session `s` has them.
+fn artifacts(s: &dyn Session) -> Wears {
+    let view = s.view().unwrap();
+    let details = |id: &u16| {
+        let info = view.heroes.iter().find(|h| h.id == *id).unwrap();
+        let details = info.details.clone().unwrap();
+        (details.worn, details.backpack)
+    };
+    view.hero_list.iter().map(details).collect()
+}
+
 #[test]
-fn an_artifact_held_at_the_turn_s_end_stays_with_its_hero() {
-    // R7-4: the helm picked up off the Knight at the meeting, the necklace off the backpack on the
-    // hero screen, held as the time runs out: nothing is sent, and the engine has each where it
-    // was; over the meeting a portrait's hero screen goes with it.
-    let held = |name: &str, at: (i32, i32), portrait: Option<(i32, i32)>| {
-        let hosts = window(name);
-        with_game(
-            hosts.text,
-            &format!("held-{name}"),
-            MINUTE,
-            |drawn_with, s| {
+fn an_artifact_held_as_a_window_closes_stays_where_it_was_picked_up() {
+    // MCL-Q211 (b) and the user's rule of 2026-12-22 (design §6.57): nothing of a held artifact is
+    // applied before its drop. At the window's own close and at the turn's end no move is sent and
+    // both heroes have what they had, the meeting's visitor as well; the original gives it to the
+    // hero screen's first free position and to the meeting's visitor. A drop whose combination is
+    // still asked is not made either. An input come with the turn's end is not the screen's.
+    let (carried, neck, ranger) = ((424, 386), (530, 101), (628, 202));
+    let runs: [(&str, &[At]); 5] = [
+        ("hero", &[carried]),
+        ("hero", &[carried, neck]),
+        ("meeting", &[MEETING_HELM]),
+        ("meeting", &[MEETING_HELM, ranger, ranger]),
+        ("meeting", &[MEETING_PORTRAIT, carried]),
+    ];
+    for (place, (name, clicks)) in runs.into_iter().enumerate() {
+        for ends in ["key", "time", "input"] {
+            let asks = clicks == [carried, neck];
+            if asks && ends == "key" {
+                continue;
+            }
+            let hosts = window(name);
+            let timer = if ends == "key" { UNLIMITED } else { MINUTE };
+            let file = format!("held-{place}-{ends}");
+            with_game(hosts.text, &file, timer, |drawn_with, s| {
                 let hero = entered(s, hosts.step);
-                let of = |s: &dyn Session| {
-                    let view = s.view().unwrap();
-                    let info = view.heroes.iter().find(|h| h.id == hero).unwrap();
-                    let details = info.details.clone().unwrap();
-                    (details.worn, details.backpack)
-                };
-                let before = of(s);
+                let before = artifacts(s);
                 let plan = Plan::default();
                 let mut late = Late {
                     inner: &mut *s,
                     plan: &plan,
                 };
                 let mut window = (hosts.opens)(drawn_with, &mut late, hero).unwrap();
-                if let Some(portrait) = portrait {
-                    click(&mut *window, BEGAN + 100, portrait);
+                for (&at, now) in clicks.iter().zip(BEGAN + 100..) {
+                    click(&mut *window, now, at);
                     drawn(&mut *window);
                 }
-                click(&mut *window, BEGAN + 200, at);
-                assert!(window.artifact().is_some(), "{name}: {:?}", window.report());
-                drawn(&mut *window);
-                pass(&mut *window, OVER);
-                assert_eq!(window.closed(), Some(Closed::Return), "{name}");
-                let lines = window.report();
+                assert_eq!(window.boxed(), asks, "{place}");
                 assert!(
-                    told(&lines, "closed: the turn is over"),
-                    "{name}: {lines:?}"
+                    asks || window.artifact().is_some(),
+                    "{place}: {:?}",
+                    window.report()
                 );
-                assert_eq!(sent(&plan), 0, "{name}");
+                match ends {
+                    "key" => {
+                        // The portrait's hero screen first, then the meeting.
+                        if clicks[0] == MEETING_PORTRAIT {
+                            key(&mut *window, BEGAN + 300, Key::Return);
+                            assert_eq!(window.closed(), None);
+                        }
+                        key(&mut *window, BEGAN + 400, Key::Return);
+                    }
+                    "time" => pass(&mut *window, OVER),
+                    _ => {
+                        click(&mut *window, OVER, carried);
+                        pass(&mut *window, OVER);
+                    }
+                }
+                assert_eq!(window.closed(), Some(Closed::Return), "{place} {ends}");
+                // The visitor's helm given to the other and picked up there again.
+                let given = clicks.len() == 3;
+                assert_eq!(
+                    sent(&plan),
+                    usize::from(given),
+                    "{place} {ends}: {:?}",
+                    window.report()
+                );
                 drop(window);
-                assert_eq!(of(s), before, "{name}");
-            },
-        );
+                let mut want = before.clone();
+                if given {
+                    want[1].0[0] = want[0].0[0].take();
+                }
+                assert_eq!(artifacts(s), want, "{place} {ends}");
+            });
+        }
+    }
+}
+
+#[test]
+fn a_listed_hero_s_artifact_held_over_the_meeting_stays_with_it() {
+    // MCL-Q211 (b) where §6.57 and §6.60 meet: over the meeting the third hero of the list's
+    // helm on the cursor as its screen closes, as the turn's time runs out or as a key ends it:
+    // with that hero, nothing sent; the meeting goes on with its own two.
+    let text = trio();
+    for ends in ["key", "time"] {
+        let timer = if ends == "key" { UNLIMITED } else { MINUTE };
+        with_game(&text, &format!("trio-{ends}"), timer, |drawn_with, s| {
+            let hero = entered(s, EAST);
+            let view = s.view().unwrap();
+            let Some(Decision::Meeting { heroes }) = view.decision else {
+                panic!("{:?}", view.decision)
+            };
+            let third = (0..3).find(|&k| !heroes.contains(&view.hero_list[k]));
+            let before = artifacts(s);
+            let plan = Plan::default();
+            let mut late = Late {
+                inner: &mut *s,
+                plan: &plan,
+            };
+            let mut window = meeting(drawn_with, &mut late, hero).unwrap();
+            click(&mut *window, BEGAN + 100, MEETING_PORTRAIT);
+            click(
+                &mut *window,
+                BEGAN + 110,
+                row(i32::try_from(third.unwrap()).unwrap()),
+            );
+            click(&mut *window, BEGAN + 120, HELM);
+            assert_eq!(window.artifact(), Some(19), "{:?}", window.report());
+            drawn(&mut *window);
+            if ends == "key" {
+                key(&mut *window, BEGAN + 130, Key::Return);
+                assert_eq!((window.closed(), window.artifact()), (None, None));
+                // The meeting's own two as before: the visitor's helm picked up and kept.
+                click(&mut *window, BEGAN + 140, MEETING_HELM);
+                assert!(window.artifact().is_some(), "{:?}", window.report());
+                key(&mut *window, BEGAN + 150, Key::Return);
+            } else {
+                pass(&mut *window, OVER);
+            }
+            assert_eq!(window.closed(), Some(Closed::Return), "{ends}");
+            assert_eq!(sent(&plan), 0, "{ends}: {:?}", plan.sent);
+            drop(window);
+            assert_eq!(artifacts(s), before, "{ends}");
+        });
+    }
+}
+
+#[test]
+fn a_held_artifact_over_a_server_goes_by_its_reads_and_stays_at_the_turn_s_end() {
+    // §6.57 over §6.61: the held artifact's reads asked of a server (`GameQuery::Held`), the two
+    // moves onto a combination that does not fit back with them (`Held::lifts`); then the hero
+    // screen over the meeting with one on its cursor as the server ends the turn: where it was.
+    let swap = include_str!("../../../../../map/meeting/meeting-swap.toml");
+    with_game(swap, "served-swap", UNLIMITED, |drawn_with, s| {
+        let map = s.map().to_path_buf();
+        let (mut online, _blue, host) = uploaded_pair("served-swap", &map, Some(60_000));
+        host.elapse(1, 0);
+        let rules = host_rules();
+        let mut kept = Kept {
+            clocked: (online.seat(RED).unwrap().clocked(), BEGAN),
+            ..Kept::default()
+        };
+        let mut viewed = online_view(&mut online, (&map, &rules), (RED, 0), &mut kept);
+        let manifest = viewed.record().unwrap().0.header.manifest;
+        let drawn_with = Drawn {
+            manifest: &manifest,
+            ..*drawn_with
+        };
+        let hero = entered(&mut viewed, EAST);
+        let before = artifacts(&viewed);
+        let mut window = meeting(&drawn_with, &mut viewed, hero).unwrap();
+        click(&mut *window, BEGAN + 100, (70, 241));
+        let held = window.artifact();
+        assert_eq!(held, Some(7), "{:?}", window.report());
+        drawn(&mut *window);
+        click(&mut *window, BEGAN + 200, (502, 241));
+        assert_eq!(window.artifact(), Some(129), "{:?}", window.report());
+        // Back at once: the Alliance onto its own hero's hand again, the axe on the cursor.
+        click(&mut *window, BEGAN + 300, (502, 241));
+        assert_eq!(window.artifact(), Some(7), "{:?}", window.report());
+        click(&mut *window, BEGAN + 400, (70, 241));
+        assert_eq!(window.artifact(), None, "{:?}", window.report());
+        let lines = window.report();
+        assert!(!told(&lines, "refused"), "{lines:?}");
+        // The visitor's hero screen over it, its helm held as the turn ends.
+        click(&mut *window, BEGAN + 500, MEETING_PORTRAIT);
+        click(&mut *window, BEGAN + 600, HELM);
+        assert_eq!(window.artifact(), Some(19), "{:?}", window.report());
+        host.elapse(1, 61_000);
+        for _ in 0..500 {
+            pass(&mut *window, OVER);
+            if window.closed().is_some() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        assert_eq!(window.closed(), Some(Closed::Return));
+        drop(window);
+        assert_eq!(artifacts(&viewed), before);
+    });
+}
+
+#[test]
+fn a_worn_artifact_goes_onto_a_combination_its_hero_cannot_take_back() {
+    // E24 M6 T9 (`swap_worn_click` 0x5AF7E3 to 0x5AF951): the Knight's axe onto the Cleric's
+    // Angelic Alliance, for which the Knight's helm leaves no room: two moves, the Alliance on the
+    // cursor, kept by OK in the backpack it was lifted into (MCL-Q211 (b)): the Cleric's, or the
+    // Knight's where the Cleric's is full; with both full the position stays dark. The first move
+    // refused, the second is not sent.
+    let swap = include_str!("../../../../../map/meeting/meeting-swap.toml");
+    let full = |text: &str, held: &str| {
+        let most = format!("backpack = [{}]", ["8"; 64].join(", "));
+        let changed = text.replace(held, &most);
+        assert_ne!(changed, text);
+        changed
     };
-    held("meeting", (196, 202), None);
-    held("hero", (424, 386), None);
-    held("meeting", (424, 386), Some((286, 45)));
+    let one = full(swap, "backpack = [8]");
+    let both = full(&one, "backpack = [20]");
+    let (axe, alliance_at) = ((70, 241), (502, 241));
+    // Each hero's worn and carried artifacts counted: the visitor's, the visited's.
+    let counts = |s: &dyn Session| {
+        let count = |(worn, bag): (Vec<Option<Artifact>>, Vec<Artifact>)| {
+            (worn.into_iter().flatten().count(), bag.len())
+        };
+        artifacts(s).into_iter().map(count).collect::<Vec<_>>()
+    };
+    let runs: [(&str, String, bool, usize); 4] = [
+        ("swap", swap.to_owned(), false, 2),
+        ("swap-refused", swap.to_owned(), true, 1),
+        ("swap-full", one, false, 2),
+        ("swap-both", both, false, 0),
+    ];
+    for (name, text, refused, sends) in runs {
+        with_game(&text, name, UNLIMITED, |drawn_with, s| {
+            let hero = entered(s, EAST);
+            let before = counts(s);
+            let plan = Plan::default();
+            let mut late = Late {
+                inner: &mut *s,
+                plan: &plan,
+            };
+            let mut window = meeting(drawn_with, &mut late, hero).unwrap();
+            click(&mut *window, BEGAN + 100, axe);
+            let held = window.artifact();
+            assert!(held.is_some(), "{name}: {:?}", window.report());
+            drawn(&mut *window);
+            plan.refused.set(refused.then_some(|_| true));
+            click(&mut *window, BEGAN + 200, alliance_at);
+            plan.refused.set(None);
+            drawn(&mut *window);
+            assert_eq!(sent(&plan), sends, "{name}: {:?}", window.report());
+            let holds = match (refused, sends) {
+                (true, _) => None,
+                (_, 0) => held,
+                _ => Some(129),
+            };
+            assert_eq!(window.artifact(), holds, "{name}");
+            key(&mut *window, BEGAN + 300, Key::Return);
+            assert_eq!(window.closed(), Some(Closed::Return), "{name}");
+            drop(window);
+            let mut want = before.clone();
+            if holds == Some(129) {
+                // The axe the Cleric's in the Alliance's place, the Alliance carried.
+                want[0].0 -= 1;
+                want[usize::from(name == "swap")].1 += 1;
+            }
+            assert_eq!(counts(s), want, "{name}: {:?}", plan.sent);
+        });
+    }
 }
 
 #[test]
@@ -1200,6 +1562,151 @@ fn a_refused_answer_keeps_the_window_and_its_ok_answers_once() {
     }
 }
 
+/// A situation of the windows' folders, its text included.
+macro_rules! situation {
+    ($path:literal) => {
+        ($path, include_str!(concat!("../../../../../map/", $path)))
+    };
+}
+
+/// How many games each situation of [`no_input_of_a_window_is_refused_by_the_engine`] is played
+/// in (four at T9, none refused), and how many inputs each is given at most.
+const MONKEYS: (u32, u32) = (1, 250);
+
+/// A state of a window: how it opens, the hero's step to it, its situation's name and text.
+type State = (Opens, Option<[i32; 2]>, (&'static str, &'static str));
+
+#[test]
+fn no_input_of_a_window_is_refused_by_the_engine() {
+    // E24 M6 T9 (design-m6 §6.57): what the engine refuses no window offers, as the original's
+    // never does (a button disabled, a box, a press that does nothing). Clicks, right presses,
+    // Shift's clicks and keys at places drawn by a seed, over each window in the states its
+    // recordings hold: no report tells a refusal.
+    let runs: [State; 43] = [
+        (army, UP, situation!("army/army-guards.toml")),
+        (army, UP, situation!("army/army-last.toml")),
+        (army, EAST, situation!("army/army-one.toml")),
+        (army, EAST, situation!("army/army-room.toml")),
+        (army, UP, situation!("army/garrison-ally.toml")),
+        (army, UP, situation!("army/garrison-fixed.toml")),
+        (army, UP, situation!("army/garrison-own.toml")),
+        (meeting, EAST, situation!("meeting/meeting-ally.toml")),
+        // Red's first hero there is the one to the east.
+        (
+            meeting,
+            Some([-1, 0]),
+            situation!("meeting/meeting-full.toml"),
+        ),
+        (meeting, EAST, situation!("meeting/meeting-locks.toml")),
+        (meeting, EAST, situation!("meeting/meeting-pair.toml")),
+        (meeting, EAST, situation!("meeting/meeting-parts.toml")),
+        (meeting, EAST, situation!("meeting/meeting-swap.toml")),
+        (hero, None, situation!("hero/hero-army.toml")),
+        (hero, None, situation!("hero/hero-artifacts.toml")),
+        (hero, None, situation!("hero/hero-carried-part.toml")),
+        (hero, None, situation!("hero/hero-pack-worn.toml")),
+        (hero, None, situation!("hero/hero-parts.toml")),
+        (hero, None, situation!("meeting/meeting-full.toml")),
+        (hero, None, situation!("meeting/meeting-locks.toml")),
+        (recruit, UP, situation!("recruit/recruit-archers.toml")),
+        (recruit, UP, situation!("recruit/recruit-angels.toml")),
+        (recruit, UP, situation!("recruit/recruit-camp.toml")),
+        (recruit, UP, situation!("recruit/recruit-factory.toml")),
+        (recruit, UP, situation!("recruit/recruit-full.toml")),
+        (recruit, UP, situation!("recruit/recruit-golems.toml")),
+        (recruit, UP, situation!("recruit/recruit-poor.toml")),
+        (
+            university,
+            UP,
+            situation!("university/university-full.toml"),
+        ),
+        (
+            university,
+            UP,
+            situation!("university/university-poor.toml"),
+        ),
+        (
+            university,
+            UP,
+            situation!("university/university-wizard.toml"),
+        ),
+        (tavern, UP, situation!("tavern/tavern-full.toml")),
+        (tavern, UP, situation!("tavern/tavern-poor.toml")),
+        (tavern, UP, situation!("tavern/tavern-red.toml")),
+        (market, UP, situation!("market/market-black.toml")),
+        (market, UP, situation!("market/market-guild.toml")),
+        (market, UP, situation!("market/market-lone.toml")),
+        (market, UP, situation!("market/market-poor.toml")),
+        (market, UP, situation!("market/market-post.toml")),
+        (hill_fort, UP, situation!("hill-fort/fort-dear.toml")),
+        (hill_fort, UP, situation!("hill-fort/fort-mixed.toml")),
+        (sacrifices, UP, situation!("altar/altar-both.toml")),
+        (sacrifices, UP, situation!("altar/altar-full.toml")),
+        (sacrifices, UP, situation!("altar/altar-lone.toml")),
+    ];
+    let mut refused: Vec<String> = Vec::new();
+    for (opens, step, (name, text)) in runs {
+        for game in 0..MONKEYS.0 {
+            let file = format!("monkey-{}-{game}", name.replace(['/', '.'], "-"));
+            let mut seed = game.wrapping_mul(7_919).wrapping_add(1);
+            let mut draw = |n: u32| {
+                seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+                (seed >> 16) % n
+            };
+            with_game(text, &file, UNLIMITED, |drawn_with, s| {
+                let hero = entered(s, step);
+                let mut window = match opens(drawn_with, s, hero) {
+                    Ok(window) => window,
+                    Err(why) => panic!("{name}: {why}"),
+                };
+                let mut given: Vec<String> = Vec::new();
+                for (_, now) in (0..MONKEYS.1).zip((BEGAN + 100..).step_by(10)) {
+                    let mut at = || {
+                        let [x, y] = [800, 600].map(|n| i32::try_from(draw(n)).unwrap());
+                        (x, y)
+                    };
+                    let at = at();
+                    let kind = draw(20);
+                    given.push(format!("{kind}@{at:?}"));
+                    match kind {
+                        0..13 => click(&mut *window, now, at),
+                        13..15 => {
+                            window.input(&point(at), now);
+                            right(&mut *window, true);
+                            right(&mut *window, false);
+                        }
+                        15..17 => {
+                            key_at(&mut *window, Key::LeftShift, true);
+                            click(&mut *window, now, at);
+                            key_at(&mut *window, Key::LeftShift, false);
+                        }
+                        // A box's answer, and the windows' own keys (no close of a window's).
+                        _ if window.boxed() => {
+                            let k = [Key::Return, Key::Escape][usize::from(kind == 19)];
+                            key(&mut *window, now, k);
+                        }
+                        17 => key(&mut *window, now, Key::D),
+                        18 => key(&mut *window, now, Key::M),
+                        _ => window.input(&Input::Typed('3'), now),
+                    }
+                    pass(&mut *window, now + 5);
+                    let lines = window.report();
+                    if told(&lines, "refused") {
+                        let last = given.len().saturating_sub(4);
+                        refused.push(format!("{name} {game}: {lines:?} by {:?}", &given[last..]));
+                    }
+                    if window.closed().is_some() {
+                        break;
+                    }
+                }
+            });
+        }
+    }
+    // A map Tavern's own line tells Recruit disabled as it opens.
+    refused.retain(|line| !line.contains("Recruit refused"));
+    assert!(refused.is_empty(), "{refused:#?}");
+}
+
 #[test]
 fn a_refused_move_keeps_the_window_and_the_engine_s_army() {
     // R3-8, R1-7: a stack moved in the army dialog and at the meeting, refused by the host: told,
@@ -1305,15 +1812,15 @@ fn a_decision_open_as_a_view_begins_is_closed() {
             inner: &mut *s,
             plan: &plan,
         };
-        assert!(!close_open(&mut late, BEGAN + 150, &mut lines).unwrap());
+        assert!(!close_open(&mut late, (BEGAN + 150, true), &mut lines).unwrap());
         assert_eq!(lines.len(), 1);
         assert!(!told(&lines, "answered with its default"), "{lines:?}");
         lines.clear();
-        assert!(close_open(s, BEGAN + 200, &mut lines).unwrap());
+        assert!(close_open(s, (BEGAN + 200, true), &mut lines).unwrap());
         assert_eq!(lines.len(), 1);
         assert!(told(&lines, "answered with its default"), "{lines:?}");
         assert_eq!(s.decision(), None);
-        assert!(!close_open(s, BEGAN + 250, &mut lines).unwrap());
+        assert!(!close_open(s, (BEGAN + 250, true), &mut lines).unwrap());
         assert_eq!(lines.len(), 1);
         let ended = s.end_turn(BEGAN + 300).unwrap();
         assert!(!matches!(ended, Ended::Refused(_)), "{ended:?}");
@@ -1375,6 +1882,105 @@ fn a_window_over_a_server_s_view_keeps_its_seat_alive_and_closes_at_its_turn_s_e
 }
 
 #[test]
+fn a_right_press_and_the_plain_view_of_the_world_over_a_server_show_the_seat_s_own() {
+    // E24 M6 T9 (design §6.58): Red's Visions cast in process and over a server alike; each
+    // popup of a monster in its reach (asked of the server, none laid out before its answer), of
+    // both players' heroes and the view V opens are the same in both; Blue's seat, whose turn it
+    // is not, is shown its own hero whole and Red's as an enemy's.
+    with_game(POPUPS, "served-popups", UNLIMITED, |drawn, s| {
+        let map = s.map().to_path_buf();
+        let (mut online, blue, _host) = uploaded_pair("served-popups", &map, None);
+        let rules = host_rules();
+        let mut kept = Kept::default();
+        let mut served = online_view(&mut online, (&map, &rules), (RED, 0), &mut kept);
+        let manifest = served.record().unwrap().0.header.manifest;
+        let drawn = &Drawn {
+            manifest: &manifest,
+            ..*drawn
+        };
+        let fixed = popup_play::Fixed {
+            layout: drawn.layout,
+            tables: drawn.battle,
+            art: drawn.tables,
+            catalogue: drawn.texts,
+            manifest: &manifest,
+        };
+        let monster = |x, y, creature, count| PopupOf::Monster {
+            tile: [x, y, 0],
+            creature,
+            count,
+        };
+        let core = drawn.rules.core();
+        let visions = core.spell_by_key("base:visions").unwrap().raw();
+        // Red's hero that knows Visions, and Blue's, by their records' indices.
+        let view = served.view().unwrap();
+        let index = |known: &dyn Fn(&HeroInfo) -> bool| {
+            let hero = view.heroes.iter().find(|h| known(h)).unwrap();
+            u8::try_from(hero.hero_type).unwrap()
+        };
+        let knows = |h: &HeroInfo| {
+            let known = h.details.as_ref().map(|d| d.spells.contains(&visions));
+            known == Some(true)
+        };
+        let red = index(&knows);
+        let blue_s = index(&|h| !view.hero_list.contains(&h.id));
+        let presses = [
+            monster(8, 14, 0, 1),
+            monster(16, 15, 0, 5),
+            PopupOf::Hero(red),
+            PopupOf::Hero(blue_s),
+        ];
+        let asks = |of| PopupAsked {
+            at: 0,
+            cell: [5, 5],
+            selected: Some(red),
+            of,
+        };
+        // A popup as laid out, and whether it waited for the server.
+        let laid = |s: &mut dyn Session, of| {
+            for pass in 0..500 {
+                if let Some(laid) = popup_play::lay(s, fixed, &asks(of)).unwrap() {
+                    return (laid, pass > 0);
+                }
+                s.tick(BEGAN).unwrap();
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            panic!("no answer to {of:?}");
+        };
+        let shown_by = |s: &mut dyn Session| {
+            let hero = h3_map_view::hero::of_type(&s.view().unwrap(), red).unwrap();
+            let before = laid(s, presses[0]).0.unwrap();
+            let cast = s.cast(BEGAN, hero, visions, None).unwrap();
+            assert!(cast.is_ok(), "{cast:?}");
+            let (popups, waited): (Vec<_>, Vec<_>) =
+                presses.map(|of| laid(s, of)).into_iter().unzip();
+            assert_ne!(
+                popups[0].as_ref().unwrap(),
+                &before,
+                "Visions tell its number"
+            );
+            let mut window = world(drawn, s, hero).unwrap();
+            assert_eq!(waited[2..], [false, false]);
+            (popups, pixels(&mut *window))
+        };
+        let shown = shown_by(&mut served);
+        assert!(shown == shown_by(s), "the server's and the process's");
+        let mut blue = blue.seated();
+        seen(&mut blue);
+        let mut kept_blue = kept_of(&blue);
+        let mut other = online_view(
+            &mut blue,
+            (&map, &rules),
+            (PlayerId::new(1), 1),
+            &mut kept_blue,
+        );
+        let of_red = laid(&mut other, presses[2]).0;
+        assert_ne!(of_red.unwrap(), shown.0[2].clone().unwrap());
+        assert!(laid(&mut other, presses[1]).0.is_ok());
+    });
+}
+
+#[test]
 fn a_seat_re_taken_with_a_window_s_decision_open_plays_on() {
     // R7-5: Red's client gone with a Black Market's window open, its seat re-taken by a client
     // that keeps nothing: the decision is open in its first view, which asks it nowhere: closed as
@@ -1394,7 +2000,7 @@ fn a_seat_re_taken_with_a_window_s_decision_open_plays_on() {
         let mut viewed = online_view(&mut online, (&map, &rules), (RED, 0), &mut kept);
         assert!(viewed.decision().is_some());
         let mut lines = Vec::new();
-        assert!(close_open(&mut viewed, BEGAN, &mut lines).unwrap());
+        assert!(close_open(&mut viewed, (BEGAN, true), &mut lines).unwrap());
         assert!(told(&lines, "answered with its default"), "{lines:?}");
         assert_eq!(viewed.decision(), None);
         assert_eq!(viewed.end_turn(BEGAN + 100).unwrap(), Ended::Waits);

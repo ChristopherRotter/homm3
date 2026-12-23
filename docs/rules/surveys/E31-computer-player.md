@@ -191,7 +191,7 @@ and +0x6C, and its nodes' +0x10 and +0x14 (`pathfinder_node`, §1.9).
 **What persists between turns** (decision 5's input): nothing in the record is carried into the
 computer's own next turn, since the start recomputes every field from the game's state. But the
 record is read **during other players' turns**: the gold weight by a computer hero's level-up
-(`ai_secondary_skill_value`, ADV-STUB-8) and the Eye value by the fight estimate, so the values of
+(`ai_secondary_skill_value`, CPU-SKL-004) and the Eye value by the fight estimate, so the values of
 the computer's last turn decide there. In the game's records, the hero's destination (+0x35) and
 +0x41 survive into the next turn: they widen its search (§1.4), the destination is favoured again
 (× 1.5 + 20, §1.9) and the other heroes' destinations and +0x41 shape a hero's claims (§1.9);
@@ -1296,13 +1296,13 @@ visits and takes only answers while it is open (GAM-DEC-001; a meeting's and an 
 management commands, GAM-MAN-001): the purchases are answered one command a call, each the
 routine's next computed on the state as it stands (nothing a routine skipped becomes worth buying
 later in the same visit), the exchanges as errands of management commands, then their close.
-Three differences follow, each stubbed: at a map dwelling and a Refugee Camp the run's trades
+Three differences followed, each stubbed: at a map dwelling and a Refugee Camp the run's trades
 (`ai_pay_with_trades` at the computer's own lot, AI-Q47), its merges of one creature's stacks and
 a stack it replaces in a full army cannot be given while the question or the dialog is open, so
 the walk gives them before the step that visits (CPU-ARM-010; what that leaves: AI-STUB-38); an
 ally's hero met was left, as a human may only give it gifts (GAM-TEM-003, AI-STUB-39; since E12
 T41 exchanged with, `ADV-QUIRK-90`); a level-up before the computer's first turn takes the
-default's choice (AI-STUB-6).
+default's choice (the original's on its start-up record since T7f5).
 The two heroes' artifact exchange (`ai_heroes_artifact_exchange` 0x433FE0, read again whole):
 both shed, the giver's worn positions 0 to 16 offered with a bar of its loss (the receiver's
 displaced artifact back to the giver's emptied position when the giver gains wearing it), a refused
@@ -1923,7 +1923,7 @@ game's records' fields named in §1 to §3, with their readers outside the range
 | The patrol (+0x44 to +0x46) | the map's loader | the planning | the map's |
 | The sleep (+0x11C) | the hero's turn (the done mark) | the hero order; the game's (the human's sleep command, the town screen, the next-hero button) | cleared at the start and by `next_player_turn` 0x4C74B4 |
 | The threat (+0x11D) of every enemy hero | cleared and set by each computer's folds (`ai_enemy_reach_fold` 0x4280E0, `ai_reach_fold_towns` 0x4282B0) at its start and middle | `ai_object_value`'s hero case | until the next computer's fold; each computer clears it before it reads |
-| The hero's values (+0x109, +0x47A to +0x48E, f32) | `ai_hero_effectiveness` 0x527760 at the start and after each visit; `hero_reset` sets the defaults and alone writes +0x47A, the fight factor (once a game, §2.2) | the values, the simulated combat (`ai_army_fight_sim`), the Seer's value; the game only copies them (four whole-hero copies, the battle's among them) | **into other players' turns**: a quick battle between two computers uses the defender's values of its last turn |
+| The hero's values (+0x109, +0x47A to +0x48E, f32) | `ai_hero_effectiveness` 0x527760 at the start and after each visit, the only code that computes them; `hero_reset` 0x4D8720 alone writes +0x47A, the fight factor (once a game, §2.2), and none of the others (*corrected by T7f5*, the routine read whole: it sets no defaults, nor does `hero_construct`), so a hero no computer valued has what the program's memory began with: 0 in its first game (inferred: the game object comes from the heap without the zero flag, on fresh pages) | the values, the simulated combat (`ai_army_fight_sim`), the Seer's value; the game only copies them (four whole-hero copies, the battle's among them) | **into other players' turns**: a quick battle between two computers uses the defender's values of its last turn |
 | The town's +0x3 (the enemy heroes that reach it) | the threat fold (`ai_town_threat_vtable` 0x63B670) | the defence and the values | until the next fold |
 | The boat marks (map item +0xD bit 0x08) | the walk | the pathfinder | during the walk only (§1.3) |
 | Start-up constants: ten `std::bitset<10>` masks (0x692590 to 0x6925A8, 0x692E10, 0x692E14, 0x693800, 0x693804) and the guard byte's low bit (`start_up_guard_byte` 0x6ABAA0, §4.2) | the C runtime's initialisers | nothing (the masks); 151 functions' static guards (the byte) | constants |
@@ -1934,13 +1934,14 @@ game's records' fields named in §1 to §3, with their readers outside the range
 So the computer carries three things from one of its turns into the game: the heroes'
 destinations (+0x35, +0x41) into its own next turn, and the record and the heroes' values into the
 other players' turns, where its level-ups and the quick battles of another computer read them. A
-saved game keeps the game's records (the destination, the values, the threat) but not
-`ai_player_records`: they are set once when the program starts (`game_init` 0x4ED650 calls
+saved game keeps the game's records (the destination, the threat; not the hero's values, *corrected
+by T7f5:* `hero_read` and `hero_write` pass +0x47A to +0x48E by) and not `ai_player_records`: they are set once when the program starts (`game_init` 0x4ED650 calls
 `ai_player_records_init`, the colours only), and neither a new game nor a load writes them (no
 loader refers to them). Until a computer's first turn start in a game, its record holds the last
 values the process computed for that colour, in an earlier game too, or zeros after the start-up:
 a computer hero's level-up before then (defending in the first turns after a load) reads that gold
-weight. A quirk candidate for T1b (the engine's port starts the record at its first turn).
+weight. A quirk candidate for T1b (the engine's port starts the record at its first turn; before it
+the zeros of the start-up, since T7f5).
 
 ## 5. The survey's close (T1b)
 
@@ -2034,7 +2035,7 @@ without a word, and where nothing is shown three such stacks of level 3 (E31 T7c
 | 43 | A Fountain of Fortune's value once its team visited it | `ai_object_value` (§2.1; `objects::visits::fortune`; E31 T6e2) | hero's turn | never (ADV-BON-003: the visitor learns its hero's bonus) |
 | 44 | The Magic Springs' emptied entrances | `ai_object_value` (§2.1; `objects::visits`, `emptied_springs`; E31 T6e2) | hero's turn | never |
 | 45 | A placed artifact's identity (the original draws its picture; the observation names none) | `ai_object_value` class 5 (§2.1; `objects::fights::artifact`; E31 T6e2) | hero's turn | the object's type only (`docs/06-security.md`) |
-| 46 | Another computer's kind (the player record's +0x34, GAM-SET-005's draw): its heroes' movement bonus in every enemy reach and day of points | `computer_points` in the reach folds, the danger map and row 31's day of points (`h3_adventure`'s `state/computer.rs`; E31 T6e4b1) | start, middle, hero's turn | nothing (a seat's human flag only) |
+| 46 | Another computer's kind (the player record's +0x34, GAM-SET-005's draw): its heroes' movement bonus in every enemy reach and day of points | `computer_points` in the reach folds, the danger map and row 31's day of points (`h3_adventure`'s `state/computer.rs`; E31 T6e4b1) | start, middle, hero's turn | nothing (a seat's human flag only); the Thieves' Guild from level 3 (TWN-TAV-009, since T7f4), which the world does not take: 0 |
 
 ### 5.3 The asymmetries: where they went (T1b)
 

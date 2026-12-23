@@ -57,12 +57,6 @@ epic   = "E26"
 
 # --- adventure (ADV-STUB-<n>) ---
 
-[[stub]]
-id     = "ADV-STUB-8"
-where  = "crates/h3-game/src/legal.rs::default_answer"
-reason = "The system actor's default answer to a level-up (ADR-0017 point 6) is the original's choice (HER-LVL-006) with the hero's army counted (h3_heroes::counted_worth, since E31 T4b) and the map's terrain shares: the original's flag-set path when the dialog's time runs out (an owned hero) also reads the computer player's per-hero values (+0x47E, +0x486: hero_reset's defaults for a hero no computer's turn valued), its owner's gold weight (the start-up record's zeros for a colour no computer played) and the schools' values (ai_school_value 0x524D20), which the default leaves at the flag-clear path's (survey E08-progression.md section 10.4, ADV-Q17, decision 60; ADR-0030 point 6); a computer player's own level-ups take its policy's choice (CPU-SKL-004)"
-epic   = "E31"
-
 # --- server (SRV-STUB-<n>) ---
 
 [[stub]]
@@ -228,13 +222,6 @@ epic   = "E16"
 # reason = "Another human's level-up after a two humans' battle (a defender that won, E24 M5 T9b, design section 5.42: MCL-STUB-19 lifted) is asked in the attacker's view from its owner's open decision alone (`HotSeat::decision`: a level with two offers, GAM-DEC-002): a level with no offer or one, which the engine takes at once (GAM-BAT-008: a hero whose skills leave fewer than two to offer), shows no dialog in play, though the original shows its dialog (`hero_level_up` 0x4AE42C) with its one offer or none and an OK. The viewer's own such levels show (the record's `LevelGained` without a `LevelUpOpened`). Lifted with the owner's record's level events since the battle laid out (`engine::played`'s `level`, its `LevelGained` taken ones before the open one, the host's next given after each answer: M)"
 # epic   = "E24"
 
-# MCL-STUB-11, a comment for the same reason; its marker `// stub: MCL-STUB-11` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-11"
-# where  = "clients/crates/h3-map-client/src/audio.rs::ask"
-# reason = "The terrain's track asked again at a battle's return (E24 M5 T6a, design section 5.33, `Cue::Again`) comes back where its name's last fade began, not from its start as the user heard it (MCL-Q78 (b)): the host's music (`h3_ui::music` and the battle client's `HostSound`, the client lane's) forgets no track's place. Lifted with MCL-Q78's answer: a request that forgets the place when it is taken, additive in `h3_ui::music` and `HostSound` (with the client lane), or every reopened track from its start under (a)"
-# epic   = "E24"
-
 # MCL-STUB-12, a comment for the same reason; its marker `// stub: MCL-STUB-12` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-12"
@@ -263,18 +250,32 @@ epic   = "E16"
 # reason = "A hot seat's hidden battle (E24 M8 T6c, design-m8 section 8.39, Quick Combat) asks its question by the in-process host's `Told::Asked`, which is no frame of the player's record (a server's `GameAsked` with no number is): the window shows the box and plays the answer, but a hot seat's record holds neither, so its record player shows the battle's result window alone. Lifted with a record message for the in-process host's question (the server's `GameAsked` with no number), when a hot seat's record must replay one"
 # epic   = "E24"
 
-# MCL-STUB-87, a comment for the same reason; its marker `// stub: MCL-STUB-87` is in the code.
+# MCL-STUB-90, a comment for the same reason; its marker `// stub: MCL-STUB-90` is in the code.
 # [[stub]]
-# id     = "MCL-STUB-87"
-# where  = "clients/crates/h3-map-client/src/window/talk.rs::Talk::pass"
-# reason = "The chat over a battle (E24 M8, design-m8 section 8.55) differs from the original's in two ways: its lines are drawn and aged behind an open message box, the spell book, a stack's dialog and the combat options too, where the original draws the chat only in `battle_redraw` 0x494AAC, which those dialogs' own loops never call (a line shows once they close); and a key typed into its edit while Auto Combat plays the side does not stop Auto Combat, where the original drops the key and stops it (`battle_loop_turn` 0x47419B). Lifted by the battle client telling its host whether a dialog covers the battle (no draw of the chat then) and by the edit's keys passing Auto Combat's stop first; a host that limits battles needs its warnings seen behind a dialog, so ask the user before the first"
+# id     = "MCL-STUB-90"
+# where  = "clients/crates/h3-map-client/src/window.rs::reported"
+# reason = "The attacker's turn's time after a battle against another player's side (E24 M8 T6b2, design-m8 sections 8.37 and 8.56) runs on from the battle's end on the server, so the box of a defender who left (up to 15 s, E24 M8 T10) and the result window cost it; the original pauses the turn's timer from the battle's start until the map is back (`adventure_battle` 0x4AD4AC to 0x4AE942, the winner's level-ups too). Lifted by the server's timer waiting there for the seat's word again (`TurnBegun` as the view's battle returned, `Clock::begin_ms` at most), as at a turn's start"
 # epic   = "E24"
 
-# MCL-STUB-58, a comment for the same reason; its marker `// stub: MCL-STUB-58` is in the code.
+# MCL-STUB-96, a comment for the same reason; its marker `// stub: MCL-STUB-96` is in the code.
 # [[stub]]
-# id     = "MCL-STUB-58"
+# id     = "MCL-STUB-96"
+# where  = "clients/crates/h3-map-client/src/window/options.rs::of"
+# reason = "Animate SpellBook in a battle (E24 M8 T10, design-m8 section 8.60): the battle's spell book turns its pages at once whatever the setting says, where the original's one book (`spell_book_proc` 0x59D040) plays `PgTrnLft` or `PgTrnRgh` first; on the map the book plays them since E24 M6 T9 (`h3-map-client`'s `page_turn`, design-m6 section 6.58). Lifted by the battle's viewer reading `h3_ui::book::Open::turned` (the client lane's queue has how)"
+# epic   = "E24"
+
+# MCL-STUB-92, a comment for the same reason; its marker `// stub: MCL-STUB-92` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-92"
+# where  = "clients/crates/h3-map-client/src/window.rs::reported"
+# reason = "An ally's town selected on the map and clicked again (E24 M8 T10, design-m8 section 8.57) opens its town screen in the original from anywhere (`hero_move_loop`'s mode 3, 0x408204: `town_screen_open` with the player's selected town, no owner test). Here it opens only while a hero of the viewer's is in the town: the view tells its team a town's hall, fort, garrison, income and name (TWN-VEW-003), its buildings to the owner and to a visiting ally alone (TWN-VEW-004), so from afar the screen's notice shows in its place. Lifted once `Town::buildings` is told to the owner's team at any time (a rule of the town lane's and a wire fact: MCL-Q195); the client's screen takes them as at a visit (`town::played::visited`)"
+# epic   = "E24"
+
+# MCL-STUB-93, a comment for the same reason; its marker `// stub: MCL-STUB-93` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-93"
 # where  = "clients/crates/h3-map-client/src/window/before.rs::close_open"
-# reason = "A decision open as a server's seat's view opens (E24 M8 T8a, design-m8 section 8.50: a client that kept nothing but its token, or a view opened again after a server's restart, a cut record or a battle fought before it) has no box: the view lays a question out at the visit it saw open it alone, and every walk and End Turn would be refused until the server's time ran out. The window answers it at once with its closing answer (a level-up with the seat's first offer), a line in play's report, so the player loses what a visit's window or question offered (E24 M6 T8, R7-5, design-m6 section 6.50); a default that begins a battle (a monster's join declined) has it fought before the view. Lifted with the open decision's box laid out at the view's start (MCL-Q172)"
+# reason = "A town's window open as a server's seat's view opens (E24 M8 T10, design-m8 section 8.57: a client that kept nothing but its token, or a view opened again after a server's restart or a cut record): a hire into a town's garrison, a town's market and a town's University (whatever hero of the town's they name) were asked by the town screen, which the new view does not have open, so the window closes it with its closing answer (nothing hired, traded or learned), a line in play's report; the player opens the town again. Every decision of a hero's visit has its box at the view's start. Lifted by opening the town screen with its window at the view's start"
 # epic   = "E24"
 
 # MCL-STUB-50, a comment for the same reason; its marker `// stub: MCL-STUB-50` is in the code.
@@ -363,13 +364,6 @@ epic   = "E16"
 # reason = "A beaten hero's artifacts that complete a combination of the winner's ask nothing (E24 M6 T6h, design-m6 section 6.48): the original gives each of them (`battle_capture_artifacts` 0x46A070, from `battle_end` 0x477782) through `hero_give_artifact` 0x4E3070 with its question's flag, so in SoD the viewing winner is asked the assembly over the battle's screen, before its result window (GENRLTXT 733, once per player and combination); play's battle is the battle client's element (`h3-battle-client`, the client lane's), whose result comes from the engine's record alone. The hero keeps the parts and the player's memory is not set, so a later gain asks and the hero screen's right press assembles them. Not recorded. Lifted when the hosted battle takes the question from its host (the combination's number, asked before the result window, its answer given back) and play sends the engine's `Assemble` at its yes, as `crate::gain_play` does"
 # epic   = "E24"
 
-# MCL-STUB-126, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-126` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-126"
-# where  = "clients/crates/h3-map-view/src/recruit.rs::Open::right_press"
-# reason = "A right press over the creature dialog run modally by the recruit dialog, the Hill Fort's window or the Altar of Sacrifice's shows nothing (E24 M6 T6h, design-m6 section 6.49; MCL-STUB-101's other hosts): the original's dialog is one procedure (`creature_dialog_proc` 0x5F4850), so each holds the description of the item under the mouse over it, as the army dialog, the hero screen and the meeting do since T6h and the town screen's bars since E24 M7's read-in of it (design-m7 section 7.87) (`h3_map_view::creature::Open::describe`, `hold`, `right_release`, the box laid out by `h3-map-client`'s `creature::popup`). Lifted when these pass the press on and lay the description out (`recruit::Open::right_press`, `hill_fort::Open::right_press`, `altar::Open::right_press`)"
-# epic   = "E24"
-
 # MCL-STUB-115, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-115` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-115"
@@ -411,18 +405,59 @@ epic   = "E16"
 # reason = "The Scholar's box before a meeting with an ally's hero tells the visitor's lessons alone, and none shows where the ally's hero alone learned (E24 M6 T8, R3-4, design-m6 section 6.54): the original's `meeting_scholar` 0x4A2940 names what both learned, but the engine tells the ally's `LearnSpell`s to their owner alone (GAM-TEM-003, `h3_game::GameState::meet`) and the visitor's owner sees the ally's hero only as it stands after them. Lifted when the engine tells the visitor's owner what it taught (the ally's lessons also to the player that meets it, or a part of `MeetingPartSeen`), which `scholar::of` then reads as its own hero's"
 # epic   = "E24"
 
-# MCL-STUB-137, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-137` is in the code.
+# MCL-STUB-142, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-142` is in the code.
 # [[stub]]
-# id     = "MCL-STUB-137"
-# where  = "clients/crates/h3-map-client/src/play.rs::sod_map"
-# reason = "A server's game shows every map as SoD's (E24 M8 T5a; found again at E24 M6 T8, R2-11, design-m6 section 6.54): the hero screen, the meeting and a tavern's hero take SoD's background and fifth misc position and ask SoD's combinations' questions on a RoE or an AB map too, where a hot seat, which has the map's file, shows the older screens. Lifted by the server lane's map kind in the manifest (its inbox, 2026-12-22)"
+# id     = "MCL-STUB-142"
+# where  = "clients/crates/h3-map-client/src/held.rs::lift"
+# reason = "At a meeting an artifact worn by one hero dropped onto the other's combination, which does not fit back on the first, goes by two of the engine's moves, the combination to a backpack's end first (E24 M6 T9, design-m6 section 6.57). With 64 artifacts in both heroes' backpacks neither takes it, so the position stays dark and the press does nothing, where the original (`swap_worn_click` 0x5AF91C) puts the artifact on and leaves the combination on the cursor. Lifted by an engine move that takes the target's artifact off onto no place at all, held for its player until it is dropped or the decision closes (`h3_heroes::check_move`'s `CannotReturn` then no refusal; the adventure lane's, HER-ART-005), or one that swaps both and puts the combination past the backpack's most until the next move"
+# epic   = "E24"
+
+# MCL-STUB-144, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-144` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-144"
+# where  = "clients/crates/h3-map-view/src/creature.rs::told_alliance"
+# reason = "The description of an ally's stack's morale at a meeting (the right press on its creature dialog's morale) counts the army's alignments; the Angelic Alliance worn by another of the ally's heroes joins some of them, which the client reads back from the stacks' morale the engine tells (E24 M6 T9, design-m6 section 6.57). In an army whose every stack's morale is held by a bound whatever the flag (the Minotaurs' least, the Spirit of Oppression's most) no number tells it, so the description counts the alignments apart. The numbers are right. Lifted by a flag in the wire's `HeroFacts` (the Alliance's of all its owner's heroes, `h3_game::facts::alliance_of`; the server lane, GAM-TEM-003)"
+
+# MCL-STUB-145, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-145` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-145"
+# where  = "clients/crates/h3-map-view/src/timeline.rs::Loop::cast_points"
+# reason = "Whether a hero can still move after a jump (Town Portal, Dimension Door) is whether the engine's reach (`GameQuery::Moves`) holds a tile, not the original's test (E24 M6 T9, design-m6 section 6.58): `hero_can_move` 0x4E5F30 compares the points left with the cheapest straight step from the hero's own tile, priced against itself (`cheapest_step_from` 0x4B1880), whatever stands around it. The two differ for a hero that has the points and no free tile about it (a door into a closed pocket): the original's Move Reminder and Next Hero still count it, play's do not. After a walk they agree (the engine drops points below that step to 0, ADV-MOV-006). Needs the engine and the wire: a `can_move: bool` beside `movement` in the own view of a hero (`h3_adventure::OwnHeroView`, the wire's own hero), true when `Pricing::left_by(mode, None, tile, movement)` of the hero's own tile leaves points (the drop's own price, with `ADV-QUIRK-17`), so that a view set up again has it too; the client then takes it in `Loop::cast_points` and `engine::panels` in place of the reach and of points above 0"
+# epic   = "E24"
+
+# MCL-STUB-146, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-146` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-146"
+# where  = "clients/crates/h3-map-view/src/timeline/popups.rs::Loop::popup_of"
+# reason = "A right press on the adventure screen shows the popups of monsters and heroes alone (E24 M6 T9, design-m6 section 6.58). Missing of the original's: every other tile's text (`object_popup_text` 0x4137C0, an unexplored tile's too), a town's popup (`town_popup` 0x4167A0 at the level the wire's town view tells) and a garrison's (`garrison_popup` 0x416F80); the hero list's and the town list's rows' quick views and the panels' items' help texts (the user's hand test of kit m7b, the lane's inbox, 2026-12-21). The press, the held box, its place and the wire's facts are there. Built by the adventure screen's next task (the lane HANDOFF's `Next`: right presses)"
+# epic   = "E24"
+
+# MCL-STUB-147, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-147` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-147"
+# where  = "clients/crates/h3-map-view/src/hero.rs::disguised"
+# reason = "An own hero's quick view under Expert Disguise shows its true army (E24 M6 T9, design-m6 section 6.58, MCL-Q291 (a)): the original shows its owner, as every viewer, each stack as the most valuable creature of the owner's chosen faction with no count (`hero_displayed_army` 0x52EFDF, game +0x1F6B0), and the wire tells no player its own resolved faction (TWN-SET-001: a Random choice is drawn at the setup). Needs the wire: `faction: Option<u16>` for the viewer's own player in its observation (`wire::game::Player`, told to that player alone); the client then passes it to `h3_game::shown_stacks`. Below Expert it is built"
+# epic   = "E24"
+
+# MCL-STUB-148, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-148` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-148"
+# where  = "clients/crates/h3-map-client/src/gain_play.rs::Gains::pose"
+# reason = "Gains whose completed combination asks nothing in play, or asks one question where the original asks more (E24 M6 T6h, design-m6 section 6.48, not recorded; registered at T9): a new game's artifact bonus that completes one (0x4C03AC, the question before the map shows; the engine gives it at the start), two combinations completed by one gift (the first alone is asked), the eighth and further artifacts of one reward (each asked after its own box), and a visit of a record's with two. The hero keeps the parts and the hero screen's right press assembles them. Lifted by the client alone: the questions of a gain as a queue, and the start's gains asked before the first turn's boxes"
+# epic   = "E24"
+
+# MCL-STUB-149, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-149` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-149"
+# where  = "clients/crates/h3-map-client/src/meeting_play.rs::laid"
+# reason = "In a network game's meeting the artifact on the acting player's cursor still shows at its place on the other player's screen (E24 M6 T9, design-m6 section 6.61), where the original shows it gone: its machine sends both whole records after every press (`swap_network_sync` 0x5AFBF0), the pick-up's among them. Ours tells the server nothing before the drop, so that a held artifact is never lost or doubled (the user, 2026-12-22). Lifted by a word of the acting seat to the other alone, which changes no state (the picked-up place, or none; the server lane's wire, GAM-TEM-005), the other's screen then laid out without it"
 # epic   = "E24"
 
 # MCL-STUB-151, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-151` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-151"
 # where  = "clients/crates/h3-map-client/src/leaving/view.rs::pass"
-# reason = "A box another machine's message brings (a gift of resources, 1074; a player out of the game, 1018) opens at once in the original, over the dialog or the town screen that runs, whose loop reads the network on (E24 M6 T9, design-m6 section 6.60; design-m8 section 8.25); ours is told by the map's pass, so it waits for a hosted window's close. Lifted by a box of the host's own over a hosted window (dialogs::host, the town screen's pass)"
+# reason = "A box another machine's message brings (a gift of resources, 1074; a player out of the game, 1018) opens at once in the original, over the dialog or the town screen that runs, whose loop reads the network on (E24 M6 T9, design-m6 section 6.60; design-m8 section 8.25); ours is told by the map's pass, so it waits for a hosted window's close. Lifted by a box of the host's own over a hosted window (dialogs::host, the town screen's pass). With it the resource bar: the original adds a gift's amount once its box has closed, ours shows it at once (section 6.60)"
 # epic   = "E24"
 
 # MCL-STUB-152, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-152` is in the code.
@@ -458,12 +493,6 @@ reason = "A walled town whose faction's record draws natural obstacles in a sieg
 epic   = "E11"
 
 [[stub]]
-id     = "TWN-STUB-18"
-where  = "crates/h3-game/src/town/thieves.rs::thieves_guild_at"
-reason = "The Thieves' Guild shows no player's tactic from level 3 (TWN-TAV-009; E09 T39b1, design note E09-design.md section 73): the original's thieves_guild_fill 0x5DDA10 shows player +0x34, ai_type (a computer's drawn at the new game, 3 for a human), as a line of text. The computer's play is E13's; lifted there. Handed on to E31 at E09's close (E09 T92, decision 335)"
-epic   = "E31"
-
-[[stub]]
 id     = "TWN-STUB-26"
 where  = "crates/h3-protocol/src/session/game/pictures.rs::Painter::puzzle"
 reason = "A puzzle's decoration counts as on a tile in sight by its masks' tiles and its anchor (E09 T81b2, decision 306: the user, for now), as the session's regular view tells its scenery once a tile is seen (Painter::scenery, E24 M8 T2b2). The original places an object on every tile of its picture's width x height (the .msk's: placement 0x505B20, E24-design.md section 2.1) and draws a body piece only in the colour mask's cells and a shadow only in the shadow mask's (section 2.2), so a tree's crown over a passable tile counts there and an empty cell does not. The user: to be made exact as the original, here and in the regular view (the map-client lane's inbox, 2026-12-08). The map's file holds no .msk: the host must give the session each template's size and two masks; a tile in sight then tells the decoration with a body or shadow cell on it. Handed on to E24 at E09's close (E09 T92, decision 335)"
@@ -492,13 +521,7 @@ epic   = "E25"
 [[stub]]
 id     = "AI-STUB-6"
 where  = "crates/h3-game/src/computer/mod.rs::choose"
-reason = "The original's computer player (E31 T2a; narrowed at T4a, T4b and T4e1): an open decision of the computer's that its answers (CPU-ANS-001 to -010: the offers' yes or no, the chest, the Arena, the Schools, the visits' purchases and windows, the meeting's and the map garrison's exchanges; CPU-ANS-013: an own mine's Leave Guards; CPU-SKL-004: its level-up) do not take is answered by h3_game::default_answer (the system actor's default): a level-up before the computer's memory holds a turn (the original's reads its start-up record), a decision outside its turn but a level-up (no turn's record: an army dialog, a meeting); the Seer's Hut's question (survey section 3.5) is the computer's own since E12 T15a (its answer at the hut since E12 T18b). The shipped maps meet none of them (E31 T4e1's census: 1 600 games under faithful and strict-fixed, every default taken counted by kind); h3 ai sweep counts them by kind since E31 T5e1 (h3_game::computer::Census)"
-epic   = "E31"
-
-[[stub]]
-id     = "AI-STUB-17"
-where  = "crates/h3-game/src/computer/artifacts.rs::room"
-reason = "The original's computer player (E31 T2f): the hero's reads its owner's towns change are the engine's hero model's: its Necromancy share (hero_necromancy_power 0x4E3CD0, read uncapped by the codes 6 and 21) is h3_heroes::necromancy's, capped at 1.0 (the Necropolis' Amplifier and Soul Prison since E09 T69a, HER-NEC-001, TWN-NEC-001). Narrowed by E09 T83b: its own morale and luck (hero_morale 0x4E39B0, hero_luck 0x4E36C0) have the Castle's and Rampart's Grail structures' +2 (TWN-GRB-002, h3_game's town::grail::owner_bonuses), as the engine's battles. Handed on to E31 at E09's close (E09 T92, decision 335)"
+reason = "The original's computer player (E31 T2a; narrowed at T4a, T4b, T4e1 and T7f5): an open decision of the computer's that its answers (CPU-ANS-001 to -010: the offers' yes or no, the chest, the Arena, the Schools, the visits' purchases and windows, the meeting's and the map garrison's exchanges; CPU-ANS-013: an own mine's Leave Guards; CPU-SKL-004: its level-up) do not take is answered by h3_game::default_answer (the system actor's default): a decision outside its turn but a level-up (no turn's record: an army dialog, a meeting; a level-up before its first turn is the original's on its start-up record since T7f5); the Seer's Hut's question (survey section 3.5) is the computer's own since E12 T15a (its answer at the hut since E12 T18b). The shipped maps meet none of them (E31 T4e1's census: 1 600 games under faithful and strict-fixed, every default taken counted by kind); h3 ai sweep counts them by kind since E31 T5e1 (h3_game::computer::Census)"
 epic   = "E31"
 
 [[stub]]

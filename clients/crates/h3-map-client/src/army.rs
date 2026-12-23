@@ -138,6 +138,7 @@ fn item(name: &str) -> Option<u16> {
 fn key(name: &str) -> Result<Scan, String> {
     let code = match name {
         "backspace" => edit::BACKSPACE,
+        "d" => army::SPLIT_KEY,
         "enter" => edit::RETURN,
         "escape" => edit::ESCAPE,
         other => return Err(format!("army: no key `{other}`")),

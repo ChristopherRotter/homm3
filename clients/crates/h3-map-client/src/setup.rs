@@ -398,7 +398,7 @@ impl Link {
     }
 
     /// Opens a game in setup under the server's rules `rules` (a [`Lobby::rules`]' id), named
-    /// `name`, this client its host in slot 0 as `player` (1 to 19 characters each):
+    /// `name`, this client its host in slot 0 as `player` (1 to 19 characters, `player` to 20):
     /// [`Event::Opened`].
     pub fn open_setup(&mut self, rules: &str, name: &str, player: &str) {
         let message = ClientMessage::OpenSetup {

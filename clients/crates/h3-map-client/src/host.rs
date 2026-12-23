@@ -57,7 +57,7 @@ use h3_protocol::session::game::{
 use h3_protocol::wire::game::{
     GameAnswer, GameCommand, GameManifest, GameQuery, GameReject, MapIdentity,
 };
-use h3_protocol::wire::{Command, Query, ServerMessage, Target, WireU64};
+use h3_protocol::wire::{Command, ServerMessage, WireU64};
 use h3_sim::adventure::replay::{MapRef, PlayerChoices, Replay, ReplayHeader};
 
 use crate::play::Game;
@@ -89,6 +89,7 @@ pub fn clock(duration: u8) -> Result<Clock, String> {
         .ok_or_else(|| format!("the turn's duration {duration}: none (0 to {UNLIMITED})"))?;
     Ok(Clock {
         turn_ms: (*minutes > 0).then(|| u64::from(*minutes) * 60_000),
+        begin_ms: None,
         level_up_ms: None,
         battle: None,
     })
@@ -204,10 +205,6 @@ pub trait Host {
     fn answers(&self) -> Vec<(GameQuery, Option<GameAnswer>)> {
         Vec::new()
     }
-
-    /// The targets the rules allow `player`'s side for `query` in its battle (W; `GameQuery::Battle`
-    /// over the wire): none without a battle of its, or a side of its there.
-    fn targets(&self, player: PlayerId, query: Query) -> Option<Vec<Target>>;
 
     /// What the game is made of (W; `GameJoined`'s manifest): a record's header's.
     fn manifest(&self) -> &GameManifest;
@@ -936,17 +933,6 @@ impl Host for Local<'_> {
 
     fn query(&self, player: PlayerId, query: GameQuery) -> Option<GameAnswer> {
         self.session.query(player, query).ok()
-    }
-
-    fn targets(&self, player: PlayerId, query: Query) -> Option<Vec<Target>> {
-        let battle = self.session.state().battle(player)?;
-        let side = battle.side_of(player)?;
-        Some(h3_protocol::map::query(
-            battle.state(),
-            self.rules.battle(),
-            side,
-            query,
-        ))
     }
 
     fn manifest(&self) -> &GameManifest {
