@@ -74,7 +74,9 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   cut by instruction counts (the wall clock of the shared machine was no measure). Records:
   `E31-log.md` T7c1 to T7f5.
   **In progress:** T7f, with the user: the open stubs. #1804 and #1805 are merged; the follow-up on
-  `claude/inspiring-bohr-cio9ld` (T7f4, T7f5; `cross-lane`) has no pull request yet.
+  `claude/inspiring-bohr-cio9ld` (T7f4, T7f5; `cross-lane`) is an open
+  pull request; the shared documents' lines wait on `shared/e31-t7f`. Protocol v162 is also
+  #1808's: the one that merges second takes the next number.
 
 ### 2026-12-21 (night) — E31 T7b2: the head-to-head harness
 
