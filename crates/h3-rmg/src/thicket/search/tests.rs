@@ -105,7 +105,7 @@ fn fairness(rng: &mut Numbers) -> Fairness {
 #[test]
 fn a_move_stays_only_if_the_map_is_fairer() {
     let (mut rng, pack) = (Numbers(11), Pack::new());
-    let (mut stayed, mut left) = (0, 0);
+    let (mut stayed, mut left, mut others) = (0, 0, 0);
     for seed in 0..100 {
         let map = drawn(&mut rng, &pack);
         let fairness = fairness(&mut rng);
@@ -120,7 +120,10 @@ fn a_move_stays_only_if_the_map_is_fairer() {
         };
         let (mut cells, mut objects) = (map.cells.clone(), map.objects.clone());
         let crossing = Crossing::new(&frame, &map.cells, &map.objects, &fairness.pace);
-        let first = reached(crossing.travels());
+        let first = search.reached(&crossing, &map.cells, &map.objects);
+        let sites = &crossing.travels().sites;
+        let site = |door: usize| sites.iter().any(|site| site.cell == door);
+        others += first.iter().filter(|&&(_, door)| !site(door)).count();
         let mut board = Board {
             now: search.unfair(crossing.travels()),
             reached: first.clone(),
@@ -138,12 +141,9 @@ fn a_move_stays_only_if_the_map_is_fairer() {
             if search.step(&mut board, &spots, &mut draws) {
                 assert!(board.now < now);
                 assert_eq!(board.now, search.unfair(board.crossing.travels()));
-                let pairs = reached(board.crossing.travels()).into_iter().flatten();
-                assert!(
-                    pairs
-                        .zip(first.iter().flatten())
-                        .all(|(now, &then)| now || !then)
-                );
+                let (cells, objects) = (board.refill.cells(), board.refill.objects());
+                let now = Crossing::new(&frame, cells, objects, &fairness.pace);
+                assert!(first.iter().all(|&(start, door)| now.gets_to(start, door)));
                 stayed += 1;
             } else {
                 assert!(board.now == now && board.crossing.travels() == &travels);
@@ -159,7 +159,11 @@ fn a_move_stays_only_if_the_map_is_fairer() {
             }
         }
     }
-    assert!(stayed > 40 && left > 2_000, "{stayed} {left}");
+    // Among the entrances are some the balance does not ask for.
+    assert!(
+        stayed > 40 && left > 2_000 && others > 100,
+        "{stayed} {left} {others}"
+    );
 }
 
 /// The objects of `map` before the first obstacle, the rivers' ends and the obstacles they touch.

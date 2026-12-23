@@ -4,8 +4,9 @@
 //! (`docs/epics/E30-log-thicket.md`). Two things are settled here, before it draws:
 //!
 //! 1. **What is reached.** A place the plan's own ways do not lead to from a start, but could over
-//!    cells left to chance, gets the shortest such way kept free. So no draw cuts it off, and what
-//!    follows may close every other cell.
+//!    cells left to chance or ways of the plan that no start gets to, gets the best such way kept
+//!    free: one that leads round as few guards as can be, then the shortest. So no draw cuts it
+//!    off, and what follows may close every other cell.
 //! 2. **Who is passed.** The plan's ways fall into realms: within one, all is reached past no
 //!    guard. A cell left to chance belongs to the realm it is nearest to. A step from one realm
 //!    into another is allowed if the plan's own ways lead there too, past no guard but one that
@@ -15,8 +16,8 @@
 //! by the plan's own ways, past no guard but those passed: every way passes at least the guards of
 //! one of the plan's.
 //!
-//! What still leads round one, on one map in some three hundred: where the plan itself leaves a part
-//! of the map to chance, the way kept free to it may join two realms.
+//! What still leads round one, on few maps: the way kept free to a place that has no other. So where
+//! boats carry one start to the other's land and never back, and the way back is left to chance.
 
 use alloc::collections::{BTreeMap, BTreeSet, VecDeque};
 use alloc::vec;
@@ -46,6 +47,9 @@ enum Ground {
     Shut,
     /// The plan's own way: kept free, or an object's entrance.
     Way,
+    /// A way of the plan that no start gets to by the plan's ways, though it leads on to where one
+    /// does ([`leaky`]): as good as left to chance, but kept free already.
+    Idle,
     /// Left to chance.
     Chance,
 }
@@ -70,116 +74,196 @@ pub(crate) fn hold(cells: &mut Cells, held: &Held<'_>) -> [u32; 2] {
     let mut open = Passages::new(cells, held.objects, held.guards, &pace);
     open.close(&of(&ground, Ground::Shut), true);
     // A shipyard's boat needs its cell.
-    let mut kept: Vec<usize> = (open.landings().into_iter())
+    let mut kept: BTreeSet<usize> = (open.landings().into_iter())
         .filter(|&i| ground[i] == Ground::Chance)
         .collect();
     kept.iter().for_each(|&i| ground[i] = Ground::Way);
     let mut plan = open.clone();
     plan.close(&of(&ground, Ground::Chance), true);
+    let idle: Vec<usize> = leaky(&plan, &reached(&plan, held.starts), &ground)
+        .into_iter()
+        .filter(|&i| PlanMark::of(&cells.cells()[i]).is_some() && !kept.contains(&i))
+        .collect();
+    idle.iter().for_each(|&i| ground[i] = Ground::Idle);
+    plan.close(&idle, true);
 
     let places: Vec<Vec<usize>> = (0..held.objects.placed().len())
         .map(|object| open.visitors(held.objects, object))
         .filter(|visitors| !visitors.is_empty())
         .collect();
     for &start in held.starts {
-        loop {
-            let freed = shortest(&open, &plan.fronts(start), &places, &mut ground);
-            if freed.is_empty() {
-                break;
-            }
-            plan.close(&freed, false);
-            kept.extend(freed);
+        while let Some(way) = way(&open, &plan, (start, held.starts), &places, &ground) {
+            way.iter().for_each(|&i| ground[i] = Ground::Way);
+            plan.close(&way, false);
+            kept.extend(way);
         }
     }
-    let mut reached = vec![false; ground.len()];
-    for &start in held.starts {
-        for (reached, front) in reached.iter_mut().zip(plan.flood(start)) {
-            *reached |= front != NEVER;
-        }
-    }
-    let free: Vec<bool> = (cells.cells().iter().enumerate())
-        .map(|(i, c)| (ground[i] == Ground::Chance || !reached[i]) && PlanMark::of(c).is_some())
+    let reached = reached(&plan, held.starts);
+    // A way of the plan no start gets to is no place's either.
+    let free: Vec<bool> = (cells.cells().iter().zip(&ground).zip(&reached))
+        .map(|((c, &g), reached)| (g != Ground::Way || !reached) && PlanMark::of(c).is_some())
         .collect();
-    let mut realms = Realms::new(&plan, &reached);
+    let mut realms = Realms::new(&plan, &reached, held.starts);
     realms.spread(&open);
     let mut shut = realms.part(&open, &free);
     realms.see(&open, &places, &reached, (&free, &mut shut));
     let walled: Vec<usize> = (0..shut.len()).filter(|&i| shut[i]).collect();
-    for (list, mark) in [(&walled, PlanMark::Obstacle), (&kept, PlanMark::Kept)] {
-        list.iter()
-            .for_each(|&i| mark.set(&mut cells.cells_mut()[i]));
-    }
-    [walled, kept].map(|list| list.len() as u32)
+    let kept: Vec<usize> = kept.into_iter().collect();
+    [(walled, PlanMark::Obstacle), (kept, PlanMark::Kept)].map(|(list, mark)| {
+        let mut changed = 0;
+        for i in list {
+            let cell = &mut cells.cells_mut()[i];
+            changed += u32::from(PlanMark::of(cell) != Some(mark));
+            mark.set(cell);
+        }
+        changed
+    })
 }
 
-/// The cells left to chance on the shortest ways, on the map `open`, from where a start's heroes
-/// stand, its `fronts` ([`Passages::fronts`]), to the `places` they do not get to; from here on
-/// they are ways.
-fn shortest(
-    open: &Passages<'_>,
-    [stepped, stands]: &[Vec<bool>; 2],
-    places: &[Vec<usize>],
-    ground: &mut [Ground],
-) -> Vec<usize> {
-    let cells = stepped.len();
-    let lost = |visitors: &&Vec<usize>| !visitors.iter().any(|&i| stepped[i] || stands[i]);
-    let mut lost: Vec<Vec<usize>> = places.iter().filter(lost).cloned().collect();
+/// The cells of the map `plan` one of the `starts` gets to.
+fn reached(plan: &Passages<'_>, starts: &[usize]) -> Vec<bool> {
     let mut out = Vec::new();
-    if lost.is_empty() {
-        return out;
-    }
-    // One may lie behind a teleporter whose other side is come out of, but not stepped onto.
-    lost.extend(
-        (0..cells)
-            .filter(|&i| stands[i] && !stepped[i] && open.carries(i))
-            .map(|i| vec![i]),
-    );
-    // Per cell how many left to chance lead to it at least, and the cell before it on that way if
-    // no hero stands there yet.
-    let mut far = vec![NEVER; cells];
-    let mut before = vec![None; cells];
-    let mut queue: VecDeque<usize> = (0..cells).filter(|&i| stands[i]).collect();
-    let there = queue.iter().filter(|&&i| stepped[i]);
-    there.for_each(|&i| far[i] = 0);
-    while let Some(i) = queue.pop_front() {
-        // A teleporter on the way is a place of its own and so is a Border Guard's tent: what lies
-        // behind is reached once they are.
-        if !stands[i] && open.stops(i) {
-            continue;
-        }
-        open.onward(i, |to| {
-            if far[to] != NEVER {
-                return;
-            }
-            let (near, way) = if stands[i] {
-                (0, None)
-            } else {
-                (far[i], Some(i))
-            };
-            before[to] = way;
-            // A part of the plan no start reaches is entered once and walked through whole.
-            if ground[to] == Ground::Chance {
-                far[to] = near + 1;
-                queue.push_back(to);
-            } else {
-                far[to] = near;
-                queue.push_front(to);
-            }
-        });
-    }
-    for visitors in lost {
-        // Where nothing stops him first: a Border Guard's cell may never be his.
-        let found = visitors.iter().copied().filter(|&i| far[i] != NEVER);
-        let mut at = found.min_by_key(|&i| (open.stops(i), far[i], i));
-        while let Some(i) = at {
-            if ground[i] == Ground::Chance {
-                ground[i] = Ground::Way;
-                out.push(i);
-            }
-            at = before[i];
+    for &start in starts {
+        let front = plan.flood(start);
+        out.resize(front.len(), false);
+        for (reached, past) in out.iter_mut().zip(front) {
+            *reached |= past != NEVER;
         }
     }
     out
+}
+
+/// The ways of the map `plan` no start gets to, but joined to one that leads to where some does,
+/// the cells `reached`: a sea whose boats land there. Whoever gets there walks round what guards
+/// that.
+fn leaky(plan: &Passages<'_>, reached: &[bool], ground: &[Ground]) -> BTreeSet<usize> {
+    let mut joined: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+    let mut stack = Vec::new();
+    for i in (0..reached.len()).filter(|&i| ground[i] == Ground::Way && !reached[i]) {
+        let mut next = plan.leads(i);
+        plan.onward(i, |to| next.push(to));
+        for to in next {
+            if reached[to] {
+                stack.push(i);
+            } else {
+                joined.entry(i).or_default().push(to);
+                joined.entry(to).or_default().push(i);
+            }
+        }
+    }
+    let mut out = BTreeSet::new();
+    while let Some(i) = stack.pop() {
+        if out.insert(i) {
+            stack.extend(joined.get(&i).into_iter().flatten());
+        }
+    }
+    out
+}
+
+/// The cells the plan's ways lack on the best way over the map `open` from where the heroes of
+/// `start`, one of the `starts`, stand on the map `plan` to one of the `places` they do not get to:
+/// that which joins the fewest realms no way of the plan joins past the same guards, then has the
+/// fewest cells left to chance. None if there is none left.
+fn way(
+    open: &Passages<'_>,
+    plan: &Passages<'_>,
+    (start, starts): (usize, &[usize]),
+    places: &[Vec<usize>],
+    ground: &[Ground],
+) -> Option<Vec<usize>> {
+    let [stepped, stands] = plan.fronts(start);
+    let lost = |visitors: &&Vec<usize>| !visitors.iter().any(|&i| stepped[i] || stands[i]);
+    let mut wanted = vec![Wanted::No; ground.len()];
+    for &i in places.iter().filter(lost).flatten() {
+        wanted[i] = if open.stops(i) {
+            Wanted::Late
+        } else {
+            Wanted::Now
+        };
+    }
+    if wanted.iter().all(|&wanted| wanted == Wanted::No) {
+        return None;
+    }
+    // What is left behind a teleporter whose other side is come out of asks for a step onto it.
+    for i in (0..ground.len()).filter(|&i| stands[i] && !stepped[i] && open.carries(i)) {
+        wanted[i] = Wanted::Last;
+    }
+    let mut realms = Realms::new(plan, &reached(plan, starts), starts);
+    // Per cell what a way there costs: the realms it joins amiss and its cells left to chance; then
+    // the realm it sets out from, the cell before it if no hero stands there yet, and what the cell
+    // itself joins amiss for the realm asked last.
+    let mut far: Vec<[u32; 2]> = (stepped.iter())
+        .map(|&stepped| if stepped { [0; 2] } else { [NEVER; 2] })
+        .collect();
+    let mut from: Vec<usize> = (stands.iter().zip(&realms.of))
+        .map(|(&stands, &realm)| if stands { realm } else { NONE })
+        .collect();
+    let mut before = vec![None; ground.len()];
+    let mut asked = vec![(NONE, 0); ground.len()];
+    let mut queue = BTreeSet::new();
+    let mut later = [Vec::new(), Vec::new()];
+    let mut set_out = (0..ground.len()).filter(|&i| stands[i]);
+    loop {
+        let first = set_out.next();
+        let Some((cost, i)) = first.map(|i| ([0; 2], i)).or_else(|| queue.pop_first()) else {
+            break;
+        };
+        if first.is_none() {
+            if cost != far[i] {
+                continue;
+            }
+            if wanted[i] != Wanted::No {
+                let way = core::iter::successors(Some(i), |&i| before[i]);
+                let way: Vec<usize> = way.filter(|&i| ground[i] != Ground::Way).collect();
+                match wanted[i] {
+                    Wanted::Now => return Some(way),
+                    Wanted::Late if later[0].is_empty() => later[0] = way,
+                    Wanted::Last if later[1].is_empty() => later[1] = way,
+                    _ => {}
+                }
+            }
+            // A teleporter on the way is a place of its own and so is a Border Guard's tent: what
+            // lies behind is reached once they are.
+            if stands[i] || open.stops(i) {
+                continue;
+            }
+        }
+        open.onward(i, |to| {
+            let [mut amiss, mut length] = cost;
+            length += u32::from(ground[to] == Ground::Chance);
+            if [amiss, length] >= far[to] {
+                return;
+            }
+            if ground[to] != Ground::Way {
+                if asked[to].0 != from[i] {
+                    asked[to] = (from[i], realms.amiss(open, from[i], to));
+                }
+                amiss += asked[to].1;
+            }
+            let cost = [amiss, length];
+            if cost < far[to] {
+                if !stands[to] {
+                    from[to] = from[i];
+                }
+                far[to] = cost;
+                before[to] = (!stands[i]).then_some(i);
+                queue.insert((cost, to));
+            }
+        });
+    }
+    later.into_iter().find(|way| !way.is_empty())
+}
+
+/// Whether [`way`] looks for a cell.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Wanted {
+    No,
+    /// A place is visited from it.
+    Now,
+    /// So it is, but something stops him first: a Border Guard's cell may never be his.
+    Late,
+    /// If there is nothing else.
+    Last,
 }
 
 /// No realm's number.
@@ -199,13 +283,13 @@ struct Realms {
     /// Per realm those the plan's ways lead into directly.
     onward: Vec<BTreeSet<usize>>,
     /// What [`Realms::leads`] found.
-    known: BTreeMap<[[usize; 2]; 2], bool>,
+    known: BTreeMap<([usize; 2], [usize; 3]), bool>,
 }
 
 impl Realms {
-    /// Those of the map `plan` with the plan's own ways alone, of which the starts get to the cells
-    /// `reached`.
-    fn new(plan: &Passages<'_>, reached: &[bool]) -> Self {
+    /// Those of the map `plan` with the plan's own ways alone, of which the `starts` get to the cells
+    /// `reached`. A start a guard holds is a landing too: its hero set out past nobody.
+    fn new(plan: &Passages<'_>, reached: &[bool], starts: &[usize]) -> Self {
         let mut out = Self {
             of: vec![NONE; reached.len()],
             onto: BTreeMap::new(),
@@ -213,20 +297,16 @@ impl Realms {
             onward: Vec::new(),
             known: BTreeMap::new(),
         };
-        // The steps that may join: a cell's are few, its own way back is looked up among them.
-        let back = |to: usize, from: usize| {
-            let mut found = false;
-            plan.onward(to, |back| found |= back == from);
-            found
-        };
-        let landings = plan.landings();
+        let mut landing = vec![false; reached.len()];
+        let held = starts.iter().filter(|&&start| plan.post(start) > 0);
+        (plan.landings().iter().chain(held)).for_each(|&i| landing[i] = true);
         for first in (0..reached.len()).filter(|&i| reached[i]) {
             if out.of[first] != NONE {
                 continue;
             }
             let (realm, post) = (out.posts.len(), plan.post(first));
             out.of[first] = realm;
-            if landings.contains(&first) {
+            if landing[first] {
                 out.onto.insert(first, realm + 1);
                 out.posts.extend([0, post]);
                 continue;
@@ -235,8 +315,8 @@ impl Realms {
             let mut stack = vec![first];
             while let Some(i) = stack.pop() {
                 plan.onward(i, |to| {
-                    let alike = plan.post(to) == post && !landings.contains(&to);
-                    if out.of[to] == NONE && alike && back(to, i) {
+                    let joins = out.of[to] == NONE && !landing[to] && plan.post(to) == post;
+                    if joins && plan.goes(to, i) {
                         out.of[to] = realm;
                         stack.push(to);
                     }
@@ -245,18 +325,27 @@ impl Realms {
         }
         out.onward = vec![BTreeSet::new(); out.posts.len()];
         for i in (0..reached.len()).filter(|&i| reached[i]) {
-            let mut next = Vec::new();
-            plan.onward(i, |to| next.push(out.entered(to)));
-            let stays = (!plan.carries(i)).then_some(i);
-            let ends = plan.leads(i).into_iter().chain(stays).map(|to| out.of[to]);
             // Who comes out of a teleporter without room to step back onto it does not see its
             // other side.
-            let (next, ends) = (next.into_iter(), ends.collect::<Vec<_>>().into_iter());
-            out.onward[out.of[i]].extend(next.filter(|&realm| realm != NONE));
-            let onto = out.entered(i);
-            out.onward[onto].extend(ends.filter(|&realm| realm != NONE));
+            let (realm, onto) = (out.of[i], out.entered(i));
+            plan.onward(i, |to| {
+                if out.of[to] != realm || landing[to] {
+                    out.leading(realm, out.entered(to));
+                }
+            });
+            let stays = (!plan.carries(i)).then_some(i);
+            for to in plan.leads(i).into_iter().chain(stays) {
+                out.leading(onto, out.of[to]);
+            }
         }
         out
+    }
+
+    /// A way of the plan's leads from the realm `from` into the realm `to`, if there is one.
+    fn leading(&mut self, from: usize, to: usize) {
+        if to != from && to != NONE {
+            self.onward[from].insert(to);
+        }
     }
 
     /// The realm of who steps onto the cell `to`.
@@ -273,8 +362,8 @@ impl Realms {
             while let Some(i) = queue.pop_front() {
                 let realm = self.of[i];
                 open.onward(i, |to| {
-                    let own = [open.post(to); 2];
-                    if self.of[to] == NONE && (!past || open.passed(self.posts[realm], own)) {
+                    let own = [open.post(to)];
+                    if self.of[to] == NONE && (!past || open.passed(self.posts[realm], &own)) {
                         self.of[to] = realm;
                         queue.push_back(to);
                     }
@@ -285,22 +374,41 @@ impl Realms {
 
     /// Whether the plan's ways lead from the realm `from` to the realm `to` past no guards but
     /// those of the posts `passed` of the map `open`.
-    fn leads(&mut self, open: &Passages<'_>, [from, to]: [usize; 2], passed: [usize; 2]) -> bool {
-        if let Some(&known) = self.known.get(&[[from, to], passed]) {
+    fn leads(&mut self, open: &Passages<'_>, [from, to]: [usize; 2], passed: [usize; 3]) -> bool {
+        if let Some(&known) = self.known.get(&([from, to], passed)) {
             return known;
         }
         let mut seen = BTreeSet::from([from]);
         let mut stack = vec![from];
         while let Some(realm) = stack.pop() {
             for &next in &self.onward[realm] {
-                if open.passed(self.posts[next], passed) && seen.insert(next) {
+                if open.passed(self.posts[next], &passed) && seen.insert(next) {
                     stack.push(next);
                 }
             }
         }
         let leads = seen.contains(&to);
-        self.known.insert([[from, to], passed], leads);
+        self.known.insert(([from, to], passed), leads);
         leads
+    }
+
+    /// How many steps between the cell `cell`, opened on a way from the realm `from`, and the plan's
+    /// ways around it join realms that these join past other guards alone.
+    fn amiss(&mut self, open: &Passages<'_>, from: usize, cell: usize) -> u32 {
+        let mut out = 0;
+        let own = [self.posts[from], open.post(cell)];
+        for near in open.round(cell) {
+            // Who lands does not board again: a step may lead one way.
+            let (there, back) = (self.entered(near), self.of[near]);
+            if back == NONE || [there, back] == [from; 2] {
+                continue;
+            }
+            let passed = [own[0], own[1], open.post(near)];
+            let there = open.goes(cell, near) && !self.leads(open, [from, there], passed);
+            let back = open.goes(near, cell) && !self.leads(open, [back, from], passed);
+            out += u32::from(there) + u32::from(back);
+        }
+        out
     }
 
     /// The cells to close so that every step on the map `open` from one realm into another is one
@@ -325,7 +433,7 @@ impl Realms {
                 open.post(i)
             };
             for to in away {
-                let passed = [own, open.post(to)];
+                let passed = [own, open.post(to), 0];
                 let realms = [self.of[i], self.entered(to)];
                 if !closed[i] && !closed[to] && !self.leads(open, realms, passed) {
                     let shut = if free[to] { to } else { i };
@@ -352,7 +460,7 @@ impl Realms {
                 .map(|&i| self.of[i])
                 .collect();
             for &i in visitors.iter().filter(|&&i| free[i] && !from.is_empty()) {
-                let (post, realm) = ([open.post(i); 2], self.of[i]);
+                let (post, realm) = ([open.post(i), 0, 0], self.of[i]);
                 let mut leads = |&to: &usize| self.leads(open, [realm, to], post);
                 closed[i] |= realm != NONE && !from.iter().any(&mut leads);
             }

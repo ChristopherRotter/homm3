@@ -13,7 +13,7 @@ use alloc::vec::Vec;
 
 use h3_kernel::Rng;
 
-use crate::balance::{BalanceMeasure, Crossing, Fairness, NEVER, TravelFrame, Travels};
+use crate::balance::{BalanceMeasure, Crossing, Fairness, TravelFrame, Travels, entrance};
 use crate::cells::Cells;
 use crate::generate::GeneratedMap;
 use crate::objectives::Objectives;
@@ -67,8 +67,9 @@ struct Board<'a> {
     refill: Refill<'a>,
     /// The balance's travels on it.
     crossing: Crossing<'a>,
-    /// Per place and start whether the start got there on the map as it came.
-    reached: Vec<Vec<bool>>,
+    /// The entrances each start got to on the map as it came: of the balance's places and of all
+    /// else placed before the first obstacle, a teleporter, a Border Guard's tent.
+    reached: Vec<(usize, usize)>,
     now: Unfair,
 }
 
@@ -91,14 +92,6 @@ fn around(cells: &Cells, cell: usize, reach: i32) -> Vec<usize> {
     let steps = (-reach..=reach).flat_map(|dy| (-reach..=reach).map(move |dx| [dx, dy]));
     let near = steps.filter_map(|[dx, dy]| cells.index(x + dx, y + dy, z));
     near.collect()
-}
-
-/// Per place and start whether the start gets there.
-fn reached(travels: &Travels) -> Vec<Vec<bool>> {
-    let sites = travels.sites.iter();
-    sites
-        .map(|site| site.times.iter().map(|&time| time != NEVER).collect())
-        .collect()
 }
 
 /// One of `of`, which are some.
@@ -140,7 +133,7 @@ impl Search<'_> {
         let crossing = Crossing::new(self.frame, &first, &placed, &self.fairness.pace);
         let mut board = Board {
             now: self.unfair(crossing.travels()),
-            reached: reached(crossing.travels()),
+            reached: self.reached(&crossing, &first, &placed),
             crossing,
             refill: Refill::new(input, cells, objects),
         };
@@ -163,6 +156,23 @@ impl Search<'_> {
         out
     }
 
+    /// Each start and an entrance it gets to of the objects placed before the first obstacle.
+    fn reached(
+        &self,
+        crossing: &Crossing<'_>,
+        cells: &Cells,
+        objects: &Objects,
+    ) -> Vec<(usize, usize)> {
+        let doors: BTreeSet<usize> = (0..self.placed)
+            .filter_map(|object| entrance(cells, objects, object))
+            .collect();
+        let pairs = (0..crossing.travels().starts.len())
+            .flat_map(|start| doors.iter().map(move |&door| (start, door)));
+        pairs
+            .filter(|&(start, door)| crossing.gets_to(start, door))
+            .collect()
+    }
+
     fn unfair(&self, travels: &Travels) -> Unfair {
         let measure = BalanceMeasure::of(travels, self.fairness);
         let each = measure.scores.iter().zip(self.fairness.bounds);
@@ -176,12 +186,7 @@ impl Search<'_> {
             let land = cells.cells()[i].land();
             self.marks[i] == Some(PlanMark::Loose) && ![WATER, ROCK].map(u32::from).contains(&land)
         };
-        let stands = |object: usize| {
-            let o = &objects.placed()[object];
-            let shape = &objects.prototypes()[o.prototype].shape;
-            let [x, y, z] = o.position;
-            cells.index(x - shape.entrance[0], y - shape.entrance[1], z)
-        };
+        let stands = |object: usize| entrance(cells, objects, object);
         let monsters = (0..self.placed)
             .filter(|&object| objects.placed()[object].class == MONSTERS as u32)
             .filter_map(stands);
@@ -235,11 +240,9 @@ impl Search<'_> {
         board.refill.mark();
         board.crossing.mark();
         if self.moved(board, spots, rng) {
-            let travels = board.crossing.travels();
-            let unfair = self.unfair(travels);
-            let mut pairs =
-                (reached(travels).into_iter().flatten()).zip(board.reached.iter().flatten());
-            if unfair < board.now && pairs.all(|(now, &then)| now || !then) {
+            let unfair = self.unfair(board.crossing.travels());
+            let still = |&(start, door): &(usize, usize)| board.crossing.gets_to(start, door);
+            if unfair < board.now && board.reached.iter().all(still) {
                 board.now = unfair;
                 return true;
             }

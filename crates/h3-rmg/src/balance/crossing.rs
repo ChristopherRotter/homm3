@@ -7,7 +7,7 @@ use alloc::collections::BTreeSet;
 use alloc::vec::Vec;
 
 use super::travel::{Heroes, Land, Pace};
-use super::{Prize, TravelFrame, Travels};
+use super::{NEVER, Prize, TravelFrame, Travels};
 use crate::cells::Cells;
 use crate::objects::Objects;
 
@@ -90,6 +90,13 @@ impl<'a> Crossing<'a> {
     /// The travels as of the last [`Crossing::refresh`].
     pub fn travels(&self) -> &Travels {
         &self.travels
+    }
+
+    /// Whether the start `s` of the travels gets to an object with the entrance `cell`, a site or
+    /// not, as of the last [`Crossing::refresh`].
+    pub fn gets_to(&self, s: usize, cell: usize) -> bool {
+        let home = self.travels.starts[s].home;
+        self.land.visited(&self.travels.times[s], cell, home) != NEVER
     }
 
     /// The cell of index `cell` closed by an obstacle, or opened: one no other object stands on.

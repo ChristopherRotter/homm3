@@ -186,7 +186,7 @@ pub(super) struct Land<'a> {
 }
 
 /// The cell of `object`'s entrance.
-fn entrance(cells: &Cells, objects: &Objects, object: usize) -> Option<usize> {
+pub(crate) fn entrance(cells: &Cells, objects: &Objects, object: usize) -> Option<usize> {
     let o = objects.placed().get(object)?;
     let shape = objects.prototypes()[o.prototype].shape;
     let [x, y, z] = o.position;
@@ -744,6 +744,17 @@ impl<'a> Land<'a> {
             });
         }
         true
+    }
+
+    /// The cells the steps from the cell `i` lead to; `steps` is [`Land::steps`].
+    pub(super) fn next(&self, i: usize, steps: &[usize; 8]) -> impl Iterator<Item = usize> {
+        let ways = self.ways[i];
+        let mut to = ways.plain | ways.asking;
+        core::iter::from_fn(move || {
+            let k = (to != 0).then(|| to.trailing_zeros() as usize % 8)?;
+            to &= to.wrapping_sub(1);
+            Some(i.wrapping_add(steps[k]))
+        })
     }
 
     /// Every step from the cell `i`, stood on at `time`: the cell it leads to and when.

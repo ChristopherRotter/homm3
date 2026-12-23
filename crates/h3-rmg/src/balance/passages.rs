@@ -4,7 +4,7 @@
 use alloc::collections::BTreeSet;
 use alloc::vec::Vec;
 
-use super::travel::{Land, NEVER, Pace, Prices};
+use super::travel::{Land, NEVER, Pace};
 use crate::cells::Cells;
 use crate::objects::{BORDER_GUARDS, Objects};
 
@@ -18,7 +18,6 @@ pub(crate) struct Passages<'a> {
     /// Who holds a cell: each set of guards that holds one, by their places among those given,
     /// ascending.
     posts: Vec<Vec<usize>>,
-    prices: Prices,
     steps: [usize; 8],
 }
 
@@ -72,7 +71,6 @@ impl<'a> Passages<'a> {
         Self {
             held,
             posts,
-            prices: Prices::new(pace, 0),
             steps: land.steps(),
             land,
         }
@@ -102,18 +100,27 @@ impl<'a> Passages<'a> {
     }
 
     /// Whether who has passed the posts `passed` stands in the post `post` past no other guard.
-    pub(crate) fn passed(&self, post: usize, passed: [usize; 2]) -> bool {
+    pub(crate) fn passed(&self, post: usize, passed: &[usize]) -> bool {
         let by = |guard: &usize| passed.iter().any(|&p| self.posts[p].contains(guard));
         self.posts[post].iter().all(by)
     }
 
     /// Every step from the cell `cell`, once a hero stands there: the cell it leads to. On a
     /// teleporter one stands who came out of it; on one that only leads away nobody does.
-    pub(crate) fn onward(&self, cell: usize, mut each: impl FnMut(usize)) {
+    pub(crate) fn onward(&self, cell: usize, each: impl FnMut(usize)) {
         if !self.land.leaves(cell) {
-            let cost = (&self.prices, &self.steps);
-            self.land.onward(cell, 0, cost, |to, _| each(to));
+            self.land.next(cell, &self.steps).for_each(each);
         }
+    }
+
+    /// Whether one of them leads to the cell `to`.
+    pub(crate) fn goes(&self, cell: usize, to: usize) -> bool {
+        self.land.next(cell, &self.steps).any(|next| next == to) && !self.land.leaves(cell)
+    }
+
+    /// The cells around the cell `cell`, and it.
+    pub(crate) fn round(&self, cell: usize) -> impl Iterator<Item = usize> + use<> {
+        self.land.round(cell)
     }
 
     /// Whether a teleporter or a Border Guard on the cell `cell` stops who steps onto it.

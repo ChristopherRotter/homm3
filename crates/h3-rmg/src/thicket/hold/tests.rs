@@ -108,7 +108,8 @@ fn what_only_chance_reaches_is_kept() {
     // A mine with its entrance beside the way of the plan that no start reaches, and one past all.
     world.put((53, 0), [3, 3, 0]);
     world.put((53, 0), [5, 6, 0]);
-    assert_eq!(held(&mut world, &[], false), [0, 1]);
+    let count = held(&mut world, &[], false);
+    assert_eq!(count, [0, 1], "{:#?}", shown(&world));
     let expected = [
         ".??????", //
         "#.####?", "#?.##??", "##.o###", "#######", "#######", "#####o#",
@@ -131,6 +132,40 @@ fn a_border_guard_holds_its_passage() {
     assert_eq!(shown(&world)[4], "...#...");
     // Without one the passage is free, and so is the way beside it.
     assert_eq!(held(&mut drawn(&rows), &[], false), [0, 0]);
+}
+
+// covers: RMG-AIM-060
+/// Two Border Guards on one cell ask for both their tents, and each of them holds the passage.
+#[test]
+fn two_border_guards_on_a_cell_both_hold_it() {
+    let rows = [
+        "...#...", //
+        ".......", "...#...", "...#...", "...?...", "...#...", "...#...",
+    ];
+    for tents in [&[1][..], &[2], &[1, 2]] {
+        let mut world = drawn(&rows);
+        let borders = [1, 2].map(|key| world.put((9, key), [3, 1, 0]));
+        for &key in tents {
+            world.put((10, key), [0, key as i32 * 2, 0]);
+        }
+        let behind = world.put((53, 0), [5, 6, 0]);
+        let both = tents.len() == 2;
+        if both {
+            assert_eq!(held(&mut world, &borders, false), [1, 0]);
+        }
+        let (pace, shut) = (Passages::pace(false), [3, 17, 24, 31, 38, 45]);
+        for guards in [&[][..], &borders[..1], &borders[1..], &borders] {
+            let mut map = Passages::new(&world.cells, &world.objects, guards, &pace);
+            map.close(&shut, true);
+            let least = Passages::least(&map.flood(0), &map.visitors(&world.objects, behind));
+            let past = guards.len().min(1) as u32;
+            assert_eq!(
+                least,
+                if both { past } else { NEVER },
+                "{tents:?} {guards:?}"
+            );
+        }
+    }
 }
 
 // covers: RMG-AIM-060
@@ -222,8 +257,9 @@ fn a_landing_leads_one_way() {
 
 // covers: RMG-AIM-060
 /// On any map, whatever of the cells still left to chance step 13 leaves open: every place reached
-/// with all of them open is reached with all of them closed, and no cell of the plan is reached and
-/// no place visited past less of its guards, each asked alone, than by the plan's own ways.
+/// with all of them open is reached with all of them closed, and no cell a start's plan led to is
+/// reached and no place visited past less of its guards, each asked alone, than by the plan's own
+/// ways.
 #[test]
 fn no_draw_leads_round_a_guard_or_cuts_a_place_off() {
     let mut rng = Numbers(60);
@@ -246,12 +282,11 @@ fn no_draw_leads_round_a_guard_or_cuts_a_place_off() {
         let guards: Vec<usize> = world.guards.iter().map(|g| g.0).chain(borders).collect();
         let boats = rng.below(2) == 0;
         let pace = Passages::pace(boats);
-        // Heroes set out from cells no guard holds.
-        let map = Passages::new(&world.cells, &world.objects, &guards, &pace);
+        // Heroes set out from any cell, one a guard holds too.
         let free: Vec<usize> = (0..world.cells.cells().len())
             .filter(|&i| {
                 let data = world.cells.cells()[i].tile_data;
-                data & FREE != 0 && data & (KEPT | ENTRANCE) != 0 && map.post(i) == 0
+                data & FREE != 0 && data & (KEPT | ENTRANCE) != 0
             })
             .collect();
         let starts: Vec<usize> = (0..free.len().min(2))
@@ -275,6 +310,8 @@ fn no_draw_leads_round_a_guard_or_cuts_a_place_off() {
             (fronts, places.collect::<Vec<_>>())
         };
         let (before, _) = fronts(&world, None, &|_| true);
+        // The ways of the plan no start gets to are as good as left to chance.
+        let (led, _) = fronts(&world, None, &|_| false);
         let held = Held {
             objects: &world.objects,
             guards: &guards,
@@ -294,9 +331,12 @@ fn no_draw_leads_round_a_guard_or_cuts_a_place_off() {
         for &guard in guards.iter().take(8) {
             let [now, plan] = [&open as &dyn Fn(usize) -> bool, &|_| false]
                 .map(|o| fronts(&world, Some(guard), o).0);
-            for (now, plan) in now.iter().flatten().zip(plan.iter().flatten()) {
-                assert!(now == plan || *plan == NEVER, "round {guard}");
-                seen[2] += usize::from(*plan == 1);
+            for (cell, (now, plan)) in (now.iter().flatten().zip(plan.iter().flatten())).enumerate()
+            {
+                let cell = cell % world.cells.cells().len();
+                let led = led.iter().any(|front| front[cell] != NEVER);
+                assert!(now == plan || *plan == NEVER || !led, "round {guard}");
+                seen[2] += usize::from(*plan == 1 && led);
             }
             for (now, plan) in now.iter().zip(&plan) {
                 for visitors in &places {

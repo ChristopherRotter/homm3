@@ -49,8 +49,8 @@ pub struct Thicket {
 pub struct Ways {
     /// The pairs of a start and a place that the plan's own ways join.
     pub planned: u32,
-    /// Those for which a guard of a passage has to be passed on every way of the plan's own, but
-    /// not on the finished map.
+    /// Those for which a guard of a passage, or any of them, has to be passed on every way of the
+    /// plan's own, but not on the finished map.
     pub round: u32,
     /// Those not joined on the finished map: an obstacle cut them off.
     pub cut: u32,
@@ -70,8 +70,8 @@ impl Ways {
         let starts = starts(&map.colours, &map.cells);
         // Per start and place: joined on the map as it is and by the plan's own ways alone, past a
         // guard.
-        let fronts = |guard: Option<usize>| -> Vec<[u32; 2]> {
-            let now = Passages::new(&map.cells, &map.objects, guard.as_slice(), &pace);
+        let fronts = |guards: &[usize]| -> Vec<[u32; 2]> {
+            let now = Passages::new(&map.cells, &map.objects, guards, &pace);
             let mut plan = now.clone();
             plan.close(&unkept, true);
             let views = [now, plan];
@@ -86,10 +86,13 @@ impl Ways {
             out
         };
         let mut out = Self::default();
-        let free = fronts(None);
+        let free = fronts(&[]);
         let mut round = vec![false; free.len()];
-        for guard in guards(&map.connected, &map.objects) {
-            for (round, [now, plan]) in round.iter_mut().zip(fronts(Some(guard))) {
+        // Each guard alone, then all of them: where two ways lead past one each, none of the two has
+        // to be passed, but one has.
+        let all = guards(&map.connected, &map.objects);
+        for guards in all.chunks(1).chain([&all[..]]) {
+            for (round, [now, plan]) in round.iter_mut().zip(fronts(guards)) {
                 *round |= now < plan && plan != NEVER;
             }
         }
