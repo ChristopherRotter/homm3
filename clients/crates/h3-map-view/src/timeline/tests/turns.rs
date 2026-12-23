@@ -1108,7 +1108,10 @@ fn a_question_among_a_turn_s_start_s_boxes_tells_its_answer() {
     }
     let (t, hero) = hero.unwrap();
     replay.equipped(400, (hero, shown(3)));
-    replay.equipped(400, (hero.wrapping_add(1), shown(-3)));
+    // (Under the date's window, the last before the hero's.)
+    let under = replay.at(t - 1).unwrap().drawn.kingdom.status.clone();
+    assert!(matches!(under, Some(Status::Date(_))), "{under:?}");
+    replay.equipped(t - 1, (hero.wrapping_add(1), shown(-3)));
     assert_eq!(
         status(&replay.at(t).unwrap().drawn),
         (hero, [4, 3, 2, 1], 3, 1)
