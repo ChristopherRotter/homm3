@@ -173,14 +173,22 @@ the rest is the objects' and the obstacles', increments 6 and 5. The price, all 
 times the original's old instructions: S 1.47 and 1.48 (one and two levels), M 1.10 and 1.14, L 1.24 and 2.03, XL 1.81 and
 1.83; L with two levels, a hair over decision 20's two, gets its work anew with increment 6.
 
-### Increments 6 and 5 (being built)
+### Increment 6 — the fairest of several maps (closed 2026-12-23)
 
-- **6 — Objects** (before 5, decision 21; started 2026-12-22 on `e30/fairest`): the guards' counts drawn again (cheap
-  tries), steps 4 to 15 made again (whole tries), the fairest map kept, the counts in the presets. Its research:
-  placement by rules won nothing (`E30-log-objects.md`, on its branch).
-- **5 — Obstacles** (decision 24; started 2026-12-22 on `e30/thicket`): the obstacles near guards opened and closed by
-  a search under the balance (300 moves), the guards between zones held against ways round them. Its research:
-  reaction–diffusion did not pay (`E30-log-obstacles.md`, on its branch).
+T6a, T6b, T6d; its scope in `E30-archive.md`, its records `E30-log-{fairest,kinds}.md`. A layout gets several finished maps
+(redraws, RMG-AIM-030) and the kept one its guards' counts drawn again where that is fairer (recounts, RMG-AIM-031), so
+many as the budget lets: the default about twice the original's old instructions, `sod:fair` about six times (decision
+21). **The custom maps are fairer than the original's now:** two players 13 for 23 by the default and 6 by `sod:fair` (0 is
+fair), three to eight 26 for 35 and 20. The islands' seas follow the original's range (decision 26). Closed without: 8XM8
+and "Dragons" on L by `strict-fixed` with a wide sea have now and then no map; how far apart the starts are is the
+layout's, no redraw moves it.
+
+### Increment 5 — obstacles (being built)
+
+Decision 24; started 2026-12-22 on `e30/thicket`: the obstacles near guards opened and closed by a search under the balance,
+the guards between zones held against ways round them. On top of increment 6 the search wins about 0.9 points, by any
+armies; its setting by map size is proposed. Its research: reaction–diffusion did not pay (`E30-log-obstacles.md`,
+on its branch).
 
 ## The verdict (sketched)
 
