@@ -560,7 +560,14 @@ fn a_whole_games_messages_are_no_battles() {
     };
     // Its turn's word too (E24 M8 T10), and a trade's held artifact (M6 T9).
     let word = ClientMessage::TurnBegun { day: 1 };
-    for message in [line, word, ClientMessage::TradeHeld { place: None }] {
+    for message in [
+        line,
+        word,
+        ClientMessage::TradeHeld {
+            place: None,
+            steps: Vec::new(),
+        },
+    ] {
         assert_eq!(
             to(&send(&mut s, A, message), A),
             [ServerMessage::GameRejected {

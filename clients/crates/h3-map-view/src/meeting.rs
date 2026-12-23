@@ -95,7 +95,8 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use h3_protocol::wire::game::{
-    ArmyCommand, ArtifactAt, ArtifactPlace, Decision, GameCommand, GameObservation, Manage,
+    ArmyCommand, ArtifactAt, ArtifactPlace, Decision, GameCommand, GameObservation, HeldStep,
+    Manage,
 };
 use h3_render::Bugs;
 use h3_ui::chat::{ChatEdit, ChatKey, Sent};
@@ -108,7 +109,7 @@ use serde::Deserialize;
 
 use crate::creature::{self, At, HERO_SCREEN, Sources};
 use crate::hero::{
-    self, ArmyClick, Asked, BOOK_AT, CATAPULT_AT, Child, Done, Held, HeroLayout, Kit, PLACES,
+    self, ArmyClick, Asked, BOOK_AT, CATAPULT_AT, Child, Done, Held, HeroLayout, Kit, Lift, PLACES,
     POSITIONS, Portraits, SKILL_PLACES, Screen, Told, army_click, asked_after, assembly, described,
     framed, moves, refused, rotation,
 };
@@ -1197,6 +1198,9 @@ pub struct Open {
     split: bool,
     frames: Vec<(usize, usize)>,
     held: Option<(usize, Held)>,
+    /// What was done with the artifacts held since the first was taken up, while the last has no
+    /// place ([`Self::steps`]).
+    steps: Vec<HeldStep>,
     asked: Asked,
     combinations: BTreeSet<u32>,
     artifacts: bool,
@@ -1232,6 +1236,7 @@ impl Open {
             split: false,
             frames: Vec::new(),
             held: None,
+            steps: Vec::new(),
             asked: Asked::Nothing,
             combinations: BTreeSet::new(),
             artifacts: false,
@@ -1366,6 +1371,16 @@ impl Open {
         self.held.as_ref().map(|(side, held)| (*side, held))
     }
 
+    /// What was done since the held artifact's place was left, in order (HER-ART-009; design §6.68):
+    /// drops whose artifact had no other place than the hand, as the original always has it there,
+    /// and combinations built at one. The engine still has every artifact where it was: its read
+    /// takes these beside [`Self::held`], whose place is the first one's, and the host shows both
+    /// heroes so. Empty while a drop is a move of its own.
+    #[must_use]
+    pub fn steps(&self) -> &[HeldStep] {
+        &self.steps
+    }
+
     /// The cursor's `artifact.def` frame while an artifact is held and nothing shows over the
     /// screen (`mouse_set_cursor` with type 4, 0x5AF972; a box's loop draws the default cursor),
     /// else none.
@@ -1377,10 +1392,19 @@ impl Open {
     }
 
     /// The drop's moves a question waits for (the original's hero wears the artifact while it
-    /// shows), none while no drop's question shows.
+    /// shows), none while no drop's question shows, and none while another artifact is in hand (the
+    /// host reads both heroes after [`Self::steps`] then).
     #[must_use]
     pub fn pending(&self) -> Vec<GameCommand> {
-        self.asked.pending()
+        match self.asked {
+            Asked::InHand { from, .. } if self.held.is_none() => {
+                let steps = self.steps.clone();
+                Vec::from([GameCommand::Manage {
+                    manage: Manage::Held { from, steps },
+                }])
+            }
+            asked => asked.pending(),
+        }
     }
 
     /// Whether the viewer moves the things of the hero on `side` ([`Meeting::own`]). An ally's hero
@@ -1671,7 +1695,8 @@ impl Open {
     /// [`Screen::lit`]) or onto an artifact of a hero not the viewer's; back where it was off,
     /// no command; else the engine's move from its place, the position's artifact going back
     /// there, which the original holds on the cursor instead (a swap, 0x5AF94B); since E24 M6 T9
-    /// (design §6.57) in two moves where it does not go back there ([`Screen::lifts`]). In SoD
+    /// (design §6.57) in two moves where it does not go back there ([`Screen::lifts`]), or, both
+    /// backpacks full, none before nothing is in hand ([`Self::drop_in_hand`]). In SoD
     /// (0x5AF88D, 0x5AF946: `combination_prompt_after_equip` 0x4DC100) the hero screen's
     /// question, the move sent at its answer. The selection reset after it. *Not built:* a
     /// campaign's refusal of the Grail (0x5AF7F0).
@@ -1689,6 +1714,10 @@ impl Open {
         }
         let position = screen.positions.get(p).copied().unwrap_or(u16::MAX);
         let back = from_side == side && held.at == Some(p);
+        let lifts = screen.lifts.get(p).copied().flatten().filter(|_| !back);
+        if !self.steps.is_empty() || lifts == Some(Lift::InHand) {
+            return self.drop_in_hand((from_side, held), (side, p), position, texts);
+        }
         let moved = (!back).then(|| {
             (
                 self.artifact_at(from_side, held.place),
@@ -1697,7 +1726,10 @@ impl Open {
         });
         // The position's artifact out of the way first, where the held one's position does not take
         // it (E24 M6 T9, [`Screen::lifts`]): it is held there then.
-        let lifts = moved.and_then(|_| screen.lifts.get(p).copied().flatten());
+        let lifts = lifts.and_then(|lift| match lift {
+            Lift::To(to) => Some(to),
+            Lift::InHand => None,
+        });
         let lifted = lifts.map(|to| {
             let position = ArtifactPlace::Worn { position };
             (self.artifact_at(side, position), to)
@@ -1743,6 +1775,58 @@ impl Open {
                 Answer::Commands(commands)
             }
         }
+    }
+
+    /// [`Self::drop_worn`] where what lies there has no place but the hand (HER-ART-009; design
+    /// §6.68): one more of [`Self::steps`], or the last of them undone where the drop is where that
+    /// was; the drop's question as ever, its assembly a step. The artifact that lay there is held
+    /// next, for the engine still off the first one's place; with none there the steps are sent.
+    fn drop_in_hand(
+        &mut self,
+        (from_side, held): (usize, Held),
+        (side, p): (usize, usize),
+        position: u16,
+        texts: &Catalogue,
+    ) -> Answer {
+        let from = self.artifact_at(from_side, held.place);
+        let to = self.artifact_at(side, ArtifactPlace::Worn { position });
+        let drop = HeldStep::Drop { to };
+        if self.steps.last() == Some(&drop) {
+            self.steps.pop();
+        } else {
+            self.steps.push(drop);
+        }
+        let screen = &self.meeting.heroes[side];
+        // MCL-Q213: a gift to an ally's hero asks nothing.
+        let dropped = (screen.dropped.get(p).copied().flatten()).filter(|_| self.own(side));
+        let next = held.swapped(screen, p);
+        // The first one held again, its own position lit (a drop there puts it back).
+        let first = &self.meeting.heroes[from_side].positions;
+        let own = (first.iter()).position(|&at| held.place == ArtifactPlace::Worn { position: at });
+        let at = own.filter(|_| self.steps.is_empty());
+        self.held = next.map(|next| (from_side, Held { at, ..next }));
+        self.reset = true;
+        if let Some(whole) = asked_after(dropped, &mut self.combinations) {
+            self.asked = Asked::InHand {
+                from,
+                hero: to.hero,
+                at: position,
+            };
+            return Answer::Open(Opening::Told(assembly(texts, whole), Style::OkCancel));
+        }
+        self.handed(from)
+    }
+
+    /// After a step: the screen laid out again while an artifact is in hand, else the steps sent,
+    /// the first one taken from `from`: the engine makes all of them or none.
+    fn handed(&mut self, from: ArtifactAt) -> Answer {
+        if self.held.is_some() {
+            return Answer::Refresh;
+        }
+        let steps = core::mem::take(&mut self.steps);
+        Answer::Command(GameCommand::Manage {
+            manage: Manage::Held { from, steps },
+        })
     }
 
     /// The left press on backpack place `k` of `side` (`swap_backpack_click` 0x5AF990): with an
@@ -1795,6 +1879,10 @@ impl Open {
         let from = self.artifact_at(from_side, held.place);
         let to = self.artifact_at(side, ArtifactPlace::Backpack { index });
         self.held = None;
+        if !self.steps.is_empty() {
+            self.steps.push(HeldStep::Drop { to });
+            return self.handed(from);
+        }
         if from == to {
             return Answer::Refresh;
         }
@@ -1807,6 +1895,7 @@ impl Open {
     /// move_refused`, E24 M6 T8, R2-8): none is held any more, each is where the engine has it.
     pub fn move_refused(&mut self) {
         self.held = None;
+        self.steps.clear();
     }
 
     /// Button `id` clicked (`sub_5B10D0`, the release of the left button over it or its key's):
@@ -1833,7 +1922,7 @@ impl Open {
             // The window drawn whole, the selection kept without its frames (0x5B124C); the
             // artifact held back where it was (the user, 2026-12-22; the original's stays on this
             // machine's cursor and is lost to the other's).
-            self.held = None;
+            self.move_refused();
             self.frames.clear();
             self.covered = true;
             return Answer::Command(GameCommand::Manage {
@@ -2034,6 +2123,12 @@ impl Open {
         self.child = None;
         let asked = core::mem::replace(&mut self.asked, Asked::Nothing);
         let right = matches!(asked, Asked::Assemble(..) | Asked::Disassemble(..));
+        if let Asked::InHand { from, hero, at } = asked {
+            if id == message::YES {
+                self.steps.push(HeldStep::Assemble { hero, at });
+            }
+            return self.handed(from);
+        }
         let Some(mut commands) = asked.commands(id == message::YES) else {
             self.child_end();
             return Answer::Changed;

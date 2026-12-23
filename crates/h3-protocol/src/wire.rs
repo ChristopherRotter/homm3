@@ -1773,7 +1773,8 @@ pub enum ClientMessage {
         text: String,
     },
     /// The artifact on the seat's cursor in its open trade (E24 M6 T9, v166; GAM-TEM-005, design-m6
-    /// §6.61): the place of its trade's hero it was picked up at, none once nothing is held. The
+    /// §6.61): the place of its trade's hero it was picked up at, none once nothing is held; since
+    /// v167 with what was done since where a drop left another in hand (HER-ART-009). The
     /// trade's other player alone is told it (`TradeHeld`), as the original sends the hero without it
     /// after the press (`swap_network_sync` 0x5AFBF0). No command: it takes no number, moves
     /// nothing, changes no state, is not journaled and enters no record. Heeded only of the player
@@ -1784,6 +1785,8 @@ pub enum ClientMessage {
     TradeHeld {
         /// The place; none: nothing is held.
         place: Option<game::ArtifactPlace>,
+        /// What was done with it so far, in order ([`game::GameQuery::Held`]).
+        steps: Vec<game::HeldStep>,
     },
     /// Auto Combat's request for the seat's battle turn (E24 M8 T6c, v148; design-m8 §8.39,
     /// MCL-Q98 (b) refined: one action at a time): the server's computer decides the seat's side,

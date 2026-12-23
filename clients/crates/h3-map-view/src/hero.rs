@@ -495,10 +495,10 @@ pub struct Screen {
     /// (`hero_can_replace_artifact` 0x4E2840; T3c2a, design §6.12): the host's, from the engine's
     /// hero model; none lit when none is held.
     pub lit: [bool; POSITIONS],
-    /// Where the artifact worn at a position goes first when the held one is dropped there, in
-    /// the original's order (E24 M6 T9, design §6.57: the meeting's, a combination that does not
-    /// go back to the held one's position): the host's; none where the engine's one move does it.
-    pub lifts: [Option<ArtifactAt>; POSITIONS],
+    /// What becomes of the artifact worn at a position when the held one is dropped there, in the
+    /// original's order (E24 M6 T9, design §6.57: the meeting's, a combination that does not go back
+    /// to the held one's position): the host's; none where the engine's one move does it.
+    pub lifts: [Option<Lift>; POSITIONS],
     /// Why the backpack refuses the artifact held on the cursor (`hero_give_backpack_artifact`
     /// 0x4E2F90; T3c2a): the host's, from the engine's hero model; none when it takes it or none
     /// is held.
@@ -514,6 +514,17 @@ pub struct Screen {
     /// (MCL-Q103 (a), the user: the original's take no test of the turn). The host's ([`of`]
     /// gives none).
     pub waiting: bool,
+}
+
+/// What becomes of a combination a held artifact is dropped on whose place does not take it back
+/// ([`Screen::lifts`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Lift {
+    /// It goes to a backpack's end first, a move of its own, and is held there.
+    To(ArtifactAt),
+    /// Both backpacks are full: it is in hand and nowhere else, as in the original, and nothing is
+    /// sent before nothing is in hand (`meeting::Open::steps`; design §6.68, MCL-Q264).
+    InHand,
 }
 
 /// Why the backpack refuses the artifact held on the cursor (`backpack_refusal_text` 0x4E2ED0;

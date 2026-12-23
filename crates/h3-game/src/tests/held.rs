@@ -188,7 +188,7 @@ fn a_trade_s_other_player_sees_the_acting_one_s_hero_without_what_it_holds() {
     let (ring, bag) = (worn(2), carried(0));
     // Red acts: its hero without the artifact, its facts as red reads them itself.
     for place in [ring, bag] {
-        let seen = trade_held(&state, &rules, RED, place).unwrap();
+        let seen = trade_held(&state, &rules, RED, place, &[]).unwrap();
         let own = held_artifact(&state, &rules, RED, (RED_HERO, place), RED_HERO, &[]).unwrap();
         assert_eq!((seen.hero, &seen.details), (RED_HERO, &own.details[0].1));
         let now = hero_facts_of(&state, &rules, RED_HERO);
@@ -196,26 +196,37 @@ fn a_trade_s_other_player_sees_the_acting_one_s_hero_without_what_it_holds() {
         assert_eq!(seen.facts, without.map(|(_, facts)| facts).or(now));
     }
     // Nothing there; blue, who waits; then red, the action passed.
-    assert_eq!(trade_held(&state, &rules, RED, worn(1)), None);
+    assert_eq!(trade_held(&state, &rules, RED, worn(1), &[]), None);
     let blues = carried(0);
     assert!(!state.hero(SECOND).unwrap().backpack.is_empty());
-    assert_eq!(trade_held(&state, &rules, BLUE, blues), None);
+    assert_eq!(trade_held(&state, &rules, BLUE, blues, &[]), None);
     trades::pass(&mut state, &rules, RED);
-    let seen = trade_held(&state, &rules, BLUE, blues).unwrap();
+    let seen = trade_held(&state, &rules, BLUE, blues, &[]).unwrap();
     assert_eq!(seen.hero, SECOND);
     assert_eq!(
         seen.details.backpack,
         state.hero(SECOND).unwrap().backpack[1..]
     );
-    assert_eq!(trade_held(&state, &rules, RED, ring), None);
+    assert_eq!(trade_held(&state, &rules, RED, ring, &[]), None);
+    // The band put on the ring's position, the ring in hand: the hero so, as the original's record of
+    // it; nothing for steps that leave nothing in hand or name the other's hero.
+    let on = drop_on(SECOND, worn(2));
+    let seen = trade_held(&state, &rules, BLUE, blues, &[on]).unwrap();
+    let mut now = state.hero(SECOND).unwrap().clone();
+    now.worn[2] = Some(now.backpack.remove(0));
+    assert_eq!(seen.details, now);
+    for last in [drop_on(SECOND, worn(3)), drop_on(RED_HERO, worn(2))] {
+        let seen = trade_held(&state, &rules, BLUE, blues, &[on, last]);
+        assert_eq!(seen, None, "{last:?}");
+    }
     trades::pass(&mut state, &rules, BLUE);
     assert_eq!(state.state_hash(), hash);
     // No trade: the same two heroes met on one machine.
     let mut alone = game(&rules);
-    assert_eq!(trade_held(&alone, &rules, RED, ring), None);
+    assert_eq!(trade_held(&alone, &rules, RED, ring, &[]), None);
     alone = GameState::new(&rules, &setup_of(&rules, true), 1).unwrap();
     meet(&mut alone, &rules);
-    assert_eq!(trade_held(&alone, &rules, RED, ring), None);
+    assert_eq!(trade_held(&alone, &rules, RED, ring, &[]), None);
 }
 
 // covers: GAM-SPL-002, GAM-HER-004
@@ -448,9 +459,9 @@ fn a_held_artifact_s_command_is_checked_whole_and_never_listed() {
 
 // covers: HER-ART-009, GAM-TEM-003, GAM-TEM-005
 #[test]
-fn nothing_of_an_ally_s_hero_goes_through_the_hand() {
-    // MCL-Q214 (a): neither taken from it nor given to it, on one machine and in a trade, whoever
-    // acts; the acting player's own hero alone.
+fn nothing_of_an_ally_s_hero_is_taken_through_the_hand() {
+    // MCL-Q214 (a): on one machine and in a trade, whoever acts, what is in hand is given to the
+    // met ally's hero as by a move (an empty position, its backpack), and nothing is taken of it.
     let rules = manage_rules();
     let mut one = GameState::new(&rules, &setup_of(&rules, true), 1)
         .unwrap()
@@ -465,22 +476,61 @@ fn nothing_of_an_ally_s_hero_goes_through_the_hand() {
     ] {
         let actor = Actor::Player(player);
         let ally = GameCommandError::AllyHero(theirs);
-        let first = |hero| (hero, carried(0));
+        // The band onto its own ring, the ring in hand: the ally's wears one beside a free position.
+        let band = (own, carried(0));
+        let on = drop_on(own, worn(2));
+        let build = |at| HeldStep::Assemble { hero: theirs, at };
+        let part = |at| HeldStep::Disassemble { hero: theirs, at };
         for (from, steps) in [
-            (first(own), vec![drop_on(theirs, carried(0))]),
-            (first(theirs), vec![drop_on(own, carried(0))]),
-            (first(theirs), vec![drop_on(theirs, carried(0))]),
+            (
+                band,
+                vec![on, drop_on(theirs, worn(2)), drop_on(own, worn(3))],
+            ),
+            (band, vec![on, build(Position(2)), drop_on(own, worn(3))]),
+            (band, vec![on, part(Position(2)), drop_on(own, worn(3))]),
+            ((theirs, carried(0)), vec![drop_on(own, carried(0))]),
+            ((theirs, carried(0)), vec![drop_on(theirs, carried(0))]),
         ] {
             let error = refused(&mut state, &rules, actor, held(from, steps.clone()));
             assert_eq!(error, ally, "{player:?} {steps:?}");
-            assert_eq!(
-                held_artifact(&state, &rules, player, from, own, &steps),
-                None
+            for onto in [own, theirs] {
+                let read = held_artifact(
+                    &state,
+                    &rules,
+                    player,
+                    from,
+                    onto,
+                    &steps[..2.min(steps.len())],
+                );
+                assert_eq!(read, None, "{player:?} {steps:?}");
+            }
+        }
+        let read = held_artifact(&state, &rules, player, band, theirs, &[on]).unwrap();
+        // The original lights the ring's position too (its window takes nothing there).
+        assert_eq!(read.takes, [Position(2), Position(3)]);
+        assert_eq!(read.details.len(), 1);
+        assert_eq!((read.back, read.refusal), (worn(3), None));
+        for to in [worn(3), carried(2)] {
+            let [mut moved, mut given] = [state.clone(), state.clone()];
+            for command in [
+                artifact_move(band, (own, worn(2))),
+                artifact_move((own, carried(0)), (theirs, to)),
+            ] {
+                run(&mut moved, &rules, actor, command).unwrap();
+            }
+            let events = run(
+                &mut given,
+                &rules,
+                actor,
+                held(band, vec![on, drop_on(theirs, to)]),
             );
+            assert_eq!(moved.state_hash(), given.state_hash());
+            let of = |event: &GameEvent| matches!(event, GameEvent::HeroChanged { hero, .. } if *hero == theirs);
+            assert!(events.unwrap().iter().any(of));
         }
         let end = state.hero(own).unwrap().backpack.len() - 1;
         let turned = vec![drop_on(own, carried(end))];
-        run(&mut state, &rules, actor, held(first(own), turned)).unwrap();
+        run(&mut state, &rules, actor, held(band, turned)).unwrap();
     }
     // The visited hero's owner's other hero is not the trade's.
     let mut state = trades::met(&rules);

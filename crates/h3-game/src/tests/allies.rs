@@ -799,16 +799,13 @@ pub(super) fn every_command(game: &GameState) -> Vec<Manage> {
                 target: CreatureTypeId::from_raw(1),
             }))
     });
-    // HER-ART-009: from either onto the other.
-    let held = [(RED_HERO, SECOND), (SECOND, RED_HERO)].into_iter();
-    let held = held.flat_map(|(off, hero)| {
-        (0..game.hero(off).unwrap().worn.len()).map(move |at| Manage::Held {
-            from: (off, ArtifactPlace::Worn(Position(at))),
-            steps: vec![HeldStep::Drop {
-                hero,
-                at: ArtifactPlace::Backpack(0),
-            }],
-        })
+    // HER-ART-009: from blue's onto red's (a gift the other way is never listed: `held.rs`).
+    let held = (0..game.hero(SECOND).unwrap().worn.len()).map(|at| Manage::Held {
+        from: (SECOND, ArtifactPlace::Worn(Position(at))),
+        steps: vec![HeldStep::Drop {
+            hero: RED_HERO,
+            at: ArtifactPlace::Backpack(0),
+        }],
     });
     moves
         .chain(dismissals)
@@ -850,8 +847,7 @@ fn no_gift(game: &GameState, command: &Manage) -> bool {
         | Manage::Disassemble { hero, .. }
         | Manage::Dismiss { hero }
         | Manage::Upgrade { hero, .. } => hero == SECOND,
-        // Each of these names both heroes (`held.rs` has the others).
-        Manage::Held { .. } => true,
+        Manage::Held { from, .. } => from.0 == SECOND,
         // A trade's (`trades.rs`).
         Manage::Pass => false,
     }
@@ -869,8 +865,7 @@ fn never(command: &Manage) -> bool {
         | Manage::Disassemble { hero, .. }
         | Manage::Dismiss { hero }
         | Manage::Upgrade { hero, .. } => hero == SECOND,
-        // Each of these names both heroes (`held.rs` has the others).
-        Manage::Held { .. } => true,
+        Manage::Held { from, .. } => from.0 == SECOND,
         // A trade's (`trades.rs`).
         Manage::Pass => false,
     }

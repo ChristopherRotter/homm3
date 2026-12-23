@@ -20,7 +20,7 @@ use h3_map_view::creature::At;
 use h3_map_view::creature::{self, Sources};
 use h3_map_view::engine;
 use h3_map_view::hero::{
-    self, Ask, Child, Dropped, Held, HeroLayout, Kit, Portraits, Refusal, Told,
+    self, Ask, Child, Dropped, Held, HeroLayout, Kit, Lift, Portraits, Refusal, Told,
 };
 use h3_map_view::layout::AdventureLayout;
 use h3_map_view::meeting::{
@@ -1712,7 +1712,7 @@ fn every_artifact_move_is_the_original_s() {
         for (side, bag) in [(1, ranger), (0, knight)] {
             for asks in [None, Some(Dropped::Completes(130))] {
                 let mut lifting = swapping.clone();
-                lifting.heroes[1].lifts[0] = Some(from(bag, end));
+                lifting.heroes[1].lifts[0] = Some(Lift::To(from(bag, end)));
                 lifting.heroes[1].dropped[0] = asks;
                 open.update(laid(&shown), shown.clone());
                 press(&mut open, WORN, false);

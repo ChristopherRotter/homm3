@@ -763,7 +763,7 @@ const fn slot_to_engine(s: ArmySlot) -> EngineSlot {
 }
 
 /// A wire step of a held artifact in the engine.
-pub(super) fn held_step_to_engine(step: HeldStep) -> EngineStep {
+pub(crate) fn held_step_to_engine(step: HeldStep) -> EngineStep {
     match step {
         HeldStep::Drop { to } => {
             let (hero, at) = artifact_at_to_engine(to);

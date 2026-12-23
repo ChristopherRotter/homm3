@@ -1298,7 +1298,7 @@ impl<'r> GameSession<'r> {
             ClientMessage::Resign { seq } => self.resign(conn, seq, out),
             ClientMessage::SetSpectators { seq, open } => self.set_spectators(conn, seq, open, out),
             ClientMessage::Say { to, text } => self.say(conn, to, text, out),
-            ClientMessage::TradeHeld { place } => self.hold(conn, place, out),
+            ClientMessage::TradeHeld { place, steps } => self.hold(conn, place, steps, out),
             ClientMessage::GameAuto { seq, cast } => self.auto(conn, seq, cast, out),
             ClientMessage::GameAutoAnswer { seq, ok } => self.auto_answer(conn, seq, ok, out),
             ClientMessage::TurnBegun { day } => self.turn_begun(conn, day, out),

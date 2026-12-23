@@ -134,8 +134,7 @@ pub enum GameQuery {
         hero: u16,
         /// Its place there.
         place: ArtifactPlace,
-        /// The hero it would go to: `hero`, another of the player's or its open meeting's ally's
-        /// (after steps the player's own alone).
+        /// The hero it would go to: `hero`, another of the player's or its open meeting's ally's.
         onto: u16,
         /// What was done with it so far, in order; empty: just taken up.
         steps: Vec<HeldStep>,

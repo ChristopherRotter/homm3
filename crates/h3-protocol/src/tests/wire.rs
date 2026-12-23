@@ -162,11 +162,16 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
         // E24 M6 T9 (v166): the artifact on the cursor in a trade, worn, carried, none.
         ClientMessage::TradeHeld {
             place: Some(game::ArtifactPlace::Worn { position: 5 }),
+            steps: Vec::new(),
         },
         ClientMessage::TradeHeld {
             place: Some(game::ArtifactPlace::Backpack { index: 63 }),
+            steps: vec![game::HeldStep::Assemble { hero: 1, at: 5 }],
         },
-        ClientMessage::TradeHeld { place: None },
+        ClientMessage::TradeHeld {
+            place: None,
+            steps: Vec::new(),
+        },
         // E24 M8 T6c (v148): Auto Combat's request, with and without the hero's cast, and the
         // question's answers.
         ClientMessage::GameAuto {
@@ -2049,9 +2054,10 @@ fn the_json_is_serdes_default_enum_form() {
     // E24 M6 T9 (v166): the artifact on the cursor in a trade.
     assert_eq!(
         text(&ClientMessage::TradeHeld {
-            place: Some(game::ArtifactPlace::Backpack { index: 3 })
+            place: Some(game::ArtifactPlace::Backpack { index: 3 }),
+            steps: Vec::new(),
         }),
-        r#"{"TradeHeld":{"place":{"Backpack":{"index":3}}}}"#
+        r#"{"TradeHeld":{"place":{"Backpack":{"index":3}},"steps":[]}}"#
     );
     assert_eq!(
         serde_json::to_string(&ServerMessage::TradeHeld { held: None }).unwrap(),

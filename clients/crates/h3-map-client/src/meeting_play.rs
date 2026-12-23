@@ -27,7 +27,10 @@
 //!   0x5AED20) by the engine's move to the place the session reads, the combination it completes
 //!   there remembered (`hero::given_back`: the hero screen's give-back, the same
 //!   `hero_give_artifact`). The cursor is the held artifact's
-//!   ([`Hosted`]'s `Dialog::artifact`) while nothing shows over the screen.
+//!   ([`Hosted`]'s `Dialog::artifact`) while nothing shows over the screen. Where a drop leaves an
+//!   artifact no place but the hand (both backpacks full: `meeting::Open::steps`, HER-ART-009, design
+//!   §6.68) nothing is sent before nothing is in hand: the reads are asked with what was done since
+//!   the pick-up, and one command makes all of it, or, refused, none; closed before, none of it was.
 //! - **A network game's trade** (E24 M6 T9, design §6.61; GAM-TEM-005): an ally's human's hero met
 //!   over a server, hosted on both machines: the visitor's as its decision's window, the visited
 //!   hero's player's as the trade comes on the other's turn (`Session::trade_due`), its portrait's
@@ -64,7 +67,7 @@ use h3_map_view::creature::{self, Sources};
 use h3_map_view::hero::{self, Child, Held, Kit, Portraits};
 use h3_map_view::keys::{Command, Context};
 use h3_map_view::meeting::{self, Answer, Meeting, Open};
-use h3_protocol::wire::game::{GameCommand, GameObservation, Manage};
+use h3_protocol::wire::game::{GameCommand, GameObservation, HeldStep, Manage};
 use h3_render::Bugs;
 use h3_render::screen::Screen;
 use h3_render::text::line_count;
@@ -107,9 +110,17 @@ fn view(s: &dyn Session) -> Result<GameObservation, String> {
     Ok(view)
 }
 
-/// An artifact held on the meeting's cursor: both heroes (the visitor first), the hero it is off
-/// and the artifact.
-type Holding = ([u16; 2], u16, Held);
+/// An artifact held on the meeting's cursor.
+struct Holding {
+    /// Both heroes, the visitor first.
+    heroes: [u16; 2],
+    /// The hero it is off, for the engine.
+    off: u16,
+    /// The artifact.
+    held: Held,
+    /// What was done since the first was picked up there (`meeting::Open::steps`).
+    steps: Vec<HeldStep>,
+}
 
 /// The meeting in the session's view and its window laid out (in the viewer's colours, the map's
 /// kind); with an artifact `held` on the cursor both heroes from the session's reads
@@ -132,9 +143,14 @@ fn laid(
     };
     let mut shown = match held {
         None => of(&view(s)?)?,
-        Some((heroes, off, h)) => {
+        Some(Holding {
+            heroes,
+            off,
+            held: h,
+            steps,
+        }) => {
             let read = |onto: u16| {
-                s.artifact_held((*off, onto), h).ok_or_else(|| {
+                s.artifact_held((*off, onto), h, steps).ok_or_else(|| {
                     format!(
                         "the session reads no hero {off} without its artifact at {:?} dropped on \
                          hero {onto}",
@@ -298,15 +314,28 @@ impl<'s, 'a> Hosted<'s, 'a> {
             .heroes
             .each_ref()
             .map(|screen| screen.hero);
-        self.open
-            .held()
-            .map(|(side, held)| (heroes, heroes[side], *held))
+        self.open.held().map(|(side, held)| Holding {
+            heroes,
+            off: heroes[side],
+            held: *held,
+            steps: self.open.steps().to_vec(),
+        })
     }
 
-    /// The screen laid out again from the session's view, with the artifact held now.
+    /// The screen laid out again from the session's view, with the artifact held now. What is in
+    /// hand after steps the session does not read (more than one command takes) is back where the
+    /// first was picked up, all of them undone: the engine was told none.
     fn update(&mut self) -> Result<(), String> {
         let held = self.holding();
-        let (shown, window) = laid(&self.fixed, &*self.s, held.as_ref())?;
+        let mut read = laid(&self.fixed, &*self.s, held.as_ref());
+        if let (Some(held), Err(why)) = (held.filter(|held| !held.steps.is_empty()), &read) {
+            let steps = held.steps.len();
+            self.lines
+                .push(format!("the meeting's {steps} steps undone: {why}"));
+            self.open.move_refused();
+            read = laid(&self.fixed, &*self.s, None);
+        }
+        let (shown, window) = read?;
         self.traded = self.s.trade();
         self.open.update(window, shown);
         self.decode_shown()?;
@@ -429,7 +458,8 @@ impl<'s, 'a> Hosted<'s, 'a> {
             return Ok(());
         }
         let held = self.open.held().filter(|_| self.closed.is_none());
-        self.s.hold(held.map(|(_, held)| held.place))
+        self.s
+            .hold(held.map(|(_, held)| (held.place, self.open.steps())))
     }
 
     /// OK in a trade: the action given back first by the visited hero's player who has it
@@ -582,8 +612,11 @@ impl<'s, 'a> Hosted<'s, 'a> {
     fn give_back(&mut self, now: u64) -> Result<(), String> {
         let mut combinations = self.open.combinations().clone();
         let original = self.fixed.bugs == Bugs::Original;
-        if let Some(([visitor, _], off, held)) = self.holding().filter(|_| original) {
-            let read = self.s.artifact_held((off, visitor), &held).ok_or_else(|| {
+        if let Some(holding) = self.holding().filter(|_| original) {
+            let ([visitor, _], off) = (holding.heroes, holding.off);
+            let (held, steps) = (holding.held, &holding.steps[..]);
+            let read = self.s.artifact_held((off, visitor), &held, steps);
+            let read = read.ok_or_else(|| {
                 format!(
                     "the session reads no hero {off} without its artifact at {:?} given to hero \
                      {visitor}",
@@ -591,7 +624,8 @@ impl<'s, 'a> Hosted<'s, 'a> {
                 )
             })?;
             combinations.extend(hero::given_back(&self.open.meeting.heroes[0], read.back));
-            if let Some(command) = crate::held::give_back_to((off, visitor), &held, read.back) {
+            let given = crate::held::give_back_to((off, visitor), (&held, steps), read.back);
+            if let Some(command) = given {
                 let refused = self.s.manage(now, command.clone())?;
                 self.lines.push(match refused {
                     None => format!("the meeting gave {command:?}"),

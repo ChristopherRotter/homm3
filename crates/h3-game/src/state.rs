@@ -37,8 +37,8 @@ use crate::observe::LevelUpView;
 use crate::town::{self, HeroPool};
 use crate::treasury::Treasuries;
 use crate::{
-    Bonus, GAME_STATE_HASH_VERSION, GameRuleset, GameSetup, GameSetupError, Handicap, Loss,
-    TimedEventSetup, Victory, start,
+    Bonus, BonusArtifact, GAME_STATE_HASH_VERSION, GameRuleset, GameSetup, GameSetupError,
+    Handicap, Loss, TimedEventSetup, Victory, start,
 };
 pub(crate) use goals::Moment;
 pub(crate) use levels::Progression;
@@ -96,8 +96,9 @@ struct PlayerState {
     /// the day's income reads it (T15b). Public.
     handicap: Handicap,
     /// Its starting bonus as given (E10 T15a, increment 3's design note §46): none without a
-    /// choice. Public.
-    bonus: Option<Bonus>,
+    /// choice. Public. With the artifact it gave (E24 M6 T9), its owner's alone, and not hashed: the
+    /// setup and the seed draw it, the hero's details hold it, and no rule reads it.
+    bonus: Option<(Bonus, Option<BonusArtifact>)>,
     /// Its Quick Combat setting (GAM-BAT-017; E24 M8 T6c, design-m8 §8.39: the original's player
     /// record +0xE4, a network player's copy of the system options' setting): off at the start,
     /// set by its own [`crate::GameCommand::QuickCombat`] at any time while the game runs; a
@@ -2041,7 +2042,7 @@ impl GameState {
             .into_iter()
             .for_each(|p| {
                 p.handicap = handicap;
-                p.bonus = bonus;
+                p.bonus = bonus.map(|bonus| (bonus, None));
             });
     }
 
@@ -2049,7 +2050,17 @@ impl GameState {
     /// a player without a choice, or one that does not exist. Public, as [`Self::handicap`]; the
     /// amounts are not told (the player sees its treasury and its hero).
     pub fn bonus(&self, player: PlayerId) -> Option<Bonus> {
-        self.players.get(player.index()).and_then(|p| p.bonus)
+        let bonus = self.players.get(player.index()).and_then(|p| p.bonus);
+        bonus.map(|(bonus, _)| bonus)
+    }
+
+    /// The treasure `player`'s starting bonus gave its first hero, and where (GAM-BON-004; E24 M6
+    /// T9): none for another bonus and without a hero. The player's own, never another's: which it
+    /// is no other is told (`docs/06-security.md`).
+    #[must_use]
+    pub fn bonus_artifact(&self, player: PlayerId) -> Option<BonusArtifact> {
+        let bonus = self.players.get(player.index()).and_then(|p| p.bonus);
+        bonus.and_then(|(_, artifact)| artifact)
     }
 
     /// The scenario's victory as the build settled it (GAM-VIC-001, -002; E10 T10a2, increment
@@ -2444,7 +2455,7 @@ impl CanonicalHash for GameState {
                 Handicap::Mild => Some(1),
                 Handicap::Severe => Some(2),
             };
-            let bonus = player.bonus.map(|bonus| match bonus {
+            let bonus = player.bonus.map(|(bonus, _)| match bonus {
                 Bonus::Artifact => 0,
                 Bonus::Gold => 1,
                 Bonus::Resource => 2,

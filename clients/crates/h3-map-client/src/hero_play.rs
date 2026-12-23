@@ -142,7 +142,7 @@ fn view(s: &dyn Session, ally: Option<&Ally>) -> Result<GameObservation, String>
 /// The session's reads of hero `hero` with its artifact `held` on the cursor
 /// (`Session::artifact_held`): its view as if the artifact were off the hero.
 fn without(s: &dyn Session, hero: u16, held: &Held) -> Result<crate::held::Read, String> {
-    s.artifact_held((hero, hero), held).ok_or_else(|| {
+    s.artifact_held((hero, hero), held, &[]).ok_or_else(|| {
         format!(
             "the session reads no hero {hero} without its artifact at {:?}",
             held.place

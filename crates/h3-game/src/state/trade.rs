@@ -72,7 +72,6 @@ impl Trade {
                 Manage::Artifact { from, to } => {
                     [from.0, to.0].iter().all(|hero| self.heroes.contains(hero))
                 }
-                // (The visitor's named: refused as an ally's, `check_gift`.)
                 Manage::Held { from, ref steps } => {
                     let mut named = steps.iter().map(HeldStep::hero).chain([from.0]);
                     named.all(|hero| self.heroes.contains(&hero))

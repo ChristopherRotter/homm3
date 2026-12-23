@@ -407,6 +407,8 @@ fn a_trade_lists_what_each_of_its_players_may_do_now() {
             let listed = legal_management(&game, &rules, actor, hero);
             let mut accepted: Vec<Manage> = every_command(&game)
                 .into_iter()
+                // (Never listed: HER-ART-009, `held.rs`.)
+                .filter(|command| !matches!(command, Manage::Held { .. }))
                 .filter(|command| accepts(&game, &rules, actor, command))
                 .collect();
             let acts = visited == (actor == BLUE_ACTOR);

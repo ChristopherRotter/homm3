@@ -19,7 +19,7 @@ use h3_adventure::{ArmyCommand, ArmyCommandError, ArmyRef, ArmySlot, Beside};
 use h3_content::{COMPUTER_TAKES_FROM_ALLIES, Ruleset};
 use h3_contracts::{ArmyStack, HeroId, PlayerId};
 use h3_heroes::{
-    ArtifactMove, ArtifactPlace, HeroChange, HeroDetails, Position, assemble_changes,
+    ArtifactMove, ArtifactPlace, HeldStep, HeroChange, HeroDetails, Position, assemble_changes,
     disassemble_changes, held_changes, move_changes,
 };
 
@@ -223,21 +223,18 @@ impl GameState {
                             && self.stack_at(player, to).is_some_and(|onto| !merges(onto))
                     })
             }
-            Manage::Artifact { from, to } => {
-                from.0 == ally
-                    || (to.0 == ally
-                        && match to.1 {
-                            ArtifactPlace::Worn(Position(at)) => self
-                                .hero(ally)
-                                .and_then(|details| details.worn.get(at))
-                                .is_some_and(Option::is_some),
-                            ArtifactPlace::Backpack(_) => false,
-                        })
-            }
-            // Nothing of it changes places through a hand, not even for the original's computer,
-            // which gives no such command.
+            Manage::Artifact { from, to } => from.0 == ally || (to.0 == ally && self.lies_at(to)),
+            // Of the steps one drop onto it at most is a gift, the last drop (nothing is in hand after
+            // it), so what it wears now is what it wears then. Not even the original's computer,
+            // which gives no such command, takes from it so.
             Manage::Held { from, ref steps } => {
-                from.0 == ally || steps.iter().any(|step| step.hero() == ally)
+                from.0 == ally
+                    || (steps.iter()).any(|step| match *step {
+                        HeldStep::Drop { hero, at } => hero == ally && self.lies_at((hero, at)),
+                        HeldStep::Assemble { hero, .. } | HeldStep::Disassemble { hero, .. } => {
+                            hero == ally
+                        }
+                    })
             }
             Manage::Formation { hero, .. }
             | Manage::Tactics { hero, .. }
@@ -252,6 +249,16 @@ impl GameState {
         } else {
             Ok(())
         }
+    }
+
+    /// Whether the hero wears an artifact at the position named (a drop there takes it): never so
+    /// for a backpack, which makes room.
+    fn lies_at(&self, (hero, at): (HeroId, ArtifactPlace)) -> bool {
+        let details = self.hero(hero);
+        details.is_some_and(|details| match at {
+            ArtifactPlace::Worn(Position(at)) => details.worn.get(at).is_some_and(Option::is_some),
+            ArtifactPlace::Backpack(_) => false,
+        })
     }
 
     /// Checks that `player` may give a management command now and returns what its commands may
@@ -390,13 +397,14 @@ impl GameState {
                     return Err(ManageError::TooManySteps.into());
                 }
                 let mut heroes = vec![(from.0, self.own_details(player, from.0)?.clone())];
-                // The met hero with it, both the player's (GAM-DEC-003).
+                // The met hero with it (GAM-DEC-003), an ally's for a gift (`check_gift`).
+                let ally = self.meeting_ally(player, together);
                 if let Together::Meeting(met) = together
                     && met.contains(&from.0)
                 {
                     let others = met.into_iter().filter(|&hero| hero != from.0);
                     heroes.extend(others.filter_map(|hero| {
-                        let details = self.own_details(player, hero).ok()?;
+                        let details = self.hero(hero)?;
                         Some((hero, details.clone()))
                     }));
                 }
@@ -406,7 +414,12 @@ impl GameState {
                     return Err(ManageError::InHand.into());
                 }
                 for (hero, change) in held.changes {
-                    self.change_all(core, player, hero, vec![change], sink);
+                    // rule: GAM-TEM-003
+                    if ally == Some(hero) {
+                        self.change_ally(core, (player, hero), vec![change], sink);
+                    } else {
+                        self.change_all(core, player, hero, vec![change], sink);
+                    }
                 }
             }
             Manage::Assemble { hero, at } => {

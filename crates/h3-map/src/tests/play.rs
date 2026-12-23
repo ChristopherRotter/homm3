@@ -3836,6 +3836,25 @@ fn kind(command: &GameCommand) -> usize {
     }
 }
 
+/// In one step of four an artifact's listed move by the hand (E24 M6 T9, HER-ART-009; never
+/// listed): dropped there, then what lay there dropped where it was; any other command as it is.
+fn by_hand(state: &GameState, command: GameCommand, n: u16) -> GameCommand {
+    let GameCommand::Manage(Manage::Artifact { from, to }) = command else {
+        return command;
+    };
+    if n >> 14 != 3 {
+        return command;
+    }
+    let lies = |(hero, at): (HeroId, ArtifactPlace)| match at {
+        ArtifactPlace::Worn(Position(at)) => state.hero(hero).unwrap().worn[at].is_some(),
+        ArtifactPlace::Backpack(_) => false,
+    };
+    let drop = |(hero, at)| HeldStep::Drop { hero, at };
+    let back = lies(to).then(|| drop(from));
+    let steps = core::iter::once(drop(to)).chain(back).collect();
+    GameCommand::Manage(Manage::Held { from, steps })
+}
+
 /// The `n`-th of `commands` (E08 T52), a kind ([`kind`]) chosen first among those listed, then a
 /// command of it, so that a rare kind (an assembly among hundreds of moves) is played as often
 /// as the others; none if there are none.
@@ -5528,7 +5547,7 @@ pub(super) fn resolve(
         Step::Manage(n) => (
             who,
             dismissal(state, rules, *n)
-                .or_else(|| pick(&managing(state, rules), *n))
+                .or_else(|| pick(&managing(state, rules), *n).map(|c| by_hand(state, c, *n)))
                 .unwrap_or_else(|| legal[usize::from(*n) % legal.len()].clone()),
         ),
         Step::Meet(n) => (who, meet(state, rules, legal, *n)),

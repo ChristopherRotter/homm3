@@ -14,21 +14,23 @@ use h3_adventure::{
     AdventureSetup, AdventureState, COMPUTER_KINDS, HUMAN_KIND, StartParams, StartingResources,
 };
 use h3_contracts::{HeroId, PlayerId};
-use h3_heroes::{HeroChange, HeroDetails};
+use h3_heroes::{ArtifactPlace, HeroChange, HeroDetails, first_position};
 use h3_kernel::Rng;
 use h3_kernel::arith::{DOUBLE_BITS, X87};
 
 use crate::town::pool::PlayerTavern;
 use crate::town::{FactionChoice, HeroPool, PlayerStart};
-use crate::{Bonus, BonusChoice, ComputerKind, GameRuleset, GameSetup, Handicap, PlayerSetup};
+use crate::{
+    Bonus, BonusArtifact, BonusChoice, ComputerKind, GameRuleset, GameSetup, Handicap, PlayerSetup,
+};
 
-/// What the step gives the game's state: each player's treasury at the start and its drawn
-/// bonus, by player id.
+/// What the step gives the game's state: each player's treasury at the start, its drawn bonus and
+/// the artifact that gave, by player id.
 pub(crate) struct Started {
     /// The treasuries, each an amount per core resource.
     pub(crate) treasuries: Vec<Vec<u32>>,
-    /// The drawn bonuses.
-    pub(crate) bonuses: Vec<Option<Bonus>>,
+    /// The drawn bonuses, each with the artifact it gave.
+    pub(crate) bonuses: Vec<Option<(Bonus, Option<BonusArtifact>)>>,
 }
 
 /// The heroes and the pool the step reads and changes: the adventure's setup (the heroes'
@@ -96,7 +98,7 @@ pub(crate) fn run(
                     _ => Bonus::Resource,
                 },
             };
-            give(
+            let artifact = give(
                 rules,
                 params,
                 (seat, id),
@@ -105,7 +107,7 @@ pub(crate) fn run(
                 &mut amounts,
                 draws,
             );
-            bonus
+            (bonus, artifact)
         });
         if let Some(params) = params {
             cut(&mut amounts, seat.handicap, params);
@@ -120,7 +122,7 @@ pub(crate) fn run(
 }
 
 /// Gives `player`'s drawn `bonus` (design note §42 to §44): the gold, the faction's resource or
-/// the treasure on its first hero `first` (none: nothing, `ADV-QUIRK-70`).
+/// the treasure on its first hero `first` (none: nothing, `ADV-QUIRK-70`), which it returns.
 fn give(
     rules: &GameRuleset,
     params: &StartParams,
@@ -129,7 +131,7 @@ fn give(
     built: &mut Built<'_>,
     amounts: &mut [u32],
     draws: &mut Rng,
-) {
+) -> Option<BonusArtifact> {
     match bonus {
         Bonus::Gold => {
             // rule: GAM-BON-002
@@ -155,19 +157,28 @@ fn give(
         Bonus::Artifact => {
             // rule: GAM-BON-004
             // A-66 accepted (decision 57, `ADV-QUIRK-70`): no first hero, nothing drawn or given.
-            let Some(hero) = first.and_then(|id| built.heroes.get_mut(id.index())) else {
-                return;
-            };
+            let id = first?;
+            let hero = built.heroes.get_mut(id.index())?;
             let core = rules.core();
             let drawn = built
                 .adventure
                 .draw_start_artifact(core, params.artifact, draws);
             // A refused give (no room: never at a start) gives nothing (design note §44).
-            if let Some(artifact) = drawn {
+            return drawn.map(|artifact| {
+                let place = first_position(hero, core, artifact).map_or(
+                    ArtifactPlace::Backpack(hero.backpack.len()),
+                    ArtifactPlace::Worn,
+                );
                 h3_heroes::apply_change(hero, core, HeroChange::AddArtifact(artifact.into()));
-            }
+                BonusArtifact {
+                    hero: id,
+                    artifact,
+                    place,
+                }
+            });
         }
     }
+    None
 }
 
 /// Adds `amount` to the resource at `index` (a core resource's: always there), saturating at the
