@@ -1478,6 +1478,15 @@ impl Hover {
         Some(self.entrance(at, &tile).unwrap_or(at))
     }
 
+    /// The entrance of the Shipyard that `at` shows, on a tile the viewer explored (E24 M6 T9: a
+    /// click on one of the team's uses it).
+    #[must_use]
+    pub fn shipyard_door(&self, at: [i32; 3]) -> Option<[i32; 3]> {
+        self.current(at, None)
+            .filter(|t| self.explored(at) && t.class == SHIPYARD)
+            .and_then(|tile| self.entrance(at, &tile))
+    }
+
     /// The entrance of the town of an ally of `owner`'s that `at` shows, on a tile the viewer
     /// explored (E24 M8 T10, design-m8 §8.57: `tile_click_path` 0x40AB2C takes the shown player's
     /// team's towns); none for one of its own or any other tile.

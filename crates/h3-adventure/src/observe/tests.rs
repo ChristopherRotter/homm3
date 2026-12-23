@@ -106,7 +106,7 @@ fn a_player_sees_its_explored_tiles_and_the_fringe() {
     for faithful in [false, true] {
         let rules = movement_rules(faithful);
         let state = state_of(&rules, &marks, four_heroes());
-        let seen = state.observe(&rules.0, &rules.1, RED);
+        let seen = state.observe(&rules.0, &rules.1, &[], RED);
         assert_eq!(seen.viewer, RED);
         assert_eq!((seen.width, seen.height, seen.levels), (16, 16, 1));
         let sight = Sight::of(state.explored(RED).unwrap());
@@ -179,7 +179,7 @@ fn the_planes_and_the_tiles_line_up_on_a_wide_map_with_two_levels() {
         let rules = movement_rules_up_to(faithful, 70);
         let setup = crate::testing::world(&rows, 2, heroes.clone());
         let state = crate::testing::started(&rules, &setup).unwrap();
-        let seen = state.observe(&rules.0, &rules.1, RED);
+        let seen = state.observe(&rules.0, &rules.1, &[], RED);
         assert_eq!(
             (seen.width, seen.height, seen.levels, seen.stride),
             (70, 9, 2, 2)
@@ -203,7 +203,7 @@ fn a_player_sees_where_other_heroes_stand_and_its_own_in_full() {
     for faithful in [false, true] {
         let rules = movement_rules(faithful);
         let state = state_of(&rules, &[], four_heroes());
-        let red = state.observe(&rules.0, &rules.1, RED);
+        let red = state.observe(&rules.0, &rules.1, &[], RED);
         // Hero 2 stands on red's fringe: seen under ADV-QUIRK-1 only. Hero 3 is hidden.
         let expected: &[u16] = if faithful { &[1, 2, 4] } else { &[1, 4] };
         assert_eq!(hero_ids(&red), expected);
@@ -220,6 +220,7 @@ fn a_player_sees_where_other_heroes_stand_and_its_own_in_full() {
                     army: own.army.clone(),
                     movement: own.movement,
                     max_movement: own.max_movement,
+                    can_move: true,
                     formation: own.formation,
                     tactics: true,
                     marks: Vec::new(),
@@ -244,7 +245,7 @@ fn a_player_sees_where_other_heroes_stand_and_its_own_in_full() {
         );
         assert_eq!(red.hero(HeroId::new(3)), None);
         // Blue sees its three heroes in full, and red's on a tile hero 4 explored.
-        let blue = state.observe(&rules.0, &rules.1, BLUE);
+        let blue = state.observe(&rules.0, &rules.1, &[], BLUE);
         assert_eq!(hero_ids(&blue), [1, 2, 3, 4]);
         assert!(blue.heroes[0].own.is_none());
         assert!(blue.heroes[1..].iter().all(|h| h.own.is_some()));
@@ -255,7 +256,7 @@ fn a_player_sees_where_other_heroes_stand_and_its_own_in_full() {
 fn a_viewer_that_is_not_a_player_sees_no_tile_and_no_hero() {
     let rules = movement_rules(true);
     let state = state_of(&rules, &[], four_heroes());
-    let seen = state.observe(&rules.0, &rules.1, PlayerId::new(2));
+    let seen = state.observe(&rules.0, &rules.1, &[], PlayerId::new(2));
     assert_eq!(seen.tiles, vec![TileView::Hidden; 256]);
     assert!(seen.heroes.is_empty());
     assert_eq!((seen.explored.len(), seen.fringe.len()), (16, 16));
@@ -266,7 +267,7 @@ fn a_viewer_that_is_not_a_player_sees_no_tile_and_no_hero() {
 fn the_observation_answers_off_the_map_as_unseen() {
     let rules = movement_rules(true);
     let state = state_of(&rules, &[], four_heroes());
-    let seen = state.observe(&rules.0, &rules.1, RED);
+    let seen = state.observe(&rules.0, &rules.1, &[], RED);
     assert!(seen.is_explored(p(2, 2)));
     for pos in [p(16, 2), p(2, 16), Pos::new(2, 2, 1)] {
         assert!(!seen.is_explored(pos) && !seen.is_fringe(pos));
@@ -281,7 +282,7 @@ fn red_sees(
     marks: &[(usize, usize, char)],
     heroes: Vec<HeroSetup>,
 ) -> AdventureObservation {
-    state_of(rules, marks, heroes).observe(&rules.0, &rules.1, RED)
+    state_of(rules, marks, heroes).observe(&rules.0, &rules.1, &[], RED)
 }
 
 // covers: ADV-FOG-004, ADV-FOG-005, ADV-FOG-006
@@ -486,10 +487,7 @@ fn a_step_into_another_player_s_sight_tells_it_the_hero_first() {
     );
     let mut other = crate::testing::hero_details(&[]);
     other.hero_type = HeroTypeId::from_raw(0);
-    let store = [
-        std::sync::Arc::new(other),
-        std::sync::Arc::new(crate::testing::hero_details(&[])),
-    ];
+    let store = [Arc::new(other), Arc::new(crate::testing::hero_details(&[]))];
     let mut walk = |path: Vec<Pos>| {
         let mut events = Vec::new();
         let command = AdventureCommand::MoveHero {
@@ -607,31 +605,33 @@ fn a_typed_object_shows_whole_once_a_tile_it_covers_is_seen() {
     for faithful in [true, false] {
         let rules = movement_rules(faithful);
         let state = state_of(&rules, &marks, heroes());
-        let red = state.observe(&rules.0, &rules.1, RED);
+        let red = state.observe(&rules.0, &rules.1, &[], RED);
         // Objects come in map order: (3, 3), (4, 4), (2, 8), (13, 13).
         let mut expected = vec![pile(3, 3)];
         if faithful {
             expected.push(pile(2, 8));
         }
         assert_eq!(red.objects, expected, "faithful {faithful}");
-        let blue = state.observe(&rules.0, &rules.1, BLUE);
+        let blue = state.observe(&rules.0, &rules.1, &[], BLUE);
         assert_eq!(blue.objects, [pile(13, 13)]);
         // A viewer that is not a player sees none.
         assert_eq!(
-            state.observe(&rules.0, &rules.1, PlayerId::new(5)).objects,
+            state
+                .observe(&rules.0, &rules.1, &[], PlayerId::new(5))
+                .objects,
             []
         );
         // A removed object shows no more, and its tile is free.
         let mut removed = state.clone();
         removed.remove_object(0);
-        let red = removed.observe(&rules.0, &rules.1, RED);
+        let red = removed.observe(&rules.0, &rules.1, &[], RED);
         assert_eq!(red.objects.len(), usize::from(faithful));
         let TileView::Seen(tile) = red.tile(p(3, 3)).copied().unwrap() else {
             panic!("(3, 3) is explored");
         };
         assert!(!tile.blocked && !tile.visitable);
         assert_eq!(
-            state.observe(&rules.0, &rules.1, RED).tile(p(3, 3)),
+            state.observe(&rules.0, &rules.1, &[], RED).tile(p(3, 3)),
             Some(&TileView::Seen(*state.map().tile(p(3, 3)).unwrap()))
         );
     }
@@ -659,7 +659,7 @@ fn a_player_sees_the_empty_boats_and_each_seen_hero_s_boat() {
             facing: 2,
         };
         // Where red sees heroes it sees the empty boats, in tile order; never the boarded one.
-        let red = state.observe(&rules.0, &rules.1, RED);
+        let red = state.observe(&rules.0, &rules.1, &[], RED);
         let mut expected = vec![boat(3, 3, 1)];
         if faithful {
             expected.push(boat(3, 8, 0));
@@ -669,7 +669,7 @@ fn a_player_sees_the_empty_boats_and_each_seen_hero_s_boat() {
         // maximum too.
         assert_eq!(red.hero(HeroId::new(4)).unwrap().boat, Some(2));
         assert_eq!(red.hero(HeroId::new(1)).unwrap().boat, None);
-        let blue = state.observe(&rules.0, &rules.1, BLUE);
+        let blue = state.observe(&rules.0, &rules.1, &[], BLUE);
         assert_eq!(blue.boats, [boat(3, 3, 1), boat(3, 8, 0), boat(14, 13, 1)]);
         let own = blue.hero(HeroId::new(4)).unwrap();
         let hero = state.hero(HeroId::new(4)).unwrap();
@@ -680,7 +680,9 @@ fn a_player_sees_the_empty_boats_and_each_seen_hero_s_boat() {
         );
         // A viewer that is not a player sees no boat.
         assert_eq!(
-            state.observe(&rules.0, &rules.1, PlayerId::new(5)).boats,
+            state
+                .observe(&rules.0, &rules.1, &[], PlayerId::new(5))
+                .boats,
             []
         );
     }

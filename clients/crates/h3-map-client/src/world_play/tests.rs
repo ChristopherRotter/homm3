@@ -108,7 +108,7 @@ fn the_window_over_a_map() {
             bugs: Bugs::Original,
         };
         let view = ViewAt { x: 20, y: 20, z: 0 };
-        World::open(fixed, kept.clone(), cast, (view, &under), 1000).unwrap()
+        World::open(fixed, kept.clone(), (cast, false), (view, &under), 1000).unwrap()
     };
     let drawn = |hosted: &mut World<'_>| {
         let mut screen = Screen::new(800, 600, FORMAT).unwrap();
@@ -176,7 +176,7 @@ fn the_window_over_a_map() {
         World::open(
             fixed,
             kept.clone(),
-            Some(&wrong),
+            (Some(&wrong), false),
             (ViewAt::default(), &under),
             0
         )

@@ -5,17 +5,51 @@
 //! to the viewer, a line of the chat each; why the view ends; the game left by the host's dialogs
 //! over a server.
 
+use h3_contracts::PlayerId;
 use h3_map_view::clock::Linked;
 use h3_map_view::ending::Fact;
 use h3_protocol::wire::Refusal;
 use h3_protocol::wire::game::GameReject;
 
-use super::{Hosting, Viewed, humans};
+use super::{Hosting, Kept, Viewed, humans};
 use crate::host::Host as GameHost;
 use crate::hot_seat::Seats;
 use crate::leaving::Leaving;
 use crate::remote::Presence;
 use crate::saved::{NotSaved, SaveTold};
+
+/// What another player's machine tells the viewer of `player` over the window or the town screen
+/// open, at once (E24 M6 T9; design-m8 §8.25: a running dialog reads the network and answers the
+/// messages it does not keep): the next gift (1074) or other player's end (1018) of a server's
+/// game, whether or not the walks before it were given; one at a time, the rest left to the next
+/// call or to the map ([`Viewed::told_facts`]). None in a game on one machine.
+pub(super) fn told_over<H: GameHost>(
+    hot: &Seats<H>,
+    kept: &mut Kept,
+    player: PlayerId,
+) -> Option<Fact>
+where
+    Seats<H>: Hosting,
+{
+    if !hot.online() {
+        return None;
+    }
+    let seat = hot.seat(player)?;
+    let (now, after) = (seat.told(), kept.standing.looked(player.raw()));
+    // (Told afresh, from number 1: the map's pass takes it up.)
+    if now > after {
+        let events = hot.events_since(player, after, now);
+        let facts = (kept.standing).tell(player.raw(), now, &events, seat.view.as_ref());
+        kept.facts.extend(facts);
+    }
+    let over = |fact: &Fact| match fact {
+        Fact::Sent { .. } => true,
+        Fact::Defeated { player: out, .. } => *out != player.raw(),
+        Fact::TownLost { .. } => false,
+    };
+    let next = kept.facts.iter().position(over)?;
+    Some(kept.facts.remove(next))
+}
 
 impl<H: GameHost> Viewed<'_, H>
 where
@@ -56,6 +90,12 @@ where
         } else {
             return Vec::new();
         };
+        // Looked at ahead of the walks for a window that was open ([`told_over`]): what it left
+        // waits for them.
+        let ahead = self.kept.standing.looked(self.player.raw());
+        if (upto + 1..=now).contains(&ahead) {
+            return Vec::new();
+        }
         let passed = ended && !self.waits && !self.shows() && !self.ends();
         let mut facts = if passed {
             Vec::new()

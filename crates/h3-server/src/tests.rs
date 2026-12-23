@@ -33,6 +33,7 @@ mod host_map_store;
 mod identity;
 mod ladders;
 mod lists;
+mod loads;
 mod map_fetch;
 mod options;
 mod peers;

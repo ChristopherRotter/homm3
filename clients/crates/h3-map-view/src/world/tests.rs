@@ -6,7 +6,7 @@ use h3_assets::build;
 use h3_assets::palette::{Palette, Rgb};
 use h3_map::model::Pos;
 use h3_protocol::wire::game::{
-    Pos as WirePos, SightKind, TemplatePicture, TilePicture, WorldObject, WorldPictures,
+    Pos as WirePos, SightKind, TemplatePicture, TilePicture, WorldMark, WorldObject, WorldPictures,
     WorldSight, WorldView,
 };
 use h3_ui::text::Catalogue;
@@ -122,8 +122,18 @@ fn hide_from(live: &mut Live, x: i32) {
 
 /// The picture at the zoom it opens at, around the tile (`x`, `y`) of the level `z`.
 fn picture(
-    (art, live, shapes): &(MapArt, Live, Shapes),
+    map: &(MapArt, Live, Shapes),
     told: Option<&Told>,
+    spell: Option<(u8, u8)>,
+    at: (i32, i32, u8),
+) -> Result<Picture, SceneError> {
+    picture_of(map, (told, false), spell, at)
+}
+
+/// [`picture`], with what lies beneath a hero (`beneath`: a profile without `ADV-QUIRK-88`).
+fn picture_of(
+    (art, live, shapes): &(MapArt, Live, Shapes),
+    (told, beneath): (Option<&Told>, bool),
     spell: Option<(u8, u8)>,
     (x, y, z): (i32, i32, u8),
 ) -> Result<Picture, SceneError> {
@@ -141,6 +151,7 @@ fn picture(
         tables: &tables,
         layout: &layout,
         told,
+        beneath,
         bugs: Bugs::Fixed,
     };
     let zoom = &layout.world.zooms[1];
@@ -433,6 +444,39 @@ fn a_hero_and_a_boat_hide_the_object_beneath() {
 }
 
 #[test]
+fn without_the_quirk_a_hero_stands_over_the_object_beneath() {
+    // MCL-Q249 (b): a town's explored entrance under a hero of Red's, a mine's unexplored one under
+    // Tan's; a boat still hides what it lies on, a hero on open ground stands alone.
+    let mut map = sighted();
+    map.1.heroes = vec![hero(3, 1, 0), hero(20, 3, 5), hero(25, 25, 6)];
+    map.1.boats = vec![LiveBoat {
+        at: Pos { x: 3, y: 4, z: 0 },
+        kind: 0,
+        facing: Facing::Right,
+    }];
+    let on = |spell, beneath| {
+        let p = picture_of(&map, (None, beneath), spell, (0, 0, 0)).unwrap();
+        (symbols(&p, SMALL), owned(&p, 36))
+    };
+    let at = |shown: &[(u32, [i32; 2])], tile| -> Vec<u32> {
+        let here = shown.iter().filter(|(_, at)| *at == tile);
+        here.map(|(frame, _)| *frame).collect()
+    };
+    let ((faithful, mapped), (fixed, same)) = (on(None, false), on(None, true));
+    assert_eq!(at(&faithful, [3, 1]), [1]);
+    let seen = at(&fixed, [3, 1]);
+    assert_eq!((seen.len(), seen[1]), (2, 1), "{seen:?}");
+    assert!(at(&fixed, [3, 4]).is_empty());
+    assert_eq!(mapped, same);
+    // Unexplored: each by its own spell alone.
+    let earth = on(Some((3, 2)), true).0;
+    assert_eq!(at(&earth, [20, 3]).len(), 1);
+    let air = on(Some((5, 2)), true).0;
+    assert_eq!(at(&air, [20, 3]), [96]);
+    assert_eq!(at(&air, [25, 25]), [115]);
+}
+
+#[test]
 fn the_tiles_pass_by_pass_the_unexplored_ones_at_expert_view_earth_alone() {
     let mut map = sighted();
     let at = |x: i32, y: i32| [SMALL[0] + 11 * x, SMALL[1] + 11 * y];
@@ -577,13 +621,27 @@ fn what_the_engine_told_in_place_of_the_unexplored_map() {
             wire(300, 1, SightKind::Artifact, None),
             wire(1, 300, SightKind::Artifact, None),
         ],
+        marks: [
+            (20, 0, 0, Some(1)),
+            (21, 1, 0, Some(1)),
+            (22, 1, 0, None),
+            (23, 1, 1, Some(3)),
+            (24, 1, 0, Some(2)),
+            (300, 1, 0, None),
+        ]
+        .map(|(x, y, level, owner)| WorldMark {
+            pos: WirePos { x, y, level },
+            owner,
+        })
+        .to_vec(),
         ..WorldView::default()
     };
     let told = Told {
         sights: told::sights(&view, &layout().world),
+        marks: told::marks(&view),
         ground: None,
     };
-    assert_eq!(told.sights.len(), 6);
+    assert_eq!((told.sights.len(), told.marks.len()), (6, 5));
     let p = picture(&map, Some(&told), Some((3, 3)), (0, 0, 0)).unwrap();
     assert_eq!(
         symbols(&p, SMALL),
@@ -597,11 +655,12 @@ fn what_the_engine_told_in_place_of_the_unexplored_map() {
             (164, [3, 3]),
         ]
     );
-    // The minimap: the mines', the town's and the hero's tiles, the hero's over the town's; not
-    // the pile's nor the artifact's.
+    // The minimap: the marks of its level in their owners' colours (a mine's back tile among them),
+    // nothing of the symbols.
     assert_eq!(
         owned(&p, 36),
         [
+            (Colour::Owner(65), [20, 0]),
             (Colour::Owner(65), [21, 1]),
             (Colour::Owner(63), [22, 1]),
             (Colour::Owner(66), [24, 1]),
@@ -656,8 +715,8 @@ fn the_ground_the_engine_told() {
         Ground::new(told, shapes, (&tables(), &layout()), Bugs::Fixed)
     };
     let told = Told {
-        sights: Vec::new(),
         ground: Some(ground(&view).unwrap()),
+        ..Told::default()
     };
     let p = picture(&map, Some(&told), Some((3, 3)), (0, 0, 0)).unwrap();
     let at = |x: i32| [SMALL[0] + 11 * x, SMALL[1]];
@@ -893,6 +952,7 @@ fn the_canvas_shows_the_area_alone_at_the_minimap_s_scroll() {
         tables: &tables,
         layout: &layout,
         told: None,
+        beneath: false,
         bugs: Bugs::Original,
     };
     let zoom = &layout.world.zooms[1];

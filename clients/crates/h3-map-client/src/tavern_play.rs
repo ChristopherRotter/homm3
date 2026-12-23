@@ -87,7 +87,8 @@ use h3_view::clip::Video;
 use h3_view::tables::Tables;
 
 use crate::decoded;
-use crate::dialogs::{Attended, Closed, Dialog, Input};
+use crate::dialogs::{Attended, Closed, Dialog, Input, Telling};
+use crate::paint::Painter;
 use crate::thieves_play::{self, Guild, Reads};
 use crate::window::Session;
 
@@ -120,10 +121,6 @@ pub(crate) enum Place {
 /// What the dialog's and its Thieves' Guild's facts and answers go through (E24 M7 T6e2): play's
 /// session, the town screen's replay's engine game (`crate::town_frames`).
 pub(crate) trait Answers: Reads {
-    /// The map file's own rumours' texts, in its order (none where the file does not read: a
-    /// server's seat without it).
-    // stub: MCL-STUB-134 (a server's seat without the map file reads no text of a map's rumour)
-    fn map_rumours(&self) -> Vec<String>;
     /// The players' own names by their colours, which a rumour of the leading player tells (E24 M6
     /// T9; [`Session::names`]); none by default, the colours'.
     fn player_names(&self) -> BTreeMap<u8, String> {
@@ -147,17 +144,6 @@ pub(crate) trait Answers: Reads {
 }
 
 impl<S: Session + ?Sized> Answers for S {
-    fn map_rumours(&self) -> Vec<String> {
-        crate::paint::read_map(self.map()).map_or_else(
-            |_| Vec::new(),
-            |(_, raw)| {
-                (raw.rumors.iter())
-                    .map(|r| h3_formats::text::decode_windows_1252(r.text.as_bytes()))
-                    .collect()
-            },
-        )
-    }
-
     fn player_names(&self) -> BTreeMap<u8, String> {
         self.names()
     }
@@ -327,16 +313,8 @@ impl<'a> Tavern<'a> {
             && (view.players.get(usize::from(view.adventure.viewer))).is_none_or(|p| p.human);
         let fixed = &self.fixed;
         let sources = sources(fixed, s);
-        let (map, names) = (s.map_rumours(), s.player_names());
-        if let Some(&Rumour::Map { index }) = rumour
-            && usize::from(index) >= map.len()
-        {
-            self.lines.push(format!(
-                "the map's rumour {index} shown empty: its text is not told and there is no map \
-                 file here (MCL-STUB-134)"
-            ));
-        }
-        let text = rumour.and_then(|r| tavern::rumour(&sources, &view, r, (&map, &names)));
+        let names = s.player_names();
+        let text = rumour.and_then(|r| tavern::rumour(&sources, &view, r, &names));
         let portraits = &fixed.art.status.portraits;
         let (shown, texts) = tavern::of(
             &sources,
@@ -836,6 +814,10 @@ impl<'s, 'a> Hosted<'s, 'a> {
 impl Attended for Hosted<'_, '_> {
     fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String> {
         self.s.passed(now)
+    }
+
+    fn tells(&mut self, painter: &Painter<'_>) -> Option<Telling> {
+        crate::leaving::over(&mut *self.s, painter)
     }
 
     fn shut(&mut self, why: &str, _now: u64) {

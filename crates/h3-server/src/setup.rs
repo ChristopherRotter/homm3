@@ -230,7 +230,7 @@ impl Prepared {
         self.setup.may_select_save(conn, entry)?;
         let with = registry::restorer(registry);
         let (mark, path) = with.stores.saves.find(&save.0, &save.1)?;
-        let heroes = loading::selectable(&with, (&mark, &path));
+        let heroes = loading::selectable(&with, (mark.game, &path));
         let heroes = heroes.map_err(loading::unreadable(self.game))?;
         self.setup.select_save(entry, (mark.summary, heroes), out);
         self.save = Some(save);

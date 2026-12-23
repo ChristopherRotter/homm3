@@ -37,7 +37,7 @@ use crate::live::{Buttons, Cast, Stack, TownListed};
 use crate::popup::{Popup, PopupAsked};
 use crate::reach::{
     AnswerAsked, BattleAsked, BookAsked, Closing, Fought, HeroAsked, HiddenAsked, LevelAsked,
-    Reach, RevisitAsked, Stand, TargetAsked, ThievesAsked, TownAsked, WalkAsked,
+    Reach, RevisitAsked, ShipyardAsked, Stand, TargetAsked, ThievesAsked, TownAsked, WalkAsked,
 };
 use crate::sound::Cue;
 use crate::timeline::{
@@ -444,14 +444,20 @@ impl Replay {
     }
 
     /// The box `dialog` told by the host at `t` (E24 M8 T8b, [`Loop::say_box`]), after the turns
-    /// told so far, closing by itself after `ms`: known to the loop from 0 on, it runs again from
+    /// told so far, closing by itself after `ms`, its close giving `adds` ([`HostBox::adds`]): known to the loop from 0 on, it runs again from
     /// the latest change kept before `t`. The box as told, for the headless check.
-    pub fn say_box(&mut self, t: u32, dialog: Arc<MessageBox>, ms: Option<u32>) -> HostBox {
+    pub fn say_box(
+        &mut self,
+        t: u32,
+        dialog: Arc<MessageBox>,
+        (ms, adds): (Option<u32>, [i32; 7]),
+    ) -> HostBox {
         let said = HostBox {
             at: t,
             after: self.l.told_turns(),
             dialog,
             ms,
+            adds,
         };
         self.each(|l| l.say_box(said.clone()));
         self.again_from(t.max(1));
@@ -607,6 +613,13 @@ impl Replay {
     /// from it.
     pub fn focus(&mut self, t: u32, on: bool) {
         self.each(|l| l.focus(t, on));
+        self.again_from(t.max(1));
+    }
+
+    /// How long a hot seat's cover's sound is heard from `t` on (E24 M6 T9, [`Loop::cover_heard`]),
+    /// the loop run again from it.
+    pub fn cover_heard(&mut self, t: u32, length: Option<u32>) {
+        self.each(|l| l.cover_heard(t, length));
         self.again_from(t.max(1));
     }
 
@@ -791,6 +804,20 @@ impl Replay {
     /// [`Loop::add_revisit`]), the loop run again from before it.
     pub fn add_revisit(&mut self, asked: &RevisitAsked, found: Option<&Found>) {
         self.each(|l| l.add_revisit(asked, found));
+        self.again_from(asked.at.max(1));
+    }
+
+    /// The Shipyard's click asked of the host as far as the loop ran (E24 M6 T9,
+    /// [`Loop::shipyard_asked`]).
+    #[must_use]
+    pub const fn shipyard_asked(&self) -> Option<ShipyardAsked> {
+        self.l.shipyard_asked()
+    }
+
+    /// The click `asked` given by the host with the find it tells ([`Loop::add_shipyard`]), the loop
+    /// run again from before it.
+    pub fn add_shipyard(&mut self, asked: &ShipyardAsked, found: Option<&Found>) {
+        self.each(|l| l.add_shipyard(asked, found));
         self.again_from(asked.at.max(1));
     }
 

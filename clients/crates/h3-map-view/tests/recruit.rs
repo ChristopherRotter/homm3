@@ -651,11 +651,25 @@ fn its_windows_take_every_input_until_they_close() {
     assert_eq!(open.key_up("Return"), Answer::Changed);
     assert!(open.child().is_none());
     assert_eq!(open.dialog.amount(), 14);
-    let child = recruit::child(&mut open, &kit, Opening::NoRoom);
-    open.give(child);
-    assert_eq!(open.press(ok), Answer::Changed);
-    assert_eq!(open.release(), Answer::Changed);
-    assert!(open.child().is_none());
+    // The OK the left button holds clicks at either button's release (§6.63), the dialog's own
+    // buttons too.
+    for right in [false, true] {
+        let child = recruit::child(&mut open, &kit, Opening::NoRoom);
+        open.give(child);
+        assert_eq!(open.right_release(), Answer::Nothing);
+        assert_eq!(open.press(ok), Answer::Changed);
+        let released = if right {
+            open.right_release()
+        } else {
+            open.release()
+        };
+        assert_eq!(released, Answer::Changed);
+        assert!(open.child().is_none());
+    }
+    let max_at = centre(&open.dialog.window.message, MAX);
+    assert_eq!(open.press(max_at), Answer::Changed);
+    assert_eq!(open.right_release(), Answer::Changed);
+    assert!(!open.dialog.window.holds_mouse());
     // One asked: the singular.
     let amount_at = centre(&open.dialog.window.message, h3_ui::recruit::AMOUNT);
     assert_eq!(open.press(amount_at), Answer::Changed);

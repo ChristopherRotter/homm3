@@ -155,6 +155,7 @@ fn over(
         tables: laid.tables,
         layout: laid.layout,
         told: None,
+        beneath: false,
         bugs: laid.bugs,
     };
     let reveals = Reveals::of(options.spell);

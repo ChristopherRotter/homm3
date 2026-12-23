@@ -421,13 +421,16 @@ impl Saves {
         let mark = mark
             .and_then(|text| toml::from_str::<Mark>(&text).ok())
             .ok_or(Refusal::SaveUnreadable)?;
-        let game = format!("{}.journal", mark.game);
-        // A running game's, else a kept one's; one moved between the two looks is there at the
-        // second.
-        let open = journal::dir(&self.data).join(game);
-        let path = Some(open).filter(|path| path.exists());
-        let path = path.unwrap_or_else(|| self.kept_file(mark.game));
+        let path = self.journal(mark.game);
         Ok((mark, path))
+    }
+
+    /// Where the journal of the saves' game `game` lies: a running game's, else a kept one's; one
+    /// moved between the two looks is there at the second.
+    fn journal(&self, game: u32) -> PathBuf {
+        let open = journal::dir(&self.data).join(format!("{game}.journal"));
+        let path = Some(open).filter(|path| path.exists());
+        path.unwrap_or_else(|| self.kept_file(game))
     }
 
     /// The save `id` was loaded: it is kept from now on again.
@@ -641,14 +644,14 @@ impl Saves {
         }
     }
 
-    /// Every save's journal and how much of it, for `h3-server check`: by the game, each once.
-    pub(crate) fn games(&self) -> BTreeMap<u32, usize> {
-        let index = self.held();
-        let mut games = BTreeMap::new();
-        for held in index.marks.values() {
+    /// The games that have saves, how many each and where its journal lies (`h3-server check`).
+    pub(crate) fn games(&self) -> Vec<(u32, usize, PathBuf)> {
+        let mut games = BTreeMap::<u32, usize>::new();
+        for held in self.held().marks.values() {
             *games.entry(held.game).or_default() += 1;
         }
-        games
+        let there = |(game, saves)| (game, saves, self.journal(game));
+        games.into_iter().map(there).collect()
     }
 }
 

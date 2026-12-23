@@ -242,6 +242,9 @@ pub struct Notice {
     pub told: Told,
     /// Its own close, ms.
     pub ms: Option<u32>,
+    /// The resources it tells of, which the resource bar takes once it closed
+    /// (`network_gift_received` 0x406D30: the treasury's, then the bar's drawing).
+    pub adds: [i32; 7],
 }
 
 /// What the boxes' words are taken from.
@@ -323,16 +326,20 @@ impl Words<'_> {
             }
         };
         let own = |player: u8| player == self.viewer;
+        let mut adds = [0; 7];
         let (told, ms) = match *fact {
             Fact::Sent { from, ref gifts } => {
                 let args = Args::new().text("player", &(self.name)(from));
-                let pictures = gifts.iter().map(|&(resource, amount)| {
-                    let amount = i32::try_from(amount).unwrap_or(i32::MAX);
-                    (u32::from(resource), amount)
-                });
+                let pictures: Vec<(u32, i32)> = (gifts.iter())
+                    .map(|&(r, amount)| (r.into(), i32::try_from(amount).unwrap_or(i32::MAX)))
+                    .collect();
+                for (r, have) in (0..).zip(&mut adds) {
+                    let of = pictures.iter().filter(|&&(resource, _)| resource == r);
+                    *have = of.map(|&(_, amount)| amount).fold(0, i32::saturating_add);
+                }
                 let told = Told {
                     text: self.texts.text("map.gift.sent", &args),
-                    pictures: pictures.collect(),
+                    pictures,
                 };
                 (told, self.online.then_some(GIFT_MS))
             }
@@ -352,7 +359,7 @@ impl Words<'_> {
                 }
             }
         };
-        Notice { told, ms }
+        Notice { told, ms, adds }
     }
 
     /// The end `result` as the viewer is told it: its box (none where nothing more is told) and

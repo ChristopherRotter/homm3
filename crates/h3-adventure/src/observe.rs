@@ -22,6 +22,7 @@
 //! hero on.
 
 use alloc::collections::BTreeMap;
+use alloc::sync::Arc;
 use alloc::vec::Vec;
 
 use h3_content::{
@@ -33,7 +34,7 @@ use h3_heroes::HeroDetails;
 
 use crate::command::{AdventureEvent, AdventureEventKind, Sink, Viewers};
 use crate::fog::Sight;
-use crate::movement::details_of;
+use crate::movement::{can_move, details_of};
 use crate::ruleset::{AdventureRuleset, ObjectKind, ObjectTypeId, RiverId, RoadId};
 use crate::setup::{Patrol, Pos, TileMask};
 use crate::state::{
@@ -343,6 +344,10 @@ pub struct OwnHeroView {
     pub movement: u32,
     /// Its day's maximum (ADR-0016 point 3, E08 T72).
     pub max_movement: u32,
+    /// Whether it can still move today (ADV-MOV-018; E24 M6 T9, the original's `hero_can_move`
+    /// 0x4E5F30): its points cover the cheapest straight step from its own tile, whatever stands
+    /// around it.
+    pub can_move: bool,
     /// Its army's formation in battle (E08 T18b).
     pub formation: Formation,
     /// Its tactics flag (ADV-ARM-006, E08 T50).
@@ -375,13 +380,15 @@ impl AdventureState {
     /// object shows its owner, a mine its production to its owner's team and its guards, a weekly
     /// object the viewer's mark and a Shipyard its boat tile (ADV-OWN-003); since E09 T8c1 a town
     /// its `TownId` ([`ObjectView::town`]); since E08 T115b the kind marks its team holds
-    /// ([`AdventureObservation::kinds`], ADV-BON-009).
+    /// ([`AdventureObservation::kinds`], ADV-BON-009). `heroes` is the game's store of details
+    /// (E24 M6 T9: whether an own hero can still move, ADV-MOV-018, reads its levels).
     // rule: ADV-FOG-004, ADV-FOG-005, ADV-FOG-006, ADV-FOG-007, ADV-FOG-008, ADV-OWN-003
     // rule: ADV-BON-009
     pub fn observe(
         &self,
         core: &Ruleset,
         part: &AdventureRuleset,
+        heroes: &[Arc<HeroDetails>],
         viewer: PlayerId,
     ) -> AdventureObservation {
         let map = self.map();
@@ -444,13 +451,17 @@ impl AdventureState {
             .collect::<BTreeMap<_, _>>()
             .into_values()
             .collect();
-        let heroes = self
+        let rules = (core, part, heroes);
+        let seen = self
             .heroes()
             .iter()
             .filter(|hero| hero.owner == viewer || sees_heroes(hero.pos))
-            .map(|hero| self.hero_view(hero, viewer))
+            .map(|hero| {
+                let own = (hero.owner == viewer).then(|| self.own_view(rules, hero));
+                self.hero_view(hero, own)
+            })
             .collect();
-        observation.heroes = heroes;
+        observation.heroes = seen;
         observation.boats = boats;
         observation.garrison_heroes = self
             .town_heroes()
@@ -459,7 +470,7 @@ impl AdventureState {
             .map(|(town, hero)| GarrisonHeroView {
                 town: *town,
                 id: hero.id,
-                own: self.own_view(hero),
+                own: self.own_view(rules, hero),
             })
             .collect();
         // A monster shows on the fringe in either profile (E08 decision 40): it guards the
@@ -509,16 +520,17 @@ impl AdventureState {
             .filter_map(|(index, object)| object.object_type.map(|ty| (index, object, ty)))
     }
 
-    /// `viewer`'s view of `hero`, a hero it sees (ADV-FOG-006): its tile, owner and boat's type,
-    /// and its army, movement points and marks if it is the viewer's own.
-    fn hero_view(&self, hero: &HeroOnMap, viewer: PlayerId) -> HeroView {
+    /// A viewer's view of `hero`, a hero it sees (ADV-FOG-006): its tile, owner and boat's type,
+    /// and `own`, its army, movement points and marks ([`Self::own_view`]) if it is the viewer's
+    /// own.
+    fn hero_view(&self, hero: &HeroOnMap, own: Option<OwnHeroView>) -> HeroView {
         HeroView {
             id: hero.id,
             owner: hero.owner,
             pos: hero.pos,
             boat: self.boat_kind(hero),
             facing: self.facing(hero.id),
-            own: (hero.owner == viewer).then(|| self.own_view(hero)),
+            own,
         }
     }
 
@@ -564,7 +576,7 @@ impl AdventureState {
     // rule: ADV-FOG-004
     pub fn tell_seen<S: Sink>(
         &self,
-        heroes: &[alloc::sync::Arc<HeroDetails>],
+        heroes: &[Arc<HeroDetails>],
         hero: HeroId,
         newly: Viewers,
         sink: &mut S,
@@ -578,12 +590,17 @@ impl AdventureState {
 
     /// Its owner's view of `hero` beyond what every viewer sees (ADV-FOG-006): its army, points,
     /// formation, flag, marks and, since E12 T40, its patrol (GAM-HER-007); since E09 T28a a
-    /// garrison hero's too.
-    fn own_view(&self, hero: &HeroOnMap) -> OwnHeroView {
+    /// garrison hero's too; since E24 M6 T9 whether it can still move (ADV-MOV-018).
+    fn own_view(
+        &self,
+        rules: (&Ruleset, &AdventureRuleset, &[Arc<HeroDetails>]),
+        hero: &HeroOnMap,
+    ) -> OwnHeroView {
         OwnHeroView {
             army: hero.army.clone(),
             movement: hero.movement,
             max_movement: hero.max_movement,
+            can_move: self.can_move(rules, hero),
             formation: hero.formation,
             tactics: hero.tactics,
             marks: self.marks_of(hero.id),
@@ -592,6 +609,26 @@ impl AdventureState {
             spells: self.day_spells(hero.id),
             patrol: self.patrol(hero.id),
         }
+    }
+
+    /// Whether `hero`, on the map or in a town's garrison, can still move today (ADV-MOV-018):
+    /// [`can_move`] with its points left on its own tile as it stands now, in a boat when it is in
+    /// one, by its levels from the game's store of details `heroes` with its day spells
+    /// and its army.
+    // rule: ADV-MOV-018
+    pub(crate) fn can_move(
+        &self,
+        (core, part, heroes): (&Ruleset, &AdventureRuleset, &[Arc<HeroDetails>]),
+        hero: &HeroOnMap,
+    ) -> bool {
+        let tile = self.live(hero.pos, self.map().at(hero.pos));
+        let details = details_of(heroes, hero.id);
+        can_move(
+            (core, part),
+            (&hero.army, details, self.day_spells(hero.id)),
+            (hero.boat.is_some(), &tile),
+            hero.movement,
+        )
     }
 
     /// `viewer`'s view of the object at `index` of type `object_type`, an object it sees

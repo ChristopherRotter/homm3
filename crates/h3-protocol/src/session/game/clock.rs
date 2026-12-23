@@ -8,7 +8,7 @@
 //!   seat's word ([`super::GameSession`]'s `TurnBegun`) or its first accepted command of the turn,
 //!   at most [`Clock::begin_ms`], which count as a timer does; none in a game without it (the
 //!   in-process host's, one begun before). It runs while the game runs
-//!   (started, not paused), the player's turn is running, no level-up holds the game and the
+//!   (started, a seat held: nobody's time counts in a game nobody is in), the player's turn is running, no level-up holds the game and the
 //!   player does not fight another player's side; a battle against a monster or a neutral
 //!   garrison does not stop it. At its end the server ends the turn: each open decision answered by its default,
 //!   a battle played out by the computer for the player's side, then the turn ended, every step
@@ -30,7 +30,7 @@
 //!
 //! **The journal.** The time the running timers counted is an entry
 //! ([`super::GameEntry::Elapsed`]), journaled before the next entry that may change what runs (a
-//! command, a pause), at a timer's end, and at the latest after [`ELAPSED_EVERY_MS`]: a restore
+//! command), at a timer's end, and at the latest after [`ELAPSED_EVERY_MS`]: a restore
 //! re-runs it with the commands, so the running turn keeps its time left; the server's downtime
 //! never counts (the host's clock restarts with the session, its first reading counting nothing),
 //! and a crash gives the running timers back at most the time not journaled yet.

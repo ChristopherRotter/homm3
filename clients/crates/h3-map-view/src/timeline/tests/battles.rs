@@ -808,6 +808,7 @@ fn record_walk(to: Pos, battle: Option<u32>) -> Move {
     Move {
         tiles: vec![to],
         points: vec![Some(1460)],
+        can_move: None,
         revealed: vec![Vec::new()],
         sea: None,
         battle,

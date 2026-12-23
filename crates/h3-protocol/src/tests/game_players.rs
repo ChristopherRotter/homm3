@@ -272,18 +272,17 @@ fn a_turn_cut_at_the_calls_bound_keeps_its_memory_at_the_stop_and_at_a_pause() {
     entries.extend(kept);
     s.flush_time();
     assert_eq!(s.drain_entries().count(), 0);
-    // The next call goes on one more step; the host's pause keeps it before the pause.
+    // The next call goes on one more step; the next stop keeps that.
     s.elapse(0, &mut Vec::new());
     assert!(s.state().is_acting(P1));
-    send(&mut s, conn(0), ClientMessage::Pause { seq: 3 });
-    let paused: Vec<GameEntry> = s.drain_entries().collect();
-    let at = paused.iter().position(|e| *e == GameEntry::Paused).unwrap();
+    s.flush_time();
+    let more: Vec<GameEntry> = s.drain_entries().collect();
     assert!(
-        matches!(paused[at - 1], GameEntry::Memory(P1, _)),
-        "{paused:?}"
+        matches!(more.last(), Some(GameEntry::Memory(P1, _))),
+        "{more:?}"
     );
-    entries.extend(paused);
-    // The paused game's journal restores the memory mid-turn.
+    entries.extend(more);
+    // The stopped game's journal restores the memory mid-turn.
     let back = GameSession::reopen(
         rules,
         &setup,

@@ -17,8 +17,8 @@
 //!   4 and 7 less those taught, then the first taught, at most the greater of 3 and 7 less those
 //!   learned: eight at most, the box's slots.
 //!
-//! An ally's hero's lessons are told to its owner alone (GAM-TEM-003), so the box of a meeting with
-//! one tells the visitor's half, and nothing where the ally's hero alone learned (`MCL-STUB-136`).
+//! An ally's hero's lessons are its owner's `LearnSpell`s; the visitor's player is told them by name
+//! alone (`MeetingTaught`, GAM-TEM-003; E24 M6 T9), so its box tells both halves, as the original's.
 
 use alloc::format;
 use alloc::string::String;
@@ -85,7 +85,7 @@ pub struct Scholar {
 
 /// What Scholar taught by the `events` of a visit that opened a meeting and `view` after them (the
 /// heroes' details: both the viewer's, or an ally's while the meeting is open); none for a visit
-/// that opened none, or whose viewer's events tell no spell learned.
+/// that opened none, or where neither learned a spell.
 #[must_use]
 pub fn of(view: &GameObservation, events: &[GameEvent], rules: &GameRuleset) -> Option<Scholar> {
     let core = rules.core();
@@ -104,7 +104,6 @@ pub fn of(view: &GameObservation, events: &[GameEvent], rules: &GameRuleset) -> 
         };
         Some((named, held.map_or(0, |s| s.level)))
     };
-    // stub: MCL-STUB-136 (an ally's hero's lessons are told to its owner alone)
     // The spells by the original's numbers, as the box names and pictures them.
     let learned = |hero: u16| -> Vec<(u8, u16)> {
         let spells = events[..at].iter().filter_map(|event| match event {
@@ -112,6 +111,10 @@ pub fn of(view: &GameObservation, events: &[GameEvent], rules: &GameRuleset) -> 
                 hero: of,
                 change: HeroChange::LearnSpell { spell },
                 ..
+            } if *of == hero => Some(*spell),
+            // An ally's hero's.
+            GameEvent::MeetingTaught {
+                hero: of, spell, ..
             } if *of == hero => Some(*spell),
             _ => None,
         });

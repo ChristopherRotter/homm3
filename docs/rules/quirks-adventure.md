@@ -197,7 +197,7 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 
 ### ADV-QUIRK-17 — The drop to 0 forgets the artifacts' flying and water walking
 - Class: fix-optional (the user, 2026-10-22, ADV-Q20, A-12; the epic's decision 75)
-- Context / rules affected: adventure, ADV-MOV-006 with ADV-MOV-009, ADV-MOV-010 (E08 T41)
+- Context / rules affected: adventure, ADV-MOV-006 with ADV-MOV-009, ADV-MOV-010 (E08 T41); ADV-MOV-018 (E24 M6 T9: the same price)
 - Original behavior: after each step the move drops the points left to 0 when they are below the cheapest straight step from the new tile (`hero_move_step` 0x48084E → `cheapest_step_from` 0x4B1880), which it prices with the hero's own fly and water-walk fields (+0x112, +0x116: the spells'), not the level 3 that `hero_step_cost` (0x4B18C0) forces for Angel Wings and Boots of Levitation. So the drop prices a walking step for a hero with the artifacts: on Cursed Ground's swamp an Expert flyer with 100 to 174 points left loses them, though its next step costs 100 (survey `E08-hero-movement.md` §2.5).
 - Intended/expected behavior: the drop prices the cheapest step with the hero's flying and water-walking levels, as its steps are priced.
 - Impact: gameplay, rare: only where the walking price is above the artifacts' (Cursed Ground; a blocked tile or water flown over, where the walking cheapest is 100 and the fly price at the spells' levels above it, comes with the spells); no shipped hero wears Angel Wings (survey §7).
@@ -1060,7 +1060,7 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Class: harmless, not reproduced (no flag; E12 decision 62, ADV-Q75 (4): the user's choice, as recommended)
 - Context / rules affected: adventure, ADV-INF-008 (Disguise on the quick view; E12 T33), ADV-INF-007
 - Original behavior: `hero_displayed_army` 0x52EAD0 tests no viewer, so the owner's right-click popup of its own disguised hero shows the disguised types and counts too (A-72; batch MOB-1's row 4, its control: red saw its own hero disguised).
-- Intended/expected behavior: the owner's views of its own heroes stay true (`OwnHeroView`, the hero screen's army, which the original shows true too); the engine builds no quick view for the owner. A faithful client may draw its own hero's quick view disguised from its army, `DaySpells::disguise` and its faction (`h3_game::shown_stacks`; the map-client lane's inbox, E12 T33).
+- Intended/expected behavior: the owner's views of its own heroes stay true (`OwnHeroView`, the hero screen's army, which the original shows true too); the engine builds no quick view for the owner. A faithful client may draw its own hero's quick view disguised from its army, `DaySpells::disguise` and its faction (`h3_game::shown_stacks`; the map-client lane's inbox, E12 T33), which its own view tells since E24 M6 T9 (`PlayerView::faction`); the map client does so (MCL-Q291 (a), the user, 2026-12-22).
 - Impact: none: the owner learns or loses nothing either way (it knows its army from the hero screen).
 - Community status: not documented (the survey's "the owner keeps its true army" was the engine's choice; A-72).
 - Sources: code reading (survey `docs/rules/surveys/E12-objects.md` §2.2, §6.2); batch MOB-1's row 4 (`experiments/results/E12-batch-MOB-1d.md`, E12 T10); design note `E12-design.md` §46.

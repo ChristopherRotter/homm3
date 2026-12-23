@@ -218,7 +218,10 @@ fn a_game_s_journal_is_kept_until_its_last_save_goes() {
     }
     let again = opened(&data, BOUNDS);
     assert_eq!(again.held().bytes(), 40);
-    assert_eq!(again.games(), BTreeMap::from([(5, 2)]));
+    let [(5, 2, path)] = &again.games()[..] else {
+        panic!("{:?}", again.games())
+    };
+    assert_eq!(*path, again.journal(5));
     again.sweep();
     assert!(kept.exists());
     saves.drop_save("5-0-1", "a");
@@ -262,7 +265,7 @@ fn stopped_games_automatic_saves_make_room_the_oldest_of_their_address_first() {
     saves.held().marks.get_mut("2-0").unwrap().used_ms = 1;
     saves.held().marks.get_mut("2-1").unwrap().used_ms = 2;
     assert_eq!(stop(4, HOME, 10), (true, false));
-    let games = |saves: &Saves| saves.games().into_keys().collect::<Vec<_>>();
+    let games = |saves: &Saves| saves.games().iter().map(|g| g.0).collect::<Vec<_>>();
     assert_eq!(games(&saves), [1, 3, 4]);
     assert!(!saves.kept_file(2).exists() && saves.kept_file(1).exists());
     // Past the bytes though all of its address's went: not kept, its saves gone, its journal the

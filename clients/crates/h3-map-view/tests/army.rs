@@ -823,6 +823,11 @@ fn the_split_dialog_over_the_dialog_answers_with_the_engine_s_command() {
     assert_eq!(open.press([0, 0], false), Answer::Nothing);
     assert_eq!(click(&mut open, cancel), Answer::Changed);
     assert!(open.child().is_none());
+    // Held by the left button and the right one released: clicked too (§6.63).
+    split(&mut open);
+    assert_eq!(open.press(cancel, false), Answer::Changed);
+    assert_eq!(open.right_release(), Answer::Changed);
+    assert!(open.child().is_none());
     split(&mut open);
     assert_eq!(open.key(Scan::plain(ESCAPE), "Escape"), Answer::Changed);
     assert_eq!(open.key_up("Escape"), Answer::Changed);

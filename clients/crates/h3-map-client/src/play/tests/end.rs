@@ -429,14 +429,14 @@ fn a_last_town_s_loss_is_told_at_the_viewer_s_own_end_turn() {
 }
 
 /// Red's hero beside a Trading Post, Blue's and Red's towns and heroes far off.
-const POST_MAP: &str = "size = 36\nterrain = \"grass\"\n\
+pub(super) const POST_MAP: &str = "size = 36\nterrain = \"grass\"\n\
      heroes = [{ at = [11, 10], class = 2 }, { at = [30, 30], owner = 1 }]\n\
      towns = [{ at = [25, 20], faction = 0, owner = 0, buildings = \"fort\" }, \
      { at = [31, 12], faction = 0, owner = 1, buildings = \"fort\" }]\n\
      objects = [{ def = \"AVXpost0.def\", at = [11, 9] }]\nview = [0, 0, 0]\n";
 
 /// Red's gifts to Blue at the post: 500 gold, then two wood.
-fn sent(red: &mut dyn crate::window::Session, ours: u16, at: WirePos) {
+pub(super) fn sent(red: &mut dyn crate::window::Session, ours: u16, at: WirePos) {
     let path = vec![WirePos { y: at.y - 1, ..at }];
     assert_eq!(red.walk(1, ours, path).unwrap(), None);
     for (resource, amount) in [(6, 500), (0, 2)] {

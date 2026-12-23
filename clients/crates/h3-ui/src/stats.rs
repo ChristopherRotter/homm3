@@ -953,8 +953,18 @@ impl Modal {
         core::iter::once(&self.open.message).chain(&self.popup)
     }
 
-    /// The right button released: the description held closes.
+    /// Whether the mouse holds one of its buttons down ([`message::Open::holds_mouse`]).
+    #[must_use]
+    pub const fn holds_mouse(&self) -> bool {
+        self.open.holds_mouse()
+    }
+
+    /// The right button released: the description held closes; a button the mouse holds clicks as
+    /// at the left's release (CLT-Q72 (a)).
     pub fn right_release(&mut self) -> Outcome {
+        if self.holds_mouse() {
+            return self.release();
+        }
         self.held(true, None).unwrap_or(Outcome::Nothing)
     }
 

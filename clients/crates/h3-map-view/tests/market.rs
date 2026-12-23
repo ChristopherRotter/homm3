@@ -1041,6 +1041,11 @@ fn a_war_machine_s_box_is_over_the_window_until_its_ok() {
     assert_eq!(open.sounds().len(), 1);
     assert_eq!(open.release(), Answer::Changed);
     assert!(!open.tells());
+    // The OK the left button holds clicks at the right one's release too (§6.63).
+    open.tell(told.clone());
+    assert_eq!(open.press(ok), Answer::Changed);
+    assert_eq!(open.right_release(), Answer::Changed);
+    assert!(!open.tells());
     // By Enter: down, then its release closes it; Escape nothing (an OK box).
     open.tell(told.clone());
     assert_eq!(open.key(Scan::plain(ESCAPE), "escape"), Answer::Nothing);

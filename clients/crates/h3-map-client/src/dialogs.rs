@@ -39,12 +39,15 @@
 //!   kept from the network; `docs/epics/E16-timer-survey.md` §4, design-m8 §8.25). What [`host`]
 //!   takes is an [`Attended`], so no dialog can be hosted without saying what it reads and how
 //!   it shuts. The expiry's box is the map's, once the dialog closed.
+//! - **A box told over it** ([`over`], E24 M6 T9): what another player's machine tells at once,
+//!   whatever is open.
 //! - *Provisional* (the agent's, M5's review list): the map's key
 //!   repeats stay on (the dialogs' own keys see repeats); the composite drawn whole at each change
 //!   (no partial upload).
 
 use std::collections::BTreeSet;
 
+use h3_map_view::ending::{Fact, Notice};
 use h3_map_view::finds::Gain;
 use h3_map_view::replay::{Change, Replay};
 use h3_map_view::sound::Cue;
@@ -57,6 +60,12 @@ use h3_ui::clock::Clock;
 use crate::paint::Painter;
 use crate::play::Game;
 use crate::saved::Kept;
+
+mod over;
+pub(crate) use over::Over;
+
+/// What another player's machine tells over a dialog, with its box (E24 M6 T9, [`over`]).
+pub(crate) type Telling = (Fact, Notice);
 
 /// The longest wait for input while a dialog shows, ms (the window's own, so the clock is read).
 const WAIT_MS: u32 = 250;
@@ -146,26 +155,8 @@ impl Graphics {
     /// Not TOML, or `graphics` not a table.
     pub fn read(text: Option<&str>) -> Result<(Self, Vec<String>), String> {
         let mut graphics = Self::default();
-        let mut notes = Vec::new();
-        let Some(text) = text else {
-            return Ok((graphics, notes));
-        };
-        let file = toml::from_str::<toml::Table>(text).map_err(|e| e.to_string())?;
-        let Some(table) = file.get(GRAPHICS) else {
-            return Ok((graphics, notes));
-        };
-        let table = table
-            .as_table()
-            .ok_or_else(|| format!("`{GRAPHICS}` is not a table"))?;
-        for (name, value) in table {
-            match (name.as_str(), value.as_bool()) {
-                (ANIMATED, Some(on)) => graphics.animated_map_under_dialogs = on,
-                (ANIMATED, None) => notes.push(format!(
-                    "{GRAPHICS}.{name}: not a boolean, the default kept"
-                )),
-                _ => notes.push(format!("{GRAPHICS}: no option `{name}`, left out")),
-            }
-        }
+        let on = &mut graphics.animated_map_under_dialogs;
+        let notes = switch(text, (GRAPHICS, ANIMATED), on)?;
         Ok((graphics, notes))
     }
 
@@ -174,16 +165,115 @@ impl Graphics {
     /// told in a line beside the options' notes (each line headed by the file's name).
     #[must_use]
     pub fn read_file(path: &std::path::Path) -> (Self, Vec<String>) {
-        let named = |line: &str| format!("{}: {line}", path.display());
-        let text = match std::fs::read_to_string(path) {
-            Ok(text) => Some(text),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
-            Err(e) => return (Self::default(), vec![named(&e.to_string())]),
-        };
-        match Self::read(text.as_deref()) {
-            Ok((graphics, notes)) => (graphics, notes.iter().map(|n| named(n)).collect()),
-            Err(e) => (Self::default(), vec![named(&e)]),
+        from_file(path, Self::read)
+    }
+}
+
+/// The client's sound options (E24 M6 T9, the user, 2026-12-22, design-m6 §6.62; *provisional*:
+/// the table's and the option's names the agent's): the settings file's `[sound]` table, which no
+/// dialog writes yet (HD's menu, E29, is to show it). [`Sounds::default`] is the original's, the
+/// comparisons'.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Sounds {
+    /// `wait_for_sounds`: where the original waits until a sound ends (`wait_for_sample` 0x59A4C0,
+    /// `sample_wait` 0x599EC0: a hot seat's hand-over, a cast on the map, a building built, the
+    /// battle's strikes and spells) play waits too; off, as under the HD mod, nothing waits and the
+    /// sound plays on.
+    pub wait_for_sounds: bool,
+}
+
+impl Default for Sounds {
+    fn default() -> Self {
+        Self {
+            wait_for_sounds: true,
         }
+    }
+}
+
+/// The settings file's table of the sound options, and the option's name in it.
+const SOUND: &str = "sound";
+const WAIT: &str = "wait_for_sounds";
+
+impl Sounds {
+    /// The sound options a settings file's text `text` holds (none: no file), as
+    /// [`Graphics::read`].
+    ///
+    /// # Errors
+    /// Not TOML, or `sound` not a table.
+    pub fn read(text: Option<&str>) -> Result<(Self, Vec<String>), String> {
+        let mut sounds = Self::default();
+        let notes = switch(text, (SOUND, WAIT), &mut sounds.wait_for_sounds)?;
+        Ok((sounds, notes))
+    }
+
+    /// The sound options of the settings file at `path`, as [`Graphics::read_file`].
+    #[must_use]
+    pub fn read_file(path: &std::path::Path) -> (Self, Vec<String>) {
+        from_file(path, Self::read)
+    }
+
+    /// A command line's word for `--wait-for-sounds`: `on` or `off`.
+    ///
+    /// # Errors
+    /// Another word.
+    pub fn word(word: &str) -> Result<Self, String> {
+        let wait_for_sounds = match word {
+            "on" => true,
+            "off" => false,
+            _ => return Err(format!("--wait-for-sounds takes on or off, not `{word}`")),
+        };
+        Ok(Self { wait_for_sounds })
+    }
+}
+
+/// The switch `name` of the table `table` in a settings file's text (none: no file) read into
+/// `on`: a missing table or key leaves it; a name the table does not know or a value that is not a
+/// boolean left out, each told in a line.
+///
+/// # Errors
+/// Not TOML, or `table` not a table.
+fn switch(
+    text: Option<&str>,
+    (table, name): (&str, &str),
+    on: &mut bool,
+) -> Result<Vec<String>, String> {
+    let mut notes = Vec::new();
+    let Some(text) = text else {
+        return Ok(notes);
+    };
+    let file = toml::from_str::<toml::Table>(text).map_err(|e| e.to_string())?;
+    let Some(kept) = file.get(table) else {
+        return Ok(notes);
+    };
+    let kept = (kept.as_table()).ok_or_else(|| format!("`{table}` is not a table"))?;
+    for (key, value) in kept {
+        match value.as_bool() {
+            Some(value) if key == name => *on = value,
+            None if key == name => {
+                notes.push(format!("{table}.{key}: not a boolean, the default kept"));
+            }
+            _ => notes.push(format!("{table}: no option `{key}`, left out")),
+        }
+    }
+    Ok(notes)
+}
+
+/// The options `read` reads of the settings file at `path`: a missing file the default's; a file
+/// that does not read or is not the settings' TOML the default's too, told in a line beside the
+/// options' notes (each line headed by the file's name).
+fn from_file<T: Default>(
+    path: &std::path::Path,
+    read: impl FnOnce(Option<&str>) -> Result<(T, Vec<String>), String>,
+) -> (T, Vec<String>) {
+    let named = |line: &str| format!("{}: {line}", path.display());
+    let text = match std::fs::read_to_string(path) {
+        Ok(text) => Some(text),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Err(e) => return (T::default(), vec![named(&e.to_string())]),
+    };
+    match read(text.as_deref()) {
+        Ok((options, notes)) => (options, notes.iter().map(|n| named(n)).collect()),
+        Err(e) => (T::default(), vec![named(&e)]),
     }
 }
 
@@ -341,8 +431,13 @@ pub trait Dialog {
     /// buttons' press): each dialog states its own, a map dialog its model's (`h3_ui::press`).
     fn sounds(&mut self) -> Vec<String>;
 
+    /// The window's focus lost (`on` false) or regained at the host's `now`, as the wait before
+    /// told it (E24 M6 T9, design-m6 §6.62: a town's show waits for its sample). Nothing by default.
+    fn focus(&mut self, _on: bool, _now: u64) {}
+
     /// The samples it cut since it was last asked, by their WAVs' names (E24 M7 T9: the town
-    /// screen's Skeleton Transformer's conversions' at its close): what is left of each ended
+    /// screen's Skeleton Transformer's conversions' at its close; E24 M6 T9, a build's whose wait ended
+    /// before it, `wait_for_sample` 0x59A4C0): what is left of each ended
     /// (`Cue::EffectEnd`), before the ones started. None by default.
     fn ended(&mut self) -> Vec<String> {
         Vec::new()
@@ -402,6 +497,21 @@ pub(crate) trait Attended: Dialog {
     /// # Errors
     /// The session's (the connection dropped, a frame that does not fold).
     fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String>;
+
+    /// What another player's machine tells over it at once (E24 M6 T9, [`over`]), with its box's
+    /// words (`crate::leaving::over`); none for a window whose listener does not take it (the
+    /// exchange screen's), which the map tells after its close.
+    fn tells(&mut self, painter: &Painter<'_>) -> Option<Telling>;
+
+    /// The box told over it closed: what it shows of the treasury drawn again (the town screen's
+    /// resource bar, `town_network_gift_received` 0x5C66B0). Nothing by default.
+    fn taken(&mut self) {}
+
+    /// The map's chat as it leaves it, by the map's clock (E24 M6 T9: the exchange screen's, which
+    /// shows and takes its lines meanwhile); none where the map's went on under it.
+    fn chat_left(&self) -> Option<Vec<h3_map_view::clock::ChatLine>> {
+        None
+    }
 
     /// Closed with its cancel at the host's `now` by what the session told, `why` (a line of its
     /// report): whatever is over it gone too, nothing sent (the turn is over: no command of the
@@ -491,14 +601,16 @@ pub struct Written {
 
 /// How a hosted dialog's run ended: how it closed (none: the unattended run's time spent), the
 /// window closed (play quits), the mouse's last point on the frame (none: off the window), the
-/// frames presented and what it showed in the map's status window meanwhile, each at the map's
-/// millisecond ([`Dialog::enlisted`]; told the replay already, for the start kept).
+/// frames presented, what it showed in the map's status window meanwhile, each at the map's
+/// millisecond ([`Dialog::enlisted`]; told the replay already, for the start kept), and the lines
+/// of the boxes told over it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Run {
     pub closed: Option<Closed>,
     pub quit: bool,
     pub pointer: Option<[i32; 2]>,
     pub frames: usize,
+    pub told: Vec<String>,
     pub enlisted: Vec<(u32, Gain)>,
 }
 
@@ -662,14 +774,15 @@ pub(crate) const fn drawn_at([x, y]: [i32; 2], bugs: Bugs) -> [i32; 2] {
     }
 }
 
-/// The map's `change` drawn with `dialog` over it and `cursor` over both, widened into `out`.
+/// The map's `change` drawn with `dialog` over it, the box told over that and `cursor` over all,
+/// widened into `out`.
 ///
 /// # Errors
 /// The map's or the dialog's drawing fails.
-pub(crate) fn compose(
+fn compose(
     painter: &mut Painter<'_>,
     change: &Change,
-    dialog: &mut dyn Dialog,
+    dialog: &mut Over<'_>,
     cursor: Option<Cursor>,
     out: &mut Vec<u32>,
 ) -> Result<(), String> {
@@ -679,6 +792,9 @@ pub(crate) fn compose(
     };
     let mut screen = painter.screen(&change.drawn, change.buttons, hidden)?;
     dialog.draw(&mut screen)?;
+    if let Some(message) = dialog.message() {
+        painter.box_onto(&mut screen, message)?;
+    }
     if let Some(cursor) = cursor {
         painter.cursor_onto(&mut screen, cursor)?;
     }
@@ -694,8 +810,8 @@ pub(crate) type Serve<'a> =
 
 /// The cues a pass's inputs started in `dialog`, taken: its samples (a button's press sample,
 /// `h3_ui::press`) each an effect played once as play's own buttons' press (E27 M5 T2b2; every
-/// map dialog's since E24 M7 T8b), at its own volume (E24 M7 T9: `Cue::effect`), then the music it
-/// asked for.
+/// map dialog's since E24 M7 T8b), at its own volume (E24 M7 T9: `Cue::effect`), what it cut of one
+/// before them (`Dialog::ended`), then the music it asked for.
 pub(crate) fn cues(dialog: &mut dyn Dialog) -> Vec<Cue> {
     let sounds = dialog.sounds();
     (dialog.ended().into_iter().map(Cue::EffectEnd))
@@ -773,8 +889,10 @@ pub(crate) fn host(
         quit: false,
         pointer: mouse,
         frames: 0,
+        told: Vec::new(),
         enlisted: Vec::new(),
     };
+    let dialog = &mut Over::new(dialog);
     // The mouse's point the dialog's first input (E27 M5 T7, A3, B4).
     give_mouse(dialog, mouse, win.ticks_ns() / 1_000_000);
     give_modifiers(dialog, win.held(), win.ticks_ns() / 1_000_000);
@@ -827,7 +945,11 @@ pub(crate) fn host(
         let due = (dialog.due()).map(|ms| ms.saturating_mul(1_000_000).saturating_sub(now));
         let timeout = wait_ms(next.and_then(|t| clock.until(now, t)), due, dialog.waits());
         let events = win.wait(timeout);
-        focus.extend_from_slice(win.focus_changes());
+        let changes = win.focus_changes();
+        focus.extend_from_slice(changes);
+        for &on in changes {
+            dialog.focus(on, win.ticks_ns() / 1_000_000);
+        }
         let inputs = merged(events, win.scans(), win.typed());
         let host_ms = win.ticks_ns() / 1_000_000;
         let taken = take(dialog, inputs, host_ms, &mut mouse, frame);
@@ -839,17 +961,18 @@ pub(crate) fn host(
             sound(replay, clock.ms(win.ticks_ns()), pressed, &focus)?;
             focus.clear();
         }
-        if let Some(gain) = dialog.enlisted() {
-            let at = clock.ms(win.ticks_ns());
-            replay.enlist(at, gain);
-            run.enlisted.push((at, gain));
-        }
         if taken.quit {
             run.quit = true;
             break;
         }
         again |= taken.redraw || (taken.moved && !hardware_on);
         dialog.tick(host_ms);
+        if let Some(gain) = dialog.enlisted() {
+            let at = clock.ms(win.ticks_ns());
+            replay.enlist(at, gain);
+            run.enlisted.push((at, gain));
+        }
+        dialog.tell(painter, host_ms, change.drawn.waiting)?;
         attend(dialog, host_ms);
         if let Some(closed) = dialog.closed() {
             run.closed = Some(closed);
@@ -857,6 +980,7 @@ pub(crate) fn host(
         }
     }
     run.pointer = mouse;
+    run.told = dialog.lines();
     Ok(run)
 }
 

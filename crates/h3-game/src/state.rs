@@ -687,7 +687,10 @@ impl GameState {
         let mut start = StartSink(Vec::new());
         // Only a timed or a town event fires into it, so a map with one has a calendar. E24 M7 R6:
         // its heroes' movement and marks before it, as a command's (`command::told`).
-        let own = (state.calendar.is_some()).then(|| state.adventure.own_heroes());
+        let own = (state.calendar.is_some()).then(|| {
+            let with = (rules.core(), rules.adventure(), state.heroes());
+            state.adventure.own_heroes(with)
+        });
         // rule: GAM-END-006
         // E10 T4: the game's first turn runs no check (A-57, `ADV-QUIRK-61`: the original's
         // `play_run` 0x4EFC58 runs the first day's events, not `player_turn_start`).
@@ -695,7 +698,8 @@ impl GameState {
         // E24 M7 R6: what the visits of the events' buildings gave its heroes that no event of
         // theirs tells (the Stables' points and week mark), told last as after a command.
         if let Some(own) = own.filter(|_| !start.0.is_empty()) {
-            own.tell(&state.adventure, &mut AdventureSink(&mut start));
+            let with = (rules.core(), rules.adventure(), state.heroes());
+            own.tell(&state.adventure, with, &mut AdventureSink(&mut start));
         }
         // Not shared yet.
         if let Some(calendar) = state.calendar.as_mut().and_then(Arc::get_mut) {
@@ -1186,7 +1190,8 @@ impl GameState {
     /// (`MeetingOpened`). The original's `visit_hero` (0x4A2800): 0x4A2940, then the exchange
     /// screen (survey `E08-army.md` §2). Since E10 T3b1 the visited hero may be an ally's
     /// (GAM-TEM-003, increment 1's design note §5): the Scholar's as between one's own, the ally's
-    /// hero's lessons told to its owner; the meeting the visitor's owner's decision, its
+    /// hero's lessons told to its owner and, by name, to the visitor's (`MeetingTaught`; E24 M6
+    /// T9: the original's box, 0x4A2940); the meeting the visitor's owner's decision, its
     /// `MeetingOpened` followed by the ally's hero as the visitor's owner sees it while the
     /// meeting is open (`MeetingPartSeen`, [`crate::MeetingPart::of`]).
     // rule: GAM-DEC-003, HER-SPL-007, GAM-TEM-003
@@ -1218,6 +1223,14 @@ impl GameState {
             for spell in spells {
                 let learned = HeroChange::LearnSpell(spell);
                 self.change_hero(core, hero, Some(owner), learned, sink);
+                // E24 M6 T9: the visitor's player's box names an ally's hero's too.
+                if owner != player {
+                    sink.emit(GameEvent::MeetingTaught {
+                        player,
+                        hero,
+                        spell,
+                    });
+                }
             }
         }
         let heroes = [visitor, visited];
@@ -2174,13 +2187,25 @@ impl GameState {
         hero: HeroId,
         place: ArtifactPlace,
     ) -> Option<Self> {
-        let change = HeroChange::RemoveArtifact(place);
-        check_change(self.hero(hero)?, rules.core(), change).ok()?;
+        self.hero_changed(rules, hero, &[HeroChange::RemoveArtifact(place)])
+    }
+
+    /// The game as if `changes` were made of `hero`'s details, in order ([`Self::artifact_off`]'s
+    /// copy, never played); none when the game has no such hero or one of them is refused.
+    pub(crate) fn hero_changed(
+        &self,
+        rules: &GameRuleset,
+        hero: HeroId,
+        changes: &[HeroChange],
+    ) -> Option<Self> {
+        let mut details = self.hero(hero)?.clone();
+        for &change in changes {
+            check_change(&details, rules.core(), change).ok()?;
+            apply_change(&mut details, rules.core(), change);
+        }
         let mut copy = self.clone();
-        let store = Arc::make_mut(&mut copy.heroes);
         // The hero is there: `hero` found it.
-        let details = Arc::make_mut(&mut store[usize::from(hero.raw())]);
-        apply_change(details, rules.core(), change);
+        Arc::make_mut(&mut copy.heroes)[usize::from(hero.raw())] = Arc::new(details);
         Some(copy)
     }
 

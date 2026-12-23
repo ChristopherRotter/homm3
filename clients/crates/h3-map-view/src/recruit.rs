@@ -611,9 +611,12 @@ impl Open {
 
     /// The right button released: the creature dialog it held closes, or the description over the
     /// one that runs; so does a left press or release under it, the click dropped
-    /// (`popup_run_held` 0x602A40, design §6.52).
+    /// (`popup_run_held` 0x602A40, design §6.52). A button the mouse holds clicks as at the left's
+    /// release (design §6.63).
     pub fn right_release(&mut self) -> Answer {
         match &mut self.child {
+            None if self.dialog.window.holds_mouse() => self.release(),
+            Some(Child::Box(open)) if open.holds_mouse() => self.release(),
             Some(Child::Held(_)) => {
                 self.child = None;
                 Answer::Changed

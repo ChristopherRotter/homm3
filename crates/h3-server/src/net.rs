@@ -1433,9 +1433,11 @@ fn unbound(message: &ClientMessage) -> Frame {
         | ClientMessage::SetupBegin { .. }
         | ClientMessage::SetupSelectSave { .. }
         | ClientMessage::SetupLoad { .. } => return refused(Refusal::NoSuchGame),
-        // A chat line (E24 M8 T5b2c4a) and a turn's word (T10) have no number: as a game answers a
-        // connection without a seat.
-        ClientMessage::Say { .. } | ClientMessage::TurnBegun { .. } => {
+        // A chat line (E24 M8 T5b2c4a), a turn's word (T10) and a trade's held artifact (M6 T9) have
+        // no number: as a game answers a connection without a seat.
+        ClientMessage::Say { .. }
+        | ClientMessage::TurnBegun { .. }
+        | ClientMessage::TradeHeld { .. } => {
             return text(codec::encode_text(&ServerMessage::GameRejected {
                 n: 0,
                 seq: 0,

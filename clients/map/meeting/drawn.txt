@@ -42,6 +42,12 @@ buffer-left 2dcbb163ba4f5640
 buffer-right d38b3a4afefa2868
 buffer-right-experience 339a36c15f80ff32
 catapult a07110b026724712
+chat-escape 25e61a9aced0e06e
+chat-expired 848be9326f9bd328
+chat-lines 0e325c0eee317218
+chat-open 6fbf0b83af89eb71
+chat-sent cdafc6a1b6fac1b5
+chat-typed bfe09e44b2a1a5cd
 click-experience 776e5d9a55818510
 click-mana 06a3dcfa36ed22a7
 click-morale a4ae30fcd7fc521a

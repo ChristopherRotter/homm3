@@ -23,7 +23,7 @@ use h3_protocol::wire::Refusal;
 use h3_protocol::wire::game::MapOffer;
 use h3_protocol::wire::setup::{BegunSetup, SetupHeroes};
 
-use super::{Begin, Prepared, Restored, host};
+use super::{Begin, Prepared, Restored, host, replayed};
 use crate::fate::Restorer;
 use crate::game::token;
 use crate::journal::whole::{self as journal, GAME_JOURNAL_FORMAT_VERSION, GameRead, GameStart};
@@ -44,31 +44,32 @@ pub(crate) struct For<'a> {
     pub held: &'a [u8],
 }
 
-/// Whether the save `mark` of the game whose journal lies at `path` loads on the server `with` as
-/// far as its first line tells, no line re-run (a selection's check): its engine, its rules, its map
-/// there. What the load mode's rows show of the map's heroes; why not, for the log.
+/// Whether a save of game `game`, whose journal lies at `path`, loads on the server `with` as far as
+/// its first line tells, no line re-run (a selection's check, and `h3-server check`'s): its engine,
+/// its rules, its map there. What the load mode's rows show of the map's heroes; why not, for the
+/// log.
 pub(crate) fn selectable(
     with: &Restorer,
-    (mark, path): (&Mark, &Path),
+    (game, path): (u32, &Path),
 ) -> Result<SetupHeroes, String> {
     let start = journal::started(path)?;
-    if start.game != mark.game {
+    if start.game != game {
         return Err(String::from("its journal is another game's"));
     }
     match &start.map {
         // The offer's own map.
-        None => with.source(&start).map(|offer| offer.listed.1.clone()),
+        None => {
+            let offer = with.source(&start)?;
+            keeps(&offer.id, offer.info.saves)?;
+            replayed(&start, &offer.rules)?;
+            Ok(offer.listed.1.clone())
+        }
         Some(key) => {
-            if !with
-                .hosts
-                .iter()
-                .any(|rules| rules.config.id == start.offer)
-            {
-                return Err(format!(
-                    "the server has no host rules `{}` now",
-                    start.offer
-                ));
-            }
+            let rules = with.hosts.iter().find(|r| r.config.id == start.offer);
+            let rules = rules
+                .ok_or_else(|| format!("the server has no host rules `{}` now", start.offer))?;
+            keeps(&start.offer, rules.config.saves)?;
+            replayed(&start, &rules.rules)?;
             let bytes = host::Key::parse(key).and_then(|key| host::kept(&with.server.data, key));
             let bytes =
                 bytes.ok_or_else(|| String::from("its stored map is missing or another"))?;
@@ -76,6 +77,15 @@ pub(crate) fn selectable(
             raw.map(|raw| super::begin::heroes(&raw))
                 .map_err(|e| format!("its stored map: {e}"))
         }
+    }
+}
+
+/// Whether the games of the offer or the rules `id` have saves (`saves`), as the operator has it now.
+fn keeps(id: &str, saves: bool) -> Result<(), String> {
+    if saves {
+        Ok(())
+    } else {
+        Err(format!("`{id}` keeps no saves now"))
     }
 }
 
@@ -113,9 +123,7 @@ impl Prepared {
     ) -> Result<(Self, Vec<(u8, u8)>), String> {
         let read = journal::read_to(path, Some(mark.bytes))?;
         let offer = with.source(&read.start)?;
-        if !offer.info.saves {
-            return Err(format!("`{}` keeps no saves now", offer.id));
-        }
+        keeps(&offer.id, offer.info.saves)?;
         let entries = carried(read.entries);
         let old = read.start.clone();
         let host = (&with.server, &with.limits, with.stores.clone());

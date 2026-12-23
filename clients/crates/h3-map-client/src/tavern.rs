@@ -36,7 +36,6 @@ use h3_assets::pcx::{Pcx, RgbImage};
 use h3_assets::vid::{directory, directory_bytes};
 use h3_contracts::PlayerId;
 use h3_formats::lod::LodArchive;
-use h3_formats::text::decode_windows_1252;
 use h3_map::Limits;
 use h3_map_view::batch::{self, Batch};
 use h3_map_view::compose::compose;
@@ -178,6 +177,18 @@ pub fn input(text: &str) -> Result<Input, String> {
     Ok(Input { at, verb })
 }
 
+/// `rumour`, the engine's without a session, with the text of the map file `bytes` where it is the
+/// map's own (play's comes with it, the session's `MapTexts::rumours`).
+pub(crate) fn own(rumour: Rumour, bytes: &[u8]) -> Rumour {
+    let Rumour::Map { index, .. } = rumour else {
+        return rumour;
+    };
+    let raw = h3_map::read(bytes, &Limits::default()).ok();
+    let texts = raw.and_then(|raw| h3_map::texts(&raw).ok());
+    let text = texts.and_then(|t| t.rumours.into_iter().nth(index.into()));
+    Rumour::Map { index, text }
+}
+
 /// A rumour by its text: `none`, `text:<row>`, `map:<index>`,
 /// `leader:<obelisks|artifacts|army|income>:<player>`, `region:<region>:<surface|underground>`,
 /// `terrain:<handle>`.
@@ -194,6 +205,7 @@ pub fn rumour(text: &str) -> Result<Option<Rumour>, String> {
         ["text", row] => Rumour::Text { row: number(row)? },
         ["map", index] => Rumour::Map {
             index: number(index)?,
+            text: None,
         },
         ["leader", statistic, player] => Rumour::Leader {
             statistic: match statistic {
@@ -547,17 +559,14 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
     if options.offers {
         return Ok(lines);
     }
-    let rumour = options.rumour.unwrap_or(told);
+    let rumour = options.rumour.clone().unwrap_or(told);
     if let Some(slot) = options.missing {
         view.tavern[slot] = None;
     }
-    let raw = h3_map::read(&begun.bytes, &Limits::default()).map_err(|e| e.to_string())?;
-    let map_rumours: Vec<String> = (raw.rumors.iter())
-        .map(|r| decode_windows_1252(r.text.as_bytes()))
-        .collect();
+    let rumour = rumour.map(|r| own(r, &begun.bytes));
     let text = rumour
         .as_ref()
-        .and_then(|r| tavern::rumour(&sources, &view, r, (&map_rumours, &BTreeMap::new())));
+        .and_then(|r| tavern::rumour(&sources, &view, r, &BTreeMap::new()));
     let portraits = &map_tables.map.status.portraits;
     let (shown, texts) = tavern::of(&sources, &view, (text.as_deref(), false, true), portraits);
     let bugs = Bugs::Original;
@@ -737,7 +746,11 @@ mod tests {
     #[test]
     fn the_rumours_parse() {
         assert_eq!(rumour("none"), Ok(None));
-        assert_eq!(rumour("map:2"), Ok(Some(Rumour::Map { index: 2 })));
+        let own = Rumour::Map {
+            index: 2,
+            text: None,
+        };
+        assert_eq!(rumour("map:2"), Ok(Some(own)));
         assert_eq!(
             rumour("leader:army:3"),
             Ok(Some(Rumour::Leader {

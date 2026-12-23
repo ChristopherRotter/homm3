@@ -5,12 +5,14 @@
 //! (`Replay::warn_turns`); once the session's view ends ([`Session::leaving`]) and everything told
 //! before has been shown, the end's own box, then the view left.
 
-use h3_map_view::ending::{Fact, Words};
+use h3_contracts::PlayerId;
+use h3_game::GameRuleset;
+use h3_map_view::ending::{Fact, Notice, Words};
 use h3_map_view::engine::Creatures;
 use h3_map_view::finds::Told;
 use h3_map_view::replay::Replay;
 use h3_map_view::timeline::{Start, Unplayable};
-use h3_protocol::wire::game::GameResult;
+use h3_protocol::wire::game::{GameObservation, GameResult};
 use h3_ui::text::Args;
 
 use crate::paint::Painter;
@@ -72,29 +74,46 @@ fn words<T>(
     ask: impl FnOnce(&Words<'_>) -> T,
 ) -> Option<T> {
     let view = s.view()?;
-    let creatures = Creatures::new(s.rules());
-    let colour = |k: u8| view.players.get(usize::from(k)).map_or(k, |p| p.colour);
-    let words = Words {
-        texts: &painter.assets().tables.texts,
-        view: &view,
-        viewer: s.player().raw(),
-        online: s.online(),
-        name: &|k| painter.named(colour(k)),
-        creature: &|handle| creatures.number(handle),
-    };
-    Some(ask(&words))
+    let viewer = (&view, s.rules(), s.player(), s.online());
+    Some(words_of(viewer, painter, ask))
 }
 
-/// `told` laid out and told over the map at `t`, closing by itself after `ms`; kept for the
-/// headless check.
+/// [`words`] of the viewer's view, the game's rules, the viewer and whether the game is a server's.
+pub(crate) fn words_of<T>(
+    (view, rules, player, online): (&GameObservation, &GameRuleset, PlayerId, bool),
+    painter: &Painter<'_>,
+    ask: impl FnOnce(&Words<'_>) -> T,
+) -> T {
+    let creatures = Creatures::new(rules);
+    let colour = |k: u8| view.players.get(usize::from(k)).map_or(k, |p| p.colour);
+    ask(&Words {
+        texts: &painter.assets().tables.texts,
+        view,
+        viewer: player.raw(),
+        online,
+        name: &|k| painter.named(colour(k)),
+        creature: &|handle| creatures.number(handle),
+    })
+}
+
+/// What another player's machine tells over the window open on `s` at once
+/// ([`Session::told_over`]; E24 M6 T9), with its box.
+pub(crate) fn over(s: &mut dyn Session, painter: &Painter<'_>) -> Option<(Fact, Notice)> {
+    let fact = s.told_over()?;
+    let notice = words(s, painter, |w| w.fact(&fact))?;
+    Some((fact, notice))
+}
+
+/// `told` laid out and told over the map at `t`, `closes` its own time and what its close adds
+/// (`h3_map_view::timeline::HostBox`); kept for the headless check.
 fn say(
     (painter, replay, start): View<'_, '_>,
     t: u32,
     told: &Told,
-    ms: Option<u32>,
+    closes: (Option<u32>, [i32; 7]),
 ) -> Result<(), String> {
     let dialog = painter.told_box(told)?;
-    let said = replay.say_box(t, dialog, ms);
+    let said = replay.say_box(t, dialog, closes);
     start
         .host
         .get_or_insert_with(Default::default)
@@ -124,7 +143,6 @@ pub(crate) fn pass(
         &mut ending.saveless,
         lines,
     )?;
-    // stub: MCL-STUB-151 (none over an open window: told once it closed)
     let boxes = words(s, painter, |w| {
         let facts = w.boxes(facts);
         let told = |fact: Fact| (w.fact(&fact), fact);
@@ -135,7 +153,7 @@ pub(crate) fn pass(
             (&mut *painter, &mut *replay, &mut *start),
             t,
             &notice.told,
-            notice.ms,
+            (notice.ms, notice.adds),
         )?;
         lines.push(format!("{t} ms: told: {fact:?}"));
         did = Pass::Said;
@@ -166,7 +184,12 @@ pub(crate) fn pass(
         let how = if won { "won" } else { "lost" };
         lines.push(format!("{t} ms: the game is over, {how}: {:?}", result.why));
         if let Some(told) = told {
-            say((&mut *painter, &mut *replay, &mut *start), t, &told, None)?;
+            say(
+                (&mut *painter, &mut *replay, &mut *start),
+                t,
+                &told,
+                (None, [0; 7]),
+            )?;
             return Ok(Pass::Said);
         }
     }
@@ -193,7 +216,7 @@ fn saved(
     let texts = &painter.assets().tables.texts;
     let text = told.unwrap_or_else(|key| texts.text(key, &Args::new()));
     let dialog = painter.plain(&text)?;
-    let said = replay.say_box(t, dialog, None);
+    let said = replay.say_box(t, dialog, (None, [0; 7]));
     let host = start.host.get_or_insert_with(Default::default);
     host.boxes.push(said);
     lines.push(format!("{t} ms: the save: {text}"));

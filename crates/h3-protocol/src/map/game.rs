@@ -68,10 +68,11 @@ mod manifest;
 mod query;
 mod world;
 
+pub(crate) use command::place_to_engine;
 pub use command::{cast_reject, command, command_to_engine, reject};
 pub use event::{ended, events};
 pub use manifest::{host_rules, key_tables, manifest, map_offer, offer_clock};
-pub use query::{answer, book_spell, glance, held, moves, puzzle, rumour, town_screen};
+pub use query::{answer, book_spell, glance, held, moves, puzzle, rumour, town_screen, trade_held};
 pub use world::{world_effect, world_view};
 
 /// What `viewer` may know of the game, on the wire (`h3_game::observe`).
@@ -289,6 +290,7 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
                      defeated,
                      handicap,
                      bonus,
+                     faction,
                  }| Player {
                     colour,
                     team,
@@ -297,6 +299,7 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
                     defeated: defeated.map(defeat),
                     handicap: handicap_wire(handicap),
                     bonus: bonus.map(start_bonus),
+                    faction: faction.map(Handle::raw),
                 },
             )
             .collect(),
@@ -1233,6 +1236,7 @@ fn hero_facts(f: &EngineFacts) -> HeroFacts {
             .iter()
             .filter_map(super::morale_luck)
             .collect(),
+        alliance: f.alliance,
         stacks: f.stacks.iter().map(stack_facts).collect(),
     }
 }
@@ -1337,7 +1341,6 @@ pub(super) fn ally_hero(view: &h3_game::AllyHeroView) -> AllyHero {
             h3_game::AllySeen::Held {
                 details,
                 facts,
-                alliance,
                 formation,
                 tactics,
             } => {
@@ -1358,7 +1361,6 @@ pub(super) fn ally_hero(view: &h3_game::AllyHeroView) -> AllyHero {
                     backpack,
                     mana,
                     facts: hero_facts(facts),
-                    alliance: *alliance,
                     formation: formation_of(*formation),
                     tactics: *tactics,
                 }
@@ -1834,6 +1836,7 @@ fn own_map_hero(h: &OwnHeroView) -> OwnMapHero {
         army: stacks,
         movement,
         max_movement,
+        can_move,
         formation,
         tactics,
         marks,
@@ -1846,6 +1849,7 @@ fn own_map_hero(h: &OwnHeroView) -> OwnMapHero {
         army: army(stacks),
         movement: *movement,
         max_movement: *max_movement,
+        can_move: *can_move,
         formation: match formation {
             EngineFormation::Loose => Formation::Loose,
             EngineFormation::Tight => Formation::Tight,

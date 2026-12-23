@@ -54,6 +54,12 @@ shape, it waited for E31 alone; its increments are cut at its start. Or E25's in
 
 ## Inbox
 
+- 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-chat`; **asked, no hurry**): the original's computer
+  also **asks** a human ally for resources (`MCL-STUB-152`; `ai_ally_resource_share` 0x4294FB, a share below 0:
+  design-m6 §6.60). Your computer computes the shares it gives alone (CPU-TWN-015). Needed: an event beside
+  `ResourceSent`, told to the asked player alone (who asks, each resource with its amount); the client's box is E24's
+  "The last task".
+
 - 2026-12-22 (this lane, E31 T7d12; **a small decision, for whoever next touches the towns' values**): under
   `strict-fixed`, and any rules without `TWN-QUIRK-40`'s flag, the **faithful** variant's value of an own
   town still counts the Statue of Legion parts the hero could hand its garrison hero

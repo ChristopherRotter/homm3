@@ -331,11 +331,9 @@ fn the_host_sees_who_holds_the_seats_and_where_the_game_is() {
     send(&mut s, C, join(acting, None));
     assert_eq!((s.phase(), s.open_seats()), (Phase::Running, vec![]));
     assert_eq!(s.accounts(), [(acting, "ann")]);
-    // A refused join holds nothing; the host's pause pauses it.
+    // A refused join holds nothing.
     send(&mut s, D, join(acting, None));
     assert!(!s.holds(D));
-    send(&mut s, A, ClientMessage::Pause { seq: 1 });
-    assert_eq!(s.phase(), Phase::Paused);
     // The in-process host holds every seat and none is a connection's.
     let host = GameSession::start(rules, &setup, 3, manifest(rules, MAP), OPTIONS, &mut vec![]);
     let host = host.unwrap();
@@ -432,6 +430,8 @@ fn a_join_or_a_command_out_of_place_changes_nothing() {
     }
     for message in [
         ClientMessage::Ping { nonce: 1 },
+        // A battle's alone (v167).
+        ClientMessage::Pause { seq: 4 },
         ClientMessage::ProposePause { seq: 4, ms: 1 },
     ] {
         assert!(send(&mut s, A, message).is_empty());

@@ -27,6 +27,7 @@ use h3_protocol::account;
 
 use crate::fate::{self, Fate, Restorer};
 use crate::open::{Opened, Opener};
+use crate::whole::loading;
 use crate::{
     Config, Error, card, cards, id, journal, lists, notes, open, peers, registry, shown, unbound,
 };
@@ -70,11 +71,11 @@ pub(crate) fn checked(config: Result<Config, Error>) -> Report {
     for note in notes {
         line(&mut text, &format!("The start would say: {note}"));
     }
-    let games = match judged {
-        Ok(games) => games,
+    let (games, saves) = match judged {
+        Ok(judged) => judged,
         Err(more) => {
             faults.extend(more);
-            Vec::new()
+            (Vec::new(), Vec::new())
         }
     };
     if !faults.is_empty() {
@@ -91,8 +92,8 @@ pub(crate) fn checked(config: Result<Config, Error>) -> Report {
         );
         return Report { text, code: 1 };
     }
-    for game in &games {
-        line(&mut text, &game.text);
+    for found in games.iter().map(|game| &game.text).chain(&saves) {
+        line(&mut text, found);
     }
     let count = |end: End| games.iter().filter(|game| game.end == end).count();
     let (kept, void, dropped) = (count(End::Kept), count(End::Void), count(End::Dropped));
@@ -134,7 +135,8 @@ struct Judged {
 
 /// Opens what `config` names and judges the data directory's games; the faults a start would stop
 /// at (some of them `by`'s) otherwise.
-fn judge(config: &Config, by: &Opener) -> Result<Vec<Judged>, Vec<Error>> {
+/// Then what is told of the saves ([`saves`]).
+fn judge(config: &Config, by: &Opener) -> Result<(Vec<Judged>, Vec<String>), Vec<Error>> {
     let data = &config.server.data;
     by.take(directory(data, by))?;
     let address = by.take(address(&config.server.bind))?;
@@ -166,7 +168,35 @@ fn judge(config: &Config, by: &Opener) -> Result<Vec<Judged>, Vec<Error>> {
         limits: config.limits,
         stores,
     };
-    games(&with).map_err(|fault| vec![fault])
+    let games = games(&with).map_err(|fault| vec![fault])?;
+    Ok((games, saves(&with)))
+}
+
+/// The players' saves (E24 M8, the second look) of `with`'s data directory: how many there are, and
+/// each game whose saves would not load, which costs no start (a save waits for the build that plays
+/// it). By each journal's first line, not re-run as the open games are: a Load does that.
+fn saves(with: &Restorer) -> Vec<String> {
+    let games = with.stores.saves.games();
+    if games.is_empty() {
+        return Vec::new();
+    }
+    let count = |saves: usize| format!("{saves} save{}", if saves == 1 { "" } else { "s" });
+    let (mut told, mut lost) = (Vec::new(), 0);
+    for (game, saves, path) in &games {
+        if let Err(why) = loading::selectable(with, (*game, path)) {
+            let why = shown(&why, REASON);
+            told.push(format!("Game {game}: {} not to load: {why}", count(*saves)));
+            lost += saves;
+        }
+    }
+    let all = games.iter().map(|(_, saves, _)| saves).sum();
+    let of = games.len();
+    let games = if of == 1 { "game" } else { "games" };
+    told.push(format!(
+        "{} of {of} {games}, {lost} not to load.",
+        count(all)
+    ));
+    told
 }
 
 /// The data directory `data` as a start finds it: one it makes, or a directory.
