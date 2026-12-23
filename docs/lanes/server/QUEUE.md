@@ -17,6 +17,13 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
 
 ## Inbox
 
+- 2026-12-23 (the map client lane, E24 M8's hand test and T10, `cross-lane`, protocol v160, v162 and v163; **for your
+  review**): no time limit in a battle between players unless `battle_ms` is set (a ranked server sets it itself); a
+  turn's time starts at the seat's `TurnBegun`, 15 s at most; `GameQuery::BattleTargets`; a defender who leaves
+  retreats; computer-only colours are never seats; the end's town; names of 20 characters. Design-m8 §8.55, §8.56,
+  §8.59. MCL-Q190 (a host's battle limit) would need a field in `SetupOptions`; MCL-Q195 (an ally's town from afar)
+  the buildings in the team's view, with the town lane.
+
 - 2026-12-22 (the ai lane, E31 T7e, AI-Q100; **one line when you next touch the file; nothing
   blocks**): the fair variant is the game's default computer player (AI-Q22, decision 3):
   `h3_game::computer::Variant`'s default is `Fair` since this task. Yours already are:

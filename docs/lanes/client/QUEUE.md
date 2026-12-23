@@ -45,6 +45,10 @@ task's scope in full, with its "Sounds:"; the exit after T7):
 
 ## Inbox
 
+- 2026-12-23 (the map client lane, E24 M8 T10): a player gets back into a begun game from the Multiplayer dialog's list
+  now (its row, JOIN; MCL-Q196): `packaging/client/README.txt` still names `--online` as the only way. `h3-sdl` has
+  `Event::Wheel` (the scenario list's wheel can use it).
+
 - 2026-12-22 (the ai lane, E31 T7e, AI-Q100; **for your planning with the map-client lane's
   `MCL-STUB-5`; nothing blocks**): the computer player has two variants
   (`h3_game::computer::Variant`): the fair one, the game's default, which plays on what its

@@ -8,6 +8,12 @@ None queued. **E12 is done** (closed 2026-12-22, T45; `docs/epics/E12-map-object
 
 ## Inbox
 
+- 2026-12-23 (the map client lane, E24 M8 T10, `cross-lane`, protocol v163; **for you to know**): heroes keep the way
+  they last moved (ADV-MOV-017; `state/facings.rs`, in the heroes' visit marks' block, not in the state's hash;
+  `HeroTurned` comes before a visit from beside); an ally is told `HeroSighted` before a garrison's exit. MCL-Q58 is
+  done with it. The fork workloads stood at about +1.8 % of their 2 % gate before this change and pay nothing for it: one
+  more byte on `HeroOnMap` or one more pointer in the state breaks the gate, so a re-baseline is due when you next touch it.
+
 - 2026-12-22 (the ai lane, E31 T7f2; nothing to do): `build-banks-xl-144` and `build-trades-xl-144`
   re-baselined (-2.1 %, -2.5 %): the same work, laid out differently by the compiler since T7c6's
   change of `state.rs` (the entry below).
