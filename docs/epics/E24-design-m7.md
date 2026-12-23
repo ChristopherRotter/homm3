@@ -4623,7 +4623,9 @@ town screen's buttons, boxes, portraits and shows (the queue's items 2 to 6 and 
   The main town plays no part. **Built:** `h3_map_view::engine::viewer_towns` (the level, the row, the
   column of the anchor, every town's entrance lying two tiles left of it), the one list of the
   panels, the hover, the town screen and play's own towns; no engine change. The sequences' reason
-  "MCL-Q38's list order" is gone (`castle-hall`'s Ashford was the original's second for this).
+  "MCL-Q38's list order" is gone (`castle-hall`'s Ashford was the original's second for this); what is
+  left there is the treasury the harness writes (the resource bar and the hall's marks by it, no
+  other pixel).
   **Left (`MCL-STUB-216`):** a town taken later stands last in the original's list until its end; ours
   by its tile from the next view on, for want of an order in the view (the heroes' is there,
   `hero_list`).

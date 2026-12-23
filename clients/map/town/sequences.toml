@@ -575,6 +575,7 @@ situation = "castle-hall"
 town = [20, 20]
 ms = 1600
 why = "The hall opened by a click on the City Hall (12), the Tavern's slot hovered, closed by Exit's click; opened again, closed by Escape: the town screen refreshed each time."
+engine = "the harness's written treasury"
 inputs = [
     { at = 400, click = [108, 255] },
     { at = 600, pointer = [497, 72] },
@@ -590,6 +591,7 @@ situation = "castle-hall"
 town = [20, 20]
 ms = 1500
 why = "The Tavern's dialog from its slot, Build's and Cancel's hovers, Cancel (the hall again), Enter (Exit's key: the town screen)."
+engine = "the harness's written treasury"
 inputs = [
     { at = 400, click = [108, 255] },
     { at = 600, click = [497, 72] },
@@ -607,6 +609,7 @@ town = [20, 20]
 ms = 2500
 every = [[900, 2400]]
 why = "The Tavern built: Build pressed, the hall closed, the Tavern dissolved in (8 x 66 ms), its outline flashed (7 x 100 ms, Town Outlines on), the screen refreshed."
+engine = "the harness's written treasury"
 inputs = [
     { at = 400, click = [108, 255] },
     { at = 700, click = [497, 72] },
@@ -621,6 +624,7 @@ ms = 2500
 outlines = 0
 every = [[900, 2400]]
 why = "hall-build with Town Outlines off: the dissolve, the flash's steps without an outline."
+engine = "the harness's written treasury"
 inputs = [
     { at = 400, click = [108, 255] },
     { at = 700, click = [497, 72] },
@@ -1609,6 +1613,7 @@ situation = "castle-hall"
 town = [20, 20]
 ms = 1650
 why = "The hall's building pressed (the hall at the press), the Tavern's slot pressed (its dialog at the press); Cancel held off, on, off, released off; Build held off, released off; Cancel clicked; the hall's Exit held off, on, off, released off, then clicked."
+engine = "the harness's written treasury"
 inputs = [
     { at = 400, press = [108, 255] },
     { at = 450, release = [108, 255] },
