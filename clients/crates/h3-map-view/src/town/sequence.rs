@@ -469,6 +469,8 @@ pub struct Screen<'a> {
     show: Option<hall::Show>,
     /// The steps of the visit the next build's show runs, the host's ([`Self::build_visit`]).
     build_visit: Vec<Visit>,
+    /// How long the build's sample is heard, ms ([`Screen::sample_heard`]).
+    build_length: Option<u32>,
     /// A build's show waiting for its visit's end (E24 M7 T7c1).
     built: Option<hall::Built<'a>>,
     /// The visit shown is a tavern's hire's: its end the click's ([`Self::hire_end`], T6E-8).
@@ -552,6 +554,7 @@ impl<'a> Screen<'a> {
             hall: None,
             show: None,
             build_visit: Vec::new(),
+            build_length: None,
             built: None,
             hired: false,
             flash: None,

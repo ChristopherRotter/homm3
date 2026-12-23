@@ -87,7 +87,7 @@ use crate::audio::{Library, Player};
 use crate::battles::{self, Battles};
 use crate::book_play;
 use crate::cast_play;
-use crate::dialogs::{self, Attended, Closed, Dialog as _, Graphics, Settings};
+use crate::dialogs::{self, Attended, Closed, Dialog as _, Graphics, Settings, Sounds};
 use crate::files;
 use crate::gain_play::{self, Gains, Shown};
 use crate::hero_play;
@@ -172,6 +172,8 @@ pub struct Options {
     /// The graphics options (E27 M5 T7, decision 116): play's host's ([`crate::play::Folders`]),
     /// the default's elsewhere.
     graphics: Graphics,
+    /// The sound options (E24 M6 T9), likewise.
+    sounds: Sounds,
 }
 
 /// How long a record may play before it must be at its end (E24 M4 T4c), ms: an hour.
@@ -245,6 +247,7 @@ impl Options {
             by_hand: false,
             fade_in: false,
             graphics: Graphics::default(),
+            sounds: Sounds::default(),
             keys,
             scale,
             vsync,
@@ -498,8 +501,7 @@ pub(crate) trait Session {
         None
     }
     /// The turn's warning's sound's length, ms, by `read` the first time play asks (E24 M5 T8,
-    /// F4, R4-7: kept for its later views; none: unknown). The cover's sound's is not asked:
-    /// play's hand-over does not wait for it (E24 M5 T9b, MCL-Q89).
+    /// F4, R4-7: kept for its later views; none: unknown).
     fn warning_sample(&mut self, read: &mut dyn FnMut() -> Option<u32>) -> Option<u32> {
         read()
     }
@@ -1237,6 +1239,16 @@ fn held_boxes(painter: &mut Painter<'_>, s: &dyn Session) -> Result<Vec<LevelBox
         .collect()
 }
 
+/// How long the map and the town wait for the sound `name` in play, ms (E24 M6 T9, design-m6 §6.58
+/// and §6.62: `wait_for_sample` 0x59A4C0): its length where it is heard ([`Player::effects_heard`]:
+/// `play_sample` 0x59A210 starts none without a device or at the effects' volume 0) and the player's
+/// `sounds` wait; none else, and for a name the installation does not hold.
+fn waited(audio: Option<&(Library, Player)>, name: Option<&str>, sounds: Sounds) -> Option<u32> {
+    let (library, _) = audio.filter(|(_, player)| player.effects_heard())?;
+    let pcm = library.sample(name.filter(|_| sounds.wait_for_sounds)?)?;
+    Some(paint::length_of(pcm))
+}
+
 /// The host's facts a live start keeps (E24 M5 T4a): the headless check plays them as the loop did.
 fn hosted(start: &mut Start) -> &mut Hosted {
     start.host.get_or_insert_default()
@@ -1645,6 +1657,7 @@ impl Options {
             by_hand: false,
             fade_in: false,
             graphics: folders.graphics,
+            sounds: folders.sounds,
         }
     }
 }
@@ -2188,8 +2201,7 @@ pub(crate) fn reported(
             ids = heroes;
             // The warning's length from the installation (none: no warning's sound held), read
             // once a play (E24 M5 T8, F4, R4-7: play keeps it), a failure a line of play's
-            // report. The cover's sound's is not read: play's hand-over starts the turn in its
-            // OK's step (E24 M5 T9b, MCL-Q89).
+            // report. The cover's sound's is its player's own clip's ([`waited`]).
             let warning = if s.clock().is_some() {
                 let name = &tables.map.clock.sound;
                 s.warning_sample(&mut || {
@@ -2262,7 +2274,9 @@ pub(crate) fn reported(
         Some(_) => {
             let keys = folder::to_read(options.keys.as_deref(), folder::KEYS)?;
             let packs = h3_battle_client::assets::packs_dir();
-            Some(Battles::live(&packs, &options.install, keys.as_deref())?)
+            let mut live = Battles::live(&packs, &options.install, keys.as_deref())?;
+            live.waits = options.sounds.wait_for_sounds;
+            Some(live)
         }
         None => None,
     };
@@ -2374,6 +2388,8 @@ pub(crate) fn reported(
             // under them as the graphics option says (E27 M5 T7, decision 116).
             dialogs: session.as_deref().is_some_and(|s| s.dialogs()),
             animated_under_dialogs: options.graphics.animated_map_under_dialogs,
+            // No wait's end cuts a sound where the player's program waits for none (E24 M6 T9).
+            runs_on: !options.sounds.wait_for_sounds,
             // The town screen hosted (E24 M7 T3a, `crate::town_play`; `MCL-STUB-7` narrowed).
             towns: town_tables.is_some(),
             // The hero screen hosted (E24 M6 T3c1b, `crate::hero_play`; `MCL-STUB-7` narrowed).
@@ -2438,6 +2454,22 @@ pub(crate) fn reported(
         },
         _ => None,
     };
+    if let (Some((_, player)), Some((music, effects))) = (
+        &mut *audio,
+        session.as_deref_mut().and_then(Session::volumes),
+    ) {
+        player.set_volumes(music, effects);
+    }
+    // How long a hand-over's cover's sound is heard, as last told the loop (E24 M6 T9, MCL-Q89):
+    // before its first cover, then at each change (the volumes, the window's own key).
+    let cover = &tables.map.turn.cover;
+    let mut cover_heard = None;
+    if session.is_some() {
+        let length = waited(audio.as_ref(), Some(cover), options.sounds);
+        hosted(&mut start).covers.push((0, length));
+        replay.cover_heard(0, length);
+        cover_heard = Some(length);
+    }
     let mut cue_lines: Vec<String> = Vec::new();
     // The track the music plays as heard, for the cues' log (E24 M5 T6a: a fade's end shows as
     // the next track's line).
@@ -2518,9 +2550,6 @@ pub(crate) fn reported(
     // begins; before, taken as in front, the map played on in it until the next loss).
     let mut focused = win.focused();
     if let Some((library, player)) = &mut *audio {
-        if let Some((music, effects)) = session.as_deref_mut().and_then(Session::volumes) {
-            player.set_volumes(music, effects);
-        }
         player.focus(library, focused, &mut *lines);
         if !focused {
             lines.push("without the focus at its start: the sound held".to_owned());
@@ -2972,6 +3001,15 @@ pub(crate) fn reported(
         // without it. Each change of the batch in order, a loss and a regain both (E24 M3 T7's
         // review, F4-8).
         let mut regained = false;
+        if let Some(told) = &mut cover_heard {
+            let length = waited(audio.as_ref(), Some(cover), options.sounds);
+            if length != *told {
+                let ms = clock.ms(win.ticks_ns());
+                hosted(&mut start).covers.push((ms, length));
+                replay.cover_heard(ms, length);
+                *told = length;
+            }
+        }
         for &has_focus in win.focus_changes() {
             if has_focus == focused {
                 continue;
@@ -3730,6 +3768,11 @@ pub(crate) fn reported(
                         waiting: asked.waiting,
                         keys: &keys,
                         videos: &videos,
+                        build: waited(
+                            audio.as_ref(),
+                            Some(h3_map_view::town::sequence::BUILD_SAMPLE),
+                            options.sounds,
+                        ),
                     };
                     let opened = town_play::Hosted::open(
                         &chain,
@@ -4308,7 +4351,8 @@ pub(crate) fn reported(
                         }
                         // The spell's sound the map waits for (E24 M6 T9, design-m6 §6.58).
                         let art = &tables.map.cast;
-                        cast.sample = cast_play::sample(audio.as_ref(), (art, cast));
+                        let name = h3_map_view::casts::sound(art, cast.spell);
+                        cast.sample = waited(audio.as_ref(), name, options.sounds);
                         start.casts.push(cast.clone());
                         start.cast_boxes.push(laid.clone());
                         start.cast_gates.push(gate.clone());
@@ -4523,7 +4567,8 @@ pub(crate) fn reported(
             }
             // The spell's sound the map waits for (E24 M6 T9, design-m6 §6.58).
             let art = &tables.map.cast;
-            cast.sample = cast_play::sample(audio.as_ref(), (art, &cast));
+            let name = h3_map_view::casts::sound(art, cast.spell);
+            cast.sample = waited(audio.as_ref(), name, options.sounds);
             if let (Some(kept), Some(boxed)) = (
                 start.casts.get_mut(asked.cast),
                 start.cast_boxes.get_mut(asked.cast),

@@ -85,6 +85,13 @@ Never compared (record or read, then the same): the audit's table (d) for M7, ni
 
 ## Inbox
 
+- 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-waits`; **changed in your models, for your
+  look**): the town's shows wait for `buildtwn.82M` where it is heard, as the original (`wait_for_sample` at
+  0x5D6E6A after a build and the Shipyard's ship, 0x5D843C after a hire): `Screen::sample_heard`,
+  `Show::waits`, `town_play::Fixed::build` (design-m6 §6.62; the player's `wait_for_sounds` turns it off). A
+  recording gives no length, so your captures are as they were. *Provisional:* the wait does not end when the
+  window loses its focus, the map's do.
+
 - 2026-12-22 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-126`; **for your town screen's hire;
   nothing to change, look once**): `MCL-STUB-126` is lifted (design-m6 §6.49). A right press over the
   creature dialog a card of the recruit dialog runs now holds the description of the item there; the town's

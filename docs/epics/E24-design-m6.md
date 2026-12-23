@@ -4965,9 +4965,10 @@ each on the handle `play_sound_file` 0x59A470 gave as the cast played its sound 
   it) as the host plays it; `Loop::spell_sound` keeps its end, `Loop::wait_sample` holds the loop there
   (`Sounding`: the actions queued, the mouse's point read at once) and runs the cast's end after it;
   `Hosted::focus` has the focus's changes, `Cue::EffectEnd` cuts the sound (`audio::Player`). A sound
-  run gives it the installation's lengths (`paint`), play its player's own decoded clips
-  (`cast_play::sample`): none muted, without a device or at the host's Sound Volume 0.
-- **MCL-Q289**: on the user's Windows the same call after a hot seat's cover did not wait (MCL-Q89 (a)).
+  run gives it the installation's lengths (`paint`), play its player's own decoded clips (`window`'s
+  `waited`): none muted, without a device, at the host's Sound Volume 0 or with the waits off (§6.62).
+- **MCL-Q289** (answered 2026-12-22): the wait, as the original's; the user's runs that did not wait had the
+  HD mod. A setting of the player's program turns it off (§6.62).
 
 **The page turns (entry 11).** With "Animate SpellBook" (0x698788, on by default; the system options' and the
 combat options' box) `spell_book_proc` 0x59D040 plays a clip through `video_play_fullscreen` 0x5972D0
@@ -5352,3 +5353,60 @@ Nothing recorded (no network game runs under Wine).
 - A lost connection is the server's: the seat is kept for its grace (SRV-Q39), and the trade ends as it
   goes to the computer, not at the loss.
 - **The chat** in the exchange screen (the text 301, the edit 300; every game's): `MCL-STUB-153`.
+
+## 6.62 The waits for a sound: on as the original's, or off as under HD (M6 T9, 2026-12-23)
+
+**The user** (2026-12-22, 23:42, on MCL-Q89 and MCL-Q289): all his tests of the original ran with the HD
+mod, which does not wait for sounds; the original itself does (`wait_for_sample` 0x59A4C0; what the Wine
+recordings show too). *"Just build both variants now, and let waiting for sounds be the default."* So
+§5.42's "no wait in play" fell, and one setting of the player's program turns every wait off.
+
+**What the original waits for** (`exe.py` callers of 0x59A4C0 and `sample_wait` 0x599EC0; at most 4 000 ms from
+the call, none without a sample playing: no driver, or Sound Volume 0):
+
+| Where | The sound | Ours |
+|---|---|---|
+| a hot seat's cover after its OK, `covered_view_new_week` 0x4CA999 (a turn's start and a computer's attack on a human) | `NewWeek.wav` (5 759 ms) | **new in play** |
+| the casts on the map (§6.58's seven places) | the spell's | T9's, behind the setting now |
+| a building built, `town_screen_show_build` 0x5D6E6A; a hero hired in the town's Tavern, `town_tavern_click` 0x5D843C | `buildtwn.82M` (2.4 s, begun as the dissolve does) | **new**: until now the show ended with its pictures (the *provisional* of design-m7's sounds) |
+| the battle's strikes, shots, deaths and spells | the stacks' and the spells' | the client lane's (`E17-design.md` §8.3), behind the setting now |
+| the battle's start sound (`h3_view::sound::START_WAIT`, at most 10 s) | `Battle0x.wav` | the client lane's, **always waits**: `h3_battle_client::window::Setup` has no switch (its inbox) |
+| a hero digs, `hero_dig` | — | the dig is not built |
+
+**The setting:** `wait_for_sounds`, on by default. Off in the player's `settings.toml`:
+
+```toml
+[sound]
+wait_for_sounds = false
+```
+
+or for one run `--wait-for-sounds off` (`h3-client shell --window`, `h3-map-view play`), which goes before the
+file. No switch in the original's own dialogs: HD's menu (E29) is to show it. On, every wait is the
+original's. Off, no wait begins and no sound is cut at a wait's end: it plays on, and no other time changes.
+The recordings and the comparisons always wait (a replay reads no player's settings).
+
+**How the cover's wait runs in play.** The window tells the loop how long the cover's sound is heard
+(`Loop::cover_heard`: at the view's start and whenever it changes, by the sound volume or the device), none
+where it is not heard; at the OK `Loop::cover_sample` takes the last told, else the recording's own length
+(`HandOver::sample`), so the `seat-*` sequences and play run one path. The wait ends with the sound, 4 000 ms
+after the OK or as the window's focus goes (`sound_focus_lost` 0x599C40 stops the sample), then the rest of
+the sound is cut (`Cue::CoverEnd`). A click made meanwhile is taken after it, in order. The headless check
+replays the same facts (`Hosted::covers`, `Hosted::runs_on`).
+
+- **A timed turn:** the time does not run during the wait, in the original (`turn_timer_start` 0x4C78F0 comes
+  after `covered_view_new_week`, 0x4C781E) and here (`hand_start` starts the clock after it).
+- **A network game** has no cover and no such wait at a turn's start (0x419CAE only fades the music), so no
+  server's clock is held. A cast's, a build's and the battle's wait hold the one window's picture alone: the
+  session is served as before.
+- **The town:** the new building stands with its outline until `buildtwn` ends, then what followed at once
+  before (`Screen::sample_heard`, given at the town's opening). *Provisional:* that wait does not end with the
+  window's focus, the map's do.
+- **The battle, off:** play gives its ground no samples' lengths, so nothing in it waits, its sounds played all
+  the same (`Battles::waits`).
+
+**Tests, both ways:** `timeline/tests/seats.rs`
+(`play_s_start_waits_for_the_cover_s_sound_as_it_is_heard_or_not_at_all`), `defends.rs`
+(`the_attack_s_cover_box_wait_and_switch`), `sounding.rs`; `town/sequence/hall/tests.rs`
+(`a_show_waits_for_its_sample_where_it_is_heard`); `h3-map-client`'s `dialogs/tests.rs`
+(`the_waits_for_sounds_read_from_the_settings_file_s_table_on_by_default`) and both programs' options.
+**Sounds:** none new; the rows of `NewWeek.wav` and `buildtwn.82M` say the wait.

@@ -405,6 +405,65 @@ fn a_building_s_dialog_its_cancel_and_its_build_then_the_show() {
 }
 
 #[test]
+fn a_show_waits_for_its_sample_where_it_is_heard() {
+    // E24 M6 T9 (`town_screen_show_build` 0x5D6E6A, `town_tavern_click` 0x5D843C: `wait_for_sample`
+    // after the pictures): the build's flash ends at 1 228 from Build, its `buildtwn` at 2 400: the
+    // screen stands with the building's outline until then, then what followed at once before; at
+    // most 4 000 ms from the flash's end; none for a shorter one, or once it is no longer heard.
+    let f = Fixture::new();
+    let built = |length: Option<u32>| {
+        let after = town_of(0, &[12, 5], &[12, 5]);
+        let mut s = screen(
+            &f,
+            (town_of(0, &[12, 5], &[12]), vec![after]),
+            Some(f.kit(0)),
+        );
+        s.sample_heard(length);
+        s.give_hall(facts(0, &[5], true));
+        play(&mut s, 300, Input::Click(FIRST)).unwrap();
+        play(&mut s, 310, Input::Click(TAVERN)).unwrap();
+        play(&mut s, 350, Input::Click(BUILD)).unwrap();
+        s
+    };
+    let end = |length| {
+        let mut s = built(length);
+        s.play(&[], 1_577).unwrap();
+        assert!(s.showing());
+        let (mut due, mut last) = (Vec::new(), 1_577);
+        while s.showing() {
+            last = s.next_due().unwrap();
+            due.push(last);
+            s.play(&[], last).unwrap();
+        }
+        assert_eq!((s.taken(), s.hovered), (1, None));
+        (last, due)
+    };
+    assert_eq!(end(None), (1_578, vec![1_578]));
+    assert_eq!(end(Some(900)), (1_578, vec![1_578]));
+    assert_eq!(end(Some(2_400)), (2_750, vec![1_578, 2_750]));
+    assert_eq!(end(Some(9_000)), (5_578, vec![1_578, 5_578]));
+    let mut s = built(Some(2_400));
+    s.play(&[], 2_000).unwrap();
+    assert_eq!((s.showing(), s.taken(), s.hovered), (true, 0, Some(5)));
+    assert_eq!(s.changes().last(), Some(&1_578));
+    s.sample_heard(None);
+    s.play(&[], 2_001).unwrap();
+    assert!(!s.showing());
+    // A tavern's hire: from its dissolve's end (264).
+    let mut s = tavern_town(&f, 0, false);
+    s.sample_heard(Some(2_400));
+    play(&mut s, 400, Input::Click(FIRST)).unwrap();
+    play(&mut s, 1_700, Input::Release([522, 430])).unwrap();
+    s.window_closed(1_700, true).unwrap();
+    s.play(&[], 1_964).unwrap();
+    assert!(s.showing() && s.next_due() == Some(4_100));
+    s.play(&[], 4_099).unwrap();
+    assert!(s.showing());
+    s.play(&[], 4_100).unwrap();
+    assert!(!s.showing());
+}
+
+#[test]
 fn a_building_s_dialog_s_keys_press_cancel_and_build_acting_at_the_release() {
     // E24 M7 T8 (R2-2; design-m7 §7.25: Build 0x7802 Enter's, Cancel 0x7801 Escape's, as the
     // Blacksmith's pair): the key presses its button, the release acts.

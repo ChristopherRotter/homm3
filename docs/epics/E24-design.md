@@ -6600,7 +6600,8 @@ T1c2 (its items (2) and (3)).
   `Seated::sample` is gone, and play reads only the warning's length (`Session::warning_sample`,
   was `samples`). The recorded sequences keep their wait: a recording's sound run gives the
   sample's length (`paint`'s replay), play none. That is the switch, and the `seat-*` sequences
-  replay as recorded.
+  replay as recorded. *(Since E24 M6 T9 play waits too, by default: the user's runs had the HD mod, which does
+  not; design-m6 §6.62.)*
 
 **Move Hero under the game's first cover** (the client lane's `end-score-press`, `turn`: the
 horseman drawn enabled under the cover, blank once the map shows; play drew it blank).

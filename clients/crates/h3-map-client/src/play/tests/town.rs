@@ -495,6 +495,7 @@ impl Drawn<'_> {
             waiting: false,
             keys: self.keys,
             videos: &[],
+            build: None,
         }
     }
 }

@@ -594,6 +594,13 @@ impl Replay {
         self.again_from(t.max(1));
     }
 
+    /// How long a hot seat's cover's sound is heard from `t` on (E24 M6 T9, [`Loop::cover_heard`]),
+    /// the loop run again from it.
+    pub fn cover_heard(&mut self, t: u32, length: Option<u32>) {
+        self.each(|l| l.cover_heard(t, length));
+        self.again_from(t.max(1));
+    }
+
     /// The popup asked of the host as far as the loop ran (E24 M6 T9, [`Loop::popup_asked`]).
     #[must_use]
     pub const fn popup_asked(&self) -> Option<PopupAsked> {

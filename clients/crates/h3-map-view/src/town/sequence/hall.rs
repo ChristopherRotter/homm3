@@ -185,7 +185,12 @@ pub(super) struct Show {
     /// A town's tavern hire's (E24 M7 T6e2), whether its panel took the facts after it yet (from
     /// its first step): the lower bar's dissolve alone, no flash.
     hire: Option<bool>,
+    /// The end of its sample's wait once its pictures ended ([`Screen::sample_waits`]).
+    waits: Option<u32>,
 }
+
+/// The longest a show waits for its sample, ms (`wait_for_sample` 0x59A4C0 with -1).
+const SAMPLE_WAIT: u32 = 4_000;
 
 /// A build's show waiting for the build's visit to end (E24 M7 T7c1, design-m7 §7.59: its boxes
 /// and level-ups over the show's first draw, `town_build_effects` 0x5BEDE0).
@@ -340,6 +345,13 @@ impl<'a> Screen<'a> {
             Some(show) if self.now < show.at + show.step => &show.before,
             _ => &self.drawn,
         }
+    }
+
+    /// How long [`BUILD_SAMPLE`] is heard, ms (E24 M6 T9, design-m6 §6.62: play's host's; none,
+    /// the default and the recordings' silent runs', nothing waited for: `wait_for_sample` 0x59A4C0
+    /// without a handle), which a build's show and a tavern's hire's wait for at their end.
+    pub const fn sample_heard(&mut self, length: Option<u32>) {
+        self.build_length = length;
     }
 
     /// Whether a build's show runs (it holds every input but the mouse's moves).
@@ -713,8 +725,7 @@ impl<'a> Screen<'a> {
     /// the visitor: `town_tavern_hire`), the town screen refreshed unseen and the lower bar's old
     /// picture kept, `buildtwn` started, then the bar's rectangle dissolved toward the new bars in
     /// eight steps of 33 ms (the panel the facts after it from the first step, [`Self::taken`]);
-    /// at its end `wait_for_sample` (the captures' silent effects never wait, as the build's
-    /// show) and the hired hero's `town_visit_buildings` (none modelled: *provisional*, the
+    /// at its end `wait_for_sample` ([`Self::sample_waits`]) and the hired hero's `town_visit_buildings` (none modelled: *provisional*, the
     /// recordings' towns have no visit's building).
     ///
     /// # Errors
@@ -740,6 +751,7 @@ impl<'a> Screen<'a> {
             before: self.drawn.clone(),
             ship: false,
             hire: Some(false),
+            waits: None,
         });
         Ok(())
     }
@@ -789,6 +801,7 @@ impl<'a> Screen<'a> {
             before,
             ship,
             hire: None,
+            waits: None,
         };
         let built = Built { show, built, next };
         let steps = core::mem::take(&mut self.build_visit);
@@ -830,11 +843,8 @@ impl<'a> Screen<'a> {
             vortex.counter += VORTEX_STEP;
         }
         self.draw_view();
-        // Its sample after the second draw, as the dissolve begins (0x5D6D35, 0x5D6E19).
-        // *Provisional:* the original then waits for its end after the flash (`wait_for_sample`
-        // 0x5D6E6A, at most 4 s: about 2.4 s against the dissolve's and the flash's 1.2), the
-        // restore after it; the recordings' silent effects never waited (a sample of no handle,
-        // 0x59A4C0), so the show's end here is theirs.
+        // Its sample after the second draw, as the dissolve begins (0x5D6D35, 0x5D6E19); after the
+        // flash the show waits for its end ([`Self::sample_waits`], 0x5D6E6A).
         self.started.push(String::from(BUILD_SAMPLE));
         show.at = t;
         self.show = Some(show);
@@ -880,6 +890,9 @@ impl<'a> Screen<'a> {
     /// flash's next step (its last the restore); none without a show.
     pub(super) fn show_due(&self, next: u32) -> Option<u32> {
         let show = self.show.as_ref()?;
+        if let Some(end) = show.waits {
+            return Some(end.max(next));
+        }
         let dissolve = DISSOLVE_STEPS * show.step;
         let since = next.saturating_sub(show.at).max(1);
         // A tavern's hire (E24 M7 T6e2): its dissolve's steps alone.
@@ -915,6 +928,10 @@ impl<'a> Screen<'a> {
             self.show = Some(show);
             return;
         }
+        if let Some(show) = self.sample_waits(t, show) {
+            self.show = Some(show);
+            return;
+        }
         // The hired hero's `town_visit_buildings` (0x5D846C): its boxes and level-ups first.
         let steps = core::mem::take(&mut self.build_visit);
         if !steps.is_empty() {
@@ -942,7 +959,8 @@ impl<'a> Screen<'a> {
 
     /// The millisecond `t` of the show `show` (after its inputs): the dissolve's steps shown; from its end the
     /// flash's steps (the building shown the hovered one, the outline's colour `game.pal`'s 128
-    /// to 134, every piece drawn); then the restore (the colour back, every piece drawn), nothing
+    /// to 134, every piece drawn); then the restore (the colour back, every piece drawn), the
+    /// sample's wait ([`Self::sample_waits`]: the building's outline in its own colour meanwhile), nothing
     /// hovered, the screen refreshed, the list updated and the screen refreshed again (the panel
     /// the new facts'), the hover at the mouse and the frame steps due.
     pub(super) fn show_clock(&mut self, t: u32, show: Show) {
@@ -950,6 +968,9 @@ impl<'a> Screen<'a> {
         let dissolve = DISSOLVE_STEPS * show.step;
         if show.hire.is_some() {
             return self.hire_clock(t, show);
+        }
+        if show.waits.is_some() {
+            return self.build_end(t, show);
         }
         let flash = since.saturating_sub(dissolve);
         let step = flash / FLASH_MS;
@@ -973,12 +994,40 @@ impl<'a> Screen<'a> {
         }
         self.flash = None;
         self.draw_view();
+        self.build_end(t, show);
+    }
+
+    /// The show `show`'s wait for its sample at `t`, its pictures over (`wait_for_sample`: 0x5D6E6A a
+    /// build's after its flash, 0x5D843C a tavern's hire's after its dissolve): the show still under
+    /// way until the sample's end, at most [`SAMPLE_WAIT`] from here; none once over, and at once
+    /// without its length ([`Self::sample_heard`]).
+    fn sample_waits(&mut self, t: u32, mut show: Show) -> Option<Show> {
+        let length = self.build_length?;
+        let end = (show.waits).unwrap_or_else(|| (show.at + length).min(t + SAMPLE_WAIT));
+        if t >= end {
+            return None;
+        }
+        // What the pictures' end left shown, once.
+        if show.waits.replace(end).is_none() {
+            self.changed(t);
+        }
+        Some(show)
+    }
+
+    /// The build's show `show` from its flash's end on at `t`: its sample waited for, then the
+    /// screen's refresh and what follows it.
+    fn build_end(&mut self, t: u32, show: Show) {
+        let ship = show.ship;
+        if let Some(show) = self.sample_waits(t, show) {
+            self.show = Some(show);
+            return;
+        }
         self.hovered = None;
         self.line("hovered", String::from("-1"));
         self.draw_view();
         // The hall's end refreshes the screen again (`town_hall_run`); the Shipyard's case ends
         // with its Exit's state back (E24 M7 T6e1).
-        if show.ship {
+        if ship {
             self.line(&format!("item {}", id::EXIT), String::from(EXIT_BACK));
         } else {
             self.draw_view();

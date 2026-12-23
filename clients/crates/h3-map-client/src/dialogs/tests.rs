@@ -235,6 +235,36 @@ fn a_hosted_dialog_s_first_input_is_the_host_s_mouse() {
 }
 
 #[test]
+fn the_waits_for_sounds_read_from_the_settings_file_s_table_on_by_default() {
+    // E24 M6 T9 (design-m6 §6.62; the user, 2026-12-22): `[sound] wait_for_sounds`, on by default
+    // (no file, no table, no key), as the graphics options' read; the command line's word.
+    let on = Sounds::default();
+    assert!(on.wait_for_sounds);
+    for text in [None, Some("[graphics]\n"), Some("[sound]\n")] {
+        assert_eq!(Sounds::read(text).unwrap(), (on, Vec::new()));
+    }
+    let off = "[battle]\nspeed = 2\n\n[sound]\nwait_for_sounds = false\n";
+    let (sounds, notes) = Sounds::read(Some(off)).unwrap();
+    assert!(!sounds.wait_for_sounds && notes.is_empty());
+    let odd = "[sound]\nwait_for_sounds = 0\nloud = true\n";
+    let (sounds, notes) = Sounds::read(Some(odd)).unwrap();
+    assert_eq!(sounds, on);
+    assert_eq!(
+        notes,
+        [
+            "sound: no option `loud`, left out",
+            "sound.wait_for_sounds: not a boolean, the default kept",
+        ]
+    );
+    assert!(Sounds::read(Some("sound = 1\n")).is_err());
+    let nowhere = std::env::temp_dir().join("h3-map-client-no-such-settings.toml");
+    assert_eq!(Sounds::read_file(&nowhere), (on, Vec::new()));
+    assert_eq!(Sounds::word("on"), Ok(on));
+    assert_eq!(Sounds::word("off").map(|s| s.wait_for_sounds), Ok(false));
+    assert!(Sounds::word("maybe").is_err());
+}
+
+#[test]
 fn the_graphics_options_read_from_the_settings_file_s_table() {
     // E27 M5 T7 (decision 116): `[graphics] animated_map_under_dialogs`, off by default (no file,
     // no table, no key); a value not a boolean and a name not known left out, told.

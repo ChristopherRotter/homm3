@@ -731,8 +731,9 @@ questions, 13 stubs.
 
 11. **The pages turn** with the original's animation, unless "Animate SpellBook" is off: made identical at
     T9 (§6.58). The battle's book turns them without it still (the client lane's inbox).
-12. **After a cast** the map waits until the spell's sound has ended: made identical at T9 (§6.58); asked
-    whether the user's Windows waits (MCL-Q289).
+12. **After a cast** the map waits until the spell's sound has ended: made identical at T9 (§6.58), as every
+    other wait for a sound (a hot seat's turn, a building built); the player can turn them off as under HD
+    (`wait_for_sounds`, §6.62; MCL-Q289, MCL-Q89).
 13. **A cast refused for a reason the original has no box for:** none that a player can meet differs from the
     original (§6.58's table).
 14. **Visions:** a right press on a monster and on a hero shows the original's popup, the numbers under
@@ -813,9 +814,8 @@ None blocks anything; (a) is what is built and recommended.
 - *(MCL-Q214, a team-mate's hero met in a hot seat: gifts alone; MCL-Q285, a dismissed hero's visits' bonus
   ends with its service, `ADV-QUIRK-94`; MCL-Q286, a swapped artifact stays where the dropped one came from;
   MCL-Q291, the owner sees its own hero's disguise: each answered (a) by the user, 2026-12-22)*
-- **MCL-Q289**, a cast holds the map until its spell's sound is over: (a) the wait, as in the original's code
-  and the recordings; (b) none; (c) none after a landing. Built and recommended (a); open whether the
-  original waits on the user's Windows.
+- *(MCL-Q289, a cast holds the map until its spell's sound is over: answered by the user, 2026-12-22: the
+  wait by default, a setting turns it off, §6.62)*
 
 **Open stubs of M6 (`docs/stubs.toml`)**
 

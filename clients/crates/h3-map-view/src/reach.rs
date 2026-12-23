@@ -243,6 +243,13 @@ pub struct Hosted {
     /// design-m6 §6.58: a cast's wait for its spell's sound ends with the sound the loss stops,
     /// [`crate::timeline::Loop::focus`]).
     pub focus: Vec<(u32, bool)>,
+    /// How long a hot seat's cover's sound is heard, ms (none: it is not), each change from its
+    /// millisecond on, in order (E24 M6 T9, design-m6 §6.62: the turn's start waits for it,
+    /// [`crate::timeline::Loop::cover_heard`]).
+    pub covers: Vec<(u32, Option<u32>)>,
+    /// The player's program waits for no sound to end (E24 M6 T9, the setting `wait_for_sounds`
+    /// off): what plays goes on where a wait's end would cut it.
+    pub runs_on: bool,
     /// What a server's host grafted onto the view's turns while it waited (E24 M8 T5b1; kept in
     /// the start since E24 M8 T5c's check, design-m8 §8.33, [`timeline::Grafts`]): a loop started
     /// afresh, the window's headless check, holds each grown turn's parts until they came, as the

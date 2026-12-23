@@ -1608,6 +1608,9 @@ pub(crate) struct Fixed<'f> {
     /// The video archives the town's Tavern's clip is looked up in (E24 M7 T6e2,
     /// `crate::tavern::archives_of`).
     pub videos: &'f [std::path::PathBuf],
+    /// How long a build's sample is heard and waited for, ms (E24 M6 T9, design-m6 §6.62;
+    /// [`Screen::sample_heard`]).
+    pub build: Option<u32>,
 }
 
 impl<'f> Fixed<'f> {
@@ -1675,6 +1678,7 @@ impl<'f, 's> Hosted<'f, 's> {
             .wrapping_mul(2_654_435_761)
             | 1;
         screen.seed(seed);
+        screen.sample_heard(fixed.build);
         if fixed.waiting {
             screen.wait();
         }

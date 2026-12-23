@@ -145,26 +145,8 @@ impl Graphics {
     /// Not TOML, or `graphics` not a table.
     pub fn read(text: Option<&str>) -> Result<(Self, Vec<String>), String> {
         let mut graphics = Self::default();
-        let mut notes = Vec::new();
-        let Some(text) = text else {
-            return Ok((graphics, notes));
-        };
-        let file = toml::from_str::<toml::Table>(text).map_err(|e| e.to_string())?;
-        let Some(table) = file.get(GRAPHICS) else {
-            return Ok((graphics, notes));
-        };
-        let table = table
-            .as_table()
-            .ok_or_else(|| format!("`{GRAPHICS}` is not a table"))?;
-        for (name, value) in table {
-            match (name.as_str(), value.as_bool()) {
-                (ANIMATED, Some(on)) => graphics.animated_map_under_dialogs = on,
-                (ANIMATED, None) => notes.push(format!(
-                    "{GRAPHICS}.{name}: not a boolean, the default kept"
-                )),
-                _ => notes.push(format!("{GRAPHICS}: no option `{name}`, left out")),
-            }
-        }
+        let on = &mut graphics.animated_map_under_dialogs;
+        let notes = switch(text, (GRAPHICS, ANIMATED), on)?;
         Ok((graphics, notes))
     }
 
@@ -173,16 +155,115 @@ impl Graphics {
     /// told in a line beside the options' notes (each line headed by the file's name).
     #[must_use]
     pub fn read_file(path: &std::path::Path) -> (Self, Vec<String>) {
-        let named = |line: &str| format!("{}: {line}", path.display());
-        let text = match std::fs::read_to_string(path) {
-            Ok(text) => Some(text),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
-            Err(e) => return (Self::default(), vec![named(&e.to_string())]),
-        };
-        match Self::read(text.as_deref()) {
-            Ok((graphics, notes)) => (graphics, notes.iter().map(|n| named(n)).collect()),
-            Err(e) => (Self::default(), vec![named(&e)]),
+        from_file(path, Self::read)
+    }
+}
+
+/// The client's sound options (E24 M6 T9, the user, 2026-12-22, design-m6 §6.62; *provisional*:
+/// the table's and the option's names the agent's): the settings file's `[sound]` table, which no
+/// dialog writes yet (HD's menu, E29, is to show it). [`Sounds::default`] is the original's, the
+/// comparisons'.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Sounds {
+    /// `wait_for_sounds`: where the original waits until a sound ends (`wait_for_sample` 0x59A4C0,
+    /// `sample_wait` 0x599EC0: a hot seat's hand-over, a cast on the map, a building built, the
+    /// battle's strikes and spells) play waits too; off, as under the HD mod, nothing waits and the
+    /// sound plays on.
+    pub wait_for_sounds: bool,
+}
+
+impl Default for Sounds {
+    fn default() -> Self {
+        Self {
+            wait_for_sounds: true,
         }
+    }
+}
+
+/// The settings file's table of the sound options, and the option's name in it.
+const SOUND: &str = "sound";
+const WAIT: &str = "wait_for_sounds";
+
+impl Sounds {
+    /// The sound options a settings file's text `text` holds (none: no file), as
+    /// [`Graphics::read`].
+    ///
+    /// # Errors
+    /// Not TOML, or `sound` not a table.
+    pub fn read(text: Option<&str>) -> Result<(Self, Vec<String>), String> {
+        let mut sounds = Self::default();
+        let notes = switch(text, (SOUND, WAIT), &mut sounds.wait_for_sounds)?;
+        Ok((sounds, notes))
+    }
+
+    /// The sound options of the settings file at `path`, as [`Graphics::read_file`].
+    #[must_use]
+    pub fn read_file(path: &std::path::Path) -> (Self, Vec<String>) {
+        from_file(path, Self::read)
+    }
+
+    /// A command line's word for `--wait-for-sounds`: `on` or `off`.
+    ///
+    /// # Errors
+    /// Another word.
+    pub fn word(word: &str) -> Result<Self, String> {
+        let wait_for_sounds = match word {
+            "on" => true,
+            "off" => false,
+            _ => return Err(format!("--wait-for-sounds takes on or off, not `{word}`")),
+        };
+        Ok(Self { wait_for_sounds })
+    }
+}
+
+/// The switch `name` of the table `table` in a settings file's text (none: no file) read into
+/// `on`: a missing table or key leaves it; a name the table does not know or a value that is not a
+/// boolean left out, each told in a line.
+///
+/// # Errors
+/// Not TOML, or `table` not a table.
+fn switch(
+    text: Option<&str>,
+    (table, name): (&str, &str),
+    on: &mut bool,
+) -> Result<Vec<String>, String> {
+    let mut notes = Vec::new();
+    let Some(text) = text else {
+        return Ok(notes);
+    };
+    let file = toml::from_str::<toml::Table>(text).map_err(|e| e.to_string())?;
+    let Some(kept) = file.get(table) else {
+        return Ok(notes);
+    };
+    let kept = (kept.as_table()).ok_or_else(|| format!("`{table}` is not a table"))?;
+    for (key, value) in kept {
+        match value.as_bool() {
+            Some(value) if key == name => *on = value,
+            None if key == name => {
+                notes.push(format!("{table}.{key}: not a boolean, the default kept"));
+            }
+            _ => notes.push(format!("{table}: no option `{key}`, left out")),
+        }
+    }
+    Ok(notes)
+}
+
+/// The options `read` reads of the settings file at `path`: a missing file the default's; a file
+/// that does not read or is not the settings' TOML the default's too, told in a line beside the
+/// options' notes (each line headed by the file's name).
+fn from_file<T: Default>(
+    path: &std::path::Path,
+    read: impl FnOnce(Option<&str>) -> Result<(T, Vec<String>), String>,
+) -> (T, Vec<String>) {
+    let named = |line: &str| format!("{}: {line}", path.display());
+    let text = match std::fs::read_to_string(path) {
+        Ok(text) => Some(text),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Err(e) => return (T::default(), vec![named(&e.to_string())]),
+    };
+    match read(text.as_deref()) {
+        Ok((options, notes)) => (options, notes.iter().map(|n| named(n)).collect()),
+        Err(e) => (T::default(), vec![named(&e)]),
     }
 }
 

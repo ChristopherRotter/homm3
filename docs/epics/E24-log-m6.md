@@ -2647,3 +2647,19 @@ Added by the coordinator after the windows' items; branch `map-client/e24-m6-t9-
 - **Checks:** `ci-clients` green on abbac06e86, the last commit of code (run 51191688452); the harness's 119
   Python tests; `play::tests::hosted` here with the original data. Not run: `drawn` in full, the scoped verify
   (the lead's).
+
+### M6 T9, the waits for a sound (2026-12-23)
+
+The user's decision of 2026-12-22 (23:42) on MCL-Q89 and MCL-Q289: both variants, waiting the default; his
+runs of the original had the HD mod, which does not wait. Branch `map-client/e24-m6-t9-waits`. Design §6.62.
+
+- **Built:** the player's setting `wait_for_sounds` (`settings.toml`'s `[sound]`, `--wait-for-sounds on|off`
+  for the shell's window and `h3-map-view play`), on by default. New waits: a hot seat's cover (a turn's start,
+  a computer's attack on a human) and the town's shows (a building, a ship, a hire). Behind the setting too:
+  the casts' waits and a hosted battle's.
+- **Read:** a timed turn's clock starts after the cover's wait (0x4C781E), a network game's turn has no cover
+  (0x419CAE): no server's clock is held.
+- **Left:** the battle's start sound waits either way (the client lane's `Setup` has no switch: its inbox);
+  the town's wait does not end with the window's focus.
+- **Tests:** both ways in the models, the settings and both programs' options (§6.62's list).
+- **Sounds:** none new; the rows of `NewWeek.wav` and `buildtwn.82M` name the wait.

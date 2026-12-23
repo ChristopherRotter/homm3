@@ -1187,7 +1187,7 @@ what = "a hot seat's cover"
 area = "adventure"
 owner = "map-client (E24 M5)"
 status = "built"
-where = "clients/crates/h3-map-view/src/timeline/hand.rs (rules.turn.cover)"
+where = "clients/crates/h3-map-view/src/timeline/hand.rs (rules.turn.cover); waited for after its OK since E24 M6 T9 (timeline/sounding.rs cover_sample; the player's wait_for_sounds): test timeline/tests/seats.rs play_s_start_waits_for_the_cover_s_sound_as_it_is_heard_or_not_at_all"
 
 [[site]]
 va = 0x4CB062
@@ -1557,7 +1557,7 @@ what = "a building built: shown on the town screen"
 area = "town"
 owner = "map-client-sub2 (E24 M7)"
 status = "built"
-where = "clients/crates/h3-map-view/src/town/sequence/hall.rs (BUILD_SAMPLE as the show's dissolve begins; since E24 M7 T6e1 the Shipyard's ship's show too, Screen::ship_show); test town/sequence/hall/tests.rs a_build_s_show_plays_buildtwn_as_its_dissolve_begins, the_shipyard_s_build_shows_the_ship_with_exit_set_aside_until_its_end, h3-map-client/src/play.rs play_s_town_screen_hosts_a_build_s_visit"
+where = "clients/crates/h3-map-view/src/town/sequence/hall.rs (BUILD_SAMPLE as the show's dissolve begins; since E24 M7 T6e1 the Shipyard's ship's show too, Screen::ship_show); test town/sequence/hall/tests.rs a_build_s_show_plays_buildtwn_as_its_dissolve_begins, the_shipyard_s_build_shows_the_ship_with_exit_set_aside_until_its_end, a_show_waits_for_its_sample_where_it_is_heard (0x5D6E6A, E24 M6 T9), h3-map-client/src/play.rs play_s_town_screen_hosts_a_build_s_visit"
 
 [[site]]
 va = 0x5D6E19
@@ -1577,7 +1577,7 @@ what = "a hero hired in a town's tavern appears"
 area = "town"
 owner = "map-client-sub2 (E24 M7)"
 status = "built"
-where = "clients/crates/h3-map-view/src/town/sequence/hall.rs (E24 M7 T6e2: BUILD_SAMPLE as the hire's dissolve of the lower bar begins, Screen::hire_show; hosted by h3-map-client's town_play after TownCommand::Hire); test town/sequence/hall/tests.rs a_tavern_s_hire_dissolves_the_lower_bar_in_33_ms_steps_then_hovers_and_steps, h3-map-client/src/play.rs play_s_town_screen_hosts_the_tavern"
+where = "clients/crates/h3-map-view/src/town/sequence/hall.rs (E24 M7 T6e2: BUILD_SAMPLE as the hire's dissolve of the lower bar begins, Screen::hire_show; hosted by h3-map-client's town_play after TownCommand::Hire); test town/sequence/hall/tests.rs a_tavern_s_hire_dissolves_the_lower_bar_in_33_ms_steps_then_hovers_and_steps, a_show_waits_for_its_sample_where_it_is_heard (0x5D843C, E24 M6 T9), h3-map-client/src/play.rs play_s_town_screen_hosts_the_tavern"
 
 [[site]]
 va = 0x5FCB55

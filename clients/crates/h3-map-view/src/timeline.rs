@@ -2049,8 +2049,8 @@ pub struct HandOver {
     pub boxes: Boxes,
     /// The cover's sound's length, ms ([`TurnArt::cover`]): the start waits for its end after
     /// the box's OK, at most [`TurnArt::wait`]; none, no wait (a run without sound: the
-    /// original's `wait_for_sample` waits for nothing without its driver; play: E24 M5 T9b,
-    /// *provisional*, MCL-Q89, the user's run on Windows starting the turn at the OK).
+    /// original's `wait_for_sample` waits for nothing without its driver). A recording's; play's
+    /// host tells its own as the sound is heard or not ([`Loop::cover_heard`], E24 M6 T9, MCL-Q89).
     pub sample: Option<u32>,
     /// The turns are timed: the turn's clock runs from each human's start to its turn's end
     /// (`turn_timer_start` 0x4C78F0; the timeline's `timer` lines, the clock itself §5.32's).
@@ -2879,8 +2879,10 @@ struct Starting {
 struct Handing {
     next: NextTurn,
     choice: Choice,
-    sample_end: Option<u32>,
-    until: Option<u32>,
+    /// The millisecond the cover's sound began.
+    covered: u32,
+    /// The wait after its box's OK: its beginning and its end at most.
+    wait: Option<(u32, u32)>,
     queued: Vec<Action>,
     events: VecDeque<(Arc<MessageBox>, [i32; 7])>,
 }

@@ -180,8 +180,8 @@ pub struct Options {
     /// The settings file (E27 M5 T2b1: `--settings`; else in a window the player's
     /// `settings.toml`, the battle window's): the system options' settings read from it and written
     /// at their close after a change; a replay's the harness's (a recipe's registry). Its
-    /// `[graphics]` read as each play begins in a window (E27 M5 T7, decision 116), never in a
-    /// replay.
+    /// `[graphics]` and `[sound]` read as each play begins in a window (E27 M5 T7, decision 116; E24
+    /// M6 T9), never in a replay.
     settings: Option<PathBuf>,
     /// The window's server for TCP/IP (E24 M8 T7c: `--server`; else the settings file's
     /// `[network]` table's `server`, *provisional*).
@@ -192,13 +192,16 @@ pub struct Options {
     /// A server's game's view checked, for at most this many seconds (E24 M8 T7e: `--check`, the
     /// runners').
     check: Option<u32>,
+    /// Play's sound options in place of the settings file's (E24 M6 T9, design-m6 §6.62:
+    /// `--wait-for-sounds on|off`).
+    sounds: Option<h3_map_client::play::Sounds>,
 }
 
 impl Options {
     /// Parses `[--script <file> | --steps <file> --frames <dir> [--pointer <x>,<y>]
     /// [--input-step <ms>] [--backgrounds <n>,…] [--maps <file>] [--probes <file>] | --window [--scale <n>]
     /// [--keys <file>] [--scores <file>] [--server <address>] [--online <connect's arguments>]
-    /// [--check <s>]] [--games <dir>] [--settings <file>] [--no-intro]
+    /// [--check <s>] [--wait-for-sounds on|off]] [--games <dir>] [--settings <file>] [--no-intro]
     /// [--video-quality high|low] [--effects <0..9>] [--install <dir>]`; the installation
     /// defaults to `$H3_INSTALL`, else a replay's and a window's are found as they start
     /// ([`Options::settled`]).
@@ -218,6 +221,7 @@ impl Options {
         let (mut effects, mut keys, mut backgrounds, mut maps) = (None, None, None, None);
         let (mut scores, mut games, mut probes, mut settings) = (None, None, None, None);
         let (mut server, mut online, mut check) = (None, None, None);
+        let mut sounds = None;
         let mut rest = args.iter();
         while let Some(arg) = rest.next() {
             let mut value = || {
@@ -243,6 +247,10 @@ impl Options {
                 "--server" => server = Some(value()?),
                 "--online" => online = Some(Box::new(launch::online(&value()?)?)),
                 "--check" => check = Some(number(&value()?)?),
+                "--wait-for-sounds" => {
+                    let word = h3_map_client::play::Sounds::word(&value()?);
+                    sounds = Some(word.map_err(|e| format!("shell: {e}"))?);
+                }
                 "--window" => window = true,
                 "--no-intro" => intro = false,
                 "--effects" => {
@@ -292,6 +300,7 @@ impl Options {
         lone(!window && server.is_some(), "--server", "--window")?;
         lone(!window && online.is_some(), "--online", "--window")?;
         lone(!window && check.is_some(), "--check", "--window")?;
+        lone(!window && sounds.is_some(), "--wait-for-sounds", "--window")?;
         let mode = match (steps, frames) {
             (Some(steps), Some(frames)) => Mode::Replay {
                 steps,
@@ -319,6 +328,7 @@ impl Options {
             server,
             online,
             check,
+            sounds,
         })
     }
 
@@ -338,6 +348,7 @@ impl Options {
             server: None,
             online: None,
             check: None,
+            sounds: None,
         }
     }
 
@@ -2260,8 +2271,8 @@ fn replayed_play(
     } else {
         return Ok(stop(stopped(first, &Stop::Play)));
     };
-    // The graphics options the default's whatever the settings file says (E27 M5 T7, decision
-    // 116: the original's look, the comparisons').
+    // The graphics and the sound options the default's whatever the settings file says (E27 M5 T7,
+    // decision 116: the original's look and its waits, the comparisons').
     let folders = h3_map_client::play::Folders {
         bugs: drawer.bugs,
         ..h3_map_client::play::Folders::new(options.install.clone())
@@ -3621,8 +3632,9 @@ fn scored_at(base: i32, total: i32) -> Option<u8> {
 /// and the shell's dialogs in play (E27 M5 T1b, `crate::in_play`: their keys `keys`'s, the
 /// shell's `settings` handed in and read back, written to `file` at a change: T2b1; Save's
 /// table the begin's bonuses and handicaps, E27 M5 T4b); the graphics options `file`'s
-/// `[graphics]` as play begins (E27 M5 T7, decision 116; none, a missing or unreadable file: the
-/// original's look, each reading's note told on standard error); how play ended (the shell's
+/// `[graphics]` and its sound options' `[sound]` (E24 M6 T9; `--wait-for-sounds` before it) as play
+/// begins (E27 M5 T7, decision 116; none, a missing or unreadable file: the original's, each
+/// reading's note told on standard error); how play ended (the shell's
 /// ending: [`play_ended`]).
 ///
 /// # Errors
@@ -3638,17 +3650,22 @@ fn hosted(
         &mut String,
     ),
 ) -> Result<h3_map_client::play::End, String> {
-    let graphics = file.map_or_else(Default::default, |path| {
-        let (graphics, notes) = h3_map_client::play::Graphics::read_file(path);
+    let (graphics, sounds) = file.map_or_else(Default::default, |path| {
+        let (graphics, mut notes) = h3_map_client::play::Graphics::read_file(path);
+        let (sounds, more) = h3_map_client::play::Sounds::read_file(path);
+        // A file that does not read is told once.
+        notes.extend(more);
+        notes.dedup();
         for note in notes {
             eprintln!("h3-client shell: settings: {note}");
         }
-        graphics
+        (graphics, sounds)
     });
     let folders = h3_map_client::play::Folders {
         keys: options.keys.clone(),
         bugs: drawer.bugs,
         graphics,
+        sounds: options.sounds.unwrap_or(sounds),
         ..h3_map_client::play::Folders::new(options.install.clone())
     };
     let audio = host.is_some();
@@ -4294,6 +4311,10 @@ mod tests {
         let online = parse(&["--window", "--online", seat, "--check", "9"]).unwrap();
         assert_eq!(online.online.unwrap().address, "ws://here:1");
         assert_eq!(online.check, Some(9));
+        // E24 M6 T9: play's waits for sounds in place of the settings file's.
+        assert_eq!(none.sounds, None);
+        let off = parse(&["--window", "--wait-for-sounds", "off"]).unwrap();
+        assert_eq!(off.sounds.map(|s| s.wait_for_sounds), Some(false));
         assert!(none.bink_video);
         assert!(!parse(&["--video-quality", "low"]).unwrap().bink_video);
         assert!(parse(&["--video-quality", "high"]).unwrap().bink_video);
@@ -4321,6 +4342,8 @@ mod tests {
             &["--window", "--server"],
             &["--online", seat],
             &["--check", "9"],
+            &["--wait-for-sounds", "off"],
+            &["--window", "--wait-for-sounds", "sometimes"],
             &["--window", "--online", "nothing --known"],
             &["--window", "--check", "x"],
             &["--window", "--scores"],
