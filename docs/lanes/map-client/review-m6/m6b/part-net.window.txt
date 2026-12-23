@@ -1,0 +1,173 @@
+# The kit m6b, parts 1 to 3 as the sheet gives them, on `maps/two-players.toml`: two windows, each
+# line its window's. The points: the map's middle (304, 270), Blue's hero five tiles east of it, a tile
+# east once Red stands beside her; the meeting's as `meeting.window.txt`'s, its button (400, 213).
+wait 3
+shot net-start
+# Part 1: Red walks to Blue's hero, the meeting in both windows
+red click 464 270
+wait 1
+red click 464 270
+wait 3.5
+shot net-1-meeting
+# the axe on the pointer (gone from Blue's window), given; the Griffins given
+red click 70 241
+red move 400 420
+wait 1
+shot net-1-held
+red click 502 241
+wait 1
+red click 157 147
+red click 575 147
+wait 1
+shot net-1-given
+# nothing of the ally's is taken, nor by the one who waits
+red click 502 315
+wait 0.5
+red click 503 147
+red click 193 147
+wait 0.5
+blue click 522 537
+wait 0.5
+blue click 539 147
+blue click 611 147
+wait 1
+shot net-1-nothing-taken
+# the action to Blue, who gives his sword and his Centaurs, and back
+red click 400 213
+wait 1
+shot net-1-passed
+blue click 546 537
+wait 0.5
+blue click 70 241
+wait 1
+blue click 503 147
+blue click 193 147
+wait 1
+blue click 400 213
+wait 1
+shot net-1-back
+red click 764 582
+wait 2
+shot net-1-closed
+# Part 2: Blue's hero screen open as Red comes again
+blue click 641 228
+wait 1
+shot net-2-blue-chose
+blue click 641 228
+wait 1.5
+shot net-2-blue-hero
+red click 336 270
+wait 1
+red click 336 270
+wait 3
+shot net-2-meeting
+# the chat, both ways
+red key Tab
+red say Hello Blue
+red key Return
+wait 1
+blue key Tab
+blue say Hello Red
+blue key Return
+wait 1
+shot net-2-chat
+# Red's third hero from the meeting, his helm into his backpack
+red click 286 45
+wait 1.5
+red click 698 164
+wait 1
+red click 508 70
+wait 0.5
+red click 424 386
+wait 1
+shot net-2-third
+red click 698 541
+wait 1.5
+# the action to Blue, who presses OK with the helmet on the pointer
+red click 400 213
+wait 1
+blue click 522 537
+wait 1
+shot net-2-blue-holds
+blue click 764 582
+wait 2
+shot net-2-blue-left
+# Red's OK with the ring on the pointer; the ring in the backpack again
+red click 136 537
+wait 1
+red click 764 582
+wait 2
+red click 641 228
+wait 1.5
+shot net-2-ring-back
+red key Escape
+wait 1.5
+# Part 3: gold while Blue is in his town, his box closed by Enter
+blue click 771 228
+wait 1
+blue click 771 228
+wait 2
+red click 771 228
+wait 1
+red click 771 228
+wait 2
+red click 540 305
+wait 1
+red click 150 540
+wait 1
+red click 258 375
+red click 462 120
+red click 361 540
+red click 440 540
+wait 1
+shot net-3-gift
+blue key Return
+wait 1
+shot net-3-gold
+# wood while his hero's screen is open: the box goes by itself after 15 seconds
+blue click 760 555
+wait 1.5
+blue click 641 228
+wait 1
+blue click 641 228
+wait 1.5
+red click 175 212
+red click 462 120
+red click 361 540
+red click 440 540
+wait 1
+shot net-3-gift-hero
+wait 16
+shot net-3-gone
+blue key Escape
+wait 1.5
+shot net-3-wood
+red click 647 540
+wait 1
+red click 760 555
+wait 1.5
+red quit
+blue quit
+# What the windows' reports must say, in order
+red expect the meeting of hero 0 with hero 2 opened
+red expect the meeting holds Some((0, Held { artifact: 7
+red expect Manage { manage: Artifact
+red expect Manage { manage: Army
+red expect Manage { manage: Pass } taken
+red expect the meeting closed
+red expect the meeting of hero 0 with hero 2 opened
+red expect the hero screen shows hero 1
+red expect Manage { manage: Pass } taken
+red expect the meeting closed
+red expect play ended: MainMenu
+blue expect the meeting of hero 0 with hero 2 opened
+blue expect Manage { manage: Artifact
+blue expect Manage { manage: Army
+blue expect Manage { manage: Pass } taken
+blue expect the meeting closed: the trade is over
+blue expect the hero screen of hero 2 opened
+blue expect the hero screen closed: an ally's hero met the viewer's
+blue expect the meeting of hero 0 with hero 2 opened
+blue expect a line in the chat: Red: Hello Blue
+blue expect the meeting's action given back
+blue expect play ended: MainMenu

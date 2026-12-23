@@ -1,0 +1,16 @@
+# The kit m6b, part 6 as the sheet gives it, on `clients/map/start/start.toml`'s map.
+wait 3
+shot start-ask
+click 358 414
+wait 5
+shot start-map
+click 641 214
+wait 2
+shot start-hero
+key Escape
+wait 1.5
+quit
+expect the start's combination 131 answered yes
+expect the combination 131 assembled
+expect the hero screen of hero 0 opened
+expect play ended: MainMenu

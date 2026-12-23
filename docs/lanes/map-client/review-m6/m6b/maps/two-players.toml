@@ -1,0 +1,21 @@
+# The kit m6b's network game (E24 M6's last hand test): Red's Knight five steps west of Blue's Ranger,
+# an ally's (each some artifacts to give, three free army places on Blue's side), Red's Cleric below in
+# the kingdom's list alone (the third hero), Red's Castle with a Marketplace, Blue's Rampart; Tan, the
+# server's computer's, of the other team, in the far corner, so that the allies have not won.
+size = 36
+terrain = "grass"
+explored = "start"
+view = [0, 0, 0]
+heroes = [
+    { at = [10, 10], class = 0, map_army = [[0, 20], [2, 12], [4, 6]], worn = [[3, 7]], backpack = [62, 37] },
+    { at = [10, 14], class = 1, map_army = [[0, 9], [8, 2]], worn = [[0, 19]] },
+    { at = [15, 10], owner = 1, class = 2, map_army = [[14, 12], [16, 6]], worn = [[9, 60]], backpack = [20, 8] },
+    { at = [33, 33], owner = 2, class = 9, map_army = [[42, 5]] },
+]
+towns = [
+    { at = [8, 6], faction = 0, owner = 0, buildings = "fort", name = "Kingsbridge", bits = [8] },
+    { at = [20, 6], faction = 1, owner = 1, buildings = "fort", name = "Greenholt" },
+    { at = [32, 28], faction = 4, owner = 2, buildings = "fort", name = "Coldgrave" },
+]
+teams = [0, 0, 1, 2, 3, 4, 5, 6]
+teams_in_map = true

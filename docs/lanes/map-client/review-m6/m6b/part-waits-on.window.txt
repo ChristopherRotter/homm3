@@ -1,0 +1,48 @@
+# The kit m6b, part 4 (and, the same steps, part 5) as the sheet gives it, on `maps/sounds.toml`.
+# the box of "Red's turn."
+await 404 392 392010 90
+key Return
+wait 0.4
+shot waits-red
+wait 5
+key c
+wait 1.5
+click 246 123
+wait 0.3
+click 400 280
+wait 0.3
+shot waits-fly
+wait 2
+click 400 280
+wait 2.5
+shot waits-walked
+click 771 228
+wait 1
+click 771 228
+wait 2
+click 108 255
+wait 1
+click 497 72
+wait 1
+click 279 501
+wait 0.8
+click 760 555
+wait 0.5
+shot waits-build
+wait 3
+shot waits-map
+key e
+wait 1.5
+key Return
+wait 1
+await 404 392 392010 60
+key Return
+wait 0.4
+shot waits-blue
+wait 5
+shot waits-blue-map
+quit
+expect spell 6 cast
+expect Town { command: Build { town: 0, building: 4 } } taken
+expect End Turn, the turn passed on
+expect play ended: MainMenu

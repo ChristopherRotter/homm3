@@ -1,0 +1,18 @@
+# The kit m6b's own server, for its two windows alone: it listens on this PC only (127.0.0.1).
+# Paths are from this file's folder. m6b-net.cmd starts and ends it.
+[server]
+bind = "127.0.0.1:7984"
+data = "out/net/server"
+anonymous = true
+
+[limits]
+idle_timeout_ms = 14400000          # a sheet read for minutes closes no connection
+
+[content]
+packs = "packs"
+
+[[host_rules]]
+id = "custom"
+packs = ["base", "ab", "sod"]
+profile = "base:faithful"
+seeds = [0, 0]                      # every start alike

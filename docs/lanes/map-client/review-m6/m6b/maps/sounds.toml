@@ -1,0 +1,17 @@
+# The kit m6b's hot seat for the waits for a sound: Red's Elementalist with Fly and 80 spell points,
+# Red's Castle without its Tavern; Blue the same shape on the other side.
+size = 36
+terrain = "grass"
+explored = "start"
+view = [0, 0, 0]
+heroes = [
+    { at = [12, 12], class = 17, map_primary = [1, 1, 1, 8], spells = [6], map_army = [[112, 6]] },
+    { at = [26, 24], owner = 1, class = 17, map_primary = [1, 1, 1, 8], spells = [6], map_army = [[112, 6]] },
+]
+towns = [
+    { at = [10, 8], faction = 0, owner = 0, buildings = "village", name = "Ashford", bits = [0, 7, 8] },
+    { at = [30, 20], faction = 0, owner = 1, buildings = "village", name = "Brightwater", bits = [0, 7, 8] },
+]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [12, 12] }
