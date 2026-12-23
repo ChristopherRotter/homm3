@@ -299,11 +299,11 @@ fn an_answer_that_lets_wait_shows_the_hourglass() {
 
 #[test]
 fn join_enters_the_selected_game() {
-    // A name of twenty characters: the server takes nineteen.
+    // A name of twenty characters, the edit's room, goes whole (E24 M8 T10).
     let (mut n, mut m, a, _) = open("Annabella of Erathia");
     click(&mut m, JOIN_AT);
     assert_eq!(n.serve(&mut m, 20), Did::default());
-    assert_eq!(a.asked(), ["join 7 Annabella of Erathi"]);
+    assert_eq!(a.asked(), ["join 7 Annabella of Erathia"]);
     // Refused: the box, then the network again.
     a.comes([Event::Refused {
         request: Some(Request::Join(7)),
@@ -621,6 +621,9 @@ fn a_game_begun_is_open_to_its_seat_s_holder_and_join_takes_the_seat_again() {
         seat("ws://a:1", 8, 1, "Bob"),
         seat("ws://b:7878", 9, 0, "Anna"),
         seat("ws://a:1", 7, 0, "Anna"),
+        // Two of 10: the first kept when the server cut a name of twenty characters.
+        seat("ws://a:1", 10, 0, "Annabella of Erathi"),
+        seat("ws://a:1", 10, 1, "Bob"),
     ] {
         seats.keep(seat).unwrap();
     }
@@ -683,6 +686,13 @@ fn a_game_begun_is_open_to_its_seat_s_holder_and_join_takes_the_seat_again() {
     assert_eq!(buttons(&m), [true, true, true]);
     // The newest seat where none has the typed name.
     assert_eq!(n.held(8, "Cleo").map(|s| s.player), Some(1));
+    // One kept under the cut name is its player's still; another's of that start is not.
+    a.0.borrow_mut().lobby.as_mut().unwrap().games = vec![begun(10, Some(duel()))];
+    let player = |name| n.held(10, name).map(|s| s.player);
+    assert_eq!(player("Annabella of Erathia"), Some(0));
+    assert_eq!(player("Annabella"), Some(1));
+    a.0.borrow_mut().lobby.as_mut().unwrap().games =
+        vec![begun(8, Some(duel())), begun(9, Some(duel()))];
     assert!(n.held(9, "Anna").is_none() && n.held(7, "Anna").is_none());
     fs::remove_dir_all(&dir).unwrap();
 }

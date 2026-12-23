@@ -582,10 +582,16 @@ impl GameObservation {
             }
             // E10 T4 (v92, GAM-END-007): the result; the check that ended the game ended the
             // acting players' turns and dropped every open decision without their events.
-            // E10 T10c (v100, GAM-SCO-001, -002): the viewer's score with it.
-            GameEvent::GameOver { result, score } => {
+            // E10 T10c (v100, GAM-SCO-001, -002): the viewer's score with it; E24 M8 T10 (v163):
+            // the town it names.
+            GameEvent::GameOver {
+                result,
+                score,
+                ref town,
+            } => {
                 self.result = Some(result);
                 self.score = score;
+                self.end_town.clone_from(town);
                 self.players.iter_mut().for_each(|view| view.acting = false);
                 let decision = self.decision.take();
                 self.forget_met(decision.as_ref());

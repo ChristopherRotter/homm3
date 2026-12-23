@@ -1305,15 +1305,15 @@ fn a_decision_open_as_a_view_begins_is_closed() {
             inner: &mut *s,
             plan: &plan,
         };
-        assert!(!close_open(&mut late, BEGAN + 150, &mut lines).unwrap());
+        assert!(!close_open(&mut late, (BEGAN + 150, true), &mut lines).unwrap());
         assert_eq!(lines.len(), 1);
         assert!(!told(&lines, "answered with its default"), "{lines:?}");
         lines.clear();
-        assert!(close_open(s, BEGAN + 200, &mut lines).unwrap());
+        assert!(close_open(s, (BEGAN + 200, true), &mut lines).unwrap());
         assert_eq!(lines.len(), 1);
         assert!(told(&lines, "answered with its default"), "{lines:?}");
         assert_eq!(s.decision(), None);
-        assert!(!close_open(s, BEGAN + 250, &mut lines).unwrap());
+        assert!(!close_open(s, (BEGAN + 250, true), &mut lines).unwrap());
         assert_eq!(lines.len(), 1);
         let ended = s.end_turn(BEGAN + 300).unwrap();
         assert!(!matches!(ended, Ended::Refused(_)), "{ended:?}");
@@ -1394,7 +1394,7 @@ fn a_seat_re_taken_with_a_window_s_decision_open_plays_on() {
         let mut viewed = online_view(&mut online, (&map, &rules), (RED, 0), &mut kept);
         assert!(viewed.decision().is_some());
         let mut lines = Vec::new();
-        assert!(close_open(&mut viewed, BEGAN, &mut lines).unwrap());
+        assert!(close_open(&mut viewed, (BEGAN, true), &mut lines).unwrap());
         assert!(told(&lines, "answered with its default"), "{lines:?}");
         assert_eq!(viewed.decision(), None);
         assert_eq!(viewed.end_turn(BEGAN + 100).unwrap(), Ended::Waits);

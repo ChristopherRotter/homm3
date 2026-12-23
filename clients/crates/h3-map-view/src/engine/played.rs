@@ -307,6 +307,9 @@ pub struct OtherStep {
     pub to: Option<Pos>,
     /// A boat boarded or left there.
     pub sea: Option<Sea>,
+    /// The way it faces as it comes into sight, its step's (E24 M8 T10, `HeroSighted`): the tile it
+    /// left is not told then.
+    pub facing: Option<Facing>,
 }
 
 /// Another player's turn being read.
@@ -319,8 +322,8 @@ struct OtherOpen {
     stepped: bool,
     /// Whether they have an end of their own already ([`OtherOpen::aside`]).
     apart: bool,
-    /// The hero last told coming into sight and its boat then (E24 M8 T9, R3-6).
-    sighted: Option<(u16, Option<u8>)>,
+    /// The hero last told coming into sight, its boat (E24 M8 T9, R3-6) and its facing then.
+    sighted: Option<(u16, Option<u8>, Option<Facing>)>,
     /// The viewer was attacked in it (E24 M8 T8a): a turn to show, its walks in sight or not.
     attacked: bool,
 }
@@ -1011,8 +1014,11 @@ pub fn played_drawn(
                     if let (Some(o), GameEvent::Adventure { event }) = (&mut other, event) {
                         // A hero another player's turn brings into sight (E24 M8 T5b3, MCL-Q53
                         // (a)): its look as the fold took it, the last one told (E24 M8 T9).
-                        if let AdventureEvent::HeroSighted { hero, boat, .. } = event {
-                            o.sighted = Some((*hero, *boat));
+                        if let AdventureEvent::HeroSighted {
+                            hero, boat, facing, ..
+                        } = event
+                        {
+                            o.sighted = Some((*hero, *boat, Facing::from_number(*facing)));
                             let heroes = observation.adventure.heroes.iter();
                             let came: Vec<MapHero> =
                                 heroes.filter(|h| h.id == *hero).cloned().collect();
@@ -1631,12 +1637,13 @@ fn other_event(other: &mut OtherOpen, event: &AdventureEvent, seen: &Seen<'_>) {
             }
             let first = !core::mem::replace(&mut other.stepped, true) || other.apart;
             other.apart = false;
-            // Its boat as it comes into sight (E24 M8 T9, R3-6).
-            let boat = other.sighted.take_if(|(id, _)| id == hero);
+            // Its boat (E24 M8 T9, R3-6) and its facing as it comes into sight.
+            let sighted = other.sighted.take_if(|(id, ..)| id == hero);
             let step = OtherStep {
                 from: from.and_then(|p| tile(p.x, p.y, p.level)),
                 to: to.and_then(|p| tile(p.x, p.y, p.level)),
-                sea: boat.map(|(_, boat)| Sea::Seen(boat)),
+                sea: sighted.map(|(_, boat, _)| Sea::Seen(boat)),
+                facing: sighted.and_then(|(.., facing)| facing),
             };
             match other.walks.last_mut().filter(|w| w.hero == *hero) {
                 Some(walk) => {
@@ -1942,6 +1949,7 @@ fn open_visit(
         revealed: Vec::new(),
         battle: None,
         flag: None,
+        scholar: None,
     };
     Some((visit, up))
 }
@@ -2368,7 +2376,7 @@ pub(super) fn seen_heroes(
                 at,
                 class: u8::try_from(class).unwrap_or(u8::MAX),
                 owner,
-                facing: Facing::Right,
+                facing: Facing::from_number(hero.facing).unwrap_or(Facing::Right),
                 boat: hero.boat.map(|kind| Boat {
                     kind,
                     colour: owner,

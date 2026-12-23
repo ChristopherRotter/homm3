@@ -30,9 +30,14 @@ pub const SLOTS: usize = 8;
 /// Conflux bit 8), as `h3-view`'s scenario screen.
 pub const FACTIONS: usize = 9;
 
-/// The most characters of a game in setup's name and of a slot's name (the Host dialog's edit
-/// room, §8.42: 1 to 19 characters, none of them a control character).
+/// The most characters of a game in setup's name (the Host dialog's edit room, §8.42: 1 to 19
+/// characters, none of them a control character).
 pub const NAME_CHARS: usize = 19;
+
+/// The most characters of a slot's name, its player's (since v163, E24 M8 T10; as many as a game's
+/// before): the Multiplayer dialog's name edit's room, §8.46: 1 to 20, none of them a control
+/// character.
+pub const PLAYER_CHARS: usize = 20;
 
 /// The most bytes of a map's name in a summary, and of a hero's name in a selection's heroes (the
 /// list's record's 60 bytes, `h3-view`'s `scenario::NAME_BYTES`).

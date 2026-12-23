@@ -1077,11 +1077,9 @@ where
         Ok(if grew { Ended::Grew } else { Ended::Waits })
     }
 
-    fn leave(&mut self, facings: Vec<(u16, u8)>) {
-        self.left = match self.ran_out.take() {
-            Some(at) => Some(Left { facings, ..at }),
-            None => self.hot.leave(self.player, facings),
-        };
+    fn leave(&mut self) {
+        let ran_out = self.ran_out.take();
+        self.left = ran_out.or_else(|| self.hot.leave(self.player));
     }
 
     fn moves(&mut self, hero: u16) -> Result<Option<Option<Moves>>, String> {
@@ -1840,9 +1838,7 @@ where
         let (player, shown) = (self.player, self.shown);
         let shows = |hot: &Seats<H>| shows(hot, player, shown);
         let due = self.hot.deadline().is_some_and(|d| d <= at) && shows(self.hot);
-        let before = due
-            .then(|| self.hot.leave(self.player, Vec::new()))
-            .flatten();
+        let before = due.then(|| self.hot.leave(self.player)).flatten();
         self.hot.elapse(at)?;
         stamp(self.hot, self.clock, self.player, at);
         // A re-join any read may bring (E24 M8 T8a), before anything reads the seat's record.
@@ -2630,10 +2626,10 @@ pub(crate) fn online_viewed(
         told,
         online.seat(player).and_then(|s| s.view.as_ref()),
     );
-    // The heroes' facings as the last view left them; none before the first of a seat in its game's
-    // opening, which its whole record sets up. A seat taken again later begins where it stands, its
-    // heroes facing right (E24 M8 T7e). Read before a command of the seat's own.
-    let mut facings: Option<Vec<(u16, u8)>> = (!online.opening(player)).then(Vec::new);
+    // Whether the view begins where the seat stands: every view but the first of a seat in its
+    // game's opening, which its whole record sets up (E24 M8 T7e). Read before a command of the
+    // seat's own.
+    let mut stands = !online.opening(player);
     // The machine's Quick Combat for the seat's player at its view's first snapshot (E24 M8 T6c,
     // design-m8 §8.39: `game_main` 0x4EFE03 sends it at a network game's start), where it differs.
     if let Some(settings) = kept.settings {
@@ -2646,15 +2642,14 @@ pub(crate) fn online_viewed(
     let mut views = 0_usize;
     loop {
         // From where the seat stands now, a battle begun last held or not its own.
-        let from = match &facings {
-            Some(facings) => {
-                if let Err(why) = online.await_opening(player) {
-                    let end = gone_told(online, window, (options, colour), why, &mut lines)?;
-                    return Ok((lines, ok, end));
-                }
-                online.leave(player, facings.clone())
+        let from = if stands {
+            if let Err(why) = online.await_opening(player) {
+                let end = gone_told(online, window, (options, colour), why, &mut lines)?;
+                return Ok((lines, ok, end));
             }
-            None => None,
+            online.leave(player)
+        } else {
+            None
         };
         // Over since the last.
         if online.result().is_some() {
@@ -2723,7 +2718,7 @@ pub(crate) fn online_viewed(
                 if kept.anew.take().is_some() {
                     kept.clocked = clocked(online, window);
                 }
-                facings.get_or_insert_default();
+                stands = true;
                 continue;
             }
             Before::Ended(end) => return Ok((lines, ok, end)),
@@ -2750,7 +2745,7 @@ pub(crate) fn online_viewed(
         // time and the attacker's wait for the defender's (the wait's box).
         let mut view = Vec::new();
         let played = window::reported(&options, Source::Session(&mut viewed), host, &mut view);
-        let left = viewed.left.take();
+        let left = viewed.left.is_some();
         lines.push(format!("colour {colour}'s view:"));
         lines.extend(view.into_iter().map(|line| format!("  {line}")));
         let (view_ok, end) = match played {
@@ -2761,13 +2756,13 @@ pub(crate) fn online_viewed(
             }
         };
         ok &= view_ok;
-        let Some(left) = left else {
+        if !left {
             return Ok((lines, ok, end));
-        };
+        }
         // Left at the game's end (`Session::waited`), its result told; else opened again, its
         // clock as told at the re-join.
         kept.clocked = clocked(online, window);
-        facings = Some(left.facings);
+        stands = true;
     }
 }
 
@@ -3094,8 +3089,8 @@ pub(crate) mod tests {
             // Its whole record, as the record player reads it (its map the file's by its hash),
             // its start the human's view.
             let (record, live) = hot.since(player, None).unwrap();
-            // Its facts: no facing yet, the client's picks seeded (E24 M5 T4b).
-            assert_eq!((live.facings.len(), live.picks.is_some()), (0, true));
+            // Its facts: the client's picks seeded (E24 M5 T4b).
+            assert!(live.picks.is_some());
             assert_eq!(
                 Some(&record),
                 parse(&hot.record(player).unwrap()).ok().as_ref()
@@ -6447,9 +6442,8 @@ pub(crate) mod tests {
         let art = h3_map_view::art::MapArt::from_raw(&loaded.file.as_ref().unwrap().raw).unwrap();
         let played = engine::played(&loaded, engine::Art::File(&art), &rules, &[]).unwrap();
         assert_eq!(played.turns.len(), 1);
-        view.leave(vec![(ours, 3)]);
-        let left = view.left.take().unwrap();
-        assert_eq!((left.view.day, &left.facings[..]), (2, &[(ours, 3)][..]));
+        view.leave();
+        assert_eq!(view.left.take().unwrap().view.day, 2);
         assert_eq!(told(&view), 2);
         // Its minute from its start on the screen; day 3 in place by its own End Turn, held to
         // its start too.

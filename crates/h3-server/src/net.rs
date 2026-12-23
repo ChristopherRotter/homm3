@@ -932,7 +932,7 @@ impl Link {
                 if self.bound.is_some() {
                     return Routed::Reply(refused(Refusal::AlreadyJoined));
                 }
-                if !setup::is_name(&name) || !setup::is_name(&player) {
+                if !setup::is_name(&name) || !setup::is_player_name(&player) {
                     return Routed::Reply(refused(Refusal::BadName));
                 }
                 let (to, from_game) = game::outbox(self.queue.0, self.queue.1);

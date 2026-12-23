@@ -13,8 +13,8 @@ use alloc::string::String;
 use serde::{Deserialize, Serialize};
 
 use super::{
-    Amount, ArmySlot, ArmyStack, Artifact, ArtifactPlace, DaySpells, DefeatReason, Formation,
-    GameResult, HireSeen, HireTarget, MarketSeen, Month, Score, UniversitySeen, Week,
+    Amount, ArmySlot, ArmyStack, Artifact, ArtifactPlace, DaySpells, DefeatReason, EndTown,
+    Formation, GameResult, HireSeen, HireTarget, MarketSeen, Month, Score, UniversitySeen, Week,
 };
 use super::{
     GarrisonStack, GuildPart, HiredPart, MeetingPart, OfferLevels, Pos, PrimarySkill, QuickFacts,
@@ -414,8 +414,11 @@ pub enum GameEvent {
     GameOver {
         result: GameResult,
         /// The viewer's score (GAM-SCO-001, -002; v100, E10 T10c): its own, which the session
-        /// adds to its projection (`map::game::scored`); none for a viewer without one.
+        /// adds to its projection (`map::game::ended`); none for a viewer without one.
         score: Option<Score>,
+        /// The town whose capture or loss it is, where the end's box names it to the viewer (v163,
+        /// E24 M8 T10): the session's as the score.
+        town: Option<EndTown>,
     },
     // E10 T6a (v94): a human player's colour handed to the computer (GAM-END-008, public).
     PlayerHandedOver {

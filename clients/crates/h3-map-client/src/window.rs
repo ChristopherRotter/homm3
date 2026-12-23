@@ -416,8 +416,8 @@ pub(crate) trait Session {
         }
         Ok((!self.tick(now)?).then_some(TURN_OVER))
     }
-    /// The view left with its heroes' facings (by hero id), the turn passed from it.
-    fn leave(&mut self, facings: Vec<(u16, u8)>);
+    /// The view left, the turn passed from it.
+    fn leave(&mut self);
     /// The viewer's hero `hero`'s moves now (`GameQuery::Moves`, E24 M5 T4a): none outside its
     /// turn, with a decision of its open, or for a hero not its own on the map. Since E24 M8 T5a
     /// asked without waiting (the user: the queries asynchronous): none outside while its answer
@@ -984,17 +984,12 @@ impl KeptMessage {
 }
 
 /// The view of the session `s` left at the map's `t` and the host's `now` where it must open again
-/// (E24 M8 T8a, [`Session::anew`]): its chat and its heroes' facings kept for the next, a line in
-/// play's report; none where it goes on.
-fn left_anew(
-    s: &mut dyn Session,
-    (replay, ids): (&Replay, &[(u16, usize)]),
-    t: u32,
-    now: u64,
-) -> Option<String> {
+/// (E24 M8 T8a, [`Session::anew`]): its chat kept for the next, a line in play's report; none where
+/// it goes on.
+fn left_anew(s: &mut dyn Session, replay: &Replay, t: u32, now: u64) -> Option<String> {
     let why = s.anew()?;
     s.keep_chat(replay.chat(), t, now);
-    s.leave(facings(replay, ids));
+    s.leave();
     Some(format!("{t} ms: the view opens again: {why}"))
 }
 
@@ -1469,18 +1464,6 @@ pub(crate) fn grafted(
         None => Ok(Vec::new()),
         Some(_) => Err("another player's turn told since does not grow the one shown".to_owned()),
     }
-}
-
-/// The facings of the view's heroes as far as `replay` ran, by hero id (`ids`: each start hero's
-/// map hero), for the host that leaves the view (E24 M5 T3b, MCL-Q58).
-fn facings(replay: &Replay, ids: &[(u16, usize)]) -> Vec<(u16, u8)> {
-    let heroes = replay.heroes();
-    ids.iter()
-        .filter_map(|&(id, i)| {
-            let facing = heroes.get(i)?.facing.number();
-            Some((id, u8::try_from(facing).ok()?))
-        })
-        .collect()
 }
 
 /// The viewer's heroes on the map in `after` and not in `before` (E24 M7 T3b2b: come out of a
@@ -2097,8 +2080,7 @@ pub(crate) fn reported(
         templates: &templates,
         bugs: options.bugs,
     };
-    // The hot seat's session (E24 M5 T3b), and each start hero's map hero (its facing kept as
-    // the view is left).
+    // The hot seat's session (E24 M5 T3b), and each start hero's map hero.
     let mut session: Option<&mut (dyn Session + '_)> = None;
     let mut ids: Vec<(u16, usize)> = Vec::new();
     // The engine's decisions the view's walks and answers left open (E24 M5 T4b, design §5.27),
@@ -2556,7 +2538,7 @@ pub(crate) fn reported(
         // The view opened again (E24 M8 T8a, design-m8 §8.50 step 4), before anything reads the
         // record told anew.
         if let Some(s) = session.as_deref_mut()
-            && let Some(line) = left_anew(s, (&replay, &ids), clock.ms(now), host_ms(win))
+            && let Some(line) = left_anew(s, &replay, clock.ms(now), host_ms(win))
         {
             lines.push(line);
             break 'run;
@@ -2571,7 +2553,7 @@ pub(crate) fn reported(
             && !walks_play
         {
             if start.clock.is_none() {
-                s.leave(facings(&replay, &ids));
+                s.leave();
                 lines.push(format!("{} ms: the turn's time ran out", clock.ms(now)));
                 break 'run;
             }
@@ -2703,7 +2685,7 @@ pub(crate) fn reported(
                             let day = s.view().map_or(0, |v| v.day);
                             end = End::Eliminated { day };
                         }
-                        _ => s.leave(facings(&replay, &ids)),
+                        _ => s.leave(),
                     }
                     lines.push(format!("{ms} ms: the view left: {why:?}"));
                     break 'run;
@@ -3224,7 +3206,7 @@ pub(crate) fn reported(
             if ended == Ended::Left {
                 // The chat as the view leaves it (E24 M5 T5 part five, MCL-Q70).
                 s.keep_chat(replay.chat(), clock.ms(win.ticks_ns()), host_ms(win));
-                s.leave(facings(&replay, &ids));
+                s.leave();
                 let why = if expired {
                     "its time ran out"
                 } else {
@@ -5655,7 +5637,7 @@ pub(crate) fn reported(
             }
             let runs = !shown.left && s.returned(host_ms(win))?;
             // The view opened again (E24 M8 T8a): the battle, still open, is fought before it.
-            if let Some(line) = left_anew(s, (&replay, &ids), t, host_ms(win)) {
+            if let Some(line) = left_anew(s, &replay, t, host_ms(win)) {
                 lines.push(line);
                 break 'run;
             }
@@ -5872,7 +5854,7 @@ pub(crate) fn reported(
             // in the battle (the server's computer played it out) shows the expiry's box at the
             // next pass, its close an End Turn that waits.
             if !runs && !s.online() {
-                s.leave(facings(&replay, &ids));
+                s.leave();
                 lines.push(format!("{t} ms: the battle's end passed the turn on"));
                 break 'run;
             }

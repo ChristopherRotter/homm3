@@ -20,7 +20,7 @@ use super::command::{artifact_place, slot};
 use super::town_buildings;
 use super::world::world_spell;
 use super::{
-    amount, army_stack, artifact, defeat_reason, fort_level, game_result, garrison_stack,
+    amount, army_stack, artifact, defeat_reason, end_town, fort_level, game_result, garrison_stack,
     guild_part, hire_seen, hire_target, hired_part, market_seen, meeting_part, month_kind, pos,
     primary_skill, quick_facts, score_wire, tavern_head, tavern_part, university_seen, visit_bonus,
     week_kind,
@@ -41,13 +41,23 @@ pub fn events(events: &[EngineEvent], viewer: Viewer) -> Vec<GameEvent> {
         .collect()
 }
 
-/// `events` with the viewer's `score` told with the game's end (GAM-SCO-001, -002; E10 T10c,
-/// v100): the engine's `GameOver` is public and carries no score, which is the viewer's own
-/// (`h3_game::GameState::score`), so the session adds it to the viewer's projection.
-pub fn scored(mut events: Vec<GameEvent>, score: Option<h3_game::Score>) -> Vec<GameEvent> {
+/// `events` with what the game's end tells the viewer alone told with it: its score (GAM-SCO-001,
+/// -002; E10 T10c, v100) and the town whose capture or loss it is, where its box names it (E24 M8
+/// T10, v163). The engine's `GameOver` is public and carries neither, each the viewer's own
+/// (`h3_game::GameState::score`, `end_town`), so the session adds them to the viewer's projection.
+pub fn ended(
+    mut events: Vec<GameEvent>,
+    (score, town): (Option<h3_game::Score>, Option<h3_game::EndTown>),
+) -> Vec<GameEvent> {
     for event in &mut events {
-        if let GameEvent::GameOver { score: told, .. } = event {
+        if let GameEvent::GameOver {
+            score: told,
+            town: named,
+            ..
+        } = event
+        {
             *told = score.map(score_wire);
+            *named = town.as_ref().map(end_town);
         }
     }
     events
@@ -642,6 +652,7 @@ fn event(e: &EngineEvent) -> GameEvent {
         EngineEvent::GameOver { result } => GameEvent::GameOver {
             result: game_result(result),
             score: None,
+            town: None,
         },
         // E10 T6a (v94).
         EngineEvent::PlayerHandedOver { player } => GameEvent::PlayerHandedOver {

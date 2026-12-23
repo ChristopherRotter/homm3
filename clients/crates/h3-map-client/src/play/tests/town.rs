@@ -164,8 +164,8 @@ impl Session for Late<'_, '_> {
         self.inner.tick(now)
     }
 
-    fn leave(&mut self, facings: Vec<(u16, u8)>) {
-        self.inner.leave(facings);
+    fn leave(&mut self) {
+        self.inner.leave();
     }
 
     fn moves(&mut self, hero: u16) -> Result<Option<Option<Moves>>, String> {

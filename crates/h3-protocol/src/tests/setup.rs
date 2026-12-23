@@ -10,7 +10,7 @@ use std::vec::Vec;
 
 use crate::codec;
 use crate::session::{ConnId, Outbound};
-use crate::setup::{Begun, Bounds, Setup, is_name};
+use crate::setup::{Begun, Bounds, Setup, is_name, is_player_name};
 use crate::wire::game::{GameCommand, GameQuery, GameReject};
 use crate::wire::setup::{
     CustomHero, MainHero, MapFormat, MapSummary, SetupBonus, SetupCause, SetupChoice, SetupHeroes,
@@ -384,11 +384,24 @@ fn a_join_is_refused_with_nothing_changed() {
     // A connection with a slot already.
     refused(&mut s, BOB, join("Bob"), Refusal::AlreadyJoined);
     // A name that is no setup's name.
-    for name in ["", "Twenty characters!!!", "Tab\there"] {
-        assert!(!is_name(name));
+    for name in ["", "Twenty-one characters", "Tab\there"] {
+        assert!(!is_name(name) && !is_player_name(name));
         refused(&mut s, CY, join(name), Refusal::BadName);
     }
     assert!(is_name("Nineteen characters") && is_name("Été"));
+    // A player's name holds one more than a game's (E24 M8 T10): the name edit's room.
+    let twenty = "Twenty characters!!!";
+    assert!(!is_name(twenty) && is_player_name(twenty));
+    let joined = state_to(&send(&mut s, CY, join(twenty)), CY);
+    assert_eq!(
+        joined
+            .slots
+            .iter()
+            .flatten()
+            .filter(|s| s.name == twenty)
+            .count(),
+        1
+    );
 }
 
 #[test]

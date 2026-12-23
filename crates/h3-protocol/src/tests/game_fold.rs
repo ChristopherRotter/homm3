@@ -21,8 +21,8 @@ use h3_game::{BitGrid, FactsInputs, GameRuleset, GameSetup, GameState, Viewer, a
 use h3_sim::adventure::replay::Replay;
 
 use crate::map::game::{
-    armies_changed, decision, details_changed, events, facts, met_facts, observe, quests, reveal,
-    scored,
+    armies_changed, decision, details_changed, ended, events, facts, met_facts, observe, quests,
+    reveal,
 };
 use crate::wire::WireU64;
 use crate::wire::game::*;
@@ -587,9 +587,11 @@ fn run() -> (BTreeMap<&'static str, Differences>, usize) {
                 .zip(&mut told_met)
                 .zip(&mut told_armies)
             {
-                // E10 T10c (v100): the viewer's score with the end, as the session tells it.
+                // E10 T10c (v100): the viewer's score with the end, and the town it names (E24 M8
+                // T10, v163), as the session tells them.
                 let Viewer::Player(player) = viewer;
-                let told = scored(events(&told, viewer), state.score(player));
+                let own = (state.score(player), state.end_town(rules, player));
+                let told = ended(events(&told, viewer), own);
                 for event in &told {
                     view.fold(event);
                 }
@@ -1053,8 +1055,20 @@ fn the_fold_keeps_the_days_the_defeats_and_the_result() {
         base: 223,
         total: 178,
     });
-    fold(&mut v, &[GameEvent::GameOver { result, score }]);
-    assert_eq!((v.result, v.score), (Some(result), score));
+    let town = Some(EndTown {
+        name: "Dorn".into(),
+        listed: None,
+    });
+    let over = GameEvent::GameOver {
+        result,
+        score,
+        town: town.clone(),
+    };
+    fold(&mut v, &[over]);
+    assert_eq!(
+        (v.result, v.score, &v.end_town),
+        (Some(result), score, &town)
+    );
     assert!(v.players.iter().all(|p| !p.acting));
     assert_eq!(
         (&v.decision, &v.battle, &v.turn_group),
@@ -1597,6 +1611,7 @@ fn a_meeting_s_ally_hero_folds_its_parts_until_the_meeting_closes() {
         &[GameEvent::GameOver {
             result,
             score: None,
+            town: None,
         }],
     );
     assert_eq!((&ended.heroes[at].details, &ended.decision), (&None, &None));
@@ -4013,6 +4028,7 @@ fn a_trade_shows_the_visited_hero_s_owner_the_visitor_until_it_closes() {
     let over = GameEvent::GameOver {
         result,
         score: None,
+        town: None,
     };
     fold(&mut ended, &[over]);
     assert_eq!((ended.trade, known(&ended)), (None, (false, false)));

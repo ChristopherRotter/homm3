@@ -31,7 +31,7 @@ use super::game::{
     RULES, guild_back, hire_seen_back, hire_target_back, patrol_back, round_trips, set_back,
 };
 use crate::map::from_engine;
-use crate::map::game::{events, scored};
+use crate::map::game::{ended, events};
 use crate::wire::game as w;
 use crate::wire::{Outcome, Side};
 
@@ -2831,7 +2831,7 @@ fn a_played_games_events_map_back_for_every_viewer() {
     assert!(met.len() >= 25, "{met:?}");
 }
 
-/// E10 T10c (v100, GAM-SCO-001, -002): the session's [`scored`] tells the viewer's score with the
+/// E10 T10c (v100, GAM-SCO-001, -002): the session's [`ended`] tells the viewer's score with the
 /// game's end alone (the engine's `GameOver` maps without one), and none for a viewer without one.
 #[test]
 fn the_viewers_score_is_told_with_the_games_end() {
@@ -2851,10 +2851,24 @@ fn the_viewers_score_is_told_with_the_games_end() {
         total: 178,
     };
     let wire = |score| {
-        scored(events(&told, viewer), score)
+        let town = h3_game::EndTown {
+            name: "Dorn".into(),
+            listed: Some((Handle::from_raw(2), 5)),
+        };
+        ended(events(&told, viewer), (score, Some(town)))
             .into_iter()
             .map(|e| match e {
-                w::GameEvent::GameOver { score, .. } => Some(score),
+                w::GameEvent::GameOver { score, town, .. } => {
+                    // E24 M8 T10 (v163): the town the end's box names.
+                    let listed = w::ListedName {
+                        faction: 2,
+                        index: 5,
+                    };
+                    let name = String::from("Dorn");
+                    let listed = Some(listed);
+                    assert_eq!(town, Some(w::EndTown { name, listed }));
+                    Some(score)
+                }
                 _ => None,
             })
             .collect::<Vec<_>>()

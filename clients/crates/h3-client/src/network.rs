@@ -55,9 +55,13 @@ pub const REFRESH: u32 = 1000;
 /// A server's default port (`h3-server`'s `bind`).
 pub const PORT: u16 = 7878;
 
-/// The most characters of a player's name on the server (`h3_protocol`'s `NAME_CHARS`, the Host
-/// dialog's room; the Multiplayer dialog's name holds one more, cut here: *provisional*).
-const NAME_CHARS: usize = 19;
+/// The most characters of a player's name on the server (`h3_protocol`'s `PLAYER_CHARS`), the
+/// Multiplayer dialog's name edit's (E24 M8 T10).
+const NAME_CHARS: usize = 20;
+
+/// The characters a seat's name was cut to when a player's longer name was kept with it before
+/// (protocol v162 and older).
+const CUT_CHARS: usize = 19;
 
 /// The client's name in the hello.
 const HELLO: &str = "h3-client";
@@ -316,8 +320,13 @@ impl<L: Lobbied> Network<L> {
         }
         let mut seats = kept(&self.seats, &at.address);
         seats.retain(|seat| seat.game == game);
-        let named = seats.iter().rposition(|seat| seat.name == cut(player));
-        match named {
+        let name = cut(player);
+        // One kept before the server took the name's last character holds the rest of it.
+        let shorter = |seat: &Seat| {
+            seat.name.chars().count() == CUT_CHARS && name.starts_with(seat.name.as_str())
+        };
+        let exact = seats.iter().rposition(|seat| seat.name == name);
+        match exact.or_else(|| seats.iter().rposition(shorter)) {
             Some(k) => Some(seats.swap_remove(k)),
             None => seats.pop(),
         }
