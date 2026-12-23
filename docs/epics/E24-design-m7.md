@@ -4979,6 +4979,10 @@ recorded (the recordings hold a sample's length and time, neither its volume nor
   ArrayTxt 169 Warrior, 170 Builder, 171 Explorer, 172 Human, in smalfont.fnt centred; a column
   without a best hero too (0x5DE1C1 jumps there). The human flag is not asked: the new game draws a
   computer's kind (GAM-SET-005) and a seat taken over keeps it.
+- **A map's own style:** since E31 T7f6 (AI-Q104, `ADV-QUIRK-95`) the AI tactic a map's editor set for a
+  colour is its computer's kind, where the original reads it and draws all the same; the window
+  shows what the engine tells, so such a map's style. The engine makes the draw and drops it, and
+  the situations' maps set none: the stills' seeds below stand.
 - **Built:** `town::thieves::Column::kind` is the wire's `GuildPlayer::kind` (protocol v164), its line
   `map.town.thieves-tactic` by the kind; the view's human mark and `Tactic` are gone. Every way in
   draws it, the facts being one function's (`thieves_play::facts`): a Den's window over the map, the
@@ -4999,5 +5003,6 @@ recorded (the recordings hold a sample's length and time, neither its volume nor
 - **Tests:** `h3-map-view` `each_kinds_tactic_line` (each of the four, levels 0 to 5) and
   `a_level_shows_its_parts` (no hero, the line); `h3-map-client`
   `each_line_names_the_kind_the_engine_tells` (each of the four, a computer's seat taken over; no
-  original data), `the_report_names_the_kinds`; the play game `town-thieves` expects its line.
+  original data), `a_map_s_own_style_shows_at_its_den` (a map's tactic through the import, the Den's
+  visit and the facts), `the_report_names_the_kinds`; the play game `town-thieves` expects its line.
 - **Sounds:** none new (the window's presses as they were).

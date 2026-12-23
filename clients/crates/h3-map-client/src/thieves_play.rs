@@ -600,12 +600,16 @@ impl Dialog for Hosted<'_, '_> {
 
 #[cfg(test)]
 mod tests {
-    use h3_game::GameSetup;
-    use h3_protocol::wire::game::GuildPlayer;
+    use h3_contracts::PlayerId;
+    use h3_game::{Actor, GameSetup, GameState, Viewer};
+    use h3_map_view::engine::visits;
+    use h3_protocol::map::game::{command_to_engine, events, observe};
+    use h3_protocol::wire::game::{AdventureCommand, GameCommand, GuildPlayer, Pos};
 
     use super::*;
-    use crate::creature::{begin_with, single};
+    use crate::creature::{begin_with, rules, single};
     use crate::files;
+    use crate::play::tests::MapFile;
 
     /// A player's parts at level 3 without a hero: its kind alone.
     const fn shown(kind: Option<PlayerKind>) -> GuildPlayer {
@@ -648,6 +652,55 @@ mod tests {
                 let lines: Vec<_> = facts.columns.iter().map(|c| (c.colour, c.kind)).collect();
                 assert_eq!(lines, [(0, Some(PlayerKind::Human)), (1, Some(blue))]);
             }
+        }
+    }
+
+    /// The Den of Thieves' template (`Objects.txt`'s line: no installation read).
+    const DEN: &str = "AvXDenT.def 001111111111111111111111111111111111111111111111 \
+        100000000000000000000000000000000000000000000000 111111111 011111111 97 0 0 0";
+
+    #[test]
+    fn a_map_s_own_style_shows_at_its_den() {
+        // AI-Q104 (E31 T7f6, `ADV-QUIRK-95`; design-m7 §7.104): the AI tactic a map's editor set
+        // for Blue is its line at the Den Red's hero steps onto, through the import, the visit's
+        // events and the window's facts, whatever the build draws (one seed, all three styles).
+        let text = "size = 36\nterrain = \"grass\"\nview = [0, 0, 0]\n\
+            heroes = [{ at = [14, 10] }, { at = [30, 30], owner = 1 }]\n\
+            objects = [{ def = \"AvXDenT.def\", at = [13, 10] }]\n";
+        let file = MapFile::with("guild-style", text, &[DEN]);
+        let bytes = std::fs::read(&file.0).unwrap();
+        let mut raw = h3_map::read(&bytes, &h3_map::Limits::default()).unwrap();
+        let rules = rules(&files::default_packs()).unwrap();
+        let tables = files::load_tables(&files::default_map()).unwrap();
+        let small = &tables.map.lists.portraits;
+        let texts = Catalogue { packs: Vec::new() };
+        let (red, seen) = (PlayerId::new(0), Viewer::Player(PlayerId::new(0)));
+        let styles = [
+            (1, PlayerKind::Warrior),
+            (2, PlayerKind::Builder),
+            (3, PlayerKind::Explorer),
+        ];
+        for (tactic, style) in styles {
+            raw.players[1].details.as_mut().unwrap().ai_tactic = tactic;
+            let mut setup = h3_map::import(&raw, &rules).unwrap();
+            single(&mut setup);
+            let mut state = GameState::new(&rules, &setup, 1).unwrap();
+            let step = AdventureCommand::MoveHero {
+                hero: observe(&state, &rules, seen).hero_list[0],
+                path: vec![Pos {
+                    x: 13,
+                    y: 10,
+                    level: 0,
+                }],
+            };
+            let step = command_to_engine(GameCommand::Adventure { command: step }).unwrap();
+            let mut told = Vec::new();
+            h3_game::apply(&mut state, &rules, Actor::Player(red), step, &mut told).unwrap();
+            let guild = visits::thieves(&events(&told, seen)).unwrap();
+            let view = observe(&state, &rules, seen);
+            let (facts, _) = facts(&guild, &view, (small, &texts), &|_| None).unwrap();
+            let lines: Vec<_> = facts.columns.iter().map(|c| c.kind).collect();
+            assert_eq!(lines, [Some(PlayerKind::Human), Some(style)]);
         }
     }
 
