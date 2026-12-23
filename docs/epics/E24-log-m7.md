@@ -1955,3 +1955,15 @@ the rule **TWN-VEW-009**; MCL-Q325 answered (b); MCL-Q330 and MCL-Q331 opened; `
   Not run: the coverage gate and the scoped verify (the integrator's), the engine's other tests.
 - **A play game that never ended:** a player without a town gets a box on day 2 that takes every later
   input, `quit` too; its map gives Red a town now.
+
+### M7 T9: the join (2026-12-23)
+
+The four branches on `map-client/e24-m7-t9`, protocol **v162**, one worker.
+
+- **One queue for a switch's and a show's inputs** (§7.89, §7.97): the press's branch kept the buttons
+  and the keys, the comparisons' the mouse's moves; now every message in its order, the cursor alone
+  following the mouse (`Screen::late`, `Screen::mouse_now`). Both branches' recordings exact on it.
+- **The guild's still `castle-ally`** replayed the situation's first sequence with a click
+  (`ally-hero`'s portrait), so ours showed no offer; `sequence` names it in `guild.toml` now: exact.
+- **The split dialog's typed digits** (§7.103), on no list before.
+- **The *provisional* marks** of §7.73 to §7.99: each built, recorded, or its decision named.

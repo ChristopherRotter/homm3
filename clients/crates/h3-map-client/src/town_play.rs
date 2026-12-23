@@ -161,7 +161,7 @@ use h3_protocol::wire::game::{
 use h3_render::Bugs;
 use h3_render::screen::Screen as Pixels;
 use h3_sdl::{Event, Key as SdlKey};
-use h3_ui::edit::{ESCAPE, RETURN, Scan};
+use h3_ui::edit::{BACKSPACE, ESCAPE, RETURN, Scan};
 use h3_ui::message;
 use h3_ui::shipyard::Open as ShipyardOpen;
 use h3_ui::split::Answer as SplitAnswer;
@@ -3963,7 +3963,7 @@ impl<'f, 's> Hosted<'f, 's> {
             self.mouse = [x, y];
         }
         // A window over the screen takes the button's press and release as they come (E24 M7 T3b:
-        // the split dialog's bar is dragged); its edits take no typing here (*provisional*).
+        // the split dialog's bar is dragged; its edits' typing: [`Self::split_typed`]).
         let child = self.over.is_some() || self.level_up.is_some();
         match event {
             Event::Pointer(Some((x, y))) => Some(Input::Pointer([x, y])),
@@ -4129,6 +4129,9 @@ impl<'f, 's> Hosted<'f, 's> {
             self.market_input(t, input, now);
             return;
         }
+        if self.end.is_none() && self.split_typed(t, *input, now) {
+            return;
+        }
         let Given::Event(event, _) = *input else {
             return;
         };
@@ -4149,6 +4152,30 @@ impl<'f, 's> Hosted<'f, 's> {
             return;
         }
         self.event(event, t, now);
+    }
+
+    /// `input` typed at the model's `t` into the split dialog over the screen (E24 M7 T9, design-m7
+    /// §7.103: `split_dialog` 0x449E90's edits, as over M6's dialogs): a character or Backspace.
+    /// Whether it was the dialog's.
+    fn split_typed(&mut self, t: u32, input: Given, now: u64) -> bool {
+        let Some(Over::Child(child)) = self.over.as_mut() else {
+            return false;
+        };
+        let Child::Split(open) = child.as_mut() else {
+            return false;
+        };
+        let answer = match input {
+            Given::Typed(c) => open.dialog.typed(c),
+            Given::Event(Event::Key(SdlKey::BackSpace), _) => {
+                open.dialog.key(Scan::plain(BACKSPACE), "BackSpace")
+            }
+            _ => return false,
+        };
+        self.play(t, None, now);
+        if answer != SplitAnswer::Nothing {
+            self.screen.window_changed(self.screen.now());
+        }
+        true
     }
 
     /// The window's `event` at the model's `t`, the box over the screen laid out first.
@@ -4349,8 +4376,10 @@ impl Dialog for Hosted<'_, '_> {
     }
 
     fn types(&self) -> bool {
+        let split = |over: &Over| matches!(over, Over::Child(c) if matches!(**c, Child::Split(_)));
         self.hire.as_ref().is_some_and(Recruit::types)
             || self.hero.as_ref().is_some_and(HeroScreen::types)
+            || self.over.as_ref().is_some_and(split)
     }
 
     fn waits(&self) -> bool {

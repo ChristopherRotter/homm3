@@ -1,7 +1,8 @@
 # The Mage Guild's window's stills (E24 M7 T5b; docs/epics/E24-design-m7.md §7.31, §7.32; the
 # runbook's "The fort's and the guild's stills"): as fort.toml's, the window opened by a click on
 # the town's guild; `opens = "message"` the spell book's offer over the town screen instead (a
-# visitor without a book); `seed` the new game's (the guild's spells, the start's draw);
+# visitor without a book; ours the first click of the situation's first sequence with one, or of
+# `sequence`); `seed` the new game's (the guild's spells, the start's draw);
 # `digest` as last recorded (`h3map.py guild`), kept/guild-<id>.toml.
 
 [[still]]
@@ -151,3 +152,4 @@ town = [20, 20]
 seed = 1
 digest = "11e1546bf4b778b8"
 opens = "message"
+sequence = "ally-book"

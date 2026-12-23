@@ -914,6 +914,54 @@ fn the_town_screens_own_right_presses_hold_their_boxes() {
 }
 
 #[test]
+fn the_town_s_split_dialog_takes_typed_digits() {
+    // E24 M7 T9 (design-m7 §7.103: `split_dialog` 0x449E90, the same dialog as M6's):
+    // `build-visit-play`'s Fenhollow, its visitor's first stack split onto its fourth slot: the
+    // amount typed into the target's edit, a digit taken back, a letter nothing; OK by Enter sends
+    // it. Nothing typed before the dialog shows or after it.
+    with_town(BUILD_VISIT_PLAY, "split-typed", |drawn, viewed| {
+        open_first(drawn, viewed);
+        let (chain, kit, halls) = drawn.opened(viewed, &[]);
+        let given = (viewed, drawn.fixed(&halls));
+        let mut town = Hosted::open(&chain, kit, given, AT, (true, Bugs::Original), &[]).unwrap();
+        town.tick(400);
+        let (slot, split, empty) = ((334, 515), (768, 397), (520, 515));
+        click(&mut town, 500, slot);
+        assert!(!town.types());
+        town.input(&Input::Typed('2'), 550);
+        click(&mut town, 600, split);
+        click(&mut town, 700, empty);
+        assert!(town.over_shown() && town.types());
+        // The dialog's two edits, (177, 20) + (20, 218) to (177 + 101, 218 + 37), alone: the town
+        // steps under it.
+        let edits = |town: &mut Hosted<'_, '_>| {
+            let mut frame =
+                h3_render::screen::Screen::new(800, 600, h3_map_view::compose::FORMAT).unwrap();
+            town.draw(&mut frame).unwrap();
+            let row = |y: usize| frame.pixels()[y * 800 + 197..y * 800 + 455].to_vec();
+            (238..275).flat_map(row).collect::<Vec<_>>()
+        };
+        let before = edits(&mut town);
+        town.input(&Input::Typed('x'), 750);
+        assert!(edits(&mut town) == before);
+        town.input(&Input::Typed('1'), 800);
+        let one = edits(&mut town);
+        assert!(one != before);
+        town.input(&Input::Typed('0'), 850);
+        assert!(edits(&mut town) != one);
+        key(&mut town, 900, Key::BackSpace);
+        assert!(edits(&mut town) == one);
+        key(&mut town, 1_000, Key::Return);
+        assert!(!town.over_shown() && !town.types());
+        let lines = town.report();
+        assert!(
+            told(&lines, "Split {") && told(&lines, "count: 1 }"),
+            "{lines:?}"
+        );
+    });
+}
+
+#[test]
 fn a_creature_dialogs_description_is_held_over_the_town_s_bars() {
     // The inbox's E24 M6 T6h read-in (design-m7 §7.87): `build-visit-play`'s Fenhollow, its
     // visitor's first stack's creature dialog (the slot twice): the right button held on its

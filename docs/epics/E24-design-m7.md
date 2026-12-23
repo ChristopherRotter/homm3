@@ -4956,3 +4956,15 @@ recorded (the recordings hold a sample's length and time, neither its volume nor
   left); T8b's and T8c's as they were.
 - **Sounds:** `button_press` 0x4568B8 (its volume), `hero_move_loop` 0x408153, `adventure_key_down`
   0x40908D; no new sample.
+
+### 7.103 The split dialog's typed digits (M7 T9, found at the join, 2026-12-23)
+
+- **Read:** `town_garrison_click` calls `split_dialog` 0x449E90 (0x5D4FB5), the one dialog of the hero
+  screen (0x4DDB72) and the exchange (0x5AF57A); every key `edit_key` takes in the focused amount is
+  read, held to the stack and written to both (`split_dialog_proc` 0x44A180, design-m6 §6.2). Ours over
+  the town's bars took the arrows, the bar, Enter and Escape alone.
+- **Built** (`town_play::Hosted::split_typed`): a typed character and Backspace go to the split dialog
+  over the screen as over M6's dialogs (`h3_ui::split::Open::typed`, `key`); `Dialog::types` asks the
+  window's text input while it shows. No recording: the dialog and its edits are M6's.
+- **Test:** play's `the_town_s_split_dialog_takes_typed_digits`; `town-bars.window.txt` types one amount.
+- **Sounds:** none (`edit_key` plays none).

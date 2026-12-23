@@ -99,14 +99,15 @@ const STILL_CLICK: u32 = sequence::SHOWN + 1;
 /// The guild's book offer's still of `situation`'s town at `town` with the new game's `seed`
 /// (E24 M7 T5c2, design §7.34): the town screen as a town still's opening leaves it is the town
 /// sequence's of the same situation, town and seed at its first frame step (its first live part:
-/// `town_open` stops there), the click its first input's (the guild's); the offer's box over it,
+/// `town_open` stops there), the click its first input's (the guild's; the sequence `named` where
+/// the situation's first with a click is another's); the offer's box over it,
 /// the default cursor at the kept `pointer`, drawn into `out` from `install`, `map` and `packs`.
 ///
 /// # Errors
 /// No such sequence, or its replay's.
 pub(crate) fn book_still(
     (install, map, packs): (&Path, &Path, &Path),
-    (situation, town, seed): (&str, [u16; 2], u32),
+    (situation, town, seed, named): (&str, [u16; 2], u32, Option<&str>),
     pointer: [i32; 2],
     out: &Path,
 ) -> Result<(), String> {
@@ -117,7 +118,7 @@ pub(crate) fn book_still(
         .sequence
         .iter()
         .filter(|e| e.situation == situation && e.seed == seed)
-        .filter(|e| e.town.map(u16::from) == town)
+        .filter(|e| e.town.map(u16::from) == town && named.is_none_or(|id| e.id == id))
         .find_map(|e| e.inputs.first().and_then(|i| i.click).map(|c| (e, c)))
         .ok_or_else(|| format!("no town sequence of `{situation}` with a click to replay"))?;
     let options = Options {
