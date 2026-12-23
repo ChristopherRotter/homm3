@@ -52,18 +52,15 @@ fn played(online: bool, boxed: bool) -> (Vec<(u32, bool)>, Vec<u32>) {
 #[test]
 fn a_server_s_view_tells_whose_turn_began_the_viewer_s_with_its_tone() {
     // Red's own at the view's start (no tone: `turn_start_screen` comes with a turn received), the
-    // computer's, Red's next.
+    // computer's, Red's next in the same millisecond here: the tone before the computer's walk
+    // shown again (E24 M8 T11), once.
     let (turned, tones) = played(true, false);
-    let [first, others, own] = turned[..] else {
-        panic!("{turned:?}")
-    };
-    assert_eq!((first, others), ((0, true), (160, false)));
-    assert!(own.1 && own.0 > 160);
-    assert_eq!(tones, [own.0]);
+    assert_eq!(turned, [(0, true), (160, true)]);
+    assert_eq!(tones, [160]);
     // Its boxes first (a map's or a town's event): told and heard as they open, once.
     let (boxed, tones) = played(true, true);
-    assert_eq!(boxed, [first, others, own]);
-    assert_eq!(tones, [own.0]);
+    assert_eq!(boxed, turned);
+    assert_eq!(tones, [160]);
 }
 
 #[test]
