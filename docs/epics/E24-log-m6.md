@@ -307,7 +307,7 @@ Camp's sources were there.
   no-room box (plural, singular, its OK), the creature dialog modal and held, an Angel's gem paid,
   the War Machine Factory (open, bought, closed), a Refugee Camp (open, bought), an ally's
   read-only dialog. The eighteen of T2a unchanged.
-- **Told:** `sub2/QUEUE.md`'s inbox (the dialog for a town's dwelling, the town's close after any
+- **Told:** `QUEUE-ARCHIVE.md`'s inbox (the dialog for a town's dwelling, the town's close after any
   purchase), the adventure lane's (MCL-Q203).
 - **Play:** `h3play.py run` on the Golem Factory's, the War Machine Factory's and the Refugee
   Camp's maps (the harness's, gzipped): the cover closed, the hero up onto the source, its question
@@ -1043,7 +1043,7 @@ wrote the docs and opened the pull request.
   `MCL-STUB-104` narrowed to play); `h3-map-view book` and `h3-map-view hero`'s Spell Book; the
   layout's `[book]` copied from the battle's; the keys `book.help.*` (`Help.txt` 450 to 460's
   long texts) and `book.damage` (GENRLTXT 344). The town screen's lane told of the hero screen's
-  book (`sub2/QUEUE.md`).
+  book (`QUEUE-ARCHIVE.md`).
 - **The harness:** `h3map.py book` (`map/book/set.toml`, C pressed on the map; the book known by
   its vtable as the topmost dialog or the one under a box; its places and a cast's answer read
   and compared), the hero set's `book-*` entries (the runbook's "The spell book on the map").
@@ -1535,7 +1535,7 @@ and checked T6a. No engine change: the engine's `OfferKind::Boat`, `ShipyardBloc
   builds, the boat tile then taken shows 52: 157 of 157 frames read back exact, 178 of 178 made
   afresh the same, 157 of 157 changes the headless loop's (the first run quit at the dialog's
   Escape: the window took it for quit; fixed).
-- **Told:** `sub2/QUEUE.md`'s inbox (for M7's T6e: the module, the town's run). `MCL-STUB-7`
+- **Told:** `QUEUE-ARCHIVE.md`'s inbox (for M7's T6e: the module, the town's run). `MCL-STUB-7`
   narrowed in `docs/stubs.toml`.
 - **Checks:** the tests of `h3-ui` (177), `h3-map-view` (999 and its integration tests) and
   `h3-map-client`; the harness's Python tests (`test_h3map`, 90); `h3map.py drawn` in full (the
@@ -1593,7 +1593,7 @@ for a skill the class weighs 0); no rule's outcome changes (the engine tests onl
   Escape was play's quit (the window took the box keys for a message box and the Shipyard's
   dialog alone). Fixed: `Loop::box_keys` and `Replay::box_keys` join the window's check (tests
   in `timeline::tests::gates`, `targets`, `played_targets`).
-- **Told:** `sub2/QUEUE.md`'s inbox (for M7's T6e: the module, the town's run). `MCL-STUB-7`
+- **Told:** `QUEUE-ARCHIVE.md`'s inbox (for M7's T6e: the module, the town's run). `MCL-STUB-7`
   narrowed in `docs/stubs.toml`. MCL-Q221 in `docs/OPEN-QUESTIONS.md`.
 - **Checks:** the tests of `h3-ui` (261), `h3-map-view` (999 and `tests/university.rs`) and
   `h3-map-client`; the harness's Python tests (`test_h3map`, 92: the set's list and
@@ -1680,7 +1680,7 @@ first run stopped by a VM restart after its first commit; resumed from the disk)
   kind, the guild's button (play's), a computer's dialog.
 - **Sounds:** none of the dialog's own; its buttons' press through `h3_ui::press`
   (`button_press`'s row names the tavern); `scripts/exe.py sounds --check` passes.
-- **Told:** `sub2/QUEUE.md`'s inbox (the town's Tavern: the module, `visitor`, the rumour's
+- **Told:** `QUEUE-ARCHIVE.md`'s inbox (the town's Tavern: the module, `visitor`, the rumour's
   query, the guild at the viewer's tavern count). MCL-Q224, MCL-Q225 in `docs/OPEN-QUESTIONS.md`.
 - **Checks:** `cargo fmt`, the client workspace's clippy (`-D warnings`); the tests of `h3-ui` (the
   tavern's 10), `h3-map-view` (`tests/tavern.rs`, 4; the layout's and the hero screen's tests
@@ -1748,7 +1748,7 @@ T6c1b's).
 - **Sounds:** none of the dialog's own (§6.34's reading); Recruit's, the guild's and Cancel's
   press `button.wav` through `h3_ui::press` (`Open::sounds`, `Dialog::sounds`); the ledger's
   `button_press` row names the hosting; `buildtwn.82M` (a town's hire) M7's, its stub unchanged.
-- **Told:** `sub2/QUEUE.md`'s inbox (the session-less `Tavern`, the town's case M7's).
+- **Told:** `QUEUE-ARCHIVE.md`'s inbox (the session-less `Tavern`, the town's case M7's).
   `MCL-STUB-7` narrowed and `MCL-STUB-110` registered in `docs/stubs.toml`.
 - **Checks:** `cargo fmt`, the client workspace's clippy (`-D warnings`); the tests of `h3-ui`
   (the tavern's 11: `the_clips_next_change`), `h3-map-client` (`paint::`'s `hosts_window` cases,
@@ -1797,7 +1797,7 @@ while the viewer's open decision is a map Tavern's and it owns no Tavern.
 - **Sounds:** none of the window's own nor of the button's case (`scripts/exe.py sounds`); the
   guild's button's and the window's Exit's press `button.wav` through `h3_ui::press`; the ledger's
   `button_press` row names the hosting.
-- **Told:** `sub2/QUEUE.md`'s inbox (the session-less `Guild`, the town's Tavern's guild with the
+- **Told:** `QUEUE-ARCHIVE.md`'s inbox (the session-less `Guild`, the town's Tavern's guild with the
   dialog). `MCL-STUB-110` lifted and `MCL-STUB-7` narrowed in `docs/stubs.toml`.
 - **Checks:** `cargo fmt`, the clippy of `h3-ui` and `h3-map-client` (`-D warnings`); the tests of
   `h3-ui` (277: `a_window_closed_over_it_redraws_it_whole`) and `h3-map-client` (200: play's
@@ -1867,7 +1867,7 @@ of several given and the given units for a lot of one given: each a lot). No que
   back to screen 0, OK (the engine's `Leave`; the resource bar 0 wood, 7 sulfur, 21 500 gold),
   the window again, Escape: **61 of 61 frames read back exact, 74 of 74 made afresh the same, 61
   of 61 changes the headless loop's**.
-- **Told:** `sub2/QUEUE.md`'s inbox (for M7's Marketplace: the module, kind 0's parameters, what
+- **Told:** `QUEUE-ARCHIVE.md`'s inbox (for M7's Marketplace: the module, kind 0's parameters, what
   T6d2 and T6d3 add). `MCL-STUB-7` narrowed in `docs/stubs.toml`; the sound ledger's
   `button_press` row names the market.
 - **Sounds:** `button.wav` at each DEF button's down (`button_press` 0x4568B8: Trade, Max, the
@@ -1934,7 +1934,7 @@ several), the most the stack's count less one for the army's lone stack over the
   resource bar 22 wood, 20 175 gold; the army 10 Harpies, an empty slot, 6 Troglodytes): **36 of
   36 frames read back exact, 43 of 43 made afresh the same, 36 of 36 changes the headless loop's**
   (four commands).
-- **Told:** `sub2/QUEUE.md`'s inbox (for M7's town guild: screen 4's kind-0 parameters, the
+- **Told:** `QUEUE-ARCHIVE.md`'s inbox (for M7's town guild: screen 4's kind-0 parameters, the
   buttons 16 and 17, the army and lots, `market_play`'s `Fixed`). `MCL-STUB-7` narrowed in
   `docs/stubs.toml`; the sound ledger's `button_press` row names screen 4.
 - **Sounds:** `button.wav` at each DEF button's down (`button_press` 0x4568B8: Trade, Max, 16, 17,
@@ -2007,7 +2007,7 @@ where the original pays and loses the artifact; the window then keeps its picks.
   button and released, the sold entry's place named nothing, OK (the engine's `Leave`; the resource
   bar's gold 0): **35 of 35 frames read back exact, 43 of 43 made afresh the same, 35 of 35 changes
   the headless loop's** (four commands).
-- **Told:** `sub2/QUEUE.md`'s inbox (for M7's town Artifact Merchants: screen 2's kind-0
+- **Told:** `QUEUE-ARCHIVE.md`'s inbox (for M7's town Artifact Merchants: screen 2's kind-0
   parameters, the buttons 16, 17 and 19, the stock and prices, the title by the place,
   `market_play`'s `Fixed` with the map's art). `MCL-STUB-7` narrowed and `MCL-STUB-111` added in
   `docs/stubs.toml`; MCL-Q227 answered (a) by the user, in the lane's `QUESTIONS-ANSWERED.md`;
@@ -2041,7 +2041,7 @@ the view's `MarketWindow::artifact_sales` (each place that sells, the worn ones 
 position, then the backpack's, its artifact and price per resource: TWN-MKT-005's max(1,
 round(f32(f32(cost × A) / v)))) and the window's hero's details give every fact screen 3 shows; a
 Trade sells one (`MarketAnswer::SellArtifact { place, take }`). Not in play on the map (no map
-object reaches screen 3): M7's town screen hosts it (`sub2/QUEUE.md`'s inbox told).
+object reaches screen 3): M7's town screen hosts it (`QUEUE-ARCHIVE.md`'s inbox told).
 
 - **Read** (design-m6 §6.40; `docs/exe/map.toml`): `market_sell_artifact_create` 0x5E5730 whole
   (its 85 items: the places' artifacts and frames, the arrows with their hotkeys Left and Right,
@@ -2074,7 +2074,7 @@ object reaches screen 3): M7's town screen hosts it (`sub2/QUEUE.md`'s inbox tol
   hero's artifacts after. Both runs exact from the first (nothing fixed between). **Not recorded:**
   a town's screen 2 (the original's own stock), a Conflux, a sale after a scroll closed (T-20: the
   engine's price), a scroll's right press, Escape on the box, the turn's time, an ally's town.
-- **Told:** `sub2/QUEUE.md`'s inbox (for M7's T6e: screen 3's parameters, `Sale`, the OK box,
+- **Told:** `QUEUE-ARCHIVE.md`'s inbox (for M7's T6e: screen 3's parameters, `Sale`, the OK box,
   the keys, every screen drawn). `MCL-STUB-7` narrowed in `docs/stubs.toml`; the sound ledger's
   `button_press` row names screen 3.
 - **Sounds:** `button.wav` at each DEF button's down (`button_press` 0x4568B8: Trade, 16, 17, 18,
@@ -2096,7 +2096,7 @@ object reaches screen 3): M7's town screen hosts it (`sub2/QUEUE.md`'s inbox tol
   with no failing step (exit 2 by design); `check-lane` (map-client, not cross-lane); `exe.py
   check` and `cited` (0 not covered), `exe.py sounds --check` (156 sites); clippy and fmt.
 - **Left:** design-m6 §6.40's "Left": M7's T6e (the town's Marketplace, Artifact Merchants and
-  Freelancer's Guild on the town screen, `sub2/QUEUE.md`'s inbox), a purchase's combination
+  Freelancer's Guild on the town screen, `QUEUE-ARCHIVE.md`'s inbox), a purchase's combination
   question (`MCL-STUB-111`), the turn's time's close.
 
 ### M6 T6e — the Hill Fort's window, read, drawn, recorded and in play (2026-12-21)

@@ -1,8 +1,8 @@
 # Quirks ledger: map client lane
 
-Known differences between the original's screens and ours that the user's word keeps (`docs/08-work-process.md`, "Faithful to the original": a bug or slip of the original, an exploit, hidden information), where no rule of an engine lane's ledger holds them. Classes are in `docs/04-rules-and-sources.md` §4, the entry template in `docs/rules/quirks-ledger.md`. Ids are `MCL-QUIRK-<n>`: 1 to 99 this lane's, 100 to 199 `map-client-sub1`'s, 200 to 299 `map-client-sub2`'s. A drawing slip alone (`h3_render::Bugs`: the client's profile and the recordings') is in `QUESTIONS-ANSWERED.md`, not here.
+Known differences between the original's screens and ours that the user's word keeps (`docs/08-work-process.md`, "Faithful to the original": a bug or slip of the original, an exploit, hidden information), where no rule of an engine lane's ledger holds them. Classes are in `docs/04-rules-and-sources.md` §4, the entry template in `docs/rules/quirks-ledger.md`. Ids are `MCL-QUIRK-<n>`: 1 to 99 this lane's, 100 to 199 `map-client-sub1`'s, 200 to 299 E24 M7's (closed 2026-12-23, no new number). A drawing slip alone (`h3_render::Bugs`: the client's profile and the recordings') is in `QUESTIONS-ANSWERED.md`, not here.
 
-**Its place:** a lane's ledger is `docs/rules/quirks-<lane>.md`, which `lanes.toml` gives this lane no path for yet (a `shared/` change); until then here, where `check-rules` does not read it (no catalog entry names an id of it).
+**Its place:** a lane's ledger is `docs/rules/quirks-<lane>.md`; `shared/e24-m7-close` gives this lane its path in `lanes.toml`, and the lane's next pull request after that one's merge moves the file there (`QUEUE.md`, "E24 M7's rest"); until then here, where `check-rules` does not read it (no catalog entry names an id of it).
 
 ## Entries
 

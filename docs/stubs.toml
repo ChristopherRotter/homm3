@@ -475,7 +475,7 @@ epic   = "E16"
 # epic   = "E24"
 
 # --- map-client-sub2, E24 M7 (MCL-STUB-200 to -299) ---
-# The sub-lane's stubs below this line, counted from MCL-STUB-200.
+# Closed 2026-12-23: what is left of M7 (the map client lane's queue, "E24 M7's rest"); no new number.
 
 # MCL-STUB-212, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-212` is in the code.
 # [[stub]]

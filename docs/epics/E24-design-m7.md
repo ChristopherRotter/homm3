@@ -1,6 +1,6 @@
 # E24 design notes, M7
 
-Working detail of E24 M7 (the town screen; the sub-lane `map-client-sub2`): its code readings, formats
+Working detail of E24 M7 (the town screen, closed 2026-12-23; the sub-lane `map-client-sub2`): its code readings, formats
 and layouts, as section 7 of E24's design notes. The conventions of
 [`E24-design.md`](E24-design.md) hold (its addresses, the manager, each reading compared with
 VCMI 1.7.5 and confirmed by captures); decisions live in the epic file
@@ -3322,7 +3322,7 @@ protocol change.
 
 ### 7.57 A whole hot-seat game through the town screen, headless by a script (M7 T7a, 2026-12-15)
 
-T7 cut by the user at its start as M5's T7 (`docs/lanes/map-client/sub2/QUEUE.md`): T7a the game
+T7 cut by the user at its start as M5's T7 (`docs/lanes/map-client/QUEUE-ARCHIVE.md`): T7a the game
 headless by `h3_map_client::script` (M5 T7a's, design §5.38), T7b the same game in play's window
 by hand; the build's visit (`MCL-STUB-205`, §7.55) its own task after T7b. No library code: a
 situation, a script and a test.
@@ -4783,7 +4783,7 @@ another human's too, in the viewer's turn.
 
 ### 7.97 What M7 had never compared (M7 T9, 2026-12-22)
 
-The audit's table (d) for M7 (`docs/lanes/map-client/sub2/QUEUE.md`, T9): each settled in the
+The audit's table (d) for M7 (`docs/lanes/map-client/QUEUE-ARCHIVE.md`, T9): each settled in the
 executable, or recorded where a reading leaves a doubt (§7.100), then ours made the same.
 
 - **A new game with no hero** (7-3): `player_record_reset` 0x4B9E34 leaves the selected town 0, an

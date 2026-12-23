@@ -564,9 +564,7 @@ from MCL-Q200.
 
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 
-The sub-lane `map-client-sub2`'s questions, counted from MCL-Q300.
-
-(no open questions)
+Closed with M7 (2026-12-23): no question left open, its numbers retired.
 
 ### RMG lane (`RMG-Q<n>`)
 

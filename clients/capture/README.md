@@ -2081,6 +2081,14 @@ pixel's colour (`fff7de` the enabled button's, `e7cb6b` the OK's), where the fil
 end (a press on the battle while Auto Combat plays stops it; one before a human's turn is
 dropped).
 
+**The town screen's games** (E24 M7): `clients/map/games/town-*.window.txt`, about a minute each, `town-game`
+(`game-play`, two humans to day 9) about 25; each head names its situation of `map/town/situations/`, how to
+write its map and its `--humans` (`0` a single game: `town-events`, `town-thieves`; `0,1`, one team:
+`town-allies`, `town-ally-garrison`). One at a time (`--seconds 600` for a new one: the lane's TRAPS). The town
+events' boxes at a turn's start are sequences of the adventure map: `h3map.py frames --only <id> --no-check` of
+`seat-town-event`, `seat-town-many`, `seat-town-start` and `turn-town-visit` (three to eight minutes each under
+Wine, nothing compiling beside), then `frames --reuse --only <id>` after a change of the viewer (seconds).
+
 **Play against a recording** (E24 M6 T9, design-m6 §6.59): with `--frames <dir>` (and
 `--drawn-cursor`) play writes each frame of its map as it shows (`t<ms>.xrgb`), and `h3play.py
 against <dir> <the recording's folder> --at <original's ms>:<ours>` compares them with the screens

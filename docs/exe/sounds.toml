@@ -19,7 +19,7 @@
 # table, format or caller that names it); what (when it plays); area; owner (whose screen shows it:
 # the battle = client (E17), the shell = client (E27), the adventure map = map-client (E24 M2 to
 # M5, M8 the network), the hero screens, the spell book and the casts = map-client-sub1 (E24 M6),
-# the town screen and its windows = map-client-sub2 (E24 M7); none for a computer-only path);
+# the town screen and its windows = map-client (E24 M7); none for a computer-only path);
 # status, one of:
 #   built    the client plays it at that event; `where` names the file
 #   stub     its screen is a registered stub; `stub` names it (docs/stubs.toml)
@@ -1245,7 +1245,7 @@ function = "hero_level_up"
 sample = "nwherolv.82m"
 what = "a hero's level-up, before its dialog (on the map, over the town screen or over the Altar of Sacrifice's window)"
 area = "hero"
-owner = "map-client-sub2 (E24 M7)"
+owner = "map-client (E24 M7)"
 status = "built"
 where = "clients/crates/h3-map-view/src/timeline.rs (Loop::open_level, on the map) and clients/crates/h3-map-client/src/town_play/levels.rs (over the town screen, a visit's level-ups), and since E24 M6 T6f clients/crates/h3-map-client/src/altar_play.rs (Hosted::next, over the Altar's window after a sacrifice); tests timeline/tests/levels.rs, h3-map-client/src/play.rs play_s_town_screen_hosts_a_build_s_visit"
 
@@ -1365,7 +1365,7 @@ function = "transformer_convert"
 sample = "%skill.82M (the creature's death sound)"
 what = "the Skeleton Transformer converts a stack"
 area = "town"
-owner = "map-client-sub2 (E24 M7)"
+owner = "map-client (E24 M7)"
 status = "built"
 where = "clients/crates/h3-map-view/src/town/sequence/services.rs (the last changed stack's death sound at Convert's click, the battle's asset tables' by town/played.rs deaths; since E24 M7 T9 cut at the next Convert and at the dialog's end, 0x565FB7: Screen::ended, Cue::EffectEnd); test town/sequence/services/tests.rs convert_plays_the_last_changed_stack_s_death_sound"
 
@@ -1545,7 +1545,7 @@ function = "town_screen_load"
 sample = "the faction's track (town_music_names)"
 what = "a town's screen loads (the opening, a switch, a Castle Gate's jump)"
 area = "town"
-owner = "map-client-sub2 (E24 M7)"
+owner = "map-client (E24 M7)"
 status = "built"
 where = "clients/crates/h3-map-client/src/town_play.rs (Dialog::music); the jump's (E24 M7 T6e4) h3-map-view/src/town/sequence/gate.rs, its load's music line, recorded gate-jump"
 
@@ -1555,7 +1555,7 @@ function = "town_screen_show_build"
 sample = "buildtwn.82M"
 what = "a building built: shown on the town screen"
 area = "town"
-owner = "map-client-sub2 (E24 M7)"
+owner = "map-client (E24 M7)"
 status = "built"
 where = "clients/crates/h3-map-view/src/town/sequence/hall.rs (BUILD_SAMPLE as the show's dissolve begins; since E24 M7 T6e1 the Shipyard's ship's show too, Screen::ship_show; since E24 M7 T9 the show waits for its end, 0x5D6E6A: Screen::sample_lasts); test town/sequence/hall/tests.rs a_build_s_show_plays_buildtwn_as_its_dissolve_begins, the_shipyard_s_build_shows_the_ship_with_exit_set_aside_until_its_end, h3-map-client/src/play.rs play_s_town_screen_hosts_a_build_s_visit"
 
@@ -1565,7 +1565,7 @@ function = "town_screen_show_build"
 sample = "buildtwn.82M"
 what = "a building built: the halls' companion pieces' path"
 area = "town"
-owner = "map-client-sub2 (E24 M7)"
+owner = "map-client (E24 M7)"
 status = "built"
 where = "clients/crates/h3-map-view/src/town/sequence/hall.rs (BUILD_SAMPLE as the show's dissolve begins, the union halls' path the same show); test town/sequence/hall/tests.rs a_build_s_show_plays_buildtwn_as_its_dissolve_begins"
 
@@ -1575,7 +1575,7 @@ function = "town_tavern_click"
 sample = "buildtwn.82M"
 what = "a hero hired in a town's tavern appears"
 area = "town"
-owner = "map-client-sub2 (E24 M7)"
+owner = "map-client (E24 M7)"
 status = "built"
 where = "clients/crates/h3-map-view/src/town/sequence/hall.rs (E24 M7 T6e2: BUILD_SAMPLE as the hire's dissolve of the lower bar begins, Screen::hire_show, its end waited for since E24 M7 T9, 0x5D843C; hosted by h3-map-client's town_play after TownCommand::Hire); test town/sequence/hall/tests.rs a_tavern_s_hire_dissolves_the_lower_bar_in_33_ms_steps_then_hovers_and_steps, h3-map-client/src/play.rs play_s_town_screen_hosts_the_tavern"
 
