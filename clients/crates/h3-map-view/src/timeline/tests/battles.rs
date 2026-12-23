@@ -52,7 +52,7 @@ const OBJECT: usize = 4;
 const BATTLE: u32 = 4;
 
 /// A fight's facts.
-fn fight(winner: i32, after: AfterBattle) -> Fight {
+pub(super) fn fight(winner: i32, after: AfterBattle) -> Fight {
     Fight {
         attacker: 278,
         battle: BATTLE,
@@ -71,7 +71,7 @@ fn fight(winner: i32, after: AfterBattle) -> Fight {
 /// A sequence's find as the binary builds it from a record (the boxes' texts here their own): the
 /// Peasants fought at once, beaten or retreated from; the mine's question, its OK the battle, its
 /// boxes after it and the flag (retreated from: none of them, the hero gone, E24 M5 T1b).
-fn battled(id: &str) -> Found {
+pub(super) fn battled(id: &str) -> Found {
     let plain = Found {
         marked: None,
         at: AT,
@@ -145,7 +145,7 @@ fn battled(id: &str) -> Found {
 }
 
 /// A battle sequence's start, its actions, its end and its timeline.
-fn battling(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
+pub(super) fn battling(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
     let sequences = Sequences::parse(SEQUENCES).unwrap();
     let entry = BATTLING.iter().find(|(b, ..)| *b == id).unwrap();
     let (mut start, actions, ms, timeline) = started_by(sequences.get(id).unwrap(), entry);
@@ -1632,11 +1632,12 @@ fn how_a_move_began_says_whether_its_battle_asks_the_music_again() {
     };
     Arc::make_mut(&mut l.finds).extend([battled("battle-won"), offer]);
     let asks = |l: &Loop| [0, 1, 2].map(|i| l.asks_again(i));
-    assert_eq!(asks(&l), [true; 3]);
+    let (none, battle) = (Due::None, Due::Battle);
+    assert_eq!(asks(&l), [battle; 3]);
     l.by = By::Key;
-    assert_eq!(asks(&l), [false, false, true]);
+    assert_eq!(asks(&l), [none, none, battle]);
     l.by = By::Space;
-    assert_eq!(asks(&l), [false; 3]);
+    assert_eq!(asks(&l), [none; 3]);
 }
 
 #[test]

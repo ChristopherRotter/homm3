@@ -74,7 +74,7 @@ const ENTRANCE: Pos = Pos { x: 5, y: 4, z: 0 };
 
 /// A find sequence's start: a turn sequence's (the selected hero by the facts), its find at its
 /// entrance (the boxes' texts the binary's; here two of their own).
-fn finding(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
+pub(super) fn finding(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
     let entry = FINDING.iter().find(|(f, ..)| *f == id).unwrap();
     let (mut start, actions, ms, timeline) = started(entry);
     start.finds = vec![Found {
@@ -459,7 +459,7 @@ fn gold(amount: i32) -> [i32; 7] {
 }
 
 /// A part B sequence's start, its find as the binary builds it (the boxes' texts here their own).
-fn picking(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
+pub(super) fn picking(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
     let entry = PICKING.iter().find(|(f, ..)| *f == id).unwrap();
     let (mut start, actions, ms, timeline) = started(entry);
     let found = match id {
@@ -746,10 +746,7 @@ fn a_taken_find_is_no_walks_and_an_army_has_room() {
     let tiles = crate::sound::tests::tiles(36, |_, _| 0, |_, _| None);
     l.sound = Some(crate::sound::tests::sound(tiles));
     l.take(20, OBJECT, Gain::default(), Fade::Pickup);
-    assert!(
-        l.take_cues()
-            .contains(&(20, Cue::Effect("pickup01.wav".into())))
-    );
+    assert!(l.take_cues().contains(&(20, Cue::effect("pickup01.wav"))));
     // In play the client's own pick (E24 M5 T4b): its seeded generator's.
     l.picks = Some(Picks::new(4));
     l.take(30, OBJECT + 1, Gain::default(), Fade::Pickup);
@@ -757,7 +754,7 @@ fn a_taken_find_is_no_walks_and_an_army_has_room() {
     let k = Picks::new(4).below(pickups.len());
     assert!(
         l.take_cues()
-            .contains(&(30, Cue::Effect(pickups[k].clone())))
+            .contains(&(30, Cue::effect(pickups[k].as_str())))
     );
     // An event told, or one with no box: nothing again.
     let (mut start, ..) = picking("find-event");

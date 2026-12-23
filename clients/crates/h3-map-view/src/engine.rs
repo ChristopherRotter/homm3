@@ -93,7 +93,7 @@ pub use after::{others_changed, town_after};
 pub use creatures::{Creatures, NONE};
 pub use dwellings::class_of as dwelling_class;
 pub use gains::Gained;
-pub use panels::{portal_towns, town_at};
+pub use panels::{portal_towns, town_at, viewer_towns};
 
 pub use played::{
     Battled, Command, Defended, Held, Leveled, OPENED, OtherEnd, OtherStep, OtherTurn, OtherWalk,

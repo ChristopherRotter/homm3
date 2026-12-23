@@ -264,7 +264,7 @@ fn presses(
     }
     l.take_cues()
         .iter()
-        .filter(|(_, c)| matches!(c, Cue::Effect(name) if name == h3_ui::press::SAMPLE))
+        .filter(|(_, c)| matches!(c, Cue::Effect { name, .. } if name == h3_ui::press::SAMPLE))
         .map(|&(t, _)| t)
         .collect()
 }

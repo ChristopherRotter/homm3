@@ -2342,3 +2342,38 @@ On the user's Windows 10 PC, a server and two windows; his notes and the program
   with the facing after every command; an ally's view of a garrison exit), `setup.rs`; `h3-server`'s `setup.rs`;
   `h3-map-view`'s `engine.rs`, `engine/changes.rs`, `ending.rs`, `turn/tests.rs`, `told.rs`; `h3-client`'s
   `network/tests.rs`.
+
+### M8, the "your turn" notice and the waiting player's minimap (MCL-Q186 (b), MCL-Q194 (b)) (2026-12-23)
+
+- **The start:** the user's answers of 2026-12-23, 09:58, both exceptions to the original; the client alone, on
+  T10's merge.
+- **Built:** the window's button in the task bar flashing from the viewer's turn's start until the focus or the
+  turn's end (`h3_sdl::Window::flash`, `Loop::turned`, `window/front.rs`'s `Flash`), beside the tone, no box, no
+  window raised (design-m8 §8.53); in a server's game no shield on the minimap (`Minimap::shield`,
+  `Loop::passed` gone; `timeline/shield.rs` now `minimap.rs`: the minimap drawn on the others' turns, the
+  hot seat's and single game's shield as before) and no cover, as there was none (§8.57, §8.60).
+- **Found:** a turn that opens with an event's boxes had no tone; tone and flash come before the boxes now, as the
+  original's window (0x419F48 before 0x419FCD).
+- **Tests:** `h3-map-view`'s `timeline/tests/turned.rs`, `minimap.rs`; `h3-map-client`'s `window/front.rs`.
+- **Checks:** two windows over a local server under Xvfb (the map of `end.online.toml`): Blue's without the focus
+  as its turn began behind its box: X11's urgency mark set, gone at the focus; both windows' frames exact, the
+  headless loop's the same. `h3-map-client`'s play tests on the installation (142). CI: the pull request.
+- **Lifted:** `MCL-STUB-81` (the box is not wanted).
+- **Left:** the button itself on the user's Windows.
+
+### M8, the last items: an ally's town screen from afar (MCL-Q195, 2026-12-23)
+
+- **The start:** the user's answer (a) of 2026-12-23; `map-client/e24-m8-last-ally` on `map-client/e24-m8-last`;
+  `cross-lane` town and server.
+- **Read:** the town screen's owner tests, every window's (`exe.py`; TWN-VEW-004's source, design-m8 §8.57).
+- **Built:** a town's buildings told to its owner's team at any time but the Vortex's flag (`h3-game`'s
+  `town/view.rs`, `h3-towns`' `world.rs`); the screen's facts, the rumour and the Thieves' Guild with them; the
+  client's screen from the map, read alone (`hover::Facts::afar`, `Screen::reads`), a dwelling's hire read-only in
+  any ally's town, the screen's end with the town lost. No protocol version, state, hash or replay moved.
+- **Tests:** `h3-game`'s `town/tests/view/team.rs`, `market/ally.rs`, `screen.rs`; `h3-towns`' `world/tests.rs`;
+  `h3-map`'s `an_ally_s_town_shows_its_buildings_to_the_team_and_tells_their_changes` (random play in teams of
+  two); `h3-protocol`'s `an_ally_s_town_folds_as_observe_shows_it`; `h3-map-view`'s `services/tests.rs` and
+  `town_played.rs`; `h3-map-client`'s `play/tests/afar.rs` (a hot seat's and the loopback's: on the installation);
+  `map/games/town-afar.window.txt` in the window (50 of 50 frames exact, the headless loop's the same).
+- **Lifted:** `MCL-STUB-92`; **new:** `MCL-STUB-85`, `-86`, MCL-Q180. **Sounds:** none new.
+- **Left:** MCL-Q180 (what an ally's town serves); the ally's garrison hero (`MCL-STUB-86`, after M7's T9).

@@ -220,7 +220,8 @@ pub(super) enum Access {
 
 /// Whether `player`'s town command at `town` is its own town's or an ally's visit (E10 T3c2,
 /// E10's design note §7, decision 23; survey `E10-teams.md`, "Towns", and `E09-trades.md` §2.1,
-/// §2.2: the original opens an ally's town screen only at the visit): [`Access::Own`] where
+/// §2.2, as read then; since E24 M8, MCL-Q195, the original is known to open an ally's town screen
+/// from afar too, which gives no command: `view::tells_buildings`): [`Access::Own`] where
 /// `player` owns the town; else [`Access::Visit`] where its owner is `player`'s ally
 /// (`h3_adventure::AdventureState::allied`) and its visitor (TWN-VIS-002) is `player`'s hero
 /// ([`ally_visitor`]); else [`TownCommandError::NotOwner`] (a neutral town, an enemy's, an ally's
@@ -243,8 +244,8 @@ pub(super) fn access(
 }
 
 /// `player`'s hero visiting `town` (TWN-VIS-002, its entrance's hero) where the town's `owner` is
-/// another player of `player`'s team (E10 T3c2: an ally's visit, [`access`]; the screen's
-/// buildings, TWN-VEW-004); none else (a neutral town, `player`'s own, an enemy's, no visitor of
+/// another player of `player`'s team (E10 T3c2: an ally's visit, [`access`]; the Mana Vortex's
+/// flag in its view, TWN-VEW-004); none else (a neutral town, `player`'s own, an enemy's, no visitor of
 /// `player`'s). The visitor is looked for only at an ally's town (a game without teams has none).
 pub(crate) fn ally_visitor(
     adventure: &AdventureState,

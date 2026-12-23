@@ -39,11 +39,12 @@
 //! closes it (told); a close is the map's whole redraw as the other hosted windows' (the
 //! original's dialog manager restores what lay under it, the same pixels).
 
+use h3_game::GameRuleset;
 use h3_map_view::batch::Batch;
 use h3_map_view::book::{self, Answer, Book, Facts, Over};
 use h3_map_view::creature::Sources;
 use h3_map_view::keys::{Command, Context, Keys};
-use h3_protocol::wire::game::BookSpell;
+use h3_protocol::wire::game::{BookSpell, GameObservation};
 use h3_render::screen::Screen;
 use h3_sdl::{Event, Key};
 use h3_ui::book::{Memory, Opener};
@@ -74,25 +75,25 @@ pub(crate) fn scan(keys: &Keys, (key, ctrl): (Key, bool), boxed: bool) -> Option
     }
 }
 
-/// The book's facts of the viewer's hero `hero` from the engine's `spells` (the session's
-/// answer), as `fixed`'s layout shows them (`h3_map_view::book::facts`).
+/// The book's facts of the hero `hero` of `view` (the viewer's, or since E24 M7 T9 an ally's laid in
+/// it) from the engine's `spells` (the session's answer) by its `rules`, as `fixed`'s layout shows
+/// them (`h3_map_view::book::facts`).
 ///
 /// # Errors
-/// No view, or no details of the hero in it.
+/// No details of the hero in the view.
 pub(crate) fn facts(
     fixed: &Fixed<'_>,
-    s: &dyn Session,
+    (view, rules): (&GameObservation, &GameRuleset),
     hero: u16,
     spells: &[BookSpell],
 ) -> Result<Facts, String> {
-    let view = s.view().ok_or("the session gives no view")?;
     let sources = Sources {
         manifest: fixed.manifest,
-        rules: s.rules(),
+        rules,
         tables: fixed.tables,
         catalogue: fixed.catalogue,
     };
-    book::facts(&sources, &view, hero, spells, &fixed.layout.book)
+    book::facts(&sources, view, hero, spells, &fixed.layout.book)
         .ok_or_else(|| format!("no book of hero {hero} in the view"))
 }
 
@@ -203,7 +204,9 @@ impl<'s, 'a> Hosted<'s, 'a> {
             self.close();
             return Ok(());
         };
-        let facts = facts(&self.fixed, &*self.s, self.hero, &spells)?;
+        let view = self.s.view().ok_or("the session gives no view")?;
+        let seen = (&view, self.s.rules());
+        let facts = facts(&self.fixed, seen, self.hero, &spells)?;
         self.spells = spells;
         let texts = self.fixed.catalogue;
         let mut book = Book::open(

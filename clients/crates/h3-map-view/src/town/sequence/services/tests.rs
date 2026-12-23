@@ -504,7 +504,12 @@ fn a_stack_s_creature_type_dialog_is_the_host_s() {
     );
     play(&mut s, 700, Input::Click(on)).unwrap();
     assert_eq!(s.window(), Some(Window::Type));
-    s.window_closed(800, false).unwrap();
+    // Its procedure's clock (E24 M7 T9): the deadline from its opening, its idle tick at it.
+    assert!(at(&s, 700).contains(&"due 800".to_string()));
+    assert_eq!(s.next_due(), Some(800));
+    play(&mut s, 800, Input::Pointer(on)).unwrap();
+    assert!(at(&s, 800).contains(&"due 900".to_string()));
+    s.window_closed(850, false).unwrap();
     // The selected empty slot shows nothing.
     play(&mut s, 900, Input::Click(slot(&f, (GIVEN, 4)))).unwrap();
     play(&mut s, 950, Input::Click(slot(&f, (GIVEN, 4)))).unwrap();
@@ -622,16 +627,54 @@ fn on_another_players_turn_the_transformer_changes_nothing() {
 }
 
 #[test]
+fn an_ally_s_town_from_afar_is_read_alone() {
+    // E24 M8 (MCL-Q195, design-m8 §8.57): no hero of the screen player's in it, or the ally's own
+    // on its entrance: the Transformer, given the ally's garrison, changes nothing; with the
+    // player's own hero there it works.
+    let f = Fixture::new();
+    for (visitor, ally, changes) in [(None, false, false), (Some(&ARMY[..]), true, false)]
+        .into_iter()
+        .chain([(Some(&ARMY[..]), false, true)])
+    {
+        let mut town = town(&f, 4, (visitor, Some(&ARMY)));
+        (town.facts.ally, town.facts.visitor_ally) = (true, ally);
+        assert_eq!(town.facts.afar(), !changes);
+        let mut s = screen(&f, town, true);
+        assert_eq!(s.reads(), !changes);
+        s.give_window(Given::Transformer(transformer_facts()));
+        play(&mut s, 300, Input::Click(ON[2])).unwrap();
+        let shown = s.window_open().unwrap().shown;
+        assert_eq!(shown.state(transformer::id::ALL).disabled, !changes);
+        let presses = [
+            slot(&f, (GIVEN, 0)),
+            slot(&f, (HOLDING, 0)),
+            button(&f, transformer::id::CONVERT),
+        ];
+        for (t, at) in (400..).step_by(100).zip(presses) {
+            play(&mut s, t, Input::Click(at)).unwrap();
+        }
+        let cancel = button(&f, transformer::id::CANCEL);
+        assert_eq!(s.ask(Input::Click(cancel)).is_some(), changes);
+    }
+    // The player's own town is never read alone but on another's turn.
+    let mut s = screen(&f, town(&f, 4, (None, None)), true);
+    assert!(!s.reads());
+    s.wait();
+    assert!(s.reads());
+}
+
+#[test]
 fn the_blacksmith_s_buttons_report_their_press_sample_a_disabled_buy_none() {
-    // E24 M7 T8b (`h3_ui::press`): play's press on a window's button taken at its release
-    // (`Screen::down`): the enabled Cancel's `button.wav`, the disabled Buy's none; by their keys
+    // E24 M7 T8b (`h3_ui::press`; since T9 at the mouse's own press): the enabled Cancel's `button.wav`, the disabled Buy's none; by their keys
     // likewise (Enter none while Buy is disabled, Escape Cancel's), once per key down.
     let f = Fixture::new();
     let mut s = smith_opened(&f, false, 2);
     let (buy, cancel) = (centre(&s, smith::id::BUY), centre(&s, smith::id::CANCEL));
-    assert!(!s.down(buy));
-    assert!(s.sounds().is_empty());
-    assert!(s.down(cancel));
+    play(&mut s, 310, Input::Press(buy)).unwrap();
+    play(&mut s, 320, Input::Release(buy)).unwrap();
+    assert!(s.sounds().is_empty() && s.pressed().is_none());
+    play(&mut s, 330, Input::Press(cancel)).unwrap();
+    play(&mut s, 340, Input::Release(buy)).unwrap();
     assert_eq!(s.sounds(), [h3_ui::press::SAMPLE]);
     assert!(s.sounds().is_empty());
     play(&mut s, 400, Input::KeyDown(Key::Return)).unwrap();
@@ -641,8 +684,45 @@ fn the_blacksmith_s_buttons_report_their_press_sample_a_disabled_buy_none() {
     assert_eq!(s.sounds(), [h3_ui::press::SAMPLE]);
     // An enabled Buy's own.
     let mut s = smith_opened(&f, true, 2);
-    assert!(s.down(centre(&s, smith::id::BUY)));
+    play(&mut s, 330, Input::Press(buy)).unwrap();
     assert_eq!(s.sounds(), [h3_ui::press::SAMPLE]);
+}
+
+#[test]
+fn a_window_s_button_the_mouse_holds_holds_its_clock() {
+    // E24 M7 T9 (recorded, `hold-smith`): Buy held over the dialog's steps, none taken until the
+    // release; a purchase the engine refuses leaves it up ([`Screen::let_go`]), by its key too;
+    // released away nothing bought.
+    let f = Fixture::new();
+    let mut s = smith_opened(&f, true, 2);
+    let (buy, cancel) = (centre(&s, smith::id::BUY), centre(&s, smith::id::CANCEL));
+    let down = |s: &Screen<'_>, id: u16| s.window_open().unwrap().shown.state(id).pressed;
+    play(&mut s, 350, Input::Press(buy)).unwrap();
+    assert!(down(&s, smith::id::BUY) && s.next_due().is_none());
+    play(&mut s, 360, Input::Pointer(cancel)).unwrap();
+    assert!(!down(&s, smith::id::BUY) && !down(&s, smith::id::CANCEL));
+    s.play(&[], 699).unwrap();
+    assert!(!s.lines().iter().any(|(t, k, _)| *t > 300 && k == "due"));
+    assert_eq!(s.ask(Input::Release(cancel)), None);
+    play(&mut s, 700, Input::Release(cancel)).unwrap();
+    assert!(at(&s, 700).iter().any(|l| l.starts_with("due ")));
+    assert!(s.window_open().is_some() && s.popup.is_none());
+    play(&mut s, 710, Input::Press(buy)).unwrap();
+    assert_eq!(s.ask(Input::Release(buy)), Some(Ask::BuyMachine(16)));
+    s.let_go(715);
+    assert!(!down(&s, smith::id::BUY) && s.held.is_none());
+    play(&mut s, 720, Input::KeyDown(Key::Return)).unwrap();
+    assert!(down(&s, smith::id::BUY));
+    s.let_go(725);
+    assert!(!down(&s, smith::id::BUY));
+    // Its click's message steps the dialog's clock before its end (`hold-smith`'s 1 200): the
+    // town's step waits for the deadline that moved on.
+    let steps = |s: &Screen<'_>| s.lines().iter().filter(|(_, k, _)| k == "counters").count();
+    let before = steps(&s);
+    play(&mut s, 730, Input::Press(cancel)).unwrap();
+    play(&mut s, 840, Input::Release(cancel)).unwrap();
+    assert!(s.window_open().is_none() && s.deadline() > 840);
+    assert_eq!(steps(&s), before);
 }
 
 #[test]
@@ -654,10 +734,27 @@ fn convert_plays_the_last_changed_stack_s_death_sound() {
     let f = Fixture::new();
     let mut s = transformer_opened(&f);
     play(&mut s, 800, Input::Click(button(&f, transformer::id::ALL))).unwrap();
-    assert!(s.sounds().is_empty());
+    assert_eq!(s.sounds(), [h3_ui::press::SAMPLE]);
     let convert = button(&f, transformer::id::CONVERT);
     play(&mut s, 900, Input::Click(convert)).unwrap();
-    assert_eq!(s.sounds(), ["gdrgkill.wav"]);
+    assert_eq!(s.sounds(), [h3_ui::press::SAMPLE, "gdrgkill.wav"]);
+    assert!(s.ended().is_empty());
+    // Convert again: its press alone (no sound known of what it changes).
     play(&mut s, 1000, Input::Click(convert)).unwrap();
-    assert!(s.sounds().is_empty());
+    assert_eq!(s.sounds(), [h3_ui::press::SAMPLE]);
+    // The dialog's end cuts what is left of it (E24 M7 T9: `transformer_dialog_destroy`
+    // 0x565FB7), once; so does the screen's end for a message kept.
+    let cancel = button(&f, transformer::id::CANCEL);
+    s.give(town(&f, 4, (Some(&ARMY), None)));
+    play(&mut s, 1100, Input::Click(cancel)).unwrap();
+    assert!(s.window_open().is_none());
+    assert_eq!(s.ended(), ["gdrgkill.wav"]);
+    assert!(s.ended().is_empty());
+    let mut s = transformer_opened(&f);
+    play(&mut s, 800, Input::Click(button(&f, transformer::id::ALL))).unwrap();
+    play(&mut s, 900, Input::Click(convert)).unwrap();
+    s.cancel();
+    assert_eq!(s.ended(), ["gdrgkill.wav"]);
+    // Cut before its host took it: never started.
+    assert_eq!(s.sounds(), [h3_ui::press::SAMPLE, h3_ui::press::SAMPLE]);
 }

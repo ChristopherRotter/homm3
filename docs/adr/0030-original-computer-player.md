@@ -86,8 +86,8 @@ only on strictly lower layers, so a crate beside `h3-battle-ai` could not depend
    does not depend on which.
 8. **Its draws come from the caller's stream** (ADR-0017 point 4, ADR-0027 point 5): the
    destination's noise, 76 to 100 for each candidate scored (§1.9), in the original's order;
-   not draw-exact with its `rand()`. The turn start's reseed through the Grail target (§4.4)
-   waits for its experiment.
+   not draw-exact with its `rand()`. The turn start's reseed through the Grail target (§4.4),
+   confirmed by its experiment (E31 T5h), is recorded and not reproduced (AI-Q71).
 9. **The original's arithmetic**: every value through `h3_kernel::arith::X87` with the original's
    widths, order and truncations (`crt_ftol` toward zero, the f32 stores of f64 results). `X87`
    is nonnegative below 2^64; the computer's values are signed: `h3_kernel::arith::SignedX87`

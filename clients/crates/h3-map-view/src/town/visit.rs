@@ -193,9 +193,9 @@ impl VisitedTown {
 ///
 /// The Vortex's is the town's owner's when human here: an own hero's in an ally's town none where
 /// the ally is not (a computer's, a server's other seat's), an ally's visitor's in the viewer's own
-/// town told by the town's flag. The others are the hero's owner's, and the events name an own
-/// hero's alone: an ally's hero shows none, in a hot seat neither, where the original shows an
-/// ally's human's (`MCL-Q325`).
+/// town told by the town's flag. The others are the hero's owner's when human here: an own hero's
+/// told by the events, an ally's by its own human's, which a hot seat's host lends beside them (E24
+/// M7 T9, `MCL-Q325` (b)); an ally's of no event shows none.
 #[must_use]
 pub fn boxes(
     events: &[GameEvent],

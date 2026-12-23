@@ -67,6 +67,7 @@ fn a_players_start_defaults_to_none_of_it() {
             pick: None,
             main_town: None,
             random_hero: false,
+            kind: None,
         }
     );
 }
@@ -531,6 +532,7 @@ fn start(castle: FactionId, generates_hero: bool) -> PlayerStart {
             generates_hero,
         }),
         random_hero: true,
+        kind: None,
     }
 }
 
