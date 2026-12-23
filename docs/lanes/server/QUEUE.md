@@ -17,6 +17,13 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
 
 ## Inbox
 
+- 2026-12-23 (the map client lane, E24 M8's second look, `map-client/e24-m8-look2-load`, `cross-lane` with the user's
+  consent, protocol v167; **for your review**): a whole game is saved and loaded over the network (`h3-server`'s
+  `saves.rs`, `whole/saving.rs`, `whole/loading.rs`; `<data>/saves/`), and no longer pauses: nobody in it for
+  `whole_empty_ms`, or the server off for that long, it stops and is its players' automatic saves; `empty_game_ms` and
+  `paused_game_ms` are the battles' alone. Backup format 2. Ranked and duel rules want `saves = false` (the user:
+  ranked is handled separately). The README's "What your players need", `docs/06-security.md`, design-m8 §8.63 "As
+  built".
 - 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-facts`, `cross-lane` with the user's
   consent of 2026-12-22; **changed in your paths, for your review; nothing to do**): protocol **v166**, at first no
   new message: `OwnMapHero::can_move` and `AdventureEvent::MovementChanged::can_move` (ADV-MOV-018,
