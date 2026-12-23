@@ -19,7 +19,7 @@ use crate::settings::{MapSize, SettingsError, Water};
 /// The objective generator's version (ADR-0032 point 8): bumped whenever the same rmg part,
 /// profile, settings and seed can give another objective map. An objective map depends on
 /// [`crate::RMG_GENERATOR_VERSION`] too, whose steps make all of it but the layout.
-pub const RMG_OBJECTIVE_VERSION: u32 = 3;
+pub const RMG_OBJECTIVE_VERSION: u32 = 4;
 
 /// The number of objectives.
 pub const AIMS: usize = LayoutObjective::ALL.len();
@@ -99,7 +99,8 @@ pub struct Objectives {
     /// from here up to [`Objectives::sea`]'s. Not under that: every such map gets that one.
     pub sea_least: u16,
     /// The sea's target, level 0's share of water in ten-thousandths: with normal water, with
-    /// islands. 0: meant dry.
+    /// islands. 0: meant dry. With normal water a map whose starts would lack land beside so much
+    /// gets less (`sea.rs`).
     pub sea: [u16; 2],
     /// The cells two connected zones on two levels get one above the other, so that a gate can join
     /// them (RMG-ZON-017); 0: none are made.
