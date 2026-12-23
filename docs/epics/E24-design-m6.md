@@ -4864,7 +4864,7 @@ recordings' profile alike, and the answers that change play, where the recording
   and where the combination goes, the engine's read tells with the rest of the held artifact's
   (`h3_game::HeldLift`, the wire's `Held::lifts`, protocol v162, since the join with §6.61, `Read::lifts`, `Screen::lifts`),
   for the player's own hero alone: an ally's or a trade partner's gives nothing. A question waits with both moves. A move refused sends none after it. With 64 artifacts
-  in both backpacks the position stays dark (`MCL-STUB-142`). Within one hero the swap always fits back: the
+  in both backpacks the position stays dark (`MCL-STUB-142`, MCL-Q264: §6.62). Within one hero the swap always fits back: the
   combination's other positions are the ones it frees.
 - **A rumour's leading player** (item 23) is named as every text of the original names a player
   (`rumour_pick_special` 0x4CD263 to 0x4CD2CF, `player_display_name` 0x4BADB0's code): its typed name, or its
@@ -4881,9 +4881,8 @@ recordings' profile alike, and the answers that change play, where the recording
   (the user, 2026-12-22, MCL-Q285 (a): so it stays, a slip of the original's; `ADV-QUIRK-94`).
 - **An ally's creatures' morale** (item 18's second half): the numbers were the original's already, since the
   engine sums an ally's met hero's facts with the Alliance's flag of all its owner's heroes
-  (`hero_facts_of`); only the description's alignments took the flag from the hero met alone. The client
-  now reads it back from the stacks' morale (`creature::told_alliance`), which tells it wherever a stack's
-  number shows it; where every stack's is held by a bound (`MCL-STUB-144`) it does not. The ally's own
+  (`hero_facts_of`); only the description's alignments took the flag from the hero met alone. Since §6.62
+  the facts tell the flag itself (`HeroFacts::alliance`). The ally's own
   backpack stays as it is when the window's arrows turn it (the user, 2026-12-22).
 
 **What the game refuses in M6's windows** (item 2). The list's example does not exist: a hero on a Tavern's
@@ -5000,9 +4999,7 @@ clips of `Video.vid` (592 × 544, nine frames of 66.66 ms, no sound) at (13, 14)
 **After a jump, whether the hero may still move (entry 15).** `hero_can_move` 0x4E5F30: the points left at
 least `cheapest_step_from` 0x4B1880 (the straight step from the hero's tile priced against itself: its
 road's cost, else 100, on Cursed Ground the terrain's; the hero's Fly and Water Walk levels or the boat's),
-nothing about it tested. The engine has that price for the drop after a walk's step and tells no one; the
-reach the client asks agrees but for a hero with the points and no free tile about it. Not built:
-`MCL-STUB-145` says what the engine and the wire must tell. **Scuttle Boat's pointer** over the sunk boat,
+nothing about it tested. The engine tells it since §6.62 (ADV-MOV-017). **Scuttle Boat's pointer** over the sunk boat,
 the other half of that entry, is a slip the user has fixed in play (MCL-Q290 (b), §6.27).
 
 **The casts refused without a box (entry 13).** None that a player can reach in the `faithful` profile
@@ -5052,7 +5049,7 @@ the monsters' and the heroes' popups, on any player's turn.
   Advanced Visions of *any* own hero whose reach holds it: the counts, the primary skills, the spell
   points, morale and luck too. Under Disguise its owner sees it as its foes do (0x52EF5C asks no viewer,
   A-72): built, in the hero screen's list and the town screen's portraits too (**MCL-Q291**); at Expert its
-  faction's best creature needs the view to tell the owner's own faction (`MCL-STUB-147`).
+  faction's best creature, by the owner's own faction, which its view tells since §6.62.
 - **Ours:** `h3_map_view::popup` (what each shows and where), `timeline::popups` (the press, the box held:
   `Told::Popup`), a comparison's `[[popup]]` tables; in play `Loop::popup_asked`, laid out by
   `crate::popup_play` from the engine's view: `GameQuery::Monster { hero, at }` (v144) for the count and the
@@ -5355,3 +5352,50 @@ Nothing recorded (no network game runs under Wine).
 - A lost connection is the server's: the seat is kept for its grace (SRV-Q39), and the trade ends as it
   goes to the computer, not at the loss.
 - **The chat** in the exchange screen (the text 301, the edit 300; every game's): `MCL-STUB-153`.
+
+## 6.62 The facts the client could not tell: moving on, the own faction, the Alliance's flag (M6 T9, 2026-12-23)
+
+Three differences left by §6.57 and §6.58 needed the engine and the wire (`cross-lane` adventure and server
+by the user's consent, 2026-12-22 23:12; protocol **v163**, no new message, no state, hash or replay moved).
+A fourth has no answer that keeps the engine's rules: MCL-Q264.
+
+- **Whether a hero can still move** (`MCL-STUB-145` lifted; ADV-MOV-017). `hero_can_move` 0x4E5F30 was read
+  again whole: the tile's record under the hero (0x412BD0), its points +0x4D at least `cheapest_step_from`
+  0x4B1880 of that tile with its Fly and Water Walk fields (−1 both in a boat); no neighbour is read. Its six
+  callers: `next_hero_find`, a walk's and a key step's end, the path's click 0x40A89D and `hero_dig`
+  0x40F1B2. The engine's `can_move` is the drop's own price (ADV-MOV-006, `ADV-QUIRK-17`), held to it by a
+  test over every kind of tile. It is in the own hero's view beside its points and in `MovementChanged`,
+  which is told too when it alone changed (Fly cast on Cursed Ground, a level of Pathfinding).
+  Play takes it in `Loop::cast_points` (`Cast::can_move`), at a walk's end (`Move::can_move`) and in the
+  lists (`engine::panels`); the reach is asked for none of them any more. **What changes for the player:** a
+  hero in a closed pocket with points left still counts for End Turn's reminder and Next Hero. And one
+  whose free boarding left it fewer points than a step's price no longer does, once the lists are told again.
+- **The player's own faction** (`MCL-STUB-147` lifted; TWN-SET-001, MCL-Q291 (a)): `Player::faction`, a
+  Random choice as the setup drew it, told to that player alone. Under Expert Disguise its hero's popup, the
+  hero screen's list and the town screen's portraits show each stack as that faction's most valuable creature
+  with no count, as its foes' do (`hero_displayed_army` 0x52EFDF).
+- **The Angelic Alliance's flag** (`MCL-STUB-144` lifted; GAM-HER-005, GAM-TEM-003): `HeroFacts::alliance`,
+  with the facts whose stacks' morale it is summed in: the hero's owner, and the open meeting's player for the
+  ally's hero it met. The morale's description joins the alignments by it (`creature::of`), so reading it back
+  from the numbers (`told_alliance`) is gone. A town's garrison without a hero takes the flag of the viewer's
+  own heroes (0x4C6DF5).
+- **A drop onto a combination with both backpacks full** (`MCL-STUB-142` stays, MCL-Q264). The original
+  asks no backpack (0x5AF91C to 0x5AF956) and leaves the combination on the cursor. At the close
+  `swap_manager_close` 0x5AED20 gives it to the visitor by `hero_give_artifact` 0x4E3070, whose refusal nobody
+  tests before the cursor is cleared (0x5AED39, 0x5AED3E): where the visitor cannot wear it **it is lost**. An
+  engine move of either shape would need a new kind of state (an artifact held by the game itself, or a
+  backpack of 65, which the heroes' check refuses) and an answer to that close.
+- **Who learns what** (`docs/06-security.md`): the first two are the owner's alone. `can_move` reads the hero's
+  own tile, which it sees, and nothing around it, so it tells of no hidden tile or object. The flag says that
+  one of the ally's heroes wears the artifact, never which; the stacks' morale told it already but for a bound.
+- **Cost:** a command's `apply` with a sink that keeps events +3 % (callgrind, two golden replays), after a
+  first version that built the whole pricing for each hero had cost +44 %. No bench observes or records.
+- **Tested** in both games, on one machine and over the loopback server (`play/tests/facts.rs`, on the
+  installation's archives): a door onto one tile of land in a pond, a door that leaves fewer points than a
+  step's price, Disguise at Expert as Red and as Blue see it, and an ally's met hero whose other hero wears the
+  Alliance.
+- **Sounds:** none.
+
+**A difference found and left:** a boarding or a landing with the Admiral's Hat shows 0 points in play until the
+view is told again, where the original shows the share kept (`Loop::moored`; E24-design §5.7 names it as not
+built). Read in the code, not played; the engine's points are right.

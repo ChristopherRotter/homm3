@@ -2464,6 +2464,7 @@ fn a_record_s_walks_short_of_their_paths() {
             hero: red,
             movement,
             max_movement: 2000,
+            can_move: movement > 0,
         },
     };
     let record = text(
@@ -3007,6 +3008,7 @@ fn a_record_s_other_players_turns() {
                     hero: blue,
                     movement: 0,
                     max_movement: 1500,
+                    can_move: false,
                 }),
             ]),
             // E24 M4 T6 (R1-3, R1-5): Blue's next command, the same hero walking on: a move of
@@ -3367,6 +3369,7 @@ fn a_record_s_battles_the_viewer_defends() {
                 hero: blue,
                 movement: 0,
                 max_movement: 1500,
+                can_move: false,
             })]),
             events(vec![
                 ended(Side::Attacker),

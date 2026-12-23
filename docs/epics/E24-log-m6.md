@@ -2666,3 +2666,21 @@ lane's open questions, stubs, batches and review lists were searched for them: n
   colour mode, so the bare game does not open in a window there): `TRAPS.md` says what follows.
 - **Not shown:** the whole game with the hooks off; what the HD mod does itself (its DLL is not staged).
 - **Sounds:** none new; no behaviour changed.
+
+### M6 T9 (facts) — what only the engine could tell the client (2026-12-23, branch `map-client/e24-m6-t9-facts`)
+
+Three stubs of T9's parts that needed the engine and the wire, and a fourth that became a question (design-m6
+§6.62; `cross-lane` adventure and server by the user's consent of 2026-12-22, 23:12).
+
+- **Built:** whether a hero can still move (ADV-MOV-017, `MCL-STUB-145`), the player's own faction
+  (TWN-SET-001, `MCL-STUB-147`) and the Alliance's flag of a hero's facts (GAM-HER-005, `MCL-STUB-144`):
+  protocol **v163**, no new message; play reads each. No state, hash, replay or pack format changed.
+- **Asked:** MCL-Q264, a drop onto a combination with both backpacks full: no engine move without a new kind
+  of saved state, so `MCL-STUB-142` stays.
+- **Read again whole:** `hero_can_move` 0x4E5F30; `adventure_map_item` 0x412BD0 new in the address map. What the
+  original does with an artifact on the cursor nobody can take: it is lost (0x5AED20, 0x4E3070).
+- **Found:** `can_move` first built every terrain's price for each hero, before and after each recorded command
+  (+44 % of its `apply`); it reads its own tile's price now (+3 %). The hygiene property met the own faction at
+  once: a Random choice is a draw of the seed, so it is left out as the tavern's heroes are.
+- **Left:** the Admiral's Hat's share of the points after a boarding or a landing (§6.62, not new).
+- **Sounds:** none.

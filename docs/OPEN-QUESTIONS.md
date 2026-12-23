@@ -588,7 +588,30 @@ click skips it from then on; (c) as (b), the clip begun at its first picture too
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted
 from MCL-Q200.
 
-(no open questions)
+#### MCL-Q264 — A drop onto a combination while both backpacks are full (E24 M6 T9, a reading)
+
+At a meeting of two of the player's heroes, an artifact worn by one (A) is dropped onto the other's
+combination (C), which does not fit back where A came from. The original puts A on and leaves C on the
+cursor, asking no backpack (`swap_worn_click` 0x5AF91C to 0x5AF956). Ours needs a place for C, a backpack's
+end (`Held::lifts`, design-m6 §6.57); with 64 artifacts in **both** backpacks there is none, so the position
+stays dark (`MCL-STUB-142`). In the original C can then only go back onto its position, or onto another that
+takes it (a second ring's). If the screen closes first, C goes to the visitor and, where he cannot wear it,
+**is lost**: his backpack refuses it, nobody tests that, and the cursor is cleared (`swap_manager_close`
+0x5AED20, `hero_give_artifact` 0x4E3070).
+
+An engine move that lets A go on needs C somewhere in the saved state, and either way is a new kind of state:
+an artifact held by the game itself (saved, hashed, told, with a rule for every close and turn's end), or a
+backpack of 65, which the heroes' check refuses in a save or a setup. Neither says where C stays at the close,
+where the user's rule puts a held artifact back (MCL-Q211 (b), MCL-Q286 (a)) and its place is taken by A.
+
+**Options:** (a) the client holds the drop back: it shows A on and C on the cursor as the original does, from an
+engine's read alone (`Held::lifts` naming the position with no place, and both heroes as they would stand), and
+sends the moves once C is dropped where it fits, C first. Dropped back onto its position, nothing is sent. At a
+close with C still on the cursor neither move was made: A and C are where they were, and nothing is lost. No new
+state, no hash; a wire field. (b) An artifact held in the game's state. (c) As it is: the position stays dark,
+the stub closed as accepted. **Recommendation:** (a): the original's picture and presses, with its loss of an
+artifact left out; the drop then stands only once C has a place, the same rule as for any held artifact. It
+takes 128 carried artifacts to meet. Blocks nothing.
 
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 

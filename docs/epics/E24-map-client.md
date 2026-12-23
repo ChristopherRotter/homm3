@@ -743,9 +743,8 @@ questions, 13 stubs.
     nothing yet (`MCL-STUB-146`).
 15. **After the cast:** Scuttle Boat's pointer gives way to the map's once the boat is sunk, as every
     other cast's (the original leaves it until the mouse reaches another tile: a slip, fixed in play
-    by the user's word, MCL-Q290). After a jump that leaves
-    hardly any movement, whether the hero "may still move" is what the path search reaches, not the
-    original's cheapest step: it needs the engine and the wire (`MCL-STUB-145`, §6.58).
+    by the user's word, MCL-Q290). After a jump, whether the hero
+    "may still move" is the original's test since T9: its points against a step from its own tile (§6.62).
 
 **Meeting**
 
@@ -753,9 +752,9 @@ questions, 13 stubs.
     pictures): recorded at T9 and made exact (each list its highest level first; a spell above 57
     named and pictured one off, in every window; §6.59).
 17. *(made the original's at T9, §6.57: a worn artifact swapped onto the other hero's combination that does
-    not fit back on the giver; both backpacks full: MCL-STUB-142)*
+    not fit back on the giver; both backpacks full: MCL-STUB-142, asked: MCL-Q264)*
 18. *(settled by the user, 2026-12-22: an ally's backpack turned at the meeting stays the ally's own order;
-    his creatures' morale the original's since T9, §6.57, one description MCL-STUB-144)*
+    his creatures' morale and its description the original's since T9, §6.57, §6.62)*
 19. **In a network game** the meeting is open on both players' machines, as the original's: the arrow of
     who acts, the button that hands the action over, both giving their own hero's things (T9, §6.61). Left:
     the exchange screen's chat (`MCL-STUB-153`), and an artifact on the acting player's pointer still
@@ -839,8 +838,7 @@ None blocks anything; (a) is what is built and recommended.
   nothing; the original opens the boat dialog.
 - **MCL-STUB-136:** the Scholar's box with an ally's hero tells only what your own hero learned, none
   where only the ally's did; the engine tells an ally's lessons to him alone.
-- **MCL-STUB-142, -144** (T9, §6.57): item 17's swap with both backpacks full; the alignments named for an
-  ally's army whose every stack's morale is at a bound.
+- **MCL-STUB-142** (T9, §6.57, §6.62): item 17's swap with both backpacks full; asked, MCL-Q264.
 - **MCL-STUB-151:** a box another player's message brings (resources sent, a player out of the game) waits
   for the window that is open to close; the original shows it over the window at once.
 - **MCL-STUB-152:** a computer ally's requests for resources are not told; the engine makes none yet.

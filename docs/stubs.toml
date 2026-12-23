@@ -401,20 +401,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-142"
 # where  = "clients/crates/h3-map-client/src/held.rs::lift"
-# reason = "At a meeting an artifact worn by one hero dropped onto the other's combination, which does not fit back on the first, goes by two of the engine's moves, the combination to a backpack's end first (E24 M6 T9, design-m6 section 6.57). With 64 artifacts in both heroes' backpacks neither takes it, so the position stays dark and the press does nothing, where the original (`swap_worn_click` 0x5AF91C) puts the artifact on and leaves the combination on the cursor. Lifted by an engine move that takes the target's artifact off onto no place at all, held for its player until it is dropped or the decision closes (`h3_heroes::check_move`'s `CannotReturn` then no refusal; the adventure lane's, HER-ART-005), or one that swaps both and puts the combination past the backpack's most until the next move"
-# epic   = "E24"
-
-# MCL-STUB-144, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-144` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-144"
-# where  = "clients/crates/h3-map-view/src/creature.rs::told_alliance"
-# reason = "The description of an ally's stack's morale at a meeting (the right press on its creature dialog's morale) counts the army's alignments; the Angelic Alliance worn by another of the ally's heroes joins some of them, which the client reads back from the stacks' morale the engine tells (E24 M6 T9, design-m6 section 6.57). In an army whose every stack's morale is held by a bound whatever the flag (the Minotaurs' least, the Spirit of Oppression's most) no number tells it, so the description counts the alignments apart. The numbers are right. Lifted by a flag in the wire's `HeroFacts` (the Alliance's of all its owner's heroes, `h3_game::facts::alliance_of`; the server lane, GAM-TEM-003)"
-
-# MCL-STUB-145, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-145` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-145"
-# where  = "clients/crates/h3-map-view/src/timeline.rs::Loop::cast_points"
-# reason = "Whether a hero can still move after a jump (Town Portal, Dimension Door) is whether the engine's reach (`GameQuery::Moves`) holds a tile, not the original's test (E24 M6 T9, design-m6 section 6.58): `hero_can_move` 0x4E5F30 compares the points left with the cheapest straight step from the hero's own tile, priced against itself (`cheapest_step_from` 0x4B1880), whatever stands around it. The two differ for a hero that has the points and no free tile about it (a door into a closed pocket): the original's Move Reminder and Next Hero still count it, play's do not. After a walk they agree (the engine drops points below that step to 0, ADV-MOV-006). Needs the engine and the wire: a `can_move: bool` beside `movement` in the own view of a hero (`h3_adventure::OwnHeroView`, the wire's own hero), true when `Pricing::left_by(mode, None, tile, movement)` of the hero's own tile leaves points (the drop's own price, with `ADV-QUIRK-17`), so that a view set up again has it too; the client then takes it in `Loop::cast_points` and `engine::panels` in place of the reach and of points above 0"
+# reason = "At a meeting an artifact worn by one hero dropped onto the other's combination, which does not fit back on the first, goes by two of the engine's moves, the combination to a backpack's end first (E24 M6 T9, design-m6 section 6.57). With 64 artifacts in both heroes' backpacks neither takes it, so the position stays dark and the press does nothing, where the original (`swap_worn_click` 0x5AF91C) puts the artifact on and leaves the combination on the cursor. Lifted by an engine move that takes the target's artifact off onto no place at all, held for its player until it is dropped or the decision closes (`h3_heroes::check_move`'s `CannotReturn` then no refusal; the adventure lane's, HER-ART-005), or one that swaps both and puts the combination past the backpack's most until the next move: each a new kind of saved state, so asked first (MCL-Q264, design-m6 section 6.62; recommended: the client holds the drop back until the combination has a place, from an engine's read)"
 # epic   = "E24"
 
 # MCL-STUB-146, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-146` is in the code.
@@ -422,13 +409,6 @@ epic   = "E16"
 # id     = "MCL-STUB-146"
 # where  = "clients/crates/h3-map-view/src/timeline/popups.rs::Loop::popup_of"
 # reason = "A right press on the adventure screen shows the popups of monsters and heroes alone (E24 M6 T9, design-m6 section 6.58). Missing of the original's: every other tile's text (`object_popup_text` 0x4137C0, an unexplored tile's too), a town's popup (`town_popup` 0x4167A0 at the level the wire's town view tells) and a garrison's (`garrison_popup` 0x416F80); the hero list's and the town list's rows' quick views and the panels' items' help texts (the user's hand test of kit m7b, the lane's inbox, 2026-12-21). The press, the held box, its place and the wire's facts are there. Built by the adventure screen's next task (the lane HANDOFF's `Next`: right presses)"
-# epic   = "E24"
-
-# MCL-STUB-147, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-147` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-147"
-# where  = "clients/crates/h3-map-view/src/hero.rs::disguised"
-# reason = "An own hero's quick view under Expert Disguise shows its true army (E24 M6 T9, design-m6 section 6.58, MCL-Q291 (a)): the original shows its owner, as every viewer, each stack as the most valuable creature of the owner's chosen faction with no count (`hero_displayed_army` 0x52EFDF, game +0x1F6B0), and the wire tells no player its own resolved faction (TWN-SET-001: a Random choice is drawn at the setup). Needs the wire: `faction: Option<u16>` for the viewer's own player in its observation (`wire::game::Player`, told to that player alone); the client then passes it to `h3_game::shown_stacks`. Below Expert it is built"
 # epic   = "E24"
 
 # MCL-STUB-151, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-151` is in the code.
