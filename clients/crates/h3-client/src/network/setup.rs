@@ -357,7 +357,7 @@ fn heard(event: &Event, known: Told<'_>, screen: &mut Scenario, passed: &mut Pas
             passed.notes.push(format!("{what} refused: {reason:?}"));
             let open = known.open.to_vec();
             match request {
-                Some(Request::Say) => false,
+                Some(Request::Say) => screen.unsaid().changed,
                 Some(Request::Begin) => screen.not_begun(not_begun(*reason), open).changed,
                 _ => screen.not_taken(open).changed,
             }
@@ -471,6 +471,7 @@ pub(crate) fn chat_texts(
         left: named("shell.scenario.network.left"),
         new_host: named("shell.scenario.network.new-host"),
         now_host: named("shell.scenario.network.now-host"),
+        unsaid: named("shell.scenario.network.unsaid"),
         ping_word: text("map.chat.ping-word"),
         server: text("shell.scenario.network.server"),
         // (Its number the screen's to fill.)

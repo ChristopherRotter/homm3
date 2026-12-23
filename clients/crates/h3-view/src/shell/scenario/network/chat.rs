@@ -123,6 +123,8 @@ pub struct ChatTexts {
     pub new_host: String,
     /// The mark and this player the new host (471).
     pub now_host: String,
+    /// The mark and, in the client's words, that a line of this player's was refused.
+    pub unsaid: String,
     /// The word that pings (GENRLTXT 73).
     pub ping_word: String,
     /// The server's name over the ping's answer, in the client's word (MCL-Q131 (b)).

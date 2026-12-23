@@ -6595,6 +6595,11 @@ original = [{ at = "GENRLTXT:83" }]
 [[key]]
 id = "shell.scenario.network.server"
 
+# A line of the player's own the server refused all the same (E24 M8, the second look, design-m8
+# §8.29): the client's own, after the system's mark. The map's and the battle's is `map.chat.unsaid`.
+[[key]]
+id = "shell.scenario.network.unsaid"
+
 [[key]]
 id = "shell.scenario.chat.show"
 original = [{ at = "GENRLTXT:533" }]

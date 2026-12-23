@@ -37,7 +37,8 @@
 //!
 //! - **The chat** (E24 M8 T5b2c4a, design-m8 §8.29, protocol v140): a line said ([`Remote::say`],
 //!   to everyone or whispered to one player), the other players' lines kept as they come
-//!   ([`Remote::heard`]); unnumbered, so neither told the seat nor in its record.
+//!   ([`Remote::heard`]); unnumbered, so neither told the seat nor in its record. Said no faster
+//!   than the server takes them ([`crate::lines`]), whatever screen they were typed on.
 //!
 //! - **Auto Combat** (E24 M8 T6c, design-m8 §8.39, protocol v148; `MCL-STUB-31` lifted): the
 //!   battle seat's request (`GameAuto { seq, cast }`, its `may_ask` the server's own) and its
@@ -75,11 +76,12 @@ use h3_protocol::wire::game::{
     GameAnswer, GameCommand, GameEvent, GameManifest, GameQuery, GameReject, HostRules,
     MapGameInfo, MapOffer, OfferClock,
 };
-use h3_protocol::wire::{ClientMessage, OptionValue, ServerMessage, is_line};
+use h3_protocol::wire::{ClientMessage, OptionValue, Refusal, ServerMessage, is_line};
 use h3_view::remote::{Client, Content, Note, Pace};
 
 use crate::host::{Auto, AutoPlayed, Host, Told};
 use crate::hot_seat::{Seat, Seats, number, question_of};
+use crate::lines::Lines;
 
 mod leave;
 mod link;
@@ -248,8 +250,8 @@ pub struct Remote {
     afresh: Cell<bool>,
     /// The record began anew at the last re-join.
     renewed: Cell<bool>,
-    /// The chat lines typed while the seat was away, each with its addressee.
-    unsaid: RefCell<Vec<(Option<u8>, String)>>,
+    /// The chat lines the server has not taken yet: over its pace, or typed while the seat was away.
+    lines: RefCell<Lines>,
     /// The day of the turn the seat's screen began last (E24 M8 T10, [`Remote::begun`]).
     begun: Cell<Option<u32>>,
     /// How long a call under way at a loss waits, and how long an unattended session dials at all.
@@ -351,7 +353,7 @@ impl Remote {
             anew: Cell::new(None),
             afresh: Cell::new(false),
             renewed: Cell::new(false),
-            unsaid: RefCell::new(Vec::new()),
+            lines: RefCell::new(Lines::new()),
             begun: Cell::new(None),
             in_place: Cell::new(IN_PLACE),
             give_up: Cell::new(None),
@@ -471,12 +473,18 @@ impl Remote {
         }
     }
 
+    /// The chat's lines typed before the seat was this one's (the setup's, at Begin), to say first,
+    /// and what the server's pace has left.
+    pub(crate) fn says(&mut self, lines: Lines) {
+        *self.lines.get_mut() = lines;
+    }
+
     /// A chat line `text` said to every other player, or whispered to `to` (E24 M8 T5b2c4a): sent
-    /// at once, answered by nothing (the server's refusal of it ends a later call).
+    /// once the server takes it, behind those typed before it ([`crate::lines`]); while the seat is
+    /// away (E24 M8 T8a), once it is back. Answered by nothing.
     ///
     /// # Errors
-    /// `text` is no line (`h3_protocol::wire::is_line`), `to` this seat's own player; the
-    /// connection dropped.
+    /// `text` is no line (`h3_protocol::wire::is_line`), `to` this seat's own player.
     pub fn say(&self, to: Option<PlayerId>, text: &str) -> Result<(), String> {
         if !is_line(text) {
             return Err(format!("not a chat line: {text:?}"));
@@ -484,14 +492,10 @@ impl Remote {
         if to == Some(self.player) {
             return Err("a whisper to the seat's own player".to_owned());
         }
-        // Away (E24 M8 T8a): said once the seat is back.
-        if self.away() {
-            self.keep_line(to, text);
-            return Ok(());
-        }
-        let to = to.map(PlayerId::raw);
-        let text = text.to_owned();
-        self.put(ClientMessage::Say { to, text })
+        let line = (to.map(PlayerId::raw), text.to_owned());
+        self.lines.borrow_mut().say(line);
+        self.flush();
+        Ok(())
     }
 
     /// The seat's screen begins its player's turn of `day` (E24 M8 T10, design-m8 §8.56, protocol
@@ -619,7 +623,7 @@ impl Remote {
                 .keep_alive
                 .get()
                 .saturating_sub(self.quiet.get().elapsed());
-            let paced = self.pace.borrow().waiting() > 0;
+            let paced = self.pace.borrow().waiting() > 0 || self.lines.borrow().waits();
             let step = left.min(speaks).min(if paced { TICK } else { left });
             let incoming = match &*self.link.borrow() {
                 Link::Up(connection) => connection.wait(step),
@@ -730,11 +734,16 @@ impl Remote {
         Ok(())
     }
 
-    /// What the client's pace lets go now sent.
+    /// What the client's pace lets go now sent, the chat's lines the server takes now among it.
     fn flush(&self) {
         if let Link::Up(connection) = &*self.link.borrow() {
+            let mut pace = self.pace.borrow_mut();
+            while let Some((to, text)) = self.lines.borrow_mut().go(Sent::now()) {
+                pace.push(ClientMessage::Say { to, text });
+                self.quiet.set(Sent::now());
+            }
             let now = u64::try_from(self.born.elapsed().as_millis()).unwrap_or(u64::MAX);
-            for message in self.pace.borrow_mut().release(Some(now)) {
+            for message in pace.release(Some(now)) {
                 connection.send(message);
             }
         }
@@ -781,6 +790,10 @@ impl Remote {
                 self.over.set(self.over.get() || ends(&m));
                 told.push(Told::Frame(self.player, m));
             }
+            // A chat line's (E24 M8, the second look): its player is told, nothing else happened.
+            ServerMessage::Refused {
+                reason: reason @ (Refusal::TooManyLines | Refusal::BadLine),
+            } => self.news.borrow_mut().push(News::Unsaid(reason)),
             ServerMessage::Refused { reason } => {
                 let why = format!("refused: {reason:?}");
                 (self.gone).get_or_init(|| (Gone::Refused(reason), why.clone()));

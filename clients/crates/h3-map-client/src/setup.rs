@@ -499,7 +499,9 @@ impl Link {
         self.ask(Request::Panel(panel), ClientMessage::SetupPanel { panel });
     }
 
-    /// A chat line to every other slot, which hears it ([`Event::Said`]); this client does not.
+    /// A chat line to every other slot, which hears it ([`Event::Said`]); this client does not. Sent
+    /// as soon as the server takes it, the lines typed before it first ([`crate::lines`]); one still
+    /// waiting at Begin is the seat's to say.
     ///
     /// # Errors
     /// `text` is no line (`h3_protocol::wire::is_line`).
@@ -508,7 +510,7 @@ impl Link {
             return Err(format!("not a chat line: {text:?}"));
         }
         let text = text.to_owned();
-        self.ask(Request::Say, ClientMessage::Say { to: None, text });
+        self.queue(|outbox| outbox.say(text));
         Ok(())
     }
 
@@ -887,7 +889,8 @@ impl Link {
             player: joined.player,
             colour: self.colour(),
         };
-        let seat = Remote::begun(connection, joined, Vec::new(), self.redial.clone());
+        let mut seat = Remote::begun(connection, joined, Vec::new(), self.redial.clone());
+        seat.says(self.outbox.take_lines());
         self.seat = Some(Box::new(seat));
         self.stage = Stage::Seated;
         self.upload = None;

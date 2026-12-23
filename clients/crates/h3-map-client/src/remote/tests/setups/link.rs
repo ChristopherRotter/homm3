@@ -516,6 +516,49 @@ fn what_comes_before_the_server_is_ready_does_not_stop_the_file() {
 }
 
 #[test]
+fn lines_typed_quickly_all_arrive_in_order_the_last_from_the_begun_game() {
+    // E24 M8, the second look: Bob says fourteen lines at once, more than a server passes on so;
+    // the host begins behind them. Ann hears the first in the setup, the others once each is seated.
+    let (address, _shared, dir) = hosted("lines");
+    let mut ann = Client::new(&address, "ann", &dir);
+    let game = opened(&mut ann);
+    let mut bob = joined(&address, (game, "Bob"), &dir);
+    ann.shows("Bob's red", |v| slot_colour(v, 1) == Some(0));
+    let typed: Vec<String> = (1..=14).map(|k| k.to_string()).collect();
+    for line in &typed {
+        bob.link.say(line).unwrap();
+    }
+    assert!(!bob.link.settled());
+    // The setup's requests do not wait behind them.
+    bob.link.set(0, SetupChoice::Bonus(SetupBonus::Gold));
+    for client in [&mut bob, &mut ann] {
+        client.shows("Bob's bonus", |v| v.record(0).bonus == SetupBonus::Gold);
+    }
+    ann.link.begin(map(START).0);
+    let mut heard = Vec::new();
+    for client in [&mut ann, &mut bob] {
+        for event in client.until("its seat", |e| matches!(e, Event::Seated { .. })) {
+            if let Event::Said { text, .. } = event {
+                heard.push(text);
+            }
+        }
+    }
+    assert!((8..14).contains(&heard.len()), "{heard:?}");
+    let mut red = bob.link.take_seat().unwrap();
+    let mut blue = ann.link.take_seat().unwrap();
+    let due = crate::remote::Sent::now() + SOON;
+    let mut told = Vec::new();
+    while heard.len() < typed.len() && crate::remote::Sent::now() < due {
+        for seat in [&mut red, &mut blue] {
+            let _ = seat.wait(Duration::from_millis(20));
+            seat.settle(&mut told).unwrap();
+        }
+        heard.extend(blue.heard().into_iter().map(|h| h.text));
+    }
+    assert_eq!(heard, typed);
+}
+
+#[test]
 fn a_long_list_goes_at_the_server_s_pace_and_a_selection_waits_for_its_map() {
     let (address, shared, dir) = hosted("pace");
     lock(&shared).setups.rate = Some(20);

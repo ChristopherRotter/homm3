@@ -2243,6 +2243,29 @@ mod tests {
     }
 
     #[test]
+    fn a_burst_of_lines_passes_then_the_rate() {
+        // Three a second after ten at once; a refused line takes nothing, a quiet spell gives back
+        // no more than the burst.
+        let start = Instant::now();
+        let at = |ms| start + Duration::from_millis(ms);
+        let mut lines = Lines::new(3, 10, start);
+        let passed = |lines: &mut Lines, ms, tries: usize| {
+            (0..tries).filter(|_| lines.admit(at(ms))).count()
+        };
+        assert_eq!(passed(&mut lines, 0, 15), 10);
+        assert_eq!(passed(&mut lines, 300, 5), 0);
+        assert_eq!(passed(&mut lines, 340, 5), 1);
+        assert_eq!(passed(&mut lines, 1_340, 5), 3);
+        assert_eq!(passed(&mut lines, 60_000, 15), 10);
+        // One at a time, whatever the burst.
+        let mut lines = Lines::new(1, 1, start);
+        assert_eq!(
+            [0, 999, 1_000].map(|ms| lines.admit(at(ms))),
+            [true, false, true]
+        );
+    }
+
+    #[test]
     fn places_are_limited_in_total_and_per_address_and_released() {
         let counts = Arc::new(Mutex::new(Counts::default()));
         let limits = Limits {

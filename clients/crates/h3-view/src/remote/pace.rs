@@ -66,8 +66,9 @@ impl<T> Pace<T> {
         self.waiting.len()
     }
 
-    /// Drops the messages waiting (a connection's end: they were its own); the sends stay counted.
-    pub fn clear(&mut self) {
-        self.waiting.clear();
+    /// Takes back the messages waiting, in order (a connection's end: most were its own); the sends
+    /// stay counted.
+    pub fn clear(&mut self) -> Vec<T> {
+        core::mem::take(&mut self.waiting).into()
     }
 }
