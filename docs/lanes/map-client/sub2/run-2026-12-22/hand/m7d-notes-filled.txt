@@ -1,0 +1,172 @@
+E24 M7 hand test, kit m7d (the town screen's last windows), built 2026-12-23
+from map-client/e24-m7-t9 (c1ed1285a)
+=================================================================================
+
+This kit replaces m7c: it has the same parts, so m7c need not be run.
+
+Unpack the zip anywhere (e.g. clients\out\win\ of your repo folder), open a command prompt in
+that folder and run  m7d.cmd <part>   (1 to 6; without a number it asks). About 28 minutes in
+all; the parts are in the order of what matters most, so stop where you like. Your Heroes III
+folder is only read; if it is not D:\Heroes3\HoMM 3 Complete, change H3 at the top of m7d.cmd.
+
+Please send back: these notes filled in ("ok", or "not ok" and what you saw), m7d.txt and the
+folder m7d-out. If you know how the original does it, say so.
+
+New since m7b:                parts 1, 2 and 3; in part 6 the resource bar's boxes, the
+                              morale's explanation and typing in the split window.
+In m7b, but never played:     parts 4 and 5 (m7b's parts 2 and 7).
+Tested before, changed since: the Upgrade in part 6 (the rules now work out its price).
+Not needed again:             m7b's parts 3 to 5 (good in m7a), and its parts 1, 6 and 8.
+
+In every part: click OK on "Red's turn." first. "Open a town" = click it in the town list at
+the right edge of the map, then click it again. Enter, Escape or the tick leaves a town. Escape
+on the map ends the part. The bottom line names the building under the mouse. You never need to
+end the turn, except where part 5 says so. Every button should click when pressed, quieter than
+in m7b (as the original's). Towns are listed by their place on the map, from top to bottom.
+
+Not built yet, no need to report: right-clicks on the adventure map and on its hero and town
+lists, System Options.
+
+
+Part 1: the markets (markets, about 6 minutes)
+----------------------------------------------
+Red has the Dungeon Fenhollow (the hero Orrin in it, with a helmet on and a badge in his
+backpack) and the Stronghold Gorsedge (the hero Yog in it).
+ a. Open Fenhollow (the second town), click the Marketplace (the stalls, bottom right). Give wood
+    for gold: click the wood on the left, the gold on the right, the arrows button (all of it),
+    then the handshake. Expect: 0 wood, 20740 gold; back in the town the resource bar says the
+    same.
+      ok / not ok, what: ok
+ b. Click the Artifact Merchants (the small tower at the right edge). Hold the right button on
+    an artifact: its description. Buy one: the gold on the left, an artifact on the right, the
+    handshake. Expect: its place empties and the price is gone from your gold (the first one
+    costs 8000).
+      ok / not ok, what: ok
+ c. In the same window click the upper button on the left: the page with Orrin's own artifacts.
+    What you bought is there. Sell the helmet for gold. Then click his Catapult: a box says it
+    cannot be traded. Leave, and look at Orrin's hero screen (click his portrait twice).
+      ok / not ok, what: ok
+ d. Press Up: Gorsedge. Click the Freelancer's Guild (the big tent, front middle). Hold the
+    right button on a stack: its creature window. Sell the 20 Pikemen for gold (arrows,
+    handshake). Expect: about 540 gold more; after leaving, they are gone from Yog's row.
+      ok / not ok, what: ok, +530 gold though
+
+
+Part 2: the Castle Gate (gates, about 4 minutes)
+------------------------------------------------
+Red has six towns, four of them Infernos with a Castle Gate. The hero Orrin is in Ashford.
+ a. Open Ashford (the first town). Hold the left button on the tick that leaves the town and move
+    off it and back: the button comes up and goes down with the mouse. Let go beside it: you are
+    still in the town.
+      ok / not ok, what: ok
+    Click the Castle Gate (the burning gate left of the castle).
+    Expect: a list with two towns, Briarwood and Elmgrave, and no tick until you choose one
+    (the others have no gate, or a hero in the way). Cancel it once.
+      ok / not ok, what: ok
+ b. Open it again, choose Briarwood, OK. Expect: the screen fades to Briarwood, Orrin is in its
+    lower row, and a box gives him +1 Power (the Order of Fire). A click beside the box does
+    nothing: only its tick or Enter closes it. The gold frame in the small town list is on
+    Briarwood too (as you decided), so one click on Ashford there goes back to Ashford. Then
+    click Briarwood again.
+      ok / not ok, what: ok
+ c. From Briarwood go on to Elmgrave the same way, then leave the town. Expect: the map shows
+    Orrin at Elmgrave's gate, selected. Walk him a few steps. Expect: the town's music plays on
+    until he has arrived, then the map's tune comes back.
+      ok / not ok, what: ok
+ d. When you hear the map's tune, walk him back into Elmgrave and press Escape within a second
+    of the town's appearing. Expect: the town's music still comes, and plays on over the map
+    (your m7b finding).
+      ok / not ok, what: ok
+
+
+Part 3: the University, the Shipyard and the Tavern (services, about 8 minutes)
+-------------------------------------------------------------------------------
+Red has the Castle Ashford by the water and the Conflux Ivybrook, with the old wizard Astral in
+it and the cleric Rion just below its gate.
+ a. Open Ivybrook (the first town). Put Astral into the garrison: click his portrait in the
+    lower row, then the red flag in the upper row. Leave the town. Choose Rion in the hero list
+    and walk him one step up into the town.
+      ok / not ok, what: ok
+ b. Click the Marketplace (the coloured tents). Expect: at the lower left it has the button to
+    the Artifact Merchants, as a Tower's has (as you decided). Leave it.
+      ok / not ok, what: ok
+    Click the University (the domed building on the left). Expect: Rion is the student, all four
+    magic schools green. Leave it with OK.
+      ok / not ok, what: ok
+ c. Click Astral's portrait (upper row) once, then the University. Expect: now Astral is the
+    student, so Fire Magic, which he knows, is yellow. Learn Water Magic: it turns yellow, 2000
+    gold are gone. Leave the University and click Astral's portrait again: his hero screen shows
+    Fire and Water Magic. Rion has not learned it.
+      ok / not ok, what: ok
+ d. Close the hero screen. Swap the two: click Astral's portrait once, then Rion's. Leave the
+    town. Expect: Astral stands at the gate facing right (also your m7b finding).
+      ok / not ok, what: ok
+ e. Open Ashford (the second town) and click the Shipyard (the pier by the water). Build the ship.
+    Expect: it appears at the pier with the building sound; 1000 gold and 10 wood are gone.
+      ok / not ok, what: ok
+ f. Click the Tavern (bottom left). Expect: a rumour, a moving picture, two heroes. Hold the
+    right button on one: his hero screen. Click the button at the bottom left: the Thieves'
+    Guild covers the screen; leave it: the Tavern is still open. Choose the second hero and
+    hire him: he appears in the lower row, 2500 gold are gone.
+      ok / not ok, what: ok
+ g. Leave the town. Expect: the new hero stands at the gate, the ship lies on the water below.
+      ok / not ok, what: ok
+
+
+Part 4: a building that visits both heroes (build-visit, about 3 minutes)
+-------------------------------------------------------------------------
+In m7b this part was opened, but nothing in it was played: here it is step by step. Red has the
+Dungeon Fenhollow with the hero Orrin in it and Valeska just below its gate.
+ a. Open Fenhollow. Click Orrin's portrait in the lower row, then the red flag in the upper row:
+    he is in the garrison. Leave the town.
+ b. Choose Valeska in the hero list and walk her one step up into the town.
+ c. Click the hall (the building at the left; the bottom line says "Capitol"), choose the Battle
+    Scholar Academy (in the middle) and build it.
+    Expect, in this order: a box with +1000 experience, then Orrin's new level (choose a skill,
+    OK); the same box again, then Valeska's new level; only then the new building fades in.
+    Sounds: the level-up fanfare before each level window, the building sound at the end. The
+    town takes your next click only when that sound is over (about 2 seconds).
+      ok / not ok, what: ok
+
+
+Part 5: the first day's boxes (first-day, two players, about 3 minutes)
+-----------------------------------------------------------------------
+In m7b as part 7, not played then; this map has more on day 1.
+ a. After OK on "Red's turn.": the new day's sound, then five boxes one after the other:
+      1. the map's event: +500 gold (the bar says 20500 while the box is open)
+      2. the town's event: -20 wood, -5 ore, +1000 gold (the bar: 0, 15 and 21500)
+      3. the Stables' horse for the hero in the town
+      4. six buildings built in Brightmoor
+      5. 5 Pikemen and 2 Crusaders more to recruit
+      ok / not ok, what: ok
+ b. Open Brightmoor: the new buildings stand, and the gold is still 21500.
+      ok / not ok, what: ok
+ c. End the turn (the hourglass, then yes). Expect: "Blue's turn.", then no event boxes for Blue.
+      ok / not ok, what: ok
+
+
+Part 6: the hall's resource bar, an Upgrade, a split (hall-upgrade, about 4 minutes)
+------------------------------------------------------------------------------------
+Red has the Castle Ashford with Orrin in it.
+ a. Open Ashford, click the hall (bottom left of the middle; the bottom line says "Village
+    Hall"). In the hall click a resource in the bar at the very bottom, then the date: a short
+    box each time, closed with OK. Hold the right button on the gold: a box without a button,
+    gone when you let go.
+      ok / not ok, what: ok
+ b. Leave the hall. Click the garrison's 10 Pikemen (upper row) twice: their window. Upgrade
+    them: 150 gold. The same with the 2 Angels: 4000 gold and 4 gems.
+      ok / not ok, what: ok
+ c. Click Orrin's 6 Angels (lower row) twice. Expect: Upgrade is greyed out (it needs 12 gems,
+    6 are left). In that window hold the right button on the wings (morale): its explanation
+    shows until you let go. His 5 Pikemen can be upgraded.
+      ok / not ok, what: ok
+ d. Split the garrison's 5 Archers: click them, then the split button (above the town list), then
+    an empty place in the upper row. In the window type 2 on the keyboard: 3 and 2. OK.
+      ok / not ok, what: ok
+
+
+Anything else you noticed:
+
+
+(Optional: "m7d.cmd shell" opens the game's own main menu, as m7b's part 8 did. Nothing there is
+asked for this time.)
