@@ -23,6 +23,11 @@
 //! fold's place), the two passes' new neighbours, and the join without room among the errands.
 //! Since T3c the middle's builds among the errands (`super::build::Builds`, CPU-TWN-010) and the
 //! day's marks the policy keeps for a computer-only team below Hard ([`Marks`], CPU-TWN-011).
+//! Since `AI-STUB-37` was narrowed the artifacts of its heroes before what may give them more (the
+//! walk's, and at the turn's end every hero's, for what a battle of another player's turn gives:
+//! `super::equip::Held`, CPU-ART-015).
+//! Since T7d the heroes' fight factors' draws in the record (`super::fight::Factors`,
+//! CPU-SIM-014), drawn at its first turn's start and kept for the whole game.
 
 use alloc::vec;
 use alloc::vec::Vec;
@@ -32,11 +37,15 @@ use h3_contracts::{HeroId, TownId};
 use h3_kernel::hash::{CanonicalHash, StateHasher, hash_of};
 
 use super::defence::Fold;
+use super::equip::Held;
 use super::errand::Errand;
+use super::fight::Factors;
 use super::grail::Grail;
+use super::left::Left;
 use super::plan::Danger;
 use super::spells::SpellGains;
 use super::start::{HeroValues, Record};
+use super::stock::Seen;
 use super::trace::{Census, Dropped, Trace, TraceEvent};
 use super::walk::Walk;
 
@@ -65,8 +74,15 @@ use super::walk::Walk;
 /// u16); v21 (T6g, AI-Q93): the turn's towns its heroes left by a free Castle Gate jump (after the
 /// marks: the count, each hero u16 and town u16 in ascending order); v22 (E12 T44, the adventure
 /// lane's, `cross-lane`): the errands' map garrison (a step's bar, an exchange's side, a meeting's
-/// met) without its object index.
-pub const MEMORY_ENCODING_VERSION: u32 = 22;
+/// met) without its object index; v23 (E31 T7c, T7d): the record's
+/// fight factors' draws, stocks seen and what the week's visits left (after the towns' counts), the
+/// selection shown on its tile (tag 2), the walk's artifacts held before a move and the turn's end's
+/// of every hero with its experience, the steps' assembly (tag 22), the errands' purchase preparation (tag 10);
+/// v24 (E31, AI-Q102): the tiles the turn's heroes came out at from a teleporter with one exit
+/// (after the towns left by a Castle Gate: the count, each hero u16 and tile in ascending order);
+/// v25 (E31 T7f3, AI-Q98): the tiles the player was refused a dig on this week (after what the
+/// week's visits left: the count, each tile in ascending order).
+pub const MEMORY_ENCODING_VERSION: u32 = 25;
 
 /// A computer player's memory (ADR-0030 point 5; CPU-TRN-005): empty at the player's first turn
 /// in a game (the original's records survive from an earlier game, a quirk candidate not
@@ -136,7 +152,8 @@ pub enum MemoryError {
     Version(u32),
     /// The bytes end early, hold a value outside its range (a tag, a pass, a flag, the done
     /// heroes not in ascending order, a rate's row outside 1 to 10, a record's heroes or towns
-    /// not in ascending order, a threat or a town's count of 0, a danger map past 2^20 tiles or its tiles not in
+    /// not in ascending order, a threat or a town's count of 0, a hero's draw outside its
+    /// bounds, a danger map past 2^20 tiles or its tiles not in
     /// ascending order, past its size or of 0, the overlay's heroes not in ascending order or a
     /// point count of 0, a walk's index past its path or its move's end before the index or past
     /// the path, a walk's phase or outcome code, an errand's routine, step, bar, shape, slot or
@@ -168,7 +185,7 @@ pub(super) struct Turn {
     /// The player's selected hero and the turn's buffer, the danger map built when it was
     /// selected (`ai_hero_turn` 0x5261F0 at 0x526340..0x5263B1; CPU-WLK-010): none from a pass's
     /// end (`ai_next_hero` 0x526A90 at 0x526B9A, the second pass's copy at 0x5260F9).
-    pub(super) selected: Option<(HeroId, Danger)>,
+    pub(super) selected: Option<Selection>,
     /// The points the policy took from its heroes beyond the state's, by hero in ascending order
     /// (CPU-WLK-011): the original writes the points (+0x4D) itself, the engine has no command for
     /// it. [`ZEROED`] for a hero whose points went to 0; never 0.
@@ -187,6 +204,39 @@ pub(super) struct Turn {
     /// closed in the hero's planning's gate answers for the rest of the turn
     /// (`plan::gates::Gates::closing`), so that its jumps end.
     pub(super) gated: Vec<(HeroId, TownId)>,
+    /// The tiles each hero came out at this turn from a teleporter with one exit
+    /// (`plan::ways::exit`; AI-Q102), by hero and tile in ascending order: at both ends of one,
+    /// the way is closed in the hero's searches for the rest of the turn (`plan::ways::closed`).
+    /// Kept for the fair variant and, without AI-QUIRK-1, for the faithful one.
+    pub(super) crossed: Vec<(HeroId, Pos)>,
+    /// The experience and the artifacts of the player's heroes at the turn's end, by hero in
+    /// ascending order, until its next turn's start builds what the battles between completed
+    /// (CPU-ART-015): none but after a turn's end.
+    pub(super) held: Vec<(HeroId, (u32, Held))>,
+}
+
+/// The player's selected hero (its record's +4) and what stands with its selection
+/// ([`Turn::selected`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Selection {
+    /// The selected hero.
+    pub(super) hero: HeroId,
+    /// The turn's buffer: the danger map built at its selection (CPU-WLK-010).
+    pub(super) danger: Danger,
+    /// Whether the hero stands shown on its tile (CPU-WLK-015; the adventure manager's +0x20C
+    /// clear), so that the planning reads it there; lifted off it else.
+    pub(super) shown: bool,
+}
+
+impl Selection {
+    /// `hero` selected (`hero_select` 0x417B20), lifted off its tile, its turn's buffer `danger`.
+    pub(super) const fn of(hero: HeroId, danger: Danger) -> Self {
+        Self {
+            hero,
+            danger,
+            shown: false,
+        }
+    }
 }
 
 /// The day's marks the policy keeps for a computer-only team below Hard (CPU-TWN-011): the
@@ -287,6 +337,28 @@ impl Turn {
         let _ = (self.gated)
             .binary_search(&(hero, town))
             .map_err(|at| self.gated.insert(at, (hero, town)));
+    }
+
+    /// `hero` came out at `exit` from the teleporter whose one exit it is ([`Self::crossed`]).
+    pub(super) fn came_out(&mut self, hero: HeroId, exit: Pos) {
+        let _ = (self.crossed)
+            .binary_search(&(hero, exit))
+            .map_err(|at| self.crossed.insert(at, (hero, exit)));
+    }
+
+    /// The selection when it is `hero`'s.
+    pub(super) fn selection(&self, hero: HeroId) -> Option<&Selection> {
+        self.selected.as_ref().filter(|now| now.hero == hero)
+    }
+
+    /// Whether the player's selected hero stands shown on its tile (CPU-WLK-015): `shown` from a
+    /// stop (`adventure_hero_stop` 0x417680) on, lifted off it again by its next step
+    /// (`mobilize_hero` 0x4175E0). Nothing without one.
+    // rule: CPU-WLK-015
+    pub(super) fn show(&mut self, shown: bool) {
+        self.selected
+            .iter_mut()
+            .for_each(|selected| selected.shown = shown);
     }
 
     /// `hero`'s points as the policy reads them ([`points`]).
@@ -453,14 +525,30 @@ impl Memory {
     /// hero's id u16, the experience weight's f32 bits u32, then the spell gains as i32: one Spell
     /// Power, one round, a Knowledge point, the mana doubled, the mana refilled), the threats (the
     /// hero's id u16, the threat i32, not 0) and the towns' counts (the town's id u16, the count
-    /// u8, not 0); then the selection (u8 0 none, else 1, the hero's id u16 and its danger map:
-    /// its width and height u16 each, its number of tiles u32, then the tiles not 0, their number
-    /// u32 and each its index u32, in ascending order, and its danger i32), the overlay (its length
-    /// u32, each in ascending hero order the hero's id u16 and the points u32, not 0), the walk
+    /// u8, not 0); then the heroes' fight factors' draws, their number (u32) and by hero type the
+    /// two (u8 each: 75 to 100, 100 to 125); then the Black Markets seen (CPU-OBJ-017, the fair
+    /// variant's: their number u32, each in ascending order its anchor's column and row u16 each and
+    /// its level u8, then what it held unsold: its length u32 and the artifacts' ids u16) and the
+    /// Artifact Merchants (CPU-TWN-029: u8 0 never seen, else 1 and what they held unsold, as a
+    /// market's); then what the fair variant's visits left this week (CPU-TRN-007: their number u32,
+    /// each in ascending order its tile's column and row u16 each and its level u8, then the
+    /// creatures left there: their number u32 and each count u32) and the tiles it was refused a dig
+    /// on this week (their number u32, each as such a tile, in ascending order); then the
+    /// selection (u8 0 none, else 1 with the hero lifted off its tile or 2 with
+    /// it shown there (CPU-WLK-015), the hero's id u16 and its danger map: its width and height u16
+    /// each, its number of tiles u32, then the tiles not 0, their number u32 and each its index u32,
+    /// in ascending order, and its danger i32), the overlay (its length u32, each in ascending hero
+    /// order the hero's id u16 and the points u32, not 0), the walk
     /// (u8 0 none, else 1 and the walk, `Walk::encode`), the errand (u8 0 none, else 1 and the
     /// errand, `Errand::encode`), the reach fold (u8 0 none, else 1 and the fold,
     /// `Fold::encode`) and the kept marks (CPU-TWN-011: today's, then the next day's, each its
-    /// length u32 and the towns' ids u16 in ascending order); last the kept plans, their number (u32)
+    /// length u32 and the towns' ids u16 in ascending order), the towns left by a free gate jump
+    /// (their number u32, each hero u16 and town u16), the tiles its heroes came out at from a
+    /// teleporter with one exit (their number u32, each in ascending order the hero's id u16 and
+    /// the tile's column and row u16 each and its level u8) and the heroes' artifacts at the turn's
+    /// end (their number u32, each hero's id u16 in ascending order, its experience u32 and its
+    /// artifacts, `Held::encode`);
+    /// last the kept plans, their number (u32)
     /// and each in ascending hero order: the hero's id (u16), the destination's column and row
     /// (u16 each) and level (u8), the cost beyond (u16) and the must-go (u8: 0 or 1).
     pub fn encode(&self) -> Vec<u8> {
@@ -612,10 +700,14 @@ impl Reader<'_> {
         let asleep = self.ascending(|reader| reader.hero().map(|hero| (hero, ())))?;
         let asleep = asleep.into_iter().map(|(hero, ())| hero).collect();
         let record = self.record()?;
-        let selected = if self.flag()? {
-            Some((self.hero()?, self.danger()?))
-        } else {
-            None
+        let selected = match self.take()? {
+            [0] => None,
+            [tag @ (1 | 2)] => Some(Selection {
+                hero: self.hero()?,
+                danger: self.danger()?,
+                shown: tag == 2,
+            }),
+            _ => return None,
         };
         let spent = self.ascending(|reader| {
             let hero = reader.hero()?;
@@ -656,6 +748,12 @@ impl Reader<'_> {
             Some(((hero, TownId::new(town)), ()))
         })?;
         let gated = gated.into_iter().map(|(left, ())| left).collect();
+        let crossed = self.ascending(|reader| Some(((reader.hero()?, reader.pos()?), ())))?;
+        let crossed = crossed.into_iter().map(|(out, ())| out).collect();
+        let held = self.ascending(|reader| {
+            let (hero, experience) = (reader.hero()?, reader.word()?);
+            Some((hero, (experience, Held::decode(reader)?)))
+        })?;
         Some(Turn {
             day,
             pass,
@@ -671,6 +769,8 @@ impl Reader<'_> {
             fold,
             marks,
             gated,
+            crossed,
+            held,
         })
     }
 
@@ -776,6 +876,10 @@ impl Reader<'_> {
             let [count] = reader.take()?;
             (count != 0).then_some((town, count))
         })?;
+        let mut factors = Vec::new();
+        for _ in 0..u32::from_le_bytes(self.take()?) {
+            factors.push(self.take().filter(|&pair| Factors::drawn(pair))?);
+        }
         let [reserve, means, demand] = arrays;
         Some(Record {
             eyes,
@@ -789,6 +893,9 @@ impl Reader<'_> {
             heroes,
             threats,
             towns,
+            factors: Factors(factors),
+            seen: Seen::decode(self)?,
+            left: Left::decode(self)?,
             dropped: Dropped(0),
         })
     }
@@ -832,6 +939,12 @@ fn encode_record(out: &mut Vec<u8>, record: &Record) {
         out.extend_from_slice(&town.raw().to_le_bytes());
         out.push(*count);
     }
+    write_count(out, record.factors.0.len());
+    for pair in &record.factors.0 {
+        out.extend_from_slice(pair);
+    }
+    record.seen.encode(out);
+    record.left.encode(out);
 }
 
 /// A tile as the encoding writes it: its column and row (u16 each), its level (u8).
@@ -849,9 +962,11 @@ pub(super) fn write_maybe_pos(out: &mut Vec<u8>, pos: Option<Pos>) {
 
 /// The turn's selection, overlay, walk and errand as [`Memory::encode`] writes them.
 fn encode_frame(out: &mut Vec<u8>, turn: &Turn) {
-    out.push(u8::from(turn.selected.is_some()));
-    turn.selected.iter().for_each(|(hero, danger)| {
-        out.extend_from_slice(&hero.raw().to_le_bytes());
+    let tag = |selected: &Selection| if selected.shown { 2 } else { 1 };
+    out.push(turn.selected.as_ref().map_or(0, tag));
+    turn.selected.iter().for_each(|selected| {
+        let danger = &selected.danger;
+        out.extend_from_slice(&selected.hero.raw().to_le_bytes());
         out.extend_from_slice(&danger.width.to_le_bytes());
         out.extend_from_slice(&danger.height.to_le_bytes());
         write_count(out, danger.tiles.len());
@@ -887,5 +1002,16 @@ fn encode_frame(out: &mut Vec<u8>, turn: &Turn) {
     for (hero, town) in &turn.gated {
         out.extend_from_slice(&hero.raw().to_le_bytes());
         out.extend_from_slice(&town.raw().to_le_bytes());
+    }
+    write_count(out, turn.crossed.len());
+    for &(hero, exit) in &turn.crossed {
+        out.extend_from_slice(&hero.raw().to_le_bytes());
+        write_pos(out, exit);
+    }
+    write_count(out, turn.held.len());
+    for (hero, (experience, held)) in &turn.held {
+        out.extend_from_slice(&hero.raw().to_le_bytes());
+        out.extend_from_slice(&experience.to_le_bytes());
+        held.encode(out);
     }
 }

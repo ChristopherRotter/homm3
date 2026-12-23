@@ -22,11 +22,15 @@
 //! the town visit (`super::visit::Visit`, CPU-TWN-016: the exchange, the formation, the recruits'
 //! runs, the dwelling, the guild, the book, the war machines, the University, the opening); since
 //! T3f the visit's Artifact Merchants (their purchases, CPU-TWN-023) and a hero's arrangement of
-//! its artifacts after them (`super::equip`, CPU-ART-013: the human's artifact moves).
+//! its artifacts after them (`super::equip`, CPU-ART-013: the human's artifact moves); since
+//! `AI-STUB-37` was narrowed the builds of the combinations a gain completes and the arrangement
+//! after every gain that has one (`super::equip::Held`, CPU-ART-015);
+//! since `AI-STUB-38` was narrowed a purchase's preparation before the step onto a map dwelling or a
+//! Refugee Camp (`super::shop::ahead`, CPU-ARM-010).
 
 use alloc::vec::Vec;
 
-use h3_adventure::{ArmyCommand, ArmyRef, ArmySlot};
+use h3_adventure::{ArmyCommand, ArmyRef, ArmySlot, SearchFog};
 use h3_content::{CreatureTypeId, ResourceId};
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_heroes::{ArtifactPlace, Position};
@@ -41,6 +45,7 @@ use super::meeting::Meeting;
 use super::memory::{Reader, write_count};
 use super::shares::Shares;
 use super::shop::Arrange;
+use super::shop::ahead::Ahead;
 use super::start::Record;
 use super::trades::Payment;
 use super::visit::Visit;
@@ -51,13 +56,15 @@ use crate::{
 
 /// What a call of an errand reads and writes besides the errand: the turn's record, whose weights
 /// a payment's trades recompute (`ai_market_trades` 0x42AC20's `ai_resource_weights`), and the
-/// towns whose day's mark the policy keeps (`super::build::marked`, CPU-TWN-011).
+/// towns whose day's mark the policy keeps (`super::build::marked`, CPU-TWN-011); and the variant,
+/// which its searches' fog tells ([`super::plan::Planner::fog`]).
 pub(super) struct Ctx<'c> {
     pub(super) state: &'c GameState,
     pub(super) rules: &'c GameRuleset,
     pub(super) player: PlayerId,
     pub(super) record: &'c mut Record,
     pub(super) kept: &'c [TownId],
+    pub(super) fog: SearchFog,
 }
 
 /// An errand in progress (CPU-TRN-006): the commands of its last batch not given yet, in order,
@@ -92,9 +99,12 @@ pub(super) enum Routine {
     /// A meeting's or a map garrison's exchange (`ai_meeting` 0x525DC0, `ai_garrison_visit`
     /// 0x524370; CPU-ANS-010).
     Meeting(Meeting),
-    /// A hero's artifacts arranged after a Black Market (`ai_artifact_received` 0x433B40;
-    /// CPU-ANS-009).
+    /// A hero's combinations built and its artifacts arranged after a gain (`ai_artifact_received`
+    /// 0x433B40; CPU-ART-015, CPU-ANS-009).
     Arrange(Arrange),
+    /// The merges, the trades and the displaced stacks before a visit that buys (`ai_army_plan_run`
+    /// 0x42D690 at a map dwelling or a Refugee Camp; CPU-ARM-010).
+    Ahead(Ahead),
 }
 
 impl Errand {
@@ -134,6 +144,7 @@ impl Errand {
                 Routine::Visit(visit) => visit.next(ctx, &mut self.queue),
                 Routine::Meeting(meeting) => meeting.next(ctx, &mut self.queue),
                 Routine::Arrange(arrange) => arrange.next(ctx, &mut self.queue),
+                Routine::Ahead(ahead) => ahead.next(ctx, &mut self.queue),
             };
             if !on {
                 return None;
@@ -143,10 +154,11 @@ impl Errand {
 
     /// The errand as [`super::memory::Memory::encode`] writes it: its queue (its length u32, then
     /// each [`Step::encode`]), then its routine's tag (u8: 0 a payment, 1 a run, 2 a formation,
-    /// 3 a join, 4 the builds, 5 a hire, 6 the shares, 7 a visit, 8 a meeting, 9 an arrangement)
+    /// 3 a join, 4 the builds, 5 a hire, 6 the shares, 7 a visit, 8 a meeting, 9 an arrangement, 10 a
+    /// purchase's preparation)
     /// and the routine (`Payment::encode`, `Run::encode`, `Formation::encode`, `Join::encode`,
     /// `Builds::encode`, `Hire::encode`, `Shares::encode`, `Visit::encode`, `Meeting::encode`,
-    /// `Arrange::encode`).
+    /// `Arrange::encode`, `Ahead::encode`).
     pub(super) fn encode(&self, out: &mut Vec<u8>) {
         write_count(out, self.queue.len());
         self.queue.iter().for_each(|step| step.encode(out));
@@ -191,6 +203,10 @@ impl Errand {
                 out.push(9);
                 arrange.encode(out);
             }
+            Routine::Ahead(ahead) => {
+                out.push(10);
+                ahead.encode(out);
+            }
         }
     }
 
@@ -212,6 +228,7 @@ impl Errand {
             [7] => Routine::Visit(Visit::decode(reader)?),
             [8] => Routine::Meeting(Meeting::decode(reader)?),
             [9] => Routine::Arrange(Arrange::decode(reader)?),
+            [10] => Routine::Ahead(Ahead::decode(reader)?),
             _ => return None,
         };
         Some(Self { queue, routine })
@@ -330,6 +347,8 @@ pub(super) enum Step {
     Purchase(u8, ResourceId),
     /// Upgrades the stack in a slot of a town's visitor into a creature (`TownCommand::Upgrade`).
     Upgrade(TownId, u8, CreatureTypeId),
+    /// Assembles the combination of the part a hero wears at a position (`Manage::Assemble`).
+    Assemble(HeroId, Position),
 }
 
 impl Step {
@@ -390,14 +409,16 @@ impl Step {
                 slot,
                 target,
             }),
+            Self::Assemble(hero, at) => GameCommand::Manage(Manage::Assemble { hero, at }),
         }
     }
 
     /// Whether the engine takes the step now: an army command as its legal listings list it (a
     /// move or a dismissal by the management of its stack's bar, `legal_management` of a hero or
     /// of the open army dialog's hero for its group, `legal_town_management` of a garrison; a
-    /// split by its range, `split_range`); since E31 T3f an artifact's move as `legal_management`
-    /// of its hero lists it; any other step as its batch computed it.
+    /// split by its range, `split_range`); since E31 T3f an artifact's move and since `AI-STUB-37`
+    /// was narrowed an assembly as `legal_management` of its hero lists it; any other step as its
+    /// batch computed it.
     fn accepted(self, ctx: &Ctx<'_>) -> bool {
         let actor = Actor::Player(ctx.player);
         let (state, rules) = (ctx.state, ctx.rules);
@@ -405,6 +426,10 @@ impl Step {
             Self::Artifact(from, to) => {
                 let listed = legal_management(state, rules, actor, from.0);
                 return listed.contains(&Manage::Artifact { from, to });
+            }
+            Self::Assemble(hero, at) => {
+                let listed = legal_management(state, rules, actor, hero);
+                return listed.contains(&Manage::Assemble { hero, at });
             }
             Self::Move(from, to) => (
                 from,
@@ -438,7 +463,8 @@ impl Step {
     /// The step as the encoding writes it: its tag (u8, the variants' order from 0) and its
     /// fields: a town, a hero, a resource and a creature as u16, a building, a slot, a stock entry
     /// and a player as u8, a count and an amount as u32, a slot of a bar as [`At::encode`], an
-    /// artifact's place as its hero (u16), its kind (u8: 0 worn, 1 the backpack) and its index (u8).
+    /// artifact's place as its hero (u16), its kind (u8: 0 worn, 1 the backpack) and its index (u8),
+    /// an assembly's hero (u16) and position (u8).
     fn encode(self, out: &mut Vec<u8>) {
         let tag: u8 = match self {
             Self::Build(..) => 0,
@@ -463,6 +489,7 @@ impl Step {
             Self::Artifact(..) => 19,
             Self::Purchase(..) => 20,
             Self::Upgrade(..) => 21,
+            Self::Assemble(..) => 22,
         };
         out.push(tag);
         match self {
@@ -520,6 +547,10 @@ impl Step {
                 out.extend_from_slice(&town.raw().to_le_bytes());
                 out.push(slot);
                 out.extend_from_slice(&target.raw().to_le_bytes());
+            }
+            Self::Assemble(hero, Position(at)) => {
+                out.extend_from_slice(&hero.raw().to_le_bytes());
+                out.push(u8::try_from(at).unwrap_or(u8::MAX));
             }
             Self::Leave | Self::Close | Self::CloseDialog | Self::Graduate => {}
         }
@@ -582,6 +613,11 @@ impl Step {
                 let town = TownId::new(id(reader)?);
                 let [slot] = reader.take()?;
                 Self::Upgrade(town, slot, CreatureTypeId::from_raw(id(reader)?))
+            }
+            22 => {
+                let hero = reader.hero()?;
+                let [at] = reader.take()?;
+                Self::Assemble(hero, Position(at.into()))
             }
             _ => return None,
         };

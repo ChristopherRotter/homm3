@@ -69,18 +69,9 @@ fn state<'a>(asked: Asked<'_, 'a>) -> &'a crate::GameState {
 
 /// `asked`'s fight estimate against `army` with no hero or town, on `pos`.
 fn fight_against(asked: Asked<'_, '_>, army: &[ArmyStack], pos: Pos) -> i32 {
-    let opponent = Opponent {
-        hero: None,
-        army,
-        town: None,
-    };
-    fight::fight(
-        state(asked),
-        asked.hero.rules,
-        asked.fighter(),
-        opponent,
-        Some(pos),
-    )
+    let (hero, factors) = asked.fighting();
+    let hero = (hero, factors, &asked.hero.fights);
+    fight::fight_army(state(asked), asked.hero.rules, hero, army, pos)
 }
 
 /// `value` plus the fight against the guards of the object at `index` while they stand
@@ -560,7 +551,7 @@ pub(super) fn hero(asked: Asked<'_, '_>, other: &HeroOnMap, (pos, cost): (Pos, i
             army: &other.on_map.army,
             town: None,
         };
-        let mut v = fight::fight(state, rules, asked.fighter(), opponent, Some(pos));
+        let mut v = fight::fight(state, rules, asked.fighting(), opponent, Some(pos));
         let cost = i32::from(low16(cost));
         if cost <= movement(asked) {
             let threat = asked

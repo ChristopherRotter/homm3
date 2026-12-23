@@ -315,6 +315,10 @@
 //! faction = "castle"               # core faction (once in the part): one draw within the bounds
 //! resources = ["wood", "ore"]      # (1 <= lower <= upper) added to each resource (distinct,
 //! range = [5, 10]                  # one at least)
+//!
+//! [class_aggression]               # E31 T7d (CPU-SIM-014): a core hero class's aggression in
+//! knight = 100                     # hundredths (once in the part, 1 to 1000), read by the
+//! cleric = 80                      # computer player's fight estimate alone; a class left out 100
 //! ```
 //!
 //! Costs are at least 1. A pack without the file has an empty adventure part; every enabled pack
@@ -329,12 +333,12 @@ use std::num::NonZeroU32;
 use h3_adventure::{
     AdventureCompileError, AdventurePack, AdventureParamsDef, AdventureRuleset, AdventureSpell,
     AdventureSpellDef, AltarDef, AltarFactionDef, BankDef, BankLevelDef, BankQuestion,
-    BattleTerrainsDef, BonusResourceDef, CalendarParams, ChestDef, DWELLING_LEVELS, DwellingParams,
-    FindContentDef, FindDef, GiftDef, Gives, HillFort, Market, MarketParamsDef, MarketScreen,
-    MonolithWay, MonsterParamsDef, MonthParamsDef, ObjectKindDef, ObjectTypeDef, OnceBonus,
-    Passage, PickupDef, PrimarySkill, PyramidDef, RandomDwellingDef, RiverDef, RoadDef,
-    RumourParams, SpellParams, StartParamsDef, StartingResourcesDef, TerrainMovementDef,
-    TerrainWalkerDef, TurnDef, Visit, WarMachineFactoryDef,
+    BattleTerrainsDef, BonusResourceDef, CalendarParams, ChestDef, ClassAggressionDef,
+    DWELLING_LEVELS, DwellingParams, FindContentDef, FindDef, GiftDef, Gives, HillFort, Market,
+    MarketParamsDef, MarketScreen, MonolithWay, MonsterParamsDef, MonthParamsDef, ObjectKindDef,
+    ObjectTypeDef, OnceBonus, Passage, PickupDef, PrimarySkill, PyramidDef, RandomDwellingDef,
+    RiverDef, RoadDef, RumourParams, SpellParams, StartParamsDef, StartingResourcesDef,
+    TerrainMovementDef, TerrainWalkerDef, TurnDef, Visit, WarMachineFactoryDef,
 };
 use h3_content::{ArtifactClass, ContentKey, KeyError, PackManifest, Ruleset};
 use h3_pack::PackError;
@@ -436,6 +440,8 @@ struct AdventureFile {
     spell: Vec<SpellDto>,
     #[serde(default)]
     bonus_resource: Vec<BonusResourceDto>,
+    #[serde(default)]
+    class_aggression: BTreeMap<String, u16>,
     adventure_visions: Option<VisionsDto>,
     adventure_flat: Option<FlatDto>,
 }
@@ -1854,11 +1860,22 @@ pub fn parse_adventure(
             })
         })
         .collect::<Result<_, KeyError>>()?;
+    let class_aggression = file
+        .class_aggression
+        .iter()
+        .map(|(class, &hundredths)| {
+            Ok(ClassAggressionDef {
+                class: reference(pack, class)?,
+                hundredths,
+            })
+        })
+        .collect::<Result<_, KeyError>>()?;
     Ok(AdventurePack {
         terrains,
         random_dwellings,
         altar_factions,
         bonus_resources,
+        class_aggression,
         roads,
         rivers,
         object_types,
