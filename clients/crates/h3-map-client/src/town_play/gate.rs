@@ -159,7 +159,7 @@ impl<'f> Jumped<'f> {
 impl<'f> Hosted<'f, '_> {
     /// The Castle Gate's town list of the town shown laid out at the model's `at`
     /// ([`Gate::lay`]). A visitor the engine would refuse (another player's hero) shows the box of
-    /// a town without one instead (*provisional*, told). Whether the click is played: not then.
+    /// a town without one instead (told; E09 decision 279). Whether the click is played: not then.
     pub(super) fn gate_open(&mut self, at: u32) -> bool {
         let place = self.shown();
         let Some(view) = self.s.view() else {

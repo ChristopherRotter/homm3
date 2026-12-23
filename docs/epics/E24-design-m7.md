@@ -4012,7 +4012,7 @@ town screen. Read: `town_screen_proc`'s cases 14 (0x5D3869, named `town_marketpl
   read-only (MCL-Q103 (a)), the merchants' too since §7.88 (**MCL-Q315** (a): their stock
   told with the town screen's facts).
 - **An ally's visitor at an own town** is served in the original and by the engine never (E10
-  decision 24): ours shows the refusal's box, never a dead click (*provisional*); at an ally's town
+  decision 24, the user's): ours shows the refusal's box, never a dead click (§7.99); at an ally's town
   the viewer's visitor opens the merchants and the guild (`TownCommand::Market`: E10 T3c2).
 - **Sounds:** the press sample (`button.wav`) of the window's Trade, Max, its screens' buttons, the
   backpack's arrows and OK, and of the boxes' OK (the ledger's `button_press` row, `h3_ui::press`
@@ -4112,7 +4112,8 @@ and the same; with `--engine` all six exact too. `town_play::Hosted` hosts the w
 
 - **MCL-Q314** (a Conflux's Marketplace without its merchants' button: answered (b), built, §7.73)
   and **MCL-Q315** (the merchants on another player's turn: answered (a), built, §7.88).
-- *Provisional:* an ally's visitor at an own town shows the refusal's box (the engine serves none);
+- **Not the original's (§7.99):** an ally's visitor at an own town shows the refusal's box (the engine
+  serves none: E10 decision 24, the user's);
   with `quirk.town.visitor_only_trades` off (strict-fixed) the garrison hero trades by the engine's
   rule once the Marketplace's window is open, while the merchants' and the guild's clicks still show
   the original's box (as the Blacksmith's).
@@ -4242,7 +4243,7 @@ town sequences exact with the same digests (after the two corrections below).
   (`jump_pending`).
 - **A visitor the engine does not send** (an ally's hero under `strict-fixed`, or in the ally's own
   town): the box of a gate without a visitor instead of the list, told in the report
-  (*provisional*: the original sends it, no box of its own exists).
+  (the original sends it, no box of its own exists: `TWN-QUIRK-29`, the user's, §7.99).
 - **Another player's turn:** the list opens, a row selects, nothing is sent; a kept message drops
   it with the screen (`Hosted::cancel`).
 - **The map at the close** (`reach::TownAfter::moved`, `revealed`; `engine::town_after`): each hero
@@ -4288,7 +4289,8 @@ town sequences exact with the same digests (after the two corrections below).
   ("Date": the screen is the date's own release's at 2 200), the button's message reaching the hall
   after the box as at a window's close by the mouse (§7.67); the date held at 2 000. A town
   screen's own OK box hovers at its close (§7.17). In play a click on the OK is its Enter (as over
-  the town), so no hover until the next move (*provisional*).
+  the town), so no hover until the next move. Since T9 the box closes by its OK's click and every
+  button up gives the mouse's move after it, so the hover is there at once (§7.89, `hold-list`).
 - **The model** (`town::sequence::hall`): `Input::Press` (or a click) on the bar's items shows
   `Screen::popup`, over the hall now too, by `resource_box`; `hall_box` takes every input while it
   shows (Enter the OK, the right button's release the held one, the rest dropped, Escape too: an
@@ -4375,7 +4377,7 @@ the original, all confirmed):
 - **T6E-3:** the Tavern's Thieves' Guild on another player's turn: the engine answers none, a
   security rule: **MCL-Q326** answered (a) by the user, 2026-12-22: the button disabled then
   (`h3_ui::tavern`), `MCL-STUB-215` lifted; §7.69 and design-m8 §8.25 corrected.
-- **T6E-4** (*provisional*): the student is a hero of the viewer's own (the engine refuses an
+- **T6E-4** (E10 decision 24, the user's; §7.99): the student is a hero of the viewer's own (the engine refuses an
   ally's, E10 decision 24, where the original teaches it); with none left the description's box.
 - **T6E-5:** the host notes the mouse for every window it hosts in one place
   (`Hosted::given`), so a right press after a window's close is where the mouse is; the
@@ -4383,7 +4385,7 @@ the original, all confirmed):
 - **T6E-6, T6E-7:** the boat's price waits for the ship's show's end though a server's answer comes
   in it (`poll_screen` waits as for a box); a hire's price shows at the close, its panel from the
   dissolve's first step.
-- **T6E-8** (*provisional*, not recorded): the hired hero's visit's end runs the case's refresh and
+- **T6E-8** (recorded since, `tavern-hire-visit`, §7.97): the hired hero's visit's end runs the case's refresh and
   the overdue steps; no hover, as a build's visit's recorded end (§7.59).
 - **T6E-9:** Blue's turn in the Tavern's and the Shipyard's play tests is a game of its own (no
   hired visitor, no ship over the dock); the prices' moments tested by the bar's pixels.
@@ -4417,7 +4419,7 @@ the engine's own offer. `cross-lane` with the user's consent (2026-12-22): town,
   `payable`; the client's own derivation (the ever-built set, the hero's specialty, the price)
   gone. An offer whose creature or count is not the view's stack's is passed over: a server's
   answer older than the last move, asked again after it, so an Upgrade shows late at worst, never
-  a wrong one (*provisional*).
+  a wrong one (no difference to compare: the original asks no server, §7.99).
 - **The replay** (`town_frames`): the engine game's offers, payable from the treasury the screen
   shows (the kept one, whose amounts the harness wrote into the original; with `--engine` the
   engine's), as the hall's paid marks are (§7.28).
@@ -4432,7 +4434,7 @@ the engine's own offer. `cross-lane` with the user's consent (2026-12-22): town,
 
 ### 7.86 The first day's facts told by the engine (M7 R6, 2026-12-22)
 
-The rest of the ask (§7.63's *provisional* points; the user's consent also for the adventure and
+The rest of the ask (§7.63's open points; the user's consent also for the adventure and
 ai lanes' paths): what the first day's boxes needed of the counts and the marks before them.
 
 - **A town event's creatures** (TWN-EVT-004): `GameEvent::TownCreaturesAdded { player, town, event,
@@ -4502,7 +4504,7 @@ or recorded (no network game under Wine: TRAPS).
   `merchants`, `h3_map_view::market::waiting` with the screens 0, 1, 2 and 3), its Trade disabled
   on every screen, OK, Enter and Escape its close, nothing sent; `Hosted::cancel` drops it as it
   drops every market. A stock not told for the visitor in the view (a server's answer not come yet)
-  opens no window, told in the report (*provisional*: the next click finds it).
+  opens no window, told in the report: the next click finds it (no original's case, §7.99).
 - **Tests:** `h3-game`'s `town/tests/market/told.rs` (a table: two profiles, seven sets of
   buildings, five places of the hero, before and after a purchase: the told equals the decision's
   on the asker's turn and on the next player's, none where the command shows none); `h3-protocol`'s
@@ -4866,8 +4868,8 @@ What the review list's bullets and §7.73 to §7.88 had marked *provisional*, ea
 | A school the scenario bans at a waiting University (§7.72) | offered and taught | offered, as the engine in the original's profile (`TWN-QUIRK-16`) |
 | Split's mode at a change of town (§7.78) | a crash | the mode ended: **the user's** (MCL-Q321 (a)) |
 | The sent hero's path and buttons (§7.81) | §7.98 | built, but for `MCL-STUB-212`'s case |
-| A hired hero's visit's end (§7.71, §7.84) | §7.97 | §7.97 |
-| No hover after a hall's OK by a click (§7.82) | a click's release hovers | the worker of T9's items 2 and 3 (§7.89 on) |
+| A hired hero's visit's end (§7.71, §7.84) | the refresh, the overdue step, no hover | the same (§7.97, `tavern-hire-visit`) |
+| No hover after a hall's OK by a click (§7.82) | a click's release hovers | the same (§7.89, `hold-list`) |
 | An older answer's Upgrade offer, a stock not told yet (§7.85, §7.88) | no server, nothing late | late at worst, never wrong: no difference to compare |
 | The Transformer's army (§7.73's rule) | the bar's, whoever's | the viewer's own (E10 decision 24); an ally's hero shown in a bar (T9's item 9) changes nothing here |
 

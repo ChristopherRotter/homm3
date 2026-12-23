@@ -1280,8 +1280,8 @@ fn a_tavern_s_hire_dissolves_the_lower_bar_in_33_ms_steps_then_hovers_and_steps(
 
 #[test]
 fn a_hired_hero_s_visit_shows_its_boxes_after_the_dissolve() {
-    // E24 M7 T6e2 (`town_tavern_click`'s `town_visit_buildings` 0x5D846C, *provisional*: not
-    // recorded): the host's visit's steps after the dissolve's end.
+    // E24 M7 T6e2 (`town_tavern_click`'s `town_visit_buildings` 0x5D846C; recorded,
+    // `tavern-hire-visit`): the host's visit's steps after the dissolve's end.
     let f = Fixture::new();
     let mut s = tavern_town(&f, 0, false);
     play(&mut s, 400, Input::Click(FIRST)).unwrap();

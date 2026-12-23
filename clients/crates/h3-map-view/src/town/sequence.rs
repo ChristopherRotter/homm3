@@ -947,8 +947,7 @@ impl<'a> Screen<'a> {
                 self.hire_end(t);
                 true
             }
-            // The visit's boxes and dialogs took the mouse's messages (*provisional* reading,
-            // recorded: `hall-build-scholars`' and `-stables`' show ends with no hover where the
+            // The visit's boxes and dialogs took the mouse's messages (recorded: `hall-build-scholars`' and `-stables`' show ends with no hover where the
             // mouse stayed or moved under them).
             None => self.built.take().is_some_and(|built| {
                 self.seen = self.pointer;

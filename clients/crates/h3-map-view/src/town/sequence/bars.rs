@@ -187,8 +187,8 @@ pub enum Window {
     Split,
     /// The recruit dialog of a hire (E24 M7 T5c2): over the town screen or the fort's window.
     Hire,
-    /// A creature type's dialog over the Skeleton Transformer, modal (E24 M7 T6a3): no tick
-    /// (*provisional*: not recorded).
+    /// A creature type's dialog over the Skeleton Transformer, modal (E24 M7 T6a3), its clock
+    /// the creature dialog's (E24 M7 T9: recorded, `transformer-right`).
     Type,
     /// A creature dialog held by the right button (no tick, the mouse hidden): a creature type's
     /// over the Skeleton Transformer (E24 M7 T6a3), a bar's stack's with the town over the town

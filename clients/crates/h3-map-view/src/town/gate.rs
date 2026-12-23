@@ -9,8 +9,8 @@
 //!   judges the jump again (`TownCommand::CastleGate`, TWN-CGT-001).
 //! - **The visitor** ([`sends`]): whoever owns it in the original (no owner test: `TWN-QUIRK-29`);
 //!   the engine sends the actor's own, and an ally's from the actor's own town with the quirk's
-//!   flag on. One it refuses gets the box of a town without a visitor (*provisional*: the
-//!   original has no such case).
+//!   flag on. One it refuses gets the box of a town without a visitor (the user's, E09 decision
+//!   279; the original has no such case).
 //! - **The texts** ([`list`]): JKTEXT 40 and 41, the dialog's static texts of kind 0x18.
 //!
 //! *Provisional* (M7's review list): the functions' shapes.

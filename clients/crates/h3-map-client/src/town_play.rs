@@ -3703,8 +3703,8 @@ impl<'f, 's> Hosted<'f, 's> {
     /// the panel's picture and the list as the load drew them (`TownShown::keep_panel`: a build's
     /// `town_screen_refresh` leaves them, E24 M7 T4c2, and nothing after it draws them again,
     /// `town_garrison_click`'s end redrawing the bars alone, §7.22), until the next load, a
-    /// switch's (E24 M7 T8, R3-5; *provisional*, M7's review list: no recording has a change after
-    /// a build).
+    /// switch's (E24 M7 T8, R3-5; read, `town_screen_load` 0x5C69FA the item's one writer: T9,
+    /// design-m7 §7.97).
     fn facts_after(&mut self, at: u32, place: usize) -> Result<Facts, String> {
         let mut facts = self.facts_now(at, place)?;
         if let (Some(now), Some(before)) = (facts.towns.get_mut(place), self.facts.towns.get(place))

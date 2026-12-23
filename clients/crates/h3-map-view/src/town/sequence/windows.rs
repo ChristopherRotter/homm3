@@ -608,7 +608,7 @@ impl<'a> Screen<'a> {
 
     /// The Magic University's student (`town_university_open` 0x5D2DA0): the garrison hero when
     /// the upper bar's selection stands ([`Self::upper_chosen`]), else the visitor, else the
-    /// garrison hero; none without a hero. Of another player's hero none (T6E-4, *provisional*):
+    /// garrison hero; none without a hero. Of another player's hero none (T6E-4, design-m7 §7.99):
     /// the original teaches an ally's too, the engine the viewer's own alone (E10 decision 24), so
     /// the viewer's own hero is taken where one is, else the description's box shows.
     pub(super) fn student(&self) -> Option<Bar> {
@@ -617,7 +617,7 @@ impl<'a> Screen<'a> {
 
     /// The bar the University and the Transformer serve, one rule in the original (0x5D2DA0,
     /// 0x5D2F90): the visitor's, else the upper (when it has what they serve: `upper`), the upper
-    /// one's while its selection stands; a bar of another player's never (T6E-4, *provisional*),
+    /// one's while its selection stands; a bar of another player's never (T6E-4, design-m7 §7.99),
     /// none without one of the viewer's own. The three trades' is the visitor alone
     /// ([`Self::served`]).
     pub(super) fn own_bar(&self, upper: bool) -> Option<Bar> {

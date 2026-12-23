@@ -973,7 +973,7 @@ fn the_university_s_student_is_the_visitor_unless_an_upper_stack_is_selected() {
 
 #[test]
 fn an_ally_s_hero_is_no_student_the_viewer_s_own_is() {
-    // T6E-4 (*provisional*: the original teaches an ally's hero too, the engine refuses it): an
+    // T6E-4 (E10 decision 24: the original teaches an ally's hero too, the engine refuses it): an
     // ally's visitor beside the viewer's garrison hero, an ally's garrison hero beside the
     // viewer's visitor even when chosen, no hero of the viewer's: the description's box.
     let f = Fixture::new();

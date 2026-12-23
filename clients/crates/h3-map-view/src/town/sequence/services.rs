@@ -26,8 +26,8 @@
 //! - **The hover** after each move and each click (the hint of what is under the mouse); **a
 //!   slot's press** (a selection, a merge, a swap); **a right press** on a stack, or a left press
 //!   on the selected stack, the creature type's dialog (the host's, [`Ask::CreatureType`], centred
-//!   at (251, 144): held, or modal with its OK; *provisional*, only the held one recorded); a right
-//!   press on an enabled button its Help.txt text held, centred; **Move all** and **Convert**.
+//!   at (251, 144): held, or modal with its OK, recorded, `transformer-right`); a right press on a
+//!   button, a disabled one too, its Help.txt text held, centred; **Move all** and **Convert**.
 //! - **Cancel** (a click): every holding stack back, the dialog's end, its conversions' sounds cut
 //!   ([`Screen::ended`], E24 M7 T9), the screen's selections
 //!   cleared, the facts after it taken when the given army changed (`town_screen_refresh`: the view
@@ -255,7 +255,7 @@ impl<'a> Screen<'a> {
     /// The bar whose army the Transformer is given (0x5D2F90): the visitor's, else the upper
     /// bar's; the upper bar's selection, a stack's or the portrait's ([`Self::upper_chosen`]),
     /// gives the upper bar's even with a visitor. The student's rule ([`Self::own_bar`]: an ally's
-    /// army is none to the engine, *provisional*), the upper bar's without an own one.
+    /// army is none to the engine, E10 decision 24), the upper bar's without an own one.
     pub(super) fn transformer_bar(&self) -> Bar {
         self.own_bar(true).unwrap_or(Bar::Upper)
     }

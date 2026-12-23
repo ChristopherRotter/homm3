@@ -418,7 +418,7 @@ impl<'a> Screen<'a> {
     /// mouse; Enter or Escape Exit pressed, the hall's end at the release. In a building's dialog
     /// the moves its hover, a click on Build (enabled) the build, on Cancel the hall again with its
     /// hover at the mouse; Enter presses Build (enabled), Escape Cancel, each acting at its key's
-    /// release (E24 M7 T8, R2-2: the popup's and the keys' timing *provisional*, not recorded).
+    /// release (E24 M7 T8, R2-2; the popup's and the keys' timing recorded, `build-keys`, T9).
     /// The presses act at once, the buttons' clicks at their release ([`super::held`], E24 M7 T9).
     /// The kingdom bar's items show their box at the press (E24 M7's leftovers, design-m7 §7.82):
     /// the hover first, then the item's Help.txt long text, left an OK box, right a held one
@@ -730,8 +730,8 @@ impl<'a> Screen<'a> {
     /// the visitor: `town_tavern_hire`), the town screen refreshed unseen and the lower bar's old
     /// picture kept, `buildtwn` started, then the bar's rectangle dissolved toward the new bars in
     /// eight steps of 33 ms (the panel the facts after it from the first step, [`Self::taken`]);
-    /// at its end `wait_for_sample` ([`Self::waited`]) and the hired hero's `town_visit_buildings` (none modelled: *provisional*, the
-    /// recordings' towns have no visit's building).
+    /// at its end `wait_for_sample` ([`Self::waited`]) and the hired hero's `town_visit_buildings`
+    /// (its steps the host's, [`Self::build_visit`]; recorded, `tavern-hire-visit`, E24 M7 T9).
     ///
     /// # Errors
     /// No facts after it.
@@ -970,8 +970,8 @@ impl<'a> Screen<'a> {
     /// The tavern's click's end at `t`: the case's `town_screen_refresh` after `town_tavern_click`
     /// returns (the view drawn again), then 0x5D4217 (recorded, `tavern-hire` at 1 964: the hover
     /// at the mouse, the steps overdue run); after the hired hero's visit at its last step's close
-    /// (T6E-8), where the visit's boxes took the mouse's messages, so no hover (*provisional*, as
-    /// a build's visit's recorded end: [`Self::visit_next`]).
+    /// (T6E-8), where the visit's boxes took the mouse's messages, so no hover (recorded,
+    /// `tavern-hire-visit`; as a build's visit's end: [`Self::visit_next`]).
     pub(super) fn hire_end(&mut self, t: u32) {
         self.draw_view();
         self.changed(t);
