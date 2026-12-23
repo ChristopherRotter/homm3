@@ -1482,8 +1482,9 @@ impl Hover {
     /// click on one of the team's uses it).
     #[must_use]
     pub fn shipyard_door(&self, at: [i32; 3]) -> Option<[i32; 3]> {
-        let tile = (self.current(at, None)).filter(|t| self.explored(at) && t.class == SHIPYARD)?;
-        self.entrance(at, &tile)
+        self.current(at, None)
+            .filter(|t| self.explored(at) && t.class == SHIPYARD)
+            .and_then(|tile| self.entrance(at, &tile))
     }
 
     /// [`Hover::cursor`] with the selected hero's reach `costs` (the points each path costs, by

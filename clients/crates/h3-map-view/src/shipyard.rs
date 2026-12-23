@@ -169,11 +169,8 @@ pub fn own(view: &GameObservation, rules: &GameRuleset, at: [i32; 3]) -> Option<
                     || view.adventure.heroes.iter().any(|h| h.pos == tile)
             });
             let tile = o.boat_tile.and_then(|p| {
-                Some(Pos {
-                    x: u8::try_from(p.x).ok()?,
-                    y: u8::try_from(p.y).ok()?,
-                    z: p.level,
-                })
+                let at = u8::try_from(p.x).ok().zip(u8::try_from(p.y).ok());
+                at.map(|(x, y)| Pos { x, y, z: p.level })
             });
             Some(Own {
                 object: (o.object_type, o.anchor),

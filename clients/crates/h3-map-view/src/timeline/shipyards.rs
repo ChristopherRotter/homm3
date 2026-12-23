@@ -36,9 +36,9 @@ impl Loop {
             Arc::make_mut(&mut self.finds).push(f.clone());
             self.finds.len() - 1
         });
-        if let Some(host) = &mut self.host {
-            Arc::make_mut(host).shipyards.push((asked.at, told));
-        }
+        self.host
+            .iter_mut()
+            .for_each(|host| Arc::make_mut(host).shipyards.push((asked.at, told)));
         self.shipyard_asked = None;
     }
 
@@ -70,8 +70,8 @@ impl Loop {
 
     /// The recording's find of the Shipyard on `tile`, told on its entrance.
     fn shipyard_at(&self, tile: [i32; 3]) -> Option<usize> {
-        let door = self.hover.as_ref()?.shipyard_door(tile)?;
-        (self.finds.iter()).position(|f| [f.at.x, f.at.y, f.at.z].map(i32::from) == door)
+        let door = self.hover.as_ref().and_then(|h| h.shipyard_door(tile));
+        (self.finds.iter()).position(|f| Some([f.at.x, f.at.y, f.at.z].map(i32::from)) == door)
     }
 
     /// `mobilize_hero` 0x4175E0 with 0, 0, 1.
