@@ -4,7 +4,7 @@
 
 use h3_content::Quirks;
 use h3_rmg::{
-    AIMS, BalanceMeasure, BalanceObjective, COST_WHOLE, Cells, CrtRand, Fairness, Fit,
+    AIMS, BalanceMeasure, BalanceObjective, COST_WHOLE, Cells, Choices, CrtRand, Fairness, Fit,
     GenerateError, GeneratedMap, Generator, LayoutMeasure, LayoutObjective, LayoutReport,
     LookMeasure, MAX_ATTEMPTS, MAX_GATE_ROOM, MAX_TRIES, MAX_WEIGHT, MAX_WORK, MapFormat, MapSize,
     NoTrace, Objectives, Pace, Placement, Preset, Probe, Refusal, SEA_TARGETS, SITE_TEMPLATE,
@@ -329,6 +329,35 @@ fn the_fair_preset_tries_more_on_the_same_layouts() {
     let recounts = |p: &Preset| p.recounts.as_flattened().as_flattened().to_vec();
     let mut both = recounts(fair).into_iter().zip(recounts(default));
     assert!(both.all(|(more, less)| more >= less));
+    // The cap on a run's work leaves room for both at every size, whoever plays and by either set of
+    // rules.
+    let sizes = [
+        MapSize::Small,
+        MapSize::Medium,
+        MapSize::Large,
+        MapSize::ExtraLarge,
+    ];
+    let rules = ["base:faithful", "base:strict-fixed"].map(|p| original(p).0.quirks().clone());
+    for (size, two_levels) in sizes.into_iter().flat_map(|s| [(s, false), (s, true)]) {
+        for (players, computers) in (1..=8).flat_map(|p| (0..=8 - p).map(move |c| (p, c))) {
+            if players + computers < 2 {
+                continue;
+            }
+            let choices = Choices {
+                two_levels,
+                ..choices(size, players, computers)
+            };
+            for (preset, quirks) in known.iter().flat_map(|p| rules.iter().map(move |q| (p, q))) {
+                let objectives = preset.objectives(quirks.clone(), size, two_levels);
+                assert_eq!(
+                    with(objectives, settings(&choices)).check(),
+                    Ok(()),
+                    "{}",
+                    preset.key
+                );
+            }
+        }
+    }
 }
 
 #[test]
@@ -515,11 +544,29 @@ fn malformed_presets_are_refused() {
         ("horizon = 20\n", ""),
         ("boats = false", "boats = 0"),
         ("[100, 200, 300, 400, 500]", "[100, 200, 300, 400]"),
+        // One too many is no list of theirs either, wherever two or five are asked for.
+        (
+            "[100, 200, 300, 400, 500]",
+            "[100, 200, 300, 400, 500, 600]",
+        ),
+        ("medium = [3000, 4000]", "medium = [3000, 4000, 5000]"),
+        ("small = [2, 3]", "small = [2, 3, 1]"),
+        ("small = [5, 6]", "small = [5, 6, 7]"),
+        ("small = [9, 10]", "small = [9, 10, 100]"),
+        ("small = [1, 2]", "small = [100, 1, 2]"),
+        ("chance = [2500, 2600]", "chance = [2500, 2600, 2700]"),
+        ("[500, 1500]", "[500, 1500, 2500]"),
+        ("[[500, 1500], ", "[[400, 500], [500, 1500], "),
         ("extra_large = 6 }", "huge = 6 }"),
         ("gold = 16", "gold = -16"),
     ] {
         assert!(matches!(with(from, to), RmgPackError::Syntax(_)), "{to}");
     }
+    let one_more = with("[5, 6]", "[5, 6, 7]").to_string();
+    assert!(
+        one_more.contains("a list of 3 where 2 are asked for"),
+        "{one_more}"
+    );
     for (from, to, why) in [
         ("synthetic:plain", "plain", "`plain` is not a valid key"),
         (

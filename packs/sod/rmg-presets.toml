@@ -80,6 +80,8 @@ extra_large = [38_000_000, 38_000_000]
 # two times what the original's took before step 13 got cheaper (the user, 2026-12-22, decisions 20 and
 # 21; docs/epics/E30-log-fairest.md, "The price"), by the same flag as the work. None are made again
 # where one alone is over that: a recount wins more for its time.
+# A bound of a layout's objective (none here has one) comes before the balance: with one the redraw closest
+# to it is kept, not the fairest.
 [preset.redraws.partition_units_on]
 small = [1, 1]
 medium = [1, 1]

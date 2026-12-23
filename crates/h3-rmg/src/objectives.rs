@@ -44,8 +44,9 @@ const TRY: u64 = 1_000;
 /// What the rest of an attempt costs, steps 7 to 15 and the gates, in site pairs a cell: 500 to 1 000.
 const FINISH: u64 = 1_000;
 
-/// What a redraw costs, steps 4 to 15 again and the gates (RMG-AIM-030), in site pairs a cell: 700 to
-/// 1 500 (S to XL).
+/// What a redraw costs, steps 4 to 15 again and the gates (RMG-AIM-030), in site pairs a cell. The dearest
+/// found takes 1 330: every template that a size keeps was tried, the two dozen dearest with 12 seeds more
+/// (`docs/epics/E30-log-fairest.md`, "The cap").
 const REDRAW: u64 = 1_500;
 
 /// What a recount costs, the balance measured once more (RMG-AIM-031), in site pairs a cell: 4 to 6 with

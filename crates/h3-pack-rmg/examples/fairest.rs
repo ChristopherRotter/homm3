@@ -4,14 +4,14 @@
 //!
 //! ```text
 //! cargo run --release -p h3-pack-rmg --example fairest -- --rows FILE [--ways 0+0,0+30,1+30]
-//!     [--players 2] [--seeds 1] [--from 0] [--every 1] [--attempts 4] [--profile base:faithful]
-//!     [--threads 2]
+//!     [--players 2] [--seeds 1] [--from 0] [--every 1] [--sizes S,M2] [--attempts 4]
+//!     [--profile base:faithful] [--threads 2]
 //! cargo run --release -p h3-pack-rmg --example fairest -- --read FILE[,FILE…] [--by size|players]
 //! ```
 //!
 //! A way is its redraws, `+`, its recounts, and with `*N` behind them N attempts of its own; or a
 //! preset, `sod:fair`, as it is. The cases
-//! are the lab's by the same options. `--rows` adds a line to FILE for each map as it is done; the same
+//! are the lab's by the same options, `--sizes` leaving some of them (`2`: two levels). `--rows` adds a line to FILE for each map as it is done; the same
 //! command again makes what is missing. `--read` prints per way the balance by the preset's armies and
 //! by others, its scores, the look, the layout's cost, and how the attempts went.
 // An adapter's tool: threads, reported numbers in floating point, never fed back.
@@ -49,6 +49,7 @@ struct Args {
     seeds: u64,
     from: usize,
     every: usize,
+    sizes: Vec<String>,
     attempts: Option<u8>,
     profile: String,
     threads: usize,
@@ -64,6 +65,7 @@ fn args() -> Result<Args, String> {
         seeds: 1,
         from: 0,
         every: 1,
+        sizes: Vec::new(),
         attempts: None,
         profile: "base:faithful".to_owned(),
         threads: 2,
@@ -84,6 +86,7 @@ fn args() -> Result<Args, String> {
             "--seeds" => out.seeds = value.parse().map_err(bad)?,
             "--from" => out.from = value.parse().map_err(bad)?,
             "--every" => out.every = value.parse().map_err(bad)?,
+            "--sizes" => out.sizes = value.split(',').map(str::to_owned).collect(),
             "--attempts" => out.attempts = Some(value.parse().map_err(bad)?),
             "--threads" => out.threads = value.parse().map_err(bad)?,
             "--profile" => out.profile = value,
@@ -227,6 +230,10 @@ fn make(args: &Args, path: &str) -> Result<(), String> {
     let all = cases(&part, args.seeds, args.players);
     let mut todo: Vec<(usize, Case, &str)> = Vec::new();
     for (k, case) in (all.iter().enumerate()).skip(args.from).step_by(args.every) {
+        let size = format!("{}{}", SIZES[case.size].1, ["", "2"][case.levels]);
+        if !args.sizes.is_empty() && !args.sizes.contains(&size) {
+            continue;
+        }
         for name in &args.ways {
             if way(name).is_none() && known.iter().all(|p| p.key != *name) {
                 return Err(format!("--ways {name}: not redraws+recounts nor a preset"));

@@ -137,8 +137,8 @@ struct PresetFile {
 struct VariantDto {
     key: String,
     of: String,
-    redraws: UnitsDto<[u8; 2]>,
-    recounts: UnitsDto<[u16; 2]>,
+    redraws: UnitsDto<List<u8, 2>>,
+    recounts: UnitsDto<List<u16, 2>>,
 }
 
 #[derive(Deserialize)]
@@ -150,9 +150,9 @@ struct PresetDto {
     look: Option<u16>,
     sea: SeaDto,
     gate_room: u16,
-    work: UnitsDto<[u64; 2]>,
-    redraws: UnitsDto<[u8; 2]>,
-    recounts: UnitsDto<[u16; 2]>,
+    work: UnitsDto<List<u64, 2>>,
+    redraws: UnitsDto<List<u8, 2>>,
+    recounts: UnitsDto<List<u16, 2>>,
     objectives: BTreeMap<String, ObjectiveDto>,
     balance: BalanceDto,
 }
@@ -167,7 +167,7 @@ struct BalanceDto {
     mines: MinesDto,
     day: u32,
     boats: bool,
-    armies: [u32; 5],
+    armies: List<u32, 5>,
     objectives: BTreeMap<String, ObjectiveDto>,
 }
 
@@ -224,11 +224,32 @@ impl<T> UnitsDto<T> {
     }
 }
 
+impl<T, const N: usize> UnitsDto<List<T, N>> {
+    fn lists(self) -> [[[T; N]; 4]; 2] {
+        self.both().map(|sizes| sizes.map(|list| list.0))
+    }
+}
+
+/// `N` values, neither more nor fewer: an array alone would take the first `N` of a longer list.
+#[derive(Deserialize)]
+#[serde(try_from = "Vec<T>")]
+struct List<T, const N: usize>([T; N]);
+
+impl<T, const N: usize> TryFrom<Vec<T>> for List<T, N> {
+    type Error = String;
+
+    fn try_from(list: Vec<T>) -> Result<Self, String> {
+        let found = list.len();
+        let list = list.try_into().map(Self);
+        list.map_err(|_| format!("a list of {found} where {N} are asked for"))
+    }
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ShareDto {
-    chance: [u16; 2],
-    share: [[u16; 2]; 2],
+    chance: List<u16, 2>,
+    share: List<List<u16, 2>, 2>,
 }
 
 #[derive(Deserialize)]
@@ -280,8 +301,8 @@ fn preset(manifest: &PackManifest, p: PresetDto) -> Result<Preset, RmgPackError>
     })?;
     let [seas, islands] = [p.sea.normal, p.sea.islands].map(|water| {
         water.both().map(|sizes| Seas {
-            chance: sizes.each_ref().map(|s| s.chance),
-            share: sizes.map(|s| s.share),
+            chance: sizes.each_ref().map(|s| s.chance.0),
+            share: sizes.map(|s| s.share.0.map(|range| range.0)),
         })
     });
     let both = seas.iter().chain(&islands);
@@ -296,7 +317,7 @@ fn preset(manifest: &PackManifest, p: PresetDto) -> Result<Preset, RmgPackError>
         pace: Pace {
             day: b.day,
             boats: b.boats,
-            beats: b.armies,
+            beats: b.armies.0,
             ..Pace::default()
         },
         horizon: b.horizon,
@@ -317,11 +338,11 @@ fn preset(manifest: &PackManifest, p: PresetDto) -> Result<Preset, RmgPackError>
         seas,
         islands,
         gate_room: p.gate_room,
-        work: p.work.both(),
+        work: p.work.lists(),
         tries: p.tries,
         attempts: p.attempts,
-        redraws: p.redraws.both(),
-        recounts: p.recounts.both(),
+        redraws: p.redraws.lists(),
+        recounts: p.recounts.lists(),
         fairness,
         apart,
         look: p.look,
@@ -344,8 +365,8 @@ fn variant(
     })?;
     checked(Preset {
         key: v.key,
-        redraws: v.redraws.both(),
-        recounts: v.recounts.both(),
+        redraws: v.redraws.lists(),
+        recounts: v.recounts.lists(),
         ..of.clone()
     })
 }
