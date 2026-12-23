@@ -1,9 +1,10 @@
 # E24 M7 T6c4 (design-m7 §7.49, `MCL-STUB-8` narrowed to the first day): a hot seat's cover's
 # boxes in play, on the town set's `castle-events` situation's map (as `town-events.window.txt`;
 # `h3play.py run clients/map/games/town-events-seat.window.txt --map <m>.gz`, Red and Blue humans).
-# Red's cover, its End Turn; Blue's cover, its End Turn; Red's cover on day 2, its OK: over the
-# cover the timed event's box, the town event's, the visitor's Stables box, the buildings' and the
-# creatures', each closed by Enter (the resource bar the new day's as each opens); then the start.
+# Red's cover, its End Turn; Blue's cover, his days left's box, its End Turn; Red's cover on day 2,
+# its OK: over the cover the timed event's box, the town event's, the visitor's Stables box, the
+# buildings' and the creatures', each closed by Enter (the resource bar the new day's as each
+# opens, the panel the date's); then the start.
 
 wait 3
 # the cover's box ("Red's turn.")
@@ -17,6 +18,9 @@ wait 4
 # Blue's cover's box
 key Return
 wait 3
+# Blue holds no town: the days left to take one (E24 M8 T8b)
+key Return
+wait 1.5
 key e
 wait 1.5
 key Return

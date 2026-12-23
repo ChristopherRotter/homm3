@@ -2077,3 +2077,11 @@ read from the turns before"), so built as the original's. No protocol, engine or
 - **Read:** one panel serves all the computers' turns, its step gives it each next crest; a hot seat's cover asks for
   the date's window.
 - **Registered:** MCL-Q339 (a computer without a hero), `MCL-STUB-224` (each crest in turn while the computers think).
+- **Checked:** the tests and clippy of `h3-map-view` and `h3-map-client`; 30 drawn sequences with turns the same,
+  `turn-town-visit` among them; the play games `town-events` (64 of 64 frames read back exact, Blue's crest and the
+  hourglass seen under the first box, the first box's gold added) and `town-events-seat` (25, 19 and 31, all exact, the
+  date's window under every box). **The seat's script had fallen out of step** since a player without a town is told
+  his days left (M8 T8b): it stopped on Blue's day 1 with every frame "exact"; it takes one Enter more now. A game's
+  "exact" says nothing of how far it came: its last shot, or its replay's day, does. Tests alone: the window after a
+  computer's turn in sight, several computers, a server's game, the lone human's boxes. Not run: the coverage,
+  `check.sh`, the scoped verify.
