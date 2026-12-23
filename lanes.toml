@@ -394,6 +394,7 @@ paths = [
     "clients/map/",
     "docs/epics/E24*",
     "docs/lanes/map-client/",
+    "docs/rules/quirks-map-client.md",
 ]
 
 # The web portal (E21; the user, 2026-12-21, WEB-Q1): a server's web surface, static files over the
