@@ -591,6 +591,7 @@ fn a_button_the_mouse_holds_follows_it_and_clicks_at_a_release_over_it() {
         timed(1120, Input::KeyDown(Key::Return)),
         timed(1130, Input::KeyUp(Key::Down)),
         timed(1140, Input::RightPress(away)),
+        timed(1150, Input::Press(away)),
     ];
     screen.play(&inputs, 1110).unwrap();
     assert_eq!((pressed(&screen), screen.pressed()), ([false; 2], None));
@@ -618,6 +619,14 @@ fn a_button_the_mouse_holds_follows_it_and_clicks_at_a_release_over_it() {
     screen.play(&inputs, 1240).unwrap();
     assert_eq!((screen.top, screen.held, screen.pressed()), (2, None, None));
     assert!(at(&screen, 1240).contains(&"due 1350".to_string()));
+    // A button's release with none held asks nothing; a whole click ends a hold as a release does.
+    assert_eq!(screen.ask(Input::Release(up)), None);
+    screen.play(&[timed(1250, Input::Press(up))], 1250).unwrap();
+    assert_eq!(screen.ask(Input::RightRelease(up)), None);
+    screen
+        .play(&[timed(1260, Input::Click(away))], 1260)
+        .unwrap();
+    assert_eq!((screen.held, screen.sounds().len()), (None, 1));
     // Exit's state told down and up; the right button's release ends a hold as the left's.
     screen
         .play(&[timed(1300, Input::Press(exit))], 1300)
@@ -2132,6 +2141,22 @@ fn the_left_clicks_and_presses_the_original_does_nothing_on_are_silent() {
         assert_eq!(screen.closed, None, "{item:#x} {input:?}");
         assert!(screen.sounds().is_empty(), "{item:#x} {input:?}");
     }
+    // An item none of the tables names is refused, told.
+    let mut p = p.clone();
+    p.items.push(Item::Area(h3_ui::ui::Area {
+        id: 0x300,
+        at: [0, 0],
+        size: [4, 4],
+        hint: None,
+    }));
+    let texts = texts();
+    let mut screen = opened(&[9, 13], true, (&p, &b, &texts));
+    let point = taking(&p, 0x300, (&p, &b)).unwrap();
+    let refused = screen.play(&[timed(300, Input::Press(point))], 300);
+    assert_eq!(
+        refused.unwrap_err().to_string(),
+        "at 300 ms: a left click there is not modelled yet"
+    );
 }
 
 /// The screen of a town of `faction` whose view holds a piece of each building of `standing`

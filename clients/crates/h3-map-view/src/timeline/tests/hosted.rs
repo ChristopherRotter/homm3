@@ -1867,6 +1867,9 @@ fn a_hero_the_castle_gate_alone_selected_is_shown_with_the_buttons_as_they_were(
         let disabled = panels::disabled(&l.kingdom, l.buttons, 1);
         assert_eq!((disabled[2].1, disabled[4].1), (off, off));
     }
+    // The same without sound.
+    town.sound = None;
+    assert!(town_closed(&town, unshown.clone(), select).buttons.off);
     // The next choice draws them.
     let chosen = l.chosen_hero(0).cloned().unwrap();
     l.choose_hero(21, 0, chosen);
