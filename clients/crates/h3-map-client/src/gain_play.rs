@@ -63,10 +63,15 @@ impl Before {
 
 /// The assemblies a yes asked for, not played yet: the engine takes none while it holds a decision
 /// of the viewer's open.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct Assemblies(Vec<(u16, u32)>);
 
 impl Assemblies {
+    /// Whether none waits.
+    pub(crate) fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
     /// Combination `whole`'s assembly on hero `hero`.
     pub(crate) fn add(&mut self, hero: u16, whole: u32) {
         self.0.push((hero, whole));
@@ -147,13 +152,14 @@ impl Gains {
         hero: Option<u16>,
         (now, lines): (u64, &mut Vec<String>),
     ) -> Result<(), String> {
-        self.assemblies.play(s, now, lines)?;
+        self.assemble(s, (now, lines))?;
         self.before = Before::of(&*s, hero);
         self.due.clear();
         Ok(())
     }
 
-    /// The assemblies waiting played if the engine takes them now ([`Assemblies::play`]).
+    /// The assemblies waiting played if the engine takes them now ([`Assemblies::play`]), the start's
+    /// first.
     ///
     /// # Errors
     /// The session's.
@@ -162,6 +168,7 @@ impl Gains {
         s: &mut dyn Session,
         (now, lines): (u64, &mut Vec<String>),
     ) -> Result<(), String> {
+        s.begun(now, lines)?;
         self.assemblies.play(s, now, lines)
     }
 

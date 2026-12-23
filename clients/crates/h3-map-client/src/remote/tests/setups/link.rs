@@ -111,10 +111,14 @@ fn settle(clients: &mut [&mut Client]) {
 /// start map selected and slot 0 blue, the advanced options shown (a guest then takes the first
 /// colour free): its id.
 fn opened(client: &mut Client) -> u32 {
+    opened_with(client, &[map(START).1, map(OTHER).1])
+}
+
+/// [`opened`] with the `entries` listed.
+fn opened_with(client: &mut Client, entries: &[Entry]) -> u32 {
     client.link.open_setup(RULES, "Duel night", "Ann");
     client.until("the setup", |e| matches!(e, Event::Opened(_)));
     let game = client.link.view().unwrap().game;
-    let entries = [map(START).1, map(OTHER).1];
     client.link.show_panel(2);
     client.link.send_list(entries.iter().map(summary).collect());
     client.link.select(Some(0), heroes(&entries[0].heroes));

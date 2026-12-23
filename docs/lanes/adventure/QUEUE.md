@@ -204,3 +204,6 @@ None queued. **E12 is done** (closed 2026-12-22, T45; `docs/epics/E12-map-object
   The second pull request adds your inbox's request of T6g: `WorldView::marks` (`WorldMark`, ADV-INF-010, -011), the
   tiles and owners the original's minimap colours, computed when the view is built; `h3-game`: `MeetingTaught`
   (HER-SPL-007) and `book_with` (GAM-SPL-002).
+  The third (`map-client/e24-m6-t9-swap`, `cross-lane`): **HER-ART-009**, `h3_heroes::held_changes` and `Manage::Held` (a
+  held artifact's steps, all or none, MCL-Q264; never listed; so `Manage` is no longer `Copy`), `held_artifact`'s
+  `steps`, `GameState::bonus_artifact` (GAM-BON-004, not hashed); replay format 46. No state or hash changed.

@@ -32,7 +32,7 @@ use crate::looks::HeroLooks;
 use crate::town::puzzle::ObeliskCount;
 use crate::town::tavern::TavernHeroView;
 use crate::town::view::{TownView, town_views, views_of};
-use crate::{Bonus, GameRuleset, GameState, Handicap, MonthKind, Trade, WeekKind};
+use crate::{Bonus, BonusArtifact, GameRuleset, GameState, Handicap, MonthKind, Trade, WeekKind};
 
 /// Who an observation or an event's projection is for (ADR-0017 point 2). The spectator, who
 /// sees public facts only, comes with the server lane as an additive variant.
@@ -119,6 +119,10 @@ pub struct GameObservation {
     /// The viewer's Quick Combat setting (GAM-BAT-017; E24 M8 T6c, design-m8 §8.39): its own,
     /// never another player's.
     pub quick_combat: bool,
+    /// The treasure the viewer's starting bonus gave its first hero, and where (GAM-BON-004; E24 M6
+    /// T9, MCL-Q265): its own, never another player's, whose kind of bonus alone is public. No event
+    /// changes it.
+    pub bonus_artifact: Option<BonusArtifact>,
     /// The game's result, once it is over (GAM-END-004 to -007; E10 T4): public.
     pub result: Option<GameResult>,
     /// The scenario's victory and loss as the build settled them (GAM-VIC-001; E10 T10a2b,
@@ -697,6 +701,8 @@ pub fn observe(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> GameOb
         days_without_town: state.days_without_town(player),
         // rule: GAM-BAT-017
         quick_combat: state.quick_combat(player).unwrap_or(false),
+        // rule: GAM-BON-004
+        bonus_artifact: state.bonus_artifact(player),
         // rule: GAM-END-007
         result: state.result(),
         // rule: GAM-VIC-001

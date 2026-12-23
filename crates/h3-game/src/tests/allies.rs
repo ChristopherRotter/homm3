@@ -799,10 +799,19 @@ pub(super) fn every_command(game: &GameState) -> Vec<Manage> {
                 target: CreatureTypeId::from_raw(1),
             }))
     });
+    // HER-ART-009: from blue's onto red's (a gift the other way is never listed: `held.rs`).
+    let held = (0..game.hero(SECOND).unwrap().worn.len()).map(|at| Manage::Held {
+        from: (SECOND, ArtifactPlace::Worn(Position(at))),
+        steps: vec![HeldStep::Drop {
+            hero: RED_HERO,
+            at: ArtifactPlace::Backpack(0),
+        }],
+    });
     moves
         .chain(dismissals)
         .map(Manage::Army)
         .chain(artifacts)
+        .chain(held)
         .chain(settings)
         .collect()
 }
@@ -838,6 +847,7 @@ fn no_gift(game: &GameState, command: &Manage) -> bool {
         | Manage::Disassemble { hero, .. }
         | Manage::Dismiss { hero }
         | Manage::Upgrade { hero, .. } => hero == SECOND,
+        Manage::Held { from, .. } => from.0 == SECOND,
         // A trade's (`trades.rs`).
         Manage::Pass => false,
     }
@@ -855,6 +865,7 @@ fn never(command: &Manage) -> bool {
         | Manage::Disassemble { hero, .. }
         | Manage::Dismiss { hero }
         | Manage::Upgrade { hero, .. } => hero == SECOND,
+        Manage::Held { from, .. } => from.0 == SECOND,
         // A trade's (`trades.rs`).
         Manage::Pass => false,
     }
@@ -890,7 +901,7 @@ fn adv_quirk_90_a_computer_s_meeting_takes_from_an_ally_s_hero_a_human_s_gives_a
         let mut taken = 0;
         for command in every_command(&game) {
             let mut tried = game.clone();
-            let given = GameCommand::Manage(command);
+            let given = GameCommand::Manage(command.clone());
             let blocked = if takes {
                 never(&command)
             } else {

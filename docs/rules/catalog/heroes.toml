@@ -1211,6 +1211,24 @@ numeric  = "integer"
   confidence = "high"
 
 [[rule]]
+id       = "HER-ART-009"
+title    = "Artifacts change places through the hand, all of them or none"
+context  = "heroes"
+status   = "verified"
+summary  = "An artifact is taken up at a hero's position or backpack place and put down by a list of steps on the player's heroes: a drop onto a position whose slot and locks take it with its own artifact gone (HER-ART-001), that one in hand next, or into a backpack below its most at an index (HER-ART-002); an assembly or a disassembly of what is worn (HER-ART-006). After a drop where nothing lay nothing is in hand and no further one is taken up. The Spell Book and the Catapult never move (HER-ART-005). Every step is checked on the heroes as the steps before it left them, and one refused refuses the whole. A single drop is HER-ART-005's move, but that what lay there need not fit back: so more than two artifacts change places without a free one. The original holds the artifact on the mouse's cursor through any number of presses, off every hero; here nothing is off the heroes between two commands (MCL-Q211 (b), MCL-Q264). E24 M6 T9: `h3_heroes::{HeldStep, held_changes}`, `h3_game::Manage::Held`, `h3_game::held_artifact`."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (docs/epics/E24-design-m6.md sections 6.57, 6.66 and 6.68; docs/exe/map.toml): swap_worn_click 0x5AF590 asks of a drop only hero_can_replace_artifact 0x4E2840 (0x5AF7E3), then puts the held artifact on and takes what lay there on the cursor (held_artifact 0x698A88; 0x5AF91C to 0x5AF956), with no test of a backpack; swap_backpack_click 0x5AF990 inserts it by hero_give_backpack_artifact 0x4E2F90, refused at 64; swap_manager_close 0x5AED20 gives what is held to the visitor by hero_give_artifact 0x4E3070, whose refusal nobody tests (the artifact is lost: not copied)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "MCL-Q264 (a) and MCL-Q211 (b) (QUESTIONS-ANSWERED.md of the map-client lane): one command, checked whole, never lost or doubled, never nowhere in a state"
+  confidence = "high"
+
+[[rule]]
 id       = "HER-WAR-002"
 title    = "A destroyed war machine takes its artifact"
 context  = "heroes"

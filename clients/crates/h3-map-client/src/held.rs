@@ -12,30 +12,33 @@
 //! over a server alike, its answer laid over the seat's own view ([`Read`]); the comparisons'
 //! sources ask the same of their own engine ([`read`]). An artifact held off one hero of a meeting
 //! is dropped on either (T4b2b, T4b4; design §6.18, §6.20): `onto`, the hero itself on its screen.
+//! One a drop left without a place but the hand is held on, with what was done since the first was
+//! picked up (`steps`: HER-ART-009, MCL-Q264, `MCL-STUB-142` lifted; design §6.68), of which the
+//! engine learns whole, once nothing is in hand.
 
 use h3_contracts::PlayerId;
 use h3_game::{GameRuleset, GameState, Viewer};
-use h3_map_view::hero::{self, Held, POSITIONS, Refusal};
+use h3_map_view::hero::{self, Held, Lift, POSITIONS, Refusal};
 use h3_protocol::map::game::{answer, observe};
 use h3_protocol::wire::game::{
     ArtifactAt, ArtifactPlace, GameAnswer, GameCommand, GameObservation, GameQuery, HeldRefusal,
-    Manage,
+    HeldStep, Manage,
 };
 
 /// What a screen reads while the artifact `held` is on its cursor (T3c2b2, design §6.14; T4b4,
 /// §6.20), of the hero it is dropped on.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Read {
-    /// The viewer's view as if the artifact were off its hero: that hero's details, and the facts
-    /// that change by it.
+    /// The viewer's view as if the artifact were off its hero, after the steps: the heroes' details
+    /// and facts that change by it.
     pub view: GameObservation,
     /// The engine's worn positions of the hero dropped on that take it, ascending: each where the
     /// engine's move goes (HER-ART-001, -005), what one holds going back to its place, the
     /// original's swap through the cursor.
     pub takes: Vec<u16>,
-    /// The positions more of the viewer's own hero dropped on that take it by two of the engine's
-    /// moves, each with where its artifact goes first (E24 M6 T9, design §6.57).
-    pub lifts: Vec<(u16, ArtifactAt)>,
+    /// The positions more of the viewer's own hero dropped on that take it, each with what becomes of
+    /// its artifact (E24 M6 T9, design §6.57, §6.68).
+    pub lifts: Vec<(u16, Lift)>,
     /// Why the backpack of the hero dropped on refuses it, none when a drop there goes (one held
     /// off that backpack always goes back).
     pub refusal: Option<Refusal>,
@@ -44,13 +47,14 @@ pub struct Read {
     pub back: ArtifactPlace,
 }
 
-/// The question of the artifact `held` off hero `off`, dropped on hero `onto`.
+/// The question of the artifact `held` off hero `off`, dropped on hero `onto`, after `steps`.
 #[must_use]
-pub const fn question((off, onto): (u16, u16), held: &Held) -> GameQuery {
+pub fn question((off, onto): (u16, u16), held: &Held, steps: &[HeldStep]) -> GameQuery {
     GameQuery::Held {
         hero: off,
         place: held.place,
         onto,
+        steps: steps.to_vec(),
     }
 }
 
@@ -61,16 +65,14 @@ impl Read {
     #[must_use]
     pub fn of(mut view: GameObservation, answer: GameAnswer) -> Option<Self> {
         let GameAnswer::Held {
-            hero,
-            held: Some(held),
-            ..
+            held: Some(held), ..
         } = answer
         else {
             return None;
         };
         for info in &mut view.heroes {
-            if info.id == hero {
-                info.details = Some(held.details.clone());
+            if let Some(told) = held.details.iter().find(|told| told.hero == info.id) {
+                info.details = Some(told.details.clone());
             }
             if let Some(told) = held.facts.iter().find(|told| told.hero == info.id) {
                 info.facts.clone_from(&told.facts);
@@ -80,7 +82,7 @@ impl Read {
             view,
             takes: held.takes,
             lifts: (held.lifts.iter())
-                .map(|lift| (lift.position, lift.to))
+                .map(|lift| (lift.position, lift.to.map_or(Lift::InHand, Lift::To)))
                 .collect(),
             refusal: held.refusal.map(|refusal| match refusal {
                 HeldRefusal::Full => Refusal::Full,
@@ -99,10 +101,11 @@ pub fn read(
     rules: &GameRuleset,
     viewer: PlayerId,
     heroes: (u16, u16),
-    held: &Held,
+    (held, steps): (&Held, &[HeldStep]),
 ) -> Option<Read> {
     let view = observe(state, rules, Viewer::Player(viewer));
-    Read::of(view, answer(state, rules, viewer, question(heroes, held)))
+    let asked = question(heroes, held, steps);
+    Read::of(view, answer(state, rules, viewer, asked))
 }
 
 /// The worn positions lit while the artifact `held` is on the cursor, in the screen's order
@@ -113,24 +116,23 @@ pub fn lit(takes: &[u16], held: &Held, positions: &[u16; POSITIONS]) -> [bool; P
     core::array::from_fn(|p| held.at == Some(p) || takes.contains(&positions[p]))
 }
 
-/// The positions of `lifts` ([`Read::lifts`]) lit on `screen` too, each with where its artifact
-/// goes first ([`hero::Screen::lifts`]).
-// stub: MCL-STUB-142 (both backpacks full: no place for the combination on its way to the cursor)
-pub fn lift(screen: &mut hero::Screen, lifts: &[(u16, ArtifactAt)]) {
+/// The positions of `lifts` ([`Read::lifts`]) lit on `screen` too, each with what becomes of its
+/// artifact ([`hero::Screen::lifts`]).
+pub fn lift(screen: &mut hero::Screen, lifts: &[(u16, Lift)]) {
     for p in 0..POSITIONS {
         let found = lifts.iter().find(|(q, _)| *q == screen.positions[p]);
-        screen.lifts[p] = found.map(|&(_, at)| at);
+        screen.lifts[p] = found.map(|&(_, lift)| lift);
         screen.lit[p] |= found.is_some();
     }
 }
 
-/// Whether `command` is an artifact's move: refused, no artifact is held any more (the hero
-/// screen's and the meeting's `move_refused`; E24 M6 T8, R2-8).
+/// Whether `command` is an artifact's move, or a held one's steps: refused, no artifact is held any
+/// more (the hero screen's and the meeting's `move_refused`; E24 M6 T8, R2-8).
 pub(crate) const fn moves(command: &GameCommand) -> bool {
     matches!(
         command,
         GameCommand::Manage {
-            manage: Manage::Artifact { .. }
+            manage: Manage::Artifact { .. } | Manage::Held { .. }
         }
     )
 }
@@ -139,27 +141,32 @@ pub(crate) const fn moves(command: &GameCommand) -> bool {
 /// ([`Read::back`]): none where it is already.
 #[must_use]
 pub fn give_back(hero: u16, held: &Held, to: ArtifactPlace) -> Option<GameCommand> {
-    give_back_to((hero, hero), held, to)
+    give_back_to((hero, hero), (held, &[]), to)
 }
 
 /// The engine's move of the artifact `held` off hero `off` to place `to` of hero `onto` (the
-/// meeting's close, [`Read::back`]): none where it is already.
+/// meeting's close, [`Read::back`]): none where it is already; after `steps` they and the drop
+/// there, one command.
 #[must_use]
 pub fn give_back_to(
     (off, onto): (u16, u16),
-    held: &Held,
+    (held, steps): (&Held, &[HeldStep]),
     to: ArtifactPlace,
 ) -> Option<GameCommand> {
-    (off != onto || to != held.place).then_some(GameCommand::Manage {
-        manage: Manage::Artifact {
-            from: ArtifactAt {
-                hero: off,
-                place: held.place,
-            },
-            to: ArtifactAt {
-                hero: onto,
-                place: to,
-            },
-        },
-    })
+    let place = held.place;
+    let from = ArtifactAt { hero: off, place };
+    let to = ArtifactAt {
+        hero: onto,
+        place: to,
+    };
+    let manage = if !steps.is_empty() {
+        let last = HeldStep::Drop { to };
+        let steps = steps.iter().copied().chain([last]).collect();
+        Manage::Held { from, steps }
+    } else if from == to {
+        return None;
+    } else {
+        Manage::Artifact { from, to }
+    };
+    Some(GameCommand::Manage { manage })
 }
