@@ -2684,3 +2684,7 @@ Three stubs of T9's parts that needed the engine and the wire, and a fourth that
   once: a Random choice is a draw of the seed, so it is left out as the tavern's heroes are.
 - **Left:** the Admiral's Hat's share of the points after a boarding or a landing (§6.62, not new).
 - **Sounds:** none.
+- **Checks:** GitHub: the core run 51214500669 on cc62cf615 (gates, coverage 100 %, replays unchanged, bench) and
+  the clients' 51216270763 on 49556b4a3 (one client test later). Here: the map client's 374 unit tests with the
+  installation, `check-lane --cross-lane`, `check-docs`, `exe.py check` and `cited`.
+- **Not run:** a window game (`h3play.py`), the recordings' `drawn`, two real windows on a server.
