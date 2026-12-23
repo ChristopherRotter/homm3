@@ -359,7 +359,10 @@ fn a_preset_is_resolved_for_the_maps_size() {
         ],
         islands: 17,
         gate_room: 3,
-        work: [[1, 2], [3, 4], [5, 6], [7, 8]],
+        work: [
+            [[11, 12], [13, 14], [15, 16], [17, 18]],
+            [[1, 2], [3, 4], [5, 6], [7, 8]],
+        ],
         tries: 5,
         attempts: 6,
         fairness: Fairness {
@@ -376,8 +379,9 @@ fn a_preset_is_resolved_for_the_maps_size() {
         MapSize::ExtraLarge,
     ];
     let [without, with] = [false, true].map(|on| Quirks::default().with(RMG_PARTITION_UNITS, on));
-    let work = sizes.map(|s| [false, true].map(|two| preset.objectives(with, s, two).work));
-    assert_eq!(work, preset.work);
+    let work =
+        |quirks| sizes.map(|s| [false, true].map(|two| preset.objectives(quirks, s, two).work));
+    assert_eq!([work(without), work(with)], preset.work);
     let resolved = Objectives {
         template: None,
         bounds: [Some(7); AIMS],
@@ -397,12 +401,13 @@ fn a_preset_is_resolved_for_the_maps_size() {
         ..plain()
     };
     assert_eq!(preset.objectives(with, MapSize::Medium, true), resolved);
-    // By rules without the flag another sea with normal water, all else the same.
+    // By rules without the flag another sea with normal water and another work, all else the same.
     let without = preset.objectives(without, MapSize::Medium, true);
     let other = Objectives {
         sea_chance: 24,
         sea_least: 27,
         sea: [28, 17],
+        work: 14,
         ..resolved
     };
     assert_eq!(without, other);

@@ -31,8 +31,15 @@
 //! large = { chance = [10000, 10000], share = [[2900, 5800], [3600, 6900]] }
 //! extra_large = { chance = [10000, 10000], share = [[3400, 6000], [4200, 6900]] }
 //!
-//! [preset.work]                           # the attempt's site pairs, on one level and on two
+//! # The attempt's site pairs, on one level and on two, by the same flag.
+//! [preset.work.partition_units_on]
 //! small = [1_500_000, 2_500_000]
+//! medium = [6_000_000, 8_000_000]
+//! large = [13_000_000, 35_000_000]
+//! extra_large = [55_000_000, 60_000_000]
+//!
+//! [preset.work.partition_units_off]
+//! small = [1_000_000, 2_500_000]
 //! medium = [6_000_000, 8_000_000]
 //! large = [13_000_000, 35_000_000]
 //! extra_large = [55_000_000, 60_000_000]
@@ -101,7 +108,7 @@ struct PresetDto {
     look: Option<u16>,
     sea: SeaDto,
     gate_room: u16,
-    work: SizesDto<[u64; 2]>,
+    work: UnitsDto<[u64; 2]>,
     objectives: BTreeMap<String, ObjectiveDto>,
     balance: BalanceDto,
 }
@@ -152,14 +159,25 @@ struct MinesDto {
 #[serde(deny_unknown_fields)]
 struct SeaDto {
     islands: u16,
-    normal: NormalDto,
+    normal: UnitsDto<ShareDto>,
 }
 
+/// What goes by the size and by whether the ruleset has [`RMG_PARTITION_UNITS`] on.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct NormalDto {
-    partition_units_off: SizesDto<ShareDto>,
-    partition_units_on: SizesDto<ShareDto>,
+struct UnitsDto<T> {
+    partition_units_off: SizesDto<T>,
+    partition_units_on: SizesDto<T>,
+}
+
+impl<T> UnitsDto<T> {
+    /// By map size, S to XL: with the flag off, with it on.
+    fn both(self) -> [[T; 4]; 2] {
+        [
+            self.partition_units_off.all(),
+            self.partition_units_on.all(),
+        ]
+    }
 }
 
 #[derive(Deserialize)]
@@ -210,16 +228,9 @@ fn preset(manifest: &PackManifest, p: PresetDto) -> Result<Preset, RmgPackError>
     let (balance, balance_bounds) = by_name(&key, b.objectives, |name| {
         BalanceObjective::ALL.iter().position(|o| o.name() == name)
     })?;
-    let normal = [
-        p.sea.normal.partition_units_off,
-        p.sea.normal.partition_units_on,
-    ];
-    let seas = normal.map(|by_size| {
-        let sizes = by_size.all();
-        NormalSeas {
-            chance: sizes.each_ref().map(|s| s.chance),
-            share: sizes.map(|s| s.share),
-        }
+    let seas = p.sea.normal.both().map(|sizes| NormalSeas {
+        chance: sizes.each_ref().map(|s| s.chance),
+        share: sizes.map(|s| s.share),
     });
     let mut shares = seas.iter().flat_map(|s| s.share.as_flattened());
     if let Some([least, most]) = shares.find(|[least, most]| least > most) {
@@ -253,7 +264,7 @@ fn preset(manifest: &PackManifest, p: PresetDto) -> Result<Preset, RmgPackError>
         seas,
         islands: p.sea.islands,
         gate_room: p.gate_room,
-        work: p.work.all(),
+        work: p.work.both(),
         tries: p.tries,
         attempts: p.attempts,
         fairness,

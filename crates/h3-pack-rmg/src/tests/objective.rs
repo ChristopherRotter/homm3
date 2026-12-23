@@ -246,8 +246,13 @@ fn the_default_preset_is_the_labs() {
     assert_eq!(preset.look, Some(1_000));
     // Room for gates between the levels (E30 decision 16).
     assert_eq!(preset.gate_room, 60);
-    assert!(preset.work.is_sorted_by(|a, b| a[0] < b[0] && a[1] < b[1]));
-    assert!(preset.work.iter().all(|w| w[0] < w[1]));
+    for work in preset.work {
+        assert!(work.is_sorted_by(|a, b| a[0] < b[0] && a[1] < b[1]));
+        assert!(work.iter().all(|w| w[0] < w[1]));
+    }
+    // By the rules under which the original is done sooner (decision 25), never more of it.
+    let [off, on] = preset.work.map(|work| work.as_flattened().to_vec());
+    assert!(off.iter().zip(&on).all(|(off, on)| off <= on));
     // A whole run of it, all four attempts, leaves most of the cap to what else a run may do.
     let largest = MapSize::ExtraLarge;
     let objectives = preset.objectives(Quirks::default(), largest, true);
@@ -312,10 +317,13 @@ fn the_synthetic_presets_are_as_written() {
             islands: 4_500,
             gate_room: 30,
             work: [
-                [1_000, 2_000],
-                [3_000, 4_000],
-                [5_000, 6_000],
-                [7_000, 8_000]
+                [[900, 1_900], [2_900, 3_900], [4_900, 5_900], [6_900, 7_900]],
+                [
+                    [1_000, 2_000],
+                    [3_000, 4_000],
+                    [5_000, 6_000],
+                    [7_000, 8_000]
+                ],
             ],
             tries: 2,
             attempts: 3,

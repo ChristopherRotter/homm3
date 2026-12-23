@@ -2,8 +2,8 @@
 //! the objective one with its resolved configuration ([`Objectives`]: each objective of
 //! [`LayoutObjective::ALL`] with a weight and an optional bound, the sea's targets, the gates' room,
 //! the work, the tries, the attempts, how the finished map's balance is judged, the look's limit),
-//! which a [`Preset`] gives for a map's size and rules and the caller may override; the cost a layout is judged
-//! by, and what a generation reports of the one it kept ([`LayoutReport`]).
+//! which a [`Preset`] gives for a map's size and rules and the caller may override; the cost a layout
+//! is judged by, and what a generation reports of the one it kept ([`LayoutReport`]).
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -281,8 +281,9 @@ pub struct Preset {
     pub islands: u16,
     /// The gates' room.
     pub gate_room: u16,
-    /// The work per map size, S to XL, on one level and on two.
-    pub work: [[u64; 2]; 4],
+    /// The work per map size, S to XL, on one level and on two, by rules with the same flag off, then
+    /// on: without it the original leaves more sea and is done sooner, and ours is held to twice its time.
+    pub work: [[[u64; 2]; 4]; 2],
     /// The tries.
     pub tries: u8,
     /// The attempts.
@@ -310,7 +311,8 @@ impl Preset {
     /// template left to the draw; the caller may then override any value.
     // rule: RMG-AIM-012
     pub const fn objectives(&self, quirks: Quirks, size: MapSize, two_levels: bool) -> Objectives {
-        let seas = &self.seas[quirks.is_enabled(RMG_PARTITION_UNITS) as usize];
+        let units = quirks.is_enabled(RMG_PARTITION_UNITS) as usize;
+        let seas = &self.seas[units];
         let [sea_least, sea_most] = seas.share[size as usize][two_levels as usize];
         Objectives {
             template: None,
@@ -320,7 +322,7 @@ impl Preset {
             sea_least,
             sea: [sea_most, self.islands],
             gate_room: self.gate_room,
-            work: self.work[size as usize][two_levels as usize],
+            work: self.work[units][size as usize][two_levels as usize],
             tries: self.tries,
             attempts: self.attempts,
             fairness: Fairness {
