@@ -119,7 +119,7 @@ fn the_hash_leaves_the_facing_out_and_every_viewer_sees_it() {
     let rules = hero_rules(true);
     let start = state(&rules);
     let mut turned = start.clone();
-    assert!(turned.facings.step(HERO, (p(2, 2), p(1, 2))));
+    assert!(turned.face(HERO, (p(2, 2), p(1, 2))));
     assert_ne!(turned, start);
     assert_eq!(turned.state_hash(), start.state_hash());
     for viewer in [RED, BLUE] {

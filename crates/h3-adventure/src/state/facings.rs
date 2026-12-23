@@ -17,57 +17,35 @@ use crate::setup::Pos;
 /// The way a hero faces when it joins the map: right.
 pub const HERO_FACING: u8 = 2;
 
-/// The heroes on the map that face another way than right, by id, each with its facing; none while
-/// all face right, so a fork costs a pointer (`bench-check`; +0.6 % with a byte on each
-/// `HeroOnMap`). A step makes or copies the block, the last to face right again drops it.
+/// The heroes on the map that face another way than right, by id, each with its facing.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct Facings(Option<Arc<Vec<(HeroId, u8)>>>);
+pub(super) struct Facings(Vec<(HeroId, u8)>);
 
 impl Facings {
+    /// Whether every hero faces right.
+    pub(super) fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
     /// The way `hero` faces.
-    pub(crate) fn of(&self, hero: HeroId) -> u8 {
-        let turned = self.0.as_deref().map_or(&[][..], Vec::as_slice);
-        turned
+    fn of(&self, hero: HeroId) -> u8 {
+        self.0
             .binary_search_by_key(&hero, |&(id, _)| id)
-            .map_or(HERO_FACING, |at| turned[at].1)
+            .map_or(HERO_FACING, |at| self.0[at].1)
     }
 
-    /// `hero` faces the way of a step between two neighbours (as it did for any other two tiles);
-    /// whether it faced another before.
-    // rule: ADV-MOV-017
-    pub(crate) fn step(&mut self, hero: HeroId, (from, to): (Pos, Pos)) -> bool {
-        direction(from, to).is_some_and(|way| self.face(hero, way as u8))
-    }
-
-    /// `hero` left the map: it faces right when it joins it again.
-    pub(crate) fn leave(&mut self, hero: HeroId) {
-        self.face(hero, HERO_FACING);
-    }
-
-    /// `hero` faces `facing`; whether it faced another way before.
-    fn face(&mut self, hero: HeroId, facing: u8) -> bool {
-        if self.of(hero) == facing {
-            return false;
+    /// `hero` faces `facing`.
+    fn set(&mut self, hero: HeroId, facing: u8) {
+        self.0.retain(|&(id, _)| id != hero);
+        if facing != HERO_FACING {
+            let at = self.0.partition_point(|&(id, _)| id < hero);
+            self.0.insert(at, (hero, facing));
         }
-        let turned = Arc::make_mut(self.0.get_or_insert_with(Arc::default));
-        match turned.binary_search_by_key(&hero, |&(id, _)| id) {
-            Ok(at) if facing == HERO_FACING => {
-                turned.remove(at);
-            }
-            Ok(at) => turned[at].1 = facing,
-            Err(at) => turned.insert(at, (hero, facing)),
-        }
-        if turned.is_empty() {
-            self.0 = None;
-        }
-        true
     }
 
     /// These of the heroes `on` holds alone (a viewer's world: `world.rs`).
-    pub(crate) fn of_those(&self, on: impl Fn(HeroId) -> bool) -> Self {
-        let turned = self.0.iter().flat_map(|all| all.iter().copied());
-        let kept: Vec<(HeroId, u8)> = turned.filter(|&(id, _)| on(id)).collect();
-        Self((!kept.is_empty()).then(|| Arc::new(kept)))
+    pub(super) fn of_those(&self, on: impl Fn(HeroId) -> bool) -> Self {
+        Self(self.0.iter().copied().filter(|&(id, _)| on(id)).collect())
     }
 }
 
@@ -76,6 +54,32 @@ impl AdventureState {
     /// from up, clockwise: [`HERO_FACING`] since it joined the map, then its last step's. Public
     /// to whoever sees the hero ([`crate::HeroView::facing`]); not in the state's hash.
     pub fn facing(&self, hero: HeroId) -> u8 {
-        self.facings.of(hero)
+        (self.visited.as_deref()).map_or(HERO_FACING, |held| held.facings.of(hero))
+    }
+
+    /// `hero` faces the way of a step between two neighbours (as it did for any other two tiles);
+    /// whether it faced another before.
+    // rule: ADV-MOV-017
+    pub(crate) fn face(&mut self, hero: HeroId, (from, to): (Pos, Pos)) -> bool {
+        direction(from, to).is_some_and(|way| self.turn(hero, way as u8))
+    }
+
+    /// `hero` left the map: it faces right when it joins it again.
+    // rule: ADV-MOV-017
+    pub(crate) fn face_right(&mut self, hero: HeroId) {
+        self.turn(hero, HERO_FACING);
+    }
+
+    /// `hero` faces `facing`; whether it faced another way before, nothing written else.
+    fn turn(&mut self, hero: HeroId, facing: u8) -> bool {
+        if self.facing(hero) == facing {
+            return false;
+        }
+        let held = Arc::make_mut(self.visited.get_or_insert_with(Arc::default));
+        held.facings.set(hero, facing);
+        if held.is_empty() {
+            self.visited = None;
+        }
+        true
     }
 }
