@@ -3311,7 +3311,10 @@ impl<'a> Painter<'a> {
     /// visits' `finds`, each with the record's answer alone (another refused), a visit's in their
     /// gifts' order; an answer's its first answer's (*provisional*).
     fn record_gains(&mut self, finds: &mut [Found], played: &Played) -> Result<(), String> {
-        for gains in played.gains.chunk_by(|a, b| (a.visit, a.answer) == (b.visit, b.answer)) {
+        for gains in played
+            .gains
+            .chunk_by(|a, b| (a.visit, a.answer) == (b.visit, b.answer))
+        {
             let Some(first) = gains.first() else {
                 continue;
             };
@@ -3338,14 +3341,14 @@ impl<'a> Painter<'a> {
             let mut from = 0;
             for (nth, (at, gain)) in places.into_iter().enumerate() {
                 let mut question = self.assembly_question(gain.whole, None)?;
-                let own = if yes(&gain) {
-                    &mut question.yes
-                } else {
-                    &mut question.no
-                };
-                let slot = own.insert(Answer::default());
+                let yes = yes(&gain);
                 let ask = |rest: Answer| {
-                    *slot = rest;
+                    let own = if yes {
+                        &mut question.yes
+                    } else {
+                        &mut question.no
+                    };
+                    *own = Some(rest);
                     question
                 };
                 if alone && nth == 0 {

@@ -494,6 +494,7 @@ fn the_walks_frames_are_m2_t3bs() {
             "game-gain-yes",
             "game-gain-no",
             "game-gain-box",
+            "game-gain-eight",
             "game-level",
             "game-flags",
             "game-boats",

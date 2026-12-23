@@ -6,7 +6,7 @@ use std::process::ExitCode;
 
 use h3_map_client::{
     altar, army, book, connect, creature, gate, hall, hero, hill_fort, market, meeting, play,
-    records, recruit, render, sequences, situation, split, tavern, thieves_window, town,
+    records, recruit, render, sequences, situation, split, start_gain, tavern, thieves_window, town,
     town_frames, town_window, university, window, world,
 };
 
@@ -185,6 +185,12 @@ commands:
           key:<enter|escape|1-7|a>; a creature's dialog's picture at --type-shown. Open: alone on
           a black screen, the original's profile, its boxes, rows' states and status line
           printed; closed: the hero's army and the treasury.
+  start <situation.toml> --out <png> [--held] [--answer <yes|no>] [--install <dir>] [--map <dir>]
+        [--packs <dir>]
+          draws the question of the combination a new game's artifact bonus completes on Red's hero
+          (E24 M6 T9), the situation's map begun with it by the repository's packs: over the loading
+          screen, the original's profile, its OK held by Enter with --held; with an answer the
+          hero's worn artifacts after it.
   tavern <situation.toml> --step <up|down|left|right> --out <dir> [--hero <k>]
          [--input <ms>:<input>]... [--shot <ms>]... [--missing <0|1>] [--rumour <rumour>]
          [--install <dir>] [--map <dir>] [--packs <dir>]
@@ -469,6 +475,13 @@ fn main() -> ExitCode {
         },
         Some((command, rest)) if command == "hill-fort" => match hill_fort::Options::parse(rest) {
             Ok(options) => hill_fort::run(&options),
+            Err(message) => {
+                eprintln!("{message}");
+                ExitCode::from(2)
+            }
+        },
+        Some((command, rest)) if command == "start" => match start_gain::Options::parse(rest) {
+            Ok(options) => start_gain::run(&options),
             Err(message) => {
                 eprintln!("{message}");
                 ExitCode::from(2)

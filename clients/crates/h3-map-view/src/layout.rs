@@ -12,7 +12,7 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 use h3_ui::message::MessageLayout;
-use h3_ui::ui::{Dialog, Item};
+use h3_ui::ui::{Dialog, Draw, Item};
 use serde::Deserialize;
 
 use crate::levels::LevelUpLayout;
@@ -63,6 +63,9 @@ pub struct AdventureLayout {
     /// A level-up's dialog (E24 M4 T2c, design §5.5: `level_up_dialog` 0x4F8880): its items
     /// without an offer and those one or two add.
     pub level_up: LevelUpLayout,
+    /// The loading screen a new game's artifact asks its combination's question over (E24 M6 T9,
+    /// design §6.48).
+    pub loading: Loading,
     /// The creature dialog's assets and fonts (E24 M6 T1b1, design §6.1: `creature_dialog_create`
     /// 0x5F3B50), the battle's `[stats]` with the map's Dismiss and Upgrade.
     pub stats: h3_ui::stats::StatsLayout,
@@ -122,6 +125,46 @@ pub struct AdventureLayout {
     /// Every archive entry name the file holds, upper-cased ([`files`]).
     #[serde(skip)]
     files: BTreeSet<String>,
+}
+
+/// The loading screen as a new game's artifact bonus completes a combination (`loading_screen_open`
+/// 0x4ED350, `load_progress_step` 0x4ED2A0; the shell's own look, `h3_view::shell::play`): the
+/// question of `new_game_heroes` 0x4C03AC stands over it.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Loading {
+    /// The picture copied whole to (0, 0): `loadbar.pcx`.
+    pub picture: String,
+    /// The bar's pieces: `loadprog.def`, frame *i* the *i*-th piece.
+    pub bar: String,
+    /// The first piece's corner: (395, 548).
+    pub at: [i32; 2],
+    /// From a piece to the next: 18.
+    pub step: i32,
+    /// The pieces drawn as the bonus is given: 9 on every map (two steps of `new_game_start`, one
+    /// after the tiles, six of `map_objects_check` 0x504470; recorded).
+    pub asked: u32,
+    /// The bar's most: 20.
+    pub full: u32,
+}
+
+impl Loading {
+    /// The bar's first `count` pieces.
+    #[must_use]
+    pub fn pieces(&self, count: u32) -> Vec<Draw> {
+        let [x, y] = self.at;
+        (0..count.min(self.full))
+            .zip((x..).step_by(usize::try_from(self.step.max(1)).unwrap_or(1)))
+            .map(|(frame, x)| Draw::Button {
+                def: self.bar.clone(),
+                frame,
+                x,
+                y,
+                mirrored: false,
+                player: None,
+            })
+            .collect()
+    }
 }
 
 /// What the panels' logic needs of the dialog's items (E24 M3 T2a, design §4.1).

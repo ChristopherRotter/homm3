@@ -169,7 +169,12 @@ pub fn places<'a>(
     };
     let mut placed: Vec<((usize, usize), Completed)> = asked
         .into_iter()
-        .map(|gain| (gain.parts.iter().map(given).max().unwrap_or((most, 0)), gain))
+        .map(|gain| {
+            (
+                gain.parts.iter().map(given).max().unwrap_or((most, 0)),
+                gain,
+            )
+        })
         .collect();
     placed.sort_by_key(|(at, gain)| (*at, gain.whole));
     let before = |(at, nth): (usize, usize)| {

@@ -80,6 +80,7 @@ mod shipyard_play;
 pub mod situation;
 mod sounds;
 pub mod split;
+pub mod start_gain;
 pub mod tavern;
 mod tavern_play;
 mod texts;
