@@ -12,9 +12,8 @@
 //!   ([`h3_map_view::gained::completed`]).
 //! - **Its yes** is the engine's assembly, as every gain's (`crate::gain_play`).
 //! - **After it** the bar full and faded out as the host's loading screen was (`screen_fade_out`
-//!   0x6030E0: three steps 50 ms apart), then the map's own start. The host faded its loading screen
-//!   out before play began: the screen comes back for the question (*provisional*; the client lane's
-//!   to hold its fade: `docs/lanes/client/QUEUE.md`).
+//!   0x6030E0: three steps 50 ms apart), then the map's own start. The shell that asks [`asks`] calls
+//!   play over its loading screen as it stands, before its own fade.
 //!
 //! `h3-map-view start` draws the question alone, for its recordings (`h3map.py start`).
 
@@ -88,8 +87,14 @@ pub(crate) fn wears_whole(rules: &GameRuleset, details: &HeroDetails) -> bool {
 #[must_use]
 pub fn asks(game: &Game, rules: &GameRuleset) -> bool {
     let players = (0..=u8::MAX).map(PlayerId::new).zip(&game.setup.players);
-    let first = players.into_iter().find(|(_, p)| p.human).map(|(id, _)| id);
+    let first = (players.into_iter()).find(|(_, p)| p.human);
+    // No start built where the first human's bonus is none or another's.
+    let artifact = |p: &h3_game::PlayerSetup| {
+        matches!(p.bonus, Some(BonusChoice::Artifact | BonusChoice::Random))
+    };
+    let first = first.filter(|(_, p)| artifact(p)).map(|(id, _)| id);
     game.played.is_empty()
+        && first.is_some()
         && completed((&game.setup, game.seed), rules)
             .is_ok_and(|found| found.iter().any(|asked| Some(asked.player) == first))
 }
