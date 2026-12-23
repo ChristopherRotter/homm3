@@ -44,8 +44,10 @@ const MANA_CLASSES: [u8; 2] = [49, 48];
 /// (`hero_relocate` 0x41D930, the mana spent, +0x10D raised), out of an anti-magic garrison
 /// too: with AI-QUIRK-1's flag the engine's cast for a computer's seat (ADV-SPL-007,
 /// `ADV-QUIRK-92`; E12 T38, `AI-STUB-25` until then), else the human's, 300 points (200 at
-/// Expert). The fair variant casts it only where a human's cast would be taken
-/// ([`Ctx::original`]).
+/// Expert). The fair variant ([`Ctx::original`]) casts it only where a human's cast would be taken,
+/// with points left and out of no anti-magic garrison, and pays for it as a human (AI-Q101): where
+/// the engine takes no points, the price goes onto the overlay (CPU-WLK-011), at most the points
+/// left, as a human's cast takes them at least to 0.
 // rule: CPU-WLK-005
 pub(super) fn door(ctx: &mut Ctx<'_>, walk: &mut Walk, hero: &HeroOnMap) -> Next {
     let (state, rules) = (ctx.state, ctx.rules);
@@ -102,9 +104,16 @@ pub(super) fn door(ctx: &mut Ctx<'_>, walk: &mut Walk, hero: &HeroOnMap) -> Next
     };
     let pos = walk.path[at].pos;
     let targets = legal_cast_targets(state, rules, Actor::Player(ctx.player), (hero.id, spell));
-    let garrison = || state.adventure().anti_magic(rules.adventure(), hero.pos);
-    if !targets.contains(&pos) || (!ctx.original() && (hero.movement == 0 || garrison())) {
+    let adventure = state.adventure();
+    let garrison = || adventure.anti_magic(rules.adventure(), hero.pos);
+    let points = ctx.turn.points(hero);
+    if !targets.contains(&pos) || (!ctx.original() && (points == 0 || garrison())) {
         return Next::On;
+    }
+    if !ctx.original() && adventure.computer_door(core, ctx.player) {
+        let params = rules.adventure().params().spells();
+        let price = params.map_or(0, |p| p.door_points[usize::from(mastery.min(3))]);
+        ctx.turn.spend(hero.id, price.min(points));
     }
     walk.phase = Phase::Over;
     Next::Command(GameCommand::Cast {
@@ -114,9 +123,9 @@ pub(super) fn door(ctx: &mut Ctx<'_>, walk: &mut Walk, hero: &HeroOnMap) -> Next
     })
 }
 
-/// The Door's mastery on the hero's ground (`hero_spell_mastery` 0x4E5080 with the tile's spell
-/// field).
-fn mastery(
+/// The mastery of `spell` on the hero's ground (`hero_spell_mastery` 0x4E5080 with the tile's
+/// spell field).
+pub(super) fn mastery(
     details: &h3_heroes::HeroDetails,
     core: &h3_content::Ruleset,
     spell: h3_content::SpellId,

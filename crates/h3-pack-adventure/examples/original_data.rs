@@ -48,13 +48,15 @@
 //! T34a the flat types (E12 decision 74; ADV-INF-010): every typed class and subclass with a flat
 //! template in SoD's `Objects.txt` (its last column) outside the decorations is one of
 //! [`FLAT_TYPES`], each of whose templates is flat unless its class is a decoration (the hole), and
-//! the original packs' flat types are exactly [`FLAT_TYPES`]' types. Fails with the mismatches of
-//! the first check that has any.
+//! the original packs' flat types are exactly [`FLAT_TYPES`]' types. Since E31 T7d the hero
+//! classes' aggression (CPU-SIM-014): each class of the original packs has `HCTRAITS.TXT`'s
+//! column Aggression of the row of its name, in hundredths, and each row its class. Fails with the
+//! mismatches of the first check that has any.
 //!
 //! `cargo run -p h3-pack-adventure --example original_data -- original-data/install`
 //!
 //! The text tables are read from `<install>/../extracted/H3ab_bmp` (AB's; `CrBanks.txt` is the same
-//! file in both) and, for the teleporters, `<install>/../extracted/H3bitmap` (SoD's). The installation copy is only read.
+//! file in both) and, for the teleporters and the hero classes, `<install>/../extracted/H3bitmap` (SoD's). The installation copy is only read.
 //! Without its files the check is skipped with a note.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -65,7 +67,7 @@ use h3_adventure::{
     AdventureRuleset, BankLevel, BankQuestion, MonolithWay, ObjectKind, ObjectType, ObjectTypeId,
     Visit,
 };
-use h3_content::{CreatureTypeId, ResourceId, Ruleset};
+use h3_content::{CreatureTypeId, HeroClassId, ResourceId, Ruleset};
 use h3_pack_adventure::{ORIGINAL_PACKS, compile};
 
 /// The executable's table of class 17's creatures, by subclass (its virtual address).
@@ -245,6 +247,7 @@ fn main() -> ExitCode {
         sod_texts.join("ObjNames.txt"),
         sod_texts.join("movement.txt"),
         texts.join("CrBanks.txt"),
+        sod_texts.join("HCTRAITS.TXT"),
     ];
     if let Some(missing) = files.iter().find(|f| !f.is_file()) {
         println!(
@@ -268,7 +271,7 @@ fn main() -> ExitCode {
 }
 
 /// Runs the checks; the summary, or the first check's mismatches.
-fn check(files: &[PathBuf; 8]) -> Result<String, Vec<String>> {
+fn check(files: &[PathBuf; 9]) -> Result<String, Vec<String>> {
     let read = |path: &PathBuf| {
         std::fs::read(path).map_err(|e| vec![format!("{} does not read: {e}", path.display())])
     };
@@ -563,11 +566,14 @@ fn check(files: &[PathBuf; 8]) -> Result<String, Vec<String>> {
     // 10. The flat types (E12 T34a).
     let flat = flat(&part, &sod_objects, &decoration)?;
 
+    // 11. The hero classes' aggression (E31 T7d).
+    let aggression = aggression(&core, &part, &lines(&files[8])?)?;
+
     Ok(format!(
         "{} dwelling types match {} CrGen1 + {} CrGen4 rows, their Objects.txt footprints and \
          the executable's creatures; the {} factions' random dwelling tables match the \
          original's derivation ({} outcomes); {teleporters}; {bonuses}; {banks}; {trades}; \
-         {scenery}; {flat}",
+         {scenery}; {flat}; {aggression}",
         types.len(),
         rows[0].1.len(),
         rows[1].1.len(),
@@ -1299,6 +1305,46 @@ fn trades(
         "the seven trade classes match their types, kinds and the executable's class lists, the \
          market's values and factors and the Hill Fort's percents the executable's tables, and the \
          {upgraded} creatures with an upgrade the towns' unupgraded ones"
+    ))
+}
+
+/// The hero classes' aggression against `HCTRAITS.TXT`'s lines (its title rows to the one that
+/// begins `Name`, then a class a row: the name, then the aggression with two decimals): every core
+/// class's hundredths the row's of its name, every row a class's (E31 T7d, CPU-SIM-014).
+fn aggression(
+    core: &Ruleset,
+    part: &AdventureRuleset,
+    lines: &[String],
+) -> Result<String, Vec<String>> {
+    let mut rows = lines
+        .iter()
+        .skip_while(|line| !line.starts_with("Name\t"))
+        .skip(1)
+        .filter_map(|line| {
+            let mut fields = line.split('\t');
+            let name = fields.next().filter(|name| !name.is_empty())?;
+            Some((name, fields.next()?.replace('.', "").parse::<u16>().ok()))
+        })
+        .collect::<BTreeMap<_, _>>();
+    let classes = (0..).map(HeroClassId::from_raw).zip(core.hero_classes());
+    let mut mismatches = Vec::new();
+    for (id, class) in classes {
+        let (pack, file) = (part.class_aggression(id), rows.remove(class.name.as_str()));
+        if pack.is_none() || file != Some(pack) {
+            mismatches.push(format!(
+                "the hero class {}: aggression {pack:?} in the pack, {file:?} in HCTRAITS.TXT",
+                class.key.as_str()
+            ));
+        }
+    }
+    mismatches.extend(
+        rows.keys()
+            .map(|name| format!("HCTRAITS.TXT's row {name:?} is no hero class's")),
+    );
+    done(mismatches)?;
+    Ok(format!(
+        "the {} hero classes' aggression is HCTRAITS.TXT's",
+        core.hero_classes().len()
     ))
 }
 

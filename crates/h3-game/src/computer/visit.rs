@@ -47,8 +47,8 @@ mod tests;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use h3_adventure::Trader;
-use h3_content::{ArtifactTypeId, MAX_HERO_SKILLS, ResourceId, SkillId, SpellId};
+use h3_adventure::{SearchFog, Trader};
+use h3_content::{ArtifactClass, ArtifactTypeId, MAX_HERO_SKILLS, ResourceId, SkillId, SpellId};
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_heroes::{ArtifactInstance, computer_skill_value, computer_takes_new_skill};
 use h3_kernel::arith::SignedX87;
@@ -67,6 +67,7 @@ use super::fight::Fighter;
 use super::memory::Reader;
 use super::skills;
 use super::spells;
+use super::stock;
 use super::towns::{self, Asked, wears_alliance};
 use super::trades::{Payment, read_ints, treasury, write_ints};
 use super::turn::{owner, primary_sum_of, towns_of};
@@ -501,7 +502,11 @@ impl Visit {
     /// the stock's worth ([`worth`]: each entry's net, at least 0, that the resources left after the
     /// building pay) is at least the cost's weighed worth (each resource's cost at its weight added
     /// to the sum, truncated at each), then their purchases. Neither: the war machines.
-    // rule: CPU-TWN-022
+    ///
+    /// A stock the state does not hold (the fair variant's world, CPU-TWN-029) is worth its mean
+    /// ([`worth`]), nothing where the merchants of another town of the player's already sell it:
+    /// one stock for the whole game.
+    // rule: CPU-TWN-022, CPU-TWN-029
     fn merchants(&self, ctx: &mut Ctx<'_>, record: &Town) -> Stage {
         let (state, rules, town) = (ctx.state, ctx.rules, self.town);
         let faction = record.faction();
@@ -528,7 +533,7 @@ impl Visit {
         if !can_buy(ctx, (town, record), building) || left.iter().any(|&l| l < 0) {
             return self.machines(ctx);
         }
-        if worth(ctx, &left) < weighed(ctx, &cost) {
+        if worth(ctx, town, &left) < weighed(ctx, &cost) {
             return self.machines(ctx);
         }
         paid(
@@ -548,8 +553,14 @@ impl Visit {
     /// in its resource; none: the window left when open, then the hero's artifacts arranged. The
     /// game emptied its entry. Without the merchants standing (their build refused by the engine
     /// after the original's tests passed) nothing is bought: the original's purchases do not test
-    /// the building. A part that completes a combination is not assembled (`AI-STUB-37`).
-    // rule: CPU-TWN-023
+    /// the building. A part that completes a combination is built at once (`hero_give_artifact`
+    /// 0x4E3070 at 0x524511, CPU-ART-015): the window left, the assembly (the engine takes none
+    /// while it is open), the window opened again for what is bought next.
+    ///
+    /// A stock the state does not hold (the fair variant's world, CPU-TWN-029): the window opened
+    /// alone when it may hold a purchase ([`opens`]), the purchases chosen from what it then shows;
+    /// an open window is never opened again, so the visit goes on whatever it shows.
+    // rule: CPU-TWN-023, CPU-ART-015, CPU-TWN-029
     fn stock(&self, ctx: &Ctx<'_>, record: &Town, queue: &mut Vec<Step>) -> Stage {
         let state = ctx.state;
         let most = ctx
@@ -561,19 +572,29 @@ impl Visit {
             .hero(self.hero)
             .is_some_and(|d| d.backpack.len() >= most);
         let open = state.market(ctx.player).is_some();
-        let standing = merchants_of(ctx.rules, record).is_some_and(|b| record.built().contains(b));
+        let standing = sells(ctx.rules, record);
         let entries = merchants_entries(state);
-        let count = crate::town::market::count(state, ctx.rules, ctx.player);
-        let trader = crate::town::market::trader(state, ctx.rules, ctx.player);
+        if entries.is_empty() && !(full || open) && opens(ctx, record) {
+            queue.push(Step::Market(self.town));
+            return Stage::Stock;
+        }
+        let (count, trader) = window(ctx);
         let next = if full || !standing {
             None
         } else {
             chosen(Buyer::of(ctx), (&entries, count, trader))
         };
-        // stub: AI-STUB-37
         if let Some((entry, pay)) = next {
             queue.extend((!open).then_some(Step::Market(self.town)));
             queue.push(Step::Purchase(entry, pay));
+            let bought = entries.iter().find(|&&(at, _)| at == entry);
+            let build = bought
+                .and_then(|&(_, artifact)| artifact)
+                .zip(state.hero(self.hero))
+                .and_then(|(artifact, details)| {
+                    equip::build_after(ctx.rules.core(), (self.hero, details), artifact)
+                });
+            queue.extend(build.into_iter().flat_map(|build| [Step::Leave, build]));
             return Stage::Stock;
         }
         queue.extend(open.then_some(Step::Leave));
@@ -817,7 +838,8 @@ impl Visit {
     /// meeting ([`equip::exchanged`], CPU-ART-014), then the war machines; at Easy the University.
     /// The exchange is the engine's rule for a player not human (TWN-ROW-006: `TWN-QUIRK-40`'s
     /// flag, `faithful` on, AI-Q50): where the engine does not admit it (the flag off) the policy
-    /// plays as a human and moves no artifact between the two.
+    /// plays as a human and moves no artifact between the two. So does the fair variant wherever it
+    /// plays (AI-Q101): a human moves them only at a meeting on the map.
     // rule: CPU-TWN-026
     fn machines(&self, ctx: &Ctx<'_>) -> Stage {
         let (state, rules) = (ctx.state, ctx.rules);
@@ -827,7 +849,13 @@ impl Visit {
         let garrison = state.adventure().town_hero(self.town).map(|on| on.id);
         garrison
             .filter(|&garrison| {
-                crate::town::exchange::admits(state, rules, ctx.player, (self.hero, garrison))
+                ctx.fog == SearchFog::Computer
+                    && crate::town::exchange::admits(
+                        state,
+                        rules,
+                        ctx.player,
+                        (self.hero, garrison),
+                    )
             })
             .map_or(Stage::Smith(0), Stage::Given)
     }
@@ -919,67 +947,145 @@ fn merchants_entries(state: &GameState) -> Vec<(u8, Option<ArtifactTypeId>)> {
         .collect()
 }
 
-/// Each entry of a stock (the Artifact Merchants', a Black Market's) with its price and its net to
-/// the player (CPU-TWN-022, -023, CPU-ANS-009): the price as a human pays it ([`price`]) at the
-/// stock's count (the trader's, the market's); the
-/// net its value to the player (`ai_artifact_value_to_player` 0x433AA0, [`artifacts::value_to_player`])
-/// less the price at its resource's weight, truncated; none for an entry sold or without a price.
-fn nets(
-    buyer: Buyer<'_>,
-    (entries, count, trader): Stock<'_>,
-) -> Vec<(u8, (i32, ResourceId), i32)> {
-    let Buyer {
-        state,
-        rules,
-        player,
-        record,
-    } = buyer;
-    let weights = record.weights(rules);
-    let stock = treasury(state, player);
-    let heroes = artifacts::players_heroes(state, rules, (record, &weights), (player, &[]));
-    entries
-        .iter()
-        .filter_map(|&(entry, artifact)| {
-            let artifact = artifact?;
-            let (amount, resource) = price(rules, (artifact, count, trader), (&stock, &weights))?;
-            let value = artifacts::value_to_player(&heroes, ArtifactInstance::from(artifact));
-            let weight = weights
-                .get(resource.index())
-                .copied()
-                .unwrap_or(SignedX87::ZERO);
-            let net = SignedX87::int(value.into())
-                .minus(SignedX87::int(amount.into()).times(weight))
-                .ftol();
-            Some((entry, (amount, resource), net))
-        })
-        .collect()
+/// The count and the trader of the prices in a town's market window (E09 T89b2).
+fn window(ctx: &Ctx<'_>) -> (u8, Trader) {
+    (
+        crate::town::market::count(ctx.state, ctx.rules, ctx.player),
+        crate::town::market::trader(ctx.state, ctx.rules, ctx.player),
+    )
 }
 
-/// The stock's worth to the Artifact Merchants' building (CPU-TWN-022): the sum of each entry's
-/// net, at least 0, whose price the resources `left` after the building cover ([`nets`]).
-fn worth(ctx: &Ctx<'_>, left: &[i32]) -> i32 {
-    let entries = merchants_entries(ctx.state);
-    let count = crate::town::market::count(ctx.state, ctx.rules, ctx.player);
-    let trader = crate::town::market::trader(ctx.state, ctx.rules, ctx.player);
-    nets(Buyer::of(ctx), (&entries, count, trader))
+/// The classes of the Artifact Merchants' stock (the town part's, TWN-STK-001; none without its
+/// parameters).
+fn merchants_classes(rules: &crate::GameRuleset) -> &[ArtifactClass] {
+    (rules.towns().params()).map_or(&[], |params| &params.merchants_stock)
+}
+
+/// What each artifact of a stock (the Artifact Merchants', a Black Market's) is worth to its
+/// buyer (CPU-TWN-022, -023, CPU-ANS-009): the player's treasury, its weights and its heroes, read
+/// once for all of them, and the count and the trader the prices are at.
+struct Nets<'b> {
+    rules: &'b crate::GameRuleset,
+    weights: &'b [SignedX87],
+    treasury: Vec<i32>,
+    heroes: Vec<Valued<'b>>,
+    prices: (u8, Trader),
+}
+
+impl<'b> Nets<'b> {
+    /// `buyer`'s, on its record's `weights`, at `prices`.
+    fn new(buyer: Buyer<'b>, weights: &'b [SignedX87], prices: (u8, Trader)) -> Self {
+        let Buyer {
+            state,
+            rules,
+            player,
+            record,
+        } = buyer;
+        Self {
+            rules,
+            weights,
+            treasury: treasury(state, player),
+            heroes: artifacts::players_heroes(state, rules, (record, weights), (player, &[])),
+            prices,
+        }
+    }
+
+    /// The resource `artifact` is paid in and its net to the player, where the resources `left`
+    /// cover its price: the price as a human pays it ([`price`]); the net its value to the player
+    /// (`ai_artifact_value_to_player` 0x433AA0, [`artifacts::value_to_player`]) less the price at
+    /// its resource's weight, truncated.
+    fn of(&self, artifact: ArtifactTypeId, left: &[i32]) -> Option<(ResourceId, i32)> {
+        let (count, trader) = self.prices;
+        let wallet = (&self.treasury[..], self.weights);
+        let (amount, resource) = price(self.rules, (artifact, count, trader), wallet)
+            .filter(|&(amount, r)| amount <= left.get(r.index()).copied().unwrap_or(0))?;
+        let value = artifacts::value_to_player(&self.heroes, ArtifactInstance::from(artifact));
+        let weight = self.weights.get(resource.index()).copied();
+        let net = SignedX87::int(value.into())
+            .minus(SignedX87::int(amount.into()).times(weight.unwrap_or(SignedX87::ZERO)))
+            .ftol();
+        Some((resource, net))
+    }
+
+    /// The purchase of `artifact` (CPU-TWN-023): the resource it is paid in and its net, where
+    /// that is above 0 and the treasury covers the price.
+    fn purchase(&self, artifact: ArtifactTypeId) -> Option<(ResourceId, i32)> {
+        self.of(artifact, &self.treasury)
+            .filter(|&(_, net)| net > 0)
+    }
+}
+
+/// The stock's worth to the Artifact Merchants' building at `town` (CPU-TWN-022): the sum of each
+/// entry's net, at least 0, whose price the resources `left` after the building cover
+/// ([`Nets::of`]). A stock the state does not hold (CPU-TWN-029): 0 while the merchants of another
+/// town of the player's stand; else what their window last showed (`stock::Seen`), never seen the
+/// mean of its classes' artifacts' ([`stock::guess`]).
+// rule: CPU-TWN-029
+fn worth(ctx: &Ctx<'_>, town: TownId, left: &[i32]) -> i32 {
+    let (state, rules) = (ctx.state, ctx.rules);
+    let weights = ctx.record.weights(rules);
+    let nets = Nets::new(Buyer::of(ctx), &weights, window(ctx));
+    let net = |artifact| nets.of(artifact, left).map_or(0, |(_, net)| net.max(0));
+    let entries = merchants_entries(state);
+    if entries.is_empty() {
+        let selling = |town| (state.towns().get(town)).is_some_and(|other| sells(rules, other));
+        if towns_of(state, ctx.player).any(|other| other != town && selling(other)) {
+            return 0;
+        }
+        return match ctx.record.seen.merchants() {
+            Some(left) => (left.iter()).fold(0, |sum: i32, &it| sum.wrapping_add(net(it))),
+            None => stock::guess(state, rules, merchants_classes(rules), net),
+        };
+    }
+    entries
         .into_iter()
-        .filter(|&(_, (amount, resource), _)| {
-            amount <= left.get(resource.index()).copied().unwrap_or(0)
-        })
-        .fold(0_i32, |sum, (_, _, net)| sum.wrapping_add(net.max(0)))
+        .filter_map(|(_, artifact)| artifact)
+        .fold(0_i32, |sum, artifact| sum.wrapping_add(net(artifact)))
+}
+
+/// Whether the merchants' building of `record` stands ([`merchants_of`]).
+fn sells(rules: &crate::GameRuleset, record: &Town) -> bool {
+    merchants_of(rules, record).is_some_and(|building| record.built().contains(building))
+}
+
+/// Whether the visitor of the town `record` opens the market window to see a stock the state does
+/// not hold (CPU-TWN-029): the window shows it (`h3_towns::check_market` with a hero: the
+/// merchants standing) and it may hold a purchase, some artifact passing the purchase's tests
+/// ([`Nets::purchase`]) of those their window last showed (`stock::Seen`), never seen of its
+/// classes' (`stock::pool`, a public fact). So a window that sells the player nothing shows it at
+/// least one artifact fewer than it knew of, and is not opened again for the same.
+// rule: CPU-TWN-029
+fn opens(ctx: &Ctx<'_>, record: &Town) -> bool {
+    let (state, rules) = (ctx.state, ctx.rules);
+    let shows = h3_towns::check_market(record, rules.towns(), true);
+    if !shows.is_ok_and(|offer| offer.merchants) {
+        return false;
+    }
+    let weights = ctx.record.weights(rules);
+    let nets = Nets::new(Buyer::of(ctx), &weights, window(ctx));
+    let buys = |artifact| nets.purchase(artifact).is_some();
+    match ctx.record.seen.merchants() {
+        Some(left) => left.iter().any(|&artifact| buys(artifact)),
+        None => ArtifactClass::ALL.into_iter().any(|class| {
+            merchants_classes(rules).contains(&class) && stock::pool(state, rules, class).any(buys)
+        }),
+    }
 }
 
 /// The stock's entry the next purchase takes and the resource it pays in (CPU-TWN-023): of the
-/// entries whose price the treasury covers ([`nets`]), the greatest net above 0, the first on ties.
-pub(super) fn chosen(buyer: Buyer<'_>, stock: Stock<'_>) -> Option<(u8, ResourceId)> {
-    let held = treasury(buyer.state, buyer.player);
-    nets(buyer, stock)
-        .into_iter()
-        .filter(|&(_, (amount, resource), net)| {
-            net > 0 && amount <= held.get(resource.index()).copied().unwrap_or(0)
-        })
-        .min_by_key(|&(_, _, net)| core::cmp::Reverse(net))
-        .map(|(entry, (_, resource), _)| (entry, resource))
+/// entries whose price the treasury covers, the greatest net above 0 ([`Nets::purchase`]), the
+/// first on ties.
+pub(super) fn chosen(
+    buyer: Buyer<'_>,
+    (entries, count, trader): Stock<'_>,
+) -> Option<(u8, ResourceId)> {
+    let weights = buyer.record.weights(buyer.rules);
+    let nets = Nets::new(buyer, &weights, (count, trader));
+    entries
+        .iter()
+        .filter_map(|&(entry, artifact)| Some((entry, nets.purchase(artifact?)?)))
+        .min_by_key(|&(_, (_, net))| core::cmp::Reverse(net))
+        .map(|(entry, (resource, _))| (entry, resource))
 }
 
 /// A cost's worth to the player (`ai_resources_value` 0x526C70, as `objects::resources_value`):

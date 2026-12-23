@@ -25,17 +25,47 @@ closed 2026-12-16** (T6g, AI-Q93: the fair variant; 1 600 games of each variant 
 budget held); their tasks in
 `QUEUE-ARCHIVE.md` or `E31-archive.md`, their records in `E31-log.md`.
 
-- **E31 increment 7** (fair against faithful head to head, the closure; refined 2026-12-21,
-  AI-Q94; the epic file's "Increment 7": its decisions and task table). T7a done (AI-STUB-45
-  lifted); T7b cut in two (AI-Q95), T7b1 done (`Host::seated`, a variant each seat; ADR-0030
-  point 14 amended, #1740), T7b2 done (`h3 ai duel`). **Next T7c**, the measurement
-  (`TRAPS.md`, "The duel"): from T7b2's trial run (`E31-log.md` T7b2: the fair variant about
-  0.24 generated, 0.22 shipped with no win in 120 games, 112 days) (1) read a few of the fair
-  variant's lost games first: is the gap the hidden information's or a fault of the variant's?
-  A fault is fixed before the full run. (2) The day limit and the number of maps (the interval
-  wanted) from the trial's ends. (3) The full run, both variants' turn costs against point 13
-  (Good to Go watched). (4) The checkpoint on the gap, which cuts T7d. Then T7d the guesses
-  (AI-STUB-44), T7e the callers' defaults, T7f the closure.
+- **E31 increment 7** (fair against faithful head to head, the closure; refined 2026-12-21, AI-Q94;
+  the epic file's "Increment 7": its decisions and task table). Done: T7a, T7b, T7c1 to T7c4 (the
+  fair variant's lost games read, four faults fixed; three guesses of its world changed; the audit),
+  T7c5 to T7c8 (the scores of policy 33, 40 and 41, the turns' cost cut), T7c9 (both variants'
+  turn times, inside the budget), T7d1 to T7d8 (the rules and stubs built before the full run),
+  T7d12 (the fair player pays for what its seat is given, AI-Q101), T7d13 (a gate closed after a
+  trip and back, AI-Q102), T7e (the fair variant the default, AI-Q100), T7f1 and T7f2 (the full
+  checks and the benches' baselines). Left:
+  - **T7f**, the closure.
+- **After E12's increment 4** (the adventure lane's T38 to T41, `docs/lanes/adventure/QUEUE.md`):
+  **the computer policy's half**. Its pull requests change the policy's code themselves
+  (`cross-lane`) and close `AI-STUB-25` (T38, the free Dimension Door), `-24` (T38, T39, the fog and
+  the flyer's stop), `-5` (T40, the patrol's five places) and `-39` (T41, the meeting with an ally's
+  hero). Left for this lane: a review of each against the original, the traces compared again
+  (`docs/epics/E12-design.md` §72), and whatever of the four stubs a task leaves open. The fair
+  variant asks for none of the computer-only abilities (there, "The inboxes").
+- **Left over from E31 T7** (small, no order; each its own small pull request):
+  - `clients/capture/h3trace.py`: `sync` writes each hero's fight factor into +0x47A before the
+    first computer turn, `h3 ai trace`'s start event gives it (CPU-SIM-014, T7d4). Needed before the
+    next trace: without it a guard's or a danger's value differs by up to the factor's range.
+  - Survey `E31-computer-player.md` §5.5 #90, a lost selected hero's successor: the blind re-read
+    (Q30), then, if it holds, the slip under AI-QUIRK-1's flag and AI-STUB-42 closed.
+  - AI-STUB-38: a guarded dwelling's trades come before its fight here, after it in the original;
+    the stub names the rest.
+  - The fair variant's start without a town (Knee Deep in the Dead, T7c1, T7c3), two small faults:
+    in 9 of 40 games its hero stood still all week, shut in by monsters it thought too strong; and
+    ground hidden again by a Cover of Darkness counts as new, so it walks to and fro. A remembered
+    bit a tile would end the second: `MEMORY_ENCODING_VERSION` up. Neither fix would have moved that
+    map's score.
+  - Large maps with empty map garrisons nobody owns (Warlords has 16): since T7c3 they look manned
+    until the player's first Tavern; none was played. A look at the next sweep.
+  - Not measured alone at T7c2: the fair battle AI's seat, the treasuries, the Grail, the merchants'
+    stock, unseen land; not tried since T7c1's fixes: a bank guessed at a higher level, Pandora's
+    Box, the word's top. Only if a later duel shows a gap.
+  - T7c6's levers, only if a game goes over its budget again: the search's read-ahead over the whole
+    map (`h3-adventure`'s `search.rs`, needs consent), the fights kept from one command to the next,
+    the world's static part kept by the host; glibc's trim and mmap thresholds, a host's setting.
+  - `hire.rs`'s `.under(hiring.fog)` (T7d12): no test notices when it is gone.
+  - Not covered by T7c4's audit: whether the observation shows more than the original's windows do
+    (compared by reading only); a battle's masteries, damage bonuses and defences; XL maps and games
+    past day 56.
 
 ## Inbox
 
@@ -43,18 +73,17 @@ budget held); their tasks in
   and c are played and evaluated (`E31-log.md`, T5h and T3g; the catalog's sources), but `experiments/results/` holds
   `E31-trace-a.md` alone: `E31-trace-b.toml` and `-c.toml` look like batches still to be played. Their results files, or
   a line in the specs that says where the results are.
+- 2026-12-22 (this lane, E31 T7d12; **a small decision, for whoever next touches the towns' values**): under
+  `strict-fixed`, and any rules without `TWN-QUIRK-40`'s flag, the **faithful** variant's value of an own
+  town still counts the Statue of Legion parts the hero could hand its garrison hero
+  (`computer/towns.rs`, `town_value`, CPU-TWN-005), though the engine admits no such exchange there
+  (CPU-TWN-026). The fair variant leaves the term out in every profile since AI-Q101. Decide whether the
+  fixed side does too; it moves choices, so `POLICY_VERSION`.
 
 - 2026-12-22 (the map-client lane, `map-client/e24-questions-answered`, docs only; **MCL-Q310 answered by the user: the
   original's**): the Thieves' Guild names each computer's style (Warrior, Builder, Explorer: the original's ai_type,
   `TWN-STUB-18`, E31's); E24 M7 T9 shows it once a computer has one. Also asked of the adventure lane (its inbox), in
   your `h3_game::computer`: MCL-Q43, Q45 and Q46, what a viewer is told of a computer's turn.
-
-- 2026-12-22 (`map-client-sub1`, E24 M6 T6h, `map-client/e24-m6-t6h`, **#1785**; **with the
-  adventure lane, whose inbox has the whole entry; nothing changed in your paths**): the original's
-  computer heroes build a completed combination artifact at once at every gift
-  (`hero_give_artifact` 0x4E3070; design-m6 §6.48); ours never do unless the computer sends
-  `Manage::Assemble`. Either the engine's gain builds it for a computer's hero or the computer's
-  turn does: to agree with that lane.
 
 - 2026-12-22 (the adventure lane, E12 T47, `adventure/e12-t47`, `cross-lane` with the user's
   consent, E12 decisions 94 and 95; **changed in your paths, for your review; nothing to do**): a computer's
@@ -461,21 +490,6 @@ budget held); their tasks in
   constant of `python/` names the adventure encoding (its `ACTION_ENCODING` is the battle's v13).
   The computer's own casts stay `AI-STUB-22`'s.
 
-- 2026-12-06 (the adventure lane, E12 T2, `adventure/e12-t2`, docs only; **for your planning,
-  nothing to do now**): the original computer's own map rules from your E31 T1b and T2j notes
-  (survey §3.6 rows 3, 4, 6, 9, an ally's hero's exchange, a computer's side always loose) are
-  built by E12 increment 4, the last (E12 decision 27), each as the original's, a computer-only
-  rule keyed on `human` with a `faithful` entry, as the user took your battle rows 1 and 2; rows 5
-  and 7 (the Castle Gate's jump, the Black Market's price) go to the town lane. `AI-STUB-24` and
-  `-25` are re-pointed from the closed E08 to E12 in `docs/stubs.toml`; `AI-STUB-5` (the patrol
-  radius) and `-39` (the exchange) keep epic E31, their engine rules coming with E12 increment 4
-  (re-point them if you prefer). The cut lifts `AI-STUB-23`'s Sanctuary half in increment 1 (T8,
-  `cross-lane`, E12 decision 7; an ally's step toward a hero on a Sanctuary played by batch row
-  MOB-1-6 first, the owner test meanwhile), `AI-STUB-20`'s Seer and `-23`'s Quest Guard in
-  increment 2, `AI-STUB-10` and `-20`'s Hut in increment 3. A battle with no human side records
-  the quests' defeats always (A-69 fixed, E12 decision 14): a computer's own quick battle can
-  complete a defeat mission.
-
 - 2026-12-06 (the town lane, E09 T76, `shared/e09-t76`, `cross-lane` with the user's consent, E09 decision 295; **for your review; one item when you choose**): the core ruleset hash v55 and `quirk.town.castle_gate_any_visitor` (`QuirkFlag(83)`, on in `faithful`): both bots' records regenerated (only `engine.core`, now `d9bdf146153776a6`); the `ArtifactDef` literals of `h3-game`'s `computer` tests given `grail: false`. **Yours when you choose:** `Ruleset::grail_artifact()` names the Grail (the base pack's artifact 2) without its id, for any rule of yours that keys on it.
 - 2026-12-05 (the adventure lane, E12's refinement, `adventure/e12-refine`, docs only; **for your planning: `cross-lane` in your module later, nothing to do now**): E12 (the map objects' long tail, `docs/epics/E12-map-objects.md`) builds the Seer's Hut, the Quest Guard, the Eye and the Hut of the Magi, the Cover of Darkness, the Sign and the Sanctuary. The user (E12 decision 7) has the adventure lane lift your `AI-STUB-10` (re-pointed from the closed E08 to E12 in `docs/stubs.toml`), `AI-STUB-20` (its E12 classes; the Obelisk's stays with E09 increment 8) and `AI-STUB-23` itself, `cross-lane` in `h3_game::computer` and the search, in the pull request of the increment that builds each object; you are told at each. The increments are cut after E12's survey (T1, after the adventure lane's F5).
 - 2026-12-05 (the town lane, E09 T74, `town/e09-t74`, docs only; **for your planning: `cross-lane` in your env later, nothing to do now**): E09 increment 8 (design note `docs/epics/E09-design.md` §154; decision 290, the user) adds 24 env entries, the action encoding 27 → 28: `CAST_SPELLS` 5 → 6 (Town Portal the cast's sixth code, the destination's entrance in the tile head at Advanced and Expert, 0 below; **the stride moves every entry from `TOWN_MARKET` on by 8**), `CASTLE_GATE_BASE + slot` (8; an ally's visitor is not the env's) and `DIG_BASE + slot` (8, as `REVISIT_BASE`); built by T78, T79 and T82 `cross-lane`. The observation gains the obelisk count and the puzzle's projection: masked by the covered pieces, the view's tiles by their place in the view, **never the Grail's place** (decision 284, the user: it can only be inferred); the morale and luck bonuses of the Colossus and the Spirit Guardian (T83) where the hero's are. Your `AI-STUB-15`, `-17`, `-20`, `-22`, `-32` stay yours; T83's input lets `-17` read the +2 (`EffectSource::Building`), T80's marks and T81's projection are what `-15`'s port reads (no Grail tile: the original's computer reads it, the port's question for E31).
@@ -553,18 +567,6 @@ budget held); their tasks in
   human colour a computer's (`GameState::human` false: the battles' human side, the verdict, the
   turn start's check read it); the env's action encoding stays v26 (no player entry). Adventure
   replay format v33 (`system for <p> hand-over`). The env's terminal is E10 T6b's.
-- 2026-12-01 (the battle lane, #1292, the user's decision; **yours: a test to restructure**):
-  `h3-sim`'s `adventure::tests::towns::the_env_plays_the_town_map_to_its_end_of_days` is
-  **disabled** (`#[ignore]`, AI-STUB-27) at the user's word: "the test appears poorly constructed
-  if it relies on rare seeds". It needs one random 21-day game meeting every feature at once; since
-  #1288 its seed 128 meets no undefended capture and no siege won, and a search of the seeds 1 to
-  4 400 (release, 2.3 s each) found none meeting all (the bottleneck: a siege whose step merged
-  the garrison into a visitor, about 0.7 % of games; near misses 2566, all but a war machine
-  bought, and 1833, 1947, 2011, 2013, all but an undefended capture). Restructure it so that no
-  assertion rests on a rare seed (per feature a targeted setup or script, or several seeds each
-  asserting what it meets), then lift AI-STUB-27. The rmg lane's note below is answered by this.
-
-- 2026-12-01 (the rmg lane, E14 T5e; **yours, red CI on `master`**): `h3-sim`'s `adventure::tests::towns::the_env_plays_the_town_map_to_its_end_of_days` fails since the battle lane's #1288 (eleven battle fixes, `POLICY_VERSION` 21) merged: `master`'s CI at a39bc45 (Actions run 46696750138, job `coverage`) and every pull request after it (E14 T5e's #1291 too) stop at `towns.rs:270` with `Played { undefended: 0, sieges: 3, merged: 1, won: 0, lost: 3, … boats: 0 }`: the random play no longer meets an undefended town (nor wins a siege). The battle lane has the same note.
 - 2026-12-01 (shared, E18 T6, the closure; PRs #1280, #1282, #1284; **yours**): E18's shared core is built and ADR-0031 accepted (Q61).
   (a) **The counts audit's rows**, `docs/rules/surveys/E18-extensions.md` §2 "ai": hard CT-99, CT-103, CT-104; soft CT-100 to
   CT-102, CT-105, CT-106, CT-108; port CT-107 (O1 accepted); §3 (lines and steps); L8, L9.
@@ -602,16 +604,6 @@ budget held); their tasks in
   `CHANGELOG.md` (the `game bug fixes extended.dll` entries), on the PC in
   `original-data/wog/era-2.304/` (read for facts only, E35 decision 7). No deadline; before E35's
   increment 3.
-- 2026-11-30 (the battle lane's inbox; **the user's answer to E31 T1b's three battle rules**, your
-  note of 2026-11-24, survey `E31-computer-player.md` §3.6 rows 1, 2 and 8; nothing to build now,
-  for E31's and E13's refinement): (1) a battle without a human side decided by the simulated
-  combat and (2) a hidden battle past round 30 decided again by it are **copied as a configuration
-  entry, a faithful quirk** (the user: "I view it as a faithful quirk"; the simulated combat is
-  already `h3_battle::estimate`, ADR-0030 point 7). (3) The computer defender's army merge and
-  split is **the adventure AI's, not the battle's** (stack merging does not happen in battle), and
-  its inputs fall under the battle actor's rule (ADR-0027 point 4, E26): what the computer may
-  know at that point (that it is attacked, anything of the attacker) is the fair actor's
-  question, the all-seeing original the faithful option. The battle lane pauses after its inbox.
 - 2026-11-30 (the battle lane, E26's checkpoint and closure, `battle/e26-closure`, `cross-lane`
   for your records; **yours: re-baseline `batch-system-neutral-v1`**): `h3_battle_ai::POLICY_VERSION`
   is 20. A hypnotized shooter leaves itself out of its targets (BAT-STUB-18), and the fair actor

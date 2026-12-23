@@ -1,14 +1,14 @@
 //! The start's numbers in the ruleset part (E10 T15a; increment 3's design note §45, part v28):
 //! each difficulty row's computer factors (GAM-DIF-001, -002), `[params.start]` (GAM-BON-002,
 //! -004, GAM-HCP-001) and the bonus Resource by faction (GAM-BON-003): compiled, checked and
-//! hashed.
+//! hashed. Beside them the hero classes' aggression (E31 T7d, part v38, CPU-SIM-014).
 
 extern crate std;
 
-use h3_content::{ArtifactClass, FactionDef, ResourceId};
+use h3_content::{ArtifactClass, FactionDef, HeroClassDef, HeroClassId, ResourceId};
 
 use super::*;
-use crate::{BonusResourceDef, StartParamsDef};
+use crate::{BonusResourceDef, ClassAggressionDef, MAX_AGGRESSION, StartParamsDef};
 
 fn faction(k: &str) -> FactionDef {
     FactionDef {
@@ -18,12 +18,33 @@ fn faction(k: &str) -> FactionDef {
     }
 }
 
-/// [`core`] with the factions `t:castle` and `u:fen`.
+fn class(k: &str, faction: &str) -> HeroClassDef {
+    HeroClassDef {
+        key: key(k),
+        name: "Class".into(),
+        faction: key(faction),
+        primary: [1, 1, 1, 1],
+        primary_gain: [[25, 25, 25, 25], [25, 25, 25, 25]],
+        skill_weights: vec![],
+        offer_intervals: [4, 4],
+    }
+}
+
+fn aggression(k: &str, hundredths: u16) -> ClassAggressionDef {
+    ClassAggressionDef {
+        class: key(k),
+        hundredths,
+    }
+}
+
+/// [`core`] with the factions `t:castle` and `u:fen`, the classes `t:knight` and `t:cleric` of the
+/// first and `u:witch` of the second.
 fn start_core() -> Ruleset {
     let t = ContentPack {
         terrains: vec![terrain("t:grass"), terrain("t:sea"), terrain("t:rock")],
         resources: vec![resource("t:wood"), resource("t:gold")],
         factions: vec![faction("t:castle")],
+        hero_classes: vec![class("t:knight", "t:castle"), class("t:cleric", "t:castle")],
         creatures: vec![
             creature("t:imp", 1, false),
             creature("t:gog", 2, false),
@@ -39,6 +60,7 @@ fn start_core() -> Ruleset {
         terrains: vec![terrain("u:swamp")],
         resources: vec![resource("u:gem")],
         factions: vec![faction("u:fen")],
+        hero_classes: vec![class("u:witch", "u:fen")],
         creatures: vec![creature("u:wisp", 1, false)],
         ..ContentPack::new(manifest("u", &["t"]))
     };
@@ -58,7 +80,8 @@ fn start_def() -> StartParamsDef {
 }
 
 /// [`packs`] with the start's parameters, Castle's wood and `u:fen`'s gem, and the second row's
-/// computer factors (Expert's; since E31 T5h its movement bonus by kind, ADV-MOV-014).
+/// computer factors (Expert's; since E31 T5h its movement bonus by kind, ADV-MOV-014), and the
+/// aggression of `t:cleric` and `u:witch`.
 fn start_packs() -> Vec<AdventurePack> {
     let mut packs = packs();
     let t = pack(&mut packs, "t");
@@ -73,6 +96,8 @@ fn start_packs() -> Vec<AdventurePack> {
     row.computer_quarter = vec![key("t:wood")];
     row.computer_sevenths = 1;
     row.computer_movement = vec![75, 75, 125, 75];
+    t.class_aggression = vec![aggression("t:cleric", 80)];
+    pack(&mut packs, "u").class_aggression = vec![aggression("u:witch", 110)];
     pack(&mut packs, "u").bonus_resources = vec![BonusResourceDef {
         faction: key("u:fen"),
         resources: vec![key("u:gem")],
@@ -152,7 +177,7 @@ fn every_start_number_moves_the_parts_hash() {
     fn set(p: &mut [AdventurePack], def: Option<StartParamsDef>) {
         pack(p, "t").params.as_mut().unwrap().start = def;
     }
-    let edits: [fn(&mut Vec<AdventurePack>); 14] = [
+    let edits: [fn(&mut Vec<AdventurePack>); 16] = [
         |p| set(p, None),
         |p| {
             let def = start(p);
@@ -222,6 +247,9 @@ fn every_start_number_moves_the_parts_hash() {
                 .pop()
                 .map_or((), drop)
         },
+        // E31 T7d (CPU-SIM-014): a class's aggression, and an entry's class.
+        |p| pack(p, "t").class_aggression[0].hundredths = 81,
+        |p| pack(p, "t").class_aggression[0].class = key("t:knight"),
     ];
     for (index, edit) in edits.into_iter().enumerate() {
         assert_ne!(hash(edit), base, "edit {index}");
@@ -396,4 +424,61 @@ fn a_rows_computer_factors_are_checked() {
     r.computer_movement = vec![u16::MAX; 4];
     let part = start_compile(&packs).unwrap();
     assert_eq!(part.starting_resources()[1].computer_movement(3), 65_535);
+}
+
+// covers: CPU-SIM-014
+#[test]
+fn the_hero_classes_aggression_compiles_and_is_checked() {
+    let part = start_compile(&start_packs()).unwrap();
+    let of = |class| part.class_aggression(HeroClassId::from_raw(class));
+    // By class whatever the packs' order; a class no pack names has none.
+    assert_eq!(
+        [0, 1, 2, 3].map(of),
+        [None, Some(80), Some(110), None],
+        "t:knight, t:cleric, u:witch, no class"
+    );
+    let entry = |k: &str, hundredths| {
+        let mut packs = start_packs();
+        pack(&mut packs, "t")
+            .class_aggression
+            .push(aggression(k, hundredths));
+        start_compile(&packs).map(|_| ())
+    };
+    let invalid = |class: &str, reason| {
+        Err(AdventureCompileError::ClassAggression {
+            class: class.into(),
+            reason,
+        })
+    };
+    assert_eq!(entry("t:knight", 1), Ok(()));
+    assert_eq!(entry("t:knight", MAX_AGGRESSION), Ok(()));
+    for hundredths in [0, MAX_AGGRESSION + 1] {
+        assert_eq!(
+            entry("t:knight", hundredths),
+            invalid("t:knight", "it is not 1 to 1000 hundredths")
+        );
+    }
+    assert_eq!(
+        entry("t:cleric", 80),
+        invalid("t:cleric", "it has a second entry")
+    );
+    assert_eq!(
+        entry("t:druid", 80),
+        invalid("t:druid", "no such hero class")
+    );
+    assert_eq!(
+        entry("u:witch", 80),
+        Err(AdventureCompileError::ReferenceOutsideDependencies {
+            key: "u:witch".into(),
+            pack: "t".into(),
+        })
+    );
+    assert_eq!(
+        AdventureCompileError::ClassAggression {
+            class: "t:knight".into(),
+            reason: "why",
+        }
+        .to_string(),
+        "aggression of `t:knight`: why"
+    );
 }

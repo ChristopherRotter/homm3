@@ -27,9 +27,10 @@ use h3_heroes::{HeroDetails, PrimarySkill};
 use h3_kernel::arith::{DOUBLE_BITS, SINGLE_BITS, SignedX87, X87};
 use h3_towns::TownRuleset;
 
-use super::super::artifacts::Valued;
+use super::super::artifacts::{self, Valued};
 use super::super::conditions::{self, MUST};
-use super::super::fight::{self, Fighter, Opponent};
+use super::super::fight::{self, Factors, Fighter, Opponent};
+use super::super::left::Left;
 use super::super::spells::SpellGains;
 use super::super::start::{HeroValues, Record};
 use super::*;
@@ -198,6 +199,13 @@ pub(in crate::computer) fn rules_edited(
         key: key("t:trail"),
         name: "Trail".into(),
         cost: core::num::NonZeroU16::new(70).unwrap(),
+    });
+    // A path of 40 (road 1), on none either: cheaper than what a diagonal at the straight price
+    // leaves (ADV-MOV-005; AI-Q101's flight test).
+    adventure.roads.push(h3_adventure::RoadDef {
+        key: key("t:path"),
+        name: "Path".into(),
+        cost: core::num::NonZeroU16::new(40).unwrap(),
     });
     for k in MORE {
         adventure.object_types.push(entered(
@@ -453,6 +461,15 @@ pub(in crate::computer) fn rules_edited(
                 visitable: vec![(0, 0)],
             },
         ),
+        // E31 T7c's teleporters beside the adventure pack's one-way monoliths.
+        entered(
+            "t:way",
+            ObjectKindDef::Monolith {
+                channel: 1,
+                way: MonolithWay::TwoWay,
+            },
+        ),
+        entered("t:stairs", ObjectKindDef::SubterraneanGate),
         // The Sanctuary (E12 T8b): entered, not from above, as the base pack's.
         ObjectTypeDef {
             from_above: false,
@@ -466,6 +483,7 @@ pub(in crate::computer) fn rules_edited(
     }];
     let params = adventure.params.as_mut().unwrap();
     params.max_map_size = core::num::NonZeroU16::new(12).unwrap();
+    params.max_levels = core::num::NonZeroU8::new(2).unwrap();
     params.dwellings = Some(h3_adventure::DwellingParams {
         guard_level: 5,
         guard_factor: core::num::NonZeroU16::new(3).unwrap(),
@@ -494,6 +512,14 @@ pub(in crate::computer) fn rules_edited(
             ..pack.spells[0].clone()
         };
         pack.spells.push(storm);
+        // A test's creatures past the elf fight as the gog (the purchases ahead's full armies).
+        for i in pack.creatures.len()..core.creature_count() {
+            let row = h3_content_battle::BattleCreatureDef {
+                key: key(&alloc::format!("t:c{i}")),
+                ..pack.creatures[1].clone()
+            };
+            pack.creatures.push(row);
+        }
     });
     GameRuleset::new(
         Arc::clone(&core),
@@ -663,7 +689,7 @@ impl<'a> Case<'a> {
         fight::fight(
             self.state,
             self.rules,
-            Fighter { on_map, details },
+            (Fighter { on_map, details }, &Factors::default()),
             opponent,
             Some(pos),
         )
@@ -2111,7 +2137,7 @@ fn a_garrison_and_a_hero_are_an_exchange_or_a_fight() {
         fight::fight(
             &state,
             &rules,
-            Fighter { on_map, details },
+            (Fighter { on_map, details }, &Factors::default()),
             opponent,
             Some(blue.pos),
         )
@@ -2343,7 +2369,8 @@ fn the_eye_value_sums_the_eyes_circles_and_is_the_hut_s_value() {
     // With the turn's flag and a sum above 0: 1 000 000; without an Eye 0, flag or not.
     assert_eq!(eyes(&hut, &rules, RED, true, None), 1_000_000);
     // The turn start's record holds it, with the turn's flag.
-    let start = |flag| super::super::start::recorded(&hut, &rules, RED, &[], flag).eyes;
+    let start =
+        |flag| super::super::start::recorded(&hut, &rules, RED, (&[], &Left::default()), flag).eyes;
     assert_eq!((start(false), start(true)), (sum, 1_000_000));
     let bare = game(&rules, vec![object(&rules, "t:magi_hut", third)], |_| {});
     assert_eq!(eyes(&bare, &rules, RED, true, None), 0);
@@ -2416,10 +2443,13 @@ fn a_town_and_a_hero_at_a_towns_entrance() {
         fight::fight(
             case.state,
             &rules,
-            Fighter {
-                on_map,
-                details: own,
-            },
+            (
+                Fighter {
+                    on_map,
+                    details: own,
+                },
+                &Factors::default(),
+            ),
             opponent,
             Some(gate1),
         )
