@@ -5132,7 +5132,7 @@ eleven files: nothing to hear. At speed 4 and under Blackout the others' turns s
 ### 8.57 The view's known differences made the original's (M8 T10, 2026-12-22)
 
 Items 2, 3, 5, 10 and 17 of T10's list (`QUEUE.md`). The client alone: no server, engine or protocol
-change.
+change; but item 3's town screen from afar, built after it (2026-12-23, MCL-Q195: `cross-lane` town).
 
 **A town just taken** (item 2). The original appends it to its new owner's list as it changes hands
 (`town_change_owner` 0x4C61E0) and draws the lists and the minimap: after a battle at 0x4AB39E, before an
@@ -5154,8 +5154,38 @@ the mouse shows the arrow over it, though the click works (`view_mouse_tile` kno
 Clicked again (or Enter, 0x409606, which play has not on the map: MCL-Q108) its town screen opens, from
 anywhere. Built: `live::Selected::Ally`; what it shows is asked of the session's view at the click
 (`Loop::ally_asked`), so it is what the view knows then; the view tells the team all of the status window
-(TWN-VEW-003). The town screen opens while a hero of the viewer's is in the town, no `Open` sent (the
-owner's alone); from afar its buildings are not told: the screen's notice (`MCL-STUB-92`, **MCL-Q195**).
+(TWN-VEW-003). No `Open` is sent (the owner's alone).
+
+*Its town screen from afar* (**MCL-Q195 (a)**, the user, 2026-12-23; `MCL-STUB-92` lifted). Read whole for its
+owner tests: `town_screen_open` and everything it loads (the view, the bars, the panel, the hall, the fort,
+the guild, the descriptions) draw the town as it stands for whoever opened it. Three places test the
+owner: the build dialog's Build (0x5D5AE2: greyed), a dwelling's hire (0x5515C8: Recruit, Max and the bar
+disabled) and the Marketplace (0x5D388A: nothing). The rest serves the opener for his own gold, the ally's
+heroes and garrison included. So the engine tells a town's buildings to its owner's whole team at any time
+(TWN-VEW-004), and the client opens the screen as at a visit (`played::visited`), on any player's turn. What
+an ally without a hero in the town sees there, and by what it is told:
+
+| Shown | Told by | To whom |
+|---|---|---|
+| The view, the hall, the descriptions (the Pond's week too) | `Town::buildings`: built, forbidden, `water`, `pond` | the owner's team |
+| The panel's cells, the fort's rows, a dwelling's and the Portal's hire | `available`, `portal` | the owner's team |
+| The guild's spells, the Aurora | `guild` (what the guild shows, never the spare or a level above), `aurora` | the owner's team |
+| The ship, the cells' weeks, the growth box | `GameQuery::TownScreen` (TWN-VEW-008) | who sees the town's buildings, asked |
+| The garrison by slot, the owner's hero on the entrance with his army | `Town::garrison`, his quick view | the owner's team, as before |
+| The tavern: the viewer's own two offers, the rumour, the Thieves' Guild at the viewer's own level | its own view; the queries now also where an ally's town has the Tavern (TWN-TAV-007, GAM-RUM-005) | the asking player |
+
+Not told, since no part of the screen shows it: the Mana Vortex's week flag (the owner's, a visiting ally's;
+`false` to the rest of the team), the legal builds, the owner's treasury, the owner's tavern offers, the
+upgrades and the merchants' stock (the asking player's own bars' and hero's: none there).
+What it may press: the windows open, the hall with every building greyed (MCL-Q306), the hires with Recruit
+and Max disabled (at a visit too: a click there did nothing before), the guild without the book's offer, the
+tavern with Recruit disabled, the Shipyard with Build disabled, the Transformer (the ally's garrison) with
+its changes disabled, the Marketplace nothing, the Blacksmith, the merchants and the Castle Gate their box
+of a town without a visitor (with the ally's own hero on the entrance the Blacksmith's dialog, Buy disabled).
+The original serves the opener in all of these but the hall, the dwellings and the Marketplace: **MCL-Q180**,
+`MCL-STUB-85`. *Left:* which hero stands in the ally's garrison (`MCL-STUB-86`: the crest over his army, told by M7's TWN-VEW-009 at a visit).
+The screen ends when the ally loses the town (`Session::tells`), as it does when the viewer's list changes.
+No message and no encoding changed, only who is told: no protocol version. No state, hash or replay moved.
 
 **Attacked while waiting** (item 5; `network_battle` 0x4ACD70, §8.49). The viewer's attacked hero is
 selected as the viewer itself selects one on another's turn (`hero_select` with its not-here flag), else its

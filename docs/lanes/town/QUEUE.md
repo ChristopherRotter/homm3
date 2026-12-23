@@ -9,6 +9,13 @@ every task in `E09-log.md`). No task is queued: the town lane's next work is the
 
 ## Inbox
 
+- 2026-12-23 (the map client lane, E24 M8, `map-client/e24-m8-last-ally`, `cross-lane`, MCL-Q195 (a) by the
+  user; **built in your paths, for your review, nothing to do**): a town's buildings are told to its owner's
+  whole team at any time (`town/view.rs`: `Seer::view`, `tells_buildings`; TWN-VEW-004), the Mana Vortex's flag
+  still to the owner and a visiting ally alone (`shows_vortex`, `h3_towns::TownShown::Buildings`' `vortex`);
+  `town_screen` answers the team (TWN-VEW-008); the Thieves' Guild and the rumour open at an ally's Tavern too
+  (TWN-TAV-007). No command, state or hash changed. **MCL-Q180** asks what an ally's town serves from afar.
+
 - 2026-12-22 (the ai lane, E31 T7c6 and T7d12; **no file of yours changed since the note on T7d1, T7d5 and
   T7d6 below; for you to know, nothing to do**): (1) the fair computer player no longer uses
   what two of your rules give a computer alone (AI-Q101): it casts Town Portal, still by TWN-TPT-004's

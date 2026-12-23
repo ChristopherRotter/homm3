@@ -550,6 +550,22 @@ from MCL-Q200.
 
 The sub-lane `map-client-sub2`'s questions, counted from MCL-Q300.
 
+#### MCL-Q180 — What an ally's town serves a player who opens it from afar (E24 M8, design-m8 §8.57, a reading)
+
+With MCL-Q195 an ally's town screen opens from anywhere. The original tests the owner there in three places
+alone (the build dialog's Build, a dwelling's Recruit, the Marketplace) and serves the opener in all others, for
+his own gold: a hero hired in the ally's tavern onto the ally's gate (`town_tavern_click` 0x5D82B0), a boat at his
+Shipyard (0x5D36B4), the Portal of Summoning's creatures into his garrison (0x5D2950, whose hire leaves out the
+dwellings' owner flag), a spell book, war machines, artifacts and University skills for his hero there, his
+garrison turned into Skeletons, his garrison hero sent out, his hero sent through his Castle Gate to the
+opener's town. The engine takes these commands from the owner and, a visit's services, from the player of a
+visiting hero (E10 decisions 23 and 24, TWN-TAV-003, TWN-REC-001; the user, 2026-12-16: an ally's town sells
+nothing). Options: (a) as built: from afar an ally's town is read, nothing is served (`MCL-STUB-85`'s
+controls disabled); (b) the original's, each service (the engine's rules changed, `cross-lane` town); (c) only
+the two that touch nothing of the ally's, the hire and the boat. **Recommended (a)**: where the original thought
+of the owner it refuses, the rest is a missing test, and several of them change another player's town or
+heroes. Built (a). Blocks nothing.
+
 #### MCL-Q301 — The Mana Vortex's first second with the fifth guild (E24 M7 T1a1, a reading)
 
 With the Mage Guild 5 standing the Dungeon's Mana Vortex loops its frames 10 to 19, but its

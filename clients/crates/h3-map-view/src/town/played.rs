@@ -1018,6 +1018,7 @@ fn shown(
             let (name, portrait) = hero(observation, g.id, sources)?;
             (portrait, army(&g.own.army, sources.creatures), Some(name))
         }
+        // stub: MCL-STUB-86 (an ally's garrison hero from afar: not told which)
         None => {
             let stacks = town.garrison.army.as_deref().unwrap_or(&[]);
             let crest = town.owner.map_or(Picture::None, Picture::Crest);
