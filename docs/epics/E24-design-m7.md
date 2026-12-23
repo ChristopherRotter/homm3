@@ -4627,3 +4627,18 @@ another human's too, in the viewer's turn.
   from the viewer's record, which holds its own events alone).
 - **Sounds:** the boxes' and the level-up's own (`nwherolv`, §7.63).
 
+### 7.96 Checked (M7 T9, items 9 to 11, 2026-12-23)
+
+- **The replay** (`town_frames`): the kept parts' own mode tells an ally's visitor from the situation
+  (`heroes::ally_on`), lays the harness's written ally into the view as its own player's view holds it
+  (`heroes::Written`), takes a garrison hero gone in by play out of the kingdom's list
+  (`heroes::entered`) and names what a hero screen's press holds in the timeline's `top`, the mouse
+  hidden under it.
+- **Against the recordings:** @@DRAWN@@
+- **In play** (`h3play.py`, `--humans 0,1`): @@PLAY@@
+- **Tests:** the engine's `town/tests/screen/ally.rs` (who is told what, in which town, while whose hero
+  stands there; the town's morale and luck in a visitor's numbers) and `tests/book.rs` (the owner's
+  gold); the wire's round trip and mapping; the view's `tests/hero.rs`, `tests/town_played.rs` and the
+  model's owner tests; play's `play/tests/town/ally.rs` (the visitor selected alone; the garrison
+  hero's screen without a command; the engine's refusal of a management; the book bought once; the
+  boxes and the level-up of a human ally, none of a computer's).
