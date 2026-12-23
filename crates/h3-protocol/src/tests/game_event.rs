@@ -596,7 +596,7 @@ pub(super) const GUILD_ROWS: [(w::GuildRow, GuildRow); 9] = [
     (w::GuildRow::Income, GuildRow::Income),
 ];
 
-/// The players' kinds, the wire's beside the engine's (E31 T7f4, v162).
+/// The players' kinds, the wire's beside the engine's (E31 T7f4, v163).
 const PLAYER_KINDS: [(w::PlayerKind, PlayerKind); 4] = [
     (w::PlayerKind::Warrior, PlayerKind::Warrior),
     (w::PlayerKind::Builder, PlayerKind::Builder),
@@ -2690,7 +2690,7 @@ fn a_dens_guild_on_the_wire_is_the_guild_its_parts_make() {
     // wire view, which is the query's mapping of it. E10 T4 (v92): players 0 and 2, player 1
     // defeated and left out, the places and the players' parts by their place among them. E09
     // T92b (v143): player 0's best hero named by its id (a look of its own), player 2's not. E31
-    // T7f4 (v162): player 0 a human, player 2 a computer's Builder.
+    // T7f4 (v163): player 0 a human, player 2 a computer's Builder.
     let hero = |own: Option<u16>, ty, skills| {
         Some(GuildHero {
             hero: own.map(HeroId::new),
@@ -2753,7 +2753,7 @@ fn a_dens_guild_on_the_wire_is_the_guild_its_parts_make() {
 
 #[test]
 fn each_player_kind_of_the_guild_is_the_engines_and_no_other_is_read() {
-    // E31 T7f4 (v162): the four kinds by the engine's numbers map to the wire's and round-trip;
+    // E31 T7f4 (v163): the four kinds by the engine's numbers map to the wire's and round-trip;
     // none (below level 3) stays none; a kind that is none of them, or its number, is refused.
     let shown = |kind| GuildPlayer {
         hero: None,

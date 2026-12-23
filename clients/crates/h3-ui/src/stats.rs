@@ -873,9 +873,10 @@ impl Modal {
     /// but are nothing to it: `dialog_item_id_at` 0x5FF3B0 answers their id, −1 as for no item,
     /// which 0x5F4E57 tells by (the reviewer's R2-1). Nothing while the mouse holds the OK or the
     /// cast button: its own loop takes the moves, the dialog's procedure none (E17 M7 T2,
-    /// CLT-Q72 (a); `def_button_message` 0x45641C). Whether anything changed.
+    /// CLT-Q72 (a); `def_button_message` 0x45641C), nor while a description is held. Whether
+    /// anything changed.
     pub fn hover(&mut self, memory: &mut Memory, point: [i32; 2]) -> bool {
-        if self.open.holds_mouse() {
+        if self.open.holds_mouse() || self.describes() {
             return false;
         }
         let message = &self.open.message;
@@ -905,8 +906,12 @@ impl Modal {
     /// id ([`OK`]: 0x7802; [`CAST`]: 301, `creature_cast_button_proc` 0x5F5030, after which
     /// `stack_stats_dialog` enters the creature's cast, 0x468954). The map's Dismiss and Upgrade
     /// likewise ([`DISMISS`], [`UPGRADE`]; a disabled one takes no press: E24 M6 T1b1); the
-    /// dismissal's question is its caller's (`creature_dialog_proc`, GENRLTXT 13).
+    /// dismissal's question is its caller's (`creature_dialog_proc`, GENRLTXT 13). A description
+    /// held ends instead, as at every input here that ends it ([`Self::held_input`]).
     pub fn press(&mut self, point: [i32; 2]) -> Outcome {
+        if let Some(outcome) = self.held(true, None) {
+            return outcome;
+        }
         match self.open.message.dialog.button_at(point) {
             Some(OK | CAST | DISMISS | UPGRADE) => self.open.press(point),
             _ => Outcome::Nothing,
@@ -918,15 +923,51 @@ impl Modal {
     /// turning the press into 0x200/0xE with the right button's flag): none off the dialog or over
     /// an item without one ([`Hints::described`]); with its picture (morale's and luck's). None
     /// while the mouse holds the OK or the cast button, whose own loop drops the right press (E17
-    /// M7 T2, CLT-Q72 (a); `def_button_message` 0x456338 to 0x45641C).
+    /// M7 T2, CLT-Q72 (a); `def_button_message` 0x456338 to 0x45641C), and while one is held. Its
+    /// host lays it out (style 4, centred, the viewing player's colours) and gives it back
+    /// ([`Self::hold`]).
     #[must_use]
     pub fn describe(&self, point: [i32; 2]) -> Option<(String, Option<message::Picture>)> {
-        if self.open.holds_mouse() {
+        if self.open.holds_mouse() || self.describes() {
             return None;
         }
         let message = &self.open.message;
         let id = message.dialog.item_taking(point, &message.shown)?.id();
         self.hints.described(id, self.bugs)
+    }
+
+    /// The description `popup` held over the dialog until an input ends it.
+    pub fn hold(&mut self, popup: MessageBox) {
+        self.popup = Some(popup);
+    }
+
+    /// Whether a description is held over the dialog: the cursor hidden, the creature standing
+    /// (`popup_run_held` 0x602A40 runs no procedure of the dialog's).
+    #[must_use]
+    pub const fn describes(&self) -> bool {
+        self.popup.is_some()
+    }
+
+    /// The boxes it shows: the dialog's, then the description held.
+    pub fn boxes(&self) -> impl Iterator<Item = &MessageBox> {
+        core::iter::once(&self.open.message).chain(&self.popup)
+    }
+
+    /// The right button released: the description held closes.
+    pub fn right_release(&mut self) -> Outcome {
+        self.held(true, None).unwrap_or(Outcome::Nothing)
+    }
+
+    /// An input while a description is held ([`Self::held_input`]) as its outcome; none while none
+    /// is.
+    fn held(&mut self, ends: bool, key_up: Option<&str>) -> Option<Outcome> {
+        self.describes().then(|| {
+            if self.held_input(ends, key_up) {
+                Outcome::Changed
+            } else {
+                Outcome::Nothing
+            }
+        })
     }
 
     /// An input while the popup is held (`popup_run_held` 0x602A40's loop, E17 M6 T2a2b1): the
@@ -952,24 +993,27 @@ impl Modal {
 
     /// The mouse moved to `point`: the OK held follows it on or off.
     pub fn moved(&mut self, point: [i32; 2]) -> Outcome {
-        self.open.moved(point)
+        self.held(false, None)
+            .unwrap_or_else(|| self.open.moved(point))
     }
 
     /// The left button released, or the right one while the mouse holds a button (its own loop's
     /// end, E17 M7 T2, CLT-Q72 (a)): the OK held clicks when the mouse is still over it, closing
     /// the dialog (0x5F4DFB: its result 0x7802), the cast button its aim.
     pub fn release(&mut self) -> Outcome {
-        self.open.release()
+        self.held(true, None).unwrap_or_else(|| self.open.release())
     }
 
     /// The OK's key down (Enter or Escape; `by` the key whose release clicks).
     pub fn key(&mut self, by: &str) -> Outcome {
-        self.open.key(message::Key::Ok, by)
+        self.held(false, None)
+            .unwrap_or_else(|| self.open.key(message::Key::Ok, by))
     }
 
     /// A key up: the OK its key held clicks.
     pub fn key_up(&mut self, by: &str) -> Outcome {
-        self.open.key_up(by)
+        self.held(false, Some(by))
+            .unwrap_or_else(|| self.open.key_up(by))
     }
 }
 

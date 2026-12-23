@@ -117,7 +117,7 @@ def capture(m, entry, out):
         game.clock("freeze")
         m.creature_settle(game)
         corner = mem.dialog()["box"][:2]
-        pointer = None
+        pointer, picture = None, None
         for step in entry.get("inputs", []):
             verb, _, arg = step.partition(":")
             if verb in ("hover", "click", "press", "rpress"):
@@ -137,6 +137,14 @@ def capture(m, entry, out):
             else:
                 game.key(KEYS[arg])
             m.creature_settle(game)
+            # A creature's dialog's picture while it shows, a description held over it too (E24 M6
+            # T9: MCL-STUB-126's).
+            shown = mem.dialog() or {}
+            if shown.get("box") == CREATURE_BOX:
+                picture = next((i["at"] for i in mem.dialog_items()
+                                if i["id"] == m.CREATURE_PICTURE), None)
+            elif shown.get("box", [0, 0])[:2] == corner:
+                picture = None
         if not buttons and (entry.get("pointer", "park") == "park" or pointer is None):
             game.move(*m.CREATURE_PARK)
             pointer = None
@@ -149,10 +157,8 @@ def capture(m, entry, out):
             after = after_of(mem, index)
         elif not top:
             raise RuntimeError(f"{entry['id']}: the Hill Fort closed")
-        elif top["box"] == CREATURE_BOX:
-            at = next((i["at"] for i in mem.dialog_items() if i["id"] == m.CREATURE_PICTURE), None)
-            if at is not None:
-                kind = [mem.i32(at + m.CREATURE_GROUP), mem.i32(at + m.CREATURE_FRAME)]
+        elif picture is not None:
+            kind = [mem.i32(picture + m.CREATURE_GROUP), mem.i32(picture + m.CREATURE_FRAME)]
         cap = game.settled()
         game.dump(out / "hill-fort.xwd")
         if not np.array_equal(h3drive.xwd565((out / "hill-fort.xwd").read_bytes()), cap):

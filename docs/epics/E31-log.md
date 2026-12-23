@@ -5650,7 +5650,7 @@ In the second row each game's mean turn is 1.9 to 3.7 times shorter. The policie
   best hero too, and it is the record's +0x34, not the seat's human flag: a colour handed over keeps
   its line. Batch TWN-4's row TWN-4-7 saw it from three taverns, both players human.
 - **Built:** `town::thieves`' `PlayerKind` and `GuildPlayer::kind`; `wire::game::PlayerKind` and
-  `GuildPlayer::kind`, `PROTOCOL_VERSION` 162. The client's line is the map-client lane's
+  `GuildPlayer::kind`, `PROTOCOL_VERSION` 163. The client's line is the map-client lane's
   (`sub2/QUEUE.md` item 13). No state, hash or replay moved.
 - **The map's AI tactic is not the kind** (read after the build; GAM-SET-005's open point closed): the
   map's byte stays in the header's record, copied and saved but not used, so every computer's kind is

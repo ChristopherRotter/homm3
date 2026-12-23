@@ -7,7 +7,8 @@
 # ground, the piles, the mines): x1 by its key, x4 by its button, the minimap pressed, the
 # underground and back, the puzzle map's button its notice (MCL-STUB-121), Escape; his View Air (the
 # artifact, the heroes, the towns), OK; the Basic's View Earth (the piles alone), Enter; the
-# Advanced's View Air (no town), Escape: the spell points spent at each close. Points at scale 1: the
+# Advanced's View Air (no town), Escape: the spell points spent at each close; V's plain view
+# (E24 M6 T9, design-m6 §6.58), Escape. Points at scale 1: the
 # hero list's slots (641, 228), (641, 260), (641, 292); the book's first two places (246, 123) and
 # (332, 123); the window's x4 (765, 234), level (702, 554), puzzle (645, 554), OK (759, 554).
 
@@ -79,6 +80,12 @@ wait 2
 shot air-2
 key Escape
 wait 1
+# V: the plain view of the world (E24 M6 T9), Red's own explored map; Escape
+key v
+wait 2
+shot plain
+key Escape
+wait 1
 shot end
 quit
 
@@ -98,3 +105,4 @@ expect spell 3 cast
 expect the view of the world closed
 expect spell 5 cast
 expect the view of the world closed
+expect the plain view of the world hosted

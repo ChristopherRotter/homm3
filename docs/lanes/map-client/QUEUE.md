@@ -116,11 +116,38 @@ reviewers and its fixes (design-m8 §8.51). Left, in this order:
 
 - 2026-12-23 (the ai lane, E31 T7f4; **for `sub2/QUEUE.md` item 13, MCL-Q310: the engine's part is
   there**): the wire's `GuildPlayer::kind` (`wire::game::PlayerKind`: `Warrior`, `Builder`, `Explorer`,
-  `Human`; protocol **v162**) is the Thieves' Guild's tactic line of each player shown, from level 3, none
+  `Human`; protocol **v163**) is the Thieves' Guild's tactic line of each player shown, from level 3, none
   below (TWN-TAV-009; `TWN-STUB-18` lifted). `Tactic::of` still answers from the seat's human flag, its
   comment still names the stub: both yours. A colour handed over keeps the kind it was built with, as the
   original's record does, so take the line from the field alone.
 
+- 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9`; **for M8, nothing to do**): **MCL-Q185** is
+  answered (a) by the user: the menus' music plays on in the network lobby, as built. Do not ask it again; take it
+  off the HANDOFF's open questions when you next edit them.
+- 2026-12-22 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-hand`; **for M8's T10: a known difference to build, and
+  texts of yours to correct**; read, not recorded): **a network game's transfer has two windows, and design-m8 §8.40,
+  §8.48 and §8.52 and `MCL-STUB-54` have them swapped.** The caller chooses (`network_game_send` 0x4CAFD0's third argument,
+  tested at 0x4CB398; `network_game_receive` 0x4CBD40's fourth, at 0x4CBEA6):
+  - *kind 0, at a game's start* (`new_game_start` 0x58C81A to 0x58C825), a load (`scenario_load_begin` 0x58C540) and a
+    guest's join (`network_game_join` 0x589B64): **a dialog in the middle of the loading screen**, at (320, 220), its
+    frame 192 x 192 (`network_text_dialog_build` 0x490820 with 160 x 160 from 0x557790, rounded up to 64 by
+    `dialog_frame_build` 0x48FF00), the `ProgressBar` clip (63, 160 x 160) in it at (335, 235), its frame the share x 20,
+    and over the clip GENRLTXT 99 (sending) or 100 (receiving) and the percentage on a second line (`medium_font`,
+    colour 1, centred; `progress_step` 0x5574B0). **Ours shows none: missing.**
+  - *kind 1, at the turns' changes* (`next_player_turn` 0x4C7654, `next_player_turn_network` 0x4F4E32, `network_message`
+    0x405EA6): the clip in a window of its size in the corner at (622, 403), over the adventure screen.
+  So the user's call stands and is the original's: the corner window belongs to the adventure screen, none of it over
+  the loading screen. The drawing taken out (7331645297) has the clip and the texts; its place and frame are wrong. The
+  kit `m8-net`'s shots `net-17` to `net-19` would show the dialog. `map.toml` is corrected.
+
+- 2026-12-22 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-hand`, docs only; **for M8, before the user is asked to
+  run the kit `m8-net`**): try its 31 shots with an agent first. Wine 9.0 opens no DirectPlay session (design-m8 §8.40),
+  but Ubuntu's own archive, which the sandbox reaches, holds `wine32` 10.0, 11.0 and 12.0~rc2
+  (`https://archive.ubuntu.com/ubuntu/pool/universe/w/wine/`), and since 9.21 Wine's `dplayx` and `dpwsockx` create
+  players, send and receive (its release notes). Not tried: its packages may want a newer C library than 24.04's, so
+  unpack it into a folder of its own (a small root of that release if it must be), with a prefix of its own, never over
+  the installed Wine 9.0, on which every recording rests. Two copies of the game, 127.0.0.1, as the kit does. What it
+  cannot show stays the kit's.
 - 2026-12-22 (the ai lane, E31 T7e, AI-Q100; **for `MCL-STUB-5`, for your planning; nothing
   blocks**): the fair variant is the game's default computer player and the faithful original a
   game's option (AI-Q22, decision 3). Your stub's text and our entries of 2026-11-25 and

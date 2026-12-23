@@ -49,9 +49,10 @@ pub use event::{
 pub use lobby::{Computer, HostRules, MapGameInfo, MapOffer, SeatedPlayer};
 pub use manifest::{GameKeyTables, GameManifest, GameRecordHeader, MapIdentity};
 pub use query::{
-    BookSpell, DIRECTIONS, GameAnswer, GameQuery, GlanceAnswer, Held, HeldRefusal, LeaderStatistic,
-    Merchants, MonsterGlance, Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Puzzle,
-    PuzzleObject, PuzzlePictures, PuzzleTile, Route, Rumour, TownOffer, TownScreen, UpgradeOffer,
+    BookSpell, DIRECTIONS, GameAnswer, GameQuery, GlanceAnswer, Held, HeldLift, HeldRefusal,
+    LeaderStatistic, Merchants, MonsterGlance, Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE,
+    PUZZLE_TERRAIN, Puzzle, PuzzleObject, PuzzlePictures, PuzzleTile, Route, Rumour, TownOffer,
+    TownScreen, UpgradeOffer,
 };
 pub use world::{
     FlatObject, SightKind, WorldGround, WorldObject, WorldPictures, WorldSight, WorldSpell,
@@ -2253,7 +2254,7 @@ pub struct GuildHero {
 }
 
 /// A player's kind as the guild names it (`h3_game::PlayerKind`; TWN-TAV-009, GAM-SET-005;
-/// protocol v162, E31 T7f4).
+/// protocol v163, E31 T7f4).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum PlayerKind {
     /// A computer's, the original's line ArrayTxt 169.
@@ -2273,7 +2274,7 @@ pub enum PlayerKind {
 pub struct GuildPlayer {
     /// From level 1 its best hero.
     pub hero: Option<GuildHero>,
-    /// From level 3 its kind (v162), with or without a hero; none below.
+    /// From level 3 its kind (v163), with or without a hero; none below.
     pub kind: Option<PlayerKind>,
     /// From level 4 its best creature, by handle.
     pub creature: Option<u16>,

@@ -125,6 +125,9 @@ fn the_engines_refusals_show_the_originals_boxes() {
             spell(SpellReject::AlreadyOn {}),
             Some(Shown::Nothing),
         ),
+        // `strict-fixed`'s refusal of the same casts (E24 M6 T9).
+        (FLY, spell(SpellReject::NotHigher {}), Some(Shown::Nothing)),
+        (SUMMON_BOAT, spell(SpellReject::NotHigher {}), None),
         // Town Portal's below Advanced (design-m6 §6.24), the ground's before them.
         (
             TOWN_PORTAL,
@@ -260,6 +263,31 @@ fn town_portals_list_names_the_engines_destinations_in_their_order() {
     assert_eq!(portal_list(&[], &towns), Some(Vec::new()));
     // A destination that is no town of the view.
     assert_eq!(portal_list(&[at(1, 1)], &towns), None);
+}
+
+#[test]
+fn a_spell_s_sound_is_the_tables() {
+    // E24 M6 T9 (design-m6 §6.58): each cast's sound; View Earth's and View Air's comes with their
+    // window, another spell none, nor a name the tables leave empty.
+    let mut art = crate::timeline::tests::rules(h3_render::Bugs::Original).cast;
+    let named = [
+        (SUMMON_BOAT, "summboat.wav"),
+        (SCUTTLE_BOAT, "scutboat.wav"),
+        (VISIONS, "visions.wav"),
+        (DISGUISE, "disguise.wav"),
+        (FLY, "flyspell.wav"),
+        (WATER_WALK, "watrwalk.wav"),
+        (DIMENSION_DOOR, "telptout.wav"),
+        (TOWN_PORTAL, "telptout.wav"),
+    ];
+    for (spell, name) in named {
+        assert_eq!(sound(&art, spell), Some(name));
+    }
+    for spell in [VIEW_EARTH, VIEW_AIR, 10, CLOSED] {
+        assert_eq!(sound(&art, spell), None);
+    }
+    art.fly.clear();
+    assert_eq!(sound(&art, FLY), None);
 }
 
 mod played;

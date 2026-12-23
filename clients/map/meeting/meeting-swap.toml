@@ -1,0 +1,17 @@
+# The meeting's exchange screen with a combination the other hero cannot take back (E24 M6 T9;
+# docs/epics/E24-design-m6.md §6.57): Red's Knight with a helm and the Centaur's Axe steps right
+# onto Red's Cleric with the Angelic Alliance in its right hand, whose locks the Knight's helm
+# leaves no room for: the axe dropped there leaves the Alliance on the cursor
+# (`swap_worn_click` 0x5AF91C). One stack each. Red's town out of the way; Blue's hero far off in
+# the fog. Experience below 1 000 (TRAPS).
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 0, experience = 300, map_army = [[0, 10]], worn = [[0, 19], [3, 7]], backpack = [20] },
+    { at = [11, 10], class = 1, experience = 100, map_army = [[2, 6]], worn = [[3, 129]], backpack = [8] },
+    { at = [32, 32], owner = 1, class = 9 },
+]
+towns = [{ at = [16, 22], faction = 0, owner = 0, buildings = "fort" }]
+bonus = "gold"
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]

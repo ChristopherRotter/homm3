@@ -6,6 +6,18 @@ demand: grep a task's id.
 
 ## Tasks (moved at M6 T4a, 2026-12-09)
 
+### E24 M6 T8 — M6's closure
+
+- **Scope left:** the rest of M6's review list (the epic, "Review lists") read with the user, what
+  changes cut with him; by his rule of the same day (`docs/08-work-process.md`, "Faithful to the
+  original") each **known** difference the list still calls *provisional* built as the original's, or a
+  stub with the task that closes it, before M6 closes; M6 archived (`E24-archive.md`), the README's E24 row (a `shared/` pull request).
+- **Acceptance:** the exit; the user's checkpoint.
+- **Depends on:** nothing. **Status:** the reviewers' 65 findings fixed, asked or stubbed and every
+  branch merged 2026-12-22 (`map-client/e24-m6-closure`; design §6.50 to §6.56, the log's "M6 T8");
+  the kit `m6a`'s hand test passed the same day (the log's "M6 T8's hand test").
+  Its review list went on as T9 (the log's "M6 T9" entries).
+
 ### E24 M6 T1 — the army's parts (cut by the user at its start, 2026-12-04: T1a to T1c)
 
 The army's parts the hero screen, the meeting and the town screen share: the creature dialog, the

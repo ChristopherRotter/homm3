@@ -615,7 +615,7 @@ const fn guild_row(row: EngineGuildRow) -> GuildRow {
     }
 }
 
-/// A player's kind on the wire (protocol v162, E31 T7f4).
+/// A player's kind on the wire (protocol v163, E31 T7f4).
 const fn player_kind(kind: EnginePlayerKind) -> PlayerKind {
     match kind {
         EnginePlayerKind::Warrior => PlayerKind::Warrior,
@@ -625,7 +625,7 @@ const fn player_kind(kind: EnginePlayerKind) -> PlayerKind {
     }
 }
 
-/// What the guild shows of a player on the wire (protocol v74; its kind since v162).
+/// What the guild shows of a player on the wire (protocol v74; its kind since v163).
 fn guild_player(
     EngineGuildPlayer {
         hero,

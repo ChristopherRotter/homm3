@@ -298,6 +298,7 @@ fn point(open: &Open, spot: Spot) -> Result<[i32; 2], String> {
 struct Run<'a> {
     begun: &'a mut Begun,
     kit: Kit<'a>,
+    batch: &'a Batch,
     lines: Vec<String>,
 }
 
@@ -313,6 +314,17 @@ impl Run<'_> {
                     self.lines.push(format!("opened {opening:?}"));
                     let child = recruit::child(open, &self.kit, opening);
                     open.give(child)
+                }
+                Answer::Described(text, picture) => {
+                    self.lines.push("described".into());
+                    let profile = (self.kit.player, Bugs::Original);
+                    let described = (text, picture);
+                    open.describe(crate::creature::popup(
+                        self.batch,
+                        self.kit.message,
+                        described,
+                        profile,
+                    )?)
                 }
                 Answer::Command(command) => {
                     self.lines.push(format!("command {command:?}"));
@@ -529,6 +541,7 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
             fonts: (&fonts.0, &fonts.1),
             player: 0,
         },
+        batch: &batch,
         lines: Vec::new(),
     };
     let closed = play(&mut open, &mut run, &options.inputs)?;
