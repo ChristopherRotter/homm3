@@ -600,68 +600,61 @@ impl Dialog for Hosted<'_, '_> {
 
 #[cfg(test)]
 mod tests {
-    use h3_contracts::PlayerId;
-    use h3_protocol::map::game::answer;
-    use h3_protocol::wire::game::{GameAnswer, GameQuery, GuildPlayer};
+    use h3_game::GameSetup;
+    use h3_protocol::wire::game::GuildPlayer;
 
     use super::*;
     use crate::creature::{begin_with, single};
     use crate::files;
 
+    /// A player's parts at level 3 without a hero: its kind alone.
+    const fn shown(kind: Option<PlayerKind>) -> GuildPlayer {
+        GuildPlayer {
+            hero: None,
+            kind,
+            creature: None,
+        }
+    }
+
     #[test]
-    fn each_line_names_the_kind_the_engine_drew() {
-        // MCL-Q310 (E24 M7 T9, design-m7 §7.104): the stills' `tavern-3` as a single game, its
-        // guild at level 3: Red a human, Blue's and Green's kinds the build's draws, each of the
-        // three met, named by the guild alone: a computer's seat taken over keeps its line.
+    fn each_line_names_the_kind_the_engine_tells() {
+        // MCL-Q310 (E24 M7 T9, design-m7 §7.104): in a single game Red counts as human and Blue as
+        // a computer (no original data: a map of two heroes); Blue's column has the kind the guild
+        // tells, each of the four, whatever its seat: a computer's taken over keeps its line.
         let map = files::default_map();
         let tables = files::load_tables(&map).unwrap();
         let small = &tables.map.lists.portraits;
-        let path = map.join("town/situations/thieves-tavern-3.toml");
+        let path = map.join("hero/hero-knight.toml");
         let places = (files::default_install(), files::default_packs());
-        let named = [
+        let setup = |setup: &mut GameSetup, _: &[String]| single(setup);
+        let begun = begin_with(&path, (&places.0, &places.1), (0, 1), &setup).unwrap();
+        let mut view = begun.view;
+        let seats: Vec<bool> = view.players.iter().map(|p| p.human).collect();
+        assert_eq!(seats, [true, false]);
+        let texts = Catalogue { packs: Vec::new() };
+        let kinds = [
             PlayerKind::Warrior,
             PlayerKind::Builder,
             PlayerKind::Explorer,
             PlayerKind::Human,
         ];
-        let mut met = [false; 3];
-        for seed in 1..=8 {
-            let begun = begin_with(&path, (&places.0, &places.1), (0, seed), &|setup, _| {
-                single(setup);
-            })
-            .unwrap();
-            let red = PlayerId::new(0);
-            let asked = answer(&begun.state, &begun.rules, red, GameQuery::ThievesGuild);
-            let GameAnswer::ThievesGuild { guild: Some(guild) } = asked else {
-                panic!("no guild: {asked:?}");
-            };
-            let drawn = [0, 1, 2].map(|p| begun.state.adventure().kind(PlayerId::new(p)).unwrap());
-            assert_eq!(drawn[0], 3);
-            let mut view = begun.view;
+        for blue in kinds {
+            let mut guild = ThievesGuild::at(3);
+            guild.of = vec![0, 1];
+            guild.players = [PlayerKind::Human, blue].map(|k| shown(Some(k))).to_vec();
             for taken_over in [false, true] {
                 view.players[1].human = taken_over;
-                let texts = Catalogue { packs: Vec::new() };
                 let (facts, _) = facts(&guild, &view, (small, &texts), &|_| None).unwrap();
-                let kinds: Vec<_> = facts.columns.iter().map(|c| c.kind).collect();
-                let told = drawn.map(|k| Some(named[usize::from(k)]));
-                assert_eq!((facts.level, kinds), (3, told.to_vec()));
-            }
-            for k in &drawn[1..] {
-                met[usize::from(*k)] = true;
+                let lines: Vec<_> = facts.columns.iter().map(|c| (c.colour, c.kind)).collect();
+                assert_eq!(lines, [(0, Some(PlayerKind::Human)), (1, Some(blue))]);
             }
         }
-        assert_eq!(met, [true; 3]);
     }
 
     #[test]
     fn the_report_names_the_kinds() {
         let mut guild = ThievesGuild::at(2);
         guild.of = vec![0, 1];
-        let shown = |kind| GuildPlayer {
-            hero: None,
-            kind,
-            creature: None,
-        };
         guild.players = vec![shown(None), shown(None)];
         let line = "the Thieves' Guild opened at level 2: 2 columns";
         assert_eq!(opened_line(&guild), line);

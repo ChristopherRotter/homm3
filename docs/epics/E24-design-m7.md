@@ -4998,6 +4998,6 @@ recorded (the recordings hold a sample's length and time, neither its volume nor
   (`castle-ally`, `guild.toml`) never open this window.
 - **Tests:** `h3-map-view` `each_kinds_tactic_line` (each of the four, levels 0 to 5) and
   `a_level_shows_its_parts` (no hero, the line); `h3-map-client`
-  `each_line_names_the_kind_the_engine_drew` (`tavern-3`'s game, the three kinds met, a seat taken
-  over), `the_report_names_the_kinds`; the play game `town-thieves` expects its line.
+  `each_line_names_the_kind_the_engine_tells` (each of the four, a computer's seat taken over; no
+  original data), `the_report_names_the_kinds`; the play game `town-thieves` expects its line.
 - **Sounds:** none new (the window's presses as they were).
