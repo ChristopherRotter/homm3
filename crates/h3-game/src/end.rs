@@ -3,8 +3,10 @@
 //! them. The check that sets them is the state's (`state/end.rs`, GAM-END-006). Since E10 T10b1
 //! the scenario's special conditions end it too (GAM-VIC-015; increment 2's design note §31).
 
+use alloc::string::String;
 use core::num::NonZeroU16;
 
+use h3_content::FactionId;
 use h3_contracts::PlayerId;
 use h3_kernel::{CanonicalHash, StateHasher};
 
@@ -103,6 +105,17 @@ pub struct GameResult {
     pub winner: Option<u8>,
     /// Why the game ended.
     pub why: EndReason,
+}
+
+/// The name of the town whose capture or loss ended the game, as the end's box names it to a player
+/// ([`crate::GameState::end_town`]; GAM-END-007, E24 M8 T10): its text and, for a listed name, its
+/// place in the list ([`crate::TownView`]'s two). Not state: it follows from the ended game.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EndTown {
+    /// Its name's text ([`crate::TownView::name`]).
+    pub name: String,
+    /// The listed name's place, none for a map's name ([`crate::TownView::listed`]).
+    pub listed: Option<(FactionId, u8)>,
 }
 
 /// A won game's score for one human player of the winning team (GAM-SCO-001, -002; E10 T10c,

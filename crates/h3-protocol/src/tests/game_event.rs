@@ -31,7 +31,7 @@ use super::game::{
     RULES, guild_back, hire_seen_back, hire_target_back, patrol_back, round_trips, set_back,
 };
 use crate::map::from_engine;
-use crate::map::game::{events, scored};
+use crate::map::game::{ended, events};
 use crate::wire::game as w;
 use crate::wire::{Outcome, Side};
 
@@ -383,12 +383,18 @@ fn adventure_back(e: w::AdventureEvent, alone: Viewers) -> K {
             owner,
             pos,
             boat,
+            facing,
         } => K::HeroSighted {
             hero: id(hero),
             hero_type: hero_type.map(Handle::from_raw),
             owner: PlayerId::new(owner),
             pos: pos_back(pos),
             boat,
+            facing,
+        },
+        A::HeroTurned { hero, facing } => K::HeroTurned {
+            hero: id(hero),
+            facing,
         },
         A::HeroTeleported { hero, from, to } => K::HeroTeleported {
             hero: id(hero),
@@ -596,7 +602,7 @@ pub(super) const GUILD_ROWS: [(w::GuildRow, GuildRow); 9] = [
     (w::GuildRow::Income, GuildRow::Income),
 ];
 
-/// The players' kinds, the wire's beside the engine's (E31 T7f4, v163).
+/// The players' kinds, the wire's beside the engine's (E31 T7f4, v164).
 const PLAYER_KINDS: [(w::PlayerKind, PlayerKind); 4] = [
     (w::PlayerKind::Warrior, PlayerKind::Warrior),
     (w::PlayerKind::Builder, PlayerKind::Builder),
@@ -2553,6 +2559,7 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             owner: P1,
             pos: next,
             boat: Some(2),
+            facing: 3,
         },
         K::HeroSighted {
             hero,
@@ -2560,7 +2567,10 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             owner: P0,
             pos: at,
             boat: None,
+            facing: 2,
         },
+        // E24 M8 T10 (v163): a turn without a step.
+        K::HeroTurned { hero, facing: 6 },
         // E10 T3b2 (v91): each part of what an ally's visit teaches.
         K::ObjectKnown {
             object_type: ty,
@@ -2690,7 +2700,7 @@ fn a_dens_guild_on_the_wire_is_the_guild_its_parts_make() {
     // wire view, which is the query's mapping of it. E10 T4 (v92): players 0 and 2, player 1
     // defeated and left out, the places and the players' parts by their place among them. E09
     // T92b (v143): player 0's best hero named by its id (a look of its own), player 2's not. E31
-    // T7f4 (v163): player 0 a human, player 2 a computer's Builder.
+    // T7f4 (v164): player 0 a human, player 2 a computer's Builder.
     let hero = |own: Option<u16>, ty, skills| {
         Some(GuildHero {
             hero: own.map(HeroId::new),
@@ -2753,7 +2763,7 @@ fn a_dens_guild_on_the_wire_is_the_guild_its_parts_make() {
 
 #[test]
 fn each_player_kind_of_the_guild_is_the_engines_and_no_other_is_read() {
-    // E31 T7f4 (v163): the four kinds by the engine's numbers map to the wire's and round-trip;
+    // E31 T7f4 (v164): the four kinds by the engine's numbers map to the wire's and round-trip;
     // none (below level 3) stays none; a kind that is none of them, or its number, is refused.
     let shown = |kind| GuildPlayer {
         hero: None,
@@ -2892,7 +2902,7 @@ fn a_played_games_events_map_back_for_every_viewer() {
     assert!(met.len() >= 25, "{met:?}");
 }
 
-/// E10 T10c (v100, GAM-SCO-001, -002): the session's [`scored`] tells the viewer's score with the
+/// E10 T10c (v100, GAM-SCO-001, -002): the session's [`ended`] tells the viewer's score with the
 /// game's end alone (the engine's `GameOver` maps without one), and none for a viewer without one.
 #[test]
 fn the_viewers_score_is_told_with_the_games_end() {
@@ -2912,10 +2922,24 @@ fn the_viewers_score_is_told_with_the_games_end() {
         total: 178,
     };
     let wire = |score| {
-        scored(events(&told, viewer), score)
+        let town = h3_game::EndTown {
+            name: "Dorn".into(),
+            listed: Some((Handle::from_raw(2), 5)),
+        };
+        ended(events(&told, viewer), (score, Some(town)))
             .into_iter()
             .map(|e| match e {
-                w::GameEvent::GameOver { score, .. } => Some(score),
+                w::GameEvent::GameOver { score, town, .. } => {
+                    // E24 M8 T10 (v163): the town the end's box names.
+                    let listed = w::ListedName {
+                        faction: 2,
+                        index: 5,
+                    };
+                    let name = String::from("Dorn");
+                    let listed = Some(listed);
+                    assert_eq!(town, Some(w::EndTown { name, listed }));
+                    Some(score)
+                }
                 _ => None,
             })
             .collect::<Vec<_>>()

@@ -15,7 +15,7 @@ use crate::reach::{HeroAsked, Hosted, Reach, Stand, TownOpened};
 /// town of Red's chosen at (1, 7) (off the map's drawn town), Blue's C away from the entrance at
 /// (1, 7), and a host that takes the hero and town screens and gives an empty reach for A's and
 /// B's stands.
-fn clicking(selected: Selected) -> Start {
+pub(super) fn clicking(selected: Selected) -> Start {
     let mut start = town_start();
     start.heroes[2].at = Pos { x: 1, y: 7, z: 0 };
     start.kingdom.towns = vec![KingdomTown::default(); 2];
@@ -56,7 +56,7 @@ fn clicking(selected: Selected) -> Start {
 
 /// The view's corner at (0, 0) again, where [`on`] points at the map's tiles (a selection centres
 /// the view), and the pointer moved over `at` at `t` (its tile looked at again): the cursor there.
-fn over(l: &mut Loop, t: u32, at: [i32; 2]) -> u32 {
+pub(super) fn over(l: &mut Loop, t: u32, at: [i32; 2]) -> u32 {
     l.view = ViewAt { x: 0, y: 0, z: 0 };
     l.column = None;
     l.run(t, &[Action::Pointer(at)]).unwrap();

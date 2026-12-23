@@ -294,7 +294,7 @@ fn a_week_s_growth_and_a_creature_month_s_monsters_show() {
             let when = format!("seed {seed}, day 29");
             let mut found = compared(assets, &hot, &rules, (red, &when));
             // Its next turn set up from where the last was left, the monsters in its start.
-            let left = hot.leave(red, Vec::new());
+            let left = hot.leave(red);
             assert_eq!(hot.end_turn().unwrap(), Some(blue));
             assert_eq!(hot.end_turn().unwrap(), Some(red));
             let (record, live) = hot.since(red, left.as_ref()).unwrap();

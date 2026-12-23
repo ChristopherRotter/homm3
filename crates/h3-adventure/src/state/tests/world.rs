@@ -385,7 +385,10 @@ fn what_its_viewer_may_not_know_never_changes_a_world() {
         visits.learn(BLUE, FAR_PILE);
         visits.mark(HeroId::new(3), FAR_OBELISK);
         known.visits = Some(Arc::new(visits));
-        known.visited = Some(Arc::new(vec![(HeroId::new(2), VisitMarks::default())]));
+        known.visited = Some(Arc::new(HeldMarks {
+            marks: vec![(HeroId::new(2), VisitMarks::default())],
+            ..HeldMarks::default()
+        }));
         known.day_spells = Some(Arc::new(vec![(HeroId::new(3), DaySpells::default())]));
         others.push(known);
         if !faithful {
@@ -653,11 +656,15 @@ fn a_world_moves_the_objects_tables_and_keeps_its_viewers_knowledge() {
     state.visits = Some(Arc::new(visits));
     // A monster's fraction; the heroes' marks and day spells; red's garrison hero in town B.
     state.fractions.set(MONSTER_AT, Some(3));
-    state.visited = Some(Arc::new(vec![
-        (HeroId::new(1), VisitMarks::default()),
-        (HeroId::new(2), VisitMarks::default()),
-        (HeroId::new(9), VisitMarks::default()),
-    ]));
+    let marks = [1, 2, 9].map(|hero| (HeroId::new(hero), VisitMarks::default()));
+    state.visited = Some(Arc::new(HeldMarks {
+        marks: marks.to_vec(),
+        ..HeldMarks::default()
+    }));
+    // Every hero on the map turned down (ADV-MOV-017).
+    for hero in state.heroes.clone() {
+        assert!(state.face(hero.id, (p(0, 0), p(0, 1))));
+    }
     state.day_spells = Some(Arc::new(vec![(HeroId::new(9), DaySpells::default())]));
     let mut garrisoned = state.heroes[2].clone();
     garrisoned.id = HeroId::new(9);
@@ -696,10 +703,16 @@ fn a_world_moves_the_objects_tables_and_keeps_its_viewers_knowledge() {
         .visited
         .as_deref()
         .unwrap()
+        .marks
         .iter()
         .map(|(h, _)| h.raw())
         .collect();
     assert_eq!(marks, [1, 9]);
+    // The heroes on its map face as they do, another's too; one red does not see has none.
+    for hero in &state.heroes {
+        let seen = world.hero(hero.id).is_some();
+        assert_eq!(world.facing(hero.id), if seen { 4 } else { 2 });
+    }
     assert!(world.day_spells.is_some());
     let garrisons: Vec<u16> = world.town_heroes().iter().map(|(t, _)| t.raw()).collect();
     assert_eq!(garrisons, [1]);

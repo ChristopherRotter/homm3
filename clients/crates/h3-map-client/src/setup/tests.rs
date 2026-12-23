@@ -14,9 +14,11 @@ use h3_sim::adventure::replay::map_content_hash;
 use h3_view::shell::scenario::{Bonus, Format, Record};
 
 use super::convert::{FRAME, add_heroes, hero_pieces, list_pieces};
+use super::headless::coloured;
 use super::{
-    Asked, MapSummary, Outbox, Request, SetupBonus, SetupChoice, SetupHeroes, SetupRecord, bonus,
-    entry, heroes, record, shown_bonus, shown_heroes, shown_record, summary,
+    Asked, MapSummary, Outbox, Request, SLOTS, SetupBonus, SetupChoice, SetupHeroes, SetupLook,
+    SetupRecord, SetupSlot, SetupView, bonus, entry, heroes, record, shown_bonus, shown_heroes,
+    shown_record, summary,
 };
 
 /// The fixture map `name`'s entry.
@@ -30,6 +32,42 @@ fn fixture(name: &str) -> h3_view::shell::scenario::Entry {
 /// The bytes of `message` on the wire.
 fn size(message: &ClientMessage) -> usize {
     codec::encode_text(message).len()
+}
+
+#[test]
+fn a_slot_left_without_a_colour_is_given_a_free_one() {
+    // E24 M8 T10: the host's colours, given as a guest came, left the guest's slot without one.
+    let slot = |colour| {
+        Some(SetupSlot {
+            name: String::new(),
+            colour,
+            record: SetupRecord::default(),
+        })
+    };
+    let mut view = SetupView {
+        game: 1,
+        name: String::new(),
+        rules: String::new(),
+        slots: [const { None }; SLOTS],
+        host: 0,
+        you: 0,
+        computers: [SetupRecord::default(); SLOTS],
+        difficulty: 1,
+        duration: 10,
+        selection: Some(0),
+        look: SetupLook::default(),
+        panel: 2,
+        beginning: false,
+    };
+    let human = |c: usize| c != 0;
+    view.slots[0] = slot(Some(1));
+    assert_eq!(coloured(&view, human), None);
+    view.slots[2] = slot(None);
+    let mut given = [None; SLOTS];
+    (given[0], given[2]) = (Some(1), Some(2));
+    assert_eq!(coloured(&view, human), Some(given));
+    // No colour is left for a human.
+    assert_eq!(coloured(&view, |c| c == 1), None);
 }
 
 #[test]

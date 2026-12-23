@@ -203,7 +203,7 @@ a pilot) a draw, half a point each.
 - **T7f3** (2026-12-22, AI-Q98): the fair player gives no dig its listing does not show (an event on the
   tile), and remembers the tile until the week turns (CPU-TRN-007). `E31-log.md` T7f3.
 - **T7f4** (2026-12-23, `cross-lane`): `TWN-STUB-18` lifted: the Thieves' Guild shows each player's kind
-  from level 3 (TWN-TAV-009); protocol v163. `E31-log.md` T7f4.
+  from level 3 (TWN-TAV-009); protocol v164. `E31-log.md` T7f4.
 - **T7f5** (2026-12-23, AI-Q103, `cross-lane`): the computer's Necromancy artifacts valued without the
   share's cap (AI-STUB-17 lifted), the default answer to a level-up the original's (ADV-STUB-8
   lifted). `POLICY_VERSION` 43. `E31-log.md` T7f5.

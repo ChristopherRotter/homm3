@@ -71,7 +71,7 @@ only on strictly lower layers, so a crate beside `h3-battle-ai` could not depend
    what its own visits emptied (CPU-TRN-007), until the week turns.
 6. **One implementation of the computer's numbers.** The policy's values live in
    `h3_game::computer`; a rule of `h3-game` that reads one (the level-up's default answer,
-   ADV-STUB-8) calls it there. A rule of a lower crate (the quick battle, §3.6 row 1; the
+   HER-LVL-006, since T7f5) calls it there. A rule of a lower crate (the quick battle, §3.6 row 1; the
    defender's split, row 8) gets the value moved to a public `computer` module of that crate (owned
    by the ai lane by path, as ADR-0027 point 6's `aim.rs`), and both call it. *Note (E31 T2c,
    T2e; AI-Q34, AI-Q36):* the simulated combat and the spell values went further, at the user's
@@ -166,7 +166,9 @@ only on strictly lower layers, so a crate beside `h3-battle-ai` could not depend
     index (since E12 T44, E12 decision 88), so a fair command is the game's as chosen; a structure a
     rule computes from the whole map keeps the game's result restricted to what the world keeps,
     never the rule run anew on the kept part (a kept Subterranean Gate leads where the game's does,
-    else nowhere).
+    else nowhere). *Note (E31 T7f3, AI-Q98):* one answer comes from the game itself: whether its
+    player's listing gives a dig its world accepts (an event on the tile refuses it), the bit that
+    player is shown at that moment; the memory keeps the refused tile until the week turns.
 
 ## Consequences
 

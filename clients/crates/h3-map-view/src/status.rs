@@ -418,14 +418,18 @@ pub fn window<'l>(
             }
             None => None,
         },
-        (Some(Status::Town(status)), Selected::Town(at)) => match kingdom.towns.get(at) {
-            Some(&town) => {
+        (Some(Status::Town(status)), selected) => {
+            let town = match selected {
+                Selected::Town(at) => kingdom.towns.get(at).copied(),
+                Selected::Ally(town, _) => Some(town),
+                Selected::None | Selected::Hero(_) => None,
+            };
+            town.map(|town| {
                 let picture = lists.towns.frame(town).saturating_sub(art.town_list);
                 let shown = town_window(art, status, picture, texts);
-                Some((&layout.status_town, shown))
-            }
-            None => None,
-        },
+                (&layout.status_town, shown)
+            })
+        }
         _ => None,
     })
 }

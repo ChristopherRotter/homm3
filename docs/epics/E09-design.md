@@ -2556,7 +2556,7 @@ per-player parts, the window's clicks), §1 (the census), §9 (batch TWN-4), VCM
   4 its **best creature**: over the armies its towns show (in town order) and then its heroes' on
   the map (in the same hero order), the creature with the greatest AI value, a strictly greater
   one replacing (**TD-23**: VCMI's heroes only). From 3 the player's tactic, its kind
-  (GAM-SET-005; `GuildPlayer::kind` since E31 T7f4, protocol v163).
+  (GAM-SET-005; `GuildPlayer::kind` since E31 T7f4, protocol v164).
 - **Tests:** each threshold (0 to 5 and a Den); a tie's shared place; the artifacts row with worn
   artifacts only (`TWN-QUIRK-13` both ways); a garrison hero and a town's own garrison in the army row and as the best
   creature; the first of two equal heroes; none for a player without heroes; a primary skill past

@@ -3077,6 +3077,7 @@ fn a_record_s_other_players_turns() {
         from: Some(tile(12, from)),
         to: to.map(|y| tile(12, y)),
         sea,
+        facing: None,
     };
     assert_eq!(other.walks[0].hero, blue);
     assert_eq!(
@@ -3185,6 +3186,7 @@ fn a_record_s_heroes_come_into_sight_in_another_player_s_turn() {
             owner: 1,
             pos: at,
             boat: None,
+            facing: 3,
         })
     };
     let removed = |hero, at| event(AdventureEvent::HeroRemoved { hero, pos: at });
@@ -3239,7 +3241,7 @@ fn a_record_s_heroes_come_into_sight_in_another_player_s_turn() {
                 at,
                 class: u8::try_from(record.class.index()).unwrap(),
                 owner: blue,
-                facing: Facing::Right,
+                facing: Facing::ALL[3],
                 boat: None,
             },
             id,
@@ -3250,6 +3252,7 @@ fn a_record_s_heroes_come_into_sight_in_another_player_s_turn() {
         from: from.map(|(x, y)| tile(x, y)),
         to: Some(tile(to.0, to.1)),
         sea: None,
+        facing: None,
     };
     // 99's walk: two moves, its loss by its type; 98 (no type told) left out; 97's walk.
     let [first, second] = &turn.walks[..] else {
@@ -3263,8 +3266,10 @@ fn a_record_s_heroes_come_into_sight_in_another_player_s_turn() {
         first.steps,
         [
             // Into sight on land as it was told (E24 M8 T9, R3-6).
+            // and facing as told there (E24 M8 T10).
             OtherStep {
                 sea: Some(Sea::Seen(None)),
+                facing: Some(Facing::ALL[3]),
                 ..walked(None, (12, 9))
             },
             walked(Some((12, 9)), (12, 8)),
@@ -5321,6 +5326,7 @@ fn a_walk_s_reveal_brings_the_heroes_the_view_did_not_show_into_sight() {
         owner: 1,
         pos: Pos { x, y: 9, level: 0 },
         boat,
+        facing: 2,
         own: None,
     };
     let typed = |id: u16, hero_type: u16| h3_protocol::wire::game::HeroInfo {
@@ -6353,7 +6359,7 @@ fn live_since(record: &engine::GameRecord, n: u32) -> engine::GameRecord {
 #[test]
 fn a_live_start_from_a_later_snapshot() {
     // E24 M5 T3b: the hot seat's host sets a view up from a later snapshot of it. A record's file
-    // cut so is refused; a live start takes it, the facings the host saw (else right).
+    // cut so is refused; a live start takes it, its heroes facing as the view tells (E24 M8 T10).
     let g = game();
     let text = session_record(&g, 10);
     let whole = engine::parse(&text).unwrap();
@@ -6401,20 +6407,17 @@ fn a_live_start_from_a_later_snapshot() {
         .find(|h| h.owner == 0)
         .unwrap()
         .id;
-    let facings = engine::Live {
-        facings: vec![(red, 6)],
-        picks: None,
-    };
-    let loaded = engine::live_on_file(since, &g.bytes, rules(), facings).unwrap();
+    let loaded = engine::live_on_file(since, &g.bytes, rules(), engine::Live::default()).unwrap();
     let start = start_of(&loaded);
     let first = loaded.first().unwrap();
     assert_eq!(first.day, 9);
     let heroes = start.table["heroes"].as_array().unwrap();
     for (hero, row) in first.adventure.heroes.iter().zip(heroes) {
         let facing = numbers(row)[4];
-        assert_eq!(facing, if hero.id == red { 6 } else { 2 }, "{}", hero.id);
+        assert_eq!(facing, i64::from(hero.facing), "{}", hero.id);
+        assert_eq!(facing, if hero.id == red { 0 } else { 2 }, "{}", hero.id);
     }
-    // Red's walk north is in the snapshot: its hero where the walk left it.
+    // Red's walk north is in the snapshot: its hero where the walk left it, facing north.
     assert_eq!(numbers(&heroes[0])[..2], [10, 8]);
     // Its next turn, day 10, as the whole record's: the week's and the month's numbers by the
     // start's day.
@@ -8756,10 +8759,7 @@ fn an_unnamed_town_named_by_the_client_s_picks_in_play() {
                 .collect(),
         )
     };
-    let picked = engine::Live {
-        facings: Vec::new(),
-        picks: Some(5),
-    };
+    let picked = engine::Live { picks: Some(5) };
     let live =
         engine::live_on_file(engine::parse(&record).unwrap(), &g.bytes, rules(), picked).unwrap();
     let (hover, status) = names(&start_of(&live));

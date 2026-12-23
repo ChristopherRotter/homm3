@@ -9,6 +9,7 @@ use super::*;
 use h3_ui::message::Style;
 
 use super::turns::{laid, started_by};
+use crate::live::{TownName, TownStatus};
 
 /// The recorded sequences (`clients/map/sequences.toml`).
 const SEQUENCES: &str = include_str!("../../../../../map/sequences.toml");
@@ -622,6 +623,29 @@ fn a_town_s_beaten_visitor_leaves_before_the_town_is_taken() {
     assert!(l.owners.contains(&(BLUE_TOWN, Some(0))));
     assert_eq!(l.kingdom.towns.len(), 2);
     assert_eq!(l.drawn().minimap.owners, l.owners);
+    assert_eq!(l.chosen.towns.last(), Some(&None));
+    // Its choice as the record told it (E24 M8 T10): its find's walk's.
+    let chosen = ChosenTown {
+        at: gate,
+        status: TownStatus {
+            name: TownName::Record(3),
+            buildings: 1 << 10,
+            garrison: false,
+            army: [None; 7],
+            silo: Vec::new(),
+            income: 500,
+        },
+    };
+    let took = TownListed {
+        row: KingdomTown::default(),
+        chosen: chosen.clone(),
+    };
+    let mut told = start.clone();
+    told.finds[0].walk = Some(0);
+    told.took = Arc::new(vec![(1, took.clone()), (0, took)]);
+    let l = run_start(&told, &actions, 1830);
+    assert_eq!(l.kingdom.towns.len(), 2);
+    assert_eq!(l.chosen.towns.last(), Some(&Some(chosen)));
     // Not taken (a garrison hero behind it): the visitor alone leaves (the hero's defence).
     if let Some(fight) = &mut start.finds[0].fight {
         fight.defender = Some(Defender::Hero);
@@ -652,8 +676,8 @@ fn a_retreat_s_hero_leaves_and_the_next_is_chosen() {
     start.chosen.heroes.truncate(1);
     start.chosen.towns = vec![Some(ChosenTown {
         at: Pos { x: 16, y: 12, z: 0 },
-        status: crate::live::TownStatus {
-            name: crate::live::TownName::Record(0),
+        status: TownStatus {
+            name: TownName::Record(0),
             buildings: 0,
             garrison: false,
             army: [None; 7],

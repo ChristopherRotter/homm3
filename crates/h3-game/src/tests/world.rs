@@ -208,14 +208,15 @@ fn another_players_heroes_have_their_worlds_day_maximum_left() {
     let rules = rules();
     let mut state = GameState::new(&rules, &setup(), 7).unwrap();
     play(&mut state, &rules, RED, GameCommand::EndTurn).unwrap();
-    // Blue's hero walks a step and back: its points spent, nothing red sees moved.
+    // Blue's hero walks a step and back, facing right again: its points spent, nothing red sees
+    // moved.
     let blue = HeroId::new(1);
     let mut walked = state.clone();
     play(
         &mut walked,
         &rules,
         BLUE,
-        move_hero(1, &[Pos::new(2, 1, 0)]),
+        move_hero(1, &[Pos::new(1, 2, 0)]),
     )
     .unwrap();
     play(
