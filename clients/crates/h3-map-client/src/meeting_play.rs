@@ -12,9 +12,9 @@
 //! dialog held or modal, the split dialog), a portrait's hero screen over it without Dismiss
 //! (`crate::hero_play::HeroScreen`, `hero_screen_show` with edx 1 from 0x5B00D6), at whose close
 //! the meeting is laid out again (`meeting::Open::refresh`) and the mouse moved at the pointer
-//! (observed, `portrait-exit`); OK (Enter) closes it, giving a held artifact to the visitor
-//! (`swap_manager_close` 0x5AED20), the window then answering the decision's `Close` as the
-//! notice's OK did.
+//! (observed, `portrait-exit`); OK (Enter) closes it, a held artifact kept where it was picked up
+//! (MCL-Q211 (b), design §6.57), the window then answering the decision's `Close` as the notice's
+//! OK did.
 //!
 //! - **The artifacts' moves** (design §6.18): with a session that reads them
 //!   (`Session::artifact_moves`) the screen takes them (`meeting::Open::with_artifact_moves`),
@@ -22,10 +22,11 @@
 //!   (`Session::artifact_held` with the hero dropped on: the host's answer to `GameQuery::Held`): the
 //!   hero without it, the positions lit on either hero, each backpack's refusal and, in SoD, what
 //!   a drop does there. The drop's question asked once per player and combination (the session's
-//!   memory, `Session::combinations`, `remember`; shared with the portraits' hero screens). The
-//!   close gives a held artifact to the visitor by the engine's move to the place the session
-//!   reads, the combination it completes there remembered (`hero::given_back`: the hero screen's
-//!   give-back, the same `hero_give_artifact`). The cursor is the held artifact's
+//!   memory, `Session::combinations`, `remember`; shared with the portraits' hero screens). In the
+//!   original's profile the close gives a held artifact to the visitor (`swap_manager_close`
+//!   0x5AED20) by the engine's move to the place the session reads, the combination it completes
+//!   there remembered (`hero::given_back`: the hero screen's give-back, the same
+//!   `hero_give_artifact`). The cursor is the held artifact's
 //!   ([`Hosted`]'s `Dialog::artifact`) while nothing shows over the screen.
 //! - **A network game's trade** (E24 M6 T9, design §6.61; GAM-TEM-005): an ally's human's hero met
 //!   over a server, hosted on both machines: the visitor's as its decision's window, the visited
@@ -56,6 +57,7 @@ use h3_map_view::creature::{self, Sources};
 use h3_map_view::hero::{self, Child, Held, Kit, Portraits};
 use h3_map_view::meeting::{self, Answer, Meeting, Open};
 use h3_protocol::wire::game::{GameCommand, GameObservation, Manage};
+use h3_render::Bugs;
 use h3_render::screen::Screen;
 use h3_sdl::{Event, Key};
 use h3_ui::edit::{BACKSPACE, ESCAPE, RETURN, Scan};
@@ -128,6 +130,7 @@ fn laid(
                     ..*h
                 };
                 screen.lit = crate::held::lit(&read.takes, &own, &screen.positions);
+                crate::held::lift(screen, &read.lifts);
                 screen.refusal = read.refusal;
                 if fixed.sod {
                     screen.dropped = hero::dropped(&sources, &screen.artifacts, h.artifact);
@@ -440,12 +443,20 @@ impl<'s, 'a> Hosted<'s, 'a> {
     }
 
     /// `commands` played by the session in order at the host's `now`, then the screen laid out
-    /// again from the engine's view (whether the engine took them or not).
+    /// again from the engine's view (whether the engine took them or not). A move of an artifact
+    /// refused sends none after it (a swap's second, [`crate::held::lifts_onto`]; an assembly).
     fn managed(&mut self, commands: Vec<GameCommand>, now: u64) -> Result<(), String> {
+        let mut refused_move = false;
         for command in commands {
+            if refused_move {
+                self.lines
+                    .push(format!("the meeting's {command:?} not sent"));
+                continue;
+            }
             let refused = self.s.manage(now, command.clone())?;
             if refused.is_some() && crate::held::moves(&command) {
                 self.open.move_refused();
+                refused_move = true;
             }
             self.lines.push(match refused {
                 None => format!("the meeting's {command:?} taken"),
@@ -455,14 +466,17 @@ impl<'s, 'a> Hosted<'s, 'a> {
         self.update()
     }
 
-    /// OK's close (`swap_manager_close` 0x5AED20): the artifact held on the cursor given to the
-    /// visitor (`hero_give_artifact` 0x4E3070, no question, no build) by the engine's move to the
-    /// place the session reads, the combination it completes there remembered
-    /// (`hero::given_back`); the screen's combinations kept by the session for the player's next
+    /// OK's close: an artifact held on the cursor stays with the hero and at the place it was
+    /// picked up from, nothing sent (MCL-Q211 (b), the user, 2026-12-22, design §6.57: no pick-up is
+    /// told before its drop); in the original's profile given to the visitor whoever it was off
+    /// (`swap_manager_close` 0x5AED20, `hero_give_artifact` 0x4E3070, no question, no build) by the
+    /// engine's move to the place the session reads, the combination it completes there remembered
+    /// (`hero::given_back`). The screen's combinations kept by the session for the player's next
     /// screen.
     fn give_back(&mut self, now: u64) -> Result<(), String> {
         let mut combinations = self.open.combinations().clone();
-        if let Some(([visitor, _], off, held)) = self.holding() {
+        let original = self.fixed.bugs == Bugs::Original;
+        if let Some(([visitor, _], off, held)) = self.holding().filter(|_| original) {
             let read = self.s.artifact_held((off, visitor), &held).ok_or_else(|| {
                 format!(
                     "the session reads no hero {off} without its artifact at {:?} given to hero \
@@ -574,8 +588,7 @@ impl Attended for Hosted<'_, '_> {
     }
 
     /// A portrait's hero screen with it (its memories kept). An artifact held on the cursor stays
-    /// with its hero, the engine never told of the pick-up (*provisional*, design-m6 §6.50: the
-    /// original's close gives it to the visitor; no command is taken any more).
+    /// where it was picked up, as at OK's close ([`Hosted::give_back`]).
     fn shut(&mut self, why: &str, _now: u64) {
         match self.hero.take() {
             Some(mut screen) => {

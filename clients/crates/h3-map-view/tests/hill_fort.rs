@@ -586,15 +586,53 @@ fn its_windows_take_every_input_until_they_close() {
     assert_eq!(open.status(), "stats.hint.ok");
     assert_eq!(open.press([0, 0]), Answer::Nothing);
     assert_eq!(open.key(Scan::plain(FIRST_KEY), "1"), Answer::Nothing);
+    // A right press on its attack holds the description over both until the right button's release
+    // or a left press, which is taken (E24 M6 T9, `creature_dialog_proc` 0x5F4850).
+    let attack = [x + 160, y + 50];
+    assert_eq!(open.right_press([0, 0]), Answer::Nothing);
+    assert_eq!(open.right_release(), Answer::Nothing);
+    let alone = open.draws("player.pal").len();
+    for ended in [Open::right_release, |open: &mut Open| open.press([0, 0])] {
+        let Answer::Described(text, None) = open.right_press(attack) else {
+            panic!("no description");
+        };
+        let style = h3_ui::message::Style::Popup;
+        let popup = h3_ui::message::layout(
+            kit.message,
+            kit.fonts,
+            &text,
+            style,
+            None,
+            (kit.player, Bugs::Fixed),
+        );
+        assert_eq!(open.describe(popup), Answer::Changed);
+        assert_eq!(open.boxes().len(), 3);
+        assert!(open.draws("player.pal").len() > alone);
+        assert_eq!(open.right_press(attack), Answer::Nothing);
+        assert_eq!(open.key(Scan::plain(RETURN), "Return"), Answer::Nothing);
+        assert_eq!(ended(&mut open), Answer::Changed);
+        assert_eq!(open.boxes().len(), 2);
+    }
     assert_eq!(open.press(ok), Answer::Changed);
     assert_eq!(open.sounds(), [SAMPLE]);
     assert_eq!(open.release(), Answer::Changed);
     assert!(open.child().is_none());
     let child = hill_fort::child(&mut open, &kit, &modal);
     open.give(child);
+    // Closed by its key with the mouse left over another item: the line as before it, until the
+    // mouse moves there (recorded: `creature-enter`).
+    let line = open.dialog.status().to_owned();
+    open.moved(hero);
     assert_eq!(open.key(Scan::plain(RETURN), "Return"), Answer::Changed);
     assert_eq!(open.key_up("Return"), Answer::Changed);
     assert!(open.child().is_none());
+    assert_eq!(open.status(), line);
+    assert!(open.moved(hero));
+    assert_ne!(open.status(), line);
+    // A description given with no creature's dialog: nothing shows.
+    let popup = hill_fort::child(&mut open, &kit, &popup).unwrap();
+    open.describe(popup.message().clone());
+    assert_eq!(open.boxes().len(), 1);
     // An empty slot's or an unknown creature's dialog does not lay out.
     let empty = Opening::Creature {
         slot: 1,

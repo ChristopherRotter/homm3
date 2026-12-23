@@ -82,6 +82,9 @@ pub struct AdventureLayout {
     /// 2, held at (420, 370) by the hero screen's kingdom list): the status window's hero's parts
     /// at its own places ([`crate::status::hero_quick_view`]).
     pub hero_quick_view: Dialog,
+    /// A wandering monster's popup's items over its frame (E24 M6 T9, design §6.58:
+    /// `monster_quick_view_create` 0x52F8C0, [`crate::popup::monster`]).
+    pub monster_quick_view: Dialog,
     /// The meeting's exchange screen's assets and fonts (E24 M6 T4b1, design §6.16:
     /// `swap_screen_create` 0x5AAA80).
     pub meeting: crate::meeting::MeetingLayout,
@@ -259,6 +262,7 @@ impl AdventureLayout {
         layout.status_other = layout.status_other.expanded();
         layout.status_found = layout.status_found.expanded();
         layout.hero_quick_view = layout.hero_quick_view.expanded();
+        layout.monster_quick_view = layout.monster_quick_view.expanded();
         layout.world = layout.world.expanded();
         layout.book = layout.book.checked()?;
         layout.check()?;

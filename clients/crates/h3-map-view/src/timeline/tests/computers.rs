@@ -111,6 +111,7 @@ pub(super) fn hover_of(live: &str) -> Arc<Hover> {
         started: false,
         level_ups: Vec::new(),
         casts: Vec::new(),
+        popups: Vec::new(),
         seats: Vec::new(),
         covered: None,
         chat: Vec::new(),

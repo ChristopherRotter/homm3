@@ -39,6 +39,11 @@ budget held); their tasks in
 
 ## Inbox
 
+- 2026-12-22 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-hand`, docs only; **small, no hurry**): E31's traces b
+  and c are played and evaluated (`E31-log.md`, T5h and T3g; the catalog's sources), but `experiments/results/` holds
+  `E31-trace-a.md` alone: `E31-trace-b.toml` and `-c.toml` look like batches still to be played. Their results files, or
+  a line in the specs that says where the results are.
+
 - 2026-12-22 (the map-client lane, `map-client/e24-questions-answered`, docs only; **MCL-Q310 answered by the user: the
   original's**): the Thieves' Guild names each computer's style (Warrior, Builder, Explorer: the original's ai_type,
   `TWN-STUB-18`, E31's); E24 M7 T9 shows it once a computer has one. Also asked of the adventure lane (its inbox), in

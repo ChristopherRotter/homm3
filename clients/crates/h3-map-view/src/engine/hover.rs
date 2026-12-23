@@ -384,7 +384,7 @@ impl Contents {
             self.shrines.push(row(&[
                 index,
                 kind_known,
-                spell.map_or(-1, i64::from),
+                spell.map_or(-1, |s| i64::from(creatures.spell(s))),
                 i64::from(learned),
             ]));
         } else if class == TREE {

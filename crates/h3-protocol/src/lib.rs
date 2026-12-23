@@ -710,6 +710,11 @@ pub mod wire;
 /// `ManageReject::NoTrade` and `NotActing`. GAM-HER-004: `wire::game::GameQuery::Held` answered by
 /// `GameAnswer::Held` (`wire::game::Held`), what the hero screens show while the player holds an
 /// artifact.
+/// v162 (E24 M6 T9, the map client lane's sub-lane 1, `cross-lane` adventure and server;
+/// HER-ART-005): `wire::game::Held::lifts` (`wire::game::HeldLift`), the positions of the player's
+/// own other hero that take the held artifact once what they hold, which cannot go back to its
+/// place, has gone to a backpack's end: that backpack and its index, of the player's own heroes
+/// alone.
 /// v163 (E24 M6 T9, the map client lane's sub-lane 1, `cross-lane` adventure and server;
 /// ADV-MOV-017): `wire::game::OwnMapHero::can_move` and `AdventureEvent::MovementChanged`'s, whether
 /// an own hero can still move today (its points left against the cheapest straight step from its

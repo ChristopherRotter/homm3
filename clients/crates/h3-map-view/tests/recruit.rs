@@ -551,6 +551,33 @@ fn its_windows_take_every_input_until_they_close() {
     // Over the same item again, no button held: nothing.
     assert!(!open.moved(ok));
     let _ = recruit::status(&open);
+    // A right press on its attack holds the description over both, every input its own until the
+    // button's release (E24 M6 T9, `creature_dialog_proc` 0x5F4850); off its items nothing.
+    let attack = [119 + 160, 32 + 50];
+    let Answer::Described(text, None) = open.right_press(attack) else {
+        panic!("no description");
+    };
+    assert!(!text.is_empty());
+    let style = h3_ui::message::Style::Popup;
+    let popup = || {
+        let fonts = (&font, &font);
+        let profile = (0, Bugs::Fixed);
+        h3_ui::message::layout(&layout.message, fonts, &text, style, None, profile)
+    };
+    let alone = open.draws("player.pal").len();
+    assert_eq!(open.describe(popup()), Answer::Changed);
+    assert_eq!(open.boxes().len(), 3);
+    assert!(open.draws("player.pal").len() > alone);
+    assert_eq!(open.right_press(attack), Answer::Nothing);
+    assert!(!open.moved(attack));
+    assert_eq!(open.key(Scan::plain(RETURN), "Return"), Answer::Nothing);
+    assert_eq!(open.key_up("Return"), Answer::Nothing);
+    assert_eq!(open.right_release(), Answer::Changed);
+    assert_eq!(open.boxes().len(), 2);
+    open.describe(popup());
+    assert_eq!(open.press(ok), Answer::Changed);
+    assert_eq!(open.release(), Answer::Nothing);
+    assert_eq!(open.boxes().len(), 2);
     // Its OK by Enter, then by a click.
     assert_eq!(open.key(Scan::plain(RETURN), "Return"), Answer::Changed);
     assert_eq!(open.key_up("Return"), Answer::Changed);
@@ -578,6 +605,7 @@ fn its_windows_take_every_input_until_they_close() {
     assert_eq!(open.key(Scan::plain(RETURN), "Return"), Answer::Nothing);
     assert_eq!(open.key_up("Return"), Answer::Nothing);
     // A left press or release ends it too, the click dropped (`popup_run_held`, R6-5).
+    assert_eq!(open.right_press(attack), Answer::Nothing);
     let held = open.child().cloned();
     assert_eq!(open.press(second), Answer::Changed);
     assert!(open.child().is_none());
@@ -593,6 +621,9 @@ fn its_windows_take_every_input_until_they_close() {
     assert!(open.child().is_none());
     assert_eq!(open.right_release(), Answer::Nothing);
     assert_eq!(open.dialog.selected(), 0);
+    // A description given with no creature dialog: nothing shows.
+    assert_eq!(open.describe(popup()), Answer::Changed);
+    assert_eq!(open.boxes().len(), 1);
     // The no-room box: by the plural, its OK by a key or a click.
     assert_eq!(click(&mut open, max), Answer::Changed);
     let recruit_at = centre(&open.dialog.window.message, RECRUIT);

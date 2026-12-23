@@ -168,6 +168,16 @@ pub enum Answer {
     Exit,
 }
 
+/// The engine's commands of the artifacts' `moves`, in order.
+pub(crate) fn moves(moves: [Option<(ArtifactAt, ArtifactAt)>; 2]) -> Vec<GameCommand> {
+    let moves = moves.into_iter().flatten();
+    moves
+        .map(|(from, to)| GameCommand::Manage {
+            manage: Manage::Artifact { from, to },
+        })
+        .collect()
+}
+
 /// What a question's answer does (the hero screen's and, since E24 M6 T4b2b, the meeting's: each
 /// command names its hero).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -186,6 +196,9 @@ pub(crate) enum Asked {
     /// position (none: back where it was off) sent at either answer, the assembly of the part at
     /// that hero's position after it at its yes.
     Dropped {
+        /// The move of the position's artifact out of the way before it (E24 M6 T9: the
+        /// meeting's, [`Screen::lifts`]).
+        lifted: Option<(ArtifactAt, ArtifactAt)>,
         /// The drop's move.
         moved: Option<(ArtifactAt, ArtifactAt)>,
         /// The hero dropped on.
@@ -207,11 +220,8 @@ impl Asked {
             Self::Disassemble(hero, at) if yes => {
                 Some(vec![manage(Manage::Disassemble { hero, at })])
             }
-            Self::Dropped { moved, hero, at } => {
-                let mut commands: Vec<GameCommand> = moved
-                    .map(|(from, to)| manage(Manage::Artifact { from, to }))
-                    .into_iter()
-                    .collect();
+            Self::Dropped { hero, at, .. } => {
+                let mut commands = self.pending();
                 if yes {
                     commands.push(manage(Manage::Assemble { hero, at }));
                 }
@@ -221,16 +231,11 @@ impl Asked {
         }
     }
 
-    /// The drop's move the question waits for, none for any other question.
-    pub(crate) fn pending(self) -> Option<GameCommand> {
+    /// The drop's moves the question waits for, none for any other question.
+    pub(crate) fn pending(self) -> Vec<GameCommand> {
         match self {
-            Self::Dropped {
-                moved: Some((from, to)),
-                ..
-            } => Some(GameCommand::Manage {
-                manage: Manage::Artifact { from, to },
-            }),
-            _ => None,
+            Self::Dropped { lifted, moved, .. } => moves([lifted, moved]),
+            _ => Vec::new(),
         }
     }
 }
@@ -492,6 +497,17 @@ impl Open {
         self.book.as_deref()
     }
 
+    /// The same, for its host's clock (E24 M6 T9: its turns' clips).
+    pub fn book_mut(&mut self) -> Option<&mut Book> {
+        self.book.as_deref_mut()
+    }
+
+    /// The clip of the spell book's turn stopped by a key down ([`Book::stop`]): whether one played.
+    pub fn stop_turn(&mut self) -> bool {
+        self.book_mut()
+            .is_some_and(|book| book.stop() != book::Answer::Nothing)
+    }
+
     /// The spell book of `facts` (the engine's, asked at an [`Opening::Book`]) opened over the
     /// screen by its Spell Book (the kind 2: [`Opener::HeroScreen`]) from `layout` in player
     /// `player`'s colours; none (no facts) opens nothing.
@@ -537,11 +553,11 @@ impl Open {
         self
     }
 
-    /// The drop's move a question waits for (T3c2b1: `combination_prompt_after_equip` asks after
+    /// The drop's moves a question waits for (T3c2b1: `combination_prompt_after_equip` asks after
     /// the original's equip, so its hero wears the artifact while the question shows): the
-    /// engine's command sent at the answer, none while no drop's question shows.
+    /// engine's commands sent at the answer, none while no drop's question shows.
     #[must_use]
-    pub fn pending(&self) -> Option<GameCommand> {
+    pub fn pending(&self) -> Vec<GameCommand> {
         self.asked.pending()
     }
 
@@ -830,6 +846,7 @@ impl Open {
             let hero = self.screen.hero;
             let at = |place| ArtifactAt { hero, place };
             self.asked = Asked::Dropped {
+                lifted: None,
                 moved: moved.map(|(from, to)| (at(from), at(to))),
                 hero,
                 at: position,
@@ -1020,11 +1037,17 @@ impl Open {
             let done = child.release();
             return self.done(done, texts);
         }
+        let held = self.window.holds_mouse();
         let outcome = self.window.release();
         let answer = self.window_answer(outcome, texts);
         // The mouse's click on a button: the hover again over what is under it once the click
-        // is done (*provisional*: observed, the recording `tactics-off`; the move's source not
-        // read, presumably the system's at the button's release of the mouse).
+        // is done (observed, the recording `tactics-off`; the move's source not read, presumably
+        // the system's at the button's release of the mouse); the same with the button let go off
+        // it (E24 M6 T9, design-m6 §6.59: `press-over-another`).
+        if held && !matches!(outcome, Outcome::Closed(_)) {
+            self.hover_point(texts);
+            return Answer::Changed;
+        }
         if matches!(outcome, Outcome::Closed(_)) {
             match answer {
                 Answer::Command(_) => self.again = true,

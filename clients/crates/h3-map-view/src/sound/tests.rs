@@ -498,6 +498,7 @@ pub(crate) fn map_with(
         started: false,
         level_ups: Vec::new(),
         casts: Vec::new(),
+        popups: Vec::new(),
         seats: Vec::new(),
         covered: None,
         chat: Vec::new(),
@@ -962,6 +963,9 @@ fn a_hot_seat_s_cover_fades_the_music_and_plays_its_sound() {
     let cues = s.take();
     assert_eq!(cues, [(8, Cue::CoverEnd)]);
     assert_eq!(line(8, &Cue::CoverEnd), "8 cover-end");
+    // A spell's sound cut (E24 M6 T9).
+    let end = Cue::EffectEnd("flyspell.wav".into());
+    assert_eq!(line(9, &end), "9 effect-end flyspell.wav");
     let volumes = Cue::Volumes {
         music: 0,
         effects: 9,

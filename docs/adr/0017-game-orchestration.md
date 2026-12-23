@@ -1144,7 +1144,13 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    - **A meeting** of two of its heroes, opened by the step toward the visited one after Scholar
      (ADR-0013 point 14): while it is open its owner's legal commands are the management commands
      on either hero (between them or within one) and `Decline`, which closes it. The next meeting
-     needs another step.
+     needs another step. *Amended 2026-12-22 (E24 M6 T9; the user):* a command on one other hero
+     of its owner's is legal beside it too, as beside an army dialog and an exchange (GAM-MAN-001).
+     In a network game (`GameState::networked`, the host's word) the meeting of two humans' heroes
+     is a trade (GAM-TEM-005): still the visitor's owner's decision, which alone closes it, but the
+     two players act in turn, and while the visited hero's owner acts its management of the met
+     hero is legal outside its own turn: the one command of a player that neither has the turn nor
+     an open decision.
    - **An army dialog** of a hero and a joining group, opened by an accepted join that finds no
      room (after the price and the treasure, the monster gone): the management commands between
      the hero and the group's small army (ADR-0016 point 3) and on the hero alone, and `Decline`,
@@ -2884,3 +2890,5 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
   for E12's increment 4 (the audit): `FlyTo` as exactly a `Walk`, its steps and its `Stop`; the
   meeting's and the exchange's armies handed to the adventure as `Beside`; the loose side also for a
   computer's or a neutral town's garrison without a hero; the versions.
+- 2026-12-22 (E24 M6 T9 `shared/`; MCL-Q214, MCL-Q256, MCL-Q257; the user): point 6 for a network
+  game's trade and a hero managed beside a meeting, an army dialog or an exchange.

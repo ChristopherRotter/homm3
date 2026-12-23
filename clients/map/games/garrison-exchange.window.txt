@@ -4,7 +4,8 @@
 # `h3-map-view situation map/army/garrison-own.toml --out <m>.h3m`, gzip it (`gzip -c`), then
 # `h3play.py run clients/map/games/garrison-exchange.window.txt --map <m>.gz`. The hero walks
 # north onto the garrison's entrance: its exchange hosted over the map in place of its notice. The
-# Unicorns taken into the hero's fourth slot, the hero's Archers swapped with the Dwarf, the OK:
+# Unicorns taken into the hero's fourth slot, the hero's Archers swapped with the Dwarf, the
+# Unicorns split by D (since T9), the OK:
 # the decision's Close, the map again with the hero's army as the exchange left it. Points at
 # scale 1: the entrance a tile north of the view's middle (304, 248); the dialog at (125, 102):
 # the upper bar's slot i at (246 + 62 i, 260), the lower's at (246 + 62 i, 356), the OK
@@ -46,6 +47,20 @@ wait 1
 click 308 260
 wait 1
 shot swapped
+# six Unicorns split by Split's key, D (E24 M6 T9): three into the hero's empty fifth slot
+click 432 356
+wait 1
+key d
+wait 1
+shot split-mode
+click 494 356
+wait 1.5
+type 3
+wait 0.5
+shot split
+key Return
+wait 1
+shot split-done
 # the OK: the exchange closed, the map again
 click 556 431
 wait 2
@@ -55,4 +70,5 @@ quit
 # What play's report says of it (h3play.py's `expect`), in order
 expect army: MapGarrison, slot: 0 }, to: ArmySlot { army: Hero { hero: 0 }, slot: 3 } } } } taken
 expect army: Hero { hero: 0 }, slot: 1 }, to: ArmySlot { army: MapGarrison, slot: 1 } } } } taken
+expect the army dialog's Manage { manage: Army { command: Split
 expect the army dialog hosted

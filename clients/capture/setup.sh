@@ -118,6 +118,18 @@ mkdir -p "$game/mss"
 i686-w64-mingw32-windres "$root/clients/capture/mss32.rc" -O coff -o "$game/mss/mss32.res.o"
 i686-w64-mingw32-gcc -O2 -Wall -shared -o "$game/mss/MSS32.DLL" "$root/clients/capture/mss32.c" \
     "$root/clients/capture/mss32.def" "$game/mss/mss32.res.o"
+# mssprobe.exe (E24 M6 T9): the game's own MSS32.DLL run as a black box on devices that play in
+# real time (mssprobe.c), in a folder of its own: a DSOUND.DLL or WINMM.DLL beside Heroes3.exe
+# would be the game's too.
+probe="$run/mssprobe"
+mkdir -p "$probe"
+cp "$install/MSS32.DLL" "$install/MP3DEC.ASI" "$probe/"
+chmod u+w "$probe"/*
+i686-w64-mingw32-gcc -O2 -Wall -o "$probe/mssprobe.exe" "$root/clients/capture/mssprobe.c" -lwinmm
+i686-w64-mingw32-gcc -O2 -Wall -shared -static-libgcc -o "$probe/DSOUND.DLL" \
+    "$root/clients/capture/mssprobe-dsound.c" -lwinmm -Wl,--kill-at
+i686-w64-mingw32-gcc -O2 -Wall -shared -static-libgcc -o "$probe/WINMM.DLL" \
+    "$root/clients/capture/mssprobe-winmm.c" -Wl,--kill-at
 
 # 4. The prefix, drive D: = the run directory, and the game's settings (the value names are the
 #    executable's): no intro, no combat grid, hex shade or movement shade, full screen, no sound.
@@ -147,8 +159,8 @@ key="HKEY_LOCAL_MACHINE\\SOFTWARE\\New World Computing\\Heroes of Might and Magi
     # 0x474CDF). The capture set never turns auto combat on.
     printf '"Combat Auto Creatures"=dword:00000001\r\n'
     # The spell book turns its pages without the videos (E17 M5 T3a: PgTrnLft and PgTrnRgh, which
-    # an empty VIDEO.VID lacks; 0x59D1E0; battle-videos.vid has them, Smacker): the viewer draws
-    # none.
+    # an empty VIDEO.VID lacks; 0x59D1E0; battle-videos.vid has them, Smacker): the battle's viewer
+    # draws none; the map's recordings of the turns set it on (E24 M6 T9, `h3map.py book`).
     printf '"Animate SpellBook"=dword:00000000\r\n'
     printf '"Main Game Full Screen"=dword:00000001\r\n\r\n'
     printf '[HKEY_CURRENT_USER\\Software\\Wine\\Drivers]\r\n"Audio"=""\r\n'

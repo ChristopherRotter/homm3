@@ -1254,3 +1254,111 @@ situation = "hero-book"
 inputs = ["click:567,325", "key:c", "key:right"]
 differing = 0
 why = "The book's keys over the hero screen: C the combat bookmark, Right its second page."
+
+[[screen]]
+id = "roe"
+situation = "hero-roe"
+differing = 0
+why = "A map of The Restoration of Erathia (E24 M6 T9, design-m6 §6.59): any other map's screen, its fifth miscellaneous place too (the game is SoD's version)."
+
+[[screen]]
+id = "roe-part-held"
+situation = "hero-roe"
+inputs = ["rpress:466,44"]
+pointer = "keep"
+differing = 0
+why = "RoE: the Admiral's Hat's part worn beside its other: its question."
+
+[[screen]]
+id = "ab"
+situation = "hero-ab"
+differing = 0
+why = "A map of Armageddon's Blade: as RoE's."
+
+[[screen]]
+id = "ab-part-held"
+situation = "hero-ab"
+inputs = ["rpress:466,44"]
+pointer = "keep"
+differing = 0
+why = "AB: the part's question, as RoE's."
+
+[[screen]]
+id = "box-morale-bad"
+situation = "hero-gloom"
+step = "right"
+inputs = ["click:204,206"]
+differing = 0
+why = "Bad morale (E24 M6 T9, design-m6 §6.59): GENRLTXT 88's box, its sources' lines, the icon's frame."
+
+[[screen]]
+id = "box-luck-bad"
+situation = "hero-gloom"
+step = "right"
+inputs = ["rpress:262,206"]
+differing = 0
+why = "Bad luck, held by the right button: its box and the event's line."
+
+[[screen]]
+id = "hover-morale-bad"
+situation = "hero-gloom"
+step = "right"
+inputs = ["hover:204,206"]
+pointer = "keep"
+differing = 0
+why = "Bad morale's text in the status line."
+
+[[screen]]
+id = "box-scroll-held"
+situation = "hero-scroll"
+step = "right"
+inputs = ["rpress:340,157"]
+differing = 0
+why = "A worn Spell Scroll's box: its spell named in the description."
+
+[[screen]]
+id = "press-over-another"
+situation = "hero-army"
+inputs = ["press:508,535", "release:566,499"]
+pointer = "keep"
+differing = 0
+why = "Tight pressed, the button let go over Tactics: neither changes."
+
+[[screen]]
+id = "press-off-and-back"
+situation = "hero-army"
+inputs = ["press:508,535", "hover:300,300", "release:508,535"]
+pointer = "keep"
+differing = 0
+why = "Tight pressed, the pointer off it and back, let go there: its click."
+
+[[screen]]
+id = "press-stack-over-slot"
+situation = "hero-army"
+inputs = ["press:44,517", "release:374,517"]
+pointer = "keep"
+differing = 0
+why = "A stack pressed, let go over an empty slot: selected at the press, nothing moved."
+
+[[screen]]
+id = "press-artifact-over-place"
+situation = "hero-artifacts"
+inputs = ["press:466,44", "release:525,256"]
+pointer = "keep"
+differing = 0
+why = "An artifact pressed, let go over another place: on the cursor since the press, not dropped."
+
+[[screen]]
+id = "roe-elemental-held"
+situation = "hero-elementals"
+inputs = ["rpress:110,517"]
+differing = 0
+why = "RoE: a Fire Elementals' stack's dialog held, on the Conflux's frame."
+
+[[screen]]
+id = "roe-elemental-split"
+situation = "hero-elementals"
+inputs = ["click:110,517", "sclick:176,517"]
+pointer = "keep"
+differing = 0
+why = "RoE: its split dialog, on the Conflux's frame."

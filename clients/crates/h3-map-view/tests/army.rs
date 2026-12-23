@@ -788,6 +788,36 @@ fn the_split_dialog_over_the_dialog_answers_with_the_engine_s_command() {
     assert_eq!(open.press(ok, false), Answer::Changed);
     assert_eq!(open.release(), Answer::Changed);
     assert!(open.child().is_none());
+    // Split by its key D (E24 M6 T9): nothing while it is disabled; its click at the key's
+    // release, none where a held popup takes that.
+    let d = Scan::plain(army::SPLIT_KEY);
+    assert_eq!(open.key(d, "D"), Answer::Nothing);
+    assert_eq!(open.key_up("D"), Answer::Nothing);
+    let stack = at(&open, slot_of(1, Bar::Upper));
+    click(&mut open, stack);
+    let frames = open.draws("PLAYERS.PAL");
+    assert_eq!(open.key(d, "D"), Answer::Changed);
+    let Answer::Open(held) = open.right_press(stack, false) else {
+        panic!("no creature dialog held");
+    };
+    let child = army::child(&mut open, &kit, &view, held);
+    open.give(child);
+    assert_eq!(open.key_up("D"), Answer::Changed);
+    assert_eq!(open.right_release(), Answer::Changed);
+    assert_eq!(open.draws("PLAYERS.PAL"), frames, "a held popup's release");
+    assert_eq!(open.key(d, "D"), Answer::Changed);
+    assert_eq!(open.key_up("D"), Answer::Changed);
+    assert_ne!(open.draws("PLAYERS.PAL"), frames, "no split mode");
+    let empty = at(&open, slot_of(4, Bar::Lower));
+    let Answer::Open(opening) = click(&mut open, empty) else {
+        panic!("no split dialog asked");
+    };
+    let child = army::child(&mut open, &kit, &view, opening);
+    open.give(child);
+    assert!(matches!(open.child(), Some(Child::Split(_))));
+    assert_eq!(open.key(Scan::plain(ESCAPE), "Escape"), Answer::Changed);
+    assert_eq!(open.key_up("Escape"), Answer::Changed);
+    assert!(open.child().is_none());
     // Its Cancel, and Escape.
     split(&mut open);
     assert_eq!(open.press([0, 0], false), Answer::Nothing);

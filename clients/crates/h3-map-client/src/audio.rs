@@ -278,6 +278,8 @@ struct Lane {
     volume: u8,
     /// Held where it is while the game lacks the focus.
     held: bool,
+    /// The sound played once it played last (E24 M6 T9: what a cast's wait's end cuts).
+    once: Option<String>,
 }
 
 /// The audio output of the map, on the host's sound (none while a battle has it).
@@ -342,6 +344,7 @@ impl Player {
                     clip: None,
                     volume: FULL,
                     held: false,
+                    once: None,
                 }),
                 Err(e) => {
                     for lane in &lanes {
@@ -424,6 +427,13 @@ impl Player {
             }
             // `wait_for_sample` 0x59A4C0's end (E24 M5 T9b): what is left of it cut.
             Cue::CoverEnd => stop(host.audio(), &mut self.cover),
+            // The same end after a cast's wait (E24 M6 T9): its spell's sound cut, held or not.
+            Cue::EffectEnd(name) => {
+                let of = |lane: &&mut Lane| lane.once.as_ref() == Some(name);
+                for lane in self.effects.iter_mut().filter(of) {
+                    stop(host.audio(), lane);
+                }
+            }
             Cue::Step(name) => play(host.audio(), &mut self.step, library, name, FULL, levels),
             Cue::StepStop => stop(host.audio(), &mut self.step),
             Cue::Loop { slot, name, volume } => {
@@ -463,6 +473,7 @@ impl Player {
                     play(out, lane, library, name, FULL, levels);
                     // Once: `service` queues only the loops again.
                     lane.clip = None;
+                    lane.once = Some(name.clone());
                 }
             }
             Cue::Volumes { music, effects } => self.set_volumes(*music, *effects),
@@ -490,6 +501,12 @@ impl Player {
     pub fn toggle_effects(&mut self) {
         self.levels.effects_on = !self.levels.effects_on;
         self.regain();
+    }
+
+    /// Whether an effect is heard now: the window's own key, and its setting above 0.
+    #[must_use]
+    pub fn effects_heard(&self) -> bool {
+        self.levels.effect(FULL) > 0
     }
 
     /// Every effect's stream at its volume as the levels stand; nothing while a battle has the
@@ -709,8 +726,8 @@ fn ask(
     }
     library.request(name, host);
     library.collect(host, lines);
-    // stub: MCL-STUB-11 (the terrain's track after a battle from its start, MCL-Q78 (b): the
-    // host's music forgets no place, so `Cue::Again`'s comes back where its fade began)
+    // A track comes back where its last fade began, `Cue::Again`'s too, as the original's
+    // (MCL-Q78, E24 design §5.33).
     host.request(name, false);
 }
 

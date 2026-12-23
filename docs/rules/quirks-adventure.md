@@ -1172,3 +1172,15 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Defaults: the original's in every profile
 - Regression test: `a_patrolling_hero_beaten_and_hired_by_another_player_keeps_its_patrol` (`crates/h3-game/src/town/tests/hire.rs`), `a_beaten_heros_prospects_lie_inside_the_patrol_it_keeps` (`crates/h3-game/src/computer/hire/tests.rs`)
 - Decided by / date: the user 2026-12-21 (E12 decision 86, ADV-Q76); built by E12 T40 (2026-12-22)
+
+### ADV-QUIRK-94 — A dismissed hero keeps its visits' morale and luck
+- Class: harmless, not reproduced (no flag; the user, 2026-12-22, MCL-Q285 (a), as recommended; E08 decision 307 before it)
+- Context / rules affected: adventure and game, HER-ADV-008, GAM-BAT-014 (a visit's bonus until the next battle's end), GAM-MAN-003 (the dismissal), the tavern's offered hero's screen
+- Original behavior: a visit's morale and luck (+0x11A, +0x11B) and its marks (+0x105) are cleared by `hero_battle_bonuses_clear` 0x4DA510 alone, which `battle_end` and `sim_battle_result` call; `hero_leave_game` 0x4D9EC0 leaves them, so a hero dismissed with one unspent shows it on the tavern's held hero screen and has it still when any player hires it again, weeks later. One that lost or fled a battle has none.
+- Intended/expected behavior: a visit's bonus ends with the hero's service, as everything else of its time on the map does.
+- Impact: small: ±1 to ±3 morale or luck in the hired hero's first battle, for a hero dismissed after such a visit and hired again.
+- Community status: not documented.
+- Flag: none (not reproduced)
+- Defaults: the engine's rule in every profile
+- Regression test: `a_battles_end_clears_the_bonuses_of_its_heroes_still_on_the_map` (`crates/h3-adventure/src/state/tests/bonuses.rs`: a hero that leaves the map leaves with them)
+- Decided by / date: the user 2026-12-22 (MCL-Q285)

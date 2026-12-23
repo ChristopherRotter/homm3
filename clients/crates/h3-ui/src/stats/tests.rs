@@ -717,6 +717,43 @@ fn the_popup_takes_its_ends_and_lets_a_held_ok_go_in_the_clients_profile() {
 }
 
 #[test]
+fn a_held_description_takes_every_input_of_the_dialog() {
+    // E24 M6 T9 (`popup_run_held` 0x602A40; the one dialog of every host, `creature_dialog_proc`
+    // 0x5F4850): the moves, the keys and another right press dropped, the right button's release
+    // and the left one's press or release ending it, each taken; the dialog then as before.
+    let (ok, name) = ([100 + 220, 50 + 250], [100 + 160, 50 + 50]);
+    let mut memory = Memory::new(Bugs::Fixed);
+    let popup = modal(&mut memory).open.message;
+    let mut m = modal(&mut memory);
+    assert_eq!((m.describes(), m.boxes().count()), (false, 1));
+    assert_eq!(m.right_release(), Outcome::Nothing);
+    for end in [
+        |m: &mut Modal, _: [i32; 2]| m.right_release(),
+        |m: &mut Modal, at| m.press(at),
+        |m: &mut Modal, _| m.release(),
+    ] {
+        assert!(m.describe(name).is_some());
+        m.hold(popup.clone());
+        assert_eq!((m.describes(), m.boxes().count()), (true, 2));
+        assert_eq!(m.describe(name), None);
+        assert_eq!(m.moved(ok), Outcome::Nothing);
+        assert!(!m.hover(&mut memory, ok));
+        assert_eq!(m.key("Return"), Outcome::Nothing);
+        assert_eq!(m.key_up("Return"), Outcome::Nothing);
+        assert_eq!(end(&mut m, ok), Outcome::Changed);
+        assert_eq!((m.describes(), m.release()), (false, Outcome::Nothing));
+    }
+    assert!(m.sounds().is_empty());
+    // The OK its key held let go under it: no click (CLT-Q39 (b)).
+    assert_eq!(m.key("Return"), Outcome::Changed);
+    m.hold(popup);
+    assert_eq!(m.key_up("Return"), Outcome::Changed);
+    assert_eq!(m.right_release(), Outcome::Changed);
+    assert_eq!(m.press(ok), Outcome::Changed);
+    assert_eq!(m.release(), Outcome::Closed(OK));
+}
+
+#[test]
 fn the_ok_the_mouse_holds_runs_its_own_loop() {
     // E17 M7 T2 (CLT-Q72 (a); `def_button_message` 0x45641C): while the mouse holds the OK the
     // right press shows no description, the moves reach only the OK (no hint, no cursor), and
