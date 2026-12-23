@@ -1431,7 +1431,7 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
    **empty boat**: its tile, type and facing, never its owner or captain; of every hero it sees
    whether it is in a boat (its boat's type: the original draws the hero's flag on it); an own
    hero's day's maximum is its owner's, and since E24 M6 T9 whether it can still move today
-   (ADV-MOV-017: its points against the price of a step from its own tile, nothing around it read),
+   (ADV-MOV-018: its points against the price of a step from its own tile, nothing around it read),
    told with them (`MovementChanged`). The sea's pickups look alike to every viewer until a
    visit, as the chests; their contents stay hidden. A boarding, a landing and a boat leaving
    with its hero are seen where their tiles are; a bottle's message is told to its visitor's
