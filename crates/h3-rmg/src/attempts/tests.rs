@@ -224,6 +224,56 @@ fn a_map_whose_sides_never_meet_is_made_again() {
     assert_eq!(never.refusals, refused);
 }
 
+/// A gate for maps whose seed says what they are refused for: its tens the share of starts shut in, a
+/// last digit of 1 two starts too close.
+fn shut_by_seed(map: &GeneratedMap, _: &Bar<'_>, report: &mut FinishedReport) {
+    let (close, shut) = (map.seed % 10, map.seed / 10 * 10);
+    let refused = [
+        (BalanceObjective::Close, close),
+        (BalanceObjective::Shut, shut),
+    ];
+    for (objective, score) in refused {
+        if score > 0 {
+            report.refusals.push(Refusal::Unfair {
+                objective,
+                bound: 0,
+                score,
+            });
+        }
+    }
+}
+
+// covers: RMG-AIM-029
+/// As many starts shut in on two maps running end the run, a step's error between them or not; the least
+/// bad of those made is kept. Another number of them, or a map refused for something else, does not.
+#[test]
+fn as_many_starts_shut_in_twice_running_end_the_run() {
+    let objectives = objectives(5);
+    let bar = Bar {
+        objectives: &objectives,
+        look: None,
+    };
+    let run = |ends: &[Option<u32>]| {
+        let mut made = 0;
+        let map = best(&bar, &[shut_by_seed], |number| {
+            made += 1;
+            let seed = ends[usize::from(number)].ok_or_else(|| failed(PartitionFault::Limit))?;
+            Ok(GeneratedMap {
+                seed,
+                ..a_map(Some(7))
+            })
+        });
+        (map.unwrap().finished.unwrap().attempt, made)
+    };
+    let [fair, near, one, both, two] = [0, 1, 2_500, 2_501, 5_000].map(Some);
+    assert_eq!(run(&[one, one]), (0, 2));
+    assert_eq!(run(&[both, one]), (1, 2));
+    assert_eq!(run(&[one, None, one]), (0, 3));
+    assert_eq!(run(&[two, one, one]), (1, 3));
+    assert_eq!(run(&[one, two, one, near, one]), (3, 5));
+    assert_eq!(run(&[near, near, fair]), (2, 3));
+}
+
 /// A gate for maps whose look their seed says, a limit of 1 000.
 fn by_seed(map: &GeneratedMap, _: &Bar<'_>, report: &mut FinishedReport) {
     let look = LookScore {
