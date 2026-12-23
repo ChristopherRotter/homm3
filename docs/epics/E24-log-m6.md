@@ -2859,3 +2859,21 @@ combination completed at the start (part 6). **Parts 1 to 5: ok**; part 6 as des
   frame read back exact.
 - **The lane's quirks ledger** moved to `docs/rules/quirks-map-client.md` (the queue's "E24 M7's rest").
 - **Sounds:** none.
+
+### M6's closure (2026-12-23, branches `map-client/e24-m6-close` and `shared/e24-m6-close`, docs only)
+
+The user, 22:40: "M6 closes upon the last merge". His checkpoint: the kits `m6a` (2026-12-22) and `m6b` (2026-12-23) passed in
+all their parts, the start's question changed by his decision; that every human whose bonus completes a combination is asked
+at his own turn he was told, and did not object.
+
+- **Archived:** M6's section and its review list in `E24-archive.md`, with the closure's additions; the sub-lane
+  `map-client-sub1` ended: its queue, its inbox (each entry looked at, none asks for work) and its archive in the lane's
+  `QUEUE-ARCHIVE.md`, seven finished M6 entries of the lane's inbox with them, its free ids the lane's.
+- **Looked over for what M6 leaves behind:** no open question in its block; its stubs, each with its holder, "The last
+  task" of the epic; nothing `missing` of M6's in the sound ledger. **Found:** Gelu's and Dracon's Upgrade away from a town, told in
+  the lane's inbox (E12 T46, 2026-12-22) after the windows were built and on no list since: `MCL-STUB-154`, in "The last task".
+- **The hand kits' sources** (`m6a`, `m6b`: scripts that build and dry-run a kit in one sandbox) are not kept in the repo, as
+  M5's and M7's were not; what they showed is here and in the scripted games.
+- **Next:** the lane's rest of M8 (T11 first), and "The last task", by the user's rule M7's sub-lane's, which has ended: a new
+  session's.
+- **Sounds:** none.

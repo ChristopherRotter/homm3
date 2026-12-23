@@ -334,7 +334,7 @@ epic   = "E16"
 # epic   = "E24"
 
 # --- map-client-sub1, E24 M6 (MCL-STUB-100 to -199; docs/08-work-process.md, "Sub-lanes") ---
-# The sub-lane's stubs below this line, counted from MCL-STUB-100.
+# Closed 2026-12-23: what is left of M6, all in the epic's "The last task"; the free numbers (-155 to -199) are the lane's now.
 
 # MCL-STUB-102, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-102` is in the code.
 # [[stub]]
@@ -383,6 +383,13 @@ epic   = "E16"
 # id     = "MCL-STUB-152"
 # where  = "clients/crates/h3-map-view/src/ending.rs::Fact"
 # reason = "A computer ally's requests for resources (ai_ally_resource_share 0x4294FB, a share below 0: GENRLTXT 360 with one resource, 361 with several, 15 s where a turn timer runs, a network game's message 1075) are not told: the engine's computer computes the shares it gives alone (CPU-TWN-015) and tells no request (E24 M6 T9, design-m6 section 6.60). Lifted by an event of the ai lane's beside ResourceSent and a Fact of ending's"
+# epic   = "E24"
+
+# MCL-STUB-154, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-154` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-154"
+# where  = "clients/crates/h3-map-view/src/creature.rs::upgrade"
+# reason = "The creature dialog of a stack of Gelu's or Dracon's own offers no Upgrade away from a town (E24 M6's closure): the original offers it in the hero screen (0x4DDA3F, a garrison hero's too), of each own hero in the meeting (0x5AF459), of the hero's row in the army dialog and a garrison's exchange (0x5D4D21) and on the Kingdom Overview's heroes page (0x51F02A, MCL-STUB-7). The engine has the command (`Manage::Upgrade`, GAM-MAN-004, protocol v156); the button, the question and its pictures are the town's. The epic's 'The last task'; the lane's inbox, 2026-12-22 (E12 T46)."
 # epic   = "E24"
 
 # --- map-client-sub2, E24 M7 (MCL-STUB-200 to -299) ---

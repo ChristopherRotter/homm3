@@ -38,14 +38,13 @@ cut in three by the user at its start (2026-12-03), the kit after all three; T9c
 test; T10b and T10d done 2026-12-03 in one pull request (`MCL-STUB-23` narrowed). The third hand
 test (2026-12-04) cut by the user into T11a to T11d, a fourth hand test after them; the fourth
 (2026-12-04) into T12, the fifth (2026-12-05) into T13. **M5 closed** 2026-12-05 at T8 (the epic's M5
-and its review list in `E24-archive.md`; T8's entry in `QUEUE-ARCHIVE.md`). **M6 and M7 run beside
-this lane** since 2026-12-04 (the user), on two sub-lanes (the epic's "The parallel plan"): M6 on
-`map-client-sub1`, its tasks in `sub1/QUEUE.md`; **M7 closed** 2026-12-23 (its rest below); this queue keeps
+and its review list in `E24-archive.md`; T8's entry in `QUEUE-ARCHIVE.md`). **M6 and M7 ran beside
+this lane** from 2026-12-04 (the user), on two sub-lanes (the epic's "The parallel plan"), **both closed** 2026-12-23
+(their rest below; their queues' archives in `QUEUE-ARCHIVE.md`); this queue keeps
 M8 (M5's follow-ups done 2026-12-05; MCL-Q97 (b), the user's addition, done 2026-12-05). **M8** refined with the user
 at T0 (2026-12-05): its scope, decisions, exit and task cut in the epic's M8 section. T1 cut in two by
 the user at its start (2026-12-05): T1a (the inventory, design §8.2) done with T2a (the ADR draft,
-accepted the same day) in one docs pull request; T1b (kept whole by the user) done 2026-12-06; T2b done 2026-12-07 (T2b1, T2b2, T2b3a, T2b3b1 2026-12-06, T2b3b2 and T2b3c 2026-12-07; its entry in `QUEUE-ARCHIVE.md`); T2c cut in three by the user at its start (2026-12-07): T2c1 done 2026-12-07 (its entry in `QUEUE-ARCHIVE.md`); T2c2 cut in two by the user at its start (2026-12-08): T2c2a done 2026-12-08, T2c2b (kept whole by the user) done 2026-12-08 (their entries in `QUEUE-ARCHIVE.md`); T2c3 cut in two by the user at its start (2026-12-08): T2c3a done 2026-12-08 (its entry in `QUEUE-ARCHIVE.md`), T2c3b (kept whole by the user) done 2026-12-08: **T2c done** (T2c's entry in `QUEUE-ARCHIVE.md`). T3 (the wire's gaps) cut in five by the user at its start (2026-12-08; design-m8 §8.11): T3a (the decision views, the session's `GameDecision`) done 2026-12-08; T3b (the map's texts and a guards' question's first stack, kept whole by the user) done 2026-12-08; T3c (a hero's facts, kept whole by the user, the session's `GameFacts`) done 2026-12-08; T3d (an own hero's army, kept whole by the user, the session's `GameArmies`) done 2026-12-09; T3e cut by the user at its start (2026-12-09): T3e1 (an own hero's details, the session's `GameDetails`; `Told::Ended` retired) done 2026-12-09, `SRV-STUB-10` deferred until a view needs it: **T3 done**; T4 (a headless client of a whole game) cut in three by the user at its start (2026-12-09; below): T4a done 2026-12-09, T4b and T4c (each kept whole by the user) done 2026-12-09: **T4 done** (its entry in `QUEUE-ARCHIVE.md`); T5 (the window's live play) cut in three by the user at its start (2026-12-09; below): T5a done 2026-12-09 (its entry in `QUEUE-ARCHIVE.md`), T5b cut in two by the user at its start (2026-12-10; below): T5b1 done 2026-12-10 (its entry in `QUEUE-ARCHIVE.md`), the user's addition T5b3 (kept whole by the user at its start) done 2026-12-10 (its entry in `QUEUE-ARCHIVE.md`), T5b2 cut in three by the user at its start (2026-12-10; below): T5b2b and T5b2a done 2026-12-10 (their entries in `QUEUE-ARCHIVE.md`), T5b2c cut in four by the user at its start (2026-12-10; below): T5b2c1 and T5b2c2 (kept whole by the user) done 2026-12-10, T5b2c3 cut in three by the user at its start (2026-12-10; below): T5b2c3a done 2026-12-10, T5b2c3b and T5b2c3c (each kept whole by the user) done 2026-12-11: T5b2c3 done; T5b2c4 cut in two by the user at its start (2026-12-14): T5b2c4a done 2026-12-14, T5b2c4b (kept whole by the user) done 2026-12-14: T5b done (its entry in `QUEUE-ARCHIVE.md`); T5c cut in three by the user at its start (2026-12-14; below): T5c1 done 2026-12-14, T5c2 (kept whole by the user) done 2026-12-15, the agent's addition T5c's check done 2026-12-15, T5c3 (kept whole by the user) done 2026-12-15: **T5 done** (its entry in `QUEUE-ARCHIVE.md`); T6 (battles over the wire) cut in three by the user at its start (2026-12-15; below): T6a done 2026-12-15, T6b cut in three by the user at its start (2026-12-15; below): T6b1 done 2026-12-15, T6b2 done 2026-12-15, T6b3 done 2026-12-16: **T6b done**; T6c (kept whole by the user) done 2026-12-17: **T6 done** (its entry in `QUEUE-ARCHIVE.md`). Its inbox stays the lane's one inbox: an entry for M6's screens
-is that sub-lane's to take.
+accepted the same day) in one docs pull request; T1b (kept whole by the user) done 2026-12-06; T2b done 2026-12-07 (T2b1, T2b2, T2b3a, T2b3b1 2026-12-06, T2b3b2 and T2b3c 2026-12-07; its entry in `QUEUE-ARCHIVE.md`); T2c cut in three by the user at its start (2026-12-07): T2c1 done 2026-12-07 (its entry in `QUEUE-ARCHIVE.md`); T2c2 cut in two by the user at its start (2026-12-08): T2c2a done 2026-12-08, T2c2b (kept whole by the user) done 2026-12-08 (their entries in `QUEUE-ARCHIVE.md`); T2c3 cut in two by the user at its start (2026-12-08): T2c3a done 2026-12-08 (its entry in `QUEUE-ARCHIVE.md`), T2c3b (kept whole by the user) done 2026-12-08: **T2c done** (T2c's entry in `QUEUE-ARCHIVE.md`). T3 (the wire's gaps) cut in five by the user at its start (2026-12-08; design-m8 §8.11): T3a (the decision views, the session's `GameDecision`) done 2026-12-08; T3b (the map's texts and a guards' question's first stack, kept whole by the user) done 2026-12-08; T3c (a hero's facts, kept whole by the user, the session's `GameFacts`) done 2026-12-08; T3d (an own hero's army, kept whole by the user, the session's `GameArmies`) done 2026-12-09; T3e cut by the user at its start (2026-12-09): T3e1 (an own hero's details, the session's `GameDetails`; `Told::Ended` retired) done 2026-12-09, `SRV-STUB-10` deferred until a view needs it: **T3 done**; T4 (a headless client of a whole game) cut in three by the user at its start (2026-12-09; below): T4a done 2026-12-09, T4b and T4c (each kept whole by the user) done 2026-12-09: **T4 done** (its entry in `QUEUE-ARCHIVE.md`); T5 (the window's live play) cut in three by the user at its start (2026-12-09; below): T5a done 2026-12-09 (its entry in `QUEUE-ARCHIVE.md`), T5b cut in two by the user at its start (2026-12-10; below): T5b1 done 2026-12-10 (its entry in `QUEUE-ARCHIVE.md`), the user's addition T5b3 (kept whole by the user at its start) done 2026-12-10 (its entry in `QUEUE-ARCHIVE.md`), T5b2 cut in three by the user at its start (2026-12-10; below): T5b2b and T5b2a done 2026-12-10 (their entries in `QUEUE-ARCHIVE.md`), T5b2c cut in four by the user at its start (2026-12-10; below): T5b2c1 and T5b2c2 (kept whole by the user) done 2026-12-10, T5b2c3 cut in three by the user at its start (2026-12-10; below): T5b2c3a done 2026-12-10, T5b2c3b and T5b2c3c (each kept whole by the user) done 2026-12-11: T5b2c3 done; T5b2c4 cut in two by the user at its start (2026-12-14): T5b2c4a done 2026-12-14, T5b2c4b (kept whole by the user) done 2026-12-14: T5b done (its entry in `QUEUE-ARCHIVE.md`); T5c cut in three by the user at its start (2026-12-14; below): T5c1 done 2026-12-14, T5c2 (kept whole by the user) done 2026-12-15, the agent's addition T5c's check done 2026-12-15, T5c3 (kept whole by the user) done 2026-12-15: **T5 done** (its entry in `QUEUE-ARCHIVE.md`); T6 (battles over the wire) cut in three by the user at its start (2026-12-15; below): T6a done 2026-12-15, T6b cut in three by the user at its start (2026-12-15; below): T6b1 done 2026-12-15, T6b2 done 2026-12-15, T6b3 done 2026-12-16: **T6b done**; T6c (kept whole by the user) done 2026-12-17: **T6 done** (its entry in `QUEUE-ARCHIVE.md`). Its inbox is the lane's one inbox.
 
 ### E24 M8 T10 — the review list's known differences made the original's (**done** 2026-12-23)
 
@@ -115,6 +114,13 @@ reviewers and its fixes (design-m8 §8.51). Left, in this order:
   inbox); its look in the hand test after that merge.
 - **M8 archived** (`E24-archive.md`) with its review list, the README's E24 row (a `shared/` pull request).
 
+### E24, the last task — the client's gaps no milestone holds (the epic; no session's yet)
+
+By the user's rule it goes to the first at work on E24 that finished its milestone: M7's sub-lane, `map-client-sub2`. Both
+sub-lanes have ended, so a new session takes it on a sub-lane of that name, cut with the user at its start, beside this
+lane's rest of M8. Its list is the epic's "The last task"; M6 left nothing but what stands there (nine stubs:
+`MCL-STUB-7`, `-102`, `-103`, `-108`, `-121`, `-125`, `-146`, `-152`, `-154`; two cases to record).
+
 ### E24 M7's rest (M7 closed 2026-12-23; no session's yet)
 
 What the town screen's milestone left, each small; the stubs go with the epic's "The last task" unless one is
@@ -146,9 +152,6 @@ wanted before.
   query while a hero of the player's visits that town, as TWN-VEW-009 tells the hero (`cross-lane`;
   `docs/06-security.md`'s "Not shared" amended with it). It lifts `MCL-STUB-220` with `MCL-STUB-103`.
 
-- 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9`; **for M8, nothing to do**): **MCL-Q185** is
-  answered (a) by the user: the menus' music plays on in the network lobby, as built. Do not ask it again; take it
-  off the HANDOFF's open questions when you next edit them.
 - 2026-12-22 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-hand`; **for M8's T10: a known difference to build, and
   texts of yours to correct**; read, not recorded): **a network game's transfer has two windows, and design-m8 §8.40,
   §8.48 and §8.52 and `MCL-STUB-54` have them swapped.** The caller chooses (`network_game_send` 0x4CAFD0's third argument,
@@ -195,11 +198,6 @@ wanted before.
   hero at the battle's start from its own view would not find it until then. If you want it, the
   adventure lane builds it (the event's owner).
 
-- 2026-12-22 (`map-client-sub1`, E24 M6 T8, the user's answer to MCL-Q200; **for the adventure screen's
-  monster popup with Visions**, `GameQuery::Monster`, protocol v144): once Visions tells the number, one
-  creature is named in the singular; without it the size word and the plural, for one too. The names:
-  `h3_map_view::creature` (`singular`, `plural`); the hint's and the questions' size words stay as they
-  are (pinned: `hover/tests.rs`, `asks/tests.rs`).
 - 2026-12-22 (E22's session, from `master`'s red client check at 89ef0a8b8; **a rare stall of a test, for you**):
   `two_seats_set_a_game_up_by_flags_and_play_it_a_drop_re_joined` ends with "nothing from the server in 60s" in 6 of
   136 runs, twelve at once on four cores (2.5 s alone). Read from the report of one: `headless.rs`' `hosts` sends
@@ -229,12 +227,9 @@ wanted before.
   **Checked in the history: an older gap**, the engine's reach ending there since 61068f1d3
   (2026-10-15), play's paths that reach's since E24 M5 T4a (2026-11-26), neither changed by M8;
   E24-design §5.52 speaks of the attack cursor there alone (by the monster's class), not of a path.
-- 2026-12-22 (`map-client-sub1`, E24 M6 T8, `map-client/e24-m6-closure`; **for this lane, M8 T9**): the
-  review's **R4-4 is closed** by M6's closure (what is open as the viewer's own time runs out:
-  `dialogs::Attended`, design-m6 §6.50, §6.56; played, `turn-ends.window.txt`): your HANDOFF can drop it.
 - 2026-12-22 (the adventure lane, E12 T46, `adventure/e12-t46`, `cross-lane` with the user's
-  consent, E12 decision 92; **yours to draw, when you want it**; for `map-client-sub2`, whose
-  creature dialog it is): Gelu's and Dracon's Upgrade button away from a town. The engine's command is
+  consent, E12 decision 92; **yours to draw, when you want it**; since M6's closure `MCL-STUB-154`, in the
+  epic's "The last task"): Gelu's and Dracon's Upgrade button away from a town. The engine's command is
   `Manage::Upgrade { hero, slot, target }` (protocol v156, GAM-MAN-004), refused `NoUpgrade` or
   `CannotPay`; the offer is `h3_heroes::upgrade_specialty(details, core)` with its
   `upgrade_target(core, creature)`, the price `h3_towns::upgrade_price`, the button disabled when
@@ -301,41 +296,6 @@ wanted before.
   asked again after a visit, `music_resume`), `computer_turn_music` 0x4C6FB6 (an AITheme after a
   battle in a computer's turn) and `music_volume_tail` 0x599650 (the terrain's track started when
   the music's volume is raised from 0).
-- 2026-12-16 (the adventure lane, E12 T33, `adventure/e12-t33`; **for you to use when you
-  choose; no protocol change**): Disguise on the hero quick view (ADV-INF-008). Another player's
-  disguised hero's `HeroInfo::quick` now carries its stacks disguised (every stack the army's most
-  valuable type, at Expert the owner's faction's best; from Advanced each count 0, at level 1 the
-  first word), to every other team and, under `ADV-QUIRK-83` (on in `faithful`), to the owner's
-  allies, whose army by slot is then withheld (`slots: false`) except while their open meeting
-  holds the hero (the view true then). Told by `HeroGlanced` as before (the cast, a recast, the
-  new day's clear). **A-72, `ADV-QUIRK-85`** (harmless, not reproduced): the original shows the
-  owner its own disguised hero's popup disguised too; the engine builds no quick view for the
-  owner. A faithful client may draw it with `h3_game::shown_stacks((core, part), (army,
-  disguise, faction), level)` from the own hero's army, its `DaySpells::disguise` (v142) and the
-  owner's faction (TWN-SET-001's resolved choice; read only at Expert, none for a player without
-  one), at the level the original's popup uses for the owner (2).
-
-- 2026-12-16 (the adventure lane, E12 T32, `adventure/e12-t32`, `cross-lane` with the user's
-  consent; **changed in your crates (four reads), and for you to use when you choose**): the hero
-  quick view, **protocol v146** (ADV-INF-007): another player's hero's right-click popup has its
-  view in `HeroInfo::quick` (`wire::game::HeroQuickView`: `level` 0 nothing (the fringe:
-  `tile_click_path` 0x40A6A8 sends an unexplored tile to `object_popup_text`), 1 the stacks packed
-  with their words, 2 the counts too and `QuickFacts` (primary skills, spell points, morale and luck
-  unclamped: the display's clamp yours); `army` the team's by slot), kept by `HeroGlanced` and its
-  `HeroStackGlanced` stacks. `HeroInfo::army` is gone: an ally's army is `quick.army`; your four
-  reads moved (`h3-map-client`'s `army.rs`, `h3-map-view`'s `hero.rs`, `creature.rs`,
-  `town/played.rs`, and `tests/town_played.rs`). Disguise's stacks come with E12 T33.
-
-- 2026-12-16 (the adventure lane, E12 T31, `adventure/e12-t31`; **for you to use when you choose**):
-  Visions' monster popup has its engine and wire: **protocol v144**'s `GameQuery::Monster { hero,
-  at }` → `GameAnswer::Monster { glance: Option<MonsterGlance> }` (`count`, `answer`: `Fight`,
-  `Flee`, `Join`, `JoinForGold { price }`; `h3_game::monster_glance`, ADV-INF-006; E12 design
-  §44). The original's `monster_popup` 0x417150 asks it for the screen player's **selected** hero
-  only (the state keeps none: the client names it); `None` means the ordinary popup (the creature
-  and its count's word, ADV-FOG-006). Batch MOB-1's row 5 recorded the window's lines (GENRLTXT
-  245 whole with the fee, then the count and name: `experiments/results/E12-batch-MOB-1e.md`).
-  On Easy in `faithful` the answer leaves out the visit's Diplomacy raise (`ADV-QUIRK-82`).
-
 - 2026-12-15 (the adventure lane, E12 T30; **a flaky test, for you to look at**): `master`'s
   Clients run on 96bbdbe (#1700's merge, no client change) failed in `clients/scripts/check.sh` at
   `h3-map-client`'s `play::tests::a_server_s_turn_run_out_in_its_battle_has_the_server_play_it_out`
@@ -585,15 +545,6 @@ wanted before.
   packs' ids).with_options(the options)` (`docs/06-security.md`, "One ruleset, the server's").
   No pack in `packs/` declares options yet. Done in the same pull request: h3-view's
   `game_record::manifest` copies the game's options into its battle's manifest.
-
-- 2026-12-04 (`map-client-sub1`, E24 M6 T1a, `map-client/e24-m6-t1a`, `cross-lane`; **for your
-  next merge of `master`: an API change in `h3_ui::message`**): the battle's and the map's message
-  boxes are one (`h3_ui::message`; `h3_view::message` its re-export) and the battle's stats dialog
-  is `h3_ui::stats`. `message::layout` takes the battle's signature, `(layout, (medium, small),
-  text, style, picture, (player, bugs))`: the map's callers pass `(font, font)` and `None`; the
-  map's `[message]` names `spell_pictures`, `resources` and `cursor` too; `Open` runs on
-  `h3_ui::input` (a click draws its button up first; `let_go(None)` never lets a button the mouse
-  holds go). The map's frames as kept (`h3map.py drawn`).
 
 - 2026-12-04 (the server lane, E16 M7 T2, `claude/clever-clarke-w7v5w9`; **for your hosted
   game's end screen, when you draw it; nothing of yours changed**): protocol v103. A hosted whole

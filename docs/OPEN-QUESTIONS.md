@@ -557,10 +557,7 @@ heroes. Built (a). Blocks nothing.
 
 ### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
 
-The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted
-from MCL-Q200.
-
-(no open questions)
+Closed with M6 (2026-12-23): no question left open. Its free numbers (Q266 to Q269, Q292 to Q299) are the lane's now.
 
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 

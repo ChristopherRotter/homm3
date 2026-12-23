@@ -884,6 +884,7 @@ impl Upgrade {
 /// ([`Whose::InTown`], [`Whose::Garrison`]), an empty slot, a stack the engine offers nothing, and
 /// where the offer is for another stack than the view shows there (its creature or its count: a
 /// server's answer older than the last move, asked again after it).
+// stub: MCL-STUB-154 (Gelu's and Dracon's Upgrade away from a town)
 #[must_use]
 pub fn upgrade(
     view: &GameObservation,
