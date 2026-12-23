@@ -669,7 +669,10 @@ fn a_rumour_goes_by_its_kind_and_numbers() {
     ];
     let wire = [
         Rumour::Text { row: 7 },
-        Rumour::Map { index: 2 },
+        Rumour::Map {
+            index: 2,
+            text: None,
+        },
         Rumour::Leader {
             statistic: LeaderStatistic::Obelisks,
             player: 3,

@@ -1835,7 +1835,8 @@ impl<'r> GameSession<'r> {
     /// town's hall, its battle's targets), nothing of another player's (none for a player outside
     /// the game); it changes nothing. A puzzle with a map takes the map's pictures of its tiles in
     /// sight from the session's pictures, read at the view's place on the map, which only the
-    /// server knows (E09 T81b2, decision 306: `h3_game::puzzle_origin`, `Puzzle::pictures`).
+    /// server knows (E09 T81b2, decision 306: `h3_game::puzzle_origin`, `Puzzle::pictures`); a
+    /// rumour of the map's own takes its text from the map's texts (E24 M6 T9).
     ///
     /// # Errors
     ///
@@ -1855,6 +1856,16 @@ impl<'r> GameSession<'r> {
             && let Some(origin) = h3_game::puzzle_origin(&self.state, self.rules)
         {
             puzzle.pictures = painter.puzzle(puzzle, origin);
+        }
+        // rule: GAM-RUM-002
+        if let (
+            GameAnswer::Rumour {
+                rumour: Some(rumour),
+            },
+            Some(painter),
+        ) = (&mut answer, &self.painter)
+        {
+            painter.texts.rumour(rumour);
         }
         Ok(answer)
     }

@@ -395,6 +395,7 @@ pub(crate) fn map_texts(texts: h3_map::Texts) -> MapTexts {
         objects,
         timed: all(texts.timed),
         towns: texts.towns.into_iter().map(all).collect(),
+        rumours: all(texts.rumours),
     }
 }
 

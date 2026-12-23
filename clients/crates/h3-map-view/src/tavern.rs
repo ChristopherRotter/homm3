@@ -198,25 +198,25 @@ fn counted(sources: &Sources<'_>, artifact: u16) -> bool {
 /// setup's), by their colours; one without tells its colour's ([`seat_name`]).
 pub type Names<'a> = &'a BTreeMap<u8, String>;
 
-/// The text of `rumour` (unframed; design §6.33): a text rumour's row, the map's rumour's text
-/// (from `map`, the map's rumours' texts in its order), a leader's with the player's display name
+/// The text of `rumour` (unframed; design §6.33): a text rumour's row, the map's own rumour's text
+/// (the engine's host's, since E24 M6 T9), a leader's with the player's display name
 /// (`rumour_pick_special` 0x4CD263 to 0x4CD2CF, `player_display_name`'s code: [`seat_name`] of
 /// `names`), the Grail's region or terrain.
-/// A map's rumour `map` lacks is empty (E24 M6 T8, R5-3: its frame shows, as the original's round
-/// a rumour the map gives no text). None for a leader not in the view, a terrain not among the
+/// A map's rumour told without one is empty (E24 M6 T8, R5-3: its frame shows, as the original's
+/// round a rumour the map gives no text). None for a leader not in the view, a terrain not among the
 /// original's.
 #[must_use]
 pub fn rumour(
     sources: &Sources<'_>,
     view: &GameObservation,
     rumour: &Rumour,
-    (map, names): (&[String], Names<'_>),
+    names: Names<'_>,
 ) -> Option<String> {
     let texts = sources.catalogue;
     let plain = |key: &str| texts.text(key, &Args::new());
     Some(match *rumour {
         Rumour::Text { row } => plain(&format!("tavern-rumour.{row}")),
-        Rumour::Map { index } => map.get(usize::from(index)).cloned().unwrap_or_default(),
+        Rumour::Map { ref text, .. } => text.clone().unwrap_or_default(),
         Rumour::Leader { statistic, player } => {
             let colour = view.players.get(usize::from(player))?.colour;
             let name = seat_name(texts, colour, names.get(&colour).map(String::as_str));

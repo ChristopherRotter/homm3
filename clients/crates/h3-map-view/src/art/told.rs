@@ -482,6 +482,7 @@ fn map_texts(texts: h3_map::Texts) -> MapTexts {
         objects,
         timed: texts.timed,
         towns: texts.towns,
+        rumours: texts.rumours,
     }
 }
 

@@ -306,9 +306,16 @@ fn a_games_texts_are_kept_as_far_as_they_are_told() {
         }],
         timed: vec![long.clone(), String::from("short")],
         towns: vec![vec![long.clone()]],
+        rumours: vec![long.clone()],
     });
     let cut = &long[..TEXT_BYTES / 3 * 3];
-    for text in [&texts.objects[0].text, &texts.timed[0], &texts.towns[0][0]] {
+    let told = [
+        &texts.objects[0].text,
+        &texts.timed[0],
+        &texts.towns[0][0],
+        &texts.rumours[0],
+    ];
+    for text in told {
         assert_eq!(text, cut);
         assert!(text.capacity() <= TEXT_BYTES);
     }

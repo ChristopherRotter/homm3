@@ -648,26 +648,14 @@ impl crate::thieves_play::Reads for Engine {
 /// map's rumours, Red's rumour and Thieves' Guild by the engine's queries (play's
 /// `GameQuery::Rumour` and `ThievesGuild`, answered at once), its answers as play's.
 impl crate::tavern_play::Answers for Engine {
-    fn map_rumours(&self) -> Vec<String> {
-        h3_map::read(&self.begun.bytes, &h3_map::Limits::default()).map_or_else(
-            |_| Vec::new(),
-            |raw| {
-                (raw.rumors.iter())
-                    .map(|r| h3_formats::text::decode_windows_1252(r.text.as_bytes()))
-                    .collect()
-            },
-        )
-    }
-
     fn rumour_now(&mut self) -> Result<Option<Option<h3_protocol::wire::game::Rumour>>, String> {
         use h3_protocol::wire::game::{GameAnswer, GameQuery};
         let (state, rules) = (&self.begun.state, &self.begun.rules);
-        Ok(Some(
-            match h3_protocol::map::game::answer(state, rules, RED, GameQuery::Rumour) {
-                GameAnswer::Rumour { rumour } => rumour,
-                _ => None,
-            },
-        ))
+        let told = match h3_protocol::map::game::answer(state, rules, RED, GameQuery::Rumour) {
+            GameAnswer::Rumour { rumour } => rumour,
+            _ => None,
+        };
+        Ok(Some(told.map(|r| crate::tavern::own(r, &self.begun.bytes))))
     }
 
     fn guild_now(

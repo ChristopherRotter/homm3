@@ -1651,7 +1651,14 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
     out.extend(
         [
             game::Rumour::Text { row: 255 },
-            game::Rumour::Map { index: 3 },
+            game::Rumour::Map {
+                index: 3,
+                text: Some("Gold in the hills".to_string()),
+            },
+            game::Rumour::Map {
+                index: 4,
+                text: None,
+            },
             game::Rumour::Leader {
                 statistic: game::LeaderStatistic::Income,
                 player: 1,

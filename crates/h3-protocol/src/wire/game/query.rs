@@ -24,6 +24,7 @@
 //! The same rules as [`super`]'s. Provisional (E16 M5 T11; the epic's review list): the shapes,
 //! the tree's packing, the directions' order.
 
+use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
 
@@ -295,11 +296,12 @@ pub enum HeldRefusal {
 }
 
 /// The tavern's rumour (E24 M6 T6c1a, v149; GAM-RUM-001 to -005; `h3_game::Rumour`): its kind and
-/// what it names, never text. A client shows it in GENRLTXT 217's frame: a text rumour
+/// what it names, no text but the map's own (since E24 M6 T9). A client shows it in GENRLTXT 217's
+/// frame: a text rumour
 /// `randtvrn.txt`'s row, a map's rumour the map's own text, a leader GENRLTXT 209 to 212 with the
 /// player's name, the Grail's region GENRLTXT 264 or 265 with ArrayTxt's direction, its terrain
 /// GENRLTXT 213 with ArrayTxt's terrain text (design note `E24-design-m6.md` §6.33).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum Rumour {
     /// A text rumour: `randtvrn.txt`'s row, from 0.
@@ -311,6 +313,9 @@ pub enum Rumour {
     Map {
         /// The index.
         index: u16,
+        /// Its text (`MapTexts::rumours`, cut as the map's other texts): none for an empty one and
+        /// in a session whose host gave no texts.
+        text: Option<String>,
     },
     /// The single leader of a statistic: GENRLTXT 209 to 212 with the player's display name.
     Leader {

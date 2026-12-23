@@ -251,12 +251,13 @@ pub fn book_spell(spell: &h3_game::BookSpell) -> BookSpell {
 }
 
 /// The tavern's rumour on the wire ([`Rumour`], v149; E24 M6 T6c1a): the engine's, a player by
-/// its id, a region by its place in the names' order, a terrain by its handle.
+/// its id, a region by its place in the names' order, a terrain by its handle; a map's own without
+/// its text, which the session tells (`session::game::texts`).
 #[must_use]
 pub fn rumour(rumour: h3_game::Rumour) -> Rumour {
     match rumour {
         h3_game::Rumour::Text { row } => Rumour::Text { row },
-        h3_game::Rumour::Map { index } => Rumour::Map { index },
+        h3_game::Rumour::Map { index } => Rumour::Map { index, text: None },
         h3_game::Rumour::Leader { statistic, player } => Rumour::Leader {
             statistic: match statistic {
                 h3_game::LeaderStatistic::Obelisks => LeaderStatistic::Obelisks,
