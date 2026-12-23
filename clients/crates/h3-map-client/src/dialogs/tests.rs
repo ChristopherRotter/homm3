@@ -317,7 +317,7 @@ fn a_dialog_s_samples_are_play_s_effect_cues_then_its_music() {
         cues(&mut dialog),
         [
             Cue::EffectEnd("pikeKill.wav".into()),
-            Cue::Effect("button.wav".into()),
+            Cue::effect("button.wav"),
             Cue::Music("town.mp3".into())
         ]
     );

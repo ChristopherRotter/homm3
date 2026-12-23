@@ -798,7 +798,15 @@ fn a_town_s_luck_and_its_buildings_show_on_its_bars() {
         town.buildings.as_mut().unwrap().built.0 = bits;
     };
     let of = |view: &GameObservation, whose: Whose| {
-        creature::of(&sources, view, At { whose, slot: 0 }, true, (true, None), Bugs::Original).unwrap()
+        creature::of(
+            &sources,
+            view,
+            At { whose, slot: 0 },
+            true,
+            (true, None),
+            Bugs::Original,
+        )
+        .unwrap()
     };
     let bars = [Whose::Garrison(number), Whose::InTown(hero, number)];
     let mut bare = view.clone();

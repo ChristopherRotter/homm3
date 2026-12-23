@@ -647,11 +647,12 @@ pub(crate) type Serve<'a> =
 
 /// The cues a pass's inputs started in `dialog`, taken: its samples (a button's press sample,
 /// `h3_ui::press`) each an effect played once as play's own buttons' press (E27 M5 T2b2; every
-/// map dialog's since E24 M7 T8b), then the music it asked for.
+/// map dialog's since E24 M7 T8b), at its own volume (E24 M7 T9: `Cue::effect`), then the music it
+/// asked for.
 pub(crate) fn cues(dialog: &mut dyn Dialog) -> Vec<Cue> {
     let sounds = dialog.sounds();
     (dialog.ended().into_iter().map(Cue::EffectEnd))
-        .chain(sounds.into_iter().map(Cue::Effect))
+        .chain(sounds.into_iter().map(Cue::effect))
         .chain(dialog.music().map(Cue::Music))
         .collect()
 }

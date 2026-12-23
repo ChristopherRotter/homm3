@@ -5605,7 +5605,7 @@ pub(crate) mod tests {
         let effects = |town: &mut dyn Dialog| -> Vec<String> {
             (crate::dialogs::cues(town).into_iter())
                 .filter_map(|c| match c {
-                    h3_map_view::sound::Cue::Effect(name) => Some(name),
+                    h3_map_view::sound::Cue::Effect { name, .. } => Some(name),
                     _ => None,
                 })
                 .collect()

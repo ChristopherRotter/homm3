@@ -372,7 +372,7 @@ impl Context<'_> {
             // A step sound loops (E24 M5 T5 part five: `seat-clock-walk`'s, a sample of its own
             // in the recording, its loops 0).
             let (name, loops) = match cue {
-                Cue::Effect(name) | Cue::Cover(name) => (name, 1),
+                Cue::Effect { name, .. } | Cue::Cover(name) => (name, 1),
                 Cue::Step(name) => (name, 0),
                 _ => continue,
             };

@@ -2339,7 +2339,7 @@ fn a_hero_in_and_out_of_the_garrison_on_one_screen_faces_right() {
 
 /// `walking_start`'s live start over all grass with sound, the host taking the town screen, a
 /// click's walk east onto (21, 17), whose find is a town's entry with `town`.
-fn sounded_entry(town: bool) -> Start {
+pub(super) fn sounded_entry(town: bool) -> Start {
     let mut start = walking_start(3, Vec::new());
     start.live = true;
     start.heroes = start.hero.into_iter().collect();
@@ -2380,7 +2380,7 @@ fn sounded_entry(town: bool) -> Start {
 }
 
 /// The music's cues of `l` taken (`Cue::Music`'s and `Cue::Again`'s lines).
-fn music_lines(l: &mut Loop) -> Vec<String> {
+pub(super) fn music_lines(l: &mut Loop) -> Vec<String> {
     (l.take_cues().iter())
         .filter(|(_, c)| matches!(c, Cue::Music(_) | Cue::Again(_)))
         .map(|(t, c)| crate::sound::line(*t, c))

@@ -1905,3 +1905,19 @@ On `map-client/e24-m7-t9-compare` (one worker, from `map-client/e24-m7-merchants
   (`played_town_sequences`) without an unexpected one; `h3-map-view`'s tests, `h3-map-client`'s town and
   hero tests, clippy `-D warnings` of both; `exe.py check`, `sounds --check` (156 sites). Not run:
   `check.sh`, the scoped verify, coverage (the integrator's).
+
+### M7 T9, items 1 and 7 — the press's volume, the terrain's track after a walk's visit (2026-12-23)
+
+On `map-client/e24-m7-t9-sound` (worker `t9-sound`, from `master` 54e5d3738). Design §7.102; read in
+the executable, nothing recorded; no id used (MCL-Q344 to Q346, MCL-STUB-230 and -231 free).
+
+- **Item 1:** `button.wav` plays at 64 of 127 in every map and town dialog, box and panel
+  (`h3_ui::press::VOLUME`, `Cue::Effect`'s `volume`, `Cue::effect`); no other sample of these
+  dialogs has a volume of its own in the original (the writes of a WAV object's +0x2C listed:
+  the press, the options' boxes, the battle's stacks, the ambient loops).
+- **Item 7:** a click's walk asks for the terrain's track once the visit of its last tile is over
+  (0x4080E9, then 0x408153), a key's step before its visit (0x40908D, then 0x4090A9) but after an
+  event or a monster's zone inside the step: `Loop::before_visit`, `Loop::walk_end_music`. Heard only
+  while a town's track plays on over the map. T8c's quick close unchanged.
+- **On the way:** the ledger's row 0x40872B is the Shipyard used from the map (`MCL-STUB-135`), not
+  a walk's end.
