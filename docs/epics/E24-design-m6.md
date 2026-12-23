@@ -466,7 +466,7 @@ derivation each, the engine's (`h3-heroes`, the global trap "Hero-level properti
   windows draw them held to -3..3) and `mana_max` (`h3_heroes::max_mana`, HER-MAN-001). Owner
   only, derived by `observe` and since E24 M8 T3c told to a session's viewer by `GameFacts` as
   they change (design-m8 §8.13). The Grail
-  structures' +2 stay out (`AI-STUB-17`, as the stacks').
+  structures' +2 among them since E09 T83b (TWN-GRB-002), as the stacks'.
 - **An offer's level** (HER-LVL-005): `h3_heroes::offered_level` (one above the known level, 1
   for a new skill, as `GainLevel` learns it); `LevelUpView::levels` and `LevelUpOpened`'s
   `levels`, computed when the level-up opens (the state hash leaves them out: the store's

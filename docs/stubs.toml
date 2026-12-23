@@ -57,12 +57,6 @@ epic   = "E26"
 
 # --- adventure (ADV-STUB-<n>) ---
 
-[[stub]]
-id     = "ADV-STUB-8"
-where  = "crates/h3-game/src/legal.rs::default_answer"
-reason = "The system actor's default answer to a level-up (ADR-0017 point 6) is the original's choice (HER-LVL-006) with the hero's army counted (h3_heroes::counted_worth, since E31 T4b) and the map's terrain shares: the original's flag-set path when the dialog's time runs out (an owned hero) also reads the computer player's per-hero values (+0x47E, +0x486: hero_reset's defaults for a hero no computer's turn valued), its owner's gold weight (the start-up record's zeros for a colour no computer played) and the schools' values (ai_school_value 0x524D20), which the default leaves at the flag-clear path's (survey E08-progression.md section 10.4, ADV-Q17, decision 60; ADR-0030 point 6); a computer player's own level-ups take its policy's choice (CPU-SKL-004)"
-epic   = "E31"
-
 # --- server (SRV-STUB-<n>) ---
 
 [[stub]]
@@ -486,13 +480,7 @@ epic   = "E25"
 [[stub]]
 id     = "AI-STUB-6"
 where  = "crates/h3-game/src/computer/mod.rs::choose"
-reason = "The original's computer player (E31 T2a; narrowed at T4a, T4b and T4e1): an open decision of the computer's that its answers (CPU-ANS-001 to -010: the offers' yes or no, the chest, the Arena, the Schools, the visits' purchases and windows, the meeting's and the map garrison's exchanges; CPU-ANS-013: an own mine's Leave Guards; CPU-SKL-004: its level-up) do not take is answered by h3_game::default_answer (the system actor's default): a level-up before the computer's memory holds a turn (the original's reads its start-up record), a decision outside its turn but a level-up (no turn's record: an army dialog, a meeting); the Seer's Hut's question (survey section 3.5) is the computer's own since E12 T15a (its answer at the hut since E12 T18b). The shipped maps meet none of them (E31 T4e1's census: 1 600 games under faithful and strict-fixed, every default taken counted by kind); h3 ai sweep counts them by kind since E31 T5e1 (h3_game::computer::Census)"
-epic   = "E31"
-
-[[stub]]
-id     = "AI-STUB-17"
-where  = "crates/h3-game/src/computer/artifacts.rs::room"
-reason = "The original's computer player (E31 T2f): the hero's reads its owner's towns change are the engine's hero model's: its Necromancy share (hero_necromancy_power 0x4E3CD0, read uncapped by the codes 6 and 21) is h3_heroes::necromancy's, capped at 1.0 (the Necropolis' Amplifier and Soul Prison since E09 T69a, HER-NEC-001, TWN-NEC-001). Narrowed by E09 T83b: its own morale and luck (hero_morale 0x4E39B0, hero_luck 0x4E36C0) have the Castle's and Rampart's Grail structures' +2 (TWN-GRB-002, h3_game's town::grail::owner_bonuses), as the engine's battles. Handed on to E31 at E09's close (E09 T92, decision 335)"
+reason = "The original's computer player (E31 T2a; narrowed at T4a, T4b, T4e1 and T7f5): an open decision of the computer's that its answers (CPU-ANS-001 to -010: the offers' yes or no, the chest, the Arena, the Schools, the visits' purchases and windows, the meeting's and the map garrison's exchanges; CPU-ANS-013: an own mine's Leave Guards; CPU-SKL-004: its level-up) do not take is answered by h3_game::default_answer (the system actor's default): a decision outside its turn but a level-up (no turn's record: an army dialog, a meeting; a level-up before its first turn is the original's on its start-up record since T7f5); the Seer's Hut's question (survey section 3.5) is the computer's own since E12 T15a (its answer at the hut since E12 T18b). The shipped maps meet none of them (E31 T4e1's census: 1 600 games under faithful and strict-fixed, every default taken counted by kind); h3 ai sweep counts them by kind since E31 T5e1 (h3_game::computer::Census)"
 epic   = "E31"
 
 [[stub]]
