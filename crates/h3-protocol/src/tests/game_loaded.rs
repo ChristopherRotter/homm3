@@ -268,6 +268,22 @@ fn a_level_up_that_holds_the_game_is_answered_before_a_colour_changes_hands() {
     assert_eq!(load(&[P0]), (None, vec![answer, gives(P1)]));
     // Its own does: the hold's owner may leave.
     assert_eq!(load(&[P1]), (Some(P0), vec![gives(P0)]));
+    // Nobody in it and no save to go on from: over, the level-up answered before (v167).
+    let mut n = from_save(of, OPTIONS, &journal).loaded(&[P0, P1]).unwrap();
+    for player in 0..2 {
+        sits(&mut n, conn(player), player);
+    }
+    for player in 0..2 {
+        n.disconnected(conn(player));
+    }
+    n.drain_entries().for_each(drop);
+    n.forsaken(&mut Vec::new());
+    assert!(n.over());
+    let entries: Vec<GameEntry> = n.drain_entries().collect();
+    assert_eq!(given(&entries), [answer, gives(P0), gives(P1)]);
+    // An ended game is loaded by nobody.
+    let over = n.loaded(&[P0]);
+    assert_eq!(over.err(), Some(GameCommandError::GameOver));
 }
 
 #[test]
