@@ -2725,3 +2725,6 @@ coordinator, 2026-12-23), each its own commit.
   `start-gain.window.txt`). Left: a network game's host (the stub narrowed, the server lane's inbox); the
   loading screen held through the question (the client lane's). **Sounds:** `button.wav` at the question's
   presses; none of its own.
+- **`strict-fixed`: both symbols on an explored hero's tile** (MCL-Q249 (b), §6.47): the view of the world reads
+  the quirk in the session's rules, so no wire change; tested in both profiles, on the engine's own sights too;
+  `h3map.py world --drawn` the same.

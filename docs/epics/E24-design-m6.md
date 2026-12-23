@@ -4075,10 +4075,11 @@ E12 T34a, protocol v147 tells the view).
   draws the unexplored tiles and symbols of View Earth and View Air at Expert exactly as the whole
   map does (the recordings' way).
 - **Without `ADV-QUIRK-88`** (`strict-fixed`) the engine tells a hero's tile twice, the object then
-  the hero: both symbols are drawn, the hero's over the object's (tested so). An explored tile's
-  hero still stands alone; it is to show both too, by the game's profile given to the window
-  (`GameManifest::profile`'s quirks; MCL-Q249 answered (b) by the user, 2026-12-22, for the lane's
-  next pass over the profiles: `sub1/QUEUE.md`).
+  the hero: both symbols are drawn, the hero's over the object's (tested so). **An explored tile's hero
+  the same** (MCL-Q249 (b), the user, 2026-12-22; built at T9, 2026-12-23): the window reads the quirk in
+  the session's rules, compiled by the game's profile (no wire change: `Session::rules`,
+  `Source::beneath`), and draws what the tile records beneath a hero first. A boat still hides what it
+  lies on, as the engine's sights. Under `faithful` nothing changes (`h3map.py world --drawn`: the same).
 - **The minimap** shows a revealed mine or town by its entrance alone, not its footprint
   (`MCL-STUB-120`: the wire's `WorldSight` has no footprint).
 - **The puzzle map's button** shows play's notice over the window (`Notice::Puzzle`,
@@ -4095,7 +4096,7 @@ E12 T34a, protocol v147 tells the view).
   made afresh the same.** `book-casts.window.txt`'s View Earth now opens the window, closed by its
   Enter.
 - **Left:** the footprints (`MCL-STUB-120`, a wire change), the puzzle map (`MCL-STUB-121`), V and
-  the adventure options' buttons in play (M6 T0), MCL-Q249.
+  the adventure options' buttons in play (M6 T0).
 
 ## 6.48 The combination question after a gain (M6 T6h, read 2026-12-21)
 

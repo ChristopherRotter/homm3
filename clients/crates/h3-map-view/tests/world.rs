@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
 
+use h3_content::WORLD_VIEW_HERO_HIDES_OBJECT;
 use h3_contracts::PlayerId;
 use h3_game::GameRuleset;
 use h3_map::writer::{self, ObjectTemplate};
@@ -212,6 +213,10 @@ fn pictures(raw: &RawMap, rules: &GameRuleset, spell: u8) -> [Picture; 2] {
             tables: &tables,
             layout: &layout,
             told,
+            beneath: !rules
+                .core()
+                .quirks()
+                .is_enabled(WORLD_VIEW_HERO_HIDES_OBJECT),
             bugs,
         };
         source
@@ -278,11 +283,14 @@ fn what_the_engine_told_draws_as_the_whole_map() {
 #[test]
 fn without_the_quirk_a_hero_s_tile_shows_two_symbols() {
     let [whole, told] = pictures(&raw(), &rules("base:strict-fixed"), 5);
-    // The original's, from the whole map: the hero alone. The engine's: the town, then its hero.
+    // The engine's: the town, then its hero; the whole map's as the client draws it the same
+    // (MCL-Q249 (b)), under `faithful` the hero alone, as the original's.
     let at = |p: &Picture| {
         let mut seen = symbols(p);
         seen.retain(|(_, at)| *at == place(27, 14));
         seen.into_iter().map(|(frame, _)| frame).collect::<Vec<_>>()
     };
-    assert_eq!((at(&whole), at(&told)), (vec![20], vec![19, 20]));
+    assert_eq!((at(&whole), at(&told)), (vec![19, 20], vec![19, 20]));
+    let [whole, told] = pictures(&raw(), &rules("base:faithful"), 5);
+    assert_eq!((at(&whole), at(&told)), (vec![20], vec![20]));
 }
