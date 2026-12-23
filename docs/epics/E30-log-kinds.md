@@ -436,6 +436,7 @@ Nothing more is drawn, and a target under it stays: every map changed below had 
   | 2SM4d S, 1 | 40 | 0 → 0 | 1.10 → 1.00 | 0 → 0 | 329 → 275 | 2.2 → 2.0 |
   | Gauntlet M, 2, one player, two computers | 40 | 0 → 0 | 1.27 → 1.38 | 1 → 1 | 284 → 261 | 7.5 → 7.4 |
 
+  Measured before T4d gave the look a scale by size, which moves the look's columns and the attempts a little.
   At the first attempt alone 10 → 7 of Dragons' seeds 1 to 30 are refused. So it is rarer, not gone: 4 → 1 of
   80 after four attempts.
 - **84, not 80 or 88:** with 80 seed 23 stayed refused (1 of 30; 10 at the first attempt); from 85 on "4SM0d"
