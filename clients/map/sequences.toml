@@ -2450,7 +2450,7 @@ inputs = [
 # original walked them, its recorded `hero` lines; every End Turn followed by Blue's, the computer
 # player's that cannot move). `h3map.py` makes the record from it (`frames`, `drawn`) and the viewer
 # plays the sequence from the record (`sequences <id> --record`): its timeline's differences from
-# the original's are the gaps listed in `timelines/<id>-gaps.txt` (MCL-Q39, MCL-Q40).
+# the original's are the gaps listed in `timelines/<id>-gaps.txt` (MCL-Q40; MCL-Q39's gone since E24 M8).
 
 [[sequence]]
 id = "game-walk"
@@ -2486,6 +2486,32 @@ script = [
     "0 end-turn",
     "1 end-turn",
     "0 move 0 13,12,0 14,12,0 15,12,0 16,12,0",
+]
+
+# A path past the day's reach (E24 M8, design-m8 §8.62; MCL-Q88 (a)): nine tiles back with 560 points left.
+[[sequence]]
+id = "game-path"
+situation = "game-turns"
+ms = 8000
+seed = 1
+why = "a path over two days: ten tiles east in two walks, then a tile nine back clicked with 560 points left (five arrows green, four red), clicked again (the day's part walked, the rest red), End Turn, the next day's start with the rest in green, Move Hero's key to its end"
+inputs = [
+    { at = 100, click = [472, 280] }, { at = 100, pointer = [700, 300] },
+    { at = 300, click = [472, 280] }, { at = 300, pointer = [700, 300] },
+    { at = 1500, click = [472, 280] }, { at = 1500, pointer = [700, 300] },
+    { at = 1700, click = [472, 280] }, { at = 1700, pointer = [700, 300] },
+    { at = 3000, click = [24, 280] }, { at = 3000, pointer = [700, 300] },
+    { at = 3300, click = [24, 280] }, { at = 3300, pointer = [700, 300] },
+    { at = 4500, keydown = "e" }, { at = 4560, keyup = "e" },
+    { at = 6600, keydown = "m" }, { at = 6660, keyup = "m" },
+]
+script = [
+    "0 move 0 13,12,0 14,12,0 15,12,0 16,12,0 17,12,0",
+    "0 move 0 18,12,0 19,12,0 20,12,0 21,12,0 22,12,0",
+    "0 move 0 21,12,0 20,12,0 19,12,0 18,12,0 17,12,0",
+    "0 end-turn",
+    "1 end-turn",
+    "0 move 0 16,12,0 15,12,0 14,12,0 13,12,0",
 ]
 
 [[sequence]]

@@ -1196,6 +1196,7 @@ where
                     .any(|d| d.hero_type == u16::from(hero))
             })
         };
+        // stub: MCL-STUB-89 (a network game's after the client's restart: none kept)
         (self.kept.goals.iter())
             .filter(|g| g.colour == self.colour && own(g.hero))
             .map(|g| {
@@ -6635,9 +6636,10 @@ pub(crate) mod tests {
 
     #[test]
     fn a_monster_s_own_tile_is_reached_from_beside_it_alone() {
-        // MCL-STUB-55: the engine's reach ends on the tiles a monster guards, so a click on the
-        // monster itself from farther away has no path (the original's goes on from a guarded tile
-        // onto its guard, 0x4B2401); the hero beside it reaches it, the tiles around it from afar.
+        // The engine's reach ends on the tiles a monster guards (the original's search goes on from
+        // a guarded tile onto its guard, 0x4B2401): the way to the monster from farther away is
+        // `GameQuery::Route`'s (E24 M8, `play/tests/ways.rs`); the hero beside it reaches it, the
+        // tiles around it from afar.
         use crate::hot_seat::tests::{hero, walk};
         let rules = h3_battle_client::maps::rules().unwrap();
         let file = MapFile::with("monster-tile", &peasants("[[2, 5]]", 15), &[PEASANTS]);

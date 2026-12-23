@@ -12244,8 +12244,8 @@ impl Loop {
     }
 
     /// A hero a reveal brings into sight added after the map's heroes (E24 M5 T12a, MCL-Q94 (a),
-    /// *provisional*: the original draws it as the fog lifts; a record tells a walk's reveal at its
-    /// first step, MCL-Q39): drawn from the next draw, the mouse-over's hint and cursor over it.
+    /// *provisional*: the original draws it as the fog lifts; here from the walk's first step, under
+    /// the fog until the step that lifts it, E24 M8, design-m8 §8.62): drawn from the next draw, the mouse-over's hint and cursor over it.
     /// The map hero it is, by its index (E24 M8 T5b3). Since E24 M8 T9 (R3-5, R3-6) the one of its
     /// type standing on the map taken to its tile, facing and boat (one last seen elsewhere, MCL-Q44 (b);
     /// a reveal told twice changes nothing), and another hero standing there, which left it out of

@@ -631,8 +631,7 @@ pub enum Find {
     /// The Redwood Observatory (58) or the Pillar of Fire (60) (E24 M5 T4c, design §5.29: play's,
     /// from the record's `TilesRevealed`; `visit_object`'s cases 0x4A9992 and 0x4A9A12): ADVEVENT
     /// 98 or 99 without a picture, at every visit, then the tiles of radius 20 revealed
-    /// (`reveal_disk` at 0x4A9AC6; *provisional*: play's walk reveals them at its first step,
-    /// MCL-Q39).
+    /// (`reveal_disk` at 0x4A9AC6: once its box closed, E24 M8, design-m8 §8.62).
     Observatory {
         /// The Pillar of Fire's (60).
         fire: bool,

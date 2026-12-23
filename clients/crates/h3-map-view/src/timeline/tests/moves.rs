@@ -23,8 +23,8 @@ fn on_record(speed: usize, paths: Vec<Vec<Arrow>>, moves: Vec<Move>) -> Loop {
     l
 }
 
-/// [`east`]'s walk as a record gives it (MCL-Q39 (c)): its points at its last step, its two new
-/// tiles at its first.
+/// [`east`]'s walk as a record of before protocol v112 gives it (MCL-Q39 (c)): its points at its
+/// last step; its two new tiles at its first.
 fn east_move() -> Move {
     Move {
         tiles: vec![at(18, 17), at(19, 17), at(20, 17), at(21, 17)],

@@ -654,10 +654,13 @@ fn the_cursor_waits_for_the_reach_and_keeps_to_the_explored_tiles() {
     l.run(1, &[CLICK]).unwrap();
     l.run(2, &[Action::Step(Direction::West)]).unwrap();
     run(&mut l, 3, 300);
+    // The mouse over an explored tile of the view, which followed the hero.
+    let over = on(1 - l.view.x, 3 - l.view.y);
+    l.run(301, &[Action::Pointer(over)]).unwrap();
     assert_eq!(l.way_asked().map(|a| a.stand), Some(stand(0)));
     let cursor = l.cursor.frame;
-    tell(&mut l, given(301, 0, FAR, way(4, 1, 2)));
-    l.run(301, &[]).unwrap();
+    tell(&mut l, given(302, 0, FAR, way(4, 1, 2)));
+    l.run(302, &[]).unwrap();
     assert!(l.path.is_empty() && l.way_asked().is_none());
     assert_eq!(l.cursor.frame, cursor);
 }
