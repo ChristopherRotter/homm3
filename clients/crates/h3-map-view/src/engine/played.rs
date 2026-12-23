@@ -1942,6 +1942,7 @@ fn open_visit(
         revealed: Vec::new(),
         battle: None,
         flag: None,
+        scholar: None,
     };
     Some((visit, up))
 }
