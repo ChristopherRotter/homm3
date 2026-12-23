@@ -119,6 +119,11 @@ A template connection whose zones do not touch falls back to a shipyard or to mo
 24. **Increment 5 is built:** obstacles near guards opened and closed by a search under the balance, 300 moves to start with,
     and the guards between zones hold (no way round them), a switch in the preset.
 
+**At increment 4's review (the user, 2026-12-23, in chat: "Yes"; `E30-log-guise.md`):**
+
+25. **The seas follow the original's under the same rules:** decision 23's chances and sizes are `faithful`'s; by
+    `strict-fixed` the original gives every map with normal water a sea, so the custom one does too, of its sizes.
+
 **Agent decisions** (change freely):
 
 - The objective generator lives in `h3-rmg` (decision 5's setting dispatches inside `generate`), in
