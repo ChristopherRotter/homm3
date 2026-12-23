@@ -3742,7 +3742,7 @@ Recorded by the harness (the sequences in `clients/map/to-record.toml`, the situ
   tile with the boat on its tile, the walking group's frame stays 0 (pass 9 does not run); the
   points. After the step (`hero_walk_end` first, then `visit_and_update`'s `visit_object` case 8):
   `hero_boards_boat` takes the boat off its tile (`hero_hide`), sets the in-boat bit, the points 0
-  without the Admiral's Hat (with it the sea's share, built at M6 T9, design-m6 §6.62: not recorded) and the hero list's slot drawn
+  without the Admiral's Hat (with it the sea's share, built at M6 T9, design-m6 §6.66: not recorded) and the hero list's slot drawn
   and shown at once (`hero_list_slot` −1, 1, 1); the boat's captain, aboard 1 and **its colour the
   hero's owner**; for a human here (0x4A10D0) the lifted picture becomes the boat's: +0x1F0 8,
   +0x1F4 the boat's facing, **the group `boat_map_group`, by the boat's own facing** (+0x1B),
@@ -3804,7 +3804,7 @@ Recorded by the harness (the sequences in `clients/map/to-record.toml`, the situ
   `board` cycles at 200, 400 and 600) and `Dissolving::then` (`Then::Taken`, `Board`,
   `Landed`); `frame_drawn` steps no frame with nothing lifted; `live`'s `Walking::hidden`,
   `scene`'s hidden hero not on its tile; the binary fills `Start::boats` and `Start::water` from
-  the art and applies `Draw::boats` to the live part. Left out: the Admiral's Hat (built at M6 T9, design-m6 §6.62),
+  the art and applies `Draw::boats` to the live part. Left out: the Admiral's Hat (built at M6 T9, design-m6 §6.66),
   the mouse-over's boats (the live part's at 0; the map's since M6 T8, design-m6 §6.51), a
   computer's boarding or landing (the computers' `step` unchanged), a find on the tile landed on.
 - **Checked** (M4 T2d2): the four moved into `sequences.toml`, `to-record.toml` removed; `frames
@@ -6603,7 +6603,8 @@ T1c2 (its items (2) and (3)).
   `Seated::sample` is gone, and play reads only the warning's length (`Session::warning_sample`,
   was `samples`). The recorded sequences keep their wait: a recording's sound run gives the
   sample's length (`paint`'s replay), play none. That is the switch, and the `seat-*` sequences
-  replay as recorded.
+  replay as recorded. *(Since E24 M6 T9 play waits too, by default: the user's runs had the HD mod, which does
+  not; design-m6 §6.62.)*
 
 **Move Hero under the game's first cover** (the client lane's `end-score-press`, `turn`: the
 horseman drawn enabled under the cover, blank once the map shows; play drew it blank).

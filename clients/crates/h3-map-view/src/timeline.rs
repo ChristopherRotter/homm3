@@ -175,8 +175,8 @@ use crate::picks::Picks;
 use crate::popup::{Popup, PopupAsked};
 use crate::reach::{
     AnswerAsked, AnswerKey, BattleAsked, BookAsked, Closing, Fought, HeroAsked, HiddenAsked,
-    Hosted, LevelAsked, Pick, Reach, RevisitAsked, Stand, TargetAsked, ThievesAsked, TownAfter,
-    TownAsked, TownOpened, WalkAsked,
+    Hosted, LevelAsked, Pick, Reach, RevisitAsked, ShipyardAsked, Stand, TargetAsked, ThievesAsked,
+    TownAfter, TownAsked, TownOpened, WalkAsked,
 };
 use crate::scene::ViewAt;
 use crate::sequence::{DEFAULT_COMPUTER_SPEED, DEFAULT_HERO_SPEED, DEFAULT_SCROLL_SPEED};
@@ -2053,8 +2053,8 @@ pub struct HandOver {
     pub boxes: Boxes,
     /// The cover's sound's length, ms ([`TurnArt::cover`]): the start waits for its end after
     /// the box's OK, at most [`TurnArt::wait`]; none, no wait (a run without sound: the
-    /// original's `wait_for_sample` waits for nothing without its driver; play: E24 M5 T9b,
-    /// *provisional*, MCL-Q89, the user's run on Windows starting the turn at the OK).
+    /// original's `wait_for_sample` waits for nothing without its driver). A recording's; play's
+    /// host tells its own as the sound is heard or not ([`Loop::cover_heard`], E24 M6 T9, MCL-Q89).
     pub sample: Option<u32>,
     /// The turns are timed: the turn's clock runs from each human's start to its turn's end
     /// (`turn_timer_start` 0x4C78F0; the timeline's `timer` lines, the clock itself §5.32's).
@@ -2767,6 +2767,10 @@ pub struct Loop {
     level_asked: Option<LevelAsked>,
     /// Space's revisit asked of the host (E24 M5 T4b, [`Loop::revisit_asked`]).
     revisit_asked: Option<RevisitAsked>,
+    /// A Shipyard's click asked of the host (E24 M6 T9, [`Loop::shipyard_asked`]), and the find of
+    /// the one under way ([`Loop::shipyard_used`]).
+    shipyard_asked: Option<ShipyardAsked>,
+    shipyard: Option<usize>,
     /// The battle asked of the host where the map hands it over (E24 M5 T6a,
     /// [`Loop::battle_asked`]).
     battle_asked: Option<BattleAsked>,
@@ -2883,8 +2887,10 @@ struct Starting {
 struct Handing {
     next: NextTurn,
     choice: Choice,
-    sample_end: Option<u32>,
-    until: Option<u32>,
+    /// The millisecond the cover's sound began.
+    covered: u32,
+    /// The wait after its box's OK: its beginning and its end at most.
+    wait: Option<(u32, u32)>,
     queued: Vec<Action>,
     events: VecDeque<(Arc<MessageBox>, [i32; 7])>,
 }
@@ -3354,6 +3360,9 @@ enum Taken {
 /// A town's body cell clicked with a hero selected on its level (`hero_move_loop`'s mode 5,
 /// [`Hover::cursor`]'s action there): the town selected (0x4084DB).
 const TOWN_BODY: hover::Action = 5;
+/// The mouse's move's mode over a Shipyard of the player's team (E24 M6 T9, `shipyard_cursor`
+/// 0x40E7D0): its click uses it without a walk ([`Loop::shipyard_click`]).
+const USE_SHIPYARD: hover::Action = 8;
 
 /// A dissolve's steps (`screen_dissolve` 0x602DC0: eight, the blend's eighths).
 const DISSOLVE_STEPS: u32 = 8;
@@ -3706,6 +3715,8 @@ impl Loop {
             window_open: false,
             level_asked: None,
             revisit_asked: None,
+            shipyard_asked: None,
+            shipyard: None,
             battle_asked: None,
             hidden_asked: None,
             picks: start.host.as_ref().and_then(|h| h.picks).map(Picks::new),
@@ -7306,6 +7317,9 @@ impl Loop {
     /// Hero by the kingdom (`find-swan-pond`'s 0 0 at 1060; another's buttons stay); then the
     /// idle step.
     fn found_end(&mut self, t: u32, i: usize) -> Result<(), Unplayable> {
+        if self.shipyard_used(t, i) {
+            return Ok(());
+        }
         let (event, lists) = self
             .finds
             .get(i)
@@ -7828,6 +7842,9 @@ impl Loop {
     /// 1460, the mouse moved there during the box; *provisional*: the visit's place in the step,
     /// `hero_move_step` 0x4805E0, not read), then the idle step.
     fn visited(&mut self, t: u32, i: usize) {
+        if self.shipyard_used(t, i) {
+            return;
+        }
         self.drawn.attacking = None;
         if self.finds.get(i).is_some_and(|f| f.blocks.is_some()) {
             // The redraws after the visit (E24 M5's follow-up, design §5.55), then the step's end.
@@ -9071,7 +9088,11 @@ impl Loop {
             for (have, more) in self.kingdom.resources.iter_mut().zip(gain.resources) {
                 *have = have.saturating_add(more);
             }
-            Arc::make_mut(&mut self.drawn.kingdom).resources = self.kingdom.resources;
+            // A clicked Shipyard's price: the original draws no resource bar after it (E24 M6 T9,
+            // recorded, `shipyard-click` at 700; a slip, `timeline::shipyards`).
+            if self.shipyard.is_none() || self.rules.bugs == Bugs::Fixed {
+                Arc::make_mut(&mut self.drawn.kingdom).resources = self.kingdom.resources;
+            }
         }
         if gain.mana != 0
             && let Some(i) = self.selected_hero()
@@ -9687,7 +9708,8 @@ impl Loop {
     /// and move a held button on or off; its presses and releases and its keys (Enter Build,
     /// Escape Cancel) go to its buttons, a button pressed drawn with its sound. Build answers the
     /// question's OK, Cancel its Cancel ([`Loop::answer`]), the dialog gone first (live, an answer
-    /// the host has not given asked of it, as a hosted box's). Every other message (the right
+    /// the host has not given asked of it, as a hosted box's). The right button's release ends a
+    /// button's hold as the left's (its own loop, design-m6 §6.63); every other message (the right
     /// button's among them: the procedure has none) is dropped.
     fn shipyard_act(
         &mut self,
@@ -9712,6 +9734,7 @@ impl Loop {
             let answer = match half {
                 Action::Press(at) => open.press(at),
                 Action::Release(_) => open.release(),
+                Action::RightRelease if open.window.holds_mouse() => open.release(),
                 Action::Pointer(at) => open.moved(at),
                 Action::BoxKey(key) => open.key(key, key_name(key)),
                 Action::BoxKeyUp(key) => open.key_up(key_name(key)),
@@ -10128,7 +10151,7 @@ impl Loop {
     /// Play's movement points of the selected hero after `cast`, the engine's ([`Cast::points`]:
     /// E24 M6 T5f1's landing, since E24 M6 T5f2 Dimension Door's failure too); memory's in a
     /// recording. With them whether it can still move, the engine's word ([`Cast::can_move`],
-    /// ADV-MOV-017; E24 M6 T9, design-m6 §6.62): a jump only subtracts, so points below the
+    /// ADV-MOV-017; E24 M6 T9, design-m6 §6.66): a jump only subtracts, so points below the
     /// cheapest step may be left (`hero_can_move` 0x4E5F30; a walk's rest below it the engine
     /// drops to 0, ADV-MOV-006), and nothing around the hero is asked: in a closed pocket it can.
     fn cast_points(&mut self, cast: &Cast) {
@@ -10813,6 +10836,9 @@ impl Loop {
         // 0x40AACB: no path ends on a blocked cell, so before the reach is asked) its selection
         // (0x4084DB, `town_select`; E24 M7 T8b; *provisional* as [`Loop::unselected_at`]: an
         // ally's town none).
+        if self.action == USE_SHIPYARD {
+            return self.shipyard_click(t, tile);
+        }
         if self.action == TOWN_BODY
             && let Some(i) = self
                 .hover
@@ -10849,8 +10875,6 @@ impl Loop {
                 .filter_map(|p| chain(hero.at, p))
                 .find(|c| c.last().is_some_and(|(_, a)| pos(a) == tile)),
         });
-        // stub: MCL-STUB-135 (an own Shipyard's boat dialog from a click on the map, the mouse's
-        // move's mode 8: `shipyard_use_case` 0x4085A8; a click with no hero selected the same)
         let Some(path) = path else {
             return self.refused(Unplayable::NoPath(tile));
         };
@@ -10888,6 +10912,8 @@ impl Loop {
             Some(Taken::Screen(object)) => {
                 self.town_screen(t, TownOpened::Map(object), Unplayable::OverView(at))
             }
+            // A Shipyard of the team, its own mode with no hero selected too (0x40E636).
+            None if self.action == USE_SHIPYARD => self.shipyard_click(t, tile),
             None => self.refused(Unplayable::NoPath(tile)),
         }
     }
@@ -12750,6 +12776,7 @@ mod hidden;
 mod hold;
 mod notices;
 mod popups;
+mod shipyards;
 mod sounding;
 
 #[cfg(test)]

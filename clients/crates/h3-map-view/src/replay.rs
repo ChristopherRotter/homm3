@@ -36,7 +36,7 @@ use crate::live::{Buttons, Cast, Stack};
 use crate::popup::{Popup, PopupAsked};
 use crate::reach::{
     AnswerAsked, BattleAsked, BookAsked, Closing, Fought, HeroAsked, HiddenAsked, LevelAsked,
-    Reach, RevisitAsked, Stand, TargetAsked, ThievesAsked, TownAsked, WalkAsked,
+    Reach, RevisitAsked, ShipyardAsked, Stand, TargetAsked, ThievesAsked, TownAsked, WalkAsked,
 };
 use crate::sound::Cue;
 use crate::timeline::{
@@ -600,6 +600,13 @@ impl Replay {
         self.again_from(t.max(1));
     }
 
+    /// How long a hot seat's cover's sound is heard from `t` on (E24 M6 T9, [`Loop::cover_heard`]),
+    /// the loop run again from it.
+    pub fn cover_heard(&mut self, t: u32, length: Option<u32>) {
+        self.each(|l| l.cover_heard(t, length));
+        self.again_from(t.max(1));
+    }
+
     /// The popup asked of the host as far as the loop ran (E24 M6 T9, [`Loop::popup_asked`]).
     #[must_use]
     pub const fn popup_asked(&self) -> Option<PopupAsked> {
@@ -740,6 +747,20 @@ impl Replay {
     /// [`Loop::add_revisit`]), the loop run again from before it.
     pub fn add_revisit(&mut self, asked: &RevisitAsked, found: Option<&Found>) {
         self.each(|l| l.add_revisit(asked, found));
+        self.again_from(asked.at.max(1));
+    }
+
+    /// The Shipyard's click asked of the host as far as the loop ran (E24 M6 T9,
+    /// [`Loop::shipyard_asked`]).
+    #[must_use]
+    pub const fn shipyard_asked(&self) -> Option<ShipyardAsked> {
+        self.l.shipyard_asked()
+    }
+
+    /// The click `asked` given by the host with the find it tells ([`Loop::add_shipyard`]), the loop
+    /// run again from before it.
+    pub fn add_shipyard(&mut self, asked: &ShipyardAsked, found: Option<&Found>) {
+        self.each(|l| l.add_shipyard(asked, found));
         self.again_from(asked.at.max(1));
     }
 

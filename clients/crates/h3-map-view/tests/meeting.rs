@@ -883,6 +883,20 @@ fn what_a_press_opens_shows_over_the_screen_until_it_closes() {
     assert!(open.child().is_none());
     // Not pressed again over the same item: the procedure keeps the last item.
     assert!(!open.moved(at, &texts));
+    // Its OK held by the left button and the right one released: clicked (§6.63); the screen's
+    // own OK too.
+    let pressed = open.press(at, (false, false), &texts);
+    give(&mut open, pressed);
+    assert_eq!(open.press(ok, (false, false), &texts), Answer::Changed);
+    assert_eq!(open.right_release(), Answer::Changed);
+    assert!(open.child().is_none());
+    let mut leaving = open.clone();
+    let own = item(&open, OK);
+    assert_eq!(leaving.press(own, (false, false), &texts), Answer::Changed);
+    assert!(!matches!(
+        leaving.right_release(),
+        Answer::Nothing | Answer::Changed
+    ));
     // Enter closes it at its release.
     let pressed = open.press(at, (false, false), &texts);
     give(&mut open, pressed);

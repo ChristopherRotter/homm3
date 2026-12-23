@@ -154,26 +154,8 @@ impl Graphics {
     /// Not TOML, or `graphics` not a table.
     pub fn read(text: Option<&str>) -> Result<(Self, Vec<String>), String> {
         let mut graphics = Self::default();
-        let mut notes = Vec::new();
-        let Some(text) = text else {
-            return Ok((graphics, notes));
-        };
-        let file = toml::from_str::<toml::Table>(text).map_err(|e| e.to_string())?;
-        let Some(table) = file.get(GRAPHICS) else {
-            return Ok((graphics, notes));
-        };
-        let table = table
-            .as_table()
-            .ok_or_else(|| format!("`{GRAPHICS}` is not a table"))?;
-        for (name, value) in table {
-            match (name.as_str(), value.as_bool()) {
-                (ANIMATED, Some(on)) => graphics.animated_map_under_dialogs = on,
-                (ANIMATED, None) => notes.push(format!(
-                    "{GRAPHICS}.{name}: not a boolean, the default kept"
-                )),
-                _ => notes.push(format!("{GRAPHICS}: no option `{name}`, left out")),
-            }
-        }
+        let on = &mut graphics.animated_map_under_dialogs;
+        let notes = switch(text, (GRAPHICS, ANIMATED), on)?;
         Ok((graphics, notes))
     }
 
@@ -182,16 +164,115 @@ impl Graphics {
     /// told in a line beside the options' notes (each line headed by the file's name).
     #[must_use]
     pub fn read_file(path: &std::path::Path) -> (Self, Vec<String>) {
-        let named = |line: &str| format!("{}: {line}", path.display());
-        let text = match std::fs::read_to_string(path) {
-            Ok(text) => Some(text),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
-            Err(e) => return (Self::default(), vec![named(&e.to_string())]),
-        };
-        match Self::read(text.as_deref()) {
-            Ok((graphics, notes)) => (graphics, notes.iter().map(|n| named(n)).collect()),
-            Err(e) => (Self::default(), vec![named(&e)]),
+        from_file(path, Self::read)
+    }
+}
+
+/// The client's sound options (E24 M6 T9, the user, 2026-12-22, design-m6 §6.62; *provisional*:
+/// the table's and the option's names the agent's): the settings file's `[sound]` table, which no
+/// dialog writes yet (HD's menu, E29, is to show it). [`Sounds::default`] is the original's, the
+/// comparisons'.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Sounds {
+    /// `wait_for_sounds`: where the original waits until a sound ends (`wait_for_sample` 0x59A4C0,
+    /// `sample_wait` 0x599EC0: a hot seat's hand-over, a cast on the map, a building built, the
+    /// battle's strikes and spells) play waits too; off, as under the HD mod, nothing waits and the
+    /// sound plays on.
+    pub wait_for_sounds: bool,
+}
+
+impl Default for Sounds {
+    fn default() -> Self {
+        Self {
+            wait_for_sounds: true,
         }
+    }
+}
+
+/// The settings file's table of the sound options, and the option's name in it.
+const SOUND: &str = "sound";
+const WAIT: &str = "wait_for_sounds";
+
+impl Sounds {
+    /// The sound options a settings file's text `text` holds (none: no file), as
+    /// [`Graphics::read`].
+    ///
+    /// # Errors
+    /// Not TOML, or `sound` not a table.
+    pub fn read(text: Option<&str>) -> Result<(Self, Vec<String>), String> {
+        let mut sounds = Self::default();
+        let notes = switch(text, (SOUND, WAIT), &mut sounds.wait_for_sounds)?;
+        Ok((sounds, notes))
+    }
+
+    /// The sound options of the settings file at `path`, as [`Graphics::read_file`].
+    #[must_use]
+    pub fn read_file(path: &std::path::Path) -> (Self, Vec<String>) {
+        from_file(path, Self::read)
+    }
+
+    /// A command line's word for `--wait-for-sounds`: `on` or `off`.
+    ///
+    /// # Errors
+    /// Another word.
+    pub fn word(word: &str) -> Result<Self, String> {
+        let wait_for_sounds = match word {
+            "on" => true,
+            "off" => false,
+            _ => return Err(format!("--wait-for-sounds takes on or off, not `{word}`")),
+        };
+        Ok(Self { wait_for_sounds })
+    }
+}
+
+/// The switch `name` of the table `table` in a settings file's text (none: no file) read into
+/// `on`: a missing table or key leaves it; a name the table does not know or a value that is not a
+/// boolean left out, each told in a line.
+///
+/// # Errors
+/// Not TOML, or `table` not a table.
+fn switch(
+    text: Option<&str>,
+    (table, name): (&str, &str),
+    on: &mut bool,
+) -> Result<Vec<String>, String> {
+    let mut notes = Vec::new();
+    let Some(text) = text else {
+        return Ok(notes);
+    };
+    let file = toml::from_str::<toml::Table>(text).map_err(|e| e.to_string())?;
+    let Some(kept) = file.get(table) else {
+        return Ok(notes);
+    };
+    let kept = (kept.as_table()).ok_or_else(|| format!("`{table}` is not a table"))?;
+    for (key, value) in kept {
+        match value.as_bool() {
+            Some(value) if key == name => *on = value,
+            None if key == name => {
+                notes.push(format!("{table}.{key}: not a boolean, the default kept"));
+            }
+            _ => notes.push(format!("{table}: no option `{key}`, left out")),
+        }
+    }
+    Ok(notes)
+}
+
+/// The options `read` reads of the settings file at `path`: a missing file the default's; a file
+/// that does not read or is not the settings' TOML the default's too, told in a line beside the
+/// options' notes (each line headed by the file's name).
+fn from_file<T: Default>(
+    path: &std::path::Path,
+    read: impl FnOnce(Option<&str>) -> Result<(T, Vec<String>), String>,
+) -> (T, Vec<String>) {
+    let named = |line: &str| format!("{}: {line}", path.display());
+    let text = match std::fs::read_to_string(path) {
+        Ok(text) => Some(text),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Err(e) => return (T::default(), vec![named(&e.to_string())]),
+    };
+    match read(text.as_deref()) {
+        Ok((options, notes)) => (options, notes.iter().map(|n| named(n)).collect()),
+        Err(e) => (T::default(), vec![named(&e)]),
     }
 }
 
@@ -344,6 +425,16 @@ pub trait Dialog {
     /// (`Cue::Effect`). No default (E24 M7 T8b, the hand test of kit m7a: no map dialog played its
     /// buttons' press): each dialog states its own, a map dialog its model's (`h3_ui::press`).
     fn sounds(&mut self) -> Vec<String>;
+
+    /// The window's focus lost (`on` false) or regained at the host's `now`, as the wait before
+    /// told it (E24 M6 T9, design-m6 §6.62: a town's show waits for its sample). Nothing by default.
+    fn focus(&mut self, _on: bool, _now: u64) {}
+
+    /// The sample it started and cut before its end since this was last asked (E24 M6 T9:
+    /// `wait_for_sample` 0x59A4C0's end), taken; none by default.
+    fn cut(&mut self) -> Option<String> {
+        None
+    }
 
     /// Whether the cursor shows its busy frame (E24 M7 T3a: the town screen's load, `cradvntr.def`
     /// frame 1). The arrow by default.
@@ -680,9 +771,10 @@ pub(crate) type Serve<'a> =
 
 /// The cues a pass's inputs started in `dialog`, taken: its samples (a button's press sample,
 /// `h3_ui::press`) each an effect played once as play's own buttons' press (E27 M5 T2b2; every
-/// map dialog's since E24 M7 T8b), then the music it asked for.
+/// map dialog's since E24 M7 T8b), what it cut of one (E24 M6 T9), then the music it asked for.
 pub(crate) fn cues(dialog: &mut dyn Dialog) -> Vec<Cue> {
     (dialog.sounds().into_iter().map(Cue::Effect))
+        .chain(dialog.cut().map(Cue::EffectEnd))
         .chain(dialog.music().map(Cue::Music))
         .collect()
 }
@@ -812,7 +904,11 @@ pub(crate) fn host(
         let due = (dialog.due()).map(|ms| ms.saturating_mul(1_000_000).saturating_sub(now));
         let timeout = wait_ms(next.and_then(|t| clock.until(now, t)), due, dialog.waits());
         let events = win.wait(timeout);
-        focus.extend_from_slice(win.focus_changes());
+        let changes = win.focus_changes();
+        focus.extend_from_slice(changes);
+        for &on in changes {
+            dialog.focus(on, win.ticks_ns() / 1_000_000);
+        }
         let inputs = merged(events, win.scans(), win.typed());
         let host_ms = win.ticks_ns() / 1_000_000;
         let taken = take(dialog, inputs, host_ms, &mut mouse, frame);

@@ -2718,10 +2718,40 @@ The windows, the casts, the originals, the network's (#1802), `MCL-STUB-126` and
   server in vain on a loaded VM and passed three times alone.
 - **Not played:** two real windows on a server, by hand or by a script.
 
+### M6 T9, the waits for a sound (2026-12-23)
+
+The user's decision of 2026-12-22 (23:42) on MCL-Q89 and MCL-Q289: both variants, waiting the default; his
+runs of the original had the HD mod, which does not wait. Branch `map-client/e24-m6-t9-waits`. Design §6.62.
+
+- **Built:** the player's setting `wait_for_sounds` (`settings.toml`'s `[sound]`, `--wait-for-sounds on|off`
+  for the shell's window and `h3-map-view play`), on by default. New waits: a hot seat's cover (a turn's start,
+  a computer's attack on a human) and the town's shows (a building, a ship, a hire). Behind the setting too:
+  the casts' waits and a hosted battle's.
+- **Read:** a timed turn's clock starts after the cover's wait (0x4C781E), a network game's turn has no cover
+  (0x419CAE): no server's clock is held.
+- **Left:** the battle's start sound waits either way (the client lane's `Setup` has no switch: its inbox).
+- **Tests:** both ways in the models, the settings and both programs' options (§6.62's list).
+- **Sounds:** none new; the rows of `NewWeek.wav` and `buildtwn.82M` name the wait.
+
+### M6 T9, the rest: the focus, the held button, the Altar's book, the own Shipyard (2026-12-23)
+
+Branch `map-client/e24-m6-t9-rest`, from the waits' head: the last known differences of M6's windows (the
+coordinator, 2026-12-23), each its own commit.
+
+- **The focus ends the town's wait too:** one rule for the map and the town (`h3_map_view::waits`, §6.62).
+- **A button the left button holds clicks at the right one's release** in every window and box of the map
+  (§6.63): one procedure in the original, one rule here.
+- **The spell book at the Altar** (`MCL-STUB-115`, §6.64): hosted by the code of the cast button's book; recorded,
+  exact three times. Left: a Tome laid on the altar still in the book (the stub narrowed: the engine's `Book` query
+  must take what is off the hero).
+- **An own or an ally's Shipyard clicked from afar** (`MCL-STUB-135` lifted, §6.65): the visit's boxes and boat
+  dialog without a walk; the view told all it needed. Six sequences recorded, exact twice. **Asked:** MCL-Q287 (the
+  resource bar after Build: the new numbers at once, against the original's old ones).
+
 ### M6 T9 (facts) — what only the engine could tell the client (2026-12-23, branch `map-client/e24-m6-t9-facts`)
 
 Three stubs of T9's parts that needed the engine and the wire, and a fourth that became a question (design-m6
-§6.62; `cross-lane` adventure and server by the user's consent of 2026-12-22, 23:12).
+§6.66; `cross-lane` adventure and server by the user's consent of 2026-12-22, 23:12).
 
 - **Built:** whether a hero can still move (ADV-MOV-017, `MCL-STUB-145`), the player's own faction
   (TWN-SET-001, `MCL-STUB-147`) and the Alliance's flag of a hero's facts (GAM-HER-005, `MCL-STUB-144`):
@@ -2733,7 +2763,7 @@ Three stubs of T9's parts that needed the engine and the wire, and a fourth that
 - **Found:** `can_move` first built every terrain's price for each hero, before and after each recorded command
   (+44 % of its `apply`); it reads its own tile's price now (+3 %). The hygiene property met the own faction at
   once: a Random choice is a draw of the seed, so it is left out as the tavern's heroes are.
-- **Left:** the Admiral's Hat's share of the points after a boarding or a landing (§6.62, not new).
+- **Left:** the Admiral's Hat's share of the points after a boarding or a landing (§6.66, not new).
 - **Sounds:** none.
 - **Checks:** GitHub: the core run 51214500669 on cc62cf615 (gates, coverage 100 %, replays unchanged, bench) and
   the clients' 51216270763 on 49556b4a3 (one client test later). Here: the map client's 374 unit tests with the
@@ -2749,7 +2779,7 @@ one open). `cross-lane` adventure and server, in protocol v163.
   screen (`MCL-STUB-149`; design-m6 §6.61): `ClientMessage::TradeHeld`, checked by the session
   (`session::game::held`), and `ServerMessage::TradeHeld` to the trade's other player alone; no state, no hash, no
   record. After a boarding or a landing with the Admiral's Hat the view keeps the engine's points and the hero moves on
-  (`Loop::moored`; §6.62).
+  (`Loop::moored`; §6.66).
 - **Found by its test:** a lost connection's held artifact was told as ended only at the host's next step (the seats
   read in one pass); the seats without a connection are cleared first.
 - **Left:** a pick-up inside a portrait's hero screen over the meeting is not told, as the original's.

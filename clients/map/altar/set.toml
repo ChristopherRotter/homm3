@@ -412,3 +412,30 @@ step = "up"
 inputs = ["shot"]
 differing = 0
 why = "A map of Armageddon's Blade: as RoE's."
+
+# The spell book over the window (E24 M6 T9; design §6.64): the worn Spell Book's click opens the
+# hero's book (kind 2) as the hero screen's does, modal over the window, its box (90, 2) 620 x 595; its
+# places from the window's corner (100, 3).
+
+[[window]]
+id = "book"
+situation = "altar-book"
+step = "up"
+inputs = [
+    "hover:worn:0", "click:worn:17", "shot", "hover:232,312", "look", "click:146,312", "shot",
+    "click:box", "shot", "rpress:232,312", "look", "rrelease", "click:227,426", "shot",
+    "click:book-close", "look", "shot",
+]
+differing = 0
+why = "The Spell Book's click: the book on the adventure bookmark; Fly's hint; Dimension Door's text with its picture (nothing is cast), its OK; Fly's text held by the right button; the combat bookmark; closed by its close: the status line and the window under it."
+
+[[window]]
+id = "book-keys"
+situation = "altar-book"
+step = "up"
+inputs = [
+    "click:worn:17", "click:227,426", "key:right", "shot", "key:escape", "look", "shot",
+    "click:worn:17", "shot", "key:enter", "shot",
+]
+differing = 0
+why = "The book's keys over the window: Right the combat bookmark's second page, Escape its close alone (the window's own status line as it was); opened again on the bookmark and page it was left on; Enter its close, not Done's."

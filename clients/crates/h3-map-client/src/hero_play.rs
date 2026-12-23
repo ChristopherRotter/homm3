@@ -645,7 +645,7 @@ impl<'a> HeroScreen<'a> {
             Input::Event(Event::Key(Key::RightButton), _) => {
                 self.open.press(mouse, (true, shift), texts)
             }
-            Input::Event(Event::KeyUp(Key::RightButton), _) => self.open.right_release(),
+            Input::Event(Event::KeyUp(Key::RightButton), _) => self.open.right_release(texts),
             // A turn's clip over the book takes every key down but F4 (E24 M6 T9, 0x59742E).
             Input::Event(Event::Key(k), _) if turning && k != Key::F4 => {
                 self.changed |= self.open.stop_turn();

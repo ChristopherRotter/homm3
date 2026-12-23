@@ -3603,7 +3603,7 @@ section); the fixes by one agent at a time on `map-client/e24-m7-t8b`.
   plays only its box's press (the original's). *Provisional:* the samples at the effects' volume
   (no volume in `Cue::Effect`; the original's press at 64); no press sample at the re-entry of a
   town screen's held button (the model keeps none); the show's wait for `buildtwn`'s end not built
-  (the recordings ran silent); the Transformer's sound not cut at its close.
+  (the recordings ran silent; built at M6 T9, design-m6 §6.62); the Transformer's sound not cut at its close.
 - **The music at the close** (the user: a cut, silence, the town's track again, then the map's):
   the original asks for no music at the town screen's close (`town_screen_done`); the town's track
   plays on until `hero_select` of a hero on another terrain (0x418117), a click's walk's end
@@ -3867,7 +3867,8 @@ window over it) over the town screen. Read: `town_screen_proc`'s building 5 case
   again and shown: the resource bar's price at once), `screen_save_rect` of the lower bar (241,
   483, 494 × 64), the visitor's bar made again, `buildtwn.82M` (0x5D83D1), the dialog drawn unseen,
   both bars drawn, `screen_dissolve` of the bar's rectangle with −1 (eight steps of 33 ms),
-  `wait_for_sample` (none in the captures: their effects are silent), `town_visit_buildings` for
+  `wait_for_sample` (none in the captures: their effects are silent; in play since M6 T9, design-m6
+  §6.62), `town_visit_buildings` for
   the hired hero (its visit's boxes), then the case's refresh and 0x5D4217 as Cancel's.
 - **The Thieves' Guild** over the dialog as on the map (design-m6 §6.36): the viewer's tavern count.
 - **Another player's turn** (design-m8 §8.25's row, read again): no rumour (0x5D7F7F); Recruit

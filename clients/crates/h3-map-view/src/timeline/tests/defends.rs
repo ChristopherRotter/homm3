@@ -216,6 +216,20 @@ fn the_attack_s_cover_box_wait_and_switch() {
     start.seat = start.seat.map(|s| HandOver { sample: None, ..s });
     let l = attacked_to(&start, &actions, 7760);
     assert!(l.switching.is_some());
+    // Play's host's length in its place, and a program that waits for no sound (E24 M6 T9).
+    for (heard, waits) in [(Some(9_000), true), (None, false)] {
+        let mut hosted = start.clone();
+        hosted.host = Some(Hosted {
+            covers: vec![(0, heard)],
+            runs_on: !waits,
+            ..Hosted::default()
+        });
+        let mut l = attacked_to(&hosted, &actions, 7760);
+        assert_eq!(l.switching.is_none(), waits);
+        // (An earlier hand-over's before it.)
+        let cut = |(at, cue): &(u32, Cue)| *at >= 7_500 && *cue == Cue::CoverEnd;
+        assert!(!l.take_cues().iter().any(cut));
+    }
     // An OK at the sound's end: at once too.
     let (start, mut actions, ..) = attacked("seat-defend-hero");
     for t in [7700, 7760] {

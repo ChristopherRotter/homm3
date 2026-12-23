@@ -101,7 +101,7 @@ use link::Refused;
 pub use h3_protocol::wire::game::{EndReason, GameResult, Score};
 
 /// The host's dialogs over the map (E27 M5 T1b, decision 79): `crate::dialogs`' API.
-pub use crate::dialogs::{Closed, Dialog, Dialogs, Graphics, Input, Settings};
+pub use crate::dialogs::{Closed, Dialog, Dialogs, Graphics, Input, Settings, Sounds};
 
 /// A game the shell began (its `begin::Game`, by the client lane's own type): what play needs of
 /// it.
@@ -131,7 +131,8 @@ pub struct Game {
 /// beside it), the user's key file (its `[map]` table over the defaults; none: the player's
 /// `keys.toml` when there is one, `h3_battle_client::folder`), the original's drawing bugs or the
 /// client's, and since E27 M5 T7 (decision 116) the graphics options (the settings file's
-/// `[graphics]`, the host's to read: [`Graphics::read`]).
+/// `[graphics]`, the host's to read: [`Graphics::read`]) and since E24 M6 T9 the sound options (its
+/// `[sound]`: [`Sounds::read`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Folders {
     pub install: PathBuf,
@@ -139,6 +140,7 @@ pub struct Folders {
     pub keys: Option<PathBuf>,
     pub bugs: Bugs,
     pub graphics: Graphics,
+    pub sounds: Sounds,
 }
 
 impl Folders {
@@ -153,6 +155,7 @@ impl Folders {
             keys: None,
             bugs: Bugs::Fixed,
             graphics: Graphics::default(),
+            sounds: Sounds::default(),
         }
     }
 }
@@ -2281,13 +2284,15 @@ pub struct Options {
     /// The machine's Quick Combat on from the start (E24 M8 T6c, `--quick-combat`,
     /// *provisional*: play lends no system options; the hot seat's battles hidden).
     quick_combat: bool,
+    /// The sound options in place of the settings file's (E24 M6 T9, `--wait-for-sounds`).
+    sounds: Option<Sounds>,
 }
 
 impl Options {
     /// Parses `<map.h3m> [--seed <n>] [--humans <c>,...] [--duration <record>] [--keys <file>]
     /// [--scale <n>] [--mute] [--bugs fixed|original] [--install <dir>] [--map <dir>] [--check <s>
     /// | --measure <s> | --turns <n> | --script <file>] [--by-hand] [--drawn-cursor] [--records
-    /// <dir>] [--replay <file>] [--cues <file>] [--quick-combat]`.
+    /// <dir>] [--replay <file>] [--cues <file>] [--quick-combat] [--wait-for-sounds on|off]`.
     ///
     /// # Errors
     /// An unknown option, a bad value, no map file.
@@ -2299,6 +2304,7 @@ impl Options {
         let (mut cues, mut script, mut replay, mut by_hand) = (None, None, None, false);
         let (mut drawn_cursor, mut quick_combat) = (false, false);
         let mut frames = None;
+        let mut sounds = None;
         let mut rest = args.iter();
         while let Some(arg) = rest.next() {
             let mut value = || {
@@ -2337,6 +2343,9 @@ impl Options {
                 "--drawn-cursor" => drawn_cursor = true,
                 "--frames" => frames = Some(PathBuf::from(value()?)),
                 "--quick-combat" => quick_combat = true,
+                "--wait-for-sounds" => {
+                    sounds = Some(Sounds::word(&value()?).map_err(|e| format!("play: {e}"))?);
+                }
                 "--bugs" => {
                     bugs = match value()?.as_str() {
                         "fixed" => Bugs::Fixed,
@@ -2381,6 +2390,7 @@ impl Options {
                 bugs,
                 // Read from the settings file as the window opens (`in_window`).
                 graphics: Graphics::default(),
+                sounds: Sounds::default(),
             },
             run,
             by_hand,
@@ -2392,6 +2402,7 @@ impl Options {
             records,
             cues,
             quick_combat,
+            sounds,
         })
     }
 }
@@ -2537,6 +2548,10 @@ fn in_window(
     let title = format!("h3-map-view play — {}", options.map.display());
     let (mut win, mut sound, folders) =
         open_window(title, &options.folders, options.scale, options.mute)?;
+    let folders = Folders {
+        sounds: options.sounds.unwrap_or(folders.sounds),
+        ..folders
+    };
     let mut window_options =
         window::Options::for_play(&game.map, &folders, options.run, options.mute);
     window_options.cues.clone_from(&options.cues);
@@ -2557,8 +2572,8 @@ fn in_window(
 }
 
 /// The window titled `title` (at `scale`), the host's sound (none `mute`) and `folders` with the
-/// graphics options of the player's settings file (E27 M5 T7, decision 116: the battles'
-/// `settings.toml`, `h3_battle_client::folder`, each note told) that a command's play opens (E24 M8
+/// graphics and the sound options of the player's settings file (E27 M5 T7, decision 116: the
+/// battles' `settings.toml`, `h3_battle_client::folder`, each note told) that a command's play opens (E24 M8
 /// T5a: `play`'s and `connect --window`'s).
 ///
 /// # Errors
@@ -2585,12 +2600,18 @@ pub(crate) fn open_window(
             .map_err(|e| eprintln!("play: no sound ({e})"))
             .ok()
     };
-    let (graphics, notes) = Graphics::read_file(&folder::file(folder::SETTINGS)?);
+    let settings = folder::file(folder::SETTINGS)?;
+    let (graphics, mut notes) = Graphics::read_file(&settings);
+    let (sounds, more) = Sounds::read_file(&settings);
+    // A file that does not read is told once.
+    notes.extend(more);
+    notes.dedup();
     for note in notes {
         eprintln!("play: settings: {note}");
     }
     let folders = Folders {
         graphics,
+        sounds,
         ..folders.clone()
     };
     Ok((win, sound, folders))
@@ -3238,6 +3259,7 @@ pub(crate) mod tests {
                 keys: Some(PathBuf::from("k.toml")),
                 bugs: Bugs::Original,
                 graphics: Graphics::default(),
+                sounds: Sounds::default(),
             }
         );
         assert_eq!((o.turns, o.records), (None, None));
@@ -3248,6 +3270,11 @@ pub(crate) mod tests {
         assert_eq!((o.turns, o.records), (Some(6), Some(PathBuf::from("r"))));
         let o = Options::parse(&args(&["m.h3m", "--cues", "c.txt"])).unwrap();
         assert_eq!(o.cues, Some(PathBuf::from("c.txt")));
+        // The settings file's waits for sounds but where the command names them (E24 M6 T9).
+        assert_eq!(o.sounds, None);
+        let o = Options::parse(&args(&["m.h3m", "--wait-for-sounds", "off"])).unwrap();
+        assert_eq!(o.sounds.map(|s| s.wait_for_sounds), Some(false));
+        assert!(Options::parse(&args(&["m.h3m", "--wait-for-sounds", "no"])).is_err());
         assert_eq!((o.script, o.replay), (None, None));
         let o =
             Options::parse(&args(&["m.h3m", "--script", "s.txt", "--replay", "g.toml"])).unwrap();
@@ -5259,6 +5286,7 @@ pub(crate) mod tests {
             waiting,
             keys: &keys,
             videos: &[],
+            build: None,
         };
         let at = (0, [233, 470]);
         let (chain, kit, halls) = open(&viewed);
@@ -5489,6 +5517,7 @@ pub(crate) mod tests {
             waiting: false,
             keys: &keys,
             videos: &[],
+            build: None,
         };
         let s: &mut dyn window::Session = &mut viewed;
         let at = (0, [233, 470]);
@@ -5665,6 +5694,7 @@ pub(crate) mod tests {
             waiting: false,
             keys: &keys,
             videos: &[],
+            build: None,
         };
         let s: &mut dyn window::Session = &mut viewed;
         let at = (0, [233, 470]);
@@ -5947,6 +5977,7 @@ pub(crate) mod tests {
                 waiting,
                 keys: &keys,
                 videos: &[],
+                build: None,
             };
             let at = (0, [233, 470]);
             let before = viewed.view().unwrap();
@@ -6161,6 +6192,7 @@ pub(crate) mod tests {
             waiting,
             keys: &keys,
             videos: &videos,
+            build: None,
         };
         let at = (0, [233, 470]);
         let before = viewed.view().unwrap();
@@ -6367,6 +6399,7 @@ pub(crate) mod tests {
             waiting,
             keys: &keys,
             videos: &[],
+            build: None,
         };
         let key = |town: &mut dyn Dialog, now: u64, k: Key| {
             town.input(&Input::Event(Event::Key(k), None), now);

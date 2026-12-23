@@ -28,23 +28,31 @@
 //!   M6 T9, design §6.49), its creature standing meanwhile.
 //! - **The press sample**: the model's, and a level-up's `nwherolv` as its dialog shows.
 //!
-//! *Provisional* (the agent's): the session's error closes the window (told). The Spell Book's
-//! press opens nothing (`MCL-STUB-115`).
+//! - **The Spell Book's press** (`altar_worn_click` 0x563320: `spell_book_dialog` 0x59BDF0 with the
+//!   kind 2, the hero's ground; E24 M6 T9, design §6.64) opens the hero's book over the window as
+//!   the hero screen's does (`crate::book_play::Shown`): nothing is cast from it; its inputs, its
+//!   cursor, its clips and its memory its own; closed, the window goes on.
+//!
+//! *Provisional* (the agent's): the session's error closes the window (told).
 
 use std::collections::VecDeque;
 
-use h3_map_view::altar::{Answer, Child, Open};
+use h3_map_view::altar::{Answer, Child, Open, Opening};
 use h3_map_view::batch::Batch;
+use h3_map_view::keys::Keys;
 use h3_protocol::wire::game::{Answer as WireAnswer, GameCommand, GameEvent, GameObservation};
 use h3_render::screen::Screen;
 use h3_sdl::{Event, Key};
+use h3_ui::book::Opener;
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
 
 use crate::altar::Laying;
+use crate::book_play;
 use crate::creature_steps::Clock;
 use crate::decoded;
 use crate::dialogs::{Attended, Closed, Dialog, Input, Telling};
 use crate::hero::load;
+use crate::hero_play::Fixed;
 use crate::paint::Painter;
 use crate::town_play::levels::{Level, levels_of};
 use crate::window::Session;
@@ -61,18 +69,22 @@ fn scan_of(key: Key) -> Option<u8> {
     })
 }
 
-/// The Altar's window hosted over the map: the window, what it is laid out with, its decoded
-/// assets, the level-ups told and not shown yet, the mouse, whether its drawing changed, how it
+/// The Altar's window hosted over the map: the window, what it is laid out with, the window's keys
+/// (the spell book's), its decoded assets, the hero's spell book while it shows over the window,
+/// the level-ups told and not shown yet, the mouse and Ctrl, whether its drawing changed, how it
 /// closed, the lines it tells play's report, the samples its inputs started not taken yet.
 pub(crate) struct Hosted<'s, 'a> {
     s: &'s mut dyn Session,
     laying: Laying<'a>,
+    keys: &'a Keys,
     open: Open,
+    book: Option<Box<book_play::Shown<'a>>>,
     batch: Batch,
     levels: VecDeque<Level>,
     /// The modal creature type's dialog's creature's.
     steps: Clock,
     mouse: [i32; 2],
+    ctrl: bool,
     changed: bool,
     closed: Option<Closed>,
     lines: Vec<String>,
@@ -86,14 +98,15 @@ fn view(s: &dyn Session) -> Result<GameObservation, String> {
 
 impl<'s, 'a> Hosted<'s, 'a> {
     /// The viewer's Altar in the session's view `s` opened over the map, both screens' assets
-    /// decoded (before its first frame), of a map of SoD or before (`sod`).
+    /// decoded (before its first frame), of a map of SoD or before (`sod`), with the window's
+    /// `keys`.
     ///
     /// # Errors
     /// No view, no open Altar in it, or an asset that does not decode.
     pub(crate) fn open(
         s: &'s mut dyn Session,
         laying: Laying<'a>,
-        sod: bool,
+        (sod, keys): (bool, &'a Keys),
     ) -> Result<Self, String> {
         let view = view(&*s)?;
         let open = (laying.open(&view, (s.rules(), sod)))
@@ -117,11 +130,14 @@ impl<'s, 'a> Hosted<'s, 'a> {
         Ok(Self {
             s,
             laying,
+            keys,
             open,
+            book: None,
             batch,
             levels: VecDeque::new(),
             steps: Clock::default(),
             mouse: [0, 0],
+            ctrl: false,
             changed: true,
             closed: None,
             lines: Vec::new(),
@@ -179,6 +195,7 @@ impl<'s, 'a> Hosted<'s, 'a> {
         match answer {
             Answer::Nothing => return Ok(()),
             Answer::Changed => {}
+            Answer::Open(Opening::Book) => return self.open_book(),
             Answer::Open(opening) => {
                 let child = (self.laying).child(&opening, self.s.rules(), &mut self.batch);
                 self.lines.push(format!(
@@ -227,6 +244,49 @@ impl<'s, 'a> Hosted<'s, 'a> {
         }
         self.changed = true;
         self.laying.decode(&self.open, &mut self.batch).map(|_| ())
+    }
+
+    /// The hero's spell book over the window, its facts asked of the session.
+    // stub: MCL-STUB-115 (what lies on the altar is still worn in the engine's book)
+    fn open_book(&mut self) -> Result<(), String> {
+        let l = self.laying;
+        let fixed = Fixed {
+            layout: l.layout,
+            archives: l.archives,
+            tables: l.tables,
+            art: l.art,
+            catalogue: l.catalogue,
+            manifest: l.manifest,
+            visitors: &[],
+            sod: true,
+            no_dismiss: true,
+            player: l.player,
+            bugs: l.bugs,
+            waiting: false,
+            keys: self.keys,
+        };
+        let by = (self.open.id, Opener::HeroScreen);
+        let hands = (Some(self.mouse), self.ctrl);
+        let book = book_play::Shown::open(&mut *self.s, fixed, by, hands)?;
+        self.book = Some(Box::new(book));
+        self.changed = true;
+        self.booked(false);
+        Ok(())
+    }
+
+    /// What the spell book did with an input or a pass taken: its lines and its samples; closed,
+    /// the window takes the inputs again, by a key (`keyed`) or the mouse.
+    fn booked(&mut self, keyed: bool) {
+        let Some(book) = &mut self.book else {
+            return;
+        };
+        self.lines.extend(book.report());
+        self.heard.extend(book.sounds());
+        if book.closed() {
+            self.book = None;
+            self.open.back(self.mouse, keyed);
+            self.changed = true;
+        }
     }
 
     /// `input` given to the window at the host's `now` (the module's documentation).
@@ -281,6 +341,10 @@ impl Attended for Hosted<'_, '_> {
 
     /// The window's own moves go with it (`Manage` after the Altar's leave: the turn is over).
     fn shut(&mut self, why: &str, _now: u64) {
+        if let Some(book) = &mut self.book {
+            book.shut(&mut *self.s, why);
+            self.booked(true);
+        }
         self.lines.push(format!("the Altar's window closed: {why}"));
         self.closed = Some(Closed::Return);
     }
@@ -289,6 +353,24 @@ impl Attended for Hosted<'_, '_> {
 impl Dialog for Hosted<'_, '_> {
     fn input(&mut self, input: &Input, now: u64) {
         if self.closed.is_some() {
+            return;
+        }
+        match *input {
+            Input::Event(Event::Key(Key::LeftCtrl | Key::RightCtrl), _) => self.ctrl = true,
+            Input::Event(Event::KeyUp(Key::LeftCtrl | Key::RightCtrl), _) => self.ctrl = false,
+            _ => {}
+        }
+        if let Some(book) = &mut self.book {
+            if let Input::Event(Event::Pointer(Some((x, y))) | Event::Click { at: (x, y), .. }, _) =
+                *input
+            {
+                self.mouse = [x, y];
+            }
+            book.input(&mut *self.s, input, now);
+            self.booked(matches!(
+                input,
+                Input::Event(Event::Key(_) | Event::KeyUp(_), _)
+            ));
             return;
         }
         if let Err(why) = self.take(input, now) {
@@ -300,11 +382,23 @@ impl Dialog for Hosted<'_, '_> {
     }
 
     fn tick(&mut self, now: u64) {
+        if let Some(book) = &mut self.book {
+            book.tick(&mut *self.s, now);
+            self.booked(true);
+            return;
+        }
         let modal = self.open.modal_mut();
         self.changed |= self.steps.tick_type(modal, &self.batch, now);
     }
 
+    fn waits(&self) -> bool {
+        self.book.as_ref().is_some_and(|book| book.waits())
+    }
+
     fn due(&self) -> Option<u64> {
+        if let Some(book) = &self.book {
+            return book.due();
+        }
         self.steps.due_type(match self.open.child() {
             Some(Child::Creature(modal)) => Some(modal),
             _ => None,
@@ -312,7 +406,7 @@ impl Dialog for Hosted<'_, '_> {
     }
 
     fn changed(&self) -> bool {
-        self.changed
+        self.changed || self.book.as_ref().is_some_and(|book| book.changed())
     }
 
     fn report(&mut self) -> Vec<String> {
@@ -324,14 +418,24 @@ impl Dialog for Hosted<'_, '_> {
         let layout = self.laying.layout;
         let draws = (self.open).draws(&layout.player_palette, &layout.message.font_palette);
         let from = (&mut self.batch, self.laying.archives);
-        decoded::paint(screen, &draws, from, self.laying.bugs)
+        decoded::paint(screen, &draws, from, self.laying.bugs)?;
+        match &mut self.book {
+            Some(book) => book.draw(screen),
+            None => Ok(()),
+        }
     }
 
     fn boxed(&self) -> bool {
-        matches!(self.open.child(), Some(Child::Box(_)))
+        match &self.book {
+            Some(book) => book.boxed(),
+            None => matches!(self.open.child(), Some(Child::Box(_))),
+        }
     }
 
     fn hides_cursor(&self) -> bool {
+        if let Some(book) = &self.book {
+            return book.hides_cursor();
+        }
         match self.open.child() {
             Some(Child::Creature(modal)) => modal.describes(),
             child => matches!(child, Some(Child::Held(_))),
@@ -339,6 +443,9 @@ impl Dialog for Hosted<'_, '_> {
     }
 
     fn cursor_frame(&self) -> Option<u32> {
+        if let Some(book) = &self.book {
+            return book.cursor_frame();
+        }
         match self.open.child() {
             Some(Child::Creature(modal)) => modal.cursor,
             _ => None,

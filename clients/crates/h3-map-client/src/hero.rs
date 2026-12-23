@@ -629,7 +629,7 @@ pub(crate) fn step(
             if run.play(open, pressed)? {
                 return Ok(true);
             }
-            open.right_release()
+            open.right_release(texts)
         }
         Input::Press(at) => {
             open.moved(at, texts);
@@ -686,7 +686,7 @@ pub(crate) fn step_town(
             open.press(at, (right, false), texts)
         }
         TownInput::Release(_) => open.release(texts),
-        TownInput::RightRelease(_) => open.right_release(),
+        TownInput::RightRelease(_) => open.right_release(texts),
         TownInput::KeyDown(key) => scan(key).map_or(Answer::Nothing, |code| {
             open.key(Scan::plain(code), &format!("{code:#x}"), texts)
         }),

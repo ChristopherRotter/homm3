@@ -1069,7 +1069,7 @@ fn a_hot_seat_s_first_day_s_boxes_are_its_opening_cover_s() {
         let resources = setup.start.kingdom.resources;
         assert_eq!(first.turn.kingdom.resources, resources);
         assert_eq!(with_added(resources, sum), treasury(&hot, RED));
-        // Played: the cover's box at 0; its OK (no wait in play, MCL-Q89) uncovers the start's
+        // Played: the cover's box at 0; its OK (no wait without a sound, MCL-Q89) uncovers the start's
         // redraw and opens the first box over it, each OK the next, the bar adding each one's.
         use h3_map_view::timeline::{Action, Loop, Rules};
         use h3_ui::message::Key;

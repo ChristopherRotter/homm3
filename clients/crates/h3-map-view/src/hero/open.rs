@@ -1074,8 +1074,17 @@ impl Open {
 
     /// The right button released: the box or dialog it held closes (the book's box over the book),
     /// or the description held over the creature dialog; so does a left press or release under it,
-    /// the click dropped (`popup_run_held` 0x602A40, design §6.52).
-    pub fn right_release(&mut self) -> Answer {
+    /// the click dropped (`popup_run_held` 0x602A40, design §6.52). A button the mouse holds, the
+    /// screen's or one over it, clicks as at the left's release (its own loop ends at either:
+    /// `def_button_message` 0x456338 to 0x45644B; CLT-Q72 (a), design §6.63).
+    pub fn right_release(&mut self, texts: &Catalogue) -> Answer {
+        let held = match &self.child {
+            Some(child) => child.holds_mouse(),
+            None => self.window.holds_mouse(),
+        };
+        if held && self.book.is_none() {
+            return self.release(texts);
+        }
         if let Some(book) = &mut self.book {
             let answer = book.right_release();
             return self.book_answer(answer);
@@ -1226,7 +1235,7 @@ impl Open {
         match done {
             Done::Nothing | Done::LetGo => Answer::Nothing,
             Done::Changed => Answer::Changed,
-            Done::Ended => self.right_release(),
+            Done::Ended => self.right_release(texts),
             Done::Closed(id) => self.box_closed(id),
             Done::Viewed => {
                 self.child = None;
@@ -1511,6 +1520,17 @@ impl Child {
     pub fn hold(&mut self, popup: MessageBox) {
         if let Self::Creature(open) = self {
             open.hold(popup);
+        }
+    }
+
+    /// Whether the mouse holds one of its buttons down (its own loop).
+    #[must_use]
+    pub fn holds_mouse(&self) -> bool {
+        match self {
+            Self::Told(open) => open.holds_mouse(),
+            Self::Creature(open) => open.holds_mouse(),
+            Self::Split(open) => open.dialog.window.holds_mouse(),
+            Self::Held(_) => false,
         }
     }
 

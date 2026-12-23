@@ -76,6 +76,7 @@ pub mod render;
 pub mod script;
 pub mod sequences;
 pub mod setup;
+mod shipyard_play;
 pub mod situation;
 mod sounds;
 pub mod split;

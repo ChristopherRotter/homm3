@@ -1556,8 +1556,8 @@ pub fn for_situation<'a>(
 /// A hot seat's view in play as its host sees it (E24 M5 T5, design §5.31: `Painter::play_seat`):
 /// each human's colour and hot-seat name (none: the colour's), the turns timed, a computer's turn
 /// since the human before, and the colour the frame's picture was last drawn in (the human
-/// before's view's; none: the viewer's). No cover's sound's length: play's hand-over does not
-/// wait for it (E24 M5 T9b, MCL-Q89).
+/// before's view's; none: the viewer's). The cover's sound's length is not here: the window tells
+/// it as it is heard (`Loop::cover_heard`, E24 M6 T9, MCL-Q89).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Seated {
     pub names: Vec<(u8, Option<String>)>,
@@ -2742,10 +2742,10 @@ impl<'a> Painter<'a> {
     /// A hot seat's view in play (E24 M5 T5, design §5.31, *provisional*): `seated`'s humans'
     /// cover's boxes and the clock ([`Start::seat`]); the view's first turn covered, the game's
     /// start made covered where the record does not wait ([`Painter::opening`]), a computer's
-    /// turn since the human before told ([`Cover::computers`]). The turn starts in the cover's
-    /// OK's step: no wait for the cover's sound (E24 M5 T9b, design §5.42, *provisional*,
-    /// MCL-Q89: the user's run of the original on Windows starts at once; the recordings under
-    /// Wine wait as `wait_for_sample` 0x59A4C0 reads). Since E24 M7 T6c4 (design-m7 §7.49,
+    /// turn since the human before told ([`Cover::computers`]). The turn starts once the cover's
+    /// sound ends, at most 4 000 ms after its OK (`wait_for_sample` 0x59A4C0), as the window tells
+    /// it (`Loop::cover_heard`): at once where it is not heard or the player's `wait_for_sounds` is
+    /// off (E24 M6 T9, design-m6 §6.62, MCL-Q89). Since E24 M7 T6c4 (design-m7 §7.49,
     /// `MCL-STUB-8` narrowed to the first day) the cover takes the boxes of the map's timed
     /// events and the town events its turn's start fired ([`Painter::played_starts`]); a
     /// replay's cover none, its events the viewer's start's after the replay, uncovered. Since
@@ -4504,9 +4504,20 @@ impl<'a> Painter<'a> {
         let Some(ask) = Ask::of(&seen, &visitor, &tables.map.asks) else {
             return Ok(None);
         };
+        self.asks(&ask, (pos, o)).map(Some)
+    }
+
+    /// `ask`'s find about object `o` on its entrance `pos` ([`Painter::asked`]; since E24 M6 T9 a
+    /// Shipyard's used from afar in play, `h3_map_view::shipyard::own`): its box alone where it asks
+    /// nothing, else its question.
+    ///
+    /// # Errors
+    /// A box or the boat dialog does not lay out.
+    pub(crate) fn asks(&mut self, ask: &Ask, (pos, o): (Pos, usize)) -> Result<Found, String> {
+        let tables = self.assets.tables;
         if !ask.asks() {
-            let shown = box_placed(&ask, self.told(&ask.told(&tables.texts))?);
-            return Ok(Some(Found {
+            let shown = box_placed(ask, self.told(&ask.told(&tables.texts))?);
+            return Ok(Found {
                 marked: None,
                 at: pos,
                 first: vec![(Arc::clone(&shown), Gain::default())],
@@ -4525,9 +4536,9 @@ impl<'a> Painter<'a> {
                 levels: Vec::new(),
                 town: None,
                 thieves: None,
-            }));
+            });
         }
-        Ok(Some(Found {
+        Ok(Found {
             marked: None,
             at: pos,
             first: Vec::new(),
@@ -4538,7 +4549,7 @@ impl<'a> Painter<'a> {
             event: false,
             lists: Lists::Kept,
             blocks: ask.beside().then_some(o),
-            ask: Some(self.question(&ask, o)?),
+            ask: Some(self.question(ask, o)?),
             // A dwelling of another team's flag before its hire (E24 M4 T2d1).
             flag: ask.flags().then_some((o, self.live.viewer)),
             fight: None,
@@ -4546,7 +4557,7 @@ impl<'a> Painter<'a> {
             levels: Vec::new(),
             town: None,
             thieves: None,
-        }))
+        })
     }
 
     /// The notices of the screens without a decision (E24 M5 T4c, design §5.28, `MCL-STUB-7`:

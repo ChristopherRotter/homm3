@@ -1089,6 +1089,7 @@ impl Over {
             },
             Input::Press(point) => open.press(point),
             Input::Release(_) => open.release(),
+            Input::RightRelease(_) if open.window.holds_mouse() => open.release(),
             Input::KeyDown(Key::Return) => open.key(message::Key::Ok, "Return"),
             Input::KeyDown(Key::Escape) => open.key(message::Key::Cancel, "Escape"),
             Input::KeyUp(Key::Return) => open.key_up("Return"),
@@ -1204,7 +1205,11 @@ impl Over {
                 let answer = open.dialog.press(point);
                 split(open, answer)
             }
-            (Child::Split(open), Input::Release(_)) => {
+            (Child::Split(open), Input::RightRelease(_)) if !open.dialog.window.holds_mouse() => {
+                Done::Nothing
+            }
+            // A button's own loop ends at either button's release (design-m6 §6.63).
+            (Child::Split(open), Input::Release(_) | Input::RightRelease(_)) => {
                 let answer = open.dialog.release();
                 split(open, answer)
             }
@@ -1611,6 +1616,9 @@ pub(crate) struct Fixed<'f> {
     /// The video archives the town's Tavern's clip is looked up in (E24 M7 T6e2,
     /// `crate::tavern::archives_of`).
     pub videos: &'f [std::path::PathBuf],
+    /// How long a build's sample is heard and waited for, ms (E24 M6 T9, design-m6 §6.62;
+    /// [`Screen::sample_heard`]).
+    pub build: Option<u32>,
 }
 
 impl<'f> Fixed<'f> {
@@ -1678,6 +1686,7 @@ impl<'f, 's> Hosted<'f, 's> {
             .wrapping_mul(2_654_435_761)
             | 1;
         screen.seed(seed);
+        screen.sample_heard(fixed.build);
         if fixed.waiting {
             screen.wait();
         }
@@ -4079,7 +4088,9 @@ impl<'f, 's> Hosted<'f, 's> {
                 Some(Input::RightPress(self.mouse))
             }
             Event::KeyUp(SdlKey::RightButton)
-                if self.over.is_some() || self.screen.popup.as_ref().is_some_and(|p| p.held) =>
+                if self.over.is_some()
+                    || self.level_up.is_some()
+                    || self.screen.popup.as_ref().is_some_and(|p| p.held) =>
             {
                 Some(Input::RightRelease(self.mouse))
             }
@@ -4286,6 +4297,16 @@ impl Dialog for Hosted<'_, '_> {
     fn input(&mut self, input: &Given, now: u64) {
         self.given(input, now);
         self.hear();
+    }
+
+    /// Its show's wait for its sample ends with the focus (E24 M6 T9, `Screen::focus`).
+    fn focus(&mut self, on: bool, now: u64) {
+        let t = self.ms(now);
+        self.screen.focus(t, on);
+    }
+
+    fn cut(&mut self) -> Option<String> {
+        self.screen.cut().map(str::to_owned)
     }
 
     fn tick(&mut self, now: u64) {
