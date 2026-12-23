@@ -5472,8 +5472,8 @@ comes back reads "Red" for "Ann" (§8.58).
 #### The client
 
 - **Save:** System Options' Save, and the key S, which our map lacks in every mode, open the original's save screen
-  (E27 §45) in a server's game too; OK asks the server, the answer writes the file, then GENRLTXT 351; a refusal is a box in our words. The window does not wait (the
-  busy cursor until the answer). A file overwritten or deleted drops its save. `AUTOSAVE.GM<n>` is written at each
+  (E27 §45) in a server's game too; OK asks the server, the answer writes the file, then GENRLTXT 351; a refusal is
+  a box in our words. The window does not wait (the busy cursor until the answer). A file overwritten or deleted drops its save. `AUTOSAVE.GM<n>` is written at each
   `GameSaved` without a `seq`. The files are private (0600), as `seats.toml`.
 - **The lists:** these files stand in the save screen's list and under TCP/IP; Load Game's Single and Hot Seat leave
   them out, and TCP/IP leaves the local saves out (`MCL-STUB-97`, below).
@@ -5516,9 +5516,9 @@ P3 alone would leave a stopped game with no way back. `cross-lane` server and cl
 
 **A small first step, if a kit is wanted before all that (P0, 1½ to 2 h):** the exploit shut and the door moved, on
 today's pause. The server: a game nobody is in pauses at once, and a paused game goes on only when **every** human
-seat is back (`GameSession::join`), nobody's time counting before; the client: "waiting for Bob" with a Cancel in place of the loading screen, and the row
-under Load Game instead of New Game. The row stays; the server's rule and the wait are replaced by P2, P3 and P5, about
-an hour's work thrown away. Not recommended if P1 to P6 start at once.
+seat is back (`GameSession::join`), nobody's time counting before; the client: "waiting for Bob" with a Cancel in
+place of the loading screen, and the row under Load Game instead of New Game. The row stays; the server's rule and the
+wait are replaced by P2, P3 and P5, about an hour's work thrown away. Not recommended if P1 to P6 start at once.
 
 **Tests that must be there:** a save on another's turn and while two others fight; the state after the load equal to the
 hash at the mark; a game loaded twice, both playable; a restart in and after a loaded game; one player alone never moves

@@ -538,6 +538,7 @@ TCP/IP, not built: the server loads no save). Options:
 - **(d) As before:** closed to all, the command line the only way back.
 
 **Recommended (a)**, (b) added once Load Game's TCP/IP is built. Built: (a). Blocks nothing.
+*(2026-12-23: the user's note of the second look asks for the way by Load Game: (b), design-m8 §8.63.)*
 
 #### MCL-Q198 — Who may take which colour when a network game is loaded (E24 M8, design-m8 §8.63, a reading)
 
