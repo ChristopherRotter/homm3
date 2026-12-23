@@ -2,7 +2,8 @@
 # start`; docs/epics/E24-design-m6.md §6.48): Red's first hero wearing the Ring of Life (95) and the
 # Vial of Lifeblood (96) in the map, every treasure banned from the map's draws but the Ring of
 # Vitality (94), the Elixir of Life's third part: Red's bonus Artifact is that ring. Blue's hero alike
-# (Blue's bonus is Gold in the recordings; a hot seat's second human is asked nothing).
+# (Blue's bonus is Gold in the recordings; a hot seat's second human is asked nothing). A town each:
+# no check of the engine's warns of a last town lost.
 size = 36
 terrain = "grass"
 explored = "start"
@@ -10,6 +11,10 @@ heroes = [
     { at = [12, 12], class = 1, map_army = [[0, 15], [2, 5]], worn = [[6, 95], [9, 96]] },
     { at = [4, 28], class = 5, map_army = [[28, 20]], worn = [[0, 20]] },
     { at = [33, 33], owner = 1, class = 6, worn = [[6, 95], [9, 96]] },
+]
+towns = [
+    { at = [6, 6], faction = 0, owner = 0, buildings = "fort" },
+    { at = [28, 28], faction = 0, owner = 1, buildings = "fort" },
 ]
 bonus = "artifact"
 banned_artifacts = [

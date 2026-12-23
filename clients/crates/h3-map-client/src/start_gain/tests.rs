@@ -9,7 +9,7 @@ use h3_game::BonusChoice;
 
 use super::{Completed, Options, completed, of_play};
 use crate::hot_seat::{self, HotSeat};
-use crate::play::tests::MapFile;
+use crate::play::tests::{CASTLE, MapFile};
 use crate::play::{asks_at_start, begin};
 
 /// Red's hero and Blue's each wearing the Ring of Life and the Vial of Lifeblood of the
@@ -20,7 +20,7 @@ const START: &str = include_str!("../../../../map/start/start.toml");
 #[test]
 fn a_start_s_artifact_that_completes_a_combination_is_asked_of_the_first_human() {
     let rules = h3_battle_client::maps::rules().unwrap();
-    let file = MapFile::with("start-gain", START, &[]);
+    let file = MapFile::with("start-gain", START, &[CASTLE]);
     let game = |bonus: Option<BonusChoice>| {
         let mut game = begin(&file.0, None, (1, hot_seat::UNLIMITED), &rules).unwrap();
         for player in &mut game.setup.players {

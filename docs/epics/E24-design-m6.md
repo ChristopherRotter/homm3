@@ -4223,7 +4223,8 @@ its picture, style 2, centred, without the part's description: `h3_map_view::her
     humans' memories keep theirs. A loaded game asks nothing.
   - *Recorded* (`h3map.py start`, `clients/map/start/`: every treasure banned but the Ring of Vitality, Red's
     bonus Artifact), each twice, the whole screen exact: `ask`, `held` (Enter held), `yes` and `no` (what the
-    hero wears once the map shows). *Played:* `clients/map/games/start-gain.window.txt`.
+    hero wears once the map shows). A hot seat with both humans' bonus so, looked at once: one question, Red's;
+    Blue's parts kept, its record's bit set unasked. *Played:* `clients/map/games/start-gain.window.txt`.
   - *Left:* the host faded its loading screen out before it calls play, so the screen comes back for the
     question (*provisional*; the client lane's inbox: hold the fade where `h3_map_client::play::asks_at_start`
     says so). A **network game's host** is not asked: its client has the hero's artifacts but neither the
