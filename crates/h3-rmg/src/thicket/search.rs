@@ -177,7 +177,7 @@ impl Search<'_> {
             self.marks[i] == Some(PlanMark::Loose) && ![WATER, ROCK].map(u32::from).contains(&land)
         };
         let stands = |object: usize| {
-            let o = objects.placed().get(object)?;
+            let o = &objects.placed()[object];
             let shape = &objects.prototypes()[o.prototype].shape;
             let [x, y, z] = o.position;
             cells.index(x - shape.entrance[0], y - shape.entrance[1], z)

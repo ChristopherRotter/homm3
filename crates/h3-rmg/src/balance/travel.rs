@@ -245,13 +245,12 @@ impl<'a> Land<'a> {
             exits: Vec::new(),
             sheet: Sheet::default(),
         };
-        // A guard that is a door holds less.
-        land.open_doors(objects);
         for (object, opens) in guards {
             if let Some(own) = land.entrance(objects, object) {
                 land.guard(own, opens);
             }
         }
+        land.open_doors(objects);
         let (w, h, l) = cells.size();
         land.sheet = Sheet::new(&land.marks, [w as usize, h as usize, l as usize]);
         land.sheet.ways(&mut land.ways);
@@ -265,22 +264,26 @@ impl<'a> Land<'a> {
         [i % w, i / w % h, i / (w * h)]
     }
 
-    /// The cells the guard on the cell `own` holds: a monster its 3 × 3 (ADV-MON-005), on land the
-    /// land, on water the water, and not the cell below it whose object is not visited from above;
-    /// a Border Guard its own.
+    /// The cells the monster on the cell `own` holds: its 3 × 3 (ADV-MON-005), on land the land, on
+    /// water the water, and not the cell below it whose object is not visited from above.
     pub(super) fn guarded(&self, own: usize) -> impl Iterator<Item = usize> {
         let (w, h, _) = self.cells.size();
         let [x, y, z] = self.at(own);
-        let alone = matches!(self.doors.get(&own), Some(Door::Guard(_)));
         around(w, h, x, y).filter_map(move |(u, v)| {
             let i = ((z * h + v) * w + u) as usize;
             let held = (self.marks[i] ^ self.marks[own]) & SEA == 0
                 && !(v > y && self.marks[i] & NARROW != 0);
-            (held && (i == own || !alone)).then_some(i)
+            held.then_some(i)
         })
     }
 
-    /// The guard on the cell `own` is beaten from `opens` on. A cell two guards hold waits for the
+    /// The Border Guard on the cell `own`, which asks for its tent, lets no one pass before
+    /// `opens` either.
+    pub(super) fn bar(&mut self, own: usize, opens: u32) {
+        self.opens[own] = self.opens[own].max(opens);
+    }
+
+    /// The monster on the cell `own` is beaten from `opens` on. A cell two hold waits for the
     /// stronger.
     pub(super) fn guard(&mut self, own: usize, opens: u32) {
         let held: Vec<usize> = self.guarded(own).collect();

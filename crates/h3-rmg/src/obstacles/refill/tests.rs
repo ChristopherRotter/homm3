@@ -123,6 +123,8 @@ fn every_change_is_taken_back() {
         refill.finish();
         assert_eq!(objects.placed(), placed);
         assert_eq!(lists(&cells, &objects), there);
+        // What stands elsewhere has no place on a cell's list.
+        assert_eq!(cells.unlist(0, placed.len() as u32), None);
         for class in [155, 54] {
             let count = placed.iter().filter(|o| o.class == class).count();
             assert_eq!(objects.count_by_type()[class as usize], count as i32);

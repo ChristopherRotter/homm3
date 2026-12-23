@@ -6,7 +6,7 @@ use alloc::vec::Vec;
 
 use super::travel::{Land, NEVER, Pace, Prices};
 use crate::cells::Cells;
-use crate::objects::Objects;
+use crate::objects::{BORDER_GUARDS, Objects};
 
 /// A map and some of its guards: monsters, which hold their 3 × 3, and Border Guards, which hold
 /// their own cell whether or not their tents have been visited.
@@ -47,17 +47,19 @@ impl<'a> Passages<'a> {
         guards: &[usize],
         pace: &'a Pace,
     ) -> Self {
-        let land = Land::new(
-            cells,
-            objects,
-            guards.iter().map(|&object| (object, 1)),
-            pace,
-        );
+        let border = |object: usize| objects.placed()[object].class == BORDER_GUARDS;
+        let monsters = guards.iter().filter(|&&object| !border(object));
+        let mut land = Land::new(cells, objects, monsters.map(|&object| (object, 1)), pace);
         let mut held = alloc::vec![0; cells.cells().len()];
         let mut posts = alloc::vec![Vec::new()];
         for (k, &object) in guards.iter().enumerate() {
-            let own = land.entrance(objects, object);
-            for cell in own.into_iter().flat_map(|own| land.guarded(own)) {
+            let mut cells: Vec<usize> = land.entrance(objects, object).into_iter().collect();
+            if border(object) {
+                cells.iter().for_each(|&own| land.bar(own, 1));
+            } else {
+                cells = cells.iter().flat_map(|&own| land.guarded(own)).collect();
+            }
+            for cell in cells {
                 let mut post: Vec<usize> = posts[held[cell]].clone();
                 post.push(k);
                 let known = posts.iter().position(|p| *p == post);
