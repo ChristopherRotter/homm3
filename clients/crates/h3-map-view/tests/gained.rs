@@ -132,7 +132,7 @@ fn a_part_gained_and_worn_completes_its_combination_once() {
     };
     assert_eq!(
         gained::completed(core, (&two, &three), &mut memory),
-        [whole.clone()]
+        std::slice::from_ref(&whole)
     );
     // Asked once per player and combination.
     assert_eq!(memory, BTreeSet::from([u32::from(ELIXIR)]));
