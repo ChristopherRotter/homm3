@@ -3688,12 +3688,9 @@ type Hired = (
 /// from the visitor's army and the seed, which the test changes, and its flight removes it for
 /// every viewer that sees it (a case of `master`'s that T19b's draws found: another player's hero
 /// declined a monster's offer to join, and the monster fled in one game and asked again in the
-/// other); and the words of the monsters' counts it changed (`MonsterChanged`'s kind, ADV-FOG-006):
-/// a battle decided at its start (GAM-BAT-018, E31) has no events of its own to tell the two games
-/// apart, and what it leaves of a monster follows from the visitor's army, which the test changes
-/// where the viewer never sees it (a case of `master`'s that E24 M8 T10's draws found: another
-/// player's hero fell to a monster in both games, which lost enough for another word in one).
-/// (E09 T9b2b) And the
+/// other); (E24 M8 T10) and the monsters' words it changed (`MonsterChanged`'s kind): a battle
+/// decided at its start (GAM-BAT-018) leaves a monster by the army that attacked it, in the command
+/// that began it, so no fought command tells the two games apart before. (E09 T9b2b) And the
 /// Capitols it changed (`TownChanged`'s town and Capitol, since E09 T18b2a those told to `viewer`,
 /// each viewer's: the events tell every viewer's views): a capture takes the town's Capitol away
 /// when its new owner holds another (TWN-CAP-002), which may stand in a town the viewer never
