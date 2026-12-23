@@ -2941,7 +2941,7 @@ id       = "RMG-AIM-048"
 title    = "Look: the score"
 context  = "rmg"
 status   = "implemented"
-summary  = "Of each level the mean of each family's three farthest statistics and of the whole's five farthest, each counted from the original's median in ways from there to what one in twenty of its maps reaches; a map's levels in the mean; then the farther of the whole and the farthest family, counted likewise: 0 at most as far as the original's median map, 1 000 as far as one in twenty of them, 10 000 at most. Above 1 000 a map is unlike the original's. The score is a limit, never an aim."
+summary  = "Of each level the mean of each family's three farthest statistics and of the whole's five farthest, each counted from the original's median in ways from there to what one in twenty of its maps reaches; a map's levels in the mean; then the farther of the whole and the farthest family, counted likewise from the median of the original's maps of the same size and number of levels: 0 at most as far as that, 1 000 as far as one in twenty of them, 10 000 at most. By size since small maps of one level differ more from each other than large ones. Above 1 000 a map is unlike the original's. The score is a limit, never an aim."
 quirks   = []
 numeric  = "integer"
 

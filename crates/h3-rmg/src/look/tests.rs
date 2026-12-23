@@ -21,7 +21,8 @@ pub(crate) fn a_table(map: &GeneratedMap) -> (LookTable, LookScore) {
     });
     let scales = LookScales {
         blocks: [[LookScale::PLAIN; LOOK_BLOCKS]; 2],
-        parts: [LookScale::PLAIN; 3],
+        parts: [LookScale::PLAIN; 2],
+        sizes: [LookScale::PLAIN; 4],
     };
     let table = LookTable::new(LOOK_VERSION, columns, [scales; 2]).unwrap();
     let score = table.score(&LookMeasure::new(map));

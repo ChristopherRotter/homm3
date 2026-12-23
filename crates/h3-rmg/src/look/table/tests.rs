@@ -31,7 +31,8 @@ fn columns() -> Columns {
 
 const PLAIN: LookScales = LookScales {
     blocks: [[LookScale::PLAIN; LOOK_BLOCKS]; 2],
-    parts: [LookScale::PLAIN; 3],
+    parts: [LookScale::PLAIN; 2],
+    sizes: [LookScale::PLAIN; 4],
 };
 
 fn table(columns: Columns, scales: [LookScales; 2]) -> LookTable {
@@ -194,8 +195,8 @@ fn a_map_is_compared_with_its_own_kind() {
 
 // covers: RMG-AIM-048
 /// Each block by its scale of the map's number of levels, the levels' mean, the farther of the whole
-/// and the farthest family by theirs, the score by the last; a level without a family is left out of
-/// its mean.
+/// and the farthest family by theirs, the score by the map's size's; a level without a family is left
+/// out of its mean.
 #[test]
 fn the_scales_say_what_is_ordinary() {
     let scale = |median, way| LookScale { median, way };
@@ -203,7 +204,13 @@ fn the_scales_say_what_is_ordinary() {
     two.blocks[0][LookFamily::Coast as usize] = scale(100, 500);
     two.blocks[0][WHOLE] = scale(0, 100);
     two.blocks[1][WHOLE] = scale(200, 100);
-    two.parts = [scale(1_000, 2_000), scale(-200, 1_000), scale(300, 500)];
+    two.parts = [scale(1_000, 2_000), scale(-200, 1_000)];
+    two.sizes = [
+        scale(0, 1),
+        scale(300, 500),
+        scale(-40, 4_000),
+        scale(2_000, 1_000),
+    ];
     let table = table(columns(), [PLAIN, two]);
     let sea = [
         (0, LookStatistic::Sea, Some(700)),
@@ -217,7 +224,19 @@ fn the_scales_say_what_is_ordinary() {
     assert_eq!(table.parts(&map), [1_940, 1_760]);
     // (1 940 − 1 000) / 2 against 1 760 + 200.
     assert_eq!(table.farther(&map), 1_960);
-    assert_eq!(table.score(&map).score, (1_960 - 300) * 2);
+    let of = |size| {
+        let levels = map.levels.clone();
+        table
+            .score(&LookMeasure {
+                size,
+                levels,
+                ..map
+            })
+            .score
+    };
+    use MapSize::{ExtraLarge, Large, Medium, Small};
+    let scores = [Small, Medium, Large, ExtraLarge].map(of);
+    assert_eq!(scores, [WORST, (1_960 - 300) * 2, (1_960 + 40) / 4, 0]);
     // One level alone, by the plain scales.
     let alone = LookMeasure {
         levels: vec![map.levels[0]],
@@ -242,7 +261,8 @@ fn a_score_has_an_end() {
     };
     let scales = LookScales {
         blocks: [[least; LOOK_BLOCKS]; 2],
-        parts: [least; 3],
+        parts: [least; 2],
+        sizes: [least; 4],
     };
     let mut columns = columns();
     for column in columns.iter_mut().flatten().flatten() {
@@ -302,10 +322,14 @@ fn a_table_that_does_not_fit_is_refused() {
     }
     for (median, way) in [(0, 0), (0, GREATEST + 1), (-(GREATEST as i32) - 1, 1)] {
         let mut scales = [PLAIN; 2];
-        scales[1].parts[2] = LookScale { median, way };
-        let fault = new(columns(), scales);
-        assert_eq!(fault, LookFault::Scale);
-        assert_eq!(fault.to_string(), "a scale has a number out of range");
+        scales[1].sizes[3] = LookScale { median, way };
+        let mut parts = [PLAIN; 2];
+        parts[0].parts[1] = LookScale { median, way };
+        for scales in [scales, parts] {
+            let fault = new(columns(), scales);
+            assert_eq!(fault, LookFault::Scale);
+            assert_eq!(fault.to_string(), "a scale has a number out of range");
+        }
     }
 }
 
@@ -332,7 +356,9 @@ fn the_hash_is_the_tables_own() {
     without[1][0] = None;
     seen.push(hash(without, [PLAIN; 2]));
     let mut scales = [PLAIN; 2];
-    scales[1].parts[2].way = 7;
+    scales[1].parts[1].way = 7;
+    seen.push(hash(columns(), scales));
+    scales[1].sizes[2].way = 7;
     seen.push(hash(columns(), scales));
     for (k, a) in seen.iter().enumerate() {
         assert!(!seen[..k].contains(a), "the change {k} shows");

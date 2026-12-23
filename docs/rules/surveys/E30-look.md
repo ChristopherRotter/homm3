@@ -28,7 +28,7 @@ $look report ref.txt scale.txt test.txt seas.txt          # section 8
 $look seas ref.txt scale.txt seas.txt isles.txt           # section 8
 $look table ref.txt scale.txt                             # section 3's quantiles, every group
 $look same --out - ; $look cost --out - --every 20        # sections 9 and 12
-$look quantiles ref.txt scale.txt packs/sod/rmg-look.toml # section 10's table
+$look quantiles ref.txt scale.txt sref.txt sscale.txt packs/sod/rmg-look.toml # section 10's tables (E30-log-guise.md)
 $look verdicts ref.txt scale.txt test.txt final.txt       # section 10
 ```
 
@@ -389,7 +389,9 @@ a short form of its own, in integers throughout:
   look (`cosmetic`, the obstacles' scores; `partition_units`, the sea), and by the other profile's table half of
   the original's own maps are unlike the original's. All numbers of this survey are `faithful`'s; those
   of `strict-fixed` are in the record.
-- **The score** as section 4's short form, on it: 0 to 10 000, 1 000 what one in twenty is beyond.
+- **The score** as section 4's short form, on it: 0 to 10 000, 1 000 what one in twenty is beyond;
+  since 2026-12-23 one in twenty of the maps of the same size and levels (the record's last part). The numbers
+  below are from before, by one scale for all sizes.
 
 Both short forms, each at 1 000 (`$look verdicts`; the damages of section 5, 161 maps a way, fresh seeds):
 

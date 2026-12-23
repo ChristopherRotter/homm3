@@ -6,8 +6,8 @@
 //! deviation (RMG-AIM-047). How *far* it is counts in what one of the original's maps in a hundred
 //! reaches. Of a level the five farthest statistics count, and each family's three farthest by
 //! themselves; each of these from the originals' median, in ways from there to what one in twenty
-//! reaches, a map's levels together; and then the farther of the whole and the farthest family
-//! (RMG-AIM-048).
+//! reaches, a map's levels together; and then the farther of the whole and the farthest family, from
+//! the median of the original's maps of the same size (RMG-AIM-048).
 
 use alloc::vec::Vec;
 use core::fmt;
@@ -97,8 +97,11 @@ pub struct LookScales {
     /// Per level and block (each family, the whole) how far its farthest few are; a map of one
     /// level has no underground's.
     pub blocks: [[LookScale; LOOK_BLOCKS]; 2],
-    /// The levels' mean of the whole, of the farthest family, and the farther of the two.
-    pub parts: [LookScale; 3],
+    /// The levels' mean of the whole and of the farthest family.
+    pub parts: [LookScale; 2],
+    /// The farther of the two by the map's size, S to XL: the score. By size, since the maps of a
+    /// small size differ more from each other, and one in twenty is meant of every size.
+    pub sizes: [LookScale; 4],
 }
 
 /// The original's maps, as many numbers as tell another one from them: pack data
@@ -180,7 +183,7 @@ pub struct LookPlace {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LookScore {
     /// 0 an ordinary map of the original's or a more ordinary one, 1 000 what one in twenty of
-    /// them is beyond, 10 000 the worst.
+    /// them of the map's size and levels is beyond, 10 000 the worst.
     pub score: u32,
     /// The statistics farthest out, the farthest first, for the reader of a bad score.
     pub farthest: [Option<LookPlace>; FEW],
@@ -266,7 +269,7 @@ impl LookTable {
             |s: &LookScale| s.median.unsigned_abs() <= GREATEST && (1..=GREATEST).contains(&s.way);
         let all = scales
             .iter()
-            .flat_map(|s| s.blocks.iter().flatten().chain(&s.parts));
+            .flat_map(|s| s.blocks.iter().flatten().chain(&s.parts).chain(&s.sizes));
         if !all.into_iter().all(fits) {
             return Err(LookFault::Scale);
         }
@@ -358,14 +361,14 @@ impl LookTable {
     // rule: RMG-AIM-048
     pub fn farther(&self, map: &LookMeasure) -> i64 {
         let [whole, family] = self.parts(map);
-        let [a, b, _] = self.scales[usize::from(map.levels.len() > 1)].parts;
+        let [a, b] = self.scales[usize::from(map.levels.len() > 1)].parts;
         a.of(whole).max(b.of(family))
     }
 
     /// Judges `map`.
     // rule: RMG-AIM-048
     pub fn score(&self, map: &LookMeasure) -> LookScore {
-        let [_, _, scale] = self.scales[usize::from(map.levels.len() > 1)].parts;
+        let scale = self.scales[usize::from(map.levels.len() > 1)].sizes[map.size as usize];
         let levels = 0..map.levels.len().min(2);
         let places = levels.flat_map(|level| self.places(map, level));
         LookScore {
@@ -395,7 +398,8 @@ impl CanonicalHash for LookTable {
             }
         }
         for scales in &self.scales {
-            for scale in scales.blocks.iter().flatten().chain(&scales.parts) {
+            let of = scales.blocks.iter().flatten();
+            for scale in of.chain(&scales.parts).chain(&scales.sizes) {
                 h.write_i32(scale.median);
                 h.write_u32(scale.way);
             }

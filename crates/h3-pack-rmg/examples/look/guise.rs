@@ -7,9 +7,10 @@ use std::fmt::Write as _;
 use h3_content::Ruleset;
 use h3_rmg::scene::{LookKind, LookLevel, LookScene, LookThing};
 use h3_rmg::{
-    GeneratedMap, Generator, LOOK_BLOCKS, LOOK_STATISTICS, LOOK_VERSION, LookColumn, LookMeasure,
-    LookRow, LookScale, LookScales, LookScore, LookStatistic, LookTable, NoTrace, Refusal,
-    RmgRuleset, generate,
+    GeneratedMap, Generator, LOOK_BLOCKS, LOOK_STATISTICS, LOOK_VERSION, LabInput, LabProbe,
+    LookColumn, LookMeasure, LookRow, LookScale, LookScales, LookScore, LookStatistic, LookTable,
+    NoTrace, Objectives, Placement, Probe, Refusal, RmgRuleset, Settings, StepState, Trace,
+    ZoneGenerator, generate,
 };
 
 use crate::canvas::Canvas;
@@ -167,7 +168,8 @@ fn columns(maps: &[LookMeasure]) -> Columns {
 
 const PLAIN: LookScales = LookScales {
     blocks: [[LookScale::PLAIN; LOOK_BLOCKS]; 2],
-    parts: [LookScale::PLAIN; 3],
+    parts: [LookScale::PLAIN; 2],
+    sizes: [LookScale::PLAIN; 4],
 };
 
 /// The table: the rows and limits from `maps`, the scales from the originals `others`.
@@ -206,11 +208,14 @@ fn learn(maps: &[LookMeasure], others: &[LookMeasure]) -> (Columns, [LookScales;
         }
         let blocks = table(&columns, [*scale; 2]);
         let parts: Vec<_> = of().map(|m| blocks.parts(m)).collect();
-        for part in 0..2 {
-            scale.parts[part] = ordinary(parts.iter().map(|p| p[part]).collect());
+        for (part, scale) in scale.parts.iter_mut().enumerate() {
+            *scale = ordinary(parts.iter().map(|p| p[part]).collect());
         }
         let both = table(&columns, [*scale; 2]);
-        scale.parts[2] = ordinary(of().map(|m| both.farther(m)).collect());
+        for (size, scale) in scale.sizes.iter_mut().enumerate() {
+            let of = of().filter(|m| m.size as usize == size);
+            *scale = ordinary(of.map(|m| both.farther(m)).collect());
+        }
     }
     (columns, scales)
 }
@@ -245,6 +250,7 @@ fn written(value: bool, columns: &Columns, scales: &[LookScales; 2], witness: u6
             let _ = writeln!(out, "underground = {}", blocks(1));
         }
         let _ = writeln!(out, "parts = {}", list(scales.parts.iter().map(pair)));
+        let _ = writeln!(out, "sizes = {}", list(scales.sizes.iter().map(pair)));
     }
     for (columns, level) in columns.iter().zip(["surface", "underground"]) {
         for (statistic, column) in LookStatistic::ALL.iter().zip(columns) {
@@ -458,6 +464,111 @@ fn verdict(refusals: &[Refusal], mut look: Option<LookScore>) -> String {
     }
     let look = look.map_or("-".to_owned(), |l| l.score.to_string());
     format!("{}:{look}", why.join("+"))
+}
+
+/// Whose map [`scored`] judges.
+#[derive(Clone, Copy)]
+pub enum Maker {
+    Original,
+    /// The original's generator on the default preset's layout, its borders not repaired.
+    Layout,
+    /// The default preset's first attempt, with this target for the islands' sea if one is given.
+    Custom(Option<u16>),
+}
+
+impl Maker {
+    /// `original`, `layout`, `custom` or `custom:4000`.
+    pub fn parse(text: &str) -> Option<Self> {
+        match text.split_once(':') {
+            None if text == "original" => Some(Self::Original),
+            None if text == "layout" => Some(Self::Layout),
+            None if text == "custom" => Some(Self::Custom(None)),
+            Some(("custom", sea)) => Some(Self::Custom(Some(sea.parse().ok()?))),
+            _ => None,
+        }
+    }
+}
+
+/// The trace that takes a run's layout, or lays the zones out by one.
+#[derive(Default)]
+struct Layouts {
+    found: Vec<([i32; 3], i32)>,
+    given: Vec<([i32; 3], i32)>,
+}
+
+impl Trace for Layouts {
+    fn draw(&mut self, _site: u32, _value: u32) {}
+    fn step_end(&mut self, _step: u8, _state: StepState<'_>) {}
+
+    fn try_begins(&mut self, _number: u8, layout: &[Placement], _probe: &mut dyn Probe) {
+        self.found = layout.iter().map(|p| (p.position, p.size)).collect();
+    }
+
+    fn lay_out(
+        &mut self,
+        _input: LabInput<'_>,
+        zones: &mut [ZoneGenerator],
+        _probe: &mut LabProbe<'_>,
+    ) {
+        for (g, &(position, size)) in zones.iter_mut().zip(&self.given) {
+            (g.position, g.size) = (position, size);
+        }
+    }
+
+    fn stop_after(&self) -> Option<u8> {
+        self.given.is_empty().then_some(6)
+    }
+}
+
+/// The map `maker` makes of `case`: its template, settings and seed, its score by the pack's table and its
+/// statistics, a level a word, one it lacks as `-`.
+pub fn scored(rules: &Rules, case: &Case, maker: (&str, Maker)) -> Option<String> {
+    let settings = case.settings();
+    let mut objectives = Objectives {
+        attempts: 1,
+        look: None,
+        ..preset(&rules.core, &settings)
+    };
+    if let Maker::Custom(Some(sea)) = maker.1 {
+        objectives.sea[1] = sea;
+    }
+    let custom = Settings {
+        generator: Generator::Objective(objectives),
+        ..settings
+    };
+    let run = |settings: &Settings, trace: &mut Layouts| {
+        generate(&rules.core, &rules.part, settings, case.seed, trace)
+    };
+    let plain = |settings| generate(&rules.core, &rules.part, settings, case.seed, &mut NoTrace);
+    let map = match maker.1 {
+        Maker::Original => plain(&settings),
+        Maker::Custom(_) => plain(&custom),
+        Maker::Layout => {
+            let mut layouts = Layouts::default();
+            let _ = run(&custom, &mut layouts);
+            layouts.given = std::mem::take(&mut layouts.found);
+            run(&settings, &mut layouts)
+        }
+    };
+    let map = map.ok()?;
+    let look = LookMeasure::new(&map);
+    let score = rules.part.look().expect("a table").score(&look).score;
+    let level = |of: &[Option<u32>; LOOK_STATISTICS]| {
+        let of = of.map(|v| v.map_or_else(|| "-".to_owned(), |v| v.to_string()));
+        of.join(",")
+    };
+    let levels: Vec<String> = look.levels.iter().map(level).collect();
+    Some(format!(
+        "{} {} {} {} {} {} {} {score} {}\n",
+        maker.0,
+        rules.part.templates()[case.template].name.replace(' ', "_"),
+        SIZES[case.size].1,
+        1 + u8::from(settings.two_levels),
+        WATERS[case.water].1,
+        settings.players + settings.computers,
+        case.seed,
+        levels.join(" ")
+    ))
 }
 
 /// The attempts at `case`'s map by the default preset, each a word of [`verdict`]'s.
