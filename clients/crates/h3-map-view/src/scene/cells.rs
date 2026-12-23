@@ -24,7 +24,7 @@ use super::{
     Draw, MAX_LAYER, Pass, SLOTS, Scene, SceneError, Standing, TileIndex, View, ViewAt,
     check_hero_frames, check_view, cycles, standing,
 };
-use crate::art::{Layer, MapArt};
+use crate::art::{Layer, MapArt, TileArt};
 use crate::layout::AdventureLayout;
 use crate::live::{Explored, Live};
 use crate::minimap::{self, Base};
@@ -202,18 +202,30 @@ impl<'a> Tiles<'a> {
         Some(match view.standing.get(&(x, y)) {
             Some(Standing::Hero(hero)) => On::Hero(hero.owner),
             Some(Standing::Boat(_)) => On::Boat,
-            None => {
-                let entries = view.index.lists.at(x, y);
-                let record = view
-                    .tables
-                    .records
-                    .record(view.art, view.live, tile, entries);
-                let owner = (record.object)
-                    .and_then(|o| view.live.objects.get(o))
-                    .and_then(|o| o.owner);
-                On::Object(record, owner)
-            }
+            None => self.recorded(x, y, tile),
         })
+    }
+
+    /// What the tile (`x`, `y`) records beneath the hero standing on it; none without a hero.
+    pub(crate) fn beneath(&self, x: i32, y: i32) -> Option<On> {
+        let view = &self.view;
+        let hero = matches!(view.standing.get(&(x, y)), Some(Standing::Hero(_)));
+        let tile = view.art.tile(x, y, view.at.z).filter(|_| hero);
+        tile.map(|tile| self.recorded(x, y, tile))
+    }
+
+    /// What `tile`, at (`x`, `y`), records, with its object's owner.
+    fn recorded(&self, x: i32, y: i32, tile: &TileArt) -> On {
+        let view = &self.view;
+        let entries = view.index.lists.at(x, y);
+        let record = view
+            .tables
+            .records
+            .record(view.art, view.live, tile, entries);
+        let owner = (record.object)
+            .and_then(|o| view.live.objects.get(o))
+            .and_then(|o| o.owner);
+        On::Object(record, owner)
     }
 
     /// The level's minimap's tiles with `explored` in place of the live part's explored tiles, its

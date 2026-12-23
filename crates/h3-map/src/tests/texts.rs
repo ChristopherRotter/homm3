@@ -11,8 +11,8 @@ use super::import::SOD;
 use super::sample;
 use super::strategy::raw_map;
 use crate::model::{
-    Body, EventBody, Message, Object, Pos, RawMap, Rewards, Template, Text, TimedEvent, TownBody,
-    TownEvent, Version,
+    Body, EventBody, Message, Object, Pos, RawMap, Rewards, Rumor, Template, Text, TimedEvent,
+    TownBody, TownEvent, Version,
 };
 use crate::texts::{ObjectText, TextKind};
 use crate::{Limits, PicturesError, import, import_map, pictures, read, texts};
@@ -128,6 +128,12 @@ fn each_object_s_own_text_by_its_index_in_the_static_layer() {
         ),
     ];
     m.events = vec![timed(b"A week"), timed(b"")];
+    m.rumors = [&b"Gold \x80"[..], b""]
+        .map(|text| Rumor {
+            name: Text(b"its name".to_vec()),
+            text: Text(text.to_vec()),
+        })
+        .to_vec();
     let t = texts(&m).unwrap();
     assert_eq!(
         t.objects,
@@ -145,6 +151,8 @@ fn each_object_s_own_text_by_its_index_in_the_static_layer() {
         t.towns,
         vec![vec!["Day one".to_owned(), String::new()], Vec::new()]
     );
+    // A rumour's text, never its name.
+    assert_eq!(t.rumours, vec!["Gold \u{20AC}".to_owned(), String::new()]);
 }
 
 #[test]
@@ -221,6 +229,7 @@ proptest! {
                     }
                 }
                 prop_assert_eq!(t.timed.len(), m.events.len());
+                prop_assert_eq!(t.rumours.len(), m.rumors.len());
             }
             Err(e) => prop_assert!(pictures(&m).is_err(), "texts refused alone: {:?}", e),
         }

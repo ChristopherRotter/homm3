@@ -345,6 +345,7 @@ fn gone(shared: &Mutex<Shared>, n: u64) {
         session.disconnected(ConnId(n));
         let mut told = Vec::new();
         session.tell_presence(&mut told);
+        session.tell_held(&mut told);
         routed(&shared, told);
     }
     setups::gone(&mut shared, n);
@@ -470,6 +471,7 @@ fn play(
     if let Some(session) = shared.games.get_mut(&game) {
         session.handle(ConnId(n), message, &mut sent);
         session.tell_presence(&mut sent);
+        session.tell_held(&mut sent);
         let entries = session.drain_entries();
         if let Some((_, _, journal)) = shared.played.get_mut(&game) {
             journal.extend(entries);
@@ -1449,6 +1451,7 @@ impl Loopback {
             session.elapse(now, &mut sent);
             session.route(sent, &mut out);
             session.tell_presence(&mut out);
+            session.tell_held(&mut out);
             let entries: Vec<_> = session.drain_entries().collect();
             if let Some((_, _, journal)) = shared.played.get_mut(&game) {
                 journal.extend(entries);
@@ -1511,7 +1514,7 @@ pub(crate) fn answered(
     query: GameQuery,
 ) -> (u32, Option<GameAnswer>) {
     for misses in 0..500 {
-        if let Some(answer) = online.ask(player, query).unwrap() {
+        if let Some(answer) = online.ask(player, query.clone()).unwrap() {
             return (misses, answer);
         }
         std::thread::sleep(Duration::from_millis(10));
@@ -1525,32 +1528,33 @@ fn a_seat_s_queries_go_without_waiting_and_their_answers_come_in_order() {
     let red = PlayerId::new(0);
     let view = online.seat(red).and_then(|s| s.view.clone()).unwrap();
     let hero = view.hero_list[0];
-    let (moves, offer) = (GameQuery::Moves { hero }, GameQuery::TownOffer { town: 0 });
+    let moves = || GameQuery::Moves { hero };
+    let offer = || GameQuery::TownOffer { town: 0 };
     // Sent, not waited for: none yet; asked again, not sent again (its answer may be here already).
-    assert_eq!(online.ask(red, moves).unwrap(), None);
-    assert_eq!(online.ask(red, offer).unwrap(), None);
-    let early = online.ask(red, moves).unwrap();
+    assert_eq!(online.ask(red, moves()).unwrap(), None);
+    assert_eq!(online.ask(red, offer()).unwrap(), None);
+    let early = online.ask(red, moves()).unwrap();
     // A query waited for between them takes its own answer; theirs, read past it, kept in order.
     let waited = online.query(red, GameQuery::Moves { hero: hero + 1 });
     assert!(matches!(waited, Some(GameAnswer::Moves { hero: h, .. }) if h == hero + 1));
-    let given = online.ask(red, offer).unwrap();
+    let given = online.ask(red, offer()).unwrap();
     assert!(
         matches!(given, Some(Some(GameAnswer::TownOffer { town: 0, .. }))),
         "{given:?}"
     );
-    let given = early.or_else(|| online.ask(red, moves).unwrap());
+    let given = early.or_else(|| online.ask(red, moves()).unwrap());
     assert!(
         matches!(given, Some(Some(GameAnswer::Moves { hero: h, moves: Some(_) })) if h == hero),
         "{given:?}"
     );
     // Not this seat's player: refused.
-    assert!(online.ask(PlayerId::new(1), moves).is_err());
+    assert!(online.ask(PlayerId::new(1), moves()).is_err());
     // Asked again, then the seat's command: the answer telling the turn before it is dropped, a
     // new ask sent (out of its turn now: no moves).
-    assert_eq!(online.ask(red, moves).unwrap(), None);
+    assert_eq!(online.ask(red, moves()).unwrap(), None);
     let ended = online.play(red, GameCommand::EndTurn {}).unwrap();
     assert_eq!(ended, None);
-    let (misses, given) = answered(&mut online, red, moves);
+    let (misses, given) = answered(&mut online, red, moves());
     assert!(misses > 0, "a new ask after the command, sent");
     assert!(
         matches!(given, Some(GameAnswer::Moves { moves: None, .. })),

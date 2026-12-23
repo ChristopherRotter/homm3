@@ -181,7 +181,8 @@ as they are (the tools search the parent directories).
   (whole, through a sibling file, the file's other tables kept: the shell's system options'
   `[system]`, E27 M5 T2b1; the graphics options' `[graphics]`, E27 M5 T7: `animated_map_under_dialogs`,
   default `false`, the adventure map's objects stepping under the system options and Save's screen,
-  read by the shell's window at each play and by `h3-map-view play`, never by the replay; the shell's
+  read by the shell's window at each play and by `h3-map-view play`, never by the replay; the sound
+  options' `[sound]`, E24 M6 T9, read likewise: `wait_for_sounds`, "The player's program" below; the shell's
   window takes its music and effects volumes from the file at its start and from the settings play
   left after each play) as the dialog closes after a click and at F5 to F8; every setting is in effect (the combat speed: an explicit
   `--speed` wins for the run) but the spell book's animation, kept only. The mouse is the battle's (E17 M3 T6c-2,
@@ -529,6 +530,13 @@ may be the unpacked package, which an update deletes.
 `settings.toml` keeps the network play's two values in its `[network]` table (E24 M8): `server`, the
 address TCP/IP dials (written by hand, `--server` before it), and `name`, the player's name of the
 Multiplayer dialog, written where the dialog takes one.
+
+Its `[sound]` table holds one switch, written by hand (E24 M6 T9): `wait_for_sounds`, `true` when it is not
+there. On, play waits for a sound where the original does, at most 4 s: at a hot seat's turn after "<name>'s
+turn", after a spell cast on the map, a building built, a hero hired in a town, and in battle. With
+`wait_for_sounds = false` nothing waits and the sound plays on, as under the HD mod. `--wait-for-sounds on|off`
+(`h3-client shell --window`, `h3-map-view play`) goes before the file for one run. A battle's start sound is
+waited for either way so far; recordings and comparisons always wait.
 
 - **A file in the working directory wins**, for each name by itself: if `./settings.toml` exists it
   is read *and written*, and the folder's is neither; if it does not, the folder's is read and

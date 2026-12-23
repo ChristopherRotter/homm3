@@ -252,6 +252,20 @@ fn its_answers_are_the_engine_s() {
     assert_eq!(open.key(scan(RETURN), "Return"), Answer::Changed);
     assert_eq!(open.key_up("Return"), Answer::Changed);
     assert!(open.child().is_none());
+    // The OK the left button holds clicks at the right one's release too (§6.63).
+    let child = university::child(&open, &kit, &opening);
+    open.give(child);
+    let Some(Child::Box(shown)) = open.child() else {
+        panic!("no box");
+    };
+    let boxed = &shown.message;
+    let [x, y] = boxed.dialog.place;
+    let button = boxed.dialog.item(h3_ui::message::OK).unwrap();
+    let (at_ok, size) = button.area().unwrap();
+    let ok = [x + at_ok[0] + size[0] / 2, y + at_ok[1] + size[1] / 2];
+    assert_eq!(open.press(ok), Answer::Changed);
+    assert_eq!(open.right_release(), Answer::Changed);
+    assert!(open.child().is_none());
     assert!(open.draws("PLAYERS.PAL").len() > 20);
     // Nothing to answer: a right press and release on a bar's text, a press there after another
     // item's hover (its event a move: the line written).

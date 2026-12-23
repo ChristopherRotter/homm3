@@ -496,6 +496,7 @@ fn the_walks_frames_are_m2_t3bs() {
             "game-gain-yes",
             "game-gain-no",
             "game-gain-box",
+            "game-gain-eight",
             "game-level",
             "game-flags",
             "game-boats",
@@ -516,6 +517,12 @@ fn the_walks_frames_are_m2_t3bs() {
             "shipyard-poor",
             "shipyard-taken",
             "shipyard-blocked",
+            "shipyard-click",
+            "shipyard-click-cancel",
+            "shipyard-click-taken",
+            "shipyard-click-poor",
+            "shipyard-click-blocked",
+            "shipyard-click-town",
             "game-scholar",
             "game-scholar-many",
             "cast-portal-below",
@@ -3343,6 +3350,7 @@ mod turns;
 mod visits;
 mod waiting;
 mod walk_music;
+mod walkers;
 mod worlds;
 
 #[test]

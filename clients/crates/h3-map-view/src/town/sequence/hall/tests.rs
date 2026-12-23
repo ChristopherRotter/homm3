@@ -138,13 +138,23 @@ fn screen<'a>(
     (town, after): (Town<'a>, Vec<Town<'a>>),
     kit: Option<HallKit<'a>>,
 ) -> Screen<'a> {
+    screen_as(Bugs::Original, f, (town, after), kit)
+}
+
+/// [`screen`] in the profile `bugs`.
+fn screen_as<'a>(
+    bugs: Bugs,
+    f: &'a Fixture,
+    (town, after): (Town<'a>, Vec<Town<'a>>),
+    kit: Option<HallKit<'a>>,
+) -> Screen<'a> {
     let mut screen = Screen::open(Opening {
         town,
         after,
         outlines: true,
         pointer: [233, 470],
         poll_ms: 33,
-        bugs: Bugs::Original,
+        bugs,
         panel: &f.panel,
         bar: &f.bar,
         towns: 1,
@@ -402,6 +412,90 @@ fn a_building_s_dialog_its_cancel_and_its_build_then_the_show() {
     let lines = at(&s, 1578);
     assert!(lines.contains(&"hovered -1".to_string()));
     assert!(lines.contains(&"due 1728".to_string()));
+}
+
+#[test]
+fn a_show_waits_for_its_sample_where_it_is_heard() {
+    // E24 M6 T9 (`town_screen_show_build` 0x5D6E6A, `town_tavern_click` 0x5D843C: `wait_for_sample`
+    // after the pictures): the build's flash ends at 1 228 from Build, its `buildtwn` at 2 400: the
+    // screen stands with the building's outline until then, then what followed at once before; at
+    // most 4 000 ms from the flash's end; none for a shorter one, or once it is no longer heard.
+    let f = Fixture::new();
+    let built = |length: Option<u32>| {
+        let after = town_of(0, &[12, 5], &[12, 5]);
+        let mut s = screen(
+            &f,
+            (town_of(0, &[12, 5], &[12]), vec![after]),
+            Some(f.kit(0)),
+        );
+        s.sample_heard(length);
+        s.give_hall(facts(0, &[5], true));
+        play(&mut s, 300, Input::Click(FIRST)).unwrap();
+        play(&mut s, 310, Input::Click(TAVERN)).unwrap();
+        play(&mut s, 350, Input::Click(BUILD)).unwrap();
+        s
+    };
+    let end = |length| {
+        let mut s = built(length);
+        s.play(&[], 1_577).unwrap();
+        assert!(s.showing());
+        let (mut due, mut last) = (Vec::new(), 1_577);
+        while s.showing() {
+            last = s.next_due().unwrap();
+            due.push(last);
+            s.play(&[], last).unwrap();
+        }
+        assert_eq!((s.taken(), s.hovered), (1, None));
+        (last, due)
+    };
+    assert_eq!(end(None), (1_578, vec![1_578]));
+    assert_eq!(end(Some(900)), (1_578, vec![1_578]));
+    assert_eq!(end(Some(2_400)), (2_750, vec![1_578, 2_750]));
+    assert_eq!(end(Some(9_000)), (5_578, vec![1_578, 5_578]));
+    let mut s = built(Some(2_400));
+    s.play(&[], 2_000).unwrap();
+    assert_eq!((s.showing(), s.taken(), s.hovered), (true, 0, Some(5)));
+    assert_eq!(s.changes().last(), Some(&1_578));
+    assert_eq!(s.ended(), [""; 0]);
+    // The focus lost stops the sample (`sound_focus_lost` 0x599C40) and so the wait, which cuts it.
+    s.focus(2_001, false);
+    assert_eq!(s.next_due(), Some(2_001));
+    s.play(&[], 2_001).unwrap();
+    assert_eq!(
+        (s.showing(), s.ended(), s.ended()),
+        (false, vec![String::from(BUILD_SAMPLE)], vec![])
+    );
+    // Lost before the wait: none; lost and regained before it, the sample ends that much later.
+    let focused = |changes: &[(u32, bool)]| {
+        let mut s = built(Some(2_400));
+        for &(t, on) in changes {
+            s.play(&[], t).unwrap();
+            s.focus(t, on);
+        }
+        s.play(&[], 1_578).unwrap();
+        let end = s.showing().then(|| s.next_due().unwrap());
+        s.play(&[], end.unwrap_or(1_579)).unwrap();
+        assert!(!s.showing());
+        (end, s.ended())
+    };
+    let cut = vec![String::from(BUILD_SAMPLE)];
+    assert_eq!(focused(&[(1_000, false)]), (None, cut));
+    assert_eq!(
+        focused(&[(1_000, false), (1_300, true)]),
+        (Some(3_050), vec![])
+    );
+    // A tavern's hire: from its dissolve's end (264).
+    let mut s = tavern_town(&f, 0, false);
+    s.sample_heard(Some(2_400));
+    play(&mut s, 400, Input::Click(FIRST)).unwrap();
+    play(&mut s, 1_700, Input::Release([522, 430])).unwrap();
+    s.window_closed(1_700, true).unwrap();
+    s.play(&[], 1_964).unwrap();
+    assert!(s.showing() && s.next_due() == Some(4_100));
+    s.play(&[], 4_099).unwrap();
+    assert!(s.showing());
+    s.play(&[], 4_100).unwrap();
+    assert!(!s.showing());
 }
 
 #[test]
@@ -697,24 +791,84 @@ fn a_rampart_s_hall_dissolves_with_its_companion_in_33_ms_steps() {
     assert_eq!(hall(&[10, 11], &[11]), Display::Whole);
 }
 
+/// The Vortex's counter (the third piece's) and the frames of it last drawn.
+fn vortex(s: &Screen<'_>) -> (u32, Vec<u32>) {
+    let frames = (s.drawn.iter())
+        .filter_map(|d| match d {
+            Draw::Button { def, frame, .. } if def == "d21.def" => Some(*frame),
+            _ => None,
+        })
+        .collect();
+    (s.opening.town.view.pieces[2].counter, frames)
+}
+
 #[test]
 fn the_dungeon_s_fifth_guild_steps_its_vortex_on_by_ten() {
+    // In both profiles: without the guild at the opening the client's counter starts at 0 too, and
+    // its new facts' step into the loop leaves none for the build's.
+    for bugs in [Bugs::Original, Bugs::Fixed] {
+        let f = Fixture::new();
+        let after = town_of(5, &[12, 4, 21], &[12, 4, 21]);
+        let mut s = screen_as(
+            bugs,
+            &f,
+            (town_of(5, &[12, 4, 21], &[12, 3, 21]), vec![after]),
+            Some(f.kit(5)),
+        );
+        assert_eq!(vortex(&s), (2, vec![0, 1]));
+        let mut given = facts(5, &[4], true);
+        given.standing = vec![3, 21];
+        given.every_built = vec![0, 1, 2, 3, 21];
+        s.give_hall(given);
+        play(&mut s, 300, Input::Click(FIRST)).unwrap();
+        play(&mut s, 310, Input::Click(GUILD)).unwrap();
+        play(&mut s, 320, Input::Click(BUILD)).unwrap();
+        let (counter, frames) = vortex(&s);
+        assert!((12..20).contains(&counter), "{counter}");
+        assert_eq!(frames, [10, counter - 1], "{bugs:?}");
+    }
+}
+
+#[test]
+fn the_vortex_loops_with_the_fifth_guild_from_each_load_in_the_client_s_profile_alone() {
+    // MCL-Q301 (b) (the user, 2026-12-23): the counter 10 at the opening and at a switch's load,
+    // the original's 0 (its first nine steps the guildless frames over frame 10).
+    let standing = &[12, 4, 21];
     let f = Fixture::new();
-    let after = town_of(5, &[12, 4, 21], &[12, 4, 21]);
-    let mut s = screen(
-        &f,
-        (town_of(5, &[12, 4, 21], &[12, 3, 21]), vec![after]),
-        Some(f.kit(5)),
-    );
-    let mut given = facts(5, &[4], true);
-    given.standing = vec![3, 21];
-    given.every_built = vec![0, 1, 2, 3, 21];
-    s.give_hall(given);
-    play(&mut s, 300, Input::Click(FIRST)).unwrap();
-    play(&mut s, 310, Input::Click(GUILD)).unwrap();
-    play(&mut s, 320, Input::Click(BUILD)).unwrap();
-    let vortex = s.opening.town.view.pieces[2].counter;
-    assert!(vortex > 10, "{vortex}");
+    for (bugs, first) in [(Bugs::Original, 0), (Bugs::Fixed, 10)] {
+        let mut next = town_of(5, standing, standing);
+        next.place = Some(1);
+        let town = town_of(5, standing, standing);
+        let mut s = screen_as(bugs, &f, (town, vec![next]), None);
+        assert_eq!(vortex(&s), (first + 2, vec![10, first + 1]));
+        s.play(&[], 400).unwrap();
+        s.switch_to(400, 1, 0).unwrap();
+        assert_eq!(vortex(&s).0, first);
+        s.play(&[], 550).unwrap();
+        let drawn = if first == 0 { vec![10, 0] } else { vec![10] };
+        assert_eq!(vortex(&s), (first + 1, drawn));
+    }
+}
+
+#[test]
+fn the_vortex_enters_its_loop_with_new_facts_in_the_client_s_profile_alone() {
+    // The Vortex built with the guild standing: hidden from the load on, its counter kept. The
+    // guild in a late answer's facts beside the Vortex: ten on.
+    let f = Fixture::new();
+    let whole = &[12, 4, 21];
+    for (standing, bugs, kept, renewed) in [
+        (&[12, 4], Bugs::Original, 0, 0),
+        (&[12, 4], Bugs::Fixed, 10, 10),
+        (&[12, 21], Bugs::Original, 2, 2),
+        (&[12, 21], Bugs::Fixed, 2, 12),
+    ] {
+        let mut s = screen_as(bugs, &f, (town_of(5, whole, standing), Vec::new()), None);
+        assert_eq!(vortex(&s).0, kept);
+        s.renew(town_of(5, whole, whole));
+        assert_eq!(vortex(&s).0, renewed);
+        s.renew(town_of(5, whole, whole));
+        assert_eq!(vortex(&s).0, renewed);
+    }
 }
 
 #[test]
@@ -959,7 +1113,7 @@ fn a_build_s_show_waits_for_its_sample_s_end() {
     let f = Fixture::new();
     let ends = |lasts: u32| {
         let mut s = tavern_open(&f);
-        s.sample_lasts(lasts);
+        s.sample_heard((lasts > 0).then_some(lasts));
         play(&mut s, 350, Input::Click(BUILD)).unwrap();
         s.play(&[], 1578).unwrap();
         assert_eq!(s.flash, None);
@@ -995,7 +1149,7 @@ fn a_tavern_s_hire_waits_for_its_sample_s_end() {
     // dissolve's end, the click's end at the sample's.
     let f = Fixture::new();
     let mut s = tavern_town(&f, 0, false);
-    s.sample_lasts(2400);
+    s.sample_heard(Some(2_400));
     play(&mut s, 400, Input::Click(FIRST)).unwrap();
     play(&mut s, 1700, Input::Release([522, 430])).unwrap();
     s.window_closed(1700, true).unwrap();

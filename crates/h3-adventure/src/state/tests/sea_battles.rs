@@ -264,7 +264,7 @@ fn a_beaten_hero_in_a_boat_leaves_the_map_with_it_and_a_winner_stays_in_its_boat
     assert_ne!(state.state_hash(), fought.state_hash());
     // Neither sees a boat there any more.
     for viewer in [RED, BLUE] {
-        let view = state.observe(&rules.0, &rules.1, viewer);
+        let view = state.observe(&rules.0, &rules.1, &[], viewer);
         assert!(view.boats.is_empty(), "{viewer:?}");
     }
     // A draw takes both, each with its boat, in the order given.

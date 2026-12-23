@@ -11,6 +11,7 @@
 //! 0x5AFBF0). The game knows a network game by the host's word ([`GameState::networked`]).
 
 use h3_contracts::{HeroId, PlayerId};
+use h3_heroes::HeldStep;
 
 use super::{Decision, GameState, NETWORKED, Together};
 use crate::command::{Actor, GameCommandError, GameEvent, Sink};
@@ -33,6 +34,11 @@ impl Trade {
     /// The place of `player`'s hero among the two, 0 the visitor's: `player` is one of the owners.
     fn side(&self, player: PlayerId) -> usize {
         usize::from(self.players[1] == player)
+    }
+
+    /// `player`'s hero, one of the owners.
+    pub fn own(&self, player: PlayerId) -> HeroId {
+        self.heroes[self.side(player)]
     }
 
     /// The hero that is not `player`'s, one of the owners.
@@ -65,6 +71,10 @@ impl Trade {
                 }
                 Manage::Artifact { from, to } => {
                     [from.0, to.0].iter().all(|hero| self.heroes.contains(hero))
+                }
+                Manage::Held { from, ref steps } => {
+                    let mut named = steps.iter().map(HeldStep::hero).chain([from.0]);
+                    named.all(|hero| self.heroes.contains(&hero))
                 }
                 Manage::Assemble { hero, .. } | Manage::Disassemble { hero, .. } => hero == visited,
                 Manage::Pass => true,

@@ -75,7 +75,8 @@ use h3_view::tables::Tables;
 
 use crate::creature_steps;
 use crate::decoded::{self, decode};
-use crate::dialogs::{Attended, Closed, Dialog, Input};
+use crate::dialogs::{Attended, Closed, Dialog, Input, Telling};
+use crate::paint::Painter;
 use crate::window::{Session, by_slot, status_of};
 
 /// What the hosted dialog is laid out and drawn with: the map client's layout and archives, the
@@ -516,12 +517,19 @@ impl<'a> Recruit<'a> {
     /// while a window but the modal creature dialog shows over it, or a description over that one
     /// (their loops run no procedure of the dialog's), or once closed.
     pub(crate) fn due(&self) -> Option<u64> {
-        let steps = match self.open.child() {
-            None => true,
-            Some(Child::Creature(modal)) => !modal.describes(),
-            Some(_) => false,
-        };
-        self.deadline.filter(|_| steps && self.closed.is_none())
+        self.deadline
+            .filter(|_| !self.covered() && self.closed.is_none())
+    }
+
+    /// Whether a window whose loop runs no procedure of the dialog's shows over it: any but the
+    /// creature dialog run modally (the no-room box, one held), or a description over that one.
+    /// Its host over the town screen holds the shared deadline then (`Screen::hire_covered`).
+    pub(crate) fn covered(&self) -> bool {
+        match self.open.child() {
+            None => false,
+            Some(Child::Creature(modal)) => modal.describes(),
+            Some(_) => true,
+        }
     }
 
     /// Whether a creature dialog ran modally over it since last asked (E24 M6 T9: the town
@@ -628,6 +636,10 @@ impl<'s, 'a> Hosted<'s, 'a> {
 impl Attended for Hosted<'_, '_> {
     fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String> {
         self.s.passed(now)
+    }
+
+    fn tells(&mut self, painter: &Painter<'_>) -> Option<Telling> {
+        crate::leaving::over(&mut *self.s, painter)
     }
 
     fn shut(&mut self, why: &str, _now: u64) {

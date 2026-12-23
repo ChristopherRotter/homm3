@@ -347,6 +347,17 @@ impl<'a> Screen<'a> {
         self.line("due", format!("{}", self.deadline));
     }
 
+    /// Whether a window whose own loop runs no procedure of the hire's dialog shows over it at `t`,
+    /// as its host tells it (`on`: the no-room box, a creature dialog held, a description over the
+    /// one that runs: `message_box`, `popup_run_held` 0x602A40; E24 M7 §7.105): the shared frames'
+    /// deadline stands until it goes, the tick then overdue at once, as over the map
+    /// (`crate::recruit`'s host) and after a question ([`Self::window_asks`]).
+    pub fn hire_covered(&mut self, t: u32, on: bool) {
+        if core::mem::replace(&mut self.over_hire, on) && !on {
+            self.window_tick(t);
+        }
+    }
+
     /// The original's generator's state the windows draw from (E24 M7 T5c2: the fort's rows'
     /// groups, `rand()`'s): a recording's searched from its draws, play's the viewer's own.
     pub fn seed(&mut self, state: u32) {
@@ -649,6 +660,7 @@ impl<'a> Screen<'a> {
     /// where the cursor is drawn.
     pub(super) fn open_hire(&mut self, t: u32) {
         self.window = Some(Window::Hire);
+        self.over_hire = false;
         self.deadline = t + h3_ui::stats::STEP_MS;
         self.line("due", format!("{}", self.deadline));
         self.line("top", String::from("hire"));

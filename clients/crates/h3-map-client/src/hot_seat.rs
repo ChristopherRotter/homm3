@@ -101,8 +101,8 @@ use h3_map_view::hero::Held;
 use h3_protocol::codec;
 use h3_protocol::wire::game::{
     AdventureEvent, ArmyStack, Decision, GameAnswer, GameClock, GameCommand, GameEvent,
-    GameObservation, GameQuery, GameQuestion, GameRecordHeader, GameReject, GameResult, HeroFacts,
-    Pos,
+    GameObservation, GameQuery, GameQuestion, GameRecordHeader, GameReject, GameResult, HeldStep,
+    HeroFacts, Pos,
 };
 use h3_protocol::wire::{ServerMessage, Side};
 use h3_sim::adventure::replay::Replay;
@@ -1080,7 +1080,7 @@ impl<H: Host> Seats<H> {
                 ToHost::Targets { seq, side } => {
                     let Some(player) = by(side) else { continue };
                     // An earlier turn's answer, not come yet, is none of this one's.
-                    self.forget(player, |q| q == GameQuery::BattleTargets);
+                    self.forget(player, |q| *q == GameQuery::BattleTargets);
                     if let Some(fight) = self.fights.front_mut() {
                         fight.asks = Some((seq, player));
                     }
@@ -1407,14 +1407,18 @@ impl<H: Host> Seats<H> {
 
     /// What `player`'s own hero `.0`'s screen reads while the artifact `held` is on its cursor,
     /// dropped on hero `.1` (E24 M6 T3c2b2; the meeting's since T4b4; since T9 the host's answer to
-    /// `GameQuery::Held` over the seat's view, waited for as a command's): none for a hero not its
-    /// own, and while the host does not answer.
+    /// `GameQuery::Held` over the seat's view, waited for as a command's), after the meeting's
+    /// `steps`: none for a hero not its own, and while the host does not answer.
     #[must_use]
-    pub fn artifact_held(&self, player: PlayerId, heroes: (u16, u16), held: &Held) -> Option<Read> {
+    pub fn artifact_held(
+        &self,
+        player: PlayerId,
+        heroes: (u16, u16),
+        (held, steps): (&Held, &[HeldStep]),
+    ) -> Option<Read> {
         let view = self.seat(player)?.view.clone()?;
-        let answer = self
-            .host
-            .query(player, crate::held::question(heroes, held))?;
+        let asked = crate::held::question(heroes, held, steps);
+        let answer = self.host.query(player, asked)?;
         Read::of(view, answer)
     }
 
@@ -1454,8 +1458,9 @@ impl<H: Host> Seats<H> {
         player: PlayerId,
         query: GameQuery,
     ) -> Result<Option<Option<GameAnswer>>, String> {
-        let wanted =
-            |asked: &VecDeque<(PlayerId, GameQuery, bool)>| asked.contains(&(player, query, true));
+        let wanted = |asked: &VecDeque<(PlayerId, GameQuery, bool)>| {
+            (asked.iter()).any(|(p, q, wanted)| *wanted && *p == player && *q == query)
+        };
         if wanted(&self.asked) {
             self.settle()?;
         }
@@ -1467,14 +1472,14 @@ impl<H: Host> Seats<H> {
         if let Some(at) = self
             .answered
             .iter()
-            .position(|&(p, q, _)| (p, q) == (player, query))
+            .position(|(p, q, _)| *p == player && *q == query)
         {
             return Ok(Some(self.answered.remove(at).2));
         }
         if wanted(&self.asked) {
             return Ok(None);
         }
-        let answer = self.host.send(player, query)?;
+        let answer = self.host.send(player, query.clone())?;
         if answer.is_none() {
             self.asked.push_back((player, query, true));
         }
@@ -1483,11 +1488,11 @@ impl<H: Host> Seats<H> {
 
     /// `player`'s queries `which` asked and not answered, or answered and not taken, no longer
     /// wanted (E24 M8 T5a): its command, or a battle's next turn, changes what they ask about.
-    fn forget(&mut self, player: PlayerId, which: impl Fn(GameQuery) -> bool) {
+    fn forget(&mut self, player: PlayerId, which: impl Fn(&GameQuery) -> bool) {
         for asked in &mut self.asked {
-            asked.2 &= asked.0 != player || !which(asked.1);
+            asked.2 &= asked.0 != player || !which(&asked.1);
         }
-        (self.answered).retain(|&(p, query, _)| p != player || !which(query));
+        (self.answered).retain(|(p, query, _)| *p != player || !which(query));
     }
 
     /// The host's clock reads `now`, in milliseconds ([`Host::elapse`]): a turn whose time ran out
@@ -1638,6 +1643,16 @@ impl<H: Host> Seats<H> {
         })
     }
 
+    /// What `player`'s seat was told of the game as it began: its record's first message where that
+    /// is the game's first snapshot, none of a seat that joined later.
+    #[must_use]
+    pub fn first_told(&self, player: PlayerId) -> Option<&GameObservation> {
+        match self.told.get(player.index())?.first()? {
+            ServerMessage::GameSnapshot { n: 1, observation } => Some(observation),
+            _ => None,
+        }
+    }
+
     /// Whether `player`'s seat still stands in its game's opening (E24 M8 T7e, *provisional*): its
     /// record from the game's start, the first day, no command of its own in it, its own first turn
     /// not over. Its first view then begins at the record's start (the day's events, another's turn
@@ -1650,7 +1665,7 @@ impl<H: Host> Seats<H> {
         let (Some(told), Some(seat)) = (told, self.seat(player)) else {
             return false;
         };
-        let Some(ServerMessage::GameSnapshot { n: 1, observation }) = told.first() else {
+        let Some(observation) = self.first_told(player) else {
             return false;
         };
         let began = (observation.players.get(player.index())).is_some_and(|p| p.acting);
@@ -2399,7 +2414,7 @@ pub(crate) mod tests {
             place: ArtifactPlace::Backpack { index: 0 },
             at: None,
         };
-        let read = hot.artifact_held(red, (ours, ours), &held).unwrap();
+        let read = hot.artifact_held(red, (ours, ours), (&held, &[])).unwrap();
         let details = |view: &GameObservation| {
             let info = view.heroes.iter().find(|h| h.id == ours).unwrap();
             info.details.clone().unwrap()
@@ -2418,8 +2433,8 @@ pub(crate) mod tests {
         let view = observe(hot.state(), &rules, Viewer::Player(red));
         assert_eq!(details(&view).worn[usize::from(position)], Some(necklace));
         // Another player's hero, a place with nothing: no reads.
-        assert_eq!(hot.artifact_held(blue, (ours, ours), &held), None);
-        assert_eq!(hot.artifact_held(red, (ours, ours), &held), None);
+        assert_eq!(hot.artifact_held(blue, (ours, ours), (&held, &[])), None);
+        assert_eq!(hot.artifact_held(red, (ours, ours), (&held, &[])), None);
         // The seat keeps its player's combinations alone.
         hot.remember(red, BTreeSet::from([136]));
         assert_eq!(hot.seat(red).unwrap().combinations, BTreeSet::from([136]));
@@ -2471,12 +2486,14 @@ pub(crate) mod tests {
             position
         };
         // Dropped on the Cleric: its neck takes it, the view the Knight's without it.
-        let read = hot.artifact_held(red, (knight, cleric), &held).unwrap();
+        let read = hot
+            .artifact_held(red, (knight, cleric), (&held, &[]))
+            .unwrap();
         let worn = neck(&read);
         let info = read.view.heroes.iter().find(|h| h.id == knight).unwrap();
         assert_eq!(info.details.as_ref().unwrap().backpack.len(), 1);
         // The ally's hero before the meeting: its facts are not Red's.
-        assert_eq!(hot.artifact_held(red, (knight, ranger), &held), None);
+        assert_eq!(hot.artifact_held(red, (knight, ranger), (&held, &[])), None);
         // The Knight steps onto it: the meeting, and the reads of the ally's hero dropped on.
         let step = GameCommand::Adventure {
             command: AdventureCommand::MoveHero {
@@ -2499,16 +2516,18 @@ pub(crate) mod tests {
                 heroes: [knight, ranger]
             })
         );
-        let read = hot.artifact_held(red, (knight, ranger), &held).unwrap();
+        let read = hot
+            .artifact_held(red, (knight, ranger), (&held, &[]))
+            .unwrap();
         assert_eq!(neck(&read), worn);
         // Never off the ally's hero, its facts shown or not.
         let its = Held {
             place: ArtifactPlace::Worn { position: 16 },
             ..held
         };
-        assert_eq!(hot.artifact_held(red, (ranger, knight), &its), None);
+        assert_eq!(hot.artifact_held(red, (ranger, knight), (&its, &[])), None);
         // The gift plays: the necklace on the ally's neck.
-        let gift = crate::held::give_back_to((knight, ranger), &held, read.back).unwrap();
+        let gift = crate::held::give_back_to((knight, ranger), (&held, &[]), read.back).unwrap();
         assert_eq!(hot.play(red, gift).unwrap(), None);
         let view = observe(hot.state(), &rules, Viewer::Player(red));
         let details = |id: u16| {
@@ -2526,8 +2545,13 @@ pub(crate) mod tests {
         };
         assert_eq!(hot.play(red, close).unwrap(), None);
         let helmet = carried(20, 0);
-        assert_eq!(hot.artifact_held(red, (knight, ranger), &helmet), None);
-        let read = hot.artifact_held(red, (knight, cleric), &helmet).unwrap();
+        assert_eq!(
+            hot.artifact_held(red, (knight, ranger), (&helmet, &[])),
+            None
+        );
+        let read = hot
+            .artifact_held(red, (knight, cleric), (&helmet, &[]))
+            .unwrap();
         assert!(matches!(read.back, ArtifactPlace::Worn { .. }));
     }
 

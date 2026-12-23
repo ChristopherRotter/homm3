@@ -286,7 +286,7 @@ const CATAPULT: i32 = 3;
 const LIT: u32 = 144;
 
 /// Each worn position's corner (0x4DFD24 to 0x4E08D0), the original's order (`ArtSlots.txt`).
-pub(crate) const POSITION_AT: [[i32; 2]; POSITIONS] = [
+pub const POSITION_AT: [[i32; 2]; POSITIONS] = [
     [444, 22],
     [503, 234],
     [444, 72],
@@ -495,10 +495,10 @@ pub struct Screen {
     /// (`hero_can_replace_artifact` 0x4E2840; T3c2a, design §6.12): the host's, from the engine's
     /// hero model; none lit when none is held.
     pub lit: [bool; POSITIONS],
-    /// Where the artifact worn at a position goes first when the held one is dropped there, in
-    /// the original's order (E24 M6 T9, design §6.57: the meeting's, a combination that does not
-    /// go back to the held one's position): the host's; none where the engine's one move does it.
-    pub lifts: [Option<ArtifactAt>; POSITIONS],
+    /// What becomes of the artifact worn at a position when the held one is dropped there, in the
+    /// original's order (E24 M6 T9, design §6.57: the meeting's, a combination that does not go back
+    /// to the held one's position): the host's; none where the engine's one move does it.
+    pub lifts: [Option<Lift>; POSITIONS],
     /// Why the backpack refuses the artifact held on the cursor (`hero_give_backpack_artifact`
     /// 0x4E2F90; T3c2a): the host's, from the engine's hero model; none when it takes it or none
     /// is held.
@@ -514,6 +514,17 @@ pub struct Screen {
     /// (MCL-Q103 (a), the user: the original's take no test of the turn). The host's ([`of`]
     /// gives none).
     pub waiting: bool,
+}
+
+/// What becomes of a combination a held artifact is dropped on whose place does not take it back
+/// ([`Screen::lifts`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Lift {
+    /// It goes to a backpack's end first, a move of its own, and is held there.
+    To(ArtifactAt),
+    /// Both backpacks are full: it is in hand and nowhere else, as in the original, and nothing is
+    /// sent before nothing is in hand (`meeting::Open::steps`; design §6.68, MCL-Q264).
+    InHand,
 }
 
 /// Why the backpack refuses the artifact held on the cursor (`backpack_refusal_text` 0x4E2ED0;
@@ -790,8 +801,10 @@ fn quick_of(
         },
         HeroShown::of,
     );
+    let player = view.players.get(usize::from(map_hero.owner));
+    let faction = player.and_then(|p| p.faction);
     let own: Vec<_> = (map_hero.own.iter())
-        .flat_map(|o| disguised(sources, o))
+        .flat_map(|o| disguised(sources, o, faction))
         .collect();
     let army = core::array::from_fn(|place| {
         (own.iter().find(|(slot, ..)| usize::from(*slot) == place))
@@ -869,9 +882,6 @@ fn told_quick(sources: &Sources<'_>, mut quick: Quick, told: &HeroQuickView) -> 
     quick
 }
 
-/// The Disguise level that shows the owner's faction's creature (0x52EF7B).
-const DISGUISE_EXPERT: u8 = 3;
-
 /// A stack of `count` of the creature of handle `creature` as the windows' facts have it.
 fn stack(sources: &Sources<'_>, creature: u16, count: u32) -> Option<Stack> {
     (sources.manifest.keys.creatures.get(usize::from(creature)))
@@ -884,12 +894,12 @@ fn stack(sources: &Sources<'_>, creature: u16, count: u32) -> Option<Stack> {
 
 /// An own hero's army as its quick view shows it (slot, creature, count): under Disguise as its
 /// foes see it, to its owner too (`hero_displayed_army` 0x52EF5C asks no viewer, A-72; E24 M6 T9,
-/// MCL-Q291), by the engine's own derivation ([`h3_game::shown_stacks`]); at Expert, whose
-/// creature is the owner's faction's, which the view does not tell, its true army.
-// stub: MCL-STUB-147 (an own hero's quick view under Expert Disguise)
-fn disguised(sources: &Sources<'_>, own: &OwnMapHero) -> Vec<(u8, u16, u32)> {
+/// MCL-Q291 (a)), by the engine's own derivation ([`h3_game::shown_stacks`]), at Expert the most
+/// valuable creature of the owner's `faction`, which the view tells that player alone
+/// (`Player::faction`).
+fn disguised(sources: &Sources<'_>, own: &OwnMapHero, faction: Option<u16>) -> Vec<(u8, u16, u32)> {
     let truly = own.army.iter().map(|s| (s.slot, s.creature, s.count));
-    let Some(level) = own.spells.disguise.filter(|&l| l < DISGUISE_EXPERT) else {
+    let Some(level) = own.spells.disguise else {
         return truly.collect();
     };
     let army: Vec<h3_contracts::ArmyStack> = (own.army.iter())
@@ -900,7 +910,8 @@ fn disguised(sources: &Sources<'_>, own: &OwnMapHero) -> Vec<(u8, u16, u32)> {
         })
         .collect();
     let rules = (sources.rules.core(), sources.rules.adventure());
-    let shown = h3_game::shown_stacks(rules, (&army, Some(level), None), status::QUICK_WHOLE);
+    let faction = faction.map(Handle::from_raw);
+    let shown = h3_game::shown_stacks(rules, (&army, Some(level), faction), status::QUICK_WHOLE);
     truly
         .zip(shown)
         .map(|((slot, ..), s)| (slot, s.creature.raw(), s.count.unwrap_or(0)))

@@ -46,11 +46,11 @@ use h3_kernel::handle::Handle;
 use crate::wire::WireU64;
 use crate::wire::game::{
     Adventure, AdventureReveal, AllyHero, AllySeen, AltarItem, AltarStack, AltarWindow, Amount,
-    ArmyStack, ArmyTold, Artifact, ArtifactSale, Boat, Bonuses, Choice, ChoiceKind, Conditions,
-    CreatureCount, Decision, Defeat, DefeatReason, DetailsTold, EndReason, EndTown, Formation,
-    GameObservation, GameResult, GameReveal, Garrison, GarrisonHero, GarrisonStack, Goal, GoalKind,
-    Guards, GuardsSeen, GuildHero, GuildPart, GuildPlayer, GuildRanking, GuildRow, Handicap,
-    HeroDetails, HeroFacts, HeroInfo, HeroLook, HeroLooks, HeroQuickView, HillFortRow,
+    ArmyStack, ArmyTold, Artifact, ArtifactSale, Boat, BonusArtifact, Bonuses, Choice, ChoiceKind,
+    Conditions, CreatureCount, Decision, Defeat, DefeatReason, DetailsTold, EndReason, EndTown,
+    Formation, GameObservation, GameResult, GameReveal, Garrison, GarrisonHero, GarrisonStack,
+    Goal, GoalKind, Guards, GuardsSeen, GuildHero, GuildPart, GuildPlayer, GuildRanking, GuildRow,
+    Handicap, HeroDetails, HeroFacts, HeroInfo, HeroLook, HeroLooks, HeroQuickView, HillFortRow,
     HillFortState, HillFortWindow, Hire, HireCreature, HireSeen, HireTarget, HiredPart, Known,
     KnownObject as WireKnownObject, LevelUp, ListedName, Loss, LossKind, LostView, Lot,
     MapGarrison, MapHero, MarketScreen, MarketSeen, MarketWindow, MeetingPart, Monster, Month,
@@ -68,10 +68,11 @@ mod manifest;
 mod query;
 mod world;
 
+pub(crate) use command::place_to_engine;
 pub use command::{cast_reject, command, command_to_engine, reject};
 pub use event::{ended, events};
 pub use manifest::{host_rules, key_tables, manifest, map_offer, offer_clock};
-pub use query::{answer, book_spell, glance, held, moves, puzzle, rumour, town_screen};
+pub use query::{answer, book_spell, glance, held, moves, puzzle, rumour, town_screen, trade_held};
 pub use world::{world_effect, world_view};
 
 /// What `viewer` may know of the game, on the wire (`h3_game::observe`).
@@ -266,6 +267,7 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
         battle,
         days_without_town,
         quick_combat,
+        bonus_artifact,
         result,
         conditions,
         score,
@@ -289,6 +291,7 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
                      defeated,
                      handicap,
                      bonus,
+                     faction,
                  }| Player {
                     colour,
                     team,
@@ -297,6 +300,7 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
                     defeated: defeated.map(defeat),
                     handicap: handicap_wire(handicap),
                     bonus: bonus.map(start_bonus),
+                    faction: faction.map(Handle::raw),
                 },
             )
             .collect(),
@@ -315,6 +319,7 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
         battle: battle.as_ref().map(crate::map::observation),
         days_without_town: *days_without_town,
         quick_combat: *quick_combat,
+        bonus_artifact: bonus_artifact.map(start_artifact),
         result: result.map(game_result),
         conditions: conditions_view(*conditions),
         score: score.map(score_wire),
@@ -484,6 +489,15 @@ pub(super) const fn handicap_wire(handicap: h3_game::Handicap) -> Handicap {
         h3_game::Handicap::None => Handicap::None,
         h3_game::Handicap::Mild => Handicap::Mild,
         h3_game::Handicap::Severe => Handicap::Severe,
+    }
+}
+
+/// The viewer's own starting bonus's treasure (GAM-BON-004, v167).
+fn start_artifact(given: h3_game::BonusArtifact) -> BonusArtifact {
+    BonusArtifact {
+        hero: given.hero.raw(),
+        artifact: given.artifact.raw(),
+        place: command::artifact_place(given.place),
     }
 }
 
@@ -1233,6 +1247,7 @@ fn hero_facts(f: &EngineFacts) -> HeroFacts {
             .iter()
             .filter_map(super::morale_luck)
             .collect(),
+        alliance: f.alliance,
         stacks: f.stacks.iter().map(stack_facts).collect(),
     }
 }
@@ -1337,7 +1352,6 @@ pub(super) fn ally_hero(view: &h3_game::AllyHeroView) -> AllyHero {
             h3_game::AllySeen::Held {
                 details,
                 facts,
-                alliance,
                 formation,
                 tactics,
             } => {
@@ -1358,7 +1372,6 @@ pub(super) fn ally_hero(view: &h3_game::AllyHeroView) -> AllyHero {
                     backpack,
                     mana,
                     facts: hero_facts(facts),
-                    alliance: *alliance,
                     formation: formation_of(*formation),
                     tactics: *tactics,
                 }
@@ -1834,6 +1847,7 @@ fn own_map_hero(h: &OwnHeroView) -> OwnMapHero {
         army: stacks,
         movement,
         max_movement,
+        can_move,
         formation,
         tactics,
         marks,
@@ -1846,6 +1860,7 @@ fn own_map_hero(h: &OwnHeroView) -> OwnMapHero {
         army: army(stacks),
         movement: *movement,
         max_movement: *max_movement,
+        can_move: *can_move,
         formation: match formation {
             EngineFormation::Loose => Formation::Loose,
             EngineFormation::Tight => Formation::Tight,

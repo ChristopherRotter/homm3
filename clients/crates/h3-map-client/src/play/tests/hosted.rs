@@ -204,7 +204,8 @@ fn meeting<'s>(
     s: &'s mut dyn Session,
     _hero: u16,
 ) -> Result<Box<dyn Attended + 's>, String> {
-    meeting_play::Hosted::open(s, screen(drawn)).map(|d| Box::new(d) as Box<dyn Attended + 's>)
+    meeting_play::Hosted::open(s, screen(drawn), None)
+        .map(|d| Box::new(d) as Box<dyn Attended + 's>)
 }
 
 fn university<'s>(
@@ -332,7 +333,8 @@ fn sacrifices<'s>(
         player: 0,
         bugs: Bugs::Fixed,
     };
-    altar_play::Hosted::open(s, laying, true).map(|d| Box::new(d) as Box<dyn Attended + 's>)
+    altar_play::Hosted::open(s, laying, (true, drawn.keys))
+        .map(|d| Box::new(d) as Box<dyn Attended + 's>)
 }
 
 /// The view of the world over a map of its own (`crate::world_play::tests`), its tables the test's
@@ -890,7 +892,7 @@ fn before_sod_a_set_worn_whole_asks_nothing() {
                     };
                     let mut window: Box<dyn Attended + '_> = match step {
                         None => Box::new(hero_play::Hosted::open(s, fixed, hero).unwrap()),
-                        Some(_) => Box::new(meeting_play::Hosted::open(s, fixed).unwrap()),
+                        Some(_) => Box::new(meeting_play::Hosted::open(s, fixed, None).unwrap()),
                     };
                     window.input(&point(helm), BEGAN + 50);
                     right(&mut *window, true);
@@ -1075,6 +1077,131 @@ fn a_description_is_held_over_every_window_s_creature_dialog() {
             key(window, BEGAN + 1_020, Key::Return);
             assert_eq!(window.closed(), None, "{name}: {:?}", window.report());
             assert_eq!(sent(plan), 0, "{name}: {:?}", plan.sent);
+        });
+    }
+}
+
+#[test]
+fn the_altar_s_spell_book_opens_the_hero_s_over_the_window() {
+    // E24 M6 T9 (`MCL-STUB-115`; `altar_worn_click` 0x5632A0, design-m6 §6.64): the worn Spell
+    // Book's click opens the hero's book as the hero screen's does: its cursor, its boxes, its keys,
+    // nothing cast; Enter closes it alone; its memory the session's, the next book on its bookmark.
+    let altar = Hosts {
+        name: "altar-book",
+        text: include_str!("../../../../../map/altar/altar-book.toml"),
+        step: UP,
+        opens: sacrifices,
+    };
+    let book = (368, 325);
+    with_window(&altar, UNLIMITED, |window, plan| {
+        window.input(&point(book), BEGAN + 90);
+        let alone = pixels(window);
+        click(window, BEGAN + 100, book);
+        let lines = window.report();
+        assert!(
+            told(&lines, "spell book opened: adventure 15 0"),
+            "{lines:?}"
+        );
+        assert!(pixels(window) != alone && !window.boxed() && !window.waits());
+        // Fly's place: the book's cursor; its text held by the right button.
+        window.input(&point((332, 315)), BEGAN + 110);
+        assert_eq!(window.cursor_frame(), Some(1));
+        right(window, true);
+        assert!(window.hides_cursor());
+        right(window, false);
+        // Its left press tells the text too: nothing is cast.
+        click(window, BEGAN + 120, (332, 315));
+        assert!(window.boxed());
+        key(window, BEGAN + 130, Key::Return);
+        assert!(!window.boxed());
+        // The combat bookmark, then Enter: the book closed, the window open.
+        click(window, BEGAN + 140, (327, 429));
+        key(window, BEGAN + 150, Key::Return);
+        assert!(told(&window.report(), "spell book closed"));
+        assert_eq!((window.closed(), window.cursor_frame()), (None, None));
+        assert!(window.changed() && pixels(window) == alone);
+        click(window, BEGAN + 160, book);
+        let lines = window.report();
+        assert!(told(&lines, "spell book opened: combat"), "{lines:?}");
+        // The session's error closes both.
+        plan.error.set(true);
+        pass(window, BEGAN + 200);
+        assert_eq!(window.closed(), Some(Closed::Return));
+        let lines = window.report();
+        assert!(told(&lines, "spell book closed: ") && told(&lines, "Altar's window closed: "));
+    });
+}
+
+#[test]
+fn the_altar_s_spell_book_lists_what_the_hero_wears_in_the_window() {
+    // E24 M6 T9 (`MCL-STUB-115` lifted; recorded: `book-tome`): the Tome of Earth Magic laid on the
+    // altar, its spells gone from the book; worn again, there again. Nothing is sent.
+    let altar = Hosts {
+        name: "altar-book-tome",
+        text: include_str!("../../../../../map/altar/altar-book.toml"),
+        step: UP,
+        opens: sacrifices,
+    };
+    let (tome, place, book) = ((141, 157), (438, 76), (368, 325));
+    with_window(&altar, UNLIMITED, |window, plan| {
+        let combat = |window: &mut dyn Attended| {
+            click(window, BEGAN + 100, book);
+            click(window, BEGAN + 110, (327, 429));
+            let shown = pixels(window);
+            let lines = window.report();
+            key(window, BEGAN + 120, Key::Return);
+            assert!(told(&window.report(), "spell book closed"), "{lines:?}");
+            shown
+        };
+        let whole = combat(window);
+        assert!(combat(window) == whole);
+        click(window, BEGAN + 200, tome);
+        assert_eq!(window.artifact(), Some(89), "{:?}", window.report());
+        click(window, BEGAN + 210, place);
+        assert_eq!(window.artifact(), None);
+        assert!(combat(window) != whole);
+        click(window, BEGAN + 220, place);
+        click(window, BEGAN + 230, tome);
+        assert!(combat(window) == whole);
+        assert_eq!(sent(plan), 0, "{:?}", plan.sent);
+    });
+}
+
+#[test]
+fn a_button_the_left_button_holds_clicks_at_the_right_one_s_release_in_every_window() {
+    // E24 M6 T9 (design-m6 §6.63; `def_button_message` 0x45632D to 0x45644B, CLT-Q72 (a)): each
+    // window's closing button found from the bottom right by its press sample, held by the left button
+    // and let go by the right one: the window closes. The spell book has no such button.
+    for hosts in WINDOWS.iter().filter(|h| h.name != "book") {
+        let name = hosts.name;
+        with_window(hosts, UNLIMITED, |window, _| {
+            let mut points = (6..600)
+                .step_by(12)
+                .rev()
+                .flat_map(|y| (6..800).step_by(12).rev().map(move |x| (x, y)));
+            let closes = points.find(|&at| {
+                window.input(&point(at), BEGAN + 50);
+                window.sounds();
+                let press = Event::Click { down: true, at };
+                window.input(&Input::Event(press, None), BEGAN + 60);
+                if window.sounds().is_empty() {
+                    let release = Event::Click { down: false, at };
+                    window.input(&Input::Event(release, None), BEGAN + 60);
+                } else {
+                    assert_eq!(window.closed(), None, "{name}: closed by the press");
+                    right(window, false);
+                }
+                // What opened over the window (a box, a creature's dialog, the Tavern's Thieves'
+                // Guild): closed.
+                let over = window.boxed()
+                    || window.cursor_frame().is_some()
+                    || told(&window.report(), "Guild opened");
+                if window.closed().is_none() && over {
+                    key(window, BEGAN + 60, Key::Return);
+                }
+                window.closed().is_some()
+            });
+            assert!(closes.is_some(), "{name}: {:?}", window.report());
         });
     }
 }
@@ -1371,8 +1498,8 @@ fn a_worn_artifact_goes_onto_a_combination_its_hero_cannot_take_back() {
     // E24 M6 T9 (`swap_worn_click` 0x5AF7E3 to 0x5AF951): the Knight's axe onto the Cleric's
     // Angelic Alliance, for which the Knight's helm leaves no room: two moves, the Alliance on the
     // cursor, kept by OK in the backpack it was lifted into (MCL-Q211 (b)): the Cleric's, or the
-    // Knight's where the Cleric's is full; with both full the position stays dark. The first move
-    // refused, the second is not sent.
+    // Knight's where the Cleric's is full; with both full in hand alone, nothing sent, and by OK all
+    // of it where it was (§6.68). The first move refused, the second is not sent.
     let swap = include_str!("../../../../../map/meeting/meeting-swap.toml");
     let full = |text: &str, held: &str| {
         let most = format!("backpack = [{}]", ["8"; 64].join(", "));
@@ -1407,25 +1534,20 @@ fn a_worn_artifact_goes_onto_a_combination_its_hero_cannot_take_back() {
             };
             let mut window = meeting(drawn_with, &mut late, hero).unwrap();
             click(&mut *window, BEGAN + 100, axe);
-            let held = window.artifact();
-            assert!(held.is_some(), "{name}: {:?}", window.report());
+            assert!(window.artifact().is_some(), "{name}: {:?}", window.report());
             drawn(&mut *window);
             plan.refused.set(refused.then_some(|_| true));
             click(&mut *window, BEGAN + 200, alliance_at);
             plan.refused.set(None);
             drawn(&mut *window);
             assert_eq!(sent(&plan), sends, "{name}: {:?}", window.report());
-            let holds = match (refused, sends) {
-                (true, _) => None,
-                (_, 0) => held,
-                _ => Some(129),
-            };
+            let holds = (!refused).then_some(129);
             assert_eq!(window.artifact(), holds, "{name}");
             key(&mut *window, BEGAN + 300, Key::Return);
             assert_eq!(window.closed(), Some(Closed::Return), "{name}");
             drop(window);
             let mut want = before.clone();
-            if holds == Some(129) {
+            if sends == 2 {
                 // The axe the Cleric's in the Alliance's place, the Alliance carried.
                 want[0].0 -= 1;
                 want[usize::from(name == "swap")].1 += 1;
@@ -2005,4 +2127,245 @@ fn a_seat_re_taken_with_a_window_s_decision_open_plays_on() {
         assert_eq!(viewed.decision(), None);
         assert_eq!(viewed.end_turn(BEGAN + 100).unwrap(), Ended::Waits);
     });
+}
+
+/// The Knight's clover (46) and cards (47), the Cleric's Statue of Legion (133), which takes every
+/// misc position, and both backpacks full: the hero's worn artifacts change places by the hand alone
+/// (E24 M6 T9, design §6.68).
+const HAND: &str = include_str!("../../../../../map/meeting/meeting-hand.toml");
+
+/// The place of the misc position `n` (0 the first) of the hero on `side` in the meeting's window.
+fn misc(side: i32, n: usize) -> At {
+    let at = h3_map_view::hero::POSITION_AT;
+    // The right hand's is known ([`AXE_AT`]).
+    let ([x, y], [hand_x, hand_y]) = (at[9 + n], at[3]);
+    let (axe_x, axe_y) = AXE_AT;
+    (axe_x + x - hand_x + 432 * side, axe_y + y - hand_y)
+}
+
+/// The visitor's right hand in the meeting's window.
+const AXE_AT: At = (70, 241);
+
+/// The hand's presses, the clover's hero on side `of`: the clover up, onto the Statue, that onto the
+/// cards, those beside the clover; what each leaves on the cursor.
+fn presses(of: i32) -> [(At, Option<u32>); 4] {
+    [
+        (misc(of, 0), Some(46)),
+        (misc(1 - of, 0), Some(133)),
+        (misc(of, 1), Some(47)),
+        (misc(1 - of, 1), None),
+    ]
+}
+
+/// The first `n` of [`presses`] of side `of` on `window`, a frame drawn after each.
+fn pressed(window: &mut dyn Attended, of: i32, n: usize) {
+    for ((at, holds), now) in presses(of).into_iter().zip(BEGAN + 100..).take(n) {
+        click(window, now, at);
+        drawn(window);
+        assert_eq!(window.artifact(), holds, "{at:?}: {:?}", window.report());
+    }
+}
+
+/// `before` with the hand's presses made: the Knight wears the Statue alone, the Cleric the clover
+/// and the cards.
+fn exchanged(before: &Wears) -> Wears {
+    let mut want = before.clone();
+    let [knight, cleric] = &mut want[..] else {
+        panic!("not two heroes: {before:?}");
+    };
+    let (clover, statue, cards) = (knight.0[9].take(), cleric.0[9].take(), knight.0[10].take());
+    (cleric.0[9], knight.0[10], cleric.0[10]) = (clover, statue, cards);
+    want
+}
+
+#[test]
+fn a_third_artifact_changes_places_by_one_command_with_both_backpacks_full() {
+    // HER-ART-009, MCL-Q264: the original's cursor holds each in turn (`swap_worn_click` 0x5AF91C);
+    // nothing is sent before the last has its place, then one command, taken or refused whole.
+    for refused in [false, true] {
+        with_game(HAND, "hand-three", UNLIMITED, |drawn_with, s| {
+            let hero = entered(s, EAST);
+            let before = artifacts(s);
+            let plan = Plan::default();
+            let mut late = Late {
+                inner: &mut *s,
+                plan: &plan,
+            };
+            let mut window = meeting(drawn_with, &mut late, hero).unwrap();
+            pressed(&mut *window, 0, 3);
+            assert_eq!(sent(&plan), 0);
+            plan.refused.set(refused.then_some(|_| true));
+            click(&mut *window, BEGAN + 200, misc(1, 1));
+            drawn(&mut *window);
+            plan.refused.set(None);
+            assert_eq!((window.artifact(), sent(&plan)), (None, 1));
+            key(&mut *window, BEGAN + 300, Key::Return);
+            assert_eq!(window.closed(), Some(Closed::Return));
+            assert_eq!(sent(&plan), 1);
+            drop(window);
+            let want = if refused { before } else { exchanged(&before) };
+            assert_eq!(artifacts(s), want, "{refused}");
+        });
+    }
+}
+
+#[test]
+fn what_is_in_hand_as_the_meeting_closes_was_never_moved() {
+    // MCL-Q211 (b): after one drop or two, at every close nothing was sent and each is where it was;
+    // the drops undone one by one too.
+    for n in [2, 3] {
+        for ends in ["key", "time", "input", "undone"] {
+            let timer = if ends == "time" || ends == "input" {
+                MINUTE
+            } else {
+                UNLIMITED
+            };
+            with_game(HAND, &format!("hand-{n}-{ends}"), timer, |drawn_with, s| {
+                let hero = entered(s, EAST);
+                let before = artifacts(s);
+                let plan = Plan::default();
+                let mut late = Late {
+                    inner: &mut *s,
+                    plan: &plan,
+                };
+                let mut window = meeting(drawn_with, &mut late, hero).unwrap();
+                pressed(&mut *window, 0, n);
+                match ends {
+                    "key" => key(&mut *window, BEGAN + 300, Key::Return),
+                    "time" => pass(&mut *window, OVER),
+                    "input" => {
+                        click(&mut *window, OVER, misc(1, 1));
+                        pass(&mut *window, OVER);
+                    }
+                    _ => {
+                        for (k, (at, _)) in (0..).zip(presses(0).into_iter().take(n).rev()) {
+                            click(&mut *window, BEGAN + 300 + k, at);
+                        }
+                        assert_eq!(window.artifact(), None);
+                        key(&mut *window, BEGAN + 400, Key::Return);
+                    }
+                }
+                assert_eq!(window.closed(), Some(Closed::Return), "{n} {ends}");
+                // (The last drop come with the turn's end is refused whole.)
+                let late = usize::from((n, ends) == (3, "input"));
+                assert_eq!(sent(&plan), late, "{n} {ends}: {:?}", window.report());
+                drop(window);
+                assert_eq!(artifacts(s), before, "{n} {ends}");
+            });
+        }
+    }
+}
+
+#[test]
+fn the_original_s_close_gives_the_visitor_what_is_in_hand_by_the_same_command() {
+    // `swap_manager_close` 0x5AED20, in the original's profile: the cards in hand go to the
+    // visitor's first position that takes them, all the steps with them. Where it has none and its
+    // backpack is full the engine refuses all of it (the original loses the artifact).
+    for of in [0, 1] {
+        let mut text = HAND.to_owned();
+        if of == 1 {
+            let (two, one) = ("worn = [[9, 46], [10, 47]]", "worn = [[9, 133]]");
+            text = text
+                .replace(two, "worn = []")
+                .replace(one, two)
+                .replace("worn = []", one);
+        }
+        with_game(
+            &text,
+            &format!("hand-original-{of}"),
+            UNLIMITED,
+            |drawn_with, s| {
+                entered(s, EAST);
+                let before = artifacts(s);
+                let original = hero_play::Fixed {
+                    bugs: Bugs::Original,
+                    ..screen(drawn_with)
+                };
+                let mut window = meeting_play::Hosted::open(s, original, None).unwrap();
+                pressed(&mut window, of, 3);
+                key(&mut window, BEGAN + 300, Key::Return);
+                assert_eq!(window.closed(), Some(Closed::Return));
+                let lines = window.report();
+                drop(window);
+                assert_eq!(told(&lines, "refused"), of == 0, "{lines:?}");
+                let want = if of == 0 {
+                    before
+                } else {
+                    let mut mirrored = before;
+                    mirrored.reverse();
+                    let mut want = exchanged(&mirrored);
+                    want.reverse();
+                    want
+                };
+                assert_eq!(artifacts(s), want, "{of}");
+            },
+        );
+    }
+}
+
+#[test]
+fn what_is_in_hand_over_a_server_ends_with_the_turn_and_the_connection() {
+    // As the hot seat's: the reads asked of the server with the steps, the one command at the last;
+    // the server's end of the turn and a lost connection leave each artifact where it was.
+    for ends in ["made", "time", "lost"] {
+        with_game(HAND, "served-hand", UNLIMITED, |drawn_with, s| {
+            let map = s.map().to_path_buf();
+            let name = format!("served-hand-{ends}");
+            let (mut online, _blue, host) = uploaded_pair(&name, &map, Some(60_000));
+            host.elapse(1, 0);
+            let rules = host_rules();
+            let mut kept = Kept {
+                clocked: (online.seat(RED).unwrap().clocked(), BEGAN),
+                ..Kept::default()
+            };
+            let mut viewed = online_view(&mut online, (&map, &rules), (RED, 0), &mut kept);
+            let manifest = viewed.record().unwrap().0.header.manifest;
+            let drawn_with = Drawn {
+                manifest: &manifest,
+                ..*drawn_with
+            };
+            let hero = entered(&mut viewed, EAST);
+            let before = artifacts(&viewed);
+            let mut window = meeting(&drawn_with, &mut viewed, hero).unwrap();
+            pressed(&mut *window, 0, if ends == "made" { 4 } else { 3 });
+            let mut want = before.clone();
+            match ends {
+                "made" => {
+                    let lines = window.report();
+                    assert!(!told(&lines, "refused"), "{lines:?}");
+                    key(&mut *window, BEGAN + 300, Key::Return);
+                    want = exchanged(&before);
+                }
+                "time" => host.elapse(1, 61_000),
+                _ => {
+                    host.faults(|f| f.deaf = true);
+                    host.cut(host.seats()[0]);
+                    // A drop while the seat is away is refused, nothing in hand any more.
+                    for now in 0..200 {
+                        pass(&mut *window, BEGAN + 300 + now);
+                        std::thread::sleep(std::time::Duration::from_millis(2));
+                    }
+                    click(&mut *window, BEGAN + 600, misc(1, 1));
+                    assert_eq!(window.artifact(), None, "{:?}", window.report());
+                    host.faults(|f| f.deaf = false);
+                    host.elapse(1, 61_000);
+                }
+            }
+            for _ in 0..1_000 {
+                if window.closed().is_some() {
+                    break;
+                }
+                pass(&mut *window, OVER);
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            assert_eq!(
+                window.closed(),
+                Some(Closed::Return),
+                "{ends}: {:?}",
+                window.report()
+            );
+            drop(window);
+            assert_eq!(artifacts(&viewed), want, "{ends}");
+        });
+    }
 }

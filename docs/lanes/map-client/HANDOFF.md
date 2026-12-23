@@ -5,7 +5,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 ## Current state
 
 - **E24** (`docs/epics/E24-map-client.md`; log `E24-log.md`, design `E24-design.md`): **M1** to
-  **M5** closed and archived (`E24-archive.md`); M5's rules bind what follows: **the engine and
+  **M5** and **M7** (the town screen, 2026-12-23; `E24-log-m7.md`, `E24-design-m7.md`; its rest: the queue)
+  closed and archived (`E24-archive.md`); M5's rules bind what follows: **the engine and
   the server the only authority**, **the shell on top**, **no freeze for loading content** (the
   epic's decisions). The crates `clients/crates/h3-map-view` (pure) and `h3-map-client` (its
   adapters, play and the `h3-map-view` binary); 56 situations and every sequence and scripted game
@@ -15,28 +16,28 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   verified here before another kit. **M8** (live play against the server; the epic's M8 section,
   design `E24-design-m8.md`, log `E24-log-m8.md`): **all its tasks built**
   (T1 to T8; design-m8 §8.2 to §8.50; the runners `clients/map/games/*.online*.sh`): two players set a
-  game up from the main menu over a local `h3-server` and play it to its end. **Protocol v165** (M7's), game
+  game up from the main menu over a local `h3-server` and play it to its end. **Protocol v167** (M6's), game
   state hash v51, the whole journal's format 3. **The hand test** of the kit `m8a` played to its end by the user
   (2026-12-22, the log), its findings fixed (design-m8 §8.52 to §8.55), and **T10** built, the known differences made
   the original's (§8.55 to §8.60). **Next:** the second look's
   findings (2026-12-23; the largest Load Game over the network), his answers (below), the kit `m8-net`, M8's archive.
   `SRV-STUB-10` deferred by the user until a view needs it; `[limits] host_map_file_bytes` 1 MiB since T2c3b. The pictures' and
   texts' conversion copies: `BACKLOG.md`'s refactoring target (T3b's `shared/`).
-- **Sub-lanes** (the user, 2026-12-04; `docs/08-work-process.md`, "Sub-lanes"; the epic's "The
-  parallel plan"): **`map-client-sub1`** runs M6 (`sub1/HANDOFF.md`, `QUEUE.md`), **`-sub2`** M7
-  (`sub2/`), beside this lane's M8; their branches `map-client/e24-m6-…`, `-m7-…`. Ids by
-  range: this lane MCL-Q94 to Q199, MCL-STUB-27 to -99, MCL-QUIRK-1 to -99; sub1 MCL-Q200 to
-  Q299, MCL-STUB-100 to -199, MCL-QUIRK-100 to -199; sub2 MCL-Q300 to Q399, MCL-STUB-200 to -299,
-  MCL-QUIRK-200 to -299. This queue's inbox stays the one inbox: its M6 and M7 entries are the
-  sub-lanes' to take.
+- **Sub-lane** (the user, 2026-12-04; `docs/08-work-process.md`, "Sub-lanes"; the epic's "The
+  parallel plan"): **`map-client-sub1`** runs M6 (`sub1/HANDOFF.md`, `QUEUE.md`) beside this lane's
+  M8; its branches `map-client/e24-m6-…`. M7's ended with its milestone. Ids by range: this lane
+  MCL-Q94 to Q199, MCL-STUB-27 to -99, MCL-QUIRK-1 to -99; sub1 MCL-Q200 to Q299, MCL-STUB-100 to
+  -199, MCL-QUIRK-100 to -199; above them M7's, retired. This queue's inbox stays the one inbox:
+  its M6 entries are the sub-lane's to take. Quirks: `QUIRKS.md` (its move: the queue).
 - **Open questions:** MCL-Q29, Q31 to Q35, Q59, Q64, Q68 to Q74, Q76, Q77, Q79, Q80, Q86, Q109; **M8's**, each in
-  the review list: Q122 to Q125, Q127 (T7c), Q130 (T7d), Q174 (T8), Q180, Q187, Q191, Q196. **43 answered 2026-12-22** (20:46; with sub2's
-  Q302, Q310): 29 to build (the queue's M8 T10, sub2's M7 T9, the epic's "The last task"), 14 stay ours.
+  the review list: Q122 to Q125, Q127 (T7c), Q130 (T7d), Q174 (T8), Q180, Q187, Q191, Q196. **43 answered 2026-12-22** (20:46; with M7's
+  Q302, Q310): 29 to build (M8's T10 and M7's T9, done; the epic's "The last task"), 14 stay ours.
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4` (a record's days left), `-5`, `-7`, `-8`, `-11` to
   `-16`, `-20` to `-26`, `-36` (the chat's cheat codes, line check and wrapped lines' count), `-40` (a
   hot seat's hidden question in no record), `-50`
   (Random Map in a network game), `-54` (the transfer's shares), `-55` (a monster's own tile, the
-  inbox), `-70`, `-71` (objects added in play), `-82`, `-83` (the sound's), `-85`, `-86`, `-90`, `-93`, `-96` (T10's rest, the queue). Free ids: **MCL-Q179,
+  inbox), `-70`, `-71` (objects added in play), `-82`, `-83` (the sound's), `-85`, `-86`, `-90`, `-93`, `-96` (T10's rest, the queue), `-212`, `-216`,
+  `-219`, `-220` (M7's rest, the queue). Free ids: **MCL-Q179,
   Q181, Q189, Q193, Q198, Q199** (then a new range), **MCL-STUB-84, -88, -89, -97**.
 - **Open pull requests** (2026-12-23): none (#1810, #1814 merged). In work: `map-client/e24-m8-look2` (the second look's
   findings, the log's last entry), from `-look2-client`, `-look2-walk`, `-look2-load`. The review branches
@@ -65,6 +66,9 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-23, E24 M7 closed** (docs only, one worker, after the user's five answers on the same branch): the kit
+  `m7d` passed; M7 and its review list archived, the sub-lane's folder gone (its queue's archive at the end of
+  `QUEUE-ARCHIVE.md`). The log's "M7's closure".
 - **2026-12-22 evening, the hand test's findings and T10's start** (a lead, three fixers, then T10's builders, by
   the user's instruction in parallel): #1788, #1790, #1795, #1800, then T10 by six builders in four hours of the night. **Worth keeping:** a
   fault only real Windows shows can be proved on GitHub's `windows-2025` runner by a scratch workflow; a hand-test

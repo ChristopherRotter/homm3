@@ -37,10 +37,10 @@ pub use clock::{Duel, GameClock, OfferClock, Timer};
 pub use command::{
     AdventureCommand, AdventureReject, AltarAnswer, AltarReject, Answer, ArenaChoice, ArmyCommand,
     ArmyRef, ArmyReject, ArmySlot, ArtifactAt, ArtifactPlace, CastReject, ChestChoice,
-    CombineReject, Consent, GameCommand, GameQuestion, GameReject, HillFortAnswer, HillFortReject,
-    HireAnswer, HireReject, Manage, ManageReject, MarketAnswer, MarketReject, MoveReject,
-    SchoolChoice, SkillOffer, SpellReject, StandReject, SystemCommand, TavernAnswer, TavernReject,
-    TownArmy, TownCommand, TownHeroChange, TownReject, UniversityAnswer,
+    CombineReject, Consent, GameCommand, GameQuestion, GameReject, HeldStep, HillFortAnswer,
+    HillFortReject, HireAnswer, HireReject, Manage, ManageReject, MarketAnswer, MarketReject,
+    MoveReject, SchoolChoice, SkillOffer, SpellReject, StandReject, SystemCommand, TavernAnswer,
+    TavernReject, TownArmy, TownCommand, TownHeroChange, TownReject, UniversityAnswer,
 };
 pub use event::{
     AdventureEvent, CastFailure, GameEvent, HeroChange, KnownPart, NothingWhy, QuestText,
@@ -49,14 +49,14 @@ pub use event::{
 pub use lobby::{Computer, HostRules, MapGameInfo, MapOffer, SeatKind, SeatedPlayer};
 pub use manifest::{GameKeyTables, GameManifest, GameRecordHeader, MapIdentity};
 pub use query::{
-    AllyHero, AllySeen, BookSpell, DIRECTIONS, GameAnswer, GameQuery, GlanceAnswer, Held, HeldLift,
-    HeldRefusal, LeaderStatistic, Merchants, MonsterGlance, Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE,
-    PUZZLE_TERRAIN, Puzzle, PuzzleObject, PuzzlePictures, PuzzleTile, Route, Rumour, SpellTargets,
-    TownOffer, TownScreen, UpgradeOffer,
+    AllyHero, AllySeen, BookSpell, DIRECTIONS, GameAnswer, GameQuery, GlanceAnswer, Held,
+    HeldDetails, HeldLift, HeldRefusal, LeaderStatistic, Merchants, MonsterGlance, MovedArtifact,
+    Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Puzzle, PuzzleObject, PuzzlePictures,
+    PuzzleTile, Route, Rumour, SpellTargets, TownOffer, TownScreen, TradeHeld, UpgradeOffer,
 };
 pub use world::{
-    FlatObject, SightKind, WorldGround, WorldObject, WorldPictures, WorldSight, WorldSpell,
-    WorldView,
+    FlatObject, SightKind, WorldGround, WorldMark, WorldObject, WorldPictures, WorldSight,
+    WorldSpell, WorldView,
 };
 
 /// A tile of the adventure map: its column, its row and its level (0 the surface, 1 the
@@ -261,6 +261,10 @@ pub struct OwnMapHero {
     pub movement: u32,
     /// Its day's maximum (ADR-0016 point 3).
     pub max_movement: u32,
+    /// Whether it can still move today (`h3_adventure::OwnHeroView::can_move`, ADV-MOV-018; E24 M6
+    /// T9, v166): its points left cover the cheapest straight step from its own tile, whatever
+    /// stands around it (a reach may hold no tile all the same).
+    pub can_move: bool,
     /// Its army's formation in battle.
     pub formation: Formation,
     /// Its tactics flag (ADV-ARM-006): off, it denies the tactics phase it would get
@@ -702,6 +706,10 @@ pub struct GameObservation {
     /// The viewer's Quick Combat setting (GAM-BAT-017; v148, E24 M8 T6c): its own, never another
     /// player's; its `GameEvent::QuickCombatSet` sets it.
     pub quick_combat: bool,
+    /// The treasure the viewer's starting bonus gave its first hero, and where (GAM-BON-004; v167,
+    /// E24 M6 T9): its own, never another player's, of which [`Player::bonus`] tells the kind alone.
+    /// No event changes it: the fold keeps the snapshot's.
+    pub bonus_artifact: Option<BonusArtifact>,
     /// The game's result, once it is over (GAM-END-004 to -007; v92, E10 T4): public.
     pub result: Option<GameResult>,
     /// The scenario's victory and loss as the build settled them (GAM-VIC-001; v95, E10 T10a2b):
@@ -776,7 +784,7 @@ pub enum Week {
     },
 }
 
-/// A player as every viewer sees it.
+/// A player as every viewer sees it, but for its faction, which it alone is told.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Player {
@@ -798,6 +806,9 @@ pub struct Player {
     /// Its starting bonus as the build gave it, a Random choice drawn (GAM-BON-001 to -004; v110,
     /// E10 T15c): public as the handicap; none without a choice. The amounts are not told.
     pub bonus: Option<StartBonus>,
+    /// Its faction as the build resolved it, a Random choice drawn (TWN-SET-001; E24 M6 T9, v166):
+    /// told to that player alone, none for every other player.
+    pub faction: Option<u16>,
 }
 
 /// A player's handicap (`h3_game::Handicap`, GAM-HCP-001; v110, E10 T15c): the share of its
@@ -822,6 +833,17 @@ pub enum StartBonus {
     Gold,
     /// Its faction's resource, or nothing without a faction.
     Resource,
+}
+
+/// The treasure of the viewer's own starting bonus (`h3_game::BonusArtifact`; v167, E24 M6 T9).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BonusArtifact {
+    /// The hero it was given.
+    pub hero: u16,
+    /// The artifact, by handle.
+    pub artifact: u16,
+    /// Its place there at the game's start.
+    pub place: ArtifactPlace,
 }
 
 /// A player's defeat (`h3_game::Defeat`, GAM-END-003; v92, E10 T4): the day of the check that
@@ -1939,6 +1961,9 @@ pub struct HeroFacts {
     /// battle bonuses on the map (HER-BAT-003: changes and caps, in their order): the right-click
     /// texts' lists.
     pub morale_luck: Vec<MoraleLuck>,
+    /// Whether any hero of its owner wears the Angelic Alliance (v166, GAM-HER-005; E24 M6 T9):
+    /// the flag its stacks' morale is summed with, which joins alignments in its description.
+    pub alliance: bool,
     /// Each occupied slot of its army, in its army's order.
     pub stacks: Vec<StackFacts>,
 }

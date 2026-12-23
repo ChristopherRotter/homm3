@@ -530,7 +530,7 @@ pub fn scored(rules: &Rules, case: &Case, maker: (&str, Maker)) -> Option<String
         ..preset(&rules.core, &settings)
     };
     if let Maker::Custom(Some(sea)) = maker.1 {
-        objectives.sea[1] = sea;
+        (objectives.sea_least[1], objectives.sea[1]) = (sea, sea);
     }
     let custom = Settings {
         generator: Generator::Objective(objectives),

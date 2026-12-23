@@ -33,25 +33,32 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+use h3_assets::fnt::Font;
 use h3_contracts::PlayerId;
 use h3_game::Viewer;
 use h3_map_view::batch::Batch;
+use h3_map_view::battle_chat::{BattleChat, built};
+use h3_map_view::clock::said_text;
 use h3_map_view::compose::compose;
 use h3_map_view::creature::Sources;
 use h3_map_view::hero::{self, Kit, Portraits};
 use h3_map_view::meeting::{self, Answer, Open};
 use h3_map_view::scene::{Draw, Scene};
+use h3_map_view::timeline::sent;
 use h3_protocol::map::game::observe;
-use h3_protocol::wire::game::{GameCommand, GameObservation};
+use h3_protocol::wire::game::{GameCommand, GameObservation, HeldStep};
 use h3_render::Bugs;
-use h3_ui::edit::Scan;
+use h3_render::text::line_count;
+use h3_ui::chat::{ChatKey, Sent};
+use h3_ui::edit::{ESCAPE, RETURN, Scan};
 use h3_ui::message::{MessageBox, Style};
 use h3_ui::stats::Memory;
+use h3_ui::text::{Args, encode_1252};
 
 use crate::army::{listed, step, stepped};
 use crate::creature::begin;
 use crate::hero::{
-    Input, Run, artifacts_after, held_cursor, input, load, parts, shown_at, told_box,
+    F1, Input, Run, TAB, artifacts_after, held_cursor, input, load, parts, shown_at, told_box,
 };
 use crate::{files, held};
 use h3_battle_client::writes;
@@ -81,6 +88,16 @@ pub struct Options {
     /// The mouse there after the inputs (`--pointer`, the harness's; T4b2b): an artifact held on
     /// the cursor drawn there.
     pub pointer: Option<[i32; 2]>,
+}
+
+/// An input's text as inputs: a `type:<text>`'s characters each, `wait:<ms>`, else the hero
+/// screen's ([`input`]).
+fn words(value: &str) -> Option<Vec<Input>> {
+    match value.split_once(':') {
+        Some(("type", text)) => Some(text.chars().map(Input::Type).collect()),
+        Some(("wait", ms)) => ms.parse().ok().map(|ms| vec![Input::Wait(ms)]),
+        _ => input(value).map(|input| vec![input]),
+    }
 }
 
 /// `<a>,<b>` as two numbers.
@@ -116,8 +133,8 @@ impl Options {
                         .map_err(|_| format!("meeting: `--hero {value}` is no number"))?;
                 }
                 "--step" => step_by = Some(step(value)?),
-                "--input" => inputs.push(
-                    input(value)
+                "--input" => inputs.extend(
+                    words(value)
                         .ok_or_else(|| format!("meeting: `--input {value}` is no input"))?,
                 ),
                 "--shown" => {
@@ -208,18 +225,18 @@ fn laid(
     run: &Run<'_>,
     layout: &meeting::MeetingLayout,
     hero: (&hero::HeroLayout, Portraits<'_>),
-    held: Option<(u16, &hero::Held)>,
+    held: Option<&Holding>,
 ) -> Result<(meeting::Meeting, MessageBox), String> {
-    let view = run.view(held.map_or(0, |(off, _)| off), held.map(|(_, h)| h))?;
+    let view = view(run, held)?;
     let mut shown = meeting::of(run.sources, &view, hero)
         .ok_or_else(|| format!("no meeting: {:?}", view.decision.as_ref()))?;
-    if let Some((off, h)) = held {
+    if let Some((off, h, steps)) = held {
         for screen in &mut shown.heroes {
             let onto = screen.hero;
-            let read = run.read((off, onto), h)?;
+            let read = run.read((*off, onto), (h, steps))?;
             // Its own position lit on the hero it is off (a drop there puts it back).
             let own = hero::Held {
-                at: h.at.filter(|_| onto == off),
+                at: h.at.filter(|_| onto == *off),
                 ..*h
             };
             screen.lit = held::lit(&read.takes, &own, &screen.positions);
@@ -233,10 +250,26 @@ fn laid(
     Ok((shown, window))
 }
 
-/// The artifact held on `open`'s cursor with the hero it is off.
-fn held_of(open: &Open) -> Option<(u16, hero::Held)> {
-    open.held()
-        .map(|(side, held)| (open.meeting.heroes[side].hero, *held))
+/// An artifact on the meeting's cursor: the hero it is off, for the engine, itself and what was done
+/// since the first was picked up there (`meeting::Open::steps`).
+type Holding = (u16, hero::Held, Vec<HeldStep>);
+
+/// The artifact held on `open`'s cursor.
+fn held_of(open: &Open) -> Option<Holding> {
+    let holding = |(side, held): (usize, &hero::Held)| {
+        let off = open.meeting.heroes[side].hero;
+        (off, *held, open.steps().to_vec())
+    };
+    open.held().map(holding)
+}
+
+/// The view both heroes are shown of with the artifact `held` on the cursor (`held::read`), else
+/// the engine's now.
+fn view(run: &Run<'_>, held: Option<&Holding>) -> Result<GameObservation, String> {
+    let Some((off, held, steps)) = held else {
+        return run.view(0, None);
+    };
+    run.read((*off, *off), (held, steps)).map(|read| read.view)
 }
 
 /// Both heroes' after-state as printed (T4b2b): each side's army (`<side> army
@@ -251,12 +284,13 @@ fn after(
     positions: &[[u16; hero::POSITIONS]; 2],
 ) -> Result<Vec<String>, String> {
     let held = held_of(open).filter(|_| !closed);
-    let (off, held) = (held.map_or(0, |(off, _)| off), held.map(|(_, h)| h));
     let pending = if closed { Vec::new() } else { open.pending() };
     let view = if pending.is_empty() {
-        run.view(off, held.as_ref())?
+        view(run, held.as_ref())?
     } else {
-        run.view_after(pending, off, held.as_ref())?
+        // (No steps then: a drop whose question shows waits with them, or is the last.)
+        let off = held.as_ref().map_or(0, |(off, ..)| *off);
+        run.view_after(pending, off, held.as_ref().map(|(_, held, _)| held))?
     };
     let mut lines = Vec::new();
     for (side, name) in ["left", "right"].into_iter().enumerate() {
@@ -307,9 +341,44 @@ struct Host<'a, 'b> {
     point: [i32; 2],
     right: bool,
     closed: bool,
+    chat: BattleChat,
+    ping: String,
+    font: &'b Font,
+    /// The frozen clock's time since the screen opened, ms.
+    now: i64,
 }
 
 impl Host<'_, '_> {
+    /// The chat's key `code` stands for (E24 M6 T9: Tab with nothing over the screen; the edit's
+    /// while it is open), none for another.
+    fn chat_key(&self, open: &Open, code: u8) -> Option<ChatKey> {
+        if open.child().is_some() {
+            return None;
+        }
+        match (open.chatting().is_some(), code) {
+            (_, TAB) => Some(ChatKey::Open),
+            (true, RETURN) => Some(ChatKey::Send),
+            (true, ESCAPE) => Some(ChatKey::Cancel),
+            (true, F1..) => Some(ChatKey::Whisper(code - F1)),
+            _ => None,
+        }
+    }
+
+    /// The chat's lines drawn where they changed (`swap_manager_proc` 0x5B06C1). The harness's
+    /// single scenario names no player: the line begins with its colon.
+    fn talk(&mut self, open: &mut Open) {
+        if !self.chat.draw(self.now) {
+            return;
+        }
+        let texts = self.run.sources.catalogue;
+        let lines: Vec<String> = (self.chat.shown().iter())
+            .map(|said| said_text(texts, said, &|_| String::new()))
+            .collect();
+        let width = i64::from(meeting::TEXT_SIZE[0]);
+        let count = |line: &str| line_count(self.font, &encode_1252(line).0, width, self.bugs);
+        open.said(built(&lines, count, meeting::TEXT_LINES));
+    }
+
     /// `answer` played: a box, the creature dialog or the split dialog laid out and given, a
     /// portrait's hero screen shown; since T4b2b the engine's commands applied and the screen laid
     /// out again ([`Self::update`]), the held artifact's change laid out, OK's close with the
@@ -360,12 +429,7 @@ impl Host<'_, '_> {
     /// The screen laid out again from the engine's view with the artifact held now and given.
     fn update(&self, open: &mut Open) -> Result<(), String> {
         let held = held_of(open);
-        let (shown, window) = laid(
-            &self.run,
-            self.layout,
-            self.shown,
-            held.as_ref().map(|(off, h)| (*off, h)),
-        )?;
+        let (shown, window) = laid(&self.run, self.layout, self.shown, held.as_ref())?;
         open.update(window, shown);
         Ok(())
     }
@@ -373,12 +437,12 @@ impl Host<'_, '_> {
     /// The artifact held on `open`'s cursor given to the visitor at the close
     /// (`swap_manager_close` 0x5AED20: `held::Read::back`), when one is held.
     fn give_back(&mut self, open: &Open) -> Result<(), String> {
-        let Some((off, held)) = held_of(open) else {
+        let Some((off, held, steps)) = held_of(open) else {
             return Ok(());
         };
         let visitor = open.meeting.heroes[0].hero;
-        let back = self.run.read((off, visitor), &held)?.back;
-        if let Some(command) = held::give_back_to((off, visitor), &held, back) {
+        let back = self.run.read((off, visitor), (&held, &steps))?.back;
+        if let Some(command) = held::give_back_to((off, visitor), (&held, &steps), back) {
             self.run.lines.push(format!("given back {command:?}"));
             if let Some(why) = self.run.apply(command)? {
                 self.run.lines.push(format!("refused {why}"));
@@ -458,6 +522,21 @@ impl Host<'_, '_> {
                 open.moved(at, texts);
                 open.release()
             }
+            Input::Type(c) => open.typed(c),
+            Input::Wait(ms) => {
+                self.now += i64::from(ms);
+                self.talk(open);
+                Answer::Nothing
+            }
+            Input::Key(code) if self.chat_key(open, code).is_some() => {
+                let sent_line = self.chat_key(open, code).and_then(|key| open.chat(key));
+                if let Some(Sent { to, text }) = sent_line {
+                    let (said, _) = sent((to, text), &self.ping, (0, &[0]));
+                    self.chat.say(self.now, said);
+                    self.talk(open);
+                }
+                Answer::Nothing
+            }
             Input::Key(code) => {
                 let by = format!("{code:#x}");
                 let down = open.key(Scan::plain(code), &by);
@@ -491,6 +570,7 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
     let bugs = Bugs::Original;
     let mut batch = Batch::default();
     let (sizes, question) = parts(&mut batch, &archives, &layout, (&catalogue, bugs))?;
+    load(&mut batch, &archives, &layout.meeting.font)?;
     let manifest = begun.manifest.clone();
     let rules = begun.rules.clone();
     let sources = Sources {
@@ -530,6 +610,12 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
     )
     .with_popups(&batch, &layout.message);
     let mut host = Host {
+        chat: BattleChat::new(&map_tables.map.clock, &[], [None; 4]).quiet(),
+        ping: catalogue.text("map.chat.ping-word", &Args::new()),
+        font: batch
+            .font(&layout.meeting.font.to_ascii_uppercase())
+            .ok_or("the meeting's font is not decoded")?,
+        now: 0,
         run,
         hero: None,
         layout: &layout.meeting,
@@ -632,7 +718,7 @@ mod tests {
                 Input::Click([1, 2], false),
                 Input::RightPress([3, 4]),
                 Input::RightClick([5, 6]),
-                Input::Key(h3_ui::edit::RETURN)
+                Input::Key(RETURN)
             ]
         );
         assert_eq!((o.shown, o.pointer), (None, None));

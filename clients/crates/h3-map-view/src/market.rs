@@ -1171,12 +1171,15 @@ impl Open {
 
     /// The right button released: the dialog it held dropped (so by a left press or release under
     /// it: `popup_run_held` 0x602A40, design §6.52), or a button the mouse holds clicks as by the
-    /// left one (nothing while the OK box is over the window).
+    /// left one, the OK box's while it is over the window (design §6.63).
     pub fn right_release(&mut self) -> Answer {
         if self.held.take().is_some() {
             return Answer::Changed;
         }
-        if self.told.is_some() {
+        if let Some(told) = &self.told {
+            if told.holds_mouse() {
+                return self.release();
+            }
             return Answer::Nothing;
         }
         let answer = self.window.right_release();

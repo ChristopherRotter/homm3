@@ -159,6 +159,14 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             to: Some(2),
             text: "Ally?".to_string(),
         },
+        // E24 M6 T9 (v166): the artifact on the cursor in a trade, worn, carried, none.
+        ClientMessage::TradeHeld {
+            place: Some(game::ArtifactPlace::Worn { position: 5 }),
+        },
+        ClientMessage::TradeHeld {
+            place: Some(game::ArtifactPlace::Backpack { index: 63 }),
+        },
+        ClientMessage::TradeHeld { place: None },
         // E24 M8 T6c (v148): Auto Combat's request, with and without the hero's cast, and the
         // question's answers.
         ClientMessage::GameAuto {
@@ -355,7 +363,19 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
         // E24 M6 T5b (v135).
         ClientMessage::GameQuery {
             seq: 42,
-            query: game::GameQuery::Book { hero: 3 },
+            query: game::GameQuery::Book {
+                hero: 3,
+                moved: vec![
+                    game::MovedArtifact {
+                        from: game::ArtifactPlace::Worn { position: 5 },
+                        to: None,
+                    },
+                    game::MovedArtifact {
+                        from: game::ArtifactPlace::Backpack { index: 2 },
+                        to: Some(5),
+                    },
+                ],
+            },
         },
         // E09 T90a (v139).
         ClientMessage::GameQuery {
@@ -391,6 +411,7 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
                 hero: 3,
                 place: game::ArtifactPlace::Worn { position: 12 },
                 onto: 9,
+                steps: held_steps(),
             },
         },
     ]);
@@ -417,6 +438,20 @@ fn row(rank: u32, bot: bool) -> LeaderboardRow {
         draws: 1,
         bot,
     }
+}
+
+/// A held artifact's steps, each kind (v167).
+fn held_steps() -> Vec<game::HeldStep> {
+    vec![
+        game::HeldStep::Drop {
+            to: game::ArtifactAt {
+                hero: 9,
+                place: game::ArtifactPlace::Worn { position: 7 },
+            },
+        },
+        game::HeldStep::Assemble { hero: 9, at: 7 },
+        game::HeldStep::Disassemble { hero: 3, at: 0 },
+    ]
 }
 
 /// A hero's details with something in every field.
@@ -1244,6 +1279,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                             affects: Affects::Own,
                             source: Source::Artifact { artifact: 9 },
                         }],
+                        alliance: true,
                         stacks: vec![game::StackFacts {
                             slot: 6,
                             attack: 7,
@@ -1599,8 +1635,8 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                                     mana_max: 20,
                                     morale_luck: vec![],
                                     stacks: vec![],
+                                    alliance: true,
                                 },
-                                alliance: true,
                                 formation: game::Formation::Tight,
                                 tactics: true,
                             },
@@ -1731,7 +1767,14 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
     out.extend(
         [
             game::Rumour::Text { row: 255 },
-            game::Rumour::Map { index: 3 },
+            game::Rumour::Map {
+                index: 3,
+                text: Some("Gold in the hills".to_string()),
+            },
+            game::Rumour::Map {
+                index: 4,
+                text: None,
+            },
             game::Rumour::Leader {
                 statistic: game::LeaderStatistic::Income,
                 player: 1,
@@ -1760,19 +1803,28 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             n: 9,
             seq: 54,
             answer: held(Some(game::Held {
-                details: hero_details(),
+                details: vec![game::HeldDetails {
+                    hero: 3,
+                    details: hero_details(),
+                }],
                 facts: vec![game::FactsTold {
                     hero: 3,
                     facts: None,
                 }],
                 takes: vec![6, 7],
-                lifts: vec![game::HeldLift {
-                    position: 8,
-                    to: game::ArtifactAt {
-                        hero: 4,
-                        place: game::ArtifactPlace::Backpack { index: 1 },
+                lifts: vec![
+                    game::HeldLift {
+                        position: 8,
+                        to: Some(game::ArtifactAt {
+                            hero: 4,
+                            place: game::ArtifactPlace::Backpack { index: 1 },
+                        }),
                     },
-                }],
+                    game::HeldLift {
+                        position: 9,
+                        to: None,
+                    },
+                ],
                 refusal,
                 back: game::ArtifactPlace::Backpack { index: 2 },
             })),
@@ -1798,6 +1850,15 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             whisper: true,
             text: "Ally?".to_string(),
         },
+        // E24 M6 T9 (v166): a trade's hero without the artifact on its player's cursor; none.
+        ServerMessage::TradeHeld {
+            held: Some(std::boxed::Box::new(game::TradeHeld {
+                hero: 9,
+                details: hero_details(),
+                facts: None,
+            })),
+        },
+        ServerMessage::TradeHeld { held: None },
         // E24 M8 T8b (v157): a seat away with its grace left and without one, one back, the
         // host's role passed on.
         ServerMessage::SeatAway {
@@ -1984,6 +2045,17 @@ fn the_json_is_serdes_default_enum_form() {
         })
         .unwrap(),
         r#"{"Said":{"from":1,"whisper":true,"text":"hi"}}"#
+    );
+    // E24 M6 T9 (v166): the artifact on the cursor in a trade.
+    assert_eq!(
+        text(&ClientMessage::TradeHeld {
+            place: Some(game::ArtifactPlace::Backpack { index: 3 })
+        }),
+        r#"{"TradeHeld":{"place":{"Backpack":{"index":3}}}}"#
+    );
+    assert_eq!(
+        serde_json::to_string(&ServerMessage::TradeHeld { held: None }).unwrap(),
+        r#"{"TradeHeld":{"held":null}}"#
     );
     // E24 M8 T8b (v157): the seats' presence and the host's role.
     let told = [

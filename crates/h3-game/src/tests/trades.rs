@@ -46,8 +46,13 @@ fn networked(rules: &GameRuleset, mut setup: GameSetup, human: [bool; 2]) -> Gam
         .networked()
 }
 
+/// `player`'s action passed to the other.
+pub(super) fn pass(game: &mut GameState, rules: &GameRuleset, player: PlayerId) {
+    run(game, rules, Actor::Player(player), PASS).unwrap();
+}
+
 /// [`apart`]'s two humans met: red's hero the visitor.
-fn met(rules: &GameRuleset) -> GameState {
+pub(super) fn met(rules: &GameRuleset) -> GameState {
     let mut game = apart(rules, [true, true]);
     meet(&mut game, rules);
     game
@@ -402,10 +407,12 @@ fn a_trade_lists_what_each_of_its_players_may_do_now() {
             let listed = legal_management(&game, &rules, actor, hero);
             let mut accepted: Vec<Manage> = every_command(&game)
                 .into_iter()
-                .filter(|&command| accepts(&game, &rules, actor, command))
+                // (Never listed: HER-ART-009, `held.rs`.)
+                .filter(|command| !matches!(command, Manage::Held { .. }))
+                .filter(|command| accepts(&game, &rules, actor, command))
                 .collect();
             let acts = visited == (actor == BLUE_ACTOR);
-            assert_eq!(accepts(&game, &rules, actor, Manage::Pass), acts);
+            assert_eq!(accepts(&game, &rules, actor, &Manage::Pass), acts);
             accepted.extend(acts.then_some(Manage::Pass));
             assert_eq!(accepted.len() > 1, acts);
             assert_eq!(listed.len(), accepted.len(), "{actor:?} {visited}");

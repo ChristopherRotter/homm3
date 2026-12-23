@@ -42,6 +42,12 @@ buffer-left 2dcbb163ba4f5640
 buffer-right d38b3a4afefa2868
 buffer-right-experience 339a36c15f80ff32
 catapult a07110b026724712
+chat-escape 25e61a9aced0e06e
+chat-expired 848be9326f9bd328
+chat-lines 0e325c0eee317218
+chat-open 6fbf0b83af89eb71
+chat-sent cdafc6a1b6fac1b5
+chat-typed bfe09e44b2a1a5cd
 click-experience 776e5d9a55818510
 click-mana 06a3dcfa36ed22a7
 click-morale a4ae30fcd7fc521a
@@ -63,6 +69,11 @@ drop-question-yes a1f65b6cd26aa784
 drop-refused 4be88372a12a6051
 empty-press 8411cc088ac691bd
 full c4946d1347aa1629
+hand-back 43dbc118955d342c
+hand-closed ee98852b4673480f
+hand-one a5b272ea3b0693a9
+hand-three 369897337e4ae85c
+hand-two d5f1931a7725b6af
 held-army df49a4a5c0144889
 held-hover-bag 12f3f0ad70335f93
 held-hover-head 01d5017e5ca658ce

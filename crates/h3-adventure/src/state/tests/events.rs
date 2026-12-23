@@ -477,8 +477,8 @@ fn no_player_sees_an_event_in_its_views_its_paths_or_its_reach() {
     for player in [RED, PlayerId::new(1)] {
         // The objects and the tiles the same (an event's tile no object's), red's sight on it.
         let (a, b) = (
-            with.observe(core, part, player),
-            without.observe(core, part, player),
+            with.observe(core, part, &[], player),
+            without.observe(core, part, &[], player),
         );
         assert_eq!(a, b);
     }

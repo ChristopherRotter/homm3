@@ -77,8 +77,14 @@
 //!   changed is laid out at once ([`Open::synced`]). An artifact held as the action is passed goes
 //!   back where it was (the user, with MCL-Q257).
 //!
-//! *Not built:* the chat (the text 301 and
-//! the edit 300 over the status line: drawn as the line's picture; `MCL-STUB-153`), a campaign's refusal of the
+//! - **The chat**, every game's (E24 M6 T9, design §6.61): Tab opens the edit 300 over the status
+//!   line ([`Open::chat`]; the map's edit's keys, `chat_edit_key` 0x4021F0, its line sent by
+//!   `swap_chat_send` 0x5AE370, `chat_send` alone: no single game's codes), and while it is open the
+//!   hover writes nothing. The screen chat's lines show in the text 301 between the armies, bottom
+//!   up, from the first change of the chat after the opening on ([`Open::said`]), each change
+//!   redrawing the window whole (0x5B06E1: no frames, the message buffer the refresh's number).
+//!
+//! *Not built:* a campaign's refusal of the
 //! Grail (`swap_worn_click` 0x5AF7F0) and the Quest Log (`MCL-STUB-103`).
 //! *Deviation* (MCL-Q214 (a), the user): a hot seat's team-mate's hero gifts-only as every ally's.
 
@@ -89,10 +95,12 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use h3_protocol::wire::game::{
-    ArmyCommand, ArtifactAt, ArtifactPlace, Decision, GameCommand, GameObservation, Manage,
+    ArmyCommand, ArtifactAt, ArtifactPlace, Decision, GameCommand, GameObservation, HeldStep,
+    Manage,
 };
 use h3_render::Bugs;
-use h3_ui::edit::{RETURN, Scan};
+use h3_ui::chat::{ChatEdit, ChatKey, Sent};
+use h3_ui::edit::{Edit, RETURN, Scan};
 use h3_ui::message::{self, MessageBox, Outcome, Style};
 use h3_ui::stats::Memory;
 use h3_ui::text::{Args, Catalogue};
@@ -101,7 +109,7 @@ use serde::Deserialize;
 
 use crate::creature::{self, At, HERO_SCREEN, Sources};
 use crate::hero::{
-    self, ArmyClick, Asked, BOOK_AT, CATAPULT_AT, Child, Done, Held, HeroLayout, Kit, PLACES,
+    self, ArmyClick, Asked, BOOK_AT, CATAPULT_AT, Child, Done, Held, HeroLayout, Kit, Lift, PLACES,
     POSITIONS, Portraits, SKILL_PLACES, Screen, Told, army_click, asked_after, assembly, described,
     framed, moves, refused, rotation,
 };
@@ -193,6 +201,20 @@ pub const STATUS: u16 = 123;
 pub const UNDER: u16 = 150;
 /// The visitor's secondary skills (200 to 207; the visited's 208 to 215).
 pub const SKILLS: u16 = 200;
+/// The chat's edit over the status line, 127 characters with the terminator (0x5AAC4C).
+pub const EDIT: u16 = 300;
+/// The chat's lines between the armies (0x5AABEF).
+pub const TEXT: u16 = 301;
+/// The chat's lines' most wrapped lines (0x5B06E4).
+pub const TEXT_LINES: i64 = 20;
+/// Where the chat's lines lie, and how large their text and the edit are.
+const TEXT_AT: [i32; 2] = [325, 250];
+/// The text's size.
+pub const TEXT_SIZE: [i32; 2] = [148, 306];
+/// The edit's size.
+pub const EDIT_SIZE: [i32; 2] = [724, 18];
+/// The edit's room with the terminator.
+const EDIT_ROOM: usize = 127;
 /// A trade's button, which passes the action (`trrecb.def`).
 pub const PASS: u16 = 302;
 /// OK (Enter).
@@ -461,6 +483,7 @@ pub fn layout(
         None => meeting.ally.map(|_| &layout.arrow),
     };
     items.extend(arrow.map(|arrow| picture(BACKGROUND, arrow, [366, 250], [67, 271])));
+    items.push(label(TEXT, TEXT_AT, TEXT_SIZE, (&layout.font, 13, 8)));
     for (k, &frame) in layout.primary_frames.iter().enumerate() {
         items.push(def(
             PRIMARY_ICONS + i(k),
@@ -631,6 +654,7 @@ pub fn layout(
     items.push(picture(STATUS_BACK, &layout.status, [4, 578], [724, 18]));
     items.push(label(STATUS, [4, 578], [724, 18], text));
     items.push(button(OK, &layout.ok, [732, 567], [64, 30]));
+    items.push(label(EDIT, [4, 578], EDIT_SIZE, (&layout.font, 4, 0)));
     if meeting.trade.is_some() {
         items.push(button(PASS, &layout.pass, [351, 189], [98, 48]));
     }
@@ -1174,6 +1198,9 @@ pub struct Open {
     split: bool,
     frames: Vec<(usize, usize)>,
     held: Option<(usize, Held)>,
+    /// What was done with the artifacts held since the first was taken up, while the last has no
+    /// place ([`Self::steps`]).
+    steps: Vec<HeldStep>,
     asked: Asked,
     combinations: BTreeSet<u32>,
     artifacts: bool,
@@ -1185,6 +1212,10 @@ pub struct Open {
     turned: [usize; 2],
     /// The place of the ally's [`Meeting::bags`] a gift sent goes to, until the view after it.
     gift: Option<usize>,
+    /// The chat's edit.
+    chat: ChatEdit,
+    /// The chat's lines as the text shows them.
+    said: String,
 }
 
 impl Open {
@@ -1205,6 +1236,7 @@ impl Open {
             split: false,
             frames: Vec::new(),
             held: None,
+            steps: Vec::new(),
             asked: Asked::Nothing,
             combinations: BTreeSet::new(),
             artifacts: false,
@@ -1213,7 +1245,48 @@ impl Open {
             covered: original,
             turned: [0, 0],
             gift: None,
+            chat: ChatEdit::new(EDIT_ROOM).emptied(),
+            said: String::new(),
         }
+    }
+
+    /// The chat's line being typed; none while its edit is closed.
+    #[must_use]
+    pub fn chatting(&self) -> Option<&str> {
+        self.chat.open().map(Edit::text)
+    }
+
+    /// A key of the chat's (`chat_edit_key` 0x4021F0; Tab's with nothing over the screen): the line
+    /// it sent, if any. Closed, the edit draws empty over the status line until a hover writes it
+    /// (`chat_edit_close` 0x402280).
+    pub fn chat(&mut self, key: ChatKey) -> Option<Sent> {
+        let sent = self.chat.key(key);
+        self.covered = true;
+        sent
+    }
+
+    /// The chat's lines changed: `text` between the armies, the screen refreshed and redrawn whole
+    /// (0x5B06E1 to 0x5B0725: the selection's frames gone, the message buffer the refresh's number,
+    /// the status line covered).
+    pub fn said(&mut self, text: String) {
+        self.said = text;
+        self.window
+            .message
+            .shown
+            .texts
+            .insert(TEXT, self.said.clone());
+        self.buffer = None;
+        self.frames.clear();
+        self.covered = true;
+    }
+
+    /// The window laid out again as `window`, its status line and its chat's lines kept.
+    fn laid(&mut self, window: MessageBox) {
+        let status = String::from(self.status());
+        self.window = message::Open::new(window);
+        let texts = &mut self.window.message.shown.texts;
+        texts.insert(STATUS, status);
+        texts.insert(TEXT, self.said.clone());
     }
 
     /// The screen of a player whose questions after a drop were asked of these combinations, or
@@ -1298,6 +1371,16 @@ impl Open {
         self.held.as_ref().map(|(side, held)| (*side, held))
     }
 
+    /// What was done since the held artifact's place was left, in order (HER-ART-009; design §6.68):
+    /// drops whose artifact had no other place than the hand, as the original always has it there,
+    /// and combinations built at one. The engine still has every artifact where it was: its read
+    /// takes these beside [`Self::held`], whose place is the first one's, and the host shows both
+    /// heroes so. Empty while a drop is a move of its own.
+    #[must_use]
+    pub fn steps(&self) -> &[HeldStep] {
+        &self.steps
+    }
+
     /// The cursor's `artifact.def` frame while an artifact is held and nothing shows over the
     /// screen (`mouse_set_cursor` with type 4, 0x5AF972; a box's loop draws the default cursor),
     /// else none.
@@ -1309,10 +1392,19 @@ impl Open {
     }
 
     /// The drop's moves a question waits for (the original's hero wears the artifact while it
-    /// shows), none while no drop's question shows.
+    /// shows), none while no drop's question shows, and none while another artifact is in hand (the
+    /// host reads both heroes after [`Self::steps`] then).
     #[must_use]
     pub fn pending(&self) -> Vec<GameCommand> {
-        self.asked.pending()
+        match self.asked {
+            Asked::InHand { from, .. } if self.held.is_none() => {
+                let steps = self.steps.clone();
+                Vec::from([GameCommand::Manage {
+                    manage: Manage::Held { from, steps },
+                }])
+            }
+            asked => asked.pending(),
+        }
     }
 
     /// Whether the viewer moves the things of the hero on `side` ([`Meeting::own`]). An ally's hero
@@ -1339,6 +1431,10 @@ impl Open {
             return false;
         }
         self.last = Some(now);
+        // Nothing while the chat's edit is open (`swap_screen_hover` 0x5B08B0: its +0x6D).
+        if self.chatting().is_some() {
+            return false;
+        }
         let buffer = self
             .buffer
             .clone()
@@ -1599,7 +1695,8 @@ impl Open {
     /// [`Screen::lit`]) or onto an artifact of a hero not the viewer's; back where it was off,
     /// no command; else the engine's move from its place, the position's artifact going back
     /// there, which the original holds on the cursor instead (a swap, 0x5AF94B); since E24 M6 T9
-    /// (design §6.57) in two moves where it does not go back there ([`Screen::lifts`]). In SoD
+    /// (design §6.57) in two moves where it does not go back there ([`Screen::lifts`]), or, both
+    /// backpacks full, none before nothing is in hand ([`Self::drop_in_hand`]). In SoD
     /// (0x5AF88D, 0x5AF946: `combination_prompt_after_equip` 0x4DC100) the hero screen's
     /// question, the move sent at its answer. The selection reset after it. *Not built:* a
     /// campaign's refusal of the Grail (0x5AF7F0).
@@ -1617,15 +1714,20 @@ impl Open {
         }
         let position = screen.positions.get(p).copied().unwrap_or(u16::MAX);
         let back = from_side == side && held.at == Some(p);
+        // The position's artifact out of the way first, where the held one's position does not take
+        // it (E24 M6 T9, [`Screen::lifts`]): it is held there then, or in hand alone.
+        let single = self.steps.is_empty();
+        let lifts = match screen.lifts.get(p).copied().flatten().filter(|_| !back) {
+            None if single => None,
+            Some(Lift::To(to)) if single => Some(to),
+            _ => return self.drop_in_hand((from_side, held), (side, p), position, texts),
+        };
         let moved = (!back).then(|| {
             (
                 self.artifact_at(from_side, held.place),
                 self.artifact_at(side, ArtifactPlace::Worn { position }),
             )
         });
-        // The position's artifact out of the way first, where the held one's position does not take
-        // it (E24 M6 T9, [`Screen::lifts`]): it is held there then.
-        let lifts = moved.and_then(|_| screen.lifts.get(p).copied().flatten());
         let lifted = lifts.map(|to| {
             let position = ArtifactPlace::Worn { position };
             (self.artifact_at(side, position), to)
@@ -1671,6 +1773,58 @@ impl Open {
                 Answer::Commands(commands)
             }
         }
+    }
+
+    /// [`Self::drop_worn`] where what lies there has no place but the hand (HER-ART-009; design
+    /// §6.68): one more of [`Self::steps`], or the last of them undone where the drop is where that
+    /// was; the drop's question as ever, its assembly a step. The artifact that lay there is held
+    /// next, for the engine still off the first one's place; with none there the steps are sent.
+    fn drop_in_hand(
+        &mut self,
+        (from_side, held): (usize, Held),
+        (side, p): (usize, usize),
+        position: u16,
+        texts: &Catalogue,
+    ) -> Answer {
+        let from = self.artifact_at(from_side, held.place);
+        let to = self.artifact_at(side, ArtifactPlace::Worn { position });
+        let drop = HeldStep::Drop { to };
+        if self.steps.last() == Some(&drop) {
+            self.steps.pop();
+        } else {
+            self.steps.push(drop);
+        }
+        let screen = &self.meeting.heroes[side];
+        // MCL-Q213: a gift to an ally's hero asks nothing.
+        let dropped = (screen.dropped.get(p).copied().flatten()).filter(|_| self.own(side));
+        let next = held.swapped(screen, p);
+        // The first one held again, its own position lit (a drop there puts it back).
+        let first = &self.meeting.heroes[from_side].positions;
+        let own = (first.iter()).position(|&at| held.place == ArtifactPlace::Worn { position: at });
+        let at = own.filter(|_| self.steps.is_empty());
+        self.held = next.map(|next| (from_side, Held { at, ..next }));
+        self.reset = true;
+        if let Some(whole) = asked_after(dropped, &mut self.combinations) {
+            self.asked = Asked::InHand {
+                from,
+                hero: to.hero,
+                at: position,
+            };
+            return Answer::Open(Opening::Told(assembly(texts, whole), Style::OkCancel));
+        }
+        self.handed(from)
+    }
+
+    /// After a step: the screen laid out again while an artifact is in hand, else the steps sent,
+    /// the first one taken from `from`: the engine makes all of them or none.
+    fn handed(&mut self, from: ArtifactAt) -> Answer {
+        if self.held.is_some() {
+            return Answer::Refresh;
+        }
+        let steps = core::mem::take(&mut self.steps);
+        Answer::Command(GameCommand::Manage {
+            manage: Manage::Held { from, steps },
+        })
     }
 
     /// The left press on backpack place `k` of `side` (`swap_backpack_click` 0x5AF990): with an
@@ -1723,6 +1877,10 @@ impl Open {
         let from = self.artifact_at(from_side, held.place);
         let to = self.artifact_at(side, ArtifactPlace::Backpack { index });
         self.held = None;
+        if !self.steps.is_empty() {
+            self.steps.push(HeldStep::Drop { to });
+            return self.handed(from);
+        }
         if from == to {
             return Answer::Refresh;
         }
@@ -1735,6 +1893,7 @@ impl Open {
     /// move_refused`, E24 M6 T8, R2-8): none is held any more, each is where the engine has it.
     pub fn move_refused(&mut self) {
         self.held = None;
+        self.steps.clear();
     }
 
     /// Button `id` clicked (`sub_5B10D0`, the release of the left button over it or its key's):
@@ -1761,7 +1920,7 @@ impl Open {
             // The window drawn whole, the selection kept without its frames (0x5B124C); the
             // artifact held back where it was (the user, 2026-12-22; the original's stays on this
             // machine's cursor and is lost to the other's).
-            self.held = None;
+            self.move_refused();
             self.frames.clear();
             self.covered = true;
             return Answer::Command(GameCommand::Manage {
@@ -1865,8 +2024,16 @@ impl Open {
 
     /// The right button released: the box or dialog it held closes, or the description held over
     /// the creature dialog; so does a left press or release under it, the click dropped
-    /// (`popup_run_held` 0x602A40, design §6.52).
+    /// (`popup_run_held` 0x602A40, design §6.52). A button the mouse holds, the screen's or one over
+    /// it, clicks as at the left's release (design §6.63).
     pub fn right_release(&mut self) -> Answer {
+        let held = match &self.child {
+            Some(child) => child.holds_mouse(),
+            None => self.window.holds_mouse(),
+        };
+        if held {
+            return self.release();
+        }
         if matches!(self.child, Some(Child::Held(_))) {
             self.child = None;
             return Answer::Changed;
@@ -1884,7 +2051,6 @@ impl Open {
             let done = child.key(scan, by);
             return self.done(done);
         }
-        // stub: MCL-STUB-153 (the exchange screen's chat: Tab's edit 300, the lines' text 301)
         if scan.code != RETURN {
             return Answer::Nothing;
         }
@@ -1909,12 +2075,18 @@ impl Open {
         self.window_answer(outcome)
     }
 
-    /// A character typed (the window's text input): the split dialog's focused edit's.
+    /// A character typed (the window's text input): the split dialog's focused edit's, else the
+    /// chat's while it is open.
     pub fn typed(&mut self, c: char) -> Answer {
+        let chatting = self.chatting().is_some();
         match &mut self.child {
             Some(child) => {
                 let done = child.typed(c);
                 self.done(done)
+            }
+            None if chatting => {
+                self.chat.typed(c);
+                Answer::Changed
             }
             None => Answer::Nothing,
         }
@@ -1949,6 +2121,12 @@ impl Open {
         self.child = None;
         let asked = core::mem::replace(&mut self.asked, Asked::Nothing);
         let right = matches!(asked, Asked::Assemble(..) | Asked::Disassemble(..));
+        if let Asked::InHand { from, hero, at } = asked {
+            if id == message::YES {
+                self.steps.push(HeldStep::Assemble { hero, at });
+            }
+            return self.handed(from);
+        }
         let Some(mut commands) = asked.commands(id == message::YES) else {
             self.child_end();
             return Answer::Changed;
@@ -2064,9 +2242,7 @@ impl Open {
     /// redraw (the frames gone, the buffer the refresh's, the status line covered); the Splits by
     /// the selection.
     pub fn update(&mut self, window: MessageBox, meeting: Meeting) {
-        let status = String::from(self.status());
-        self.window = message::Open::new(window);
-        self.window.message.shown.texts.insert(STATUS, status);
+        self.laid(window);
         // A gift taken into the ally's backpack before the first artifact shown of it: that one is
         // a place further on.
         if let (Some(at), Some(side)) = (self.gift.take(), meeting.ally) {
@@ -2093,9 +2269,7 @@ impl Open {
     /// in the buffer; the action passed (1070) the arrow and the button alone. The window drawn
     /// whole, no frames; the status line kept.
     pub fn synced(&mut self, window: MessageBox, meeting: Meeting) {
-        let status = String::from(self.status());
-        self.window = message::Open::new(window);
-        self.window.message.shown.texts.insert(STATUS, status);
+        self.laid(window);
         let passed = meeting.trade != self.meeting.trade;
         self.meeting = meeting;
         if !passed {
@@ -2137,7 +2311,9 @@ impl Open {
                 keep(&old, &mut message.shown, id);
             }
         }
-        self.window.message.shown.texts.insert(STATUS, status);
+        let texts = &mut self.window.message.shown.texts;
+        texts.insert(STATUS, status);
+        texts.insert(TEXT, self.said.clone());
         self.buffer = None;
         self.meeting = meeting;
         self.turn();
@@ -2158,7 +2334,7 @@ impl Open {
         let message = &self.window.message;
         let mut draws = message.dialog.draws(&message.shown, players);
         let [x, y] = message.dialog.place;
-        if self.covered
+        if (self.covered || self.chatting().is_some())
             && let Some(Item::Picture(line)) = message.dialog.item(STATUS_BACK)
         {
             draws.push(Draw::Picture {
@@ -2167,6 +2343,17 @@ impl Open {
                 y: y + line.at[1],
                 player: None,
                 size: line.size,
+            });
+        }
+        // The line being typed, its caret in it (`edit_draw` 0x5BB400).
+        if let (Some(edit), Some(Item::Label(line))) = (self.chat.open(), message.dialog.item(EDIT))
+        {
+            draws.push(Draw::Edit {
+                item: line.clone(),
+                x: x + line.at[0],
+                y: y + line.at[1],
+                text: String::from(edit.text()),
+                caret: u32::try_from(edit.caret()).ok(),
             });
         }
         let i = |n: usize| i32::try_from(n).unwrap_or(i32::MAX);

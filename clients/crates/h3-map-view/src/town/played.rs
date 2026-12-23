@@ -888,6 +888,7 @@ pub fn lay_in(view: &mut GameObservation, town: u16, ally: &AllyHero) {
                 mana_max: 0,
                 morale_luck: Vec::new(),
                 stacks: stacks.clone(),
+                alliance: false,
             },
             Formation::Loose,
             false,
@@ -900,7 +901,6 @@ pub fn lay_in(view: &mut GameObservation, town: u16, ally: &AllyHero) {
             backpack,
             mana,
             facts,
-            alliance,
             formation,
             tactics,
         } => {
@@ -921,13 +921,7 @@ pub fn lay_in(view: &mut GameObservation, town: u16, ally: &AllyHero) {
                 spells: Vec::new(),
                 mana: *mana,
             };
-            let mut facts = facts.clone();
-            // The Alliance's flag beside its hero's effects, where no own hero's facts hold it:
-            // its wearer may be another of the ally's heroes (`creature::of`).
-            if *alliance {
-                facts.morale_luck.push(crate::creature::alliance());
-            }
-            (Some(details), facts, *formation, *tactics)
+            (Some(details), facts.clone(), *formation, *tactics)
         }
     };
     let at = (view.heroes.iter().position(|h| h.id == ally.hero)).unwrap_or_else(|| {
@@ -950,6 +944,7 @@ pub fn lay_in(view: &mut GameObservation, town: u16, ally: &AllyHero) {
         army: ally.army.clone(),
         movement: 0,
         max_movement: 0,
+        can_move: false,
         formation,
         tactics,
         marks: Vec::new(),

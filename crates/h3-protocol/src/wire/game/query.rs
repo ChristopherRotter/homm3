@@ -25,6 +25,7 @@
 //! The same rules as [`super`]'s. Provisional (E16 M5 T11; the epic's review list): the shapes,
 //! the tree's packing, the directions' order.
 
+use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
 
@@ -32,13 +33,13 @@ use serde::{Deserialize, Serialize};
 
 use super::{
     Amount, ArmyStack, Artifact, ArtifactAt, ArtifactPlace, ArtifactSale, CastReject, FactsTold,
-    Formation, HeroDetails, HeroFacts, Pos, SkillLevel, StackFacts, StockEntry, TemplatePicture,
-    ThievesGuild, TilePicture, TownArmy,
+    Formation, HeldStep, HeroDetails, HeroFacts, Pos, SkillLevel, StackFacts, StockEntry,
+    TemplatePicture, ThievesGuild, TilePicture, TownArmy,
 };
 use crate::wire::{Query, Target, WireU64};
 
 /// A question about the whole game for the seat's player (E16 M5 T11, v50).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum GameQuery {
     /// Where the player's hero `hero` may move now (`h3_game::legal_moves`).
@@ -80,10 +81,14 @@ pub enum GameQuery {
     /// The spells in the book of the player's hero `hero`, each at its mastery and cost on the
     /// ground under the hero (`h3_game::GameState::book_spells`; GAM-SPL-002, v135): asked as the
     /// book opens on the map (E24 M6 T5b), at any time; since v165 also of an ally's garrison
-    /// hero whose screen its town's visit opens ([`AllySeen::Held`], TWN-VEW-009).
+    /// hero whose screen its town's visit opens ([`AllySeen::Held`], TWN-VEW-009). Since E24 M6 T9
+    /// (v166) with an own hero's artifacts as the client's window holds them (`h3_game::book_with`:
+    /// the Altar's, which moves nothing in the game before it is left).
     Book {
         /// The hero.
         hero: u16,
+        /// Its artifacts elsewhere than the game has them, each once; empty: none.
+        moved: Vec<MovedArtifact>,
     },
     /// What the screen of the player's town `town` shows beside its view (`h3_game::town_screen`;
     /// TWN-VEW-008, v139): the ship, the growth box's parts and since v158 the bars' stacks'
@@ -121,7 +126,9 @@ pub enum GameQuery {
     /// What the hero screens show while the player holds the artifact at `place` of its hero `hero`
     /// on the mouse's cursor, dropped on hero `onto` (`h3_game::held_artifact`; GAM-HER-004,
     /// HER-ART-001, v161; E24 M6 T9): asked as the client picks an artifact up, once for each hero
-    /// its window shows, and at any time. The game holds none: a move is one command.
+    /// its window shows, and at any time. The game holds none: a move is one command. Since v167
+    /// after `steps` (HER-ART-009), what is in hand then: a window whose player goes on holding
+    /// artifacts sends nothing before nothing is in hand ([`Manage::Held`](super::Manage::Held)).
     Held {
         /// The hero it is off.
         hero: u16,
@@ -129,6 +136,8 @@ pub enum GameQuery {
         place: ArtifactPlace,
         /// The hero it would go to: `hero`, another of the player's or its open meeting's ally's.
         onto: u16,
+        /// What was done with it so far, in order; empty: just taken up.
+        steps: Vec<HeldStep>,
     },
 }
 
@@ -194,7 +203,8 @@ pub enum GameAnswer {
         hero: u16,
         /// Its book's spells in spell order; none for a hero not the player's on the map or in a
         /// garrison of its towns, nor (since v165) an ally's garrison hero whose
-        /// town a hero of the player's visits (`h3_game::GameState::book_spells`).
+        /// town a hero of the player's visits (`h3_game::GameState::book_spells`), and for
+        /// artifacts it does not have so (`h3_game::book_with`).
         spells: Option<Vec<BookSpell>>,
     },
     /// A town screen's facts (v139).
@@ -258,12 +268,23 @@ pub enum GameAnswer {
     },
 }
 
+/// An artifact of a hero's that a window of its player's holds elsewhere (E24 M6 T9, v166).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MovedArtifact {
+    /// Its place in the game.
+    pub from: ArtifactPlace,
+    /// The worn position it is on in the window; none: off the hero, or carried.
+    pub to: Option<u16>,
+}
+
 /// An artifact held on the mouse's cursor (`h3_game::HeldArtifact`; E24 M6 T9, v161).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Held {
-    /// The details of the hero it is off, without it.
-    pub details: HeroDetails,
+    /// The details of each hero that differ now, by hero: of the one it is off, without it, and
+    /// after steps of every one they change.
+    pub details: Vec<HeldDetails>,
     /// The facts without it of the heroes the player is told them of that change by it, by hero.
     pub facts: Vec<FactsTold>,
     /// The positions of the hero it goes to that take it, ascending.
@@ -277,6 +298,19 @@ pub struct Held {
     pub back: ArtifactPlace,
 }
 
+/// The hero of a trade's acting player as if the artifact on that player's cursor were off it
+/// (`h3_game::TradeHeld`; E24 M6 T9, v166): what `ServerMessage::TradeHeld` tells the other player.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TradeHeld {
+    /// The hero.
+    pub hero: u16,
+    /// Its details without it.
+    pub details: HeroDetails,
+    /// Its facts without it.
+    pub facts: Option<HeroFacts>,
+}
+
 /// A position that takes a held artifact once what it holds has gone to a backpack's end
 /// (`h3_game::HeldLift`; v162).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -284,8 +318,19 @@ pub struct Held {
 pub struct HeldLift {
     /// The position.
     pub position: u16,
-    /// Where what it holds goes first.
-    pub to: ArtifactAt,
+    /// Where what it holds goes first; none (v167): both backpacks are full and it stays in hand,
+    /// nothing sent before it has a place ([`Manage::Held`](super::Manage::Held)).
+    pub to: Option<ArtifactAt>,
+}
+
+/// A hero's details as a window shows them while an artifact is held (v167; [`Held::details`]).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HeldDetails {
+    /// The hero.
+    pub hero: u16,
+    /// Its details.
+    pub details: HeroDetails,
 }
 
 /// Why a backpack refuses a held artifact (`h3_game::HeldRefusal`; v161; the box is the client's).
@@ -309,11 +354,12 @@ pub struct SpellTargets {
 }
 
 /// The tavern's rumour (E24 M6 T6c1a, v149; GAM-RUM-001 to -005; `h3_game::Rumour`): its kind and
-/// what it names, never text. A client shows it in GENRLTXT 217's frame: a text rumour
+/// what it names, no text but the map's own (since E24 M6 T9). A client shows it in GENRLTXT 217's
+/// frame: a text rumour
 /// `randtvrn.txt`'s row, a map's rumour the map's own text, a leader GENRLTXT 209 to 212 with the
 /// player's name, the Grail's region GENRLTXT 264 or 265 with ArrayTxt's direction, its terrain
 /// GENRLTXT 213 with ArrayTxt's terrain text (design note `E24-design-m6.md` §6.33).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum Rumour {
     /// A text rumour: `randtvrn.txt`'s row, from 0.
@@ -325,6 +371,9 @@ pub enum Rumour {
     Map {
         /// The index.
         index: u16,
+        /// Its text (`MapTexts::rumours`, cut as the map's other texts): none for an empty one and
+        /// in a session whose host gave no texts.
+        text: Option<String>,
     },
     /// The single leader of a statistic: GENRLTXT 209 to 212 with the player's display name.
     Leader {
@@ -774,10 +823,8 @@ pub enum AllySeen {
         backpack: Vec<Artifact>,
         /// Its spell points.
         mana: u16,
-        /// Its facts as its owner has them (GAM-HER-004).
+        /// Its facts as its owner has them (GAM-HER-004), its owner's Alliance's flag among them.
         facts: HeroFacts,
-        /// Whether its owner's Angelic Alliance joins its army's factions.
-        alliance: bool,
         /// Its battle formation.
         formation: Formation,
         /// Its tactics flag.

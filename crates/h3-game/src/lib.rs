@@ -128,7 +128,7 @@ pub use h3_adventure::{HireDialog, HireError, HireSource, HireTarget};
 pub use h3_heroes::SlotState;
 /// The hero changes a battle's outcome applies, which [`GameEvent::HeroChanged`] carries (E08
 /// T19a2a; `h3_heroes`' types).
-pub use h3_heroes::{ArtifactPlace, HeroChange};
+pub use h3_heroes::{ArtifactPlace, HeldStep, HeroChange};
 /// A hero's movement levels from its details ([`GameState::hero`]): whether it flies or walks on
 /// water (E08 T42, for the adventure's benchmarks; `h3_heroes`' derivation, HER-ADV-005).
 pub use h3_heroes::{Movement, movement};
@@ -156,13 +156,15 @@ pub use h3_towns::{
 /// length, design §169; a [`TownScreenView`]'s too); since E09 T47b its `guild`'s slots; since E09
 /// T68b its `pond`'s week.
 pub use h3_towns::{Counts, GuildSlots, PondDraw, Summoned};
-pub use held::{HeldArtifact, HeldLift, HeldRefusal, held_artifact};
+pub use held::{
+    HeldArtifact, HeldLift, HeldRefusal, TradeHeld, book_with, held_artifact, trade_held,
+};
 pub use legal::{
     cast_target_refusal, default_answer, hire_range, legal_cast_targets, legal_commands,
     legal_management, legal_moves, legal_route, legal_town_management, monster_glance, split_range,
 };
 pub use looks::{HeroLook, HeroLooks};
-pub use manage::{Manage, ManageError, MeetingPart};
+pub use manage::{MOST_HELD_STEPS, Manage, ManageError, MeetingPart};
 pub use observe::{
     AltarView, DecisionView, GameObservation, GameReveal, GuardsSeen, HeroInfo, HillFortRowView,
     HillFortState, HillFortView, HireCreature, HireSeen, HireView, LevelUpView, MarketSeen,
@@ -171,9 +173,9 @@ pub use observe::{
 pub use ruleset::{GameRuleset, RulesetMismatch};
 pub use rumour::{LeaderStatistic, Region, Rumour, rumour};
 pub use setup::{
-    Bonus, BonusChoice, ComputerKind, DEFAULT_DIFFICULTY, GameHeroSetup, GamePrisonerSetup,
-    GameSetup, GameSetupError, Handicap, HeroArmy, HeroArtifactsSetup, HeroDetailsSetup,
-    PlayerSetup, TimedEventSetup,
+    Bonus, BonusArtifact, BonusChoice, ComputerKind, DEFAULT_DIFFICULTY, GameHeroSetup,
+    GamePrisonerSetup, GameSetup, GameSetupError, Handicap, HeroArmy, HeroArtifactsSetup,
+    HeroDetailsSetup, PlayerSetup, TimedEventSetup,
 };
 pub use state::{BookSpell, GameState, MonthKind, OpenBattle, Trade};
 pub use system::SystemCommand;

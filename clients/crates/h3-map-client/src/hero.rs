@@ -48,7 +48,7 @@ use h3_map_view::scene::{Draw, Scene};
 use h3_map_view::tables::ViewArt;
 use h3_map_view::town::sequence::{Input as TownInput, Key as TownKey};
 use h3_protocol::map::game::{command_to_engine, observe};
-use h3_protocol::wire::game::{Formation, GameCommand, GameObservation, Manage};
+use h3_protocol::wire::game::{Formation, GameCommand, GameObservation, HeldStep, Manage};
 use h3_render::Bugs;
 use h3_ui::edit::{self, Scan};
 use h3_ui::message::{self, MessageBox, Picture, Style};
@@ -109,10 +109,19 @@ pub enum Input {
     Release([i32; 2]),
     /// A key pressed and released (`key:<name>`, T3c1), by the original's scan code.
     Key(u8),
+    /// A character typed (the meeting's `type:<text>`, one each; E24 M6 T9: its chat).
+    Type(char),
+    /// The clock on by so many milliseconds (the meeting's `wait:<ms>`; E24 M6 T9).
+    Wait(u32),
 }
 
+/// Tab's scan code (the chat's, E24 M6 T9).
+pub(crate) const TAB: u8 = 0x0F;
+/// F1's, the colours' up to F8 after it.
+pub(crate) const F1: u8 = 0x3B;
+
 /// A key by its name: `enter`, `escape`, or the hotkeys' letters `l`, `t`, `b`, `d`, `q`; since
-/// E24 M6 T5c1 the spell book's `a`, `c` and the arrows `left`, `right`, `up`, `down`.
+/// E24 M6 T5c1 the spell book's `a`, `c` and the arrows `left`, `right`, `up`, `down`, since T9 the chat's `tab`, `f1` and `f2`.
 fn scan(name: &str) -> Option<u8> {
     Some(match name {
         "enter" => edit::RETURN,
@@ -128,6 +137,9 @@ fn scan(name: &str) -> Option<u8> {
         "right" => 0x4D,
         "up" => 0x48,
         "down" => 0x50,
+        "tab" => TAB,
+        "f1" => F1,
+        "f2" => F1 + 1,
         _ => return None,
     })
 }
@@ -410,13 +422,19 @@ impl<'a> Run<'a> {
         let Some(held) = held else {
             return Ok(self.begun.view.clone());
         };
-        self.read((hero, hero), held).map(|read| read.view)
+        self.read((hero, hero), (held, &[])).map(|read| read.view)
     }
 
-    /// Red's reads of hero `.0` without the artifact `held`, dropped on hero `.1` (`held::read`).
-    pub(crate) fn read(&self, heroes: (u16, u16), held: &Held) -> Result<held::Read, String> {
+    /// Red's reads of hero `.0` without the artifact `held`, dropped on hero `.1` (`held::read`),
+    /// after the meeting's `steps`.
+    pub(crate) fn read(
+        &self,
+        heroes: (u16, u16),
+        (held, steps): (&Held, &[HeldStep]),
+    ) -> Result<held::Read, String> {
         let begun = &*self.begun;
-        held::read(&begun.state, &begun.rules, PlayerId::new(0), heroes, held)
+        let red = PlayerId::new(0);
+        held::read(&begun.state, &begun.rules, red, heroes, (held, steps))
             .ok_or_else(|| format!("hero {} holds no artifact at {:?}", heroes.0, held.place))
     }
 
@@ -443,7 +461,7 @@ impl<'a> Run<'a> {
             .map_err(|e| format!("the drop's move refused: {e:?}"))?;
         }
         match held {
-            Some(held) => held::read(&state, &begun.rules, red, (hero, hero), held)
+            Some(held) => held::read(&state, &begun.rules, red, (hero, hero), (held, &[]))
                 .map(|read| read.view)
                 .ok_or_else(|| format!("hero {hero} holds no artifact at {:?}", held.place)),
             None => Ok(observe(&state, &begun.rules, h3_game::Viewer::Player(red))),
@@ -463,7 +481,7 @@ impl<'a> Run<'a> {
         )
         .ok_or_else(|| format!("no hero screen of hero {hero}"))?;
         if let Some(held) = held {
-            let read = self.read((hero, hero), held)?;
+            let read = self.read((hero, hero), (held, &[]))?;
             screen.lit = held::lit(&read.takes, held, &screen.positions);
             screen.refusal = read.refusal;
             screen.dropped = hero::dropped(self.sources, &screen.artifacts, held.artifact);
@@ -487,7 +505,12 @@ impl<'a> Run<'a> {
                     let Some(layout) = self.book else {
                         return Ok(false);
                     };
-                    let facts = crate::book::facts(self.begun, self.sources, self.hero, layout);
+                    let facts = crate::book::facts(
+                        self.begun,
+                        self.sources,
+                        (self.hero, Vec::new()),
+                        layout,
+                    );
                     open.open_book(facts, (layout, texts), 0)
                 }
                 Answer::Open(opening) => {
@@ -556,7 +579,7 @@ impl<'a> Run<'a> {
         let Some(held) = open.held() else {
             return Ok(());
         };
-        let back = self.read((self.hero, self.hero), held)?.back;
+        let back = self.read((self.hero, self.hero), (held, &[]))?.back;
         if let Some(command) = held::give_back(self.hero, held, back) {
             self.lines.push(format!("given back {command:?}"));
             if let Some(why) = self.apply(command)? {
@@ -594,6 +617,8 @@ pub(crate) fn step(
 ) -> Result<bool, String> {
     let texts = run.sources.catalogue;
     let answer = match input {
+        // The exchange screen's chat's alone.
+        Input::Type(_) | Input::Wait(_) => Answer::Nothing,
         Input::Hover(at) => {
             open.moved(at, texts);
             Answer::Nothing
@@ -620,7 +645,7 @@ pub(crate) fn step(
             if run.play(open, pressed)? {
                 return Ok(true);
             }
-            open.right_release()
+            open.right_release(texts)
         }
         Input::Press(at) => {
             open.moved(at, texts);
@@ -677,7 +702,7 @@ pub(crate) fn step_town(
             open.press(at, (right, false), texts)
         }
         TownInput::Release(_) => open.release(texts),
-        TownInput::RightRelease(_) => open.right_release(),
+        TownInput::RightRelease(_) => open.right_release(texts),
         TownInput::KeyDown(key) => scan(key).map_or(Answer::Nothing, |code| {
             open.key(Scan::plain(code), &format!("{code:#x}"), texts)
         }),

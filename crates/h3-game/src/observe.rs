@@ -18,7 +18,7 @@ use h3_adventure::{
     HeroView, HillFortRow, HireSource, HireTarget, MarketOffers, MarketPlace, ObjectTypeId, Offer,
     Pos, QuestLogEntry, UniversityVisit, Viewers,
 };
-use h3_content::{CreatureTypeId, HeroTypeId, ResourceId, SkillId};
+use h3_content::{CreatureTypeId, FactionId, HeroTypeId, ResourceId, SkillId};
 use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
 use h3_heroes::{HeroDetails, PrimarySkill, SlotState};
 
@@ -32,7 +32,7 @@ use crate::looks::HeroLooks;
 use crate::town::puzzle::ObeliskCount;
 use crate::town::tavern::TavernHeroView;
 use crate::town::view::{TownView, town_views, views_of};
-use crate::{Bonus, GameRuleset, GameState, Handicap, MonthKind, Trade, WeekKind};
+use crate::{Bonus, BonusArtifact, GameRuleset, GameState, Handicap, MonthKind, Trade, WeekKind};
 
 /// Who an observation or an event's projection is for (ADR-0017 point 2). The spectator, who
 /// sees public facts only, comes with the server lane as an additive variant.
@@ -119,6 +119,10 @@ pub struct GameObservation {
     /// The viewer's Quick Combat setting (GAM-BAT-017; E24 M8 T6c, design-m8 §8.39): its own,
     /// never another player's.
     pub quick_combat: bool,
+    /// The treasure the viewer's starting bonus gave its first hero, and where (GAM-BON-004; E24 M6
+    /// T9, MCL-Q265): its own, never another player's, whose kind of bonus alone is public. No event
+    /// changes it.
+    pub bonus_artifact: Option<BonusArtifact>,
     /// The game's result, once it is over (GAM-END-004 to -007; E10 T4): public.
     pub result: Option<GameResult>,
     /// The scenario's victory and loss as the build settled them (GAM-VIC-001; E10 T10a2b,
@@ -504,7 +508,7 @@ pub struct HeroInfo {
     pub facts: Option<HeroFacts>,
 }
 
-/// A player as every viewer sees it.
+/// A player as every viewer sees it, but for its faction, which it alone sees.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PlayerView {
     /// Its colour (0 red to 7 pink).
@@ -529,6 +533,10 @@ pub struct PlayerView {
     /// T15c): public as the handicap; none without a choice ([`GameState::bonus`]). The amounts
     /// are not told: the player sees its own treasury and heroes.
     pub bonus: Option<Bonus>,
+    /// Its faction as the build resolved it, a `Random` choice drawn (TWN-SET-001; E24 M6 T9,
+    /// MCL-Q291 (a): its own disguised hero's quick view at Expert shows it, ADV-INF-008): the
+    /// viewer's own alone, none for every other player and for one without a faction.
+    pub faction: Option<FactionId>,
 }
 
 /// The first stack of the guards `offer`'s question names as its visitor sees it (E24 M8 T3b,
@@ -632,9 +640,10 @@ pub fn decision(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Opt
 /// and no tile.
 pub fn observe(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> GameObservation {
     let Viewer::Player(player) = viewer;
-    let adventure = state
-        .adventure()
-        .observe(rules.core(), rules.adventure(), player);
+    let adventure =
+        state
+            .adventure()
+            .observe(rules.core(), rules.adventure(), state.heroes(), player);
     let towns = town_views(state, rules, &adventure);
     let garrisons = garrison_views(state, rules, player);
     GameObservation {
@@ -657,6 +666,9 @@ pub fn observe(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> GameOb
                 handicap: state.handicap(p).unwrap_or_default(),
                 // rule: GAM-BON-001
                 bonus: state.bonus(p),
+                // rule: TWN-SET-001
+                faction: (state.player_tavern(p).filter(|_| p == player))
+                    .and_then(|tavern| tavern.faction),
             })
             .collect(),
         turn_group: state.turn_group().to_vec(),
@@ -689,6 +701,8 @@ pub fn observe(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> GameOb
         days_without_town: state.days_without_town(player),
         // rule: GAM-BAT-017
         quick_combat: state.quick_combat(player).unwrap_or(false),
+        // rule: GAM-BON-004
+        bonus_artifact: state.bonus_artifact(player),
         // rule: GAM-END-007
         result: state.result(),
         // rule: GAM-VIC-001
@@ -931,6 +945,7 @@ pub fn project(event: &GameEvent, viewer: Viewer) -> Option<GameEvent> {
         | GameEvent::FormationSet { player: owner, .. }
         | GameEvent::TacticsSet { player: owner, .. }
         | GameEvent::MeetingOpened { player: owner, .. }
+        | GameEvent::MeetingTaught { player: owner, .. }
         | GameEvent::MeetingPartSeen { player: owner, .. }
         | GameEvent::ArmyDialogOpened { player: owner, .. }
         | GameEvent::LeaveGuardsOpened { player: owner, .. }
