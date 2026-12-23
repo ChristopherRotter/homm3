@@ -72,7 +72,7 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   and AI-Q99 to AI-Q102. The fair variant's lost games gave four faults, an ablation one bad guess:
   0.242 to parity on generated maps. Its turns broke the budget, so the world and the planning were
   cut by instruction counts (the wall clock of the shared machine was no measure). Records:
-  `E31-log.md` T7c1 to T7f2.
+  `E31-log.md` T7c1 to T7f3.
   **In progress:** T7f, with the user: the open stubs. Open pull requests: `shared/`
   #1804 (merges first), then this branch's (`claude/inspiring-bohr-cio9ld`, `cross-lane`).
 
