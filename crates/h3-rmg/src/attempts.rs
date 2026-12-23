@@ -25,6 +25,7 @@ use crate::placement::PlacementInput;
 use crate::redraws::{Redrawn, fairest, recount, redraw};
 use crate::settings::{COLOURS, SettingsError};
 use crate::template::KeptTemplate;
+use crate::towns::{Town, asks_for_own_town};
 use crate::tries::best_of_tries;
 
 /// The most attempts a run may ask for: each is a whole run, so that settings from outside cannot ask
@@ -36,7 +37,7 @@ pub const MAX_ATTEMPTS: u8 = 8;
 pub enum Refusal {
     /// A step could not go on: the attempt has no map.
     Failed(GenerateError),
-    /// So many of the players asked for have no main town: nobody can play them.
+    /// So many of the players asked for have no main town of their own: nobody can play them.
     NoStart {
         /// How many.
         players: u8,
@@ -181,11 +182,24 @@ type Gate = fn(&GeneratedMap, &Bar<'_>, &mut FinishedReport);
 /// The gates of every run.
 const GATES: [Gate; 3] = [start, balance, look];
 
-/// Refuses a map on which a player asked for has no main town. A start zone's town may find no
-/// place; the original goes on without it.
+/// Whether `colour` plays `map` from a main town of its own. The header names the first town of a
+/// colour's start zone, a neutral one where the zone has no other.
+fn starts(map: &GeneratedMap, colour: usize) -> bool {
+    let at = map.colours.start(colour);
+    let cell = at.and_then(|[x, y, z]| map.cells.index(x, y, z));
+    cell.is_some_and(|cell| {
+        let on = map.cells.objects_of(cell);
+        let own = |t: &Town| usize::try_from(t.owner) == Ok(colour);
+        let mut towns = map.placed.towns.iter();
+        towns.any(|t| own(t) && on.contains(&(t.object as u32)))
+    })
+}
+
+/// Refuses a map on which a player asked for has no main town of its own. A start zone's town may
+/// find no place; the original goes on without it.
 fn start(map: &GeneratedMap, _: &Bar<'_>, report: &mut FinishedReport) {
     let asked = map.settings.players + map.settings.computers;
-    let started = (0..COLOURS).filter(|&colour| map.colours.start(colour).is_some());
+    let started = (0..COLOURS).filter(|&colour| starts(map, colour));
     let players = asked.saturating_sub(started.count() as u8);
     if players > 0 {
         report.refusals.push(Refusal::NoStart { players });
@@ -257,13 +271,16 @@ impl Part {
     }
 }
 
-/// The players at a position no start zone of `zones` has (RMG-QUIRK-24): no map gives them a start. A
-/// template with such a player is never drawn, only made when it is asked for.
-pub(crate) fn unseated(zones: &[Zone], positions: &[Option<u8>; COLOURS]) -> u8 {
+/// The players at a position no start zone of `zones` has (RMG-QUIRK-24), or none that asks for a town
+/// of theirs: no map gives them a start. A template with such a player is not drawn, and one asked for is
+/// not made.
+// rule: RMG-AIM-029
+pub fn unseated(zones: &[Zone], positions: &[Option<u8>; COLOURS]) -> u8 {
     let starts = |zone: &&Zone| matches!(zone.kind, ZoneKind::HumanStart | ZoneKind::ComputerStart);
     let none = (1..).zip(positions).filter(|(position, colour)| {
         let mut starts = zones.iter().filter(starts);
-        colour.is_some() && !starts.any(|zone| zone.ownership == *position)
+        let seats = |zone: &Zone| zone.ownership == *position && asks_for_own_town(zone);
+        colour.is_some() && !starts.any(seats)
     });
     none.count() as u8
 }

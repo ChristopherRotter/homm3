@@ -109,6 +109,20 @@ fn a_map_without_a_start_is_made_again() {
 }
 
 // covers: RMG-AIM-029
+/// A neutral town at a player's start is none of its own: the player has no start.
+#[test]
+fn a_neutral_town_is_no_players_start() {
+    let mut map = a_map(Some(7));
+    map.placed.towns[1].owner = -1;
+    let none = GenerateError::NoStart { players: 1 };
+    assert_eq!(run(1, &[Ok(map.clone())]), (Err(none), 1));
+    // Nor is another player's.
+    map.placed.towns[1].owner = 0;
+    let none = GenerateError::NoStart { players: 1 };
+    assert_eq!(run(1, &[Ok(map)]), (Err(none), 1));
+}
+
+// covers: RMG-AIM-029
 /// Where no attempt leaves a map to keep, the first one's error is the run's, a missing start one of
 /// its own; a stop is no failed attempt and ends the run.
 #[test]

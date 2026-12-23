@@ -971,8 +971,8 @@ fn bad_objective_arguments_are_refused_with_a_message() {
         ("--redraws", "x", "--redraws: `x` is not a number in range"),
         (
             "--redraws",
-            "50",
-            "the generation: settings: 20120 recounts of all attempts, a redraw as 100: at most 6000",
+            "256",
+            "--redraws: `256` is not a number in range",
         ),
         (
             "--recounts",
@@ -981,8 +981,9 @@ fn bad_objective_arguments_are_refused_with_a_message() {
         ),
         (
             "--recounts",
-            "1401",
-            "the generation: settings: 6004 recounts of all attempts, a redraw as 100: at most 6000",
+            "65535",
+            "the generation: settings: the attempts, tries, redraws, recounts and work come to 5460679040 \
+             site pairs: at most 4000000000",
         ),
         ("--look", "x", "--look: `x` is not a number in range"),
         (

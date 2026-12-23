@@ -99,7 +99,7 @@ mod treasures;
 mod triangulation;
 mod tries;
 
-pub use attempts::{BalanceReport, FinishedReport, MAX_ATTEMPTS, Refusal, Thrown};
+pub use attempts::{BalanceReport, FinishedReport, MAX_ATTEMPTS, Refusal, Thrown, unseated};
 pub use balance::{
     BalanceMeasure, BalanceObjective, Crossing, Fairness, MAX_DAYS, NEVER, Pace, Prize, Site,
     Start, StartMeasure, TravelFrame, Travels,
@@ -142,8 +142,8 @@ pub use objective::{
     sea_target,
 };
 pub use objectives::{
-    AIMS, COST_WHOLE, Generator, LayoutReport, MAX_GATE_ROOM, MAX_RECOUNTS, MAX_TRIES, MAX_WEIGHT,
-    MAX_WORK, MissedBound, Objectives, Preset, REDRAW, RMG_OBJECTIVE_VERSION,
+    AIMS, COST_WHOLE, Generator, LayoutReport, MAX_GATE_ROOM, MAX_TRIES, MAX_WEIGHT, MAX_WORK,
+    MissedBound, Objectives, Preset, RMG_OBJECTIVE_VERSION,
 };
 pub use objects::{
     ARTIFACT_IDS, NO_ENTRANCE, Object, ObjectFault, Objects, PlaceZone, Prototype,

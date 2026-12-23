@@ -5,10 +5,10 @@
 use h3_rmg::{
     AIMS, BalanceMeasure, BalanceObjective, COST_WHOLE, Cells, CrtRand, Fairness, Fit,
     GenerateError, GeneratedMap, Generator, LayoutMeasure, LayoutObjective, LayoutReport,
-    LookMeasure, MAX_ATTEMPTS, MAX_GATE_ROOM, MAX_RECOUNTS, MAX_TRIES, MAX_WEIGHT, MAX_WORK,
-    MapFormat, MapSize, NoTrace, Objectives, Pace, Placement, Preset, Probe, Refusal, SEA_TARGETS,
-    SITE_TEMPLATE, SITE_ZONE_POSITION, Settings, SettingsError, StepState, Trace, WORST, Water,
-    ZoneGenerator, generate, kept_templates, resolve_random,
+    LookMeasure, MAX_ATTEMPTS, MAX_GATE_ROOM, MAX_TRIES, MAX_WEIGHT, MAX_WORK, MapFormat, MapSize,
+    NoTrace, Objectives, Pace, Placement, Preset, Probe, Refusal, SEA_TARGETS, SITE_TEMPLATE,
+    SITE_ZONE_POSITION, Settings, SettingsError, StepState, Trace, WORST, Water, ZoneGenerator,
+    generate, kept_templates, resolve_random,
 };
 use proptest::prelude::*;
 
@@ -254,6 +254,10 @@ fn the_default_preset_is_the_labs() {
     assert_eq!(preset.gate_room, 60);
     assert!(preset.work.is_sorted_by(|a, b| a[0] < b[0] && a[1] < b[1]));
     assert!(preset.work.iter().all(|w| w[0] < w[1]));
+    // A whole run of it, all four attempts, leaves most of the cap to what else a run may do.
+    let largest = MapSize::ExtraLarge;
+    let work = (preset.objectives(largest, true)).run_work(largest.cells(true));
+    assert!(work < MAX_WORK / 4, "{work}");
 }
 
 /// The second preset (decision 21) makes the same layouts and judges the maps alike: a variant of the
@@ -448,7 +452,7 @@ fn malformed_presets_are_refused() {
     );
     assert_eq!(
         with("[7000, 8000]", "[7000, 8000000000]"),
-        preset(SettingsError::Work(24_000_000_000))
+        preset(SettingsError::Work(25_328_265_216))
     );
     assert_eq!(
         with("attempts = 3", "attempts = 9"),
@@ -470,15 +474,16 @@ fn malformed_presets_are_refused() {
         )
     );
     // One size's alone, the recounts with its redraws and all attempts.
-    assert_eq!(
-        with("[0, 11]", "[0, 5000]"),
-        preset(SettingsError::Recounts(3 * (5 * 100 + 5_000)))
-    );
+    let run_of = |redraws: u64| {
+        let a_cell = 2 * 1_000 + 1_000 + redraws * 1_500 + 5_000 * 16;
+        SettingsError::Work(3 * (8_000 + 144 * 144 * 2 * a_cell))
+    };
+    assert_eq!(with("[0, 11]", "[0, 5000]"), preset(run_of(5)));
     assert_eq!(
         with("[15, 16]", "[15, 5000]"),
         RmgPackError::Preset {
             key: "synthetic:more".to_owned(),
-            error: SettingsError::Recounts(3 * (8 * 100 + 5_000)),
+            error: run_of(8),
         }
     );
     // One size's alone.
@@ -1264,7 +1269,7 @@ fn any_objectives() -> impl Strategy<Value = Objectives> {
             Some(9) => o.fairness.pace.beats = [1, 0, 0, 0, 0],
             Some(7) => o.attempts = (k as u8 % 2) * (MAX_ATTEMPTS + 1),
             Some(10) => o.look = Some(10_001),
-            Some(11) => o.recounts = MAX_RECOUNTS as u16 + 1,
+            Some(11) => (o.attempts, o.recounts) = (MAX_ATTEMPTS, u16::MAX),
             Some(_) => o.tries = (k as u8 % 2) * (MAX_TRIES + 1),
         }
         o
@@ -1291,7 +1296,8 @@ proptest! {
             return Ok(());
         };
         // A large map makes one try: the time is the ported steps'.
-        if matches!(s.size, MapSize::Large | MapSize::ExtraLarge) && objectives.check().is_ok() {
+        let cells = s.size.cells(s.two_levels);
+        if cells >= 11_664 && objectives.check(cells).is_ok() {
             (objectives.tries, objectives.attempts) = (1, 1);
             objectives.redraws = objectives.redraws.min(1);
         }
@@ -1308,7 +1314,7 @@ proptest! {
         }
         let s = with(objectives, s);
         let map = generate(&packs.0, &packs.1, &s, seed, &mut NoTrace);
-        if let Err(refused) = objectives.check() {
+        if let Err(refused) = objectives.check(cells) {
             prop_assert_eq!(map, Err(GenerateError::Settings(refused)));
             return Ok(());
         }

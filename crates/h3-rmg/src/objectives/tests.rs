@@ -8,7 +8,7 @@ use std::string::ToString;
 
 use super::*;
 use crate::objective::LayoutObjective as Aim;
-use crate::settings::Settings;
+use crate::settings::{MapSize, Settings};
 use crate::tests::settings;
 
 /// Weights 1 for `size`, nothing else on.
@@ -45,7 +45,12 @@ fn layout(measures: &[(Aim, u64, u64)]) -> LayoutMeasure {
 #[test]
 fn a_configuration_no_search_could_work_with_is_refused() {
     let ok = plain();
-    assert_eq!(ok.check(), Ok(()));
+    // The settings' map, 72 x 72 on one level.
+    let cells = 5_184;
+    assert_eq!(settings().size.cells(settings().two_levels), cells);
+    assert_eq!(ok.check(cells), Ok(()));
+    // The cap's share of an attempt less 16 tries, the rest, 6 redraws and 10 recounts.
+    let most = MAX_WORK / u64::from(MAX_ATTEMPTS) - u64::from(cells) * (17_000 + 9_000 + 160);
     let edge = Objectives {
         template: Some(u16::MAX),
         weights: [MAX_WEIGHT; AIMS],
@@ -54,7 +59,7 @@ fn a_configuration_no_search_could_work_with_is_refused() {
         sea_least: 10_000,
         sea: [0, 10_000],
         gate_room: MAX_GATE_ROOM,
-        work: MAX_WORK / u64::from(MAX_ATTEMPTS),
+        work: most,
         tries: MAX_TRIES,
         attempts: MAX_ATTEMPTS,
         redraws: 6,
@@ -66,13 +71,14 @@ fn a_configuration_no_search_could_work_with_is_refused() {
         },
         look: Some(10_000),
     };
-    assert_eq!(edge.check(), Ok(()));
+    assert_eq!(edge.run_work(cells), MAX_WORK);
+    assert_eq!(edge.check(cells), Ok(()));
     let idle = Objectives {
         work: 0,
         tries: 1,
         ..ok
     };
-    assert_eq!(idle.check(), Ok(()));
+    assert_eq!(idle.check(cells), Ok(()));
     let mut heavy = ok;
     heavy.weights[Aim::Pieces as usize] = MAX_WEIGHT + 1;
     let mut loose = ok;
@@ -142,8 +148,8 @@ fn a_configuration_no_search_could_work_with_is_refused() {
                 work: MAX_WORK + 1,
                 ..ok
             },
-            SettingsError::Work(MAX_WORK + 1),
-            "the work 1000000001 of all attempts: at most 1000000000 site pairs",
+            SettingsError::Work(MAX_WORK + 25_920_001),
+            "the attempts, tries, redraws, recounts and work come to 4025920001 site pairs: at most 4000000000",
         ),
         (
             Objectives {
@@ -151,8 +157,16 @@ fn a_configuration_no_search_could_work_with_is_refused() {
                 attempts: 3,
                 ..ok
             },
-            SettingsError::Work(1_500_000_000),
-            "the work 1500000000 of all attempts: at most 1000000000 site pairs",
+            SettingsError::Work(6_077_760_000),
+            "the attempts, tries, redraws, recounts and work come to 6077760000 site pairs: at most 4000000000",
+        ),
+        (
+            Objectives {
+                work: most + 1,
+                ..edge
+            },
+            SettingsError::Work(MAX_WORK + 8),
+            "the attempts, tries, redraws, recounts and work come to 4000000008 site pairs: at most 4000000000",
         ),
         (
             Objectives { attempts: 0, ..ok },
@@ -176,12 +190,11 @@ fn a_configuration_no_search_could_work_with_is_refused() {
         ),
         (
             Objectives {
-                redraws: 60,
-                recounts: 1,
+                recounts: u16::MAX,
                 ..ok
             },
-            SettingsError::Recounts(6_001),
-            "6001 recounts of all attempts, a redraw as 100: at most 6000",
+            SettingsError::Work(5_461_656_040),
+            "the attempts, tries, redraws, recounts and work come to 5461656040 site pairs: at most 4000000000",
         ),
         (
             Objectives {
@@ -190,8 +203,8 @@ fn a_configuration_no_search_could_work_with_is_refused() {
                 recounts: u16::MAX,
                 ..ok
             },
-            SettingsError::Recounts(728_280),
-            "728280 recounts of all attempts, a redraw as 100: at most 6000",
+            SettingsError::Work(59_556_288_320),
+            "the attempts, tries, redraws, recounts and work come to 59556288320 site pairs: at most 4000000000",
         ),
         (
             Objectives {
@@ -213,6 +226,58 @@ fn a_configuration_no_search_could_work_with_is_refused() {
     }
     assert_eq!(settings().generator, Generator::Original);
     assert_eq!(Generator::default(), Generator::Original);
+}
+
+/// The attempts, the tries of each and the work have one cap: the most tries at the most attempts are too
+/// much on the largest map without any work, about a minute's run, and not on one of half its cells. Four
+/// attempts of six times the original's run each leave half the cap.
+#[test]
+fn whatever_makes_a_run_long_has_one_cap() {
+    let most = Objectives {
+        work: 0,
+        tries: MAX_TRIES,
+        attempts: MAX_ATTEMPTS,
+        ..plain()
+    };
+    let largest = MapSize::ExtraLarge.cells(true);
+    let too_much = SettingsError::Work(5_640_192_000);
+    assert_eq!(most.check(largest), Err(too_much));
+    assert_eq!(most.check(MapSize::ExtraLarge.cells(false)), Ok(()));
+    let with = Settings {
+        size: MapSize::ExtraLarge,
+        two_levels: true,
+        generator: Generator::Objective(most),
+        ..settings()
+    };
+    assert_eq!(with.check(), Err(too_much));
+    let fewer = Objectives {
+        attempts: 5,
+        ..most
+    };
+    assert_eq!(fewer.check(largest), Ok(()));
+    // A run of the original's is a try and what comes after it.
+    let original = Objectives {
+        tries: 1,
+        attempts: 1,
+        ..most
+    };
+    assert!(4 * 6 * original.run_work(largest) <= MAX_WORK / 2);
+    // So may two dozen redraws and a hundred recounts, once, and four times 12 of the one and 100 of the
+    // other.
+    let again = |attempts, redraws| Objectives {
+        attempts,
+        redraws,
+        recounts: 100,
+        ..original
+    };
+    assert_eq!(again(1, 24).run_work(largest), 1_642_291_200);
+    assert_eq!(again(4, 12).check(largest), Ok(()));
+    assert!(again(4, 14).check(largest).is_err());
+    let endless = Objectives {
+        work: u64::MAX,
+        ..most
+    };
+    assert_eq!(endless.run_work(u32::MAX), u64::MAX);
 }
 
 #[test]

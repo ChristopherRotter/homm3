@@ -3,8 +3,9 @@
 //! what is left when none passes.
 
 use h3_rmg::{
-    BalanceObjective, FinishedReport, Fit, GenerateError, GeneratedMap, Generator, LookMeasure,
-    MapSize, Objectives, Refusal, SITE_TEMPLATE, Settings,
+    BalanceObjective, FinishedReport, Fit, GenerateError, GeneratedMap, Generator, KeptTemplate,
+    LookMeasure, MapFormat, MapSize, Objectives, Refusal, SITE_TEMPLATE, Settings, positions,
+    unseated,
 };
 
 use super::generate::{
@@ -52,19 +53,15 @@ fn the_first_attempt_is_the_run_without_others() {
     }
 }
 
-/// Two start zones of `sizes`, a town on the second if `town`.
-fn two_starts(sizes: [i32; 2], town: bool) -> (Ruleset, RmgRuleset) {
-    let second = zone_row(2, "human_start", sizes[1], 2, "111111111", "10000001");
+/// Two start zones of `sizes`, each asking for a town of its player's, the second's of the types `towns`.
+fn two_starts(sizes: [i32; 2], towns: &str) -> (Ruleset, RmgRuleset) {
+    let start = |id, towns, terrains| {
+        let size = sizes[id as usize - 1];
+        with_town(zone_row(id, "human_start", size, id, towns, terrains))
+    };
     let rmg = one_template(&[
-        with_town(zone_row(
-            1,
-            "human_start",
-            sizes[0],
-            1,
-            "111111111",
-            "00000001",
-        )),
-        if town { with_town(second) } else { second },
+        start(1, "111111111", "00000001"),
+        start(2, towns, "10000001"),
     ]);
     lone("lone:on", &rmg)
 }
@@ -80,12 +77,12 @@ fn parts(trace: &Tries) -> Vec<&[(u32, u32)]> {
 }
 
 // covers: RMG-AIM-029
-/// A start zone without a town leaves its player without a start on every map: an error of its own
-/// once the attempts are spent. Each attempt is another map, none depends on how many follow, the
+/// A start zone whose town is of no type leaves its player without a start on every map: an error of its
+/// own once the attempts are spent. Each attempt is another map, none depends on how many follow, the
 /// template is drawn once and every one is meant to have the same sea.
 #[test]
 fn a_player_without_a_start_on_every_map_is_an_error() {
-    let packs = two_starts([10; 2], false);
+    let packs = two_starts([10; 2], "000000000");
     let base = settings(&choices(MapSize::Small, 2, 0));
     let mut seas = std::collections::BTreeSet::new();
     for seed in 0..8 {
@@ -192,7 +189,7 @@ fn without_a_template_that_seats_every_player_there_is_none() {
 /// before it are thrown away.
 #[test]
 fn a_map_without_a_players_town_is_made_again() {
-    let packs = two_starts([30, 2], true);
+    let packs = two_starts([30, 2], "111111111");
     let base = settings(&choices(MapSize::Small, 2, 0));
     let mut again = 0;
     for seed in 0..12 {
@@ -330,4 +327,88 @@ fn the_map_most_like_the_originals_is_kept() {
     let (map, trace) = traced(&bare, &with(objectives, base), 0, None);
     assert_eq!(map, Err(GenerateError::NoLook));
     assert!(trace.draws.is_empty());
+}
+
+// covers: RMG-AIM-029
+/// "Dragons" gives its sixth player a start zone with neutral towns alone. The original names one of them
+/// the player's main town; the custom generator makes no such map: the template is not drawn, and asked
+/// for it is an error before any attempt. For five players it is a template like the others.
+#[test]
+fn a_player_with_neutral_towns_alone_has_no_start() {
+    let packs = original("base:faithful");
+    let index = 2;
+    assert_eq!(packs.1.templates()[index].name, "Dragons");
+    let run = |computers, template, seed| {
+        let base = settings(&choices(MapSize::Large, 1, computers));
+        let mut s = attempts(1, base);
+        if let Generator::Objective(o) = &mut s.generator {
+            o.template = template;
+        }
+        (base, traced(packs, &s, seed, None))
+    };
+    let asked = Some(u16::try_from(index).unwrap());
+    let (base, (map, trace)) = run(5, asked, 0);
+    assert_eq!(map.err(), Some(GenerateError::NoStart { players: 1 }));
+    assert_eq!((trace.earlier.len(), &trace.after[..]), (0, &[0][..]));
+    // The original goes on with it.
+    let all = h3_rmg::kept_templates(packs.1.templates(), Fit::new(108, 1, base.water, 1, 5));
+    let at = all.iter().position(|&k| k == index).unwrap();
+    let its = |seed: &u32| first_rand(*seed) as usize % all.len() == at;
+    let seed = (0u32..).find(its).unwrap();
+    let map = h3_rmg::generate(&packs.0, &packs.1, &base, seed, &mut h3_rmg::NoTrace).unwrap();
+    assert_eq!(map.template.index, index);
+    assert_eq!(own_starts(&map), 5);
+    let (_, (map, _)) = run(5, None, seed);
+    let map = map.unwrap();
+    assert_ne!(map.template.index, index);
+    assert_eq!(own_starts(&map), 6);
+    let (_, (map, _)) = run(4, asked, 0);
+    assert_eq!(own_starts(&map.unwrap()), 5);
+}
+
+/// The players of `map` whose main town is their own.
+fn own_starts(map: &GeneratedMap) -> usize {
+    let own = |&colour: &usize| {
+        let placed = &map.placed;
+        let mut towns = placed.towns.iter().zip(&placed.road_targets);
+        towns.any(|(t, &at)| t.owner == colour as i32 && map.colours.main_towns[colour] == Some(at))
+    };
+    (0..8).filter(own).count()
+}
+
+// covers: RMG-AIM-029
+/// Every template of the packs with every count of players and computers it is kept for on a map of its
+/// size: those that could not give each of them a town of its own. With RMG-QUIRK-24 fixed 2SM2i(2) is
+/// not kept for more than two.
+#[test]
+fn the_templates_that_cannot_seat_every_player() {
+    let packs = original("base:faithful");
+    let dragons = [(1, 5), (2, 4)].map(|(p, c)| ("Dragons", p, c));
+    let two = [(1, 2), (1, 3), (2, 1), (2, 2), (3, 0), (3, 1), (4, 0)];
+    let two = two.map(|(p, c)| ("2SM2i(2)", p, c));
+    let both = [&dragons[..], &two].concat();
+    for (unowned_starts, all, expected) in [(true, 753, &both[..]), (false, 746, &dragons)] {
+        let (mut kept, mut short) = (0, Vec::new());
+        for (index, template) in packs.1.templates().iter().enumerate() {
+            for (players, computers) in (1..=8).flat_map(|p| (0..=8 - p).map(move |c| (p, c))) {
+                let fit = Fit {
+                    size: template.sizes[0],
+                    players: players as i32,
+                    total: (players + computers) as i32,
+                    unowned_starts,
+                };
+                if !fit.keeps(template) {
+                    continue;
+                }
+                kept += 1;
+                let zones = KeptTemplate::new(index, template, fit, MapFormat::SoD, true).zones;
+                let seated = positions(&zones, &[false; 8], players, computers, unowned_starts)
+                    .is_ok_and(|positions| unseated(&zones, &positions) == 0);
+                if !seated {
+                    short.push((template.name.as_str(), players, computers));
+                }
+            }
+        }
+        assert_eq!((kept, &short[..]), (all, expected));
+    }
 }

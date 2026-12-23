@@ -13,9 +13,7 @@ use crate::attempts::MAX_ATTEMPTS;
 use crate::balance::BalanceObjective;
 use crate::objective::LayoutObjective;
 use crate::objective::WORST;
-use crate::objectives::{
-    Generator, MAX_GATE_ROOM, MAX_RECOUNTS, MAX_TRIES, MAX_WEIGHT, MAX_WORK, REDRAW,
-};
+use crate::objectives::{Generator, MAX_GATE_ROOM, MAX_TRIES, MAX_WEIGHT, MAX_WORK};
 
 /// The number of player colours (red to pink).
 pub const COLOURS: usize = 8;
@@ -48,6 +46,12 @@ impl MapSize {
             Self::Large => 108,
             Self::ExtraLarge => 144,
         }
+    }
+
+    /// The map's cells, on both its levels if it has `two_levels`.
+    pub const fn cells(self, two_levels: bool) -> u32 {
+        let level = (self.side() * self.side()) as u32;
+        if two_levels { 2 * level } else { level }
     }
 }
 
@@ -240,7 +244,7 @@ pub enum SettingsError {
     GateRoom(u16),
     /// No attempt of the objective generator's, or more than [`MAX_ATTEMPTS`].
     Attempts(u8),
-    /// The objective generator's work, its attempts' together, above [`MAX_WORK`].
+    /// The objective generator's whole run ([`crate::Objectives::run_work`]) above [`MAX_WORK`].
     Work(u64),
     /// A weight of the balance's above [`MAX_WEIGHT`].
     BalanceWeight {
@@ -271,9 +275,6 @@ pub enum SettingsError {
     Armies([u32; 5]),
     /// No try of the objective generator's, or more than [`MAX_TRIES`].
     Tries(u8),
-    /// The objective generator's recounts, its attempts' together and a redraw as [`REDRAW`] of them,
-    /// above [`MAX_RECOUNTS`].
-    Recounts(u32),
     /// The look's limit above the worst score, 10 000.
     Look(u16),
 }
@@ -322,7 +323,7 @@ impl core::fmt::Display for SettingsError {
             }
             Self::Work(work) => write!(
                 f,
-                "the work {work} of all attempts: at most {MAX_WORK} site pairs"
+                "the attempts, tries, redraws, recounts and work come to {work} site pairs: at most {MAX_WORK}"
             ),
             Self::BalanceWeight { objective, weight } => {
                 write!(
@@ -350,10 +351,6 @@ impl core::fmt::Display for SettingsError {
             }
             Self::Attempts(attempts) => write!(f, "{attempts} attempts: 1 to {MAX_ATTEMPTS}"),
             Self::Tries(tries) => write!(f, "{tries} tries: 1 to {MAX_TRIES}"),
-            Self::Recounts(recounts) => write!(
-                f,
-                "{recounts} recounts of all attempts, a redraw as {REDRAW}: at most {MAX_RECOUNTS}"
-            ),
             Self::Look(limit) => write!(f, "the look's limit {limit}: at most 10000"),
         }
     }
@@ -428,7 +425,7 @@ impl Settings {
         }
         match &self.generator {
             Generator::Original => Ok(()),
-            Generator::Objective(objectives) => objectives.check(),
+            Generator::Objective(objectives) => objectives.check(self.size.cells(self.two_levels)),
         }
     }
 }

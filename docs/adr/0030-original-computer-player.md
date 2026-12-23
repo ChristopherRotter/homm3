@@ -62,7 +62,13 @@ only on strictly lower layers, so a crate beside `h3-battle-ai` could not depend
    command. **No field moves into the state**: no engine rule reads one today; a rule that needs
    the computer's numbers (a default answer, a quick battle) computes them from the state it sees
    (point 6). A record starts empty at the player's first turn start in a game (the original's
-   survive from an earlier game, §4.6: a quirk candidate, not reproduced).
+   survive from an earlier game, §4.6: a quirk candidate, not reproduced). *Note (E31 T7c1, T7d1,
+   T7d4; AI-STUB-8):* the memory also carries the heroes' fight factors for the whole game
+   (CPU-SIM-014: two draws a hero type at its first turn's start, from the policy's stream). The
+   original keeps the value in the hero record; no engine rule reads it, so it stays the policy's.
+   The fair variant's memory, whose world has no history, also carries what its player last saw left
+   of the Artifact Merchants' and each Black Market's stock (CPU-OBJ-017), for the whole game, and
+   what its own visits emptied (CPU-TRN-007), until the week turns.
 6. **One implementation of the computer's numbers.** The policy's values live in
    `h3_game::computer`; a rule of `h3-game` that reads one (the level-up's default answer,
    ADV-STUB-8) calls it there. A rule of a lower crate (the quick battle, §3.6 row 1; the
@@ -73,10 +79,11 @@ only on strictly lower layers, so a crate beside `h3-battle-ai` could not depend
    the battle lane's afterwards; the fight estimate, Necromancy and the policy's callers stay in
    `h3_game::computer`, and the battle AI's odds call the same spell values.
 7. **Battles.** A battle the game fights is played on the computer's side by the host's seat
-   (point 2). The
-   original fights no battle without a human side (`ai_quick_battle`, §2.2): until the battle and
-   adventure lanes decide that rule (decision 2), every battle is fought, the neutral side by the
-   system actor's seat; the policy does not depend on which.
+   (point 2). The original fights no battle without a human side (`ai_quick_battle`, §2.2): since
+   E31 T7d6 (AI-Q96) that is a rule of the game, GAM-BAT-018 behind AI-QUIRK-7: under `faithful`
+   such a battle is decided at its start by the simulated combat and no seat plays it, under
+   `strict-fixed` every battle is fought, the neutral side by the system actor's seat. The policy
+   does not depend on which.
 8. **Its draws come from the caller's stream** (ADR-0017 point 4, ADR-0027 point 5): the
    destination's noise, 76 to 100 for each candidate scored (§1.9), in the original's order;
    not draw-exact with its `rand()`. The turn start's reseed through the Grail target (§4.4)
@@ -99,8 +106,15 @@ only on strictly lower layers, so a crate beside `h3-battle-ai` could not depend
     and 4, ADR-0017 points 1, 6 and 11: a move into the fog, the free Dimension Door, an ally's
     hero's army, the Black Market's price, the loose side) are the engine's and follow the seat's
     `human` flag, not who plays it: the policy playing a seat marked human plays by a human's rules.
-    The patrol is the policy's own: it keeps to it on any seat it plays. The fair variant asks for
-    none of the computer-only abilities.
+    The patrol is the policy's own: it keeps to it on any seat it plays. The fair variant
+    plays its seat by a human's rules wherever it can choose (AI-Q101): it does not move into the fog,
+    takes no ally's hero's army, pays for its Dimension Door out of its own account of the hero's points
+    where the engine takes none, casts Town Portal only where a human's cast would be taken and lead to
+    the same town, and moves no artifact between a town's two heroes. What the engine does to the seat
+    without asking it stays: the merchants' and the Black Market's price, at most one unit lower
+    (TWN-MKT-006, ADV-MKT-007), the bad morale let off (BAT-MOR-004), the defending hero's split army
+    (CPU-ANS-012). A battle with no human side decided at its start (GAM-BAT-018, AI-QUIRK-7) favours
+    neither variant.
 12. **Rule ids `CPU-<area>-nnn`** in `docs/rules/catalog/computer.toml`, one per routine of the
     reading (the frame, the planning, the walk, the values by family, the simulated combat, the
     towns, the hires, the answers), each with its code reading's source (`original-data`, the survey's §) and its trace.
@@ -116,7 +130,12 @@ only on strictly lower layers, so a crate beside `h3-battle-ai` could not depend
     game is over. Increment 6's held it for both variants (E31 log T6g, AI-Q93: 1 600 games each;
     the fair one's slowest 40, 154, 111 and 280 ms, the worst turn 722 ms; the faithful one's 48,
     113, 150 and 232 ms, the worst 701 ms; Good to Go, S, between 48 and 51 ms from run to run,
-    watched). An optimisation never changes a choice. `h3_game::computer::POLICY_VERSION` is bumped with
+    watched). Increment 7's first sweep found the fair variant over it in 20 games of 1 600, with 5
+    turns over 1 s; its turns were made two to four times faster (E31 log T7c6, T7c9), and the last sweep held it
+    for both variants in all 3 200 games (E31 log T7c9: the fair one's slowest 36, 81, 88 and 114 ms, the
+    worst turn 361 ms; the faithful one's 32, 132, 131 and 180 ms, the worst 526 ms). The wall clock of a
+    shared machine reads the same games up to 40 % apart: compare builds by instructions. An
+    optimisation never changes a choice. `h3_game::computer::POLICY_VERSION` is bumped with
     every change of a choice and joins the lane's engine identity.
 14. **The fair variant** (increment 6; its world amended at T6d, AI-Q82): `choose_fair`, with
     `choose`'s signature, runs this port on its player's world, unchanged but for its searches'
@@ -140,7 +159,9 @@ only on strictly lower layers, so a crate beside `h3-battle-ai` could not depend
     seat's or nobody's) by the neutral seat's own, so that each variant meets the neutrals as in
     its own games. A real game's hosts (the env, the server, the sweep) give every seat one
     variant, the head to head (E31 increment 7) one each player; the server's handed-over colours
-    in the variant its offer's computer names (`Fair` the fair one, `AllSeeing` the faithful). **Between the world and the game**
+    in the variant its offer's computer names (`Fair` the fair one, `AllSeeing` the faithful). A game's
+    host plays the fair variant unless the game's option names the faithful one (`Variant`'s default, E31
+    T7e; AI-Q22, decision 3; AI-Q100). **Between the world and the game**
     (E31 T6g, AI-Q91): the world's objects are numbered anew, but a command names no object by its
     index (since E12 T44, E12 decision 88), so a fair command is the game's as chosen; a structure a
     rule computes from the whole map keeps the game's result restricted to what the world keeps,

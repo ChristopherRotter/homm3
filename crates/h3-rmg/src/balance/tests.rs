@@ -29,9 +29,11 @@ use crate::treasures::{Treasure, Treasured};
 /// The classes placed here, each with its subclasses: a Border Guard, a tent, a corpse, a
 /// campfire, the monoliths, a mine, a monster, a Pandora's Box, a dwelling, a shipyard, a
 /// subterranean gate, a town, a whirlpool (111, entered from above) a prison and trees.
-const LINES: [(u32, u32); 20] = [
+const LINES: [(u32, u32); 22] = [
     (9, 1),
+    (9, 2),
     (10, 1),
+    (10, 2),
     (22, 0),
     (12, 0),
     (43, 0),
@@ -368,6 +370,38 @@ fn a_border_guard_waits_for_its_tent() {
     world.put((9, 1), [3, 0, 0]);
     world.put((10, 1), [0, 0, 0]);
     assert_eq!(world.flood([2, 0], &near)[0], [200, 100, 0, 200, 300]);
+}
+
+// covers: RMG-AIM-020
+/// Two Border Guards on one cell let a hero by once both their tents were visited, whichever was placed
+/// first and whichever tent is found first; two of one colour as one.
+#[test]
+fn two_border_guards_on_a_cell_wait_for_both_tents() {
+    let pace = Pace {
+        pickup: 1,
+        ..Pace::default()
+    };
+    let guarded = |colours: [u32; 2], tents: &[(u32, i32)]| {
+        let mut world = World::new(&["......", "######", "######", "######", "######", "######"]);
+        for colour in colours {
+            world.put((9, colour), [4, 0, 0]);
+        }
+        for &(colour, x) in tents {
+            world.put((10, colour), [x, 0, 0]);
+        }
+        world.flood([2, 0], &pace)[0][4..].to_vec()
+    };
+    let shut = [-1, -1];
+    for colours in [[1, 2], [2, 1]] {
+        assert_eq!(guarded(colours, &[]), shut);
+        assert_eq!(guarded(colours, &[(1, 1)]), shut);
+        assert_eq!(guarded(colours, &[(2, 1)]), shut);
+        // The Guards are waited at from 200 on, the farther tent is found at 200 too or at 100.
+        assert_eq!(guarded(colours, &[(1, 1), (2, 0)]), [200, 300]);
+        assert_eq!(guarded(colours, &[(2, 1), (1, 0)]), [200, 300]);
+        assert_eq!(guarded(colours, &[(2, 1), (1, 3)]), [200, 300]);
+    }
+    assert_eq!(guarded([1, 1], &[(1, 1)]), [200, 300]);
 }
 
 // covers: RMG-AIM-020
