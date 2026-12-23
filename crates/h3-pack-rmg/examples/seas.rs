@@ -6,15 +6,18 @@
 //! ```text
 //! cargo run --release -p h3-pack-rmg --example seas -- [--original | --presets FILE] [--draw 0]
 //!     [--seeds 1] [--every 1] [--players 2] [--sizes S,M,L,XL] [--look 1000]
-//!     [--attempts 1] [--profile base:faithful] [--water normal] [--rows FILE]
+//!     [--attempts 1] [--profile base:faithful] [--water normal] [--as-normal] [--rows FILE]
 //! ```
 //!
 //! `--presets` reads the default preset from another file of the packs' format, so that a rule can be
 //! tried without a build; `--draw k` takes the `k`-th other seed of every case, and two runs with the
 //! same draw make the same cases. With `--attempts` over 1 a preset's maps beyond its own limit are made
-//! again, and those still beyond `--look` failed every time. `--rows` writes a line for every map: size, levels, players, template,
-//! seed, level 0's share of water, the look, the cost without the sea and the balance's total. The cases
-//! depend on their index alone, so a run repeats; the threads only share them out.
+//! again, and those still beyond `--look` failed every time. `--as-normal` tries on maps with islands the
+//! chance and the range the preset gives maps with normal water, which its format has none of for them.
+//! `--rows` writes a line for every map: size, levels, players, template, seed, level 0's share of water,
+//! the look, the cost without the sea, the balance's total, its measures `close` and `shut`, the attempts
+//! made and what the first one was refused for, `-` for nothing. The cases depend on their index alone, so
+//! a run repeats; the threads only share them out.
 // An adapter's tool: threads and files, reported numbers in floating point, never fed back.
 #![allow(clippy::disallowed_types, clippy::disallowed_methods)]
 
@@ -24,13 +27,13 @@ use std::process::ExitCode;
 use h3_content::Ruleset;
 use h3_pack_rmg::{DEFAULT_PRESET, ORIGINAL_PACKS, ORIGINAL_PRESETS, compile_with_core, presets};
 use h3_rmg::{
-    BalanceMeasure, COST_WHOLE, Generator, LayoutMeasure, LayoutObjective, LookMeasure, Preset,
-    RmgRuleset, StepState, Trace, generate,
+    BalanceMeasure, BalanceObjective, COST_WHOLE, Generator, LayoutMeasure, LayoutObjective,
+    LookMeasure, Preset, Refusal, RmgRuleset, StepState, Trace, generate,
 };
 
 mod cases;
 
-use cases::{Case, SIZES, WATER_LAND, WATERS, cases, shared_out};
+use cases::{Case, SIZES, WATER_LAND, WATERS, cases, mix, shared_out};
 
 /// Under this share of water a map is dry.
 const DRY: f64 = 0.01;
@@ -47,6 +50,7 @@ struct Args {
     attempts: u8,
     profile: String,
     water: usize,
+    as_normal: bool,
     rows: Option<String>,
 }
 
@@ -63,12 +67,17 @@ fn args() -> Option<Args> {
         attempts: 1,
         profile: "base:faithful".to_owned(),
         water: WATERS.iter().position(|w| w.1 == "normal")?,
+        as_normal: false,
         rows: None,
     };
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         if arg == "--original" {
             out.original = true;
+            continue;
+        }
+        if arg == "--as-normal" {
+            out.as_normal = true;
             continue;
         }
         let value = args.next()?;
@@ -108,9 +117,25 @@ impl Trace for Layout {
 struct Made {
     share: f64,
     look: u32,
-    /// Per cent: its layout's cost without the sea, its balance.
+    /// Per cent: its layout's cost without the sea, its balance, the starts too close and shut in.
     cost: f64,
     balance: f64,
+    close: f64,
+    shut: f64,
+    attempts: usize,
+    /// What the first attempt was refused for.
+    first: &'static str,
+}
+
+/// The reason a map was not taken as it was.
+fn reason(of: &[Refusal]) -> &'static str {
+    match of.first() {
+        None => "-",
+        Some(Refusal::Failed(_)) => "failed",
+        Some(Refusal::NoStart { .. }) => "start",
+        Some(Refusal::Unfair { .. }) => "unfair",
+        Some(Refusal::Look { .. }) => "look",
+    }
 }
 
 /// `case`'s map with `seed`, by the original's generator or `preset`; none where a step refuses it.
@@ -124,6 +149,12 @@ fn make(
     let mut settings = case.settings();
     let mut objectives = preset.objectives(core.quirks(), settings.size, settings.two_levels);
     objectives.attempts = args.attempts;
+    if args.as_normal {
+        let [least, most] = [objectives.sea_least, objectives.sea[0]].map(u64::from);
+        let sea = mix(u64::from(seed)) % 10_000 < u64::from(objectives.sea_chance);
+        let drawn = least + mix(!u64::from(seed)) % (most.saturating_sub(least) + 1);
+        objectives.sea[1] = if sea { drawn as u16 } else { 0 };
+    }
     if !args.original {
         settings.generator = Generator::Objective(objectives);
     }
@@ -135,12 +166,22 @@ fn make(
     let level = &map.cells.cells()[..(settings.size.side() * settings.size.side()) as usize];
     let water = level.iter().filter(|c| c.land() == WATER_LAND).count();
     let fairness = &objectives.fairness;
-    let balance = BalanceMeasure::new(&map, fairness).total(&fairness.weights);
+    let balance = BalanceMeasure::new(&map, fairness);
+    let of = |o| f64::from(balance.get(o)) / 100.0;
+    let finished = map.finished.as_ref();
+    let first = finished.map_or(&[][..], |f| match f.thrown.first() {
+        Some(t) if t.number == 0 => &t.refusals,
+        _ => &f.refusals,
+    });
     Some(Made {
         share: water as f64 / level.len() as f64,
         look: part.look()?.score(&LookMeasure::new(&map)).score,
         cost: 100.0 * f64::from(cost) / f64::from(COST_WHOLE),
-        balance: f64::from(balance) / 100.0,
+        balance: f64::from(balance.total(&fairness.weights)) / 100.0,
+        close: of(BalanceObjective::Close),
+        shut: of(BalanceObjective::Shut),
+        attempts: finished.map_or(1, |f| 1 + f.thrown.len()),
+        first: reason(first),
     })
 }
 
@@ -226,7 +267,12 @@ fn run(args: &Args) -> Result<(), String> {
     let mut rows = String::new();
     let mut maps = Vec::new();
     for (case, (seed, map)) in all.into_iter().zip(made) {
-        let of = |m: &Made| format!("{:.4} {} {:.3} {:.1}", m.share, m.look, m.cost, m.balance);
+        let of = |m: &Made| {
+            format!(
+                "{:.4} {} {:.3} {:.1} {:.1} {:.1} {} {}",
+                m.share, m.look, m.cost, m.balance, m.close, m.shut, m.attempts, m.first
+            )
+        };
         rows.push_str(&format!(
             "{} {} {} {} {seed} {}\n",
             SIZES[case.size].1,
