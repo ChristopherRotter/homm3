@@ -14,17 +14,21 @@ use h3_map_view::timeline::{Action, Found, Rules, Start};
 use h3_protocol::wire::game::{
     Answer, ChestChoice, ChoiceKind, Consent, Decision, Pos as WirePos, SkillOffer,
 };
+use h3_render::Bugs;
+use h3_sdl::Key as SdlKey;
 use h3_ui::message::Key;
 
 use super::hosted::{BEGAN, EAST, UP, WINDOWS, walked};
-use super::town::with_drawn;
+use super::town::{Late, Plan, click, key, open_at, told, with_drawn};
 use super::{MapFile, PEASANTS, fought_online, online_view, peasants, red_view};
+use crate::dialogs::Dialog as _;
 use crate::hot_seat::tests::{fight, hero, strike, walk};
 use crate::hot_seat::{HotSeat, UNLIMITED};
 use crate::paint::{self, Assets, Painter, Setup};
 use crate::play::{Kept, begin, view_begins, view_due};
 use crate::remote::tests::faults::retaken;
 use crate::remote::tests::{rules as host_rules, uploaded_pair};
+use crate::town_play;
 use crate::window::before::close_open;
 use crate::window::{Ended, Session, opened, wire_answer};
 
@@ -685,5 +689,69 @@ fn a_chest_s_choice_open_as_the_view_opens_is_the_player_s() {
         let after = s.view().unwrap();
         assert_eq!(after.treasury[6], gold);
         assert!(matches!(choice.kind, ChoiceKind::Chest { .. }));
+    });
+}
+
+const LEVELS: &str = include_str!("../../../../../map/town/situations/levels-play.toml");
+
+#[test]
+fn a_level_up_the_town_screen_left_open_is_asked_on_the_map() {
+    // E24 M7's review, item 3: Fenhollow's visitor's level-up over the town screen, its answer
+    // refused (a level that does not lay out leaves it so too): the town screen goes on, closes,
+    // the level-up still the player's; the map asks it.
+    crate::script::tests::with_assets(|assets| {
+        with_drawn(LEVELS, "over-town", |drawn, file| {
+            let game = begin(&file.0, Some(&[0]), (4, UNLIMITED), drawn.rules).unwrap();
+            let mut hot = HotSeat::start(&game, drawn.rules).unwrap();
+            let map = (file.0.as_path(), drawn.rules);
+            let mut kept = Kept::default();
+            let mut viewed = red_view(&mut hot, map, &mut kept);
+            let mut view = View::begun(assets, &viewed, None);
+            open_at(drawn, &mut viewed, 1);
+            let events = viewed.last_events();
+            let Some(Decision::LevelUp { level_up }) = viewed.decision() else {
+                panic!("the visitor's level-up: {:?}", viewed.decision());
+            };
+            let plan = Plan::default();
+            plan.answers_refused.set(true);
+            let mut late = Late {
+                inner: &mut viewed,
+                plan: &plan,
+            };
+            let (chain, kit, halls) = drawn.opened_at(&late, 1, &[]);
+            let given = (&mut late as &mut dyn Session, drawn.fixed(&halls));
+            let at = (0, [233, 470]);
+            let mut town =
+                town_play::Hosted::open(&chain, kit, given, at, (true, Bugs::Original), &events)
+                    .unwrap();
+            town.tick(400);
+            for now in [500, 600] {
+                key(&mut town, now, SdlKey::Return);
+                town.tick(now + 50);
+            }
+            click(&mut town, 700, (351, 413));
+            key(&mut town, 750, SdlKey::Return);
+            let lines = town.report();
+            assert!(
+                told(&lines, "shown") && told(&lines, "offer refused"),
+                "{lines:?}"
+            );
+            town.tick(800);
+            key(&mut town, 900, SdlKey::Escape);
+            let mut now = 900;
+            while town.closed().is_none() {
+                now += 50;
+                assert!(now < 3_000, "{:?}", town.report());
+                town.tick(now);
+            }
+            drop(town);
+            let still = matches!(viewed.decision(), Some(Decision::LevelUp { level_up: l })
+                if l == level_up);
+            assert!(still, "{:?}", viewed.decision());
+            assert!(view.over(&viewed, 100).unwrap().is_some());
+            view.second(&mut viewed, 110);
+            assert!(holds(&viewed, level_up.hero, level_up.offers[1]));
+            assert_eq!(view.over(&viewed, 300), Ok(None));
+        });
     });
 }

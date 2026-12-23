@@ -588,7 +588,7 @@ pub(super) fn open_first(drawn: &Drawn<'_>, s: &mut dyn Session) -> u16 {
 }
 
 /// Red's `Open` of its town at `place` of its list in `s`: the town.
-fn open_at(drawn: &Drawn<'_>, s: &mut dyn Session, place: usize) -> u16 {
+pub(super) fn open_at(drawn: &Drawn<'_>, s: &mut dyn Session, place: usize) -> u16 {
     let opened = TownOpened::Listed(place);
     let town = opened_town(&s.view().unwrap(), opened, &drawn.sources(&[])).unwrap();
     assert_eq!(s.town(0, TownCommand::Open { town }).unwrap(), None);

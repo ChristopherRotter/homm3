@@ -3432,6 +3432,7 @@ pub(crate) fn reported(
         // review, item 3, the user 2026-12-23: a player's choice is always his; design-m7 §7.106):
         // its box over the map, never the engine's default.
         if let Some(s) = session.as_deref_mut()
+            && defending.is_none()
             && opened::holds(&*s, waits)
         {
             let t = clock
@@ -3442,7 +3443,7 @@ pub(crate) fn reported(
                 let over = opened::over(&*s, &mut painter, view, &mut opened, (t, waits))?;
                 if let Some((line, hero)) = over {
                     lines.push(line);
-                    visitor = hero.or(visitor);
+                    (visitor, fighter) = (hero.or(visitor), hero.or(fighter));
                     renew = true;
                     continue;
                 }
@@ -5622,7 +5623,7 @@ pub(crate) fn reported(
                 let over = opened::over(&*s, &mut painter, view, &mut opened, (t, waits))?;
                 if let Some((line, hero)) = over {
                     lines.push(line);
-                    visitor = hero.or(visitor);
+                    (visitor, fighter) = (hero.or(visitor), hero.or(fighter));
                 }
             }
             renew = true;
@@ -6184,7 +6185,7 @@ pub(crate) fn reported(
                 let over = opened::over(&*s, &mut painter, view, &mut opened, (t, waits))?;
                 if let Some((line, hero)) = over {
                     lines.push(line);
-                    visitor = hero.or(visitor);
+                    (visitor, fighter) = (hero.or(visitor), hero.or(fighter));
                 }
             }
             if asked.switch && !asked.hidden {

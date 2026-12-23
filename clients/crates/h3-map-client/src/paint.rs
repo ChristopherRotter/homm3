@@ -6016,6 +6016,7 @@ mod tests {
             // item 3).
             let mut chest = war.clone();
             if let Decision::Choice { choice } = &mut chest {
+                choice.anchor = wire(1);
                 choice.kind = ChoiceKind::Chest {
                     gold: h3_protocol::wire::game::Amount {
                         resource: 6,

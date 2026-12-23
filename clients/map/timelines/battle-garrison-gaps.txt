@@ -1,0 +1,5 @@
+# The record's gaps from the original's timeline (E24 M7's review, item 3, design-m7 §7.106):
+# `h3-map-view sequences battle-garrison --record` plays the sequence from its script's engine
+# record and lists its timeline's differences from the recorded one, `- ` the original's line and
+# `+ ` ours, in order; they must be these.
+# None: the battle's facts and the level-up the record gives draw the timeline.
