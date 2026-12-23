@@ -81,7 +81,7 @@ impl Fake {
 }
 
 const RULES: &str = "id = \"r1\"\ndifficulty = 1\npacks = []\nprofile = \"sod\"\noptions = []\n\
-    ruleset_hash = \"0\"\ncomputer = \"Fair\"\nclock = { battle_ms = 0, increment_ms = 0 }\n";
+    ruleset_hash = \"0\"\ncomputer = \"Fair\"\nsaves = true\nclock = { battle_ms = 0, increment_ms = 0 }\n";
 
 fn setup(game: u32, full: bool) -> SetupInfo {
     SetupInfo {
