@@ -46,8 +46,13 @@ fn networked(rules: &GameRuleset, mut setup: GameSetup, human: [bool; 2]) -> Gam
         .networked()
 }
 
+/// `player`'s action passed to the other.
+pub(super) fn pass(game: &mut GameState, rules: &GameRuleset, player: PlayerId) {
+    run(game, rules, Actor::Player(player), PASS).unwrap();
+}
+
 /// [`apart`]'s two humans met: red's hero the visitor.
-fn met(rules: &GameRuleset) -> GameState {
+pub(super) fn met(rules: &GameRuleset) -> GameState {
     let mut game = apart(rules, [true, true]);
     meet(&mut game, rules);
     game

@@ -276,8 +276,11 @@ ally's stack, `cross-lane`, MCL-Q212 to Q215)), T4b4 the meeting in play, **done
   (design §6.50 to §6.54, §6.56), the hand test of the kit `m6a` passed the same day; T9 the review list's
   known differences made the original's (`docs/08-work-process.md`, "Faithful to the original"; `cross-lane`,
   protocol v161 and v162), five parts joined 2026-12-23 (the windows, the casts, the originals, the network
-  game's meeting, `MCL-STUB-126`; design §6.57 to §6.61); **left:** the stubs a second pull request of T9
-  builds (the review list, below), M6's archive. Done tasks in full:
+  game's meeting, `MCL-STUB-126`; design §6.57 to §6.61), then a second pull request the same day (protocol v166: the
+  exchange screen's chat and the artifact held there on both screens, the facts of the engine and the wire, the waits for
+  a sound, the book over the Altar, the own Shipyard from afar, each gain's question at its gift; §6.62 to §6.67);
+  **left:** ten stubs (the review list, below), of which `MCL-STUB-142` and `-148` are M6's to build now (MCL-Q264,
+  MCL-Q265), M6's archive. Done tasks in full:
   [`E24-log-m6.md`](E24-log-m6.md); the design: [`E24-design-m6.md`](E24-design-m6.md) (§6).
 - **Exit:** each window as recorded; a hot-seat game that opens each one through play, every
   command the engine's; no client table for a fact these screens show; M6's review list
@@ -392,6 +395,9 @@ original ("Faithful to the original", `docs/08-work-process.md`).
   puzzle map's buttons), `-220` (an ally's quests from its garrison hero's screen, with the quest log: MCL-Q331
   (b)), `-108` (the spell book's page shared with the battle's); and what of the three milestones' stubs is still
   open when it starts.
+- **A computer ally's requests for resources** (`MCL-STUB-152`: "send me 5 wood", GENRLTXT 360 and 361;
+  `E24-design-m6.md` §6.60): the engine's event first, the ai lane's (its inbox); then a `Fact` of
+  `h3_map_view::ending` beside `Sent`, its box as the gift's, over an open window too. Small.
 - **The open questions answered "as the original's"** (the user, 2026-12-22, 20:46; each decision in
   `docs/lanes/map-client/QUESTIONS-ANSWERED.md`; M7's two in its T9, M8's in its T10). The engine's and the
   server's parts are told in their inboxes; the sizes are estimates.
@@ -539,13 +545,13 @@ entries stand as built until he says so): `E24-archive.md`. Later milestones add
 
 **M6's** (compiled 2026-12-22 at its closure, T8, from the design notes §6.1 to §6.56 and the fixers'
 reports; read with the user the same day, who accepted an entry only where it is the original's; brought to
-that at T9, §6.57 to §6.61). "Not recorded": no capture of the original shows the case, ours follows the
-reading of its code. **29 entries, no open question, 21 stubs:**
+that at T9, §6.57 to §6.67). "Not recorded": no capture of the original shows the case, ours follows the
+reading of its code. **29 entries, no open question, 10 stubs:**
 
-- **The original's now, nothing left:** 2 to 6, 8, 10 to 13, 22, 23, 26, 27.
+- **The original's now, nothing left:** 2 to 6, 8, 10 to 13, 16, 19, 22, 23, 26, 27.
 - **Other than the original's by the user's word:** 1 and 9 (an artifact on the pointer stays where it was
   picked up); in 3 a key let go under a held box, in 15 Scuttle Boat's pointer, in 18 an ally's own order.
-- **What is left held by a stub** (named in the entry): 14, 15, 16, 17, 18, 19, 20, 21, 25.
+- **What is left held by a stub** (named in the entry): 14, 17, 20, 21, 25.
 - **Of no original, or not shown there:** 7, 24, 28, 29.
 
 **Every window**
@@ -583,8 +589,9 @@ reading of its code. **29 entries, no open question, 21 stubs:**
 
 11. **The pages turn** with the original's animation, unless "Animate SpellBook" is off: made identical at
     T9 (§6.58). The battle's book turns them without it still (the client lane's inbox).
-12. **After a cast** the map waits until the spell's sound has ended: made identical at T9 (§6.58); that Windows
-    waits too is settled by the game's own sound library (MCL-Q289).
+12. **After a cast** the map waits until the spell's sound has ended: made identical at T9 (§6.58; that Windows
+    waits too is settled by the game's own sound library, MCL-Q289), as every other wait for a sound (a hot
+    seat's turn, a building built); the player can turn them off as under HD (`wait_for_sounds`, §6.62).
 13. **A cast refused for a reason the original has no box for:** none that a player can meet differs from the
     original (§6.58's table).
 14. **Visions:** a right press on a monster and on a hero shows the original's popup, the numbers under
@@ -592,35 +599,33 @@ reading of its code. **29 entries, no open question, 21 stubs:**
     nothing yet (`MCL-STUB-146`).
 15. **After the cast:** Scuttle Boat's pointer gives way to the map's once the boat is sunk, as every
     other cast's (the original leaves it until the mouse reaches another tile: a slip, fixed in play
-    by the user's word, MCL-Q290). After a jump that leaves
-    hardly any movement, whether the hero "may still move" is what the path search reaches, not the
-    original's cheapest step: it needs the engine and the wire (`MCL-STUB-145`, §6.58).
+    by the user's word, MCL-Q290). After a jump, whether the hero
+    "may still move" is the original's test since T9: its points against a step from its own tile (§6.66).
 
 **Meeting**
 
 16. **The Scholar's box** before the meeting (who taught and learned which spells, at most eight
     pictures): recorded at T9 and made exact (each list its highest level first; a spell above 57
-    named and pictured one off, in every window; §6.59). With an ally's hero what he learned is left out
-    (`MCL-STUB-136`).
+    named and pictured one off, in every window; §6.59), with an ally's hero too (§6.67).
 17. *(made the original's at T9, §6.57: a worn artifact swapped onto the other hero's combination that does
-    not fit back on the giver; both backpacks full: MCL-STUB-142)*
+    not fit back on the giver; both backpacks full: MCL-STUB-142, MCL-Q264)*
 18. *(settled by the user, 2026-12-22: an ally's backpack turned at the meeting stays the ally's own order;
-    his creatures' morale the original's since T9, §6.57, one description MCL-STUB-144)*
+    his creatures' morale and its description the original's since T9, §6.57, §6.66)*
 19. **In a network game** the meeting is open on both players' machines, as the original's: the arrow of
-    who acts, the button that hands the action over, both giving their own hero's things (T9, §6.61). Left:
-    the exchange screen's chat (`MCL-STUB-153`), and an artifact on the acting player's pointer still
-    shows at its place to the other (`MCL-STUB-149`).
+    who acts, the button that hands the action over, both giving their own hero's things, the chat between the
+    armies, which every game has (Tab; T9, §6.61); an artifact on the acting player's pointer gone from its
+    place on both screens.
 
 **Altar, Hill Fort, view of the world, combinations**
 
 20. **The view of the world** opens by V too, the plain view (made identical at T9, §6.58); the adventure
-    options' button for it waits for that dialog (`MCL-STUB-7`; §6.46, §6.47). Its minimap's unexplored
-    mines and towns (`MCL-STUB-120`) and its puzzle map's button (`MCL-STUB-121`) are not the original's yet.
+    options' button for it waits for that dialog (`MCL-STUB-7`; §6.46, §6.47). Its minimap marks the unexplored
+    mines and towns as the original's since T9 (§6.67); its puzzle map's button (`MCL-STUB-121`) shows a notice yet.
 21. **The question to assemble a combination after a gain** (a purchase, a pickup, a reward), answered
     yes in a market or before a level-up, is carried out once that window closes; nothing on the
-    screen shows the difference. Two combinations completed by one gift, more than seven artifacts in
-    one reward and a new game's bonus artifact are not covered (`MCL-STUB-148`), nor a beaten hero's
-    (`MCL-STUB-125`; §6.48).
+    screen shows the difference. A new game's bonus artifact asks before the map, over the loading screen;
+    a network game's host is not asked (`MCL-STUB-148`), and a beaten
+    hero's artifacts ask nothing (`MCL-STUB-125`; §6.48).
 
 **Tavern, markets**
 
@@ -632,8 +637,8 @@ reading of its code. **29 entries, no open question, 21 stubs:**
 24. **The Tavern's film** comes from the installation's `Data\Video.vid`; without it its place stays
     empty, told in play's report alone. Back from the Thieves' Guild or a held
     hero it goes on where it stood: the original's, recorded (§6.35, §6.36, §6.59).
-25. **Markets:** *(a player sent resources is told by whom, as in the original, since T9: §6.60; over an open
-    window late, `MCL-STUB-151`; a computer's requests not at all, `MCL-STUB-152`)*. With
+25. **Markets:** *(a player sent resources is told by whom, as in the original, since T9, over an open window
+    too: §6.60; a computer's requests not at all, `MCL-STUB-152`)*. With
     other packs' content: a creature the original does not know is left out of the
     Freelancer's Guild, a pair without a price trades nothing, a price of 0 shows "1/0" (§6.37 to
     §6.39).
@@ -662,13 +667,18 @@ reading of its code. **29 entries, no open question, 21 stubs:**
 
 **Open questions (`docs/OPEN-QUESTIONS.md`, "Map client sub-lane 1")**
 
-None blocks anything; (a) is what is built and recommended.
+None blocks anything.
+
+- *(MCL-Q264, item 17's swap with both backpacks full: one command, all of it or none; MCL-Q265, the start's question
+  for a network host and over the loading screen: both yes, by the user, 2026-12-23)*
 
 - *(MCL-Q201, Q202, Q205, Q208 to Q211: answered by the user, 2026-12-22, `QUESTIONS-ANSWERED.md`; what
   they change built at T9, §6.57)*
 - *(MCL-Q214, a team-mate's hero met in a hot seat: gifts alone; MCL-Q285, a dismissed hero's visits' bonus
   ends with its service, `ADV-QUIRK-94`; MCL-Q286, a swapped artifact stays where the dropped one came from;
   MCL-Q291, the owner sees its own hero's disguise: each answered (a) by the user, 2026-12-22)*
+- *(MCL-Q287, a boat built at an own Shipyard clicked from afar: play shows the price on the resource bar at once,
+  (b), by the user, 2026-12-23; the original's old numbers a drawing slip)*
 - *(MCL-Q289, a cast holds the map until its spell's sound is over: (a), the original's wait, settled by the game's
   own sound library, 2026-12-22)*
 
@@ -680,34 +690,16 @@ None blocks anything; (a) is what is built and recommended.
   name); the engine's view lacks it.
 - **MCL-STUB-103:** the Quest Log button does nothing on the hero screen and at the meeting.
 - **MCL-STUB-108:** the map's spell book does not remember the page the battle's was left on.
-- **MCL-STUB-115:** the Spell Book pressed at the Altar opens nothing; the original opens the book.
-- **MCL-STUB-120:** the view of the world's minimap marks an unexplored mine or town by its entrance
-  tile, not its whole shape; a change of the wire.
 - **MCL-STUB-121:** the view of the world's puzzle map button shows a notice.
 - **MCL-STUB-125:** a beaten hero's artifacts that complete a combination ask nothing after the battle;
   the hero screen's right press assembles them.
-- **MCL-STUB-134:** a map's own rumour is an empty frame for a player who joined by the server without
-  the map's file; the server is to send the text.
-- **MCL-STUB-135:** a click on an own or an ally's Shipyard from afar shows the ship pointer and does
-  nothing; the original opens the boat dialog.
-- **MCL-STUB-136:** the Scholar's box with an ally's hero tells only what your own hero learned, none
-  where only the ally's did; the engine tells an ally's lessons to him alone.
-- **MCL-STUB-142, -144** (T9, §6.57): item 17's swap with both backpacks full; the alignments named for an
-  ally's army whose every stack's morale is at a bound.
-- **MCL-STUB-145:** after Town Portal or Dimension Door "may the hero still move" is whether a tile can be
-  reached, not the original's cheapest step; the engine and the wire are to tell it.
+- **MCL-STUB-142** (T9, §6.57, §6.66): item 17's swap with both backpacks full; one engine command by
+  the user's word (MCL-Q264), the next pull request's.
 - **MCL-STUB-146:** a right press on the map shows a monster's and a hero's popup alone: no other tile's text,
   no town's or garrison's, none over the lists and the panels.
-- **MCL-STUB-147:** the owner's quick view of its hero under Expert Disguise shows the true army; the wire is
-  to tell a player its own faction.
-- **MCL-STUB-148:** the combination's question for a new game's bonus artifact, a second combination of one
-  gift and the eighth artifact of one reward.
-- **MCL-STUB-149:** in a network game's meeting the artifact on the acting player's pointer shows at its place
-  to the other.
-- **MCL-STUB-151:** a box another player's message brings (resources sent, a player out of the game) waits
-  for the window that is open to close; the original shows it over the window at once.
+- **MCL-STUB-148:** the combination's question for a network game's host whose new game's bonus artifact
+  completes one: the wire is to tell its owner which artifact the bonus was (MCL-Q265), the next pull request's.
 - **MCL-STUB-152:** a computer ally's requests for resources are not told; the engine makes none yet.
-- **MCL-STUB-153:** the exchange screen has no chat (Tab's line, the lines between the armies).
 
 The town's market screens (the Conflux's button to the Artifact Merchants, a town's Freelancer's Guild)
 are M7's T6e3's to host, and on M7's list. No `missing` row of M6's in `docs/exe/sounds.toml`.

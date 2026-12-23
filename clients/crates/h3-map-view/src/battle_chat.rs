@@ -40,6 +40,15 @@ impl BattleChat {
         }
     }
 
+    /// The chat over a window that shows its lines at their next change alone (the exchange
+    /// screen's, `swap_manager_proc` 0x5B06C1: `chat_draw` only once a line came or the oldest's
+    /// time is over; E24 M6 T9, design-m6 §6.61).
+    #[must_use]
+    pub const fn quiet(mut self) -> Self {
+        self.drawn = true;
+        self
+    }
+
     /// `said` added at `t`, first drawn at the next draw: its sound's file to play, none while the
     /// chat's last sample still plays (`sample_query` 0x59A030 with 4) or where it has none.
     pub fn say(&mut self, t: i64, said: Said) -> Option<String> {
@@ -75,6 +84,21 @@ impl BattleChat {
         }
         lines
     }
+}
+
+/// The text a window's chat item shows of `lines`, oldest first (`chat_text_build` 0x553EE0): the
+/// newest whose wrapped lines, by `count` (`text_line_count` in the item's font and width), sum to
+/// `most` at most, joined by line breaks (E24 M6 T9).
+#[must_use]
+pub fn built(lines: &[String], count: impl Fn(&str) -> i64, most: i64) -> String {
+    let mut left = most;
+    let fits = (lines.iter().rev())
+        .take_while(|line| {
+            left = left.saturating_sub(count(line));
+            left >= 0
+        })
+        .count();
+    lines[lines.len() - fits..].join("\n")
 }
 
 #[cfg(test)]

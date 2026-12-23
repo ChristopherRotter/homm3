@@ -3326,3 +3326,27 @@ message boxes: T2 and T3; the builds: T4) or informational (`master` merged befo
   `GameState::town_events_at_start`). The golden replays `builds-*` on
   `fixtures/maps/e09-builds-36.h3m` play all of it. Nothing to act on before your town screen
   builds.
+
+## The inbox's informational items (from #1820, 2026-12-23, after M7's closure)
+
+Three entries of M6's T9 for this sub-lane; none asks for work: the held button is built (design-m7 §7.89,
+`sequence/held.rs`), the shows' wait and the Alliance's flag are for information.
+
+- 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-second`; **changed in your code at the merge after
+  #1811, for your look**): the town's shows wait for `buildtwn` by one rule, `crate::waits` (yours and ours had both
+  built it): `Screen::sample_heard` (your `sample_lasts`, `town_play::Fixed::build` your `build_ms`), `Screen::show_end`
+  and `show_due` read it, the window's focus lost ends it and `wait_for_sounds` drops it. The Alliance's flag of an ally's
+  garrison hero comes with its facts (`HeroFacts::alliance`, protocol v166), so `AllySeen::Held` and `creature::alliance`
+  have none beside them. Your held boxes, OK's right release and everything else as you left it.
+
+- 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-waits`; **changed in your models, for your
+  look**): the town's shows wait for `buildtwn.82M` where it is heard, as the original (`wait_for_sample` at
+  0x5D6E6A after a build and the Shipyard's ship, 0x5D843C after a hire): `Screen::sample_heard`,
+  `Show::waits`, `town_play::Fixed::build` (design-m6 §6.62; the player's `wait_for_sounds` turns it off). A
+  recording gives no length, so your captures are as they were. The focus lost ends it as the map's
+  (`Screen::focus`, `Screen::cut`; the host tells it by `Dialog::focus`).
+- 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-rest`; **for `map-client/e24-m7-t9-press`**):
+  a DEF button the left button holds clicks at the right button's release too (`def_button_message` 0x456338,
+  CLT-Q72 (a), design-m6 §6.63). Built in every dialog over the town screen (the creature, split, boat, gate and
+  level-up dialogs, M6's windows). **Yours:** the town screen's own boxes and buttons, and its fort's, guild's and
+  hall's, which act at the click in the model your branch rewrites.

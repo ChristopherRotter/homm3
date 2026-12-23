@@ -250,7 +250,7 @@ impl AdventureState {
             .heroes()
             .iter()
             .filter(|hero| hero.owner != viewer && new_to_heroes(hero.pos))
-            .map(|hero| self.hero_view(hero, viewer))
+            .map(|hero| self.hero_view(hero, None))
             .collect();
         // In tile order (one empty boat a tile: the tile is a unique key).
         let boats: BTreeMap<_, _> = self

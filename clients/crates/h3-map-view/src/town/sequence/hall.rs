@@ -26,6 +26,7 @@ use super::{
 use crate::town::build::{self, Build, BuildLayout, Entry, Record, Shows};
 use crate::town::hall::{self, Hall, HallArt, HallLayout};
 use crate::town::{GUILD_5, VORTEX};
+use crate::waits;
 
 /// The halls (the Village Hall to the Capitol): a left click on one opens the hall (0x5D3568).
 const HALLS: RangeInclusive<u8> = 10..=13;
@@ -180,6 +181,9 @@ pub(super) struct Show {
     /// A town's tavern hire's (E24 M7 T6e2), whether its panel took the facts after it yet (from
     /// its first step): the lower bar's dissolve alone, no flash.
     hire: Option<bool>,
+    /// Its sample's wait once its pictures ended, its beginning and its end
+    /// ([`Screen::sample_waits`]).
+    waits: Option<(u32, u32)>,
 }
 
 impl Show {
@@ -358,6 +362,24 @@ impl<'a> Screen<'a> {
         match &self.show {
             Some(show) if self.now < show.at + show.step => &show.before,
             _ => &self.drawn,
+        }
+    }
+
+    /// How long [`BUILD_SAMPLE`] is heard, ms (E24 M6 T9, design-m6 §6.62: play's host's; none,
+    /// the default and the recordings' silent runs', nothing waited for: `wait_for_sample` 0x59A4C0
+    /// without a handle), which a build's show and a tavern's hire's wait for at their end.
+    pub const fn sample_heard(&mut self, length: Option<u32>) {
+        self.build_length = length;
+    }
+
+    /// The window's focus lost (`on` false) or regained at `t` (E24 M6 T9, design-m6 §6.62,
+    /// [`crate::waits`]): lost, a show's wait for its sample ends at its next play.
+    pub fn focus(&mut self, t: u32, on: bool) {
+        self.focus.push((t, on));
+        if let Some((_, until)) = self.show.as_mut().and_then(|s| s.waits.as_mut())
+            && !on
+        {
+            *until = t.min(*until);
         }
     }
 
@@ -722,7 +744,7 @@ impl<'a> Screen<'a> {
     /// the visitor: `town_tavern_hire`), the town screen refreshed unseen and the lower bar's old
     /// picture kept, `buildtwn` started, then the bar's rectangle dissolved toward the new bars in
     /// eight steps of 33 ms (the panel the facts after it from the first step, [`Self::taken`]);
-    /// at its end `wait_for_sample` ([`Self::waited`]) and the hired hero's `town_visit_buildings`
+    /// at its end `wait_for_sample` ([`Self::sample_waits`]) and the hired hero's `town_visit_buildings`
     /// (its steps the host's, [`Self::build_visit`]; recorded, `tavern-hire-visit`, E24 M7 T9).
     ///
     /// # Errors
@@ -748,6 +770,7 @@ impl<'a> Screen<'a> {
             before: self.drawn.clone(),
             ship: false,
             hire: Some(false),
+            waits: None,
         });
         Ok(())
     }
@@ -797,6 +820,7 @@ impl<'a> Screen<'a> {
             before,
             ship,
             hire: None,
+            waits: None,
         };
         let built = Built { show, built, next };
         let steps = core::mem::take(&mut self.build_visit);
@@ -830,8 +854,8 @@ impl<'a> Screen<'a> {
             town.view.enter_vortex_loop(town.buildings);
         }
         self.draw_view();
-        // Its sample after the second draw, as the dissolve begins (0x5D6D35, 0x5D6E19); its end
-        // waited for after the flash ([`Self::waited`], 0x5D6E6A).
+        // Its sample after the second draw, as the dissolve begins (0x5D6D35, 0x5D6E19); after the
+        // flash the show waits for its end ([`Self::sample_waits`], 0x5D6E6A).
         self.started.push(String::from(BUILD_SAMPLE));
         show.at = t;
         self.show = Some(show);
@@ -872,24 +896,13 @@ impl<'a> Screen<'a> {
         Some([piece.x, piece.y, piece.x + w, piece.y + h])
     }
 
-    /// How long the show's sample (`buildtwn`) plays, in ms (E24 M7 T9, design-m7 §7.91): the
-    /// host's, 0 (the default) where nothing plays: without a sound device `wait_for_sample`
-    /// 0x59A4C0 waits for nothing (its test of 0x699290 and +0x3C; a volume setting of 0 plays it
-    /// silent and waits), and the recordings run so.
-    pub fn sample_lasts(&mut self, ms: u32) {
-        self.lasts = ms;
-    }
-
-    /// How long after its start a show ends whose steps end `steps` ms after it: its sample ends
-    /// then or later, waited for at most [`WAIT_MS`] more (`wait_for_sample` with -1).
-    fn waited(&self, steps: u32) -> u32 {
-        self.lasts.clamp(steps, steps + WAIT_MS)
-    }
-
-    /// The millisecond the show under way ends (its sample's end waited for); none without one.
+    /// The millisecond the show under way ends, its sample's end waited for as it is heard so far
+    /// ([`Self::focus`] may bring it forward; without its length none is heard); none without one.
     pub(super) fn show_end(&self) -> Option<u32> {
         let show = self.show.as_ref()?;
-        Some(show.at + self.waited(show.steps()))
+        let over = show.at + show.steps();
+        let sound = (show.at, show.at + self.build_length.unwrap_or(0));
+        Some(waits::end(&self.focus, Some(sound), over, WAIT_MS))
     }
 
     /// The first millisecond from `next` on at which the build's show changes what shows (E24 M7
@@ -898,24 +911,26 @@ impl<'a> Screen<'a> {
     /// (E24 M7 T9); none without a show.
     pub(super) fn show_due(&self, next: u32) -> Option<u32> {
         let show = self.show.as_ref()?;
+        if let Some((_, end)) = show.waits {
+            return Some(end.max(next));
+        }
         let dissolve = DISSOLVE_STEPS * show.step;
         let since = next.saturating_sub(show.at).max(1);
-        let steps = show.steps();
+        // Past the last step only where a play came late: due at once.
+        let last = show.steps().max(since);
         Some(
             show.at
                 + if since <= dissolve {
                     since.div_ceil(show.step) * show.step
-                } else if since <= steps {
-                    dissolve + (since - dissolve).div_ceil(FLASH_MS) * FLASH_MS
                 } else {
-                    self.waited(steps)
+                    (dissolve + (since - dissolve).div_ceil(FLASH_MS) * FLASH_MS).min(last)
                 },
         )
     }
 
     /// The millisecond `t` of a tavern's hire `show` (E24 M7 T6e2): each dissolve step shown, the
     /// panel the facts after it from the first; at the dissolve's end, its sample's waited for
-    /// ([`Self::waited`]), the hired hero's visit's steps (the host's, [`Self::build_visit`]), then the screen's procedure again
+    /// ([`Self::sample_waits`]), the hired hero's visit's steps (the host's, [`Self::build_visit`]), then the screen's procedure again
     /// (`town_screen_proc`'s refresh and 0x5D4217: the hover where the mouse is, the frame steps
     /// due).
     fn hire_clock(&mut self, t: u32, mut show: Show) {
@@ -932,11 +947,7 @@ impl<'a> Screen<'a> {
             self.show = Some(show);
             return;
         }
-        // The dissolve's last step, then its sample's end waited for (0x5D843C; E24 M7 T9).
-        if since < self.waited(dissolve) {
-            if since == dissolve {
-                self.changed(t);
-            }
+        if let Some(show) = self.sample_waits(t, show) {
             self.show = Some(show);
             return;
         }
@@ -968,22 +979,16 @@ impl<'a> Screen<'a> {
     /// The millisecond `t` of the show `show` (after its inputs): the dissolve's steps shown; from its end the
     /// flash's steps (the building shown the hovered one, the outline's colour `game.pal`'s 128
     /// to 134, every piece drawn); then the restore (the colour back, every piece drawn), its
-    /// sample's end waited for ([`Self::waited`]) and the show's end ([`Self::show_ended`]).
+    /// sample's end waited for ([`Self::sample_waits`]: the building's outline in its own colour
+    /// meanwhile) and the show's end ([`Self::show_ended`]).
     pub(super) fn show_clock(&mut self, t: u32, show: Show) {
         let since = t - show.at;
         let dissolve = DISSOLVE_STEPS * show.step;
         if show.hire.is_some() {
             return self.hire_clock(t, show);
         }
-        let steps = show.steps();
-        if since > steps {
-            // The sample's end waited for (E24 M7 T9), the screen as the flash left it.
-            if since < self.waited(steps) {
-                self.show = Some(show);
-            } else {
-                self.show_ended(t, &show);
-            }
-            return;
+        if show.waits.is_some() {
+            return self.build_end(t, show);
         }
         let flash = since.saturating_sub(dissolve);
         let step = flash / FLASH_MS;
@@ -1009,24 +1014,52 @@ impl<'a> Screen<'a> {
         // 0x5D6A70), the building still the hovered one; then the sample's end waited for.
         self.flash = None;
         self.draw_view();
-        if since < self.waited(steps) {
+        self.build_end(t, show);
+    }
+
+    /// The show `show`'s wait for its sample at `t`, its pictures over (`wait_for_sample`: 0x5D6E6A a
+    /// build's after its flash, 0x5D843C a tavern's hire's after its dissolve): the show still under
+    /// way until the sample's end, at most [`WAIT_MS`] from here; none once over, and at once
+    /// without its length ([`Self::sample_heard`]).
+    fn sample_waits(&mut self, t: u32, mut show: Show) -> Option<Show> {
+        let sound = (show.at, show.at + self.build_length?);
+        let wait =
+            (show.waits).unwrap_or_else(|| (t, waits::end(&self.focus, Some(sound), t, WAIT_MS)));
+        if waits::over(&self.focus, wait, t) {
+            if waits::heard(&self.focus, sound, t).0 > t {
+                self.cut(Vec::from([String::from(BUILD_SAMPLE)]));
+            }
+            return None;
+        }
+        // What the pictures' end left shown, once.
+        if show.waits.replace(wait).is_none() {
             self.changed(t);
+        }
+        Some(show)
+    }
+
+    /// The build's show `show` from its flash's end on at `t`: its sample waited for, then the
+    /// screen's refresh and what follows it.
+    fn build_end(&mut self, t: u32, show: Show) {
+        let ship = show.ship;
+        if let Some(show) = self.sample_waits(t, show) {
             self.show = Some(show);
             return;
         }
-        self.show_ended(t, &show);
+        self.show_ended(t, ship);
     }
 
-    /// A build's `show` ended at `t`, its sample done (`town_screen_show_build` from 0x5D6E79):
+    /// A build's show ended at `t`, its sample done (`town_screen_show_build` from 0x5D6E79):
     /// nothing hovered, the screen refreshed, the list updated and the screen refreshed again
-    /// (the panel the new facts'), the hover at the mouse and the frame steps due.
-    fn show_ended(&mut self, t: u32, show: &Show) {
+    /// (the panel the new facts'), the hover at the mouse and the frame steps due; `ship` the
+    /// Shipyard's.
+    fn show_ended(&mut self, t: u32, ship: bool) {
         self.hovered = None;
         self.line("hovered", String::from("-1"));
         self.draw_view();
         // The hall's end refreshes the screen again (`town_hall_run`); the Shipyard's case ends
         // with its Exit's state back (E24 M7 T6e1).
-        if show.ship {
+        if ship {
             self.line(&format!("item {}", id::EXIT), String::from(EXIT_BACK));
         } else {
             self.draw_view();

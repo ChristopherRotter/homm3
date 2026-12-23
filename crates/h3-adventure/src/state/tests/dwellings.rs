@@ -552,7 +552,7 @@ fn a_random_dwelling_at_the_right_edge_moves_its_anchor_off_the_map() {
 
 /// What `viewer` sees of the typed objects, in map order.
 pub(super) fn views(state: &AdventureState, rules: &Rules, viewer: PlayerId) -> Vec<ObjectView> {
-    state.observe(&rules.0, &rules.1, viewer).objects
+    state.observe(&rules.0, &rules.1, &[], viewer).objects
 }
 
 // covers: ADV-DWL-005

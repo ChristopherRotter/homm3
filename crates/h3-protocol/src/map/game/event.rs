@@ -300,6 +300,16 @@ fn event(e: &EngineEvent) -> GameEvent {
             player: player.raw(),
             heroes: heroes.map(h3_contracts::HeroId::raw),
         },
+        // E24 M6 T9 (v166).
+        EngineEvent::MeetingTaught {
+            player,
+            hero,
+            spell,
+        } => GameEvent::MeetingTaught {
+            player: player.raw(),
+            hero: hero.raw(),
+            spell: spell.raw(),
+        },
         // E10 T3b1 (v89).
         EngineEvent::MeetingPartSeen { player, hero, part } => GameEvent::MeetingPartSeen {
             player: player.raw(),
@@ -954,10 +964,12 @@ fn adventure(kind: AdventureEventKind) -> AdventureEvent {
             hero,
             movement,
             max_movement,
+            can_move,
         } => AdventureEvent::MovementChanged {
             hero: hero.raw(),
             movement,
             max_movement,
+            can_move,
         },
         K::BonusChanged { hero, morale, luck } => AdventureEvent::BonusChanged {
             hero: hero.raw(),

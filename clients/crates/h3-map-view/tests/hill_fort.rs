@@ -516,6 +516,13 @@ fn its_windows_take_every_input_until_they_close() {
     );
     let child = hill_fort::child(&mut open, &kit, &Opening::Told(hero_text(&view)));
     open.give(child);
+    // The OK the left button holds clicks at the right one's release too (§6.63).
+    assert_eq!(open.press(ok), Answer::Changed);
+    assert_eq!(open.right_release(), Answer::Changed);
+    assert!(open.child().is_none());
+    open.sounds();
+    let child = hill_fort::child(&mut open, &kit, &Opening::Told(hero_text(&view)));
+    open.give(child);
     // Its OK has the one hotkey, Enter.
     assert_eq!(open.key(Scan::plain(ESCAPE), "Escape"), Answer::Nothing);
     assert_eq!(open.key(Scan::plain(RETURN), "Return"), Answer::Changed);

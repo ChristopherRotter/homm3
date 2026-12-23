@@ -774,8 +774,15 @@ fn the_ok_the_mouse_holds_runs_its_own_loop() {
     assert_eq!(m.release(), Outcome::Changed);
     assert!(!m.open.holds_mouse());
     // Back over it, the right release (the same release) closes the dialog.
-    assert_eq!(m.press(ok), Outcome::Changed);
-    assert_eq!(m.release(), Outcome::Closed(OK));
+    for right in [false, true] {
+        assert_eq!(m.press(ok), Outcome::Changed);
+        let released = if right {
+            m.right_release()
+        } else {
+            m.release()
+        };
+        assert_eq!(released, Outcome::Closed(OK));
+    }
     // The OK its key holds runs no loop: the right press describes, the moves give hints.
     let mut m = modal(&mut memory);
     assert_eq!(m.key("Return"), Outcome::Changed);

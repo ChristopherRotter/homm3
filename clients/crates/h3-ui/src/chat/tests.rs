@@ -51,6 +51,13 @@ fn tab_opens_the_edit_and_enter_or_a_colour_s_key_sends_its_line() {
     edit.key(ChatKey::Open);
     type_in(&mut edit, "t");
     assert_eq!(edit.open().map(crate::edit::Edit::text), Some("wait"));
+    // The map's and the exchange screen's: gone.
+    let mut edit = ChatEdit::new(127).emptied();
+    edit.key(ChatKey::Open);
+    type_in(&mut edit, "wai");
+    edit.key(ChatKey::Cancel);
+    edit.key(ChatKey::Open);
+    assert_eq!(edit.open().map(crate::edit::Edit::text), Some(""));
 }
 
 #[test]

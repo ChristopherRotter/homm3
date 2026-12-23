@@ -782,3 +782,22 @@ From T6's entry (E24 M6 T6, the other visit windows).
   (`with_drawn` as the base, `with_game` on it), `town_play.rs`'s `tick` (yours, with its tavern pass
   and fm2's `list_moved` check kept), `h3-map-view`'s `timeline/tests.rs` and `docs/stubs.toml`.
   *(Closed by M6's closure, T8, 2026-12-22.)*
+
+### The profiles' next pass — MCL-Q249 (b)
+
+- **Scope:** under `strict-fixed` (without `ADV-QUIRK-88`) the view of the world shows an explored
+  tile's object and the hero over it both, as it does an unexplored one's: the window is given the
+  game's profile (`GameManifest::profile`'s quirks) and play's own sights keep the object's symbol
+  under the hero's. Where: `h3_map_view::world` (`world::told` and the sights of the viewer's own
+  view), `crate::world_play` (`Hosted::open`); design-m6 §6.47.
+- **Acceptance:** tested in both profiles; `faithful` unchanged (`h3map.py world --drawn` the same).
+- **Depends on:** T6g. **Status:** done 2026-12-23 at T9 (`map-client/e24-m6-t9-rest2`).
+
+### E24 M6 T9, the second pull request — the facts, the chat
+
+- **Scope:** what T9 left to an engine or wire change the user agreed to (2026-12-22), and the exchange screen's
+  chat, joined with what else of the review list was open (`map-client/e24-m6-t9-second`, protocol v166): all
+  built but `MCL-STUB-142`, which waits for MCL-Q264 (`map-client/e24-m6-t9-swap`) and leaves this pull request.
+  T9's five joined parts: done 2026-12-23 (the log's "M6 T9" entries).
+- **Acceptance:** each as the original's, its stub gone; `h3map.py drawn` unchanged but where it says so.
+- **Depends on:** `map-client/e24-m6-t9`. **Status:** done 2026-12-23 (the gates in the log).

@@ -326,8 +326,8 @@ fn a_refugee_camp_bought_empty_is_deserted() {
 fn what_scholar_taught_comes_in_a_box_before_the_meeting() {
     // R3-4 (design-m6 §6.54, `meeting_scholar` 0x4A2940): Red's hero (Basic Scholar) onto another
     // of its heroes, named by the map: the box of what both learned, with Scholar's and the spells'
-    // pictures by their captions, then the meeting's window; onto an ally's the visitor's own half,
-    // none where the ally alone learned (MCL-STUB-136); without the skill none.
+    // pictures by their captions, then the meeting's window; onto an ally's the same (E24 M6 T9:
+    // `MeetingTaught`), where the ally alone learned too; without the skill none.
     with_assets(|assets| {
         let rules = h3_battle_client::maps::rules().unwrap();
         let plain = |key: &str| assets.tables.texts.text(key, &Args::new());
@@ -367,9 +367,9 @@ fn what_scholar_taught_comes_in_a_box_before_the_meeting() {
         assert_eq!(shown[0], said(&both));
         assert!(shown.contains(&level), "{shown:?}");
         let ally = met("scholar-ally", adept, (1, "[54]"));
-        assert_eq!(ally[0], said(&learnt));
+        assert_eq!(ally, shown);
         let alone = met("scholar-alone", ("[[18, 1]]", "[53, 54]"), (1, "[54]"));
-        assert_eq!(alone, [""; 0]);
+        assert_eq!(alone[0], said(&taught));
         let unskilled = met("scholar-none", ("[[7, 1]]", "[53]"), (0, "[54]"));
         assert_eq!(unskilled, [""; 0]);
     });

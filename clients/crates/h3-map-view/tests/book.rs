@@ -427,6 +427,12 @@ fn the_cast_button_s_book_casts_refuses_describes_and_holds_its_help() {
     );
     assert_eq!(book.key_up("r"), Answer::Changed);
     assert!(book.over().is_none());
+    // Its OK held by the left button and the right one released: clicked (§6.63).
+    book.give(Some(laid(&told, Style::Ok)), Style::Ok);
+    assert_eq!(book.right_release(), Answer::Nothing);
+    book.press(&mut memory, &texts, (ok, false));
+    assert_eq!(book.right_release(), Answer::Changed);
+    assert!(book.over().is_none());
     // Again: Escape leaves an OK box; its OK clicked.
     book.give(Some(laid(&told, Style::Ok)), Style::Ok);
     assert_eq!(
@@ -619,7 +625,7 @@ fn the_hero_screen_s_spell_book_opens_the_book_over_it() {
     let child = hero::child(&mut open, &kit, &view, opening);
     open.give(child, &texts);
     assert_eq!(open.boxes().len(), 3);
-    assert_eq!(open.right_release(), hero::Answer::Changed);
+    assert_eq!(open.right_release(&texts), hero::Answer::Changed);
     assert_eq!(open.give(None, &texts), hero::Answer::Nothing);
     // A turn's clip over it (E24 M6 T9): stopped by a key down; with none playing nothing to stop.
     assert!(!open.stop_turn());

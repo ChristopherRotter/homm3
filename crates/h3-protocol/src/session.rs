@@ -754,9 +754,11 @@ impl<'r> Session<'r> {
             | ClientMessage::FetchMap { seq }
             | ClientMessage::GameAuto { seq, .. }
             | ClientMessage::GameAutoAnswer { seq, .. } => out.push(game_unseated(conn, seq)),
-            // A whole game's chat (E24 M8 T5b2c4a) and its turn's word (T10): a battle has none,
-            // neither a number.
-            ClientMessage::Say { .. } | ClientMessage::TurnBegun { .. } => {
+            // A whole game's chat (E24 M8 T5b2c4a), its turn's word (T10) and its trades' held
+            // artifact (M6 T9): a battle has none, neither a number.
+            ClientMessage::Say { .. }
+            | ClientMessage::TurnBegun { .. }
+            | ClientMessage::TradeHeld { .. } => {
                 out.push(game_unseated(conn, 0));
             }
             // The connection's (`crate::connection`: the hello, the ping, the account's) and the

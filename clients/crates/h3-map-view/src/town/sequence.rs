@@ -491,6 +491,10 @@ pub struct Screen<'a> {
     show: Option<hall::Show>,
     /// The steps of the visit the next build's show runs, the host's ([`Self::build_visit`]).
     build_visit: Vec<Visit>,
+    /// How long the build's sample is heard, ms ([`Screen::sample_heard`]).
+    build_length: Option<u32>,
+    /// The window's focus's changes ([`Screen::focus`]).
+    focus: Vec<(u32, bool)>,
     /// A build's show waiting for its visit's end (E24 M7 T7c1).
     built: Option<hall::Built<'a>>,
     /// The visit shown is a tavern's hire's: its end the click's ([`Self::hire_end`], T6E-8).
@@ -523,8 +527,6 @@ pub struct Screen<'a> {
     started: Vec<String>,
     /// The samples it cut, not taken yet (E24 M7 T9, [`Self::ended`]).
     ended: Vec<String>,
-    /// How long a show's sample plays, in ms ([`Self::sample_lasts`]).
-    lasts: u32,
 }
 
 impl<'a> Screen<'a> {
@@ -581,6 +583,8 @@ impl<'a> Screen<'a> {
             hall: None,
             show: None,
             build_visit: Vec::new(),
+            build_length: None,
+            focus: Vec::new(),
             built: None,
             hired: false,
             flash: None,
@@ -596,7 +600,6 @@ impl<'a> Screen<'a> {
             samples: Samples::default(),
             started: Vec::new(),
             ended: Vec::new(),
-            lasts: 0,
         };
         screen.line("due", format!("{}", LOAD));
         screen.line("counters", screen.counters());
@@ -1950,7 +1953,8 @@ impl<'a> Screen<'a> {
     }
 
     /// The samples it cut since they were last taken, by their WAVs' names (E24 M7 T9: the
-    /// Transformer's conversions' at its dialog's end); taken.
+    /// Transformer's conversions' at its dialog's end; E24 M6 T9, a build's where its wait ended before
+    /// it: the focus lost, or it outlasted the wait's most); taken.
     pub fn ended(&mut self) -> Vec<String> {
         core::mem::take(&mut self.ended)
     }

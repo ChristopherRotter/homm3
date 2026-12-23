@@ -743,7 +743,7 @@ fn artifact_at_to_engine(at: ArtifactAt) -> (HeroId, EnginePlace) {
 }
 
 /// A wire artifact place in the engine.
-pub(super) fn place_to_engine(place: ArtifactPlace) -> EnginePlace {
+pub(crate) fn place_to_engine(place: ArtifactPlace) -> EnginePlace {
     match place {
         ArtifactPlace::Worn { position } => EnginePlace::Worn(Position(usize::from(position))),
         ArtifactPlace::Backpack { index } => EnginePlace::Backpack(usize::from(index)),

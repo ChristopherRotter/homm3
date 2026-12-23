@@ -57,15 +57,14 @@ use h3_assets::fnt::Font;
 use h3_content::{CreatureFlag, CreatureInfo, FactionId};
 use h3_game::GameRuleset;
 use h3_game::facts::{
-    ANGELIC_ALLIANCE, SPIRIT_OF_OPPRESSION, alliance_factions, base_morale, stack_luck,
-    stack_morale,
+    SPIRIT_OF_OPPRESSION, alliance_factions, base_morale, stack_luck, stack_morale,
 };
 use h3_kernel::Handle;
+use h3_protocol::wire::MoraleLuck;
 use h3_protocol::wire::game::{
     ArmyCommand, ArmyRef, ArmySlot, ArmyStack, Decision, GameCommand, GameManifest,
-    GameObservation, HeroFacts, HeroInfo, Manage, StackFacts, TownArmy, TownCommand, UpgradeOffer,
+    GameObservation, HeroFacts, Manage, StackFacts, TownArmy, TownCommand, UpgradeOffer,
 };
-use h3_protocol::wire::{MoraleLuck, Source};
 use h3_render::Bugs;
 use h3_ui::message::{self, MessageBox, MessageLayout, Outcome, Picture, Style};
 use h3_ui::stats::{
@@ -365,93 +364,31 @@ pub(crate) fn plural(catalogue: &Catalogue, number: u16) -> String {
         })
 }
 
-/// Whether a hero of `hero`'s owner in `view` (those with facts; none: the viewer's) wears the
-/// Angelic Alliance: the flag `creature_dialog` 0x4C6C50 passes with a hero (the owner's,
-/// `player_hero_wears_artifact` 0x4BACB0, as the engine's facts take it); with neither a hero nor
-/// a town it passes none (the army dialog's group, 0x4C6E1D). Since E24 M6 T4b3b the view gives
-/// an ally's met hero's facts too (GAM-TEM-003): an own stack's flag is the viewer's heroes'
-/// alone, an ally's stack's its hero's or, worn by another of the ally's heroes, whose details are
-/// not the viewer's, the one its stacks' morale tells ([`told_alliance`], E24 M6 T9).
-fn alliance_worn(view: &GameObservation, hero: Option<u16>) -> bool {
+/// Whether one of the viewer's heroes in `view` wears the Angelic Alliance (its own heroes' facts:
+/// `HeroFacts::alliance`, any hero of their owner): the flag `creature_dialog` 0x4C6C50 passes with
+/// a town and no hero (0x4C6DF5: its owner's, `player_hero_wears_artifact` 0x4BACB0). With a hero
+/// it is that hero's facts' own, an ally's met hero's too (E24 M6 T9, GAM-HER-005, GAM-TEM-003);
+/// with neither a hero nor a town it passes none (the army dialog's group, 0x4C6E1D).
+fn alliance_worn(view: &GameObservation) -> bool {
     let adventure = &view.adventure;
     // A hero not on the map (a town's garrison hero with facts) is its town's owner's: the
-    // viewer's, an ally's at its town's visit (E24 M7 T9).
+    // viewer's, an ally's at its town's visit (E24 M7 T9); one on the map another's in an open
+    // meeting.
     let held = |id: u16| {
         let mut garrisoned = adventure.garrison_heroes.iter().filter(|g| g.id == id);
         let at = garrisoned.next().map(|g| g.town);
         let town = view.towns.iter().find(|t| Some(t.town) == at);
         town.and_then(|t| t.owner)
     };
-    let owner = |id: u16| {
-        (adventure.heroes.iter().find(|h| h.id == id))
-            .map(|h| h.owner)
-            .or_else(|| held(id))
-            .unwrap_or(adventure.viewer)
+    let allys = |id: u16| {
+        let on_map = adventure.heroes.iter().find(|h| h.id == id);
+        let owner = on_map.map(|h| h.owner).or_else(|| held(id));
+        owner.is_some_and(|owner| owner != adventure.viewer)
     };
-    let whose = hero.map_or(adventure.viewer, owner);
-    let told = |h: &HeroInfo| {
-        let facts = h.facts.as_ref();
-        facts.is_some_and(|facts| facts.morale_luck.contains(&alliance()))
-    };
-    if view.heroes.iter().filter(|h| Some(h.id) == hero).any(told) {
-        return true;
-    }
-    view.heroes
-        .iter()
-        .filter(|h| h.facts.is_some() && owner(h.id) == whose)
-        .filter_map(|h| h.details.as_ref())
-        .any(|d| {
-            d.worn
-                .iter()
-                .flatten()
-                .any(|a| a.artifact == ANGELIC_ALLIANCE.raw())
-        })
-}
-
-/// The Angelic Alliance's flag among an ally's hero's effects (E24 M7 T9: the town screen's answer
-/// tells it, `AllyHero::alliance`; `town::played::lay_in` lays it in, no own hero's facts hold it).
-pub(crate) fn alliance() -> MoraleLuck {
-    MoraleLuck::AlignmentGroup {
-        factions: Vec::new(),
-        source: Source::Artifact {
-            artifact: ANGELIC_ALLIANCE.raw(),
-        },
-    }
-}
-
-/// Whether the engine's `facts` of another player's `hero`, of its army `army`, were summed with
-/// the Angelic Alliance's flag of all its owner's heroes (`h3_game::facts::hero_facts_of`; E24 M6
-/// T9, design-m6 §6.57): a stack whose morale the flag changes tells it. None changed: not set, as
-/// every number is the same with it. The viewer's own heroes' details tell it themselves.
-// stub: MCL-STUB-144 (every stack's morale held by its creature's or an artifact's bound: the
-// description's alignments alone tell the flag then, which no fact gives)
-fn told_alliance(
-    sources: &Sources<'_>,
-    view: &GameObservation,
-    (hero, army, facts): (u16, &[ArmyStack], &HeroFacts),
-) -> bool {
-    let adventure = &view.adventure;
-    let mut others = adventure
-        .heroes
-        .iter()
-        .filter(|h| h.owner != adventure.viewer);
-    if !others.any(|h| h.id == hero) {
-        return false;
-    }
-    let rules = sources.rules;
-    let spirit = wears(view, hero, SPIRIT_OF_OPPRESSION.raw());
-    let creatures = || army.iter().map(|s| Handle::from_raw(s.creature));
-    let base = |join: &[FactionId]| {
-        base_morale(rules, creatures(), join).saturating_add(i32::from(facts.morale))
-    };
-    let (alone, joined) = (base(&[]), base(&alliance_factions(rules)));
-    army.iter().any(|stack| {
-        let creature = Handle::from_raw(stack.creature);
-        let morale = |base: i32| stack_morale(rules, creature, base, spirit);
-        let told = facts.stacks.iter().find(|s| s.slot == stack.slot);
-        morale(alone) != morale(joined)
-            && told.is_some_and(|told| i32::from(told.morale) == morale(joined))
-    })
+    (view.heroes.iter())
+        .filter(|h| !allys(h.id))
+        .filter_map(|h| h.facts.as_ref())
+        .any(|facts| facts.alliance)
 }
 
 /// A hero's morale or luck list (`kind`) from its facts' `effects` (`HeroFacts::morale_luck`):
@@ -551,12 +488,11 @@ pub fn of(
                 .find(|h| h.id == hero)
                 .and_then(|h| h.facts.as_ref())?;
             let now = facts.stacks.iter().find(|s| s.slot == slot)?;
-            // An ally's visitor's (E24 M7 T9): the town screen's answer's, the town in them and the
-            // Alliance told ([`alliance`]); its details not told.
+            // An ally's visitor's (E24 M7 T9): the town screen's answer's, the town in them; its
+            // details not told.
             let answered = matches!(whose, Whose::InTown(..))
                 && (view.heroes.iter()).any(|h| h.id == hero && h.details.is_none());
-            let worn = alliance_worn(view, Some(hero))
-                || (!answered && told_alliance(sources, view, (hero, army, facts)));
+            let worn = facts.alliance;
             let now = match whose {
                 Whose::InTown(..) if !answered => {
                     let spirit = wears(view, hero, SPIRIT_OF_OPPRESSION.raw());
@@ -577,7 +513,7 @@ pub fn of(
         // A town's own garrison (E24 M7 T3b): no hero passed, but the town and its owner's
         // Alliance (0x4C6DF5): the town's morale and luck and the Alliance's factions joined.
         Whose::Garrison(_) => {
-            let worn = alliance_worn(view, None);
+            let worn = alliance_worn(view);
             let join: Vec<FactionId> = alliance_factions(sources.rules)
                 .into_iter()
                 .filter(|_| worn)
@@ -1161,8 +1097,19 @@ impl Open {
         self.modal.describes()
     }
 
-    /// The right button released: the description held closes.
+    /// Whether the mouse holds one of its buttons down, or its question's: its own loop, which the
+    /// right button's release ends as the left's does (`def_button_message` 0x456338 to 0x45644B).
+    #[must_use]
+    pub fn holds_mouse(&self) -> bool {
+        (self.asked.as_ref()).map_or_else(|| self.modal.holds_mouse(), message::Open::holds_mouse)
+    }
+
+    /// The right button released: the description held closes; a button the mouse holds clicks as
+    /// at the left's release.
     pub fn right_release(&mut self) -> Answer {
+        if self.holds_mouse() {
+            return self.release();
+        }
         let outcome = self.modal.right_release();
         self.answer(outcome)
     }

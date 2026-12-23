@@ -70,6 +70,9 @@ pub struct Battles {
     /// The combat options' settings as last read, and their file.
     settings: Settings,
     settings_path: PathBuf,
+    /// Whether they wait for their sounds (E24 M6 T9: the player's `wait_for_sounds`; a record's
+    /// always).
+    pub(crate) waits: bool,
 }
 
 impl Battles {
@@ -142,6 +145,7 @@ impl Battles {
             keys,
             settings,
             settings_path,
+            waits: true,
         })
     }
 
@@ -174,6 +178,7 @@ impl Battles {
             source: self.source.clone(),
             keys: self.keys.clone(),
             settings: self.settings,
+            waits: self.waits,
             settings_path: self.settings_path.clone(),
         }
     }
@@ -357,6 +362,12 @@ pub fn host_game(
         },
         None => (load(&battles.source, seat)?, None),
     };
+    // The player's program waits for no sound (E24 M6 T9): no sample has a length to wait for (the
+    // first lengths a ground is given stay), its sounds played all the same. Its start sound's own
+    // wait stays (the client lane's `Setup` has no switch for it).
+    if !battles.waits {
+        ground.play_sounds(h3_view::sound::Lengths::default());
+    }
     let prepared = Prepared::new(&ground).map_err(|e| format!("the battle does not load: {e}"))?;
     let setup = Setup {
         library,
@@ -832,6 +843,7 @@ mod tests {
             keys: Keys::original(),
             settings: first,
             settings_path: path.clone(),
+            waits: true,
         };
         let faster = Settings {
             speed: (first.speed + 1) % 3,

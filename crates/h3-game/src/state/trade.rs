@@ -35,6 +35,11 @@ impl Trade {
         usize::from(self.players[1] == player)
     }
 
+    /// `player`'s hero, one of the owners.
+    pub fn own(&self, player: PlayerId) -> HeroId {
+        self.heroes[self.side(player)]
+    }
+
     /// The hero that is not `player`'s, one of the owners.
     pub fn other(&self, player: PlayerId) -> HeroId {
         self.heroes[1 - self.side(player)]

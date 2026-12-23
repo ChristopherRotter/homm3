@@ -26,8 +26,8 @@ use h3_map_view::town::Table;
 use h3_map_view::town::panel::TownLayout;
 use h3_protocol::wire::game::{
     Answer, ArmyStack, BookSpell, Decision, GameCommand, GameEvent, GameManifest, GameObservation,
-    HeroFacts, Moves, Pos as WirePos, Rumour, ThievesGuild, TownCommand, TownHeroChange, TownOffer,
-    TownScreen,
+    HeroFacts, MovedArtifact, Moves, Pos as WirePos, Rumour, ThievesGuild, TownCommand,
+    TownHeroChange, TownOffer, TownScreen,
 };
 use h3_render::Bugs;
 use h3_sdl::{Event, Key};
@@ -317,11 +317,15 @@ impl Session for Late<'_, '_> {
         self.inner.town_screen(town)
     }
 
-    fn book(&mut self, hero: u16) -> Result<Option<Option<Vec<BookSpell>>>, String> {
+    fn book(
+        &mut self,
+        hero: u16,
+        moved: &[MovedArtifact],
+    ) -> Result<Option<Option<Vec<BookSpell>>>, String> {
         if late(&self.plan.queries) {
             return Ok(None);
         }
-        self.inner.book(hero)
+        self.inner.book(hero, moved)
     }
 
     fn rumour(&mut self) -> Result<Option<Option<Rumour>>, String> {
@@ -500,7 +504,7 @@ impl Drawn<'_> {
             waiting: false,
             keys: self.keys,
             videos: &[],
-            build_ms: 0,
+            build: None,
         }
     }
 }

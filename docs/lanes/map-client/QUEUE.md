@@ -83,10 +83,6 @@ wanted before.
 - **The quirks ledger's place:** `shared/e24-m7-close` names `docs/rules/quirks-map-client.md` in `lanes.toml`
   as this lane's; once it is merged, the lane's next pull request moves `QUIRKS.md` there (`git mv`, its
   paragraph "Its place" out) and turns its links (`git grep 'QUIRKS.md'`; the ids stay).
-- **#1820 and `sub2/`:** M6's second pull request writes three entries into the inbox of `sub2/QUEUE.md`, which is
-  gone: whoever merges second keeps the file deleted and moves the three to `QUEUE-ARCHIVE.md`'s end of M7. None asks
-  for work: a held button's click at the right button's release is built (design-m7 §7.89, `sequence/held.rs`), the
-  shows' wait by `crate::waits` and the Alliance's flag from the facts are for information.
 - **For the user, when he has a minute:** six entries of M7's review list were never read with him singly; they
   stand as built until he says so (`docs/epics/E24-archive.md`, "M7's closure additions").
 

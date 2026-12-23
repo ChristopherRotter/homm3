@@ -123,7 +123,7 @@ fn the_hash_leaves_the_facing_out_and_every_viewer_sees_it() {
     assert_ne!(turned, start);
     assert_eq!(turned.state_hash(), start.state_hash());
     for viewer in [RED, BLUE] {
-        let seen = turned.observe(&rules.0, &rules.1, viewer);
+        let seen = turned.observe(&rules.0, &rules.1, &[], viewer);
         assert_eq!(seen.hero(HERO).map(|hero| hero.facing), Some(6));
     }
 }

@@ -73,8 +73,9 @@ use h3_view::tables::Tables;
 use crate::creature::popup;
 use crate::creature_steps::Clock;
 use crate::decoded::{self, decode};
-use crate::dialogs::{Attended, Closed, Dialog, Hands, Input};
+use crate::dialogs::{Attended, Closed, Dialog, Hands, Input, Telling};
 use crate::page_turn::Turns;
+use crate::paint::Painter;
 use crate::window::Session;
 
 /// The keys the screen takes by the original's scan codes: Enter, Escape (Exit's), Backspace (the
@@ -495,7 +496,7 @@ impl<'a> HeroScreen<'a> {
     /// decoded and the mouse's point hovered; told when the engine gives no book; nothing while
     /// the answer has not come (asked again at the host's next pass, [`HeroScreen::tick`]).
     fn ask_book(&mut self, s: &mut dyn Session) -> Result<(), String> {
-        let Some(spells) = s.book(self.hero)? else {
+        let Some(spells) = s.book(self.hero, &[])? else {
             return Ok(());
         };
         self.book_asked = false;
@@ -681,7 +682,7 @@ impl<'a> HeroScreen<'a> {
             Input::Event(Event::Key(Key::RightButton), _) => {
                 self.open.press(mouse, (true, shift), texts)
             }
-            Input::Event(Event::KeyUp(Key::RightButton), _) => self.open.right_release(),
+            Input::Event(Event::KeyUp(Key::RightButton), _) => self.open.right_release(texts),
             // A turn's clip over the book takes every key down but F4 (E24 M6 T9, 0x59742E).
             Input::Event(Event::Key(k), _) if turning && k != Key::F4 => {
                 self.changed |= self.open.stop_turn();
@@ -855,6 +856,10 @@ impl<'s, 'a> Hosted<'s, 'a> {
 impl Attended for Hosted<'_, '_> {
     fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String> {
         self.s.passed(now)
+    }
+
+    fn tells(&mut self, painter: &Painter<'_>) -> Option<Telling> {
+        crate::leaving::over(&mut *self.s, painter)
     }
 
     fn shut(&mut self, why: &str, _now: u64) {

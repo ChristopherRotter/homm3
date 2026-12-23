@@ -962,11 +962,14 @@ fn a_hero_off_its_file_tile_shows_its_type_s_portrait() {
     let g = panels_game(None);
     let mut o = g.observation.clone();
     o.adventure.heroes[1].pos.x = 20;
-    o.adventure.heroes[1].own.as_mut().unwrap().movement = 0;
+    // Points left below the cheapest step from its tile: the engine's word, not the points'
+    // (ADV-MOV-018, E24 M6 T9).
+    let own = o.adventure.heroes[1].own.as_mut().unwrap();
+    (own.movement, own.can_move) = (66, false);
     let start = start(&g, &o).unwrap();
     let row = numbers(&start.table["kingdom"]["heroes"].as_array().unwrap()[0]);
     // Rion (type 8) unmoved by the map's portrait (none given), not able to move.
-    assert_eq!(row[..3], [0, 0, 8]);
+    assert_eq!(row[..4], [0, 0, 8, 66]);
 }
 
 #[test]
@@ -2464,6 +2467,7 @@ fn a_record_s_walks_short_of_their_paths() {
             hero: red,
             movement,
             max_movement: 2000,
+            can_move: movement > 0,
         },
     };
     let record = text(
@@ -3007,6 +3011,7 @@ fn a_record_s_other_players_turns() {
                     hero: blue,
                     movement: 0,
                     max_movement: 1500,
+                    can_move: false,
                 }),
             ]),
             // E24 M4 T6 (R1-3, R1-5): Blue's next command, the same hero walking on: a move of
@@ -3372,6 +3377,7 @@ fn a_record_s_battles_the_viewer_defends() {
                 hero: blue,
                 movement: 0,
                 max_movement: 1500,
+                can_move: false,
             })]),
             events(vec![
                 ended(Side::Attacker),

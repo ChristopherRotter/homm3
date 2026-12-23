@@ -3605,8 +3605,8 @@ section); the fixes by one agent at a time on `map-client/e24-m7-t8b`.
   level-up over the town screen `nwherolv` before its dialog (0x4DAA2B). The spell book's purchase
   plays only its box's press (the original's). *Provisional:* the samples at the effects' volume
   (no volume in `Cue::Effect`; the original's press at 64): the press's own since T9, §7.102. Built at T9 (§7.89 to §7.91): the press
-  sample at the re-entry of a town screen's held button, the show's wait for `buildtwn`'s end, the
-  Transformer's sound cut at its close.
+  sample at the re-entry of a town screen's held button, the show's wait for `buildtwn`'s end (with M6's T9: the
+  window's focus and the player's switch end or drop it, design-m6 §6.62), the Transformer's sound cut at its close.
 - **The music at the close** (the user: a cut, silence, the town's track again, then the map's):
   the original asks for no music at the town screen's close (`town_screen_done`); the town's track
   plays on until `hero_select` of a hero on another terrain (0x418117), a click's walk's end
@@ -3870,7 +3870,8 @@ window over it) over the town screen. Read: `town_screen_proc`'s building 5 case
   again and shown: the resource bar's price at once), `screen_save_rect` of the lower bar (241,
   483, 494 × 64), the visitor's bar made again, `buildtwn.82M` (0x5D83D1), the dialog drawn unseen,
   both bars drawn, `screen_dissolve` of the bar's rectangle with −1 (eight steps of 33 ms),
-  `wait_for_sample` (none in the captures: their effects are silent), `town_visit_buildings` for
+  `wait_for_sample` (none in the captures: their effects are silent; in play since M6 T9, design-m6
+  §6.62), `town_visit_buildings` for
   the hired hero (its visit's boxes), then the case's refresh and 0x5D4217 as Cancel's.
 - **The Thieves' Guild** over the dialog as on the map (design-m6 §6.36): the viewer's tavern count.
 - **Another player's turn** (design-m8 §8.25's row, read again): no rumour (0x5D7F7F); Recruit
@@ -4589,8 +4590,9 @@ town screen's buttons, boxes, portraits and shows (the queue's items 2 to 6 and 
 
 - **Read:** `wait_for_sample` 0x59A4C0 with -1: until Miles says the sample is done, at most 4 000 ms
   of the game clock from its call, then the sample ended; at once without a handle, with the sound
-  off (0x699290) or without a driver (+0x3C). A volume setting of 0 starts the sample silent
-  (0x59A372) and waits all the same. Its callers here: `town_screen_show_build` after the flash
+  off (0x699290) or without a driver (+0x3C). With a volume setting of 0 no sample is started at all
+  (`play_sample` returns no handle at 0x59A24B; read again at the merge with M6's T9: the silent start at
+  0x59A372 is past that test), so nothing is waited for. Its callers here: `town_screen_show_build` after the flash
   (0x5D6E6A; the ship's show is the same function), `town_tavern_click` after the dissolve
   (0x5D843C), before the hired hero's visit. The flash's own end draws first (0x5D6A00 to 0x5D6A70:
   the outline's colour back, the building still hovered), so that is what stands during the wait;
@@ -4598,9 +4600,10 @@ town screen's buttons, boxes, portraits and shows (the queue's items 2 to 6 and 
 - **Read:** the Transformer's conversions each keep their WAV (+0x15C's vector); its destructor
   (`transformer_dialog_destroy` 0x565F60) stops each (`stop_sample` 0x599E80, 0x565FB7). Their
   category 0 has one handle, so a conversion's sound also ends the one before.
-- **Built:** `Screen::sample_lasts` (play: the decoded WAV's length, `Library::lasts`; 0 without
-  sound, as the recordings run), the show's end at its sample's end (`Show::steps`, `waited`,
-  `show_ended`; the hire's too). `buildtwn` lasts 2.4 s, so a build's show ends about 1.2 s later
+- **Built** (here and by M6's T9 at once, one since the merge: design-m6 §6.62): `Screen::sample_heard` (play: the
+  decoded WAV's length where it is heard, `window::waited`; none without sound, as the recordings run), the show's end
+  at its sample's end (`Show::steps`, `Screen::show_end`, `sample_waits`, `show_ended`; the hire's too), at the
+  focus's loss before it. `buildtwn` lasts 2.4 s, so a build's show ends about 1.2 s later
   than before, its input queued meanwhile (§7.89). `Screen::ended`, `Dialog::ended`,
   `Cue::EffectEnd`: the conversions' sound cut at the next Convert, at the dialog's end and at the
   screen's.
