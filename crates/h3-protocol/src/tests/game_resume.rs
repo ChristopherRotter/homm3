@@ -287,11 +287,11 @@ fn a_game_nobody_is_in_is_over_where_its_host_says_so_and_a_seat_downloads_its_r
         5,
         GameReject::NotSeated {}
     ));
-    // Every seat empty: each human handed over, the last one ends the game, told to nobody; a seat
-    // that comes back finds its end.
+    // Every seat empty: each human handed over, the last one ends the game, told to nobody and
+    // waiting for nobody.
     s.disconnected(C);
     s.forsaken(&mut out);
-    assert!(out.is_empty() && s.over() && s.awaited());
+    assert!(out.is_empty() && s.over() && !s.awaited());
     let handed = [0, 1].map(|player| {
         let player = PlayerId::new(player);
         let command = Engine::System(SystemCommand::HandOver { player });

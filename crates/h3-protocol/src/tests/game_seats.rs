@@ -118,7 +118,7 @@ pub(super) fn joined_after(
         token,
         manifest: s.manifest().clone(),
         last,
-        spectators: s.may_be_watched(),
+        spectators: s.takes_spectators(),
         names: Vec::new(),
         saves: false,
     }

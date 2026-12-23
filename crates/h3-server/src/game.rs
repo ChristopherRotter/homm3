@@ -1005,7 +1005,7 @@ fn resume<'r>(
             return None;
         }
         // The caller voids one past its commands as a running game reaching them.
-        Fate::Running | Fate::Paused | Fate::Void(_) => {}
+        Fate::Running | Fate::Paused | Fate::Stopped | Fate::Void(_) => {}
     }
     let Some((to, done)) = listing else {
         if wake {

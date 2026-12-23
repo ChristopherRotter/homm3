@@ -115,9 +115,9 @@ fn a_game_of_connections_ends_refuses_on_and_gives_its_seats_its_replay() {
     }
     assert!(told_clocks > 0);
     s.drain_entries().for_each(drop);
-    // The lobby lists it over; its sweep never pauses it.
+    // The lobby lists it over; whoever is there or not, it ends once.
     assert_eq!(s.phase(), Phase::Over);
-    assert!(!s.suspend(&mut Vec::new()));
+    s.forsaken(&mut Vec::new());
     // Its timers stop: no deadline, nothing counted or journaled however long it waits, and the
     // system acts no more.
     assert_eq!(s.deadline(), None);

@@ -7,13 +7,14 @@
 //! resumer's join already first in its inbox.
 //!
 //! At start, before the server accepts a connection, the games whose journals the data directory
-//! holds are restored and listed again (E16 M2 T2). A paused game has no thread: the registry keeps
+//! holds are restored and listed again (E16 M2 T2). A paused battle has no thread: the registry keeps
 //! its seats' tokens and accounts, and a join with a seat's token, or as its account, restores it
-//! from its journal (E16 M2 T3, M3 T3). A whole game's the same (E16 M5 T9b: its journals in
-//! `<data>/whole/`, restored after the battles'; paused, [`Hosted::PausedMap`]).
+//! from its journal (E16 M2 T3, M3 T3). The whole games' journals (E16 M5 T9b: `<data>/whole/`) are
+//! restored after the battles'; none is ever paused (E24 M8, the second look: it stops).
 //!
-//! The server's life (E16 M2 T5a): a sweep ticks every game's thread, which pauses a running game
-//! whose seats stayed empty, and voids a paused game nobody resumed in time; a drain refuses new
+//! The server's life (E16 M2 T5a): a sweep ticks every game's thread, which pauses a running
+//! battle whose seats stayed empty and stops a whole game nobody was in, and voids a paused battle
+//! nobody resumed in time; a drain refuses new
 //! games and ends the waiting ones (a running whole game plays on, and the drain does not wait for
 //! it: E16 M5 T9b); a stop ends every game's thread, their journals kept.
 //!
@@ -32,6 +33,7 @@
 //! paused game is restored.
 
 use std::collections::BTreeMap;
+use std::fs::File;
 use std::net::{IpAddr, Ipv6Addr};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -95,14 +97,6 @@ pub(crate) enum Hosted {
         accounts: [Option<String>; 2],
         since: Instant,
         due: Option<Instant>,
-    },
-    /// A whole game paused (E16 M5 T9b): its journal, the seats' tokens by player that resume it,
-    /// the accounts its seats belong to (an account's seat resumes for the account alone), and
-    /// since when (its deadline).
-    PausedMap {
-        tokens: Vec<String>,
-        accounts: Vec<Option<String>>,
-        since: Instant,
     },
 }
 
@@ -432,9 +426,9 @@ impl Registry {
     }
 
     /// The deadlines of abandoned games at `now` (E16 M2 T5a): every game's thread is ticked (it
-    /// pauses a running game whose seats stayed empty), and a paused game nobody resumed within
-    /// `paused_game_ms` is void, a whole game's too (E16 M5 T9b); a game whose agreed pause is over
-    /// wakes instead (E16 M4 T6).
+    /// pauses a running battle whose seats stayed empty, and stops a whole game nobody was in:
+    /// E24 M8, the second look), and a paused battle nobody resumed within `paused_game_ms` is
+    /// void; one whose agreed pause is over wakes instead (E16 M4 T6).
     pub(crate) fn sweep(&mut self, shared: &Shared, now: Instant) {
         self.tell_all(|| ToGame::Tick);
         let woken: Vec<u32> = (self.games.iter())
@@ -448,17 +442,15 @@ impl Registry {
         }
         let expired: Vec<(u32, PathBuf, String)> = (self.games.iter())
             .filter_map(|(&game, hosted)| {
-                let (since, dir) = match hosted {
-                    Hosted::Paused {
-                        since, due: None, ..
-                    } => (since, journal::dir(&self.server.data)),
-                    Hosted::PausedMap { since, .. } => {
-                        (since, journal::whole::dir(&self.server.data))
-                    }
-                    Hosted::Live { .. } | Hosted::Paused { due: Some(_), .. } => return None,
+                let Hosted::Paused {
+                    since, due: None, ..
+                } = hosted
+                else {
+                    return None;
                 };
                 let why = fate::abandoned(now.saturating_duration_since(*since), &self.limits)?;
-                Some((game, dir.join(format!("{game}.journal")), why))
+                let path = journal::dir(&self.server.data).join(format!("{game}.journal"));
+                Some((game, path, why))
             })
             .collect();
         for (game, path, why) in expired {
@@ -505,19 +497,6 @@ impl Registry {
         }
     }
 
-    /// What restores the paused whole game `game` from its journal on its own thread (E16 M5
-    /// T9b), as [`Registry::restorer`] a battle: a journal that no longer restores is void.
-    fn restorer_map(&self, game: u32) -> impl FnOnce() -> Option<whole::Prepared> + Send + 'static {
-        let path = journal::whole::dir(&self.server.data).join(format!("{game}.journal"));
-        let with = self.restoring();
-        move || {
-            let prepared = journal::whole::read(&path).and_then(|read| with.map(&path, read, None));
-            let saves = &with.stores.saves;
-            let void = |why: String| saves.void(&path, &game.to_string(), &why);
-            prepared.map_err(void).ok()
-        }
-    }
-
     /// What its games' journals are restored with (E22 M1 T2), copied out from under the lock.
     fn restoring(&self) -> Restorer {
         Restorer {
@@ -527,6 +506,7 @@ impl Registry {
             server: self.server.clone(),
             limits: self.limits,
             stores: self.stores.clone(),
+            away: false,
         }
     }
 
@@ -641,23 +621,6 @@ impl Registry {
         let game = info.game;
         self.lobby.reopen_map(origin, info);
         self.games.insert(game, hosted);
-    }
-
-    /// The whole game `game` paused (E16 M5 T9b): its thread ends; `tokens`, and `accounts` for
-    /// their seats, by player, resume it.
-    pub(crate) fn pause_map(
-        &mut self,
-        game: u32,
-        (tokens, accounts): (Vec<String>, Vec<Option<String>>),
-    ) {
-        self.lobby
-            .update_map(game, (Phase::Paused, Vec::new(), false));
-        let paused = Hosted::PausedMap {
-            tokens,
-            accounts,
-            since: Instant::now(),
-        };
-        self.games.insert(game, paused);
     }
 
     /// Game `game` paused (E16 M2 T3): its thread ends; `tokens`, and `accounts` for their seats,
@@ -1069,70 +1032,38 @@ pub(crate) fn bind_setup(
             *bound += 1;
             Ok((to.clone(), opening))
         }
-        None | Some(Hosted::Paused { .. } | Hosted::PausedMap { .. }) => Err(Refusal::NoSuchGame),
+        None | Some(Hosted::Paused { .. }) => Err(Refusal::NoSuchGame),
     }
 }
 
-/// Binds a connection that joins `player`'s seat of the whole game `game` with `token` (E16 M5
-/// T9a): the game's inbox, and the connection's `opening` back if its task is to pass it (a game
-/// that runs), or why not. A paused whole game is restored first (E16 M5 T9b, as a battle's
-/// [`bind`]), only for a seat's token or for its account (a missing or another token, another
-/// account, a player the map does not have are refused as the running game refuses them), on its
-/// own thread, the opening its first message. A battle is no whole game (a running one's session
-/// refuses the join).
+/// Binds a connection that joins `player`'s seat of the whole game `game` with `token` (E16 M5 T9a;
+/// the running game's session judges both): the game's inbox, and the connection's `opening` back
+/// for its task to pass; or why not. One that stopped with nobody in it, or over with its players
+/// gone, and is kept for its saves (E24 M8, the second look) says so to its own seats' tokens
+/// (`GameStopped`) and is `NoSuchGame` to all others; so is a battle.
 pub(crate) fn bind_map(
     shared: &Shared,
     (game, player, token): (u32, u8, Option<&str>),
     opening: Opening,
 ) -> Result<(mpsc::Sender<ToGame>, Option<Opening>), Refusal> {
     let mut registry = lock(shared);
-    // One that stopped says so to its own seat (E24 M8, the second look).
+    if let Some(Hosted::Live { to, bound }) = registry.games.get_mut(&game) {
+        *bound += 1;
+        return Ok((to.clone(), Some(opening)));
+    }
     let gone = !registry.games.contains_key(&game);
     if gone && registry.stores.saves.stopped(game, player, token) {
-        return Err(Refusal::GameStopped);
+        Err(Refusal::GameStopped)
+    } else {
+        Err(Refusal::NoSuchGame)
     }
-    let (tokens, accounts) = match registry.games.get_mut(&game) {
-        Some(Hosted::Live { to, bound }) => {
-            *bound += 1;
-            return Ok((to.clone(), Some(opening)));
-        }
-        Some(Hosted::PausedMap {
-            tokens, accounts, ..
-        }) => (tokens, accounts),
-        None | Some(Hosted::Paused { .. }) => return Err(Refusal::NoSuchGame),
-    };
-    let index = usize::from(player);
-    let (Some(expected), Some(account)) = (tokens.get(index), accounts.get(index)) else {
-        return Err(Refusal::NoSuchSeat);
-    };
-    // A paused game started, so every seat was taken.
-    let claim = (expected.as_str(), true, account.as_deref());
-    if let Some(reason) = session::refusal(claim, token, opening.login.as_deref()) {
-        return Err(reason);
-    }
-    let prepare = registry.restorer_map(game);
-    let (to_game, inbox) = mpsc::channel(GAME_INBOX);
-    opening.first(&to_game);
-    if let Err(e) = game::launch(game, prepare, inbox, Arc::clone(shared)) {
-        eprintln!("h3-server: game {game} not resumed: {e}");
-        return Err(Refusal::NoSuchGame);
-    }
-    registry.games.insert(
-        game,
-        Hosted::Live {
-            to: to_game.clone(),
-            bound: 1,
-        },
-    );
-    Ok((to_game, None))
 }
 
 /// Binds a connection that watches the whole game `game` (E16 M5 T22b; its opening's message is
 /// the `GameWatch`): the running game's inbox and the `opening` back for its task to pass, or why
 /// not. The game's session decides whether it watches (closed, full, a battle's: refused, and the
-/// task leaves the game at the refusal). A paused game takes none (its thread is gone, and a
-/// spectator resumes nothing: `NoSpectators`, as a paused battle refuses a spectator); a game the
-/// server does not host is `NoSuchGame`, a paused battle too (a running one's session refuses).
+/// task leaves the game at the refusal). A game the server does not host is `NoSuchGame`, a paused
+/// battle too (a running one's session refuses).
 pub(crate) fn watch_map(
     shared: &Shared,
     game: u32,
@@ -1144,7 +1075,6 @@ pub(crate) fn watch_map(
             *bound += 1;
             Ok((to.clone(), opening))
         }
-        Some(Hosted::PausedMap { .. }) => Err(Refusal::NoSpectators),
         None | Some(Hosted::Paused { .. }) => Err(Refusal::NoSuchGame),
     }
 }
@@ -1173,7 +1103,6 @@ pub(crate) fn bind(
             tokens, accounts, ..
         }) => (tokens, accounts),
         // A whole game is no battle (E16 M5 T9b; a running one's session refuses the join).
-        Some(Hosted::PausedMap { .. }) => return Err(Refusal::NoSuchGame),
     };
     let index = match seat {
         Seat::Attacker => 0,
@@ -1215,8 +1144,12 @@ pub(crate) fn bind(
 /// stops the server's start. Every journal's game id counts as handed out (E16 M4 T3b: a journal of
 /// a server from before `next-game`), one that does not read by its file's name; one that does not
 /// record stops the start.
+///
+/// The whole games stop at once if the server did not run for longer than one may stand empty (E24
+/// M8, the second look; [`fate::away`]).
 pub(crate) async fn restore(shared: &Shared) -> Result<(), Error> {
-    let with = lock(shared).restoring();
+    let mut with = lock(shared).restoring();
+    with.away = fate::away(&with.server.data, &with.limits);
     let (data, ids) = (&with.server.data, &with.stores.ids);
     let reach = |path: &Path, game: Option<u32>| -> Result<(), Error> {
         for game in fate::id(path).into_iter().chain(game) {
@@ -1291,14 +1224,21 @@ fn accepting(shared: &Shared) -> (Vec<Arc<HostRules>>, config::Limits, PathBuf) 
 
 /// Sweeps the registry for abandoned games (E16 M2 T5a) and the ranked games' absent players (E16
 /// M4 T3a: the ladders' `grace`), every quarter of its shortest deadline, at least every minute
-/// and at most every 10 ms.
-pub(crate) async fn sweep_every(shared: Shared, limits: config::Limits, grace: Vec<u64>) {
-    let shortest = [limits.empty_game_ms, limits.paused_game_ms]
-        .into_iter()
-        .chain(grace)
-        .filter(|&ms| ms > 0)
-        .min()
-        .unwrap_or(u64::MAX);
+/// and at most every 10 ms; each time noting in the data directory's `lock` that the server runs
+/// (E24 M8, the second look; [`fate::ran`]).
+pub(crate) async fn sweep_every(
+    shared: Shared,
+    limits: config::Limits,
+    grace: Vec<u64>,
+    running: Arc<File>,
+) {
+    let deadlines = [
+        limits.empty_game_ms,
+        limits.paused_game_ms,
+        limits.whole_empty_ms,
+    ];
+    let deadlines = deadlines.into_iter().chain(grace);
+    let shortest = deadlines.filter(|&ms| ms > 0).min().unwrap_or(u64::MAX);
     let period = Duration::from_millis((shortest / 4).clamp(10, 60_000));
     let mut tick = tokio::time::interval(period);
     tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
@@ -1306,8 +1246,12 @@ pub(crate) async fn sweep_every(shared: Shared, limits: config::Limits, grace: V
         tick.tick().await;
         lock(&shared).sweep(&shared, Instant::now());
         // The saves past their time (E24 M8, the second look): files, off the task and the lock.
-        let saves = lock(&shared).saves();
-        let _ = tokio::task::spawn_blocking(move || saves.expire(crate::card::wall_ms())).await;
+        let (saves, running) = (lock(&shared).saves(), Arc::clone(&running));
+        let files = move || {
+            saves.expire(crate::card::wall_ms());
+            fate::ran(&running);
+        };
+        let _ = tokio::task::spawn_blocking(files).await;
     }
 }
 

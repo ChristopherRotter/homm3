@@ -39,7 +39,7 @@ use crate::wire::game::{
     PuzzlePictures, PuzzleTile, Route, Rumour, SkillLevel, SpellTargets, StackFacts, StockEntry,
     TownArmy, TownOffer, UpgradeOffer,
 };
-use crate::wire::{ClientMessage, GoodbyeReason, Query, ServerMessage, WireU64};
+use crate::wire::{ClientMessage, Query, ServerMessage, WireU64};
 
 /// A tile of the test tree's level.
 const fn at(x: u16, y: u16) -> Pos {
