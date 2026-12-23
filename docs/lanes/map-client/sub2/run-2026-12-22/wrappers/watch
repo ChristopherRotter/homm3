@@ -4,6 +4,6 @@ end=$(( $(date +%s) + $1 )); while [ $(date +%s) -lt $end ]; do
  a=$(df --output=avail -BG / | tail -1 | tr -dc 0-9); [ "$a" -lt 9 ] && { echo "LOW DISK ${a}G"; break; }
  [ -n "${2:-}" ] && [ -e "$2" ] && { echo "$2 there"; break; }; sleep 5; done
 date +%T; df -h / | tail -1; free -m | awk 'NR==2{print "avail",$7}'; uptime | sed 's/.*load/load/'
-for w in wt-gate; do echo "$w $(git -C /home/claude/$w log --oneline b500055c5..HEAD | wc -l) commits; $(git -C /home/claude/$w log -1 --format=%s | cut -c1-110); $(du -sh /home/claude/$w/clients/target /home/claude/$w/target 2>/dev/null | awk '{printf $1" "}')"; done
+for w in homm3; do echo "$w $(git -C /home/claude/$w log --oneline b500055c5..HEAD | wc -l) commits; $(git -C /home/claude/$w log -1 --format=%s | cut -c1-110); $(du -sh /home/claude/$w/clients/target /home/claude/$w/target 2>/dev/null | awk '{printf $1" "}')"; done
 # an idle machine with queued jobs is a hung one
 q=$(ps -eo args | grep -c '^bash /home/claude/bin/\(bld\|rec\)'); l=$(awk '{print int($2*100)}' /proc/loadavg); [ "$q" -gt 1 ] && [ "$l" -lt 15 ] && echo "HUNG? $q jobs queued, load $l/100"

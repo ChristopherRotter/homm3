@@ -18,3 +18,21 @@
 - 06:32 all gates through, done/gates-t9 touched, log pushed: report
 - 07:03 #1811 open; CI coverage gaps without original data: sequence.rs mouse_now 865-867, bars.rs 279:32; write tests, run check.sh's coverage with original-data moved aside (MOVE BACK: original-data.aside -> original-data), one push
 - 07:17 CI coverage gaps tested, coverage without original data 100 %, data back, pushed once: report
+- 09:30 round 3: merge master ed59cf3a0 (#1808 v162, #1807), ours -> v163; work branch pushes to map-client/e24-m7-t9-merge, ONE push to e24-m7-t9 at the end; gates all again; #1809 check before the push
+- 09:30 merging master 44c5c6ef8 in the tree: 15 conflicted files
+- 09:31 conflicts resolved (/tmp/r3.py): one Cue::EffectEnd ('effect-end' line, M6's), one quick view overlay (told_quick), told_alliance not in a town, holds_box kept; next r6-renumber 162 163, compile
+- 09:45 merged master committed and pushed to e24-m7-t9-merge (544e52ee9); client tests passed but one (told_quick, fixed); release build -> integ/rel3.log
+- 10:02 release built; drawn10.log (drawn9.sh), then allgames10.sh -> allgames10.log
+- 10:02 round 4: merge master c16d52c55 (#1810 v163) -> ours v164; stop drawn10; when it compiles and client+protocol tests pass push to e24-m7-t9 itself; then long gates incl. M8's games/seat sequences
+- 10:18 round 4 merge committed f6554115c, on -merge; client tests pass; waiting root tests (t11.log) to push e24-m7-t9; release build rel4.log
+- 10:27 round 5: merge master 4e3bd5329 (#1809 v164) -> ours v165; check Thieves' Guild kinds, Necromancy, level-up default; then compile, tests, push e24-m7-t9; item 13 is another worker's
+- 10:31 round 5 merge committed bf8f759de on -merge; t12.log (client), quick.log (protocol, server) running; then push e24-m7-t9
+- 11:03 coordinator pushed bf8f759de to e24-m7-t9; client tests pass; long gates now: rel5.log, drawn12.log, allgames12.log, online12.log, check12.log, cicov12, verify12; do not push unless a fix
+- 11:31 CI clients gap hero.rs 939 quick(): '?' turned into map (uncommitted, no pixel change); cicov after drawn12/games free the slot: integ/cicov12.log
+- 11:38 chain12b.sh waits for drawn, then check12.log, verify12.log, x12.log, testg12.log, and after the online games cicov12.log (moves original-data aside: nothing else then)
+- 12:13 town-fort-hire ended once before its quit (exit before line 52), 4 reruns fine; loop.sh repeats it (loop.log, fail-*.txt)
+- 12:22 both odd failures (status-click, town-fort-hire) died at 11:33:5x together: an outside kill, not the code; both fine on rerun (status-click 3x, fort-hire 7x+). drawn12 else all same; waiting check12, online12, cicov12
+- 12:53 resumed after a server stop; chain12/chain12b still running
+- 13:13 judgement-day.online.window: its timer expectations were of before M8's T10 (§8.56): whole minute at each start now; rerun after cicov
+- 13:30 cicov12 100 %; exit/begin etc. pass; last reruns (judgement window, town-allies*, drawn ally-*), then log, commit, ONE push
+- 13:37 round 5 done: pushed once to e24-m7-t9, gates-t9 touched: report

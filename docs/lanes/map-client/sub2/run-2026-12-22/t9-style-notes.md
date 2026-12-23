@@ -1,0 +1,15 @@
+# t9-style notes
+- started 2026-12-23; branch map-client/e24-m7-t9-style from bf8f759de. Read: briefs, design 7.41-7.44, thieves*.rs.
+- plan: Tactic from GuildPlayer::kind in thieves_play::facts; engine facts for all thieves stills (thieves_window), kinds seeded by the original's.
+- done: Tactic replaced by wire PlayerKind (thieves.rs, thieves_play.rs), army::stepped returns events, thieves_window engine_facts for every still (engine_seed key; seeds to search; temp eprintln ROW)
+- found: the engine's import seats every colour human; stills need `creature::single` (Red human bonus gold, others computers with drawn bonus). Town replays (town_frames) left as they are: seats change the setup stream -> offers/merchants' stock the harness wrote (documented, no town sequence shows guild >= level 3).
+- den-eight: rows 2,3,4,6 the kept ones (`drawn_rows`), the others all the engine's by a searched `engine_seed` (temp SEEK code in creature.rs begin_with, marked TEMPSEEK: remove)
+- builds: release in clients/target (bld bash /home/claude/briefs/t9st-rel.sh, ~20 min under load)
+- seeds found and written (thieves.toml engine_seed; den-eight drawn_rows=[2]); TEMPSEEK removed; tests in thieves_play.rs; next: tests, clippy, release build, drawn thieves-*, play town-thieves, docs (7.104 etc.)
+- docs written (7.104, log with CHECKED placeholder to fill, TRAPS, QUEUEs, HANDOFF, epic, README); test job running: t9st-test.log
+- running: t9st-chain.sh (tests t9st-test.log, drawn t9st-drawn.log, play t9st-play.log); then fill the log's Checked line, expect line of town-thieves, commit, push, report
+- ALL DONE: pushed; only the report left
+- follow-up checks done (play alone ends, other draws settled in TRAPS), pushed
+- coordinator's 2nd follow-up: merged origin/master f70dd4027 locally; then rebuild, stills, play, gates
+- merged master + the hotfix e24-master-sound-fix (master's client tests did not compile), pushed; stills/sequences/play on merged release all exact; running t9st-test.sh then t9st-gates.sh (check.sh with original-data at /home/claude/od-aside: MOVE BACK)
+- second follow-up done, pushed; only the report
