@@ -85,6 +85,26 @@ pub enum Handicap {
     Severe,
 }
 
+/// The kind a map gives a computer player (GAM-SET-005; E31 T7f6, AI-Q104): the map editor's AI
+/// tactic without its Random, in the order of the kinds' numbers
+/// ([`h3_adventure::AdventureState::kind`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ComputerKind {
+    /// Kind 0.
+    Warrior,
+    /// Kind 1.
+    Builder,
+    /// Kind 2: the larger movement bonus (ADV-MOV-014).
+    Explorer,
+}
+
+impl ComputerKind {
+    /// The kind's number, below [`h3_adventure::COMPUTER_KINDS`].
+    pub const fn number(self) -> u8 {
+        self as u8
+    }
+}
+
 /// A player's starting bonus as the game gave it (E10 T15a, increment 3's design note §46): the
 /// choice, a `Random` one drawn. Public: the original's scenario information shows every
 /// colour's.

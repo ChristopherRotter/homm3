@@ -5655,6 +5655,7 @@ In the second row each game's mean turn is 1.9 to 3.7 times shorter. The policie
 - **The map's AI tactic is not the kind** (read after the build; GAM-SET-005's open point closed): the
   map's byte stays in the header's record, copied and saved but not used, so every computer's kind is
   drawn. 43 seats in 17 of the installation's maps set one; the addresses are in the rule's source.
+  *Since T7f6 (AI-Q104) the engine takes it.*
 - **The fair player's world is unchanged** (survey §5.2 row 46): another computer's kind stays 0 there
   whatever its guild shows. `computer/` names no kind, but takes its movement bonus (ADV-MOV-014) with
   an enemy hero's points and search (`plan/danger.rs`, `start.rs`: `day_maximum_of`).
@@ -5699,3 +5700,44 @@ In the second row each game's mean turn is 1.9 to 3.7 times shorter. The policie
   `strict-fixed`, 640 games a variant: every final state hash as before (the fair variant against policy
   42, the faithful against 41, whose choices 42 left alone). So these games do not reach the change (no
   level-up before a first turn; no hash moved by an artifact's value); the tests above alone show it.
+
+## T7f6 — the map's AI tactic sets a computer's kind (AI-Q104; 2026-12-23, increment 7)
+
+- **What** (`cross-lane`, the adventure lane's code): a computer's kind is the one its map's editor
+  sets, else drawn as before (GAM-SET-005). The original reads the setting and never uses it (T7f4):
+  a bug to the user, fixed in every profile without a flag (`ADV-QUIRK-95`).
+- **Built:** `h3_game`'s `PlayerStart::kind` (`ComputerKind`, none the default), set by the import for
+  every playing colour, a human's too, so that a seat given to the computer before the build has it
+  (the env, the sweep, the server's computers); a seat human at the build keeps `HUMAN_KIND`.
+  `start::run` makes the draw all the same and drops it: no later draw of the setup stream moves, and a
+  game differs by the kind alone.
+- **Where a setup is recorded or restored** nothing carries the kind: a replay, a server's journal and a
+  client's save name the map by its hash and the import's version, and the import gives it again. So
+  **map import v43**, and a recording of v42 is refused as at every import version. No hash encoding,
+  replay format, protocol, C ABI or `POLICY_VERSION` moved (the policy plays the same in the same
+  state). The generated and the compiled maps' writers write tactic 0.
+- **The traces** T-A to T-C run on compiled maps, tactic 0: their kinds stay drawn. On any map
+  `h3trace.py` writes the engine's kind into the original's record, so a map with a tactic would compare too.
+- **What is told:** nothing new. The fair player's world gives another computer's kind as 0 whatever
+  its map sets; the guild shows it from level 3 as before. No summary, offer or manifest names it.
+- **Tests:** `adv_quirk_95_a_computer_seat_takes_the_kind_its_map_sets_and_the_stream_stays` (each kind;
+  the stream after the step, the other seat's kind and the whole game's hash but for the kind),
+  `a_human_seat_keeps_its_kind_and_draws_nothing_whatever_the_map_sets`,
+  `an_explorer_set_by_the_map_has_its_bonus_and_keeps_its_kind_over_a_hand_over` (`tests/kinds.rs`); the
+  guild's line in `each_players_kind_is_shown_from_level_3`; `h3-map`'s
+  `adv_quirk_95_a_colour_s_ai_tactic_is_its_computer_s_kind` (every tactic and four other bytes, the
+  three formats, human and computer seats).
+- **Golden replays:** of 189 the header's `import_version` alone, but
+  `original/adventures-of-jared-haret-s1` (its map makes Tan's computer a Builder): its two checkpoints
+  and its final hash, re-recorded from its own commands.
+- **The computer's games** on the 17 maps to day 28 (`h3 ai sweep`, every seat a computer's,
+  difficulties 0 to 4, both profiles, 170 games a variant) against version 43's: 144 end in another
+  state hash, exactly those whose draw had given another kind; in 38 of them, all at difficulty 3 or 4,
+  a computer's movement bonus differs (an Explorer's given or taken), and 37 of those play otherwise by
+  their counts of commands, the same 37 for both variants. No refused command, stall or stuck game. The
+  fair variant alone on the machine over the three largest (Myth and Legend, Race for Ardintinny, The
+  Five Rings): no turn over 1 s (the longest 718 ms), each game's mean within its size's budget (at
+  most 263 of 300 ms). These times are the machine's, not the change's: the same day T7c9's own binary,
+  playing the same games to the same hashes, took 2 to 4 times its recorded times (Race for Ardintinny in
+  `faithful` on Impossible 1 090 and 1 167 ms at worst for 356), and in turns with it, twice round, this
+  version was no slower (612 to 727 ms at worst over the two largest maps for 757 to 1 167 in `faithful`). None of the duel's six shipped maps sets a tactic, so version 41's scores stand.
