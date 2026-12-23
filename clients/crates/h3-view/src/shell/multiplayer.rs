@@ -830,10 +830,10 @@ impl Multiplayer {
             }
             Told::Saveless => {
                 sessions.close();
-                let why = self.texts.reasons.get(&Reason::Saves);
-                if let Some(why) = why.cloned() {
-                    self.over = Over::Failed(Box::new(Open::new(why)), None);
-                }
+                let why = self.texts.reasons.get(&Reason::Saves).cloned();
+                self.over = why.map_or(Over::Nothing, |why| {
+                    Over::Failed(Box::new(Open::new(why)), None)
+                });
             }
             Told::NotHosted => {
                 return Did {

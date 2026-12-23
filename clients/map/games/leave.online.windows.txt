@@ -3,9 +3,9 @@
 # reads it, `<seat> report <regex>` waits for a line of the seat's report. On `leave.online.toml`'s
 # map. Day 1, Red's turn: Purple opens the system options (727, 308), their Main Menu (566, 437) and
 # its question's OK: its seat is given up, the others read who left. Red's End Turn, Blue's, Purple's
-# turn the server's computer's. Day 2, Red's turn: Blue's Save (566, 378) asks to stop, Red reads
-# who asks; Red's Save stops the game: both windows tell why over their last frame, then the main
-# menu. All quit (643, 520).
+# turn the server's computer's. Day 2, Red's turn: Blue saves by its system options
+# (566, 378) while it waits, Red by the key S (E24 M8, design-m8 §8.63): the name, the box, and play
+# goes on, nobody told. Both leave the running game (Escape): the main menu. All quit (643, 520).
 #
 # A key or a click a box takes is given once the box shows: awaited by a pixel of its frame (242, 205;
 # (242, 141) and (274, 173) with a crest), a question's Cancel (446, 341), a single OK (412, 338), a
@@ -47,24 +47,28 @@ blue click 727 308
 blue await 638 58 f7df7b 30
 blue shot blue-03-options
 blue click 566 378
-blue await 446 341 ffefb5 30
-blue shot blue-04-question
+blue wait 2
+blue shot blue-04-save
+blue type Waiting
 blue key Return
-blue wait 3
-blue shot blue-05-asked
-red shot red-03-asked
-red click 727 308
-red await 638 58 f7df7b 30
-red click 566 378
-red await 446 341 ffefb5 30
-red shot red-04-question
-red key Return
-red await 412 338 decf8c 30
-blue await 412 338 decf8c 30
-red shot red-05-paused
-blue shot blue-06-paused
-red key Return
+blue report the.save:
+blue wait 1
+blue shot blue-05-saved
 blue key Return
+red shot red-03-not-told
+red key s
+red wait 2
+red shot red-04-save
+red type Friday
+red key Return
+red report the.save:
+red wait 1
+red shot red-05-saved
+red key Return
+red wait 1
+blue shot blue-06-not-told
+red key Escape
+blue key Escape
 red report ^main-menu
 blue report ^main-menu
 red await 548 190 ffffb5 60

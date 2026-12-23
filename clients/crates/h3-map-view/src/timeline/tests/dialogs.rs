@@ -95,7 +95,8 @@ fn the_key_s_asks_for_save_s_screen_on_any_turn() {
     assert!(l.dialog_asked().is_none() && !l.save_asked());
     let (start, _, _, _) = choosing("choose-lists");
     let mut l = Loop::start(r, &start).unwrap();
-    assert_eq!(l.save(1), Err(Unplayable::Command(panels::id::SYSTEM)));
+    let refused = Err(Unplayable::Command(panels::id::SYSTEM));
+    assert_eq!(l.run(1, &[Action::Save]), refused);
     // On another player's turn over a server.
     let mut start = waiting::waiting_start();
     if let Some(host) = &mut start.host {

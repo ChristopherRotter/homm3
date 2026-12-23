@@ -5309,7 +5309,7 @@ length. The seats file: a seat kept under a name the client had cut is still fou
 The user, after Save in a network game and coming back through New Game's list: the load belongs under **Load
 Game**, and the game must not go on for one player while a clock hands the other's colour to the computer; the
 original lets a player host any save and restarts once all are in the lobby. The design, written before it was
-built; "As built" at its end says where the server's parts P1 to P3 differ. His two choices, both the original's
+built; "As built" at its end says where the server's parts P1 to P3 and the client's P4 and P5 differ. His two choices, both the original's
 (2026-12-23, 18:52): **MCL-Q198 (a)**, the colours by arrival, nobody checked, and **MCL-Q199 (a)**, a player of
 the save who does not come is the computer's without a word.
 
@@ -5475,7 +5475,7 @@ comes back reads "Red" for "Ann" (§8.58).
 
 - **Save:** System Options' Save, and the key S, which our map lacks in every mode, open the original's save screen
   (E27 §45) in a server's game too; OK asks the server, the answer writes the file, then GENRLTXT 351; a refusal is
-  a box in our words. The window does not wait (the busy cursor until the answer). A file overwritten or deleted drops its save. `AUTOSAVE.GM<n>` is written at each
+  a box in our words. The window does not wait. A file overwritten or deleted drops its save. `AUTOSAVE.GM<n>` is written at each
   `GameSaved` without a `seq`. The files are private (0600), as `seats.toml`.
 - **The lists:** these files stand in the save screen's list and under TCP/IP; Load Game's Single and Hot Seat leave
   them out, and TCP/IP leaves the local saves out (`MCL-STUB-97`, below).
@@ -5571,3 +5571,30 @@ the load lobby of host and guest with the list and with the options shown, the m
   minutes' grace, the restart within two minutes.
 - **`check`** counts the saves and names the games whose saves do not load, by each journal's first line, without
   re-running them and without a change of its exit code. **Backup** format 2 has the saves; one of format 1 restores.
+
+#### As built: the client's parts P4 and P5 (2026-12-23)
+
+`h3-map-client`: `saved.rs` (the file), `remote/saves.rs` (asked and told), `play.rs`' and `leaving/view.rs`' ends of it;
+`h3-map-view`: the key S (`keys.rs`, `timeline.rs`); `h3-client`: `save/kept.rs`, `in_play/save.rs`, `network.rs`,
+`network/setup.rs`; `h3-view`: `shell/multiplayer.rs`, `shell/scenario/network.rs`, `network/judge.rs`. Where it differs
+from the text above, or says more:
+
+- **The key S** opens Save's screen in every mode (single, hot seat, a server's game), on another's turn too, as
+  `adventure_key_down` 0x4094A3 does. Under rules without saves Save is not disabled: its press tells why in a box, as
+  the options' screen is the original's and has no dimmed Save.
+- **Play goes on while the server saves.** No busy cursor: GENRLTXT 351's box comes over the map with the server's
+  answer, the refusal's words in its place where it refuses (rules without saves, too many, the name, the disk, the
+  connection lost). The box waits for a battle's or a window's end as every told fact does.
+- **The file's name:** `<name>.GM<n>`, *n* the humans the game **began** with, for the named and the automatic alike
+  (CLT-Q169 (b)); the original counts the humans still playing for a named one.
+- **The automatic save** comes at the game's start and at the end of each own turn; the setting Autosave holds for it as
+  in a single game. It is never dropped on the server: the seat has one, which the server moves.
+- **Overwriting** a named save drops the old one's mark on the server where both are the same server's; written over from
+  a single game, the mark runs out by itself.
+- **The host's list** holds the saves of the open server: dialed at the same address, or at another whose server showed
+  the same key. A file that does not read is left out with a line on standard error. A guest's list names each save as
+  its file does. Delete does nothing (0x58DFEA).
+- **The names:** a seat taken again (`GameJoined.names`) reads "Ann" again, not "Red" (§8.58's gap).
+- **A stopped game's seat:** its row is gone from the list; the kit's way in (`shell --online`) reads
+  `map.gone.stopped`, and the seat's token is forgotten.
+- **The runners:** `connect --saves <dir>`, `--save <day>:<name>`, `--host <name> --load <file>` do the same headless.

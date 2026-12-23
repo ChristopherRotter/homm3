@@ -77,6 +77,19 @@ fn table(bugs: Bugs) -> Table {
     Table::host_of(loads(saves(), bugs), opened_load(), kept)
 }
 
+#[test]
+fn a_load_s_options_and_records_are_the_save_s() {
+    let mut setup = opened_load();
+    let before = setup.clone();
+    for ask in [
+        Ask::Options(4, 9),
+        Ask::Set(0, Change::Bonus(Bonus::Gold)),
+    ] {
+        judge::done(&ask, &mut setup, (&[], &[]), &Heroes::default());
+        assert_eq!(setup, before, "{ask:?}");
+    }
+}
+
 /// The names of the rows shown.
 fn rows(s: &Scenario) -> Vec<String> {
     s.listed().map(|e| e.file.clone()).collect()
