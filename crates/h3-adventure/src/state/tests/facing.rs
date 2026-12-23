@@ -48,7 +48,7 @@ fn moved(
 }
 
 fn facing(state: &AdventureState) -> u8 {
-    state.hero(HERO).unwrap().facing
+    state.facing(HERO)
 }
 
 /// Where the events tell a turn without a step, by their place, with its viewers.
@@ -119,7 +119,7 @@ fn the_hash_leaves_the_facing_out_and_every_viewer_sees_it() {
     let rules = hero_rules(true);
     let start = state(&rules);
     let mut turned = start.clone();
-    turned.heroes[0].facing = 6;
+    assert!(turned.facings.step(HERO, (p(2, 2), p(1, 2))));
     assert_ne!(turned, start);
     assert_eq!(turned.state_hash(), start.state_hash());
     for viewer in [RED, BLUE] {

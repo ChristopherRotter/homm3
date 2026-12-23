@@ -3592,8 +3592,8 @@ fn a_hire_folds_as_observe_shows_it() {
 /// A hero into its town's garrison and out again (TWN-ROW-002, -003) folds into every viewer's view
 /// as `observe` shows it after each: an ally, told both by name, sees it leave the map and stand
 /// on the entrance again, facing right (E24 M8 T10: before, off its view until something showed it
-/// anew). On golden games with their players in teams of two, the first states where the actor's
-/// hero does both.
+/// anew). On golden games with their players in teams of two and no end, the first states where
+/// the actor's hero does both.
 #[test]
 fn a_hero_out_of_its_garrison_folds_as_observe_shows_it_to_an_ally_too() {
     use h3_game::{TownCommand, TownHeroChange};
@@ -3603,7 +3603,7 @@ fn a_hero_out_of_its_garrison_folds_as_observe_shows_it_to_an_ally_too() {
         for (index, player) in (0_u8..).zip(&mut setup.players) {
             player.team = index / 2;
         }
-        let mut state = replay.new_game(&rules, &setup).unwrap();
+        let mut state = replay.new_game(&rules, &setup).unwrap().endless();
         for (actor, command) in &replay.commands {
             let towns = u16::try_from(state.towns().len()).unwrap();
             let both = (0..towns).find_map(|town| {

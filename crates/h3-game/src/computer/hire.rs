@@ -14,7 +14,7 @@ use alloc::collections::BTreeMap;
 use alloc::vec::Vec;
 
 use h3_adventure::search::marks::REACHED;
-use h3_adventure::{HERO_FACING, HeroOnMap, Pos, SearchFog, SearchMode, SearchNode};
+use h3_adventure::{HeroOnMap, Pos, SearchFog, SearchMode, SearchNode};
 use h3_content::ResourceId;
 use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
 use h3_heroes::{ArtifactInstance, HeroDetails};
@@ -317,7 +317,6 @@ fn prospects(hiring: &Hiring<'_>, offer: &Offered<'_>, town: TownId) -> i32 {
         boat: None,
         max_movement,
         listed: u32::MAX,
-        facing: HERO_FACING,
     };
     let fighter = Fighter {
         on_map: &hero,

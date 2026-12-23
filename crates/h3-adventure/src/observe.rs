@@ -325,7 +325,7 @@ pub struct HeroView {
     /// Its boat's type when it is in a boat (ADV-FOG-006, E08 T72: public, the original draws the
     /// hero's flag on its boat); never the boat's index, owner or captain.
     pub boat: Option<u8>,
-    /// The way it faces ([`HeroOnMap::facing`]; ADV-MOV-017, ADV-FOG-006: the original draws every
+    /// The way it faces ([`AdventureState::facing`]; ADV-MOV-017, ADV-FOG-006: the original draws every
     /// hero in sight by it, so whoever sees the hero sees it).
     pub facing: u8,
     /// Its army and movement points, for its owner only (ADV-FOG-006).
@@ -515,7 +515,7 @@ impl AdventureState {
             owner: hero.owner,
             pos: hero.pos,
             boat: self.boat_kind(hero),
-            facing: hero.facing,
+            facing: self.facing(hero.id),
             own: (hero.owner == viewer).then(|| self.own_view(hero)),
         }
     }
@@ -549,7 +549,7 @@ impl AdventureState {
                 owner: hero.owner,
                 pos,
                 boat: self.boat_kind(hero).filter(|_| aboard),
-                facing: hero.facing,
+                facing: self.facing(hero.id),
             },
             seen_by: newly,
         });

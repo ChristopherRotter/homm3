@@ -436,7 +436,6 @@ fn the_prospects_play_the_hire_on_the_policys_copies() {
         boat: None,
         max_movement: offer.away.3.1,
         listed: u32::MAX,
-        facing: HERO_FACING,
     };
     let fighter = Fighter {
         on_map: &hero,

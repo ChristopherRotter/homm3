@@ -139,6 +139,7 @@ mod draws;
 mod dwellings;
 mod economy;
 mod events;
+mod facings;
 mod factory;
 mod flags;
 mod freed;
@@ -184,6 +185,8 @@ pub use draws::Resolved;
 use dwellings::{Camp, DwellingWeek};
 pub use dwellings::{HirePurchase, hire_price};
 pub use economy::Weekly;
+use facings::Facings;
+pub use facings::HERO_FACING;
 use flags::Flags;
 pub use hill_fort::{HillFortRow, HillFortUpgrade};
 pub use markets::{
@@ -1624,28 +1627,9 @@ pub struct HeroOnMap {
     /// count +0x1). Set by the adventure whenever the hero joins the map (a value a caller gives is
     /// replaced); 0 for a garrison hero.
     pub listed: u32,
-    /// The way it faces on the map (ADV-MOV-017; E24 M8 T10, MCL-Q58 (a)), in the original's order
-    /// of eight directions clockwise from up (its +0x47): [`HERO_FACING`] whenever it joins the map
-    /// (a value a caller gives is replaced), then the direction of its last step, a step toward
-    /// what it visits from beside too. Drawn by every viewer that sees it, read by no rule, so the
-    /// state's hash leaves it out: it follows from the commands as the hashed state does.
-    pub facing: u8,
 }
 
-/// The way a hero faces when it joins the map: right (ADV-MOV-017), 2 in the original's order of
-/// eight directions (`hero_reset` 0x4D883C, `hero_place` 0x4D79A1, `visit_prison` 0x4A40FE).
-pub const HERO_FACING: u8 = 2;
-
 impl HeroOnMap {
-    /// Faces the hero the way of a step from `from` to `to`, its neighbour (else as it faced).
-    // rule: ADV-MOV-017
-    #[inline]
-    fn face(&mut self, from: Pos, to: Pos) {
-        if let Some(direction) = direction(from, to) {
-            self.facing = direction as u8;
-        }
-    }
-
     /// The hero as a side of a battle on the map.
     pub(crate) fn combatant(&self) -> Combatant {
         Combatant {
@@ -1777,6 +1761,9 @@ pub struct AdventureState {
     /// points (TWN-LHT-001; `town`'s `sea.rs`: [`Self::town_sea_points`]), which the game sets and
     /// [`Self::lighthouse_points`] reads, kept in this block so that a fork pays nothing more.
     merchants: Arc<Merchants>,
+    /// The heroes on the map that face another way than right (ADV-MOV-017; E24 M8 T10): a pointer,
+    /// none while all face right, so a fork costs no more a hero (`bench-check`).
+    pub(crate) facings: Facings,
 }
 
 impl AdventureState {
@@ -1877,6 +1864,7 @@ impl AdventureState {
             springs: None,
             day_spells: None,
             merchants: Arc::new(Merchants::new(marks)),
+            facings: Facings::default(),
         };
         // rule: GAM-HER-003
         for hero in &setup.heroes {
@@ -2042,7 +2030,6 @@ impl AdventureState {
                 boat: None,
                 max_movement: 0,
                 listed,
-                facing: HERO_FACING,
             },
         );
         Ok(())
@@ -2554,7 +2541,7 @@ impl AdventureState {
         (points, lands): (u32, bool),
         sink: &mut S,
     ) {
-        self.heroes[index].face(from, to);
+        self.facings.step(id, (from, to));
         reveal(&mut self.explored[self.map.layer(player)], to, radius);
         let (seen_from, seen_to) = (
             self.viewers(core, player, from),
@@ -2703,11 +2690,10 @@ impl AdventureState {
     /// before ([`AdventureEventKind::HeroTurned`]).
     // rule: ADV-MOV-017
     fn turn_to<S: Sink>(&mut self, core: &Ruleset, index: usize, beside: Pos, sink: &mut S) {
-        let hero = &mut self.heroes[index];
-        let before = hero.facing;
-        hero.face(hero.pos, beside);
-        let (id, owner, pos, facing) = (hero.id, hero.owner, hero.pos, hero.facing);
-        if facing != before {
+        let hero = &self.heroes[index];
+        let (id, owner, pos) = (hero.id, hero.owner, hero.pos);
+        if self.facings.step(id, (pos, beside)) {
+            let facing = self.facings.of(id);
             sink.emit(AdventureEvent {
                 kind: AdventureEventKind::HeroTurned { hero: id, facing },
                 seen_by: self.viewers(core, owner, pos),
@@ -3043,6 +3029,7 @@ impl AdventureState {
         leave_list(&mut self.heroes, &mut hero);
         let id = hero.id;
         self.leave_marks(id);
+        self.facings.leave(id);
         let seen_by = self.viewers(core, hero.owner, hero.pos);
         sink.emit(AdventureEvent {
             kind: AdventureEventKind::HeroRemoved {
@@ -4211,7 +4198,7 @@ impl CanonicalHash for AdventureState {
     /// `merchants.rs`' `hash_merchants`); since v32 the towns' sea points, each player's (`town`'s
     /// `sea.rs`' `hash_town_sea`); since v33 the Obelisks' marks in the flags after the kind marks
     /// and, last, the Grail's place, 0 for none or 1, its tile and whether it lies buried
-    /// (`town`'s `grail.rs`' `hash_grail`); a hero's facing is left out ([`HeroOnMap::facing`]:
+    /// (`town`'s `grail.rs`' `hash_grail`); the heroes' facings are left out (`facings.rs`:
     /// drawn, read by no rule); since v34 the static map's quests in the objects'
     /// contents ([`Holds`]' tag 12) and, last, the quests' block (`quests.rs`' `hash_quests`).
     fn hash_into(&self, h: &mut StateHasher) {

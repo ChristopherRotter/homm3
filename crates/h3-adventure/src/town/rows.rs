@@ -372,6 +372,7 @@ impl AdventureState {
         crate::state::leave_list(heroes, &mut hero);
         hero.army = army;
         place(block, town, hero);
+        self.facings.leave(id);
         sink.emit(AdventureEvent {
             kind: AdventureEventKind::GarrisonEntered {
                 hero: id,
@@ -483,6 +484,7 @@ impl AdventureState {
         let (visitor, held) = (entering.id, leaving.id);
         place(block, town, entering);
         arrive(heroes, leaving, entrance);
+        self.facings.leave(visitor);
         let named = named.intersection(seen_by);
         sink.emit(AdventureEvent {
             kind: AdventureEventKind::GarrisonEntered {
@@ -620,13 +622,11 @@ fn take(block: &mut Option<Arc<TownHeroes>>, town: TownId) -> HeroOnMap {
 }
 
 /// Puts `hero` onto the map at `entrance`, on land, among `heroes` in id order; since E08 T141a
-/// last in its owner's list (GAM-HER-003: the original's `hero_place` 0x4D7900 appends it), facing
-/// right (ADV-MOV-017: its 0x4D79A1).
+/// last in its owner's list (GAM-HER-003: the original's `hero_place` 0x4D7900 appends it).
 pub(super) fn arrive(heroes: &mut Vec<HeroOnMap>, mut hero: HeroOnMap, entrance: Pos) {
     hero.pos = entrance;
     hero.boat = None;
     hero.listed = crate::state::next_listed(heroes, hero.owner);
-    hero.facing = crate::state::HERO_FACING;
     let at = heroes.partition_point(|on| on.id < hero.id);
     heroes.insert(at, hero);
 }

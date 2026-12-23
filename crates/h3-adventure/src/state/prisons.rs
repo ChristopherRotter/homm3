@@ -9,7 +9,7 @@ use h3_content::Ruleset;
 use h3_contracts::PlayerId;
 use h3_heroes::HeroDetails;
 
-use super::{AdventureState, HERO_FACING, HeroOnMap, next_listed};
+use super::{AdventureState, HeroOnMap, next_listed};
 use crate::command::{PrisonVisit, Sink, Viewers};
 use crate::movement::{day_points, details_of};
 use crate::ruleset::AdventureRuleset;
@@ -54,7 +54,6 @@ impl AdventureState {
             boat: None,
             max_movement: points,
             listed: next_listed(&self.heroes, owner),
-            facing: HERO_FACING,
         };
         let seen_by = self.viewers(core, owner, visit.entrance);
         let at = self.heroes.partition_point(|on| on.id < hero.id);

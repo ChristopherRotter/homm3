@@ -241,6 +241,8 @@ impl AdventureState {
                 shown.grail.is_some_and(|(_, buried)| buried),
             )),
             map: Arc::new(map),
+            facings: (self.facings)
+                .of_those(|id| heroes.binary_search_by_key(&id, |hero| hero.id).is_ok()),
             heroes,
             boats,
         }

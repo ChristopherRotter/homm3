@@ -308,7 +308,6 @@ fn a_freed_prisoner_stands_on_the_entrance_last_in_its_owners_list_with_a_full_d
             boat: None,
             max_movement: points,
             listed: 1,
-            facing: 2,
         }
     );
     assert!(points > 0);

@@ -16,7 +16,7 @@
 use alloc::sync::Arc;
 use core::fmt;
 
-use h3_adventure::{HERO_FACING, HeroOnMap, Patrol, Pos, TavernVisit, TownHeroError};
+use h3_adventure::{HeroOnMap, Patrol, Pos, TavernVisit, TownHeroError};
 use h3_content::{HeroTypeId, ResourceId, SpellId};
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_heroes::{ArtifactInstance, HeroDetails, OfferLevels};
@@ -220,7 +220,6 @@ fn place<S: Sink>(
         max_movement: away.max_movement,
         // E08 T141a: the adventure lists it last (`place_hired`).
         listed: 0,
-        facing: HERO_FACING,
     };
     let (adventure, _) = state.adventure_with_heroes();
     let seen_by = adventure.place_hired(rules.core(), placed);
