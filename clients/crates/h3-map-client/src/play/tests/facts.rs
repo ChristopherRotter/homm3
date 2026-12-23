@@ -8,10 +8,13 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use h3_contracts::PlayerId;
+use h3_map_view::art::told::ToldArt;
 use h3_map_view::casts::{Answered, played};
 use h3_map_view::creature::{self, Sources};
+use h3_map_view::engine;
 use h3_map_view::hero as hero_view;
 use h3_map_view::live::Cast;
+use h3_map_view::timeline::Sea;
 use h3_protocol::wire::game::{Decision, GameManifest, GameObservation, HeroInfo, Pos as WirePos};
 use h3_render::Bugs;
 
@@ -129,6 +132,67 @@ fn after_a_door_the_hero_can_move_by_its_own_tile_s_price_in_both_games() {
         let mut served = online_view(&mut online, (&map, &rules), (RED, 0), &mut kept);
         assert_eq!(run(&mut served, drawn), run(s, drawn));
     });
+}
+
+/// Red's Knight west of a pond, a boat on its shore; `HAT` its Admiral's Hat.
+const SHORE: &str = "size = 36\nterrain = \"grass\"\npatches = [{ terrain = \"water\", from = \
+    [16, 10], to = [20, 14] }]\nboats = [{ at = [16, 12], kind = 1, facing = 2 }]\nheroes = \
+    [{ at = [14, 12], class = 0, map_army = [[0, 7]]HAT }, { at = [32, 32], owner = 1 }]\n\
+    towns = [{ at = [6, 30], faction = 0, owner = 0, buildings = \"fort\" }]\nview = [3, 6, 0]\n";
+
+#[test]
+fn a_boarding_and_a_landing_leave_the_admiral_s_hat_s_share_in_both_games() {
+    // The original's `hero_boards_boat` 0x4A1010 and `hero_lands_from_boat` 0x49E670: with the
+    // Admiral's Hat the points left at the new surface's share, else 0. The view's walk has the
+    // engine's (E24 M6 T9: `Loop::moored` set 0 until the lists were told again).
+    let last = |s: &dyn Session| {
+        let (record, live) = s.record().unwrap();
+        let loaded = engine::live(record, s.rules(), live).unwrap();
+        let told = ToldArt::of(&loaded.first().unwrap().adventure).unwrap();
+        let art = engine::Art::Told(&told);
+        let played = engine::played(&loaded, art, s.rules(), &[]).unwrap();
+        let walk = played.moves.last().unwrap();
+        (
+            walk.sea,
+            walk.points.last().copied().flatten(),
+            walk.can_move,
+        )
+    };
+    let run = |s: &mut dyn Session, hat: bool| {
+        let hero = first(&s.view().unwrap());
+        assert_eq!(s.walk(BEGAN, hero, vec![at(15, 12)]).unwrap(), None);
+        let (before, _) = left(s, hero);
+        assert_eq!(s.walk(BEGAN, hero, vec![at(16, 12)]).unwrap(), None);
+        let (sailing, moves) = left(s, hero);
+        assert_eq!((sailing > 0, moves), (hat, hat));
+        let (sea, points, can_move) = last(s);
+        assert!(matches!(sea, Some(Sea::Board(_))), "{sea:?}");
+        assert_eq!(points, i32::try_from(sailing).ok());
+        assert_eq!(can_move, Some(moves));
+        if !hat {
+            return (before, sailing, 0);
+        }
+        // At sea and onto the land again the same day.
+        assert_eq!(s.walk(BEGAN, hero, vec![at(16, 11)]).unwrap(), None);
+        assert_eq!(s.walk(BEGAN, hero, vec![at(15, 11)]).unwrap(), None);
+        let (ashore, moves) = left(s, hero);
+        assert!(ashore > 0 && moves);
+        let (sea, points, can_move) = last(s);
+        assert!(matches!(sea, Some(Sea::Land(_))), "{sea:?}");
+        assert_eq!((points, can_move), (i32::try_from(ashore).ok(), Some(true)));
+        (before, sailing, ashore)
+    };
+    for (hat, worn) in [(true, ", worn = [[0, 136]]"), (false, "")] {
+        let name = format!("facts-hat-{hat}");
+        with_game(&SHORE.replace("HAT", worn), &name, UNLIMITED, |_, s| {
+            let map = s.map().to_path_buf();
+            let (mut online, _blue, _host) = uploaded_pair(&name, &map, None);
+            let rules = host_rules();
+            let mut kept = Kept::default();
+            let mut served = online_view(&mut online, (&map, &rules), (RED, 0), &mut kept);
+            assert_eq!(run(&mut served, hat), run(s, hat));
+        });
+    }
 }
 
 /// The original's most valuable creature of each faction (Castle to Conflux).

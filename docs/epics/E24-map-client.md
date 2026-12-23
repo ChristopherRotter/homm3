@@ -767,8 +767,8 @@ reading of its code. **29 entries, no open question, 21 stubs:**
     his creatures' morale and its description the original's since T9, §6.57, §6.62)*
 19. **In a network game** the meeting is open on both players' machines, as the original's: the arrow of
     who acts, the button that hands the action over, both giving their own hero's things, the chat between the
-    armies, which every game has (Tab; T9, §6.61). Left: an artifact on the acting player's pointer still
-    shows at its place to the other (`MCL-STUB-149`).
+    armies, which every game has (Tab; T9, §6.61); an artifact on the acting player's pointer gone from its
+    place on both screens.
 
 **Altar, Hill Fort, view of the world, combinations**
 
@@ -856,8 +856,6 @@ None blocks anything; (a) is what is built and recommended.
   no town's or garrison's, none over the lists and the panels.
 - **MCL-STUB-148:** the combination's question for a new game's bonus artifact, a second combination of one
   gift and the eighth artifact of one reward.
-- **MCL-STUB-149:** in a network game's meeting the artifact on the acting player's pointer shows at its place
-  to the other.
 - **MCL-STUB-152:** a computer ally's requests for resources are not told; the engine makes none yet.
 
 The town's market screens (the Conflux's button to the Artifact Merchants, a town's Freelancer's Guild)

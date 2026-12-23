@@ -723,7 +723,11 @@ pub mod wire;
 /// player's faction as the build resolved it, told to that player alone (a disguised hero's quick
 /// view at Expert). GAM-HER-005: `wire::game::HeroFacts::alliance`, whether a hero of its owner
 /// wears the Angelic Alliance, told with the facts whose stacks' morale it is in: the hero's
-/// owner, and the open meeting's player for its ally's hero (GAM-TEM-003).
+/// owner, and the open meeting's player for its ally's hero (GAM-TEM-003). GAM-TEM-005: the
+/// artifact on the cursor of a trade's acting player, `wire::ClientMessage::TradeHeld` (its place on
+/// that player's hero, or none) and `wire::ServerMessage::TradeHeld` (`wire::game::TradeHeld`: the
+/// hero without it), to the trade's other player alone; no number, no record, no entry, nothing of
+/// the game's.
 pub const PROTOCOL_VERSION: u32 = 163;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when

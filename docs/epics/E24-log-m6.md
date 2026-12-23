@@ -2716,3 +2716,21 @@ Three stubs of T9's parts that needed the engine and the wire, and a fourth that
   the clients' 51216270763 on 49556b4a3 (one client test later). Here: the map client's 374 unit tests with the
   installation, `check-lane --cross-lane`, `check-docs`, `exe.py check` and `cited`.
 - **Not run:** a window game (`h3play.py`), the recordings' `drawn`, two real windows on a server.
+
+### M6 T9 (the second pull request) — the held artifact on both screens, the Admiral's Hat (2026-12-23, branch `map-client/e24-m6-t9-second`)
+
+The facts and the chat joined, and M6's two known differences left built (the user: a milestone does not close with
+one open). `cross-lane` adventure and server, in protocol v163.
+
+- **Built:** in a network meeting the artifact on the acting player's cursor is gone from its place on the other's
+  screen (`MCL-STUB-149`; design-m6 §6.61): `ClientMessage::TradeHeld`, checked by the session
+  (`session::game::held`), and `ServerMessage::TradeHeld` to the trade's other player alone; no state, no hash, no
+  record. After a boarding or a landing with the Admiral's Hat the view keeps the engine's points and the hero moves on
+  (`Loop::moored`; §6.62).
+- **Found by its test:** a lost connection's held artifact was told as ended only at the host's next step (the seats
+  read in one pass); the seats without a connection are cleared first.
+- **Left:** a pick-up inside a portrait's hero screen over the meeting is not told, as the original's.
+- **Sounds:** none of their own.
+- **Tested** over the loopback server with the installation: both windows through a worn axe picked up and put back
+  (its Attack too), a carried one picked up and given, one held as the action passes and as the visited player
+  leaves; the word and what was told across a command and a lost connection; the Hat on one machine and over a server.

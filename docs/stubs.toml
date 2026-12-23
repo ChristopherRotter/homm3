@@ -418,13 +418,6 @@ epic   = "E16"
 # reason = "Gains whose completed combination asks nothing in play, or asks one question where the original asks more (E24 M6 T6h, design-m6 section 6.48, not recorded; registered at T9): a new game's artifact bonus that completes one (0x4C03AC, the question before the map shows; the engine gives it at the start), two combinations completed by one gift (the first alone is asked), the eighth and further artifacts of one reward (each asked after its own box), and a visit of a record's with two. The hero keeps the parts and the hero screen's right press assembles them. Lifted by the client alone: the questions of a gain as a queue, and the start's gains asked before the first turn's boxes"
 # epic   = "E24"
 
-# MCL-STUB-149, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-149` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-149"
-# where  = "clients/crates/h3-map-client/src/meeting_play.rs::laid"
-# reason = "In a network game's meeting the artifact on the acting player's cursor still shows at its place on the other player's screen (E24 M6 T9, design-m6 section 6.61), where the original shows it gone: its machine sends both whole records after every press (`swap_network_sync` 0x5AFBF0), the pick-up's among them. Ours tells the server nothing before the drop, so that a held artifact is never lost or doubled (the user, 2026-12-22). Lifted by a word of the acting seat to the other alone, which changes no state (the picked-up place, or none; the server lane's wire, GAM-TEM-005), the other's screen then laid out without it"
-# epic   = "E24"
-
 # MCL-STUB-152, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-152` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-152"

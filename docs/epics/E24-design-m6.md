@@ -5355,6 +5355,21 @@ Nothing recorded (no network game runs under Wine).
   time or a lost connection, stays with its hero where it was picked up: nothing is sent (the user,
   2026-12-22). The original's goes to the visitor, or is lost or doubled.
 
+**The artifact on the acting player's cursor** (`MCL-STUB-149` lifted, 2026-12-23; protocol v163): gone from
+its place on the other's screen from the pick-up on, a backpack closed up behind it and its bonuses off the
+hero's skills, as the record `swap_network_sync` sends after the press shows it. The game does not move it: the
+acting seat says its place (`ClientMessage::TradeHeld`), the server checks it (this seat acts, in an open trade,
+the place on its own hero holds something) and tells the other alone the hero without it
+(`ServerMessage::TradeHeld`, `h3_game::trade_held`).
+
+- **Nothing of the game's:** no number, no record, no journal, no hash; the spectators are told none. The
+  other learns nothing but that it is held: he sees the hero whole.
+- **It ends** with the seat's next command (a drop: its own messages first, so that nothing jumps back), the action
+  passed, the trade's end and the acting seat's lost connection. A re-join is told afresh, and the screen says
+  again at each pass what it still holds (`Remote::hold`).
+- **Not told,** as in the original: a pick-up in a portrait's hero screen over the meeting (the records go at its
+  close).
+
 **The chat** (`MCL-STUB-153` lifted, 2026-12-23; read: `swap_manager_proc` 0x5B06C1 to 0x5B0748,
 `chat_oldest_expired` 0x553DB0, `edit_key` 0x5BB05D), in every game:
 
@@ -5383,8 +5398,6 @@ Nothing recorded (no network game runs under Wine).
 - The other player sees each change as the engine takes it; the original's at the end of the press, and a
   portrait's hero screen's all at its close; an own hero's backpack turned shows at once in both. The
   server's way: every command is told as it is taken, and kept back it would show a state no longer true.
-- An artifact on the acting player's cursor still shows at its place to the other, whom the original shows it
-  gone: `MCL-STUB-149` (a word of the server's wire: the pick-up is told nobody before the drop).
 - A right press by the player who waits on his own worn combination shows its description alone: the
   original asks, and its yes changes his machine's copy only (a slip that parts the two games' states;
   MCL-Q103 (a), as on any turn of another player's).
@@ -5436,6 +5449,9 @@ A fourth has no answer that keeps the engine's rules: MCL-Q264.
   Alliance.
 - **Sounds:** none.
 
-**A difference found and left:** a boarding or a landing with the Admiral's Hat shows 0 points in play until the
-view is told again, where the original shows the share kept (`Loop::moored`; E24-design §5.7 names it as not
-built). Read in the code, not played; the engine's points are right.
+**The Admiral's Hat** (found here, built 2026-12-23): after a boarding or a landing play showed 0 points and a hero
+that could not move on until the lists were told again. The original's `hero_boards_boat` 0x4A1010 and
+`hero_lands_from_boat` 0x49E670 leave the new surface's share of what the step left. `Loop::moored` now sets 0 for a
+recording alone and leaves the engine's points and its word (ADV-SEA-002, ADV-SEA-003, ADV-MOV-017), which came
+with the walk; a key's step then has no tail of a hero that cannot move (0x40913E), Next Hero stays on, and the hero
+sails or walks on the same day. Not recorded: no sequence has the Hat.

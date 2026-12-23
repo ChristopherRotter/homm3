@@ -108,8 +108,8 @@
 //! `visit_and_update`'s redraws (the minimap, the lists, the status window, the buttons). On a
 //! record (E24 M4 T4b2, design §5.15) the record's boarding or landing ([`Move::sea`]) decides in
 //! place of the boats and the water; the dissolve's view draw shows the status window it chose at
-//! once (the date's step). *Not built:* the Admiral's Hat's points at sea, a computer's boarding or
-//! landing, a find on the tile landed on. The mouse-over's boats follow the map's since E24 M6 T8
+//! once (the date's step), and the points are the engine's: with the Admiral's Hat the new surface's
+//! share, the hero moving on ([`Loop::moored`]; E24 M6 T9). *Not built:* a find on the tile landed on. The mouse-over's boats follow the map's since E24 M6 T8
 //! ([`Hover::moor`]).
 //!
 //! A spell cast on the map (E24 M4 T2d3, design §5.8, *provisional*): the cast button's command
@@ -8293,7 +8293,7 @@ impl Loop {
             Then::Landed(key) => {
                 self.updated(t);
                 self.walk_done(t, key);
-                if key {
+                if key && !self.can_move_on() {
                     self.stuck(t);
                 }
                 self.resume(t, queued)?;
@@ -11355,7 +11355,7 @@ impl Loop {
         // One of the engine's walks (a record's, play's): whether its hero can move on is its
         // points' ([`Loop::spend`]), tested at the walk's end whatever is left of its path, as
         // the original's (`hero_can_move` 0x4E5F30 at 0x408193, a key's at 0x40913E; E24 M5 T9b,
-        // design §5.42); a boat's visit sets it itself ([`Loop::moored`]).
+        // design §5.42); a boat's visit has its own tail ([`Loop::board`], [`Loop::land`]).
         let engine = self.moves.is_some() && self.aboard.is_none();
         if !key && self.path.is_empty() {
             // On its destination the path is cleared: move hero off (design §4.1; the walk keeps
@@ -11388,7 +11388,7 @@ impl Loop {
             Some(Aboard::Board(boat)) => {
                 self.board(t, boat);
                 self.updated(t);
-                key
+                key && !self.can_move_on()
             }
             Some(Aboard::Land) => return self.land(t, key),
             None => false,
@@ -11437,8 +11437,8 @@ impl Loop {
     }
 
     /// A key's step's end with the hero unable to move (`adventure_key_down` from 0x40913E, after
-    /// the status window; E24 M4 T2d2, *provisional*: built after a boat's visit, whose points 0
-    /// the loop knows; another step's end leaves points the engine's from Part B): the step's own
+    /// the status window; E24 M4 T2d2, *provisional*: built after a boat's visit that leaves no
+    /// points; another step's end leaves points the engine's from Part B): the step's own
     /// path cleared (`make_hero_path` with 1, 0, 0: +0x4C) and the view drawn and shown with the
     /// objects' step when due (`view_show_step`), then both lists and every item of the dialog
     /// drawn, the view again (`board`'s boat's flag at 770 a frame step on), and the whole screen
@@ -11571,7 +11571,7 @@ impl Loop {
 
     /// The boat boarded (`visit_object`'s case 8, `hero_boards_boat` 0x4A1010; design §5.7): taken
     /// off its tile (`hero_hide`), the hero in it with its type and the hero's owner's colour (the
-    /// boat's captain, aboard 1), the points 0 ([`Loop::moored`]); for a human (0x4A10D0) the boat
+    /// boat's captain, aboard 1), its points ([`Loop::moored`]); for a human (0x4A10D0) the boat
     /// lifted as the hero's picture: the group `boat_map_group` 0x4D9160 by the boat's own facing
     /// (+0x1B), which passes 7 and 9 mirror by the hero's, the step's way (MCL-Q35, the original's
     /// in both modes, *provisional*: `board`'s boat facing down-left shows down-right), the view
@@ -11592,7 +11592,7 @@ impl Loop {
     }
 
     /// The land stepped onto from the boat (`visit_object`'s case 3, `hero_lands_from_boat`
-    /// 0x49E670; design §5.7): the hero out of its boat, the points 0 ([`Loop::moored`]); its
+    /// 0x49E670; design §5.7): the hero out of its boat, its points ([`Loop::moored`]); its
     /// facing the step's way (+0x47 from +0x1F4), its standing group, lifted (+0x1F0 34, +0x1EC 1);
     /// then [`Loop::lose`]: the hero dissolved in on the land, `visit_and_update`'s redraws and the
     /// walk's end after it (`guard_attack`: none built).
@@ -11612,12 +11612,15 @@ impl Loop {
         }
     }
 
-    /// The selected hero's points 0 after a boat's visit (`hero_boards_boat`,
-    /// `hero_lands_from_boat`; *provisional*: the Admiral's Hat's share at sea not built), so that
-    /// it cannot move on (`hero_can_move`, the engine's from Part B), and its slot drawn and shown
-    /// at once (`hero_list_slot` with −1, 1, 1).
+    /// The selected hero's points after a boat's visit, its slot drawn and shown at once
+    /// (`hero_list_slot` with −1, 1, 1): 0, so that it cannot move on, or with the Admiral's Hat
+    /// what the step left at the new surface's share (`hero_boards_boat` 0x4A1010,
+    /// `hero_lands_from_boat` 0x49E670). The engine tells either with its walk
+    /// (ADV-SEA-002, ADV-SEA-003), taken as the step ended ([`Loop::spend`]: the original's slot
+    /// shows the points before the share for no time); a recording has no Hat.
     fn moored(&mut self) {
-        if let Some(i) = self.selected_hero()
+        if self.moves.is_none()
+            && let Some(i) = self.selected_hero()
             && let Some(hero) = self.kingdom.heroes.get_mut(i)
         {
             hero.points = 0;
