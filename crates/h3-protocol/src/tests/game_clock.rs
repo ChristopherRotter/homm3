@@ -694,16 +694,17 @@ fn a_paused_game_and_one_not_started_count_nothing() {
     assert_eq!(told(conn(1)), []);
     s.drain_entries().for_each(drop);
     s.elapse(110_000, &mut out);
-    // The host pauses: the time counted is journaled first.
-    send(&mut s, conn(0), ClientMessage::Pause { seq: 1 });
-    assert_eq!(
-        s.drain_entries().collect::<Vec<_>>(),
-        [GameEntry::Elapsed(10_000), GameEntry::Paused]
-    );
-    assert_eq!(s.deadline(), None, "paused");
+    // One leaves: the turn's timer runs on for the other. Then nobody is there: no time counts
+    // (E24 M8, v167).
+    s.disconnected(conn(0));
+    assert_eq!(s.deadline(), Some(115_000));
+    s.disconnected(conn(1));
+    assert_eq!(s.deadline(), None, "nobody there");
     s.elapse(1_000_000, &mut out);
-    assert_eq!(s.drain_entries().count(), 0);
-    // Resumed, the turn goes on with what it had left.
+    s.flush_time();
+    let counted: Vec<GameEntry> = s.drain_entries().collect();
+    assert_eq!(counted, [GameEntry::Elapsed(10_000)]);
+    // Somebody back, the turn goes on with what it had left.
     let joined = send(&mut s, conn(0), join(0, Some(&token(P0))));
     assert_eq!(s.deadline(), Some(1_015_000));
     let clock = joined.iter().find_map(|o| {

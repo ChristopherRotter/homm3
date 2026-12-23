@@ -345,7 +345,7 @@ fn the_creators_setting_decides_and_a_spectator_neither_plays_nor_sits() {
         [refused(Refusal::NoSpectators)]
     );
     assert_eq!(s.spectators(), 2);
-    // A spectator's command, query, pause and record are no seat's.
+    // A spectator's command, query and record are no seat's.
     let unseated = |seq| ServerMessage::GameRejected {
         n: 0,
         seq,
@@ -354,10 +354,6 @@ fn the_creators_setting_decides_and_a_spectator_neither_plays_nor_sits() {
     assert_eq!(to(&send(&mut s, S, end_turn(3)), S), [unseated(3)]);
     let record = ClientMessage::FetchRecord { seq: 4 };
     assert_eq!(to(&send(&mut s, S, record), S), [unseated(4)]);
-    assert_eq!(
-        to(&send(&mut s, S, ClientMessage::Pause { seq: 5 }), S),
-        [unseated(5)]
-    );
     // Leaving ends a watch; closing the game ends the others'.
     let left = send(&mut s, T, ClientMessage::Leave {});
     assert!(left[0].close);
@@ -393,20 +389,17 @@ fn the_creators_setting_decides_and_a_spectator_neither_plays_nor_sits() {
         to(&send(&mut s, conn(0), set(9, false)), conn(0)),
         [rejected(next, 9, GameReject::AlreadyStarted {})]
     );
-    // The setting it started with is journaled; a spectator's watch ends at a disconnect and
-    // at the host's pause, as the seats'.
+    // The setting it started with is journaled; a spectator's watch ends at a disconnect, as the
+    // seats', and goes on with nobody else there.
     send(&mut s, S, WATCH);
     s.disconnected(S);
     assert_eq!(s.spectators(), 0);
     send(&mut s, S, WATCH);
-    let out = send(&mut s, conn(0), ClientMessage::Pause { seq: 10 });
-    let paused = ServerMessage::Goodbye {
-        reason: GoodbyeReason::Paused,
-    };
-    assert_eq!(to(&out, S), [paused]);
-    assert_eq!(s.spectators(), 0);
-    // A paused game is listed as taking none (E16 M5 T22b).
-    assert!(s.watchable() && !s.takes_spectators());
+    for player in 0..2 {
+        s.disconnected(conn(player));
+    }
+    assert_eq!(s.spectators(), 1);
+    assert!(s.watchable() && s.takes_spectators());
     let entries: Vec<GameEntry> = s.drain_entries().collect();
     let at = entries
         .iter()

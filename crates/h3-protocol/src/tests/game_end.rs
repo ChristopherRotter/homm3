@@ -125,7 +125,7 @@ fn a_game_of_connections_ends_refuses_on_and_gives_its_seats_its_replay() {
     s.elapse(3_600_000, &mut frames);
     assert!(frames.is_empty(), "{frames:?}");
     assert_eq!(s.drain_entries().count(), 0);
-    // Every command and the host's pause are refused, the engine's `GameOver`.
+    // Every command is refused, the engine's `GameOver`.
     let player = s
         .state()
         .turn_group()
@@ -136,11 +136,6 @@ fn a_game_of_connections_ends_refuses_on_and_gives_its_seats_its_replay() {
     rejected(
         &to(&send(&mut s, conn, end_turn(seq)), conn),
         seq,
-        GameReject::GameOver {},
-    );
-    rejected(
-        &to(&send(&mut s, C, ClientMessage::Pause { seq: 40 }), C),
-        40,
         GameReject::GameOver {},
     );
     assert_eq!(s.drain_entries().count(), 0);

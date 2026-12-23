@@ -1316,13 +1316,6 @@ fn a_query_takes_no_number_and_is_rejected_outside_a_running_game() {
         s.query(red, moves_of()),
         Ok(GameAnswer::Moves { hero, moves: None })
     );
-    // Paused: the host's pause drops the holders; the game rejects every query.
-    let out = send(&mut s, A, ClientMessage::Pause { seq: 5 });
-    assert!(to(&out, A).contains(&ServerMessage::Goodbye {
-        reason: GoodbyeReason::Paused,
-    }));
-    assert!(s.paused());
-    assert_eq!(s.query(red, moves_of()), Err(GameReject::NotStarted {}));
 }
 
 #[test]

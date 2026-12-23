@@ -309,7 +309,7 @@ fn a_drop_in_a_battle_is_told_as_any_and_the_battle_waits() {
 }
 
 #[test]
-fn nothing_is_told_of_the_seats_while_the_game_is_paused_or_over_or_to_a_spectator() {
+fn nothing_is_told_of_the_seats_with_nobody_there_or_to_a_spectator() {
     let options = GameOptions {
         spectators: Spectators {
             limit: 1,
@@ -324,13 +324,11 @@ fn nothing_is_told_of_the_seats_while_the_game_is_paused_or_over_or_to_a_spectat
     s.disconnected(conn(1));
     let out = tell(&mut s);
     assert_eq!((out.len(), to(&out, watcher).len()), (2, 0));
-    // The host pauses: every connection leaves, nobody is told anything; the join that resumes
-    // the game is told who is away.
-    let out = step(&mut s, conn(0), ClientMessage::Pause { seq: 1 });
-    assert!(s.paused());
+    // Every connection leaves: nobody is told anything; the first to come back is told who is away.
     for conn in [conn(0), conn(2)] {
-        assert_eq!(of_seats(&out, conn), []);
+        s.disconnected(conn);
     }
+    assert_eq!(tell(&mut s), []);
     let out = returns(&mut s, 0);
     assert_eq!(of_seats(&out, again(0)), [away(1, None), away(2, None)]);
     // In-process the host holds every seat.
@@ -365,13 +363,7 @@ fn a_restored_game_tells_its_first_seat_the_others_away_with_their_graces_left()
 fn the_hosts_role_passes_on_with_its_player_and_a_restore_has_it() {
     let (rules, setup, _) = three();
     let game = (&rules, &setup);
-    let pause = |seq| ClientMessage::Pause { seq };
     let mut s = hosted(game, OPTIONS, None, &[0, 1, 2]);
-    // Another seat's pause is an ask.
-    let asks = |out: &[Outbound]| {
-        (to(out, conn(0)).iter()).any(|m| matches!(m, ServerMessage::GamePauseAsked { .. }))
-    };
-    assert!(asks(&step(&mut s, conn(1), pause(1))) && !s.paused());
     // The host resigns while the next player is away: tan is told the role is blue's, after the
     // hand-over; the one who leaves nothing.
     s.disconnected(conn(1));
@@ -381,21 +373,15 @@ fn the_hosts_role_passes_on_with_its_player_and_a_restore_has_it() {
     assert_eq!(to(&out, conn(2)).last(), Some(&hosts(1)));
     assert_eq!(of_seats(&out, conn(0)), []);
     assert_eq!(tell(&mut s), []);
-    // Blue hears it at its join; tan's pause is an ask still, blue's pauses.
+    // Blue hears it at its join.
     let out = returns(&mut s, 1);
     assert_eq!(of_seats(&out, again(1)), [hosts(1)]);
     assert_eq!(of_seats(&out, conn(2)), [back(1)]);
-    step(&mut s, conn(2), pause(3));
-    assert!(!s.paused());
     let journal: Vec<GameEntry> = s.drain_entries().collect();
-    step(&mut s, again(1), pause(4));
-    assert!(s.paused());
     // Restored from the journal, which names no host: blue's again.
     let mut r = reopened(game, None, &journal);
     let out = returns(&mut r, 1);
     assert_eq!(of_seats(&out, again(1)), [away(2, None), hosts(1)]);
-    step(&mut r, again(1), pause(5));
-    assert!(r.paused());
 }
 
 #[test]
