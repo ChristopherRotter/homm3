@@ -24,6 +24,15 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
   `paused_game_ms` are the battles' alone. Backup format 2. Ranked and duel rules want `saves = false` (the user:
   ranked is handled separately). The README's "What your players need", `docs/06-security.md`, design-m8 §8.63 "As
   built".
+- 2026-12-23 (`map-client-sub2`, E24 M7's closure; **for you to look at, the flaky clock test again**): CI's `gates` failed
+  once at `h3-server`'s
+  `tests::clock::a_spectator_watches_a_timed_game_through_a_restart_to_a_stalled_battles_void` (run 51397153672 on
+  #1821, docs only, so `master`'s 199881ae3; 347 s for the crate's tests): `whole.rs:100`, "the connection closed",
+  after "game 1 restored" and "game 1 over, replay …": the restored game came to its regular end, where the test
+  waits for the void. Another way than the shutdown's race of E24 M7 T1's review (`E16-log.md`, "The flaky clock
+  test"). A guess, not checked: with three seconds a turn on a busy machine the second player's turn ran out before
+  its commands were in. Alone it passes (three of three in a sandbox, 8 s each).
+
 - 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-facts`, `cross-lane` with the user's
   consent of 2026-12-22; **changed in your paths, for your review; nothing to do**): protocol **v166**, at first no
   new message: `OwnMapHero::can_move` and `AdventureEvent::MovementChanged::can_move` (ADV-MOV-018,

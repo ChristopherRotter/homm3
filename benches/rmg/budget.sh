@@ -9,24 +9,27 @@
 #
 #   benches/rmg/budget.sh [--maps N] [--seed 1] [--waters "none normal islands"]
 #                         [--sizes "s m l xl"] [--levels "1 2"] [--packs-dir packs]
-#                         [--preset sod:default] [--tries N] [--work N] [--fit "1 2"]
+#                         [--preset sod:default] [--tries N] [--work N] [--attempts N]
+#                         [--redraws N] [--recounts N] [--fit "1 2"]
 #                         [--target 1.9] [--each] [--template NAME] [-- options of the bench]
 #
 # For each size and levels it takes, for each water, the first `--maps` seeds from `--seed` on that the
 # original makes a map of (15 on S, 9 on M, 7 on L, 6 on XL if not told; with `--template` only of that
 # template), and runs `h3 rmg bench` under callgrind twice for each, side by side: the original's
-# generator and the preset (`--tries` and `--work` over it), on the same settings and seed, so on the
-# same template and players. What follows `--` goes to both, such as `--profile base:strict-fixed` or
-# `--players 2`. It counts as `cargo xtask bench-check` does, inside `h3_cli::rmg::bench::generation`
-# alone. The instructions do not depend on the machine's load.
+# generator and the preset (`--tries`, `--work`, `--attempts`, `--redraws` and `--recounts` over it), on
+# the same settings and seed, so on the same template and players. What follows `--` goes to both, such as
+# `--profile base:strict-fixed` or `--players 2`. It counts as `cargo xtask bench-check` does, inside
+# `h3_cli::rmg::bench::generation` alone. The instructions do not depend on the machine's load.
 #
 # Columns, in millions of instructions a map, means: the original's whole run before the fill and
-# today; the objective generator's; its search; one try's steps 2 to 6; the rest, nearly all of it
-# steps 7 to 15; the search's instructions per site pair. Then the ratio of the whole runs, of the
-# sums: to the original's before (**over**: above 2, and the script ends with 1) and to today's; the
-# worst map's to today's (one whose original is cheap, for the sea it leaves: our map has more land to
-# fill). Then for each number of tries in `--fit` the work at which the sums stand at `--target`, twice
-# less five per cent of room: (target x before - rest - tries x a try) / a pair (0: none is left).
+# today; the objective generator's; its search; one try's steps 2 to 6; the rest, nearly all of it steps
+# 7 to 15 of every map made and the recounts; the search's instructions per site pair. Then the ratio of
+# the whole runs, of the sums: to the original's before (**over**: above 2, and the script ends with 1)
+# and to today's; the worst map's to today's (one whose original is cheap, for the sea it leaves: our map
+# has more land to fill). Then for each number of tries in `--fit` the work at which the sums stand at
+# `--target`, twice less five per cent of room: (target x before - rest - tries x a try) / a pair (0: none
+# is left). That is meant for `--redraws 0 --recounts 0`: what is tried on a layout has a budget of its
+# own (E30 increment 6).
 # `--each` prints a line per map too.
 #
 # The fixed numbers are the means of the sample above alone. With other seeds, waters, packs, a template
@@ -58,7 +61,7 @@ while [ $# -gt 0 ]; do
         --levels) levels="$value" ;;
         --packs-dir) packs="$value" ;;
         --preset) preset="$value" ;;
-        --tries | --work) over+=("$1" "$value") ;;
+        --tries | --work | --attempts | --redraws | --recounts) over+=("$1" "$value") ;;
         --fit) fit="$value" ;;
         --target) target="$value" ;;
         --template) template="$value" ;;
@@ -130,31 +133,33 @@ for size in $sizes; do
                 count objective "${own[@]}" & objective=$!
                 wait "$original"
                 wait "$objective"
-                # The work and the tries the preset gives this size, from the map's provenance.
+                # The work, tries and redraws the preset gives this size, from the map's provenance.
                 "$h3" rmg generate --packs-dir "$packs" --out "$scratch/map.h3m" "${own[@]}" \
                     > "$scratch/provenance"
-                given="$(sed -n 's/^objectives: .* --work \([0-9]*\) --tries \([0-9]*\).*/\1 \2/p' \
+                given="$(sed -n 's/^objectives: .* --work \([0-9]*\) --tries \([0-9]*\) .* --redraws \([0-9]*\).*/\1 \2 \3/p' \
                     "$scratch/provenance")"
                 o="$(sed -n 's/^summary: *//p' "$scratch/original")"
                 p="$(sed -n 's/^summary: *//p' "$scratch/objective")"
                 search="$(part "$scratch/objective" h3_rmg::placement::place)"
+                layouts="$(part "$scratch/objective" '::to_step_3')"
                 steps="$(part "$scratch/objective" '::to_step_6')"
                 # Some templates' names have a line break.
                 name="$(tr '\n' ' ' < "$scratch/objective.txt" |
                     sed -n 's/^seed \([0-9]*\): \(.*\), [0-9.]* ms, cost \([0-9.]* %\).*/\2, seed \1, cost \3/p')"
-                echo "$given $o $p $search $steps $water, $name" >> "$scratch/maps"
+                echo "$given $o $p $search $layouts $steps $water, $name" >> "$scratch/maps"
             done
         done
         old=0
         [ "$known" = 1 ] && old="${before[$size,$level]}"
         awk -v old="$old" -v name="${size^^}, $level" -v fit="$fit" -v target="$target" -v each="$each" '
             {
-                work = $1; tries = $2; o = $3; p = $4; s = $5; x = $6 / tries; rest = p - s - $6
+                work = $1; tries = $2; o = $4; p = $5; s = $6; x = $7 / tries + $8 / (tries + $3)
+                rest = p - s - $7 - $8
                 n++; O += o; P += p; S += s; X += x; R += rest; W += work; ratio = p / o
                 if (ratio > worst) worst = ratio
                 if (each) {
                     line = $0
-                    for (i = 1; i <= 6; i++) sub(/^[0-9]+ /, "", line)
+                    for (i = 1; i <= 8; i++) sub(/^[0-9]+ /, "", line)
                     printf "  %s: original %.0f, objective %.0f (search %.0f, a try %.0f, rest %.0f), ratio %.2f\n",
                         line, o / 1e6, p / 1e6, s / 1e6, x / 1e6, rest / 1e6, ratio > "/dev/stderr"
                 }

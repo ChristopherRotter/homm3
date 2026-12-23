@@ -1,0 +1,46 @@
+# Quirks ledger: map client lane
+
+Known differences between the original's screens and ours that the user's word keeps (`docs/08-work-process.md`, "Faithful to the original": a bug or slip of the original, an exploit, hidden information), where no rule of an engine lane's ledger holds them. Classes are in `docs/04-rules-and-sources.md` §4, the entry template in `docs/rules/quirks-ledger.md`. Ids are `MCL-QUIRK-<n>`: 1 to 99 this lane's, 100 to 199 `map-client-sub1`'s, 200 to 299 E24 M7's (closed 2026-12-23, no new number). A drawing slip alone (`h3_render::Bugs`: the client's profile and the recordings') is in `QUESTIONS-ANSWERED.md`, not here.
+
+**Its place:** a lane's ledger is `docs/rules/quirks-<lane>.md`; `shared/e24-m7-close` gives this lane its path in `lanes.toml`, and the lane's next pull request after that one's merge moves the file there (`QUEUE.md`, "E24 M7's rest"); until then here, where `check-rules` does not read it (no catalog entry names an id of it).
+
+## Entries
+
+### MCL-QUIRK-200 — An ally's garrison hero managed from its hero screen at a visit
+- Class: exploit-fix, no flag (another player's army dismissed and its artifacts rearranged at will; the user, 2026-12-23, MCL-Q330 (a), as recommended)
+- Context / rules affected: town and game, TWN-VEW-009 (what an ally's garrison hero's screen shows), GAM-TEM-003 and GAM-MAN-001 (whose hero a player manages)
+- Original behavior: at a visit of an ally's town the upper portrait opens the hero screen of the ally's garrison hero (`town_screen_hover` 0x5C797E, `hero_screen_show` 0x4E1800), which tests the current player alone (`player_is_human_both`: a pick-up 0x4DDEDA, 0x4DE162, the buttons 0x4E2107): the visitor's owner may move, split, merge and dismiss the ally's stacks, rearrange its artifacts and set its formation, a computer's or another human's alike. The meeting guards the same hero (gifts alone: `swap_army_click` 0x5AF2B0).
+- Intended/expected behavior: the screen shows everything and changes nothing: its items disabled as the original's own on another player's turn (0x4E2107), each command refused by the engine (`NotYourHero`); the views, boxes and the Spell Book open.
+- Impact: exploit, between allies.
+- Community status: not documented.
+- Sources: code reading and a recording (E24 M7 T9, `docs/epics/E24-design-m7.md` §7.93; `ally-garrison`, whose replay draws the original's enabled buttons).
+- Flag: none (always fixed)
+- Defaults: fixed in every profile
+- Regression test: `another_team_s_hero_is_never_told_and_an_ally_s_never_managed` (`crates/h3-game/src/town/tests/screen/ally.rs`); play's `an_ally_s_garrison_hero_s_portrait_opens_its_hero_screen_which_changes_nothing` and `an_ally_s_hero_is_not_managed_from_a_town_s_screen` (`clients/crates/h3-map-client/src/play/tests/town/ally.rs`)
+- Decided by / date: the user, 2026-12-23 (MCL-Q330)
+
+### MCL-QUIRK-201 — A new game's start with no hero shows the game's first town, whoever owns it
+- Class: exploit-fix, no flag (hidden information, `docs/06-security.md`, as `Q-0002`; the user, 2026-12-23, MCL-Q334 (a), as recommended)
+- Context / rules affected: the map's first day's selection (no rule of the engine's; its views tell no such town)
+- Original behavior: a new game's reset sets the selected town to 0, an index of the game's own town list (`player_record_reset` 0x4B9E34), and the start selects a hero alone (0x40778C); with none the first day's view (0x4199C4) and status window (0x45232D) show that town, another player's in the shroud with its name, buildings and garrison, until the first choice.
+- Intended/expected behavior: the player's own first town, as every later turn's start (`player_turn_start` 0x4CCAC7).
+- Impact: small: a glance at one enemy town at the start; which shipped maps start so was not counted.
+- Community status: not documented.
+- Sources: code reading (E24 M7 T9, `docs/epics/E24-design-m7.md` §7.97).
+- Flag: none (always fixed)
+- Defaults: fixed in every profile
+- Regression test: `a_town_s_window_selected_or_nothing_selected` (`clients/crates/h3-map-view/tests/engine.rs`: a viewer's start without a hero selects the first town of its own view)
+- Decided by / date: the user, 2026-12-23 (MCL-Q334)
+
+### MCL-QUIRK-202 — The Upgrade's price weighed on the current player's treasury
+- Class: exploit-fix, no flag (hidden information, `docs/06-security.md`, as `Q-0002`; the user, 2026-12-23, MCL-Q335 (a), as recommended)
+- Context / rules affected: town, TWN-UPG-001 and TWN-VEW-008 (the Upgrade's offer and what the town screen's facts tell of it)
+- Original behavior: the creature dialog's Upgrade is disabled where the current player's treasury lacks its price (0x5F41B8), on another player's turn too: a player looking at its own stack meanwhile sees, for the moment after the close (the disabled button left until the town's next frame step), whether that player could pay it.
+- Intended/expected behavior: the asker's own treasury weighed, on any turn; the button is disabled on another's in both.
+- Impact: small: one bit of another player's treasury for a moment.
+- Community status: not documented.
+- Sources: code reading (E24 M7 T9, `docs/epics/E24-design-m7.md` §7.85, §7.97).
+- Flag: none (always fixed)
+- Defaults: fixed in every profile
+- Regression test: `a_screen_offers_each_bar_s_upgrades_with_their_price_payable_or_not` (`crates/h3-game/src/town/tests/upgrade/offered.rs`: on another player's turn too)
+- Decided by / date: the user, 2026-12-23 (MCL-Q335)
