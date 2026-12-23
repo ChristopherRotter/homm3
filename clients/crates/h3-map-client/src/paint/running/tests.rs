@@ -145,9 +145,15 @@ fn grafted(
     let Some(from) = last.filter(|&n| !record.messages[n..].iter().any(own)) else {
         return Vec::new();
     };
-    let who = format!("{when}, colour {} grafted", seat.colour);
-    let outcome = unlike_grown(assets, (&record, &live, from + 1), rules, view);
-    told_apart(outcome, (&record.messages, id), &who)
+    // As one machine shows the others' turns, and as a server's window waits through them (E24 M8 T11).
+    let shown = |(others, how): (bool, &str)| {
+        let who = format!("{when}, colour {} grafted{how}", seat.colour);
+        let rules = (rules, others);
+        let outcome = unlike_grown(assets, (&record, &live, from + 1), rules, view);
+        told_apart(outcome, (&record.messages, id), &who)
+    };
+    let hows = [(false, ""), (true, ", waiting")];
+    hows.into_iter().flat_map(shown).collect()
 }
 
 /// `script` played on `file`'s map by the humans `seats`, each compared after each End Turn: the

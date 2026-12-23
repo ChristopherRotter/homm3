@@ -143,6 +143,10 @@ pub(crate) const TURN_OVER: &str = "the turn is over";
 /// shows as fast as it draws them), in milliseconds of the window's own clock.
 pub const HOLD_MS: u64 = 20;
 
+/// How long after the others' walks shown again the quit key is still meant for them, ms (E24 M8
+/// T11, *provisional*: it quits play a moment later).
+const LATE_MS: u32 = 1_000;
+
 /// The command's options.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Options {
@@ -1536,6 +1540,25 @@ fn unloaded(start: &Start, defends: &[u32]) -> Option<u32> {
     shown.map(|d| d.battle).find(|n| !defends.contains(n))
 }
 
+/// Whether `command` is the window's own while the others' walks show again (E24 M8 T11), which a
+/// key else ends: all of them but quit, whose key the player means the walks by.
+fn window_s(command: Option<Command>) -> bool {
+    matches!(command, Some(Command::Window(own)) if own != Own::Quit)
+}
+
+/// The report's line at `ms` as the others' walks begin to show again (`now`) or are over, `told`
+/// what it said last (E24 M8 T11).
+fn again_told(now: bool, told: bool, ms: u32) -> Option<String> {
+    (now != told).then(|| {
+        let how = if now {
+            "show again before the viewer's turn"
+        } else {
+            "are shown"
+        };
+        format!("{ms} ms: the others' walks {how}")
+    })
+}
+
 /// The report's line of the turns `added` grafted on at `g` (E24 M8 T5b1): each another
 /// player's (its colour, its walks so far, an open one marked) or the viewer's own; none when
 /// nothing was added.
@@ -2682,6 +2705,10 @@ pub(crate) fn reported(
     let mut called: Option<u32> = None;
     // The window's button flashing for the viewer's turn (E24 M8, MCL-Q186 (b)).
     let mut flash = front::Flash::default();
+    // The others' walks shown again before the viewer's turn (E24 M8 T11): whether the report told
+    // they began, and the millisecond they last showed at.
+    let mut again_shown = false;
+    let mut again_at: Option<u32> = None;
     // Another player's turns grafted on that the record no longer lists (E24 M8 T5b1: closed with
     // no walk the viewer saw): the view's turns past the record's.
     let mut vanished = 0_usize;
@@ -2781,6 +2808,16 @@ pub(crate) fn reported(
                     "{at} ms: the turn's time ran out before the view began it: the expiry's box"
                 ));
             }
+        }
+        // The others' walks shown again before the viewer's turn (E24 M8 T11, design-m8 §8.64), told
+        // in the report as they begin and end.
+        let again = (shown.as_ref()).is_some_and(|f| f.change.drawn.replaying);
+        if let Some(line) = again_told(again, again_shown, clock.ms(now)) {
+            lines.push(line);
+            again_shown = again;
+        }
+        if again {
+            again_at = Some(clock.ms(now));
         }
         // A level-up holding a server's game (E24 M8 T6b3, design-m8 §8.38).
         if let Some(s) = session.as_deref_mut().filter(|s| s.online()) {
@@ -3000,10 +3037,24 @@ pub(crate) fn reported(
                 || shown.as_ref().is_some_and(|f| {
                     f.change.drawn.message.is_some() || f.change.drawn.shipyard.is_some()
                 });
+            let ctrl = held.ctrl.contains(&true);
             let Some((repeat, command)) = held.down(&keys, key, Context::typing(boxed, chatting))
             else {
+                // (A Control key ends the others' walks shown again as any key does, below.)
+                if again && !chatting && !ctrl {
+                    input.push(Action::Down);
+                }
                 continue;
             };
+            // The others' walks shown again before the viewer's turn (E24 M8 T11): a key ends them
+            // and does nothing more, one held down since before nothing.
+            if again && !chatting && !window_s(command) {
+                if !repeat {
+                    input.extend(pointer.take().map(Action::Pointer));
+                    input.push(Action::Down);
+                }
+                continue;
+            }
             // The map's keys, repeats too (a direction key's as a repeat: MCL-Q25); the window's
             // own once a press.
             if let Some(action) = command.and_then(Command::action) {
@@ -3016,6 +3067,9 @@ pub(crate) fn reported(
             }
             match command {
                 _ if repeat => {}
+                // Meant for the walks that ended by themselves right before it (E24 M8 T11).
+                Some(Command::Window(Own::Quit))
+                    if again_at.is_some_and(|t| clock.ms(now) < t.saturating_add(LATE_MS)) => {}
                 Some(Command::Window(Own::Quit)) => break 'run,
                 // Unattended, the window's other keys do nothing; in play those that run the
                 // view's clock apart from the session's ([`clock_key`]).
@@ -3182,6 +3236,7 @@ pub(crate) fn reported(
                     | Action::BoxKey(_)
                     | Action::BoxKeyUp(_)
                     | Action::Offer(_)
+                    | Action::Down
                     | Action::BattleClosed
                     | Action::Visit
                     | Action::World
@@ -7473,6 +7528,26 @@ mod tests {
                 ..cursor
             }),
             hidden
+        );
+    }
+
+    #[test]
+    fn a_key_ends_the_walks_shown_again_but_the_window_s_own() {
+        // E24 M8 T11: quit's key too, which leaves play a moment later.
+        assert!(!window_s(None) && !window_s(Some(Command::Visit)));
+        assert!(!window_s(Some(Command::Window(Own::Quit))));
+        assert!(window_s(Some(Command::Window(Own::Fullscreen))));
+        // The report's lines, one as they begin, one as they are over.
+        assert_eq!(again_told(false, false, 5), None);
+        assert_eq!(again_told(true, true, 5), None);
+        let begun = again_told(true, false, 5).unwrap();
+        assert_eq!(
+            begun,
+            "5 ms: the others' walks show again before the viewer's turn"
+        );
+        assert_eq!(
+            again_told(false, true, 9).unwrap(),
+            "9 ms: the others' walks are shown"
         );
     }
 
