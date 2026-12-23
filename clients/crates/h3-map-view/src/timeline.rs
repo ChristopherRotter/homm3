@@ -2016,8 +2016,13 @@ pub struct NextTurn {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Before {
     /// The window the turns before it left shown (the last computer's kind 5, as the facts read
-    /// it under the boxes: [`crate::turn::before`]); none: the one shown stays.
+    /// it under the boxes: [`crate::turn::before`]); none: [`Before::last`]'s.
     pub status: Option<TurnStatus>,
+    /// In play the window of the player whose turn began last before it, as its panel is built
+    /// (design-m7 §7.107: [`crate::turn::window`], most turns out of sight and none of the
+    /// record's), shown as [`crate::turn::left`] has it; none (a recording's, a game without
+    /// another player's turn before it): the one shown stays.
+    pub last: Option<TurnStatus>,
     /// The facing of the last computer's hero its turn left standing (its first map hero of the
     /// window's colour, *provisional*): the walk's group its standing one, frame 0 (recorded,
     /// `turn-town-visit`: the manager's group the computer's hero's); none: the walk as it was.
@@ -5882,7 +5887,7 @@ impl Loop {
     /// An uncovered human's turn's boxes before its start's redraw (E24 M7 T6c3b, design-m7
     /// §7.48, [`Before`]): the turn's kingdom with no selection and its player shown, the
     /// computer's four buttons left drawn disabled but the minimap drawn over the shield, the hint
-    /// gone, the last computer's window ([`Before::status`]), the lists and the resource bar drawn
+    /// gone, the last computer's window ([`Before::status`], [`Before::last`]), the lists and the resource bar drawn
     /// (the day's); then its first box ([`Told::Before`]), the others waiting, the start kept for
     /// the last one's close ([`Loop::before_end`]).
     fn before_open(&mut self, t: u32, next: NextTurn, choice: Choice, ended: Ended) {
@@ -5892,7 +5897,9 @@ impl Loop {
             self.own_begins(t);
         }
         let before = next.before.clone().unwrap_or_default();
-        let status = (before.status.map(Status::Turn)).or_else(|| self.kingdom.status.take());
+        let shown = self.kingdom.status.take();
+        let last = (before.last).map(|w| turn::left(w, shown.as_ref(), self.drawn.waiting));
+        let status = (before.status.or(last)).map(Status::Turn).or(shown);
         let mut kingdom = next.turn.kingdom.clone();
         kingdom.selected = Selected::None;
         kingdom.selection = None;
@@ -6318,6 +6325,7 @@ impl Loop {
         self.drawn.waiting = waiting;
         self.draw_lists();
         self.asked = 0;
+        // stub: MCL-STUB-224 (one panel through the computers' turns, its step changing the crest)
         let status = TurnStatus {
             crest: u32::from(turn.player),
             sand: 0,

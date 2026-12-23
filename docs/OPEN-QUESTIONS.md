@@ -555,6 +555,16 @@ the two that touch nothing of the ally's, the hire and the boat. **Recommended (
 of the owner it refuses, the rest is a missing test, and several of them change another player's town or
 heroes. Built (a). Blocks nothing.
 
+#### MCL-Q339 — The crest under a turn's first boxes when the last computer has no hero (E24 M7, design-m7 §7.107, a reading)
+
+While the computers play, the bottom right panel shows the crest of the one whose turn it is; a map's or a town's
+event at the start of the player's turn opens its box over the last one's. The original changes the crest at a
+computer's hero's turn (`status_other_turn_step` 0x4536F0 from 0x5262A6 and the planning), so a computer that has
+no hero left never shows its own: the crest of the computer before it stays. Options: (a) the last computer's crest
+always; (b) the original's, which needs the server to tell each player which computers have no hero.
+**Recommended (a)**: the difference is a crest under a box, and the original's gives away a hidden fact. Built: (a).
+Blocks nothing.
+
 ### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted

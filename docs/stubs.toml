@@ -416,6 +416,13 @@ epic   = "E16"
 # reason = "The Quest Log of an ally's garrison hero's screen at a visit of its town opens the ally's quests in the original (0x4DD5BB: the hero's owner; E24 M7 T9, MCL-Q331): ours nothing, as every Quest Log (MCL-STUB-103), and no fact tells an ally's quests. The user's answer (MCL-Q331 (b), 2026-12-23): the original's, the ally's quests told by a query while a hero of the player's visits that town, as TWN-VEW-009 tells the hero (cross-lane). Lifted with MCL-STUB-103, by the task that builds the quest log"
 # epic   = "E24"
 
+# MCL-STUB-224, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-224` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-224"
+# where  = "clients/crates/h3-map-view/src/timeline.rs::Loop::computer_start"
+# reason = "The bottom right panel through several computers' turns (E24 M7's review, item 5; design-m7 section 7.107): in the original one panel serves them all (status_window_other_turn 0x415F20 builds none while one shows) and its step (status_other_turn_step 0x4536F0, every 50 ms at each hero's turn and from its planning) gives it the next computer's crest and an empty glass, the sand going on, so a player sees each crest in turn while the computers think. Ours in a single game and a hot seat shows none of the turns out of sight, as they take no time (MCL-STUB-5), only the last one's under a turn's first boxes; and a computer's turn in sight after another's begins the panel anew (its crest at once, the sand from its first frame). A server's game builds it anew at each turn in the original too (message 1016). Lifted with MCL-STUB-5, when the computers' turns take their time on the map: the panel kept from one to the next, its step changing the crest. Small"
+# epic   = "E24"
+
 # --- town (TWN-STUB-<n>) ---
 
 [[stub]]

@@ -999,6 +999,45 @@ fn the_boxes_before_a_start_not_read_under_them_add_their_resources() {
 }
 
 #[test]
+fn the_last_computer_s_window_stands_under_a_start_s_boxes_in_play() {
+    // Design-m7 §7.107: play's start after computers' turns out of sight (no window read, the last
+    // one's told): its crest and the empty glass under the box, the viewer's own window gone, the
+    // first box's resources added all the same; the date's window at its close.
+    let (mut start, mut actions, ..) = turning("turn-day");
+    let last = turn::window(1, false);
+    start.turns[0].before = Some(Before {
+        last: Some(last),
+        events: vec![(laid("Wood.", Style::Ok), [5, 0, 0, 0, 0, 0, 0])],
+        ..Before::default()
+    });
+    for (t, action) in [
+        (300, Action::BoxKey(Key::Ok)),
+        (360, Action::BoxKeyUp(Key::Ok)),
+    ] {
+        actions.entry(t).or_default().push(action);
+    }
+    let wood = start.turns[0].turn.kingdom.resources[0];
+    let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+    assert!(!matches!(l.kingdom.status, Some(Status::Turn(_))));
+    for t in 1..=160 {
+        l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
+            .unwrap();
+    }
+    assert!(l.starting.is_some());
+    assert_eq!(l.kingdom.status, Some(Status::Turn(last)));
+    assert_eq!(l.drawn().kingdom.status, l.kingdom.status);
+    assert_eq!(l.kingdom.resources[0], wood + 5);
+    for t in 161..=360 {
+        l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
+            .unwrap();
+    }
+    assert_eq!(
+        l.state(360).drawn.kingdom.status,
+        Some(Status::Date(DateStatus { frame: 0 }))
+    );
+}
+
+#[test]
 fn a_single_game_s_first_day_s_boxes_open_at_its_start() {
     // E24 M7 T8b (`MCL-STUB-8` lifted, *provisional*: not recorded): a single game's first day's
     // boxes open at 0 after the start's redraw, in their order, each adding its resources as it
@@ -1037,12 +1076,13 @@ fn a_single_game_s_first_day_s_boxes_open_at_its_start() {
 #[test]
 fn the_boxes_before_a_start_after_a_computer_s_turn_in_sight() {
     // E24 M7 T6c4 (design-m7 §7.49): `ai-walk`'s Red's day after Blue's walk in sight, with a box
-    // before its start: at the computer's turn's end the box opens over its screen (no window
-    // kept), the start at its close.
+    // before its start: at the computer's turn's end the box opens over its screen, its window as
+    // its last step left it (§7.107), the start at its close.
     let (mut start, mut actions, ms, _) = computers::computing("ai-walk");
     let last = start.turns.len() - 1;
     assert!(!matches!(start.turns[last].turn.status, Status::Turn(_)));
     start.turns[last].before = Some(Before {
+        last: Some(turn::window(1, false)),
         events: vec![(laid("Gold.", Style::Ok), [0, 0, 0, 0, 0, 0, 100])],
         ..Before::default()
     });
@@ -1058,6 +1098,11 @@ fn the_boxes_before_a_start_after_a_computer_s_turn_in_sight() {
     }
     let at = opened.expect("the box before the start");
     assert!(l.starting.is_some() && l.drawn().computer);
+    let Some(Status::Turn(shown)) = l.drawn().kingdom.status else {
+        panic!("Blue's window");
+    };
+    assert_eq!(shown.crest, 1);
+    assert_ne!(shown.sand, 0);
     assert_eq!(l.kingdom.resources[6], gold + 100);
     for (t, action) in [
         (ms + 10, Action::BoxKey(Key::Ok)),

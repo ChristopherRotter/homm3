@@ -37,7 +37,7 @@ use h3_map_view::layout::{AdventureLayout, CursorArt};
 use h3_map_view::levels;
 use h3_map_view::live::{
     Buttons, Calendar, ChosenTown, DateStatus, Drawn, Explored, Facing, Lifted, Live, LiveHero,
-    LiveObject, Moment, Selected, Stack, Status, TownListed, Turn, Walking,
+    LiveObject, Moment, Selected, Stack, Status, TownListed, Turn, TurnStatus, Walking,
 };
 use h3_map_view::minimap::Shown;
 use h3_map_view::notice::Notice;
@@ -180,6 +180,9 @@ pub struct Played {
     /// Since E24 M7 T6c4: what each of the viewer's turns' starts fired, by its place among the
     /// turn tables (`engine::Played::fired`); play's boxes ([`Painter::played_starts`]).
     pub fired: Vec<(usize, Vec<Fired>)>,
+    /// The window of the player whose turn began last before each of the viewer's, by the same
+    /// places (`engine::Played::before`; design-m7 §7.107), under those boxes.
+    pub before: Vec<(usize, TurnStatus)>,
     /// Since E24 M8 T8b: the days left to take a town told at the viewer's turns' starts, each by
     /// its place among the turn tables (`engine::Played::left`).
     pub left: Vec<(usize, u8)>,
@@ -258,6 +261,7 @@ pub fn played_of(
         loose: game.loose,
         took: game.took,
         fired: game.fired,
+        before: game.before,
         left: game.left,
         opening: game.opening_fired,
         gains: game.gains,
@@ -665,7 +669,7 @@ pub fn for_live<'a>(
     };
     let (mut painter, mut start) = played_start(assets, drawing, &played)?;
     // Its turns' starts' boxes (E24 M7 T6c4, design-m7 §7.49), and the game's first day's (T8b).
-    (painter.played_starts(&mut start.turns, &played.fired))
+    (painter.played_starts(&mut start.turns, &played.fired, &played.before))
         .map_err(|e| format!("{}: {e}", played.label))?;
     // The days left to take a town at each (E24 M8 T8b).
     (painter.played_days(&mut start.turns, &played.left))
@@ -739,7 +743,7 @@ pub fn live_turns(
     painter.live.turns = turns.ok_or_else(|| format!("{label}: a turn's table does not read"))?;
     let (_, mut turns) = painter.boxes(&[], Some(&played), Some(heroes))?;
     // Its turns' starts' boxes (E24 M7 T6c4, design-m7 §7.49).
-    painter.played_starts(&mut turns, &played.fired)?;
+    painter.played_starts(&mut turns, &played.fired, &played.before)?;
     painter.played_days(&mut turns, &played.left)?;
     if online {
         Painter::live_defends(&mut turns, &played)?;
@@ -1594,7 +1598,8 @@ const STAGED_TICK: u32 = 59;
 
 /// A hot seat's turns added in place covered (E24 M5 T5, MCL-Q73: a hot seat down to one human
 /// still covers each of its turns): each human's turn among `turns` covered, a computer's turn
-/// before it told ([`Cover::computers`]).
+/// before it told ([`Cover::computers`]), the boxes its start fired over its cover (E24 M7, design-m7
+/// §7.107: lost before, their resources missing with them), as [`Painter::play_seat`]'s.
 pub fn cover_turns(turns: &mut [NextTurn]) {
     let mut computers = false;
     for next in turns {
@@ -1604,6 +1609,7 @@ pub fn cover_turns(turns: &mut [NextTurn]) {
         }
         next.cover = Some(Cover {
             computers: core::mem::take(&mut computers),
+            events: next.before.take().unwrap_or_default().events,
             ..Cover::default()
         });
     }
@@ -3048,12 +3054,13 @@ impl<'a> Painter<'a> {
     /// The boxes of play's turns' starts (E24 M7 T6c4, design-m7 §7.49, *provisional*): each of
     /// `turns` whose start `fired` names (by its place among the record's turn tables:
     /// `engine::Played::fired`) opens the boxes of the map's timed events and the town events it
-    /// fired before its start's redraw ([`Before::events`]: over the window the turns before it
-    /// left, `Before::status` none; a hot seat's cover takes them, [`Painter::play_seat`]), framed
-    /// in the viewer's colours, each adding the change its event made as it opens. The record's
-    /// turn holds the resources after them, so less what they add. Laid out as a recording's
-    /// ([`Painter::single_starts`]): a timed event's boxes as [`Painter::timed_events`]' (from the
-    /// change made, MCL-Q86's floor, not the resources asked), a town event's as
+    /// fired before its start's redraw ([`Before::events`]: over the window of the player whose
+    /// turn began last before it, `before` by the same places, [`Before::last`]; a hot seat's cover
+    /// takes them, [`Painter::play_seat`]), framed in the viewer's colours, each adding the change
+    /// its event made as it opens. The record's turn holds the resources after them, so less what
+    /// they add. Laid out as a recording's ([`Painter::single_starts`]): a timed event's boxes as
+    /// [`Painter::timed_events`]' (from the change made, MCL-Q86's floor, not the resources asked),
+    /// a town event's as
     /// [`town_events::of_fired`]'.
     ///
     /// # Errors
@@ -3062,6 +3069,7 @@ impl<'a> Painter<'a> {
         &mut self,
         turns: &mut [NextTurn],
         fired: &[(usize, Vec<Fired>)],
+        before: &[(usize, TurnStatus)],
     ) -> Result<(), String> {
         for (place, fired) in fired {
             let events = self.fired_boxes(fired)?;
@@ -3069,7 +3077,11 @@ impl<'a> Painter<'a> {
                 continue;
             };
             less_added(&mut next.turn.kingdom.resources, &events);
-            next.before.get_or_insert_with(Before::default).events = events;
+            next.before = Some(Before {
+                last: before.iter().find(|(k, _)| k == place).map(|&(_, w)| w),
+                events,
+                ..Before::default()
+            });
         }
         Ok(())
     }
@@ -5715,7 +5727,7 @@ fn guards_ask(body: Option<&Body>) -> Option<Ask> {
 mod tests {
     use super::*;
 
-    use h3_map_view::live::{Kingdom, TurnStatus};
+    use h3_map_view::live::Kingdom;
 
     /// A turn's start of `player`, a computer's with `computer`.
     fn next(player: u8, computer: bool) -> NextTurn {
@@ -5762,9 +5774,26 @@ mod tests {
     #[test]
     fn a_lone_human_s_turns_in_place_are_covered() {
         // E24 M5 T5 (MCL-Q73): each human's turn covered, a computer's before it told; a
-        // computer's turn uncovered.
+        // computer's turn uncovered. The boxes a turn's start fired over its cover (E24 M7,
+        // design-m7 §7.107).
         let mut turns = vec![next(1, true), next(0, false), next(0, false)];
+        let message = MessageBox {
+            dialog: h3_ui::ui::Dialog {
+                place: [0, 0],
+                shadow: None,
+                items: Vec::new(),
+            },
+            shown: h3_ui::ui::Shown::default(),
+        };
+        let fired = vec![(Arc::new(message), [0, 0, 0, 0, 0, 0, 100])];
+        turns[1].before = Some(Before {
+            events: fired.clone(),
+            ..Before::default()
+        });
         cover_turns(&mut turns);
+        let events = |k: usize| turns[k].cover.as_ref().map(|c| c.events.clone());
+        assert_eq!((events(1), events(2)), (Some(fired), Some(Vec::new())));
+        assert!(turns[1].before.is_none());
         assert!(turns[0].cover.is_none());
         assert_eq!(turns[1].cover.as_ref().map(|c| c.computers), Some(true));
         assert_eq!(turns[2].cover.as_ref().map(|c| c.computers), Some(false));

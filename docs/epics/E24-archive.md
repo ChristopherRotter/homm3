@@ -1852,7 +1852,8 @@ until he says so**; none is a known difference from the original:
 4. A building's visit at a town event's build (T6c3b, §7.48): the recordings' replay alone weighs neither the
    hero's marks and spell points nor its Learning; play reads the engine's events.
 5. The town events' boxes in play (T6c4, §7.49): a single game's come before its start's redraw, no window and no
-   facing read from the turns before; the computers' turns out of sight show none.
+   facing read from the turns before; the computers' turns out of sight show none. *(Built since as the original's,
+   2026-12-23: the last computer's window under them, design-m7 §7.107.)*
 6. An ally's hero on the bars (T8 and T9, §7.93 to §7.96): the close selects no hero for an ally's visitor. Not
    recorded.
 

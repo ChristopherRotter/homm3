@@ -2064,3 +2064,16 @@ Docs only, one worker, on `map-client/e24-m7-answers` after the answers above; t
   6/8 M. The quirks ledger keeps its place in the lane's folder until `lanes.toml` names the other (the queue).
 - **The epic's "The last task"** falls to the first milestone's lane that finished, which is M7's: nobody has taken it,
   the sub-lane having ended; the user's to give.
+
+### The last computer's window under a turn's first boxes (M7's review, item 5, 2026-12-23)
+
+One worker, branch `map-client/e24-m7-crest`; design §7.107. A known difference of the closure's list ("no window
+read from the turns before"), so built as the original's. No protocol, engine or layout change.
+
+- **Built:** in play the panel under a timed event's or a town event's boxes at a turn's start shows the crest of the
+  player whose turn began last, with the hourglass, in place of the viewer's own window from before End Turn;
+  after a computer's turn in sight its window as its last step left it.
+- **Fixed with it:** a hot seat down to one human lost the boxes of his turn's events (`paint::cover_turns`).
+- **Read:** one panel serves all the computers' turns, its step gives it each next crest; a hot seat's cover asks for
+  the date's window.
+- **Registered:** MCL-Q339 (a computer without a hero), `MCL-STUB-224` (each crest in turn while the computers think).
