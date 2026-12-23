@@ -30,7 +30,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   MCL-QUIRK-200 to -299. This queue's inbox stays the one inbox: its M6 and M7 entries are the
   sub-lanes' to take.
 - **Open questions:** MCL-Q29, Q31 to Q35, Q59, Q64, Q68 to Q74, Q76, Q77, Q79, Q80, Q86, Q109; **M8's**, each in
-  the review list: Q122 to Q125, Q127 (T7c), Q130 (T7d), Q174 (T8), Q185 to Q188, Q190, Q191 (the hand test), Q192, Q194 to Q197 (T10). **43 answered 2026-12-22** (20:46; with sub2's
+  the review list: Q122 to Q125, Q127 (T7c), Q130 (T7d), Q174 (T8), Q187, Q191, Q196. **43 answered 2026-12-22** (20:46; with sub2's
   Q302, Q310): 29 to build (the queue's M8 T10, sub2's M7 T9, the epic's "The last task"), 14 stay ours.
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4` (a record's days left), `-5`, `-7`, `-8`, `-11` to
   `-16`, `-20` to `-26`, `-36` (the chat's cheat codes, line check and wrapped lines' count), `-40` (a
@@ -39,10 +39,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   inbox), `-70`, `-71` (objects added in play), `-81` to `-83` (the "your turn" box,
   two of the sound's), `-90`, `-92`, `-93`, `-96` (T10's rest, the queue). Free ids: **MCL-Q179 to
   Q181, Q189, Q193, Q198, Q199** (then a new range), **MCL-STUB-84 to -86, -88, -89, -97**.
-- **Open pull requests** (2026-12-22): T10 (`map-client/e24-m8-t10`, `cross-lane` client, server, adventure, battle).
-  The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` and the scratch
-  branch `map-client/fm1-cov-tmp` are not for merging. Merged branches are the user's to delete
-  (the proxy refuses it).
+- **Open pull requests** (2026-12-23): none (#1810, T10, merged). In work: `map-client/e24-m8-last` (the answers of
+  2026-12-23: the task bar's flash, no shield in a server's game, an ally's town from afar).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
 - **The writer:** this lane adds what its situations need to `h3_map::writer` (the adventure lane's) in additive `cross-lane` pull requests, noted in that lane's inbox (`docs/formats/h3m.md`). It refuses an owner that is no player: a situation gives each owning colour a hero.
 - **From E17** (`clients/README.md`; ADR-0020, ADR-0024): the decoders, the compositor, the SDL 3 adapter, the string catalogue, the gate, the harness (the original under Wine, `h3mem.py`, `h3map.py`: the runbook `clients/capture/README.md`).
