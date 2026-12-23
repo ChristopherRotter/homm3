@@ -70,13 +70,6 @@ reviewers and its fixes (design-m8 §8.51). Left, in this order:
 
 ## Inbox
 
-- 2026-12-23 (the ai lane, E31 T7f4; **for `sub2/QUEUE.md` item 13, MCL-Q310: the engine's part is
-  there**): the wire's `GuildPlayer::kind` (`wire::game::PlayerKind`: `Warrior`, `Builder`, `Explorer`,
-  `Human`; protocol **v164**) is the Thieves' Guild's tactic line of each player shown, from level 3, none
-  below (TWN-TAV-009; `TWN-STUB-18` lifted). `Tactic::of` still answers from the seat's human flag, its
-  comment still names the stub: both yours. A colour handed over keeps the kind it was built with, as the
-  original's record does, so take the line from the field alone.
-
 - 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9`; **for M8, nothing to do**): **MCL-Q185** is
   answered (a) by the user: the menus' music plays on in the network lobby, as built. Do not ask it again; take it
   off the HANDOFF's open questions when you next edit them.

@@ -1986,3 +1986,32 @@ The four branches on `map-client/e24-m7-t9`, protocol **v165**, one worker.
   over a local server (`judgement-day`, headless and in a window, `rejoin`, `duel`, `quick`, `begin`,
   `exit`) with every expectation met; `exe.py check`, the sound ledger, the harness's tests. Not run: the
   bench gate, the full verify (CI's); `dismiss` and `hire` against the original's recordings again.
+
+- **Checked** on the joined tree: `check.sh` whole (100 % of regions; nine the join had left uncovered
+  tested), every scoped verify step but `check-lane`, which passes with `--cross-lane`, the tests of
+  `h3-game`, `h3-towns`, `h3-adventure`, `h3-protocol` and `h3-server`; `h3map.py drawn` whole, the 99
+  town sequences exact, with play's facts 78 exact and 21 for their known reasons; the 31 town games
+  (`town-game` too, `town-bars` with a typed amount), `market`, `guild`, `black` and `windows-game`
+  exact; `exe.py check`, the sound ledger, the harness's tests. Not run: the bench gate, the full
+  verify (CI's).
+
+### M7 T9: the guild's style (2026-12-23)
+
+Item 13, the last of T9, on `map-client/e24-m7-t9-style` once E31's #1809 told the kind: MCL-Q310 built
+(design §7.104). No protocol, engine or layout change.
+
+- **Built:** the Thieves' Guild names each computer Warrior, Builder or Explorer from the engine's
+  `GuildPlayer::kind`, in play from the Den, the map's and the town's Tavern alike.
+- **Compared:** no new recording, the kept stills hold all three words; the twelve are drawn from the
+  engine's guild now instead of the original's kept one, each begun as a single game with a searched
+  `engine_seed`. The first try told every computer Human: the import's seats, not the window's.
+- **Checked:** the twelve stills exact by `h3map.py drawn`, ours' pixels as before; `tavern-hire`,
+  `ally-hero`, `ally-book` and the Mage Guild's `castle-ally` exact, as before; `town-thieves` as a
+  single game (`--humans 0`): Human, Builder, Warrior, Explorer, its report as expected; the tests and
+  clippy of `h3-map-view` and `h3-map-client` (the guild's, the taverns', the hosted windows'), the
+  harness's `ThievesStills`. Not run: the whole gates (the integrator's), M6's stepped dialogs drawn
+  again (`army::stepped` gives its events now, its callers but the guild's drop them).
+- **After E31's T7f6** (a map's AI tactic its computer's kind, map import v43; merged the same day): the
+  situations' maps set none and the engine still makes the draw, so no seed moved: the twelve stills,
+  the three sequences and `town-thieves` as before on the merged release build; a test for a map's own
+  style (design §7.104). Two recordings came as another draw of the same seed (the lane's TRAPS).
