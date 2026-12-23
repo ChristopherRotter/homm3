@@ -589,10 +589,11 @@ impl Objects {
 
     /// Forgets the last placed object, off the map already.
     pub(crate) fn drop_last(&mut self) {
-        if let Some(o) = self.placed.pop() {
-            self.count_by_type[o.class as usize] -= 1;
-            self.prototypes[o.prototype].used -= 1;
-        }
+        let last = self.placed.len() - 1;
+        let o = &self.placed[last];
+        self.count_by_type[o.class as usize] -= 1;
+        self.prototypes[o.prototype].used -= 1;
+        self.placed.truncate(last);
     }
 
     /// Forgets the placed objects `gone`, off the map already: per object placed before its index
