@@ -249,13 +249,7 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             save: "17-0-2".to_string(),
             key: "ab".repeat(16),
         },
-        ClientMessage::SetupClaim {
-            token: "cd".repeat(16),
-        },
-        ClientMessage::SetupLoad { without: vec![] },
-        ClientMessage::SetupLoad {
-            without: vec![1, 7],
-        },
+        ClientMessage::SetupLoad {},
     ];
     out.extend(
         [
@@ -955,9 +949,6 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             Refusal::SaveFailed,
             Refusal::NoSuchSave,
             Refusal::SaveUnreadable,
-            Refusal::MissingPlayers {
-                colours: [false, true, false, false, false, false, false, true],
-            },
             Refusal::GameStopped,
         ]
         .map(|reason| ServerMessage::Refused { reason }),
@@ -1982,10 +1973,7 @@ pub(super) fn saved() -> setup::MapSummary {
 #[test]
 fn a_saves_json_is_serdes_default_enum_form() {
     let text = |m: &ClientMessage| serde_json::to_string(m).unwrap();
-    assert_eq!(
-        text(&ClientMessage::SetupLoad { without: vec![1] }),
-        r#"{"SetupLoad":{"without":[1]}}"#
-    );
+    assert_eq!(text(&ClientMessage::SetupLoad {}), r#"{"SetupLoad":{}}"#);
     assert_eq!(
         text(&ClientMessage::SetupSelectSave {
             entry: 2,
@@ -1995,13 +1983,6 @@ fn a_saves_json_is_serdes_default_enum_form() {
         r#"{"SetupSelectSave":{"entry":2,"save":"17-0","key":"ab"}}"#
     );
     let server = |m: &ServerMessage| serde_json::to_string(m).unwrap();
-    let colours = [false, true, false, false, false, false, false, false];
-    assert_eq!(
-        server(&ServerMessage::Refused {
-            reason: Refusal::MissingPlayers { colours }
-        }),
-        r#"{"Refused":{"reason":{"MissingPlayers":{"colours":[false,true,false,false,false,false,false,false]}}}}"#
-    );
     let entry = server(&ServerMessage::SetupEntry {
         entry: 3,
         summary: std::boxed::Box::new(saved()),

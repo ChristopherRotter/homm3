@@ -136,6 +136,9 @@ pub struct Begun {
     /// Each held slot's connection and colour, the host's first, then in the slots' order: the
     /// first seated is the whole game's host.
     pub seats: Vec<(ConnId, Option<u8>)>,
+    /// The name of the slot that holds each colour, red first; empty for a colour no slot holds
+    /// (v167: the whole game tells them its seats).
+    pub names: [String; SLOTS],
 }
 
 /// Whether `text` is a game in setup's name (`OpenSetup`): 1 to [`NAME_CHARS`] characters, none of
@@ -278,9 +281,9 @@ impl Setup {
             } => self.options(conn, difficulty, duration),
             ClientMessage::SetupPanel { panel } => self.show_panel(conn, panel),
             // A setup of a new game loads nothing (v167).
-            ClientMessage::SetupSelectSave { .. }
-            | ClientMessage::SetupClaim { .. }
-            | ClientMessage::SetupLoad { .. } => Err(Refusal::BadChoice),
+            ClientMessage::SetupSelectSave { .. } | ClientMessage::SetupLoad { .. } => {
+                Err(Refusal::BadChoice)
+            }
             message => return self.other(conn, message, out),
         };
         match done {
@@ -348,7 +351,6 @@ impl Setup {
             | ClientMessage::SetupOptions { .. }
             | ClientMessage::SetupPanel { .. }
             | ClientMessage::SetupSelectSave { .. }
-            | ClientMessage::SetupClaim { .. }
             | ClientMessage::SetupLoad { .. }
             | ClientMessage::ListReplays { .. }
             | ClientMessage::FetchArchived { .. }
@@ -432,6 +434,10 @@ impl Setup {
         let host = slots().filter(|&(at, _)| at == self.host);
         let guests = slots().filter(|&(at, _)| at != self.host);
         let seats = host.chain(guests).filter_map(|(_, slot)| slot.as_ref());
+        let name = |c: usize| {
+            let slot = self.holder(index(c)).and_then(|at| self.slots[at].as_ref());
+            slot.map(|slot| slot.name.clone()).unwrap_or_default()
+        };
         Ok(Begun {
             rules: self.rules.clone(),
             summary,
@@ -439,6 +445,7 @@ impl Setup {
             difficulty: self.difficulty,
             duration: self.duration,
             seats: seats.map(|slot| (slot.conn, slot.colour)).collect(),
+            names: core::array::from_fn(name),
         })
     }
 

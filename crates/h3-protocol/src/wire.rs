@@ -1979,7 +1979,9 @@ pub enum ClientMessage {
     /// `entry`, the saved game `save` with its key. The server puts its own summary in the entry's
     /// place (`SetupEntry`, to every slot, the host's too), tells the map's main and customised
     /// heroes (`SetupHeroes`, to every slot), takes the difficulty, the duration and the records
-    /// of the save and gives the slots their colours; then the state (`Changed`) to all. An empty
+    /// of the save and gives the slots their colours, the save's humans' first in colour order, then
+    /// the others a human may play (`scenario_players_init` 0x584CBB; MCL-Q198 (a): by nobody's
+    /// name or old seat); then the state (`Changed`) to all. An empty
     /// selection is `SetupSelect`'s of no entry. `Refused`: `NotSetupHost`, `BadChoice` (no such
     /// entry, a setup that loads nothing), `NoSuchSave` (no such save or another key, alike),
     /// `SaveUnreadable`.
@@ -1991,30 +1993,18 @@ pub enum ClientMessage {
         /// Its key.
         key: String,
     },
-    /// A slot proves which seat it held in the game of the selected save (E24 M8, v167): the token
-    /// of that game its client kept (`SavedGame::game` names the game). To know a save's players
-    /// again, should its colours be theirs (MCL-Q198); a claim that proves nothing changes nothing
-    /// and says nothing. The state (`Changed`), to the sender alone where nothing changed.
-    /// `Refused`: `BadChoice` in a setup that loads nothing or has no selection.
-    SetupClaim {
-        /// The seat's token.
-        token: String,
-    },
     /// The host loads the selected save (E24 M8, v167; the original's Load,
     /// `scenario_begin_tail` 0x58BFC0): every slot that holds a colour is seated in one step in a
     /// new game that goes on from the save, under the setup's id; one without a colour leaves
-    /// (`Goodbye { NoColour }`). A player of the save whose colour no slot holds is the computer's
-    /// from then on, a computer's colour a slot holds is that player's. First the state
-    /// (`Beginning`) to all, then as at a begun game `GameJoined` and `GameSnapshot`. `Refused`:
-    /// `NotSetupHost`, `SetupBeginning`, `BadChoice` (a setup that loads nothing), `NoSelection`,
-    /// `TooFewPlayers`; `MissingPlayers` when a player of the save has no slot and is not named in
-    /// `without`, so that nobody's colour is given away unseen; nothing changed then. Once it
-    /// began, the setup going on (the state, `Changed`, to all): `SaveUnreadable`,
-    /// `TooFewPlayers`, `Draining`.
-    SetupLoad {
-        /// The colours of the save's players the computer may take, though no slot holds them.
-        without: Vec<u8>,
-    },
+    /// (`Goodbye { NoColour }`). As the original does without a word (MCL-Q199 (a)), a player's
+    /// colour of the save that no slot holds is the computer's from then on, and a computer's
+    /// colour that a slot holds is that player's: what the state shows of each colour is what
+    /// becomes of it. First the state (`Beginning`) to all, then as at a begun game `GameJoined` and
+    /// `GameSnapshot`. `Refused`: `NotSetupHost`, `SetupBeginning`, `BadChoice` (a setup that loads
+    /// nothing), `NoSelection` (GENRLTXT 530), `TooFewPlayers` (83); nothing changed then. The
+    /// host's own slot needs no colour (the original skips a new game's 531). Once it began, the
+    /// setup going on (the state, `Changed`, to all): `SaveUnreadable`, `Draining`.
+    SetupLoad {},
 }
 
 /// The most characters of a chat line (E24 M8 T5b2c4a): the original's chat edit's room, 127
@@ -2153,13 +2143,6 @@ pub enum Refusal {
     /// The save's game does not go on on this server (E24 M8, v167): another version of it played
     /// it, or it lacks its rules or its map now. The save stays as it is.
     SaveUnreadable,
-    /// `SetupLoad` while no slot holds the colours of these players of the save and the request
-    /// does not say that the computer may take them (E24 M8, v167; MCL-Q199): their names are the
-    /// selected entry's (`SavedSeat::name`).
-    MissingPlayers {
-        /// By colour, red first, whether its player is missing.
-        colours: [bool; setup::SLOTS],
-    },
     /// The whole game stopped because nobody was left in it (E24 M8, v167; `[limits]
     /// whole_empty_ms`): it goes on only by being loaded, from its seats' automatic saves. Told
     /// only to a seat's own token; to another `NoSuchGame`.

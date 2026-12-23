@@ -1327,7 +1327,6 @@ impl<'r> GameSession<'r> {
             | ClientMessage::SetupPanel { .. }
             | ClientMessage::SetupBegin { .. }
             | ClientMessage::SetupSelectSave { .. }
-            | ClientMessage::SetupClaim { .. }
             | ClientMessage::SetupLoad { .. } => out.push(refused(conn, Refusal::NoSuchGame)),
             ClientMessage::Command { seq, .. } => out.push(unseated(conn, seq)),
             ClientMessage::Hello { .. }

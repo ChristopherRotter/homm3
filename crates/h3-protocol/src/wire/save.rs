@@ -51,8 +51,7 @@ pub struct SavedGame {
     /// The save's name, its file's: at most [`SAVE_NAME_CHARS`] characters; [`AUTOSAVE`] for the
     /// automatic one.
     pub name: String,
-    /// The game it is of (since a loaded game is a new one, each has its own): a client that kept
-    /// the token of a seat there proves it by `SetupClaim`.
+    /// The game it is of (a loaded game is a new one, with a number of its own).
     pub game: u32,
     /// When it was made, in milliseconds since 1970 (UTC).
     pub made_ms: WireU64,
@@ -90,7 +89,7 @@ pub struct SavedSeat {
 }
 
 impl SavedSeat {
-    /// Whether a human still played it: a player of the save, whom a load waits for.
+    /// Whether a human still played it: a player of the save, whose colour a load gives first.
     pub const fn plays(&self) -> bool {
         self.human && !self.lost
     }

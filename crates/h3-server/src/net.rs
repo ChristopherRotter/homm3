@@ -1433,7 +1433,6 @@ fn unbound(message: &ClientMessage) -> Frame {
         | ClientMessage::SetupPanel { .. }
         | ClientMessage::SetupBegin { .. }
         | ClientMessage::SetupSelectSave { .. }
-        | ClientMessage::SetupClaim { .. }
         | ClientMessage::SetupLoad { .. } => return refused(Refusal::NoSuchGame),
         // A chat line (E24 M8 T5b2c4a) and a turn's word (T10) have no number: as a game answers a
         // connection without a seat.

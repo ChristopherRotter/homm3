@@ -89,6 +89,27 @@ fn any_seat_of_the_running_game_may_save_and_nobody_else_hears_it() {
         assert_eq!(asks(&mut s, RED, name), bad);
     }
     assert_eq!(asks(&mut s, RED, &"x".repeat(61)).0, None);
+    // Its own save alone is told it, numbered as asked or, the automatic one, not; one whose seat
+    // nobody holds to nobody.
+    let summary = super::wire::saved();
+    let named = || (("9-1-1".to_string(), "ab".to_string()), summary.clone());
+    let told = |s: &GameSession<'_>, seq| {
+        let mut out = Vec::new();
+        s.tell_saved(PlayerId::new(1), seq, named(), &mut out);
+        (to(&out, RED), to(&out, BLUE))
+    };
+    for seq in [Some(7), None] {
+        let (save, key) = named().0;
+        let saved = ServerMessage::GameSaved {
+            seq,
+            save,
+            key,
+            summary: std::boxed::Box::new(summary.clone()),
+        };
+        assert_eq!(told(&s, seq), (vec![], vec![saved]));
+    }
+    s.disconnected(BLUE);
+    assert_eq!(told(&s, None), (vec![], vec![]));
     // Nothing changed, no entry.
     assert_eq!(
         (s.state().state_hash(), s.drain_entries().count()),

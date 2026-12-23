@@ -5308,8 +5308,10 @@ length. The seats file: a seat kept under a name the client had cut is still fou
 
 The user, after Save in a network game and coming back through New Game's list: the load belongs under **Load
 Game**, and the game must not go on for one player while a clock hands the other's colour to the computer; the
-original lets a player host any save and restarts once all are in the lobby. A design; nothing is built. His two
-open choices: **MCL-Q198** (who may take which colour) and **MCL-Q199** (a player of the save who does not come).
+original lets a player host any save and restarts once all are in the lobby. The design, written before it was
+built; "As built" at its end says where the server's parts P1 to P3 differ. His two choices, both the original's
+(2026-12-23, 18:52): **MCL-Q198 (a)**, the colours by arrival, nobody checked, and **MCL-Q199 (a)**, a player of
+the save who does not come is the computer's without a word.
 
 #### The original (`Heroes3.exe`)
 
@@ -5370,8 +5372,8 @@ windows closed for the night, or the server's PC off, and one player back first 
 | All windows closed, one comes back alone | the same for 3 days | a game nobody is in stops after 2 minutes and is only a save then |
 | The server stopped over night, one there first | the same | the same rule, counted from when the server last ran |
 | A lobby left to run | — | no clock starts a game; the lobby's own end (`setup_ms`, 4 h) changes nothing at the save |
-| The host loads without somebody | — | only by his answer to a question that names the missing (MCL-Q199); the missing player's own save stays as it was and can be hosted again |
-| A look at the other's side: host a save with a second window, take his colour | not possible | possible as in the original, unless MCL-Q198 (c) |
+| The host loads without somebody | — | possible as in the original (MCL-Q199 (a)), his colour's row "Computer" before; the missing player's own save stays as it was and can be hosted again |
+| A look at the other's side: host a save with a second window, take his colour | not possible | possible as in the original (MCL-Q198 (a)) |
 
 *Unchanged:* one player drops while others play on: five minutes, then the computer (MCL-Q150 (a), the user's); Main
 Menu gives the colour up at once (MCL-Q149 (a)).
@@ -5427,10 +5429,10 @@ Menu gives the colour up at once (MCL-Q149 (a)).
   names the save and its key**; the server answers with its own summary in the list's place, sets difficulty, duration
   and records, and seats the slots. A wrong key and no such save are one answer.
 - **Seats:** the original's two passes and the newcomer's rule; the flags among the colours a human may play that are
-  not lost; every other choice refused. (MCL-Q198 changes who gets what here, in one function.)
-- **Load** (`SetupLoad { without }`): the conditions of §8.44 but the upload's; `without` names the save's human colours
-  no slot holds, exactly, else `MissingPlayers { colours }` and nothing changes: so a player who left in that second is
-  never given away unseen. Then on the setup's thread: `Beginning` to all (534), the journal read up to the mark, a new
+  not lost; every other choice refused (MCL-Q198 (a)).
+- **Load** (`SetupLoad {}`): the original's conditions, a save selected (530) and two slots with a colour (83), the
+  host's own not asked for; a colour of the save's humans no slot holds is the computer's (MCL-Q199 (a)). Then on the
+  setup's thread: `Beginning` to all (534), the journal read up to the mark, a new
   journal written: the old first line with the new number and tokens, the lines but the seats' (`Taken`, `Absent`,
   `Back`, `Paused`, `Resumed`, `Watchable`), then **`Loaded {}`** (new, additive: every running timer afresh, as the
   original's; each seat free), then a `HandOver` for each human's colour nobody holds and a `TakeOver` for each
@@ -5462,7 +5464,7 @@ One new version, the lead's to number (167 or later). Names *provisional*.
 | `DropSave` | anybody, in or out of a game | id, key | answered alike, there or not |
 | `OpenSetup.load`, `SetupView.save` | host; all slots | the mode; the save's humans, lost colours, players' names | `SavesOff` |
 | `SetupSelectSave` | host | the entry, the save, the key | `NoSuchSave`, `SaveUnreadable`, `NotSetupHost` |
-| `SetupLoad` | host | `seq`, `without` | `MissingPlayers`, §8.44's |
+| `SetupLoad` | host | nothing | `NoSelection`, `TooFewPlayers` |
 | `GameJoined.names` | a seat | the players' names | |
 
 `SaveSummary`: the file's name, when made, the map's `MapSummary`, difficulty, duration, by colour human, lost, record
@@ -5485,8 +5487,7 @@ comes back reads "Red" for "Ann" (§8.58).
   MCL-Q196 (b), which the user's words settle.
 - **The lobby:** §8.47's screen with E27 §42's load mode: title and caption of a load, the button Load, no arrows, the
   difficulty and the duration's bar dimmed, Random Map dead, the chat. No save of this server: the original's notice.
-- **Load with somebody missing** (MCL-Q199 (b)): a question of our own to the host, Cancel the default: "Bob (Blue) is
-  not here. The computer will play Blue in this game. Load without him?"
+- **Load with somebody missing** (MCL-Q199 (a)): no question; his row in the options reads "Computer", as the original's.
 - **Gone:** `map.save.host`, `map.save.asked`, `map.gone.paused`, `Viewed::stops`, New Game's open begun row. New: the
   words for a stopped game ("Nobody was left in this game. It is among your saved games: AUTOSAVE.") and the refusals'.
 - **Sounds:** none new: the lobby's are §8.47's, the buttons `button.wav`, the save screen's E27's.
@@ -5506,13 +5507,12 @@ server items 2¾, T7c and T7d 5 each with the waiting for the two CPUs), tests a
 | **P2** server: load | the lobby's load mode, `SetupLoad`, `Loaded`, the new journal | `h3-protocol`: `setup.rs`, `setup/load.rs` (new), `session/game.rs`; `h3-server`: `setup.rs`, `registry.rs`, `whole.rs`, `journal/whole.rs` | 2½ |
 | **P3** server: nobody there | the stop, the start's rule, the pause gone | `session/game.rs`, `whole.rs`, `registry.rs`, `fate.rs`, `config.rs` | 1 |
 | **P4** client: save | the save screen and S online, the files, the autosave, the words | `h3-map-client`: `remote/`, `play/leave.rs`, `leaving/view.rs`, `window.rs`, `dialogs.rs`; `h3-client`: `save.rs`, `save/kept.rs` (new), `in_play.rs`; `clients/text/` | 2½ |
-| **P5** client: load | stage 2 under Load Game, the lobby's load mode, the missing players' question, the rows | `h3-view`: `shell/multiplayer.rs`, `shell/scenario/network.rs`, `scenario/load.rs`; `h3-client`: `network.rs`, `network/setup.rs`, `shell.rs`; `h3-map-client`: `setup.rs`, `setup/ask.rs`, `setup/convert.rs`, `setup/headless.rs` | 3 |
+| **P5** client: load | stage 2 under Load Game, the lobby's load mode, the rows | `h3-view`: `shell/multiplayer.rs`, `shell/scenario/network.rs`, `scenario/load.rs`; `h3-client`: `network.rs`, `network/setup.rs`, `shell.rs`; `h3-map-client`: `setup.rs`, `setup/ask.rs`, `setup/convert.rs`, `setup/headless.rs` | 3 |
 | **P6** together | `load.online.window.sh`: two windows save, play on, leave, load through the menus, play a turn; a third seat missing; the server restarted between; the kit; the security doc's lines (`shared/`) | `clients/map/games/`, docs | 1½ |
 
 **13 hours in all; two builders beside each other about 7 to 8 by the clock.** Order: P1's wire first (its first commit,
 both kinds of messages, so that the client can start), then server P1, P2, P3 and client P4, P5; P6 last. Merged as one:
-P3 alone would leave a stopped game with no way back. `cross-lane` server and client. MCL-Q198 (c) adds 1½ h to P2 and P5
-(each client proves its old seat by the token it kept).
+P3 alone would leave a stopped game with no way back. `cross-lane` server and client.
 
 **A small first step, if a kit is wanted before all that (P0, 1½ to 2 h):** the exploit shut and the door moved, on
 today's pause. The server: a game nobody is in pauses at once, and a paused game goes on only when **every** human

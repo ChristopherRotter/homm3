@@ -750,10 +750,10 @@ pub mod wire;
 /// ([`wire::save`]): `ClientMessage::SaveGame` and `DropSave`, `ServerMessage::GameSaved` (the
 /// seat's own save alone, its automatic one unasked) and `SaveDropped`; a game in setup's load mode:
 /// `OpenSetup`'s `load`, `wire::setup::SetupView::load`, a list's entry's saved game
-/// (`wire::setup::MapSummary::save`, `wire::save::SavedGame`), `SetupSelectSave`, `SetupClaim` and
+/// (`wire::setup::MapSummary::save`, `wire::save::SavedGame`), `SetupSelectSave` and
 /// `SetupLoad`, `ServerMessage::SetupEntry`; `GameJoined`'s `names` and `saves`,
 /// `wire::game::HostRules::saves` and `MapOffer::saves`; the refusals `SavesOff`, `TooManySaves`,
-/// `SaveFailed`, `NoSuchSave`, `SaveUnreadable`, `MissingPlayers` and `GameStopped`, and
+/// `SaveFailed`, `NoSuchSave`, `SaveUnreadable` and `GameStopped`, and
 /// `GameReject::SaveKept` (the replay of a game that may go on from a save).
 pub const PROTOCOL_VERSION: u32 = 167;
 

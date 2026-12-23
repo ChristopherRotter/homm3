@@ -540,38 +540,6 @@ TCP/IP, not built: the server loads no save). Options:
 **Recommended (a)**, (b) added once Load Game's TCP/IP is built. Built: (a). Blocks nothing.
 *(2026-12-23: the user's note of the second look asks for the way by Load Game: (b), design-m8 §8.63.)*
 
-#### MCL-Q198 — Who may take which colour when a network game is loaded (E24 M8, design-m8 §8.63, a reading)
-
-The original matches nobody to his old colour: the save's human colours go to the players in the order they
-came into the lobby, and the host moves anybody to any colour by the flags. Whoever has a colour sees its side:
-its map, heroes, towns. So a player can host a save with a second window, take the other's colour, look, and
-leave again (there he can do so alone: his file holds everything). Options:
-
-- **(a) As the original.** No check. If Bob (Blue) hosts, he sits on Red until he clicks his flag; begun so, he
-  sees Ann's map. A friend can stand in for a missing player.
-- **(b) As (a), but each player gets his own colour at once** when his name is the one in the save. The host can
-  still move everybody. Stops the accident, not the look on purpose.
-- **(c) A colour a player held belongs to him:** only the machine that held the seat can take it (its program keeps
-  the proof, nothing to type), at once and by itself; nobody else, not the host either. If he does not come, the
-  computer plays it. The computer's own colours stay free for anyone. No look at the other's side; but nobody can
-  stand in, and who loses his game folder loses his colour (until accounts come, E28).
-
-**Recommended (c)**, about 1½ hours more. Until answered (a) is built. Blocks nothing.
-
-#### MCL-Q199 — A player of the save who does not come (E24 M8, design-m8 §8.63, a reading)
-
-The original loads as soon as two players have a colour; a colour of the save nobody took is the computer's from
-then on, and nothing says so (only its row in the options, which are closed). Options:
-
-- **(a) As the original:** without a word.
-- **(b) The host is asked, by name:** "Bob (Blue) is not here. The computer will play Blue in this game. Load without
-  him?", Cancel the default. Never by a clock. Bob loses nothing: the save stays, and he can host his own later.
-- **(c) Load only when all are there:** nobody is ever replaced, but one player who never comes back ends the game for
-  the others.
-
-**Recommended (b).** Until answered the original's rule with (b)'s question, since the silent hand-over is the exploit
-the user reported in another form. Blocks nothing.
-
 ### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted

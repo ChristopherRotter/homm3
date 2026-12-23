@@ -749,7 +749,6 @@ impl<'r> Session<'r> {
             | ClientMessage::SetupPanel { .. }
             | ClientMessage::SetupBegin { .. }
             | ClientMessage::SetupSelectSave { .. }
-            | ClientMessage::SetupClaim { .. }
             | ClientMessage::SetupLoad { .. } => {
                 out.push(refused(conn, Refusal::NoSuchGame));
             }

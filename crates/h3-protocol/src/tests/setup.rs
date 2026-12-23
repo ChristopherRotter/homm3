@@ -1268,6 +1268,8 @@ fn the_host_begins_on_the_originals_conditions() {
         difficulty: 2,
         duration: 10,
         seats: vec![(HOST, Some(1)), (BOB, Some(0)), (CY, None)],
+        // Bob on red, Ann on blue.
+        names: ["Bob", "Ann", "", "", "", "", "", ""].map(str::to_string),
     };
     assert_eq!(s.begun(), Ok(begun));
 }

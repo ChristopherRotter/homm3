@@ -7,16 +7,18 @@
 //! - **What a join tells** ([`GameSession::named`]): the players' names, which the game's setup had
 //!   told everybody, and whether the game may be saved.
 
+use alloc::boxed::Box;
 use alloc::string::String;
 use alloc::vec::Vec;
 
 use h3_contracts::PlayerId;
 
-use super::{GameSession, game_unseated, refused};
+use super::{GameSession, game_unseated, refused, reply};
 use crate::session::{ConnId, Outbound};
-use crate::wire::Refusal;
 use crate::wire::game::GameReject;
 use crate::wire::save::is_save_name;
+use crate::wire::setup::MapSummary;
+use crate::wire::{Refusal, ServerMessage};
 
 impl GameSession<'_> {
     /// The session with its players' `names` by index (missing ones empty) and whether its host
@@ -62,5 +64,33 @@ impl GameSession<'_> {
         };
         out.push(refused(conn, refusal));
         None
+    }
+
+    /// The host saved the game as `save` for `player` (its request's number `seq`; none for its
+    /// automatic save): told to the connection that holds its seat, if one does, and to nobody else
+    /// (`GameSaved`: the save's id and key, and what a list shows of it, `summary`).
+    pub fn tell_saved(
+        &self,
+        player: PlayerId,
+        seq: Option<u32>,
+        ((save, key), summary): ((String, String), MapSummary),
+        out: &mut Vec<Outbound>,
+    ) {
+        let holder = self
+            .taken()
+            .get(player.index())
+            .and_then(|seat| seat.holder);
+        out.extend(holder.map(|conn| {
+            let summary = Box::new(summary);
+            reply(
+                conn,
+                &ServerMessage::GameSaved {
+                    seq,
+                    save,
+                    key,
+                    summary,
+                },
+            )
+        }));
     }
 }
