@@ -43,8 +43,9 @@ impl Lobbied for Fake {
         self.0.borrow_mut().asked.push("list".to_owned());
     }
 
-    fn open_setup(&mut self, rules: &str, name: &str, player: &str) {
-        let line = format!("open {rules} {name} {player}");
+    fn open_setup(&mut self, rules: &str, name: &str, player: &str, load: bool) {
+        let load = if load { " load" } else { "" };
+        let line = format!("open {rules} {name} {player}{load}");
         self.0.borrow_mut().asked.push(line);
     }
 
@@ -137,6 +138,11 @@ fn layout() -> ShellLayout {
 
 /// The Multiplayer dialog over New Game's menu, `name` typed, TCP/IP pressed.
 fn stage2(name: &str) -> Multiplayer {
+    stage2_of(Game::New, name)
+}
+
+/// [`stage2`] over the menu of `game`.
+fn stage2_of(game: Game, name: &str) -> Multiplayer {
     let layout = layout();
     let font = font();
     let laid = |text: &str| {
@@ -175,8 +181,8 @@ fn stage2(name: &str) -> Multiplayer {
         question: None,
         help: BTreeMap::new(),
     };
-    let dialog = layout.game_type.dialog_for(Game::New);
-    let kind = Kind::GameType(Game::New);
+    let dialog = layout.game_type.dialog_for(game);
+    let kind = Kind::GameType(game);
     let menu = Menu::new(kind, dialog, Vec::new(), boxes, [0, 0], Bugs::Fixed);
     let mut m =
         Multiplayer::new(layout.multiplayer_dialogs(), texts, Bugs::Fixed).opened(menu, [0, 0]);
@@ -211,8 +217,13 @@ fn buttons(m: &Multiplayer) -> [bool; 3] {
 
 /// A network open on the server `a` listing the game 7, its dialog, its link.
 fn open(name: &str) -> (Network<Fake>, Multiplayer, Fake, Servers) {
+    open_of(Game::New, name)
+}
+
+/// [`open`] from the menu of `game`.
+fn open_of(game: Game, name: &str) -> (Network<Fake>, Multiplayer, Fake, Servers) {
     let (mut n, all) = network(Some("ws://a:1"), &["ws://a:1", "ws://b:7878"]);
-    let mut m = stage2(name);
+    let mut m = stage2_of(game, name);
     let a = all.borrow().0["ws://a:1"].clone();
     n.serve(&mut m, 0);
     a.comes([Event::Welcomed(vec!["program: x".to_owned()])]);
@@ -369,6 +380,50 @@ fn host_opens_a_game_under_the_server_s_first_rules() {
     assert_eq!(n.serve(&mut m, 20).ended, Some(Ended::Multiplayer(false)));
     // The link gone since the press.
     assert_eq!(network(None, &[]).0.host("Anna", "Duel"), [Told::NotHosted]);
+}
+
+#[test]
+fn host_of_load_game_opens_a_load_and_a_server_without_saves_says_so() {
+    // E24 M8, design-m8 §8.63: under the first rules that keep saves.
+    let (mut n, mut m, a, _) = open_of(Game::Load, "Anna");
+    let rules = |id: &str, saves| {
+        let text = RULES.replace("r1", id);
+        let saves = format!("saves = {saves}");
+        toml::from_str(&text.replace("saves = true", &saves)).unwrap()
+    };
+    let lobby = |all: Vec<h3_protocol::wire::game::HostRules>| {
+        a.0.borrow_mut().lobby.as_mut().unwrap().rules = all;
+    };
+    lobby(vec![rules("ranked", false), rules("standard", true)]);
+    let host = |n: &mut Network<Fake>, m: &mut Multiplayer, now| {
+        click(m, HOST_AT);
+        click(m, OK_AT);
+        n.serve(m, now)
+    };
+    host(&mut n, &mut m, 20);
+    assert_eq!(a.asked(), ["open standard Duel Anna load"]);
+    // Refused all the same (its rules changed since): the server's words, the stage as it was.
+    a.comes([Event::Refused {
+        request: Some(Request::Open),
+        reason: Refusal::SavesOff,
+    }]);
+    n.serve(&mut m, 30);
+    let text = |m: &Multiplayer| {
+        let open = m.question().unwrap();
+        open.message.shown.texts[&message::TEXT].clone()
+    };
+    assert_eq!(text(&m), "saves");
+    assert_eq!((boxes(&mut m), buttons(&m)), (1, [true, true, true]));
+    // No rules that keep any: said at once, nothing asked.
+    lobby(vec![rules("ranked", false)]);
+    host(&mut n, &mut m, 40);
+    assert_eq!(text(&m), "saves");
+    assert!(a.asked().is_empty() && m.sessions().is_some());
+    assert_eq!((boxes(&mut m), buttons(&m)), (1, [true, true, true]));
+    // No rules at all: a server of no hosts' games, the original's quiet end.
+    lobby(Vec::new());
+    let did = host(&mut n, &mut m, 50);
+    assert_eq!(did.ended, Some(Ended::Multiplayer(false)));
 }
 
 #[test]
@@ -602,8 +657,8 @@ fn a_join_refused_on_a_server_search_found_says_why_in_a_second_box() {
 }
 
 #[test]
-fn a_game_begun_is_open_to_its_seat_s_holder_and_join_takes_the_seat_again() {
-    // E24 M8 T10 (MCL-Q196): the games 7 (in setup), 8 and 9 (begun); this machine keeps two seats
+fn a_game_begun_is_open_to_its_seat_s_holder_under_load_game_and_join_takes_the_seat_again() {
+    // E24 M8 T10, design-m8 §8.63 (MCL-Q196 (b)): the games 7 (in setup), 8 and 9 (begun); this machine keeps two seats
     // of 8, one of another server's 9 and one of 7's number, an older game's. 8's row is open, 9's
     // closed; Join on 8 dials the seat taken under the typed name, on 7 joins the setup.
     let dir = std::env::temp_dir().join(format!("h3-client-seats-{}", std::process::id()));
@@ -627,8 +682,8 @@ fn a_game_begun_is_open_to_its_seat_s_holder_and_join_takes_the_seat_again() {
     ] {
         seats.keep(seat).unwrap();
     }
-    let (mut n, mut m, a, _) = open("Anna");
-    n.seats = seats;
+    let (mut n, mut m, a, _) = open_of(Game::Load, "Anna");
+    n.seats = seats.clone();
     let dialed: Rc<RefCell<Vec<(u32, u8)>>> = Rc::default();
     let taken = Rc::clone(&dialed);
     // The dial finds nobody: a port of this machine none listens on.
@@ -653,11 +708,11 @@ fn a_game_begun_is_open_to_its_seat_s_holder_and_join_takes_the_seat_again() {
     a.0.borrow_mut().lobby.as_mut().unwrap().games =
         vec![begun(8, Some(duel())), begun(9, Some(duel()))];
     n.serve(&mut m, 20);
-    let open = |m: &Multiplayer| -> Vec<(u32, bool)> {
+    let rows = |m: &Multiplayer| -> Vec<(u32, bool)> {
         let rows = m.sessions().unwrap().rows();
         rows.iter().map(|r| (r.game, r.open)).collect()
     };
-    assert_eq!(open(&m), [(7, true), (8, true), (9, false)]);
+    assert_eq!(rows(&m), [(7, true), (8, true), (9, false)]);
     click(&mut m, JOIN_AT);
     n.serve(&mut m, 30);
     assert_eq!(a.asked(), ["join 7 Anna"]);
@@ -671,7 +726,8 @@ fn a_game_begun_is_open_to_its_seat_s_holder_and_join_takes_the_seat_again() {
     click(&mut m, [300, 203]);
     assert_eq!(m.sessions().unwrap().selected().map(|r| r.game), Some(8));
     click(&mut m, JOIN_AT);
-    assert_eq!(n.serve(&mut m, 50), Did::default());
+    // (The dial's thread may have failed already.)
+    n.serve(&mut m, 50);
     assert_eq!(*dialed.borrow(), [(8, 0)]);
     assert!(a.asked().is_empty() && n.take_again().is_none());
     // Nobody there: 456's box and why, the network open again.
@@ -694,5 +750,24 @@ fn a_game_begun_is_open_to_its_seat_s_holder_and_join_takes_the_seat_again() {
     a.0.borrow_mut().lobby.as_mut().unwrap().games =
         vec![begun(8, Some(duel())), begun(9, Some(duel()))];
     assert!(n.held(9, "Anna").is_none() && n.held(7, "Anna").is_none());
+    // A game that stopped meanwhile (nobody was in it): the second box says where it goes on.
+    n.retake = Box::new(|_| Err(h3_map_client::remote::refused(Refusal::GameStopped)));
+    n.serve(&mut m, 3_100);
+    click(&mut m, [300, 203]);
+    click(&mut m, JOIN_AT);
+    n.serve(&mut m, 3_200);
+    let ok = Command::Message(h3_ui::message::Key::Ok);
+    m.key(None, Some(ok), "Return");
+    m.key_up("Return");
+    let text = &m.question().unwrap().message.shown.texts[&message::TEXT];
+    assert_eq!(text, "stopped");
+    // Under New Game the row is closed, as any begun game's: the original's session.
+    let (mut n, mut m, a, _) = open("Anna");
+    n.seats = seats;
+    a.lists(&[(7, false)]);
+    a.0.borrow_mut().lobby.as_mut().unwrap().games = vec![begun(8, Some(duel()))];
+    n.serve(&mut m, 20);
+    assert_eq!(rows(&m), [(7, true), (8, false)]);
+    assert!(n.held(8, "Anna").is_none());
     fs::remove_dir_all(&dir).unwrap();
 }

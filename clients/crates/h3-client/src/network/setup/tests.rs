@@ -61,6 +61,12 @@ impl Wire for Asked {
     fn begin(&mut self, file: Vec<u8>) {
         self.did(format!("begin {file:?}"));
     }
+    fn select_save(&mut self, entry: u32, save: &str, key: &str) {
+        self.did(format!("save {entry} {save} {key}"));
+    }
+    fn load(&mut self) {
+        self.did("load".to_owned());
+    }
     fn open(&self) -> Vec<Ask> {
         Vec::new()
     }
@@ -246,7 +252,7 @@ fn a_host_s_asks_go_out_in_order() {
         .opened_network(Hovers::default(), setup(&told, false))
         .unwrap();
     let (mut wire, mut passed) = (Asked::default(), Passed::default());
-    asked(&mut screen, &mut wire, NO_MAPS, &mut passed);
+    asked(&mut screen, &mut wire, (NO_MAPS, &[]), &mut passed);
     let shown = SetupLook::default();
     assert_eq!(
         wire.0,
@@ -265,7 +271,7 @@ fn a_host_s_asks_go_out_in_order() {
         });
         screen.key(None, Some(Command::Dialog(scenario::BEGIN)), "Return");
     }
-    asked(&mut screen, &mut wire, NO_MAPS, &mut passed);
+    asked(&mut screen, &mut wire, (NO_MAPS, &[]), &mut passed);
     assert_eq!(wire.0, ["say hi", "ping", "say bad"]);
     assert_eq!(passed.notes, ["bad"]);
     // Begin's file unread: told, the setup going on; read, it goes.
@@ -275,7 +281,7 @@ fn a_host_s_asks_go_out_in_order() {
         screen.press([500, 555]);
         screen.release();
         wire.0.clear();
-        asked(screen, wire, maps, passed);
+        asked(screen, wire, (maps, &[]), passed);
     };
     click(&mut screen, &mut wire, &mut passed, NO_MAPS);
     assert_eq!(passed.notes, ["bad", "Alpha.h3m: gone"]);
@@ -283,6 +289,73 @@ fn a_host_s_asks_go_out_in_order() {
     let read: &dyn Fn(&str) -> Result<Vec<u8>, String> = &|_| Ok(vec![1, 2]);
     click(&mut screen, &mut wire, &mut passed, read);
     assert!(wire.0.contains(&"begin [1, 2]".to_owned()), "{:?}", wire.0);
+}
+
+/// A load's screen over the saves `filed`, as the shell opens it over the setup `told`.
+fn loading(filed: &[Filed], told: &SetupView) -> Scenario {
+    let mut load = single().loading("scnrlod.def", 0);
+    let row = |filed: &Filed| kept::entry(filed.file.clone(), &filed.kept);
+    load.set_entries(filed.iter().map(row).collect());
+    load.opened_network(Hovers::default(), setup(told, false))
+        .unwrap()
+}
+
+#[test]
+fn a_load_s_host_names_its_save_with_its_key() {
+    // E24 M8, design-m8 §8.63.
+    let saves = ["Friday", "Saturday"].map(|name| Filed {
+        file: format!("{name}.GM3"),
+        kept: kept::tests::kept(name, "ws://a:1", &format!("4-0-{name}")),
+    });
+    let mut told = view(0);
+    (told.load, told.selection) = (true, None);
+    let mut screen = loading(&saves, &told);
+    let (mut wire, mut passed) = (Asked::default(), Passed::default());
+    asked(&mut screen, &mut wire, (NO_MAPS, &saves), &mut passed);
+    // The list as the files tell it (each save's own summary, its players among it), the first
+    // selected by its id and key.
+    assert_eq!(wire.0[0], "list [\"Two Neighbours\", \"Two Neighbours\"]");
+    assert_eq!(wire.0[1], "save 0 4-0-Friday key of 4-0-Friday");
+    assert!(passed.notes.is_empty());
+    // The server's own summary in its place, told as the save it is; the map's heroes.
+    let mut list: Vec<MapSummary> = saves.iter().map(|f| f.kept.summary.clone()).collect();
+    list[0].name = "The server's".to_owned();
+    let heroes = SetupHeroes::default();
+    told.selection = Some(0);
+    let known = known(Some(&told), &list, &heroes);
+    let mut hear = |event: Event| heard(&event, known, &mut screen, &mut passed);
+    assert!(!hear(Event::Entry(0)) && !hear(Event::Entry(7)));
+    let changed = SetupCause::Changed {};
+    assert!(!hear(Event::State {
+        cause: changed,
+        name: None
+    }));
+    // Refused: a save gone, one of another version, each said; the setup goes on.
+    let refused = |reason| Event::Refused {
+        request: Some(Request::Select(Some(0))),
+        reason,
+    };
+    for reason in [
+        Refusal::NoSuchSave,
+        Refusal::SaveUnreadable,
+        Refusal::BadChoice,
+    ] {
+        assert!(!hear(refused(reason)));
+    }
+    let entry = screen.entry().unwrap();
+    assert_eq!(
+        (entry.file.as_str(), entry.name.as_str()),
+        ("Friday.GM3", "The server's")
+    );
+    // Load, with no file to send.
+    screen.press([500, 555]);
+    screen.release();
+    wire.0.clear();
+    asked(&mut screen, &mut wire, (NO_MAPS, &saves), &mut passed);
+    assert_eq!(wire.0.last().unwrap(), "load");
+    // A save whose file went from the list since (never the screen's own): told.
+    let gone = send(Ask::Save(1, "Gone.GM3".to_owned()), &mut wire, &saves);
+    assert_eq!(gone, Err("Gone.GM3: no save listed".to_owned()));
 }
 
 #[test]
@@ -296,7 +369,7 @@ fn a_change_goes_as_the_wire_names_it() {
     ];
     for (change, text) in changes {
         let mut wire = Asked::default();
-        send(Ask::Set(1, change), &mut wire).unwrap();
+        send(Ask::Set(1, change), &mut wire, &[]).unwrap();
         assert_eq!(wire.0, [format!("set 1 {text}")]);
     }
     let mut wire = Asked::default();
@@ -307,7 +380,7 @@ fn a_change_goes_as_the_wire_names_it() {
         Ask::Colours([Some(1), Some(0), None, None, None, None, None, None]),
         Ask::Options(3, 9),
     ] {
-        send(ask, &mut wire).unwrap();
+        send(ask, &mut wire, &[]).unwrap();
     }
     let sent = [
         "panel 1",
@@ -461,6 +534,8 @@ fn the_ends_and_begin_s_refusals_are_the_original_s_boxes() {
         (Refusal::NoColour, NotBegun::NoColour),
         (Refusal::TooFewPlayers, NotBegun::TooFew),
         (Refusal::OtherMap, NotBegun::Other),
+        (Refusal::NoSuchSave, NotBegun::Gone),
+        (Refusal::SaveUnreadable, NotBegun::Unreadable),
     ];
     for (reason, why) in whys {
         assert_eq!(not_begun(reason), why);

@@ -90,7 +90,8 @@ fn a_load_s_host_lists_its_saves_and_the_guests_see_them() {
         t.pass();
         let friday = (0, String::from("Friday.GM2"));
         assert!(
-            t.asked.contains(&(0, Ask::Save(friday.0, friday.1.clone()))),
+            t.asked
+                .contains(&(0, Ask::Save(friday.0, friday.1.clone()))),
             "{:?}",
             t.asked
         );
@@ -154,7 +155,11 @@ fn the_save_s_humans_come_first_and_the_host_moves_anyone() {
         assert_eq!(s.panel(), Panel::Options);
         let names: Vec<_> = [0, 1, 3].map(|c| name(s, c).unwrap()).into();
         assert_eq!(names, ["Ann", "Bob", "Cleo"]);
-        for id in [advanced::TOWN_LEFT, advanced::HERO_LEFT, advanced::BONUS_LEFT] {
+        for id in [
+            advanced::TOWN_LEFT,
+            advanced::HERO_LEFT,
+            advanced::BONUS_LEFT,
+        ] {
             assert!(s.state(id).hidden, "{id}");
         }
         assert!(!s.takes(HANDICAPPED));

@@ -119,6 +119,18 @@ impl Wire for Line {
     fn begin(&mut self, _file: Vec<u8>) {
         panic!("Begin")
     }
+    fn select_save(&mut self, entry: u32, save: &str, key: &str) {
+        self.heroes = SetupHeroes::default();
+        let message = ClientMessage::SetupSelectSave {
+            entry,
+            save: save.to_owned(),
+            key: key.to_owned(),
+        };
+        self.ask(Request::Select(Some(entry)), message);
+    }
+    fn load(&mut self) {
+        panic!("Load")
+    }
     fn open(&self) -> Vec<Ask> {
         self.asks.iter().filter_map(|(r, _)| ask_of(*r)).collect()
     }
@@ -176,6 +188,8 @@ struct Room {
     players: Vec<Player>,
     /// The single screen each opens from.
     single: Scenario,
+    /// A load's: the saves every player keeps, the server's too.
+    saves: Vec<Filed>,
     /// Where a press may ask something.
     points: Vec<[i32; 2]>,
     draw: Draw,
@@ -247,6 +261,7 @@ impl Room {
             core: Core::new(named, (1, 10), bounds),
             players: Vec::new(),
             single: single(),
+            saves: Vec::new(),
             points: points(),
             draw: Draw(seed),
             joined: 0,
@@ -311,7 +326,7 @@ impl Room {
     fn take(&mut self, k: usize) {
         let Player { line, screen, .. } = &mut self.players[k];
         let screen = screen.as_mut().unwrap();
-        asked(screen, line, NO_MAPS, &mut Passed::default());
+        asked(screen, line, (NO_MAPS, &self.saves), &mut Passed::default());
     }
 
     /// The first ask of player `k` answered, if one is open.

@@ -111,12 +111,18 @@ fn a_made_save_is_listed_with_its_map_its_difficulty_and_its_time() {
     // No folder: nothing, nothing told (E27 M4 T6).
     assert!(entries_of(&install.join("none"), &install, &rules).is_empty());
     assert_eq!(
-        listing(&install.join("none"), &install, &rules, &broken()),
+        listing(
+            &install.join("none"),
+            &install,
+            &rules,
+            &broken(),
+            Which::Own
+        ),
         Listing::default()
     );
     // E27 M4 T6 (the review's B5): a folder that does not read (a file in its place) lists
     // nothing and says why.
-    let unreadable = listing(&path, &install, &rules, &broken());
+    let unreadable = listing(&path, &install, &rules, &broken(), Which::Own);
     assert!(unreadable.entries.is_empty());
     assert_eq!(unreadable.unread.len(), 1);
     assert!(
@@ -147,7 +153,7 @@ fn a_save_without_its_map_or_of_other_rules_is_broken() {
     assert_eq!(listed[0].name, "Broken");
     assert_ne!(listed[1].name, "Broken");
     // E27 M4 T6 (the review's B7): why a save is listed broken, told once a listing.
-    let told = listing(&games, &install, &rules, &broken()).unread;
+    let told = listing(&games, &install, &rules, &broken(), Which::Own).unread;
     assert_eq!(told.len(), 1, "{told:?}");
     let other = games.join("other.GM1");
     assert!(
@@ -160,7 +166,7 @@ fn a_save_without_its_map_or_of_other_rules_is_broken() {
         .unwrap()
         .set_len(crate::save::MOST_BYTES + 1)
         .unwrap();
-    let all = listing(&games, &install, &rules, &broken());
+    let all = listing(&games, &install, &rules, &broken(), Which::Own);
     assert_eq!(all.entries.len(), 3);
     assert!(
         all.unread
