@@ -2952,6 +2952,7 @@ pub(crate) mod tests {
     mod graft;
     mod hosted;
     mod level;
+    mod opened;
     mod rejoin;
     mod screens;
     mod town;

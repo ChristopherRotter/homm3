@@ -354,6 +354,32 @@ fn each_decision_s_notice_and_its_closing_answer() {
 }
 
 #[test]
+fn a_decision_s_visitor_is_the_hero_whose_visit_asks_it() {
+    // E24 M8 T10: every decision of a visit names its hero; a walk the server steps on and a town's
+    // hire none.
+    for (decision, ..) in decisions() {
+        let hero = match &decision {
+            Decision::Walk { .. } => None,
+            Decision::Market { market } => market.hero,
+            _ => Some(0),
+        };
+        assert_eq!(visitor(&decision), hero, "{decision:?}");
+    }
+    assert_eq!(visitor(&Decision::Walk { hero: 0 }), None);
+    let garrison = Decision::Hire {
+        hire: Hire {
+            target: HireTarget::Garrison { town: 2 },
+            source: HireSeen::Object {
+                object_type: 1,
+                anchor: ANCHOR,
+            },
+            creatures: Vec::new(),
+        },
+    };
+    assert_eq!(visitor(&garrison), None);
+}
+
+#[test]
 fn each_notice_its_key() {
     for (notice, key) in Notice::ALL.into_iter().zip(KEYS) {
         assert_eq!(notice.key(), key);

@@ -106,6 +106,9 @@ use crate::world_play;
 use h3_battle_client::writes;
 
 pub(crate) mod before;
+mod front;
+pub(crate) mod opened;
+mod options;
 pub(crate) mod talk;
 use talk::Talk;
 
@@ -874,9 +877,9 @@ pub(crate) trait Session {
     fn dialog_closed(&mut self, _closed: Closed) -> Result<Option<End>, String> {
         Ok(None)
     }
-    /// The host's settings as last read (E27 M5 T1b); none without its dialogs. Of their effects
-    /// on the map the volumes are built ([`Session::volumes`]) and Quick Combat; the speeds and
-    /// the flags are not (the map client's).
+    /// The host's settings as last read (E27 M5 T1b); none without its dialogs. The map's play
+    /// takes the volumes ([`Session::volumes`]), Quick Combat and Town Outlines from them, since
+    /// E24 M8 T10 the speeds, Show Route and Move Reminder too (`window::options`).
     fn settings(&self) -> Option<Settings> {
         None
     }
@@ -2344,6 +2347,19 @@ pub(crate) fn reported(
             others: session.as_deref().is_some_and(|s| s.online()),
             ..Hosted::default()
         });
+        // The host's system options (E24 M8 T10, design-m8 §8.60).
+        options::begin(&mut start, session.as_deref().and_then(Session::settings));
+    }
+    // A decision the game holds open for the viewer: its box at the view's start (E24 M8 T10,
+    // design-m8 §8.57), or closed as before the view where none can be laid out.
+    if let (Some(s), Some(win)) = (session.as_deref_mut(), lent_window.as_deref()) {
+        visitor = opened::lay(&*s, &mut painter, (&mut start, &ids), &mut opened)?;
+        fighter = visitor;
+        if visitor.is_some() {
+            lines.push("0 ms: a decision open as the view opens: its box asks it".to_owned());
+        } else if s.online() {
+            before::close_open(s, (host_ms(win), true), lines)?;
+        }
     }
     // The battles' first frames the switches fade in (E24 M4 T5b2, design §5.21).
     if let Some(list) = &battles {
@@ -2507,6 +2523,8 @@ pub(crate) fn reported(
     let mut ended_turn: Option<Ended> = None;
     // The view's end by the game's word (E24 M8 T8b, `crate::leaving`).
     let mut ending = leaving::Ending::default();
+    // The last battle against the waiting viewer the window was called to the front for (E24 M8 T10).
+    let mut called: Option<u32> = None;
     // Another player's turns grafted on that the record no longer lists (E24 M8 T5b1: closed with
     // no walk the viewer saw): the view's turns past the record's.
     let mut vanished = 0_usize;
@@ -2692,6 +2710,13 @@ pub(crate) fn reported(
                 }
             }
         }
+        // The waiting viewer attacked (E24 M8 T10, design-m8 §8.57).
+        if let Some((at, battle)) = replay.called()
+            && at <= clock.ms(now)
+            && called.replace(battle) != Some(battle)
+        {
+            front::call(win, at, "the viewer is attacked", &mut *lines);
+        }
         // The map's clock held at a change's millisecond while its held draws show.
         if let Some((_, t)) = hold {
             clock.seek(now, t);
@@ -2772,7 +2797,10 @@ pub(crate) fn reported(
                     // a move's (F4-7).
                     let (x, y) = (clamp(x, look.frame[0]), clamp(y, look.frame[1]));
                     (mouse, pointer) = (Some([x, y]), None);
-                    input.push(if down {
+                    input.push(if down && held.ctrl.contains(&true) {
+                        // With Ctrl a tile's path shows, never walked (E24 M8 T10, Show Route).
+                        Action::PathPress([x, y])
+                    } else if down {
                         Action::Press([x, y])
                     } else {
                         Action::Release([x, y])
@@ -2966,6 +2994,7 @@ pub(crate) fn reported(
                     Action::Pointer(_) => 2,
                     Action::Click(_)
                     | Action::Press(_)
+                    | Action::PathPress(_)
                     | Action::Release(_)
                     | Action::RightPress
                     | Action::RightRelease => 3,
@@ -3505,6 +3534,12 @@ pub(crate) fn reported(
                     s.settings()
                 ));
             }
+            // What the map reads of them from the close on (E24 M8 T10, design-m8 §8.60).
+            options::closed(
+                (&mut start, &mut replay),
+                closed_at.unwrap_or(t),
+                s.settings(),
+            );
             // What the bars set stays, or what a kept message closed goes (E24 M8, design-m8
             // §8.53).
             if let (Some((_, player)), Some((music, effects))) = (&mut *audio, s.volumes()) {
@@ -3545,6 +3580,29 @@ pub(crate) fn reported(
             hw = None;
             (renew, after_battle) = (true, true);
             continue 'run;
+        }
+        // An ally's town clicked (E24 M8 T10, design-m8 §8.57): what the session's view tells of it.
+        if let Some(s) = session.as_deref_mut()
+            && let Some(asked) = replay.ally_asked()
+        {
+            let creatures = Creatures::new(s.rules());
+            let view = s.view();
+            let town = view.and_then(|view| {
+                h3_map_view::engine::town_at(&view, asked.1, painter.art(), picks, &creatures)
+            });
+            lines.push(format!(
+                "{} ms: an ally's town clicked, {}",
+                asked.0,
+                if town.is_some() {
+                    "selected"
+                } else {
+                    "not in the view"
+                }
+            ));
+            hosted(&mut start).allies.push((asked, town.clone()));
+            replay.add_ally(asked, town.as_ref());
+            renew = true;
+            continue;
         }
         // The host's questions answered in the order of their milliseconds (E24 M5 T8, R2-5): a
         // run to the clock may ask several, each of the state before the first.
@@ -3589,6 +3647,10 @@ pub(crate) fn reported(
                 .view()
                 .filter(|_| opened.is_some())
                 .and_then(|view| town_play::opened_town(&view, asked.opened, &sources));
+            // An ally's town, its buildings in the view while a hero of the viewer's is in it
+            // (TWN-VEW-004): no `Open` either (the owner's alone), so no visit's boxes.
+            // stub: MCL-STUB-92 (from afar its buildings are not in the view: no town screen)
+            let ally = replay.ally_selected();
             // A hero's entry sends no `Open` (E24 M7 T3a2): its walk's visit ran the buildings and
             // the learning; its walk's events are the visit's boxes', as an `Open`'s are. Nor does
             // a screen on another player's turn (E24 M8 T5b2c3b: a server refuses a command off
@@ -3596,7 +3658,9 @@ pub(crate) fn reported(
             // visit): no visit's boxes then.
             let opened = match (town, asked.opened) {
                 (Some(_), TownOpened::Entered(_)) => s.view().ok_or_else(|| "no view".to_owned()),
-                (Some(_), _) if asked.waiting => s.view().ok_or_else(|| "no view".to_owned()),
+                (Some(_), _) if asked.waiting || ally => {
+                    s.view().ok_or_else(|| "no view".to_owned())
+                }
                 (Some(town), _) => {
                     let command = TownCommand::Open { town };
                     match s.town(host_ms(win), command)? {
@@ -3605,9 +3669,12 @@ pub(crate) fn reported(
                     }
                 }
                 (None, _) if came => Err(KeptMessage::Turn.told().to_owned()),
+                (None, _) if ally => {
+                    Err("an ally's town, its buildings not in the view".to_owned())
+                }
                 (None, _) => Err("no town of the viewer's opened".to_owned()),
             };
-            let events = if asked.waiting {
+            let events = if asked.waiting || ally {
                 Vec::new()
             } else {
                 s.last_events()
@@ -3847,8 +3914,20 @@ pub(crate) fn reported(
                 }
                 Err(why) => {
                     lines.push(format!("{t} ms: the town screen did not open: {why}"));
-                    hosted(&mut start).closed.push(t);
-                    replay.close_town(t, None);
+                    let host = hosted(&mut start);
+                    host.closed.push(t);
+                    // An ally's town's screen from afar: its notice (`MCL-STUB-92`).
+                    let notice = host.notice(Notice::Town).filter(|_| ally).cloned();
+                    let closing = notice.map(|told| Closing {
+                        at: clock.ms(win.ticks_ns()),
+                        point: mouse.unwrap_or(OFF),
+                        told: Some(told),
+                        select: None,
+                        after: None,
+                        music: None,
+                    });
+                    host.closes.extend(closing.clone().map(|c| (t, c)));
+                    replay.close_town(t, closing);
                     if !asked.waiting {
                         close_levels(s, t, &mut *lines)?;
                     }
@@ -5226,6 +5305,18 @@ pub(crate) fn reported(
                 replay.tell(&grown);
             }
             replay.add_level(&asked, &next, status);
+            // What the engine opened after the level-up of a decision open as the view opened (E24
+            // M8 T10): its box after it.
+            if !late && defending.is_none() {
+                let at = clock.ms(win.ticks_ns()).max(t);
+                let level = (at, asked.hero, asked.level, &next[..]);
+                let view = (&mut start, &mut replay);
+                if opened::after_level(&*s, &mut painter, view, &mut opened, level)? {
+                    lines.push(format!(
+                        "{at} ms: a decision open after the level-up: its box"
+                    ));
+                }
+            }
             renew = true;
             continue;
         }

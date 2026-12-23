@@ -13,7 +13,7 @@ use super::turns::laid;
 use crate::finds::HeroShown;
 use crate::hover::frame;
 use crate::levels::{self, LevelUp, Offer};
-use crate::live::{Drawn, HeroStatus, KingdomHero, KingdomTown, Status, TOWN_CLASS};
+use crate::live::{Drawn, HeroStatus, KingdomHero, KingdomTown, Status, TOWN_CLASS, TownListed};
 use crate::reach::{
     AnswerAsked, AnswerKey, Closing, Hosted, LevelAsked, Pick, Reach, RevisitAsked, Stand,
     TownAfter, WalkAsked,
@@ -1086,6 +1086,29 @@ fn a_visit_s_level_ups_and_no_box_open_at_its_walk_s_end() {
     assert_eq!(l.level_asked(), None);
 }
 
+/// A walk's (`walk` of a record's) find: a hero's entry into the fixture's town, its first object.
+pub(super) fn entry(walk: usize) -> Found {
+    Found {
+        marked: None,
+        at: at(3, 2),
+        first: Vec::new(),
+        again: None,
+        gain: Gain::default(),
+        found: None,
+        taken: None,
+        event: false,
+        lists: Lists::Kept,
+        blocks: None,
+        ask: None,
+        flag: None,
+        fight: None,
+        walk: Some(walk),
+        levels: Vec::new(),
+        town: Some(0),
+        thieves: None,
+    }
+}
+
 #[test]
 fn a_heros_entry_into_a_town_asks_the_hosted_town_screen_its_close_ends_the_visit() {
     // E24 M7 T3a2 (design §7.21): a live walk ending on a town of the viewer's entrance, with a
@@ -1479,7 +1502,7 @@ fn a_message_during_the_engine_s_walk_waits_for_its_end() {
 }
 
 /// A hero's status window with `count` creatures of type 0 in its first slot.
-fn hero_status(hero: u8, own_name: bool, count: i32) -> HeroStatus {
+pub(super) fn hero_status(hero: u8, own_name: bool, count: i32) -> HeroStatus {
     let mut army = [None; 7];
     army[0] = Some(Stack { creature: 0, count });
     HeroStatus {
@@ -1504,6 +1527,17 @@ fn town_status(count: i32) -> crate::live::TownStatus {
         army,
         silo: Vec::new(),
         income: 500,
+    }
+}
+
+/// Red's town listed with [`town_status`]'s window of `count` creatures.
+fn town_listed(count: i32) -> TownListed {
+    TownListed {
+        row: KingdomTown::default(),
+        chosen: ChosenTown {
+            at: at(3, 2),
+            status: town_status(count),
+        },
     }
 }
 
@@ -1606,8 +1640,7 @@ fn the_dismissed_hero_dissolves_off_the_map_then_the_close_updates_the_map() {
         gone: vec![16],
         came: Vec::new(),
         heroes: vec![(20, row(700), hero_status(20, true, 25))],
-        towns: vec![None],
-        rows: Vec::new(),
+        towns: Vec::new(),
         pictures: Vec::new(),
         resources: None,
         dismissed: Some(16),
@@ -1644,8 +1677,7 @@ fn the_dismissed_hero_dissolves_off_the_map_then_the_close_updates_the_map() {
         gone: vec![20],
         came: Vec::new(),
         heroes: vec![(16, row(5), hero_status(16, false, 10))],
-        towns: vec![None],
-        rows: Vec::new(),
+        towns: Vec::new(),
         pictures: Vec::new(),
         resources: None,
         dismissed: Some(20),
@@ -1696,8 +1728,7 @@ fn the_visitor_into_the_garrison_leaves_the_map_and_the_list_at_the_close() {
         gone: vec![16, 99],
         came: Vec::new(),
         heroes: vec![(20, row(700), hero_status(20, true, 25))],
-        towns: vec![Some(town_status(5))],
-        rows: Vec::new(),
+        towns: vec![town_listed(5)],
         pictures: Vec::new(),
         resources: None,
         dismissed: None,
@@ -1778,7 +1809,7 @@ fn a_build_marks_the_towns_row_and_gives_its_object_a_new_picture_at_the_close()
     // E24 M7 T4d2 (design-m7 §7.30): the town's row after the screen (its Fort and the day's
     // mark: its portrait in the list), its object drawn as a fortified town from the close's
     // draw on (the view's pictures: `object_template_redraw` at the build), the resource bar
-    // with the cost spent; a row past the list passed over. The heroes as they were.
+    // with the cost spent. The heroes as they were.
     let mut start = town_start();
     let village = KingdomTown {
         faction: 0,
@@ -1802,8 +1833,10 @@ fn a_build_marks_the_towns_row_and_gives_its_object_a_new_picture_at_the_close()
             (16, row(5), hero_status(16, false, 10)),
             (20, row(6), hero_status(20, true, 20)),
         ],
-        towns: vec![None],
-        rows: vec![fort, village],
+        towns: vec![TownListed {
+            row: fort,
+            ..town_listed(30)
+        }],
         pictures: vec![(2, picture.clone())],
         resources: Some([1, 2, 3, 4, 5, 6, 700]),
         ..TownAfter::default()
@@ -1821,7 +1854,7 @@ fn a_build_marks_the_towns_row_and_gives_its_object_a_new_picture_at_the_close()
             (16, row(5), hero_status(16, false, 10)),
             (20, row(6), hero_status(20, true, 20)),
         ],
-        towns: vec![None],
+        towns: Vec::new(),
         ..TownAfter::default()
     };
     let l = town_closed(&start, after, None);
@@ -1852,8 +1885,7 @@ fn the_selected_hero_keeps_its_choice_where_the_list_moved_it() {
         gone: vec![16],
         came: Vec::new(),
         heroes: vec![(20, row(700), hero_status(20, true, 25))],
-        towns: vec![None],
-        rows: Vec::new(),
+        towns: Vec::new(),
         pictures: Vec::new(),
         resources: None,
         dismissed: None,
@@ -1899,7 +1931,6 @@ fn the_garrison_hero_out_stands_after_the_map_s_heroes_and_is_chosen() {
             (42, row(1500), hero_status(42, false, 40)),
         ],
         towns: Vec::new(),
-        rows: Vec::new(),
         pictures: Vec::new(),
         resources: None,
         dismissed: None,
@@ -1946,8 +1977,7 @@ fn a_town_s_stacks_moves_alone_build_its_window_again() {
             (16, row(0), hero_status(16, false, 10)),
             (20, row(0), hero_status(20, true, 20)),
         ],
-        towns: vec![Some(town_status(12))],
-        rows: Vec::new(),
+        towns: vec![town_listed(12)],
         pictures: Vec::new(),
         resources: None,
         dismissed: None,
@@ -1974,7 +2004,6 @@ fn without_the_mouse_over_s_facts_a_town_s_moves_know_no_hero() {
         came: Vec::new(),
         heroes: vec![(16, row(5), hero_status(16, false, 10))],
         towns: Vec::new(),
-        rows: Vec::new(),
         pictures: Vec::new(),
         resources: None,
         dismissed: None,
@@ -2023,7 +2052,6 @@ fn a_sleeping_hero_stays_asleep_through_the_close() {
             (42, row(7), hero_status(42, false, 40)),
         ],
         towns: Vec::new(),
-        rows: Vec::new(),
         pictures: Vec::new(),
         resources: None,
         dismissed: None,
@@ -2144,7 +2172,6 @@ fn a_hero_back_out_of_the_garrison_faces_right() {
         came: Vec::new(),
         heroes: vec![(20, row(0), hero_status(20, true, 20))],
         towns: Vec::new(),
-        rows: Vec::new(),
         pictures: Vec::new(),
         resources: None,
         dismissed: None,
@@ -2160,7 +2187,6 @@ fn a_hero_back_out_of_the_garrison_faces_right() {
             (16, row(0), hero_status(16, false, 10)),
         ],
         towns: Vec::new(),
-        rows: Vec::new(),
         pictures: Vec::new(),
         resources: None,
         dismissed: None,

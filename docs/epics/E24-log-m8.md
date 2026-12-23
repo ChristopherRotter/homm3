@@ -2265,3 +2265,40 @@ On the user's Windows 10 PC, a server and two windows; his notes and the program
   `cited`. The last head's runs: the task's report.
 - **Left:** MCL-Q192 (a human who leaves under a computer's attack); `MCL-STUB-90` (the attacker's time
   under his result window); the runners that lost their `--computer 2` run by the lead with the merge.
+
+### M8 T10 item 19 — the system options on the map (2026-12-22)
+
+- **The start:** `map-client/e24-m8-t10-options` from the second hand test's branch (600374e05). Client only:
+  no server, engine or protocol change.
+- **Read:** every reader of the settings' globals; `tile_click_path`'s path branch, `hero_move_loop`'s start and
+  end, `network_hero_step` 0x481ED0 whole (`docs/exe/map.toml`).
+- **Built** (design-m8 §8.60): Walk Speed, Computer Walk Speed, Blackout Computer, Window Scroll Speed, Show
+  Route and Move Reminder from the host's settings at a view's start and from a dialog's close on
+  (`timeline/options.rs`, `Hosted::options`, `Replay::set_options`; `h3-map-client`'s `window/options.rs`), in
+  a single game, a hot seat and a network game. Ctrl and a click show a path without walking it
+  (`Action::PathPress`). The map covered through a computer's turn under Blackout.
+- **Found by reading:** in a network game another human's walks go at the viewer's Enemy Speed and Blackout
+  hides them; with Show Route off a red path still shows for a hero out of points.
+- **Found while building:** a record's walk judged seen by the engine moved the view under Blackout.
+- **Already so, checked:** Town Outlines (read as the town opens), Quick Combat (§8.39); Video Subtitles has no
+  reader on the map. **Stub:** `MCL-STUB-96`, Animate SpellBook.
+- **Sounds:** none new, the ledger unchanged.
+- **Tests:** `h3-map-view`'s `timeline/tests/options.rs` (each setting's every value against the read table, a
+  change in the middle of play and of another's step, the others' walks in a server's view at each speed);
+  `h3-map-client`'s `window/options.rs`.
+
+### M8 T10, the view's items 2, 3, 5, 10 and 17 (2026-12-22)
+
+- **The start:** T10's list; `map-client/e24-m8-t10-view` on the second hand test's fixes; the client alone.
+- **Read:** `town_select`, `town_list_update`, `tile_click_path` from 0x40AA25, `hero_move_loop`'s modes 3 and
+  5, `town_visit`'s redraws, `network_battle` and `hero_select`'s list lookup, `minimap_draw`'s gate,
+  `ai_shield_draw`, `covered_view_redraw`'s callers, message 1016, `adventure_key_down`'s Enter.
+- **Built** (design-m8 §8.57): a town just taken in the list with its choice; an ally's town selected; the
+  attacked hero or town selected and the window raised; the shield as read, and the minimap drawn on the
+  others' turns (it never was); a decision open as a view opens asked by its box.
+- **Tests:** `h3-map-view`'s `timeline/tests/towns.rs`, `shield.rs`, `opened.rs`, `defends.rs` (what an attack
+  selects), `battles.rs`; `tests/engine/changes.rs` (a town taken, a decision open at a record's start),
+  `notice/tests.rs`; `h3-map-client`'s loopback `play/tests/opened.rs` (a School's choice and a level-up open
+  for a client that kept nothing: on the installation), `rejoin.rs`.
+- **Lifted:** `MCL-STUB-58`; **new:** `MCL-STUB-92`, `-93`, MCL-Q194, `-195`.
+- **Left:** the town list's order on later days (MCL-Q38); an ally's town screen from afar (MCL-Q195).

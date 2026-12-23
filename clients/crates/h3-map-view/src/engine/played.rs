@@ -61,7 +61,7 @@ use h3_kernel::Handle;
 use h3_map::model::Pos;
 use h3_map::writer::ObjectTemplate;
 use h3_protocol::wire::game::{
-    AdventureCommand, AdventureEvent, Answer, Boat as WireBoat, GameCommand, GameEvent,
+    AdventureCommand, AdventureEvent, Answer, Boat as WireBoat, Decision, GameCommand, GameEvent,
     GameObservation, MapHero, Month, Object, Pos as WirePos, PrimarySkill, SystemCommand, Week,
 };
 use h3_protocol::wire::{Observation, ServerMessage, Side, WireU64};
@@ -73,7 +73,7 @@ use super::{Art, Creatures, Loaded, Refused, changes, int, panels, row};
 use crate::art::MapArt;
 use crate::art::told::ToldArt;
 use crate::levels::{LevelUp, Offer};
-use crate::live::{Boat, Chosen, ChosenTown, Facing, LiveBoat, LiveHero, Stack};
+use crate::live::{Boat, Chosen, ChosenTown, Facing, LiveBoat, LiveHero, Stack, TownListed};
 use crate::scholar::{self, Scholar};
 use crate::tables::TownArt;
 use crate::timeline::{CastSeen, Move, Sea, SeenHero, Sighted};
@@ -116,6 +116,10 @@ pub struct Played {
     pub waits: bool,
     /// The viewer's visits (E24 M4 T4b1), one a walk, in order.
     pub visits: Vec<Visit>,
+    /// The towns the viewer's visits took (E24 M8 T10, design-m8 §8.57), each with its visit's
+    /// walk ([`Visit::walk`]): its row and its choice as the view had it once the events that took
+    /// it were told, for the town's list at once ([`crate::timeline::Start::took`]).
+    pub took: Vec<(usize, TownListed)>,
     /// The viewer's heroes' level-ups (E24 M4 T4b1), in order: each visit's its own
     /// ([`Visit::levels`]; since E24 M4 T6, the reviewer's R2-3, the record's start's experience
     /// is no longer followed through the tables' thresholds).
@@ -438,6 +442,10 @@ pub fn pickup(rules: &GameRuleset, object_type: u16) -> bool {
 /// between them too), past every walk's place, so that no walk's end tells its find.
 pub const REVISIT: usize = usize::MAX / 2 + 1;
 
+/// The walk key of the visit whose decision was open as the record starts (E24 M8 T10, design-m8
+/// §8.57: a seat that came back to it): before every revisit's, past every walk's place.
+pub const OPENED: usize = REVISIT - 1;
+
 /// One of the viewer's visits in a record (E24 M4 T4b1, design §5.14, *provisional*): a walk's
 /// last tile, the visited object's entrance or its own tile visited from beside, the command's
 /// events and the answers the record gives after it, each with its events. Since E24 M4 T6 (the
@@ -684,6 +692,7 @@ pub fn played_drawn(
     let mut week = (day / 7 + 1, observation.week.clone());
     let mut month = (day / 28 + 1, observation.month);
     let mut visits: Vec<Visit> = Vec::new();
+    let mut took = Vec::new();
     // The visit the next events belong to (the last one, from its walk to another command), and
     // whether its army dialog is open (E24 M4 T6, R2-4).
     let mut visiting = false;
@@ -723,6 +732,17 @@ pub fn played_drawn(
     // The table of the viewer's turn the last events started: what the reveal after them shows is
     // its start's (E24 M8 T9: a new day's Cover of Darkness).
     let mut starting: Option<usize> = None;
+    // The visit whose decision is open as the record starts (E24 M8 T10): its answers and what they
+    // tell are its own; a level-up of a battle the viewer defended (in another's turn) until it
+    // closes.
+    let mut came_back = false;
+    if let Some((visit, up)) = open_visit(&observation, rules, &loaded.creatures) {
+        pending = up.as_ref().map(|_| levels.len());
+        army = matches!(observation.decision, Some(Decision::ArmyDialog { .. }));
+        levels.extend(up);
+        visits.push(visit);
+        (visiting, came_back) = (true, waits);
+    }
     let kept = super::kept(file_art);
     let shown: Vec<(u16, Pos)> = observation
         .adventure
@@ -1199,6 +1219,21 @@ pub fn played_drawn(
                     let taught = scholar::of(&observation, events, rules);
                     visit.scholar = visit.scholar.take().or(taught);
                 }
+                // A town the batch's visit took, with what the batch told of it (E24 M8 T10).
+                let taken = events.iter().find_map(|e| match e {
+                    GameEvent::Adventure {
+                        event: AdventureEvent::TownCaptured { town, owner, .. },
+                    } if *owner == viewer => Some(*town),
+                    _ => None,
+                });
+                if let (Some(town), Some(visit)) = (taken, owner.and_then(|k| visits.get(k))) {
+                    let art = told.as_ref().map_or(file_art, |t| &t.art);
+                    let picks = loaded.live.as_ref().and_then(|l| l.picks);
+                    let town = observation.towns.iter().find(|t| t.town == town);
+                    let town =
+                        town.and_then(|t| panels::town_listed(t, art, picks, &loaded.creatures));
+                    took.extend(town.map(|town| (visit.walk, town)));
+                }
                 if starts {
                     let art = told.as_ref().map_or(file_art, |t| &t.art);
                     let (table, chosen) = turn(&observation, loaded, art, rules, &week, month);
@@ -1227,6 +1262,9 @@ pub fn played_drawn(
                 if !own_told.is_empty() {
                     told_sighted.add(own_told.clone());
                     loose.push(own_told);
+                }
+                if came_back && observation.decision.is_none() {
+                    (visiting, came_back) = (false, false);
                 }
             }
             ServerMessage::GameReveal { reveal, .. } => {
@@ -1434,6 +1472,7 @@ pub fn played_drawn(
         towns,
         waits,
         visits,
+        took,
         levels,
         walkers,
         commands,
@@ -1872,6 +1911,39 @@ fn held(observation: &GameObservation, hero: u16, creatures: &Creatures) -> (Opt
     };
     let hero_type = details.and_then(|d| u8::try_from(d.hero_type).ok());
     (hero_type, held)
+}
+
+/// The visit of the decision open in `observation` (E24 M8 T10, [`OPENED`]), on its hero's tile, and
+/// its level-up; none without one, or for one no visit asks ([`crate::notice::visitor`]).
+fn open_visit(
+    observation: &GameObservation,
+    rules: &GameRuleset,
+    creatures: &Creatures,
+) -> Option<(Visit, Option<Leveled>)> {
+    let decision = observation.decision.as_ref()?;
+    let asks = crate::notice::visitor(decision);
+    let mut heroes = observation.adventure.heroes.iter();
+    let (hero, at) = (heroes.find(|h| Some(h.id) == asks))
+        .and_then(|h| tile(h.pos.x, h.pos.y, h.pos.level).map(|at| (h.id, at)))?;
+    let up = match decision {
+        Decision::LevelUp { level_up } => leveled(observation, rules, level_up),
+        _ => None,
+    };
+    let (hero_type, held) = held(observation, hero, creatures);
+    let visit = Visit {
+        at,
+        walk: OPENED,
+        hero,
+        hero_type,
+        held,
+        levels: up.iter().map(|_| 0).collect(),
+        events: Vec::new(),
+        answers: Vec::new(),
+        revealed: Vec::new(),
+        battle: None,
+        flag: None,
+    };
+    Some((visit, up))
 }
 
 /// A level-up's facts folded into `levels` with `event` (E24 M4 T4b1): a `LevelUpOpened`'s
