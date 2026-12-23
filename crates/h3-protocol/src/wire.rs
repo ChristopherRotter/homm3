@@ -1772,7 +1772,7 @@ pub enum ClientMessage {
         /// The line.
         text: String,
     },
-    /// The artifact on the seat's cursor in its open trade (E24 M6 T9, v163; GAM-TEM-005, design-m6
+    /// The artifact on the seat's cursor in its open trade (E24 M6 T9, v164; GAM-TEM-005, design-m6
     /// §6.61): the place of its trade's hero it was picked up at, none once nothing is held. The
     /// trade's other player alone is told it (`TradeHeld`), as the original sends the hero without it
     /// after the press (`swap_network_sync` 0x5AFBF0). No command: it takes no number, moves
@@ -1816,12 +1816,24 @@ pub enum ClientMessage {
         /// The answer: OK, else Cancel.
         ok: bool,
     },
+    /// The seat's screen begins its player's turn of `day` (E24 M8 T10, v163; MCL-Q168 (b),
+    /// MCL-Q167 (a); the original's turn's time starts on its player's screen): said once what
+    /// comes before it was shown (the other players' walks, a battle's result, the last turn's
+    /// "Your time has expired"), it starts the turn's timer, which waits for it 15 s at most
+    /// (`GameClock::begins`). Unnumbered and unanswered but by the seat's `GameClock`; nothing for
+    /// another day's turn or a timer that runs, `GameRejected { NotSeated }` numbered 0 for a
+    /// connection without a seat. The seat's first accepted command of the turn says it too.
+    TurnBegun {
+        /// The day of the turn, as the seat's view has it.
+        day: u32,
+    },
     /// Open a game in setup (E24 M8 T7b1, v150; design-m8 §8.42): played under the server's rules
     /// for hosts' maps `rules` (`HostRules::id`; its difficulty the setup's first), named `name`,
     /// its host's slot 0 named `player`. Answered `SetupOpened`, then the state (`SetupState`,
     /// `Opened`), or `Refused`: `NoSuchRules`, `TooManyGames` (counted as a whole game's
-    /// creation), `Draining`, `BadName` (a name or `player` that is not 1 to
-    /// [`setup::NAME_CHARS`] characters without a control character), `AlreadyJoined` for a
+    /// creation), `Draining`, `BadName` (a name that is not 1 to
+    /// [`setup::NAME_CHARS`] characters or a `player` that is not 1 to [`setup::PLAYER_CHARS`],
+    /// neither with a control character), `AlreadyJoined` for a
     /// connection in a game or a setup already. Never ranked, no spectators, never journaled.
     OpenSetup {
         /// The client's sequence number.
@@ -2720,7 +2732,7 @@ pub enum ServerMessage {
         /// The line.
         text: String,
     },
-    /// What the acting player of the receiver's open trade holds on its cursor (E24 M6 T9, v163; its
+    /// What the acting player of the receiver's open trade holds on its cursor (E24 M6 T9, v164; its
     /// `TradeHeld`; GAM-TEM-005): its hero as if the artifact were off it, none once nothing is held.
     /// Unnumbered and unrecorded, as `Said`; to the trade's other player alone, whenever it changes, a
     /// drop's after the drop's own messages, and to a joiner after its `GameJoined`. The game holds

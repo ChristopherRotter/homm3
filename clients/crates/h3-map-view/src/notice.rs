@@ -26,7 +26,8 @@
 
 use h3_protocol::wire::game::{
     AltarAnswer, Answer, ArenaChoice, ChestChoice, ChoiceKind, Consent, Decision, HillFortAnswer,
-    HireAnswer, MarketAnswer, SchoolChoice, TavernAnswer, UniversityAnswer,
+    HireAnswer, HireTarget, MarketAnswer, MarketSeen, SchoolChoice, TavernAnswer, UniversityAnswer,
+    UniversitySeen,
 };
 
 /// A screen or window play does not build (the module's documentation), by its notice.
@@ -89,6 +90,38 @@ pub enum Notice {
     /// hosts its window in its place (`Question::window`, `h3_ui::market`), the notice a fallback
     /// where it does not open.
     Trade,
+}
+
+/// The hero whose visit asks `decision` on the map (E24 M8 T10, design-m8 §8.57: a decision open as
+/// a seat comes back, whose box its new view opens at its start); none for a walk the server steps
+/// on by itself and for a town's window, which its town screen asks: a hire into its garrison, its
+/// market and its University, whose visitor's or garrison's hero is no visit of the map's.
+#[must_use]
+pub fn visitor(decision: &Decision) -> Option<u16> {
+    match decision {
+        Decision::Offer { offer } => Some(offer.hero),
+        Decision::LevelUp { level_up } => Some(level_up.hero),
+        Decision::Meeting { heroes } => Some(heroes[0]),
+        Decision::Choice { choice } => Some(choice.hero),
+        Decision::University { visit, .. } => match visit.place {
+            UniversitySeen::Object { .. } => Some(visit.hero),
+            UniversitySeen::Town { .. } => None,
+        },
+        Decision::Hire { hire } => match hire.target {
+            HireTarget::Hero { hero } => Some(hero),
+            HireTarget::Garrison { .. } => None,
+        },
+        Decision::Market { market } => match market.place {
+            MarketSeen::Object { .. } => market.hero,
+            MarketSeen::Town { .. } => None,
+        },
+        Decision::ArmyDialog { hero, .. }
+        | Decision::Exchange { hero, .. }
+        | Decision::Tavern { hero, .. } => Some(*hero),
+        Decision::Altar { altar } => Some(altar.hero),
+        Decision::HillFort { fort } => Some(fort.hero),
+        Decision::Walk { .. } => None,
+    }
 }
 
 /// The string catalogue's keys the notices show (the map client's own texts, `clients/text/map/`),

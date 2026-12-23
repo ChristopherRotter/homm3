@@ -1,4 +1,4 @@
-//! Tests of whether a hero can still move today (ADV-MOV-017; E24 M6 T9, `MCL-STUB-145`): asked of
+//! Tests of whether a hero can still move today (ADV-MOV-018; E24 M6 T9, `MCL-STUB-145`): asked of
 //! its own tile alone, not of the reach, shown to its owner alone and told after a command that
 //! changes it, whatever changed it.
 
@@ -73,7 +73,7 @@ fn moved(state: &AdventureState, can_move: bool) -> AdventureEvent {
     }
 }
 
-// covers: ADV-MOV-017
+// covers: ADV-MOV-018
 #[test]
 fn a_hero_with_the_points_and_no_free_tile_about_it_can_still_move() {
     // The original asks nothing of the tiles around it (0x4E5F30): in a closed pocket, which a
@@ -95,7 +95,7 @@ fn a_hero_with_the_points_and_no_free_tile_about_it_can_still_move() {
     }
 }
 
-// covers: ADV-MOV-017, ADV-FOG-006
+// covers: ADV-MOV-018, ADV-FOG-006
 #[test]
 fn a_change_of_whether_a_hero_can_move_alone_is_told_its_owner() {
     // 150 points on Cursed Ground's swamp: a walk there costs 175, an Expert flight 100. Fly
@@ -129,7 +129,7 @@ fn a_change_of_whether_a_hero_can_move_alone_is_told_its_owner() {
     assert!(red.hero(OTHER).is_none_or(|h| h.own.is_none()));
 }
 
-// covers: ADV-MOV-017, ADV-MOV-004
+// covers: ADV-MOV-018, ADV-MOV-004
 #[test]
 fn the_heros_levels_from_the_store_price_the_step_on_cursed_ground() {
     // Expert Pathfinding takes the swamp's dearth away (100): the store's details tell it, as for

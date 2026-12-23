@@ -159,7 +159,7 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             to: Some(2),
             text: "Ally?".to_string(),
         },
-        // E24 M6 T9 (v163): the artifact on the cursor in a trade, worn, carried, none.
+        // E24 M6 T9 (v164): the artifact on the cursor in a trade, worn, carried, none.
         ClientMessage::TradeHeld {
             place: Some(game::ArtifactPlace::Worn { position: 5 }),
         },
@@ -179,6 +179,12 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
         },
         ClientMessage::GameAutoAnswer { seq: 21, ok: true },
         ClientMessage::GameAutoAnswer { seq: 22, ok: false },
+        // E24 M8 T10 (v163): the turn's word, and a battle turn's targets whole.
+        ClientMessage::TurnBegun { day: u32::MAX },
+        ClientMessage::GameQuery {
+            seq: 22,
+            query: game::GameQuery::BattleTargets,
+        },
         // E24 M8 T7b1 (v150): a game in setup's messages, each choice of a record.
         ClientMessage::OpenSetup {
             seq: 23,
@@ -638,7 +644,12 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                 name: "Duel".to_string(),
                 size: 36,
                 levels: 2,
-                players: vec![0, 1],
+                players: vec![0, 1, 2],
+                kinds: vec![
+                    game::SeatKind::Any,
+                    game::SeatKind::Human,
+                    game::SeatKind::Computer,
+                ],
                 difficulty: 1,
                 packs: vec![],
                 profile: "base:faithful".to_string(),
@@ -1333,6 +1344,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                     left_ms: 120_000,
                     running: false,
                 }),
+                begins: true,
                 battle: Some(game::Duel {
                     attacker: game::Timer {
                         left_ms: 0,
@@ -1392,6 +1404,24 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             seq: 17,
             answer: game::GameAnswer::Battle {
                 targets: vec![Target::Stack { stack: 2 }, Target::Hex { hex: 40 }],
+            },
+        },
+        // E24 M8 T10 (v163): a battle turn's targets whole.
+        ServerMessage::GameAnswer {
+            n: 7,
+            seq: 17,
+            answer: game::GameAnswer::BattleTargets {
+                spells: vec![
+                    game::SpellTargets {
+                        spell: 15,
+                        targets: vec![Target::Stack { stack: 2 }, Target::Hex { hex: 40 }],
+                    },
+                    game::SpellTargets {
+                        spell: 53,
+                        targets: vec![],
+                    },
+                ],
+                creature: vec![Target::Stack { stack: 3 }],
             },
         },
         // E09 T39b2 (v74): the Thieves' Guild, and none; E09 T92b (v143): its best hero by id.
@@ -1725,7 +1755,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             whisper: true,
             text: "Ally?".to_string(),
         },
-        // E24 M6 T9 (v163): a trade's hero without the artifact on its player's cursor; none.
+        // E24 M6 T9 (v164): a trade's hero without the artifact on its player's cursor; none.
         ServerMessage::TradeHeld {
             held: Some(std::boxed::Box::new(game::TradeHeld {
                 hero: 9,
@@ -1921,7 +1951,7 @@ fn the_json_is_serdes_default_enum_form() {
         .unwrap(),
         r#"{"Said":{"from":1,"whisper":true,"text":"hi"}}"#
     );
-    // E24 M6 T9 (v163): the artifact on the cursor in a trade.
+    // E24 M6 T9 (v164): the artifact on the cursor in a trade.
     assert_eq!(
         text(&ClientMessage::TradeHeld {
             place: Some(game::ArtifactPlace::Backpack { index: 3 })
@@ -1963,6 +1993,11 @@ fn the_json_is_serdes_default_enum_form() {
     assert_eq!(
         text(&ClientMessage::GameAutoAnswer { seq: 5, ok: false }),
         r#"{"GameAutoAnswer":{"seq":5,"ok":false}}"#
+    );
+    // E24 M8 T10 (v163): the word that the seat's screen begins its turn.
+    assert_eq!(
+        text(&ClientMessage::TurnBegun { day: 8 }),
+        r#"{"TurnBegun":{"day":8}}"#
     );
     assert_eq!(
         serde_json::to_string(&ServerMessage::GameAsked {
@@ -2333,7 +2368,7 @@ fn the_json_is_serdes_default_enum_form() {
                 ..game::GameClock::default()
             },
         }),
-        r#"{"GameClock":{"n":3,"clock":{"turn":{"left_ms":90000,"running":true},"battle":null,"level_up":null,"waits":false}}}"#
+        r#"{"GameClock":{"n":3,"clock":{"turn":{"left_ms":90000,"running":true},"begins":false,"battle":null,"level_up":null,"waits":false}}}"#
     );
     // E16 M4 T6: a proposal's length is a plain number (at most a year: far below 2^53).
     assert_eq!(

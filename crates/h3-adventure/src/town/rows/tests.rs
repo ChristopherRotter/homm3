@@ -170,6 +170,7 @@ fn sighted(hero: HeroId) -> AdventureEventKind {
         owner: RED,
         pos: ENTRANCE,
         boat: None,
+        facing: 2,
     }
 }
 
@@ -1024,14 +1025,15 @@ fn a_garrison_move_names_its_hero_only_to_the_viewers_that_see_the_garrison_hero
         pos: ENTRANCE,
         named,
     };
-    // E24 M5 T11b: a viewer of the entrance not named is told what it sees of the hero coming
-    // out first (its type from the store).
+    // E24 M5 T11b: a viewer of the entrance is told what it sees of the hero coming out first (its
+    // type from the store), since E24 M8 T10 one told the exit by name (an ally) too.
     let sighted = AdventureEventKind::HeroSighted {
         hero: VISITOR,
         hero_type: Some(h3_content::HeroTypeId::from_raw(7)),
         owner: RED,
         pos: ENTRANCE,
         boat: None,
+        facing: 2,
     };
     // The owner is always named, a named viewer only among those that see the entrance.
     let both = red.union(blue);
@@ -1043,6 +1045,7 @@ fn a_garrison_move_names_its_hero_only_to_the_viewers_that_see_the_garrison_hero
             (sighted, blue),
             (left(red), both),
             (entered(red), both),
+            (sighted, blue),
             (left(both), both),
         ]
     );
@@ -1075,6 +1078,7 @@ fn a_garrison_move_names_its_hero_only_to_the_viewers_that_see_the_garrison_hero
                 hero: VISITOR,
                 pos: ENTRANCE,
             },
+            sighted,
             left(blue),
         ]
     );

@@ -2753,9 +2753,9 @@ coordinator, 2026-12-23), each its own commit.
 Three stubs of T9's parts that needed the engine and the wire, and a fourth that became a question (design-m6
 §6.66; `cross-lane` adventure and server by the user's consent of 2026-12-22, 23:12).
 
-- **Built:** whether a hero can still move (ADV-MOV-017, `MCL-STUB-145`), the player's own faction
+- **Built:** whether a hero can still move (ADV-MOV-018, `MCL-STUB-145`), the player's own faction
   (TWN-SET-001, `MCL-STUB-147`) and the Alliance's flag of a hero's facts (GAM-HER-005, `MCL-STUB-144`):
-  protocol **v163**, no new message; play reads each. No state, hash, replay or pack format changed.
+  protocol **v164**, no new message; play reads each. No state, hash, replay or pack format changed.
 - **Asked:** MCL-Q264, a drop onto a combination with both backpacks full: no engine move without a new kind
   of saved state, so `MCL-STUB-142` stays.
 - **Read again whole:** `hero_can_move` 0x4E5F30; `adventure_map_item` 0x412BD0 new in the address map. What the
@@ -2773,7 +2773,7 @@ Three stubs of T9's parts that needed the engine and the wire, and a fourth that
 ### M6 T9 (the second pull request) — the held artifact on both screens, the Admiral's Hat (2026-12-23, branch `map-client/e24-m6-t9-second`)
 
 The facts and the chat joined, and M6's two known differences left built (the user: a milestone does not close with
-one open). `cross-lane` adventure and server, in protocol v163.
+one open). `cross-lane` adventure and server, in protocol v164.
 
 - **Built:** in a network meeting the artifact on the acting player's cursor is gone from its place on the other's
   screen (`MCL-STUB-149`; design-m6 §6.61): `ClientMessage::TradeHeld`, checked by the session

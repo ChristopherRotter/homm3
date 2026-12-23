@@ -74,8 +74,8 @@ pub(super) fn play(
     result.map(|()| unglanced(undated(events)))
 }
 
-/// The events after a move's steps, but its movement points' change, told last
-/// ([`moved`]; `tests::moves` checks them).
+/// The events after a move's steps and its turn to what it visits from beside (ADV-MOV-017), but its
+/// movement points' change, told last ([`moved`]; `tests::moves` checks them).
 pub(super) fn after_steps(events: Vec<GameEvent>) -> Vec<GameEvent> {
     moved(events)
         .into_iter()
@@ -83,7 +83,8 @@ pub(super) fn after_steps(events: Vec<GameEvent>) -> Vec<GameEvent> {
             !matches!(
                 e,
                 GameEvent::Adventure(AdventureEvent {
-                    kind: AdventureEventKind::HeroStepped { .. },
+                    kind: AdventureEventKind::HeroStepped { .. }
+                        | AdventureEventKind::HeroTurned { .. },
                     ..
                 })
             )

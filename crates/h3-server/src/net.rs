@@ -932,7 +932,7 @@ impl Link {
                 if self.bound.is_some() {
                     return Routed::Reply(refused(Refusal::AlreadyJoined));
                 }
-                if !setup::is_name(&name) || !setup::is_name(&player) {
+                if !setup::is_name(&name) || !setup::is_player_name(&player) {
                     return Routed::Reply(refused(Refusal::BadName));
                 }
                 let (to, from_game) = game::outbox(self.queue.0, self.queue.1);
@@ -1421,9 +1421,11 @@ fn unbound(message: &ClientMessage) -> Frame {
         | ClientMessage::SetupOptions { .. }
         | ClientMessage::SetupPanel { .. }
         | ClientMessage::SetupBegin { .. } => return refused(Refusal::NoSuchGame),
-        // A chat line (E24 M8 T5b2c4a) and a trade's held artifact (M6 T9) have no number: as a
-        // game answers a connection without a seat.
-        ClientMessage::Say { .. } | ClientMessage::TradeHeld { .. } => {
+        // A chat line (E24 M8 T5b2c4a), a turn's word (T10) and a trade's held artifact (M6 T9) have
+        // no number: as a game answers a connection without a seat.
+        ClientMessage::Say { .. }
+        | ClientMessage::TurnBegun { .. }
+        | ClientMessage::TradeHeld { .. } => {
             return text(codec::encode_text(&ServerMessage::GameRejected {
                 n: 0,
                 seq: 0,

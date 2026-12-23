@@ -328,6 +328,9 @@ pub struct HeroView {
     /// Its boat's type when it is in a boat (ADV-FOG-006, E08 T72: public, the original draws the
     /// hero's flag on its boat); never the boat's index, owner or captain.
     pub boat: Option<u8>,
+    /// The way it faces ([`AdventureState::facing`]; ADV-MOV-017, ADV-FOG-006: the original draws every
+    /// hero in sight by it, so whoever sees the hero sees it).
+    pub facing: u8,
     /// Its army and movement points, for its owner only (ADV-FOG-006).
     pub own: Option<OwnHeroView>,
 }
@@ -341,7 +344,7 @@ pub struct OwnHeroView {
     pub movement: u32,
     /// Its day's maximum (ADR-0016 point 3, E08 T72).
     pub max_movement: u32,
-    /// Whether it can still move today (ADV-MOV-017; E24 M6 T9, the original's `hero_can_move`
+    /// Whether it can still move today (ADV-MOV-018; E24 M6 T9, the original's `hero_can_move`
     /// 0x4E5F30): its points cover the cheapest straight step from its own tile, whatever stands
     /// around it.
     pub can_move: bool,
@@ -378,7 +381,7 @@ impl AdventureState {
     /// object the viewer's mark and a Shipyard its boat tile (ADV-OWN-003); since E09 T8c1 a town
     /// its `TownId` ([`ObjectView::town`]); since E08 T115b the kind marks its team holds
     /// ([`AdventureObservation::kinds`], ADV-BON-009). `heroes` is the game's store of details
-    /// (E24 M6 T9: whether an own hero can still move, ADV-MOV-017, reads its levels).
+    /// (E24 M6 T9: whether an own hero can still move, ADV-MOV-018, reads its levels).
     // rule: ADV-FOG-004, ADV-FOG-005, ADV-FOG-006, ADV-FOG-007, ADV-FOG-008, ADV-OWN-003
     // rule: ADV-BON-009
     pub fn observe(
@@ -526,6 +529,7 @@ impl AdventureState {
             owner: hero.owner,
             pos: hero.pos,
             boat: self.boat_kind(hero),
+            facing: self.facing(hero.id),
             own,
         }
     }
@@ -559,6 +563,7 @@ impl AdventureState {
                 owner: hero.owner,
                 pos,
                 boat: self.boat_kind(hero).filter(|_| aboard),
+                facing: self.facing(hero.id),
             },
             seen_by: newly,
         });
@@ -585,7 +590,7 @@ impl AdventureState {
 
     /// Its owner's view of `hero` beyond what every viewer sees (ADV-FOG-006): its army, points,
     /// formation, flag, marks and, since E12 T40, its patrol (GAM-HER-007); since E09 T28a a
-    /// garrison hero's too; since E24 M6 T9 whether it can still move (ADV-MOV-017).
+    /// garrison hero's too; since E24 M6 T9 whether it can still move (ADV-MOV-018).
     fn own_view(
         &self,
         rules: (&Ruleset, &AdventureRuleset, &[Arc<HeroDetails>]),
@@ -606,11 +611,11 @@ impl AdventureState {
         }
     }
 
-    /// Whether `hero`, on the map or in a town's garrison, can still move today (ADV-MOV-017):
+    /// Whether `hero`, on the map or in a town's garrison, can still move today (ADV-MOV-018):
     /// [`can_move`] with its points left on its own tile as it stands now, in a boat when it is in
     /// one, by its levels from the game's store of details `heroes` with its day spells
     /// and its army.
-    // rule: ADV-MOV-017
+    // rule: ADV-MOV-018
     pub(crate) fn can_move(
         &self,
         (core, part, heroes): (&Ruleset, &AdventureRuleset, &[Arc<HeroDetails>]),
@@ -955,6 +960,8 @@ impl AdventureEvent {
                 | AdventureEventKind::HeroRemoved { .. }
                 // E24 M5 T11b: told to the viewers that newly see the hero, what each sees.
                 | AdventureEventKind::HeroSighted { .. }
+                // E24 M8 T10: told to the viewers that see the hero, whose picture shows it.
+                | AdventureEventKind::HeroTurned { .. }
                 | AdventureEventKind::CreaturesJoined { .. }
                 | AdventureEventKind::EventFired { .. }
                 | AdventureEventKind::MonsterChanged { .. }

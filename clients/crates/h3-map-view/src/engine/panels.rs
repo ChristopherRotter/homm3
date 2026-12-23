@@ -13,7 +13,7 @@
 //!   0x4E36C0) as the engine's facts give them to the owner (`HeroInfo::facts`), held to −3..3 as
 //!   drawn; no rule copied into the client (the user, 2026-11-19). Its name and portrait the
 //!   view's looks' (MCL-Q61, `GameObservation::hero_looks`). Whether a hero can still move
-//!   (`hero_can_move` 0x4E5F30) the engine tells its owner (`OwnMapHero::can_move`, ADV-MOV-017;
+//!   (`hero_can_move` 0x4E5F30) the engine tells its owner (`OwnMapHero::can_move`, ADV-MOV-018;
 //!   E24 M6 T9).
 //! - **The towns** are the viewer's in the view's order (one a player in the comparisons so far:
 //!   a shipped map's with several, T3b2's). A town's name the map's own, else its faction's first
@@ -38,7 +38,8 @@ use toml::{Table, Value};
 use super::{Creatures, int, row};
 use crate::art::MapArt;
 use crate::finds::HeroShown;
-use crate::live::{TOWN_CLASS, TownName};
+use crate::live::{Chosen, KingdomTown, TOWN_CLASS, TownListed, TownName};
+use crate::notice;
 use crate::status::town_name_value;
 
 /// A random town's class: its template's entrance is a town's.
@@ -127,7 +128,7 @@ pub(super) fn lists(
             let mana = info.details.as_ref().map_or(0, |d| d.mana);
             row(&[
                 0,
-                // Whether a hero can still move, `hero_can_move`'s (ADV-MOV-017).
+                // Whether a hero can still move, `hero_can_move`'s (ADV-MOV-018).
                 i64::from(own.is_some_and(|o| o.can_move)),
                 portrait(looks, info),
                 i64::from(points),
@@ -145,10 +146,16 @@ pub(super) fn lists(
             ])
         })
         .collect();
+    // The first hero; the one whose visit's decision is open (E24 M8 T10: a seat come back to it).
+    let asked = observation.decision.as_ref().and_then(notice::visitor);
+    let asked = heroes
+        .iter()
+        .position(|(_, hero, _)| Some(hero.id) == asked);
+    let first = asked.unwrap_or(0);
     let selected = match (heroes.len(), towns.len()) {
         (0, 0) => [0, 0],
         (0, _) => [2, 0],
-        _ => [1, 0],
+        _ => [1, int(first)],
     };
     let resources: Vec<i64> = (0..RESOURCES)
         .map(|r| i64::from(observation.treasury.get(r).copied().unwrap_or(0)))
@@ -174,7 +181,7 @@ pub(super) fn lists(
     kingdom.insert("date".into(), row(&date.map(i64::from)));
     table.insert("kingdom".into(), Value::Table(kingdom));
     let status = match selected[0] {
-        1 => hero_status.first().cloned(),
+        1 => hero_status.get(first).cloned(),
         2 => town_status.first().cloned(),
         _ => None,
     };
@@ -204,18 +211,7 @@ pub(super) fn lists(
             towns
                 .iter()
                 .zip(town_status)
-                .map(|(town, status)| {
-                    let a = town.anchor;
-                    let at = town_entrance(art, town).unwrap_or([
-                        i64::from(a.x),
-                        i64::from(a.y),
-                        i64::from(a.level),
-                    ]);
-                    let mut t = Table::new();
-                    t.insert("at".into(), row(&at));
-                    t.insert("status".into(), Value::Table(status));
-                    Value::Table(t)
-                })
+                .map(|(town, status)| town_choice(town, art, status))
                 .collect(),
         ),
     );
@@ -344,6 +340,56 @@ fn town_status(town: &Town, picks: Option<u64>, creatures: &Creatures) -> Table 
         .sum::<i64>();
     t.insert("income".into(), Value::Integer(gold));
     t
+}
+
+/// The town of the view whose entrance is `door`, as its list and its choice show it (E24 M8 T10,
+/// design-m8 §8.57): an ally's by what the view tells its team (its hall, garrison and income:
+/// TWN-VEW-003); none where the view holds no town.
+#[must_use]
+pub fn town_at(
+    observation: &GameObservation,
+    door: Pos,
+    art: &MapArt,
+    picks: Option<u64>,
+    creatures: &Creatures,
+) -> Option<TownListed> {
+    let towns = observation.towns.iter();
+    let mut listed = towns.filter_map(|t| town_listed(t, art, picks, creatures));
+    listed.find(|t| t.chosen.at == door)
+}
+
+/// The view's town `town` as its list and its choice show it ([`lists`]' row and choice of it,
+/// whoever owns it).
+pub(super) fn town_listed(
+    town: &Town,
+    art: &MapArt,
+    picks: Option<u64>,
+    creatures: &Creatures,
+) -> Option<TownListed> {
+    let row = KingdomTown {
+        faction: u8::try_from(town.faction).unwrap_or(u8::MAX),
+        fort: town.fort > 0,
+        built: town.built_today,
+    };
+    let choice = town_choice(town, art, town_status(town, picks, creatures));
+    let mut chosen = Table::new();
+    chosen.insert("heroes".into(), Value::Array(Vec::new()));
+    chosen.insert("towns".into(), Value::Array(Vec::from([choice])));
+    Chosen::read(&Value::Table(chosen))
+        .and_then(|mut chosen| chosen.towns.pop().flatten())
+        .map(|chosen| TownListed { row, chosen })
+}
+
+/// What choosing `town` shows as a `[chosen]` table's town: its entrance (its anchor where the art
+/// has no object of it) and its status window `status`.
+fn town_choice(town: &Town, art: &MapArt, status: Table) -> Value {
+    let a = town.anchor;
+    let anchor = [i64::from(a.x), i64::from(a.y), i64::from(a.level)];
+    let at = town_entrance(art, town).unwrap_or(anchor);
+    let mut t = Table::new();
+    t.insert("at".into(), row(&at));
+    t.insert("status".into(), Value::Table(status));
+    Value::Table(t)
 }
 
 /// The view's towns as Town Portal's list names them in play (E24 M6 T5f2, design-m6 §6.30,

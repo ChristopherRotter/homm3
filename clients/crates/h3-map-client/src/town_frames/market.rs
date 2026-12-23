@@ -59,7 +59,7 @@ impl Session for Lent<'_> {
         Err(NO_TURN.into())
     }
 
-    fn leave(&mut self, _facings: Vec<(u16, u8)>) {}
+    fn leave(&mut self) {}
 
     fn moves(&mut self, _hero: u16) -> Result<Option<Option<Moves>>, String> {
         Err(NO_TURN.into())

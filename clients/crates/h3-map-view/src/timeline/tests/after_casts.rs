@@ -133,7 +133,7 @@ fn fly_and_a_screen_s_close_ask_the_reach_again() {
 
 #[test]
 fn after_a_jump_the_engine_says_whether_the_hero_can_still_move() {
-    // E24 M6 T9 (ADV-MOV-017, `hero_can_move` 0x4E5F30): the view's word with the points the
+    // E24 M6 T9 (ADV-MOV-018, `hero_can_move` 0x4E5F30): the view's word with the points the
     // landing left, no reach asked: 100 left in a closed pocket, whose reach holds no tile, it
     // can (End Turn's reminder, Next Hero); 50 left below the cheapest step it cannot.
     let id = "cast-portal-lands";

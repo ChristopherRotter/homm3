@@ -54,9 +54,9 @@ use alloc::vec::Vec;
 use crate::session::{ConnId, Outbound, game_unseated, goodbye, refused, reply, unseated};
 use crate::wire::setup::{
     ADVANCED, CUSTOM_HEROES, DESCRIPTION_BYTES, DIFFICULTIES, FACTIONS, FILTER_SIZES, HANDICAPS,
-    LOSS_CODES, MapSummary, NAME_CHARS, OFFER_TYPES, PANELS, SIDE_TILES, SLOTS, SORT_KEYS,
-    SUMMARY_NAME_BYTES, SetupCause, SetupChoice, SetupHeroes, SetupInfo, SetupLook, SetupRecord,
-    SetupSlot, SetupView, SummarySeat, VICTORY_CODES,
+    LOSS_CODES, MapSummary, NAME_CHARS, OFFER_TYPES, PANELS, PLAYER_CHARS, SIDE_TILES, SLOTS,
+    SORT_KEYS, SUMMARY_NAME_BYTES, SetupCause, SetupChoice, SetupHeroes, SetupInfo, SetupLook,
+    SetupRecord, SetupSlot, SetupView, SummarySeat, VICTORY_CODES,
 };
 use crate::wire::{ClientMessage, GoodbyeReason, Refusal, ServerMessage, is_line};
 
@@ -138,10 +138,22 @@ pub struct Begun {
     pub seats: Vec<(ConnId, Option<u8>)>,
 }
 
-/// Whether `text` is a game in setup's name or a slot's (`OpenSetup`, `JoinSetup`): 1 to
-/// [`NAME_CHARS`] characters, none of them a control character (the Host dialog's edit room).
+/// Whether `text` is a game in setup's name (`OpenSetup`): 1 to [`NAME_CHARS`] characters, none of
+/// them a control character (the Host dialog's edit room).
 pub fn is_name(text: &str) -> bool {
-    (1..=NAME_CHARS).contains(&text.chars().count()) && !text.chars().any(char::is_control)
+    named(text, NAME_CHARS)
+}
+
+/// Whether `text` is a slot's name, its player's (`OpenSetup`, `JoinSetup`): 1 to
+/// [`PLAYER_CHARS`] characters, none of them a control character (the Multiplayer dialog's name
+/// edit's room; E24 M8 T10).
+pub fn is_player_name(text: &str) -> bool {
+    named(text, PLAYER_CHARS)
+}
+
+/// Whether `text` is 1 to `most` characters, none of them a control character.
+fn named(text: &str, most: usize) -> bool {
+    (1..=most).contains(&text.chars().count()) && !text.chars().any(char::is_control)
 }
 
 /// Whether `summary` keeps every field within its bound ([`MapSummary`]'s).
@@ -297,8 +309,11 @@ impl Setup {
             | ClientMessage::FetchMap { seq }
             | ClientMessage::GameAuto { seq, .. }
             | ClientMessage::GameAutoAnswer { seq, .. } => out.push(game_unseated(conn, seq)),
-            // No trade before the game (E24 M6 T9).
-            ClientMessage::TradeHeld { .. } => out.push(game_unseated(conn, 0)),
+            // A running game's turn's word (T10) and its trades' held artifact (M6 T9): a setup has
+            // neither a turn nor a trade, nor the words a number.
+            ClientMessage::TurnBegun { .. } | ClientMessage::TradeHeld { .. } => {
+                out.push(game_unseated(conn, 0));
+            }
             ClientMessage::Command { seq, .. }
             | ClientMessage::Query { seq, .. }
             | ClientMessage::FetchReplay { seq }
@@ -581,7 +596,7 @@ impl Setup {
         if self.holds(conn) {
             return out.push(refused(conn, Refusal::AlreadyJoined));
         }
-        if !is_name(&player) {
+        if !is_player_name(&player) {
             return out.push(refused(conn, Refusal::BadName));
         }
         let Some(free) = self.slots.iter().position(Option::is_none) else {

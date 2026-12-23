@@ -543,6 +543,19 @@ fn a_monsters_body_without_its_entrance_has_no_hint() {
 }
 
 #[test]
+fn an_ally_s_town_s_entrance() {
+    // E24 M8 T10: Red's town (body (2, 2), entrance (3, 2) under Blue's hero), asked for its ally,
+    // colour 2, for its owner and for Blue; an ally's shipyard and a tile not explored are none.
+    let (_, _, h) = fixture(false);
+    let door = Some(pos(3, 2));
+    assert_eq!(h.ally_door(at(2, 2), 2), door);
+    assert_eq!(h.ally_door(at(2, 2), 0), None);
+    assert_eq!(h.ally_door(at(2, 2), 1), None);
+    assert_eq!(h.ally_door(at(5, 2), 0), None);
+    assert_eq!(h.ally_door(at(0, 6), 2), None);
+}
+
+#[test]
 fn the_cursor_without_a_hero_selected() {
     let (_, _, h) = fixture(false);
     let cursor = |x, y| {

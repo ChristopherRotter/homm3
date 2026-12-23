@@ -63,6 +63,7 @@ fn timed(
 const fn clock(turn_ms: u64, level_up_ms: u64, battle: Option<Allowance>) -> Clock {
     Clock {
         turn_ms: Some(turn_ms),
+        begin_ms: None,
         level_up_ms: Some(level_up_ms),
         battle,
     }
@@ -241,6 +242,65 @@ async fn a_turn_runs_out_at_its_end_and_a_restart_keeps_the_time_left() {
         })
         .sum();
     assert_eq!(counted, TURN_MS);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_turns_time_starts_at_its_players_word_which_the_journal_keeps() {
+    // E24 M8 T10 (MCL-Q168 (b)): the wait's bound far off, so that the word alone starts the timer.
+    let waits = Clock {
+        begin_ms: Some(600_000),
+        ..clock(TURN_MS, 60_000, None)
+    };
+    let offer = config::MapOffer {
+        test_clock: Some(waits),
+        ..duel_map()
+    };
+    let config = with(vec![offer]);
+    let data = &config.server.data;
+    let running = start(&config).await.unwrap();
+    let (mut a, mut b, game, _) = started_on(&running, "duel-map").await;
+    tokio::time::sleep(Duration::from_millis(TURN_MS / 5)).await;
+    let begun = Instant::now();
+    a.send(&ClientMessage::TurnBegun { day: 1 }).await.unwrap();
+    let left_ms = u32::try_from(TURN_MS).unwrap();
+    let whole = Timer {
+        left_ms,
+        running: true,
+    };
+    let clock = told(&mut a).await;
+    assert_eq!((clock.turn, clock.begins), (Some(whole), false));
+    // The next turn waits for its own.
+    let next = told(&mut b).await;
+    assert!(begun.elapsed() >= Duration::from_millis(TURN_MS));
+    let stands = Timer {
+        running: false,
+        ..whole
+    };
+    assert_eq!((next.turn, next.begins), (Some(stands), true));
+    a.close().await;
+    b.close().await;
+    running.shutdown().await;
+    // The journal: the wait, the word, the whole turn.
+    let read = turn_clock(data, game);
+    let word = GameEntry::Begun(PlayerId::new(0));
+    let word = read.iter().position(|e| *e == word).unwrap();
+    assert!(
+        matches!(read[word - 1], GameEntry::Elapsed(ms) if ms >= TURN_MS / 5),
+        "{read:?}"
+    );
+    let player = PlayerId::new(0);
+    assert_eq!(
+        read[word + 1..word + 3],
+        [
+            GameEntry::Elapsed(TURN_MS),
+            system(SystemCommand::EndTurn { player })
+        ]
+    );
+    let path = journal::dir(data).join(format!("{game}.journal"));
+    assert_eq!(
+        Clock::from(journal::read(&path).unwrap().start.clock),
+        waits
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

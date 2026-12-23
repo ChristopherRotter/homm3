@@ -46,13 +46,13 @@ pub use event::{
     AdventureEvent, CastFailure, GameEvent, HeroChange, KnownPart, NothingWhy, QuestText,
     ShipyardBlock,
 };
-pub use lobby::{Computer, HostRules, MapGameInfo, MapOffer, SeatedPlayer};
+pub use lobby::{Computer, HostRules, MapGameInfo, MapOffer, SeatKind, SeatedPlayer};
 pub use manifest::{GameKeyTables, GameManifest, GameRecordHeader, MapIdentity};
 pub use query::{
     BookSpell, DIRECTIONS, GameAnswer, GameQuery, GlanceAnswer, Held, HeldLift, HeldRefusal,
     LeaderStatistic, Merchants, MonsterGlance, Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE,
-    PUZZLE_TERRAIN, Puzzle, PuzzleObject, PuzzlePictures, PuzzleTile, Route, Rumour, TownOffer,
-    TownScreen, TradeHeld, UpgradeOffer,
+    PUZZLE_TERRAIN, Puzzle, PuzzleObject, PuzzlePictures, PuzzleTile, Route, Rumour, SpellTargets,
+    TownOffer, TownScreen, TradeHeld, UpgradeOffer,
 };
 pub use world::{
     FlatObject, SightKind, WorldGround, WorldMark, WorldObject, WorldPictures, WorldSight,
@@ -243,6 +243,10 @@ pub struct MapHero {
     /// Its boat's type when it is in a boat (ADV-FOG-006: public, the original draws the hero's
     /// flag on its boat); never the boat's index, owner or captain.
     pub boat: Option<u8>,
+    /// The way it faces (v163, E24 M8 T10; ADV-MOV-017, MCL-Q58 (a)), in the original's order of
+    /// eight directions from up, clockwise: its last step's, right (2) since it joined the map.
+    /// Every viewer's that sees the hero, as the original draws it for them.
+    pub facing: u8,
     /// Its army and movement points, for its owner only (ADV-FOG-006).
     pub own: Option<OwnMapHero>,
 }
@@ -257,8 +261,8 @@ pub struct OwnMapHero {
     pub movement: u32,
     /// Its day's maximum (ADR-0016 point 3).
     pub max_movement: u32,
-    /// Whether it can still move today (`h3_adventure::OwnHeroView::can_move`, ADV-MOV-017; E24 M6
-    /// T9, v163): its points left cover the cheapest straight step from its own tile, whatever
+    /// Whether it can still move today (`h3_adventure::OwnHeroView::can_move`, ADV-MOV-018; E24 M6
+    /// T9, v164): its points left cover the cheapest straight step from its own tile, whatever
     /// stands around it (a reach may hold no tile all the same).
     pub can_move: bool,
     /// Its army's formation in battle.
@@ -712,6 +716,11 @@ pub struct GameObservation {
     /// (GAM-SCO-001, -002; v100, E10 T10c): its own, never another player's; told with the end
     /// (`GameEvent::GameOver`'s `score`).
     pub score: Option<Score>,
+    /// The town whose capture or loss ended the game (v163, E24 M8 T10), once it is over, where the
+    /// end's box names it to the viewer: a captured one to every player, a lost one to the team
+    /// that lost it, whether the viewer ever saw it or not; told with the end
+    /// (`GameEvent::GameOver`'s `town`).
+    pub end_town: Option<EndTown>,
     /// The viewer's count of the Obelisks, v of n (TWN-VEW-007; v125, E09 T81b1): its team's
     /// marks, never another team's; a marking visit's `AdventureEvent::ObeliskVisited` adds one.
     /// Its puzzle is `GameQuery::Puzzle`'s.
@@ -793,7 +802,7 @@ pub struct Player {
     /// Its starting bonus as the build gave it, a Random choice drawn (GAM-BON-001 to -004; v110,
     /// E10 T15c): public as the handicap; none without a choice. The amounts are not told.
     pub bonus: Option<StartBonus>,
-    /// Its faction as the build resolved it, a Random choice drawn (TWN-SET-001; E24 M6 T9, v163):
+    /// Its faction as the build resolved it, a Random choice drawn (TWN-SET-001; E24 M6 T9, v164):
     /// told to that player alone, none for every other player.
     pub faction: Option<u16>,
 }
@@ -862,6 +871,17 @@ pub struct Score {
     pub base: i32,
     /// The final score: the base times the difficulty's factor, truncated toward zero.
     pub total: i32,
+}
+
+/// The name of the town whose capture or loss ended the game (`h3_game::EndTown`; v163, E24 M8
+/// T10), as [`Town::name`] and [`Town::listed`] name it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EndTown {
+    /// Its text.
+    pub name: String,
+    /// The listed name's place; none for a map's name.
+    pub listed: Option<ListedName>,
 }
 
 /// Why the game ended (`h3_game::EndReason`, GAM-END-004, -005; v92, E10 T4; the scenario's
@@ -1926,7 +1946,7 @@ pub struct HeroFacts {
     /// battle bonuses on the map (HER-BAT-003: changes and caps, in their order): the right-click
     /// texts' lists.
     pub morale_luck: Vec<MoraleLuck>,
-    /// Whether any hero of its owner wears the Angelic Alliance (v163, GAM-HER-005; E24 M6 T9):
+    /// Whether any hero of its owner wears the Angelic Alliance (v164, GAM-HER-005; E24 M6 T9):
     /// the flag its stacks' morale is summed with, which joins alignments in its description.
     pub alliance: bool,
     /// Each occupied slot of its army, in its army's order.

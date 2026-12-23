@@ -219,6 +219,7 @@ fn verify(
             | GameEntry::Elapsed(_)
             | GameEntry::Absent(..)
             | GameEntry::Back(_)
+            | GameEntry::Begun(_)
             | GameEntry::Memory(..) => {}
         }
     }

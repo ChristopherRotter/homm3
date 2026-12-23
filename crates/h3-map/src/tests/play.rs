@@ -5055,12 +5055,13 @@ fn landing(
         .filter_map(|e| match e {
             // The movement changes come last (SRV-Q26 (b)), then since E08 T115a the bonuses':
             // `view.rs`' `check_told` reads them; since E24 M5 T11b a sighting comes with its
-            // step or jump, before it.
+            // step or jump, before it, since E24 M8 T10 a turn before a visit from beside.
             GameEvent::Adventure(AdventureEvent { kind, .. })
                 if !matches!(
                     kind,
                     AdventureEventKind::HeroRemoved { .. }
                         | AdventureEventKind::HeroSighted { .. }
+                        | AdventureEventKind::HeroTurned { .. }
                         | AdventureEventKind::MovementChanged { .. }
                         | AdventureEventKind::DaySpellsChanged { .. }
                         | AdventureEventKind::BonusChanged { .. }
@@ -5699,7 +5700,7 @@ fn reaches(state: &GameState, rules: &GameRuleset) -> Vec<(HeroId, Reach)> {
         .collect()
 }
 
-/// Whether each hero can still move (ADV-MOV-017; E24 M6 T9), as its owner alone sees it, against
+/// Whether each hero can still move (ADV-MOV-018; E24 M6 T9), as its owner alone sees it, against
 /// its reach: with no points left it cannot; one whose reach holds a tile can, but where
 /// `ADV-QUIRK-17` prices the drop without its artifacts' flying and water walking on a ground that
 /// takes the native price away, dearer than its own step.

@@ -29,13 +29,47 @@ use crate::start;
 /// ends the game.
 const GOAL_REPLAY: &str = "fixtures/replays/adventure/goal-pickup-s1.toml";
 
-/// Its map, offered as `goal-map` with the replay's seed, pinned by its hash.
+/// Its map as the fixtures have it: the second player's colour is the computer's alone.
+pub(super) const GOAL_MAP: &str = "e10-goal-pickup-36.h3m";
+
+/// The directory of [`GOAL_MAP`] with its second player's colour a human's too (E24 M8 T10: a
+/// server seats no human on a colour that is the computer's alone), else the same file, so that the
+/// golden replay's command plays on it; written once.
+pub(super) fn goal_maps() -> PathBuf {
+    static MAPS: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+    let write = || {
+        let limits = h3_map::Limits::default();
+        let file = fs::read(root().join("fixtures/maps").join(GOAL_MAP)).unwrap();
+        let mut map = h3_map::gunzip(&file, limits.max_map_bytes).unwrap();
+        let humans = |map: &[u8]| {
+            let raw = h3_map::read(&h3_map::writer::gzip(map), &limits).ok()?;
+            Some(raw.players.map(|player| player.human))
+        };
+        let before = humans(&map).unwrap();
+        // The byte that says a human may play the second player's.
+        let flag = |at: &usize| {
+            let mut changed = map.clone();
+            changed[*at] ^= 1;
+            let mut both = before;
+            both[1] = true;
+            before != both && humans(&changed) == Some(both)
+        };
+        let at = (0..256).find(flag).expect("the second player's flag");
+        map[at] ^= 1;
+        let maps = std::env::temp_dir().join(format!("h3-server-goal-{}", std::process::id()));
+        fs::create_dir_all(&maps).unwrap();
+        fs::write(maps.join(GOAL_MAP), h3_map::writer::gzip(&map)).unwrap();
+        maps
+    };
+    MAPS.get_or_init(write).clone()
+}
+
+/// Its map ([`goal_maps`]'), offered as `goal-map` with the replay's seed, pinned by its hash.
 pub(super) fn goal_map(seed: u64) -> config::MapOffer {
-    let path = "fixtures/maps/e10-goal-pickup-36.h3m";
-    let (_, map) = h3_files::adventure::read_map(&root(), path).unwrap();
+    let (_, map) = h3_files::adventure::read_map(&goal_maps(), GOAL_MAP).unwrap();
     config::MapOffer {
         id: String::from("goal-map"),
-        file: root().join(path),
+        file: goal_maps().join(GOAL_MAP),
         hash: format!("{:#018x}", map.content_hash),
         seeds: Some((seed, 0)),
         ..duel_map()
@@ -95,10 +129,11 @@ pub(super) fn archived(dir: &std::path::Path, game: u32) -> (PathBuf, String) {
     (path, id)
 }
 
-/// The replay at `path` verifies as the CLI verifies it, against its map alone: its commands.
+/// The replay at `path` verifies as the CLI verifies it, against its map alone (`config`'s first
+/// offer's): its commands.
 pub(super) fn verifies(path: &std::path::Path, config: &Config) -> usize {
-    let maps = root().join("fixtures/maps");
-    let verified = h3_files::adventure::verify_file(path, &config.content.packs, &maps).unwrap();
+    let maps = config.maps[0].file.parent().unwrap();
+    let verified = h3_files::adventure::verify_file(path, &config.content.packs, maps).unwrap();
     verified.commands
 }
 

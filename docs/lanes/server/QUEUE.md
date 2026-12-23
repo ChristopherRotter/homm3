@@ -18,15 +18,22 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
 ## Inbox
 
 - 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-facts`, `cross-lane` with the user's
-  consent of 2026-12-22; **changed in your paths, for your review; nothing to do**): protocol **v163**, at first no
-  new message: `OwnMapHero::can_move` and `AdventureEvent::MovementChanged::can_move` (ADV-MOV-017,
+  consent of 2026-12-22; **changed in your paths, for your review; nothing to do**): protocol **v164**, at first no
+  new message: `OwnMapHero::can_move` and `AdventureEvent::MovementChanged::can_move` (ADV-MOV-018,
   folded with the points, in the fold gate's part "movement"), `Player::faction` (the viewer's own
   alone, TWN-SET-001; no event changes it) and `HeroFacts::alliance` (told with the facts: its owner,
   and an open meeting's player for its ally's hero, GAM-TEM-003). `docs/06-security.md` on
-  `shared/e24-m6-t9-facts`. Since the second pull request (`map-client/e24-m6-t9-second`) v163 has one message
+  `shared/e24-m6-t9-facts`. Since the second pull request (`map-client/e24-m6-t9-second`) v164 has one message
   each way, both named `TradeHeld` (GAM-TEM-005): what a trade's acting player holds on its cursor, told to the
   other alone, as `Say` and `SeatAway` without a number, a record or an entry (`session/game/held.rs`; the host
   calls `GameSession::tell_held` after each step beside `tell_presence`, `whole.rs`).
+
+- 2026-12-23 (the map client lane, E24 M8's hand test and T10, `cross-lane`, protocol v160 and v163; **for your
+  review**): no time limit in a battle between players unless `battle_ms` is set (a ranked server sets it itself); a
+  turn's time starts at the seat's `TurnBegun`, 15 s at most; `GameQuery::BattleTargets`; a defender who leaves
+  retreats; computer-only colours are never seats; the end's town; names of 20 characters. Design-m8 §8.55, §8.56,
+  §8.59. MCL-Q190 (a host's battle limit) would need a field in `SetupOptions`; MCL-Q195 (an ally's town from afar)
+  the buildings in the team's view, with the town lane.
 
 - 2026-12-22 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9`, `cross-lane` with the user's consent;
   **for your review, nothing to do**): protocol **v162**: `wire::game::Held::lifts` (`HeldLift`), beside `takes`

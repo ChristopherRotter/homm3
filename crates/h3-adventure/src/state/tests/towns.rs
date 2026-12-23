@@ -16,7 +16,7 @@ use crate::command::{HireDialog, HireError, HireSource, HireTarget};
 use crate::ruleset::{AdventurePack, ObjectKindDef, ObjectTypeDef, Visit};
 use crate::testing::{
     FLYING, MAX_STACK, PEASANT, PIKEMAN, WATER_WALKING, draws, hero_at, hero_details, hero_skills,
-    key, movement_rules_with, started, stream, world,
+    key, movement_rules_with, started, stream, turned_alone, world,
 };
 
 type Rules = (Ruleset, AdventureRuleset);
@@ -704,8 +704,9 @@ fn a_town_its_garrison_defends_is_besieged_from_the_tile_before() {
                 (battle.attacker.hero, battle.tile, battle.town),
                 (HERO, ENTRANCE, Some(TownId::new(0)))
             );
-            // The hero has not moved: no step's event; nothing else changed yet.
-            assert!(events.is_empty(), "{events:?}");
+            // The hero has not moved, only turned to the town (ADV-MOV-017): no step's event;
+            // nothing else changed yet.
+            assert!(turned_alone(&events), "{events:?}");
             let hero = state.hero(HERO).unwrap();
             assert_eq!((hero.pos, hero.movement), (p(4, 5), left));
             assert_eq!(state.owner(0), owner.map(PlayerId::new));
@@ -777,7 +778,7 @@ fn another_teams_visitor_defends_its_town_besieged_from_the_tile_before() {
                     (battle.attacker.hero, battle.tile, battle.town),
                     (HERO, ENTRANCE, Some(TownId::new(0)))
                 );
-                assert!(events.is_empty(), "{events:?}");
+                assert!(turned_alone(&events), "{events:?}");
                 let hero = state.hero(HERO).unwrap();
                 assert_eq!((hero.pos, hero.movement), (p(4, 5), left));
                 assert_eq!(state.town_garrison(0), Some(&kept[..]));

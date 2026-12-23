@@ -583,6 +583,24 @@ quirks   = ["ADV-QUIRK-72"]
 
 [[rule]]
 id       = "ADV-MOV-017"
+title    = "The way a hero faces"
+context  = "adventure"
+status   = "implemented"
+summary  = "A hero on the map faces one of the eight directions (from up, clockwise). It faces right (2) whenever it joins the map: at the game's start, hired, freed from a Prison, out of a town's garrison (by a leave or a swap). Each step turns it the step's way before what stands there is asked, so a step toward what it visits from beside (a monster, another hero, an object not entered, a defended town) turns it where it stands; a boarding and a landing are steps. A jump (a teleporter, Dimension Door, Town Portal), a battle and a new day keep it. Every viewer that sees the hero sees its facing, as the original's machines draw it (ADV-FOG-006): in `HeroView::facing`, with a hero come into sight (`HeroSighted`), and a turn without a step as `HeroTurned`. No rule reads it, so the state's hash leaves it out. A step the engine refuses turns nobody. E24 M8 T10 (MCL-Q58 (a)): `AdventureState::facing` (`state/facings.rs`), `tell_step`, `turn_to`."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E24 M8 T10, every write of a hero record's +0x47): 2 in hero_reset 0x4D883C, hero_place 0x4D79A1 (hires, garrison exits, swaps), visit_prison 0x4A40FE and network_map_message 0x482231 (a hero another machine placed); the step's direction in hero_move_step 0x480946, after its price and before its class switch 0x480C12, and in hero_lands_from_boat 0x49E6EB; adventure_hero_stop 0x41774F restores the selected hero's own; hero_relocate 0x41D930 (the jumps) keeps it, its record 0x49CF50 only reads it; adventure_battle 0x4AD470 copies whole records. Drawn for every hero in view by view_hero_piece 0x40FE30; saved with the hero (hero_write 0x4D8278)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "MCL-Q58 (a), the user, 2026-12-22: the engine keeps it and the view tells it"
+  confidence = "high"
+
+[[rule]]
+id       = "ADV-MOV-018"
 title    = "Whether a hero can still move today"
 context  = "adventure"
 status   = "implemented"

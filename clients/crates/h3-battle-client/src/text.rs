@@ -556,6 +556,14 @@ mod tests {
         assert_eq!(
             ids,
             [
+                "shell.multiplayer.reason.account",
+                "shell.multiplayer.reason.closed",
+                "shell.multiplayer.reason.full",
+                "shell.multiplayer.reason.gone",
+                "shell.multiplayer.reason.name",
+                "shell.multiplayer.reason.other",
+                "shell.multiplayer.reason.seat",
+                "shell.scenario.network.server",
                 "shell.stub.campaigns",
                 "shell.stub.load-refused",
                 "shell.stub.loaded",

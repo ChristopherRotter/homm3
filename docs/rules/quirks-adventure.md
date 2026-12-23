@@ -197,7 +197,7 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 
 ### ADV-QUIRK-17 — The drop to 0 forgets the artifacts' flying and water walking
 - Class: fix-optional (the user, 2026-10-22, ADV-Q20, A-12; the epic's decision 75)
-- Context / rules affected: adventure, ADV-MOV-006 with ADV-MOV-009, ADV-MOV-010 (E08 T41); ADV-MOV-017 (E24 M6 T9: the same price)
+- Context / rules affected: adventure, ADV-MOV-006 with ADV-MOV-009, ADV-MOV-010 (E08 T41); ADV-MOV-018 (E24 M6 T9: the same price)
 - Original behavior: after each step the move drops the points left to 0 when they are below the cheapest straight step from the new tile (`hero_move_step` 0x48084E → `cheapest_step_from` 0x4B1880), which it prices with the hero's own fly and water-walk fields (+0x112, +0x116: the spells'), not the level 3 that `hero_step_cost` (0x4B18C0) forces for Angel Wings and Boots of Levitation. So the drop prices a walking step for a hero with the artifacts: on Cursed Ground's swamp an Expert flyer with 100 to 174 points left loses them, though its next step costs 100 (survey `E08-hero-movement.md` §2.5).
 - Intended/expected behavior: the drop prices the cheapest step with the hero's flying and water-walking levels, as its steps are priced.
 - Impact: gameplay, rare: only where the walking price is above the artifacts' (Cursed Ground; a blocked tile or water flown over, where the walking cheapest is 100 and the fly price at the spells' levels above it, comes with the spells); no shipped hero wears Angel Wings (survey §7).

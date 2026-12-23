@@ -13,7 +13,8 @@
 //! [`MonsterGlance`]), since v145 (E24 M6 T5f2) a cast's targets
 //! (`h3_game::legal_cast_targets`, `h3_game::cast_target_refusal`) and since v149 (E24 M6 T6c1a)
 //! the tavern's rumour (`h3_game::rumour`, [`Rumour`]); since v161 what a screen shows while its
-//! player holds an artifact (`h3_game::held_artifact`, [`Held`]).
+//! player holds an artifact (`h3_game::held_artifact`, [`Held`]); since v163 (E24 M8 T10, MCL-Q171
+//! (b)) a battle turn's targets whole ([`GameQuery::BattleTargets`]).
 //!
 //! A hero's moves travel as a path tree ([`Moves`]): each tile it can reach today with the points
 //! it would have left there, and the path to it as its node's chain of steps, the paths' common
@@ -57,6 +58,11 @@ pub enum GameQuery {
         /// The question.
         query: Query,
     },
+    /// Every target of the player's battle turn (E24 M8 T10, v163; MCL-Q171 (b)): what
+    /// [`Query::CastTargets`] answers for each spell its hero may cast now and
+    /// [`Query::CreatureCastTargets`] for its active stack, in one message, so that a hero with
+    /// many spells does not wait on a message each.
+    BattleTargets,
     /// The Thieves' Guild the player may open now (`h3_game::thieves_guild`; TWN-TAV-007, v74).
     ThievesGuild,
     /// The player's hero `hero`'s route to `to`, past today's reach (`h3_game::legal_route`;
@@ -149,6 +155,14 @@ pub enum GameAnswer {
         /// The targets the server's rules allow, as a battle's `QueryResult` gives them: none
         /// without a battle of the player's.
         targets: Vec<Target>,
+    },
+    /// A battle turn's targets (v163), at most `h3_battle::MAX_CAST_TARGETS` a spell.
+    BattleTargets {
+        /// Those of each spell the hero may cast now, in the spells' order (`GameTurn`'s
+        /// `castable`): none without a battle of the player's whose side is to act.
+        spells: Vec<SpellTargets>,
+        /// Those of the active stack's own cast.
+        creature: Vec<Target>,
     },
     /// The Thieves' Guild (v74).
     ThievesGuild {
@@ -262,7 +276,7 @@ pub struct Held {
 }
 
 /// The hero of a trade's acting player as if the artifact on that player's cursor were off it
-/// (`h3_game::TradeHeld`; E24 M6 T9, v163): what `ServerMessage::TradeHeld` tells the other player.
+/// (`h3_game::TradeHeld`; E24 M6 T9, v164): what `ServerMessage::TradeHeld` tells the other player.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TradeHeld {
@@ -293,6 +307,16 @@ pub enum HeldRefusal {
     Full,
     /// It carries no such artifact: a war machine.
     Large,
+}
+
+/// A spell's targets in a battle turn (E24 M8 T10, v163; [`GameAnswer::BattleTargets`]).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SpellTargets {
+    /// The spell, by handle.
+    pub spell: u16,
+    /// Where its hero may cast it now, as a battle's `QueryResult` gives them.
+    pub targets: Vec<Target>,
 }
 
 /// The tavern's rumour (E24 M6 T6c1a, v149; GAM-RUM-001 to -005; `h3_game::Rumour`): its kind and

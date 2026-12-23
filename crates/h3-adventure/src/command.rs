@@ -1580,8 +1580,9 @@ pub enum AdventureEventKind {
     /// knows the hero that event names; since E31's quick battle also just before a battle decided
     /// at its start (GAM-BAT-018) with a hero a jump's exit showed ([`BattleStart::newly`]), which
     /// may leave the map in the same command. Seen by exactly the players that see the hero where it
-    /// now stands and did not see it before; a garrison exit's only by those of them not told the
-    /// exit by name (its `named`).
+    /// now stands and did not see it before; a garrison exit's by all of them but its owner, who
+    /// has its own view of it (E24 M8 T10: an ally told the exit by name too, whose view had no
+    /// hero to put there).
     HeroSighted {
         /// The hero.
         hero: HeroId,
@@ -1594,6 +1595,18 @@ pub enum AdventureEventKind {
         pos: Pos,
         /// Its boat's type when it is in a boat (appearance only, as the observation's).
         boat: Option<u8>,
+        /// The way it faces there (ADV-MOV-017; E24 M8 T10): a step's direction already.
+        facing: u8,
+    },
+    /// A hero turned without a step (ADV-MOV-017; E24 M8 T10, MCL-Q58 (a)): toward what it visits
+    /// from beside, a monster, another hero, an object not entered; told before the visit, only
+    /// when it faced another way. Seen by the players that see the hero where it stands: the
+    /// original draws it so on every machine. A step's own turn is the step's.
+    HeroTurned {
+        /// The hero.
+        hero: HeroId,
+        /// The way it faces now, in the original's order of eight directions from up, clockwise.
+        facing: u8,
     },
     /// An object left the map (ADV-OBJ-005; a pickup in E08 T13b, an accepted border guard in
     /// T15a). Seen by the players that see
@@ -1989,7 +2002,7 @@ pub enum AdventureEventKind {
         movement: u32,
         /// Its day's maximum (ADR-0016 point 3).
         max_movement: u32,
-        /// Whether it can still move today ([`crate::OwnHeroView::can_move`], ADV-MOV-017).
+        /// Whether it can still move today ([`crate::OwnHeroView::can_move`], ADV-MOV-018).
         can_move: bool,
     },
     /// A hero's day spells after a command that changed them (ADV-SPL-002, E08 T142a; increment
@@ -2237,7 +2250,7 @@ pub struct OwnHeroes {
 }
 
 impl AdventureState {
-    /// The heroes' movement points left, day's maximums, whether they can still move (ADV-MOV-017,
+    /// The heroes' movement points left, day's maximums, whether they can still move (ADV-MOV-018,
     /// by `rules` with the game's store of details), battle bonuses and timed marks now, by id
     /// ([`OwnHeroes`]): the heroes on the map's and, since E09 T28a, the towns' garrison heroes'.
     pub fn own_heroes(
@@ -2284,7 +2297,7 @@ impl OwnHeroes {
     /// movement, and its bonuses and marks against none (a hero comes onto the map without them).
     /// A hero that left the map is told nothing: its removal was (ADV-FOG-006: the owner alone;
     /// SRV-Q26 (b)).
-    // rule: ADV-FOG-006, ADV-MOV-017
+    // rule: ADV-FOG-006, ADV-MOV-018
     pub fn tell<S: Sink>(
         &self,
         state: &AdventureState,

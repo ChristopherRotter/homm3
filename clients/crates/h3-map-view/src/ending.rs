@@ -27,7 +27,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use h3_protocol::wire::game::{
-    DefeatReason, EndReason, GameEvent, GameObservation, GameResult, Goal, Loss, Town, Victory,
+    DefeatReason, EndReason, GameEvent, GameObservation, GameResult, Goal, Loss, Victory,
 };
 use h3_ui::text::{Args, Catalogue};
 
@@ -427,9 +427,7 @@ impl Words<'_> {
                 false,
                 false,
             ),
-            Goal::Capture { town } => {
-                ("capture", args.text("town", &self.town(town)), false, false)
-            }
+            Goal::Capture { .. } => ("capture", args.text("town", &self.town()), false, false),
             Goal::Monster {} => ("monster", args, true, true),
             Goal::Dwellings {} => ("dwellings", args, false, true),
             Goal::Mines {} => ("mines", args, false, true),
@@ -456,8 +454,8 @@ impl Words<'_> {
     fn loss(&self, met: u8) -> Option<Told> {
         let args = Args::new();
         match self.view.conditions.loss {
-            Loss::Town { town } => {
-                let args = args.text("town", &self.town(town));
+            Loss::Town { .. } => {
+                let args = args.text("town", &self.town());
                 Some(self.plain("map.end.town-lost", &args))
             }
             Loss::Hero { hero_type } => {
@@ -528,21 +526,17 @@ impl Words<'_> {
         own.unwrap_or_else(|| self.known(&crate::status::hero_key(hero), &Args::new()))
     }
 
-    /// The name of the town `town` as the view knows it (none explored by the viewer: nothing,
-    /// *provisional*).
-    fn town(&self, town: u16) -> String {
-        let town = self.view.towns.iter().find(|t| t.town == town);
-        town.map_or_else(String::new, |town| town_named(self.texts, town))
+    /// The name of the town whose capture or loss it is, told with the end whether the viewer ever
+    /// saw it or not (E24 M8 T10, `GameObservation::end_town`): its listed one of the catalogue,
+    /// else the map's own.
+    fn town(&self) -> String {
+        let town = self.view.end_town.as_ref();
+        let listed = town.and_then(|t| t.listed.as_ref()).and_then(|listed| {
+            let key = crate::status::town_key(crate::status::listed_town(listed));
+            self.texts.known(&key, &Args::new())
+        });
+        listed.unwrap_or_else(|| town.map(|t| t.name.clone()).unwrap_or_default())
     }
-}
-
-/// The town's name: its listed one of the catalogue, else the map's own.
-fn town_named(texts: &Catalogue, town: &Town) -> String {
-    let listed = town.listed.as_ref().and_then(|listed| {
-        let key = crate::status::town_key(crate::status::listed_town(listed));
-        texts.known(&key, &Args::new())
-    });
-    listed.unwrap_or_else(|| town.name.clone())
 }
 
 /// The end in a report's words, as the seat of `player` sees it in `view`: won or lost, why, its

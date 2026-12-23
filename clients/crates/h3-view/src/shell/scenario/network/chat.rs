@@ -125,6 +125,8 @@ pub struct ChatTexts {
     pub now_host: String,
     /// The word that pings (GENRLTXT 73).
     pub ping_word: String,
+    /// The server's name over the ping's answer, in the client's word (MCL-Q131 (b)).
+    pub server: String,
     /// A ping's answer (GENRLTXT 67), its milliseconds.
     pub ping: String,
     /// The session lost (GENRLTXT 329, OK).

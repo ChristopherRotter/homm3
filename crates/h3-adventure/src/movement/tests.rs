@@ -675,7 +675,7 @@ fn moves_on(
     )
 }
 
-// covers: ADV-MOV-017
+// covers: ADV-MOV-018
 #[test]
 fn a_hero_can_still_move_while_its_points_cover_the_cheapest_step_from_its_tile() {
     // The original's `hero_can_move` 0x4E5F30: the points left at least `cheapest_step_from`
@@ -739,7 +739,7 @@ fn a_hero_can_still_move_while_its_points_cover_the_cheapest_step_from_its_tile(
     }
 }
 
-// covers: ADV-MOV-017, ADV-MOV-006
+// covers: ADV-MOV-018, ADV-MOV-006
 #[test]
 fn a_hero_can_still_move_exactly_where_the_drop_leaves_its_points() {
     // One price for both: a step's drop to 0 (ADV-MOV-006, `Pricing::left_by`) leaves the points

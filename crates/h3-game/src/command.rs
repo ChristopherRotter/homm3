@@ -1548,7 +1548,7 @@ impl<S: Sink> h3_adventure::Sink for AdventureSink<'_, S> {
 /// After the command the rests whose owners have no open decision run (GAM-DEC-007, E08 T63b).
 /// Each battle the command ends goes to the sink as it ended ([`Sink::battle_ended`]; SRV-Q27
 /// (1)). Last, a sink that keeps events ([`Sink::RECORDS`]) is told each hero's movement points,
-/// day's maximum and (E24 M6 T9, ADV-MOV-017) whether it can still move that the command changed (`AdventureEventKind::MovementChanged`, to its
+/// day's maximum and (E24 M6 T9, ADV-MOV-018) whether it can still move that the command changed (`AdventureEventKind::MovementChanged`, to its
 /// owner; SRV-Q26 (b)) and since E08 T115a its battle bonuses and timed marks
 /// (`AdventureEventKind::BonusChanged`, `OnceMarkChanged`, `TimedMarkChanged`; `h3_adventure::
 /// OwnHeroes`), told after each viewer's quick views of other players' heroes that the command
@@ -1629,7 +1629,7 @@ fn told<S: Sink>(
     sink: &mut S,
     step: impl FnOnce(&mut GameState, &mut Watch<'_, S>) -> Result<(), GameCommandError>,
 ) -> Result<(), GameCommandError> {
-    // rule: ADV-MOV-017
+    // rule: ADV-MOV-018
     let own = S::RECORDS.then(|| {
         let with = (rules.core(), rules.adventure(), state.heroes());
         state.adventure().own_heroes(with)

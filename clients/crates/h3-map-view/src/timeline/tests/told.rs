@@ -81,6 +81,12 @@ fn a_hero_sighted_again_or_where_another_stood_is_its_own() {
     let heroes = l.heroes.clone();
     assert_eq!(l.see(&again), second);
     assert_eq!(l.heroes, heroes);
+    // It turns where it stands (E24 M8 T10, `HeroTurned`): its look told again.
+    let mut turned = again;
+    turned.hero.facing = Facing::Up;
+    assert!(l.shown_at(&turned));
+    assert_eq!(l.see(&turned), second);
+    assert!(!l.shown_at(&turned) && l.heroes[second].facing == Direction::North);
     // A start without its heroes' boats (a recording's): its tile alone.
     l.boats.sailed.clear();
     assert_eq!(l.see(&seen(41, at(3, 6), None)), second);

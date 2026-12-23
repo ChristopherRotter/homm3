@@ -5000,7 +5000,7 @@ clips of `Video.vid` (592 × 544, nine frames of 66.66 ms, no sound) at (13, 14)
 **After a jump, whether the hero may still move (entry 15).** `hero_can_move` 0x4E5F30: the points left at
 least `cheapest_step_from` 0x4B1880 (the straight step from the hero's tile priced against itself: its
 road's cost, else 100, on Cursed Ground the terrain's; the hero's Fly and Water Walk levels or the boat's),
-nothing about it tested. The engine tells it since §6.66 (ADV-MOV-017). **Scuttle Boat's pointer** over the sunk boat,
+nothing about it tested. The engine tells it since §6.66 (ADV-MOV-018). **Scuttle Boat's pointer** over the sunk boat,
 the other half of that entry, is a slip the user has fixed in play (MCL-Q290 (b), §6.27).
 
 **The casts refused without a box (entry 13).** None that a player can reach in the `faithful` profile
@@ -5356,7 +5356,7 @@ Nothing recorded (no network game runs under Wine).
   time or a lost connection, stays with its hero where it was picked up: nothing is sent (the user,
   2026-12-22). The original's goes to the visitor, or is lost or doubled.
 
-**The artifact on the acting player's cursor** (`MCL-STUB-149` lifted, 2026-12-23; protocol v163): gone from
+**The artifact on the acting player's cursor** (`MCL-STUB-149` lifted, 2026-12-23; protocol v164): gone from
 its place on the other's screen from the pick-up on, a backpack closed up behind it and its bonuses off the
 hero's skills, as the record `swap_network_sync` sends after the press shows it. The game does not move it: the
 acting seat says its place (`ClientMessage::TradeHeld`), the server checks it (this seat acts, in an open trade,
@@ -5555,10 +5555,10 @@ game: the tile taken meanwhile) shows nothing, told in play's report.
 ## 6.66 The facts the client could not tell: moving on, the own faction, the Alliance's flag (M6 T9, 2026-12-23)
 
 Three differences left by §6.57 and §6.58 needed the engine and the wire (`cross-lane` adventure and server
-by the user's consent, 2026-12-22 23:12; protocol **v163**, no new message, no state, hash or replay moved).
+by the user's consent, 2026-12-22 23:12; protocol **v164**, no new message, no state, hash or replay moved).
 A fourth has no answer that keeps the engine's rules: MCL-Q264.
 
-- **Whether a hero can still move** (`MCL-STUB-145` lifted; ADV-MOV-017). `hero_can_move` 0x4E5F30 was read
+- **Whether a hero can still move** (`MCL-STUB-145` lifted; ADV-MOV-018). `hero_can_move` 0x4E5F30 was read
   again whole: the tile's record under the hero (0x412BD0), its points +0x4D at least `cheapest_step_from`
   0x4B1880 of that tile with its Fly and Water Walk fields (−1 both in a boat); no neighbour is read. Its six
   callers: `next_hero_find`, a walk's and a key step's end, the path's click 0x40A89D and `hero_dig`
@@ -5598,6 +5598,6 @@ A fourth has no answer that keeps the engine's rules: MCL-Q264.
 **The Admiral's Hat** (found here, built 2026-12-23): after a boarding or a landing play showed 0 points and a hero
 that could not move on until the lists were told again. The original's `hero_boards_boat` 0x4A1010 and
 `hero_lands_from_boat` 0x49E670 leave the new surface's share of what the step left. `Loop::moored` now sets 0 for a
-recording alone and leaves the engine's points and its word (ADV-SEA-002, ADV-SEA-003, ADV-MOV-017), which came
+recording alone and leaves the engine's points and its word (ADV-SEA-002, ADV-SEA-003, ADV-MOV-018), which came
 with the walk; a key's step then has no tail of a hero that cannot move (0x40913E), Next Hero stays on, and the hero
 sails or walks on the same day. Not recorded: no sequence has the Hat.

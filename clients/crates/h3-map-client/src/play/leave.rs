@@ -223,15 +223,24 @@ where
             .filter_map(|p| self.colour_of(p).map(Linked::Asked))
             .collect();
         self.kept.link.extend(asks);
-        let now = humans(self.hot, self.player);
+        let mut now = humans(self.hot, self.player);
         if now.is_empty() {
             return;
+        }
+        let players = self.hot.seat(self.player).and_then(|s| s.view.as_ref());
+        let players = players.map_or(&[][..], |v| v.players.as_slice());
+        // The other side of the viewer's battle, gone in it, is told by the battle (E24 M8 T10: its
+        // box, GENRLTXT 417), in the chat once it returned (the original keeps the leaving's 1014
+        // for the map).
+        let leaver = self.hot.leaver(self.player);
+        if let (Some(leaver), Some(before)) = (leaver, &self.kept.human) {
+            for ((is, was), p) in now.iter_mut().zip(before).zip(players) {
+                *is |= *was && p.colour == leaver;
+            }
         }
         let Some(before) = self.kept.human.replace(now.clone()) else {
             return;
         };
-        let players = self.hot.seat(self.player).and_then(|s| s.view.as_ref());
-        let players = players.map_or(&[][..], |v| v.players.as_slice());
         let left = before.iter().zip(&now).zip(players).enumerate();
         let left = left.filter(|&(k, ((was, is), _))| *was && !is && k != self.player.index());
         self.kept

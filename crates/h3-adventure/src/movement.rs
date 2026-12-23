@@ -275,7 +275,7 @@ fn walk_price(part: &AdventureRuleset, terrain: TerrainId, pathfinding: u8) -> u
         .map_or(TerrainPrice::UNKNOWN.walk, |cost| u32::from(cost.get()))
 }
 
-/// Whether a hero on `at` with `points` left can still move today (ADV-MOV-017): they cover the
+/// Whether a hero on `at` with `points` left can still move today (ADV-MOV-018): they cover the
 /// cheapest straight step from its tile priced against itself, the price of the drop after a step
 /// ([`Pricing::left_by`]): a boat's when `sailing`, else a walking step with the hero's water
 /// walking and flying as the drop counts them (`ADV-QUIRK-17`). Nothing around the tile is asked:
@@ -284,7 +284,7 @@ fn walk_price(part: &AdventureRuleset, terrain: TerrainId, pathfinding: u8) -> u
 /// command a sink records, so without a [`Pricing`], which prices every terrain, and the hero's
 /// levels read only where they change the price: on Cursed Ground without a road, and its
 /// artifacts' with the quirk off.
-// rule: ADV-MOV-017
+// rule: ADV-MOV-018
 pub(crate) fn can_move(
     (core, part): (&Ruleset, &AdventureRuleset),
     (army, details, spells): (&[ArmyStack], Option<&HeroDetails>, DaySpells),

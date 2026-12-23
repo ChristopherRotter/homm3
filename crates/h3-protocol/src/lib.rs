@@ -710,13 +710,31 @@ pub mod wire;
 /// `ManageReject::NoTrade` and `NotActing`. GAM-HER-004: `wire::game::GameQuery::Held` answered by
 /// `GameAnswer::Held` (`wire::game::Held`), what the hero screens show while the player holds an
 /// artifact.
+///
 /// v162 (E24 M6 T9, the map client lane's sub-lane 1, `cross-lane` adventure and server;
 /// HER-ART-005): `wire::game::Held::lifts` (`wire::game::HeldLift`), the positions of the player's
 /// own other hero that take the held artifact once what they hold, which cannot go back to its
 /// place, has gone to a backpack's end: that backpack and its index, of the player's own heroes
 /// alone.
-/// v163 (E24 M6 T9, the map client lane's sub-lane 1, `cross-lane` adventure and server;
-/// ADV-MOV-017): `wire::game::OwnMapHero::can_move` and `AdventureEvent::MovementChanged`'s, whether
+///
+/// v163 (E24 M8 T10, the map client lane, `cross-lane` server; design-m8 §8.56): a turn's time starts
+/// as its player's screen begins the turn (MCL-Q168 (b)): `ClientMessage::TurnBegun` by its day,
+/// waited for 15 s at most (`wire::game::GameClock::begins`); a battle turn's targets whole in one
+/// query (MCL-Q171 (b): `wire::game::GameQuery::BattleTargets`, `GameAnswer::BattleTargets`,
+/// `wire::game::SpellTargets`); a defender whose seat is handed over in its battle retreats
+/// (MCL-Q152, GAM-END-010: the battle's end told as any retreat's after `PlayerHandedOver`); a
+/// map's colour no human may play has no seat, whatever the creator names (MCL-Q100), and naming
+/// one only a human may play the computer's is refused (`Refusal::NoSuchSeat`).
+///
+/// Also v163 (the same task, `cross-lane` adventure and server; design-m8 §8.59): a
+/// hero's facing (ADV-MOV-017, MCL-Q58 (a)), told to every viewer that sees the hero:
+/// `wire::game::MapHero::facing`, `AdventureEvent::HeroSighted`'s `facing`, and
+/// `AdventureEvent::HeroTurned`, a turn toward what the hero visits from beside; a hero out of its
+/// garrison comes into an ally's sight as into any other viewer's (`HeroSighted` before the
+/// `GarrisonLeft` that names it).
+///
+/// v164 (E24 M6 T9, the map client lane's sub-lane 1, `cross-lane` adventure and server;
+/// ADV-MOV-018): `wire::game::OwnMapHero::can_move` and `AdventureEvent::MovementChanged`'s, whether
 /// an own hero can still move today (its points left against the cheapest straight step from its
 /// own tile, whatever stands around it), the event told too when it alone changed; the hero's
 /// owner's alone, as its points. TWN-SET-001: `wire::game::Player::faction`, the viewer's own
@@ -728,7 +746,7 @@ pub mod wire;
 /// that player's hero, or none) and `wire::ServerMessage::TradeHeld` (`wire::game::TradeHeld`: the
 /// hero without it), to the trade's other player alone; no number, no record, no entry, nothing of
 /// the game's.
-pub const PROTOCOL_VERSION: u32 = 163;
+pub const PROTOCOL_VERSION: u32 = 164;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

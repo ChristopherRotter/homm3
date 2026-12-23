@@ -3,7 +3,11 @@
 //! ([`h3_map_view::battle_chat`]), given to the battle client as lines at each host pass
 //! (`battles::Served`): the other players' lines and the system's (`Session::heard`), a line typed
 //! in the battle (`Hosted::take_sent`) shown and sent, and the viewer's side's clock's warnings and
-//! run-out where the server limits the battle (T6b2, §8.37: the turn timer's schedule).
+//! run-out where the server limits the battle (T6b2, §8.37: the turn timer's schedule). Behind a
+//! dialog over the battle it stands as it was drawn last (E24 M8 T10, §8.58): the original draws it
+//! with the battlefield alone (0x494AAC), which no dialog's loop does, and reads the others' lines
+//! in the battle's loop (0x4743F7), so both come once the dialog closes; the turn's clock is
+//! looked at in every loop, so a warning sounds at its time.
 //!
 //! Since E24 M6 T9 (`docs/epics/E24-design-m6.md` §6.61) what the battle's chat shares with the
 //! exchange screen's ([`crate::meeting_play`]) is [`Voices`]: the map's lines taken in, a line
@@ -23,7 +27,7 @@ use h3_view::record::Record;
 
 use super::Session;
 use crate::audio::Library;
-use crate::battles::{Samples, Served};
+use crate::battles::{Samples, Served, Typed};
 use crate::paint::length_of;
 
 /// The map's chat over a window hosted over it.
@@ -171,8 +175,8 @@ impl<'t> Talk<'t> {
     }
 
     /// A host pass of the battle's `seat` at the host's `now` (E24 M8 T8a: the map's hand-over's
-    /// and one fought before its view, [`super::before`]) with the lines `typed` in it since: the
-    /// session's ([`Session::serve`]), then the chat.
+    /// and one fought before its view, [`super::before`]) with the lines typed in it since, a
+    /// dialog over it or not (`covered`): the session's ([`Session::serve`]), then the chat.
     ///
     /// # Errors
     /// The session's.
@@ -180,7 +184,7 @@ impl<'t> Talk<'t> {
         &mut self,
         s: &mut dyn Session,
         (seat, now): (&mut GameSeat, u64),
-        typed: Vec<Sent>,
+        (typed, covered): Typed,
     ) -> Result<Served, String> {
         let mut said = self.voices.typed(s, typed)?;
         let refused = s.serve(seat)?;
@@ -194,15 +198,15 @@ impl<'t> Talk<'t> {
         let opening = seat.record().and_then(Record::first_snapshot);
         self.players = opening.is_some_and(|o| o.sides.iter().all(|side| side.colour.is_some()));
         let left = s.reopens();
-        // Heard in a battle left with its connection: the chat's after it.
-        if !left {
+        // Heard in a battle left with its connection: the chat's after it; behind a dialog: once it
+        // closed.
+        if !left && !covered {
             said.extend(s.heard());
         }
         let mut notes = s.notes();
         let (lines, sounds) = self.voices.add(now, said);
         notes.extend(lines);
-        // stub: MCL-STUB-87 (drawn behind a dialog over the battle too)
-        let chat = self.voices.draw(now);
+        let chat = (!covered).then(|| self.voices.draw(now)).flatten();
         Ok(Served {
             refused,
             chat,

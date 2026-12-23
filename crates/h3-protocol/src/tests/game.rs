@@ -207,6 +207,7 @@ fn hero_back(h: &MapHero) -> HeroView {
         owner: PlayerId::new(h.owner),
         pos: pos_back(h.pos),
         boat: h.boat,
+        facing: h.facing,
         own: h.own.as_ref().map(own_back),
     }
 }
@@ -524,11 +525,12 @@ fn every_part() -> AdventureObservation {
                 owner: PlayerId::new(1),
                 pos: p(2, 1, 0),
                 boat: None,
+                facing: 2,
                 own: Some(OwnHeroView {
                     army: stacks(3),
                     movement: 1500,
                     max_movement: 2000,
-                    // E24 M6 T9 (v163).
+                    // E24 M6 T9 (v164).
                     can_move: true,
                     formation: EngineFormation::Tight,
                     tactics: false,
@@ -572,6 +574,7 @@ fn every_part() -> AdventureObservation {
                 owner: PlayerId::new(1),
                 pos: p(0, 1, 0),
                 boat: Some(2),
+                facing: 5,
                 own: Some(OwnHeroView {
                     army: Vec::new(),
                     movement: 0,
@@ -591,6 +594,7 @@ fn every_part() -> AdventureObservation {
                 owner: PlayerId::new(0),
                 pos: p(1, 0, 0),
                 boat: None,
+                facing: 7,
                 own: None,
             },
         ],
@@ -1493,6 +1497,10 @@ fn inverse_game(
             base: s.base,
             total: s.total,
         }),
+        end_town: g.end_town.as_ref().map(|t| h3_game::EndTown {
+            name: t.name.clone(),
+            listed: (t.listed).map(|l| (Handle::from_raw(l.faction), l.index)),
+        }),
         obelisks: h3_game::ObeliskCount {
             visited: g.obelisks.visited,
             numbered: g.obelisks.numbered,
@@ -2328,7 +2336,7 @@ pub(super) fn every_game_part(
                 defeated: None,
                 handicap: h3_game::Handicap::Severe,
                 bonus: Some(h3_game::Bonus::Resource),
-                // E24 M6 T9 (v163): the viewer's own.
+                // E24 M6 T9 (v164): the viewer's own.
                 faction: Some(Handle::from_raw(8)),
             },
         ],
@@ -2460,6 +2468,11 @@ pub(super) fn every_game_part(
         score: Some(h3_game::Score {
             base: 224,
             total: 291,
+        }),
+        // E24 M8 T10 (v163): the town the end's box names.
+        end_town: Some(h3_game::EndTown {
+            name: "Dorn".into(),
+            listed: Some((Handle::from_raw(2), 5)),
         }),
         // E09 T81b1 (v125): the viewer's count of the Obelisks, 2 of 5.
         obelisks: h3_game::ObeliskCount {
@@ -2766,7 +2779,7 @@ fn the_games_json_is_serdes_default_form() {
             defeated: None,
             handicap: Handicap::Severe,
             bonus: Some(StartBonus::Resource),
-            // E24 M6 T9 (v163).
+            // E24 M6 T9 (v164).
             faction: Some(8),
         }),
         r#"{"colour":2,"team":1,"acting":false,"human":true,"defeated":null,"handicap":"Severe","bonus":"Resource","faction":8}"#

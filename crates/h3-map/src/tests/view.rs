@@ -1800,7 +1800,7 @@ fn check_told(
                 kind: AdventureEventKind::CreaturesJoined { .. },
                 seen_by,
             }) => prop_assert_eq!(seen_by, alone),
-            // SRV-Q26 (b): a hero's movement points, day's maximum and (E24 M6 T9, ADV-MOV-017)
+            // SRV-Q26 (b): a hero's movement points, day's maximum and (E24 M6 T9, ADV-MOV-018)
             // whether it can still move after the command, told to its owner alone, as the viewer's observation shows them after it (ADV-FOG-006).
             GameEvent::Adventure(AdventureEvent {
                 kind:
@@ -2770,6 +2770,15 @@ fn check_told(
                 prop_assert!(!heroes.iter().any(|&(id, _)| id == hero), "{:?}", event);
                 sighted.push((hero, pos));
             }
+            // E24 M8 T10 (ADV-MOV-017): a turn without a step, of a hero the viewer sees.
+            GameEvent::Adventure(AdventureEvent {
+                kind: AdventureEventKind::HeroTurned { hero, facing },
+                seen_by,
+            }) => {
+                prop_assert_eq!(seen_by, alone);
+                prop_assert!(heroes.iter().any(|&(id, _)| id == hero), "{:?}", event);
+                prop_assert!(facing < 8, "{:?}", event);
+            }
             // E08 T105a1: a jump is told as a step's two ends (ADV-FOG-004, A-41 not reproduced):
             // a viewer is told an end only where it sees the hero.
             GameEvent::Adventure(AdventureEvent {
@@ -3688,7 +3697,9 @@ type Hired = (
 /// from the visitor's army and the seed, which the test changes, and its flight removes it for
 /// every viewer that sees it (a case of `master`'s that T19b's draws found: another player's hero
 /// declined a monster's offer to join, and the monster fled in one game and asked again in the
-/// other). (E09 T9b2b) And the
+/// other); (E24 M8 T10) and the monsters' words it changed (`MonsterChanged`'s kind): a battle
+/// decided at its start (GAM-BAT-018) leaves a monster by the army that attacked it, in the command
+/// that began it, so no fought command tells the two games apart before. (E09 T9b2b) And the
 /// Capitols it changed (`TownChanged`'s town and Capitol, since E09 T18b2a those told to `viewer`,
 /// each viewer's: the events tell every viewer's views): a capture takes the town's Capitol away
 /// when its new owner holds another (TWN-CAP-002), which may stand in a town the viewer never
@@ -3784,6 +3795,7 @@ fn outcome(
             GameEvent::Adventure(AdventureEvent {
                 kind:
                     kind @ (AdventureEventKind::GuardsChanged { .. }
+                    | AdventureEventKind::MonsterChanged { .. }
                     | AdventureEventKind::ObjectRemoved { .. }),
                 ..
             }) => Some(*kind),

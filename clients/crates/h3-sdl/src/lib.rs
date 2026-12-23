@@ -832,6 +832,24 @@ impl Window {
         self.focused
     }
 
+    /// Brings the window to the front (E24 M8 T10): restored where it is minimised, then raised with
+    /// the keyboard's focus, as far as the system lets a program do it (Windows may answer a window
+    /// in the background with its task bar button's flash alone, a desktop may ignore it): what came
+    /// of it the focus's events tell ([`Window::focus_changes`]), never an error. Nothing for one
+    /// that has the focus.
+    pub fn raise(&mut self) {
+        if self.focused || self.headless.is_some() {
+            return;
+        }
+        // SAFETY: plain SDL calls on the window.
+        unsafe {
+            if SDL_GetWindowFlags(self.window) & SDL_WINDOW_MINIMIZED != SDL_WindowFlags(0) {
+                SDL_RestoreWindow(self.window);
+            }
+            SDL_RaiseWindow(self.window);
+        }
+    }
+
     /// The focus's changes during the last [`Window::wait`], in order (`false` lost, `true`
     /// gained): a loss and a regain in one batch are both here, though [`Window::focused`] then
     /// shows no change (E24 M3 T7's review of the map viewer, F4-8: each WM_ACTIVATEAPP holds and

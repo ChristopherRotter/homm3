@@ -59,7 +59,8 @@
 //! watches again, numbered afresh (a restored game takes them as its journal says it started).
 //!
 //! Its computer's colours (E24 M8 T4b): the players its creator named (`CreateMapGame`'s and
-//! `UploadMap`'s `computers`) are built as computers' (`PlayerSetup::human` false, as the original's
+//! `UploadMap`'s `computers`) and, since E24 M8 T10 (MCL-Q100), those the map lets no human play
+//! ([`kinds`]) are built as computers' (`PlayerSetup::human` false, as the original's
 //! scenario screen builds them: the computer's starting resources), their seats no one's, the game
 //! starting when the humans' seats are held; the session's computer player plays them as
 //! handed-over colours. The journal's first line keeps them (its replay's players), and so does
@@ -91,7 +92,8 @@ use h3_protocol::session::game::{
 };
 use h3_protocol::session::{Asking, Bot, ConnId, Outbound};
 use h3_protocol::wire::game::{
-    Computer, GameQuestion, MapGameInfo, MapIdentity, SeatedPlayer, TemplatePicture, TilePicture,
+    Computer, GameQuestion, MapGameInfo, MapIdentity, SeatKind, SeatedPlayer, TemplatePicture,
+    TilePicture,
 };
 use h3_protocol::wire::setup::BegunSetup;
 use h3_protocol::wire::{ClientMessage, GoodbyeReason, Phase, Refusal, WireU64};
@@ -130,7 +132,7 @@ pub struct MapOffer {
     pub id: String,
     /// The rules its games share.
     pub rules: GameRuleset,
-    /// The game its map sets up, at the offer's difficulty, every player a seat.
+    /// The game its map sets up, at the offer's difficulty, every player a human may play a seat.
     pub setup: GameSetup,
     /// The map's file, as a replay names it.
     pub map: MapRef,
@@ -210,7 +212,7 @@ impl MapOffer {
         let clock = config.clock();
         let info = map_offer(
             (&config.id, name),
-            (&rules, &setup),
+            (&rules, &setup, kinds(raw)),
             identity,
             (computer, &clock),
         );
@@ -227,12 +229,36 @@ impl MapOffer {
     }
 }
 
-/// Every player of `setup` a seat, a connection's (E16 M5 2a), as [`MapOffer::seated`] seats them.
-fn every_seat(_: &h3_map::RawMap, setup: &mut GameSetup) -> Result<(), Failed> {
-    for player in &mut setup.players {
-        player.human = true;
+/// Every player of `setup` that `raw` lets a human play a seat, a connection's (E16 M5 2a), as
+/// [`MapOffer::seated`] seats them; the others the computer's (E24 M8 T10, MCL-Q100: the original
+/// offers a human's seat for no such colour).
+fn every_seat(raw: &h3_map::RawMap, setup: &mut GameSetup) -> Result<(), Failed> {
+    for (player, kind) in setup.players.iter_mut().zip(kinds(raw)) {
+        player.human = kind != SeatKind::Computer;
     }
     Ok(())
+}
+
+/// Who `raw` lets play each player's colour, by the player's index (its import's: every colour
+/// anyone may play, red first; E24 M8 T10, MCL-Q100). On a map with no colour for a human the first
+/// colour is one's too, as the original's single game's (`scenario_players_init` 0x584C40): a
+/// server's game has a creator's seat.
+fn kinds(raw: &h3_map::RawMap) -> Vec<SeatKind> {
+    let playing = raw.players.iter().filter(|p| p.human || p.computer);
+    let mut kinds: Vec<SeatKind> = playing
+        .map(|p| match (p.human, p.computer) {
+            (true, false) => SeatKind::Human,
+            (false, _) => SeatKind::Computer,
+            (true, true) => SeatKind::Any,
+        })
+        .collect();
+    if kinds.iter().all(|kind| *kind == SeatKind::Computer) {
+        kinds
+            .iter_mut()
+            .take(1)
+            .for_each(|kind| *kind = SeatKind::Any);
+    }
+    kinds
 }
 
 /// The players `computers` of `setup` the server's computer's (E24 M8 T4b), as the original's

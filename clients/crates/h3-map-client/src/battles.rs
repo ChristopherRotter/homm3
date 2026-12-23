@@ -387,11 +387,11 @@ pub fn host_game(
     let mut hosted = prepared
         .start(setup, &|| win.ticks_ns(), lines)
         .map_err(|not| format!("the battle does not start: {}", not.error))?;
-    let mut served = |now: u64, sent: Vec<Sent>| -> Result<Served, String> {
+    let mut served = |now: u64, typed: Typed| -> Result<Served, String> {
         let Some(seat) = ground.game_seat() else {
             return Ok(Served::default());
         };
-        serve(&mut seat.borrow_mut(), now, sent)
+        serve(&mut seat.borrow_mut(), now, typed)
     };
     let shown = pass(win, &mut hosted, run, lines, Some((&mut served, samples)));
     win.set_text_input(false);
@@ -404,15 +404,19 @@ pub fn host_game(
     Ok((sound, shown))
 }
 
-/// The session's host pass of a battle: its seat, the host's time in ms and the lines typed in it
-/// since ([`host_game`]).
-pub type Serve<'a> = dyn FnMut(&mut GameSeat, u64, Vec<Sent>) -> Result<Served, String> + 'a;
+/// The lines typed in a battle since its last host pass, and whether a dialog covers it
+/// ([`Hosted::covered`]).
+pub type Typed = (Vec<Sent>, bool);
+
+/// The session's host pass of a battle: its seat, the host's time in ms and what the battle gives
+/// it ([`host_game`]).
+pub type Serve<'a> = dyn FnMut(&mut GameSeat, u64, Typed) -> Result<Served, String> + 'a;
 
 /// The chat's sounds decoded, by file ([`h3_map_view::clock::ClockArt::file`]).
 pub type Samples = BTreeMap<String, Pcm>;
 
-/// A live battle's host pass at the host's time in ms, given the lines typed ([`pass`]).
-type HostPass<'a> = dyn FnMut(u64, Vec<Sent>) -> Result<Served, String> + 'a;
+/// A live battle's host pass at the host's time in ms, given what the battle gives it ([`pass`]).
+type HostPass<'a> = dyn FnMut(u64, Typed) -> Result<Served, String> + 'a;
 
 /// The host's passes (E17 design §13.2's order, `h3-view window`'s loop) until the battle's
 /// screen closes, the window quits or an unattended run ends; since E24 M5 T6a a live battle's
@@ -464,7 +468,8 @@ fn pass(
         }
         let mut timeout = hosted.timeout(now);
         if let Some((serve, _)) = live.as_mut() {
-            let served = serve(now / 1_000_000, hosted.take_sent())?;
+            let typed = (hosted.take_sent(), hosted.covered());
+            let served = serve(now / 1_000_000, typed)?;
             let at = since(now);
             let refused = served.refused.into_iter();
             lines.extend(refused.map(|why| format!("battle: the engine refused {why}")));

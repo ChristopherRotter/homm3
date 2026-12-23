@@ -24,7 +24,7 @@ use h3_heroes::{HeroDetails, PrimarySkill, SlotState};
 
 use crate::command::GameEvent;
 use crate::conditions::ConditionsView;
-use crate::end::{Defeat, GameResult, Score};
+use crate::end::{Defeat, EndTown, GameResult, Score};
 use crate::facts::{HeroFacts, hero_facts_of, own_facts};
 use crate::garrisons::{MapGarrisonView, garrison_views, lost_garrisons, revealed};
 use crate::glance::{HeroQuickView, quick_view};
@@ -129,6 +129,10 @@ pub struct GameObservation {
     /// (GAM-SCO-001, -002; E10 T10c, increment 2's design note §32, [`GameState::score`]): its
     /// own, never another player's (`docs/06-security.md`).
     pub score: Option<Score>,
+    /// The town whose capture or loss ended the game, once it is over, where the end's box names
+    /// it to the viewer ([`GameState::end_town`]; E24 M8 T10), seen or not
+    /// (`docs/06-security.md`).
+    pub end_town: Option<EndTown>,
     /// The viewer's count of the Obelisks, v of n (TWN-OBL-001, TWN-VEW-007; E09 T81b1, decision
     /// 305): its team's marks, never another team's; its puzzle is [`crate::puzzle`]'s, on
     /// request.
@@ -701,6 +705,7 @@ pub fn observe(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> GameOb
         }),
         // rule: GAM-SCO-001, GAM-SCO-002
         score: state.score(player),
+        end_town: state.end_town(rules, player),
         // rule: TWN-VEW-007
         obelisks: crate::town::puzzle::obelisk_count(state, player),
         // rule: ADV-QST-011

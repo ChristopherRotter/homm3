@@ -13,6 +13,7 @@ const NO_AUTO: Autoplay = Autoplay {
     off: false,
     on: false,
     switched: false,
+    away: false,
 };
 
 /// What the panel keeps before any human turn: `side`'s colours, the scroll buttons as built.
@@ -551,4 +552,35 @@ fn a_control_s_help_is_its_pair_s_second_text() {
     assert_eq!(tactics([300, 570]), Some("battle.help.next-creature"));
     assert_eq!(tactics([500, 570]), Some("battle.help.end-tactics"));
     assert_eq!(tactics([700, 570]), Some("battle.help.wait"));
+}
+
+#[test]
+fn a_turn_a_human_plays_elsewhere_leaves_the_options_and_auto_combat_enabled() {
+    // E24 M8 T10 (MCL-Q178 (b)): Blue's turn, a human's elsewhere: five dimmed, the options and
+    // Auto Combat enabled, its button selected while it is on whatever the turns before left; in
+    // the tactics phase its own two dimmed still; a window that takes no switch, the options alone.
+    let mut o = battle();
+    o.sides[1].human = false;
+    let kept = by(Side::Attacker).then(&o, (Side::Attacker, false));
+    let blue = |o: &Observation, auto| shown(o, Some(Side::Defender), (kept, auto), "", RED_BLUE);
+    let away = Autoplay {
+        selected: true,
+        away: true,
+        ..NO_AUTO
+    };
+    let off = blue(&o, away);
+    let five = [SURRENDER, RETREAT, SPELL_BOOK, WAIT, DEFEND];
+    assert_eq!(disabled(&off), five);
+    assert!(!off.state(AUTO_COMBAT).selected);
+    let on = blue(&o, Autoplay { on: true, ..away });
+    assert!(on.state(AUTO_COMBAT).selected && disabled(&on) == five);
+    let none = blue(&o, Autoplay { off: true, ..away });
+    assert!(none.state(AUTO_COMBAT).disabled && !none.state(OPTIONS).disabled);
+    o.tactics = Some(Tactics {
+        side: Side::Defender,
+        columns: 3,
+    });
+    let phase = blue(&o, away);
+    assert!(phase.state(START_COMBAT).disabled && phase.state(NEXT_CREATURE).disabled);
+    assert!(!phase.state(OPTIONS).disabled && !phase.state(AUTO_COMBAT).disabled);
 }
