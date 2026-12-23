@@ -360,7 +360,7 @@ pub(crate) fn ask(
             match outcome {
                 Outcome::Nothing => {}
                 Outcome::Changed => dirty = true,
-                Outcome::Closed(id) => break 'asked id == message::OK,
+                Outcome::Closed(id) => break 'asked id == message::YES,
             }
         }
     };
