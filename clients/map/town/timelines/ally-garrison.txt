@@ -1,0 +1,994 @@
+0 top map 63a5e4
+0 cursor 1 1 700 300
+0 due 150
+0 counters 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 shown 0 1 1 0 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 1 0 0
+0 hovered -1
+0 list 0 0
+0 split 0
+0 screen 0 0 800 600 -
+33 cursor 1 1 232 470
+50 screen 0 0 800 600 -
+100 screen 0 0 800 600 -
+150 screen 0 0 800 600 2018f77ccc3a433e
+150 top town 64372c
+150 counters 0 1 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0
+150 items 100:2:0 101:6:2 102:6:6 103:2:0 104:2:0 105:2:0 106:2:0 107:2:0 108:6:-1 109:6:-1 110:2:-1 111:2:-1 112:2:-1 113:2:-1 114:2:-1 115:2:1 116:2:1 117:2:1 118:2:1 119:2:1 120:2:1 121:2:1 122:6:-1 123:2:1 124:2:-1 125:2:1 126:2:0 127:2:0 128:2:0 129:2:0 130:2:0 131:2:0 132:2:0 133:2:-1 134:2:-1 135:2:-1 136:2:-1 137:2:-1 138:2:-1 139:2:-1 140:2:1 141:2:1 142:2:1 143:2:1 144:2:1 145:2:1 146:2:1 147:6:-1 148:6:-1 149:6:-1 150:6:0 151:6:-1 152:14:0 153:14:0 154:14:0 155:6:2 156:4:0 157:4:0 158:6:0 159:6:0 160:6:-1 163:4:1 164:6:2 165:2:0 166:2:0 167:2:0 168:2:0 169:2:0 170:2:0 171:2:0 172:6:-1 173:2:-1 174:2:-1 175:2:-1 176:2:-1 177:2:-1 178:2:-1 179:2:-1 1000:6:-1 1001:6:-1 1002:6:-1 1003:6:-1 1004:6:-1 1005:6:-1 1006:6:-1 1007:6:-1 1008:6:-1 1009:6:-1 1010:6:-1 1011:6:-1 1012:6:-1 1013:6:-1 1014:6:-1 1015:6:-1 30720:6:4
+150 label 108 20
+150 label 109 6
+150 label 110 0
+150 label 111 0
+150 label 112 0
+150 label 113 0
+150 label 114 0
+150 label 133 0
+150 label 134 0
+150 label 135 0
+150 label 136 0
+150 label 137 0
+150 label 138 0
+150 label 139 0
+150 label 149 [the map's text]
+150 label 160 500
+150 label 172 +14
+150 label 1001 20
+150 label 1002 10
+150 label 1003 20
+150 label 1004 10
+150 label 1005 10
+150 label 1006 10
+150 label 1007 20000
+150 label 1008 [GENRLTXT:63]: 1, [GENRLTXT:64]: 1, [GENRLTXT:65]: 1
+200 screen 0 0 800 600 f396f940b6e0cbb0
+250 screen 0 0 800 600 0d6ffeae4a97c697
+250 cursor 1 0 232 470
+250 due 300
+250 counters 0 2 0 0 0 0 0 0 2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 0 0 0 0 0 0
+300 screen 47 119 793 309 f82d1b0cafeffdf2
+300 due 450
+300 counters 0 3 0 0 0 0 0 0 3 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3 0 0 0 0 0 0
+400 screen 241 387 406 568 77c18eaf214e4025
+400 item 123 6 1
+400 item 151 6 -1 [other: 4 characters][HOTRAITS:2]
+429 screen 233 419 280 488 cb94b9c49e714959
+429 cursor 1 0 270 419
+450 screen 48 119 793 309 907feadf5aa8973c
+450 due 600
+450 counters 0 4 0 0 0 0 0 0 4 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 4 0 0 0 0 0 0
+600 screen 48 7 793 600 5aece5dc796df8a4
+600 top hero 63eae8
+600 due 750
+600 counters 0 5 0 0 0 0 0 0 5 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 5 0 0 0 0 0 0
+600 over 64 7 672 586
+600 over-item 0 6 -1
+600 over-item 1 6 -1 [HOTRAITS:2]
+600 over-item 2 6 19
+600 over-item 3 2 0
+600 over-item 4 2 0
+600 over-item 5 2 0
+600 over-item 6 2 0
+600 over-item 7 2 0
+600 over-item 8 2 0
+600 over-item 9 2 0
+600 over-item 10 2 0
+600 over-item 11 2 0
+600 over-item 12 2 0
+600 over-item 13 2 0
+600 over-item 14 2 0
+600 over-item 15 2 0
+600 over-item 16 2 0
+600 over-item 17 2 0
+600 over-item 18 6 3
+600 over-item 19 2 0
+600 over-item 20 2 0
+600 over-item 21 2 0
+600 over-item 22 2 0
+600 over-item 23 2 0
+600 over-item 24 2 0
+600 over-item 25 2 0
+600 over-item 26 2 0
+600 over-item 27 2 0
+600 over-item 28 2 0
+600 over-item 29 2 0
+600 over-item 30 2 0
+600 over-item 31 2 0
+600 over-item 32 2 0
+600 over-item 33 2 0
+600 over-item 34 2 0
+600 over-item 35 2 0
+600 over-item 36 2 0
+600 over-item 37 2 0
+600 over-item 38 2 0
+600 over-item 39 2 0
+600 over-item 40 6 49
+600 over-item 41 2 0
+600 over-item 42 2 0
+600 over-item 43 2 0
+600 over-item 44 2 0
+600 over-item 45 6 -1
+600 over-item 46 6 -1 3
+600 over-item 47 6 -1 2
+600 over-item 48 6 -1 1
+600 over-item 49 6 -1 3
+600 over-item 50 6 0
+600 over-item 51 6 1
+600 over-item 52 6 2
+600 over-item 53 6 5
+600 over-item 54 6 2
+600 over-item 55 6 6
+600 over-item 56 2 0
+600 over-item 57 2 0
+600 over-item 58 2 0
+600 over-item 59 2 0
+600 over-item 60 2 0
+600 over-item 61 6 -1 20
+600 over-item 62 6 -1 6
+600 over-item 63 2 -1
+600 over-item 64 2 -1
+600 over-item 65 2 -1
+600 over-item 66 2 -1
+600 over-item 67 2 -1
+600 over-item 68 2 1
+600 over-item 69 2 1
+600 over-item 70 2 1
+600 over-item 71 2 1
+600 over-item 72 2 1
+600 over-item 73 2 1
+600 over-item 74 2 1
+600 over-item 77 12 0
+600 over-item 78 12 0
+600 over-item 79 6 22
+600 over-item 80 6 60
+600 over-item 81 2 0
+600 over-item 82 2 0
+600 over-item 83 2 0
+600 over-item 84 2 0
+600 over-item 85 2 0
+600 over-item 86 2 0
+600 over-item 87 6 -1 [SSTRAITS:8]
+600 over-item 88 6 -1 [SSTRAITS:21]
+600 over-item 89 2 -1
+600 over-item 90 2 -1
+600 over-item 91 2 -1
+600 over-item 92 2 -1
+600 over-item 93 2 -1
+600 over-item 94 2 -1
+600 over-item 95 6 -1 [SKILLLEV:1]
+600 over-item 96 6 -1 [SKILLLEV:0]
+600 over-item 97 2 -1
+600 over-item 98 2 -1
+600 over-item 99 2 -1
+600 over-item 100 2 -1
+600 over-item 101 2 -1
+600 over-item 102 2 -1
+600 over-item 103 6 -1 [GENRLTXT:191]
+600 over-item 104 6 -1 [GENRLTXT:192]
+600 over-item 105 6 -1 [other: 5 characters]
+600 over-item 106 6 -1 [PRISKILL:3]
+600 over-item 107 6 -1 [other: 11 characters]
+600 over-item 108 6 -1 [other: 12 characters]
+600 over-item 109 6 -1 [other: 1 characters][GENRLTXT:388][other: 1 characters]
+600 over-item 110 6 -1 [other: 5 characters][OBJNAMES:130]
+600 over-item 111 6 -1 [other: 7 characters][OBJNAMES:34]
+600 over-item 112 6 -1 63
+600 over-item 113 6 -1 30/30
+600 over-item 114 6 -1
+600 over-item 115 6 -1
+600 over-item 116 6 5
+600 over-item 117 6 3
+600 over-item 118 6 0
+600 over-item 119 6 4
+600 over-item 120 6 3
+600 over-item 122 22 0
+600 over-item 124 6 0
+600 over-item 126 22 0
+600 over-item 127 14 0
+600 over-item 128 6 0
+600 over-item 129 14 0
+600 over-item 130 6 -1
+600 over-item 131 6 -1
+600 over-item 132 4 -1
+600 over-item 133 4 -1
+600 over-item 134 4 -1
+600 over-item 135 4 -1
+600 over-item 136 4 -1
+600 over-item 137 4 -1
+600 over-item 138 0 -1
+600 over-item 139 6 -1 [SSTRAITS:3]
+600 over-item 140 6 -1 [GENRLTXT:343]
+600 over-item 141 6 1
+600 over-item 30720 6 0
+600 over-picture crest58.def 1
+600 over-picture pskil42.def 3
+600 over-picture pskil42.def 4
+600 over-picture un44.def 0
+600 over-picture ilckb.def 3 [other: 1 characters][GENRLTXT:388][other: 1 characters]
+600 over-picture imrlb.def 5 [other: 1 characters][GENRLTXT:388][other: 1 characters]
+600 over-picture artifact.def 0
+600 over-picture artifact.def 0
+600 over-picture artifact.def 0
+600 over-picture artifact.def 0
+600 over-picture artifact.def 49
+600 over-picture artifact.def 0
+600 over-picture artifact.def 0
+600 over-picture artifact.def 3
+600 over-picture artifact.def 0
+600 over-picture artifact.def 0
+600 over-picture artifact.def 0
+600 over-picture artifact.def 0
+600 over-picture artifact.def 0
+600 over-picture artifact.def 0
+600 over-picture artifact.def 0
+600 over-picture artifact.def 0
+600 over-picture artifact.def 0
+600 over-picture artifact.def 0
+600 over-picture artifact.def 0
+600 over-picture artifact.def 0
+600 over-picture artifact.def 0
+600 over-picture artifact.def 0
+600 over-picture artifact.def 0
+600 over-picture artifact.def 19
+600 over-picture artifact.def 0
+600 over-picture artifact.def 0
+600 over-picture artifact.def 0
+600 over-picture artifact.def 0
+600 over-picture artifact.def 0
+600 over-picture artifact.def 0
+600 over-picture artifact.def 0
+600 over-picture artifact.def 0
+600 over-picture artifact.def 0
+600 over-picture artifact.def 0
+600 over-picture artifact.def 0
+600 over-picture artifact.def 0
+600 over-picture artifact.def 0
+600 over-picture artifact.def 0
+600 over-picture artifact.def 0
+600 over-picture artifact.def 0
+600 over-picture artifact.def 0
+600 over-picture artifact.def 0
+600 over-picture artifact.def 0
+600 over-picture secskill.def 0
+600 over-picture secskill.def 0
+600 over-picture secskill.def 0
+600 over-picture secskill.def 0
+600 over-picture secskill.def 0
+600 over-picture secskill.def 0
+600 over-picture secskill.def 60
+600 over-picture secskill.def 22
+600 over-picture twcrport.def 1
+600 over-picture twcrport.def 1
+600 over-picture twcrport.def 1
+600 over-picture twcrport.def 1
+600 over-picture twcrport.def 1
+600 over-picture twcrport.def 1
+600 over-picture twcrport.def 1
+600 over-picture pskil42.def 5
+600 over-picture pskil42.def 2
+600 over-picture pskil42.def 1
+600 over-picture pskil42.def 0
+600 over-picture twcrport.def 0
+600 over-picture twcrport.def 0
+600 over-picture twcrport.def 0
+600 over-picture twcrport.def 0
+600 over-picture twcrport.def 0
+600 over-picture twcrport.def 6
+600 over-picture twcrport.def 2
+900 screen 119 20 443 579 8d89f3918390bf44
+900 top creature 643c14
+900 over 119 20 298 311
+900 over-item 200 6 -1
+900 over-item 201 6 -1
+900 over-item 202 6 -1
+900 over-item 203 6 -1 [CRTRAITS:2.1]
+900 over-item 204 6 -1 20
+900 over-item 205 6 -1 [PRISKILL:0]
+900 over-item 206 6 -1 4(7)
+900 over-item 207 6 -1 [PRISKILL:1]
+900 over-item 208 6 -1 5(7)
+900 over-item 211 6 -1 [GENRLTXT:200]
+900 over-item 212 6 -1 1 - 3
+900 over-item 213 6 -1 [GENRLTXT:389]
+900 over-item 214 6 -1 10
+900 over-item 217 6 -1 [GENRLTXT:194]
+900 over-item 218 6 -1 4
+900 over-item 219 6 -1
+900 over-item 220 6 -1
+900 over-item 224 6 -1
+900 over-item 65535 6 -1
+900 over-picture ilck42.def 3
+900 over-picture imrl42.def 6
+900 over-picture cpkman.def 0
+924 cursor 1 0 108 524
+1100 screen 108 20 425 542 1a4fb42367ab6b7e
+1100 top hero 63eae8
+1100 over 64 7 672 586
+1100 over-item 0 6 -1
+1100 over-item 1 6 -1 [HOTRAITS:2]
+1100 over-item 2 6 19
+1100 over-item 3 2 0
+1100 over-item 4 2 0
+1100 over-item 5 2 0
+1100 over-item 6 2 0
+1100 over-item 7 2 0
+1100 over-item 8 2 0
+1100 over-item 9 2 0
+1100 over-item 10 2 0
+1100 over-item 11 2 0
+1100 over-item 12 2 0
+1100 over-item 13 2 0
+1100 over-item 14 2 0
+1100 over-item 15 2 0
+1100 over-item 16 2 0
+1100 over-item 17 2 0
+1100 over-item 18 6 3
+1100 over-item 19 2 0
+1100 over-item 20 2 0
+1100 over-item 21 2 0
+1100 over-item 22 2 0
+1100 over-item 23 2 0
+1100 over-item 24 2 0
+1100 over-item 25 2 0
+1100 over-item 26 2 0
+1100 over-item 27 2 0
+1100 over-item 28 2 0
+1100 over-item 29 2 0
+1100 over-item 30 2 0
+1100 over-item 31 2 0
+1100 over-item 32 2 0
+1100 over-item 33 2 0
+1100 over-item 34 2 0
+1100 over-item 35 2 0
+1100 over-item 36 2 0
+1100 over-item 37 2 0
+1100 over-item 38 2 0
+1100 over-item 39 2 0
+1100 over-item 40 6 49
+1100 over-item 41 2 0
+1100 over-item 42 2 0
+1100 over-item 43 2 0
+1100 over-item 44 2 0
+1100 over-item 45 6 -1
+1100 over-item 46 6 -1 3
+1100 over-item 47 6 -1 2
+1100 over-item 48 6 -1 1
+1100 over-item 49 6 -1 3
+1100 over-item 50 6 0
+1100 over-item 51 6 1
+1100 over-item 52 6 2
+1100 over-item 53 6 5
+1100 over-item 54 6 2
+1100 over-item 55 6 6
+1100 over-item 56 2 0
+1100 over-item 57 2 0
+1100 over-item 58 2 0
+1100 over-item 59 2 0
+1100 over-item 60 2 0
+1100 over-item 61 6 -1 20
+1100 over-item 62 6 -1 6
+1100 over-item 63 2 -1
+1100 over-item 64 2 -1
+1100 over-item 65 2 -1
+1100 over-item 66 2 -1
+1100 over-item 67 2 -1
+1100 over-item 68 2 1
+1100 over-item 69 2 1
+1100 over-item 70 2 1
+1100 over-item 71 2 1
+1100 over-item 72 2 1
+1100 over-item 73 2 1
+1100 over-item 74 2 1
+1100 over-item 77 12 0
+1100 over-item 78 12 0
+1100 over-item 79 6 22
+1100 over-item 80 6 60
+1100 over-item 81 2 0
+1100 over-item 82 2 0
+1100 over-item 83 2 0
+1100 over-item 84 2 0
+1100 over-item 85 2 0
+1100 over-item 86 2 0
+1100 over-item 87 6 -1 [SSTRAITS:8]
+1100 over-item 88 6 -1 [SSTRAITS:21]
+1100 over-item 89 2 -1
+1100 over-item 90 2 -1
+1100 over-item 91 2 -1
+1100 over-item 92 2 -1
+1100 over-item 93 2 -1
+1100 over-item 94 2 -1
+1100 over-item 95 6 -1 [SKILLLEV:1]
+1100 over-item 96 6 -1 [SKILLLEV:0]
+1100 over-item 97 2 -1
+1100 over-item 98 2 -1
+1100 over-item 99 2 -1
+1100 over-item 100 2 -1
+1100 over-item 101 2 -1
+1100 over-item 102 2 -1
+1100 over-item 103 6 -1 [GENRLTXT:191]
+1100 over-item 104 6 -1 [GENRLTXT:192]
+1100 over-item 105 6 -1 [other: 5 characters]
+1100 over-item 106 6 -1 [PRISKILL:3]
+1100 over-item 107 6 -1 [other: 11 characters]
+1100 over-item 108 6 -1 [other: 12 characters]
+1100 over-item 109 6 -1 [other: 1 characters][GENRLTXT:388][other: 1 characters]
+1100 over-item 110 6 -1 [other: 5 characters][OBJNAMES:130]
+1100 over-item 111 6 -1 [other: 7 characters][OBJNAMES:34]
+1100 over-item 112 6 -1 63
+1100 over-item 113 6 -1 30/30
+1100 over-item 114 6 -1
+1100 over-item 115 6 -1 [GENRLTXT:482]
+1100 over-item 116 6 5
+1100 over-item 117 6 3
+1100 over-item 118 6 0
+1100 over-item 119 6 4
+1100 over-item 120 6 3
+1100 over-item 122 22 0
+1100 over-item 124 6 0
+1100 over-item 126 22 0
+1100 over-item 127 14 0
+1100 over-item 128 6 0
+1100 over-item 129 14 0
+1100 over-item 130 6 -1
+1100 over-item 131 6 -1
+1100 over-item 132 4 -1
+1100 over-item 133 4 -1
+1100 over-item 134 4 -1
+1100 over-item 135 4 -1
+1100 over-item 136 4 -1
+1100 over-item 137 4 -1
+1100 over-item 138 0 -1
+1100 over-item 139 6 -1 [SSTRAITS:3]
+1100 over-item 140 6 -1 [GENRLTXT:343]
+1100 over-item 141 6 1
+1100 over-item 30720 6 0
+1100 over-picture crest58.def 1
+1100 over-picture pskil42.def 3
+1100 over-picture pskil42.def 4
+1100 over-picture un44.def 0
+1100 over-picture ilckb.def 3 [other: 1 characters][GENRLTXT:388][other: 1 characters]
+1100 over-picture imrlb.def 5 [other: 1 characters][GENRLTXT:388][other: 1 characters]
+1100 over-picture artifact.def 0
+1100 over-picture artifact.def 0
+1100 over-picture artifact.def 0
+1100 over-picture artifact.def 0
+1100 over-picture artifact.def 49
+1100 over-picture artifact.def 0
+1100 over-picture artifact.def 0
+1100 over-picture artifact.def 3
+1100 over-picture artifact.def 0
+1100 over-picture artifact.def 0
+1100 over-picture artifact.def 0
+1100 over-picture artifact.def 0
+1100 over-picture artifact.def 0
+1100 over-picture artifact.def 0
+1100 over-picture artifact.def 0
+1100 over-picture artifact.def 0
+1100 over-picture artifact.def 0
+1100 over-picture artifact.def 0
+1100 over-picture artifact.def 0
+1100 over-picture artifact.def 0
+1100 over-picture artifact.def 0
+1100 over-picture artifact.def 0
+1100 over-picture artifact.def 0
+1100 over-picture artifact.def 19
+1100 over-picture artifact.def 0
+1100 over-picture artifact.def 0
+1100 over-picture artifact.def 0
+1100 over-picture artifact.def 0
+1100 over-picture artifact.def 0
+1100 over-picture artifact.def 0
+1100 over-picture artifact.def 0
+1100 over-picture artifact.def 0
+1100 over-picture artifact.def 0
+1100 over-picture artifact.def 0
+1100 over-picture artifact.def 0
+1100 over-picture artifact.def 0
+1100 over-picture artifact.def 0
+1100 over-picture artifact.def 0
+1100 over-picture artifact.def 0
+1100 over-picture artifact.def 0
+1100 over-picture artifact.def 0
+1100 over-picture artifact.def 0
+1100 over-picture artifact.def 0
+1100 over-picture secskill.def 0
+1100 over-picture secskill.def 0
+1100 over-picture secskill.def 0
+1100 over-picture secskill.def 0
+1100 over-picture secskill.def 0
+1100 over-picture secskill.def 0
+1100 over-picture secskill.def 60
+1100 over-picture secskill.def 22
+1100 over-picture twcrport.def 1
+1100 over-picture twcrport.def 1
+1100 over-picture twcrport.def 1
+1100 over-picture twcrport.def 1
+1100 over-picture twcrport.def 1
+1100 over-picture twcrport.def 1
+1100 over-picture twcrport.def 1
+1100 over-picture pskil42.def 5
+1100 over-picture pskil42.def 2
+1100 over-picture pskil42.def 1
+1100 over-picture pskil42.def 0
+1100 over-picture twcrport.def 0
+1100 over-picture twcrport.def 0
+1100 over-picture twcrport.def 0
+1100 over-picture twcrport.def 0
+1100 over-picture twcrport.def 0
+1100 over-picture twcrport.def 6
+1100 over-picture twcrport.def 2
+1200 screen 308 569 491 582 09fafe8ffc5dbc26
+1200 over 64 7 672 586
+1200 over-item 0 6 -1
+1200 over-item 1 6 -1 [HOTRAITS:2]
+1200 over-item 2 6 19
+1200 over-item 3 2 0
+1200 over-item 4 2 0
+1200 over-item 5 2 0
+1200 over-item 6 2 0
+1200 over-item 7 2 0
+1200 over-item 8 2 0
+1200 over-item 9 2 0
+1200 over-item 10 2 0
+1200 over-item 11 2 0
+1200 over-item 12 2 0
+1200 over-item 13 2 0
+1200 over-item 14 2 0
+1200 over-item 15 2 0
+1200 over-item 16 2 0
+1200 over-item 17 2 0
+1200 over-item 18 6 3
+1200 over-item 19 2 0
+1200 over-item 20 2 0
+1200 over-item 21 2 0
+1200 over-item 22 2 0
+1200 over-item 23 2 0
+1200 over-item 24 2 0
+1200 over-item 25 2 0
+1200 over-item 26 2 0
+1200 over-item 27 2 0
+1200 over-item 28 2 0
+1200 over-item 29 2 0
+1200 over-item 30 2 0
+1200 over-item 31 2 0
+1200 over-item 32 2 0
+1200 over-item 33 2 0
+1200 over-item 34 2 0
+1200 over-item 35 2 0
+1200 over-item 36 2 0
+1200 over-item 37 2 0
+1200 over-item 38 2 0
+1200 over-item 39 2 0
+1200 over-item 40 6 49
+1200 over-item 41 2 0
+1200 over-item 42 2 0
+1200 over-item 43 2 0
+1200 over-item 44 2 0
+1200 over-item 45 6 -1
+1200 over-item 46 6 -1 3
+1200 over-item 47 6 -1 2
+1200 over-item 48 6 -1 1
+1200 over-item 49 6 -1 3
+1200 over-item 50 6 0
+1200 over-item 51 6 1
+1200 over-item 52 6 2
+1200 over-item 53 6 5
+1200 over-item 54 6 2
+1200 over-item 55 6 6
+1200 over-item 56 2 0
+1200 over-item 57 2 0
+1200 over-item 58 2 0
+1200 over-item 59 2 0
+1200 over-item 60 2 0
+1200 over-item 61 6 -1 20
+1200 over-item 62 6 -1 6
+1200 over-item 63 2 -1
+1200 over-item 64 2 -1
+1200 over-item 65 2 -1
+1200 over-item 66 2 -1
+1200 over-item 67 2 -1
+1200 over-item 68 2 1
+1200 over-item 69 2 1
+1200 over-item 70 2 1
+1200 over-item 71 2 1
+1200 over-item 72 2 1
+1200 over-item 73 2 1
+1200 over-item 74 2 1
+1200 over-item 77 12 0
+1200 over-item 78 12 0
+1200 over-item 79 6 22
+1200 over-item 80 6 60
+1200 over-item 81 2 0
+1200 over-item 82 2 0
+1200 over-item 83 2 0
+1200 over-item 84 2 0
+1200 over-item 85 2 0
+1200 over-item 86 2 0
+1200 over-item 87 6 -1 [SSTRAITS:8]
+1200 over-item 88 6 -1 [SSTRAITS:21]
+1200 over-item 89 2 -1
+1200 over-item 90 2 -1
+1200 over-item 91 2 -1
+1200 over-item 92 2 -1
+1200 over-item 93 2 -1
+1200 over-item 94 2 -1
+1200 over-item 95 6 -1 [SKILLLEV:1]
+1200 over-item 96 6 -1 [SKILLLEV:0]
+1200 over-item 97 2 -1
+1200 over-item 98 2 -1
+1200 over-item 99 2 -1
+1200 over-item 100 2 -1
+1200 over-item 101 2 -1
+1200 over-item 102 2 -1
+1200 over-item 103 6 -1 [GENRLTXT:191]
+1200 over-item 104 6 -1 [GENRLTXT:192]
+1200 over-item 105 6 -1 [other: 5 characters]
+1200 over-item 106 6 -1 [PRISKILL:3]
+1200 over-item 107 6 -1 [other: 11 characters]
+1200 over-item 108 6 -1 [other: 12 characters]
+1200 over-item 109 6 -1 [other: 1 characters][GENRLTXT:388][other: 1 characters]
+1200 over-item 110 6 -1 [other: 5 characters][OBJNAMES:130]
+1200 over-item 111 6 -1 [other: 7 characters][OBJNAMES:34]
+1200 over-item 112 6 -1 63
+1200 over-item 113 6 -1 30/30
+1200 over-item 114 6 -1
+1200 over-item 115 6 -1 [other: 4 characters][SKILLLEV:1] [SSTRAITS:8][other: 4 characters]
+1200 over-item 116 6 5
+1200 over-item 117 6 3
+1200 over-item 118 6 0
+1200 over-item 119 6 4
+1200 over-item 120 6 3
+1200 over-item 122 22 0
+1200 over-item 124 6 0
+1200 over-item 126 22 0
+1200 over-item 127 14 0
+1200 over-item 128 6 0
+1200 over-item 129 14 0
+1200 over-item 130 6 -1
+1200 over-item 131 6 -1
+1200 over-item 132 4 -1
+1200 over-item 133 4 -1
+1200 over-item 134 4 -1
+1200 over-item 135 4 -1
+1200 over-item 136 4 -1
+1200 over-item 137 4 -1
+1200 over-item 138 0 -1
+1200 over-item 139 6 -1 [SSTRAITS:3]
+1200 over-item 140 6 -1 [GENRLTXT:343]
+1200 over-item 141 6 1
+1200 over-item 30720 6 0
+1200 over-picture crest58.def 1
+1200 over-picture pskil42.def 3
+1200 over-picture pskil42.def 4
+1200 over-picture un44.def 0
+1200 over-picture ilckb.def 3 [other: 1 characters][GENRLTXT:388][other: 1 characters]
+1200 over-picture imrlb.def 5 [other: 1 characters][GENRLTXT:388][other: 1 characters]
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 49
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 3
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 19
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture secskill.def 0
+1200 over-picture secskill.def 0
+1200 over-picture secskill.def 0
+1200 over-picture secskill.def 0
+1200 over-picture secskill.def 0
+1200 over-picture secskill.def 0
+1200 over-picture secskill.def 60
+1200 over-picture secskill.def 22
+1200 over-picture twcrport.def 1
+1200 over-picture twcrport.def 1
+1200 over-picture twcrport.def 1
+1200 over-picture twcrport.def 1
+1200 over-picture twcrport.def 1
+1200 over-picture twcrport.def 1
+1200 over-picture twcrport.def 1
+1200 over-picture pskil42.def 5
+1200 over-picture pskil42.def 2
+1200 over-picture pskil42.def 1
+1200 over-picture pskil42.def 0
+1200 over-picture twcrport.def 0
+1200 over-picture twcrport.def 0
+1200 over-picture twcrport.def 0
+1200 over-picture twcrport.def 0
+1200 over-picture twcrport.def 0
+1200 over-picture twcrport.def 6
+1200 over-picture twcrport.def 2
+1221 screen 108 290 130 542 9636c297d8160b60
+1221 cursor 1 0 120 290
+1400 screen 674 523 726 559 cc616dab36ffb532
+1400 over 64 7 672 586
+1400 over-item 0 6 -1
+1400 over-item 1 6 -1 [HOTRAITS:2]
+1400 over-item 2 6 19
+1400 over-item 3 2 0
+1400 over-item 4 2 0
+1400 over-item 5 2 0
+1400 over-item 6 2 0
+1400 over-item 7 2 0
+1400 over-item 8 2 0
+1400 over-item 9 2 0
+1400 over-item 10 2 0
+1400 over-item 11 2 0
+1400 over-item 12 2 0
+1400 over-item 13 2 0
+1400 over-item 14 2 0
+1400 over-item 15 2 0
+1400 over-item 16 2 0
+1400 over-item 17 2 0
+1400 over-item 18 6 3
+1400 over-item 19 2 0
+1400 over-item 20 2 0
+1400 over-item 21 2 0
+1400 over-item 22 2 0
+1400 over-item 23 2 0
+1400 over-item 24 2 0
+1400 over-item 25 2 0
+1400 over-item 26 2 0
+1400 over-item 27 2 0
+1400 over-item 28 2 0
+1400 over-item 29 2 0
+1400 over-item 30 2 0
+1400 over-item 31 2 0
+1400 over-item 32 2 0
+1400 over-item 33 2 0
+1400 over-item 34 2 0
+1400 over-item 35 2 0
+1400 over-item 36 2 0
+1400 over-item 37 2 0
+1400 over-item 38 2 0
+1400 over-item 39 2 0
+1400 over-item 40 6 49
+1400 over-item 41 2 0
+1400 over-item 42 2 0
+1400 over-item 43 2 0
+1400 over-item 44 2 0
+1400 over-item 45 6 -1
+1400 over-item 46 6 -1 3
+1400 over-item 47 6 -1 2
+1400 over-item 48 6 -1 1
+1400 over-item 49 6 -1 3
+1400 over-item 50 6 0
+1400 over-item 51 6 1
+1400 over-item 52 6 2
+1400 over-item 53 6 5
+1400 over-item 54 6 2
+1400 over-item 55 6 6
+1400 over-item 56 2 0
+1400 over-item 57 2 0
+1400 over-item 58 2 0
+1400 over-item 59 2 0
+1400 over-item 60 2 0
+1400 over-item 61 6 -1 20
+1400 over-item 62 6 -1 6
+1400 over-item 63 2 -1
+1400 over-item 64 2 -1
+1400 over-item 65 2 -1
+1400 over-item 66 2 -1
+1400 over-item 67 2 -1
+1400 over-item 68 2 1
+1400 over-item 69 2 1
+1400 over-item 70 2 1
+1400 over-item 71 2 1
+1400 over-item 72 2 1
+1400 over-item 73 2 1
+1400 over-item 74 2 1
+1400 over-item 77 12 0
+1400 over-item 78 12 0
+1400 over-item 79 6 22
+1400 over-item 80 6 60
+1400 over-item 81 2 0
+1400 over-item 82 2 0
+1400 over-item 83 2 0
+1400 over-item 84 2 0
+1400 over-item 85 2 0
+1400 over-item 86 2 0
+1400 over-item 87 6 -1 [SSTRAITS:8]
+1400 over-item 88 6 -1 [SSTRAITS:21]
+1400 over-item 89 2 -1
+1400 over-item 90 2 -1
+1400 over-item 91 2 -1
+1400 over-item 92 2 -1
+1400 over-item 93 2 -1
+1400 over-item 94 2 -1
+1400 over-item 95 6 -1 [SKILLLEV:1]
+1400 over-item 96 6 -1 [SKILLLEV:0]
+1400 over-item 97 2 -1
+1400 over-item 98 2 -1
+1400 over-item 99 2 -1
+1400 over-item 100 2 -1
+1400 over-item 101 2 -1
+1400 over-item 102 2 -1
+1400 over-item 103 6 -1 [GENRLTXT:191]
+1400 over-item 104 6 -1 [GENRLTXT:192]
+1400 over-item 105 6 -1 [other: 5 characters]
+1400 over-item 106 6 -1 [PRISKILL:3]
+1400 over-item 107 6 -1 [other: 11 characters]
+1400 over-item 108 6 -1 [other: 12 characters]
+1400 over-item 109 6 -1 [other: 1 characters][GENRLTXT:388][other: 1 characters]
+1400 over-item 110 6 -1 [other: 5 characters][OBJNAMES:130]
+1400 over-item 111 6 -1 [other: 7 characters][OBJNAMES:34]
+1400 over-item 112 6 -1 63
+1400 over-item 113 6 -1 30/30
+1400 over-item 114 6 -1
+1400 over-item 115 6 -1 [other: 4 characters][SKILLLEV:1] [SSTRAITS:8][other: 4 characters]
+1400 over-item 116 6 5
+1400 over-item 117 6 3
+1400 over-item 118 6 0
+1400 over-item 119 6 4
+1400 over-item 120 6 3
+1400 over-item 122 22 0
+1400 over-item 124 6 0
+1400 over-item 126 22 0
+1400 over-item 127 14 0
+1400 over-item 128 6 0
+1400 over-item 129 14 0
+1400 over-item 130 6 -1
+1400 over-item 131 6 -1
+1400 over-item 132 4 -1
+1400 over-item 133 4 -1
+1400 over-item 134 4 -1
+1400 over-item 135 4 -1
+1400 over-item 136 4 -1
+1400 over-item 137 4 -1
+1400 over-item 138 0 -1
+1400 over-item 139 6 -1 [SSTRAITS:3]
+1400 over-item 140 6 -1 [GENRLTXT:343]
+1400 over-item 141 6 1
+1400 over-item 30720 7 0
+1400 over-picture crest58.def 1
+1400 over-picture pskil42.def 3
+1400 over-picture pskil42.def 4
+1400 over-picture un44.def 0
+1400 over-picture ilckb.def 3 [other: 1 characters][GENRLTXT:388][other: 1 characters]
+1400 over-picture imrlb.def 5 [other: 1 characters][GENRLTXT:388][other: 1 characters]
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 49
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 3
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 19
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture secskill.def 0
+1400 over-picture secskill.def 0
+1400 over-picture secskill.def 0
+1400 over-picture secskill.def 0
+1400 over-picture secskill.def 0
+1400 over-picture secskill.def 0
+1400 over-picture secskill.def 60
+1400 over-picture secskill.def 22
+1400 over-picture twcrport.def 1
+1400 over-picture twcrport.def 1
+1400 over-picture twcrport.def 1
+1400 over-picture twcrport.def 1
+1400 over-picture twcrport.def 1
+1400 over-picture twcrport.def 1
+1400 over-picture twcrport.def 1
+1400 over-picture pskil42.def 5
+1400 over-picture pskil42.def 2
+1400 over-picture pskil42.def 1
+1400 over-picture pskil42.def 0
+1400 over-picture twcrport.def 0
+1400 over-picture twcrport.def 0
+1400 over-picture twcrport.def 0
+1400 over-picture twcrport.def 0
+1400 over-picture twcrport.def 0
+1400 over-picture twcrport.def 6
+1400 over-picture twcrport.def 2
+1410 screen 47 7 793 600 7387fcbd9aae3581
+1410 top town 64372c
+1410 due 1560
+1410 counters 0 7 0 0 0 0 0 0 7 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 7 0 0 0 0 0 0
+1410 item 123 3 1
+1410 item 151 6 -1 [other: 6 characters][HOTRAITS:2][other: 3 characters][GENRLTXT:430])
+1560 screen 48 119 793 309 316eead5b7025be2
+1560 due 1710
+1560 counters 0 8 0 0 0 0 0 0 8 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 8 0 0 0 0 0 0
+1700 screen 120 290 522 564 46b5650213c54ebb
+1700 top other 6406a8
+1700 over 320 370 194 186
+1700 over-item 2000 6 -1
+1700 over-item 2001 6 -1
+1700 over-item 2002 6 -1 [HOTRAITS:2]
+1700 over-item 2003 6 -1 3
+1700 over-item 2004 6 -1 2
+1700 over-item 2005 6 -1 1
+1700 over-item 2006 6 -1 3
+1700 over-item 2008 6 -1
+1700 over-item 2009 6 -1
+1700 over-item 2010 6 -1 30
+1700 over-item 2011 6 -1
+1700 over-item 2012 6 -1 20
+1700 over-item 2013 6 -1
+1700 over-item 2014 6 -1 6
+1700 over-picture cprsmall.def 6 6
+1700 over-picture cprsmall.def 2 20
+1700 over-picture ilck22.def 3
+1700 over-picture imrl22.def 5
+1716 cursor 1 0 270 419
+1900 screen 48 119 793 564 a3fdde19c1ca2c2e
+1900 top town 64372c
+1900 due 2050
+1900 counters 0 0 0 0 0 0 0 0 10 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+2050 screen 48 119 793 309 cc07588d28fef6f0
+2050 due 2200
+2050 counters 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0
+2100 screen 302 558 445 571 c1dc935cede14a77
+2100 item 151 6 -1
+2112 screen 233 419 280 488 b041cc78eea2849a
+2112 cursor 1 0 232 470
+2200 screen 48 119 793 309 eacc401d7f1af7a9
+2200 due 2350
+2200 counters 0 2 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 0 0 0 0 0 0

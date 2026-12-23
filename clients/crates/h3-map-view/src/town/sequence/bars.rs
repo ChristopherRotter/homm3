@@ -187,8 +187,8 @@ pub enum Window {
     Split,
     /// The recruit dialog of a hire (E24 M7 T5c2): over the town screen or the fort's window.
     Hire,
-    /// A creature type's dialog over the Skeleton Transformer, modal (E24 M7 T6a3): no tick
-    /// (*provisional*: not recorded).
+    /// A creature type's dialog over the Skeleton Transformer, modal (E24 M7 T6a3), its clock
+    /// the creature dialog's (E24 M7 T9: recorded, `transformer-right`).
     Type,
     /// A creature dialog held by the right button (no tick, the mouse hidden): a creature type's
     /// over the Skeleton Transformer (E24 M7 T6a3), a bar's stack's with the town over the town
@@ -262,6 +262,27 @@ impl Screen<'_> {
     /// the click's point sets; Space's swap with both heroes; none for anything else.
     #[must_use]
     pub fn ask(&self, input: Input) -> Option<Ask> {
+        // A button's click asks at its release over it, any other press at once (E24 M7 T9,
+        // [`super::held`]); while one is held nothing else asks.
+        if let Some((button, point)) = self.clicks(input) {
+            if self.popup.is_some() {
+                let yes = self.offer && button == h3_ui::message::YES;
+                return yes.then_some(Ask::BuyBook);
+            }
+            return self.asked(Input::Click(point));
+        }
+        match input {
+            _ if self.held.is_some() => None,
+            Input::Press(point) if self.button_at(point).is_none() => {
+                self.asked(Input::Click(point))
+            }
+            Input::Press(_) => None,
+            _ => self.asked(input),
+        }
+    }
+
+    /// What `input` asks, a press or a click on what acts at once given as a click.
+    fn asked(&self, input: Input) -> Option<Ask> {
         // The book's offer's Yes at Enter's release (E24 M7 T5c2).
         if self.offer
             && input == Input::KeyUp(Key::Return)
@@ -291,9 +312,9 @@ impl Screen<'_> {
                 Under::Item(item) => self.right_held(item),
                 Under::View | Under::Nothing => None,
             },
-            // Not under a held arrow, whose loop drops the key (E24 M7 T8, R1-1).
-            Input::KeyUp(Key::Space) => (self.both() && !self.waiting && self.pressed.is_none())
-                .then_some(Ask::Heroes(Heroes::Swap)),
+            Input::KeyUp(Key::Space) => {
+                (self.both() && !self.waiting).then_some(Ask::Heroes(Heroes::Swap))
+            }
             _ => None,
         }
     }
@@ -611,10 +632,14 @@ impl Screen<'_> {
     /// The hover over the portrait of `bar` (`town_screen_hover`'s cases 0x5C797E, 0x5C7A65): with
     /// a portrait selected `town_hero_hover` (none without the selected portrait's hero); else the
     /// select of its hero (mode 0; the text the panel's, `hover::item_text`) or nothing without
-    /// one. The text none: the panel's.
+    /// one. The text none: the panel's. The visitor's asks `town_hero_hover` only of the viewing
+    /// player's own (0x5C7A83: the lower bar's owner; E24 M7 T9, recorded, `ally-hero`): an ally's
+    /// is ever the select, so its portrait opens no hero screen, where the upper bar's opens an
+    /// ally's garrison hero's (0x5C797E tests no owner).
     pub(super) fn portrait_hover(&self, bar: Bar) -> (Option<String>, Mode) {
         let facts = &self.opening.town.facts;
-        if let Some(selected) = self.portrait {
+        let foreign = bar == Bar::Lower && facts.visitor_ally;
+        if let Some(selected) = self.portrait.filter(|_| !foreign) {
             let heroes = (facts.garrison.hero, facts.visitor.hero);
             // The two heroes not one owner's (E24 M7 T8, R3-3: an ally's visitor too).
             let allied = facts.ally || facts.visitor_ally;

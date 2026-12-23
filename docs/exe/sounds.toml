@@ -57,17 +57,17 @@ what = "a hero's walk ends (also after a battle inside it)"
 area = "adventure"
 owner = "map-client (E24 M2)"
 status = "built"
-where = "clients/crates/h3-map-view/src/sound.rs (Sound::walk_end, Sound::again); clients/crates/h3-map-client/src/audio.rs (Cue::Again through the original's drop, E24 M7 T8c)"
+where = "clients/crates/h3-map-view/src/timeline.rs (Loop::walk_end_music: once the last tile's visit is over, its boxes, town screen, windows and battle with it, E24 M7 T9), sound.rs (Sound::walk_music, Sound::again); clients/crates/h3-map-client/src/audio.rs (Cue::Again through the original's drop, E24 M7 T8c); tests timeline/tests/walk_music.rs, hosted.rs, battles.rs"
 
 [[site]]
 va = 0x40872B
 function = "hero_move_loop"
 sample = "terrain track (terrain_music_tracks)"
-what = "a hero's walk ends on hero_move_loop's case 7"
+what = "an own Shipyard used from the map (hero_move_loop's case 7, click mode 8: shipyard_use_case)"
 area = "adventure"
-owner = "map-client (E24 M2)"
-status = "built"
-where = "clients/crates/h3-map-view/src/sound.rs (Sound::walk_end)"
+owner = "map-client-sub1 (E24 M6)"
+status = "stub"
+stub = "MCL-STUB-135"
 
 [[site]]
 va = 0x408935
@@ -87,7 +87,7 @@ what = "a direction key's step ends"
 area = "adventure"
 owner = "map-client (E24 M5)"
 status = "built"
-where = "clients/crates/h3-map-view/src/sound.rs (the key's step, MCL-Q47); clients/crates/h3-map-client/src/audio.rs (Cue::Again through the original's drop, E24 M7 T8c)"
+where = "clients/crates/h3-map-view/src/timeline.rs (Loop::before_visit: before the step's visit, after an event's or a monster's zone's inside the step, MCL-Q47, E24 M7 T9), sound.rs (Sound::walk_music); clients/crates/h3-map-client/src/audio.rs (Cue::Again through the original's drop, E24 M7 T8c); test timeline/tests/walk_music.rs"
 
 [[site]]
 va = 0x40EF1E
@@ -167,7 +167,7 @@ what = "a network game's \"your turn\" window"
 area = "network"
 owner = "map-client (E24 M8)"
 status = "built"
-where = "clients/crates/h3-map-view/src/timeline.rs (Loop::own_sound, waited: [map.clock] system); its box MCL-STUB-81"
+where = "clients/crates/h3-map-view/src/timeline/turned.rs (Loop::own_begins: [map.clock] system); no box and no window raised by the user's word (MCL-Q186 (b)), the window's task bar button flashes"
 
 [[site]]
 va = 0x419DC8
@@ -176,8 +176,8 @@ sample = "SysMsg.wav"
 what = "a network game's \"your turn\" window again after its 15 s without an answer"
 area = "network"
 owner = "map-client (E24 M8)"
-status = "stub"
-stub = "MCL-STUB-81"
+status = "built"
+where = "none, by the user's word (MCL-Q186 (b)): no box, so nothing asks again; the tone at the turn's start alone (0x419D04)"
 
 [[site]]
 va = 0x41A874
@@ -537,7 +537,7 @@ what = "a DEF button pressed (the mouse down on it, moved back onto it while hel
 area = "dialogs"
 owner = "map-client (E24 M6, M7: the central press sample)"
 status = "built"
-where = "clients/crates/h3-ui/src/press.rs (Samples: every DEF button's down by the mouse, the mouse back over it while held, its hotkey; none for a disabled one), taken by each map dialog's model (h3-map-view: hero, army, meeting, book, recruit, creature, university, town::sequence; h3-ui's tavern dialog, h3_ui::tavern::Open::sounds, E24 M6 T6c1b, and since E24 M6 T6d1 the market window's Trade, Max, screen buttons and OK, h3_ui::market::Open::sounds, hosted in play by h3-map-client's market_play, since E24 M6 T6d2 its screen 4's too (the Freelancer's Guild's: Trade, Max, the buttons 16 and 17 at a town's, OK; none for a pick, the bar or a right press), since E24 M6 T6d3a its screen 2's (the Black Market's: Trade, the buttons 16, 17 and 19 at a town's, OK; no Max nor bar; none for a disabled Trade, a pick or a right press, nor the held artifact's box), since E24 M6 T6d3b its screen 3's (a town's artifacts sold: Trade, the buttons 16, 17 and 18, the backpack's arrows by the mouse and by the keys Left and Right, OK; none for a disabled one, a pick or a right press, nor the held artifact's box; GENRLTXT 22's OK box over it its OK's, since E24 M6 T6h a purchase's combination question's OK and Cancel, h3_map_view::market::Open::sounds); since E24 M6 T6e a Hill Fort's slots' buttons, All and OK (h3_ui::hill_fort::Open::sounds, by the mouse and their keys; none for an empty slot's; the boxes' and the creature dialog's OK over it through h3_map_view::hill_fort::Open::sounds, hosted in play by h3-map-client's hill_fort_play), since E24 M6 T6f the Altar of Sacrifice's (Sacrifice, Done by the mouse and by Enter, the backpack's arrows, the backpack's and the all button, Max, every creature's, the two screens' buttons; none for a press on a picture or the bar, nor a disabled one; h3_map_view::altar::Open::sounds, the boxes', the creature type's dialog's and the level-ups' OKs after the window's, hosted by h3-map-client's altar_play; since E24 M7 T6e1 the town screen's Shipyard's boat dialog and Magic University hosted by h3-map-client's town_play (Over::sounds, university_play::University::sounds; test play.rs play_s_town_screen_hosts_the_shipyard_and_the_university), since E24 M7 T6e2 the town's tavern dialog and its Thieves' Guild hosted there too (tavern_play::Tavern::sounds: Recruit's, the guild's, Cancel's and the guild window's Exit; test play.rs play_s_town_screen_hosts_the_tavern), since E24 M7 T6e4 the Castle Gate's town list there (town_play::gate::Gate::sounds: the OK's and the Cancel's, none for the disabled OK, a row or the bar; test play/tests/town/gate.rs the_gate_sends_the_visitor_and_the_screen_follows), hosted in play since T6c2a by h3-map-client's tavern_play, its Thieves' Guild button's press too, and since T6c2b the guild's window over it (h3-map-client's thieves_play::Guild, M7 T6b4's window: Exit's press by the mouse or Enter); h3-map-client's Dialog::sounds, no default) and the map's own boxes, panels and Shipyard dialog (h3-map-view/src/sound.rs Sound::press); tests h3-ui/src/press.rs, h3-ui/src/tavern/tests.rs, h3-ui/src/market/tests.rs, h3-ui/src/market/tests/sale.rs, h3-ui/src/hill_fort/tests.rs, h3-map-view/tests/{recruit,hill_fort,university,market,hero,book,meeting,army_open,creature,split}.rs, timeline/tests/shipyards.rs; the battle's and the shell's their own. Played at the effects' volume (Cue::Effect), not the original's 64; since E24 M7 T6e3 the market window over the town screen (the Marketplace, the Artifact Merchants, the Freelancer's Guild) hosted by town_play::market (Hosted::hear; tests play/tests/town/market.rs)"
+where = "clients/crates/h3-ui/src/press.rs (Samples: every DEF button's down by the mouse, the mouse back over it while held, its hotkey; none for a disabled one), taken by each map dialog's model (h3-map-view: hero, army, meeting, book, recruit, creature, university, town::sequence; h3-ui's tavern dialog, h3_ui::tavern::Open::sounds, E24 M6 T6c1b, and since E24 M6 T6d1 the market window's Trade, Max, screen buttons and OK, h3_ui::market::Open::sounds, hosted in play by h3-map-client's market_play, since E24 M6 T6d2 its screen 4's too (the Freelancer's Guild's: Trade, Max, the buttons 16 and 17 at a town's, OK; none for a pick, the bar or a right press), since E24 M6 T6d3a its screen 2's (the Black Market's: Trade, the buttons 16, 17 and 19 at a town's, OK; no Max nor bar; none for a disabled Trade, a pick or a right press, nor the held artifact's box), since E24 M6 T6d3b its screen 3's (a town's artifacts sold: Trade, the buttons 16, 17 and 18, the backpack's arrows by the mouse and by the keys Left and Right, OK; none for a disabled one, a pick or a right press, nor the held artifact's box; GENRLTXT 22's OK box over it its OK's, since E24 M6 T6h a purchase's combination question's OK and Cancel, h3_map_view::market::Open::sounds); since E24 M6 T6e a Hill Fort's slots' buttons, All and OK (h3_ui::hill_fort::Open::sounds, by the mouse and their keys; none for an empty slot's; the boxes' and the creature dialog's OK over it through h3_map_view::hill_fort::Open::sounds, hosted in play by h3-map-client's hill_fort_play), since E24 M6 T6f the Altar of Sacrifice's (Sacrifice, Done by the mouse and by Enter, the backpack's arrows, the backpack's and the all button, Max, every creature's, the two screens' buttons; none for a press on a picture or the bar, nor a disabled one; h3_map_view::altar::Open::sounds, the boxes', the creature type's dialog's and the level-ups' OKs after the window's, hosted by h3-map-client's altar_play; since E24 M7 T6e1 the town screen's Shipyard's boat dialog and Magic University hosted by h3-map-client's town_play (Over::sounds, university_play::University::sounds; test play.rs play_s_town_screen_hosts_the_shipyard_and_the_university), since E24 M7 T6e2 the town's tavern dialog and its Thieves' Guild hosted there too (tavern_play::Tavern::sounds: Recruit's, the guild's, Cancel's and the guild window's Exit; test play.rs play_s_town_screen_hosts_the_tavern), since E24 M7 T6e4 the Castle Gate's town list there (town_play::gate::Gate::sounds: the OK's and the Cancel's, none for the disabled OK, a row or the bar; test play/tests/town/gate.rs the_gate_sends_the_visitor_and_the_screen_follows), hosted in play since T6c2a by h3-map-client's tavern_play, its Thieves' Guild button's press too, and since T6c2b the guild's window over it (h3-map-client's thieves_play::Guild, M7 T6b4's window: Exit's press by the mouse or Enter); h3-map-client's Dialog::sounds, no default) and the map's own boxes, panels and Shipyard dialog (h3-map-view/src/sound.rs Sound::press); tests h3-ui/src/press.rs, h3-ui/src/tavern/tests.rs, h3-ui/src/market/tests.rs, h3-ui/src/market/tests/sale.rs, h3-ui/src/hill_fort/tests.rs, h3-map-view/tests/{recruit,hill_fort,university,market,hero,book,meeting,army_open,creature,split}.rs, timeline/tests/shipyards.rs; the battle's and the shell's their own. Since E24 M7 T9 the town screen's own buttons by the mouse's hold (h3-map-view town/sequence/held.rs: again as it comes back onto one: Split, Exit, the list's arrows, the hall's and a building's dialog's, the fort's, the guild's, the Blacksmith's, the Transformer's, its boxes' OK, Yes and No; tests town/sequence/tests.rs a_button_the_mouse_holds_follows_it_and_clicks_at_a_release_over_it, the_mouse_takes_an_ok_box_by_its_ok_alone). Played at its own volume, 64 of 127 through the setting, since E24 M7 T9 (h3_ui::press::VOLUME, h3_map_view::sound::Cue::effect; the battle's window.rs and the shell's their own 64); no other sample of the map's dialogs has one (127 as loaded); since E24 M7 T6e3 the market window over the town screen (the Marketplace, the Artifact Merchants, the Freelancer's Guild) hosted by town_play::market (Hosted::hear; tests play/tests/town/market.rs)"
 
 [[site]]
 va = 0x4574B2
@@ -1367,7 +1367,7 @@ what = "the Skeleton Transformer converts a stack"
 area = "town"
 owner = "map-client-sub2 (E24 M7)"
 status = "built"
-where = "clients/crates/h3-map-view/src/town/sequence/services.rs (the last changed stack's death sound at Convert's click, the battle's asset tables' by town/played.rs deaths); test town/sequence/services/tests.rs convert_plays_the_last_changed_stack_s_death_sound"
+where = "clients/crates/h3-map-view/src/town/sequence/services.rs (the last changed stack's death sound at Convert's click, the battle's asset tables' by town/played.rs deaths; since E24 M7 T9 cut at the next Convert and at the dialog's end, 0x565FB7: Screen::ended, Cue::EffectEnd); test town/sequence/services/tests.rs convert_plays_the_last_changed_stack_s_death_sound"
 
 [[site]]
 va = 0x59961D
@@ -1557,7 +1557,7 @@ what = "a building built: shown on the town screen"
 area = "town"
 owner = "map-client-sub2 (E24 M7)"
 status = "built"
-where = "clients/crates/h3-map-view/src/town/sequence/hall.rs (BUILD_SAMPLE as the show's dissolve begins; since E24 M7 T6e1 the Shipyard's ship's show too, Screen::ship_show); test town/sequence/hall/tests.rs a_build_s_show_plays_buildtwn_as_its_dissolve_begins, the_shipyard_s_build_shows_the_ship_with_exit_set_aside_until_its_end, h3-map-client/src/play.rs play_s_town_screen_hosts_a_build_s_visit"
+where = "clients/crates/h3-map-view/src/town/sequence/hall.rs (BUILD_SAMPLE as the show's dissolve begins; since E24 M7 T6e1 the Shipyard's ship's show too, Screen::ship_show; since E24 M7 T9 the show waits for its end, 0x5D6E6A: Screen::sample_lasts); test town/sequence/hall/tests.rs a_build_s_show_plays_buildtwn_as_its_dissolve_begins, the_shipyard_s_build_shows_the_ship_with_exit_set_aside_until_its_end, h3-map-client/src/play.rs play_s_town_screen_hosts_a_build_s_visit"
 
 [[site]]
 va = 0x5D6E19
@@ -1577,7 +1577,7 @@ what = "a hero hired in a town's tavern appears"
 area = "town"
 owner = "map-client-sub2 (E24 M7)"
 status = "built"
-where = "clients/crates/h3-map-view/src/town/sequence/hall.rs (E24 M7 T6e2: BUILD_SAMPLE as the hire's dissolve of the lower bar begins, Screen::hire_show; hosted by h3-map-client's town_play after TownCommand::Hire); test town/sequence/hall/tests.rs a_tavern_s_hire_dissolves_the_lower_bar_in_33_ms_steps_then_hovers_and_steps, h3-map-client/src/play.rs play_s_town_screen_hosts_the_tavern"
+where = "clients/crates/h3-map-view/src/town/sequence/hall.rs (E24 M7 T6e2: BUILD_SAMPLE as the hire's dissolve of the lower bar begins, Screen::hire_show, its end waited for since E24 M7 T9, 0x5D843C; hosted by h3-map-client's town_play after TownCommand::Hire); test town/sequence/hall/tests.rs a_tavern_s_hire_dissolves_the_lower_bar_in_33_ms_steps_then_hovers_and_steps, h3-map-client/src/play.rs play_s_town_screen_hosts_the_tavern"
 
 [[site]]
 va = 0x5FCB55

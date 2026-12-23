@@ -49,8 +49,8 @@ pub use event::{
 pub use lobby::{Computer, HostRules, MapGameInfo, MapOffer, SeatKind, SeatedPlayer};
 pub use manifest::{GameKeyTables, GameManifest, GameRecordHeader, MapIdentity};
 pub use query::{
-    BookSpell, DIRECTIONS, GameAnswer, GameQuery, GlanceAnswer, Held, HeldLift, HeldRefusal,
-    LeaderStatistic, Merchants, MonsterGlance, Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE,
+    AllyHero, AllySeen, BookSpell, DIRECTIONS, GameAnswer, GameQuery, GlanceAnswer, Held, HeldLift,
+    HeldRefusal, LeaderStatistic, Merchants, MonsterGlance, Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE,
     PUZZLE_TERRAIN, Puzzle, PuzzleObject, PuzzlePictures, PuzzleTile, Route, Rumour, SpellTargets,
     TownOffer, TownScreen, UpgradeOffer,
 };
@@ -2462,11 +2462,12 @@ pub struct Town {
     /// The popup's top level's facts, for the owner's team or a hero's Visions in reach; none
     /// for every other viewer.
     pub owner_facts: Option<TownOwnerFacts>,
-    /// Its buildings, for its owner alone; none for every other viewer.
+    /// Its buildings, for its owner's team (its owner and a visiting ally alone before E24 M8,
+    /// MCL-Q195); none for every other viewer.
     pub buildings: Option<TownBuildings>,
 }
 
-/// A town's buildings as its owner sees them (TWN-VEW-004), each set a bit per building of its
+/// A town's buildings as its owner's team sees them (TWN-VEW-004), each set a bit per building of its
 /// faction's town record (bit `i` the building of index `i`, a decimal string as every 64-bit
 /// value): the standing ones derive from the first with the town part. Since v55 (E09 T26b) its
 /// available creatures and its Portal of Summoning, the town screen's; since v78 (E09 T47b) its
@@ -2494,7 +2495,7 @@ pub struct TownBuildings {
     /// It has ever built an Aurora Borealis (TWN-GLD-004): every spell is taught there.
     pub aurora: bool,
     /// Its Mana Vortex's week flag (TWN-GLD-009), kept in every town; it matters only where a
-    /// Mana Vortex stands.
+    /// Mana Vortex stands. Its owner's and a visiting ally's; false to the rest of the owner's team.
     pub vortex: bool,
     /// What its Mystic Pond drew this week (TWN-PND-001): the resource and the amount, paid on
     /// the week's first day; none before its first week's draw and in a town without a Pond.

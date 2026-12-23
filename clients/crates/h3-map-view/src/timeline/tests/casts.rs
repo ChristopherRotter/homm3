@@ -638,7 +638,7 @@ pub(super) fn effects(id: &str, until: u32) -> Vec<String> {
     });
     l.take_cues()
         .iter()
-        .filter(|(_, c)| matches!(c, Cue::Effect(_)))
+        .filter(|(_, c)| matches!(c, Cue::Effect { .. }))
         .map(|(t, c)| crate::sound::line(*t, c))
         .collect()
 }

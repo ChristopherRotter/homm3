@@ -166,6 +166,10 @@ struct Entry {
     town: [u16; 2],
     #[serde(default)]
     opens: Option<String>,
+    /// The town sequence whose first click opens the book's offer (E24 M7 T9), none the
+    /// situation's first with a click.
+    #[serde(default)]
+    sequence: Option<String>,
     /// The new game's seed (E24 M7 T5b: the guild's spells the start's draw).
     #[serde(default)]
     seed: u32,
@@ -266,7 +270,12 @@ fn draw(options: &Options) -> Result<(), String> {
         let town = entry.town;
         return crate::town_frames::book_still(
             (&options.install, &options.map, &options.packs),
-            (&entry.situation, town, entry.seed),
+            (
+                &entry.situation,
+                town,
+                entry.seed,
+                entry.sequence.as_deref(),
+            ),
             kept.pointer,
             &options.out,
         );

@@ -16,17 +16,19 @@
 
 use h3_contracts::{ArmyStack, PlayerId};
 use h3_formats::lod::LodArchive;
-use h3_game::{GameRuleset, GameSetup, HeroArmy};
+use h3_game::{GameRuleset, GameSetup, HeroArmy, Viewer};
 use h3_map_view::creature::Sources;
 use h3_map_view::garrison::Bar;
-use h3_map_view::hero::{self, Kit as HeroKit, Portraits};
+use h3_map_view::hero::{self, Child, Kit as HeroKit, Portraits};
 use h3_map_view::layout::AdventureLayout;
 use h3_map_view::situation::{HeroSpec, Situation};
 use h3_map_view::tables::ViewArt;
 use h3_map_view::town::sequence::Input;
 use h3_map_view::town::still::Still;
+use h3_protocol::map::game::observe;
 use h3_protocol::wire::game::{
-    AdventureCommand, GameCommand, GameManifest, GameObservation, Pos, TownCommand, TownHeroChange,
+    AdventureCommand, GameCommand, GameManifest, GameObservation, GarrisonHero, HeroInfo, MapHero,
+    Pos, TownCommand, TownHeroChange,
 };
 use h3_render::Bugs;
 use h3_ui::message::{MessageBox, Style};
@@ -35,6 +37,7 @@ use h3_ui::text::Catalogue;
 use h3_ui::ui::Draw;
 
 use super::Engine;
+use crate::creature::Begun;
 use crate::hero::{Run, step_town, told_box};
 use crate::town_play;
 use crate::town_screen::Kit;
@@ -95,7 +98,87 @@ pub(super) fn staged(situation: &Situation) -> Vec<Staged> {
     out
 }
 
+/// Whether another player's hero of `situation` stands on the entrance of the town at `town` (E24 M7
+/// T9: its visitor's bar another player's, which no kept part tells).
+pub(super) fn ally_on(situation: &Situation, [x, y]: [u8; 2]) -> bool {
+    let entrance = [x.saturating_sub(2), y];
+    (situation.heroes.iter())
+        .any(|h| h.owner != 0 && h.walk.last().copied().unwrap_or(h.at) == entrance)
+}
+
+/// An ally's hero the harness writes into the record of a town of Red's as its garrison hero (E24
+/// M7 T9, design-m7 §7.93, `ally-garrison`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct Written {
+    /// The hero's tile in the map, where the engine's game keeps it.
+    at: [u8; 2],
+    /// Its player.
+    owner: u8,
+}
+
+/// The ally's heroes `situation` writes into the garrisons of Red's towns, in the towns' order.
+pub(super) fn written(situation: &Situation) -> Vec<Written> {
+    let hero = |at: [u8; 2]| {
+        let of = situation
+            .heroes
+            .iter()
+            .find(|h| h.at == at && h.owner != 0)?;
+        Some(Written {
+            at,
+            owner: of.owner,
+        })
+    };
+    (situation.towns.iter())
+        .filter_map(|t| hero(t.garrison_hero?))
+        .collect()
+}
+
+impl Written {
+    /// The hero laid into Red's `view` whole, as its own player's view of the game `begun` holds
+    /// it: its hero screen and its bar's dialogs show no more of it.
+    pub(super) fn lay_in(self, view: &mut GameObservation, begun: &Begun) {
+        let player = Viewer::Player(PlayerId::new(self.owner));
+        let theirs = observe(&begun.state, &begun.rules, player);
+        let on = |h: &MapHero| (h.pos.x, h.pos.y) == (self.at[0].into(), self.at[1].into());
+        let hero = theirs.adventure.heroes.into_iter().find(on);
+        let Some(hero) = hero else { return };
+        view.adventure.heroes.retain(|h| h.id != hero.id);
+        let known = |h: &HeroInfo| h.id == hero.id;
+        if let Some(info) = theirs.heroes.into_iter().find(known) {
+            view.heroes.retain(|h| !known(h));
+            view.heroes.push(info);
+        }
+        view.adventure.heroes.push(hero);
+    }
+}
+
+/// The towns of `situation` whose garrison hero went in by play (`enter`), so out of its kingdom's
+/// list; one the harness wrote into the town's record alone is still listed (E24 M7 T9, recorded:
+/// `garrison-hero-screen`, `hero-screen`).
+pub(super) fn entered(situation: &Situation) -> Vec<Staged> {
+    let mut towns = staged(situation);
+    towns.retain(|staged| {
+        let spec = situation.towns.iter().find(|t| t.at == staged.town);
+        spec.is_some_and(|t| t.garrison_hero.is_none())
+    });
+    towns
+}
+
 impl Staged {
+    /// Its garrison hero taken off the map of Red's `view` into the garrison of its town, `town` the
+    /// town's id, where the engine's game keeps it on the map (the kept parts' replay).
+    pub(super) fn go_in(self, view: &mut GameObservation, town: u16) {
+        let heroes = &mut view.adventure.heroes;
+        let at = self.garrison.map(u16::from);
+        let on = heroes.iter().position(|h| [h.pos.x, h.pos.y] == at);
+        let hero = on.map(|k| heroes.remove(k));
+        if let Some((id, own)) = hero.and_then(|h| Some((h.id, h.own?))) {
+            view.adventure
+                .garrison_heroes
+                .push(GarrisonHero { town, id, own });
+        }
+    }
+
     /// The town's entrance, two columns left of its anchor.
     fn entrance(self) -> Pos {
         Pos {
@@ -159,11 +242,30 @@ pub(super) struct Screen {
     parts: Parts,
 }
 
-/// The hero a screen shows and whether a command was played in it (a move: the facts after it at
-/// its close).
+/// The hero a screen shows, whether a command was played in it (a move: the facts after it at
+/// its close) and what shows topmost (`h3adv.screen_kind`'s names, [`topmost`]).
 struct Shown {
     hero: u16,
     moved: bool,
+    top: &'static str,
+}
+
+/// What shows topmost over a hero screen after a step (E24 M7 T9, recorded, `ally-garrison`): the
+/// screen itself without a child of it (`over` false), else what the step's lines `lines` opened,
+/// a description's box where they name none, or what showed already (`before`).
+fn topmost(over: bool, lines: &[String], before: &'static str) -> &'static str {
+    if !over {
+        return "hero";
+    }
+    let opened = lines.iter().rev().find_map(|l| l.strip_prefix("opened "));
+    match opened.map(|l| l.split([' ', '(']).next().unwrap_or_default()) {
+        Some("Creature") => "creature",
+        Some("Split") => "split",
+        Some("Quick") => "other",
+        Some(_) => "message",
+        None if before == "hero" => "message",
+        None => before,
+    }
 }
 
 /// What a screen's run is laid out with beside [`Fixed`]: copies of the engine's manifest and
@@ -176,13 +278,13 @@ struct Parts {
 }
 
 /// The ids of the heroes of the bars in `view` as the kept part `still` names them by type (the
-/// upper's, the lower's): the viewer's hero of each type, none for a type not the viewer's or
-/// none kept.
+/// upper's, the lower's): the hero of each type the view tells the numbers of (the viewer's, or
+/// since E24 M7 T9 an ally's laid in: `Engine::told`), none for another or none kept.
 pub(super) fn bar_heroes(view: &GameObservation, still: &Still) -> [Option<u16>; 2] {
     let of = |kept: i32| {
         let ty = u16::try_from(kept).ok()?;
         (view.heroes.iter())
-            .find(|h| h.hero_type == ty && view.hero_list.contains(&h.id))
+            .find(|h| h.hero_type == ty && h.facts.is_some())
             .map(|h| h.id)
     };
     [of(still.garrison_hero), of(still.visitor)]
@@ -223,7 +325,7 @@ pub(super) fn kept_experience(timeline: &str) -> Vec<(u16, u32)> {
 
 /// The kept facts the harness wrote into the original's game written into an engine game's
 /// `setup` (E24 M7 T6d3, design-m7 §7.52; `keys` its creature keys by handle, `battle` the
-/// battle's tables naming each key's original number): the heroes of Red the kept part `still`
+/// battle's tables naming each key's original number): the heroes the kept part `still`
 /// names on the bars (by type) their kept armies (a situation's `army`, written after the load:
 /// the engine's start draws the type's), the heroes of `experience` (by type) theirs (the
 /// original's new game draws it, the engine its own).
@@ -254,8 +356,7 @@ pub(super) fn kept_setup(
             .collect();
         HeroArmy::Custom(stacks)
     };
-    let red = PlayerId::new(0);
-    for placed in setup.heroes.iter_mut().filter(|h| h.owner == red) {
+    for placed in &mut setup.heroes {
         let Some(ty) = placed.hero_type.map(|t| i32::from(t.raw())) else {
             continue;
         };
@@ -284,7 +385,7 @@ impl Screen {
         kit: &mut Kit<'_>,
     ) -> Result<Self, String> {
         let hero = hero.ok_or("a hero screen of a bar without its hero")?;
-        engine.begun.view = engine.view();
+        engine.begun.view = engine.told();
         let (manifest, rules) = (engine.begun.manifest.clone(), engine.begun.rules.clone());
         let sources = Sources {
             manifest: &manifest,
@@ -299,7 +400,11 @@ impl Screen {
             sizes,
             question,
         };
-        let mut shown = Shown { hero, moved: false };
+        let mut shown = Shown {
+            hero,
+            moved: false,
+            top: "hero",
+        };
         let open = run(&parts, &mut shown, (engine, fixed), |run| {
             run.show(hero, Memory::new(Bugs::Original))
         })?;
@@ -317,10 +422,23 @@ impl Screen {
         fixed: Fixed<'_>,
         input: Input,
     ) -> Result<bool, String> {
-        let open = &mut self.open;
-        run(&self.parts, &mut self.shown, (engine, fixed), |run| {
-            step_town(open, run, input)
-        })
+        let (open, before) = (&mut self.open, self.shown.top);
+        let (closed, top) = run(&self.parts, &mut self.shown, (engine, fixed), |run| {
+            let closed = step_town(open, run, input)?;
+            Ok((closed, topmost(open.child().is_some(), &run.lines, before)))
+        })?;
+        self.shown.top = top;
+        Ok(closed)
+    }
+
+    /// What shows topmost: the screen, or what is over it ([`topmost`]).
+    pub(super) const fn top(&self) -> &'static str {
+        self.shown.top
+    }
+
+    /// Whether the right button holds something over it (the mouse hidden).
+    pub(super) fn hides_cursor(&self) -> bool {
+        self.open.child().is_some_and(Child::holds)
     }
 
     /// Whether a command was played in it (a move: the facts after it at its close).
@@ -395,6 +513,23 @@ mod tests {
     use super::*;
 
     #[test]
+    fn what_shows_topmost_over_a_hero_screen() {
+        let lines = |line: &str| vec![String::from("held None"), line.to_owned()];
+        let held = lines("opened Creature { slot: 0, dismiss: false, held: true }");
+        assert_eq!(topmost(true, &held, "hero"), "creature");
+        assert_eq!(topmost(true, &[], "creature"), "creature");
+        assert_eq!(topmost(false, &[], "creature"), "hero");
+        assert_eq!(topmost(true, &[], "hero"), "message");
+        for (line, top) in [
+            ("opened Quick(1)", "other"),
+            ("opened Split(Shared { .. })", "split"),
+            ("opened Told(Tight, Ok)", "message"),
+        ] {
+            assert_eq!(topmost(true, &lines(line), "hero"), top);
+        }
+    }
+
+    #[test]
     fn the_kept_hero_screens_experience_by_type() {
         // `hero-screen`'s two screens: Orrin's (the visitor, 70) and Edric's (the garrison hero,
         // 81), the original's new game's draws (seed 1).
@@ -421,6 +556,25 @@ mod tests {
     }
 
     #[test]
+    fn an_ally_s_hero_on_red_s_town_is_staged_by_none() {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../map/town/situations/castle-ally-garrison.toml"
+        );
+        let situation = Situation::parse(&std::fs::read_to_string(path).unwrap()).unwrap();
+        let blue = Written {
+            at: [33, 5],
+            owner: 1,
+        };
+        assert_eq!(written(&situation), [blue]);
+        assert_eq!(staged(&situation), []);
+        assert!(!ally_on(&situation, [20, 20]));
+        let path = path.replace("-garrison", "");
+        let situation = Situation::parse(&std::fs::read_to_string(path).unwrap()).unwrap();
+        assert!(ally_on(&situation, [20, 20]) && written(&situation).is_empty());
+    }
+
+    #[test]
     fn a_situations_garrison_hero_and_its_visitor() {
         // A garrison hero written from elsewhere, the visitor on the entrance from the start.
         let town = |garrison, visitor, visits| Staged {
@@ -441,6 +595,16 @@ mod tests {
             staged_in("castle-pair"),
             [town([18, 23], Some([18, 24]), false)]
         );
+        // Only the second's garrison hero has left the kingdom's list.
+        let path = |name| {
+            format!(
+                "{}/../../map/town/situations/{name}.toml",
+                env!("CARGO_MANIFEST_DIR")
+            )
+        };
+        let read = |name| std::fs::read_to_string(path(name)).unwrap();
+        let entered = |name| entered(&Situation::parse(&read(name)).unwrap()).len();
+        assert_eq!(["castle-heroes", "castle-pair"].map(entered), [0, 1]);
         // A visitor alone, no garrison hero.
         assert_eq!(staged_in("dungeon-visit"), []);
         let pos = |x, y| Pos { x, y, level: 0 };

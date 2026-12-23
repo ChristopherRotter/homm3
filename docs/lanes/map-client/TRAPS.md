@@ -131,6 +131,9 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   `target/debug/incremental` (and run it with `CARGO_INCREMENTAL=0`). `verify-once.sh clients`'
   full run fills it too (E24 M6 T6d3b: `llvm-cov-target` ~18 GB beside `target/debug` ~29 GB):
   delete `clients/target`'s debug and `incremental` dirs before it.
+- **A worktree needs the Wine run directory's link** (E24 M7 T9): `H3_RUN` moves the game alone; the
+  harness labels a recording from `original-data/wine/game` of its own checkout and fails without it
+  after the whole wait for the slots: `ln -s <main checkout>/original-data/wine original-data/wine`.
 - **`h3play.py` without the harness's setup** (M5 T10b): it needs `xdotool`, `xdpyinfo`
   (`x11-utils`) and ImageMagick's `import` besides `Xvfb`; a sandbox set up for the client lane
   alone has only `Xvfb`: `apt-get install xdotool x11-utils imagemagick`.
@@ -205,6 +208,8 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   in one run and at T+251 in the other (`CHANGED` by a line). `town-frames` reads the state only
   once the step is run (`town_overdue`, up to `TOWN_OVERDUE_SETTLES` rounds more); a harness of
   another screen with fades waits the same way for its own deadline.
+  An **input** given during a switch does the same (M7 T9, `list-arrow-switch`): its hover comes at the
+  switch's end in one run and a millisecond later in another; keep the run with it at the end.
 - **A timeline's items and `cursor` are memory, not the screen** (E24 M7 T2c3, design §7.19): at
   a town switch's input the status bar's item reads "Town Screen" and the cursor the busy one,
   but the original draws neither (the screen keeps the press's hover text, the mouse hidden to
@@ -226,6 +231,9 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   the hall's Build, the army dialog's buttons) and a button's own 0x20 (the recruit dialog's Recruit
   at the amount 0, state 38); `hall::differences` reads either as disabled. A state a still keeps
   need not be drawn: the fort's Exit holds 14 while the hire runs, drawn as before it.
+  Setting bit 8 on an item draws it at once, before its dialog shows, so the draw is in the screen
+  the dialog restores at its close; 0x20 (`dialog_item_enable`) draws nothing (M7 T9, design-m7 §7.97:
+  0x5FE588). A right press reaches a disabled button all the same (0x4567AD).
 - **A window over the town screen is read only while it is the topmost** (E24 M7 T5c2, design-m7
   §7.34): the fort's `creatures` lines (and every dialog's items) are read where it is the topmost,
   so the step of a press's message that opens a hire (`fort-hire`'s 600) shows only at the hire's
@@ -333,6 +341,15 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
 - **A hosted dialog states its samples** (E24 M7 T8b): `Dialog::sounds()` has no default; a
   model's buttons give the press sample through `h3_ui::press` (`docs/08-work-process.md`,
   "Sounds"); its rows in `docs/exe/sounds.toml` set in the same pull request.
+- **A mouse button's release moves the mouse** (E24 M7 T9, design-m7 §7.89): the game releases the
+  mouse's capture at every button up, so the topmost dialog gets a move at the point and hovers
+  there: a status text that changes at a release in a recording is that, not the button's.
+- **What a press does, it does at the press** (E24 M7 T9, design-m7 §7.89): only a DEF button waits
+  for its release (its own loop). Give a model `Input::Press` and `Input::Release` as they come; a
+  click in one millisecond (`Input::Click`, the harness's `click`) hides the difference, so record
+  a new window once with `press` and `release` apart.
+- **The game queues the input a load or a show holds up** (E24 M7 T9, design-m7 §7.89): it is taken
+  after it, not dropped; only a dialog's start and the town screen's opening empty the queue.
 - **A town window's 0x200/5 on Exit draws Exit disabled under it** (E24 M7 T6e1, design-m7
   §7.66): the Shipyard's dialog and the ship's show; the timeline's `item 30720` line shows only
   while the town is the topmost dialog (the show). After a boat is built the ship (20) stands
@@ -376,6 +393,11 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
 - **The town screen's close asks for no music** (E24 M7 T8b, design-m7 §7.63): the town's track
   plays on over the map until a hero's selection on another terrain, a click's walk's end or a
   key's step asks; asking for the map's track at the close emptied the music's queue (m7a's cut).
+- **A click's walk asks for the terrain's track where its visit ends** (E24 M7 T9, design-m7 §7.102):
+  `Loop::before_visit` owes it (`Due`), `Loop::walk_end_music` pays it at every end of a visit
+  (`found_end`, `visited`, `finish_beside`, a dissolve's, a lost hero's). A new way a visit ends calls
+  it, or the town's track plays on until a later walk; its test puts `Sound::window_music` before the
+  walk (`timeline/tests/walk_music.rs`), without which the request is a repeat nobody sees.
 - **Coverage met by an installation-gated test is not CI's** (E24 M7 T8b, #1724): CI has no
   `original-data`, so a test that needs it skips quietly there and its lines go uncovered; before a
   PR, run the coverage command with `original-data` renamed away (and `H3_INSTALL` unset), or cover
@@ -426,10 +448,21 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   §7.28): `town_screen_build_flash`'s `+0xDC` is the outline's entry 96, not 110, and
   `game_palette16`'s `+0x11C` `game.pal`'s 128, not 142 (E17's DEF palettes the same). Read an
   entry as (offset − 0x1C) / 2, and check it against the PCX's own pixels (`h3lod.entry`).
-- **Play's town list is not the original's order** (E24 M7 T4c2; MCL-Q38): a recording's town is
-  found by its situation's anchor, never by its kept list place in the engine's view
-  (`castle-hall`'s Ashford is the original's second, play's first); facts play builds after a
+- **The town list's order is no index order** (E24 M7 T4c2, T9; MCL-Q38): at a new game by the
+  towns' tiles (`h3_map_view::engine::viewer_towns`: every list of the viewer's towns is its), a town
+  taken later last in the original alone (`MCL-STUB-216`). A recording's town is found by its
+  situation's anchor, never by its kept list place; facts play builds after a
   change keep the screen's list (`TownShown::keep_panel`).
+- **An owner's test may sit in the caller** (E24 M7 T9, design-m7 §7.93): `town_hero_hover` and
+  `town_garrison_hover` test no owner for the portraits' modes, `town_screen_hover` 0x5C77A0, which
+  calls them, does (and for one bar, not the other). Before a reading says "no owner test", read the
+  callers, and record the case before anything another player's is put on the wire.
+- **An ally's hero on the bars is laid into a copy of the view** (E24 M7 T9; `played::with_allies`):
+  only what the town's last answer tells, a garrison hero with details, a visitor with facts and none;
+  a new reader of the bars' heroes takes that copy, never `observation.heroes` for them.
+- **A play game past day 1 needs a town for every human** (E24 M7 T9): without one the box of the days
+  left to capture a town opens at the turn's start, takes every later input and `quit`, and the game
+  holds the display and its build slot until it is killed; run a new script with `PLAY_LIMIT=600`.
 - **The engine's standing set is not the original's** (E24 M7 T8, R4-1): `h3_towns::Town::standing`
   drops a dwelling its base horde supersedes, the original keeps both standing; read the town's
   standing set through `town::played::standing` (play, the replay, `town-window`), and hire
@@ -610,13 +643,21 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   battle's winning hero (and its level) when it is not the current player's (provisional: the
   hero comes from the battle, not the dialog). Every recorded level-up's portrait (`hpl<hero>`)
   names its hero: a test checks them all, a cheap check after a recording.
-- **A seeded new game sometimes draws differently** (M7 T6b2): the seed is written just before
-  Begin and the menu may draw in between, so about one run in ten (2 of 26 Thieves' Guild stills)
-  gets other computer tactics, starting bonuses and gold. A still that shows them (the guild's
-  tactics and rows) comes back `CHANGED` now and then: record it again; the two runs of three that
-  agree are the still. Not always one in ten: `tavern-4` came back `CHANGED` twice in a row at
-  T6b3 (the same other draw both times). Ours draws a still from its kept part, so a still kept
-  stands; only its pixels are then not local (`drawn`'s pixel count names no box).
+- **A seeded new game sometimes draws differently** (M7 T6b2; settled at T9): the seed is written just
+  before Begin and the menu may draw a few numbers in between, so a run gets other computer tactics
+  and starting gold, **from the same seed's stream a few draws on** (`den-eight`'s two outcomes begin
+  at draw 1542 and 1546 of seed 1, the only places of the first 19 000 that give them). Not the load:
+  recorded alone too. A still that shows them comes back `CHANGED` now and then: `den-eight` as
+  67bbc6d89ef77224 (1 of 4 alone), **`tavern-4` as 38838b100949660f mostly** (9 of 10; its kept
+  9a8f9261044a798b once). Those digests are the known other draw, nothing to do; another one is a
+  change. A new still: the two runs of three that agree. Ours draws a still from its kept part, so a
+  still kept stands; only its pixels are then not local (`drawn`'s pixel count names no box).
+- **An engine game begun from a situation seats every colour a human** (M7 T9, design-m7 §7.104): a
+  map's import makes a seat human wherever a human may play, where the original's recorded single
+  game has Red alone. What reads the seat then differs: the Thieves' Guild's kinds, a computer's
+  starting row and bonus. `creature::single` in `begin_with`'s setup makes it the original's; it
+  moves the setup's stream, so not where the harness wrote the engine's draws (a Tavern's offers,
+  the Merchants' stock) from a game without it.
 - **A right press's pointer moves with the button held** (M7 T6b3, design-m7 §7.43): the
   harness's `right = true` releases the button after the dump, so the pointer's move to `pointer`
   runs no hover in the original, whatever the press opened (`thieves-den-four-other` keeps Blue's

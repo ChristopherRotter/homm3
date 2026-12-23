@@ -4,11 +4,17 @@
 //! (`clients/map/town/kept/thieves-<id>.toml`) and its still's entry in the set beside `kept/`
 //! (`thieves.toml`: its situation, how it opened, its hovers, a point right-pressed).
 //!
-//! The window's facts are the kept part's, the original's guild as it showed (the places, the
-//! players in the game, each one's best hero type, skills, tactic and best creature; the level
-//! by the rows shown and the parts; the resource bar's amounts and date from its items): the
-//! engine's guild differs where the original's new game draws (the computers' tactics, the
-//! starting bonuses), which no engine's start repeats. A best hero shows its type's look
+//! The window's facts are the engine's guild (every still's since E24 M7 T9, design §7.104; the map
+//! Tavern's since E24 M6 T6c2b, design-m6 §6.36): the still's situation begun by the engine as the
+//! original's single game (Red the one human) under the still's `engine_seed`, whose draws are the
+//! original's (each computer's kind, the order of its starting gold), then Red's hero stepped onto
+//! the Den of Thieves (its events' guild folded) or onto the map Tavern (`Decision::Tavern`), or
+//! its town's Tavern (the engine's answer to `GameQuery::ThievesGuild`), made facts by play's
+//! `crate::thieves_play::facts`. They must be the kept part's, the original's guild as it showed:
+//! the level (by the rows shown and the parts), the players in the game, each one's best hero,
+//! skills, kind and best creature, the places; a row of the still's `drawn_rows` takes the kept
+//! places (`den-eight`'s gold: seven kinds and bonuses at once, which no search repeats). The
+//! resource bar's amounts and date are the kept items'. A best hero shows its type's look
 //! (MCL-Q309 (a): no situation paints one). The window is opened, the still's hovers played and
 //! a right press's answer opened over it: a skill's description held, the own best hero's screen
 //! held (M6's, no Dismiss) or the own best creature's dialog held at (119, 20) (its army found
@@ -19,13 +25,6 @@
 //! Then drawn in the original's profile: the window, the kingdom's resource bar, what the press
 //! opened, the map's arrow at the kept pointer (none while a press is held). *Provisional* (the
 //! agent's): the command's form.
-//!
-//! A still opened from a map Tavern (E24 M6 T6c2b, design-m6 §6.36: `opens = "map-tavern"`, the
-//! level 0 a map Tavern gives, whose rows the map alone decides) is drawn from the engine's guild:
-//! the still's situation begun by the engine, Red's hero stepped onto the Tavern (the engine's
-//! `Decision::Tavern`) and the engine's answer to `GameQuery::ThievesGuild` made the window's facts
-//! (`crate::thieves_play::facts`, play's), which must show the kept part's level, columns and
-//! places.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -36,14 +35,15 @@ use h3_formats::lod::LodArchive;
 use h3_map_view::batch::{self, Batch};
 use h3_map_view::compose::{FORMAT, compose};
 use h3_map_view::creature::{self, HERO_SCREEN, Sources};
+use h3_map_view::engine::visits;
 use h3_map_view::hero::{self, Portraits};
 use h3_map_view::layout::AdventureLayout;
 use h3_map_view::live::Date;
 use h3_map_view::panels;
 use h3_map_view::scene::{Draw, Scene};
-use h3_map_view::town::thieves::{self, Column, Facts, Hero, Shows, Tactic, Thieves};
+use h3_map_view::town::thieves::{self, Column, Facts, Hero, Shows, Thieves};
 use h3_protocol::map::game::answer;
-use h3_protocol::wire::game::{GameAnswer, GameQuery, HeroLooks};
+use h3_protocol::wire::game::{GameAnswer, GameQuery, HeroLooks, PlayerKind};
 use h3_render::Bugs;
 use h3_ui::cursor::Cursor;
 use h3_ui::message::{self, MessageBox, Style};
@@ -53,7 +53,7 @@ use h3_ui::ui::Item;
 use serde::Deserialize;
 
 use crate::army;
-use crate::creature::{Begun, begin};
+use crate::creature::{Begun, SEED, begin, begin_with, single};
 use crate::files;
 use crate::hall::differences;
 use crate::town::load_town_layout;
@@ -159,6 +159,12 @@ struct Entry {
     /// Red's hero's step onto the Den or the map Tavern (E24 M6 T6c2b: the engine's too).
     #[serde(default)]
     step: Option<String>,
+    /// The engine game's seed whose draws are the original's kinds (E24 M7 T9; [`SEED`] without).
+    #[serde(default)]
+    engine_seed: Option<u64>,
+    /// The rows whose places no searched seed repeats (E24 M7 T9: seven computers' bonuses).
+    #[serde(default)]
+    drawn_rows: Vec<usize>,
     #[serde(default)]
     hovers: Vec<[i32; 2]>,
     #[serde(default)]
@@ -191,15 +197,15 @@ fn entry_of(kept: &Path) -> Result<(Entry, PathBuf), String> {
     Ok((entry, set_dir.to_path_buf()))
 }
 
-/// The tactic of a kept tactic's label (the harness's: ArrayTxt 169 to 171 a computer's, the
-/// human's "Human" found first in GENRLTXT 500); none for an empty one.
-fn tactic(label: &str) -> Result<Option<Tactic>, String> {
+/// The kind of a kept tactic's label (the harness's: ArrayTxt 169 to 171 a computer's, the human's
+/// "Human" found first in GENRLTXT 500); none for an empty one.
+fn kind(label: &str) -> Result<Option<PlayerKind>, String> {
     Ok(match label {
         "" => None,
-        "ARRAYTXT:169" => Some(Tactic::Warrior),
-        "ARRAYTXT:170" => Some(Tactic::Builder),
-        "ARRAYTXT:171" => Some(Tactic::Explorer),
-        "ARRAYTXT:172" | "GENRLTXT:500" => Some(Tactic::Human),
+        "ARRAYTXT:169" => Some(PlayerKind::Warrior),
+        "ARRAYTXT:170" => Some(PlayerKind::Builder),
+        "ARRAYTXT:171" => Some(PlayerKind::Explorer),
+        "ARRAYTXT:172" | "GENRLTXT:500" => Some(PlayerKind::Human),
         other => return Err(format!("a tactic's label not known: {other}")),
     })
 }
@@ -240,7 +246,7 @@ fn facts(
         columns.push(Column {
             colour,
             hero,
-            tactic: tactic(label)?,
+            kind: kind(label)?,
             creature: u16::try_from(*creature).ok(),
         });
     }
@@ -278,29 +284,37 @@ fn facts(
     })
 }
 
-/// The window's facts of the engine's guild at the map Tavern of the still's `situation` (E24 M6
-/// T6c2b, the module's documentation): the situation begun by the engine, Red's hero stepped by
-/// `step` onto the Tavern, the engine's answer to `GameQuery::ThievesGuild` made facts by play's
-/// `thieves_play::facts` (`small` the small portraits; the creatures' original numbers by the
-/// battle's asset tables), checked against the `kept` part's: the level, the columns' colours and
-/// each row's places.
+/// The window's facts of the engine's guild at the still of `entry` (E24 M6 T6c2b's map Tavern,
+/// every still since M7 T9; the module's documentation): the `situation` begun by the engine as the
+/// original's single game ([`single`]) under the still's `engine_seed`, then as play meets it, Red's hero stepped onto the Den (the guild its
+/// events fold) or onto the map Tavern, or its town's Tavern (the engine's answer to
+/// `GameQuery::ThievesGuild`); made facts by play's `thieves_play::facts` (`small` the small
+/// portraits; the creatures' original numbers by the battle's asset tables). They must show the
+/// `kept` part's level, columns (each its colour, best hero, skills, kind and best creature) and
+/// places, but for the still's `drawn_rows`, whose places are the kept part's.
 fn engine_facts(
     options: &Options,
-    (situation, step): (&Path, &str),
+    (situation, entry): (&Path, &Entry),
     kept: &Facts,
     (small, catalogue): (&[String], &Catalogue),
 ) -> Result<Facts, String> {
-    let mut begun: Begun = begin(situation, (&options.install, &options.packs), 0)?;
-    army::stepped(&mut begun, army::step(step)?)?;
-    let red = PlayerId::new(0);
-    let guild = match answer(&begun.state, &begun.rules, red, GameQuery::ThievesGuild) {
-        GameAnswer::ThievesGuild { guild: Some(guild) } => guild,
-        other => {
-            return Err(format!(
-                "the engine opens no Thieves' Guild there: {other:?}"
-            ));
-        }
+    let seed = entry.engine_seed.unwrap_or(SEED);
+    let packs = (options.install.as_path(), options.packs.as_path());
+    let mut begun: Begun = begin_with(situation, packs, (0, seed), &|setup, _| single(setup))?;
+    let told = match &entry.step {
+        Some(step) => army::stepped(&mut begun, army::step(step)?)?,
+        None => Vec::new(),
     };
+    let red = PlayerId::new(0);
+    let guild = if entry.opens == "den" {
+        visits::thieves(&told)
+    } else {
+        match answer(&begun.state, &begun.rules, red, GameQuery::ThievesGuild) {
+            GameAnswer::ThievesGuild { guild } => guild,
+            _ => None,
+        }
+    }
+    .ok_or("the engine opens no Thieves' Guild there")?;
     let tables = h3_battle_client::assets::load(
         &options.map.join("../assets"),
         h3_battle_client::assets::ALL,
@@ -309,19 +323,16 @@ fn engine_facts(
         let key = begun.manifest.keys.creatures.get(usize::from(handle))?;
         tables.creatures.get(key).map(|e| e.original)
     };
-    let (facts, _) =
+    let (mut facts, _) =
         crate::thieves_play::facts(&guild, &begun.view, (small, catalogue), &original)?;
-    let colours = |f: &Facts| f.columns.iter().map(|c| c.colour).collect::<Vec<_>>();
-    if (facts.level, colours(&facts), &facts.rows) != (kept.level, colours(kept), &kept.rows) {
+    for (k, (row, kept)) in facts.rows.iter_mut().zip(&kept.rows).enumerate() {
+        if entry.drawn_rows.contains(&k) {
+            row.clone_from(kept);
+        }
+    }
+    if facts != *kept {
         return Err(format!(
-            "the engine's guild (level {}, columns {:?}, rows {:?}) is not the original's (level \
-             {}, columns {:?}, rows {:?})",
-            facts.level,
-            colours(&facts),
-            facts.rows,
-            kept.level,
-            colours(kept),
-            kept.rows
+            "the engine's guild is not the original's:\n  {facts:?}\n  (kept) {kept:?}"
         ));
     }
     Ok(facts)
@@ -538,20 +549,19 @@ fn draw(options: &Options) -> Result<(), String> {
         batch.add(&name, &data).map_err(|e| e.to_string())
     };
     let small = &map_tables.map.lists.portraits;
-    let mut facts = facts(
+    let kept_facts = facts(
         &kept,
         entry.opens == "den",
         (&HeroLooks::default(), small, &catalogue),
     )?;
-    // A map Tavern's still: the engine's guild (E24 M6 T6c2b).
-    if entry.opens == "map-tavern" {
-        let situation = (set_dir.join("situations")).join(format!("{}.toml", entry.situation));
-        let step = entry
-            .step
-            .as_deref()
-            .ok_or("a map Tavern's still without its step")?;
-        facts = engine_facts(options, (&situation, step), &facts, (small, &catalogue))?;
-    }
+    // The engine's guild in its place (a map Tavern's E24 M6 T6c2b, every still's M7 T9).
+    let situation = (set_dir.join("situations")).join(format!("{}.toml", entry.situation));
+    let facts = engine_facts(
+        options,
+        (&situation, &entry),
+        &kept_facts,
+        (small, &catalogue),
+    )?;
     let bar = &layout.kingdom_bar;
     let point = |p: [i32; 2]| (bar, p);
     let mut window = Thieves::open(&layout.thieves, (&facts, layout.creature_frame), &catalogue);
@@ -585,8 +595,6 @@ fn draw(options: &Options) -> Result<(), String> {
                 over = Over::Box(boxed);
             }
             Some(shows @ (Shows::Hero(_) | Shows::Creature(_))) => {
-                let situation =
-                    (set_dir.join("situations")).join(format!("{}.toml", entry.situation));
                 over = held(
                     options,
                     (&situation, &kept, matches!(shows, Shows::Hero(_))),
@@ -725,14 +733,23 @@ mod tests {
     }
 
     #[test]
-    fn a_kept_tactic() {
+    fn a_kept_tactics_kind() {
         // Matched, not compared: the view's derived equality stays out of this crate's tests.
-        assert!(matches!(tactic(""), Ok(None)));
-        assert!(matches!(tactic("GENRLTXT:500"), Ok(Some(Tactic::Human))));
-        assert!(matches!(tactic("ARRAYTXT:172"), Ok(Some(Tactic::Human))));
-        assert!(matches!(tactic("ARRAYTXT:169"), Ok(Some(Tactic::Warrior))));
-        assert!(matches!(tactic("ARRAYTXT:170"), Ok(Some(Tactic::Builder))));
-        assert!(matches!(tactic("ARRAYTXT:171"), Ok(Some(Tactic::Explorer))));
-        assert!(tactic("HELP:1").is_err());
+        assert!(matches!(kind(""), Ok(None)));
+        assert!(matches!(kind("GENRLTXT:500"), Ok(Some(PlayerKind::Human))));
+        assert!(matches!(kind("ARRAYTXT:172"), Ok(Some(PlayerKind::Human))));
+        assert!(matches!(
+            kind("ARRAYTXT:169"),
+            Ok(Some(PlayerKind::Warrior))
+        ));
+        assert!(matches!(
+            kind("ARRAYTXT:170"),
+            Ok(Some(PlayerKind::Builder))
+        ));
+        assert!(matches!(
+            kind("ARRAYTXT:171"),
+            Ok(Some(PlayerKind::Explorer))
+        ));
+        assert!(kind("HELP:1").is_err());
     }
 }

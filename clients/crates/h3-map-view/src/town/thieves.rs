@@ -20,17 +20,19 @@
 //!   the best hero or creature only in the viewer's own column, its screen or dialog held (the
 //!   caller's: M6's hero screen, the creature dialog at (119, 20)); another's nothing.
 //!
-//! The facts are the caller's: the stills' from the original's kept guild, play's (T6b4) from the
-//! engine's view. A best hero is shown by its own look where the engine names it, else its type's
-//! (MCL-Q309 (b) since E09 T92b, (a) before: [`hero_look`]) and the tactic line by the view's human mark (MCL-Q310 (a): [`Tactic::of`]) until the engine tells
-//! more. *Provisional* (M7's review list): the layout's format, the facts' shape, the ids of the
-//! fill's id −1 items ([`id::NAMES`], [`id::TACTIC`], [`id::FLAG`]).
+//! The facts are the caller's: the engine's guild (play's, T6b4; the stills' since T9, their
+//! places and drawn kinds the original's kept ones). A best hero is shown by its own look where the
+//! engine names it, else its type's (MCL-Q309 (b) since E09 T92b, (a) before: [`hero_look`]), the
+//! tactic line by the kind the engine tells of each player ([`Column::kind`], MCL-Q310: the build's
+//! draw for a computer, kept through a hand-over; T9, design §7.104). *Provisional* (M7's review
+//! list): the layout's format, the facts' shape, the ids of the fill's id −1 items ([`id::NAMES`],
+//! [`id::TACTIC`], [`id::FLAG`]).
 
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use h3_protocol::wire::game::HeroLooks;
+use h3_protocol::wire::game::{HeroLooks, PlayerKind};
 use h3_ui::text::{Args, Catalogue};
 use h3_ui::ui::{Dialog, Item, Shown, State};
 use serde::Deserialize;
@@ -171,38 +173,14 @@ impl ThievesLayout {
     }
 }
 
-/// A column's tactic line (ArrayTxt 169 + the player's `ai_type`, +0x34).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Tactic {
-    /// A computer's Warrior.
-    Warrior,
-    /// A computer's Builder.
-    Builder,
-    /// A computer's Explorer.
-    Explorer,
-    /// A human.
-    Human,
-}
-
-impl Tactic {
-    /// Every tactic by its `ai_type`.
-    pub const ALL: [Self; 4] = [Self::Warrior, Self::Builder, Self::Explorer, Self::Human];
-
-    /// The line a player shows until the engine tells the computer's (MCL-Q310 (a),
-    /// `TWN-STUB-18`): a human's, none for a computer's.
-    #[must_use]
-    pub const fn of(human: bool) -> Option<Self> {
-        if human { Some(Self::Human) } else { None }
-    }
-
-    /// The tactic's context of `map.town.thieves-tactic`.
-    const fn context(self) -> &'static str {
-        match self {
-            Self::Warrior => "warrior",
-            Self::Builder => "builder",
-            Self::Explorer => "explorer",
-            Self::Human => "human",
-        }
+/// The context of `map.town.thieves-tactic` a player's `kind` is named by (ArrayTxt 169 + its
+/// `ai_type`, +0x34: `thieves_guild_fill` at 0x5DE77E).
+const fn tactic(kind: PlayerKind) -> &'static str {
+    match kind {
+        PlayerKind::Warrior => "warrior",
+        PlayerKind::Builder => "builder",
+        PlayerKind::Explorer => "explorer",
+        PlayerKind::Human => "human",
     }
 }
 
@@ -224,8 +202,8 @@ pub struct Column {
     pub colour: u8,
     /// From level 1 its best hero.
     pub hero: Option<Hero>,
-    /// From level 3 its tactic line; none: an empty line.
-    pub tactic: Option<Tactic>,
+    /// From level 3 its kind, the tactic line; none below: no line.
+    pub kind: Option<PlayerKind>,
     /// From level 4 its best creature's original number.
     pub creature: Option<u16>,
 }
@@ -473,8 +451,9 @@ impl Thieves {
                         shown.texts.insert(at, names.clone());
                     }
                     id::TACTIC => {
-                        let text = column.tactic.map_or_else(String::new, |t| {
-                            texts.text("map.town.thieves-tactic", &Args::new().context(t.context()))
+                        let text = column.kind.map_or_else(String::new, |kind| {
+                            let args = Args::new().context(tactic(kind));
+                            texts.text("map.town.thieves-tactic", &args)
                         });
                         shown.texts.insert(at, text);
                     }

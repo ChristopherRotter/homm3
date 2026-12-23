@@ -268,16 +268,22 @@ pub fn own_facts(
     )
 }
 
-/// The facts of `hero`, a hero on the map, as its owner has them (GAM-HER-004): [`own_facts`]'
-/// derivation for it alone, with what its owner's towns give and the Angelic Alliance's flag of
-/// all its owner's heroes; none for a hero not on the map or whose details break the hero model.
-/// What [`crate::observe`] gives the visitor's owner of its open meeting's ally's hero
-/// (GAM-TEM-003; E24 M6 T4b3a: the exchange screen's other hero's primary skills, morale, luck
-/// and most spell points, as the original's screen reads them off the hero).
-// rule: GAM-HER-004, GAM-TEM-003
+/// The facts of `hero`, a hero on the map or (since E24 M7 T9) in a town's garrison, as its owner
+/// has them (GAM-HER-004): [`own_facts`]' derivation for it alone, with what its owner's towns give
+/// and the Angelic Alliance's flag of all its owner's heroes; none for a hero in neither or whose
+/// details break the hero model. What [`crate::observe`] gives the visitor's owner of its open
+/// meeting's ally's hero (GAM-TEM-003; E24 M6 T4b3a: the exchange screen's other hero's primary
+/// skills, morale, luck and most spell points, as the original's screen reads them off the hero),
+/// and a town's screen of an ally's hero there (TWN-VEW-009, [`crate::AllyHeroView`]).
+// rule: GAM-HER-004, GAM-TEM-003, TWN-VEW-009
 #[must_use]
 pub fn hero_facts_of(state: &GameState, rules: &GameRuleset, hero: HeroId) -> Option<HeroFacts> {
-    let owner = state.adventure().hero(hero)?.owner;
+    let adventure = state.adventure();
+    let held = || {
+        let mut held = adventure.town_heroes().iter().map(|(_, on)| on);
+        held.find(|on| on.id == hero)
+    };
+    let owner = adventure.hero(hero).or_else(held)?.owner;
     let parts = own_parts(state, owner);
     let alliance = alliance_of(&parts);
     let towns = towns_given(state, rules, owner);
@@ -349,6 +355,47 @@ fn derive(
 /// Whether any of a player's `heroes` wears the Angelic Alliance (as [`alliance_worn`]).
 fn alliance_of(heroes: &[Parts<'_>]) -> bool {
     (heroes.iter()).any(|h| h.details.is_some_and(wears_alliance))
+}
+
+/// The numbers of the stacks of `on` as the town screen's creature dialogs show them (GAM-HER-004,
+/// TWN-VEW-009; `creature_dialog` 0x4C6C50 with the hero and the town: `stack_base_morale` 0x44AE60,
+/// `stack_base_luck` 0x44B2D0): its facts' ([`hero_facts_of`]) with the town's `given` morale and
+/// luck added to the hero's, under each stack's own rules; none as [`hero_facts_of`].
+// rule: GAM-HER-004, GAM-HER-005, TWN-VEW-009
+pub(crate) fn stacks_in_town(
+    state: &GameState,
+    rules: &GameRuleset,
+    on: &HeroOnMap,
+    given: (i32, i32),
+) -> Option<Vec<StackFacts>> {
+    let spirit = (state.hero(on.id))
+        .is_some_and(|details| wears(rules.core(), details, SPIRIT_OF_OPPRESSION));
+    let factions = alliance_factions(rules);
+    let join = joined(&factions, player_alliance(state, on.owner));
+    let base = base_morale(rules, on.army.iter().map(|s| s.creature), join) + given.0;
+    hero_facts_of(state, rules, on.id).map(|facts| {
+        let base = base + i32::from(facts.morale);
+        let luck = i32::from(facts.luck) + given.1;
+        let numbers = |stack: &ArmyStack, now: &StackFacts| {
+            let morale = stack_morale(rules, stack.creature, base, spirit).clamp(-128, 127);
+            StackFacts {
+                morale: i8::try_from(morale).unwrap_or_default(),
+                luck: i8::try_from(stack_luck(rules, stack.creature, luck)).unwrap_or_default(),
+                ..*now
+            }
+        };
+        // A stack of a creature the battle part lacks has no numbers, as in the facts.
+        let now = |stack: &ArmyStack| facts.stacks.iter().find(|now| now.slot == stack.slot);
+        (on.army.iter())
+            .filter_map(|stack| now(stack).map(|now| numbers(stack, now)))
+            .collect()
+    })
+}
+
+/// Whether any of `player`'s heroes, on the map or in its towns' garrisons, wears the Angelic
+/// Alliance ([`alliance_of`]; TWN-VEW-009: an ally's, told with its hero's facts).
+pub(crate) fn player_alliance(state: &GameState, player: PlayerId) -> bool {
+    alliance_of(&own_parts(state, player))
 }
 
 /// The facts of one of a player's heroes `h` (GAM-HER-004), as [`derive`] gives them with what

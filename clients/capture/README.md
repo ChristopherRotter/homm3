@@ -2274,11 +2274,15 @@ its items `over`, the pointer). The digest against the entry's: `ok`, `CHANGED`,
 recorded or new the live part is kept as `map/town/kept/thieves-<id>.toml`. A new still is
 recorded twice, the second run `ok` (the first run's digest written into the set by hand). Ours
 draws each since T6b3 (design §7.43): `h3-map-view thieves map/town/kept/thieves-<id>.toml --out
-<png>` takes the guild's facts from the kept part (the places, the players, the parts, the level by
-the rows shown, the resource bar's amounts and date; a map Tavern's still the engine's guild since
-E24 M6 T6c2b: its situation begun by the engine, Red's hero stepped onto the Tavern, the engine's
-answer to `GameQuery::ThievesGuild` made facts as play makes them, its level, columns and places
-checked against the kept part's), plays the hovers and the right press (no
+<png>` takes the engine's guild (every still's since E24 M7 T9, design §7.104; the map Tavern's since
+E24 M6 T6c2b): its situation begun by the engine as the original's single game (`creature::single`:
+Red the one human, every seat the gold bonus) under the still's `engine_seed`, Red's hero stepped onto
+the Den (its events' guild) or the map Tavern, or its town's Tavern, the engine's answer to
+`GameQuery::ThievesGuild`, made facts as play makes them; the level, the columns (hero, skills, kind,
+creature) and the places must be the kept part's (the resource bar's amounts and date its items').
+`engine_seed` is searched from 1 upward for the original's draws (each computer's kind, the order of
+the gold); `drawn_rows` names the rows no search repeats, their places the kept part's (`den-eight`'s
+gold). It plays the hovers and the right press (no
 hover after it: the harness moves the pointer with the button held), opens what the press shows
 (a skill's description held; the own best hero's screen and best creature's dialog from the
 situation begun by the engine, the hero's experience the kept screen's), checks the window's items
@@ -2366,8 +2370,7 @@ None, False)"` from `capture/`. A sequence not exact is ours to fix; capture it 
 --only <id>`) only to see the original's pixels (`out/town-frames/<id>/frames/t<ms>.npz`).
 Since E24 M7 T4c2 (design §7.28) the hall's eight `hall-*` sequences are drawn too: a click on the
 hall's building asks the replay for the hall's facts, which begins the situation's engine game (as
-a window's ask does) and reads them as `h3-map-view hall` does (its town by the sequence's anchor:
-play's list orders Red's towns its own way, MCL-Q38; the treasury and the boat spot the first live
+a window's ask does) and reads them as `h3-map-view hall` does (its town by the sequence's anchor; the treasury and the boat spot the first live
 part's); Build plays `TownCommand::Build` there, the resource bar shows the treasury paid at once,
 and the facts after it are play's (no live part is kept after a build) with the panel's picture and
 the town list the screen's own.
@@ -2434,7 +2437,9 @@ shows them over the show's first draw, the dissolve from the last one's close; t
 them at its `Ask::Build` without `--engine` (its engine game holds no garrison hero; with it
 play's, from the build's events, since E24 M7's leftovers, design-m7 §7.83), its
 level-ups' offers the kept dialogs' after the opening's, and keeps the bars shown before the build
-(`TownShown::keep_bars`). `hall-build-scholars` and `hall-build-stables` hold one.
+(`TownShown::keep_bars`). `hall-build-scholars` and `hall-build-stables` hold one. A hero hired in
+the town's Tavern needs no such list (E24 M7 T9, design-m7 §7.97): the hire is played on the replay's
+engine game, whose events give its visit's boxes (`tavern-hire-visit`).
 
 Since E24 M7 T3a2 (`docs/epics/E24-design-m7.md` §7.21) a sequence's `visit` lists the boxes of
 the visit of the town's buildings ours shows at the opening (`kind` `vortex`, `stables`, `attack`,
@@ -2453,7 +2458,7 @@ status bar's text, a switch's list top, nor a part kept before T2c2b's creatures
 when the replay fails (its error's `notes:` line). Since E24 M7 T8 the run is gated: a sequence is
 exact when every frame is and no fact differs; a sequence's `engine` key in `sequences.toml` names
 why play's is known not to be the original's (`h3map.TOWN_ENGINE_REASONS`: the harness's written
-heroes, its written treasury, the visitor's random starting army, MCL-Q38's list order;
+heroes, its written treasury, the visitor's random starting army;
 "; " between two). Each line ends in its outcome (`[exact]`,
 `[expected: <reasons>]`, `[UNEXPECTED: …]`), the last lines count them (`played: <n> exact, <n>
 expected, <n> unexpected`) and list each reason's sequences; the function returns the count

@@ -34,9 +34,9 @@ use h3_map_view::compose::compose;
 use h3_map_view::creature::{self, Sources};
 use h3_map_view::garrison::{Bar, SLOTS};
 use h3_map_view::scene::{Draw, Scene};
-use h3_protocol::map::game::{command_to_engine, observe};
+use h3_protocol::map::game::{command_to_engine, events, observe};
 use h3_protocol::wire::game::{
-    AdventureCommand, Answer as WireAnswer, ArmyStack, Decision, GameCommand, Pos,
+    AdventureCommand, Answer as WireAnswer, ArmyStack, Decision, GameCommand, GameEvent, Pos,
 };
 use h3_render::Bugs;
 use h3_ui::edit::{self, Scan};
@@ -522,8 +522,8 @@ fn play(open: Option<Open>, run: &mut Run<'_>, inputs: &[Input]) -> Result<Optio
 }
 
 /// Red's hero `hero` stepped by `by` in `begun`'s game (the engine's `MoveHero` to the next
-/// tile): its view after.
-pub(crate) fn stepped(begun: &mut Begun, by: [i8; 2]) -> Result<(), String> {
+/// tile): its view after, and the events Red was told (a Den of Thieves' guild: E24 M7 T9).
+pub(crate) fn stepped(begun: &mut Begun, by: [i8; 2]) -> Result<Vec<GameEvent>, String> {
     let pos = begun
         .view
         .adventure
@@ -549,16 +549,18 @@ pub(crate) fn stepped(begun: &mut Begun, by: [i8; 2]) -> Result<(), String> {
     };
     let engine = command_to_engine(command).map_err(|e| format!("{e:?}"))?;
     let red = PlayerId::new(0);
+    let mut told = Vec::new();
     h3_game::apply(
         &mut begun.state,
         &begun.rules,
         Actor::Player(red),
         engine,
-        &mut NoopSink,
+        &mut told,
     )
     .map_err(|e| format!("the engine refused the step: {e:?}"))?;
-    begun.view = observe(&begun.state, &begun.rules, h3_game::Viewer::Player(red));
-    Ok(())
+    let red = h3_game::Viewer::Player(red);
+    begun.view = observe(&begun.state, &begun.rules, red);
+    Ok(events(&told, red))
 }
 
 /// Hero `hero`'s army in `begun`'s view as the report lists it (`<slot>:<number>:<count>`, the

@@ -1,0 +1,66 @@
+# E24 M7 T9 (design-m7 §7.96): an ally's hero on Red's town in play, a hot seat of Red and Blue, one
+# team, on the town set's `allies-play` situation's map (Red's Castle Ashford with a Mage Guild of
+# level 4 and the Stables, Blue's Knight on its entrance, no spell book): write it with `h3-map-view
+# situation map/town/situations/allies-play.toml --out <m>.h3m`, gzip it (`gzip -c`), then `h3play.py
+# run clients/map/games/town-allies.window.txt --map <m>.gz --humans 0,1`. Ashford opened from the
+# town list: the Stables' box of Blue's hero (GENRLTXT 581, its owner human here), OK. The visitor's
+# portrait clicked twice, then its first stack twice: only selected, no window; the right button on
+# each: its quick view, its stack's dialog in Blue's colours. The guild: the book offered to it, Yes:
+# the book for Red's 500 gold, Exit; the guild again: no offer more, Exit; the town's Exit: the map
+# with 19 500 gold. Points at scale 1: the town list's first slot (771, 228), the portrait (270, 515),
+# the lower bar's first slot (334, 515), the guild (752, 172), the question's Yes (358, 413), the
+# guild's Exit (771, 576), the town's Exit (760, 555).
+
+# the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+# Ashford chosen, then its slot again: the town screen, Blue's hero's box
+click 771 228
+wait 1
+click 771 228
+wait 2
+shot stables-box
+key Return
+wait 1
+shot town-open
+# Blue's Knight: selected alone
+click 270 515
+wait 1
+click 270 515
+wait 1
+shot ally-selected
+click 334 515
+wait 0.5
+click 334 515
+wait 0.5
+shot ally-stack-selected
+rdown 270 515
+wait 0.5
+shot ally-quick
+rup
+wait 0.5
+rdown 334 515
+wait 0.5
+shot ally-stack
+rup
+wait 0.5
+# the guild: the book's offer, Yes
+click 752 172
+wait 1
+shot book-offer
+click 358 413
+wait 1
+shot guild-bought
+click 771 576
+wait 1
+# the guild again: no offer more
+click 752 172
+wait 1
+shot guild-again
+click 771 576
+wait 1
+click 760 555
+wait 1.5
+shot map-back
+quit

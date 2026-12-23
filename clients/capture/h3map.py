@@ -3521,7 +3521,7 @@ WINDOW_PARK = {"fort": (400, 10), "guild": (400, 525)}
 FORT_CREATURES, FORT_PORTAL_CREATURE, FORT_ROWS_FLAG = 0x68, 0x84, 0x60
 CREATURE_GROUP = 0x38
 WINDOW_PRESS_WAIT = 3.0
-WINDOW_KEYS = {"id", "situation", "town", "digest", "opens", "hovers", "press", "right",
+WINDOW_KEYS = {"id", "situation", "town", "digest", "opens", "sequence", "hovers", "press", "right",
                "press_opens", "pointer", "seed"}
 
 
@@ -3736,7 +3736,7 @@ THIEVES_OPENS = ("den", "tavern", "map-tavern")
 # the own best creature's dialog held (`creature`).
 THIEVES_PRESS_OPENS = ("thieves", "message", "hero", "creature")
 THIEVES_KEYS = {"id", "situation", "opens", "step", "town", "seed", "hovers", "press", "right",
-                "press_opens", "pointer", "digest"}
+                "press_opens", "pointer", "digest", "engine_seed", "drawn_rows"}
 
 
 def check_thieves_entry(entry):
@@ -3744,7 +3744,8 @@ def check_thieves_entry(entry):
     of THIEVES_OPENS, a Den or a map Tavern without its `step` (an arrow) or with a `town`, a
     town's Tavern without its `town` or with a `step`, `right` or `press_opens` without `press`, a
     `press_opens` the window cannot open, `pointer` with `right` (the held press holds the
-    pointer), a point off the screen."""
+    pointer), a point off the screen; ours' keys (E24 M7 T9): an `engine_seed` not a whole number,
+    `drawn_rows` not rows of the window (0 to 8)."""
     unknown = set(entry) - THIEVES_KEYS
     if unknown:
         raise ValueError(f"{entry.get('id')}: unknown keys {sorted(unknown)}")
@@ -3764,6 +3765,10 @@ def check_thieves_entry(entry):
                          f"{', '.join(THIEVES_PRESS_OPENS)}")
     if entry.get("right") and "pointer" in entry:
         raise ValueError(f"{entry['id']}: the held press holds the pointer")
+    if not (type(entry.get("engine_seed", 0)) is int and entry.get("engine_seed", 0) >= 0):
+        raise ValueError(f"{entry['id']}: `engine_seed` is a whole number")
+    if any(type(row) is not int or not 0 <= row < 9 for row in entry.get("drawn_rows", [])):
+        raise ValueError(f"{entry['id']}: `drawn_rows` are rows of the window (0 to 8)")
     points = [*entry.get("hovers", []), *([entry["press"]] if "press" in entry else []),
               *([entry["pointer"]] if "pointer" in entry else [])]
     if any(not (0 <= x < 800 and 0 <= y < 600) for x, y in points):
@@ -4313,7 +4318,6 @@ TOWN_ENGINE_REASONS = (
     "the harness's written heroes",
     "the harness's written treasury",
     "the visitor's random starting army",
-    "MCL-Q38's list order",
 )
 
 

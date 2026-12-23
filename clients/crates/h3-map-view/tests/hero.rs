@@ -23,12 +23,13 @@ use h3_map_view::hero::{
 };
 use h3_map_view::layout::AdventureLayout;
 use h3_map_view::split::Shared;
+use h3_map_view::town::played;
 use h3_protocol::map::game::{manifest, observe};
 use h3_protocol::wire::WireU64;
 use h3_protocol::wire::game::{
-    ArmyCommand, ArmyStack, Artifact, ArtifactAt, ArtifactPlace, Formation, GameCommand,
-    GameManifest, GameObservation, GarrisonHero, GarrisonStack, HeroLook, HeroQuickView, Loss,
-    Manage, MapIdentity, OwnLook, QuickFacts,
+    AllyHero, AllySeen, ArmyCommand, ArmyStack, Artifact, ArtifactAt, ArtifactPlace, Formation,
+    GameCommand, GameManifest, GameObservation, GarrisonHero, GarrisonStack, HeroLook,
+    HeroQuickView, Loss, Manage, MapIdentity, OwnLook, QuickFacts,
 };
 use h3_render::Bugs;
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
@@ -257,7 +258,7 @@ fn it_shows_the_hero_s_details_facts_army_and_kingdom() {
         shown.list,
         [format!("small {knight_type}"), format!("small {ty}")]
     );
-    assert_eq!(shown.place, 1);
+    assert_eq!(shown.place, Some(1));
     assert_eq!(shown.experience, 300);
     // Level 1, the next level's experience the rules' (HER-EXP-002: level 2's 1 000).
     assert_eq!((shown.level_number, shown.next_level), (1, 1000));
@@ -331,7 +332,7 @@ fn it_shows_the_hero_s_details_facts_army_and_kingdom() {
     // Its flag on all the same (a new hero's).
     assert_eq!(
         (first.place, first.knows_tactics, first.tactics, first.tight),
-        (0, false, true, false)
+        (Some(0), false, true, false)
     );
     assert!(!first.more);
 }
@@ -467,7 +468,7 @@ fn an_own_garrison_hero_shows_its_screen_and_its_quick_view() {
     let on_map = held.adventure.heroes.remove(index);
     held.hero_list.retain(|&h| h != ranger);
     let mut town = blank_town();
-    town.town = 7;
+    (town.town, town.owner) = (7, Some(0));
     held.towns.push(town);
     held.adventure.garrison_heroes.push(GarrisonHero {
         town: 7,
@@ -480,12 +481,19 @@ fn an_own_garrison_hero_shows_its_screen_and_its_quick_view() {
     assert_eq!(garrisoned.owner, shown.owner);
     assert_eq!(garrisoned.army, shown.army);
     assert_eq!(
-        (garrisoned.primary, garrisoned.skills),
+        (garrisoned.primary, garrisoned.skills.clone()),
         (shown.primary, shown.skills)
     );
     assert_eq!(garrisoned.list.len(), 1);
-    assert_eq!(garrisoned.place, 0);
-    assert_eq!(screen_of(&held, &manifest, knight).unwrap().place, 0);
+    assert_eq!(garrisoned.place, None);
+    let knight_s = screen_of(&held, &manifest, knight).unwrap();
+    assert_eq!(knight_s.place, Some(0));
+    // In no row: the list's frame hidden (E24 M7 T9: `hero_screen_refresh` 0x4E1BC5).
+    let layout = the_layout();
+    for (screen, hidden) in [(&garrisoned, true), (&knight_s, false)] {
+        let laid = hero::layout(&layout, screen, (0, true), &catalogue());
+        assert_eq!(laid.shown.state(LIST_FRAME).hidden, hidden);
+    }
     let catalogue = catalogue();
     let sources = Sources {
         manifest: &manifest,
@@ -503,6 +511,123 @@ fn an_own_garrison_hero_shows_its_screen_and_its_quick_view() {
     lost.heroes.retain(|h| h.id != ranger);
     assert_eq!(screen_of(&lost, &manifest, ranger), None);
     assert_eq!(hero::quick(&sources, &lost, ranger, &large), None);
+}
+
+/// The own hero `hero` of `view` as another player of its team is told it in a town, by the id `id`
+/// of the hero type `ty` (`TownScreen::allies`): a garrison hero's.
+fn told(view: &GameObservation, hero: u16, (id, ty): (u16, u16)) -> AllyHero {
+    let info = view.heroes.iter().find(|h| h.id == hero).unwrap();
+    let details = info.details.clone().unwrap();
+    let on = view.adventure.heroes.iter().find(|h| h.id == hero).unwrap();
+    AllyHero {
+        hero: id,
+        hero_type: ty,
+        army: on.own.clone().unwrap().army,
+        seen: AllySeen::Held {
+            level: details.level,
+            experience: details.experience,
+            skills: details.skills,
+            worn: details.worn,
+            backpack: details.backpack,
+            mana: details.mana,
+            facts: info.facts.clone().unwrap(),
+            alliance: false,
+            formation: Formation::Tight,
+            tactics: true,
+        },
+    }
+}
+
+#[test]
+fn an_ally_s_garrison_hero_a_town_tells_shows_its_screen_a_visitor_none() {
+    // E24 M7 T9 (design-m7 §7.93; `hero_screen_show` tests no owner): what a town's answer tells
+    // of an ally's garrison hero laid into the view: its screen as its owner's but for the
+    // viewer's own kingdom's list (the frame's row the first's), the crest its owner's; of an
+    // ally's visitor its quick view alone, its own.
+    let (view, manifest) = game();
+    let ranger = at(&view, 10, 10);
+    let ally = at(&view, 14, 12);
+    let hero_type = (view.heroes.iter().find(|h| h.id == ally))
+        .unwrap()
+        .hero_type;
+    let own = screen_of(&view, &manifest, ranger).unwrap();
+    let ally_hero = told(&view, ranger, (ally, hero_type));
+    let catalogue = catalogue();
+    let sources = Sources {
+        manifest: &manifest,
+        rules: rules(),
+        tables: tables(),
+        catalogue: &catalogue,
+    };
+    let (large, _) = portraits();
+    let quick = |view: &GameObservation| hero::quick(&sources, view, ally, &large);
+    // Not told: nothing of it.
+    assert_eq!(screen_of(&view, &manifest, ally), None);
+    assert_eq!(quick(&view), None);
+    // The garrison hero, on no map of the viewer's.
+    let mut garrison = view.clone();
+    garrison.adventure.heroes.retain(|h| h.id != ally);
+    garrison.heroes.retain(|h| h.id != ally);
+    let mut town = blank_town();
+    (town.town, town.owner) = (7, Some(1));
+    garrison.towns.push(town);
+    played::lay_in(&mut garrison, 7, &ally_hero);
+    let shown = screen_of(&garrison, &manifest, ally).unwrap();
+    assert_eq!((shown.hero, shown.owner, shown.place), (ally, 1, None));
+    assert_eq!(shown.list, own.list);
+    assert_eq!((&shown.army, &shown.worn), (&own.army, &own.worn));
+    assert_eq!((shown.primary, &shown.skills), (own.primary, &own.skills));
+    assert_eq!((shown.mana, shown.experience), (own.mana, own.experience));
+    assert!(shown.tight && shown.tactics);
+    let held = quick(&garrison).unwrap();
+    assert_eq!((held.owner, held.mana), (1, i32::from(own.mana[0])));
+    assert_eq!(held.status.army[0].map(|s| s.count), Some(12));
+    // The same hero told while it is on the map (the replay of `ally-garrison`: the harness writes
+    // it into the town's record alone): the screen and the quick view its owner's too.
+    let mut on_map = view.clone();
+    played::lay_in(&mut on_map, 7, &ally_hero);
+    assert_eq!(screen_of(&on_map, &manifest, ally).as_ref(), Some(&shown));
+    assert_eq!(quick(&on_map).unwrap(), held);
+    // The visitor: the quick view its own tells (a Disguise's stacks), its points there; no
+    // screen, whatever its facts.
+    let primary = [3, 1, 2, 200];
+    let visitor = AllyHero {
+        seen: AllySeen::Visitor {
+            stacks: Vec::new(),
+            book: true,
+        },
+        ..ally_hero
+    };
+    let mut visited = view.clone();
+    let info = visited.heroes.iter_mut().find(|h| h.id == ally).unwrap();
+    info.quick = Some(HeroQuickView {
+        level: 2,
+        stacks: vec![GarrisonStack {
+            creature: visitor.army[1].creature,
+            count_word: Some(0),
+            count: Some(0),
+        }],
+        facts: Some(QuickFacts {
+            primary,
+            mana: 7,
+            morale: 5,
+            luck: -4,
+        }),
+        army: None,
+    });
+    played::lay_in(&mut visited, 7, &visitor);
+    assert_eq!(screen_of(&visited, &manifest, ally), None);
+    let seen = quick(&visited).unwrap();
+    assert_eq!((seen.owner, seen.mana), (1, 7));
+    let shown = (seen.status.skills, seen.status.morale, seen.status.luck);
+    assert_eq!(shown, ([3, 1, 2, i8::MAX], 3, -3));
+    let stacks: Vec<i32> = (seen.status.army.iter().flatten())
+        .map(|s| s.count)
+        .collect();
+    assert_eq!(stacks, [0]);
+    // Its info lost: nothing.
+    visited.heroes.retain(|h| h.id != ally);
+    assert_eq!(quick(&visited), None);
 }
 
 #[test]
@@ -618,8 +743,8 @@ fn the_kingdom_lists_the_heroes_the_view_lists_first() {
     // The Ranger listed first, the Knight the list lacks after it.
     view.hero_list = vec![ranger];
     let shown = screen_of(&view, &manifest, ranger).unwrap();
-    assert_eq!(shown.place, 0);
-    assert_eq!(screen_of(&view, &manifest, knight).unwrap().place, 1);
+    assert_eq!(shown.place, Some(0));
+    assert_eq!(screen_of(&view, &manifest, knight).unwrap().place, Some(1));
     // The list's rows by place (E24 M6 T3c1b), none past it.
     assert_eq!(hero::listed(&view, 0), Some(ranger));
     assert_eq!(hero::listed(&view, 1), Some(knight));
@@ -786,7 +911,7 @@ fn a_screen() -> Screen {
         level: "Level 3 Ranger".into(),
         portrait: "HPL016Rn.pcx".into(),
         list: vec!["one".into(), "two".into()],
-        place: 1,
+        place: Some(1),
         primary: [1, 2, 3, 4],
         morale: -3,
         luck: 2,
@@ -837,7 +962,6 @@ fn a_screen() -> Screen {
         refusal: None,
         dropped: [None; hero::POSITIONS],
         waiting: false,
-        view_only: false,
     }
 }
 

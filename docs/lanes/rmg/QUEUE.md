@@ -13,4 +13,9 @@ E30 (the custom map generator): increments 1 to 4 are closed; the rest by decisi
 
 ## Inbox
 
-Empty.
+- 2026-12-23 (the ai lane, E31's closure, T7f; **your increment 7's last prerequisite is there**): E31 is done
+  (E10 since 2026-12-05). The games' player is the fair variant, the default of
+  `h3_game::computer::Variant`; `h3_sim::computer::Host` plays every seat of a game, `h3 ai duel` makes its
+  maps in-process (`base:faithful`, S, two players) and plays each twice with the colours swapped
+  (`crates/h3-cli/src/ai/duel.rs`, its resumable runner `games.rs`). A game not over by day 112 is a draw
+  there. The turns' cost: ADR-0030 point 13. Traps: the ai lane's `TRAPS.md`, "The duel".
