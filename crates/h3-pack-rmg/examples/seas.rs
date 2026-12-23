@@ -6,15 +6,13 @@
 //! ```text
 //! cargo run --release -p h3-pack-rmg --example seas -- [--original | --presets FILE] [--draw 0]
 //!     [--seeds 1] [--every 1] [--players 2] [--sizes S,M,L,XL] [--look 1000]
-//!     [--attempts 1] [--profile base:faithful] [--water normal] [--as-normal] [--rows FILE]
+//!     [--attempts 1] [--profile base:faithful] [--water normal] [--rows FILE]
 //! ```
 //!
 //! `--presets` reads the default preset from another file of the packs' format, so that a rule can be
 //! tried without a build; `--draw k` takes the `k`-th other seed of every case, and two runs with the
 //! same draw make the same cases. With `--attempts` over 1 a preset's maps beyond its own limit are made
-//! again, and those still beyond `--look` failed every time. `--as-normal` tries on maps with islands the
-//! chance and the range the preset gives maps with normal water, which its format has none of for them.
-//! `--rows` writes a line for every map: size, levels, players, template, seed, level 0's share of water,
+//! again, and those still beyond `--look` failed every time. `--rows` writes a line for every map: size, levels, players, template, seed, level 0's share of water,
 //! the look, the cost without the sea, the balance's total, its measures `close` and `shut`, the attempts
 //! made and what the first one was refused for, `-` for nothing. The cases depend on their index alone, so
 //! a run repeats; the threads only share them out.
@@ -33,7 +31,7 @@ use h3_rmg::{
 
 mod cases;
 
-use cases::{Case, SIZES, WATER_LAND, WATERS, cases, mix, shared_out};
+use cases::{Case, SIZES, WATER_LAND, WATERS, cases, shared_out};
 
 /// Under this share of water a map is dry.
 const DRY: f64 = 0.01;
@@ -50,7 +48,6 @@ struct Args {
     attempts: u8,
     profile: String,
     water: usize,
-    as_normal: bool,
     rows: Option<String>,
 }
 
@@ -67,17 +64,12 @@ fn args() -> Option<Args> {
         attempts: 1,
         profile: "base:faithful".to_owned(),
         water: WATERS.iter().position(|w| w.1 == "normal")?,
-        as_normal: false,
         rows: None,
     };
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         if arg == "--original" {
             out.original = true;
-            continue;
-        }
-        if arg == "--as-normal" {
-            out.as_normal = true;
             continue;
         }
         let value = args.next()?;
@@ -149,12 +141,6 @@ fn make(
     let mut settings = case.settings();
     let mut objectives = preset.objectives(core.quirks(), settings.size, settings.two_levels);
     objectives.attempts = args.attempts;
-    if args.as_normal {
-        let [least, most] = [objectives.sea_least, objectives.sea[0]].map(u64::from);
-        let sea = mix(u64::from(seed)) % 10_000 < u64::from(objectives.sea_chance);
-        let drawn = least + mix(!u64::from(seed)) % (most.saturating_sub(least) + 1);
-        objectives.sea[1] = if sea { drawn as u16 } else { 0 };
-    }
     if !args.original {
         settings.generator = Generator::Objective(objectives);
     }

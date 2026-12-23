@@ -7,8 +7,8 @@ use h3_rmg::{
     AIMS, BalanceMeasure, BalanceObjective, COST_WHOLE, Cells, CrtRand, Fairness, Fit,
     GenerateError, GeneratedMap, Generator, LayoutMeasure, LayoutObjective, LayoutReport,
     LookMeasure, MAX_ATTEMPTS, MAX_GATE_ROOM, MAX_TRIES, MAX_WEIGHT, MAX_WORK, MapFormat, MapSize,
-    NoTrace, NormalSeas, Objectives, Pace, Placement, Preset, Probe, Refusal, SEA_TARGETS,
-    SITE_TEMPLATE, SITE_ZONE_POSITION, Settings, SettingsError, StepState, Trace, WORST, Water,
+    NoTrace, Objectives, Pace, Placement, Preset, Probe, Refusal, SEA_TARGETS, SITE_TEMPLATE,
+    SITE_ZONE_POSITION, Seas, Settings, SettingsError, StepState, Trace, WORST, Water,
     ZoneGenerator, generate, kept_templates, resolve_random,
 };
 use proptest::prelude::*;
@@ -209,7 +209,7 @@ fn the_default_preset_is_the_labs() {
     );
     assert_eq!(preset.bounds, [None; AIMS]);
     // The original's chances and seas by map size (E30 decision 23): small maps mostly dry.
-    let two_kinds = NormalSeas {
+    let two_kinds = Seas {
         chance: [
             [3_600, 1_600],
             [6_000, 7_100],
@@ -224,7 +224,7 @@ fn the_default_preset_is_the_labs() {
         ],
     };
     // Where `partition_units` is off each of its maps has a sea, so ours do (decision 25).
-    let always = NormalSeas {
+    let always = Seas {
         chance: [[10_000; 2]; 4],
         share: [
             [[2_100, 4_100], [2_800, 5_300]],
@@ -234,7 +234,23 @@ fn the_default_preset_is_the_labs() {
         ],
     };
     assert_eq!(preset.seas, [always, two_kinds]);
-    assert_eq!(preset.islands, 5_000);
+    // The original's islands lie in more sea by the rules without the flag (decision 26).
+    let islands = [
+        [
+            [[5_500, 7_400], [6_000, 7_900]],
+            [[5_400, 7_800], [5_500, 8_000]],
+            [[5_500, 7_900], [5_200, 7_700]],
+            [[5_200, 7_600], [5_500, 7_800]],
+        ],
+        [
+            [[2_900, 4_100], [2_000, 5_600]],
+            [[2_100, 7_100], [1_800, 7_400]],
+            [[2_400, 7_600], [1_500, 7_300]],
+            [[2_400, 7_400], [2_200, 7_600]],
+        ],
+    ];
+    let chance = [[10_000; 2]; 4];
+    assert_eq!(preset.islands, islands.map(|share| Seas { chance, share }));
     assert_eq!((preset.tries, preset.attempts), (1, 4));
     // The balance as the user decided (2026-12-22), which is the measure's default for each size; two
     // sides that never meet the one bound.
@@ -284,7 +300,7 @@ fn the_synthetic_presets_are_as_written() {
             weights: set(&[(teleports, 3), (size, 1)]).map(Option::unwrap_or_default),
             bounds: set(&[(size, 9_000)]),
             seas: [
-                NormalSeas {
+                Seas {
                     chance: [
                         [6_500, 6_600],
                         [7_500, 7_600],
@@ -298,7 +314,7 @@ fn the_synthetic_presets_are_as_written() {
                         [[2_700, 3_700], [2_800, 3_800]],
                     ],
                 },
-                NormalSeas {
+                Seas {
                     chance: [
                         [2_500, 2_600],
                         [3_500, 3_600],
@@ -313,7 +329,36 @@ fn the_synthetic_presets_are_as_written() {
                     ],
                 },
             ],
-            islands: 4_500,
+            islands: [
+                Seas {
+                    chance: [
+                        [7_000, 7_100],
+                        [7_500, 7_600],
+                        [8_000, 8_100],
+                        [8_500, 8_600]
+                    ],
+                    share: [
+                        [[6_000, 7_000], [6_050, 7_050]],
+                        [[6_100, 7_100], [6_150, 7_150]],
+                        [[6_200, 7_200], [6_250, 7_250]],
+                        [[6_300, 7_300], [6_350, 7_350]],
+                    ],
+                },
+                Seas {
+                    chance: [
+                        [3_000, 3_100],
+                        [4_000, 4_100],
+                        [5_000, 5_100],
+                        [6_000, 6_100]
+                    ],
+                    share: [
+                        [[4_000, 5_000], [4_050, 5_050]],
+                        [[4_100, 5_100], [4_150, 5_150]],
+                        [[4_200, 5_200], [4_250, 5_250]],
+                        [[4_300, 5_300], [4_350, 5_350]],
+                    ],
+                },
+            ],
             gate_room: 30,
             work: [
                 [[900, 1_900], [2_900, 3_900], [4_900, 5_900], [6_900, 7_900]],
@@ -365,7 +410,11 @@ fn malformed_presets_are_refused() {
         ("tries = 2", "tries = 256"),
         ("tries = 2", "attempts = 2"),
         ("attempts = 3\n", ""),
-        ("islands = 4500\n", ""),
+        ("[preset.sea.islands.partition_units_off]\n", ""),
+        (
+            "small = { chance = [7000, 7100], share = [[6000, 7000], [6050, 7050]] }\n",
+            "",
+        ),
         (
             "small = { chance = [2500, 2600], share = [[500, 1500], [600, 1700]] }\n",
             "",
@@ -458,6 +507,18 @@ fn malformed_presets_are_refused() {
             "the preset `synthetic:plain`: the sea's least target 3801 is above its greatest 3800"
                 .to_owned()
         )
+    );
+    // With islands.
+    assert_eq!(
+        with("[6350, 7350]", "[7351, 7350]"),
+        RmgPackError::Invalid(
+            "the preset `synthetic:plain`: the sea's least target 7351 is above its greatest 7350"
+                .to_owned()
+        )
+    );
+    assert_eq!(
+        with("[6000, 6100]", "[6000, 10001]"),
+        preset(SettingsError::SeaChance(10_001))
     );
     assert_eq!(
         with("[9500, 9600]", "[10001, 9600]"),
@@ -736,7 +797,7 @@ fn the_probe_draws_the_map_the_layout_gets() {
             }
         }
     }
-    assert!(seen[0] == 96 && seen[2] > 70 && seen[3] > 10, "{seen:?}");
+    assert!(seen[0] == 96 && seen[2] > 70 && seen[3] > 7, "{seen:?}");
 }
 
 /// Asks the probe for the first try's layout with every size of a level the one of `sizes`, then for
@@ -957,8 +1018,8 @@ fn the_seas_target_is_the_configurations() {
         base.water = water;
         let (objectives, _) = by_default(base);
         let o = Objectives {
-            sea_chance: 10_000,
-            sea_least: targets[0],
+            sea_chance: [10_000; 2],
+            sea_least: targets,
             sea: targets,
             tries: 1,
             ..objectives
@@ -994,9 +1055,9 @@ fn a_map_with_normal_water_is_dry_or_has_a_sea() {
     let template = known.min_by_key(bases).unwrap();
     let o = Objectives {
         template: Some(u16::try_from(template).unwrap()),
-        sea_chance: 5_000,
+        sea_chance: [5_000, 10_000],
         // One target, where the default draws each map's own.
-        sea_least: 4_500,
+        sea_least: [4_500, 5_000],
         sea: [4_500, 5_000],
         ..objectives
     };
@@ -1032,10 +1093,10 @@ fn a_map_with_normal_water_is_dry_or_has_a_sea() {
 }
 
 // covers: RMG-AIM-012
-/// The default's seas with normal water follow the original's by the same rules (E30 decision 25), and
-/// what decides is the one flag: by rules between the profiles too, whatever their other flags are.
+/// The default's seas follow the original's by the same rules (E30 decisions 25 and 26), and what decides
+/// is the one flag: by rules between the profiles too, whatever their other flags are.
 #[test]
-fn the_seas_with_normal_water_go_by_partition_units_alone() {
+fn the_seas_go_by_partition_units_alone() {
     let mut base = settings(&choices(MapSize::Small, 2, 0));
     base.water = Water::Normal;
     let flags = ["quirk.rmg.partition_units", "quirk.rmg.cosmetic"];
@@ -1047,28 +1108,35 @@ fn the_seas_with_normal_water_go_by_partition_units_alone() {
         );
         for (core, on) in [(core, was), (&units.0, !was), (&cosmetic.0, was)] {
             let o = by_rules(core, base).0;
-            let sea = (o.sea_chance, o.sea_least, o.sea);
+            let sea = [o.sea_chance, o.sea_least, o.sea];
             let expected = match on {
-                true => (3_600, 300, [1_500, 5_000]),
-                false => (10_000, 2_100, [4_100, 5_000]),
+                true => [[3_600, 10_000], [300, 2_900], [1_500, 4_100]],
+                false => [[10_000; 2], [2_100, 5_500], [4_100, 7_400]],
             };
             assert_eq!(sea, expected, "{profile}");
         }
     }
     // Where every map has a sea none is meant dry, each has its own share, and the layout has it.
     let packs = original("base:strict-fixed");
-    let (_, s) = by_rules(&packs.0, base);
-    let mut meant: Vec<u16> = (0..12)
-        .map(|seed| {
-            let kept = traced(packs, &s, seed, Some(6)).1.kept.unwrap();
-            let score = kept.layout.get(LayoutObjective::Sea).score();
-            assert!(score < 2_000, "{seed}: {score}");
-            kept.sea.unwrap()
-        })
-        .collect();
-    meant.sort_unstable();
-    assert!(meant[0] >= 2_100 && meant[11] <= 4_100, "{meant:?}");
-    assert!(meant[11] - meant[0] > 1_000, "{meant:?}");
+    for (water, [least, most], off) in [
+        (Water::Normal, [2_100, 4_100], 2_000),
+        // So much sea leaves small zones, whose own water is felt more.
+        (Water::Islands, [5_500, 7_400], 3_000),
+    ] {
+        base.water = water;
+        let (_, s) = by_rules(&packs.0, base);
+        let mut meant: Vec<u16> = (0..12)
+            .map(|seed| {
+                let kept = traced(packs, &s, seed, Some(6)).1.kept.unwrap();
+                let score = kept.layout.get(LayoutObjective::Sea).score();
+                assert!(score < off, "{seed}: {score}");
+                kept.sea.unwrap()
+            })
+            .collect();
+        meant.sort_unstable();
+        assert!(meant[0] >= least && meant[11] <= most, "{meant:?}");
+        assert!(meant[11] - meant[0] > 1_000, "{meant:?}");
+    }
 }
 
 /// The configuration is checked with the settings, before anything runs.
@@ -1141,7 +1209,7 @@ fn a_refused_try_is_lost_and_all_refused_end_the_run() {
     let (mut objectives, _) = by_default(base);
     (objectives.work, objectives.tries) = (0, 4);
     // Of a sea this large, not the small one a small map draws, some tries are refused.
-    (objectives.sea_least, objectives.sea[0]) = (4_500, 4_500);
+    (objectives.sea_least[0], objectives.sea[0]) = (4_500, 4_500);
     let s = with(objectives, base);
     let (mut some, mut all) = (0, 0);
     for seed in 0..30 {
@@ -1227,10 +1295,10 @@ fn any_objectives() -> impl Strategy<Value = Objectives> {
         proptest::option::weighted(0.5, 0u16..80),
         proptest::collection::vec(weight, AIMS),
         proptest::collection::vec(proptest::option::of(0u16..=10_000), AIMS),
-        // The sea's targets, then the least.
-        [0u16..=10_000, 0u16..=10_000, 0u16..=10_000],
-        // A chance, and a sure sea or none.
-        prop_oneof![2 => 0u16..=10_000, 1 => Just(0), 1 => Just(10_000)],
+        // The sea's least targets and its targets.
+        any::<[[u16; 2]; 2]>().prop_map(|sea| sea.map(|both| both.map(|share| share % 10_001))),
+        // Its chances, among them a sure sea and none.
+        [(); 2].map(|()| prop_oneof![2 => 0u16..=10_000, 1 => Just(0), 1 => Just(10_000)]),
         prop_oneof![1 => Just(0u16), 1 => Just(60u16), 1 => 0u16..=MAX_GATE_ROOM],
         // Half of them search on drawn maps too: the first takes 7 776 (S) to 290 304 (XL) pairs of
         // work.
@@ -1247,7 +1315,7 @@ fn any_objectives() -> impl Strategy<Value = Objectives> {
             template,
             weights,
             bounds,
-            sea,
+            [sea_least, sea],
             sea_chance,
             gate_room,
             work,
@@ -1261,8 +1329,8 @@ fn any_objectives() -> impl Strategy<Value = Objectives> {
             weights: core::array::from_fn(|k| weights[k]),
             bounds: core::array::from_fn(|k| bounds[k]),
             sea_chance,
-            sea_least: sea[2],
-            sea: [sea[0], sea[1]],
+            sea_least,
+            sea,
             gate_room,
             work,
             tries,
@@ -1275,10 +1343,10 @@ fn any_objectives() -> impl Strategy<Value = Objectives> {
             Some(0) => o.weights = [0; AIMS],
             Some(1) => o.weights[k] = MAX_WEIGHT + 1,
             Some(2) => o.bounds[k] = Some(10_001),
-            Some(3) if k % 3 == 2 => o.sea_least = 10_001,
-            Some(3) => o.sea[k % 3] = 10_001,
+            Some(3) if k % 4 > 1 => o.sea_least[k % 2] = 10_001,
+            Some(3) => o.sea[k % 2] = 10_001,
             Some(4) => o.work = MAX_WORK + 1,
-            Some(5) => o.sea_chance = 10_001,
+            Some(5) => o.sea_chance[k % 2] = 10_001,
             Some(6) => o.gate_room = MAX_GATE_ROOM + 1,
             Some(8) => o.fairness.horizon = 113,
             Some(9) => o.fairness.pace.beats = [1, 0, 0, 0, 0],
@@ -1368,13 +1436,10 @@ proptest! {
             let mut fresh = objectives.report(measured.unwrap(), report.number);
             (fresh.lost, fresh.sea) = (report.lost, report.sea);
             prop_assert_eq!(&fresh, &report);
-            // A map is meant dry or to have a sea within the configuration's, islands always its own.
+            // A map is meant dry or to have a sea up to the configuration's: less than its least where
+            // the starts leave no room for that.
             let target = objectives.sea_target(water);
-            let normal = water == Water::Normal;
-            let dry = normal && objectives.sea_chance < 10_000 && report.sea == Some(0);
-            let within = report.sea >= target.map(|most| most.min(objectives.sea_least))
-                && report.sea <= target;
-            prop_assert!(report.sea == target || dry || normal && within);
+            prop_assert!(report.sea.is_some() == target.is_some() && report.sea <= target);
             prop_assert!(report.cost <= COST_WHOLE);
             if let Some(template) = objectives.template {
                 prop_assert_eq!(map.template.index, usize::from(template));

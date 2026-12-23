@@ -9,7 +9,7 @@
 //!                 [--water none|normal|islands|random] [--monsters weak|normal|strong|random]
 //!                 [--format roe|ab|sod]
 //!                 [--preset pack:name] [--template name|name#k|index] [--weight objective=n,…]
-//!                 [--bound objective=n|none,…] [--sea [chance:][least-]n|normal,islands] [--gate-room N]
+//!                 [--bound objective=n|none,…] [--sea [chance:][least-]n,…] [--gate-room N]
 //!                 [--work N] [--tries N] [--attempts N] [--judge name=n,…]
 //!                 [--look N|none] [--measure balance]
 //! h3 rmg bench [--maps N] [generate's options but --out]
@@ -68,7 +68,7 @@ pub const USAGE: &str = "usage:
                   [--water none|normal|islands|random] [--monsters weak|normal|strong|random]
                   [--format roe|ab|sod]
                   [--preset pack:name] [--template name|name#k|index] [--weight objective=n,…]
-                  [--bound objective=n|none,…] [--sea [chance:][least-]n|normal,islands] [--gate-room N]
+                  [--bound objective=n|none,…] [--sea [chance:][least-]n,…] [--gate-room N]
                   [--work N] [--tries N] [--attempts N] [--judge name=n,…]
                   [--look N|none] [--measure balance]
   h3 rmg bench [--maps N] [generate's options but --out]";

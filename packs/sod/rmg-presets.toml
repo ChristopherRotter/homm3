@@ -19,11 +19,7 @@ look = 1000
 # layout leaves them (E30 decision 16; what it wins and costs: docs/epics/E30-log-borders.md).
 gate_room = 60
 
-# Level 0's share of water in ten-thousandths; with islands the original's mean (E30 decision 13).
-[preset.sea]
-islands = 5000
-
-# With normal water a map is meant to have a sea by the chance, on one level and on two, else to be dry,
+# Level 0's share of water in ten-thousandths. With normal water a map is meant to have a sea by the chance, on one level and on two, else to be dry,
 # and draws how much from `share`, the least and the greatest: as the original's maps by the same rules
 # (E30 decisions 23 and 25). What decides is one flag, quirk.rmg.partition_units, not the profile.
 #
@@ -44,6 +40,20 @@ small = { chance = [10000, 10000], share = [[2100, 4100], [2800, 5300]] }
 medium = { chance = [10000, 10000], share = [[3400, 6300], [3200, 6400]] }
 large = { chance = [10000, 10000], share = [[2900, 5800], [3600, 6900]] }
 extra_large = { chance = [10000, 10000], share = [[3400, 6000], [4200, 6900]] }
+
+# With islands every map has a sea, by either flag: the original's middle eight of ten (E30 decision 26;
+# docs/epics/E30-log-kinds.md, "How much sea islands should get").
+[preset.sea.islands.partition_units_on]
+small = { chance = [10000, 10000], share = [[2900, 4100], [2000, 5600]] }
+medium = { chance = [10000, 10000], share = [[2100, 7100], [1800, 7400]] }
+large = { chance = [10000, 10000], share = [[2400, 7600], [1500, 7300]] }
+extra_large = { chance = [10000, 10000], share = [[2400, 7400], [2200, 7600]] }
+
+[preset.sea.islands.partition_units_off]
+small = { chance = [10000, 10000], share = [[5500, 7400], [6000, 7900]] }
+medium = { chance = [10000, 10000], share = [[5400, 7800], [5500, 8000]] }
+large = { chance = [10000, 10000], share = [[5500, 7900], [5200, 7700]] }
+extra_large = { chance = [10000, 10000], share = [[5200, 7600], [5500, 7800]] }
 
 # An attempt's site pairs, on one level and on two (E30 T2e, docs/epics/E30-log.md):
 # over the maps of a size a whole run takes at most twice what the original's took before step 13's

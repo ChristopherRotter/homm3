@@ -17,10 +17,10 @@
 //! - `--judge name=n,…`: how the balance is judged: `horizon`, `contest`, `basics` and `apart` in days,
 //!   `day` in movement points, `boats=1` or `0`, `mines` (seven of them, wood, mercury, ore, sulfur,
 //!   crystal, gems, gold) and `armies` (five) with `/` between ([`Fairness`]).
-//! - `--sea [chance:][least-]n` or `--sea [chance:][least-]normal,islands`: the sea's targets, with one
-//!   value both; the chance that a map with normal water is meant to have it, else to be dry; the least
-//!   of the targets it draws its own from. Without a chance every map is meant to have a sea and without
-//!   a least one it is the target itself, whatever the preset says.
+//! - `--sea [chance:][least-]n`: the sea's target; the chance that a map is meant to have one, else to be
+//!   dry; the least of the targets it draws its own from. Without a chance every map is meant to have a
+//!   sea and without a least one it is the target itself, whatever the preset says. Two of them with a
+//!   comma between are normal water's and islands', one is both's.
 //! - `--gate-room n`: the cells two connected zones on two levels get one above the other for a gate.
 //! - `--attempts n`: whole maps, each with the work and the tries, made at most until one passes the
 //!   gates (every player has a start, no bound of the balance is missed, the look is within its limit).
@@ -68,7 +68,7 @@ pub struct ObjectiveOptions {
     weights: Vec<(usize, u16)>,
     bounds: Vec<(usize, Option<u16>)>,
     /// The chance of a sea, its least target and its targets.
-    sea: Option<(u16, u16, [u16; 2])>,
+    sea: Option<[[u16; 2]; 3]>,
     gate_room: Option<u16>,
     work: Option<u64>,
     tries: Option<u8>,
@@ -144,8 +144,8 @@ impl ObjectiveOptions {
                 template: None,
                 weights: [0; AIMS],
                 bounds: [None; AIMS],
-                sea_chance: SURE,
-                sea_least: SEA_TARGETS[0],
+                sea_chance: [SURE; 2],
+                sea_least: SEA_TARGETS,
                 sea: SEA_TARGETS,
                 gate_room: 0,
                 work: self.work.ok_or("--work is needed without --preset")?,
@@ -175,7 +175,7 @@ impl ObjectiveOptions {
             judged(&mut out.fairness, name, values)?;
         }
         if let Some(sea) = self.sea {
-            (out.sea_chance, out.sea_least, out.sea) = sea;
+            [out.sea_chance, out.sea_least, out.sea] = sea;
         }
         out.gate_room = self.gate_room.unwrap_or(out.gate_room);
         out.work = self.work.unwrap_or(out.work);
@@ -270,32 +270,32 @@ fn by_objective<T>(
         .collect()
 }
 
-/// `--sea`'s chance, least target and targets: one for both kinds of water, or normal water's and
-/// islands'.
-fn sea(value: &str) -> Result<(u16, u16, [u16; 2]), String> {
-    let (chance, targets) = match value.split_once(':') {
-        Some((chance, targets)) => (chance.parse().ok(), targets),
-        None => (Some(SURE), value),
+/// `--sea`'s chances, least targets and targets, each with normal water and with islands.
+fn sea(value: &str) -> Result<[[u16; 2]; 3], String> {
+    let one = |text: &str| -> Option<[u16; 3]> {
+        let (chance, targets) = match text.split_once(':') {
+            Some((chance, targets)) => (chance.parse().ok()?, targets),
+            None => (SURE, text),
+        };
+        let (least, target) = match targets.split_once('-') {
+            Some((least, target)) => (Some(least.parse().ok()?), target),
+            None => (None, targets),
+        };
+        let target = target.parse().ok()?;
+        Some([chance, least.unwrap_or(target), target])
     };
-    let (least, targets) = match targets.split_once('-') {
-        Some((least, targets)) => (least.parse().ok().map(Some), targets),
-        None => (Some(None), targets),
-    };
-    let targets: Option<Vec<u16>> = targets.split(',').map(|v| v.parse().ok()).collect();
-    let targets = targets.and_then(|all| match all[..] {
-        [both] => Some([both; 2]),
-        [normal, islands] => Some([normal, islands]),
-        _ => None,
-    });
-    match (chance, least, targets) {
-        (Some(chance), Some(least), Some(targets)) => {
-            Ok((chance, least.unwrap_or(targets[0]), targets))
+    let each: Option<Vec<[u16; 3]>> = value.split(',').map(one).collect();
+    let (normal, islands) = match each.as_deref() {
+        Some(&[both]) => (both, both),
+        Some(&[normal, islands]) => (normal, islands),
+        _ => {
+            return Err(format!(
+                "--sea: `{value}` is neither a target nor normal water's and islands' with a comma \
+                 between, each with or without a `chance:` and a `least-` before it"
+            ));
         }
-        _ => Err(format!(
-            "--sea: `{value}` is neither a target nor `normal,islands`, with or without a `chance:` \
-             and a `least-` before it"
-        )),
-    }
+    };
+    Ok([0, 1, 2].map(|k| [normal[k], islands[k]]))
 }
 
 /// The index in `part`'s table of the template `asked` for (the forms in the module's docs).
@@ -375,17 +375,20 @@ pub(super) fn options_line(o: &Objectives) -> String {
     if !bounds.is_empty() {
         let _ = write!(out, " --bound {}", list(bounds));
     }
-    let [normal, islands] = o.sea;
-    out.push_str(" --sea ");
-    if o.sea_chance != SURE {
-        let _ = write!(out, "{}:", o.sea_chance);
-    }
-    if o.sea_least < normal {
-        let _ = write!(out, "{}-", o.sea_least);
+    for (water, before) in [" --sea ", ","].into_iter().enumerate() {
+        out.push_str(before);
+        let [chance, least, target] = [o.sea_chance, o.sea_least, o.sea].map(|of| of[water]);
+        if chance != SURE {
+            let _ = write!(out, "{chance}:");
+        }
+        if least < target {
+            let _ = write!(out, "{least}-");
+        }
+        let _ = write!(out, "{target}");
     }
     let _ = write!(
         out,
-        "{normal},{islands} --gate-room {} --work {} --tries {} --attempts {}",
+        " --gate-room {} --work {} --tries {} --attempts {}",
         o.gate_room, o.work, o.tries, o.attempts
     );
     if let Some(limit) = o.look {

@@ -19,8 +19,8 @@ fn plain() -> Objectives {
         template: None,
         weights,
         bounds: [None; AIMS],
-        sea_chance: 6_000,
-        sea_least: 2_000,
+        sea_chance: [6_000, 10_000],
+        sea_least: [2_000, 5_000],
         sea: [2_000, 5_000],
         gate_room: 60,
         work: 1_000,
@@ -52,8 +52,8 @@ fn a_configuration_no_search_could_work_with_is_refused() {
         template: Some(u16::MAX),
         weights: [MAX_WEIGHT; AIMS],
         bounds: [Some(10_000); AIMS],
-        sea_chance: 10_000,
-        sea_least: 10_000,
+        sea_chance: [10_000; 2],
+        sea_least: [10_000; 2],
         sea: [0, 10_000],
         gate_room: MAX_GATE_ROOM,
         work: most,
@@ -116,7 +116,7 @@ fn a_configuration_no_search_could_work_with_is_refused() {
         ),
         (
             Objectives {
-                sea_least: 10_002,
+                sea_least: [0, 10_002],
                 ..ok
             },
             SettingsError::Sea(10_002),
@@ -124,7 +124,7 @@ fn a_configuration_no_search_could_work_with_is_refused() {
         ),
         (
             Objectives {
-                sea_chance: 10_001,
+                sea_chance: [10_000, 10_001],
                 ..ok
             },
             SettingsError::SeaChance(10_001),
@@ -338,7 +338,7 @@ fn a_preset_is_resolved_for_the_maps_size() {
         weights: plain().weights,
         bounds: [Some(7); AIMS],
         seas: [
-            NormalSeas {
+            Seas {
                 chance: [[21, 22], [23, 24], [25, 26], [27, 28]],
                 share: [
                     [[21, 22], [23, 24]],
@@ -347,7 +347,7 @@ fn a_preset_is_resolved_for_the_maps_size() {
                     [[33, 34], [35, 36]],
                 ],
             },
-            NormalSeas {
+            Seas {
                 chance: [[1, 2], [3, 4], [5, 6], [7, 8]],
                 share: [
                     [[1, 2], [3, 4]],
@@ -357,7 +357,26 @@ fn a_preset_is_resolved_for_the_maps_size() {
                 ],
             },
         ],
-        islands: 17,
+        islands: [
+            Seas {
+                chance: [[51, 52], [53, 54], [55, 56], [57, 58]],
+                share: [
+                    [[61, 62], [63, 64]],
+                    [[65, 66], [67, 68]],
+                    [[69, 70], [71, 72]],
+                    [[73, 74], [75, 76]],
+                ],
+            },
+            Seas {
+                chance: [[31, 32], [33, 34], [35, 36], [37, 38]],
+                share: [
+                    [[41, 42], [43, 44]],
+                    [[45, 46], [47, 48]],
+                    [[49, 50], [51, 52]],
+                    [[53, 54], [55, 56]],
+                ],
+            },
+        ],
         gate_room: 3,
         work: [
             [[11, 12], [13, 14], [15, 16], [17, 18]],
@@ -385,9 +404,9 @@ fn a_preset_is_resolved_for_the_maps_size() {
     let resolved = Objectives {
         template: None,
         bounds: [Some(7); AIMS],
-        sea_chance: 4,
-        sea_least: 7,
-        sea: [8, 17],
+        sea_chance: [4, 34],
+        sea_least: [7, 47],
+        sea: [8, 48],
         gate_room: 3,
         work: 4,
         tries: 5,
@@ -401,12 +420,12 @@ fn a_preset_is_resolved_for_the_maps_size() {
         ..plain()
     };
     assert_eq!(preset.objectives(with, MapSize::Medium, true), resolved);
-    // By rules without the flag another sea with normal water and another work, all else the same.
+    // By rules without the flag other seas and another work, all else the same.
     let without = preset.objectives(without, MapSize::Medium, true);
     let other = Objectives {
-        sea_chance: 24,
-        sea_least: 27,
-        sea: [28, 17],
+        sea_chance: [24, 54],
+        sea_least: [27, 67],
+        sea: [28, 68],
         work: 14,
         ..resolved
     };
