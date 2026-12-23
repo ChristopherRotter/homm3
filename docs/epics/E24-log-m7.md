@@ -2011,3 +2011,7 @@ Item 13, the last of T9, on `map-client/e24-m7-t9-style` once E31's #1809 told t
   clippy of `h3-map-view` and `h3-map-client` (the guild's, the taverns', the hosted windows'), the
   harness's `ThievesStills`. Not run: the whole gates (the integrator's), M6's stepped dialogs drawn
   again (`army::stepped` gives its events now, its callers but the guild's drop them).
+- **After E31's T7f6** (a map's AI tactic its computer's kind, map import v43; merged the same day): the
+  situations' maps set none and the engine still makes the draw, so no seed moved: the twelve stills,
+  the three sequences and `town-thieves` as before on the merged release build; a test for a map's own
+  style (design §7.104). Two recordings came as another draw of the same seed (the lane's TRAPS).
