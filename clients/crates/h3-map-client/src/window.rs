@@ -3430,9 +3430,11 @@ pub(crate) fn reported(
         }
         // What the game holds open that no box of the view asked, once the map stands idle (E24 M7's
         // review, item 3, the user 2026-12-23: a player's choice is always his; design-m7 §7.106):
-        // its box over the map, never the engine's default.
+        // its box over the map, never the engine's default. A town screen asked first (a hero's
+        // entry's level-up is shown over it).
         if let Some(s) = session.as_deref_mut()
             && defending.is_none()
+            && replay.town_asked().is_none()
             && opened::holds(&*s, waits)
         {
             let t = clock

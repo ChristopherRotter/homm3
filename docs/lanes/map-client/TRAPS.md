@@ -982,9 +982,18 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   refuses each later `GameCommand::Town` (`check_ready`) and the bars' moves (`check_managing`:
   a level-up is no decision that manages) with `DecisionOpen` until it is answered. A town screen
   that sends such a command must answer its level-ups before the screen's next command (the
-  visit's: `town_play::levels`), or they wait for `close_levels` at the close. And a hero's entry's level-ups ride on the walk's
+  visit's: `town_play::levels`), or the map asks them after the close (`opened::over`, below). And a hero's entry's level-ups ride on the walk's
   find (`Found::levels`) but never come due on the map (a town's notice gains no experience):
   only the town screen's host answers them.
+- **A decision nothing of the view asks is asked, never answered** (M7's review, item 3, the user: "Players should
+  always get their rightful choice"; design-m7 §7.106): a new place that leaves one open needs no closing answer
+  of its own. `window::opened::over` opens its box or window on the idle map at the loop's next pass; call it by
+  hand only where the original opens it in the same millisecond (a battle's return, its last level's close). It
+  counts on `Replay::settled`, so a state of the loop that holds the map must show in `Loop::free`, or the box opens
+  over it. What it cannot lay out ends play with an error: give a new decision its question (`visits::opened`) or
+  its window (`Notice::of`) with it.
+- **The timeline's tests of a battle:** a `Start::host` set from the start makes the loop wait for the host's result
+  (`Hosted::battles`); give a find of the host's with `Loop::open_find` on the running loop instead.
 - **A combination's question after a drop comes before the original's redraw** (M6 T3c2b1,
   design-m6 §6.13): `combination_prompt_after_equip` runs after the equip and before the
   screen's redraws (the hero screen's and the meeting's, T4), so the box shows over the screen

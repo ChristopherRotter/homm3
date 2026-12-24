@@ -2064,3 +2064,30 @@ Docs only, one worker, on `map-client/e24-m7-answers` after the answers above; t
   6/8 M. The quirks ledger keeps its place in the lane's folder until `lanes.toml` names the other (the queue).
 - **The epic's "The last task"** falls to the first milestone's lane that finished, which is M7's: nobody has taken it,
   the sub-lane having ended; the user's to give.
+
+### M7's review, item 3 — no choice of a player's is ever made for him (2026-12-24)
+
+One worker on `map-client/e24-m7-choices` after M7's closure, on the user's answer to the archive's third entry
+("Players should always get their rightful choice", 2026-12-23, 22:38). Design §7.106. No engine, protocol or layout
+change; no kit.
+
+- **Shown failing first:** `choice-garrison.window.txt` on `master`'s build: the level-up after Blue's garrison
+  answered with the first skill and the garrison's exchange closed, both unseen, two lines in the report alone.
+- **Built:** `window::opened::over` (whatever the game holds open that nothing asked, asked over the idle map; T10's
+  find opened at any time), in place of `close_levels`, `close_unasked` and the every-one of `before::close_open`;
+  `Session::answer_default` gone; the garrison's battle a find's fight (`Defender::Garrison`); the winner's levels
+  before the lift and the monster's removal after every battle; the town screen's unasked level-ups left to the map;
+  a chest's choice asked on no chest; an army dialog that does not open an error.
+- **Found on the way:** the won garrison's exchange, closed unseen as well (GAM-DEC-009); a server's view opened on a
+  chest's choice took the gold; the order of a beaten monster's removal and its winner's levels was ours, not the
+  original's; a hidden battle's question at a view's start (`MCL-STUB-222`).
+- **Recorded** (the original under Wine): `battle-garrison` (to the level-up's OK; three runs the same; ours from the
+  engine's record, seed 136: no gap in the timeline, every frame of the map exact, the battle's own three aside as
+  `battle-won`'s) and `battle-garrison-exchange` (to the end; two runs the same). Play's own frames against it
+  (`h3play.py against`): the level-up and the map after the exchange exact but for the hero's flag's phase.
+- **Played by hand** (the second skill chosen each time): `choice-garrison.window.txt` (two Archers left in the
+  garrison), `choice-event.window.txt` (an event's six Unicorns, then a guarded Pandora's Box's Gold Dragon, each
+  swapped into a full army), 94 of 94 and 115 of 115 frames exact; the garrison with Quick Combat too (84 of 84);
+  `town-levels` 95 of 95 and `town-build-visit` 93 of 93.
+- **Stubs:** `MCL-STUB-20`, `-21` lifted, `-12`, `-22` narrowed, `-222` new. No question.
+
