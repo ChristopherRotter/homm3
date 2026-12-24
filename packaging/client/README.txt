@@ -72,21 +72,24 @@ at home. It must be given letter by letter as told, also on the server's own com
      host then presses Begin.
 
 Not possible yet: "Online", accounts and ranked play, the other kinds of connection (IPX, modem,
-direct), a random map or a saved game with others, single battles. A server that asks for an account
+direct), a random map with others, a saved game with others that you began without a server, single
+battles. A server that asks for an account
 does not let you play.
 
 If the connection breaks, the program calls the server again by itself. Your place is kept for five
 minutes, unless the server says otherwise; then the computer plays on in your place. Main Menu and
 Quit, once you confirm them, give your place up for good.
 
-Save makes no file here: from the one who hosts it stops the game for everybody, to go on another
-day, and the server keeps it for three days unless it says otherwise. To return to such a game, or
-after the program was closed in the middle of one, type this in one line (on Windows .\h3-client):
+Every player can save at any time (the key S, or Save Game in the options); the game goes on and
+nobody is told. The program also saves by itself at the end of each of your turns (AUTOSAVE). To go
+on another day all of you close the program: a game nobody is in any more stops after two minutes,
+unless the server says otherwise. Then Load Game, Multiplayer, TCP/IP: one of you presses Host and
+picks his save, the others mark that game in the list and press Join, and the host presses Load. The
+others need no save. A colour that nobody takes is the computer's. The server keeps the games, your
+files only lead to them: they load on the same server alone, and as long as it runs the same version.
 
-  ./h3-client shell --window --online "wss://h3.example.org --game 1 --player 0 --name Ann"
-
-The address, the numbers of the game and the player, and the name are in the file seats.toml in your
-own folder.
+If your program closed while others play on, go back the same way: Load Game, Multiplayer, TCP/IP,
+mark your game in the list and press Join.
 
 If Host only leads back to the menu, the console (on Linux, the terminal) tells why. "TooManyGames":
 you have as many unfinished games on this server as it allows, two if nobody changed that. Return
@@ -103,7 +106,7 @@ in a folder of your own, not in this one:
   Linux     ~/.local/share/homm3
 
 accounts.txt and seats.toml in it are secret: whoever has them can log in as you, or take your place
-in a game. Send them to nobody. Back the folder up if you care for your saves; saves of one version
+in a game; with a save of a game on a server he can load it. Send them to nobody. Back the folder up if you care for your saves; saves of one version
 may not load in another (0.x). If the folder cannot be made the program says so and does not start;
 the variable H3_PLAYER_DIR names another one.
 

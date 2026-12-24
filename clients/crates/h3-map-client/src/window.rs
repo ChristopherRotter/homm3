@@ -1022,13 +1022,16 @@ pub(crate) trait Session {
     fn leaving(&self) -> Option<Leaving> {
         None
     }
-    /// A server's game stopped for another day, as its Save's question was answered (E24 M8 T8b,
-    /// MCL-Q148 (b)): what happened, for play's report.
-    ///
-    /// # Errors
-    /// The session's; no server's game.
-    fn stop(&mut self) -> Result<String, String> {
-        Err("no server's game".into())
+    /// Why the game cannot be saved, by the key of the words for it (E24 M8, design-m8 §8.63: a
+    /// server's under rules without saves); none where Save's screen opens.
+    fn saveless(&self) -> Option<&'static str> {
+        None
+    }
+    /// What became of the save asked of the game's server as its screen closed with
+    /// [`Closed::Saving`] (E24 M8, design-m8 §8.63): the text of its box, or the key of the words for
+    /// why there is none; the automatic saves told meanwhile are kept. None while nothing is told.
+    fn saved(&mut self) -> Option<Result<String, &'static str>> {
+        None
     }
 }
 
@@ -3097,6 +3100,7 @@ pub(crate) fn reported(
                     | Command::Panel(_)
                     | Command::Visit
                     | Command::World
+                    | Command::Save
                     | Command::Message(_)
                     | Command::Offer(_)
                     | Command::Book(_)
@@ -3181,6 +3185,7 @@ pub(crate) fn reported(
                     | Action::BattleClosed
                     | Action::Visit
                     | Action::World
+                    | Action::Save
                     | Action::Up
                     | Action::Choose(_)
                     | Action::Walk(_)
@@ -3544,7 +3549,9 @@ pub(crate) fn reported(
         if let Some(s) = session.as_deref_mut()
             && let Some(t) = asked.or_else(|| trade.then_some(traded_at))
         {
-            let (mut save, online) = (false, s.online());
+            // The key S asks for Save's screen at once (`adventure_key_down` 0x4094A3).
+            let mut save = !trade && replay.save_asked();
+            let saveless = s.saveless();
             let view_before = s.view().filter(|_| trade);
             let mut chat = None;
             let run = loop {
@@ -3580,6 +3587,9 @@ pub(crate) fn reported(
                         }
                         None => Err("no battle's tables".to_owned()),
                     }
+                } else if save && let Some(key) = saveless {
+                    ending.saveless(key);
+                    break None;
                 } else if save {
                     s.keep_goals(replay.goals());
                     s.save(host_ms(win))
@@ -3654,12 +3664,11 @@ pub(crate) fn reported(
                     (run.closed.as_ref())
                         .map_or_else(|| "not closed".to_owned(), |c| format!("closed: {c:?}"))
                 ));
-                // Over a server no screen (E24 M8 T8b, MCL-Q148 (b)): a question over the map.
-                if run.closed == Some(Closed::Save) && !save && online {
-                    ending.ask_to_stop();
-                    break Some(run);
-                }
                 if run.closed == Some(Closed::Save) && !save {
+                    if let Some(key) = saveless {
+                        ending.saveless(key);
+                        break Some(run);
+                    }
                     save = true;
                     mouse = run.pointer.or(mouse);
                     continue;

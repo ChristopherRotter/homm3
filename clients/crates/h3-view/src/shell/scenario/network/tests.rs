@@ -24,6 +24,7 @@ mod chat;
 mod guest;
 mod host;
 mod late;
+mod load;
 
 const LAYOUT: &str = include_str!("../../../../../../layouts/shell.toml");
 
@@ -53,6 +54,7 @@ pub(crate) fn chat_texts(bugs: Bugs) -> ChatTexts {
         lost: Some(boxed("Lost")),
         late: Some(boxed("Late")),
         refused: Some(boxed("Refused")),
+        unloaded: ["Gone", "Unreadable"].map(|text| Some(boxed(text))),
     }
 }
 
@@ -129,7 +131,10 @@ pub(super) struct Table {
     pub asked: Vec<(u8, Ask)>,
     /// Those not answered yet.
     pub waiting: VecDeque<(u8, Ask)>,
-    bugs: Bugs,
+    /// What a player's screen opens from.
+    pub single: Scenario,
+    /// A load's: the saves the server keeps, by their files, as it knows them.
+    pub kept: Vec<Entry>,
 }
 
 /// A held slot of `name`, no colour yet.
@@ -156,6 +161,7 @@ pub(super) fn opened(name: &str) -> Setup {
         view: ListView::default(),
         panel: Panel::None,
         beginning: false,
+        load: false,
     }
 }
 
@@ -167,8 +173,12 @@ impl Table {
 
     /// [`Table::host`] in the profile `bugs`.
     pub fn host_in(bugs: Bugs) -> Self {
-        let setup = opened("Ann");
-        let screen = base(maps(), bugs).opened_network(Hovers::default(), setup.clone());
+        Self::host_of(base(maps(), bugs), opened("Ann"), Vec::new())
+    }
+
+    /// The host's screen opened from `single` over the setup `setup`, the saves `kept` the server's.
+    pub fn host_of(single: Scenario, setup: Setup, kept: Vec<Entry>) -> Self {
+        let screen = single.opened_network(Hovers::default(), setup.clone());
         let mut table = Self {
             setup,
             list: Vec::new(),
@@ -176,7 +186,8 @@ impl Table {
             screens: vec![screen],
             asked: Vec::new(),
             waiting: VecDeque::new(),
-            bugs,
+            single,
+            kept,
         };
         table.pass();
         table
@@ -211,9 +222,9 @@ impl Table {
     fn humans(&self) -> Vec<u8> {
         let place = self.setup.selection.map(|s| s as usize);
         let map = place.and_then(|s| self.list.get(s));
-        let seats = map.map_or([Seat::default(); 8], |map| map.seats);
-        let humans = (0..8u8).filter(|&c| seats[usize::from(c)].human);
-        humans.collect()
+        (0..8u8)
+            .filter(|&c| map.is_some_and(|map| map.may_play(c)))
+            .collect()
     }
 
     /// `scenario_players_init`: each colour a human may play to the next held slot.
@@ -221,6 +232,22 @@ impl Table {
         let mut humans = self.humans().into_iter();
         for slot in self.setup.slots.iter_mut().flatten() {
             slot.record.colour = humans.next();
+        }
+        self.given();
+    }
+
+    /// A load's: each slot's record its colour's in the save.
+    fn given(&mut self) {
+        let place = self.setup.selection.map(|s| s as usize);
+        let saved = place.and_then(|s| self.list.get(s)?.saved);
+        let slots = self.setup.slots.iter_mut().flatten();
+        for (slot, saved) in slots.filter_map(|slot| Some((slot, saved?))) {
+            if let Some(c) = slot.record.colour {
+                slot.record = Record {
+                    colour: Some(c),
+                    ..saved.records[usize::from(c)]
+                };
+            }
         }
     }
 
@@ -237,7 +264,8 @@ impl Table {
             self.seat();
         }
         let you = at as u8;
-        let mut screen = base(maps(), self.bugs)
+        let mut screen = self
+            .single
             .opened_network(
                 Hovers::default(),
                 Setup {
@@ -350,6 +378,21 @@ impl Table {
         }
         if let Ask::List(entries) = &ask {
             self.list.clone_from(entries);
+        }
+        // A save the server has: its own summary in the entry's place, the map's heroes, to all.
+        if let Ask::Save(at, file) = &ask {
+            let Some(kept) = self.kept.iter().find(|kept| kept.file == *file).cloned() else {
+                let open = self.open(from);
+                let screen = self.screen(usize::from(from));
+                screen.not_begun(NotBegun::Gone, open);
+                return;
+            };
+            self.heroes = kept.heroes.clone();
+            self.list[*at as usize] = kept.clone();
+            for screen in self.screens.iter_mut().flatten() {
+                screen.listed_anew(*at as usize, &kept);
+                screen.offered(self.heroes.clone());
+            }
         }
         if let Ask::Select(place, heroes) = &ask {
             self.heroes = (**heroes).clone();

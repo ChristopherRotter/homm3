@@ -12,10 +12,10 @@
 //!   opening shows it ([`Multiplayer::with_name`]); Cancel keeps none (`edit-keys`' `reopened`).
 //!   Hot Seat opens the hot seat's names; IPX, Modem, Direct Connect and Online show the network's
 //!   notice (`CLT-STUB-6`, decision 10: a box of style 1 in the client's own words; Online never
-//!   ends the client), TCP/IP too from Load Game (the server loads no save); Cancel and Escape end
-//!   the dialog (0x7801).
-//! - **Stage 2** (`multiplayer_stage_sessions` 0x50EEF0, `multiplayer_tcp_start` 0x5113F0): TCP/IP
-//!   of New Game's: the types and the map's picture gone, Host, Join and Search, the headings and
+//!   ends the client); Cancel and Escape end the dialog (0x7801).
+//! - **Stage 2** (`multiplayer_stage_sessions` 0x50EEF0, `multiplayer_tcp_start` 0x5113F0): TCP/IP,
+//!   New Game's and since E24 M8 (design-m8 §8.63) Load Game's, function for function the same
+//!   (0x4EF03F: [`Multiplayer::loads`] says which to the network): the types and the map's picture gone, Host, Join and Search, the headings and
 //!   the server's games ([`sessions`]) shown, the address's line once the network is open. The
 //!   line's item is made once a dialog and hidden with stage 1, never shown again (*recorded*,
 //!   `net-stages`' `second`: MCL-Q123, as the original's). Cancel and Escape go back to stage 1.
@@ -216,19 +216,25 @@ pub enum Reason {
     Seat,
     /// The server takes nobody now.
     Closed,
+    /// The game stopped, nobody left in it: it is loaded from a save (E24 M8, design-m8 §8.63).
+    Stopped,
+    /// The server keeps no saved games ([`Told::Saveless`]).
+    Saves,
     /// Any other.
     Other,
 }
 
 impl Reason {
     /// Every one, with its name in the key catalogue (`shell.multiplayer.reason.<name>`).
-    pub const ALL: [(Self, &'static str); 7] = [
+    pub const ALL: [(Self, &'static str); 9] = [
         (Self::Gone, "gone"),
         (Self::Full, "full"),
         (Self::Name, "name"),
         (Self::Account, "account"),
         (Self::Seat, "seat"),
         (Self::Closed, "closed"),
+        (Self::Stopped, "stopped"),
+        (Self::Saves, "saves"),
         (Self::Other, "other"),
     ];
 }
@@ -323,6 +329,9 @@ pub enum Told {
     Unnamed,
     /// The game in setup not opened: the dialog ends with no box, as the original's.
     NotHosted,
+    /// No load hosted: the server keeps no saves ([`Reason::Saves`]'s box alone; E24 M8, the
+    /// client's own), the network closed until it is told open again.
+    Saveless,
     /// A game hosted or joined: the dialog ends ([`Ended::Network`]).
     Entered,
 }
@@ -819,6 +828,13 @@ impl Multiplayer {
                 sessions.close();
                 self.failed(Failure::Refused, reason);
             }
+            Told::Saveless => {
+                sessions.close();
+                let why = self.texts.reasons.get(&Reason::Saves).cloned();
+                self.over = why.map_or(Over::Nothing, |why| {
+                    Over::Failed(Box::new(Open::new(why)), None)
+                });
+            }
             Told::NotHosted => {
                 return Did {
                     ended: Some(Ended::Multiplayer(false)),
@@ -1128,7 +1144,7 @@ impl Multiplayer {
             CANCEL if self.sessions.is_some() => self.stage(false),
             CANCEL => return Some(Ended::Multiplayer(false)),
             HOT_SEAT => self.open_form(Which::HotSeat),
-            TCP_IP if self.hosts() => self.stage(true),
+            TCP_IP => self.stage(true),
             HOST => self.open_form(Which::Host),
             SEARCH => self.open_form(Which::Search),
             JOIN => {
@@ -1147,10 +1163,11 @@ impl Multiplayer {
         None
     }
 
-    /// Whether the network's games are played here: New Game's (Load Game's from a save: none on
-    /// our server, `CLT-STUB-6`).
-    fn hosts(&self) -> bool {
-        self.under().map(Menu::kind) == Some(Kind::GameType(Game::New))
+    /// Whether it is Load Game's: its Host opens the lobby in the load mode (E24 M8, design-m8
+    /// §8.63).
+    #[must_use]
+    pub fn loads(&self) -> bool {
+        self.under().map(Menu::kind) == Some(Kind::GameType(Game::Load))
     }
 
     /// Asks the network and waits for its answer: Host and Join disabled until then.

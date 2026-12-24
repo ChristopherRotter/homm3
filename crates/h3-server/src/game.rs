@@ -75,6 +75,7 @@ use crate::ids::GameIds;
 use crate::journal::{self, JOURNAL_FORMAT_VERSION, Start, Writer};
 use crate::ladders::{self, End, Ladders};
 use crate::registry::{Hosted, Shared, lock};
+use crate::saves::Saves;
 use crate::upload::File;
 use crate::{Error, archive, engine};
 
@@ -90,6 +91,8 @@ pub(crate) struct Stores {
     pub ids: Arc<GameIds>,
     /// The hosts' stored maps.
     pub maps: Arc<crate::whole::host::Store>,
+    /// The whole games' saves (E24 M8, the second look).
+    pub saves: Arc<Saves>,
 }
 
 /// What became of a finished game (E16 M4 T3b): the replay's text for its players and, if it was
@@ -1002,7 +1005,7 @@ fn resume<'r>(
             return None;
         }
         // The caller voids one past its commands as a running game reaching them.
-        Fate::Running | Fate::Paused | Fate::Void(_) => {}
+        Fate::Running | Fate::Paused | Fate::Stopped | Fate::Void(_) => {}
     }
     let Some((to, done)) = listing else {
         if wake {

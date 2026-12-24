@@ -33,11 +33,13 @@ mod host_map_store;
 mod identity;
 mod ladders;
 mod lists;
+mod loads;
 mod map_fetch;
 mod options;
 mod peers;
 mod proxy;
 mod record;
+mod saves;
 mod seats;
 mod setup;
 mod setup_begin;
@@ -47,6 +49,7 @@ mod watch;
 mod whole;
 mod whole_auto;
 mod whole_computers;
+mod whole_empty;
 mod whole_end;
 mod whole_leave;
 
@@ -1821,6 +1824,13 @@ fn configurations_are_checked() {
         "empty_game_ms = 31536000001",
         "paused_game_ms = 31536000001",
         "ended_game_ms = 86400001",
+        // E24 M8, the second look: a whole game nobody is in, and its saves.
+        "whole_empty_ms = 31536000001",
+        "saves_per_seat = 0",
+        "saves_per_address = 0",
+        "saves = 0",
+        "saves_bytes = 0",
+        "saved_game_ms = 3153600000001",
         "failed_logins_per_address = 0",
         "account_changes_per_address = 0",
         "commands_per_game = 0",

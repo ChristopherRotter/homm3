@@ -71,6 +71,9 @@ impl Loop {
             Action::World => {
                 edit.typed('v');
             }
+            Action::Save => {
+                edit.typed('s');
+            }
             Action::Offer(n) => {
                 edit.typed(if n == 0 { '1' } else { '2' });
             }

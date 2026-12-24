@@ -11,8 +11,7 @@
 //!   and a seat re-taken within one step not at all. Only a human's still in the game
 //!   ([`GameSession::in_play`]): a hand-over and a defeat are told by their own events, and
 //!   neither is a coming back. A joiner is told those away then.
-//! - **The host's role** ([`GameSession::pass_host`]). The seat taken first hosts the game (it alone
-//!   pauses it); once its player is handed over or defeated the next human in the game by index
+//! - **The host's role** ([`GameSession::pass_host`]). The seat taken first hosts the game; once its player is handed over or defeated the next human in the game by index
 //!   does, as another machine becomes the original's host (its message 1015, GENRLTXT 471). Derived
 //!   with each command applied, so a restore has it with no entry of its own; told as `GameHost`.
 //! - **None of it is the game's**: no number, no record, no entry (as the chat's lines), nothing
@@ -21,11 +20,14 @@
 //! - **The end while a seat is away** ([`GameSession::awaited`]): a seat whose player was in the
 //!   game when its own end came (the game's, or its defeat before it) with no connection holding
 //!   it has not heard it; the host keeps an ended game for such a seat's join a while.
+//! - **Nobody there** ([`GameSession::forsaken`]; v168): a game its host keeps no save of is over
+//!   once it stood empty for a while.
 
 use alloc::collections::BTreeSet;
 use alloc::vec::Vec;
 
 use h3_contracts::PlayerId;
+use h3_game::{Actor, SystemCommand};
 
 use super::{GameSession, players, reply};
 use crate::session::{ConnId, Outbound};
@@ -46,7 +48,7 @@ impl GameSession<'_> {
     /// running game: each away (`SeatAway`), each it was told away and is held again (`SeatBack`),
     /// and the host's role once it passed on (`GameHost`). A game of connections' host calls it
     /// after each of its steps, once the step's frames are in `out`; nothing is told before the
-    /// start, while it is paused and after its end, nor in-process, where the host holds every
+    /// start and after its end, nor in-process, where the host holds every
     /// seat.
     pub fn tell_presence(&mut self, out: &mut Vec<Outbound>) {
         if !self.timed() {
@@ -123,6 +125,31 @@ impl GameSession<'_> {
             let seat = &mut self.taken_mut()[player.index()];
             seat.missed |= ended && seat.holder.is_none();
         }
+    }
+
+    /// Nobody is in the running game, and its host keeps no save to go on from (E24 M8, v168): each
+    /// human still in it is handed over, and with the last one it is over (GAM-END-005), its end
+    /// told as any. The system's commands, a level-up that holds the game answered by its default
+    /// before (it lets no other colour change hands). Nothing in a game somebody is in, or that
+    /// does not run.
+    pub fn forsaken(&mut self, out: &mut Vec<Outbound>) {
+        if self.seated() || !self.timed() {
+            return;
+        }
+        let (mut frames, mut moved) = (Vec::new(), true);
+        while moved
+            && let Some(player) = players()
+                .take(self.viewers.len())
+                .find(|player| self.in_play(*player))
+        {
+            let command = match self.state.waiting_for() {
+                Some(player) => SystemCommand::Answer { player },
+                None => SystemCommand::HandOver { player },
+            };
+            let command = h3_game::GameCommand::System(command);
+            moved = self.act((Actor::System, command), &mut frames);
+        }
+        self.route(frames, out);
     }
 
     /// Whether a seat that was away at its end did not come since (E24 M8 T8b): the host keeps the

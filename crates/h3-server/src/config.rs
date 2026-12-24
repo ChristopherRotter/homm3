@@ -53,6 +53,12 @@
 //!                                    # beyond, the oldest replays lose theirs
 //! games = 16                         # games not over, in total
 //! games_per_address = 2              # games not over, created from one address
+//! whole_empty_ms = 120000            # a whole game nobody is in stops, then only loads (0: never)
+//! saves_per_seat = 20                # named saves of one seat in one whole game (E24 M8)
+//! saves_per_address = 200            # saves of the games created from one address
+//! saves = 2000                       # saves in total
+//! saves_bytes = 1073741824           # the ended and stopped games kept for their saves
+//! saved_game_ms = 15552000000        # a save goes so long after it was made or loaded (0: never)
 //! failed_logins_per_address = 10     # a minute; beyond, the address's logins close
 //! account_changes_per_address = 20   # an hour: registrations, re-keys, renames, preferences
 //! commands_per_game = 10000          # a game that reaches it without an end is void
@@ -525,6 +531,10 @@ pub struct MapOffer {
     /// amended).
     #[serde(default)]
     pub seeds: Option<(u64, u64)>,
+    /// Whether its games may be saved and loaded (E24 M8, design-m8 §8.63), each seat's automatic
+    /// save among them. `false`: a game nobody is in is over (a way back is an abuse in a duel).
+    #[serde(default = "yes")]
+    pub saves: bool,
     /// A test's clock in place of the configured one (E16 M5 T17): times of a test's length.
     #[cfg(test)]
     #[serde(skip)]
@@ -587,6 +597,9 @@ pub struct HostRules {
     /// The operator's seeds, as a `[[map]]`'s (E24 M8 T4b): its hosts' games alike on every run.
     #[serde(default)]
     pub seeds: Option<(u64, u64)>,
+    /// Whether its games may be saved and loaded, as a `[[map]]`'s (E24 M8).
+    #[serde(default = "yes")]
+    pub saves: bool,
     /// A test's clock, as a `[[map]]`'s.
     #[cfg(test)]
     #[serde(skip)]
@@ -613,6 +626,7 @@ impl HostRules {
             battle_ms: self.battle_ms,
             battle_increment_ms: self.battle_increment_ms,
             seeds: self.seeds,
+            saves: self.saves,
             #[cfg(test)]
             test_clock: self.test_clock,
         }
@@ -659,6 +673,11 @@ const fn level_up_ms() -> u32 {
 /// A `[[map]]`'s battle increment by default, where it limits its battles: ten seconds (SRV-Q32).
 const fn battle_increment_ms() -> u32 {
     10_000
+}
+
+/// A `[[map]]`'s and `[[host_rules]]`' `saves` by default: their games may be saved (E24 M8).
+const fn yes() -> bool {
+    true
 }
 
 /// One `[[ladder]]` (E16 M4 T1; ADR-0019 points 4–6; `E16-design.md` §11): a ranked game
@@ -830,11 +849,30 @@ pub struct Limits {
     pub games_per_address: usize,
     /// Spectators watching one game at once (E16 M2 T4; 0: none).
     pub spectators_per_game: usize,
-    /// A running game none of whose seats is held for this many milliseconds pauses (E16 M2 T5a;
+    /// A running battle none of whose seats is held for this many milliseconds pauses (E16 M2 T5a;
     /// 0: never).
     pub empty_game_ms: u64,
-    /// A paused game nobody resumes within this many milliseconds is void (E16 M2 T5a; 0: never).
+    /// A paused battle nobody resumes within this many milliseconds is void (E16 M2 T5a; 0: never).
     pub paused_game_ms: u64,
+    /// A running whole game none of whose seats is held for this many milliseconds stops (E24 M8,
+    /// design-m8 §8.63; *provisional*, two minutes; 0: never): it goes on only by being loaded from
+    /// its seats' automatic saves; under rules without saves it is over. Its clock stands
+    /// meanwhile. The server's own absence counts: a start after a longer one stops every whole
+    /// game at once.
+    pub whole_empty_ms: u64,
+    /// Named saves of one seat in one whole game (E24 M8; *provisional*).
+    pub saves_per_seat: usize,
+    /// Saves of the whole games created from one address (E24 M8; *provisional*): the named ones,
+    /// and the automatic ones of the games that stopped, of which the oldest go for a new one's.
+    pub saves_per_address: usize,
+    /// Saves in total (E24 M8; *provisional*), counted alike.
+    pub saves: usize,
+    /// The bytes of the ended and stopped games kept for their saves (E24 M8; *provisional*): their
+    /// journals and their hosts' maps.
+    pub saves_bytes: u64,
+    /// A save is kept this many milliseconds since it was made or last loaded (E24 M8;
+    /// *provisional*, half a year; 0: for ever).
+    pub saved_game_ms: u64,
     /// Failed logins a minute from one address (E16 M3 T2a): a login beyond them, and any login
     /// from the address until the minute is over, closes its connection.
     pub failed_logins_per_address: u32,
@@ -935,6 +973,12 @@ impl Default for Limits {
             spectators_per_game: 8,
             empty_game_ms: 1_800_000,
             paused_game_ms: 259_200_000,
+            whole_empty_ms: 120_000,
+            saves_per_seat: 20,
+            saves_per_address: 200,
+            saves: 2_000,
+            saves_bytes: 1 << 30,
+            saved_game_ms: 15_552_000_000,
             failed_logins_per_address: 10,
             account_changes_per_address: 20,
             commands_per_game: 10_000,
@@ -1020,6 +1064,17 @@ impl Limits {
             ),
             ("empty_game_ms", self.empty_game_ms, 0, YEAR_MS),
             ("paused_game_ms", self.paused_game_ms, 0, YEAR_MS),
+            ("whole_empty_ms", self.whole_empty_ms, 0, YEAR_MS),
+            ("saves_per_seat", wide(self.saves_per_seat), 1, 1_000),
+            (
+                "saves_per_address",
+                wide(self.saves_per_address),
+                1,
+                1 << 20,
+            ),
+            ("saves", wide(self.saves), 1, 1 << 20),
+            ("saves_bytes", self.saves_bytes, 1, 1 << 40),
+            ("saved_game_ms", self.saved_game_ms, 0, 100 * YEAR_MS),
             ("whole_grace_ms", self.whole_grace_ms, 0, YEAR_MS),
             ("ended_game_ms", self.ended_game_ms, 0, 86_400_000),
             (
@@ -1175,6 +1230,17 @@ impl Limits {
             max_file_bytes: self.host_map_file_bytes,
             max_map_bytes: self.host_map_bytes,
             ..h3_map::Limits::default()
+        }
+    }
+
+    /// How many saves of whole games are kept, and how long (E24 M8).
+    pub(crate) fn saves(&self) -> crate::saves::Bounds {
+        crate::saves::Bounds {
+            per_seat: self.saves_per_seat,
+            per_address: self.saves_per_address,
+            all: self.saves,
+            bytes: self.saves_bytes,
+            kept: crate::game::deadline(self.saved_game_ms),
         }
     }
 

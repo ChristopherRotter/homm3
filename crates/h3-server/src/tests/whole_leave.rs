@@ -303,14 +303,11 @@ async fn the_hosts_leaving_makes_the_other_player_the_host_through_a_restart() {
     assert_eq!(next(&mut b, hosts).await, 1);
     b.close().await;
     running.shutdown().await;
-    // Restored: told so at its join, and its pause pauses the game.
+    // Restored: told so at its join.
     let running = start(&config).await.unwrap();
     let mut b = greeted(&running).await;
     rejoined(&mut b, game, (1, &t1)).await;
     assert_eq!(next(&mut b, hosts).await, 1);
-    b.send(&ClientMessage::Pause { seq: 1 }).await.unwrap();
-    assert_eq!(goodbye_after(&mut b).await, GoodbyeReason::Paused);
-    map_listed_as(&running, game, Some(Phase::Paused)).await;
     running.shutdown().await;
 }
 

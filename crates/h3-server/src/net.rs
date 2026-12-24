@@ -963,6 +963,7 @@ impl Link {
                 rules,
                 name,
                 player,
+                load,
             } => {
                 if self.bound.is_some() {
                     return Routed::Reply(refused(Refusal::AlreadyJoined));
@@ -972,7 +973,7 @@ impl Link {
                 }
                 let (to, from_game) = game::outbox(self.queue.0, self.queue.1);
                 let opener = (self.conn, to, login);
-                let asked = (rules.as_str(), name, player);
+                let asked = ((rules.as_str(), load), name, player);
                 match registry::open_setup(&self.registry, self.origin, asked, opener) {
                     Err(reason) => Routed::Reply(refused(reason)),
                     Ok((game, to_game)) => {
@@ -1001,6 +1002,14 @@ impl Link {
                             .await
                     }
                 }
+            }
+            // A save dropped, by any connection (E24 M8, v168): answered alike, there or not.
+            ClientMessage::DropSave { seq, save, key } => {
+                let saves = lock(&self.registry).saves();
+                let _ = tokio::task::spawn_blocking(move || saves.drop_save(&save, &key)).await;
+                Routed::Reply(text(codec::encode_text(&ServerMessage::SaveDropped {
+                    seq,
+                })))
             }
             // With an upload open, the connection's task takes its pieces before the lobby: here
             // there is none (E24 M8 T2c2a).
@@ -1436,7 +1445,8 @@ fn unbound(message: &ClientMessage) -> Frame {
         | ClientMessage::Resign { seq }
         | ClientMessage::FetchMap { seq }
         | ClientMessage::GameAuto { seq, .. }
-        | ClientMessage::GameAutoAnswer { seq, .. } => {
+        | ClientMessage::GameAutoAnswer { seq, .. }
+        | ClientMessage::SaveGame { seq, .. } => {
             return text(codec::encode_text(&ServerMessage::GameRejected {
                 n: 0,
                 seq: *seq,
@@ -1455,7 +1465,9 @@ fn unbound(message: &ClientMessage) -> Frame {
         | ClientMessage::SetupSet { .. }
         | ClientMessage::SetupOptions { .. }
         | ClientMessage::SetupPanel { .. }
-        | ClientMessage::SetupBegin { .. } => return refused(Refusal::NoSuchGame),
+        | ClientMessage::SetupBegin { .. }
+        | ClientMessage::SetupSelectSave { .. }
+        | ClientMessage::SetupLoad { .. } => return refused(Refusal::NoSuchGame),
         // A chat line (E24 M8 T5b2c4a), a turn's word (T10) and a trade's held artifact (M6 T9) have
         // no number: as a game answers a connection without a seat.
         ClientMessage::Say { .. }
@@ -1489,6 +1501,7 @@ fn unbound(message: &ClientMessage) -> Frame {
         | ClientMessage::Dequeue { seq }
         | ClientMessage::AcceptMatch { seq }
         | ClientMessage::DeclineMatch { seq }
+        | ClientMessage::DropSave { seq, .. }
         | ClientMessage::Leaderboard { seq, .. }
         | ClientMessage::Standing { seq, .. }
         | ClientMessage::ProposePause { seq, .. }
@@ -1952,15 +1965,19 @@ mod tests {
             );
             let server = crate::config::Server::default();
             let ladders = Arc::new(Ladders::default());
+            let maps = Arc::new(crate::whole::host::Store::new(
+                &server.data,
+                crate::shipped::Shipped::default(),
+                usize::MAX,
+            ));
+            let kept = limits.saves();
+            let saves = crate::saves::Saves::open(&server.data, kept, Arc::clone(&maps));
             let stores = game::Stores {
                 accounts: Arc::clone(&accounts),
                 ladders: Arc::clone(&ladders),
                 ids: Arc::new(GameIds::open(&server.data).unwrap()),
-                maps: Arc::new(crate::whole::host::Store::new(
-                    &server.data,
-                    crate::shipped::Shipped::default(),
-                    usize::MAX,
-                )),
+                maps,
+                saves: Arc::new(saves),
             };
             let mut registry = Registry::new((vec![], vec![], vec![]), &limits, server, stores);
             registry.host(7, game);

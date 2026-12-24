@@ -6,7 +6,6 @@
 //! restore re-runs the journal without asking it.
 
 use std::collections::VecDeque;
-use std::string::String;
 use std::vec;
 use std::vec::Vec;
 
@@ -23,7 +22,7 @@ use crate::map::game::{command, manifest};
 use crate::session::game::{GameEntry, GameOutbound, GameRestoreError, GameSession};
 use crate::session::{Bot, ConnId, Outbound};
 use crate::wire::game::MapIdentity;
-use crate::wire::{ClientMessage, GoodbyeReason, ServerMessage, WireU64};
+use crate::wire::{ClientMessage, ServerMessage, WireU64};
 
 /// A map's identity for the manifest (the session only carries it).
 const MAP: MapIdentity = MapIdentity {
@@ -313,51 +312,16 @@ fn a_resumed_or_restored_game_gets_the_computers_answers() {
     assert!(out.is_empty());
     assert_eq!(back.drain_entries().collect::<Vec<_>>(), answers);
     assert!(back.state().unowned_battle().is_none());
-    // Paused there by its host (player 0's seat, taken first), the computer handed over waits;
-    // a seat's join resumes the game and the computer answers before the joiner's turn.
-    let paused = ServerMessage::Goodbye {
-        reason: GoodbyeReason::Paused,
-    };
-    assert_eq!(
-        to(
-            &send(&mut s, conn(0), ClientMessage::Pause { seq: 99 }),
-            conn(0)
-        ),
-        [paused]
-    );
-    s.drain_entries().for_each(drop);
+    // The game nobody left: the same answers, told its seats.
     s.computer(
         std::boxed::Box::new(Scripted::of(&replay, first)),
         0,
         Variant::Faithful,
         &mut out,
     );
-    assert!(out.is_empty() && s.drain_entries().next().is_none());
-    let Actor::Player(fighter) = replay.commands[first - 1].0 else {
-        panic!("the battle opens by a player's command");
-    };
-    let fighter_token: String = token(fighter);
-    let out = send(
-        &mut s,
-        conn(fighter.index()),
-        join(fighter.raw(), Some(&fighter_token)),
-    );
-    let mut expected = vec![GameEntry::Resumed];
-    expected.extend(answers);
-    assert_eq!(s.drain_entries().collect::<Vec<_>>(), expected);
-    let heard = to(&out, conn(fighter.index()));
-    assert!(matches!(
-        heard[..2],
-        [
-            ServerMessage::GameJoined { .. },
-            ServerMessage::GameSnapshot { .. }
-        ]
-    ));
-    assert!(
-        heard[2..]
-            .iter()
-            .any(|m| matches!(m, ServerMessage::GameEvents { .. }))
-    );
-    assert!(matches!(heard.last(), Some(ServerMessage::GameTurn { .. })));
+    assert_eq!(s.drain_entries().collect::<Vec<_>>(), answers);
+    let heard = to(&out, conn(0));
+    let events = |m: &ServerMessage| matches!(m, ServerMessage::GameEvents { .. });
+    assert!(heard.iter().any(events), "{heard:?}");
     assert_eq!(s.state().state_hash(), back.state().state_hash());
 }

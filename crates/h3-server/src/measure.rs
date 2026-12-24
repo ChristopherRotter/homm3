@@ -420,6 +420,8 @@ fn measure(
             .map_err(|e| err("the start's replay", &e))?,
         clock: Clock::UNLIMITED.into(),
         setup: None,
+        names: Vec::new(),
+        loaded: None,
     };
     let written = entries(replay, players, cut.commands);
     let count = written.len();

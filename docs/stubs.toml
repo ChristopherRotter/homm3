@@ -96,7 +96,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "CLT-STUB-6"
 # where  = "clients/crates/h3-view/src/shell/multiplayer.rs::Multiplayer::command"
-# reason = "The Multiplayer dialog's network modes but New Game's TCP/IP (IPX, Modem, Direct Connect, Online; TCP/IP from Load Game: the server loads no save; E27 decision 10, CLT-Q87 (a); narrowed at E24 M8 T7c, which built stage 2 under TCP/IP against h3-server) show a notice in the client's words and leave the dialog on its first stage: DirectPlay is not built, and Online never ends the client. Lifted when E28 decides how the project's network play enters the shell"
+# reason = "The Multiplayer dialog's network modes but New Game's TCP/IP and Load Game's (IPX, Modem, Direct Connect, Online; E27 decision 10, CLT-Q87 (a); narrowed at E24 M8 T7c, which built stage 2 under TCP/IP against h3-server, and by design-m8 section 8.63, which built it under Load Game) show a notice in the client's words and leave the dialog on its first stage: DirectPlay is not built, and Online never ends the client. Lifted when E28 decides how the project's network play enters the shell"
 # epic   = "E27"
 # [[stub]]
 # id     = "CLT-STUB-7"
@@ -262,6 +262,13 @@ epic   = "E16"
 # id     = "MCL-STUB-96"
 # where  = "clients/crates/h3-map-client/src/window/options.rs::of"
 # reason = "Animate SpellBook in a battle (E24 M8 T10, design-m8 section 8.60): the battle's spell book turns its pages at once whatever the setting says, where the original's one book (`spell_book_proc` 0x59D040) plays `PgTrnLft` or `PgTrnRgh` first; on the map the book plays them since E24 M6 T9 (`h3-map-client`'s `page_turn`, design-m6 section 6.58). Lifted by the battle's viewer reading `h3_ui::book::Open::turned` (the client lane's queue has how)"
+# epic   = "E24"
+
+# MCL-STUB-97, a comment for the same reason; its marker `// stub: MCL-STUB-97` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-97"
+# where  = "clients/crates/h3-client/src/save/kept.rs::of_server"
+# reason = "Load Game over TCP/IP hosts the saves of the open server's games alone (E24 M8, design-m8 section 8.63): the original lists every save with two colours for humans (`scenario_list_build` 0x582B40), single and hot-seat games' too, sends the whole file to all, and opens a network game's save alone as well. Ours leaves the local saves out of the host's list (the original's notice where none is left) and the network saves out of Load Game's Single Scenario and Hot Seat. Lifted for local saves by their upload, judged by the server's re-run (design-m8's P7); a network save opened alone would need the server's secrets on the player's machine and stays out"
 # epic   = "E24"
 
 # MCL-STUB-85, a comment for the same reason; its marker `// stub: MCL-STUB-85` is in the code.

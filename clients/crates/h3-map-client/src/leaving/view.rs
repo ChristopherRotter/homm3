@@ -13,7 +13,6 @@ use h3_map_view::finds::Told;
 use h3_map_view::replay::Replay;
 use h3_map_view::timeline::{Start, Unplayable};
 use h3_protocol::wire::game::{GameObservation, GameResult};
-use h3_ui::message as boxes;
 use h3_ui::text::Args;
 
 use crate::paint::Painter;
@@ -40,21 +39,14 @@ pub(crate) struct Ending {
     held: bool,
     /// The end's box told, or none to tell.
     told: bool,
-    /// Save's question over a server: to ask, or asked (its place among the host's boxes).
-    stop: Option<Stop>,
-}
-
-/// Save's question over a server's game (MCL-Q148 (b)).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Stop {
-    Due,
-    Asked(usize),
+    /// Why Save's screen does not open, by the key of its words, to say.
+    saveless: Option<&'static str>,
 }
 
 impl Ending {
-    /// Save chosen in a server's game: its question asked at the next pass.
-    pub(crate) fn ask_to_stop(&mut self) {
-        self.stop = Some(Stop::Due);
+    /// Save chosen in a game that keeps none: why, by the key of its words, said at the next pass.
+    pub(crate) const fn saveless(&mut self, key: &'static str) {
+        self.saveless = Some(key);
     }
 }
 
@@ -144,11 +136,11 @@ pub(crate) fn pass(
 ) -> Result<Pass, String> {
     let mut facts = std::mem::take(&mut ending.queue);
     facts.extend(s.told(false));
-    let mut did = stop(
+    let mut did = saved(
         s,
         (&mut *painter, &mut *replay, &mut *start),
-        (t, now),
-        &mut ending.stop,
+        t,
+        &mut ending.saveless,
         lines,
     )?;
     let boxes = words(s, painter, |w| {
@@ -204,41 +196,30 @@ pub(crate) fn pass(
     Ok(Pass::Left(leaving))
 }
 
-/// Save's question over a server's game asked once due, and its answer played: its OK stops the
-/// game for another day ([`Session::stop`]).
+/// A server's game's save told (E24 M8, design-m8 §8.63): GENRLTXT 351 over the map once the server
+/// made the one asked ([`Session::saved`]), or why there is none, `saveless` the key of those for a
+/// game that keeps none.
 ///
 /// # Errors
-/// The box does not lay out; the session's.
-fn stop(
+/// The box does not lay out.
+fn saved(
     s: &mut dyn Session,
     (painter, replay, start): View<'_, '_>,
-    (t, now): (u32, u32),
-    asked: &mut Option<Stop>,
+    t: u32,
+    saveless: &mut Option<&'static str>,
     lines: &mut Vec<String>,
 ) -> Result<Pass, String> {
-    match *asked {
-        None => return Ok(Pass::On),
-        Some(Stop::Due) => {
-            let texts = &painter.assets().tables.texts;
-            let text = texts.text("map.save.host", &Args::new());
-            let dialog = painter.question_box(&text)?;
-            let host = start.host.get_or_insert_with(Default::default);
-            *asked = Some(Stop::Asked(host.boxes.len()));
-            host.boxes.push(replay.say_box(t, dialog, (None, [0; 7])));
-        }
-        Some(Stop::Asked(k)) => {
-            let Some((_, id)) = replay.box_closed(k, now) else {
-                return Ok(Pass::On);
-            };
-            *asked = None;
-            let what = if id == boxes::YES {
-                s.stop()?
-            } else {
-                "not asked".to_owned()
-            };
-            lines.push(format!("{now} ms: Save in a server's game: {what}"));
-        }
-    }
+    let told = s.saved().or_else(|| saveless.take().map(Err));
+    let Some(told) = told else {
+        return Ok(Pass::On);
+    };
+    let texts = &painter.assets().tables.texts;
+    let text = told.unwrap_or_else(|key| texts.text(key, &Args::new()));
+    let dialog = painter.plain(&text)?;
+    let said = replay.say_box(t, dialog, (None, [0; 7]));
+    let host = start.host.get_or_insert_with(Default::default);
+    host.boxes.push(said);
+    lines.push(format!("{t} ms: the save: {text}"));
     Ok(Pass::Said)
 }
 

@@ -66,6 +66,10 @@ fn the_chat_edit_takes_every_key_while_it_is_open() {
     let mut typing = l.clone();
     typing.run(3, &[Action::World]).unwrap();
     assert_eq!(edited(&typing), Some(("e 12xv".into(), 6)));
+    // S too, which saves nothing then (E24 M8, `adventure_key_down_chat_gate` 0x408C49).
+    typing.run(4, &[Action::Save]).unwrap();
+    assert_eq!(edited(&typing), Some(("e 12xvs".into(), 7)));
+    assert!(typing.dialog_asked().is_none());
     // The direction keys: left, home, right, end move the caret; the others nothing; Tab nothing.
     l.run(3, &[Action::Step(Direction::West)]).unwrap();
     assert_eq!(edited(&l).map(|e| e.1), Some(4));

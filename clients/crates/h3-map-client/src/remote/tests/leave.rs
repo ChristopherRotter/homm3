@@ -1,17 +1,16 @@
 //! A seat that leaves its game (E24 M8 T8b, `docs/epics/E24-design-m8.md` §8.50 step b1), on the
-//! loopback host: resigned, paused, left with its token good, by its calls and by a headless
+//! loopback host: resigned, left with its token good, by its calls and by a headless
 //! session's flags, its token kept in a file and taken from it.
 
 use std::path::PathBuf;
 use std::time::Duration;
 
 use h3_contracts::PlayerId;
-use h3_protocol::wire::game::GameReject;
 use h3_protocol::wire::{GoodbyeReason, ServerMessage};
 
 use super::{
-    Ask, Dial, Game, Loopback, OFFER, Online, Pausing, Remote, SILENCE, host, hosted_pair, hosts,
-    lock, options, scratch, spawned,
+    Ask, Dial, Game, Loopback, OFFER, Online, Remote, SILENCE, host, hosted_pair, hosts, lock,
+    options, scratch, spawned,
 };
 use crate::host::Host as _;
 use crate::leaving::{Seat, Seats};
@@ -41,34 +40,12 @@ fn a_seat_resigned_is_the_computer_s_at_once_and_dialed_no_more() {
     assert!(red.listen().is_err());
     let own = red.seat(PlayerId::new(0)).and_then(|s| s.view.as_ref());
     assert!(!own.unwrap().players[0].human);
-    assert!(red.host().resign().is_err() && red.host().pause().is_err());
+    assert!(red.host().resign().is_err());
     red.host().part();
     assert_eq!(red.gone(), Some(&Gone::HandedOver));
     // The other seat is told, and plays on.
     handed_over(&mut blue, PlayerId::new(0));
     assert_eq!(blue.gone(), None);
-}
-
-#[test]
-fn a_pause_is_the_host_s_and_another_seat_s_an_ask() {
-    let (mut red, blue, _shared) = hosted_pair("pause", None);
-    let mut blue = blue.seated();
-    assert_eq!(blue.host().pause().unwrap(), Pausing::Asked);
-    // Asked again before the first ask was told the seat: its own answer.
-    let again = Pausing::Refused(GameReject::AlreadyAsked {});
-    assert_eq!(blue.host().pause().unwrap(), again);
-    blue.listen().unwrap();
-    // The host's own: every seat told goodbye, none dialed again (a join would resume the game).
-    assert_eq!(red.host().pause().unwrap(), Pausing::Paused);
-    assert_eq!(red.gone(), Some(&Gone::Paused));
-    assert!(red.listen().is_err());
-    for _ in 0..500 {
-        if blue.listen().is_err() {
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(10));
-    }
-    assert_eq!(blue.gone(), Some(&Gone::Paused));
 }
 
 /// What `seat` is told of the others' seats until something comes (a few seconds at most).

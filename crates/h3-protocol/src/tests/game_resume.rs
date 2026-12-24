@@ -1,16 +1,14 @@
-//! A whole game's command numbers, the host's pause and its journal of seats (E16 M5 T8b): a
-//! resend applies nothing and is answered as the first time while its seat keeps that answer,
-//! else `Stale`, and a rejected command takes no number; the host pauses a running game, another
-//! seat's ask is told to every player once until the game moves on, and a seat's join resumes it;
-//! a game of connections reopens from its journal with its seats taken, none held, its numbers
-//! kept; the host pauses a running game no seat is held of, and a seat downloads its record (E16
-//! M5 T9b).
+//! A whole game's command numbers and its journal of seats (E16 M5 T8b): a resend applies nothing and
+//! is answered as the first time while its seat keeps that answer, else `Stale`, and a rejected
+//! command takes no number; a game of connections reopens from its journal with its seats taken,
+//! none held, its numbers kept, one from before v168 with its pauses too; a seat downloads its
+//! record (E16 M5 T9b); a game nobody is in whose host keeps no save is over (E24 M8, v168).
 
 use std::string::ToString;
 use std::vec::Vec;
 
 use h3_contracts::PlayerId;
-use h3_game::{GameCommand as Engine, GameSetup};
+use h3_game::{Actor, EndReason, GameCommand as Engine, GameSetup, SystemCommand};
 
 use super::game_seats::{MAP, OPTIONS, end_turn, join, joined_after, send, to, token};
 use super::game_session::duel;
@@ -18,17 +16,12 @@ use crate::map::game::manifest;
 use crate::session::ConnId;
 use crate::session::game::{GameEntry, GameRestoreError, GameSession, KEPT_ANSWERS};
 use crate::wire::game::{GameCommand, GameReject};
-use crate::wire::{ClientMessage, GoodbyeReason, Refusal, ServerMessage};
+use crate::wire::{ClientMessage, Phase, Refusal, ServerMessage};
 
 const A: ConnId = ConnId(1);
 const C: ConnId = ConnId(3);
 const D: ConnId = ConnId(4);
 const E: ConnId = ConnId(5);
-
-/// `Pause` numbered `seq`.
-const fn pause(seq: u32) -> ClientMessage {
-    ClientMessage::Pause { seq }
-}
 
 /// The duel's other player.
 fn other(player: PlayerId) -> PlayerId {
@@ -129,92 +122,19 @@ fn a_resend_applies_nothing_and_is_answered_as_the_first_time() {
 }
 
 #[test]
-fn the_host_pauses_another_seat_asks_and_a_join_resumes() {
-    let (rules, setup) = duel();
-    let mut s = GameSession::new(rules, &setup, 3, manifest(rules, MAP), OPTIONS, token).unwrap();
-    let acting = s.state().turn_group()[0];
-    let waiting = other(acting);
-    // A takes the waiting player's seat first: the host's. Before the start no seat pauses, and a
-    // connection without a seat never.
-    send(&mut s, A, join(waiting.raw(), None));
-    let not_started = GameReject::NotStarted {};
-    assert!(rejected(&to(&send(&mut s, A, pause(1)), A), 1, not_started));
-    assert!(matches!(
-        to(&send(&mut s, D, pause(2)), D)[..],
-        [ServerMessage::GameRejected {
-            n: 0,
-            seq: 2,
-            code: GameReject::NotSeated {},
-        }]
-    ));
-    send(&mut s, C, join(acting.raw(), None));
-    assert!(s.started());
-    // Another seat's ask is told to every player, once until the game moves on.
-    let out = send(&mut s, C, pause(3));
-    for conn in [A, C] {
-        assert!(matches!(
-            to(&out, conn)[..],
-            [ServerMessage::GamePauseAsked { player, .. }] if player == acting.raw()
-        ));
-    }
-    let again = GameReject::AlreadyAsked {};
-    assert!(rejected(&to(&send(&mut s, C, pause(4)), C), 4, again));
-    assert!(accepted(&to(&send(&mut s, C, end_turn(5)), C), 5));
-    let out = send(&mut s, C, pause(6));
-    assert!(matches!(
-        to(&out, A)[..],
-        [ServerMessage::GamePauseAsked { .. }]
-    ));
-    // The host's pause: an entry, every holder told `Goodbye { Paused }` and closed; the game
-    // then applies no command, the system actor's neither.
-    assert!(s.drain_entries().count() > 0);
-    let out = send(&mut s, A, pause(7));
-    let paused = ServerMessage::Goodbye {
-        reason: GoodbyeReason::Paused,
-    };
-    assert_eq!(to(&out, A), std::slice::from_ref(&paused));
-    assert_eq!(to(&out, C), [paused]);
-    assert!(out.iter().all(|o| o.close));
-    assert!(s.paused());
-    assert_eq!(s.drain_entries().collect::<Vec<_>>(), [GameEntry::Paused]);
-    let unseated = GameReject::NotSeated {};
-    assert!(rejected(&to(&send(&mut s, C, end_turn(8)), C), 8, unseated));
-    let mut frames = Vec::new();
-    let system = s.system(GameCommand::EndTurn {}, &mut frames);
-    assert_eq!((system, frames), (Err(not_started), Vec::new()));
-    // A seat's join resumes it, an entry: the seat back with its last number.
-    let out = send(&mut s, C, join(acting.raw(), Some(&token(acting))));
-    assert!(!s.paused());
-    assert_eq!(s.drain_entries().collect::<Vec<_>>(), [GameEntry::Resumed]);
-    let back = joined_after(&s, acting.raw(), Some(token(acting)), Some(5));
-    assert_eq!(to(&out, C)[0], back);
-    // The game runs again: the host's seat re-taken, its first command accepted.
-    send(&mut s, A, join(waiting.raw(), Some(&token(waiting))));
-    assert!(accepted(&to(&send(&mut s, A, end_turn(1)), A), 1));
-}
-
-#[test]
 fn a_game_of_connections_reopens_with_its_seats_taken_and_its_numbers_kept() {
     let (rules, setup) = duel();
     let host = || GameSession::new(rules, &setup, 3, manifest(rules, MAP), OPTIONS, token);
     let mut s = host().unwrap();
     let acting = s.state().turn_group()[0];
     let waiting = other(acting);
-    // The account's seat first (the host's), the anonymous one second; a command, a pause, a
-    // resume, a command, the host back, the other seat gone, a pause (told to the host alone).
+    // The account's seat first (the host's), the anonymous one second; a command of each.
     s.logged_in(A, "ann".to_string());
     send(&mut s, A, join(acting.raw(), None));
     send(&mut s, C, join(waiting.raw(), None));
     assert!(accepted(&to(&send(&mut s, A, end_turn(4)), A), 4));
-    send(&mut s, A, pause(5));
-    send(&mut s, C, join(waiting.raw(), Some(&token(waiting))));
     assert!(accepted(&to(&send(&mut s, C, end_turn(1)), C), 1));
-    send(&mut s, A, join(acting.raw(), None));
-    s.disconnected(C);
-    let out = send(&mut s, A, pause(6));
-    assert!(out.len() == 1 && out[0].to == A && out[0].close);
-    assert!(s.paused());
-    let entries: Vec<GameEntry> = s.drain_entries().collect();
+    let mut entries: Vec<GameEntry> = s.drain_entries().collect();
     assert_eq!(
         entries,
         [
@@ -222,14 +142,16 @@ fn a_game_of_connections_reopens_with_its_seats_taken_and_its_numbers_kept() {
             GameEntry::Taken(waiting),
             GameEntry::Started,
             GameEntry::Numbered(acting, 4, Engine::EndTurn),
-            GameEntry::Paused,
-            GameEntry::Resumed,
             GameEntry::Numbered(waiting, 1, Engine::EndTurn),
-            GameEntry::Paused,
         ]
     );
-    // Reopened: the same game, paused, no entry lacking; each player's record begins again with
-    // its snapshot, told to nobody.
+    // As a server before v168 kept it: its host's pause, a seat's join, the pause again.
+    entries.insert(4, GameEntry::Paused);
+    entries.insert(5, GameEntry::Resumed);
+    let ran = entries.clone();
+    entries.push(GameEntry::Paused);
+    // Reopened: the same game, said to have paused, no entry lacking; each player's record begins
+    // again with its snapshot, told to nobody.
     let reopen = |entries: &[GameEntry]| {
         GameSession::reopen(
             rules,
@@ -241,14 +163,15 @@ fn a_game_of_connections_reopens_with_its_seats_taken_and_its_numbers_kept() {
             entries,
         )
     };
+    assert!(!reopen(&ran).unwrap().paused());
     let mut back = reopen(&entries).unwrap();
     assert!(back.started() && back.paused());
+    assert_eq!(back.phase(), Phase::Running);
     assert_eq!(back.state().state_hash(), s.state().state_hash());
-    assert_eq!(back.journal(), s.journal());
     assert_eq!(back.drain_entries().count(), 0);
     assert!(back.record(acting).unwrap().lines().count() >= 2);
     // No seat held: the account's is re-taken by its account alone, the anonymous one with its
-    // token; the first join resumes the game.
+    // token.
     let taken = refused(Refusal::SeatTaken);
     let by_token = join(acting.raw(), Some(&token(acting)));
     assert_eq!(to(&send(&mut back, D, by_token), D), taken);
@@ -258,9 +181,7 @@ fn a_game_of_connections_reopens_with_its_seats_taken_and_its_numbers_kept() {
         to(&out, D)[0],
         joined_after(&back, acting.raw(), None, Some(4))
     );
-    assert!(!back.paused());
-    let resumed: Vec<GameEntry> = back.drain_entries().collect();
-    assert_eq!(resumed, [GameEntry::Resumed]);
+    assert_eq!(back.drain_entries().count(), 0);
     assert_eq!(to(&send(&mut back, E, join(waiting.raw(), None)), E), taken);
     let out = send(&mut back, E, join(waiting.raw(), Some(&token(waiting))));
     let rejoined = joined_after(&back, waiting.raw(), Some(token(waiting)), Some(1));
@@ -338,19 +259,21 @@ fn a_game_of_connections_reopens_with_its_seats_taken_and_its_numbers_kept() {
 }
 
 #[test]
-fn an_empty_running_game_suspends_and_a_seat_downloads_its_record() {
+fn a_game_nobody_is_in_is_over_where_its_host_says_so_and_a_seat_downloads_its_record() {
     let (rules, setup) = duel();
     let mut s = GameSession::new(rules, &setup, 3, manifest(rules, MAP), OPTIONS, token).unwrap();
     let acting = s.state().turn_group()[0];
     let waiting = other(acting);
     let mut out = Vec::new();
-    // A waiting game never suspends, nor a running one whose seat a connection holds.
-    assert!(!s.suspend(&mut out));
+    // Not a waiting game, nor a running one whose seat a connection holds.
+    s.forsaken(&mut out);
     send(&mut s, A, join(waiting.raw(), None));
     send(&mut s, C, join(acting.raw(), None));
     assert!(s.started());
     s.disconnected(A);
-    assert!(!s.suspend(&mut out));
+    drop(s.drain_entries());
+    s.forsaken(&mut out);
+    assert!(out.is_empty() && s.drain_entries().count() == 0);
     // A seat's record: its header and its messages, the number of its last; none without a seat.
     let fetch = |seq| ClientMessage::FetchRecord { seq };
     let record = s.record(acting).unwrap();
@@ -364,16 +287,20 @@ fn an_empty_running_game_suspends_and_a_seat_downloads_its_record() {
         5,
         GameReject::NotSeated {}
     ));
-    // Every seat empty: the game pauses, an entry, nobody told; a seat's join resumes it.
-    drop(s.drain_entries());
+    // Every seat empty: each human handed over, the last one ends the game, told to nobody and
+    // waiting for nobody.
     s.disconnected(C);
-    assert!(s.suspend(&mut out));
-    assert!(out.is_empty() && s.paused());
-    assert_eq!(s.drain_entries().collect::<Vec<_>>(), [GameEntry::Paused]);
-    assert!(!s.suspend(&mut out));
-    send(&mut s, E, join(acting.raw(), Some(&token(acting))));
-    assert!(!s.paused());
-    assert_eq!(s.drain_entries().collect::<Vec<_>>(), [GameEntry::Resumed]);
+    s.forsaken(&mut out);
+    assert!(out.is_empty() && s.over() && !s.awaited());
+    let handed = [0, 1].map(|player| {
+        let player = PlayerId::new(player);
+        let command = Engine::System(SystemCommand::HandOver { player });
+        GameEntry::Command(Actor::System, command)
+    });
+    assert_eq!(s.drain_entries().collect::<Vec<_>>(), handed);
+    assert_eq!(s.state().result().unwrap().why, EndReason::NoHumanLeft);
+    s.forsaken(&mut out);
+    assert_eq!(s.drain_entries().count(), 0);
 }
 
 /// E10 T4, decision 26: the fixtures' switch through the session. A game of connections reopened

@@ -29,6 +29,14 @@
 //! - **The session lost** ([`Scenario::lost`]): GENRLTXT 329, then the main menu (MCL-Q115 (b)); the
 //!   game begun without this player ([`Scenario::late`]): 525, then New Game's menu.
 //!
+//! **A load** (E24 M8, design-m8 §8.63; the original's load mode, `scenario_load` 0x4F0610 from Load
+//! Game's Multiplayer): the same screen in E27 §42's load mode, its host's list the saves of the
+//! server's games this player keeps, the setup's own word ([`Setup::load`]) the mode of every
+//! player's screen, whichever menu they came from. A selection asks for the save ([`Ask::Save`]); the
+//! server's own summary takes its entry's place ([`Scenario::listed_anew`]); nothing changes after it
+//! but the colours, by the host's flags. Load ([`Ask::Load`]) needs a save (530) and two players
+//! with a colour (83), the host none. No save: the load's notice (686). Delete does nothing.
+//!
 //! *Not built:* Random Map in a network game shows the client's notice (`MCL-STUB-50`): its choices
 //! are not on the wire.
 
@@ -143,6 +151,8 @@ pub struct Setup {
     pub panel: Panel,
     /// Whether the host begins the game (its message 1045).
     pub beginning: bool,
+    /// Whether it loads a saved game (its message 1024's load mode).
+    pub load: bool,
 }
 
 impl Setup {
@@ -233,9 +243,13 @@ pub enum Ask {
     Ping,
     /// The host's Begin with the map's file.
     Begin(String),
+    /// The host's selection in a load: the save's place in the list as sent, its file.
+    Save(u32, String),
+    /// The host's Load.
+    Load,
 }
 
-/// Why the server refused Begin ([`Scenario::not_begun`]).
+/// Why the server refused Begin ([`Scenario::not_begun`]), or a load's save.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NotBegun {
     /// No map is selected (GENRLTXT 530).
@@ -246,6 +260,10 @@ pub enum NotBegun {
     TooFew,
     /// Another reason, which the original has no text for.
     Other,
+    /// A load's: the server has no such save any more.
+    Gone,
+    /// A load's: the save's game does not go on on the server.
+    Unreadable,
 }
 
 impl Ask {
@@ -253,8 +271,10 @@ impl Ask {
     const fn replaced(&self, ask: &Self) -> bool {
         matches!(
             (self, ask),
-            (Self::Select(..), Self::Select(..))
-                | (Self::View(_), Self::View(_))
+            (
+                Self::Select(..) | Self::Save(..),
+                Self::Select(..) | Self::Save(..)
+            ) | (Self::View(_), Self::View(_))
                 | (Self::Panel(_), Self::Panel(_))
                 | (Self::Options(..), Self::Options(..))
         )
@@ -267,7 +287,8 @@ impl Ask {
             Self::Say(_) | Self::Ping => None,
             Self::List(_) => Some(Self::List(Vec::new())),
             Self::Select(entry, _) => Some(Self::Select(*entry, Box::default())),
-            Self::Begin(_) => Some(Self::Begin(String::new())),
+            Self::Save(entry, _) => Some(Self::Select(Some(*entry), Box::default())),
+            Self::Begin(_) | Self::Load => Some(Self::Begin(String::new())),
             _ => Some(self.clone()),
         }
     }
@@ -403,7 +424,8 @@ impl Scenario {
     /// The screen of a network game `setup`, opened from the Multiplayer dialog's Host or Join (New
     /// Game's Multiplayer, `scenario_new` 0x4F0490) as [`Scenario::opened`] does: the host's over
     /// its own maps two humans may play, the kept one selected, which it asks the server to list
-    /// and select at once; a guest's waiting for the host's. None without the chat's texts.
+    /// and select at once; a guest's waiting for the host's. None without the chat's texts. Of the
+    /// load mode's screen, its entries this player's saves of the server, it is a load's.
     #[must_use]
     pub fn opened_network(&self, hovers: Hovers, setup: Setup) -> Option<Self> {
         let texts = self.texts.chat.as_ref()?;
@@ -432,6 +454,9 @@ impl Scenario {
             wait: None,
             stepped: None,
         }));
+        if let Some(begin) = &self.loading {
+            opened.set_load(begin.clone(), self.offset);
+        }
         let mut opened = opened.selecting();
         if opened.guest() {
             opened.follow();
@@ -537,6 +562,8 @@ impl Scenario {
         let wanted = self.host_shows();
         let duration = self.duration();
         let heroes = self.entry().map(|e| e.heroes.clone());
+        let save = self.entry().filter(|_| self.is_load());
+        let save = save.map(|e| e.file.clone());
         let Some(network) = self.network.as_deref_mut() else {
             return;
         };
@@ -545,8 +572,11 @@ impl Scenario {
         };
         let asked = network.asks.len();
         if selected != network.setup.selection {
-            let heroes = Box::new(heroes.unwrap_or_default());
-            network.ask(Ask::Select(selected, heroes), &self.entries);
+            let ask = match selected.zip(save) {
+                Some((at, file)) => Ask::Save(at, file),
+                None => Ask::Select(selected, Box::new(heroes.unwrap_or_default())),
+            };
+            network.ask(ask, &self.entries);
         }
         if view != network.setup.view {
             network.ask(Ask::View(view), &self.entries);
@@ -554,7 +584,9 @@ impl Scenario {
         if panel != network.setup.panel {
             network.ask(Ask::Panel(panel), &self.entries);
         }
-        if let Some(duration) = duration.filter(|&d| d != network.setup.duration) {
+        // (A load's is its save's, whatever showed before.)
+        let duration = duration.filter(|&d| d != network.setup.duration && !network.setup.load);
+        if let Some(duration) = duration {
             let ask = Ask::Options(network.setup.difficulty, duration);
             network.ask(ask, &self.entries);
         }
@@ -650,7 +682,7 @@ impl Scenario {
     }
 
     /// The host's list came or grew (its messages 1023 to 1030, or 1083's): `entries` (each file
-    /// unused) from the place `from` on, 0 a new one; `last`: it is whole (1025), the wait over.
+    /// unused but a save's, by whose name it is listed) from the place `from` on, 0 a new one; `last`: it is whole (1025), the wait over.
     pub fn listing(&mut self, from: usize, entries: Vec<Entry>, last: bool) -> Did {
         let Some(network) = self.network.as_deref_mut().filter(|n| !n.setup.hosts()) else {
             return Did::default();
@@ -660,7 +692,13 @@ impl Scenario {
         let sent = &network.sent;
         self.entries.retain(|e| sent.contains(&e.file));
         for entry in entries {
-            let file = place(network.sent.len());
+            // (A save's row shows its file's name.)
+            let named = !entry.file.is_empty() && !network.sent.contains(&entry.file);
+            let file = if entry.saved.is_some() && named {
+                entry.file.clone()
+            } else {
+                place(network.sent.len())
+            };
             network.sent.push(file.clone());
             self.entries.push(Entry { file, ..entry });
         }
@@ -671,7 +709,31 @@ impl Scenario {
         Did::CHANGED
     }
 
+    /// The server's own `entry` in the place `at` of a load's list as sent (its file as it was): the
+    /// save the host selected, as the server keeps it.
+    pub fn listed_anew(&mut self, at: usize, entry: &Entry) -> Did {
+        let Some(network) = self.network.as_deref_mut() else {
+            return Did::default();
+        };
+        let Some(file) = network.sent.get(at).cloned() else {
+            return Did::default();
+        };
+        for listed in self.entries.iter_mut().chain(&mut network.own) {
+            if listed.file == file {
+                *listed = Entry {
+                    file: file.clone(),
+                    heroes: listed.heroes.clone(),
+                    ..entry.clone()
+                };
+            }
+        }
+        network.redo(&self.entries);
+        self.refreshed();
+        Did::CHANGED
+    }
+
     /// The selected map's heroes, from the host (a guest's), told before the setup that selects it.
+    /// A load's from the server, its host's too: the host has a save's summary alone.
     pub fn offered(&mut self, heroes: Heroes) {
         if let Some(network) = self.network.as_deref_mut() {
             network.heroes = heroes;
@@ -690,7 +752,7 @@ impl Scenario {
         Did::CHANGED
     }
 
-    /// The server refused Begin: why in the original's box over the screen, the setup going on
+    /// The server refused Begin, or the save a load's host selected: why in the original's box over the screen, the setup going on
     /// with what is still `open`.
     pub fn not_begun(&mut self, why: NotBegun, open: Vec<Ask>) -> Did {
         let did = self.not_taken(open);
@@ -699,6 +761,11 @@ impl Scenario {
             NotBegun::NoColour => self.texts.unplaced.clone(),
             NotBegun::TooFew => self.texts.too_few.clone(),
             NotBegun::Other => self.texts.chat.as_ref().and_then(|c| c.refused.clone()),
+            NotBegun::Gone | NotBegun::Unreadable => {
+                let texts = self.texts.chat.as_ref();
+                let at = usize::from(why == NotBegun::Unreadable);
+                texts.and_then(|c| c.unloaded[at].clone())
+            }
         };
         did.with(self.told(message))
     }
@@ -775,6 +842,9 @@ impl Scenario {
         self.show_panel(Panel::List);
         self.list();
         self.refreshed();
+        if self.is_load() {
+            self.no_saves();
+        }
     }
 
     /// The screen's list, its selection and its panel as the setup says, then the rest
@@ -843,7 +913,7 @@ impl Scenario {
         self.chosen = true;
         let selected = self.selected.and_then(|row| self.listed.get(row).copied());
         if let Some(entry) = selected
-            .filter(|_| !network.setup.hosts())
+            .filter(|_| !network.setup.hosts() || network.setup.load)
             .and_then(|at| self.entries.get_mut(at))
         {
             entry.heroes.clone_from(&network.heroes);
@@ -902,6 +972,11 @@ impl Scenario {
             self.refreshed();
             return Some(Did::CHANGED);
         }
+        // (`random_map_toggle` 0x57FEB0 returns at once in a load; its caller redraws all.)
+        if id == RANDOM && self.is_load() {
+            self.whole();
+            return Some(Did::CHANGED);
+        }
         // stub: MCL-STUB-50
         if id == RANDOM {
             let message = self.texts.random_stub.clone();
@@ -939,7 +1014,8 @@ impl Scenario {
     }
 
     /// Begin (186) of a network game's host (`scenario_begin_tail` 0x58BFC0): the original's
-    /// refusals, else asked, once. None in another game; a guest's never comes here
+    /// refusals, else asked, once; a load's Load, whose host needs no colour (531 is a new game's).
+    /// None in another game; a guest's never comes here
     /// ([`Scenario::network_click`]).
     pub(super) fn network_begin(&mut self) -> Option<Did> {
         self.settle();
@@ -954,7 +1030,8 @@ impl Scenario {
             let message = self.texts.no_maps.clone();
             return Some(self.told(message));
         };
-        let refusal = if colours[usize::from(network.setup.you & 7)].is_none() {
+        let load = network.setup.load;
+        let refusal = if !load && colours[usize::from(network.setup.you & 7)].is_none() {
             Some(Refusal::Unplaced)
         } else {
             (held < 2).then_some(Refusal::TooFew)
@@ -963,7 +1040,8 @@ impl Scenario {
             Some(Refusal::Unplaced) => self.texts.unplaced.clone(),
             Some(Refusal::TooFew) => self.texts.too_few.clone(),
             None => {
-                network.ask(Ask::Begin(file), &self.entries);
+                let ask = if load { Ask::Load } else { Ask::Begin(file) };
+                network.ask(ask, &self.entries);
                 return Some(Did::default());
             }
         };
