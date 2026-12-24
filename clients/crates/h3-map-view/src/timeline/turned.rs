@@ -17,8 +17,13 @@ impl Loop {
     }
 
     /// The viewer's own turn begins at `t` after another player's in a server's view: its tone
-    /// (`network_turn_window` 0x419D04, sysmsg.wav), whatever its start shows first.
+    /// (`network_turn_window` 0x419D04, sysmsg.wav), whatever its start shows first: once, before
+    /// the others' walks shown again where the turn begins with them (E24 M8 T11). Nothing in
+    /// another view.
     pub(super) fn own_begins(&mut self, t: u32) {
+        if !matches!(self.turned, Some((_, false))) {
+            return;
+        }
         self.turned = Some((t, true));
         if let Some(sound) = &mut self.sound {
             sound.always(t, &self.rules.clock.system);

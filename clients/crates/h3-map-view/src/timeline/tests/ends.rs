@@ -93,8 +93,9 @@ fn a_box_of_the_host_s_stays_through_a_message_kept_on_another_s_turn() {
 
 #[test]
 fn a_box_told_after_a_walk_waits_until_the_walk_was_shown() {
-    // `ai-walk`'s computer's turn as a server's view grafts it: its walk told, then a defeat it
-    // ended in. In a single machine's view (no input on the turn) the box holds the turn too.
+    // `ai-walk`'s computer's turn as a server's view grafts it: its walk told, on the map at once
+    // (E24 M8 T11), then a defeat it ended in. In a single machine's view (the walk drawn, no input on
+    // the turn) the box holds the turn too.
     for others in [true, false] {
         let (mut open, actions, ..) = computing("ai-walk");
         open.turns.truncate(1);
@@ -128,7 +129,7 @@ fn a_box_told_after_a_walk_waits_until_the_walk_was_shown() {
                 assert!(!l.settled(t));
             }
         }
-        assert!(stepped > 0 && opened.is_some_and(|t| t > stepped));
+        assert!((stepped > 0) != others && opened.is_some_and(|t| t > stepped.max(159)));
         assert!(l.settled(6_000), "{others}");
         assert_eq!(l.boxes_closed().len(), 1);
         let taken = core::array::from_fn(|r| before[r] + if others { adds[r] } else { 0 });

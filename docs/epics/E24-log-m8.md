@@ -2511,3 +2511,28 @@ Kit 4 (3c15fc09a: T10's state, protocol v163) on the user's Windows PC, the whol
 - **Fixed on the way:** `Loop::under_dialog` in the ask's own millisecond (§8.63, "As built").
 - **Stubs:** `MCL-STUB-97` new (local saves are not hosted); `CLT-STUB-6` narrowed. **Sounds:** none new.
 - **Left:** P6's rest (a third seat missing, the kit); P7, a local save hosted; the original's load lobby by hand.
+
+### M8 T11: the others' turns shown at the start of one's own (2026-12-24)
+
+- **The start:** MCL-Q336, the user's design of 2026-12-23; `map-client/e24-m8-t11` on the second look's branch (#1827,
+  protocol v167). The map client alone; no server, engine or protocol change.
+- **Read** (`exe.py`; design-m8 §8.64): every "again" and "undone" method of the twelve turn records, `step_seen`,
+  `hero_walk_animation`, `hero_select` under 0x696A04, `remove_map_object`'s third argument. 0x49B800 and 0x49B960
+  are records' methods, no network handlers, as the address map had them.
+- **Built:** `timeline/missed.rs` (the turns taken at once, the map before and after kept, the walks shown again, a hot
+  seat's rest of the wait), `Draw::replaying`, `Action::Down`; the window's keys while they show, two lines in its
+  report. `Loop::rested` gone.
+- **Found with it:** another player's hero told elsewhere by a teleport went back to his old tile at the next choice of
+  a hero (since T9). And a hang of the second look's paths (design-m8 §8.62; every mode): a view that opened with the
+  mouse over a tile past the day's reach asked the way there for ever and showed no frame. `judgement-day.window.txt`
+  met it on Red's day 2; mended in a commit of its own (`window.rs`, no way asked before the first frame).
+- **Tests:** `timeline/tests/missed.rs`, `play/tests/missed.rs`, `graft.rs`; `paint/running` compares a server's
+  waiting view too; the waiting tests of `defends`, `walkers`, `waiting`, `options`, `ends`, `clips`, `cursors`,
+  `turned` told anew.
+- **Checks:** GitHub's `clients.yml` on the branch (51463536846, coverage with it). On the installation, in windows:
+  `judgement-day.window.txt` whole, the hot seat's eight days (16 views, 2 438 frames read back exact, 2 470 changes as
+  the headless loop's, its replay the script's byte for byte, the walks shown again at four hand-overs); over a local
+  server `defend`, `duel`, `judgement-day`, `levelup`, `quick`, `rejoin`, `end`, `exit` (`*.online.window.sh`), stills of
+  `defend`'s walk looked at.
+- **New:** MCL-Q179, MCL-Q193. `MCL-STUB-84` not needed. **Sounds:** none new.
+- **Left:** the two answers; the Adventure Options' button (`MCL-STUB-7`).

@@ -7183,6 +7183,8 @@ request, `cross-lane`).
   a human), play's `a_week_s_first_view_keeps_its_cover_s_box_for_the_player` (Judgement Day:
   Blue's cover and box, Red's day-8 walk after the OK, then Blue's week's box) and the hot seat's
   `a_hero_come_into_sight_in_another_s_turn_starts_the_view_set_up_again`.
+  **Since E24 M8 T11** (the user, 2026-12-23; design-m8 §8.64) the replay starts at the box's OK, while the
+  cover's sound plays, and looks as the original's Replay Opponent Turn.
 
 ### 5.51 The battle's start and sound in play (M5 T11c)
 
