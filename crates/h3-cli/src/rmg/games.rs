@@ -9,10 +9,16 @@
 //! levels and its half's remainder by three the water (none, normal, islands). Two players, none for the
 //! computer alone, the SoD format, normal monsters.
 //!
-//! **The games.** `--games` *pairs* a map, each of a game seed of its own: once as the map is and once
+//! **The games.** `--games` *pairs* a map, each of a game seed no other pair of any map has ([`game_seed`]: with
+//! one for all maps the players' heroes and taverns are the same on every map, and their luck looks like
+//! a colour's or a start's advantage): once as the map is and once
 //! with the two colours swapped in the file, so that each start moves first once. Every colour is a
 //! computer's (`h3_sim::computer::Host::every`, the fair variant) at `--difficulty`, to the game's own
 //! end or the day limit, a draw. A start's score in a game is 1, a half for a draw, or 0.
+//!
+//! **The control.** With `--twin first` each map, of one level, is first made one that is the same for both
+//! its starts (`twin`): start 0 is level 0's. `last` names level 1's objects first in the file. Its generator is
+//! named `twin:` or `twin-last:` before the generator's name.
 //!
 //! **What is kept.** A file a pair, `<out>/<generator>/<size>-<map seed>-g<game>.toml`: the map's
 //! settings, template and balance as the default judges it, what each start gets, and per game its winner by start, its
@@ -37,6 +43,7 @@ use h3_sim::computer::{Host, Variant, turn_bound};
 use serde::{Deserialize, Serialize};
 
 use super::objective::ObjectiveOptions;
+use super::twin::twin;
 use super::{Args, GenerateOptions, compile, generate_map, resolved, water_text};
 use crate::ai::games::{self, Games};
 use crate::ai::sweep::{Outcome, computers};
@@ -59,6 +66,9 @@ pub struct GamesOptions {
     pub water_by_seed: bool,
     /// Whether both starts of a map get one town type, by the map seed, in place of the draw's two.
     pub same_town: bool,
+    /// Whether each map is made one that is the same for both starts ([`twin()`]), and then whether its
+    /// second level's objects come first.
+    pub twin: Option<bool>,
     /// The generators, as named.
     pub generators: Vec<String>,
     /// How many maps by each.
@@ -147,6 +157,9 @@ pub struct Pair {
     pub template: String,
     pub seed: u32,
     pub game: u32,
+    /// The games' seed, [`game_seed`]'s.
+    #[serde(default)]
+    pub game_seed: u64,
     pub profile: String,
     pub difficulty: u8,
     pub days: u32,
@@ -197,6 +210,11 @@ fn generator(name: &str) -> Result<Option<ObjectiveOptions>, String> {
     ObjectiveOptions::parse(&Args { options })
 }
 
+/// The seed of the pair `game` of the map of seed `map`, one of its own while a map has fewer than 1 000.
+pub(super) const fn game_seed(map: u32, game: u32) -> u64 {
+    map as u64 * 1000 + game as u64
+}
+
 const fn size_text(size: MapSize) -> &'static str {
     match size {
         MapSize::Small => "s",
@@ -207,6 +225,15 @@ const fn size_text(size: MapSize) -> &'static str {
 }
 
 impl GamesOptions {
+    /// The name in the results of the generator `name`.
+    fn label(&self, name: &str) -> String {
+        match self.twin {
+            None => name.to_owned(),
+            Some(false) => format!("twin:{name}"),
+            Some(true) => format!("twin-last:{name}"),
+        }
+    }
+
     /// The options of the map of `seed`.
     fn map(&self, seed: u32) -> GenerateOptions {
         let mut options = self.generate.clone();
@@ -229,13 +256,14 @@ impl Run {
     fn blank(&self, job: &Job) -> Pair {
         let map = self.options.map(job.seed);
         Pair {
-            generator: self.options.generators[job.generator].clone(),
+            generator: self.options.label(&self.options.generators[job.generator]),
             size: size_text(map.choices.size).to_owned(),
             levels: 1 + u8::from(map.choices.two_levels),
             water: water_text(map.choices.water).to_owned(),
             template: String::new(),
             seed: job.seed,
             game: job.game,
+            game_seed: game_seed(job.seed, job.game),
             profile: map.profile,
             difficulty: self.options.difficulty,
             days: self.options.days,
@@ -274,12 +302,16 @@ impl Run {
         });
         let mut raw =
             h3_map::parse(&bytes, &h3_map::Limits::default()).map_err(|e| format!("read: {e}"))?;
+        if let Some(turned) = self.options.twin {
+            raw = twin(&raw, job.seed as usize % 2, turned)?;
+            pair.judged = None;
+        }
         pair.factions = factions(&raw);
         for swapped in [false, true] {
             if swapped {
                 swap_colours(&mut raw)?;
             }
-            let game = self.play(&raw, job.game.into(), swapped)?;
+            let game = self.play(&raw, pair.game_seed, swapped)?;
             pair.games.push(game);
         }
         Ok(())
@@ -313,7 +345,8 @@ fn factions(raw: &RawMap) -> Vec<u32> {
         .collect()
 }
 
-/// The two colours of `raw` swapped: their entries in the header and their towns.
+/// The two colours of `raw` swapped: their entries in the header, with the main towns, and whatever they own on
+/// the map. A generated map has no teams, no hero of a colour's and no other place that names a colour.
 pub(super) fn swap_colours(raw: &mut RawMap) -> Result<(), String> {
     let played: Vec<usize> = (0..8)
         .filter(|&c| raw.players[c].details.is_some())
@@ -322,13 +355,18 @@ pub(super) fn swap_colours(raw: &mut RawMap) -> Result<(), String> {
         return Err(format!("{} colours", played.len()));
     };
     raw.players.swap(a, b);
+    let other = |owner: u32| match owner as usize {
+        o if o == a => b as u32,
+        o if o == b => a as u32,
+        _ => owner,
+    };
     for object in &mut raw.objects {
-        if let Body::Town(town) = &mut object.body {
-            town.owner = match usize::from(town.owner) {
-                o if o == a => b as u8,
-                o if o == b => a as u8,
-                _ => town.owner,
-            };
+        match &mut object.body {
+            Body::Town(town) => town.owner = other(town.owner.into()) as u8,
+            Body::Mine { owner } | Body::Owned { owner } | Body::Garrison { owner, .. } => {
+                *owner = other(*owner);
+            }
+            _ => {}
         }
     }
     Ok(())
@@ -535,10 +573,11 @@ impl Games for Run {
 }
 
 /// The command's own options beside `generate`'s.
-const OPTIONS: [&str; 12] = [
+const OPTIONS: [&str; 13] = [
     "summary",
     "generators",
     "same-town",
+    "twin",
     "maps",
     "games",
     "first-game",
@@ -583,6 +622,12 @@ pub(super) fn main(args: &Args) -> Result<(), String> {
         levels_by_seed: args.get("levels").is_none(),
         water_by_seed: args.get("water").is_none(),
         same_town: args.number("same-town", false)?,
+        twin: match args.get("twin") {
+            None => None,
+            Some("first") => Some(false),
+            Some("last") => Some(true),
+            Some(other) => return Err(format!("--twin {other}: first or last")),
+        },
         generators: (args.get("generators").unwrap_or("original,sod:default"))
             .split(',')
             .map(str::to_owned)
@@ -610,7 +655,15 @@ pub fn run(options: &GamesOptions) -> Result<usize, String> {
     let wrong = |p: &&Pair| {
         (p.policy, p.days, p.difficulty) != (POLICY_VERSION, options.days, options.difficulty)
     };
-    if let Some(p) = games::results(&options.out)?.iter().find(wrong) {
+    let found = games::results::<Pair>(&options.out)?;
+    if found
+        .iter()
+        .any(|p| p.game_seed != game_seed(p.seed, p.game))
+    {
+        let out = options.out.display();
+        return Err(format!("{out} holds games of seeds the maps share"));
+    }
+    if let Some(p) = found.iter().find(wrong) {
         return Err(format!(
             "{} holds games of policy {} to day {} at difficulty {}",
             options.out.display(),
@@ -635,7 +688,9 @@ pub fn run(options: &GamesOptions) -> Result<usize, String> {
         for k in 0..options.maps {
             let seed = options.generate.seed.wrapping_add(k);
             for (generator, name) in options.generators.iter().enumerate() {
-                let dir = options.out.join(name.replace([':', '/'], "-"));
+                let dir = options
+                    .out
+                    .join(options.label(name).replace([':', '/'], "-"));
                 std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
                 let path = dir.join(format!("{size}-{seed:05}-g{game}.toml"));
                 if !path.exists() {
@@ -747,24 +802,25 @@ struct Case {
     lead: f64,
     /// The measure's total.
     total: f64,
-    /// The first start's score less a half in each game.
+    /// The first start's score less a half, the mean of each pair's two games.
     won: Vec<f64>,
 }
 
 impl Case {
-    fn new(judged: &Judged, won: Vec<f64>) -> Self {
+    fn new(judged: Option<&Judged>, won: Vec<f64>) -> Self {
         let weights = Fairness::default().weights.map(f64::from);
         let mut parts = [0.0; 5];
         for (k, part) in parts.iter_mut().enumerate() {
-            let [a, b] = [0, 1].map(|s| judged.starts.get(s).map_or(0, |start| start[k]));
+            let start = |s: usize| judged.and_then(|j| j.starts.get(s));
+            let [a, b] = [0, 1].map(|s| start(s).map_or(0, |start| start[k]));
             let better = f64::from(i8::from(a > b) - i8::from(a < b));
-            *part = better * f64::from(judged.scores[k]) / 10_000.0;
+            *part = better * judged.map_or(0.0, |j| f64::from(j.scores[k])) / 10_000.0;
         }
         let lead = parts.iter().zip(weights).map(|(p, w)| p * w).sum::<f64>();
         Self {
             parts,
             lead: lead / weights.iter().sum::<f64>(),
-            total: f64::from(judged.total) / 10_000.0,
+            total: judged.map_or(0.0, |j| f64::from(j.total)) / 10_000.0,
             won,
         }
     }
@@ -775,7 +831,8 @@ impl Case {
     }
 
     /// An estimate of the square of what [`Self::share`] would be over endless games: the mean product of two
-    /// different games. None of one game.
+    /// different pairs. The two games of a pair do not tell: the luck of their seed goes with the colour, so
+    /// what it gives a start in one it takes in the other. None of one pair.
     fn square(&self) -> Option<f64> {
         let n = self.won.len() as f64;
         let sum: f64 = self.won.iter().sum();
@@ -834,7 +891,7 @@ pub fn summary(results: &[Pair]) -> String {
     text += &"---:|".repeat(13);
     text.push('\n');
     let mut groups: BTreeMap<(Option<usize>, &str), Maps<'_>> = BTreeMap::new();
-    for pair in results.iter().filter(|p| p.judged.is_some()) {
+    for pair in results.iter().filter(|p| !p.games.is_empty()) {
         let size = ["s", "m", "l", "xl"].iter().position(|s| *s == pair.size);
         let group = groups.entry((size, &pair.generator)).or_default();
         group.entry(pair.seed).or_default().push(pair);
@@ -848,11 +905,10 @@ pub fn summary(results: &[Pair]) -> String {
         let won = |g: &Played| g.winner.map_or(0.0, |w| 0.5 - f64::from(w));
         let cases: Vec<Case> = (maps.values())
             .filter_map(|pairs| {
-                let played = pairs.iter().flat_map(|pair| &pair.games);
-                let played = played.filter(|game| game.outcome == Outcome::Played);
-                let won: Vec<f64> = played.map(won).collect();
-                let judged = pairs[0].judged.as_ref()?;
-                (!won.is_empty()).then(|| Case::new(judged, won))
+                let whole = |p: &&&Pair| p.games.iter().all(|g| g.outcome == Outcome::Played);
+                let of = |pair: &&Pair| mean(&pair.games.iter().map(won).collect::<Vec<_>>());
+                let won: Vec<f64> = pairs.iter().filter(whole).map(of).collect();
+                (!won.is_empty()).then(|| Case::new(pairs[0].judged.as_ref(), won))
             })
             .collect();
         if cases.is_empty() {
@@ -871,6 +927,11 @@ pub fn summary(results: &[Pair]) -> String {
             .collect();
         let shares: Vec<f64> = cases.iter().map(Case::share).collect();
         let squares: Vec<f64> = cases.iter().filter_map(Case::square).collect();
+        let spread = if squares.is_empty() {
+            "-".to_owned()
+        } else {
+            format!("{:.2}", mean(&squares).max(0.0).sqrt())
+        };
         let mut called: Vec<(f64, f64)> = (cases.iter())
             .filter(|c| c.lead != 0.0)
             .map(|c| (c.lead.abs(), 0.5 + c.share() * c.lead.signum()))
@@ -890,7 +951,7 @@ pub fn summary(results: &[Pair]) -> String {
         let _ = writeln!(
             text,
             "| {size} | {generator} | {} | {} | {:.0} | {} | {:.1} | {:.1} | {:.3} ± {:.3} | {:.3} ± {:.3} \
-             | {:.2} | {:.3} ± {:.3} | {} | {} | {} |",
+             | {} | {:.3} ± {:.3} | {} | {} | {} |",
             cases.len(),
             games.len(),
             100.0 * drawn,
@@ -901,7 +962,7 @@ pub fn summary(results: &[Pair]) -> String {
             half_width(&shares),
             0.5 + mean(&movers),
             half_width(&movers),
-            mean(&squares).max(0.0).sqrt(),
+            spread,
             mean(&better),
             half_width(&better),
             [0, 1, 2].map(third).join(" "),

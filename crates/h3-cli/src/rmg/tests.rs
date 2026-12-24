@@ -1097,6 +1097,59 @@ fn bench_generates_objective_maps_too() {
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
+/// E30 T7b: a twin is the same map for both its players: with its levels exchanged and its colours swapped it is
+/// itself again, whichever start it keeps and whichever level comes first in the file; the game builds it.
+#[test]
+fn a_twin_is_the_same_for_both_its_players() {
+    use h3_map::model::Body;
+    let packs = root().join("packs");
+    let map = |levels: &str| {
+        let mut args = strings(&["--out", "none", "--packs-dir", packs.to_str().unwrap()]);
+        args.extend(strings(&["--seed", "8", "--size", "s", "--humans", "none"]));
+        args.extend(strings(&["--players", "2", "--computers", "0"]));
+        args.extend(strings(&["--water", "none", "--levels", levels]));
+        let file = generated(&args).unwrap().file;
+        h3_map::read(&file, &h3_map::Limits::default()).unwrap()
+    };
+    let raw = map("1");
+    let rules = crate::ai::census::original_rules_of("base:faithful").unwrap();
+    for (kept, turned) in [(0, false), (0, true), (1, false)] {
+        let twin = twin::twin(&raw, kept, turned).unwrap();
+        let mut other = twin.clone();
+        games::swap_colours(&mut other).unwrap();
+        for player in &mut other.players {
+            if let Some(town) = player.details.as_mut().and_then(|d| d.main_town.as_mut()) {
+                town.pos.z = 1 - town.pos.z;
+            }
+        }
+        let half = other.objects.len() / 2;
+        other.objects.rotate_left(half);
+        for object in &mut other.objects {
+            object.pos.z = 1 - object.pos.z;
+            // The copies' identifiers are their own.
+            if let Body::Monster(monster) = &mut object.body {
+                monster.identifier = monster.identifier.map(|i| i ^ (1 << 24));
+            }
+            if let Body::Town(town) = &mut object.body {
+                town.identifier = town.identifier.map(|i| i ^ (1 << 24));
+            }
+        }
+        assert!(twin == other, "start {kept}, turned {turned}");
+        let first = usize::from(twin.objects[0].pos.z);
+        assert_eq!(first, usize::from(turned));
+        let owners: Vec<u8> = (twin.objects.iter())
+            .filter_map(|o| match &o.body {
+                Body::Town(town) if town.owner != 0xFF => Some(town.owner),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(owners.len(), 2);
+        let setup = h3_map::import(&twin, &rules).unwrap();
+        h3_game::GameState::new(&rules, &setup, 1).unwrap();
+    }
+    assert!(twin::twin(&map("2"), 0, false).is_err());
+}
+
 /// E30 increment 7: a pair of games on a map by each generator asked for, once as made and once with the
 /// colours swapped, each the game a host of fair players plays by a plain loop; it resumes, keeps one
 /// measurement a folder and prints a line a game.
@@ -1144,12 +1197,20 @@ fn games_are_played_in_pairs_with_the_colours_swapped() {
     let mut again = other.clone();
     games::swap_colours(&mut again).unwrap();
     assert_eq!(raw, again);
+    let setups = [&raw, &other].map(|raw| format!("{:#?}", h3_map::import(raw, &rules).unwrap()));
+    let changed = (setups[0].lines().zip(setups[1].lines())).filter(|(a, b)| a != b);
+    let (mut made, mut swapped): (Vec<&str>, Vec<&str>) = changed.unzip();
+    // Both players' town types (as a mask and by name) and main towns, both towns' owners.
+    assert_eq!(made.len(), 8);
+    made.sort_unstable();
+    swapped.sort_unstable();
+    assert_eq!(made, swapped);
     for (raw, game) in [&raw, &other].into_iter().zip(&found[0].games) {
         let mut setup = h3_map::import(raw, &rules).unwrap();
         setup.difficulty = 1;
         crate::ai::sweep::computers(&mut setup);
-        let mut state = h3_game::GameState::new(&rules, &setup, 0).unwrap();
-        let mut host = Host::every(0, 2, Variant::Fair);
+        let mut state = h3_game::GameState::new(&rules, &setup, 8000).unwrap();
+        let mut host = Host::every(8000, 2, Variant::Fair);
         let mut commands = 0;
         while !state.is_over() && state.day() <= 2 {
             let (actor, command) = host.next(&state, &rules).unwrap();
@@ -1211,6 +1272,7 @@ fn the_games_summary_counts_the_better_start_s_wins() {
         template: "T".to_owned(),
         seed,
         game: 0,
+        game_seed: games::game_seed(seed, 0),
         profile: "base:faithful".to_owned(),
         difficulty: 1,
         days: 112,
@@ -1233,6 +1295,14 @@ fn the_games_summary_counts_the_better_start_s_wins() {
         pair(2, 3_200, [8, 5], [Some(0), None]),
         pair(3, 4_800, [9, 5], [Some(0), Some(0)]),
         pair(4, 6_400, [3, 9], [Some(1), Some(1)]),
+        Pair {
+            game: 1,
+            ..pair(3, 4_800, [9, 5], [Some(0), None])
+        },
+        Pair {
+            game: 1,
+            ..pair(4, 6_400, [3, 9], [Some(1), Some(1)])
+        },
         // No map was made: left out.
         Pair {
             judged: None,
@@ -1245,17 +1315,17 @@ fn the_games_summary_counts_the_better_start_s_wins() {
     let cells: Vec<&str> = row.split('|').map(str::trim).collect();
     assert_eq!(
         cells[1..9],
-        ["s", "original", "4", "8", "12", "30", "2.0", "7.5"],
+        ["s", "original", "4", "12", "17", "35", "2.0", "7.5"],
         "{text}"
     );
-    // The first start won 4.5 of 8, who moves first 5.5.
-    assert!(cells[9].starts_with("0.562 ±"), "{text}");
-    assert!(cells[10].starts_with("0.688 ±"), "{text}");
-    // The products -0.25, 0, 0.25 and 0.25: their mean 0.0625 is the spread's square.
-    assert_eq!(cells[11], "0.25", "{text}");
-    // The better start's shares 0.5, 0.75, 1 and 1.
-    assert!(cells[12].starts_with("0.812 ±"), "{text}");
-    assert_eq!(cells[13], "0.50 0.75 1.00", "{text}");
+    // The first start won 6 of 12, who moves first 8.
+    assert!(cells[9].starts_with("0.500 ±"), "{text}");
+    assert!(cells[10].starts_with("0.667 ±"), "{text}");
+    // Two maps have two pairs: the products 0.5 by 0.25 and -0.5 by -0.5, their mean's root.
+    assert_eq!(cells[11], "0.43", "{text}");
+    // The better start's shares 0.5, 0.75, 0.875 and 1.
+    assert!(cells[12].starts_with("0.781 ±"), "{text}");
+    assert_eq!(cells[13], "0.50 0.75 0.94", "{text}");
     assert_eq!(cells[14], "+1.00", "{text}");
     assert_eq!(cells[15], "+1.00 - - - -", "{text}");
 }

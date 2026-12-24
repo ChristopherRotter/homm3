@@ -58,6 +58,7 @@ pub mod games;
 pub mod objective;
 #[cfg(test)]
 mod tests;
+mod twin;
 
 use objective::ObjectiveOptions;
 
@@ -77,8 +78,8 @@ pub const USAGE: &str = "usage:
   h3 rmg games --out <folder> [--generators original,sod:default,sod:default/0+0] [--maps N]
                   [--games N] [--first-game N] [--days 112] [--difficulty 0..4] [--threads 2]
                   [--hang-s 1800] [--seed N] [--size s|m|l|xl] [--levels 1|2]
-                  [--water none|normal|islands|random] [--packs-dir packs] [--packs base,ab,sod]
-                  [--profile base:faithful]
+                  [--water none|normal|islands|random] [--same-town true] [--twin first|last]
+                  [--packs-dir packs] [--packs base,ab,sod] [--profile base:faithful]
   h3 rmg games --rows|--summary <folder>";
 
 /// The options `generate` takes besides the objective generator's ([`objective`]).
