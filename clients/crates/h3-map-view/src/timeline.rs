@@ -7599,9 +7599,16 @@ impl Loop {
     /// The level-ups due now shown one after another (E24 M4 T2c), `after` following the last;
     /// `after` given back when none is due.
     fn level_up(&mut self, t: u32, after: After) -> Result<Option<After>, Unplayable> {
-        let mut due = self.levels_due()?;
+        self.due_levels = self.levels_due()?;
+        Ok(self.levels_shown(t, after))
+    }
+
+    /// The level-ups known due ([`Loop::due_levels`]) shown one after another, `after` following
+    /// the last; `after` given back when there is none.
+    fn levels_shown(&mut self, t: u32, after: After) -> Option<After> {
+        let mut due = core::mem::take(&mut self.due_levels);
         let Some(open) = due.pop_front() else {
-            return Ok(Some(after));
+            return Some(after);
         };
         // Play's status after the reply that opened them (E24 M6 T3a), unless an answer's
         // later.
@@ -7619,7 +7626,7 @@ impl Loop {
                 hero: None,
             },
         );
-        Ok(None)
+        None
     }
 
     /// The dialog of `leveling`'s open level built (`hero_level_up` 0x4DA9F2 on): its sound
@@ -8979,13 +8986,13 @@ impl Loop {
             (AfterBattle::Boxes, _) => {
                 self.draw(t);
                 self.rest = rest.map(|answer| (fight.battle, answer));
-                if let Some(After::Rest(find)) = self.level_up(t, After::Rest(find))? {
+                if let Some(After::Rest(find)) = self.levels_shown(t, After::Rest(find)) {
                     return self.rest_after(t, find);
                 }
             }
             (AfterBattle::Taken, Some(object)) => {
                 if let Some(After::Taken(find, object)) =
-                    self.level_up(t, After::Taken(find, object))?
+                    self.levels_shown(t, After::Taken(find, object))
                 {
                     self.monster_taken(t, find, object);
                 }
@@ -8997,7 +9004,7 @@ impl Loop {
                 self.draw(t);
                 let defender = fight.defender.unwrap_or(Defender::Hero);
                 if let Some(After::Won(find, defender)) =
-                    self.level_up(t, After::Won(find, defender))?
+                    self.levels_shown(t, After::Won(find, defender))
                 {
                     self.won(t, find, defender);
                 }
@@ -9023,7 +9030,7 @@ impl Loop {
             _ => {
                 self.draw(t);
                 // Its levels (E24 M4 T6, R2-3: a record's, none dropped), then the visit's end.
-                if let Some(After::Visited(find)) = self.level_up(t, After::Visited(find))? {
+                if let Some(After::Visited(find)) = self.levels_shown(t, After::Visited(find)) {
                     self.visited(t, find);
                 }
             }

@@ -7043,7 +7043,15 @@ fn every_offer_and_choice_is_asked_or_noticed_on_any_object() {
                 gold: gold[0],
                 experience: 500,
             }),
-            Box::new(notice(Notice::Visit)),
+            Box::new(|a: &Ask| {
+                matches!(
+                    a,
+                    Ask::Chest {
+                        gold: 1000,
+                        experience: 500
+                    }
+                )
+            }),
         ),
         (primary(war, false), Box::new(|a: &Ask| *a == Ask::Arena(1))),
         (
@@ -7063,17 +7071,12 @@ fn every_offer_and_choice_is_asked_or_noticed_on_any_object() {
                 "{class}: {decision:?} {ask:?}"
             );
         }
-        // A visit's notice closed by the engine's default: an offer declined, a chest's gold.
+        // A visit's notice an offer's alone (E24 M7's review, item 3: never a choice's), declined.
         if visits::opened(decision, [0, 0], None, "") == Some(Ask::Notice(Notice::Visit)) {
-            let default = match decision {
-                Decision::Offer { .. } => Answer::Offer {
-                    consent: Consent::Decline,
-                },
-                _ => Answer::Chest {
-                    choice: h3_protocol::wire::game::ChestChoice::Gold,
-                },
+            let declined = Answer::Offer {
+                consent: Consent::Decline,
             };
-            assert_eq!(closing(decision), Some(default), "{decision:?}");
+            assert_eq!(closing(decision), Some(declined), "{decision:?}");
         }
     }
     assert_eq!(

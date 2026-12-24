@@ -446,9 +446,9 @@ fn guards_asked(visit: &Visit, [class, subclass]: [u32; 2]) -> Option<Told> {
 /// artifact's or dwelling's, `MCL-STUB-1`; a random monster's until E24 M5 T9a): a choice of a
 /// primary skill the Arena's without leaving, else a School's (of War where its first skill is
 /// Attack: ADVEVENT 158), a monster's offers a monster's (its creature the tile's subclass); and
-/// every offer or choice left (its object's class not the one the view places it on) a visit's
-/// notice ([`Notice::Visit`]), closed by the engine's default for it ([`crate::notice::closing`]),
-/// so that no decision stays open unseen.
+/// every offer left (its object's class not the one the view places it on) a visit's
+/// notice ([`Notice::Visit`]), declined at its OK ([`crate::notice::closing`]), so that no decision
+/// stays open unseen; a chest's choice is asked whatever the class (E24 M7's review, item 3).
 ///
 /// Since E24 M5 T6e1 (design §5.37, *provisional*; no longer `MCL-STUB-7`'s notices) the guards'
 /// questions, their OK the battle: a mine's (ADVEVENT 84, [`Ask::Mine`]: a neutral one's; another
@@ -647,8 +647,8 @@ pub fn opened(
         },
         _ => None,
     };
-    // Any offer or choice left: a visit's notice (E24 M5 T8, F3, R3-1).
-    let visit = matches!(decision, Decision::Offer { .. } | Decision::Choice { .. });
+    // Any offer left: a visit's notice (E24 M5 T8, F3, R3-1); every choice is asked.
+    let visit = matches!(decision, Decision::Offer { .. });
     asked
         .or_else(|| Notice::of(decision).map(Ask::Notice))
         .or_else(|| visit.then_some(Ask::Notice(Notice::Visit)))
