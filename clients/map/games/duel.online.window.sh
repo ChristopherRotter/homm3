@@ -28,10 +28,11 @@
 # game's clock, the battle hosted and closed, its clock's ten warnings and its run-out's line in
 # the battle's chat, the turn's timer stopped through the battle with more than 40 s left at the
 # return and no battle's time taken off it, no turn passed on by the battle; Blue's the battle
-# told on Red's walk, hosted and closed, its end laid out (Red's win, Blue's hero off the map), the
-# view waiting on, Red's line alone in its battle's chat; the server's journal holds Red's two steps, its
-# battle commands the server's computer's (none of Red's own), Blue's own battle commands, one End
-# Turn of Red's and Blue's turn ended by the server's clock; each seat's record is the server's
+# told on Red's walk, hosted and closed, its end laid out (Red's win, Blue's hero off the map: its
+# dissolve whole in both windows), the view waiting on, Red's line alone in its battle's chat; the
+# server's journal holds Red's two steps, its battle commands the server's computer's (none of
+# Red's own), Blue's own battle commands, one End Turn of Red's and Blue's turn ended by the
+# server's clock; each seat's record is the server's
 # from its first message (checked by each client against the server's at its end, byte for byte).
 # It prints both reports and ends 0 when all came; --keep keeps the scratch directory (the
 # server's log and journal, `data/whole/1.journal`; Red's report and its screens under `red/`,
@@ -151,6 +152,9 @@ for file in "$report" "$work/blue.txt"; do
     expect "$file" "headless: ([0-9]+) of \\1 changes shown as the headless loop's\$"
     count "$file" " ms: the battle hosted, [0-9]+ frames shown, closed: " 1
     expect "$file" "^the seat's record: the server's, messages 1 to [0-9]+\$"
+    # Blue's beaten hero dissolves in both, no step left out by a late window (E24 M8, the second look).
+    count "$file" " ms: a dissolve shown in [0-9]+ steps\$" 1
+    count "$file" " ms: a dissolve shown in 8 steps\$" 1
 done
 # Red's window: the clock, its line, the battle's warnings and run-out in its chat, the turn's
 # timer resumed.

@@ -40,6 +40,9 @@
       "void": "The server ended this game: it reached its limit without an end.",
       "over": "This game is over."
     },
+    "chat": {
+      "unsaid": "A line of yours was not passed on: too many at once.  Type it again."
+    },
     "seat": {
       "away": "{{name}} is away.  The computer takes over in {{minutes}} min.",
       "waits": "{{name}} is away.  The game waits.",

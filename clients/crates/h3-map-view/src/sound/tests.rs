@@ -960,6 +960,42 @@ fn another_s_turn_plays_its_tune_alone_and_the_own_start_the_map_s_again() {
 }
 
 #[test]
+fn at_a_sound_volume_of_0_the_surroundings_are_not_looked_for() {
+    // E24 M8, the second look (design-m8 §8.53; `ambient_sounds_at` 0x41844D): at 0 a step's end
+    // leaves the loop as it stands, a selection's ends it and finds none; raised, the next scan
+    // finds it anew. The Music bar reaches none of it: no cue of a loop's says the music's.
+    let home = Pos { x: 1, y: 1, z: 0 };
+    let mut s = sound(tiles(4, |_, _| 2, |x, _| (x == 2).then_some(1)));
+    s.start(0, [1, 1, 0], None);
+    let loops = |s: &mut Sound| -> Vec<Cue> {
+        let cues = s.take().into_iter().map(|(_, cue)| cue);
+        cues.filter(|c| {
+            matches!(
+                c,
+                Cue::Loop { .. } | Cue::LoopStop { .. } | Cue::LoopVolume { .. }
+            )
+        })
+        .collect()
+    };
+    let begun = loops(&mut s);
+    assert!(
+        matches!(begun[..], [Cue::Loop { slot: 0, .. }, _]),
+        "{begun:?}"
+    );
+    assert!(s.audible(false) && !s.audible(false));
+    s.step_end(5, [2, 1, 0], home, true, 0);
+    assert_eq!(loops(&mut s), []);
+    s.select(6, [1, 1, 0], home, true);
+    assert_eq!(loops(&mut s), [Cue::LoopStop { slot: 0 }]);
+    s.select(7, [1, 1, 0], home, true);
+    s.step_end(8, [2, 1, 0], home, true, 0);
+    assert_eq!(loops(&mut s), []);
+    assert!(s.audible(true));
+    s.select(9, [1, 1, 0], home, true);
+    assert_eq!(loops(&mut s), begun);
+}
+
+#[test]
 fn a_hot_seat_s_cover_fades_the_music_and_plays_its_sound() {
     // E24 M5 T5 (design §5.31): the music faded (its terrain forgotten: the start asks it again),
     // the cover's sound on its own channel; their lines.

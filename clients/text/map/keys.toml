@@ -86,6 +86,11 @@ id = "map.link.lost"
 [[key]]
 id = "map.link.back"
 
+# A line of the player's own the server refused (E24 M8, the second look, design-m8 §8.29,
+# *provisional*): a system line of the chat; the original passes every line on.
+[[key]]
+id = "map.chat.unsaid"
+
 # A server's game stopped for another day in place of Save (E24 M8 T8b, design-m8 §8.50, MCL-Q148 (b),
 # *provisional*: the server keeps the game, no client can write it): the question over the map (its
 # OK the host's pause, another seat's an ask of the host), and the ask told the others in the chat.

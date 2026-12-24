@@ -1218,7 +1218,7 @@ fn sends_before_the_clock_count_until_it_is_read() {
     assert!(pace.release(Some(5_999)).is_empty());
     assert_eq!(pace.release(Some(6_000)), vec![10_u8, 11]);
     pace.push(12);
-    pace.clear();
+    assert_eq!(pace.clear(), [12]);
     assert_eq!(pace.waiting(), 0);
     assert!(pace.release(Some(9_000)).is_empty());
 }

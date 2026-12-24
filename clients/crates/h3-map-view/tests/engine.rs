@@ -1947,17 +1947,23 @@ fn a_record_s_walks_and_turns() {
     let text = session_record(&g, 7);
     let loaded = engine::load(&text, &g.bytes, rules()).unwrap();
     let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
-    // The walk: its tiles, its points at its last step, its whole reveal at its first (MCL-Q39
-    // (c)): the rows above the explored circle.
+    // The walk: its tiles, each step's points and the row above the explored circle it lifts
+    // (MCL-Q39 (a), design-m8 §8.62).
     let [walk] = &played.moves[..] else {
         panic!("one walk: {:?}", played.moves);
     };
     let at = |x, y| h3_map::model::Pos { x, y, z: 0 };
     assert_eq!(walk.tiles, [at(10, 9), at(10, 8)]);
-    assert_eq!(walk.points[0], None);
-    assert!(walk.points[1].is_some_and(|p| p > 0 && p < 2000));
-    assert!(!walk.revealed[0].is_empty() && walk.revealed[1].is_empty());
-    assert!(walk.revealed[0].iter().all(|t| t.y < 8));
+    let [Some(first), Some(second)] = walk.points[..] else {
+        panic!("each step's points: {:?}", walk.points);
+    };
+    assert!(second > 0 && first > second && first < 2000);
+    // Within 5 tiles of (10, 9), then of (10, 8): rows 4 and 3 at their nearest.
+    let rows = |k: usize| walk.revealed[k].iter().map(|t| t.y).min();
+    assert_eq!(
+        (rows(0), rows(1), walk.revealed.len()),
+        (Some(4), Some(3), 2)
+    );
     assert_eq!(played.ends, [Some(at(10, 8))]);
     // Red's turns' starts, days 2 to 8: the date's window, the panels' kingdom with the day, the
     // week's kind and its client's name (MCL-Q40 (b): week 2 the names' second).
@@ -2514,6 +2520,152 @@ fn a_record_s_walks_short_of_their_paths() {
         },
     });
     assert_eq!(read(flight), read(walk(vec![p(10, 9), p(10, 8)])));
+}
+
+#[test]
+fn a_record_s_walk_takes_its_points_and_lifts_the_fog_step_by_step() {
+    // E24 M8 (MCL-Q39 (a), design-m8 section 8.62): each step its own points (protocol v112) and
+    // the tiles within the hero's scouting radius of the tile it enters, each at the first step
+    // that shows it; the change of the visit at the end (a Swan Pond's 0, an observatory's far
+    // tiles) past the steps.
+    use h3_protocol::wire::game::{
+        AdventureCommand, AdventureEvent, AdventureReveal, Artifact, GameCommand, GameEvent,
+        GameReveal, Pos, RevealedArea, RevealedView, SkillLevel, Tile,
+    };
+    let g = game();
+    let red = red_hero(&g);
+    let p = |x, y| Pos { x, y, level: 0 };
+    let step = |from, to, points| GameEvent::Adventure {
+        event: AdventureEvent::HeroStepped {
+            hero: red,
+            from: Some(from),
+            to: Some(to),
+            points,
+        },
+    };
+    let left = |movement| GameEvent::Adventure {
+        event: AdventureEvent::MovementChanged {
+            hero: red,
+            movement,
+            max_movement: 2000,
+            can_move: movement > 0,
+        },
+    };
+    let seen = RevealedView {
+        explored: true,
+        view: Tile::Seen {
+            terrain: 2,
+            road: None,
+            river: None,
+            blocked: false,
+            visitable: false,
+            no_native: false,
+            winds: false,
+            hole: false,
+        },
+    };
+    // Column 10 from row 0 to 4 under the fog, then all of it told explored.
+    let mut fogged = g.observation.clone();
+    for y in 0..5 {
+        let word = y * usize::from(fogged.adventure.stride);
+        fogged.adventure.explored[word].0 &= !(1 << 10);
+    }
+    let reveal = ServerMessage::GameReveal {
+        n: 52,
+        reveal: GameReveal {
+            adventure: AdventureReveal {
+                pictures: Default::default(),
+                viewer: 0,
+                palette: vec![seen],
+                areas: vec![RevealedArea {
+                    corner: p(10, 0),
+                    width: 1,
+                    tiles: vec![1; 5],
+                }],
+                heroes: Vec::new(),
+                objects: Vec::new(),
+                boats: Vec::new(),
+                towns: Vec::new(),
+            },
+            heroes: Vec::new(),
+            towns: Vec::new(),
+            garrisons: Vec::new(),
+            lost: h3_protocol::wire::game::LostView::default(),
+        },
+    };
+    let walked = |points: [Option<u32>; 2], end, worn: &[&str], scouting: u8| {
+        let mut view = fogged.clone();
+        let info = view.heroes.iter_mut().find(|h| h.id == red).unwrap();
+        let details = info.details.as_mut().unwrap();
+        for (slot, key) in details.worn.iter_mut().zip(worn) {
+            *slot = Some(Artifact {
+                artifact: rules().core().artifact_by_key(key).unwrap().raw(),
+                spell: None,
+            });
+        }
+        details.skills = (scouting > 0)
+            .then(|| SkillLevel {
+                skill: rules().core().skill_by_key("base:scouting").unwrap().raw(),
+                level: scouting,
+            })
+            .into_iter()
+            .collect();
+        let walk = accepted(GameCommand::Adventure {
+            command: AdventureCommand::MoveHero {
+                hero: red,
+                path: vec![p(10, 9), p(10, 8)],
+            },
+        });
+        let told = vec![
+            step(p(10, 10), p(10, 9), points[0]),
+            step(p(10, 9), p(10, 8), points[1]),
+            left(end),
+        ];
+        let record = text(
+            &g.header,
+            &[snapshot(&view), walk, events(told), reveal.clone()],
+        );
+        let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
+        let mut played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
+        let walk = played.moves.remove(0);
+        let rows = walk.revealed.iter();
+        let rows: Vec<Vec<u8>> = rows.map(|r| r.iter().map(|t| t.y).collect()).collect();
+        (walk.points, rows)
+    };
+    let told = [Some(1900), Some(1800)];
+    let rows = |rows: [&[u8]; 3]| rows.map(<[u8]>::to_vec).to_vec();
+    // Five tiles: row 4 from (10, 9), row 3 from (10, 8), the rest the visit's.
+    let (points, shown) = walked(told, 1800, &[], 0);
+    assert_eq!(points, [Some(1900), Some(1800)]);
+    assert_eq!(shown, rows([&[4], &[3], &[0, 1, 2]]));
+    // The visit's own change of the points.
+    let (points, _) = walked(told, 0, &[], 0);
+    assert_eq!(points, [Some(1900), Some(1800), Some(0)]);
+    // A record of before v112 tells the last's alone.
+    let (points, _) = walked([None; 2], 1800, &[], 0);
+    assert_eq!(points, [None, Some(1800)]);
+    // Scouting, the Speculum and the Spyglass (each once) a tile each.
+    let glass = "base:spyglass";
+    let six = rows([&[3, 4], &[2], &[0, 1]]);
+    assert_eq!(walked(told, 1800, &[], 1).1, six);
+    assert_eq!(walked(told, 1800, &[glass, glass], 0).1, six);
+    let eight = walked(told, 1800, &[glass, "base:speculum"], 1).1;
+    assert_eq!(eight, [vec![1, 2, 3, 4], vec![0]]);
+    // A hero without details: the adventure's own radius.
+    let mut bare = fogged.clone();
+    let info = bare.heroes.iter_mut().find(|h| h.id == red).unwrap();
+    info.details = None;
+    let walk = accepted(GameCommand::Adventure {
+        command: AdventureCommand::MoveHero {
+            hero: red,
+            path: vec![p(10, 9)],
+        },
+    });
+    let told = events(vec![step(p(10, 10), p(10, 9), Some(1900))]);
+    let record = text(&g.header, &[snapshot(&bare), walk, told, reveal.clone()]);
+    let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
+    let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
+    assert_eq!(played.moves[0].revealed[0].len(), 1);
 }
 
 #[test]
@@ -5657,7 +5809,11 @@ fn an_answer_s_reveal_is_kept_by_its_answer() {
     assert_eq!(played.visits.len(), 1);
     let tiles: Vec<_> = played.visits[0].revealed.iter().map(|(t, _)| t).collect();
     assert_eq!(tiles, [&vec![at(30, 2), at(31, 2)], &vec![at(32, 2)]]);
-    assert_eq!(played.moves[0].revealed[0], vec![at(20, 2), at(21, 2)]);
+    // The walk's, out of its hero's sight: its visit's, past its one step.
+    assert_eq!(
+        played.moves[0].revealed,
+        [vec![], vec![at(20, 2), at(21, 2)]]
+    );
 }
 
 #[test]

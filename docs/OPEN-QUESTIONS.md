@@ -502,6 +502,16 @@ while the names joined are fewer than their count less two, then ", & " for the 
 joint alone ", & ". **Recommended (b)** (a text's slip, no rule). Built (a) meanwhile
 (`h3_map_view::ending::Words::team`).
 
+#### MCL-Q181 — The map's music under a battle's opening tune (E24 M8, the second look; a reading)
+
+The user heard the other turn's tune under the battle's opening tune and expected it to fade as the tune
+starts. In the original it plays on: `battle_start` asks for the fight's music only when its tune has ended
+(at most 10 s), and that request fades the old track (0.9 s; design-m8 §8.53). So for whoever attacks, whom
+a computer attacks and the attacked side of a network game; only a hot seat's cover fades it before.
+Options: (a) the original's; (b) the map's track fades out as the tune starts, in every case. **Recommended
+(a)**: it is how every battle of the original opens, no slip of its code. Built: (a). (b) is one line in the
+battle client's sound (`Player::start`). Blocks nothing.
+
 #### MCL-Q187 — The other players' tune without the focus (E24 M8, the second hand test; a reading)
 
 While another player's turn runs, the original's sound manager takes no request (its +0x84 is 0,
@@ -511,6 +521,24 @@ music fades out. Options: (a) the client's: silent without the focus on every tu
 original's. **Recommended (a)**: the original's reads as a slip of the shared switch, and two windows on
 one PC would sound at once. Built since M3: (a), left so meanwhile because the user's note of this
 test asks for silence without the focus. Blocks nothing.
+
+#### MCL-Q189 — The points left when a path's next step is dearer (E24 M8, §8.62, a reading)
+
+A path past today's reach is walked as far as the points pay. In the original the walk tries the next step too, and
+a step it cannot pay takes **all** points left (`hero_move_step` 0x480864 to 0x48087A; ADV-MOV-006 names it). It
+shows only where what is left would still pay a cheaper step beside the hero (else the drop to 0 after a step took
+it already): with 80 points left on a dirt road (75 a step) and a path that leaves the road (100), the hero ends
+with 0 there. Our walk sends today's part alone, for `MoveHero` rejects a path with a step not paid, so the 80 stay,
+the hero list's bar shows them, and the Move Reminder asks at End Turn. Options:
+
+- **(a) The original's:** `MoveHero` takes a path whose last step is not paid and sets the points to 0 there (an
+  engine rule, `cross-lane` adventure; the AI lane's action space and the replays' hash stay, new behaviour for such
+  a path alone).
+- **(b) As built:** the points stay; the player may use them or not.
+
+**Recommended (b)**: the loss is a side effect of how the loop stops, it only ever costs the player something, and
+one who keeps the points can still end his turn. (a) is the original's to the point, should you want it. Blocks
+nothing.
 
 #### MCL-Q191 — Escape while typing in a battle keeps the line (E24 M8, §8.55, an oddity of the original)
 

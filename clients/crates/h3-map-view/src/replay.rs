@@ -38,6 +38,7 @@ use crate::popup::{Popup, PopupAsked};
 use crate::reach::{
     AnswerAsked, BattleAsked, BookAsked, Closing, Fought, HeroAsked, HiddenAsked, LevelAsked,
     Reach, RevisitAsked, ShipyardAsked, Stand, TargetAsked, ThievesAsked, TownAsked, WalkAsked,
+    WayAsked, WayGiven,
 };
 use crate::sound::Cue;
 use crate::timeline::{
@@ -710,6 +711,28 @@ impl Replay {
         self.again_from(t.max(1));
     }
 
+    /// The way asked of the host as far as the loop ran (E24 M8, [`Loop::way_asked`]).
+    #[must_use]
+    pub const fn way_asked(&self) -> Option<WayAsked> {
+        self.l.way_asked()
+    }
+
+    /// A way the host gives (E24 M8), known from its millisecond on, the loop run again from before
+    /// it.
+    pub fn add_way(&mut self, given: WayGiven) {
+        let at = given.asked.at;
+        let mut ways = Arc::clone(self.l.ways());
+        Arc::make_mut(&mut ways).give(given);
+        self.each(|l| l.set_ways(&ways));
+        self.again_from(at.max(1));
+    }
+
+    /// The destinations of the viewer's heroes as far as the loop ran (E24 M8, [`Loop::goals`]).
+    #[must_use]
+    pub fn goals(&self) -> &[(u8, Pos)] {
+        self.l.goals()
+    }
+
     /// The last battle against the waiting viewer that began, as far as the loop ran (E24 M8 T10,
     /// [`Loop::called`]).
     #[must_use]
@@ -909,6 +932,21 @@ impl Replay {
             }
         }
         Ok(found)
+    }
+
+    /// The first step of a dissolve from the change at `from` (the one due after the one shown) to
+    /// `t`, the loop run to `t`; none without one. A window late past it shows it and runs its clock
+    /// on from it (E24 M8, the second look, design-m8 §8.54): the original draws every step of a
+    /// dissolve, each a wait after the one before (`screen_dissolve` 0x602DC0), however slow the
+    /// machine; a late window else showed a beaten hero gone at once.
+    ///
+    /// # Errors
+    /// As [`Replay::at`].
+    pub fn dissolving(&mut self, from: u32, t: u32) -> Result<Option<Change>, (u32, Unplayable)> {
+        self.run_to(t)?;
+        let mut changes = self.kept.iter().chain(iter::once(&self.now));
+        let step = changes.find(|(c, _)| c.t >= from && c.drawn.dissolve.is_some());
+        Ok(step.map(|(c, _)| c.clone()).filter(|c| c.t <= t))
     }
 
     /// The first change after `t`, the loop run until one comes or `limit` milliseconds past `t`

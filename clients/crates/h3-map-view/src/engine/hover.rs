@@ -18,8 +18,9 @@
 //!   id); the viewer's in their types' order (the panels', `super::panels`).
 //! - **The teams** the map's, each colour its own without them.
 //! - **Not in the record** (MCL-Q37, the engine lanes' inboxes): the selected hero's costs over
-//!   several days (the cursor's days; a `Moves` query gives today's and no record holds an
-//!   answer), the tiles a monster guards (the attack cursor), whether another team's town or
+//!   several days (the cursor's days; no record holds a query's answer: in play the host's ways,
+//!   `crate::reach::Ways`, E24 M8), the tiles a monster guards (the attack cursor; in play the
+//!   host's reach, past it `Hover::guarded`), whether another team's town or
 //!   garrison holds an army at the viewer's level 0, a visited bank's guards: none written (no
 //!   guarded tile, no reach, no army, no guards). A Seer's Hut's and a Quest Guard's quest neither
 //!   (the engine's views show neither object yet: their hint is their name, as before a visit).
@@ -233,7 +234,7 @@ pub(super) fn table(
         );
     }
     let rows = art.size.saturating_mul(art.levels);
-    // stub: MCL-Q37 (the tiles a monster guards: none in the record)
+    // stub: MCL-Q37 (the tiles a monster guards: none in the record; in play the reach's)
     let guarded: Vec<Value> = (0..rows)
         .map(|_| Value::String("0".repeat(art.size)))
         .collect();
@@ -246,7 +247,8 @@ pub(super) fn table(
     t.insert("town_list".into(), row(&town_list));
     t.insert("teams".into(), row(&teams));
     t.insert("guarded".into(), Value::Array(guarded));
-    // stub: MCL-Q37 (the selected hero's costs over several days: none in the record)
+    // stub: MCL-Q37 (the selected hero's costs over several days: none in the record; in play the
+    // host's ways)
     t.insert("reach".into(), Value::Array(Vec::new()));
     let day_points = own.map_or(0, |o| i64::from(o.max_movement));
     t.insert("day_points".into(), Value::Integer(day_points));

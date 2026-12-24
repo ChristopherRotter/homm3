@@ -6,13 +6,14 @@
 //! the engine's setup has no field for, the bonus and the handicap the load's screen's, the
 //! engine's own in the replay's choices since its v35, E10 T15c; since version 2, E27 M4 T6,
 //! each colour's town and first hero as the game drew them,
-//! [`Drawn`], which the hot seat's load shows where the choice was Random), with its own
-//! [`VERSION`]. The original's save file (`game_save` 0x4BEEA0, the
+//! [`Drawn`], which the hot seat's load shows where the choice was Random; since E24 M8 the
+//! humans' heroes' destinations, [`Goal`]), with its own [`VERSION`]. The original's save file (`game_save` 0x4BEEA0, the
 //! game's whole memory) is not this one: the original's saves stay the original's (decision 8).
 //!
 //! - **The file** ([`Save::write`], [`Save::read`]; *provisional*): the replay's text as
 //!   `h3_files::adventure::replay_to_toml` writes it, then, from the line `[save]` on, the client's
-//!   table and its eight `[[save.colours]]`, red first. The replay part is the engine's file
+//!   table and its eight `[[save.colours]]`, red first, and a `[[save.goals]]` for each hero with a
+//!   destination (E24 M8, design-m8 §8.62: a file without any reads as before). The replay part is the engine's file
 //!   whole, read by `h3_files::adventure::parse_replay`; the replay names its map by the file's
 //!   name in the installation's `Maps`, the folder it is resolved against ([`map`]).
 //! - **The load** ([`load`]): the replay's header checked against the rules before anything is
@@ -35,6 +36,7 @@ use std::path::Path;
 use h3_contracts::PlayerId;
 use h3_game::{Actor, GameCommand, GameRuleset, GameSetup, GameState, NoopSink, apply};
 use h3_map::Limits;
+use h3_map_client::play::Goal;
 use h3_sim::adventure::replay::{MapRef, Replay, ReplayError};
 use h3_view::shell::scenario::{Bonus, UNLIMITED};
 use serde::Deserialize;
@@ -51,6 +53,9 @@ const TABLE: &str = "[save]";
 
 /// The colours a table holds, red first.
 const COLOURS: usize = 8;
+
+/// The most destinations a table holds: one for each hero type's number.
+const GOALS: usize = 256;
 
 /// The handicaps (the record's: 0 none, 1 mild, 2 severe).
 const HANDICAPS: u8 = 3;
@@ -80,6 +85,8 @@ pub struct Save {
     /// Each colour's town and first hero as the game drew them, red first (E27 M4 T6: [`drawn`],
     /// at the save; none where the save does not tell).
     pub drawn: [Drawn; 8],
+    /// The humans' heroes' destinations at the save ([`h3_map_client::play::Game::goals`]).
+    pub goals: Vec<Goal>,
     /// The engine's record of the game: its map, seed, difficulty, players' choices, commands and
     /// hashes.
     pub replay: Replay,
@@ -109,6 +116,7 @@ impl Save {
             handicaps: game.handicaps,
             duration: game.duration,
             drawn: [Drawn::default(); COLOURS],
+            goals: Vec::new(),
             replay,
         }
     }
@@ -117,6 +125,13 @@ impl Save {
     #[must_use]
     pub const fn with_drawn(mut self, drawn: [Drawn; 8]) -> Self {
         self.drawn = drawn;
+        self
+    }
+
+    /// The save with the heroes' destinations `goals`.
+    #[must_use]
+    pub fn with_goals(mut self, goals: &[Goal]) -> Self {
+        self.goals = goals.to_vec();
         self
     }
 
@@ -154,6 +169,11 @@ impl Save {
                 }
             }
         }
+        for Goal { colour, hero, to } in &self.goals {
+            text.push_str(&format!(
+                "\n[[save.goals]]\ncolour = {colour}\nhero = {hero}\nto = {to:?}\n"
+            ));
+        }
         Ok(text)
     }
 
@@ -161,7 +181,8 @@ impl Save {
     /// `[save]`, the client's table from it on: its `version` the [`VERSION`], the `name`, the
     /// `duration` (at most unlimited's), eight `colours`, each with a `bonus` (`artifact`, `gold`,
     /// `resource` or `random`), a `handicap` (0 to 2), for a human's its `name`, and the `town`
-    /// and `hero` the game drew, where it drew them ([`Drawn`]).
+    /// and `hero` the game drew, where it drew them ([`Drawn`]); the `goals`, at most a hero type's
+    /// number of them, each a `colour`, a `hero` and the tile `to`.
     ///
     /// # Errors
     /// No line `[save]`; the table not TOML, of another version or none, not as above; the
@@ -210,8 +231,17 @@ impl Save {
             }
             handicaps[colour] = entry.handicap;
         }
+        if table.goals.len() > GOALS {
+            return Err(format!("[save]: {} goals, past {GOALS}", table.goals.len()));
+        }
+        let goals = table.goals.iter().map(|g| Goal {
+            colour: g.colour,
+            hero: g.hero,
+            to: g.to,
+        });
         let replay = h3_files::adventure::parse_replay(replay).map_err(|e| e.to_string())?;
         Ok(Self {
+            goals: goals.collect(),
             name: table.name,
             drawn: colours.each_ref().map(|c| Drawn {
                 town: c.town,
@@ -255,6 +285,17 @@ struct Table {
     name: String,
     duration: u8,
     colours: Vec<Colour>,
+    #[serde(default)]
+    goals: Vec<GoalEntry>,
+}
+
+/// A hero's destination in the table ([`Goal`]).
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct GoalEntry {
+    colour: u8,
+    hero: u8,
+    to: [u8; 3],
 }
 
 /// A colour's entry of the table.
@@ -507,7 +548,9 @@ impl Recorded {
             handicaps,
             duration: game.duration,
         };
-        Save::of(name, &begun, self.replay.clone()).with_drawn(drawn(&game.setup, &self.state))
+        Save::of(name, &begun, self.replay.clone())
+            .with_drawn(drawn(&game.setup, &self.state))
+            .with_goals(&game.goals)
     }
 }
 
@@ -535,6 +578,8 @@ pub struct Loaded {
     pub seed: u64,
     /// The save's commands, each with its actor, in order (its replay's; E27 M5 T1a).
     pub played: Vec<(Actor, GameCommand)>,
+    /// The heroes' destinations ([`Save::goals`]).
+    pub goals: Vec<Goal>,
 }
 
 /// Who is human in a loaded game, as the scenario screen's Load hands it on (E27 M4 T6): the
@@ -561,6 +606,7 @@ impl Loaded {
     pub fn for_play(&self, install: &Path) -> h3_map_client::play::Game {
         h3_map_client::play::Game {
             played: self.played.clone(),
+            goals: self.goals.clone(),
             ..self.game.for_play(install, self.seed)
         }
     }
@@ -687,6 +733,7 @@ pub fn load(save: &Save, install: &Path, rules: &GameRuleset) -> Result<Loaded, 
         state,
         seed: replay.seed,
         played: replay.commands.clone(),
+        goals: save.goals.clone(),
     })
 }
 

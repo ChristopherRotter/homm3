@@ -597,6 +597,8 @@ pub struct Sound {
     bugs: Bugs,
     /// Whether what the map asks is played (the sound manager's +0x84): not on another's turn.
     heard: bool,
+    /// The effects' volume setting above 0 ([`Sound::audible`]).
+    audible: bool,
     /// The step sound playing (`step_sound_playing` 0x6968E0) and queued (0x6968E4).
     step: Option<String>,
     next: Option<String>,
@@ -623,6 +625,7 @@ impl Sound {
             found: 0,
             bugs,
             heard: true,
+            audible: true,
             step: None,
             next: None,
             flying: false,
@@ -665,6 +668,14 @@ impl Sound {
     #[must_use]
     pub const fn heard(&self) -> bool {
         self.heard
+    }
+
+    /// The effects' volume setting above 0 or not (E24 M8, design-m8 §8.53: 0x698764), as the map
+    /// takes its settings ([`crate::timeline::Options`]). At 0 a scan finds nothing: a selection's
+    /// ends the loops, a step's leaves them (silent) as they stand; raised again, the next scan
+    /// finds the surroundings anew. Whether it changed.
+    pub fn audible(&mut self, audible: bool) -> bool {
+        core::mem::replace(&mut self.audible, audible) != audible
     }
 
     /// `cue` given where the map's sounds are heard.
@@ -955,7 +966,8 @@ impl Sound {
             }
         }
         let [x, y, z] = middle;
-        if x == NO_TILE {
+        // (At a setting of 0 nothing is looked for: 0x41844D.)
+        if x == NO_TILE || !self.audible {
             return;
         }
         self.found = 0;

@@ -16,11 +16,11 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   verified here before another kit. **M8** (live play against the server; the epic's M8 section,
   design `E24-design-m8.md`, log `E24-log-m8.md`): **all its tasks built**
   (T1 to T8; design-m8 §8.2 to §8.50; the runners `clients/map/games/*.online*.sh`): two players set a
-  game up from the main menu over a local `h3-server` and play it to its end. **Protocol v165** (M7 T9's), game
+  game up from the main menu over a local `h3-server` and play it to its end. **Protocol v167** (M6's), game
   state hash v51, the whole journal's format 3. **The hand test** of the kit `m8a` played to its end by the user
   (2026-12-22, the log), its findings fixed (design-m8 §8.52 to §8.55), and **T10** built, the known differences made
-  the original's (§8.55 to §8.60). **Next:** the user's second look at the kit, his answers (below), the kit `m8-net`,
-  then M8's archive.
+  the original's (§8.55 to §8.60). **Next:** the second look's
+  findings (2026-12-23; the largest Load Game over the network), his answers (below), the kit `m8-net`, M8's archive.
   `SRV-STUB-10` deferred by the user until a view needs it; `[limits] host_map_file_bytes` 1 MiB since T2c3b. The pictures' and
   texts' conversion copies: `BACKLOG.md`'s refactoring target (T3b's `shared/`).
 - **Sub-lane** (the user, 2026-12-04; `docs/08-work-process.md`, "Sub-lanes"; the epic's "The
@@ -30,18 +30,16 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   -199, MCL-QUIRK-100 to -199; above them M7's, retired. This queue's inbox stays the one inbox:
   its M6 entries are the sub-lane's to take. Quirks: `QUIRKS.md` (its move: the queue).
 - **Open questions:** MCL-Q29, Q31 to Q35, Q59, Q64, Q68 to Q74, Q76, Q77, Q79, Q80, Q86, Q109; **M8's**, each in
-  the review list: Q122 to Q125, Q127 (T7c), Q130 (T7d), Q174 (T8), Q180, Q187, Q191, Q196. **43 answered 2026-12-22** (20:46; with M7's
+  the review list: Q122 to Q125, Q127 (T7c), Q130 (T7d), Q174 (T8), Q180, Q181, Q187, Q189, Q191, Q196. **43 answered 2026-12-22** (20:46; with M7's
   Q302, Q310): 29 to build (M8's T10 and M7's T9, done; the epic's "The last task"), 14 stay ours.
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4` (a record's days left), `-5`, `-7`, `-8`, `-11` to
   `-16`, `-20` to `-26`, `-36` (the chat's cheat codes, line check and wrapped lines' count), `-40` (a
   hot seat's hidden question in no record), `-50`
-  (Random Map in a network game), `-54` (the transfer's shares), `-55` (a monster's own tile, the
-  inbox), `-70`, `-71` (objects added in play), `-82`, `-83` (the sound's), `-85`, `-86`, `-90`, `-93`, `-96` (T10's rest, the queue), `-212`, `-216`,
-  `-219`, `-220` (M7's rest, the queue). Free ids: **MCL-Q179,
-  Q181, Q189, Q193, Q198, Q199** (then a new range), **MCL-STUB-84, -88, -89, -97**.
-- **Open pull requests** (2026-12-23): `map-client/e24-m7-answers` (M7's last answers and its closure) with
-  `shared/e24-m7-close`, both pushed, the runner's to open; #1810 (T10) and #1814 (M8's answers) merged. The review
-  branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review`, `-m8-t9-review` and the scratch branches
+  (Random Map in a network game), `-54` (the transfer's shares), `-70`, `-71` (objects added in play), `-83` (the sound's), `-85`, `-86`, `-88`, `-89`, `-90`, `-93`, `-96` (T10's rest, the queue), `-212`, `-216`,
+  `-219`, `-220` (M7's rest, the queue). Free ids: **MCL-Q179, Q193, Q198, Q199** (then a new range), **MCL-STUB-84** (-97 the network load's).
+- **Open pull requests** (2026-12-23): `map-client/e24-m8-look2` (`cross-lane` server, client: the second look's six
+  points). In work: `-look2-load`, `-look2-load-client` (Load Game over the network, §8.63, protocol v168). The review branches
+  `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review`, `-m8-t9-review` and the scratch branches
   `map-client/fm1-cov-tmp`, `-scratch-win-net` are not for merging; merged branches are the user's to delete.
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
 - **The writer:** this lane adds what its situations need to `h3_map::writer` (the adventure lane's) in additive `cross-lane` pull requests, noted in that lane's inbox (`docs/formats/h3m.md`). It refuses an owner that is no player: a situation gives each owning colour a hero.

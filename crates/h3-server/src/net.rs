@@ -209,6 +209,41 @@ impl Rate {
     }
 }
 
+/// A connection's chat lines (E24 M8 T9's bound; since the second look of 2026-12-23 a token
+/// bucket): `burst` at once, one more each `every`, so that what a person types in quick succession
+/// passes and a flood does not, no faster over any time than `burst` and the rate together.
+#[derive(Debug)]
+struct Lines {
+    /// How long until another line may be said.
+    every: Duration,
+    /// How long a spent bucket takes to fill.
+    whole: Duration,
+    /// When the bucket is full again.
+    full: Instant,
+}
+
+impl Lines {
+    /// `burst` lines at once, then `per_second`.
+    fn new(per_second: u32, burst: u32, now: Instant) -> Self {
+        let every = Duration::from_secs(1) / per_second.max(1);
+        Self {
+            every,
+            whole: every.saturating_mul(burst),
+            full: now,
+        }
+    }
+
+    /// Whether a line at `now` is passed on; one refused takes nothing.
+    fn admit(&mut self, now: Instant) -> bool {
+        let full = self.full.max(now) + self.every;
+        let passes = full.duration_since(now) <= self.whole;
+        if passes {
+            self.full = full;
+        }
+        passes
+    }
+}
+
 /// The frames a connection's queue may hold for it (E16 M4 T2): a few at a time come.
 const QUEUE_FRAMES: usize = 16;
 
@@ -405,7 +440,7 @@ pub(crate) async fn serve<T: Transport>(
     // Notified when another connection re-keys the account this one logs in as (E16 M3 T3).
     let rekeyed = Arc::new(Notify::new());
     let mut rate = Rate::new(limits.messages_per_second);
-    let mut lines = Rate::new(limits.lines_per_second);
+    let mut lines = Lines::new(limits.lines_per_second, limits.lines_burst, Instant::now());
     // Where the connection hears from a ladder's queue it waits in (E16 M4 T2).
     let (to_me, mut from_queue) = mpsc::channel(QUEUE_FRAMES);
     let mut link = Link {
@@ -528,8 +563,8 @@ pub(crate) async fn serve<T: Transport>(
                         {
                             link.begin_setup((&place, &limits), (seq, size), now).await
                         }
-                        // A chat line past the connection's (E24 M8 T9, R5-5): the game never has
-                        // it.
+                        // A chat line past the connection's burst and rate (E24 M8 T9, R5-5): the
+                        // game never has it.
                         Received::Game(ClientMessage::Say { .. })
                             if link.bound.is_some() && !lines.admit(now) =>
                         {
@@ -2206,6 +2241,29 @@ mod tests {
         assert!(
             rate.admit(start + Duration::from_millis(1000)),
             "a new second"
+        );
+    }
+
+    #[test]
+    fn a_burst_of_lines_passes_then_the_rate() {
+        // Three a second after ten at once; a refused line takes nothing, a quiet spell gives back
+        // no more than the burst.
+        let start = Instant::now();
+        let at = |ms| start + Duration::from_millis(ms);
+        let mut lines = Lines::new(3, 10, start);
+        let passed = |lines: &mut Lines, ms, tries: usize| {
+            (0..tries).filter(|_| lines.admit(at(ms))).count()
+        };
+        assert_eq!(passed(&mut lines, 0, 15), 10);
+        assert_eq!(passed(&mut lines, 300, 5), 0);
+        assert_eq!(passed(&mut lines, 340, 5), 1);
+        assert_eq!(passed(&mut lines, 1_340, 5), 3);
+        assert_eq!(passed(&mut lines, 60_000, 15), 10);
+        // One at a time, whatever the burst.
+        let mut lines = Lines::new(1, 1, start);
+        assert_eq!(
+            [0, 999, 1_000].map(|ms| lines.admit(at(ms))),
+            [true, false, true]
         );
     }
 

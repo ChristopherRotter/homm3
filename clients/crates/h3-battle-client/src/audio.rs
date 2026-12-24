@@ -428,9 +428,11 @@ impl HostSound {
     }
 
     /// The host's sound on SDL's `dummy` driver (E17 M7 T4: the tests' device, which plays
-    /// nothing; [`Audio::open_driver`]).
-    #[cfg(test)]
-    pub(crate) fn dummy(bugs: Bugs) -> Result<Self, String> {
+    /// nothing; [`Audio::open_driver`]; the map client's tests' too since E24 M8's second look).
+    ///
+    /// # Errors
+    /// SDL's error when it has no such device.
+    pub fn dummy(bugs: Bugs) -> Result<Self, String> {
         Self::on(Audio::open_driver("dummy")?, bugs)
     }
 
@@ -476,7 +478,8 @@ impl HostSound {
     }
 
     /// The frames the music's stream still holds.
-    pub(crate) fn queued(&self) -> u64 {
+    #[must_use]
+    pub fn queued(&self) -> u64 {
         let frames = self.out.queued(self.music_stream) / usize::from(MUSIC_CHANNELS);
         u64::try_from(frames).unwrap_or(u64::MAX)
     }
@@ -514,8 +517,9 @@ impl HostSound {
     /// The music falls silent (E17 M7 T4, R4-3, the user, *provisional*: a battle lent the sound
     /// that plays none on it, silent as without sound): the track playing fades out once its
     /// fade-in is done, as for a combat track missing, and nothing follows, a regained focus's
-    /// request included; a track asked for afterwards comes back where its fade began.
-    pub(crate) fn fall_silent(&mut self) {
+    /// request included; a track asked for afterwards comes back where its fade began. (The map's at
+    /// a music setting of 0 too: E24 M8, design-m8 §8.53.)
+    pub fn fall_silent(&mut self) {
         // A name no track has, kept as missing: the thread opens it and finds nothing.
         self.tracks.entry(String::new()).or_insert(None);
         let _ = self.request("", false);
@@ -1316,6 +1320,51 @@ pub(crate) mod tests {
         player.restart_music();
         assert_eq!(player.sound.music.heard().pending(), None);
         assert_eq!(player.sound.playing(), Some(combat.as_str()));
+        drop(player.close());
+        fs::remove_dir_all(&install).unwrap();
+    }
+
+    #[test]
+    fn the_host_s_track_plays_on_under_the_start_sound_until_the_combat_music() {
+        // E24 M8, the second look (design-m8 §8.53, MCL-Q181): `battle_start` 0x462A20 plays its start
+        // sound (0x462B0A), waits for it (0x46304B) and only then asks for the combat music (0x463085),
+        // whose thread fades the map's track, a waiting player's `AITheme` as its own turn's terrain's.
+        let Some((_lock, mut sound)) = dummy(Bugs::Fixed) else {
+            return;
+        };
+        let install = bare_install("start-over-track");
+        let (mut library, mut lines) = bare_library(&install, &|_| false);
+        let clip = Pcm {
+            rate: 22_050,
+            channels: 1,
+            samples: vec![0; 22_050 * 4],
+        };
+        library.clips.insert(library.start.clone(), clip);
+        assert!(sound.add_track("AITheme0", Some(track(20))));
+        let _ = sound.request("AITheme0", false);
+        sound.service(FULL);
+        let mut player = Player::open(sound, &mut library, &mut lines).unwrap();
+        let combat = library.combat.clone();
+        player.sound.add_track(&combat, Some(track(5)));
+        assert_eq!(player.start(&library), 4_000);
+        let heard = |player: &mut Player, name: &str| {
+            for _ in 0..500 {
+                player.service(&library);
+                if player.music() == Some(name) {
+                    return;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            panic!("{:?}, not {name}", player.music());
+        };
+        for _ in 0..20 {
+            heard(&mut player, "AITheme0");
+            assert!(player.sound.queued() > 0 && player.sound.music.heard().pending().is_none());
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        player.start_music();
+        heard(&mut player, "AITheme0");
+        heard(&mut player, &combat);
         drop(player.close());
         fs::remove_dir_all(&install).unwrap();
     }

@@ -9,6 +9,7 @@
 //! | Blackout Computer 0x698790 | at each step and choice of such a player's hero; at a computer's turn's start here | `hero_move_step` 0x4806CF, `step_seen` 0x480028, `hero_select` 0x417D80, `covered_view_redraw` 0x4CA613 |
 //! | Window Scroll Speed 0x69878C | at each step of the view | `view_scroll` 0x4195C6 |
 //! | Show Route 0x698774 | at a click on a tile, a walk's start and its end | `tile_click_path` 0x40A993, `hero_move_loop` 0x407DF1, 0x40802E |
+//! | Sound Volume 0x698764, above 0 or not | at each scan of the map's surroundings: a selection's, a step's end | `ambient_sounds_at` 0x41844D |
 //! | Move Reminder 0x698778 | at End Turn's command | `adventure_command` 0x409D31 |
 
 use alloc::vec::Vec;
@@ -34,6 +35,8 @@ pub struct Options {
     pub show_route: bool,
     /// Move Reminder: End Turn's question with a hero able to move.
     pub move_reminder: bool,
+    /// Sound Volume above 0: the map's surroundings are looked for (how loud is the window's).
+    pub effects: bool,
 }
 
 /// The path shown or not by Show Route, and the click with Ctrl that shows it either way.
@@ -46,9 +49,9 @@ pub(super) struct Route {
     /// The walk under way shows no path (`hero_move_loop` 0x407DF1 to 0x407E67: Show Route off
     /// and none shown as it began).
     unshown: bool,
-    /// The destination a walk that showed no path stopped short of (the hero's +0x35, which the
-    /// end at 0x4080BF leaves): the map's hero, its tile and the rest's arrows, shown when the
-    /// hero is chosen again.
+    /// The rest of a path that a walk which showed none stopped short of (the hero's destination
+    /// stays, 0x4080BF: `super::goals`): the map's hero, its tile and the arrows, shown when the
+    /// hero is chosen again until the host tells the path anew.
     kept: Option<(usize, Pos, Vec<Arrow>)>,
 }
 
@@ -119,6 +122,17 @@ impl Loop {
             self.blackout = options.computer.blackout;
             self.route.off = !options.show_route;
             self.move_reminder = options.move_reminder;
+            let middle = self.middle();
+            if let Some(sound) = &mut self.sound
+                && sound.audible(options.effects)
+                && self.switching.is_none()
+                && let Some(hero) = self.hero
+            {
+                // The dialog's close chooses its hero again (`system_options_open` 0x41AC52 lays it
+                // down, `mobilize_hero` after it: `hero_select`'s scan, 0x4180FF); a battle's return
+                // its own ([`Loop::after_battle`]).
+                sound.select(t, middle, hero.at, false);
+            }
         }
     }
 
@@ -147,7 +161,7 @@ impl Loop {
     /// The selected hero's walk along `path` at once, by a click with Show Route off
     /// (`hero_move_loop` 0x407B80 from 0x40AACB): with a path shown before it the new one shows
     /// (`make_hero_path` 0x407E71), else none (its button disabled, 0x407E2C).
-    pub(super) fn walk_at_once(&mut self, t: u32, path: Vec<(Direction, Arrow)>) {
+    pub(super) fn walk_at_once(&mut self, t: u32, to: Pos, path: Vec<(Direction, Arrow)>) {
         let before = core::mem::replace(&mut self.path, path);
         // The engine's walk asked first: nothing changes until the host gives it.
         self.by = By::Walk;
@@ -156,6 +170,7 @@ impl Loop {
             self.path = before;
             return;
         }
+        self.aim(Some(to));
         self.route.unshown = before.is_empty();
         self.buttons.move_hero = !self.route.unshown && self.green();
         self.walk_path(t);
@@ -176,6 +191,7 @@ impl Loop {
     pub(super) fn route_stopped(&mut self) {
         if self.route.off {
             self.path.clear();
+            self.aim(None);
         }
     }
 
@@ -188,6 +204,7 @@ impl Loop {
             && self.green()
             && self.can_move_on()
         {
+            self.unshown();
             let rest = core::mem::take(&mut self.path);
             self.route.kept = self.index.zip(self.hero).map(|(index, hero)| {
                 let arrows = rest.into_iter().map(|(_, a)| a).collect();

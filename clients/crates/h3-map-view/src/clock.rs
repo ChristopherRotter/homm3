@@ -79,11 +79,12 @@ pub const KEYS: [&str; 6] = [
 /// The map client's own keys the clock shows (`clients/text/map/keys.toml`): a battle's chess
 /// clock's run-out (E24 M8 T6b2, [`Said::Out`]); the server's connection lost and back (E24 M8
 /// T8a, [`link_text`]); since E24 M8 T8b a server's game stopped for another day, why its seat is
-/// gone (the host's boxes), and another seat away and back.
-pub const OWN_KEYS: [&str; 14] = [
+/// gone (the host's boxes), and another seat away and back; a chat line the server refused.
+pub const OWN_KEYS: [&str; 15] = [
     "map.clock.battle-expired",
     "map.link.lost",
     "map.link.back",
+    "map.chat.unsaid",
     "map.save.host",
     "map.save.asked",
     "map.gone.held",
@@ -105,6 +106,9 @@ pub enum Linked {
     Lost,
     /// The seat re-joined.
     Back,
+    /// A line the viewer typed that the server refused (E24 M8, the second look, design-m8 §8.29:
+    /// the client's own; over the client's pace no line goes at all).
+    Unsaid,
     /// Another player left the game, its colour (given) the computer's from then (E24 M8 T8b:
     /// `chat_message_leave` 0x553B60 at a player's leaving).
     Left(u8),
@@ -139,6 +143,7 @@ pub fn link_text(texts: &Catalogue, linked: Linked, name: &dyn Fn(u8) -> String)
     let said = match linked {
         Linked::Lost => texts.text("map.link.lost", &Args::new()),
         Linked::Back => texts.text("map.link.back", &Args::new()),
+        Linked::Unsaid => texts.text("map.chat.unsaid", &Args::new()),
         Linked::Left(c) => named("map.chat.left", c),
         Linked::Asked(c) => named("map.save.asked", c),
         Linked::Held => texts.text("map.gone.held", &Args::new()),
