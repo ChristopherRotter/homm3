@@ -56,50 +56,10 @@ attacker's time under the 417 box and the result window (`-90`), a battle's spel
 lane), what an ally's town serves (`-85`, MCL-Q180) and its garrison hero (`-86`, after M7's T9). Never compared: the audit's
 table (d) for M8; the kit `m8-net` settles most.
 
-### E24 M8 T11 — the others' turns shown at the start of one's own (MCL-Q336, the user, 2026-12-23; not started)
+### E24 M8 T11 — the others' turns shown at the start of one's own (**done** 2026-12-24)
 
-**The user's design:** (i) nothing moves a player's view during another player's turn; (ii) the map goes on being
-updated as the others' commands come in, a hero on its new tile at once; (iii) when the last player before him is done,
-all moves of the other players' heroes that he observed are replayed in one go, at the speed set for the enemies'
-heroes. **The hot seat too** (19:05): *"immediately showing enemy hero movement once the dialog is confirmed that starts
-the turn"*. In a server's view (`Hosted::others`) (i) and (ii) take the place of the followed walks of T5b1 and T5b2c1
-(design-m8 §8.20, §8.24) and are the original's; (iii) is the original's Replay Opponent Turn begun by itself.
-
-**The hot seat:** the replay starts at once at the OK of "<name>'s turn" and shows only what that seat's player observed
-(its own fog, its own events, never another seat's), then the turn. It does not wait for the cover's sound (MCL-Q89,
-`wait_for_sounds`): it runs while the sound plays, and what is left of that wait when it ends stays as built. A timed
-turn's clock starts after both. *Built already* (MCL-Q97 (b), `HandOver::replay`, design §5.50): the replay itself, but
-after the box **and** the wait; so its start moves to the OK.
-
-**Told to the user in the same message and not objected to** (no express answer; ask again only where the build shows
-one to be wrong):
-
-- A click or a key ends the replay at once at the present state (the original's too, below).
-- Computer Walk Speed "don't show" replays nothing (the original's button plays it at speed 4 then).
-- It runs before the turn's time starts, within the 15 s the server waits (MCL-Q168 (b)); after them the time runs.
-- Battles and meetings that concern the viewer stay live; the replay shows the walks alone.
-- A network game's computers are in it, in turn order.
-- A single game stays as it is (the computers live, the view following); the button there later (`MCL-STUB-7`).
-- The Adventure Options' button plays the same replay when they come.
-
-**Read already** (`exe.py`, 2026-12-23): `turn_records_replay` 0x49D7A0 whole. The game's records (+0x4E7B0 to +0x4E7B4)
-undone from the last to the first (each record's +0x14), the view drawn; then done again in order (+0x10), one input
-message read after each: a key down or a button (kinds 1, 8, 0x20, 0x200) and all that follow are done with the flag
-0, unshown, as are the current player's own. Computer Walk Speed above 4 is taken as 4 and Blackout Computer as off
-meanwhile (0x49D8D3 to 0x49D8FF), both put back; at the end the hero or town selected again, which centres the view.
-The button (`adventure_options_dialog_init` 0x4051D0, item 5) is enabled by 0x49DA70: a record of another player's.
-`turn_records_drop` 0x49D6C0 drops a player's own at his turn's start, so they reach back to his last turn.
-
-**To read first:** the records' own methods, six to a table from 0x63DE74 on: +0x10 (done) and +0x14 (undone) of a step
-(0x63DE8C, made by 0x49CD50), a relocation (0x63DEA4, `hero_relocate_inner`), a boat (0x63DEEC, `boat_step_record`), a
-hero aboard or ashore (0x63DF34, `hero_step_record`), a hero placed (0x63DF4C, `hero_move_record`: 0x49B800, 0x49B960)
-and the rest (0x63DEBC, 0x63DED4, 0x63DF04, 0x63DF1C, 0x63DF64, 0x63DF7C: makers not known); what a shown record draws in
-the shroud, by today's explored tiles or the turn's; which of them a remote step leaves on the waiting machine.
-
-**In the code:** the walks the viewer observed are the record's `Played::others` already; `Loop::ai_on` plays them. What
-changes is when: grafted as they come they set the map alone, and the turn's start plays them from the state before.
-`HandOver::replay` is the pattern: a view set back to where its viewer left it, then the others' walks. `Loop::rested` and `put_back`
-(design-m8 §8.24, the mend) stay for the replay's own walker.
+The user's design (MCL-Q336), built the night of 2026-12-23 (its entry in `QUEUE-ARCHIVE.md`; design-m8 §8.64). Questions:
+MCL-Q179, MCL-Q193.
 
 ### E24 M8 T9 — the closure (left: the user's part)
 

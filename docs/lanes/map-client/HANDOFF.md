@@ -19,8 +19,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   game up from the main menu over a local `h3-server` and play it to its end. **Protocol v168**, game
   state hash v51, the whole journal's format 3. **The hand test** of the kit `m8a` played to its end by the user
   (2026-12-22, the log), its findings fixed (design-m8 §8.52 to §8.55), and **T10** built, the known differences made
-  the original's (§8.55 to §8.60). **Next:** the second look's
-  findings (2026-12-23; the largest Load Game over the network), his answers (below), the kit `m8-net`, M8's archive.
+  the original's (§8.55 to §8.60). **Next:** the third look
+  (kit 5 from 3afd41131, sent 2026-12-24 01:20), his answers (below), the kit `m8-net`, M8's archive.
   `SRV-STUB-10` deferred by the user until a view needs it; `[limits] host_map_file_bytes` 1 MiB since T2c3b. The pictures' and
   texts' conversion copies: `BACKLOG.md`'s refactoring target (T3b's `shared/`).
 - **Sub-lane** (the user, 2026-12-04; `docs/08-work-process.md`, "Sub-lanes"; the epic's "The
@@ -30,13 +30,13 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   -199, MCL-QUIRK-100 to -199; above them M7's, retired. This queue's inbox stays the one inbox:
   its M6 entries are the sub-lane's to take. Quirks: `QUIRKS.md` (its move: the queue).
 - **Open questions:** MCL-Q29, Q31 to Q35, Q59, Q64, Q68 to Q74, Q76, Q77, Q79, Q80, Q86, Q109; **M8's**, each in
-  the review list: Q122 to Q125, Q127 (T7c), Q130 (T7d), Q174 (T8), Q180, Q181, Q187, Q189, Q191, Q196. **43 answered 2026-12-22** (20:46; with M7's
+  the review list: Q122 to Q125, Q127 (T7c), Q130 (T7d), Q174 (T8), Q179, Q180, Q181, Q187, Q189, Q191, Q193. **43 answered 2026-12-22** (20:46; with M7's
   Q302, Q310): 29 to build (M8's T10 and M7's T9, done; the epic's "The last task"), 14 stay ours.
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4` (a record's days left), `-5`, `-7`, `-8`, `-11` to
   `-16`, `-20` to `-26`, `-36` (the chat's cheat codes, line check and wrapped lines' count), `-40` (a
   hot seat's hidden question in no record), `-50`
   (Random Map in a network game), `-54` (the transfer's shares), `-70`, `-71` (objects added in play), `-83` (the sound's), `-85`, `-86`, `-88`, `-89`, `-90`, `-93`, `-96` (T10's rest, the queue), `-212`, `-216`,
-  `-219`, `-220` (M7's rest, the queue). Free ids: **MCL-Q179, Q193, Q198, Q199** (then a new range), **MCL-STUB-84** (-97 the network load's).
+  `-219`, `-220` (M7's rest, the queue). Free ids: none below Q200 (a new range is due), **MCL-STUB-84** (-97 the network load's).
 - **Open pull requests** (2026-12-24), to merge in this order: `map-client/e24-m8-look2` (#1827, the second look's six
   points), `map-client/e24-m8-load` (Load Game over the network, §8.63, protocol v168), `map-client/e24-m8-t11-merged` (T11,
   §8.64); each holds the one before, all `cross-lane`. The review branches
