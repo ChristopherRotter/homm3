@@ -15,7 +15,7 @@ const BLUE: PlayerId = PlayerId::new(1);
 /// Red's hero and town, Blue's hero and two towns far off: Blue's turns have work and no battle.
 const APART: &str = "size = 36\nterrain = \"grass\"\n\
     heroes = [{ at = [5, 5] }, { at = [31, 12], owner = 1 }]\n\
-    towns = [{ at = [5, 9], faction = 0, owner = 0, buildings = \"castle\", garrison = [[12, 50]] }, \
+    towns = [{ at = [5, 9], faction = 0, owner = 0, buildings = \"castle\" }, \
     { at = [31, 14], faction = 0, owner = 1, buildings = \"fort\" }, \
     { at = [31, 30], faction = 0, owner = 1, buildings = \"fort\" }]\n\
     view = [0, 0, 0]\n";
@@ -147,12 +147,12 @@ fn a_query_asked_while_the_computers_think_is_answered_after_them() {
 
 #[test]
 fn a_computer_s_attack_waits_for_the_human_it_attacks() {
-    // Blue's ten Archangels three tiles from Red's fifty Pikemen: the battle is Red's to fight on
+    // Blue's five Angels three tiles from Red's two stacks of sixty Pikemen: the battle is Red's to fight on
     // Blue's turn, on a thread as in the call; fought out, Blue's turn goes on to Red's next.
     let rules = h3_battle_client::maps::rules().unwrap();
     let file = MapFile::with(
         "computers-attack",
-        &attack("[[0, 50], [0, 50]]", "[[13, 10]]"),
+        &attack("[[0, 60], [0, 60]]", "[[12, 5]]"),
         &[CASTLE],
     );
     let game = game(&file, &[0], Variant::Fair, &rules);
@@ -200,8 +200,8 @@ fn a_hot_seat_s_other_humans_see_where_a_computer_attacks_one_of_them() {
     // record, which the engine tells nothing of the battle, holds its place for a view of Red's;
     // Blue's own its number.
     let map = "size = 36\nterrain = \"grass\"\n\
-        heroes = [{ at = [30, 30] }, { at = [5, 5], owner = 1, class = 2, map_army = [[0, 50]] }, \
-        { at = [8, 5], owner = 2, map_army = [[13, 10]] }]\n\
+        heroes = [{ at = [30, 30] }, { at = [5, 5], owner = 1, class = 2, map_army = [[0, 60], [0, 60]] }, \
+        { at = [8, 5], owner = 2, map_army = [[12, 5]] }]\n\
         towns = [{ at = [25, 30], faction = 0, owner = 0, buildings = \"fort\" }, \
         { at = [31, 12], faction = 0, owner = 1, buildings = \"fort\" }, \
         { at = [12, 20], faction = 0, owner = 2, buildings = \"fort\" }]\n\

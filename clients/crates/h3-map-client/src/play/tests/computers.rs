@@ -56,7 +56,7 @@ fn a_single_game_s_view_waits_through_the_computers_turns() {
         "view-computers",
         "size = 36\nterrain = \"grass\"\n\
          heroes = [{ at = [5, 5] }, { at = [31, 12], owner = 1 }]\n\
-         towns = [{ at = [5, 9], faction = 0, owner = 0, buildings = \"castle\", garrison = [[12, 50]] }, \
+         towns = [{ at = [5, 9], faction = 0, owner = 0, buildings = \"castle\" }, \
          { at = [31, 14], faction = 0, owner = 1, buildings = \"fort\" }]\nview = [0, 0, 0]\n",
         &[CASTLE],
     );
@@ -83,12 +83,12 @@ fn a_single_game_s_view_waits_through_the_computers_turns() {
 
 #[test]
 fn a_computer_s_attack_on_the_viewer_is_fought_in_its_view_which_waits_on() {
-    // Blue's ten Archangels against Red's fifty Pikemen, Red the game's one human: no box (the
+    // Blue's five Angels against Red's two stacks of sixty Pikemen, Red the game's one human: no box (the
     // original's, `covered_view_new_week` 0x4CA843), Red's side played by hand, the view waiting on
     // to Red's next turn.
     let file = MapFile::with(
         "view-attacked",
-        &attack("[[0, 50], [0, 50]]", "[[13, 10]]"),
+        &attack("[[0, 60], [0, 60]]", "[[12, 5]]"),
         &[CASTLE],
     );
     hosted(&file, &[0], |hot, game, rules| {
@@ -117,8 +117,8 @@ fn a_hot_seat_s_view_shows_the_computers_after_it_and_is_left_at_the_next_human_
     let file = MapFile::with(
         "view-seats",
         "size = 36\nterrain = \"grass\"\n\
-         heroes = [{ at = [5, 5], class = 2, map_army = [[0, 50]] }, { at = [30, 30], owner = 1 }, \
-         { at = [8, 5], owner = 2, map_army = [[13, 10]] }]\n\
+         heroes = [{ at = [5, 5], class = 2, map_army = [[0, 60], [0, 60]] }, { at = [30, 30], owner = 1 }, \
+         { at = [8, 5], owner = 2, map_army = [[12, 5]] }]\n\
          towns = [{ at = [25, 30], faction = 0, owner = 0, buildings = \"fort\" }, \
          { at = [31, 12], faction = 0, owner = 1, buildings = \"fort\" }, \
          { at = [12, 20], faction = 0, owner = 2, buildings = \"fort\" }]\nview = [0, 0, 0]\n",
