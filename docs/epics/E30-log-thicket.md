@@ -300,7 +300,7 @@ of 148); none has a place cut off. The moves change none of them.
 - The fair line tried in 6 made one more on the same 148 maps: XL2 normal, 2 players, template 42, seed 561947441, 200 of 1 178, by
   way of a shipyard no start gets to by the plan. It is forced (T5e).
 
-### 6. One line a size, proposed
+### 6. One line a size, proposed (superseded by T5e, 4)
 
 Measured as whole lines on the same maps as 1 and 4. The work and tries stay the preset's. The presets are not changed: increment 6
 joins this with its own work.
@@ -377,7 +377,8 @@ seed 561947441, `sod:fair`) was forced. **Forced** is a place that boats, gates 
 
 ### 3. What was joined
 
-`e30/inc4` as #1823 has it. With `hold` off and no moves 108 custom maps are its own to the byte, 108 of the original's too.
+`e30/inc4` as #1823 has it. With `hold` off and no moves 120 custom maps, all sizes, are its own to the byte, 120 of the
+original's too.
 `RMG_OBJECTIVE_VERSION` is 5.
 
 **`strict-fixed` with normal water:** with the seas by the rules none of 32 maps is above the look's limit (18 were), 1 of all 99. The
@@ -412,7 +413,7 @@ water, the attempts from 120, 60, 51 to 153 and 108 to 216 more seeds a size. Al
 
 By `strict-fixed` each is up to a third more, as the old cost is less there.
 
-- **`hold` floods once for all starts now** where no tent parts them: a third to a sixth less, the same maps (288).
+- **`hold` floods once for all starts now** where no tent parts them: 5 to 40 % less for it, the same maps (288).
 - **On L2 by `strict-fixed` holding costs attempts:** 1.16 for 1.07 on 105 maps, 6 more and none fewer. A start is found shut in there
   that got out round a guard before, or the look is past its limit. So 15 recounts are left of 50, and 2.8 ± 1.0 points of
   the balance with them (1.3 ± 0.4 by the four others).
@@ -438,6 +439,15 @@ without.
   moves +0.07 ± 0.11 (others −0.13 ± 0.12), against mostly moves worse, without recounts 3.2 worse.
 - **So the moves are no gain of the default as long as two times is the cap.** Above it they add what recounts beyond 50 no longer
   do (T5d). One could leave them out and give their price to recounts: as fair, and a step less in a run.
+
+### 6. Checked
+
+- The tests of `h3-rmg`, `h3-pack-rmg` (with `lab` too) and `h3-cli`; clippy with and without `lab`; `check-arch`, `check-rules`,
+  `check-stubs`, `check-docs`; every line and region of `thicket/` is run. Nine rare small maps are named by their seeds, each asking for
+  what hardly one in 8 000 does (another order of the starts, a boat no choice does without, a tent or a teleporter reached
+  by kept ways alone).
+- **`benches/rmg/objective-xl.toml` is not updated:** the gate asks for it. Its two maps (XL, two levels, normal water) take
+  27 512 148 925 instructions for 24 029 375 884, +14.5 %: the 300 moves there and the passages held. `generate-xl` is as it was.
 
 ### Still open
 
