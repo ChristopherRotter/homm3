@@ -20,9 +20,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   for** the user's hand test of `h3-client` on a server (SRV-Q47) and for the project's name (Q2), which the links'
   scheme and the player's folder then take (CLT-Q190). A pull request that changes `packaging/` or a workflow waits
   for the user's approval (SRV-Q44).
-- **Open pull request of the lane:** the inbox sweep's, `client/inbox-2026-12-28` (`cross-lane`; its three branches
-  `-shell`, `-battle` and `-book` in one), opened by the sweep's coordinator. `shared/clients-windows-net` (CI's
-  Windows job) waits for the user's approval.
+- **Pull requests of the lane:** the inbox sweep's is merged (#1834, 2026-12-28); the answer to CLT-Q198, built after
+  it, is on `client/inbox-2026-12-28-shell` (`cross-lane`), for a pull request of its own. `shared/clients-windows-net`
+  (CI's Windows job) waits for the user's approval.
 - Workspace `clients/` (`clients/README.md`), gates `clients/scripts/check.sh`; ADR-0020 (+ drafts in `adr-drafts/`),
   ADR-0024; the harness `clients/capture/README.md`.
 - **Captures** (the user, 2026-10-20): `h3drive.py drawn` first (no Wine); capture what it lists or the task changes, all at a milestone's closure or a harness change (runbook); a capture not as recorded leaves `kept/` (T9b: record, then `--reuse`); later tasks' detail in `NOTES.md`.
