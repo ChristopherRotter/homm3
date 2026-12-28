@@ -222,6 +222,10 @@ are judged each on its own):
 - **Draws and early ends:** the shares over all games of a size and generator, against the goal's number as it stands.
 - **No second try:** more games or other seeds after seeing a result are reported beside it, never in its place. A goal
   missed is reported to the user, its cause sought in the maps, and only then a preset changed.
+- **A seed of which a generator gives no map for two** (the original's, about 1 in 200 on S) is left out for all three and
+  the next one taken; the report names it. (Added the same day, still before the games, as is the next line.)
+- **A game that does not play out** (stuck, hung, crashed) has no score: the judgement stops, and its cause is found
+  first. Games with a refused command count and are named.
 - **L and XL:** 20 maps × 2 games to day 224. It is run by hand; CI keeps the tool's small tests.
 
 ## Risks
