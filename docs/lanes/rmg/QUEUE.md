@@ -4,11 +4,11 @@ Pre-refined tasks of the rmg lane, in order, then the inbox of discovered work. 
 
 ## Tasks
 
-E30 (the custom map generator): increments 1 to 4 and 6 are closed; the rest by decisions 18 to 27 of
+E30 (the custom map generator): increments 1 to 4 and 6 are closed; the rest by decisions 18 to 28 of
 `docs/epics/E30-custom-map-generator.md`, in this order:
 
 - **E30 increment 5 — the obstacles** (`e30/thicket`). Status: in progress.
-- **E30 increment 7 — simulated games.** E31 and E10 are done (the inbox below says what is there); to be refined with the user (decision 7). Status: not started.
+- **E30 increment 7 — simulated games.** Refined (decision 28; the epic's "The verdict"); its games start once increment 5 is in. Status: the tool is there (`h3 rmg games`, `e30/verdict`, joined into `e30/inc4`).
 
 ## Inbox
 

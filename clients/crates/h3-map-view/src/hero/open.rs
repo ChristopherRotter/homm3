@@ -79,7 +79,7 @@ use super::{
     Told, UNDER, WORN, assembly, hint_selected, pressed, quick_view,
 };
 use crate::book::{self, Book};
-use crate::creature::{self, At, HERO_SCREEN, Sources};
+use crate::creature::{self, Asks, At, HERO_SCREEN, Sources};
 use crate::split::{self, Shared};
 use crate::status::StatusArt;
 
@@ -100,7 +100,8 @@ pub enum Opening {
     Told(Told, Style),
     /// The creature dialog of the stack at this slot at [`HERO_SCREEN`] (`creature_dialog`
     /// 0x4C6C50 from 0x4DDA3F): run modally with its Dismiss offered as `dismiss` says (the left
-    /// press on the selected stack), or `held` while the right button is (no buttons).
+    /// press on the selected stack) and a specialist's Upgrade (`creature::specialty`; E24 M6,
+    /// design-m6 §6.71), or `held` while the right button is (no buttons).
     Creature {
         /// The slot.
         slot: u8,
@@ -1256,7 +1257,7 @@ impl Open {
                 self.pending_end(texts);
                 Answer::Changed
             }
-            Done::Dismissed(command) => {
+            Done::Command(command) => {
                 self.child = None;
                 Answer::Command(command)
             }
@@ -1466,10 +1467,11 @@ pub enum Done {
     Changed,
     /// A box closed by its button of this id (a question's yes `message::YES`).
     Closed(u16),
-    /// The creature dialog closed without a dismissal.
+    /// The creature dialog closed without a command.
     Viewed,
-    /// The creature dialog's dismissal said yes: the engine's command.
-    Dismissed(GameCommand),
+    /// The creature dialog's question said yes (the dismissal's, since E24 M6 a specialist's
+    /// Upgrade's): the engine's command.
+    Command(GameCommand),
     /// The split dialog's OK (its command, none when its counts are as before) or Cancel (none).
     Split(Option<GameCommand>),
     /// A left press or release under a held one: it goes, the click dropped (`popup_run_held`
@@ -1495,7 +1497,7 @@ fn viewed(answer: creature::Answer) -> Done {
         creature::Answer::Nothing => Done::Nothing,
         creature::Answer::Changed => Done::Changed,
         creature::Answer::Closed(_) => Done::Viewed,
-        creature::Answer::Dismissed(command) => Done::Dismissed(command),
+        creature::Answer::Command(command) => Done::Command(command),
     }
 }
 
@@ -1708,6 +1710,9 @@ pub struct Kit<'a> {
     pub sizes: [[i32; 2]; 2],
     /// The Dismiss's question of the creature dialog laid out (`creature::question`).
     pub question: &'a MessageBox,
+    /// The question of an Upgrade it offers laid out (`creature::upgrade_question`, its price's
+    /// pictures decoded by the host); none when a picture is not.
+    pub upgrade: Asks<'a>,
     /// The split dialog's layout.
     pub split: &'a h3_ui::split::SplitLayout,
     /// The quick view's dialog (the layout's `hero_quick_view`) and the status window's art.
@@ -1755,12 +1760,12 @@ pub fn child(
             // In its hero's owner's colours (`creature_dialog_create` 0x5F3CE6): an ally's its own
             // (E24 M7 T9; the meeting's recorded, `ally-rpress-army`).
             let player = open.screen.owner;
-            let dialog = creature::open(
+            let dialog = creature::open_away(
                 kit.sources,
                 view,
-                ((hero, slot).into(), !held, (dismiss && !held, None)),
+                ((hero, slot).into(), !held, (dismiss && !held, true)),
                 (kit.stats, HERO_SCREEN, player, kit.sizes),
-                kit.question.clone(),
+                (kit.question.clone(), kit.upgrade),
                 open.memory(),
             )?;
             Some(if held {

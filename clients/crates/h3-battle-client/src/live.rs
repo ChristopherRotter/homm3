@@ -57,15 +57,17 @@ pub enum Ask {
     /// The computer asked for a human's hero's cast (Auto Combat with Combat Auto Spells): a
     /// command, or none.
     Cast,
-    /// Auto Combat's action for a human's stack that plays itself (E17 M6 T5b2a: the retreat test
-    /// before it, which may ask the human a [`Question`] instead).
+    /// The action of a human's stack that plays itself, under Auto Combat or as the automatic
+    /// Ballista (E17 M6 T5b2a: the retreat test before it, which may ask the human a [`Question`]
+    /// instead).
     Action,
     /// The human's answer to Auto Combat's question or offer (E17 M6 T5b2a, [`Live::answer`]):
     /// its OK (true) or its Cancel.
     Answered(bool),
 }
 
-/// What Auto Combat asks the human whose stack plays itself when the computer's retreat test says
+/// What the human whose stack plays itself (under Auto Combat, or the automatic Ballista, CLT-Q63
+/// (a)) is asked when the computer's retreat test says
 /// yes (E17 M6 T5b2a, design §12.19; `ai_battle_action` 0x477F56 to 0x47828E), a box of OK and
 /// Cancel over the battle standing still.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -119,8 +121,9 @@ pub struct Live<'r> {
     cast: Cast,
     /// What asked for each command, in order (E17 M6 T5b1).
     asks: Vec<Ask>,
-    /// Auto Combat's question may be asked (E17 M6 T5b2a: the original's +0x1402F, set as the
-    /// battle starts, cleared by the question's Cancel).
+    /// The question may be asked (E17 M6 T5b2a: the original's +0x1402F, set as the battle
+    /// starts, cleared by the question's Cancel, Auto Combat's and the automatic Ballista's one
+    /// flag).
     may_ask: bool,
     /// Auto Combat's question or offer waiting for the human's answer (E17 M6 T5b2a), with the
     /// side's stream as it was before the decision it came from: the decision made again from it
@@ -147,13 +150,19 @@ pub struct Played {
 impl<'r> Live<'r> {
     /// The battle `setup` sets up with `seed` (its `ruleset` compiled from the scenario's packs),
     /// hosted and started, no command played; a human plays here the sides `humans` names,
-    /// `computer` the others.
+    /// `computer` the others. With the original's computer every side is handed its automatic
+    /// Ballista's turn (`BattleSetup::leave_question`, BAT-WAR-009; CLT-Q63 (a)): the original
+    /// runs its computer's action there, whose retreat test asks a human and retreats a
+    /// computer's side (0x477EE0). The fixture's bot asks nothing, the setup's marks its own.
     pub fn new(
         ruleset: &'r BattleRuleset,
-        setup: BattleSetup,
+        mut setup: BattleSetup,
         seed: u64,
         (humans, computer): ([bool; 2], Computer),
     ) -> Result<Self, String> {
+        if matches!(computer, Computer::Original(_)) {
+            setup.leave_question = [true; 2];
+        }
         let state =
             BattleState::new(ruleset, &setup, seed).map_err(|e| format!("the setup: {e:?}"))?;
         Ok(Self {
@@ -191,11 +200,13 @@ impl<'r> Live<'r> {
         self.state.side_to_act().is_none()
     }
 
-    /// Whether the side to act is a human's here and Auto Combat does not play it: the battle
-    /// waits for its command ([`Live::play`]); E17 M6 T5b1: once the computer was asked for its
+    /// Whether the side to act is a human's here and Auto Combat does not play it, nor is it the
+    /// automatic Ballista's turn, which plays itself: the battle waits for its command
+    /// ([`Live::play`]); E17 M6 T5b1: once the computer was asked for its
     /// hero's cast, when the battle asks it at the turn ([`Live::set_cast`]).
     pub fn waiting(&self) -> bool {
         !self.auto
+            && !self.state.automatic_turn()
             && self.cast != Cast::Due
             && self
                 .state
@@ -268,12 +279,6 @@ impl<'r> Live<'r> {
         targets.iter().any(|t| *t == h3_battle::CastTarget::None)
     }
 
-    /// Each side's hero's private part now (E17 M6 T5a: the Orb's and the Cloak's refusals know
-    /// both heroes here, design §12.17).
-    pub fn magic(&self) -> [Option<h3_protocol::wire::OwnHero>; 2] {
-        crate::aims::magic(&self.state, self.ruleset)
-    }
-
     /// The side to act's own observation (E17 M5 T3a: its hero's spell book, as its seat is sent
     /// it), none once the battle is over.
     pub fn own_view(&self) -> Option<Observation> {
@@ -310,7 +315,9 @@ impl<'r> Live<'r> {
     /// here, its whole choice; for a human's (E17 M6 T5b1, design §12.18), first the hero's cast
     /// when the battle asks it at the turn ([`Live::set_cast`]: the hero's cast, else nothing),
     /// then under Auto Combat the stack's action ([`Live::set_auto`]; E17 M6 T5b2a: the retreat
-    /// test first, whose yes may ask the human instead, [`Live::question`]). None when the battle
+    /// test first, whose yes may ask the human instead, [`Live::question`]), as at the automatic
+    /// Ballista's turn with Auto Combat off too (no cast asked there: the turn is the machine's
+    /// alone, `Command::Automatic`). None when the battle
     /// is over or waits for a human ([`Live::waiting`]; also once a cast asked gave none and the
     /// turn is the human's, and while a question waits for its answer). One too many of the
     /// computer's in a row ([`FOUGHT_LIMIT`] since a human's) is an error that changes nothing;
@@ -330,7 +337,7 @@ impl<'r> Live<'r> {
         }
         let (choice, ask) = if !self.humans[side.index()] {
             (self.whole(side), Ask::Computer)
-        } else if self.cast == Cast::Due {
+        } else if self.cast == Cast::Due && !self.state.automatic_turn() {
             self.cast = Cast::Asked;
             self.asks.push(Ask::Cast);
             match self.hero_cast(side) {
@@ -388,7 +395,7 @@ impl<'r> Live<'r> {
             .hero_cast(seat)
     }
 
-    /// Auto Combat's action for `side`'s stack, a human's that plays itself (E17 M6 T5b1, T5b2a;
+    /// The action of `side`'s stack, a human's that plays itself (E17 M6 T5b1, T5b2a;
     /// `ai_battle_action` 0x477EE0): the retreat test ([`Decision::retreat_test`] as of a human's
     /// side, its draws at every such action), then on its yes, while the question may be asked,
     /// none: the question waits for the human ([`Live::question`]); else the stack's action
@@ -428,7 +435,8 @@ impl<'r> Live<'r> {
     /// The human's answer to the question or offer waiting (E17 M6 T5b2a, design §12.19;
     /// 0x477F56 to 0x47828E), `ok` its OK, sent from the side's seat as the computer's: the
     /// question's Cancel clears the flag (no question again this battle) and plays the stack's
-    /// action ([`Decision::action`], on the world of the decision the test was asked in), its OK
+    /// action ([`Decision::action`], on the world of the decision the test was asked in; the
+    /// automatic Ballista's with `ask_no_more`, which clears the battle's mark too), its OK
     /// the computer's leaving ([`Decision::leaving`]): the Retreat at once, or the offer, which
     /// waits in turn (none played); the offer's OK the Surrender, its Cancel the Retreat. None
     /// when no question waits; an error as [`Live::next`]'s.
@@ -447,8 +455,14 @@ impl<'r> Live<'r> {
             (Question::Retreat, false) => {
                 self.may_ask = false;
                 let seat = &mut self.seats[side.index()];
-                Decision::new(&self.state, self.ruleset, side, sight, &before)
-                    .map_or(h3_battle::Command::Defend, |d| d.human().action(seat))
+                let action = Decision::new(&self.state, self.ruleset, side, sight, &before)
+                    .map_or(h3_battle::Command::Defend, |d| d.human().action(seat));
+                match action {
+                    h3_battle::Command::Automatic { .. } => {
+                        h3_battle::Command::Automatic { ask_no_more: true }
+                    }
+                    action => action,
+                }
             }
             (Question::Retreat, true) => {
                 let leaving = Decision::new(&self.state, self.ruleset, side, sight, &before)
@@ -783,7 +797,10 @@ mod tests {
             let mut live = Live::new(&ruleset, setup.clone(), seed, players).unwrap();
             while live.next().unwrap().is_some() {}
             assert!(live.over());
-            let mut state = BattleState::new(&ruleset, &setup, seed).unwrap();
+            // Its sides are handed their automatic Ballista's turn (CLT-Q63 (a)).
+            let mut handed = setup.clone();
+            handed.leave_question = [true; 2];
+            let mut state = BattleState::new(&ruleset, &handed, seed).unwrap();
             let mut seats = [0, 1].map(|s| Rng::for_stream(seed, StreamId::seat(s)));
             let mut commands = 0;
             while let Some(side) = state.side_to_act() {
@@ -1054,6 +1071,108 @@ mod tests {
             crate::scenario::battle(&scenario, &repo().join("packs"), 1).unwrap();
         setup.human = [true, false];
         (ruleset, setup)
+    }
+
+    /// [`machine`]'s battle with the Ballista automatic (Orrin without Artillery).
+    fn unskilled() -> (BattleRuleset, BattleSetup) {
+        let (ruleset, mut setup) = machine();
+        setup.heroes[0].as_mut().unwrap().war_machines.ballista = None;
+        (ruleset, setup)
+    }
+
+    /// `live` played to the attacker's automatic Ballista's turn, the human's commands the
+    /// presser's (what [`refight`] presses).
+    fn to_the_ballista(live: &mut Live<'_>) {
+        while !live.state.automatic_turn() {
+            if live.waiting() {
+                let pressed = live.choice().unwrap();
+                live.play(pressed).unwrap().unwrap();
+            } else {
+                live.next().unwrap().unwrap();
+            }
+        }
+        assert_eq!(active(live), Some(1));
+    }
+
+    #[test]
+    fn a_human_is_asked_at_its_automatic_ballista_s_turn_once_a_battle() {
+        // CLT-Q63 (a), BAT-Q65 (b) (0x477EE0; BAT-WAR-009): Auto Combat off, the Ballista of a
+        // hero without Artillery plays itself, the retreat test before it; its yes asks the
+        // human (GENRLTXT 414), the battle standing still. Cancel: the machine shoots and
+        // neither its later turns nor Auto Combat ask again; fought again by the asks, the same
+        // battle.
+        let (ruleset, setup) = unskilled();
+        let players = ([true, false], Computer::Original(Sight::Fair));
+        let mut live = Live::new(&ruleset, setup.clone(), 1, players).unwrap();
+        to_the_ballista(&mut live);
+        // The turn is the machine's: it waits for no command, and a cast due is not asked there.
+        live.set_cast(true);
+        assert!(!live.waiting());
+        assert_eq!(live.next().unwrap(), None);
+        assert_eq!(live.question(), Some(Question::Retreat));
+        assert_eq!(live.asks().last(), Some(&Ask::Action));
+        assert_eq!(live.next().unwrap(), None);
+        assert_eq!(live.play(Command::Retreat {}).unwrap(), None);
+        let played = live.answer(false).unwrap().unwrap();
+        let shot = |e: &Event| matches!(*e, Event::Struck { attacker: 1, .. });
+        assert!(
+            played.events.iter().any(|(e, _)| shot(e)),
+            "{:?}",
+            played.events
+        );
+        assert!(!live.may_ask && !live.state.leave_question()[0]);
+        // No question again, at the Dwarves' turn under Auto Combat either.
+        live.set_auto(true);
+        for _ in 0..8 {
+            if live.over() {
+                break;
+            }
+            live.next().unwrap().unwrap();
+            assert!(live.question().is_none());
+        }
+        let again = refight(&ruleset, setup, 1, players, live.asks()).unwrap();
+        assert_eq!(live.record().unwrap(), again);
+    }
+
+    #[test]
+    fn the_ballista_s_question_s_ok_leaves_and_a_hopeful_side_is_not_asked() {
+        // CLT-Q63 (a): the question's OK at the Ballista's turn leaves the battle as Auto
+        // Combat's does; a side the test keeps in the battle sees its machine shoot, asked
+        // nothing, the mark kept; and after Auto Combat's Cancel the machine asks no more.
+        let (ruleset, setup) = unskilled();
+        let players = ([true, false], Computer::Original(Sight::Fair));
+        let mut live = Live::new(&ruleset, setup.clone(), 1, players).unwrap();
+        to_the_ballista(&mut live);
+        assert_eq!(live.next().unwrap(), None);
+        if live.answer(true).unwrap().is_none() {
+            assert!(matches!(live.question(), Some(Question::Offer { .. })));
+            live.answer(false).unwrap().unwrap();
+        }
+        assert!(live.over());
+        let again = refight(&ruleset, setup.clone(), 1, players, live.asks()).unwrap();
+        assert_eq!(live.record().unwrap(), again);
+        let mut hopeful = setup.clone();
+        for stack in &mut hopeful.defender.stacks {
+            stack.count = 5;
+        }
+        let mut live = Live::new(&ruleset, hopeful, 1, players).unwrap();
+        to_the_ballista(&mut live);
+        assert!(live.next().unwrap().is_some() && live.question().is_none());
+        assert!(live.may_ask && live.state.leave_question()[0]);
+        let mut live = Live::new(&ruleset, setup.clone(), 1, players).unwrap();
+        while !live.waiting() {
+            live.next().unwrap().unwrap();
+        }
+        live.set_auto(true);
+        assert_eq!(live.next().unwrap(), None);
+        live.answer(false).unwrap().unwrap();
+        live.set_auto(false);
+        to_the_ballista(&mut live);
+        assert!(live.next().unwrap().is_some() && live.question().is_none());
+        // The fixture's bot asks nothing: the engine plays the machine within the turn before.
+        let greedy = ([true, false], Computer::Greedy);
+        let live = Live::new(&ruleset, setup, 1, greedy).unwrap();
+        assert_eq!(live.state.leave_question(), [false; 2]);
     }
 
     /// The acting stack of `live`'s battle now.

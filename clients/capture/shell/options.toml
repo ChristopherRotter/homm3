@@ -18,7 +18,8 @@
 # masks leave out what play's map cannot have of the original's (the viewer plays the game with
 # the engine's seed 0, and the original draws each object's animation phase at the map's load,
 # E24 design §1.6): the drawn town and the hero at its gate, the random monsters, the animated
-# objects, the lists' pictures, the hero panel, the starting bonus's sulfur (CLT-STUB-9).
+# objects, the lists' pictures, the hero panel, the starting bonus's sulfur (the
+# original's draw; the engine's its own since E10 T15c).
 # Measured against the original's map and its animation over 2 s: outside the boxes play's map
 # is the original's (100 ms early until M5 T2a built the map's fade in, CLT-Q180: exact at t700
 # since).

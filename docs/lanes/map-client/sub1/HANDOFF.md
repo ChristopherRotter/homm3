@@ -35,6 +35,8 @@ lane HANDOFF's (three sessions).
   start's combination is asked in the game, first thing in each player's own first turn (MCL-Q265 amended,
   `MCL-QUIRK-100`; §6.70), `map-client/e24-m6-start-question` (`cross-lane` client). **M6 closes upon the last merge** (the
   user, 22:40).
+- **The specialists' Upgrade away from a town** (GAM-MAN-004; §6.71), found on no list at the closure:
+  `map-client/e24-m6-specialist-upgrade` (`cross-lane` client for `Game::loaded` alone).
 - **Next:** M6 archived (`QUEUE.md`), prepared on `map-client/e24-m6-close` and `shared/e24-m6-close`.
 - **Stubs of M6 left**, none M6's to build (the epic's "The last task" takes them): `MCL-STUB-7`, `-102`, `-103`,
   `-108`, `-121`, `-125`, `-146`, `-152`.
@@ -49,7 +51,7 @@ lane HANDOFF's (three sessions).
   `QUEUE-ARCHIVE.md`.
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** `map-client/e24-m6-start-question` (`cross-lane` client), then the closure's two.
+- **Open pull requests:** the specialists' Upgrade, then the closure's two.
 
 ## Recent sessions
 

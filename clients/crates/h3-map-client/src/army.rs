@@ -44,7 +44,7 @@ use h3_ui::stats::{self, Memory};
 use h3_ui::ui::Item;
 use h3_ui::{message, split as split_ui};
 
-use crate::creature::{Begun, begin, popup};
+use crate::creature::{Begun, begin, popup, treasury};
 use crate::files;
 use h3_battle_client::writes;
 
@@ -399,6 +399,7 @@ impl Run<'_> {
                     let hero = listed(self.begun, self.sources.tables, self.begun.hero);
                     self.lines.push("answer ok".into());
                     self.lines.push(format!("army hero {hero}"));
+                    self.lines.push(treasury(self.begun));
                     return Ok(true);
                 }
             };
@@ -663,6 +664,9 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         catalogue: &catalogue,
     };
     let portraits = &map_tables.map.status.portraits;
+    let parts = (&archives[..], &layout.message, &map_tables.map, &catalogue);
+    let asks =
+        |upgrade: &creature::Upgrade| crate::hero::upgrade_box(parts, upgrade, (0, bugs)).ok();
     let mut run = Run {
         begun: &mut begun,
         sources: &sources,
@@ -671,6 +675,7 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
             stats: &layout.stats,
             sizes,
             question: &question,
+            upgrade: &asks,
             split: &layout.split,
             hero: None,
             player: 0,

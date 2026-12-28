@@ -17,7 +17,7 @@
 //!
 //! Since E24 M6 T9 (`docs/epics/E24-design-m6.md` §6.58) which clip a turn plays first with the
 //! option "Animate SpellBook" (0x698788: `PgTrnLft` or `PgTrnRgh`, [`Turn`], [`Open::turned`]); the
-//! clip itself is each viewer's (the map's book plays it, the battle's shows the turn at once).
+//! clip itself is each viewer's (`h3_view::page_turn`).
 
 use alloc::format;
 use alloc::string::{String, ToString};

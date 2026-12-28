@@ -58,13 +58,14 @@ pub(crate) struct Completed {
 }
 
 /// What each human of `game`, begun as `hot`, is asked in its first turn, by player: nothing for a
-/// game that went on (a loaded one).
+/// loaded one, saved in its first turn too (the original asks before that turn, so none of its saves
+/// holds a question open).
 pub(crate) fn of_play(
     game: &Game,
     rules: &GameRuleset,
     hot: &mut HotSeat<'_>,
 ) -> BTreeMap<PlayerId, Completed> {
-    if !game.played.is_empty() {
+    if game.loaded {
         return BTreeMap::new();
     }
     let humans = hot.seats().iter().filter(|seat| seat.human);

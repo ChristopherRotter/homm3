@@ -23,7 +23,7 @@
 //!   battle's `Snapshot`, its events inside `GameEvents`, the player's turns in `GameTurn`,
 //!   `GameAccepted`, `GameRejected`, until `BattleEnded`). Loaded (`Ground::load_game`, which takes
 //!   the seat: one seat for each battle a host shows), it stays on that battle: past the message
-//!   right after its end (its last snapshot, once the game sends it) it reads nothing more.
+//!   right after its end (its last snapshot) it reads nothing more.
 //! - **Out:** what the battle sends goes to the host ([`GameSeat::take_outgoing`]): its human
 //!   side's commands, as the side's player's `GameCommand::Battle` numbered by the seat (the host
 //!   plays each as that player's with its number, which the game's answer echoes), and each turn's
@@ -45,6 +45,8 @@
 //! answers, the seat's own numbers (from 1, its commands' and its questions' one sequence), the
 //! battle followed (the last to open in what the host hands over until it is loaded, then that
 //! one: E17 M7 T4, an agent decision; T3b2's followed the first).
+
+use std::collections::VecDeque;
 
 use h3_protocol::wire::game::{GameCommand, GameRecordHeader, SpellTargets};
 use h3_protocol::wire::{Command, Observation, Seat, ServerMessage, Side, Target};
@@ -140,6 +142,10 @@ pub struct GameSeat {
     question: Option<Question>,
     /// The other side's player left the game in the battle ([`GameSeat::leaves`]).
     left: bool,
+    /// The combinations the host asks the assembly of ([`GameSeat::assemble`]), the next first, and
+    /// those answered since the host last took them.
+    assemblies: VecDeque<u16>,
+    assembled: Vec<(u16, bool)>,
 }
 
 impl GameSeat {
@@ -162,6 +168,8 @@ impl GameSeat {
             closed: false,
             question: None,
             left: false,
+            assemblies: VecDeque::new(),
+            assembled: Vec::new(),
         }
     }
 
@@ -260,6 +268,19 @@ impl GameSeat {
         let first = self.record().and_then(Record::first_snapshot);
         let other = first.and_then(|o| o.sides.get(1 - own)?.colour);
         self.left |= other == Some(colour) && !self.over();
+    }
+
+    /// The combinations `wholes` (by number, in order) the beaten hero's artifacts complete, whose
+    /// assembly the battle asks before its result window (E24 design-m6 §6.48): given in the host's
+    /// pass that hands the battle's end over; each answer comes back by [`GameSeat::take_assembled`].
+    pub fn assemble(&mut self, wholes: impl IntoIterator<Item = u16>) {
+        self.assemblies.extend(wholes);
+    }
+
+    /// The combinations asked of and answered since the last call, each with its yes (true) or its
+    /// no: a yes the host's to play as its game's assembly.
+    pub fn take_assembled(&mut self) -> Vec<(u16, bool)> {
+        core::mem::take(&mut self.assembled)
     }
 
     /// The question or offer the host's game has open for the player's turn, which another seat of
@@ -428,6 +449,7 @@ impl Remote for GameSeat {
 
     /// A seat of one human (E24 M5 T6d): both sides human, the original's switch is disabled.
     fn takes_auto(&self) -> bool {
+        // stub: CLT-STUB-19 (the question at the automatic Ballista's turn, Auto Combat off)
         self.other.is_none()
     }
 
@@ -450,6 +472,23 @@ impl Remote for GameSeat {
 
     fn left(&self) -> bool {
         self.left
+    }
+
+    fn assembly(&self) -> Option<u16> {
+        self.assemblies.front().copied()
+    }
+
+    fn assembly_answered(&mut self, yes: bool) {
+        let answered = self.assemblies.pop_front().map(|whole| (whole, yes));
+        self.assembled.extend(answered);
+    }
+
+    /// The player's battle's, or the other human's own where its hero won (each owner is told its
+    /// own hero's gains alone).
+    fn captured(&self) -> &[u16] {
+        let own = self.followed().map_or(&[][..], |b| &b.captured);
+        let other = self.other_battle().map_or(&[][..], |b| &b.captured);
+        if own.is_empty() { other } else { own }
     }
 
     /// The human's answer to the question or offer waiting ([`ToHost::Answer`]), which waits for

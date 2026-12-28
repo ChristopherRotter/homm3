@@ -3,7 +3,7 @@
 Status: **refined** (2026-12-03, with the user, RMG-Q4). Three phases: phase 1 the layout
 (increments 1 to 3, **closed 2026-12-22**), phase 2 obstacles and objects (increment 4 **closed
 2026-12-23**, 6 and 5 being built, in this order), then the verdict by simulated games (increment 7,
-sketched; after E31 and E10). · Lane: **rmg** · Builds on E14 (`h3-rmg`, ADR-0029) · Input: the user's generator
+refined; after increment 5). · Lane: **rmg** · Builds on E14 (`h3-rmg`, ADR-0029) · Input: the user's generator
 project, read into `E30-design.md` · Consumers: E13 (generated maps for adventure training), the
 server and the shell (a random map, through E14's paths)
 
@@ -134,6 +134,14 @@ A template connection whose zones do not touch falls back to a shipyard or to mo
 27. **Small maps on one level by `strict-fixed` may take 2.15 times** the original's old instructions in the default: a redraw and
     10 recounts, unfairness 14.2 for 16.9. The one size over decision 21's two; it goes out with increment 5's presets.
 
+**For increment 7 (the user, 2026-12-28, in chat: "Use these goals"; the pilots and the draft: `E30-log-verdict.md`):**
+
+28. **The verdict's goals.** 200 new maps × 10 games on S and on M, two players, one town type on both sides, colours
+    swapped, by the original, `sod:default` and `sod:fair`, once increment 5 is in. **S:** a start wins more than 7 of 10
+    games on at most about 18 % of the maps (a spread of 0.15). **M:** no less even than the original's maps. **Undecided
+    after day 112:** at most 5 % on S, 25 % on M. **Over by day 14:** at most 25 % on S, 5 % on M. **L and XL** are only
+    reported. (On M a fixed 0.20 was dropped: it had been drawn after seeing the pilot's games.)
+
 **Agent decisions** (change freely):
 
 - The objective generator lives in `h3-rmg` (decision 5's setting dispatches inside `generate`), in
@@ -195,12 +203,26 @@ the guards between zones held against ways round them. On top of increment 6 the
 armies; its setting by map size is proposed. Its research: reaction–diffusion did not pay (`E30-log-obstacles.md`,
 on its branch).
 
-## The verdict (sketched)
+## The verdict (refined 2026-12-28)
 
-- **7 — Simulated games:** generated maps played by E31's fair computer player on every side
-  (decision 7), the balance criteria (for example each start's win rate within a band over N games
-  per template and settings) set at its refinement; waits for E31 and E10's game end. A pilot and a draft of
-  the refinement for the user: `E30-log-verdict.md` (T7a, T7b).
+- **7 — Simulated games:** generated maps played by E31's fair computer player on every side (decision 7) with
+  `h3 rmg games`, judged by decision 28's goals. The tool and its pilots are there (`E30-log-verdict.md`); the games
+  wait for increment 5.
+
+How the goals are read (agent's, fixed on 2026-12-28 **before** any of the verdict's games; `sod:default` and `sod:fair`
+are judged each on its own):
+
+- **The maps** are new: seeds from 10 000 on, the same for every generator; no pilot used them. One build plays all.
+  `base:faithful`, difficulty Normal, normal monsters, levels and water by the seed, five pairs a map with own game seeds.
+- **S, evenness:** the estimated spread (the root of the mean product of different pairs) is at most 0.15.
+- **M, evenness:** the spread's square is not above the original's by more than two standard errors of their difference.
+  The report says how large a difference this could have missed; "not less even" is not "more even".
+- **More even than the original's** is said of a size only where the square is below the original's by more than two
+  standard errors.
+- **Draws and early ends:** the shares over all games of a size and generator, against the goal's number as it stands.
+- **No second try:** more games or other seeds after seeing a result are reported beside it, never in its place. A goal
+  missed is reported to the user, its cause sought in the maps, and only then a preset changed.
+- **L and XL:** 20 maps × 2 games to day 224. It is run by hand; CI keeps the tool's small tests.
 
 ## Risks
 
