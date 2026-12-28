@@ -962,6 +962,9 @@ pub struct Battle<'g> {
     /// and what its OK does. The battle (and the book, when the box is the book's) stands still
     /// behind it (its modal loop runs no idle step).
     message: Option<(h3_view::message::Open, u32, Asked)>,
+    /// The press samples the boxes', the result window's and the stats dialog's buttons started
+    /// (`h3_ui::press`), not taken yet ([`Battle::take_presses`]).
+    presses: Vec<String>,
     /// When Auto Combat's question opened (E17 M6 T5b2a): the battle stands still from then
     /// until the answer that gives its command (`Battle::answer`, `anim::Growing::hold`).
     asked_at: Option<u32>,
@@ -1318,6 +1321,7 @@ impl<'g> Battle<'g> {
             stats_memory: h3_view::stats::Memory::new(Bugs::Fixed),
             look_aim: false,
             message: None,
+            presses: Vec::new(),
             asked_at: None,
             options: None,
             options_save: false,
@@ -2623,27 +2627,19 @@ impl<'g> Battle<'g> {
     }
 
     /// What the book's and the aim's refusals read now (E17 M6 T5a, design §12.17): the side to
-    /// act's own view and the battle's opening; each hero's magic from both sides' views for a
-    /// battle fought here, its own alone for a seat on a server (gap G1).
+    /// act's own view and the battle's opening, the same here and for a seat on a server.
     fn facts(&self) -> Option<crate::boxes::Facts> {
         let own = self.own_view()?;
         let first = self.record.first_snapshot()?;
-        let magic = match self.fight.as_ref()? {
-            Fight::Here(live) => live.magic(),
-            // The seat's own hero's alone (gap G1, CLT-STUB-1).
-            Fight::Server(_) => crate::boxes::seat_magic(&own),
-        };
         let writer = self.ground.writer.as_ref()?;
         let names = (
             &self.record.header.manifest,
             &self.ground.tables,
             &writer.catalogue,
         );
-        let [attacker, defender] = &magic;
         Some(crate::boxes::Facts::of(
             &own,
             first,
-            [attacker.as_ref(), defender.as_ref()],
             self.ground.previews(),
             names,
         ))
@@ -3359,7 +3355,9 @@ impl<'g> Battle<'g> {
         let Some((open, _)) = self.stats.as_mut() else {
             return StatsDid::Nothing;
         };
-        match input(&mut open.modal) {
+        let outcome = input(&mut open.modal);
+        self.presses.extend(open.modal.sounds());
+        match outcome {
             Outcome::Nothing => StatsDid::Nothing,
             Outcome::Changed => StatsDid::Changed,
             Outcome::Closed(id) => {
@@ -3608,6 +3606,13 @@ impl<'g> Battle<'g> {
         self.message_did(|open| open.key_up(key))
     }
 
+    /// The press samples of the boxes', the result window's and the stats dialog's buttons since
+    /// they were last taken, by their WAVs' names (`button_press` 0x456860: each as its button goes
+    /// down, by the mouse, by the mouse back over it or by its key), taken.
+    pub fn take_presses(&mut self) -> Vec<String> {
+        core::mem::take(&mut self.presses)
+    }
+
     /// The open box's answer to an input (E17 M5 T4a): a click on a button closes it; Retreat's
     /// OK retreats, Surrender's surrenders or, when the side's gold is below the price, tells it
     /// so (GENRLTXT 30, 0x475119) at once, the battle still standing.
@@ -3620,7 +3625,9 @@ impl<'g> Battle<'g> {
             return MessageDid::Nothing;
         };
         let (at, asked) = (*at, *asked);
-        let id = match input(open) {
+        let outcome = input(open);
+        self.presses.extend(open.sounds());
+        let id = match outcome {
             Outcome::Nothing => return MessageDid::Nothing,
             Outcome::Changed => return MessageDid::Changed,
             Outcome::Closed(id) => id,
@@ -4955,6 +4962,9 @@ pub(crate) mod tests {
         let ok = [248, 528];
         assert_eq!(battle.stats_press(at + 50, ok), StatsDid::Changed);
         assert_eq!(battle.stats_press(at + 60, ok), StatsDid::Nothing);
+        // The OK's press sample, once, taken once (`h3_ui::press`).
+        assert_eq!(battle.take_presses(), [h3_ui::press::SAMPLE]);
+        assert!(battle.take_presses().is_empty());
         let holds = |b: &Battle<'_>| b.stats.as_ref().map(|(open, _)| open.holds.clone());
         assert_eq!(holds(&battle), Some(vec![[50, u32::MAX]]));
         assert_eq!(battle.stats_step_after(at + 60), None);

@@ -428,6 +428,7 @@ impl Remote for GameSeat {
 
     /// A seat of one human (E24 M5 T6d): both sides human, the original's switch is disabled.
     fn takes_auto(&self) -> bool {
+        // stub: CLT-STUB-19 (the question at the automatic Ballista's turn, Auto Combat off)
         self.other.is_none()
     }
 

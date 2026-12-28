@@ -790,9 +790,9 @@ impl Player {
         }
     }
 
-    /// Plays the buttons' press sample once at `volume` (E17 M6 T4a; `button_press` 0x456860,
-    /// *provisional*: its loader's volume, `FILE_VOLUME`, on the creature channels; the combat
-    /// options' procedure's at 0x40 in category 3, 0x46FDB1), if it was found.
+    /// Plays the buttons' press sample once at `volume` (E17 M6 T4a; `button_press` 0x456860 and
+    /// the combat options' procedure, 0x46FDB1: both at 0x40 in category 3, on the creature
+    /// channels), if it was found.
     pub fn click(&mut self, library: &Library, volume: u8) {
         if !self.effects_on {
             return;
@@ -853,8 +853,10 @@ impl Player {
         }
     }
 
-    /// Plays the start sound; how long the battle waits for it, in ms (at most [`START_WAIT`]).
-    pub fn start(&mut self, library: &Library) -> u32 {
+    /// Plays the start sound; how long the battle waits for it, in ms (at most [`START_WAIT`]),
+    /// not at all unless it `waits` for its sounds: the start sound plays on then, under the
+    /// battle and its music.
+    pub fn start(&mut self, library: &Library, waits: bool) -> u32 {
         let Some(clip) = library.clips.get(&library.start) else {
             return 0;
         };
@@ -862,6 +864,9 @@ impl Player {
         let out = &mut self.sound.out;
         out.set_format(self.start_stream, clip.rate, clip.channels);
         if out.put(self.start_stream, &clip.samples, true).is_err() {
+            return 0;
+        }
+        if !waits {
             return 0;
         }
         let ms = clip.frames() as u64 * 1000 / u64::from(clip.rate.max(1));
@@ -1238,6 +1243,20 @@ pub(crate) mod tests {
         (library.unwrap(), lines)
     }
 
+    /// The battle's library of an installation copy of nothing, its start sound `seconds` of
+    /// silence and its tracks left to the host's sound; the combat track's name.
+    fn start_library(install: &Path, seconds: usize) -> (Library, String) {
+        let (mut library, _) = bare_library(install, &|_| true);
+        let clip = Pcm {
+            rate: 22_050,
+            channels: 1,
+            samples: vec![0; 22_050 * seconds],
+        };
+        library.clips.insert(library.start.clone(), clip);
+        let combat = library.combat.clone();
+        (library, combat)
+    }
+
     #[test]
     fn the_button_sample_is_looked_up_by_the_archives_name() {
         // The map-client lane's report (2026-11-23): the layout names the combat options dialog's
@@ -1346,7 +1365,7 @@ pub(crate) mod tests {
         let mut player = Player::open(sound, &mut library, &mut lines).unwrap();
         let combat = library.combat.clone();
         player.sound.add_track(&combat, Some(track(5)));
-        assert_eq!(player.start(&library), 4_000);
+        assert_eq!(player.start(&library, true), 4_000);
         let heard = |player: &mut Player, name: &str| {
             for _ in 0..500 {
                 player.service(&library);
@@ -1365,6 +1384,54 @@ pub(crate) mod tests {
         player.start_music();
         heard(&mut player, "AITheme0");
         heard(&mut player, &combat);
+        drop(player.close());
+        fs::remove_dir_all(&install).unwrap();
+    }
+
+    #[test]
+    fn the_music_raised_from_0_is_the_battle_s_track_where_it_has_reached() {
+        // CLT-Q73 (b), the user, 2026-11-10 (the sound ledger's 0x59961D): a battle begun at a
+        // music setting of 0 streams its combat track unheard; raised, the same track goes on
+        // from where it has reached, none asked for anew.
+        let Some((_lock, mut sound)) = dummy(Bugs::Fixed) else {
+            return;
+        };
+        let install = bare_install("music-from-0");
+        let (mut library, combat) = start_library(&install, 1);
+        assert!(sound.add_track(&combat, Some(track(5))));
+        let mut player = Player::open(sound, &mut library, &mut Vec::new()).unwrap();
+        player.set_volumes(0, 5);
+        player.start_music();
+        player.service(&library);
+        let before = player.sound.queue().heard().clone();
+        assert_eq!(before.playing(), Some(combat.as_str()));
+        assert!(player.sound.queued() > 0);
+        player.set_volumes(5, 5);
+        assert_eq!(*player.sound.queue().heard(), before);
+        player.service(&library);
+        assert_eq!(player.music(), Some(combat.as_str()));
+        assert_eq!(player.sound.queue().heard().pending(), None);
+        drop(player.close());
+        fs::remove_dir_all(&install).unwrap();
+    }
+
+    #[test]
+    fn the_start_sound_is_waited_for_only_with_the_setting_on() {
+        // E24 M6 T9 (`[sound] wait_for_sounds`, the user, 2026-12-22): on, the battle waits for
+        // the start sound, at most 10 s; off, not at all, and it plays on under the music.
+        let Some((_lock, mut sound)) = dummy(Bugs::Fixed) else {
+            return;
+        };
+        let install = bare_install("start-wait");
+        let (mut library, combat) = start_library(&install, 12);
+        assert!(sound.add_track(&combat, Some(track(5))));
+        let mut player = Player::open(sound, &mut library, &mut Vec::new()).unwrap();
+        assert_eq!(player.start(&library, true), START_WAIT);
+        assert_eq!(player.start(&library, false), 0);
+        player.start_music();
+        player.service(&library);
+        assert!(player.sound.out.queued(player.start_stream) > 0);
+        assert_eq!(player.music(), Some(combat.as_str()));
         drop(player.close());
         fs::remove_dir_all(&install).unwrap();
     }

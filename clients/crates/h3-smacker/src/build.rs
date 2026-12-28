@@ -779,6 +779,14 @@ mod tests {
     use crate::Clip;
 
     #[test]
+    fn a_video_of_no_bits_is_one_byte() {
+        // A frame's video is never empty: no block writes no bit (as a video whose trees are each
+        // one leaf, which a random clip draws only now and then), one byte all the same.
+        let mut rng = Rng(1);
+        assert_eq!(sample_video(&mut rng, &mut Trees::absent(), 0, false), [0]);
+    }
+
+    #[test]
     fn the_writer_writes_what_it_is_asked() {
         assert_eq!(Shape::balanced(&[]), Shape::Leaf(0));
         assert_eq!(Shape::balanced(&[1, 2, 3]).entries(), 5);

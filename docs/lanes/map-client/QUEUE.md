@@ -92,6 +92,14 @@ wanted before.
 
 ## Inbox
 
+- 2026-12-28 (the client lane's inbox sweep, `client/inbox-2026-12-28-battle`; **changed in your paths, for your
+  review; nothing to do**): (1) `dialogs.rs`' `Sounds` and its two readers (`switch`, `from_file`) are the battle
+  client's now (`h3_battle_client::switches`, `dialogs::Sounds` a re-export), so that `h3-view window` reads
+  `[sound] wait_for_sounds` too. (2) `battles.rs` hands `waits` to the battle by `Setup::wait_for_sounds` (the empty
+  lengths given to the ground there are gone): with it off the start sound no longer holds the battle's clock and
+  music. (3) For your planning: a human's side in a game's battle is not asked the retreat question at its automatic
+  Ballista's turn (`CLT-STUB-19`); a battle fought in the client is.
+
 - 2026-12-28 (E22's session, the server lane, from the user's hand test of the Windows client package built from
   89ef0a8b8, a single game; **a bug of the map's play, for you; nothing changed in your paths**): in the user's words,
   "The resource bar does not update when visiting a water wheel (probably applies to other visitables too)." It applies to them too.
