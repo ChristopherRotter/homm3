@@ -916,3 +916,59 @@ yet", was no longer true. Looked at in the code, tried from the two packages, th
   xtask's checks, `test-archive.py` for both archives, `try-archive.sh`, `try-client.py`. Not here: `try-service.sh` (it
   needs systemd), the Windows archives (GitHub's `package.yml` does both), the engine's own suites (no Rust line changed).
 - **SRV-Q47's condition is not called met here**: that is the user's, after the hand test (M4 T6, step 6).
+
+## M4 T8 — The first start asks; the copy, the update, the install's own files (2026-12-28, `e22-first-start`)
+
+**The user started the Windows client package on 2026-12-28**: it started at once, and a single game was played (a bug
+found there is in the map-client lane's inbox). What was missing, in the user's words: "it did not ask me for my
+installation path, nor did it offer to copy the assets into the local directory (preventing accidental manipulation or
+deletion in the future)." It did not ask because it had found the game by itself, which it told on the console alone.
+
+Asked for in three steps on the same day, each changing the one before; the words are in the epic, M4 T8:
+
+1. The questions before the window, and a copy: first planned for a folder of the user's (`%LOCALAPPDATA%`).
+2. The copy in the program's own folder, in plain sight, and before it "update an older install, or a new one?".
+   *Read so (provisional)*: an older install of this program. The original is never patched.
+3. Settings and saves in the install too. This replaces the rule of T1 (E28 M1 T1): all of the player's files in the
+   user's own folder, because an update was then "unpack anew and delete the old folder". With an update of its own
+   the program leaves them where they are, so the reason is gone.
+
+How it is built: `clients/README.md`, "The player's program, its folders and its package". Why so:
+
+- **The guard has no exception for the copy.** `writes` knows an installation by `Data/H3bitmap.lod`. The copy's archive
+  of that name is written under another and renamed as the very last step, so the folder is open while it is made and
+  closed from then on, by the same rule as every other. A target in an installation, by a link or by name, is refused
+  before the first byte; so is a source inside the target. Tested, each with the installation's files compared before
+  and after. The install's folder itself stays writable: `game` lies below it, not above.
+- **What the client reads was taken from its code**, and a test reads the code again: a file of the original's opened
+  somewhere new, and not in the copy, fails.
+- **The manifest** (`FILES.txt`, written by `archive-client.sh`, compared with the archive by `test-archive.py`) names the
+  program's file too: the project gets another name, and an update must replace `h3-client.exe` by one called otherwise.
+  The first line, not the program's name, says what the folder is. A name that is not at the top or under `data/`, or that
+  is one of the player's files, makes the whole list refused.
+- **An update** stages the new files beside the old, moves the old aside, puts the new in place and the list last: until
+  the list is there the next start, or the next update, puts the old ones back.
+- **What stays in the user's own folder** is what is secret. **Found on the way:** the file of a server's game
+  (`<name>.GM<n>`) holds the key to that save, so whoever has it can load it. Those files therefore stay in `games` there,
+  apart from this machine's saves in `saves`; the lists show both. Whether they should lie with the others is a question
+  to the user.
+- **A person is there** when standard input is a terminal and the driver is not `dummy`. So from a Linux desktop's icon
+  nothing is asked, and it goes on as before.
+
+**Found by trying it** (the packages under Wine 9, the Linux program under Xvfb):
+
+- On a full disk the broken-off copy could not be removed: its finished files are read-only already, and Windows does not
+  remove those on a drive of an older format. The mark is taken off first now, for the copy's own files alone. The first
+  form of that fix would have taken the guard's refusal for the system's and then unmarked a file *of the installation*;
+  seen on reading it again, before it ran; a test holds it.
+- Two starts of Wine in two mount namespaces have two servers and see no lock of each other: "the program runs just now"
+  can only be tried in one.
+
+**Seen under Wine**, with an invented installation (four archives that hold nothing): the three questions; a wrong folder
+told and asked again; the copy; a second start without a question; the update of 0.1.0 (`h3-client.exe`) by 0.2.0
+(`hommage.exe`, the same program under another name), the player's files and the copy the same bytes after it, the
+updated one started; an update refused while the old one runs; the links following it; the package unpacked into the
+game's folder, nothing written there; the copy deleted by Windows' `rd`. **On Linux**: the questions in SDL's own box, in
+the console without a display, none with nobody there. **Not seen:** a real Windows, its own look of the dialogs and its
+Explorer; zenity and the portal's folder dialog (the container that builds the Linux package has no D-Bus headers, so it
+knows zenity alone; without it the console asks); the game itself from a copy, since no original files were here.

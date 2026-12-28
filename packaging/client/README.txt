@@ -32,17 +32,34 @@ Unpack the archive into a folder of your own and keep it together: the program n
             (Debian 11, Ubuntu 20.04, Fedora 32 and anything newer) and a desktop with X11 or
             Xwayland. Not for Alpine (musl).
 
-The first start looks for your installation where GOG's installer puts it (on Linux in Wine's
-folders). If it finds none it asks for the folder once and remembers it. You can also say it
-yourself, and change it later, in a console opened in this folder (a terminal on Linux; on Windows
-hold Shift, right-click into the folder and choose the terminal or PowerShell):
+The first start asks, each question once, in a window of the system's (or in the console, where
+there is none; on Linux start it in a terminal, it asks nothing without one):
 
-  Windows   .\h3-client install "D:\Games\HoMM 3 Complete"
-  Linux     ./h3-client install "$HOME/Games/HoMM 3 Complete"
+  1. New install, or the update of an older one? A new install stays in this folder. An update puts
+     this version in the place of the older install in that one's folder ("Update and removal").
+  2. Where is Heroes III? It looks where GOG's installer puts it (on Linux in Wine's folders) and
+     shows what it found; you can choose another folder.
+  3. Copy its files? "Copy" copies the files the program needs, and only those, into the folder
+     "game" here (about 1 GB, more than half of it videos). It then reads the copy, and your
+     installation is neither needed nor touched any more. "Read in place" reads them where they are.
+
+Who quits is asked again at the next start. Do not unpack the archive into the folder of Heroes III:
+the program writes nothing in there, so it can keep neither your saves nor a copy beside it. It says
+so, and offers to go into another folder.
+
+The same without a window, and to change it later, in a console opened in this folder (a terminal on
+Linux; on Windows hold Shift, right-click into the folder and choose the terminal or PowerShell):
+
+  Windows   .\h3-client install --copy "D:\Games\HoMM 3 Complete"
+  Linux     ./h3-client install --copy "$HOME/Games/HoMM 3 Complete"
+
+Without --copy the files are read in place; a copy that is there already comes first, so delete the
+folder "game" then.
 
 The other commands are typed the same way, with .\ or ./ before them: "h3-client install" alone
-tells which installation is used, "h3-client check" whether this package is whole, "h3-client help"
-the rest. A variable H3_INSTALL in your system's settings comes before what you said here.
+tells which installation is used and where your own files lie, "h3-client check" whether this package
+is whole, "h3-client help" the rest. A variable H3_INSTALL in your system's settings comes before what
+you said here, and nothing is asked then.
 
 
 Play with others
@@ -53,8 +70,8 @@ every player's client must be of the same release (0.1.0 and 0.1.3 go together, 
 runs it tells the others its address, for example "wss://h3.example.org", or "ws://192.168.1.5:7878"
 at home. It must be given letter by letter as told, also on the server's own computer.
 
-  1. The address, once: open the file settings.toml in your own folder (next section) with a text
-     editor, or make it if there is none, and add these two lines at its end:
+  1. The address, once: open the file settings.toml in this folder (next section) with a text editor,
+     or make it if there is none, and add these two lines at its end:
 
          [network]
          server = "wss://h3.example.org"
@@ -99,20 +116,39 @@ to one and finish it or give it up.
 Your own files
 --------------
 
-Settings, keys, high scores, saved games, account keys and your places in games on servers are kept
-in a folder of your own, not in this one:
+In this folder, beside the program:
+
+  settings.toml     the settings, your name and the address of your server
+  keys.toml         the keyboard, if you change it
+  scores.toml       the high scores
+  saves             your saved games
+  install.txt       which Heroes III is read
+  game              the copy of its files, if you made one
+
+To keep them, or to take them to another computer, copy this whole folder. Do not give it to others
+once you used it: the copy of the game's files in it is yours alone. Give them the download. Two
+people who share the computer and this folder share its saves too; whoever wants his own unpacks the
+archive once more.
+
+What is secret is not in it, but in a folder of your own that other users of the computer cannot
+read:
 
   Windows   %APPDATA%\homm3
   Linux     ~/.local/share/homm3
 
-accounts.txt and seats.toml in it are secret: whoever has them can log in as you, or take your place
-in a game; with a save of a game on a server he can load it. Send them to nobody. Back the folder up if you care for your saves; saves of one version
-may not load in another (0.x). If the folder cannot be made the program says so and does not start;
-the variable H3_PLAYER_DIR names another one.
+  accounts.txt      the keys of your accounts on servers
+  seats.toml        your places in games on servers
+  pins.txt          the servers you met
+  games             your saves of games on servers, each with the key to it
+  installs.txt      where you installed this program (not secret)
 
-If you start the program in a folder that already holds a settings.toml, keys.toml, scores.toml,
-accounts.txt or pins.txt, or a folder "games" with saves of this program in it, that file or folder
-is used instead of your own folder's; seats.toml goes where pins.txt is.
+Whoever has the first two can log in as you, or take your place in a game; with a save of a game on a
+server he can load it. Send them to nobody. Back that folder up as well, and take it along if you
+play on servers.
+
+If this folder cannot be written any more (a disk that is read-only), the program says so, and reads
+and keeps your settings, scores and saves in your own folder until it can. Saves of one version may
+not load in another (0.x). The variable H3_PLAYER_DIR names another folder for all of these files.
 
 
 Links to servers (h3://)
@@ -134,10 +170,20 @@ seen, unless you type "./h3-client open <link>" yourself.
 Update and removal
 ------------------
 
-Update: unpack the new version into a new folder and delete the old one. Your own files stay. If you
-registered the links, type register-link (above) again in the new folder.
-Removal: unregister-link (above) if you registered the links, then delete this folder, and your
-own folder (above) if you want to be rid of your saves too.
+Update: unpack the new version into a new folder and start it there. Its first question is whether it
+is a new install or an update; for the update it proposes your last install, or asks for its folder.
+Only the program's own files there are replaced (FILES.txt names them); settings, saves and the copy
+of the game stay. Close the old program first. If something goes wrong, the old version is put back.
+Then start it in the old folder, and delete the new one. The links (above) follow it.
+In a console: .\h3-client install --update "<the older install's folder>" (on Linux ./h3-client).
+
+Do not delete an install's folder to update it: your settings and saves are in it.
+
+Removal: unregister-link (above) if you registered the links, then delete this folder, with your
+settings, your saves and the copy of the game in it, and your own folder (above). The files of the
+copy are marked read-only, so that nobody changes them by mistake: Windows may ask once whether to
+delete them all the same. Your installation of Heroes III stays as it is. To remove the copy alone,
+delete the folder "game"; the next start asks where Heroes III is.
 
 
 Licence

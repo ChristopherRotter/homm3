@@ -14,7 +14,9 @@ The first release:
 
 - **The client**, to play, for Windows 10 or later and Linux (x86_64). It holds no file of the game
   and needs your own installation of Heroes of Might and Magic III Complete, as GOG.com sells it,
-  which it only reads. Its `README.txt` tells how to start.
+  which it only reads. The first start asks where it is, whether to copy the files it needs into the
+  program's own folder, and whether to update an older install. Settings and saves lie in the
+  program's folder. Its `README.txt` tells how to start.
 - **The server**, to host, for Linux (x86_64 and aarch64, as an archive or an image) and Windows
   (x86_64).
 

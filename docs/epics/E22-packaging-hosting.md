@@ -17,7 +17,7 @@ E28 (ranked play in the native client).
 | M1 — a server from an archive | T1 to T5, T6 but for the user's part; the checkpoint passed (SRV-Q45) | T6: the user's Windows start |
 | M2 — backup, restore, upgrade | **closed** 2026-12-22 (SRV-Q46) | |
 | M3 — the image and the first release | T1 to T3, T4's dry run | T4's refused run, T5 the user's release, T6 the closure |
-| M4 — the clients | T1 to T5, T7 | T6 the user's Windows machine, with the checkpoint; `open`'s work (E21 M2, E28 M3) |
+| M4 — the clients | T1 to T5, T7, T8 | T6 the user's Windows machine, with the checkpoint; `open`'s work (E21 M2, E28 M3) |
 
 ## What the user does, in order
 
@@ -25,7 +25,8 @@ The release waits for the client's hand test on a server (2 and 3) and for the n
 
 1. **Try the server's Windows archive once**, no game files needed (M1 T6): unpack the `.zip`, in its folder
    `h3-server.exe example.toml`, wait for "listening on", Ctrl-C; once more, and close the window. It closes M1.
-2. **Try the client's Windows package** on the machine with the game (M4 T6's five steps).
+2. **Try the client's Windows package** on the machine with the game (M4 T6's five steps). Begun: it
+   started on 2026-12-28, and a single game was played; what that found is M4 T8. The next package asks first.
 3. **Play a game on a server with the packages**, two clients and the server's archive (M4 T6, step 6); then say whether
    decision 13 is met. E24's own hand test (the kits `m8a` and `m8-net`, its queue) looks at the same screens closer.
 4. **Choose the project's name** (Q2), before the first release; an agent can prepare suggestions, and does the renaming.
@@ -272,10 +273,11 @@ review required", else tell an agent), and that nobody is asked for a review whe
 ## M4 — The clients (built; the user's machine open; the client lane's)
 
 Scope: the package of decision 8 with the player's program, its asset tables, layouts, texts and packs; the
-installation found and remembered; the player's files in the user's own folder; the `h3://` link registered on
-request. How it works today: `clients/README.md`, "The player's program, its folders and its package".
+installation found, asked for, copied and remembered; the player's files in the install, the secret ones in the
+user's own folder; the `h3://` link registered on request. How it works today: `clients/README.md`, "The player's
+program, its folders and its package".
 
-- **T1 — The player's folder** (E28 M1 T1, built here): done 2026-12-22.
+- **T1 — The player's folder** (E28 M1 T1, built here): done 2026-12-22; since T8 an install's own folder comes first.
 - **T2 — The program's own files**, found beside it or in the checkout, no build path in the binary: done 2026-12-22.
 - **T3 — The installation**, found, asked once, remembered, only read: done 2026-12-22.
 - **T4 — The `h3://` links**, registered for the user and taken back: done 2026-12-22; `open` answers "not yet" until
@@ -284,13 +286,15 @@ request. How it works today: `clients/README.md`, "The player's program, its fol
 - **T6 — The user's Windows machine** (open; the exit), with the game installed:
   1. Unpack the `.zip`, start `h3-client.exe` by a double click: the warning's words as in `README.txt`, the console, the
      game's window.
-  2. The installation found without a word (GOG's key or folder); if not, `h3-client install "<folder>"`, and once more.
+     (Started on 2026-12-28, before T8.)
+  2. The three questions (T8): "New install", the installation found (GOG's key or folder) or chosen, "Copy"; at the next
+     start none of them. Then the same package's next version, unpacked beside it: "Update".
      **Is GOG's registry number right?** The client looks under 1207658787, a number from GOG's shop never seen on a
      machine (CLT-Q190, point 3). In a terminal `reg query HKLM\SOFTWARE\WOW6432Node\GOG.com\Games /s /f Heroes`: the
      key's last part is the number. If it is another, tell an agent: one line of `install.rs`. The default folders
      and the first start's question work without it.
-  3. A hot-seat battle played to its end, a save, a new start: the save in `%APPDATA%\homm3\games`, no file changed in
-     the installation.
+  3. A hot-seat battle played to its end, a save, a new start: the save in `saves` in the program's folder, no file
+     changed in the installation.
   4. `h3-client register-link`, a link clicked in a browser ("not yet" in a console), `unregister-link`.
   5. On a Linux desktop, if there is one: the window, the sound, a link from a browser (GNOME, KDE).
   6. **A game on a server** (decision 13): the server's archive on one machine, its `server.toml` as the README's "At
@@ -300,6 +304,17 @@ request. How it works today: `clients/README.md`, "The player's program, its fol
 - **T7 — The release's client jobs**: done 2026-12-22, `release.yml`'s own first run (M3 T4) with them: `package.yml` builds
   both packages and starts them on Windows and Linux without a window (green on GitHub), the page has them, the source
   archive holds their crates and SDL; `names.sh` stops a release while Q2 is open (CLT-Q190 is answered).
+- **T8 — The first start asks; the copy; the update; settings and saves in the install**: done 2026-12-28, after the
+  user's first start of the Windows package (the log, "M4 T8"). The user's words, and what they decided:
+  - "it did not ask me for my installation path, nor did it offer to copy the assets into the local directory
+    (preventing accidental manipulation or deletion in the future)": the questions, before the game's window.
+  - "Take the copy to the local folder, so players see where their stuff is. It should also ask, as the first question,
+    whether to patch an existing, older version or if it should make a new install instead": the copy is `game` in the
+    program's own folder; the older version is one of this program, never of the original (*provisional reading*).
+  - "Settings and saves should also live in the install dir": this **replaces T1's rule** (E28 M1 T1: all of the player's
+    files in the user's own folder) for an install. What is secret stays there: the accounts' keys, the pinned
+    servers' keys, the seats' tokens, and the saves of servers' games, each of which holds its key. Two users of one
+    computer who share an install share its saves.
 - **The reviews**, two rounds, their ten and seven findings fixed: no write into an installation, whatever names the
   place (`writes.rs`; clippy bans a write around it). What that guard cannot know (a bind mount or a network share of a
   folder below an installation, folders that cannot be listed) is said at its head.
@@ -311,11 +326,20 @@ opens a portal's link (the last with E21 M2).
 
 1. A file in the working directory wins, for reading *and* writing, each name by itself; `games` only with a save of the
    client's in it; never in an installation.
-2. The first start asks for the installation in the console, not in a window of its own.
+2. The first start's questions (T8), in the system's dialogs, else in the console: their words (English), their order,
+   and that a start without a terminal asks nothing (so none from a Linux desktop's icon).
 3. `h3-client` alone in the package, the viewers left out; Linux from glibc 2.31 on, Wayland through Xwayland.
 4. Windows warns of an unknown publisher (decision 8).
-5. A player's folder that cannot be made stops the program, with the way out; it never writes beside itself instead.
+5. A user's own folder that cannot be made stops the program, with the way out; what is secret is never written beside it
+   instead.
 6. `register-link` leaves another program's `h3://` links alone.
+7. The names in an install (T8): `game`, `saves`, `FILES.txt`, `install.txt`; `installs.txt` in the user's own folder.
+8. "Older version" is an older install of this program; the original's folder is refused as one. The packages before
+   `FILES.txt` cannot be updated: a new install.
+9. The saves of servers' games stay in the user's own folder (`games`), apart from the others in `saves`: each holds a key.
+10. The update asks before an equal or a newer version is replaced, and refuses another system's.
+11. A copy is made anew, not completed, when a later version reads more files; its files are read-only.
+12. Free space is tested before a copy on Windows; elsewhere a full disk ends it with nothing left.
 
 ## Non-goals
 

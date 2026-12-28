@@ -519,13 +519,22 @@ checkout's `clients/`. The packs lie beside it, in `packs/`. `h3-client check` r
 says whether they are whole, each of `assets::FILES` there and not empty (a part of a pack may be
 missing to the rules without a word); it needs no installation.
 
-**The player's folder** (E28 M1 T1; `h3_battle_client::folder`) holds what is the player's and
-outlives the program: `settings.toml`, `keys.toml`, `scores.toml`, `accounts.txt`, `pins.txt`,
-`seats.toml` (always beside `pins.txt`), `games/`, `install.txt`. The system names it (`h3_sdl::user_folder`, without a window too):
-`%APPDATA%\homm3` on Windows, by SDL; `$XDG_DATA_HOME/homm3` or `~/.local/share/homm3` on Linux, by
-the specification SDL follows but for an empty or relative variable, which counts as unset. When it
-cannot be made the program says so and stops: the working directory never stands in for it, since it
-may be the unpacked package, which an update deletes.
+**The player's files** (E28 M1 T1, E22 M4 T8; `h3_battle_client::folder`) lie in two places.
+
+- **An install**, that is, an unpacked package (the list `FILES.txt` beside the program,
+  `h3_battle_client::package`) that is set up (an `install.txt` in its folder), holds what the player
+  sees and edits in its own folder: `settings.toml`, `keys.toml`, `scores.toml`, `install.txt`,
+  `saves/`, and `game/`, the copy of the original's files. No package's list may name one of these
+  (`folder::PLAYERS`), so an update leaves them alone. An install that cannot be written any more is
+  told, and the user's own folder stands in.
+- **The user's own folder** holds what is secret, always: `accounts.txt`, `pins.txt`, `seats.toml`
+  (beside `pins.txt`), and `games/` with the saves of servers' games, whose files are the keys to them
+  (`saves::Folders`); also `installs.txt`, the places of the installs. **Without an install** (a build
+  in a checkout, a package not set up) it holds all of the player's files, the saves in `games/`. The
+  system names it (`h3_sdl::user_folder`, without a window too): `%APPDATA%\homm3` on Windows, by
+  SDL; `$XDG_DATA_HOME/homm3` or `~/.local/share/homm3` on Linux, by the specification SDL follows but
+  for an empty or relative variable, which counts as unset. When it cannot be made the program says so
+  and stops: the working directory never stands in for it.
 
 `settings.toml` keeps the network play's two values in its `[network]` table (E24 M8): `server`, the
 address TCP/IP dials (written by hand, `--server` before it), and `name`, the player's name of the
@@ -542,7 +551,7 @@ waited for either way so far; recordings and comparisons always wait.
   is read *and written*, and the folder's is neither; if it does not, the folder's is read and
   written, and nothing is ever made in the working directory. `./games` wins only when a save of
   the client's is in it (a `games` folder is a common thing to have). In a folder of the original's
-  installation nothing wins. An option (`--settings`, `--games`) goes before both.
+  installation, or of the program's own install, nothing wins. An option (`--settings`, `--games`) goes before both.
 - **Nothing is ever written into an installation** by any of the three programs, whether an option, a
   variable, the working directory or a symbolic link names the place: `h3_battle_client::writes`
   holds every write and refuses it there, a path the player named already at the start. A new write
@@ -557,18 +566,36 @@ waited for either way so far; recordings and comparisons always wait.
   and the folder are the owner's alone (0600, 0700).
 - `$H3_PLAYER_DIR` names another folder: the gates and the capture harness set it, so that they
   never read the settings of whoever runs them; a `cargo test` by hand without it takes
-  `target/player`. A replay (`h3-client shell --steps`, a script)
+  `target/player`. It moves all of the player's files, an install's too. A replay (`h3-client shell --steps`, a script)
   reads neither the settings nor the saves of the folder.
 
 **The installation** (`h3_battle_client::install`), only ever read: `--install`, else
-`$H3_INSTALL`, else in a checkout its staged copy (`original-data/install`), else the one
-remembered (`install.txt`), else the usual places (GOG's registry entry, the original installer's,
-GOG's and the old default folders; on Linux the same folders in Wine's and Lutris' drives). The
-first start asks for it in the terminal when there is none and remembers the answer; `h3-client
-install <folder>` says it at any time, `h3-client install` tells the one in use and why. It is an
+`$H3_INSTALL`, else in a checkout its staged copy (`original-data/install`), else the copy in the
+program's own folder (`game/`), else the one remembered (`install.txt`), else the usual places (GOG's
+registry entry, the original installer's, GOG's and the old default folders; on Linux the same folders
+in Wine's and Lutris' drives). `h3-client install` tells the one in use and why. It is an
 installation when `Heroes3.exe` is there and the four LOD archives read; one named by the option or
 the variable that is none is an error that says which of the two named it, never passed over. The
 viewers take the same one but do not ask.
+
+**The first start** (E22 M4 T8; `h3_client::first`) asks in the system's dialogs (`h3_sdl::dialogs`), or
+at the console where there are none: a new install or the update of an older one, where Heroes III is,
+whether to copy its files. It asks in a package that is not set up, with a person there (standard
+input is a terminal, the video driver not `dummy`) and nothing named by the option or the variable; so
+a script, a gate or a kit never meets a question, and a checkout's build asks only in the terminal, as
+before, when it finds no installation. `h3-client install --new`, `--copy` and `--update <folder>` do
+the same without a question.
+
+- **The copy** (`h3_battle_client::copy`) has what the client opens and nothing else: `Heroes3.exe`, in
+  `Data/` the four LODs, the two sound and the two video archives, `MP3/*.mp3`, `Maps/*.h3m`. A test
+  reads the client's code for a file of the original's opened anew: one that is not in the copy fails
+  it. Each file is written with its size and a checksum compared, `H3bitmap.lod`, by which every write
+  guard knows an installation, last of all under its own name: until then the folder is the copy's to
+  write, from then on nobody's. So the guard has no exception for it. The files are read-only.
+- **The update** (`h3_battle_client::update`) replaces the files the older install's `FILES.txt` names
+  by this package's, through a folder beside them (`update.part`), and puts the old ones back when one
+  fails or at the next start after a stop. The program may have another name in the new package. A list
+  is another folder's text and not trusted: a name that is not plainly a package's own is refused.
 
 **On a server** (E24 M8 T7c to T8b): New Game, Multiplayer, TCP/IP lists, hosts and joins whole
 games on the server that `settings.toml` names (`[network]`, `server = "wss://h3.example.org"`; without a
