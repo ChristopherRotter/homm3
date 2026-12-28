@@ -28,8 +28,7 @@ use std::path::{Path, PathBuf};
 /// T3a the engine's pure `h3-towns` (the town screen in play: the standing buildings and the
 /// growths as the town part derives them, `town::played`); since E24 M6 T3b2b1 the engine's pure
 /// `h3-heroes` (the hero screen's experience box: the experience a level needs); since E24 M6 T9
-/// the client lane's decoder `h3-smacker` (pure: the map's spell book's turning page, `page_turn`)
-/// and the engine's pure `h3-contracts` (an army's stack, as the engine's Disguise takes it).
+/// the engine's pure `h3-contracts` (an army's stack, as the engine's Disguise takes it).
 const PURE: [(&str, &[&str]); 1] = [(
     "h3-map-view",
     &[
@@ -43,7 +42,6 @@ const PURE: [(&str, &[&str]); 1] = [(
         "h3-map",
         "h3-protocol",
         "h3-render",
-        "h3-smacker",
         "h3-towns",
         "h3-ui",
         "h3-view",

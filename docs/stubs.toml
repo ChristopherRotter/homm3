@@ -122,6 +122,13 @@ epic   = "E16"
 # reason = "A save loaded from Load Game (E27 M4 T4b2, design section 40) whose names change the save's humans (a hot-seat save loaded single, a hot seat's load with fewer or more names than the save's humans: CLT-Q160 (a), CLT-Q170 (a); h3-client's save::Loaded::played_as) has its game loaded by the engine and kept (save::Loaded, with save::Humans: who is human after the load), the loading screen and its fade shown, then a notice in the client's words over the main menu, its OK the main menu. Narrowed at E27 M5 T5a (decision 82): a load that keeps the save's humans is played, restored from its commands (save::Loaded::for_play, play's Game::played). The engine's step is built (E12 T9b, GAM-END-009: SystemCommand::TakeOver, beside HandOver); lifted by the client lane's queue's task that applies both after the load's commands"
 # epic   = "E27"
 
+# CLT-STUB-22, a comment as CLT-STUB-1; its marker `// stub: CLT-STUB-22` is in the code.
+# [[stub]]
+# id     = "CLT-STUB-22"
+# where  = "clients/crates/h3-map-client/src/hidden.rs::fought"
+# reason = "A hidden battle's result window over the map (Quick Combat, E24 M8 T6c) is followed by nothing, where `battle_end` 0x477470 shows Eagle Eye's message (0x477951) and the captured artifacts' (0x47795D) after its window, as a battle shown does (E17 M6 T5c, T5e; E17 design section 12.21). Read, not recorded for a hidden battle. Lifted when the timeline's `Hidden` takes the boxes after its window (`h3_view::eagle_eye`, `h3_view::captured`, their pickup sounds)"
+# epic   = "E17"
+
 # --- map-client (MCL-STUB-<n>) ---
 
 # MCL-STUB-1 is kept as a comment, as the client lane's CLT-STUB-1, until `cargo xtask
@@ -258,13 +265,6 @@ epic   = "E16"
 # reason = "The attacker's turn's time after a battle against another player's side (E24 M8 T6b2, design-m8 sections 8.37 and 8.56) runs on from the battle's end on the server, so the box of a defender who left (up to 15 s, E24 M8 T10) and the result window cost it; the original pauses the turn's timer from the battle's start until the map is back (`adventure_battle` 0x4AD4AC to 0x4AE942, the winner's level-ups too). Lifted by the server's timer waiting there for the seat's word again (`TurnBegun` as the view's battle returned, `Clock::begin_ms` at most), as at a turn's start"
 # epic   = "E24"
 
-# MCL-STUB-96, a comment for the same reason; its marker `// stub: MCL-STUB-96` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-96"
-# where  = "clients/crates/h3-map-client/src/window/options.rs::of"
-# reason = "Animate SpellBook in a battle (E24 M8 T10, design-m8 section 8.60): the battle's spell book turns its pages at once whatever the setting says, where the original's one book (`spell_book_proc` 0x59D040) plays `PgTrnLft` or `PgTrnRgh` first; on the map the book plays them since E24 M6 T9 (`h3-map-client`'s `page_turn`, design-m6 section 6.58). Lifted by the battle's viewer reading `h3_ui::book::Open::turned` (the client lane's queue has how)"
-# epic   = "E24"
-
 # MCL-STUB-97, a comment for the same reason; its marker `// stub: MCL-STUB-97` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-97"
@@ -358,18 +358,11 @@ epic   = "E16"
 # reason = "The hero screen's Quest Log (button 128, its hotkey Q: `quest_log_open` 0x52E430 from 0x4DD5BF) opens nothing (E24 M6 T3c1a, design section 6.10): the quest log is unplaced (M6 T0, with the kingdom overview and the adventure options); since E24 M6 T4b2b the meeting's two (85, 86: `swap_button_click` 0x5B1170, `h3_map_view::meeting::Open::clicked`) too. Lifted when a milestone places the quest log"
 # epic   = "E24"
 
-# MCL-STUB-108, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-108` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-108"
-# where  = "clients/crates/h3-map-client/src/play.rs::Viewed::book_memory"
-# reason = "Play's spell book memory (the bookmark, tab, page and hero, `h3_ui::book::Memory`; E24 M6 T5c2, design-m6 section 6.22) is the map's alone: one per play session, shared by the cast button's book and every hero screen's, while the original's (0x684B40 to 0x684B48 and the tab 0x6A34F4) is one with the battles' (the hero screen's book after a battle shows the combat bookmark, page and tab the battle's book left). Play's battle book (`h3-view`, the battle client's `GameSeat`) keeps its own. Lifted when the battle client takes the map's memory and gives it back at the battle's return"
-# epic   = "E24"
-
 # MCL-STUB-125, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-125` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-125"
 # where  = "clients/crates/h3-map-client/src/gain_play.rs::Gains::pose"
-# reason = "A beaten hero's artifacts that complete a combination of the winner's ask nothing (E24 M6 T6h, design-m6 section 6.48): the original gives each of them (`battle_capture_artifacts` 0x46A070, from `battle_end` 0x477782) through `hero_give_artifact` 0x4E3070 with its question's flag, so in SoD the viewing winner is asked the assembly over the battle's screen, before its result window (GENRLTXT 733, once per player and combination); play's battle is the battle client's element (`h3-battle-client`, the client lane's), whose result comes from the engine's record alone. The hero keeps the parts and the player's memory is not set, so a later gain asks and the hero screen's right press assembles them. Not recorded. Lifted when the hosted battle takes the question from its host (the combination's number, asked before the result window, its answer given back) and play sends the engine's `Assemble` at its yes, as `crate::gain_play` does"
+# reason = "A beaten hero's artifacts that complete a combination of the winner's ask nothing where the battle is hidden (Quick Combat, E24 M8 T6c) or played from a record (E24 M6 T6h, design-m6 section 6.48): the original gives each of them (`battle_capture_artifacts` 0x46A070, from `battle_end` 0x477782) through `hero_give_artifact` 0x4E3070 with its question's flag, so in SoD the viewing winner is asked the assembly before the result window (GENRLTXT 733, once per player and combination). A battle shown in play asks since 2026-12-28 (`crate::gain_play::Spoils`). The hero keeps the parts and the player's memory is not set, so a later gain asks and the hero screen's right press assembles them. Lifted when the hidden battle's boxes over the map (`crate::hidden`, the timeline's `Hidden`) take the question before the result window, and a record's battle the answer of the `Assemble` after it"
 # epic   = "E24"
 
 # MCL-STUB-121, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-121` is in the code.

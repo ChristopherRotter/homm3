@@ -39,7 +39,7 @@ use alloc::vec::Vec;
 use h3_protocol::RECORD_FORMAT_VERSION;
 use h3_protocol::record;
 use h3_protocol::wire::game::{
-    GameCommand, GameEvent, GameManifest, GameRecordHeader, GameReject, Pos,
+    GameCommand, GameEvent, GameManifest, GameRecordHeader, GameReject, HeroChange, Pos,
 };
 use h3_protocol::wire::{
     Event, Manifest, Observation, Outcome, RecordHeader, Seat, ServerMessage, Side,
@@ -63,6 +63,10 @@ pub struct GameBattle {
     pub record: Record,
     /// Where the battle stands in the game.
     pub at: InGame,
+    /// The artifacts the player's hero took of the hero it beat, by handle, in the engine's order
+    /// (`battle_capture_artifacts` 0x46A070, GAM-BAT-004, HER-ART-004): each told its owner alone
+    /// (`HeroChanged` with `AddArtifact`) after the battle's end in the message that ended it.
+    pub captured: Vec<u16>,
 }
 
 /// Where a battle stands in its game (E17 M7 T3b1): what a host needs to switch to it and back.
@@ -123,6 +127,7 @@ struct Start {
     tile: Option<Pos>,
     events: Vec<Event>,
     ended: Option<(u32, Outcome)>,
+    captured: Vec<u16>,
 }
 
 impl GameRecord {
@@ -304,6 +309,7 @@ impl Battles {
         let start = start.unwrap_or_default();
         let mut battle = GameBattle::open(self.game, &self.manifest, observation, &start, n);
         battle.tell(start.events);
+        battle.captured = start.captured;
         match start.ended {
             Some((n, result)) => {
                 battle.end(n, result);
@@ -316,7 +322,7 @@ impl Battles {
     /// The game's message `n`'s `events`: a battle's start, its events, its end.
     fn events(&mut self, n: u32, events: &[GameEvent]) {
         let mut told = Vec::new();
-        for event in events {
+        for (at, event) in events.iter().enumerate() {
             match event {
                 // E24 M8 T6c (v148): a hidden battle's record is kept alike (MCL-Q112 (a)).
                 GameEvent::BattleStarted {
@@ -338,14 +344,17 @@ impl Battles {
                     (None, Some(start)) => start.events.push(event.clone()),
                     (None, None) => {}
                 },
-                GameEvent::BattleEnded { result, .. } => {
+                GameEvent::BattleEnded { result, heroes } => {
+                    let captured = captured(*heroes, *result, &events[at + 1..]);
                     if let Some(mut battle) = self.open.take() {
+                        battle.captured = captured;
                         battle.tell(core::mem::take(&mut told));
                         battle.end(n, *result);
                         self.done.push(battle);
                         self.ended = true;
                     } else if let Some(start) = &mut self.pending {
                         start.ended = Some((n, *result));
+                        start.captured = captured;
                     }
                 }
                 _ => {}
@@ -355,6 +364,31 @@ impl Battles {
             battle.tell(told);
         }
     }
+}
+
+/// What the winner's hero of a battle between `heroes` that ended with `result` took of the hero it
+/// beat, by handle, of the message's events `after` its end: the artifacts its owner is told it got
+/// there (the engine tells the capture right after the end, and such a battle's end gives no other).
+/// None after a retreat or a surrender, nor of a side without a hero (a bank's reward).
+fn captured(heroes: [Option<u16>; 2], result: Outcome, after: &[GameEvent]) -> Vec<u16> {
+    let (Outcome::Victory { side }, [Some(attacker), Some(defender)]) = (result, heroes) else {
+        return Vec::new();
+    };
+    let won = match side {
+        Side::Attacker => attacker,
+        Side::Defender => defender,
+    };
+    after
+        .iter()
+        .filter_map(|event| match event {
+            GameEvent::HeroChanged {
+                hero,
+                change: HeroChange::AddArtifact { artifact },
+                ..
+            } if *hero == won => Some(artifact.artifact),
+            _ => None,
+        })
+        .collect()
 }
 
 impl GameBattle {
@@ -394,6 +428,7 @@ impl GameBattle {
                 opened,
                 ended: None,
             },
+            captured: Vec::new(),
         }
     }
 

@@ -99,6 +99,14 @@ wanted before.
   lengths given to the ground there are gone): with it off the start sound no longer holds the battle's clock and
   music. (3) For your planning: a human's side in a game's battle is not asked the retreat question at its automatic
   Ballista's turn (`CLT-STUB-19`); a battle fought in the client is.
+- 2026-12-28 (the client lane, the inbox sweep, `client/inbox-2026-12-28-book`, `cross-lane`; **changed in your
+  crates, for your review; nothing to do but the last point**): your `MCL-STUB-96` and `MCL-STUB-108` are lifted,
+  `MCL-STUB-125` for the battles shown. `page_turn` moved to `h3-view` (`h3_map_view::page_turn` still names it); a
+  book's hero is its **type** in `h3_map_view::book::facts`, as the battle's, so one memory serves both
+  (`battles::Battles::book`); `gain_play::Spoils` asks what a beaten hero's artifacts complete over the battle, its
+  yes played after the return (`Session::spoils`). E17 M6 T5e, the captured artifacts' message, is built too. **Yours:**
+  a hidden battle (Quick Combat) shows neither that question (`MCL-STUB-125`) nor Eagle Eye's and the captured
+  artifacts' boxes after its window (`CLT-STUB-22`): the timeline's `Hidden` takes one window alone.
 
 - 2026-12-28 (E22's session, the server lane, from the user's hand test of the Windows client package built from
   89ef0a8b8, a single game; **a bug of the map's play, for you; nothing changed in your paths**): in the user's words,

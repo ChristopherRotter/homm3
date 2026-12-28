@@ -48,6 +48,7 @@ use h3_battle_client::live::Computer;
 use h3_battle_client::window::{Flow, Frame, Hosted, Prepared, Presses, Setup, Took};
 use h3_render::screen::{Screen, Widening};
 use h3_sdl::{Key, Window};
+use h3_ui::book::Memory as BookMemory;
 use h3_ui::chat::Sent;
 use h3_ui::cursor::Cursor;
 use h3_ui::keys::Window as Own;
@@ -73,6 +74,10 @@ pub struct Battles {
     /// Whether they wait for their sounds (E24 M6 T9: the player's `wait_for_sounds`; a record's
     /// always).
     pub(crate) waits: bool,
+    /// What the spell book remembers, as each hosted battle takes it and gives it back: the
+    /// session's in play (`window::Session::book_memory`; the original's 0x684B40 is one for map
+    /// and battles).
+    pub(crate) book: BookMemory,
 }
 
 impl Battles {
@@ -146,6 +151,7 @@ impl Battles {
             settings,
             settings_path,
             waits: true,
+            book: BookMemory::default(),
         })
     }
 
@@ -179,6 +185,7 @@ impl Battles {
             keys: self.keys.clone(),
             settings: self.settings,
             waits: self.waits,
+            book: self.book,
             settings_path: self.settings_path.clone(),
         }
     }
@@ -282,6 +289,7 @@ pub fn host(
         keys: battles.keys.clone(),
         settings,
         settings_path: battles.settings_path.clone(),
+        book_memory: battles.book,
         from: 0,
         sound,
         install: battles.source.install.clone(),
@@ -301,6 +309,7 @@ pub fn host(
         }
     };
     let shown = pass(win, &mut hosted, run, lines, None);
+    battles.book = hosted.book_memory();
     let sound = hosted.take_sound();
     lines.extend(hosted.take_unsaved());
     let mut shown = shown?;
@@ -369,6 +378,7 @@ pub fn host_game(
         keys: battles.keys.clone(),
         settings,
         settings_path: battles.settings_path.clone(),
+        book_memory: battles.book,
         from: 0,
         sound,
         install: battles.source.install.clone(),
@@ -391,6 +401,7 @@ pub fn host_game(
     };
     let shown = pass(win, &mut hosted, run, lines, Some((&mut served, samples)));
     win.set_text_input(false);
+    battles.book = hosted.book_memory();
     let sound = hosted.take_sound();
     lines.extend(hosted.take_unsaved());
     let mut shown = shown?;
@@ -764,6 +775,7 @@ fn start_frame(
         keys: battles.keys.clone(),
         settings: battles.settings,
         settings_path: battles.settings_path.clone(),
+        book_memory: battles.book,
         from: 0,
         sound: None,
         install: battles.source.install.clone(),
@@ -841,6 +853,7 @@ mod tests {
             settings: first,
             settings_path: path.clone(),
             waits: true,
+            book: BookMemory::default(),
         };
         let faster = Settings {
             speed: (first.speed + 1) % 3,

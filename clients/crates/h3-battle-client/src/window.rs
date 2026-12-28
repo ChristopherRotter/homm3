@@ -699,6 +699,9 @@ pub struct Setup {
     pub settings: Settings,
     /// The file the combat options dialog writes them to.
     pub settings_path: PathBuf,
+    /// What the spell book remembers as the battle starts (its host's: the original's one memory
+    /// for map and battles, 0x684B40), given back by [`Hosted::book_memory`].
+    pub book_memory: h3_view::book::Memory,
     /// The battle's time the clock starts at (a seat on a server's at its record's end at the
     /// latest) and that Restart seeks to.
     pub from: u32,
@@ -894,7 +897,7 @@ impl<'g> Prepared<'g> {
         let audio = player.is_some();
         let begun = begin(ground, battle, lengths, (setup.settings, audio, setup.from));
         let Begun {
-            battle,
+            mut battle,
             start,
             cue,
             changes,
@@ -906,6 +909,7 @@ impl<'g> Prepared<'g> {
                 return Err(Box::new(NotStarted { error, sound }));
             }
         };
+        battle.book_memory = setup.book_memory;
         // The settings' volumes on the sound.
         let settings = battle.settings;
         if let Some(p) = player.as_mut() {
@@ -1226,6 +1230,11 @@ impl<'g> Hosted<'g> {
         if self.left_until.take_if(|until| *until <= ticks).is_some() && self.battle.close_left() {
             self.pass.book_changed = true;
         }
+        // A combination's assembly asked first (`battle_end` 0x477782; E24 design-m6 §6.48).
+        if self.battle.open_assembly(ms) {
+            lines.push(format!("a combination's assembly asked at {ms} ms"));
+            self.pass.book_changed = true;
+        }
         // The result window opens at the battle's end (E17 M5 T4b1).
         if self.battle.open_result(ms) {
             lines.push(format!("the result window opened at {ms} ms"));
@@ -1412,6 +1421,28 @@ impl<'g> Hosted<'g> {
             && release_taken(&mut self.held, key, Bugs::Fixed)
         {
             self.pass.mouse_changed = true;
+        }
+        // While the spell book's page turns its clip takes the presses and the keys, and the book
+        // follows no move (its hint the old one until the next move after the clip).
+        if self.battle.page_turning(at) {
+            match turning_input(&event, self.unattended) {
+                Some(Turning::Stopped) => {
+                    self.battle.stop_turning();
+                    self.pass.book_changed = true;
+                    return Ok(Took::Nothing);
+                }
+                Some(Turning::Moved(p)) => {
+                    self.pointer = p;
+                    self.moved = true;
+                    if let Some((x, y)) = p {
+                        // The battle keeps where the mouse is, to aim from there.
+                        self.inputs.push(Input::Move { at, to: [x, y] });
+                        self.pass.mouse_changed = true;
+                    }
+                    return Ok(Took::Nothing);
+                }
+                None => {}
+            }
         }
         match event {
             Event::Quit => return Ok(Took::Quit),
@@ -1736,7 +1767,9 @@ impl<'g> Hosted<'g> {
                     }
                     // The spell book open over the battle (E17 M5 T3a).
                     Do::Book(k) => {
-                        let did = self.battle.book_key(k);
+                        let did = self.battle.book_key(at, k);
+                        // A page turn's clip opens on an emptied queue (0x5972D0).
+                        self.pass.flush.emptied |= self.battle.page_turning(at);
                         self.pass.grew |= book_did(
                             &mut self.battle,
                             &mut self.inputs,
@@ -2011,7 +2044,8 @@ impl<'g> Hosted<'g> {
                 down: true,
                 at: (x, y),
             } if self.battle.book_open() => {
-                let did = self.battle.book_press([x, y]);
+                let did = self.battle.book_press(at, [x, y]);
+                self.pass.flush.emptied |= self.battle.page_turning(at);
                 self.pass.grew |= book_did(
                     &mut self.battle,
                     &mut self.inputs,
@@ -2151,6 +2185,12 @@ impl<'g> Hosted<'g> {
         self.closed().then(|| self.battle.result()).flatten()
     }
 
+    /// What the spell book remembers now, for the host's next book ([`Setup::book_memory`]).
+    #[must_use]
+    pub fn book_memory(&self) -> h3_view::book::Memory {
+        self.battle.book_memory
+    }
+
     /// A pass's end, after its inputs, `ticks_ns` the host's time: the boxes' close, the options
     /// dialog's, Creature Info's level, the mouse followed and the frame now made again.
     pub fn after(&mut self, ticks_ns: &dyn Fn() -> u64) -> Result<(), String> {
@@ -2158,6 +2198,7 @@ impl<'g> Hosted<'g> {
         // come, and under Auto Combat the turn waiting, play by them (a close by the pass's last
         // event; one before it counted before the next event, above).
         self.pass.grew |= self.battle.boxes_closed(self.clock.ms(ticks_ns()))?;
+        self.pass.book_changed |= self.battle.after_assembly(self.clock.ms(ticks_ns()));
         // The options dialog's close, the level it set, the mouse posted (`options_closing`).
         // An aim with both shadows on turns the movement shadow off as it starts and on again as
         // it ends in the mouse's follow alone (`mouse::track`, `Options::aiming`; E17 M6 T4c,
@@ -2279,11 +2320,12 @@ impl<'g> Hosted<'g> {
 
     /// The cursor's frame at the battle's time `ms`, and whether it shows: none while a ray hides
     /// it, the stats dialog's popup (`mouse_hide` 0x602A6C; E17 M6 T2a2b1) or a turret's info held
-    /// (T2b2).
+    /// (T2b2), or while the spell book's page turns.
     pub fn cursor_at(&self, ms: u32) -> (CursorLook, bool) {
         let visible = !self.battle.timeline().cursor_hidden(ms)
             && !self.battle.stats_popup()
-            && !self.battle.popup_held();
+            && !self.battle.popup_held()
+            && !self.battle.page_turning(ms);
         (self.battle.cursor(ms), visible)
     }
 
@@ -2340,7 +2382,7 @@ impl<'g> Hosted<'g> {
                 if let Some((_, tune)) = self
                     .battle
                     .end_tune()
-                    .filter(|(at, _)| !self.ended && *at <= battle_ms)
+                    .filter(|(at, _)| !self.ended && *at <= battle_ms && !self.battle.assembling())
                 {
                     p.end(tune);
                     self.ended = true;
@@ -2628,6 +2670,7 @@ fn window(options: &Options) -> Result<(Vec<String>, bool), String> {
         settings,
         settings_path,
         wait_for_sounds: sounds.wait_for_sounds,
+        book_memory: h3_view::book::Memory::default(),
         from: options.from,
         sound,
         install: source.install.clone(),
@@ -2890,6 +2933,27 @@ fn book_did(
         }
         // A refusal's box over the battle (E17 M6 T5a): the mouse posted after its OK.
         BookDid::Refused => Ok(false),
+    }
+}
+
+/// What an input does while the spell book's page turns ([`turning_input`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Turning {
+    /// It stops the clip and is gone: the new page at once.
+    Stopped,
+    /// The mouse moved there (none: out of the window), the book not told.
+    Moved(Option<(i32, i32)>),
+}
+
+/// What `event` does to the page turn's clip (`video_play_fullscreen` 0x5972D0, 0x597420 to
+/// 0x59743A; E24 design-m6 §6.58): a key down but F4 (the right button's is one) or a left press
+/// stops it; none: the input is no part of it (a release, Quit, an `unattended` run's key).
+fn turning_input(event: &Event, unattended: bool) -> Option<Turning> {
+    match *event {
+        Event::Key(key) if key != Key::F4 && !unattended => Some(Turning::Stopped),
+        Event::Click { down: true, .. } => Some(Turning::Stopped),
+        Event::Pointer(p) => Some(Turning::Moved(p)),
+        _ => None,
     }
 }
 
@@ -3449,13 +3513,13 @@ impl Presser {
                     } else {
                         h3_view::book::Key::TabDown
                     };
-                    battle.book_key(key);
+                    battle.book_key(now, key);
                     place = battle.book_place_of(spell);
                 }
                 let place = place.ok_or("the spell is on no page of the book")?;
                 inputs.push(Input::Move { at: now, to: place });
                 let mut changed = false;
-                match battle.book_press(place) {
+                match battle.book_press(now, place) {
                     BookDid::Aim(spell) => inputs.push(Input::Aim {
                         at: now,
                         spell,
@@ -3760,6 +3824,28 @@ pub(crate) mod tests {
         assert!(release_taken(&mut held, Key::D, Bugs::Fixed));
         assert_eq!(held, None);
         assert!(!release_taken(&mut held, Key::D, Bugs::Fixed));
+    }
+
+    #[test]
+    fn a_page_turn_s_clip_is_stopped_by_a_key_or_a_press_and_follows_no_move() {
+        let click = |down| Event::Click { down, at: (5, 6) };
+        for (event, does) in [
+            (Event::Key(Key::Escape), Some(Turning::Stopped)),
+            (Event::Key(Key::RightButton), Some(Turning::Stopped)),
+            (click(true), Some(Turning::Stopped)),
+            (
+                Event::Pointer(Some((5, 6))),
+                Some(Turning::Moved(Some((5, 6)))),
+            ),
+            (Event::Pointer(None), Some(Turning::Moved(None))),
+            (Event::Key(Key::F4), None),
+            (Event::KeyUp(Key::Escape), None),
+            (click(false), None),
+            (Event::Quit, None),
+        ] {
+            assert_eq!(turning_input(&event, false), does, "{event:?}");
+        }
+        assert_eq!(turning_input(&Event::Key(Key::Escape), true), None);
     }
 
     #[test]
@@ -4395,6 +4481,7 @@ pub(crate) mod tests {
             keys: Keys::original(),
             settings: Settings::read(None).unwrap().0,
             settings_path: std::env::temp_dir().join("h3-view-not-started-settings.toml"),
+            book_memory: h3_view::book::Memory::default(),
             from: 0,
             sound: Some(sound),
             install: install.clone(),
@@ -4447,6 +4534,7 @@ pub(crate) mod tests {
             keys: Keys::original(),
             settings: Settings::read(None).unwrap().0,
             settings_path: std::env::temp_dir().join("h3-view-spare-sound-settings.toml"),
+            book_memory: h3_view::book::Memory::default(),
             from: 0,
             sound: Some(sound),
             install: install.clone(),
@@ -4506,6 +4594,7 @@ pub(crate) mod tests {
             keys: Keys::original(),
             settings: Settings::read(None).unwrap().0,
             settings_path: std::env::temp_dir().join("h3-view-hosted-test-settings.toml"),
+            book_memory: h3_view::book::Memory::default(),
             from: 0,
             sound: None,
             install: source.install.clone(),
@@ -4570,6 +4659,7 @@ pub(crate) mod tests {
             keys: Keys::original(),
             settings: Settings::read(None).unwrap().0,
             settings_path: std::env::temp_dir().join("h3-view-attended-test-settings.toml"),
+            book_memory: h3_view::book::Memory::default(),
             from: 0,
             sound: None,
             install: source.install.clone(),
@@ -4795,6 +4885,54 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn a_page_turn_plays_its_clip_hides_the_mouse_and_ends_by_itself_or_at_a_key() {
+        // 2026-12-28 (`MCL-STUB-96`, `MCL-STUB-108`): C opens the hero's book, A turns it to the
+        // adventure bookmark behind its clip (the mouse hidden); a key down stops the
+        // next turn's; the memory the host reads after is the book's.
+        // Over a synthetic installation, the clips of 8 frames of 66.66 ms: 534 ms.
+        let clip = h3_smacker::build::sample(1);
+        let videos = [("PgTrnLft.smk", &clip[..]), ("PgTrnRgh.smk", &clip[..])];
+        let source =
+            crate::battle::tests::synthetic(("turns", "book.toml"), [true, false], &videos);
+        let ground = Ground::load(&source).unwrap();
+        let clock = std::cell::Cell::new(0_u64);
+        let ticks = || clock.get();
+        let mut hosted = attended(&ground, &source, &ticks);
+        let fresh = hosted.book_memory();
+        passes(&mut hosted, &clock, 50, |h| {
+            !h.battle().takes(h.ms(clock.get()))
+        });
+        pass(
+            &mut hosted,
+            &ticks,
+            &[Event::Key(Key::C), Event::KeyUp(Key::C)],
+        );
+        assert!(hosted.battle().book_open());
+        let turning = |h: &Hosted<'_>| {
+            let ms = h.ms(clock.get());
+            assert_eq!(h.cursor_at(ms).1, !h.battle().page_turning(ms));
+            h.battle().page_turning(ms)
+        };
+        pass(&mut hosted, &ticks, &[Event::Key(Key::A)]);
+        assert!(turning(&hosted));
+        let began = hosted.ms(clock.get());
+        let shown = passes(&mut hosted, &clock, 10, turning);
+        let took = hosted.ms(clock.get()) - began;
+        assert!((534..=544).contains(&took), "{took} ms");
+        // The seven frames seen, then the new page in the place of the last.
+        assert_eq!(shown, 7);
+        assert!(pass(&mut hosted, &ticks, &[]).1);
+        assert!(hosted.book_memory() != fresh);
+        // A stopped one: the key is gone, the book open.
+        pass(&mut hosted, &ticks, &[Event::Key(Key::C)]);
+        assert!(turning(&hosted));
+        pass(&mut hosted, &ticks, &[Event::Key(Key::Escape)]);
+        assert!(!turning(&hosted) && hosted.battle().book_open());
+        pass(&mut hosted, &ticks, &[Event::Key(Key::Escape)]);
+        assert!(!hosted.battle().book_open());
+    }
+
+    #[test]
     fn a_panel_button_s_press_sounds_by_the_mouse_back_over_it_and_by_its_hotkey() {
         // E24 M5 T11c (the third hand test's 4: Wait and the other buttons had no click):
         // `button_press` plays the buttons' sample at 0x40 as a DEF button goes down: the mouse's
@@ -4818,6 +4956,7 @@ pub(crate) mod tests {
             keys: Keys::original(),
             settings: Settings::read(None).unwrap().0,
             settings_path: std::env::temp_dir().join("h3-view-press-sample-settings.toml"),
+            book_memory: h3_view::book::Memory::default(),
             from: 0,
             sound: Some(sound),
             install: source.install.clone(),
