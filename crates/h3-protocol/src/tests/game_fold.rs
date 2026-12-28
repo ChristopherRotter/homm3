@@ -724,6 +724,8 @@ fn view() -> GameObservation {
     for (id, town) in (0..).zip(&mut view.towns) {
         town.town = id;
     }
+    let owned = |town: &&Town| town.owner == Some(view.viewer);
+    view.town_list = (view.towns.iter().filter(owned)).map(|t| t.town).collect();
     view
 }
 

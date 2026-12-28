@@ -26,7 +26,7 @@ fn ids(ids: &[u16]) -> Vec<TownId> {
 /// A two-level grass map with a town a row of `towns`, in this map order: its gate and its owner.
 fn state_of(rules: &Rules, towns: &[(Pos, Option<PlayerId>)]) -> AdventureState {
     let mut setup = world(
-        &["gggggggggggggggg"; 16],
+        &["gggggggggggggggg"; 32],
         2,
         vec![
             hero_at(1, 0, Pos::new(0, 0, 0), &[PEASANT]),
