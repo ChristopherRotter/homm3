@@ -965,3 +965,10 @@ copyright line, the release's title, the head of each README.
 - *What is signed or derived*: the strings `h3-login-v1`, `h3-rekey-v1`, `h3-welcome-v1`, `h3-card-v1`, `h3-list-v1`
   (`h3-protocol`'s `account.rs`), part of every signature, and `h3-account-v1:`, the salt of an account's key: a rename
   breaks every client, list and pinned card, the last one every account.
+
+*Checked* at c1cbbe4b8: `h3-server`'s tests and clippy, `clients/scripts/check.sh` but for its coverage (in the crates
+under the gate only a comment of the settings file changed), clippy for the clients' Windows code, the packaging's tests,
+xtask's five checks, `names.sh`. The server's archive for x86_64 Linux built and tried (`try-archive.sh`), the client's
+for Windows built and tried under Wine (`try-client.py`; `register-link`, `open`, `unregister-link` with what they leave
+in its registry), the source archive packed. Not here: the image, compose and the service (no docker daemon, no systemd:
+`package.yml` does them), the Linux client's archive, `release.yml`, a real Windows, a desktop, the window with the game.
