@@ -148,6 +148,10 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   of step from the first day on (`town-events-seat` stopped on day 1, `town-list-three` hired a hero with the Enter
   meant for a notice) and its frames are exact all the same. End each command file with
   `expect (<n> commands, day <d>,`, the replay's line of the report; `h3play.py` says so where a file expects nothing.
+- **A play view that shows no frame more while its process runs at 100 %** (M7's join): the window gives the
+  loop an answer and the loop asks the same again, for ever. `gdb -p <pid> -batch -ex bt` and a breakpoint on
+  `h3_map_view::replay::Replay::add_way` (or `add_reach`) with its millisecond show it. What the loop asks in
+  one millisecond from two stands (a window's close asks before its answer and after it) must both be known there.
 - **`h3-client shell --check` plays no battle by hand** (M7's join): its battles are unattended and nobody presses
   their turns, so one stands for ever. A game with a battle over a server runs `h3-map-view connect --window`
   (`h3play.py run --connect`), as `quick.online` and `choice.online` do.

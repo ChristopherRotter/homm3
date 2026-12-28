@@ -2130,12 +2130,17 @@ M8's second look, saved network games, the starting combination's question, the 
   `window::unseen`). **Fits:** M6's question of a starting combination is the client's own and comes with the first
   turn's boxes; it stands over the window the player before left now. **Tested, no fault:** a network save with a
   level-up open, loaded.
+- **A hang found by the games** (`choice-garrison` after the merge of #1827): the view stood for ever, no frame more,
+  after a window closed with the mouse over a tile past today's reach: the way there was asked before the window's
+  answer and after it in one millisecond, and each answer unsaid the other's (`reach::ways::Ways::known`, design-m8
+  §8.62). On `master` since #1827.
 - **Left as M8 decided it** (design-m8 §8.63): a loaded save in which a colour changes hands answers a level-up that
   holds the game by its default first.
 - **The play games:** each town game's last shots looked at. Out of step beside crest's `town-events-seat`:
   `town-list-three` (since T6e2 the Enter for a building's notice hired the Tavern's hero; Escape now). All of them, the
   two `choice-*` games and `judgement-day` end with `expect (<n> commands, day <d>,` now, `h3play.py` says where a file
-  expects nothing, and it waits for its display's end (a game right after another took the dying one).
+  expects nothing, and its display keeps itself (`-noreset`: a window made
+  as the look at it reset it found none).
 - **Registered:** `MCL-STUB-223` (crest's finding: another human's turn in a server's game has the crest and the
   hourglass, not the line over it and his name).
 - **Checked:** RESULTS

@@ -5107,7 +5107,8 @@ lifted, `-12` and `-22` narrowed.
 - **A hidden battle's question** (Quick Combat: retreat? pay to save the army?) that stands open as a server's seat's
   view opens (2026-12-28; `MCL-STUB-222`, for some days, lifted; before, answered Cancel): the view opens where the game
   stands and asks it (`before::Before::Asks`, `window::unseen`): its box over the map, the host's battle going on after
-  each answer, the result window at its end (the clip's slot bare), then the view opens once more from there, for no
+  each answer, the result window at its end (the clip's slot bare, no tune: *provisional*, the original has no such
+  case), then the view opens once more from there, for no
   walk of its own began the battle. A level-up is asked at that view's start.
 - **The review of the merged tree** (2026-12-28; can a human's choice still be made without him, asked twice, or
   hold the game?), mended:

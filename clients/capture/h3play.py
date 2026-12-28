@@ -141,7 +141,9 @@ def window(timeout=60.0):
 def display_up():
     if subprocess.run(["xdpyinfo"], env=env(), capture_output=True).returncode == 0:
         return
-    subprocess.Popen(["Xvfb", DISPLAY, "-screen", "0", "1024x768x24", "-nolisten", "tcp"],
+    # (`-noreset`: the look below, its one client gone, resets the display, and a window made meanwhile
+    # found none.)
+    subprocess.Popen(["Xvfb", DISPLAY, "-screen", "0", "1024x768x24", "-nolisten", "tcp", "-noreset"],
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     for _ in range(50):
         if subprocess.run(["xdpyinfo"], env=env(), capture_output=True).returncode == 0:
