@@ -13,7 +13,10 @@ use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
+use h3_assets::pcx::Pcx;
 use h3_assets::vid::{VidEntry, directory, directory_bytes};
+use h3_render::Bugs;
+use h3_view::page_turn::{self, Clip};
 
 use crate::gate::find_ci;
 
@@ -96,6 +99,16 @@ impl Videos {
         file.read_exact(&mut bytes).map_err(failed)?;
         Ok(bytes)
     }
+
+    /// The spell book's page turn's clip `name` with its corner at `corner` on the screen: what its
+    /// header says and its frames' pictures (`h3_view::page_turn`), in the client's profile.
+    pub fn page_turn(&self, name: &str, corner: [u32; 2]) -> Result<(Clip, Vec<Pcx>), String> {
+        let bytes = self.read(name)?;
+        let failed = |e: h3_smacker::Error| format!("{name}: {e:?}");
+        let clip = Clip::read(&bytes).map_err(failed)?;
+        let pictures = page_turn::pictures(&bytes, corner, Bugs::Fixed).map_err(failed)?;
+        Ok((clip, pictures))
+    }
 }
 
 #[cfg(test)]
@@ -119,6 +132,27 @@ mod tests {
         assert!(videos.read("none.bik").is_err());
         std::fs::write(data.join("H3AB_AHD.vid"), [9, 0, 0, 0]).unwrap();
         assert!(!Videos::open(&dir).has("extra.bik"));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_page_turn_s_clip_is_read_with_its_frames_pictures() {
+        let dir = std::env::temp_dir().join(format!("h3-view-turns-{}", std::process::id()));
+        let data = dir.join("Data");
+        std::fs::create_dir_all(&data).unwrap();
+        let clip = h3_smacker::build::sample(1);
+        let files = [
+            ("pgtrnlft.SMK", clip.as_slice()),
+            ("PgTrnRgh.smk", b"no clip"),
+        ];
+        std::fs::write(data.join("Video.vid"), h3_assets::build::vid(&files)).unwrap();
+        let videos = Videos::open(&dir);
+        let [back, on] = page_turn::FILES;
+        let (read, pictures) = videos.page_turn(back, [103, 16]).unwrap();
+        assert_eq!(read, Clip::read(&clip).unwrap());
+        assert_eq!(pictures.len(), read.frames as usize);
+        assert!(videos.page_turn(on, [103, 16]).is_err());
+        assert!(videos.page_turn("none.smk", [103, 16]).is_err());
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

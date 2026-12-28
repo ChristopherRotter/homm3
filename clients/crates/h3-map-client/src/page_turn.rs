@@ -5,7 +5,7 @@
 //! `crate::book_play`, the hero screen's `crate::hero_play`). Read once a play
 //! (`crate::window::Session::read_page_turns`), their frames decoded as a book first turns that way.
 //! A clip that is in no archive or does not read plays nothing, as the original's that does not
-//! open. The battle's book plays none (the client lane's).
+//! open. The battle's book plays them itself (`h3_battle_client::battle`).
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

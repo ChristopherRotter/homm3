@@ -3,7 +3,9 @@ use alloc::string::{String, ToString};
 use alloc::vec;
 use h3_protocol::codec;
 
-use h3_protocol::wire::game::{AdventureCommand, GameKeyTables, MapIdentity, ObeliskCount};
+use h3_protocol::wire::game::{
+    AdventureCommand, Artifact, GameKeyTables, MapIdentity, ObeliskCount,
+};
 use h3_protocol::wire::{Command, KeyTables, RejectCode, WireU64};
 
 use crate::record::tests::{manifest as battle_manifest, observation};
@@ -266,7 +268,7 @@ fn a_battle_comes_out_as_a_seat_s_record_of_it() {
     ];
     let battles = game(messages).battles();
     assert_eq!(battles.len(), 1);
-    let GameBattle { record, at } = &battles[0];
+    let GameBattle { record, at, .. } = &battles[0];
     assert_eq!(
         *at,
         InGame {
@@ -386,7 +388,7 @@ fn a_battle_may_end_in_the_message_that_starts_it() {
     ])
     .battles();
     assert_eq!(battles.len(), 1);
-    let GameBattle { record, at } = &battles[0];
+    let GameBattle { record, at, .. } = &battles[0];
     assert_eq!(record.header.seat, Seat::Spectator);
     assert_eq!((at.opened, at.ended), (3, Some((2, WON))));
     assert_eq!(record.messages.len(), 3);
@@ -561,8 +563,8 @@ fn a_battle_open_when_the_messages_begin_opens_at_the_game_s_snapshot() {
 
 #[test]
 fn a_snapshot_right_after_a_battle_s_end_is_that_battle_s_last() {
-    // E17 M7 T4 (R3-6; once SRV-STUB-14 lifts, the game sends the battle as it ended after the
-    // message that ended it): it goes before the battle's `GameEnded`, as a seat's record holds
+    // E17 M7 T4 (R3-6; protocol v43): the game sends the battle as it ended after the
+    // message that ended it: it goes before the battle's `GameEnded`, as a seat's record holds
     // it, so the record's end shows it (Eagle Eye's picks). A snapshot after another start, or
     // later than right after the end, opens a battle as before.
     let started = |hero| GameEvent::BattleStarted {
@@ -709,4 +711,62 @@ fn the_battles_read_one_message_at_a_time_as_a_record_s_all() {
     assert_eq!(battles.get(1).map(|b| b.at.opened), Some(5));
     assert_eq!(battles.get(2), None);
     assert_eq!(battles.clone().finish(), game(messages).battles());
+}
+
+#[test]
+fn the_winner_s_hero_s_artifacts_told_after_the_end_are_the_captured() {
+    // GAM-BAT-004, HER-ART-004: after the battle's end the winner's owner is told each artifact its
+    // hero took of the hero it beat, in the message that ended it.
+    let gained = |hero, artifact| GameEvent::HeroChanged {
+        player: 0,
+        hero,
+        change: HeroChange::AddArtifact {
+            artifact: Artifact {
+                artifact,
+                spell: None,
+            },
+        },
+    };
+    let after = vec![
+        gained(0, 3),
+        GameEvent::HeroChanged {
+            player: 0,
+            hero: 0,
+            change: HeroChange::GainExperience { amount: 500 },
+        },
+        gained(0, 93),
+        gained(5, 7),
+        gained(0, 12),
+    ];
+    let started = |heroes| GameEvent::BattleStarted {
+        heroes,
+        tile: TILE,
+        hidden: false,
+    };
+    let captured = |heroes, result, within: bool| {
+        let mut end = vec![gained(0, 1), GameEvent::BattleEnded { heroes, result }];
+        end.extend(after.clone());
+        let messages = if within {
+            end.insert(0, started(heroes));
+            vec![events(1, end), snapshot(2, attacker())]
+        } else {
+            let start = events(1, vec![started(heroes)]);
+            vec![start, snapshot(2, attacker()), events(3, end)]
+        };
+        game(messages).battles()[0].captured.clone()
+    };
+    let heroes = [Some(0), Some(5)];
+    for within in [false, true] {
+        assert_eq!(captured(heroes, WON, within), [3, 93, 12]);
+        let lost = Outcome::Victory {
+            side: Side::Defender,
+        };
+        assert_eq!(captured(heroes, lost, within), [7]);
+        // A side without a hero (a bank's reward), a retreat: nothing captured.
+        assert!(captured([Some(0), None], WON, within).is_empty());
+        let left = Outcome::Retreat {
+            side: Side::Defender,
+        };
+        assert!(captured(heroes, left, within).is_empty());
+    }
 }

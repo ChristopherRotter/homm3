@@ -34,7 +34,7 @@ use std::io::Read;
 use std::path::Path;
 
 use h3_contracts::PlayerId;
-use h3_game::{Actor, GameCommand, GameRuleset, GameSetup, GameState, NoopSink, apply};
+use h3_game::{Actor, GameCommand, GameRuleset, GameSetup, GameState};
 use h3_map::Limits;
 use h3_map_client::play::Goal;
 use h3_sim::adventure::replay::{MapRef, Replay, ReplayError};
@@ -514,7 +514,7 @@ fn engine(
         game.played.clone(),
         CHECKPOINT_EVERY,
     )?;
-    let state = replayed(&replay, rules, &game.setup)?;
+    let state = replay.play(rules, &game.setup)?;
     Ok((replay, state))
 }
 
@@ -723,7 +723,7 @@ pub fn load(save: &Save, install: &Path, rules: &GameRuleset) -> Result<Loaded, 
             ));
         }
     }
-    let state = replayed(replay, rules, &setup).map_err(refused)?;
+    let state = replay.play(rules, &setup).map_err(refused)?;
     Ok(Loaded {
         game: Game {
             file: replay.map.path.clone(),
@@ -738,55 +738,6 @@ pub fn load(save: &Save, install: &Path, rules: &GameRuleset) -> Result<Loaded, 
         played: replay.commands.clone(),
         goals: save.goals.clone(),
     })
-}
-
-/// The state after `replay`'s commands from `setup`, each applied through the engine as its
-/// actor's, with `Replay::verify`'s checks in its order (the checkpoints' count, each checkpoint,
-/// the final hash, the final day; *provisional*: the engine's `verify` keeps no state, M4's review
-/// list).
-fn replayed(
-    replay: &Replay,
-    rules: &GameRuleset,
-    setup: &GameSetup,
-) -> Result<GameState, ReplayError> {
-    let every = replay.checkpoint_every as usize;
-    if replay.checkpoints.len() != replay.commands.len().checked_div(every).unwrap_or(0) {
-        return Err(ReplayError::CheckpointCount);
-    }
-    // E10 T4 (decision 26): the replay's game as recorded, endless when it was.
-    let mut state = replay.new_game(rules, setup).map_err(ReplayError::Setup)?;
-    let mut checkpoints = replay.checkpoints.iter();
-    for (i, (actor, command)) in replay.commands.iter().enumerate() {
-        apply(&mut state, rules, *actor, command.clone(), &mut NoopSink)
-            .map_err(|error| ReplayError::Rejected { step: i, error })?;
-        let step = i + 1;
-        if every != 0 && step % every == 0 {
-            let expected = checkpoints.next().copied().unwrap_or_default();
-            let actual = state.state_hash();
-            if expected != actual {
-                return Err(ReplayError::HashMismatch {
-                    step,
-                    expected,
-                    actual,
-                });
-            }
-        }
-    }
-    let actual = state.state_hash();
-    if actual != replay.final_hash {
-        return Err(ReplayError::HashMismatch {
-            step: replay.commands.len(),
-            expected: replay.final_hash,
-            actual,
-        });
-    }
-    if state.day() != replay.final_day {
-        return Err(ReplayError::DayMismatch {
-            expected: replay.final_day,
-            actual: state.day(),
-        });
-    }
-    Ok(state)
 }
 
 #[cfg(test)]

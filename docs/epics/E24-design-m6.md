@@ -1669,7 +1669,9 @@ has). No engine or protocol change: `GameQuery::Book` (v135, v138) answers both.
   and its damage line (an OK box, Enter), the book's close, Exit. 61 of 61 frames read back
   exact, 61 of 61 changes the headless loop's (73 of 73 made afresh the same).
 - **Left:** the cast itself (`MCL-STUB-107`, T5f); the memory's link with the battles' book
-  (`MCL-STUB-108`); a book asked of a server played only by `play`'s test (`Session::book` polled).
+  (`MCL-STUB-108`; built 2026-12-28 by the client lane: the hosted battle takes the session's memory,
+  `window::Setup::book_memory`, and gives it back, `Hosted::book_memory`; the map's book names its hero by
+  its number, the hero type, as the battle's does); a book asked of a server played only by `play`'s test (`Session::book` polled).
 
 ## 6.23 The casts without a target: what the book's close shows (M6 T5d1, read 2026-12-11)
 
@@ -4225,8 +4227,15 @@ its picture, style 2, centred, without the part's description: `h3_map_view::her
     hero wears once the map shows). A hot seat with both humans' bonus so, looked at once: one question, Red's;
     Blue's parts kept, its record's bit set unasked. *Played:* `clients/map/games/start-gain.window.txt`.
   - *Left:* a computer's hero the original assembles at once; the engine leaves the parts.
-- **Not built:** a beaten hero's artifacts (over the battle's screen: `MCL-STUB-125`); an event's reward's box
-  (play tells none yet, `MCL-STUB-14`: its question shows alone).
+- **A beaten hero's artifacts** (built 2026-12-28 by the client lane; synthetic data alone, never yet seen
+  with the original's files): the hosted battle asks each combination they complete over the battle as it
+  ended, one after another, then opens its result window, whose tune and clip wait
+  (`h3_battle_client`'s `Asked::Assemble`, `Battle::open_assembly`). `crate::gain_play::Spoils` compares the
+  humans' heroes' details before the battle and at its end; the viewer's winner is asked (`GameSeat::assemble`,
+  `take_assembled`), another human's combination only remembered, its parts left. A yes is played as
+  `Manage::Assemble` at the map's return, or once the winner's level-up is answered; the original assembles
+  inside the gift. Hidden and recorded battles: `MCL-STUB-125`.
+- **Not built:** an event's reward's box (play tells none yet, `MCL-STUB-14`: its question shows alone).
 - **The computer's heroes** build a completed combination at once in the original, at every gift
   with the flag (purchases, pickups, spoils), the bit not tested; the engine builds none for them:
   the adventure's and the computer's lanes' to weigh (told in the task's report).
@@ -5006,8 +5015,12 @@ clips of `Video.vid` (592 × 544, nine frames of 66.66 ms, no sound) at (13, 14)
 - **The input:** the queue emptied at its start; a key down but F4, a left or a right press stops the clip
   and is gone, the new page at once; the mouse's moves are gone too (the hint is the old one until the
   next move or the release after a press). The mouse is hidden. A clip that does not open plays nothing.
-- **Ours:** `h3_ui::book` names each turn's clip (`Turn`, `Open::turned`) and changes nothing else: **the
-  battle's book, which plays none, is as it was** (the client lane's inbox). `h3_map_view::page_turn` has
+- **In the battle** (built 2026-12-28 by the client lane, `MCL-STUB-96` lifted; synthetic data alone, never yet
+  seen with the original's files): the window draws for a time of its clock, so the clip is read as a function
+  of it (`h3_view::page_turn::Clip::at`, `Turning`, the even pace), its frames decoded from the installation's
+  `Video.vid` at the first turn that way; the setting is the combat options' box, read at each turn.
+- **Ours:** `h3_ui::book` names each turn's clip (`Turn`, `Open::turned`) and changes nothing else.
+  `h3_view::page_turn` (`h3_map_view`'s until 2026-12-28) has
   the clip's header, its time (the DLL's own drift in the comparisons, its even pace in play:
   `h3_view::shell::start::smack_wait`, CLT-Q129 (b)) and its frames' pictures as the shell's Smacker clips
   (E27 design §10); `book::Book` shows the book as it was with the frame over it while one plays

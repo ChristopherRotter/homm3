@@ -48,6 +48,7 @@ use h3_battle_client::live::Computer;
 use h3_battle_client::window::{Flow, Frame, Hosted, Prepared, Presses, Setup, Took};
 use h3_render::screen::{Screen, Widening};
 use h3_sdl::{Key, Window};
+use h3_ui::book::Memory as BookMemory;
 use h3_ui::chat::Sent;
 use h3_ui::cursor::Cursor;
 use h3_ui::keys::Window as Own;
@@ -73,6 +74,10 @@ pub struct Battles {
     /// Whether they wait for their sounds (E24 M6 T9: the player's `wait_for_sounds`; a record's
     /// always).
     pub(crate) waits: bool,
+    /// What the spell book remembers, as each hosted battle takes it and gives it back: the
+    /// session's in play (`window::Session::book_memory`; the original's 0x684B40 is one for map
+    /// and battles).
+    pub(crate) book: BookMemory,
 }
 
 impl Battles {
@@ -146,6 +151,7 @@ impl Battles {
             settings,
             settings_path,
             waits: true,
+            book: BookMemory::default(),
         })
     }
 
@@ -179,6 +185,7 @@ impl Battles {
             keys: self.keys.clone(),
             settings: self.settings,
             waits: self.waits,
+            book: self.book,
             settings_path: self.settings_path.clone(),
         }
     }
@@ -282,10 +289,12 @@ pub fn host(
         keys: battles.keys.clone(),
         settings,
         settings_path: battles.settings_path.clone(),
+        book_memory: battles.book,
         from: 0,
         sound,
         install: battles.source.install.clone(),
         seed: battles.source.seed,
+        wait_for_sounds: battles.waits,
         unattended: run.unattended,
         presses: run.unattended.then_some(Presses {
             close_result: true,
@@ -300,6 +309,7 @@ pub fn host(
         }
     };
     let shown = pass(win, &mut hosted, run, lines, None);
+    battles.book = hosted.book_memory();
     let sound = hosted.take_sound();
     lines.extend(hosted.take_unsaved());
     let mut shown = shown?;
@@ -362,22 +372,18 @@ pub fn host_game(
         },
         None => (load(&battles.source, seat)?, None),
     };
-    // The player's program waits for no sound (E24 M6 T9): no sample has a length to wait for (the
-    // first lengths a ground is given stay), its sounds played all the same. Its start sound's own
-    // wait stays (the client lane's `Setup` has no switch for it).
-    if !battles.waits {
-        ground.play_sounds(h3_view::sound::Lengths::default());
-    }
     let prepared = Prepared::new(&ground).map_err(|e| format!("the battle does not load: {e}"))?;
     let setup = Setup {
         library,
         keys: battles.keys.clone(),
         settings,
         settings_path: battles.settings_path.clone(),
+        book_memory: battles.book,
         from: 0,
         sound,
         install: battles.source.install.clone(),
         seed: battles.source.seed,
+        wait_for_sounds: battles.waits,
         unattended: run.unattended && !run.by_hand,
         presses: (run.unattended && !run.by_hand).then_some(Presses {
             close_result: true,
@@ -395,6 +401,7 @@ pub fn host_game(
     };
     let shown = pass(win, &mut hosted, run, lines, Some((&mut served, samples)));
     win.set_text_input(false);
+    battles.book = hosted.book_memory();
     let sound = hosted.take_sound();
     lines.extend(hosted.take_unsaved());
     let mut shown = shown?;
@@ -768,10 +775,12 @@ fn start_frame(
         keys: battles.keys.clone(),
         settings: battles.settings,
         settings_path: battles.settings_path.clone(),
+        book_memory: battles.book,
         from: 0,
         sound: None,
         install: battles.source.install.clone(),
         seed: battles.source.seed,
+        wait_for_sounds: battles.waits,
         unattended: true,
         presses: Some(Presses {
             close_result: true,
@@ -844,6 +853,7 @@ mod tests {
             settings: first,
             settings_path: path.clone(),
             waits: true,
+            book: BookMemory::default(),
         };
         let faster = Settings {
             speed: (first.speed + 1) % 3,

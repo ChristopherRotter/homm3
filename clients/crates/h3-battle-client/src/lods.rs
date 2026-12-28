@@ -157,6 +157,10 @@ impl Lods {
     /// # Errors
     /// An archive missing or its table unreadable.
     pub fn open(install: &Path) -> Result<Self, String> {
+        #[cfg(test)]
+        if synthetic::here(install) {
+            return Ok(Self { lods: Vec::new() });
+        }
         let names: Vec<&'static str> = SPRITES.iter().chain(&BITMAPS).copied().collect();
         Self::open_these(install, &names)
     }
@@ -203,6 +207,10 @@ impl Lods {
     /// # Errors
     /// No archive of the list holds it, or it cannot be read.
     pub fn lookup(&self, name: &str) -> Result<Vec<u8>, String> {
+        #[cfg(test)]
+        if self.lods.is_empty() {
+            return Ok(synthetic::asset(name));
+        }
         let (k, entry) = self.find(name)?;
         self.lods[k].reader()?.read(entry)
     }
@@ -213,6 +221,10 @@ impl Lods {
     /// # Errors
     /// The first name no archive of its list holds, or an entry that cannot be read.
     pub fn batch(&self, names: &[String]) -> Result<Vec<Vec<u8>>, String> {
+        #[cfg(test)]
+        if self.lods.is_empty() {
+            return Ok(names.iter().map(|name| synthetic::asset(name)).collect());
+        }
         let mut by_archive: BTreeMap<usize, Vec<(u64, usize, &LodEntry)>> = BTreeMap::new();
         for (i, name) in names.iter().enumerate() {
             let (k, entry) = self.find(name)?;
@@ -231,6 +243,78 @@ impl Lods {
             }
         }
         Ok(read.into_iter().flatten().collect())
+    }
+}
+
+/// A synthetic installation for the tests of a battle played in its window (2026-12-28): its
+/// archives answer every name with a tiny asset of its kind, so that a [`crate::battle::Ground`]
+/// loads, and a hosted battle draws, without the original's files (on CI too).
+#[cfg(test)]
+pub(crate) mod synthetic {
+    use std::path::{Path, PathBuf};
+
+    use h3_assets::build;
+    use h3_assets::def::{Encoding, Frame};
+    use h3_assets::fnt::{Font, Glyph};
+    use h3_assets::palette::Palette;
+
+    /// The marker file that makes a folder one.
+    const MARKER: &str = "synthetic";
+
+    /// Whether `install` is a synthetic installation.
+    pub fn here(install: &Path) -> bool {
+        install.join(MARKER).is_file()
+    }
+
+    /// A synthetic installation in a fresh temporary folder named by `tag`, its `Video.vid` holding
+    /// `videos`.
+    pub fn install(tag: &str, videos: &[(&str, &[u8])]) -> PathBuf {
+        let root = std::env::temp_dir().join(format!("h3-synthetic-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("Data")).unwrap();
+        std::fs::write(root.join(MARKER), b"").unwrap();
+        std::fs::write(root.join("Data/Video.vid"), build::vid(videos)).unwrap();
+        root
+    }
+
+    /// The bytes of the asset `name`: a DEF of one 1 × 1 frame in each of groups 0 to 24 of eight
+    /// frames, a picture of one pixel, a font of 4 × 8 glyphs, a palette.
+    pub fn asset(name: &str) -> Vec<u8> {
+        let upper = name.to_ascii_uppercase();
+        let palette = Palette::default();
+        if upper.ends_with(".DEF") {
+            let frame = Frame {
+                encoding: Encoding::Raw,
+                full_width: 1,
+                full_height: 1,
+                left: 0,
+                top: 0,
+                width: 1,
+                height: 1,
+                pixels: vec![10],
+                runs: vec![false],
+                short_header: false,
+            };
+            let frames = [("a", 0); 8];
+            let groups: Vec<(u32, &[(&str, usize)])> = (0..25).map(|g| (g, &frames[..])).collect();
+            build::def(0x42, (1, 1), &palette, &groups, &[frame])
+        } else if upper.ends_with(".FNT") {
+            let glyph = Glyph {
+                left: 0,
+                width: 4,
+                right: 0,
+                pixels: vec![0; 32],
+            };
+            build::fnt(&Font {
+                height: 8,
+                y_offset: 0,
+                glyphs: vec![glyph; 256],
+            })
+        } else if upper.ends_with(".PAL") {
+            build::pal(&palette, &[0; 256], 0, &[])
+        } else {
+            build::pcx_indexed(1, 1, &[10], &palette)
+        }
     }
 }
 
