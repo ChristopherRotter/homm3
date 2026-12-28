@@ -22,6 +22,8 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
     `CasterRecord`'s slip flag, the harvester's and `h3-experiment`'s additions. The registry's 97 positions (93
     live, 4 retired) stand in both profiles of `packs/base/core.toml` and of `h3-harvest`'s text, all on in
     `faithful` and off in `strict-fixed` (compared by a script; no re-harvest, the original files were not there).
+  - **A coverage gap on `master` closed:** `h3_battle::forfeit` (GAM-END-010, E24 M8 T10) was run by `h3-game`'s
+    tests alone, so the lane's scoped coverage failed; `tests/flee.rs` tests it now.
   - **Moved on:** batch 2i, BAT-Q58 and the unstaged candidates are task BAT-2i, an agent's; the HANDOFF and
     `docs/experiments/README.md` say so. AI-STUB-27 is out of the HANDOFF.
 - 2026-12-22 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-hand`, docs only; **yours to plan and to correct**):
