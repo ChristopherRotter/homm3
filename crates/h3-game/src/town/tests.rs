@@ -276,6 +276,7 @@ pub(crate) fn town_pack(elf: bool) -> TownPack {
                 height: 32,
             }],
             covers: vec![],
+            touches: vec![],
         },
         names: vec![],
     };

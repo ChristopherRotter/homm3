@@ -235,6 +235,59 @@ impl PuzzleParams {
             })
             .collect()
     }
+
+    /// The view's tiles whose shown part meets `piece`'s rectangle, a mask a row of the view's rows
+    /// (E24 L8): what an opaque picture of the rectangle touches, a record's touched tiles without
+    /// the harvested ones ([`Puzzle::touches`]).
+    // rule: TWN-PUZ-002
+    pub fn touched(&self, piece: &crate::PuzzlePiece) -> Vec<u64> {
+        let tile = u32::from(self.tile);
+        let [columns, rows] = self.tiles().map(u32::from);
+        // Whether tile `i`'s shown part, cut at the view's `side`, meets `from..from + length`.
+        let meets = |i: u32, side: u16, from: u16, length: u16| {
+            let from = u32::from(from);
+            let end = (i * tile + tile).min(u32::from(side));
+            i * tile < from + u32::from(length) && from < end
+        };
+        let mask = (0..columns.min(64))
+            .filter(|&c| meets(c, self.view[0], piece.x, piece.width))
+            .fold(0_u64, |mask, c| mask | 1 << c);
+        (0..rows)
+            .map(|r| {
+                if meets(r, self.view[1], piece.y, piece.height) {
+                    mask
+                } else {
+                    0
+                }
+            })
+            .collect()
+    }
+
+    /// Which of the view's tiles the uncovered pieces of `puzzle` lay open in part or whole (E24
+    /// L8; TWN-PUZ-002): by place in the view, row by row, each `true` where a piece of `uncovered`
+    /// (bit p for piece p) has a drawn pixel on the tile's shown part. The original draws the map
+    /// under every pixel no covered piece's picture draws, the pieces' pictures fitting one
+    /// another, so a tile at an opening's edge shows as far as the opening goes: more tiles than
+    /// [`Self::shown`]'s, whose centres alone it tests.
+    // rule: TWN-PUZ-002
+    pub fn opened(&self, puzzle: &Puzzle, uncovered: u64) -> Vec<bool> {
+        let [columns, rows] = self.tiles().map(usize::from);
+        let open = puzzle
+            .touches
+            .iter()
+            .enumerate()
+            .filter(|&(p, _)| uncovered >> p & 1 == 1);
+        let mut masks = alloc::vec![0_u64; rows];
+        for (_, piece) in open {
+            for (mask, row) in masks.iter_mut().zip(piece) {
+                *mask |= row;
+            }
+        }
+        masks
+            .into_iter()
+            .flat_map(|mask| (0..columns).map(move |c| c < 64 && mask >> c & 1 == 1))
+            .collect()
+    }
 }
 
 impl Puzzle {

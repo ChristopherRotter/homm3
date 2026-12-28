@@ -551,28 +551,52 @@ fn a_puzzle_shows_the_maps_terrain_and_decoration_where_it_is_in_sight() {
     let (width, height) = (usize::from(map.width()), usize::from(map.height()));
     let columns = usize::from(puzzle.columns);
     let told = &puzzle.pictures;
+    let faction = h3_content::FactionId::from_raw(puzzle.faction);
+    let opened = h3_game::puzzle_opened(&rules, faction, puzzle.pieces.0);
+    assert_eq!(opened.len(), puzzle.tiles.len());
     let mut shown = BTreeSet::new();
-    let mut covered = 0;
+    let (mut covered, mut parts) = (0, 0);
     for at in 0..puzzle.tiles.len() {
         let n = told.tiles.get(at).copied().unwrap_or(0);
-        match puzzle.tile(at).unwrap() {
-            PuzzleTile::Terrain(terrain) => {
-                let (x, y) = origin.tile(at, columns).unwrap();
-                let i =
-                    (usize::from(origin.level) * height + usize::from(y)) * width + usize::from(x);
-                let TilePicture(m) = pictures.tiles[i];
-                let only = TilePicture([m[0], m[1], 0, 0, 0, 0, m[6] & 0b11]);
-                assert_eq!(told.palette[n as usize - 1], only, "place {at}");
-                assert_eq!(u16::from(m[0]), terrain, "place {at}");
-                shown.insert(h3_adventure::Pos::new(x, y, origin.level));
-            }
-            PuzzleTile::Covered | PuzzleTile::Outside => {
-                assert_eq!(n, 0, "place {at}");
-                covered += 1;
-            }
+        let code = puzzle.tile(at).unwrap();
+        // Every tile whose centre shows lies open; more do at the openings' edges (E24 L8).
+        assert!(
+            opened[at] || code == PuzzleTile::Covered,
+            "place {at}: {code:?}"
+        );
+        let on = origin
+            .tile(at, columns)
+            .filter(|&(x, y)| x < map.width() && y < map.height());
+        let Some((x, y)) = on.filter(|_| opened[at]) else {
+            assert_eq!(n, 0, "place {at}");
+            covered += usize::from(!opened[at]);
+            continue;
+        };
+        let i = (usize::from(origin.level) * height + usize::from(y)) * width + usize::from(x);
+        let TilePicture(m) = pictures.tiles[i];
+        let only = TilePicture([m[0], m[1], 0, 0, 0, 0, m[6] & 0b11]);
+        assert_eq!(told.palette[n as usize - 1], only, "place {at}");
+        match code {
+            PuzzleTile::Terrain(terrain) => assert_eq!(u16::from(m[0]), terrain, "place {at}"),
+            _ => parts += 1,
         }
+        shown.insert(h3_adventure::Pos::new(x, y, origin.level));
     }
-    assert!(!shown.is_empty() && covered > 0, "{covered}");
+    assert!(
+        !shown.is_empty() && covered > 0 && parts > 0,
+        "{covered} covered, {parts} in part"
+    );
+    // The tiles open but off the map, each with the original's edge's picture, by place.
+    let off: Vec<u16> = (told.edges.iter()).map(|e| e.0).collect();
+    let expected: Vec<u16> = (0..puzzle.tiles.len())
+        .filter(|&at| opened[at])
+        .filter(|&at| {
+            let on = origin.tile(at, columns);
+            on.is_none_or(|(x, y)| x >= map.width() || y >= map.height())
+        })
+        .map(|at| u16::try_from(at).unwrap())
+        .collect();
+    assert_eq!(off, expected);
     // The decoration with a tile in sight (its masks' or its anchor's, as a snapshot's scenery:
     // `TWN-STUB-26`), in the map's order, by its anchor's place in the view; nothing else.
     let place = |at: u16, from: i32| u16::try_from(i32::from(at) - from).unwrap();

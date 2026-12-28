@@ -1540,6 +1540,8 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                     pictures: game::PuzzlePictures {
                         palette: vec![game::TilePicture([4, 21, 0, 0, 0, 0, 2])],
                         tiles: vec![0, 1],
+                        // E24 L8 (v169): a tile open off the map, its edge's picture.
+                        edges: vec![game::PuzzleEdge(0, 33)],
                         templates: vec![game::TemplatePicture {
                             def: "AVLtree0.def".into(),
                             passable: [255, 255, 255, 255, 255, 127],
@@ -2621,12 +2623,22 @@ fn the_json_is_serdes_default_enum_form() {
     let puzzle = game::PuzzlePictures {
         palette: vec![game::TilePicture([4, 21, 0, 0, 0, 0, 2])],
         tiles: vec![0, 1, 1],
+        edges: vec![],
         templates: vec![],
         objects: vec![game::PuzzleObject(20, 3, 0)],
     };
     assert_eq!(
         serde_json::to_string(&puzzle).unwrap(),
         r#"{"palette":[[4,21,0,0,0,0,2]],"tiles":[0,1,1],"templates":[],"objects":[[20,3,0]]}"#
+    );
+    // E24 L8 (v169): the tiles open but off the map, `[place, frame]`, left out where none is.
+    let edged = game::PuzzlePictures {
+        edges: vec![game::PuzzleEdge(19, 16)],
+        ..puzzle.clone()
+    };
+    assert_eq!(
+        serde_json::to_string(&edged).unwrap(),
+        r#"{"palette":[[4,21,0,0,0,0,2]],"tiles":[0,1,1],"edges":[[19,16]],"templates":[],"objects":[[20,3,0]]}"#
     );
     assert_eq!(
         (puzzle.objects[0].place(), puzzle.objects[0].template()),
@@ -2814,4 +2826,20 @@ fn a_chat_line_is_1_to_126_characters_without_a_control_character() {
     assert!(!is_line("a\tb"));
     assert!(!is_line("\u{7f}"));
     assert!(!is_line("\u{85}"));
+}
+
+// covers: TWN-PUZ-002
+#[test]
+fn a_puzzle_s_edge_is_the_original_s_picture_by_the_tile_s_place_beside_the_map() {
+    let frame = |x, y| game::PuzzleEdge::frame(x, y, 36);
+    assert_eq!(
+        [(-1, -1), (36, -1), (36, 36), (-1, 36)].map(|(x, y)| frame(x, y)),
+        [16, 17, 18, 19]
+    );
+    assert_eq!((frame(0, -1), frame(35, -1)), (20, 23));
+    assert_eq!((frame(36, 1), frame(36, 35)), (25, 27));
+    assert_eq!((frame(2, 36), frame(33, 36)), (30, 29));
+    assert_eq!((frame(-1, 3), frame(-1, 4)), (35, 32));
+    // Further out by both coordinates, the negative ones from 3 down.
+    assert_eq!((frame(-2, -1), frame(-3, 5), frame(40, 38)), (14, 5, 8));
 }

@@ -498,7 +498,9 @@ pub struct Puzzle {
 /// decoration standing there, never a river, a road, a flat object, a hero, a boat nor any other
 /// object (a town, a mine, a monster). The session reads them at the view's place on the map,
 /// which it never tells (`h3_game::puzzle_origin`, decision 284): each tile and object by its
-/// place in the view, only on the tiles [`Puzzle::tiles`] shows on the map.
+/// place in the view, only on the tiles the uncovered pieces lay open (v169: in part or whole,
+/// `h3_game::puzzle_opened`; [`Puzzle::tiles`] tells those alone whose centre shows, so a tile
+/// at an opening's edge is covered there and has its picture here).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PuzzlePictures {
@@ -507,8 +509,14 @@ pub struct PuzzlePictures {
     /// and 1) alone, every other byte and bit 0 (no river, road or coast).
     pub palette: Vec<TilePicture>,
     /// The view's tiles' pictures, row by row as [`Puzzle::tiles`], each its place in
-    /// [`Self::palette`] from 1: 0 for a tile covered or off the map; the trailing 0s left out.
+    /// [`Self::palette`] from 1: 0 for a tile covered whole or off the map; the trailing 0s left
+    /// out.
     pub tiles: Vec<u32>,
+    /// The tiles open but off the map (v169), each `[place, frame]`: its place in
+    /// [`Puzzle::tiles`] and the original's picture of the map's edge drawn there
+    /// ([`PuzzleEdge`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub edges: Vec<PuzzleEdge>,
     /// The templates of [`Self::objects`], numbered by their place, in the order they first use
     /// them.
     pub templates: Vec<TemplatePicture>,
@@ -519,6 +527,43 @@ pub struct PuzzlePictures {
     /// masks' and its anchor's, as the session's own scenery (`TWN-STUB-26`: not yet the cells its
     /// picture covers). Such objects never leave the map.
     pub objects: Vec<PuzzleObject>,
+}
+
+/// A tile of a puzzle's view off the map ([`PuzzlePictures::edges`], v169): on the wire the array
+/// `[place, frame]`, its place in the view, row by row, and the frame of the original's picture of
+/// the map's edge there (0 to 35: 0x412900, the corners 16 to 19, the sides four frames each by
+/// the tile's place along them, further out by both).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PuzzleEdge(pub u16, pub u8);
+
+impl PuzzleEdge {
+    /// The frame of the original's picture of the map's edge (`edg.def`) at the tile (`x`, `y`) off
+    /// a map of `side` (0x412900, `docs/epics/E24-design.md` §1.4): the corners 16 to 19, the sides
+    /// four frames each by the coordinate along them, every tile further out by both.
+    pub fn frame(x: i32, y: i32, side: i32) -> u8 {
+        let along = |v: i32| u8::try_from(v & 3).unwrap_or(0);
+        let on = |v: i32| (0..side).contains(&v);
+        let (right, below) = (x == side, y == side);
+        if x == -1 && y == -1 {
+            16
+        } else if right && y == -1 {
+            17
+        } else if right && below {
+            18
+        } else if x == -1 && below {
+            19
+        } else if y == -1 && on(x) {
+            20 + along(x)
+        } else if right && on(y) {
+            24 + along(y)
+        } else if below && on(x) {
+            28 + along(x)
+        } else if x == -1 && on(y) {
+            32 + along(y)
+        } else {
+            along(x) + 4 * along(y)
+        }
+    }
 }
 
 /// An object a puzzle's view draws ([`PuzzlePictures::objects`]): on the wire the array

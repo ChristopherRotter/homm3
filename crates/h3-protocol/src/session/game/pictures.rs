@@ -41,7 +41,7 @@ use h3_kernel::order::sort_by_unique_key;
 use super::texts::{MapTexts, Teller};
 use crate::wire::game::fold::{pack_pictures, revealed};
 use crate::wire::game::{
-    Adventure, AdventureReveal, ObjectPicture, PUZZLE_TERRAIN, Pictures, Pos, Puzzle, PuzzleObject,
+    Adventure, AdventureReveal, ObjectPicture, Pictures, Pos, Puzzle, PuzzleEdge, PuzzleObject,
     PuzzlePictures, TemplatePicture, Tile, TilePicture, WorldObject, WorldPictures,
 };
 
@@ -285,18 +285,38 @@ impl Painter {
     /// (E09 T81b2, decision 306; [`PuzzlePictures`]): each such tile's terrain picture (its
     /// terrain's code, picture and mirrors) and the decoration the original's puzzle map draws
     /// with a tile there ([`puzzle_draws`]; its tiles the scenery's as a snapshot reads them, its
-    /// masks' and its anchor's: `TWN-STUB-26`), each by its place in the view. Nothing of a tile
-    /// the puzzle covers or that lies off the map: the projection's codes say which are in sight.
+    /// masks' and its anchor's: `TWN-STUB-26`), each by its place in the view; a tile off the map
+    /// the picture of the map's edge ([`PuzzleEdge::frame`]). Since E24 L8 the tiles in sight are those
+    /// `opened` lays open in part or whole (`h3_game::puzzle_opened`: the original draws a tile at
+    /// an opening's edge as far as the opening goes). Nothing of a tile the puzzle covers whole.
     // stub: TWN-STUB-26
-    pub(super) fn puzzle(&self, puzzle: &Puzzle, origin: PuzzleOrigin) -> PuzzlePictures {
-        let columns = usize::from(puzzle.columns);
-        // The map's index of each view tile in sight on the map.
-        let shown: Vec<Option<usize>> = (puzzle.tiles.iter().enumerate())
-            .map(|(at, &code)| {
-                (code >= PUZZLE_TERRAIN)
-                    .then(|| origin.tile(at, columns))
-                    .flatten()
-                    .map(|(x, y)| self.tile_index(x, y, origin.level))
+    pub(super) fn puzzle(
+        &self,
+        puzzle: &Puzzle,
+        origin: PuzzleOrigin,
+        opened: &[bool],
+    ) -> PuzzlePictures {
+        let columns = usize::from(puzzle.columns).max(1);
+        // The map's index of each view tile in sight on the map; those in sight off it.
+        let mut edges = Vec::new();
+        let shown: Vec<Option<usize>> = (opened.iter().enumerate())
+            .map(|(at, &open)| {
+                let place =
+                    |k: usize, from: i32| from.saturating_add(i32::try_from(k).unwrap_or(i32::MAX));
+                let x = place(at % columns, origin.column);
+                let y = place(at / columns, origin.row);
+                let side =
+                    |v: i32, side: usize| u16::try_from(v).ok().filter(|&v| usize::from(v) < side);
+                match side(x, self.width).zip(side(y, self.height)) {
+                    _ if !open => None,
+                    Some((x, y)) => Some(self.tile_index(x, y, origin.level)),
+                    None => {
+                        let side = i32::try_from(self.width).unwrap_or(i32::MAX);
+                        let at = u16::try_from(at).unwrap_or(u16::MAX);
+                        edges.push(PuzzleEdge(at, PuzzleEdge::frame(x, y, side)));
+                        None
+                    }
+                }
             })
             .collect();
         let terrain = |i: usize| {
@@ -338,6 +358,7 @@ impl Painter {
         PuzzlePictures {
             palette,
             tiles,
+            edges,
             templates,
             objects,
         }

@@ -242,6 +242,7 @@ pub(in crate::computer) fn rules_covering(covers: Vec<Vec<u64>>) -> GameRuleset 
             order: vec![1, 0],
             pieces: vec![piece(0, 64), piece(64, 96)],
             covers: covers.clone(),
+            touches: Vec::new(),
         };
     }
     rules_with_adventure(core, &towns, |adventure| {

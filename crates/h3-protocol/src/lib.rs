@@ -788,7 +788,12 @@ pub mod wire;
 /// more: `ClientMessage::Pause` is a battle's alone, `ServerMessage::GamePauseAsked` and
 /// `GameReject::AlreadyAsked` an older record's; one nobody is in stops, its spectators told
 /// `GoodbyeReason::Abandoned`.
-pub const PROTOCOL_VERSION: u32 = 168;
+///
+/// v169 (E24 L8, the map client lane, `cross-lane`; design-last §9.82): a puzzle's pictures
+/// (`wire::game::PuzzlePictures`) of every tile an uncovered piece lays open in part or whole, no
+/// longer those alone whose centre shows, and `edges`, the map's edge's picture on each such tile
+/// off the map (`PuzzleEdge`); never the view's place on the map nor the Grail's tile, as before.
+pub const PROTOCOL_VERSION: u32 = 169;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

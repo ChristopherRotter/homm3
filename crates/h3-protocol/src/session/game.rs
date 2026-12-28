@@ -1882,7 +1882,12 @@ impl<'r> GameSession<'r> {
         ) = (&mut answer, &self.painter)
             && let Some(origin) = h3_game::puzzle_origin(&self.state, self.rules)
         {
-            puzzle.pictures = painter.puzzle(puzzle, origin);
+            let opened = h3_game::puzzle_opened(
+                self.rules,
+                h3_content::FactionId::from_raw(puzzle.faction),
+                puzzle.pieces.0,
+            );
+            puzzle.pictures = painter.puzzle(puzzle, origin, &opened);
         }
         // rule: GAM-RUM-002
         if let (
