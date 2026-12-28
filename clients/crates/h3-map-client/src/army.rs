@@ -44,7 +44,7 @@ use h3_ui::stats::{self, Memory};
 use h3_ui::ui::Item;
 use h3_ui::{message, split as split_ui};
 
-use crate::creature::{Begun, begin, popup};
+use crate::creature::{Begun, begin, popup, treasury};
 use crate::files;
 use h3_battle_client::writes;
 
@@ -399,6 +399,7 @@ impl Run<'_> {
                     let hero = listed(self.begun, self.sources.tables, self.begun.hero);
                     self.lines.push("answer ok".into());
                     self.lines.push(format!("army hero {hero}"));
+                    self.lines.push(treasury(self.begun));
                     return Ok(true);
                 }
             };

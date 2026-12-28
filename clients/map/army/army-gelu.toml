@@ -1,0 +1,22 @@
+# army-room.toml's make-room dialog for a specialist (E24 M6; docs/epics/E24-design-m6.md §6.71,
+# GAM-MAN-004): Gelu (a campaign hero, type 148) with seven creatures, twelve Archers first and five
+# Wood Elves second, steps right onto an event whose three Marksmen find no room: his own row's
+# stacks are offered his Upgrade, the group's (no hero passed) none. `resources` a normal game's
+# start, which the engine's game begins with too.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [4, 4], class = 2, type = 148, map_army = [[2, 12], [18, 5], [0, 8], [1, 4], [4, 6], [5, 2], [6, 9]] },
+    { at = [32, 32], owner = 1, class = 1 },
+]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [4, 4] }
+bonus = "gold"
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]
+
+[[objects]]
+def = "AVZevnt0.def"
+at = [5, 4]
+rewards = { creatures = [[3, 3]] }

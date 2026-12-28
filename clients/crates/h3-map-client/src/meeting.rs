@@ -56,7 +56,7 @@ use h3_ui::stats::Memory;
 use h3_ui::text::{Args, encode_1252};
 
 use crate::army::{listed, step, stepped};
-use crate::creature::begin;
+use crate::creature::{begin, treasury};
 use crate::hero::{
     F1, Input, Run, TAB, artifacts_after, held_cursor, input, load, parts, shown_at, told_box,
     upgrade_box,
@@ -633,6 +633,7 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
     }
     lines.append(&mut host.run.lines);
     lines.extend(after(&host.run, &tables, (&open, host.closed), &positions)?);
+    lines.push(treasury(host.run.begun));
     if host.closed {
         return Ok(lines);
     }

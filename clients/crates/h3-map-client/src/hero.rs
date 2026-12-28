@@ -56,7 +56,7 @@ use h3_ui::stats::{self, Memory};
 use h3_ui::ui::Item;
 
 use crate::army::listed;
-use crate::creature::{Begun, begin};
+use crate::creature::{Begun, begin, treasury};
 use crate::{files, held};
 use h3_battle_client::writes;
 
@@ -852,6 +852,7 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
     };
     let cursor = shown.as_ref().and_then(Open::cursor);
     lines.extend(artifacts_after(&view, hero_id, &positions, cursor));
+    lines.push(treasury(run.begun));
     let mut draws = Vec::new();
     if let Some(mut open) = shown {
         for [x, y, w, h] in open.boxes() {
