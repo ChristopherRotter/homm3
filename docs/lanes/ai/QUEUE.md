@@ -22,7 +22,7 @@ its tasks' history in `QUEUE-ARCHIVE.md` and `E31-archive.md`, their records in 
 **Next: the user's to name.** **E13** (`docs/epics/E13-adventure-ai.md`, the adventure agent): refined in
 shape, it waited for E31 alone; its increments are cut at its start. Or E25's increment 11.
 
-- **Left over from E31** (small, no order; each its own small pull request; the eight stubs handed on
+- **Left over from E31** (small, no order; each its own small pull request; the stubs handed on
   to E13 are in `docs/stubs.toml`):
   - The computer's map rules of E12's increment 4 (AI-STUB-5, -24, -25, -39 lifted at its T38 to T41):
     a review of each against the original. The engine's side of the three traces was byte-equal before
@@ -53,6 +53,12 @@ shape, it waited for E31 alone; its increments are cut at its start. Or E25's in
     past day 56.
 
 ## Inbox
+
+- 2026-12-28 (the adventure lane's inbox sweep, `cross-lane`; **changed in your paths, for you to know**): **AI-STUB-30 and
+  AI-STUB-41 are lifted**, `POLICY_VERSION` 44. A computer's reward: from the first stack without room on, every stack
+  is the army dialog's group (ADV-RWD-001), so your `Join` answers them one at a time in slot order as it did
+  (CPU-ARM-008); a computer's seat whose dialog is answered by the default (AI-STUB-6) loses the later stacks too, those
+  with room among them. The Grail target's cells compare `MapObject::class`, the original's class (CPU-STA-009).
 
 - 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-chat`; **asked, no hurry**): the original's computer
   also **asks** a human ally for resources (`MCL-STUB-152`; `ai_ally_resource_share` 0x4294FB, a share below 0:
