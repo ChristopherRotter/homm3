@@ -7,6 +7,7 @@ closed-garrison-give c21988f218257639 125,102 -
 closed-garrison-take 00b81de6e66340f1 125,102 -
 closed-guards 117f3a16570d3d85 125,102 -
 closed-room 83faa52946f5e8fb 125,102 -
+closed-upgrade 5a4a66653955fc6a 125,102 -
 described-luck b1f776ba15ef118d 125,102 217,228 2,2
 described-morale e42f0995e1c10f36 125,102 163,228 2,2
 described-released bf1bcfa7a95acf40 125,102 - 20,0
@@ -65,6 +66,14 @@ split-open e31ebd0893be60c3 125,102 -
 split-typed a58ffe4e2aeacd21 125,102 -
 swap-across 76e83736fb2bb724 125,102 -
 swap-within 73ba2b4fc10aaebe 125,102 370,356
+upgrade 9b9d4de2af2f560c 125,102 - 2,4
+upgrade-asks db7370ffdd2a9eae 125,102 - 2,2
+upgrade-garrison 656e3d7fa1fb174d 125,102 - 2,2
+upgrade-garrison-own 26e0586710f011f4 125,102 - 2,4
+upgrade-garrison-yes 626b419d9ded9c33 125,102 -
+upgrade-group 822b410f01c855c8 125,102 - 2,4
+upgrade-no efbc001440de7119 125,102 - 2,0
+upgrade-yes daf2d4319be2eedc 125,102 -
 view-dismiss b071a5a84a8e4fca 125,102 - 2,2
 view-dismissed aeaf5847c170f160 125,102 -
 view-last 2526f84b2fc96c7d 125,102 - 2,2

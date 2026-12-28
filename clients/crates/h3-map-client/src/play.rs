@@ -132,6 +132,9 @@ pub struct Game {
     /// The humans' heroes' destinations (E24 M8, MCL-Q88 (a)): none for a game begun, a loaded
     /// one's as its save has them.
     pub goals: Vec<Goal>,
+    /// Loaded from a save, whatever it played before it (E24 M6, design-m6 §6.70: its start's
+    /// questions are not asked again).
+    pub loaded: bool,
 }
 
 /// A human's hero's destination, which play keeps from view to view and with a save (the hero
@@ -2664,6 +2667,7 @@ pub fn begin(
         seed,
         played: Vec::new(),
         goals: Vec::new(),
+        loaded: false,
     })
 }
 
@@ -3248,6 +3252,7 @@ pub(crate) mod tests {
     mod rejoin;
     mod saves;
     mod screens;
+    mod specialist;
     mod spoils;
     pub(crate) mod start;
     mod town;

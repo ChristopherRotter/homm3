@@ -5268,6 +5268,7 @@ pub(crate) fn reported(
                                 layout: &layout,
                                 archives: &archives,
                                 tables: battle_tables,
+                                art: &tables.map,
                                 catalogue: &tables.texts,
                                 portraits: &tables.map.status.portraits,
                                 manifest,

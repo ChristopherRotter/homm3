@@ -527,7 +527,7 @@ pub struct Facts {
 }
 
 /// The hero model's hero of the wire's `d` (its own hero's: whole).
-fn hero(d: &wire::HeroDetails) -> HeroDetails {
+pub(crate) fn hero(d: &wire::HeroDetails) -> HeroDetails {
     let item = |a: &wire::Artifact| ArtifactInstance {
         artifact: ArtifactTypeId::from_raw(a.artifact),
         spell: a.spell.map(SpellId::from_raw),
