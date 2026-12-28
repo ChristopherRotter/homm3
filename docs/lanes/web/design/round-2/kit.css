@@ -1,0 +1,8 @@
+.k-lead { margin-top: 28px; } .k-sec { margin-top: 72px; } .k-sec > p { max-width: 68ch; margin: 10px 0 24px; }
+.k-ground { background: linear-gradient(180deg, var(--solid), var(--ground)); color: var(--text); padding: 40px clamp(16px, 3vw, 44px) 30px; } .k-big { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 24px; text-align: center; } .k-big figcaption { margin-top: 10px; font-weight: 600; }
+.k-small { display: flex; flex-wrap: wrap; gap: 20px 60px; align-items: center; margin-top: 30px; } .k-small p { display: flex; align-items: center; gap: 14px; }
+.k-seats { display: flex; flex-wrap: wrap; gap: 24px 20px; margin-top: 24px; } .k-seats li { width: 150px; text-align: center; display: grid; justify-items: center; gap: 12px; align-content: start; }
+.k-two { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 72px; align-items: start; } .k-two > div > p { margin-top: 12px; } .k-table { margin-top: 20px; } .k-table td { padding: 12px 8px 12px 0; border-top: 1px solid var(--line); font-size: 18px; }
+.k-corners { display: flex; flex-wrap: wrap; gap: 24px; align-items: center; margin-top: 24px; } .k-corners > div { height: 120px; width: 220px; display: grid; place-items: center; font-weight: 600; }
+.k-light { display: flex; flex-wrap: wrap; gap: 20px; margin-top: 20px; } .k-light li { display: grid; justify-items: center; gap: 8px; } .k-type { font-size: 34px; } .k-type2 { font-size: 26px; } .k-type3 { font-size: 24px; }
+@media (max-width: 760px) { .k-two { grid-template-columns: minmax(0, 1fr); } .k-big { display: grid; grid-template-columns: 1fr 1fr; } .k-seats li { width: calc(50% - 10px); } .k-small p { gap: 8px; flex-wrap: wrap; } .k-small { gap: 18px; } }

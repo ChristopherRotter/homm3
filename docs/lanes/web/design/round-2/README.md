@@ -43,7 +43,7 @@ square; what you press is round; what you can sit on is a hexagon.
 | `#tiers`, `#season` | what the emblems mean; a closed season's archive | `ladder.js` |
 | `#stats` | the numbers of a server's games; the faction matrix | `records.js` |
 | `#replays`, `#replay/<id>` | the archive and one replay | `records.js` |
-| `#servers`, `#news`, `#post/<n>` | the halls nearby, the feed, a post | `records.js` |
+| `#servers`, `#news`, `#post/<n>` | the halls nearby, the feed, a post | `states.js` |
 | `#wiki` | the library's index and search | `wiki.js` |
 | `#creature/griffin`, `#rule/<id>`, `#quirk/<id>` | the three page types | `wiki.js` |
 | `#down`, `#full`, `#version`, `#key`, `#lost`, `#allow` | the server is away, is full, speaks another protocol, has another key; no such page; allowing this browser | `states.js` |
@@ -51,3 +51,22 @@ square; what you press is round; what you can sit on is a hexagon.
 
 `core.css` and `core.js` are the foundation every screen stands on; `data.js` is made by
 `make_data.py` (players and results invented, rules and creatures read from this repository).
+
+## How a screen is built
+
+- A screen registers with `H.screen(id, { title, theme, light, lightPhone, versions, html(arg), ready(main, arg) })`
+  in its file; `html` returns the page, `ready` wires it and may return a function called on
+  leaving (stop every timer there). Listen on `main.firstElementChild` or on own elements, not on
+  `main`: it lives on. `H.render()` draws the screen again and keeps the scroll place.
+- Its style goes in the file of the same name, every rule under a class of its own prefix
+  (`lo-`, `la-`, `re-`, `wi-`, `st-`). `core.css` and `core.js` belong to all; `kit.js` shows them.
+- **Use the foundation:** `.page`, `.top`, `.glass` (`.cut`, `.soft`, `.pill`), `.quiet`, `.btn`,
+  `.btn.go` (one a screen), `.seg`, `.sw`, `.field`, `.code`, `H.emblem`, `H.seat`, `H.name`,
+  `H.rating`, `H.form`, `H.move`, `H.delta`, `H.icon`, `H.date`, `H.handover`, `H.dialog`, `H.foot`.
+- **Light:** `H.light` points the beams at what the page is about. Text never stands bare where the
+  beams cross: aim beside it or put it on glass. The light rests when nothing happens; it sinks as
+  the page is scrolled.
+- **Glass:** at most a dozen `.glass` surfaces a screen, never one per row. Data lies on `.quiet`.
+- Everything played is handed over to the client (`H.handover`). A ranked table that has not
+  started shows "Player".
+- Every percentage stands beside its number of games. Numbers are `.num`, spaces by `H.num`.

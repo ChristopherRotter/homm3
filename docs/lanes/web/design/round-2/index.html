@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tournament hall, round 2</title>
+<meta name="claude:search" content="Clickable prototype of a tournament hall website: lobby seen from above, vertical rating ladder, player pages, statistics, replays, a rules library and news. Design round 2.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@300..800&display=swap">
+<link rel="stylesheet" href="core.css">
+<link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="lobby.css">
+<link rel="stylesheet" href="ladder.css">
+<link rel="stylesheet" href="records.css">
+<link rel="stylesheet" href="wiki.css">
+<link rel="stylesheet" href="states.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<canvas id="hall" aria-hidden="true"></canvas>
+<svg id="defs" width="0" height="0" aria-hidden="true"></svg>
+<div id="strip" role="region" aria-label="Prototype controls"></div>
+<main id="main" tabindex="-1"></main>
+<nav id="bar" class="glass" aria-label="Sections"></nav>
+<dialog id="dlg" aria-labelledby="dlg-t"></dialog>
+<p id="live" class="vh" aria-live="polite"></p>
+<script src="data.js"></script>
+<script src="core.js"></script>
+<script src="lobby.js"></script>
+<script src="ladder.js"></script>
+<script src="records.js"></script>
+<script src="wiki.js"></script>
+<script src="states.js"></script>
+<script src="kit.js"></script>
+<script>H.start();</script>
+</body>
+</html>
