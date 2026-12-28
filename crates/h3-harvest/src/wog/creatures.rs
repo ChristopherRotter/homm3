@@ -6,8 +6,8 @@
 //! - **Town, level and flags** are the executable's creature records, as in SoD (§5.4): WoG copies
 //!   SoD's 150 records (`S:6703B8`) and its own 47 ([`RECORDS_VA`]) into one table of 197 when it
 //!   starts, and ERA's fixes plugin then changes eight records' flags ([`PLUGIN_FLAGS`]).
-//! - **An 8th-level creature is of level 7**: every record's level is at most 7, and WoG's
-//!   per-level tables end there too (§5.4). "8th level" names its dwelling above the 7th's.
+//! - **An 8th-level creature is of level 7**: every record's level is at most 7, WoG's per-level
+//!   tables end there and its scripts can set no higher one (§5.4). "8th level" names its dwelling above the 7th's.
 //! - **The Commanders** (174 to 182 and their copies 183 to 191, the defender's) are not written:
 //!   their rows are placeholders that WoG's code fills at a battle's start from the Commander's
 //!   own tables (E35 increment 5 with `znpc00.txt`).
