@@ -88,6 +88,9 @@ mod trades;
 /// casters, the gated Infernos, the Obelisks, the buried Grail and its carriers, drawn with the
 /// service towns; their oracles and their cover test.
 mod travel;
+/// Visions' reach told after a purchase (E12 T30): what [`check_hire`] accepts after the dialog's
+/// close, and its fixed case.
+mod visions;
 /// The walk streamed and stopped in the plans (F5): every move walked too, and stopped.
 mod walks;
 pub(super) use casts::{spell_plan, spell_steps};
@@ -6016,7 +6019,8 @@ fn hire_answers(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Vec
 /// takes them within a stack's most, else its first free slot; `CreaturesJoined` to the owner
 /// alone) and lowers the source's count by it, the dialog closing (`DecisionClosed`) exactly when
 /// its source sells one creature or, since E09 T87, is a town's dwelling or horde (GAM-DEC-008,
-/// MCL-Q308); `Close` closes it and does nothing else, and nothing follows it
+/// MCL-Q308), after which a hero's first Visions creature alone tells more ([`visions::sights`],
+/// E12 T30); `Close` closes it and does nothing else, and nothing follows it
 /// (E08 T103d, decision 279: on a tile a monster guards, the dwelling's visit came after the
 /// guard's, ADV-MON-006, GAM-DEC-007; from E08 T96b1 to T103d the guard's visit followed the
 /// close).
@@ -6082,10 +6086,6 @@ fn check_hire(
         let params = rules.adventure().params();
         (params.army_slots(), params.max_stack_count())
     };
-    // E08 T103d (decision 279): nothing follows the dialog's close, the guard of the hero's tile
-    // having visited before the dwelling (ADV-MON-006, GAM-DEC-007); from E08 T96b1 the guard's
-    // visit, held as a rest, followed it.
-    let held = |rest: &[GameEvent]| rest.is_empty();
     for command in legal {
         let (after, events, result) = probe(command);
         prop_assert!(result.is_ok(), "legal {:?} rejected: {:?}", command, result);
@@ -6095,12 +6095,15 @@ fn check_hire(
                 command,
                 &GameCommand::Answer(Answer::Hire(HireAnswer::Close))
             );
-            // E08 T103d: nothing follows the close (`held`).
+            // E08 T103d (decision 279): nothing follows the close, the guard of the hero's tile
+            // having visited before the dwelling (ADV-MON-006, GAM-DEC-007); from E08 T96b1 the
+            // guard's visit, held as a rest, followed it.
             prop_assert_eq!(
-                events.first(),
-                Some(&GameEvent::DecisionClosed { player: actor })
+                &events[..],
+                &[GameEvent::DecisionClosed { player: actor }],
+                "{:?}",
+                command
             );
-            prop_assert!(held(&events[1..]), "{:?} after {:?}", events, command);
             prop_assert!(hire_view(&after, rules, actor).is_none());
             continue;
         };
@@ -6228,10 +6231,20 @@ fn check_hire(
             events.get(closed..closed + usize::from(closes)),
             Some(close.as_slice())
         );
-        // E08 T103d: nothing follows a purchase that closes the dialog (`held`).
-        let rest = &events[closed + usize::from(closes)..];
-        prop_assert!(closes || rest.is_empty(), "{:?}", events);
-        prop_assert!(held(rest), "{:?} after {:?}", events, command);
+        // E08 T103d: nothing follows a purchase, but (E12 T30) a hero's first Visions creature
+        // shows the buyer the towns and map garrisons in his reach (TWN-VEW-003, ADV-GAR-006).
+        let sights = if visions::raises(state, rules, target, creature) {
+            visions::sights((state, &after), rules, actor)?
+        } else {
+            Vec::new()
+        };
+        prop_assert_eq!(
+            &events[closed + usize::from(closes)..],
+            &sights[..],
+            "{:?} after {:?}",
+            events,
+            command
+        );
         let mut left = stock.clone();
         let place = left.iter().position(|&(sold, _)| sold == creature).unwrap();
         // E09 T27: a town's index sells its creatures from one count (TWN-REC-001).
