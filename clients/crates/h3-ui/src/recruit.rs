@@ -48,6 +48,7 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
+use h3_render::Bugs;
 use serde::Deserialize;
 
 use crate::edit::{Caret, ESCAPE, Edit, RETURN, Scan};
@@ -467,19 +468,19 @@ pub struct Open {
 
 impl Open {
     /// The dialog `window` ([`layout`]) open on `recruit` with its bar's look `bar` and the status
-    /// line's `hints` (0x54FEA0): each card selected in turn from the last, so the first ends
+    /// line's `hints`, in the profile `bugs` (the bar's reports; 0x54FEA0): each card selected in turn from the last, so the first ends
     /// selected (the selection with its refresh, 0x55014A), the bar reset to the most + 1 ticks,
     /// Recruit disabled (the amount 0). `palette` is the frames' (`game.pal`).
     #[must_use]
     pub fn new(
         window: MessageBox,
         recruit: &Recruit,
-        bar: scrollbar::Look,
+        (bar, bugs): (scrollbar::Look, Bugs),
         (hints, palette): (Hints, &str),
     ) -> Self {
         let mut open = Self {
             window: message::Open::new(window),
-            bar: Scrollbar::new(bar),
+            bar: Scrollbar::new(bar, bugs),
             edit: Edit::new("0", ROOM),
             cards: recruit.cards[..recruit.cards.len().min(MOST_CARDS)].to_vec(),
             resources: recruit.resources,

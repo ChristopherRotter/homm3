@@ -3667,7 +3667,11 @@ impl<'a> Painter<'a> {
                 .collect(),
         };
         let window = town_gate::layout(layout, &gate, (town_gate::PLACE, self.live.viewer));
-        Arc::new(TownGate::new(window, &gate, layout.bar.clone()))
+        Arc::new(TownGate::new(
+            window,
+            &gate,
+            (layout.bar.clone(), self.assets.bugs),
+        ))
     }
 
     /// The selected hero's name (E24 M4 T2a2 part B: an event's texts' `%s`): the status

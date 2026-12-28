@@ -197,9 +197,10 @@ pub(super) struct Chat {
 }
 
 impl Chat {
-    /// The chat of `look`, shown, empty, the edit with the focus.
-    pub fn new(look: ChatLook) -> Self {
-        let bar = Scrollbar::new(look.bar.clone());
+    /// The chat of `look`, shown, empty, the edit with the focus, in the profile
+    /// `bugs`.
+    pub fn new(look: ChatLook, bugs: Bugs) -> Self {
+        let bar = Scrollbar::new(look.bar.clone(), bugs);
         let mut edit = Edit::new("", ROOM);
         edit.set_focus(true);
         Self {

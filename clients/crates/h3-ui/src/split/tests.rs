@@ -47,9 +47,13 @@ fn hints() -> Hints {
 }
 
 fn opened(counts: [u32; 2], keep: [u32; 2]) -> Open {
+    opened_in(counts, keep, Bugs::Original)
+}
+
+fn opened_in(counts: [u32; 2], keep: [u32; 2], bugs: Bugs) -> Open {
     let s = split(counts, keep);
     let layout = look();
-    Open::new(layout_of(&s), &s, layout.bar, hints())
+    Open::new(layout_of(&s), &s, (layout.bar, bugs), hints())
 }
 
 fn layout_of(s: &Split) -> MessageBox {
@@ -308,4 +312,21 @@ fn a_held_button_takes_the_keys_and_the_background_nothing() {
     assert_eq!(open.moved(at([150, 30])), Answer::Changed);
     assert_eq!(open.release(), Answer::Changed);
     assert_eq!(open.counts(), [10, 0]);
+}
+
+#[test]
+fn a_drag_back_to_the_start_shares_again_in_the_client_s_profile_alone() {
+    // CLT-Q198 (c): one at the target typed to three, the thumb dragged back to the tick before.
+    for (bugs, counts) in [(Bugs::Original, [7, 3]), (Bugs::Fixed, [9, 1])] {
+        let mut open = opened_in([9, 1], [0, 0], bugs);
+        assert_eq!(open.key(Scan::plain(BACKSPACE), "back"), Answer::Changed);
+        typed(&mut open, "3");
+        assert_eq!((open.counts(), open.bar().value()), ([7, 3], 3));
+        // Backspace set the bar to 0 first: the tick before is 0's.
+        open.bar.set_value(1);
+        open.bar.set_value(3);
+        assert_eq!(open.press(at([21 + 16 + 8 + 21, 200])), Answer::Changed);
+        assert_eq!(open.bar().value(), 1);
+        assert_eq!(open.counts(), counts, "{bugs:?}");
+    }
 }

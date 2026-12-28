@@ -915,7 +915,10 @@ impl Bars {
                     },
                     keep: [keep(from.0), keep(to.0)],
                 };
-                Ok(split::open(sources, view, shared, (&layout.split, player)).map(Child::Split))
+                Ok(
+                    split::open(sources, view, shared, (&layout.split, player, bugs))
+                        .map(Child::Split),
+                )
             }
             _ => Ok(None),
         }

@@ -2874,3 +2874,29 @@ and built before the closure (no milestone closes with a known difference open).
 - **With it:** a loaded game asks nothing of its start's combination again (`Game::loaded`; §6.70): saved in its first turn
   after a No, it had asked at the load.
 - **Sounds:** none new.
+
+### M6's closure (2026-12-28, branches `map-client/e24-m6-close` and `shared/e24-m6-close`, docs only)
+
+The user, 2026-12-23, 22:40: "M6 closes upon the last merge"; 2026-12-28, 22:23: "Close M6, but this lane is the first to
+finish out of the three client lanes working on this epic, so a fresh session for this lane will take on all of the open items." His checkpoint: the kits `m6a` (2026-12-22) and `m6b` (2026-12-23) passed in
+all their parts, the start's question changed by his decision; that every human whose bonus completes a combination is asked
+at his own turn he was told, and did not object.
+
+- **Archived:** M6's section and its review list in `E24-archive.md`, with the closure's additions; the
+  sub-lane's queue of M6, its inbox (each entry looked at, none asks for work) and its archive in the lane's
+  `QUEUE-ARCHIVE.md`, seven finished M6 entries of the lane's inbox with them.
+- **"The last task" made one list** (the epic, L1 to L12, a proposal) and given to `map-client-sub1`, which goes on: M6's seven stubs
+  (`MCL-STUB-108` lifted by the client lane the same day, #1834), the stubs of M1 to M5 and M7 no milestone held, the
+  sixteen answered questions still to build (four of the twenty are done), the older review lists' four points as the audit has them
+  (`review-m6/AUDIT-M7-M8.md` on the review branch), two found while compiling it: Necromancy's box after a battle, on no stub,
+  and that a local game's computers take no turn still (`MCL-STUB-5`), though E31 is done. The sub-lane's `HANDOFF.md` and
+  `QUEUE.md` written anew for it.
+- **Looked over for what M6 leaves behind:** no open question in its block; its stubs, each with its holder, "The last
+  task" of the epic; nothing `missing` of M6's in the sound ledger. **Found:** Gelu's and Dracon's Upgrade away from a town, told in
+  the lane's inbox (E12 T46, 2026-12-22) after the windows were built and on no list since: M6's own, so built before the
+  closure (the entry above). With it a loaded game no longer asks again of its start's combination.
+- **The hand kits' sources** (`m6a`, `m6b`: the sheets, the scripts that build and dry-run a kit, the user's results) are on the
+  review branch `map-client/e24-m6-t9-review` (`docs/lanes/map-client/review-m6/`, not for merging). `m6b/dryrun.py` plays
+  two windows side by side on one display: M8's next kit can start from it.
+- **Next:** the lane's rest of M8; beside it "The last task", `map-client-sub1`'s, a new session's.
+- **Sounds:** none.

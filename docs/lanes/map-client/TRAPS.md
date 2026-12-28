@@ -179,6 +179,24 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
 - **A background job without `nohup` dies at the session's 30-minute limit** (E24 M6 T6e), its wait
   in a queue (`winelock`, `heavy`, a compile slot) counted: start what may queue with `nohup … &`
   and wait on its pid.
+- **One batch of Wine recordings at a time, two compiles** (E24 M6 T9): two batches starve each other's stagings.
+  Several builders on one VM queue themselves by lock files (`flock`; one for Wine, two for `cargo`), a batch
+  under about 20 minutes, and count the wait in their time. The helper scripts live outside the repository: a new sandbox has none.
+- **`h3map.py`'s `--help` ran a whole set** until M6 T9 (`meeting --help`; it prints the help now): a script that takes its ids
+  by hand may still take `--help` for "all of it". Read its head instead.
+- **`h3map.py drawn` builds nothing** (M6's closure): it runs `clients/target/release/h3-map-view` and the root's `target/debug`,
+  and warns only about the second when old. After a merge a stale viewer says "same" for the code before it: build both first
+  (`cargo build --release -p h3-map-client` in `clients/`, `cargo build --bins` in the root).
+- **Two client pull requests merged within a minute of each other can leave `master` red** (2026-12-23, #1811 and #1814, mended by
+  e4619a856): each one's CI knew the other's code from before. Merge `master` into the second before it goes in, or
+  look at `master`'s Clients run after both.
+- **A protocol number is taken last** (M6 T9: twice taken by others' merges meanwhile): settle it as the branch gets ready, against
+  `master` of that hour, then `grep` the old number in `crates/`, `clients/` and `docs/` on the lines `master` does not have.
+- **The server stops for hours without a word** (2026-12-22, 12-23, 12-24): jobs and agents are gone, files stay. Commit and push
+  what compiles after every step, a word on what is half done in the message; after the return `git fetch` first, and
+  start the jobs again from their logs' last lines.
+- **A failed `git worktree add` lets the next lines run in your own tree** (M6 T9's hand kit): `set -e`, and test
+  `git branch --show-current` before a commit. `target/debug/xtask` checks the tree it was built in, not the one you stand in.
 - **A town sequence through a build's show needs `every` over the show** (E24 M7 T6e1, design-m7
   §7.66): the harness dumps a screen only where the game's memory changes, so without `every`
   covering it (the Shipyard's ship: `every = [[1300, 2600]]`) ours' dissolve frames are compared

@@ -964,8 +964,8 @@ impl Scenario {
         for id in ALLIES..ENEMIES + 8 {
             shown.states.insert(id, hidden());
         }
-        let bar = Scrollbar::new(look.bar.clone());
-        let description = Description::new(description, texts.description_font.clone());
+        let bar = Scrollbar::new(look.bar.clone(), bugs);
+        let description = Description::new(description, texts.description_font.clone(), bugs);
         let chosen = !entries.is_empty();
         let listed = (0..entries.len()).collect();
         let mut scenario = Self {

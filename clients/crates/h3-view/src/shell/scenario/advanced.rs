@@ -611,7 +611,7 @@ pub(super) enum Refusal {
 impl Advanced {
     /// The options of `texts` in the profile `bugs`, hidden, the duration unlimited.
     pub(super) fn new(texts: AdvancedTexts, bugs: Bugs) -> Self {
-        let mut bar = Scrollbar::new(texts.look.bar.clone());
+        let mut bar = Scrollbar::new(texts.look.bar.clone(), bugs);
         bar.reset(i32::from(UNLIMITED) + 1);
         bar.set_value(i32::from(UNLIMITED));
         Self {

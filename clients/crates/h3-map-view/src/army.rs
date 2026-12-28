@@ -1269,9 +1269,13 @@ pub fn child(
                 Child::Creature(dialog)
             })
         }
-        Opening::Split(shared) => {
-            split::open(kit.sources, view, shared, (kit.split, kit.player)).map(Child::Split)
-        }
+        Opening::Split(shared) => split::open(
+            kit.sources,
+            view,
+            shared,
+            (kit.split, kit.player, open.memory().bugs()),
+        )
+        .map(Child::Split),
         Opening::Hero => kit
             .hero
             .map(|notice| Child::Notice(message::Open::new(notice.clone()))),

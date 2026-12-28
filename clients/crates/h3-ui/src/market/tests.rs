@@ -911,3 +911,19 @@ fn a_waiting_window_s_trade_stays_disabled_on_every_screen() {
     open.switch(Screen::SellArtifact);
     assert!(state(&open, TRADE).disabled);
 }
+
+#[test]
+fn a_drag_back_to_nothing_after_max_empties_the_lots_in_the_client_s_profile_alone() {
+    // CLT-Q198 (c): the bar at 0, Max, the thumb dragged to the track's left end in one press.
+    for (bugs, amount) in [(Bugs::Original, 11), (Bugs::Fixed, 0)] {
+        let market = Market { bugs, ..market() };
+        let mut open = Open::new(&look(), (&market, &texts()), Screen::Resources, (PLACE, 2));
+        click(&mut open, GIVE + 6);
+        click(&mut open, TAKE + 1);
+        click(&mut open, MAX);
+        assert_eq!(open.amount(), 11);
+        assert_eq!(open.press(at([231 + 18, 498])), Answer::Changed);
+        assert_eq!(open.bar.value(), 0);
+        assert_eq!(open.amount(), amount, "{bugs:?}");
+    }
+}
