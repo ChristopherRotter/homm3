@@ -114,16 +114,18 @@ schedule has to become "who waits for whom". **The server** (E16 M5): a turn dur
 original's eleven), a level-up's time, chess clocks for a battle between players (Fischer's; SRV-Q31
 to SRV-Q33), each player's timer by itself.
 
-**HD** (its pages, read 2026-12-29: [simultaneous
-turns](https://sites.google.com/site/heroes3hd/eng/simultaneous-turns-st), the
-[older](https://www.sites.google.com/site/heroes3hd/eng/changelog) and the [newer
-changelog](https://h3hota.com/HD/Update/changelog_en.txt)): the host sets the last day; since 2016
-more than two players, in any colours; both of two players who touched the same object, or one who
-attacks or captures what is the other's, end it, and the later colour plays its day again; the
-players can end it early. HD's page names a prediction of contact as a wish. **VCMI 1.7.5**
-(`server/processors/TurnOrderProcessor.cpp`): contact per pair where the ranges of two players'
-heroes or their owned objects meet at the day's start, guards ignored; spells and Stables are not
-counted, and what comes of it is refused.
+**HD** (its pages, read 2026-12-29:
+[simultaneous turns](https://sites.google.com/site/heroes3hd/eng/simultaneous-turns-st),
+[changelog until 2023](https://www.sites.google.com/site/heroes3hd/eng/changelog),
+[changelog since](https://h3hota.com/HD/Update/changelog_en.txt)): the host sets the last day; since
+2016 more than two players, in any colours; the players can end it early. When one player attacks or
+captures what is another's, the mode stops at once; when both used the same object, it shows after
+both have ended. Either way the later colour (blue) plays its day again. HD's page names a prediction
+of contact as a wish.
+
+**VCMI 1.7.5** (`server/processors/TurnOrderProcessor.cpp`): contact per pair where the ranges of two
+players' heroes or their owned objects meet at the day's start, guards ignored; spells and Stables
+are not counted, and what comes of them is refused.
 
 **Where HD's code sits** (the names in the installed 5.8 files; no code read yet):
 
