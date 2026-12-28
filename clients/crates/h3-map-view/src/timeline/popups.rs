@@ -274,7 +274,9 @@ impl Loop {
     ) -> Result<bool, Unplayable> {
         if self.describing.is_none() {
             let offer = self.boxed.as_ref().and_then(|boxed| match &boxed.told {
-                Told::Level(leveling) if action == Action::RightPress => {
+                Told::Level(leveling)
+                    if action == Action::RightPress && !boxed.open.holds_mouse() =>
+                {
                     let offer = levels::offer_at(&boxed.open.message, self.pointer)?;
                     leveling.open.offers.get(offer).copied()
                 }

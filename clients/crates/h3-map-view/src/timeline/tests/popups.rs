@@ -294,7 +294,7 @@ fn every_tile_of_the_view_tells_something() {
         for (object, x, class) in [(98, 5, 98), (97, 6, 33)] {
             hover.come(&Added {
                 object,
-                at: super::casts::tile(x, 12),
+                at: tile(x, 12),
                 class: hover::MONSTER,
                 subclass: 0,
             });
@@ -348,7 +348,7 @@ fn the_panels_items_tell_their_help_and_the_rows_their_heroes_and_towns() {
     assert_eq!(help([613, 356]), None);
     // The town list's first town; an empty slot.
     let mut towns = start.clone();
-    towns.kingdom.towns = vec![crate::live::KingdomTown::default(); 2];
+    towns.kingdom.towns = vec![KingdomTown::default(); 2];
     let row = asks(&towns, [771, 260]);
     assert_eq!(
         row,

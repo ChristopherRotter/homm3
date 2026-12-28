@@ -48,7 +48,7 @@ fn facts(level: u8) -> TownFacts {
 
 /// The popup of the town at `level` beside the row at the line 228.
 fn shown(level: u8) -> MessageBox {
-    let art = crate::status::tests::art();
+    let art = status::tests::art();
     town((&dialog(), &art), &texts(), &facts(level), Stand::Row(228))
 }
 
@@ -86,7 +86,7 @@ fn a_towns_popup_shows_its_army_by_the_level() {
 fn a_rows_popup_stands_beside_it_without_a_shadow() {
     let row = shown(0).dialog;
     assert_eq!((row.place, row.shadow), ([508 - 97, 228 - 93], None));
-    let art = crate::status::tests::art();
+    let art = status::tests::art();
     let on_map = town(
         (&dialog(), &art),
         &texts(),
@@ -99,7 +99,7 @@ fn a_rows_popup_stands_beside_it_without_a_shadow() {
 
 #[test]
 fn a_garrisons_popup_is_the_class_s_name_and_its_army() {
-    let art = crate::status::tests::art();
+    let art = status::tests::art();
     let of = |level| {
         let facts = GarrisonFacts {
             army: three(),

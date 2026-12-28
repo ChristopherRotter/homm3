@@ -1608,6 +1608,10 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                 match open.step(timed.input) {
                     Done::Nothing => {}
                     Done::Changed => screen.window_changed(t),
+                    Done::Described(offer) => {
+                        open.describe(&kit, offer, (0, Bugs::Original))?;
+                        screen.window_changed(t);
+                    }
                     Done::Closed => {
                         let offer = open.offer();
                         level_up = None;
@@ -2397,7 +2401,8 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
             || hero_screen
                 .as_ref()
                 .is_some_and(heroes::Screen::hides_cursor)
-            || over.as_ref().is_some_and(town_play::Over::describes);
+            || over.as_ref().is_some_and(town_play::Over::describes)
+            || level_up.as_ref().is_some_and(Shown::describes);
         if let Some((cursor, [cx, cy])) = kit.cursor(&screen).filter(|_| !held) {
             let [cx, cy] = at.unwrap_or([cx, cy]);
             cursor.draw(&mut pixels, cx, cy);

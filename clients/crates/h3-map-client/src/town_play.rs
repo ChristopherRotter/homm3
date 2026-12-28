@@ -2025,6 +2025,15 @@ impl<'f, 's> Hosted<'f, 's> {
                 self.screen.window_changed(at);
                 return;
             }
+            // A right press on an offer (E24 L3): its description held over the dialog.
+            levels::Done::Described(offer) => {
+                let colours = (self.fixed.colour, self.fixed.bugs);
+                if let Err(why) = shown.describe(&self.kit, offer, colours) {
+                    self.lines.push(format!("at {at} ms: {why}"));
+                }
+                self.screen.window_changed(at);
+                return;
+            }
             levels::Done::Closed => {}
         }
         let Some((level, mut shown)) = self.level_up.take() else {
@@ -4027,10 +4036,9 @@ impl<'f, 's> Hosted<'f, 's> {
                 .then_some(input)
             }
             // Over the running creature dialog its item's description held (E24 M7, the inbox's
-            // T6h read-in, design-m7 §7.87), nothing over another window.
-            Event::Key(SdlKey::RightButton) if self.over.is_some() => {
-                Some(Input::RightPress(self.mouse))
-            }
+            // T6h read-in, design-m7 §7.87), over a level-up its offer's (E24 L3), nothing over
+            // another window.
+            Event::Key(SdlKey::RightButton) => Some(Input::RightPress(self.mouse)),
             Event::KeyUp(SdlKey::RightButton)
                 if self.over.is_some()
                     || self.level_up.is_some()
@@ -4493,6 +4501,7 @@ impl Dialog for Hosted<'_, '_> {
             || self.tavern.as_ref().is_some_and(Tavern::hides_cursor)
             || self.market.as_ref().is_some_and(Market::hides_cursor)
             || self.over.as_ref().is_some_and(Over::describes)
+            || (self.level_up.as_ref()).is_some_and(|(_, shown)| shown.describes())
     }
 
     fn busy(&self) -> bool {

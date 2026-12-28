@@ -14,7 +14,7 @@ use h3_map_view::engine::{Creatures, popups as view_popups};
 use h3_map_view::hero;
 use h3_map_view::hover::Hover;
 use h3_map_view::layout::AdventureLayout;
-use h3_map_view::popup::text::{self, TileText};
+use h3_map_view::popup::text::TileText;
 use h3_map_view::popup::{self, PopupAsked, PopupOf, Stand, TileOf, TownOf, towns};
 use h3_map_view::tables::ViewArt;
 use h3_protocol::wire::game::{GameManifest, GameObservation, Pos, TileGlance};

@@ -37,7 +37,7 @@ use h3_map_view::layout::{AdventureLayout, CursorArt};
 use h3_map_view::levels;
 use h3_map_view::live::{
     Buttons, Calendar, ChosenTown, DateStatus, Drawn, Explored, Facing, Lifted, Live, LiveHero,
-    LiveObject, Moment, Selected, Stack, Status, TownListed, Turn, Walking,
+    LiveObject, Moment, Selected, Stack, Status, TOWN_CLASS, TownListed, Turn, Walking,
 };
 use h3_map_view::minimap::Shown;
 use h3_map_view::notice::Notice;
@@ -3637,7 +3637,7 @@ impl<'a> Painter<'a> {
             return Ok(Vec::new());
         }
         let rules = Rules::new(self.assets.tables, self.assets.layout, self.assets.bugs);
-        let at_start = Loop::start(rules, start).map_err(|e| e.to_string())?;
+        let at_start = timeline::Loop::start(rules, start).map_err(|e| e.to_string())?;
         told.iter()
             .map(|told| {
                 let asked = told.point.and_then(|point| at_start.popup_of(point));

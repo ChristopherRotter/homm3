@@ -251,15 +251,13 @@ impl HeroTable {
         let Some(Status::Hero(status)) = Status::read(&self.window) else {
             return None;
         };
-        ((1..=2).contains(&self.level) && self.owner < 8).then(|| {
-            Facts::Hero(HeroFacts {
-                status,
-                portrait: self.portrait,
-                mana: self.mana,
-                level: self.level,
-                owner: self.owner,
-            })
-        })
+        ((1..=2).contains(&self.level) && self.owner < 8).then_some(Facts::Hero(HeroFacts {
+            status,
+            portrait: self.portrait,
+            mana: self.mana,
+            level: self.level,
+            owner: self.owner,
+        }))
     }
 }
 
@@ -293,16 +291,14 @@ impl TownTable {
         let Some(Status::Town(status)) = Status::read(&self.window) else {
             return None;
         };
-        (self.level <= towns::WHOLE && self.owner < 8).then(|| {
-            Facts::Town(TownFacts {
-                quick: QuickView {
-                    status,
-                    picture: self.picture,
-                    owner: self.owner,
-                },
-                level: self.level,
-            })
-        })
+        (self.level <= towns::WHOLE && self.owner < 8).then_some(Facts::Town(TownFacts {
+            quick: QuickView {
+                status,
+                picture: self.picture,
+                owner: self.owner,
+            },
+            level: self.level,
+        }))
     }
 }
 

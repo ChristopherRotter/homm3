@@ -136,21 +136,21 @@ pub fn hint(
         };
         let shown = told.clone().find(entered).or_else(|| told.clone().next())?;
         let count = art.objects.len();
-        let mut views = alloc::vec![None; count];
-        *views.get_mut(object)? = Some(shown);
-        let mut classes = alloc::vec![(0, 0); count];
-        *classes.get_mut(object)? = (tile.class, tile.subclass);
+        let views = (0..count).map(|i| (i == object).then_some(shown)).collect();
+        let class = (tile.class, tile.subclass);
+        let classes = (0..count).map(|i| if i == object { class } else { (0, 0) });
         let sight = facts::Sight {
             creatures,
             views,
-            classes,
+            classes: classes.collect(),
             selected: Some(selected.map(u16::from)),
         };
         let table = Value::Table(facts::table(view, picks, art, rules, &sight));
         let heroes = view.adventure.heroes.len();
-        let told = Facts::read(&table, count, heroes, art.size, art.levels)?;
         let owner = shown.owner.and_then(|o| view.players.get(usize::from(o)));
-        Some(hover.with_facts(told, (object, owner.map(|p| p.colour))))
+        let own = (object, owner.map(|p| p.colour));
+        Facts::read(&table, count, heroes, art.size, art.levels)
+            .map(|told| hover.with_facts(told, own))
     };
     fresh().map_or_else(|| hover.hint_of(tile), |fresh| fresh.hint_of(tile))
 }
