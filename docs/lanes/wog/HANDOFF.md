@@ -6,10 +6,10 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 
 - **E35** (WoG's content), **increment 2 (the pack) in progress**; the oracle is ERA 2.304 + WoG 3.9.20 (decision 8). Done: T2a the readers, **T2b the pack's frame and T2c1 WoG's creatures** (2026-12-29): `packs/wog/` on `sod`, harvested by `h3-harvest --wog`, the edition pinned by hashes; 25 creatures with their numbers, town, level and flags, no abilities of WoG's code yet (`WOG-STUB-1`). A game with `wog` loads, plays and replays; no rule of WoG's is built.
 - **Next: T2c2, the artifacts** (`QUEUE.md` has the leads); then T2c3 to T2f in any order, all ready (decision 23: decision 4's epics are done), then increment 2's checkpoint (the ADR draft `adr-drafts/wog-extension.md` is Proposed until then, decision 21).
-- **Open pull requests:** @@PR@@
+- **Open pull requests:** none yet: `wog/e35-t2b` (T2b, T2c1) is pushed and checked; it waits for the user's consent to its cross-lane parts (WOG-Q8), then open it labelled `cross-lane`.
 - **Owns** (`lanes.toml`): E35's epic, surveys and experiments, this folder (ADR drafts in `adr-drafts/`), `packs/wog/`, `crates/h3-harvest/src/wog*`, `crates/h3-wog/` (made at increment 4, `arch.toml` then), `docs/rules/quirks-wog.md`, `docs/rules/catalog/wog.toml` (context `wog`, `WOG-<AREA>-<NNN>`).
 - **Versions:** the pack's is the edition, `era-2.304`; no format of its own.
-- **Ids:** questions `WOG-Q<n>` (next @@Q@@), quirks `WOG-QUIRK-<n>` (next 1), stubs `WOG-STUB-<n>` (next 2), decisions next 24.
+- **Ids:** questions `WOG-Q<n>` (next 9), quirks `WOG-QUIRK-<n>` (next 1), stubs `WOG-STUB-<n>` (next 2), decisions next 24.
 - **Waiting on:** nothing for increment 2; increment 12 for E24's last task.
 - **Original data:** on the PC in `original-data/wog/`: `era-2.304/` with its two tars and the installations' hashes, `3.58f/package/` (WoG 3.58f's package), `listings/` (T1c's listings and scratch tools, one tar); staging in `TRAPS.md`.
 - **Working agreement:** a checkpoint with the user per increment; tokens first; the installations under `D:\Heroes3\` read-only (decision 6); nothing original committed (ADR-0009).
