@@ -2,8 +2,8 @@ commands = [
     "0 move 2 13,17,0",
     "1 battle wait",
     "0 battle move 73",
-    "1 battle move 96",
-    "1 battle attack 0 75",
+    "1 battle move 79",
+    "1 battle attack 0 92",
     "0 end-turn",
     "1 end-turn",
 ]

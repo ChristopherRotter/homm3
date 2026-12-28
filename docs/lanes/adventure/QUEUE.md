@@ -19,16 +19,6 @@ None queued. **E12 is done** (closed 2026-12-22, T45; `docs/epics/E12-map-object
   seeded from the tile, one draw taken for a shown battle's opening sound and none for a hidden one, given to
   `h3_battle::generate_original_obstacles`; `strict-fixed` draws as before. So a tile has one layout for its shown
   battles and another for its hidden ones, as in the original. No format, hash version or player's stream moved.
-  45 golden replays did, all `faithful`: 13 are re-recorded from their own commands (checkpoints only, every final hash as
-  before; `crates/h3-cli/tests/adventure_replays.rs`, "The original's obstacles", names them). In 32 a recorded battle
-  move goes to a hex an obstacle of the original's blocks now, so their commands are no longer legal: they need the
-  choice D-5 made on 2026-12-01 (the nearest reachable hex, or the battle played again), and until then they fail, with
-  the tests of `h3-cli`, `h3-protocol` and `h3-server` that play them. The scripted ones: `bonuses-sirens-s1`,
-  `builds-siege-s1`, `dwellings-guards-s1`, `garrisons-lost-s1`. The random ones: `banks-s804-d28`, `bonuses-s348-d28`,
-  `bonuses-s61-d28`, `duel-s1-d28`, `duel-s3-easy-d7`, `duel-s3560-d28`, `duel-s4749-d28`, `duel-s4893-d28`,
-  `duel-s5249-d28`, `duel-s645-d28`, `dwellings-s1087-d22`, `dwellings-s765-d22`, `economy-s1451-d60`, `economy-s792-d60`,
-  `economy-s935-d60`, `garrisons-s1205-d28`, `garrisons-s1468-d28`, `garrisons-s169-d28`, `rewards-s162-d28`,
-  `rewards-s88-d28`, `sea-s103-d28`, `sea-s1503-d28`, `sea-s2611-d28`, `spells-s415-d28`, `teleporters-s1711-d28`,
-  `teleporters-s2002-d28`, `teleporters-s2647-d28`, `towns-s1702-d21`. A trial of D-5's way (not kept) saves every map
-  command of 28; in `duel-s1-d28`, `duel-s3560-d28`, `duel-s4749-d28` and `duel-s4893-d28` a battle then ends otherwise
-  and a later map command is refused.
+  45 golden replays did, all `faithful`: 13 by checkpoints inside a battle alone; in 32 a recorded battle move went to
+  a hex an obstacle blocks now, and they were mended as D-5's were on 2026-12-01, every map command unchanged
+  (`crates/h3-cli/tests/adventure_replays.rs`, "The original's obstacles", names each).

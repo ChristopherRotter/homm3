@@ -4,6 +4,15 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ## Notices from other lanes and finished items, newest first
 
+- 2026-12-22 (the map-client lane, `map-client/e24-questions-answered`, docs only; **MCL-Q49 answered by the user:
+  the original's**): a map battle's obstacles are to be the original's for the tile, the obstacles only, never the
+  dice: the original's generator under `ADV-QUIRK-5` (`docs/formats/installation.md` §7.66, "Draw-exactness"; about 300
+  lines, its oracle `battle-won`'s pond, rocks and stump). E24's last task waits for it. The note kept in
+  `docs/epics/E11-historical-rules.md` is answered with it.
+  **Done 2026-12-28** (`battle/inbox-2026-12-28-obstacles`, in the inbox sweep's combined pull request):
+  `h3_battle::generate_original_obstacles` (BAT-GEO-004, GAM-BAT-001), draw by draw; all 36 recorded battlefields
+  match (`crates/h3-pack-battle/tests/original_obstacles.rs`). A hidden battle's layout rests on the reading alone.
+
 - 2026-12-28 (the battle lane, `battle/inbox-2026-12-28`, the inbox sweep the user asked for; the entries below moved
   verbatim from `QUEUE.md`): **settled.** Each change was looked at as merged.
   - **Built:** ADR-0009's origin comment on `combat::pattern_hexes`, and on two more ports that lacked it:

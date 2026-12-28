@@ -6,7 +6,7 @@ commands = [
     "0 move 0 26,9,0",
     "0 move 0 25,11,0 25,12,0",
     "0 move 0 26,13,0",
-    "0 battle move 142",
+    "0 battle move 159",
     "system battle move 164",
     "0 battle move 56",
     "system battle move 45",
@@ -22,8 +22,8 @@ commands = [
 ]
 checkpoints = [
     "0xfad340a1e3ea6694",
-    "0xe0dc7cc8fe6693f3",
-    "0xf46d5dc535a14b4f",
+    "0xd998723e0c31e496",
+    "0x48f87c27701c4913",
     "0x0b9da4c3b1382435",
 ]
 

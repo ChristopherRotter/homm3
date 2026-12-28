@@ -26,12 +26,6 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
 
 ## Inbox
 
-- 2026-12-22 (the map-client lane, `map-client/e24-questions-answered`, docs only; **MCL-Q49 answered by the user:
-  the original's**): a map battle's obstacles are to be the original's for the tile, the obstacles only, never the
-  dice: the original's generator under `ADV-QUIRK-5` (`docs/formats/installation.md` §7.66, "Draw-exactness"; about 300
-  lines, its oracle `battle-won`'s pond, rocks and stump). E24's last task waits for it. The note kept in
-  `docs/epics/E11-historical-rules.md` is answered with it.
-
 - 2026-12-01 (the wog lane, E35 T1f, WOG-Q5; **yours: SoD battle bugs ERA fixes, a check for
   `faithful`**): the Ballista's and the Dread Knight's double damage; the damage against a low
   Defense (Q-0005's staging); a counter-strike's active side; a two-hex creature's step back;
