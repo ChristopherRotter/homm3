@@ -76,7 +76,7 @@ use h3_ui::text::{Args, Catalogue};
 use h3_ui::ui::{Button, Def, Dialog, Draw, Frames, Item, Label, Picture, Shown};
 use serde::Deserialize;
 
-use crate::creature::{self, At, Sources, Whose};
+use crate::creature::{self, Asks, At, Sources, Whose};
 use crate::garrison::{self, Bar, Facts, Named, Place, SLOTS, Selection, slot_of};
 pub use crate::garrison::{Hints, Mode};
 use crate::split::{self, Shared};
@@ -304,9 +304,10 @@ enum Click {
 /// and given back with [`Open::give`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Opening {
-    /// The creature dialog of stack `at` at [`CREATURE_AT`] (`creature_dialog` 0x4C6C50, no town
-    /// so no Upgrade): run modally with its Dismiss offered as `dismiss` says (mode 1), or `held`
-    /// while the right button is (no buttons).
+    /// The creature dialog of stack `at` at [`CREATURE_AT`] (`creature_dialog` 0x4C6C50, no town):
+    /// run modally with its Dismiss offered as `dismiss` says (mode 1) and, in the hero's row, a
+    /// specialist's Upgrade (`creature::specialty`; E24 M6, design-m6 §6.71), or `held` while the
+    /// right button is (no buttons).
     Creature {
         /// The stack.
         at: At,
@@ -947,8 +948,8 @@ impl Open {
         }
     }
 
-    /// The creature dialog's `answer`: its close ends the click, its dismissal is the engine's
-    /// command (the click's end after it, at the refresh).
+    /// The creature dialog's `answer`: its close ends the click, its dismissal or its Upgrade is
+    /// the engine's command (the click's end after it, at the refresh).
     fn creature_answer(&mut self, answer: creature::Answer) -> Answer {
         match answer {
             creature::Answer::Nothing => Answer::Nothing,
@@ -958,7 +959,7 @@ impl Open {
                 self.end();
                 Answer::Changed
             }
-            creature::Answer::Dismissed(command) => {
+            creature::Answer::Command(command) => {
                 self.child = None;
                 Answer::Command(command)
             }
@@ -1212,7 +1213,7 @@ impl Open {
 
 /// What a child of `opening` needs that the dialog does not hold: the game's sources and the
 /// view, the layouts and the viewing player.
-#[derive(Debug, Clone, Copy)]
+#[derive(Clone, Copy)]
 pub struct Kit<'a> {
     /// The game's sources (`creature::Sources`).
     pub sources: &'a Sources<'a>,
@@ -1223,12 +1224,23 @@ pub struct Kit<'a> {
     pub sizes: [[i32; 2]; 2],
     /// The Dismiss's question laid out (`creature::question`).
     pub question: &'a MessageBox,
+    /// The question of an Upgrade the creature dialog offers laid out
+    /// (`creature::upgrade_question`), as the hero screen's kit's.
+    pub upgrade: Asks<'a>,
     /// The split dialog's layout.
     pub split: &'a h3_ui::split::SplitLayout,
     /// The hero screen's notice laid out (`crate::notice::Notice::Hero`, a box of style 1).
     pub hero: Option<&'a MessageBox>,
     /// The viewing player (the colours).
     pub player: u8,
+}
+
+impl core::fmt::Debug for Kit<'_> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("Kit")
+            .field("player", &self.player)
+            .finish_non_exhaustive()
+    }
 }
 
 /// The child of `opening` over `open` laid out from `view` with `kit`: the creature dialog at
@@ -1243,12 +1255,12 @@ pub fn child(
 ) -> Option<Child> {
     match opening {
         Opening::Creature { at, dismiss, held } => {
-            let dialog = creature::open(
+            let dialog = creature::open_away(
                 kit.sources,
                 view,
-                (at, !held, (dismiss && !held, None)),
+                (at, !held, (dismiss && !held, true)),
                 (kit.stats, CREATURE_AT, kit.player, kit.sizes),
-                kit.question.clone(),
+                (kit.question.clone(), kit.upgrade),
                 open.memory(),
             )?;
             Some(if held {

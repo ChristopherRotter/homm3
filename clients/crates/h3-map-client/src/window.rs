@@ -673,6 +673,11 @@ pub(crate) trait Session {
     fn start_answered(&mut self) -> Option<Completed> {
         None
     }
+    /// The assemblies the viewer's yes asked for over its battle's screen since the last call (E24
+    /// design-m6 §6.48: hero and combination), the host's to play; none by default.
+    fn spoils(&mut self) -> Vec<(u16, u32)> {
+        Vec::new()
+    }
     /// The combinations the viewer's hero screens asked of after a drop or saw equipped (E24 M6
     /// T3c2b2: the original's player record bits +0xE8, the client's per session); none without a
     /// host.
@@ -5263,6 +5268,7 @@ pub(crate) fn reported(
                                 layout: &layout,
                                 archives: &archives,
                                 tables: battle_tables,
+                                art: &tables.map,
                                 catalogue: &tables.texts,
                                 portraits: &tables.map.status.portraits,
                                 manifest,
@@ -6073,6 +6079,7 @@ pub(crate) fn reported(
                     }
                     player.lend(library, &mut *lines)
                 });
+                list.book = (s.book_memory()).unwrap_or_else(|| BookMemory::new(options.bugs));
                 let run = battles::Run {
                     unattended,
                     by_hand: options.by_hand,
@@ -6111,7 +6118,9 @@ pub(crate) fn reported(
                     .take()
                     .filter(|(n, _)| *n == asked.battle)
                     .map(|(_, a)| a);
-                battles::host_game(
+                // The spell book's one memory (0x684B40): the map's book as the battle's finds it,
+                // and the battle's as the map's finds it after.
+                let hosted = battles::host_game(
                     &mut *win,
                     list,
                     (seat, loaded),
@@ -6119,7 +6128,9 @@ pub(crate) fn reported(
                     (sound, run),
                     &samples,
                     &mut *lines,
-                )?
+                )?;
+                s.keep_book(list.book);
+                hosted
             };
             // A plain cut's return (a battle no find tells) plays the loops and the map's track
             // again (E24 M5 T6a, design §5.24, §5.33); a switch's the map's return does.
@@ -6390,6 +6401,17 @@ pub(crate) fn reported(
                     painter.battle_frame(asked.battle, true, last.clone());
                 }
                 replay.give(t, Action::BattleClosed);
+            }
+            // The assemblies answered yes over the battle's screen (E24 design-m6 §6.48): played now,
+            // or once the game holds nothing open (the winner's level-up), and the hero's status
+            // with them.
+            for (hero, whole) in s.spoils() {
+                gains.start(hero, whole);
+                gains.assemble(s, (host_ms(win), &mut *lines))?;
+                if let Some(equipped) = equipped(s, hero) {
+                    hosted(&mut start).equipped.push((t, equipped));
+                    replay.equipped(t, equipped);
+                }
             }
             maker.recycle(next.take());
             let has_focus = win.focused();

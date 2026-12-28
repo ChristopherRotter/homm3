@@ -1,4 +1,5 @@
-//! The spell book's page turns (E24 M6 T9, *provisional*; `docs/epics/E24-design-m6.md` §6.58): with
+//! The spell book's page turns (E24 M6 T9, *provisional*; `docs/epics/E24-design-m6.md` §6.58; moved
+//! here from `h3-map-view` on 2026-12-28, so that the battle's book plays them too): with
 //! the option "Animate SpellBook" (0x698788, on by default) `spell_book_proc` 0x59D040 plays a clip
 //! over the old page before it shows the new one: `PgTrnLft` or `PgTrnRgh` ([`Turn`]), Smacker clips
 //! of `Video.vid` without sound (592 × 544, nine frames of 66.66 ms), at (13, 14) from the dialog's
@@ -16,6 +17,7 @@
 //! The clips are the host's (its adapters read them): their headers ([`Clip::read`]) and their
 //! frames' pictures ([`pictures`]).
 
+use alloc::boxed::Box;
 use alloc::format;
 use alloc::string::String;
 use alloc::vec;
@@ -26,8 +28,10 @@ use h3_assets::pcx::{Pcx, RgbImage};
 use h3_render::Bugs;
 use h3_smacker::check::Format;
 use h3_smacker::{Decoder, Error, Rects};
-use h3_ui::book::Turn;
-use h3_view::shell::start::{SmackSchedule, shown_union, smack_period, smack_wait};
+use h3_ui::book::{BookLayout, Open, Turn};
+
+use crate::scene::Draw;
+use crate::shell::start::{SmackSchedule, shown_union, smack_period, smack_wait};
 
 /// The clip's top left from the book's dialog's (0x59D1F1, 0x59D1F7).
 pub const AT: [i32; 2] = [13, 14];
@@ -71,6 +75,99 @@ impl Clip {
             frames: u32::try_from(clip.frames()).unwrap_or(u32::MAX),
             period: smack_period(clip.rate),
         })
+    }
+
+    /// The clip `since` ms after it opened, at its even pace (the client's profile, a
+    /// [`Playing`] ticked there: a frame let through a period after the one before was due): what a
+    /// viewer whose frames are drawn for a time of its clock asks (the battle's window).
+    #[must_use]
+    pub fn at(self, since: u32) -> Moment {
+        // The `n`th frame's time (from 1), ms: the first whole one at or past its due time.
+        let due = |n: u32| {
+            let at = (u64::from(n) * u64::from(self.period)).div_ceil(100);
+            u32::try_from(at).unwrap_or(u32::MAX)
+        };
+        let decoded = (u64::from(since) * 100)
+            .checked_div(u64::from(self.period))
+            .and_then(|n| u32::try_from(n).ok())
+            .map_or(self.frames, |n| n.min(self.frames));
+        let over = decoded == self.frames;
+        Moment {
+            frame: decoded.checked_sub(1).filter(|_| !over),
+            began: due(decoded),
+            next: (!over).then(|| due(decoded.saturating_add(1))),
+        }
+    }
+}
+
+/// A clip at a time since it opened ([`Clip::at`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Moment {
+    /// The frame on the screen: none before the first and once the last is decoded.
+    pub frame: Option<u32>,
+    /// When it came, ms after the clip opened (the clip's end once it is over).
+    pub began: u32,
+    /// When the next is decoded; none once the last is: the clip is over, the new page shows.
+    pub next: Option<u32>,
+}
+
+/// A turn's clip over a book whose viewer draws for a time of its clock ([`Clip::at`]): the book as
+/// it was before the turn, whose clip plays, and when it opened.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Turning {
+    before: Box<Open>,
+    turn: Turn,
+    clip: Clip,
+    opened: u32,
+}
+
+impl Turning {
+    /// `turn`'s `clip` opened at the clock's `opened` (ms) over the book as it was, `before`.
+    #[must_use]
+    pub fn new(before: Open, (turn, clip): (Turn, Clip), opened: u32) -> Self {
+        Self {
+            before: Box::new(before),
+            turn,
+            clip,
+            opened,
+        }
+    }
+
+    /// The clip at the clock's `t`, its times the clock's.
+    #[must_use]
+    pub fn at(&self, t: u32) -> Moment {
+        let moment = self.clip.at(t.saturating_sub(self.opened));
+        Moment {
+            frame: moment.frame,
+            began: self.opened.saturating_add(moment.began),
+            next: moment.next.map(|next| self.opened.saturating_add(next)),
+        }
+    }
+
+    /// The battle's draws at the clock's `t` (as [`crate::book::draws`]): the book as it was with
+    /// the clip's frame ([`picture`], the host's) over it; none once the clip is over: the book as
+    /// it is.
+    #[must_use]
+    pub fn draws(
+        &self,
+        t: u32,
+        layout: &BookLayout,
+        (players, player): (&str, u8),
+    ) -> Option<Vec<Draw>> {
+        let moment = self.at(t);
+        moment.next?;
+        let mut list = crate::book::draws(&self.before, layout, players, player);
+        let [x, y] = layout.dialog.place;
+        list.extend(moment.frame.map(|frame| {
+            Draw::Dialog(h3_ui::ui::Draw::Picture {
+                picture: picture(self.turn, frame),
+                x: x + AT[0],
+                y: y + AT[1],
+                player: None,
+                size: None,
+            })
+        }));
+        Some(list)
     }
 }
 
@@ -180,3 +277,6 @@ fn rgb(p: u16) -> Rgb {
         b: byte((p & 31) << 3),
     }
 }
+
+#[cfg(test)]
+mod tests;

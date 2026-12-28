@@ -160,7 +160,7 @@ Every open thread of E17 has a home outside it (the section "Later" as it stood:
 | HD layouts (the battlefield's origin and viewport), graphics options beyond `faithful` (`NOTES.md`, "Options and layouts") | **E29** (the backlog; the user: a row of its own), for both clients; the graphics options **E32** since 2026-11-30 |
 | The client's options (the volume settings 0x5996C0, a track resuming 0x59AA82, CLT-Q25's step one hex back as a gameplay option), video (the intro videos, the video archives: research item 4) | **E27** (its draft's Options and start) |
 | CLT-Q2's switch: the archive set read by the LODs' tables at start and a batch's ranges | **E27** (its draft's start-up loading) |
-| M6 T5e (the captured artifacts' message after Eagle Eye's, design §12.21), CLT-Q4's variants 0 and 1 recorded, `CLT-STUB-4` (Auto Combat in a live game's battle) | **with E24 M4 T5**: the client queue's inbox, the map client lane told |
+| M6 T5e (the captured artifacts' message after Eagle Eye's, design §12.21), CLT-Q4's variants 0 and 1 recorded, `CLT-STUB-4` (Auto Combat in a live game's battle) | **with E24 M4 T5**: the client queue's inbox, the map client lane told; M6 T5e built 2026-12-28 |
 | `CLT-STUB-5` (a hot-seat battle between two of the host's humans; M7 T4, R3-5) | **with E24 M5**: the client queue's inbox |
 | CLT-Q63 (a), Q65 (b), Q69 (a), `CLT-STUB-1`: answered or registered, waiting on the battle and server lanes | the client queue's inbox (their inboxes hold the requests) |
 | The battle screen's unbuilt gaps (`NOTES.md`, "The battle screen": the other pending spells of a strike, regeneration, Fire Wall's burn, Land Mine's blast and the others) | the client queue's inbox, taken when a recording needs one |

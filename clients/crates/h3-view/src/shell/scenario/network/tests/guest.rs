@@ -225,6 +225,27 @@ fn a_guest_follows_the_host_s_panels_and_list() {
 }
 
 #[test]
+fn the_wheel_over_the_list_is_the_host_s_until_it_begins() {
+    let row = [216, 235];
+    let mut table = Table::host_of(base(many(40), Bugs::Fixed), opened("Ann"), Vec::new());
+    table.join("Bob");
+    click(table.screen(0), LIST);
+    table.pass();
+    let top = |s: &Scenario| s.rows().1;
+    let first = top(table.screen(0));
+    assert!(table.screen(0).wheel(row, -1).changed);
+    table.pass();
+    assert_eq!(top(table.screen(0)), first + 3);
+    let before = top(table.screen(1));
+    assert!(!table.screen(1).wheel(row, -1).changed);
+    assert_eq!(top(table.screen(1)), before);
+    table.setup.beginning = true;
+    table.tell(&Cause::Changed);
+    assert!(!table.screen(0).wheel(row, 1).changed);
+    assert!(!table.screen(1).wheel(row, 1).changed);
+}
+
+#[test]
 fn the_rows_follow_another_map_under_the_open_options() {
     let mut table = with_options();
     let mut lone = arena("Two.h3m", "Two", 36);

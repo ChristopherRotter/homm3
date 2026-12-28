@@ -154,6 +154,14 @@ split-shift-same 511e0fbc407e7c92
 split-shift-swap 4c33d2eeb9e763b5
 swap-across 4c33d2eeb9e763b5
 swap-held d91c4ae8d492b05a
+upgrade-visited 8785ef9887466677 2 4
+upgrade-visited-none 925508f96e299d8a 2 4
+upgrade-visited-yes c7c69a46b441c51b
+upgrade-visitor c90c462e1a76b01d 2 4
+upgrade-visitor-asks 0a845a1c3600b675 2 4
+upgrade-visitor-no b279cf6d3349a12f 3 2
+upgrade-visitor-none f11aa87d63a66d1e 2 4
+upgrade-visitor-yes ba1e8d97012ffb5a
 view-alone 0071c6a0ece20e10 2 4
 view-dismiss 30c63864cd1f0a57 2 4
 view-hover-under 7de1e5c3dcb5c23a 2 4

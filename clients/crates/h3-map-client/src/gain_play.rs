@@ -16,12 +16,20 @@
 //! *Provisional* (the agent's): the assembly held back while a decision is open shows nothing
 //! else than the original's (no window over the map shows the hero's worn artifacts then).
 
+use std::collections::BTreeSet;
+
+use h3_battle_client::battle::Remote as _;
+use h3_battle_client::game_seat::GameSeat;
+use h3_content::Ruleset;
+use h3_contracts::PlayerId;
 use h3_map_view::finds::HeroShown;
 use h3_map_view::gained::{self, Completed};
 use h3_map_view::reach::Pick;
 use h3_map_view::timeline::{Answer, Found, Move, Question, Start};
 use h3_protocol::wire::game::{GameCommand, HeroDetails, Manage};
 
+use crate::host::Host;
+use crate::hot_seat::Seats;
 use crate::paint::Painter;
 use crate::window::Session;
 
@@ -58,6 +66,83 @@ impl Before {
         s.remember(remembered);
         *before = after;
         done
+    }
+}
+
+/// What the hero a human wins a battle with takes of the hero it beats completes
+/// (`battle_capture_artifacts` 0x46A070 through `hero_give_artifact` 0x4E3070, design-m6 §6.48): the
+/// humans' heroes in the viewer's battle with their details before it, whether its end was looked
+/// at, and the assemblies the viewer's yes asked for.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct Spoils {
+    /// The battle, by its opening's number in the game's record.
+    battle: Option<u32>,
+    before: Vec<(PlayerId, u16, HeroDetails)>,
+    /// The viewer's hero that won.
+    winner: Option<u16>,
+    yes: Vec<(u16, u32)>,
+}
+
+impl Spoils {
+    /// A host pass of the viewer's (`viewer`) battle of `seat`, once the pass handed its messages
+    /// over: a new battle's heroes' details kept; at its end what the winner's hero took completed
+    /// (`completed`, each human by its own memory): the viewer's asked by the battle before its
+    /// result window, another human's left to it, remembered alone. The answers since into `lines`.
+    pub(crate) fn pass<H: Host>(
+        &mut self,
+        seats: &mut Seats<H>,
+        seat: &mut GameSeat,
+        (viewer, core): (PlayerId, &Ruleset),
+        lines: &mut Vec<String>,
+    ) {
+        let Some(at) = seat.in_game() else { return };
+        let own = |seats: &Seats<H>, player: PlayerId, hero: u16| {
+            let view = seats.seat(player)?.view.as_ref()?;
+            gained::details(view, hero).cloned()
+        };
+        if self.battle != Some(at.opened) {
+            *self = Self {
+                battle: Some(at.opened),
+                yes: core::mem::take(&mut self.yes),
+                ..Self::default()
+            };
+            let every = (0..=u8::MAX).map(PlayerId::new);
+            for player in every.take_while(|&player| seats.seat(player).is_some()) {
+                for hero in at.heroes.into_iter().flatten() {
+                    let details = own(seats, player, hero);
+                    self.before.extend(details.map(|d| (player, hero, d)));
+                }
+            }
+        }
+        // Only a hero's artifacts: a guards' reward's question is the map's ([`Gains::pose`]).
+        if seat.over() && !seat.captured().is_empty() {
+            for (player, hero, before) in core::mem::take(&mut self.before) {
+                let Some(after) = own(seats, player, hero) else {
+                    continue;
+                };
+                let mut remembered =
+                    (seats.seat(player)).map_or_else(BTreeSet::new, |s| s.combinations.clone());
+                let done = gained::completed(core, (&before, &after), &mut remembered);
+                seats.remember(player, remembered);
+                if player == viewer && !done.is_empty() {
+                    self.winner = Some(hero);
+                    seat.assemble(done.iter().filter_map(|c| u16::try_from(c.whole).ok()));
+                }
+            }
+        }
+        for (whole, yes) in seat.take_assembled() {
+            let answer = if yes { "yes" } else { "no" };
+            lines.push(format!(
+                "the beaten hero's combination {whole} answered {answer}"
+            ));
+            let hero = self.winner.filter(|_| yes);
+            self.yes.extend(hero.map(|hero| (hero, u32::from(whole))));
+        }
+    }
+
+    /// The assemblies the viewer's yes asked for since the last call: hero and combination.
+    pub(crate) fn take(&mut self) -> Vec<(u16, u32)> {
+        core::mem::take(&mut self.yes)
     }
 }
 
@@ -154,7 +239,7 @@ impl Gains {
     }
 
     /// The start's bonus's combination `whole` on hero `hero` answered yes (E24 M6, design-m6
-    /// §6.70): its assembly with those waiting.
+    /// §6.70), or a beaten hero's artifacts' ([`Spoils`]): its assembly with those waiting.
     pub(crate) fn start(&mut self, hero: u16, whole: u32) {
         self.assemblies.add(hero, whole);
     }
@@ -172,12 +257,12 @@ impl Gains {
     }
 
     /// The questions of what the command gave, posed in what the view shows of it, `shown`. A
-    /// beaten hero's artifacts are not asked of (`MCL-STUB-125`: the original asks over the
-    /// battle's screen).
+    /// beaten hero's artifacts are asked of over the battle's screen ([`Spoils`]); not where the
+    /// battle is hidden (`MCL-STUB-125`).
     ///
     /// # Errors
     /// A box that does not lay out.
-    // stub: MCL-STUB-125 (the spoils of a hero beaten in battle: asked over the battle)
+    // stub: MCL-STUB-125 (the spoils of a hero beaten in a hidden battle)
     pub(crate) fn pose(
         &mut self,
         painter: &mut Painter<'_>,

@@ -5875,9 +5875,9 @@ frames.
   speed for the run. In effect: the combat speed (`Growing::set_speed`: from the next command on)
   and both volumes (`sound_volume` on every SDL gain: the music's by its setting, every other
   stream's by the effects'; the first run's 5 makes the client's sound 6/10 of what it was before
-  T4a); the press samples are `button.wav` on the creature channels, the DEF buttons' at its
-  loader's 127 (*provisional*: `button_press`' category not read), the procedure's at 0x40 (the
-  boxes' alone since M7 T1a, CLT-Q74). The profile (`Open::new`'s `Bugs`: the window's `Fixed`,
+  T4a); the press samples are `button.wav` on the creature channels, the DEF buttons' and the
+  procedure's (the boxes' alone since M7 T1a, CLT-Q74) both at 0x40, category 3 (`button_press`
+  0x456860 at 0x45688F, E27 M2 T6a; 127 until 2026-12-28). The profile (`Open::new`'s `Bugs`: the window's `Fixed`,
   the stills' `Original`) decides oddities 2 and 7 (M7 T1a): in the original's the no-sound
   guard tests the client's audio device (none with `--mute` or without a device) and each
   column's own volume; the client's never refuses. Kept only: the grid, both shadows, the spell book's animation (T4c;
@@ -6835,7 +6835,7 @@ to 0x5A3109) and `spell_target_cursor`'s refusal (0x59F83E to 0x59F889) to compa
   - The stills' boxes go through `spellbook::still` as `msg-no-one`'s.
   - *Not built:* the hero's press opening the book (cursor kind 4: the client's press there gives
     nothing, `mouse::click`; M5 T3a's path was the button and C); Teleport's and Sacrifice's aims
-    (§7.18); on a server, the other hero's Orb and Cloak (G1, CLT-STUB-1: below).
+    (§7.18).
 - **Gap G1.** The wire tells a seat neither whether the other side's hero forbids casting nor
   its level limit (`OwnHero` is private, ADR-0013 point 9), though the original's boxes name the
   Orb's wearer to both sides. Options: (a) a public fact per side in `SideView` (forbids casting,
@@ -6845,10 +6845,8 @@ to 0x5A3109) and `spell_target_cursor`'s refusal (0x59F83E to 0x59F889) to compa
   (c) meanwhile; local play is exact.
   **Answer** (the user, 2026-11-05): (a), required by the user (a server's game must behave
   exactly as a local one), requested from the battle and server lanes (their inboxes);
-  CLT-STUB-1 meanwhile: on a server the seat knows its own hero's limits alone
-  (`boxes::seat_magic`), so where the other hero's Orb or Cloak refuses the spell the entry's box
-  shows (e.g. 186, 713), or a wall's aim with every hex refused, where local play shows 684 or
-  537; the stub is lifted once the wire carries both sides' two facts.
+  both sides' two facts came with protocol v69 and are read since 2026-12-28 (`Facts::of`;
+  `CLT-STUB-1` lifted).
 - **Oddities** (asked: 1 as CLT-Q58, 2 as CLT-Q59, 3 as CLT-Q57, 4 as CLT-Q60; answered by the
   user, 2026-11-05: 1 and 2 copied, *provisional* (HD or HotA may have fixes), 3 fixed (GENRLTXT
   184 with the count), 4 fixed once the hero's press is built; the original's for the comparisons
@@ -6897,12 +6895,9 @@ to 0x5A3109) and `spell_target_cursor`'s refusal (0x59F83E to 0x59F889) to compa
     number; the Summons by the profile: CLT-Q57's 184 in the client's, 539 in the original's). Land
     Mine's 186 (CLT-Q58) and Clone's count with the dead (CLT-Q59): copied, *provisional* (HD or
     HotA may have fixes).
-  - Local play: `aims::magic` (both sides' views), `Live::magic`. A server's seat: its own
-    hero's alone (`Battle::facts`, `boxes::seat_magic`; gap G1, CLT-STUB-1): where the other
-    hero's Orb or Cloak refuses the spell, the entry's box shows (e.g. 186, 713), or a wall's aim
-    with every hex refused, where local play shows 684 or 537. The user requires parity with
-    local play (2026-11-05, G1's answer (a)): the stub reads the other side's two facts once the
-    wire carries them.
+  - Local play and a server's seat read the same (the user, 2026-11-05, G1's answer (a)): each
+    `SideView`'s `forbids_casting` and `spell_level_limit`, public on the wire since protocol v69
+    (`Facts::of`; CLT-STUB-1, a server's seat knowing its own hero's alone, lifted 2026-12-28).
   - The window: `Battle::open_book` answers `Opened` (`No`, `Book`, `Refused`: the box);
     `Battle::book_did`'s `Outcome::Chosen` asks `Battle::refusal` when the engine gives no aim and
     no cast (`BookDid::Refused`: the box), else opens a wall's aim with no target
@@ -7197,6 +7192,16 @@ T5b2 cut in two by the user (2026-11-05): T5b2a the retreat question, T5b2b CLT-
   answered Cancel, the offer's gold left out when its DEF is not loaded. Left as the Surrender
   box's: the name the hero type's (the original's the hero's own, +0x23; the same for a hero not
   renamed). Found: CLT-Q63 (the question at an automatic Ballista's turn).
+- **At the automatic Ballista's turn** (CLT-Q63 (a), BAT-Q65 (b); built 2026-12-28, not compared: no
+  capture shows it): in a battle fought here with the original's computer `Live::new` marks both
+  sides (`BattleSetup.leave_question`, BAT-WAR-009), so the Ballista of a hero without Artillery
+  has a turn of its own, which waits for no command, Auto Combat on or off (`Live::waiting`): the
+  retreat test, on its yes the same question (one flag with Auto Combat's, `Live::may_ask`), Cancel
+  `Automatic { ask_no_more: true }`, OK the computer's leaving; on its no `Automatic {
+  ask_no_more: false }`. A computer's side retreats there (BAT-AI-027). No hero's cast is asked at
+  that turn (the engine takes none; what the original asks there is not read). Its box, its times and
+  the outline are `Battle::play_next`'s, as at any stack that plays itself. **Not built:** a human's
+  side in a game's battle or on a server (`CLT-STUB-19`).
 - **Not built:** the question at an automatic war machine's turn (CLT-Q63: the engine plays it
   itself); a server's seat (no Auto Combat there); the facts' artifacts' worth and
   `wanted` in the original's map; the original's map without the enemy's hero (a monster's
@@ -7315,7 +7320,7 @@ whole, `eagle_eye_learn` 0x469FE0 whole again, `message_box_pictures` 0x4F7690 w
 `message_box_layout` 0x4F5D80's pictures (0x4F5D9D to 0x4F5EC0, 0x4F5FFE to 0x4F6282),
 `message_box_build` 0x4F6990's picture items (0x4F7154 to 0x4F7377), `hero_gain_experience`
 0x4E33B0's calls, `battle_side_setup` 0x4639F0's player flags (0x463AA3 to 0x463ABD),
-`captured_artifacts_message` 0x4772B0 in part.
+`captured_artifacts_message` 0x4772B0 in part (whole on 2026-12-28).
 
 - **The branch** (0x477891): a winner (not −1) whose owner (+0x54A8) is a human here
   (`player_id_is_human_here` 0x4CE970) is shown the window (§7.20); when it closed (0x47791F) and
@@ -7381,9 +7386,16 @@ whole, `eagle_eye_learn` 0x469FE0 whole again, `message_box_pictures` 0x4F7690 w
   place and size, the DEF's + 2; id −1, its frame, flags 0x10), its caption (`smalfont.fnt`,
   colour 1, centred, id −1; only a caption that is not empty), then a frame item around it (one
   pixel out, id 0x7809 + slot) hidden at once (a choice's mark: not drawn).
-- **The captured artifacts' message** (0x4772B0, for T5e; read in part): over the artifacts
+- **The captured artifacts' message** (0x4772B0, for T5e; read whole 2026-12-28): over the artifacts
   `battle_capture_artifacts` 0x46A070 took (before the window), in boxes of eight artifact
   pictures (type 8), each box GENRLTXT 31 and its own pickup sound as above, through 0x4F7690.
+  **Built** (T5e, 2026-12-28; never yet seen with the original's files): `h3_view::captured`, the boxes after
+  Eagle Eye's in the window's one list (`Battle::after_window`, `Asked::EagleEye` for both), the pickups one
+  sequence. The artifacts are the engine's word to the winner's owner in the message that ended the battle
+  (`HeroChanged` with `AddArtifact` after `BattleEnded`, both sides with a hero, a victory:
+  `h3_view::game_record::GameBattle::captured`), so a server's seat has them too; a seat over two humans takes
+  the winner's own (`Remote::captured`). A hero of an ally's on the winning side is told to its owner alone,
+  so the side's player sees no box (0x4772B0's test is the side's owner's: not read for such a siege).
 - **Built (the client's):** `h3_view::message::pictures` (the box of 0x4F7690: style 1, the text
   at x 25, the first eight pictures by `Rows`' `of`, `width`, `height`, `places` and `row_xs`;
   each slot's DEF item and caption ids of their own, `slot_ids` from `PICTURES` 0xFF00; no item

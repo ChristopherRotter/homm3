@@ -5682,7 +5682,7 @@ def army_capture(entry, out):
             garrisons = mem.garrisons() if guards is None else []
             if len(garrisons) == 1:
                 guards = listed(garrisons[0]["army"])
-            after = {"hero": hero, "guards": guards}
+            after = {"hero": hero, "guards": guards, "paid": resources_after(path, mem)}
         elif not top:
             raise RuntimeError(f"{entry['id']}: the army dialog closed")
         creature = None
@@ -5861,9 +5861,12 @@ def run_army(rest):
             continue
         if e.get("closed"):
             hero, upper = army_line(lines, "army hero"), army_line(lines, "army upper")
-            same = hero == after["hero"] and (after["guards"] is None or upper == after["guards"])
+            paid = after_lines(lines, after["paid"], ()) == after["paid"]
+            same = (hero == after["hero"] and paid
+                    and (after["guards"] is None or upper == after["guards"]))
             print(f"{e['id']}: the hero's {after['hero']!r} (ours {hero!r}), the guards "
-                  f"{after['guards']!r} (ours {upper!r})", flush=True)
+                  f"{after['guards']!r} (ours {upper!r}), {after['paid']}{'' if paid else ' NOT OURS'}",
+                  flush=True)
             verdict = "ok" if same else "CHANGED"
             failed += verdict != "ok"
             print(f"{e['id']}: {verdict}", flush=True)
@@ -7613,6 +7616,23 @@ def hero_parks(entry):
         not hero_held(entry)
 
 
+def resources_after(path, mem):
+    """Red's treasury after a window's inputs as ours prints it (E24 M6, design §6.71: an Upgrade
+    paid), in a list; empty for a situation without `resources` (the two games' starts differ)."""
+    if "resources" not in tomllib.loads(Path(path).read_text()):
+        return []
+    held = mem.player(mem.current_player())["resources"].values()
+    return ["treasury " + " ".join(str(v) for v in held)]
+
+
+def after_lines(facts, after, names):
+    """Ours' after lines among its `facts` whose names are in `names`, in order: the treasury too
+    where the original's `after` holds it ([`resources_after`])."""
+    if any(line.startswith("treasury ") for line in after):
+        names = (*names, "treasury")
+    return [f for f in facts if f.startswith(tuple(f"{name} " for name in names)) or f in names]
+
+
 def hero_entries(only=None):
     """The recordings of clients/map/hero/set.toml (or the one `only`), checked."""
     entries = tomllib.loads((HERO / "set.toml").read_text())["screen"]
@@ -7754,6 +7774,7 @@ def hero_capture(entry, out):
         places = book_places(mem)
         if places:
             after.append(places)
+        after += resources_after(path, mem)
         cap = game.settled()
         game.dump(out / "hero.xwd")
         if not np.array_equal(h3drive.xwd565((out / "hero.xwd").read_bytes()), cap):
@@ -7928,7 +7949,7 @@ def run_hero(rest):
         same_box = ours_boxes == boxes
         # Since T3c1 the hero's army and flags after the inputs: the engine's as the original's;
         # since T3c2a its artifacts and the cursor too.
-        ours_after = [f for f in facts if f.split(" ", 1)[0] in HERO_AFTER]
+        ours_after = after_lines(facts, after, HERO_AFTER)
         same_after = ours_after == after
         recorded = e.get("differing")
         verdict = ("new" if recorded is None and same_after else
@@ -8148,14 +8169,15 @@ def meeting_capture(entry, out):
             elif not any(b[:2] == list(HERO_CREATURE_AT) for b in boxes):
                 picture = None
         if entry.get("closed"):
-            return None, [], None, meeting_after(mem, (index, visited), shown=False)
+            after = meeting_after(mem, (index, visited), shown=False)
+            return None, [], None, after + resources_after(path, mem)
         if meeting_parks(entry):
             game.move(*CREATURE_PARK)
             creature_settle(game)
         creature = None
         if picture is not None and (not meeting_held(entry) or held_over(boxes)):
             creature = [mem.i32(picture + CREATURE_GROUP), mem.i32(picture + CREATURE_FRAME)]
-        after = meeting_after(mem, (index, visited), shown=True)
+        after = meeting_after(mem, (index, visited), shown=True) + resources_after(path, mem)
         cap = game.settled()
         game.dump(out / "meeting.xwd")
         if not np.array_equal(h3drive.xwd565((out / "meeting.xwd").read_bytes()), cap):
@@ -8349,7 +8371,7 @@ def run_meeting(rest):
         (out / "facts.txt").write_text("\n".join(facts) + "\n")
         # Since T4b2b both heroes' armies and artifacts and the cursor after the inputs: the
         # engine's as the original's records.
-        ours_after = meeting_after_lines(facts)
+        ours_after = after_lines(facts, after, MEETING_AFTER)
         same_after = ours_after == after
         recorded = e.get("differing")
         if e.get("closed"):

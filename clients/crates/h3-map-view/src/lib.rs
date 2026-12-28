@@ -87,7 +87,6 @@ pub mod meeting;
 pub mod minimap;
 pub mod notice;
 pub mod objects;
-pub mod page_turn;
 pub mod panels;
 pub mod picks;
 pub mod popup;
@@ -112,3 +111,7 @@ pub mod turn;
 pub mod university;
 mod waits;
 pub mod world;
+
+/// The spell book's page turns (E24 M6 T9), in `h3-view` since 2026-12-28: the battle's book plays
+/// them too.
+pub use h3_view::page_turn;

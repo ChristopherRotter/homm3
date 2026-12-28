@@ -1345,3 +1345,76 @@ step = "right"
 differing = 0
 inputs = ["key:tab", "type:one", "key:enter", "wait:10000", "key:tab", "type:two", "key:enter", "wait:10500"]
 why = "20 s after its first draw the oldest line goes, the newer one stays."
+
+# A specialist's Upgrade at a meeting (E24 M6; design §6.71): each own hero's own stacks.
+[[screen]]
+id = "upgrade-visitor"
+situation = "meeting-specialists"
+hero = 1
+step = "right"
+inputs = ["click:85,147", "click:85,147"]
+differing = 0
+why = "Gelu's Archers' creature dialog: Dismiss and Upgrade."
+
+[[screen]]
+id = "upgrade-visitor-asks"
+situation = "meeting-specialists"
+hero = 1
+step = "right"
+inputs = ["click:85,147", "click:85,147", "click:217,273"]
+differing = 0
+why = "The Upgrade's question over it."
+
+[[screen]]
+id = "upgrade-visitor-no"
+situation = "meeting-specialists"
+hero = 1
+step = "right"
+inputs = ["click:85,147", "click:85,147", "click:217,273", "click:440,445"]
+differing = 0
+why = "Its No: the dialog again."
+
+[[screen]]
+id = "upgrade-visitor-yes"
+situation = "meeting-specialists"
+hero = 1
+step = "right"
+inputs = ["click:85,147", "click:85,147", "click:217,273", "click:358,445"]
+differing = 0
+why = "Its Yes: twelve Sharpshooters, 3 600 gold paid, nothing selected."
+
+[[screen]]
+id = "upgrade-visitor-none"
+situation = "meeting-specialists"
+hero = 1
+step = "right"
+inputs = ["click:121,147", "click:121,147"]
+differing = 0
+why = "His Monks: none, though the met hero's would be."
+
+[[screen]]
+id = "upgrade-visited"
+situation = "meeting-specialists"
+hero = 1
+step = "right"
+inputs = ["click:539,147", "click:539,147", "click:217,273"]
+differing = 0
+why = "Dracon's Monks, the met hero's own: his question."
+
+[[screen]]
+id = "upgrade-visited-yes"
+situation = "meeting-specialists"
+hero = 1
+step = "right"
+inputs = ["click:539,147", "click:539,147", "click:217,273", "click:358,445"]
+differing = 0
+why = "Four Enchanters on the right."
+
+[[screen]]
+id = "upgrade-visited-none"
+situation = "meeting-specialists"
+hero = 1
+step = "right"
+inputs = ["click:503,147", "click:503,147"]
+differing = 0
+why = "His Archers: none."

@@ -1112,12 +1112,15 @@ pub fn child(
     // +0x22, the viewing player's without one): an ally's stack's in the ally's (observed,
     // `ally-rpress-army`; T4b3b).
     let (hero, colours) = (screen.hero, screen.owner);
-    let dialog = creature::open(
+    // A specialist's own stack's Upgrade (E24 M6, design-m6 §6.71: 0x5AF427 passes the hero of the
+    // stack's side); none for a trade's visited hero's player, as its Dismiss.
+    let offers = (dismiss, open.meeting.ally != Some(0));
+    let dialog = creature::open_away(
         kit.sources,
         view,
-        ((hero, slot).into(), !held, (dismiss, None)),
+        ((hero, slot).into(), !held, offers),
         (kit.stats, HERO_SCREEN, colours, kit.sizes),
-        kit.question.clone(),
+        (kit.question.clone(), kit.upgrade),
         &mut open.memory,
     )?;
     Some(if held {
@@ -2107,7 +2110,7 @@ impl Open {
                 self.child_end();
                 Answer::Changed
             }
-            Done::Dismissed(command) | Done::Split(Some(command)) => {
+            Done::Command(command) | Done::Split(Some(command)) => {
                 self.child = None;
                 Answer::Command(command)
             }
