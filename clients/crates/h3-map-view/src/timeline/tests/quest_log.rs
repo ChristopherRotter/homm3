@@ -37,7 +37,7 @@ fn the_button_asks_the_log_and_its_close_draws_the_map_again() {
     let at = button(&l);
     l.run(1, &[Action::Press(at)]).unwrap();
     assert_eq!(l.quests_asked(), None);
-    l.run(2, &[Action::Up]).unwrap();
+    l.run(2, &[Action::Release(at)]).unwrap();
     assert_eq!(l.quests_asked(), Some(2));
     assert!(!l.under_dialog(2) && l.under_dialog(3) && l.boxed.is_none());
     // The map stands still under it; asked again nothing new; another close leaves it asked.
