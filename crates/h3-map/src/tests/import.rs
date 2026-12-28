@@ -1687,8 +1687,21 @@ fn a_maps_player_kinds_and_object_classes_carry_over() {
         (217, Scenery::Ownable),
         (218, Scenery::Ownable),
         (78, Scenery::Other),
-        // E08 T113b: the vertical garrison is 33 from the load on.
+        // The classes loaded as another count as that one: the vertical garrison as 33 (E08 T113b),
+        // the AB mine as 53, the expansions' decorations as the base game's.
         (219, Scenery::Ownable),
+        (220, Scenery::Ownable),
+        (165, Scenery::Tree),
+        (186, Scenery::Tree),
+        (199, Scenery::Tree),
+        (204, Scenery::Tree),
+        (174, Scenery::Mountain),
+        (184, Scenery::Mountain),
+        (202, Scenery::Mountain),
+        (170, Scenery::DeadVegetation),
+        (167, Scenery::Other),
+        (205, Scenery::Other),
+        (221, Scenery::Other),
     ];
     for (class, scenery) in kinds {
         let mut m = map();

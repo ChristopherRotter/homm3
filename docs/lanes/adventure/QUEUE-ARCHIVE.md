@@ -5198,7 +5198,7 @@ What became of each, in the order below; the entries verbatim after it.
   (`fork-sea-xl-144` +1.97, `fork-xl-144` and `fork-meeting-xl-144` +1.93, `fork-bonuses-xl-144` +1.72,
   `fork-rewards-36` +1.27, `fork-economy-xl-144` +0.91, `fork-dwellings-xl-144` +0.86, `fork-towns-36` +0.73,
   `fork-boxes-xl-144` and `fork-stones-xl-144` +0.49); this branch is equal to `master` to the instruction on all ten.
-- **The hire's oracle** (E24 M7 R6): mended, the seed committed.
+- **The hire's oracle** (E24 M7 R6): mended; `master`'s own, stricter fix of the same day (#1836) stands instead.
 - **The Scholar's paragraph:** points to `E24-design-m6.md` §6.54.
 - **The computer's combinations built inside a gain** (T6h): the moment is `AI-STUB-37`'s, E13's; nothing here.
 - **The facts the client needs:** the map-client lane builds each (its `QUESTIONS-ANSWERED.md`); nothing here.
@@ -5404,3 +5404,33 @@ What became of each, in the order below; the entries verbatim after it.
   The third (`map-client/e24-m6-t9-swap`, `cross-lane`): **HER-ART-009**, `h3_heroes::held_changes` and `Manage::Held` (a
   held artifact's steps, all or none, MCL-Q264; never listed; so `Manage` is no longer `Copy`), `held_artifact`'s
   `steps`, `GameState::bonus_artifact` (GAM-BON-004, not hashed); replay format 46. No state or hash changed.
+
+## Inbox note acted upon (moved 2026-12-28, `adventure/visions-purchase-oracle`: the model's gap, no engine change)
+
+- 2026-12-22 (`map-client-sub2`, found by E24 M7 R6's scoped verify; **a latent gap of `h3-map`'s
+  oracle, to fix**): `every_step_keeps_the_commands_invariants` (`tests/play.rs`, the hire's
+  `held(rest)`) failed on a new random seed: a dwelling's purchase of creature #144, which closes
+  the dialog, is followed by another player's town told at its top level (`TownChanged` level 3
+  with its income), which the oracle does not allow there: a Visions creature joining flips it
+  (E12 T30, TWN-VEW-003). No event of R6's in it. Reproduce: append `cc
+  903e72c0ccb9db72260f09d4df4bbd08943709cff4becd8608ac2aff722eac26` to
+  `crates/h3-map/proptest-regressions/tests/play.txt` (left out of the branch: it fails there, and on `master` 22eb535ee's code the same).
+  **Done:** the engine is right (E12 T30: `h3_game`'s `visions::Moved` tells the flipped views
+  after the command, towns first, then map garrisons; #144 is the Rogue, the hero's first).
+  `check_hire` now accepts exactly those views after such a purchase, as the buyer's two
+  observations differ, and nothing else (`tests/play/visions.rs`, with the case as a fixed test:
+  a town and a garrison in reach, a town out of it, a hero who has Rogues already). Both seeds
+  committed, this one and #1833's CI's (`bef2345e…`).
+
+## Inbox note acted upon (moved 2026-12-28, the inbox sweep's combined branch)
+
+- 2026-12-28 (this lane's inbox sweep; **found by reading, not built: it moves the state's hash of every map with
+  an expansion's decorations, the three replays of `fixtures/replays/adventure/original/` among them, so it needs the
+  user's maps staged**): the battlefield picture's scenery (GAM-BAT-011; `h3-map`'s `codes::scenery`) reads the map's
+  template class, where the original's 0x41ADB0 reads the class the map was loaded as (`object_class_values` 0x63A6E4):
+  the expansions' decorations 165 to 205 count there as the base game's 114 to 161 (199 as the trees 155, 184 as the
+  mountains 133, 170 as the dead vegetation 119) and here as `Other`. The fix: `codes::scenery(codes::loaded(class))`
+  with the table `LOADED` that `game_class` already uses, `MAP_IMPORT_VERSION`, the goldens re-recorded. Only the
+  picture's variant (`BattleSetup.background`) changes; no rule reads it.
+  **Done** the same day, the user's maps staged: `codes::scenery` asks `codes::loaded`, the class both it and
+  `game_class` read; checked in the executable (GAM-BAT-011's sources). Map import v44, the sweep's, holds it.

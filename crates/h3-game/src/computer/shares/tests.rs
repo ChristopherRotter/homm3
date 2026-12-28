@@ -242,6 +242,7 @@ fn the_memory_holds_the_gifts_and_refuses_any_other_bytes() {
             gated: Vec::new(),
             crossed: Vec::new(),
             held: Vec::new(),
+            goal: None,
         };
         let mut memory = Memory::new();
         let _ = memory.turn_of(state.day(), |_| turn, |_| true);

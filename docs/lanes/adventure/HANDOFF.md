@@ -23,10 +23,10 @@ Moved to `TRAPS.md`: forks without deep copies, RNG seeds server-only, template 
 
 The inbox worked off: `h3-map`'s hire oracle and a hired Visions creature; a computer's reward joined stack by stack (AI-STUB-30); each object's original class in the static map for the Grail target (AI-STUB-41); the fork workloads re-baselined; the review entries read and archived. What became of each entry: `QUEUE-ARCHIVE.md`, "Inbox entries worked off". Not done here, no original files: the headers of the three replays in `original/` (`import_version` 43 to 44), and the drawn scenery of the expansions' decorations (the inbox).
 
+### 2026-12-28 — `h3-map`'s play property after a Rogue's purchase (`adventure/visions-purchase-oracle`)
+
+The inbox's gap of 2026-12-22, met again by #1833's CI: a hero's first Rogues, bought at a dwelling, show the buyer the towns and map garrisons in his Visions' reach after the dialog's close (E12 T30), which `check_hire` forbade. The model's gap, no engine change: no hash, replay or version moved. `tests/play/visions.rs` (the model, the case as a fixed test), both seeds, a line in `TRAPS.md`. The scoped coverage gate failed on `master` too (eight violations, four lines the network trades and the world view's marks brought on 2026-12-22 and -23, run by other crates' tests alone): the lane's own tests run each now. Without the original data.
+
 ### 2026-12-22 — E12's increment 4 built and E12 closed (T37 to T46)
 
 On the user's instruction the tasks were built in parallel: a lead and one sub-agent a task, all on Opus 5.6, each in a worktree and on a branch of its own; T38 to T44 each reviewed by a fresh agent that only read (must-fixes in T39, twice, T41 and T44, fixed). The sandbox's two cores were the bottleneck, so the full verify was dispatched on GitHub for the pushed branches (`docs/08-work-process.md`, "Local loop and gates"). T45, the audit, found one stub without a task; the user's three answers (E12 decisions 91 to 93): `FlyTo` as built, T46 inside E12, one combined pull request. Slip at the start: `git status`/`git log` ran in the user's repo folder (no new lock). After it **T47** (`adventure/e12-t47`): the user's answers to ADV-Q80 and ADV-Q81 (decisions 94, 95), as the original.
-
-### 2026-12-21 (night, the second) — E12 T36b and two CI cases
-
-Staged at the start and checked against the PC's sums: the four LODs, both executables, the DLLs, both `.snd`, the videos (`shell-videos.vid` too), `maps.tar`, `extracted.tar`, `maps-installs/`, `games/`, 40 MP3s, the three manuals. #1748 merged before the session. The CI case marked as a possible leak classified first with a second one (#1755: no leak, no engine bug), then T36b whole (the user's own, against the cut offered): the five rules left read again and measured, Part G closed, the drafts, ADV-Q76. Slip at the start: `git status`/`git log` ran in the user's repo folder (no new lock).

@@ -61,6 +61,7 @@ mod defence;
 mod equip;
 mod errand;
 mod fight;
+mod goals;
 mod grail;
 mod hire;
 mod left;
@@ -94,10 +95,12 @@ use h3_kernel::Rng;
 pub(crate) use answer::unvalued_level_up;
 pub(crate) use battle::{defending_split, retreat_facts};
 pub(crate) use fight::{ground as battle_ground, walls as town_walls};
+pub use goals::{AnswerError, Goal, GoalQuestion, OWN, PLACES, Reply, STAY};
 pub use memory::{MEMORY_ENCODING_VERSION, Memory, MemoryError};
 pub use trace::{Census, TraceEvent, TraceHero, TracePlan, TraceSearch, TraceStart};
 
 use crate::{GameCommand, GameRuleset, GameState, default_answer};
+use turn::Ask;
 
 /// Whether `rules` keep the original computer's slips (AI-QUIRK-1,
 /// `quirk.computer.original_ai_slips`; ADR-0030 point 10): on in `faithful`, each slip as read; off
@@ -284,6 +287,7 @@ pub fn choose(
         memory,
         (rng, SearchFog::Computer),
         &digs,
+        Ask::Never,
     )
 }
 
@@ -315,6 +319,66 @@ pub fn choose_fair(
     memory: &mut Memory,
     rng: &mut Rng,
 ) -> Option<GameCommand> {
+    fair(state, rules, player, memory, rng, Ask::Never)
+}
+
+/// [`choose_fair`] for an agent that chooses where its heroes go (E13 T2; ADR-0034): the next
+/// command of `player`, or a question first ([`Reply::Question`], [`Memory::question`]) where a
+/// hero with points left has planned its walk (CPU-PLN-008; never in a walk's replans). The
+/// question stays open, whatever the calls without an answer, until a call gives `answer`, the
+/// number of one of its rows ([`GoalQuestion::rows`]):
+///
+/// - [`OWN`], the first: the port's own choice, its walk as planned. An agent that always takes it
+///   plays [`choose_fair`]'s game, command for command, with its memory and its stream at every
+///   command;
+/// - [`STAY`]: the hero is done for the turn, as one the port has no destination for;
+/// - [`PLACES`] on: the port's walk to that place, which keeps it. It makes no replan, and ends
+///   where the port's would (the place reached, an object visited or a guard fought on the way,
+///   the points spent, a step refused) and where another player's hero comes into sight. A hero
+///   with points left is asked again, the next day anew.
+///
+/// Everything else (the towns, the armies, the trades, the answers) is [`choose_fair`]'s. The
+/// question reads the player's world alone, as the choice does.
+///
+/// # Errors
+///
+/// [`AnswerError`] for an answer without a question in the player's turn, or of no row: nothing
+/// changes.
+#[inline(never)]
+pub fn choose_or_ask(
+    state: &GameState,
+    rules: &GameRuleset,
+    player: PlayerId,
+    memory: &mut Memory,
+    rng: &mut Rng,
+    answer: Option<usize>,
+) -> Result<Option<Reply>, AnswerError> {
+    let asked = |memory: &Memory| {
+        (memory
+            .question_on(state.day())
+            .filter(|_| plays(state, player, memory)))
+        .map(GoalQuestion::rows)
+    };
+    match (asked(memory), answer) {
+        (Some(rows), Some(row)) if row >= rows => return Err(AnswerError::NoSuchRow(rows)),
+        (Some(_), None) => return Ok(Some(Reply::Question)),
+        (None, Some(_)) => return Err(AnswerError::NotAsked),
+        _ => {}
+    }
+    let command = fair(state, rules, player, memory, rng, Ask::Goals(answer));
+    let question = || asked(memory).map(|_| Reply::Question);
+    Ok(command.map(Reply::Command).or_else(question))
+}
+
+/// [`choose_fair`], asking where the heroes go as `ask` says.
+fn fair(
+    state: &GameState,
+    rules: &GameRuleset,
+    player: PlayerId,
+    memory: &mut Memory,
+    rng: &mut Rng,
+    ask: Ask,
+) -> Option<GameCommand> {
     if !plays(state, player, memory) {
         return None;
     }
@@ -333,6 +397,7 @@ pub fn choose_fair(
         memory,
         (rng, SearchFog::Human),
         &digs,
+        ask,
     )
 }
 
@@ -384,7 +449,7 @@ fn plays(state: &GameState, player: PlayerId, memory: &Memory) -> bool {
 }
 
 /// [`choose`]'s port on `state` with the variant's fog `fog` and its player's listing of digs
-/// `digs` ([`walk::Ctx::digs`]).
+/// `digs` ([`walk::Ctx::digs`]); none too where `ask` asks and it opened a goal question.
 fn play(
     state: &GameState,
     rules: &GameRuleset,
@@ -392,6 +457,7 @@ fn play(
     memory: &mut Memory,
     (rng, fog): (&mut Rng, SearchFog),
     digs: &dyn Fn(HeroId) -> bool,
+    ask: Ask,
 ) -> Option<GameCommand> {
     if state.waiting_for().is_some_and(|owner| owner != player) {
         return None;
@@ -437,5 +503,6 @@ fn play(
     }
     state
         .is_acting(player)
-        .then(|| turn::step(state, rules, player, memory, (rng, fog), digs))
+        .then(|| turn::step(state, rules, player, memory, (rng, fog), digs, ask))
+        .flatten()
 }

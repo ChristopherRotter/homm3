@@ -35,6 +35,7 @@ fn state_of(rules: &Rules, towns: &[(Pos, Option<PlayerId>)]) -> AdventureState 
     );
     setup.map.objects = (towns.iter())
         .map(|&(anchor, owner)| ObjectSetup {
+            class: 0,
             scenery: Scenery::Ownable,
             anchor,
             blocked: TileMask::from_bits(0b11),

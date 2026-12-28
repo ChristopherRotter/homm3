@@ -339,19 +339,18 @@ pub(crate) const BOAT_KINDS: u32 = 3;
 /// T61a; `visit_spell_scroll` 0x4A5EA0 gives artifact 1).
 pub(crate) const SPELL_SCROLL: u16 = 1;
 
-/// What an object of `class` is among a battle's surroundings (GAM-BAT-011, E08 T54; survey
-/// `E08-objects.md` §2.5): ownable by the original's `class_is_ownable` (0x40FCA0: the creature
+/// What an object of the template class `class` is among a battle's surroundings (GAM-BAT-011, E08
+/// T54; survey `E08-objects.md` §2.5), by the class the map is loaded with ([`loaded`], which a tile
+/// records: `tile_refresh_object` 0x505610 takes the template's +0x38, which `map_template_read`
+/// 0x503780 has replaced): ownable by the original's `class_is_ownable` (0x40FCA0: the creature
 /// generators 17 and 20, a garrison 33, a lighthouse 42, a mine 53, a random town 77, a shipyard
-/// 87, a town 98; since E08 T83a the abandoned mine 220, which the original makes 53; since E08
-/// T93b the random dwellings 216 to 218, whose class is 17 or 20 from the load on; since E08 T113b
-/// the vertical garrison 219, which the original makes 33), and the
-/// decorations 0x41ADB0 counts by its table over classes 114 to 160: trees 114, 115, 135, 137,
-/// 155, 159 and 160, mountains 123, 133, 134, 136, 157 and 158, dead vegetation 119.
-pub(crate) const fn scenery(class: u32) -> Scenery {
-    match class {
-        17 | 20 | 33 | 42 | 53 | 77 | 87 | 98 | 216 | 217 | 218 | 219 | ABANDONED_MINE => {
-            Scenery::Ownable
-        }
+/// 87, a town 98; since E08 T93b the random dwellings 216 to 218, whose class is 17 or 20 from the
+/// load on), and the decorations 0x41ADB0 counts by its table over classes 114 to 160: trees 114,
+/// 115, 135, 137, 155, 159 and 160, mountains 123, 133, 134, 136, 157 and 158, dead vegetation 119,
+/// the expansions' (165 to 205) as the base game's each is loaded as.
+pub(crate) fn scenery(class: u32) -> Scenery {
+    match loaded(class) {
+        17 | 20 | 33 | 42 | 53 | 77 | 87 | 98 | 216 | 217 | 218 => Scenery::Ownable,
         114 | 115 | 135 | 137 | 155 | 159 | 160 => Scenery::Tree,
         123 | 133 | 134 | 136 | 157 | 158 => Scenery::Mountain,
         119 => Scenery::DeadVegetation,
@@ -412,8 +411,16 @@ const LOADED: [(u32, u16); 46] = [
     (230, 46),
 ];
 
+/// The class the original loads the template class `class` as: [`LOADED`]'s, any other its own.
+fn loaded(class: u32) -> u32 {
+    LOADED
+        .iter()
+        .find(|&&(file, _)| file == class)
+        .map_or(class, |&(_, game)| u32::from(game))
+}
+
 /// The original's class of an object of the template class `class` once the map is loaded
-/// ([`LOADED`]; any other its own) and the new game has made the random objects its (AI-Q69,
+/// ([`loaded`]) and the new game has made the random objects its (AI-Q69,
 /// CPU-STA-009): a random artifact 5, a random monster 54, a random resource 79
 /// (`resolve_random_objects` 0x4C9DD0), a random town 98 (`setup_towns` 0x4CAA70). A random
 /// dwelling's 17 or 20 comes with its draw, when the game is built.
@@ -423,10 +430,7 @@ pub(crate) fn game_class(class: u32) -> u16 {
         71..=75 | 162..=164 => 54,
         76 => 79,
         77 => 98,
-        _ => LOADED
-            .iter()
-            .find(|&&(file, _)| file == class)
-            .map_or(u16::try_from(class).unwrap_or(0), |&(_, game)| game),
+        _ => u16::try_from(loaded(class)).unwrap_or(0),
     }
 }
 
