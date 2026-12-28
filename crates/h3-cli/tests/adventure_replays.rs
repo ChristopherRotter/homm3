@@ -1312,6 +1312,14 @@
 //! `economy-s792-d60` its two such battles were played again by the random agent (agent seed 1;
 //! 1 124 commands, was 1 034). Every map command is unchanged and accepted: each game keeps its
 //! days, moves and answers.
+//!
+//! The original's obstacles for the tile (2026-12-28, the battle lane's MCL-Q49, `cross-lane`:
+//! ADV-QUIRK-5, BAT-GEO-004) moved the obstacles of every `faithful` battle on open ground.
+//! `economy-guards-s1`, `garrisons-won-s1`, `guild-siege-s1`, `rewards-event-guard-s1`,
+//! `sea-deck-monster-s1`, `sea-deck-shore-s1`, `sea-landing-guards-s1`, `taverns-retreats-s1`,
+//! `taverns-surrenders-s1`, `teleporters-exit-lost-s1`, `teleporters-guard-s1`, `trades-s1390-d28`
+//! and `travel-grail-lost-s1` were re-recorded from their commands: checkpoints inside a battle
+//! only, every final hash as before.
 
 use std::path::{Path, PathBuf};
 
