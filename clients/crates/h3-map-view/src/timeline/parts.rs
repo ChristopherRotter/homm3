@@ -78,7 +78,7 @@ fn part(
     let before = step.checked_sub(1).and_then(|i| walk.steps.get(i));
     Steps {
         hero: if bare { usize::MAX } else { walk.hero },
-        came: walk.came.clone().filter(|_| !bare),
+        came: walk.came.filter(|_| !bare),
         slot: walk.slot,
         unseen: walk.unseen.iter().filter_map(|&i| within(i)).collect(),
         sea: (walk.sea.iter())
