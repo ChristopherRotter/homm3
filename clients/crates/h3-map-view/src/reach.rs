@@ -224,6 +224,10 @@ pub struct Hosted {
     /// it): the key V asks it ([`crate::timeline::Loop::world_asked`]); not taken, the key does
     /// nothing, as before.
     pub worlds: bool,
+    /// The host takes the quest log (E24 L9, `docs/epics/E24-design-last.md` §9.93: play's window hosts
+    /// it): the Quest Log button and its key ask it ([`crate::timeline::Loop::quests_asked`]); not
+    /// taken, its notice, as before.
+    pub quests: bool,
     /// Whether it lays out the popups a right press on the map shows (E24 M6 T9, design-m6 §6.58):
     /// asked by the press ([`crate::timeline::Loop::popup_asked`]); not taken, it shows nothing.
     pub popups: bool,

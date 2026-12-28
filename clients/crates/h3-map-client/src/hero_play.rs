@@ -435,6 +435,7 @@ impl<'a> HeroScreen<'a> {
                         question: &self.question,
                         upgrade: &asks,
                         split: &fixed.layout.split,
+                        quests: &fixed.layout.quest_log,
                         quick: (&fixed.layout.hero_quick_view, &fixed.art.status),
                         told: &told,
                         player: fixed.player,

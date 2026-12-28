@@ -2676,6 +2676,8 @@ pub struct Loop {
     book_asked: Option<BookAsked>,
     /// The plain view of the world asked of the host, by its millisecond (E24 M6 T9).
     world_asked: Option<u32>,
+    /// The quest log asked of the host, by its millisecond (E24 L9).
+    quests_asked: Option<u32>,
     /// The Thieves' Guild's window asked of the host (E24 M7 T6b4: [`Hosted::thieves`]); none
     /// since [`Loop::close_thieves`].
     thieves_asked: Option<ThievesAsked>,
@@ -3723,6 +3725,7 @@ impl Loop {
             hero_asked: None,
             book_asked: None,
             world_asked: None,
+            quests_asked: None,
             thieves_asked: None,
             ally_asked: None,
             entered: None,
@@ -4140,6 +4143,23 @@ impl Loop {
         }
     }
 
+    /// The quest log asked of the host (E24 L9, `docs/epics/E24-design-last.md` §9.93), by the
+    /// millisecond of its button's command: in play with [`Hosted::quests`]; the map under it runs
+    /// the tick alone until [`Loop::close_quests`].
+    #[must_use]
+    pub const fn quests_asked(&self) -> Option<u32> {
+        self.quests_asked
+    }
+
+    /// The quest log asked at `t` closed by the host (E24 L9): as the system options' dialog's
+    /// ([`Loop::close_dialog`]).
+    pub fn close_quests(&mut self, t: u32, closing: Option<Closing>) {
+        self.hosted_closed(t, closing);
+        if self.quests_asked == Some(t) {
+            self.quests_asked = None;
+        }
+    }
+
     /// The host's cast at the hosted book's close (E24 M6 T5f1, design-m6 §6.29): the engine's
     /// answer turned into a cast as a recording's table gives it (`crate::casts::played`; its
     /// `at` the close's millisecond, [`crate::casts::CLOSED`] for a close with no spell) and its
@@ -4221,6 +4241,7 @@ impl Loop {
             || self.book_asked.is_some_and(|a| a.at < t)
             || self.thieves_asked.as_ref().is_some_and(|a| a.at < t)
             || self.world_asked.is_some_and(|at| at < t)
+            || self.quests_asked.is_some_and(|at| at < t)
             || self.window_open
             || self.host.as_ref().is_some_and(|h| {
                 h.closes
@@ -5815,7 +5836,7 @@ impl Loop {
             }
             // stub: MCL-STUB-7 (the screens of M6 and M7 a notice in play)
             panels::id::KINGDOM => self.screen(Unplayable::Command(id), Notice::Kingdom),
-            panels::id::QUESTS => self.screen(Unplayable::Command(id), Notice::Quests),
+            panels::id::QUESTS => self.quest_log(t),
             panels::id::ADVENTURE => self.screen(Unplayable::Command(id), Notice::Adventure),
             panels::id::SYSTEM => self.system_options(t),
             id if panels::id::HEROES.contains(&id) || panels::id::TOWNS.contains(&id) => {
@@ -5826,6 +5847,20 @@ impl Loop {
             }
             id => self.unbuilt(Unplayable::Command(id)),
         }
+    }
+
+    /// The Quest Log's command (`adventure_command`'s id 5, 0x409AC8: `quest_log_open` 0x52E430 for
+    /// the viewing player, whoever's turn it is; E24 L9): in play with a host that takes it
+    /// ([`Hosted::quests`]) asked of it unless the host closed the one asked at `t` already; else its
+    /// notice, as before.
+    fn quest_log(&mut self, t: u32) -> Result<(), Unplayable> {
+        let Some(host) = self.host.as_ref().filter(|h| h.quests) else {
+            return self.screen(Unplayable::Command(panels::id::QUESTS), Notice::Quests);
+        };
+        if !host.closed.contains(&t) {
+            self.quests_asked.get_or_insert(t);
+        }
+        Ok(())
     }
 
     /// The key V (`adventure_key_down` 0x409340: `view_world_run` 0x5FBF90 with no spell; E24 M6

@@ -90,6 +90,7 @@ pub mod objects;
 pub mod panels;
 pub mod picks;
 pub mod popup;
+pub mod quest_log;
 pub mod reach;
 pub mod record;
 pub mod recruit;

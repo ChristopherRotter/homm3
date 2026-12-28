@@ -52,7 +52,8 @@
 //!   (0x684B40) is the host's, per session ([`Open::book_memory`]); in play since T5c2 (design
 //!   §6.22) shared with the cast button's book.
 //!
-//! *Not built:* the Quest Log (unplaced at M6 T0: its click does nothing, `MCL-STUB-103`).
+//! **The Quest Log** (E24 L9): the quest log of the hero's owner over the screen
+//! ([`Opening::Quests`], `h3_ui::quest_log`), every input its own until its OK.
 
 use alloc::boxed::Box;
 use alloc::collections::BTreeSet;
@@ -67,6 +68,7 @@ use h3_render::Bugs;
 use h3_ui::book::{Memory as BookMemory, Opener};
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
 use h3_ui::message::{self, Key, MessageBox, Outcome, Style};
+use h3_ui::quest_log;
 use h3_ui::split::Answer as SplitAnswer;
 use h3_ui::stats::{Memory, StatsLayout};
 use h3_ui::text::{Args, Catalogue};
@@ -80,6 +82,7 @@ use super::{
 };
 use crate::book::{self, Book};
 use crate::creature::{self, Asks, At, HERO_SCREEN, Sources};
+use crate::engine::Creatures;
 use crate::split::{self, Shared};
 use crate::status::StatusArt;
 
@@ -118,6 +121,10 @@ pub enum Opening {
     /// The spell book of the screen's hero (its Spell Book's left press, E24 M6 T5c1): the host
     /// asks the engine for its book's facts and opens it over the screen ([`Open::open_book`]).
     Book,
+    /// The quest log of the hero's owner (Quest Log's click, 0x4DD5BB: `quest_log_open` 0x52E430 with
+    /// the hero's +0x22; E24 L9): the viewer's, or an ally's garrison hero's owner's as its town's
+    /// answer tells it (MCL-Q331 (b), `town::played::lay_in`).
+    Quests,
 }
 
 /// What shows over the screen (an [`Opening`] laid out by the host): every input is its until it
@@ -133,6 +140,8 @@ pub enum Child {
     Creature(Box<creature::Open>),
     /// The split dialog.
     Split(Box<split::Open>),
+    /// The quest log.
+    Quests(Box<quest_log::Open>),
 }
 
 /// What an input did to the screen, for its host.
@@ -1215,8 +1224,7 @@ impl Open {
                 ))
             }
             EXIT => Answer::Exit,
-            // stub: MCL-STUB-103 (the hero screen's Quest Log, the quest log unplaced)
-            // stub: MCL-STUB-220 (an ally's hero's: the ally's quests, told by nothing)
+            QUESTS => Answer::Open(Opening::Quests),
             _ => Answer::Nothing,
         }
     }
@@ -1501,6 +1509,15 @@ fn viewed(answer: creature::Answer) -> Done {
     }
 }
 
+/// The quest log's `answer` as done: its OK's click closes it as a box's does.
+const fn logged(answer: quest_log::Answer) -> Done {
+    match answer {
+        quest_log::Answer::Nothing => Done::Nothing,
+        quest_log::Answer::Changed => Done::Changed,
+        quest_log::Answer::Closed => Done::Closed(quest_log::OK),
+    }
+}
+
 /// The split dialog `open`'s `answer` as done: its OK's counts the engine's command (none when
 /// they are as before), its Cancel none.
 fn split(open: &split::Open, answer: SplitAnswer) -> Done {
@@ -1544,6 +1561,7 @@ impl Child {
             Self::Told(open) => open.holds_mouse(),
             Self::Creature(open) => open.holds_mouse(),
             Self::Split(open) => open.dialog.window.holds_mouse(),
+            Self::Quests(open) => open.holds_mouse(),
             Self::Held(_) => false,
         }
     }
@@ -1563,7 +1581,7 @@ impl Child {
         match self {
             Self::Held(_) => true,
             Self::Creature(open) => open.describes(),
-            Self::Told(_) | Self::Split(_) => false,
+            Self::Told(_) | Self::Split(_) | Self::Quests(_) => false,
         }
     }
 
@@ -1575,6 +1593,7 @@ impl Child {
             Self::Told(open) => open.sounds(),
             Self::Creature(open) => open.sounds(),
             Self::Split(open) => open.dialog.sounds(),
+            Self::Quests(open) => open.sounds(),
             Self::Held(_) => Vec::new(),
         }
     }
@@ -1588,6 +1607,7 @@ impl Child {
                 let answer = open.dialog.press(point);
                 split(open, answer)
             }
+            Self::Quests(open) => logged(open.press(point)),
             Self::Held(_) => Done::Ended,
         }
     }
@@ -1601,6 +1621,7 @@ impl Child {
                 let answer = open.dialog.release();
                 split(open, answer)
             }
+            Self::Quests(open) => logged(open.release()),
             Self::Held(_) => Done::Ended,
         }
     }
@@ -1621,6 +1642,7 @@ impl Child {
             }
             (Self::Told(open), Some(key)) => boxed(open.key(key, by)),
             (Self::Creature(open), Some(key)) => viewed(open.key(key, by)),
+            (Self::Quests(open), Some(key)) => logged(open.key(key, by)),
             _ => Done::Nothing,
         }
     }
@@ -1634,6 +1656,7 @@ impl Child {
                 let answer = open.dialog.key_up(by);
                 split(open, answer)
             }
+            Self::Quests(open) => logged(open.key_up(by)),
             Self::Held(_) => Done::LetGo,
         }
     }
@@ -1663,6 +1686,7 @@ impl Child {
                 let button = open.dialog.moved(point) != SplitAnswer::Nothing;
                 open.dialog.hover(point) || button
             }
+            Self::Quests(open) => open.moved(point) != quest_log::Answer::Nothing,
         }
     }
 
@@ -1676,6 +1700,7 @@ impl Child {
             Self::Held(held) => boxed(held),
             Self::Creature(open) => open.boxes().flat_map(boxed).collect(),
             Self::Split(open) => open.dialog.draws(players),
+            Self::Quests(open) => open.draws(players),
         }
     }
 
@@ -1693,6 +1718,11 @@ impl Child {
             Self::Held(held) => vec![rect(held)],
             Self::Creature(open) => open.boxes().map(rect).collect(),
             Self::Split(open) => vec![rect(&open.dialog.window.message)],
+            // No shadow: its own place and size.
+            Self::Quests(_) => {
+                let ([x, y], [w, h]) = (quest_log::PLACE, quest_log::SIZE);
+                vec![[x, y, w, h]]
+            }
         }
     }
 }
@@ -1715,6 +1745,8 @@ pub struct Kit<'a> {
     pub upgrade: Asks<'a>,
     /// The split dialog's layout.
     pub split: &'a h3_ui::split::SplitLayout,
+    /// The quest log's layout.
+    pub quests: &'a quest_log::QuestLogLayout,
     /// The quick view's dialog (the layout's `hero_quick_view`) and the status window's art.
     pub quick: (&'a Dialog, &'a StatusArt),
     /// A box laid out by its style (its fonts and picture decoded by the host); none when its
@@ -1722,6 +1754,17 @@ pub struct Kit<'a> {
     pub told: &'a dyn Fn(&Told, Style) -> Option<MessageBox>,
     /// The viewing player (the colours).
     pub player: u8,
+}
+
+impl Kit<'_> {
+    /// The quest log `view` holds, open in the profile `bugs` (E24 L9: the hero screen's and the
+    /// meeting's).
+    pub(crate) fn log(&self, view: &GameObservation, bugs: Bugs) -> Child {
+        let creatures = Creatures::new(self.sources.rules);
+        let (texts, looks) = (self.sources.catalogue, &view.hero_looks);
+        let rows = crate::quest_log::rows(texts, &view.quests, looks, &creatures);
+        Child::Quests(Box::new(quest_log::Open::new(self.quests, rows, bugs)))
+    }
 }
 
 impl core::fmt::Debug for Kit<'_> {
@@ -1783,6 +1826,7 @@ pub fn child(
         .map(|open| Child::Split(Box::new(open))),
         // The book is the host's to open with the engine's facts (`Open::open_book`).
         Opening::Book => None,
+        Opening::Quests => Some(kit.log(view, open.memory().bugs())),
         Opening::Quick(k) => {
             let quick = open.screen.quick.get(k)?;
             let (dialog, art) = kit.quick;

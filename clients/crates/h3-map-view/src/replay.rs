@@ -625,6 +625,22 @@ impl Replay {
         }
     }
 
+    /// The quest log asked of the host as far as the loop ran (E24 L9, [`Loop::quests_asked`]).
+    #[must_use]
+    pub const fn quests_asked(&self) -> Option<u32> {
+        self.l.quests_asked()
+    }
+
+    /// The quest log asked at `t` closed by the host (E24 L9, [`Loop::close_quests`]), the loop run
+    /// again from the latest change kept before the close as after a dialog's.
+    pub fn close_quests(&mut self, t: u32, closing: Option<Closing>) {
+        let at = closing.as_ref().map(|c| c.at);
+        self.each(|l| l.close_quests(t, closing.clone()));
+        if let Some(at) = at {
+            self.again_from(at.max(1));
+        }
+    }
+
     /// The window's focus lost or regained at `t` (E24 M6 T9, [`Loop::focus`]), the loop run again
     /// from it.
     pub fn focus(&mut self, t: u32, on: bool) {

@@ -111,6 +111,7 @@ use crate::thieves_play;
 use crate::town_play;
 use crate::town_screen::Kit;
 use crate::university_play;
+use crate::quest_play;
 use crate::world_play;
 use h3_battle_client::writes;
 
@@ -2511,6 +2512,8 @@ pub(crate) fn reported(
             books: army_sources.is_some(),
             // V's plain view of the world hosted (E24 M6 T9, `crate::world_play`).
             worlds: true,
+            // The Quest Log's button's dialog hosted (E24 L9, `crate::quest_play`).
+            quests: true,
             // The ways past today's reach (E24 M8, `GameQuery::Route`), the heroes' destinations.
             routes: true,
             goals: session.as_deref().map(Session::goals).unwrap_or_default(),
@@ -4775,6 +4778,96 @@ pub(crate) fn reported(
                     replay.close_world(t, None);
                 }
             }
+            continue;
+        }
+        // The quest log asked by its button or its key (E24 L9, `docs/epics/E24-design-last.md`
+        // §9.93, `crate::quest_play`): the viewer's quests over the map, still under it; then told
+        // closed. It changes nothing and sends nothing.
+        if let Some(s) = session.as_deref_mut()
+            && let Some(t) = replay.quests_asked()
+            && t <= clock.ms(win.ticks_ns())
+        {
+            let fixed = quest_play::Fixed {
+                layout: &layout,
+                archives: &archives,
+                catalogue: &tables.texts,
+                bugs: options.bugs,
+            };
+            let mut closing = None;
+            match quest_play::Hosted::open(&mut *s, fixed) {
+                Ok(mut dialog) => {
+                    let map = dialogs::Map {
+                        painter: &mut painter,
+                        replay: &mut replay,
+                        clock: &clock,
+                        frame: look.frame,
+                        hardware: look.hardware().then_some(&mut hw),
+                        bugs: options.bugs,
+                    };
+                    // The map's cues and the focus as under the host's dialogs.
+                    let mut serve = |replay: &mut Replay,
+                                     ms: u32,
+                                     first: Vec<sound::Cue>,
+                                     focus: &[bool]|
+                     -> Result<(), String> {
+                        dialogs::follow_focus(focus, &mut focused, |on| {
+                            if let Some((library, player)) = &mut *audio {
+                                player.focus(library, on, &mut *lines);
+                            }
+                        });
+                        let Some((library, player)) = &mut *audio else {
+                            return Ok(());
+                        };
+                        for cue in first {
+                            player.cue(library, ms, &cue, &mut *lines);
+                        }
+                        for (t, cue) in replay.take_cues(ms).map_err(unplayable)? {
+                            player.cue(library, t, &cue, &mut *lines);
+                            if options.cues.is_some() {
+                                cue_lines.push(format!("{ms} {}", sound::line(t, &cue)));
+                            }
+                        }
+                        player.service(library, &mut *lines);
+                        Ok(())
+                    };
+                    let stop = stop_ns.map(|s| started.saturating_add(s));
+                    let run = dialogs::host(&mut *win, &mut dialog, map, mouse, stop, &mut serve)?;
+                    lines.extend(dialog.report().into_iter().map(|l| format!("{t} ms: {l}")));
+                    drop(dialog);
+                    lines.push(format!(
+                        "{t} ms: the quest log hosted, {} frames shown, {}",
+                        run.frames,
+                        if run.closed.is_some() {
+                            "closed"
+                        } else {
+                            "not closed"
+                        }
+                    ));
+                    mouse = run.pointer.or(mouse);
+                    if run.quit {
+                        end = End::Quit;
+                        break 'run;
+                    }
+                    closing = Some(Closing {
+                        at: clock.ms(win.ticks_ns()),
+                        point: mouse.unwrap_or(OFF),
+                        told: None,
+                        select: None,
+                        after: None,
+                        music: None,
+                    });
+                    mouse_again = true;
+                    maker.recycle(next.take());
+                    texture.held = None;
+                    hw = None;
+                    after_battle = true;
+                }
+                Err(why) => lines.push(format!("{t} ms: the quest log did not open: {why}")),
+            }
+            let host = hosted(&mut start);
+            host.closed.push(t);
+            host.closes.extend(closing.clone().map(|c| (t, c)));
+            replay.close_quests(t, closing);
             continue;
         }
         // A right press's popup asked (E24 M6 T9, design-m6 §6.58, `crate::popup_play`): laid out

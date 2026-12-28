@@ -71,6 +71,7 @@ pub mod play;
 pub mod popup_play;
 pub mod records;
 pub mod recruit;
+mod quest_play;
 mod recruit_play;
 pub mod remote;
 pub mod render;

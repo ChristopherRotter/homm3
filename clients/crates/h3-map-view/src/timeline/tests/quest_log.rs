@@ -1,0 +1,106 @@
+//! The Quest Log's button and key (E24 L9, `docs/epics/E24-design-last.md` §9.93): asked of play's host
+//! while the viewer's log lists a quest, on another player's turn too; its close draws the map again.
+
+use super::*;
+
+use crate::replay::Replay;
+
+use super::played::closing;
+use super::waiting::{waiting, waiting_start};
+
+/// `start` with a quest in the viewer's log and a host that takes the quest log when `takes`.
+fn listed(mut start: Start, takes: bool) -> Start {
+    start.live = true;
+    start.kingdom.quests = true;
+    let host = start.host.get_or_insert_with(Hosted::default);
+    host.quests = takes;
+    start
+}
+
+/// Where the button is on the screen.
+fn button(l: &Loop) -> [i32; 2] {
+    let panels = &l.rules.panels;
+    (0..800)
+        .flat_map(|x| (0..600).map(move |y| [x, y]))
+        .find(|&at| panels.at(at, |_| true) == Some(panels::id::QUESTS))
+        .unwrap()
+}
+
+#[test]
+fn the_button_asks_the_log_and_its_close_draws_the_map_again() {
+    let start = listed(hovering_start(true), true);
+    let mut l = Loop::start(rules(Bugs::Fixed), &start).unwrap();
+    let at = button(&l);
+    l.run(1, &[Action::Press(at)]).unwrap();
+    assert_eq!(l.quests_asked(), None);
+    l.run(2, &[Action::Up]).unwrap();
+    assert_eq!(l.quests_asked(), Some(2));
+    assert!(!l.under_dialog(2) && l.under_dialog(3) && l.boxed.is_none());
+    // The map stands still under it; asked again nothing new; another close leaves it asked.
+    let before = l.drawn().clone();
+    for t in 3..300 {
+        l.run(t, &[]).unwrap();
+    }
+    assert_eq!(l.drawn(), &before);
+    l.command(300, panels::id::QUESTS).unwrap();
+    l.close_quests(1, None);
+    assert_eq!(l.quests_asked(), Some(2));
+    l.close_quests(2, Some(closing(301)));
+    l.run(301, &[]).unwrap();
+    assert_eq!(l.quests_asked(), None);
+    assert_eq!([l.cursor.kind, l.cursor.frame], [CURSOR_TYPE, 0]);
+    // One the host closed at that millisecond already is not asked again.
+    let host = l.host.as_mut().map(Arc::make_mut);
+    host.unwrap().closed.push(400);
+    l.command(400, panels::id::QUESTS).unwrap();
+    assert_eq!(l.quests_asked(), None);
+}
+
+#[test]
+fn its_key_asks_it_with_a_quest_alone_and_without_its_host_its_notice() {
+    let press = |start: &Start| {
+        let mut l = Loop::start(rules(Bugs::Fixed), start).unwrap();
+        l.run(1, &[Action::Key(Hotkey::Quests)]).unwrap();
+        l.run(2, &[Action::KeyUp(Hotkey::Quests)]).unwrap();
+        l
+    };
+    assert_eq!(press(&listed(hovering_start(true), true)).quests_asked(), Some(2));
+    let mut none = listed(hovering_start(true), true);
+    none.kingdom.quests = false;
+    assert_eq!(press(&none).quests_asked(), None);
+    let l = press(&listed(hovering_start(true), false));
+    assert_eq!(l.quests_asked(), None);
+}
+
+#[test]
+fn through_the_replay_it_is_not_asked_again_once_closed() {
+    let start = listed(hovering_start(true), true);
+    let asked = || {
+        let mut replay = Replay::new(rules(Bugs::Fixed), &start, BTreeMap::new()).unwrap();
+        replay.give(1, Action::Key(Hotkey::Quests));
+        replay.give(2, Action::KeyUp(Hotkey::Quests));
+        assert!(replay.at(10).is_ok());
+        assert_eq!(replay.quests_asked(), Some(2));
+        replay
+    };
+    // A close whose window did not open: nothing asked any more, no close drawn.
+    let mut replay = asked();
+    replay.close_quests(2, None);
+    assert_eq!(replay.quests_asked(), None);
+    let mut replay = asked();
+    replay.close_quests(2, Some(closing(20)));
+    assert!(replay.at(30).is_ok());
+    assert_eq!(replay.quests_asked(), None);
+}
+
+#[test]
+fn on_another_player_s_turn_the_viewer_s_log_opens_too() {
+    let start = listed(waiting_start(), true);
+    let mut l = waiting(&start);
+    l.run(3, &[Action::Key(Hotkey::Quests)]).unwrap();
+    l.run(4, &[Action::KeyUp(Hotkey::Quests)]).unwrap();
+    assert_eq!(l.quests_asked(), Some(4));
+    l.close_quests(4, Some(closing(6)));
+    l.run(6, &[]).unwrap();
+    assert!(l.quests_asked().is_none() && l.drawn.waiting);
+}
