@@ -169,6 +169,10 @@ pub(super) struct Walk {
     /// The hero's artifacts before the move given last, for what it gives (CPU-ART-015): dealt
     /// with at the next call, before the step's bookkeeping, as the original does inside the visit.
     pub(super) held: Option<Held>,
+    /// The walk to a goal an agent chose ([`super::choose_or_ask`], ADR-0034 point 3): the other
+    /// players' heroes in sight as it started, in ascending order. It keeps its destination, no
+    /// replan, and ends where another one comes into sight; none for the port's own walk.
+    pub(super) chosen: Option<Vec<HeroId>>,
 }
 
 /// How a flyer's walk goes on past a tile a monster guards ([`Walk::passing`]; E12 T39).
@@ -314,6 +318,7 @@ impl Walk {
                 marks,
                 phase: Phase::Dig,
                 held: None,
+                chosen: None,
             };
         }
         let built = path::build(search.as_ref(), hero.pos, destination.pos);
@@ -336,6 +341,15 @@ impl Walk {
             marks,
             phase: Phase::Start,
             held: None,
+            chosen: None,
+        }
+    }
+
+    /// This walk as one to a goal an agent chose ([`Self::chosen`]), `state` as it starts.
+    pub(super) fn chosen_goal(self, state: &GameState, player: PlayerId) -> Self {
+        Self {
+            chosen: Some(others(state, player).collect()),
+            ..self
         }
     }
 
@@ -820,7 +834,9 @@ impl Walk {
     /// the kept plan dropped and the end; else each node's step goes on: the destination's cost less the step's (at least
     /// 0), the hero no longer at its first step, the node's cost the one it stands on; the last
     /// step ends the walk; at a place with 100 points or more left and no must-go the destination
-    /// again ([`Self::replan`]). An event on the way ends the engine's move short of the stretch's
+    /// again ([`Self::replan`]); a walk to a goal an agent chose ([`Self::chosen`]) makes no
+    /// replan and ends where another player's hero came into sight. An event on the way ends the
+    /// engine's move short of the stretch's
     /// end; the original's step fires it and the walk goes on from its tile (0x4816A5..0x481746: no
     /// out flag), so the walk goes on from the node the hero stands on.
     fn moved(
@@ -874,6 +890,10 @@ impl Walk {
         self.first = false;
         self.next = end + 1;
         self.phase = Phase::Node;
+        if let Some(seen) = &self.chosen {
+            let met = others(ctx.state, ctx.player).any(|hero| seen.binary_search(&hero).is_err());
+            return if met { Next::End } else { Next::On };
+        }
         let place = self.path[end].marks & PLACE != 0;
         if place && ctx.turn.points(hero) >= REPLAN_POINTS && !self.destination.must_go {
             self.replan(ctx, hero);
@@ -943,7 +963,9 @@ impl Walk {
     /// ending u8 0 plain, 1 a visit, 2 a guard, the day maximum before the move u32 and the boat
     /// before u8 0 or 1 (E31 T4e2); 5 over; 6 visited and its end u32, the points before the
     /// visit's gain u32 (E31 T4e2); 7 armed, E31 T4c; 8 the dig, 9 dug, E31 T5g); the artifacts
-    /// before the move given last (u8 0 none, else 1 and them, [`Held::encode`]).
+    /// before the move given last (u8 0 none, else 1 and them, [`Held::encode`]); the heroes in
+    /// sight as a walk to an agent's goal started (u8 0 none, else 1, their number u32 and each id
+    /// u16 in ascending order; v26).
     pub(super) fn encode(&self, out: &mut Vec<u8>) {
         out.extend_from_slice(&self.hero.raw().to_le_bytes());
         write_count(out, self.path.len());
@@ -1003,11 +1025,18 @@ impl Walk {
         }
         out.push(u8::from(self.held.is_some()));
         self.held.iter().for_each(|held| held.encode(out));
+        out.push(u8::from(self.chosen.is_some()));
+        self.chosen.iter().for_each(|seen| {
+            write_count(out, seen.len());
+            for hero in seen {
+                out.extend_from_slice(&hero.raw().to_le_bytes());
+            }
+        });
     }
 
     /// The walk [`Self::encode`] wrote, read from `reader`: none for bytes of no walk's (an index
     /// past the path, a move's end before the index or past the path, a flag not 0 or 1, a phase
-    /// or ending code unknown).
+    /// or ending code unknown, the heroes in sight not in ascending order).
     pub(super) fn decode(reader: &mut Reader<'_>) -> Option<Self> {
         let hero = reader.hero()?;
         let mut path = Vec::new();
@@ -1076,6 +1105,12 @@ impl Walk {
         } else {
             None
         };
+        let chosen = if reader.flag()? {
+            let seen = reader.ascending(|reader| reader.hero().map(|hero| (hero, ())))?;
+            Some(seen.into_iter().map(|(hero, ())| hero).collect())
+        } else {
+            None
+        };
         (next <= path.len()).then_some(Self {
             hero,
             path,
@@ -1089,8 +1124,16 @@ impl Walk {
             marks,
             phase,
             held,
+            chosen,
         })
     }
+}
+
+/// The other players' heroes on the map of `state`, `player`'s world: those it sees, in ascending
+/// order.
+pub(super) fn others(state: &GameState, player: PlayerId) -> impl Iterator<Item = HeroId> {
+    let heroes = state.adventure().heroes().iter();
+    (heroes.filter(move |hero| hero.owner != player)).map(|hero| hero.id)
 }
 
 /// Whether `hero`'s Fly and Water Walk are on already (`ai_hero_walk` 0x42FEE0's fourth argument

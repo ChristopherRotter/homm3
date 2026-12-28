@@ -12,9 +12,10 @@ the sub-lanes `map-client-sub1` and `-sub2` beside the lane's M5, then M8; "The 
 below); **M6 refined** (2026-12-04, M6 T0, with the user); **M7 refined** (2026-12-04, M7 T0, with
 the user); **M5 closed** (2026-12-05, T8: five hand tests on the user's machine, the review
 list accepted); **M7 closed** (2026-12-23: its known differences made the original's at T9, the user's
-hand test of the kit `m7d` passed); each lane's and sub-lane's next task in its `QUEUE.md`.
+hand test of the kit `m7d` passed); **M6 closed** (2026-12-28: its known differences made the original's at T9,
+the user's hand tests of the kits `m6a` and `m6b` passed); the next task in the lane's `QUEUE.md`.
 Lane: map-client (`docs/lanes/map-client/HANDOFF.md`: the autonomy contract, the user's asset
-notes; its sub-lane's `sub1/`). Opened 2026-10-23 when the user split the client lane at E17 M3's closure (CLT-Q18).
+notes). Opened 2026-10-23 when the user split the client lane at E17 M3's closure (CLT-Q18).
 Decisions so far live here (no ADR of its own yet; ADR-0020 and ADR-0024 bind it as they bind
 E17). Working detail (code readings, formats, layouts): `docs/epics/E24-design.md`, created by
 the first task that has detail to record; done tasks in full: [`E24-log.md`](E24-log.md).
@@ -94,8 +95,8 @@ inside a game are the battle client's (E17); this epic hands them over.
 
 Each milestone ends at a checkpoint with the user, after a fresh reviewer agent checked it. The
 autonomy contract (lane HANDOFF) says what the agent decides alone in between. Tasks: the lane's
-`QUEUE.md`, each about half a context; M6's in its sub-lane's queue (`sub1/`), since the user ran M6
-and M7 beside M5 and M8 ("The parallel plan", after M7).
+`QUEUE.md`, each about half a context (M6's and M7's were in their sub-lanes' queues: the user ran them beside
+M5 and M8, "The parallel plan", after "The last task").
 
 ### M1 — stills of the map view (closed 2026-10-24)
 
@@ -156,136 +157,19 @@ MCL-Q97's recording (done 2026-12-05: nothing replayed, design §5.50), MCL-Q97 
 change: another human's moves played after the viewer's cover; done 2026-12-05, design §5.50,
 the log's "MCL-Q97 (b)").
 
-### M6 — the hero's screens (refined 2026-12-04, M6 T0, with the user; the sub-lane `map-client-sub1`)
+### M6 — the hero's screens (closed 2026-12-28)
 
-The hero's own screens and the windows a visit opens, in play's hot seat: each the original's,
-drawn from the engine's view and answered with the engine's commands, where play shows a notice
-today (`MCL-STUB-7`, narrowed per window).
-
-- **Scope:** the hero screen (from the hero list's portrait or a hero clicked on the map: its
-  skills, morale, luck, experience, spell points, the army with its moves, split and dismissal,
-  formation and tactics, the artifacts worn and in the backpack with their moves and
-  combinations, Dismiss with protocol v98's refusal); the army's parts (the creature dialog with
-  Dismiss, and Upgrade where a town opens it; the split dialog; the army dialog, GAM-DEC-004, and a
-  mine's Leave Guards); the recruit dialog (a dwelling's or a Refugee Camp's hire, GAM-DEC-008);
-  the meeting (GAM-DEC-003) and a map garrison's exchange (GAM-DEC-009); the spell book on the map
-  and the casts (GAM-SPL-001, E08 increment 15: their cursors, boxes and events); the visit windows
-  (a Shipyard's boat, a market, an Altar of Sacrifice with its level-ups drawn over it, a Hill
-  Fort, a University, a map Tavern; GAM-DEC-006, -010 to -013, ADV-SHY-002); the dialogs the town
-  screen shows too, built for M7 to host (the parallel plan); the inbox's notes for them (this
-  sub-lane's queue). **Not in M6:** the town screen (M7); the kingdom overview, the quest log and
-  the adventure options (the view of the world, the puzzle map, the dig: unplaced, M6 T0); live
-  play (M8).
-- **Decisions (the user, M6 T0, 2026-12-04):**
-  - **The scope:** the sketch plus a University, a map Tavern and a map garrison's exchange; the
-    kingdom overview, the quest log and the adventure options stay unplaced.
-  - **The battle's dialogs move into `h3-ui`:** the client lane's spell book (`h3_view::book`) and
-    the creature's stats dialog (`h3_view::stats`) are the dialogs the map shows too (the map's
-    book with its adventure spells; the map's creature dialog with Dismiss and Upgrade), so they
-    move into the common `h3-ui` (M3 T0's one crate both viewers share) and both viewers use them:
-    `cross-lane` pull requests (the user's consent), noted in the client lane's inbox; no second
-    copy.
-  - **The hero's facts from the engine, added by this sub-lane:** what the hero screen shows and
-    the view lacks (MCL-Q65: the primary skills with the artifacts', morale and luck with their
-    reasons; MCL-Q61: the hero's own name and portrait; MCL-Q66: a level-up offer's level) this
-    sub-lane adds to the engine's view before the screen draws it: the derivation where the
-    engine keeps it (`h3-heroes`, the global trap "Hero-level properties"), the fields in
-    `h3-protocol`'s wire, in `cross-lane` pull requests (the user's consent), noted in the
-    adventure and server lanes' inboxes; the client's tables for them (`artifact_skills`,
-    `[map.level_up]`) go then.
-  - **The dialogs the town shares first** (so M7 hosts them early; the parallel plan confirmed:
-    they are M6's): T1 the army's parts, T2 the recruit dialog, then the rest.
-- **Recorded and compared as M5:** each window recorded under Wine by the harness (situations and
-  sequences that open it) and compared frame by frame; play's frames where a scripted game gives
-  both the same commands.
-- **Tasks** (this sub-lane's queue has each in full; each cut with the user at its start): T0, M6
-  refined (**done** 2026-12-04: `E24-log-m6.md`, "M6 T0"); T1 the army's parts (cut at its start
-  with the user: T1a the creature dialog and one message box in `h3-ui`, **done** 2026-12-04; T1b
-  the creature dialog on the map and the split dialog, cut into T1b1 the creature dialog with its
-  facts, **done** 2026-12-04 (two parts: the facts at protocol v108, then eight recordings exact,
-  MCL-Q200), and T1b2 the split dialog, **done** 2026-12-05 (fifteen recordings exact); T1c the
-  army dialog and Leave Guards, cut into T1c1 the dialog drawn as it opens, **done** 2026-12-05
-  (twenty-five recordings exact, MCL-Q201), and T1c2 its moves and the dialog in play, **done**
-  2026-12-05 (twenty-two recordings more exact, Leave Guards in play, MCL-Q202)); T2 the
-  recruit dialog (cut at its start with the user: T2a the dialog read, drawn and recorded with
-  its controls, **done** 2026-12-05 (eighteen recordings exact); T2b its purchase, the dialog in
-  play and the War Machine Factory, **done** 2026-12-05 (twenty-one recordings more exact, the
-  hire questions asked in play, MCL-Q203)); T3 the hero screen (cut at its start with the user: T3a
-  the facts in the engine's view, whole, **done** 2026-12-06 (protocol v114: the looks as a public
-  table, the totals, the offers' levels; MCL-Q61, Q65, Q66), T3b the screen drawn (cut at its
-  start with the user: T3b1 the still, **done** 2026-12-06 (nine recordings exact; MCL-Q204, the
-  engine's heroes lack the Catapult), T3b2 the mouse (cut at its start with the user: T3b2a the
-  status line, **done** 2026-12-06 (thirty-one recordings exact), T3b2b the boxes (cut at its
-  start with the user: T3b2b1 the hero's own, **done** 2026-12-07 (twenty recordings exact),
-  T3b2b2 the things', **done** 2026-12-07 (thirty recordings exact, the hero quick view built))),
-  T3b3 every
-  hero's Catapult in the engine (MCL-Q204 (a), the user's; taken whole, **done** 2026-12-07:
-  the core's Catapult a war machine's artifact, game state hash v48, `cross-lane`; ninety
-  recordings exact without the situations' Catapult)), T3c its actions (cut at its start with
-  the user: T3c1 the screen in play, its buttons and the army's moves, cut again with the user
-  into T3c1a the moves and buttons read, drawn and recorded, **done** 2026-12-08 (twenty-one
-  recordings exact, the engine's army and flags after them the original's), and T3c1b the screen
-  in play (taken whole by the user), **done** 2026-12-08 (the screen hosted from the list and the
-  map, its moves the engine's, the dismissal dissolved off the map, the army dialog's portrait;
-  `judgement-day.window.txt` in step); T3c2 the artifacts' moves (cut at its start with the
-  user: T3c2a the held artifact read, drawn and recorded, **done** 2026-12-08 (twenty-two
-  recordings exact, one the original's backpack gap, MCL-Q205; the engine's `artifact_off`,
-  `cross-lane`), T3c2b the combinations' questions and the moves in play (cut at its start with
-  the user, the once-per-player memory the client's per session: T3c2b1 the combinations'
-  questions, **done** 2026-12-08 (twelve recordings exact), T3c2b2 the moves in play (taken
-  whole by the user), **done** 2026-12-08 (the held reads the `Host` seam's, `MCL-STUB-106`; the
-  artifact cursor; twelve held recordings exact with it; `hero-artifacts.window.txt`)))); **T3
-  done**; T4 the meeting and a garrison's exchange (cut at its start with the user: T4a a map
-  garrison's exchange on T1c's army dialog, **done** 2026-12-09 (fifteen recordings exact, the
-  exchange hosted in play as the army dialog), T4b the meeting (cut at its start with the user,
-2026-12-09: T4b1 the screen as it opens and its status line, **done** 2026-12-09 (twenty-six
-recordings exact; the line keeps the message buffer over a skill place past the hero's skills),
-T4b2 its boxes and every move (cut at its start with the user: T4b2a the boxes and the portraits'
-hero screens, **done** 2026-12-09 (twenty-seven recordings exact; the shared pictures the visited
-hero's, the book "can't be traded", the buffer after a press; its follow-up the backpacks left as
-drawn after a portrait's hero screen, two more exact, MCL-Q207), T4b2b every move and OK's close,
-**done** 2026-12-09 (taken whole, the hero screen's parts shared; fifty-five recordings exact; the
-frames over the window, the status line covered after a press, MCL-Q209 to Q211)),
-T4b3 an ally's hero (cut at its start with the user, 2026-12-09: T4b3a its facts in the engine's
-view and on the wire, `cross-lane` with the user's consent at T4b's cut, **done** 2026-12-09
-(protocol v133; the visitor's owner sees them as the ally has them, the close ends them), T4b3b the
-meeting with an ally's hero drawn, recorded and compared, **done** 2026-12-10 (taken whole; the
-original's owner tests, gifts alone; twenty-six recordings exact; the engine takes a merge onto an
-ally's stack, `cross-lane`, MCL-Q212 to Q215)), T4b4 the meeting in play, **done** 2026-12-10
-(taken whole; hosted in place of its notice, the held reads of the hero dropped on;
-`meeting.window.txt`))); **T4 done**; T5
-  the spell book and the casts on the map (cut at its start with the user, 2026-12-10, into six;
-  the information spells left to E12's increment 3, which binds them: T5a the book moved into
-  `h3-ui`, **done** 2026-12-10 (`h3_ui::book`, the battle's draws its own, the battle unchanged);
-  T5b the book's facts in the engine's view, **done** 2026-12-10 (a query asked as the book
-  opens, `GameQuery::Book`, protocol v135; GAM-SPL-002); T5c the book on the map, cut in two by
-  the user at its start (2026-12-10): T5c1 drawn with its boxes and the right button's, recorded
-  and compared, **done** 2026-12-10 (thirty-two recordings exact; a damage spell's damage the
-  engine's, `BookSpell::damage`, protocol v138, `cross-lane`; design §6.21), T5c2 in play through the `Host` seam,
-  **done** 2026-12-10 (taken whole; the cast button and C and the hero screen's Spell Book, one
-  memory per session, a cast closed and reported, `MCL-STUB-107`, `-108`; design §6.22,
-  `book.window.txt`): **T5c done**; T5d the casts without a target, cut in two by the user at
-  its start (2026-12-11): T5d1 every case that shows only the book's close and a box, recorded
-  and compared, **done** 2026-12-11 (twelve recordings exact; Summon Boat's 336 free after its
-  draw, the engine fixed, MCL-Q216, `cross-lane`; design §6.23), T5d2 Town Portal below
-  Advanced, cut in two by the user at its start (2026-12-11): T5d2a its four refusals, recorded
-  and compared, **done** 2026-12-11 (four recordings exact; design §6.24), T5d2b the cast that
-  lands, cut in two by the user at its start (2026-12-14): T5d2b1 the landing (`hero_relocate`'s drawing read, built, recorded onto another town), **done** 2026-12-14 (`cast-portal-lands` exact; MCL-Q219 found and confirmed: the traveller learns nothing at the landing; design §6.25), T5d2b2 a caster's own town and the landing's learning (MCL-Q218 (a), MCL-Q219 (a), `cross-lane`), **done** 2026-12-15 (the engine's fixes; `cast-portal-in-town` exact; `cast-portal-guild` not kept, the book's Escape close to T5f; design §6.26); T5e the casts with a target and Town Portal's town list, **done** 2026-12-15 (taken whole by the user, built in two parts: Dimension Door's and Scuttle Boat's target dialogs, eight recordings exact, design §6.27; Town Portal's list from Advanced, `h3_ui::town_gate` shared with the Castle Gate, four recordings exact, design §6.28; MCL-Q220 (a) for T5f's engine); T5f the book
-  and the casts in play, cut in two by the user at its start (2026-12-15): T5f1 the casts without a target in play, **done** 2026-12-15 (Fly, Water Walk, Summon Boat, Town Portal below Advanced and Visions through the session, the engine's answer drawn as a recording's; View Earth and View Air a notice, `MCL-STUB-109`; MCL-Q217 (b); the book's Escape close; `cast-visions`, `cast-disguise`, `cast-escape` exact, `book-casts.window.txt` 178 of 178 frames exact; design §6.29), T5f2 the casts with a target in play and MCL-Q220 (a)'s engine change, **done** 2026-12-16 (taken whole by the user: the targets by `GameQuery::CastTargets`, protocol v145, the refusal before them; `ADV-QUIRK-86` registered by `shared/e24-m6-t5f2-door-quirk`, the door onto the caster's own tile under `faithful`; the door's and the scuttle's dialogs and Town Portal's list in play, `MCL-STUB-107` lifted; `cast-door-own` exact; `book-targets.window.txt` 222 of 222 frames exact; design §6.30)): **T5 done**; T6 the other visit windows, cut by window with the user at its start (2026-12-16; the four the town shares first): T6a the Shipyard's boat dialog and T6b the University, taken together, **done** 2026-12-16 (`h3_ui::shipyard` and `h3_ui::university` for the town screen to host; eight and thirty recordings exact; `shipyard.window.txt` and `university.window.txt` exact; Escape over the town list and the target dialogs no longer play's quit; MCL-Q221 (a): `h3_heroes::university_slot` in the original's order, `cross-lane`; design §6.31, §6.32), T6c the map Tavern, cut with the user at its start (2026-12-17, MCL-Q222): T6c1 the tavern dialog with the week's rumour modelled in the engine first, **done** 2026-12-17 (T6c1a the engine's rumours, `cross-lane` adventure and server: `h3_game::rumour`, GAM-RUM-001 to -005, `GameQuery::Rumour` protocol v149, game state hash v51, `StreamId::RUMOURS` by the shared #1726, MCL-Q223: the original's three skews fixed in both rulesets, the Grail's terrain told, `TWN-STUB-25` lifted; T6c1b `h3_ui::tavern` and `h3_map_view::tavern` for the town screen to host, `TAVERN.BIK` on its clock, thirteen recordings exact, MCL-Q224 and MCL-Q225 (b) for play; design §6.33, §6.34), T6c2 the map Tavern in play, cut with the user at its start (2026-12-17) at the guild's button: T6c2a the dialog in play **done** 2026-12-17 (`crate::tavern_play`, the rumour by `GameQuery::Rumour`, `TAVERN.BIK` on its clock, the held view-only hero screen, Recruit → `TavernAnswer::Hire` with the hired hero on the map, the fixed profile for MCL-Q224 and MCL-Q225; the guild's button `MCL-STUB-110`; `tavern.window.txt` exact; design §6.35), T6c2b the guild's button at level 0 **done** 2026-12-17 (`Session::thieves_guild` by `GameQuery::ThievesGuild`, sub2's guild window made session-less (`thieves_play::Guild`) and hosted over the dialog with the clip paused, the level-0 still from a map Tavern exact twice, `MCL-STUB-110` lifted, `tavern.window.txt` exact; MCL-Q226 (a): the hero screen's right press with an artifact held kept as the original's; design §6.36): **T6c done**; T6d the market, cut by map object with the user at its start (2026-12-17): T6d1 the Trading Post **done** 2026-12-18 (`h3_ui::market` with the window's frame and screens 0 and 1 for the town screen to host, the kind and its screens parameters; `h3_map_view::market` on the engine's lots; `crate::market_play` on `Notice::Trade`; 47 recordings exact, `market.window.txt` exact; design §6.37), T6d2 the Freelancer's Guild **done** 2026-12-21 (taken whole by the user: screen 4 in `h3_ui::market` with the hero's army and its lots, kind 0's buttons for the town's guild; `MarketAnswer::Sell` through `crate::market_play` on `Notice::Trade`, a slot's right press its creature dialog held; 38 recordings exact, `guild.window.txt` exact; design §6.38), T6d3 cut by screen with the user at its start (2026-12-21): T6d3a the Black Market **done** 2026-12-21 (screen 2 in `h3_ui::market` with the stock and its prices, the town's Artifact Merchants' parameters; `MarketAnswer::Buy` through `crate::market_play` on `Notice::Trade`, an entry's right press its artifact's box held, no map market left on `Notice::Market`; MCL-Q227 (a): a refused purchase leaves the window as it was; the purchase's combination question `MCL-STUB-111`; 28 recordings exact, `black.window.txt` exact; design §6.39), T6d3b the town's artifact sale (screen 3) **done** 2026-12-21 (taken whole by the user: `Screen::SellArtifact` in `h3_ui::market` for the town screen to host, laid out from `MarketWindow::artifact_sales`; T-20 the place shown in play, the original's labels under `Bugs::Original`; MCL-Q228 (a): SoD's fifth misc position not shown; 47 recordings exact from a Dungeon's Marketplace; design §6.40): **T6d done**; T6e the Hill Fort **done** 2026-12-22 (`h3_ui::hill_fort`, `h3_map_view::hill_fort`, `crate::hill_fort_play`; no engine change; 39 recordings exact, `hill-fort.window.txt` exact; MCL-Q229 to MCL-Q231 (b): the original's three oddities not play's; design §6.41); in parallel from T6e on by the user's instruction (2026-12-21): T6f the Altar of Sacrifice **done** 2026-12-22 (`h3_map_view::altar`, `crate::altar_play` with its level-ups over the window; no engine change; 32 recordings of 201 shots exact, `altar.window.txt` exact; MCL-Q235 to MCL-Q239 answered and built; `MCL-STUB-115` new; design §6.43 to §6.45), T6g the view of the world **done** 2026-12-22 (View Earth and View Air cast in play: `h3_map_view::world`, `crate::world_play`; no engine change; `MCL-STUB-109` lifted, `MCL-STUB-120` and `-121` new; 35 recordings, 32 exact, MCL-Q248's button in the others; `world.window.txt` exact; MCL-Q245 to MCL-Q248 as built, MCL-Q249 (b) queued; design §6.46, §6.47), T6h the combination's question after a gain and the descriptions held over the creature dialog **done** 2026-12-22 (`h3_map_view::gained`, `crate::gain_play`; `MCL-STUB-111` and `-101` lifted, `MCL-STUB-125` and `-126` new; no engine change; thirteen recordings exact, `gain.window.txt` exact; MCL-Q255 answered (a); design §6.48, §6.49): **T6 done**; T7 a whole game **done** 2026-12-22 (five days, two humans, each window opened: 87 commands by the script, the same by hand in the window; design §6.55); T8 M6's
-  closure: seven reviewers' 65 findings fixed, asked or stubbed and every branch merged 2026-12-22
-  (design §6.50 to §6.54, §6.56), the hand test of the kit `m6a` passed the same day; T9 the review list's
-  known differences made the original's (`docs/08-work-process.md`, "Faithful to the original"; `cross-lane`,
-  protocol v161 and v162), five parts joined 2026-12-23 (the windows, the casts, the originals, the network
-  game's meeting, `MCL-STUB-126`; design §6.57 to §6.61), then a second pull request the same day (protocol v166: the
-  exchange screen's chat and the artifact held there on both screens, the facts of the engine and the wire, the waits for
-  a sound, the book over the Altar, the own Shipyard from afar, each gain's question at its gift; §6.62 to §6.67),
-  then a third (protocol v167: a swap with both backpacks full, a network host asked of its start's combination;
-  §6.68, §6.69): **T9 done**; **left:** eight stubs, each with the task that takes it (the review list, below), the
-  user's checkpoint, M6's archive. Done tasks in full:
-  [`E24-log-m6.md`](E24-log-m6.md); the design: [`E24-design-m6.md`](E24-design-m6.md) (§6).
-- **Exit:** each window as recorded; a hot-seat game that opens each one through play, every
-  command the engine's; no client table for a fact these screens show; M6's review list
-  accepted; a hand test on the user's machine.
+Scope, decisions, tasks T0 to T9 and the exit record: `E24-archive.md` (verbatim, its review list too); the
+build record: `E24-log-m6.md`; the design: `E24-design-m6.md` (§6). Built on the sub-lane `map-client-sub1`, which
+goes on with "The last task". The hero screen, the army's dialogs, the meeting (over a server on both machines), the spell book and
+the casts, and the visit windows (Shipyard, market, Altar, Hill Fort, University, Tavern, the hire) are the
+original's, in play every command the engine's; what
+could be recorded is recorded and exact. The user's hand tests of the kits `m6a` and `m6b` passed whole; his last
+decision there, the start's combination asked in the game, is built (design §6.70), and so is what the closure found, the
+specialists' Upgrade away from a town (§6.71). Decisions that bind later milestones (in
+the archive): a dialog both viewers show lives in `h3-ui`; what a screen shows is the engine's view or a query's
+answer, never a client table; an artifact on the pointer goes back where it was picked up at every close. A change to the
+viewer runs `h3map.py drawn` and the windows' sets first. Left: seven stubs, all in "The last task" below.
 
 ### M7 — the town screen (closed 2026-12-23)
 
@@ -296,8 +180,8 @@ command the engine's: 115 stills and 99 sequences exact, 31 window games, a two-
 town screen to day 9; the user's hand test of the last kit, `m7d`, passed whole. Its decision that binds later
 milestones (in the archive): a building's cost, a growth, a price from the engine's own `GameRuleset`, all else
 from the view, the hall's offer and the events; no client table for a fact these screens show. A change to the
-viewer runs `h3map.py drawn` first (it checks the town's stills and sequences too). Left: four stubs (the lane's
-queue, "E24 M7's rest") and six entries of the review list the user has not read singly, which stand as
+viewer runs `h3map.py drawn` first (it checks the town's stills and sequences too). Left: four stubs ("The last
+task" below) and six entries of the review list the user has not read singly, which stand as
 built until he says so (the archive's end of M7).
 
 ### M8 — live play against the server (refined 2026-12-05, M8 T0, with the user)
@@ -376,73 +260,128 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   - **The second look** (the user, 2026-12-23): its seven points built the same day: six in §8.29, §8.53, §8.54 and §8.62,
     Load Game over the network in §8.63 (protocol v168). **T11 done** 2026-12-24 (MCL-Q336, §8.64).
 
-### The last task — the client's gaps no milestone holds (the user, 2026-12-22)
+### The last task — what is open of E24 and no milestone holds (the user, 2026-12-22 and 2026-12-28)
 
-**Who:** the first lane at work on E24 (the lane with M8, `map-client-sub1` with M6, `map-client-sub2` with M7)
-that has finished its own milestone takes it, says so in its HANDOFF, and cuts it with the user at its start
-(M7 finished first, 2026-12-23, and its sub-lane ended with it: nobody has taken it yet);
-the others may then take parts by agreement. E24 closes after it. The rule for all of it: built like the
-original ("Faithful to the original", `docs/08-work-process.md`).
+**Who:** `map-client-sub1`, in a new session. The user, 2026-12-28, 22:23: "Close M6, but this lane is the first to finish out of
+the three client lanes working on this epic, so a fresh session for this lane will take on all of the open items." (It goes before
+the rule of 2026-12-22, by which it would have been M7's.) Its state and how to start: `docs/lanes/map-client/sub1/HANDOFF.md`;
+its tasks: `sub1/QUEUE.md`. The lane goes on with M8 beside it; what M8 leaves without a holder at its closure comes here
+too. E24 closes after both. The rule for all of it: built like the original ("Faithful to the original",
+`docs/08-work-process.md`): recorded and compared where it shows anything, its sounds in the ledger.
 
-- **The right mouse button on the adventure screen** (`MCL-STUB-146`) shows nothing on any turn (`Action::RightPress` is empty;
-  accepted with M3's list, no task since; the largest gap). In the original it holds a popup over: heroes, towns
-  and monsters (their quick views; a monster's number only under Visions, the user's rule of 2026-12-22: else the
-  size word and the plural), every object's text, the hero and town lists' rows, the minimap, the panel's buttons,
-  the resource bar (`E24-design.md` §4.14, §4.15; much is on the wire since v54, v144, v146). In steps, each
-  recorded. M6's T9 may bring the monsters' popup and the hero's quick view under Visions first.
-- **A level-up's offer:** the right press holds the skill's description (`levels.rs`; `E24-design.md` §5.5).
-- **A music track begins at once;** ours is silent until it is decoded, about 180 ms at a hand-over (`audio.rs`).
-- **Sound ledger:** the adventure rows still `missing` (0x4AAB70, 0x4C6FB6, 0x599650).
-- **Screens and data stubbed with no task:** `MCL-STUB-7` (the kingdom overview, the quest log, the adventure
-  options with dig, the puzzle map), `-102` (the map author's biographies), `-103`, `-121` (the Quest Log's and the
-  puzzle map's buttons), `-220` (an ally's quests from its garrison hero's screen, with the quest log: MCL-Q331
-  (b)), `-108` (the spell book's page shared with the battle's), `-125` (the question of a beaten hero's artifacts,
-  over the battle's screen); and what of the three milestones' stubs is still open when it starts.
-- **A computer ally's requests for resources** (`MCL-STUB-152`: "send me 5 wood", GENRLTXT 360 and 361;
-  `E24-design-m6.md` §6.60): the engine's event first, the ai lane's (its inbox); then a `Fact` of
-  `h3_map_view::ending` beside `Sent`, its box as the gift's, over an open window too. Small.
-- **The open questions answered "as the original's"** (the user, 2026-12-22, 20:46; each decision in
-  `docs/lanes/map-client/QUESTIONS-ANSWERED.md`; M7's two in its T9, M8's in its T10). The engine's and the
-  server's parts are told in their inboxes; the sizes are estimates.
-  - *Walking and paths*
-    - **A click or a key stops a walk** after the current step (MCL-Q87 (b); lifts `MCL-STUB-24`). Large: needs the
-      server to stream `Walk` (the engine's half is built, F5).
-    - *Done ahead of time, 2026-12-23 (the user met them in M8's hand test; design-m8 §8.62): each step lifts its fog and
-      takes its points (MCL-Q39 (a)), the Swan Pond's bar (MCL-Q92 (a)), a path past today's reach (MCL-Q88 (a)), the
-      cursor's days (MCL-Q37 (a)'s first part), the way to a monster's own tile (`MCL-STUB-55`).*
-    - **The cursor's swords over a defended town or garrison, a visited bank's guards in its hint** (MCL-Q37 (a)'s rest).
-      Both need the engine.
-  - *The fog and other players' moves*
-    - **An enemy hero steps out of the fog and back into it** (MCL-Q44 (a)). Medium, needs the engine; amends
-      ADR-0016 point 6 (its text in a `shared/` pull request).
-    - **The hourglass of a computer's turn** fills by its heroes' movement (MCL-Q43 (a)). Small, needs the engine and
-      the server, which send the glass's level alone, no numbers.
-    - **The view goes to each of a computer's heroes in sight**, one that stands still too (MCL-Q45 (a)). Medium,
-      needs the engine.
-    - **A computer's hero taking something beside him** is shown: view, turn, fading, sound (MCL-Q46 (a)). Medium,
-      needs the engine.
-  - *Texts from the engine* (each small, needs the engine)
-    - **"Already visited"** at a once-per-hero object, and the Library's refusal of a low level (MCL-Q42 (a)).
-    - **An ordinary week's and month's name** drawn at random, the same for all players (MCL-Q40 (a)).
-    - **The exact number of monsters that ask gold to join** (MCL-Q63 (a)).
-    - **A freed abandoned mine's real resource** (MCL-Q48 (a)).
-  - *Sounds and small ones*
-    - **Each battle draws one of 8 opening sounds and one of 4 tracks** (MCL-Q96 (a)). Small.
-    - **A map battle's obstacles are the tile's own** (MCL-Q49 (a)), the obstacles only, never the dice. Medium, the
-      battle lane's: the original's generator (`docs/formats/installation.md` §7.66, "Draw-exactness").
-    - **Enter on the map moves the view** (MCL-Q108 (a)). Small, after a reading.
-    - **A hero's walking pose** at a hot seat's turn start and after unseen moves (MCL-Q82). Small, after a reading
-      (0x4CCAB4).
-    - **Auto Combat enabled when a computer attacks**, in the recorded test games (MCL-Q83 (a)). Small, in the server:
-      `h3-server record` keeps a scripted player a computer.
-    - **A chest's box with both amounts in a replayed record** (MCL-Q41 (a)). Small, the client's alone.
-- *Not built, slips of the original (the user, 2026-12-22):* the empty box of a map's timed event with neither text
-  nor resources.
-- *Nothing to build:* the map's track after a battle goes on at its kept place in the original as in ours (MCL-Q78,
-  settled 2026-12-22 by the game's own sound library; `MCL-STUB-11` lifted).
-- **Still to be recorded or read, by an agent under Wine, not by the user:** Town Portal to an ally's town and
-  Dimension Door from a boat (M6 T9's rest); a battle against another player's hero that ends in a draw
-  (`MCL-STUB-12`); whether `map_timed_events` 0x4CD910 holds a negative amount at 0 (MCL-Q86, a reading).
+**The list below is a proposal** (M6's closing session, 2026-12-28): its cut and its order are refined with the user at the new session's
+start. *Size:* small, a part of a session; medium, about one; large, several. *Needs:* "client" is this lane's crates
+alone; "engine", "wire", "server" a `cross-lane` pull request with the user's consent; another lane first where it says so.
+Each stub's text is in `docs/stubs.toml`, each answered question's in `docs/lanes/map-client/QUESTIONS-ANSWERED.md`.
+
+**L1 — The visits that tell nothing** (the user met it in his hand test of the packaged client, 2026-12-28)
+
+| Item | Id | Size | Needs | Source |
+|---|---|---|---|---|
+| The boxes and the gains of 17 classes of objects (a Water Wheel, a Campfire, a Sea Chest, a Scholar, a Shrine, a Witch Hut, …): no box in play, the resource bar too low until the next turn or a town screen's close | none | large | client | `sub1/QUEUE.md`, L1: the table, the reasons, the proposal (a63b8c557) |
+| The mouse-over's visited marks: an asked object's, a Keymaster's Tent's, one a battle drops | `MCL-STUB-23` | medium | client | M5 |
+| A mine's sound at a revisit after its guards are beaten | `MCL-STUB-25` | small | client | M5 |
+
+**L2 — The computers play in a local game** (today every computer's turn is ended at once: a single game has idle opponents)
+
+| Item | Id | Size | Needs | Source |
+|---|---|---|---|---|
+| The computers' turns hosted: `h3_sim::computer::Host` in `h3_map_client::host`, fair by default, the faithful one an option; its memory in the save; the unowned battle sides by the same host | `MCL-STUB-5` | large | client; the save is the client lane's (`h3-client`'s `save.rs`; its `CLT-S2` waits for this) | `sub1/QUEUE.md`'s inbox, 2026-12-08 and 2026-12-22 (E31 T5c, T7e) |
+| A computer's attack on a human in play's window | `MCL-STUB-13` | medium | client, with the above | M5; `E24-design.md` §5.34 |
+| The computers' music, its fall and return at a new day | `MCL-STUB-5` | small | client, with the above | `E24-design.md` §5.48 |
+
+**L3 — The right mouse button on the adventure screen** (the audit's largest gap)
+
+| Item | Id | Size | Needs | Source |
+|---|---|---|---|---|
+| Every other tile's text (`object_popup_text` 0x4137C0, not read whole), a town's popup, a garrison's, the hero and town lists' rows, the minimap's, the panel's and the resource bar's help; a monster's and a hero's are built (`E24-design-m6.md` §6.58) | `MCL-STUB-146` | large, in steps | client; much is on the wire (v54, v144, v146) | M3's list; `E24-design.md` §4.14, §4.15; the hand test of `m7b` |
+| A level-up's offer: the right press holds the skill's description | none | small | client | M4's list; `levels.rs`; `E24-design.md` §5.5 |
+
+**L4 — After a battle**
+
+| Item | Id | Size | Needs | Source |
+|---|---|---|---|---|
+| Necromancy's raised creatures: the pickup's sound and the box (GENRLTXT 146, 147) after a won battle | none | medium | client (`CreaturesRaised` is told) | the sound ledger, 0x4AE56B ("later"); `E24-design.md` §5.19 |
+| A guarded pile, scroll or artifact: what it gives and its removal after the fight | `MCL-STUB-22` | medium to large | client | M5 |
+| A guarded map event's text and rewards | `MCL-STUB-14` | medium | client | M5 |
+| A reward's army dialog after its guards' battle | `MCL-STUB-20` | medium | client | M5 |
+| The level-ups after another player's garrison is attacked; another human's level with one offer or none | `MCL-STUB-21`, `-26` | medium | client | M5 |
+| A hidden battle's boxes: a beaten hero's combination, Eagle Eye's, the captured artifacts' | `MCL-STUB-125`, `CLT-STUB-22` | medium | client | M6; `sub1/QUEUE.md`'s inbox, 2026-12-28 (#1834) |
+| A draw against another player's hero, and a garrison's battle, on the map | `MCL-STUB-12` | small | a recording first (Wine) | M5 |
+
+**L5 — What the engine must tell: texts and lists** (one `cross-lane` pull request, one protocol version)
+
+| Item | Id | Size | Needs | Source |
+|---|---|---|---|---|
+| "Already visited" at a once-per-hero object; the Library's refusal of a low level | MCL-Q42 (a) | small | engine, wire | M4 |
+| An ordinary week's and month's name drawn at random, the same for all players | MCL-Q40 (a) | small | engine, wire | M4 |
+| The exact number of monsters that ask gold to join | MCL-Q63 (a) | small | engine, wire | M5 |
+| A freed abandoned mine's real resource | MCL-Q48 (a) | small | engine, wire | M4 |
+| The cursor's swords over a defended town or garrison; a visited bank's guards in its hint | MCL-Q37 (a), the rest | medium | engine, wire | M4 |
+| A map author's biography of a hero | `MCL-STUB-102` | small | engine, wire | M6 |
+| A record's random artifact drawn as what it became | `MCL-STUB-1` | small | engine, wire | M4 |
+| A town taken later stands last in the town list | `MCL-STUB-216` | small | the town lane first (its inbox, 2026-12-23) | M7; design-m7 §7.92 |
+
+**L6 — A computer's turn as the original shows it** (after L2; one protocol version)
+
+| Item | Id | Size | Needs | Source |
+|---|---|---|---|---|
+| `ai_hero_turn` 0x5261F0 and its callers read for what they show | none | medium | a reading | M4's review item 6 |
+| An enemy hero steps out of the fog and back into it | MCL-Q44 (a) | medium | engine, wire; ADR-0016 point 6 amended (`shared/`) | M4 |
+| The hourglass fills by the heroes' movement: the glass's level told alone, no numbers | MCL-Q43 (a) | small | engine, server | M4 |
+| The view goes to each of a computer's heroes in sight, one that stands still too | MCL-Q45 (a) | medium | engine, wire | M4 |
+| A computer's hero taking something beside him: view, turn, fading, sound | MCL-Q46 (a) | medium | engine, wire | M4 |
+| A computer's hero beaten by another computer's in sight dissolves | `MCL-STUB-88` | small | client, with the above | M8; design-m8 §8.54 |
+
+**L7 — A click or a key stops a walk**
+
+| Item | Id | Size | Needs | Source |
+|---|---|---|---|---|
+| The walk one command, its steps streamed, the rest cancelled after the current step | MCL-Q87 (b), `MCL-STUB-24` | large | server and client; the engine's half is built (`AdventureCommand::Walk`, F5, ADR-0017 point 13) | M5's hand test |
+
+**L8 to L10 — The adventure options, the quest log, the Kingdom Overview** (the notices of `MCL-STUB-7`; each a screen to read, record and build;
+their facts are on the wire)
+
+| Item | Id | Size | Needs | Source |
+|---|---|---|---|---|
+| **L8** The adventure options with the dig, and the puzzle map; the view of the world's puzzle button | `MCL-STUB-7`, `-121` | large | client (`GameQuery::Puzzle`) | `sub1/QUEUE.md`'s inbox, 2026-12-05 (E09 T74); `map.toml` 0x4051D0, 0x41AB00, 0x41A7F0 |
+| **L9** The quest log, from the panel, the hero screen and the meeting | `MCL-STUB-7`, `-103` | large | client (the view's `quests`) | `map.toml`, `quest_log_open` 0x52E430 |
+| **L9** An ally's quests from its garrison hero's screen | `MCL-STUB-220` (MCL-Q331 (b)) | small | engine, wire, the security doc | M7; `sub1/QUEUE.md`'s inbox, 2026-12-23 |
+| **L10** The Kingdom Overview; its heroes page offers the specialists' Upgrade (`creature::specialty`) | `MCL-STUB-7` | large | client | `map.toml` 0x51E8D0, 0x51BD50, 0x51EE50; `E24-design-m6.md` §6.71 |
+
+**L11 — Sounds and small ones**
+
+| Item | Id | Size | Needs | Source |
+|---|---|---|---|---|
+| Each battle draws one of 8 opening sounds and one of 4 tracks | MCL-Q96 (a) | small | client, the client lane's crate | M5 |
+| Enter on the map moves the view | MCL-Q108 (a) | small | a reading first (`adventure_key_down` 0x408C40) | M8 |
+| A hero's walking pose at a hot seat's turn start and after unseen moves | MCL-Q82 | small | a reading first (0x4CCAB4) | M5 |
+| A music track begins at once (ours after its decoding, about 180 ms) | none | small to medium | client (`audio.rs`) | M2's list |
+| The last track asked for again at a visit's end | none | small | client | the sound ledger, 0x4AAB70 (`missing`, this lane's only one) |
+| A step on a road sounds as the terrain's `HORSE2x`: an option, asked of the user first | MCL-Q11 (c) | small | client | `sub1/QUEUE.md`'s inbox, 2026-11-27 |
+| The minimap's drag feels slow to the user: measured against the original's | none | small | client | `sub1/QUEUE.md`'s inbox, 2026-12-16, (1); the kit `m7a` |
+| A Host the server refuses ends without a word: a box in the client's words | none | small | client, the client lane's crate | `sub1/QUEUE.md`'s inbox, 2026-12-22 (E22's try, (1)) |
+| The arrows of a hero a Castle Gate sent | `MCL-STUB-212` | small | client | M7; design-m7 §7.98 |
+| An ally's human's hero visited by a town event's building | `MCL-STUB-219` | small | client's host | M7; design-m7 §7.95 |
+| A computer ally's requests for resources | `MCL-STUB-152` | small | the ai lane's event first (its inbox); then a `Fact` of `h3_map_view::ending` | `E24-design-m6.md` §6.60 |
+| A map battle's obstacles are the tile's own, never the dice | MCL-Q49 (a) | medium | the battle lane first (its inbox): `docs/formats/installation.md` §7.66 | M4 |
+
+**L12 — Records, and what was never recorded**
+
+| Item | Id | Size | Needs | Source |
+|---|---|---|---|---|
+| A chest's box with both amounts in a replayed record | MCL-Q41 (a) | small | client | M4 |
+| Auto Combat enabled when a computer attacks, in the recorded games | MCL-Q83 (a) | small | server (`h3-server record` keeps a scripted player a computer) | M5 |
+| A record's days left and last warning; a declined guards' question; a hot seat's defended battle | `MCL-STUB-4`, `-15`, `-16` | medium | client; `-15` the wire | M4, M5 |
+| An object added in play, in a record drawn on its map's file (the test tooling's alone) | `MCL-STUB-70` | small | client | M8 |
+| Town Portal to an ally's town, Dimension Door from a boat | none | small | recordings (Wine) | M6's list, 28 |
+| Whether `map_timed_events` 0x4CD910 holds a negative amount at 0 | MCL-Q86 | small | a reading | M5 |
+
+**Not on the list:** *slips of the original, not built (the user, 2026-12-22):* the empty box of a map's timed event with neither text nor
+resources. *Nothing to build:* `MCL-STUB-71` (no such object is known), the map's track after a battle (MCL-Q78). *M8's, while it is
+open:* `MCL-STUB-36`, `-40`, `-50`, `-54`, `-83`, `-85`, `-86`, `-89`, `-90`, `-93`, `-97`. *Done of the answered twenty* (2026-12-23, design-m8 §8.62):
+MCL-Q37 (a)'s days, MCL-Q39, Q88, Q92. *The user's, when he has a minute:* six entries of M7's review list never read
+with him singly stand as built until he says so (`E24-archive.md`, "M7's closure additions").
 
 ### The parallel plan (the user, 2026-12-04)
 
@@ -452,7 +391,7 @@ holds the id ranges. The user's plan; the points after the first the agent's, *p
 confirmed at the milestones' T0s.
 
 - **Who:** the lane M5 (closed 2026-12-05), then M8; `map-client-sub1`
-  M6; `map-client-sub2` M7 (closed 2026-12-23, the sub-lane ended). Each milestone begins with its
+  M6 (closed 2026-12-28), then "The last task"; `map-client-sub2` M7 (closed 2026-12-23, the sub-lane ended). Each milestone begins with its
   T0 with the user, as M5 did.
 - **The dialogs both screens show have one owner, M6's** (confirmed by the user at M6 T0). The original shows the same dialog
   from a map's object and from a town: the recruit dialog (a dwelling's hire, the town's
@@ -541,166 +480,8 @@ confirmed at the milestones' T0s.
 M1's review lists (three reviewers, T6b; the list accepted), M2's (accepted at T6b2a), M3's
 (six reviewers at T7, the list accepted at T7c1) and M4's (six reviewers at T6, the list
 accepted at M5 T0 with the user's six answers), M5's (accepted at its closure, T8, with its
-additions T9 to T12) and M7's (read with the user at T8, its known differences built at T9; six
+additions T9 to T12), M6's (read with the user at T8, its known differences built at T9) and M7's (the same; six
 entries stand as built until he says so): `E24-archive.md`. Later milestones add theirs here.
-
-**M6's** (compiled 2026-12-22 at its closure, T8, from the design notes §6.1 to §6.56 and the fixers'
-reports; read with the user the same day, who accepted an entry only where it is the original's; brought to
-that at T9, §6.57 to §6.67). "Not recorded": no capture of the original shows the case, ours follows the
-reading of its code. **29 entries, no open question, 10 stubs:**
-
-- **The original's now, nothing left:** 2 to 6, 8, 10 to 13, 16, 19, 22, 23, 26, 27.
-- **Other than the original's by the user's word:** 1 and 9 (an artifact on the pointer stays where it was
-  picked up); in 3 a key let go under a held box, in 15 Scuttle Boat's pointer, in 18 an ally's own order.
-- **What is left held by a stub** (named in the entry): 14, 17, 20, 21, 25.
-- **Of no original, or not shown there:** 7, 24, 28, 29.
-
-**Every window**
-
-1. **A turn's time running out with a window open:** the window closes by itself with its Cancel,
-   nothing bought or cast, then the "Your time has expired" box. An artifact on the pointer stays
-   where it was picked up *(the user, 2026-12-22, for every close: §6.57)* (§6.50; kit part 6).
-2. *(settled at T9, §6.57: the windows offer nothing the game refuses, as the original's; the one purchase
-   without room is MCL-Q227 (a)'s)*
-3. **A box held by the right button** ends at that button's release or at a left press, which does
-   nothing else (the original's, recorded at T9, §6.59; the town screen's own too since then). A key
-   let go meanwhile lets its button go without a click; the original leaves it pressed (CLT-Q39 (b)).
-4. **The creature in its dialog** moves over the hero screen, the army dialog, the meeting, the Altar
-   and the Hill Fort, as the original's *(from the hire dialog too since T9, §6.57)* (§6.4, §6.54).
-5. **No fade:** the windows open and close at once, the map standing still under them and drawn again
-   at the close: the original's, recorded for ten kinds of window (T9, §6.59).
-6. **The windows' hotkeys** are the original's letters, fixed in the code; only the spell book's can
-   be changed in a player's key file *(Split's D built at T9, §6.57)* (§6.3, §6.11, §6.21, §6.52).
-7. **Over a server** the spell book, a cast's targets, the Tavern's rumour and the Thieves' Guild wait
-   for the answer and take no input meanwhile, Escape neither, with no sign of it. M6's windows were
-   tested over a server, never played there by hand (§6.22, §6.30, §6.35, §6.36).
-
-**Hero screen**
-
-8. **Dismiss:** after the yes the screen closes, the hero dissolves off the map with its sound, the
-   lists and the minimap are drawn again and no hero is selected. The user confirmed it from memory
-   (the kit `m6a`'s part 3, 2026-12-22); recorded and made exact at T9 (`dismiss`, §6.59).
-9. **An artifact on the pointer** is the window's alone: the game gets one move, at the drop. A swapped
-   artifact therefore stays, for the game, where the held one came from until it is dropped too, and
-   a combination is asked before the move is made (§6.12 to §6.14).
-10. *(made the original's at T9, §6.60: opened from a meeting, the army dialog or a garrison's exchange,
-    its list of heroes takes every hero's moves)*
-
-**Spell book and casts**
-
-11. **The pages turn** with the original's animation, unless "Animate SpellBook" is off: made identical at
-    T9 (§6.58). The battle's book turns them without it still (the client lane's inbox).
-12. **After a cast** the map waits until the spell's sound has ended: made identical at T9 (§6.58; that Windows
-    waits too is settled by the game's own sound library, MCL-Q289), as every other wait for a sound (a hot
-    seat's turn, a building built); the player can turn them off as under HD (`wait_for_sounds`, §6.62).
-13. **A cast refused for a reason the original has no box for:** none that a player can meet differs from the
-    original (§6.58's table).
-14. **Visions:** a right press on a monster and on a hero shows the original's popup, the numbers under
-    Visions: made identical at T9 (§6.58; MCL-Q291). Every other tile's right press, and the lists', show
-    nothing yet (`MCL-STUB-146`).
-15. **After the cast:** Scuttle Boat's pointer gives way to the map's once the boat is sunk, as every
-    other cast's (the original leaves it until the mouse reaches another tile: a slip, fixed in play
-    by the user's word, MCL-Q290). After a jump, whether the hero
-    "may still move" is the original's test since T9: its points against a step from its own tile (§6.66).
-
-**Meeting**
-
-16. **The Scholar's box** before the meeting (who taught and learned which spells, at most eight
-    pictures): recorded at T9 and made exact (each list its highest level first; a spell above 57
-    named and pictured one off, in every window; §6.59), with an ally's hero too (§6.67).
-17. *(made the original's at T9, §6.57: a worn artifact swapped onto the other hero's combination that does
-    not fit back on the giver; with both backpacks full it stays on the pointer until it has a place, §6.68, and
-    nothing is lost at a close, as it can be in the original: MCL-Q211 (b), MCL-Q264)*
-18. *(settled by the user, 2026-12-22: an ally's backpack turned at the meeting stays the ally's own order;
-    his creatures' morale and its description the original's since T9, §6.57, §6.66)*
-19. **In a network game** the meeting is open on both players' machines, as the original's: the arrow of
-    who acts, the button that hands the action over, both giving their own hero's things, the chat between the
-    armies, which every game has (Tab; T9, §6.61); an artifact on the acting player's pointer gone from its
-    place on both screens.
-
-**Altar, Hill Fort, view of the world, combinations**
-
-20. **The view of the world** opens by V too, the plain view (made identical at T9, §6.58); the adventure
-    options' button for it waits for that dialog (`MCL-STUB-7`; §6.46, §6.47). Its minimap marks the unexplored
-    mines and towns as the original's since T9 (§6.67); its puzzle map's button (`MCL-STUB-121`) shows a notice yet.
-21. **The question to assemble a combination after a gain** (a purchase, a pickup, a reward), answered
-    yes in a market or before a level-up, is carried out once that window closes; nothing on the
-    screen shows the difference. A new game's bonus artifact asks on the map, first thing in the first turn of
-    every human whose bonus completed a combination *(the user at the hand test, 2026-12-23: over the loading
-    screen, of the first human alone, it is a slip of the original's; MCL-Q265, `MCL-QUIRK-100`, §6.70)*. A beaten
-    hero's artifacts ask nothing (`MCL-STUB-125`; §6.48).
-
-**Tavern, markets**
-
-22. **A hire at a map's Tavern** shows on the map as the dialog closes: the new hero on the Tavern's
-    entrance facing right, the lists, the gold; the visiting hero stays selected: the original's,
-    recorded at T9 (`tavern-hire`, §6.59).
-23. *(made the original's at T9, §6.57: the rumour's leader by his own name; the offered hero's numbers were;
-    a dismissed hero's visit bonuses end with its service: MCL-Q285 (a), `ADV-QUIRK-94`)*
-24. **The Tavern's film** comes from the installation's `Data\Video.vid`; without it its place stays
-    empty, told in play's report alone. Back from the Thieves' Guild or a held
-    hero it goes on where it stood: the original's, recorded (§6.35, §6.36, §6.59).
-25. **Markets:** *(a player sent resources is told by whom, as in the original, since T9, over an open window
-    too: §6.60; a computer's requests not at all, `MCL-STUB-152`)*. With
-    other packs' content: a creature the original does not know is left out of the
-    Freelancer's Guild, a pair without a price trades nothing, a price of 0 shows "1/0" (§6.37 to
-    §6.39).
-
-**Army, hire, the map's visits**
-
-26. *(made the original's at T9, §6.57: the army panel after each purchase, the resource bar at the close,
-    recorded)*
-27. **Small differences on the map,** gone at T9 (§6.59): a random dwelling has the one entrance of what
-    it became; a game's record played back shows the Shipyard's dialog; the four elementals' frame on
-    a RoE map was the original's already (only a RoE campaign has the neutral one).
-
-**Never seen in the original, and formats**
-
-28. **Not recorded:** Town Portal to an ally's town; Dimension Door from a boat. The rest is recorded
-    since T9 and exact (§6.59): a RoE's and AB's map plays with Shadow of Death's hero screen, meeting
-    and Altar, as the original's does; bad morale's and bad luck's boxes, a Spell Scroll's, an
-    anti-magic garrison, Town Portal to the other level and with every town visited, a University
-    visitor of eight skills, a press let go over another item. The status line names the item under
-    the mouse again after a click, a drop or a press let go elsewhere (recorded; its cause not found
-    in the code).
-29. **Formats:** `clients/map/layouts/adventure.toml` has a table per window (pictures and fonts, the
-    places in the code); an artifact's picture is found by its number in the pack, so a pack
-    that reorders them shows wrong ones (a spell's by the original's number since T9); the server's answer on a cast's targets also carries
-    the refusal shown before the target's dialog (§6.3 to §6.47; §6.30, protocol v145).
-
-**Open questions (`docs/OPEN-QUESTIONS.md`, "Map client sub-lane 1")**
-
-None blocks anything.
-
-- *(MCL-Q264, item 17's swap with both backpacks full: one command, all of it or none; MCL-Q265, the start's question:
-  in the game, at each player's own first turn; both by the user, 2026-12-23)*
-
-- *(MCL-Q201, Q202, Q205, Q208 to Q211: answered by the user, 2026-12-22, `QUESTIONS-ANSWERED.md`; what
-  they change built at T9, §6.57)*
-- *(MCL-Q214, a team-mate's hero met in a hot seat: gifts alone; MCL-Q285, a dismissed hero's visits' bonus
-  ends with its service, `ADV-QUIRK-94`; MCL-Q286, a swapped artifact stays where the dropped one came from;
-  MCL-Q291, the owner sees its own hero's disguise: each answered (a) by the user, 2026-12-22)*
-- *(MCL-Q287, a boat built at an own Shipyard clicked from afar: play shows the price on the resource bar at once,
-  (b), by the user, 2026-12-23; the original's old numbers a drawing slip)*
-- *(MCL-Q289, a cast holds the map until its spell's sound is over: (a), the original's wait, settled by the game's
-  own sound library, 2026-12-22)*
-
-**Open stubs of M6 (`docs/stubs.toml`)**, seven, none M6's to build: "The last task" takes those no milestone holds.
-
-- **MCL-STUB-7:** the kingdom overview, the quest log and the adventure options (dig, puzzle map, plain
-  view of the world) show a notice; no milestone has them yet.
-- **MCL-STUB-102:** a hero's biography written by the map's author is not shown (his type's, or his
-  name); the engine's view lacks it.
-- **MCL-STUB-103:** the Quest Log button does nothing on the hero screen and at the meeting.
-- **MCL-STUB-121:** the view of the world's puzzle map button shows a notice.
-- **MCL-STUB-125:** a beaten hero's artifacts that complete a combination ask nothing in a hidden battle;
-  the hero screen's right press assembles them.
-- **MCL-STUB-146:** a right press on the map shows a monster's and a hero's popup alone: no other tile's text,
-  no town's or garrison's, none over the lists and the panels.
-- **MCL-STUB-152:** a computer ally's requests for resources are not told; the engine makes none yet.
-
-The town's market screens (the Conflux's button to the Artifact Merchants, a town's Freelancer's Guild)
-are M7's T6e3's to host, and on M7's list. No `missing` row of M6's in `docs/exe/sounds.toml`.
 
 **M8's** (queued for its closure, T9; the seven reviewers' list of 2026-12-22 without what their
 fixes and the user's answers settled, with the choices of T7b3 to T8b). Each item: what a player

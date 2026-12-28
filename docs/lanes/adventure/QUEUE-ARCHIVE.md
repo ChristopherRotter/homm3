@@ -5181,3 +5181,20 @@ Increment 4's design note is `docs/epics/E12-design.md` Part G (§54 to §72), i
 - **E12 T43** small fixes (§66): the three seeds of the inbox's 2026-12-07 note; the four regions of `h3-game`'s `setup.rs` (the Catapult wear, the closure of a hero with custom artifacts) that only other crates' tests run: a test core with a catapult (a creature with `war_machine` and `catapult`, its artifact, the battle row). **Status:** ready.
 - **E12 T44** the exchange without an index (§66; decision 88): `ArmyRef::MapGarrison` a unit, the index in the game's decision alone, handed to the adventure's `manage`; `DecisionView::Exchange`, `ExchangeOpened`, the wire, the replay's `m:<slot>` (format v43, nine goldens' files to look at), the policy's `Bar` and its memory's encoding, `choose_fair`'s mapping, the map client's `Whose`; `06-security.md`'s line. **Depends on:** T39.
 - **E12 T45** the audit (§71): increment 4's and E12's exit criteria, the sweep over the 160 maps again, the ADRs and the security doc as built, both archived, the README and the backlog (`shared/`). **Depends on:** all.
+
+## Inbox note acted upon (moved 2026-12-28, `adventure/visions-purchase-oracle`: the model's gap, no engine change)
+
+- 2026-12-22 (`map-client-sub2`, found by E24 M7 R6's scoped verify; **a latent gap of `h3-map`'s
+  oracle, to fix**): `every_step_keeps_the_commands_invariants` (`tests/play.rs`, the hire's
+  `held(rest)`) failed on a new random seed: a dwelling's purchase of creature #144, which closes
+  the dialog, is followed by another player's town told at its top level (`TownChanged` level 3
+  with its income), which the oracle does not allow there: a Visions creature joining flips it
+  (E12 T30, TWN-VEW-003). No event of R6's in it. Reproduce: append `cc
+  903e72c0ccb9db72260f09d4df4bbd08943709cff4becd8608ac2aff722eac26` to
+  `crates/h3-map/proptest-regressions/tests/play.txt` (left out of the branch: it fails there, and on `master` 22eb535ee's code the same).
+  **Done:** the engine is right (E12 T30: `h3_game`'s `visions::Moved` tells the flipped views
+  after the command, towns first, then map garrisons; #144 is the Rogue, the hero's first).
+  `check_hire` now accepts exactly those views after such a purchase, as the buyer's two
+  observations differ, and nothing else (`tests/play/visions.rs`, with the case as a fixed test:
+  a town and a garrison in reach, a town out of it, a hero who has Rogues already). Both seeds
+  committed, this one and #1833's CI's (`bef2345e…`).

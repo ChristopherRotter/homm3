@@ -13,8 +13,12 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
 - **No freeze for loading content** (the user, at E24 M5's closure, 2026-12-05): the window's loop never stops to
   load or decode (a battle, its sounds, a screen, a clip) while the screen should move or answer. Such work is
   done ahead of time or off the loop, and measured (the window's report: the frames after their time).
-- **`Scrollbar::set_value` reports late, as the original's** (0x5961E0): the value before counts as reported, so a
-  step back to it is told to no one (CLT-Q198 (3)). A move of the client's own goes through `Scrollbar::wheel`.
+- **`BattleStarted` may name a hero the player's view does not hold yet** (at a jump's exit; the reveal comes after
+  the command's events; CLT-Q199 (a)): take names and portraits from the battle's own snapshot, never look the ids up
+  on the map at the battle's start.
+- **A scroll bar takes its profile** (`Scrollbar::new(look, bugs)`; CLT-Q198 (c)): after a caller's `set_value` the
+  original's tells no one of a drag back to the value before, the client's always tells the next move. A caller passes
+  its own `Bugs`, never a constant outside the comparisons.
 - **Tests over the staged installation** (M6 T7b; review item 62, kept so by the user at T7c): `battle::tests::staged`'s `cargo test`s need `Data/H3bitmap.lod` (`$H3_INSTALL`, else `original-data/install`); without it they print "skipped" and pass, so CI checks nothing there. After touching the window's loop, run `check.sh` with the data staged. With `H3bitmap.lod` but not the rest they fail ("H3sprite.lod: not found"): `scripts/sandbox-setup.sh` copies only the engine's files, so `cp -rn` the staged `original-data/.` into the clone right after `sandbox-setup.sh` returns: its baseline runs in the background and reaches these tests minutes later (E27 M2 T6b1: copied hours later, the baseline failed on them) (HANDOFF, "Stage").
 - A new dependency of a pure crate goes into `h3-view/tests/purity.rs`'s allowlist deliberately; a window or audio crate belongs in an adapter crate, not in `h3-view`'s pure library.
 - Sound in a sandbox: `SDL_AUDIO_DRIVER=disk` (the mix in `./sdlaudio.raw`).
