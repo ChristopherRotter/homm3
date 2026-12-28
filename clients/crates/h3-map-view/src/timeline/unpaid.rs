@@ -33,7 +33,7 @@ impl Loop {
         let Some(host) = self.host.as_ref().filter(|h| h.routes) else {
             return self.last_unpaid().then_some(next);
         };
-        let here = self.stand_now().and_then(|s| Some((s, host.reach(s)?)));
+        let here = self.stand_now().and_then(|s| host.reach(s).map(|r| (s, r)));
         let (stand, reach) = here.filter(|(_, r)| !r.cut)?;
         let guarded = |&(_, at): &(Direction, Pos)| {
             let at = (i32::from(at.x), i32::from(at.y));
