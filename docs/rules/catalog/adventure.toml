@@ -254,6 +254,13 @@ quirks   = ["ADV-QUIRK-2", "ADV-QUIRK-3", "ADV-QUIRK-17"]
   confidence = "high"
   note       = "Confirms the reading's points left after a step (D-3, ADV-Q3): VCMI's drop below the step's own cost refuted by D3a and D3c, the wiki's no drop by D3b and D3d. The diagonal exception rests on the reading. Regression test: the_points_left_after_a_step_reproduce_batch_2."
 
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "clients/map/timelines/game-road.txt, game-road-first.txt, game-road-key.txt (the capture harness, Complete 4.0 Heroes3.exe under Wine without HD, 2026-12-28): 85 points left where a dirt road (75 a step) ends, the grass past it 100: a walk past the road stops at its end with 0 in the last paid step's millisecond; the step past it by itself, clicked twice or by an arrow key, leaves the hero where it stands with 0. Also batch E8a's E8-4 (E08 T68a)"
+  retrieved  = "2026-12-28"
+  confidence = "high"
+  note       = "Regression tests: the_last_step_not_paid_takes_the_points_left and the others of h3-adventure's state/tests/unpaid.rs."
+
 [[rule]]
 id       = "ADV-MOV-007"
 title    = "Where a hero may step"
