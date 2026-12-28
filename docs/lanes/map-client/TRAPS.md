@@ -1151,6 +1151,9 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   that consumes answers (`Remote::came`) without telling `wait` hangs a battle.
 - **Play waits for a sound where the original does, unless the player's `wait_for_sounds` is off** (M6 T9,
   MCL-Q89, design-m6 §6.62); without one heard (muted, a silent recording, a test) nothing waits.
+- `BattleStarted` may name an enemy hero the view does not hold yet: a jump onto an exit where it stands out
+  of sight, its reveal following the command's events (CLT-Q199 (a), the user, 2026-12-28). Take both heroes
+  from the battle's `Snapshot`; a lookup on the map at that event finds nothing.
 - **Over the wire a command's frames come in pieces** (E24 M8 T4b, design-m8 §8.17): a battle's
   opening `GameEvents` and its `Snapshot` may come in two reads, so `Seats` keeps an opening past
   a batch's end for a host whose `Host::whole` is false, and a seat's own command folds only its
