@@ -143,7 +143,7 @@ fn a_hot_seat_s_view_shows_the_computers_after_it_and_is_left_at_the_next_human_
         // The box names Ann and her hero; the battle is Red's, by Blue's record's number.
         let (record, _) = blues.record().unwrap();
         let began = record.messages.iter().find_map(|m| match m {
-            h3_protocol::wire::ServerMessage::GameEvents { n, events } => (events.iter())
+            ServerMessage::GameEvents { n, events } => (events.iter())
                 .any(|e| matches!(e, GameEvent::BattleStarted { .. }))
                 .then_some(*n),
             _ => None,
