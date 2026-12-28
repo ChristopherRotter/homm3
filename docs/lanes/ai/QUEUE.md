@@ -54,6 +54,15 @@ shape, it waited for E31 alone; its increments are cut at its start. Or E25's in
 
 ## Inbox
 
+- 2026-12-28 (the rmg lane, E30 T7a and T7b, `e30/verdict`; **a finding of about 10 000 fair games, no hurry**;
+  `docs/epics/E30-log-verdict.md`): **the fair player (policy version 43) gives a refused command** in three games:
+  `MoveHero` with a path of one step, refused `NotNeighbour { step: 0 }` (`base:faithful`, Normal). The smallest, S,
+  15 times from day 55, the first `HeroId(1)` to (10, 14, 0):
+  `h3 rmg generate --out s1009.h3m --preset sod:default --seed 1009 --size s --levels 2 --water none --humans none
+  --players 2 --computers 0`, then `h3 ai sweep s1009.h3m --days 112 --profiles base:faithful --difficulties 1
+  --seed 11 --out <folder>`. The game goes on by the system's step. (The first mover's loss that stood here was this
+  lane's own error: T7b.)
+
 - 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-chat`; **asked, no hurry**): the original's computer
   also **asks** a human ally for resources (`MCL-STUB-152`; `ai_ally_resource_share` 0x4294FB, a share below 0:
   design-m6 §6.60). Your computer computes the shares it gives alone (CPU-TWN-015). Needed: an event beside

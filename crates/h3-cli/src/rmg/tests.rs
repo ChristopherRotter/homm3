@@ -1096,3 +1096,236 @@ fn bench_generates_objective_maps_too() {
     );
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+/// E30 T7b: a twin is the same map for both its players: with its levels exchanged and its colours swapped it is
+/// itself again, whichever start it keeps and whichever level comes first in the file; the game builds it.
+#[test]
+fn a_twin_is_the_same_for_both_its_players() {
+    use h3_map::model::Body;
+    let packs = root().join("packs");
+    let map = |levels: &str| {
+        let mut args = strings(&["--out", "none", "--packs-dir", packs.to_str().unwrap()]);
+        args.extend(strings(&["--seed", "8", "--size", "s", "--humans", "none"]));
+        args.extend(strings(&["--players", "2", "--computers", "0"]));
+        args.extend(strings(&["--water", "none", "--levels", levels]));
+        let file = generated(&args).unwrap().file;
+        h3_map::read(&file, &h3_map::Limits::default()).unwrap()
+    };
+    let raw = map("1");
+    let rules = crate::ai::census::original_rules_of("base:faithful").unwrap();
+    for (kept, turned) in [(0, false), (0, true), (1, false)] {
+        let twin = twin::twin(&raw, kept, turned).unwrap();
+        let mut other = twin.clone();
+        games::swap_colours(&mut other).unwrap();
+        for player in &mut other.players {
+            if let Some(town) = player.details.as_mut().and_then(|d| d.main_town.as_mut()) {
+                town.pos.z = 1 - town.pos.z;
+            }
+        }
+        let half = other.objects.len() / 2;
+        other.objects.rotate_left(half);
+        for object in &mut other.objects {
+            object.pos.z = 1 - object.pos.z;
+            // The copies' identifiers are their own.
+            if let Body::Monster(monster) = &mut object.body {
+                monster.identifier = monster.identifier.map(|i| i ^ (1 << 24));
+            }
+            if let Body::Town(town) = &mut object.body {
+                town.identifier = town.identifier.map(|i| i ^ (1 << 24));
+            }
+        }
+        assert!(twin == other, "start {kept}, turned {turned}");
+        let first = usize::from(twin.objects[0].pos.z);
+        assert_eq!(first, usize::from(turned));
+        let owners: Vec<u8> = (twin.objects.iter())
+            .filter_map(|o| match &o.body {
+                Body::Town(town) if town.owner != 0xFF => Some(town.owner),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(owners.len(), 2);
+        let setup = h3_map::import(&twin, &rules).unwrap();
+        h3_game::GameState::new(&rules, &setup, 1).unwrap();
+    }
+    assert!(twin::twin(&map("2"), 0, false).is_err());
+}
+
+/// E30 increment 7: a pair of games on a map by each generator asked for, once as made and once with the
+/// colours swapped, each the game a host of fair players plays by a plain loop; it resumes, keeps one
+/// measurement a folder and prints a line a game.
+#[test]
+fn games_are_played_in_pairs_with_the_colours_swapped() {
+    use crate::ai::sweep::Outcome;
+    use games::{Pair, rows};
+    use h3_sim::computer::{Host, Variant};
+    let out = scratch("games").join("results");
+    let packs = root().join("packs");
+    let words = |more: &[&str]| {
+        let (out, packs) = (out.to_str().unwrap(), packs.to_str().unwrap());
+        let given = ["--out", out, "--packs-dir", packs, "--size", "s"];
+        Args::parse(&strings(&[&given[..], more].concat())).unwrap()
+    };
+    let asked = ["--generators", "original,sod:default/0+0", "--maps", "1"];
+    let short = [&asked[..], &["--seed", "8", "--days", "2"]].concat();
+    games::main(&words(&short)).unwrap();
+    let found: Vec<Pair> = crate::ai::games::results(&out).unwrap();
+    assert_eq!(found.len(), 2);
+    for pair in &found {
+        assert_eq!((pair.note.as_str(), pair.games.len()), ("", 2), "{pair:?}");
+        assert_eq!((pair.levels, pair.water.as_str()), (1, "normal"));
+        assert_eq!(pair.factions.len(), 2);
+        assert_eq!(pair.judged.as_ref().unwrap().starts.len(), 2);
+        for (game, swapped) in pair.games.iter().zip([false, true]) {
+            assert_eq!((game.swapped, game.outcome), (swapped, Outcome::Played));
+            // Both start alike: one town each, whoever's it is.
+            assert_eq!(game.held.last().unwrap().day, game.day);
+        }
+        assert!(pair.games[0] != pair.games[1]);
+    }
+    // The original's map, its games by a plain loop, the colours swapped in the file's bytes.
+    let generated = {
+        let mut args = strings(&["--out", "none", "--packs-dir", packs.to_str().unwrap()]);
+        args.extend(strings(&["--seed", "8", "--size", "s", "--humans", "none"]));
+        args.extend(strings(&["--players", "2", "--computers", "0"]));
+        generated(&args).unwrap()
+    };
+    let rules = crate::ai::census::original_rules_of("base:faithful").unwrap();
+    let raw = h3_map::read(&generated.file, &h3_map::Limits::default()).unwrap();
+    let mut other = raw.clone();
+    games::swap_colours(&mut other).unwrap();
+    assert!(raw != other);
+    let mut again = other.clone();
+    games::swap_colours(&mut again).unwrap();
+    assert_eq!(raw, again);
+    let setups = [&raw, &other].map(|raw| format!("{:#?}", h3_map::import(raw, &rules).unwrap()));
+    let changed = (setups[0].lines().zip(setups[1].lines())).filter(|(a, b)| a != b);
+    let (mut made, mut swapped): (Vec<&str>, Vec<&str>) = changed.unzip();
+    // Both players' town types (as a mask and by name) and main towns, both towns' owners.
+    assert_eq!(made.len(), 8);
+    made.sort_unstable();
+    swapped.sort_unstable();
+    assert_eq!(made, swapped);
+    for (raw, game) in [&raw, &other].into_iter().zip(&found[0].games) {
+        let mut setup = h3_map::import(raw, &rules).unwrap();
+        setup.difficulty = 1;
+        crate::ai::sweep::computers(&mut setup);
+        let mut state = h3_game::GameState::new(&rules, &setup, 8000).unwrap();
+        let mut host = Host::every(8000, 2, Variant::Fair);
+        let mut commands = 0;
+        while !state.is_over() && state.day() <= 2 {
+            let (actor, command) = host.next(&state, &rules).unwrap();
+            h3_game::apply(&mut state, &rules, actor, command, &mut h3_game::NoopSink).unwrap();
+            commands += 1;
+        }
+        assert_eq!((game.day, game.commands), (state.day(), commands));
+    }
+    // Again: nothing left to play; another day limit is another measurement.
+    let before = std::fs::metadata(out.join("original/s-00008-g0.toml")).unwrap();
+    games::main(&words(&short)).unwrap();
+    let after = std::fs::metadata(out.join("original/s-00008-g0.toml")).unwrap();
+    assert_eq!(before.modified().unwrap(), after.modified().unwrap());
+    let longer = [&asked[..], &["--seed", "8", "--days", "3"]].concat();
+    assert!(
+        games::main(&words(&longer))
+            .unwrap_err()
+            .contains("to day 2")
+    );
+    let text = rows(&out).unwrap();
+    let columns: Vec<usize> = text.lines().map(|l| l.split('\t').count()).collect();
+    assert_eq!(columns, [columns[0]; 5]);
+    for wrong in [
+        ["--generators", "sod:default/3"],
+        ["--generators", "sod:none"],
+        ["--bogus", "1"],
+    ] {
+        let fresh = ["--days", "2", "--seed", "9", "--maps", "1"];
+        let args = words(&[&fresh[..], &wrong].concat());
+        assert!(games::main(&args).is_err(), "{wrong:?}");
+    }
+    let _ = std::fs::remove_dir_all(out.parent().unwrap());
+}
+
+/// E30 increment 7: the summary's numbers on four maps made up: how often the start won that the measure
+/// calls the better, the spread from the products of two games of a map, who moves first, the ranks.
+#[test]
+fn the_games_summary_counts_the_better_start_s_wins() {
+    use crate::ai::sweep::Outcome;
+    use games::{Judged, Pair, Played, summary};
+    let game = |swapped, winner: Option<u8>, day| Played {
+        swapped,
+        outcome: Outcome::Played,
+        problems: 0,
+        note: String::new(),
+        winner,
+        standing: [true; 2],
+        day,
+        commands: 1,
+        seconds: 2.0,
+        held: Vec::new(),
+    };
+    // The first start has more treasure, by `score`; on the last map the second has.
+    let pair = |seed, score, starts: [u64; 2], winners: [Option<u8>; 2]| Pair {
+        generator: "original".to_owned(),
+        size: "s".to_owned(),
+        levels: 1,
+        water: "none".to_owned(),
+        template: "T".to_owned(),
+        seed,
+        game: 0,
+        game_seed: games::game_seed(seed, 0),
+        profile: "base:faithful".to_owned(),
+        difficulty: 1,
+        days: 112,
+        policy: 1,
+        note: String::new(),
+        generation: 0.1,
+        factions: vec![0, 1],
+        judged: Some(Judged {
+            total: score * 3 / 16,
+            scores: [score, 0, 0, 0, 0, 0, 0],
+            starts: starts.map(|t| [t, 5, 1, 9, 9]).to_vec(),
+        }),
+        games: vec![
+            game(false, winners[0], 10 * seed),
+            game(true, winners[1], 10 * seed + 5),
+        ],
+    };
+    let results = [
+        pair(1, 1_600, [6, 5], [Some(0), Some(1)]),
+        pair(2, 3_200, [8, 5], [Some(0), None]),
+        pair(3, 4_800, [9, 5], [Some(0), Some(0)]),
+        pair(4, 6_400, [3, 9], [Some(1), Some(1)]),
+        Pair {
+            game: 1,
+            ..pair(3, 4_800, [9, 5], [Some(0), None])
+        },
+        Pair {
+            game: 1,
+            ..pair(4, 6_400, [3, 9], [Some(1), Some(1)])
+        },
+        // No map was made: left out.
+        Pair {
+            judged: None,
+            games: Vec::new(),
+            ..pair(5, 0, [0, 0], [None, None])
+        },
+    ];
+    let text = summary(&results);
+    let row = text.lines().last().unwrap();
+    let cells: Vec<&str> = row.split('|').map(str::trim).collect();
+    assert_eq!(
+        cells[1..9],
+        ["s", "original", "4", "12", "17", "35", "2.0", "7.5"],
+        "{text}"
+    );
+    // The first start won 6 of 12, who moves first 8.
+    assert!(cells[9].starts_with("0.500 ±"), "{text}");
+    assert!(cells[10].starts_with("0.667 ±"), "{text}");
+    // Two maps have two pairs: the products 0.5 by 0.25 and -0.5 by -0.5, their mean's root.
+    assert_eq!(cells[11], "0.43", "{text}");
+    // The better start's shares 0.5, 0.75, 0.875 and 1.
+    assert!(cells[12].starts_with("0.781 ±"), "{text}");
+    assert_eq!(cells[13], "0.50 0.75 0.94", "{text}");
+    assert_eq!(cells[14], "+1.00", "{text}");
+    assert_eq!(cells[15], "+1.00 - - - -", "{text}");
+}
