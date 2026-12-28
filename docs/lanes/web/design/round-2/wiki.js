@@ -195,7 +195,7 @@ function field() {
   const plates = CELLS.map(x => { const p = cell(x.c, x.r), t = h * p[0][2], low = [p[1], p[2], p[3], p[4]], side = [...low, ...low.slice().reverse().map(([a, b]) => [a, b + t])], glow = x.k === 'near' ? 1 - .075 * (x.d - 1) : x.k === 'far' ? .92 - .09 * (x.d - 7) : 1;
     return `<g class="c ${x.k}" style="--i:${f1(glow * 10) / 10}" data-c="${x.c}" data-r="${x.r}" tabindex="${x.c === 3 && x.r === 5 ? 0 : -1}" role="img" aria-label="Column ${x.c + 1}, row ${x.r + 1}: ${tell(x)}"><polygon class="s" points="${poly(side)}"/><polygon class="p" points="${poly(p)}"/><polygon class="l" points="${poly(p)}"/></g>`; }).join('');
   // the row it stands in carries the distances
-  const marks = CELLS.filter(x => x.r === HOME[1] && x.c > HOME[0]).map(x => { const [a, b, s] = see(planX(x.c, x.r), planY(x.r)); return `<text class="${x.k}" transform="translate(${f1(a)} ${f1(b + 5)}) scale(${f1(s * 10) / 10} ${f1(s * 7) / 10})">${x.d}</text>`; }).join('');
+  const marks = CELLS.filter(x => x.r === HOME[1] && x.c > HOME[0] && x.d > 1).map(x => { const [a, b, s] = see(planX(x.c, x.r), planY(x.r)); return `<text class="${x.k}" transform="translate(${f1(a)} ${f1(b + 5)}) scale(${f1(s * 10) / 10} ${f1(s * 7) / 10})">${x.d}</text>`; }).join('');
   const [mx, my] = see((planX(1, 5) + planX(2, 5)) / 2, planY(5));
   return { mx, my, svg: `<svg class="wi-field" viewBox="0 0 ${FW} ${FH + 20}" role="group" aria-label="The battlefield, 15 by 11 hexes. Arrow keys walk over it."><defs>
       <linearGradient id="wi-w" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="wa"/><stop offset="1" class="wb"/></linearGradient><linearGradient id="wi-c" x1="1" y1="0" x2="0" y2="1"><stop offset="0" class="ca"/><stop offset="1" class="cb"/></linearGradient>
@@ -246,7 +246,7 @@ const copy = (b, text, node) => { const t = $('span', b), w = t.textContent; con
   navigator.clipboard?.writeText(text).then(() => done('Copied'), () => { getSelection().selectAllChildren(node); done('Selected, press Ctrl C'); }) ?? done('Not copied'); };
 
 H.screen('creature', {
-  title: a => BEASTS.get(a || 'griffin')?.name || 'No such creature', theme: 'light', light: { at: [.2, .44], dim: .9, cold: { at: [.66, .58], dim: .34 } }, lightPhone: { at: [.4, .5], dim: .8 },
+  title: a => BEASTS.get(a || 'griffin')?.name || 'No such creature', theme: 'light', light: { at: [.2, .44], dim: .9, cold: { at: [.93, .6], dim: .4 } }, lightPhone: { at: [.3, .5], dim: .5, cold: { at: [.95, .5], dim: .7 } },
   html: a => { a = a === 'royal_griffin' ? 'griffin' : a || 'griffin'; return a === 'griffin' ? griffinPage() : BEASTS.has(a) ? plainBeast(BEASTS.get(a)) : missing('No such creature', 'The packs hold 146, and none of them is called', a); },
   ready(main, a) {
     const scene = $('.wi-scene', main); if (!scene) { H.light({ at: innerWidth < 760 ? [.5, .1] : [.78, .3], dim: .7 }); return; }
@@ -303,7 +303,7 @@ function quirkPage(q) {
     <nav class="page wi-steps" aria-label="Before and after">${step(l[i - 1], 'prev')}${step(l[i + 1], 'next')}</nav>${H.foot()}</article>`;
 }
 H.screen('quirk', {
-  title: a => QUIRKS.has(a) ? `${a} ${bare(QUIRKS.get(a)[1])}` : 'No such quirk', theme: 'light', light: { at: [.5, .92], dim: .95 }, lightPhone: { at: [.5, .7], dim: .75 },
+  title: a => QUIRKS.has(a) ? `${a} ${bare(QUIRKS.get(a)[1])}` : 'No such quirk', theme: 'light', light: { at: [.5, .92], dim: .95 }, lightPhone: { at: [.2, .6], dim: .5, cold: { at: [.8, .6], dim: 1 } },
   html: a => QUIRKS.has(a) ? quirkPage(QUIRKS.get(a)) : missing('No such quirk', `The ledger holds ${W.quirks.length}, and none of them is called`, a),
   ready(main) { const b = $('[data-copy]', main); if (b) b.onclick = () => copy(b, W.quirk.flag, $('.wi-flag code', main)); },
 });
@@ -355,7 +355,7 @@ const differ = W.quirks.filter(q => FATE(q) === 'flag').length;
 
 let area = 'battle', only = true;
 H.screen('wiki', {
-  title: () => 'The library', theme: 'light', light: { at: [.97, .12], dim: .78, cold: { at: [.97, .5], dim: .8 } }, lightPhone: { at: [.6, .2], dim: .7 },
+  title: () => 'The library', theme: 'light', light: { at: [.97, .12], dim: .78, cold: { at: [.97, .5], dim: .8 } }, lightPhone: { at: [.1, .6], dim: .5, cold: { at: [.95, .5], dim: .7 } },
   html: () => `<div class="wi wi-lib"><header class="page top wi-door"><h1>Library</h1><form class="glass pill wi-ask" role="search" data-bend="90" data-bezel="34">${icon('search')}<label class="vh" for="wi-q">Search the library</label><input id="wi-q" type="search" autocomplete="off" spellcheck="false" placeholder="retaliation, Q-0003, griffin"><kbd>/</kbd></form>
       <p class="wi-hold" aria-live="polite">${num(total)} rules, ${BEASTS.size} creatures, ${W.spells.length} spells, ${W.quirks.length} quirks. All of it by name.</p></header>
     <div id="wi-hits" class="page" hidden></div><div id="wi-rest">
