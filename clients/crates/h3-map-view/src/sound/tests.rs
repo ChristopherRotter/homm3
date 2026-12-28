@@ -106,7 +106,7 @@ fn the_tables_sounds_are_the_originals() {
     // Fly's and Water Walk's; (E24 M6 T5d2b1) Town Portal's (and, E24 M6 T5e, Dimension Door's),
     // (E24 M6 T5e) Scuttle Boat's; (E24 M8 T5b2c4b) a chat line's and a system line's; (E24 M6
     // T5f1) Visions' and Disguise's.
-    assert_eq!(r.wavs().len(), 128);
+    assert_eq!(r.wavs().len(), 129);
     assert_eq!(
         r.effects,
         [
@@ -118,6 +118,7 @@ fn the_tables_sounds_are_the_originals() {
             "timeover.wav",
             "chat.wav",
             "sysmsg.wav",
+            "playexit.wav",
             "nwherolv.wav",
             "summboat.wav",
             "flyspell.wav",
@@ -300,7 +301,7 @@ fn the_tables_with_and_without_sound() {
     // E24 M5 T5 part five a turn's warning's, since E24 M6 T5d1 Fly's and Water Walk's, since
     // T5d2b1 Town Portal's, since E24 M8 T5b2c4b the chat's two, since E24 M6 T5e Scuttle Boat's
     // (Dimension Door's is Town Portal's), since E24 M6 T5f1 Visions' and Disguise's.
-    assert_eq!(sounds.len(), 126);
+    assert_eq!(sounds.len(), 127);
     assert!(
         sounds.contains("SCUTBOAT") && sounds.contains("VISIONS") && sounds.contains("DISGUISE")
     );
@@ -312,20 +313,20 @@ fn the_tables_with_and_without_sound() {
     // Without a level-up's sound (E24 M4 T2c) none of its own.
     let silent = text.replace("sound = \"nwherolv.wav\"", "sound = \"\"");
     let quiet = tables::load(&[tables::parse(&silent).unwrap()], "base").unwrap();
-    assert_eq!(quiet.sounds().len(), 125);
+    assert_eq!(quiet.sounds().len(), 126);
     // Nor without Summon Boat's (E24 M4 T2d3).
     let silent = text.replace("summon_boat = \"summboat.wav\"", "summon_boat = \"\"");
     let quiet = tables::load(&[tables::parse(&silent).unwrap()], "base").unwrap();
-    assert_eq!(quiet.sounds().len(), 125);
+    assert_eq!(quiet.sounds().len(), 126);
     // Nor without a monster's removal's (E24 M4 T4a).
     let silent = text.replace("killfade = \"killfade.wav\"", "killfade = \"\"");
     let quiet = tables::load(&[tables::parse(&silent).unwrap()], "base").unwrap();
-    assert_eq!(quiet.sounds().len(), 125);
+    assert_eq!(quiet.sounds().len(), 126);
     assert!(!quiet.sounds().contains("KILLFADE"));
     // Nor without a turn's warning's (E24 M5 T5 part five).
     let silent = text.replace("sound = \"timeover.wav\"", "sound = \"\"");
     let quiet = tables::load(&[tables::parse(&silent).unwrap()], "base").unwrap();
-    assert_eq!(quiet.sounds().len(), 125);
+    assert_eq!(quiet.sounds().len(), 126);
     assert!(!quiet.sounds().contains("TIMEOVER"));
     // Nor without Fly's and Water Walk's (E24 M6 T5d1), and Town Portal's (T5d2b1) and Dimension
     // Door's (T5e: the same).
@@ -335,18 +336,27 @@ fn the_tables_with_and_without_sound() {
         .replace("town_portal = \"telptout.wav\"", "town_portal = \"\"")
         .replace("dimension_door = \"telptout.wav\"", "dimension_door = \"\"");
     let quiet = tables::load(&[tables::parse(&silent).unwrap()], "base").unwrap();
-    assert_eq!(quiet.sounds().len(), 123);
+    assert_eq!(quiet.sounds().len(), 124);
     assert!(sounds.contains("FLYSPELL") && sounds.contains("WATRWALK"));
     assert!(sounds.contains("TELPTOUT") && !quiet.sounds().contains("TELPTOUT"));
     assert!(!quiet.sounds().contains("FLYSPELL") && !quiet.sounds().contains("WATRWALK"));
     // Nor without the chat's (E24 M8 T5b2c4b).
     let silent = text
         .replace("chat = \"chat.wav\"", "chat = \"\"")
-        .replace("system = \"sysmsg.wav\"", "system = \"\"");
+        .replace("system = \"sysmsg.wav\"", "system = \"\"")
+        .replace("exit = \"playexit.wav\"", "exit = \"\"");
     let quiet = tables::load(&[tables::parse(&silent).unwrap()], "base").unwrap();
     assert_eq!(quiet.sounds().len(), 124);
-    assert!(sounds.contains("CHAT") && sounds.contains("SYSMSG"));
-    assert!(!quiet.sounds().contains("CHAT") && !quiet.sounds().contains("SYSMSG"));
+    assert!(
+        ["CHAT", "SYSMSG", "PLAYEXIT"]
+            .iter()
+            .all(|s| sounds.contains(*s))
+    );
+    assert!(
+        !["CHAT", "SYSMSG", "PLAYEXIT"]
+            .iter()
+            .any(|s| quiet.sounds().contains(*s))
+    );
     // The terrains' nine and (E24 M4 T6, the reviewer's R6-2) a computer's turn's three.
     assert_eq!(t.tracks().len(), 12);
     assert!((0..3).all(|i| t.tracks().contains(&format!("AITheme{i}"))));
@@ -436,6 +446,7 @@ pub(crate) fn map_with(
         objects: Vec::new(),
         order: Vec::new(),
         hero_names: BTreeMap::new(),
+        player_names: BTreeMap::new(),
         town_names: Vec::new(),
     };
     for (i, (t, (x, y))) in objects.iter().enumerate() {
@@ -487,6 +498,7 @@ pub(crate) fn map_with(
         started: false,
         level_ups: Vec::new(),
         casts: Vec::new(),
+        popups: Vec::new(),
         seats: Vec::new(),
         covered: None,
         chat: Vec::new(),
@@ -836,8 +848,25 @@ fn a_buttons_press_and_its_sound() {
     // The tables' press (E24 M3 T6b1); without one, silent.
     let mut s = sound(tiles(4, |_, _| 2, |_, _| None));
     s.press(5);
-    assert_eq!(s.take(), [(5, Cue::Effect("button.wav".into()))]);
+    assert_eq!(s.take(), [(5, Cue::effect("button.wav"))]);
+    // The press at its own volume whatever the tables' sample (0x45688F; E24 M7 T9), the chat's
+    // and the effects as their files load.
+    let cue = |name: &str, volume| Cue::Effect {
+        name: name.into(),
+        volume,
+    };
+    assert_eq!(Cue::effect("button.wav"), cue("button.wav", 64));
+    s.always(6, "chat.wav");
+    s.effect(6, "newday.wav");
+    let told = [(6, cue("chat.wav", 127)), (6, cue("newday.wav", 127))];
+    assert_eq!(s.take(), told);
     let mut a = art();
+    a.button = Some("other.wav".into());
+    let other = SoundRules::new(&a, records(), BTreeMap::new(), BTreeMap::new()).unwrap();
+    let other_tiles = Arc::new(tiles(4, |_, _| 2, |_, _| None));
+    let mut s = Sound::new(Arc::new(other), other_tiles, Bugs::Fixed);
+    s.press(7);
+    assert_eq!(s.take(), [(7, cue("other.wav", 64))]);
     a.button = None;
     let silent = SoundRules::new(&a, records(), BTreeMap::new(), BTreeMap::new()).unwrap();
     let mut s = Sound::new(
@@ -850,11 +879,120 @@ fn a_buttons_press_and_its_sound() {
 }
 
 #[test]
-fn a_computer_s_music_once() {
-    let mut s = sound(tiles(4, |_, _| 2, |_, _| None));
-    s.computer(5, "AITheme1");
-    s.computer(6, "AITheme1");
-    assert_eq!(s.take(), [(5, Cue::Music("AITheme1".into()))]);
+fn another_s_turn_plays_its_tune_alone_and_the_own_start_the_map_s_again() {
+    // E24 M8 (design-m8 §8.53; the sound manager's +0x84): the step sound and the loops ended with
+    // the tune's request, then nothing of the map's but a press and the chat's; the own start asks
+    // the terrain's track again on the same terrain (the second hand test: the tune played on
+    // through the whole own turn) and starts the loops anew.
+    let home = Pos { x: 1, y: 1, z: 0 };
+    let mut s = sound(tiles(4, |_, _| 2, |x, _| (x == 2).then_some(1)));
+    s.start(0, [1, 1, 0], None);
+    s.walk_start(1, home);
+    assert!(s.heard() && s.stepping());
+    s.take();
+    s.others_turn(5, Some("AITheme1"));
+    assert!(!s.heard() && !s.stepping());
+    assert_eq!(
+        s.take(),
+        [
+            (5, Cue::StepStop),
+            (5, Cue::LoopStop { slot: 0 }),
+            (5, Cue::Music("AITheme1".into())),
+        ]
+    );
+    // Everything the map asks on that turn, a selection onto another terrain and a town screen's
+    // track among them.
+    s.select(6, [1, 1, 0], home, true);
+    s.walk_start(6, home);
+    s.step_end(7, [2, 1, 0], home, true, 0);
+    s.effect(8, "newday.wav");
+    s.visit_object(8, 101, false);
+    s.window_music("CstleTown");
+    s.walk_music(9);
+    s.again(9);
+    assert_eq!(s.take(), []);
+    s.press(10);
+    s.always(10, "chat.wav");
+    assert_eq!(
+        names(&s.take()),
+        ["10 effect button.wav", "10 effect chat.wav"]
+    );
+    // The next player's asks its own, repeated or not (the music's filter drops a repeat).
+    s.others_turn(11, Some("AITheme1"));
+    assert_eq!(s.take(), [(11, Cue::Music("AITheme1".into()))]);
+    // The viewer's battle on it is heard, its result's tune too.
+    s.defended();
+    s.effect(12, "nwherolv.wav");
+    s.tune(12, "LoseCombat");
+    assert_eq!(
+        names(&s.take()),
+        ["12 effect nwherolv.wav", "12 music LoseCombat"]
+    );
+    s.others_turn(13, None);
+    assert_eq!(s.take(), []);
+    // A map entered in another's turn (a guest's as the game begins): its tune, not the terrain's
+    // track first; what was asked before stays.
+    let mut entered = sound(tiles(4, |_, _| 2, |x, _| (x == 2).then_some(1)));
+    entered.effect(0, "newday.wav");
+    entered.start(1, [1, 1, 0], None);
+    entered.others_turn(1, Some("AITheme2"));
+    assert_eq!(
+        names(&entered.take()),
+        [
+            "0 effect newday.wav",
+            "1 loop-volume 0 28",
+            "1 loop-stop 0",
+            "1 music AITheme2"
+        ]
+    );
+    s.own_turn(20, [1, 1, 0], None);
+    assert!(s.heard());
+    let cues = s.take();
+    assert_eq!(cues.first(), Some(&(20, Cue::Music("Grass".into()))));
+    assert!(cues.iter().any(|(_, c)| matches!(c, Cue::Loop { .. })));
+    s.walk_start(21, home);
+    assert!(s.stepping());
+    s.take();
+    // Each own start asks, whatever was asked before (a single game's next day: a repeat the
+    // music drops, or the track back after a battle's tune).
+    s.own_turn(30, [1, 1, 0], None);
+    assert!(s.take().contains(&(30, Cue::Music("Grass".into()))));
+}
+
+#[test]
+fn at_a_sound_volume_of_0_the_surroundings_are_not_looked_for() {
+    // E24 M8, the second look (design-m8 §8.53; `ambient_sounds_at` 0x41844D): at 0 a step's end
+    // leaves the loop as it stands, a selection's ends it and finds none; raised, the next scan
+    // finds it anew. The Music bar reaches none of it: no cue of a loop's says the music's.
+    let home = Pos { x: 1, y: 1, z: 0 };
+    let mut s = sound(tiles(4, |_, _| 2, |x, _| (x == 2).then_some(1)));
+    s.start(0, [1, 1, 0], None);
+    let loops = |s: &mut Sound| -> Vec<Cue> {
+        let cues = s.take().into_iter().map(|(_, cue)| cue);
+        cues.filter(|c| {
+            matches!(
+                c,
+                Cue::Loop { .. } | Cue::LoopStop { .. } | Cue::LoopVolume { .. }
+            )
+        })
+        .collect()
+    };
+    let begun = loops(&mut s);
+    assert!(
+        matches!(begun[..], [Cue::Loop { slot: 0, .. }, _]),
+        "{begun:?}"
+    );
+    assert!(s.audible(false) && !s.audible(false));
+    s.step_end(5, [2, 1, 0], home, true, 0);
+    assert_eq!(loops(&mut s), []);
+    s.select(6, [1, 1, 0], home, true);
+    assert_eq!(loops(&mut s), [Cue::LoopStop { slot: 0 }]);
+    s.select(7, [1, 1, 0], home, true);
+    s.step_end(8, [2, 1, 0], home, true, 0);
+    assert_eq!(loops(&mut s), []);
+    assert!(s.audible(true));
+    s.select(9, [1, 1, 0], home, true);
+    assert_eq!(loops(&mut s), begun);
 }
 
 #[test]
@@ -878,6 +1016,14 @@ fn a_hot_seat_s_cover_fades_the_music_and_plays_its_sound() {
     let cues = s.take();
     assert_eq!(cues, [(8, Cue::CoverEnd)]);
     assert_eq!(line(8, &Cue::CoverEnd), "8 cover-end");
+    // A spell's sound cut (E24 M6 T9).
+    let end = Cue::EffectEnd("flyspell.wav".into());
+    assert_eq!(line(9, &end), "9 effect-end flyspell.wav");
+    let volumes = Cue::Volumes {
+        music: 0,
+        effects: 9,
+    };
+    assert_eq!(line(9, &volumes), "9 volumes 0 9");
     s.select(9, [1, 1, 0], Pos { x: 1, y: 1, z: 0 }, true);
     assert!(s.take().iter().any(|(_, c)| matches!(c, Cue::Music(_))));
 }

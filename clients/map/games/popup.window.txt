@@ -1,0 +1,110 @@
+# E24 M6 T9 (design-m6 §6.58): a right press on the map in play, on `game-popup.toml` (Red's
+# Elementalist among four monsters, a hero of Red's and Blue's hero; Visions and Disguise in her
+# book): write its map with `h3-map-view situation map/situations/game-popup.toml --out <m>.h3m`,
+# gzip it (`gzip -c`), then `h3play.py run clients/map/games/popup.window.txt --map <m>.gz
+# --drawn-cursor`. Without Visions: one creature's word and plural, held while the mouse moves; one
+# ended by the left button; Blue's hero at level 1, the own one whole. Visions cast: the numbers, the
+# answers, Blue's hero whole. Disguise cast: her own quick view disguised (MCL-Q291). A town's tile
+# and plain ground: nothing (MCL-STUB-146). Cells: 32 x (column, row) + 16 from the view's corner (3, 6).
+
+# the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+# the Elementalist in the hero list's second slot
+click 641 260
+wait 1
+shot start
+rdown 176 272
+wait 0.7
+shot one
+move 300 420
+wait 0.5
+shot one-held
+rup
+wait 0.7
+shot one-gone
+rdown 368 368
+wait 0.7
+shot many
+click 368 368
+wait 0.7
+shot many-gone
+rup
+wait 0.5
+rdown 208 176
+wait 0.7
+shot blue
+rup
+wait 0.5
+rdown 400 208
+wait 0.7
+shot own
+rup
+wait 0.5
+rdown 304 272
+wait 0.7
+shot selected
+rup
+wait 0.5
+rdown 304 336
+wait 0.7
+shot ground
+rup
+# the book: Visions and Disguise in its first two places
+key c
+wait 1.5
+shot book
+click 332 123
+wait 2
+shot cast
+key Return
+wait 3
+rdown 176 272
+wait 0.7
+shot one-visions
+rup
+wait 0.5
+rdown 432 304
+wait 0.7
+shot five-visions
+rup
+wait 0.5
+rdown 368 368
+wait 0.7
+shot many-visions
+rup
+wait 0.5
+rdown 240 368
+wait 0.7
+shot thirty-visions
+rup
+wait 0.5
+rdown 208 176
+wait 0.7
+shot blue-visions
+rup
+wait 0.5
+key c
+wait 1.5
+click 246 123
+wait 3
+shot disguise
+rdown 304 272
+wait 0.7
+shot selected-disguise
+rup
+wait 1
+quit
+expect the popup of Monster { tile: [8, 14, 0], creature: 0, count: 1 } at the cell [5, 8] shown
+expect the popup of Monster { tile: [14, 17, 0], creature: 139, count: 1000 } at the cell [11, 11] shown
+expect the popup of Hero(1) at the cell [6, 5] shown
+expect the popup of Hero(0) at the cell [12, 6] shown
+expect at the cell [9, 8] shown
+expect spell 2 cast
+expect the popup of Monster { tile: [8, 14, 0], creature: 0, count: 1 } at the cell [5, 8] shown
+expect the popup of Monster { tile: [16, 15, 0], creature: 0, count: 5 } at the cell [13, 9] shown
+expect the popup of Monster { tile: [10, 17, 0], creature: 139, count: 20 } at the cell [7, 11] shown
+expect the popup of Hero(1) at the cell [6, 5] shown
+expect spell 4 cast
+expect at the cell [9, 8] shown

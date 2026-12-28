@@ -12,7 +12,7 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 use h3_ui::message::MessageLayout;
-use h3_ui::ui::{Dialog, Item};
+use h3_ui::ui::{Dialog, Draw, Item};
 use serde::Deserialize;
 
 use crate::levels::LevelUpLayout;
@@ -63,6 +63,9 @@ pub struct AdventureLayout {
     /// A level-up's dialog (E24 M4 T2c, design §5.5: `level_up_dialog` 0x4F8880): its items
     /// without an offer and those one or two add.
     pub level_up: LevelUpLayout,
+    /// The loading screen a new game's artifact asks its combination's question over (E24 M6 T9,
+    /// design §6.48).
+    pub loading: Loading,
     /// The creature dialog's assets and fonts (E24 M6 T1b1, design §6.1: `creature_dialog_create`
     /// 0x5F3B50), the battle's `[stats]` with the map's Dismiss and Upgrade.
     pub stats: h3_ui::stats::StatsLayout,
@@ -82,6 +85,9 @@ pub struct AdventureLayout {
     /// 2, held at (420, 370) by the hero screen's kingdom list): the status window's hero's parts
     /// at its own places ([`crate::status::hero_quick_view`]).
     pub hero_quick_view: Dialog,
+    /// A wandering monster's popup's items over its frame (E24 M6 T9, design §6.58:
+    /// `monster_quick_view_create` 0x52F8C0, [`crate::popup::monster`]).
+    pub monster_quick_view: Dialog,
     /// The meeting's exchange screen's assets and fonts (E24 M6 T4b1, design §6.16:
     /// `swap_screen_create` 0x5AAA80).
     pub meeting: crate::meeting::MeetingLayout,
@@ -104,11 +110,61 @@ pub struct AdventureLayout {
     /// 0 and 1, since E24 M6 T6d2 screen 4, §6.38; shared with the town screen's Marketplace and
     /// Freelancer's Guild).
     pub market: h3_ui::market::MarketLayout,
+    /// A Hill Fort's window (E24 M6 T6e, design-m6 §6.41: `hill_fort_dialog_create` 0x4E75F0).
+    pub hill_fort: h3_ui::hill_fort::HillFortLayout,
+    /// The Altar of Sacrifice's window (E24 M6 T6f, design-m6 §6.43: `altar_dialog_create`
+    /// 0x55FDD0).
+    pub altar: crate::altar::AltarLayout,
+    /// The view of the world (E24 M6 T6g, design-m6 §6.46: `view_world_run` 0x5FBF90).
+    pub world: crate::world::WorldLayout,
     /// The chat edit over the status bar (E24 M8 T5b2c4b, design-m8 §8.30: `chat_edit_create`
     /// 0x5541A0 at 0x401FEA, the adventure dialog's item 38): its box, font, colour and alignment;
     /// its picture the status bar's (`AdRollvr.pcx`). None: no edit drawn.
     #[serde(default)]
     pub chat_edit: Option<h3_ui::ui::Label>,
+    /// Every archive entry name the file holds, upper-cased ([`files`]).
+    #[serde(skip)]
+    files: BTreeSet<String>,
+}
+
+/// The loading screen as a new game's artifact bonus completes a combination (`loading_screen_open`
+/// 0x4ED350, `load_progress_step` 0x4ED2A0; the shell's own look, `h3_view::shell::play`): the
+/// question of `new_game_heroes` 0x4C03AC stands over it.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Loading {
+    /// The picture copied whole to (0, 0): `loadbar.pcx`.
+    pub picture: String,
+    /// The bar's pieces: `loadprog.def`, frame *i* the *i*-th piece.
+    pub bar: String,
+    /// The first piece's corner: (395, 548).
+    pub at: [i32; 2],
+    /// From a piece to the next: 18.
+    pub step: i32,
+    /// The pieces drawn as the bonus is given: 9 on every map (two steps of `new_game_start`, one
+    /// after the tiles, six of `map_objects_check` 0x504470; recorded).
+    pub asked: u32,
+    /// The bar's most: 20.
+    pub full: u32,
+}
+
+impl Loading {
+    /// The bar's first `count` pieces.
+    #[must_use]
+    pub fn pieces(&self, count: u32) -> Vec<Draw> {
+        let [x, y] = self.at;
+        (0..count.min(self.full))
+            .zip((x..).step_by(usize::try_from(self.step.max(1)).unwrap_or(1)))
+            .map(|(frame, x)| Draw::Button {
+                def: self.bar.clone(),
+                frame,
+                x,
+                y,
+                mirrored: false,
+                player: None,
+            })
+            .collect()
+    }
 }
 
 /// What the panels' logic needs of the dialog's items (E24 M3 T2a, design §4.1).
@@ -232,8 +288,9 @@ impl View {
 }
 
 impl AdventureLayout {
-    /// Parses and checks a layout: the names with their extensions, the loops and the clip in
-    /// order, the clip inside the frame, a tile of at least one pixel.
+    /// Parses and checks a layout: the names with their extensions (every table's, by its keys:
+    /// [`files`]), the loops and the clip in order, the clip inside the frame, a tile of at least
+    /// one pixel.
     ///
     /// # Errors
     /// The parser's message, or the rule the layout breaks.
@@ -248,8 +305,15 @@ impl AdventureLayout {
         layout.status_other = layout.status_other.expanded();
         layout.status_found = layout.status_found.expanded();
         layout.hero_quick_view = layout.hero_quick_view.expanded();
+        layout.monster_quick_view = layout.monster_quick_view.expanded();
+        layout.world = layout.world.expanded();
         layout.book = layout.book.checked()?;
         layout.check()?;
+        // The text parsed above: it is a table.
+        let table = text.parse::<toml::Table>().unwrap_or_default();
+        for (key, value) in &table {
+            files(key, value, &mut layout.files)?;
+        }
         Ok(layout)
     }
 
@@ -259,6 +323,8 @@ impl AdventureLayout {
         for gem in &self.view.gems {
             name(&gem.def, ".DEF")?;
         }
+        self.world.check()?;
+        name(&self.world.symbols, ".DEF")?;
         let view = &self.view;
         let [left, top, right, bottom] = view.clip;
         let [width, height] = self.frame.map(i64::from);
@@ -322,7 +388,8 @@ impl AdventureLayout {
             .chain(&self.status_found.items)
             .chain(&self.level_up.dialog.items)
             .chain(&self.level_up.two)
-            .chain(&self.level_up.one);
+            .chain(&self.level_up.one)
+            .chain(&self.world.dialog.items);
         let mut out = Vec::new();
         for item in items {
             match item {
@@ -450,6 +517,45 @@ impl AdventureLayout {
             (k.bar.def.as_str(), ".DEF"),
             (k.bar.track.as_str(), ".PCX"),
         ]);
+        // A Hill Fort's window (E24 M6 T6e).
+        let h = &self.hill_fort;
+        out.extend([
+            (h.background.as_str(), ".PCX"),
+            (h.status.as_str(), ".PCX"),
+            (h.title_font.as_str(), ".FNT"),
+            (h.count_font.as_str(), ".FNT"),
+            (h.font.as_str(), ".FNT"),
+            (h.font_palette.as_str(), ".PAL"),
+            (h.creatures.as_str(), ".DEF"),
+            (h.resources.as_str(), ".DEF"),
+            (h.ok_box.as_str(), ".PCX"),
+            (h.ok.as_str(), ".DEF"),
+        ]);
+        out.extend((h.rows.iter().chain(&h.all)).map(|b| (b.as_str(), ".DEF")));
+        // The Altar of Sacrifice's window (E24 M6 T6f).
+        let a = &self.altar;
+        out.extend([
+            (a.artifacts_background.as_str(), ".PCX"),
+            (a.artifacts_background_before.as_str(), ".PCX"),
+            (a.creatures_background.as_str(), ".PCX"),
+            (a.artifacts.as_str(), ".DEF"),
+            (a.portraits.as_str(), ".DEF"),
+            (a.left.as_str(), ".DEF"),
+            (a.right.as_str(), ".DEF"),
+            (a.from_backpack.as_str(), ".DEF"),
+            (a.all.as_str(), ".DEF"),
+            (a.to_creatures.as_str(), ".DEF"),
+            (a.max.as_str(), ".DEF"),
+            (a.all_creatures.as_str(), ".DEF"),
+            (a.to_artifacts.as_str(), ".DEF"),
+            (a.sacrifice.as_str(), ".DEF"),
+            (a.done.as_str(), ".DEF"),
+            (a.label_font.as_str(), ".FNT"),
+            (a.font.as_str(), ".FNT"),
+            (a.font_palette.as_str(), ".PAL"),
+            (a.bar.def.as_str(), ".DEF"),
+            (a.bar.track.as_str(), ".PCX"),
+        ]);
         // The message box's (E24 M4 T1a).
         let m = &self.message;
         out.extend([
@@ -464,19 +570,46 @@ impl AdventureLayout {
         out
     }
 
-    /// Every archive entry name the layout mentions, upper-cased, each once.
+    /// Every archive entry name the layout mentions, upper-cased, each once: the file's own (E24
+    /// M6 T8, R7-7: the asset gate read a list by hand that T1's to T5's windows were left out
+    /// of), so a new table's too.
     #[must_use]
-    pub fn names(&self) -> BTreeSet<String> {
-        core::iter::once(self.picture.as_str())
-            .chain([
-                self.player_palette.as_str(),
-                self.cursor.def.as_str(),
-                self.cursor.default_def.as_str(),
-            ])
-            .chain(self.view.gems.iter().map(|g| g.def.as_str()))
-            .chain(self.dialog_names().into_iter().map(|(n, _)| n))
-            .map(str::to_ascii_uppercase)
-            .collect()
+    pub const fn names(&self) -> &BTreeSet<String> {
+        &self.files
+    }
+}
+
+/// The keys whose strings with a dot name no archive entry: a hint's text (a catalogue's key), the
+/// tavern's clip (a video archive's).
+const NOT_FILES: [&str; 2] = ["hint", "clip"];
+
+/// The archive entry names of the layout's `value` under `key`, in every table and list below it,
+/// upper-cased into `out`: a font's or a palette's by its key's end, any other string with a dot
+/// (E24 M6 T8, R7-7).
+///
+/// # Errors
+/// A font without its `.FNT`, a palette without its `.PAL`, another name neither a picture's nor
+/// a DEF's.
+fn files(key: &str, value: &toml::Value, out: &mut BTreeSet<String>) -> Result<(), String> {
+    match value {
+        toml::Value::Table(table) => table.iter().try_for_each(|(k, v)| files(k, v, out)),
+        toml::Value::Array(list) => list.iter().try_for_each(|v| files(key, v, out)),
+        toml::Value::String(file) => {
+            if key.ends_with("font") {
+                name(file, ".FNT")?;
+            } else if key.ends_with("palette") {
+                name(file, ".PAL")?;
+            } else if NOT_FILES.contains(&key) || !file.contains('.') {
+                return Ok(());
+            } else {
+                name(file, ".PCX")
+                    .or_else(|_| name(file, ".DEF"))
+                    .map_err(|_| format!("`{file}` under `{key}` is not a .PCX or .DEF name"))?;
+            }
+            out.insert(file.to_ascii_uppercase());
+            Ok(())
+        }
+        _ => Ok(()),
     }
 }
 

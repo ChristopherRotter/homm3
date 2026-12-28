@@ -700,7 +700,7 @@ pub fn still(
                     asking.is_some(),
                     (false, false),
                     still.open.is_some(),
-                    false,
+                    (false, false),
                 );
                 let command = keys.command(context, false, &key);
                 // Another panel hotkey over the battle replaces the button a `key-down:` holds

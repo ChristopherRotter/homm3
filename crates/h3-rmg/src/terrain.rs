@@ -10,6 +10,7 @@ use crate::generate::{GenerateError, Stream, Trace};
 use crate::layout::{ZoneGenerator, trunc_sqrt};
 use crate::painter::{PaintFault, Painter, Pictures, ROCK, WATER};
 use crate::part::{GeneratorTables, Zone};
+use crate::repair::Repair;
 use crate::settings::Water;
 
 /// `rmg_coast_line_draw` 0x53CD30's jitter: `rand() % min(size / 2, L / 2)`, less half.
@@ -38,6 +39,8 @@ pub(crate) struct TerrainInput<'a> {
     pub zones: &'a [Zone],
     /// Step 2's polygons, per zone generator.
     pub polygons: &'a [Vec<[i32; 2]>],
+    /// An objective map's repair, of the islands' coasts here; none on the original's maps.
+    pub repair: Option<&'a Repair>,
 }
 
 /// The zone byte of a cell as the signed index it is.
@@ -191,6 +194,32 @@ impl<T: Trace> Islands<'_, '_, T> {
     }
 }
 
+/// Step 3 before the painting: the boxes, and per zone its centroid and, with islands on level 0,
+/// its island; the first fault met.
+// rule: RMG-TER-001, RMG-TER-002
+pub(crate) fn shapes<T: Trace>(
+    stream: &mut Stream<'_, T>,
+    input: &TerrainInput<'_>,
+    gens: &mut [ZoneGenerator],
+    cells: &mut Cells,
+) -> Option<TerrainFault> {
+    bounds(gens, cells);
+    let mut islands = Islands {
+        stream: &mut *stream,
+        cells: &mut *cells,
+        fault: None,
+    };
+    for (i, g) in gens.iter_mut().enumerate() {
+        let id = input.zones.get(g.zone).map_or(-1, |z| z.id);
+        centroid(g, id, islands.cells);
+        if input.water == Water::Islands && g.position[2] == 0 {
+            let polygon = input.polygons.get(i).map_or(&[][..], Vec::as_slice);
+            islands.shape(g, id, polygon);
+        }
+    }
+    islands.fault
+}
+
 /// Step 3 (`rmg_terrain_paint` 0x53E6A0): the boxes; per zone its centroid and, with islands
 /// on level 0, its island; with two levels level 1 painted rock (one rectangle); level 0 water;
 /// per zone not of water a painter of its terrain over its box's cells of its index with the
@@ -206,21 +235,13 @@ pub(crate) fn paint<T: Trace>(
     gens: &mut [ZoneGenerator],
     cells: &mut Cells,
 ) -> Result<(), GenerateError> {
-    bounds(gens, cells);
-    let mut islands = Islands {
-        stream: &mut *stream,
-        cells: &mut *cells,
-        fault: None,
-    };
-    for (i, g) in gens.iter_mut().enumerate() {
-        let id = input.zones.get(g.zone).map_or(-1, |z| z.id);
-        centroid(g, id, islands.cells);
-        if input.water == Water::Islands && g.position[2] == 0 {
-            let polygon = input.polygons.get(i).map_or(&[][..], Vec::as_slice);
-            islands.shape(g, id, polygon);
-        }
+    let mut fault = shapes(stream, input, gens, cells);
+    if input.water == Water::Islands
+        && let Some(repair) = input.repair
+    {
+        stream.trace.before_repair(3, cells, gens);
+        repair.coasts(input.zones, gens, cells);
     }
-    let mut fault = islands.fault;
     let pictures = Pictures::new(input.tables);
     let (w, h, levels) = cells.size();
     let mut levels_painted = alloc::vec![(0, WATER)];

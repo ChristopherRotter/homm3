@@ -4,8 +4,8 @@
 //! crates have no text concerns). The engine names each text's object or event by its place: an
 //! offer and a message by the object's type and anchor, an event object by its tile, a timed
 //! event by its index in the map's list, a town's event by the town and its index in the town's
-//! list. A server keeps the layer beside a whole game and tells each text to the viewer of the
-//! event or the question that shows it, never before (the session's, `h3_protocol`).
+//! list, the tavern's rumour by its index in the map's. A server keeps the layer beside a whole game and tells each text to the viewer of the
+//! event, the question or the rumour that shows it, never before (the session's, `h3_protocol`).
 //!
 //! Each text is decoded as Windows-1252, as the import decodes a town's and a hero's name.
 
@@ -26,6 +26,9 @@ pub struct Texts {
     /// The towns' events' messages: the towns (classes 77 and 98) in the map's order (the engine's
     /// town ids), each one's events in its list's order; an empty one empty.
     pub towns: Vec<Vec<String>>,
+    /// The map's own rumours' texts in its list's order (the engine's `h3_game::Rumour::Map`), never
+    /// their names (E24 M6 T9); an empty one empty.
+    pub rumours: Vec<String>,
 }
 
 /// An object's own text.
@@ -96,10 +99,14 @@ pub fn texts(map: &RawMap) -> Result<Texts, PicturesError> {
     let timed = (map.events.iter())
         .map(|event| windows_1252(&event.message))
         .collect();
+    let rumours = (map.rumors.iter())
+        .map(|rumour| windows_1252(&rumour.text))
+        .collect();
     Ok(Texts {
         objects,
         timed,
         towns,
+        rumours,
     })
 }
 

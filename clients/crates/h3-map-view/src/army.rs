@@ -38,7 +38,7 @@
 //!   an upper stack, or a lower one while the hero's army holds more than one; no town, so no
 //!   Upgrade); a merge (the same creature) and a move or swap (an empty slot, another creature)
 //!   the engine's `Move` ([`Answer::Command`]); the portrait the hero screen
-//!   ([`Opening::Hero`]: its notice until M6 T3); the split mode's or Shift's target the split
+//!   ([`Opening::Hero`]: hosted over it since M6 T3c1b); the split mode's or Shift's target the split
 //!   dialog ([`Opening::Split`]: the bars' flags, the lower's 1). Each but the select ends the
 //!   click once its window closed or the engine's view came back ([`Open::refresh`]): nothing
 //!   selected, the split mode off, both bars drawn again, Split disabled, then the hover again
@@ -53,8 +53,11 @@
 //! ([`Open::give`]); every input is theirs until they close ([`Child`]). The garrison logic's texts
 //! and modes are shared with the town screen since M7 T2c3 ([`garrison::Hints`], [`Mode`]; the
 //! selection's frames `garrison::frames`); the clicks they lead to stay each dialog's.
-//! *Provisional* (the agent's): Split's hotkey (`D`) and a right press over a window it opens
-//! (`MCL-STUB-101`) are not built.
+//! - **A right press over its creature dialog** (E24 M6 T6h, design §6.49): the description of the
+//!   item there ([`Answer::Described`]), laid out by the host and held over both while the button
+//!   is ([`Open::describe`]).
+//!
+//! Split's hotkey is D ([`SPLIT_KEY`], E24 M6 T9).
 
 use alloc::format;
 use alloc::string::String;
@@ -64,6 +67,7 @@ use alloc::vec::Vec;
 use h3_protocol::wire::game::{
     ArmyCommand, ArmyStack, Decision, GameCommand, GameObservation, Manage,
 };
+use h3_render::Bugs;
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
 use h3_ui::message::{self, Key, MessageBox, Outcome};
 use h3_ui::split::Answer as SplitAnswer;
@@ -79,7 +83,7 @@ use crate::split::{self, Shared};
 
 /// The catalogue's keys the dialog shows (`clients/text/keys.toml`): its three titles and the
 /// garrison logic's status texts ([`Hints`]; the exchange's and the town's selects with them).
-pub const KEYS: [&str; 17] = [
+pub const KEYS: [&str; 18] = [
     TITLE_GUARDS,
     TITLE_ROOM,
     TITLE_GARRISON,
@@ -97,6 +101,7 @@ pub const KEYS: [&str; 17] = [
     "map.garrison.hint.select-discarded",
     "map.garrison.hint.select-army",
     "map.garrison.hint.allied-heroes",
+    "map.garrison.hint.hero",
 ];
 
 /// Leave Guards' title (GENRLTXT 710).
@@ -116,6 +121,8 @@ pub const STATUS_BACK: u16 = 200;
 pub const STATUS: u16 = 201;
 /// Split (`iDv6432.def`), disabled until a stack is selected.
 pub const SPLIT: u16 = 0x9A;
+/// Split's hotkey's scan code, D (`garrison_dialog_create`'s `def_button_create` at 0x5CFF32).
+pub const SPLIT_KEY: u8 = 0x20;
 /// OK (`iOK6432.def`, Enter): it closes the dialog.
 pub const OK: u16 = message::OK;
 /// The title (added by `army_full_dialog_create` after the rest; an exchange's by
@@ -213,11 +220,9 @@ impl Stack {
 }
 
 /// A map garrison's exchange's upper bar (E24 M6 T4a; `garrison_exchange_dialog` 0x5D1130): the
-/// garrison and the bar's owner.
+/// bar's owner (the garrison is the open exchange's, without an index: E12 T44).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Garrison {
-    /// The garrison's object index (the army commands' `ArmyRef::MapGarrison`).
-    pub index: u32,
     /// The bar's owner: the record's colour when its troops may be taken out, none (−1) when
     /// not (the crest hidden, the bar no player's).
     pub owner: Option<u8>,
@@ -313,8 +318,8 @@ pub enum Opening {
     /// The split dialog of the selected stack and the target (mode 5: `split_dialog` 0x449E90
     /// with the flags of the two bars, the lower's 1).
     Split(Shared),
-    /// The hero screen (mode 4, the portrait): its notice until M6 T3 builds it
-    /// (`crate::notice::Notice::Hero`, `MCL-STUB-7`).
+    /// The hero screen (mode 4, the portrait), hosted over the dialog in play since M6 T3c1b
+    /// (its notice, `crate::notice::Notice::Hero`, for a host without one).
     Hero,
 }
 
@@ -359,6 +364,9 @@ pub enum Answer {
     /// then gives the dialog the engine's view again ([`Open::refresh`]) whether the engine took
     /// it or not: the click ends there.
     Command(GameCommand),
+    /// The creature dialog's description under a right press (its text and picture): the host lays
+    /// it out as a popup (style 4) and gives it back ([`Open::describe`]).
+    Described(String, Option<message::Picture>),
     /// The OK closed it: the host sends the decision's `Close`.
     Ok,
 }
@@ -585,7 +593,7 @@ impl Open {
     const fn at(&self, (bar, slot): (Bar, u8)) -> At {
         let whose = match (bar, self.army.garrison) {
             (Bar::Upper, None) => Whose::Group,
-            (Bar::Upper, Some(g)) => Whose::MapGarrison(g.index),
+            (Bar::Upper, Some(_)) => Whose::MapGarrison,
             (Bar::Lower, _) => Whose::Hero(self.army.hero),
         };
         At { whose, slot }
@@ -711,7 +719,7 @@ impl Open {
                 let answer = open.press(point);
                 return self.creature_answer(answer);
             }
-            Some(Child::Held(_)) => return Answer::Nothing,
+            Some(Child::Held(_)) => return self.right_release(),
             Some(Child::Split(open)) => {
                 let answer = open.dialog.press(point);
                 let result = split_result(open, answer);
@@ -755,7 +763,7 @@ impl Open {
                 let answer = open.release();
                 return self.creature_answer(answer);
             }
-            Some(Child::Held(_)) => return Answer::Nothing,
+            Some(Child::Held(_)) => return self.right_release(),
             Some(Child::Split(open)) => {
                 let answer = open.dialog.release();
                 let result = split_result(open, answer);
@@ -767,25 +775,23 @@ impl Open {
             }
             None => {}
         }
-        match self.window.release() {
-            Outcome::Closed(SPLIT) => {
-                self.split = true;
-                self.frames();
-                Answer::Changed
-            }
-            Outcome::Closed(_) => Answer::Ok,
-            Outcome::Changed => Answer::Changed,
-            Outcome::Nothing => Answer::Nothing,
-        }
+        let outcome = self.window.release();
+        self.window_answer(outcome)
     }
 
     /// The right button pressed at `point` (`garrison_dialog_proc` 0x5D0959): on a slot's frame
     /// that slot becomes the hovered one and, holding a stack, its creature dialog is held there
     /// (no Dismiss); on the portrait the click in the hover's mode, as a left press's; nothing
-    /// else (nor while something shows over the dialog: the creature dialog's own descriptions
-    /// held over it are not built, `MCL-STUB-101`).
-    // stub: MCL-STUB-101 (a held description over the army dialog's creature dialog)
+    /// else. While its creature dialog runs over it, that dialog's description of the item there
+    /// ([`Answer::Described`]; E24 M6 T6h, design §6.49); nothing over its other windows.
     pub fn right_press(&mut self, point: [i32; 2], shift: bool) -> Answer {
+        if let Some(Child::Creature(open)) = &self.child {
+            return open
+                .describe(point)
+                .map_or(Answer::Nothing, |(text, picture)| {
+                    Answer::Described(text, picture)
+                });
+        }
         if self.child.is_some() || self.window.holds_mouse() {
             return Answer::Nothing;
         }
@@ -807,8 +813,34 @@ impl Open {
         })
     }
 
-    /// The right button released: the creature dialog it held closes.
+    /// The description `popup` laid out by the host for [`Answer::Described`], held over the
+    /// creature dialog.
+    pub fn describe(&mut self, popup: MessageBox) -> Answer {
+        if let Some(Child::Creature(open)) = &mut self.child {
+            open.hold(popup);
+        }
+        Answer::Changed
+    }
+
+    /// The right button released: the creature dialog it held closes, or the description held
+    /// over the one that runs; so does a left press or release under it, the click dropped
+    /// (`popup_run_held` 0x602A40, design §6.52). A button the mouse holds, the dialog's or one over
+    /// it, clicks as at the left's release (design §6.63).
     pub fn right_release(&mut self) -> Answer {
+        let held = match &self.child {
+            Some(Child::Creature(open)) => open.holds_mouse(),
+            Some(Child::Split(open)) => open.dialog.window.holds_mouse(),
+            Some(Child::Notice(open)) => open.holds_mouse(),
+            Some(Child::Held(_)) => false,
+            None => self.window.holds_mouse(),
+        };
+        if held {
+            return self.release();
+        }
+        if let Some(Child::Creature(open)) = &mut self.child {
+            let answer = open.right_release();
+            return self.creature_answer(answer);
+        }
         if matches!(self.child, Some(Child::Held(_))) {
             self.child = None;
             return Answer::Changed;
@@ -819,7 +851,8 @@ impl Open {
     /// A key down by the original's scan code `scan` (`by` the key whose release clicks): the
     /// split dialog's (its edits', its OK's and Cancel's), else Enter the OK's and Escape the
     /// Cancel's of what shows over the dialog (the creature dialog's OK takes both), else Enter
-    /// the dialog's own OK. Split's hotkey (`D`) is not built (*provisional*).
+    /// the dialog's own OK and D its Split ([`SPLIT_KEY`], E24 M6 T9: down with the key, its click
+    /// at the key's release; none while it is disabled).
     pub fn key(&mut self, scan: Scan, by: &str) -> Answer {
         let key = match scan.code {
             RETURN => Some(Key::Ok),
@@ -847,10 +880,14 @@ impl Open {
                 None => Answer::Nothing,
             },
             Some(Child::Held(_)) => Answer::Nothing,
-            None => match key {
-                Some(Key::Ok) => Self::window_answer(self.window.key(Key::Ok, by)),
-                _ => Answer::Nothing,
-            },
+            None => {
+                let outcome = match key {
+                    Some(Key::Ok) => self.window.key(Key::Ok, by),
+                    None if scan.code == SPLIT_KEY => self.window.key_on(SPLIT, by),
+                    _ => Outcome::Nothing,
+                };
+                self.window_answer(outcome)
+            }
         }
     }
 
@@ -870,8 +907,15 @@ impl Open {
                 let outcome = open.key_up(by);
                 self.notice_answer(outcome)
             }
-            Some(Child::Held(_)) => Answer::Nothing,
-            None => Self::window_answer(self.window.key_up(by)),
+            // The key's button let go without its click (CLT-Q39 (b)).
+            Some(Child::Held(_)) => {
+                let outcome = self.window.let_go(Some(by));
+                self.window_answer(outcome)
+            }
+            None => {
+                let outcome = self.window.key_up(by);
+                self.window_answer(outcome)
+            }
         }
     }
 
@@ -888,9 +932,15 @@ impl Open {
         }
     }
 
-    /// The dialog's own button's `outcome` (the OK alone takes a key).
-    const fn window_answer(outcome: Outcome) -> Answer {
+    /// The dialog's own button's `outcome`: Split's click the split mode (0x200/13 on 0x9A,
+    /// `garrison_dialog_proc` 0x5D0A06), the OK's the close.
+    fn window_answer(&mut self, outcome: Outcome) -> Answer {
         match outcome {
+            Outcome::Closed(SPLIT) => {
+                self.split = true;
+                self.frames();
+                Answer::Changed
+            }
             Outcome::Closed(_) => Answer::Ok,
             Outcome::Changed => Answer::Changed,
             Outcome::Nothing => Answer::Nothing,
@@ -1054,7 +1104,14 @@ impl Open {
                 }
             }
             None => match id {
-                Some(PORTRAIT) => (self.mode, self.click) = (Mode::Hero, Some(Click::Hero)),
+                // No text of its own in the original's, the line kept as it was; play's "View
+                // Hero" (MCL-Q201 (b), design §6.57).
+                Some(PORTRAIT) => {
+                    (self.mode, self.click) = (Mode::Hero, Some(Click::Hero));
+                    if self.memory.bugs() == Bugs::Fixed {
+                        self.buffer = self.hints.hero();
+                    }
+                }
                 Some(SPLIT) => {
                     let selected = self.selected.and_then(|s| self.army.stack(s));
                     self.buffer = self.hints.split(selected.map(Stack::named).as_ref());
@@ -1122,10 +1179,7 @@ impl Open {
         let boxed = |m: &MessageBox| m.dialog.draws(&m.shown, players);
         match &self.child {
             Some(Child::Creature(open) | Child::Held(open)) => {
-                draws.extend(boxed(&open.modal.open.message));
-                if let Some(asked) = &open.asked {
-                    draws.extend(boxed(&asked.message));
-                }
+                draws.extend(open.boxes().flat_map(boxed));
             }
             Some(Child::Split(open)) => draws.extend(open.dialog.draws(players)),
             Some(Child::Notice(open)) => draws.extend(boxed(&open.message)),
@@ -1146,10 +1200,7 @@ impl Open {
         let mut boxes = vec![rect(&self.window.message, Some(SIZE))];
         match &self.child {
             Some(Child::Creature(open) | Child::Held(open)) => {
-                boxes.push(rect(&open.modal.open.message, None));
-                if let Some(asked) = &open.asked {
-                    boxes.push(rect(&asked.message, None));
-                }
+                boxes.extend(open.boxes().map(|shown| rect(shown, None)));
             }
             Some(Child::Split(open)) => boxes.push(rect(&open.dialog.window.message, None)),
             Some(Child::Notice(open)) => boxes.push(rect(&open.message, None)),
@@ -1220,7 +1271,7 @@ pub fn child(
 /// each stack named by the catalogue, the hero's owner and its large portrait (`portraits` by
 /// its look's portrait, else by its type: E24 M6 T3a, MCL-Q61), the title; since E24 M6 T4a a
 /// map garrison's exchange (`Decision::Exchange`): the garrison's army above, its title, the
-/// garrison by index with its bar's owner (the view's garrison's owner when its troops may be
+/// garrison with its bar's owner (the view's garrison's owner when its troops may be
 /// taken out, else none: `garrison_exchange_dialog` 0x5D1130). None without such a decision, a
 /// stack the tables lack, or an exchange's garrison the view does not show.
 #[must_use]
@@ -1236,7 +1287,6 @@ pub fn of(sources: &Sources<'_>, view: &GameObservation, portraits: &[String]) -
         }
         Some(Decision::Exchange {
             hero,
-            garrison,
             object,
             removable,
             army,
@@ -1246,11 +1296,7 @@ pub fn of(sources: &Sources<'_>, view: &GameObservation, portraits: &[String]) -
                 .iter()
                 .find(|g| g.object_type == object.object_type && g.anchor == object.anchor)?;
             let owner = shown.owner.filter(|_| *removable);
-            let garrison = Garrison {
-                index: *garrison,
-                owner,
-            };
-            (*hero, army, Title::Garrison, Some(garrison))
+            (*hero, army, Title::Garrison, Some(Garrison { owner }))
         }
         _ => return None,
     };

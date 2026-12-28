@@ -19,6 +19,7 @@ use h3_heroes::{BattleBonuses, VisitBonus};
 use h3_kernel::{CanonicalHash, StateHasher};
 
 use super::AdventureState;
+use super::facings::Facings;
 use crate::ruleset::{AdventureRuleset, MarkLifetime, ObjectTypeId};
 
 /// A hero's battle bonuses (E08 T115a; increment 12's design note §12.2, decision 306): what its
@@ -214,17 +215,30 @@ fn lives_for(part: &AdventureRuleset, ty: ObjectTypeId, lifetime: MarkLifetime) 
         .is_some_and(|kind| kind == lifetime)
 }
 
-/// The visit marks of the heroes on the map that hold any (E08 T115a): by hero id, sorted, none
-/// empty ([`AdventureState`]'s block).
-pub(crate) type HeldMarks = Vec<(HeroId, VisitMarks)>;
+/// What the heroes on the map hold beside their records, each list by hero id ([`AdventureState`]'s
+/// block, none while both are empty).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct HeldMarks {
+    /// The visit marks of those that hold any (E08 T115a), none empty.
+    pub(super) marks: Vec<(HeroId, VisitMarks)>,
+    /// The facings of those that do not face right (E24 M8 T10, `facings.rs`): here, where a fork
+    /// pays nothing for them (`bench-check`'s forks: +0.6 % with a byte on each `HeroOnMap`, +0.5 %
+    /// with a block of their own).
+    pub(super) facings: Facings,
+}
+
+impl HeldMarks {
+    /// Whether no hero holds a mark and all face right: the state then has no block.
+    pub(super) fn is_empty(&self) -> bool {
+        self.marks.is_empty() && self.facings.is_empty()
+    }
+}
 
 /// The marks `hero` holds in `block`, nothing when it holds none.
 pub(crate) fn marks_in(block: Option<&HeldMarks>, hero: HeroId) -> &VisitMarks {
     block
         .and_then(|all| {
-            all.binary_search_by_key(&hero, |&(id, _)| id)
-                .ok()
-                .map(|at| &all[at].1)
+            (all.marks.binary_search_by_key(&hero, |&(id, _)| id).ok()).map(|at| &all.marks[at].1)
         })
         .unwrap_or(&NO_MARKS)
 }
@@ -250,7 +264,8 @@ impl AdventureState {
         if self.hero(hero).is_none() && self.garrisoned(hero).is_none() {
             return R::default();
         }
-        let all = Arc::make_mut(self.visited.get_or_insert_with(Arc::default));
+        let held = Arc::make_mut(self.visited.get_or_insert_with(Arc::default));
+        let all = &mut held.marks;
         let at = all
             .binary_search_by_key(&hero, |&(id, _)| id)
             .unwrap_or_else(|at| {
@@ -261,7 +276,7 @@ impl AdventureState {
         if all[at].1.is_empty() {
             all.remove(at);
         }
-        if all.is_empty() {
+        if held.is_empty() {
             self.visited = None;
         }
         result
@@ -290,12 +305,12 @@ impl AdventureState {
     /// A hero that leaves the map leaves with its marks (decision 307: none carries over to a
     /// hero hired again).
     pub(crate) fn leave_marks(&mut self, hero: HeroId) {
-        let holds = |all: &&mut Arc<HeldMarks>| all.iter().any(|&(id, _)| id == hero);
+        let holds = |all: &&mut Arc<HeldMarks>| all.marks.iter().any(|&(id, _)| id == hero);
         let Some(block) = self.visited.as_mut().filter(holds) else {
             return;
         };
         let all = Arc::make_mut(block);
-        all.retain(|&(id, _)| id != hero);
+        all.marks.retain(|&(id, _)| id != hero);
         if all.is_empty() {
             self.visited = None;
         }
@@ -313,15 +328,15 @@ impl AdventureState {
         let Some(block) = self
             .visited
             .as_mut()
-            .filter(|all| all.iter().any(|(_, marks)| expires(marks)))
+            .filter(|all| all.marks.iter().any(|(_, marks)| expires(marks)))
         else {
             return;
         };
         let all = Arc::make_mut(block);
-        for (_, marks) in all.iter_mut().filter(|(_, marks)| expires(marks)) {
+        for (_, marks) in (all.marks.iter_mut()).filter(|(_, marks)| expires(marks)) {
             marks.drop_timed(part, lifetime);
         }
-        all.retain(|(_, marks)| !marks.is_empty());
+        all.marks.retain(|(_, marks)| !marks.is_empty());
         if all.is_empty() {
             self.visited = None;
         }

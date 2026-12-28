@@ -20,9 +20,13 @@ use core::ops::RangeInclusive;
 use h3_assets::fnt::Font;
 use h3_ui::ui::{Dialog, Draw, Item};
 
-use super::{Ask, Input, Key, Screen, Town, Unmodelled, id};
+use super::{
+    ADVENTURE, ARROW, Ask, Cursor, Input, Key, Popup, Screen, Town, Unmodelled, drawn_at, id,
+};
 use crate::town::build::{self, Build, BuildLayout, Entry, Record, Shows};
 use crate::town::hall::{self, Hall, HallArt, HallLayout};
+use crate::town::{GUILD_5, VORTEX};
+use crate::waits;
 
 /// The halls (the Village Hall to the Capitol): a left click on one opens the hall (0x5D3568).
 const HALLS: RangeInclusive<u8> = 10..=13;
@@ -45,23 +49,24 @@ const FLASH_MS: u32 = 100;
 /// The flash's steps (`game.pal`'s entries 128 to 134: `game_palette16`'s +0x11C to +0x128, the
 /// entries from +0x1C); the restore follows the last.
 const FLASH_STEPS: u32 = 7;
+/// The longest a show waits for its sample's end after its last step (`wait_for_sample` 0x59A4C0
+/// with -1: 4 000 ms of the game clock from its call).
+const WAIT_MS: u32 = 4_000;
 /// `game.pal`'s entry of the flash's first step.
 const FLASH_FIRST: u8 = 128;
 /// The ship (20) the Shipyard's boat builds (E24 M7 T6e1).
 const SHIP: u8 = 20;
+/// The lower bar a town's tavern hire dissolves the hired hero into (E24 M7 T6e2, design-m7
+/// §7.69: `town_tavern_click`'s `screen_save_rect` 0x5D831D and `screen_dissolve` 0x5D8432 at
+/// (241, 483), 494 x 64), and its step (the dissolve's -1: 33 ms, 0x602E74).
+const HIRE_RECT: [i32; 4] = [241, 483, 735, 547];
+const HIRE_MS: u32 = 33;
+/// The Tavern, the hire show's building (none of the view's pieces changes).
+const TAVERN: u8 = 5;
 /// Exit's state and frame in the timeline while the Shipyard's case sets it aside (0x4008: the
 /// executive manager's 14), and back.
 const EXIT_ASIDE: &str = "14 4";
 const EXIT_BACK: &str = "6 4";
-/// The Dungeon, its fifth Mage Guild and its Mana Vortex: the Vortex's counter + 10 when the guild
-/// is built with the Vortex standing (0x5D6D72).
-const DUNGEON: u8 = 5;
-/// The fifth Mage Guild.
-const GUILD_5: u8 = 4;
-/// The Mana Vortex.
-const VORTEX: u8 = 21;
-/// What the Vortex's counter gains.
-const VORTEX_STEP: u32 = 10;
 /// The first dwelling; the upgraded ones (37 to 43) from it plus the levels.
 const DWELLING: u8 = 30;
 /// The upgraded dwellings.
@@ -173,6 +178,25 @@ pub(super) struct Show {
     /// The Shipyard's ship's (E24 M7 T6e1): no hall's end after it (the list's update and its
     /// refresh), Exit's state back at its end.
     ship: bool,
+    /// A town's tavern hire's (E24 M7 T6e2), whether its panel took the facts after it yet (from
+    /// its first step): the lower bar's dissolve alone, no flash.
+    hire: Option<bool>,
+    /// Its sample's wait once its pictures ended, its beginning and its end
+    /// ([`Screen::sample_waits`]).
+    waits: Option<(u32, u32)>,
+}
+
+impl Show {
+    /// How long its own steps last: the dissolve's, then the flash's (a tavern's hire's the
+    /// dissolve's alone).
+    const fn steps(&self) -> u32 {
+        let dissolve = DISSOLVE_STEPS * self.step;
+        if self.hire.is_some() {
+            dissolve
+        } else {
+            dissolve + FLASH_STEPS * FLASH_MS
+        }
+    }
 }
 
 /// A build's show waiting for the build's visit to end (E24 M7 T7c1, design-m7 §7.59: its boxes
@@ -224,6 +248,43 @@ fn enabled(build: &Build) -> bool {
         .is_some_and(|s| s.disabled)
 }
 
+/// The enabled DEF button of the hall `open` at `point` (E24 M7 T9, [`super::held`]): its
+/// building's dialog's Build (none while disabled) or Cancel over it, else its Exit; none under a
+/// right press's popup.
+pub(super) fn button_at(open: &Open<'_>, point: [i32; 2]) -> Option<u16> {
+    let (dialog, shown) = match &open.build {
+        _ if open.popup => return None,
+        Some((build, _)) => (&build.dialog, &build.shown),
+        None => (&open.hall.dialog, &open.hall.shown),
+    };
+    h3_ui::input::button_down(dialog, shown, point)
+}
+
+/// The button `item` of the hall `open` (its building's dialog's over it) drawn `down` or up.
+pub(super) fn draw_down(open: &mut Open<'_>, item: u16, down: bool) {
+    let shown = match &mut open.build {
+        Some((build, _)) => &mut build.shown,
+        None => &mut open.hall.shown,
+    };
+    shown.states.entry(item).or_default().pressed = down;
+}
+
+/// The building's dialog's button a key holds over the hall `open` up without its click (a build
+/// the host's engine refused). Whether one was held.
+pub(super) fn key_up(open: &mut Open<'_>) -> bool {
+    let Some(button) = open.key.take() else {
+        return false;
+    };
+    draw_down(open, button, false);
+    true
+}
+
+/// Whether the hall's `item` is one of its kingdom resource bar's (an amount, the date or an
+/// area).
+fn resource_item(item: u16) -> bool {
+    (hall::id::AMOUNTS..=hall::id::LAST_AREA).contains(&item)
+}
+
 /// Whether `point` is on the item `id` of `dialog`.
 fn on(dialog: &Dialog, id: u16, point: [i32; 2]) -> bool {
     let [x, y] = [point[0] - dialog.place[0], point[1] - dialog.place[1]];
@@ -256,19 +317,6 @@ impl<'a> Screen<'a> {
         self.hall
             .as_ref()
             .map(|open| (&open.hall, open.build.as_ref().map(|(b, _)| b)))
-    }
-
-    /// Whether a left press at `point` puts an enabled DEF button of the hall down (E24 M7 T8b,
-    /// [`Screen::down`]): its building's dialog's Build (none while disabled) or Cancel over it,
-    /// else its Exit; none under a right press's popup. None while no hall shows.
-    pub(super) fn hall_down(&self, point: [i32; 2]) -> Option<bool> {
-        let open = self.hall.as_ref()?;
-        let (dialog, shown) = match &open.build {
-            _ if open.popup => return Some(false),
-            Some((build, _)) => (&build.dialog, &build.shown),
-            None => (&open.hall.dialog, &open.hall.shown),
-        };
-        Some(h3_ui::input::button_down(dialog, shown, point).is_some())
     }
 
     /// Whether a building's dialog over the hall is a right press's popup, held (no cursor drawn:
@@ -314,6 +362,24 @@ impl<'a> Screen<'a> {
         match &self.show {
             Some(show) if self.now < show.at + show.step => &show.before,
             _ => &self.drawn,
+        }
+    }
+
+    /// How long [`BUILD_SAMPLE`] is heard, ms (E24 M6 T9, design-m6 §6.62: play's host's; none,
+    /// the default and the recordings' silent runs', nothing waited for: `wait_for_sample` 0x59A4C0
+    /// without a handle), which a build's show and a tavern's hire's wait for at their end.
+    pub const fn sample_heard(&mut self, length: Option<u32>) {
+        self.build_length = length;
+    }
+
+    /// The window's focus lost (`on` false) or regained at `t` (E24 M6 T9, design-m6 §6.62,
+    /// [`crate::waits`]): lost, a show's wait for its sample ends at its next play.
+    pub fn focus(&mut self, t: u32, on: bool) {
+        self.focus.push((t, on));
+        if let Some((_, until)) = self.show.as_mut().and_then(|s| s.waits.as_mut())
+            && !on
+        {
+            *until = t.min(*until);
         }
     }
 
@@ -366,9 +432,12 @@ impl<'a> Screen<'a> {
     /// mouse; Enter or Escape Exit pressed, the hall's end at the release. In a building's dialog
     /// the moves its hover, a click on Build (enabled) the build, on Cancel the hall again with its
     /// hover at the mouse; Enter presses Build (enabled), Escape Cancel, each acting at its key's
-    /// release (E24 M7 T8, R2-2: the popup's and the keys' timing *provisional*, not recorded).
-    /// The kingdom bar's boxes are not modelled (`MCL-STUB-206`), nor the rest. The hall stays
-    /// open unless the input ends it.
+    /// release (E24 M7 T8, R2-2; the popup's and the keys' timing recorded, `build-keys`, T9).
+    /// The presses act at once, the buttons' clicks at their release ([`super::held`], E24 M7 T9).
+    /// The kingdom bar's items show their box at the press (E24 M7's leftovers, design-m7 §7.82):
+    /// the hover first, then the item's Help.txt long text, left an OK box, right a held one
+    /// ([`Self::hall_box`] while it shows). The rest is not modelled. The hall stays open unless
+    /// the input ends it.
     pub(super) fn hall_input(
         &mut self,
         t: u32,
@@ -381,6 +450,12 @@ impl<'a> Screen<'a> {
             what: String::from(what),
             window: None,
         };
+        // The kingdom bar's box over the hall takes every input (its own loop).
+        if self.popup.is_some() {
+            self.hall_box(t, input, &mut open);
+            self.hall = Some(open);
+            return Ok(());
+        }
         // A slot's popup held by the right button (`popup_run_held`): its release the hall again,
         // every other input dropped (the held loop), the mouse's point kept.
         if open.popup {
@@ -397,7 +472,7 @@ impl<'a> Screen<'a> {
                 self.pointer = point;
                 self.hall_hover(t, &mut open, point);
             }
-            Input::Click(point) if open.build.is_some() => {
+            Input::Click(point) | Input::Press(point) if open.build.is_some() => {
                 self.pointer = point;
                 self.hall_hover(t, &mut open, point);
                 match (ask(&open, input), &open.build) {
@@ -408,7 +483,7 @@ impl<'a> Screen<'a> {
                     _ => {}
                 }
             }
-            Input::Click(point) => {
+            Input::Click(point) | Input::Press(point) => {
                 self.pointer = point;
                 self.hall_hover(t, &mut open, point);
                 match open.hall.under(kit.kingdom, point) {
@@ -416,11 +491,7 @@ impl<'a> Screen<'a> {
                         self.end_hall(t);
                         return Ok(());
                     }
-                    Some(item) if (hall::id::AMOUNTS..=hall::id::LAST_AREA).contains(&item) => {
-                        self.hall = Some(open);
-                        // stub: MCL-STUB-206 (the hall's kingdom bar's boxes)
-                        return Err(refused("a left click on the hall's resource bar"));
-                    }
+                    Some(item) if resource_item(item) => self.resource_box(t, item, false),
                     item => {
                         if let Some(building) = item.and_then(|i| open.hall.building(i)) {
                             self.build_dialog(t, &mut open, building, false);
@@ -432,11 +503,7 @@ impl<'a> Screen<'a> {
                 self.pointer = point;
                 self.hall_hover(t, &mut open, point);
                 match open.hall.under(kit.kingdom, point) {
-                    Some(item) if (hall::id::AMOUNTS..=hall::id::LAST_AREA).contains(&item) => {
-                        self.hall = Some(open);
-                        // stub: MCL-STUB-206 (the hall's kingdom bar's boxes)
-                        return Err(refused("a right press on the hall's resource bar"));
-                    }
+                    Some(item) if resource_item(item) => self.resource_box(t, item, true),
                     item => {
                         if let Some(building) = item.and_then(|i| open.hall.building(i)) {
                             self.build_dialog(t, &mut open, building, true);
@@ -444,8 +511,8 @@ impl<'a> Screen<'a> {
                     }
                 }
             }
-            // A right release with nothing held.
-            Input::RightRelease(point) => self.pointer = point,
+            // A release with nothing held (a slot's press's: its dialog opened at the press).
+            Input::Release(point) | Input::RightRelease(point) => self.pointer = point,
             Input::KeyDown(key @ (Key::Return | Key::Escape)) => {
                 match open.build.as_mut() {
                     // Enter presses Build (none while it is disabled), Escape Cancel.
@@ -497,6 +564,60 @@ impl<'a> Screen<'a> {
         Ok(())
     }
 
+    /// The box of the kingdom bar's `item` at `t` (`hall_dialog_proc` 0x4620D5 to 0x462186: the
+    /// Help.txt long text, `message_box` centred without a picture), `held` by the right button
+    /// (style 4) or an OK box (style 1).
+    fn resource_box(&mut self, t: u32, item: u16, held: bool) {
+        let text = self.resource_help(item);
+        self.show(t, Popup::centred(held, text));
+    }
+
+    /// An input at `t` while the kingdom bar's box shows over the hall `open`: the OK box's OK
+    /// pressed by Enter and gone at its release, the held one gone at the right button's release;
+    /// every other input the box's (the release of the press that showed it, a press elsewhere,
+    /// Escape: an OK alone takes Enter), the mouse's point kept.
+    fn hall_box(&mut self, t: u32, input: Input, open: &mut Open<'a>) {
+        let (held, ok) = (self.popup.as_ref()).map_or((false, false), |p| (p.held, p.ok));
+        match input {
+            Input::KeyDown(Key::Return) if !held => {
+                if !ok {
+                    self.samples.press();
+                }
+                self.popup = self.popup.take().map(|p| Popup { ok: true, ..p });
+                self.changed(t);
+            }
+            Input::KeyUp(Key::Return) if ok => self.hall_box_gone(t),
+            // The button's message reaches the hall after the box: its hover there (recorded,
+            // `hall-bar` at 1 800), as a window's close by the mouse's button.
+            Input::RightRelease(point) if held => {
+                self.pointer = point;
+                self.hall_box_gone(t);
+                self.hall_hover(t, open, point);
+            }
+            Input::Pointer(point)
+            | Input::Click(point)
+            | Input::Press(point)
+            | Input::Release(point)
+            | Input::RightPress(point)
+            | Input::RightRelease(point) => self.pointer = point,
+            Input::KeyDown(_) | Input::KeyUp(_) => {}
+        }
+    }
+
+    /// The kingdom bar's box gone at `t`: the hall the topmost again, the map's arrow at the
+    /// mouse; by Enter no hover (recorded, `hall-bar` at 1 350: the status bar keeps the pressed
+    /// item's text where the mouse moved under the box, until its next move).
+    fn hall_box_gone(&mut self, t: u32) {
+        self.popup = None;
+        self.line("top", String::from("hall"));
+        self.cursor = Cursor {
+            kind: ADVENTURE,
+            frame: ARROW,
+            at: drawn_at(self.opening.bugs, self.pointer),
+        };
+        self.cursor_line(t);
+    }
+
     /// The hover at `point` at `t` over the hall `open` (its building's dialog's over it): the
     /// screen changed when its status text did.
     fn hall_hover(&mut self, t: u32, open: &mut Open<'a>, point: [i32; 2]) {
@@ -509,6 +630,14 @@ impl<'a> Screen<'a> {
         };
         if changed {
             self.changed(t);
+        }
+    }
+
+    /// The mouse's move to `point` at `t` over the hall `open` (E24 M7 T9): its hover, none under
+    /// a right press's popup (the held loop's).
+    pub(super) fn hall_moved(&mut self, t: u32, open: &mut Open<'a>, point: [i32; 2]) {
+        if !open.popup {
+            self.hall_hover(t, open, point);
         }
     }
 
@@ -566,7 +695,7 @@ impl<'a> Screen<'a> {
     /// moved over nothing with a text).
     pub(super) fn hover_moved(&mut self, t: u32) {
         if self.pointer != self.seen {
-            self.hover(t, self.pointer);
+            self.mouse_over(t, self.pointer);
         }
     }
 
@@ -608,6 +737,42 @@ impl<'a> Screen<'a> {
         })?;
         self.line(&format!("item {}", id::EXIT), String::from(EXIT_ASIDE));
         self.show_build(t, SHIP, kit.sizes, true)
+    }
+
+    /// The tavern's hire at `t` (E24 M7 T6e2, design-m7 §7.69: `town_tavern_click` 0x5D82FA to
+    /// 0x5D843C after the dialog's Recruit): the facts after it taken (the host's, the hired hero
+    /// the visitor: `town_tavern_hire`), the town screen refreshed unseen and the lower bar's old
+    /// picture kept, `buildtwn` started, then the bar's rectangle dissolved toward the new bars in
+    /// eight steps of 33 ms (the panel the facts after it from the first step, [`Self::taken`]);
+    /// at its end `wait_for_sample` ([`Self::sample_waits`]) and the hired hero's `town_visit_buildings`
+    /// (its steps the host's, [`Self::build_visit`]; recorded, `tavern-hire-visit`, E24 M7 T9).
+    ///
+    /// # Errors
+    /// No facts after it.
+    pub(super) fn hire_show(&mut self, t: u32) -> Result<(), Unmodelled> {
+        let next = self.after.pop_front().ok_or_else(|| Unmodelled {
+            at: t,
+            what: String::from("a tavern's hire without the facts after it"),
+            window: None,
+        })?;
+        self.swap_in(next);
+        self.draw_view();
+        // The split mode ends with it (+0x1C4, 0x5D83DE), the selection stays (T6E-2).
+        if core::mem::take(&mut self.split) {
+            self.line("split", String::from("0"));
+        }
+        self.started.push(String::from(BUILD_SAMPLE));
+        self.show = Some(Show {
+            at: t,
+            building: TAVERN,
+            rect: HIRE_RECT,
+            step: HIRE_MS,
+            before: self.drawn.clone(),
+            ship: false,
+            hire: Some(false),
+            waits: None,
+        });
+        Ok(())
     }
 
     /// `built`'s show begun at `t` (`town_screen_show_build`), the hall's sizes `sizes`, `ship`
@@ -654,6 +819,8 @@ impl<'a> Screen<'a> {
             step,
             before,
             ship,
+            hire: None,
+            waits: None,
         };
         let built = Built { show, built, next };
         let steps = core::mem::take(&mut self.build_visit);
@@ -672,7 +839,8 @@ impl<'a> Screen<'a> {
     /// the visit's last close): the facts after the build taken (`town_build_effects` 0x5BEDE0:
     /// the host's, the view's pieces kept, their counters, with their shown flags by the new
     /// standing set, the click map the new one's; the panel takes them at the show's end), the
-    /// Dungeon's Vortex's counter ten on for its fifth guild; the view drawn again unseen; the
+    /// Dungeon's Vortex's counter ten on for its fifth guild where it stands (0x5D6D72; already so
+    /// in the client's profile: `Opening::vortex_looped`); the view drawn again unseen; the
     /// dissolve's steps counted from `t`.
     pub(super) fn begin_show(&mut self, t: u32, built: Built<'a>) {
         let Built {
@@ -681,25 +849,13 @@ impl<'a> Screen<'a> {
             next,
         } = built;
         self.swap_in(next);
-        if self.opening.town.facts.faction == DUNGEON
-            && built == GUILD_5
-            && self.opening.town.buildings.standing.contains(&VORTEX)
-            && let Some(vortex) = self
-                .opening
-                .town
-                .view
-                .pieces
-                .iter_mut()
-                .find(|p| p.building == VORTEX)
-        {
-            vortex.counter += VORTEX_STEP;
+        let town = &mut self.opening.town;
+        if built == GUILD_5 && town.buildings.standing.contains(&VORTEX) {
+            town.view.enter_vortex_loop(town.buildings);
         }
         self.draw_view();
-        // Its sample after the second draw, as the dissolve begins (0x5D6D35, 0x5D6E19).
-        // *Provisional:* the original then waits for its end after the flash (`wait_for_sample`
-        // 0x5D6E6A, at most 4 s: about 2.4 s against the dissolve's and the flash's 1.2), the
-        // restore after it; the recordings' silent effects never waited (a sample of no handle,
-        // 0x59A4C0), so the show's end here is theirs.
+        // Its sample after the second draw, as the dissolve begins (0x5D6D35, 0x5D6E19); after the
+        // flash the show waits for its end ([`Self::sample_waits`], 0x5D6E6A).
         self.started.push(String::from(BUILD_SAMPLE));
         show.at = t;
         self.show = Some(show);
@@ -740,31 +896,100 @@ impl<'a> Screen<'a> {
         Some([piece.x, piece.y, piece.x + w, piece.y + h])
     }
 
+    /// The millisecond the show under way ends, its sample's end waited for as it is heard so far
+    /// ([`Self::focus`] may bring it forward; without its length none is heard); none without one.
+    pub(super) fn show_end(&self) -> Option<u32> {
+        let show = self.show.as_ref()?;
+        let over = show.at + show.steps();
+        let sound = (show.at, show.at + self.build_length.unwrap_or(0));
+        Some(waits::end(&self.focus, Some(sound), over, WAIT_MS))
+    }
+
     /// The first millisecond from `next` on at which the build's show changes what shows (E24 M7
     /// T8b, K2: [`Screen::next_due`]): its dissolve's next step, from the dissolve's end the
-    /// flash's next step (its last the restore); none without a show.
+    /// flash's next step (its last the outline's colour back), then its end once its sample ended
+    /// (E24 M7 T9); none without a show.
     pub(super) fn show_due(&self, next: u32) -> Option<u32> {
         let show = self.show.as_ref()?;
+        if let Some((_, end)) = show.waits {
+            return Some(end.max(next));
+        }
         let dissolve = DISSOLVE_STEPS * show.step;
         let since = next.saturating_sub(show.at).max(1);
+        // Past the last step only where a play came late: due at once.
+        let last = show.steps().max(since);
         Some(
             show.at
                 + if since <= dissolve {
                     since.div_ceil(show.step) * show.step
                 } else {
-                    dissolve + (since - dissolve).div_ceil(FLASH_MS) * FLASH_MS
+                    (dissolve + (since - dissolve).div_ceil(FLASH_MS) * FLASH_MS).min(last)
                 },
         )
     }
 
+    /// The millisecond `t` of a tavern's hire `show` (E24 M7 T6e2): each dissolve step shown, the
+    /// panel the facts after it from the first; at the dissolve's end, its sample's waited for
+    /// ([`Self::sample_waits`]), the hired hero's visit's steps (the host's, [`Self::build_visit`]), then the screen's procedure again
+    /// (`town_screen_proc`'s refresh and 0x5D4217: the hover where the mouse is, the frame steps
+    /// due).
+    fn hire_clock(&mut self, t: u32, mut show: Show) {
+        let since = t - show.at;
+        let dissolve = DISSOLVE_STEPS * show.step;
+        if since >= show.step && show.hire == Some(false) {
+            show.hire = Some(true);
+            self.taken += 1;
+        }
+        if since < dissolve {
+            if since > 0 && since.is_multiple_of(show.step) {
+                self.changed(t);
+            }
+            self.show = Some(show);
+            return;
+        }
+        if let Some(show) = self.sample_waits(t, show) {
+            self.show = Some(show);
+            return;
+        }
+        // The hired hero's `town_visit_buildings` (0x5D846C): its boxes and level-ups first.
+        let steps = core::mem::take(&mut self.build_visit);
+        if !steps.is_empty() {
+            self.visit = steps.into();
+            self.hired = true;
+            self.visit_next(t);
+            return;
+        }
+        self.hire_end(t);
+    }
+
+    /// The tavern's click's end at `t`: the case's `town_screen_refresh` after `town_tavern_click`
+    /// returns (the view drawn again), then 0x5D4217 (recorded, `tavern-hire` at 1 964: the hover
+    /// at the mouse, the steps overdue run); after the hired hero's visit at its last step's close
+    /// (T6E-8), where the visit's boxes took the mouse's messages, so no hover (recorded,
+    /// `tavern-hire-visit`; as a build's visit's end: [`Self::visit_next`]).
+    pub(super) fn hire_end(&mut self, t: u32) {
+        self.draw_view();
+        self.changed(t);
+        if self.window_click {
+            self.hover_moved(t);
+        }
+        self.step_due(t);
+    }
+
     /// The millisecond `t` of the show `show` (after its inputs): the dissolve's steps shown; from its end the
     /// flash's steps (the building shown the hovered one, the outline's colour `game.pal`'s 128
-    /// to 134, every piece drawn); then the restore (the colour back, every piece drawn), nothing
-    /// hovered, the screen refreshed, the list updated and the screen refreshed again (the panel
-    /// the new facts'), the hover at the mouse and the frame steps due.
+    /// to 134, every piece drawn); then the restore (the colour back, every piece drawn), its
+    /// sample's end waited for ([`Self::sample_waits`]: the building's outline in its own colour
+    /// meanwhile) and the show's end ([`Self::show_ended`]).
     pub(super) fn show_clock(&mut self, t: u32, show: Show) {
         let since = t - show.at;
         let dissolve = DISSOLVE_STEPS * show.step;
+        if show.hire.is_some() {
+            return self.hire_clock(t, show);
+        }
+        if show.waits.is_some() {
+            return self.build_end(t, show);
+        }
         let flash = since.saturating_sub(dissolve);
         let step = flash / FLASH_MS;
         if since < dissolve || !flash.is_multiple_of(FLASH_MS) {
@@ -785,14 +1010,56 @@ impl<'a> Screen<'a> {
             self.show = Some(show);
             return;
         }
+        // The flash's own end: the outline's colour back, every piece drawn (0x5D6A00 to
+        // 0x5D6A70), the building still the hovered one; then the sample's end waited for.
         self.flash = None;
         self.draw_view();
+        self.build_end(t, show);
+    }
+
+    /// The show `show`'s wait for its sample at `t`, its pictures over (`wait_for_sample`: 0x5D6E6A a
+    /// build's after its flash, 0x5D843C a tavern's hire's after its dissolve): the show still under
+    /// way until the sample's end, at most [`WAIT_MS`] from here; none once over, and at once
+    /// without its length ([`Self::sample_heard`]).
+    fn sample_waits(&mut self, t: u32, mut show: Show) -> Option<Show> {
+        let sound = (show.at, show.at + self.build_length?);
+        let wait =
+            (show.waits).unwrap_or_else(|| (t, waits::end(&self.focus, Some(sound), t, WAIT_MS)));
+        if waits::over(&self.focus, wait, t) {
+            if waits::heard(&self.focus, sound, t).0 > t {
+                self.cut(Vec::from([String::from(BUILD_SAMPLE)]));
+            }
+            return None;
+        }
+        // What the pictures' end left shown, once.
+        if show.waits.replace(wait).is_none() {
+            self.changed(t);
+        }
+        Some(show)
+    }
+
+    /// The build's show `show` from its flash's end on at `t`: its sample waited for, then the
+    /// screen's refresh and what follows it.
+    fn build_end(&mut self, t: u32, show: Show) {
+        let ship = show.ship;
+        if let Some(show) = self.sample_waits(t, show) {
+            self.show = Some(show);
+            return;
+        }
+        self.show_ended(t, ship);
+    }
+
+    /// A build's show ended at `t`, its sample done (`town_screen_show_build` from 0x5D6E79):
+    /// nothing hovered, the screen refreshed, the list updated and the screen refreshed again
+    /// (the panel the new facts'), the hover at the mouse and the frame steps due; `ship` the
+    /// Shipyard's.
+    fn show_ended(&mut self, t: u32, ship: bool) {
         self.hovered = None;
         self.line("hovered", String::from("-1"));
         self.draw_view();
         // The hall's end refreshes the screen again (`town_hall_run`); the Shipyard's case ends
         // with its Exit's state back (E24 M7 T6e1).
-        if show.ship {
+        if ship {
             self.line(&format!("item {}", id::EXIT), String::from(EXIT_BACK));
         } else {
             self.draw_view();

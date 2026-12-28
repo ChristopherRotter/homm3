@@ -7,6 +7,7 @@ use h3_contracts::ArmyStack;
 
 use super::*;
 use crate::ruleset::RoadId;
+use crate::state::Fog;
 use crate::testing::{
     COBBLE_ROAD, DIRT_ROAD, FLYING, GNOLL, GRASS, LOGISTICS, PATHFINDING, PEASANT, PIKEMAN, ROCK,
     SAND, SCOUTING, SEA, SWAMP, WATER_WALKING, WOLF, army, hero_details, hero_rules,
@@ -655,6 +656,147 @@ fn the_drop_forgets_flying_and_water_walking_under_adv_quirk_17() {
     let strict = lifted(&core, &part, &army(&[PEASANT]), None, Some(2));
     assert_eq!(strict.left_after(&tile(SEA, None), 119), 0);
     assert_eq!(strict.left_after(&tile(GRASS, None), 100), 100);
+}
+
+/// Whether a hero of `details` with `spells` and an army of `creature` on `at` can still move
+/// with `points`, in a boat when `sailing`.
+fn moves_on(
+    (core, part): &(Ruleset, AdventureRuleset),
+    (creature, details, spells): (CreatureTypeId, Option<&HeroDetails>, DaySpells),
+    (sailing, at): (bool, &StaticTile),
+    points: u32,
+) -> bool {
+    let army = army(&[creature]);
+    can_move(
+        (core, part),
+        (&army, details, spells),
+        (sailing, at),
+        points,
+    )
+}
+
+// covers: ADV-MOV-018
+#[test]
+fn a_hero_can_still_move_while_its_points_cover_the_cheapest_step_from_its_tile() {
+    // The original's `hero_can_move` 0x4E5F30: the points left at least `cheapest_step_from`
+    // 0x4B1880, the drop's own price, with the hero's fly and water-walk fields or a boat's.
+    let faithful = hero_rules(true);
+    let strict = hero_rules(false);
+    let winds = StaticTile {
+        winds: true,
+        ..tile(SEA, None)
+    };
+    let wings = hero_details(&[(FLYING, 3)]);
+    let pathfinder = hero_details(&[(PATHFINDING, 3)]);
+    let spell = DaySpells {
+        fly: Some(3),
+        ..DaySpells::NONE
+    };
+    let none = DaySpells::NONE;
+    let swamp = cursed(SWAMP, None);
+    for (rules, details, spells, sailing, at, cheapest) in [
+        // The native 100 whatever the terrain, a road's own cost, on Cursed Ground the terrain's,
+        // by the hero's Pathfinding.
+        (&faithful, None, none, false, tile(GRASS, None), 100),
+        (&faithful, None, none, false, tile(SWAMP, None), 100),
+        (
+            &faithful,
+            None,
+            none,
+            false,
+            tile(GRASS, Some(COBBLE_ROAD)),
+            50,
+        ),
+        (&faithful, None, none, false, swamp, 175),
+        (&faithful, Some(&pathfinder), none, false, swamp, 100),
+        (
+            &faithful,
+            None,
+            none,
+            false,
+            cursed(SWAMP, Some(COBBLE_ROAD)),
+            50,
+        ),
+        // In a boat water's 100, on Favorable Winds two thirds of it, whatever its levels.
+        (&faithful, None, none, true, tile(SEA, None), 100),
+        (&faithful, Some(&wings), none, true, winds, 66),
+        // `ADV-QUIRK-17`: an Expert flyer by the artifacts prices a walk on Cursed Ground's swamp
+        // in the original, though its step costs 100; clean, and by the spell in both, the step's
+        // price.
+        (&faithful, Some(&wings), none, false, swamp, 175),
+        (&faithful, None, spell, false, swamp, 100),
+        (&strict, Some(&wings), none, false, swamp, 100),
+        (&strict, None, spell, false, swamp, 100),
+    ] {
+        let hero = (PEASANT, details, spells);
+        assert!(!moves_on(rules, hero, (sailing, &at), 0));
+        assert!(
+            !moves_on(rules, hero, (sailing, &at), cheapest - 1),
+            "{at:?}"
+        );
+        assert!(moves_on(rules, hero, (sailing, &at), cheapest), "{at:?}");
+        assert!(moves_on(rules, hero, (sailing, &at), 1_500), "{at:?}");
+    }
+}
+
+// covers: ADV-MOV-018, ADV-MOV-006
+#[test]
+fn a_hero_can_still_move_exactly_where_the_drop_leaves_its_points() {
+    // One price for both: a step's drop to 0 (ADV-MOV-006, `Pricing::left_by`) leaves the points
+    // on a tile exactly when the hero there can still move with them, on every kind of tile, by
+    // every level and spell, in both profiles; none left never can.
+    let levels = [None, Some(1), Some(2), Some(3)];
+    let spells = [None, Some(0), Some(2), Some(3)];
+    for faithful in [false, true] {
+        let rules = hero_rules(faithful);
+        for (skill, level) in [FLYING, WATER_WALKING, PATHFINDING]
+            .into_iter()
+            .flat_map(|skill| levels.map(|level| (skill, level)))
+        {
+            let details = hero_details(level.map(|level| (skill, level)).as_slice());
+            for (fly, water_walk) in spells.into_iter().flat_map(|a| spells.map(|b| (a, b))) {
+                let spells = DaySpells {
+                    fly,
+                    water_walk,
+                    ..DaySpells::NONE
+                };
+                for creature in [GNOLL, WOLF] {
+                    let hero = (creature, Some(&details), spells);
+                    let movement = day_movement(&rules.0, Some(&details), spells);
+                    let stacks = army(&[creature]);
+                    let pricing = Pricing::new(&rules.0, &rules.1, &stacks, (&movement, spells));
+                    let walks = Mode::of(&movement, None, Fog::Truth);
+                    for at in [GRASS, SAND, SWAMP, SEA].into_iter().flat_map(|terrain| {
+                        [None, Some(COBBLE_ROAD), Some(DIRT_ROAD)].map(|road| (terrain, road))
+                    }) {
+                        for at in [
+                            tile(at.0, at.1),
+                            cursed(at.0, at.1),
+                            obstacle(at.0, at.1),
+                            entrance(at.0),
+                        ] {
+                            for points in [0, 49, 50, 74, 75, 99, 100, 119, 120, 124, 125, 139, 140]
+                                .into_iter()
+                                .chain([149, 150, 174, 175, 1_500])
+                            {
+                                let boat = (Mode::Sail(0), true);
+                                let boat = (at.terrain == SEA).then_some(boat);
+                                for (mode, sailing) in
+                                    [Some((walks, false)), boat].into_iter().flatten()
+                                {
+                                    assert_eq!(
+                                        moves_on(&rules, hero, (sailing, &at), points),
+                                        pricing.left_by(mode, None, &at, points) > 0,
+                                        "{at:?} {mode:?} {points}"
+                                    );
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 // covers: ADV-MOV-009, ADV-MOV-010

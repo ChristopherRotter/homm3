@@ -454,6 +454,7 @@ fn game_snapshot(n: u32, battle: Option<Observation>) -> ServerMessage {
     ServerMessage::GameSnapshot {
         n,
         observation: GameObservation {
+            trade: None,
             viewer: 0,
             day: 1,
             month: Month::Normal {},
@@ -473,12 +474,14 @@ fn game_snapshot(n: u32, battle: Option<Observation>) -> ServerMessage {
             battle,
             days_without_town: None,
             quick_combat: false,
+            bonus_artifact: None,
             result: None,
             conditions: Conditions {
                 victory: Victory::Standard {},
                 loss: Loss::Standard {},
             },
             score: None,
+            end_town: None,
             obelisks: ObeliskCount::default(),
             quests: Vec::new(),
         },

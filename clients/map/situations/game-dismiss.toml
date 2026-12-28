@@ -1,0 +1,17 @@
+# A hero dismissed (E24 M6 T9; clients/map/sequences.toml `dismiss`; design-m6 §6.59): Red's
+# Cleric on open ground, a second hero of Red's in sight and Red's town out of sight; Blue's hero
+# far off. The hero screen opened from the list, Dismiss (D) and its yes (Enter).
+size = 36
+terrain = "grass"
+explored = "start"
+heroes = [
+    { at = [12, 12], class = 1, experience = 700, map_army = [[0, 15], [2, 5]] },
+    { at = [9, 14], class = 5, experience = 700, map_army = [[28, 20]] },
+    { at = [33, 33], owner = 1, class = 6 },
+]
+towns = [{ at = [22, 28], faction = 0, owner = 0, buildings = "fort" }]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [9, 14] }
+reselect = [12, 12]
+view = [3, 4, 0]

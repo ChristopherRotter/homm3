@@ -116,6 +116,9 @@ fn the_hover_hints_each_slot_and_each_enabled_button() {
     assert!(t.hover(centre(&t, id::CONVERT), &texts));
     assert_eq!(t.status(), "");
     assert_eq!(t.button_at([0, 0]), None);
+    // A right press's: the disabled one too (E24 M7 T9: recorded, `transformer-right`).
+    assert_eq!(t.button_at(centre(&t, id::CONVERT)), None);
+    assert_eq!(t.button_under(centre(&t, id::CONVERT)), Some(id::CONVERT));
     assert_eq!(t.slot_at([0, 0]), None);
     // The holding side: a target, the Skeletons their own (one and many).
     t.press((GIVEN, 0));

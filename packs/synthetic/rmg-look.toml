@@ -1,0 +1,53 @@
+# The synthetic pack's table of the look (E30 T4d; format: crates/h3-pack-rmg/src/look.rs).
+# Invented: it exercises the format. A real one is written by the lab.
+[[table]]
+rules = { "quirk.rmg.cosmetic" = true }
+version = 1
+witness = "0123456789abcdef"
+
+# Two statistics and the whole judge alike: a map of one level scores what its statistics' mean
+# distance is.
+[table.one_level]
+surface = [[0, 1000], [0, 1000], [0, 1000], [0, 1000], [0, 1000], [0, 1000], [0, 1000]]
+parts = [[0, 1000], [0, 1000]]
+sizes = [[0, 1000], [0, 1000], [0, 1000], [0, 1000]]
+
+[table.two_levels]
+surface = [[0, 1000], [0, 1000], [0, 1000], [0, 1000], [0, 1000], [0, 1000], [0, 1000]]
+underground = [[0, 1000], [0, 1000], [0, 1000], [0, 1000], [0, 1000], [0, 1000], [-50, 500]]
+parts = [[0, 1000], [0, 1000]]
+sizes = [[10, 900], [10, 900], [10, 900], [10, 900]]
+
+[[table.statistic]]
+name = "density"
+level = "surface"
+floor = 100
+limit = 2000
+rarely = []
+quantiles = [
+    [1000, 2000, 3000, 4000, 5000, 6000, 7000],
+    [1000, 2000, 3000, 4000, 5000, 6000, 7000],
+    [1000, 2000, 3000, 4000, 5000, 6000, 7000],
+    [1000, 2000, 3000, 4000, 5000, 6000, 7000],
+    [1000, 2000, 3000, 4000, 5000, 6000, 7000],
+    [1000, 2000, 3000, 4000, 5000, 6000, 7000],
+    [1000, 2000, 3000, 4000, 5000, 6000, 7000],
+    [1000, 2000, 3000, 4000, 5000, 6000, 7000],
+    [1000, 2000, 3000, 4000, 5000, 6000, 7000],
+    [1000, 2000, 3000, 4000, 5000, 6000, 7000],
+    [1000, 2000, 3000, 4000, 5000, 6000, 7000],
+    [1000, 2000, 3000, 4000, 5000, 6000, 7000],
+]
+
+[[table.statistic]]
+name = "road_ends"
+level = "underground"
+floor = 50
+limit = 2500
+rarely = [1]
+quantiles = [
+    [],
+    [100, 200, 300, 400, 500, 600, 700],
+    [100, 200, 300, 400, 500, 600, 700],
+    [100, 200, 300, 400, 500, 600, 700],
+]

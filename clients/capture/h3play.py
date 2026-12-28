@@ -6,7 +6,10 @@ window (`h3-map-view connect --window`, `run --connect`).
 
   h3play.py run <commands> [--map <map.h3m>] [--install <dir>] [--out <dir>] [--seconds <s>]
                 [--upto <n>] [--keep] [--measure] [--drawn-cursor] [--humans <colours>]
-                [--quick-combat] [--connect "<connect's arguments>"]
+                [--quick-combat] [--duration <n>] [--bonus artifact|gold|resource|random]
+                [--sound] [--frames <dir>]
+                [--seed <n>] [--bugs fixed|original]
+                [--connect "<connect's arguments>"]
       Starts the display (its own Xvfb), then play on the map (default the shipped `Judgement
       Day.h3m` of original-data/install) with `--mute --scale 1 --check <s> --by-hand --records
       <out> --replay <out>/game.toml` (the release build of clients/), its report in
@@ -22,7 +25,13 @@ window (`h3-map-view connect --window`, `run --connect`).
       the hardware cursor (E24 M6 T3c2b2: the frames read back then hold it, a held artifact's
       too). With --humans play's humans are those colours (`0`: a single game of Red's; `0,1`),
       else the map's own (E24 M7 T6c4). With --quick-combat play's machine has Quick Combat on
-      from the start (E24 M8 T6c: the hot seat's battles hidden). With --connect "<connect's arguments>" (E24 M8 T5c3) the
+      from the start (E24 M8 T6c: the hot seat's battles hidden). With --duration play's turns are
+      timed (E24 M6 T8: the turn timer's setting, 0 a minute). With --bonus every human has that
+      starting bonus (E24 M6 T9). With --sound play runs without
+      --mute on SDL's `dummy` audio driver (E24 M6 T9: heard by nobody, but a cast waits for its
+      sound as in play). With --frames play writes each frame of its map as it shows into <dir>
+      (E24 M6 T9, for `against`); --seed is the engine's (a Tavern's offers), --bugs original
+      draws the original's slips the client mends. With --connect "<connect's arguments>" (E24 M8 T5c3) the
       window is a server's seat's in place of play's: `h3-map-view connect <arguments> --window
       --install <dir> --mute --scale 1 --check <s>` (the arguments shell-split: the server's
       address and the seat's, its --drop and --record among them; --map and --humans are play's),
@@ -33,8 +42,23 @@ window (`h3-map-view connect --window`, `run --connect`).
       it), and with --append written at the end of the command file.
   h3play.py shot <name> [--out <dir>]
       The display's screen as <out>/<name>.png.
+  h3play.py against <play's frames> <recording> --at <original's ms>:<ours> [--ms <n>]
+                    [--mask <x0>,<y0>,<x1>,<y1>]...
+      Play's frames (`run --frames`, `--drawn-cursor`) against the screens a recording of the
+      original kept (`h3map.py frames`' `<out>/<id>`), aligned at a millisecond of each (E24 M6
+      T9, design-m6 §6.59). Ours may be `close`, the map's first frame after its longest pause: a
+      window's close (the map shows no frame under a window, and <out>/play.txt names the ask); with
+      `close+<ms>` so much later. At every change of either up to <n> ms after it (default the
+      recording's last), the pixels that differ outside the masks and their box; exit 1 where any
+      does. The flags and the animated objects step at each redraw (180 ms, eight steps a round):
+      where they alone differ, their phase does; run again, or a still map from `close+180`,
+      `close+360` and on.
   h3play.py stop
       Play and the display stopped.
+
+H3PLAY_DISPLAY names another display than :77 and H3PLAY_TITLE another window's title: `do` and
+`shot` then drive a window a runner opened itself (E24 M8 T7e: the shell's, two at once,
+`map/games/begin.online.window.sh`).
 
 A command file's line (`#` starts a comment to the line's end; blank lines skipped):
   click <x> <y>    the pointer moved to the window's point (x, y) at scale 1, then the left
@@ -55,6 +79,14 @@ A command file's line (`#` starts a comment to the line's end; blank lines skipp
                    file cannot time: Auto Combat's button enabled, a battle's result window)
   shot <name>      the screen as <out>/<name>.png
   quit             Escape held 0.3 s: play's quit (MainMenu) with no box open
+  over             nothing: the last line of a game that ends in its lines, its view left by itself
+                   (E24 M8 T8b)
+  expect <text>    checked once play ended (E24 M6 T8): a line of play's report holds the text (the
+                   rest of the line), after the line the expect before it found. A file with one
+                   is checked whole: a line of the report that says something did not go as asked
+                   (AMISS: a command refused, a window that did not open or was shut by an error)
+                   is one an expect names, else the run fails, exit status 1. The frames read
+                   back are the map's alone, so a window's game says here what its windows did.
 
 Each command finds the window again first: play opens a new one for each view (TRAPS, "Driving
 the window"). Times are a player's: each line waits for what it starts to end before the next
@@ -74,16 +106,19 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 CLIENTS = HERE.parent
-DISPLAY = ":77"
+# The display (E24 M8 T7e: a runner of two windows drives each on a display of its own).
+DISPLAY = os.environ.get("H3PLAY_DISPLAY", ":77")
 # Play's window (`h3-map-view play — <map>`) and a server's seat's (`h3-map-view connect — <map>`,
-# E24 M8 T5c3): one window on the display at a time.
-TITLE = "h3-map-view"
+# E24 M8 T5c3): one window on the display at a time; the shell's by H3PLAY_TITLE (E24 M8 T7e).
+TITLE = os.environ.get("H3PLAY_TITLE", "h3-map-view")
 STATE = Path("/tmp/h3play.state")
 
 
 def env():
     e = dict(os.environ)
     e["DISPLAY"] = DISPLAY
+    # Never the player's folder of whoever runs it (E22 M4; h3drive.py's).
+    e.setdefault("H3_PLAYER_DIR", str(CLIENTS / "out" / "player"))
     return e
 
 
@@ -117,7 +152,13 @@ def display_up():
 
 # Each verb and its arguments' count.
 VERBS = {"click": 2, "rclick": 2, "rdown": 2, "rup": 0, "move": 2, "key": 1, "type": 1,
-         "wait": 1, "await": 4, "shot": 1, "quit": 0}
+         "wait": 1, "await": 4, "shot": 1, "quit": 0, "over": 0,
+         "expect": None}
+
+# What play's report says of a command or a window that did not go as asked (`h3_map_client`'s hosts
+# and its window: the words of their lines), in a file with an `expect`.
+AMISS = ("refused", "did not open", "not opened", "not laid out", "not drawn", "not decoded",
+         "in no archive", "not closed", "before the view began it")
 
 
 def parse(line):
@@ -127,7 +168,9 @@ def parse(line):
     if not text:
         return None
     verb, *args = text.split()
-    if VERBS.get(verb) != len(args):
+    if verb == "expect" and args:
+        return verb, [text.split(None, 1)[1]]
+    if verb == "expect" or VERBS.get(verb) != len(args):
         raise ValueError(f"`{text}`: the verbs are {', '.join(VERBS)} with their arguments")
     if verb in ("click", "rclick", "rdown", "move"):
         x, y = (int(a) for a in args)
@@ -141,6 +184,30 @@ def parse(line):
             raise ValueError(f"`{text}`: a point, a colour rrggbb and a timeout")
         int(args[2], 16)
     return verb, args
+
+
+def expects(lines):
+    """The texts the command file's `lines` expect in play's report, in order (E24 M6 T8)."""
+    parsed = (parse(line) for line in lines)
+    return [p[1][0] for p in parsed if p and p[0] == "expect"]
+
+
+def unmet(texts, report):
+    """What the lines of play's `report` lack of the expected `texts` (each on a line after the one
+    before it was found on), and its lines of [`AMISS`] that no expected text names; none of either
+    for a file that expects nothing."""
+    if not texts:
+        return []
+    why, at = [], 0
+    for text in texts:
+        found = next((k for k in range(at, len(report)) if text in report[k]), None)
+        if found is None:
+            why.append(f"expected and not in the report from its line {at + 1} on: {text}")
+        else:
+            at = found + 1
+    why += [f"not expected: {line.strip()}" for line in report
+            if any(a in line for a in AMISS) and not any(text in line for text in texts)]
+    return why
 
 
 def pixel(x, y):
@@ -171,6 +238,8 @@ def command(line, out):
             time.sleep(0.1)
             xdo("mouseup", button)
             time.sleep(0.2)
+    elif verb == "over":
+        pass
     elif verb == "rup":
         xdo("mouseup", "3")
         time.sleep(0.2)
@@ -200,6 +269,9 @@ def command(line, out):
             if time.monotonic() > end:
                 raise RuntimeError(f"({x}, {y}) not #{colour} after {timeout} s")
             time.sleep(0.5)
+    elif verb == "expect":
+        # Checked against the report once play ended (`unmet`).
+        pass
     elif verb == "shot":
         out.mkdir(parents=True, exist_ok=True)
         subprocess.run(["import", "-window", "root", str(out / f"{args[0]}.png")], env=env(),
@@ -215,18 +287,34 @@ def play_args(binary, opts):
     # back, for a measurement of how late they are.
     run = "--measure" if getattr(opts, "measure", False) else "--check"
     args = [str(binary), "play", str(Path(opts.map).resolve()), "--install",
-            str(Path(opts.install).resolve()), "--mute", "--scale", "1", run,
+            str(Path(opts.install).resolve()), "--scale", "1", run,
             str(opts.seconds), "--by-hand", "--records", str(out), "--replay",
             str(out / "game.toml")]
+    # E24 M6 T9: SDL's `dummy` driver plays the sound (`run`'s environment).
+    if not getattr(opts, "sound", False):
+        args.append("--mute")
     # E24 M6 T3c2b2: the cursor drawn into the frames, so that reading them back checks it.
     if getattr(opts, "drawn_cursor", False):
         args.append("--drawn-cursor")
     # E24 M7 T6c4: the humans by colour (`0` a single game of Red's), else the map's own.
     if getattr(opts, "humans", None):
         args += ["--humans", opts.humans]
+    # E24 M6 T8: play's turns timed.
+    if getattr(opts, "duration", None) is not None:
+        args += ["--duration", str(opts.duration)]
+    # E24 M6 T9: the humans' starting bonus (an artifact's combination asked before the map).
+    if getattr(opts, "bonus", None):
+        args += ["--bonus", opts.bonus]
     # E24 M8 T6c: the machine's Quick Combat on (play lends no system options).
     if getattr(opts, "quick_combat", False):
         args.append("--quick-combat")
+    # E24 M6 T9: the map's frames written as they show (`against`), the engine's seed (a Tavern's
+    # offers), the original's slips drawn as its own.
+    if getattr(opts, "frames", None):
+        args += ["--frames", str(Path(opts.frames).resolve())]
+    for name in ("seed", "bugs"):
+        if getattr(opts, name, None) is not None:
+            args += [f"--{name}", str(getattr(opts, name))]
     return args, out
 
 
@@ -242,6 +330,59 @@ def connect_args(binary, opts):
     if getattr(opts, "drawn_cursor", False):
         args.append("--drawn-cursor")
     return args, out
+
+
+def frame_ms(folder, suffix):
+    """The frames of a folder by their milliseconds (`t<ms>.<suffix>`), in order."""
+    return sorted((int(p.name[1:].split(".")[0]), p) for p in Path(folder).glob(f"t*.{suffix}"))
+
+
+def our_moment(told, times):
+    """Play's millisecond of `against --at`: a number, or `close` (`close+<ms>`), the first of the
+    map's frames' `times` after their longest pause."""
+    if not told.startswith("close"):
+        return int(told)
+    if len(times) < 2:
+        raise SystemExit("no pause between fewer than two of the map's frames")
+    _, closed = max(zip(times, times[1:]), key=lambda two: two[1] - two[0])
+    return closed + int(told[len("close"):] or 0)
+
+
+def shown_at(frames, ms):
+    """The frame showing at `ms`: the last at or before it; none before the first."""
+    return next((p for t, p in reversed(frames) if t <= ms), None)
+
+
+def against(opts):
+    """`against`: see the module's documentation. Returns how many moments differ."""
+    import numpy as np
+
+    theirs = frame_ms(Path(opts.recording) / "frames", "npz")
+    ours = frame_ms(opts.frames, "xrgb")
+    at, mine = opts.at.split(":")
+    at, mine = int(at), our_moment(mine, [t for t, _ in ours])
+    last = theirs[-1][0] - at if opts.ms is None else opts.ms
+    moments = sorted({t - at for t, _ in theirs} | {t - mine for t, _ in ours})
+    differ = 0
+    for d in (d for d in moments if 0 <= d <= last):
+        one, other = shown_at(theirs, at + d), shown_at(ours, mine + d)
+        if one is None or other is None:
+            raise SystemExit(f"no frame {d} ms after the moment")
+        screen = np.load(one)["screen"].astype(np.uint32)
+        x = np.fromfile(other, dtype="<u4").reshape(screen.shape)
+        # The window's 8 bits a channel back to the original's 5-6-5.
+        x = (x >> 19 & 31) << 11 | (x >> 10 & 63) << 5 | x >> 3 & 31
+        off = screen != x
+        for mask in opts.mask or []:
+            x0, y0, x1, y1 = (int(v) for v in mask.split(","))
+            off[y0:y1, x0:x1] = False
+        n = int(off.sum())
+        differ += n > 0
+        ys, xs = np.nonzero(off)
+        where = f" in ({xs.min()}, {ys.min()}) to ({xs.max()}, {ys.max()})" if n else ""
+        print(f"+{d}: {n} differing{where}")
+    print(f"against: {differ} moments differ")
+    return differ
 
 
 def ended(play, timeout):
@@ -269,7 +410,8 @@ def run(opts):
     out.mkdir(parents=True, exist_ok=True)
     display_up()
     report = open(out / "play.txt", "w", encoding="utf-8")
-    play = subprocess.Popen(args, env=env(), stdout=report, stderr=subprocess.STDOUT,
+    audio = {"SDL_AUDIO_DRIVER": "dummy"} if getattr(opts, "sound", False) else {}
+    play = subprocess.Popen(args, env={**env(), **audio}, stdout=report, stderr=subprocess.STDOUT,
                             cwd=CLIENTS, start_new_session=True)
     STATE.write_text(f"{play.pid}\n{out}\n", encoding="utf-8")
 
@@ -287,7 +429,12 @@ def run(opts):
         fail(str(e))
     time.sleep(3.0)
     for k, line in enumerate(lines, 1):
+        # Nothing to play: what the file expects of the report may follow its quit.
+        if (parse(line) or ("expect",))[0] == "expect":
+            continue
         if play.poll() is not None:
+            if [p for p in map(parse, lines[k - 1:]) if p] == [("over", [])]:
+                break
             fail(f"play ended before line {k}: {out / 'play.txt'}")
         try:
             command(line, out)
@@ -303,6 +450,11 @@ def run(opts):
     stop(opts)
     text = (out / "play.txt").read_text(encoding="utf-8").splitlines()
     print("\n".join(text[-25:]))
+    texts = expects(lines)
+    if texts:
+        why = unmet(texts, text)
+        print("\n".join([f"expect: {len(texts)} of the report, {len(why)} amiss", *why]))
+        status = status or int(bool(why))
     sys.exit(status)
 
 
@@ -346,6 +498,12 @@ def main():
     r.add_argument("--drawn-cursor", action="store_true")
     r.add_argument("--humans")
     r.add_argument("--quick-combat", action="store_true")
+    r.add_argument("--duration", type=int)
+    r.add_argument("--bonus", choices=("artifact", "gold", "resource", "random"))
+    r.add_argument("--sound", action="store_true")
+    r.add_argument("--frames")
+    r.add_argument("--seed", type=int)
+    r.add_argument("--bugs", choices=["fixed", "original"])
     r.add_argument("--connect")
     d = sub.add_parser("do")
     d.add_argument("command", nargs="+")
@@ -354,8 +512,16 @@ def main():
     s = sub.add_parser("shot")
     s.add_argument("name")
     s.add_argument("--out", default=str(CLIENTS / "out/play"))
+    a = sub.add_parser("against")
+    a.add_argument("frames")
+    a.add_argument("recording")
+    a.add_argument("--at", required=True)
+    a.add_argument("--ms", type=int)
+    a.add_argument("--mask", action="append")
     sub.add_parser("stop")
     opts = parser.parse_args()
+    if opts.what == "against":
+        sys.exit(against(opts) > 0)
     if opts.what == "shot":
         command(f"shot {opts.name}", Path(opts.out))
     else:

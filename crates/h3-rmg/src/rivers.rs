@@ -11,7 +11,7 @@
 use alloc::collections::BinaryHeap;
 use core::cmp::Reverse;
 
-use crate::cells::{Cells, ENTRANCE};
+use crate::cells::{Cell, Cells, ENTRANCE};
 use crate::generate::{GenerateError, Stream, Trace};
 use crate::objects::{NEIGHBOURS, Objects};
 use crate::painter::{ROCK, WATER};
@@ -78,6 +78,17 @@ pub(crate) struct RiverInput {
     /// fourth (as read, the courses test no object; off, a course refuses a cell holding an
     /// object unless it carries the course's target bit).
     pub cosmetic: bool,
+    /// On an objective map: a course that cannot be finished is left out and the map goes on. The
+    /// original's run ends there ([`RiverFault`]).
+    pub leaves_out: bool,
+}
+
+impl RiverInput {
+    /// What a course that meets `fault` before anything of it is painted ends in.
+    // rule: RMG-RDR-015
+    const fn unpainted(&self, fault: RiverFault) -> Result<(), RiverFault> {
+        if self.leaves_out { Ok(()) } else { Err(fault) }
+    }
 }
 
 /// What step 15 meets that the original does not survive: never reached by the corpus.
@@ -400,20 +411,12 @@ fn upper<T: Trace>(
     start: [i32; 3],
 ) -> Result<(), RiverFault> {
     let [x, y, z] = start;
-    let i = cells
-        .index(x, y, z)
-        .ok_or(RiverFault::Outside { at: start })?;
+    let Some(i) = cells.index(x, y, z) else {
+        return input.unpainted(RiverFault::Outside { at: start });
+    };
     let snow = cells.cells()[i].land() == SNOW;
     let end = flood(stream, cells, &[i], Course::Upper, snow, input.cosmetic);
-    paint(
-        stream,
-        objects,
-        cells,
-        Course::Upper,
-        snow,
-        end,
-        input.cosmetic,
-    )
+    paint(stream, input, objects, cells, Course::Upper, snow, end)
 }
 
 /// `rmg_river_to_mouth` 0x548DF0 from the three `seeds` (each on the map, unchecked in the
@@ -429,19 +432,14 @@ fn lower<T: Trace>(
     let mut starts = [0; 3];
     for (s, at) in starts.iter_mut().zip(seeds) {
         let [x, y, z] = at;
-        *s = cells.index(x, y, z).ok_or(RiverFault::Outside { at })?;
+        let Some(i) = cells.index(x, y, z) else {
+            return input.unpainted(RiverFault::Outside { at });
+        };
+        *s = i;
     }
     let snow = cells.cells()[starts[0]].land() == SNOW;
     let end = flood(stream, cells, &starts, Course::Lower, snow, input.cosmetic);
-    paint(
-        stream,
-        objects,
-        cells,
-        Course::Lower,
-        snow,
-        end,
-        input.cosmetic,
-    )
+    paint(stream, input, objects, cells, Course::Lower, snow, end)
 }
 
 /// The end test (0x54887A, 0x5492A7) and the river painted back (survey §2.7.4, "The river
@@ -452,23 +450,23 @@ fn lower<T: Trace>(
 /// for the lower course with a delta site's direction at the end (bits 8-11, k the lowest), the
 /// delta ([`delta`]); then from the end, while the current cell's cost is not 0, its previous
 /// cell (off the map: [`RiverFault::Outside`]) given bit 30 for the lower course and stroked to,
-/// one orthogonal step each.
-// rule: RMG-RDR-008, RMG-RDR-009
+/// one orthogonal step each. On an objective map nothing either where a fault waits ([`finishes`]).
+// rule: RMG-RDR-008, RMG-RDR-009, RMG-RDR-015
 fn paint<T: Trace>(
     stream: &mut Stream<'_, T>,
+    input: &RiverInput,
     objects: &mut Objects,
     cells: &mut Cells,
     course: Course,
     snow: bool,
     end: End,
-    cosmetic: bool,
 ) -> Result<(), RiverFault> {
     let at = cells.cells()[end.last];
-    if at.tile_data & course.target() == 0 {
+    if at.tile_data & course.target() == 0 || (input.leaves_out && !finishes(cells, course, end)) {
         return Ok(());
     }
     let kind = if snow { 2 } else { 1 };
-    let mut stroke = Stroke::new(cells, stream, Layer::River, kind, end.point, cosmetic);
+    let mut stroke = Stroke::new(cells, stream, Layer::River, kind, end.point, input.cosmetic);
     if let Some(f) = stroke.fault() {
         return Err(RiverFault::Stroke(f));
     }
@@ -495,6 +493,31 @@ fn paint<T: Trace>(
     Ok(())
 }
 
+/// Whether [`paint`] gets from `end` back to a start: its point lies on the map, the flood entered
+/// the end or started there (every cell entered leads back to a start), and a delta's water, which is
+/// stroked to, lies on the map too.
+// rule: RMG-RDR-015
+fn finishes(cells: &Cells, course: Course, end: End) -> bool {
+    let [x, y, z] = end.point;
+    let at = &cells.cells()[end.last];
+    let entered = at.near_cost() == 0 || at.previous != [-1; 3];
+    let delta = course == Course::Lower && at.tile_data & DELTA_SITE != 0;
+    let [dx, dy] = if delta {
+        NEIGHBOURS[2 * site_direction(at)]
+    } else {
+        [0, 0]
+    };
+    entered
+        && [[x, y], [x + dx, y + dy]]
+            .iter()
+            .all(|&[x, y]| cells.index(x, y, z).is_some())
+}
+
+/// The direction k of a delta site: the lowest of its bits 8 + k.
+const fn site_direction(cell: &Cell) -> usize {
+    ((cell.tile_data & DELTA_SITE) >> 8).trailing_zeros() as usize
+}
+
 /// A lower course's delta at the end `at` (on the map), from its direction bits (+0x28 bits
 /// 8-11, k the lowest set): the n-th (n by k, [`DELTA_ICY`] with `snow`, else [`DELTA_CLEAR`])
 /// of class group 143's prototypes whose template allows the end's land (+0x18); none: false,
@@ -514,7 +537,7 @@ fn delta<T: Trace>(
 ) -> Result<bool, RiverFault> {
     let [x, y, z] = at;
     let end = *cells.clamped(x, y, z);
-    let k = ((end.tile_data & DELTA_SITE) >> 8).trailing_zeros() as usize;
+    let k = site_direction(&end);
     let n = if snow { DELTA_ICY[k] } else { DELTA_CLEAR[k] };
     let land = end.land();
     let chosen = (objects.group(DELTA).iter().copied())

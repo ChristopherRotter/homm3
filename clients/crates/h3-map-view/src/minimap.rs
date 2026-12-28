@@ -143,6 +143,13 @@ impl MinimapArt {
         Ok(())
     }
 
+    /// What the box's corner is multiplied by on a map of `side` tiles (an f32's bits; E24 M6 T6g:
+    /// the view of the world's box, its frame that window's own).
+    #[must_use]
+    pub fn scale(&self, side: usize) -> u32 {
+        self.of(side).1.scale
+    }
+
     /// The divisor of a click's point on a map of `side` tiles (E24 M3 T6b2): its size's, else
     /// `other`'s.
     #[must_use]

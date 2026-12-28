@@ -81,6 +81,13 @@ impl Records {
         }
     }
 
+    /// Whether the game keeps an owner of an object of `class` (`class_is_ownable` 0x40FCA0; E24
+    /// M6 T6g).
+    #[must_use]
+    pub fn is_ownable(&self, class: u32) -> bool {
+        self.ownable.contains(&class)
+    }
+
     /// The class the game loads a map's `class` as.
     #[must_use]
     pub fn game_class(&self, class: u32) -> u32 {

@@ -18,8 +18,8 @@ use h3_contracts::{ArmyStack as EngineStack, BattleResult, FortLevel, HeroId, Pl
 use h3_game::{
     ArmyRef, ArmySlot, ArtifactPlace, BuildingId, BuildingSet, DefeatReason, EndReason, GameEvent,
     GameResult, GarrisonStackView, GuildHero, GuildPart, GuildPlayer, GuildRanking, GuildRow,
-    GuildSlots, HeroChange, HireSeen, HireTarget, MonthKind, Position, ThievesGuildView,
-    TownBuildingsView, Viewer, WeekKind,
+    GuildSlots, HeroChange, HireSeen, HireTarget, MonthKind, PlayerKind, Position,
+    ThievesGuildView, TownBuildingsView, Viewer, WeekKind,
 };
 use h3_heroes::{ArtifactInstance, OfferLevels, PrimarySkill as EnginePrimary};
 use h3_kernel::handle::Handle;
@@ -27,9 +27,11 @@ use h3_kernel::rng::{Rng, StreamId};
 use h3_sim::adventure::AdventureEnv;
 use h3_sim::adventure::rollout::choose;
 
-use super::game::{RULES, guild_back, hire_seen_back, hire_target_back, round_trips, set_back};
+use super::game::{
+    RULES, guild_back, hire_seen_back, hire_target_back, patrol_back, round_trips, set_back,
+};
 use crate::map::from_engine;
-use crate::map::game::{events, scored};
+use crate::map::game::{ended, events};
 use crate::wire::game as w;
 use crate::wire::{Outcome, Side};
 
@@ -85,7 +87,7 @@ fn slot_back(s: w::ArmySlot) -> ArmySlot {
             w::ArmyRef::Hero { hero } => ArmyRef::Hero(HeroId::new(hero)),
             w::ArmyRef::Group {} => ArmyRef::Group,
             w::ArmyRef::Garrison { town } => ArmyRef::Garrison(TownId::new(town)),
-            w::ArmyRef::MapGarrison { garrison } => ArmyRef::MapGarrison(garrison),
+            w::ArmyRef::MapGarrison {} => ArmyRef::MapGarrison,
         },
         slot: s.slot,
     }
@@ -381,12 +383,18 @@ fn adventure_back(e: w::AdventureEvent, alone: Viewers) -> K {
             owner,
             pos,
             boat,
+            facing,
         } => K::HeroSighted {
             hero: id(hero),
             hero_type: hero_type.map(Handle::from_raw),
             owner: PlayerId::new(owner),
             pos: pos_back(pos),
             boat,
+            facing,
+        },
+        A::HeroTurned { hero, facing } => K::HeroTurned {
+            hero: id(hero),
+            facing,
         },
         A::HeroTeleported { hero, from, to } => K::HeroTeleported {
             hero: id(hero),
@@ -419,10 +427,12 @@ fn adventure_back(e: w::AdventureEvent, alone: Viewers) -> K {
             hero,
             movement,
             max_movement,
+            can_move,
         } => K::MovementChanged {
             hero: id(hero),
             movement,
             max_movement,
+            can_move,
         },
         A::DaySpellsChanged { hero, spells } => K::DaySpellsChanged {
             hero: id(hero),
@@ -594,6 +604,14 @@ pub(super) const GUILD_ROWS: [(w::GuildRow, GuildRow); 9] = [
     (w::GuildRow::Income, GuildRow::Income),
 ];
 
+/// The players' kinds, the wire's beside the engine's (E31 T7f4, v164).
+const PLAYER_KINDS: [(w::PlayerKind, PlayerKind); 4] = [
+    (w::PlayerKind::Warrior, PlayerKind::Warrior),
+    (w::PlayerKind::Builder, PlayerKind::Builder),
+    (w::PlayerKind::Explorer, PlayerKind::Explorer),
+    (w::PlayerKind::Human, PlayerKind::Human),
+];
+
 /// A row of the Thieves' Guild back to the engine's.
 fn guild_row_back(row: w::GuildRow) -> GuildRow {
     GUILD_ROWS.iter().find(|(wire, _)| *wire == row).unwrap().1
@@ -625,6 +643,11 @@ pub(super) fn guild_wire(view: &ThievesGuildView) -> w::ThievesGuild {
                     hero_type: h.hero_type.raw(),
                     skills: h.skills,
                 }),
+                kind: shown.kind.map(|kind| {
+                    (PLAYER_KINDS.iter().find(|(_, engine)| *engine == kind))
+                        .unwrap()
+                        .0
+                }),
                 creature: shown.creature.map(Handle::raw),
             })
             .collect(),
@@ -638,6 +661,11 @@ fn guild_player_back(shown: w::GuildPlayer) -> GuildPlayer {
             hero: h.hero.map(HeroId::new),
             hero_type: Handle::from_raw(h.hero_type),
             skills: h.skills,
+        }),
+        kind: shown.kind.map(|kind| {
+            (PLAYER_KINDS.iter().find(|(wire, _)| *wire == kind))
+                .unwrap()
+                .1
         }),
         creature: shown.creature.map(Handle::from_raw),
     }
@@ -730,6 +758,26 @@ fn event_back(e: &w::GameEvent, viewer: PlayerId, battle: Option<h3_battle::Even
             amount,
         } => GameEvent::ResourceGained {
             player: p(player),
+            resource: Handle::from_raw(resource),
+            amount,
+        },
+        G::TradeOpened { player, trade } => GameEvent::TradeOpened {
+            player: p(player),
+            trade: super::game::trade_back(trade),
+        },
+        G::TradePassed { player, visited } => GameEvent::TradePassed {
+            player: p(player),
+            visited,
+        },
+        G::TradeClosed { player } => GameEvent::TradeClosed { player: p(player) },
+        G::ResourceSent {
+            player,
+            from,
+            resource,
+            amount,
+        } => GameEvent::ResourceSent {
+            player: p(player),
+            from: p(from),
             resource: Handle::from_raw(resource),
             amount,
         },
@@ -914,6 +962,16 @@ fn event_back(e: &w::GameEvent, viewer: PlayerId, battle: Option<h3_battle::Even
             player: p(player),
             heroes: heroes.map(HeroId::new),
         },
+        // E24 M6 T9 (v166).
+        G::MeetingTaught {
+            player,
+            hero,
+            spell,
+        } => GameEvent::MeetingTaught {
+            player: p(player),
+            hero: id(hero),
+            spell: h3_content::SpellId::from_raw(spell),
+        },
         // E10 T3b1 (v89).
         G::MeetingPartSeen { player, hero, part } => GameEvent::MeetingPartSeen {
             player: p(player),
@@ -974,14 +1032,12 @@ fn event_back(e: &w::GameEvent, viewer: PlayerId, battle: Option<h3_battle::Even
         G::ExchangeOpened {
             player,
             hero,
-            garrison,
             object_type,
             anchor,
             removable,
         } => GameEvent::ExchangeOpened {
             player: p(player),
             hero: id(hero),
-            garrison,
             object_type: ty(object_type),
             anchor: pos_back(anchor),
             removable,
@@ -1194,6 +1250,7 @@ fn event_back(e: &w::GameEvent, viewer: PlayerId, battle: Option<h3_battle::Even
                     h3_game::HiredPart::Carried(artifact_back(artifact))
                 }
                 w::HiredPart::Spell { spell } => h3_game::HiredPart::Spell(Handle::from_raw(spell)),
+                w::HiredPart::Patrol { patrol } => h3_game::HiredPart::Patrol(patrol_back(patrol)),
             },
         },
         // E08 T141a (v81).
@@ -1315,6 +1372,19 @@ fn event_back(e: &w::GameEvent, viewer: PlayerId, battle: Option<h3_battle::Even
             town: TownId::new(town),
             event,
         },
+        G::TownCreaturesAdded {
+            player,
+            town,
+            event,
+            creature,
+            count,
+        } => GameEvent::TownCreaturesAdded {
+            player: PlayerId::new(player),
+            town: TownId::new(town),
+            event,
+            creature: Handle::from_raw(creature),
+            count,
+        },
         G::LastTownLost { player } => GameEvent::LastTownLost { player: p(player) },
         G::DaysLeft { player, days } => GameEvent::DaysLeft {
             player: p(player),
@@ -1422,6 +1492,13 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             resource: Handle::from_raw(6),
             amount: 500,
         },
+        // E24 M6 T9 (v161).
+        GameEvent::ResourceSent {
+            player: P0,
+            from: PlayerId::new(1),
+            resource: Handle::from_raw(6),
+            amount: 500,
+        },
         GameEvent::OfferOpened {
             player: P0,
             hero,
@@ -1508,7 +1585,7 @@ pub(super) fn every_event() -> Vec<GameEvent> {
         GameEvent::StackChanged {
             player: P0,
             at: ArmySlot {
-                army: ArmyRef::MapGarrison(41),
+                army: ArmyRef::MapGarrison,
                 slot: 3,
             },
             stack: Some(stack),
@@ -1573,6 +1650,26 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             player: P0,
             heroes: [hero, HeroId::new(5)],
         },
+        // E24 M6 T9 (v161, GAM-TEM-005).
+        GameEvent::TradeOpened {
+            player: P0,
+            trade: h3_game::Trade {
+                heroes: [hero, HeroId::new(5)],
+                players: [P0, PlayerId::new(1)],
+                visited: false,
+            },
+        },
+        GameEvent::TradePassed {
+            player: P0,
+            visited: true,
+        },
+        GameEvent::TradeClosed { player: P0 },
+        // E24 M6 T9 (v166, HER-SPL-007): the meeting's ally's hero's lesson.
+        GameEvent::MeetingTaught {
+            player: P0,
+            hero: HeroId::new(5),
+            spell: h3_content::SpellId::from_raw(15),
+        },
         // E10 T3b1 (v89, GAM-TEM-003): the meeting's ally's hero, each part kind once.
         GameEvent::MeetingPartSeen {
             player: P0,
@@ -1632,7 +1729,6 @@ pub(super) fn every_event() -> Vec<GameEvent> {
         GameEvent::ExchangeOpened {
             player: P0,
             hero,
-            garrison: 41,
             object_type: ty,
             anchor: at,
             removable: true,
@@ -1852,6 +1948,15 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             hero: HeroId::new(6),
             part: h3_game::HiredPart::Spell(Handle::from_raw(30)),
         },
+        // E12 T40 (v154): the patrol it kept, last.
+        GameEvent::HiredPartSeen {
+            player: P0,
+            hero: HeroId::new(6),
+            part: h3_game::HiredPart::Patrol(h3_adventure::Patrol {
+                centre: h3_adventure::Pos::new(3, 7, 1),
+                radius: 4,
+            }),
+        },
         // E08 T141a (v81): a freed prisoner both see, its view and its parts player 0's alone;
         // a full player's and an emptied Prison's visits player 0's.
         GameEvent::PrisonerFreed {
@@ -1926,6 +2031,7 @@ pub(super) fn every_event() -> Vec<GameEvent> {
                         hero_type: Handle::from_raw(14),
                         skills: Some([5, 4, 99, 0]),
                     }),
+                    kind: Some(PlayerKind::Explorer),
                     creature: Some(Handle::from_raw(8)),
                 },
             },
@@ -1936,6 +2042,7 @@ pub(super) fn every_event() -> Vec<GameEvent> {
                 of: P0,
                 shown: GuildPlayer {
                     hero: None,
+                    kind: Some(PlayerKind::Human),
                     creature: None,
                 },
             },
@@ -2021,6 +2128,14 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             player: P0,
             town: TownId::new(1),
             event: 4,
+        },
+        // E24 M7 R6 (v158).
+        GameEvent::TownCreaturesAdded {
+            player: P0,
+            town: TownId::new(1),
+            event: 4,
+            creature,
+            count: 12,
         },
         // E10 T4 (v92): the game's end: player 0's days, each defeat's reason, each result's.
         GameEvent::LastTownLost { player: P0 },
@@ -2341,6 +2456,7 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             hero,
             movement: 1_234,
             max_movement: 2_000,
+            can_move: true,
         },
         K::DaySpellsChanged {
             hero,
@@ -2462,6 +2578,7 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             owner: P1,
             pos: next,
             boat: Some(2),
+            facing: 3,
         },
         K::HeroSighted {
             hero,
@@ -2469,7 +2586,10 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             owner: P0,
             pos: at,
             boat: None,
+            facing: 2,
         },
+        // E24 M8 T10 (v163): a turn without a step.
+        K::HeroTurned { hero, facing: 6 },
         // E10 T3b2 (v91): each part of what an ally's visit teaches.
         K::ObjectKnown {
             object_type: ty,
@@ -2520,7 +2640,7 @@ pub(super) fn every_event() -> Vec<GameEvent> {
 fn every_event_maps_back_for_its_viewers_and_round_trips() {
     let all = every_event();
     let distinct: BTreeSet<String> = all.iter().map(kinds).collect();
-    // The game's 49 kinds of event (the adventure's as one; E08 T114a2: `ExchangeOpened`; T114b:
+    // The game's 72 kinds of event (the adventure's as one; E08 T114a2: `ExchangeOpened`; T114b:
     // `GarrisonChanged`, `GarrisonStackSeen`; E09 T37a: `TavernOffered`, `TavernPartSeen`; T38a1:
     // `HeroHired`, `HiredPartSeen`; T39a: `TavernOpened`; T39b2: `ThievesGuildSeen`,
     // `GuildPartSeen`; E08 T133b: `MarketOpened`; T134a: `AltarOpened`; T134b1:
@@ -2528,8 +2648,10 @@ fn every_event_maps_back_for_its_viewers_and_round_trips() {
     // `PrisonEmptied`; T142a: `SpellCast`; T143a: `CastFailed`; E10 T3b1: `MeetingPartSeen`;
     // T3b2: `HeroStackSeen`; T4: `LastTownLost`, `DaysLeft`, `PlayerDefeated`, `GameOver`; T6a:
     // `PlayerHandedOver`; F5: `WalkOpened`; E12 T9b: `PlayerTakenOver`; E12 T32: `HeroGlanced`
-    // and `HeroStackGlanced` in `HeroStackSeen`'s place; E24 M8 T6c: `QuickCombatSet`).
-    assert_eq!(distinct.len(), 66, "{distinct:?}");
+    // and `HeroStackGlanced` in `HeroStackSeen`'s place; E24 M8 T6c: `QuickCombatSet`; M7 R6:
+    // `TownCreaturesAdded`; M6 T9: `ResourceSent`, `TradeOpened`,
+    // `TradePassed`, `TradeClosed`, `MeetingTaught`).
+    assert_eq!(distinct.len(), 72, "{distinct:?}");
     for viewer in [P0, P1] {
         let wire = events(&all, Viewer::Player(viewer));
         check(&all, viewer, &wire);
@@ -2596,7 +2718,8 @@ fn a_dens_guild_on_the_wire_is_the_guild_its_parts_make() {
     // seen in order from the told level (`ThievesGuild::see`), the parts make the whole guild's
     // wire view, which is the query's mapping of it. E10 T4 (v92): players 0 and 2, player 1
     // defeated and left out, the places and the players' parts by their place among them. E09
-    // T92b (v143): player 0's best hero named by its id (a look of its own), player 2's not.
+    // T92b (v143): player 0's best hero named by its id (a look of its own), player 2's not. E31
+    // T7f4 (v164): player 0 a human, player 2 a computer's Builder.
     let hero = |own: Option<u16>, ty, skills| {
         Some(GuildHero {
             hero: own.map(HeroId::new),
@@ -2616,10 +2739,12 @@ fn a_dens_guild_on_the_wire_is_the_guild_its_parts_make() {
         players: vec![
             GuildPlayer {
                 hero: hero(Some(4), 3, Some([1, 2, 3, 99])),
+                kind: Some(PlayerKind::Human),
                 creature: Some(Handle::from_raw(5)),
             },
             GuildPlayer {
                 hero: hero(None, 7, None),
+                kind: Some(PlayerKind::Builder),
                 creature: None,
             },
         ],
@@ -2649,7 +2774,55 @@ fn a_dens_guild_on_the_wire_is_the_guild_its_parts_make() {
     assert_eq!(told.of, [0, 2]);
     let heroes = told.players.iter().map(|shown| shown.hero.map(|h| h.hero));
     assert_eq!(heroes.collect::<Vec<_>>(), [Some(Some(4)), Some(None)]);
+    let kinds = told.players.iter().map(|shown| shown.kind);
+    let expected = [w::PlayerKind::Human, w::PlayerKind::Builder];
+    assert_eq!(kinds.collect::<Vec<_>>(), expected.map(Some));
     round_trips(&told);
+}
+
+#[test]
+fn each_player_kind_of_the_guild_is_the_engines_and_no_other_is_read() {
+    // E31 T7f4 (v164): the four kinds by the engine's numbers map to the wire's and round-trip;
+    // none (below level 3) stays none; a kind that is none of them, or its number, is refused.
+    let shown = |kind| GuildPlayer {
+        hero: None,
+        kind,
+        creature: None,
+    };
+    let told = |kind| {
+        let view = ThievesGuildView {
+            level: 3,
+            rows: vec![],
+            of: vec![P1],
+            players: vec![shown(kind)],
+        };
+        crate::map::game::thieves_guild(&view).players[0]
+    };
+    assert_eq!(PLAYER_KINDS.map(|(_, engine)| engine), PlayerKind::ALL);
+    for (wire, engine) in PLAYER_KINDS {
+        let player = told(Some(engine));
+        assert_eq!(player.kind, Some(wire));
+        assert_eq!(guild_player_back(player), shown(Some(engine)));
+        round_trips(&player);
+    }
+    assert_eq!(told(None).kind, None);
+    let json = |kind: &str| std::format!(r#"{{"hero":null,"kind":{kind},"creature":null}}"#);
+    let read = |kind: &str| serde_json::from_str::<w::GuildPlayer>(&json(kind));
+    assert_eq!(
+        read(r#""Warrior""#).unwrap(),
+        told(Some(PlayerKind::Warrior))
+    );
+    assert_eq!(read("null").unwrap(), told(None));
+    for bad in [
+        r#""warrior""#,
+        r#""Pirate""#,
+        "0",
+        "3",
+        "-1",
+        r#"["Human"]"#,
+    ] {
+        assert!(read(bad).is_err(), "{bad}");
+    }
 }
 
 #[test]
@@ -2748,7 +2921,7 @@ fn a_played_games_events_map_back_for_every_viewer() {
     assert!(met.len() >= 25, "{met:?}");
 }
 
-/// E10 T10c (v100, GAM-SCO-001, -002): the session's [`scored`] tells the viewer's score with the
+/// E10 T10c (v100, GAM-SCO-001, -002): the session's [`ended`] tells the viewer's score with the
 /// game's end alone (the engine's `GameOver` maps without one), and none for a viewer without one.
 #[test]
 fn the_viewers_score_is_told_with_the_games_end() {
@@ -2768,10 +2941,24 @@ fn the_viewers_score_is_told_with_the_games_end() {
         total: 178,
     };
     let wire = |score| {
-        scored(events(&told, viewer), score)
+        let town = h3_game::EndTown {
+            name: "Dorn".into(),
+            listed: Some((Handle::from_raw(2), 5)),
+        };
+        ended(events(&told, viewer), (score, Some(town)))
             .into_iter()
             .map(|e| match e {
-                w::GameEvent::GameOver { score, .. } => Some(score),
+                w::GameEvent::GameOver { score, town, .. } => {
+                    // E24 M8 T10 (v163): the town the end's box names.
+                    let listed = w::ListedName {
+                        faction: 2,
+                        index: 5,
+                    };
+                    let name = String::from("Dorn");
+                    let listed = Some(listed);
+                    assert_eq!(town, Some(w::EndTown { name, listed }));
+                    Some(score)
+                }
                 _ => None,
             })
             .collect::<Vec<_>>()

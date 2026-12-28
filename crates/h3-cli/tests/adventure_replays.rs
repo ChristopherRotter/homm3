@@ -575,8 +575,8 @@
 //! **Garrisons** (E08 T116a, increment 12), on `fixtures/maps/e08-garrisons-36.h3m` (written by
 //! `h3_map::writer`; `fixtures/maps/README.md`): SoD, 36 × 36 of grass cut into four quarters by
 //! a row of rock (row 17) and a column of it (column 18), every way between two quarters a map
-//! garrison, each given by its entrance and its index among the map's objects (`m<index>` in a
-//! replay's management line): red's (5, 17), m0, with ten pikemen and five archers; blue's
+//! garrison, each given by its entrance and its index among the map's objects (a replay's
+//! management line names the open exchange's, `m:<slot>`, since format v43): red's (5, 17), m0, with ten pikemen and five archers; blue's
 //! (13, 17), m1, with four griffins; a neutral anti-magic one (21, 17), m2, with twenty pikemen
 //! and four swordsmen; a neutral empty one (29, 17), m3; red's non-removable vertical one (18, 8),
 //! m4, with three griffins; blue's non-removable anti-magic vertical one (18, 26), m5, with three
@@ -1193,6 +1193,44 @@
 //!   on day 2 Tyris flies over its blocked tile and around her to the tile beyond, meeting
 //!   nobody (ADV-OBJ-011's flyer half: since E12 decision 43, batch MOB-1's row 7, no flight
 //!   over her).
+//!
+//! **Moves** (E12 T39; E12's increment 4 design note `E12-design.md` §56, §68), on
+//! `fixtures/maps/e12-moves-36.h3m` (written by `h3_map::writer`; `fixtures/maps/README.md`): SoD,
+//! 36 × 36 of grass, Red human and Blue the computer's alone, without towns; Red's Tyris (3, 4)
+//! and Blue's Adela (28, 20) wearing Angel Wings, savage Gnolls beside the way of each, a treasure
+//! chest beyond Blue's. Recorded with `h3 adventure run --map
+//! fixtures/maps/e12-moves-36.h3m --seed 1 --script <commands>`; Blue's commands are those the
+//! original's computer player gives there where Adela drew a high fight factor (CPU-SIM-014;
+//! `moves_map.rs`' test plays them):
+//!
+//! - `moves-flight-s1`: Tyris stops his flight beside his Gnolls (`FlyTo`), unattacked, and flies on
+//!   past them (ADV-MOV-016, `ADV-QUIRK-72`); Adela flies past hers to the chest, three stops
+//!   beside them, and takes it (CPU-WLK-003).
+//!
+//! **Patrols** (E12 T40; E12's increment 4 design note `E12-design.md` §61, §68), on
+//! `fixtures/maps/e12-patrols-36.h3m` (`patrols_map.rs`; `fixtures/maps/README.md`): SoD, 36 × 36
+//! of grass, Red human and Blue the computer's alone, without towns; Red's Orrin (4, 4) beside a
+//! Prison (8, 4) whose Valeska has a patrol of radius 2; Blue's Adela (24, 6) of radius 3, Ufretin
+//! (24, 20) of radius 0 and Arlach (24, 30) with none, each in a part of its own with a pile it
+//! wants. Recorded with `h3 adventure run --map fixtures/maps/e12-patrols-36.h3m --seed 1 --script
+//! <commands>`; Blue's commands are those the original's computer player gives there
+//! (`patrols_map.rs`' test plays them):
+//!
+//! - `patrols-turns-s1` (two days): Orrin frees Valeska, who walks out of her patrol the next day,
+//!   as a human's hero may; Blue's Arlach plays first, Adela takes the wood inside her patrol and
+//!   leaves the gold one step outside it, Ufretin never moves (GAM-HER-007).
+//!
+//! **A specialist away from a town** (E12 T46; GAM-MAN-004, HER-ADV-010), on
+//! `fixtures/maps/e12-specialist-36.h3m` (`specialist_map.rs`; `fixtures/maps/README.md`): SoD,
+//! 36 × 36 of grass without towns, Red's Gelu (4, 4) with Archers, Wood Elves and Pikemen beside
+//! Red's Orrin (6, 4) with Marksmen, a garrison of Red's (entrance (5, 8)) with Grand Elves. The
+//! golden's commands are its test's. Recorded with `h3 adventure run --map
+//! fixtures/maps/e12-specialist-36.h3m --seed 1 --script <commands>`:
+//!
+//! - `specialist-upgrades-s1` (a day): Gelu's Archers and Wood Elves become Sharpshooters where he
+//!   stands, Orrin's Marksmen in their meeting once they are Gelu's and then his again, the
+//!   garrison's Grand Elves in its exchange once taken: 6 100 gold in all, the count of each stack
+//!   kept (`0 upgrade <hero> <slot> <creature>`, format v44).
 //!
 //! **Quests** (E12 T19; E12's increment 2 design note `E12-design.md` §31), on
 //! `fixtures/maps/e12-quests-36.h3m` (written by `h3_map::writer`; `fixtures/maps/README.md`):

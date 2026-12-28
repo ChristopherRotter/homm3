@@ -35,6 +35,9 @@ use h3_protocol::wire::game::{
 use h3_protocol::wire::{ServerMessage, WireU64};
 use toml::Value;
 
+#[path = "engine/changes.rs"]
+mod changes;
+
 /// The map: Red's hero beside the objects, Blue's in its sight, Purple's far off; a water tile with
 /// an empty boat; a random resource, monster, artifact and dwelling, Red's sawmill and a pile of
 /// wood.
@@ -216,12 +219,21 @@ fn snapshot(observation: &GameObservation) -> ServerMessage {
 
 /// The start of `observation`'s record on the game's map.
 fn start(g: &Game, observation: &GameObservation) -> Result<engine::Start, Refused> {
+    start_with(g, observation, &templates())
+}
+
+/// [`start`] with the game's templates `templates`.
+fn start_with(
+    g: &Game,
+    observation: &GameObservation,
+    templates: &[ObjectTemplate],
+) -> Result<engine::Start, Refused> {
     let record = text(&g.header, &[snapshot(observation)]);
     let loaded = engine::load(&record, &g.bytes, rules())?;
     engine::start(
         &loaded,
         Art::File(&g.art),
-        &templates(),
+        templates,
         &town_art(),
         records(),
         rules(),
@@ -419,6 +431,100 @@ fn a_random_dwelling_moved_right() {
         let defs = start.table["defs"].as_array().unwrap();
         assert_eq!(defs[dwelling].as_str(), Some("avrcgen0.def"));
     }
+}
+
+/// The class and subclass `game()`'s random dwelling became, by the type its view tells.
+fn became_dwelling(observation: &GameObservation) -> (u32, u32) {
+    let shown = observation
+        .adventure
+        .objects
+        .iter()
+        .find(|o| (o.anchor.x, o.anchor.y) == (8, 15))
+        .unwrap();
+    let id = ObjectTypeId::from_raw(shown.object_type);
+    let key = &rules().adventure().object_type(id).unwrap().key;
+    engine::dwelling_class(key.as_str()).unwrap()
+}
+
+/// [`templates`] with the game's last template of `class` and `subclass`, `DW.def`, and one before
+/// it of another picture.
+fn with_dwelling((class, subclass): (u32, u32)) -> Vec<ObjectTemplate> {
+    let mut templates = templates();
+    for def in ["DWold.def", "DW.def"] {
+        let line = format!(
+            "{def} 0{} 1{} 111111111 011111111 {class} {subclass} 0 0",
+            "1".repeat(47),
+            "0".repeat(47)
+        );
+        templates.push(ObjectTemplate::from_objects_txt(&line).unwrap());
+    }
+    templates
+}
+
+#[test]
+fn every_dwelling_type_s_class_is_the_import_s() {
+    // E24 M6 T8 (R1-1, design-m6 §6.53): the view's table of the dwellings' classes against the
+    // import: each placed dwelling of class 17 and 20 imported, its type's key the class's again.
+    let kinds: Vec<(u32, u32)> = (0..80).map(|s| (17, s)).chain([(20, 0), (20, 1)]).collect();
+    let at = |i: usize| (3 + i % 11 * 3, 3 + i / 11 * 3);
+    let mut text = String::from(
+        "size = 36\nterrain = \"grass\"\nheroes = [{ at = [1, 34] }, { at = [34, 34], owner = 1 }]\nview = [0, 0, 0]\n",
+    );
+    let mut templates = templates();
+    for (i, (class, subclass)) in kinds.iter().enumerate() {
+        let line = format!(
+            "D{class}n{subclass}.def 0{} 1{} 111111111 011111111 {class} {subclass} 0 0",
+            "1".repeat(47),
+            "0".repeat(47)
+        );
+        templates.push(ObjectTemplate::from_objects_txt(&line).unwrap());
+        let (x, y) = at(i);
+        text.push_str(&format!(
+            "[[objects]]\ndef = \"D{class}n{subclass}.def\"\nat = [{x}, {y}]\n"
+        ));
+    }
+    let (map, extras) = Situation::parse(&text)
+        .unwrap()
+        .build(&BTreeMap::new(), &templates)
+        .unwrap();
+    let bytes = writer::gzip(&writer::write_with(&map, &extras).unwrap());
+    let raw = h3_map::read(&bytes, &Limits::default()).unwrap();
+    let setup = h3_map::import(&raw, rules()).unwrap();
+    let mut checked = 0;
+    for o in &setup.map.objects {
+        let here = (usize::from(o.anchor.x), usize::from(o.anchor.y));
+        let Some(i) = (0..kinds.len()).find(|&i| at(i) == here) else {
+            continue;
+        };
+        let t = rules()
+            .adventure()
+            .object_type(o.object_type.unwrap())
+            .unwrap();
+        assert_eq!(engine::dwelling_class(t.key.as_str()), Some(kinds[i]));
+        checked += 1;
+    }
+    assert_eq!(checked, kinds.len());
+    assert_eq!(engine::dwelling_class("base:refugee_camp"), None);
+}
+
+#[test]
+fn a_random_dwelling_is_drawn_and_named_as_what_it_became() {
+    // E24 M6 T8 (R1-1, design-m6 §6.53): the view tells the dwelling's drawn type (E08 T94a), so
+    // the start gives the game's last template of its class and subclass, as `random_dwellings_
+    // resolve` 0x502B60 does, and the mouse-over, the visit and the names read a placed one's.
+    let g = game();
+    let (class, subclass) = became_dwelling(&g.observation);
+    let templates = with_dwelling((class, subclass));
+    let start = start_with(&g, &g.observation, &templates).unwrap();
+    let dwelling = object(&g, "avrcgen0.def");
+    assert_eq!(
+        start.table["defs"].as_array().unwrap()[dwelling].as_str(),
+        Some("DW.def")
+    );
+    assert_eq!(
+        numbers(&start.table["classes"].as_array().unwrap()[dwelling]),
+        [i64::from(class), i64::from(subclass)]
+    );
 }
 
 #[test]
@@ -856,11 +962,14 @@ fn a_hero_off_its_file_tile_shows_its_type_s_portrait() {
     let g = panels_game(None);
     let mut o = g.observation.clone();
     o.adventure.heroes[1].pos.x = 20;
-    o.adventure.heroes[1].own.as_mut().unwrap().movement = 0;
+    // Points left below the cheapest step from its tile: the engine's word, not the points'
+    // (ADV-MOV-018, E24 M6 T9).
+    let own = o.adventure.heroes[1].own.as_mut().unwrap();
+    (own.movement, own.can_move) = (66, false);
     let start = start(&g, &o).unwrap();
     let row = numbers(&start.table["kingdom"]["heroes"].as_array().unwrap()[0]);
     // Rion (type 8) unmoved by the map's portrait (none given), not able to move.
-    assert_eq!(row[..3], [0, 0, 8]);
+    assert_eq!(row[..4], [0, 0, 8, 66]);
 }
 
 #[test]
@@ -1838,17 +1947,23 @@ fn a_record_s_walks_and_turns() {
     let text = session_record(&g, 7);
     let loaded = engine::load(&text, &g.bytes, rules()).unwrap();
     let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
-    // The walk: its tiles, its points at its last step, its whole reveal at its first (MCL-Q39
-    // (c)): the rows above the explored circle.
+    // The walk: its tiles, each step's points and the row above the explored circle it lifts
+    // (MCL-Q39 (a), design-m8 §8.62).
     let [walk] = &played.moves[..] else {
         panic!("one walk: {:?}", played.moves);
     };
     let at = |x, y| h3_map::model::Pos { x, y, z: 0 };
     assert_eq!(walk.tiles, [at(10, 9), at(10, 8)]);
-    assert_eq!(walk.points[0], None);
-    assert!(walk.points[1].is_some_and(|p| p > 0 && p < 2000));
-    assert!(!walk.revealed[0].is_empty() && walk.revealed[1].is_empty());
-    assert!(walk.revealed[0].iter().all(|t| t.y < 8));
+    let [Some(first), Some(second)] = walk.points[..] else {
+        panic!("each step's points: {:?}", walk.points);
+    };
+    assert!(second > 0 && first > second && first < 2000);
+    // Within 5 tiles of (10, 9), then of (10, 8): rows 4 and 3 at their nearest.
+    let rows = |k: usize| walk.revealed[k].iter().map(|t| t.y).min();
+    assert_eq!(
+        (rows(0), rows(1), walk.revealed.len()),
+        (Some(4), Some(3), 2)
+    );
     assert_eq!(played.ends, [Some(at(10, 8))]);
     // Red's turns' starts, days 2 to 8: the date's window, the panels' kingdom with the day, the
     // week's kind and its client's name (MCL-Q40 (b): week 2 the names' second).
@@ -2089,6 +2204,11 @@ fn every_creature_by_the_original_s_number() {
     let handles = ["ab:pixie", "ab:peasant"].map(handle);
     assert_eq!(handles, [123, 140]);
     assert_eq!(handles.map(|h| creatures.number(h)), [118, 139]);
+    // The spells' (E24 M6 T9): the base game's past 57 one more, Titan's Lightning Bolt 57, a later
+    // pack's and one the rules do not hold their handles.
+    let number = |h| h3_map_view::spells::number(rules().core(), h);
+    assert_eq!([56, 57, 79, 80, 81].map(number), [56, 58, 80, 57, 81]);
+    assert_eq!([61, 80, 999].map(|h| creatures.spell(h)), [62, 57, 999]);
 }
 
 /// A start's creatures by the original's numbers (E24 M5 T4c, design §5.29): a hero's army, a
@@ -2353,6 +2473,7 @@ fn a_record_s_walks_short_of_their_paths() {
             hero: red,
             movement,
             max_movement: 2000,
+            can_move: movement > 0,
         },
     };
     let record = text(
@@ -2376,6 +2497,175 @@ fn a_record_s_walks_short_of_their_paths() {
     assert_eq!(played.moves[1].points, [None, Some(1600)]);
     let visited: Vec<_> = played.visits.iter().map(|v| v.at).collect();
     assert_eq!(visited, [at(10, 9), at(10, 7), at(10, 7)]);
+    // E12 T39 (ADV-MOV-016, protocol v153): a flight with its stop reads as the walk up to it.
+    let read = |walk| {
+        let steps = vec![
+            step(p(10, 10), p(10, 9)),
+            step(p(10, 9), p(10, 8)),
+            points(1600),
+        ];
+        let record = text(&g.header, &[snapshot(&g.observation), walk, events(steps)]);
+        let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
+        let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
+        format!(
+            "{:?} {:?} {:?}",
+            played.moves, played.visits, played.commands
+        )
+    };
+    let flight = accepted(GameCommand::Adventure {
+        command: AdventureCommand::FlyTo {
+            hero: red,
+            path: vec![p(10, 9), p(10, 8), p(10, 7)],
+            stop: 1,
+        },
+    });
+    assert_eq!(read(flight), read(walk(vec![p(10, 9), p(10, 8)])));
+}
+
+#[test]
+fn a_record_s_walk_takes_its_points_and_lifts_the_fog_step_by_step() {
+    // E24 M8 (MCL-Q39 (a), design-m8 section 8.62): each step its own points (protocol v112) and
+    // the tiles within the hero's scouting radius of the tile it enters, each at the first step
+    // that shows it; the change of the visit at the end (a Swan Pond's 0, an observatory's far
+    // tiles) past the steps.
+    use h3_protocol::wire::game::{
+        AdventureCommand, AdventureEvent, AdventureReveal, Artifact, GameCommand, GameEvent,
+        GameReveal, Pos, RevealedArea, RevealedView, SkillLevel, Tile,
+    };
+    let g = game();
+    let red = red_hero(&g);
+    let p = |x, y| Pos { x, y, level: 0 };
+    let step = |from, to, points| GameEvent::Adventure {
+        event: AdventureEvent::HeroStepped {
+            hero: red,
+            from: Some(from),
+            to: Some(to),
+            points,
+        },
+    };
+    let left = |movement| GameEvent::Adventure {
+        event: AdventureEvent::MovementChanged {
+            hero: red,
+            movement,
+            max_movement: 2000,
+            can_move: movement > 0,
+        },
+    };
+    let seen = RevealedView {
+        explored: true,
+        view: Tile::Seen {
+            terrain: 2,
+            road: None,
+            river: None,
+            blocked: false,
+            visitable: false,
+            no_native: false,
+            winds: false,
+            hole: false,
+        },
+    };
+    // Column 10 from row 0 to 4 under the fog, then all of it told explored.
+    let mut fogged = g.observation.clone();
+    for y in 0..5 {
+        let word = y * usize::from(fogged.adventure.stride);
+        fogged.adventure.explored[word].0 &= !(1 << 10);
+    }
+    let reveal = ServerMessage::GameReveal {
+        n: 52,
+        reveal: GameReveal {
+            adventure: AdventureReveal {
+                pictures: Default::default(),
+                viewer: 0,
+                palette: vec![seen],
+                areas: vec![RevealedArea {
+                    corner: p(10, 0),
+                    width: 1,
+                    tiles: vec![1; 5],
+                }],
+                heroes: Vec::new(),
+                objects: Vec::new(),
+                boats: Vec::new(),
+                towns: Vec::new(),
+            },
+            heroes: Vec::new(),
+            towns: Vec::new(),
+            garrisons: Vec::new(),
+            lost: h3_protocol::wire::game::LostView::default(),
+        },
+    };
+    let walked = |points: [Option<u32>; 2], end, worn: &[&str], scouting: u8| {
+        let mut view = fogged.clone();
+        let info = view.heroes.iter_mut().find(|h| h.id == red).unwrap();
+        let details = info.details.as_mut().unwrap();
+        for (slot, key) in details.worn.iter_mut().zip(worn) {
+            *slot = Some(Artifact {
+                artifact: rules().core().artifact_by_key(key).unwrap().raw(),
+                spell: None,
+            });
+        }
+        details.skills = (scouting > 0)
+            .then(|| SkillLevel {
+                skill: rules().core().skill_by_key("base:scouting").unwrap().raw(),
+                level: scouting,
+            })
+            .into_iter()
+            .collect();
+        let walk = accepted(GameCommand::Adventure {
+            command: AdventureCommand::MoveHero {
+                hero: red,
+                path: vec![p(10, 9), p(10, 8)],
+            },
+        });
+        let told = vec![
+            step(p(10, 10), p(10, 9), points[0]),
+            step(p(10, 9), p(10, 8), points[1]),
+            left(end),
+        ];
+        let record = text(
+            &g.header,
+            &[snapshot(&view), walk, events(told), reveal.clone()],
+        );
+        let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
+        let mut played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
+        let walk = played.moves.remove(0);
+        let rows = walk.revealed.iter();
+        let rows: Vec<Vec<u8>> = rows.map(|r| r.iter().map(|t| t.y).collect()).collect();
+        (walk.points, rows)
+    };
+    let told = [Some(1900), Some(1800)];
+    let rows = |rows: [&[u8]; 3]| rows.map(<[u8]>::to_vec).to_vec();
+    // Five tiles: row 4 from (10, 9), row 3 from (10, 8), the rest the visit's.
+    let (points, shown) = walked(told, 1800, &[], 0);
+    assert_eq!(points, [Some(1900), Some(1800)]);
+    assert_eq!(shown, rows([&[4], &[3], &[0, 1, 2]]));
+    // The visit's own change of the points.
+    let (points, _) = walked(told, 0, &[], 0);
+    assert_eq!(points, [Some(1900), Some(1800), Some(0)]);
+    // A record of before v112 tells the last's alone.
+    let (points, _) = walked([None; 2], 1800, &[], 0);
+    assert_eq!(points, [None, Some(1800)]);
+    // Scouting, the Speculum and the Spyglass (each once) a tile each.
+    let glass = "base:spyglass";
+    let six = rows([&[3, 4], &[2], &[0, 1]]);
+    assert_eq!(walked(told, 1800, &[], 1).1, six);
+    assert_eq!(walked(told, 1800, &[glass, glass], 0).1, six);
+    let eight = walked(told, 1800, &[glass, "base:speculum"], 1).1;
+    assert_eq!(eight, [vec![1, 2, 3, 4], vec![0]]);
+    // A hero without details: the adventure's own radius.
+    let mut bare = fogged.clone();
+    let info = bare.heroes.iter_mut().find(|h| h.id == red).unwrap();
+    info.details = None;
+    let walk = accepted(GameCommand::Adventure {
+        command: AdventureCommand::MoveHero {
+            hero: red,
+            path: vec![p(10, 9)],
+        },
+    });
+    let told = events(vec![step(p(10, 10), p(10, 9), Some(1900))]);
+    let record = text(&g.header, &[snapshot(&bare), walk, told, reveal.clone()]);
+    let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
+    let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
+    assert_eq!(played.moves[0].revealed[0].len(), 1);
 }
 
 #[test]
@@ -2873,12 +3163,12 @@ fn a_record_s_other_players_turns() {
                     hero: blue,
                     movement: 0,
                     max_movement: 1500,
+                    can_move: false,
                 }),
             ]),
             // E24 M4 T6 (R1-3, R1-5): Blue's next command, the same hero walking on: a move of
             // its own; the monster it beats off the map, the sawmill flagged, Red's hero lost;
-            // then a command with no step taking an object (R1-6: off the map as the next turn
-            // table after this turn starts, not as this one's).
+            // then a command with no step taking an object (an end of its own: E24 M8 T9).
             events(vec![
                 step(blue, Some(pos(12, 8)), Some(pos(12, 7))),
                 event(AdventureEvent::ObjectRemoved {
@@ -2944,6 +3234,7 @@ fn a_record_s_other_players_turns() {
         from: Some(tile(12, from)),
         to: to.map(|y| tile(12, y)),
         sea,
+        facing: None,
     };
     assert_eq!(other.walks[0].hero, blue);
     assert_eq!(
@@ -2966,7 +3257,8 @@ fn a_record_s_other_players_turns() {
         other.walks[2].steps,
         [seen(8, None, None), seen(8, Some(7), None)]
     );
-    // Its two moves (R1-3): the pile after the first, the second's changes after it (R1-5).
+    // Its two moves (R1-3): the pile after the first, the second's changes after it (R1-5); then
+    // the command without a step, an end of its own at its place (E24 M8 T9).
     assert_eq!(
         other.walks[2].ends,
         [
@@ -2980,6 +3272,11 @@ fn a_record_s_other_players_turns() {
                 removed: vec![tile(10, 13)],
                 flagged: vec![(tile(6, 10), 1)],
                 lost: vec![red],
+                ..OtherEnd::default()
+            },
+            OtherEnd {
+                after: 2,
+                removed: vec![tile(14, 10)],
                 ..OtherEnd::default()
             },
         ]
@@ -3005,12 +3302,13 @@ fn a_record_s_other_players_turns() {
     assert_eq!(kingdom["heroes"].as_array().unwrap().len(), 2);
     assert_eq!(numbers(&kingdom["selected"]), [1, 0]);
     assert_eq!(table(&played.turns[1])["player"].as_integer(), Some(0));
-    // Blue's and Purple's pickups without a step: given to Red's day 2's table, the table after
-    // Blue's own (R1-6).
+    // Purple's pickup in a turn with nothing in sight: given to Red's day 2's table, the table
+    // after it (R1-6).
     let [(1, between)] = &played.between[..] else {
         panic!("one table's changes: {:?}", played.between);
     };
-    assert_eq!(between.taken, [tile(14, 10), tile(13, 12)]);
+    assert_eq!(between.removed, [tile(13, 12)]);
+    assert!(between.taken.is_empty());
     // Red's list at each table (R1-4): its hero lost in Blue's turn, gone from both.
     assert_eq!(played.lists, [Vec::<u16>::new(), Vec::new()]);
 }
@@ -3024,7 +3322,7 @@ fn a_record_s_heroes_come_into_sight_in_another_player_s_turn() {
     // table; one whose type the record does not tell still left out (MCL-Q53 (c)).
     use h3_map_view::engine::{OtherEnd, OtherStep};
     use h3_map_view::live::{Facing, LiveHero};
-    use h3_map_view::timeline::SeenHero;
+    use h3_map_view::timeline::{Sea, SeenHero};
     use h3_protocol::wire::game::{AdventureEvent, GameCommand, GameEvent, Pos};
     let g = game();
     let info = g.observation.heroes[0].clone();
@@ -3045,6 +3343,7 @@ fn a_record_s_heroes_come_into_sight_in_another_player_s_turn() {
             owner: 1,
             pos: at,
             boat: None,
+            facing: 3,
         })
     };
     let removed = |hero, at| event(AdventureEvent::HeroRemoved { hero, pos: at });
@@ -3099,7 +3398,7 @@ fn a_record_s_heroes_come_into_sight_in_another_player_s_turn() {
                 at,
                 class: u8::try_from(record.class.index()).unwrap(),
                 owner: blue,
-                facing: Facing::Right,
+                facing: Facing::ALL[3],
                 boat: None,
             },
             id,
@@ -3110,6 +3409,7 @@ fn a_record_s_heroes_come_into_sight_in_another_player_s_turn() {
         from: from.map(|(x, y)| tile(x, y)),
         to: Some(tile(to.0, to.1)),
         sea: None,
+        facing: None,
     };
     // 99's walk: two moves, its loss by its type; 98 (no type told) left out; 97's walk.
     let [first, second] = &turn.walks[..] else {
@@ -3122,7 +3422,13 @@ fn a_record_s_heroes_come_into_sight_in_another_player_s_turn() {
     assert_eq!(
         first.steps,
         [
-            walked(None, (12, 9)),
+            // Into sight on land as it was told (E24 M8 T9, R3-6).
+            // and facing as told there (E24 M8 T10).
+            OtherStep {
+                sea: Some(Sea::Seen(None)),
+                facing: Some(Facing::ALL[3]),
+                ..walked(None, (12, 9))
+            },
             walked(Some((12, 9)), (12, 8)),
             walked(Some((12, 8)), (12, 7)),
         ]
@@ -3146,12 +3452,13 @@ fn a_record_s_heroes_come_into_sight_in_another_player_s_turn() {
         (second.hero, second.came),
         (97, Some(look(other, tile(14, 10))))
     );
-    // 97 lost without a step: by its type as Red's day 2 starts.
-    let [(1, between)] = &played.between[..] else {
-        panic!("one table's changes: {:?}", played.between);
+    // 97 lost without a step: by its type at its place in the turn, an end of its own (E24 M8
+    // T9; before as Red's day 2 started).
+    let [_, aside] = &second.ends[..] else {
+        panic!("its move's end and one aside: {:?}", second.ends);
     };
-    assert_eq!(between.gone, [u8::try_from(other).unwrap()]);
-    assert!(between.lost.is_empty());
+    assert_eq!(aside.gone, [u8::try_from(other).unwrap()]);
+    assert!(aside.after == 1 && aside.lost.is_empty() && played.between.is_empty());
 }
 
 #[test]
@@ -3222,6 +3529,7 @@ fn a_record_s_battles_the_viewer_defends() {
                 hero: blue,
                 movement: 0,
                 max_movement: 1500,
+                can_move: false,
             })]),
             events(vec![
                 ended(Side::Attacker),
@@ -3306,7 +3614,7 @@ fn a_record_s_battles_the_viewer_defends() {
                 lost: vec![tile(12, 10)],
                 flagged: vec![(tile(6, 10), 1)],
                 levels: Vec::new(),
-                walk: Some(0),
+                walk: 0,
                 moves: 2,
                 turn: 0,
                 hidden: false,
@@ -3320,8 +3628,9 @@ fn a_record_s_battles_the_viewer_defends() {
                 lost: Vec::new(),
                 flagged: vec![(tile(6, 10), 0)],
                 levels: vec![0],
-                walk: Some(0),
-                moves: 2,
+                walk: 0,
+                // What the first's end told of the map is an end of its own (E24 M8 T9).
+                moves: 3,
                 turn: 0,
                 hidden: false,
             },
@@ -3334,7 +3643,8 @@ fn a_record_s_battles_the_viewer_defends() {
                 lost: Vec::new(),
                 flagged: Vec::new(),
                 levels: Vec::new(),
-                walk: None,
+                // A walk of no hero behind the other's (E24 M8 T8a).
+                walk: 2,
                 moves: 0,
                 turn: 0,
                 hidden: false,
@@ -3342,6 +3652,92 @@ fn a_record_s_battles_the_viewer_defends() {
         ]
     );
     assert_eq!(played.levels[0].chosen, Some(0));
+    let bare: Vec<bool> = (played.others[0].walks.iter()).map(|w| w.bare()).collect();
+    assert_eq!(bare, [false, false, true]);
+}
+
+#[test]
+fn an_attack_with_no_walk_of_its_hero_s_in_sight_lies_on_one_of_no_hero() {
+    // E24 M8 T8a (design-m8 §8.50 step 5, `MCL-STUB-39` lifted): another player's hero attacks the
+    // viewer's from beside after another hero of its walked, and one the viewer never saw (MCL-Q53
+    // (c)) attacks at a turn's start: each battle lies on a walk of no hero, what its end tells on
+    // the map after it; the attacker's walk on is a new one. The second's turn, with no step in
+    // sight, is told all the same.
+    use h3_protocol::wire::game::{AdventureEvent, GameCommand, GameEvent, Pos};
+    use h3_protocol::wire::{Outcome, Side};
+    let g = game();
+    let hero = |owner| {
+        let mut heroes = g.observation.adventure.heroes.iter();
+        heroes.find(|h| h.owner == owner).unwrap().id
+    };
+    let (red, blue) = (hero(0), hero(1));
+    let pos = |x, y| Pos { x, y, level: 0 };
+    let event = |event| GameEvent::Adventure { event };
+    let step = |hero, from, to| {
+        event(AdventureEvent::HeroStepped {
+            hero,
+            from: Some(from),
+            to: Some(to),
+            points: None,
+        })
+    };
+    let started = |attacker| GameEvent::BattleStarted {
+        heroes: [Some(attacker), Some(red)],
+        tile: pos(10, 10),
+        hidden: false,
+    };
+    let ended = |attacker| GameEvent::BattleEnded {
+        heroes: [Some(attacker), Some(red)],
+        result: Outcome::Victory {
+            side: Side::Defender,
+        },
+    };
+    let flagged = event(AdventureEvent::ObjectFlagged {
+        object_type: 53,
+        anchor: pos(6, 10),
+        owner: 1,
+    });
+    let passes = |from, to| {
+        let ended = GameEvent::TurnEnded { player: from };
+        events(vec![ended, GameEvent::TurnStarted { player: to }])
+    };
+    let messages = [
+        snapshot(&g.observation),
+        accepted(GameCommand::EndTurn {}),
+        passes(0, 1),
+        events(vec![step(blue, pos(12, 10), pos(11, 10))]),
+        // The viewer's own as the hero that walked last: any other's.
+        events(vec![step(red, pos(20, 10), pos(21, 10))]),
+        events(vec![started(blue)]),
+        events(vec![ended(blue)]),
+        events(vec![flagged.clone()]),
+        events(vec![step(blue, pos(11, 10), pos(11, 9))]),
+        passes(1, 2),
+        events(vec![started(900)]),
+        events(vec![ended(900)]),
+        passes(2, 0),
+    ];
+    let record = text(&g.header, &messages);
+    let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
+    let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
+    let [first, second] = &played.others[..] else {
+        panic!("two others' turns: {:?}", played.others);
+    };
+    let laid: Vec<_> = (played.defended.iter())
+        .map(|d| (d.turn, d.walk, d.moves, d.winner))
+        .collect();
+    let won = Some(1);
+    assert_eq!(laid, [(first.turn, 2, 0, won), (second.turn, 0, 0, won)]);
+    let walkers: Vec<(bool, u16)> = (first.walks.iter()).map(|w| (w.bare(), w.hero)).collect();
+    let none = (true, u16::MAX);
+    assert_eq!(walkers, [(false, blue), (false, red), none, (false, blue)]);
+    assert_eq!(first.walks[2].ends.len(), 1);
+    assert_eq!((second.walks.len(), second.open), (1, false));
+    assert!(second.walks[0].bare());
+    // As the timeline takes them: no hero, nothing seen of it.
+    let ids = [(blue, 1), (red, 0)];
+    let steps = h3_map_view::turn::record_walks(second, &ids, &[], &|_| None).unwrap();
+    assert!(steps[0].bare());
 }
 
 #[test]
@@ -3501,6 +3897,7 @@ fn what_a_record_s_visits_tell() {
         revealed: Vec::new(),
         battle: None,
         flag: None,
+        scholar: None,
     };
     let found = |class, events| visits::told(&visit(events), [class, 0], "Rion");
     let find = |told: Option<Told>| match told {
@@ -4128,6 +4525,7 @@ fn what_the_record_tells_play() {
         revealed: Vec::new(),
         battle: None,
         flag: None,
+        scholar: None,
     };
     let revealed = GameEvent::Adventure {
         event: AdventureEvent::TilesRevealed {
@@ -4255,6 +4653,7 @@ fn what_a_record_s_box_tells() {
         revealed: Vec::new(),
         battle: None,
         flag: None,
+        scholar: None,
     };
     let Some(Told::Ask {
         ask: Ask::OpenBox { rewards, hero, .. },
@@ -4373,6 +4772,7 @@ fn a_record_s_visits_laid_out_each_on_its_own() {
             revealed: Vec::new(),
             battle: None,
             flag: None,
+            scholar: None,
         }
     };
     let mut visits = vec![
@@ -4597,6 +4997,7 @@ fn a_record_s_object_taken_alone() {
         answers: Vec::new(),
         revealed: Vec::new(),
         battle: None,
+        scholar: None,
     };
     assert_eq!(visits::told(&visit, [81, 0], "Rion"), Some(Told::Taken));
     assert_eq!(visits::told(&visit, [26, 0], "Rion"), None);
@@ -4666,6 +5067,7 @@ fn what_a_record_s_flags_tell() {
         answers,
         revealed: Vec::new(),
         battle: None,
+        scholar: None,
     };
     let told = |v: &engine::Visit, class, subclass| visits::told(v, [class, subclass], "Rion");
     let flag = |told: Option<Told>| match told {
@@ -4895,6 +5297,41 @@ fn a_record_s_flags_in_their_owners_colours() {
 }
 
 #[test]
+fn a_spell_learned_on_a_walk_is_the_original_s_number() {
+    // E24 M6 T9 (design-m6 §6.59): a visit's box pictures the spell its events tell by the
+    // original's number (Blind's 62, its handle 61), as their creatures'.
+    use h3_protocol::wire::game::{AdventureCommand, GameCommand, GameEvent, HeroChange, Pos};
+    let g = game();
+    let heroes = &g.observation.adventure.heroes;
+    let red = heroes.iter().find(|h| h.owner == 0).unwrap().id;
+    let learnt = |spell| GameEvent::HeroChanged {
+        player: 0,
+        hero: red,
+        change: HeroChange::LearnSpell { spell },
+    };
+    let record = text(
+        &g.header,
+        &[
+            snapshot(&g.observation),
+            accepted(GameCommand::Adventure {
+                command: AdventureCommand::MoveHero {
+                    hero: red,
+                    path: vec![Pos {
+                        x: 5,
+                        y: 4,
+                        level: 0,
+                    }],
+                },
+            }),
+            events(vec![learnt(61)]),
+        ],
+    );
+    let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
+    let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
+    assert_eq!(played.visits[0].events, [learnt(62)]);
+}
+
+#[test]
 fn a_walk_s_reveal_shows_the_engine_s_objects_over_the_map_s() {
     // E24 M5 T8 (the reviewer's R2-10): the view's start with the wood pile's and the sawmill's
     // tiles unexplored (both as the file has them, under the fog); the walk's reveal explores
@@ -5004,7 +5441,7 @@ fn a_walk_s_reveal_shows_the_engine_s_objects_over_the_map_s() {
         played.moves[0].sighted,
         Sighted {
             gone: vec![wood],
-            owners: vec![(sawmill, blue)],
+            owners: vec![(sawmill, Some(blue))],
             ..Sighted::default()
         }
     );
@@ -5047,6 +5484,7 @@ fn a_walk_s_reveal_brings_the_heroes_the_view_did_not_show_into_sight() {
         owner: 1,
         pos: Pos { x, y: 9, level: 0 },
         boat,
+        facing: 2,
         own: None,
     };
     let typed = |id: u16, hero_type: u16| h3_protocol::wire::game::HeroInfo {
@@ -5089,7 +5527,7 @@ fn a_walk_s_reveal_brings_the_heroes_the_view_did_not_show_into_sight() {
             typed(95, info.hero_type),
         ],
     );
-    // The same hero told again by a later reveal.
+    // The same hero told again by a later reveal: where it stands now (E24 M8 T9, R3-6).
     let again = reveal(vec![hero(99, 12, None)], Vec::new());
     let walk = accepted(GameCommand::Adventure {
         command: AdventureCommand::MoveHero {
@@ -5137,7 +5575,7 @@ fn a_walk_s_reveal_brings_the_heroes_the_view_did_not_show_into_sight() {
     };
     assert_eq!(
         played.moves[0].sighted.heroes,
-        [seen(12, None), seen(15, Some(boat))]
+        [seen(12, None), seen(15, Some(boat)), seen(12, None)]
     );
 }
 
@@ -5149,7 +5587,8 @@ fn a_walk_s_reveal_draws_a_random_object_as_what_it_became() {
     // it (ADV-FOG-005: Judgement Day's Royal Griffins on Blue's day 3); both shown: each becomes
     // what a start with both in sight makes of it (the pile of its resource, the picture of its
     // creature), and the monster gives the mouse-over the start's word. An object the file does
-    // not hold there gives nothing.
+    // not hold there gives nothing. Since E24 M6 T8 (R1-1) a random dwelling on the fringe too,
+    // its own template's picture whole.
     use h3_protocol::wire::game::{
         AdventureCommand, AdventureReveal, GameCommand, GameReveal, Pos, RevealedArea,
         RevealedView, Tile,
@@ -5168,12 +5607,14 @@ fn a_walk_s_reveal_draws_a_random_object_as_what_it_became() {
         let a = g.art.objects[i].anchor;
         (u16::from(a.x), u16::from(a.y))
     };
-    let hidden = [anchor(resource), anchor(monster)];
+    let dwelling = object(&g, "avrcgen0.def");
+    let hidden = [anchor(resource), anchor(monster), anchor(dwelling)];
+    let templates = with_dwelling(became_dwelling(&g.observation));
     let mut fogged = g.observation.clone();
     let a = &mut fogged.adventure;
     let at = |o: &Object| o.anchor.level == 0 && hidden.contains(&(o.anchor.x, o.anchor.y));
     let shown: Vec<Object> = a.objects.iter().filter(|o| at(o)).cloned().collect();
-    assert_eq!(shown.len(), 2);
+    assert_eq!(shown.len(), 3);
     a.objects.retain(|o| !at(o));
     for &(x, y) in &hidden {
         let (x, y) = (usize::from(x), usize::from(y));
@@ -5236,9 +5677,9 @@ fn a_walk_s_reveal_draws_a_random_object_as_what_it_became() {
         ],
     );
     let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
-    let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
-    // What the start makes of both in sight.
-    let t = start(&g, &g.observation).unwrap().table;
+    let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates).unwrap();
+    // What the start makes of the three in sight.
+    let t = start_with(&g, &g.observation, &templates).unwrap().table;
     let drawn = |i: usize| {
         let class = numbers(&t["classes"][i]);
         Drawn {
@@ -5254,7 +5695,17 @@ fn a_walk_s_reveal_draws_a_random_object_as_what_it_became() {
     assert_eq!(
         played.moves[0].sighted,
         Sighted {
-            pictures: vec![(resource, drawn(resource)), (monster, drawn(monster))],
+            pictures: vec![
+                (resource, drawn(resource)),
+                (monster, drawn(monster)),
+                (
+                    dwelling,
+                    Drawn {
+                        own: Some("DW.def".to_owned()),
+                        ..drawn(dwelling)
+                    }
+                ),
+            ],
             words: vec![(monster, first)],
             ..Sighted::default()
         }
@@ -5358,7 +5809,11 @@ fn an_answer_s_reveal_is_kept_by_its_answer() {
     assert_eq!(played.visits.len(), 1);
     let tiles: Vec<_> = played.visits[0].revealed.iter().map(|(t, _)| t).collect();
     assert_eq!(tiles, [&vec![at(30, 2), at(31, 2)], &vec![at(32, 2)]]);
-    assert_eq!(played.moves[0].revealed[0], vec![at(20, 2), at(21, 2)]);
+    // The walk's, out of its hero's sight: its visit's, past its one step.
+    assert_eq!(
+        played.moves[0].revealed,
+        [vec![], vec![at(20, 2), at(21, 2)]]
+    );
 }
 
 #[test]
@@ -5574,40 +6029,40 @@ fn a_record_s_boats() {
             Vec::new(),
             Vec::new(),
             vec![empty(tile(20, 20), 0, Facing::DownRight)],
-            // A built boat faces as the fold builds it; one revealed with no walk open, and one
-            // built during the walk, the walk's too.
+            // A built boat faces as the fold builds it; one built during the walk the walk's too,
+            // one revealed with no walk open its told facts' (E24 M8 T9).
             vec![
                 empty(tile(21, 21), 1, Facing::Right),
-                empty(tile(26, 26), 0, Facing::Up),
                 empty(tile(27, 27), 0, Facing::Right),
             ],
         ]
+    );
+    assert_eq!(
+        played.moves[4].sighted.boats,
+        [empty(tile(26, 26), 0, Facing::Up)]
     );
     let between: Vec<(usize, Vec<LiveBoat>)> = played
         .between
         .iter()
         .map(|(turn, end)| (*turn, end.boats.clone()))
         .collect();
-    // The viewer's before Blue's table, Blue's stepless one before the viewer's next.
-    assert_eq!(
-        between,
-        [
-            (0, vec![empty(tile(22, 22), 2, Facing::Right)]),
-            (
-                1,
-                vec![
-                    empty(tile(24, 24), 1, Facing::Right),
-                    empty(tile(33, 33), 2, Facing::Left)
-                ]
-            )
-        ]
-    );
+    // The viewer's before Blue's table; Blue's stepless ones an end of its walk's (E24 M8 T9).
+    assert_eq!(between, [(0, vec![empty(tile(22, 22), 2, Facing::Right)])]);
     let ends: Vec<Vec<LiveBoat>> = played.others[0].walks[0]
         .ends
         .iter()
         .map(|e| e.boats.clone())
         .collect();
-    assert_eq!(ends, [vec![empty(tile(23, 23), 0, Facing::Right)]]);
+    assert_eq!(
+        ends,
+        [
+            vec![empty(tile(23, 23), 0, Facing::Right)],
+            vec![
+                empty(tile(24, 24), 1, Facing::Right),
+                empty(tile(33, 33), 2, Facing::Left)
+            ]
+        ]
+    );
 }
 
 #[test]
@@ -5903,6 +6358,7 @@ fn what_a_record_s_battles_tell() {
             army: None,
             hidden: false,
         }),
+        scholar: None,
     };
     let fight =
         |ended: Vec<GameEvent>| match visits::told(&visit(ended, Vec::new()), [54, 139], "Rion") {
@@ -6065,7 +6521,7 @@ fn live_since(record: &engine::GameRecord, n: u32) -> engine::GameRecord {
 #[test]
 fn a_live_start_from_a_later_snapshot() {
     // E24 M5 T3b: the hot seat's host sets a view up from a later snapshot of it. A record's file
-    // cut so is refused; a live start takes it, the facings the host saw (else right).
+    // cut so is refused; a live start takes it, its heroes facing as the view tells (E24 M8 T10).
     let g = game();
     let text = session_record(&g, 10);
     let whole = engine::parse(&text).unwrap();
@@ -6113,20 +6569,17 @@ fn a_live_start_from_a_later_snapshot() {
         .find(|h| h.owner == 0)
         .unwrap()
         .id;
-    let facings = engine::Live {
-        facings: vec![(red, 6)],
-        picks: None,
-    };
-    let loaded = engine::live_on_file(since, &g.bytes, rules(), facings).unwrap();
+    let loaded = engine::live_on_file(since, &g.bytes, rules(), engine::Live::default()).unwrap();
     let start = start_of(&loaded);
     let first = loaded.first().unwrap();
     assert_eq!(first.day, 9);
     let heroes = start.table["heroes"].as_array().unwrap();
     for (hero, row) in first.adventure.heroes.iter().zip(heroes) {
         let facing = numbers(row)[4];
-        assert_eq!(facing, if hero.id == red { 6 } else { 2 }, "{}", hero.id);
+        assert_eq!(facing, i64::from(hero.facing), "{}", hero.id);
+        assert_eq!(facing, if hero.id == red { 0 } else { 2 }, "{}", hero.id);
     }
-    // Red's walk north is in the snapshot: its hero where the walk left it.
+    // Red's walk north is in the snapshot: its hero where the walk left it, facing north.
     assert_eq!(numbers(&heroes[0])[..2], [10, 8]);
     // Its next turn, day 10, as the whole record's: the week's and the month's numbers by the
     // start's day.
@@ -6400,6 +6853,7 @@ fn a_live_visit_asks_the_question_of_the_decision_held_open() {
         answers: Vec::new(),
         revealed: Vec::new(),
         battle: None,
+        scholar: None,
     };
     let text = std::fs::read_to_string(
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../map/assets/base.toml"),
@@ -6601,6 +7055,28 @@ fn a_hire_s_question_is_asked_on_its_sources() {
         assert_eq!(ask.as_ref(), Some(&asked), "{class:?}");
         assert!(asked.asks(), "{asked:?}");
         assert_eq!(asked.style(), Style::OkCancel);
+    }
+    // E24 M6 T8 (R1-1): a random dwelling the view could not resolve (a type of a pack's own, or
+    // no template of the game's) is asked by its offer all the same, never a visit's notice, whose
+    // OK declines it; its name none, not the random template's subclass's.
+    for class in 216..=218 {
+        let one = visits::opened(&hire(vec![0]), [class, 3], None, "");
+        assert!(
+            matches!(
+                one,
+                Some(Ask::Hire { dwelling: u32::MAX, joins, .. }) if joins.creature == 0
+            ),
+            "{class}: {one:?}"
+        );
+        let four = visits::opened(&hire(vec![32, 33, 116, 117]), [class, 3], None, "");
+        assert_eq!(
+            four,
+            Some(Ask::Recruit(Recruit::Four {
+                dwelling: u32::MAX,
+                creatures: [32, 33, 116, 117],
+            })),
+            "{class}"
+        );
     }
 }
 
@@ -6857,6 +7333,7 @@ fn a_live_shipyard_s_dialog_and_its_boxes() {
         answers,
         revealed: Vec::new(),
         battle: None,
+        scholar: None,
     };
     let told = |v: &engine::Visit| match visits::live(v, &boat, ([87, 0], None), "Rion") {
         Some(Told::Ask { ask, answered, .. }) => Some((ask, answered)),
@@ -6934,6 +7411,109 @@ fn a_live_shipyard_s_dialog_and_its_boxes() {
 }
 
 #[test]
+fn a_record_s_shipyard_opens_its_dialog() {
+    // E24 M6 T9 (design-m6 §6.59): a record's boat offer shows the dialog the game showed: Build
+    // with the boat and what it cost by the answer's events, Cancel with neither; the boat the
+    // answer's, so the walk's end does not put it there before the dialog.
+    use h3_map_view::asks::Ask;
+    use h3_map_view::engine::visits::{self, Answered, Told};
+    use h3_map_view::shipyard::Visit;
+    use h3_protocol::wire::game::{
+        AdventureCommand, AdventureEvent, Answer, Consent, GameCommand, GameEvent, Pos as WirePos,
+    };
+    let g = game();
+    let red = (g.observation.adventure.heroes.iter())
+        .find(|h| h.owner == 0)
+        .unwrap()
+        .id;
+    let pos = |x, y| WirePos { x, y, level: 0 };
+    let anchor = pos(12, 10);
+    let answered = |accepted| GameEvent::OfferAnswered {
+        player: 0,
+        object_type: 1,
+        anchor,
+        accepted,
+    };
+    let paid = |resource, amount| GameEvent::ResourcePaid {
+        player: 0,
+        resource,
+        amount,
+    };
+    let built = GameEvent::Adventure {
+        event: AdventureEvent::BoatBuilt {
+            tile: pos(4, 6),
+            boat_type: 1,
+        },
+    };
+    let answer = |consent| Answer::Offer { consent };
+    let played = |consent, after: Vec<GameEvent>| {
+        let walk = AdventureCommand::MoveHero {
+            hero: red,
+            path: vec![pos(11, 10)],
+        };
+        let stepped = GameEvent::Adventure {
+            event: AdventureEvent::HeroStepped {
+                hero: red,
+                from: None,
+                to: Some(pos(11, 10)),
+                points: None,
+            },
+        };
+        let record = text(
+            &g.header,
+            &[
+                snapshot(&g.observation),
+                accepted(GameCommand::Adventure { command: walk }),
+                events(vec![stepped]),
+                accepted(GameCommand::Answer {
+                    answer: answer(consent),
+                }),
+                events(after),
+                accepted(GameCommand::EndTurn {}),
+                events(vec![GameEvent::TurnEnded { player: 0 }]),
+            ],
+        );
+        let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
+        engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap()
+    };
+    let dialog = |played: &engine::Played| {
+        let told = visits::told(&played.visits[0], [87, 0], "Rion");
+        let Some(Told::Ask {
+            ask: Ask::Shipyard { visit, price, .. },
+            answered,
+            ..
+        }) = told
+        else {
+            panic!("no dialog: {told:?}");
+        };
+        (visit, price, answered)
+    };
+    let tile = Some(h3_map::model::Pos { x: 4, y: 6, z: 0 });
+    let yes = played(
+        Consent::Accept,
+        vec![answered(true), built, paid(6, 900), paid(0, 7)],
+    );
+    let shown = (Visit::Dialog { tile }, [900, 7], Answered::Yes);
+    assert_eq!(dialog(&yes), shown);
+    let boats = |p: &engine::Played| {
+        let walked: usize = p.moves.iter().map(|m| m.boats.len()).sum();
+        walked
+            + p.between
+                .iter()
+                .map(|(_, end)| end.boats.len())
+                .sum::<usize>()
+    };
+    assert_eq!(boats(&yes), 0);
+    let no = played(Consent::Decline, vec![answered(false)]);
+    let shown = (
+        Visit::Dialog { tile: None },
+        h3_map_view::shipyard::PRICE,
+        Answered::No,
+    );
+    assert_eq!(dialog(&no), shown);
+}
+
+#[test]
 fn a_live_visit_s_notice_of_a_decision_the_view_does_not_ask() {
     // E24 M5 T4c (design §5.28): a boat's, a hire's, a window's notice, whatever the object, its
     // every answer its OK's; laid out from beside where the object blocks its tile, a meeting's on
@@ -6982,6 +7562,7 @@ fn a_live_visit_s_notice_of_a_decision_the_view_does_not_ask() {
         answers,
         revealed: Vec::new(),
         battle: None,
+        scholar: None,
     };
     let decline = Answer::Offer {
         consent: Consent::Decline,
@@ -7156,7 +7737,8 @@ fn a_den_of_thieves_tells_its_guild() {
     // on its own tile (the hero enters it), no answer kept. A visit without one tells none.
     use h3_map_view::engine::visits::{self, Kept, Laid, Told};
     use h3_protocol::wire::game::{
-        GameEvent, GuildHero, GuildPart, GuildPlayer, GuildRanking, GuildRow, ThievesGuild,
+        GameEvent, GuildHero, GuildPart, GuildPlayer, GuildRanking, GuildRow, PlayerKind,
+        ThievesGuild,
     };
     let place = |row, of, place| GameEvent::GuildPartSeen {
         player: 0,
@@ -7168,6 +7750,7 @@ fn a_den_of_thieves_tells_its_guild() {
             hero_type: 7,
             skills: Some([1, 2, 3, 4]),
         }),
+        kind: Some(PlayerKind::Human),
         creature: Some(12),
     };
     let events = vec![
@@ -7190,6 +7773,7 @@ fn a_den_of_thieves_tells_its_guild() {
                 of: 1,
                 shown: GuildPlayer {
                     hero: None,
+                    kind: Some(PlayerKind::Warrior),
                     creature: None,
                 },
             },
@@ -7214,6 +7798,7 @@ fn a_den_of_thieves_tells_its_guild() {
             shown,
             GuildPlayer {
                 hero: None,
+                kind: Some(PlayerKind::Warrior),
                 creature: None,
             },
         ],
@@ -7233,6 +7818,7 @@ fn a_den_of_thieves_tells_its_guild() {
         revealed: Vec::new(),
         battle: None,
         flag: None,
+        scholar: None,
     };
     assert_eq!(
         visits::told(&visit(events.clone()), [97, 0], "Rion"),
@@ -7419,6 +8005,7 @@ fn a_live_visit_s_guards_question() {
         answers,
         revealed: Vec::new(),
         battle,
+        scholar: None,
     };
     let text = std::fs::read_to_string(
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../map/assets/base.toml"),
@@ -7554,6 +8141,7 @@ fn a_record_s_guards_question_as_play_s() {
             army: None,
             hidden: false,
         }),
+        scholar: None,
     };
     let fought = visit(
         vec![(answer(Consent::Accept), vec![started.clone()])],
@@ -7764,6 +8352,147 @@ fn a_record_s_dwelling_guards_by_its_battle() {
 }
 
 #[test]
+fn a_live_hire_s_yes_shows_what_became_of_its_free_creatures() {
+    // E24 M6 T8 (R1-2, design-m6 §6.53): a level-1 dwelling's hire accepted in play: its creatures
+    // joined, none left or no room for them, each its box (GENRLTXT 424, 423, 426); the hire
+    // dialog opened instead (a level-2 one's), or declined, none.
+    use h3_map_view::asks::Ask;
+    use h3_map_view::engine::visits::{self, Answered, Told};
+    use h3_map_view::live::Stack;
+    use h3_protocol::wire::game::{
+        AdventureEvent, Answer, Consent, Decision, GameEvent, Offer, OfferKind, Pos as WirePos,
+    };
+    use h3_ui::text::Catalogue;
+    let hire = Decision::Offer {
+        offer: Offer {
+            hero: 0,
+            object_type: 1,
+            anchor: WirePos {
+                x: 5,
+                y: 4,
+                level: 0,
+            },
+            kind: OfferKind::Hire { creatures: vec![0] },
+        },
+    };
+    let answered = |consent, after: Vec<GameEvent>| {
+        let visit = engine::Visit {
+            at: h3_map::model::Pos { x: 5, y: 4, z: 0 },
+            walk: 0,
+            hero: 0,
+            hero_type: None,
+            held: engine::Held::default(),
+            levels: Vec::new(),
+            flag: None,
+            events: Vec::new(),
+            answers: vec![(Answer::Offer { consent }, after)],
+            revealed: Vec::new(),
+            battle: None,
+            scholar: None,
+        };
+        match visits::live(&visit, &hire, ([17, 56], None), "Rion") {
+            Some(Told::Ask { ask, answered, .. }) => (ask, answered),
+            told => panic!("{told:?}"),
+        }
+    };
+    let asked = |count, free, room| Ask::Hire {
+        dwelling: 56,
+        joins: Stack { creature: 0, count },
+        free,
+        room,
+        flag: false,
+    };
+    let event = |event| {
+        vec![
+            GameEvent::DayStarted { day: 1 },
+            GameEvent::Adventure { event },
+        ]
+    };
+    let joined = event(AdventureEvent::CreaturesJoined {
+        hero: 0,
+        creature: 0,
+        count: 14,
+    });
+    let refused = event(AdventureEvent::JoinRefused {
+        hero: 0,
+        creature: 0,
+        count: 14,
+    });
+    let none = event(AdventureEvent::NoneToRecruit {
+        object_type: 1,
+        anchor: WirePos {
+            x: 5,
+            y: 4,
+            level: 0,
+        },
+        creature: 0,
+    });
+    let text = include_str!("../../../map/assets/base.toml");
+    let tables = tables::load(&[tables::parse(text).unwrap()], "base").unwrap();
+    let (art, texts) = (tables.map.finds, Catalogue::default());
+    for (after, ask, boxes) in [
+        (joined, asked(14, true, true), 1),
+        (refused, asked(14, true, false), 1),
+        (none, asked(0, true, true), 1),
+        (Vec::new(), asked(0, false, true), 0),
+    ] {
+        let (told, by) = answered(Consent::Accept, after);
+        assert_eq!((&told, by), (&ask, Answered::Yes));
+        let reply = told.yes(&art, &texts);
+        assert_eq!(reply.map_or(0, |r| r.boxes.len()), boxes, "{ask:?}");
+    }
+    assert_eq!(
+        answered(Consent::Decline, Vec::new()),
+        (asked(0, false, true), Answered::No)
+    );
+}
+
+#[test]
+fn a_deserted_refugee_camp_is_a_find() {
+    // E24 M6 T8 (R1-4, design-m6 §6.53): a Refugee Camp with no creature left asks nothing and
+    // tells `ObjectEmpty` (`visit_refugee_camp` 0x4A4600): ADVEVENT 44's box, in play and in a
+    // record; without the event, or at another object, nothing.
+    use h3_map_view::engine::visits::{self, Told};
+    use h3_map_view::finds::{Find, Gain};
+    use h3_protocol::wire::game::{AdventureEvent, GameEvent, Pos as WirePos};
+    let visit = |events| engine::Visit {
+        at: h3_map::model::Pos { x: 5, y: 4, z: 0 },
+        walk: 0,
+        hero: 0,
+        hero_type: None,
+        held: engine::Held::default(),
+        levels: Vec::new(),
+        flag: None,
+        events,
+        answers: Vec::new(),
+        revealed: Vec::new(),
+        battle: None,
+        scholar: None,
+    };
+    let empty = GameEvent::Adventure {
+        event: AdventureEvent::ObjectEmpty {
+            object_type: 9,
+            anchor: WirePos {
+                x: 5,
+                y: 4,
+                level: 0,
+            },
+        },
+    };
+    assert_eq!(
+        visits::told(&visit(vec![empty.clone()]), [78, 0], ""),
+        Some(Told::Find {
+            find: Find::Deserted,
+            gain: Gain::default(),
+            taken: false,
+            flag: None,
+        })
+    );
+    assert_eq!(visits::told(&visit(Vec::new()), [78, 0], ""), None);
+    assert_eq!(visits::told(&visit(vec![empty]), [106, 0], ""), None);
+}
+
+#[test]
 fn a_live_visit_s_answer_is_the_record_s() {
     // E24 M5 T4b (design §5.27): the button by the engine's answer, the question's facts brought
     // up to what the answer told.
@@ -7808,6 +8537,7 @@ fn a_live_visit_s_answer_is_the_record_s() {
         answers,
         revealed: Vec::new(),
         battle: None,
+        scholar: None,
     };
     let told = |v: &engine::Visit, d: &Decision, class| match visits::live(
         v,
@@ -7996,11 +8726,11 @@ fn a_live_visit_s_answer_is_the_record_s() {
     };
     assert_eq!(
         told(&revealed, &maps, 13),
-        mapped(Reveal::Tiles(tiles, Sighted::default()))
+        mapped(Reveal::Tiles(tiles, Box::default()))
     );
     assert_eq!(
         told(&visit(vec![(accept, Vec::new())]), &maps, 13),
-        mapped(Reveal::Tiles(Vec::new(), Sighted::default()))
+        mapped(Reveal::Tiles(Vec::new(), Box::default()))
     );
     // A monster's creatures joined (their count the record's); none joined: no room.
     let joined = GameEvent::Adventure {
@@ -8191,10 +8921,7 @@ fn an_unnamed_town_named_by_the_client_s_picks_in_play() {
                 .collect(),
         )
     };
-    let picked = engine::Live {
-        facings: Vec::new(),
-        picks: Some(5),
-    };
+    let picked = engine::Live { picks: Some(5) };
     let live =
         engine::live_on_file(engine::parse(&record).unwrap(), &g.bytes, rules(), picked).unwrap();
     let (hover, status) = names(&start_of(&live));
@@ -8301,6 +9028,7 @@ fn a_live_visit_s_battle_tells_its_fight_before_and_after_its_end() {
             army: None,
             hidden: false,
         }),
+        scholar: None,
     };
     let text = std::fs::read_to_string(
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../map/assets/base.toml"),
@@ -8487,6 +9215,7 @@ fn a_battle_against_another_player_s_hero_or_town_is_its_fight() {
             army: None,
             hidden: false,
         }),
+        scholar: None,
     };
     let text = std::fs::read_to_string(
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../map/assets/base.toml"),
@@ -8661,6 +9390,7 @@ fn what_a_won_guards_battle_leaves() {
             army: None,
             hidden: false,
         }),
+        scholar: None,
     };
     let fought = |ended: Vec<GameEvent>| visit(vec![(accept, Vec::new())], ended);
     // The battle's own part, then the rest.
@@ -8888,7 +9618,7 @@ fn play_s_view_drawn_from_its_frames_is_the_file_s() {
         assert_eq!(words, theirs.sighted.words);
         let owners: Vec<_> = (ours.sighted.owners.iter())
             .map(|&(i, c)| (index[i], c))
-            .filter(|&(j, c)| file_owners[j].as_integer() != Some(i64::from(c)))
+            .filter(|&(j, c)| file_owners[j].as_integer() != c.map(i64::from))
             .collect();
         assert_eq!(owners, theirs.sighted.owners);
         shown.add(ours.sighted.clone());
@@ -8898,8 +9628,9 @@ fn play_s_view_drawn_from_its_frames_is_the_file_s() {
 
 #[test]
 fn play_s_view_refuses_what_its_frames_do_not_tell() {
-    // E24 M8 T2b3b2: a record of other rules; a file's art with no file; an object the view shows
-    // that it was not told; a later snapshot that does not hold the objects told before.
+    // E24 M8 T2b3b2: a record of other rules; a file's art with no file; a later snapshot that
+    // does not hold the objects told before. An object the view shows that it was not told is left
+    // out (E24 M8 T9, `MCL-STUB-71`: before, the view was refused).
     let g = game_on(map_file(&north_map()));
     let text = hosted_records(&g, 1, true).swap_remove(0);
     let record = engine::parse(&text).unwrap();
@@ -8919,10 +9650,7 @@ fn play_s_view_refuses_what_its_frames_do_not_tell() {
     let mut bare = live.first().unwrap().adventure.clone();
     bare.pictures.objects.clear();
     let bare = ToldArt::of(&bare).unwrap();
-    assert!(matches!(
-        start(Art::Told(&bare)).unwrap_err(),
-        Refused::Object(..)
-    ));
+    assert!(start(Art::Told(&bare)).unwrap().seen.is_empty());
     // A later snapshot without the first told object.
     let first = live.first().unwrap().clone();
     let mut fewer = first.clone();
@@ -8986,6 +9714,131 @@ fn a_later_snapshot_and_a_reveal_tell_more_objects() {
     .unwrap();
     let gone = start.table.get("gone").and_then(Value::as_array).unwrap();
     assert!(gone.contains(&Value::Integer(i64::try_from(fake).unwrap())));
+}
+
+#[test]
+fn a_cast_s_reveal_is_the_cast_s_not_the_next_walk_s() {
+    // E24 M6 T8 (R4-3, design-m6 section 6.51): Red's walk north told as a cast's command in play's
+    // record: what its reveal shows is the cast's, an empty boat with it, and a walk after it
+    // tells none of it again. In a record on its map's file no cast is told: the next walk's.
+    use h3_protocol::wire::game::{AdventureCommand, Boat, GameCommand, Pos};
+    let g = game_on(map_file(&north_map()));
+    let text = hosted_records(&g, 1, true).swap_remove(0);
+    let record = engine::parse(&text).unwrap();
+    let live = |record| engine::live(record, rules(), engine::Live::default()).unwrap();
+    let walked = live(record.clone());
+    let told = ToldArt::of(&walked.first().unwrap().adventure).unwrap();
+    let played = |loaded: &engine::Loaded| {
+        engine::played(loaded, Art::Told(&told), rules(), &templates()).unwrap()
+    };
+    let shown = played(&walked).moves[0].sighted.clone();
+    assert!(!shown.pictures.is_empty());
+    assert!(played(&walked).casts.is_empty());
+    let mut cast = record.clone();
+    let boat = Boat {
+        tile: Pos {
+            x: 9,
+            y: 4,
+            level: 0,
+        },
+        kind: 1,
+        facing: 2,
+    };
+    let mut at = 0;
+    for (i, message) in cast.messages.iter_mut().enumerate() {
+        match message {
+            ServerMessage::GameAccepted { command, .. } => {
+                if let GameCommand::Adventure {
+                    command: AdventureCommand::MoveHero { hero, .. },
+                } = *command
+                {
+                    *command = GameCommand::Cast {
+                        hero,
+                        spell: 8,
+                        target: None,
+                    };
+                }
+            }
+            ServerMessage::GameReveal { reveal, .. } if at == 0 => {
+                reveal.adventure.boats.push(boat);
+                at = i;
+            }
+            _ => {}
+        }
+    }
+    // The same walk after it, its events and its reveal none of the cast's.
+    cast.messages.truncate(at + 1);
+    cast.messages.push(accepted(GameCommand::Adventure {
+        command: AdventureCommand::MoveHero {
+            hero: red_hero(&g),
+            path: vec![Pos {
+                x: 10,
+                y: 7,
+                level: 0,
+            }],
+        },
+    }));
+    let cast = played(&live(cast));
+    assert_eq!(cast.casts.len(), 1);
+    assert_eq!(cast.casts[0].sighted, shown);
+    let boats: Vec<_> = cast.casts[0]
+        .boats
+        .iter()
+        .map(|b| (b.at.x, b.at.y))
+        .collect();
+    assert_eq!(boats, [(9, 4)]);
+    assert_eq!(cast.moves[0].sighted, Sighted::default());
+    assert!(cast.moves[0].boats.is_empty());
+}
+
+/// Red's hero of `g`.
+fn red_hero(g: &Game) -> u16 {
+    (g.observation.adventure.heroes.iter())
+        .find(|h| h.owner == 0)
+        .unwrap()
+        .id
+}
+
+#[test]
+fn a_walk_flies_by_fly_or_a_worn_artifact_on_land() {
+    // E24 M6 T8 (R4-5, design-m6 section 6.51): Fly's level on for the day or Angel Wings worn, on
+    // land; no other artifact, a combination without such a part or a hero in a boat.
+    use h3_protocol::wire::game::{AdventureCommand, Artifact, GameCommand, Pos};
+    let g = game();
+    let red = red_hero(&g);
+    let walk = accepted(GameCommand::Adventure {
+        command: AdventureCommand::MoveHero {
+            hero: red,
+            path: vec![Pos {
+                x: 11,
+                y: 10,
+                level: 0,
+            }],
+        },
+    });
+    let flying = |fly: Option<u8>, worn: Option<&str>, boat: Option<u8>| {
+        let mut view = g.observation.clone();
+        let hero = (view.adventure.heroes.iter_mut())
+            .find(|h| h.id == red)
+            .unwrap();
+        hero.own.as_mut().unwrap().spells.fly = fly;
+        hero.boat = boat;
+        let info = view.heroes.iter_mut().find(|h| h.id == red).unwrap();
+        let details = info.details.as_mut().unwrap();
+        details.worn[0] = worn.map(|key| Artifact {
+            artifact: rules().core().artifact_by_key(key).unwrap().raw(),
+            spell: None,
+        });
+        let record = text(&g.header, &[snapshot(&view), walk.clone()]);
+        let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
+        let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
+        played.moves[0].flying
+    };
+    assert!(!flying(None, None, None));
+    assert!(flying(Some(0), None, None));
+    assert!(flying(None, Some("base:angel_wings"), None));
+    assert!(!flying(None, Some("sod:admirals_hat"), None));
+    assert!(!flying(Some(3), Some("base:angel_wings"), Some(1)));
 }
 
 #[test]
@@ -9095,4 +9948,104 @@ fn the_in_process_host_gives_its_map_s_texts_with_its_pictures() {
             (3, TextKind::Event, "It fires"),
         ]
     );
+}
+
+#[test]
+fn what_the_viewer_s_own_commands_took_comes_with_the_next_turn_told() {
+    // E24 M8 T9 (R5-2): what the viewer's own turn took off the map or flagged is given to the
+    // next turn's table too (`Played::loose`'s packet): a visit's box open as the time ran out
+    // shows none of it. An object it was told alone (an event's removal is none of the object's
+    // it lies on), a flag; a record drawn on its file the same, by its file's objects. With it
+    // each of its turns' towns' choices (R4-3).
+    use h3_protocol::wire::game::{AdventureEvent, GameEvent};
+    let g = game_on(map_file(&north_map()));
+    let text = hosted_records(&g, 1, true).swap_remove(0);
+    let mut record = engine::parse(&text).unwrap();
+    let live = |record| engine::live(record, rules(), engine::Live::default()).unwrap();
+    let first = live(record.clone()).first().unwrap().clone();
+    let object = first.adventure.objects[0].clone();
+    let (object_type, anchor) = (object.object_type, object.anchor);
+    let removed = |object_type| AdventureEvent::ObjectRemoved {
+        object_type,
+        anchor,
+    };
+    let taken = [
+        removed(object_type),
+        removed(9_999),
+        AdventureEvent::ObjectFlagged {
+            object_type,
+            anchor,
+            owner: 1,
+        },
+    ];
+    let taken = taken.map(|event| GameEvent::Adventure { event });
+    let ends = |m: &ServerMessage| {
+        matches!(m, ServerMessage::GameEvents { events, .. }
+            if events.contains(&GameEvent::TurnEnded { player: 0 }))
+    };
+    let at = record.messages.iter().position(ends).unwrap();
+    record.messages.insert(at, events(taken.to_vec()));
+    let told = ToldArt::of(&first.adventure).unwrap();
+    let played = engine::played(
+        &live(record.clone()),
+        Art::Told(&told),
+        rules(),
+        &templates(),
+    )
+    .unwrap();
+    let [(0, end)] = &played.between[..] else {
+        panic!("{:?}", played.between);
+    };
+    let index = told.find(&object, &[]).unwrap();
+    assert_eq!(end.told.gone, [index]);
+    assert_eq!(end.told.owners, [(index, Some(1))]);
+    assert!(end.removed.is_empty() && end.taken.is_empty() && end.flagged.is_empty());
+    assert_eq!(played.loose, core::slice::from_ref(&end.told));
+    // Red's day 2 is the last table; the others' hold no choice.
+    assert_eq!(played.towns.len(), played.turns.len());
+    assert!(played.towns.iter().all(Vec::is_empty));
+    let mut on_file = engine::load(&text, &g.bytes, rules()).unwrap();
+    on_file.record = record;
+    let played = engine::played(&on_file, Art::File(&g.art), rules(), &templates()).unwrap();
+    let [(0, end)] = &played.between[..] else {
+        panic!("{:?}", played.between);
+    };
+    assert_eq!((end.told.gone.len(), end.told.owners.len()), (1, 1));
+}
+
+#[test]
+fn a_viewer_s_turn_tells_its_towns_choices() {
+    // E24 M8 T9 (R4-3): each of the viewer's turns' starts gives what choosing its towns shows
+    // then, by its town list's order: the start's own (`the_panels_of_a_start`'s) on the same view,
+    // none once the town is another player's; a computer's turn's table none.
+    use h3_map_view::live::Chosen;
+    use h3_protocol::wire::game::{AdventureEvent, GameEvent};
+    let g = panels_game(None);
+    let at_start = start(&g, &g.observation).unwrap();
+    let chosen = Chosen::read(&at_start.table["chosen"]).unwrap().towns;
+    assert!(chosen.len() == 1 && chosen[0].is_some());
+    let town = &g.observation.towns[0];
+    let lost = GameEvent::Adventure {
+        event: AdventureEvent::TownCaptured {
+            town: town.town,
+            anchor: town.anchor,
+            owner: 1,
+        },
+    };
+    let day = |before: Vec<GameEvent>| {
+        let turn = GameEvent::TurnStarted { player: 0 };
+        let messages = [
+            snapshot(&g.observation),
+            events(vec![turn.clone()]),
+            events(vec![GameEvent::TurnStarted { player: 1 }]),
+            events(before),
+            events(vec![GameEvent::TurnEnded { player: 1 }, turn]),
+        ];
+        let loaded = engine::load(&text(&g.header, &messages), &g.bytes, rules()).unwrap();
+        engine::played(&loaded, Art::File(&g.art), rules(), &templates())
+            .unwrap()
+            .towns
+    };
+    assert_eq!(day(Vec::new()), [chosen.clone(), chosen.clone()]);
+    assert_eq!(day(vec![lost]), [chosen, Vec::new()]);
 }

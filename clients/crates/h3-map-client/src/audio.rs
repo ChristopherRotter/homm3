@@ -20,11 +20,13 @@
 //! - **The step sound** on one stream (category 0's one sample), looping, at 127.
 //! - **The ambient loops**, a stream per slot (4; the original's category 3 takes 8 handles, its
 //!   slots at most 4 of them), looping, each at its cue's volume (32, 28, 20 or 10 by distance).
-//! - **A sound played once** (E24 M3 T5b2: the day's status window's `newday.wav`) at 127 on one
-//!   of [`EFFECTS`] streams (E24 M5 T9b, design §5.42: category 3's eight sample handles, 6 to 13,
+//! - **A sound played once** (E24 M3 T5b2: the day's status window's `newday.wav`) at its cue's
+//!   volume (E24 M7 T9: a button's press 64, any other 127) on one of [`EFFECTS`] streams (E24 M5 T9b, design §5.42: category 3's eight sample handles, 6 to 13,
 //!   `sample_channels` 0x684AB8): `play_sample` 0x59A210 takes the first whose sample is done,
 //!   else the next in turn, cutting it; so a sound plays on under the next one. The starts of one
 //!   sound in one millisecond play as one (the same waveform in phase: MCL-Q30, *provisional*).
+//!   One can be ended before its end by its name (E24 M7 T9: `Cue::EffectEnd`, the Skeleton
+//!   Transformer's conversions' at its dialog's end).
 //! - **A hot seat's cover's sound** (E24 M5 T5: `NewWeek.wav`) on a stream of its own, ended at
 //!   its wait's end (E24 M5 T9b: `Cue::CoverEnd`).
 //!
@@ -33,11 +35,22 @@
 //!   regained, the effects held play on and the music fades in where its fade began. A cue
 //!   meanwhile plays, as the original starts a sample anew.
 //!
-//! The volumes are SDL gains of volume / 127 (both settings at their highest, as `h3-view`'s:
-//! no settings yet), the music's fades scaling its samples. The music and the effects (the step
-//! and ambient sounds) can be switched off, which holds their gains at 0. A sound that is missing
-//! or does not decode costs that sound, noted in the report. An adapter: it reads files and
-//! drives the audio device.
+//! The volumes are SDL gains of volume / 127, each through its setting (`sound_volume` 0x5996C0,
+//! `h3_view::options::sound_volume`; E24 M8, design-m8 §8.53: before, both at their highest
+//! whatever the player set), the music's fades scaling its samples: the host's settings at the
+//! map's start, then as the system options' bars set them ([`Cue::Volumes`]) and as a battle's
+//! combat options left them ([`Player::set_volumes`]). The music and the effects (the step and
+//! ambient sounds) can be switched off, which holds their gains at 0.
+//!
+//! **A setting of 0** (E24 M8, the second look; design-m8 §8.53) as the original's: the music's
+//! track fades out and nothing is asked for (`music_volume_tail` 0x59966A, `play_music` 0x59ACED);
+//! raised again the track it silenced comes back where its fade began, one asked meanwhile not
+//! (0x599524 to 0x5995AF), without one the map's (0x599624). No effect starts at 0 (`play_sample`
+//! 0x59A24B); a loop playing goes on unheard and is heard again as the bar rises, unless a
+//! selection ended it (`h3_map_view::sound::Sound::audible`).
+//!
+//! A sound that is missing or does not decode costs that sound, noted in the report. An adapter: it
+//! reads files and drives the audio device.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -49,6 +62,7 @@ use h3_map_view::sound::{Cue, SLOTS, SoundRules};
 use h3_render::Bugs;
 use h3_sdl::Audio;
 use h3_ui::music::FULL;
+use h3_view::options::sound_volume;
 
 use crate::sounds::{self, Music};
 
@@ -66,6 +80,39 @@ pub const EFFECTS: usize = 8;
 /// takes the gain as a float.
 fn gain(volume: u8) -> f32 {
     f32::from(volume) / f32::from(FULL)
+}
+
+/// The highest volume setting (a sound at its own volume): the map's without a host's settings.
+const LOUDEST: u8 = 9;
+
+/// How loud the map plays: the settings (0 to 9), and whether each is heard at all (the window's
+/// own keys).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Levels {
+    music: u8,
+    effects: u8,
+    music_on: bool,
+    effects_on: bool,
+}
+
+impl Levels {
+    /// The music's volume (0 to 127).
+    fn music(self) -> u8 {
+        if self.music_on {
+            sound_volume(FULL, self.music)
+        } else {
+            0
+        }
+    }
+
+    /// An effect's of its own `volume` (0 to 127).
+    fn effect(self, volume: u8) -> u8 {
+        if self.effects_on {
+            sound_volume(volume, self.effects)
+        } else {
+            0
+        }
+    }
 }
 
 /// The map's sounds, decoded: every WAV the rules name (when the map loads), the music tracks
@@ -239,6 +286,19 @@ struct Lane {
     volume: u8,
     /// Held where it is while the game lacks the focus.
     held: bool,
+    /// The sound played once it played last (E24 M6 T9, M7 T9: what [`Cue::EffectEnd`] cuts).
+    once: Option<String>,
+}
+
+/// The music at a setting of 0 ([`Player::set_volumes`]).
+#[derive(Debug, Default)]
+struct Quiet {
+    /// The host's music fell silent for it.
+    on: bool,
+    /// The track it silenced, to come back with a setting above 0.
+    track: Option<String>,
+    /// The volume (0 to 127) its fade-out is heard at.
+    ebb: u8,
 }
 
 /// The audio output of the map, on the host's sound (none while a battle has it).
@@ -265,9 +325,12 @@ pub struct Player {
     /// again ([`Player::take_back_cut`], E24 M5 T6a).
     track: Option<String>,
     kept: Vec<Option<(String, u8)>>,
-    /// Whether the music and the effects are heard.
-    pub music_on: bool,
-    pub effects_on: bool,
+    /// The volumes' settings, and whether the music and the effects are heard.
+    levels: Levels,
+    /// The music silenced by its setting of 0.
+    quiet: Quiet,
+    /// Whether the window has the focus ([`Player::focus`]).
+    focused: bool,
     /// The cues played, for the report.
     pub played: usize,
 }
@@ -300,6 +363,7 @@ impl Player {
                     stream,
                     format: (22_050, 1),
                     clip: None,
+                    once: None,
                     volume: FULL,
                     held: false,
                 }),
@@ -331,8 +395,14 @@ impl Player {
             bugs,
             track: None,
             kept: Vec::new(),
-            music_on: true,
-            effects_on: true,
+            levels: Levels {
+                music: LOUDEST,
+                effects: LOUDEST,
+                music_on: true,
+                effects_on: true,
+            },
+            quiet: Quiet::default(),
+            focused: true,
             played: 0,
         })
     }
@@ -344,13 +414,28 @@ impl Player {
             return;
         };
         self.played += 1;
-        let on = self.effects_on;
+        let (levels, focused) = (self.levels, self.focused);
+        // At a setting of 0 nothing starts; what the map asked last is known all the same.
+        let silent = match cue {
+            Cue::Music(name) | Cue::Again(name) if levels.music == 0 => {
+                if core::mem::take(&mut self.faded) {
+                    host.focus(focused);
+                }
+                self.track = Some(name.clone());
+                true
+            }
+            Cue::Step(_) | Cue::Effect { .. } | Cue::Cover(_) => levels.effects == 0,
+            _ => false,
+        };
+        if silent {
+            return;
+        }
         match cue {
             // The terrain's track after a battle (E24 M5 T6a, design §5.33, MCL-Q47) as any
             // request: the result's tune fading out for it, a repeat of the track playing or
             // pending dropped.
             Cue::Music(name) => {
-                ask(host, &mut self.faded, library, name, lines);
+                ask(host, (&mut self.faded, focused), library, name, lines);
                 self.track = Some(name.clone());
             }
             // The walk's or the key's end's repeat of the map's track (0x408153, 0x40908D)
@@ -361,7 +446,7 @@ impl Player {
             // track playing; MCL-Q12's fix stays a step's terrain change's (`Cue::Music`).
             Cue::Again(name) => {
                 if repeated(host.playing(), name, self.faded) {
-                    ask(host, &mut self.faded, library, name, lines);
+                    ask(host, (&mut self.faded, focused), library, name, lines);
                 }
                 self.track = Some(name.clone());
             }
@@ -374,16 +459,24 @@ impl Player {
                 }
             }
             Cue::Cover(name) => {
-                play(host.audio(), &mut self.cover, library, name, FULL, on);
+                play(host.audio(), &mut self.cover, library, name, FULL, levels);
                 self.cover.clip = None;
             }
             // `wait_for_sample` 0x59A4C0's end (E24 M5 T9b): what is left of it cut.
             Cue::CoverEnd => stop(host.audio(), &mut self.cover),
-            Cue::Step(name) => play(host.audio(), &mut self.step, library, name, FULL, on),
+            // The same end after a cast's wait (E24 M6 T9), and a dialog's sound cut (E24 M7 T9: the
+            // Skeleton Transformer's): on every stream it plays, held or not.
+            Cue::EffectEnd(name) => {
+                let of = |lane: &&mut Lane| lane.once.as_ref() == Some(name);
+                for lane in self.effects.iter_mut().filter(of) {
+                    stop(host.audio(), lane);
+                }
+            }
+            Cue::Step(name) => play(host.audio(), &mut self.step, library, name, FULL, levels),
             Cue::StepStop => stop(host.audio(), &mut self.step),
             Cue::Loop { slot, name, volume } => {
                 if let Some(lane) = self.slots.get_mut(*slot) {
-                    play(host.audio(), lane, library, name, *volume, on);
+                    play(host.audio(), lane, library, name, *volume, levels);
                 }
             }
             Cue::LoopStop { slot } => {
@@ -394,11 +487,10 @@ impl Player {
             Cue::LoopVolume { slot, volume } => {
                 if let Some(lane) = self.slots.get_mut(*slot) {
                     lane.volume = *volume;
-                    let v = if on { *volume } else { 0 };
-                    host.audio().set_gain(lane.stream, gain(v));
+                    (host.audio()).set_gain(lane.stream, gain(levels.effect(*volume)));
                 }
             }
-            Cue::Effect(name) => {
+            Cue::Effect { name, volume } => {
                 // One sound's starts in one millisecond (the date's window built twice or three
                 // times, MCL-Q30): one, at its level (*provisional*: the original's in phase).
                 if self
@@ -416,11 +508,82 @@ impl Player {
                     .position(|lane| !lane.held && out.queued(lane.stream) == 0);
                 let k = free.unwrap_or_else(|| in_turn(&mut self.turn, self.effects.len()));
                 if let Some(lane) = self.effects.get_mut(k) {
-                    play(out, lane, library, name, FULL, on);
+                    play(out, lane, library, name, *volume, levels);
                     // Once: `service` queues only the loops again.
                     lane.clip = None;
+                    lane.once = Some(name.clone());
                 }
             }
+            Cue::Volumes { music, effects } => {
+                self.set_volumes(library, (*music, *effects), lines);
+            }
+        }
+    }
+
+    /// The settings `music` and `effects` (0 to 9) from now on (E24 M8, design-m8 §8.53): each bar
+    /// its own; every effect playing at its volume through its setting at once, the music from the
+    /// next service. At 0 the music fades out, above 0 again it comes back (the module's text).
+    pub fn set_volumes(
+        &mut self,
+        library: &mut Library,
+        (music, effects): (u8, u8),
+        lines: &mut Vec<String>,
+    ) {
+        let before = self.levels.music();
+        self.levels = Levels {
+            music,
+            effects,
+            ..self.levels
+        };
+        self.regain();
+        let Some(host) = self.host.as_mut() else {
+            return;
+        };
+        if music == 0 {
+            if !self.quiet.on {
+                host.fall_silent();
+                let track = self.quiet.track.take().or_else(|| self.track.clone());
+                (self.quiet.on, self.quiet.track, self.quiet.ebb) = (true, track, before);
+            }
+            return;
+        }
+        let quiet = core::mem::take(&mut self.quiet);
+        let track = quiet.track.or_else(|| self.track.clone());
+        if let Some(name) = track.filter(|_| quiet.on) {
+            ask(host, (&mut self.faded, self.focused), library, &name, lines);
+        }
+    }
+
+    /// The music heard or not from the next service (the window's own key).
+    pub fn toggle_music(&mut self) {
+        self.levels.music_on = !self.levels.music_on;
+    }
+
+    /// The effects heard or not (the window's own key).
+    pub fn toggle_effects(&mut self) {
+        self.levels.effects_on = !self.levels.effects_on;
+        self.regain();
+    }
+
+    /// Whether an effect is heard now: the window's own key, and its setting above 0.
+    #[must_use]
+    pub fn effects_heard(&self) -> bool {
+        self.levels.effect(FULL) > 0
+    }
+
+    /// Every effect's stream at its volume as the levels stand; nothing while a battle has the
+    /// sound (set again as it comes back).
+    fn regain(&mut self) {
+        let levels = self.levels;
+        let Some(host) = self.host.as_mut() else {
+            return;
+        };
+        for lane in [&self.step, &self.cover]
+            .into_iter()
+            .chain(&self.slots)
+            .chain(&self.effects)
+        {
+            (host.audio()).set_gain(lane.stream, gain(levels.effect(lane.volume)));
         }
     }
 
@@ -448,22 +611,6 @@ impl Player {
         self.kept.clear();
     }
 
-    /// The effects heard or not: the step's and the slots' gains.
-    pub fn set_effects(&mut self, on: bool) {
-        self.effects_on = on;
-        let Some(host) = self.host.as_mut() else {
-            return;
-        };
-        for lane in [&self.step, &self.cover]
-            .into_iter()
-            .chain(&self.slots)
-            .chain(&self.effects)
-        {
-            let v = if on { lane.volume } else { 0 };
-            host.audio().set_gain(lane.stream, gain(v));
-        }
-    }
-
     /// The game's focus lost or regained (`window_procedure` 0x4F7C00, WM_ACTIVATEAPP; design
     /// §4.15). Lost (`sound_focus_lost` 0x599C40): each effect playing held where it is (its
     /// sample stopped, AIL_stop_sample, whether it played kept at 0x6A3258) and the music faded
@@ -471,6 +618,7 @@ impl Player {
     /// (0x599B90: AIL_resume_sample on each that played and stands stopped) and the music asked
     /// for again (`music_resume` 0x59AC00).
     pub fn focus(&mut self, library: &mut Library, on: bool, lines: &mut Vec<String>) {
+        self.focused = on;
         let Some(host) = self.host.as_mut() else {
             return;
         };
@@ -514,7 +662,13 @@ impl Player {
             }
         }
         library.collect(host, lines);
-        host.service(if self.music_on { FULL } else { 0 });
+        // The track a setting of 0 silenced, until its fade-out ended.
+        let ebbs = self.quiet.on && host.playing().is_some();
+        host.service(
+            self.levels
+                .music()
+                .max(if ebbs { self.quiet.ebb } else { 0 }),
+        );
     }
 
     /// The host's sound lent to a battle (E24 M4 T5b1, design §5.19: the adventure manager's
@@ -522,7 +676,10 @@ impl Player {
     /// on into the battle); none if it is lent already. The ambient slots' loops kept as they
     /// stand (E24 M5 T6a: the manager's slots, +0x228, design §5.24), for a plain cut's return.
     /// Since E24 M5 T11c every track `library` still decodes is waited for and added first
-    /// (`Library::settle`): the battle can add none of the map's.
+    /// (`Library::settle`): the battle can add none of the map's. After a hot seat's cover the
+    /// music stays faded and is no lost focus's any more (E24 M8, the second look, design-m8
+    /// §8.53): the battle's start sound over silence, then its combat track heard, which a music
+    /// without the focus only held.
     pub fn lend(&mut self, library: &mut Library, lines: &mut Vec<String>) -> Option<HostSound> {
         if let Some(host) = self.host.as_mut() {
             library.settle(host, lines);
@@ -535,7 +692,12 @@ impl Player {
                 .collect();
         }
         self.stop_effects();
-        self.host.take()
+        let mut host = self.host.take()?;
+        if core::mem::take(&mut self.faded) {
+            host.fall_silent();
+            host.focus(self.focused);
+        }
+        Some(host)
     }
 
     /// The tracks a battle the map hands over later will ask for (`names`: its combat music and
@@ -557,10 +719,12 @@ impl Player {
     /// does it (E24 M5 T6a, design §5.33, MCL-Q47: the lift's loops at the fade in's end, the
     /// terrain's music at the walk's end after the visit's rest, `Cue::Again`; until then the
     /// result's tune plays).
+    /// (A battle asks for its music at a setting of 0 too, unheard: CLT-Q73. The settings, which the
+    /// window gives next, silence it again.)
     pub fn take_back(&mut self, host: HostSound) {
         self.host = Some(host);
-        let on = self.effects_on;
-        self.set_effects(on);
+        self.quiet.on = false;
+        self.regain();
     }
 
     /// The host's sound handed back by a battle the map handed over by a plain cut (E24 M5 T6a,
@@ -628,21 +792,21 @@ impl Player {
 /// `play_music` of the map's track `name` on `host` (`Cue::Music`, `Cue::Again`): decoded first
 /// if it is not yet; after a hot seat's cover (`faded`) the music comes back first
 /// (`music_resume`, as a regained focus asks it), then the track asked (E24 M5 T5,
-/// *provisional*).
+/// *provisional*): where the window is `focused` (E24 M8, design-m8 §8.53), else at its regain.
 fn ask(
     host: &mut HostSound,
-    faded: &mut bool,
+    (faded, focused): (&mut bool, bool),
     library: &mut Library,
     name: &str,
     lines: &mut Vec<String>,
 ) {
     if core::mem::take(faded) {
-        host.focus(true);
+        host.focus(focused);
     }
     library.request(name, host);
     library.collect(host, lines);
-    // stub: MCL-STUB-11 (the terrain's track after a battle from its start, MCL-Q78 (b): the
-    // host's music forgets no place, so `Cue::Again`'s comes back where its fade began)
+    // A track comes back where its last fade began, `Cue::Again`'s too, as the original's
+    // (MCL-Q78, E24 design §5.33).
     host.request(name, false);
 }
 
@@ -655,8 +819,16 @@ fn repeated(playing: Option<&str>, name: &str, faded: bool) -> bool {
     faded || playing != Some(name)
 }
 
-/// A lane's clip started from its beginning, looping, at `volume` (0 while the effects are off).
-fn play(out: &mut Audio, lane: &mut Lane, library: &Library, name: &str, volume: u8, on: bool) {
+/// A lane's clip started from its beginning, looping, at `volume` through the effects' setting (0
+/// while they are off).
+fn play(
+    out: &mut Audio,
+    lane: &mut Lane,
+    library: &Library,
+    name: &str,
+    volume: u8,
+    levels: Levels,
+) {
     stop(out, lane);
     lane.volume = volume;
     let Some(clip) = library.clip(name) else {
@@ -666,7 +838,7 @@ fn play(out: &mut Audio, lane: &mut Lane, library: &Library, name: &str, volume:
         out.set_format(lane.stream, clip.rate, clip.channels);
         lane.format = (clip.rate, clip.channels);
     }
-    out.set_gain(lane.stream, gain(if on { volume } else { 0 }));
+    out.set_gain(lane.stream, gain(levels.effect(volume)));
     if out.put(lane.stream, &clip.samples, false).is_ok() {
         lane.clip = Some(name.to_owned());
     }
@@ -690,6 +862,7 @@ fn in_turn(turn: &mut usize, count: usize) -> usize {
 fn stop(out: &mut Audio, lane: &mut Lane) {
     out.clear(lane.stream);
     lane.clip = None;
+    lane.once = None;
     if lane.held {
         out.hold(lane.stream, false);
         lane.held = false;
@@ -727,6 +900,259 @@ mod tests {
         assert_eq!(ahead(MUSIC_RATE, MUSIC_CHANNELS), 88_200);
         assert!((gain(FULL) - 1.0).abs() < f32::EPSILON);
         assert!(gain(0).abs() < f32::EPSILON);
+    }
+
+    #[test]
+    fn the_volumes_follow_the_settings() {
+        // E24 M8 (design-m8 §8.53; the second hand test: 0 and 0 set, the map as loud as before).
+        let levels = |music, effects| Levels {
+            music,
+            effects,
+            music_on: true,
+            effects_on: true,
+        };
+        assert_eq!((levels(9, 9).music(), levels(9, 9).effect(32)), (127, 32));
+        assert_eq!((levels(5, 5).music(), levels(5, 5).effect(127)), (76, 76));
+        // A press at half (E24 M7 T9): 64 of 127, through the setting as every effect.
+        let press = h3_ui::press::VOLUME;
+        assert_eq!(
+            (levels(9, 9).effect(press), levels(9, 5).effect(press)),
+            (64, 38)
+        );
+        // Each its own: the music off with the effects at their highest, and the other way.
+        assert_eq!((levels(0, 9).music(), levels(0, 9).effect(127)), (0, 127));
+        assert_eq!((levels(9, 0).music(), levels(9, 0).effect(127)), (127, 0));
+        let off = Levels {
+            music_on: false,
+            effects_on: false,
+            ..levels(9, 9)
+        };
+        assert_eq!((off.music(), off.effect(127)), (0, 0));
+    }
+
+    /// The tests' sound devices one at a time.
+    static DEVICE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    /// The map's sound on SDL's dummy device (the devices' lock held for the test) with a loop, a
+    /// step's sound and the tracks Grass and Snow; none, noted, where SDL has none.
+    fn silent() -> Option<(std::sync::MutexGuard<'static, ()>, Library, Player)> {
+        let lock = DEVICE
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut host = match HostSound::dummy(Bugs::Fixed) {
+            Ok(host) => host,
+            Err(e) => {
+                eprintln!("skipped: no dummy audio device ({e})");
+                return None;
+            }
+        };
+        let seconds = |n: usize| vec![0_i16; n * 44_100 * 2];
+        for name in ["Grass", "Snow"] {
+            assert!(host.add_track(name, Some((44_100, 2, seconds(20)))));
+        }
+        let clip = Pcm {
+            rate: 22_050,
+            channels: 1,
+            samples: vec![0; 22_050 * 4],
+        };
+        let library = Library {
+            install: PathBuf::new(),
+            clips: ["LOOP", "HORSE"]
+                .map(|name| (name.to_owned(), clip.clone()))
+                .into(),
+            decoded: Vec::new(),
+            decoding: BTreeMap::new(),
+        };
+        let player = Player::over(host, Bugs::Fixed).map_err(|e| e.0).unwrap();
+        Some((lock, library, player))
+    }
+
+    /// The gain of `lane`'s stream, on Miles' scale.
+    fn heard(player: &mut Player, lane: impl Fn(&Player) -> usize) -> u8 {
+        let stream = lane(player);
+        let gain = player.host.as_mut().unwrap().audio().gain(stream) * f32::from(FULL);
+        (0..=FULL)
+            .find(|&v| (gain - f32::from(v)).abs() < 0.01)
+            .unwrap()
+    }
+
+    #[test]
+    fn the_music_bar_moves_the_music_alone_and_the_sound_bar_the_effects() {
+        // E24 M8, the second look (design-m8 §8.53): a loop of the map's surroundings and the step
+        // sound play at the Sound bar's volume whatever the Music bar says, the music at its own.
+        let Some((_lock, mut library, mut player)) = silent() else {
+            return;
+        };
+        let lines = &mut Vec::new();
+        let around = Cue::Loop {
+            slot: 1,
+            name: "loop.wav".into(),
+            volume: 32,
+        };
+        for cue in [
+            around,
+            Cue::Step("horse.wav".into()),
+            Cue::Music("Grass".into()),
+        ] {
+            player.cue(&mut library, 1, &cue, lines);
+        }
+        let sounds = |player: &mut Player| {
+            [
+                heard(player, |p| p.slots[1].stream),
+                heard(player, |p| p.step.stream),
+            ]
+        };
+        for effects in [9, 5, 1] {
+            let own = [32, 127].map(|v| sound_volume(v, effects));
+            for music in (0..=9).chain((0..9).rev()) {
+                player.set_volumes(&mut library, (music, effects), lines);
+                player.service(&mut library, lines);
+                assert_eq!(sounds(&mut player), own, "{music} and {effects}");
+                let levels = player.levels;
+                assert_eq!(levels.music(), sound_volume(FULL, music));
+            }
+        }
+        // Silent at 0 without an end, and heard again as the bar rises; nothing starts meanwhile.
+        player.set_volumes(&mut library, (5, 0), lines);
+        assert_eq!(sounds(&mut player), [0, 0]);
+        player.cue(&mut library, 2, &Cue::Step("horse.wav".into()), lines);
+        player.set_volumes(&mut library, (5, 9), lines);
+        assert_eq!(sounds(&mut player), [32, 127]);
+        assert_eq!(player.slots[1].clip.as_deref(), Some("loop.wav"));
+        assert_eq!(lines.len(), 0, "{lines:?}");
+    }
+
+    #[test]
+    fn the_music_at_0_fades_out_and_comes_back_with_the_track_it_silenced() {
+        // E24 M8, the second look (`music_volume_tail` 0x5994B0, `play_music` 0x59ACED;
+        // `MCL-STUB-82` lifted).
+        let Some((_lock, mut library, mut player)) = silent() else {
+            return;
+        };
+        let lines = &mut Vec::new();
+        let music = |player: &Player| {
+            let host = player.host.as_ref().unwrap();
+            host.playing().map(str::to_owned)
+        };
+        let until = |player: &mut Player, library: &mut Library, name: Option<&str>| {
+            for _ in 0..500 {
+                player.service(library, &mut Vec::new());
+                if music(player).as_deref() == name {
+                    return;
+                }
+                thread::sleep(std::time::Duration::from_millis(10));
+            }
+            panic!("{:?} plays, not {name:?}", music(player));
+        };
+        player.set_volumes(&mut library, (9, 9), lines);
+        player.cue(&mut library, 1, &Cue::Music("Grass".into()), lines);
+        until(&mut player, &mut library, Some("Grass"));
+        // Its fade-out is heard at the volume it had.
+        player.set_volumes(&mut library, (0, 9), lines);
+        assert_eq!((player.quiet.on, player.quiet.ebb), (true, FULL));
+        until(&mut player, &mut library, None);
+        // Another terrain's asked for at 0: dropped; the one silenced comes back.
+        player.cue(&mut library, 2, &Cue::Music("Snow".into()), lines);
+        player.cue(&mut library, 3, &Cue::Again("Snow".into()), lines);
+        player.set_volumes(&mut library, (0, 5), lines);
+        until(&mut player, &mut library, None);
+        player.set_volumes(&mut library, (3, 5), lines);
+        until(&mut player, &mut library, Some("Grass"));
+        player.cue(&mut library, 4, &Cue::Music("Snow".into()), lines);
+        until(&mut player, &mut library, Some("Snow"));
+        // Back up within the fade-out: the same track.
+        player.set_volumes(&mut library, (0, 5), lines);
+        player.set_volumes(&mut library, (1, 5), lines);
+        until(&mut player, &mut library, Some("Snow"));
+        assert!(!player.quiet.on);
+        // A battle at 0 plays its own unheard; the setting silences it at the return, and what
+        // comes back is the map's.
+        player.set_volumes(&mut library, (0, 5), lines);
+        let mut host = player.lend(&mut library, lines).unwrap();
+        let _ = host.request("Grass", true);
+        player.take_back(host);
+        player.set_volumes(&mut library, (0, 5), lines);
+        assert_eq!(player.quiet.ebb, 0);
+        until(&mut player, &mut library, None);
+        player.set_volumes(&mut library, (9, 5), lines);
+        until(&mut player, &mut library, Some("Snow"));
+        // Raised in the battle: its tune plays on until the map asks for its own.
+        player.set_volumes(&mut library, (0, 5), lines);
+        let mut host = player.lend(&mut library, lines).unwrap();
+        let _ = host.request("Grass", true);
+        player.take_back(host);
+        player.set_volumes(&mut library, (9, 5), lines);
+        until(&mut player, &mut library, Some("Grass"));
+        player.cue(&mut library, 4, &Cue::Again("Snow".into()), lines);
+        until(&mut player, &mut library, Some("Snow"));
+        // A view begun at 0: the map's own track once raised.
+        let host = player.release().unwrap();
+        let mut player = Player::over(host, Bugs::Fixed).map_err(|e| e.0).unwrap();
+        player.set_volumes(&mut library, (0, 5), lines);
+        player.cue(&mut library, 5, &Cue::Music("Grass".into()), lines);
+        until(&mut player, &mut library, None);
+        player.set_volumes(&mut library, (5, 5), lines);
+        until(&mut player, &mut library, Some("Grass"));
+    }
+
+    #[test]
+    fn a_battle_after_a_hot_seat_s_cover_plays_its_own_music() {
+        // E24 M8, the second look (design-m8 §8.53): the cover fades the map's track
+        // (`covered_view_new_week` 0x4CA8CD), nothing plays under the battle's start sound, then
+        // its combat track is heard, with the focus; the map's own after it.
+        let Some((_lock, mut library, mut player)) = silent() else {
+            return;
+        };
+        let lines = &mut Vec::new();
+        let wait = || thread::sleep(std::time::Duration::from_millis(10));
+        player.cue(&mut library, 1, &Cue::Music("Grass".into()), lines);
+        player.service(&mut library, lines);
+        player.cue(&mut library, 2, &Cue::Fade, lines);
+        for _ in 0..500 {
+            player.service(&mut library, lines);
+            if player.playing().is_none() {
+                break;
+            }
+            wait();
+        }
+        let mut host = player.lend(&mut library, lines).unwrap();
+        for _ in 0..20 {
+            host.service(FULL);
+            assert_eq!((host.queued(), host.playing()), (0, None));
+            wait();
+        }
+        let _ = host.request("Snow", false);
+        host.service(FULL);
+        assert_eq!(host.playing(), Some("Snow"));
+        assert!(host.queued() > 0, "the combat track is not heard");
+        player.take_back(host);
+        player.cue(&mut library, 3, &Cue::Again("Grass".into()), lines);
+        for _ in 0..500 {
+            player.service(&mut library, lines);
+            if player.playing() == Some("Grass") {
+                break;
+            }
+            wait();
+        }
+        let host = player.host.as_ref().unwrap();
+        assert!(host.playing() == Some("Grass") && host.queued() > 0);
+        // Lent without the focus: held until the battle's window has it.
+        player.cue(&mut library, 4, &Cue::Fade, lines);
+        player.focus(&mut library, false, lines);
+        let mut host = player.lend(&mut library, lines).unwrap();
+        for _ in 0..500 {
+            host.service(FULL);
+            if host.playing().is_none() {
+                break;
+            }
+            wait();
+        }
+        let _ = host.request("Snow", false);
+        host.service(FULL);
+        assert_eq!((host.queued(), host.playing()), (0, Some("Snow")));
+        host.focus(true);
+        host.service(FULL);
+        assert!(host.queued() > 0 && host.playing() == Some("Snow"));
     }
 
     #[test]

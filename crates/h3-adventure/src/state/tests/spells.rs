@@ -161,6 +161,37 @@ fn fly_sets_the_flying_level_its_steps_and_reach_read() {
     assert_eq!(at(&state), (p(5, 0), 720));
 }
 
+// covers: ADV-SPL-006, ADV-MOV-016
+#[test]
+fn a_flight_with_its_stop_is_the_day_s_fly_s_too() {
+    // E12 T39: refused before the cast, taken at the level's 120 a step after it (100 from
+    // grass), refused again the next day.
+    let rules = hero_rules(true);
+    let none = store(&[]);
+    let mut state = spell_world(&rules, &["gBB~ggg", "ggggggg"], p(0, 0));
+    let fly_to = |state: &mut AdventureState| {
+        let command = AdventureCommand::FlyTo {
+            hero: HERO,
+            path: row(5),
+            stop: 0,
+        };
+        let turn = (RED, Weekday::FIRST, &mut stream());
+        let mut events = Vec::<AdventureEvent>::new();
+        state.apply(&rules.0, &rules.1, &none, turn, &command, &mut events)
+    };
+    let grounded = Err(AdventureCommandError::NotFlying);
+    assert_eq!(fly_to(&mut state), grounded);
+    cast(&mut state, &rules, &none, (AdventureSpell::Fly, 2)).unwrap();
+    let short = AdventureOutcome {
+        dropped: 1,
+        ..AdventureOutcome::default()
+    };
+    assert_eq!(fly_to(&mut state), Ok(short));
+    assert_eq!(at(&state), (p(4, 0), 1300 - 100 - 3 * 120));
+    state.start_day(&rules.0, &rules.1, &none);
+    assert_eq!(fly_to(&mut state), grounded);
+}
+
 // covers: ADV-SPL-006, ADV-MOV-010
 #[test]
 fn water_walk_sets_the_water_walking_level_its_steps_read() {
@@ -374,7 +405,7 @@ fn visions_and_disguise_set_their_levels_at_the_mastery_and_a_recast_overwrites(
     let none = store(&[]);
     let mut state = spell_world(&rules, &["ggg", "ggg"], p(0, 0));
     let start = state.clone();
-    let own = state.own_heroes();
+    let own = state.own_heroes((&rules.0, &rules.1, &[]));
     cast(&mut state, &rules, &none, (AdventureSpell::Visions, 3)).unwrap();
     let visions = DaySpells {
         visions: Some(3),
@@ -383,7 +414,7 @@ fn visions_and_disguise_set_their_levels_at_the_mastery_and_a_recast_overwrites(
     assert_eq!(state.day_spells(HERO), visions);
     assert_ne!(state.state_hash(), start.state_hash());
     let mut events = Vec::new();
-    own.tell(&state, &mut events);
+    own.tell(&state, (&rules.0, &rules.1, &[]), &mut events);
     assert_eq!(
         events,
         vec![AdventureEvent {
@@ -412,7 +443,7 @@ fn visions_and_disguise_set_their_levels_at_the_mastery_and_a_recast_overwrites(
         ..DaySpells::NONE
     };
     assert_eq!(state.day_spells(HERO), now);
-    let red = state.observe(&rules.0, &rules.1, RED);
+    let red = state.observe(&rules.0, &rules.1, &[], RED);
     assert_eq!(red.hero(HERO).unwrap().own.as_ref().unwrap().spells, now);
     // Each level is hashed with its presence and apart from the other's.
     let hash = |spells: DaySpells| {
@@ -485,12 +516,12 @@ fn the_day_spells_are_hashed_kept_in_one_encoding_and_shown_to_their_owner_alone
     let none = store(&[]);
     let mut state = spell_world(&rules, &["ggg", "ggg"], p(0, 0));
     let start = state.clone();
-    let own = state.own_heroes();
+    let own = state.own_heroes((&rules.0, &rules.1, &[]));
     cast(&mut state, &rules, &none, (AdventureSpell::Fly, 1)).unwrap();
     assert_ne!(state.state_hash(), start.state_hash());
     // Told after the command, to the owner alone.
     let mut events = Vec::new();
-    own.tell(&state, &mut events);
+    own.tell(&state, (&rules.0, &rules.1, &[]), &mut events);
     assert_eq!(
         events,
         vec![AdventureEvent {
@@ -503,9 +534,9 @@ fn the_day_spells_are_hashed_kept_in_one_encoding_and_shown_to_their_owner_alone
     );
     assert_eq!(events[0].project(BLUE), None);
     // The owner's view shows them; the other player's shows no own view.
-    let red = state.observe(&rules.0, &rules.1, RED);
+    let red = state.observe(&rules.0, &rules.1, &[], RED);
     assert_eq!(red.hero(HERO).unwrap().own.as_ref().unwrap().spells, fly(1));
-    let blue = state.observe(&rules.0, &rules.1, BLUE);
+    let blue = state.observe(&rules.0, &rules.1, &[], BLUE);
     assert!(blue.hero(HERO).is_none_or(|view| view.own.is_none()));
     // Cleared again, the block goes: the state and its hash are the start's.
     state.set_day_spells(HERO, DaySpells::NONE);

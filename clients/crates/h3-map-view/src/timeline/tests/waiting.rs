@@ -68,12 +68,12 @@ pub(super) fn waiting(start: &Start) -> Loop {
 
 /// The view's corner at (0, 0) again, where [`on`] points at the map's tiles (a selection on
 /// another's turn centres the view).
-fn home(l: &mut Loop) {
+pub(super) fn home(l: &mut Loop) {
     l.view = ViewAt { x: 0, y: 0, z: 0 };
 }
 
 /// A point inside the panels' item `id`.
-fn item(l: &Loop, id: u16) -> [i32; 2] {
+pub(super) fn item(l: &Loop, id: u16) -> [i32; 2] {
     let [left, top, ..] = l.rules.panels.area(id).unwrap();
     [left + 4, top + 4]
 }
@@ -221,6 +221,7 @@ fn another_s_turn_asks_the_selected_hero_s_screen_by_its_tile_and_its_slot() {
     let asked = |at| HeroAsked {
         at,
         place: 0,
+        id: Some(16),
         waiting: true,
     };
     assert_eq!(l.hero_asked(), Some(asked(4)));
@@ -296,6 +297,7 @@ fn another_s_turn_asks_the_selected_town_s_screen_by_its_tile_and_its_slot() {
     let listed = TownAsked {
         at: 8,
         opened: TownOpened::Listed(0),
+        door: Some(Pos { x: 3, y: 2, z: 0 }),
         waiting: true,
     };
     assert_eq!(l.town_asked(), Some(listed));
@@ -466,10 +468,10 @@ fn a_dialog_over_another_s_turn_holds_it_and_its_next_turn_ends_the_waiting() {
 }
 
 #[test]
-fn another_s_walk_keeps_the_viewer_s_mouse_and_follows_between_its_scrolls() {
+fn another_s_walk_moves_neither_the_viewer_s_view_nor_its_mouse() {
     // `ai-walk`'s computer turn as a server's view would graft it (E24 M8 T5b1), the input taken
-    // (E24 M8 T5b2c1): the cursor stays shown through the steps the viewer sees, the view
-    // scrolled away by the viewer comes back to the walker at its next step.
+    // (E24 M8 T5b2c1): since E24 M8 T11 (MCL-Q336) its walk is on the map at once, no step drawn; the
+    // cursor stays shown, the view where the viewer left it or scrolled it.
     let (mut open, ..) = computing("ai-walk");
     open.turns.truncate(1);
     open.turns[0].open = true;
@@ -479,28 +481,55 @@ fn another_s_walk_keeps_the_viewer_s_mouse_and_follows_between_its_scrolls() {
     });
     let (_, actions, _, _) = computing("ai-walk");
     let mut l = Loop::start(rules(Bugs::Original), &open).unwrap();
-    let mut stepped = 0;
-    let mut scrolled = None;
-    for t in 1..=6000 {
+    let mut view = l.view;
+    for t in 1..=3000 {
         let mut given = actions.get(&t).cloned().unwrap_or_default();
-        if l.ai_step.is_some() {
-            stepped += 1;
-            assert!(l.cursor.shown, "{t} ms");
-            if scrolled.is_none() {
-                given.push(Action::Scroll(Direction::North));
-                scrolled = Some((t, l.view));
-            }
+        if t == 1000 {
+            given.push(Action::Scroll(Direction::North));
         }
         l.run(t, &given).unwrap();
+        if t == 1000 {
+            assert_ne!(l.view, view);
+            view = l.view;
+        }
+        assert!(l.ai_step.is_none() && l.cursor.shown, "{t} ms");
+        assert_eq!(l.view, view, "{t} ms");
     }
-    assert!(stepped > 0 && l.drawn.waiting && l.ai.is_some());
-    let (_, before) = scrolled.unwrap();
-    let walker = l.hero.unwrap().at;
-    assert_eq!(
-        (l.view.x, l.view.y),
-        (i32::from(walker.x) - 9, i32::from(walker.y) - 8)
-    );
-    assert_ne!(l.view, before);
+    assert!(l.drawn.waiting && l.ai.is_some());
+    let end = open.turns[0].walks[0].steps.last().unwrap().at;
+    assert_eq!(l.drawn().heroes[1].at, end);
+}
+
+#[test]
+fn a_box_before_the_viewer_s_start_after_another_s_turn_waits_for_its_button() {
+    // E24 M8 T8b (the exit's run): `ai-walk` in a server's view that takes the input, Red's next
+    // turn with a map's event's box before its start. The turn is Red's own from there: a message
+    // kept (its turn that came) closes no such box, its OK does.
+    let (mut start, actions, ms, _) = computing("ai-walk");
+    start.host = Some(Hosted {
+        others: true,
+        ..Hosted::default()
+    });
+    let last = start.turns.len() - 1;
+    start.turns[last].before = Some(Before {
+        events: vec![(laid("Gold.", Style::Ok), [0; 7])],
+        ..Before::default()
+    });
+    let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+    let mut waited = false;
+    for t in 1..=ms {
+        l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
+            .unwrap();
+        waited |= l.drawn.waiting;
+    }
+    let before = |l: &Loop| matches!(l.boxed.as_ref().map(|b| &b.told), Some(Told::Before(_)));
+    assert!(waited && before(&l) && !l.drawn.waiting && l.drawn.computer);
+    l.keep(ms + 1);
+    l.run(ms + 1, &[]).unwrap();
+    assert!(before(&l) && l.starting.is_some());
+    l.run(ms + 2, &[Action::BoxKey(Key::Ok)]).unwrap();
+    l.run(ms + 3, &[Action::BoxKeyUp(Key::Ok)]).unwrap();
+    assert!(l.boxed.is_none() && l.starting.is_none());
 }
 
 #[test]

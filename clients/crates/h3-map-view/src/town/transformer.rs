@@ -352,22 +352,23 @@ impl Transformer {
     /// The enabled button under `point`, none.
     #[must_use]
     pub fn button_at(&self, point: [i32; 2]) -> Option<u16> {
+        (self.button_under(point)).filter(|&button| !self.shown.state(button).disabled)
+    }
+
+    /// The button under `point`, a disabled one too: a right press's (`def_button_message`
+    /// 0x4567AD tests no disabled state: recorded, `transformer-right`), none.
+    #[must_use]
+    pub fn button_under(&self, point: [i32; 2]) -> Option<u16> {
         let [x, y] = [
             point[0] - self.dialog.place[0],
             point[1] - self.dialog.place[1],
         ];
-        BUTTONS
-            .iter()
-            .map(|&(button, _)| button)
-            .filter(|&button| !self.shown.state(button).disabled)
-            .find(|&button| {
-                self.dialog
-                    .item(button)
-                    .and_then(Item::area)
-                    .is_some_and(|([ix, iy], [w, h])| {
-                        x >= ix && x < ix + w && y >= iy && y < iy + h
-                    })
-            })
+        BUTTONS.iter().map(|&(button, _)| button).find(|&button| {
+            self.dialog
+                .item(button)
+                .and_then(Item::area)
+                .is_some_and(|([ix, iy], [w, h])| x >= ix && x < ix + w && y >= iy && y < iy + h)
+        })
     }
 
     /// The mouse at `point` (the base dialog's `dialog_mouse_move`): the hint of what is under it

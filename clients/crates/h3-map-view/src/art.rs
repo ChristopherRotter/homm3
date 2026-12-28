@@ -46,6 +46,10 @@ pub struct MapArt {
     /// The names the map gives its towns, in its order of towns (the game's towns' order, the
     /// mouse-over's word of a town: E24 M4 T3b2), none for a town it leaves unnamed.
     pub town_names: Vec<Option<String>>,
+    /// The players' own names by their colours (E24 M8 T7e, MCL-Q107 (c)): a network game's, which
+    /// the host of the view knows (no map or view tells them); empty else, each player then named
+    /// by its colour.
+    pub player_names: BTreeMap<u8, String>,
 }
 
 /// One tile's pictures (the `.h3m` tile record, as the original keeps it in map_item +0x4 to
@@ -273,6 +277,7 @@ impl MapArt {
             objects,
             order: Vec::new(),
             hero_names,
+            player_names: BTreeMap::new(),
             town_names,
         })
     }

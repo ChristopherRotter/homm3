@@ -1466,6 +1466,54 @@ fn auto_combat_over_a_turn_it_does_not_play_shows_on_in_the_client_s_profile() {
     assert_eq!(frames(&fixed, 350), [0, 0]);
 }
 
+#[test]
+fn a_turn_a_human_plays_elsewhere_shows_auto_combat_as_the_player_sets_it() {
+    // E24 M8 T10 (MCL-Q178 (b)): Red (stack 0) switches Auto Combat on at 50; Blue's turn from 100
+    // (stack 2, a human's elsewhere): Auto Combat's button enabled and selected, the options'
+    // enabled, Wait dimmed; switched off at 150 it is unselected at once, and Red's turn lit. The
+    // next turn of nobody's keeps what Blue's left.
+    use crate::mouse::track::Input;
+    let layout = layout();
+    let mut o = battle_view();
+    o.sides[0].human = true;
+    let events = [
+        Event::TurnStarted { stack: 2 },
+        Event::TurnStarted { stack: 0 },
+    ];
+    let started = [(100, 2), (300, 0)];
+    let inputs = [
+        Input::Auto { at: 50, turn: 0 },
+        Input::Auto { at: 150, turn: 1 },
+    ];
+    let auto = Auto::against(&inputs, &[0, 100, 300], (&[], &[false, true]), &[]);
+    let panels = (Panels::new(&o, &events, Vec::new()).with_away(Some(Side::Defender))).with_auto(
+        &o,
+        auto,
+        Bugs::Fixed,
+    );
+    let frames = |t| {
+        let list = panels.at(&o, &started, t, &layout);
+        [4, 6].map(|i| match &list[i] {
+            Draw::Dialog(ui::Draw::Button { frame, .. }) => *frame,
+            _ => 9,
+        })
+    };
+    assert_eq!(frames(50), [3, 2]);
+    assert_eq!(frames(149), [3, 2]);
+    assert_eq!(frames(150), [0, 2]);
+    assert_eq!(frames(300), [0, 0]);
+    let live = |t| {
+        [
+            crate::panel::OPTIONS,
+            crate::panel::AUTO_COMBAT,
+            crate::panel::WAIT,
+        ]
+        .map(|id| panels.enabled(&o, &started, t, &layout, id))
+    };
+    assert_eq!(live(149), [true, true, false]);
+    assert_eq!(live(300), [true, true, true]);
+}
+
 /// The count box's hue under spells (E17 M3 T7b-2a, 0x43E6AA): the executable's f64 and f32
 /// arithmetic, checked against it run in floats for every sum of up to 81 signs (all equal); here
 /// a few: all positive green, all negative red (0), none or only neutral ones 0.1667, mixes

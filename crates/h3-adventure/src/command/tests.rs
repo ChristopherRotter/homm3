@@ -20,7 +20,7 @@ use crate::setup::SetupError;
 use crate::state::AdventureState;
 use crate::testing::{
     CHART, FIRE, GNOLL, GUARD, MAX_STACK, OPEN_CHART, PEASANT, PIKEMAN, TOWER, WOLF, WOOD_PILE,
-    draws, hero_at, movement_rules, stream, walks_as_it_moved, world, world_state,
+    draws, hero_at, movement_rules, stream, turned_alone, walks_as_it_moved, world, world_state,
 };
 
 const RED: PlayerId = PlayerId::new(0);
@@ -388,10 +388,19 @@ fn errors_display() {
         (E::BackpackFull, "the hero's backpack is full"),
         (E::Water, "the hero is at sea"),
         (E::NotDiggable, "the hero's tile cannot be dug"),
+        // E12 T39: a flight's (ADV-MOV-016).
+        (E::NotFlying, "the hero does not fly"),
     ];
     for (error, text) in shown {
         assert_eq!(error.to_string(), text);
     }
+}
+
+#[test]
+fn a_command_stays_as_short_as_a_hero_and_its_path() {
+    // Every listing holds a command an option: 8 bytes more cost each `legal-*` workload about 1 %
+    // (E12 T39's `FlyTo`, its stop a `usize` at first).
+    assert!(size_of::<AdventureCommand>() <= 32);
 }
 
 /// `rows` rows of 16 grass tiles.
@@ -875,11 +884,16 @@ fn a_chart_offers_its_reveal_once_per_player_and_type() {
     assert_eq!(state.bought(RED).collect::<Vec<_>>(), [CHART]);
     assert_eq!(state.bought(BLUE).count(), 0);
     // The viewer sees its own purchases only.
-    assert_eq!(state.observe(&rules.0, &rules.1, RED).bought, [CHART]);
-    assert!(state.observe(&rules.0, &rules.1, BLUE).bought.is_empty());
+    assert_eq!(state.observe(&rules.0, &rules.1, &[], RED).bought, [CHART]);
     assert!(
         state
-            .observe(&rules.0, &rules.1, PlayerId::new(2))
+            .observe(&rules.0, &rules.1, &[], BLUE)
+            .bought
+            .is_empty()
+    );
+    assert!(
+        state
+            .observe(&rules.0, &rules.1, &[], PlayerId::new(2))
             .bought
             .is_empty()
     );
@@ -1212,9 +1226,14 @@ fn a_tent_gives_its_key_to_its_visitor_s_owner_once() {
     assert!(!state.is_removed(0));
     assert_ne!(state.state_hash(), before.state_hash());
     // The viewer sees its own keys only.
-    assert_eq!(state.observe(&rules.0, &rules.1, RED).keys, 1);
-    assert_eq!(state.observe(&rules.0, &rules.1, BLUE).keys, 0);
-    assert_eq!(state.observe(&rules.0, &rules.1, PlayerId::new(2)).keys, 0);
+    assert_eq!(state.observe(&rules.0, &rules.1, &[], RED).keys, 1);
+    assert_eq!(state.observe(&rules.0, &rules.1, &[], BLUE).keys, 0);
+    assert_eq!(
+        state
+            .observe(&rules.0, &rules.1, &[], PlayerId::new(2))
+            .keys,
+        0
+    );
     // Held: a later visit gives nothing and tells nothing.
     move_hero(&mut state, &rules, RED, 1, &[p(3, 0)]).unwrap();
     let held = state.clone();
@@ -1305,7 +1324,7 @@ fn a_border_guard_offers_its_key_s_holders_to_pass() {
         anchor: p(3, 0),
         kind: OfferKind::Pass,
     };
-    assert!(events.is_empty() && outcome.gains.is_empty());
+    assert!(turned_alone(&events) && outcome.gains.is_empty());
     assert_eq!(outcome.offer.as_ref(), Some(&offer));
     assert_eq!(offer.price(), []);
     assert_eq!(hero(&state, 1).0, p(4, 1));
@@ -1327,7 +1346,7 @@ fn a_border_guard_offers_its_key_s_holders_to_pass() {
     assert!(state.is_removed(0) && !state.offer_stands(&offer));
     assert!(
         state
-            .observe(&rules.0, &rules.1, RED)
+            .observe(&rules.0, &rules.1, &[], RED)
             .objects
             .iter()
             .all(|o| o.object_type != GUARD)
@@ -1457,7 +1476,7 @@ fn a_border_gate_lets_its_key_s_holders_cross_it() {
     visit_by(&mut state, &rules, (BLUE, 2), &walk);
     let before = state.clone();
     let (events, outcome) = visit_by(&mut state, &rules, (BLUE, 2), &[p(3, 1)]);
-    assert!(events.is_empty());
+    assert!(turned_alone(&events));
     let battle = outcome.battle.unwrap();
     assert_eq!(
         (battle.attacker.hero, defender_hero(&battle), battle.tile),
@@ -1467,10 +1486,8 @@ fn a_border_gate_lets_its_key_s_holders_cross_it() {
     state = before;
     move_hero(&mut state, &rules, RED, 1, &[p(3, 0)]).unwrap();
     let (events, outcome) = visit_by(&mut state, &rules, (BLUE, 2), &[p(3, 1)]);
-    assert_eq!(
-        (events, outcome),
-        (vec![], AdventureOutcome::visited(HeroId::new(2)))
-    );
+    assert!(turned_alone(&events));
+    assert_eq!(outcome, AdventureOutcome::visited(HeroId::new(2)));
     assert_eq!(hero(&state, 2), (p(4, 2), 1000 - 141));
     // The gate never leaves the map.
     assert!(!state.is_removed(0));
@@ -1542,6 +1559,7 @@ fn a_step_toward_another_players_hero_visits_it_and_starts_a_battle() {
                 background: 2,
                 attacker_ground: None,
                 town: None,
+                newly: Viewers::NONE,
             }),
             ..AdventureOutcome::visited(HeroId::new(1))
         }
@@ -1610,7 +1628,9 @@ fn a_hero_visit_ends_the_move_and_an_own_hero_is_met() {
             ..AdventureOutcome::visited(HeroId::new(1))
         }
     );
-    assert_eq!(events.len(), 1);
+    // The step, then the turn to the hero met (ADV-MOV-017).
+    assert_eq!(events.len(), 2);
+    assert!(turned_alone(&events[1..]));
     let points = state.hero(HeroId::new(1)).unwrap().movement;
     // A straight step and a diagonal one (141), the meeting's paid as if taken.
     assert_eq!(hero(&met, 1), (p(0, 1), points - 100 - 141));

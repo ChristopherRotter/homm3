@@ -1,0 +1,29 @@
+# A new game's artifact bonus that completes a combination, recorded in the original (E24 M6 T9,
+# MCL-STUB-148; `h3map.py start`, clients/capture/h3start.py; docs/epics/E24-design-m6.md §6.48):
+# `start.toml`'s map begun as a single scenario with Red's bonus Artifact. `differing`: the whole
+# screen's pixels that differ from ours while the question shows over the loading screen (the
+# pointer's square masked); an `answer`: what Red's first hero wears once the map shows.
+[[start]]
+id = "ask"
+situation = "start"
+differing = 0
+why = "the Elixir of Life's question over the loading screen, nine pieces of its bar drawn"
+
+[[start]]
+id = "held"
+situation = "start"
+held = true
+differing = 0
+why = "the same with Enter held: its OK pressed"
+
+[[start]]
+id = "yes"
+situation = "start"
+answer = "yes"
+why = "Enter: the hero wears the Elixir once the map shows"
+
+[[start]]
+id = "no"
+situation = "start"
+answer = "no"
+why = "Escape: the hero wears the three parts"

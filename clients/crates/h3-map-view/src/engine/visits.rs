@@ -55,8 +55,8 @@
 //!   (*provisional*: a record before protocol v130 does not tell where it lands; since E24 M8
 //!   T3e1 its `GameDetails` after the visit do, folded into the view but not read here). Since E24
 //!   M6 T3a (MCL-Q65) a record's alone: play's status takes the engine's facts after the pickup.
-//! - **A dwelling of class 20** (R2-5): its hire tells nothing (not built: ADVEVENT 36 and its
-//!   names).
+//! - **A dwelling of class 20** (R2-5): a record's hire tells nothing (play asks its question,
+//!   ADVEVENT 36, since E24 M6 T2b: [`opened`]).
 //! - **A flag in its owner's colour** (the reviewers' R3-1, R3-4): the record's `ObjectFlagged`
 //!   names the owner by its player id, which `super::played` turns into its colour
 //!   ([`Visit::flag`]); a visit that raises a flag and tells nothing else Part A builds (a
@@ -73,6 +73,7 @@
 //! the battle is play's by the object's class ([`told`]'s `guards_asked`), an event's guards'
 //! battle a fight, a record's monster's and event's fight placed as play's ([`Placed::beside`]).
 
+use alloc::boxed::Box;
 use alloc::string::String;
 
 use alloc::vec::Vec;
@@ -92,6 +93,7 @@ use crate::finds::{Find, FindArt, Gain};
 use crate::hover::Marks;
 use crate::live::{KingdomTown, Stack};
 use crate::notice::Notice;
+use crate::scholar::Scholar;
 
 /// A Temple's class.
 const TEMPLE: u32 = 96;
@@ -138,11 +140,15 @@ pub const HERO: u32 = crate::live::HERO_CLASS;
 /// A Lighthouse's.
 const LIGHTHOUSE: u32 = 42;
 /// A dwelling's.
-const DWELLING: u32 = 17;
+const DWELLING: u32 = super::dwellings::DWELLING;
 /// A dwelling's of several creatures.
-const DWELLINGS: u32 = 20;
+const DWELLINGS: u32 = super::dwellings::DWELLINGS;
+/// A random dwelling's whose drawn type the view could not place on a class (E24 M6 T8, R1-1:
+/// `super::became`, a pack's own type): asked by its offer all the same.
+const RANDOM_DWELLING: core::ops::RangeInclusive<u32> =
+    super::dwellings::RANDOM_DWELLING..=super::dwellings::RANDOM_FACTION_DWELLING;
 /// A Refugee Camp (E24 M6 T2b: its hire's question).
-const CAMP: u32 = 78;
+const CAMP: u32 = crate::asks::CAMP;
 /// A War Machine Factory (E24 M6 T2b: its hire's question).
 const FACTORY: u32 = 106;
 /// A creature bank's (E24 M5 T6e1: the attack kinds, class 16 and Dragon Utopia's).
@@ -155,6 +161,9 @@ const CRYPT: u32 = 84;
 const SHIPWRECK: u32 = 85;
 /// An event's (none drawn: its removal shows nothing).
 const EVENT: u32 = 26;
+/// A Sign's class and an Ocean Bottle's (E24 M8 T9: their messages, `MessageRead`).
+const SIGN: u32 = 91;
+const BOTTLE: u32 = 59;
 /// Gold's place among the resources.
 const GOLD: usize = 6;
 /// Gold's handle (as a price's `[resource, amount]`).
@@ -285,6 +294,9 @@ pub enum Told {
         /// What the panels show.
         gain: Gain,
     },
+    /// A record's meeting after what Scholar taught (E24 M6 T9, design-m6 §6.59): its box alone, the
+    /// meeting's window not a record's.
+    Scholar(Scholar),
     /// Live, a screen the visit opens with no decision (E24 M5 T4c, design §5.28, `MCL-STUB-7`: a
     /// hero's entry into a town, the town screen of M7): its notice, a box of its own whose OK
     /// closes it.
@@ -293,6 +305,17 @@ pub enum Told {
     /// Thieves' Guild its events tell ([`thieves`]): ADVEVENT 142's box, then the guild's window
     /// over the map where the host takes it.
     Thieves(ThievesGuild),
+    /// An event's firing without guards (E24 M8 T9, `MCL-STUB-14` narrowed; `event_fire`
+    /// 0x4A0ED0, `grant_rewards` 0x49FA90): the map's text as the record told it (`EventFired`)
+    /// in the first of the boxes of what it gave ([`crate::finds::rewards`]).
+    Event {
+        /// The text; empty for none.
+        text: String,
+        /// What it gave, by the record's events.
+        rewards: Rewards,
+        /// The visit's hero's name, which the boxes' own texts hold.
+        hero: String,
+    },
 }
 
 /// Which of a question's answers the record's takes: its OK or a choice's first picture, a
@@ -442,6 +465,9 @@ pub fn opened(
     hero: &str,
 ) -> Option<Ask> {
     let clamp = |n: u32| i32::try_from(n).unwrap_or(i32::MAX);
+    // The dwelling its names go by: none where the view did not resolve a random one.
+    let random = RANDOM_DWELLING.contains(&class);
+    let dwelling = if random { u32::MAX } else { subclass };
     let monster = |offer| Ask::Monster {
         stack: Stack {
             creature: u16::try_from(subclass).unwrap_or(u16::MAX),
@@ -510,24 +536,29 @@ pub fn opened(
             }),
             (OfferKind::Pass {}, BORDER_GUARD) => Some(Ask::Pass),
             // The hire's questions (E24 M6 T2b, design §6.4): their OK the engine's accept, the
-            // hire dialog the engine opens then play's (`crate::recruit`).
-            (OfferKind::Hire { creatures }, DWELLING) => Some(Ask::Hire {
-                dwelling: subclass,
-                joins: Stack {
-                    creature: creatures.first().copied().unwrap_or(NONE),
-                    count: 0,
-                },
-                free: false,
-                room: true,
-                flag: false,
-            }),
-            (OfferKind::Hire { creatures }, DWELLINGS) => {
+            // hire dialog the engine opens then play's (`crate::recruit`). A random dwelling the
+            // view did not resolve by the offer's creatures (E24 M6 T8, R1-1).
+            (OfferKind::Hire { creatures }, _)
+                if class == DWELLING || random && creatures.len() < 2 =>
+            {
+                Some(Ask::Hire {
+                    dwelling,
+                    joins: Stack {
+                        creature: creatures.first().copied().unwrap_or(NONE),
+                        count: 0,
+                    },
+                    free: false,
+                    room: true,
+                    flag: false,
+                })
+            }
+            (OfferKind::Hire { creatures }, _) if class == DWELLINGS || random => {
                 let mut four = [NONE; 4];
                 for (slot, &creature) in four.iter_mut().zip(creatures) {
                     *slot = creature;
                 }
                 Some(Ask::Recruit(Recruit::Four {
-                    dwelling: subclass,
+                    dwelling,
                     creatures: four,
                 }))
             }
@@ -599,7 +630,7 @@ pub fn opened(
                 },
                 _,
             ) => Some(Ask::Guarded {
-                dwelling: subclass,
+                dwelling,
                 guards: Stack {
                     creature: *creature,
                     count: i32::try_from(super::hover::first_count(*count_word))
@@ -694,6 +725,25 @@ pub fn live(
             }),
             morale: gain(after).morale[0],
         },
+        // A dwelling's creatures of level 1 (E24 M6 T8, R1-2): joined, none left or no room for
+        // them, the box of each (GENRLTXT 424, 423, 426) as a record's; no such event where the
+        // answer opened the hire dialog.
+        Ask::Hire {
+            dwelling,
+            joins,
+            flag,
+            ..
+        } => {
+            let free = joining(after);
+            let (joins, room) = free.unwrap_or((joins, true));
+            Ask::Hire {
+                dwelling,
+                joins,
+                free: free.is_some(),
+                room,
+                flag,
+            }
+        }
         // The boat the answer built (its `BoatBuilt`), the record's (E24 M6 T6a).
         Ask::Shipyard {
             visit: crate::shipyard::Visit::Dialog { .. },
@@ -719,7 +769,7 @@ pub fn live(
             price,
             reveal: {
                 let (tiles, sighted) = visit.revealed.first().cloned().unwrap_or_default();
-                Reveal::Tiles(tiles, sighted)
+                Reveal::Tiles(tiles, Box::new(sighted))
             },
         },
         Ask::Monster {
@@ -872,6 +922,17 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
             experience: gain(&battle.ended).experience,
             army: battle.army,
             hidden: battle.hidden,
+        });
+    }
+    // An event fired without guards (E24 M8 T9): its text and what it gave.
+    if class == EVENT {
+        let (_, text) = fired(events)?;
+        let rewards = rewards(visit);
+        let tells = text.is_some_and(|t| !t.is_empty()) || rewards != Rewards::default();
+        return tells.then(|| Told::Event {
+            text: text.unwrap_or_default().into(),
+            rewards,
+            hero: String::from(hero),
         });
     }
     let flag = visit.flag;
@@ -1083,15 +1144,29 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
                 flag: None,
             })
         }
+        // A Refugee Camp with no creature left (E24 M6 T8, R1-4): deserted, no question.
+        CAMP if emptied => find(Find::Deserted),
         OBSERVATORY | PILLAR if revealed => find(Find::Observatory {
             fire: class == PILLAR,
         }),
         STONE if visited => find(Find::Stone { visited: true }),
+        // A Sign's or an Ocean Bottle's message as the record told it (E24 M8 T9: the map's, none
+        // for the default by the object's column, 0x4AA056), the bottle then taken as a pickup is
+        // (0x4A9B79).
+        SIGN | BOTTLE => events.iter().find_map(|e| match e {
+            GameEvent::Adventure {
+                event: AdventureEvent::MessageRead { anchor, text, .. },
+            } => find(Find::Sign {
+                text: text.clone().filter(|t| !t.is_empty()),
+                column: i32::from(anchor.x),
+            }),
+            _ => None,
+        }),
         STONE if gained.experience > 0 => find(Find::Stone { visited: false }),
         // A Shipyard that builds no boat (E24 M6 T6a, design-m6 §6.31): no boat tile, the tile
         // taken (`ShipyardBlocked`) or the treasury short of the offer's price (`OfferRefused`),
         // each its box (GENRLTXT 135 with the hero's name, 52, 330), its OK the visit's end.
-        SHIPYARD => {
+        SHIPYARD => boat_offered(visit, hero, flag).or_else(|| {
             let visit = events.iter().find_map(|e| match e {
                 GameEvent::Adventure {
                     event: AdventureEvent::ShipyardBlocked { reason, .. },
@@ -1112,7 +1187,7 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
                 answered: Answered::Yes,
                 flag,
             })
-        }
+        }),
         PILE | WINDMILL => {
             let Some((resource, amount)) = resource(&gained) else {
                 return (class == WINDMILL && emptied).then_some(Told::Find {
@@ -1157,8 +1232,8 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
             })
         }
         DWELLING => hired(visit, subclass, flag),
-        // A class-20 dwelling's hire (E24 M4 T6, R2-5): not built (ADVEVENT 36 and its names,
-        // `crate::asks`' *Not built*), told as nothing.
+        // A record's class-20 dwelling's hire (E24 M4 T6, R2-5): told as nothing (play asks its
+        // question, ADVEVENT 36, since E24 M6 T2b: `opened`).
         DWELLINGS => None,
         _ => None,
     }
@@ -1178,11 +1253,74 @@ fn hired(visit: &Visit, subclass: u32, flag: Option<u8>) -> Option<Told> {
     else {
         return None;
     };
+    let (joins, room) = joining(after)?;
+    Some(Told::Ask {
+        ask: Ask::Hire {
+            dwelling: subclass,
+            joins,
+            free: true,
+            room,
+            flag: flag.is_some(),
+        },
+        answered: Answered::Yes,
+        flag,
+    })
+}
+
+/// A Shipyard's boat dialog with the record's answer (E24 M6 T9, design-m6 §6.59): Build the boat
+/// the answer built (`BoatBuilt`) at what it paid, Cancel neither (its price the original's: a
+/// record names an offer's price by what was paid alone); none for a visit without an answer or
+/// whose accepted offer told no boat.
+fn boat_offered(visit: &Visit, hero: &str, flag: Option<u8>) -> Option<Told> {
+    let (answer, after) = visit.answers.first()?;
+    let built = after.iter().find_map(|e| match e {
+        GameEvent::Adventure {
+            event: AdventureEvent::BoatBuilt { tile: at, .. },
+        } => super::played::tile(at.x, at.y, at.level),
+        _ => None,
+    });
+    let build = matches!(
+        answer,
+        Answer::Offer {
+            consent: Consent::Accept,
+        }
+    );
+    if build && built.is_none() {
+        return None;
+    }
+    let paid = |handle: i32| {
+        after.iter().fold(0_u32, |sum, e| match *e {
+            GameEvent::ResourcePaid {
+                resource, amount, ..
+            } if i32::from(resource) == handle => sum.saturating_add(amount),
+            _ => sum,
+        })
+    };
+    Some(Told::Ask {
+        ask: Ask::Shipyard {
+            visit: crate::shipyard::Visit::Dialog { tile: built },
+            flag: flag.is_some(),
+            hero: String::from(hero),
+            price: if build {
+                [paid(GOLD_HANDLE), paid(WOOD_HANDLE)]
+            } else {
+                crate::shipyard::PRICE
+            },
+        },
+        answered: if build { Answered::Yes } else { Answered::No },
+        flag,
+    })
+}
+
+/// What an accepted hire's events tell of a dwelling's free creatures: their stack (none left: a
+/// count of 0) and whether the army had room for them; none where they tell nothing of them (the
+/// hire dialog's).
+fn joining(after: &[GameEvent]) -> Option<(Stack, bool)> {
     let stack = |creature: u16, count: u32| Stack {
         creature,
         count: i32::try_from(count).unwrap_or(i32::MAX),
     };
-    let (joins, room) = after.iter().find_map(|e| match e {
+    after.iter().find_map(|e| match e {
         GameEvent::Adventure { event } => match *event {
             AdventureEvent::CreaturesJoined {
                 creature, count, ..
@@ -1194,17 +1332,6 @@ fn hired(visit: &Visit, subclass: u32, flag: Option<u8>) -> Option<Told> {
             _ => None,
         },
         _ => None,
-    })?;
-    Some(Told::Ask {
-        ask: Ask::Hire {
-            dwelling: subclass,
-            joins,
-            free: true,
-            room,
-            flag: flag.is_some(),
-        },
-        answered: Answered::Yes,
-        flag,
     })
 }
 
@@ -1288,14 +1415,15 @@ fn asked(visit: &Visit, class: u32, hero: &str) -> Option<Told> {
 /// are after: against what the hero held as its walk began, brought on by the command's events,
 /// [`Held`]), the resources gained and lost, the artifacts added, the spells learned and the
 /// creatures joined, then those with no room (the army dialog's group, `ArmyDialogOpened`).
+/// An event's (E24 M8 T9) come with its firing, in the walk's own events.
 // stub: MCL-Q54 (what the record does not tell: the parts the hero does not get)
 fn rewards(visit: &Visit) -> Rewards {
-    let mut after: Vec<GameEvent> = visit
-        .answers
-        .iter()
-        .flat_map(|(_, events)| events.iter().cloned())
-        .collect();
-    let mut before = held(visit.held, &visit.events);
+    let answered = visit.answers.iter().flat_map(|(_, events)| events.iter());
+    let mut events = visit.events.iter();
+    let fires = events.position(|e| fired(core::slice::from_ref(e)).is_some());
+    let (walked, given) = visit.events.split_at(fires.unwrap_or(visit.events.len()));
+    let mut after: Vec<GameEvent> = given.iter().chain(answered).cloned().collect();
+    let mut before = held(visit.held, walked);
     // Its guards beaten (E24 M5 T6e2, design §5.37): the rewards the battle's rest's, what the
     // battle itself changed (its experience, the spell points left) before them.
     if let Some(battle) = &visit.battle {
@@ -1349,6 +1477,18 @@ fn rewards(visit: &Visit) -> Rewards {
     }
     rewards.creatures.extend(group);
     rewards
+}
+
+/// The event `events` tell firing (E24 M8 T9: `EventFired`): its tile and the map's text; none
+/// without one.
+#[must_use]
+pub fn fired(events: &[GameEvent]) -> Option<(Pos, Option<&str>)> {
+    events.iter().find_map(|e| match e {
+        GameEvent::Adventure {
+            event: AdventureEvent::EventFired { tile: at, text, .. },
+        } => super::played::tile(at.x, at.y, at.level).map(|at| (at, text.as_deref())),
+        _ => None,
+    })
 }
 
 /// Where the rest of a won battle's visit begins among the events from its end on, `ended` (E24 M5
@@ -1476,7 +1616,9 @@ impl Kept {
             | Told::Fight { .. }
             | Told::Flagged { .. }
             | Told::Taken
+            | Told::Event { .. }
             | Told::Levels { .. }
+            | Told::Scholar(_)
             | Told::Notice(_)
             | Told::Thieves(_) => none,
         }
@@ -1544,6 +1686,19 @@ fn laid(
     art: &FindArt,
     hero: &str,
 ) -> Option<Laid> {
+    // A record's meeting (E24 M6 T9): on the visited hero's tile, from beside it.
+    if let Some(taught) = visit.scholar.as_ref().filter(|_| open.is_none()) {
+        return Some(Laid {
+            at: visit.at,
+            object: NO_OBJECT,
+            walk: visit.walk,
+            kept: Kept::default(),
+            marks: Marks::default(),
+            told: Told::Scholar(taught.clone()),
+            blocks: true,
+            levels: visit.levels.clone(),
+        });
+    }
     let Placed {
         at,
         object,
@@ -1586,6 +1741,8 @@ fn laid(
         | Told::Flagged { .. }
         | Told::Levels { .. }
         | Told::Notice(_)
+        | Told::Scholar(_)
+        | Told::Event { .. }
         | Told::Thieves(_) => false,
         Told::Find { taken, .. } => *taken,
         Told::Ask {
@@ -1679,8 +1836,9 @@ fn laid_live(
 /// Since E24 M5 T6c (design §5.34) another player's hero's or town's the same. Since E24 M5 T6e2
 /// (design §5.37, *provisional*; `MCL-STUB-9` lifted) an event's guards fought on its tile (no
 /// question asked) the same, ended or not (the record player's once ended since T6e3: [`told`]);
-/// its rewards after it not told, as an unguarded event's.
-// stub: MCL-STUB-14 (a map event's rewards not told, guarded or not)
+/// its text before it and its rewards after it not told (an unguarded event's are:
+/// [`Told::Event`], E24 M8 T9).
+// stub: MCL-STUB-14 (a guarded map event's text and rewards not told)
 // stub: MCL-STUB-22 (a guarded pile, scroll or artifact fought at once from the walk: no rest)
 fn fighting(visit: &Visit, [class, subclass]: [u32; 2]) -> Option<Told> {
     let battle = visit.battle.as_ref()?;

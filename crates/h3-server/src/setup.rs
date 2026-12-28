@@ -9,9 +9,17 @@
 //! without Begin, and it leaves the lobby, the connections still bound told `Goodbye { Abandoned }`;
 //! a drain or the server's stop, `Goodbye { Shutdown }` (a restart has none).
 //!
-//! Shaped for Begin (T7b2): the thread keeps its bound connections, their queues, the messages
-//! each passed and their accounts in one [`Bound`], so that Begin turns the setup's thread into
-//! the whole game's with its connections already bound.
+//! **Begin** (T7b2b, §8.44): the host's request is judged by the core ([`ToGame::Begin`]), its map
+//! uploaded by its connection's task and judged here ([`ToGame::File`]): refused, the setup goes
+//! on; accepted, this thread turns into the whole game's ([`whole::Prepared::run`]) under the same
+//! id and inbox, with its connections already bound: their queues, the messages each passed and
+//! their accounts, kept in one [`Bound`]. A slot without a colour hears `Goodbye { NoColour }`.
+//! While the file is judged the setup's other messages wait in the inbox.
+//!
+//! **The load mode** (E24 M8, the second look; §8.63): the host's selection is looked up among the
+//! server's saves ([`Prepared::select`]), and its Load makes the loaded game on this thread
+//! ([`Prepared::load`]: the save's lines re-run), which then becomes its as at a Begin; a save that
+//! does not load leaves the setup as it was.
 //!
 //! *Provisional* (T7b1): a drain ends a game in setup as a waiting game (it would begin a game the
 //! draining server takes no more); `setup_ms` counted from the thread's start.
@@ -19,17 +27,22 @@
 use std::collections::BTreeMap;
 use std::time::Duration;
 
+use h3_protocol::codec;
 use h3_protocol::session::{ConnId, Outbound};
 use h3_protocol::setup::Setup;
-use h3_protocol::wire::GoodbyeReason;
+use h3_protocol::wire::{ClientMessage, GoodbyeReason, Refusal, ServerMessage};
 use tokio::sync::mpsc;
 use tokio::time::Instant;
 
 use crate::game::{Frame, Hosting, Outbox, ToGame, close_all, shut_down, turn_away};
-use crate::registry::{Shared, lock};
+use crate::registry::{self, Shared, lock};
+use crate::upload::File;
+use crate::whole;
+use crate::whole::begin::Choices;
+use crate::whole::loading;
 
 /// The connections bound to a game in setup's thread (E24 M8 T7b1): what Begin hands the whole
-/// game's thread (T7b2), its connections already bound.
+/// game (T7b2b), its connections already bound; none for a game that starts otherwise.
 #[derive(Debug, Default)]
 pub(crate) struct Bound {
     /// Each connection's queue of frames from the game.
@@ -56,7 +69,12 @@ pub(crate) struct Prepared {
     game: u32,
     setup: Setup,
     lifetime: Duration,
+    /// The save the host selected in the load mode (E24 M8, the second look): its id and key.
+    save: Option<(String, String)>,
 }
+
+/// A whole game a setup became, and each coloured slot's connection with its player.
+type Seated = (whole::Prepared, Vec<(ConnId, u8)>);
 
 impl Prepared {
     /// The game in setup `game` of `setup`, ending `setup_ms` milliseconds after its thread starts
@@ -66,13 +84,20 @@ impl Prepared {
             game,
             setup,
             lifetime: Duration::from_millis(setup_ms),
+            save: None,
         }
     }
 
     /// The setup's loop until it ends: one event at a time through the core, its frames queued
     /// after it ([`deliver`]); then the lobby hears what it lists, and a drain or a stop its full
-    /// inbox missed is taken (M2 T5e's review).
-    fn serve(&mut self, inbox: &mut mpsc::Receiver<ToGame>, registry: &Shared, bound: &mut Bound) {
+    /// inbox missed is taken (M2 T5e's review). The whole game it became, if it began; `None`
+    /// once it left the lobby.
+    fn serve(
+        &mut self,
+        inbox: &mut mpsc::Receiver<ToGame>,
+        registry: &Shared,
+        bound: &mut Bound,
+    ) -> Option<Seated> {
         let game = self.game;
         let timer = tokio::runtime::Builder::new_current_thread()
             .enable_time()
@@ -81,7 +106,8 @@ impl Prepared {
             Ok(timer) => timer,
             Err(e) => {
                 eprintln!("h3-server: setup {game}: no timer ({e}): it ends");
-                return shut_down(game, (&BTreeMap::new(), false, None), registry, inbox);
+                shut_down(game, (&BTreeMap::new(), false, None), registry, inbox);
+                return None;
             }
         };
         let due = Instant::now() + self.lifetime;
@@ -95,7 +121,8 @@ impl Prepared {
                 Ok(None) => break,
                 Err(_) => {
                     eprintln!("h3-server: setup {game}: not begun in time");
-                    return abandon(game, (&bound.outboxes, &[]), registry, inbox);
+                    abandon(game, (&bound.outboxes, &[]), registry, inbox);
+                    return None;
                 }
             };
             let mut out = Vec::new();
@@ -112,24 +139,65 @@ impl Prepared {
                 ToGame::Message { conn, message } => {
                     let k = bound.passed.entry(conn).or_default();
                     *k += 1;
-                    self.setup.handle(conn, message, &mut out);
-                    left = (!self.setup.holds(conn)).then_some((conn, *k));
+                    let k = *k;
+                    match message {
+                        ClientMessage::SetupSelectSave { entry, save, key } => {
+                            let asked = (conn, entry);
+                            if let Err(reason) = self.select(asked, (save, key), registry, &mut out)
+                            {
+                                out.push(refused(conn, reason));
+                            }
+                        }
+                        ClientMessage::SetupLoad {} => match self.setup.load(conn, &mut out) {
+                            Ok(()) => {
+                                // Told before the game is made: the guests wait.
+                                deliver(&mut self.setup, bound, std::mem::take(&mut out), None);
+                                match self.load(registry) {
+                                    Ok(seated) => {
+                                        dismiss(bound, &seated.1);
+                                        return Some(seated);
+                                    }
+                                    Err(reason) => self.setup.resume(Some(reason), &mut out),
+                                }
+                            }
+                            Err(reason) => out.push(refused(conn, reason)),
+                        },
+                        message => self.setup.handle(conn, message, &mut out),
+                    }
+                    left = (!self.setup.holds(conn)).then_some((conn, k));
                 }
                 ToGame::Closed { conn } => {
                     bound.forget(conn);
                     self.setup.disconnected(conn, &mut out);
                 }
+                // A task that is gone hears nothing: its connection's `Closed` follows.
+                ToGame::Begin { conn, file, asked } => {
+                    let _ = asked.send(self.setup.begin(conn, file, &mut out));
+                }
+                // The host's that began it: one that left meanwhile ended its Begin.
+                ToGame::File { conn, file } if self.setup.begins(conn) => {
+                    match file.map(|file| self.begin(file, registry)) {
+                        Some(Ok(seated)) => {
+                            dismiss(bound, &seated.1);
+                            return Some(seated);
+                        }
+                        Some(Err(reason)) => self.setup.resume(Some(reason), &mut out),
+                        None => self.setup.resume(None, &mut out),
+                    }
+                }
                 // Its clock is its own.
-                ToGame::Tick => {}
+                ToGame::File { .. } | ToGame::Tick => {}
                 ToGame::Drain | ToGame::Stop => {
-                    return shut_down(game, (&bound.outboxes, false, None), registry, inbox);
+                    shut_down(game, (&bound.outboxes, false, None), registry, inbox);
+                    return None;
                 }
             }
             let closed: Vec<ConnId> = out.iter().filter(|o| o.close).map(|o| o.to).collect();
             deliver(&mut self.setup, bound, out, left);
             if self.setup.ended() {
                 eprintln!("h3-server: setup {game}: its last slot left");
-                return abandon(game, (&bound.outboxes, &closed), registry, inbox);
+                abandon(game, (&bound.outboxes, &closed), registry, inbox);
+                return None;
             }
             let now = self.setup.info();
             let signal = {
@@ -141,18 +209,113 @@ impl Prepared {
                 registry.signal()
             };
             if signal.is_some() {
-                return shut_down(game, (&bound.outboxes, false, None), registry, inbox);
+                shut_down(game, (&bound.outboxes, false, None), registry, inbox);
+                return None;
             }
         }
         lock(registry).leave(game);
+        None
+    }
+
+    /// The save `save`, its id and key, selected by connection `conn` for the list's entry `entry`
+    /// (E24 M8, the second look; `SetupSelectSave`): looked up and told to every slot, or why not, the
+    /// selection as it was.
+    fn select(
+        &mut self,
+        (conn, entry): (ConnId, u32),
+        save: (String, String),
+        registry: &Shared,
+        out: &mut Vec<Outbound>,
+    ) -> Result<(), Refusal> {
+        self.setup.may_select_save(conn, entry)?;
+        let with = registry::restorer(registry);
+        let (mark, path) = with.stores.saves.find(&save.0, &save.1)?;
+        let heroes = loading::selectable(&with, (mark.game, &path));
+        let heroes = heroes.map_err(loading::unreadable(self.game))?;
+        self.setup.select_save(entry, (mark.summary, heroes), out);
+        self.save = Some(save);
+        Ok(())
+    }
+
+    /// The whole game that goes on from the selected save with the setup's slots (E24 M8, the second
+    /// look; `registry::load_setup`), or why not, the setup going on.
+    fn load(&self, registry: &Shared) -> Result<Seated, Refusal> {
+        let begun = self.setup.begun()?;
+        let (id, key) = self.save.as_ref().ok_or(Refusal::NoSelection)?;
+        let saves = lock(registry).saves();
+        let (mark, path) = saves.find(id, key)?;
+        let info = self.setup.info();
+        let of = (self.game, &info);
+        let seated = registry::load_setup(registry, of, (&mark, &path), &begun)?;
+        saves.loaded(id);
+        eprintln!("h3-server: setup {} begun from save {id}", self.game);
+        Ok(seated)
+    }
+
+    /// The whole game the setup becomes with its host's uploaded `file` (E24 M8 T7b2b), or why it
+    /// does not begin: the conditions again, the file accepted as the map the guests saw with the
+    /// setup's choices (`registry::begin_host_map`, within the upload's place), the lobby's entry
+    /// turned (`registry::begin_setup`); each held colour its slot's, every other the computer's.
+    fn begin(&self, file: File, registry: &Shared) -> Result<Seated, Refusal> {
+        let begun = self.setup.begun()?;
+        let slot = |colour: u8| begun.seats.iter().find(|&&(_, held)| held == Some(colour));
+        let choices = Choices {
+            humans: std::array::from_fn(|c| u8::try_from(c).is_ok_and(|c| slot(c).is_some())),
+            summary: begun.summary.clone(),
+            records: begun.records,
+            difficulty: begun.difficulty,
+            duration: begun.duration,
+        };
+        let map = registry::begin_host_map(registry, &begun.rules, (file.bytes, &choices));
+        drop(file.place);
+        let map = map.map_err(|refused| refused.refusal())?;
+        // The map's players by index, each with its colour.
+        let players = || (0..=u8::MAX).zip(map.offer.setup.players.iter().map(|p| p.colour));
+        let computers: Vec<u8> = (players().filter(|&(_, colour)| slot(colour).is_none()))
+            .map(|(player, _)| player)
+            .collect();
+        let seated = |&(conn, held): &(ConnId, Option<u8>)| {
+            let (player, _) = players().find(|&(_, colour)| held == Some(colour))?;
+            Some((conn, player))
+        };
+        let seats = begun.seats.iter().filter_map(seated).collect();
+        let named = |(_, colour): (u8, u8)| begun.names.get(usize::from(colour)).cloned();
+        let names = players().map(|player| named(player).unwrap_or_default());
+        let names = names.collect();
+        let game = registry::begin_setup(registry, self.game, (&map, &computers), names)?;
+        eprintln!("h3-server: setup {} begun", self.game);
+        Ok((game, seats))
     }
 }
 
 impl Hosting for Prepared {
-    /// The game in setup's thread: its loop until it ends ([`Prepared::serve`]).
+    /// The game in setup's thread: its loop until it ends ([`Prepared::serve`]), then the whole
+    /// game's it became.
     fn host(mut self, mut inbox: mpsc::Receiver<ToGame>, registry: &Shared) {
         let mut bound = Bound::default();
-        self.serve(&mut inbox, registry, &mut bound);
+        if let Some((game, seats)) = self.serve(&mut inbox, registry, &mut bound) {
+            game.run(inbox, registry, (bound, seats));
+        }
+    }
+}
+
+/// The setup began with `seats`: every other connection bound to it hears its slot held no colour,
+/// its last frame, and is the game's no more.
+fn dismiss(bound: &mut Bound, seats: &[(ConnId, u8)]) {
+    let seated: Vec<ConnId> = seats.iter().map(|&(conn, _)| conn).collect();
+    close_all(&bound.outboxes, &seated, GoodbyeReason::NoColour);
+    let bare = bound.outboxes.keys().filter(|conn| !seated.contains(conn));
+    for conn in bare.copied().collect::<Vec<_>>() {
+        bound.forget(conn);
+    }
+}
+
+/// `Refused` for `reason` to connection `to`.
+fn refused(to: ConnId, reason: Refusal) -> Outbound {
+    Outbound {
+        to,
+        frame: codec::encode_text(&ServerMessage::Refused { reason }),
+        close: false,
     }
 }
 

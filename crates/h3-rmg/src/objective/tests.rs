@@ -7,26 +7,59 @@ use alloc::vec::Vec;
 
 use super::LayoutObjective as Aim;
 use super::*;
+use crate::part::ZoneKind;
 use crate::plan::Connected;
 use crate::plan::tests::{connection, drawn, generator, zone};
+use crate::settings::COLOURS;
 use crate::template::KeptTemplate;
 
 /// The measure of the map of `levels` ([`drawn`]'s letters), whose zone k has base size
 /// `bases[k]`, stands on the level holding its digit (none: level 0) and has its cells' box,
 /// with the connections `ways` (their zones and the ways made); `water` zones have water terrain.
+/// No sea is asked for ([`aimed`]).
 fn measured(
     levels: &[&[&str]],
     bases: &[i32],
     ways: &[([usize; 2], &[Way])],
     water: &[usize],
 ) -> LayoutMeasure {
+    aimed(levels, bases, ways, water, None)
+}
+
+/// [`measured`] with the sea's target.
+fn aimed(
+    levels: &[&[&str]],
+    bases: &[i32],
+    ways: &[([usize; 2], &[Way])],
+    water: &[usize],
+    sea: Option<u16>,
+) -> LayoutMeasure {
+    started(levels, bases, ways, water, sea, &[])
+}
+
+/// [`aimed`] with players in the zones of `starts`, one or none each.
+fn started(
+    levels: &[&[&str]],
+    bases: &[i32],
+    ways: &[([usize; 2], &[Way])],
+    water: &[usize],
+    sea: Option<u16>,
+    starts: &[Option<u8>],
+) -> LayoutMeasure {
     let cells = drawn(levels);
+    let mut positions = [None; COLOURS];
+    positions[..starts.len()].copy_from_slice(starts);
     let template = KeptTemplate {
         index: 0,
         zones: (0..)
             .zip(bases)
             .map(|(id, &base_size)| crate::part::Zone {
                 base_size,
+                kind: match starts.get(id as usize) {
+                    Some(_) => ZoneKind::HumanStart,
+                    None => ZoneKind::Treasure,
+                },
+                ownership: id + 1,
                 ..zone(id)
             })
             .collect(),
@@ -64,8 +97,8 @@ fn measured(
         ways: ways.iter().map(|w| w.1.to_vec()).collect(),
         ..Connected::default()
     };
-    let state = StepState::new(&template, &cells, &zones, &[], Some(&connected));
-    LayoutMeasure::new(&state).unwrap()
+    let state = StepState::new(&template, &positions, &cells, &zones, &[], Some(&connected));
+    LayoutMeasure::new(&state, sea).unwrap()
 }
 
 /// `objective` as (value, of, score).
@@ -93,7 +126,9 @@ fn the_objectives_are_listed_in_order_with_names_of_their_own() {
             "spread",
             "pieces",
             "levels",
-            "no_zone"
+            "no_zone",
+            "sea",
+            "starts"
         ]
     );
 }
@@ -313,10 +348,55 @@ fn land_off_its_zones_largest_piece_and_cells_of_no_zone_are_counted() {
     let m = measured(&[&["0w", "w0"]], &[10], &[], &[]);
     assert_eq!((m.zones[0].land, m.zones[0].outside), (2, 0));
     assert_eq!(of(&m, Aim::NoZone), (0, 4, 0));
+    // Nor is one of the water zones whose number reads as below 0 no zone.
+    let m = measured(&[&["0W", "W."]], &[10], &[], &[]);
+    assert_eq!(of(&m, Aim::NoZone), (1, 4, 2_500));
     // No land at all.
     let m = measured(&[&["~"]], &[10], &[], &[]);
     assert_eq!(of(&m, Aim::Pieces), (0, 0, 0));
     assert_eq!(of(&m, Aim::NoZone).2, WORST);
+}
+
+// covers: RMG-AIM-012
+#[test]
+fn the_sea_is_held_against_its_target() {
+    // The sea of the map of `levels` against `target`.
+    let at_sea = |levels: &[&[&str]], target: u16| {
+        let m = aimed(levels, &[10], &[], &[], Some(target));
+        of(&m, Aim::Sea)
+    };
+    // 5 of 25 cells: a fifth, a zone's own sea and no zone's alike.
+    let fifth = ["0~000", "00w00", "0000~", "w00~0", "00000"];
+    assert_eq!(at_sea(&[&fifth], 2_000), (0, 10_000, 0));
+    // Half of the target and twice it are as far off.
+    assert_eq!(at_sea(&[&fifth], 4_000), (5_000, 10_000, 5_000));
+    assert_eq!(at_sea(&[&fifth], 1_000), (5_000, 10_000, 5_000));
+    // No water at all is the worst.
+    let dry = ["00", ".0"];
+    assert_eq!(at_sea(&[&dry], 2_000).2, WORST);
+    // Meant dry, the water's part of a fifth of the level: 1 cell of 25, then 5, then all.
+    let pond = ["00000", "00~00", "00000", "00000", "00000"];
+    assert_eq!(at_sea(&[&dry], 0), (0, 10_000, 0));
+    assert_eq!(at_sea(&[&pond], 0), (2_000, 10_000, 2_000));
+    assert_eq!(at_sea(&[&fifth], 0), (10_000, 10_000, WORST));
+    assert_eq!(at_sea(&[&["~~~~~"; 5]], 0).2, WORST);
+    // Level 0 alone counts.
+    assert_eq!(at_sea(&[&fifth, &["~~~~~"; 5]], 2_000).2, 0);
+    // No target (no water): nothing to measure.
+    assert_eq!(
+        of(&measured(&[&fifth], &[10], &[], &[]), Aim::Sea),
+        (0, 0, 0)
+    );
+}
+
+// covers: RMG-AIM-012
+#[test]
+fn a_map_with_water_has_a_target_for_its_sea() {
+    let of = |water| sea_target(water, SEA_TARGETS);
+    assert_eq!(of(Water::None), None);
+    assert_eq!(of(Water::Normal), Some(2_000));
+    assert_eq!(of(Water::Islands), Some(5_000));
+    assert_eq!(of(Water::Random), None);
 }
 
 // covers: RMG-AIM-001
@@ -328,6 +408,33 @@ fn before_step_6_there_is_nothing_to_measure() {
         connections: Vec::new(),
     };
     let cells = Cells::new(2, 1);
-    let state = StepState::new(&template, &cells, &[], &[], None);
-    assert_eq!(LayoutMeasure::new(&state), None);
+    let state = StepState::new(&template, &[None; 8], &cells, &[], &[], None);
+    assert_eq!(LayoutMeasure::new(&state, None), None);
+}
+
+// covers: RMG-AIM-013
+/// The players' starts: land for its demand, and the ways to the template zones beside them, not to
+/// step 2's water zone.
+#[test]
+fn unlike_starts_are_measured() {
+    // Zones 0 and 1 of 8 and 6 cells, zone 2 between them, 3 the water's.
+    let map: &[&str] = &[
+        "0000...", "0000...", "2222...", "2222...", "1111...", "11.....", "3333...",
+    ];
+    let ways: &[([usize; 2], &[Way])] = &[([0, 2], &[]), ([2, 1], &[]), ([1, 3], &[])];
+    let measure = |starts: &[Option<u8>]| started(&[map], &[10; 4], ways, &[3], None, starts);
+    let m = measure(&[Some(3), Some(0)]);
+    // Zone 0's middle is 2 rows above zone 2's, zone 1's 1.83 below and a third of a column off.
+    let ways = 1.0 - ((1.0_f64 + 5.5 * 5.5) / 9.0).sqrt() / 2.0;
+    let ways = (ways * 1e4).round() as u32;
+    let [land, way] = m.starts.map(Option::unwrap);
+    assert_eq!(land, 2_500);
+    assert!(way.abs_diff(ways) < 10, "{way} {ways}");
+    assert_eq!(of(&m, Aim::Starts).0, u64::from(land + way));
+    assert_eq!(of(&m, Aim::Starts).1, 20_000);
+    // One player, or none: nothing to measure.
+    for starts in [&[Some(3), None][..], &[None, None], &[]] {
+        let m = measure(starts);
+        assert_eq!((m.starts, of(&m, Aim::Starts)), ([None; 2], (0, 0, 0)));
+    }
 }

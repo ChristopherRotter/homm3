@@ -236,18 +236,18 @@ fn another_s_guarded_dwelling_is_fought_by_the_system_and_a_win_flags_it_then_as
         state.decision(RED).map(|offer| offer.kind.clone()),
         Some(guarded(&rules))
     );
-    // E31 T6e4b1 (row 27): red's world keeps the guards its question names, at the least count
+    // E31 T6e4b1 (row 27): red's world keeps the guards its question names, at the middle count
     // of their word.
     world::holds(&state, &rules);
     let world = state.world(&rules, RED, world::WORLD_SEED);
     let words = rules.adventure().params().monsters().unwrap();
-    let least = words.count_floor(words.count_word(6));
+    let middle = words.count_middle(words.count_word(6));
     assert_eq!(
         world.adventure().dwelling_guards(0),
         [ArmyStack {
             slot: 0,
             creature: GOG,
-            count: least,
+            count: middle,
         }]
     );
     // The open question is hashed (its tag, creature and word): declined, the state hashes

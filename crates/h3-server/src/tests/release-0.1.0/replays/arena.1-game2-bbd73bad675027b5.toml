@@ -1,0 +1,67 @@
+commands = [
+    "A move 138",
+    "D move 62",
+    "A move 174",
+    "D move 81",
+    "A move 175",
+    "D move 111",
+    "A attack 1 128",
+    "A attack 1 128",
+    "D attack 0 127",
+    "A attack 1 128",
+    "D attack 0 112",
+]
+checkpoints = ["0x67498869f865453d"]
+
+[replay]
+format = 33
+engine = "0.1.0"
+scenario = "duel"
+seed = "17378153873080817300"
+packs = [[
+    "synthetic",
+    "0.1.0",
+]]
+profile = "synthetic:faithful"
+ruleset_hash = "0x38348d5feec01c07"
+battle_ruleset_hash = "0x96d606816288d83f"
+rng = "xoshiro256starstar+splitmix64"
+rng_version = 1
+hash = "fnv1a64-le"
+hash_version = 1
+battle_state_hash_version = 57
+checkpoint_every = 10
+
+[setup]
+terrain = "synthetic:meadow"
+
+[[setup.obstacles]]
+hexes = [
+    123,
+    124,
+]
+anchor = 123
+kind = "synthetic:boulder"
+
+[[setup.obstacles]]
+hexes = [
+    92,
+    108,
+    109,
+]
+anchor = 108
+kind = "synthetic:crag"
+
+[[attacker]]
+slot = 0
+creature = "synthetic:brute"
+count = 8
+
+[[defender]]
+slot = 0
+creature = "synthetic:spearman"
+count = 20
+
+[result]
+winner = "attacker"
+final_hash = "0x0beb95317b4ee067"

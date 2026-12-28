@@ -9,6 +9,7 @@ use super::*;
 use h3_ui::message::Style;
 
 use super::turns::{laid, started_by};
+use crate::live::{TownName, TownStatus};
 
 /// The recorded sequences (`clients/map/sequences.toml`).
 const SEQUENCES: &str = include_str!("../../../../../map/sequences.toml");
@@ -51,7 +52,7 @@ const OBJECT: usize = 4;
 const BATTLE: u32 = 4;
 
 /// A fight's facts.
-fn fight(winner: i32, after: AfterBattle) -> Fight {
+pub(super) fn fight(winner: i32, after: AfterBattle) -> Fight {
     Fight {
         attacker: 278,
         battle: BATTLE,
@@ -70,7 +71,7 @@ fn fight(winner: i32, after: AfterBattle) -> Fight {
 /// A sequence's find as the binary builds it from a record (the boxes' texts here their own): the
 /// Peasants fought at once, beaten or retreated from; the mine's question, its OK the battle, its
 /// boxes after it and the flag (retreated from: none of them, the hero gone, E24 M5 T1b).
-fn battled(id: &str) -> Found {
+pub(super) fn battled(id: &str) -> Found {
     let plain = Found {
         marked: None,
         at: AT,
@@ -144,7 +145,7 @@ fn battled(id: &str) -> Found {
 }
 
 /// A battle sequence's start, its actions, its end and its timeline.
-fn battling(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
+pub(super) fn battling(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
     let sequences = Sequences::parse(SEQUENCES).unwrap();
     let entry = BATTLING.iter().find(|(b, ..)| *b == id).unwrap();
     let (mut start, actions, ms, timeline) = started_by(sequences.get(id).unwrap(), entry);
@@ -538,7 +539,7 @@ fn a_town_taken_is_the_viewer_s_at_the_fade_in_s_end() {
     let l = run_start(&start, &actions, 1309);
     assert_eq!(l.kingdom.towns.len(), 1);
     let l = run_start(&start, &actions, 1310);
-    assert!(l.owners.contains(&(BLUE_TOWN, 0)));
+    assert!(l.owners.contains(&(BLUE_TOWN, Some(0))));
     assert_eq!(l.drawn().minimap.owners, l.owners);
     assert_eq!(l.kingdom.towns.len(), 2);
     assert_eq!(l.drawn().kingdom.towns.len(), 2);
@@ -551,7 +552,7 @@ fn a_town_taken_is_the_viewer_s_at_the_fade_in_s_end() {
         fight.after = AfterBattle::Lost;
     }
     let l = run_start(&start, &actions, 1310);
-    assert!(!l.owners.contains(&(BLUE_TOWN, 0)));
+    assert!(!l.owners.contains(&(BLUE_TOWN, Some(0))));
     assert_eq!(l.state(1310).hero, None);
 }
 
@@ -615,13 +616,36 @@ fn a_town_s_beaten_visitor_leaves_before_the_town_is_taken() {
     let l = run_start(&start, &actions, 1310);
     assert_eq!(l.drawn().left, [1]);
     assert!(l.dissolving.is_some());
-    assert!(!l.owners.contains(&(BLUE_TOWN, 0)));
+    assert!(!l.owners.contains(&(BLUE_TOWN, Some(0))));
     assert_eq!(l.kingdom.towns.len(), 1);
     let l = run_start(&start, &actions, 1830);
     assert!(l.dissolving.is_none());
-    assert!(l.owners.contains(&(BLUE_TOWN, 0)));
+    assert!(l.owners.contains(&(BLUE_TOWN, Some(0))));
     assert_eq!(l.kingdom.towns.len(), 2);
     assert_eq!(l.drawn().minimap.owners, l.owners);
+    assert_eq!(l.chosen.towns.last(), Some(&None));
+    // Its choice as the record told it (E24 M8 T10): its find's walk's.
+    let chosen = ChosenTown {
+        at: gate,
+        status: TownStatus {
+            name: TownName::Record(3),
+            buildings: 1 << 10,
+            garrison: false,
+            army: [None; 7],
+            silo: Vec::new(),
+            income: 500,
+        },
+    };
+    let took = TownListed {
+        row: KingdomTown::default(),
+        chosen: chosen.clone(),
+    };
+    let mut told = start.clone();
+    told.finds[0].walk = Some(0);
+    told.took = Arc::new(vec![(1, took.clone()), (0, took)]);
+    let l = run_start(&told, &actions, 1830);
+    assert_eq!(l.kingdom.towns.len(), 2);
+    assert_eq!(l.chosen.towns.last(), Some(&Some(chosen)));
     // Not taken (a garrison hero behind it): the visitor alone leaves (the hero's defence).
     if let Some(fight) = &mut start.finds[0].fight {
         fight.defender = Some(Defender::Hero);
@@ -629,7 +653,7 @@ fn a_town_s_beaten_visitor_leaves_before_the_town_is_taken() {
     }
     let l = run_start(&start, &actions, 1830);
     assert_eq!(l.drawn().left, [1]);
-    assert!(!l.owners.contains(&(BLUE_TOWN, 0)));
+    assert!(!l.owners.contains(&(BLUE_TOWN, Some(0))));
     assert_eq!(l.kingdom.towns.len(), 1);
 }
 
@@ -652,8 +676,8 @@ fn a_retreat_s_hero_leaves_and_the_next_is_chosen() {
     start.chosen.heroes.truncate(1);
     start.chosen.towns = vec![Some(ChosenTown {
         at: Pos { x: 16, y: 12, z: 0 },
-        status: crate::live::TownStatus {
-            name: crate::live::TownName::Record(0),
+        status: TownStatus {
+            name: TownName::Record(0),
             buildings: 0,
             garrison: false,
             army: [None; 7],
@@ -684,7 +708,7 @@ fn a_mine_s_guards_boxes_and_flag_after_the_battle() {
     let l = run_to("battle-mine", 2959);
     assert!(l.owners.is_empty());
     let l = run_to("battle-mine", 2960);
-    assert_eq!(l.owners.to_vec(), [(OBJECT, 0)]);
+    assert_eq!(l.owners.to_vec(), [(OBJECT, Some(0))]);
 }
 
 #[test]
@@ -784,12 +808,14 @@ fn record_walk(to: Pos, battle: Option<u32>) -> Move {
     Move {
         tiles: vec![to],
         points: vec![Some(1460)],
+        can_move: None,
         revealed: vec![Vec::new()],
         sea: None,
         battle,
         boats: Vec::new(),
         stops: None,
         sighted: Sighted::default(),
+        flying: false,
     }
 }
 
@@ -876,7 +902,7 @@ fn a_record_s_mine_guards_battle_is_handed_over_once_and_its_boxes_answered() {
     assert!(d.battles.is_empty());
     assert_eq!(l.battles().len(), 1);
     assert!(l.switching.is_none() && l.boxed.is_none());
-    assert_eq!(l.owners.to_vec(), [(OBJECT, 0)]);
+    assert_eq!(l.owners.to_vec(), [(OBJECT, Some(0))]);
 }
 
 #[test]
@@ -1348,7 +1374,7 @@ fn a_live_answer_s_battle_asks_the_host_and_shows_the_answer_given() {
     let host = start.host.as_ref().unwrap();
     assert_eq!(host.answer(key), Some(&rest));
     let l = run_start(&start, &actions, 3_600);
-    assert_eq!(l.owners.to_vec(), [(OBJECT, 0)]);
+    assert_eq!(l.owners.to_vec(), [(OBJECT, Some(0))]);
     assert_eq!(l.switching, None);
 }
 
@@ -1607,11 +1633,12 @@ fn how_a_move_began_says_whether_its_battle_asks_the_music_again() {
     };
     Arc::make_mut(&mut l.finds).extend([battled("battle-won"), offer]);
     let asks = |l: &Loop| [0, 1, 2].map(|i| l.asks_again(i));
-    assert_eq!(asks(&l), [true; 3]);
+    let (none, battle) = (Due::None, Due::Battle);
+    assert_eq!(asks(&l), [battle; 3]);
     l.by = By::Key;
-    assert_eq!(asks(&l), [false, false, true]);
+    assert_eq!(asks(&l), [none, none, battle]);
     l.by = By::Space;
-    assert_eq!(asks(&l), [false; 3]);
+    assert_eq!(asks(&l), [none; 3]);
 }
 
 #[test]
@@ -1696,7 +1723,7 @@ fn a_guards_battle_s_rest_waits_for_the_winner_s_level_ups() {
         panic!("the rest's box");
     };
     l.answered(4, i, k + 1, *answer).unwrap();
-    assert_eq!(l.owners.to_vec(), [(OBJECT, 0)]);
+    assert_eq!(l.owners.to_vec(), [(OBJECT, Some(0))]);
     assert_eq!(l.asked, KIND_FOUND);
     assert_eq!(l.rest, None);
     // No rest: the visit ends.
@@ -1957,6 +1984,7 @@ fn hidden(asked: u32, answers: [Option<bool>; 2], ended: Option<u32>) -> Hidden 
             at,
             dialog: laid("Victory.", Style::Ok),
             track: "win battle".into(),
+            clip: None,
         }),
     }
 }

@@ -28,19 +28,22 @@ use alloc::vec::Vec;
 use core::iter;
 
 use crate::clock::{ChatLine, Said};
-use crate::finds::HeroShown;
+use crate::finds::{Gain, HeroShown};
+use h3_map::model::Pos;
 use h3_ui::message::MessageBox;
 use h3_ui::town_gate::Open as TownGate;
 
-use crate::live::{Buttons, Cast, Stack};
+use crate::live::{Buttons, Cast, Stack, TownListed};
+use crate::popup::{Popup, PopupAsked};
 use crate::reach::{
     AnswerAsked, BattleAsked, BookAsked, Closing, Fought, HeroAsked, HiddenAsked, LevelAsked,
-    Reach, RevisitAsked, Stand, TargetAsked, ThievesAsked, TownAsked, WalkAsked,
+    Reach, RevisitAsked, ShipyardAsked, Stand, TargetAsked, ThievesAsked, TownAsked, WalkAsked,
+    WayAsked, WayGiven,
 };
 use crate::sound::Cue;
 use crate::timeline::{
-    Action, Answer, Cursor, Defend, Draw, Found, Grafts, Grown, Hero, HiddenAsk, LevelBox, Loop,
-    Move, NextTurn, Rules, Start, Typed, Unplayable,
+    Action, Answer, Cursor, Defend, Draw, Found, Grafts, Grown, Hero, HiddenAsk, HostBox,
+    HostClose, LevelBox, Loop, Move, NextTurn, Options, Rules, Sighted, Start, Typed, Unplayable,
 };
 
 /// What the screen shows from a millisecond on.
@@ -134,6 +137,23 @@ impl Replay {
         })
     }
 
+    /// The loop started again from `start`, which holds since what the host answered to what the loop's
+    /// start asked at 0 (E24 M8 T8a: the reach under a mouse that is over the map as the view opens;
+    /// an answer given to the loop is run again from 1 on at the earliest): the changes kept forgotten,
+    /// the actions given kept, the cues taken not given again.
+    ///
+    /// # Errors
+    /// As [`Replay::new`]'s; nothing changed then.
+    pub fn start_again(&mut self, rules: Rules, start: &Start) -> Result<(), Unplayable> {
+        let again = Self::new(rules, start, self.actions.clone())?;
+        *self = Self {
+            taken: self.taken,
+            ..again
+        };
+        self.rewind();
+        Ok(())
+    }
+
     /// Back to 0 (the changes kept forgotten; the actions given kept), the sound from its start:
     /// the cues at 0 given again.
     pub fn restart(&mut self) {
@@ -200,6 +220,12 @@ impl Replay {
     #[must_use]
     pub fn switched(&self, battle: u32) -> bool {
         self.l.switched(battle)
+    }
+
+    /// The map as far as it ran (E24 M8 T9, R3-9: compared with its view).
+    #[must_use]
+    pub fn map(&self) -> &Loop {
+        &self.l
     }
 
     /// The last millisecond run.
@@ -276,6 +302,12 @@ impl Replay {
         self.again_from(t.max(1));
     }
 
+    /// What the turn's timer running has left at `t` ([`Loop::timer_rest`]).
+    #[must_use]
+    pub fn timer_rest(&self, t: u32) -> Option<u32> {
+        self.l.timer_rest(t)
+    }
+
     /// The host's turn's timer ran again at `t` with `left` ms left (E24 M8 T6b3,
     /// [`Loop::timer_resume`]): known to the loop from 0 on, it runs again from the latest change
     /// kept before `t`.
@@ -333,10 +365,48 @@ impl Replay {
         self.again_from(t.max(1));
     }
 
+    /// The chat as the battle handed over at `t` left it (E24 M8, [`Loop::chat_left`]): given
+    /// before the battle's result ([`Replay::add_battle`]) or without one, it is known to the loop
+    /// from 0 on, which runs again from the latest change kept before `t`.
+    pub fn chat_left(&mut self, t: u32, lines: &[ChatLine]) {
+        self.each(|l| l.chat_left(t, lines.to_vec()));
+        self.again_from(t.max(1));
+    }
+
+    /// What the host told of the map at `t` (E24 M8 T9, [`Loop::learn`]): known to the loop from 0
+    /// on, it runs again from the latest change kept before `t`.
+    pub fn learn(&mut self, t: u32, told: &Sighted) {
+        self.each(|l| l.learn(t, told.clone()));
+        self.again_from(t.max(1));
+    }
+
+    /// What a window over the map changed in the map's status window at `t` while it stays open
+    /// (E24 M6 T9, [`Loop::enlist`]): known to the loop from 0 on, it runs again from the latest
+    /// change kept before `t`.
+    pub fn enlist(&mut self, t: u32, gain: Gain) {
+        self.each(|l| l.enlist(t, gain));
+        self.again_from(t.max(1));
+    }
+
+    /// What the answer to a turn's start's question changed of a hero's status, told at `t` (E24
+    /// M6, [`Loop::equipped`]): known to the loop from 0 on, it runs again from the latest change
+    /// kept before `t`.
+    pub fn equipped(&mut self, t: u32, hero: (u8, HeroShown)) {
+        self.each(|l| l.equipped(t, hero));
+        self.again_from(t.max(1));
+    }
+
     /// The lines typed in the view as far as the loop ran (E24 M8 T5b2c4b, [`Loop::typed`]).
     #[must_use]
     pub fn typed(&self) -> &[(u32, Typed)] {
         self.l.typed()
+    }
+
+    /// The questions among the turns' starts' boxes answered as far as the loop ran (E24 M6,
+    /// [`Loop::start_answers`]).
+    #[must_use]
+    pub fn start_answers(&self) -> &[(u32, bool)] {
+        self.l.start_answers()
     }
 
     /// Whether the chat edit is open as far as the loop ran (E24 M8 T5b2c4b, [`Loop::chatting`]).
@@ -389,11 +459,68 @@ impl Replay {
         self.again_from(t.max(1));
     }
 
+    /// The box `dialog` told by the host at `t` (E24 M8 T8b, [`Loop::say_box`]), after the turns
+    /// told so far, closing by itself after `ms`, its close giving `adds` ([`HostBox::adds`]): known to the loop from 0 on, it runs again from
+    /// the latest change kept before `t`. The box as told, for the headless check.
+    pub fn say_box(
+        &mut self,
+        t: u32,
+        dialog: Arc<MessageBox>,
+        (ms, adds): (Option<u32>, [i32; 7]),
+    ) -> HostBox {
+        let said = HostBox {
+            at: t,
+            after: self.l.told_turns(),
+            dialog,
+            ms,
+            adds,
+        };
+        self.each(|l| l.say_box(said.clone()));
+        self.again_from(t.max(1));
+        said
+    }
+
+    /// The last town's warning `dialog` of the End Turn whose change asked the host at `t` (E24 M8
+    /// T8b, [`Loop::warn_turns`]), the loop run again from before it.
+    pub fn warn_turns(&mut self, t: u32, dialog: &Arc<MessageBox>) {
+        self.each(|l| l.warn_turns(t, Arc::clone(dialog)));
+        self.again_from(t.max(1));
+    }
+
+    /// Whether a box of the host's is open as far as the loop ran.
+    #[must_use]
+    pub fn box_told(&self) -> bool {
+        self.l.box_told()
+    }
+
+    /// The close of the host's box `k` at or before `t`: its millisecond and its button.
+    #[must_use]
+    pub fn box_closed(&self, k: usize, t: u32) -> Option<(u32, u16)> {
+        let closed = self.l.boxes_closed().iter();
+        let own = closed.filter(|&&(of, at, _): &&HostClose| of == k && at <= t);
+        own.map(|&(_, at, id)| (at, id)).next()
+    }
+
+    /// Whether the map stands idle at `t` with everything the host told shown (E24 M8 T8b,
+    /// [`Loop::settled`]), as of the latest change at or before `t`.
+    ///
+    /// # Errors
+    /// As [`Replay::at`].
+    pub fn settled(&mut self, t: u32) -> Result<bool, (u32, Unplayable)> {
+        Ok(self.latest(t)?.1.settled(t))
+    }
+
     /// The millisecond the System Options button asked the host for its dialog as far as the loop
     /// ran (E27 M5 T1b, [`Loop::dialog_asked`]).
     #[must_use]
     pub fn dialog_asked(&self) -> Option<u32> {
         self.l.dialog_asked()
+    }
+
+    /// Whether that dialog is Save's screen, by its key ([`Loop::save_asked`]; E24 M8).
+    #[must_use]
+    pub const fn save_asked(&self) -> bool {
+        self.l.save_asked()
     }
 
     /// The dialog asked at `t` closed by the host (E27 M5 T1b, [`Loop::close_dialog`]), known to
@@ -406,6 +533,15 @@ impl Replay {
         if let Some(at) = at {
             self.again_from(at.max(1));
         }
+    }
+
+    /// The system options from the millisecond `at` on (E24 M8 T10, [`Loop::set_options`]: a hosted
+    /// dialog's close), known to the loop from 0 on; it runs again from the latest change kept
+    /// before `at`.
+    pub fn set_options(&mut self, at: u32, options: Options) {
+        let at = at.max(1);
+        self.each(|l| l.set_options(at, options));
+        self.again_from(at);
     }
 
     /// The town screen asked of the host as far as the loop ran (E24 M7 T3a,
@@ -469,6 +605,51 @@ impl Replay {
         gate: Option<&Arc<TownGate>>,
     ) {
         self.each(|l| l.add_cast(cast.clone(), laid.cloned(), gate.cloned()));
+    }
+
+    /// The plain view of the world asked of the host as far as the loop ran (E24 M6 T9,
+    /// [`Loop::world_asked`]).
+    #[must_use]
+    pub const fn world_asked(&self) -> Option<u32> {
+        self.l.world_asked()
+    }
+
+    /// The plain view of the world asked at `t` closed by the host (E24 M6 T9,
+    /// [`Loop::close_world`]), the loop run again from the latest change kept before the close as
+    /// after a dialog's.
+    pub fn close_world(&mut self, t: u32, closing: Option<Closing>) {
+        let at = closing.as_ref().map(|c| c.at);
+        self.each(|l| l.close_world(t, closing.clone()));
+        if let Some(at) = at {
+            self.again_from(at.max(1));
+        }
+    }
+
+    /// The window's focus lost or regained at `t` (E24 M6 T9, [`Loop::focus`]), the loop run again
+    /// from it.
+    pub fn focus(&mut self, t: u32, on: bool) {
+        self.each(|l| l.focus(t, on));
+        self.again_from(t.max(1));
+    }
+
+    /// How long a hot seat's cover's sound is heard from `t` on (E24 M6 T9, [`Loop::cover_heard`]),
+    /// the loop run again from it.
+    pub fn cover_heard(&mut self, t: u32, length: Option<u32>) {
+        self.each(|l| l.cover_heard(t, length));
+        self.again_from(t.max(1));
+    }
+
+    /// The popup asked of the host as far as the loop ran (E24 M6 T9, [`Loop::popup_asked`]).
+    #[must_use]
+    pub const fn popup_asked(&self) -> Option<PopupAsked> {
+        self.l.popup_asked()
+    }
+
+    /// The popup asked given by the host (E24 M6 T9, [`Loop::give_popup`]), the loop run again from
+    /// the millisecond it shows from.
+    pub fn give_popup(&mut self, popup: &Popup) {
+        self.each(|l| l.give_popup(popup.clone()));
+        self.again_from(popup.at.max(1));
     }
 
     /// Whether the dialog over the map takes Enter and Escape as far as the loop ran (E24 M6 T6b,
@@ -551,6 +732,69 @@ impl Replay {
         self.again_from(t.max(1));
     }
 
+    /// The way asked of the host as far as the loop ran (E24 M8, [`Loop::way_asked`]).
+    #[must_use]
+    pub const fn way_asked(&self) -> Option<WayAsked> {
+        self.l.way_asked()
+    }
+
+    /// A way the host gives (E24 M8), known from its millisecond on, the loop run again from before
+    /// it.
+    pub fn add_way(&mut self, given: WayGiven) {
+        let at = given.asked.at;
+        let mut ways = Arc::clone(self.l.ways());
+        Arc::make_mut(&mut ways).give(given);
+        self.each(|l| l.set_ways(&ways));
+        self.again_from(at.max(1));
+    }
+
+    /// The destinations of the viewer's heroes as far as the loop ran (E24 M8, [`Loop::goals`]).
+    #[must_use]
+    pub fn goals(&self) -> &[(u8, Pos)] {
+        self.l.goals()
+    }
+
+    /// The last battle against the waiting viewer that began, as far as the loop ran (E24 M8 T10,
+    /// [`Loop::called`]).
+    #[must_use]
+    pub const fn called(&self) -> Option<(u32, u32)> {
+        self.l.called()
+    }
+
+    /// The last turn begun in a server's view, as far as the loop ran (E24 M8,
+    /// [`Loop::turned`]).
+    #[must_use]
+    pub const fn turned(&self) -> Option<(u32, bool)> {
+        self.l.turned()
+    }
+
+    /// The ally's town asked of the host as far as the loop ran (E24 M8 T10,
+    /// [`Loop::ally_asked`]).
+    #[must_use]
+    pub const fn ally_asked(&self) -> Option<(u32, Pos)> {
+        self.l.ally_asked()
+    }
+
+    /// The find `found` of a decision open that no walk of the view asks, opened at `t` for the map's
+    /// hero `hero` (E24 M8 T10, [`Loop::open_find`]), the loop run again from before it.
+    pub fn open_find(&mut self, t: u32, found: &Found, hero: usize) {
+        self.each(|l| l.open_find(t, found, hero));
+        self.again_from(t.max(1));
+    }
+
+    /// Whether an ally's town is the selected one ([`Loop::ally_selected`]).
+    #[must_use]
+    pub const fn ally_selected(&self) -> bool {
+        self.l.ally_selected()
+    }
+
+    /// The ally's town `asked` as the host's view has it (E24 M8 T10, [`Loop::add_ally`]), the loop
+    /// run again from before its click.
+    pub fn add_ally(&mut self, asked: (u32, Pos), town: Option<&TownListed>) {
+        self.each(|l| l.add_ally(asked, town.cloned()));
+        self.again_from(asked.0.max(1));
+    }
+
     /// The question's answer asked of the host as far as the loop ran (E24 M5 T4b,
     /// [`Loop::answer_asked`]).
     #[must_use]
@@ -562,6 +806,13 @@ impl Replay {
     /// find's levels (E24 M5 T4b, [`Loop::add_answer`]), the loop run again from before it.
     pub fn add_answer(&mut self, asked: AnswerAsked, answer: &Answer, levels: &[LevelBox]) {
         self.each(|l| l.add_answer(asked.asked, answer, levels));
+        self.again_from(asked.at.max(1));
+    }
+
+    /// The window of the question `asked` could not be opened by the host (E24 M6 T8,
+    /// [`Loop::window_failed`]), the loop run again from before it: its box in the window's place.
+    pub fn window_failed(&mut self, asked: AnswerAsked) {
+        self.each(|l| l.window_failed(asked.asked));
         self.again_from(asked.at.max(1));
     }
 
@@ -591,6 +842,20 @@ impl Replay {
     /// [`Loop::add_revisit`]), the loop run again from before it.
     pub fn add_revisit(&mut self, asked: &RevisitAsked, found: Option<&Found>) {
         self.each(|l| l.add_revisit(asked, found));
+        self.again_from(asked.at.max(1));
+    }
+
+    /// The Shipyard's click asked of the host as far as the loop ran (E24 M6 T9,
+    /// [`Loop::shipyard_asked`]).
+    #[must_use]
+    pub const fn shipyard_asked(&self) -> Option<ShipyardAsked> {
+        self.l.shipyard_asked()
+    }
+
+    /// The click `asked` given by the host with the find it tells ([`Loop::add_shipyard`]), the loop
+    /// run again from before it.
+    pub fn add_shipyard(&mut self, asked: &ShipyardAsked, found: Option<&Found>) {
+        self.each(|l| l.add_shipyard(asked, found));
         self.again_from(asked.at.max(1));
     }
 
@@ -672,16 +937,37 @@ impl Replay {
     /// The millisecond of the first action the loop cannot play yet, and why; the replay is spent
     /// then (restart it).
     pub fn at(&mut self, t: u32) -> Result<Change, (u32, Unplayable)> {
+        Ok(self.latest(t)?.0.clone())
+    }
+
+    /// The latest change at or before `t` with the loop after it, the loop run to `t`
+    /// ([`Replay::at`]).
+    fn latest(&mut self, t: u32) -> Result<&(Change, Loop), (u32, Unplayable)> {
         self.run_to(t)?;
-        let mut found = &self.now.0;
+        let mut found = &self.now;
         let mut earlier = self.kept.iter().rev();
-        while found.t > t {
+        while found.0.t > t {
             match earlier.next() {
-                Some((c, _)) => found = c,
+                Some(change) => found = change,
                 None => break,
             }
         }
-        Ok(found.clone())
+        Ok(found)
+    }
+
+    /// The first step of a dissolve from the change at `from` (the one due after the one shown) to
+    /// `t`, the loop run to `t`; none without one. A window late past it shows it and runs its clock
+    /// on from it (E24 M8, the second look, design-m8 §8.54): the original draws every step of a
+    /// dissolve, each a wait after the one before (`screen_dissolve` 0x602DC0), however slow the
+    /// machine; a late window else showed a beaten hero gone at once.
+    ///
+    /// # Errors
+    /// As [`Replay::at`].
+    pub fn dissolving(&mut self, from: u32, t: u32) -> Result<Option<Change>, (u32, Unplayable)> {
+        self.run_to(t)?;
+        let mut changes = self.kept.iter().chain(iter::once(&self.now));
+        let step = changes.find(|(c, _)| c.t >= from && c.drawn.dissolve.is_some());
+        Ok(step.map(|(c, _)| c.clone()).filter(|c| c.t <= t))
     }
 
     /// The first change after `t`, the loop run until one comes or `limit` milliseconds past `t`

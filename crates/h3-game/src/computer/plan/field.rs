@@ -62,7 +62,7 @@ impl Planner<'_> {
     /// the box from 5 tiles before it to 6 after, the planner's fog, the boat marks
     /// (CPU-WLK-007); its tile no entrance when
     /// its class is visited from the neighbouring tile, as 0x42E263 clears the entrance bit: the
-    /// search's open start; the class read with the hero lifted, [`Planner::at`]): the whole value at a cost up to m, value × 300 / (cost − m + 300)
+    /// search's open start; the class read by [`Planner::at`], the hero lifted or shown): the whole value at a cost up to m, value × 300 / (cost − m + 300)
     /// beyond (`i32`, the product wrapping). m is 0, or for a class visited from the neighbouring
     /// tile the highest cost of the places on the 3 × 3 tiles around it (on the map, a place not
     /// reached 0; compared as read, the cost against m as a signed word).
@@ -75,7 +75,7 @@ impl Planner<'_> {
         let mut field = Field(vec![0; self.tiles()]);
         for c in candidates.iter().take(super::READ) {
             let pos = c.pos.unwrap_or(self.on_map().pos);
-            if !self.explored(pos) {
+            if !self.explored(pos) || self.frontier(pos) {
                 field.add(self.index(pos), c.value);
                 continue;
             }
@@ -133,7 +133,7 @@ impl Planner<'_> {
 
     /// The score of the candidate `c` at its node `node` of the hero's search `search`
     /// (`ai_candidate_score` 0x42F980; survey §1.9; CPU-PLN-005), on the value field: for an
-    /// explored entrance (read with the hero lifted, [`Planner::at`]) of a class visited from the
+    /// explored entrance (read by [`Planner::at`], the hero lifted or shown) of a class visited from the
     /// neighbouring tile its cost moved onto the
     /// place it is visited from (its node's cost off, the source's place's on) and the score read
     /// at that place; else at its own. The score is the field there plus the node's key, plus its
@@ -260,7 +260,7 @@ pub(super) fn noised(unnoised: Unnoised, rng: &mut Rng) -> (i32, Option<u8>) {
 /// The 3 × 3 tiles around `pos` on its level, column by column from the left and each from the
 /// top (`find_guarding_monster` 0x41A460's order); a tile past the map's left or top edge read
 /// as the edge's, past its right or bottom one off the map (where no object stands).
-fn around(pos: Pos) -> impl Iterator<Item = Pos> {
+pub(in crate::computer) fn around(pos: Pos) -> impl Iterator<Item = Pos> {
     let rows = move || pos.y.saturating_sub(1)..=pos.y.saturating_add(1);
     (pos.x.saturating_sub(1)..=pos.x.saturating_add(1))
         .flat_map(move |x| rows().map(move |y| Pos::new(x, y, pos.level)))

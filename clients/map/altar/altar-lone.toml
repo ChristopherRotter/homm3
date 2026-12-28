@@ -1,0 +1,16 @@
+# The Altar of Sacrifice's last creature (E24 M6 T6f; docs/epics/E24-design-m6.md §6.44): as
+# altar-creatures, Red's Warlock (a Dungeon's) with one stack, 3 Troglodytes (70).
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 11, experience = 0, map_army = [[70, 3]], map_secondary = [[7, 1], [17, 1]], worn = [], backpack = [] },
+    { at = [32, 32], owner = 1, class = 1 },
+]
+towns = [{ at = [24, 24], faction = 0, owner = 0, buildings = "fort" }]
+objects = [{ def = "AvXAltar.def", at = [10, 9] }]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { town = [24, 24] }
+reselect = [10, 10]
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]

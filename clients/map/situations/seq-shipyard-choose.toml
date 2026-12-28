@@ -1,0 +1,20 @@
+# A Shipyard without a boat tile clicked with a town selected (E24 M6 T9; clients/map/sequences.toml
+# `shipyard-click-town`; design-m6 §6.65): `seq-shipyard-blocked` with what choosing each hero and
+# town shows.
+size = 36
+terrain = "grass"
+patches = [{ terrain = "water", from = [3, 12], to = [14, 13] }]
+heroes = [
+    { at = [6, 8], class = 2 },
+    { at = [20, 9], class = 5 },
+    { at = [32, 32], owner = 1 },
+]
+towns = [{ at = [20, 14], faction = 0, owner = 0, buildings = "fort", name = "Shoreham" }]
+view = [0, 0, 0]
+hidden = [[24, 24, 35, 35]]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [20, 9] }
+reselect = [6, 8]
+objects = [{ def = "AVXshyd0.def", at = [7, 7], owner = 0 }]
+choose = true

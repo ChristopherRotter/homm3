@@ -169,6 +169,10 @@ fn the_selection_s_slot() {
     assert_eq!(slot(&kingdom), Some((Selected::Town(2), 0)));
     kingdom.selected = Selected::Town(1);
     assert_eq!(slot(&kingdom), None);
+    // An ally's town is in no slot (E24 M8 T10).
+    let door = h3_map::model::Pos { x: 1, y: 1, z: 0 };
+    kingdom.selected = Selected::Ally(kingdom.towns[0], door);
+    assert_eq!(slot(&kingdom), None);
     assert_eq!("HPS000Kn.PCX".to_string(), art().portraits[0]);
 }
 

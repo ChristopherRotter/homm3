@@ -186,8 +186,9 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   turns, so a press counts only while `Battle::takes` (the server's turn served, its queries
   answered), the presser too; the window polls the connection every pass (`Battle::poll`), its
   input wait capped at 10 ms. The clients' clippy bans `std::time::Instant`: an adapter's timing
-  takes the window's clock (`win.ticks_ns()`) or a channel's timeout. A local `h3-server` drains
-  at the first SIGTERM and stops at the second; kill it by its pid (`pidof`), never `pgrep -f`.
+  takes the window's clock (`win.ticks_ns()`) or a channel's timeout. A local `h3-server` stops at
+  the first SIGTERM, its players told and its journals kept, and drains at SIGINT (Ctrl-C; E22 M1
+  T2); kill it by its pid (`pidof`), never `pgrep -f`.
   Started on another data directory it makes a new key, which the windows' pins refuse: copy
   `server.key` along (its journals restore its games at the next start: a restart's test).
 - A seat over both humans' sides (`GameSeat::both`, E24 M5 T6c, the map-client lane's
@@ -402,8 +403,9 @@ step, idle redraw, edge scroll or expiry until the close (the objects only with 
 animated_map_under_dialogs`). The object masks hid play's animating there for all of M5: a mask
 over what should stand still is checked by comparing the client's own consecutive shots under the
 dialog outside it (0 pixels), not against the original. **Save in play writes** (E27 M5 T4b): the replay's into its `--games` (`drawn`'s
-run folder), where its next opening lists it again; a replay by hand or a window without
-`--games` writes into the working directory's `games`; since E27 M5 T7 (B6) the replay's load
+run folder), where its next opening lists it again; a replay by hand without `--games` writes into
+the working directory's `games`, a window without it into the player's folder's (E22 M4), or into the
+working directory's when a save of the client's is already in it; since E27 M5 T7 (B6) the replay's load
 mode lists the run's `--games` again after each play (with the recipe's times) and its Delete
 removes the file from the run's folder. The load mode's kept save is a visit's
 (its prototype keeps `NEWGAME`: the making's select does not count), and Save in play starts from
@@ -525,6 +527,28 @@ run its recipes one at a time (`--only`), deleting between them. Delete
   `git add -A` commits the link (add `original-data` to `.git/info/exclude` first). Sharing the
   main clone's `clients/target` keeps SDL's build; drop its `incremental/` folders when the disk
   runs short (about 8 GB after a baseline).
+- **A client started by a test or a harness sets `H3_PLAYER_DIR`** (E22 M4; `check.sh`, `h3drive.py` and
+  `h3play.py` do), else it reads and makes `~/.local/share/homm3`. A new file of the player's goes
+  through `h3_battle_client::folder` (`file`, `own`), one of the program's through `assets`, the
+  installation through `install`: never a path relative to the working directory. A trial of the package
+  also sets `H3_INSTALL` to an empty folder: Windows names the profile's folder itself, `APPDATA` does not
+  move it.
+- **Every write of the three programs goes through `h3_battle_client::writes`** (E22 M4's reviews), which
+  refuses a path in an installation; clippy bans any other (`clients/clippy.toml`), and a program started
+  needs an `#[expect(clippy::disallowed_methods)]` with its reason. A rule changed in the root `clippy.toml`
+  goes into that file too (`check.sh`, "clippy policy"). On the way to a place: `Path::join("")` leaves a
+  slash at the end, and `read_link` on `link/` follows the link instead of reading it.
+- **Neither `check.sh` nor the client's CI job compiles the clients' Windows code** (the release's build does,
+  without clippy): after a change to it, from `clients/`, `cargo clippy --all-targets --target
+  x86_64-pc-windows-gnu -p h3-sdl -p h3-battle-client -p h3-map-client -p h3-client -- -D warnings` (mingw-w64).
+- **Release builds of the client** (E22 M4): Windows' needs `g++-mingw-w64-x86-64` beside gcc's (SDL has C++
+  files); 8 to 18 minutes at two jobs. A Linux one outside the container (`build-client.sh --container`)
+  asks for the build machine's glibc. An SDL update fails `packaging/notices.py --check` until its entry in
+  `packaging/notices.toml` is reviewed (the entry says how).
+- **The links under Wine and GLib**: Wine 9's shell does not look in `HKCU\Software\Classes`, so `start
+  h3://…` finds nothing there, which says nothing about Windows. GLib does not start a desktop entry whose
+  program path holds a `%`; `register-link` refuses such a path on Windows. Wine 9 crashes ("free(): invalid
+  pointer") with `TMP`, `TEMP` or `TMPDIR` set, and needs a UTF-8 locale for a path outside ASCII.
 - **The sandbox's disk after a full capture** (E17 M6 T7a): about 43 GB usable; the 91
   sequences' `clients/out/frames` (9 GB) and `out/drawn` (3.6 GB) beside the client's targets
   left none for `check.sh`'s coverage build ("No space left on device"). Delete them once the

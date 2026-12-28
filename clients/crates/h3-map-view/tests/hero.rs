@@ -23,11 +23,13 @@ use h3_map_view::hero::{
 };
 use h3_map_view::layout::AdventureLayout;
 use h3_map_view::split::Shared;
+use h3_map_view::town::played;
 use h3_protocol::map::game::{manifest, observe};
 use h3_protocol::wire::WireU64;
 use h3_protocol::wire::game::{
-    ArmyCommand, ArmyStack, Artifact, ArtifactAt, ArtifactPlace, Formation, GameCommand,
-    GameManifest, GameObservation, GarrisonHero, HeroLook, Loss, Manage, MapIdentity, OwnLook,
+    AllyHero, AllySeen, ArmyCommand, ArmyStack, Artifact, ArtifactAt, ArtifactPlace, Formation,
+    GameCommand, GameManifest, GameObservation, GarrisonHero, GarrisonStack, HeroLook,
+    HeroQuickView, Loss, Manage, MapIdentity, OwnLook, QuickFacts,
 };
 use h3_render::Bugs;
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
@@ -256,7 +258,7 @@ fn it_shows_the_hero_s_details_facts_army_and_kingdom() {
         shown.list,
         [format!("small {knight_type}"), format!("small {ty}")]
     );
-    assert_eq!(shown.place, 1);
+    assert_eq!(shown.place, Some(1));
     assert_eq!(shown.experience, 300);
     // Level 1, the next level's experience the rules' (HER-EXP-002: level 2's 1 000).
     assert_eq!((shown.level_number, shown.next_level), (1, 1000));
@@ -330,7 +332,7 @@ fn it_shows_the_hero_s_details_facts_army_and_kingdom() {
     // Its flag on all the same (a new hero's).
     assert_eq!(
         (first.place, first.knows_tactics, first.tactics, first.tight),
-        (0, false, true, false)
+        (Some(0), false, true, false)
     );
     assert!(!first.more);
 }
@@ -466,7 +468,7 @@ fn an_own_garrison_hero_shows_its_screen_and_its_quick_view() {
     let on_map = held.adventure.heroes.remove(index);
     held.hero_list.retain(|&h| h != ranger);
     let mut town = blank_town();
-    town.town = 7;
+    (town.town, town.owner) = (7, Some(0));
     held.towns.push(town);
     held.adventure.garrison_heroes.push(GarrisonHero {
         town: 7,
@@ -479,12 +481,19 @@ fn an_own_garrison_hero_shows_its_screen_and_its_quick_view() {
     assert_eq!(garrisoned.owner, shown.owner);
     assert_eq!(garrisoned.army, shown.army);
     assert_eq!(
-        (garrisoned.primary, garrisoned.skills),
+        (garrisoned.primary, garrisoned.skills.clone()),
         (shown.primary, shown.skills)
     );
     assert_eq!(garrisoned.list.len(), 1);
-    assert_eq!(garrisoned.place, 0);
-    assert_eq!(screen_of(&held, &manifest, knight).unwrap().place, 0);
+    assert_eq!(garrisoned.place, None);
+    let knight_s = screen_of(&held, &manifest, knight).unwrap();
+    assert_eq!(knight_s.place, Some(0));
+    // In no row: the list's frame hidden (E24 M7 T9: `hero_screen_refresh` 0x4E1BC5).
+    let layout = the_layout();
+    for (screen, hidden) in [(&garrisoned, true), (&knight_s, false)] {
+        let laid = hero::layout(&layout, screen, (0, true), &catalogue());
+        assert_eq!(laid.shown.state(LIST_FRAME).hidden, hidden);
+    }
     let catalogue = catalogue();
     let sources = Sources {
         manifest: &manifest,
@@ -504,6 +513,233 @@ fn an_own_garrison_hero_shows_its_screen_and_its_quick_view() {
     assert_eq!(hero::quick(&sources, &lost, ranger, &large), None);
 }
 
+/// The own hero `hero` of `view` as another player of its team is told it in a town, by the id `id`
+/// of the hero type `ty` (`TownScreen::allies`): a garrison hero's.
+fn told(view: &GameObservation, hero: u16, (id, ty): (u16, u16)) -> AllyHero {
+    let info = view.heroes.iter().find(|h| h.id == hero).unwrap();
+    let details = info.details.clone().unwrap();
+    let on = view.adventure.heroes.iter().find(|h| h.id == hero).unwrap();
+    AllyHero {
+        hero: id,
+        hero_type: ty,
+        army: on.own.clone().unwrap().army,
+        seen: AllySeen::Held {
+            level: details.level,
+            experience: details.experience,
+            skills: details.skills,
+            worn: details.worn,
+            backpack: details.backpack,
+            mana: details.mana,
+            facts: info.facts.clone().unwrap(),
+            formation: Formation::Tight,
+            tactics: true,
+        },
+    }
+}
+
+#[test]
+fn an_ally_s_garrison_hero_a_town_tells_shows_its_screen_a_visitor_none() {
+    // E24 M7 T9 (design-m7 §7.93; `hero_screen_show` tests no owner): what a town's answer tells
+    // of an ally's garrison hero laid into the view: its screen as its owner's but for the
+    // viewer's own kingdom's list (the frame's row the first's), the crest its owner's; of an
+    // ally's visitor its quick view alone, its own.
+    let (view, manifest) = game();
+    let ranger = at(&view, 10, 10);
+    let ally = at(&view, 14, 12);
+    let hero_type = (view.heroes.iter().find(|h| h.id == ally))
+        .unwrap()
+        .hero_type;
+    let own = screen_of(&view, &manifest, ranger).unwrap();
+    let ally_hero = told(&view, ranger, (ally, hero_type));
+    let catalogue = catalogue();
+    let sources = Sources {
+        manifest: &manifest,
+        rules: rules(),
+        tables: tables(),
+        catalogue: &catalogue,
+    };
+    let (large, _) = portraits();
+    let quick = |view: &GameObservation| hero::quick(&sources, view, ally, &large);
+    // Not told: nothing of it.
+    assert_eq!(screen_of(&view, &manifest, ally), None);
+    assert_eq!(quick(&view), None);
+    // The garrison hero, on no map of the viewer's.
+    let mut garrison = view.clone();
+    garrison.adventure.heroes.retain(|h| h.id != ally);
+    garrison.heroes.retain(|h| h.id != ally);
+    let mut town = blank_town();
+    (town.town, town.owner) = (7, Some(1));
+    garrison.towns.push(town);
+    played::lay_in(&mut garrison, 7, &ally_hero);
+    let shown = screen_of(&garrison, &manifest, ally).unwrap();
+    assert_eq!((shown.hero, shown.owner, shown.place), (ally, 1, None));
+    assert_eq!(shown.list, own.list);
+    assert_eq!((&shown.army, &shown.worn), (&own.army, &own.worn));
+    assert_eq!((shown.primary, &shown.skills), (own.primary, &own.skills));
+    assert_eq!((shown.mana, shown.experience), (own.mana, own.experience));
+    assert!(shown.tight && shown.tactics);
+    let held = quick(&garrison).unwrap();
+    assert_eq!((held.owner, held.mana), (1, i32::from(own.mana[0])));
+    assert_eq!(held.status.army[0].map(|s| s.count), Some(12));
+    // The same hero told while it is on the map (the replay of `ally-garrison`: the harness writes
+    // it into the town's record alone): the screen and the quick view its owner's too.
+    let mut on_map = view.clone();
+    played::lay_in(&mut on_map, 7, &ally_hero);
+    assert_eq!(screen_of(&on_map, &manifest, ally).as_ref(), Some(&shown));
+    assert_eq!(quick(&on_map).unwrap(), held);
+    // The visitor: the quick view its own tells (a Disguise's stacks), its points there; no
+    // screen, whatever its facts.
+    let primary = [3, 1, 2, 200];
+    let visitor = AllyHero {
+        seen: AllySeen::Visitor {
+            stacks: Vec::new(),
+            book: true,
+        },
+        ..ally_hero
+    };
+    let mut visited = view.clone();
+    let info = visited.heroes.iter_mut().find(|h| h.id == ally).unwrap();
+    info.quick = Some(HeroQuickView {
+        level: 2,
+        stacks: vec![GarrisonStack {
+            creature: visitor.army[1].creature,
+            count_word: Some(0),
+            count: Some(0),
+        }],
+        facts: Some(QuickFacts {
+            primary,
+            mana: 7,
+            morale: 5,
+            luck: -4,
+        }),
+        army: None,
+    });
+    played::lay_in(&mut visited, 7, &visitor);
+    assert_eq!(screen_of(&visited, &manifest, ally), None);
+    let seen = quick(&visited).unwrap();
+    assert_eq!((seen.owner, seen.mana), (1, 7));
+    let shown = (seen.status.skills, seen.status.morale, seen.status.luck);
+    assert_eq!(shown, ([3, 1, 2, i8::MAX], 3, -3));
+    let stacks: Vec<i32> = (seen.status.army.iter().flatten())
+        .map(|s| s.count)
+        .collect();
+    assert_eq!(stacks, [0]);
+    // Its info lost: nothing.
+    visited.heroes.retain(|h| h.id != ally);
+    assert_eq!(quick(&visited), None);
+}
+
+#[test]
+fn a_hero_pressed_on_the_map_shows_what_the_engine_tells_of_it() {
+    // E24 M6 T9 (design-m6 §6.58): Blue's hero at the engine's level 1, its stacks by their words'
+    // first counts; at level 2 the counts and the facts, the morale and luck held to −3 to 3; an
+    // own hero whole; none for one the view lacks, off the map or told nothing of.
+    let (view, manifest) = game();
+    let catalogue = catalogue();
+    let sources = Sources {
+        manifest: &manifest,
+        rules: rules(),
+        tables: tables(),
+        catalogue: &catalogue,
+    };
+    let (large, _) = portraits();
+    let index = |view: &GameObservation, id: u16| {
+        let info = view.heroes.iter().find(|h| h.id == id).unwrap();
+        u8::try_from(info.hero_type).unwrap()
+    };
+    let (ranger, blue) = (at(&view, 10, 10), at(&view, 14, 12));
+    let blues = index(&view, blue);
+    let quick = |view: &GameObservation| hero::glanced(&sources, view, blues, &large);
+    let info = |view: &mut GameObservation, change: &dyn Fn(&mut HeroQuickView)| {
+        let hero = view.heroes.iter_mut().find(|h| h.id == blue).unwrap();
+        change(hero.quick.as_mut().unwrap());
+    };
+    let stacks = |quick: &hero::Quick| {
+        let army = quick.status.army.iter().flatten();
+        army.map(|s| (s.creature, s.count)).collect::<Vec<_>>()
+    };
+    let one = quick(&view).unwrap();
+    assert_eq!((one.level, one.owner), (1, 1));
+    assert!(!stacks(&one).is_empty());
+    let mut told = view.clone();
+    let stack = |count_word, count| GarrisonStack {
+        creature: 0,
+        count_word,
+        count,
+    };
+    info(&mut told, &|q| {
+        q.stacks = vec![stack(Some(2), None), stack(None, None)];
+    });
+    assert_eq!(stacks(&quick(&told).unwrap()), [(0, 10), (0, 0)]);
+    info(&mut told, &|q| {
+        q.level = 2;
+        q.stacks = vec![stack(Some(2), Some(12))];
+        q.facts = Some(QuickFacts {
+            primary: [1, 2, 3, 200],
+            mana: 30,
+            morale: 5,
+            luck: -9,
+        });
+    });
+    let two = quick(&told).unwrap();
+    assert_eq!((two.level, two.mana, stacks(&two)), (2, 30, vec![(0, 12)]));
+    assert_eq!(two.status.skills, [1, 2, 3, 127]);
+    assert_eq!((two.status.morale, two.status.luck), (3, -3));
+    info(&mut told, &|q| q.level = 0);
+    assert_eq!(quick(&told), None);
+    let own = hero::glanced(&sources, &view, index(&view, ranger), &large);
+    assert_eq!(own, hero::quick(&sources, &view, ranger, &large));
+    assert!(own.is_some_and(|q| q.level == 2));
+    // None: no hero of the type, one off the map, no portrait, nothing told of another's.
+    assert_eq!(hero::glanced(&sources, &view, 250, &large), None);
+    assert_eq!(hero::glanced(&sources, &view, blues, &[]), None);
+    let mut off = view.clone();
+    off.adventure.heroes.retain(|h| h.id != blue);
+    assert_eq!(quick(&off), None);
+    let mut untold = view.clone();
+    let hero = untold.heroes.iter_mut().find(|h| h.id == blue).unwrap();
+    hero.quick = None;
+    assert_eq!(quick(&untold), None);
+}
+
+#[test]
+fn an_own_heros_quick_view_under_disguise_is_its_foes() {
+    // MCL-Q291 (a): below Expert every stack its army's most valuable type (the Archers beside the
+    // Pikemen), from Advanced without its count; at Expert the most valuable of its owner's
+    // faction, told by the view (Rampart's the Gold Dragon, Castle's the Archangel).
+    let (view, manifest) = game();
+    let catalogue = catalogue();
+    let sources = Sources {
+        manifest: &manifest,
+        rules: rules(),
+        tables: tables(),
+        catalogue: &catalogue,
+    };
+    let (large, _) = portraits();
+    let ranger = at(&view, 10, 10);
+    let castle = rules().core().faction_by_key("base:castle").unwrap().raw();
+    let rampart = rules().core().faction_by_key("base:rampart").unwrap().raw();
+    for (level, faction, army) in [
+        (None, castle, [(0, 12), (2, 1)]),
+        (Some(0), castle, [(2, 12), (2, 1)]),
+        (Some(1), castle, [(2, 12), (2, 1)]),
+        (Some(2), castle, [(2, 0), (2, 0)]),
+        (Some(3), castle, [(13, 0), (13, 0)]),
+        (Some(3), rampart, [(27, 0), (27, 0)]),
+    ] {
+        let mut disguised = view.clone();
+        let viewer = usize::from(disguised.viewer);
+        disguised.players[viewer].faction = Some(faction);
+        let mut heroes = disguised.adventure.heroes.iter_mut();
+        let hero = heroes.find(|h| h.id == ranger).unwrap();
+        hero.own.as_mut().unwrap().spells.disguise = level;
+        let quick = hero::quick(&sources, &disguised, ranger, &large).unwrap();
+        let shown = quick.status.army.iter().flatten();
+        let shown: Vec<_> = shown.map(|s| (s.creature, s.count)).collect();
+        assert_eq!(shown, army, "{level:?}");
+    }
+}
+
 #[test]
 fn the_kingdom_lists_the_heroes_the_view_lists_first() {
     let (mut view, manifest) = game();
@@ -512,12 +748,20 @@ fn the_kingdom_lists_the_heroes_the_view_lists_first() {
     // The Ranger listed first, the Knight the list lacks after it.
     view.hero_list = vec![ranger];
     let shown = screen_of(&view, &manifest, ranger).unwrap();
-    assert_eq!(shown.place, 0);
-    assert_eq!(screen_of(&view, &manifest, knight).unwrap().place, 1);
+    assert_eq!(shown.place, Some(0));
+    assert_eq!(screen_of(&view, &manifest, knight).unwrap().place, Some(1));
     // The list's rows by place (E24 M6 T3c1b), none past it.
     assert_eq!(hero::listed(&view, 0), Some(ranger));
     assert_eq!(hero::listed(&view, 1), Some(knight));
     assert_eq!(hero::listed(&view, 2), None);
+    // By its record's index, its type (E24 M8 T9, R4-6), whatever its place.
+    let kind = |id: u16| {
+        let info = view.heroes.iter().find(|h| h.id == id).unwrap();
+        u8::try_from(info.hero_type).unwrap()
+    };
+    assert_eq!(hero::of_type(&view, kind(knight)), Some(knight));
+    assert_eq!(hero::of_type(&view, kind(ranger)), Some(ranger));
+    assert_eq!(hero::of_type(&view, 255), None);
     // A map hero the view's infos lack is not listed.
     view.heroes.retain(|h| h.id != knight);
     assert_eq!(screen_of(&view, &manifest, ranger).unwrap().list.len(), 1);
@@ -672,7 +916,7 @@ fn a_screen() -> Screen {
         level: "Level 3 Ranger".into(),
         portrait: "HPL016Rn.pcx".into(),
         list: vec!["one".into(), "two".into()],
-        place: 1,
+        place: Some(1),
         primary: [1, 2, 3, 4],
         morale: -3,
         luck: 2,
@@ -719,10 +963,10 @@ fn a_screen() -> Screen {
         positions: core::array::from_fn(|p| u16::try_from(p).unwrap()),
         carried: 3,
         lit: [false; hero::POSITIONS],
+        lifts: [None; hero::POSITIONS],
         refusal: None,
         dropped: [None; hero::POSITIONS],
         waiting: false,
-        view_only: false,
     }
 }
 
@@ -1196,6 +1440,7 @@ fn quick() -> hero::Quick {
         name: "hero 4".into(),
         mana: 3,
         owner: 0,
+        level: 2,
     }
 }
 
@@ -1283,11 +1528,12 @@ fn the_screen_tells_the_biography_scrolls_questions_and_quick_views() {
     }
     details.backpack[0] = Artifact {
         artifact: 1,
-        spell: Some(16),
+        spell: Some(61),
     };
+    // By the original's numbers (Blind's 62: E24 M6 T9).
     let scrolls = screen_of(&scrolled, &manifest, ranger).unwrap();
     assert_eq!(scrolls.scrolls[0], Some(15));
-    assert_eq!(scrolls.backpack_scrolls[..2], [Some(16), None]);
+    assert_eq!(scrolls.backpack_scrolls[..2], [Some(62), None]);
     // An artifact the rules lack: no question.
     let details = scrolled.heroes[i].details.as_mut().unwrap();
     for a in details.worn.iter_mut().flatten() {
@@ -1666,6 +1912,10 @@ fn the_buttons_click_the_engine_s_commands() {
     assert_eq!(click(&mut open, DISMISS).1, question);
     assert_eq!(click(&mut open, hero::QUESTS).1, Answer::Nothing);
     assert_eq!(click(&mut open, hero::EXIT).1, Answer::Exit);
+    // Held by the left button and the right one released: clicked too (§6.63).
+    let exit = centre(&open.window.message, hero::EXIT);
+    assert_eq!(open.press(exit, (false, false), &texts), Answer::Changed);
+    assert_eq!(open.right_release(&texts), Answer::Exit);
     // A button held: the moves its own, a press nothing, its release off it no click.
     let at = centre(&open.window.message, LOOSE);
     assert_eq!(open.press(at, (false, false), &texts), Answer::Changed);
@@ -1738,7 +1988,7 @@ fn the_buttons_click_the_engine_s_commands() {
     assert_eq!(key(&mut open, ESCAPE).1, Answer::Exit);
     assert_eq!(key(&mut open, 0x2C), (Answer::Nothing, Answer::Nothing));
     assert_eq!(open.typed('1', &texts), Answer::Nothing);
-    assert_eq!(open.right_release(), Answer::Nothing);
+    assert_eq!(open.right_release(&texts), Answer::Nothing);
     // A disabled button's hotkey: nothing (no Tactics known).
     screen.knows_tactics = false;
     let mut open = opened(screen.clone());
@@ -1870,8 +2120,13 @@ fn what_shows_over_the_screen_takes_every_input_until_it_closes() {
     let no = centre(&over(&open), message::NO);
     assert!(!open.moved(no, &texts));
     assert_eq!(open.press(no, (true, false), &texts), Answer::Nothing);
+    // A description over a question: nothing (the creature dialog's alone).
+    let question = over(&open);
+    assert_eq!(open.describe(question), Answer::Changed);
+    assert_eq!(open.boxes().len(), 2);
+    assert!(!open.child().unwrap().holds());
     assert_eq!(open.key(Scan::plain(0x2C), "z", &texts), Answer::Nothing);
-    assert_eq!(open.right_release(), Answer::Nothing);
+    assert_eq!(open.right_release(&texts), Answer::Nothing);
     assert_eq!(click_on(&mut open, no), Answer::Changed);
     assert!(open.child().is_none());
     let asked = click_on(&mut open, at);
@@ -1882,20 +2137,41 @@ fn what_shows_over_the_screen_takes_every_input_until_it_closes() {
     let skill = item(&open, hero::EXPERIENCE_ICON);
     press_on(&mut open, skill, false);
     assert_eq!(open.key(Scan::plain(ESCAPE), "e", &texts), Answer::Nothing);
+    // Its OK held by the left button and the right one released: clicked (§6.63).
     let ok = centre(&over(&open), message::OK);
-    assert_eq!(click_on(&mut open, ok), Answer::Changed);
+    assert_eq!(open.press(ok, (false, false), &texts), Answer::Changed);
+    assert_eq!(open.right_release(&texts), Answer::Changed);
+    assert!(open.child().is_none());
     // A right press's box held: drawn until the right release, every other input nothing.
     let held = open.press(skill, (true, false), &texts);
     opening(&mut open, held);
-    assert!(matches!(open.child(), Some(Child::Held(_))));
+    assert!(open.child().is_some_and(Child::holds));
     assert_eq!(open.boxes().len(), 2);
     assert!(open.draws("PLAYERS.PAL").len() > 1);
     assert!(!open.moved(skill, &texts));
-    assert_eq!(open.press(skill, (false, false), &texts), Answer::Nothing);
-    assert_eq!(open.release(&texts), Answer::Nothing);
     assert_eq!(open.key(Scan::plain(RETURN), "r", &texts), Answer::Nothing);
     assert_eq!(open.key_up("r", &texts), Answer::Nothing);
-    assert_eq!(open.right_release(), Answer::Changed);
+    assert_eq!(open.right_release(&texts), Answer::Changed);
+    // A left press or release ends it too, the click dropped (`popup_run_held`, R6-5).
+    for press in [true, false] {
+        let held = open.press(skill, (true, false), &texts);
+        opening(&mut open, held);
+        let ended = if press {
+            open.press(skill, (false, false), &texts)
+        } else {
+            open.release(&texts)
+        };
+        assert_eq!(ended, Answer::Changed);
+        assert!(open.child().is_none());
+        assert_eq!(open.right_release(&texts), Answer::Nothing);
+    }
+    // Exit's key held as the right press comes and let go under the box: no click (R5-1).
+    assert_eq!(open.key(Scan::plain(RETURN), "r", &texts), Answer::Changed);
+    let held = open.press(skill, (true, false), &texts);
+    opening(&mut open, held);
+    assert_eq!(open.key_up("r", &texts), Answer::Changed);
+    assert_eq!(open.right_release(&texts), Answer::Changed);
+    assert_eq!(open.key_up("r", &texts), Answer::Nothing);
     // A box whose picture is not laid out: none shows.
     let catapult = item(&open, WORN + 16);
     assert_eq!(press_on(&mut open, catapult, false), Answer::Changed);
@@ -1905,12 +2181,12 @@ fn what_shows_over_the_screen_takes_every_input_until_it_closes() {
     let held = open.press(first, (true, false), &texts);
     opening(&mut open, held);
     assert!(matches!(open.child(), Some(Child::Held(_))));
-    open.right_release();
+    open.right_release(&texts);
     let row = item(&open, LIST);
     let quick = open.press(row, (true, false), &texts);
     opening(&mut open, quick);
     assert!(matches!(open.child(), Some(Child::Held(_))));
-    open.right_release();
+    open.right_release(&texts);
     assert_eq!(hero::child(&mut open, &kit, &view, Opening::Quick(9)), None);
     let missing = Opening::Creature {
         slot: 5,
@@ -1931,6 +2207,24 @@ fn what_shows_over_the_screen_takes_every_input_until_it_closes() {
     let _ = open.memory();
     assert_eq!(open.boxes().len(), 2);
     assert!(open.draws("PLAYERS.PAL").len() > 1);
+    // E24 M6 T6h (design §6.49): the right button held on its morale: the description, given back
+    // laid out, over it until the button's release; none beside the items.
+    let dialog = over(&open);
+    let morale = centre(&dialog, stats::MORALE);
+    let described = open.press(morale, (true, false), &texts);
+    let Answer::Described(text, Some(picture)) = described else {
+        panic!("{described:?}");
+    };
+    assert!(!text.is_empty());
+    assert_eq!(picture.def, "imrl82.def");
+    assert!(!open.child().unwrap().holds());
+    assert_eq!(open.describe(dialog), Answer::Changed);
+    assert!(open.child().unwrap().holds());
+    assert_eq!(open.boxes().len(), 3);
+    assert!(!open.moved(first, &texts));
+    assert_eq!(open.right_release(&texts), Answer::Changed);
+    assert_eq!(open.boxes().len(), 2);
+    assert_eq!(open.press([0, 0], (true, false), &texts), Answer::Nothing);
     let dismiss = centre(&over(&open), stats::DISMISS);
     assert!(open.moved(dismiss, &texts));
     assert_eq!(open.press(dismiss, (false, false), &texts), Answer::Changed);
@@ -1974,11 +2268,18 @@ fn what_shows_over_the_screen_takes_every_input_until_it_closes() {
     assert_eq!(open.key(Scan::plain(RETURN), "r", &texts), Answer::Changed);
     assert!(matches!(open.key_up("r", &texts), Answer::Command(_)));
     open.refresh(window.clone(), screen.clone(), &texts);
-    split(&mut open);
-    assert_eq!(open.press(cancel, (false, false), &texts), Answer::Changed);
-    assert_eq!(open.release(&texts), Answer::Changed);
-    assert!(open.child().is_none());
-    assert_eq!(open.selection(), (None, false));
+    for right in [false, true] {
+        split(&mut open);
+        assert_eq!(open.press(cancel, (false, false), &texts), Answer::Changed);
+        let released = if right {
+            open.right_release(&texts)
+        } else {
+            open.release(&texts)
+        };
+        assert_eq!(released, Answer::Changed);
+        assert!(open.child().is_none());
+        assert_eq!(open.selection(), (None, false));
+    }
 }
 
 /// Own hero 4's artifact at `from` moved to `to` (the engine's `Manage::Artifact`).
@@ -2018,6 +2319,45 @@ fn given(open: &mut hero::Open, screen: Screen) {
 /// The worn position `p`'s item's point.
 fn at_worn(open: &hero::Open, p: u16) -> [i32; 2] {
     centre(&open.window.message, WORN + p)
+}
+
+// E24 M6 T8, R2-9 (design §6.54): `hero_screen_redraw_stats` 0x4E16D0 after an artifact's change
+// leaves Split as it was; `hero_screen_refresh` 0x4E1A50 disables it.
+#[test]
+fn an_artifact_s_change_keeps_split_and_a_refresh_disables_it() {
+    let texts = catalogue();
+    let mut open = moving();
+    let disabled = |open: &hero::Open| open.window.message.shown.state(SPLIT).disabled;
+    let stack = centre(&open.window.message, FRAMES);
+    assert!(disabled(&open));
+    assert_eq!(
+        open.press(stack, (false, false), &texts),
+        Answer::Changed,
+        "a stack selected"
+    );
+    open.release(&texts);
+    assert!(!disabled(&open));
+    // The helm picked up and put back: the stack still selected, Split still enabled.
+    let head = at_worn(&open, 0);
+    assert_eq!(open.press(head, (false, false), &texts), Answer::Refresh);
+    let mut without = a_screen();
+    (without.worn[0], without.artifacts[0]) = (None, None);
+    without.lit[0] = true;
+    given(&mut open, without);
+    assert!(!disabled(&open));
+    assert_eq!(open.press(head, (false, false), &texts), Answer::Refresh);
+    given(&mut open, a_screen());
+    assert!(!disabled(&open));
+    assert_eq!(open.selection(), (Some(0), false));
+    // Its click enters the split mode.
+    let split = centre(&open.window.message, SPLIT);
+    open.press(split, (false, false), &texts);
+    open.release(&texts);
+    assert_eq!(open.selection(), (Some(0), true));
+    // The formation's change is a refresh: Split disabled, the stack still selected.
+    given(&mut open, a_screen());
+    assert!(disabled(&open));
+    assert_eq!(open.selection(), (Some(0), true));
 }
 
 // T3c2a (design §6.12): `hero_screen_worn` 0x4DAF90's lit positions.
@@ -2092,6 +2432,11 @@ fn a_worn_artifact_is_picked_up_and_dropped_where_it_goes() {
             ..held
         })
     );
+    // The move refused (the turn's time ran out before it; E24 M6 T8, R2-8): none is held, neither
+    // the one dropped nor the one the swap took off its position.
+    let mut refused = open.clone();
+    refused.move_refused();
+    assert_eq!((refused.held(), refused.cursor()), (None, None));
     // Its screen: the helm at 18, the head empty and lit; the spell points still kept. The hover
     // again after it writes nothing (one held).
     let mut swapped = without.clone();
@@ -2115,6 +2460,44 @@ fn a_worn_artifact_is_picked_up_and_dropped_where_it_goes() {
     assert_eq!(open.status(), "artifact artifact 74");
     // A refresh not after an artifact's move draws the spell points (the same formation's click).
     assert_eq!(open.window.message.shown.texts[&hero::MANA_TEXT], "5/20");
+}
+
+#[test]
+fn an_artifact_s_move_draws_the_spell_points_again_in_the_fixed_profile_alone() {
+    // MCL-Q206: `hero_screen_redraw_stats` 0x4E16D0 leaves their text with its old most until a
+    // refresh; play draws it with the primary skills, at the pick-up and at the drop alike.
+    let texts = catalogue();
+    for (bugs, held, dropped) in [
+        (Bugs::Original, "5/20", "5/20"),
+        (Bugs::Fixed, "5/10", "5/30"),
+    ] {
+        let mut screen = a_screen();
+        screen.lit = [false; hero::POSITIONS];
+        let window = hero::layout(&the_layout(), &screen, (0, true), &texts);
+        let mut open = hero::Open::new(window, screen, Memory::new(bugs)).with_artifact_moves();
+        let points = |open: &hero::Open| open.window.message.shown.texts[&hero::MANA_TEXT].clone();
+        assert_eq!(points(&open), "5/20");
+        let head = at_worn(&open, 0);
+        assert_eq!(open.press(head, (false, false), &texts), Answer::Refresh);
+        let mut without = a_screen();
+        without.worn[0] = None;
+        without.artifacts[0] = None;
+        without.lit = [false; hero::POSITIONS];
+        without.lit[0] = true;
+        without.lit[18] = true;
+        without.mana = [5, 10];
+        given(&mut open, without);
+        assert_eq!(points(&open), held, "{bugs:?}: picked up");
+        let misc = at_worn(&open, 18);
+        assert_eq!(
+            open.press(misc, (false, false), &texts),
+            artifact_moved(worn(0), worn(18))
+        );
+        let mut swapped = a_screen();
+        swapped.mana = [5, 30];
+        given(&mut open, swapped);
+        assert_eq!(points(&open), dropped, "{bugs:?}: dropped");
+    }
 }
 
 #[test]
@@ -2321,7 +2704,7 @@ fn with_an_artifact_held_the_other_presses_take_nothing() {
         open.press(row, (true, false), &texts),
         Answer::Open(Opening::Quick(0))
     );
-    assert_eq!(open.right_release(), Answer::Nothing);
+    assert_eq!(open.right_release(&texts), Answer::Nothing);
     // The army's right press and a button's still show theirs.
     assert!(matches!(
         open.press(centre(&message, FRAMES), (true, false), &texts),
@@ -2335,7 +2718,7 @@ fn with_an_artifact_held_the_other_presses_take_nothing() {
     // the held artifact back (MCL-Q226: the original's kept in play, hero_screen_proc 0x4DD5C9).
     let nowhere = [message.dialog.place[0] + 1, message.dialog.place[1] + 1];
     assert_eq!(open.press(nowhere, (true, false), &texts), Answer::Nothing);
-    assert_eq!(open.right_release(), Answer::Nothing);
+    assert_eq!(open.right_release(&texts), Answer::Nothing);
     assert_eq!(open.held().map(|h| h.place), Some(worn(0)));
     // Without the artifacts' moves a worn or carried press picks nothing up.
     let mut still = opened(a_screen());
@@ -2447,7 +2830,7 @@ fn a_right_press_s_question_yes_assembles_or_disassembles_at_the_position() {
     };
     // Its no: nothing (no drop's move waits for it).
     question(&mut open, 0);
-    assert_eq!(open.pending(), None);
+    assert_eq!(open.pending(), []);
     assert_eq!(answered(&mut open, false), Answer::Changed);
     // Its yes: the engine's assembly at the part's position, the spell points' text kept.
     question(&mut open, 0);
@@ -2622,7 +3005,7 @@ fn on_another_s_turn_the_screen_changes_nothing() {
         press(&mut open, worn, true),
         Answer::Open(Opening::Told(_, Style::Popup))
     ));
-    assert_eq!(open.pending(), None);
+    assert_eq!(open.pending(), []);
     // A stack's right press still its creature's popup; a kingdom row still its hero's screen.
     let mut open = opened(screen.clone()).with_artifact_moves();
     assert!(matches!(

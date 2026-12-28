@@ -4,28 +4,225 @@ Pre-refined tasks of the server lane, in order, then the inbox of discovered wor
 
 ## Tasks
 
-Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoints SRV-Q12 to SRV-Q41; the done tasks in `E16-log.md`, the closed scopes and review lists in `E16-archive.md`, the milestone chronicle in `QUEUE-ARCHIVE.md`). The inbox's notes wait for their triggers (the client lanes' wire requests, MCL questions the user has not answered, SRV-Q19, a random-map game settled by SRV-Q40), the epic's "Later" for its deferred work. **Next** (refined 2026-12-21; the user names which first): E22 M1 and E21 M1 T4, below. Work under the autonomy contract (`HANDOFF.md`). Wire changes bump `PROTOCOL_VERSION`, journal changes `JOURNAL_FORMAT_VERSION` or `GAME_JOURNAL_FORMAT_VERSION` (current values: `HANDOFF.md`).
+Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built, what is open, the review lists) and `docs/epics/E16-server.md` (**its milestones M0 to M7 closed**, SRV-Q12 to SRV-Q41; the milestone chronicle in `QUEUE-ARCHIVE.md`; its "Later" holds the deferred work). The inbox's notes wait for their triggers (the client lanes' wire requests, MCL questions the user has not answered, SRV-Q19, a random-map game settled by SRV-Q40). Work under the autonomy contract (`HANDOFF.md`). Wire changes bump `PROTOCOL_VERSION`, journal changes `JOURNAL_FORMAT_VERSION` or `GAME_JOURNAL_FORMAT_VERSION`, a log's line its log's (current values: `HANDOFF.md`).
 
-**E22 M1 — A server from an archive** (`docs/epics/E22-packaging-hosting.md`, "M1": each task's scope in full; the exit after T6). Synthetic packs suffice but for T6's Windows look:
+**E22 — what remains of the server lane's milestones.** Synthetic packs suffice; no agent publishes, tags or starts `release.yml` with `publish` on:
 
-- **T1 — The build** (`packaging/` in `lanes.toml` first, a `shared/` pull request; one script, three targets, musl tried and measured, `--version`; the ADR draft of the releases). Status: `ready`.
-- **T2 — The operator's commands** (`check`, the engine's identity compared at a journal's restore, a prompt stop). Depends on: T1. Status: `ready` after it.
-- **T3 — The archive's content.** Depends on: T1, T2.
-- **T4 — The licence duties** (the notices, the source of the commit). Depends on: T1.
-- **T5 — The service unit and the trial** (a CI job on demand and weekly, a `shared/` pull request; the golden replays on aarch64). Depends on: T3, T4.
-- **T6 — The closure** (a reviewer agent, the user starts the Windows archive once, the checkpoint, M2 refined). Depends on: T5.
+- **M1 T6 — The closure**: the user's Windows start, nothing else (the checkpoint passed, SRV-Q45); then M1's section goes to `E22-archive.md`. Status: waits for the user (the epic, "What the user does").
+- **M3 T4 — The refused run** (the dry run is done, 51030264395): `release.yml` once with `publish` on while the environment `release` does not exist; `plan` must stop it, with its reasons in the summary. Only when the user starts it or asks for it, and before the epic's user step 1. Status: `waiting` (the user).
+- **The renaming**, once the user has chosen the name (Q2, whose entry lists what it takes; `cross-lane` with the client lane). Suggestions for a name may come before. Status: `waiting` (the user); blocks M3 T5.
+- **M3 T5, T6 — The first release and the closure**: an agent prepares the pull request (`docs/08-work-process.md`, "Releases"; with it `SECURITY.md`'s "no releases yet", at which `plan.sh` stops), the user does the epic's eleven steps; then the published page followed by a fresh reviewer, and the release's data directory as the upgrade test's next fixture. Depends on: **the user's word that the packaged client joins a server** (SRV-Q47: built since 53e2e8ebc; the hand test is M4 T6, step 6), the renaming, T4, M4 T6.
 
 **E21 M1 T4 — The web portal's part** (`docs/epics/E21-web-portal.md`, "M1"): `ReplayInfo` with the end's time, the ladder, the seats' display names and the result; an optional web address on `ServerCard`; a bound on connections without a login or a game, so that visitors never take the players' places. One protocol step. Depends on: nothing. Status: `ready`; the web lane's T5 waits for it.
 
 ## Inbox
 
+- 2026-12-23 (the map client lane, E24 M8's second look, `map-client/e24-m8-look2-load`, `cross-lane` with the user's
+  consent, protocol v168; **for your review**): a whole game is saved and loaded over the network (`h3-server`'s
+  `saves.rs`, `whole/saving.rs`, `whole/loading.rs`; `<data>/saves/`), and no longer pauses: nobody in it for
+  `whole_empty_ms`, or the server off for that long, it stops and is its players' automatic saves; `empty_game_ms` and
+  `paused_game_ms` are the battles' alone. Backup format 2. Ranked and duel rules want `saves = false` (the user:
+  ranked is handled separately). The README's "What your players need", `docs/06-security.md`, design-m8 §8.63 "As
+  built".
+- 2026-12-23 (`map-client-sub2`, E24 M7's closure; **for you to look at, the flaky clock test again**): CI's `gates` failed
+  once at `h3-server`'s
+  `tests::clock::a_spectator_watches_a_timed_game_through_a_restart_to_a_stalled_battles_void` (run 51397153672 on
+  #1821, docs only, so `master`'s 199881ae3; 347 s for the crate's tests): `whole.rs:100`, "the connection closed",
+  after "game 1 restored" and "game 1 over, replay …": the restored game came to its regular end, where the test
+  waits for the void. Another way than the shutdown's race of E24 M7 T1's review (`E16-log.md`, "The flaky clock
+  test"). A guess, not checked: with three seconds a turn on a busy machine the second player's turn ran out before
+  its commands were in. Alone it passes (three of three in a sandbox, 8 s each).
+
+- 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-facts`, `cross-lane` with the user's
+  consent of 2026-12-22; **changed in your paths, for your review; nothing to do**): protocol **v166**, at first no
+  new message: `OwnMapHero::can_move` and `AdventureEvent::MovementChanged::can_move` (ADV-MOV-018,
+  folded with the points, in the fold gate's part "movement"), `Player::faction` (the viewer's own
+  alone, TWN-SET-001; no event changes it) and `HeroFacts::alliance` (told with the facts: its owner,
+  and an open meeting's player for its ally's hero, GAM-TEM-003). `docs/06-security.md` on
+  `shared/e24-m6-t9-facts`. Since the second pull request (`map-client/e24-m6-t9-second`) v166 has one message
+  each way, both named `TradeHeld` (GAM-TEM-005): what a trade's acting player holds on its cursor, told to the
+  other alone, as `Say` and `SeatAway` without a number, a record or an entry (`session/game/held.rs`; the host
+  calls `GameSession::tell_held` after each step beside `tell_presence`, `whole.rs`).
+  Also in v166, your two inbox requests of T6g and R5-3 built by us: `wire::game::WorldMark` (the world view's
+  minimap's tiles and owners, not the objects' masks) and `Rumour::Map { index, text }` (`MapTexts::rumours`); then
+  `GameEvent::MeetingTaught` (the visitor's owner alone) and `GameQuery::Book`'s `moved` (places checked and bounded).
+- 2026-12-23 (`map-client-sub1`, E24 M6 T9; **a fact for the wire, `MCL-STUB-148`**): `StartBonus::Artifact` does not
+  say which artifact a player's bonus was. The original's host is asked over its loading screen whether to assemble
+  the combination that artifact completed (`new_game_heroes` 0x4C03AC; design-m6 §6.48). Told to its owner alone
+  (`docs/06-security.md`: the amounts are not told to the others), the map client asks the host as it does in a
+  single game. **Fulfilled by us** (`map-client/e24-m6-t9-swap`, `cross-lane` with the user's consent; protocol v167; for your
+  review, nothing to do): `GameObservation::bonus_artifact`, and `Manage::Held` with `GameQuery::Held`'s `steps`
+  (MCL-Q264, HER-ART-009): bounded at 64 steps, checked whole, the seat's own heroes and a gift to the met ally's.
+- 2026-12-23 (the map client lane, E24 M8, `map-client/e24-m8-last-ally`, `cross-lane`; **for your review, nothing to
+  do**): MCL-Q195 (a): `Town::buildings` and `GameQuery::TownScreen` now go to the town's owner's whole team, on
+  any turn; no message or encoding changed, so no new version (who is told changed alone). `docs/06-security.md`.
+
+- 2026-12-23 (the map client lane, E24 M8's hand test and T10, `cross-lane`, protocol v160 and v163; **for your
+  review**): no time limit in a battle between players unless `battle_ms` is set (a ranked server sets it itself); a
+  turn's time starts at the seat's `TurnBegun`, 15 s at most; `GameQuery::BattleTargets`; a defender who leaves
+  retreats; computer-only colours are never seats; the end's town; names of 20 characters. Design-m8 §8.55, §8.56,
+  §8.59. MCL-Q190 (a host's battle limit) would need a field in `SetupOptions`; MCL-Q195 (an ally's town from afar)
+  the buildings in the team's view, with the town lane.
+
+- 2026-12-22 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9`, `cross-lane` with the user's consent;
+  **for your review, nothing to do**): protocol **v162**: `wire::game::Held::lifts` (`HeldLift`), beside `takes`
+  in a held artifact's answer: the positions of the asking player's own other hero that take it by two moves,
+  and the backpack's place what they hold goes to first. Nothing of an ally's or a trade partner's hero.
+- 2026-12-22 (the ai lane, E31 T7e, AI-Q100; **one line when you next touch the file; nothing
+  blocks**): the fair variant is the game's default computer player (AI-Q22, decision 3):
+  `h3_game::computer::Variant`'s default is `Fair` since this task. Yours already are:
+  `config::Computer`'s default for `[[map]]` and `[[host_rules]]`, `wire::game::Computer`'s
+  documented one. Left, for the reader only: `h3-protocol`'s `session/game.rs`,
+  `GameSession::new`, writes `variant: Variant::Faithful` as the value before `computer()` names
+  one, which every caller does (`whole.rs` and the tests), so nothing plays by it;
+  `Variant::default()` would say the same as your offers do. **And a stale note of ours in your
+  inbox:** the entry of
+  2026-12-08 on T5d2 (the configured computer colours) describes a task that E24 M8 T4b has built
+  since (protocol v132: `computers`, `whole::Prepared::computers`); what it leaves of T5d2 is an
+  operator's list in a `[[map]]`, if you want one. Else archive it.
+- 2026-12-22 (the ai lane, E31 T7d6 and T7d8, `cross-lane` with the user's consent, AI-Q96;
+  **changed in your crate, for your review; one question, yours to decide with the client and
+  map-client lanes**): under `faithful` a battle with no human side is decided at its start
+  (GAM-BAT-018 behind AI-QUIRK-7): the watchers get its `BattleStarted` and `BattleEnded` alone
+  (before them `HeroSighted`, where a jump's exit has just shown the defending hero), no `Battle`
+  events, and no battle stays open. No wire change. `faithful`'s core hash is 0x65618d9da75fd099,
+  `src/tests/record.rs`' quoted one with it (line 248). **The question:** a *fought* battle at a
+  jump's exit its player had not in sight: `BattleStarted` names the defending hero before any view
+  or event has shown it, until the command ends and the view shows it (on `master` too; found by
+  reading, not met in a test). The quick battle tells `HeroSighted` first in the same case (E31
+  T7d6's fix: `BattleStart::newly`, `AdventureState::tell_seen`; ADV-FOG-004). The same line before
+  a fought battle's start would change the events of human games, so nothing was changed. If you
+  want it, the adventure lane builds it (the event's owner).
+
+- 2026-12-22 (the map-client lane, `map-client/e24-questions-answered`, docs only; **what the client needs from the
+  server, the user's answers of the day: "as the original's"**; each decision in
+  `docs/lanes/map-client/QUESTIONS-ANSWERED.md`). For E24 M8 T10, best in one protocol version: a turn's time from the
+  seat's word that its view began the turn, 15 s at most (MCL-Q168 (b), with Q167); one query for a battle turn's
+  targets (Q171 (b)); a defender who leaves counts as retreated, an attacker's side stays the computer's (Q152); a map's
+  computer-only colour the computer's in `whole::MapOffer::build` too, a human-only one refused as the computer's
+  (Q100). For E24's last task: a `Walk` streamed step by step (Q87 (b)) with each step's reveal (Q39 (a)); the
+  hourglass's level of a computer's turn, no numbers (Q43); `h3-server record` keeping a scripted player a computer
+  (Q83); the wire of the facts asked of the adventure lane (its inbox). This answers the questions in the entry of the
+  same day below ("M8's open questions": its (1) and (2) are wanted, MCL-Q177 stays as it is) and in those of 2026-11-19
+  and 2026-11-20. That lane can build them `cross-lane`.
+
+- 2026-12-22 (`map-client-sub2`, E24 M7, `map-client/e24-m7-merchants`, `cross-lane`, MCL-Q315 (a);
+  **changed in your crate, for your review; nothing to build**): **protocol v159**,
+  `TownScreen::merchants` (`wire::game::Merchants`: the hero, the stock with its prices, the hero's
+  artifacts' sales), told on any turn to the player whose market window would show them in its own
+  (design-m7 §7.88). No new message, refusal or event; the record's format unchanged.
+
+- 2026-12-22 (`map-client-sub2`, E24 M7 R6, `map-client/e24-m7-r6`, `cross-lane` with the user's
+  consent; **changed in your crate, for your review; nothing to build**): **protocol v158**
+  (design-m7 §7.85, §7.86). `h3-protocol`: `TownScreen::upgrades` (`wire::game::UpgradeOffer`: the
+  town's bars' stacks' upgrades as `TownCommand::Upgrade` takes them from the asking player),
+  `GameEvent::TownCreaturesAdded` (the owner's alone; its fold changes nothing), and
+  `GameStartEvents` ends with the movement and marks day 1's events' visits gave the viewer's own
+  heroes. No new message or refusal; a record's format unchanged.
+- 2026-12-22 (the map-client lane, E24 M8 T8b's step b7, `map-client/e24-m8-t8b`, **#1778**, `cross-lane`
+  with the user's consent; MCL-Q150 (a), the user's answer; **changed in
+  your crates, for your review**): **protocol v157** (design-m8 §8.50, step b7 "As built"; `docs/06-security.md`'s lines merged
+  with #1772). `h3-protocol`:
+  `SeatAway`, `SeatBack`, `GameHost`, `session/game/presence.rs` (`tell_presence`, `pass_host`,
+  `awaited`), `Lobby::may_stay`; `h3-server`: `whole`'s loop tells after each step and keeps an ended game
+  up to `[limits] ended_game_ms` (10 min) for a seat away at its end, at most `games` of them,
+  `games_per_address` of one address. Your HANDOFF's versions with it.
+- 2026-12-22 (the map-client lane, M8's open questions; **yours if the user takes them, best in one
+  protocol version**; the epic E24's review list): (1) MCL-Q171 (b): one query for all of a battle
+  turn's targets (today one a spell, ten a second). (2) MCL-Q168 (b): a seat's word that its view began
+  the turn, waited for 15 s at most. (3) `MCL-STUB-54`: the snapshot's bytes in `GameJoined`, the
+  pieces read of an upload. (4) The slots' names to 20 characters (`NAME_CHARS` 19 cuts the
+  original's edit of 20; the game's name stays 19), and kept after Begin for a client started again.
+  (5) The map's edition told (`Hosting::sod_map` is always true over the wire). Without the wire:
+  MCL-Q130 (b), a joiner alone seated (one condition in `Setup`); `paused_game_ms` 30 days; no turn's time
+  while no seat is held; MCL-Q177 (b) once somebody meets it. MCL-Q131 (b), the ping's word, is the
+  client's.
+- 2026-12-22 (the adventure lane, E12 T46, `adventure/e12-t46`, `cross-lane` with the user's
+  consent, E12 decision 92; **changed in your crate, for your review; nothing to do**): protocol
+  **v156**: `wire::game::Manage::Upgrade { hero, slot, target }`, a specialist's upgrade of a stack
+  of its own army away from a town too (GAM-MAN-004), its refusal `ManageReject::NoUpgrade`. No new
+  event: `ResourcePaid` and `StackChanged`, as `TownCommand::Upgrade`'s. A journal's or a record's
+  replay line is `upgrade <hero> <slot> <creature>` (adventure replay format v44).
+
+- 2026-12-22 (the adventure lane, E12 T44, `adventure/e12-t44`, `cross-lane` with the user's
+  consent, E12 decisions 88 and 89; **changed in your crate, for your review; nothing to do**):
+  protocol **v155**: `wire::game::Decision::Exchange` and the event `ExchangeOpened` lose
+  `garrison` (the object index; the garrison stays named by type and anchor), the army slot is
+  `ArmyRef::MapGarrison {}` (the actor's open exchange's garrison), the fold puts its stacks into
+  the open `Decision::Exchange`. A journal's or a record's replay line writes `m:<slot>` (adventure
+  replay format v43).
+
+- 2026-12-22 (the adventure lane, E12 T40, `adventure/e12-t40`, `cross-lane` under E12 decision 89;
+  **for your review**): protocol v154: a hero's patrol, its owner's alone
+  (`wire::game::OwnMapHero::patrol`, `wire::game::Patrol`), and `HiredPart::Patrol`, the last part
+  told of a hired or freed hero that has one (the fold puts it into its own view on the map, not its
+  details). Map import v42.
+
+- 2026-12-22 (the adventure lane, E12 T39, `cross-lane` with the user's consent (E12 decision 89);
+  **changed in your crate, for your review; nothing to build**): protocol **v153**:
+  `wire::game::AdventureCommand::FlyTo { hero, path, stop }` (ADV-MOV-016: a flying hero's `Walk`,
+  the host's steps up to `stop` and `Answer::Stop` in one command), `AdventureReject::NotFlying`.
+  Never listed; it leaves, tells and refuses what those commands do, all at once, not streamed.
+
+- 2026-12-22 (the map-client lane, E24 M6 T9, design-m6 §6.59; **withdrawn, nothing to build**): the
+  map's kind for a server's seat (R2-11's request, `MCL-STUB-137`) is not needed: the original plays
+  every single scenario, hot seat and network game of this build by SoD's version, whatever the
+  map's format (recorded on an RoE and an AB map), so every map shows as SoD's rightly.
+- 2026-12-22 (E22 M1 T6, what a host misses; the README says each is missing; **none is needed for a release**, the first two are the user's to want): (1) commands to list, rename, ban and delete an account (a rename or a ban is a new line in `players.log`, whose format then rises); (2) an invitation or an approval of new accounts: `anonymous = false` still lets anyone register; (3) metrics, and connections and logins in the log: an operator cannot see who fills the limits (what may be logged: `docs/06-security.md`); (4) `Type=notify` in the unit, `READY=1` once it listens, so that `systemctl start` fails visibly on a refused configuration and the page's `sleep 3` goes (one message to a Unix socket, for which the unit's `RestrictAddressFamilies` must gain `AF_UNIX`).
+- 2026-12-22 (the map-client lane, E24 M8 T8a, `map-client/e24-m8-t8a2`, **#1770**, `cross-lane` with the
+  user's consent; **changed in your crate, for your review; nothing to build**):
+  `h3-protocol`'s `GameSession::tell` tells the last `Snapshot` of a battle that starts and ends in the
+  same events (a siege's towers on a lone weak stack), which was withheld whenever the events held a
+  start; now only where another battle started after it. Its owner and the spectators get one message
+  more there; no message is new, so `PROTOCOL_VERSION` stays 152 (design-m8 §8.50; yours to judge).
+- 2026-12-22 (the map-client lane, E24 M8 T7b3 and T9, `map-client/e24-m8-t7b3`, **#1765**, `cross-lane`
+  with the user's consent; **changed in your crates, for your review**): M8's review's fixes on the
+  server (design-m8 §8.51) and the client's setup link (§8.45). `docs/06-security.md`'s and
+  ADR-0018's lines in #1764.
+  - **Protocol v152:** a slot's own record and the computers' by colour, `SetupColours` (all eight in
+    one request, for `SetupColour`), `SetupLook`, `SetupHeroes` out of the state, the list's `last`,
+    `MapGameInfo::setup`, `Refusal::TooManyLines`; a request that changes nothing is answered to its
+    sender alone. In play: `Timers::sync` (a level-up's time), no `GameTurn` after a run-out
+    battle, a hidden battle's chess clocks, two grounds on one anchor.
+  - **The whole journal's format 3:** a host's map stored and named by its SHA-256 (`whole::host::Key`;
+    `sha2` a direct dependency); format 2 still reads; a restore checks the start's state hash
+    first. An older server reads no journal of format 3.
+  - **New `[limits]`:** `host_map_piece_ms` (10 s), `replay_maps_bytes` (1 GiB), `lobby_listing_ms` (an
+    hour), `lines_per_second` (3); `host_map_bytes` is 4 MiB by default (was 16), and a
+    `host_map_upload_rate` that only just fitted `host_map_upload_ms` is refused at the start.
+  - `crates/h3-server/shipped-summaries.txt` with `shipped::summary_hash`: `original_data` checks it
+    (`--print-summaries` prints it anew after a change of `MapSummary`).
+  - **Yours:** `<data>/void/` has no bound and a client can push replays out of the archive by their count.
+    **To weigh:** a host's list goes under the message rates (the 159 shipped maps are 69 messages:
+    about seven seconds until a guest has it whole); its pieces outside them, as an upload's are,
+    would show it at once.
+- 2026-12-22 (the adventure lane, E12 T37, `shared/e12-t37`, `cross-lane` with the user's
+  consent (E12 decision 89); **changed in your crate, for your review; nothing to do**): two
+  fix-optional quirk flags for the original computer's own map rules,
+  `quirk.adventure.computer_moves_into_the_fog` (`COMPUTER_MOVES_INTO_THE_FOG`, `QuirkFlag(94)`,
+  ADV-QUIRK-89) and `quirk.adventure.computer_takes_from_allies` (`COMPUTER_TAKES_FROM_ALLIES`,
+  `QuirkFlag(95)`, ADV-QUIRK-90), the registry's 96 positions, on in `faithful`, off in
+  `strict-fixed`; no code reads them before E12 T38 and T41; moved `faithful`'s core hash
+  (0xa9a25bc40a5d6548 → 0xcc8b571ff7f40c08); `strict-fixed`'s, the synthetic
+  pack's and every part hash unchanged. In your crate:
+  `tests/record.rs`' pin of the faithful core hash, and the 179 golden adventure replays'
+  `ruleset_hash` headers your tests read. `docs/06-security.md` has increment 4's section. The
+  protocol steps come with E12 T39, T40 and T44, each with its own note here.
+- 2026-12-21 (the map-client lane, E24 M8 T7b2b, `map-client/e24-m8-t7b2b`, **#1758**, `cross-lane`
+  with the user's consent; **changed in your crates, for your review; nothing to build**): Begin on
+  the wire (design-m8 §8.44), **protocol v151**. `h3-protocol`: `SetupBegin`, five refusals,
+  `GoodbyeReason::NoColour`, `SetupView::beginning`, the setup core's `begin`, `begun` and `resume`,
+  `Lobby::begin_setup`. `h3-server`: an upload has a purpose (`upload::Purpose`), the setup's
+  thread judges the file and turns into the whole game's (`whole::Prepared::run`, which
+  `Hosting::host` now calls with nobody bound: the first seats may come with the thread),
+  `registry::begin_setup`, `ToGame::Begin` and `File` (a battle and a whole game answer
+  `NoSuchGame`). `docs/06-security.md`'s lines in #1757.
 - 2026-12-21 (the web lane, WEB-Q2; **part of E21 M1 T4, the same protocol step**): `ListGames` names no
   seat of a ladder's game before it runs (`GameInfo::seated` empty while `ladder` is set and the
   phase is `Waiting`; the user: ranked tables are anonymous until the game starts, casual ones show
   who sits there). It holds for every client, the native one too. The two players of a match may
   still be told each other's name after both accepted (the note below): that goes to them alone.
 - 2026-12-21 (E28's refinement, CLT-Q188; **with E28 M2 or E21 M2, whichever comes first, once for both**): one protocol step: a ladder's terms (the accept time, the grace, the pauses, the bot's wait, the ruleset, the scenarios), the opponent's name and rating after both accepted, the opponent's absence and the grace left, a paused game's due time, giving up a ranked battle; an example ladder on the `base` pack (today's is on the synthetic one, which no client can draw). Later, E28 M4: the mDNS announcement (ADR-0021 point 6 amended, the crate the user's).
-- 2026-12-21 (E22's refinement, found while reading; **docs**): `h3-server`'s `drain` notes and `E16-design.md` §7 say whole games never end before E10; they end since E16 M7, and the drain still does not wait for them, which the README does not say. The README calls `server.key` the data directory's one secret; open games' journals hold seeds and seat tokens too.
 
 - 2026-12-21 (the map-client lane, E24 M8 T7b2a, `map-client/e24-m8-t7b2a`, **#1747**, `cross-lane`
   with the user's consent; **changed in your crate, for your review; nothing to build**): a game
@@ -87,13 +284,6 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
   shown (`world_viewed`: the engine's `world_view` of the player packed by
   `map::game::world_view`, as `session::game::viewed` does without pictures): `magi-world-s1` is
   the first golden that casts View Earth and View Air. No version moved.
-- 2026-12-17 (`map-client-sub1`, E24 M6 T6c1; **for your attention**): a flaky `h3-server` test.
-  `tests::clock::a_side_whose_chess_clock_runs_out_is_the_computers_the_attackers_turn_timer_stopped`
-  (`clock.rs:358`, `fought >= allowance.base_ms`) failed CI's `gates` once on #1720 (2026-12-16)
-  while `master` passed it on the same engine code; the job's re-run passed. A timing race, as read
-  by the lead: the defender's 1 s chess clock starts at the server's battle open, the test's
-  stopwatch only after it is told, so `fought` can come out short. Make the test measure from the
-  server's own start (or give it a tolerance).
 - 2026-12-17 (`map-client-sub1`, E24 M6 T6c1a, `map-client/e24-m6-t6c1`, `cross-lane` with the
   user's consent; **built in your crate; for your review, nothing to do**): **protocol v149**,
   the tavern's rumour as a query beside the Thieves' Guild: `wire::game::GameQuery::Rumour`

@@ -748,10 +748,9 @@ impl Open {
         self.clicked(did.clicked, did.changed)
     }
 
-    /// Lets what the key `by` (or the mouse, none) holds go without its click (a release a popup
-    /// took).
-    pub fn let_go(&mut self, by: Option<&str>) -> Answer {
-        let did = self.input.let_go(&mut self.window.shown, by);
+    /// Lets what the key `by` holds go without its click (a release a popup took: CLT-Q39 (b)).
+    pub fn let_go(&mut self, by: &str) -> Answer {
+        let did = self.input.let_go(&mut self.window.shown, Some(by));
         Self::changed(did.changed)
     }
 

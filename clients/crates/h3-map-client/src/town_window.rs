@@ -48,6 +48,7 @@ use serde::Deserialize;
 use crate::files;
 use crate::hall::{KeptItem, differences};
 use crate::town::load_town_layout;
+use h3_battle_client::writes;
 
 /// The screen's size.
 const SCREEN: [u32; 2] = [800, 600];
@@ -165,6 +166,10 @@ struct Entry {
     town: [u16; 2],
     #[serde(default)]
     opens: Option<String>,
+    /// The town sequence whose first click opens the book's offer (E24 M7 T9), none the
+    /// situation's first with a click.
+    #[serde(default)]
+    sequence: Option<String>,
     /// The new game's seed (E24 M7 T5b: the guild's spells the start's draw).
     #[serde(default)]
     seed: u32,
@@ -265,7 +270,12 @@ fn draw(options: &Options) -> Result<(), String> {
         let town = entry.town;
         return crate::town_frames::book_still(
             (&options.install, &options.map, &options.packs),
-            (&entry.situation, town, entry.seed),
+            (
+                &entry.situation,
+                town,
+                entry.seed,
+                entry.sequence.as_deref(),
+            ),
             kept.pointer,
             &options.out,
         );
@@ -652,9 +662,10 @@ fn draw(options: &Options) -> Result<(), String> {
     }
     let out = &options.out;
     if let Some(dir) = out.parent() {
-        fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        writes::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     }
-    fs::write(out, h3_render::png::encode(&screen)).map_err(|e| format!("{}: {e}", out.display()))
+    writes::write(out, h3_render::png::encode(&screen))
+        .map_err(|e| format!("{}: {e}", out.display()))
 }
 
 #[cfg(test)]

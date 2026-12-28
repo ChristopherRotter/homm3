@@ -117,6 +117,7 @@ fn input(cosmetic: bool) -> RiverInput {
     RiverInput {
         delta_bound: true,
         cosmetic,
+        leaves_out: false,
     }
 }
 
@@ -646,12 +647,12 @@ fn a_delta_site_places_the_delta_and_reaches_the_water() {
     let mut log = Log::default();
     let r = paint(
         &mut Stream::new(3, &mut log),
+        &input(true),
         &mut objects,
         &mut cells,
         Course::Lower,
         false,
         end,
-        true,
     );
     assert_eq!(r, Ok(()));
     let mut expected = vec![String::from(".........."); 10];
@@ -672,12 +673,12 @@ fn a_delta_site_places_the_delta_and_reaches_the_water() {
     }
     let r = paint(
         &mut Stream::new(3, &mut log),
+        &input(true),
         &mut objects,
         &mut cells,
         Course::Lower,
         true,
         end,
-        true,
     );
     assert_eq!(r, Ok(()));
     assert_eq!(
@@ -699,12 +700,12 @@ fn a_delta_without_a_prototype_or_off_the_map() {
     let mut log = Log::default();
     let r = paint(
         &mut Stream::new(3, &mut log),
+        &input(true),
         &mut objects,
         &mut cells,
         Course::Lower,
         false,
         end,
-        true,
     );
     assert_eq!(r, Ok(()));
     assert_eq!(rivers_on(&cells, 0)[5], ".....~....");
@@ -720,12 +721,12 @@ fn a_delta_without_a_prototype_or_off_the_map() {
     };
     let r = paint(
         &mut Stream::new(3, &mut log),
+        &input(true),
         &mut objects,
         &mut cells,
         Course::Lower,
         false,
         end,
-        true,
     );
     assert_eq!(
         r,
@@ -812,6 +813,76 @@ fn a_flood_run_dry_paints_from_its_last_neighbour_with_the_bit() {
     assert_eq!(run(&mut cells, &mut objects), Ok(()));
     assert_eq!(rivers_on(&cells, 0)[2], "...~......");
     assert_eq!(rivers_on(&cells, 0)[3], "..........");
+}
+
+// covers: RMG-RDR-015
+/// An objective map leaves out the course the original's run ends at: nothing of it is painted,
+/// marked or placed, and the next wheel's courses are laid. A course that can be finished is.
+#[test]
+fn an_objective_map_leaves_out_what_cannot_be_finished() {
+    let leaves_out = RiverInput {
+        leaves_out: true,
+        ..input(true)
+    };
+    let run = |input: &RiverInput, cells: &mut Cells, objects: &mut Objects| {
+        let mut log = Log::default();
+        rivers(&mut Stream::new(9, &mut log), input, objects, cells)
+    };
+    // A refused source north of the entrance; the entrance on the first row, a refused source its
+    // west; a lower seed off the map; the entrance off the map.
+    for (wheel, grass, sources) in [
+        ([5, 3, 0], vec![[5, 3, 0]], vec![[5, 2, 0]]),
+        ([5, 0, 0], vec![[5, 0, 0]], vec![[4, 0, 0]]),
+        ([1, 3, 0], vec![[1, 3, 0]], vec![]),
+        ([-1, 3, 0], vec![], vec![]),
+    ] {
+        let (mut cells, mut objects) = walled(wheel, &grass, &sources, &[], &[]);
+        objects.take_fault();
+        let (mut marked, mut kept) = (cells.clone(), objects.clone());
+        assert!(run(&input(true), &mut cells.clone(), &mut objects.clone()).is_err());
+        assert_eq!(run(&leaves_out, &mut cells, &mut objects), Ok(()));
+        // Beside the floods' costs the marks alone: as on a map without a wheel.
+        mouths(&mut marked, true);
+        for (now, before) in cells.cells().iter().zip(marked.cells()) {
+            assert_eq!((now.tile, now.tile_data), (before.tile, before.tile_data));
+        }
+        assert_eq!((objects.placed(), kept.take_fault()), (kept.placed(), None));
+        // The next wheel, on a source of its own: its upper course is its entrance's cell, as in the
+        // original.
+        let next = [7, 6, 0];
+        for at in [next, [7, 7, 0]] {
+            land(&mut cells, at, GRASS);
+        }
+        cell(&mut cells, next).tile_data |= RIVER;
+        place(&mut objects, &mut cells, &[(0, next)]);
+        assert_eq!(run(&leaves_out, &mut cells, &mut objects), Ok(()));
+        assert_eq!(rivers_on(&cells, 0)[6], ".......~..", "{wheel:?}");
+    }
+    // A delta: placed where its water is on the map, the course left out where it is not.
+    let deltas: Vec<ObjectTemplate> = (0..9).map(|k| delta_of(k, 0x1FE)).collect();
+    for (at, bits, row) in [
+        ([5, 5, 0], 1 << 2, "....~~~~.."),
+        ([7, 9, 0], 1 << 1, ".........."),
+    ] {
+        let (mut cells, mut objects, end) = delta_end(bits, at, &deltas);
+        let mut log = Log::default();
+        let r = paint(
+            &mut Stream::new(3, &mut log),
+            &leaves_out,
+            &mut objects,
+            &mut cells,
+            Course::Lower,
+            false,
+            end,
+        );
+        assert_eq!(r, Ok(()));
+        assert_eq!(rivers_on(&cells, 0)[at[1] as usize], row);
+        let placed = usize::from(row.contains('~'));
+        assert_eq!(
+            (objects.placed().len(), log.draws.is_empty()),
+            (placed, placed == 0)
+        );
+    }
 }
 
 // covers: RMG-RDR-007, RMG-RDR-009

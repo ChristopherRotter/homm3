@@ -1,0 +1,79 @@
+# E24 M7 T9 (design-m7 §7.96): an ally's garrison hero at its town's visit in play, a hot seat of
+# Red and Blue, one team, on the town set's `ally-garrison-play` situation's map (Blue's Castle
+# Elmwood, Blue's Cleric on its entrance, Red's hero below it): write it with `h3-map-view situation
+# map/town/situations/ally-garrison-play.toml --out <m>.h3m`, gzip it (`gzip -c`), then `h3play.py run
+# clients/map/games/town-ally-garrison.window.txt --map <m>.gz --humans 0,1`. Red's turn ended;
+# Blue's: Elmwood opened, its Cleric moved into the garrison, its turn ended. Red's hero walks north
+# onto the entrance: Elmwood's screen, Blue's Cleric in its upper bar; its portrait twice: its hero
+# screen (Blue's crest, every change disabled); a stack held there, its Spell Book, Escape, Escape;
+# its quick view and a stack's dialog held on the bar; the town's Exit. Points at scale 1: the town
+# list's first slot (771, 228), the lower portrait (270, 515), the upper (270, 419), the upper bar's
+# first slot (334, 419), the hero screen's first stack (108, 524) and Spell Book (631, 332), the
+# entrance a tile north of the view's middle (304, 248), the town's Exit (760, 555).
+
+# the cover's box ("Red's turn."); Red's turn ended
+wait 3
+key Return
+wait 3
+key e
+wait 1.5
+# the question of heroes that may still move: Yes
+key Return
+wait 4
+# Blue's turn (its cover): Elmwood, its Cleric into the garrison
+key Return
+wait 3
+click 771 228
+wait 1
+click 771 228
+wait 2
+click 270 515
+wait 0.5
+click 270 419
+wait 1
+shot blue-garrison
+click 760 555
+wait 1.5
+key e
+wait 4
+shot red-day-2-cover
+# Red's day 2: its hero onto the entrance
+key Return
+wait 3
+click 304 248
+wait 1
+click 304 248
+wait 3
+shot ally-town
+click 270 419
+wait 1
+click 270 419
+wait 1
+shot ally-hero-screen
+rdown 108 524
+wait 0.5
+shot ally-hero-stack
+rup
+wait 0.5
+click 631 332
+wait 1.5
+shot ally-book
+key Escape
+wait 1
+key Escape
+wait 1
+shot ally-screen-closed
+rdown 270 419
+wait 0.5
+shot ally-garrison-quick
+rup
+wait 0.5
+rdown 334 419
+wait 0.5
+shot ally-garrison-stack
+rup
+wait 0.5
+click 760 555
+wait 1.5
+shot map-back
+quit

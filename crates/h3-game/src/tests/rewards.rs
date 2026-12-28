@@ -520,17 +520,17 @@ fn a_won_guarded_artifact_and_a_beaten_monsters_artifact_reach_the_hero() {
             guards: Some(GuardsSeen { creature, count_word }),
         }) if creature == IMP && count_word == words.count_word(2)
     ));
-    // E31 T6e4b1 (row 27): red's world keeps the stack its question names, at the least count of
+    // E31 T6e4b1 (row 27): red's world keeps the stack its question names, at the middle count of
     // its word, and shows the same question.
     world::holds(&asked, &rules);
     let world = asked.world(&rules, RED, world::WORLD_SEED);
-    let least = words.count_floor(words.count_word(2));
+    let middle = words.count_middle(words.count_word(2));
     assert_eq!(
         world.adventure().guards_left(0),
         [ArmyStack {
             slot: 0,
             creature: IMP,
-            count: least,
+            count: middle,
         }]
     );
     let sides = ([Some(RED), None], [Some(HERO), None], AT);

@@ -4,6 +4,12 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ## Notices from other lanes and finished items, newest first
 
+- 2026-12-21 (the refinements of E21 and E22; its second half, the first stays in the queue): (2) E22 M4 (yours) needs an installation
+  path that is asked once and remembered instead of `H3_INSTALL`, the player's folder of E28 M1 T1,
+  and no build path in `clients_dir()` (`assets.rs`). **Done 2026-12-22** (E22 M4 T1 to T3).
+- E28 M1's **T1 — The player's folder** (per user; a file in the working directory still wins; the
+  map-client lane is told). **Done 2026-12-22** with E22 M4 (`E22-log.md`, "M4 T1 to T5").
+
 - 2026-12-21 (E28 refined, CLT-Q188; its input, moved verbatim):
   - 2026-12-05 (the map-client lane, E24 M8 T0, the user's decisions; **for E28's refinement**):
     how network play enters the shell is decided (`CLT-STUB-6`'s condition): the original's

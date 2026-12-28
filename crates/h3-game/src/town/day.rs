@@ -17,7 +17,7 @@ use crate::{GameRuleset, GameState};
 /// nothing the towns are not even listed). On a week's first day `week` holds every viewer's views
 /// of every town before the week (E09 T26b): each view that the week's growth, the neutral
 /// garrisons' week, the Portals' draws, the month or the mark changed is told (the counts and the
-/// Portal are the owner's, TWN-VEW-004; a garrison every viewer's by its level, TWN-VEW-002).
+/// Portal are the owner's team's, TWN-VEW-004; a garrison every viewer's by its level, TWN-VEW-002).
 // rule: TWN-BLD-004, TWN-VEW-004
 pub(crate) fn start_day<S: Sink>(
     state: &mut GameState,

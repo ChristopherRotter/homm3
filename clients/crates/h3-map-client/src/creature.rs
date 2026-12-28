@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use h3_contracts::PlayerId;
-use h3_game::{GameSetup, GameState, Viewer};
+use h3_game::{BonusChoice, GameSetup, GameState, Viewer};
 use h3_map::{Limits, MAP_IMPORT_VERSION};
 use h3_map_view::batch::{self, Batch};
 use h3_map_view::compose::compose;
@@ -34,9 +34,10 @@ use h3_ui::stats::{self, Memory};
 use h3_ui::ui::Item;
 
 use crate::files;
+use h3_battle_client::writes;
 
 /// The engine's seed for the game begun (its draws touch nothing the dialog shows of Red's own).
-const SEED: u64 = 1;
+pub(crate) const SEED: u64 = 1;
 
 /// The packs and the profile the game is played by (as the recordings' original: Complete).
 const PACKS: [&str; 3] = ["base", "ab", "sod"];
@@ -222,7 +223,18 @@ pub(crate) fn begin(
     (install, packs): (&Path, &Path),
     hero: usize,
 ) -> Result<Begun, String> {
-    begin_with(path, (install, packs), hero, &|_, _| {})
+    begin_with(path, (install, packs), (hero, SEED), &|_, _| {})
+}
+
+/// The seats of the original's recorded game in an engine game's `setup` (E24 M7 T9, design-m7
+/// §7.104): a single game, Red its one human, every other colour a computer's (a map's import
+/// seats a human wherever one may play, which the Thieves' Guild would name so), each with the
+/// starting bonus the harness gives every seat (`bonus = "gold"`).
+pub(crate) fn single(setup: &mut GameSetup) {
+    for player in &mut setup.players {
+        player.human = player.colour == 0;
+        player.bonus = Some(BonusChoice::Gold);
+    }
 }
 
 /// What a replay writes into an engine game's setup before it is built ([`begin_with`]): the
@@ -232,11 +244,11 @@ pub(crate) type KeptSetup<'a> = dyn Fn(&mut GameSetup, &[String]) + 'a;
 /// [`begin`] with `kept` applied to the map's setup before the game is built (E24 M7 T6d3,
 /// design-m7 §7.52: a town sequence's replay writes the facts the harness wrote into the
 /// original's game, its heroes' armies and experience), given the game's creature keys by handle
-/// (the manifest's).
+/// (the manifest's), the game's seed `seed` ([`SEED`]; a sequence's own since E24 M7's leftovers).
 pub(crate) fn begin_with(
     path: &Path,
     (install, packs): (&Path, &Path),
-    hero: usize,
+    (hero, seed): (usize, u64),
     kept: &KeptSetup<'_>,
 ) -> Result<Begun, String> {
     let text = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
@@ -270,7 +282,7 @@ pub(crate) fn begin_with(
     };
     let manifest = manifest(&rules, identity);
     kept(&mut setup, &manifest.keys.creatures);
-    let state = GameState::new(&rules, &setup, SEED).map_err(|e| e.to_string())?;
+    let state = GameState::new(&rules, &setup, seed).map_err(|e| e.to_string())?;
     let red = PlayerId::new(0);
     let view = observe(&state, &rules, Viewer::Player(red));
     let hero = *view
@@ -392,26 +404,8 @@ fn draw(options: &Options) -> Result<Vec<[i32; 4]>, String> {
             };
             let at = centre(&boxes[0], id)?;
             open.hover(&mut memory, at);
-            let (text, picture) = open
-                .modal
-                .describe(at)
-                .ok_or("the picture has no description")?;
-            let fonts = (
-                batch
-                    .font(&layout.message.font.to_ascii_uppercase())
-                    .ok_or("no font")?,
-                batch
-                    .font(&layout.message.caption_font.to_ascii_uppercase())
-                    .ok_or("no font")?,
-            );
-            boxes.push(message::layout(
-                &layout.message,
-                fonts,
-                &text,
-                Style::Popup,
-                picture.as_ref(),
-                (0, bugs),
-            ));
+            let described = open.describe(at).ok_or("the picture has no description")?;
+            boxes.push(popup(&batch, &layout.message, described, (0, bugs))?);
         }
     }
     // The dialog as its input left it (a hover's status line), its creature at `shown`.
@@ -451,9 +445,36 @@ fn draw(options: &Options) -> Result<Vec<[i32; 4]>, String> {
     Ok(boxes.iter().map(rect).collect())
 }
 
+/// The creature dialog's description `described` (its text and picture) as the popup a right press
+/// holds over it (`creature_dialog_proc` 0x5F48AD: style 4, centred, in the colours of `player`),
+/// its fonts decoded in `batch`.
+///
+/// # Errors
+/// A font is not decoded.
+pub(crate) fn popup(
+    batch: &Batch,
+    layout: &message::MessageLayout,
+    (text, picture): (String, Option<message::Picture>),
+    (player, bugs): (u8, Bugs),
+) -> Result<MessageBox, String> {
+    let font = |n: &str| {
+        batch
+            .font(&n.to_ascii_uppercase())
+            .ok_or_else(|| format!("{n}: not decoded"))
+    };
+    Ok(message::layout(
+        layout,
+        (font(&layout.font)?, font(&layout.caption_font)?),
+        &text,
+        Style::Popup,
+        picture.as_ref(),
+        (player, bugs),
+    ))
+}
+
 fn write_png(out: &Path, png: &[u8]) -> Result<(), String> {
     if let Some(dir) = out.parent() {
-        fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        writes::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     }
-    fs::write(out, png).map_err(|e| format!("{}: {e}", out.display()))
+    writes::write(out, png).map_err(|e| format!("{}: {e}", out.display()))
 }

@@ -34,7 +34,8 @@
 use std::fs;
 use std::path::Path;
 
-use h3_map_client::play::{Closed, Dialog, Dialogs, Game, Input, Settings};
+use h3_map_client::play::{Closed, Dialog, Dialogs, Game, Input, Settings, Written};
+use h3_map_client::saved::Kept;
 use h3_render::Bugs;
 use h3_render::screen::Screen as Pixels;
 use h3_sdl::{Event, Key};
@@ -43,6 +44,9 @@ use h3_view::batch::Batch;
 use h3_view::message::{self, MessageLayout, Open, Outcome, Style};
 use h3_view::shell::keys::{self as shell_keys, Command, Context};
 use h3_view::shell::system::{self, SystemLayout};
+
+/// Why there is no Save's screen.
+const NO_SCREEN: &str = "Save's screen is not made (InPlay::with_saves)";
 
 /// The words of the dialogs in play: the system options' (their questions among them), Save's
 /// box once the game is saved (E27 M5 T4b: GENRLTXT 351, its name `save::NAME`).
@@ -101,7 +105,7 @@ impl<'d> InPlay<'d> {
             file,
             settings,
             saves: None,
-            write: h3_battle_client::window::write_whole,
+            write: h3_battle_client::writes::write_whole,
         }
     }
 
@@ -121,6 +125,33 @@ impl<'d> InPlay<'d> {
     /// load mode's after play), none without the screen's making.
     pub(crate) fn kept(&self) -> Option<&str> {
         self.saves.as_ref().map(|s| s.kept.as_str())
+    }
+
+    /// Save's screen `screen` over the map, of the game `of`.
+    ///
+    /// # Errors
+    /// It is not made.
+    fn save_screen(
+        &mut self,
+        screen: h3_view::shell::scenario::Scenario,
+        of: save::Of,
+    ) -> Result<Box<dyn Dialog + '_>, String> {
+        let saves = self.saves.as_mut().ok_or(NO_SCREEN)?;
+        Ok(Box::new(save::SaveScreen {
+            screen,
+            saves,
+            of,
+            batch: self.batch,
+            keys: self.keys,
+            bugs: self.bugs,
+            saved_text: &self.words.saved,
+            write: self.write,
+            pointer: [0, 0],
+            sound: &self.system.sound,
+            sounds: Vec::new(),
+            changed: true,
+            closed: None,
+        }))
     }
 
     /// The box of text `text` framed in `colour`'s colours.
@@ -190,24 +221,34 @@ impl Dialogs for InPlay<'_> {
         for_play(&self.settings)
     }
 
-    fn system_options(&mut self, colour: u8, _now: u64) -> Result<Box<dyn Dialog + '_>, String> {
+    fn read_again(&mut self) {
+        if let Some(text) = self.file.and_then(|path| fs::read_to_string(path).ok())
+            && let Ok((settings, _)) = system::Settings::read(Some(&text))
+        {
+            self.settings = settings;
+        }
+    }
+
+    fn system_options(
+        &mut self,
+        colour: u8,
+        _now: u64,
+        online: bool,
+    ) -> Result<Box<dyn Dialog + '_>, String> {
         // The box's fonts checked at the opening, as the notice's.
         for name in [&self.layout.font, &self.layout.caption_font] {
             self.batch
                 .font(name)
                 .ok_or_else(|| format!("{name}: not loaded"))?;
         }
-        if let Some(text) = self.file.and_then(|path| fs::read_to_string(path).ok())
-            && let Ok((settings, _)) = system::Settings::read(Some(&text))
-        {
-            self.settings = settings;
-        }
+        self.read_again();
         let open = system::Open::new(
             self.system,
             &self.words.system,
             self.settings,
             (colour, self.audio, self.bugs),
-        );
+        )
+        .online(online);
         Ok(Box::new(SystemOptions {
             open,
             over: None,
@@ -233,30 +274,34 @@ impl Dialogs for InPlay<'_> {
     fn save(&mut self, game: &Game, colour: u8, _now: u64) -> Result<Box<dyn Dialog + '_>, String> {
         // The box's fonts checked at the opening (the overwrite question's).
         self.message(&self.words.saved, colour)?;
-        let saves = self
-            .saves
-            .as_mut()
-            .ok_or("Save's screen is not made (InPlay::with_saves)")?;
+        let saves = self.saves.as_mut().ok_or(NO_SCREEN)?;
         // Play's game recorded as it stands (its commands replayed by the engine): the original's
         // extension counts the humans still playing, and Save writes it.
         let recorded = crate::save::recorded(game, saves.folder.install, saves.folder.rules);
         let screen = saves.open(game, recorded.as_ref().ok());
-        Ok(Box::new(save::SaveScreen {
-            screen,
-            saves,
+        let own = save::Own {
             game: game.clone(),
             recorded,
-            batch: self.batch,
-            keys: self.keys,
-            bugs: self.bugs,
-            saved_text: &self.words.saved,
-            write: self.write,
-            pointer: [0, 0],
-            sound: &self.system.sound,
-            sounds: Vec::new(),
-            changed: true,
-            closed: None,
-        }))
+        };
+        self.save_screen(screen, save::Of::Own(Box::new(own)))
+    }
+
+    fn save_online(
+        &mut self,
+        humans: usize,
+        colour: u8,
+        _now: u64,
+    ) -> Result<Box<dyn Dialog + '_>, String> {
+        self.message(&self.words.saved, colour)?;
+        let saves = self.saves.as_mut().ok_or(NO_SCREEN)?;
+        let screen = saves.open_online(humans);
+        self.save_screen(screen, save::Of::Server)
+    }
+
+    fn keep(&mut self, kept: &Kept, asked: bool) -> Result<Written, String> {
+        let how = (asked, self.settings.autosave);
+        let saves = self.saves.as_mut().ok_or(NO_SCREEN)?;
+        saves.keep(kept, how, &self.words.saved)
     }
 }
 
@@ -452,7 +497,7 @@ impl SystemOptions<'_> {
         };
         let text = fs::read_to_string(path).ok();
         let written = self.open.settings.write(text.as_deref());
-        if let Err(e) = h3_battle_client::window::write_whole(path, &written) {
+        if let Err(e) = h3_battle_client::writes::write_whole(path, &written) {
             eprintln!("h3-client shell: settings: {}: {e}", path.display());
         }
     }
@@ -566,6 +611,12 @@ impl Dialog for SystemOptions<'_> {
         }
         self.changed = false;
         Ok(())
+    }
+
+    /// The bars as they stand: the volumes heard at their press (E24 M8, design-m8 §8.53).
+    fn volumes(&self) -> Option<(u8, u8)> {
+        let settings = &self.open.settings;
+        Some((settings.music, settings.effects))
     }
 
     fn closed(&self) -> Option<Closed> {

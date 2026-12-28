@@ -1,0 +1,16 @@
+# E24 M7 T9 (design-m7 §7.101): play's map for `map/games/town-university.window.txt`:
+# `conflux-university` with the Marketplace and the Artifact Merchants beside the Magic University
+# (the recording's town keeps its own buildings), so that a Conflux's market window is played too.
+size = 36
+terrain = "grass"
+patches = [{ terrain = "water", from = [12, 22], to = [26, 28] }]
+explored = "start"
+view = [8, 12, 0]
+heroes = [{ at = [18, 20], class = 5, map_secondary = [[14, 1]] }, { at = [5, 8] }, { at = [33, 5], owner = 1 }]
+towns = [{ at = [20, 20], faction = 8, owner = 0, buildings = "fort", name = "Ivybrook", bits = [8, 10, 11, 18] }]
+# The start's bonus gold and the resources written (the bonus a new game's draw: the
+# stills' digests the same in every run), the visitor selected (the second hero's selection is the
+# turn start's: the Wizard's type sorts after it).
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [18, 20] }

@@ -10,7 +10,8 @@
 //!   arrow (`mouse_set_cursor`(0, 0) at 0x4EF865, the end's path).
 //! - **The sleep:** three times 500 ms of real time asleep with the music served (`Sleep`,
 //!   `music_service`), the clock not read; then the input queue flushed (0x4EE30E), so an input
-//!   given while it slept is lost. In the window its 1.5 s pass on the window's clock. On the
+//!   given while it slept is lost. In the window its 1.5 s pass on the window's clock in the
+//!   original's profile; the client's sleeps not at all ([`slept`]). On the
 //!   harness's frozen clock (the replay's, [`Lost::new`]'s `slept` none) the harness takes the
 //!   game for idle while it sleeps (`music_service` reads the clock), keeps the screen Wine shows
 //!   then (the end fade's black not drawn yet: the step before's) and moves the clock on a step:
@@ -54,6 +55,18 @@ use super::start::{FADE_STEP, Header, Op, Pace, Part, SmackSchedule, SmackSound,
 /// The lost screen's sleep before its clip plays (`scenario_lose_screen`: three times
 /// `Sleep(500)`), in real time: the window's ([`Lost::new`]'s `slept`).
 pub const SLEPT: u32 = 1_500;
+
+/// How long the window's screen sleeps before its clip plays, in the profile `bugs` (E24 M8,
+/// `docs/epics/E24-design-m8.md` §8.54, MCL-Q188, *provisional*): the original's [`SLEPT`], black
+/// all through, its music served meanwhile; the client's not at all, its clip and its music being
+/// decoded long before (the user: "the window stayed black for way too long").
+#[must_use]
+pub const fn slept(bugs: Bugs) -> u32 {
+    match bugs {
+        Bugs::Original => SLEPT,
+        Bugs::Fixed => 0,
+    }
+}
 
 /// The clip as it plays: its header, the frames let through so far, `SmackWait`'s schedule or the
 /// sound's clock, and whether its sound plays.

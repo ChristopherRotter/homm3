@@ -2,10 +2,15 @@
 clients/capture/: `python3 -m unittest test_h3play`."""
 
 import argparse
+import contextlib
+import io
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+
+import numpy as np
 
 import h3play
 
@@ -40,15 +45,70 @@ class CommandFiles(unittest.TestCase):
             with self.assertRaises(ValueError, msg=bad):
                 h3play.parse(bad)
 
+    def test_an_expect_reads_the_rest_of_its_line(self):
+        # E24 M6 T8 (R7-8): a text of play's report, spaces kept, its comment not.
+        self.assertEqual(h3play.parse("expect the market dialog hosted  # the window"),
+                         ("expect", ["the market dialog hosted"]))
+        with self.assertRaises(ValueError):
+            h3play.parse("expect  # nothing")
+        self.assertEqual(h3play.expects(["key c", "expect the spell book opened", "# a", "",
+                                         "expect it closed"]),
+                         ["the spell book opened", "it closed"])
+
+    def test_the_report_is_checked_in_order_and_for_what_went_amiss(self):
+        # E24 M6 T8 (R7-8): the scripted games passed with a window that did not open.
+        report = ["colour 0's view:", "  90 ms: the market window opened",
+                  "  95 ms: the market window's Trade taken", "  99 ms: the market window opened",
+                  "  120 ms: the market window's Buy refused: NoRoom", "read back: 9 of 9 exact"]
+        met = ["window opened", "Trade taken", "window opened", "Buy refused: NoRoom"]
+        self.assertEqual(h3play.unmet(met, report), [])
+        # A third opening is not there; the refusal is named by none.
+        self.assertEqual(len(h3play.unmet(["window opened"] * 3, report)), 2)
+        why = h3play.unmet(["Trade taken", "Trade taken"], report)
+        self.assertEqual(len(why), 2)
+        self.assertIn("from its line 4 on: Trade taken", why[0])
+        self.assertIn("not expected: 120 ms", why[1])
+        # A file that expects nothing is not checked.
+        self.assertEqual(h3play.unmet([], report), [])
+
+    def test_the_two_windows_game_reads(self):
+        # E24 M8 T7e: each line for a window (`red`, `blue`), or for one way in (`blue@search`).
+        path = GAMES / "begin.online.windows.txt"
+        for line in path.read_text(encoding="utf-8").splitlines():
+            text = line.split("#", 1)[0].split(maxsplit=1)
+            if text and text[0] == "files":
+                self.assertIn(text[1].strip(), ("swap", "back"))
+            elif text:
+                seat, _, way = text[0].partition("@")
+                self.assertIn((seat, way), {(s, w) for s in ("red", "blue")
+                                            for w in ("", "list", "search")})
+                h3play.parse(text[1].replace("{address}", "127.0.0.1:1"))
+
     def test_the_kept_games_read(self):
-        # Every kept command file reads whole and ends in quit (play's end, its replay written).
+        # Every kept command file reads whole and ends in quit (play's end, its replay written), or
+        # in over (E24 M8 T8b: the game ended in its lines).
         files = sorted(GAMES.glob("*.window.txt"))
         self.assertTrue(files)
         for path in files:
             lines = [h3play.parse(l) for l in path.read_text(encoding="utf-8").splitlines()]
             verbs = [l[0] for l in lines if l]
-            self.assertEqual(verbs[-1], "quit", path.name)
-            self.assertEqual(verbs.count("quit"), 1, path.name)
+            # What it expects of the report may follow the quit.
+            played = [v for v in verbs if v != "expect"]
+            self.assertIn(played[-1], ("quit", "over"), path.name)
+            self.assertEqual(played.count("quit") + played.count("over"), 1, path.name)
+
+    def test_the_seats_games_read(self):
+        # The files `games/seats.sh` drives several windows by: a seat and its command (`report`,
+        # `joins` and `journal` the script's own).
+        files = [p for p in sorted(GAMES.glob("*.windows.txt"))
+                 if p.name != "begin.online.windows.txt"]
+        self.assertTrue(files)
+        for path in files:
+            for line in path.read_text(encoding="utf-8").splitlines():
+                text = line.split("#", 1)[0].split(maxsplit=1)
+                if text and text[1].split()[0] not in ("report", "joins", "journal"):
+                    self.assertIn(text[0], ("red", "blue", "purple"), path.name)
+                    self.assertTrue(h3play.parse(text[1]), path.name)
 
 
 class Runs(unittest.TestCase):
@@ -79,6 +139,26 @@ class Runs(unittest.TestCase):
         opts.humans = "0"
         args, _ = h3play.play_args(Path("/bin/play"), opts)
         self.assertEqual(args[-2:], ["--humans", "0"])
+        # E24 M6 T8: --duration times play's turns.
+        self.assertNotIn("--duration", args)
+        opts.duration = 0
+        args, _ = h3play.play_args(Path("/bin/play"), opts)
+        self.assertEqual(args[-2:], ["--duration", "0"])
+        # E24 M6 T9: --bonus the humans' starting bonus.
+        self.assertNotIn("--bonus", args)
+        opts.bonus = "artifact"
+        args, _ = h3play.play_args("play", opts)
+        self.assertEqual(args[-2:], ["--bonus", "artifact"])
+        # E24 M6 T9: --sound plays on the dummy driver, not muted.
+        self.assertIn("--mute", args)
+        opts.sound = True
+        args, _ = h3play.play_args(Path("/bin/play"), opts)
+        self.assertNotIn("--mute", args)
+        # E24 M6 T9: the engine's seed and the original's slips.
+        self.assertFalse({"--seed", "--bugs"} & set(args))
+        opts.seed, opts.bugs = 1, "original"
+        args, _ = h3play.play_args(Path("/bin/play"), opts)
+        self.assertEqual(args[-4:], ["--seed", "1", "--bugs", "original"])
 
     def test_a_seat_s_window_is_connect_s_with_play_s_window_flags(self):
         # E24 M8 T5c3: `run --connect` runs a server's seat in a window: connect's own arguments
@@ -97,6 +177,42 @@ class Runs(unittest.TestCase):
         args, _ = h3play.connect_args(Path("/bin/view"), opts)
         self.assertNotIn("--check", args)
         self.assertEqual(args[-3:], ["--measure", "300", "--drawn-cursor"])
+
+    def test_our_moment_is_a_number_or_the_close_after_the_longest_pause(self):
+        # E24 M6 T9: the map shows no frame under a window.
+        times = [0, 180, 360, 4100, 4280]
+        self.assertEqual(h3play.our_moment("360", times), 360)
+        self.assertEqual(h3play.our_moment("close", times), 4100)
+        self.assertEqual(h3play.our_moment("close+180", times), 4280)
+        with self.assertRaises(SystemExit):
+            h3play.our_moment("close", [0])
+
+    def test_play_s_frames_against_a_recording_s(self):
+        # E24 M6 T9 (design-m6 §6.59): aligned at a moment of each, compared at every change of
+        # either after it: the same content the same, a pixel off or a change missed told.
+        with tempfile.TemporaryDirectory() as tmp:
+            ours, theirs = Path(tmp) / "ours", Path(tmp) / "theirs"
+            (theirs / "frames").mkdir(parents=True)
+            ours.mkdir()
+            grey, red = np.full((4, 6), 0x8410, np.uint16), np.full((4, 6), 0xF800, np.uint16)
+            wide = {0x8410: 0x848284, 0xF800: 0xFF0000}
+            for t, screen in ((100, grey), (165, red), (230, grey)):
+                np.savez_compressed(theirs / "frames" / f"t{t:05d}.npz", screen=screen)
+            for t, colour in ((7100, 0x8410), (7165, 0xF800), (7230, 0x8410)):
+                np.full((4, 6), wide[colour], "<u4").tofile(ours / f"t{t:07d}.xrgb")
+            opts = argparse.Namespace(frames=str(ours), recording=str(theirs), at="100:7100",
+                                      ms=None, mask=None)
+            with contextlib.redirect_stdout(io.StringIO()) as said:
+                self.assertEqual(h3play.against(opts), 0)
+            self.assertIn("+65: 0 differing", said.getvalue())
+            # A change passed over; outside a mask nothing differs.
+            (ours / "t0007165.xrgb").unlink()
+            with contextlib.redirect_stdout(io.StringIO()) as said:
+                self.assertEqual(h3play.against(opts), 1)
+            self.assertIn("+65: 24 differing in (0, 0) to (5, 3)", said.getvalue())
+            opts.mask = ["0,0,6,4"]
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(h3play.against(opts), 0)
 
     def test_a_play_that_outlasts_its_time_is_killed_and_fails(self):
         # E24 M5 T8 (F6, R6-3): a run that hung exits 1, not 0 (`kill` sets no status).

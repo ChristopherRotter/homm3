@@ -12,6 +12,19 @@ The repo is `homm3`; crates use the provisional prefix `h3-`. "Heroes of Might a
 
 **2026-10-24 (Q59):** asked before the repository goes public, the user had no preference: it goes public as `homm3` with the prefix `h3-`, and the README says the project is not affiliated. A later rename stays possible (it then also moves links and forks).
 
+**2026-12-21 (SRV-Q42):** `homm3` and `h3` stay for the 0.x releases; the name is decided before 1.0 or before clients are published. *Replaced by the next day's answer, since the first release holds the client.*
+
+**2026-12-22 (the user, with E22's questions):** **the project gets a name of its own before the first release.** The links' scheme and the player's folder follow it (CLT-Q190, answered the same day). **Open: which name.** An agent may prepare suggestions; the choice is the user's. Not chosen: the working names for every 0.x.
+
+This entry **stops the first release, the server's part too**: `packaging/release/names.sh` lets nothing be published while its heading stands here. It looks at this file only, not at the code, so **the entry moves to the answered ones only in the pull request that has renamed**:
+
+- **the links' scheme**, `h3` today: `link::SCHEME` in `clients/crates/h3-client/src/link.rs`, **letters only** (a Linux desktop that `xdg-open` does not know refuses one with a digit); beside it there the desktop entry's file and name, Windows' description (`OURS`), and the words in `h3-client`'s help and in `packaging/client/README.txt`. The links of E21 and E28 take the same scheme;
+- **the player's folder**, `homm3` today: `APP` in `clients/crates/h3-battle-client/src/folder.rs`, and where the help and the package's README name it;
+- **what a download is called**: the archives and the image (`homm3-server-…`, `homm3-client-…`, `packaging/`), the texts that call `homm3` and `h3` working names (`README.md`, `CHANGELOG.md`);
+- **the copyright line**, "the authors of homm3" today: `LEGAL_NOTICE` in `crates/h3-server/src/version.rs` and in `clients/crates/h3-battle-client/src/version.rs`, and the program's words in `packaging/notices.toml` (`test_licence.py` holds the three together).
+
+With the name the user also says whether the repository (its address stands in the downloads' check), the programs (`h3-server`, `h3-client`) and the crates' prefix `h3-` are renamed. Those can come later at a smaller price (a registered link and an installed service name the program's file); the first two cannot: a renamed folder leaves settings, saves and account keys behind, a renamed scheme every link.
+
 ### Q4 — Confirm local compute
 
 Is the CPU a Ryzen 9 3900X (12 cores/24 threads) or the non-X 3900? How much RAM? Used to set initial benchmark and self-play expectations; not blocking.
@@ -117,15 +130,15 @@ The review's fix C3 follows the reading of 0x47A100: a created stack whose round
 
 ### Adventure lane (`ADV-Q<n>`)
 
-(no open questions; next ADV-Q76)
+(no open questions; next ADV-Q82)
 
 ### Server lane (`SRV-Q<n>`)
 
-(no open questions)
+(no open questions; next SRV-Q48)
 
 ### AI lane (`AI-Q<n>`)
 
-(no open questions)
+(no open questions; next AI-Q105)
 
 ### Client lane (`CLT-Q<n>`)
 
@@ -165,21 +178,6 @@ differ would show it. Built as the original's (design §5.1); no recording has a
 Options: (a) the original's everywhere; (b) the client shows the Familiar's own growth, the
 original's behind `--bugs original` for the comparisons. **Recommended (b)** (one argument, no
 difference with the shipped data). Blocks nothing.
-
-#### MCL-Q30 — The new day's sound started twice (E24 M4 T1a, a recording; sound run at T1b2)
-
-At a turn's start the date's status window is built twice in the same millisecond (the chooser
-after `status_window_set_kind` and again at the next view draw, design §5.1 and §4.9), and each
-build starts `newday.wav` (`play_sound_async`, category 3). **The sound run (T1b2,
-`turn-day` with `sound = true`):** two samples start at End Turn's millisecond on two channels
-(Miles' sample handles 7 and 8), each 3 739 ms (`newday.wav`'s 82 432 frames at 22 050 Hz), so the
-same waveform plays twice in phase: the new day sounds at double amplitude (about +6 dB louder
-than one start), unless Miles' mix clips it. The viewer starts it twice too (built as the original's).
-Options: (a) the original's; (b) the client starts it once, the original's behind `--bugs
-original` for the comparisons. **Recommended (b)** (the doubling is an accident of the two
-builds; one start sounds as the sample was made). Play's player (E24 M5 T9b, design §5.42) plays one
-sound's starts of one millisecond as one (its single stream did so before), the view's cues the
-original's. Blocks nothing.
 
 #### MCL-Q31 — The view follows a computer's hero still under the fog (E24 M4 T1b1, a recording)
 
@@ -252,232 +250,6 @@ mirror by the hero's, as the next step draws it). **Recommended (b)**: nothing s
 own, and the boat seen before the step is the one the hero boards. The viewer draws the
 original's meanwhile. Blocks nothing.
 
-#### MCL-Q37 — A record's start lacks the cursor's facts and a visited bank's guards (E24 M4 T3b2, a comparison)
-
-The mouse-over drawn from a whole game's record (E24 design §5.11) needs facts its observation does
-not hold: the selected hero's path costs over several days (the cursor's day groups, 0x40E98F: the
-pathfinder's node cost of the tile under the mouse; a `Moves` query answers today's reach only and
-a record holds no answer), the tiles a monster guards (the attack cursor, the vision word's bit 8;
-the engine's reach knows them, ADV-MON-006, the view does not), whether another team's town or map
-garrison holds an army when the viewer's level is 0 (TWN-VEW-002 shows nothing; the attack cursor,
-`town_defended` 0x5BDFE0), and a visited creature bank's guards (the hint's "(guards)" after a
-visit, 0x40D3F0; the view shows a mine's guards only). The hints are exact without them (every
-explored tile of the six starts compared); the cursor differs only over a tile whose cost a
-capture read, none of the starts' stills. Options: (a) the engine carries them: the adventure
-lane a multi-day reach of the selected hero and the guarded tiles in the view (or a `Moves` answer
-extended to days and attacks), the server lane its record of the answers a viewer's client would
-ask (the cursor's), a bank's guards in the view to the visitor's team as a mine's; (b) the client
-derives them from the view and the rules (copied: not wanted, the user at T3b1's start);
-(c) a record viewed without them: the cursor over a reachable tile the arrow. **Recommended (a)**,
-as MCL-Q36's (notes in the adventure and server lanes' inboxes, 2026-11-19). Meanwhile none is
-written (no reach, no guarded tile, no army, no guards: `stub: MCL-Q37` in `h3_map_view::engine`'s
-hover). Blocks nothing until M4 T4 plays a record's walks.
-
-**Partly answered** (the user, 2026-12-04, at E24 M5 T11d: the third hand test's missing attack
-cursor beside the Royal Griffins): **(a) for the guarded tiles in play**, `cross-lane` in the server
-lane's `h3-protocol`: the `Moves` answer names the reachable tiles a monster guards by their nodes
-(`Moves::guarded`, protocol v109, from the engine's `AdventureState::guard_of`; h3-adventure
-unchanged), play's reach carries them (`h3_map_view::reach::Reach::guarded`) and the cursor reads
-them there in place of the start's facts. Still open: the costs over several days, another team's
-army at level 0, a visited bank's guards, and a whole record's guarded tiles (a record holds no
-answer).
-
-#### MCL-Q38 — A shipped map's town list at a new game is not in the map's order (E24 M4 T3b2, a capture)
-
-At a new game the original lists a player's towns in the map's order on every writer's map
-(`lists-towns`, `status-kingdom`: indices 0 to 6), but Hoard's Red lists its Fortress (the game's
-town 9) before its Castle (3) (`shipped-hoard`, `start-hoard`: `town_list = [9, 3]`), and Hoard
-names no main town for Red; the engine's view lists them in its towns' order (3, then 9), as the
-viewer does. Not read: how `setup_towns` 0x4CAA70 or the turn's start builds the list (the player
-record's +0x40). Options: (a) read it in the original (the list's build at a new game and the
-starting hero's town), then the client orders a record's list as the original does if the rule
-needs only the map, else the engine's view gives the order; (b) keep the view's order and list the
-difference where a comparison meets it. **Recommended (a)** at the task that first compares a start
-with several towns of the viewer's (M4 T4's scripted games or M5). Meanwhile the view's order
-(`stub: MCL-Q38`). Blocks nothing: the starts compared hold one town of Red's.
-
-#### MCL-Q39 — A record's walk lacks each step's points and reveal (E24 M4 T4a1, a reading and a recording)
-
-The original takes each step's points off after the step's animation and reveals the tiles
-around the step's destination before it (`hero_move_step` 0x4805E0: `reveal_disk` 0x49D160 at
-0x48106B, the animation at 0x48117A, the points at 0x481182; E24 design §5.12): the hero list's
-movement bar falls at each step's end (`game-walk`: 1560, 1460, 1360, 1260, 1160) and the shroud
-lifts at each step's first frame. A whole game's record holds one `MovementChanged` after the walk
-(the points it left) and one `GameReveal` after the command's events (every tile the walk
-explored), so a viewer playing it knows neither a step's points nor the tiles a step revealed.
-Options: (a) the engine tells them per step: the adventure lane's `HeroStepped` (or a
-`MovementChanged` after each step) with the points left, and the server lane's reveal folded per
-step (the tiles each step explored, in the step's order); (b) the client derives them (the step
-costs and the scouting radius: rules copied, not wanted, the user at T3b1's start); (c) a record
-viewed without them: the walk's points shown at its last step and its whole reveal at its first,
-the difference listed where a comparison meets it. **Recommended (a)**, as MCL-Q36's (notes in the
-adventure and server lanes' inboxes, 2026-11-19). Meanwhile (c), played so since T4a2 (`stub:
-MCL-Q39`; its gaps listed in `clients/map/timelines/game-walk-gaps.txt` and `game-day-gaps.txt`,
-E24 design §5.13). Blocks nothing.
-
-#### MCL-Q40 — A record's normal week and month carry no name (E24 M4 T4a1, a recording)
-
-A normal week's message names the week and a normal month's the month (ArrayTxt 133 and 130 with
-a name the original draws, `week_name` and `month_name` among the harness's forced rolls; E24
-design §5.1), but the engine's `WeekStarted` and `MonthStarted` say only `Normal` (the wire's
-`Week::Normal`, `Month::Normal`): a record holds no name to show. Options: (a) the engine draws the
-name with the week's kind and tells it (the adventure lane: an index into the name list, no text;
-its own stream, so the golden replays' other draws stay); (b) the client draws it, deterministic
-from the game and the week (the viewer's own choice, never the original's); (c) a fixed name (the
-list's first). **Recommended (a)**: the name is a draw of the original's game (its `week_creature` 0x6983FC
-holds a normal week's number) and every client of one game must show the same; a note in the adventure lane's inbox
-(2026-11-19). Meanwhile (b), played so since T4a2 (`stub: MCL-Q40`: the week's number less one
-modulo the 15 names, the month's modulo the 10); `game-week` forces the original's draw to a name
-and its frames list the difference (E24 design §5.13). Blocks nothing.
-
-#### MCL-Q41 — A record's choice and offer carry no parts (E24 M4 T4b1, a record and a recording)
-
-A treasure chest's choice shows both its parts before the answer (`chest_gold_or_experience`
-0x4A6440: ADVEVENT 146 with the gold's and the experience's pictures, each with its amount; E24
-design §5.4), but a whole game's record opens the decision without its view (`ChoiceOpened` and
-`OfferOpened` name only the object; the server lane's `SRV-STUB-5`: the views of an offer, a
-choice, a University and a hire dialog are not folded): the viewer learns the part taken from the
-answer's gain and nothing of the other. Options: (a) the engine's events carry the decision's
-view (a chest's gold and experience, the Arena's and a School's skills and price, an offer's
-kind and price: what the observation's `Decision` holds), so the fold keeps it (the server lane,
-SRV-STUB-5, with the adventure lane's events); (b) the client derives the other part (the
-chest's experience the gold less 500 by the hero's Learning: a rule copied, not wanted); (c) the
-part not taken shown without its amount. **Recommended (a)**; notes in the server and adventure
-lanes' inboxes (2026-11-20). Meanwhile (c), played so since T4b1 (`stub: MCL-Q41`: `game-asks`'s
-chest box shows the experience's picture with no amount; its frames list the difference, E24
-design §5.14). The Arena's gain and Pandora's Box's rewards come from the answer's gains, which
-the record holds. Since E24 M8 T3a (protocol v123, design-m8 §8.11) a record holds every
-decision's view whole (the session's `GameDecision`, `SRV-STUB-5` lifted), the chest's untaken
-part among them: the record player's use of it is what is left. Blocks nothing.
-
-#### MCL-Q42 — A record's visit again to a once-per-hero object tells nothing (E24 M4 T4b1, a record)
-
-A Learning Stone's or a Star Axis's second visit by the same hero shows its visited box
-(ADVEVENT 144, 101; E24 design §5.3), and a Temple's, a bonus visitable's, comes as
-`NothingGained { why: Visited }` in the record; but the once-per-hero objects (the hero's
-`marks`, ADV-VIS-006: the Learning Stone, the Star Axis, the Tree of Knowledge, …) give no event
-at a visit the mark refuses (the engine's `revisit` of both: an empty event list), and the fold
-keeps no hero's marks after the snapshot: the viewer cannot tell such a visit from one that
-gives nothing. Options: (a) the engine tells it as the bonus visitables' (`NothingGained {
-Visited }`, the adventure lane), and the fold keeps the hero's marks; (b) the client tells a
-visit with no event as visited (an inference from silence); (c) no box (the difference listed
-where a comparison meets it). **Recommended (a)**; a note in the adventure lane's inbox
-(2026-11-20). Meanwhile (c) (`engine::visits` tells the visited box once the event comes; no
-scripted game visits one twice yet). Blocks nothing. **Widened by E24 M5 T9c1** (2026-12-03,
-design §5.43): the Mercenary Camp, the Marletto Tower, the Garden of Revelation and the Library
-of Enlightenment are such objects too (their visited boxes ADVEVENT 81, 40, 60, 67 wait for the
-event), and the Library's refusal of a hero below level 10 (its level plus twice its
-Diplomacy's, `h3_heroes::library_admits`; ADVEVENT 68) gives no event either: (a) would need a
-reason of its own (say `NothingWhy::Refused`); the adventure lane's inbox told.
-
-#### MCL-Q43 — A record does not tell another player's heroes' points: kind 5's hourglass (E24 M4 T4c, a record)
-
-The original's status window of another player's turn (kind 5, `status_other_turn_step`
-0x4536F0, E24 design §5.2) fills its glass by the computer's heroes' points: its value is 1 000
-plus the sum of their maximum movement points, and each step raises the glass towards (value −
-the points left) × 9 / value, so every player watches a computer's turn's progress. A viewer's
-record holds no other player's heroes' points (`MovementChanged` goes to the owner alone), so the
-viewer cannot fill the glass as the original does. Options: (a) the engine tells every viewer
-the two numbers kind 5 shows (a computer's heroes' maximum points summed at its turn's start, its
-points left at each of its commands' ends: what the original's hourglass already shows every
-player), a protocol change (the adventure and server lanes); (b) the client fills the glass by
-its own measure (the turn's seen steps); (c) the value 1 000 and no points left: the glass rises
-one frame a step to its last (the comparisons list the difference). **Recommended (a)**; a note
-in the adventure and server lanes' inboxes (2026-11-20). Meanwhile (c) (`stub: MCL-Q43` in
-`h3_map_view::engine`'s played). Blocks nothing.
-
-#### MCL-Q44 — A record does not tell a seen step's end the viewer does not see (E24 M4 T4c, a record)
-
-The original draws another player's step when the viewer sees its start or its end tile or a
-neighbour of either (`step_seen` 0x480000, design §5.2): a hero walking into sight is drawn
-stepping out of the fog, one walking out of sight stepping into it. The engine's projection
-(ADR-0016 point 6) leaves out a step's tile the viewer does not see (`HeroStepped`'s `from` or
-`to` none), so the viewer has neither the step's direction nor its other tile. Options: (a) the
-engine tells both tiles of a step the viewer sees by either end (the hidden tile is a neighbour
-of one the viewer sees, and the original draws the hero there), amending ADR-0016 point 6 (the
-adventure lane); (b) the client shows a step into sight as the hero appearing on its tile (no
-animation, no time) and a step out of sight not at all, the hero left where it was last seen;
-(c) a guessed direction. **Recommended (a)**; a note in the adventure lane's inbox (2026-11-20).
-Meanwhile (b) (`stub: MCL-Q44` in `h3_map_view::turn::record_walks`). Blocks nothing.
-
-#### MCL-Q45 — A record does not tell which of another player's heroes take a turn (E24 M4 T4c, a record)
-
-A computer's turn selects each of its heroes in turn (`ai_hero_turn` 0x5261F0: the view centred
-and drawn on one the viewer sees, even when it does not move, then its walk), and a second pass
-over those with points left (design §5.2). A record holds the steps the viewer sees and nothing of
-a hero that does not move or moves out of sight: the viewer cannot select those as the original
-does (the view centred on a seen hero standing still). Options: (a) the engine tells each hero's
-turn's start to the viewers that see the hero (an event of the AI's turn, the adventure lane; a
-scripted game's heroes would need a command for it); (b) the client selects only the heroes the
-record shows stepping, in the order they first step; (c) the client selects every seen hero of
-that player in the kingdom's order. **Recommended (b)** for scripted games and records (a
-script's turn has no AI order to tell); the difference listed where a comparison meets it. Built
-as (b). Blocks nothing.
-
-#### MCL-Q46 — A record does not tell which of another player's heroes takes an object without a step (E24 M4 T4c2, a record)
-
-A computer's hero takes a pile or an artifact from beside without stepping when it already stands
-next to it (`game-ai-boat`'s day 3: Blue's hero on (19, 12) takes the pile on (19, 11)): the
-original selects the hero (the view centred on it, standing, turned to the object) and dissolves
-the object off with the pickup's sound, as at a walk's end (design §5.16, §5.18). The viewer's
-record holds only the command's `ObjectRemoved` (the type and the anchor): no step, no hero, so the
-viewer cannot choose the hero, centre the view or turn it. Options: (a) the engine tells the visit
-to the viewers who see it (the hero in `ObjectRemoved`, or an event of the visit with the hero and
-the object; the adventure lane, a protocol change); (b) the client takes the player's one hero
-standing beside the anchor (an inference; two beside it ambiguous); (c) the object taken off the
-map as the next turn the record shows starts, the turn not shown (no time, nothing drawn; the
-comparisons list the difference). **Recommended (a)**; a note in the adventure lane's inbox
-(2026-11-21). Meanwhile (c) (`stub: MCL-Q46` in `h3_map_view::engine`'s played). Blocks nothing.
-
-#### MCL-Q48 — A record does not tell an abandoned mine's resource (E24 M4 T5b2, a record)
-
-An abandoned mine's flag box after its guards' battle is MINEEVNT's record by the mine's resource
-(`visit_mine` 0x4A39A0, §5.6), which the original draws at the load (`battle-mine`: crystal, its
-record 4). The engine imports an abandoned mine with the resource it draws, but the record tells
-the viewer neither that resource (`ObjectFlagged` has the owner only) nor the mine's income. The
-viewer shows the mine's subclass's record (7, "Abandoned Mine"), so `battle-mine`'s two frames with
-MINEEVNT's box differ from the original's (design §5.21). Options: (a) the record tells a flagged
-mine's resource (`ObjectFlagged` or the object's view; the adventure lane's, then the server
-lane's wire); (b) the viewer reads it from the map file (impossible: the draw is the import's); (c)
-leave the gap. **Recommended (a)**; the adventure lane's inbox told. Meanwhile the subclass's
-record, *provisional*. Blocks nothing.
-
-*Added at E24 M5 T6e3 (2026-12-01, play under Xvfb):* the meanwhile's box shows record 7's text
-("an Abandoned Gold Mine … 1000 gold per day") over a wood picture: its picture type is the
-resource, 7, which `message_box_picture` 0x4F4EB0 gives as `resour82.def`'s frame 7 (MCL-Q56);
-the DEF holds 7 frames, and the DEF item's draw falls back to frame 0 (0x456940), as the
-original's would. The original never passes 7 there (the load's draw: `battle-mine`'s record 4
-and its crystal), so (a) removes it. Options meanwhile: (i) keep (as built); (ii) the gold picture
-and its income, as record 7's text names (a guess at a resource; `battle-mine`'s two MINEEVNT
-frames change, to be recorded again under Wine). **Recommended (i)** until (a).
-
-#### MCL-Q49 — A record's battle on the map is not laid out as the original's (E24 M4 T5b2, a recording)
-
-The battle the engine plays for a wandering monster or a mine's guards starts with the original's
-stacks on the original's hexes (`battle-won`, `battle-mine`: the harness's `[[battle]]` `start`
-equals the record's), but its obstacles are the engine's own draw: the original's `monster_battle`
-0x4AC580 seeds the battle from the tile (248071 x + 276589 y + 310111 z + 155303), and on
-`battle-won`'s grass it laid a pond, rocks and a stump where the engine's battle has a ridge and
-rocks. So the switch's three frames of the battle's fade in differ (about 45 000 pixels each;
-design §5.21). Options: (a) the engine draws a map battle's obstacles as the original does (the
-battle lane's: the obstacle draw under the tile's seed); (b) leave the gap (the battle client's
-comparisons start from its own situations). **Recommended (a)**; the battle lane's inbox told.
-Blocks nothing.
-
-#### MCL-Q58 — The view names no hero's facing (E24 M5 T3b, the hot seat's live start)
-
-The hot seat sets each human's view up again at its turn from a snapshot of its view (design
-§5.25). `GameObservation`'s `MapHero` names a hero's tile and boat but not the way it faces (the
-original's hero +0x47, drawn by the map), so a view set up from a snapshot cannot draw a hero as
-it last faced: a record's start assumes the new game's facing right, and the record player takes
-later facings from the steps it sees. T3b keeps, per human, what its own window last drew of each
-hero (`hot_seat::Left::facings`) and faces every other hero right; a hero that turned out of the
-viewer's sight, or one first seen standing, is drawn facing right where the original draws its
-facing. Options: (a) the engine keeps each hero's facing and the view shows it where it shows the
-hero (`MapHero::facing`, the adventure lane's, protocol and import versions moved); (b) the host's
-facings as built. **Recommended (a)** (facts first, the user at M5 T0); the adventure lane's
-inbox told. Blocks nothing (no hero turns before T4's input).
-
 #### MCL-Q59 — Play's boxes still take facts from the client (E24 M5 T4b, facts first)
 
 In play (design §5.27) a visit's question and its answer come from the engine's decision and the
@@ -497,16 +269,6 @@ adventure lane's inbox told. T4c's facts audit (design §5.29) built the client'
 Tomb's morale, a Cartographer's price and tiles, the prices paid and losses, the objects taken,
 the joined creatures' slots, the observatories' find and the Deity's week from the record; the
 rest asked (MCL-Q61 to MCL-Q67). Blocks nothing.
-
-#### MCL-Q63 — A monster's offer names no count (E24 M5 T4c, the facts audit)
-
-`OfferKind::Join {}` and `JoinForGold { price }` name neither the creature nor the count the
-original's box names to the visitor ("N ... for X gold", one's singular); the view gives the
-monster's count word (ADV-FOG-006), so play's question names the word's first count
-(`engine::visits::opened`, the client's thresholds `hover::SIZES`). Options: (a) the offer's view
-carries the stack offered (creature, count), as the original tells the visitor; (b) the word's
-first count (built). **Recommended (a)**; the adventure (the offer's view) and server lanes'
-inboxes told. Blocks nothing.
 
 #### MCL-Q64 — The view names no teams (E24 M5 T4c, the facts audit)
 
@@ -638,27 +400,6 @@ original's behind `--bugs original` for the comparisons. **Recommended (b)** (th
 warnings are the ones a walking player needs; the silence is an accident of the shared sample).
 Blocks nothing.
 
-#### MCL-Q78 — A looping track's kept place: does the original ever resume it? (E24 M5 T6a, a reading)
-
-`music_thread` 0x59A830 keeps a looping track's place under its name when it fades out
-(`music_positions` 0x69FEC0) and, opening that name again, sets the stream there
-(`AIL_set_stream_position` at 0x59AAF7) before `AIL_start_stream` (0x59AB2F); E24 M2 T6a2 built the
-viewer's music so (a track asked for again resumes where its last fade began: `h3_map_client::audio`,
-E17 design §8.2's common model too). T6a's reading of MCL-Q47 (design §5.33) found the terrain's track
-opened again after a battle with the place kept when the combat music began, yet the user heard it
-start from its start (the M4 hand test's part 4). Miles' `AIL_start_stream` likely rewinds the stream
-(inferred: Panda3D's Miles wrapper starts a stream normally, then skips to a place), so the kept place
-may never take effect anywhere (a town's screen left, a terrain crossed and crossed back, the focus
-regained through `music_resume` 0x59AC00). Options: (a) as heard: every looping track the thread opens
-starts from its start (the client's kept places dropped, the map's and the common model's, the latter
-with the client lane); (b) as read: the place kept and resumed, only a battle's return from the start
-as heard; (c) (b) until the user listens once more in the original (a town left after half a minute;
-a terrain crossed and crossed back within its track), then (a) or (b). **Recommended (c)**: one
-listening settles it. At T6a the return from a battle asks for the terrain's track again (`Cue::Again`), but
-it still comes back at its kept place: (b)'s "from its start" needs a request that forgets the place,
-additive in `h3_ui::music` and the battle client's `HostSound` (the client lane's; `MCL-STUB-11`).
-Blocks nothing.
-
 #### MCL-Q79 — A defended battle's result window in another human's colours (E24 M5 T6b, a recording)
 
 When a computer attacks a human's hero in a hot seat, the cover's box carries the defender's crest
@@ -681,54 +422,6 @@ mine (design §5.34). Options: (a) the original's word; (b) a mine's own word (n
 texts: a new text). **Recommended (a)** (the mine's guards are its garrison; a new text is not the
 original's). Blocks nothing.
 
-#### MCL-Q81 — The palette's first step after a battle's return (E24 M5 T6c, a comparison)
-
-After a battle's return to the map, the first animated-palette step (the water) comes 20 ms after
-the return in the `battle-*` sequences, but 30 ms (`seat-human-hero`) and 50 ms (`seat-human-town`)
-after it in a hot seat's (and the water's frames after a defended battle's return depend on the
-palette's phase at 0, varying run to run: `seat-defend-town`, `-garrison` at 16 860 and 17 040).
-The viewer keeps one rule. Options: (a) keep the differences as listed gaps until a reading of how
-the battle and the harness's write-back advance `palette_tick_time`; (b) fit a per-kind offset to
-the recordings now. **Recommended (a)** (a fitted offset without the reading may be the harness's
-timing, not the original's). Blocks nothing.
-
-#### MCL-Q82 — The timeline's `walk` group at a hot seat's start and after unseen moves (E24 M5 T6c, a comparison)
-
-At a hot seat's turn start the original's walking-hero group differs from ours: Blue's first start
-keeps it, Red's day 2 sets it; and after a computer's moves following a defended battle (which no
-human sees) it differs again. (Narrowed at E24 M5 T8, F4, R4-3: the End Turn button under Red's
-hand-over cover, greyed in the original and enabled in ours, 479 px in every `seat-defend-*`, was
-our bug, a computer's turn in sight not told to the cover: fixed, `paint::computers_told`; the
-frame check against the kept screens confirms it where they exist.) Options: (a) list them as gaps
-until `next_player_turn`'s start selection (0x4CCAB4) is read; (b) copy the recorded groups per
-case now. **Recommended (a)** (one reading settles the cases). Blocks nothing.
-
-#### MCL-Q83 — A scripted game's computer recorded as a human (E24 M5 T6c, a comparison)
-
-A sequence's engine game is scripted (`h3 adventure run`, `h3-server record`), and every player of
-it is recorded as human, so the battle record of `seat-defend-*` says both sides are human and our
-panel greys Auto Combat for Red's battle, while the original (Tan a computer) leaves it enabled
-(the remaining 1 476 px of `seat-defend-town`'s battle frames). Setting Tan's `human = false` in
-the replay is ignored by `h3-server record`. Options: (a) an option of the server's (or the
-adventure CLI's) record that keeps a scripted player a computer, asked of that lane, then the four
-sequences' frames again; (b) keep it a listed difference until E31's computers take their turns
-(MCL-STUB-5) and play's defended battle is recorded from a real computer. **Recommended (a)** (small,
-additive, and the comparison is then exact). Blocks nothing.
-
-#### MCL-Q85 — A bank's win names its strongest guard (E24 M5 T6e2, play)
-
-A creature bank's, Dragon Utopia's or a search kind's win tells ADVEVENT 34 ("Having defeated the
-%s, you discover %s.", `bank_battle_reward` 0x4ABDC0, the banks' survey §6) with the name of the
-guard of the highest AI value (creature +0x40; singular when the guards counted one) and the reward
-listed; play has the reward from the record's events, but nothing the view holds names the guards
-beaten (no rules table in play: the creatures' AI values are one), and the list's four helpers are
-not read (built as the hints' lists: ", ", GENRLTXT 142, a quest's "%d %s"). Options: (a) the
-engine's event of the bank's reward (or the battle's end) names the strongest guard and whether
-they counted one; (b) the client names them by the battle's first defending stack; (c) the word
-for creatures (GENRLTXT 44), built meanwhile (`finds::bank_won`, *provisional*). **Recommended (a)**,
-and the list helpers read at the record player's recording of a bank (T6e3 or later); the adventure
-lane's inbox told. Blocks nothing.
-
 #### MCL-Q86 — A timed event's negative amount at 0 or below (E24 M5 T8, F4, R4-8; recordings)
 
 A hot seat's cover shows the map's timed events' boxes over the covered picture (MCL-Q71), each
@@ -737,120 +430,6 @@ than the player holds leaves a negative amount in the resource bar. `map_timed_e
 not read for a floor (recordings only: play shows no timed event yet, `MCL-STUB-8`). Options: (a) as
 built (no floor); (b) a floor at 0. **Recommended:** read the floor first, then (b) if it is there;
 (a) meanwhile. Blocks nothing.
-
-#### MCL-Q87 — A walk stopped by the player mid-way (E24 M5 T8's checkpoint, the user's hand test)
-
-In the original a key or a click during a hero's walk stops it after the current step, and only
-the tiles walked are revealed (the user, part 5 of the M5 kit). The engine takes a walk as one
-command (`AdventureCommand::MoveHero` with the whole path) and applies it whole before the client
-draws a step, so play cannot stop it, and a walk's reveal is the whole path's at once. Options: (a)
-play sends a walk a tile at a time (each step a command; the user: stutters under network latency);
-(b) **the user's direction (2026-12-02):** a walk stays one command, carrying a tick rate (the
-hero's walking speed); the server streams each step's result to the client as it is due, and the
-client may cancel the remaining steps at any time (the engine's state then the walked steps': the
-steps and the cancel recorded so that a replay is the same), each step's points and reveal told
-as it comes (MCL-Q39 (a), so the reveal no longer comes whole at the walk's first step, the user's
-other finding); (c) input ignored during a walk (the walk always finishes). **Recommended:** (b),
-designed by the adventure lane (the command, the steps' and the cancel's place in the state and
-the replay; a headless game keeping today's whole walk) and the server lane (the streaming and its
-clock), asked in their inboxes; (c) in play meanwhile (`MCL-STUB-24`). Blocks nothing in M5.
-
-#### MCL-Q88 — A path past today's reach (E24 M5 T8's checkpoint, the user's hand test)
-
-The original shows a path to any tile the hero can reach, its steps past today's movement points
-in red, and keeps it as the hero's destination for the next days. Play asks the engine for today's
-reach only (`GameQuery::Moves`, `h3_adventure::Reach`: the tiles with points left), so a click
-beyond it shows the arrow and nothing else (`h3_map_view::reach`). Options: (a) the engine answers
-a path to any reachable tile with the day each step falls on (the adventure lane's search, its
-inbox); (b) the client searches itself (the costs a rules table: not wanted, M5 T0). **The user
-(2026-12-02): (a), asked of the adventure lane.** Meanwhile today's reach only. Blocks nothing.
-**Built** (the adventure lane's F4, 2026-12-05): `GameQuery::Route`, protocol v111 (ADV-MOV-012;
-the destination the client's, kept through a save, the user); for the map client lane to use and close.
-
-#### MCL-Q92 — The Swan Pond's points during its box (E24 M5 T9c2, a recording)
-
-The Swan Pond (`visit_object`'s case 14, inline at 0x4A8BB1) sets the hero's points left to 0
-before its box and calls no `hero_list_update`: the hero list the step's end drew keeps the
-points the step left (the movement bar of 1 600 in `find-swan-pond`) while the box shows; only
-after it `visit_and_update`'s redraw (0x4AAB15) and the step's end's test (0x40913E) show 0,
-Move Hero and Next Hero off. The other movement objects add their points after their box and
-redraw the list (`hero_list_update` with −1, 1, 1): nothing stale there (design §5.44).
-Options: (a) the original's: the bar during the box the step's points; Part A cannot build it yet
-(its facts at 0 lack the step's cost: the live part's reach is empty until a path is made), play
-would need the engine's points before the visit (MCL-Q39); (b) the client's: the drained points
-shown at the step's end, the original's behind `--bugs original` for the comparisons once (a)
-can be built. **Built (b)'s drawing** for want of (a)'s facts: the bar 0 from the step's end
-(the recording's points there, after the visit), then 0 and both buttons off at the box's close
-as the original; `find-swan-pond`'s two frames under the box differ by the bar alone (134
-pixels, recorded). **Recommended (b)**: the stale bar shows points the hero no longer has, a
-redraw the handler leaves out, no rule. Blocks nothing.
-
-#### MCL-Q93 — The Sirens' experience under a level limit (E24 M5 T9c3, a reading)
-
-The Sirens' box (ADVEVENT 132, `visit_sirens` 0x4A59F0) prints what `sirens_losses` returns,
-before `hero_gain_experience` gives it; under a scenario's level limit that call lowers the
-experience to the cap (`hero_gain_experience` 0x4E33B0), so the box can tell more experience
-than the hero gets. The engine tells the experience given (`GainExperience`, under the limit),
-which play's box prints. Options: (a) the original's: the box tells the losses' worth, which
-needs it from the engine (an event field, the adventure lane's); (b) the client's: the box
-tells what was given. **Built (b)** (the engine's number; Part A's recordings have no limit).
-**Recommended (b)**: the box's number is the gain it announces. Blocks nothing.
-
-#### MCL-Q95 — A focus regained replaces the track asked for (E24 M5 T11c, a reading and a model)
-
-`music_resume` 0x59AC00, at a regained focus, asks for the track the music's thread opened last
-again, the pending one replaced. A focus lost and regained between a request and its opening (the
-0.9-second fade-out of the track playing) so brings the old track back for good: the combat
-track asked after a battle's start sound gives way to the map's for the whole battle (the third
-hand test heard the map's track through a battle; this is the one way the model reproduces it,
-design §5.51), as the menu's track stayed under play's first cover after the shell's focus blip
-(§5.48). Options: (a) the client's profile keeps a pending track the one to come (a sound slip,
-fixed as MCL-Q90's answer says), the original's as read; (b) both as the original. **Built (a)**
-(`h3_ui::music::Music::focus`). **Recommended (a)**. Blocks nothing.
-
-#### MCL-Q96 — Every battle of play opens alike (E24 M5 T11c, a reading)
-
-`battle_start` draws its start sound (`battle%02d.wav`, `random(1, 8) - 1`) and its combat track
-(`combat%02d`, `random(1, 4)`) for each battle (E17's reading). Play's battles and a record's take
-`Source::seed` 0 (`battles::Battles::of`), so `h3_view::sound::opening` gives every one the same
-sample and `COMBAT04`. Options: (a) a seed per battle (the battle's own from the engine, or the
-battles hosted so far), the opening then varied as the original's, the tracks asked ahead from it;
-(b) as now. **Built (b)**. **Recommended (a)**. Blocks nothing.
-
-#### MCL-Q100 — A map's computer-only colour is a human's seat on the server (E24 M8 T4b, a reading)
-
-A map names for each colour whether a human may play it (the import's `PlayerSetup::human`,
-ADV-Q27's answer); the original's scenario screen never lets a human take a computer-only colour.
-The server's whole game makes every colour of the map a human's seat (`whole::MapOffer::build`, E16
-M5 2a, before computer players existed); since T4b its creator may name colours the computer's
-(protocol v132), any colour. Options: (a) the server builds a computer-only colour as the
-computer's whatever the creator names (no seat), and refuses naming a colour only a human may
-play; (b) as now: the creator's choice alone. **Built (b)**. **Recommended (a)**, with T7's
-network scenario screen, which shows the original's choices. Blocks nothing (Judgement Day's
-Purple: named by the runner).
-
-#### MCL-Q105 — The hall's marks on another player's turn are the current player's treasury's (E24 M8 T5b2c3b, a reading)
-
-On another player's turn the original's hall (`town_hall_run` 0x5D27B0, no test of the turn) marks
-each slot paid or not by the **current** player's treasury (`hall_dialog_fill` 0x461190,
-`current_player` at 0x46175D: the player whose turn it is, not the town's owner), so a viewer
-watching another human's turn sees that player's means against its own town's buildings; Build
-stays greyed (`build_dialog_owner_test` 0x5D5AE2). The client's view holds only the viewer's
-treasury (another's is no fact of its view, `docs/06-security.md`), and the engine's offer
-(`GameQuery::TownOffer`) answers by the asking player's own. Options: (a) as built: the viewer's
-own treasury (a harmless deviation: nothing can be built then); (b) the original's, the server
-answering with the current player's treasury (a leak of another player's means). **Built (a)**
-(design-m8 §8.27). **Recommended (a)**. Blocks nothing.
-
-#### MCL-Q108 — Enter on the map with nothing open moves the view (E24 M8 T5b2c4b, a recording)
-
-The first recording of `chat-typing` pressed Enter on the adventure map with no box open and the
-chat edit closed: the view moved from (14, 0, 0) to (−5, −4, 0), the whole view drawn again (not
-read: `adventure_key_down` 0x408C40's Enter, scan code 0x1C; the selected hero at (4, 4) would put
-the view's middle on it). The viewer does nothing there (`Action::BoxKey` with no box open,
-*provisional* since E24 M4 T1a); the sequence was recorded again without that Enter. Options: (a)
-read and build it, a task of its own (a reading and a recording; the window's Enter then the map's
-too); (b) leave it as the viewer's own. **Recommended (a)**. Blocks nothing.
 
 #### MCL-Q109 — The wait for another's level-up reseeds the game's generator from the clock (E24 M8 T6b3, a reading)
 
@@ -864,241 +443,158 @@ clock among the same 110 creatures, a different one each run (the window's check
 pick from the client's seeded picks (`Hosted::picks`: the same creature for the same game); (c) one
 fixed creature. **Built (a)**, as the original's meanwhile. **Recommended (a)**. Blocks nothing.
 
-#### MCL-Q115 — A session lost in the setup, or a failed game receive, ends the program (E24 M8 T7a, a reading)
+#### MCL-Q122 — The address's line says "your" address (E24 M8 T7c, a mapping)
 
-The original shows GENRLTXT 329 and calls `game_shutdown` (the program ends) when DirectPlay says
-the session is lost in the scenario screen (1076) or a guest's receive of the game fails
-(`network_game_join` 0x589B20; §8.40). Options: (a) the original's: the client ends; (b) the box,
-then the main menu. **Recommended (b)**: nothing is left to save, the server keeps the game.
-Built at T7d and T7e.
+Stage 2's line under TCP/IP is GENRLTXT 460, "Your IP Address:" and the machine's own address, for
+the other players to type into Search. With our server the address to pass on is the server's, so
+the line names the server it dialed under the original's words. Options: (a) the original's text
+with the server's address; (b) the client's own words ("Server:" and the address); (c) no line.
+**Recommended (b)**. Built (a) meanwhile.
 
-#### MCL-Q116 — The passwords and the list's selection (E24 M8 T7a, a reading)
+#### MCL-Q123 — The address's line only at the first TCP/IP (E24 M8 T7c, a reading and a recording)
 
-The Host dialog's second edit is the session's password (GENRLTXT 454); Join asks it only for a
-session that needs one (458 a wrong one); Search's copy shows one (462) but never sends it (an
-original oddity); our server has no password (a seat's token, an account: E28). The list's
-selection follows the row's index across the refresh each second (`multiplayer_dialog_proc`), so
-it moves to another session when the rows change. Options: (a) the password edits shown and their
-text unused (as Search's already is), no row marked with a password (`muGstat` frame 2 never),
-the selection kept by the game's id; (b) passwords made real on the server (a game's password
-checked at join, 458), the selection by id; (c) all as the original's (the selection by index).
-**Recommended (a)**: private games are E28's with accounts. Built at T7c.
+The original makes the line's item once a dialog (`multiplayer_tcp_start` 0x5113F0) and hides it
+with stage 1; nothing shows it again, so after Cancel and TCP/IP again there is no address
+(`net-stages`, `second`). Options: (a) as the original's; (b) shown each time (fixed).
+**Recommended (b)**: a slip with no effect on play. Built (a) meanwhile (`Multiplayer::address_line`).
 
-#### MCL-Q117 — The guests' waits drop other guests' messages (E24 M8 T7a, a reading)
+#### MCL-Q124 — The connection types disabled without a name, but not at the opening (E24 M8 T7c, a reading and a recording)
 
-The guests' wait dialog at Begin (1082 with GENRLTXT 731, 1045 with 534; `scenario_wait_proc`
-0x5891B0) closes at the host's next message and drops any other machine's meanwhile: a chat line
-another guest sends then is lost to every guest. Options: (a) kept: the lines shown once the wait
-ends; (b) the original's: dropped. **Recommended (a)**. Built at T7e.
+`multiplayer_session_list_draw` 0x50F0F0 disables Hot Seat, IPX, TCP/IP, Modem and Direct Connect
+while the name's edit is empty; it runs at each key the edit takes and at a stage's change, not at
+the opening. So the dialog opens with them enabled and an empty name, and they go once a name was
+typed and removed, or after a stage 2 left without one (`net-stages`, `unnamed`; E27 §6.2 took it
+for Wine's DirectPlay). Options: (a) as the original's; (b) enabled always; (c) disabled at the
+opening too. **Recommended (a)**: harmless, and a name is a character away. Built (a), in both
+profiles (E27's client kept them enabled).
+
+#### MCL-Q125 — The last session of a list longer than twelve is never shown (E24 M8 T7c, a reading)
+
+The list shows twelve rows and its bar gets the sessions less twelve as its ticks (0x50F9DE, 0x511632),
+one short of the shell's other lists (the rows less the shown ones, plus one), so the last session
+cannot be scrolled to. Options: (a) as the original's; (b) one tick more (fixed). **Recommended (b)**:
+a server can hold more than twelve games, and the hidden one can be the one looked for. Built (a)
+meanwhile (one constant: `sessions::UNREACHED`).
+
+#### MCL-Q127 — A game that cannot be opened closes the dialog with no word (E24 M8 T7c, a reading and a recording)
+
+After the Host dialog's OK a failure to open the session ends the whole Multiplayer dialog with no
+box (`multiplayer_dialog_click`'s Host; `net-host`, `open-refused`). On our server that is a refusal
+(too many games, a drain, no rules for hosts' maps). Options: (a) as the original's, the reason on
+standard error; (b) Join's failure box (GENRLTXT 456, an error connecting) with stage 2 staying.
+**Recommended (b)**. Built (a) meanwhile.
+
+#### MCL-Q130 — A newcomer re-seats everyone while the host's options are closed (E24 M8 T7d, a reading)
+
+In the original an arrival gives the newcomer the first free colour only while the host has the
+advanced options open; with them closed every player is seated anew by the slots' order
+(0x58A1AC, `scenario_players_init` 0x584C40), so the colours the host gave by the flags are lost,
+the towns and heroes chosen with them. The server does so (protocol v152). Options: (a) as the
+original's; (b) the newcomer alone seated, always. **Recommended (b)**: a slip that undoes the
+players' choices without a word; one condition on the server. Built (a) meanwhile.
+
+#### MCL-Q174 — Three winners' names in a network game's lost box (E24 M8 T8b, a reading)
+
+`team_names_text` 0x4F1460 joins the winning team's names (its players not defeated) for the lost
+box of a special goal in a network game (GENRLTXT 633, 635, …): two as "A & B"; from three on ", "
+while the names joined are fewer than their count less two, then ", & " for the last **two** joints:
+"A, & B, & C" where "A, B, & C" was meant (an off-by-one). Options: (a) the original's; (b) the last
+joint alone ", & ". **Recommended (b)** (a text's slip, no rule). Built (a) meanwhile
+(`h3_map_view::ending::Words::team`).
+
+#### MCL-Q181 — The map's music under a battle's opening tune (E24 M8, the second look; a reading)
+
+The user heard the other turn's tune under the battle's opening tune and expected it to fade as the tune
+starts. In the original it plays on: `battle_start` asks for the fight's music only when its tune has ended
+(at most 10 s), and that request fades the old track (0.9 s; design-m8 §8.53). So for whoever attacks, whom
+a computer attacks and the attacked side of a network game; only a hot seat's cover fades it before.
+Options: (a) the original's; (b) the map's track fades out as the tune starts, in every case. **Recommended
+(a)**: it is how every battle of the original opens, no slip of its code. Built: (a). (b) is one line in the
+battle client's sound (`Player::start`). Blocks nothing.
+
+#### MCL-Q187 — The other players' tune without the focus (E24 M8, the second hand test; a reading)
+
+While another player's turn runs, the original's sound manager takes no request (its +0x84 is 0,
+design-m8 §8.53), the focus's loss among them (`sound_focus_lost` 0x599C61): the tune of that turn
+(`AITheme0` to `AITheme2`) plays on behind other windows, where on the own turn and in the menus the
+music fades out. Options: (a) the client's: silent without the focus on every turn; (b) the
+original's. **Recommended (a)**: the original's reads as a slip of the shared switch, and two windows on
+one PC would sound at once. Built since M3: (a), left so meanwhile because the user's note of this
+test asks for silence without the focus. Blocks nothing.
+
+#### MCL-Q189 — The points left when a path's next step is dearer (E24 M8, §8.62, a reading)
+
+A path past today's reach is walked as far as the points pay. In the original the walk tries the next step too, and
+a step it cannot pay takes **all** points left (`hero_move_step` 0x480864 to 0x48087A; ADV-MOV-006 names it). It
+shows only where what is left would still pay a cheaper step beside the hero (else the drop to 0 after a step took
+it already): with 80 points left on a dirt road (75 a step) and a path that leaves the road (100), the hero ends
+with 0 there. Our walk sends today's part alone, for `MoveHero` rejects a path with a step not paid, so the 80 stay,
+the hero list's bar shows them, and the Move Reminder asks at End Turn. Options:
+
+- **(a) The original's:** `MoveHero` takes a path whose last step is not paid and sets the points to 0 there (an
+  engine rule, `cross-lane` adventure; the AI lane's action space and the replays' hash stay, new behaviour for such
+  a path alone).
+- **(b) As built:** the points stay; the player may use them or not.
+
+**Recommended (b)**: the loss is a side effect of how the loop stops, it only ever costs the player something, and
+one who keeps the points can still end his turn. (a) is the original's to the point, should you want it. Blocks
+nothing.
+
+#### MCL-Q179 — A click meant for the map as the others' walks begin ends them (E24 M8 T11, §8.64; ours)
+
+A waiting player may click his lists or the minimap. If his turn comes at that moment, the click ends the others'
+walks before he saw them, and nothing shows them again until the Adventure Options' button is built
+(`MCL-STUB-7`). The original has no such case: its replay starts by the player's own click. Options:
+
+- **(a) As agreed:** any click or key ends them at once.
+- **(b) In their first half second a click or a key does nothing;** after it as (a).
+
+**Recommended (b)**: nobody reads the walks and ends them within half a second. Built: (a). Blocks nothing.
+
+#### MCL-Q191 — Escape while typing in a battle keeps the line (E24 M8, §8.55, an oddity of the original)
+
+On the map Escape empties the chat's line (`chat_edit_cancel` 0x402240); in a battle it only closes the
+edit (0x4727F0), and the next Tab shows the old line again. Options: (a) as the original's; (b) emptied
+in both. **Recommended (a)**: harmless, and a line put aside for the battle is not lost. Built: (a).
+Blocks nothing.
+
+#### MCL-Q193 — The walk that ended in an attack on you shows after the battle (E24 M8 T11, §8.64; ours)
+
+A battle against a waiting player opens at once, without the attacker's walk (nothing moves his view meanwhile). The
+walk shows with the others at his own turn's start, the battle's result at its place. Options:
+
+- **(a) So:** every walk in order at the turn's start, as the original's records have it.
+- **(b) The attacker's own walk live before its battle,** the view following it, and left out later. You see who comes
+  before you fight, but the view moves in another's turn.
+
+**Recommended (a)**, which is your rule to the letter and the original's order. Built: (a). Blocks nothing.
+
+#### MCL-Q180 — What an ally's town serves a player who opens it from afar (E24 M8, design-m8 §8.57, a reading)
+
+With MCL-Q195 an ally's town screen opens from anywhere. The original tests the owner there in three places
+alone (the build dialog's Build, a dwelling's Recruit, the Marketplace) and serves the opener in all others, for
+his own gold: a hero hired in the ally's tavern onto the ally's gate (`town_tavern_click` 0x5D82B0), a boat at his
+Shipyard (0x5D36B4), the Portal of Summoning's creatures into his garrison (0x5D2950, whose hire leaves out the
+dwellings' owner flag), a spell book, war machines, artifacts and University skills for his hero there, his
+garrison turned into Skeletons, his garrison hero sent out, his hero sent through his Castle Gate to the
+opener's town. The engine takes these commands from the owner and, a visit's services, from the player of a
+visiting hero (E10 decisions 23 and 24, TWN-TAV-003, TWN-REC-001; the user, 2026-12-16: an ally's town sells
+nothing). Options: (a) as built: from afar an ally's town is read, nothing is served (`MCL-STUB-85`'s
+controls disabled); (b) the original's, each service (the engine's rules changed, `cross-lane` town); (c) only
+the two that touch nothing of the ally's, the hire and the boat. **Recommended (a)**: where the original thought
+of the owner it refuses, the rest is a missing test, and several of them change another player's town or
+heroes. Built (a). Blocks nothing.
 
 ### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted
 from MCL-Q200.
 
-#### MCL-Q200 — The map's creature dialog names a stack of one by the plural (E24 M6 T1b1, a recording)
-
-The map's creature dialog takes the creature record's plural (+0x18) for its name whatever the
-stack's count (`creature_dialog_create` 0x5F3D44; recorded at T1b1 part two, `army`: a lone
-Beholder shown "Beholders"), where the battle's names its stack by the count (the singular for
-one, E17 design §12). Built as the original's (`h3_map_view::creature::of`, in both profiles).
-Options: (a) the original's everywhere; (b) the client names the stack by its count as the
-battle's dialog does, the original's behind `--bugs original` for the comparisons. **Recommended
-(b)** (the same dialog names by the count in battle; one creature named in the plural reads as a
-slip). Blocks nothing.
-
-#### MCL-Q201 — The army dialog's status line over the portrait and the OK (E24 M6 T1c1, a reading and recordings)
-
-`garrison_dialog_hover` 0x5D05F0 (design §6.3) writes no status text over the hero's portrait
-(only the hero screen's mode): the line shows the town manager's buffer (+0x144) again, the last
-text any garrison logic wrote, so a stack's text stays (recorded: `hover-portrait`), and a first
-hover over the portrait would show a text left from an earlier town screen or exchange. Over the
-OK it tests the town screen's Exit (0x7800), never this dialog's OK (0x7802): the text is emptied
-as over the background (recorded: `hover-ok`). Built as the original's within the dialog, the
-buffer starting empty at each opening (`h3_map_view::army`). Options: (a) as built; (b) the
-portrait's own text (TCOMMAND 13, "View Hero", the town screen's) and the OK's none, the
-original's behind `--bugs original` for the comparisons. **Recommended (a)**: both are harmless,
-and the buffer kept across screens is no fact the client holds. Blocks nothing.
-
-#### MCL-Q202 — The split dialog's bound on the source by the target's last stack (E24 M6 T1c2, a reading)
-
-`split_dialog` 0x449E90 (design §6.3, the army dialog's mode 5) sets m₁, the least the source
-keeps, to 1 when the keep-source flag is set and the source's army holds one stack, **or when the
-keep-target flag is set and the target's army holds one stack** (0x449F99 to 0x449FB8); m₂, the
-least the target takes, to 1 by the second test alone. The army dialog passes the hero's bar's
-flag 1 and the group's 0, so a split from the group into a hero who holds a single stack must
-leave at least one creature in the group: the group's whole stack cannot be split into an empty
-slot of such a hero (a move does it: the group has no protected stack). Built as the original's
-(`h3_map_view::split::bounds`; the engine's `Split` keeps a creature on each side anyway, so the
-bound only narrows the bar). Options: (a) as built; (b) m₁ by the source's test alone, the
-original's behind `--bugs original` for the comparisons. **Recommended (a)**: harmless (a move
-does what the bound forbids) and the meeting (M6 T4) passes the same flags. Blocks nothing.
-
-#### MCL-Q205 — A held artifact dropped past the backpack's end leaves a gap (E24 M6 T3c2a, a reading and a recording)
-
-`hero_give_backpack_artifact` 0x4E2F90 (design §6.12), given the place pressed, writes the artifact
-into that entry when it is empty, without moving it down: a helm dropped on the third place of an
-empty backpack sits at index 2 with two empty entries before it (recorded: `worn-to-backpack-gap`,
-the original's third place shown, the first two empty). The array keeps the gap: the next
-artifact given with −1 fills its first empty entry, the arrows rotate it along, the shown places
-follow the array. The engine's backpack keeps no gaps (HER-ART-002, a list), so ours puts the
-artifact at the backpack's end (`Manage::Artifact` to the index past the last): the same artifacts
-in the same order, drawn at the first free place. Options: (a) as built, the recording's
-difference listed; (b) the engine keeps the original's array with its gaps (the adventure lane's
-hero model; every reader of the backpack); (c) the client draws the gap it saw made until the
-screen closes (a client's memory of a place the engine does not hold, lost at the next opening).
-**Recommended (a)**: a slip of the original that changes no rule (the same artifacts carried),
-and the engine is the authority on the backpack. Blocks nothing.
-
-#### MCL-Q206 — The spell points' most is not drawn again after an artifact's move (E24 M6 T3c2a, a reading and recordings)
-
-An artifact picked up, dropped or swapped on the hero screen draws the primary skills, morale and
-luck again (`hero_screen_redraw_stats` 0x4E16D0) but not the spell points' text, which only
-`hero_screen_refresh` 0x4E1A50 draws (at the opening, a formation's or the tactics' click, the
-creature dialog's close, another hero's screen): picking up a Knowledge artifact leaves "20/20"
-where the hero's most is 10 (recorded: `held-worn`, `held-hover`). Built as the original's (the
-text kept across the moves until a refresh, `h3_map_view::hero::Open::refresh`). Options: (a) as
-built in every profile; (b) the text drawn again after each move, the original's behind `--bugs
-original` for the comparisons. **Recommended (b)**: a stale number misinforms the player, and
-the engine's facts hold the right one. Blocks nothing.
-
-#### MCL-Q207 — The meeting's backpacks are not drawn again after a portrait's hero screen (E24 M6 T4b2a, a reading and recordings)
-
-A portrait pressed in the meeting opens that hero's screen (`hero_screen_show` from 0x5B00DB,
-design §6.17); at its close the meeting draws morale and luck again and, after the left button's
-press, the primary skills, the armies and the worn positions (`swap_screen_refresh`), but never
-the backpacks and their arrows (`swap_backpack_refresh` 0x5AF150 is not called): an artifact moved
-into or out of the backpack in the hero screen leaves the meeting's backpack as drawn before
-(recorded: `portrait-stale`, the ring put into the backpack shown gone from the hand and absent
-from the backpack). After the right button's press (which opens the screen too, MCL-Q208) the
-primary skills, armies and worn positions stay as they were as well (`portrait-stale-right`).
-Built as the original's (`h3_map_view::meeting::Open::refresh`, in every profile). Options: (a) as
-built; (b) the whole screen given again at the return, the original's behind `--bugs original`
-for the comparisons. **Recommended (b)**: a stale backpack hides an artifact the hero carries, and
-a press on its place then shows or moves another than the one drawn. Blocks nothing.
-
-#### MCL-Q208 — Two harmless turns of the meeting's presses (E24 M6 T4b2a, a reading and recordings)
-
-(1) The four primary skills' pictures in the middle of the meeting are shared by both heroes, but
-their box (`hero_primary_skill_box`, 0x5B05BC) is the visited hero's: its picture's caption shows
-the visited hero's value, not the visitor's (recorded: `rpress-primary-icon`); the numbers beside
-them give each side's own. (2) A portrait takes either button: the right button's press opens the
-hero's screen too, not a held box (recorded: `rclick-portrait`; the hero screen's own portrait
-shows the biography). Both built as the original's (`h3_map_view::meeting::pressed`). Options: (a)
-as built; (b) the pictures' box the visitor's or none, the right press on a portrait nothing (or
-its biography held), the original's behind `--bugs original` for the comparisons. **Recommended
-(a)**: neither misinforms (the numbers are beside the pictures, the screen opened is the hero's
-own). Blocks nothing.
-
-#### MCL-Q209 — The meeting's selection frame lost at an arrow's click (E24 M6 T4b2b, a reading and a recording)
-
-The meeting's army selection frame (`TradeSel.pcx`) is no item: `swap_army_frames` 0x5AEDC0
-draws it over the window after a left press and at Split's click. A backpack arrow's click
-(`swap_button_click` 0x5B10D0) and a right press's question's yes (`swap_worn_click` 0x5AF689)
-draw the window whole without it, so the stack stays selected (Split enabled, the next press its
-move) with no frame (recorded: `select-arrow`). Related: a carried artifact's pick-up does not
-reset the selection (`swap_backpack_click`), a worn one's does, so a stack may stay selected while
-an artifact is held (the army's presses take nothing until it is dropped). Both built as the
-original's (`h3_map_view::meeting::Open`, design §6.18). Options: (a) as built; (b) the frames
-drawn again after each whole redraw and the selection reset at every pick-up, the original's
-behind `--bugs original` for the comparisons. **Recommended (a)**: the selection still works and
-the next press shows what it did; nothing misinforms for long. Blocks nothing.
-
-#### MCL-Q210 — The meeting's status line hidden after every press (E24 M6 T4b2b, recordings)
-
-The meeting's status line (items 122, 123) lies under the chat's edit 300 (`swap_screen_create`:
-the last item, the line's picture `TStatBar.pcx`, empty outside a network game's chat). Every
-left press's end draws the window whole (`swap_manager_proc` 0x5B0611), as do Split's and the
-arrows' clicks, a right press's yes and the modal creature dialog's run: the edit then covers the
-line's text until a mouse move over another item draws items 122 and 123 again
-(`swap_screen_hover`); a move within the pressed item writes nothing (the window manager's last
-item). So after a press the line shows empty (recorded: `pick-worn`, `held-hover-same`,
-`view-keep`; eleven recordings first differed there). Built as the original's (`Open`'s cover).
-Options: (a) as built; (b) the line's text kept after a press (the edit not drawn over it), the
-original's behind `--bugs original`. **Recommended (a)**: harmless, the next move writes it.
-Blocks nothing.
-
-#### MCL-Q211 — OK gives a held artifact to the visitor, whoever it was taken from (E24 M6 T4b2b, a reading and recordings)
-
-`swap_manager_close` 0x5AED20 gives an artifact still on the cursor at OK to the visitor
-(`hero_give_artifact`: its first worn position that takes it, else its backpack's end), whichever
-hero it was picked up from: one of the visited hero's carried artifacts held at OK changes hands
-(recorded: `close-held`). Between two of the player's heroes this is a move the screen allows
-anyway; in a hot seat the pick-up's owner test passes for a team-mate's hero
-(`swap_worn_click`, `swap_backpack_click`: the viewer's team), so a team-mate's artifact held at OK
-would go to the visitor (the engine refuses a take from an ally's hero, GAM-TEM-003: T4b3's to
-show). Built as the original's for the player's own heroes (`h3-map-view meeting`, play's T4b4).
-Options: (a) as built, an ally's artifact (T4b3) given back to its own hero instead; (b) every
-held artifact given back to the hero it was taken from. **Recommended (a)**: the original's
-outcome for the player's heroes, no exploit through the engine. Blocks nothing. Since T4b3b
-(design-m6 §6.19) nothing is taken from an ally's hero, so a held artifact is always one of the
-player's own and (a) and (b) agree but for a hot seat's team-mate (MCL-Q214).
-
-#### MCL-Q214 — A hot seat's team-mate's hero at a meeting: the original lets its things be taken (E24 M6 T4b3b, a reading)
-
-The meeting's owner tests (`swap_army_click` 0x5AF31F, `swap_army_move` 0x5B0E4F,
-`swap_worn_click` 0x5AF711 and 0x5AF8AC, `swap_backpack_click` 0x5AF9E6) take in a hot seat
-(`game_type` 3) the viewing player's **team** in place of the viewing player: there a human
-team-mate's stacks are selected and moved, swapped or split onto, and its artifacts picked up and
-swapped, as one's own. The engine refuses every take from an ally's hero (GAM-TEM-003,
-`AllyHero`), so play treats every ally's hero as a computer ally's: gifts alone (design-m6 §6.19;
-recorded against a computer ally only). Options: (a) as built, gifts alone for every ally (the
-engine's rule, one for all games); (b) the engine lets a hot seat's team-mates take from each
-other's heroes at a meeting (`cross-lane`, a rule the engine would need to know the game's kind
-for); (c) (b) behind an option. **Recommended (a)**: a hot seat's team-mates share one screen and
-can each give, and the engine knows no game kind. Blocks nothing.
-
-#### MCL-Q215 — The meeting's background keeps `trade2.pcx`'s own colours with an ally (E24 M6 T4b3b, a recording)
-
-At a meeting with an ally's hero the original sends the viewing player's colours to the dialog
-(0x5AE7E9); `dialog_send_to_items` 0x5FEDE0 stops at the first item of id 0 that takes the
-message, and the arrow `trarrowr.pcx` (added after the background, design-m6 §6.16; its
-picture's subtype 13 answers 1 at 0x4505B6) is that item and has no player colours, so the
-background shows `trade2.pcx`'s own (blue) whoever views it (recorded: `ally`). Between two own
-heroes no arrow stands in the way and the background takes the viewer's colours. Not read:
-whether a cached `trade2.pcx` keeps the colours an earlier screen gave it. Options: (a) copy, as
-built (`meeting::of` leaves the background uncoloured with an ally, design-m6 §6.19); (b) fix:
-the viewer's colours always; (c) an option. **Recommended (a)**: harmless, and the recordings
-match. Blocks nothing.
+(no open questions)
 
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 
-The sub-lane `map-client-sub2`'s questions, counted from MCL-Q300.
-
-#### MCL-Q301 — The Mana Vortex's first second with the fifth guild (E24 M7 T1a1, a reading)
-
-With the Mage Guild 5 standing the Dungeon's Mana Vortex loops its frames 10 to 19, but its
-counter starts at 0 like every piece's, so for the screen's first nine steps (1.35 s) frames 0
-to 9, the guildless vortex's, are drawn over frame 10 (`town_screen_piece_draw` 0x5C2FF0;
-`E24-design-m7.md` §7.2). VCMI 1.7.5 starts the counter at 10. To be seen in T1b's recording.
-Options: (a) the original's; (b) the client's profile starts at 10, the original's for the
-comparisons (`h3_render::Bugs`, E17's decision on drawing bugs). **Built** as (b) once T1b shows
-the slip (as (a) if it does not show). **Recommended (b)**. Blocks nothing. **T1b1** (design §7.12):
-the stills of a Dungeon with the fifth guild hold the counter at 7 at 1 050 ms (`dungeon-all`,
-`dungeon-portal`): the slip is in the original's state; its frames are compared at T2.
-
-#### MCL-Q302 — A town's name read as a format (E24 M7 T2b, a reading)
-
-The town screen writes the town's name into its name item through `c_sprintf` with the name as
-the format (`town_screen_load` 0x5C6870; `E24-design-m7.md` §7.6, §7.15): a `%` in a name a
-map gives would be read as a conversion (its text cut, or an argument's bytes shown). A display
-slip with no effect on play, unreachable from the shipped maps' names as far as seen; no still
-reaches it. Options: (a) ours writes the name as it is always (as built); (b) ours writes it as it
-is, the original's conversion behind `--bugs original` for the comparisons (`h3_render::Bugs`, as
-MCL-Q8, Q12). **Recommended (a)** (a conversion's output depends on the stack's bytes: nothing to
-compare it against); for M7's review list. Blocks nothing.
-
-#### MCL-Q310 — The Thieves' Guild's tactic line (E24 M7 T6b1, a fact)
-
-From level 3 the original shows each column's tactic, ArrayTxt 169 to 172 by the player's ai_type
-(+0x34: Warrior, Builder or Explorer for a computer, drawn at the new game; Human for a human) at
-(251 + 66 c, 452) (design-m7 §7.41). The engine tells none (`TWN-STUB-18`, lifted with E13's
-computer play). Options: (a) the client shows "Human" for a player the view marks human
-(`Player::human`, public) and leaves a computer's line empty until the engine tells it; (b) every
-line empty until then; (c) the engine tells the tactic now (a human's and a stand-in for the
-computer's) — the town lane's, protocol +1, `cross-lane`. **(a) built** meanwhile (T6b3; play's at
-T6b4). **Recommended (a)** until `TWN-STUB-18` is lifted, then the engine's. Blocks nothing;
-noted in the town lane's inbox.
+Closed with M7 (2026-12-23): no question left open, its numbers retired.
 
 ### RMG lane (`RMG-Q<n>`)
 

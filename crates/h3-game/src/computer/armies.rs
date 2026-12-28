@@ -866,8 +866,8 @@ impl<'a> Plan<'a> {
 
     /// The next purchase of the plan's run at a map dwelling or a Refugee Camp
     /// (`ai_army_plan_run` 0x42D690 from `ai_dwelling_visit` 0x527B00 and `ai_refugee_camp_hire`
-    /// 0x527E10, without the trades: `AI-STUB-38`; CPU-ANS-006), on copies of the hero's `army`
-    /// with no spare and the player's `resources`, with the Alliance's factions `join` and the
+    /// 0x527E10, its trades made before the visit: CPU-ARM-010; CPU-ANS-006), on copies of the
+    /// hero's `army` with no spare and the player's `resources`, with the Alliance's factions `join` and the
     /// hero's own `morale`: the army's later stacks of a slot's creature merged into it (no spare:
     /// nothing shed), then [`Plan::purchase_step`]'s choice: its offer, its count and whether its
     /// slot holds another creature (the purchase would displace it, lost). None without a gain.
@@ -876,19 +876,52 @@ impl<'a> Plan<'a> {
         &mut self,
         army: &[ArmyStack],
         resources: Vec<i32>,
-        (join, morale): (&'a [FactionId], i16),
+        own: (&'a [FactionId], i16),
     ) -> Option<(Offer, i32, bool)> {
+        self.led(army, resources, own);
+        self.best().map(|(_, index, count, slot)| {
+            let offer = self.offers[index];
+            let held = self.army.0[slot];
+            (offer, count, held.is_some_and(|(c, _)| c != offer.creature))
+        })
+    }
+
+    /// The plan's copies as a run without a spare starts (`ai_army_plan_run` 0x42D690 to
+    /// 0x42D719): `army`, its later stacks of a slot's creature merged into it (no spare: nothing
+    /// shed), the `resources`, the factions the Alliance joins and the hero's own morale.
+    fn led(
+        &mut self,
+        army: &[ArmyStack],
+        resources: Vec<i32>,
+        (join, morale): (&'a [FactionId], i16),
+    ) {
         self.army = Army::of(army);
         self.morale = morale;
         self.resources = resources;
         self.join = join;
         self.spare = None;
         let _ = self.army.merge_types();
-        self.best().map(|(_, index, count, slot)| {
-            let offer = self.offers[index];
-            let held = self.army.0[slot];
-            (offer, count, held.is_some_and(|(c, _)| c != offer.creature))
-        })
+    }
+
+    /// The same run to its end ([`Plan::next_purchase`]'s arguments; CPU-ARM-010): its purchases
+    /// while they gain, none paid with trades. The army it leaves and the slots of `army`'s stacks
+    /// whose creature it displaced.
+    // rule: CPU-ARM-010
+    pub(super) fn bought(
+        &mut self,
+        army: &[ArmyStack],
+        resources: Vec<i32>,
+        own: (&'a [FactionId], i16),
+    ) -> (Army, Vec<usize>) {
+        self.led(army, resources, own);
+        let start = self.army;
+        while self.purchase_step() > 0 {}
+        let creature = |slot: Slot| slot.map(|(creature, _)| creature);
+        let lost = (0..SLOTS)
+            .filter(|&at| start.0[at].is_some())
+            .filter(|&at| creature(start.0[at]) != creature(self.army.0[at]))
+            .collect();
+        (self.army, lost)
     }
 
     /// The value of buying the plan's offers into an army (`ai_army_purchase_value` 0x42D780;

@@ -32,7 +32,6 @@ impl Options {
     /// Parses `<scenario.toml | record.jsonl> [--seed <n>] [--speed <0-2>] [--packs <dir>]
     /// [--install <dir>] [--battle <k>] [--out <dir>] [--png] [--from <ms>] [--to <ms>]`.
     pub fn parse(args: &[String]) -> Result<Self, String> {
-        let clients = assets::clients_dir();
         let env = std::env::var_os("H3_INSTALL").map(PathBuf::from);
         let (mut input, mut seed, mut speed, mut packs, mut install) = (None, 1, 0, None, None);
         let (mut out, mut png, mut from, mut to) = (None, false, 0, None);
@@ -74,10 +73,10 @@ impl Options {
                 input: input.ok_or("play: needs a scenario or a record file")?,
                 seed,
                 speed: Speed::new(speed),
-                packs: packs.unwrap_or_else(|| clients.join("../packs")),
+                packs: packs.unwrap_or_else(assets::packs_dir),
                 install: install
                     .or(env)
-                    .unwrap_or_else(|| clients.join("../original-data/install")),
+                    .unwrap_or_else(h3_battle_client::install::default_dir),
                 humans: [false; 2],
                 // The fixed bot on both sides (E17 M6 T5b1, *provisional*: a fixture's battle).
                 computer: h3_battle_client::live::Computer::Greedy,

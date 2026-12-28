@@ -43,7 +43,8 @@ const WHIRLPOOL: i32 = 500;
 impl<A: SearchAsks> Search<'_, A> {
     /// The passage through the teleporter of `node`'s tile (from mode 3: `pathfinder_pass_through`
     /// 0x56AB40's cases 43 at 0x56AE14, 45 at 0x56AE59, 111 at 0x56AE9F and 103 at 0x56ADCB, and
-    /// the start's copy): nothing when the node has a cost and a guard stops it
+    /// the start's copy): nothing through one the caller closed ([`SearchAsks::teleporter_closed`],
+    /// not the original's), nor when the node has a cost and a guard stops it
     /// (`pathfinder_entrance_guarded` 0x56A360 at 0x56A411 and 0x56ADDB, whose answer may lower the
     /// node's key first; in mode 3 any guard stops it); else a one-way entrance's channel's exits,
     /// a two-way monolith's channel's members but itself, every Whirlpool's tiles but its own
@@ -56,7 +57,7 @@ impl<A: SearchAsks> Search<'_, A> {
         node: &mut SearchNode,
         teleporter: Teleporter,
     ) {
-        if node.cost > 0 && self.entrance_guarded(node) {
+        if self.asks.teleporter_closed(node.pos) || (node.cost > 0 && self.entrance_guarded(node)) {
             return;
         }
         let channels = self.map.channels();

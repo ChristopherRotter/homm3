@@ -18,6 +18,7 @@ fn texts() -> Catalogue {
         r#""map.town.thieves-row_towns": "Towns", "map.town.thieves-row_income": "Income", "#,
         r#""map.town.thieves-part_hero": "Best Hero", "map.town.thieves-skills": "A D P K", "#,
         r#""map.town.thieves-tactic_human": "Human", "map.town.thieves-tactic_builder": "B", "#,
+        r#""map.town.thieves-tactic_warrior": "W", "map.town.thieves-tactic_explorer": "E", "#,
         r#""map.town.thieves-exit": "Exit", "primary-skill.1": "Defense", "#,
         r#""map.hero.box.primary_power": "Power is", "hero.16": "Ryland", "#,
         r#""creature.13_one": "Archangel", "creature.13_other": "Archangels" }"#,
@@ -37,20 +38,38 @@ fn hero(portrait: &str, name: &str, skills: Option<[u8; 4]>) -> Option<Hero> {
 
 /// `den-four`'s guild (T6b2's still): Red, Blue, Green, Orange, Tan absent between them.
 fn den_four(level: u8) -> Facts {
-    let column = |colour, portrait, skills, tactic, creature| Column {
+    let column = |colour, portrait, skills, kind, creature| Column {
         colour,
         hero: hero(portrait, "Name", Some(skills)),
-        tactic,
+        kind,
         creature: Some(creature),
     };
     Facts {
         viewer: 0,
         level,
         columns: vec![
-            column(0, "hps000kn.pcx", [3, 2, 1, 1], Some(Tactic::Human), 13),
-            column(1, "hps016rn.pcx", [1, 1, 2, 2], None, 26),
-            column(3, "hps032al.pcx", [2, 0, 2, 3], Some(Tactic::Builder), 34),
-            column(4, "hps048hr.pcx", [2, 2, 1, 120], Some(Tactic::Warrior), 56),
+            column(0, "hps000kn.pcx", [3, 2, 1, 1], Some(PlayerKind::Human), 13),
+            column(
+                1,
+                "hps016rn.pcx",
+                [1, 1, 2, 2],
+                Some(PlayerKind::Warrior),
+                26,
+            ),
+            column(
+                3,
+                "hps032al.pcx",
+                [2, 0, 2, 3],
+                Some(PlayerKind::Builder),
+                34,
+            ),
+            column(
+                4,
+                "hps048hr.pcx",
+                [2, 2, 1, 120],
+                Some(PlayerKind::Warrior),
+                56,
+            ),
         ],
         // Each column's place: the towns', heroes' and gold's rows.
         rows: vec![vec![1, 1, 0, 1], vec![1, 1, 0, 1], vec![0, 3, 1, 2]],
@@ -137,12 +156,12 @@ fn the_window_of_den_four() {
         "PRGreen.pcx"
     );
     assert_eq!(shown.pictures.get(&(id::HERO + 1)).unwrap(), "hps016rn.pcx");
-    // Each column's skills, the most 99; its tactic (Blue's none: an empty line); its creature.
+    // Each column's skills, the most 99; its tactic; its creature.
     assert_eq!(shown.texts.get(&1).unwrap(), "3");
     assert_eq!(shown.texts.get(&(30 + 3)).unwrap(), "99");
     assert_eq!(shown.texts.get(&id::NAMES).unwrap(), "A D P K");
     assert_eq!(shown.texts.get(&id::TACTIC).unwrap(), "Human");
-    assert_eq!(shown.texts.get(&(id::TACTIC + 1)).unwrap(), "");
+    assert_eq!(shown.texts.get(&(id::TACTIC + 1)).unwrap(), "W");
     assert_eq!(shown.texts.get(&(id::TACTIC + 2)).unwrap(), "B");
     assert_eq!(shown.frames.get(&id::CREATURE), Some(&15));
     // The flags: the towns' first (Green alone at the first place, then a run of three).
@@ -189,6 +208,8 @@ fn a_level_shows_its_parts() {
     let window = open(&facts);
     let ids: Vec<u16> = window.dialog.items.iter().map(Item::id).collect();
     assert!(!ids.contains(&id::HERO) && !ids.contains(&1) && !ids.contains(&id::NAMES));
+    // The tactic line stands without a best hero (0x5DE1C1).
+    assert!(ids.contains(&id::TACTIC));
     assert!(ids.contains(&(id::HERO + 1)) && !ids.contains(&(id::NAMES + 1)));
     assert!(!ids.contains(&(id::CREATURE + 2)) && ids.contains(&(id::TACTIC + 2)));
     // A colour past the pictures' list keeps the layout's.
@@ -239,12 +260,34 @@ fn the_texts() {
     assert_eq!(Thieves::skill_of(37), Some((7, 3)));
     assert_eq!(Thieves::skill_of(9), None);
     assert!(is_none(id::FLAG) && !is_none(id::HERO) && !is_none(id::OWN_END));
-    assert_eq!(Tactic::of(true), Some(Tactic::Human));
-    assert_eq!(Tactic::of(false), None);
-    assert_eq!(
-        Tactic::ALL.map(Tactic::context),
-        ["warrior", "builder", "explorer", "human"]
-    );
+}
+
+#[test]
+fn each_kinds_tactic_line() {
+    // MCL-Q310 (T9, design §7.104): the kind the engine tells of a column's player names its line
+    // from level 3, a human's and each of a computer's three; none below.
+    let line = |kind, level| {
+        let mut facts = den_four(level);
+        facts.columns[1].kind = kind;
+        open(&facts).shown.texts.get(&(id::TACTIC + 1)).cloned()
+    };
+    let kinds = [
+        (PlayerKind::Warrior, "W"),
+        (PlayerKind::Builder, "B"),
+        (PlayerKind::Explorer, "E"),
+        (PlayerKind::Human, "Human"),
+    ];
+    for (kind, text) in kinds {
+        assert_eq!(
+            [3, 4, 5].map(|level| line(Some(kind), level)),
+            [(); 3].map(|()| Some(text.to_string()))
+        );
+        assert_eq!(
+            [0, 1, 2].map(|level| line(Some(kind), level)),
+            [None, None, None]
+        );
+    }
+    assert_eq!(line(None, 3), Some(String::new()));
 }
 
 #[test]

@@ -25,15 +25,23 @@
 //! - **The slots' states** are the engine's (`h3_heroes::university_slot`), in the original's
 //!   order: a full hero's slot of a skill its class weighs 0 is barred, not without room
 //!   (MCL-Q221, answered (a): the engine's order changed in E24 M6 T6b).
+//! - **On another player's turn** (E24 M7 T6e2, `MCL-STUB-208` lifted; design-m7 §7.72): a town's
+//!   Magic University opens with no engine's decision ([`waiting`]: the town part's skills and
+//!   price, each slot's state for the student by `h3_heroes::university_slot` on the view's facts
+//!   of the hero), laid out with no gold so that Buy stays disabled on every purchase's page
+//!   (MCL-Q103 (a): the changing controls disabled), its OK and Cancel closing it with nothing
+//!   sent.
 
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
 use h3_assets::fnt::Font;
+use h3_game::GameRuleset;
+use h3_kernel::Handle;
 use h3_protocol::wire::game::{
-    Answer as WireAnswer, Decision, GameCommand, GameObservation, SlotState, UniversityAnswer,
-    UniversitySeen, UniversityVisit,
+    Amount, Answer as WireAnswer, Decision, GameCommand, GameObservation, SlotState,
+    UniversityAnswer, UniversitySeen, UniversityVisit,
 };
 use h3_render::Bugs;
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
@@ -74,8 +82,6 @@ const HELP_CANCEL: &str = "map.university.help.cancel";
 const HINT_OK: &str = "map.university.hint.ok";
 const HELP_OK: &str = "map.university.help.ok";
 const LEARN: &str = "map.university.learn";
-/// The resource whose price the dialog shows and tests (gold, the treasury's seventh).
-const GOLD_RESOURCE: u16 = 6;
 /// The level the dialog sells (Basic: `skill_level_names`' first, `skill-level.0`).
 const BASIC: &str = "skill-level.0";
 
@@ -86,6 +92,61 @@ pub fn university(view: &GameObservation) -> Option<(&UniversityVisit, &[SlotSta
         Some(Decision::University { visit, slots }) => Some((visit, slots)),
         _ => None,
     }
+}
+
+/// The Magic University of the town `town` for its hero `student` as play lays it out on another
+/// player's turn (E24 M7 T6e2, `MCL-STUB-208` lifted, design-m7 §7.72; MCL-Q103 (a)): no engine's
+/// decision (a server refuses `TownCommand::University` off the player's turn), the town part's
+/// skills and price (`h3_towns::check_university`'s, its parameters'; a school the scenario bans
+/// is not left out: *provisional*), each slot's state for the student as the engine's
+/// `h3_heroes::university_slot` gives it from the view's facts of the hero (its type and
+/// secondary skills: HER-CHG-004's order). None without the part's parameters or the hero's facts.
+#[must_use]
+pub fn waiting(
+    view: &GameObservation,
+    rules: &GameRuleset,
+    (town, student): (u16, u16),
+) -> Option<(UniversityVisit, Vec<SlotState>)> {
+    let (params, info) =
+        (rules.towns().params()).zip(view.heroes.iter().find(|h| h.id == student))?;
+    let facts = info.details.as_ref()?;
+    let details = h3_heroes::HeroDetails {
+        hero_type: Handle::from_raw(info.hero_type),
+        level: facts.level,
+        experience: facts.experience,
+        offered: h3_heroes::OfferLevels::default(),
+        primary: facts.primary,
+        skills: (facts.skills.iter())
+            .map(|s| (Handle::from_raw(s.skill), s.level))
+            .collect(),
+        worn: Vec::new(),
+        backpack: Vec::new(),
+        spells: Vec::new(),
+        mana: facts.mana,
+    };
+    let core = rules.core();
+    let slots = (params.university_skills.iter())
+        .map(
+            |&skill| match h3_heroes::university_slot(&details, core, skill) {
+                h3_heroes::SlotState::Known => SlotState::Known,
+                h3_heroes::SlotState::NoRoom => SlotState::NoRoom,
+                h3_heroes::SlotState::Barred => SlotState::Barred,
+                h3_heroes::SlotState::Open => SlotState::Open,
+            },
+        )
+        .collect();
+    let visit = UniversityVisit {
+        hero: student,
+        place: UniversitySeen::Town { town },
+        skills: (params.university_skills.iter()).map(|s| s.raw()).collect(),
+        price: (params.university_price.iter())
+            .map(|&(resource, amount)| Amount {
+                resource: resource.raw(),
+                amount,
+            })
+            .collect(),
+    };
+    Some((visit, slots))
 }
 
 /// The dialog's state of the engine's `state`.
@@ -99,34 +160,39 @@ pub const fn slot(state: SlotState) -> Slot {
     }
 }
 
-/// The price in gold of `visit`'s skills (the original's 2 000; none 0).
+/// The resource whose price the dialog shows and tests: the rules' gold (`TownParams::gold`, as
+/// the Tavern's; E24 M6 T8, R5-5); none without the town part.
 #[must_use]
-pub fn price(visit: &UniversityVisit) -> u32 {
+pub fn gold_of(rules: &GameRuleset) -> Option<u16> {
+    rules.towns().params().map(|p| p.gold.raw())
+}
+
+/// The price of `visit`'s skills in the resource `gold` (the original's 2 000; none 0).
+#[must_use]
+pub fn price(visit: &UniversityVisit, gold: Option<u16>) -> u32 {
     (visit.price.iter())
-        .filter(|a| a.resource == GOLD_RESOURCE)
+        .filter(|a| Some(a.resource) == gold)
         .map(|a| a.amount)
         .sum()
 }
 
-/// The viewer's gold in `view`.
+/// The viewer's amount of the resource `gold` in `view`.
 #[must_use]
-pub fn gold(view: &GameObservation) -> u32 {
-    view.treasury
-        .get(usize::from(GOLD_RESOURCE))
+pub fn gold(view: &GameObservation, gold: Option<u16>) -> u32 {
+    gold.and_then(|gold| view.treasury.get(usize::from(gold)))
         .copied()
         .unwrap_or(0)
 }
 
-/// What the dialog shows of `visit` with its `slots` and the payer's `gold`, its texts through
-/// `texts`: each skill by its handle (the original's number), its name and Basic description,
+/// What the dialog shows of `visit` with its `slots`, its `price` and the payer's `gold`, its
+/// texts through `texts`: each skill by its handle (the original's number), its name and Basic description,
 /// the cost, tuition, Buy's hint and right press formatted with Basic and the price.
 #[must_use]
 pub fn of(
     texts: &Catalogue,
     (visit, slots): (&UniversityVisit, &[SlotState]),
-    gold: u32,
+    [price, gold]: [u32; 2],
 ) -> (University, Texts) {
-    let price = price(visit);
     let level = texts.text(BASIC, &Args::new());
     let skills = (visit.skills.iter())
         .zip(slots)
@@ -231,31 +297,53 @@ pub struct Open {
     child: Option<Child>,
     /// The mouse as the inputs left it.
     mouse: [i32; 2],
+    /// Whether the last input was a key's: a key's close or answer moves no mouse, so the status
+    /// line stays until it moves (E24 M6 T9, recorded: the Hill Fort's `creature-enter`, the
+    /// Altar's `creature-described`, the University's `refused-enter`).
+    keyed: bool,
+    /// The resource it is paid in.
+    paid: Option<u16>,
 }
 
 /// The dialog of the engine's open University in `view` laid out with `layout`, its texts
-/// through `texts`, at its place (the map's centred, a town's at its own) in the colours of
-/// `player` (the viewing player's). None without an open University.
+/// through `texts`, its price and the treasury's gold the rules' (`paid`: [`gold_of`]), at its
+/// place (the map's centred, a town's at its own) in the colours of `player` (the viewing
+/// player's). None without an open University.
 #[must_use]
 pub fn open(
     texts: &Catalogue,
-    view: &GameObservation,
+    (view, paid): (&GameObservation, Option<u16>),
     (layout, player): (&UniversityLayout, u8),
 ) -> Option<Open> {
     let (visit, slots) = university(view)?;
-    let (university, shown) = of(texts, (visit, slots), gold(view));
+    let paid = (paid, gold(view, paid));
+    Some(open_visit(texts, (visit, slots), paid, (layout, player)))
+}
+
+/// The dialog of `visit` with its `slots`, paid in the resource `paid` of which the payer has
+/// `gold`, laid out as [`open`] lays the engine's out (E24 M7 T6e2: [`waiting`]'s with no gold, its Buy disabled).
+#[must_use]
+pub fn open_visit(
+    texts: &Catalogue,
+    (visit, slots): (&UniversityVisit, &[SlotState]),
+    (paid, gold): (Option<u16>, u32),
+    (layout, player): (&UniversityLayout, u8),
+) -> Open {
+    let (university, shown) = of(texts, (visit, slots), [price(visit, paid), gold]);
     let place = if university.town {
         ui::TOWN_PLACE
     } else {
         ui::PLACE
     };
     let window = ui::layout(layout, &university, &shown, (place, player));
-    Some(Open {
+    Open {
         dialog: ui::Open::new(window, &university, &shown),
         visit: visit.clone(),
         child: None,
         mouse: [0, 0],
-    })
+        keyed: false,
+        paid,
+    }
 }
 
 /// What a box over the dialog is laid out with: the message box's layout and fonts (`medium`,
@@ -342,10 +430,10 @@ impl Open {
             return After::Closed;
         };
         let slots: Vec<Slot> = slots.iter().map(|&s| slot(s)).collect();
-        self.dialog.learnt(&slots, gold(view));
+        self.dialog.learnt(&slots, gold(view, self.paid));
         self.visit = visit.clone();
         // Buy's click ends as a move at its point (recorded: `learn`'s line emptied).
-        self.dialog.hover(self.mouse);
+        self.hover_again();
         After::Shown
     }
 
@@ -368,6 +456,14 @@ impl Open {
         }
     }
 
+    /// The status line written for the item under the mouse after a close or an answer the mouse
+    /// gave ([`Self::keyed`]: none after a key's).
+    fn hover_again(&mut self) {
+        if !self.keyed {
+            self.dialog.hover(self.mouse);
+        }
+    }
+
     /// The box's `outcome`: closed, it goes (the item the mouse last entered forgotten).
     fn box_outcome(&mut self, outcome: Outcome) -> Answer {
         match outcome {
@@ -376,7 +472,7 @@ impl Open {
             Outcome::Closed(_) => {
                 self.child = None;
                 self.dialog.forget_hover();
-                self.dialog.hover(self.mouse);
+                self.hover_again();
                 Answer::Changed
             }
         }
@@ -385,7 +481,7 @@ impl Open {
     /// The mouse moved to `point`: the box's button follows it; else the dialog's status line
     /// names the item under it and its button held follows it. Whether anything changed.
     pub fn moved(&mut self, point: [i32; 2]) -> bool {
-        self.mouse = point;
+        (self.mouse, self.keyed) = (point, false);
         match &mut self.child {
             Some(Child::Box(open)) => open.moved(point) != Outcome::Nothing,
             Some(Child::Held(_)) => false,
@@ -401,13 +497,13 @@ impl Open {
     /// too after it (recorded: `purchase`, an icon's press, the line emptied over the purchase's
     /// background).
     pub fn press(&mut self, point: [i32; 2]) -> Answer {
-        self.mouse = point;
+        (self.mouse, self.keyed) = (point, false);
         match &mut self.child {
             Some(Child::Box(open)) => {
                 let outcome = open.press(point);
                 self.box_outcome(outcome)
             }
-            Some(Child::Held(_)) => Answer::Nothing,
+            Some(Child::Held(_)) => self.right_release(),
             None => {
                 let answer = Self::answer(self.dialog.press(point));
                 let hovered = self.dialog.hover(point);
@@ -419,12 +515,13 @@ impl Open {
     /// The left button released: the box's, else the dialog's (Buy's purchase, OK's leave), its
     /// event a move at the mouse too after it (recorded: `cancel`, the line emptied).
     pub fn release(&mut self) -> Answer {
+        self.keyed = false;
         match &mut self.child {
             Some(Child::Box(open)) => {
                 let outcome = open.release();
                 self.box_outcome(outcome)
             }
-            Some(Child::Held(_)) => Answer::Nothing,
+            Some(Child::Held(_)) => self.right_release(),
             None => {
                 let answer = Self::answer(self.dialog.release());
                 let hovered = self.dialog.hover(self.mouse);
@@ -450,23 +547,27 @@ impl Open {
         Self::answer(self.dialog.right_press(point))
     }
 
-    /// The right button released: the popup it held closes; else a button the mouse holds ends
-    /// its loop.
+    /// The right button released: the popup it held closes (so does a left press or release under
+    /// it, the click dropped: `popup_run_held` 0x602A40, design §6.52); else a button the mouse
+    /// holds ends its loop, the box's OK too (design §6.63).
     pub fn right_release(&mut self) -> Answer {
         match &self.child {
             Some(Child::Held(_)) => {
                 self.child = None;
                 Answer::Changed
             }
+            Some(Child::Box(open)) if open.holds_mouse() => self.release(),
             Some(Child::Box(_)) => Answer::Nothing,
             None => Self::answer(self.dialog.right_release()),
         }
     }
 
-    /// A key down by the original's scan code `scan` (`by` the key whose release clicks): Enter
-    /// and Escape the box's OK; else the dialog's (OK's on the skills' page, Cancel's Escape on the
-    /// purchase's).
+    /// A key down by the original's scan code `scan` (`by` the key whose release clicks): Enter the
+    /// box's OK, Escape nothing over it (`message_box` of style 1, 0x5F0B2B: its OK's one hotkey;
+    /// recorded, the Hill Fort's `told-none-escape`); else the dialog's (Enter and Escape OK's on
+    /// the skills' page, Escape Cancel's on the purchase's).
     pub fn key(&mut self, scan: Scan, by: &str) -> Answer {
+        self.keyed = true;
         let key = match scan.code {
             RETURN => Key::Ok,
             ESCAPE => Key::Cancel,
@@ -474,7 +575,7 @@ impl Open {
         };
         match &mut self.child {
             Some(Child::Box(open)) => {
-                let outcome = open.key(Key::Ok, by);
+                let outcome = open.key(key, by);
                 self.box_outcome(outcome)
             }
             Some(Child::Held(_)) => Answer::Nothing,
@@ -484,12 +585,14 @@ impl Open {
 
     /// A key up (`by`): the button its key held clicks.
     pub fn key_up(&mut self, by: &str) -> Answer {
+        self.keyed = true;
         match &mut self.child {
             Some(Child::Box(open)) => {
                 let outcome = open.key_up(by);
                 self.box_outcome(outcome)
             }
-            Some(Child::Held(_)) => Answer::Nothing,
+            // The key's button let go without its click (CLT-Q39 (b)).
+            Some(Child::Held(_)) => Self::answer(self.dialog.let_go(by)),
             None => Self::answer(self.dialog.key_up(by)),
         }
     }

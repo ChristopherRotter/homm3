@@ -75,12 +75,15 @@ fn the_commands_have_names_in_the_shell_s_table() {
             "multiplayer-cancel",
             "hot-seat-ok",
             "hot-seat-cancel",
+            "host-ok",
+            "host-cancel",
             "entry-ok",
             "scenario-list",
             "scenario-random",
             "scenario-advanced",
             "scenario-begin",
             "scenario-back",
+            "scenario-chat",
             "scores-campaign",
             "scores-standard",
             "scores-exit",
@@ -207,7 +210,7 @@ fn the_dialogs_hotkeys_are_taken_over_their_dialogs() {
 fn an_edit_s_keys_and_the_ring_are_commands_with_shift_chords() {
     // E27 M2 T7b: the edits' own keys while one types, the ring over the hot seat's names.
     let keys = Keys::<Command>::original();
-    let typing = [Context::Edit, Context::HotSeat];
+    let typing = [Context::Edit, Context::HotSeat, Context::Ring];
     let on = |shift, key| command_for(&keys, &typing, shift, key);
     for (key, caret) in [
         ("Home", Caret::Home),
@@ -229,6 +232,15 @@ fn an_edit_s_keys_and_the_ring_are_commands_with_shift_chords() {
     assert_eq!(on(true, "Escape"), Some(Command::Dialog(520)));
     assert_eq!(on(false, "A"), None);
     assert_eq!(on(true, "A"), None);
+    // The Host dialog's own over the same ring (E24 M8 T7c).
+    let host = [Context::Edit, Context::HostDialog, Context::Ring];
+    for (key, command) in [
+        ("Tab", Command::Ring(true)),
+        ("Return", Command::Dialog(505)),
+        ("Escape", Command::Dialog(506)),
+    ] {
+        assert_eq!(command_for(&keys, &host, false, key), Some(command));
+    }
     // Not over the menus, nor the ring over the Multiplayer dialog.
     assert_eq!(
         command_for(&keys, &[Context::MainMenu], false, "Home"),
@@ -239,7 +251,7 @@ fn an_edit_s_keys_and_the_ring_are_commands_with_shift_chords() {
         None
     );
     assert_eq!(Command::Edit(Caret::Home).context(), Some(Context::Edit));
-    assert_eq!(Command::Ring(false).context(), Some(Context::HotSeat));
+    assert_eq!(Command::Ring(false).context(), Some(Context::Ring));
     assert_eq!(
         keys.chords()
             .into_iter()
@@ -280,7 +292,16 @@ fn an_edit_s_keys_and_the_ring_are_commands_with_shift_chords() {
         ),
         (
             "edit-left = [\"Return\"]\nentry-ok = [\"F1\"]",
+            "Return is bound to both `host-ok` and `edit-left`",
+        ),
+        (
+            "edit-left = [\"Return\"]\nentry-ok = [\"F1\"]\nhost-ok = [\"F2\"]",
             "Return is bound to both `hot-seat-ok` and `edit-left`",
+        ),
+        // A ring's with its dialogs' own (E24 M8 T7c).
+        (
+            "host-ok = [\"Tab\"]",
+            "Tab is bound to both `host-ok` and `hot-seat-next`",
         ),
     ];
     for (line, message) in refused {
@@ -297,7 +318,12 @@ fn an_edit_s_keys_and_the_ring_are_commands_with_shift_chords() {
 
 /// The command `key` gives with an edit typing over the hot seat's names.
 fn on_keys(keys: &Keys<Command>, key: &str) -> Option<Command> {
-    command_for(keys, &[Context::Edit, Context::HotSeat], false, key)
+    command_for(
+        keys,
+        &[Context::Edit, Context::HotSeat, Context::Ring],
+        false,
+        key,
+    )
 }
 
 #[test]

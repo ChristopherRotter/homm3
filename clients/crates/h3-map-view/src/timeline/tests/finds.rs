@@ -8,6 +8,7 @@ use h3_ui::message::{OK, Style, TEXT};
 
 use super::turns::{laid, started};
 use crate::finds::HeroShown;
+use crate::replay::Replay;
 
 /// E24 M4 T2a2's finds: their situations, timelines and kept live parts.
 const FINDING: [(&str, &str, &str, &str); 9] = [
@@ -74,7 +75,7 @@ const ENTRANCE: Pos = Pos { x: 5, y: 4, z: 0 };
 
 /// A find sequence's start: a turn sequence's (the selected hero by the facts), its find at its
 /// entrance (the boxes' texts the binary's; here two of their own).
-fn finding(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
+pub(super) fn finding(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
     let entry = FINDING.iter().find(|(f, ..)| *f == id).unwrap();
     let (mut start, actions, ms, timeline) = started(entry);
     start.finds = vec![Found {
@@ -265,11 +266,14 @@ fn the_days_left_then_the_weeks_message_one_after_the_other() {
         lost: Vec::new(),
         gone: Vec::new(),
         boats: Vec::new(),
+        told: Sighted::default(),
         list: None,
+        towns: None,
         first: false,
         open: false,
         cover: None,
         before: None,
+        days: None,
     };
     let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
     l.days = 3;
@@ -456,7 +460,7 @@ fn gold(amount: i32) -> [i32; 7] {
 }
 
 /// A part B sequence's start, its find as the binary builds it (the boxes' texts here their own).
-fn picking(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
+pub(super) fn picking(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
     let entry = PICKING.iter().find(|(f, ..)| *f == id).unwrap();
     let (mut start, actions, ms, timeline) = started(entry);
     let found = match id {
@@ -616,6 +620,28 @@ fn a_pile_from_beside_its_kind_6_and_its_dissolve() {
 }
 
 #[test]
+fn a_dissolve_s_steps_are_found_by_a_late_window() {
+    // `find-pile`: a step each 65 ms from 100 on. A window late past the steps finds the first from the
+    // change due on, each its own once due, none before it nor past the last (at 555).
+    let (start, actions, _, _) = picking("find-pile");
+    let mut replay = Replay::new(rules(Bugs::Original), &start, actions).unwrap();
+    replay.after(98, 1).unwrap();
+    let at = |r: &mut Replay, from, t| r.dissolving(from, t).unwrap().map(|c| c.t);
+    assert_eq!(at(&mut replay, 99, 99), None);
+    for t in [100, 400, 2_000] {
+        assert_eq!(at(&mut replay, 99, t), Some(100), "{t}");
+    }
+    for step in 1..8 {
+        let t = 100 + 65 * step;
+        assert_eq!(at(&mut replay, t - 64, 2_000), Some(t));
+    }
+    assert_eq!(at(&mut replay, 556, 2_000), None);
+    // Forgotten once shown past them: none is found again.
+    replay.after(700, 10).unwrap();
+    assert_eq!(at(&mut replay, 1, 2_000), None);
+}
+
+#[test]
 fn the_actions_given_during_a_dissolve_wait_for_its_end() {
     // A step west given at 300: taken at 620, the hero then on (3, 4); a pointer's move read at
     // once. The pile's tile then free: a step east goes onto it, no second visit.
@@ -743,10 +769,7 @@ fn a_taken_find_is_no_walks_and_an_army_has_room() {
     let tiles = crate::sound::tests::tiles(36, |_, _| 0, |_, _| None);
     l.sound = Some(crate::sound::tests::sound(tiles));
     l.take(20, OBJECT, Gain::default(), Fade::Pickup);
-    assert!(
-        l.take_cues()
-            .contains(&(20, Cue::Effect("pickup01.wav".into())))
-    );
+    assert!(l.take_cues().contains(&(20, Cue::effect("pickup01.wav"))));
     // In play the client's own pick (E24 M5 T4b): its seeded generator's.
     l.picks = Some(Picks::new(4));
     l.take(30, OBJECT + 1, Gain::default(), Fade::Pickup);
@@ -754,7 +777,7 @@ fn a_taken_find_is_no_walks_and_an_army_has_room() {
     let k = Picks::new(4).below(pickups.len());
     assert!(
         l.take_cues()
-            .contains(&(30, Cue::Effect(pickups[k].clone())))
+            .contains(&(30, Cue::effect(pickups[k].as_str())))
     );
     // An event told, or one with no box: nothing again.
     let (mut start, ..) = picking("find-event");
@@ -849,12 +872,14 @@ fn a_record_s_visit_from_beside_takes_its_move() {
     let onto = |tile: Pos, points| Move {
         tiles: vec![tile],
         points: vec![points],
+        can_move: None,
         revealed: vec![Vec::new()],
         sea: None,
         battle: None,
         boats: Vec::new(),
         stops: None,
         sighted: Sighted::default(),
+        flying: false,
     };
     start.moves = Some(vec![onto(ENTRANCE, Some(1234))]);
     let run = |start: &Start, until: u32| {

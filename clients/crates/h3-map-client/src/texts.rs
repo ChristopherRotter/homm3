@@ -19,8 +19,9 @@ use h3_formats::lod::LodArchive;
 use h3_formats::text::TextTable;
 use h3_map_view::asks::Traits;
 use h3_map_view::{
-    army, asks, book, casts, clock, creature, finds, garrison, hero, hover, levels, market,
-    meeting, notice, panels, recruit, shipyard, split, status, tavern, town, turn, university,
+    altar, army, asks, book, casts, clock, creature, ending, finds, garrison, hero, hill_fort,
+    hover, levels, market, meeting, notice, panels, popup, recruit, scholar, shipyard, split,
+    status, tavern, town, turn, university, world,
 };
 use h3_ui::text::Catalogue;
 use h3_ui::text::keys::{EXECUTABLE, Entry, Keys, KeysFile, Row, address_field};
@@ -45,7 +46,8 @@ use crate::files;
 /// and a secondary skill's descriptions (`hero-specialty-text.5`, `secondary-skill-text.7`, §6.8);
 /// since E24 M6 T3b2b2 a hero type's biography and an artifact's description (`hero-biography.5`,
 /// `artifact-text.7`, §6.9).
-pub const FAMILIES: [&str; 39] = [
+pub const FAMILIES: [&str; 40] = [
+    "artifact-slot",
     "hero",
     "town-name",
     "map-hint",
@@ -153,12 +155,15 @@ pub fn own_pack(catalogue: &Path) -> Result<Pack, String> {
 /// fort's and the guild's windows', [`town::fort::KEYS`], [`town::guild::KEYS`]; since T5c2 the
 /// spell book's offer's, [`town::sequence::BOOK_KEYS`]; since T6a3 the Blacksmith's,
 /// [`town::smith::KEYS`], and the Transformer's, [`town::transformer::KEYS`]; since T6b3 the
-/// Thieves' Guild's, [`town::thieves::KEYS`]; since T6c3 the town events' boxes',
+/// Thieves' Guild's, [`town::thieves::KEYS`]; since T6e4 the Castle Gate's,
+/// [`town::gate::KEYS`]; since T6c3 the town events' boxes',
 /// [`town::events::KEYS`]; since E24 M6 T5c1 the spell book's, [`book::KEYS`]; since E24 M6 T5d1
 /// the casts' boxes', [`casts::KEYS`]; since E24 M6 T6a the Shipyard's dialog's and boxes',
 /// [`shipyard::KEYS`]; since E24 M6 T6b the University's dialog's, [`university::KEYS`]; since
 /// E24 M6 T6c1b the tavern dialog's, [`tavern::KEYS`]; since E24 M6 T6d1 the market window's,
-/// [`market::KEYS`]), each
+/// [`market::KEYS`]; since E24 M6 T6e a Hill Fort's, [`hill_fort::KEYS`]; since E24 M6 T6f the
+/// Altar of Sacrifice's, [`altar::KEYS`]; since E24 M6 T6g the view of the world's,
+/// [`world::TEXTS`]; since E24 M8 T8b the eliminations' and the end's, [`ending::KEYS`]), each
 /// one it must
 /// hold, and its families' ([`FAMILIES`]) over as many
 /// ids as `ids` gives each.
@@ -190,6 +195,7 @@ pub fn keys(text: &str, ids: &BTreeMap<String, usize>) -> Result<Keys, String> {
         .chain(turn::KEYS)
         .chain(clock::KEYS)
         .chain(clock::CHAT_KEYS)
+        .chain(ending::KEYS)
         .chain(finds::KEYS)
         .chain(asks::KEYS)
         .chain(levels::KEYS)
@@ -211,18 +217,24 @@ pub fn keys(text: &str, ids: &BTreeMap<String, usize>) -> Result<Keys, String> {
         .chain(town::smith::KEYS)
         .chain(town::transformer::KEYS)
         .chain(town::thieves::KEYS)
+        .chain(town::gate::KEYS)
         .chain(crate::town_play::REFUSALS)
         .chain(garrison::KEYS)
         .chain(army::KEYS)
         .chain(recruit::KEYS)
         .chain(hero::KEYS)
         .chain(meeting::KEYS)
+        .chain(scholar::KEYS)
         .chain(book::KEYS)
         .chain(casts::KEYS)
         .chain(shipyard::KEYS)
         .chain(university::KEYS)
         .chain(tavern::KEYS)
         .chain(market::KEYS)
+        .chain(hill_fort::KEYS)
+        .chain(altar::KEYS)
+        .chain(popup::KEYS)
+        .chain(world::TEXTS.map(|(_, key)| key))
     {
         let key = all
             .keys
@@ -420,6 +432,7 @@ mod tests {
                 .chain(turn::KEYS)
                 .chain(clock::KEYS)
                 .chain(clock::CHAT_KEYS)
+                .chain(ending::KEYS)
                 .chain(finds::KEYS)
                 .chain(asks::KEYS)
                 .chain(levels::KEYS)
@@ -441,18 +454,24 @@ mod tests {
                 .chain(town::smith::KEYS)
                 .chain(town::transformer::KEYS)
                 .chain(town::thieves::KEYS)
+                .chain(town::gate::KEYS)
                 .chain(crate::town_play::REFUSALS)
                 .chain(garrison::KEYS)
                 .chain(army::KEYS)
                 .chain(recruit::KEYS)
                 .chain(hero::KEYS)
                 .chain(meeting::KEYS)
+                .chain(scholar::KEYS)
                 .chain(book::KEYS)
                 .chain(casts::KEYS)
                 .chain(shipyard::KEYS)
                 .chain(university::KEYS)
                 .chain(tavern::KEYS)
                 .chain(market::KEYS)
+                .chain(hill_fort::KEYS)
+                .chain(altar::KEYS)
+                .chain(popup::KEYS)
+                .chain(world::TEXTS.map(|(_, key)| key))
                 .collect();
             // E24 M6 T3b1: the hero screen's specialties, listed by the heroes' ids; T3b2b1
             // their descriptions.

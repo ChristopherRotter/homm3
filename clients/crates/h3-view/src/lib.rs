@@ -11,7 +11,7 @@
 //! mouse shows over the battle (the cursor's kind, the status line's hint, the stack it marks;
 //! [`army_info`] the info windows its move shows);
 //! [`sound`] is what a battle's opening plays; [`battle_log`] the battle log's lines composed from
-//! the string catalogue (`h3_ui::text`); [`remote`] is the client's side of a game on a server
+//! the string catalogue (`h3_ui::text`), [`battle_chat`] the chat over the battlefield; [`remote`] is the client's side of a game on a server
 //! (the welcome's checks, the join, the record it grows), its I/O the binary's. [`shell`] is the
 //! game shell's frame (E27 M2 T3a): the screens outside play and the menu loop between them, with
 //! its headless driver's words, what its built screens show and a capture recipe's steps on its
@@ -45,6 +45,7 @@ pub mod anim;
 pub mod army_info;
 pub mod auto;
 pub mod batch;
+pub mod battle_chat;
 pub mod battle_log;
 pub mod book;
 pub mod clip;

@@ -26,7 +26,7 @@ pub struct Videos {
 /// The stand-ins for an installation copy's missing `VIDEO.VID`, in their search order: the
 /// result window's clips, then the shell's.
 fn stand_ins() -> [PathBuf; 2] {
-    let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../original-data");
+    let data = crate::assets::original_data();
     [
         data.join("battle-videos.vid"),
         data.join("shell-videos.vid"),

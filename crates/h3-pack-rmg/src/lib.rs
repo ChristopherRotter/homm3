@@ -10,6 +10,10 @@
 //! `.msk` (E14 T4b). The format: `packs/README.md`, "The map generator's tables".
 //! Parsing is strict like `h3-pack`'s (unknown fields are errors, numbers must fit their types, a
 //! mark string has its length and only `0` and `1`); the compiler checks the references.
+//!
+//! The objective generator's presets (E30) are a file of their own, `rmg-presets.toml`
+//! ([`presets()`]), and so is the table the look of its maps is judged by, `rmg-look.toml`
+//! ([`parse_look`]).
 
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
@@ -20,12 +24,20 @@ use h3_content::{PackManifest, Ruleset};
 use h3_pack::PackError;
 use h3_rmg::{
     CREATURE_LEVELS, Connection, ConnectionOverride, GUARD_STRENGTHS, GeneratorKind,
-    GeneratorTables, GuardTables, MAX_PICTURES, OBJECT_TYPES, ObjectGenerator,
+    GeneratorTables, GuardTables, LookFault, MAX_PICTURES, OBJECT_TYPES, ObjectGenerator,
     ObjectGeneratorTables, ObjectSettings, ObjectTemplate, ObjectTemplateLine,
     ObjectTemplateOverride, Obstacle, PictureSet, RmgCompileError, RmgPack, RmgRuleset,
-    RockPicture, Strength, Template, WriterTexts, Zone, ZoneKind,
+    RockPicture, SettingsError, Strength, Template, WriterTexts, Zone, ZoneKind,
 };
 use serde::Deserialize;
+
+mod look;
+mod presets;
+
+pub use look::{PackLook, SOD_LOOK, SYNTHETIC_LOOK, parse_look};
+pub use presets::{
+    DEFAULT_PRESET, ORIGINAL_PRESETS, SOD_PRESETS, SYNTHETIC_PRESETS, parse_presets, presets,
+};
 
 /// The synthetic pack's generator tables (tests; invented names).
 pub const SYNTHETIC_RMG: &str = include_str!("../../../packs/synthetic/rmg.toml");
@@ -34,12 +46,46 @@ pub const AB_RMG: &str = include_str!("../../../packs/ab/rmg.toml");
 /// The SoD pack's generator tables (harvested): what SoD's tables add to AB's.
 pub const SOD_RMG: &str = include_str!("../../../packs/sod/rmg.toml");
 
-/// The original packs' `(core.toml, rmg.toml)` texts in load order (`base` has none), for
-/// [`compile`]: SoD's tables, the ones the game reads.
-pub const ORIGINAL_PACKS: [(&str, &str); 3] = [
-    (h3_pack::BASE_CORE, ""),
-    (h3_pack::AB_CORE, AB_RMG),
-    (h3_pack::SOD_CORE, SOD_RMG),
+/// One pack's texts for [`compile`]: `""` for a file its folder does not have. A pair is one without
+/// a look, `(core.toml, rmg.toml)`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PackTexts<'a> {
+    /// Its `core.toml`.
+    pub core: &'a str,
+    /// Its `rmg.toml`.
+    pub rmg: &'a str,
+    /// Its `rmg-look.toml`: the table the look of an objective map is judged by.
+    pub look: &'a str,
+}
+
+impl<'a> From<(&'a str, &'a str)> for PackTexts<'a> {
+    fn from((core, rmg): (&'a str, &'a str)) -> Self {
+        Self {
+            core,
+            rmg,
+            look: "",
+        }
+    }
+}
+
+/// The original packs' texts in load order (`base` has no tables of the generator's), for
+/// [`compile`]: SoD's tables, the ones the game reads, and the look of the maps they make.
+pub const ORIGINAL_PACKS: [PackTexts<'static>; 3] = [
+    PackTexts {
+        core: h3_pack::BASE_CORE,
+        rmg: "",
+        look: "",
+    },
+    PackTexts {
+        core: h3_pack::AB_CORE,
+        rmg: AB_RMG,
+        look: "",
+    },
+    PackTexts {
+        core: h3_pack::SOD_CORE,
+        rmg: SOD_RMG,
+        look: SOD_LOOK,
+    },
 ];
 
 /// Errors of this adapter.
@@ -47,9 +93,18 @@ pub const ORIGINAL_PACKS: [(&str, &str); 3] = [
 pub enum RmgPackError {
     /// The text is not valid TOML for the expected schema.
     Syntax(String),
-    /// A value the schema cannot check: a mark string's length or characters, or an
-    /// `objects.txt` line's `before` or `line` in the wrong list.
+    /// A value the schema cannot check: a mark string's length or characters, an `objects.txt`
+    /// line's `before` or `line` in the wrong list, or a preset's key or objective.
     Invalid(String),
+    /// A preset whose values the generator's settings refuse.
+    Preset {
+        /// Its key.
+        key: String,
+        /// Why.
+        error: SettingsError,
+    },
+    /// The look's table is refused.
+    Look(LookFault),
     /// A core pack does not parse, or the core packs do not compile.
     Core(PackError),
     /// The rmg packs do not compile into the rmg part.
@@ -61,6 +116,8 @@ impl fmt::Display for RmgPackError {
         match self {
             Self::Syntax(e) => write!(f, "syntax: {e}"),
             Self::Invalid(e) => write!(f, "{e}"),
+            Self::Preset { key, error } => write!(f, "the preset `{key}`: {error}"),
+            Self::Look(e) => write!(f, "the look's table: {e}"),
             Self::Core(e) => write!(f, "core packs: {e}"),
             Self::Compile(e) => write!(f, "{e}"),
         }
@@ -519,8 +576,20 @@ fn object(o: ObjectDto) -> Result<ObjectTemplate, RmgPackError> {
     })
 }
 
+/// The largest base size of a zone: times an XL map's side it is far from wrapping.
+const MAX_BASE_SIZE: i32 = 1_000_000;
+
 fn zone(template: &str, z: ZoneDto) -> Result<Zone, RmgPackError> {
     let what = |field: &str| format!("template `{template}` zone {}'s {field}", z.id);
+    // With a size below 0, or one that wraps below it as it is scaled to the map, step 2's jagged
+    // lines never end. A size of 0 does: the run refuses it (RMG-QUIRK-3).
+    if !(0..=MAX_BASE_SIZE).contains(&z.base_size) {
+        return Err(RmgPackError::Invalid(format!(
+            "{} {} is not within 0 to {MAX_BASE_SIZE}",
+            what("base_size"),
+            z.base_size
+        )));
+    }
     Ok(Zone {
         id: z.id,
         kind: match z.kind {
@@ -709,14 +778,21 @@ pub fn parse_rmg(manifest: &PackManifest, text: &str) -> Result<RmgPack, RmgPack
     })
 }
 
-/// Compiles the core packs and the rmg part from `(core.toml, rmg.toml)` texts in load order
-/// (`""` for a pack folder without an `rmg.toml`), with the profile `profile`.
+/// Compiles the core packs and the rmg part from the packs' texts in load order, with the profile
+/// `profile`. Of the last pack's looks that has any, the one for the ruleset's rules is attached to the
+/// part, outside its hash ([`RmgRuleset::with_look`]); a pack that has none for them leaves the part
+/// without, and a limit on the look is then refused
+/// ([`GenerateError::NoLook`](h3_rmg::GenerateError::NoLook)).
 ///
 /// # Errors
 ///
 /// [`RmgPackError::Core`] if a core pack does not parse or the core does not compile, the parse
-/// errors of [`parse_rmg`], [`RmgPackError::Compile`] if the rmg packs do not compile.
-pub fn compile(packs: &[(&str, &str)], profile: &str) -> Result<RmgRuleset, RmgPackError> {
+/// errors of [`parse_rmg`] and [`parse_look`], [`RmgPackError::Compile`] if the rmg packs do not
+/// compile.
+pub fn compile<'a, P: Into<PackTexts<'a>> + Copy>(
+    packs: &[P],
+    profile: &str,
+) -> Result<RmgRuleset, RmgPackError> {
     compile_with_core(packs, profile).map(|(_, part)| part)
 }
 
@@ -726,21 +802,32 @@ pub fn compile(packs: &[(&str, &str)], profile: &str) -> Result<RmgRuleset, RmgP
 /// # Errors
 ///
 /// As [`compile`].
-pub fn compile_with_core(
-    packs: &[(&str, &str)],
+pub fn compile_with_core<'a, P: Into<PackTexts<'a>> + Copy>(
+    packs: &[P],
     profile: &str,
 ) -> Result<(Ruleset, RmgRuleset), RmgPackError> {
+    let packs: Vec<PackTexts<'a>> = packs.iter().map(|&p| p.into()).collect();
     let core_packs = packs
         .iter()
-        .map(|(core, _)| h3_pack::parse_pack(core))
+        .map(|p| h3_pack::parse_pack(p.core))
         .collect::<Result<Vec<_>, _>>()?;
     let rmg = core_packs
         .iter()
-        .zip(packs)
-        .map(|(core, (_, text))| parse_rmg(&core.manifest, text))
+        .zip(&packs)
+        .map(|(core, p)| parse_rmg(&core.manifest, p.rmg))
         .collect::<Result<Vec<_>, _>>()?;
     let core = Ruleset::compile(&core_packs, profile).map_err(PackError::from)?;
-    let part = RmgRuleset::compile(&core, &rmg)?;
+    let mut part = RmgRuleset::compile(&core, &rmg)?;
+    let mut looks = Vec::new();
+    for pack in packs {
+        let own = parse_look(pack.look)?;
+        if !own.is_empty() {
+            looks = own;
+        }
+    }
+    if let Some(look) = looks.into_iter().find(|look| look.suits(&core)) {
+        part = part.with_look(look.table);
+    }
     Ok((core, part))
 }
 

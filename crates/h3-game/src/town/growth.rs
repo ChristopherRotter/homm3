@@ -3,8 +3,8 @@
 //! [`GrowthInputs`] from the adventure's owners, the owners' dwellings on the map and the heroes'
 //! Legion ([`inputs`]), then on a week's first day every town's week ([`grow_week`]) and on a
 //! month's first day its month ([`grow_month`]), each written into the store where it changes.
-//! Since E09 T26a2 the week's kind (TWN-GRO-002); the counts are the owner's (TWN-VEW-004, E09
-//! T26b), told at the towns' day (`super::start_day`).
+//! Since E09 T26a2 the week's kind (TWN-GRO-002); the counts are the owner's team's (TWN-VEW-004,
+//! E09 T26b), told at the towns' day (`super::start_day`).
 
 use alloc::vec;
 use alloc::vec::Vec;

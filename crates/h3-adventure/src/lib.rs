@@ -65,7 +65,7 @@ mod testing;
 /// An army's value and a hero's power as the wandering monsters read them (ADV-MON-007), public
 /// since E09 T39b1 for the Thieves' Guild (TWN-TAV-008, -009).
 pub use answer::{army_value, power};
-pub use army::{ArmyCommand, ArmyCommandError, ArmyRef, ArmySlot, split_range};
+pub use army::{ArmyCommand, ArmyCommandError, ArmyRef, ArmySlot, Beside, split_range};
 pub use command::{
     ALTAR_BACKPACK_PLACES, ALTAR_SLOTS, ALTAR_WORN_PLACES, AdventureCommand, AdventureCommandError,
     AdventureEvent, AdventureEventKind, AdventureOutcome, AltarError, AltarPlaces, AltarVisit,
@@ -89,16 +89,17 @@ pub use ruleset::{
     AdventureSpell, AdventureSpellDef, Altar, AltarDef, AltarFactionDef, AltarScreens,
     BANK_ARTIFACT_CLASSES, BANK_GUARDS, BANK_LEVELS, BONUS_DAYS, Bank, BankDef, BankLevel,
     BankLevelDef, BankQuestion, BattleTerrains, BattleTerrainsDef, BonusResource, BonusResourceDef,
-    CalendarParams, Chest, ChestDef, DWELLING_LEVELS, DwellingParams, Find, FindContent,
-    FindContentDef, FindDef, Gift, GiftDef, Gives, HillFort, KEY_COLOURS, MAX_BANK_REWARD,
-    MAX_DIFFICULTIES, MAX_GAIN, MAX_LAND_POINTS, MAX_MONSTER_COUNT, MAX_PICKUP_AMOUNT, MAX_PLAYERS,
-    MAX_SEVENTHS, MAX_STOCK, MarkLifetime, Market, MarketParamsDef, MarketScreen, MonolithWay,
-    MonsterParams, MonsterParamsDef, MonthParams, MonthParamsDef, ObjectKind, ObjectKindDef,
-    ObjectType, ObjectTypeDef, ObjectTypeId, OnceBonus, PORTAL_CHOSEN_FROM, Passage, Pickup,
-    PickupDef, Pyramid, PyramidDef, RandomDwellingDef, RiverDef, RiverId, RiverKind, RoadDef,
-    RoadId, RoadKind, RumourParams, SpellParams, StartParams, StartParamsDef, StartingResources,
-    StartingResourcesDef, TerrainMovement, TerrainMovementDef, TerrainWalker, TerrainWalkerDef,
-    Turn, TurnDef, Visit, WarMachineFactory, WarMachineFactoryDef, Weekday,
+    CalendarParams, Chest, ChestDef, ClassAggressionDef, DWELLING_LEVELS, DwellingParams, Find,
+    FindContent, FindContentDef, FindDef, Gift, GiftDef, Gives, HillFort, KEY_COLOURS,
+    MAX_AGGRESSION, MAX_BANK_REWARD, MAX_DIFFICULTIES, MAX_GAIN, MAX_LAND_POINTS,
+    MAX_MONSTER_COUNT, MAX_PICKUP_AMOUNT, MAX_PLAYERS, MAX_SEVENTHS, MAX_STOCK, MarkLifetime,
+    Market, MarketParamsDef, MarketScreen, MonolithWay, MonsterParams, MonsterParamsDef,
+    MonthParams, MonthParamsDef, ObjectKind, ObjectKindDef, ObjectType, ObjectTypeDef,
+    ObjectTypeId, OnceBonus, PORTAL_CHOSEN_FROM, Passage, Pickup, PickupDef, Pyramid, PyramidDef,
+    RandomDwellingDef, RiverDef, RiverId, RiverKind, RoadDef, RoadId, RoadKind, RumourParams,
+    SpellParams, StartParams, StartParamsDef, StartingResources, StartingResourcesDef,
+    TerrainMovement, TerrainMovementDef, TerrainWalker, TerrainWalkerDef, Turn, TurnDef, Visit,
+    WarMachineFactory, WarMachineFactoryDef, Weekday,
 };
 pub use search::{
     ComputerSearch, NoAsks, Route, RouteStep, SearchAsks, SearchFog, SearchJumps, SearchMode,
@@ -106,8 +107,9 @@ pub use search::{
 };
 pub use setup::{
     AdventureSetup, ArmyError, Bans, BoatSetup, COMPUTER_KINDS, EventSetup, GrailSetup, Guards,
-    HUMAN_KIND, HeroSetup, Holds, MapSetup, Mission, MonsterSetup, ObjectSetup, Pos, PrisonerSetup,
-    QuestSetup, RewardRecord, Scenery, Seat, SetupError, StandError, TileMask, TileSetup,
+    HUMAN_KIND, HeroSetup, Holds, MapSetup, Mission, MonsterSetup, ObjectSetup, Patrol, Pos,
+    PrisonerSetup, QuestSetup, RewardRecord, Scenery, Seat, SetupError, StandError, TileMask,
+    TileSetup,
 };
 pub use split::{TileRand, split, split_with_second};
 
@@ -119,13 +121,13 @@ pub use h3_heroes::{ArtifactInstance, HeroReward, PrimarySkill, ScholarGift};
 pub use state::{
     AdventureState, AltarArtifact, AltarOffers, AltarStack, ArtifactSale, ArtifactSaleOffer,
     BACKGROUND_RADIUS, Boat, Cast, CastError, CastFailure, Channels, DaySpells, GateEntry,
-    GlanceAnswer, HeroBonuses, HeroOnMap, HillFortRow, HillFortUpgrade, HirePurchase, MapObject,
-    MarketOffers, MarketPurchase, MarketWindow, MissionView, Monster, MonsterGlance, QuestLogEntry,
-    QuestRecord, QuestState, QuestVisitor, Resolved, Sacrifice, Sacrificed, Sale, SaleOffer,
-    StaticMap, StaticTile, StockEntry, TradeOffer, VisitMarks, Visits, WalkPlan, Weekly,
-    WhirlpoolTile, WorldShown, hire_price,
+    GlanceAnswer, HERO_FACING, HeroBonuses, HeroOnMap, HillFortRow, HillFortUpgrade, HirePurchase,
+    MapObject, MarketOffers, MarketPurchase, MarketWindow, MissionView, Monster, MonsterGlance,
+    MovePoints, QuestLogEntry, QuestRecord, QuestState, QuestVisitor, Resolved, Sacrifice,
+    Sacrificed, Sale, SaleOffer, StaticMap, StaticTile, StockEntry, TradeOffer, VisitMarks, Visits,
+    WalkPlan, Weekly, WhirlpoolTile, WorldShown, hire_price,
 };
-pub use state::{FlatObject, SightKind, WorldGround, WorldSight, WorldView};
+pub use state::{FlatObject, SightKind, WorldGround, WorldMark, WorldSight, WorldView};
 pub use town::{TavernVisit, TownHeroError, TownHeroMove, TownReveal};
 pub use visions::VisionsReach;
 
@@ -177,7 +179,9 @@ pub use visions::VisionsReach;
 /// defeat mission's record). v35 (E31 T5h, the ai lane's, `cross-lane`; AI-Q72): each seat's kind
 /// after its human flag ([`AdventureState::kind`], GAM-SET-005, ADV-MOV-014). v36 (E12 T28b,
 /// E12's increment 3 design note §42; ADV-INF-004): each hero's day spells' Visions and Disguise
-/// levels after the door's casts ([`DaySpells`]).
+/// levels after the door's casts ([`DaySpells`]). Since E12 T40 the static map's content hash
+/// covers its heroes' patrols, last and only when it has one (`patrols.rs`, GAM-HER-007): every
+/// other map's encoding is v36's, so no version.
 pub const ADVENTURE_STATE_HASH_VERSION: u32 = 36;
 
 /// Version of the adventure ruleset part's canonical hash encoding (ADR-0015 point 2; owned by the
@@ -227,5 +231,7 @@ pub const ADVENTURE_STATE_HASH_VERSION: u32 = 36;
 /// (`[adventure_flat]`: their number, then each handle). v37 (E24 M6 T6c1a, the map-client
 /// sub-lane's, `cross-lane`; design note `E24-design-m6.md` §6.33): last the rumours' parameters
 /// (0 for none, else 1, the texts' rows, the three weights, the leader's chance and tries, the
-/// direction's chance, the two regions' bounds).
-pub const ADVENTURE_RULESET_HASH_VERSION: u32 = 37;
+/// direction's chance, the two regions' bounds). v38 (E31 T7d, the ai lane's, `cross-lane`): last
+/// the hero classes' aggression (`[class_aggression]`, CPU-SIM-014: their number, then each one's
+/// class and hundredths).
+pub const ADVENTURE_RULESET_HASH_VERSION: u32 = 38;

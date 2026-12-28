@@ -11,11 +11,12 @@
 //! - **The towns' slots** (AI-Q82 (3)): every `TownId` up to the highest the viewer is shown keeps
 //!   its place; one below it that it is not shown is a placeholder (the part's first record's
 //!   faction, its standard set of a neutral town without a fort: [`standard`]); none past it.
-//! - **A town shown its buildings** (its owner, an ally's visitor's player, TWN-VEW-004): its
-//!   record as the view shows it: its ever-built and forbidden sets, the day's mark, the view's
+//! - **A town shown its buildings** (its owner's team, TWN-VEW-004; the owner and an ally's
+//!   visitor's player alone before E24 M8, MCL-Q195): its record as the view shows it: its ever-built and forbidden sets, the day's mark, the view's
 //!   available counts (the part's [`TownRuleset::indexes`], E09 T91e; the rest none), its Portal,
-//!   its guild's shown slots ([`crate::shown_slots`]: nothing above its guild level), its Mana
-//!   Vortex's flag and its Mystic Pond's week.
+//!   its guild's shown slots ([`crate::shown_slots`]: nothing above its guild level), its Mystic
+//!   Pond's week, and its Mana Vortex's flag where it is shown (its owner's and an ally's
+//!   visitor's player's; else none).
 //! - **Every other town shown** a guessed record of its faction: its ever-built set the
 //!   [`standard`] set of an owned or a neutral town, with the chains (each building with what it
 //!   supersedes) of the facts it is shown, so that they read the same: from its view (a tile
@@ -27,8 +28,8 @@
 //! - **The static parts:** a town's name where it is shown its view; its Aurora set where it is
 //!   shown its buildings (no other town of the world has an Aurora); no town's events.
 //!
-//! So another team's Castle Gate is never in a world (row 29: an ally's only while the viewer's
-//! hero visits), nor another's buildings, dwellings or guild beyond the facts shown (rows 17, 24,
+//! So another team's Castle Gate is never in a world (row 29: an ally's is), nor another team's
+//! buildings, dwellings or guild beyond the facts shown (rows 17, 24,
 //! 38); a siege's fort level is the shown one (row 18).
 
 use alloc::sync::Arc;
@@ -72,9 +73,12 @@ pub enum TownShown {
         /// Whether a player owns it.
         owned: bool,
     },
-    /// Its buildings (TWN-VEW-004: its owner, the player of an ally's visitor while it stays):
-    /// its record as the view shows it.
-    Buildings,
+    /// Its buildings (TWN-VEW-004: its owner's team): its record as the view shows it.
+    Buildings {
+        /// Whether its Mana Vortex's flag is shown (its owner, the player of an ally's visitor
+        /// while it stays).
+        vortex: bool,
+    },
 }
 
 impl Towns {
@@ -101,8 +105,8 @@ impl Towns {
             .take(count)
             .enumerate()
             .map(|(at, (town, kept))| match shown(id(at)) {
-                Some(TownShown::Buildings) => {
-                    let world = as_shown(town, part);
+                Some(TownShown::Buildings { vortex }) => {
+                    let world = as_shown(town, part, vortex);
                     // An own town's record is mostly as shown already: keep it shared then.
                     let world = if world == **town {
                         Arc::clone(town)
@@ -134,13 +138,14 @@ impl Towns {
     }
 }
 
-/// `town` as its buildings' view shows it (TWN-VEW-004; the module's documentation).
-fn as_shown(town: &Town, part: &TownRuleset) -> Town {
+/// `town` as its buildings' view shows it, its Mana Vortex's flag where `vortex` (TWN-VEW-004; the
+/// module's documentation).
+fn as_shown(town: &Town, part: &TownRuleset, vortex: bool) -> Town {
     let mut world = Town::new(town.faction(), town.built(), town.forbidden())
         .rebuilt(town.built(), town.built_today())
         .with_portal(town.portal())
         .with_guild(shown_slots(town.guild(), town, part))
-        .with_vortex(town.vortex())
+        .with_vortex(vortex && town.vortex())
         .with_pond(town.pond());
     for (index, &count) in town.counts().iter().take(part.indexes()).enumerate() {
         world.set_available(index, count);

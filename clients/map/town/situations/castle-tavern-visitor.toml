@@ -1,0 +1,17 @@
+# E24 M7 T6e2 (design-m7 §7.70): `castle-tavern`'s Castle with the Brotherhood of the Sword over
+# its Tavern (the map's bits 6 and 19: building 22, the Castle's way into the tavern dialog) and
+# Red's hero on its entrance (the visitor: Recruit refused, TvrnInfo's third hint), its army given
+# by the map; the second hero selected (the visitor's selection is the turn start's).
+size = 36
+terrain = "grass"
+explored = "start"
+view = [8, 12, 0]
+heroes = [
+    { at = [18, 20], map_army = [[0, 10]] },
+    { at = [5, 8], map_army = [[0, 10]] },
+    { at = [33, 5], owner = 1, map_army = [[0, 10]] },
+]
+towns = [{ at = [20, 20], faction = 0, owner = 0, buildings = "fort", name = "Ashford", bits = [6, 19] }]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [5, 8] }

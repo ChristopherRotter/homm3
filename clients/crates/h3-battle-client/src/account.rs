@@ -18,9 +18,7 @@ use h3_protocol::wire::ClientMessage;
 use h3_view::remote::{Accounts, Client, Login, SEED_BYTES, Signer};
 
 use crate::connect::{hex, read_pins, write_private};
-
-/// The accounts file's default name, in the working directory (*provisional*, as the pins file's).
-pub const ACCOUNTS: &str = "accounts.txt";
+use crate::folder;
 
 /// The first lines the accounts file is written with.
 const HEADER: &str = "# h3-view's account keys (E17 M5 T7): a seed is its account's key, which \
@@ -104,8 +102,8 @@ impl Options {
         Ok(Self {
             login: login.ok_or("account: needs the login name")?,
             change,
-            accounts: accounts.unwrap_or_else(|| PathBuf::from(ACCOUNTS)),
-            pins: pins.unwrap_or_else(|| PathBuf::from("pins.txt")),
+            accounts: folder::settled(accounts, folder::ACCOUNTS)?,
+            pins: folder::settled(pins, folder::PINS)?,
         })
     }
 }

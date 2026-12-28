@@ -1,0 +1,17 @@
+# E24 M6 T9 (design-m6 §6.59): a hire at a map's Tavern in play against the original's recording
+# `tavern-hire` (`clients/map/sequences.toml`), on its situation (as `dismiss.window.txt`, with
+# `map/situations/game-hire.toml`, `--seed 1`, whose first offer is the recording's Darkstorn, and
+# `--bugs original`, whose status bar stays empty: MCL-Q22), `--at 760:close`: Up to the Tavern,
+# Enter its Recruit.
+
+wait 3.54
+move 700 300
+wait 1
+key Up
+wait 1.5
+key Return
+wait 2
+shot hired
+quit
+
+expect Hire { slot: 0 } } taken

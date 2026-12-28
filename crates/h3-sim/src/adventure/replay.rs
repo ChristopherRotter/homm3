@@ -87,8 +87,16 @@ use super::rollout::choose;
 /// dig (`h3_adventure::AdventureCommand::Dig` by its hero, TWN-DIG-001); version 40 (E09 T90b): a
 /// town screen's switch (`h3_towns::TownCommand::Switch` by its town, TWN-GLD-005); version 41
 /// (E24 M8 T6c): a player's Quick Combat setting (`h3_game::GameCommand::QuickCombat`,
-/// GAM-BAT-017). A replay of another version is refused ([`ReplayHeader::check`]).
-pub const REPLAY_FORMAT_VERSION: u32 = 41;
+/// GAM-BAT-017); version 42 (E12 T39): a flight with its stop
+/// (`h3_adventure::AdventureCommand::FlyTo` by its hero, stop and path, ADV-MOV-016); version 43
+/// (E12 T44): the management commands name a map garrison as the player's open exchange's, without
+/// version 13's object index; version 44 (E12 T46): a specialist's upgrade away from a town
+/// (`h3_game::Manage::Upgrade` by its hero, slot and target, GAM-MAN-004); version 45 (E24 M6 T9):
+/// whether the game is a network game with allies ([`Replay::networked`]) and the pass of a trade's
+/// action (`h3_game::Manage::Pass`, GAM-TEM-005); version 46 (E24 M6 T9): a held artifact's steps in
+/// one command (`h3_game::Manage::Held`, HER-ART-009). A replay of another version is refused
+/// ([`ReplayHeader::check`]).
+pub const REPLAY_FORMAT_VERSION: u32 = 46;
 
 /// Identity of the rules and algorithms a replay depends on.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -214,7 +222,8 @@ pub fn map_content_hash(bytes: &[u8]) -> u64 {
 /// whether it counts as human, its faction's choice and its starting hero's pick, as whoever seats
 /// the players sets them before the game is built (a client's scenario screen: the client lane's
 /// `begin::setup`, E27 M3 T6; GAM-BAT-010, TWN-SET-001, TWN-SET-006); since v35 (E10 T15a) its
-/// starting bonus's choice and its handicap (GAM-BON-001, GAM-HCP-001). A recording takes every
+/// starting bonus's choice and its handicap (GAM-BON-001, GAM-HCP-001). The kind a map gives a
+/// computer (`PlayerStart::kind`, GAM-SET-005) is no choice: the import's. A recording takes every
 /// player's from its setup ([`Self::of`]); verifying sets them over the import
 /// ([`Replay::setup`]), as it sets the difficulty, and the game checks them when it is built (an
 /// unoffered pick is [`GameSetupError::Pick`]).
@@ -298,6 +307,10 @@ pub struct Replay {
     /// game recorded with [`RecordOptions::endless`] (the env's switch, E10 T6b); verifying builds
     /// the game so ([`Self::new_game`]).
     pub endless: bool,
+    /// Whether the game was a network game with allies (format v45, E24 M6 T9:
+    /// `h3_game::GameState::networked`, GAM-TEM-005): a server's game of connections, whose allied
+    /// humans' meetings are trades. No scripted or random game records one.
+    pub networked: bool,
     /// Accepted commands in order, each with its actor (the trusted identity `apply` checks it
     /// against).
     pub commands: Vec<(Actor, GameCommand)>,
@@ -496,6 +509,7 @@ impl Replay {
             difficulty: env.difficulty(),
             players,
             endless: env.state().is_endless(),
+            networked: env.state().is_networked(),
             commands,
             checkpoint_every: options.checkpoint_every,
             checkpoints,
@@ -581,6 +595,7 @@ impl Replay {
             difficulty: setup.difficulty,
             players: PlayerChoices::of(setup),
             endless,
+            networked: state.is_networked(),
             commands,
             checkpoint_every,
             checkpoints,
@@ -607,7 +622,8 @@ impl Replay {
     }
 
     /// The replay's game before its first command: built from `setup` (its [`Self::setup`]) with
-    /// the replay's seed, made endless when the replay's was ([`Self::endless`], E10 decision 26).
+    /// the replay's seed, made endless when the replay's was ([`Self::endless`], E10 decision 26)
+    /// and a network game when it was one ([`Self::networked`]).
     ///
     /// # Errors
     ///
@@ -618,7 +634,12 @@ impl Replay {
         setup: &GameSetup,
     ) -> Result<GameState, GameSetupError> {
         let state = GameState::new(rules, setup, self.seed)?;
-        Ok(if self.endless { state.endless() } else { state })
+        let state = if self.endless { state.endless() } else { state };
+        Ok(if self.networked {
+            state.networked()
+        } else {
+            state
+        })
     }
 
     /// Re-runs the replay through `h3-game` and compares every recorded hash and the final day.

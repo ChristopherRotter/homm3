@@ -201,8 +201,9 @@ fn a_check_says_what_it_compared() {
 }
 
 /// A record's start is built on the map file's own art, never on one a capture changed (E24 M4
-/// T6, R4-3): a random dwelling the capture read as a dwelling keeps its random template in the
-/// engine's start (MCL-STUB-1), so the comparison names it.
+/// T6, R4-3): a random dwelling the capture read as a dwelling is what the engine's view tells in
+/// its start (its random template here, the game's templates holding none of its type's class and
+/// subclass), so the comparison names it.
 #[test]
 fn a_record_s_start_is_built_on_the_file_s_art() {
     use h3_protocol::wire::ServerMessage;

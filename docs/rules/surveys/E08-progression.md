@@ -751,8 +751,9 @@ Spell Power SP and Knowledge Kn held to 1–99, Attack At to 0–99):
 **A and B**: with the flag clear A = 1 000 and B = 500 (§9); set, A = 1 000 + Σ AI value ×
 count over the army's stacks and B = 500 + the same over its shooters (creature flag `0x4`).
 The two effectiveness words are the hero's +0x47E and +0x486 (H3API's
-`aiSpellPowerEffectiveness`, `aiKnowledgeEffectiveness`), which the adventure AI writes after
-battles (0x4ADCEC) and elsewhere: computer-player state, not read.
+`aiSpellPowerEffectiveness`, `aiKnowledgeEffectiveness`), which the adventure AI writes
+(*corrected by E31 T7f5:* `ai_hero_effectiveness` 0x527760 alone computes them, for a computer's own
+heroes; 0x4ADCEC, after a battle, copies the whole record a network game sent back).
 
 ### 10.3 The map's shares (0x52B9C0)
 
@@ -788,7 +789,11 @@ those tiles; a NaN only for a map without such a tile. A-11 rested on the misrea
 examples "on a map without a coast" hold for a map without water and rough terrain (the experiment
 maps, all grass: E3-6's choices fit both counts).
 
-### 10.4 The flag-set path (E10)
+### 10.4 The flag-set path
+
+*Built since* (E31 T2e, T4b: CPU-SKL-001 to -004; E31 T7f5: the system actor's default, the values
+of §10.2's two words 0 for a hero no computer's turn valued, `E31-computer-player.md` §4.6). As E08
+T25 left it:
 
 The schools' value with the flag set comes from `ai_school_value` (0x524D20, not read further): it
 builds the hero's caster record (0x526D40) and takes a best spell value (0x5275B0), the adventure

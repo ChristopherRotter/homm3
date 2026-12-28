@@ -16,9 +16,13 @@
 //! frozen clock), what it shows kept for the script to read; no SDL call is made. Play's loop (the
 //! map client's) runs in it as in a window, so the shell's recipes are replayed on into play.
 //!
+//! Where the user's own files are ([`user_folder`], E22 M4) is asked of SDL too, by programs
+//! without a window as well.
+//!
 //! Not covered by the coverage gate (`clients/scripts/check.sh`: an adapter, as `src/bin/`); the
 //! viewer's `h3-view window --check` exercises it.
 
+use std::collections::BTreeSet;
 use std::ffi::{CStr, CString, c_int};
 use std::ptr::{null, null_mut};
 
@@ -167,6 +171,16 @@ pub enum Key {
     Digit1,
     /// The 2 above the letters (E24 M4 T2c: a level-up's right offer, scan code 3).
     Digit2,
+    /// The 3 above the letters (E24 M6 T6e: a Hill Fort's third row, scan code 4).
+    Digit3,
+    /// The 4 above the letters (E24 M6 T6e, T6g: the view of the world's third zoom, scan code 5).
+    Digit4,
+    /// The 5 above the letters (E24 M6 T6e, scan code 6).
+    Digit5,
+    /// The 6 above the letters (E24 M6 T6e, scan code 7).
+    Digit6,
+    /// The 7 above the letters (E24 M6 T6e: a Hill Fort's last row, scan code 8).
+    Digit7,
     /// The keypad's 1 (E24 M2 T4b: in either NumLock state, as SDL 3 names them).
     Keypad1,
     /// The keypad's 2 (E24 M2 T4b: in either NumLock state, as SDL 3 names them).
@@ -248,6 +262,11 @@ impl Key {
             SDLK_F12 => Self::F12,
             SDLK_1 => Self::Digit1,
             SDLK_2 => Self::Digit2,
+            SDLK_3 => Self::Digit3,
+            SDLK_4 => Self::Digit4,
+            SDLK_5 => Self::Digit5,
+            SDLK_6 => Self::Digit6,
+            SDLK_7 => Self::Digit7,
             SDLK_KP_1 => Self::Keypad1,
             SDLK_KP_2 => Self::Keypad2,
             SDLK_KP_3 => Self::Keypad3,
@@ -317,6 +336,11 @@ impl Key {
             Self::F12 => "F12",
             Self::Digit1 => "1",
             Self::Digit2 => "2",
+            Self::Digit3 => "3",
+            Self::Digit4 => "4",
+            Self::Digit5 => "5",
+            Self::Digit6 => "6",
+            Self::Digit7 => "7",
             Self::Keypad1 => "Keypad1",
             Self::Keypad2 => "Keypad2",
             Self::Keypad3 => "Keypad3",
@@ -331,7 +355,7 @@ impl Key {
     }
 
     /// Every key a table may name, in the enum's order: all but [`Key::Other`].
-    pub const ALL: [Self; 62] = [
+    pub const ALL: [Self; 67] = [
         Self::Escape,
         Self::Space,
         Self::Right,
@@ -385,6 +409,11 @@ impl Key {
         Self::F12,
         Self::Digit1,
         Self::Digit2,
+        Self::Digit3,
+        Self::Digit4,
+        Self::Digit5,
+        Self::Digit6,
+        Self::Digit7,
         Self::Keypad1,
         Self::Keypad2,
         Self::Keypad3,
@@ -423,6 +452,9 @@ pub enum Event {
     /// The pointer moved, in the frame's pixels (outside the frame too); `None`: it left the
     /// window.
     Pointer(Option<(i32, i32)>),
+    /// The mouse wheel turned by whole notches, away from the user above 0 (E24 M8 T7e; the pointer
+    /// where its last event left it).
+    Wheel(i32),
     /// The window needs the frame again (exposed, resized, its scale changed).
     Redraw,
 }
@@ -490,9 +522,13 @@ pub struct Window {
     /// The pointer's last point a wait gave, in the frame's pixels (E27 M5 T2a): a move's or a
     /// button's; none before any and once it left the window ([`Window::pointer`]).
     pointer: Option<(i32, i32)>,
+    /// The keys down after the last wait (E24 M6 T8: [`Window::held`]).
+    held: BTreeSet<Key>,
     /// The frame shown last on a display (E27 M5 T3b: [`Window::shown`]), black before the
     /// first; a window with no display keeps its own ([`Headless`]).
     shown: Vec<u32>,
+    /// When it was shown ([`Window::shown_at`]).
+    shown_at: u64,
 }
 
 /// A keyboard key down's modifiers as a window reads them (E27 M2 T7, T7b: the shell's key table
@@ -670,11 +706,13 @@ impl Window {
                 typed: Vec::new(),
                 headless: None,
                 pointer: None,
+                held: BTreeSet::new(),
                 shown: vec![
                     0;
                     usize::try_from(u64::from(config.width) * u64::from(config.height))
                         .unwrap_or(0)
                 ],
+                shown_at: 0,
             };
             // The window's pixels per point, from its size at one point per frame pixel: the
             // display's usable area in pixels decides the scale (integers only).
@@ -767,7 +805,9 @@ impl Window {
                 frame: vec![0; pixels],
             }),
             pointer,
+            held: BTreeSet::new(),
             shown: Vec::new(),
+            shown_at: 0,
         }
     }
 
@@ -790,6 +830,41 @@ impl Window {
     #[must_use]
     pub fn focused(&self) -> bool {
         self.focused
+    }
+
+    /// Brings the window to the front (E24 M8 T10): restored where it is minimised, then raised with
+    /// the keyboard's focus, as far as the system lets a program do it (Windows may answer a window
+    /// in the background with its task bar button's flash alone, a desktop may ignore it): what came
+    /// of it the focus's events tell ([`Window::focus_changes`]), never an error. Nothing for one
+    /// that has the focus.
+    pub fn raise(&mut self) {
+        if self.focused || self.headless.is_some() {
+            return;
+        }
+        // SAFETY: plain SDL calls on the window.
+        unsafe {
+            if SDL_GetWindowFlags(self.window) & SDL_WINDOW_MINIMIZED != SDL_WindowFlags(0) {
+                SDL_RestoreWindow(self.window);
+            }
+            SDL_RaiseWindow(self.window);
+        }
+    }
+
+    /// The window's button in the task bar flashing until the window has the focus (`on`), or no
+    /// more (E24 M8, MCL-Q186 (b); SDL's `SDL_FlashWindow`: Windows' button, a desktop's mark of a
+    /// window that wants its user). Whether the system took it: never an error where it has no such
+    /// thing (nothing shows then), nor without a display.
+    pub fn flash(&mut self, on: bool) -> bool {
+        if self.headless.is_some() {
+            return false;
+        }
+        let operation = if on {
+            SDL_FLASH_UNTIL_FOCUSED
+        } else {
+            SDL_FLASH_CANCEL
+        };
+        // SAFETY: a plain SDL call on the window.
+        unsafe { SDL_FlashWindow(self.window, operation) }
     }
 
     /// The focus's changes during the last [`Window::wait`], in order (`false` lost, `true`
@@ -849,6 +924,13 @@ impl Window {
     #[must_use]
     pub fn shown(&self) -> &[u32] {
         self.headless.as_ref().map_or(&self.shown, |h| &h.frame)
+    }
+
+    /// When the frame shown last was shown, on [`Window::ticks_ns`]'s clock (0 before the first):
+    /// how long play's last frame stood before the shell's first one (E24 M8).
+    #[must_use]
+    pub fn shown_at(&self) -> u64 {
+        self.shown_at
     }
 
     /// SDL's clock: nanoseconds since SDL started.
@@ -926,12 +1008,27 @@ impl Window {
         self.pointer
     }
 
-    /// The pointer's point after `events`.
+    /// The keys down as the waits so far gave their downs and ups, whoever took those (E24 M6 T8):
+    /// a loop that lends the window to another brings its own reading of the keys up to date with
+    /// them. The right mouse button's among them, as the events give it ([`Key::RightButton`]);
+    /// keys with no name of their own are one ([`Key::Other`]).
+    #[must_use]
+    pub const fn held(&self) -> &BTreeSet<Key> {
+        &self.held
+    }
+
+    /// The pointer's point and the keys down after `events`.
     fn follow(&mut self, events: &[Event]) {
         for event in events {
             match *event {
                 Event::Pointer(at) => self.pointer = at,
                 Event::Click { at, .. } => self.pointer = Some(at),
+                Event::Key(key) => {
+                    self.held.insert(key);
+                }
+                Event::KeyUp(key) => {
+                    self.held.remove(&key);
+                }
                 _ => {}
             }
         }
@@ -976,6 +1073,10 @@ impl Window {
                     let (x, y) = (ev.motion.x.floor(), ev.motion.y.floor());
                     #[allow(clippy::cast_possible_truncation)]
                     Some(Event::Pointer(Some((x as i32, y as i32))))
+                }
+                SDL_EVENT_MOUSE_WHEEL => {
+                    let notches = ev.wheel.integer_y;
+                    (notches != 0).then_some(Event::Wheel(notches))
                 }
                 SDL_EVENT_WINDOW_MOUSE_LEAVE => Some(Event::Pointer(None)),
                 SDL_EVENT_WINDOW_FOCUS_LOST | SDL_EVENT_WINDOW_FOCUS_GAINED => {
@@ -1115,6 +1216,7 @@ impl Window {
     }
 
     fn present_drawn(&mut self) -> Result<(), String> {
+        self.shown_at = self.ticks_ns();
         if self.headless.is_some() {
             return Ok(());
         }
@@ -1622,6 +1724,13 @@ impl Audio {
         unsafe { SDL_SetAudioStreamGain(self.stream(index), gain) };
     }
 
+    /// A stream's gain as set last.
+    #[must_use]
+    pub fn gain(&self, index: usize) -> f32 {
+        // SAFETY: a stream of ours.
+        unsafe { SDL_GetAudioStreamGain(self.stream(index)) }
+    }
+
     /// The driver and the device's format, for the viewer's report.
     #[must_use]
     pub fn describe(&self) -> String {
@@ -1659,6 +1768,64 @@ impl Drop for Audio {
             quit(SDL_INIT_AUDIO);
         }
     }
+}
+
+/// The folder of the user's own that programs named `app` keep their files in (E22 M4, ADR-0024),
+/// SDL's choice (`SDL_GetPrefPath`): `%APPDATA%\<app>`, made if it is not there yet. It needs no
+/// window and no `SDL_Init`.
+///
+/// # Errors
+/// The system names no such folder, or it cannot be made.
+#[cfg(not(unix))]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "it makes the folder it names: h3_battle_client::folder asks where before"
+)]
+pub fn user_folder(app: &str) -> Result<std::path::PathBuf, String> {
+    let app = CString::new(app).map_err(|_| "a NUL in the program's name".to_owned())?;
+    // SAFETY: `app` is NUL-terminated and outlives the call, a null organisation is allowed; the
+    // string handed back is SDL's own allocation, copied and freed here.
+    unsafe {
+        let path = SDL_GetPrefPath(null(), app.as_ptr());
+        if path.is_null() {
+            return Err(failed("SDL_GetPrefPath"));
+        }
+        let text = CStr::from_ptr(path).to_str().map(str::to_owned);
+        SDL_free(path.cast());
+        text.map(std::path::PathBuf::from)
+            .map_err(|_| "SDL_GetPrefPath: not UTF-8".to_owned())
+    }
+}
+
+/// The folder of the user's own that programs named `app` keep their files in (E22 M4), there or
+/// not: `$XDG_DATA_HOME/<app>`, else `~/.local/share/<app>`, `SDL_GetPrefPath`'s choice. SDL is
+/// not asked itself: it takes a relative `$XDG_DATA_HOME` from the working directory, reads before
+/// the start of an empty one (3.4.18), and makes the folder before anybody can look at where it is.
+/// The specification (freedesktop.org's base directories) takes an empty one as unset and has a
+/// relative one ignored.
+///
+/// # Errors
+/// Neither variable names a folder from the root.
+#[cfg(unix)]
+pub fn user_folder(app: &str) -> Result<std::path::PathBuf, String> {
+    data_folder(std::env::var_os("XDG_DATA_HOME"), std::env::var_os("HOME"))
+        .map(|data| data.join(app))
+}
+
+/// The user's data folder by the variables' values.
+#[cfg(unix)]
+fn data_folder(
+    data: Option<std::ffi::OsString>,
+    home: Option<std::ffi::OsString>,
+) -> Result<std::path::PathBuf, String> {
+    let absolute = |value: Option<std::ffi::OsString>| {
+        value
+            .map(std::path::PathBuf::from)
+            .filter(|p| p.is_absolute())
+    };
+    absolute(data)
+        .or_else(|| absolute(home).map(|home| home.join(".local/share")))
+        .ok_or_else(|| "neither HOME nor XDG_DATA_HOME names a folder".to_owned())
 }
 
 /// A WAV as SDL's own loader decodes it (`SDL_LoadWAV_IO`; E17 M2 T5b's reference for the
@@ -1772,6 +1939,24 @@ fn offset_at(ticks: SDL_Time) -> Option<i32> {
 mod tests {
     use super::*;
 
+    #[cfg(unix)]
+    #[test]
+    fn an_empty_or_relative_data_folder_counts_as_unset() {
+        // E22 M4: a relative one lay in the working directory, the unpacked package.
+        let at = |data: Option<&str>, home: Option<&str>| {
+            data_folder(data.map(Into::into), home.map(Into::into))
+        };
+        let home = Ok(std::path::PathBuf::from("/home/a/.local/share"));
+        for unset in [None, Some(""), Some("rel"), Some("./x"), Some("~/x")] {
+            assert_eq!(at(unset, Some("/home/a")), home, "{unset:?}");
+            for none in [None, Some(""), Some("a")] {
+                assert!(at(unset, none).is_err(), "{unset:?}, {none:?}");
+            }
+        }
+        assert_eq!(at(Some("/data"), None), Ok("/data".into()));
+        assert_eq!(at(Some("/data"), Some("/home/a")), Ok("/data".into()));
+    }
+
     #[test]
     fn the_local_offset_is_within_a_day() {
         let offset = local_offset().expect("SDL tells the local offset");
@@ -1847,6 +2032,20 @@ mod tests {
         assert_eq!(win.pointer(), Some((3, 4)));
         win.follow(&[Event::Pointer(None)]);
         assert_eq!(win.pointer(), None);
+    }
+
+    #[test]
+    fn the_window_keeps_the_keys_down_whoever_waited_for_them() {
+        // E24 M6 T8 (R7-2): a key's down, its repeats and its up; the right button's as a key.
+        let mut win = Window::headless(3, 2, 0, Box::new(Pointed));
+        assert!(win.held().is_empty());
+        win.wait(10);
+        win.wait(10);
+        assert_eq!(win.held(), &BTreeSet::from([Key::O]));
+        win.follow(&[Event::Key(Key::RightButton), Event::KeyUp(Key::O)]);
+        assert_eq!(win.held(), &BTreeSet::from([Key::RightButton]));
+        win.follow(&[Event::KeyUp(Key::RightButton), Event::KeyUp(Key::A)]);
+        assert!(win.held().is_empty());
     }
 
     impl Script for Scripted {
@@ -1979,6 +2178,10 @@ mod tests {
         // E24 M4 T2c: the level-up's 1 and 2.
         assert_eq!(Key::of(SDLK_1).map(Key::name), Some("1"));
         assert_eq!(Key::from_name("2"), Some(Key::Digit2));
+        // E24 M6 T6e: a Hill Fort's rows' 3 to 7.
+        let rows = [SDLK_3, SDLK_4, SDLK_5, SDLK_6, SDLK_7];
+        let named = rows.map(|k| Key::of(k).map_or("", Key::name));
+        assert_eq!(named, ["3", "4", "5", "6", "7"]);
         // A key no table names (E17 M5 T8b2): after every named one, found by no name.
         assert!(Key::ALL.iter().all(|&k| k < Key::Other));
         assert_eq!(Key::from_name(Key::Other.name()), None);

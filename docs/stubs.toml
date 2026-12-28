@@ -57,12 +57,6 @@ epic   = "E26"
 
 # --- adventure (ADV-STUB-<n>) ---
 
-[[stub]]
-id     = "ADV-STUB-8"
-where  = "crates/h3-game/src/legal.rs::default_answer"
-reason = "The system actor's default answer to a level-up (ADR-0017 point 6) is the original's choice (HER-LVL-006) with the hero's army counted (h3_heroes::counted_worth, since E31 T4b) and the map's terrain shares: the original's flag-set path when the dialog's time runs out (an owned hero) also reads the computer player's per-hero values (+0x47E, +0x486: hero_reset's defaults for a hero no computer's turn valued), its owner's gold weight (the start-up record's zeros for a colour no computer played) and the schools' values (ai_school_value 0x524D20), which the default leaves at the flag-clear path's (survey E08-progression.md section 10.4, ADV-Q17, decision 60; ADR-0030 point 6); a computer player's own level-ups take its policy's choice (CPU-SKL-004)"
-epic   = "E31"
-
 # --- server (SRV-STUB-<n>) ---
 
 [[stub]]
@@ -101,8 +95,8 @@ epic   = "E16"
 # epic   = "E17"
 # [[stub]]
 # id     = "CLT-STUB-6"
-# where  = "clients/crates/h3-view/src/shell/multiplayer.rs::Multiplayer::clicked"
-# reason = "The Multiplayer dialog's network modes (IPX, TCP/IP, Modem, Direct Connect, Online; E27 decision 10, CLT-Q87 (a)) show a notice in the client's words and leave the dialog on its first stage: stage 2 (Host, Join, Search, the session list, their dialogs), DirectPlay and ProgressBar's transfer are not built, and Online never ends the client; nor is the scenario list read again on a network game's message 1015 with GENRLTXT 503 shown (scenario_list_reread 0x58B120, E27 M3 T1b2: design section 20.3). Lifted when E28 decides how the project's network play enters the shell"
+# where  = "clients/crates/h3-view/src/shell/multiplayer.rs::Multiplayer::command"
+# reason = "The Multiplayer dialog's network modes but New Game's TCP/IP and Load Game's (IPX, Modem, Direct Connect, Online; E27 decision 10, CLT-Q87 (a); narrowed at E24 M8 T7c, which built stage 2 under TCP/IP against h3-server, and by design-m8 section 8.63, which built it under Load Game) show a notice in the client's words and leave the dialog on its first stage: DirectPlay is not built, and Online never ends the client. Lifted when E28 decides how the project's network play enters the shell"
 # epic   = "E27"
 # [[stub]]
 # id     = "CLT-STUB-7"
@@ -134,14 +128,14 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-1"
 # where  = "clients/crates/h3-map-view/src/engine.rs::became"
-# reason = "A record's random artifact and dwelling keep their random templates (E24 M4 T3a, design section 5.9): the original draws each as what it became (an artifact's ava%04d.def of its id, a dwelling's template of its class and subclass; design sections 2.7, 2.9), but the view names no drawn artifact (asked of the adventure lane, its inbox 2026-11-19) and a drawn dwelling's class and subclass are the import's table (crate-private in h3-map). A random town is drawn as a town of its faction since E24 M4 T3b2 (design section 5.11). Lifted by the adventure lane's answer"
+# reason = "A record's random artifact keeps its random template (E24 M4 T3a, design section 5.9): the original draws it as what it became (its ava%04d.def of its id; design section 2.7), but the view names no drawn artifact (asked of the adventure lane, its inbox 2026-11-19). A random dwelling is drawn, named and visited as the dwelling it became since E24 M6 T8 (R1-1, design-m6 section 6.53), in play its cells still its random template's (2 by 1, both its entrance) until its art's template can be the game's. A random town is drawn as a town of its faction since E24 M4 T3b2 (design section 5.11). Lifted by the adventure lane's answer"
 # epic   = "E24"
 
 # MCL-STUB-4, a comment for the same reason; its marker `// stub: MCL-STUB-4` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-4"
 # where  = "clients/crates/h3-map-view/src/timeline.rs::Loop::town_test"
-# reason = "A record's turn without a town shows no warning and no days left, and the player is not banished after the seventh day (E24 M4 T6, design section 5.3): the record's rules are the engine's, which has no days without a town yet, so the map client no longer counts them itself on a record (a recording of the original keeps the test). Lifted by E10 increment 1 (elimination by seven days without a town with its warnings: the adventure lane's), the client then showing the warnings and the banishment from the record's events"
+# reason = "The record player's turn without a town shows no warning and no days left (E24 M4 T6, design section 5.3): the engine tells the days since E10 (`LastTownLost`, `DaysLeft`), and play shows them (E24 M8 T8b: the host's warning before the turn's change, the days' box at the turn's start), but a played record has no place for their boxes yet (the record player closes a turn's boxes at the recorded inputs' milliseconds, none given for these). Lifted when the record player lays a record's `DaysLeft` and `LastTownLost` as a turn's boxes it closes itself"
 # epic   = "E24"
 
 # MCL-STUB-5, a comment for the same reason; its marker `// stub: MCL-STUB-5` is in the code.
@@ -155,14 +149,14 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-7"
 # where  = "clients/crates/h3-map-view/src/notice.rs::Notice"
-# reason = "A screen of M6 or M7 is a notice in the client's words in play (E24 M5 T4c, design section 5.28): the hero screen, the town screen (a hero's entry into a town too), the spell book, the kingdom overview, the quest log and the adventure options show a box with one OK; a decision the view does not ask (a hire dialog or a dwelling's or a Refugee Camp's hire question, a Shipyard's boat, a University, a market, an Altar, a Hill Fort, a map Tavern, a meeting, an army dialog, a garrison's exchange) shows its window's notice, whose OK closes the decision through the host (the offer declined, the window left or closed; a monster's join or flee offer is played since M5 T6a, its fight hosted; the guards' questions of a mine, a dwelling, a bank and a guarded object are asked since M5 T6e1, design section 5.37, their OK the battle, their aftermath built since M5 T6e2; a dwelling's hire after its guards a notice; since M5 T8, F3, R3-1, an offer or a choice the view does not ask on its object a visit's notice, `Notice::Visit`, closed by the engine's default). A recording refuses them as before. Narrowed by E24 M6 T1c2: the army dialog (a join's group or a reward's creatures with no room, an own mine's Leave Guards) is hosted in play in place of its notice (`crate::army_play`, design section 6.3), its portrait's hero screen the hero screen's notice. Narrowed by E24 M6 T2b: the hire questions are asked (a dwelling's, a dwelling of class 20's, a Refugee Camp's, a War Machine Factory's) and the hire dialog is hosted in play in place of its notice (`crate::recruit_play`, design section 6.4), the notice a fallback where it does not lay out. Narrowed by E24 M7 T3a: the town screen opened from the selected town's slot and from a town of the viewer's clicked on the map is hosted in play in place of its notice (`crate::town_play`, design-m7 section 7.20; its `TownCommand::Open` through the session), a building's window on it its own notice over the town screen (`Notice::TownWindow`). Narrowed by E24 M7 T3a2: a hero's entry into a town of the viewer's hosts the town screen too (no `Open`, the visit's boxes from its walk's events; design-m7 section 7.21); the town screen's notice is left to a loop whose host takes no town screen. Narrowed by E24 M7 T3b1: the town screen's creature dialog and split dialog are hosted over it in play (`crate::town_play::Over`, design-m7 section 7.22), its hero screen the hero screen's notice (`Notice::Hero`) and its heroes' moves their own notice (MCL-STUB-203). Narrowed by E24 M7 T3b2b: the town screen's heroes' moves are played through the session and the map learns them at its close (design-m7 section 7.24; MCL-STUB-203 lifted, `Notice::TownHeroes` gone). Narrowed by E24 M6 T3c1b: the hero screen opened from the selected hero's slot and from the selected hero clicked on the map is hosted in play in place of its notice (`crate::hero_play`, design-m6 section 6.11; its moves the session's, its dismissal the engine's with the hero dissolved off the map at its close), the army dialog's portrait opens it over the army dialog without Dismiss; the town screen's hero portraits keep the hero screen's notice (M7's) and a loop whose host takes no hero screen its notice. Narrowed by E24 M7 T4d1: the hall and its builds are hosted on the town screen in play (the hall's facts from the view and the session's offer, Build through the session; design-m7 section 7.29), every other building's window its notice. Narrowed by E24 M7 T5d1: the fort's window and the Mage Guild are hosted on the town screen in play (their facts from the view, the spell book's offer and its purchase, `TownCommand::BuySpellBook`, through the session; design-m7 section 7.35), a hire from the town screen's dwellings or the fort's rows its notice (T5d2). Narrowed by E24 M7 T5d2: every hire of the town screen (a dwelling's, a horde's, a fort's row's by either button, the Portal's) is M6's recruit dialog hosted over the town screen or the fort in play (`crate::recruit_play::Recruit`, design-m7 section 7.36), a town's dialog closed after a purchase (MCL-Q308); the town screen's other buildings' windows (T6's) keep their notice. Narrowed by E24 M6 T4a: a map garrison's exchange is hosted in play as the army dialog in place of its notice (`crate::army_play`, design-m6 section 6.15), its moves the session's, its OK the decision's Close. Narrowed by E24 M7 T6a3: a left click on a town screen's building that opens nothing shows its description as an OK box in play too, and the Blacksmith without a visitor its box (the town screen's model, design-m7 section 7.39); the Blacksmith's and the Skeleton Transformer's windows keep their notice until T6a4. Narrowed by E24 M6 T4b4: the meeting (with an own hero or an ally's) is hosted in play in place of its notice (`crate::meeting_play`, design-m6 section 6.20), its moves the session's (the artifacts' with the session's held reads), its portraits' hero screens over it without Dismiss, its OK the decision's Close. Narrowed by E24 M7 T6a4: the Blacksmith's and the Skeleton Transformer's windows are hosted on the town screen in play (their facts from the view and the ruleset, `TownCommand::BuyWarMachine` and the Transformer's work as the engine's `Transform`, army moves and splits through the session; design-m7 section 7.40); the town screen's notices left are M6's windows (the market, the Tavern, the Shipyard, the University), the Thieves' Guild and an Inferno's Castle Gate. Narrowed by E24 M7 T6b4: a Den of Thieves' visit shows its box and then the Thieves' Guild's window hosted over the map in play (`crate::thieves_play`, design-m7 section 7.44; its facts from the visit's events and the view, its right presses held: a skill's description, the own best hero's screen, the own best creature's dialog); the guild from a Tavern waits for M6's tavern dialog (its button 11); the town screen's notices left are M6's windows (the market, the Tavern, the Shipyard, the University) and an Inferno's Castle Gate. Narrowed by E24 M6 T6a: a map Shipyard's boat offer is no notice (`Notice::Shipyard` gone): its boat dialog over the map in play in place of the box (`h3_ui::shipyard`, the timeline's question with the dialog, design-m6 section 6.31), Build the offer accepted through the session (the answer's `BoatBuilt` the boat on its tile at the view's next draw, the price on the resource bar), Cancel declined, and a visit that builds none its box (GENRLTXT 135, 52 at (208, 40), 330 from `ShipyardBlocked` and `OfferRefused`); the click on an own Shipyard from the map (`BuildBoat`) not played; the town screen's Shipyard keeps its notice until M7's T6e hosts the same dialog. Narrowed by E24 M6 T6b: a University on the map is hosted in play in place of its notice (`h3_ui::university` drawn from the engine's `Decision::University`, `crate::university_play`, design-m6 section 6.32): a learnable slot's purchase page, Buy the engine's `UniversityAnswer::Buy` (the slots and the treasury again from its view), OK its `Leave`, a refused slot's box, the right presses' popups; `Notice::University` stays the fallback where it does not lay out; a Conflux's Magic University keeps its notice until M7's T6e hosts the same dialog on the town screen. Narrowed by E24 M6 T6c2a: a map Tavern is hosted in play in place of its notice (`h3_ui::tavern` drawn from the engine's view and rumour, `GameQuery::Rumour`, `crate::tavern_play`, design-m6 section 6.35): its clip running and paused around an offer's held view-only hero screen, Recruit the engine's `TavernAnswer::Hire` of the selected offer (the hired hero told to the map at the close as a town screen's heroes come out), Cancel and Escape its `Close`, its Thieves' Guild button opening nothing (MCL-STUB-110); `Notice::Tavern` stays the fallback where it does not open; a town's Tavern keeps its notice until M7 hosts the same dialog on the town screen. Narrowed by E24 M6 T6c2b: the map Tavern's Thieves' Guild button and T open the guild's window over the dialog in play (the engine's guild by `GameQuery::ThievesGuild` through the session, at the viewer's tavern count: level 0 where it owns no Tavern, a map Tavern counting nothing; `crate::thieves_play::Guild`, design-m6 section 6.36), the dialog's clip paused until the window's Exit (MCL-STUB-110 lifted); a town's Tavern keeps its notice until M7 hosts the same dialog and window on the town screen. Narrowed by E24 M6 T6d1: a Trading Post's market is hosted in play in place of its notice (`h3_ui::market` drawn from the engine's `Decision::Market`, `crate::market_play`, `Notice::Trade`, design-m6 section 6.37): screens 0 and 1, Trade the engine's `MarketAnswer::Trade` of whole lots or `Transfer` (the counts again from its view), OK, Enter and Escape its `Leave`; a Black Market's and a Freelancer's Guild's keep their notice (`Notice::Market`) until T6d2 and T6d3, a town's Marketplace until M7 hosts the same window on the town screen. Narrowed by E24 M6 T6d2: a Freelancer's Guild's market is hosted in play in place of its notice (screen 4 drawn from the engine's `Decision::Market`, `Notice::Trade`, design-m6 section 6.38): the hero's army and its lots, Trade the engine's `MarketAnswer::Sell` of whole lots (the army and the treasury again from its view, a stack sold whole its slot emptied), a slot's right press its creature dialog held, OK, Enter and Escape its `Leave`; a Black Market's keeps its notice (`Notice::Market`) until T6d3, a town's Freelancer's Guild until M7 hosts the same window on the town screen. Narrowed by E24 M6 T6d3a: a Black Market's market is hosted in play in place of its notice (screen 2 drawn from the engine's `Decision::Market`, `Notice::Trade`, design-m6 section 6.39): the stock with its prices per resource, Trade the engine's `MarketAnswer::Buy` of the entry (the stock and the treasury again from its view, the entry bought sold; a refusal, the hero without room, leaves the picks: MCL-Q227), an entry's right press its artifact's box held, OK, Enter and Escape its `Leave`; no map market keeps `Notice::Market` (a town's with its artifacts' sale, screen 3, its fallback), a town's Artifact Merchants until M7 hosts the same window on the town screen; the combination's question a purchase can ask in SoD is MCL-STUB-111. Narrowed by E24 M7 T6e1: the town screen's Shipyard and a Conflux's Magic University are no notice (design-m7 sections 7.65 to 7.68): the Shipyard's boat dialog over the town screen (`town_play::Over::Shipyard`, M6's `h3_ui::shipyard` with the town's faction, Build disabled for want of the price and on another player's turn), Build the engine's `TownCommand::BuildBoat` through the session and the ship's show over the facts after it; the University's dialog (`university_play::University` from the engine's decision of `TownCommand::University` for its student) over the town screen, its purchases the session's, the resource bar drawn again at its close, without a student building 21's description box; on another player's turn the University opens nothing (MCL-STUB-208). Narrowed by E24 M6 T6d3b: a town's market with its artifacts' sale (screen 3, design-m6 section 6.40) is drawn whole (`Notice::Trade`), so no market the engine opens keeps `Notice::Market` (an empty window's fallback); a town's Marketplace and Artifact Merchants until M7 hosts the same window on the town screen. Lifted screen by screen by M6 (the hero's screens) and M7 (the buildings' windows)"
+# reason = "A screen of M6 or M7 is a notice in the client's words in play (E24 M5 T4c, design section 5.28): the hero screen, the town screen (a hero's entry into a town too), the spell book, the kingdom overview, the quest log and the adventure options show a box with one OK; a decision the view does not ask (a hire dialog or a dwelling's or a Refugee Camp's hire question, a Shipyard's boat, a University, a market, an Altar, a Hill Fort, a map Tavern, a meeting, an army dialog, a garrison's exchange) shows its window's notice, whose OK closes the decision through the host (the offer declined, the window left or closed; a monster's join or flee offer is played since M5 T6a, its fight hosted; the guards' questions of a mine, a dwelling, a bank and a guarded object are asked since M5 T6e1, design section 5.37, their OK the battle, their aftermath built since M5 T6e2; a dwelling's hire after its guards a notice; since M5 T8, F3, R3-1, an offer or a choice the view does not ask on its object a visit's notice, `Notice::Visit`, closed by the engine's default). A recording refuses them as before. Narrowed by E24 M6 T1c2: the army dialog (a join's group or a reward's creatures with no room, an own mine's Leave Guards) is hosted in play in place of its notice (`crate::army_play`, design section 6.3), its portrait's hero screen the hero screen's notice. Narrowed by E24 M6 T2b: the hire questions are asked (a dwelling's, a dwelling of class 20's, a Refugee Camp's, a War Machine Factory's) and the hire dialog is hosted in play in place of its notice (`crate::recruit_play`, design section 6.4), the notice a fallback where it does not lay out. Narrowed by E24 M7 T3a: the town screen opened from the selected town's slot and from a town of the viewer's clicked on the map is hosted in play in place of its notice (`crate::town_play`, design-m7 section 7.20; its `TownCommand::Open` through the session), a building's window on it its own notice over the town screen (`Notice::TownWindow`). Narrowed by E24 M7 T3a2: a hero's entry into a town of the viewer's hosts the town screen too (no `Open`, the visit's boxes from its walk's events; design-m7 section 7.21); the town screen's notice is left to a loop whose host takes no town screen. Narrowed by E24 M7 T3b1: the town screen's creature dialog and split dialog are hosted over it in play (`crate::town_play::Over`, design-m7 section 7.22), its hero screen the hero screen's notice (`Notice::Hero`) and its heroes' moves their own notice (MCL-STUB-203). Narrowed by E24 M7 T3b2b: the town screen's heroes' moves are played through the session and the map learns them at its close (design-m7 section 7.24; MCL-STUB-203 lifted, `Notice::TownHeroes` gone). Narrowed by E24 M6 T3c1b: the hero screen opened from the selected hero's slot and from the selected hero clicked on the map is hosted in play in place of its notice (`crate::hero_play`, design-m6 section 6.11; its moves the session's, its dismissal the engine's with the hero dissolved off the map at its close), the army dialog's portrait opens it over the army dialog without Dismiss; the town screen's hero portraits keep the hero screen's notice (M7's) and a loop whose host takes no hero screen its notice. Narrowed by E24 M7 T4d1: the hall and its builds are hosted on the town screen in play (the hall's facts from the view and the session's offer, Build through the session; design-m7 section 7.29), every other building's window its notice. Narrowed by E24 M7 T5d1: the fort's window and the Mage Guild are hosted on the town screen in play (their facts from the view, the spell book's offer and its purchase, `TownCommand::BuySpellBook`, through the session; design-m7 section 7.35), a hire from the town screen's dwellings or the fort's rows its notice (T5d2). Narrowed by E24 M7 T5d2: every hire of the town screen (a dwelling's, a horde's, a fort's row's by either button, the Portal's) is M6's recruit dialog hosted over the town screen or the fort in play (`crate::recruit_play::Recruit`, design-m7 section 7.36), a town's dialog closed after a purchase (MCL-Q308); the town screen's other buildings' windows (T6's) keep their notice. Narrowed by E24 M6 T4a: a map garrison's exchange is hosted in play as the army dialog in place of its notice (`crate::army_play`, design-m6 section 6.15), its moves the session's, its OK the decision's Close. Narrowed by E24 M7 T6a3: a left click on a town screen's building that opens nothing shows its description as an OK box in play too, and the Blacksmith without a visitor its box (the town screen's model, design-m7 section 7.39); the Blacksmith's and the Skeleton Transformer's windows keep their notice until T6a4. Narrowed by E24 M6 T4b4: the meeting (with an own hero or an ally's) is hosted in play in place of its notice (`crate::meeting_play`, design-m6 section 6.20), its moves the session's (the artifacts' with the session's held reads), its portraits' hero screens over it without Dismiss, its OK the decision's Close. Narrowed by E24 M7 T6a4: the Blacksmith's and the Skeleton Transformer's windows are hosted on the town screen in play (their facts from the view and the ruleset, `TownCommand::BuyWarMachine` and the Transformer's work as the engine's `Transform`, army moves and splits through the session; design-m7 section 7.40); the town screen's notices left are M6's windows (the market, the Tavern, the Shipyard, the University), the Thieves' Guild and an Inferno's Castle Gate. Narrowed by E24 M7 T6b4: a Den of Thieves' visit shows its box and then the Thieves' Guild's window hosted over the map in play (`crate::thieves_play`, design-m7 section 7.44; its facts from the visit's events and the view, its right presses held: a skill's description, the own best hero's screen, the own best creature's dialog); the guild from a Tavern waits for M6's tavern dialog (its button 11); the town screen's notices left are M6's windows (the market, the Tavern, the Shipyard, the University) and an Inferno's Castle Gate. Narrowed by E24 M6 T6a: a map Shipyard's boat offer is no notice (`Notice::Shipyard` gone): its boat dialog over the map in play in place of the box (`h3_ui::shipyard`, the timeline's question with the dialog, design-m6 section 6.31), Build the offer accepted through the session (the answer's `BoatBuilt` the boat on its tile at the view's next draw, the price on the resource bar), Cancel declined, and a visit that builds none its box (GENRLTXT 135, 52 at (208, 40), 330 from `ShipyardBlocked` and `OfferRefused`); the click on an own Shipyard from the map (`BuildBoat`) played since E24 M6 T9 (design-m6 section 6.65); the town screen's Shipyard keeps its notice until M7's T6e hosts the same dialog. Narrowed by E24 M6 T6b: a University on the map is hosted in play in place of its notice (`h3_ui::university` drawn from the engine's `Decision::University`, `crate::university_play`, design-m6 section 6.32): a learnable slot's purchase page, Buy the engine's `UniversityAnswer::Buy` (the slots and the treasury again from its view), OK its `Leave`, a refused slot's box, the right presses' popups; `Notice::University` stays the fallback where it does not lay out; a Conflux's Magic University keeps its notice until M7's T6e hosts the same dialog on the town screen. Narrowed by E24 M6 T6c2a: a map Tavern is hosted in play in place of its notice (`h3_ui::tavern` drawn from the engine's view and rumour, `GameQuery::Rumour`, `crate::tavern_play`, design-m6 section 6.35): its clip running and paused around an offer's held view-only hero screen, Recruit the engine's `TavernAnswer::Hire` of the selected offer (the hired hero told to the map at the close as a town screen's heroes come out), Cancel and Escape its `Close`, its Thieves' Guild button opening nothing (MCL-STUB-110); `Notice::Tavern` stays the fallback where it does not open; a town's Tavern keeps its notice until M7 hosts the same dialog on the town screen. Narrowed by E24 M6 T6c2b: the map Tavern's Thieves' Guild button and T open the guild's window over the dialog in play (the engine's guild by `GameQuery::ThievesGuild` through the session, at the viewer's tavern count: level 0 where it owns no Tavern, a map Tavern counting nothing; `crate::thieves_play::Guild`, design-m6 section 6.36), the dialog's clip paused until the window's Exit (MCL-STUB-110 lifted); a town's Tavern keeps its notice until M7 hosts the same dialog and window on the town screen. Narrowed by E24 M6 T6d1: a Trading Post's market is hosted in play in place of its notice (`h3_ui::market` drawn from the engine's `Decision::Market`, `crate::market_play`, `Notice::Trade`, design-m6 section 6.37): screens 0 and 1, Trade the engine's `MarketAnswer::Trade` of whole lots or `Transfer` (the counts again from its view), OK, Enter and Escape its `Leave`; a Black Market's and a Freelancer's Guild's keep their notice (`Notice::Market`) until T6d2 and T6d3, a town's Marketplace until M7 hosts the same window on the town screen. Narrowed by E24 M6 T6d2: a Freelancer's Guild's market is hosted in play in place of its notice (screen 4 drawn from the engine's `Decision::Market`, `Notice::Trade`, design-m6 section 6.38): the hero's army and its lots, Trade the engine's `MarketAnswer::Sell` of whole lots (the army and the treasury again from its view, a stack sold whole its slot emptied), a slot's right press its creature dialog held, OK, Enter and Escape its `Leave`; a Black Market's keeps its notice (`Notice::Market`) until T6d3, a town's Freelancer's Guild until M7 hosts the same window on the town screen. Narrowed by E24 M6 T6d3a: a Black Market's market is hosted in play in place of its notice (screen 2 drawn from the engine's `Decision::Market`, `Notice::Trade`, design-m6 section 6.39): the stock with its prices per resource, Trade the engine's `MarketAnswer::Buy` of the entry (the stock and the treasury again from its view, the entry bought sold; a refusal, the hero without room, leaves the picks: MCL-Q227), an entry's right press its artifact's box held, OK, Enter and Escape its `Leave`; no map market keeps `Notice::Market` (a town's with its artifacts' sale, screen 3, its fallback), a town's Artifact Merchants until M7 hosts the same window on the town screen; the combination's question a purchase can ask in SoD is MCL-STUB-111. Narrowed by E24 M7 T6e1: the town screen's Shipyard and a Conflux's Magic University are no notice (design-m7 sections 7.65 to 7.68): the Shipyard's boat dialog over the town screen (`town_play::Over::Shipyard`, M6's `h3_ui::shipyard` with the town's faction, Build disabled for want of the price and on another player's turn), Build the engine's `TownCommand::BuildBoat` through the session and the ship's show over the facts after it; the University's dialog (`university_play::University` from the engine's decision of `TownCommand::University` for its student) over the town screen, its purchases the session's, the resource bar drawn again at its close, without a student building 21's description box; on another player's turn the University opens nothing (MCL-STUB-208). Narrowed by E24 M6 T6d3b: a town's market with its artifacts' sale (screen 3, design-m6 section 6.40) is drawn whole (`Notice::Trade`), so no market the engine opens keeps `Notice::Market` (an empty window's fallback); a town's Marketplace and Artifact Merchants until M7 hosts the same window on the town screen. Narrowed by E24 M7 T6e2: the town screen's Tavern (5, and a Castle's Brotherhood of the Sword 22) is no notice (design-m7 sections 7.69 to 7.72): M6's tavern dialog hosted over the town screen (`tavern_play::Tavern` at the town's place: the engine's rumour and offers, the town's visitor refusing Recruit, its clip, an offer's held hero screen, the Thieves' Guild's window over it at the viewer's tavern count), Recruit the engine's `TownCommand::Hire` through the session (the hired hero dissolved into the lower bar, its visit's boxes, out on the map at the close as the screen's heroes come out), on another player's turn no rumour and Recruit disabled; and the town's Magic University on another player's turn laid out read-only from the view (MCL-STUB-208 lifted). Corrected at E24 M6 T8 (design-m6 section 6.50): a decision's window that does not open in play shows its notice's box, whose OK closes the decision (before, it closed at once with nothing shown). Narrowed by E24 M6 T6e: a Hill Fort is hosted in play in place of its notice (`h3_ui::hill_fort` drawn from the engine's `Decision::HillFort`, `crate::hill_fort_play`, design-m6 section 6.41): a slot's button the engine's `HillFortAnswer::Upgrade`, All its `All` (the rows, the sum and the states again from its view), a refusal's and the hero's boxes, the creatures' own dialogs, OK, Enter and Escape its `Leave`; `Notice::HillFort` stays the fallback where it does not lay out. Narrowed by E24 M6 T6f: the Altar of Sacrifice's window is hosted in play in place of its notice (`crate::altar_play`, design-m6 sections 6.43 to 6.45: both screens, its sacrifices with their level-ups over it), the notice a fallback where it does not open. Narrowed by E24 M7 T6e3: the town screen's Marketplace, Artifact Merchants and Freelancer's Guild are no notice (design-m7 sections 7.73 to 7.77): M6's market window over the town screen on the screen the clicked building opens (`town_play::market`, `market_play::Market` at the town's place), its trades, sales and purchases the session's within the engine's `TownCommand::Market`, the facts after them at its close; without a visitor the merchants' and the guild's box; on another player's turn the guild's window read-only from the view, the merchants' too from the engine's told stock (MCL-Q315, section 7.88). Narrowed by E24 M7 T6e4: an Inferno's Castle Gate over the town screen opens its town list (or its box without a visitor) and its OK sends the visitor (`town_play::gate`, design-m7 sections 7.78 to 7.81), no longer a notice: the town screen's last. Lifted screen by screen by M6 (the hero's screens) and M7 (the buildings' windows)"
 # epic   = "E24"
 
 # MCL-STUB-14, a comment for the same reason; its marker `// stub: MCL-STUB-14` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-14"
 # where  = "clients/crates/h3-map-view/src/engine/visits.rs::fighting"
-# reason = "A map event's rewards are not told in play or by the record player (E24 M5 T6e2, design section 5.37): an unguarded event's visit tells nothing (its text is the map's, MCL-Q62), and since E24 M5 T6e2 an event's guards' battle is a find's fight (switch, battle, a monster's aftermath without the removal; the record player's since T6e3), its rewards after it (`grant_rewards` without the map's text, as Pandora's Box's) not shown. Lifted with the events' boxes from the record's events (a reading of `event_fire` 0x4A0ED0's boxes and their order after a battle, the boxes as Pandora's) or another answer then"
+# reason = "A guarded map event's text and rewards are not told in play or by the record player (E24 M5 T6e2, design section 5.37; since E24 M8 T9, design-m8 section 8.51, an unguarded one's are, `Told::Event`): its guards' battle is a find's fight (switch, battle, a monster's aftermath without the removal), neither its text (or ADVEVENT 16) in a box before the battle nor its rewards after it (`event_fire` 0x4A0ED0: `grant_rewards` with the text) shown; the panels hold what it gave with the engine's facts. Lifted with a find's fight that opens a box before its switch (`Found::first` before `Loop::switching`) and carries the rewards' boxes after its return (`Fight::after`, as Pandora's Box's)"
 # epic   = "E24"
 
 # MCL-STUB-15, a comment for the same reason; its marker `// stub: MCL-STUB-15` is in the code.
@@ -228,13 +222,6 @@ epic   = "E16"
 # reason = "Another human's level-up after a two humans' battle (a defender that won, E24 M5 T9b, design section 5.42: MCL-STUB-19 lifted) is asked in the attacker's view from its owner's open decision alone (`HotSeat::decision`: a level with two offers, GAM-DEC-002): a level with no offer or one, which the engine takes at once (GAM-BAT-008: a hero whose skills leave fewer than two to offer), shows no dialog in play, though the original shows its dialog (`hero_level_up` 0x4AE42C) with its one offer or none and an OK. The viewer's own such levels show (the record's `LevelGained` without a `LevelUpOpened`). Lifted with the owner's record's level events since the battle laid out (`engine::played`'s `level`, its `LevelGained` taken ones before the open one, the host's next given after each answer: M)"
 # epic   = "E24"
 
-# MCL-STUB-11, a comment for the same reason; its marker `// stub: MCL-STUB-11` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-11"
-# where  = "clients/crates/h3-map-client/src/audio.rs::ask"
-# reason = "The terrain's track asked again at a battle's return (E24 M5 T6a, design section 5.33, `Cue::Again`) comes back where its name's last fade began, not from its start as the user heard it (MCL-Q78 (b)): the host's music (`h3_ui::music` and the battle client's `HostSound`, the client lane's) forgets no track's place. Lifted with MCL-Q78's answer: a request that forgets the place when it is taken, additive in `h3_ui::music` and `HostSound` (with the client lane), or every reopened track from its start under (a)"
-# epic   = "E24"
-
 # MCL-STUB-12, a comment for the same reason; its marker `// stub: MCL-STUB-12` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-12"
@@ -249,32 +236,11 @@ epic   = "E16"
 # reason = "A computer colour's attack on a human of a hot seat (the defended battle) is not played in play's window (E24 M5 T6c, design section 5.34: the box GENRLTXT 48 to 50 and its cover, the battle with the human defending, the result window in the highest human's colours, the return to the computer's covered turn and the level-up, built for the record player): play's computers take no turn (MCL-STUB-5), so none attacks, and the host refuses such a battle with an error. Narrowed by E24 M5 T8 (F1, R1-3): a human's attack on a computer's hero, town or garrison is played, the computer's side by the host's battle AI as that player's commands, its level-up answered with the engine's default. The record player's hot seat whose recording hands the seat over takes its start, turns and the computer's walks from the recording. Lifted with MCL-STUB-5 (E31's computer turns hosted), or another answer then"
 # epic   = "E24"
 
-# MCL-STUB-32, a comment for the same reason; its marker `// stub: MCL-STUB-32` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-32"
-# where  = "clients/crates/h3-map-client/src/connect.rs::dropped"
-# reason = "A seat of a server's whole game re-takes its seat after a drop only outside a battle of its (E24 M8 T4c, design-m8 section 8.18): `h3-map-view connect --drop` waits for the battle's end. Inside one, the battle seat in hand would be handed the missed frames and the fresh snapshot (which then holds the battle's view) untested, and a client that kept nothing, or whose record the server cut past the battle's start, holds no battle seat at all (no `BattleStarted` folded). Lifted by E24 M8 T8 (drops, leaving seats, the game's end)"
-# epic   = "E24"
-
 # MCL-STUB-36, a comment for the same reason; its marker `// stub: MCL-STUB-36` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-36"
 # where  = "clients/crates/h3-map-view/src/timeline/chat.rs::Loop::chat_send"
-# reason = "The chat on the map (E24 M8 T5b2c4b, design-m8 section 8.30) leaves out three of the original's ways: a single game's line tested for the cheat codes first (`typed_text_command` 0x4022E0's 0x402450, E09 T73), the chat edit's check that undoes a character once the text before it takes more than one line of its 592-pixel box (`edit_key` 0x5BB05D: a line of 126 characters is drawn cut instead), and the screen chat's text built of the newest lines whose wrapped lines sum to 20 at most (`chat_text_build` 0x553EE0: every line is counted as one). Lifted when a recording or a player's line needs one"
-# epic   = "E24"
-
-# MCL-STUB-38, a comment for the same reason; its marker `// stub: MCL-STUB-38` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-38"
-# where  = "clients/crates/h3-map-client/src/play.rs::Viewed::dropped"
-# reason = "A drop and re-join in the window (E24 M8 T5c2, design-m8 section 8.32) whose seat's record the server cut while the seat was away (past `[limits]`'s bound for a seat's record, 512 KiB): the re-join's snapshot comes after a gap and begins the seat's record anew (`Seats::deliver`), which the window's view, its turns grafted by their count from the whole record, cannot follow; the window's play ends with an error naming this stub. The headless session (`connect --drop`) folds such a record. Lifted when a long game in the window needs it (a view rebased on the snapshot)"
-# epic   = "E24"
-
-# MCL-STUB-39, a comment for the same reason; its marker `// stub: MCL-STUB-39` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-39"
-# where  = "clients/crates/h3-map-client/src/paint.rs::Painter::live_defends"
-# reason = "A battle the waiting viewer defends over a server (E24 M8 T6b1, design-m8 section 8.36) is laid on its attacker's walk: the record's turn's last walk in sight, its hero's (`engine::Defended::walk`). An attack whose hero is not the last to walk in sight (an attack from beside with no step after another hero walked, or by a hero the viewer never saw, MCL-Q53 (c)) has no walk to lay it on: the window's play ends with an error naming this stub (the session holds the battle, which no view would hand over). Lifted with a walk of no step laid for its hero (`timeline::Steps` with no step and the battle), when a game needs it"
+# reason = "The chat on the map (E24 M8 T5b2c4b, design-m8 section 8.30) and in a battle (section 8.55: its own cheat codes' 0x472010, its 400-pixel edit) leaves out three of the original's ways: a single game's line tested for the cheat codes first (`typed_text_command` 0x4022E0's 0x402450, E09 T73), the chat edit's check that undoes a character once the text before it takes more than one line of its 592-pixel box (`edit_key` 0x5BB05D: a line of 126 characters is drawn cut instead), and the screen chat's text built of the newest lines whose wrapped lines sum to 20 at most (`chat_text_build` 0x553EE0: every line is counted as one). Lifted when a recording or a player's line needs one"
 # epic   = "E24"
 
 # MCL-STUB-40, a comment for the same reason; its marker `// stub: MCL-STUB-40` is in the code.
@@ -284,22 +250,98 @@ epic   = "E16"
 # reason = "A hot seat's hidden battle (E24 M8 T6c, design-m8 section 8.39, Quick Combat) asks its question by the in-process host's `Told::Asked`, which is no frame of the player's record (a server's `GameAsked` with no number is): the window shows the box and plays the answer, but a hot seat's record holds neither, so its record player shows the battle's result window alone. Lifted with a record message for the in-process host's question (the server's `GameAsked` with no number), when a hot seat's record must replay one"
 # epic   = "E24"
 
-# MCL-STUB-41, a comment for the same reason; its marker `// stub: MCL-STUB-41` is in the code.
+# MCL-STUB-90, a comment for the same reason; its marker `// stub: MCL-STUB-90` is in the code.
 # [[stub]]
-# id     = "MCL-STUB-41"
-# where  = "clients/crates/h3-map-client/src/hidden.rs::result"
-# reason = "A hidden battle's result window over the map (E24 M8 T6c, design-m8 section 8.39) leaves its clip's slot bare. The original plays the victory or defeat clip there as after a shown battle (the reference: seq-battle-won's attack with Quick Combat on, recorded by the harness at E24 M8 T6c stage 4b, its screen changing in the slot every 66 ms from 300 ms; outside the slot and the cursor the window and the map behind it exact against ours). Lifted with the battle client's clip played in the slot over the map"
+# id     = "MCL-STUB-90"
+# where  = "clients/crates/h3-map-client/src/window.rs::reported"
+# reason = "The attacker's turn's time after a battle against another player's side (E24 M8 T6b2, design-m8 sections 8.37 and 8.56) runs on from the battle's end on the server, so the box of a defender who left (up to 15 s, E24 M8 T10) and the result window cost it; the original pauses the turn's timer from the battle's start until the map is back (`adventure_battle` 0x4AD4AC to 0x4AE942, the winner's level-ups too). Lifted by the server's timer waiting there for the seat's word again (`TurnBegun` as the view's battle returned, `Clock::begin_ms` at most), as at a turn's start"
+# epic   = "E24"
+
+# MCL-STUB-96, a comment for the same reason; its marker `// stub: MCL-STUB-96` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-96"
+# where  = "clients/crates/h3-map-client/src/window/options.rs::of"
+# reason = "Animate SpellBook in a battle (E24 M8 T10, design-m8 section 8.60): the battle's spell book turns its pages at once whatever the setting says, where the original's one book (`spell_book_proc` 0x59D040) plays `PgTrnLft` or `PgTrnRgh` first; on the map the book plays them since E24 M6 T9 (`h3-map-client`'s `page_turn`, design-m6 section 6.58). Lifted by the battle's viewer reading `h3_ui::book::Open::turned` (the client lane's queue has how)"
+# epic   = "E24"
+
+# MCL-STUB-97, a comment for the same reason; its marker `// stub: MCL-STUB-97` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-97"
+# where  = "clients/crates/h3-client/src/save/kept.rs::of_server"
+# reason = "Load Game over TCP/IP hosts the saves of the open server's games alone (E24 M8, design-m8 section 8.63): the original lists every save with two colours for humans (`scenario_list_build` 0x582B40), single and hot-seat games' too, sends the whole file to all, and opens a network game's save alone as well. Ours leaves the local saves out of the host's list (the original's notice where none is left) and the network saves out of Load Game's Single Scenario and Hot Seat. Lifted for local saves by their upload, judged by the server's re-run (design-m8's P7); a network save opened alone would need the server's secrets on the player's machine and stays out"
+# epic   = "E24"
+
+# MCL-STUB-85, a comment for the same reason; its marker `// stub: MCL-STUB-85` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-85"
+# where  = "clients/crates/h3-map-client/src/town_play.rs::tavern_open"
+# reason = "An ally's town opened from afar is read alone (E24 M8, MCL-Q195, design-m8 section 8.57): the tavern's Recruit, the Shipyard's Build, the Portal of Summoning's hire and the Skeleton Transformer over the ally's garrison are disabled, and the guild offers the ally's hero no spell book, where the original tests no owner and serves whoever opened the screen for his own gold (`town_tavern_click` 0x5D82B0, `town_screen_proc` 0x5D36B4, `town_portal_hire` 0x5D2950, `town_skeleton_transformer_open` 0x5D2F90, `mage_guild_open` 0x5CE560). The engine admits these commands from the town's owner and, the visit's services, a visiting ally alone (`town::command::access`, TWN-TAV-003, TWN-REC-001, TWN-SHY-001, TWN-TRF-001, TWN-GLD-007). Lifted or kept by MCL-Q180's answer (the town lane's commands with it)"
+# epic   = "E24"
+
+# MCL-STUB-86, a comment for the same reason; its marker `// stub: MCL-STUB-86` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-86"
+# where  = "clients/crates/h3-map-view/src/town/played.rs::shown"
+# reason = "The garrison hero of an ally's town opened from afar (E24 M8, MCL-Q195, design-m8 section 8.57): the view tells the team that a hero stands in the garrison and its army by slot, not which hero, so the upper bar shows the owner's crest with that army, where the original shows the hero's portrait, name, quick view and, clicked again, its hero screen (`town_screen_bars` 0x5C6E10, `town_hero_hover` 0x5C7250). Lifted by E24 M7 T9's `AllyHeroView` (TWN-VEW-009, pull request 1811: told at the visit) told to whoever may open the town's screen"
+# epic   = "E24"
+
+# MCL-STUB-89, a comment for the same reason; its marker `// stub: MCL-STUB-89` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-89"
+# where  = "clients/crates/h3-map-client/src/play.rs::Session::goals"
+# reason = "A network game's destinations live as long as the client runs (E24 M8, MCL-Q88 (a), design-m8 section 8.62): each player's own machine keeps them, so a client started again that takes its seat back (`seats.toml`) shows no path until the player clicks one, where the original's host has every hero's in the save (`hero_read` 0x4D7C76). The server never learns a destination: it is no command and no other player's business. Lifted by the client keeping them with its seat's entry in `seats.toml`"
+# epic   = "E24"
+
+# MCL-STUB-93, a comment for the same reason; its marker `// stub: MCL-STUB-93` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-93"
+# where  = "clients/crates/h3-map-client/src/window/before.rs::close_open"
+# reason = "A town's window open as a server's seat's view opens (E24 M8 T10, design-m8 section 8.57: a client that kept nothing but its token, or a view opened again after a server's restart or a cut record): a hire into a town's garrison, a town's market and a town's University (whatever hero of the town's they name) were asked by the town screen, which the new view does not have open, so the window closes it with its closing answer (nothing hired, traded or learned), a line in play's report; the player opens the town again. Every decision of a hero's visit has its box at the view's start. Lifted by opening the town screen with its window at the view's start"
+# epic   = "E24"
+
+# MCL-STUB-50, a comment for the same reason; its marker `// stub: MCL-STUB-50` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-50"
+# where  = "clients/crates/h3-view/src/shell/scenario/network.rs::Scenario::network_click"
+# reason = "Random Map in a network game (E24 M8 T7d, design-m8 section 8.47) shows the client's notice of the single screen's Random Map where the original's host opens the panel for everyone (its size, levels and eight choices in the setup block 1026; the guests' panel follows the relayed presses 1043, the wait at Begin GENRLTXT 731 on 1082): the server's setup holds no choices of a random map (design-m8 section 8.44's Left). Lifted with E14's generator in the shell and those choices on the wire"
+# epic   = "E24"
+
+# MCL-STUB-54, a comment for the same reason; its marker `// stub: MCL-STUB-54` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-54"
+# where  = "clients/crates/h3-client/src/network/begin.rs::Launch::pass"
+# reason = "At a network game's start (E24 M8 T7e, design-m8 sections 8.48 and 8.52) the loading screen stands alone: the corner's transfer window (ProgressBar, clip 63, at (622, 403) with GENRLTXT 99 or 100 and the percentage; progress_step 0x5574B0) is not drawn over it, by the user's call of his first hand test; our reading of network_game_send 0x4CAFD0 and network_game_receive 0x4CBD40 has it there. The hand kit m8-net's shots net-17 to net-19 settle it; its drawing was taken out in one commit, which a revert brings back. Besides, a guest's bar stands still until its first view of the game (GameSnapshot) is there: the snapshot comes in one message whose size nothing tells before, where the original's transfer runs with the save's blocks. Needs the server to tell the snapshot's bytes (a field of GameJoined, a protocol version) and h3-battle-client's connection to count the bytes read (net::Connection, beside sent). The host's bar counts the pieces the socket took (Connection::sent), so a small file fills its part at once: a true share needs the server's word on the pieces read, with the same protocol version"
+
+# MCL-STUB-88, a comment for the same reason; its marker `// stub: MCL-STUB-88` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-88"
+# where  = "clients/crates/h3-map-view/src/timeline.rs::Loop::changed"
+# reason = "A computer's hero beaten by another computer's in sight on this machine (single player, hot seat; E24 M8's second look, design-m8 section 8.54): the original dissolves him as any beaten hero (sim_apply_losses 0x4248C5, battle_aftermath 0x4AC930: the view on him, killfade.82M, eight steps of 65 ms), the client takes him off the map at once at the walk's end (End::lost). A network game's waiting machine does so in the original too. To build with the computers' pickups beside them (MCL-Q46 (a), the epic's last task), which need the same view and dissolve"
+# epic   = "E24"
+
+# MCL-STUB-83, a comment for the same reason; its marker `// stub: MCL-STUB-83` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-83"
+# where  = "clients/crates/h3-battle-client/src/audio.rs::HostSound::window_focus"
+# reason = "The shell's clips (the intro's, the lost and the won screen's) without the window's focus (E24 M8's second hand test, design-m8 section 8.53): the original pauses the clips with their sound outside a network game (videos_pause 0x5977A0 from 0x4F7E96) and lets them go on at the return. Built: the clip goes on silent and is heard again at the return. Closed with the client lane's shell (its queue)."
+# epic   = "E27"
+
+# MCL-STUB-70, a comment for the same reason; its marker `// stub: MCL-STUB-70` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-70"
+# where  = "clients/crates/h3-map-view/src/engine/changes.rs::object_told"
+# reason = "An object added in play (a creature month's monster, a dug hole) is not drawn where a record is drawn on its map's file (the test tooling's: `engine::Art::File`), as before E24 M8 T9 (design-m8 section 8.51): the file's art holds the file's objects alone. Play and a record drawn on its told objects draw it (`ToldArt::add`). Lifted with the file's art growing as the told one does, when a record on a file must show one"
+# epic   = "E24"
+
+# MCL-STUB-71, a comment for the same reason; its marker `// stub: MCL-STUB-71` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-71"
+# where  = "clients/crates/h3-map-view/src/engine.rs::told_shown"
+# reason = "An object of the view that no frame pictured and the game's templates do not draw is left out of the view (E24 M8 T9, design-m8 section 8.51); before, the whole view was refused. A map's objects are pictured by the session and the two kinds added in play (a monster, a hole) drawn from the templates, so none is known today: a new rule that adds an object of a third kind needs its template named in `engine::changes::added_template`, or the session's `ObjectPicture` for it"
 # epic   = "E24"
 
 # --- map-client-sub1, E24 M6 (MCL-STUB-100 to -199; docs/08-work-process.md, "Sub-lanes") ---
 # The sub-lane's stubs below this line, counted from MCL-STUB-100.
-
-# MCL-STUB-101, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-101` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-101"
-# where  = "clients/crates/h3-map-view/src/army.rs::Open::right_press"
-# reason = "A right press over a window the army dialog opens takes nothing (E24 M6 T1c2, design section 6.3): the creature dialog it runs modally shows morale's and luck's descriptions held by the right button over the hero screen (E24 M6 T1b1, `h3-map-view creature --press morale`), but the army dialog routes no right press to it, so neither its host (`h3-map-view army`) nor play shows them there. Lifted when the army dialog lays out the description over its creature dialog (`h3_ui::stats::Modal::describe`, a popup message box held over both), as the hero screen will (M6 T3)"
-# epic   = "E24"
 
 # MCL-STUB-102, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-102` is in the code.
 # [[stub]]
@@ -315,13 +357,6 @@ epic   = "E16"
 # reason = "The hero screen's Quest Log (button 128, its hotkey Q: `quest_log_open` 0x52E430 from 0x4DD5BF) opens nothing (E24 M6 T3c1a, design section 6.10): the quest log is unplaced (M6 T0, with the kingdom overview and the adventure options); since E24 M6 T4b2b the meeting's two (85, 86: `swap_button_click` 0x5B1170, `h3_map_view::meeting::Open::clicked`) too. Lifted when a milestone places the quest log"
 # epic   = "E24"
 
-# MCL-STUB-106, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-106` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-106"
-# where  = "clients/crates/h3-map-client/src/host.rs::Local::artifact_held"
-# reason = "What the hero screen reads of the engine while an artifact is held on its cursor (E24 M6 T3c2b2, design section 6.14: the hero without it, the worn positions that take it, the backpack's refusal, where it goes back at the close; since E24 M6 T4b4, design-m6 section 6.20, the meeting's too: of the hero it is dropped on, an own one or an ally's met, and where it goes when given to the visitor) is the in-process host's own read of the engine (`Host::artifact_held`, G): no query asks it over the wire, so a client of a server takes no artifact move on the hero screen nor at a meeting (`meeting::Open::with_artifact_moves` off). Lifted by a `GameQuery` of the held artifact's reads (E24 M8, with the server lane)"
-# epic   = "E24"
-
 # MCL-STUB-108, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-108` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-108"
@@ -329,42 +364,63 @@ epic   = "E16"
 # reason = "Play's spell book memory (the bookmark, tab, page and hero, `h3_ui::book::Memory`; E24 M6 T5c2, design-m6 section 6.22) is the map's alone: one per play session, shared by the cast button's book and every hero screen's, while the original's (0x684B40 to 0x684B48 and the tab 0x6A34F4) is one with the battles' (the hero screen's book after a battle shows the combat bookmark, page and tab the battle's book left). Play's battle book (`h3-view`, the battle client's `GameSeat`) keeps its own. Lifted when the battle client takes the map's memory and gives it back at the battle's return"
 # epic   = "E24"
 
-# MCL-STUB-109, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-109` is in the code.
+# MCL-STUB-125, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-125` is in the code.
 # [[stub]]
-# id     = "MCL-STUB-109"
-# where  = "clients/crates/h3-map-client/src/cast_play.rs::closed"
-# reason = "View Earth and View Air chosen in play's cast-button book show play's notice (`h3_map_view::notice::Notice::World`, the client's own words) and send no cast (E24 M6 T5f1, design-m6 section 6.29): the engine refuses both until E12 T34 (`ADV-STUB-19`), where the original runs the view of the world (`adventure_spell` 0x41C490's cases 3 and 5: `view.wav`, `view_world_run` 0x5FBF90 with the spell and the mastery, then the cost). Lifted when the engine casts them and play draws the view of the world"
+# id     = "MCL-STUB-125"
+# where  = "clients/crates/h3-map-client/src/gain_play.rs::Gains::pose"
+# reason = "A beaten hero's artifacts that complete a combination of the winner's ask nothing (E24 M6 T6h, design-m6 section 6.48): the original gives each of them (`battle_capture_artifacts` 0x46A070, from `battle_end` 0x477782) through `hero_give_artifact` 0x4E3070 with its question's flag, so in SoD the viewing winner is asked the assembly over the battle's screen, before its result window (GENRLTXT 733, once per player and combination); play's battle is the battle client's element (`h3-battle-client`, the client lane's), whose result comes from the engine's record alone. The hero keeps the parts and the player's memory is not set, so a later gain asks and the hero screen's right press assembles them. Not recorded. Lifted when the hosted battle takes the question from its host (the combination's number, asked before the result window, its answer given back) and play sends the engine's `Assemble` at its yes, as `crate::gain_play` does"
 # epic   = "E24"
 
-# MCL-STUB-111, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-111` is in the code.
+# MCL-STUB-121, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-121` is in the code.
 # [[stub]]
-# id     = "MCL-STUB-111"
-# where  = "clients/crates/h3-map-client/src/market_play.rs::Market::play"
-# reason = "A Black Market's purchase in play asks no combination's question (E24 M6 T6d3a, design-m6 sections 6.39 and 6.13): the original's `market_buy_artifact_proc` 0x5ED9E0 gives the artifact through `hero_give_artifact` 0x4E3070 with its question's flag, which in SoD, for an equipped part that completes its combination, asks the viewing player GENRLTXT 733 with the combination's name and picture in a centred yes/no box once per player and combination (its yes the assembly); the engine's purchase (`HeroChange::AddArtifact`) asks nothing and builds nothing, and play shows no such question after a purchase (nor after a pickup's or a reward's gain, the same `hero_give_artifact` question: none built). Not recorded. Lifted with the question asked after a gain that completes a combination, from the session's combinations' memory (`Session::combinations`, design section 6.13) and the engine's `Assemble` at its yes"
+# id     = "MCL-STUB-121"
+# where  = "clients/crates/h3-map-client/src/world_play.rs::Hosted::play"
+# reason = "The puzzle map's button of the view of the world (item 19, its key P) shows play's notice over the window (`h3_map_view::notice::Notice::Puzzle`, the client's own words; E24 M6 T6g, design-m6 section 6.46), where the original fades out, shows the puzzle map and comes back to the window, the part drawn again (`view_world_proc` 0x5FCB10, item 0x13). Lifted with the puzzle map (the adventure options' screens without one, MCL-STUB-7)"
+# epic   = "E24"
+
+# MCL-STUB-146, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-146` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-146"
+# where  = "clients/crates/h3-map-view/src/timeline/popups.rs::Loop::popup_of"
+# reason = "A right press on the adventure screen shows the popups of monsters and heroes alone (E24 M6 T9, design-m6 section 6.58). Missing of the original's: every other tile's text (`object_popup_text` 0x4137C0, an unexplored tile's too), a town's popup (`town_popup` 0x4167A0 at the level the wire's town view tells) and a garrison's (`garrison_popup` 0x416F80); the hero list's and the town list's rows' quick views and the panels' items' help texts (the user's hand test of kit m7b, the lane's inbox, 2026-12-21). The press, the held box, its place and the wire's facts are there. Built by the adventure screen's next task (the lane HANDOFF's `Next`: right presses)"
+# epic   = "E24"
+
+# MCL-STUB-152, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-152` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-152"
+# where  = "clients/crates/h3-map-view/src/ending.rs::Fact"
+# reason = "A computer ally's requests for resources (ai_ally_resource_share 0x4294FB, a share below 0: GENRLTXT 360 with one resource, 361 with several, 15 s where a turn timer runs, a network game's message 1075) are not told: the engine's computer computes the shares it gives alone (CPU-TWN-015) and tells no request (E24 M6 T9, design-m6 section 6.60). Lifted by an event of the ai lane's beside ResourceSent and a Fact of ending's"
 # epic   = "E24"
 
 # --- map-client-sub2, E24 M7 (MCL-STUB-200 to -299) ---
-# The sub-lane's stubs below this line, counted from MCL-STUB-200.
+# Closed 2026-12-23: what is left of M7 (the map client lane's queue, "E24 M7's rest"); no new number.
 
-# MCL-STUB-208, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-208` is in the code.
+# MCL-STUB-212, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-212` is in the code.
 # [[stub]]
-# id     = "MCL-STUB-208"
-# where  = "clients/crates/h3-map-client/src/town_play.rs::Hosted::university_open"
-# reason = "The town's Magic University on another player's turn opens no dialog (E24 M7 T6e1, design-m7 section 7.65): the original opens it with its changing controls disabled (the lane's inbox of 2026-12-11, design-m8 section 8.25, MCL-Q103 (a)), but play's dialog is laid out from the engine's `Decision::University`, which only `TownCommand::University` opens and a server refuses off the player's turn; the click is told in play's report and the model's window closes at once. Lifted when the dialog is laid out read-only from the view (the part's four skills and price, each slot's state as `h3_heroes::university_slot` gives it for the student) with Buy and the slots' purchases disabled and OK closing it without the session"
+# id     = "MCL-STUB-212"
+# where  = "clients/crates/h3-map-view/src/timeline.rs::Loop::sent"
+# reason = "The map after a town's Castle Gate sent the selected hero while its path was shown (the town opened again by Space on its entrance) and no visitor stands in the town shown last (E24 M7 T9, design-m7 section 7.98): the original's `hero_select` with its last flag clear leaves the manager's path flag (+0x4C) and arrows, so the arrows laid from the old entrance stay on the map until the next choice; ours clears them (the loop knows a path by its steps from the hero's tile: one kept from another tile would walk it from there). Every other case is built: the path laid again to its destination from the new entrance, Sleep and Cast a Spell as they were drawn. Lifted when the loop can draw arrows that are no path of the hero's"
 # epic   = "E24"
 
-# MCL-STUB-207, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-207` is in the code.
+# MCL-STUB-216, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-216` is in the code.
 # [[stub]]
-# id     = "MCL-STUB-207"
-# where  = "clients/crates/h3-map-client/src/town_frames.rs::replay"
-# reason = "The replay's `--engine` gives no build's visit (E24 M7 T8, R4-6; design-m7 sections 7.59 and 7.60): play shows it from the build's events since T7c2 (`town_play::levels::visiting` in `Hosted::build`), but the replay's engine game holds a situation's garrison hero on the map (the harness's write into the original, `town_frames::heroes`), so the same call on its build's events would give the visitor's boxes and level-ups alone. `hall-build-scholars --engine` and `hall-build-stables --engine` stop at the first box's key ('an input during a build's show'), and play's build's visit is compared with no recording (its play test and the town game only). Lifted when the engine game's setup holds the garrison hero in the town's garrison and the replay gives the visit from the build's events as play does"
+# id     = "MCL-STUB-216"
+# where  = "clients/crates/h3-map-view/src/engine/panels.rs::viewer_towns"
+# reason = "The viewer's town list after the new game (E24 M7 T9, design-m7 section 7.92; MCL-Q38): the original's list (the player record's +0x40) takes a town taken later last (`town_change_owner` 0x4C61E0) and closes over one lost (`town_remove_from_owner` 0x5BE2D0); ours is ordered by the towns' tiles, the new game's order, so a town taken stands last until the next view, then by its tile. The view tells no order of the towns (it does of the heroes: `hero_list`, GAM-HER-003). Lifted when the engine keeps each player's town list and the view tells it (the town lane)"
 # epic   = "E24"
 
-# MCL-STUB-206, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-206` is in the code.
+# MCL-STUB-219, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-219` is in the code.
 # [[stub]]
-# id     = "MCL-STUB-206"
-# where  = "clients/crates/h3-map-view/src/town/sequence/hall.rs::Screen::hall_input"
-# reason = "The hall's kingdom resource bar takes no press (E24 M7 T8, R2-2; design-m7 sections 7.25 and 7.28): the original's `hall_dialog_proc` shows a resource's area's Help.txt long text as an OK box at a left press and as a held box at a right press (as the town screen's resource bar, section 7.8), while the model refuses both (play's report names them, nothing is shown). Neither box over the hall was recorded (its place, the cursor, the hall's status bar under it, the millisecond of the press and of the release), and play's composition of the hall (`Kit::compose_hall`) draws no box over it. Lifted when a sequence records them and the model and play draw them"
+# id     = "MCL-STUB-219"
+# where  = "clients/crates/h3-map-view/src/town/fired.rs::town_heroes"
+# reason = "A town event's building at a turn's start visited by an ally's human's hero on the town (a hot seat; E24 M7 T9, design-m7 section 7.95): the original shows its box, and the Academy's level-up, to the hero's owner human here (town_visit_buildings 0x5BD8E0 from the event's build) in the town's owner's turn; ours none: the turn start's boxes are read from the viewer's record, which holds its own events alone, and the host lends the ally's events for a command, not for a turn's start. The hero has its gains either way. Lifted when the host lends the day's start's events of the hero's owner to the view's boxes"
+# epic   = "E24"
+
+# MCL-STUB-220, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-220` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-220"
+# where  = "clients/crates/h3-map-view/src/hero/open.rs::Open::clicked"
+# reason = "The Quest Log of an ally's garrison hero's screen at a visit of its town opens the ally's quests in the original (0x4DD5BB: the hero's owner; E24 M7 T9, MCL-Q331): ours nothing, as every Quest Log (MCL-STUB-103), and no fact tells an ally's quests. The user's answer (MCL-Q331 (b), 2026-12-23): the original's, the ally's quests told by a query while a hero of the player's visits that town, as TWN-VEW-009 tells the hero (cross-lane). Lifted with MCL-STUB-103, by the task that builds the quest log"
 # epic   = "E24"
 
 # --- town (TWN-STUB-<n>) ---
@@ -374,12 +430,6 @@ id     = "TWN-STUB-8"
 where  = "crates/h3-game/src/town/siege.rs::siege_setup"
 reason = "A walled town whose faction's record draws natural obstacles in a siege (TWN-SIE-005, h3_towns::siege_obstacles: the base pack's Stronghold with a Citadel or a Castle, as RoE and AB play it; the SoD pack's override clears it, so the full pack set never meets it) gets none (E09 T8b1): the battle's generator (generate_setup_obstacles) places none at a town with a fort, and generate_battlefield_obstacles knows no walls, while the original's placement (0x466010) keeps every obstacle hex off a blocked hex (the walls) and, under RoE or AB rules in a Stronghold with a Citadel or a Castle, keeps the anchor plus the type's width below its row's wall hex less 2 (0x466147 to 0x466194, read 2026-11-15; docs/formats/installation.md section 7.27). Lifted by a siege-aware draw in h3-battle (the battle lane's queue, for E11). Handed on to E11 at E09's close (E09 T92, decision 335)"
 epic   = "E11"
-
-[[stub]]
-id     = "TWN-STUB-18"
-where  = "crates/h3-game/src/town/thieves.rs::thieves_guild_at"
-reason = "The Thieves' Guild shows no player's tactic from level 3 (TWN-TAV-009; E09 T39b1, design note E09-design.md section 73): the original's thieves_guild_fill 0x5DDA10 shows player +0x34, ai_type (a computer's drawn at the new game, 3 for a human), as a line of text. The computer's play is E13's; lifted there. Handed on to E31 at E09's close (E09 T92, decision 335)"
-epic   = "E31"
 
 [[stub]]
 id     = "TWN-STUB-26"
@@ -399,12 +449,6 @@ where  = "crates/h3-towns/src/growth.rs::growing"
 reason = "A creature line's steps past the first upgrade are a chain (E09 T91d2a, design note E09-design.md section 169, E18's L3): each step an upgrade of the one before and above it, so a line grows and sells at its highest ever-built step, its higher step's dwelling takes the lower steps' counts and the upgrade goes into it; the garrison week (TWN-GRO-006) draws and lowers the line's base and step 1 alone and its 5 % turns a base into step 1, and a map's random garrison stack 'upgraded' is step 1 (TWN-SET-004). HotA's Sea Dog may be a branch beside the Corsair rather than its chain's next step, which needs a supersede relation of its own: E34 decides (its survey's L3)"
 epic   = "E34"
 
-[[stub]]
-id     = "TWN-STUB-32"
-where  = "crates/h3-game/src/town/upgrade.rs::upgrade"
-reason = "A hero's upgrade specialty away from a town (E09 T92d, TWN-UPG-001, HER-ADV-010): the original's creature dialog offers a type-6 specialty's upgrade (Gelu's, Dracon's) also where its caller passes the hero and no town (survey E09-hero-buildings.md section 8.1: the hero screen, hero_screen_proc 0x4DDA3F, also opened from a town; the heroes' meeting, swap_army_click 0x5AF459; the Kingdom Overview's heroes page 0x51F02A; the Garrison object 0x5D4D21), so a specialist upgrades its stacks anywhere, at any time of its turn, for the cost difference (creature_dialog 0x4C6D5B to 0x4C6DEB, upgrade_cost 0x54E750). The engine names the upgrade only as a town command (TownCommand::Upgrade at a town's visitor or garrison hero, the specialty's target accepted since E09 T92d) and has no upgrade command on the adventure map; lifted with the hero screen's commands (E12): an adventure command naming the hero and its slot, the specialty's target alone, the same price"
-epic   = "E12"
-
 # --- ai (AI-STUB-<n>) ---
 
 [[stub]]
@@ -414,28 +458,10 @@ reason = "A search agent's world (E06 T8b, ADR-0025 point 12a) places the other 
 epic   = "E25"
 
 [[stub]]
-id     = "AI-STUB-5"
-where  = "crates/h3-game/src/computer/turn.rs::next_hero"
-reason = "The original's computer player (E31 T2a): the game state keeps no patrol (the map's +0x44 to +0x46: h3-map reads the field, no rule keeps it; survey section 5.4, section 3.6 row 6 in the adventure lane's inbox), so every computer hero is free: the order's free hero before a patrolling one (ai_next_hero 0x526A90), a patrolling hero of radius 0 losing its points and never moving (ai_hero_turn 0x5261F0) the search's patrol bound (0x5267B0: the cap 32 000, plan.rs::search_and_walk), the claims' and the candidates' tests of the patrol (hero_patrol_allows 0x4E56E0 in ai_hero_reach_claims 0x42F570 and ai_hero_candidates 0x42EDD0, plan/reach.rs: every tile allowed) are not ported. Lifted once the adventure lane keeps the patrol in the state (E12 increment 4, E12 decision 27)"
-epic   = "E12"
-
-[[stub]]
 id     = "AI-STUB-6"
 where  = "crates/h3-game/src/computer/mod.rs::choose"
-reason = "The original's computer player (E31 T2a; narrowed at T4a, T4b and T4e1): an open decision of the computer's that its answers (CPU-ANS-001 to -010: the offers' yes or no, the chest, the Arena, the Schools, the visits' purchases and windows, the meeting's and the map garrison's exchanges; CPU-ANS-013: an own mine's Leave Guards; CPU-SKL-004: its level-up) do not take is answered by h3_game::default_answer (the system actor's default): a level-up before the computer's memory holds a turn (the original's reads its start-up record), a decision outside its turn but a level-up (no turn's record: an army dialog, a meeting); the Seer's Hut's question (survey section 3.5) is the computer's own since E12 T15a (its answer at the hut since E12 T18b). The shipped maps meet none of them (E31 T4e1's census: 1 600 games under faithful and strict-fixed, every default taken counted by kind); h3 ai sweep counts them by kind since E31 T5e1 (h3_game::computer::Census)"
-epic   = "E31"
-
-[[stub]]
-id     = "AI-STUB-8"
-where  = "crates/h3-game/src/computer/fight.rs::fight"
-reason = "The original's computer player (E31 T2c, AI-Q34): the fight estimate's own factor (ai_army_fight_sim 0x427330) is the hero's +0x47A, which hero_reset 0x4D8720 draws once per hero (the class's Aggression of HCTRAITS.TXT, 0.8 to 1.2, times random_between(75, 100) / random_between(100, 125)); the class value is not harvested and no hero holds the draw: 1.0 until the harvest (a core field, the battle lane's harvester; their inboxes) and the policy's Memory drawing each hero's value from the caller's stream"
-epic   = "E31"
-
-[[stub]]
-id     = "AI-STUB-17"
-where  = "crates/h3-game/src/computer/artifacts.rs::room"
-reason = "The original's computer player (E31 T2f): the hero's reads its owner's towns change are the engine's hero model's: its Necromancy share (hero_necromancy_power 0x4E3CD0, read uncapped by the codes 6 and 21) is h3_heroes::necromancy's, capped at 1.0 (the Necropolis' Amplifier and Soul Prison since E09 T69a, HER-NEC-001, TWN-NEC-001). Narrowed by E09 T83b: its own morale and luck (hero_morale 0x4E39B0, hero_luck 0x4E36C0) have the Castle's and Rampart's Grail structures' +2 (TWN-GRB-002, h3_game's town::grail::owner_bonuses), as the engine's battles. Handed on to E31 at E09's close (E09 T92, decision 335)"
-epic   = "E31"
+reason = "The original's computer player (E31 T2a; narrowed at T4a, T4b, T4e1 and T7f5): an open decision of the computer's that its answers (CPU-ANS-001 to -010: the offers' yes or no, the chest, the Arena, the Schools, the visits' purchases and windows, the meeting's and the map garrison's exchanges; CPU-ANS-013: an own mine's Leave Guards; CPU-SKL-004: its level-up) do not take is answered by h3_game::default_answer (the system actor's default): a decision outside its turn but a level-up (no turn's record: an army dialog, a meeting; a level-up before its first turn is the original's on its start-up record since T7f5); the Seer's Hut's question (survey section 3.5) is the computer's own since E12 T15a (its answer at the hut since E12 T18b). The shipped maps meet none of them (E31 T4e1's census: 1 600 games under faithful and strict-fixed, every default taken counted by kind); h3 ai sweep counts them by kind since E31 T5e1 (h3_game::computer::Census). Handed on to E13 at E31's closure (2026-12-23): this player is its target and ladder opponent"
+epic   = "E13"
 
 [[stub]]
 id     = "AI-STUB-21"
@@ -443,75 +469,45 @@ where  = "crates/h3-game/src/computer/objects/fights.rs::garrison"
 reason = "The original's computer player (E31 T2h): an own garrison's exchange is worth 0 in a campaign whose id is below 7 (ai_object_value 0x528A8D: campaign_game 0x69774C and game +0x1F45C), RoE's campaigns; the engine has no campaigns until E20"
 epic   = "E20"
 [[stub]]
-id     = "AI-STUB-24"
-where  = "crates/h3-game/src/computer/walk.rs::Walk::stretch"
-reason = "The original's computer player (E31 T2j): its walk steps onto tiles its player has not explored (a flight longer than the hero's sight, the search's places in the fog: the computer's fog test, pathfinder_fog_test 0x4B25D4), where the engine refuses a move onto a tile the player has not explored (ADV-MOV-008, Unexplored; in the adventure lane's inbox, row 9). A stretch with such a tile is taken as a step the hero cannot pay (the points 0, the walk's end); a flight with a step the hero cannot pay (E31 T5f3: hero_move_step 0x4805E0 at 0x480864, the points 0 where the original's flyer stays over the tile it was crossing, or ai_hero_walk's last step at 0x4302D4 on such a tile) is not moved, or ends at its place; and a flying hero's move ends on each place of its path, where the engine tests a guard at a move's end (ADV-MON-006), which the original's flyer meets only at its walk's last step or its destination (after_step_guard_check 0x480090 at 0x480122..0x4801F2): the walk goes on after such a fight. Lifted by the adventure lane's E12 increment 4 (E12 decision 27: the computer's own rule, a faithful entry)"
-epic   = "E12"
-
-[[stub]]
-id     = "AI-STUB-25"
-where  = "crates/h3-game/src/computer/walk/door.rs::door"
-reason = "The original's computer player (E31 T2j): its Dimension Door relocates the hero for no movement points (ai_walk_dimension_door 0x430AB0: hero_relocate 0x41D930, the mana spent, the day's casts raised), where the engine's cast, the human's, takes 300 points, 200 at Expert, and is refused without points (ADV-SPL-007; survey section 3.6 row 4, in the adventure lane's inbox since T1b). The walk casts the engine's Door, which spends the points; lifted by the adventure lane's E12 increment 4 (E12 decision 27: the computer's own rule, a faithful entry). The plan's leg price, 300 or 200 (survey section 5.5 #58), is what the engine's cast spends, so AI-QUIRK-1 has nothing to build until then (E31 T4d3, AI-Q57)"
-epic   = "E12"
-
-[[stub]]
-id     = "AI-STUB-27"
-where  = "crates/h3-sim/src/adventure/tests/towns.rs::the_env_plays_the_town_map_to_its_end_of_days"
-reason = "Disabled by the user (2026-12-01, the battle lane's #1292): the test needs one random 21-day game on the town map that meets every feature at once (an undefended capture, a siege with the garrison merged into a visitor and one without, a siege won and one lost, a war machine bought, ...). #1288's battle fixes moved its seed 128's games (no undefended capture, no siege won), red on master since a39bc45, and no seed of 1 to 4 400 meets them all (the merged siege about 0.7 % of games). To be restructured by the ai lane so that it does not rest on a rare seed (scripted or targeted setups per feature, or several seeds each asserting what it meets). Handed on to E31 at E09's close (E09 T92, decision 335)"
-epic   = "E31"
-
-[[stub]]
 id     = "AI-STUB-28"
 where  = "crates/h3-game/src/computer/errand.rs::Errand::resume"
-reason = "The original's computer player (E31 T3a): its runs and its formation write the armies directly (ai_army_plan_run 0x42D690, ai_army_arrange 0x42D8E0), where the engine's army commands refuse a merge past a stack's most (ADV-ARM-007) and a hero's last stack leaving it (ADV-ARM-002, -004); an errand's move, split or dismissal the engine's legal listings do not list is dropped with the rest of the errand. Counted by increment 5's whole games (no refusal on any shipped map; h3 ai sweep's census since E31 T5e1), where a gap that matters becomes a rule row (E31)"
-epic   = "E31"
+reason = "The original's computer player (E31 T3a): its runs and its formation write the armies directly (ai_army_plan_run 0x42D690, ai_army_arrange 0x42D8E0), where the engine's army commands refuse a merge past a stack's most (ADV-ARM-007) and a hero's last stack leaving it (ADV-ARM-002, -004); an errand's move, split or dismissal the engine's legal listings do not list is dropped with the rest of the errand. Counted by increment 5's whole games (no refusal on any shipped map; h3 ai sweep's census since E31 T5e1), where a gap that matters becomes a rule row (E31). Handed on to E13 at E31's closure (2026-12-23)"
+epic   = "E13"
 
 [[stub]]
 id     = "AI-STUB-29"
 where  = "crates/h3-game/src/computer/armies/run.rs::Run::put"
-reason = "The original's computer player (E31 T3a): its run's purchase (ai_army_purchase_step 0x42D420, ai_army_plan_put 0x42C130) puts the creatures straight into the plan's army and takes their cost from the treasury without a test, where the human's recruit buys into the town's upper bar and checks the treasury: a purchase into a visiting hero whose upper bar has no room for it (no stack of its creature, no free slot), and one a later offer's payment with trades left unpaid (the trades read the surplus of their own offer only, so the original's resources go below 0, a state-changing slip), is dropped and the run ends. The unpaid purchase corrupts the original's state and is fixed in every profile (survey section 5.5 #81, exploit-fix); the purchase into a visitor with a full upper bar (no stack of its creature, no free slot) is dropped and the run ends since T3e, its caller (the town visit's recruits, CPU-TWN-017; counted by increment 5's whole games, a rule row if it matters; E31)"
-epic   = "E31"
+reason = "The original's computer player (E31 T3a): its run's purchase (ai_army_purchase_step 0x42D420, ai_army_plan_put 0x42C130) puts the creatures straight into the plan's army and takes their cost from the treasury without a test, where the human's recruit buys into the town's upper bar and checks the treasury: a purchase into a visiting hero whose upper bar has no room for it (no stack of its creature, no free slot), and one a later offer's payment with trades left unpaid (the trades read the surplus of their own offer only, so the original's resources go below 0, a state-changing slip), is dropped and the run ends. The unpaid purchase corrupts the original's state and is fixed in every profile (survey section 5.5 #81, exploit-fix); the purchase into a visitor with a full upper bar (no stack of its creature, no free slot) is dropped and the run ends since T3e, its caller (the town visit's recruits, CPU-TWN-017; counted by increment 5's whole games, a rule row if it matters; E31). Handed on to E13 at E31's closure (2026-12-23)"
+epic   = "E13"
 
 [[stub]]
 id     = "AI-STUB-30"
 where  = "crates/h3-game/src/computer/armies/join.rs::Join::next"
-reason = "The original's computer player (E31 T3b): a reward's creatures (grant_rewards 0x49FA90, 0x4A09D4) are joined one stack at a time in slot order, each with no room going straight to ai_join_without_room 0x52BC60 before the next stack's room is tried; the engine joins every stack with room first and opens one army dialog with the rest (ADV-RWD-001, the human's path), which the policy then answers in slot order (CPU-ARM-008): where an earlier stack's join replaces the stack a later one would have merged into, the two differ. The adventure lane's (the reward's giving is shared by the human and the computer)"
-epic   = "E31"
+reason = "The original's computer player (E31 T3b): a reward's creatures (grant_rewards 0x49FA90, 0x4A09D4) are joined one stack at a time in slot order, each with no room going straight to ai_join_without_room 0x52BC60 before the next stack's room is tried; the engine joins every stack with room first and opens one army dialog with the rest (ADV-RWD-001, the human's path), which the policy then answers in slot order (CPU-ARM-008): where an earlier stack's join replaces the stack a later one would have merged into, the two differ. The adventure lane's (the reward's giving is shared by the human and the computer). Handed on to E13 at E31's closure (2026-12-23); the adventure lane's rule first (its inbox)"
+epic   = "E13"
 
 [[stub]]
 id     = "AI-STUB-37"
-where  = "crates/h3-game/src/computer/visit.rs::Visit::stock"
-reason = "The original's computer player (E31 T3f): a computer hero's gain of an artifact (hero_give_artifact 0x4E3070) builds at once in SoD a combination the part completes (0x4E30A6 to 0x4E323C: a question for the local human, built for a computer), and ai_artifact_received 0x433B40 arranges its artifacts after each of its 19 gains (the pickups, the rewards, the corpse, the wagon, the tomb); since T3f the policy arranges only after the Artifact Merchants' purchases (since T4b also the Black Market's, CPU-ANS-009) and assembles nothing (HER-ART-006's Manage::Assemble): the other gains and the builds, not ported by increment 4 (closed 2026-12-07)"
-epic   = "E31"
+where  = "crates/h3-game/src/computer/equip.rs::Held::builds"
+reason = "The original's computer player (E31 T3f; narrowed when CPU-ART-015 ported the builds and the arrangements after every gain as the policy's commands): hero_give_artifact 0x4E3070 builds a combination inside the gain itself (0x4E30A6 to 0x4E323C), before the next artifact of the same reward, purchase or battle is given, and ai_artifact_received 0x433B40 arranges per artifact of a Pandora's Box's or an event's reward (0x4A04DD); the engine builds nothing by itself at a computer's gain and takes no management command while a decision is open or in another player's turn (GAM-MAN-001), so the policy builds and arranges after the whole step: several artifacts given at once find the parts still in their positions (more of them in the backpack), a Black Market's later purchases are valued with the parts still worn, a defending hero's captures are built only at its player's next turn's start, a level-up of the same step is answered first. Lifted by a game rule: the engine building at the gain for a player not human (the adventure lane's, as the original does; an asymmetry of the rules), if wanted. Handed on to E13 at E31's closure (2026-12-23)"
+epic   = "E13"
 
 [[stub]]
 id     = "AI-STUB-38"
 where  = "crates/h3-game/src/computer/shop.rs::purchase"
-reason = "The original's computer player (E31 T4b): at a map dwelling and a Refugee Camp the original's run (ai_dwelling_visit 0x527B00, ai_refugee_camp_hire 0x527E10: ai_army_plan_run 0x42D690 with trades) merges the hero's stacks of one creature, pays each candidate's whole count with trades (ai_pay_with_trades 0x42A470, its own lot in no window, AI-Q47) and replaces the hero's weakest stack (lost) for a better creature in a full army; the engine takes only answers while the hire question and its dialog are open (GAM-DEC-001: no market window, no army move), so the policy runs the plan on the treasury and the army as they stand, and a purchase that would replace a stack, or that the hero's unmerged army has no room for (the engine's hire range), ends the run (also where a dwelling of several creatures gives its first level free before the plan would take it: the accepted question joins them first); lifted when the policy prepares them before the step that visits (E09 decision 325: the computer's trades are made at a town window before the visit at the rule's lot, never inside the dialog; the order is what is left: a guarded dwelling's trades before its fight, a later offer's before an earlier purchase)"
-epic   = "E31"
-
-[[stub]]
-id     = "AI-STUB-39"
-where  = "crates/h3-game/src/computer/meeting.rs::Meeting::start"
-reason = "The original's computer player (E31 T4b): ai_meeting 0x525DC0 exchanges with an ally's hero as with its own (the visitor of the larger primary sum takes the other's army, then both heroes' artifacts offered both ways), the visitor deciding for both; the engine lets the visitor's owner give an ally's hero gifts alone (GAM-TEM-003: a stack into an empty slot, an artifact into an empty place), so the policy leaves an ally's hero at once: a rule asymmetry (survey section 5.3), to be copied as the original's by the adventure lane's E12 increment 4 (E12 decision 27: a computer-only rule, a faithful entry)"
-epic   = "E12"
+reason = "The original's computer player (E31 T4b): at a map dwelling and a Refugee Camp the original's run (ai_dwelling_visit 0x527B00, ai_refugee_camp_hire 0x527E10: ai_army_plan_run 0x42D690 with trades) merges the hero's stacks of one creature, pays with trades and replaces the hero's weakest stack inside the visit; the engine takes only answers while the hire question and its dialog are open (GAM-DEC-001), so the policy does the three before the step that visits (CPU-ARM-010, E09 decision 325). What that order leaves: a guarded dwelling's merges and replaced stack at the visit that beats its guards (the army is kept for the fight; the next visit does them), and its trades made before the fight; the payments of the run's later purchases at a dwelling of several creatures (each offer is paid once, for its whole count, before the first purchase); the fair variant's trades and replaced stacks (its world tells no object's stock before its window opens, so no purchase is certain: the merges alone); a replaced stack where a free level the plan would not take joins first (no shipped dwelling sells a free and a paid level). There a purchase that would replace a stack, or that finds no room, ends the visit as before. Handed on to E13 at E31's closure (2026-12-23)"
+epic   = "E13"
 
 [[stub]]
 id     = "AI-STUB-41"
 where  = "crates/h3-game/src/computer/grail.rs::Cells::object"
-reason = "The original's computer player (E31 T5g, AI-Q69): the Grail target's cells (puzzle_cell_build 0x52C770, compared by puzzle_target_pick 0x52CF10) key the object a tile records by its class (the template's +0x38); the engine keeps no class for a decoration (a blocker has its Scenery only) and none of the original's for a typed object, so a typed object's type and a decoration's scenery stand in: two decorations of one scenery and different classes match where the original's differ, two typed objects of one class and different types differ where the original's match. Lifted when the static map keeps each object's original class (the adventure lane's import, cross-lane)"
-epic   = "E31"
+reason = "The original's computer player (E31 T5g, AI-Q69): the Grail target's cells (puzzle_cell_build 0x52C770, compared by puzzle_target_pick 0x52CF10) key the object a tile records by its class (the template's +0x38); the engine keeps no class for a decoration (a blocker has its Scenery only) and none of the original's for a typed object, so a typed object's type and a decoration's scenery stand in: two decorations of one scenery and different classes match where the original's differ, two typed objects of one class and different types differ where the original's match. Lifted when the static map keeps each object's original class (the adventure lane's import, cross-lane). Handed on to E13 at E31's closure (2026-12-23); the adventure lane's import first (its inbox)"
+epic   = "E13"
 
 [[stub]]
 id     = "AI-STUB-42"
-where  = "crates/h3-game/src/computer/plan.rs::Planner::at"
-reason = "The original's computer player (E31 T5h): the planning reads the map with its hero lifted off its tile (ai_hero_turn 0x5261F0's hero_select 0x417B20 at 0x52634C for a hero that is not the player's selected one, player +4; each walk step's mobilize_hero 0x4175E0), so a Grail target on its own tile is not near (CPU-PLN-006). The original shows the selected hero again at a stop (adventure_hero_stop 0x417680: visit_object 0x4A92B4, the battles, ai_town_visit 0x52596B, the first pass's end 0x525FC3) and does not lift it again before its next step when its own turn follows (0x526320: the selected hero is not selected again); the second pass's end clears the selected hero (0x5260F9). The port keeps no selected hero: it reads the hero lifted through every planning of its turn. Closed by keeping the selected hero and its lift in the memory's turn"
-epic   = "E31"
-
-[[stub]]
-id     = "AI-STUB-44"
-where  = "crates/h3-adventure/src/state/world/contents.rs::world_resolved"
-reason = "The original's computer player's fair variant (E31 T6e2, AI-Q84; ADR-0030 point 14, survey §5.2 rows 22 and 35): the player's world holds the Artifact Merchants' and a Black Market's stock only while their window is open to the player (`WorldShown::merchants`, `WorldShown::window`), each entry empty otherwise; the port values a Black Market and buys at the merchants before any window opens (CPU-OBJ-011's market value, CPU-TWN-022), so a fair computer never buys there. Lifted when the fair variant opens the window before it decides (the window's stock then in its world), or closed if the measurement (E31 T6g, increment 7's head-to-head) keeps the guess"
-epic   = "E31"
+where  = "crates/h3-game/src/computer/turn.rs::step"
+reason = "The original's computer player (E31 T5h; the selection and its lift ported since, CPU-WLK-015): when the player's selected hero is lost in its own attack, battle_aftermath 0x4AC930's hero_leave_game clears the selection (0x4DA149, 0x4DA17C) and the battle's end (0x4AD62E: mobilize_hero 0x4175E0) selects and lifts the player's next hero that can move and is awake (next_hero_find 0x4BAA40) without clearing the turn's tile buffer, so that hero, picked next, plans with the lost hero's danger map and loses its alone flag (0x526320). The port selects it anew, its own map built. A slip for AI-QUIRK-1's flag (survey section 5.5 number 90), built after the blind re-read that rule asks for. Handed on to E13 at E31's closure (2026-12-23)"
+epic   = "E13"
 
 # --- rmg (RMG-STUB-<n>) ---

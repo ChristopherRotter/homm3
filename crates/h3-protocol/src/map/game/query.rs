@@ -3,7 +3,7 @@
 //! ([`moves`]). What leaves is the player's by construction: the engine answers a player's
 //! question about its own heroes, towns and battle side only, and since v74 the Thieves' Guild
 //! its Taverns open (every player's places and parts, as the original's window shows them), since
-//! v149 the tavern's rumour they tell.
+//! v149 the tavern's rumour they tell, since v161 what its screens show with an artifact held.
 
 use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::vec;
@@ -13,25 +13,31 @@ use h3_adventure::Reach;
 use h3_content::SpellId;
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_game::{Actor, GameRuleset, GameState};
+use h3_heroes::{ArtifactPlace, Position};
 
-use super::{pos, thieves_guild};
-use crate::map::query as battle_query;
-use crate::wire::WireU64;
-use crate::wire::game::{
-    BookSpell, GameAnswer, GameQuery, GlanceAnswer, LeaderStatistic, MonsterGlance, Moves,
-    PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Pos, Puzzle, PuzzlePictures, Route, Rumour,
-    TownOffer, TownScreen,
+use super::command::{army_to_wire, artifact_place, held_step_to_engine, place_to_engine};
+use super::{
+    ally_hero, amounts, artifact_sales, hero_details, hero_facts, pos, stock_entries, thieves_guild,
 };
+use crate::map::{castable, query as battle_query};
+use crate::wire::game::{
+    ArtifactAt, BookSpell, FactsTold, GameAnswer, GameQuery, GlanceAnswer, Held, HeldDetails,
+    HeldLift, HeldRefusal, LeaderStatistic, Merchants, MonsterGlance, Moves, PUZZLE_COVERED,
+    PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Pos, Puzzle, PuzzlePictures, Route, Rumour, SpellTargets,
+    TownOffer, TownScreen, TradeHeld, UpgradeOffer,
+};
+use crate::wire::{Query, WireU64};
 
 /// The answer to `player`'s `query` now: its hero's moves (`h3_game::legal_moves`), its town's
 /// hall (`h3_game::GameState::town_offer`), its battle's targets for the side it owns there (the
-/// battle's [`crate::map::query`]; none without a battle of its own), its Thieves' Guild
+/// battle's [`crate::map::query`]; none without a battle of its own; since v163 its battle turn's
+/// whole, [`battle_targets`]), its Thieves' Guild
 /// (`h3_game::thieves_guild`, v74), its hero's route (`h3_game::legal_route`, v111), its puzzle
 /// map (`h3_game::puzzle`, v125), its hero's book (`h3_game::GameState::book_spells`, v135), its
 /// town's screen (`h3_game::town_screen`, v139), a monster by its hero's Visions
 /// (`h3_game::monster_glance`, v144), its hero's targets for a spell
 /// (`h3_game::legal_cast_targets` and `h3_game::cast_target_refusal`, v145), the tavern's rumour
-/// (`h3_game::rumour`, v149).
+/// (`h3_game::rumour`, v149), an artifact held off its hero (`h3_game::held_artifact`, v161).
 pub fn answer(
     state: &GameState,
     rules: &GameRuleset,
@@ -57,6 +63,7 @@ pub fn answer(
                 .map(|(battle, side)| battle_query(battle.state(), rules.battle(), side, query))
                 .unwrap_or_default(),
         },
+        GameQuery::BattleTargets => battle_targets(state, rules, player),
         // rule: GAM-RUM-005
         GameQuery::Rumour => GameAnswer::Rumour {
             rumour: h3_game::rumour(state, rules, player).map(rumour),
@@ -81,12 +88,19 @@ pub fn answer(
             puzzle: h3_game::puzzle(state, rules, player).map(|view| puzzle(&view)),
         },
         // rule: GAM-SPL-002
-        GameQuery::Book { hero } => GameAnswer::Book {
-            hero,
-            spells: state
-                .book_spells(rules, player, HeroId::new(hero))
-                .map(|spells| spells.iter().map(book_spell).collect()),
-        },
+        GameQuery::Book { hero, moved } => {
+            let moved: Vec<_> = (moved.iter())
+                .map(|m| {
+                    let to = m.to.map(|at| Position(usize::from(at)));
+                    (place_to_engine(m.from), to)
+                })
+                .collect();
+            GameAnswer::Book {
+                hero,
+                spells: h3_game::book_with(state, rules, player, HeroId::new(hero), &moved)
+                    .map(|spells| spells.iter().map(book_spell).collect()),
+            }
+        }
         // rule: TWN-VEW-008
         GameQuery::TownScreen { town } => GameAnswer::TownScreen {
             town,
@@ -121,6 +135,104 @@ pub fn answer(
                     .map(glance),
             }
         }
+        // rule: GAM-HER-004, HER-ART-001
+        GameQuery::Held {
+            hero,
+            place,
+            onto,
+            ref steps,
+        } => {
+            let off = (HeroId::new(hero), place_to_engine(place));
+            let steps: Vec<_> = steps
+                .iter()
+                .map(|&step| held_step_to_engine(step))
+                .collect();
+            GameAnswer::Held {
+                hero,
+                place,
+                onto,
+                held: h3_game::held_artifact(state, rules, player, off, HeroId::new(onto), &steps)
+                    .map(|view| held(&view)),
+            }
+        }
+    }
+}
+
+/// A held artifact on the wire ([`Held`], v161; E24 M6 T9): the engine's.
+#[must_use]
+pub fn held(view: &h3_game::HeldArtifact) -> Held {
+    Held {
+        details: (view.details.iter())
+            .map(|(hero, details)| HeldDetails {
+                hero: hero.raw(),
+                details: hero_details(details),
+            })
+            .collect(),
+        facts: (view.facts.iter())
+            .map(|(hero, facts)| FactsTold {
+                hero: hero.raw(),
+                facts: Some(hero_facts(facts)),
+            })
+            .collect(),
+        takes: (view.takes.iter())
+            .filter_map(|at| u16::try_from(at.0).ok())
+            .collect(),
+        lifts: (view.lifts.iter())
+            .filter_map(|lift| {
+                u16::try_from(lift.at.0).ok().map(|position| HeldLift {
+                    position,
+                    to: lift.to.map(|(bag, index)| ArtifactAt {
+                        hero: bag.raw(),
+                        place: artifact_place(ArtifactPlace::Backpack(index)),
+                    }),
+                })
+            })
+            .collect(),
+        refusal: view.refusal.map(|refusal| match refusal {
+            h3_game::HeldRefusal::Full => HeldRefusal::Full,
+            h3_game::HeldRefusal::Large => HeldRefusal::Large,
+        }),
+        back: artifact_place(view.back),
+    }
+}
+
+/// A trade's hero without the artifact on its player's cursor on the wire ([`TradeHeld`], v166; E24
+/// M6 T9): the engine's.
+#[must_use]
+pub fn trade_held(view: &h3_game::TradeHeld) -> TradeHeld {
+    TradeHeld {
+        hero: view.hero.raw(),
+        details: hero_details(&view.details),
+        facts: view.facts.as_ref().map(hero_facts),
+    }
+}
+
+/// `player`'s battle turn's targets whole ([`GameAnswer::BattleTargets`], v163; E24 M8 T10,
+/// MCL-Q171 (b)): the battle's own queries for each spell `GameTurn` lists castable and for the
+/// active stack's own cast; none without a battle of the player's whose side is to act. Bounded: the
+/// battle's castable spells, each at most `h3_battle::MAX_CAST_TARGETS`.
+#[must_use]
+pub fn battle_targets(state: &GameState, rules: &GameRuleset, player: PlayerId) -> GameAnswer {
+    let own = state
+        .battle(player)
+        .and_then(|battle| battle.side_of(player).map(|side| (battle.state(), side)))
+        .filter(|(battle, side)| battle.side_to_act() == Some(*side));
+    let Some((battle, side)) = own else {
+        return GameAnswer::BattleTargets {
+            spells: Vec::new(),
+            creature: Vec::new(),
+        };
+    };
+    let targets = |query| battle_query(battle, rules.battle(), side, query);
+    let spells = castable(battle, rules.battle(), side);
+    GameAnswer::BattleTargets {
+        spells: (spells.into_iter())
+            .map(|spell| SpellTargets {
+                spell,
+                targets: targets(Query::CastTargets { spell }),
+            })
+            .collect(),
+        creature: targets(Query::CreatureCastTargets {}),
     }
 }
 
@@ -139,7 +251,8 @@ pub fn glance(glance: h3_game::MonsterGlance) -> MonsterGlance {
 }
 
 /// A town screen's facts on the wire ([`TownScreen`], v139; E09 T90a): the engine's, its arrays
-/// as vectors.
+/// as vectors; since v158 its bars' stacks' upgrades (E24 M7 R6), since v159 its Artifact
+/// Merchants (MCL-Q315), since v165 an ally's heroes there (E24 M7 T9).
 #[must_use]
 pub fn town_screen(view: &h3_game::TownScreenView) -> TownScreen {
     TownScreen {
@@ -148,6 +261,35 @@ pub fn town_screen(view: &h3_game::TownScreenView) -> TownScreen {
         share_bp: view.inputs.share_bp,
         legion: view.inputs.legion.as_slice().to_vec(),
         dwellings: view.inputs.dwellings.as_slice().to_vec(),
+        upgrades: view.upgrades.iter().map(upgrade_offer).collect(),
+        merchants: view.merchants.as_ref().map(merchants),
+        allies: view.allies.iter().map(ally_hero).collect(),
+    }
+}
+
+/// A town's Artifact Merchants on the wire ([`Merchants`], v159; MCL-Q315 (a)): the engine's, each
+/// part as the market window's.
+#[must_use]
+pub fn merchants(view: &h3_game::MerchantsView) -> Merchants {
+    Merchants {
+        hero: view.hero.raw(),
+        stock: stock_entries(&view.stock),
+        artifact_sales: artifact_sales(&view.artifacts),
+    }
+}
+
+/// An upgrade of a town's bars' stack on the wire ([`UpgradeOffer`], v158; E24 M7 R6): the
+/// engine's.
+#[must_use]
+pub fn upgrade_offer(offer: &h3_game::UpgradeOffer) -> UpgradeOffer {
+    UpgradeOffer {
+        army: army_to_wire(offer.army),
+        slot: offer.slot,
+        creature: offer.creature.raw(),
+        count: offer.count,
+        target: offer.target.raw(),
+        price: amounts(&offer.price),
+        payable: offer.payable,
     }
 }
 
@@ -164,12 +306,13 @@ pub fn book_spell(spell: &h3_game::BookSpell) -> BookSpell {
 }
 
 /// The tavern's rumour on the wire ([`Rumour`], v149; E24 M6 T6c1a): the engine's, a player by
-/// its id, a region by its place in the names' order, a terrain by its handle.
+/// its id, a region by its place in the names' order, a terrain by its handle; a map's own without
+/// its text, which the session tells (`session::game::texts`).
 #[must_use]
 pub fn rumour(rumour: h3_game::Rumour) -> Rumour {
     match rumour {
         h3_game::Rumour::Text { row } => Rumour::Text { row },
-        h3_game::Rumour::Map { index } => Rumour::Map { index },
+        h3_game::Rumour::Map { index } => Rumour::Map { index, text: None },
         h3_game::Rumour::Leader { statistic, player } => Rumour::Leader {
             statistic: match statistic {
                 h3_game::LeaderStatistic::Obelisks => LeaderStatistic::Obelisks,

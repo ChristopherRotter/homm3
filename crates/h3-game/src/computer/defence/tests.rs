@@ -6,6 +6,7 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
+use h3_adventure::SearchFog;
 use h3_content::CreatureTypeId;
 use h3_contracts::ArmyStack;
 use h3_kernel::{Rng, StreamId};
@@ -13,6 +14,8 @@ use h3_towns::{BuildingId, TownCommand};
 
 use super::*;
 use crate::computer::errand::{At, Bar, Step};
+use crate::computer::fight::Factors;
+use crate::computer::left::Left;
 use crate::computer::memory::{Marks, Memory, Pass, Turn};
 use crate::computer::start::tests::{BLUE_HERO, IMP, RED, RED_HERO, T0, both_red, game, rules};
 use crate::computer::start::{self, Record, reaches};
@@ -44,6 +47,7 @@ fn defend_all(state: &mut GameState, rules: &GameRuleset, fold: &mut Fold) -> Ve
             player: RED,
             record: &mut record,
             kept: &[],
+            fog: SearchFog::Computer,
         };
         let Some((errand, first)) = fold.defend(&mut ctx) else {
             return commands;
@@ -88,7 +92,13 @@ fn a_threatened_town_buys_its_creatures_into_its_garrison_before_the_threat_fold
     assert_eq!(fold.defend_rest(&state, &rules), None);
     // The start's records on the same searches read the state the run made: the means are the
     // gold left plus twice the day's income (CPU-STA-003); the garrison bought holds T0.
-    let after = start::recorded(&state, &rules, RED, &fold.reaches, false);
+    let after = start::recorded(
+        &state,
+        &rules,
+        RED,
+        (&fold.reaches, &Left::default()),
+        false,
+    );
     assert_eq!(after.means, [1250 + 2 * 500, 0]);
     assert_eq!((after.threats, after.towns), (vec![], vec![]));
     // Its garrison dismissed, T0 has nothing to buy and nothing to merge: its run gives no
@@ -115,6 +125,7 @@ impl Fold {
             player: RED,
             record: &mut record,
             kept: &[],
+            fog: SearchFog::Computer,
         };
         self.clone().defend(&mut ctx).map(|(_, command)| command)
     }
@@ -149,7 +160,7 @@ fn a_town_two_searches_take_is_tested_again_after_the_first_ones_run() {
     assert!(recruits.len() >= 2, "{commands:?}");
 }
 
-// covers: CPU-TWN-006, CPU-TRN-002
+// covers: CPU-TWN-006, CPU-TRN-002, CPU-SIM-014
 #[test]
 fn the_turn_starts_with_its_defence_recruits_then_records_the_start() {
     let rules = rules();
@@ -164,10 +175,13 @@ fn the_turn_starts_with_its_defence_recruits_then_records_the_start() {
         let mut events: Vec<GameEvent> = Vec::new();
         apply(&mut state, &rules, Actor::Player(RED), command, &mut events).unwrap();
     }
-    // The next call ends the fold and records the start on the state the run made, then plays
-    // the first pass.
+    // The next call ends the fold and records the start on the state the run made, the heroes'
+    // fight factors its first call drew kept, then plays the first pass.
     let searched = reaches(&state, &rules, RED);
-    let recorded = start::recorded(&state, &rules, RED, &searched, false);
+    let recorded = Record {
+        factors: Factors::draw(&rules, &mut Rng::for_stream(9, StreamId::AGENT)),
+        ..start::recorded(&state, &rules, RED, (&searched, &Left::default()), false)
+    };
     let _ = choose(&state, &rules, RED, &mut memory, &mut rng).unwrap();
     let turn = memory.today(1).unwrap();
     assert_eq!((turn.pass, turn.fold.clone()), (Pass::First, None));
@@ -201,6 +215,8 @@ fn the_middle_lowers_the_reserve_by_the_income_and_folds_again() {
         fold: None,
         marks: Marks::default(),
         gated: Vec::new(),
+        crossed: Vec::new(),
+        held: Vec::new(),
     };
     let _ = memory.turn_of(1, |_| turn, |_| true);
     let mut rng = Rng::for_stream(9, StreamId::AGENT);
@@ -229,7 +245,7 @@ fn the_middle_lowers_the_reserve_by_the_income_and_folds_again() {
         &mut events,
     )
     .unwrap();
-    assert!(turn::errand(&state, &rules, RED, &mut memory).is_none());
+    assert!(turn::errand(&state, &rules, RED, &mut memory, SearchFog::Computer).is_none());
     // The next call ends the fold: the middle's threat fold on its searches (the garrison bought
     // holds T0), the flag set again, the second pass with no hero awake, the end.
     let end = choose(&state, &rules, RED, &mut memory, &mut rng);

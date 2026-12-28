@@ -252,7 +252,9 @@ impl Did {
         }
     }
 
-    pub(crate) fn with(self, other: Self) -> Self {
+    /// This and then `other`: drawn again, heard and ended by either.
+    #[must_use]
+    pub fn with(self, other: Self) -> Self {
         Self {
             changed: self.changed || other.changed,
             sample: self.sample || other.sample,
@@ -311,6 +313,8 @@ pub enum Arrow {
     Default,
     /// The adventure map's (`cradvntr.def`), after a busy cursor.
     Adventure,
+    /// The busy cursor itself (`mouse_set_cursor`(1, 1): `cradvntr.def`'s hourglass; E24 M8 T7e).
+    Busy,
 }
 
 impl Hovers {
@@ -954,19 +958,30 @@ impl Front {
         }
     }
 
+    /// The mouse wheel turned by `notches` at `point` (away from the user above 0): the network
+    /// scenario screen's chat takes it (E24 M8 T7e), no other yet.
+    pub fn wheel(&mut self, point: [i32; 2], notches: i32) -> Did {
+        match self {
+            Self::Scenario(s) => s.wheel(point, notches),
+            _ => Did::default(),
+        }
+    }
+
     /// Which arrow the cursor is (CLT-Q137): the menus' last items' (their [`Hovers::arrow`]), but
-    /// over play's end the one play left (E27 M5 T3b, [`Ending::arrow`]).
+    /// over play's end the one play left (E27 M5 T3b, [`Ending::arrow`]) and the hourglass while
+    /// the Multiplayer dialog's network lets wait (E24 M8 T7e, [`Multiplayer::busy`]).
     #[must_use]
     pub fn arrow(&self) -> Arrow {
         match self {
             Self::Ending(e) => e.arrow(),
+            Self::Multiplayer(m) if m.busy() => Arrow::Busy,
             _ => self.hovers().arrow,
         }
     }
 
     /// Where it takes its keys.
     #[must_use]
-    pub const fn context(&self) -> Context {
+    pub fn context(&self) -> Context {
         match self {
             Self::Menu(m) => m.context(),
             Self::Multiplayer(m) => m.context(),
@@ -1016,15 +1031,15 @@ impl Front {
 
     /// The original's box over it whose buttons a recipe's `press`, `point` and `until-button`
     /// find (E27 M4 T1b: High Scores' Reset question; T4b2: the scenario screen's boxes, Delete's
-    /// question among them; *provisional*: the other boxes' recipes are not replayed yet), while
+    /// question among them; E24 M8 T7c: the Multiplayer dialog's failures'; *provisional*: the other boxes' recipes are not replayed yet), while
     /// it shows.
     #[must_use]
     pub fn question(&self) -> Option<&Open> {
         match self {
             Self::Scores(s) => s.question(),
             Self::Scenario(s) => s.question(),
+            Self::Multiplayer(m) => m.question(),
             Self::Menu(_)
-            | Self::Multiplayer(_)
             | Self::Play(_)
             | Self::Credits(_)
             | Self::Ending(_)
@@ -1166,7 +1181,7 @@ impl Front {
         match self {
             Self::Scenario(s) => {
                 s.clock(ms);
-                Did::default()
+                changed(s.tick(ms))
             }
             Self::Play(p) => changed(p.clock(ms)),
             Self::Scores(s) => changed(s.clock(ms)),

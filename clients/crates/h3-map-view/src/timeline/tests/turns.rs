@@ -101,11 +101,14 @@ fn next(turn: Turn) -> NextTurn {
         lost: Vec::new(),
         gone: Vec::new(),
         boats: Vec::new(),
+        told: Sighted::default(),
         list: None,
+        towns: None,
         first: false,
         open: false,
         cover: None,
         before: None,
+        days: None,
     }
 }
 
@@ -123,7 +126,7 @@ fn town() -> TownBoxes {
 /// the map's heroes and the selected one by the mouse-over's facts, the question and the turns;
 /// each kingdom hero's choice its map hero by the facts (the binary's loop finds it through the
 /// mouse-over), its window the live part's; since E24 M4 T2a2 the boxes of a turn without a town.
-fn turning(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
+pub(super) fn turning(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
     let entry = TURNING.iter().find(|(t, ..)| *t == id).unwrap();
     started(entry)
 }
@@ -347,7 +350,7 @@ fn the_weeks_message_steps_the_date_behind_it() {
 
 /// A loop on the 36-tile map with Red's two heroes (the first selected, able to move), Move
 /// Reminder `asks`, the question and `turns`.
-fn ended(asks: bool, turns: Vec<NextTurn>, live: bool) -> Loop {
+pub(super) fn ended(asks: bool, turns: Vec<NextTurn>, live: bool) -> Loop {
     let (start, ..) = turning("turn-question");
     let start = Start {
         move_reminder: asks,
@@ -359,7 +362,7 @@ fn ended(asks: bool, turns: Vec<NextTurn>, live: bool) -> Loop {
 }
 
 /// The `turn-question` sequence's turn, its date `date`, its selection `selected`.
-fn turn_on(date: Date, selected: Selected) -> NextTurn {
+pub(super) fn turn_on(date: Date, selected: Selected) -> NextTurn {
     let (start, ..) = turning("turn-question");
     let mut turn = start.turns[0].turn.clone();
     turn.kingdom.date = date;
@@ -367,7 +370,7 @@ fn turn_on(date: Date, selected: Selected) -> NextTurn {
     next(turn)
 }
 
-const WEEK: Date = Date {
+pub(super) const WEEK: Date = Date {
     month: 1,
     week: 2,
     day: 1,
@@ -1029,6 +1032,93 @@ fn a_single_game_s_first_day_s_boxes_open_at_its_start() {
     assert!(s.drawn.message.is_none());
     assert_eq!(l.kingdom.resources[6], gold + 100);
     assert_eq!(l.kingdom.resources[0], wood + 5);
+}
+
+#[test]
+fn a_question_among_a_turn_s_start_s_boxes_tells_its_answer() {
+    // E24 M6 (design-m6 §6.70): a box of an OK and a Cancel first among a start's boxes: its answer
+    // kept for the host, the next box after it whichever it is; an OK box's close no answer. Over
+    // the map of a game's start (here), and before an uncovered start's redraw.
+    let gold = [0, 0, 0, 0, 0, 0, 100];
+    let events = || {
+        vec![
+            (laid("Assemble?", Style::OkCancel), [0; 7]),
+            (laid("Gold.", Style::Ok), gold),
+        ]
+    };
+    let press = |l: &mut Loop, t: u32, key: Key| {
+        l.run(t, &[Action::BoxKey(key)]).unwrap();
+        l.run(t + 1, &[Action::BoxKeyUp(key)]).unwrap();
+    };
+    for (key, yes) in [(Key::Ok, true), (Key::Cancel, false)] {
+        let (mut start, ..) = turning("turn-day");
+        start.opening = events();
+        let had = start.kingdom.resources[6];
+        let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+        assert!(l.boxed.is_some() && l.start_answers().is_empty());
+        press(&mut l, 1, key);
+        assert_eq!(l.start_answers(), [(2, yes)]);
+        assert_eq!(
+            (l.boxed.is_some(), l.kingdom.resources[6]),
+            (true, had + 100)
+        );
+        press(&mut l, 3, Key::Ok);
+        assert_eq!((l.start_answers().len(), l.boxed.is_some()), (1, false));
+    }
+    let (mut start, mut actions, _, _) = turning("turn-day");
+    start.turns[0].before = Some(Before {
+        events: events(),
+        ..Before::default()
+    });
+    for (t, key) in [(300, Key::Ok), (500, Key::Ok)] {
+        actions.entry(t).or_default().push(Action::BoxKey(key));
+        actions
+            .entry(t + 60)
+            .or_default()
+            .push(Action::BoxKeyUp(key));
+    }
+    let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+    for t in 1..=560 {
+        l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
+            .unwrap();
+    }
+    assert_eq!(l.start_answers(), [(360, true)]);
+    assert!(l.starting.is_none() && l.boxed.is_none());
+    // The replay gives them as its loop ran; what the yes changed of the hero's status told under
+    // the next box is shown by the start after it, one told after the start at once, another
+    // hero's nowhere.
+    let mut replay = crate::replay::Replay::new(rules(Bugs::Original), &start, actions).unwrap();
+    replay.at(560).unwrap();
+    assert_eq!(replay.start_answers(), [(360, true)]);
+    let shown = |morale| HeroShown {
+        skills: [4, 3, 2, 1],
+        morale,
+        luck: 1,
+    };
+    let status = |drawn: &Draw| match &drawn.kingdom.status {
+        Some(Status::Hero(status)) => (status.hero, status.skills, status.morale, status.luck),
+        other => panic!("{other:?}"),
+    };
+    let mut hero = None;
+    for t in 560..6_000 {
+        if let Some(Status::Hero(status)) = &replay.at(t).unwrap().drawn.kingdom.status {
+            hero = Some((t, status.hero));
+            break;
+        }
+    }
+    let (t, hero) = hero.unwrap();
+    replay.equipped(400, (hero, shown(3)));
+    // (Under the date's window, the last before the hero's.)
+    let under = replay.at(t - 1).unwrap().drawn.kingdom.status.clone();
+    assert!(matches!(under, Some(Status::Date(_))), "{under:?}");
+    replay.equipped(t - 1, (hero.wrapping_add(1), shown(-3)));
+    assert_eq!(
+        status(&replay.at(t).unwrap().drawn),
+        (hero, [4, 3, 2, 1], 3, 1)
+    );
+    replay.equipped(t + 1, (hero, shown(2)));
+    assert_eq!(status(&replay.at(t).unwrap().drawn).2, 3);
+    assert_eq!(status(&replay.at(t + 1).unwrap().drawn).2, 2);
 }
 
 #[test]

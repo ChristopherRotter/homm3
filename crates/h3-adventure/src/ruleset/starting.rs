@@ -9,14 +9,15 @@
 //! row's computer factors (GAM-DIF-001, -002, read by the day's income from T15b), the starting
 //! bonus's and the handicaps' parameters (`[params.start]`, GAM-BON-001 to -004, GAM-HCP-001) and
 //! the bonus Resource by faction (`[[bonus_resource]]`, GAM-BON-003). Since E31 T5h (part v33)
-//! each row's computer movement bonus by the player's kind (ADV-MOV-014).
+//! each row's computer movement bonus by the player's kind (ADV-MOV-014); since E31 T7d (part v38)
+//! the hero classes' aggression (`[class_aggression]`, CPU-SIM-014).
 
 use alloc::collections::BTreeMap;
 use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use h3_content::{ArtifactClass, ContentKey, FactionId, ResourceId};
+use h3_content::{ArtifactClass, ContentKey, FactionId, HeroClassId, ResourceId};
 use h3_kernel::{CanonicalHash, StateHasher};
 
 use super::AdventureCompileError;
@@ -212,6 +213,49 @@ impl CanonicalHash for BonusResource {
         h.write_u32(self.range[0]);
         h.write_u32(self.range[1]);
     }
+}
+
+/// A hero class's aggression in a pack (`[class_aggression]`; CPU-SIM-014, E31 T7d; the
+/// original's `HCTRAITS.TXT`, its column Aggression, 0.80 to 1.20): the class's part of the factor
+/// its heroes fight at in the computer player's fight estimate, which draws the rest. No rule of
+/// the game reads it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ClassAggressionDef {
+    /// A core hero class; one entry per class in the whole part.
+    pub class: ContentKey,
+    /// The aggression in hundredths, from 1 to [`MAX_AGGRESSION`].
+    pub hundredths: u16,
+}
+
+/// The most aggression a class has, in hundredths: ten times the usual 100.
+pub const MAX_AGGRESSION: u16 = 1000;
+
+/// Compiles one hero class's aggression into `table`, by class.
+// rule: CPU-SIM-014
+pub(super) fn compile_class_aggression(
+    scope: &Scope<'_>,
+    def: &ClassAggressionDef,
+    table: &mut BTreeMap<HeroClassId, u16>,
+) -> Result<(), AdventureCompileError> {
+    let invalid = |reason| AdventureCompileError::ClassAggression {
+        class: String::from(def.class.as_str()),
+        reason,
+    };
+    scope.reach(&def.class)?;
+    let class = scope
+        .core
+        .hero_classes()
+        .iter()
+        .position(|class| class.key == def.class)
+        .and_then(HeroClassId::from_index)
+        .ok_or_else(|| invalid("no such hero class"))?;
+    if !(1..=MAX_AGGRESSION).contains(&def.hundredths) {
+        return Err(invalid("it is not 1 to 1000 hundredths"));
+    }
+    if table.insert(class, def.hundredths).is_some() {
+        return Err(invalid("it has a second entry"));
+    }
+    Ok(())
 }
 
 /// Compiles the start's parameters: the gold a core resource of the pack's closure, then their

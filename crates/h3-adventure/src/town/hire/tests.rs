@@ -145,6 +145,8 @@ fn a_hired_hero_stands_on_the_entrance_as_the_visitor_with_its_away_record() {
         ..hired(2)
     };
     assert_eq!(state.hero(HeroId::new(2)), Some(&listed));
+    // ADV-MOV-017: facing right.
+    assert_eq!(state.facing(HeroId::new(2)), 2);
     assert_eq!(state.hero_list(RED), [1, 4, 2].map(HeroId::new));
     assert_eq!(state.town_visitor(TOWN), Some(HeroId::new(2)));
     // Nothing is revealed.

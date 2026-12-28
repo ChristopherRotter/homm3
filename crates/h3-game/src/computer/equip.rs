@@ -20,17 +20,23 @@
 //! the meeting's screen (HER-ART-005: a move onto an occupied position swaps). Since E31 T6a the
 //! town visit's exchange between the visitor and the garrison hero too (`super::visit`'s, both
 //! ways, CPU-TWN-026: the engine's rule for a player not human, TWN-ROW-006, AI-Q50): the garrison
-//! hero copied from the town's garrison. Not here: the arrangement after the other gains
-//! (`AI-STUB-37`).
+//! hero copied from the town's garrison.
+//!
+//! Since E31's `AI-STUB-37` was narrowed every gain the policy sees is dealt with (CPU-ART-015): a
+//! hero's artifacts before a step that may give it more are kept ([`Held`]: the walk's, before each
+//! move; the turn's, at its end), and what it holds after it gives the original's steps: first the
+//! combinations the given parts complete (`hero_give_artifact` 0x4E3070, [`Held::builds`]: the
+//! human's assembly), then, where the original calls `ai_artifact_received`, the arrangement, both
+//! an errand ([`Held::errand`]).
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;
 
 use alloc::vec::Vec;
 
 use h3_adventure::HeroOnMap;
 use h3_battle::estimate::{change_value, luck_values, morale_values};
-use h3_content::{ArtifactTypeId, CreatureTypeId, HeroEffect, Ruleset};
+use h3_content::{ArtifactTypeId, CreatureTypeId, HeroEffect, Ruleset, SpellId};
 use h3_content_battle::{SpellAiKind, SpellAiKinds};
 use h3_contracts::{HeroId, PlayerId};
 use h3_heroes::{ArtifactInstance, ArtifactPlace, HeroDetails, Position};
@@ -38,10 +44,12 @@ use h3_kernel::arith::{DOUBLE_BITS, SINGLE_BITS, SignedX87, X87};
 
 use super::armies::{self, ANGELIC_ALLIANCE, Army};
 use super::artifacts::{self, Valued};
-use super::errand::{Ctx, Step};
+use super::errand::{Ctx, Errand, Routine, Step};
 use super::fight::Fighter;
+use super::memory::{Reader, write_count};
+use super::shop::Arrange;
 use super::spells;
-use super::start::Record;
+use super::start::{self, Record};
 use super::towns;
 use crate::{GameRuleset, GameState};
 // E24 M6 T1b1: the map's derivation of a stack's morale and luck, moved from here (the user,
@@ -209,15 +217,55 @@ impl Arranged<'_> {
     }
 }
 
-/// What every value of an arrangement reads besides the hero.
-struct Arranger<'a> {
-    state: &'a GameState,
-    rules: &'a GameRuleset,
+/// What the values of a hero read of its owner (`ai_hero_equipped_value` 0x433C60 and the
+/// artifacts' effects by the hero's +0x22).
+struct Owner<'a> {
+    player: PlayerId,
     record: &'a Record,
     weights: Vec<SignedX87>,
     /// Whether another hero of the owner, on the map or in a town's garrison, wears the Angelic
     /// Alliance (`player_hero_wears_artifact` reads them all).
     others: bool,
+}
+
+impl<'a> Owner<'a> {
+    /// `player`'s, `record` its record, the others its heroes but the arranged ones `except`.
+    fn of(
+        (state, rules): (&GameState, &GameRuleset),
+        (player, record): (PlayerId, &'a Record),
+        except: &[HeroId],
+    ) -> Self {
+        Self {
+            player,
+            record,
+            weights: record.weights(rules),
+            others: towns::alliance_worn(state, player, except),
+        }
+    }
+}
+
+/// The record the artifact values of the hero of `ally`, not the player's, read (E12 T41): its
+/// resource weights alone (every value of the exchange is of a worn and counted artifact, CPU-ART-012,
+/// whose spell gains count 0). A computer's computed on the state now (`start::weights`, as its
+/// gifts' need, CPU-TWN-015), where the original reads the one its last turn wrote: the policy
+/// keeps its own player's alone (ADR-0030 point 5). A human's was never written: zeros (survey
+/// §5.5 #62, a fresh process's first game).
+fn ally_record(state: &GameState, rules: &GameRuleset, ally: PlayerId) -> Record {
+    if state.human(ally) == Some(false) {
+        start::weights(state, rules, ally)
+    } else {
+        Record::default()
+    }
+}
+
+/// What every value of an arrangement reads besides the hero.
+struct Arranger<'a> {
+    state: &'a GameState,
+    rules: &'a GameRuleset,
+    /// The player's.
+    own: Owner<'a>,
+    /// The ally's whose hero a meeting exchanges with (E12 T41).
+    ally: Option<Owner<'a>>,
     /// The positions walked ([`walked`]).
     positions: Vec<Position>,
     /// The backpack's most (the ruleset's: the original's 64, `hero_backpack_count`'s test).
@@ -225,16 +273,19 @@ struct Arranger<'a> {
 }
 
 impl Arranger<'_> {
-    /// The hero's value as equipped ([`equipped`]) on its copy: its reads and its caster record
-    /// built from the copy, the Alliance's flag the others', the copy's own or, in a two heroes'
-    /// exchange, its `partner`'s copy's.
+    /// The hero's value as equipped ([`equipped`]) on its copy: its owner's reads and its caster
+    /// record built from the copy, the Alliance's flag the others', the copy's own or, in an
+    /// exchange of two heroes of one owner, its `partner`'s copy's.
     fn value(&self, hero: &Arranged<'_>, partner: Option<&Arranged<'_>>) -> i32 {
+        let of = |owner: &&Owner<'_>| owner.player == hero.on_map.owner;
+        let owner = self.ally.as_ref().filter(of).unwrap_or(&self.own);
+        let partner = partner.filter(|p| p.on_map.owner == hero.on_map.owner);
         let fighter = Fighter {
             on_map: hero.on_map,
             details: &hero.details,
         };
         let caster = spells::record(self.state, self.rules, fighter);
-        let reads = (self.record, &self.weights[..]);
+        let reads = (owner.record, &owner.weights[..]);
         let valued = Valued::with(self.state, self.rules, reads, (fighter, caster));
         let wears = |copy: &Arranged<'_>| {
             copy.details
@@ -245,7 +296,7 @@ impl Arranger<'_> {
         };
         equipped(
             &valued,
-            self.others || wears(hero) || partner.is_some_and(wears),
+            owner.others || wears(hero) || partner.is_some_and(wears),
         )
     }
 
@@ -412,9 +463,8 @@ pub(super) fn received(
         let arranger = Arranger {
             state,
             rules,
-            record,
-            weights: record.weights(rules),
-            others: towns::alliance_worn(state, player, &[hero]),
+            own: Owner::of((state, rules), (player, record), &[hero]),
+            ally: None,
             positions: walked(core, super::slips(rules)),
             most: core.hero_params().map_or(0, |p| usize::from(p.backpack)),
         };
@@ -439,7 +489,8 @@ pub(super) fn received(
 
 /// The moves of `giver`'s artifacts offered to `receiver` (`ai_heroes_artifact_exchange`
 /// 0x433FE0; CPU-ART-014), two of the errand's player's heroes at a meeting (`ai_meeting`
-/// 0x525DC0, both ways), on copies of both: both shed first ([`Arranger::shed`], the giver's
+/// 0x525DC0, both ways), or since E12 T41 one of them an ally's (`ADV-QUIRK-90`), each valued by
+/// its owner's reads ([`ally_record`]), on copies of both: both shed first ([`Arranger::shed`], the giver's
 /// first); then each of the giver's positions walked in order: its artifact taken off and offered
 /// ([`Arranger::offer`] with the giver's position and value and a bar of the giver's loss, its
 /// value less its value without it): taken, the giver's value becomes its value without it (or
@@ -467,12 +518,18 @@ pub(super) fn exchanged(ctx: &Ctx<'_>, (giver, receiver): (HeroId, HeroId)) -> V
     copy(giver)
         .zip(copy(receiver))
         .map_or_else(Vec::new, |(mut g, mut r)| {
+            let theirs = [g.on_map.owner, r.on_map.owner]
+                .into_iter()
+                .find(|&owner| owner != player)
+                .map(|ally| (ally, ally_record(state, rules, ally)));
+            let pair = [giver, receiver];
             let arranger = Arranger {
                 state,
                 rules,
-                record,
-                weights: record.weights(rules),
-                others: towns::alliance_worn(state, player, &[giver, receiver]),
+                own: Owner::of((state, rules), (player, record), &pair),
+                ally: theirs
+                    .as_ref()
+                    .map(|(ally, record)| Owner::of((state, rules), (*ally, record), &pair)),
                 positions: walked(core, super::slips(rules)),
                 most: core.hero_params().map_or(0, |p| usize::from(p.backpack)),
             };
@@ -509,4 +566,147 @@ pub(super) fn exchanged(ctx: &Ctx<'_>, (giver, receiver): (HeroId, HeroId)) -> V
             }
             steps
         })
+}
+
+/// A hero's artifacts before something that may give it more (CPU-ART-015): the original deals
+/// with a gain inside the call that gives it, the port on the state after it, by comparison.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Held {
+    /// Its positions' artifacts, in order, then its backpack's.
+    pub(super) items: Vec<Option<ArtifactInstance>>,
+    /// Whether the original arranges what comes (`ai_artifact_received` 0x433B40's call sites).
+    pub(super) arranges: bool,
+}
+
+impl Held {
+    /// The artifacts of `details` now, `arranges` whether the original arranges what comes next.
+    pub(super) fn of(details: &HeroDetails, arranges: bool) -> Self {
+        let carried = details.backpack.iter().copied().map(Some);
+        Self {
+            items: details.worn.iter().copied().chain(carried).collect(),
+            arranges,
+        }
+    }
+
+    /// Whether `details` holds an artifact these are not (one more of a kind counts).
+    fn gained(&self, details: &HeroDetails) -> bool {
+        let mut before: Vec<ArtifactInstance> = self.items.iter().copied().flatten().collect();
+        let after = details.worn.iter().flatten().chain(&details.backpack);
+        after.into_iter().any(|item| {
+            let had = before.iter().position(|held| held == item);
+            had.map(|at| before.swap_remove(at)).is_none()
+        })
+    }
+
+    /// The combinations `hero` built with what it was given since (`hero_give_artifact` 0x4E3070
+    /// at 0x4E30A6 to 0x4E323C; CPU-ART-015): per position whose artifact is new, the combination
+    /// it completes with the parts worn (`h3_heroes::check_assemble`; none in a ruleset without
+    /// combinations, RoE's and AB's: the original's test of SoD), once each, assembled at the
+    /// highest position that wears a part of it, so that the parts leave as
+    /// `hero_build_combination` 0x4DBF30 with position −1 takes them, from the last position down.
+    /// A set whose parts were all worn before stays: the original tests a given artifact alone,
+    /// never what the arrangement or an exchange puts on (`hero_equip_artifact` 0x4E2A00).
+    ///
+    /// The engine builds nothing by itself at the gain (`AI-STUB-37`): what the original gives
+    /// after a build in the same call finds its positions free, here the parts still hold them.
+    // rule: CPU-ART-015
+    pub(super) fn builds(
+        &self,
+        core: &Ruleset,
+        (hero, details): (HeroId, &HeroDetails),
+    ) -> Vec<Step> {
+        // stub: AI-STUB-37
+        let given = (0..details.worn.len())
+            .filter(|&at| self.items.get(at) != Some(&details.worn[at]))
+            .filter_map(|at| h3_heroes::check_assemble(details, core, Position(at)).ok());
+        let mut built = Vec::new();
+        for combination in given {
+            if !built.contains(&combination) {
+                built.push(combination);
+            }
+        }
+        built
+            .into_iter()
+            .filter_map(|combination| {
+                let parts = core.artifact(combination).map_or(&[][..], |a| &a.parts);
+                let part = |item: &Option<ArtifactInstance>| {
+                    item.is_some_and(|item| parts.contains(&item.artifact))
+                };
+                let last = details.worn.iter().rposition(part);
+                last.map(|at| Step::Assemble(hero, Position(at)))
+            })
+            .collect()
+    }
+
+    /// What follows `hero`'s gains since (CPU-ART-015), its artifacts now `details`: the builds
+    /// ([`Self::builds`]), then, where the original arranges them, its arrangement ([`received`]);
+    /// none for no gain, or for one of neither.
+    // rule: CPU-ART-015
+    pub(super) fn errand(
+        &self,
+        core: &Ruleset,
+        (hero, details): (HeroId, &HeroDetails),
+    ) -> Option<Errand> {
+        let arranges = self.arranges && self.gained(details);
+        follow(self.builds(core, (hero, details)), (hero, arranges))
+    }
+
+    /// The artifacts as the encoding writes them: their number (u32), then each: its type (u16,
+    /// `0xFFFF` for an empty position) and its spell (u16, `0xFFFF` for none); then the
+    /// arrangement's flag (u8).
+    pub(super) fn encode(&self, out: &mut Vec<u8>) {
+        write_count(out, self.items.len());
+        for item in &self.items {
+            let artifact = item.map_or(u16::MAX, |item| item.artifact.raw());
+            let spell = item.and_then(|item| item.spell);
+            out.extend_from_slice(&artifact.to_le_bytes());
+            out.extend_from_slice(&spell.map_or(u16::MAX, SpellId::raw).to_le_bytes());
+        }
+        out.push(u8::from(self.arranges));
+    }
+
+    /// The artifacts [`Self::encode`] wrote (none for an empty position with a spell).
+    pub(super) fn decode(reader: &mut Reader<'_>) -> Option<Self> {
+        let mut items = Vec::new();
+        for _ in 0..reader.word()? {
+            let artifact = u16::from_le_bytes(reader.take()?);
+            let spell = u16::from_le_bytes(reader.take()?);
+            let spell = (spell != u16::MAX).then(|| SpellId::from_raw(spell));
+            items.push(match (artifact, spell) {
+                (u16::MAX, None) => None,
+                (u16::MAX, Some(_)) => return None,
+                (artifact, spell) => Some(ArtifactInstance {
+                    artifact: ArtifactTypeId::from_raw(artifact),
+                    spell,
+                }),
+            });
+        }
+        let arranges = reader.flag()?;
+        Some(Self { items, arranges })
+    }
+}
+
+/// The errand of `hero`'s `builds`, then, when `arranges`, its arrangement; none for neither.
+pub(super) fn follow(builds: Vec<Step>, (hero, arranges): (HeroId, bool)) -> Option<Errand> {
+    (arranges || !builds.is_empty()).then(|| Errand {
+        queue: builds,
+        routine: Routine::Arrange(Arrange::new(hero, arranges)),
+    })
+}
+
+/// The build that follows `hero`'s gain of `artifact` (CPU-ART-015), its artifacts now `details`:
+/// [`Held::builds`] of the gain at the position `hero_give_artifact` 0x4E3070 equips it at
+/// (`hero_equip_artifact` with −1, HER-CHG-002); none for one that goes to the backpack or
+/// completes nothing.
+// rule: CPU-ART-015
+pub(super) fn build_after(
+    core: &Ruleset,
+    (hero, details): (HeroId, &HeroDetails),
+    artifact: ArtifactTypeId,
+) -> Option<Step> {
+    let at = h3_heroes::first_position(details, core, artifact)?;
+    let mut after = details.clone();
+    after.worn[at.0] = Some(artifact.into());
+    let held = Held::of(details, false);
+    held.builds(core, (hero, &after)).pop()
 }

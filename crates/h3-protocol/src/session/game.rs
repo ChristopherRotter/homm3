@@ -34,20 +34,19 @@
 //!   ([`GameEntry::Numbered`]), so a restore keeps them; a join tells the seat its last
 //!   (`GameJoined`'s `last`). The in-process host's commands ([`GameSession::play`]) are not
 //!   numbered: it vouches for them.
-//! - **Pause** (E16 M5 T8b, as a battle's). In a running game the *host*, the seat taken first (a
-//!   created game's creator), pauses it with `Pause`; another seat's ask is told to every player
-//!   (`GamePauseAsked`), for the host to decide, once until the game moves on (then `GameRejected
-//!   { AlreadyAsked }`). A pause is an entry; every holder gets `Goodbye { Paused }`, and the host
-//!   may then drop the session: a paused game is its journal ([`GameSession::paused`]). A seat's
-//!   join resumes it, an entry too; meanwhile a command, the system actor's too, is rejected
-//!   `NotStarted`. The host pauses a running game no connection holds a seat of too
-//!   ([`GameSession::suspend`], E16 M5 T9b: its seats stayed empty), as a battle's.
+//! - **Nobody there** (E24 M8, v168; design-m8 §8.63). While no connection holds a seat no time
+//!   counts ([`GameSession::elapse`]'s timers stand): what a player's timer or a seat's grace would do is
+//!   done only for somebody who waits for it, so no colour is ever the computer's for want of a
+//!   player in a game nobody is in. A host stops such a game after a while: a save of it goes on
+//!   later ([`GameSession::loaded`]), or, where it keeps none, it is over
+//!   ([`GameSession::forsaken`]). Until v168 it paused, as a battle does: a journal's `Paused` and
+//!   `Resumed` still read ([`GameSession::paused`]); a seat's `Pause` is a battle's alone.
 //! - **The system actor** (`h3_game::Actor::System`, E08 T20b2): its commands come from the host
 //!   ([`GameSession::system`]; its legal ones [`GameSession::system_legal`]): an unowned battle
 //!   side's, a wandering monster's. No player is told its acceptance or its rejection; its events
 //!   are told as every command's. In a game of connections the host's computer plays them (E16
 //!   M5 T10, [`GameSession::computer`]): whenever an unowned side is to act in the running game
-//!   (after a seat's accepted command, at a join that resumes the game, when the computer is
+//!   (after a seat's accepted command, at a join, when the computer is
 //!   handed over), as a battle's bot plays its seat; each command is journaled as the system
 //!   actor's, so a restore re-runs it and asks no computer (a policy's new version voids no
 //!   game).
@@ -75,7 +74,7 @@
 //!   spectator's own sequence, the player's message inside it as the player's seat got it. What
 //!   a player is sent does not depend on whether anyone watches; a spectator sends no command
 //!   (`NotSeated`), takes no seat, has no record of its own (its `FetchRecord` is `NotSeated`,
-//!   provisional) and is not journaled: after a disconnect, a pause or a restart it watches
+//!   provisional) and is not journaled: after a disconnect or a restart it watches
 //!   again, numbered afresh. Whether the game takes spectators is its creator's
 //!   ([`Spectators::open`], closed by default); the host changes it with `SetSpectators` until
 //!   the start, when it is journaled ([`GameEntry::Watchable`]); closing it ends every watch
@@ -89,7 +88,7 @@
 //!   every player then told it afresh as at the start (its numbers and record begin again: they
 //!   are not journaled; a rejection changes nothing and is not journaled either). A game of
 //!   connections journals its seats too (E16 M5 T8b: which seat was taken, by which account, the
-//!   start, the pauses), and [`GameSession::reopen`] restores it with the seats taken, none
+//!   start), and [`GameSession::reopen`] restores it with the seats taken, none
 //!   held, as a battle's restore does.
 //! - **Records** (E16 M5 T5b, record format v4). Each player's record is the log of every
 //!   numbered message it was sent, within the host's bound ([`GameOptions::record_bytes`]): the
@@ -107,8 +106,7 @@
 //!   `h3_game::legal_commands` does (`h3_game::legal_moves`, a path tree on the wire), its town's
 //!   hall, its battle's targets (the battle's `Query`, as `GameQuery::Battle`). The answer
 //!   (`GameAnswer`) carries the number of the player's last message and takes none: it is not
-//!   recorded, as `Record`. A query before the start or while paused is rejected `NotStarted`, as
-//!   a command.
+//!   recorded, as `Record`. A query before the start is rejected `NotStarted`, as a command.
 //! - **The start's events** (E16 M5 T11, as a battle's start's, CLT-Q20; whole since E09 T92a,
 //!   MCL-Q311 (a)). When the game starts (in-process at [`GameSession::start`], for connections at
 //!   the join that holds the last seat), what the first group's day-1 turn start told inside the
@@ -128,7 +126,9 @@
 //!   chess clock's hands its side to the computer for the rest of the battle. Each player is told
 //!   what it may see of the clock (`GameClock`) whenever that changes otherwise than by counting
 //!   down, after a command's other messages and before the turns, and after a snapshot that
-//!   leaves something to tell; the time counted is journaled ([`GameEntry::Elapsed`]).
+//!   leaves something to tell; the time counted is journaled ([`GameEntry::Elapsed`]). A turn's
+//!   timer waits, where the host says so ([`Clock::begin_ms`]), for the seat's `TurnBegun`, an
+//!   entry too ([`GameEntry::Begun`]; E24 M8 T10).
 //! - **The bounds** (E16 M5 T18; [`bounds`]' own text). The host bounds a player's commands
 //!   ([`GameOptions::commands`]): its map commands in its running turn, past which they are
 //!   rejected `TurnLimit` (ending the turn, answering a decision and fighting a battle never
@@ -136,8 +136,8 @@
 //!   the battle as a timed-out one's (the system's journaled steps) and its own are rejected
 //!   `BattleLimit`. `GameTurn` leaves out what a bound refuses.
 //! - **The end** (E16 M7 T2; GAM-END-007). Once the engine ends the game (`GameOver`, inside the
-//!   events of the command that ended it) every command is refused (`GameOver`, the engine's; a
-//!   seat's `Pause` too), its timers stop and the system acts no more, and the lobby lists it
+//!   events of the command that ended it) every command is refused (`GameOver`, the engine's),
+//!   its timers stop and the system acts no more, and the lobby lists it
 //!   `Phase::Over` ([`GameSession::over`]). Its host then verifies the game against its journal
 //!   and publishes its replay ([`GameSession::publish_replay`]) or withholds it
 //!   ([`GameSession::withhold_replay`]) before it sends that command's frames; a seat downloads
@@ -151,15 +151,27 @@
 //!   its level-up's hold too; the stretch counts on the host's clock and is journaled (`Absent`,
 //!   `Back` when the seat is taken again), so a restore keeps it. A handed-over player's seat is
 //!   refused `HandedOver` to its own claim, gets no `GameTurn`, and the host's computer plays it
-//!   (`computer_plays`): its battle sides, and since E31 T5d1 its turns and decisions by the
+//!   (`computer_plays`): its battle sides (but the battle it defends as it is handed over, which
+//!   ends as its retreat: E24 M8 T10, GAM-END-010, the original's; one it attacks in is fought on),
+//!   and since E31 T5d1 its turns and decisions by the
 //!   original's computer player in the variant the host names (since E31 T6f2, AI-Q90: the
 //!   offer's `Computer`, the fair `h3_game::computer::choose_fair` for `Fair`, the faithful
 //!   `choose` for `AllSeeing`), each command journaled as the colour's player's (a restore re-runs
 //!   it and asks no computer); without the host's computer
 //!   its turns end at once and its decisions take their defaults. The computer player's memory
-//!   is journaled ([`GameEntry::Memory`]) when a call that asked it ends with nothing due, at a
-//!   pause and at the host's stop, and a restore plays on from the last (ADR-0030 point 5); its
+//!   is journaled ([`GameEntry::Memory`]) when a call that asked it ends with nothing due and
+//!   at the host's stop, and a restore plays on from the last (ADR-0030 point 5); its
 //!   stream is the host's secret, drawn afresh at each hosting as the battle computer's.
+//! - **The seats' presence and the host's role** (E24 M8 T8b; [`presence`]'s own text). The held
+//!   seats are told which other seats lost their connections, with what is left of their graces,
+//!   and which came back (`SeatAway`, `SeatBack`), and whom the host's role passed on to
+//!   (`GameHost`), whenever the host asks for it ([`GameSession::tell_presence`]): unnumbered and
+//!   unrecorded. An ended game knows whether a seat that was away at its end did not come since
+//!   ([`GameSession::awaited`]).
+//! - **An artifact on the cursor in a trade** (E24 M6 T9; [`held`]'s own text): what the acting
+//!   player's seat says it holds is told to the trade's other player (`TradeHeld`), whenever the
+//!   host asks for it ([`GameSession::tell_held`]): unnumbered and unrecorded, nothing of the
+//!   game's.
 //! - **Auto Combat and the hidden battle** (E24 M8 T6c; [`auto`]'s own text). A seat's `GameAuto`
 //!   has the host's computer decide its battle side as of a human's side ([`Bot::human`]), played
 //!   as the seat's numbered command or asking Auto Combat's question (`GameAsked`), which
@@ -167,8 +179,11 @@
 //!   computer's to play as their players' commands, its question holding the battle until the
 //!   seat's answer; a human side's run-out is played without the question (MCL-Q111 (a')), an
 //!   open question answered as its Cancel (MCL-Q110 (a)).
-//! - **Not here yet:** a battle's `ProposePause`, `AnswerPause` (no whole game is ranked),
-//!   ignored here; its `Query` too (a whole game's is `GameQuery::Battle`).
+//! - **Saves** (E24 M8, v168; [`saving`]'s own text). A seat's `SaveGame` is its host's to make
+//!   (`h3-server`: a mark in the game's journal); the session says whether the seat may
+//!   ([`GameSession::may_save`]).
+//! - **Not here:** a battle's `Pause`, `ProposePause` and `AnswerPause` (v168; no whole game is
+//!   ranked), ignored; its `Query` too (a whole game's is `GameQuery::Battle`).
 //!
 //! Provisional (E16 M5 T5a, T5b, T8a, T8b; the epic's review list): the names, the start as the
 //! constructor, the message order, a `GameTurn` after every accepted command to every player that
@@ -179,9 +194,8 @@
 //! (`GameJoin`, `GameCommand`, `GameJoined`), the session's rejections inside `GameReject`, a
 //! battle's messages ignored here but its join and command (answered as a battle answers a whole
 //! game's), the host's tokens drawn through a closure (T8a); the numbering rule, the answers kept,
-//! a resend's answer numbered and recorded, `GameJoined`'s `last`, the pause's messages and
-//! entries, `reopen` with the host's tokens, a restored started game's snapshots and turns into
-//! its records (T8b); the empty game's pause, the record's download answered as a battle's (T9b);
+//! a resend's answer numbered and recorded, `GameJoined`'s `last`, `reopen` with the host's tokens, a restored started game's snapshots and turns into
+//! its records (T8b); the record's download answered as a battle's (T9b);
 //! the computer handed over after the construction, playing at once, a rejected choice replaced
 //! by the first legal command (T10); one query message for the game's queries, its answer
 //! unnumbered and unrecorded, a query outside a running game rejected as a command, the start's
@@ -218,7 +232,10 @@ mod auto;
 mod bounds;
 mod chat;
 mod clock;
+mod held;
 mod pictures;
+mod presence;
+mod saving;
 mod texts;
 
 use crate::RECORD_FORMAT_VERSION;
@@ -234,7 +251,7 @@ pub use bounds::CommandBounds;
 pub use clock::{Allowance, Clock, ELAPSED_EVERY_MS};
 use pictures::Painter;
 pub use pictures::{MapPictures, PicturesError};
-pub use texts::{MESSAGE_TEXT_BYTES, MapTexts, ObjectText, TEXT_BYTES, TextKind};
+pub use texts::{MESSAGE_TEXT_BYTES, MapTexts, ObjectText, TEXT_BYTES, TextKind, cut_text};
 
 /// A frame for a player: the host delivers it to the player's client.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -352,9 +369,9 @@ pub enum GameEntry {
     Watchable,
     /// Every seat was held at once: the game started (E16 M5 T8b).
     Started,
-    /// The host paused the game (E16 M5 T8b).
+    /// The game paused (E16 M5 T8b): an older journal's, no host's since v168.
     Paused,
-    /// A seat was taken in the paused game: it runs again (E16 M5 T8b).
+    /// A seat was taken in the paused game: it ran again (E16 M5 T8b): an older journal's.
     Resumed,
     /// The running timers counted this many milliseconds of the host's clock since the last
     /// such entry (E16 M5 T16): journaled before the next entry that may change what runs, at a
@@ -366,13 +383,20 @@ pub enum GameEntry {
     /// A connection took the player's seat again after a stretch away (E16 M7 T3): the stretch
     /// ends.
     Back(PlayerId),
+    /// The player's seat said its screen begins the player's turn (E24 M8 T10): the turn's timer
+    /// waits no longer ([`Clock::begin_ms`]).
+    Begun(PlayerId),
     /// The memory of the player's computer as it stood, in its canonical encoding
     /// (`h3_game::computer::Memory::encode`; E31 T5d1, ADR-0030 point 5): kept after the system's
     /// steps of a host's call that asked the colour's computer player and left none due (its
-    /// turn's end, its answers), at a pause and at the host's stop ([`GameSession::flush_time`]).
+    /// turn's end, its answers) and at the host's stop ([`GameSession::flush_time`]).
     /// A restore takes the last one as the colour's memory; one that does not decode (another
     /// encoding version: a policy's new version) as a fresh memory, so that it voids no game.
     Memory(PlayerId, Vec<u8>),
+    /// The game goes on here from a save of another (E24 M8, v168; [`GameSession::loaded`]): every
+    /// timer from its start, every seat no one's yet, and it starts again once its humans' seats are
+    /// held ([`Self::Started`]).
+    Loaded,
 }
 
 /// Why a journal does not restore its game.
@@ -456,6 +480,11 @@ struct Viewer {
     /// Its quest log as it was last told it, by its snapshot or a `GameQuests` (E12 T17, v136;
     /// ADV-QST-011): the log [`map::game::quests`] compares with after a command.
     quests: Vec<QuestLogEntry>,
+    /// What its connection was told of the other seats' (E24 M8 T8b).
+    presence: presence::Presence,
+    /// What it holds on its cursor in its open trade, and what it was told the other holds (E24 M6
+    /// T9).
+    holds: held::Holds,
 }
 
 impl Viewer {
@@ -582,14 +611,15 @@ struct SeatState {
     /// Its last accepted commands' numbers, each with its command as echoed, the oldest first: at
     /// most [`KEPT_ANSWERS`] (E16 M5 T8b).
     answers: VecDeque<(u32, GameCommand)>,
-    /// Whether it asked for a pause since the game last moved on (E16 M5 T8b).
-    asked: bool,
     /// Its stretch without a connection so far, in milliseconds of the host's clock (E16 M7 T3):
     /// counted while the game runs, another seat is held and its player is a human still in the
     /// game; past the host's grace its player is handed over.
     away: u64,
     /// Of `away`, the milliseconds not journaled yet ([`GameEntry::Absent`]).
     pending: u64,
+    /// Whether its player's end came while no connection held it, and none did since (E24 M8 T8b,
+    /// [`GameSession::awaited`]).
+    missed: bool,
 }
 
 /// How many answers a seat keeps for resends (E16 M5 T8b, provisional): its last this many
@@ -598,6 +628,21 @@ struct SeatState {
 pub const KEPT_ANSWERS: usize = 16;
 
 impl SeatState {
+    /// A seat nobody took yet, its token `token`.
+    const fn new(token: String) -> Self {
+        Self {
+            token,
+            issued: false,
+            account: None,
+            holder: None,
+            last: None,
+            answers: VecDeque::new(),
+            away: 0,
+            pending: 0,
+            missed: false,
+        }
+    }
+
     /// The seat's command numbered `seq` was accepted, echoed as `echo`.
     fn number(&mut self, seq: u32, echo: GameCommand) {
         self.last = Some(seq);
@@ -677,9 +722,12 @@ pub struct GameSession<'r> {
     seats: Seats,
     /// Whether every seat was held at once: the game runs (E16 M5 T8a).
     started: bool,
-    /// The player whose seat was taken first: the host, who pauses the game (E16 M5 T8b).
+    /// The host, who sets whether it takes spectators (E16 M5 T8b, T22a): the player whose seat was taken first, or the
+    /// one its role passed on to (E24 M8 T8b, [`presence`]).
     host: Option<PlayerId>,
-    /// Whether the game paused and no seat was taken since (E16 M5 T8b).
+    /// Whether the host's role passed on (E24 M8 T8b).
+    passed: bool,
+    /// Whether its journal, an older one, ended with its pause (E16 M5 T8b; [`Self::paused`]).
     paused: bool,
     /// The login names of the logged-in connections, as the host said (E16 M5 T8a).
     logins: BTreeMap<ConnId, String>,
@@ -719,9 +767,21 @@ pub struct GameSession<'r> {
     /// The map's pictures the viewers are told (E24 M8 T2b2, [`Self::pictured`]); none: the
     /// host gave none.
     painter: Option<Painter>,
+    /// The defender the last command handed over in its open battle (E24 M8 T10, GAM-END-010): the
+    /// system retreats its side next ([`Self::due`]); none once another command was taken (a journal
+    /// written before has the computer's commands there).
+    left: Option<PlayerId>,
     /// By player index, its human side's Auto Combat in its open battle, as the host's computer
     /// decides it (E24 M8 T6c, [`auto`]): the retreat facts, `may_ask`, the open question.
     autos: Vec<Option<auto::Kept>>,
+    /// The players' names by index, as the host said ([`Self::named`]; E24 M8, v168): empty ones
+    /// unknown.
+    names: Vec<String>,
+    /// Whether the host keeps saves of the game ([`Self::named`]).
+    saves: bool,
+    /// Whether the game goes on from a save ([`GameEntry::Loaded`]; E24 M8, v168): its start tells
+    /// no first day's events.
+    resumes: bool,
 }
 
 /// The most system steps one [`GameSession::drive`] takes (E16 M5 T20, *provisional*): the rest
@@ -843,19 +903,11 @@ impl<'r> GameSession<'r> {
         mut token: impl FnMut(PlayerId) -> String,
     ) -> Result<Self, GameSetupError> {
         let mut session = Self::build(rules, setup, seed, manifest, options)?;
+        // Each human on a machine of its own (GAM-TEM-005; E24 M6 T9).
+        session.state = session.state.networked();
         let seats = players()
             .take(session.viewers.len())
-            .map(|player| SeatState {
-                token: token(player),
-                issued: false,
-                account: None,
-                holder: None,
-                last: None,
-                answers: VecDeque::new(),
-                asked: false,
-                away: 0,
-                pending: 0,
-            });
+            .map(|player| SeatState::new(token(player)));
         session.seats = Seats::Taken(seats.collect());
         session.started = false;
         // The host's file is its journal (E16 M5 T23b, SRV-Q37): no copy of its commands.
@@ -926,10 +978,9 @@ impl<'r> GameSession<'r> {
     /// Hosts a game of connections again from its journal's `entries` after a restart (E16 M5
     /// T8b), as [`GameSession::new`] hosts it, `token` giving the seats' tokens it drew then (the
     /// host keeps them with the journal): re-runs the entries as [`GameSession::restore`] does,
-    /// the seats' too (which seat was taken, by which account, the host's), the start, the pauses
-    /// and the commands with their seats' numbers. No seat is held after it: a taken one is
-    /// re-taken with its token or by its account, one never taken as at first; a restored paused
-    /// game ([`GameSession::paused`]) runs again at a seat's join. A started game's players get
+    /// the seats' too (which seat was taken, by which account, the host's), the start and
+    /// the commands with their seats' numbers. No seat is held after it: a taken one is
+    /// re-taken with its token or by its account, one never taken as at first. A started game's players get
     /// their `GameSnapshot` and each that may act its `GameTurn` into their records (numbered
     /// from 1 again), sent to no connection.
     ///
@@ -994,7 +1045,7 @@ impl<'r> GameSession<'r> {
         self
     }
 
-    /// Re-runs a journal's `entries` (E16 M5 T5b, T8b): the seats taken, the start, the pauses,
+    /// Re-runs a journal's `entries` (E16 M5 T5b, T8b): the seats taken, the start
     /// and the commands through the engine, each as its actor's or its seat's. The re-run makes
     /// its own entries, which the journal must begin; those left undrained are what it lacks.
     fn rerun(&mut self, entries: &[GameEntry]) -> Result<(), GameRestoreError> {
@@ -1045,6 +1096,14 @@ impl<'r> GameSession<'r> {
                     }
                     continue;
                 }
+                // Its turn's timer began at its word (E24 M8 T10); a player the game does not
+                // have diverges, as for `Absent`.
+                GameEntry::Begun(player) => {
+                    if self.clock.begin(*player) {
+                        self.entries.push(entry.clone());
+                    }
+                    continue;
+                }
                 // The colour's computer's memory as it stood (E31 T5d1): one of another encoding
                 // a fresh memory; a player the game does not have diverges, as for `Absent`.
                 GameEntry::Memory(player, bytes) => {
@@ -1053,6 +1112,11 @@ impl<'r> GameSession<'r> {
                         mind.kept = true;
                         self.entries.push(entry.clone());
                     }
+                    continue;
+                }
+                // Goes on from a save (E24 M8): made after the commands that say who plays.
+                GameEntry::Loaded => {
+                    self.free();
                     continue;
                 }
                 // The re-run's own follows its command; the two are compared below.
@@ -1096,9 +1160,11 @@ impl<'r> GameSession<'r> {
             facts: (FactsInputs::default(), Vec::new()),
             met: None,
             quests: Vec::new(),
+            presence: presence::Presence::default(),
+            holds: held::Holds::default(),
         };
         let mut clock = clock::Timers::new(options.clock, state.players());
-        clock.sync(&state, None);
+        clock.sync(&state, None, (None, false));
         let mut counts = bounds::Counts::new(options.commands, state.players());
         counts.sync(&state, None);
         let mind = || Mind {
@@ -1111,6 +1177,7 @@ impl<'r> GameSession<'r> {
             viewers: vec![viewer; state.players()],
             minds: (0..state.players()).map(|_| mind()).collect(),
             autos: vec![None; state.players()],
+            left: None,
             variant: Variant::Faithful,
             state,
             manifest,
@@ -1126,6 +1193,7 @@ impl<'r> GameSession<'r> {
             seats: Seats::Host,
             started: true,
             host: None,
+            passed: false,
             paused: false,
             logins: BTreeMap::new(),
             computer: None,
@@ -1140,6 +1208,9 @@ impl<'r> GameSession<'r> {
             map: None,
             grace: None,
             painter: None,
+            names: Vec::new(),
+            saves: false,
+            resumes: false,
         })
     }
 
@@ -1165,8 +1236,9 @@ impl<'r> GameSession<'r> {
     /// The game's start's events (E16 M5 T11, as a battle's start's, CLT-Q20; whole since E09
     /// T92a, MCL-Q311 (a)): what the first group's turn start told inside the build, whose turn
     /// starts there with no sink (`h3_game::GameState::start_events`: day 1's timed and town
-    /// events with the treasury's changes, the builds, their views and visits, the creatures'
-    /// views, but its `TurnStarted`, which the turn under way tells), goes to every viewer as a
+    /// events with the treasury's changes, the builds, their views and visits, the creatures added
+    /// and their views, since v158 last its heroes' movement and marks they changed, but its
+    /// `TurnStarted`, which the turn under way tells), goes to every viewer as a
     /// later turn start's does ([`told_events`]), in the order it fired, in one `GameStartEvents`
     /// (v143; until v142 each town event's `TownEventFired` alone in a `GameEvents`), after its
     /// `GameSnapshot`, which shows what they made (told, not folded), and before any turn; a
@@ -1214,21 +1286,18 @@ impl<'r> GameSession<'r> {
             |n| ServerMessage::GameSnapshot { n, observation },
             out,
         );
-        let clock = self
-            .clock
-            .view(&self.state, player, self.started && !self.paused);
+        let clock = self.clock.view(&self.state, player, self.started);
         viewer.tell_clock(player, (clock, self.clock.at), true, out);
     }
 
     /// Handles what connection `conn` sent after its hello (E16 M5 T8a); the frames to send go to
     /// `out`. `GameJoin` takes or re-takes a seat, `GameCommand` is applied as the seat's
-    /// player's unless it is a resend (E16 M5 T8b: the module's numbers), `Pause` is the host's
-    /// pause or another seat's ask (T8b), `Leave` frees the seat and closes. A battle's `Join` is
+    /// player's unless it is a resend (E16 M5 T8b: the module's numbers), `Leave` frees the seat and closes. A battle's `Join` is
     /// refused `NoSuchGame` and its `Command` rejected `NotSeated`; the hello, the ping and the
     /// account's requests are the connection's ([`crate::connection`]), the lobby's the host's;
     /// `FetchRecord` gives the seat's record (E16 M5 T9b), `GameQuery` the server's answer for
     /// the seat's player (T11), `Say` a chat line sent on to the other seats (E24 M8 T5b2c4a,
-    /// [`chat`]); a battle's other messages are none of a whole game's yet: they are ignored here
+    /// [`chat`]), `TradeHeld` the artifact on the seat's cursor (E24 M6 T9, [`held`]); a battle's other messages are none of a whole game's yet: they are ignored here
     /// (its `Query` is the whole game's `GameQuery::Battle`).
     pub fn handle(&mut self, conn: ConnId, message: ClientMessage, out: &mut Vec<Outbound>) {
         match message {
@@ -1239,7 +1308,6 @@ impl<'r> GameSession<'r> {
             } => self.join(conn, (game, player), token.as_deref(), out),
             ClientMessage::GameCommand { seq, command } => self.command(conn, seq, command, out),
             ClientMessage::GameQuery { seq, query } => self.ask(conn, seq, query, out),
-            ClientMessage::Pause { seq } => self.pause(conn, seq, out),
             ClientMessage::FetchRecord { seq } => self.fetch_record(conn, seq, out),
             ClientMessage::FetchReplay { seq } => self.fetch_replay(conn, seq, out),
             ClientMessage::FetchMap { seq } => self.fetch_map(conn, seq, out),
@@ -1247,22 +1315,35 @@ impl<'r> GameSession<'r> {
             ClientMessage::Resign { seq } => self.resign(conn, seq, out),
             ClientMessage::SetSpectators { seq, open } => self.set_spectators(conn, seq, open, out),
             ClientMessage::Say { to, text } => self.say(conn, to, text, out),
+            ClientMessage::TradeHeld { place } => self.hold(conn, place, out),
             ClientMessage::GameAuto { seq, cast } => self.auto(conn, seq, cast, out),
             ClientMessage::GameAutoAnswer { seq, ok } => self.auto_answer(conn, seq, ok, out),
+            ClientMessage::TurnBegun { day } => self.turn_begun(conn, day, out),
+            // The save is the host's to make (E24 M8, v168), which takes the request before.
+            ClientMessage::SaveGame { seq, name } => {
+                if self.may_save(conn, (seq, &name), out).is_some() {
+                    out.push(refused(conn, Refusal::SaveFailed));
+                }
+            }
             ClientMessage::Leave {} => {
                 self.disconnected(conn);
                 out.push(goodbye(conn, GoodbyeReason::Left));
             }
             // A battle's: a whole game is none, nor a seat of one; nor a game in setup's (E24 M8
-            // T7b1).
+            // T7b1), a join too: one that waited behind the file its setup began with (T9, R7-1).
             ClientMessage::Join { .. }
+            | ClientMessage::JoinSetup { .. }
             | ClientMessage::SetupMaps { .. }
             | ClientMessage::SetupSelect { .. }
             | ClientMessage::SetupHeroes { .. }
-            | ClientMessage::SetupColour { .. }
+            | ClientMessage::SetupColours { .. }
+            | ClientMessage::SetupLook { .. }
             | ClientMessage::SetupSet { .. }
             | ClientMessage::SetupOptions { .. }
-            | ClientMessage::SetupPanel { .. } => out.push(refused(conn, Refusal::NoSuchGame)),
+            | ClientMessage::SetupPanel { .. }
+            | ClientMessage::SetupBegin { .. }
+            | ClientMessage::SetupSelectSave { .. }
+            | ClientMessage::SetupLoad { .. } => out.push(refused(conn, Refusal::NoSuchGame)),
             ClientMessage::Command { seq, .. } => out.push(unseated(conn, seq)),
             ClientMessage::Hello { .. }
             | ClientMessage::Ping { .. }
@@ -1289,11 +1370,33 @@ impl<'r> GameSession<'r> {
             | ClientMessage::ListPeers { .. }
             | ClientMessage::Lists { .. }
             | ClientMessage::Query { .. }
+            | ClientMessage::Pause { .. }
             | ClientMessage::ProposePause { .. }
             | ClientMessage::AnswerPause { .. }
             | ClientMessage::OpenSetup { .. }
-            | ClientMessage::JoinSetup { .. } => {}
+            | ClientMessage::DropSave { .. } => {}
         }
+    }
+
+    /// `TurnBegun` (E24 M8 T10, v163; MCL-Q168 (b)): the seat's screen begins its player's turn of
+    /// `day`, whose timer then runs ([`clock`]), an entry ([`GameEntry::Begun`]) before its
+    /// `GameClock`. Nothing where nothing waits for it: another day's turn, a timer that runs, a
+    /// game that does not. A connection without a seat is told `NotSeated`, numbered 0, as a chat
+    /// line's.
+    fn turn_begun(&mut self, conn: ConnId, day: u32, out: &mut Vec<Outbound>) {
+        let Some(player) = self.seat_of(conn) else {
+            return out.push(game_unseated(conn, 0));
+        };
+        if !self.timed() || !self.clock.begins(&self.state, player, day) {
+            return;
+        }
+        // The time counted so far, the wait's, precedes it.
+        self.flush();
+        self.clock.begin(player);
+        self.entries.push(GameEntry::Begun(player));
+        let mut frames = Vec::new();
+        self.tell_clocks(&mut frames);
+        self.route(frames, out);
     }
 
     /// The host's word that connection `conn` is logged in as the account `login` (E16 M5 T8a,
@@ -1323,22 +1426,10 @@ impl<'r> GameSession<'r> {
         self.started
     }
 
-    /// Whether the game paused (E16 M5 T8b), or a restored journal ended with its pause, and no
-    /// seat was taken since: the host may drop the session, the journal is the game.
+    /// Whether the re-run journal, one from before v168, ended with the game's pause (E16 M5 T8b): its
+    /// host stops the game, whose players were gone. Nothing else of the game says so.
     pub const fn paused(&self) -> bool {
         self.paused
-    }
-
-    /// Pauses the running game if no connection holds a seat of it (E16 M5 T9b, as a battle's
-    /// `Session::suspend`: the host's sweep, its seats stayed empty), an entry: whether it paused.
-    /// A seat's join resumes it.
-    pub fn suspend(&mut self, out: &mut Vec<Outbound>) -> bool {
-        // A void game's host ends it (E16 M5 T24, as `pause`).
-        if self.phase() != Phase::Running || self.seated() || self.void() {
-            return false;
-        }
-        self.halt(out);
-        true
     }
 
     /// Whether the connection `conn` holds a seat (E16 M5 T9a): one that does not, after its
@@ -1353,15 +1444,12 @@ impl<'r> GameSession<'r> {
     }
 
     /// Where the game is, as the lobby lists it (E16 M5 T9a): waiting until every seat was held
-    /// at once, then running, or paused by its host, and over once the engine ended it (E16 M7
-    /// T2, GAM-END-007).
+    /// at once, then running, and over once the engine ended it (E16 M7 T2, GAM-END-007).
     pub const fn phase(&self) -> Phase {
         if !self.started {
             Phase::Waiting
         } else if self.over() {
             Phase::Over
-        } else if self.paused {
-            Phase::Paused
         } else {
             Phase::Running
         }
@@ -1387,7 +1475,7 @@ impl<'r> GameSession<'r> {
     }
 
     /// `GameJoin` of `player`'s seat in `game` with `token` (E16 M5 T8a): takes or re-takes it;
-    /// taken the first time, an entry (T8b), and a paused game resumes (an entry).
+    /// taken the first time, an entry (T8b).
     fn join(
         &mut self,
         conn: ConnId,
@@ -1428,12 +1516,20 @@ impl<'r> GameSession<'r> {
         // Its stretch away ends (E16 M7 T3): what it counted and did not journal yet goes with it.
         seat.pending = 0;
         let back = core::mem::take(&mut seat.away) > 0;
-        // Every human's seat (E24 M8 T4b: a colour built as the computer's has no holder).
+        // It hears its end, if it missed it, and of the other seats afresh (E24 M8 T8b).
+        seat.missed = false;
+        self.viewers[usize::from(player)].presence = presence::Presence::default();
+        // Nor of what its trade's other player holds, nor holds itself (E24 M6 T9).
+        self.viewers[usize::from(player)].holds = held::Holds::default();
+        // Every human's seat (E24 M8 T4b: a colour built as the computer's has no holder; nor has
+        // one that lost before the save a loaded game goes on from, v168).
+        let state = &self.state;
+        let plays = |player| state.human(player) == Some(true) && state.defeated(player).is_none();
         let mut players = seats.iter().zip(players());
-        let held = players
-            .all(|(seat, player)| seat.holder.is_some() || self.state.human(player) == Some(false));
+        let held = players.all(|(seat, player)| seat.holder.is_some() || !plays(player));
         let manifest = self.manifest.clone();
-        let spectators = self.may_be_watched();
+        let spectators = self.takes_spectators();
+        let (names, saves) = (self.names.clone(), self.saves);
         out.push(reply(
             conn,
             &ServerMessage::GameJoined {
@@ -1443,14 +1539,13 @@ impl<'r> GameSession<'r> {
                 manifest,
                 last,
                 spectators,
+                names,
+                saves,
             },
         ));
         let (player, mut frames) = (PlayerId::new(player), Vec::new());
         if first {
             self.issue(player, login);
-        }
-        if core::mem::take(&mut self.paused) {
-            self.entries.push(GameEntry::Resumed);
         }
         if back {
             self.entries.push(GameEntry::Back(player));
@@ -1459,7 +1554,7 @@ impl<'r> GameSession<'r> {
         if self.started {
             // Its open question, which its side waits for (E24 M8 T6c).
             self.retell(player, &mut frames);
-            // A resumed game may be the computer's to play (E16 M5 T10), or the system's (T16);
+            // A restored game may be the computer's to play (E16 M5 T10), or the system's (T16);
             // their commands' turns are every player's, the joiner's too.
             if !self.drive(&mut frames) {
                 self.turn(player, &mut frames);
@@ -1470,7 +1565,9 @@ impl<'r> GameSession<'r> {
                 self.entries.push(GameEntry::Watchable);
             }
             self.entries.push(GameEntry::Started);
-            self.opening(&mut frames);
+            if !self.resumes {
+                self.opening(&mut frames);
+            }
             // The snapshots told the clocks of a game not yet started: the first turn's timer
             // runs now (E16 M5 T19, the 2b reviewer's).
             self.tell_clocks(&mut frames);
@@ -1504,6 +1601,7 @@ impl<'r> GameSession<'r> {
         let Some(player) = self.seat_of(conn) else {
             return out.push(game_unseated(conn, seq));
         };
+        self.let_go(player);
         let mut frames = Vec::new();
         if !self.resend(player, seq, &mut frames) {
             // A battle side whose question is open waits for its answer (E24 M8 T6c).
@@ -1542,35 +1640,6 @@ impl<'r> GameSession<'r> {
         true
     }
 
-    /// `Pause` (E16 M5 T8b, as a battle's): the host's pauses the running game; another seat's is
-    /// told to every player (`GamePauseAsked`), once until the game moves on. A void game pauses
-    /// no more (E16 M5 T24, 2c's reviewer: voided in the host's step before the message, its host
-    /// ends it): `NotStarted`, as its commands.
-    fn pause(&mut self, conn: ConnId, seq: u32, out: &mut Vec<Outbound>) {
-        let Some(player) = self.seat_of(conn) else {
-            return out.push(game_unseated(conn, seq));
-        };
-        let mut frames = Vec::new();
-        // A paused game's seats are not held: a seat asks only in a game that started and runs.
-        if !self.started || self.void() {
-            self.reject(player, seq, GameReject::NotStarted {}, &mut frames);
-        } else if self.over() {
-            // An ended game pauses no more (E16 M7 T2): refused as its commands.
-            self.reject(player, seq, GameReject::GameOver {}, &mut frames);
-        } else if self.host == Some(player) {
-            return self.halt(out);
-        } else if core::mem::replace(&mut self.taken_mut()[player.index()].asked, true) {
-            self.reject(player, seq, GameReject::AlreadyAsked {}, &mut frames);
-        } else {
-            let asked = player.raw();
-            for (to, viewer) in players().zip(&mut self.viewers) {
-                let message = |n| ServerMessage::GamePauseAsked { n, player: asked };
-                viewer.post(to, message, &mut frames);
-            }
-        }
-        self.route(frames, out);
-    }
-
     /// `FetchRecord` (E16 M5 T9b): the seat's player's record ([`GameSession::record`]), answered
     /// `Record` with the number of its last message (the answer takes none, as a battle's).
     fn fetch_record(&self, conn: ConnId, seq: u32, out: &mut Vec<Outbound>) {
@@ -1586,7 +1655,8 @@ impl<'r> GameSession<'r> {
     /// `FetchReplay` (E16 M7 T2, as a battle's): the game's replay, for a seat once the game is
     /// over and its host published it ([`GameSession::publish_replay`]), answered `Replay` with
     /// the number of the seat's last message (the answer takes none, as `Record`); before the end
-    /// `NotOver`, a withheld one `Unverified`, each a rejection of its seat's.
+    /// `NotOver`, a withheld one `Unverified`, one held back for a save `SaveKept`, each a rejection
+    /// of its seat's.
     fn fetch_replay(&mut self, conn: ConnId, seq: u32, out: &mut Vec<Outbound>) {
         let Some(player) = self.seat_of(conn) else {
             return out.push(game_unseated(conn, seq));
@@ -1597,6 +1667,7 @@ impl<'r> GameSession<'r> {
                 return out.push(reply(conn, &ServerMessage::Replay { n, seq, replay }));
             }
             (true, Published::Withheld) => GameReject::Unverified {},
+            (true, Published::Held) => GameReject::SaveKept {},
             _ => GameReject::NotOver {},
         };
         let mut frames = Vec::new();
@@ -1620,6 +1691,7 @@ impl<'r> GameSession<'r> {
             }
             (true, Published::Replay(_), None) => GameReject::NoMapFile {},
             (true, Published::Withheld, _) => GameReject::Unverified {},
+            (true, Published::Held, _) => GameReject::SaveKept {},
             _ => GameReject::NotOver {},
         };
         let mut frames = Vec::new();
@@ -1680,7 +1752,7 @@ impl<'r> GameSession<'r> {
         let manifest = self.manifest.clone();
         out.push(reply(conn, &ServerMessage::GameWatching { game, manifest }));
         let mut watcher = Watcher { conn, n: 0 };
-        let (running, at) = (self.started && !self.paused, self.clock.at);
+        let (running, at) = (self.started, self.clock.at);
         for (player, viewer) in players().zip(&self.viewers) {
             let n = viewer.n;
             let mut observation =
@@ -1747,15 +1819,10 @@ impl<'r> GameSession<'r> {
     }
 
     /// Whether a spectator may watch now, as the lobby lists the game (E16 M5 T22b, as a
-    /// battle's `Session::takes_spectators`): it takes them ([`Self::watchable`]), the host
-    /// takes any, and it is not paused. A full game still lists as taking them.
+    /// battle's `Session::takes_spectators`): it takes them ([`Self::watchable`]) and the host
+    /// takes any (T24, SRV-Q38: a seat's `GameJoined` names it). A full game still lists as taking
+    /// them.
     pub const fn takes_spectators(&self) -> bool {
-        self.watchable && self.watchers_limit > 0 && !self.paused
-    }
-
-    /// Whether the game may be watched (E16 M5 T24, SRV-Q38): its setting on a host that takes
-    /// spectators, paused or not; a seat's `GameJoined` names it.
-    pub const fn may_be_watched(&self) -> bool {
         self.watchable && self.watchers_limit > 0
     }
 
@@ -1795,13 +1862,14 @@ impl<'r> GameSession<'r> {
     /// town's hall, its battle's targets), nothing of another player's (none for a player outside
     /// the game); it changes nothing. A puzzle with a map takes the map's pictures of its tiles in
     /// sight from the session's pictures, read at the view's place on the map, which only the
-    /// server knows (E09 T81b2, decision 306: `h3_game::puzzle_origin`, `Puzzle::pictures`).
+    /// server knows (E09 T81b2, decision 306: `h3_game::puzzle_origin`, `Puzzle::pictures`); a
+    /// rumour of the map's own takes its text from the map's texts (E24 M6 T9).
     ///
     /// # Errors
     ///
-    /// `NotStarted` before the game started and while it is paused, as a command.
+    /// `NotStarted` before the game started, as a command.
     pub fn query(&self, player: PlayerId, query: GameQuery) -> Result<GameAnswer, GameReject> {
-        if !self.started || self.paused {
+        if !self.started {
             return Err(GameReject::NotStarted {});
         }
         let mut answer = map::game::answer(&self.state, self.rules, player, query);
@@ -1816,25 +1884,17 @@ impl<'r> GameSession<'r> {
         {
             puzzle.pictures = painter.puzzle(puzzle, origin);
         }
+        // rule: GAM-RUM-002
+        if let (
+            GameAnswer::Rumour {
+                rumour: Some(rumour),
+            },
+            Some(painter),
+        ) = (&mut answer, &self.painter)
+        {
+            painter.texts.rumour(rumour);
+        }
         Ok(answer)
-    }
-
-    /// Pauses the game (E16 M5 T8b): an entry, and every holder hears `Goodbye { Paused }`.
-    fn halt(&mut self, out: &mut Vec<Outbound>) {
-        self.flush();
-        // A computer player's memory mid-turn (E31 T5d1): a paused game is its journal.
-        self.keep();
-        self.paused = true;
-        self.entries.push(GameEntry::Paused);
-        // A spectator's watch ends with the game's thread (E16 M5 T22a), as a battle's.
-        for watcher in self.watchers.drain(..) {
-            out.push(goodbye(watcher.conn, GoodbyeReason::Paused));
-        }
-        for seat in self.taken_mut() {
-            if let Some(holder) = seat.holder.take() {
-                out.push(goodbye(holder, GoodbyeReason::Paused));
-            }
-        }
     }
 
     /// The frames for players in `frames` (a call's: [`GameSession::system`]'s in a game of
@@ -1886,7 +1946,7 @@ impl<'r> GameSession<'r> {
     /// client: applied as the player's (`Actor::Player`), then told (the module's order). A player
     /// outside the game is told nothing. The in-process host's: its number is only echoed, no
     /// resend is told from a new command (a seat's commands come through
-    /// [`GameSession::handle`], E16 M5 T8b). Before the game started, and while it is paused, it
+    /// [`GameSession::handle`], E16 M5 T8b). Before the game started it
     /// is rejected `NotStarted`.
     ///
     /// # Errors
@@ -1957,9 +2017,7 @@ impl<'r> GameSession<'r> {
         let viewer = &mut self.viewers[player.index()];
         let painter = self.painter.as_ref();
         if viewer.refresh(player, (&self.state, self.rules, painter), out) {
-            let clock = self
-                .clock
-                .view(&self.state, player, self.started && !self.paused);
+            let clock = self.clock.view(&self.state, player, self.started);
             viewer.tell_clock(player, (clock, self.clock.at), true, out);
         }
     }
@@ -2027,6 +2085,8 @@ impl<'r> GameSession<'r> {
     ///
     /// 1. While a level-up holds the game, its default answer when the owner's time or turn ran
     ///    out; nothing else moves then.
+    ///    Else the retreat of a defender handed over in its battle (E24 M8 T10, GAM-END-010;
+    ///    MCL-Q152), then the hand-over of a seat away its grace.
     /// 2. An unowned battle side to act, by the host's computer (none without one: the
     ///    in-process host plays the system actor itself).
     /// 3. A battle side to act that is the computer's, a player's whose turn or chess clock ran
@@ -2094,6 +2154,12 @@ impl<'r> GameSession<'r> {
             return self
                 .overdue_seat(owner)
                 .then(|| vec![system(SystemCommand::HandOver { player: owner })]);
+        }
+        // A defender who left the game in its battle retreats (E24 M8 T10, GAM-END-010).
+        let left = self.left.take();
+        if let Some(player) = left.filter(|player| self.computer_plays(*player)) {
+            let command = h3_battle::Command::Retreat;
+            return Some(vec![system(SystemCommand::Battle { player, command })]);
         }
         if let Some(player) = self.overdue() {
             return Some(vec![system(SystemCommand::HandOver { player })]);
@@ -2188,7 +2254,7 @@ impl<'r> GameSession<'r> {
     /// [`Self::drive`] (the only place it is asked) that left no step due (a computer player's
     /// turn's end, an answer in another's turn; one cut at its bound goes on at once, mid-turn,
     /// where the memory is largest: up to 35 KB against about 300 B at a turn's end on Myth and
-    /// Legend), at a pause and at the host's stop ([`Self::flush_time`]). A crash inside a cut
+    /// Legend) and at the host's stop ([`Self::flush_time`]). A crash inside a cut
     /// turn restores the last kept (ADR-0030 point 5: one turn's destinations at most).
     fn keep(&mut self) {
         for (player, mind) in players().zip(&mut self.minds) {
@@ -2199,16 +2265,22 @@ impl<'r> GameSession<'r> {
         }
     }
 
-    /// Whether the game runs: started, not paused and not void (its timers count, the system
-    /// acts).
+    /// Whether the game runs: started and not void (its timers count, the system acts).
     const fn live(&self) -> bool {
-        self.started && !self.paused && !self.counts.void()
+        self.started && !self.counts.void()
     }
 
     /// Whether the game's timers count and the system acts (E16 M7 T2): it runs and is not over
     /// (an ended game's turns would run on: its players stay acting).
     const fn timed(&self) -> bool {
         self.live() && !self.over()
+    }
+
+    /// Whether its timers and its seats' stretches away count now (E24 M8, v168): it runs and
+    /// somebody is there, a seat's connection or the in-process host. In a game nobody is in they
+    /// stand, so that no colour goes to the computer for want of a player nobody waits for.
+    fn counting(&self) -> bool {
+        self.timed() && (matches!(self.seats, Seats::Host) || self.seated())
     }
 
     /// Whether the game is over (E16 M7 T2; GAM-END-007, the engine's `GameOver`): every command
@@ -2233,6 +2305,13 @@ impl<'r> GameSession<'r> {
         self.replay = Published::Withheld;
     }
 
+    /// The game verified, but its host keeps a save of it, from which it may go on (E24 M8, v168):
+    /// its replay, which holds every secret of the game, is held back, and a `FetchReplay` after the
+    /// end is rejected `SaveKept`.
+    pub fn hold_replay(&mut self) {
+        self.replay = Published::Held;
+    }
+
     /// Whether the game is void (E16 M5 T20, SRV-Q35): the system's commands in one battle reached
     /// the host's bound ([`CommandBounds::system_per_battle`]) with the battle still open, a
     /// battle both of whose sides it plays that its computer did not end. It applies, drives and
@@ -2245,7 +2324,7 @@ impl<'r> GameSession<'r> {
     /// The host's clock reads `now`, in milliseconds (E16 M5 T16; one that goes back is ignored):
     /// call it before every other call, at the session's construction (its first reading counts
     /// nothing: a restore's downtime never counts) and at its [`GameSession::deadline`]. While
-    /// the game runs its running timers count the time since the last reading; each that runs out
+    /// the game runs and somebody is in it (v168) its running timers count the time since the last reading; each that runs out
     /// has the system act for its player (the module's clock), its frames to `out` (a game of
     /// connections' host routes them, [`GameSession::route`]); whatever changed in a player's
     /// clock otherwise is told to it. A step due when the game was restored (a crash between a
@@ -2257,7 +2336,7 @@ impl<'r> GameSession<'r> {
             viewer.clock.1.get_or_insert(at);
         }
         self.drive(out);
-        while at < target && self.timed() {
+        while at < target && self.counting() {
             let Some(end) = self.next_end() else {
                 break;
             };
@@ -2279,14 +2358,14 @@ impl<'r> GameSession<'r> {
 
     /// When the host's clock should next read (E16 M5 T16): the next end of a running timer, or
     /// the time counted reaching [`ELAPSED_EVERY_MS`] first; none while no timer runs (the game
-    /// waits for a command, or is not running) and before the clock's first reading. The last
+    /// waits for a command, is not running, or nobody is in it) and before the clock's first reading. The last
     /// reading while the system's steps are still due (E16 M5 T20: a call took [`DRIVE_STEPS`]).
     pub fn deadline(&self) -> Option<u64> {
         let at = self.clock.at.filter(|_| self.timed())?;
         if self.more {
             return Some(at);
         }
-        let end = self.next_end()?;
+        let end = self.next_end().filter(|_| self.counting())?;
         let journaled = ELAPSED_EVERY_MS.saturating_sub(self.clock.pending).max(1);
         Some(at.saturating_add(end.min(journaled)))
     }
@@ -2364,10 +2443,12 @@ impl<'r> GameSession<'r> {
             .find(|player| self.overdue_seat(*player))
     }
 
-    /// Whether `player`'s seat stayed away its grace and its player is a human still in the game.
+    /// Whether `player`'s seat stayed away its grace and its player is a human still in the game,
+    /// with somebody there to go on without it.
     fn overdue_seat(&self, player: PlayerId) -> bool {
         let away = self.taken().get(player.index()).map(|seat| seat.away);
         matches!((self.grace, away), (Some(grace), Some(away)) if away >= grace)
+            && self.seated()
             && self.in_play(player)
     }
 
@@ -2384,7 +2465,7 @@ impl<'r> GameSession<'r> {
     /// snapshot yet none (E24 M8 T5c1: a seat not joined before the start, whose record begins with
     /// its snapshot, which tells its clock).
     fn tell_clocks(&mut self, out: &mut Vec<GameOutbound>) {
-        let live = self.timed();
+        let live = self.counting();
         for (player, viewer) in players().zip(&mut self.viewers) {
             if viewer.n == 0 {
                 continue;
@@ -2490,8 +2571,7 @@ impl<'r> GameSession<'r> {
     }
 
     /// The engine's `command` from `origin` applied, its events and battles' ends to `sink`, and
-    /// journaled (E16 M5 T8b: a seat's with its number, which the seat keeps with its echo); the
-    /// game moved on: each seat may ask for a pause again.
+    /// journaled (E16 M5 T8b: a seat's with its number, which the seat keeps with its echo).
     fn execute(
         &mut self,
         origin: Origin,
@@ -2499,9 +2579,12 @@ impl<'r> GameSession<'r> {
         sink: &mut impl Sink,
     ) -> Result<(), GameCommandError> {
         let actor = origin.actor();
-        // The side a battle command commands, for its chess clock's increment (E16 M5 T16).
+        // A command the host plays for a connection's seat (a hidden battle's; E24 M8 T6c).
+        let played = matches!((origin, &self.seats), (Origin::Host(_), Seats::Taken(_)));
+        // The side a battle command commands, for its chess clock's increment (E16 M5 T16): one
+        // played for it took no time of its own (T9, R6-8).
         let commander = match (&command, actor) {
-            (h3_game::GameCommand::Battle(_), Actor::Player(player)) => Some(player),
+            (h3_game::GameCommand::Battle(_), Actor::Player(player)) => (!played).then_some(player),
             (h3_game::GameCommand::System(SystemCommand::Battle { player, .. }), _) => {
                 Some(*player)
             }
@@ -2511,16 +2594,28 @@ impl<'r> GameSession<'r> {
             .and_then(|player| own_battle(&self.state, player))
             .map(|own| (BattleKey::of(own), own.1));
         let counted = bounds::Counts::of(&self.state, actor, &command);
+        let setting = matches!(command, h3_game::GameCommand::QuickCombat { .. });
         h3_game::apply(&mut self.state, self.rules, actor, command.clone(), sink)?;
         // The time counted so far precedes the command, which may change what runs; it counted
         // in the state before it.
         self.flush();
-        self.clock.sync(&self.state, commanded);
+        let by = match actor {
+            Actor::Player(player) => Some(player),
+            Actor::System => None,
+        };
+        self.clock.sync(&self.state, by, (commanded, setting));
         self.counts.sync(&self.state, counted);
         self.sync_autos();
-        for seat in self.taken_mut() {
-            seat.asked = false;
-        }
+        self.left = match &command {
+            h3_game::GameCommand::System(SystemCommand::HandOver { player }) => {
+                own_battle(&self.state, *player)
+                    .filter(|(_, side)| *side == BattleSide::Defender)
+                    .map(|_| *player)
+            }
+            _ => None,
+        };
+        // The host's player handed over or defeated: another hosts (E24 M8 T8b).
+        self.pass_host();
         let entry = match origin {
             Origin::Host(actor) => GameEntry::Command(actor, command.clone()),
             Origin::Seat(player, seq) => {
@@ -2544,6 +2639,8 @@ impl<'r> GameSession<'r> {
     /// and a battle's snapshot when one opens for it; then each player that may act its turn.
     fn tell(&mut self, told: Told<'_>, out: &mut Vec<GameOutbound>) {
         let Told { events, ended, .. } = told;
+        // A seat away at its player's end has not heard it (E24 M8 T8b).
+        self.miss(&events);
         for (player, viewer) in players().zip(&mut self.viewers) {
             let engine_viewer = EngineViewer::Player(player);
             let events = told_events(
@@ -2551,18 +2648,23 @@ impl<'r> GameSession<'r> {
                 &events,
                 player,
             );
-            let started = events
-                .iter()
-                .any(|e| matches!(e, GameEvent::BattleStarted { .. }));
+            // The battle its events start last: the snapshot after them is that battle's.
+            let started = events.iter().rev().find_map(|e| match e {
+                GameEvent::BattleStarted { heroes, tile, .. } => Some((*heroes, *tile)),
+                _ => None,
+            });
             // The fold ends a view's battle at its end (`GameObservation::fold`); the battle's
             // last view follows the events.
             let held = viewer.battle.filter(|held| {
                 !(ended.iter()).any(|(owner, key, _)| *owner == player && key == held)
             });
             viewer.post(player, |n| ServerMessage::GameEvents { n, events }, out);
-            let last = ended
-                .iter()
-                .filter(|(owner, _, _)| *owner == player && !started);
+            // Not where the same events started another since, whose own snapshot opens it; the
+            // battle they started and ended (over before its first command: a siege's towers on a
+            // lone weak stack) has no other (E24 M8 T8a).
+            let last = ended.iter().filter(|(owner, key, _)| {
+                *owner == player && started.is_none_or(|battle| key.wire() == battle)
+            });
             for (_, _, observation) in last {
                 let observation = observation.clone();
                 viewer.post(player, |n| ServerMessage::Snapshot { n, observation }, out);
@@ -2649,9 +2751,7 @@ impl<'r> GameSession<'r> {
             viewer.battle = key;
             let painter = self.painter.as_ref();
             let fresh = viewer.refresh(player, (&self.state, self.rules, painter), out);
-            let clock = self
-                .clock
-                .view(&self.state, player, self.started && !self.paused);
+            let clock = self.clock.view(&self.state, player, self.started);
             viewer.tell_clock(player, (clock, self.clock.at), fresh, out);
         }
         self.turns(out);
@@ -2665,9 +2765,10 @@ impl<'r> GameSession<'r> {
     }
 
     /// If `player` may act, its legal commands but those the host's bounds refuse (E16 M5 T18)
-    /// and, while its battle side is to act, the spells its hero may cast; nothing in a battle
-    /// once its turn or its side's chess clock ran out (T19): the computer plays its side then,
-    /// and a battle's legal commands are all battle commands.
+    /// and, while its battle side is to act, the spells its hero may cast; nothing once its turn
+    /// ran out (T19 in a battle; E24 M8 T9, R6-6, after it too): the system plays what is left of
+    /// it, a battle's side the computer's, its level-ups' default answers, its end; nor in a
+    /// battle once its side's chess clock did.
     fn turn(&mut self, player: PlayerId, out: &mut Vec<GameOutbound>) {
         if let Some((legal, castable)) = self.legal(player) {
             self.viewers[player.index()].post(
@@ -2686,9 +2787,9 @@ impl<'r> GameSession<'r> {
         // A side the host plays, or one waiting for its question's answer (E24 M8 T6c).
         if self.computer_plays(player)
             || self.hosted(player)
-            || own_battle(state, player).is_some_and(|(battle, side)| {
-                self.clock.turn_out(state, player) || self.clock.side_out(battle, side)
-            })
+            || self.clock.turn_out(state, player)
+            || own_battle(state, player)
+                .is_some_and(|(battle, side)| self.clock.side_out(battle, side))
         {
             return None;
         }
@@ -2721,6 +2822,12 @@ impl BattleKey {
     /// The key of an open battle, with the side the viewer owns there.
     fn of((battle, _): (&OpenBattle, BattleSide)) -> Self {
         Self::open(battle)
+    }
+
+    /// The battle as `BattleStarted` names it on the wire.
+    fn wire(&self) -> ([Option<u16>; 2], crate::wire::game::Pos) {
+        let heroes = self.heroes.map(|hero| hero.map(HeroId::raw));
+        (heroes, map::game::pos(self.tile))
     }
 
     /// The key of an open battle.
@@ -2766,7 +2873,8 @@ fn own_facts(
 }
 
 /// The engine's `events` as `player`'s `GameEvents` tells them: as it may see them
-/// (`map::game::events`), its score with the game's end (E10 T10c, v100), the map's texts they
+/// (`map::game::events`), its score and the town that ended the game with the game's end (E10
+/// T10c, v100; E24 M8 T10, v163), the map's texts they
 /// show (E24 M8 T3b, MCL-Q62 (a)) and since E12 T34b each world view it is shown ([`viewed`]); a
 /// command's and the game's start's alike (E09 T92a).
 fn told_events(
@@ -2775,7 +2883,10 @@ fn told_events(
     player: PlayerId,
 ) -> Vec<GameEvent> {
     let projected = map::game::events(events, EngineViewer::Player(player));
-    let mut events = map::game::scored(projected, state.score(player));
+    let mut events = map::game::ended(
+        projected,
+        (state.score(player), state.end_town(rules, player)),
+    );
     if let Some(painter) = painter {
         painter.texts.events(&mut events);
     }

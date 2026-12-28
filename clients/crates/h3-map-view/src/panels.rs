@@ -111,7 +111,7 @@ pub fn dialog(
     };
     let hero = match kingdom.selected {
         Selected::Hero(i) => Some(kingdom.heroes.get(i).copied().unwrap_or_default()),
-        Selected::None | Selected::Town(_) => None,
+        Selected::None | Selected::Town(_) | Selected::Ally(..) => None,
     };
     let computer = live
         .computer
@@ -242,20 +242,21 @@ const SLOTS_ID: u16 = 5;
 /// The dialog's items disabled for `kingdom` with `buttons` on a map of `levels` levels (design
 /// §4.1; each with whether it is): the underground on one level, the quest log without a quest,
 /// sleep and cast a spell without a hero selected (unless `buttons` keeps them: [`Buttons::left`],
-/// E24 M5 T1a), move hero and next hero as `buttons` (move hero
+/// E24 M5 T1a) or one selected unseen ([`Buttons::off`], E24 M7 T9), move hero and next hero as `buttons` (move hero
 /// with a hero selected only), each list's up arrow at its top and its down arrow when no more than
 /// its slots lie below the top.
 #[must_use]
 pub fn disabled(kingdom: &Kingdom, buttons: Buttons, levels: usize) -> [(u16, bool); 10] {
     // (The four a hot seat's start enables before its full redraw: [`STARTED`].)
     let hero = matches!(kingdom.selected, Selected::Hero(_));
+    let shown = (hero && !buttons.off) || buttons.left;
     let [heroes_top, towns_top] = kingdom.tops;
     [
         (id::UNDERGROUND, levels < 2),
         (id::QUESTS, !kingdom.quests),
-        (id::SLEEP, !(hero || buttons.left)),
+        (id::SLEEP, !shown),
         (id::MOVE_HERO, !(hero && buttons.move_hero)),
-        (id::CAST, !(hero || buttons.left)),
+        (id::CAST, !shown),
         (id::NEXT_HERO, !buttons.next_hero),
         (id::HEROES[0], heroes_top == 0),
         (
@@ -286,7 +287,7 @@ pub fn selections(layout: &AdventureLayout, lists: &ListArt, live: &Live) -> Vec
     let [x, y] = layout.dialog.place;
     let first = match selected {
         Selected::Town(_) => id::TOWN_PICTURES,
-        Selected::None | Selected::Hero(_) => id::FRAMES,
+        Selected::None | Selected::Hero(_) | Selected::Ally(..) => id::FRAMES,
     };
     match layout.dialog.item(first.saturating_add(slot)) {
         Some(Item::Picture(p)) => Vec::from([Draw::Picture {

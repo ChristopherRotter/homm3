@@ -529,7 +529,7 @@ fn the_hash_sees_the_owners_and_the_weekly_contents() {
 
 /// What `viewer` sees of the typed objects, in map order.
 fn views(state: &AdventureState, rules: &Rules, viewer: PlayerId) -> Vec<ObjectView> {
-    state.observe(&rules.0, &rules.1, viewer).objects
+    state.observe(&rules.0, &rules.1, &[], viewer).objects
 }
 
 // covers: ADV-OWN-003, ADV-FOG-006

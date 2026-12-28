@@ -2,6 +2,7 @@ use super::*;
 use alloc::collections::BTreeMap;
 
 use h3_map::Limits;
+use h3_map::model::Version;
 use h3_map::writer::{self, AnyObject, MapObject, ObjectTemplate, TownBuildings, TownEvent};
 
 use crate::art::MapArt;
@@ -603,6 +604,46 @@ towns = [
 }
 
 #[test]
+fn a_map_s_kind_and_an_underground_town() {
+    // E24 M6 T9 (design-m6 §6.59): the file's format by the situation's `kind`, a town below.
+    let template = ObjectTemplate::from_objects_txt(&format!(
+        "avccast0.def {} {} 111111111 111111111 98 0 0 0",
+        "1".repeat(48),
+        "0".repeat(47) + "1"
+    ));
+    let templates = [template.unwrap()];
+    let text = r#"size = 36
+terrain = "grass"
+underground = { terrain = "subterranean", towns = [{ at = [20, 10], faction = 0, owner = 0, buildings = "fort", name = "Below" }] }
+heroes = [{ at = [34, 34], class = 2 }, { at = [34, 1], owner = 1 }]
+view = [0, 0, 0]
+"#;
+    let written = |text: &str| {
+        let situation = Situation::parse(text).unwrap();
+        assert!(situation.needs_templates());
+        let (map, extras) = situation.build(&BTreeMap::new(), &templates).unwrap();
+        let layout = writer::Layout::default();
+        let bytes = writer::write_laid_out(&map, &extras, &layout, situation.format()).unwrap();
+        h3_map::parse(&bytes, &Limits::default()).unwrap()
+    };
+    for (kind, version) in [
+        ("", Version::Sod),
+        ("kind = \"ab\"\n", Version::Ab),
+        ("kind = \"roe\"\n", Version::RoE),
+    ] {
+        let raw = written(&format!("{kind}{text}"));
+        assert_eq!(raw.header.version, version);
+        assert!(raw.objects.iter().any(|o| o.pos.z == 1));
+    }
+    let none = text.replace("faction = 0", "faction = 2");
+    let refused = Situation::parse(&none).unwrap();
+    assert_eq!(
+        refused.build(&BTreeMap::new(), &templates).unwrap_err(),
+        "town at [20, 10]: no template of faction 2"
+    );
+}
+
+#[test]
 fn heroes_of_every_colour_and_class_and_boats() {
     let boat = |kind| {
         ObjectTemplate::from_objects_txt(&format!(
@@ -1179,6 +1220,12 @@ fn the_status_windows_writes() {
             "{hero} {town}"
         );
     }
+    // An ally's hero (E24 M7 T9): one of Red's team written into Red's town.
+    let allied = format!("{town_selected}\nteams = [0, 0, 1, 2, 3, 4, 5, 6]");
+    assert_eq!(
+        build("", ", garrison_hero = [9, 9]", &allied).map(|_| ()),
+        Ok(())
+    );
     // E24 M5 T6b (design §5.34): another colour's town's garrison, written without a selection
     // (no list shows it); its garrison hero still refused.
     let theirs = |extra: &str| {
@@ -1785,6 +1832,80 @@ visits = [{ at = [5, 10], aggression = -4 }, { at = [7, 7], gold = 1000 }]"#,
             "{bad}"
         );
     }
+}
+
+/// E24 M8 T9: a Sign's, an Ocean Bottle's and an unguarded event's text; a message on another
+/// class, with guards or without the event's rewards refused.
+#[test]
+fn texts_of_signs_bottles_and_events() {
+    let line = |def: &str, class| {
+        ObjectTemplate::from_objects_txt(&format!(
+            "{def} {} {} 111111111 111111111 {class} 0 0 0",
+            "1".repeat(48),
+            "0".repeat(48)
+        ))
+        .unwrap()
+    };
+    let templates = [
+        line("sign.def", 91),
+        line("bottle.def", 59),
+        line("event.def", 26),
+        line("dec.def", 116),
+    ];
+    let built = |objects: &str| {
+        Situation::parse(&format!(
+            "size = 36\nterrain = \"grass\"\nheroes = [{{ at = [4, 4] }}, {{ at = [34, 1], owner = 1 }}]\nview = [0, 0, 0]\nobjects = [{objects}]"
+        ))
+        .unwrap()
+        .build(&BTreeMap::new(), &templates)
+    };
+    let (map, _) = built(
+        r#"{ def = "sign.def", at = [5, 8], message = "Go back." },
+        { def = "bottle.def", at = [6, 8], message = "" },
+        { def = "event.def", at = [7, 8], message = "A gift.", rewards = { mana = 3 } }"#,
+    )
+    .unwrap();
+    let bodies: Vec<&RewardBody> = map
+        .objects
+        .iter()
+        .filter_map(|o| match o {
+            MapObject::Reward(reward) => Some(&reward.body),
+            _ => None,
+        })
+        .collect();
+    let [sign, bottle, RewardBody::Event(event)] = bodies[..] else {
+        panic!("three bodies: {bodies:?}");
+    };
+    assert_eq!(*sign, RewardBody::Sign("Go back.".into()));
+    assert_eq!(*bottle, RewardBody::Sign(String::new()));
+    let message = event.message.as_ref().unwrap();
+    assert_eq!((message.text.as_str(), message.guards), ("A gift.", None));
+    assert_eq!(event.rewards.mana, 3);
+    let refused = |object: &str, class: u32| {
+        let why = built(object).unwrap_err();
+        assert!(
+            why.ends_with(&format!(
+                "a message its class {class} does not take, or with another body"
+            )),
+            "{why}"
+        );
+    };
+    refused(r#"{ def = "dec.def", at = [5, 8], message = "a" }"#, 116);
+    refused(r#"{ def = "event.def", at = [5, 8], message = "a" }"#, 26);
+    refused(
+        r#"{ def = "event.def", at = [5, 8], message = "a", rewards = {}, guards = { army = [[0, 1]] } }"#,
+        26,
+    );
+    for body in ["amount = 1", "spell = 1", "skills = [1]", "rewards = {}"] {
+        refused(
+            &format!(r#"{{ def = "sign.def", at = [5, 8], message = "a", {body} }}"#),
+            91,
+        );
+    }
+    refused(
+        r#"{ def = "sign.def", at = [5, 8], message = "a", monster = { count = 1, disposition = 0 } }"#,
+        91,
+    );
 }
 
 /// E24 M5 T6b (design §5.34): a garrison's guards are its army, the garrison its owner's (a

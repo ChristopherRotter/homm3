@@ -8,16 +8,18 @@
 //! town state (`TRAPS.md`, the search's town travel).
 
 use alloc::vec::Vec;
+use core::cell::Cell;
 
 use h3_adventure::search::{GatePurse, GateTown};
-use h3_adventure::{Pos, SearchAsks};
+use h3_adventure::{ComputerSearch, Pos, SearchAsks, SearchStart};
 use h3_content::ResourceId;
-use h3_contracts::{PlayerId, TownId};
+use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_towns::{BuildingId, Town};
 
 use super::super::build;
 use super::super::objects;
 use super::super::towns::Asked;
+use super::boxed::boxed;
 use crate::{GameRuleset, GameState};
 
 #[cfg(test)]
@@ -163,8 +165,48 @@ impl Gates {
 
 /// The asks of the threat fold's searches (mode 3: CPU-STA-004's reach of each enemy hero, the
 /// danger map's, CPU-WLK-010): no danger, no fight answer (mode 3 asks none: 0, as
-/// `h3_adventure::NoAsks`), no boat marks, the built gates ([`Gates::built`]).
-pub(in crate::computer) struct Threat<'g>(pub(in crate::computer) &'g Gates);
+/// `h3_adventure::NoAsks`), no boat marks, the built gates ([`Gates::built`]); the hero lifted off
+/// its tile meanwhile: none in the fold, the hero whose danger map it is ([`super::danger_map`]:
+/// the original lifts it just before, CPU-WLK-015).
+pub(in crate::computer) struct Threat<'g> {
+    /// The built gates.
+    gates: &'g Gates,
+    /// The hero lifted off its tile, if one is.
+    lifted: Option<HeroId>,
+    /// Whether the search asked of a passage it may go through: a teleporter, a built gate.
+    passed: Cell<bool>,
+}
+
+impl<'g> Threat<'g> {
+    /// The asks with the built gates `gates` and the hero lifted off its tile, if one is.
+    pub(in crate::computer) const fn new(gates: &'g Gates, lifted: Option<HeroId>) -> Self {
+        Self {
+            gates,
+            lifted,
+            passed: Cell::new(false),
+        }
+    }
+
+    /// The enemy hero's search from `start` with these asks (`AdventureState::computer_search`),
+    /// read in a box around it where nothing it does leaves the box ([`boxed`]).
+    pub(in crate::computer) fn search(
+        &self,
+        state: &GameState,
+        rules: &GameRuleset,
+        start: &SearchStart,
+    ) -> Option<ComputerSearch> {
+        let (core, part) = (rules.core(), rules.adventure());
+        let adventure = state.adventure();
+        let map = adventure.map();
+        let search = |start: &SearchStart| {
+            self.passed.set(false);
+            adventure.computer_search(core, part, state.heroes(), start, self)
+        };
+        boxed((map.width(), map.height()), start, search, || {
+            self.passed.get()
+        })
+    }
+}
 
 impl SearchAsks for Threat<'_> {
     fn fight_answer(&self, _pos: Pos) -> i32 {
@@ -173,6 +215,21 @@ impl SearchAsks for Threat<'_> {
 
     // rule: CPU-PLN-010
     fn castle_gate(&self, town: TownId) -> Option<GateTown> {
-        self.0.town(town)
+        let gate = self.gates.town(town);
+        if gate == Some(GateTown::Built) {
+            self.passed.set(true);
+        }
+        gate
+    }
+
+    /// None is closed; the ask itself tells that the search goes through one.
+    fn teleporter_closed(&self, _pos: Pos) -> bool {
+        self.passed.set(true);
+        false
+    }
+
+    // rule: CPU-WLK-015
+    fn lifted(&self) -> Option<HeroId> {
+        self.lifted
     }
 }

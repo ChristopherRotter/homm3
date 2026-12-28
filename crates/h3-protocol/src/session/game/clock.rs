@@ -3,8 +3,12 @@
 //! the host's clock:
 //!
 //! - **A turn's timer** per player, the map offer's turn duration ([`Clock::turn_ms`], one of the
-//!   original's eleven), started afresh at each of the player's turns. It runs while the game runs
-//!   (started, not paused), the player's turn is running, no level-up holds the game and the
+//!   original's eleven), started afresh at each of the player's turns. It starts once the
+//!   player's screen begins the turn (E24 M8 T10, MCL-Q168 (b), the original's): it waits for the
+//!   seat's word ([`super::GameSession`]'s `TurnBegun`) or its first accepted command of the turn,
+//!   at most [`Clock::begin_ms`], which count as a timer does; none in a game without it (the
+//!   in-process host's, one begun before). It runs while the game runs
+//!   (started, a seat held: nobody's time counts in a game nobody is in), the player's turn is running, no level-up holds the game and the
 //!   player does not fight another player's side; a battle against a monster or a neutral
 //!   garrison does not stop it. At its end the server ends the turn: each open decision answered by its default,
 //!   a battle played out by the computer for the player's side, then the turn ended, every step
@@ -14,21 +18,24 @@
 //!   started afresh at each command the hold admits (each answers a level-up); at its end the
 //!   system answers it by its default.
 //! - **The chess clocks** of a battle between two players' sides (both sides owned: two heroes,
-//!   or a hero and a player's garrison without one, E16 M5 T19), under a limited turn
-//!   duration (the user, SRV-Q32: Fischer's): each side starts at [`Allowance::base_ms`] and
-//!   gains [`Allowance::increment_ms`] after each of its accepted battle commands; only the side
-//!   to act's runs; a side whose clock runs out is the computer's for the rest of the battle (no
-//!   increment revives it). The attacker's turn timer stops meanwhile and resumes after the
-//!   battle with what it had left (SRV-Q32).
+//!   or a hero and a player's garrison without one, E16 M5 T19), only where the offer sets them
+//!   ([`Clock::battle`]; the user, 2026-12-22, E24 M8: such a battle has no limit by default, the
+//!   original's) and under a limited turn duration (the user, SRV-Q32: Fischer's): each side
+//!   starts at [`Allowance::base_ms`] and gains [`Allowance::increment_ms`] after each of its
+//!   accepted battle commands (those its seat gave: none that the host played for it in a hidden
+//!   battle, E24 M8 T9, R6-8); only the side to act's runs; a side whose clock runs out is the
+//!   computer's for the rest of the battle (no increment revives it). The attacker's turn timer
+//!   stops through every such battle, limited or not, and resumes after it with what it had left
+//!   (SRV-Q32).
 //!
 //! **The journal.** The time the running timers counted is an entry
 //! ([`super::GameEntry::Elapsed`]), journaled before the next entry that may change what runs (a
-//! command, a pause), at a timer's end, and at the latest after [`ELAPSED_EVERY_MS`]: a restore
+//! command), at a timer's end, and at the latest after [`ELAPSED_EVERY_MS`]: a restore
 //! re-runs it with the commands, so the running turn keeps its time left; the server's downtime
 //! never counts (the host's clock restarts with the session, its first reading counting nothing),
 //! and a crash gives the running timers back at most the time not journaled yet.
 //!
-//! Provisional (the 2b review list): the defaults, [`ELAPSED_EVERY_MS`], a timer told only to its
+//! Provisional (the 2b review list): the default, [`ELAPSED_EVERY_MS`], a timer told only to its
 //! player, the increment after every battle command (a hero's cast too), a duel's clocks stopped
 //! while a level-up holds the game, the level-up's time restarted at each admitted command.
 
@@ -47,21 +54,31 @@ pub struct Clock {
     /// A turn's duration, the map offer's (one of the original's eleven); `None`: unlimited, no
     /// turn timer and no chess clock (the game waits for its players).
     pub turn_ms: Option<u64>,
+    /// How long a turn's timer waits at most for its player's word that its screen begins the turn
+    /// (E24 M8 T10, MCL-Q168 (b)); `None`: it starts with the turn.
+    pub begin_ms: Option<u64>,
     /// The time a level-up's owner has while it holds the game, an offer's setting; `None`: the
     /// game waits for it.
     pub level_up_ms: Option<u64>,
     /// Each side's allowance in a battle between two players' sides, under a limited turn
-    /// duration.
-    pub battle: Allowance,
+    /// duration; `None`: such a battle has no limit (E24 M8), a side that does not move holds the
+    /// other as an unlimited turn does.
+    pub battle: Option<Allowance>,
 }
 
 impl Clock {
     /// No timer at all: the game waits for its players (an in-process host's, a replay's).
     pub const UNLIMITED: Self = Self {
         turn_ms: None,
+        begin_ms: None,
         level_up_ms: None,
-        battle: Allowance::DEFAULT,
+        battle: None,
     };
+
+    /// How long a server's turn's timer waits for its player's word (E24 M8 T10, MCL-Q168 (b), the
+    /// user's bound: the original's boxes' own 15 s): a seat that is away or never says it begins
+    /// its time then, so that keeping still wins at most this much a turn.
+    pub const BEGIN_MS: u64 = 15_000;
 
     /// A level-up's time by default (SRV-Q31; kept after T15's survey, SRV-Q33: the original's
     /// dialog has the turn's time, 15 s in its last 15 s).
@@ -77,24 +94,17 @@ pub struct Allowance {
     pub increment_ms: u64,
 }
 
-impl Allowance {
-    /// The default: three minutes, ten seconds a command (SRV-Q32).
-    pub const DEFAULT: Self = Self {
-        base_ms: 180_000,
-        increment_ms: 10_000,
-    };
-}
-
 /// The most time the running timers count before it is journaled (provisional): a crash gives
 /// them back at most this much.
 pub const ELAPSED_EVERY_MS: u64 = 15_000;
 
-/// A player's turn timer: the turn it times (by its day: a player acts once a day) and the time
-/// it used.
+/// A player's turn timer: the turn it times (by its day: a player acts once a day), the time it
+/// used, and what is left of its wait for the player's word (E24 M8 T10; none: it began).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct TurnTimer {
     day: Option<u32>,
     used: u64,
+    begins: u64,
 }
 
 /// A battle's chess clocks, by side.
@@ -112,7 +122,7 @@ pub(super) struct Timers {
     turns: Vec<TurnTimer>,
     /// The time the level-up the game waits for used.
     hold: u64,
-    /// The open battles between two players' sides.
+    /// The open battles between two players' sides that have a limit.
     duels: Vec<DuelClocks>,
     /// The host's clock the timers stand at: none before its first reading.
     pub(super) at: Option<u64>,
@@ -124,6 +134,8 @@ pub(super) struct Timers {
 #[derive(Debug, Clone, Copy)]
 enum Running {
     Turn(usize),
+    /// A turn's timer's wait for its player's word (E24 M8 T10).
+    Begins(usize),
     Hold,
     Duel(usize, BattleSide),
 }
@@ -133,7 +145,7 @@ impl Timers {
     pub(super) fn new(clock: Clock, players: usize) -> Self {
         Self {
             clock,
-            turns: alloc::vec![TurnTimer { day: None, used: 0 }; players],
+            turns: alloc::vec![TurnTimer { day: None, used: 0, begins: 0 }; players],
             hold: 0,
             duels: Vec::new(),
             at: None,
@@ -143,33 +155,46 @@ impl Timers {
 
     /// Follows the game after a change (its build, an accepted command): a turn started afresh
     /// for each player whose turn began, the level-up's time afresh (each command the hold
-    /// admits answers a level-up), a duel's clocks for each battle between players opened, closed ones
-    /// dropped, and the increment of the side `commanded` (the side of a battle command, before
-    /// it) unless its clock ran out.
-    pub(super) fn sync(&mut self, state: &GameState, commanded: Option<(BattleKey, BattleSide)>) {
+    /// admits answers a level-up, but a `setting`, which passes it and answers nothing: E24 M8
+    /// T9, R6-3), a duel's clocks for each battle between players opened, closed ones dropped, and
+    /// the increment of the side `commanded` (the side of a battle command, before it) unless its
+    /// clock ran out. A command of the player `by` but a `setting` begins its turn's timer (E24 M8
+    /// T10): its screen shows the turn, whatever it said; not that of a turn it began itself (the
+    /// next day's, after an End Turn).
+    pub(super) fn sync(
+        &mut self,
+        state: &GameState,
+        by: Option<PlayerId>,
+        (commanded, setting): (Option<(BattleKey, BattleSide)>, bool),
+    ) {
+        if let Some(player) = by.filter(|_| !setting) {
+            self.begin(player);
+        }
         let day = state.day();
         for (player, timer) in players().zip(&mut self.turns) {
             if state.is_acting(player) && timer.day != Some(day) {
                 *timer = TurnTimer {
                     day: Some(day),
                     used: 0,
+                    begins: self.clock.begin_ms.unwrap_or_default(),
                 };
             }
         }
         // After a command the hold admitted, a new level-up's (or none).
-        self.hold = 0;
-        if self.clock.turn_ms.is_none() {
-            return;
+        if !setting {
+            self.hold = 0;
         }
+        let Some(allowance) = self.clock.battle.filter(|_| self.clock.turn_ms.is_some()) else {
+            return;
+        };
         let open = duels(state);
         self.duels
             .retain(|d| open.iter().any(|(key, _)| *key == d.key));
         for (key, _) in open {
             if !self.duels.iter().any(|d| d.key == key) {
-                let base = self.clock.battle.base_ms;
                 self.duels.push(DuelClocks {
                     key,
-                    left: [base; 2],
+                    left: [allowance.base_ms; 2],
                 });
             }
         }
@@ -178,8 +203,30 @@ impl Timers {
             && duel.left[side.index()] > 0
         {
             let left = &mut duel.left[side.index()];
-            *left = left.saturating_add(self.clock.battle.increment_ms);
+            *left = left.saturating_add(allowance.increment_ms);
         }
+    }
+
+    /// Every timer from its start in `state`, as a loaded game's (E24 M8, v168; the original's turn
+    /// timer after a load, 0x4EFE85): the running turns' whole time, their waits for their players'
+    /// words, a held level-up's, the open battles' clocks.
+    pub(super) fn afresh(&mut self, state: &GameState) {
+        *self = Self::new(self.clock, self.turns.len());
+        self.sync(state, None, (None, false));
+    }
+
+    /// `player`'s turn's timer waits no longer for its word (E24 M8 T10); whether it has one (a
+    /// player outside the game has none).
+    pub(super) fn begin(&mut self, player: PlayerId) -> bool {
+        let timer = self.turns.get_mut(player.index());
+        timer.map(|timer| timer.begins = 0).is_some()
+    }
+
+    /// Whether `player`'s running turn of `day` waits for its word (E24 M8 T10).
+    pub(super) fn begins(&self, state: &GameState, player: PlayerId, day: u32) -> bool {
+        state.day() == day
+            && self.turn_left(state, player).is_some()
+            && self.turns[player.index()].begins > 0
     }
 
     /// The timers that run in `state` while the game runs, each with its time left (more than
@@ -197,7 +244,10 @@ impl Timers {
                 && left > 0
                 && !in_duel(state, player)
             {
-                running.push((Running::Turn(index), left));
+                running.push(match self.turns[index].begins {
+                    0 => (Running::Turn(index), left),
+                    begins => (Running::Begins(index), begins),
+                });
             }
         }
         let duels = self.duels.iter().enumerate().filter_map(|(index, duel)| {
@@ -221,6 +271,10 @@ impl Timers {
                 Running::Turn(index) => {
                     let used = &mut self.turns[index].used;
                     *used = used.saturating_add(ms);
+                }
+                Running::Begins(index) => {
+                    let begins = &mut self.turns[index].begins;
+                    *begins = begins.saturating_sub(ms);
                 }
                 Running::Hold => self.hold = self.hold.saturating_add(ms),
                 Running::Duel(index, side) => {
@@ -271,8 +325,9 @@ impl Timers {
             left_ms: u32::try_from(left).unwrap_or(u32::MAX),
             running: live && running && left > 0,
         };
+        let begins = self.begins(state, player, state.day());
         let turn = self.turn_left(state, player).map(|left| {
-            let runs = waiting.is_none() && !in_duel(state, player);
+            let runs = waiting.is_none() && !in_duel(state, player) && !begins;
             timer(left, runs)
         });
         let battle = own_battle(state, player).and_then(|own| {
@@ -293,6 +348,7 @@ impl Timers {
             .flatten();
         GameClock {
             turn,
+            begins,
             battle,
             level_up,
             waits: waiting.is_some_and(|owner| owner != player),
@@ -319,6 +375,7 @@ pub(super) fn same(old: &GameClock, then: u64, new: &GameClock, now: u64) -> boo
     let duel = |old: Option<Duel>| old.map(|d| [Some(d.attacker), Some(d.defender)]);
     let (old_duel, new_duel) = (duel(old.battle), duel(new.battle));
     old.waits == new.waits
+        && old.begins == new.begins
         && timer(old.turn, new.turn)
         && timer(old.level_up, new.level_up)
         && old_duel.is_some() == new_duel.is_some()

@@ -1,0 +1,19 @@
+# The Linux client's build image (E22 M4; build-client.sh --container): an old distribution, so that
+# the program asks for an old glibc (2.31) and runs on what came after it. Ubuntu 20.04 is the
+# oldest whose CMake (3.16) builds SDL 3.4. It is past its free support, which matters little here:
+# nothing of the image goes into the program but the C runtime's start files (crt*.o, libgcc) and
+# the interfaces its headers describe, and it builds without a network. Rust is not in it: the
+# script lends the host's toolchain, which itself asks for glibc 2.17.
+#
+# The headers decide what SDL can use on a player's system: X11 (Wayland's desktops run it through
+# Xwayland), OpenGL, ALSA and PulseAudio (PipeWire answers as it). Each is loaded as the program
+# runs when it is there.
+#
+# Pinned by its digest, as every image a release is built with is (.github/workflows/release.yml).
+FROM docker.io/library/ubuntu:20.04@sha256:8feb4d8ca5354def3d8fce243717141ce31e2c428701f6682bd2fafe15388214
+RUN apt-get update -qq \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+        gcc g++ libc6-dev make cmake pkg-config \
+        libx11-dev libxext-dev libxcursor-dev libxfixes-dev libxi-dev libxrandr-dev \
+        libxss-dev libxtst-dev libgl-dev libasound2-dev libpulse-dev \
+ && rm -rf /var/lib/apt/lists/*

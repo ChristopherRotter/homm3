@@ -966,6 +966,84 @@ fn cursed_ground_and_an_anti_magic_garrison_refuse_free_after_the_cost() {
     );
 }
 
+// covers: GAM-SPL-001, ADV-SPL-007, ADV-GAR-005
+#[test]
+fn the_original_computer_s_door_leaves_an_anti_magic_garrison_and_spends_no_movement() {
+    // E12 T38 (`ADV-QUIRK-92`; `ai_walk_dimension_door` 0x430AB0), four ways: in its own
+    // anti-magic garrison a computer's hero, under AI-QUIRK-1's flag, casts Dimension Door for its
+    // spell points and the day's cast alone, listed and asked for so whoever plays the seat; a
+    // human's, or the flag off, is refused there as before, nothing changed. The cost and Cursed
+    // Ground stay for both.
+    let red = Actor::Player(RED);
+    let entrance = Pos::new(1, 0, 0);
+    let target = Pos::new(3, 1, 0);
+    let refused = |error| Err(GameCommandError::Cast(error));
+    for (slips, human) in [(true, false), (true, true), (false, false), (false, true)] {
+        let core = cast_core_with("t:slips", |pack| {
+            pack.profiles.push(ProfileDef {
+                key: key("t:slips"),
+                quirks: vec![("quirk.computer.original_ai_slips".to_string(), slips)],
+            });
+        });
+        let rules = cast_rules_on(Arc::new(core), |_| {});
+        let door = (HERO, spell(&rules, "t:door"));
+        let game = |mana: u16, objects: Vec<ObjectSetup>, at: Pos| {
+            let mut setup = setup();
+            setup.players[0].human = human;
+            setup.heroes[0].pos = at;
+            setup.heroes[0].details.spells = Some(vec![door.1]);
+            setup.map.objects = objects;
+            let mut state = GameState::new(&rules, &setup, 7).unwrap();
+            let points = HeroChange::SetSpellPoints(mana);
+            state.change_hero(rules.core(), HERO, None, points, &mut NoopSink);
+            state
+        };
+        let garrison = ObjectSetup {
+            blocked: TileMask::from_bits(1),
+            visitable: TileMask::from_bits(1),
+            drawn: TileMask::default(),
+            holds: Holds::Garrison {
+                army: vec![],
+                removable: true,
+            },
+            owner: Some(RED),
+            ..ground(&rules, "t:anti_garrison", entrance)
+        };
+        let mut state = game(60, vec![garrison], entrance);
+        let (before, points) = (state.state_hash(), door_caster(&state).1);
+        let targets = legal_cast_targets(&state, &rules, red, door);
+        let asked = cast_target_refusal(&state, &rules, red, door);
+        let made = play(
+            &mut state,
+            &rules,
+            RED,
+            cast(&rules, "t:door", Some(target)),
+        );
+        if slips && !human {
+            assert!(targets.contains(&target));
+            assert_eq!(asked, None);
+            assert!(made.is_ok());
+            assert_eq!(door_caster(&state), (target, points, 35, 1));
+        } else {
+            assert_eq!((targets, asked), (vec![], Some(MapCastError::AntiMagic)));
+            assert_eq!(made.map(|_| ()), refused(MapCastError::AntiMagic));
+            assert_eq!(state.state_hash(), before);
+        }
+        let mut poor = game(24, vec![], entrance);
+        let made = play(&mut poor, &rules, RED, cast(&rules, "t:door", Some(target)));
+        assert_eq!(made.map(|_| ()), refused(MapCastError::SpellPoints));
+        let cursed = ground(&rules, "t:cursed_ground", entrance);
+        let mut cursed = game(60, vec![cursed], entrance);
+        let made = play(
+            &mut cursed,
+            &rules,
+            RED,
+            cast(&rules, "t:door", Some(target)),
+        );
+        assert_eq!(made.map(|_| ()), refused(MapCastError::Ground));
+    }
+}
+
 #[test]
 fn the_cast_s_errors_explain_themselves() {
     let cases = [

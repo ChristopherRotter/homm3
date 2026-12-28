@@ -57,6 +57,9 @@ from inputs to outputs, with sockets, clock and files outside.
    lane's); whether a player's view stays current by a diff of its observation or by events only
    is M5 T1's measurement (SRV-Q25: the diff only if really cheap). A command is acknowledged by the client's own sequence number: `Accepted` or
    `Rejected { code }` (the engine's error variants; text is the client's).
+   *Amended 2026-12-22 (E24 M6 T9; the user):* a session tells the engine that its game is a network
+   game (`GameState::networked`), so that a meeting of two humans' heroes is open to both
+   (GAM-TEM-005); a seat out of its turn is then taken while its player acts there.
    *Amended 2026-11-14 (E16 M5 T21a, SRV-Q35, SRV-Q36; replaces "a spectator once
    `h3_game::Viewer` has one"):* a whole game's spectator sees every player's view: each player's
    messages as its seat is sent them (never a token), each named by its player and numbered in
@@ -128,6 +131,11 @@ from inputs to outputs, with sockets, clock and files outside.
     the server's data folder, deleted with the game's journal under the operator's retention; the
     journal names the map by that hash (a journal format bump), restart, resume and verification
     read it there, and a game whose stored map is missing or differs ends void.
+    *Amended 2026-12-22 (E24 M8 T9, review R2-1):* the stored file and the journal name the map by
+    the SHA-256 of its bytes (the whole journal's format 3); a journal of format 2 still reads its
+    map under the content hash. The content hash stays the map's identity in replays and on the
+    wire. A restore compares the rebuilt game's state hash with its journal's first line before the
+    re-run.
 
 ## Consequences
 
@@ -166,3 +174,4 @@ different content diverge). Serializing live state (a second format, when the jo
 - 2026-12-08: point 11 amended (E24 M8 T2c3b; the user, at the task's cut: the map's bytes back
   in one frame, offered against pieces the client pulls or the server pushes): a host's map file
   1 MiB by default, within the outbound queue's bound.
+- 2026-12-22: point 7 amended (E24 M6 T9; the user: the original's network meeting).

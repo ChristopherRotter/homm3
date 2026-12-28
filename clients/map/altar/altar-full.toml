@@ -1,0 +1,18 @@
+# The Altar of Sacrifice with more artifacts than its places (E24 M6 T6f;
+# docs/epics/E24-design-m6.md §6.43): as altar-artifacts, Red's Knight at no experience and with
+# no Learning, wearing the Helm of the Alabaster Unicorn (19) and the Ammo Cart (5), carrying 24:
+# the altar's 22 places fill first.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 0, experience = 0, map_army = [[0, 10]], map_secondary = [[6, 1], [23, 1]], worn = [[0, 19], [14, 5]], backpack = [49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 46, 47, 48, 45] },
+    { at = [32, 32], owner = 1, class = 1 },
+]
+towns = [{ at = [24, 24], faction = 0, owner = 0, buildings = "fort" }]
+objects = [{ def = "AvXAltar.def", at = [10, 9] }]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { town = [24, 24] }
+reselect = [10, 10]
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]

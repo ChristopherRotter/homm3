@@ -16,7 +16,7 @@ use alloc::vec::Vec;
 use core::fmt;
 
 use h3_content::{
-    RMG_BORDER_GUARD_BOTH_SIDES, RMG_COSMETIC, RMG_DELTA_BOUND, RMG_EDGE_WALK_CHORD,
+    Quirks, RMG_BORDER_GUARD_BOTH_SIDES, RMG_COSMETIC, RMG_DELTA_BOUND, RMG_EDGE_WALK_CHORD,
     RMG_FILL_START_ON_BORDER, RMG_FORMAT_CONTENT, RMG_KEYMASTER_COLOUR_UNSET,
     RMG_LEAST_TOWN_SKIPPED, RMG_MONOLITH_CHANNELS_SHARED, RMG_NEUTRAL_TOWN_VALUE,
     RMG_PARTITION_UNITS, RMG_PILE_GUARD_SHIFT, RMG_PILE_UNGUARDED, RMG_PILE_WAY_IN_OTHER_ZONE,
@@ -27,22 +27,26 @@ use h3_content::{
 };
 use h3_kernel::rng::CrtRand;
 
+use crate::attempts::{FinishedReport, attempts, unseated};
 use crate::cells::Cells;
 use crate::choose::ChooseInput;
-use crate::generators::{GeneratorInput, ObjectGenerators, generator_spells};
+use crate::generators::{GeneratorInput, GeneratorSpell, ObjectGenerators, generator_spells};
 use crate::guards::{GuardInput, guard_creatures};
 use crate::hooks::quest_artifacts;
 use crate::junctions::{JunctionFault, JunctionInput, junctions};
 use crate::layout::{LayoutInput, ZoneGenerator, lay_out};
 use crate::mines::{MineInput, Mined, mines};
+use crate::objectives::{Generator, LayoutReport, Objectives};
 use crate::objects::{Object, ObjectFault, Objects};
 use crate::obstacles::{ObstacleInput, obstacles};
 use crate::painter::{PaintFault, Pictures};
-use crate::part::RmgRuleset;
+use crate::part::{GeneratorTables, RmgRuleset};
 use crate::partition::{
     MemoryZone, Partition, PartitionFault, PartitionInput, ZoneMemory, partition,
 };
+use crate::placement::{Placement, Probe};
 use crate::plan::{Connected, PlanInput, plan, rejoin};
+use crate::repair::Repair;
 use crate::rivers::{RiverFault, RiverInput, rivers};
 use crate::roads::{RoadFault, RoadInput, roads};
 use crate::rock::{shores, underground};
@@ -75,6 +79,8 @@ pub struct StepState<'a> {
     /// The drawn template as kept (from step 2 on its water zones and their connections
     /// appended).
     pub template: &'a KeptTemplate,
+    /// Each start position's colour (RMG-TPL-008).
+    pub positions: &'a [Option<u8>; COLOURS],
     /// The generator's map.
     pub cells: &'a Cells,
     /// The zone generators.
@@ -88,6 +94,7 @@ pub struct StepState<'a> {
 impl<'a> StepState<'a> {
     pub(crate) const fn new(
         template: &'a KeptTemplate,
+        positions: &'a [Option<u8>; COLOURS],
         cells: &'a Cells,
         zones: &'a [ZoneGenerator],
         objects: &'a [Object],
@@ -95,6 +102,7 @@ impl<'a> StepState<'a> {
     ) -> Self {
         Self {
             template,
+            positions,
             cells,
             zones,
             objects,
@@ -124,8 +132,52 @@ pub trait Trace {
     fn zone_memory(&mut self, _kind: MemoryZone, _index: usize) -> Option<ZoneMemory> {
         None
     }
+    /// What repairs a map [`Trace::lay_out`] has laid out (feature `lab`), as it does an objective
+    /// one's; none, the original's borders.
+    #[cfg(feature = "lab")]
+    fn repair(&self) -> Option<crate::LabRepair> {
+        None
+    }
+    /// The lab's own layout (feature `lab`, off in play; E30 decision 4): step 1's zone generators
+    /// scaled to the map, before their terrains are drawn, whose positions, levels and sizes a
+    /// variant may replace. Nothing checks what it leaves: each position on the map and, on its
+    /// level, no other zone's. `probe` draws any layout's map without the run noticing.
+    #[cfg(feature = "lab")]
+    fn lay_out(
+        &mut self,
+        _input: crate::LabInput<'_>,
+        _zones: &mut [ZoneGenerator],
+        _probe: &mut crate::LabProbe<'_>,
+    ) {
+    }
+    /// The objective generator's attempt `number` (from 0) begins, a whole run whose tries and steps
+    /// follow (RMG-AIM-029). The original's generator has no attempts.
+    fn attempt_begins(&mut self, _number: u8) {}
+    /// The objective generator's try `number` (from 0) begins with its `layout`, a placement per
+    /// zone (ADR-0032 point 3): the draws and the ends of steps 1 to 6 up to the next try or
+    /// [`Trace::try_kept`] are its own. `probe` draws any layout's map without the run noticing.
+    /// The original's generator has no tries.
+    fn try_begins(&mut self, _number: u8, _layout: &[Placement], _probe: &mut dyn Probe) {}
+    /// An objective map about to be repaired: what `step`, 2 or with islands 3 too, drew as the
+    /// original's does. In step 2 that is what the probe shows of the layout; in step 3 it is not where
+    /// step 2's repair has changed the islands' zones, by pockets no fill reached or a gate's ground.
+    /// The step's end follows with the repair in it.
+    fn before_repair(&mut self, _step: u8, _cells: &Cells, _zones: &[ZoneGenerator]) {}
+    /// The try the run goes on from, once every one was made: steps 7 to 15 are its own.
+    fn try_kept(&mut self, _report: &LayoutReport) {}
+    /// The objective generator's redraw `number` (from 1) on the layout of the try kept begins: steps
+    /// 4 to 15 once more, from the end of its step 3 (RMG-AIM-030). The recounts after the last draw
+    /// nothing the original draws and are not told.
+    fn redraw_begins(&mut self, _number: u8) {}
+    /// The lab's own obstacle plan (feature `lab`, off in play; E30's phase 2): which cells step 13
+    /// grows obstacles from (step 11 makes the underground's rock) and which stay free, as step 10
+    /// left them. Nothing checks what it leaves: the objects may be cut off.
+    #[cfg(feature = "lab")]
+    fn plan_obstacles(&mut self, _plan: &mut crate::ObstaclePlan<'_>) {}
     /// The step after whose end the run stops with [`GenerateError::Stopped`]: none in play (every
     /// step runs); a test stops where its check ends (the corpus tests' time, E14 T6c's inbox).
+    /// The objective generator stops in its first attempt: in its first try for a step before 6, and
+    /// for step 6 once a try is kept.
     fn stop_after(&self) -> Option<u8> {
         None
     }
@@ -156,8 +208,19 @@ pub enum GenerateError {
     },
     /// The rmg part has no generator's tables (a ruleset without `sod`, ADR-0029 point 5).
     NoGenerator,
-    /// No template fits the settings (the original's code 3, GENRLTXT 752).
+    /// A limit on the look ([`Objectives::look`]) and a part without the table it is judged by
+    /// ([`RmgRuleset::look`]), the original's maps under the ruleset's own rules: the gate would let
+    /// every map pass.
+    NoLook,
+    /// No template fits the settings (the original's code 3, GENRLTXT 752); for the objective
+    /// generator also: none that fits has a start zone for every player (RMG-AIM-029).
     NoTemplate,
+    /// The template the objective generator was asked for is not among those the settings keep
+    /// (ADR-0032 point 2), or not in the table at all.
+    TemplateNotKept {
+        /// The index asked for.
+        template: u16,
+    },
     /// The drawn template's start positions index the original's arrays outside (RMG-QUIRK-4).
     Positions {
         /// The template's index in the part's table.
@@ -230,6 +293,13 @@ pub enum GenerateError {
         /// The colour, 0 red.
         colour: u8,
     },
+    /// So many of the players asked for have no main town of their own on any map the objective
+    /// generator made ([`crate::Refusal::NoStart`]), or could have on none it would make: their
+    /// positions are no start zone's (RMG-QUIRK-24), or one's without a town of its player's.
+    NoStart {
+        /// How many, on the first map.
+        players: u8,
+    },
     /// The trace stopped the run after `step`'s end ([`Trace::stop_after`]; tests only).
     Stopped {
         /// The last step that ended.
@@ -252,7 +322,13 @@ impl fmt::Display for GenerateError {
                 "the rmg part was compiled on core {part:#018x}, not on {core:#018x}"
             ),
             Self::NoGenerator => f.write_str("the rmg part has no generator's tables"),
+            Self::NoLook => f.write_str(
+                "a limit on the look, and no table of the original's maps under these rules",
+            ),
             Self::NoTemplate => f.write_str("no template fits the settings"),
+            Self::TemplateNotKept { template } => {
+                write!(f, "template {template} does not fit the settings")
+            }
             Self::Positions { template, error } => match error {
                 PositionError::Outside { zone, position } => write!(
                     f,
@@ -279,6 +355,9 @@ impl fmt::Display for GenerateError {
             Self::Roads(fault) => write!(f, "step 14, the roads: {fault:?}"),
             Self::Rivers(fault) => write!(f, "step 15, the rivers: {fault:?}"),
             Self::Teams { colour } => write!(f, "the teams: no team with room for colour {colour}"),
+            Self::NoStart { players } => {
+                write!(f, "no start for {players} of the players on any map")
+            }
             Self::Stopped { step } => write!(f, "stopped by the trace after step {step}"),
         }
     }
@@ -291,6 +370,12 @@ pub struct GeneratedMap {
     /// The settings as the generator ran them: water drawn, and under two players in all one
     /// player and one computer (RMG-SET-005).
     pub settings: Settings,
+    /// What the objective generator says of the layout it kept (ADR-0032 point 9); none by the
+    /// original's.
+    pub report: Option<LayoutReport>,
+    /// What it says of the finished map and of the attempts it took (RMG-AIM-029); none by the
+    /// original's, whose maps are taken as they come.
+    pub finished: Option<FinishedReport>,
     /// The seed.
     pub seed: u32,
     /// The drawn template as kept.
@@ -327,10 +412,11 @@ pub struct GeneratedMap {
     pub teams: Teams,
 }
 
-/// The stream: `CrtRand` seeded once, each draw reported with its call site.
+/// The stream: `CrtRand` seeded once, each draw reported with its call site. The objective
+/// generator's tries start again from one state of `rand`.
 pub(crate) struct Stream<'t, T: Trace> {
-    rand: CrtRand,
-    trace: &'t mut T,
+    pub(crate) rand: CrtRand,
+    pub(crate) trace: &'t mut T,
 }
 
 impl<'t, T: Trace> Stream<'t, T> {
@@ -344,9 +430,25 @@ impl<'t, T: Trace> Stream<'t, T> {
         self.trace.zone_memory(kind, index)
     }
 
+    /// The trace, for the lab's layout and its repair ([`Trace::lay_out`], [`Trace::repair`]).
+    #[cfg(feature = "lab")]
+    pub(crate) fn lab(&mut self) -> &mut T {
+        self.trace
+    }
+
+    /// A stream going on from `rand`, reporting to `trace` (the probe).
+    pub(crate) const fn from(rand: CrtRand, trace: &'t mut T) -> Self {
+        Self { rand, trace }
+    }
+
     /// `step`'s end reported with what it left; the run stops here if the trace asks.
     fn end(&mut self, step: u8, state: StepState<'_>) -> Result<(), GenerateError> {
         self.trace.step_end(step, state);
+        self.stop(step)
+    }
+
+    /// Stops the run after `step` if the trace asks.
+    fn stop(&self, step: u8) -> Result<(), GenerateError> {
         match self.trace.stop_after() {
             Some(last) if step >= last => Err(GenerateError::Stopped { step }),
             _ => Ok(()),
@@ -360,6 +462,249 @@ impl<'t, T: Trace> Stream<'t, T> {
             rand: CrtRand::new(seed),
             trace,
         }
+    }
+}
+
+/// What the steps read besides the stream and what the steps before them left.
+pub(crate) struct Frame<'a> {
+    core: &'a Ruleset,
+    /// The template's name.
+    name: &'a str,
+    pub(crate) part: &'a RmgRuleset,
+    tables: &'a GeneratorTables,
+    quirks: Quirks,
+    pub(crate) run: &'a Settings,
+    pub(crate) seed: u32,
+    pub(crate) positions: &'a [Option<u8>; COLOURS],
+    spells: &'a [GeneratorSpell],
+    pictures: &'a Pictures,
+    guards: GuardInput<'a>,
+}
+
+/// What steps 1 to 3 leave: the layout drawn and painted, nothing on it yet. The objective generator
+/// makes every map of one layout from it.
+#[derive(Clone)]
+pub(crate) struct Painted {
+    /// The template with step 2's water zones and their connections.
+    pub(crate) template: KeptTemplate,
+    pub(crate) cells: Cells,
+    pub(crate) zones: Vec<ZoneGenerator>,
+    partition: Partition,
+}
+
+/// What steps 1 to 6 leave: the state a run goes on from, one per try of the objective generator.
+pub(crate) struct Laid {
+    /// The template with step 2's water zones and their connections.
+    pub(crate) template: KeptTemplate,
+    pub(crate) cells: Cells,
+    pub(crate) zones: Vec<ZoneGenerator>,
+    partition: Partition,
+    objects: Objects,
+    generators: ObjectGenerators,
+    placed: Placed,
+    connected: Connected,
+}
+
+impl Laid {
+    /// The map as the comparison seam reads it from step 6's end on.
+    pub(crate) fn state<'a>(&'a self, positions: &'a [Option<u8>; COLOURS]) -> StepState<'a> {
+        StepState::new(
+            &self.template,
+            positions,
+            &self.cells,
+            &self.zones,
+            self.objects.placed(),
+            Some(&self.connected),
+        )
+    }
+}
+
+impl Frame<'_> {
+    /// Step 1's input for `template`.
+    pub(crate) fn layout_input<'a>(&'a self, template: &'a KeptTemplate) -> LayoutInput<'a> {
+        LayoutInput {
+            zones: &template.zones,
+            connections: &template.connections,
+            positions: self.positions,
+            towns: &self.run.towns,
+            side: self.run.size.side(),
+            levels: 1 + i32::from(self.run.two_levels),
+            water: self.run.water,
+            format: self.run.format,
+            tables: self.tables,
+            all_four: self.quirks.is_enabled(RMG_TERRAIN_TOWNS_COUNT),
+            #[cfg(feature = "lab")]
+            partition: self.partition_input(),
+        }
+    }
+
+    /// Step 2's input.
+    pub(crate) fn partition_input(&self) -> PartitionInput<'_> {
+        let quirks = self.quirks;
+        PartitionInput {
+            levels: 1 + i32::from(self.run.two_levels),
+            water: self.run.water,
+            tables: self.tables,
+            memory_model: quirks.is_enabled(RMG_ZONE_MEMORY_MODEL),
+            partition_units: quirks.is_enabled(RMG_PARTITION_UNITS),
+            fill_start_on_border: quirks.is_enabled(RMG_FILL_START_ON_BORDER),
+            edge_walk_chord: quirks.is_enabled(RMG_EDGE_WALK_CHORD),
+            connects_water: true,
+        }
+    }
+
+    /// From step 1's end to step 3's: `zones` laid out for `template` on the empty map `cells`,
+    /// through the ported steps 2 and 3. Both generators' path, an objective map's with its `repair`
+    /// after step 2's cells and step 3's coasts.
+    pub(crate) fn to_step_3<T: Trace>(
+        &self,
+        stream: &mut Stream<'_, T>,
+        mut template: KeptTemplate,
+        mut zones: Vec<ZoneGenerator>,
+        mut cells: Cells,
+        repair: Option<&Repair>,
+    ) -> Result<Painted, GenerateError> {
+        let (tables, quirks, run) = (self.tables, self.quirks, self.run);
+        stream.end(
+            1,
+            StepState::new(&template, self.positions, &cells, &zones, &[], None),
+        )?;
+        #[cfg(feature = "lab")]
+        let of_lab = stream.lab().repair();
+        #[cfg(feature = "lab")]
+        let repair = repair.or(of_lab.as_ref());
+        let partition = partition(
+            stream,
+            &self.partition_input(),
+            &mut template.zones,
+            &mut template.connections,
+            &mut zones,
+            &mut cells,
+        )?;
+        if let Some(repair) = repair {
+            stream.trace.before_repair(2, &cells, &zones);
+            repair.zones(run.water, &template, &zones, &partition.rock, &mut cells);
+        }
+        stream.end(
+            2,
+            StepState::new(&template, self.positions, &cells, &zones, &[], None),
+        )?;
+        paint(
+            stream,
+            &TerrainInput {
+                water: run.water,
+                cosmetic: quirks.is_enabled(RMG_COSMETIC),
+                tables,
+                zones: &template.zones,
+                polygons: &partition.polygons,
+                repair,
+            },
+            &mut zones,
+            &mut cells,
+        )?;
+        stream.end(
+            3,
+            StepState::new(&template, self.positions, &cells, &zones, &[], None),
+        )?;
+        Ok(Painted {
+            template,
+            cells,
+            zones,
+            partition,
+        })
+    }
+
+    /// From step 3's end to step 6's, both generators' path; the caller asks the trace whether the run
+    /// stops after step 6 ([`Stream::stop`]), since one try of several does not end it.
+    pub(crate) fn to_step_6<T: Trace>(
+        &self,
+        stream: &mut Stream<'_, T>,
+        painted: Painted,
+    ) -> Result<Laid, GenerateError> {
+        let (part, tables, quirks, run) = (self.part, self.tables, self.quirks, self.run);
+        let Painted {
+            template,
+            mut cells,
+            mut zones,
+            partition,
+        } = painted;
+        let mut objects = Objects::new(
+            part.object_templates(),
+            &tables.object_settings,
+            run.format,
+            zones.len(),
+        );
+        let generators = ObjectGenerators::new(
+            &tables.objects,
+            &GeneratorInput {
+                format: run.format,
+                creatures: self.guards.creatures,
+                spells: self.spells,
+                neutral_town_value: quirks.is_enabled(RMG_NEUTRAL_TOWN_VALUE),
+            },
+            &mut objects,
+        );
+        let mut placed = Placed::default();
+        let town_input = TownInput {
+            zones: &template.zones,
+            positions: self.positions,
+            format: run.format,
+            least_town_skipped: quirks.is_enabled(RMG_LEAST_TOWN_SKIPPED),
+        };
+        for step in [4, 5] {
+            towns(
+                stream,
+                &town_input,
+                step,
+                &mut zones,
+                &mut cells,
+                &mut objects,
+                &mut placed,
+            )?;
+            stream.end(
+                step,
+                StepState::new(
+                    &template,
+                    self.positions,
+                    &cells,
+                    &zones,
+                    objects.placed(),
+                    None,
+                ),
+            )?;
+        }
+        let connected = plan(
+            stream,
+            &mut PlanInput {
+                zones: &template.zones,
+                connections: &template.connections,
+                gens: &zones,
+                objects: &mut objects,
+                road_targets: &mut placed.road_targets,
+                pictures: self.pictures,
+                cosmetic: quirks.is_enabled(RMG_COSMETIC),
+                guards: self.guards,
+                shipyard_sites_repeated: quirks.is_enabled(RMG_SHIPYARD_SITES_REPEATED),
+                underground_wide_walled: quirks.is_enabled(RMG_UNDERGROUND_WIDE_WALLED),
+                monolith_channels_shared: quirks.is_enabled(RMG_MONOLITH_CHANNELS_SHARED),
+                border_guard_both_sides: quirks.is_enabled(RMG_BORDER_GUARD_BOTH_SIDES),
+                keymaster_colour_unset: quirks.is_enabled(RMG_KEYMASTER_COLOUR_UNSET),
+                walled_sea_unkept: quirks.is_enabled(RMG_WALLED_SEA_UNKEPT),
+            },
+            &mut cells,
+        )?;
+        let laid = Laid {
+            template,
+            cells,
+            zones,
+            partition,
+            objects,
+            generators,
+            placed,
+            connected,
+        };
+        stream.trace.step_end(6, laid.state(self.positions));
+        Ok(laid)
     }
 }
 
@@ -400,16 +745,23 @@ impl<'t, T: Trace> Stream<'t, T> {
 /// every draw of the generation; the colours from the start zones with towns, a team per
 /// flagged colour among those with room).
 ///
+/// The objective generator ([`Generator::Objective`], ADR-0032) makes its tries of steps 2 to 6, step
+/// 2 with its borders repaired and with islands step 3 with their coasts, and goes on from the best;
+/// step 15 leaves out a river it cannot finish. It may make steps 4 to 15 more than once on that
+/// layout and the guards' counts after them, and keeps the fairest. A finished map its gates refuse is
+/// made again ([`crate::FinishedReport`]).
+///
 /// # Errors
 ///
-/// A [`GenerateError`]: refused settings, a part of another core or without the generator's
-/// tables, no template kept, the drawn template's positions outside the original's arrays, the
-/// steps' divisions by zero (RMG-QUIRK-3), reads and writes outside the original's arrays
-/// (RMG-QUIRK-4), step 6's zone without an empty cell before any had one (RMG-QUIRK-5) and its
-/// object faults, step 7's junction faults, step 8's object faults, step 9's zone without an
-/// empty cell before any had one (RMG-QUIRK-5) and its object faults, step 10's object faults,
-/// step 11's terrain painter's faults, step 13's object faults, step 14's faults, step 15's
-/// faults and object faults, the teams' draw's colour without room (RMG-QUIRK-3).
+/// A [`GenerateError`]: refused settings, a part of another core or without the generator's tables
+/// or, with a limit on the look, without its table, no template kept, the drawn template's
+/// positions outside the original's arrays, the steps' divisions by zero (RMG-QUIRK-3), reads and
+/// writes outside the original's arrays (RMG-QUIRK-4), step 6's zone without an empty cell before
+/// any had one (RMG-QUIRK-5) and its object faults, step 7's junction faults, step 8's object
+/// faults, step 9's zone without an empty cell before any had one (RMG-QUIRK-5) and its object
+/// faults, step 10's object faults, step 11's terrain painter's faults, step 13's object faults,
+/// step 14's faults, step 15's faults and object faults, the teams' draw's colour without room
+/// (RMG-QUIRK-3); by the objective generator a player without a start on every map made.
 // rule: RMG-SET-005, RMG-SET-006, RMG-SET-007, RMG-SET-010, RMG-TPL-007
 pub fn generate<T: Trace>(
     core: &Ruleset,
@@ -426,6 +778,11 @@ pub fn generate<T: Trace>(
         });
     }
     let tables = part.generator().ok_or(GenerateError::NoGenerator)?;
+    if let Generator::Objective(Objectives { look: Some(_), .. }) = settings.generator
+        && part.look().is_none()
+    {
+        return Err(GenerateError::NoLook);
+    }
     let quirks = core.quirks();
     let mut run = *settings;
     run.towns = run.towns_in_format(quirks.is_enabled(RMG_FORMAT_CONTENT));
@@ -455,122 +812,61 @@ pub fn generate<T: Trace>(
         )
     };
     let kept = kept_templates(part.templates(), fit);
-    if kept.is_empty() {
+    let seated = |index: usize| {
+        let template = KeptTemplate::new(
+            index,
+            &part.templates()[index],
+            fit,
+            run.format,
+            quirks.is_enabled(RMG_ROE_MONSTER_TOWN_BYTE),
+        );
+        let positions = positions(
+            &template.zones,
+            &run.humans,
+            usize::from(run.players),
+            usize::from(run.computers),
+            quirks.is_enabled(RMG_UNOWNED_START_SEVENTH),
+        );
+        (template, positions)
+    };
+    let (asked, drawn_from) = match run.generator {
+        // rule: RMG-AIM-029
+        Generator::Objective(Objectives { template: None, .. }) => {
+            let seats = |&index: &usize| {
+                let (template, positions) = seated(index);
+                positions.is_ok_and(|positions| unseated(&template.zones, &positions) == 0)
+            };
+            (None, kept.iter().copied().filter(seats).collect())
+        }
+        Generator::Objective(Objectives { template, .. }) => (template, kept.clone()),
+        Generator::Original => (None, kept.clone()),
+    };
+    if drawn_from.is_empty() {
         return Err(GenerateError::NoTemplate);
     }
-    let mut banned_heroes = tables.banned_heroes(run.format);
-    // `rand()` is at most 0x7FFF; the kept indices are of the part's table.
-    let index = kept[stream.draw(SITE_TEMPLATE) as usize % kept.len()];
+    // `rand()` is at most 0x7FFF; the kept indices are of the part's table. The draw is made for a
+    // template asked for too, and is one whatever was left out, so the later draws depend on neither.
+    let drawn = drawn_from[stream.draw(SITE_TEMPLATE) as usize % drawn_from.len()];
+    let index = match asked {
+        Some(template) => (kept.iter().copied())
+            .find(|&k| k == usize::from(template))
+            .ok_or(GenerateError::TemplateNotKept { template })?,
+        None => drawn,
+    };
     let source = &part.templates()[index];
-    let template = KeptTemplate::new(
-        index,
-        source,
-        fit,
-        run.format,
-        quirks.is_enabled(RMG_ROE_MONSTER_TOWN_BYTE),
-    );
-    let positions = positions(
-        &template.zones,
-        &run.humans,
-        usize::from(run.players),
-        usize::from(run.computers),
-        quirks.is_enabled(RMG_UNOWNED_START_SEVENTH),
-    )
-    .map_err(|error| GenerateError::Positions {
+    let (template, positions) = seated(index);
+    let positions = positions.map_err(|error| GenerateError::Positions {
         template: index,
         error,
     })?;
-    let side = run.size.side();
     let levels = 1 + i32::from(run.two_levels);
-    let mut cells = Cells::new(side, levels);
-    stream.end(0, StepState::new(&template, &cells, &[], &[], None))?;
-    let mut zones = lay_out(
-        &mut stream,
-        &LayoutInput {
-            zones: &template.zones,
-            connections: &template.connections,
-            positions: &positions,
-            towns: &run.towns,
-            side,
-            levels,
-            water: run.water,
-            format: run.format,
-            tables,
-            all_four: quirks.is_enabled(RMG_TERRAIN_TOWNS_COUNT),
-        },
+    let cells = Cells::new(run.size.side(), levels);
+    stream.end(
+        0,
+        StepState::new(&template, &positions, &cells, &[], &[], None),
     )?;
-    stream.end(1, StepState::new(&template, &cells, &zones, &[], None))?;
-    let mut template = template;
-    let partition = partition(
-        &mut stream,
-        &PartitionInput {
-            levels,
-            water: run.water,
-            tables,
-            memory_model: quirks.is_enabled(RMG_ZONE_MEMORY_MODEL),
-            partition_units: quirks.is_enabled(RMG_PARTITION_UNITS),
-            fill_start_on_border: quirks.is_enabled(RMG_FILL_START_ON_BORDER),
-            edge_walk_chord: quirks.is_enabled(RMG_EDGE_WALK_CHORD),
-        },
-        &mut template.zones,
-        &mut template.connections,
-        &mut zones,
-        &mut cells,
-    )?;
-    stream.end(2, StepState::new(&template, &cells, &zones, &[], None))?;
-    paint(
-        &mut stream,
-        &TerrainInput {
-            water: run.water,
-            cosmetic: quirks.is_enabled(RMG_COSMETIC),
-            tables,
-            zones: &template.zones,
-            polygons: &partition.polygons,
-        },
-        &mut zones,
-        &mut cells,
-    )?;
-    stream.end(3, StepState::new(&template, &cells, &zones, &[], None))?;
-    let mut objects = Objects::new(
-        part.object_templates(),
-        &tables.object_settings,
-        run.format,
-        zones.len(),
-    );
     let creatures = guard_creatures(core);
     let spells = generator_spells(core);
-    let generators = ObjectGenerators::new(
-        &tables.objects,
-        &GeneratorInput {
-            format: run.format,
-            creatures: &creatures,
-            spells: &spells,
-            neutral_town_value: quirks.is_enabled(RMG_NEUTRAL_TOWN_VALUE),
-        },
-        &mut objects,
-    );
-    let mut placed = Placed::default();
-    let town_input = TownInput {
-        zones: &template.zones,
-        positions: &positions,
-        format: run.format,
-        least_town_skipped: quirks.is_enabled(RMG_LEAST_TOWN_SKIPPED),
-    };
-    for step in [4, 5] {
-        towns(
-            &mut stream,
-            &town_input,
-            step,
-            &mut zones,
-            &mut cells,
-            &mut objects,
-            &mut placed,
-        )?;
-        stream.end(
-            step,
-            StepState::new(&template, &cells, &zones, objects.placed(), None),
-        )?;
-    }
     let pictures = Pictures::new(tables);
     let guards = GuardInput {
         creatures: &creatures,
@@ -579,36 +875,61 @@ pub fn generate<T: Trace>(
         values: &tables.guards,
         roe_guard_walk: quirks.is_enabled(RMG_ROE_GUARD_WALK),
     };
-    let connected = plan(
-        &mut stream,
-        &mut PlanInput {
-            zones: &template.zones,
-            connections: &template.connections,
-            gens: &zones,
-            objects: &mut objects,
-            road_targets: &mut placed.road_targets,
-            pictures: &pictures,
-            cosmetic: quirks.is_enabled(RMG_COSMETIC),
-            guards,
-            shipyard_sites_repeated: quirks.is_enabled(RMG_SHIPYARD_SITES_REPEATED),
-            underground_wide_walled: quirks.is_enabled(RMG_UNDERGROUND_WIDE_WALLED),
-            monolith_channels_shared: quirks.is_enabled(RMG_MONOLITH_CHANNELS_SHARED),
-            border_guard_both_sides: quirks.is_enabled(RMG_BORDER_GUARD_BOTH_SIDES),
-            keymaster_colour_unset: quirks.is_enabled(RMG_KEYMASTER_COLOUR_UNSET),
-            walled_sea_unkept: quirks.is_enabled(RMG_WALLED_SEA_UNKEPT),
-        },
-        &mut cells,
-    )?;
-    stream.end(
-        6,
-        StepState::new(
-            &template,
-            &cells,
-            &zones,
-            objects.placed(),
-            Some(&connected),
-        ),
-    )?;
+    let frame = Frame {
+        core,
+        name: &source.name,
+        part,
+        tables,
+        quirks,
+        run: &run,
+        seed,
+        positions: &positions,
+        spells: &spells,
+        pictures: &pictures,
+        guards,
+    };
+    // Steps 1 to 6, by either generator; from here on both run the same steps on what they left.
+    match &run.generator {
+        Generator::Original => {
+            let zones = lay_out(&mut stream, &frame.layout_input(&template))?;
+            let painted = frame.to_step_3(&mut stream, template, zones, cells, None)?;
+            let laid = frame.to_step_6(&mut stream, painted)?;
+            finish(stream, &frame, laid, None)
+        }
+        Generator::Objective(objectives) => attempts(stream, &frame, objectives, &template, &cells),
+    }
+}
+
+/// Steps 7 to 15 and the teams' draw on what steps 1 to 6 left in `laid`, both generators': an
+/// objective map with the `report` of its layout.
+pub(crate) fn finish<T: Trace>(
+    mut stream: Stream<'_, T>,
+    frame: &Frame<'_>,
+    laid: Laid,
+    report: Option<LayoutReport>,
+) -> Result<GeneratedMap, GenerateError> {
+    let Frame {
+        core,
+        part,
+        tables,
+        quirks,
+        guards,
+        ..
+    } = *frame;
+    let (run, positions) = (*frame.run, *frame.positions);
+    let levels = 1 + i32::from(run.two_levels);
+    let mut banned_heroes = tables.banned_heroes(run.format);
+    stream.stop(6)?;
+    let Laid {
+        template,
+        mut cells,
+        zones,
+        partition,
+        mut objects,
+        generators,
+        placed,
+        connected,
+    } = laid;
     let done = junctions(
         &mut stream,
         &JunctionInput {
@@ -624,6 +945,7 @@ pub fn generate<T: Trace>(
             7,
             StepState::new(
                 &template,
+                &positions,
                 &cells,
                 &zones,
                 objects.placed(),
@@ -646,6 +968,7 @@ pub fn generate<T: Trace>(
             8,
             StepState::new(
                 &template,
+                &positions,
                 &cells,
                 &zones,
                 objects.placed(),
@@ -665,6 +988,7 @@ pub fn generate<T: Trace>(
             9,
             StepState::new(
                 &template,
+                &positions,
                 &cells,
                 &zones,
                 objects.placed(),
@@ -703,15 +1027,20 @@ pub fn generate<T: Trace>(
             10,
             StepState::new(
                 &template,
+                &positions,
                 &cells,
                 &zones,
                 objects.placed(),
                 Some(&connected),
             ),
         )?;
+        #[cfg(feature = "lab")]
+        stream
+            .lab()
+            .plan_obstacles(&mut crate::ObstaclePlan::new(&mut cells, objects.placed()));
         let cosmetic = quirks.is_enabled(RMG_COSMETIC);
         let painted = if levels > 1 {
-            underground(&mut stream, &pictures, cosmetic, &zones, &mut cells)
+            underground(&mut stream, frame.pictures, cosmetic, &zones, &mut cells)
         } else {
             Ok(())
         };
@@ -720,6 +1049,7 @@ pub fn generate<T: Trace>(
                 11,
                 StepState::new(
                     &template,
+                    &positions,
                     &cells,
                     &zones,
                     objects.placed(),
@@ -735,6 +1065,7 @@ pub fn generate<T: Trace>(
             12,
             StepState::new(
                 &template,
+                &positions,
                 &cells,
                 &zones,
                 objects.placed(),
@@ -756,6 +1087,7 @@ pub fn generate<T: Trace>(
                 13,
                 StepState::new(
                     &template,
+                    &positions,
                     &cells,
                     &zones,
                     objects.placed(),
@@ -780,6 +1112,7 @@ pub fn generate<T: Trace>(
                 14,
                 StepState::new(
                     &template,
+                    &positions,
                     &cells,
                     &zones,
                     objects.placed(),
@@ -791,6 +1124,7 @@ pub fn generate<T: Trace>(
                 &RiverInput {
                     delta_bound: quirks.is_enabled(RMG_DELTA_BOUND),
                     cosmetic: quirks.is_enabled(RMG_COSMETIC),
+                    leaves_out: report.is_some(),
                 },
                 &mut objects,
                 &mut cells,
@@ -801,6 +1135,7 @@ pub fn generate<T: Trace>(
                 15,
                 StepState::new(
                     &template,
+                    &positions,
                     &cells,
                     &zones,
                     objects.placed(),
@@ -819,9 +1154,11 @@ pub fn generate<T: Trace>(
             })?;
             teams(&mut stream, &run, &colours).map(|teams| GeneratedMap {
                 settings: run,
-                seed,
+                report,
+                finished: None,
+                seed: frame.seed,
                 template,
-                template_name: source.name.clone(),
+                template_name: frame.name.into(),
                 positions,
                 banned_heroes,
                 cells,

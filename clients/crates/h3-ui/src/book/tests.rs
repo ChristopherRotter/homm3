@@ -419,6 +419,7 @@ fn the_open_book_takes_presses_keys_and_the_mouse() {
         Outcome::Turned
     );
     assert_eq!((open.book.tab, open.page.emblem), (2, Some(1)));
+    assert_eq!(open.turned, Some(Turn::On));
     // Outside the book nothing takes the press.
     assert_eq!(
         open.press(&mut memory, (&layout, &catalogue), [20, 300]),
@@ -602,4 +603,42 @@ fn the_right_button_shows_a_place_s_spell_or_an_item_s_help() {
         whole_text(&spell, Some(45), &catalogue),
         format!("{}\nDoes 45.", spell.description)
     );
+}
+
+#[test]
+fn each_turn_names_the_clip_the_original_plays_before_it() {
+    // E24 M6 T9 (design-m6 §6.58): `PgTrnLft` for the page before and the combat bookmark,
+    // `PgTrnRgh` for every other turn; none before a turn, the last one's kept at an input that
+    // turns nothing.
+    let layout = layout();
+    let catalogue = catalogue();
+    let mut memory = Memory::default();
+    let mut open = Open::new(&mut memory, many(), &catalogue);
+    assert_eq!(open.turned, None);
+    let mut key = |open: &mut Open, key| {
+        open.key(&mut memory, key, &catalogue);
+        open.turned
+    };
+    assert_eq!(key(&mut open, Key::Combat), None);
+    for (pressed, turn) in [
+        (Key::Next, Turn::On),
+        (Key::Previous, Turn::Back),
+        (Key::TabDown, Turn::On),
+        (Key::Adventure, Turn::On),
+        (Key::Combat, Turn::Back),
+        (Key::Combat, Turn::Back),
+        (Key::TabUp, Turn::On),
+    ] {
+        assert_eq!(key(&mut open, pressed), Some(turn), "{pressed:?}");
+    }
+    // By the mouse: the next page's corner, then the previous one's; the bookmarks.
+    for (point, turn) in [
+        ([90 + 501, 2 + 90], Turn::On),
+        ([90 + 113, 2 + 96], Turn::Back),
+        ([90 + 370, 2 + 425], Turn::On),
+        ([90 + 237, 2 + 427], Turn::Back),
+    ] {
+        let pressed = open.press(&mut memory, (&layout, &catalogue), point);
+        assert_eq!((pressed, open.turned), (Outcome::Turned, Some(turn)));
+    }
 }

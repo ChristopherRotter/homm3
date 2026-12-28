@@ -21,21 +21,21 @@
 //!   its own (a creature's DEF) as it opens, before it is drawn.
 //! - **Input** (the window's, in the frame's coordinates): the pointer's moves (Shift as the
 //!   keys left it), the left button's press and release, the right button's (`Key::RightButton`),
-//!   Enter, Escape and Backspace as the original's scan codes, typed characters into the split
-//!   dialog's edit (the window's text input on while it shows).
+//!   Enter, Escape, Backspace and Split's D as the original's scan codes, typed characters into
+//!   the split dialog's edit (the window's text input on while it shows).
 //! - **The cursor** (`dialogs::host`'s arrow, the army dialog's `mouse_set_cursor(0, 1)`): the
 //!   default cursor's under the Dismiss's question (a message box), none under the held creature
-//!   dialog (*provisional*: as a held popup's).
+//!   dialog (*provisional*: as a held popup's), nor under a description held over the one that
+//!   runs (E24 M6 T6h, design-m6 §6.49; `MCL-STUB-101` lifted).
 //!
 //! *Provisional* (the agent's): an engine's refusal of a move is told in play's report and the
 //! dialog drawn again from the view as it is; the session's error closes the dialog (told).
 
 use h3_formats::lod::LodArchive;
 use h3_map_view::army::{self, Answer, Child, Kit, Open};
-use h3_map_view::batch::{self, Batch};
+use h3_map_view::batch::Batch;
 use h3_map_view::creature::{self, Sources};
 use h3_map_view::layout::AdventureLayout;
-use h3_map_view::scene::{Draw, Scene};
 use h3_protocol::wire::game::{GameManifest, GameObservation};
 use h3_render::Bugs;
 use h3_render::screen::Screen;
@@ -46,9 +46,13 @@ use h3_ui::stats::Memory;
 use h3_ui::text::Catalogue;
 use h3_view::tables::Tables;
 
-use crate::dialogs::{Closed, Dialog, Input};
-use crate::files;
+use crate::creature::popup;
+use crate::creature_steps::Clock;
+use crate::decoded;
+pub(crate) use crate::decoded::decode;
+use crate::dialogs::{Attended, Closed, Dialog, Hands, Input, Telling};
 use crate::hero_play::{self, HeroScreen};
+use crate::paint::Painter;
 use crate::window::Session;
 
 /// What the hosted dialog is laid out and drawn with: the map client's layout and archives, the
@@ -82,30 +86,16 @@ pub(crate) struct Hosted<'s, 'a> {
     batch: Batch,
     question: MessageBox,
     sizes: [[i32; 2]; 2],
-    shift: bool,
-    mouse: [i32; 2],
+    hands: Hands,
     changed: bool,
     closed: Option<Closed>,
     /// The portrait's hero screen over the dialog (E24 M6 T3c1b), while it shows.
     hero: Option<HeroScreen<'a>>,
+    /// Its creature dialog's creature's clock (E24 M6 T8).
+    creature: Clock,
     /// The lines for play's report.
     pub lines: Vec<String>,
     heard: Vec<String>,
-}
-
-/// `name` decoded into `batch` from `archives` unless it is already (since E24 M6 T3c1b the hosted
-/// hero screen's too, `crate::hero_play`).
-pub(crate) fn decode(
-    batch: &mut Batch,
-    archives: &[LodArchive<'_>],
-    name: &str,
-) -> Result<(), String> {
-    let name = name.to_ascii_uppercase();
-    if batch.sprite(&name).is_some() || batch.font(&name).is_some() {
-        return Ok(());
-    }
-    let (_, data) = files::find(archives, &name)?.ok_or(format!("{name}: in no archive"))?;
-    batch.add(&name, &data).map_err(|e| e.to_string())
 }
 
 /// The sources of `fixed` and the session's rules.
@@ -171,11 +161,11 @@ impl<'s, 'a> Hosted<'s, 'a> {
             batch,
             question,
             sizes,
-            shift: false,
-            mouse: [0, 0],
+            hands: Hands::default(),
             changed: true,
             closed: None,
             hero: None,
+            creature: Clock::default(),
             lines: Vec::new(),
             heard: Vec::new(),
         };
@@ -186,17 +176,12 @@ impl<'s, 'a> Hosted<'s, 'a> {
     /// The assets of what the dialog shows decoded (a window over it as it opens).
     fn decode_shown(&mut self) -> Result<(), String> {
         let draws = self.open.draws(&self.fixed.layout.player_palette);
-        let scene = Scene {
-            draws: draws.into_iter().map(Draw::Dialog).collect(),
-            view: None,
-            cycles: Vec::new(),
-            flags: String::new(),
-            bugs: self.fixed.bugs,
-        };
-        for name in batch::names(&scene) {
-            decode(&mut self.batch, self.fixed.archives, &name)?;
-        }
-        Ok(())
+        decoded::draws(
+            &mut self.batch,
+            self.fixed.archives,
+            &draws,
+            self.fixed.bugs,
+        )
     }
 
     /// The engine's view now.
@@ -213,7 +198,8 @@ impl<'s, 'a> Hosted<'s, 'a> {
         loop {
             // The portrait's hero screen (E24 M6 T3c1b) where the host lays it out.
             if let (Answer::Open(army::Opening::Hero), Some(fixed)) = (&answer, self.fixed.screen) {
-                let mut screen = HeroScreen::open(&*self.s, fixed, self.open.hero())?;
+                let mut screen =
+                    HeroScreen::open(&*self.s, fixed, self.open.hero())?.handed(self.hands);
                 self.lines.extend(screen.report());
                 self.hero = Some(screen);
                 self.changed = true;
@@ -250,6 +236,19 @@ impl<'s, 'a> Hosted<'s, 'a> {
                     self.decode_shown()?;
                     answer
                 }
+                Answer::Described(text, picture) => {
+                    let popup = popup(
+                        &self.batch,
+                        &self.fixed.layout.message,
+                        (text, picture),
+                        (self.fixed.player, self.fixed.bugs),
+                    )?;
+                    self.lines
+                        .push("the creature dialog's description held".into());
+                    let answer = self.open.describe(popup);
+                    self.decode_shown()?;
+                    answer
+                }
                 Answer::Command(command) => {
                     let refused = self.s.manage(now, command.clone())?;
                     self.lines.push(match refused {
@@ -275,6 +274,14 @@ impl<'s, 'a> Hosted<'s, 'a> {
                     return Ok(());
                 }
             };
+        }
+    }
+
+    /// The creature dialog run modally over the dialog, if it shows.
+    fn viewed(&self) -> Option<&creature::Open> {
+        match self.open.child() {
+            Some(Child::Creature(open)) => Some(open),
+            _ => None,
         }
     }
 
@@ -307,53 +314,71 @@ impl<'s, 'a> Hosted<'s, 'a> {
 
     /// `input` given to the dialog at the host's `now` (the module's documentation).
     fn take(&mut self, input: &Input, now: u64) -> Result<(), String> {
+        // The mouse and the modifiers followed under the hero screen too.
+        self.hands.follow(input);
         if self.hero.is_some() {
             return self.take_hero(input, now);
         }
         let key = |code: u8, by: &str| (Scan::plain(code), by.to_owned());
+        // Shift or Ctrl is the split argument (`garrison_dialog_hover` 0x5D05F0, design §6.3), the
+        // hover's at the next move.
+        let (mouse, split) = (self.hands.mouse, self.hands.shift() || self.hands.ctrl());
         let answer = match *input {
-            Input::Event(Event::Pointer(Some((x, y))), _) => {
-                self.mouse = [x, y];
-                self.changed |= self.open.moved(self.mouse, self.shift);
+            Input::Event(Event::Pointer(Some(_)), _) => {
+                self.changed |= self.open.moved(mouse, split);
                 Answer::Nothing
             }
-            Input::Event(Event::Click { down, at: (x, y) }, _) => {
-                self.mouse = [x, y];
-                self.changed |= self.open.moved(self.mouse, self.shift);
+            Input::Event(Event::Click { down, .. }, _) => {
+                self.changed |= self.open.moved(mouse, split);
                 if down {
-                    self.open.press(self.mouse, self.shift)
+                    self.open.press(mouse, split)
                 } else {
                     self.open.release()
                 }
             }
-            Input::Event(Event::Key(Key::RightButton), _) => {
-                self.open.right_press(self.mouse, self.shift)
-            }
+            Input::Event(Event::Key(Key::RightButton), _) => self.open.right_press(mouse, split),
             Input::Event(Event::KeyUp(Key::RightButton), _) => self.open.right_release(),
-            // Shift as the keys leave it: the hover sees it at the next move.
-            Input::Event(Event::Key(Key::LeftShift | Key::RightShift), _) => {
-                self.shift = true;
-                Answer::Nothing
-            }
-            Input::Event(Event::KeyUp(Key::LeftShift | Key::RightShift), _) => {
-                self.shift = false;
-                Answer::Nothing
-            }
-            Input::Event(Event::Key(k @ (Key::Return | Key::Escape | Key::BackSpace)), _) => {
+            Input::Event(
+                Event::Key(k @ (Key::Return | Key::Escape | Key::BackSpace | Key::D)),
+                _,
+            ) => {
                 let (scan, by) = match k {
                     Key::Return => key(RETURN, "Return"),
                     Key::Escape => key(ESCAPE, "Escape"),
+                    Key::D => key(army::SPLIT_KEY, "D"),
                     _ => key(BACKSPACE, "BackSpace"),
                 };
                 self.open.key(scan, &by)
             }
-            Input::Event(Event::KeyUp(k @ (Key::Return | Key::Escape | Key::BackSpace)), _) => {
-                self.open.key_up(k.name())
-            }
+            Input::Event(
+                Event::KeyUp(k @ (Key::Return | Key::Escape | Key::BackSpace | Key::D)),
+                _,
+            ) => self.open.key_up(k.name()),
             Input::Typed(c) => self.open.typed(c),
             Input::Event(..) => Answer::Nothing,
         };
         self.play(answer, now)
+    }
+}
+
+impl Attended for Hosted<'_, '_> {
+    fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String> {
+        self.s.passed(now)
+    }
+
+    fn tells(&mut self, painter: &Painter<'_>) -> Option<Telling> {
+        crate::leaving::over(&mut *self.s, painter)
+    }
+
+    /// The portrait's hero screen with it (its memories kept).
+    fn shut(&mut self, why: &str, _now: u64) {
+        if let Some(mut screen) = self.hero.take() {
+            screen.shut(&mut *self.s, why);
+            self.lines.extend(screen.report());
+            self.heard.extend(screen.sounds());
+        }
+        self.lines.push(format!("the army dialog closed: {why}"));
+        self.closed = Some(Closed::Return);
     }
 }
 
@@ -363,18 +388,28 @@ impl Dialog for Hosted<'_, '_> {
             return;
         }
         if let Err(why) = self.take(input, now) {
-            self.lines.push(format!("the army dialog closed: {why}"));
-            self.closed = Some(Closed::Return);
+            self.shut(&why, now);
         }
         self.heard.extend(self.open.sounds());
     }
 
-    /// A portrait's hero screen's pass (E24 M6 T5c2: its spell book's facts asked again).
+    /// A portrait's hero screen's pass (E24 M6 T5c2: its spell book's facts asked again); the
+    /// creature dialog's creature stepped (E24 M6 T8, [`Clock`]).
     fn tick(&mut self, now: u64) {
         if let Some(screen) = &mut self.hero {
             screen.tick(&mut *self.s, now);
             self.lines.extend(screen.report());
         }
+        let dialog = match self.open.child_mut() {
+            Some(Child::Creature(open)) => Some(open),
+            _ => None,
+        };
+        self.changed |= self.creature.tick(dialog, &self.batch, now);
+    }
+
+    fn due(&self) -> Option<u64> {
+        let hero = self.hero.as_ref().and_then(HeroScreen::due);
+        hero.or_else(|| self.creature.due(self.viewed()))
     }
 
     fn waits(&self) -> bool {
@@ -382,7 +417,10 @@ impl Dialog for Hosted<'_, '_> {
     }
 
     fn cursor_frame(&self) -> Option<u32> {
-        self.hero.as_ref().and_then(HeroScreen::cursor_frame)
+        match &self.hero {
+            Some(hero) => hero.cursor_frame(),
+            None => self.viewed().and_then(|open| open.modal.cursor),
+        }
     }
 
     fn changed(&self) -> bool {
@@ -394,9 +432,9 @@ impl Dialog for Hosted<'_, '_> {
     }
 
     fn draw(&mut self, screen: &mut Screen) -> Result<(), String> {
-        for draw in self.open.draws(&self.fixed.layout.player_palette) {
-            h3_ui::paint::draw(screen, &draw, &self.batch, self.fixed.bugs)?;
-        }
+        let draws = self.open.draws(&self.fixed.layout.player_palette);
+        let from = (&mut self.batch, self.fixed.archives);
+        decoded::paint(screen, &draws, from, self.fixed.bugs)?;
         if let Some(hero) = &mut self.hero {
             hero.draw(screen)?;
         }
@@ -421,7 +459,10 @@ impl Dialog for Hosted<'_, '_> {
     fn hides_cursor(&self) -> bool {
         match &self.hero {
             Some(hero) => hero.hides_cursor(),
-            None => matches!(self.open.child(), Some(Child::Held(_))),
+            None => match self.open.child() {
+                Some(Child::Creature(open)) => open.describes(),
+                child => matches!(child, Some(Child::Held(_))),
+            },
         }
     }
 

@@ -31,7 +31,8 @@ point it at [AGENTS.md](AGENTS.md)).
    licensed under it. You may port or adapt code from [VCMI](https://github.com/vcmi/vcmi)
    (GPL-2.0-or-later) with an origin comment and a `kind = "vcmi"` rule source; ported code must
    still obey the rules below. Do not copy from sources with an incompatible or unclear license,
-   and keep dependencies GPLv2-compatible (`deny.toml`).
+   and keep dependencies GPLv2-compatible (`deny.toml`). Nothing under GPL version 2 alone
+   (`GPL-2.0-only`) may come in: the programs are passed on under version 3 (ADR-0009, amendment 5).
 3. **Game logic is pure and deterministic.** In the logic crates: no I/O, clock, threads or
    globals, no `HashMap`/`HashSet`, no sorts without a unique tie-breaker, floating point only
    through the audited `kernel::num` surface ([ADR-0003](docs/adr/0003-determinism-and-numeric-model.md)).

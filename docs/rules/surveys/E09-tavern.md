@@ -479,7 +479,7 @@ selected hero, the exchange) not read for their flag.
   one replacing (the first of equals; a power of 0 is never chosen; none without heroes), shown by
   its portrait (its type); **2** that hero's four primary skills (+0x476 to +0x479), each shown
   clamped to 0–99; **3** the player's tactic (player +0x34, `ai_type`: a computer's drawn at the
-  new game, 3 for a human) as a line of text: the computer's play (E13), no rule; **4** its best
+  new game, 3 for a human) as a line of text, a player without a best hero too; **4** its best
   creature: over the armies its towns show (`town_garrison_army`, in its town list's order), then
   its heroes' on the map, the creature with the greatest AI value (creature record +0x40), a
   strictly greater one replacing; none without a creature; shown by its portrait.

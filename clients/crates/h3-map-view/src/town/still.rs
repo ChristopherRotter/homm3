@@ -51,6 +51,10 @@ pub type KeptItem = (u16, u16, i32, String);
 pub struct Still {
     /// The still's moment, ms after the opening's click.
     pub at: u32,
+    /// The town's index in the game (the map's order), none in a part kept without it (E24 M7
+    /// T6e4: a Castle Gate's jump leaves the list's place).
+    #[serde(default)]
+    pub town: Option<usize>,
     /// The town's owner (−1 none).
     pub owner: i32,
     /// The town's faction.

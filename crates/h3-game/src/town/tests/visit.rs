@@ -8,6 +8,7 @@
 //! and a Stables `t:stables` (400 points) in the adventure part.
 
 use alloc::sync::Arc;
+use alloc::vec;
 use alloc::vec::Vec;
 
 use h3_adventure::{
@@ -16,7 +17,8 @@ use h3_adventure::{
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_heroes::HeroChange;
 use h3_towns::{
-    BuildingDef, BuildingRoles, PrimarySkill, TownCommand, TownHeroChange, VisitPrimary,
+    BuildingDef, BuildingRoles, PrimarySkill, SlotSet, TownCommand, TownEventSetup, TownHeroChange,
+    VisitPrimary,
 };
 
 use super::command::{BLUE, RED, T0, T1, end_turn, run};
@@ -140,6 +142,52 @@ fn max_movement(game: &GameState, hero: HeroId) -> u32 {
         .or_else(|| adventure.garrisoned(hero).map(|(_, on)| on))
         .unwrap()
         .max_movement
+}
+
+// covers: TWN-STB-001, TWN-EVT-001, TWN-EVT-003
+#[test]
+fn day_1_s_event_s_stables_are_told_to_the_visitor_s_owner_at_the_start() {
+    // E24 M7 R6: a town event of day 1 that builds the Stables and the Wall gives red's visitor
+    // both inside the build; the start's events tell them as day 2's turn start does, the points
+    // and the week mark last (`OwnHeroes::tell`'s).
+    let rules = wall_rules();
+    let on = |day: u16| {
+        let mut setup = setup(&rules, &[]);
+        setup.towns[0].events = vec![TownEventSetup {
+            players: vec![RED],
+            human: true,
+            computer: false,
+            first_day: day,
+            interval: 0,
+            resources: Vec::new(),
+            buildings: SlotSet::EMPTY.with(STABLES_SLOT).with(ONCE_SLOT),
+            creatures: vec![0; 7],
+        }];
+        setup
+    };
+    let first = GameState::new(&rules, &on(1), 9).unwrap();
+    let start = first.start_events();
+    let points = max_movement(&game(&rules, &on(2)), RED_HERO);
+    assert_eq!(gains(start), [(RED, RED_HERO, KNOWLEDGE)]);
+    assert_eq!(moved(start), [(RED_HERO, points + 400)]);
+    assert_eq!(max_movement(&first, RED_HERO), points + 400);
+    let stables = rules.adventure().object_type_by_key("t:stables").unwrap();
+    let mark = GameEvent::Adventure(h3_adventure::AdventureEvent {
+        kind: AdventureEventKind::TimedMarkChanged {
+            hero: RED_HERO,
+            object_type: stables,
+            held: true,
+        },
+        seen_by: h3_adventure::Viewers::NONE.with(RED),
+    });
+    assert_eq!(start.last(), Some(&mark));
+    // Day 2's of the same event: its turn start's events are the same.
+    let mut later = game(&rules, &on(2));
+    assert!(later.start_events().is_empty());
+    let events = next_day(&rules, &mut later);
+    let turn = |e: &GameEvent| *e == GameEvent::TurnStarted { player: RED };
+    let at = events.iter().position(turn).unwrap();
+    assert_eq!(start, &events[at + 1..]);
 }
 
 /// The Knowledge +1 of the Wall.

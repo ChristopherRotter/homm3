@@ -21,6 +21,7 @@ pub fn name(screen: Screen) -> String {
         Kind::Campaign => "campaign",
         Kind::Multiplayer => "multiplayer",
         Kind::Tutorial => "tutorial",
+        Kind::Network => "network",
     };
     match screen {
         Screen::Start => String::from("start"),
@@ -54,7 +55,9 @@ pub const fn word(ended: Ended) -> &'static str {
         Ended::GameType(Choice::Back) | Ended::Scenario(false) | Ended::Back => "back",
         Ended::Multiplayer(true) => "hot-seat",
         Ended::Multiplayer(false) => "cancel",
+        Ended::Network => "network",
         Ended::Scenario(true) => "begin",
+        Ended::Disconnected => "disconnected",
         Ended::Play(PlayEnd::Lost) => "lost",
         Ended::Play(PlayEnd::Won) => "won",
     }

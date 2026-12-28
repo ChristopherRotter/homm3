@@ -33,11 +33,12 @@ const P1: PlayerId = PlayerId::new(1);
 /// A minute a turn, 20 s a level-up, 30 s and 5 s a command in a battle between players.
 const CLOCK: Clock = Clock {
     turn_ms: Some(60_000),
+    begin_ms: None,
     level_up_ms: Some(20_000),
-    battle: Allowance {
+    battle: Some(Allowance {
         base_ms: 30_000,
         increment_ms: 5_000,
-    },
+    }),
 };
 
 /// Game 9 under `clock`, no checkpoints, every record unbounded.
@@ -314,6 +315,54 @@ fn a_level_up_holds_every_timer_and_is_answered_at_its_end() {
     assert_eq!(s.deadline(), Some(35_000));
 }
 
+// E24 M8 T9 (R6-3): a setting passes the hold and answers nothing.
+#[test]
+fn a_setting_during_a_level_up_does_not_give_its_time_again() {
+    let (rules, setup, replay) = one("rewards-stone-guard-s1");
+    let (mut s, _) = replayed(&rules, &setup, &replay, 1);
+    let mut out = Vec::new();
+    s.elapse(15_000, &mut out);
+    for (seq, player) in [(50, P0), (51, P1)] {
+        let set = crate::wire::game::GameCommand::QuickCombat { on: true };
+        s.play(player, seq, set, &mut out).unwrap();
+    }
+    assert_eq!(s.deadline(), Some(20_000));
+    s.elapse(19_999, &mut out);
+    assert_eq!(s.state().waiting_for(), Some(P0));
+    s.elapse(20_000, &mut out);
+    assert_eq!(s.state().waiting_for(), None);
+}
+
+// E24 M8 T9 (R6-6): the level-up after a battle the turn ran out in is the system's to answer:
+// its player is told it, and no turn to answer it with.
+#[test]
+fn a_turn_run_out_in_its_battle_tells_no_turn_for_the_level_up_after_it() {
+    let (rules, setup, replay) = one("rewards-stone-guard-s1");
+    let mut s = hosted(&rules, &setup, &replay);
+    seat(&mut s, &replay, 0);
+    assert!(s.state().battle(P0).is_some());
+    let mut out = Vec::new();
+    s.elapse(61_000, &mut out);
+    let told = |player, is: fn(&ServerMessage) -> bool| {
+        let told = out.iter().filter(|o| o.to == player);
+        told.filter(|o| is(&codec::decode_server(o.frame.as_bytes(), usize::MAX).unwrap()))
+            .count()
+    };
+    let level_up = |m: &ServerMessage| {
+        matches!(
+            m,
+            ServerMessage::GameDecision {
+                decision: Some(crate::wire::game::Decision::LevelUp { .. }),
+                ..
+            }
+        )
+    };
+    let turn = |m: &ServerMessage| matches!(m, ServerMessage::GameTurn { .. });
+    assert!(!s.state().is_acting(P0) && told(P0, level_up) > 0);
+    assert_eq!(told(P0, turn), 0);
+    assert!(told(P1, turn) > 0);
+}
+
 #[test]
 fn a_level_up_without_a_limit_waits() {
     let (rules, setup, replay) = one("rewards-stone-guard-s1");
@@ -516,6 +565,55 @@ fn a_battle_between_players_runs_their_chess_clocks() {
     assert_eq!(turn_left(s.state(), &s), 60_000);
 }
 
+// E24 M8 (the user, 2026-12-22): no limit by default, under a limited turn too.
+#[test]
+fn a_battle_between_players_without_a_limit_runs_no_clock_and_holds_the_turns() {
+    let (rules, setup, replay) = one("towns-visitor-s1");
+    let clock = Clock {
+        battle: None,
+        ..CLOCK
+    };
+    let mut out = Vec::new();
+    let manifest = manifest(&rules, MAP);
+    let seed = replay.seed;
+    let mut s =
+        GameSession::start(&rules, &setup, seed, manifest, options(clock), &mut out).unwrap();
+    // Player 0 thinks ten seconds, then its hero attacks player 1's.
+    s.elapse(0, &mut out);
+    s.elapse(10_000, &mut out);
+    let (_, attack) = &replay.commands[0];
+    s.play(P0, 0, command(attack), &mut out).unwrap();
+    assert!(s.state().battle(P0).is_some());
+    // The attacker's turn timer stopped with what it had left, no battle clock; the defender
+    // told none at all.
+    assert_eq!(view(&s, P0), turn(stopped(50_000)));
+    assert_eq!(last(&out, P1), None);
+    // Nothing ends by itself, a day long: no side is the computer's.
+    s.drain_entries().for_each(drop);
+    assert_eq!(s.deadline(), None);
+    let mut out = Vec::new();
+    s.elapse(86_400_000, &mut out);
+    assert!(out.is_empty() && s.drain_entries().next().is_none());
+    // Played to its end, the attacker's turn goes on with what it had left.
+    let (mut seqs, mut stream) = ([100, 100], 1);
+    while let Some(battle) = s.state().battle(P0) {
+        let player = match battle.state().side_to_act().unwrap() {
+            BattleSide::Attacker => P0,
+            BattleSide::Defender => P1,
+        };
+        let legal = legal_commands(s.state(), &rules, Actor::Player(player));
+        let battle = legal.iter().filter_map(|c| match c {
+            h3_game::GameCommand::Battle(c) => Some(*c),
+            _ => None,
+        });
+        let wire = command(&h3_game::GameCommand::Battle(pick(&mut stream, battle)));
+        let seq = &mut seqs[player.index()];
+        s.play(player, *seq, wire, &mut out).unwrap();
+        *seq += 1;
+    }
+    assert_eq!(turn_left(s.state(), &s), 50_000);
+}
+
 /// How many of `player`'s turns in `frames` list battle commands.
 fn battle_turns(frames: &[GameOutbound], player: PlayerId) -> usize {
     let told = frames.iter().filter(|o| o.to == player);
@@ -596,16 +694,17 @@ fn a_paused_game_and_one_not_started_count_nothing() {
     assert_eq!(told(conn(1)), []);
     s.drain_entries().for_each(drop);
     s.elapse(110_000, &mut out);
-    // The host pauses: the time counted is journaled first.
-    send(&mut s, conn(0), ClientMessage::Pause { seq: 1 });
-    assert_eq!(
-        s.drain_entries().collect::<Vec<_>>(),
-        [GameEntry::Elapsed(10_000), GameEntry::Paused]
-    );
-    assert_eq!(s.deadline(), None, "paused");
+    // One leaves: the turn's timer runs on for the other. Then nobody is there: no time counts
+    // (E24 M8, v168).
+    s.disconnected(conn(0));
+    assert_eq!(s.deadline(), Some(115_000));
+    s.disconnected(conn(1));
+    assert_eq!(s.deadline(), None, "nobody there");
     s.elapse(1_000_000, &mut out);
-    assert_eq!(s.drain_entries().count(), 0);
-    // Resumed, the turn goes on with what it had left.
+    s.flush_time();
+    let counted: Vec<GameEntry> = s.drain_entries().collect();
+    assert_eq!(counted, [GameEntry::Elapsed(10_000)]);
+    // Somebody back, the turn goes on with what it had left.
     let joined = send(&mut s, conn(0), join(0, Some(&token(P0))));
     assert_eq!(s.deadline(), Some(1_015_000));
     let clock = joined.iter().find_map(|o| {

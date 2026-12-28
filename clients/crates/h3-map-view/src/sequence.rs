@@ -53,6 +53,10 @@ pub struct Sequence {
     /// The selected hero's movement points (the harness writes them; the path's arrows the
     /// original shows tell the walk where they end).
     pub points: Option<u32>,
+    /// The points a step left at its end that the visit there took in the same millisecond, [ms,
+    /// points] (E24 M8, MCL-Q92 (a), design-m8 §8.62: the Swan Pond's bar under its box): memory,
+    /// read once a millisecond, holds the visit's alone.
+    pub stepped: Option<(u32, i32)>,
     /// The status window's kind the harness asks at 0 and its end, [kind, ms] (E24 M3 T5b2,
     /// design §4.9: 1 the date's, 2 the kingdom's; built afresh by 0's redraw).
     pub status: Option<[u32; 2]>,
@@ -62,6 +66,10 @@ pub struct Sequence {
     /// Whether the viewer draws it yet (E24 M7 T6c2: none or true; false for one recorded before
     /// the viewer draws what it shows, which the harness's `drawn` passes by).
     pub drawn: Option<bool>,
+    /// The engine's two offers written into Red's tavern before 0 (E24 M6 T9, design-m6 §6.59: a
+    /// map Tavern's hire; the harness's: the viewer plays none of it).
+    #[serde(default)]
+    pub offers: Option<bool>,
     /// The rolls the harness forces (E24 M4 T1a: the week's and the month's draws by name, each
     /// draw's value): the viewer takes their outcome from the live part's `[[turn]]`, so it only
     /// accepts them.
@@ -491,7 +499,8 @@ impl Sequence {
 
     /// The selected hero's movement points memory held, as its recorded timeline shows them (E24
     /// M3 T4b, M3's scripted walks: `h3map.py frames`' `<ms> points <n>` lines), each with its
-    /// millisecond, in order: the timeline's [`crate::timeline::Start::points`].
+    /// millisecond, in order: the timeline's [`crate::timeline::Start::points`]; before the one of
+    /// its millisecond what the step alone left ([`Sequence::stepped`]).
     ///
     /// # Errors
     /// A `points` line that does not read.
@@ -506,8 +515,10 @@ impl Sequence {
                 (Ok(t), Some(Ok(n)), None) => Some((t, n)),
                 _ => None,
             };
-            points
-                .push(read.ok_or_else(|| format!("{}: the line `{line}` does not read", self.id))?);
+            let read =
+                read.ok_or_else(|| format!("{}: the line `{line}` does not read", self.id))?;
+            points.extend(self.stepped.filter(|&(t, _)| t == read.0));
+            points.push(read);
         }
         Ok(points)
     }

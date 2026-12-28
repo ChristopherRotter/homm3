@@ -299,6 +299,11 @@ market = { screens = ["sell"], count = 5 }
 faction = "conflux"
 dwellings = ["magic_lantern", "altar_of_air", "altar_of_water", "altar_of_fire", "altar_of_earth", "altar_of_thought", "pyre"]
 
+# E31 T7d (CPU-SIM-014): Conflux's hero classes' aggression (HCTRAITS.TXT; base's comment).
+[class_aggression]
+planeswalker = 90
+elementalist = 100
+
 # ADV-ALT-001 (E08 T132a2): Conflux heroes sacrifice both at an Altar of Sacrifice, the artifacts
 # first (altar_dialog_create 0x55FDD0's lists hold faction 8 in both; survey section 12.1).
 # E10 T15a (GAM-BON-003; survey docs/rules/surveys/E10-bonus.md §1.2): Conflux's starting bonus

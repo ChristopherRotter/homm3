@@ -1,18 +1,21 @@
 //! A player's management of its heroes on the map (ADR-0017 points 1 and 6, GAM-MAN-001; E08 T51a,
 //! T51b; increment 6's design note §10 in `E08-log.md`): the army commands of the adventure
 //! (ADR-0016 point 3), the formation and the tactics flag, and the artifact commands of `h3-heroes`
-//! (ADR-0013 point 14), and since E09 T38b2 a hero's dismissal (GAM-MAN-003). The game checks the actor, its turn and its open decision, which armies may
-//! meet (two heroes in their meeting, a hero and the group in its army dialog), then the context's
-//! rules, before anything changes; the commands themselves apply in `state/manage.rs`, the per-hero
-//! listing is [`crate::legal_management`].
+//! (ADR-0013 point 14), since E09 T38b2 a hero's dismissal (GAM-MAN-003), and since E12 T46 a
+//! specialist's upgrade away from a town (GAM-MAN-004). The game checks the actor, its turn and
+//! its open decision, which armies may meet (two heroes in their meeting, a hero and the group in
+//! its army dialog), then the context's rules, before anything changes; the commands themselves
+//! apply in `state/manage.rs`, the per-hero listing is [`crate::legal_management`].
 
+use alloc::vec::Vec;
 use core::fmt;
 
 use h3_adventure::{ArmyCommand, ArmyCommandError};
-use h3_content::{Formation, SkillId, SpellId};
+use h3_content::{CreatureTypeId, Formation, SkillId, SpellId};
 use h3_contracts::{ArmyStack, HeroId};
 use h3_heroes::{
-    ArtifactInstance, ArtifactPlace, CombineError, HeroDetails, MoveError, OfferLevels, Position,
+    ArtifactInstance, ArtifactPlace, CombineError, HeldError, HeldStep, HeroDetails, MoveError,
+    OfferLevels, Position,
 };
 
 /// A part of the meeting's ally's hero as the visitor's owner sees it while the meeting is open
@@ -105,7 +108,7 @@ impl MeetingPart {
 
 /// A management command (GAM-MAN-001): what a player does to its heroes on the map at no cost,
 /// any number of times in its turn.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Manage {
     /// An army command (ADV-ARM-001 to -005): a stack moved, split or dismissed.
     Army(ArmyCommand),
@@ -132,6 +135,19 @@ pub enum Manage {
         /// The hero and the place it goes to.
         to: (HeroId, ArtifactPlace),
     },
+    /// Takes an artifact up and does with it what the original does with the one on the mouse's
+    /// cursor until nothing is on it (HER-ART-009; E24 M6 T9, MCL-Q264): each drop, what lay there
+    /// in hand then, the combinations built and taken apart meanwhile. All of it or none: the
+    /// exchange of three artifacts that no order of [`Self::Artifact`]s makes where no backpack has
+    /// room. The player's own heroes' alone, two of them only in their open meeting; no list of
+    /// legal commands names one ([`crate::legal_management`]).
+    Held {
+        /// The hero and the place the artifact is taken from.
+        from: (HeroId, ArtifactPlace),
+        /// What is done with it, in order, at most [`MOST_HELD_STEPS`]; nothing in hand after the
+        /// last.
+        steps: Vec<HeldStep>,
+    },
     /// Assembles the combination the artifact worn at `at` completes (HER-ART-006).
     Assemble {
         /// The hero.
@@ -153,7 +169,28 @@ pub enum Manage {
         /// The hero.
         hero: HeroId,
     },
+    /// Upgrades the stack in a slot of a hero's army into the target of the hero's upgrade
+    /// specialty (GAM-MAN-004, HER-ADV-010; E12 T46: Gelu's Archers into Sharpshooters), its count
+    /// kept, for the cost difference times the count, wherever the hero is: the original's
+    /// creature dialog opened with the hero and no town (its screen, a meeting, an army dialog, a
+    /// map garrison's exchange). A town's upgrade is `h3_towns::TownCommand::Upgrade`.
+    Upgrade {
+        /// The hero, whose specialty it is.
+        hero: HeroId,
+        /// The slot of its army.
+        slot: u8,
+        /// The creature the stack becomes: checked against the specialty's, never trusted.
+        target: CreatureTypeId,
+    },
+    /// Passes the action of the open trade, a network game's meeting of two humans' heroes, to its
+    /// other player (GAM-TEM-005; E24 M6 T9: the exchange screen's button 302): the acting player's
+    /// alone, the visited hero's owner's too, whose turn it is not.
+    Pass,
 }
+
+/// The most steps of a held artifact ([`Manage::Held`], and its read, [`crate::held_artifact`]): a
+/// bound on a client's list, above what two heroes' positions ask for.
+pub const MOST_HELD_STEPS: usize = 64;
 
 /// Why a management command was rejected; nothing changed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -169,6 +206,10 @@ pub enum ManageError {
     Artifact(MoveError),
     /// The hero model refused the assembly or the disassembly.
     Combine(CombineError),
+    /// A held artifact's steps end with one still in hand (HER-ART-009).
+    InHand,
+    /// More steps of a held artifact than [`MOST_HELD_STEPS`].
+    TooManySteps,
     /// The hero to dismiss is the player's garrison hero, not on the map (GAM-MAN-003: the town
     /// screen offers no dismissal).
     NotOnMap,
@@ -179,6 +220,15 @@ pub enum ManageError {
     Critical,
     /// The hero to dismiss is the player's one hero on the map, and it owns no town (GAM-MAN-003).
     LastHero,
+    /// The hero's specialty does not upgrade the stack's creature into the target (GAM-MAN-004;
+    /// E12 T46): a hero without an upgrade specialty, a creature it does not upgrade, another
+    /// target than its own (a town's upgrade too).
+    NoUpgrade,
+    /// The action passed with no trade open (GAM-TEM-005; E24 M6 T9): the actor meets no other
+    /// human's hero in a network game.
+    NoTrade,
+    /// The trade's other player acts (GAM-TEM-005): nothing is moved until it passes the action.
+    NotActing,
 }
 
 impl ManageError {
@@ -187,6 +237,16 @@ impl ManageError {
         match error {
             ArmyCommandError::NotYourHero(hero) => Self::NotYourHero(hero),
             error => Self::Army(error),
+        }
+    }
+
+    /// The hero model's refusal of a held artifact's steps: a hero that takes no part is not
+    /// together with the first.
+    pub(crate) const fn of_held(error: HeldError) -> Self {
+        match error {
+            HeldError::Hero(_) => Self::NotTogether,
+            HeldError::Move(error) => Self::Artifact(error),
+            HeldError::Combine(error) => Self::Combine(error),
         }
     }
 }
@@ -201,12 +261,19 @@ impl fmt::Display for ManageError {
             Self::Army(error) => write!(f, "{error}"),
             Self::Artifact(error) => write!(f, "{error}"),
             Self::Combine(error) => write!(f, "{error}"),
+            Self::InHand => f.write_str("an artifact is still in hand after the last step"),
+            Self::TooManySteps => f.write_str("the held artifact's steps are too many"),
             Self::NotOnMap => f.write_str("the hero is in a town's garrison, not on the map"),
             Self::InTown => f.write_str("the hero visits a town"),
             Self::Critical => f.write_str("the scenario is lost with the hero"),
             Self::LastHero => {
                 f.write_str("the hero is the player's last on the map, and it owns no town")
             }
+            Self::NoUpgrade => {
+                f.write_str("the hero's specialty does not upgrade the stack into that creature")
+            }
+            Self::NoTrade => f.write_str("no meeting with another player's hero to pass"),
+            Self::NotActing => f.write_str("the meeting's other player acts"),
         }
     }
 }

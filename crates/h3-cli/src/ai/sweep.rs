@@ -1,9 +1,9 @@
 //! `h3 ai sweep`: the original's computer player (E31; ADR-0030 point 3) over the shipped maps
 //! (E31 T5e1, AI-Q64): every map of the folders or files named, at each difficulty and profile
 //! asked, every player the computer (`h3_sim::computer::Host::every` in the variant `--variant`
-//! names, the faithful original by default or the fair one since E31 T6f2; since E31 T5f1 every
-//! colour also counts as a computer in the game, [`computers`]), each game to the end of a day
-//! limit, one game per worker thread at a time, in release.
+//! names since E31 T6f2, the fair one by default since T7e, or the faithful original; since E31
+//! T5f1 every colour also counts as a computer in the game, [`computers`]), each game to the end
+//! of a day limit, one game per worker thread at a time, in release.
 //!
 //! **Resumable** (`super::games`): each game's result is a file of its own
 //! (`<out>/<profile>/d<difficulty>/<map>.toml`, the profile's `:` a `-`); a run plays only the

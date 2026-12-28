@@ -67,3 +67,10 @@ click 647 539
 wait 1.5
 shot left
 quit
+
+# What play's report says of it (h3play.py's `expect`), in order
+expect Buy { entry: 1, pay: 6 } } taken
+expect Buy { entry: 5, pay: 6 } } taken
+expect the box of the artifact 95 held
+expect Leave } taken
+expect the market dialog hosted

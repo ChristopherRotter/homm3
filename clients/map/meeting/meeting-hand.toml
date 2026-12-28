@@ -1,0 +1,17 @@
+# The meeting's exchange screen with three artifacts to change places and no room (E24 M6 T9;
+# docs/epics/E24-design-m6.md §6.68): Red's Knight with the Clover of Fortune and the Cards of
+# Prophecy in his first two misc positions, Red's Cleric with the Statue of Legion, which takes
+# all five, both backpacks full (64): the clover dropped on the Statue leaves that on the cursor,
+# the Statue dropped on the cards those (`swap_worn_click` 0x5AF91C). One stack each. Red's town
+# out of the way; Blue's hero far off in the fog. Experience below 1 000 (TRAPS).
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 0, experience = 300, map_army = [[0, 10]], worn = [[9, 46], [10, 47]], backpack = [8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8] },
+    { at = [11, 10], class = 1, experience = 100, map_army = [[2, 6]], worn = [[9, 133]], backpack = [8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8] },
+    { at = [32, 32], owner = 1, class = 9 },
+]
+towns = [{ at = [16, 22], faction = 0, owner = 0, buildings = "fort" }]
+bonus = "gold"
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]

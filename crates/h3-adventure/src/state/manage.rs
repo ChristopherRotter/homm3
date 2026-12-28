@@ -4,21 +4,21 @@
 //! and the decision that allows two armies together (a meeting's, an army dialog's, since E08
 //! T114a2 a map garrison's exchange; ADR-0017 points 1 and 6, T51b; since E09 T28a a town's two
 //! bars, TWN-ROW-001); here each hero named must be the player's on the map or, since E09 T28a, in
-//! a town's garrison (since E10 T3b1 a command's target also an ally's on the map, GAM-TEM-003),
-//! the group must be given, a map garrison must be one, a town's garrison an own town's without a
+//! a town's garrison (since E10 T3b1 a command's target also an ally's on the map, GAM-TEM-003;
+//! since E12 T41 its source too in the original computer's meeting, `ADV-QUIRK-90`: [`Beside`]),
+//! the group and the exchange's garrison must be given, a town's garrison an own town's without a
 //! garrison hero, and each army's bar owner decides what may leave and enter it (the one owner
 //! rule, ADV-GAR-003, D-61).
 
 use alloc::vec::Vec;
 use core::ops::RangeInclusive;
 
-use h3_content::Formation;
+use h3_content::{CreatureTypeId, Formation};
 use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
 
 use super::{AdventureState, HeroOnMap};
-use crate::army::{self, ArmyCommand, ArmyCommandError, ArmyRef, ArmySlot};
+use crate::army::{self, ArmyCommand, ArmyCommandError, ArmyRef, ArmySlot, Beside};
 use crate::ruleset::AdventureRuleset;
-use crate::setup::Holds;
 
 /// An army a command names, found: a hero's by its index among the heroes, the group, or since E08
 /// T114a2 a map garrison's by its object index, with whether its **bar owner** is the acting
@@ -32,7 +32,9 @@ use crate::setup::Holds;
 /// every command onto it a gift into an empty slot). Since E24 M7 T4d2 (MCL-Q307, the user,
 /// `cross-lane`) an ally's town's upper bar the same way, at its town screen by its visitor: its
 /// garrison by the town's object index ([`Self::AllyTown`]) or its garrison hero by its place
-/// among the towns' garrison heroes ([`Self::AllyTownHero`]).
+/// among the towns' garrison heroes ([`Self::AllyTownHero`]). Since E12 T41 the ally's hero of the
+/// original computer's open meeting ([`Beside::Ally`]) by its index among the heroes
+/// ([`Self::Taken`], GAM-TEM-003, `ADV-QUIRK-90`: its bar counts as the acting player's).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Held {
     Hero(usize),
@@ -43,6 +45,7 @@ enum Held {
     Ally(usize),
     AllyTown(usize),
     AllyTownHero(usize),
+    Taken(usize),
 }
 
 impl Held {
@@ -52,7 +55,11 @@ impl Held {
     const fn keeps_last(self) -> bool {
         matches!(
             self,
-            Self::Hero(_) | Self::TownHero(_) | Self::Ally(_) | Self::AllyTownHero(_)
+            Self::Hero(_)
+                | Self::TownHero(_)
+                | Self::Ally(_)
+                | Self::AllyTownHero(_)
+                | Self::Taken(_)
         )
     }
 
@@ -60,10 +67,13 @@ impl Held {
     /// the group (its dialog's owner, the player) always; a map garrison's as found; a garrison
     /// hero's (its owner, the player) and an own town's garrison (its town's owner, the player:
     /// another's is not named, [`ArmyCommandError::Garrison`]) always; an ally's hero's never
-    /// (E10 T3b1, its owner's), nor since E24 M7 T4d2 an ally's town's upper bar (its owner's).
+    /// (E10 T3b1, its owner's), nor since E24 M7 T4d2 an ally's town's upper bar (its owner's);
+    /// since E12 T41 an ally's hero's that a computer's meeting takes from always.
     const fn own(self) -> bool {
         match self {
-            Self::Hero(_) | Self::Group | Self::TownHero(_) | Self::Town(_) => true,
+            Self::Hero(_) | Self::Group | Self::TownHero(_) | Self::Town(_) | Self::Taken(_) => {
+                true
+            }
             Self::MapGarrison { own, .. } => own,
             Self::Ally(_) | Self::AllyTown(_) | Self::AllyTownHero(_) => false,
         }
@@ -82,7 +92,7 @@ impl AdventureState {
 
     /// The army `army` of `player`, with whether its bar owner is `player` (ADV-GAR-003,
     /// [`Held::own`]): its hero's (its owner's, the player's), or the group when one is open (its
-    /// dialog's owner's, the player's); a map garrison at its object index (E08 T114a2), its
+    /// dialog's owner's, the player's); the exchange's map garrison when one is given (E08 T114a2), its
     /// owner's when removable and nobody's when not (the original passes −1, survey
     /// `E08-garrisons-bonuses.md` §6); since E09 T28a a hero not on the map found among the
     /// towns' garrison heroes ([`Self::town_hero_held`]) and a town's garrison, its town's owner's
@@ -90,39 +100,66 @@ impl AdventureState {
     /// the upper bar is the hero's army; another's town's is not managed).
     // rule: ADV-GAR-003, TWN-ROW-001
     #[inline]
-    fn held(&self, player: PlayerId, army: ArmyRef, open: bool) -> Result<Held, ArmyCommandError> {
+    fn held(
+        &self,
+        player: PlayerId,
+        army: ArmyRef,
+        beside: Beside<&[ArmyStack]>,
+    ) -> Result<Held, ArmyCommandError> {
         match army {
             ArmyRef::Hero(id) => match self.own_hero(player, id) {
                 Ok(index) => Ok(Held::Hero(index)),
                 Err(error) => self.town_hero_held(player, id, error),
             },
-            ArmyRef::Group if open => Ok(Held::Group),
-            ArmyRef::Group => Err(ArmyCommandError::NoGroup),
+            ArmyRef::Group => match beside {
+                Beside::Group(_) => Ok(Held::Group),
+                _ => Err(ArmyCommandError::NoGroup),
+            },
             ArmyRef::Garrison(town) => self.town_held(player, town),
-            ArmyRef::MapGarrison(index) => self.map_garrison(player, index),
+            ArmyRef::MapGarrison => self.map_garrison(player, beside),
         }
     }
 
     /// The army `army` named as a command's target by `player` ([`Self::held`]), or since E10
     /// T3b1 an ally's hero on the map, its owner's bar (GAM-TEM-003: a meeting's gift, the game
-    /// holding the meeting; [`Self::ally_held`]).
+    /// holding the meeting; [`Self::ally_held`]), since E12 T41 the player's when it is `taken`.
     // rule: GAM-TEM-003
     #[inline]
     fn held_target(
         &self,
         player: PlayerId,
         army: ArmyRef,
-        open: bool,
+        beside: Beside<&[ArmyStack]>,
     ) -> Result<Held, ArmyCommandError> {
-        self.held(player, army, open)
-            .or_else(|error| self.ally_held(player, army, error))
+        self.held(player, army, beside)
+            .or_else(|error| self.ally_held(player, (army, beside.ally()), error))
+    }
+
+    /// The army `army` named as a command's source by `player` when [`Self::held`] refused it with
+    /// `error` (E12 T41): the ally's hero `taken` of the original computer's open meeting
+    /// ([`Beside::Ally`], GAM-TEM-003, `ADV-QUIRK-90`), its bar the player's; `error` for any
+    /// other army. Out of line: only such a meeting meets it.
+    // rule: GAM-TEM-003, ADV-GAR-003
+    #[cold]
+    #[inline(never)]
+    fn taken_held(
+        &self,
+        player: PlayerId,
+        (army, taken): (ArmyRef, Option<HeroId>),
+        error: ArmyCommandError,
+    ) -> Result<Held, ArmyCommandError> {
+        self.ally_held(player, (army, taken), error)
+            .ok()
+            .filter(|held| matches!(held, Held::Taken(_)))
+            .ok_or(error)
     }
 
     /// [`Self::held_target`]'s ally's hero (E10 T3b1): a hero on the map of `player`'s team but
     /// not its own; since E24 M7 T4d2 (MCL-Q307: the original's `town_garrison_hover` 0x5C7400
     /// offers a move or split into an empty slot of another owner's bar, testing no owner on that
     /// path) an ally's town's upper bar, its garrison hero's army or, with none, its garrison (the
-    /// game admits it only with the town's visitor, the player's: TWN-ROW-001's bars); `error`
+    /// game admits it only with the town's visitor, the player's: TWN-ROW-001's bars); since E12
+    /// T41 the ally's hero `taken` as the player's own ([`Held::Taken`]); `error`
     /// for any other army; out of line, so a hero's lookup stays as small as before.
     // rule: GAM-TEM-003, ADV-GAR-003, TWN-ROW-001
     #[cold]
@@ -130,9 +167,14 @@ impl AdventureState {
     fn ally_held(
         &self,
         player: PlayerId,
-        army: ArmyRef,
+        (army, taken): (ArmyRef, Option<HeroId>),
         error: ArmyCommandError,
     ) -> Result<Held, ArmyCommandError> {
+        let held = if matches!(army, ArmyRef::Hero(id) if taken == Some(id)) {
+            Held::Taken
+        } else {
+            Held::Ally
+        };
         let ally = |owner: PlayerId| owner != player && self.allied(owner, player);
         match army {
             ArmyRef::Hero(id) => self
@@ -140,7 +182,7 @@ impl AdventureState {
                 .binary_search_by_key(&id, |h| h.id)
                 .ok()
                 .filter(|&index| ally(self.heroes[index].owner))
-                .map(Held::Ally)
+                .map(held)
                 .or_else(|| {
                     self.town_heroes()
                         .iter()
@@ -156,7 +198,7 @@ impl AdventureState {
                 })
                 .map(Held::AllyTown)
                 .ok_or(error),
-            ArmyRef::Group | ArmyRef::MapGarrison(_) => Err(error),
+            ArmyRef::Group | ArmyRef::MapGarrison => Err(error),
         }
     }
 
@@ -187,19 +229,23 @@ impl AdventureState {
             .ok_or(ArmyCommandError::Garrison(town))
     }
 
-    /// [`Self::held`]'s map garrison at object index `index` (E08 T114a2): out of line, so a
-    /// hero's lookup stays as small as before (`bench-check`, manage-army-12: +3.7 % inlined).
+    /// [`Self::held`]'s map garrison of the open exchange, the one given (E08 T114a2; E12 T44):
+    /// out of line, so a hero's lookup stays as small as before (`bench-check`, manage-army-12:
+    /// +3.7 % inlined).
     #[cold]
     #[inline(never)]
-    fn map_garrison(&self, player: PlayerId, index: u32) -> Result<Held, ArmyCommandError> {
-        let index = usize::try_from(index).unwrap_or(usize::MAX);
-        match self.object(index).map(|object| &object.holds) {
-            Some(Holds::Garrison { removable, .. }) => {
-                let own = *removable && self.owner(index) == Some(player);
-                Ok(Held::MapGarrison { index, own })
-            }
-            _ => Err(ArmyCommandError::NoGarrison),
-        }
+    fn map_garrison(
+        &self,
+        player: PlayerId,
+        beside: Beside<&[ArmyStack]>,
+    ) -> Result<Held, ArmyCommandError> {
+        let found = match beside {
+            Beside::Garrison(index) => self.garrison_removable(index).map(|r| (index, r)),
+            _ => None,
+        };
+        let (index, removable) = found.ok_or(ArmyCommandError::NoGarrison)?;
+        let own = removable && self.owner(index) == Some(player);
+        Ok(Held::MapGarrison { index, own })
     }
 
     /// The stacks of the army `held`, `group` being the open army dialog's: always inlined, a
@@ -208,7 +254,7 @@ impl AdventureState {
     #[inline(always)]
     fn stacks<'a>(&'a self, held: Held, group: Option<&'a [ArmyStack]>) -> &'a [ArmyStack] {
         match held {
-            Held::Hero(index) | Held::Ally(index) => &self.heroes[index].army,
+            Held::Hero(index) | Held::Ally(index) | Held::Taken(index) => &self.heroes[index].army,
             Held::Group => group.unwrap_or_default(),
             Held::MapGarrison { index, .. } => self.garrison_stacks(index),
             Held::TownHero(at) | Held::AllyTownHero(at) => self.town_hero_stacks(at),
@@ -283,9 +329,12 @@ impl AdventureState {
 
     /// Applies `player`'s army command (ADV-ARM-001 to -005, -007; E08 T50): each hero it names
     /// must be the player's on the map (since E10 T3b1 its target may be an ally's, a bar not the
-    /// player's: GAM-TEM-003), and the group, if named, is `group`, the open army
-    /// dialog's (the game holds it, GAM-DEC-004); a map garrison it names must be one (E08
-    /// T114a2); the one owner rule holds (ADV-GAR-003: [`ArmyCommandError::NotOwn`],
+    /// player's: GAM-TEM-003), and the group or the map garrison, if named, is `beside`'s, the
+    /// open army dialog's or exchange's (the game holds it, GAM-DEC-004, GAM-DEC-009; E08 T114a2,
+    /// E12 T44); since E12 T41 the ally's hero `beside` names (the
+    /// original computer's meeting's, which the game holds: GAM-TEM-003, `ADV-QUIRK-90`) counts as
+    /// the player's own but for a dismissal ([`ArmyCommandError::NotOwn`]); the one owner rule
+    /// holds (ADV-GAR-003: [`ArmyCommandError::NotOwn`],
     /// [`ArmyCommandError::OnlyEmpty`]); the plan ([`crate::army`]) is checked whole, then the
     /// armies change, a map garrison's written as its army ([`Self::garrison_army`]). The game
     /// checks that the armies may meet (one hero's, a meeting's two, a hero's and its army
@@ -302,17 +351,18 @@ impl AdventureState {
         part: &AdventureRuleset,
         player: PlayerId,
         command: &ArmyCommand,
-        group: Option<&mut Vec<ArmyStack>>,
+        beside: Beside<&mut Vec<ArmyStack>>,
     ) -> Result<(), ArmyCommandError> {
-        let open = group.is_some();
-        let mut none = Vec::new();
-        let group = group.unwrap_or(&mut none);
         let ((source, target), (source_army, target_army)) =
-            self.plan_army(part, player, command, open.then_some(&group[..]))?;
+            self.plan_army(part, player, command, beside.as_stacks())?;
+        let mut none = Vec::new();
+        let group = beside.group().unwrap_or(&mut none);
         for (held, stacks) in core::iter::once((source, source_army)).chain(target.zip(target_army))
         {
             match held {
-                Held::Hero(index) | Held::Ally(index) => self.heroes[index].army = stacks,
+                Held::Hero(index) | Held::Ally(index) | Held::Taken(index) => {
+                    self.heroes[index].army = stacks;
+                }
                 Held::Group => *group = stacks,
                 Held::MapGarrison { index, .. } | Held::Town(index) | Held::AllyTown(index) => {
                     self.set_army_left(index, stacks);
@@ -337,13 +387,23 @@ impl AdventureState {
         part: &AdventureRuleset,
         player: PlayerId,
         command: &ArmyCommand,
-        group: Option<&[ArmyStack]>,
+        beside: Beside<&[ArmyStack]>,
     ) -> Result<((Held, Option<Held>), army::Plan), ArmyCommandError> {
-        let open = group.is_some();
+        let group = beside.group();
         let (from, to) = command.armies();
-        let source = self.held(player, from, open)?;
+        let source = match self.held(player, from, beside) {
+            Ok(source) => source,
+            Err(error) => {
+                let source = self.taken_held(player, (from, beside.ally()), error)?;
+                // An ally's stack is taken, never dismissed (E12 T41).
+                if matches!(command, ArmyCommand::Dismiss { .. }) {
+                    return Err(ArmyCommandError::NotOwn);
+                }
+                source
+            }
+        };
         let target = to
-            .map(|to| self.held_target(player, to, open))
+            .map(|to| self.held_target(player, to, beside))
             .transpose()?;
         if !source.own() || target.is_some_and(|held| !held.own()) {
             self.check_bar_owners(command, (source, target), group)?;
@@ -362,17 +422,17 @@ impl AdventureState {
     /// T51a, ADR-0017 point 6: listed per army, as a hero's moves are): each stack's moves, in
     /// slot order, onto every other slot of `from`, then, with `to`, onto every slot of `to` (a
     /// meeting's other hero, an army dialog's group: the game names them), then the dismissals,
-    /// each as [`Self::manage_army`] would accept it with `group` as the open army dialog's (the
+    /// each as [`Self::manage_army`] would accept it with `beside` (the
     /// one owner rule included, ADV-GAR-003: none from a bar not the player's). None when `from`
-    /// is not the player's or the group is not given. A split's counts are
-    /// [`Self::split_range`]'s.
+    /// is not the player's (nor `beside`'s ally's hero) or is the group or the garrison and not
+    /// given. A split's counts are [`Self::split_range`]'s.
     // rule: ADV-ARM-001, ADV-ARM-002, ADV-ARM-004, ADV-GAR-003
     pub fn army_commands(
         &self,
         part: &AdventureRuleset,
         player: PlayerId,
         (from, to): (ArmyRef, Option<ArmyRef>),
-        group: Option<&[ArmyStack]>,
+        beside: Beside<&[ArmyStack]>,
     ) -> Vec<ArmyCommand> {
         let slots = part.params().army_slots();
         let slot = |army, slot| ArmySlot { army, slot };
@@ -388,16 +448,16 @@ impl AdventureState {
         let dismissals = (0..slots).map(|at| ArmyCommand::Dismiss { at: slot(from, at) });
         moves
             .chain(dismissals)
-            .filter(|command| self.plan_army(part, player, command, group).is_ok())
+            .filter(|command| self.plan_army(part, player, command, beside).is_ok())
             .collect()
     }
 
     /// The counts a split of `player`'s stack at `from` with `to` may leave in `to` (ADV-ARM-003,
-    /// ADV-ARM-007; [`army::split_range`]), `group` being the open army dialog's: none when no
-    /// split is possible (a hero not the player's, the group not open, a slot beyond the army's
-    /// or holding no stack at `from`, the same slot, another creature at `to`, a single
-    /// creature; since E08 T114a2 a stack in a bar not the player's, or a stack at `to` in such a
-    /// bar: the one owner rule, ADV-GAR-003). The game's query for a client
+    /// ADV-ARM-007; [`army::split_range`]), with `beside` as [`Self::manage_army`]'s: none when no
+    /// split is possible (a hero not the player's, the group or the garrison not given, a slot
+    /// beyond the army's or holding no stack at `from`, the same slot, another creature at `to`, a
+    /// single creature; since E08 T114a2 a stack in a bar not the player's, or a stack at `to` in
+    /// such a bar: the one owner rule, ADV-GAR-003). The game's query for a client
     /// (`h3_game::split_range`, E08 T51a).
     // rule: ADV-ARM-003, ADV-GAR-003
     pub fn split_range(
@@ -405,11 +465,14 @@ impl AdventureState {
         part: &AdventureRuleset,
         player: PlayerId,
         (from, to): (ArmySlot, ArmySlot),
-        group: Option<&[ArmyStack]>,
+        beside: Beside<&[ArmyStack]>,
     ) -> Option<RangeInclusive<u32>> {
         let most = part.params().max_stack_count();
-        let open = group.is_some();
-        let source_army = self.held(player, from.army, open).ok()?;
+        let group = beside.group();
+        let source_army = self
+            .held(player, from.army, beside)
+            .or_else(|error| self.taken_held(player, (from.army, beside.ally()), error))
+            .ok()?;
         let source = self
             .stacks(source_army, group)
             .iter()
@@ -417,7 +480,7 @@ impl AdventureState {
             .copied()?;
         // A split onto its own slot, or onto another creature, is none; a slot beyond the
         // army's holds no stack.
-        let target_army = self.held_target(player, to.army, open).ok()?;
+        let target_army = self.held_target(player, to.army, beside).ok()?;
         let target = self
             .stacks(target_army, group)
             .iter()
@@ -484,5 +547,26 @@ impl AdventureState {
     ) -> Result<(), ArmyCommandError> {
         self.own_record_mut(player, hero)?.tactics = on;
         Ok(())
+    }
+
+    /// Replaces the creature of the stack in `slot` of `hero`'s army, a hero on the map or a
+    /// town's garrison hero, by `creature` (GAM-MAN-004, E12 T46: a hero's upgrade specialty away
+    /// from a town; TWN-UPG-001, TWN-TRF-001: [`Self::transform_stack`]), the slot's type alone
+    /// written as in the original's `creature_dialog` (0x4C6F19): the count kept, nothing merged,
+    /// the army's last stack allowed. The game checked the hero, a stack in the slot and the
+    /// creature for this state as it stands, and tells the slot returned (`StackChanged`); no
+    /// adventure event.
+    // rule: GAM-MAN-004
+    pub fn turn_stack(&mut self, hero: HeroId, slot: u8, creature: CreatureTypeId) -> ArmySlot {
+        // The checked hero and stack: none only defensively, so no branch.
+        self.hero_or_held_mut(hero)
+            .into_iter()
+            .flat_map(|on| on.army.iter_mut())
+            .filter(|stack| stack.slot == slot)
+            .for_each(|stack| stack.creature = creature);
+        ArmySlot {
+            army: ArmyRef::Hero(hero),
+            slot,
+        }
     }
 }

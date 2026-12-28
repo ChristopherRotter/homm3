@@ -222,6 +222,8 @@ fn the_bonus_artifact_is_a_treasure_on_the_first_hero_marked_before_the_merchant
     let plain = start_setup(&rules);
     let mut setup = plain.clone();
     setup.players[0].bonus = Some(BonusChoice::Artifact);
+    // The ring is worn, the charm carried.
+    let mut worn = 0;
     for seed in 0..16 {
         let before = held(&GameState::new(&rules, &plain, seed).unwrap(), 0);
         let state = GameState::new(&rules, &setup, seed).unwrap();
@@ -233,10 +235,27 @@ fn the_bonus_artifact_is_a_treasure_on_the_first_hero_marked_before_the_merchant
             ArtifactClass::Treasure
         );
         assert_eq!(state.bonus(RED), Some(Bonus::Artifact));
+        // Which it is and where is told its owner alone (E24 M6 T9), and hidden in another's believed
+        // world; the hash is the hero's artifacts' alone.
+        let told = state.bonus_artifact(RED).unwrap();
+        assert_eq!((told.hero, told.artifact), (HeroId::new(0), given));
+        let details = state.hero(told.hero).unwrap();
+        let at = match told.place {
+            ArtifactPlace::Worn(at) => details.worn[at.0],
+            ArtifactPlace::Backpack(at) => details.backpack.get(at).copied(),
+        };
+        assert_eq!(at.map(|item| item.artifact), Some(given));
+        worn += usize::from(matches!(told.place, ArtifactPlace::Worn(_)));
+        let sees = |player| observe(&state, &rules, Viewer::Player(player)).bonus_artifact;
+        assert_eq!([sees(RED), sees(BLUE)], [Some(told), None]);
+        assert_eq!(state.bonus_artifact(BLUE), None);
+        let believed = |player| state.world(&rules, player, seed).bonus_artifact(RED);
+        assert_eq!([believed(RED), believed(BLUE)], [Some(told), None]);
         // Marked given before the merchants' first treasure, drawn from the other unbanned one
         // (the charm and the ring).
         assert_ne!(state.adventure().merchants_stock()[0], Some(given));
     }
+    assert!((1..16).contains(&worn), "{worn}");
 }
 
 // covers: GAM-BON-003
@@ -278,6 +297,7 @@ fn a_draw_that_finds_no_artifact_gives_nothing() {
     let state = GameState::new(&rules, &setup, 3).unwrap();
     assert_eq!(held(&state, 0), held(&plain, 0));
     assert_eq!(state.bonus(RED), Some(Bonus::Artifact));
+    assert_eq!(state.bonus_artifact(RED), None);
 }
 
 // covers: GAM-BON-004

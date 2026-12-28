@@ -417,7 +417,7 @@ fn a_viewer_sees_a_monsters_creature_and_the_word_of_its_count() {
     setup.map.objects.push(ground(HALLOW, (5, 2, 0), (1, 3)));
     let mut state = AdventureState::new(&core, &part, &setup, &mut draws()).unwrap();
     state.start_game(&core, &part, &[], &[]);
-    let seen = state.observe(&core, &part, RED);
+    let seen = state.observe(&core, &part, &[], RED);
     let monsters: Vec<_> = seen
         .objects
         .iter()
@@ -449,7 +449,7 @@ fn a_viewer_sees_a_monsters_creature_and_the_word_of_its_count() {
         }]),
     );
     assert_eq!(
-        left.observe(&core, &part, RED).objects[1]
+        left.observe(&core, &part, &[], RED).objects[1]
             .monster
             .unwrap()
             .count_word,
@@ -690,7 +690,7 @@ fn a_monster_on_the_fringe_shows_in_either_profile() {
         assert!(!state.is_explored(RED, p(6, 1)) && state.is_explored(RED, p(5, 1)));
         assert_eq!(state.guard_of(&part, p(5, 1)), Some(1));
         let seen: Vec<ObjectTypeId> = state
-            .observe(&core, &part, RED)
+            .observe(&core, &part, &[], RED)
             .objects
             .iter()
             .map(|o| o.object_type)

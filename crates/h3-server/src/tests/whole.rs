@@ -1,9 +1,8 @@
 //! Whole games over the network (E16 M5 T9a): a map offer in the lobby, a whole game created from
 //! it and joined by two clients, its commands answered once, its journal written ahead, the
 //! refusals, an abandoned game. Their life (T9b): a restart restores a whole game, its seats
-//! re-taken with their numbers kept and a seat's record downloaded; a paused game leaves its
-//! thread and a seat's join resumes it, also after a restart; a game whose seats stayed empty
-//! pauses at the sweep and goes void; a drain does not wait for a running whole game. The unowned
+//! re-taken with their numbers kept and a seat's record downloaded; a drain does not wait for a
+//! running whole game (one nobody is in: `whole_empty.rs`). The unowned
 //! battle sides (T10): the server's computer plays a wandering monster's side, journaled as the
 //! system actor's; a restart re-runs its commands, and answers for it where a crash cut them. The
 //! queries (T11): a seat asks its hero's moves and moves along a path of the answer, another's
@@ -34,7 +33,8 @@ use crate::config::{self, Config, Limits};
 use crate::journal::whole as journal;
 use crate::{Running, start, whole};
 
-/// The duel map of the golden adventure replays (two players), pinned by its hash.
+/// The duel map of the golden adventure replays (two players), pinned by its hash; its games keep no
+/// saves (E24 M8: `saves.rs` has those that do).
 pub(super) fn duel_map() -> config::MapOffer {
     let path = "fixtures/maps/e08-duel-36.h3m";
     let (_, map) = h3_files::adventure::read_map(&root(), path).unwrap();
@@ -51,8 +51,9 @@ pub(super) fn duel_map() -> config::MapOffer {
         computer: config::Computer::Fair,
         turn_minutes: None,
         level_up_ms: 60_000,
-        battle_ms: 180_000,
+        battle_ms: 0,
         battle_increment_ms: 10_000,
+        saves: false,
         seeds: None,
         test_clock: None,
     }
@@ -223,14 +224,16 @@ fn a_map_offer_is_configured() {
         refused(&format!("{map}computer = \"human\"\n")).is_err(),
         "no such computer"
     );
-    // E16 M5 T17: the clock, untimed turns and the session's other defaults without; a turn one
-    // of the original's durations, a battle's allowance not 0.
+    // E16 M5 T17: the clock, untimed turns and the session's level-up time without; a turn one of
+    // the original's durations. E24 M8 (the user, 2026-12-22): a battle between players has no
+    // limit without `battle_ms`, under a limited turn too, nor with 0; with it 10 s a command.
     assert_eq!(
         m.clock(),
         Clock {
             turn_ms: None,
+            begin_ms: None,
             level_up_ms: Some(60_000),
-            battle: Allowance::DEFAULT,
+            battle: None,
         }
     );
     let timed = "turn_minutes = 4\nlevel_up_ms = 0\nbattle_ms = 90000\nbattle_increment_ms = 0\n";
@@ -239,13 +242,24 @@ fn a_map_offer_is_configured() {
         timed.unwrap().maps[0].clock(),
         Clock {
             turn_ms: Some(240_000),
+            begin_ms: Some(15_000),
             level_up_ms: None,
-            battle: Allowance {
+            battle: Some(Allowance {
                 base_ms: 90_000,
                 increment_ms: 0,
-            },
+            }),
         }
     );
+    let battle = |text: &str| {
+        let text = format!("[content]\npacks = \"p\"\n{map}turn_minutes = 1\n{text}");
+        Config::parse(&text, &base).unwrap().maps[0].clock().battle
+    };
+    assert_eq!([battle(""), battle("battle_ms = 0\n")], [None, None]);
+    let limited = Allowance {
+        base_ms: 180_000,
+        increment_ms: 10_000,
+    };
+    assert_eq!(battle("battle_ms = 180000\n"), Some(limited));
     for minutes in config::TURN_MINUTES {
         let ok = Config::parse(
             &format!("[content]\npacks = \"p\"\n{map}turn_minutes = {minutes}\n"),
@@ -256,7 +270,6 @@ fn a_map_offer_is_configured() {
     for (text, why) in [
         ("turn_minutes = 3\n", "not the original's"),
         ("turn_minutes = 0\n", "unlimited is no number"),
-        ("battle_ms = 0\n", "a side run out at once"),
         ("level_up_ms = -1\n", "no negative time"),
     ] {
         let error = refused(&format!("{map}{text}"));
@@ -293,6 +306,7 @@ async fn a_whole_game_is_created_joined_and_played_its_journal_ahead() {
         seated: vec![],
         // No spectators before E16 M5 T22b hosts them.
         spectators: false,
+        setup: None,
     };
     listed_until(&running, |games| games == [waiting.clone()]).await;
     // The second seat taken: the game starts, the first player acts.
@@ -579,119 +593,50 @@ pub(super) async fn map_listed_as(running: &Running, game: u32, phase: Option<Ph
     .await;
 }
 
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_paused_whole_game_leaves_its_thread_and_a_seat_resumes_it_also_after_a_restart() {
-    let config = with_map();
-    let running = start(&config).await.unwrap();
-    let (mut a, mut b, game, [t0, t1]) = started(&running).await;
-    // The host pauses it: both seats hear it, the lobby lists it paused, its journal ends so.
-    a.send(&ClientMessage::Pause { seq: 1 }).await.unwrap();
-    assert_eq!(goodbye_after(&mut a).await, GoodbyeReason::Paused);
-    assert_eq!(goodbye_after(&mut b).await, GoodbyeReason::Paused);
-    map_listed_as(&running, game, Some(Phase::Paused)).await;
-    let path = journal::dir(&config.server.data).join(format!("{game}.journal"));
-    let read = journal::read(&path).unwrap();
-    assert_eq!(read.entries.last(), Some(&GameEntry::Paused));
-    // A join without the seat's token, with another, of a player the map lacks, or a battle's
-    // join, is refused as the running game refuses it.
-    let mut c = greeted(&running).await;
-    let join = |player, token| ClientMessage::GameJoin {
-        game,
-        player,
-        token,
-    };
-    let battle_join = ClientMessage::Join {
-        game,
-        seat: Seat::Attacker,
-        token: None,
-    };
-    for (message, reason) in [
-        (join(1, None), Refusal::SeatTaken),
-        (join(1, Some(String::from("x"))), Refusal::BadToken),
-        (join(5, Some(t1.clone())), Refusal::NoSuchSeat),
-        (battle_join, Refusal::NoSuchGame),
-    ] {
-        c.send(&message).await.unwrap();
-        assert_eq!(c.recv().await, Some(ServerMessage::Refused { reason }));
-    }
-    // A seat's join with its token resumes it on a thread of its own.
-    c.send(&join(1, Some(t1.clone()))).await.unwrap();
-    let joined = |m| matches!(m, ServerMessage::GameJoined { player: 1, .. }).then_some(());
-    next(&mut c, joined).await;
-    map_listed_as(&running, game, Some(Phase::Running)).await;
-    // Paused again by its host, it stays paused over a restart, and a join resumes it there.
-    let mut a = greeted(&running).await;
-    a.send(&join(0, Some(t0.clone()))).await.unwrap();
-    next(&mut a, |m| {
-        matches!(m, ServerMessage::GameJoined { player: 0, .. }).then_some(())
-    })
-    .await;
-    a.send(&ClientMessage::Pause { seq: 2 }).await.unwrap();
-    assert_eq!(goodbye_after(&mut a).await, GoodbyeReason::Paused);
-    assert_eq!(goodbye_after(&mut c).await, GoodbyeReason::Paused);
-    map_listed_as(&running, game, Some(Phase::Paused)).await;
-    running.shutdown().await;
-    let again = start(&config).await.unwrap();
-    map_listed_as(&again, game, Some(Phase::Paused)).await;
-    let mut a = greeted(&again).await;
-    a.send(&join(0, Some(t0))).await.unwrap();
-    let last = |m| match m {
-        ServerMessage::GameJoined {
-            player: 0, last, ..
-        } => Some(last),
+/// The host `asks` for its game's pause while something else holds the registry: the other seat's
+/// player, `hears`, is told only once the registry is free. (The host's own goodbye waits for the
+/// registry either way: its connection leaves the game first.)
+async fn paused_once_the_registry_has_it(running: &Running, [asks, hears]: [&mut Client; 2]) {
+    use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
+    let registry = std::sync::Arc::clone(&running.registry);
+    let free = std::sync::Arc::new(AtomicBool::new(false));
+    let (held, holds) = tokio::sync::oneshot::channel();
+    let frees = std::sync::Arc::clone(&free);
+    let holder = tokio::task::spawn_blocking(move || {
+        let _registry = crate::registry::lock(&registry);
+        held.send(()).unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        frees.store(true, SeqCst);
+    });
+    holds.await.unwrap();
+    asks.send(&ClientMessage::Pause { seq: 1 }).await.unwrap();
+    // The goodbye alone: the connection's close after it waits for the registry too.
+    let goodbye = |m| match m {
+        ServerMessage::Goodbye { reason } => Some(reason),
         _ => None,
     };
-    assert_eq!(next(&mut a, last).await, None);
-    map_listed_as(&again, game, Some(Phase::Running)).await;
-    let read = journal::read(&path).unwrap();
-    let pauses = |entry: &GameEntry| matches!(entry, GameEntry::Paused | GameEntry::Resumed);
-    let pauses: Vec<_> = read.entries.into_iter().filter(pauses).collect();
-    assert_eq!(
-        pauses,
-        [
-            GameEntry::Paused,
-            GameEntry::Resumed,
-            GameEntry::Paused,
-            GameEntry::Resumed,
-        ]
-    );
-    again.shutdown().await;
+    assert_eq!(next(hears, goodbye).await, GoodbyeReason::Paused);
+    assert!(free.load(SeqCst), "told before the lobby had it");
+    holder.await.unwrap();
 }
 
+/// E22: a player that hears its battle paused may resume it at once: the lobby has the pause before
+/// its players hear it. (The server has its own runtime: a worker
+/// that waits for the held registry may be the one that drives its runtime's timers and sockets.)
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_whole_game_whose_seats_stayed_empty_pauses_then_goes_void() {
-    let limits = Limits {
-        empty_game_ms: 200,
-        paused_game_ms: 400,
-        ..fast()
-    };
-    let config = Config {
-        maps: vec![duel_map()],
-        ..super::config(limits)
-    };
-    let running = start(&config).await.unwrap();
-    let (a, b, game, _) = started(&running).await;
-    // Its players gone, the running game pauses at its deadline, its journal so.
-    for client in [a, b] {
-        client.close().await;
-    }
-    map_listed_as(&running, game, Some(Phase::Paused)).await;
-    let path = journal::dir(&config.server.data).join(format!("{game}.journal"));
-    let read = journal::read(&path).unwrap();
-    assert_eq!(read.entries.last(), Some(&GameEntry::Paused));
-    // Nobody resumes it: it goes void, its journal moved aside.
-    map_listed_as(&running, game, None).await;
-    assert!(!path.exists());
-    let void: Vec<_> = fs::read_dir(config.server.data.join("void"))
-        .unwrap()
-        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
-        .collect();
-    assert!(
-        void.iter()
-            .any(|name| name.starts_with(&format!("{game}-"))),
-        "{void:?}"
-    );
+async fn a_game_is_paused_before_its_players_hear_it() {
+    let server = tokio::runtime::Runtime::new().unwrap();
+    let started_there = server.spawn(async { start(&with_map()).await.unwrap() });
+    let running = started_there.await.unwrap();
+    let (mut a, battle, _) = super::created(&running, "pvp", Seat::Attacker).await;
+    let (mut b, token) = super::seated(&running, battle, Seat::Defender).await;
+    super::listed_as(&running, battle, Some(Phase::Running)).await;
+    paused_once_the_registry_has_it(&running, [&mut a, &mut b]).await;
+    let mut b = greeted(&running).await;
+    (b.join(battle, Seat::Defender, Some(token)).await).unwrap();
+    super::joined(&mut b).await;
     running.shutdown().await;
+    server.shutdown_background();
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -861,6 +806,10 @@ fn reseeded(
     let read = journal::read(&path).unwrap();
     let mut replay = h3_files::adventure::parse_replay(&read.start.replay).unwrap();
     (replay.seed, replay.difficulty) = (golden.seed, golden.difficulty);
+    // Its start the re-seeded game's, which a restore checks (E24 M8 T9).
+    let offer = whole::MapOffer::load(&duel_map(), &root().join("packs")).unwrap();
+    let setup = replay.setup(&offer.setup).unwrap();
+    replay.final_hash = replay.new_game(&offer.rules, &setup).unwrap().state_hash();
     let start_line = journal::GameStart {
         replay: h3_files::adventure::replay_to_toml(&replay).unwrap(),
         ..read.start.clone()

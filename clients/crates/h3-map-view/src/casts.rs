@@ -31,6 +31,8 @@ use h3_protocol::wire::game::{
 use h3_ui::text::{Args, Catalogue};
 
 use crate::live::{Cast, Facing, GateTown, LiveBoat, Summoned, TownName};
+use crate::tables::CastArt;
+use crate::timeline::CastSeen;
 
 /// Summon Boat (the original's spell 0).
 pub const SUMMON_BOAT: u8 = 0;
@@ -38,12 +40,12 @@ pub const SUMMON_BOAT: u8 = 0;
 pub const SCUTTLE_BOAT: u8 = 1;
 /// Visions (the original's spell 2; E24 M6 T5f1).
 pub const VISIONS: u8 = 2;
-/// View Earth (the original's spell 3; E24 M6 T5f1: the engine refuses it until E12 T34,
-/// `ADV-STUB-19`).
+/// View Earth (the original's spell 3; since E24 M6 T6g, design-m6 §6.46, its view of the world,
+/// `crate::world`).
 pub const VIEW_EARTH: u8 = 3;
 /// Disguise (the original's spell 4; E24 M6 T5f1).
 pub const DISGUISE: u8 = 4;
-/// View Air (the original's spell 5; E24 M6 T5f1: refused as View Earth).
+/// View Air (the original's spell 5; since E24 M6 T6g as View Earth).
 pub const VIEW_AIR: u8 = 5;
 /// Fly (the original's spell 6).
 pub const FLY: u8 = 6;
@@ -56,6 +58,26 @@ pub const TOWN_PORTAL: u8 = 9;
 /// The book closed with no spell (E24 M6 T5f1, design-m6 §6.29: the harness's `spell = -1`, the
 /// window manager's 0x7801; Escape, Enter or the book's close), a [`Cast`]'s `spell` past the 70.
 pub const CLOSED: u8 = u8::MAX;
+
+/// The sound the original plays as `spell` is cast (the spell table's +0x4, `art`'s name of it):
+/// where a cast has one, after its refusals; none for View Earth and View Air, whose `view.wav`
+/// comes with their window, for another spell and where the tables name none. The cast waits for
+/// its end (E24 M6 T9, design-m6 §6.58).
+#[must_use]
+pub fn sound(art: &CastArt, spell: u8) -> Option<&str> {
+    let name = match spell {
+        SUMMON_BOAT => &art.summon_boat,
+        SCUTTLE_BOAT => &art.scuttle_boat,
+        VISIONS => &art.visions,
+        DISGUISE => &art.disguise,
+        FLY => &art.fly,
+        WATER_WALK => &art.water_walk,
+        DIMENSION_DOOR => &art.dimension_door,
+        TOWN_PORTAL => &art.town_portal,
+        _ => return None,
+    };
+    Some(name.as_str()).filter(|name| !name.is_empty())
+}
 
 /// The string catalogue's keys the boxes show (`clients/text/keys.toml`; 685 and 748 the battle
 /// book's, the same records; since E24 M6 T5f1 Visions', design-m6 §6.29), and since E24 M6 T5e
@@ -227,7 +249,8 @@ pub enum Shown {
 
 /// The engine's refusal `reject` of the original's `spell` mapped to what the original shows
 /// after the book's close: the ground's (`Ground` 748, `AntiMagic` 685), Fly's and Summon Boat's
-/// in a boat (193, 334), Summon Boat's without water (335), a level on already nothing; Town
+/// in a boat (193, 334), Summon Boat's without water (335), a level on already nothing (the
+/// original's test; under `strict-fixed` a level the cast would not raise: `ADV-QUIRK-54`); Town
 /// Portal's (design-m6 §6.24) without its movement points (126), without a town of the team
 /// (125), in a boat (136) and with the nearest town occupied (124, at every mastery: play sends
 /// no target the dialog from Advanced does not list); Dimension Door's (design-m6 §6.27) without
@@ -243,7 +266,10 @@ pub fn refused(spell: u8, reject: &CastReject) -> Option<Shown> {
             (FLY, SpellReject::InBoat {}) => Some(Shown::Box(CastBox::FlyBoat)),
             (SUMMON_BOAT, SpellReject::InBoat {}) => Some(Shown::Box(CastBox::Afloat)),
             (SUMMON_BOAT, SpellReject::NoWater {}) => Some(Shown::Box(CastBox::NoWater)),
-            (FLY | WATER_WALK, SpellReject::AlreadyOn {}) => Some(Shown::Nothing),
+            // (`NotHigher`: `strict-fixed`'s own refusal in the same state, E24 M6 T9.)
+            (FLY | WATER_WALK, SpellReject::AlreadyOn {} | SpellReject::NotHigher {}) => {
+                Some(Shown::Nothing)
+            }
             (TOWN_PORTAL, SpellReject::NoPoints {}) => Some(Shown::Box(CastBox::Tired)),
             (TOWN_PORTAL, SpellReject::NoTown {}) => Some(Shown::Box(CastBox::NoTown)),
             (TOWN_PORTAL, SpellReject::InBoat {}) => Some(Shown::Box(CastBox::OnLand)),
@@ -315,10 +341,12 @@ pub enum Answered<'a> {
 /// Since E24 M6 T5f2 (design-m6 §6.30) the casts with a target too ([`answered`]): Dimension
 /// Door's landing as Town Portal's and its failure (71) with its movement points, Scuttle Boat's
 /// sunk boat (`BoatScuttled`).
-/// Its spending [`Cast::played`]: at the millisecond the drawing reaches. None where the original
-/// shows no box for the refusal (the book's own, the spell points', another spell's), for a
-/// taken cast with no `SpellCast` of the hero or a failure no box shows, or for a hero `after`
-/// does not hold.
+/// Its spending [`Cast::played`]: at the millisecond the drawing reaches. Since E24 M6 T8 (R4-7,
+/// design-m6 §6.51) a taken cast's failure no box shows ([`failed`]'s none: `strict-fixed`'s
+/// Scuttle Boat on a hidden tile without a boat) charged with no box, the tile it revealed told.
+/// None where the original shows no box for the refusal (the book's own, the spell points',
+/// another spell's), for a taken cast with no `SpellCast` of the hero, or for a hero `after` does
+/// not hold.
 #[must_use]
 pub fn played(
     (spell, at, hero): (u8, u32, u16),
@@ -340,8 +368,11 @@ pub fn played(
         gate: None,
         played: true,
         points: None,
+        can_move: false,
         targets: None,
         answered: false,
+        seen: CastSeen::default(),
+        sample: None,
     };
     let events = match answered {
         Answered::Refused(reject) => {
@@ -358,7 +389,11 @@ pub fn played(
             GameEvent::SpellCast { hero: h, .. } if *h == hero => cast_told = true,
             GameEvent::CastFailed {
                 hero: h, reason, ..
-            } if *h == hero => cast.told = Some(failed(spell, *reason)?.record()),
+            } if *h == hero => match failed(spell, *reason) {
+                Some(shown) => cast.told = Some(shown.record()),
+                None if spell == SCUTTLE_BOAT => {}
+                None => return None,
+            },
             GameEvent::Adventure { event } => match *event {
                 AdventureEvent::BoatSummoned {
                     boat,
@@ -410,17 +445,16 @@ pub fn played(
         .and_then(CastBox::of_record)
         .is_none_or(CastBox::charged);
     cast.spent = charged.then_some(at);
+    // Every tile the cast revealed: a landing's disc, since E24 M6 T8 (R4-7) a miss's own tile.
+    cast.revealed = explored_since(before, after);
     // Dimension Door's failure (GENRLTXT 71, E24 M6 T5f2) is charged its movement points too.
     let door_failed = spell == DIMENSION_DOOR && cast.told == Some(CastBox::DoorFailed.record());
     if cast.to.is_some() || door_failed {
-        cast.revealed = explored_since(before, after);
-        cast.points = after
-            .adventure
-            .heroes
-            .iter()
+        let own = (after.adventure.heroes.iter())
             .find(|h| h.id == hero)
-            .and_then(|h| h.own.as_ref())
-            .map(|own| own.movement);
+            .and_then(|h| h.own.as_ref());
+        cast.points = own.map(|own| own.movement);
+        cast.can_move = own.is_some_and(|own| own.can_move);
     }
     Some(cast)
 }
@@ -451,8 +485,11 @@ pub fn targeting(
         gate,
         played: true,
         points: None,
+        can_move: false,
         targets,
         answered: false,
+        seen: CastSeen::default(),
+        sample: None,
     }
 }
 
@@ -488,7 +525,7 @@ pub fn tiles(targets: &[WirePos]) -> Option<Vec<Pos>> {
 }
 
 /// A wire tile as the map's position; none past a byte.
-fn tile(at: WirePos) -> Option<Pos> {
+pub(crate) fn tile(at: WirePos) -> Option<Pos> {
     Some(Pos {
         x: u8::try_from(at.x).ok()?,
         y: u8::try_from(at.y).ok()?,
@@ -498,7 +535,7 @@ fn tile(at: WirePos) -> Option<Pos> {
 
 /// The tiles `after`'s viewer explored that `before`'s did not, level by level, row by row (the
 /// views' bits, laid out alike).
-fn explored_since(before: &GameObservation, after: &GameObservation) -> Vec<Pos> {
+pub(crate) fn explored_since(before: &GameObservation, after: &GameObservation) -> Vec<Pos> {
     let (old, new) = (&before.adventure, &after.adventure);
     let stride = usize::from(new.stride);
     let mut tiles = Vec::new();

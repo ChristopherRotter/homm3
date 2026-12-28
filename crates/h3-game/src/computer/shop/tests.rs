@@ -6,7 +6,7 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
-use h3_adventure::Pos;
+use h3_adventure::{Pos, SearchFog};
 use h3_content::{CreatureTypeId, ResourceId};
 use h3_contracts::{HeroId, PlayerId};
 use h3_kernel::{Rng, StreamId};
@@ -15,10 +15,11 @@ use super::*;
 use crate::computer::choose;
 use crate::computer::errand::{Errand, Routine};
 use crate::computer::memory::{Marks, Memory, Pass, Reader, Turn};
-use crate::computer::objects::tests::{BIG, Case, army, game, object, play, rules, walk};
+use crate::computer::objects::tests::{BIG, Case, army, game, object, play, rules, rules_in, walk};
 use crate::computer::start::Record;
 use crate::{
-    Consent, GameCommand, GameRuleset, GameSetup, GameState, HeroArmy, HireAnswer, MarketAnswer,
+    Consent, DecisionView, GameCommand, GameRuleset, GameSetup, GameState, HeroArmy, HireAnswer,
+    MarketAnswer, Viewer, observe,
 };
 
 const RED: PlayerId = PlayerId::new(0);
@@ -50,6 +51,8 @@ fn turn_memory(state: &GameState) -> Memory {
         fold: None,
         marks: Marks::default(),
         gated: Vec::new(),
+        crossed: Vec::new(),
+        held: Vec::new(),
     };
     let mut memory = Memory::new();
     let _ = memory.turn_of(state.day(), |_| turn, |_| true);
@@ -156,6 +159,26 @@ fn a_dwelling_and_a_camp_are_bought_from_as_the_plans_run() {
     assert_eq!(army_of(&pair), army(&[(IMP, 24), (GOG, 104)]));
 }
 
+// covers: CPU-TRN-007
+#[test]
+fn a_dwellings_dialog_says_what_is_left_and_a_camps_does_not() {
+    // E31 T7c: a camp's emptied stock shows in the player's world, a dwelling's does not.
+    let rules = rules();
+    let seven = leading(&[(IMP, 1); 7]);
+    let mut camp = visited(&rules, "t:camp", seven);
+    let mut pair = visited(&rules, "t:pair_dwelling", |_| {});
+    let shown = |state: &mut GameState| {
+        play(state, &rules, consent(true));
+        left(state, &rules, state.hire_dialog(RED).unwrap())
+    };
+    assert_eq!(shown(&mut camp), None);
+    // The free gogs have joined, the 4 imps are for sale.
+    let (at, counts) = shown(&mut pair).unwrap();
+    assert_eq!(at, AT);
+    assert_eq!(counts.iter().sum::<u32>(), 4);
+    assert_eq!(counts.len(), 2);
+}
+
 // covers: CPU-ANS-007
 #[test]
 fn a_factory_sells_its_machines_of_value_above_zero() {
@@ -219,7 +242,7 @@ fn a_black_market_buys_its_best_entries_then_arranges_the_hero() {
     let mut state = visited(&rules, "t:black_market", leading(&BIG));
     state.set_resource(RED, GEMS, 20);
     let open = *state.market(RED).unwrap();
-    // The purchase the stock's choice names (the human's prices, the original's resource).
+    // The purchase the stock's choice names (the window's prices, the original's resource).
     let mut memory = turn_memory(&state);
     let first = {
         let turn = memory.record_of(state.day()).unwrap().0.clone();
@@ -253,7 +276,7 @@ fn a_black_market_buys_its_best_entries_then_arranges_the_hero() {
     let errand = memory.today(state.day()).unwrap().errand.clone();
     assert_eq!(
         errand,
-        Some(Errand::of(Routine::Arrange(Arrange::new(HERO))))
+        Some(Errand::of(Routine::Arrange(Arrange::new(HERO, true))))
     );
     // The errand's arrangement is the hero's after its gains (`equip::received`).
     let record = memory.record_of(state.day()).unwrap().0.clone();
@@ -261,7 +284,7 @@ fn a_black_market_buys_its_best_entries_then_arranges_the_hero() {
     let rest: Vec<GameCommand> = moves.iter().map(|step| step.command()).collect();
     let mut given = Vec::new();
     while memory.today(state.day()).unwrap().errand.is_some() {
-        match crate::computer::turn::errand(&state, &rules, RED, &mut memory) {
+        match crate::computer::turn::errand(&state, &rules, RED, &mut memory, SearchFog::Computer) {
             Some(command) => {
                 play(&mut state, &rules, command.clone());
                 given.push(command);
@@ -283,6 +306,46 @@ fn a_black_market_buys_its_best_entries_then_arranges_the_hero() {
     let commands = answered(&mut full, &rules, &mut memory);
     assert_eq!(commands, vec![said(Answer::Market(MarketAnswer::Leave))]);
     assert_eq!(memory.today(full.day()).unwrap().errand, None);
+}
+
+// covers: CPU-ANS-009, ADV-MKT-007
+/// E12 T41, four ways (`ADV-QUIRK-92`, AI-QUIRK-1's flag): with one unit less than the human's
+/// least price in the treasury, the computer's seat with the flag buys at the original computer's
+/// own price; a human's seat the policy plays, or without the flag, buys nothing.
+#[test]
+fn a_black_market_sells_to_a_computers_seat_at_the_original_computers_price() {
+    let leave = said(Answer::Market(MarketAnswer::Leave));
+    for (profile, human) in [
+        ("t:faithful", false),
+        ("t:faithful", true),
+        ("t:fixed", false),
+        ("t:fixed", true),
+    ] {
+        let rules = rules_in(profile);
+        let mut state = visited(&rules, "t:black_market", |setup| {
+            setup.players[0].human = human;
+            leading(&BIG)(setup);
+        });
+        let seen = observe(&state, &rules, Viewer::Player(RED)).decision;
+        let Some(DecisionView::Market(view)) = seen else {
+            panic!("{seen:?}");
+        };
+        let least = (view.offers.stock.iter().flat_map(|entry| &entry.prices))
+            .filter(|&&(resource, _)| resource == GOLD)
+            .map(|&(_, price)| price)
+            .min()
+            .unwrap();
+        let own = profile == "t:faithful" && !human;
+        // The human's price of the entry the least is of: one more than the computer's own.
+        let paid = if own { least + 1 } else { least } - 1;
+        state.set_resource(RED, GOLD, paid);
+        let mut memory = turn_memory(&state);
+        let mut rng = Rng::for_stream(9, StreamId::AGENT);
+        let command = choose(&state, &rules, RED, &mut memory, &mut rng).unwrap();
+        assert_eq!(command == leave, !own, "{profile} {human} {command:?}");
+        play(&mut state, &rules, command);
+        assert_eq!(state.treasury(RED).unwrap()[0], if own { 0 } else { paid });
+    }
 }
 
 // covers: CPU-ANS-009
@@ -390,7 +453,7 @@ fn what_the_purchases_leave_to_others() {
     play(&mut fought, &rules, walk(&[AT]));
     let mut memory = turn_memory(&fought);
     assert_eq!(
-        crate::computer::turn::shop(&fought, &rules, RED, &mut memory),
+        crate::computer::turn::shop(&fought, &rules, RED, &mut memory, SearchFog::Computer),
         None
     );
 }
@@ -399,7 +462,7 @@ fn what_the_purchases_leave_to_others() {
 #[test]
 fn an_arrangement_has_one_encoding_and_is_given_once() {
     let mut out = Vec::new();
-    let arrange = Arrange::new(HeroId::new(3));
+    let arrange = Arrange::new(HeroId::new(3), true);
     arrange.encode(&mut out);
     assert_eq!(out, [3, 0, 0]);
     assert_eq!(Arrange::decode(&mut Reader(&out)), Some(arrange));
@@ -407,10 +470,6 @@ fn an_arrangement_has_one_encoding_and_is_given_once() {
         assert_eq!(Arrange::decode(&mut Reader(&out[..end])), None, "{end}");
     }
     let mut done = Vec::new();
-    Arrange {
-        done: true,
-        ..arrange
-    }
-    .encode(&mut done);
+    Arrange::new(HeroId::new(3), false).encode(&mut done);
     assert_eq!(done, [3, 0, 1]);
 }

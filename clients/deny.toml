@@ -5,6 +5,9 @@
 # The project is GPL-2.0-or-later. Dependencies must be compatible with GPL *version 2*, so
 # Apache-2.0-only crates are not accepted (Apache-2.0 is only GPLv3-compatible); dual-licensed
 # "MIT OR Apache-2.0" crates are fine because MIT is taken.
+# The programs handed out are passed on under GPL version 3 (ADR-0009, amendment 5) for the sake of
+# one Apache-2.0-only file, graviola's (packaging/notices.toml). That widens nothing here: a new
+# crate must still go with version 2, and none may be GPL-2.0-only, which version 3 does not go with.
 
 [graph]
 all-features = true

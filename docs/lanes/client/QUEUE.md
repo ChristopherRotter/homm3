@@ -5,7 +5,8 @@ Pre-refined tasks of the client lane, in order, then the inbox of discovered wor
 ## Tasks
 
 **E27, the game shell: done** (2026-12-04, M5 T7; `docs/epics/E27-game-shell.md`, its open
-threads in "Placed at the closure"). **Next: E28 M1**, and **E32 M1** beside it or after it; E29 (refined
+threads in "Placed at the closure"). **Next: E28 M1** (from T2 or T3 on), **E32 M1** beside it or after
+it, and what remains of **E22 M4**; E29 (refined
 2026-11-30) after E24. The original files: stage them from the user's `original-data/` (one large
 file per staging call; the user's computer must be online; the HANDOFF's list); never from the
 installation. The client's gates: `clients/scripts/check.sh`, the real-asset gate `cargo run -p
@@ -14,10 +15,8 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
 **E28 M1 — The account and the ladders in the window** (`docs/epics/E28-ranked-play.md`, "M1": each
 task's scope in full, with its "Sounds:"; the exit after T7):
 
-- **T1 — The player's folder** (per user; a file in the working directory still wins; the
-  map-client lane is told). Synthetic data suffice. Status: `ready`.
 - **T2 — The online model, pure** (`h3_view::online`, a headless driver). Synthetic data suffice.
-  Depends on: T1. Status: `ready` after it.
+  Status: `ready` (T1, the player's folder, is done with E22 M4).
 - **T3 — HotA's lobby scouted** (a table from public pages and the user's screenshots; the user
   picks). No files needed. Status: `ready`.
 - **T4 — The look, by stills, then the user.** Needs the user's files. Depends on: T3.
@@ -25,6 +24,16 @@ task's scope in full, with its "Sounds:"; the exit after T7):
   T4, and E24 M8 T7c's merge in the same dialog.
 - **T6 — Ladders and leaderboards.** As T5. Depends on: T5.
 - **T7 — The closure** (a reviewer agent, a hand-test kit, the checkpoint, M2 refined). Depends on: T6.
+
+**E22 M4 — The clients' package** (`docs/epics/E22-packaging-hosting.md`, "M4"; T1 to T5 and T7 built
+2026-12-22, `E22-log.md`; no sounds):
+
+- **T6 — The user's Windows machine**: the epic's five steps (the package's zip from
+  `packaging/client/archive-client.sh x86_64-pc-windows-gnu`, or from a dry run's artifact `release`), then the
+  checkpoint. Needs the user, their installation. Status: `ready`.
+- **The renaming**, once the user has chosen the project's name (Q2, whose entry lists what it takes): your part is the
+  links' scheme, letters only (`link::SCHEME`), and the player's folder (`folder.rs`; CLT-Q190), with the server lane's
+  (its queue). Before the first release, never after. Status: `waiting` (the user).
 
 **E32 M1 — The modern shadow in battle** (`docs/epics/E32-graphics-options.md`, "M1"; no sounds):
 
@@ -36,14 +45,125 @@ task's scope in full, with its "Sounds:"; the exit after T7):
 
 ## Inbox
 
-- 2026-12-21 (the refinements of E21 and E22): (1) E21 M2 needs `open <link>` on the command line
-  (allow a browser's key; play a match by account), refusing a server key other than the pinned one;
-  the links' form is E21's, your dialogs over it E28 M3. (2) E22 M4 (yours) needs an installation
-  path that is asked once and remembered instead of `H3_INSTALL`, the player's folder of E28 M1 T1,
-  and no build path in `clients_dir()` (`assets.rs`).
-- 2026-12-21 (E28's refinement): `CLT-STUB-6` (`docs/stubs.toml`) still leaves every network mode to
-  E28; since E24 M8 T0 the TCP/IP path is the map-client lane's (T7c to T7e) and E28 takes Online
-  alone: reword it when T7c merges.
+- 2026-12-23 (`map-client-sub1`, E24 M6, `map-client/e24-m6-start-question`, `cross-lane`, the user's decision at the
+  hand test; **done, nothing to do**): the entry below is taken back: `h3-client/src/shell.rs`, `network/begin.rs` and its tests
+  are as they were before it (no `asking`, no `Launch::asks`; play called at the fade's black again). The start's
+  combination is asked on the map (MCL-Q265 amended, `MCL-QUIRK-100`; design-m6 §6.70).
+- 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-second`, `cross-lane` with the user's consent of the
+  same day, MCL-Q265; **changed in your `h3-client/src/shell.rs`, for your review; done, nothing to do**): a new game's
+  artifact bonus that completes a combination asks for its assembly over the loading screen as it stands: the begun game
+  is made ready for play as its load ends (its seed drawn then), and where `h3_map_client::play::asks_at_start` says so
+  play is called at once, before `Play::loaded` begins the fade (`asking`; design-m6 §6.48).
+
+- 2026-12-23 (the map client lane, E24 M8 T10): a player gets back into a begun game from the Multiplayer dialog's list
+  now (its row, JOIN; MCL-Q196): `packaging/client/README.txt` still names `--online` as the only way. `h3-sdl` has
+  `Event::Wheel` (the scenario list's wheel can use it).
+
+- 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-waits`; **for E29, whose HD features you
+  hold, and one step yours to plan; changed in `h3-client`**): HD does not wait for sounds: built, the setting
+  is `wait_for_sounds` in `settings.toml`'s new `[sound]` table (on by default, the original's; the user,
+  2026-12-22: both variants); **HD's menu still to show it** (`h3_map_client::play::Sounds` reads it;
+  nothing writes it yet). Off, no wait for a sound begins and the sound plays on (design-m6 §6.62). In your
+  `shell.rs` the window takes `--wait-for-sounds on|off` and reads the table beside `[graphics]` as each play
+  begins. A hosted battle takes it without a change of yours: `h3-map-client` gives its ground no samples'
+  lengths. **Left to you:** the battle's start sound (`START_WAIT`, at most 10 s, the window's
+  `opening_until`) waits either way, since `h3_battle_client::window::Setup` has no switch for it; and the
+  battles without a map (your own `play`, the duels) read no such setting.
+
+- 2026-12-23 (`map-client-sub1`; **two stubs of the map's that only your battle can lift**, so that they are
+  named here both): `MCL-STUB-108`, the map's spell book does not remember the page the battle's was left on,
+  nor the battle's the map's (the original's 0x684B40 is one for both, design-m6 §6.22), and `MCL-STUB-125`
+  (the entry of 2026-12-22 below).
+
+- 2026-12-22 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-casts`; **yours to plan; the battle's
+  book behaves as before**): the spell book's page turns play their clips on the map (design-m6 §6.58),
+  with "Animate SpellBook" on, as the original's battle book does too (`spell_book_proc` 0x59D040 is one
+  for both). `h3_ui::book::Open` has a new field, `turned: Option<Turn>` (which clip the last turn
+  plays: `PgTrnLft` or `PgTrnRgh`), which your viewer does not read: its turns show at once. To build it
+  in the battle: `h3_map_view::page_turn` has the clip's time and its frames' pictures over
+  `h3_smacker` and your `shell::start::smack_wait` (it would move to `h3-view` or `h3-ui` then), and
+  `h3_map_view::book::Book` the old page under the clip, the hidden mouse and the input that stops it;
+  the setting is your `options`' `animate_spellbook`. The clips are in `Video.vid`
+  (`original-data/battle-videos.vid` has both).
+- 2026-12-22 (the ai lane, E31 T7e, AI-Q100; **for your planning with the map-client lane's
+  `MCL-STUB-5`; nothing blocks**): the computer player has two variants
+  (`h3_game::computer::Variant`): the fair one, the game's default, which plays on what its
+  player may know, and the faithful original, a game's option, which reads what the original
+  reads, partly through the fog (AI-Q22, decision 3). The shell gives every colour no human holds
+  to the computer (`begin.rs`) and names no variant, since the hot seat plays none yet. When it
+  does, the option needs a home in the shell (a system option or the scenario's setup: the
+  original has neither, so its place is yours and the user's) and in the save, fixed for the
+  game's life. `h3-battle-client`'s `--sight` is fair by default already.
+- 2026-12-22 (the ai lane, E31 T7d6's fix; **nothing changed in your paths; one question, yours to
+  decide with the server and map-client lanes**): a *fought* battle at a jump's exit its player had
+  not in sight: `BattleStarted` names the defending hero before any view or event has shown it,
+  until the command ends and the view shows it (on `master` too; found by reading, not met in a
+  test). The quick battle tells `HeroSighted` first in the same case (E31 T7d6's fix:
+  `BattleStart::newly`, `AdventureState::tell_seen`; ADV-FOG-004). The same line before a fought
+  battle's start would change the events of human games, so nothing was changed. A client that names
+  or draws the enemy hero at the battle's start from its own view would not find it until then. If
+  you want it, the adventure lane builds it (the event's owner).
+
+- 2026-12-22 (the map-client lane, E24 M8, the kit `m8a`'s find; **changed in your crate, and one
+  thing to take**): `h3-battle-client`'s `net.rs`: on Windows each message waited for the server's next
+  frame (up to 15 s), the duels over the wire too; fixed, with a test that fails there with the old
+  code (`E24-log-m8.md`, "the first hand test"). **To take:** no CI job runs the clients' tests on
+  Windows, where players are; a small `windows-2025` job for `h3-battle-client`'s `net` tests (a CI
+  change, `shared/`) would have caught it.
+- 2026-12-22 (`map-client-sub1`, E24 M6 T6h, `map-client/e24-m6-t6h`, **#1785**; **a step the
+  hosted battle lacks, for you to plan; nothing changed in your crates**): `MCL-STUB-125`. In SoD
+  the original gives a beaten hero's artifacts one by one at the battle's end
+  (`battle_capture_artifacts` 0x46A070 from `battle_end` 0x477782) and asks the viewing winner
+  whether to assemble a combination they complete (GENRLTXT 733 with its picture, once per player
+  and combination) **over the battle's screen, before its result window**. Needed of
+  `h3-battle-client`'s hosted battle: the question taken from its host (the combination's number
+  and its box) after the battle's last frame, shown before the result window, its answer given
+  back; play then sends the engine's `Manage::Assemble`, as `h3-map-client`'s `gain_play` does
+  after every other gain (design-m6 §6.48).
+
+- 2026-12-22 (the map-client lane, E24 M8 T7c, T7d, T7e and T8b, `map-client/e24-m8-t8b`, **#1778**,
+  `cross-lane` with the user's consent; **changed in your crates, for your review; (3) is yours next**):
+  the shell's network play over `h3-server` (design-m8 §8.46 to §8.48, §8.50).
+  (1) `h3-view`: `shell/multiplayer.rs` with `sessions` and `form` (stage 2 under TCP/IP, the dialogs with
+  edits, the hot seat's names among them), `shell/scenario/network.rs` and `advanced/network.rs` (the
+  scenario screen as host and guest, its chat), `shell/transfer.rs` (the corner window),
+  `Ended::Network` and `Disconnected`, `Kind::Network`, `system::Open::online` (Load and Restart off in a
+  server's game). The other modes' looks unchanged but one: the connection types go once the name is
+  emptied (MCL-Q124). `h3-ui` (common): `Scrollbar::set_ticks`, `message::wait`.
+  (2) `h3-client`: `network.rs` (`begin`, `setup`), `shell --online`, `--check`, `--server`,
+  `settings.toml`'s `[network]` table; an eliminated seat's lost screen; `lost_by` reads `play::Over::won`.
+  (3) `CLT-STUB-6` is narrowed (reworded in `docs/stubs.toml`): New Game's TCP/IP is built; IPX, Modem,
+  Direct Connect, Online and Load Game's TCP/IP keep the notice. **E28 M1 T5's hook for Online into
+  `multiplayer.rs` can be built now** that T7c is in; `seats.toml` (the kept seats' tokens,
+  its owner's alone) lies beside `pins.txt`, so in the player's folder since E22 M4's merge here.
+  (4) **For the first release** (E22, SRV-Q47): `h3-client` now joins a server by its address, without an
+  account yet. The release's texts say so since the same day (`E22-log.md`, "The client joins a server").
+
+- 2026-12-22 (the map-client lane, E24 M8 T8a and T9, `map-client/e24-m8-t8a2`, **#1770**, `cross-lane`
+  with the user's consent; **(1) for your review, (2) to fix**): (1) `h3_battle_client`'s
+  `GameSeat::ask_again` is new: Auto Combat's question or offer that the host's game already holds
+  open is given to a seat taken up inside its battle, which answers it as its own; nothing changes
+  for a seat that asked. (2) `h3-smacker/src/build.rs:712` (`video.push(0)`, an empty video) is covered
+  only when a random property test draws one, so the 100 % gate can fail on any branch: it needs a
+  fixed case.
+- 2026-12-22 (the map-client lane, E24 M8 T7b3, `map-client/e24-m8-t7b3`, **#1765**, `cross-lane`
+  with the user's consent; **changed in your crates, for your review; nothing to build**):
+  `h3_battle_client::net::Connection::sent` (the messages written to the socket, an upload's share
+  done) and `h3_view::shell::scenario::Entry::levels` (the map's levels, which the wire's summary
+  tells and no screen shows; `maps.rs` fills it). No look or behaviour changed.
+- 2026-12-21 (E21's refinement; the ground laid by E22 M4 T4, 2026-12-22): E21 M2 needs `open <link>` on the
+  command line (allow a browser's key; play a match by account), refusing a server key other than the
+  pinned one; the links' form is E21's, your dialogs over it E28 M3. `h3-client open` takes and checks a
+  link and answers "not yet" (`h3-client/src/link.rs`): what gives it work shows the player the server first,
+  reads `accounts.txt` and `pins.txt` through `folder::own` alone, never in the working directory, which a
+  browser chooses (`docs/06-security.md`), and needs `account` in `h3-client` (only `h3-view` has it).
+- 2026-12-21, reworded 2026-12-22 (E28's refinement; E22): the TCP/IP path is built by the map-client lane
+  (T7c to T7e, T8b), and `CLT-STUB-6` (`docs/stubs.toml`), narrowed to the other modes, leaves **Online** to E28; it
+  needs no stub of its own. **What E28 builds makes the release's texts false**: they say that "Online", accounts and
+  ranked play are not there yet (the changelog, `packaging/release/collect.sh`, `packaging/client/README.txt`,
+  `crates/h3-server/README.md`). `packaging/tests/test_release.py` names them once the stub's reason no longer has
+  Online, or `h3-client` has `account` (which only `h3-view` has today). By hand: the lists around that sentence, and
+  `anonymous` in `packaging/server/server.toml`, whose comment says to leave it `true`.
 - 2026-12-21 (the map-client lane, E24 M8 T7a, `map-client/e24-m8-t7a`; **informational, one
   correction for your docs**): the original's network entry read (design-m8 §8.40) and recorded
   under Wine 9.0 as far as its DirectPlay goes (`clients/capture/shell/network.toml`: `net-host`,

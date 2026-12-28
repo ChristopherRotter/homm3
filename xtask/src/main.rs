@@ -15,6 +15,7 @@ mod docs;
 mod drift;
 mod exemap;
 mod lanes;
+mod packaging;
 mod rules;
 mod scan;
 mod stubs;
@@ -33,6 +34,8 @@ commands:
   check-docs                            HANDOFF size budgets (global and per lane), lane files
   check-exe-map                         the Heroes3.exe address map is well formed and covers every
                                         address the docs and code cite (docs/exe/README.md)
+  check-packaging                       the release's scripts pass their tests, and every library the
+                                        server or the client links has its notice (needs python3)
   check-lane [--lane <lane>] [--base <ref>] [--cross-lane]
                                         the branch changes only its lane's paths (lanes.toml)
   coverage                              100% line+region coverage on logic crates
@@ -88,6 +91,7 @@ fn main() -> ExitCode {
         "check-stubs" => stubs::run(rest),
         "check-docs" => docs::run(rest),
         "check-exe-map" => exemap::run(rest),
+        "check-packaging" => packaging::run(rest),
         "check-lane" => lanes::run(rest),
         "coverage" => coverage::run(rest),
         "determinism" => determinism::run(rest),

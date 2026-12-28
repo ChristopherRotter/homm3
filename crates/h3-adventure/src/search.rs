@@ -271,11 +271,29 @@ pub trait SearchAsks {
         None
     }
 
+    /// The hero lifted off its tile beside the searching one (`hero_hide` 0x4D76E0 by
+    /// `hero_select` 0x417B20: the player's selected hero while the adventure manager's `+0x20C` is
+    /// set; CPU-PTH-001): its tile reads as what lies under it. The original's search
+    /// hides its own hero alone (0x56B466), so another hero's search, a colleague's claims or an
+    /// enemy's threat, meets the planning hero only where it stands shown. None by default.
+    fn lifted(&self) -> Option<HeroId> {
+        None
+    }
+
     /// The searching hero's owner's purse for the gates its walk buys (`pathfinder_castle_gate`
     /// 0x56A850 at 0x56A8E5): asked in mode [`SearchMode::Plan`] only, once a passage from a town
     /// with a gate; in every other mode the search covers none. Nothing by default.
     fn gate_purse(&self) -> GatePurse {
         GatePurse::default()
+    }
+
+    /// Whether the caller keeps the searching hero from the teleporter on `pos`: it leads nowhere
+    /// then, on the path as from the start's own tile (CPU-PTH-006). Asked of each teleporter a
+    /// passage starts from, in every mode that passes one (from [`SearchMode::Threat`]). None is
+    /// closed by default, as in the original: the computer closes the ways its hero came back
+    /// through this turn (CPU-PLN-012).
+    fn teleporter_closed(&self, _pos: Pos) -> bool {
+        false
     }
 }
 
@@ -580,6 +598,28 @@ enum Occupant {
     /// ([`AdventureState::refuge`]: on a Sanctuary's entrance, of another owner), told apart once
     /// a search (E12 T8b), so the spot's read adds no lookup.
     Refuge(PlayerId),
+}
+
+/// Whether the original's computer search, planning a hero's walk (mode 4), goes on past the
+/// entrance of `visit`, reached from a place (a tile the hero may stand on) or not: past any object
+/// entered from its own tile (`pathfinder_not_entered_default` 0x56AF27, CPU-PTH-005) and, from a
+/// place alone, a monster (its case 54, 0x56ACF2; from no place a class visited from the
+/// neighbouring tile is not reached, `pathfinder_stop_relax` 0x4B2CE5); not another one visited so,
+/// nor a class with a rule of its own (a teleporter, a town). The engine asks it for a computer's
+/// flight over such an object's water (ADV-MOV-009, E12 T47).
+// rule: CPU-PTH-005
+pub(crate) fn goes_past(
+    state: &AdventureState,
+    part: &AdventureRuleset,
+    visit: &StepVisit<'_>,
+    from_place: bool,
+) -> bool {
+    let entrance = Search::<NoAsks>::entrance_of(state, part, visit);
+    match entrance.class {
+        Class::Monster => from_place,
+        Class::Exit | Class::Sanctuary | Class::Other => !entrance.not_entered,
+        _ => false,
+    }
 }
 
 /// A tile's terrain as the search reads it: the map item's terrain (`+4`), rock (9) or water (8).
@@ -1375,7 +1415,8 @@ impl AdventureState {
     /// its details in `heroes`, its day's spells and its visits' marks; its tile, owner, army and
     /// boat are the given ones): the original puts a hero it weighs on a tile and searches from
     /// it, a tavern hero's prospects of a hire in a town (`ai_town_hero_prospects` 0x431BD0; the
-    /// ai lane's E31 T3d, CPU-TWN-014). The map's heroes are the occupants but for one of its id.
+    /// ai lane's E31 T3d, CPU-TWN-014). The map's heroes are the occupants but for one of its id and
+    /// the one lifted off its tile ([`SearchAsks::lifted`]).
     // rule: CPU-PTH-001
     pub fn computer_search_as<A: SearchAsks>(
         &self,
@@ -1433,7 +1474,7 @@ impl AdventureState {
         let others = self
             .heroes()
             .iter()
-            .filter(|other| other.id != hero.id)
+            .filter(|other| other.id != hero.id && Some(other.id) != asks.lifted())
             .map(|other| {
                 let occupant = if sanctuaries && self.refuge(part, hero.owner, other) {
                     Occupant::Refuge(other.owner)

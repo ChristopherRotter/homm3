@@ -16,8 +16,8 @@ use alloc::collections::BTreeMap;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use crate::wire::game::{HostRules, MapGameInfo, MapOffer, SeatedPlayer};
-use crate::wire::setup::SetupInfo;
+use crate::wire::game::{HostRules, MapGameInfo, MapOffer, SeatKind, SeatedPlayer};
+use crate::wire::setup::{BegunSetup, SetupInfo};
 use crate::wire::{GameInfo, Offer, Phase, Refusal, Seat, Seated, ServerMessage};
 
 /// How many games may be open (not over) at once.
@@ -115,6 +115,23 @@ impl<O: Ord> Lobby<O> {
         self.games.values().filter(ends).count()
     }
 
+    /// Whether the game `game`, over with no connection in it, may stay for a seat that was away at
+    /// its end (E24 M8 T8b; design-m8 §8.50): while the lobby lists fewer games that are over and
+    /// older (by id) than it takes games, in total and of its origin. A game over counts for no
+    /// creation, so without this bound one origin's ended games would pile up for as long as they
+    /// may stay.
+    pub fn may_stay(&self, game: u32) -> bool {
+        let Some(origin) = self.origin(game) else {
+            return false;
+        };
+        let older = self.games.range(..game).map(|(_, entry)| entry);
+        let over = older.filter(|e| e.info.phase() == Phase::Over);
+        let (total, here) = over.fold((0, 0), |(total, here), e| {
+            (total + 1, here + usize::from(e.origin == *origin))
+        });
+        total < self.limits.games && here < self.limits.games_per_origin
+    }
+
     /// The answer to `ListGames`: the offers and the games, by id; the map offers and the whole
     /// games, by id (E16 M5 T9a); the rules for hosts' maps (E24 M8 T2c2b); the games in setup,
     /// by id (E24 M8 T7b1).
@@ -203,8 +220,9 @@ impl<O: Ord> Lobby<O> {
     /// Creates a whole game of the map offer `offer` for `origin`, whose creator takes `player`'s
     /// seat and names the players the server's computer plays (`computers`, E24 M8 T4b): the
     /// game's id and the offer's index, or why not. A draining server, an offer it does not have,
-    /// a player the map does not have (`NoSuchSeat`), computers that are not other players of the
-    /// map, each once (`BadComputers`), or a full server or origin, is refused. Every human's seat
+    /// a player the map does not have or no human may play (`NoSuchSeat`), computers that are not
+    /// other players of the map the computer may play, each once (`BadComputers`), or a full server
+    /// or origin, is refused. Every human's seat
     /// is open until taken. It is listed as taking spectators if `spectators` (E16 M5 T22a: its
     /// creator's setting on a server that takes them).
     pub fn create_map(
@@ -219,7 +237,7 @@ impl<O: Ord> Lobby<O> {
         let (index, found) = (self.maps.iter().enumerate())
             .find(|(_, o)| o.id == offer)
             .ok_or(Refusal::NoSuchOffer)?;
-        let open = seats(found.players.len(), player, computers)?;
+        let open = seats(&found.kinds, player, computers)?;
         let game = self.next(&origin, true)?;
         self.last = game;
         let info = MapGameInfo {
@@ -230,6 +248,7 @@ impl<O: Ord> Lobby<O> {
             open,
             seated: Vec::new(),
             spectators,
+            setup: None,
         };
         let info = Listed::Map(info);
         self.games.insert(game, Entry { origin, info });
@@ -250,7 +269,7 @@ impl<O: Ord> Lobby<O> {
         if self.draining {
             return Err(Refusal::Draining);
         }
-        let open = seats(map.players.len(), player, computers)?;
+        let open = seats(&map.kinds, player, computers)?;
         let game = self.next(&origin, true)?;
         self.last = game;
         let info = MapGameInfo {
@@ -261,6 +280,7 @@ impl<O: Ord> Lobby<O> {
             open,
             seated: Vec::new(),
             spectators,
+            setup: None,
         };
         let info = Listed::Map(info);
         self.games.insert(game, Entry { origin, info });
@@ -269,7 +289,7 @@ impl<O: Ord> Lobby<O> {
 
     /// Opens a game in setup for `origin` (E24 M8 T7b1; design-m8 §8.42) on the rules for hosts'
     /// maps `rules`, named `name`, its host's slot named `host`: the game's id and the rules'
-    /// difficulty (the setup's first), or why not. A draining server, rules it does not have
+    /// difficulty (the setup's first; [`Lobby::turn_ms`] its first duration), or why not. A draining server, rules it does not have
     /// (`NoSuchRules`), or a full server or origin (counted as a whole game's creation), is
     /// refused. It is listed with its host's slot taken (its opening is the game's first message).
     pub fn create_setup(
@@ -297,6 +317,58 @@ impl<O: Ord> Lobby<O> {
         let info = Listed::Setup(info);
         self.games.insert(game, Entry { origin, info });
         Ok((game, difficulty))
+    }
+
+    /// A turn's time under the rules for hosts' maps `rules` (E24 M8 T9): none unlimited, or for
+    /// rules it does not have.
+    pub fn turn_ms(&self, rules: &str) -> Option<u32> {
+        let found = self.host_rules.iter().find(|r| r.id == rules)?;
+        found.clock.turn_ms
+    }
+
+    /// The game in setup `game` begins (E24 M8 T7b2b; design-m8 §8.44): listed from now on under its
+    /// id as a whole game of the host's map `map`, the players `computers` the server's computer's,
+    /// as [`Lobby::create_hosted`] lists one, every human's seat open until its slot is seated; it
+    /// counts for the origin that opened it. Its row as a setup stays with it (v152: its name, its
+    /// host's and the slots seated), returned for its journal. `NoSuchGame` for a game not in
+    /// setup, `Draining` on a draining server; nothing changed then.
+    pub fn begin_setup(
+        &mut self,
+        game: u32,
+        (map, computers): (&MapOffer, &[u8]),
+    ) -> Result<BegunSetup, Refusal> {
+        if self.draining {
+            return Err(Refusal::Draining);
+        }
+        let entry = self.games.get_mut(&game).ok_or(Refusal::NoSuchGame)?;
+        let Listed::Setup(setup) = &entry.info else {
+            return Err(Refusal::NoSuchGame);
+        };
+        let open: Vec<u8> = (0..=u8::MAX)
+            .take(map.players.len())
+            .filter(|p| !computers.contains(p))
+            .collect();
+        let begun = BegunSetup {
+            name: setup.name.clone(),
+            host: setup.host.clone(),
+            slots: u8::try_from(open.len()).unwrap_or(u8::MAX),
+        };
+        entry.info = Listed::Map(MapGameInfo {
+            game,
+            offer: map.id.clone(),
+            clock: map.clock,
+            phase: Phase::Waiting,
+            open,
+            seated: Vec::new(),
+            spectators: false,
+            setup: Some(begun.clone()),
+        });
+        Ok(begun)
+    }
+
+    /// The origin game `game` counts for, if it is listed (E24 M8 T7b2b).
+    pub fn origin(&self, game: u32) -> Option<&O> {
+        self.games.get(&game).map(|entry| &entry.origin)
     }
 
     /// Creates a game of `ladder`'s match (E16 M4 T2) from its pool's `offer`, as `origin` (the
@@ -417,20 +489,27 @@ impl<O: Ord> Lobby<O> {
     }
 }
 
-/// A new whole game's open seats among its `players`, the creator's `player`'s among them, once
-/// `computers` are the server's (E24 M8 T4b): every player but those. `NoSuchSeat` for a creator's
-/// player the map does not have, `BadComputers` for a computer that is not another player of the
-/// map, or one named twice.
-fn seats(players: usize, player: u8, computers: &[u8]) -> Result<Vec<u8>, Refusal> {
-    let all = (0..=u8::MAX).take(players);
-    if usize::from(player) >= players {
+/// A new whole game's open seats among its players of these `kinds`, the creator's `player`'s
+/// among them, once `computers` are the server's (E24 M8 T4b): every player but those and, since
+/// E24 M8 T10 (MCL-Q100, the original's), those no human may play, the computer's whether named or
+/// not. `NoSuchSeat` for a creator's player the map does not have or no human may play,
+/// `BadComputers` for a computer that is not another player of the map, one only a human may play,
+/// or one named twice.
+fn seats(kinds: &[SeatKind], player: u8, computers: &[u8]) -> Result<Vec<u8>, Refusal> {
+    let kind = |player: u8| kinds.get(usize::from(player)).copied();
+    if kind(player).is_none_or(|kind| kind == SeatKind::Computer) {
         return Err(Refusal::NoSuchSeat);
     }
     for (i, &computer) in computers.iter().enumerate() {
         let twice = computers[..i].contains(&computer);
-        if twice || computer == player || usize::from(computer) >= players {
+        let takes = kind(computer).is_some_and(|kind| kind != SeatKind::Human);
+        if twice || computer == player || !takes {
             return Err(Refusal::BadComputers);
         }
     }
-    Ok(all.filter(|p| !computers.contains(p)).collect())
+    let seats = (0..=u8::MAX).zip(kinds);
+    Ok(seats
+        .filter(|(p, kind)| **kind != SeatKind::Computer && !computers.contains(p))
+        .map(|(p, _)| p)
+        .collect())
 }

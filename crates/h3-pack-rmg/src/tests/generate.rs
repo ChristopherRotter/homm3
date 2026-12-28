@@ -9,11 +9,11 @@ use h3_rmg::{
     Cells, Choices, Content, CrtRand, Fit, GUARD_CREATURES, GenerateError, GeneratedMap,
     GeneratorKind, GeneratorSpell, GuardCreature, LayoutMeasure, LayoutObjective, MapFormat,
     MapSize, MemoryZone, Monsters, Objects, PaintFault, PartitionFault, PositionError, Reward,
-    SITE_ISLET_CENTRE, SITE_QUEST_ARTIFACT, SITE_TEMPLATE, SITE_TOWN_CENTRAL_CELL,
+    SEA_TARGETS, SITE_ISLET_CENTRE, SITE_QUEST_ARTIFACT, SITE_TEMPLATE, SITE_TOWN_CENTRAL_CELL,
     SITE_TOWN_TYPE_ANY, SITE_WATER, SITE_ZONE_POSITION, SITE_ZONE_TERRAIN_TOWN,
     SITE_ZONE_TOWN_TYPE, Settings, SettingsError, StepState, TerrainFault, Trace, ValueInput,
     WORST, Water, Way, ZoneGenerator, ZoneKind, ZoneMemory, generate, generator_spells,
-    guard_creatures, kept_templates, resolve_random,
+    guard_creatures, kept_templates, resolve_random, sea_target,
 };
 use proptest::prelude::*;
 use std::sync::LazyLock;
@@ -22,7 +22,8 @@ use super::digest::{digest12, sha256};
 use super::*;
 
 /// The draws and the steps' ends, as the phase oracle's log has them, with the draws made before
-/// each end and the objects placed by then; the layout measured at step 6's end (E30 T1a).
+/// each end and the objects placed by then; the layout measured at step 6's end (E30 T1a), the sea
+/// against the target `sea` (none: no water).
 #[derive(Debug, Default)]
 struct Log {
     draws: Vec<(u32, u32)>,
@@ -30,6 +31,7 @@ struct Log {
     ends: Vec<usize>,
     placed: Vec<usize>,
     layout: Option<LayoutMeasure>,
+    sea: Option<u16>,
 }
 
 impl Log {
@@ -49,7 +51,7 @@ impl Trace for Log {
         self.ends.push(self.draws.len());
         self.placed.push(state.objects.len());
         if step == 6 {
-            self.layout = LayoutMeasure::new(&state);
+            self.layout = LayoutMeasure::new(&state, self.sea);
         }
     }
 }
@@ -208,13 +210,13 @@ fn kept_phases() -> Kept {
 }
 
 /// The C runtime's first `rand()` after `srand(seed)`.
-fn first_rand(seed: u32) -> u32 {
+pub(super) fn first_rand(seed: u32) -> u32 {
     (seed.wrapping_mul(214_013).wrapping_add(2_531_011) >> 16) & 0x7FFF
 }
 
 /// The original packs' core and part in `faithful` and `strict-fixed`, compiled once.
 static ORIGINAL: LazyLock<[(Ruleset, RmgRuleset); 2]> = LazyLock::new(|| {
-    let cores: Vec<&str> = ORIGINAL_PACKS.iter().map(|(core, _)| *core).collect();
+    let cores: Vec<&str> = ORIGINAL_PACKS.iter().map(|p| p.core).collect();
     ["base:faithful", "base:strict-fixed"].map(|profile| {
         (
             core(&cores, profile),
@@ -223,18 +225,18 @@ static ORIGINAL: LazyLock<[(Ruleset, RmgRuleset); 2]> = LazyLock::new(|| {
     })
 });
 
-fn original(profile: &str) -> &'static (Ruleset, RmgRuleset) {
+pub(super) fn original(profile: &str) -> &'static (Ruleset, RmgRuleset) {
     &ORIGINAL[usize::from(profile == "base:strict-fixed")]
 }
 
-fn lone(profile: &str, rmg: &str) -> (Ruleset, RmgRuleset) {
+pub(super) fn lone(profile: &str, rmg: &str) -> (Ruleset, RmgRuleset) {
     (
         core(&[LONE_CORE], profile),
         compile(&[(LONE_CORE, rmg)], profile).unwrap(),
     )
 }
 
-fn choices(size: MapSize, players: u8, computers: u8) -> Choices {
+pub(super) fn choices(size: MapSize, players: u8, computers: u8) -> Choices {
     let mut humans = [false; 8];
     humans[0] = true;
     Choices {
@@ -252,7 +254,7 @@ fn choices(size: MapSize, players: u8, computers: u8) -> Choices {
     }
 }
 
-fn settings(c: &Choices) -> Settings {
+pub(super) fn settings(c: &Choices) -> Settings {
     resolve_random(c, &mut CrtRand::new(0)).unwrap()
 }
 
@@ -261,7 +263,10 @@ fn run(
     s: &Settings,
     seed: u32,
 ) -> (Result<GeneratedMap, GenerateError>, Log) {
-    let mut log = Log::default();
+    let mut log = Log {
+        sea: sea_target(s.water, SEA_TARGETS),
+        ..Log::default()
+    };
     (generate(core, part, s, seed, &mut log), log)
 }
 
@@ -383,7 +388,7 @@ fn a_run_stops_after_the_step_its_trace_names() {
     );
 }
 
-// covers: RMG-AIM-001, RMG-AIM-004, RMG-AIM-006, RMG-AIM-011
+// covers: RMG-AIM-001, RMG-AIM-004, RMG-AIM-006, RMG-AIM-011, RMG-AIM-012, RMG-AIM-013
 /// The original's own layouts measured at step 6's end (E30 T1a), some of the corpus's smaller
 /// cases, dry, with water, islands and two levels: each objective's score in the order of
 /// [`LayoutObjective::ALL`]. The maps are the original's (the phase oracle's tests), so a score
@@ -407,6 +412,7 @@ fn the_originals_layouts_are_measured() {
         }
         let (_, s, seed, _) = corpus_settings(case);
         let mut t = Phases::measured(id, Some(6));
+        t.log.sea = sea_target(s.water, SEA_TARGETS);
         assert_eq!(
             generate(&packs.0, &packs.1, &s, seed, &mut t).err(),
             Some(GenerateError::Stopped { step: 6 })
@@ -415,21 +421,34 @@ fn the_originals_layouts_are_measured() {
         scores.insert(*id, layout.measured.map(h3_rmg::Measured::score));
     }
     let expected = BTreeMap::from([
-        ("s1-2p", [0, 0, 0, 0, 0, 3369, 5363, 1985, 8, 0, 8]),
-        ("s1-2p-dry", [0, 0, 0, 0, 0, 1376, 2865, 2505, 0, 0, 0]),
+        (
+            "s1-2p",
+            [0, 0, 0, 0, 0, 3369, 5363, 1985, 8, 0, 8, 9961, 2120],
+        ),
+        (
+            "s1-2p-dry",
+            [0, 0, 0, 0, 0, 1376, 2865, 2505, 0, 0, 0, 0, 1692],
+        ),
         (
             "s1-2p-c1-islands",
-            [3750, 7500, 0, 2500, 0, 1509, 2924, 1071, 12, 0, 0],
+            [
+                3750, 7500, 0, 2500, 0, 1509, 2924, 1071, 12, 0, 0, 3071, 2851,
+            ],
         ),
         (
             "s2-2p",
-            [1333, 0, 0, 1111, 1667, 1711, 3761, 2675, 0, 3354, 15],
+            [
+                1333, 0, 0, 1111, 1667, 1711, 3761, 2675, 0, 3354, 15, 9961, 1023,
+            ],
         ),
         (
             "m1-4p-t2",
-            [1818, 0, 0, 1818, 0, 3452, 7452, 2430, 23, 0, 6],
+            [1818, 0, 0, 1818, 0, 3452, 7452, 2430, 23, 0, 6, 0, 3675],
         ),
-        ("m2-2p", [250, 0, 0, 0, 588, 3886, 8083, 2051, 0, 458, 15]),
+        (
+            "m2-2p",
+            [250, 0, 0, 0, 588, 3886, 8083, 2051, 0, 458, 15, 9990, 5122],
+        ),
     ]);
     assert_eq!(scores, expected);
 }
@@ -734,7 +753,7 @@ fn generations_that_cannot_run_are_refused() {
     let without = lone("lone:on", &SYNTHETIC_RMG[..start]);
     assert_eq!(run(&without, &ok, 0).0, Err(GenerateError::NoGenerator));
     let ab = ORIGINAL_PACKS[..2].to_vec();
-    let cores: Vec<&str> = ab.iter().map(|(core, _)| *core).collect();
+    let cores: Vec<&str> = ab.iter().map(|p| p.core).collect();
     let ab = (
         core(&cores, "base:faithful"),
         compile(&ab, "base:faithful").unwrap(),
@@ -778,6 +797,7 @@ fn generations_that_cannot_run_are_refused() {
         GenerateError::Settings(SettingsError::Players(0)),
         GenerateError::Core { part: 1, core: 2 },
         GenerateError::NoGenerator,
+        GenerateError::NoLook,
         GenerateError::NoTemplate,
         GenerateError::Positions {
             template: 0,
@@ -860,7 +880,7 @@ fn beyond_format(map: &GeneratedMap) -> Option<String> {
         .map(|c| format!("colour {c} towns {:#x}", colours.towns[c]))
 }
 
-fn any_choices() -> impl Strategy<Value = Choices> {
+pub(super) fn any_choices() -> impl Strategy<Value = Choices> {
     let size = prop_oneof![
         Just(MapSize::Small),
         Just(MapSize::Medium),
@@ -1117,8 +1137,6 @@ proptest! {
             // Step 8: each mine an object of class 53 after step 6's, of a resource; each of its
             // guards one of class 54, its serial the next after step 6's; the objects of class
             // 79 its resources, at most three a mine.
-            let first = map.mined.mines.first().copied().unwrap_or(objects.len());
-            prop_assert!(objects[..first].iter().all(|o| ![53, 79].contains(&o.class)));
             for &o in &map.mined.mines {
                 prop_assert_eq!(objects[o].class, 53);
                 prop_assert!(objects[o].subclass < 7);
@@ -1150,6 +1168,9 @@ proptest! {
             // asked for once (+0x1024); the Border Guards of class 9, in `strict-fixed` only
             // (RMG-QUIRK-27).
             let from = objects.len() - step_10.len();
+            // No mine and no resource before the first mine; without one, before step 10's.
+            let first = map.mined.mines.first().copied().unwrap_or(from);
+            prop_assert!(objects[..first].iter().all(|o| ![53, 79].contains(&o.class)));
             prop_assert_eq!(step_10, (from..objects.len()).collect::<Vec<_>>());
             prop_assert!(treasured.monsters.len() <= treasured.piles);
             for s in &treasured.seers {
@@ -2428,7 +2449,14 @@ fn a_generated_map_is_written_with_its_packs_texts() {
     );
 }
 
-fn zone_row(id: i32, kind: &str, base: i32, ownership: i32, towns: &str, terrains: &str) -> String {
+pub(super) fn zone_row(
+    id: i32,
+    kind: &str,
+    base: i32,
+    ownership: i32,
+    towns: &str,
+    terrains: &str,
+) -> String {
     format!(
         "{{ id = {id}, kind = \"{kind}\", base_size = {base}, humans = [0, 8], players = [0, 8], \
          ownership = {ownership}, player_towns = [0, 0, 0, 0], neutral_towns = [0, 0, 0, 0], \
@@ -2440,13 +2468,13 @@ fn zone_row(id: i32, kind: &str, base: i32, ownership: i32, towns: &str, terrain
 }
 
 /// A zone row with one least player town.
-fn with_town(row: String) -> String {
+pub(super) fn with_town(row: String) -> String {
     row.replace("player_towns = [0, 0, 0, 0]", "player_towns = [1, 0, 0, 0]")
 }
 
 /// An rmg pack with one template of `zones`, its zones connected in a chain, and the synthetic
 /// pack's object templates and generator tables.
-fn one_template(zones: &[String]) -> String {
+pub(super) fn one_template(zones: &[String]) -> String {
     let links: Vec<String> = (1..zones.len())
         .map(|k| {
             format!(
@@ -2579,12 +2607,16 @@ fn step_1s_divisions_by_zero_are_refused() {
     // Zone 0's placement drew, zone 1's did not.
     assert_eq!(log.draws.last().unwrap().0, SITE_ZONE_POSITION);
     assert_eq!(log.steps, [0]);
-    let none = one_template(&[
-        zone_row(1, "human_start", -1, 1, "000000000", "00000000"),
-        zone_row(2, "computer_start", -1, 2, "000000000", "00000000"),
-    ]);
+    // No pack may say so.
+    let (core, _) = lone("lone:on", &wide);
+    let mut none = parse_rmg(&h3_pack::parse_pack(LONE_CORE).unwrap().manifest, &wide).unwrap();
+    for zone in &mut none.templates[0].zones {
+        zone.base_size = -1;
+    }
+    let none = RmgRuleset::compile(&core, &[none]).unwrap();
+    let none = (core, none);
     for seed in 0..8 {
-        let (map, log) = run(&lone("lone:on", &none), &s, seed);
+        let (map, log) = run(&none, &s, seed);
         assert_eq!(map, Err(GenerateError::LayoutSpan));
         // Three passes over two zones, then nothing.
         let placements = log

@@ -157,11 +157,11 @@ fn an_added_monster_reads_as_a_placed_one() {
     assert!(walk.points_left(p(4, 2)).is_some());
     for viewer in [RED, BLUE] {
         assert_eq!(
-            added.observe(&rules.0, &rules.1, viewer),
-            placed.observe(&rules.0, &rules.1, viewer)
+            added.observe(&rules.0, &rules.1, &[], viewer),
+            placed.observe(&rules.0, &rules.1, &[], viewer)
         );
     }
-    let seen = added.observe(&rules.0, &rules.1, RED);
+    let seen = added.observe(&rules.0, &rules.1, &[], RED);
     assert!(
         seen.objects
             .iter()
@@ -193,7 +193,7 @@ fn an_added_monsters_offers_stand_as_a_placed_ones() {
         let declined = |s: &mut AdventureState| {
             let mut events = Vec::new();
             let outcome = s.decline_offer(rules3, &offer(kind.clone()), &mut events);
-            (outcome, events, s.observe(&rules.0, &rules.1, RED))
+            (outcome, events, s.observe(&rules.0, &rules.1, &[], RED))
         };
         assert_eq!(declined(&mut added), declined(&mut placed));
     }
@@ -202,7 +202,7 @@ fn an_added_monsters_offers_stand_as_a_placed_ones() {
     let accepted = |s: &mut AdventureState| {
         let mut events = Vec::new();
         let outcome = s.accept_offer(rules3, RED, &offer(OfferKind::Join), &mut events);
-        (outcome, events, s.observe(&rules.0, &rules.1, RED))
+        (outcome, events, s.observe(&rules.0, &rules.1, &[], RED))
     };
     assert_eq!(accepted(&mut added), accepted(&mut placed));
     assert!(added.is_removed(1));
@@ -238,8 +238,8 @@ fn an_added_monster_guards_fights_and_leaves_as_a_placed_one() {
         assert_eq!(added.monster_count(1), placed.monster_count(1));
         assert_eq!(read(&rules, &added), read(&rules, &placed));
         assert_eq!(
-            added.observe(&rules.0, &rules.1, RED),
-            placed.observe(&rules.0, &rules.1, RED)
+            added.observe(&rules.0, &rules.1, &[], RED),
+            placed.observe(&rules.0, &rules.1, &[], RED)
         );
         assert!(added.check_added(&rules.1));
     }

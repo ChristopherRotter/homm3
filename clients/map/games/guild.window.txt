@@ -57,3 +57,10 @@ click 647 539
 wait 1.5
 shot left
 quit
+
+# What play's report says of it (h3play.py's `expect`), in order
+expect Sell { slot: 2, take: 0, lots: 2 } } taken
+expect Sell { slot: 1, take: 6, lots: 1 } } taken
+expect the creature dialog of slot 0 held
+expect Leave } taken
+expect the market dialog hosted

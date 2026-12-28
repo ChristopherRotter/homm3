@@ -19,7 +19,8 @@ use std::fmt;
 
 use h3_adventure::{
     ArtifactInstance, BoatSetup, EventSetup, GrailSetup, Guards, HeroReward, Holds, MapSetup,
-    MonsterSetup, ObjectSetup, Pos, PrimarySkill, RewardRecord, ScholarGift, TileMask, TileSetup,
+    MonsterSetup, ObjectSetup, Patrol, Pos, PrimarySkill, RewardRecord, ScholarGift, TileMask,
+    TileSetup,
 };
 use h3_adventure::{DWELLING_LEVELS, ObjectKind, Passage};
 use h3_content::{CreatureTypeId, FactionId, Formation, HeroTypeId, ResourceId, SkillId, SpellId};
@@ -46,6 +47,10 @@ const HERO_PLACEHOLDER: u32 = 214;
 /// Random stacks by level take the 14 codes below the format's "none" (VCMI 1.7.5
 /// `MapReaderH3M::readCreature32`).
 const RANDOM_STACK_CODES: u16 = 14;
+
+/// The bit of a hero body's patrol byte that says none (its sign in the original, 0x4D8BAE; the
+/// editor writes `0xFF`).
+const NO_PATROL_BIT: u8 = 0x80;
 
 /// What a map holds that the current increment cannot represent yet.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -340,6 +345,7 @@ pub fn import(map: &RawMap, rules: &GameRuleset) -> Result<GameSetup, ImportErro
                     (body, custom),
                 )?;
                 hero.pos = town::hero_tile(hero.pos, &towns);
+                hero.patrol = patrol(body, hero.pos);
                 if towns.iter().any(|town| town::in_town(town, hero.pos)) {
                     return Err(Unsupported::HeroInTown(index).into());
                 }
@@ -364,7 +370,9 @@ pub fn import(map: &RawMap, rules: &GameRuleset) -> Result<GameSetup, ImportErro
                     return Err(Unsupported::PrisonerOnWater(index).into());
                 }
                 named.prisoner(body.identifier, prisoners.len());
-                prisoners.push(prisoner(map.header.version, rules, index, (body, custom))?);
+                let mut prisoner = prisoner(map.header.version, rules, index, (body, custom))?;
+                prisoner.patrol = entrance.and_then(|pos| patrol(body, pos));
+                prisoners.push(prisoner);
             }
             (PRISON, _) => return Err(ImportError::PrisonBody(index)),
             (HERO_PLACEHOLDER, _) => return Err(Unsupported::HeroPlaceholder(index).into()),
@@ -1407,6 +1415,22 @@ fn hero(
             Formation::Tight
         },
         details,
+        // Its centre is the tile the hero ends on: [`patrol`], once a town has moved it.
+        patrol: None,
+    })
+}
+
+/// A placed hero's or a prisoner's patrol around `centre`, the tile it stands on when the game is
+/// built (GAM-HER-007, E12 T40; E12's increment 4 design note §61): the body's radius, none with
+/// its top bit set (`0xFF` in every map without one), as the original's `placed_hero_setup`
+/// 0x4D8B30 tests the byte's sign (0x4D8BAE). A placed hero's tile after a town's entrance took it
+/// (TWN-SET-010: the original moves the record first, 0x4CAE95); a prisoner's its Prison's
+/// entrance (`load_hero_body` 0x5021C0 stores both alike, 0x502999).
+// rule: GAM-HER-007
+fn patrol(body: &HeroBody, centre: Pos) -> Option<Patrol> {
+    (body.patrol & NO_PATROL_BIT == 0).then_some(Patrol {
+        centre,
+        radius: body.patrol,
     })
 }
 
@@ -1431,6 +1455,8 @@ fn prisoner(
             Formation::Tight
         },
         details: details(version, rules, Some(hero_type), (body, custom))?,
+        // Its Prison's entrance is the caller's ([`patrol`]).
+        patrol: None,
     })
 }
 

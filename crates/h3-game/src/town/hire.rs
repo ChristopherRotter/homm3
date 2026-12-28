@@ -16,7 +16,7 @@
 use alloc::sync::Arc;
 use core::fmt;
 
-use h3_adventure::{HeroOnMap, Pos, TavernVisit, TownHeroError};
+use h3_adventure::{HeroOnMap, Patrol, Pos, TavernVisit, TownHeroError};
 use h3_content::{HeroTypeId, ResourceId, SpellId};
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_heroes::{ArtifactInstance, HeroDetails, OfferLevels};
@@ -63,7 +63,8 @@ impl core::error::Error for TavernError {}
 /// A part of a hired hero's details that its tavern slot's view did not show (E09 T38a1, decision
 /// 141; the view is the tavern's held hero screen's, decision 134): told to its owner after its
 /// `HeroHired` ([`GameEvent::HiredPartSeen`]), one per part in this order, so that the slot's
-/// view folded with them is the hero's details whole.
+/// view folded with them is the hero's details whole; last, since E12 T40, the one fact of its
+/// own view on the map that only its owner learns (its patrol).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HiredPart {
     /// What its details hold that no list shows (first, once): the levels at which a level-up
@@ -80,11 +81,18 @@ pub enum HiredPart {
     Carried(ArtifactInstance),
     /// A spell it has learned, in its details' order.
     Spell(SpellId),
+    /// The patrol it keeps from the map (GAM-HER-007, E12 T40), last; no part for a hero without
+    /// one. Not of its details: its own view's on the map
+    /// ([`h3_adventure::OwnHeroView::patrol`]).
+    Patrol(Patrol),
 }
 
 impl HiredPart {
-    /// The parts of a hired hero with `details`, in their order.
-    pub fn of(details: &HeroDetails) -> impl Iterator<Item = Self> + '_ {
+    /// The parts of a hired hero with `details` and `patrol`, in their order.
+    pub fn of(
+        details: &HeroDetails,
+        patrol: Option<Patrol>,
+    ) -> impl Iterator<Item = Self> + use<'_> {
         let fixed = Self::Details {
             offered: details.offered,
             positions: u8::try_from(details.worn.len()).unwrap_or(u8::MAX),
@@ -93,6 +101,7 @@ impl HiredPart {
         core::iter::once(fixed)
             .chain(carried.map(|&artifact| Self::Carried(artifact)))
             .chain(details.spells.iter().map(|&spell| Self::Spell(spell)))
+            .chain(patrol.map(Self::Patrol))
     }
 }
 
@@ -224,7 +233,11 @@ fn place<S: Sink>(
     });
     if S::RECORDS {
         let details = state.hero(hero);
-        for part in details.into_iter().flat_map(HiredPart::of) {
+        let patrol = state.adventure().patrol(hero);
+        let parts = details
+            .into_iter()
+            .flat_map(|details| HiredPart::of(details, patrol));
+        for part in parts {
             sink.emit(GameEvent::HiredPartSeen { player, hero, part });
         }
     }

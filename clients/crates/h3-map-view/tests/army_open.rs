@@ -40,7 +40,8 @@ fn texts() -> Catalogue {
         "map.garrison.hint.select-army": "lower {{creature}}",
         "map.army.title.garrison": "garrison",
         "map.garrison.hint.select-garrison": "in garrison {{creature}}",
-        "map.garrison.hint.select-visiting": "visiting {{creature}}"
+        "map.garrison.hint.select-visiting": "visiting {{creature}}",
+        "map.garrison.hint.hero": "view hero"
     }"#;
     Catalogue {
         packs: vec![Pack::from_json("en", json).unwrap()],
@@ -96,9 +97,14 @@ fn guards() -> Army {
 }
 
 fn opened(army: Army) -> Open {
+    opened_in(army, Bugs::Fixed)
+}
+
+/// The dialog of `army` in the profile `bugs`.
+fn opened_in(army: Army, bugs: Bugs) -> Open {
     let texts = texts();
     let window = layout(&the_layout(), &army, 0, &texts);
-    Open::new(window, army, Hints::army(&texts), Memory::new(Bugs::Fixed))
+    Open::new(window, army, Hints::army(&texts), Memory::new(bugs))
 }
 
 /// The centre of item `id` on the screen.
@@ -174,10 +180,21 @@ fn it_opens_with_its_title_its_bars_split_disabled_and_no_status() {
 
 #[test]
 fn the_hover_writes_what_a_click_would_do_with_nothing_selected() {
-    let mut open = opened(Army {
+    let army = Army {
         upper: vec![stack(24, 6), stack(16, 1), None, None, None, None, None],
         ..guards()
-    });
+    };
+    // Play's portrait has its own text (MCL-Q201 (b), design §6.57), over the OK none in both.
+    let mut open = opened(army.clone());
+    for id in [lower(0), PORTRAIT, OK, PORTRAIT] {
+        let p = centre(&open, id);
+        open.moved(p, false);
+        let text = [("lower many0", lower(0)), ("view hero", PORTRAIT), ("", OK)];
+        let text = text.iter().find(|(_, of)| *of == id).unwrap().0;
+        assert_eq!(open.status(), text);
+    }
+    assert_eq!(open.mode(), Mode::Hero);
+    let mut open = opened_in(army, Bugs::Original);
     let at = |open: &Open, id| centre(open, id);
     let p = at(&open, upper(0));
     assert!(open.moved(p, false));
@@ -364,6 +381,10 @@ fn the_ok_closes_and_a_key_s_enter_too() {
     open.moved(p, false);
     assert_eq!(open.press(p, false), Answer::Changed);
     assert_eq!(open.release(), Answer::Ok);
+    // By the right button's release over the held one too (§6.63).
+    let mut open = opened(guards());
+    assert_eq!(open.press(p, false), Answer::Changed);
+    assert_eq!(open.right_release(), Answer::Ok);
     let mut open = opened(guards());
     assert_eq!(open.key(Scan::plain(RETURN), "Return"), Answer::Changed);
     assert_eq!(open.key_up("Return"), Answer::Ok);
@@ -508,6 +529,7 @@ fn the_portrait_opens_the_hero_screen_s_notice_whose_ok_ends_the_click() {
         Answer::Nothing
     );
     assert_eq!(open.typed('1'), Answer::Nothing);
+    assert_eq!(open.right_release(), Answer::Nothing);
     assert_eq!(open.press(ok, false), Answer::Changed);
     assert_eq!(open.release(), Answer::Changed);
     assert!(open.child().is_none());
@@ -588,11 +610,11 @@ fn a_press_or_key_on_nothing_that_clicks_does_nothing() {
 }
 
 /// A garrison's exchange (E24 M6 T4a, design §6.15): hero 7's Pikemen, Archers and Griffins
-/// below, garrison 4's six Unicorns and one Dwarf above, its bar's owner `owner`.
+/// below, the garrison's six Unicorns and one Dwarf above, its bar's owner `owner`.
 fn exchange(owner: Option<u8>) -> Army {
     Army {
         title: "garrison".into(),
-        garrison: Some(Garrison { index: 4, owner }),
+        garrison: Some(Garrison { owner }),
         upper: vec![stack(24, 6), None, stack(16, 1), None, None, None, None],
         ..guards()
     }
@@ -605,10 +627,10 @@ fn exchanged(owner: Option<u8>) -> Open {
     Open::new(window, army, Hints::town(&texts), Memory::new(Bugs::Fixed))
 }
 
-/// Slot `slot` of garrison 4 (`upper`) or of hero 7's army as the engine's commands name it.
+/// Slot `slot` of the garrison (`upper`) or of hero 7's army as the engine's commands name it.
 fn exchange_slot(upper_bar: bool, slot: u8) -> ArmySlot {
     let army = if upper_bar {
-        ArmyRef::MapGarrison { garrison: 4 }
+        ArmyRef::MapGarrison {}
     } else {
         ArmyRef::Hero { hero: 7 }
     };
@@ -690,7 +712,7 @@ fn an_own_garrison_s_exchange_has_the_army_dialog_s_moves_with_the_town_s_select
         press_at(&mut open, upper(2)),
         Answer::Open(Opening::Creature {
             at: At {
-                whose: Whose::MapGarrison(4),
+                whose: Whose::MapGarrison,
                 slot: 2
             },
             dismiss: true,

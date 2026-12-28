@@ -24,3 +24,13 @@ rpress-points 652ee8ac32ab5c1f
 rpress-previous fe90b59735261268
 rpress-tab c5d0c6a7ec3f9c53
 tab-fire 745d2faed35657d0
+turn-before f013f42fcce7e023
+turn-key-stopped b408e941c50c5d93
+turn-left-end 2d4a92fa48855b3b
+turn-left-first eac1ac6153f04762
+turn-left-last 2f0d2d7221284e7f
+turn-left-middle 9958debdea5dc48c
+turn-next-previous 66ef12465ffa1f47
+turn-right-end 110d6d92d6f233e4
+turn-right-middle 34da778e0496dcbd
+turn-stopped 8e4a0c71ae44dab2

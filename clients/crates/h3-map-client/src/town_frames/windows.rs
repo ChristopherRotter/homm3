@@ -23,7 +23,9 @@ use h3_map_view::town::sequence::{
 };
 use h3_map_view::town::{guild, played, smith};
 use h3_protocol::map::game::command_to_engine;
-use h3_protocol::wire::game::{Answer as WireAnswer, GameCommand, HireAnswer, TownCommand};
+use h3_protocol::wire::game::{
+    Answer as WireAnswer, GameCommand, HireAnswer, TownCommand, UpgradeOffer,
+};
 use h3_render::Bugs;
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
 use h3_ui::stats::{Memory, Steps};
@@ -115,7 +117,7 @@ impl Hire {
         };
         match answer {
             Answer::Nothing => Done::Nothing,
-            Answer::Changed | Answer::Open(_) => Done::Changed,
+            Answer::Changed | Answer::Open(_) | Answer::Described(..) => Done::Changed,
             Answer::Command(command) => Done::Command(command),
         }
     }
@@ -397,6 +399,26 @@ impl Engine {
         Ok((refused, after == After::Closed))
     }
 
+    /// The upgrades the engine offers of the bars' stacks of `town` (E24 M7 R6, design-m7 §7.85:
+    /// play's, the town screen's answer's), payable from the treasury the screen shows
+    /// (`treasury`: the kept one, whose amounts the harness wrote into the original, as the hall's
+    /// paid marks; with `--engine` the engine's own); none without one kept.
+    pub(super) fn upgrades(&self, town: u16, treasury: Option<&[i32; 7]>) -> Vec<UpgradeOffer> {
+        let Some(treasury) = treasury else {
+            return Vec::new();
+        };
+        let screens = self.screens();
+        let screen = screens.into_iter().find(|&(t, _)| t == town);
+        let mut offers = screen.map_or_else(Vec::new, |(_, screen)| screen.upgrades);
+        for offer in &mut offers {
+            offer.payable = offer.price.iter().all(|a| {
+                let held = treasury.get(usize::from(a.resource)).copied().unwrap_or(0);
+                i64::from(held) >= i64::from(a.amount)
+            });
+        }
+        offers
+    }
+
     /// Red's treasury now (the engine's).
     pub(super) fn treasury(&self) -> [i32; 7] {
         let view = self.view();
@@ -458,7 +480,7 @@ impl Engine {
         let listed = (facts.list.iter())
             .find(|l| l.town == raw)
             .ok_or("the opened town not in play's list")?;
-        Ok(played::heroes(&self.view(), listed))
+        Ok(played::heroes(&self.view(), listed, &facts.screens))
     }
 
     /// The fort's facts of the town at `anchor` as play builds them (E24 M7 T8, R4-3, `--engine`:
@@ -493,7 +515,12 @@ impl Engine {
         heroes: [Option<u16>; 2],
     ) -> Result<(GuildFacts, Option<Book>), String> {
         let raw = self.town_at(anchor)?;
-        let (mut facts, book) = played::guild(&self.view(), (raw, heroes), &self.begun.rules, 0)?;
+        let (mut facts, book) = played::guild(
+            &self.view(),
+            (raw, heroes, &self.screens()),
+            &self.begun.rules,
+            0,
+        )?;
         let engine: Vec<usize> = facts.spells.iter().map(Vec::len).collect();
         kept_counts(&engine, counts)?;
         facts.spells = spells;
@@ -600,6 +627,53 @@ pub(super) const fn gold(treasury: &[i32; 7]) -> i32 {
 impl crate::university_play::Answers for Engine {
     fn view_now(&self) -> Result<h3_protocol::wire::game::GameObservation, String> {
         Ok(self.view())
+    }
+
+    fn rules_now(&self) -> &h3_game::GameRuleset {
+        &self.begun.rules
+    }
+
+    fn answer_now(&mut self, _now: u64, answer: WireAnswer) -> Result<Option<String>, String> {
+        self.apply(GameCommand::Answer { answer })
+    }
+}
+
+/// The engine game the town's Tavern's guild reads (E24 M7 T6e2): its view and rules.
+impl crate::thieves_play::Reads for Engine {
+    fn view_of(&self) -> Option<h3_protocol::wire::game::GameObservation> {
+        Some(self.view())
+    }
+
+    fn rules_of(&self) -> &h3_game::GameRuleset {
+        &self.begun.rules
+    }
+}
+
+/// The engine game the town's Tavern asks and answers through (E24 M7 T6e2, design-m7 §7.71): its
+/// map's rumours, Red's rumour and Thieves' Guild by the engine's queries (play's
+/// `GameQuery::Rumour` and `ThievesGuild`, answered at once), its answers as play's.
+impl crate::tavern_play::Answers for Engine {
+    fn rumour_now(&mut self) -> Result<Option<Option<h3_protocol::wire::game::Rumour>>, String> {
+        use h3_protocol::wire::game::{GameAnswer, GameQuery};
+        let (state, rules) = (&self.begun.state, &self.begun.rules);
+        let told = match h3_protocol::map::game::answer(state, rules, RED, GameQuery::Rumour) {
+            GameAnswer::Rumour { rumour } => rumour,
+            _ => None,
+        };
+        Ok(Some(told.map(|r| crate::tavern::own(r, &self.begun.bytes))))
+    }
+
+    fn guild_now(
+        &mut self,
+    ) -> Result<Option<Option<h3_protocol::wire::game::ThievesGuild>>, String> {
+        use h3_protocol::wire::game::{GameAnswer, GameQuery};
+        let (state, rules) = (&self.begun.state, &self.begun.rules);
+        Ok(Some(
+            match h3_protocol::map::game::answer(state, rules, RED, GameQuery::ThievesGuild) {
+                GameAnswer::ThievesGuild { guild } => guild,
+                _ => None,
+            },
+        ))
     }
 
     fn answer_now(&mut self, _now: u64, answer: WireAnswer) -> Result<Option<String>, String> {

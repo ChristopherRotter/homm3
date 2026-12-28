@@ -1,0 +1,83 @@
+# A server on the internet, from the image (E22 M3): h3-server behind Caddy, which gets and renews
+# its TLS certificate by itself. Needs Docker with Compose v2, a name that points to this machine,
+# and its ports 80 and 443 reachable.
+#
+# 1. In `server.toml` set `public_url = "wss://<your name>"`, the server's name and the operator's
+#    address; in `Caddyfile` replace h3.example.org by your name.
+# 2. Make the folder for backups, which belongs to the server's user:
+#    sudo install -d -o 65532 -g 65532 -m 700 backup
+# 3. Try it: docker compose run --rm h3-server check server.toml
+# 4. Start it: docker compose up -d; its log: docker compose logs h3-server
+#
+# Other commands run in the container, in the folder of `server.toml`:
+#   docker compose exec h3-server h3-server card server.toml
+#
+# The accounts, the games, the ratings and the server's key are in the volume `data`: `docker
+# compose down` keeps it, `down --volumes` deletes it for good.
+#
+# To upgrade, copy the whole `image:` line of h3-server from the new release's compose.yaml, the
+# version and the digest behind the `@`: with another version before the old digest Docker goes on
+# with the old image and says nothing. Read the release's notes and README.md ("The image", its
+# upgrade) first: before 1.0 a new 0.x ends the games in progress. There is no `latest`.
+name: homm3-server
+
+services:
+  h3-server:
+    # An unofficial server; its origin can be verified (README.md, "Verifying a download").
+    image: ghcr.io/christopherrotter/homm3-server:0.1.0
+    restart: unless-stopped
+    volumes:
+      - ./server.toml:/opt/h3-server/server.toml:ro
+      - data:/opt/h3-server/data
+      # Maps of yours that `server.toml` names as `file = "maps/<name>.h3m"`:
+      # - ./maps:/opt/h3-server/maps:ro
+      # Where backups go: docker compose exec h3-server h3-server backup server.toml /backup/<day>
+      - ./backup:/backup
+    # No `ports`: only the proxy reaches the server, which speaks without encryption.
+    networks: [proxy]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 30s
+    logging: &logging
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+
+  caddy:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    ports:
+      - "80:80" # the certificate's proof, and the way to 443
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data # the certificates
+      - caddy-config:/config
+      # The portal's files, once a release has them (E21):
+      # - ./web:/srv/web:ro
+    networks: [proxy]
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+
+networks:
+  # `server.toml` trusts everyone in this network (`trusted_proxies`): put nothing else into it. If
+  # the range is taken on your machine, change it here and there.
+  #
+  # Players over IPv6: Docker names their own addresses to Caddy only if this network has IPv6 too.
+  # As it is, all of them come from the network's gateway and share the limits of one address. So
+  # give your name no AAAA record; or, on a machine with IPv6 and Docker 27 or later, take the `#`
+  # from the two lines below, before the first start or after `docker compose down`.
+  proxy:
+    # enable_ipv6: true
+    ipam:
+      config:
+        - subnet: 172.31.78.0/24
+        # - subnet: fdb9:325b:eb35::/64
+
+volumes:
+  data: # {name: homm3-server-data-2}   # another one, for a restore (README.md, "The image")
+  caddy-data:
+  caddy-config:

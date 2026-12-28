@@ -85,9 +85,10 @@ time per lane**. A lane owns paths; everything else it may not change in its own
   E12 and E13.
 - **rmg** (since 2026-11-21; the user opened it at E14's refinement, RMG-Q1): the original's
   random map generator, E14, and the custom generator, E30: the pure crate `h3-rmg` and its pack
-  adapter `h3-pack-rmg` (made by E14 T2a, ADR-0029), each pack's `rmg.toml`, the RMG rules and its quirks ledger
-  `docs/rules/quirks-rmg.md`, E14's epic, surveys and experiments. It writes maps through the
-  adventure lane's `h3_map::writer`; a gap there goes to that lane's inbox.
+  adapter `h3-pack-rmg` (made by E14 T2a, ADR-0029), each pack's `rmg.toml` and `rmg-presets.toml`
+  (E30's presets, ADR-0032), the RMG rules and its quirks ledger `docs/rules/quirks-rmg.md`,
+  E14's and E30's epics and surveys, E14's experiments. It writes maps through the adventure
+  lane's `h3_map::writer`; a gap there goes to that lane's inbox.
 - **hota** (since 2026-11-30; the user opened it at E34's refinement, HTA-Q1): HotA's content,
   E34: the epic, its survey and experiments, the reading of `HotA.dll` (its address files in
   `docs/exe/` are shared). HotA's code and the `hota` pack are built by the domain lanes from their
@@ -112,10 +113,11 @@ time per lane**. A lane owns paths; everything else it may not change in its own
   `benches/ai/`, the epics E05, E06, E25, E13 and E31 (AI-Q21). The battle lane still changes rules that the encodings
   show: such a change (a new observation feature, a new action entry) is a `cross-lane` pull
   request from the battle lane, with the AI lane's version bumps in it.
-- **server:** the new adapter crates `h3-protocol` and `h3-server`, `benches/server/`, E16 and E22.
+- **server:** the new adapter crates `h3-protocol` and `h3-server`, `benches/server/`, E16 and E22,
+  the packaging `packaging/` (E22) but for the clients' part.
 - **client:** the battle client, E17: `clients/`, a separate Cargo workspace with its own
   lockfile and CI job (`clients/README.md`), but for the map-client lane's paths and the client
-  workspace's common ones (below).
+  workspace's common ones (below); the clients' packaging `packaging/client/` (E22 M4).
 - **map-client** (since 2026-10-23; the user split the client lane at E17 M3's closure,
   CLT-Q18): the adventure map client, E24: its crates in the client workspace
   (`clients/crates/h3-map…`) and its data folder `clients/map/`. What it needs of the client
@@ -218,7 +220,12 @@ under `fixtures/replays/`, the C ABI smoke test, its benchmark workloads) and `c
 a `shared/` or cross-lane branch its `check-lane` step fails by design: CI's run on the pull
 request checks the lanes (with the label `cross-lane`) and runs the full verify.
 CI runs the full verify on every pull request whose code it has not verified yet (`05-testing.md`,
-"CI"). Each benchmark workload has its own baseline file,
+"CI"). **A pushed branch's full verify can be dispatched on GitHub** before its pull request, when
+the sandbox is the bottleneck (several agents on one, a stack of branches; the map-client lane and
+E12's increment 4 did): `gh api -X POST repos/ChristopherRotter/homm3/actions/workflows/ci.yml/dispatches
+-f ref=<branch>` (`clients.yml` for the clients), about half an hour on four machines; a newer
+dispatch cancels the branch's older run, and a green one records the code's fingerprint, so that
+the pull request's own run is the light one. It runs no original data. Each benchmark workload has its own baseline file,
 `benches/<lane>/<workload>.toml`, so each lane's +2 % gate is its own (`benches/README.md`).
 
 **Checkpoints.** The domain lanes (battle, adventure) close increments at a checkpoint with the
@@ -235,6 +242,19 @@ hero that can cast where a cast is asked). An issue the user reported is reprodu
 first (a test, a recording, a run under Xvfb or Wine) and its fix verified the same way before the
 next kit; one that cannot be reproduced there is reported so, with what was tried, before a kit is
 built for it.
+
+**Faithful to the original** (the user, 2026-12-22, at E24 M6's closure: known differences had reached the
+review list as "provisional choices"). It binds every lane whose work a player sees:
+
+- **A known difference from the original is never a provisional choice.** It is built as the original's, or
+  registered as a stub that says what is missing and which task closes it. *Provisional* is for inner
+  structure alone (names, types, test layout) and for what could not be compared yet.
+- **Exceptions** only for a bug or slip of the original, an **exploit**, or security (hidden information,
+  trust in a client), and only with the user's answer to an open question; until he answers, the original's
+  stands (exploits and state-corrupting bugs are fixed at once, as ever: the quirks ledger).
+- **The review list** holds what no recording or reading could settle and choices with a lasting cost
+  (formats, dependencies), each by itself, and says for each what the original does or that it is unknown. A
+  milestone does not close while a known difference is neither built, stubbed nor answered.
 
 **Sounds** (the user, 2026-12-16, after E24 M7's hand test found presses, builds and the level-up
 silent: no task, review or kit had listed sounds). Three rules for the client lanes:
@@ -302,6 +322,23 @@ takes the next free number. A session that ends with its pull request open names
 entry of the lane HANDOFF, and the lane's next session checks it first. The user's local clone catches up with a
 fetch; if the user pushed to the branch in between, their commits win: rebase onto them first.
 
+## Releases
+
+A release is one commit of `master` for everything (E22, decisions 4 to 9): the server's and the client's archives, the image and their source, built, tried and drafted by `.github/workflows/release.yml`, which the user starts by hand and approves. **No agent tags, publishes, or starts it with `publish` on.** What the numbers promise, below 1.0 and from then on: ADR-0033. The first release waits for the client to join a server (SRV-Q47: built, the user's hand test open) and for the project's name (Q2).
+
+**A pull request that changes `.github/workflows/`, `packaging/` or `.github/CODEOWNERS` is merged only with the user's approval of that pull request** (the user, 2026-12-22, SRV-Q44): the agent that opened it asks, names these files and waits. GitHub enforces it once the user has set the ruleset for it (E22's epic, M3, step 5); until then this rule is all there is.
+
+An agent prepares a release:
+
+1. **The release's pull request** (`shared/<topic>`): the version `0.x.y` in the root `Cargo.toml` and in `clients/Cargo.toml`, and in both `Cargo.lock`, `x` raised whenever the protocol, the journals, the client's saves or the rules changed since the last release (`packaging/release/versions.py`; the workflow's first job refuses a version that is too low); the version in `packaging/image/compose.yaml` and the server README's examples; the entry of `CHANGELOG.md` with its day, which says what ends the games in progress; for the first release `SECURITY.md`'s "no releases yet" replaced (E22's epic, M3, has the words).
+2. **The pins renewed** in the same pull request: the actions of `release.yml` and `package.yml` (one commit for each action in both), BuildKit in `package.yml`, the base in `packaging/image/Containerfile` (the image's root certificates come from it) and in `packaging/client/Containerfile`, Caddy in `compose.yaml`. After a toolchain bump also `packaging/notices.toml` and `packaging/release/source-archives.sha256`.
+3. **Its checks**: `cargo xtask check-packaging`; `python3 packaging/notices.py --check --release`, and with `--bin client` (an open licence question stops a release); the project's name chosen **and in the code** (Q2, whose entry lists what the renaming takes; `packaging/release/names.sh` sees only that the question is gone); the last weekly run of `package.yml` green, or one by hand.
+4. **A dry run** after the merge, once CI has verified `master`: Actions, "Release", the version, `publish` off. It does all but publish, and warns of what a release would stop at. The artifact `release` is what the page would offer.
+5. **The user's part**: the same with `publish` on, the approval of the environment `release`, a look at the draft, publishing it, which creates the tag, and the second approval, which gives the image its version (the steps: E22's epic, M3). The workflow's head and E22's log say what each step protects.
+6. **After it**, in the next pull request: a data directory written by the released binary (a few games on the synthetic packs) becomes the next fixture of the upgrade's test, `crates/h3-server/src/tests/release-<version>/`; the older ones stay (E22 M2).
+
+`CHANGELOG.md` is a shared path: a change that a server's operator or a player notices gets its line under the next version in the session's `shared/` pull request, at the latest in the release's.
+
 ## Cloud sandbox
 
 Agents usually work in a cloud sandbox cloned from GitHub.
@@ -327,7 +364,9 @@ Agents usually work in a cloud sandbox cloned from GitHub.
    the text tables, `Objects.txt` among them (untar it into the staged `original-data`). Without
    the link, the user may upload them; otherwise the session only prepares (Q48).
 3. **Setup:** `scripts/sandbox-setup.sh --lane <lane>` makes the clone track every branch name
-   first, links the image's `stable` toolchain as the pinned one, copies the staged files into
+   first, links the image's `stable` toolchain as the pinned one (when the image's is another
+   version, it installs the pinned one with `rustup`, and stops if that fails, for example
+   because the network blocks `static.rust-lang.org`), copies the staged files into
    `original-data/` and starts the tool installs (the apt packages, the client lane's SDL build
    dependencies among them: `target/sandbox/apt.log` ends with `apt: installed`; cargo-deny's
    and cargo-llvm-cov's release binaries; the toolchain's `llvm-tools-preview`, whose

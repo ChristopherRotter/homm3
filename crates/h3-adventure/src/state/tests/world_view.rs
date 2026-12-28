@@ -473,3 +473,127 @@ fn a_hero_on_a_town_s_entrance_stands_for_it_under_adv_quirk_88_or_follows_it_wi
         assert_eq!(around, tiles, "{faithful}");
     }
 }
+
+/// The marks' tiles and owners.
+fn marks(view: &WorldView) -> Vec<(Pos, Option<PlayerId>)> {
+    view.marks.iter().map(|m| (m.pos, m.owner)).collect()
+}
+
+// covers: ADV-INF-010, ADV-INF-011
+#[test]
+fn the_world_view_s_minimap_marks_every_tile_a_shown_mine_or_town_is_recorded_on() {
+    // `minimap_draw` 0x412C40 with the cast's flags reads each tile's class: the whole footprint of
+    // a mine (Earth from Advanced) or a town (Air at Expert) in its owner's colour, a hero's tile
+    // (Air from Advanced) in the hero's; a tile records one object (0x505610).
+    let row = u32::from(TileMask::COLUMNS);
+    // Three tiles wide and two high, entered in the middle of the front.
+    let wide = 0b111 | 0b111 << row;
+    let building = |rules: &Rules, k: &str, at: Pos, owner, holds| ObjectSetup {
+        blocked: TileMask::from_bits(wide & !0b10),
+        visitable: TileMask::from_bits(0b10),
+        scenery: Scenery::Ownable,
+        ..placed(rules, k, at, owner, holds)
+    };
+    let at = |x, y| Pos::new(x, y, 0);
+    let mine = at(12, 4);
+    let town = Pos::new(9, 4, 1);
+    for faithful in [true, false] {
+        let rules = rules_in(faithful);
+        let nothing = Holds::Nothing;
+        let mut setup = world(
+            &["gggggggggggggggg"; 16],
+            2,
+            vec![
+                hero_at(1, 0, RED_START, &[PEASANT]),
+                hero_at(2, 1, at(11, 4), &[PEASANT]),
+                hero_at(3, 1, Pos::new(8, 4, 1), &[PEASANT]),
+            ],
+        );
+        // A rock over a back tile gives way to the mine; a pile's entrance on another takes it; the
+        // neutral mine placed later takes the one tile both block.
+        setup.map.objects = vec![
+            building(&rules, "t:sawmill", mine, Some(BLUE), nothing.clone()),
+            ObjectSetup {
+                object_type: None,
+                visitable: TileMask::default(),
+                scenery: Scenery::Mountain,
+                ..placed(&rules, "t:sawmill", at(11, 3), None, nothing.clone())
+            },
+            placed(&rules, "t:gold_pile", at(12, 3), None, nothing.clone()),
+            ObjectSetup {
+                blocked: TileMask::from_bits(0b1101),
+                visitable: TileMask::from_bits(0b10),
+                scenery: Scenery::Ownable,
+                ..placed(&rules, "t:sawmill", at(10, 4), None, nothing)
+            },
+            building(
+                &rules,
+                "t:town",
+                town,
+                Some(BLUE),
+                Holds::Town {
+                    formation: Formation::Loose,
+                },
+            ),
+        ];
+        setup.town_factions = vec![rules.0.faction_by_key("t:castle").unwrap()];
+        setup.garrisons = vec![Vec::new()];
+        let state = started(&rules, &setup).unwrap();
+        let explored = state.explored(RED).unwrap();
+        assert!(!explored.get(at(7, 4)), "the footprints lie in the dark");
+        let view = |effect, mastery| marks(&red_view(&rules, &state, effect, mastery));
+        let (earth, air) = (AdventureSpell::ViewEarth, AdventureSpell::ViewAir);
+        assert_eq!((view(earth, 1), view(air, 1)), (vec![], vec![]));
+        // Blue's mine: its back row's two tiles left, its front's; the hero in its entrance hides
+        // that tile under `ADV-QUIRK-88`. The later mine: from (7, 4) to (10, 4).
+        let blues = Some(BLUE);
+        let mut want = vec![(at(10, 3), blues), (at(11, 3), blues)];
+        want.extend([(7, None), (8, None), (9, None), (10, None)].map(|(x, o)| (at(x, 4), o)));
+        want.extend((!faithful).then_some((at(11, 4), blues)));
+        want.push((at(12, 4), blues));
+        assert_eq!(view(earth, 2), want, "{faithful}");
+        assert_eq!(view(earth, 3), want, "{faithful}");
+        // The heroes alone, then the town's tiles too, the one in its entrance the hero's.
+        let heroes = [(at(11, 4), blues), (Pos::new(8, 4, 1), blues)];
+        assert_eq!(view(air, 2), heroes);
+        let mut want = vec![heroes[0]];
+        want.extend(
+            [3, 4]
+                .iter()
+                .flat_map(|&y| [7, 8, 9].map(|x| (Pos::new(x, y, 1), blues))),
+        );
+        assert_eq!(view(air, 3), want);
+    }
+}
+
+// covers: ADV-INF-010
+#[test]
+fn a_mine_half_explored_is_marked_where_it_is_not_though_its_entrance_is_seen() {
+    let rules = rules();
+    let world_of = |objects: Vec<ObjectSetup>| {
+        let heroes = vec![
+            hero_at(1, 0, RED_START, &[PEASANT]),
+            hero_at(2, 1, Pos::new(15, 0, 1), &[PEASANT]),
+        ];
+        let mut setup = world(&["gggggggggggggggg"; 16], 2, heroes);
+        setup.map.objects = objects;
+        started(&rules, &setup).unwrap()
+    };
+    let explored = world_of(Vec::new()).explored(RED).unwrap().clone();
+    let edge = (0..16).find(|&x| !explored.get(Pos::new(x, 7, 0))).unwrap();
+    // The anchor in the dark, the entrance beside it explored.
+    let state = world_of(vec![ObjectSetup {
+        visitable: TileMask::from_bits(0b10),
+        scenery: Scenery::Ownable,
+        ..placed(
+            &rules,
+            "t:sawmill",
+            Pos::new(edge, 7, 0),
+            Some(BLUE),
+            Holds::Nothing,
+        )
+    }]);
+    let view = red_view(&rules, &state, AdventureSpell::ViewEarth, 2);
+    assert_eq!(sights(&view), []);
+    assert_eq!(marks(&view), [(Pos::new(edge, 7, 0), Some(BLUE))]);
+}

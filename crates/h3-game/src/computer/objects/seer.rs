@@ -6,7 +6,7 @@
 //! lifted). The quest's check and price are [`super::super::quests`]' (CPU-PTH-005's halves,
 //! CPU-OBJ-014).
 
-use h3_adventure::{MapObject, RewardRecord};
+use h3_adventure::{MapObject, Pos, RewardRecord};
 use h3_heroes::ArtifactInstance;
 use h3_kernel::arith::SignedX87;
 
@@ -30,11 +30,11 @@ const UNSEEN: i32 = 20;
 /// deadline on the game's day or whose check the hero fails, else the reward's value less the
 /// quest's price to the owner, in 32 bits ([`quests::checked`]).
 // rule: CPU-OBJ-015
-pub(super) fn value(asked: Asked<'_, '_>, index: usize) -> i32 {
+pub(super) fn value(asked: Asked<'_, '_>, index: usize, pos: Pos) -> i32 {
     let adventure = asked.state().adventure();
     let reward = reward_of(asked, index);
     let visited = (adventure.quest(index)).is_some_and(|state| state.visited_by(asked.player()));
-    if !visited {
+    if !visited && asked.record.left.at(pos).is_none() {
         return reward.max(UNSEEN);
     }
     quests::checked(asked, index).map_or(0, |price| reward.wrapping_sub(price))

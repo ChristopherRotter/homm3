@@ -24,7 +24,7 @@
 
 pub mod contents;
 
-use alloc::collections::{BTreeMap, BTreeSet};
+use alloc::collections::BTreeMap;
 use alloc::string::String;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
@@ -41,6 +41,7 @@ use crate::objects::{self, DrawLists, Entry};
 use crate::panels::{self, id};
 use crate::record::{Record, Records};
 use crate::status::{hero_key, town_key};
+use crate::timeline::{Added, Boats};
 pub use contents::{BankMark, Content, Guards, Quest, SEVERAL, Teach};
 
 /// The terrain code of water (8).
@@ -573,6 +574,30 @@ pub const SIZES: [u32; 8] = [5, 10, 20, 50, 100, 250, 500, 1000];
 /// The last creature whose name a monster's hint shows (0x40C350).
 pub const LAST_CREATURE: u32 = 150;
 
+/// A count's size word (`creature_quantity_word` 0x44ADE0) in the form the keys `form` have:
+/// `map.army` a monster's (form 1), `map.popup.word` the word alone (form 0).
+pub(crate) fn size_word(texts: &Catalogue, form: &str, count: u32) -> String {
+    let size = SIZES.iter().take_while(|&&s| count >= s).count();
+    texts.text(&alloc::format!("{form}.{size}"), &Args::new())
+}
+
+/// A monster's size word and creature, the plural whatever the count (MCL-Q200): its hint and its
+/// popup without Visions ([`crate::popup`]).
+pub(crate) fn monster_text(texts: &Catalogue, creature: u32, count: u32) -> String {
+    let creature = if creature <= LAST_CREATURE {
+        let args = Args::new().count(2);
+        texts
+            .known(&alloc::format!("creature.{creature}"), &args)
+            .unwrap_or_default()
+    } else {
+        String::new()
+    };
+    let args = Args::new()
+        .text("size", &size_word(texts, "map.army", count))
+        .text("creature", &creature);
+    texts.text("map.hint.monster", &args)
+}
+
 impl Hint {
     /// The hint's text by `texts`, a hero's own names `names` (the map's, by type).
     #[must_use]
@@ -608,21 +633,7 @@ impl Hint {
             }
             Self::Object(class) if class < CLASSES => plain(&alloc::format!("object.{class}")),
             Self::Object(_) => String::new(),
-            Self::Monster { creature, count } => {
-                let size = SIZES.iter().take_while(|&&s| count >= s).count();
-                let creature = if creature <= LAST_CREATURE {
-                    let args = Args::new().count(2);
-                    texts
-                        .known(&alloc::format!("creature.{creature}"), &args)
-                        .unwrap_or_default()
-                } else {
-                    String::new()
-                };
-                let args = Args::new()
-                    .text("size", &plain(&alloc::format!("map.army.{size}")))
-                    .text("creature", &creature);
-                texts.text("map.hint.monster", &args)
-            }
+            Self::Monster { creature, count } => monster_text(texts, creature, count),
             Self::Visits {
                 class,
                 bonus,
@@ -701,6 +712,14 @@ pub const NOT_ENTERED: [u32; 42] = [
     74, 75, 162, 163, 164, 76, 79, 81, 82, 85, 86, 92, 93, 95, 101, 214, 215,
 ];
 
+/// The classes whose objects a hero steps to and from over the row above their entrance too
+/// (`object_classes_from_above` 0x63AB00, the object settings' second byte): the others' entrance
+/// no monster of that row guards (`find_guarding_monster` 0x41A460).
+pub const FROM_ABOVE: [u32; 42] = [
+    3, 5, 6, 8, 9, 11, 12, 22, 26, 29, 33, 34, 36, 54, 59, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74,
+    75, 76, 79, 81, 82, 85, 86, 93, 101, 111, 162, 163, 164, 212, 214, 215, 219,
+];
+
 /// The mouse-over of a map: its tiles as the map's objects make them and the game's facts.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Hover {
@@ -719,11 +738,35 @@ pub struct Hover {
     owners: Vec<Option<u8>>,
     /// The objects taken off the map since the view's start (E24 M5 T8, [`Hover::take`]).
     gone: Vec<usize>,
+    /// The objects added in play told by now ([`Hover::expect`]).
+    expected: Vec<Added>,
 }
 
 /// The objects classes the cursor finds the owner of by the entrance tile: a garrison (33), a
 /// shipyard (87), a town (98).
 const OWNED_BY_ENTRANCE: [u32; 3] = [33, 87, 98];
+
+/// A wandering monster's class.
+const MONSTER_CLASS: u32 = 54;
+
+/// The tile `tile` recording the object `added` as the map's objects' tiles are recorded
+/// (`crate::record`; E24 M8 T9, R3-7): a monster its tile's entrance, a Hole (the records' last)
+/// where nothing else lies; none where it does not, or records it already.
+fn over(added: &Added, tile: &Tile) -> Option<Tile> {
+    let monster = added.class == MONSTER_CLASS;
+    let free = tile.object.is_none() && !tile.blocked;
+    let new = tile.object != Some(added.object) && (monster || free);
+    new.then_some(Tile {
+        class: added.class,
+        subclass: added.subclass,
+        object: Some(added.object),
+        entrance: monster,
+        blocked: false,
+        word: None,
+        owner: None,
+        ..*tile
+    })
+}
 
 impl Hover {
     /// The mouse-over of `art` with `live`'s facts (none without them), the tiles as `records`
@@ -802,6 +845,7 @@ impl Hover {
             viewer: live.viewer,
             owners: live.objects.iter().map(|o| o.owner).collect(),
             gone: Vec::new(),
+            expected: Vec::new(),
             facts,
         }))
     }
@@ -842,6 +886,7 @@ impl Hover {
             };
         }
         self.under = Arc::new(under);
+        self.expected.clone_from(&grown.expected);
     }
 
     /// The game's facts.
@@ -856,6 +901,52 @@ impl Hover {
         for p in tiles {
             self.explored.set(i32::from(p.x), i32::from(p.y), p.z, true);
         }
+    }
+
+    /// The tiles `tiles` hidden again (E24 M8 T9, R3-1: a Cover of Darkness's).
+    pub fn hide(&mut self, tiles: &[Pos]) {
+        for p in tiles {
+            self.explored
+                .set(i32::from(p.x), i32::from(p.y), p.z, false);
+        }
+    }
+
+    /// The object `added` come onto the map (E24 M8 T9, R3-7): its tile records it, what the tile
+    /// recorded under it. Not again for one that came already.
+    pub fn come(&mut self, added: &Added) {
+        let i = self.index(added.at);
+        let Some(tile) = self.tiles.get_mut(i) else {
+            return;
+        };
+        if let Some(over) = over(added, tile) {
+            let under = Tile {
+                hero: None,
+                ..core::mem::replace(tile, over)
+            };
+            Arc::make_mut(&mut self.under).insert(i, under);
+        }
+    }
+
+    /// The objects added in play the view was told by now (E24 M8 T9, R3-7), whether they came
+    /// yet or not: what [`Hover::laid`] looks them up by.
+    pub fn expect(&mut self, added: &[Added]) {
+        self.expected = added.to_vec();
+    }
+
+    /// The tile `at` as [`Hover::base`] gives it, an object added in play on it, come yet or not
+    /// (E24 M8 T9, R3-7): what a visit is laid out over, told before the view shows it.
+    #[must_use]
+    pub fn laid(&self, at: [i32; 3]) -> Option<Tile> {
+        let base = self.base(at)?;
+        let here = |p: Pos| [i32::from(p.x), i32::from(p.y), i32::from(p.z)] == at;
+        let last =
+            (self.expected.iter().rev()).find(|a| here(a.at) && !self.gone.contains(&a.object));
+        Some(last.and_then(|a| over(a, &base)).unwrap_or(base))
+    }
+
+    /// The place of the tile `at` among the tiles.
+    fn index(&self, at: Pos) -> usize {
+        (usize::from(at.z) * self.size + usize::from(at.y)) * self.size + usize::from(at.x)
     }
 
     /// The objects `taken` off the map (E24 M5 T8, R2-2: taken or beaten in the view, gone in a
@@ -889,14 +980,15 @@ impl Hover {
     }
 
     /// Object `object`'s owner now the player of `colour` (E24 M5 T8, R2-2: a flag raised in the
-    /// view, an owner a reveal names), its tiles' owner where the cursor reads it there.
-    pub fn own(&mut self, object: usize, colour: u8) {
+    /// view, an owner a reveal names; since E24 M8 T9, R3-2, none: freed), its tiles' owner where
+    /// the cursor reads it there.
+    pub fn own(&mut self, object: usize, colour: Option<u8>) {
         if let Some(owner) = self.owners.get_mut(object) {
-            *owner = Some(colour);
+            *owner = colour;
         }
         for tile in &mut self.tiles {
             if tile.object == Some(object) && OWNED_BY_ENTRANCE.contains(&tile.class) {
-                tile.owner = Some(colour);
+                tile.owner = colour;
             }
         }
     }
@@ -905,7 +997,8 @@ impl Hover {
     /// `MCL-STUB-18` lifted: a random object a reveal showed as what it became, a random monster
     /// a monster of its creature): each tile that records it records it so (a random object's
     /// tiles record it on top: its entrance, which no other object's shares). The classes it
-    /// becomes the game loads as they are (54, 79).
+    /// becomes the game loads as they are (54, 79; since E24 M6 T8 a random dwelling's 17 and 20,
+    /// its random template's cells kept).
     pub fn became(&mut self, object: usize, class: u32, subclass: u32) {
         for tile in self.tiles.iter_mut().filter(|t| t.object == Some(object)) {
             tile.class = class;
@@ -972,6 +1065,25 @@ impl Hover {
     #[must_use]
     pub fn placed(&self, at: impl IntoIterator<Item = Pos>) -> bool {
         self.heroes.iter().zip(at).all(|(h, at)| h.at == at)
+    }
+
+    /// Whether the mouse-over has the empty boats and each map hero in its boat or none as `boats`
+    /// does (E24 M8 T9, R3-6: [`Hover::moor`]).
+    #[must_use]
+    pub fn moored(&self, boats: &Boats) -> bool {
+        self.boats
+            .iter()
+            .copied()
+            .eq(boats.empty.iter().map(|b| b.at))
+            && (self.heroes.iter().zip(&boats.sailed)).all(|(h, b)| h.boat == b.is_some())
+    }
+
+    /// The empty boats and each map hero's own as `boats` has them now.
+    pub fn moor(&mut self, boats: &Boats) {
+        self.boats = boats.empty.iter().map(|b| b.at).collect();
+        for (hero, boat) in self.heroes.iter_mut().zip(&boats.sailed) {
+            hero.boat = boat.is_some();
+        }
     }
 
     /// `hero` added after the map's heroes (E24 M5 T12a, MCL-Q94 (a): one a reveal brings into
@@ -1337,7 +1449,12 @@ impl Hover {
     /// after it walked: the engine's from M4), else no tile is reached.
     #[must_use]
     pub fn cursor(&self, at: [i32; 3], selected: Option<Selection>, reach: bool) -> Cursor {
-        self.cursor_by(at, selected, reach.then_some(&self.facts.reach), None)
+        let cost = self.facts.reach.get(&(at[0], at[1])).filter(|_| reach);
+        let points = selected.map_or(0, |s| s.points);
+        let days = cost.map(|&cost| days(cost, points, self.facts.day_points));
+        let level = u8::try_from(at[2]).unwrap_or(u8::MAX);
+        let guarded = self.facts.guarded.explored(at[0], at[1], level);
+        self.cursor_in(at, selected, days, guarded)
     }
 
     /// The cursor over `at` on another player's turn (`view_mouse_tile` 0x40DEB0, read whole; E24
@@ -1374,18 +1491,44 @@ impl Hover {
         Some(self.entrance(at, &tile).unwrap_or(at))
     }
 
-    /// [`Hover::cursor`] with the selected hero's reach `costs` (the points each path costs, by
-    /// column and row on its level; none: no tile is reached): in play the host's where it
-    /// stands (E24 M5 T4a, `crate::reach`), else the facts'. The tiles a monster guards are
-    /// `guarded`'s (by column and row on the hero's level: in play the host's reach's, E24 M5
-    /// T11d), none: the facts' (a capture's guard bits).
+    /// The entrance of the Shipyard that `at` shows, on a tile the viewer explored (E24 M6 T9: a
+    /// click on one of the team's uses it).
     #[must_use]
-    pub fn cursor_by(
+    pub fn shipyard_door(&self, at: [i32; 3]) -> Option<[i32; 3]> {
+        self.current(at, None)
+            .filter(|t| self.explored(at) && t.class == SHIPYARD)
+            .and_then(|tile| self.entrance(at, &tile))
+    }
+
+    /// The entrance of the town of an ally of `owner`'s that `at` shows, on a tile the viewer
+    /// explored (E24 M8 T10, design-m8 §8.57: `tile_click_path` 0x40AB2C takes the shown player's
+    /// team's towns); none for one of its own or any other tile.
+    #[must_use]
+    pub fn ally_door(&self, at: [i32; 3], owner: u8) -> Option<Pos> {
+        let tile = self
+            .current(at, None)
+            .filter(|t| self.explored(at) && t.class == crate::live::TOWN_CLASS)
+            .filter(|t| t.owner != Some(owner) && self.allied(t.owner, owner))?;
+        let [x, y, z] = self.entrance(at, &tile).unwrap_or(at);
+        let byte = |v: i32| u8::try_from(v).unwrap_or(u8::MAX);
+        Some(Pos {
+            x: byte(x),
+            y: byte(y),
+            z: byte(z),
+        })
+    }
+
+    /// [`Hover::cursor`] with the days the selected hero's path to the tile takes, 0 today (none: the
+    /// tile not reached), and whether a monster guards it (`guarded`): in play the host's (E24 M5
+    /// T4a and T11d, `crate::reach`; past today's reach since E24 M8, design-m8 §8.62), else the
+    /// facts'. The original's days end at 3 (0x40E9AF).
+    #[must_use]
+    pub fn cursor_in(
         &self,
         at: [i32; 3],
         selected: Option<Selection>,
-        costs: Option<&BTreeMap<(i32, i32), u32>>,
-        guarded: Option<&BTreeSet<(i32, i32)>>,
+        days: Option<u32>,
+        guarded: bool,
     ) -> Cursor {
         let arrow = Cursor {
             frame: frame::ARROW,
@@ -1457,10 +1600,9 @@ impl Hover {
             return arrow;
         }
         // 0x40E91B: the pathfinder's node of the tile; the days by the points left.
-        let Some(&cost) = costs.and_then(|c| c.get(&(at[0], at[1]))) else {
+        let Some(days) = days.map(|d| d.min(LAST_DAY)) else {
             return arrow;
         };
-        let days = days(cost, hero.points, self.facts.day_points);
         let mut action = 1;
         let kind = match tile.class {
             COAST if boat => frame::DISEMBARK,
@@ -1476,16 +1618,7 @@ impl Hover {
             }
             crate::live::HERO_CLASS if ours(tile.owner) => frame::EXCHANGE,
             crate::live::HERO_CLASS | MONSTER => frame::ATTACK,
-            _ => {
-                let guarded = guarded.map_or_else(
-                    || {
-                        let level = u8::try_from(at[2]).unwrap_or(u8::MAX);
-                        self.facts.guarded.explored(at[0], at[1], level)
-                    },
-                    |tiles| tiles.contains(&(at[0], at[1])),
-                );
-                kind(&tile, guarded, boat)
-            }
+            _ => kind(&tile, guarded, boat),
         };
         let frame = if boat && kind == frame::SAIL_VISIT {
             kind + days
@@ -1493,6 +1626,22 @@ impl Hover {
             kind + frame::DAY * days
         };
         Cursor { frame, action }
+    }
+
+    /// Whether a monster the map shows guards `at` (ADV-MON-005; `find_guarding_monster` 0x41A460): one on a
+    /// tile around it, on water with the tile alone, not in the row above an entrance that is none
+    /// from there ([`FROM_ABOVE`]). For the tiles past the host's reach, which names its own.
+    #[must_use]
+    pub fn guarded(&self, at: [i32; 3], selected: Option<Selection>) -> bool {
+        let [x, y, z] = at;
+        self.current(at, selected).is_some_and(|tile| {
+            let closed = tile.entrance && !FROM_ABOVE.contains(&tile.class);
+            (-1..=1)
+                .flat_map(|dx| (-1..=1).map(move |dy| (dx, dy)))
+                .filter(|&(_, dy)| !(closed && dy == -1))
+                .filter_map(|(dx, dy)| self.current([x + dx, y + dy, z], selected))
+                .any(|t| t.entrance && t.class == MONSTER && t.water == tile.water)
+        })
     }
 
     /// Whether a town's or garrison's tile holds an army that defends it.
@@ -1623,6 +1772,9 @@ impl Hover {
 /// How many tiles whose hints differ [`Hover::differences`] names.
 pub const NAMED: usize = 5;
 
+/// The most days the cursor shows (0x40E9AF).
+const LAST_DAY: u32 = 3;
+
 /// The days a path of `cost` takes beyond today with `points` left and `day` points a day
 /// (0x40E98F): 0 within the points, else one more for each day's points beyond, at most 3.
 #[must_use]
@@ -1636,7 +1788,7 @@ pub fn days(cost: u32, points: i32, day: i32) -> u32 {
         .checked_div(i64::from(day))
         .unwrap_or(0)
         .saturating_add(1);
-    u32::try_from(more.clamp(0, 3)).unwrap_or(3)
+    u32::try_from(more.clamp(0, i64::from(LAST_DAY))).unwrap_or(LAST_DAY)
 }
 
 /// The special ground of a tile whose draw list is `entries` (0x4FCE20): the class of the

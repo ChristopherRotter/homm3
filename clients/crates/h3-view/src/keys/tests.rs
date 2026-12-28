@@ -160,7 +160,7 @@ fn the_defaults_are_the_windows_and_the_originals_by_context() {
 #[test]
 fn every_command_has_a_name_in_the_tables_order() {
     let all = Command::all();
-    assert_eq!(all.len(), 39);
+    assert_eq!(all.len(), 56);
     let mut sorted = all.clone();
     sorted.sort_unstable();
     assert_eq!(sorted, all);
@@ -169,7 +169,7 @@ fn every_command_has_a_name_in_the_tables_order() {
     }
     let names: Vec<String> = all.iter().map(|c| c.name()).collect();
     assert_eq!(
-        names[9..],
+        names[26..],
         [
             "log-up",
             "log-down",
@@ -203,44 +203,87 @@ fn every_command_has_a_name_in_the_tables_order() {
             "result-ok"
         ]
     );
-    assert_eq!(names[..2], ["music", "effects"]);
+    // The chat edit's first (E24 M8), then the window's.
+    assert_eq!(
+        names[..4],
+        ["chat-open", "chat-send", "chat-cancel", "chat-whisper-1"]
+    );
+    assert_eq!(names[17..19], ["music", "effects"]);
     // A button without a hotkey has no name of its own and no key.
     assert_eq!(Command::Button(panel::LOG_UP).name(), "button-2006");
     assert_eq!(Command::from_name("button-2006"), None);
     // Every command bound by default, in the table's order.
     let keys = Keys::original();
     let chords = keys.chords();
-    assert_eq!(chords.len(), 45);
+    assert_eq!(chords.len(), 62);
     let mut commands: Vec<Command> = chords.iter().map(|&(c, _)| c).collect();
     commands.dedup();
     assert_eq!(commands, all);
-    assert_eq!(chords[0].1.to_string(), "F2");
-    assert_eq!(chords[42].1.to_string(), "RightButton");
-    assert_eq!(chords[44].1.to_string(), "Escape");
+    assert_eq!(chords[0].1.to_string(), "Tab");
+    assert_eq!(chords[17].1.to_string(), "F2");
+    assert_eq!(chords[59].1.to_string(), "RightButton");
+    assert_eq!(chords[61].1.to_string(), "Escape");
 }
 
 #[test]
 fn the_context_is_the_topmost_thing_open() {
     let none = (false, false);
     assert_eq!(
-        Context::of(false, false, none, false, false),
+        Context::of(false, false, none, false, none),
         Context::Battle
     );
-    assert_eq!(Context::of(false, false, none, false, true), Context::Aim);
-    assert_eq!(Context::of(false, false, none, true, true), Context::Book);
+    // A line typed in the chat (E24 M8), under whatever opens over the battle.
+    let typing = (false, true);
     assert_eq!(
-        Context::of(false, false, (false, true), true, true),
+        Context::of(false, false, none, false, typing),
+        Context::Chat
+    );
+    let aim = (true, true);
+    assert_eq!(Context::of(false, false, none, false, aim), Context::Aim);
+    assert_eq!(Context::of(false, false, none, true, aim), Context::Book);
+    assert_eq!(
+        Context::of(false, false, (false, true), true, aim),
         Context::Options
     );
     assert_eq!(
-        Context::of(false, false, (true, true), true, true),
+        Context::of(false, false, (true, true), true, aim),
         Context::Stats
     );
     assert_eq!(
-        Context::of(false, true, (true, true), true, false),
+        Context::of(false, true, (true, true), true, typing),
         Context::Message
     );
-    assert_eq!(Context::of(true, true, none, false, false), Context::Result);
+    assert_eq!(Context::of(true, true, none, false, none), Context::Result);
+}
+
+#[test]
+fn a_line_typed_takes_the_keys_before_the_battles_and_the_windows() {
+    // E24 M8 (design-m8 §8.55): Tab opens the chat's edit over the battle alone; while a line is
+    // typed its keys are the edit's, F2 and F3 whispers, the battle's letters nothing.
+    let keys = Keys::original();
+    let on = |context, key| keys.command(context, false, key);
+    assert_eq!(
+        on(Context::Battle, "Tab"),
+        Some(Command::Chat(ChatKey::Open))
+    );
+    assert_eq!(on(Context::Book, "Tab"), None);
+    let whisper = |c| Some(Command::Chat(ChatKey::Whisper(c)));
+    assert_eq!(on(Context::Chat, "F2"), whisper(1));
+    assert_eq!(on(Context::Chat, "F8"), whisper(7));
+    assert_eq!(
+        on(Context::Battle, "F2"),
+        Some(Command::Window(Window::Music))
+    );
+    assert_eq!(
+        on(Context::Chat, "Return"),
+        Some(Command::Chat(ChatKey::Send))
+    );
+    assert_eq!(on(Context::Chat, "A"), None);
+    // The window's own that no key of the edit takes still work.
+    assert_eq!(
+        on(Context::Chat, "F11"),
+        Some(Command::Window(Window::Fullscreen))
+    );
 }
 
 #[test]

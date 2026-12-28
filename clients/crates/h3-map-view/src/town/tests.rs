@@ -204,7 +204,7 @@ fn the_castles_shipyard_shows_the_moat_once_the_citadel_was_built() {
 #[test]
 fn the_mana_vortex_with_the_fifth_guild_takes_nine_steps_to_its_loop() {
     // 0x5C300D: frame 10 under the counter's, the counter from 0 to 19 then 10 to 19 (MCL-Q301:
-    // the first nine steps draw the guildless frames over frame 10).
+    // the first nine steps draw the guildless frames over frame 10; the original's profile's).
     let table = small(5, &[[21, 0]]);
     let guild = [4, 21];
     let mut view = View::load(&table, 5, town(&guild, &guild), &|_| Some(20)).unwrap();
@@ -215,6 +215,30 @@ fn the_mana_vortex_with_the_fifth_guild_takes_nine_steps_to_its_loop() {
     assert_eq!(drawn[19], [10, 19]);
     assert_eq!(drawn[20], [10]);
     assert_eq!(drawn[21], [10, 11]);
+}
+
+#[test]
+fn the_mana_vortex_enters_the_fifth_guild_s_loop_once() {
+    // MCL-Q301 (b), the client's profile's start: the loop's first frame at the first draw.
+    let table = small(5, &[[21, 0], [4, 1]]);
+    let guild = [4, 21];
+    let mut view = View::load(&table, 5, town(&guild, &guild), &|_| Some(20)).unwrap();
+    view.enter_vortex_loop(town(&guild, &guild));
+    view.enter_vortex_loop(town(&guild, &guild));
+    assert_eq!((view.pieces[0].counter, view.pieces[1].counter), (10, 0));
+    let drawn = frames_drawn(&mut view, town(&[21, 4], &guild), 11);
+    assert_eq!(drawn[0], [10, 0]);
+    assert_eq!(drawn[1], [10, 11, 0, 1]);
+    assert_eq!(drawn[9], [10, 19, 0, 9]);
+    assert_eq!(drawn[10], [10, 0, 10]);
+    // Without the guild, and in another faction, nothing.
+    for (faction, standing) in [(5, &[21][..]), (0, &[4, 21])] {
+        let table = small(faction, &[[21, 0]]);
+        let mut view =
+            View::load(&table, faction, town(standing, standing), &|_| Some(20)).unwrap();
+        view.enter_vortex_loop(town(standing, standing));
+        assert_eq!(view.pieces[0].counter, 0);
+    }
 }
 
 #[test]

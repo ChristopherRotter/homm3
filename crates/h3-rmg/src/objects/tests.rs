@@ -486,7 +486,7 @@ fn the_dump_holds_the_objects_and_the_further_places() {
         zones: Vec::new(),
         connections: Vec::new(),
     };
-    let state = StepState::new(&template, &cells, &[], placed, None);
+    let state = StepState::new(&template, &[None; 8], &cells, &[], placed, None);
     let dump = state.dump(4);
     assert_eq!(dump, cells.dump(4, placed));
     let word =

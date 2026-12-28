@@ -14,32 +14,33 @@ use std::sync::OnceLock;
 
 use h3_assets::fnt::{Font, Glyph};
 use h3_contracts::PlayerId;
-use h3_game::{Actor, GameRuleset, GameState, NoopSink, Viewer};
+use h3_game::{Actor, GameRuleset, GameState, Viewer};
 use h3_map::{Limits, MAP_IMPORT_VERSION, writer};
 use h3_map_view::creature::At;
 use h3_map_view::creature::{self, Sources};
 use h3_map_view::engine;
 use h3_map_view::hero::{
-    self, Ask, Child, Dropped, Held, HeroLayout, Kit, Portraits, Refusal, Told,
+    self, Ask, Child, Dropped, Held, HeroLayout, Kit, Lift, Portraits, Refusal, Told,
 };
 use h3_map_view::layout::AdventureLayout;
 use h3_map_view::meeting::{
-    self, ARMY, Answer, BACKGROUND, BACKPACK, COUNTS, EXPERIENCE, EXPERIENCE_ICON, LEFT, LUCK,
-    MANA, MANA_ICON, MORALE, Meeting, MeetingLayout, NAME, OK, Open, Opening, PORTRAIT, PRIMARY,
-    PRIMARY_ICONS, Pressed, QUESTS, RIGHT, SELECTION, SKILLS, SPECIALTY, SPLIT, STATUS,
-    STATUS_BACK, UNDER, WORN,
+    self, ARMY, Answer, BACKGROUND, BACKPACK, COUNTS, EDIT, EXPERIENCE, EXPERIENCE_ICON, LEFT,
+    LUCK, MANA, MANA_ICON, MORALE, Meeting, MeetingLayout, NAME, OK, Open, Opening, PASS, PORTRAIT,
+    PRIMARY, PRIMARY_ICONS, Pressed, QUESTS, RIGHT, SELECTION, SKILLS, SPECIALTY, SPLIT, STATUS,
+    STATUS_BACK, TEXT, UNDER, WORN,
 };
+use h3_map_view::scholar::{self, Named, Scholar};
 use h3_map_view::split::Shared;
-use h3_protocol::map::game::{command_to_engine, manifest, observe};
+use h3_protocol::map::game::{command_to_engine, events, manifest, observe};
 use h3_protocol::wire::WireU64;
 use h3_protocol::wire::game::{
-    AdventureCommand, ArmyCommand, ArtifactAt, ArtifactPlace, Decision, GameCommand, GameManifest,
-    GameObservation, Manage, MapIdentity, Pos,
+    AdventureCommand, ArmyCommand, ArtifactAt, ArtifactPlace, Decision, GameCommand, GameEvent,
+    GameManifest, GameObservation, HeldStep, HeroChange, Manage, MapIdentity, Pos,
 };
 use h3_render::Bugs;
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
 use h3_ui::message::{self, MessageBox, Style};
-use h3_ui::stats::Memory;
+use h3_ui::stats::{self, Memory};
 use h3_ui::text::Catalogue;
 use h3_ui::text::pack::Pack;
 use h3_ui::ui::{Draw, Item};
@@ -94,6 +95,7 @@ fn catalogue() -> Catalogue {
         ("skill-level", 3),
         ("primary-skill", 4),
         ("artifact", 145),
+        ("spell", 70),
     ] {
         let mut entries = String::new();
         for n in 0..count {
@@ -120,7 +122,8 @@ fn catalogue() -> Catalogue {
                             "hint": {HINTS},
                             "box": {BOXES} }},
                   "status": {{ "thousands": "{{{{thousands}}}}k" }},
-                  "meeting": {{ "title": "{{{{hero}}}}, level {{{{level}}}} {{{{class}}}}",
+                  "hint": {{ "comma": ", ", "and": " and " }},
+                  "meeting": {{ "scholar": {SCHOLAR}, "title": "{{{{hero}}}}, level {{{{level}}}} {{{{class}}}}",
                                 "hint": {{ "army": "view {{{{creature}}}}" }},
                                 "box": {{ "untraded": "not traded" }} }} }},
         "hero-specialty-text": {{ "0": "zero's text", "16": "elves' text" }},
@@ -140,6 +143,10 @@ const HINTS: &str = r#"{ "quests": "quests", "primary": "primary {{skill}}",
     "split": "split {{creature}}", "specialty": "specialty",
     "portrait": "{{hero}} the {{class}}" }"#;
 
+/// The Scholar's box's words.
+const SCHOLAR: &str = r#"{ "studied": "{{hero}}: ", "learns": "learns ", "from": " from {{hero}}",
+    "teaches": "teaches ", "to": " to {{hero}}", "comma": ",", "stop": "." }"#;
+
 /// The hero screen's boxes' messages, each naming itself.
 const BOXES: &str = r#"{ "primary_attack": "attack's", "primary_defense": "defense's",
     "primary_power": "power's", "primary_knowledge": "knowledge's",
@@ -148,7 +155,48 @@ const BOXES: &str = r#"{ "primary_attack": "attack's", "primary_defense": "defen
 
 /// The engine's game on the writer's `map` with Red's hero at `(x, y)` stepped by `by`: Red's view
 /// after the step and the manifest.
-fn met(map: &str, (x, y): (u16, u16), by: [i16; 2]) -> (GameObservation, GameManifest) {
+fn met(map: &str, from: (u16, u16), by: [i16; 2]) -> (GameObservation, GameManifest) {
+    let (state, manifest, _) = stepped(map, from, by);
+    (seen(&state), manifest)
+}
+
+/// Red's view of `state`.
+fn seen(state: &GameState) -> GameObservation {
+    seen_by(state, 0)
+}
+
+/// The view of `player` of `state`.
+fn seen_by(state: &GameState, player: u8) -> GameObservation {
+    observe(state, rules(), Viewer::Player(PlayerId::new(player)))
+}
+
+/// Red's `command` played by the engine on `state`: what it tells Red.
+fn play(state: &mut GameState, command: GameCommand) -> Vec<GameEvent> {
+    play_by(state, 0, command)
+}
+
+/// The `command` of `player` played by the engine on `state`: what it tells that player.
+fn play_by(state: &mut GameState, player: u8, command: GameCommand) -> Vec<GameEvent> {
+    let player = PlayerId::new(player);
+    let command = command_to_engine(command).unwrap();
+    let mut told: Vec<h3_game::GameEvent> = Vec::new();
+    h3_game::apply(state, rules(), Actor::Player(player), command, &mut told).unwrap();
+    events(&told, Viewer::Player(player))
+}
+
+/// The engine's game on the writer's `map` with Red's hero at `(x, y)` stepped by `by`, the
+/// manifest and what the step tells Red.
+fn stepped(map: &str, from: (u16, u16), by: [i16; 2]) -> (GameState, GameManifest, Vec<GameEvent>) {
+    stepped_in(map, from, by, false)
+}
+
+/// [`stepped`], in a network game of Red and Blue, both human, or on one machine.
+fn stepped_in(
+    map: &str,
+    (x, y): (u16, u16),
+    by: [i16; 2],
+    network: bool,
+) -> (GameState, GameManifest, Vec<GameEvent>) {
     let rules = rules();
     let (map, extras) = h3_map_view::situation::Situation::parse(map)
         .unwrap()
@@ -156,15 +204,21 @@ fn met(map: &str, (x, y): (u16, u16), by: [i16; 2]) -> (GameObservation, GameMan
         .unwrap();
     let bytes = writer::gzip(&writer::write_with(&map, &extras).unwrap());
     let raw = h3_map::read(&bytes, &Limits::default()).unwrap();
-    let setup = h3_map::import(&raw, rules).unwrap();
+    let mut setup = h3_map::import(&raw, rules).unwrap();
+    if network {
+        for player in setup.players.iter_mut().take(2) {
+            player.human = true;
+        }
+    }
     let mut state = GameState::new(rules, &setup, 7).unwrap();
+    if network {
+        state = state.networked();
+    }
     let identity = MapIdentity {
         content_hash: WireU64(engine::content_hash(&bytes)),
         import_version: MAP_IMPORT_VERSION,
     };
-    let red = PlayerId::new(0);
-    let view = observe(&state, rules, Viewer::Player(red));
-    let hero = at(&view, x, y);
+    let hero = at(&seen(&state), x, y);
     let to = Pos {
         x: x.checked_add_signed(by[0]).unwrap(),
         y: y.checked_add_signed(by[1]).unwrap(),
@@ -176,18 +230,8 @@ fn met(map: &str, (x, y): (u16, u16), by: [i16; 2]) -> (GameObservation, GameMan
             path: vec![to],
         },
     };
-    h3_game::apply(
-        &mut state,
-        rules,
-        Actor::Player(red),
-        command_to_engine(command).unwrap(),
-        &mut NoopSink,
-    )
-    .unwrap();
-    (
-        observe(&state, rules, Viewer::Player(red)),
-        manifest(rules, identity),
-    )
+    let told = play(&mut state, command);
+    (state, manifest(rules, identity), told)
 }
 
 /// The layout's `[hero]` and `[meeting]`.
@@ -265,7 +309,7 @@ fn it_shows_both_heroes_of_the_engine_s_meeting() {
     );
     // The visitor (the Knight) on the left, the visited (the Ranger) on the right; both Red's.
     assert_eq!((visitor.owner, visited.owner), (0, 0));
-    assert!(!shown.ally);
+    assert_eq!((shown.ally, shown.trade), (None, None));
     assert_eq!(
         visitor.army[..3],
         [Some((0, 12)), Some((2, 7)), Some((4, 3))]
@@ -298,12 +342,12 @@ fn no_meeting_shows_nothing() {
 fn the_items_are_the_executable_s_in_its_order() {
     let (_, shown) = the_meeting();
     let (_, layout) = layouts();
-    let laid = meeting::layout(&layout, &shown, (0, true), &catalogue());
+    let laid = meeting::layout(&layout, &shown, (0, true, Bugs::Original), &catalogue());
     let items = &laid.dialog.items;
     assert_eq!(laid.dialog.place, [0, 0]);
     assert_eq!(laid.dialog.shadow, None);
-    // The order `swap_screen_create` makes them in (the chat's and the trade's items not built).
-    let mut order: Vec<u16> = vec![BACKGROUND, 115, 116, 117, 118];
+    // The order `swap_screen_create` adds them in (the trade's below).
+    let mut order: Vec<u16> = vec![BACKGROUND, TEXT, 115, 116, 117, 118];
     for side in [0, 1] {
         order.extend([105 + side, 111 + side, 113 + side, 107 + side, 109 + side]);
         order.extend((0..4).map(|k| PRIMARY + 5 * side + k));
@@ -319,7 +363,7 @@ fn the_items_are_the_executable_s_in_its_order() {
     order.extend((0..38).map(|p| WORN + p));
     order.extend((0..10).map(|k| BACKPACK + k));
     order.extend((0..16).map(|k| SKILLS + k));
-    order.extend([STATUS_BACK, STATUS, OK]);
+    order.extend([STATUS_BACK, STATUS, OK, EDIT]);
     assert_eq!(items.iter().map(Item::id).collect::<Vec<_>>(), order);
     // Each side's places (the visited's: x + 491, 490, 94 and y − 1, 511, 730, 431).
     for (id, at, size) in [
@@ -387,20 +431,20 @@ fn the_items_are_the_executable_s_in_its_order() {
 fn before_sod_and_with_an_ally_s_hero() {
     let (_, mut shown) = the_meeting();
     let (_, layout) = layouts();
-    let laid = meeting::layout(&layout, &shown, (0, false), &catalogue());
+    let laid = meeting::layout(&layout, &shown, (0, false, Bugs::Original), &catalogue());
     let items = &laid.dialog.items;
     // No fifth misc position (45, 64, 168, 187), the other background.
     for id in [45, 64, 168, 187] {
         assert!(items.iter().all(|i| i.id() != id), "item {id}");
     }
-    assert_eq!(items.len(), 1 + 4 + 2 * 16 + 2 + 28 + 4 * 18 + 10 + 16 + 3);
+    assert_eq!(items.len(), 2 + 4 + 2 * 16 + 2 + 28 + 4 * 18 + 10 + 16 + 4);
     let Item::Picture(background) = item(items, BACKGROUND) else {
         panic!()
     };
     assert_eq!(background.picture, "trade.pcx");
     // The visited hero another owner's: the right arrow over the middle, second.
-    shown.ally = true;
-    let laid = meeting::layout(&layout, &shown, (2, true), &catalogue());
+    shown.ally = Some(1);
+    let laid = meeting::layout(&layout, &shown, (2, true, Bugs::Original), &catalogue());
     let Item::Picture(arrow) = &laid.dialog.items[1] else {
         panic!()
     };
@@ -409,10 +453,12 @@ fn before_sod_and_with_an_ally_s_hero() {
         (BACKGROUND, "trarrowr.pcx", [366, 250], Some([67, 271]))
     );
     // The colours stop at the arrow (the newer item of id 0), which has none: the background in
-    // its own (T4b3b).
+    // its own (T4b3b); in play the viewer's there too (MCL-Q215 (b)).
     assert_eq!(laid.shown.players.get(&BACKGROUND), None);
-    shown.ally = false;
-    let laid = meeting::layout(&layout, &shown, (2, true), &catalogue());
+    let laid = meeting::layout(&layout, &shown, (2, true, Bugs::Fixed), &catalogue());
+    assert_eq!(laid.shown.players.get(&BACKGROUND), Some(&2));
+    shown.ally = None;
+    let laid = meeting::layout(&layout, &shown, (2, true, Bugs::Original), &catalogue());
     assert_eq!(laid.shown.players.get(&BACKGROUND), Some(&2));
 }
 
@@ -421,7 +467,7 @@ fn the_open_fills_both_sides() {
     let (_, mut shown) = the_meeting();
     let (_, layout) = layouts();
     let texts = catalogue();
-    let laid = meeting::layout(&layout, &shown, (0, true), &texts);
+    let laid = meeting::layout(&layout, &shown, (0, true, Bugs::Original), &texts);
     let s = &laid.shown;
     let [visitor, visited] = &shown.heroes;
     assert_eq!(s.players.get(&BACKGROUND), Some(&0));
@@ -477,7 +523,7 @@ fn the_open_fills_both_sides() {
     assert_eq!(s.texts.get(&STATUS).unwrap(), "");
     // From 10 000 on the experience in thousands, truncated ("%dk").
     shown.heroes[1].experience = 12_999;
-    let laid = meeting::layout(&layout, &shown, (0, true), &texts);
+    let laid = meeting::layout(&layout, &shown, (0, true, Bugs::Original), &texts);
     assert_eq!(laid.shown.texts.get(&(EXPERIENCE + 1)).unwrap(), "12k");
 }
 
@@ -561,7 +607,7 @@ fn the_open_s_status_line_follows_the_mouse() {
     let (_, shown) = the_meeting();
     let (_, layout) = layouts();
     let texts = catalogue();
-    let laid = meeting::layout(&layout, &shown, (0, true), &texts);
+    let laid = meeting::layout(&layout, &shown, (0, true, Bugs::Original), &texts);
     let visitor = shown.heroes[0].clone();
     let mut open = Open::new(laid, shown, Memory::new(Bugs::Original));
     assert_eq!(open.boxes(), [[0, 0, 800, 600]]);
@@ -596,7 +642,7 @@ fn the_open_s_buffer_without_a_visited_army_is_its_knowledge() {
     let texts = catalogue();
     shown.heroes[1].army = [None; 7];
     shown.heroes[1].primary[3] = 9;
-    let laid = meeting::layout(&layout, &shown, (0, true), &texts);
+    let laid = meeting::layout(&layout, &shown, (0, true, Bugs::Original), &texts);
     let mut open = Open::new(laid, shown, Memory::new(Bugs::Original));
     assert!(open.moved([298, 103], &texts));
     assert_eq!(open.status(), "9");
@@ -721,7 +767,7 @@ fn each_press_shows_the_original_s_box() {
     let asked = told_of(&shown, WORN, true);
     assert!(asked.asks && asked.text.ends_with("apart?"));
     // An ally's hero: its portrait and its backpack nothing; the visitor's as before.
-    shown.ally = true;
+    shown.ally = Some(1);
     assert_eq!(pressed(&shown, PORTRAIT + 1, false), None);
     assert_eq!(pressed(&shown, BACKPACK + 5, true), None);
     assert_eq!(pressed(&shown, PORTRAIT, true), Some(Pressed::Hero(0)));
@@ -798,7 +844,7 @@ fn what_a_press_opens_shows_over_the_screen_until_it_closes() {
         player: 0,
     };
     shown.heroes[1].asks[16] = Some(Ask::Disassemble);
-    let laid = meeting::layout(&layout.meeting, &shown, (0, true), &texts);
+    let laid = meeting::layout(&layout.meeting, &shown, (0, true, Bugs::Original), &texts);
     let mut open = Open::new(laid.clone(), shown.clone(), Memory::new(Bugs::Fixed));
     let item = |open: &Open, id: u16| centre(&open.window.message, id);
     let give = |open: &mut Open, answer: Answer| {
@@ -837,6 +883,20 @@ fn what_a_press_opens_shows_over_the_screen_until_it_closes() {
     assert!(open.child().is_none());
     // Not pressed again over the same item: the procedure keeps the last item.
     assert!(!open.moved(at, &texts));
+    // Its OK held by the left button and the right one released: clicked (§6.63); the screen's
+    // own OK too.
+    let pressed = open.press(at, (false, false), &texts);
+    give(&mut open, pressed);
+    assert_eq!(open.press(ok, (false, false), &texts), Answer::Changed);
+    assert_eq!(open.right_release(), Answer::Changed);
+    assert!(open.child().is_none());
+    let mut leaving = open.clone();
+    let own = item(&open, OK);
+    assert_eq!(leaving.press(own, (false, false), &texts), Answer::Changed);
+    assert!(!matches!(
+        leaving.right_release(),
+        Answer::Nothing | Answer::Changed
+    ));
     // Enter closes it at its release.
     let pressed = open.press(at, (false, false), &texts);
     give(&mut open, pressed);
@@ -853,12 +913,29 @@ fn what_a_press_opens_shows_over_the_screen_until_it_closes() {
     assert!(matches!(open.child(), Some(Child::Held(_))));
     assert_eq!(open.boxes().len(), 2);
     assert!(!open.moved(ok, &texts));
-    assert_eq!(open.press(at, (false, false), &texts), Answer::Nothing);
-    assert_eq!(open.release(), Answer::Nothing);
     assert_eq!(open.key(Scan::plain(RETURN), "r"), Answer::Nothing);
     assert_eq!(open.key_up("r"), Answer::Nothing);
     assert_eq!(open.right_release(), Answer::Changed);
     assert_eq!(open.right_release(), Answer::Nothing);
+    // A left press or release ends it too, the click dropped (`popup_run_held`, R6-5).
+    for press in [true, false] {
+        let pressed = open.press(at, (true, false), &texts);
+        give(&mut open, pressed);
+        let ended = if press {
+            open.press(at, (false, false), &texts)
+        } else {
+            open.release()
+        };
+        assert_eq!(ended, Answer::Changed);
+        assert!(open.child().is_none());
+        assert_eq!(open.right_release(), Answer::Nothing);
+    }
+    // OK's key held as the right press comes and let go under the box: no click (R5-1).
+    assert_eq!(open.key(Scan::plain(RETURN), "r"), Answer::Changed);
+    let pressed = open.press(at, (true, false), &texts);
+    give(&mut open, pressed);
+    assert_eq!(open.key_up("r"), Answer::Changed);
+    assert_eq!(open.right_release(), Answer::Changed);
     assert_eq!(open.release(), Answer::Nothing);
     assert_eq!(open.key_up("r"), Answer::Nothing);
     // A combination's question: modal by either button, its no closing it.
@@ -921,13 +998,15 @@ fn what_a_press_opens_shows_over_the_screen_until_it_closes() {
     assert_eq!(open.status(), status);
     assert!(open.moved(past, &texts));
     assert_eq!(open.status(), "4");
-    // The visitor's first carried artifact worn and its first stack gone in the hero screen: the
-    // backpack as it was drawn (MCL-Q207), the army and the worn positions given again.
+    // The visitor's first carried artifact worn and its first stack gone in the hero screen: in the
+    // original the backpack as it was drawn (MCL-Q207), the army and the worn positions given again.
+    let window = meeting::layout(&layout.meeting, &shown, (0, true, Bugs::Original), &texts);
+    let mut open = Open::new(window, shown.clone(), Memory::new(Bugs::Original));
     let mut changed = shown.clone();
     changed.heroes[0].backpack.remove(0);
     changed.heroes[0].army[0] = None;
     changed.heroes[0].worn[0] = Some(20);
-    let window = meeting::layout(&layout.meeting, &changed, (0, true), &texts);
+    let window = meeting::layout(&layout.meeting, &changed, (0, true, Bugs::Original), &texts);
     open.refresh(window, changed.clone(), false);
     let now = &open.window.message.shown;
     assert_eq!(now.frames.get(&BACKPACK), Some(&20));
@@ -935,9 +1014,9 @@ fn what_a_press_opens_shows_over_the_screen_until_it_closes() {
     assert_eq!(now.frames.get(&WORN), Some(&20));
     assert_eq!(open.meeting, changed);
     // After a right press the army and the worn positions as they were too.
-    let window = meeting::layout(&layout.meeting, &shown, (0, true), &texts);
+    let window = meeting::layout(&layout.meeting, &shown, (0, true, Bugs::Original), &texts);
     open.refresh(window, shown.clone(), false);
-    let window = meeting::layout(&layout.meeting, &changed, (0, true), &texts);
+    let window = meeting::layout(&layout.meeting, &changed, (0, true, Bugs::Original), &texts);
     open.refresh(window, changed, true);
     let now = &open.window.message.shown;
     assert!(now.frames.contains_key(&ARMY));
@@ -946,11 +1025,49 @@ fn what_a_press_opens_shows_over_the_screen_until_it_closes() {
 }
 
 #[test]
+fn the_whole_screen_is_given_again_after_a_portrait_s_screen_in_the_fixed_profile() {
+    // MCL-Q207: the original leaves the backpacks and their arrows as they were drawn, after the
+    // right button's press the primary skills, the armies and the worn positions too; play none.
+    let (_, shown) = the_meeting();
+    let (_, layout) = layouts();
+    let texts = catalogue();
+    let laid = |m: &Meeting, bugs| meeting::layout(&layout, m, (0, true, bugs), &texts);
+    // In the hero screen the visitor's backpack emptied, its first stack dismissed, a Helm worn.
+    let mut changed = shown.clone();
+    changed.heroes[0].backpack.clear();
+    changed.heroes[0].backpack_scrolls.clear();
+    changed.heroes[0].carried = 0;
+    changed.heroes[0].army[0] = None;
+    changed.heroes[0].worn[0] = Some(20);
+    for right in [false, true] {
+        let mut open = Open::new(
+            laid(&shown, Bugs::Fixed),
+            shown.clone(),
+            Memory::new(Bugs::Fixed),
+        );
+        let place = open.window.message.shown.frames.get(&BACKPACK).copied();
+        let status = open.status().to_owned();
+        let window = laid(&changed, Bugs::Fixed);
+        let new = window.shown.clone();
+        assert_ne!(new.frames.get(&BACKPACK).copied(), place);
+        open.refresh(window, changed.clone(), right);
+        let now = &open.window.message.shown;
+        for id in (BACKPACK..SPLIT).chain([ARMY, COUNTS, WORN, UNDER, PRIMARY]) {
+            assert_eq!(now.frames.get(&id), new.frames.get(&id), "{id}, {right}");
+            assert_eq!(now.state(id), new.state(id), "{id}, {right}");
+            assert_eq!(now.texts.get(&id), new.texts.get(&id), "{id}, {right}");
+        }
+        assert_eq!(open.meeting, changed);
+        assert_eq!(open.status(), status);
+    }
+}
+
+#[test]
 fn a_press_leaves_the_message_buffer_as_the_original_does() {
     let (_, shown) = the_meeting();
     let (_, layout) = layouts();
     let texts = catalogue();
-    let laid = meeting::layout(&layout, &shown, (0, true), &texts);
+    let laid = meeting::layout(&layout, &shown, (0, true, Bugs::Original), &texts);
     let item = |id: u16| centre(&laid, id);
     let mut open = Open::new(laid.clone(), shown.clone(), Memory::new(Bugs::Original));
     let past = item(SKILLS + 7);
@@ -1141,11 +1258,11 @@ fn every_army_move_is_the_original_s() {
     let (_, shown) = the_meeting();
     let (_, layout) = layouts();
     let texts = catalogue();
-    let laid = |m: &Meeting| meeting::layout(&layout, m, (0, true), &texts);
+    let laid = |m: &Meeting| meeting::layout(&layout, m, (0, true, Bugs::Original), &texts);
     let [knight, ranger] = [shown.heroes[0].hero, shown.heroes[1].hero];
     with_kit(&manifest, |kit| {
-        let mut open =
-            Open::new(laid(&shown), shown.clone(), Memory::new(Bugs::Fixed)).with_artifact_moves();
+        let mut open = Open::new(laid(&shown), shown.clone(), Memory::new(Bugs::Original))
+            .with_artifact_moves();
         assert_eq!(
             open.window
                 .message
@@ -1164,8 +1281,8 @@ fn every_army_move_is_the_original_s() {
         assert_eq!(open.key(Scan::plain(RETURN), "r"), Answer::Changed);
         assert_eq!(open.key(Scan::plain(RETURN), "r"), Answer::Nothing);
         assert_eq!(open.key_up("x"), Answer::Nothing);
-        open =
-            Open::new(laid(&shown), shown.clone(), Memory::new(Bugs::Fixed)).with_artifact_moves();
+        open = Open::new(laid(&shown), shown.clone(), Memory::new(Bugs::Original))
+            .with_artifact_moves();
         // OK pressed, the mouse off it, released: no click.
         assert_eq!(
             open.press(spot(&open, OK), (false, false), &texts),
@@ -1326,6 +1443,18 @@ fn every_army_move_is_the_original_s() {
             open.press([400, 300], (true, false), &texts),
             Answer::Nothing
         );
+        // E24 M6 T6h (design §6.49): the right button held on its luck: the description over it.
+        let luck = over(&open, stats::LUCK);
+        let described = open.press(luck, (true, false), &texts);
+        let Answer::Described(_, Some(picture)) = described else {
+            panic!("{described:?}");
+        };
+        assert_eq!(picture.def, "ilck82.def");
+        assert_eq!(open.describe(open.window.message.clone()), Answer::Changed);
+        assert_eq!(open.boxes().len(), 3);
+        assert_eq!(open.right_release(), Answer::Changed);
+        assert_eq!(open.right_release(), Answer::Nothing);
+        assert_eq!(open.boxes().len(), 2);
         assert_eq!(open.key(Scan::plain(0x2C), "z"), Answer::Nothing);
         assert_eq!(open.key(Scan::plain(ESCAPE), "e"), Answer::Changed);
         assert_eq!(open.key_up("e"), Answer::Changed);
@@ -1344,7 +1473,7 @@ fn every_army_move_is_the_original_s() {
             })
         );
         opened(&mut open, kit, &view, answer);
-        let dismiss = over(&open, h3_ui::stats::DISMISS);
+        let dismiss = over(&open, stats::DISMISS);
         assert_eq!(click_at(&mut open, dismiss), Answer::Changed);
         let yes = over(&open, message::YES);
         assert!(matches!(
@@ -1361,7 +1490,7 @@ fn every_army_move_is_the_original_s() {
         // its empty slots take the viewer's stacks. A selected stack whose hero is no more the
         // viewer's moves nothing.
         let mut ally = shown.clone();
-        ally.ally = true;
+        ally.ally = Some(1);
         open.update(laid(&ally), ally.clone());
         assert_eq!(press(&mut open, ARMY + 7, false), Answer::Changed);
         assert_eq!(open.selection(), (None, false));
@@ -1419,8 +1548,8 @@ fn every_army_move_is_the_original_s() {
 
 #[test]
 fn without_the_artifacts_moves_nothing_is_picked_up() {
-    // E24 M6 T4b4 (design §6.20): a host that reads no held artifact (a server's session,
-    // MCL-STUB-106) takes no pick-up and no arrow (`Open::with_artifact_moves` off); the
+    // E24 M6 T4b4 (design §6.20): a host that reads no held artifact
+    // takes no pick-up and no arrow (`Open::with_artifact_moves` off); the
     // Catapult's box stays.
     let (_, shown) = the_meeting();
     let (_, layout) = layouts();
@@ -1428,7 +1557,7 @@ fn without_the_artifacts_moves_nothing_is_picked_up() {
     let mut many = shown.clone();
     many.heroes[1].carried = 6;
     many.heroes[1].more = true;
-    let laid = meeting::layout(&layout, &many, (0, true), &texts);
+    let laid = meeting::layout(&layout, &many, (0, true, Bugs::Original), &texts);
     let mut open = Open::new(laid.clone(), many.clone(), Memory::new(Bugs::Fixed));
     // The visitor's helm, its first carried artifact, the visited hero's: nothing held.
     for id in [WORN, BACKPACK, WORN + 19, BACKPACK + 5] {
@@ -1455,7 +1584,7 @@ fn every_artifact_move_is_the_original_s() {
     let (_, shown) = the_meeting();
     let (_, layout) = layouts();
     let texts = catalogue();
-    let laid = |m: &Meeting| meeting::layout(&layout, m, (0, true), &texts);
+    let laid = |m: &Meeting| meeting::layout(&layout, m, (0, true, Bugs::Original), &texts);
     let [knight, ranger] = [shown.heroes[0].hero, shown.heroes[1].hero];
     let worn = |side: usize, p: usize| ArtifactPlace::Worn {
         position: shown.heroes[side].positions[p],
@@ -1487,13 +1616,13 @@ fn every_artifact_move_is_the_original_s() {
         at: Some(0),
     };
     with_kit(&manifest, |kit| {
-        let mut open = Open::new(laid(&shown), shown.clone(), Memory::new(Bugs::Fixed))
+        let mut open = Open::new(laid(&shown), shown.clone(), Memory::new(Bugs::Original))
             .with_combinations(BTreeSet::from([5]))
             .with_artifact_moves();
         assert_eq!(open.combinations(), &BTreeSet::from([5]));
         assert_eq!(
             (open.held(), open.cursor(), open.pending()),
-            (None, None, None)
+            (None, None, Vec::new())
         );
         // An empty position nothing; the Catapult's and the Spell Book's an OK box, centred.
         assert_eq!(press(&mut open, WORN + 1, false), Answer::Changed);
@@ -1570,10 +1699,59 @@ fn every_artifact_move_is_the_original_s() {
             ..helm
         };
         assert_eq!((open.held(), open.cursor()), (Some((0, &skull)), Some(20)));
+        // The move refused (the turn's time ran out before it; E24 M6 T8, R2-8): none is held, neither
+        // the one dropped nor the one the swap took off its position.
+        let mut refused = open.clone();
+        refused.move_refused();
+        assert_eq!((refused.held(), refused.cursor()), (None, None));
+        // Where the Skull Helmet does not go back to the knight's head (E24 M6 T9, design §6.57):
+        // to a backpack first, the ranger's or the knight's, then the helm; held there. With a
+        // question both moves wait for its answer.
+        let from = |hero: u16, place| ArtifactAt { hero, place };
+        let end = carried(3);
+        for (side, bag) in [(1, ranger), (0, knight)] {
+            for asks in [None, Some(Dropped::Completes(130))] {
+                let mut lifting = swapping.clone();
+                lifting.heroes[1].lifts[0] = Some(Lift::To(from(bag, end)));
+                lifting.heroes[1].dropped[0] = asks;
+                open.update(laid(&shown), shown.clone());
+                press(&mut open, WORN, false);
+                open.update(laid(&lifting), lifting.clone());
+                let answer = press(&mut open, WORN + 19, false);
+                let moves = vec![
+                    manage(Manage::Artifact {
+                        from: from(ranger, worn(1, 0)),
+                        to: from(bag, end),
+                    }),
+                    moved(worn(0, 0), worn(1, 0)),
+                ];
+                if asks.is_some() && side == 1 {
+                    assert!(matches!(answer, Answer::Open(Opening::Told(..))));
+                    assert_eq!(open.pending(), moves);
+                    opened(&mut open, kit, &view, answer);
+                    let no = over(&open, message::NO);
+                    assert_eq!(click_at(&mut open, no), Answer::Commands(moves));
+                } else {
+                    // The second asking: the player was asked of it already.
+                    assert_eq!(answer, Answer::Commands(moves));
+                }
+                let held = Held {
+                    place: end,
+                    at: None,
+                    ..skull
+                };
+                assert_eq!(open.held(), Some((side, &held)));
+                open.move_refused();
+            }
+        }
+        open.update(laid(&shown), shown.clone());
+        press(&mut open, WORN, false);
+        open.update(laid(&swapping), swapping.clone());
+        press(&mut open, WORN + 19, false);
         // An ally's hero's artifact neither swapped nor picked up, nor its carried ones; the
         // Skull Helmet back on the knight's head.
         let mut ally = swapping.clone();
-        ally.ally = true;
+        ally.ally = Some(1);
         open.update(laid(&ally), ally.clone());
         assert_eq!(press(&mut open, WORN + 19, false), Answer::Changed);
         assert_eq!(press(&mut open, WORN, false), Answer::Refresh);
@@ -1595,7 +1773,7 @@ fn every_artifact_move_is_the_original_s() {
         open.update(laid(&asking), asking.clone());
         let answer = press(&mut open, WORN + 19 + 2, false);
         assert!(matches!(&answer, Answer::Open(Opening::Told(t, Style::OkCancel)) if t.asks));
-        assert_eq!(open.pending(), Some(moved(worn(0, 0), worn(1, 2))));
+        assert_eq!(open.pending(), [moved(worn(0, 0), worn(1, 2))]);
         assert!(open.combinations().contains(&136));
         opened(&mut open, kit, &view, answer);
         assert_eq!(open.cursor(), None);
@@ -1714,7 +1892,7 @@ fn every_artifact_move_is_the_original_s() {
         // The visited hero's arrow with its second carried artifact held off it: one move within
         // its backpack, the held one's index moved along; nothing past five held.
         let mut arrows = shown.clone();
-        open = Open::new(laid(&arrows), arrows.clone(), Memory::new(Bugs::Fixed))
+        open = Open::new(laid(&arrows), arrows.clone(), Memory::new(Bugs::Original))
             .with_artifact_moves();
         assert_eq!(press(&mut open, BACKPACK + 6, false), Answer::Refresh);
         arrows.heroes[1].carried = 6;
@@ -1752,7 +1930,7 @@ fn every_artifact_move_is_the_original_s() {
             (WORN + 19, ranger, 0, Some(false)),
             (WORN + 19, ranger, 0, None),
         ] {
-            open = Open::new(laid(&asks), asks.clone(), Memory::new(Bugs::Fixed))
+            open = Open::new(laid(&asks), asks.clone(), Memory::new(Bugs::Original))
                 .with_artifact_moves();
             press(&mut open, ARMY, false);
             let answer = open.press(spot(&open, id), (true, false), &texts);
@@ -1811,10 +1989,168 @@ view = [0, 0, 0]
 "#;
 
 #[test]
+fn what_a_drop_leaves_without_another_place_stays_in_hand_until_one_command() {
+    // E24 M6 T9 (design §6.68, HER-ART-009, MCL-Q264; both backpacks full): the knight's helm onto
+    // the ranger's combination, that onto the knight's cape, the cape onto the ranger: the original's
+    // cursor holds each in turn (`swap_worn_click` 0x5AF91C), one command makes them.
+    let (view, manifest) = met(MAP, (10, 10), [1, 0]);
+    let (_, shown) = the_meeting();
+    let (_, layout) = layouts();
+    let texts = catalogue();
+    let laid = |m: &Meeting| meeting::layout(&layout, m, (0, true, Bugs::Original), &texts);
+    let place = |side: usize, p: usize| ArtifactPlace::Worn {
+        position: shown.heroes[side].positions[p],
+    };
+    let at = |side: usize, place| ArtifactAt {
+        hero: shown.heroes[side].hero,
+        place,
+    };
+    let drop = |side: usize, p: usize| HeldStep::Drop {
+        to: at(side, place(side, p)),
+    };
+    let build = |side: usize, p: usize| HeldStep::Assemble {
+        hero: shown.heroes[side].hero,
+        at: shown.heroes[side].positions[p],
+    };
+    let made = |steps: Vec<HeldStep>| GameCommand::Manage {
+        manage: Manage::Held {
+            from: at(0, place(0, 0)),
+            steps,
+        },
+    };
+    // The heroes as the host reads them: each side's head (0) and shoulders (1).
+    let state = |worn: [[Option<u32>; 2]; 2]| {
+        let mut m = shown.clone();
+        for (screen, worn) in m.heroes.iter_mut().zip(worn) {
+            for (p, artifact) in worn.into_iter().enumerate() {
+                screen.worn[p] = artifact;
+                screen.artifacts[p] = artifact;
+                screen.lit[p] = true;
+            }
+        }
+        m
+    };
+    let begun = state([[Some(19), Some(55)], [Some(140), None]]);
+    let mut lifting = state([[None, Some(55)], [Some(140), None]]);
+    lifting.heroes[1].lifts[0] = Some(Lift::InHand);
+    let first = state([[None, Some(55)], [Some(19), None]]);
+    let second = state([[None, Some(140)], [Some(19), None]]);
+    let held = |artifact, at| Held {
+        artifact,
+        spell: None,
+        place: place(0, 0),
+        at,
+    };
+    let on = |open: &mut Open, m: &Meeting, id: u16| {
+        open.update(laid(m), m.clone());
+        press(open, id, false)
+    };
+    let (his, hers) = (WORN, WORN + 19);
+    with_kit(&manifest, |kit| {
+        let begin = || {
+            let mut open = Open::new(laid(&begun), begun.clone(), Memory::new(Bugs::Original))
+                .with_artifact_moves();
+            assert_eq!(press(&mut open, his, false), Answer::Refresh);
+            open
+        };
+        let mut open = begin();
+        assert_eq!(on(&mut open, &lifting, hers), Answer::Refresh);
+        assert_eq!(open.held(), Some((0, &held(140, None))));
+        assert_eq!(
+            (open.steps(), open.cursor()),
+            (&[drop(1, 0)][..], Some(140))
+        );
+        // The helm onto the combination again: the helm in hand once more, and back at its place
+        // nothing was done.
+        let mut undone = open.clone();
+        assert_eq!(on(&mut undone, &first, hers), Answer::Refresh);
+        assert_eq!(undone.held(), Some((0, &held(19, Some(0)))));
+        assert!(undone.steps().is_empty());
+        assert_eq!(on(&mut undone, &lifting, his), Answer::Refresh);
+        assert_eq!(undone.held(), None);
+        // The engine refused, or the action passed: nothing in hand, nothing done.
+        let mut refused = open.clone();
+        refused.move_refused();
+        assert_eq!((refused.held(), refused.steps()), (None, &[][..]));
+        // A backpack with room takes it, the last of the steps; a full one says so, it stays in hand.
+        let mut bag = open.clone();
+        let end = HeldStep::Drop {
+            to: at(1, ArtifactPlace::Backpack { index: 4 }),
+        };
+        let answer = on(&mut bag, &first, BACKPACK + 9);
+        assert_eq!(answer, Answer::Command(made(vec![drop(1, 0), end])));
+        assert_eq!((bag.held(), bag.steps()), (None, &[][..]));
+        let mut full = first.clone();
+        full.heroes[1].refusal = Some(Refusal::Full);
+        let mut kept = open.clone();
+        let answer = on(&mut kept, &full, BACKPACK + 5);
+        assert!(matches!(answer, Answer::Open(Opening::Told(_, Style::Ok))));
+        assert_eq!((kept.held(), kept.steps()), (open.held(), open.steps()));
+        // Its own first position free: the exchange of two.
+        let mut two = open.clone();
+        let answer = on(&mut two, &first, his);
+        assert_eq!(answer, Answer::Command(made(vec![drop(1, 0), drop(0, 0)])));
+        // A third taken up, and put back by the same drop.
+        assert_eq!(on(&mut open, &first, his + 1), Answer::Refresh);
+        assert_eq!(open.held(), Some((0, &held(55, None))));
+        assert_eq!(open.steps(), [drop(1, 0), drop(0, 1)]);
+        let mut back = open.clone();
+        assert_eq!(on(&mut back, &second, his + 1), Answer::Refresh);
+        assert_eq!(
+            (back.held(), back.steps()),
+            (Some((0, &held(140, None))), &[drop(1, 0)][..])
+        );
+        // The third put down: nothing in hand, all of it sent.
+        let all = vec![drop(1, 0), drop(0, 1), drop(1, 1)];
+        assert_eq!(on(&mut open, &second, hers + 1), Answer::Command(made(all)));
+        assert_eq!(
+            (open.held(), open.steps(), open.pending()),
+            (None, &[][..], Vec::new())
+        );
+        // A drop's question with another in hand, and at the last: the assembly one of the steps.
+        for yes in [true, false] {
+            let id = if yes { message::YES } else { message::NO };
+            let mut open = begin();
+            let mut asking = lifting.clone();
+            asking.heroes[1].dropped[0] = Some(Dropped::Completes(136));
+            let answer = on(&mut open, &asking, hers);
+            assert!(matches!(&answer, Answer::Open(Opening::Told(t, Style::OkCancel)) if t.asks));
+            assert_eq!((open.pending(), open.held().is_some()), (Vec::new(), true));
+            opened(&mut open, kit, &view, answer);
+            let button = over(&open, id);
+            assert_eq!(click_at(&mut open, button), Answer::Refresh);
+            let mut steps = vec![drop(1, 0)];
+            steps.extend(yes.then(|| build(1, 0)));
+            assert_eq!(open.steps(), steps);
+            let mut asking = first.clone();
+            asking.heroes[0].dropped[0] = Some(Dropped::Completes(137));
+            let answer = on(&mut open, &asking, his);
+            steps.push(drop(0, 0));
+            assert_eq!(open.pending(), [made(steps.clone())]);
+            opened(&mut open, kit, &view, answer);
+            let button = over(&open, id);
+            steps.extend(yes.then(|| build(0, 0)));
+            assert_eq!(click_at(&mut open, button), Answer::Command(made(steps)));
+        }
+        // An ally's hero takes it as a gift, asked nothing; what it wears stays (MCL-Q213, -Q214).
+        let mut open = begin();
+        let mut own = state([[None, Some(140)], [Some(20), None]]);
+        own.ally = Some(1);
+        own.heroes[0].lifts[1] = Some(Lift::InHand);
+        assert_eq!(on(&mut open, &own, his + 1), Answer::Refresh);
+        own.heroes[0].lifts[1] = None;
+        own.heroes[1].dropped[1] = Some(Dropped::Completes(138));
+        assert_eq!(on(&mut open, &own, hers), Answer::Changed);
+        let gift = vec![drop(0, 1), drop(1, 1)];
+        assert_eq!(on(&mut open, &own, hers + 1), Answer::Command(made(gift)));
+    });
+}
+
+#[test]
 fn an_ally_s_hero_shows_from_the_engine_s_view_and_takes_gifts_alone() {
     let (view, manifest) = met(ALLY, (10, 10), [1, 0]);
     let shown = meeting_of(&view, &manifest).unwrap();
-    assert!(shown.ally);
+    assert_eq!(shown.ally, Some(1));
     let (knight, ranger) = (&shown.heroes[0], &shown.heroes[1]);
     // The ally's hero as the view gives it while the meeting is open (GAM-TEM-003): its army,
     // artifacts and facts; no kingdom's list nor quick views (its owner's), no Dismiss, the
@@ -1829,7 +2165,7 @@ fn an_ally_s_hero_shows_from_the_engine_s_view_and_takes_gifts_alone() {
     assert!(ranger.list.is_empty() && ranger.quick.is_empty() && ranger.heroes.is_empty());
     assert_eq!(
         (ranger.place, ranger.dismiss, ranger.tight, ranger.tactics),
-        (0, false, false, false)
+        (None, false, false, false)
     );
     assert_eq!(ranger.asks[0], Some(Ask::Assemble(136)));
     assert_eq!(knight.list.len(), 1);
@@ -1859,7 +2195,14 @@ fn an_ally_s_hero_shows_from_the_engine_s_view_and_takes_gifts_alone() {
         Some(ranger)
     );
     // Its stack's creature dialog from its army and facts.
-    let stats = creature::of(&sources, &view, At::from((ally.0, 0)), false, (false, None));
+    let stats = creature::of(
+        &sources,
+        &view,
+        At::from((ally.0, 0)),
+        false,
+        (false, None),
+        Bugs::Original,
+    );
     assert_eq!(stats.map(|s| s.count), Some(4));
     // A step away from it: no meeting, the ally's details its owner's.
     let (apart, _) = met(ALLY, (10, 10), [-1, 0]);
@@ -1871,9 +2214,9 @@ fn an_ally_s_hero_shows_from_the_engine_s_view_and_takes_gifts_alone() {
     assert_eq!(told_of(&shown, WORN + 19, true), plain);
     assert_eq!(meeting::pressed(&shown, WORN + 19, false, &texts), None);
     let mut own = shown.clone();
-    own.ally = false;
+    own.ally = None;
     assert!(told_of(&own, WORN + 19, true).asks);
-    let laid = |m: &Meeting| meeting::layout(&layout, m, (0, true), &texts);
+    let laid = |m: &Meeting| meeting::layout(&layout, m, (0, true, Bugs::Original), &texts);
     let (ranger, knight) = ally;
     with_kit(&manifest, |kit| {
         let mut open =
@@ -1915,13 +2258,582 @@ fn an_ally_s_hero_shows_from_the_engine_s_view_and_takes_gifts_alone() {
 }
 
 #[test]
+fn play_keeps_the_frames_and_the_status_line_and_lets_the_selection_go_at_a_pick_up() {
+    // The user, 2026-12-22 (design §6.57): MCL-Q209 (b), the selection's frame drawn again after a
+    // backpack arrow's click and a right press's yes, the selection reset at every pick-up;
+    // MCL-Q210 (b), the status line's text kept after a press. The original's profile beside it.
+    let (view, manifest) = met(MAP, (10, 10), [1, 0]);
+    let (_, shown) = the_meeting();
+    let (_, layout) = layouts();
+    let texts = catalogue();
+    with_kit(&manifest, |kit| {
+        for bugs in [Bugs::Fixed, Bugs::Original] {
+            let fixed = bugs == Bugs::Fixed;
+            let kept = usize::from(fixed);
+            let laid = |m: &Meeting| meeting::layout(&layout, m, (0, true, bugs), &texts);
+            // The line's picture once more over its text: covered.
+            let covered = |open: &Open| {
+                let line = |d: &&Draw| matches!(d, Draw::Picture { y: 578, .. });
+                open.draws("PLAYERS.PAL").iter().filter(line).count() == 2
+            };
+            let selected = |m: &Meeting| {
+                let mut open =
+                    Open::new(laid(m), m.clone(), Memory::new(bugs)).with_artifact_moves();
+                assert_eq!(covered(&open), !fixed);
+                assert!(open.moved(spot(&open, ARMY), &texts));
+                let told = open.status().to_owned();
+                assert!(!told.is_empty() && !covered(&open));
+                press(&mut open, ARMY, false);
+                assert_eq!((open.status(), covered(&open)), (told.as_str(), !fixed));
+                assert_eq!(frames(&open).len(), 1);
+                open
+            };
+            // The visited hero's arrow: its backpack turned by the engine.
+            let mut arrows = shown.clone();
+            arrows.heroes[1].carried = 6;
+            arrows.heroes[1].more = true;
+            let mut open = selected(&arrows);
+            assert!(matches!(click(&mut open, RIGHT + 1), Answer::Command(_)));
+            assert_eq!(frames(&open).len(), kept);
+            open.update(laid(&arrows), arrows.clone());
+            assert_eq!((frames(&open).len(), covered(&open)), (kept, !fixed));
+            assert_eq!(open.selection(), (Some((0, 0)), false));
+            // A combination's right press's yes.
+            let mut asks = shown.clone();
+            asks.heroes[0].asks[3] = Some(Ask::Disassemble);
+            let mut open = selected(&asks);
+            let answer = open.press(spot(&open, WORN + 3), (true, false), &texts);
+            opened(&mut open, kit, &view, answer);
+            let yes = over(&open, message::YES);
+            assert!(matches!(click_at(&mut open, yes), Answer::Command(_)));
+            open.update(laid(&asks), asks.clone());
+            assert_eq!((frames(&open).len(), covered(&open)), (kept, !fixed));
+            // A creature dialog run over it (its own draw of the screen under it).
+            let mut open = selected(&shown);
+            open.moved(spot(&open, ARMY + 1), &texts);
+            open.moved(spot(&open, ARMY), &texts);
+            let answer = press(&mut open, ARMY, false);
+            opened(&mut open, kit, &view, answer);
+            assert_eq!(covered(&open), !fixed);
+            // A carried artifact picked up, then a worn one: the selection gone, but for a
+            // carried one in the original's.
+            for (id, stays) in [(BACKPACK, !fixed), (WORN, false)] {
+                let mut open = selected(&shown);
+                assert_eq!(press(&mut open, id, false), Answer::Refresh);
+                open.update(laid(&shown), shown.clone());
+                assert_eq!(open.selection().0.is_some(), stays, "{bugs:?} {id}");
+                assert_eq!(frames(&open).len(), usize::from(stays));
+                assert_eq!(splits(&open), [!stays; 2]);
+            }
+        }
+    });
+}
+
+/// [`ALLY`]'s meeting with seven artifacts in the ally's backpack and two in the visitor's.
+const LADEN: &str = r#"
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 0, experience = 400, map_army = [[0, 10]], worn = [[3, 7]], backpack = [62, 37] },
+    { at = [11, 10], owner = 1, class = 2, experience = 200, map_army = [[14, 5]], worn = [[9, 60]], backpack = [20, 8, 13, 19, 25, 31, 46] },
+    { at = [30, 30], owner = 2, class = 9 },
+]
+teams = [0, 0, 1, 2, 3, 4, 5, 6]
+teams_in_map = true
+view = [0, 0, 0]
+"#;
+
+// E24 M6 T8, R3-5 (design §6.54): `swap_button_click` 0x5B10D0's arrows on an ally's side; each
+// gift the engine's own.
+#[test]
+fn an_ally_s_backpack_turns_in_the_window_alone_and_takes_a_gift_where_it_shows() {
+    let (mut state, manifest, _) = stepped(LADEN, (10, 10), [1, 0]);
+    let (_, layout) = layouts();
+    let texts = catalogue();
+    let laid = |m: &Meeting| meeting::layout(&layout, m, (0, true, Bugs::Fixed), &texts);
+    let first = meeting_of(&seen(&state), &manifest).unwrap();
+    let bag = [20, 8, 13, 19, 25, 31, 46];
+    assert_eq!(first.bags[1].iter().map(|b| b.0).collect::<Vec<_>>(), bag);
+    let [knight, ranger] = first.heroes.each_ref().map(|h| h.hero);
+    // A session that takes no artifact move turns them too.
+    let mut open = Open::new(laid(&first), first.clone(), Memory::new(Bugs::Fixed));
+    let shown = |open: &Open| -> Vec<u32> {
+        let frames = &open.window.message.shown.frames;
+        let shown: Vec<u32> = (0..5).map(|k| frames[&(BACKPACK + 5 + k)]).collect();
+        assert_eq!(shown, open.meeting.heroes[1].backpack);
+        shown
+    };
+    assert_eq!(shown(&open), bag[..5]);
+    // Not turned, a gift's place is the engine's.
+    let mut still = open.clone().with_artifact_moves();
+    assert_eq!(press(&mut still, BACKPACK, false), Answer::Refresh);
+    let place = |index| ArtifactPlace::Backpack { index };
+    assert_eq!(
+        press(&mut still, BACKPACK + 5 + 2, false),
+        artifact_move((knight, place(0)), (ranger, place(2)))
+    );
+    // The first last twice, the last first three times: round the end either way.
+    assert_eq!(click(&mut open, RIGHT + 1), Answer::Changed);
+    assert_eq!(shown(&open), [8, 13, 19, 25, 31]);
+    click(&mut open, RIGHT + 1);
+    assert_eq!(shown(&open), [13, 19, 25, 31, 46]);
+    for five in [
+        [8, 13, 19, 25, 31],
+        [20, 8, 13, 19, 25],
+        [46, 20, 8, 13, 19],
+    ] {
+        assert_eq!(click(&mut open, LEFT + 1), Answer::Changed);
+        assert_eq!(shown(&open), five);
+    }
+    // The hover names what shows; the view as it is keeps the turn, the hero screen's return too.
+    let second = spot(&open, BACKPACK + 5 + 1);
+    open.moved(second, &texts);
+    assert_eq!(open.status(), "artifact artifact 20");
+    open.update(laid(&first), first.clone());
+    assert_eq!(shown(&open), [46, 20, 8, 13, 19]);
+    open.refresh(laid(&first), first.clone(), false);
+    assert_eq!(shown(&open), [46, 20, 8, 13, 19]);
+    // A gift onto the third place shown goes there in the engine's own order: before the 8.
+    let mut open = open.with_artifact_moves();
+    let mut give = |open: &mut Open, k: u16, index: u16| {
+        assert_eq!(press(open, BACKPACK, false), Answer::Refresh);
+        let answer = press(open, BACKPACK + 5 + k, false);
+        let there = artifact_move((knight, place(0)), (ranger, place(index)));
+        assert_eq!(answer, there);
+        let Answer::Command(command) = answer else {
+            panic!("no gift")
+        };
+        play(&mut state, command);
+        let after = meeting_of(&seen(&state), &manifest).unwrap();
+        open.update(laid(&after), after);
+    };
+    give(&mut open, 2, 1);
+    assert_eq!(shown(&open), [46, 20, 62, 8, 13]);
+    assert_eq!(open.held(), None);
+    // One onto the first: before the first shown, which moves a place on in the engine's.
+    give(&mut open, 0, 7);
+    assert_eq!(shown(&open), [37, 46, 20, 62, 8]);
+    // A gift refused changes nothing.
+    let after = meeting_of(&seen(&state), &manifest).unwrap();
+    let mut refused = open.clone();
+    refused.update(laid(&after), after);
+    assert_eq!(shown(&refused), shown(&open));
+    // An ally's five or fewer: the arrow disabled, no click; a stray one nothing.
+    let mut few = first.clone();
+    few.bags[1].truncate(5);
+    (few.heroes[1].carried, few.heroes[1].more) = (5, false);
+    open.update(laid(&few), few.clone());
+    assert_eq!(shown(&open), bag[..5]);
+    assert_eq!(press(&mut open, RIGHT + 1, false), Answer::Nothing);
+    few.heroes[1].more = true;
+    open.update(laid(&few), few);
+    assert_eq!(click(&mut open, RIGHT + 1), Answer::Nothing);
+    // Between two of the viewer's: no bag of its own, the arrow the engine's move.
+    assert!(the_meeting().1.bags.iter().all(Vec::is_empty));
+}
+
+/// Red's Knight beside Blue's Ranger, an ally's, two stacks each, both carrying more than five.
+const TRADE: &str = r#"
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 0, experience = 400, map_army = [[0, 10], [2, 6]], worn = [[3, 7]], backpack = [62, 37, 8, 13, 19, 25] },
+    { at = [11, 10], owner = 1, class = 2, experience = 200, map_army = [[0, 4], [14, 5]], worn = [[9, 60]], backpack = [20, 8, 13, 19, 25, 31, 46] },
+    { at = [30, 30], owner = 2, class = 9 },
+]
+teams = [0, 0, 1, 2, 3, 4, 5, 6]
+teams_in_map = true
+view = [0, 0, 0]
+"#;
+
+// E24 M6 T9 (design §6.61, GAM-TEM-005, MCL-Q256 (b), MCL-Q257): both players' screens over one
+// engine, each playing its own answers.
+#[test]
+fn a_trade_is_moved_by_the_player_that_acts_and_shown_to_both() {
+    let (mut state, manifest, _) = stepped_in(TRADE, (10, 10), [1, 0], true);
+    let (_, layout) = layouts();
+    let texts = catalogue();
+    let laid =
+        |m: &Meeting, player: u8| meeting::layout(&layout, m, (player, true, Bugs::Fixed), &texts);
+    let shown =
+        |state: &GameState, player: u8| meeting_of(&seen_by(state, player), &manifest).unwrap();
+    let opened = |state: &GameState, player: u8| {
+        let shown = shown(state, player);
+        Open::new(laid(&shown, player), shown, Memory::new(Bugs::Fixed)).with_artifact_moves()
+    };
+    let mut red = opened(&state, 0);
+    let mut blue = opened(&state, 1);
+    // The visitor on the left on both, its player acting: the right arrow, the button its alone.
+    assert_eq!(red.meeting.heroes.each_ref().map(|h| h.owner), [0, 1]);
+    assert_eq!(blue.meeting.heroes.each_ref().map(|h| h.owner), [0, 1]);
+    assert_eq!((red.meeting.ally, blue.meeting.ally), (Some(1), Some(0)));
+    let looks = |open: &Open| {
+        let items = &open.window.message.dialog.items;
+        let Item::Picture(arrow) = &items[1] else {
+            panic!("no arrow: {:?}", items[1])
+        };
+        assert_eq!(
+            (arrow.id, arrow.at, arrow.size),
+            (0, [366, 250], Some([67, 271]))
+        );
+        assert_eq!(items.last().map(Item::id), Some(PASS));
+        assert_eq!(area(items, PASS), ([351, 189], [98, 48]));
+        (
+            arrow.picture.clone(),
+            open.window.message.shown.states[&PASS].disabled,
+        )
+    };
+    let [right, left] = ["trarrowr.pcx", "trarrowl.pcx"].map(String::from);
+    assert_eq!(looks(&red), (right.clone(), false));
+    assert_eq!(looks(&blue), (right, true));
+    let [knight, ranger] = red.meeting.heroes.each_ref().map(|h| h.hero);
+    // Blue waits: nothing selected nor picked up, no portrait, no pass; its boxes are plain.
+    for id in [
+        ARMY + 7,
+        WORN + 19 + 9,
+        BACKPACK + 5,
+        PORTRAIT + 1,
+        PORTRAIT,
+    ] {
+        assert_eq!(press(&mut blue, id, false), Answer::Changed);
+    }
+    assert_eq!((blue.selection(), blue.held()), ((None, false), None));
+    assert_eq!(press(&mut blue, PASS, false), Answer::Nothing);
+    assert_eq!(blue.release(), Answer::Nothing);
+    // Either backpack turns in its window alone.
+    for side in [0, 1] {
+        assert_eq!(click(&mut blue, RIGHT + side), Answer::Changed);
+    }
+    let first = |open: &Open| open.meeting.heroes.each_ref().map(|h| h.backpack[0]);
+    assert_eq!(first(&blue), [37, 8]);
+    // Red turns blue's in the window, its own by the engine's move.
+    assert_eq!(click(&mut red, RIGHT + 1), Answer::Changed);
+    assert_eq!(first(&red), [62, 8]);
+    assert!(matches!(click(&mut red, RIGHT), Answer::Command(_)));
+    // Red's stack selected and an artifact on its cursor, it passes the action: the artifact stays
+    // with its hero, the selection too.
+    press(&mut red, ARMY, false);
+    assert_eq!(press(&mut red, BACKPACK, false), Answer::Refresh);
+    let pass = Answer::Command(GameCommand::Manage {
+        manage: Manage::Pass {},
+    });
+    assert_eq!(click(&mut red, PASS), pass);
+    assert_eq!((red.held(), red.selection()), (None, (Some((0, 0)), false)));
+    let pass = GameCommand::Manage {
+        manage: Manage::Pass {},
+    };
+    play(&mut state, pass);
+    let after = shown(&state, 0);
+    red.update(laid(&after, 0), after);
+    let after = shown(&state, 1);
+    blue.synced(laid(&after, 1), after);
+    assert_eq!(looks(&red), (left.clone(), true));
+    assert_eq!(looks(&blue), (left, false));
+    // Blue's own backpack is the engine's as it acts, red's still as blue turned it.
+    assert_eq!(first(&blue), [37, 20]);
+    assert_eq!(first(&red), [62, 8]);
+    // Red moves nothing now: its selected stack viewed only.
+    assert_eq!(press(&mut red, ARMY + 2, false), Answer::Changed);
+    assert_eq!(red.selection(), (None, false));
+    // Blue views its own stack without Dismiss, moves one and gives one, takes none.
+    assert_eq!(press(&mut blue, ARMY, false), Answer::Changed);
+    assert_eq!(blue.selection(), (None, false));
+    press(&mut blue, ARMY + 7, false);
+    let view = Opening::View {
+        side: 1,
+        slot: 0,
+        dismiss: false,
+    };
+    assert_eq!(press(&mut blue, ARMY + 7, false), Answer::Open(view));
+    blue.give(None);
+    press(&mut blue, ARMY + 7, false);
+    let Answer::Command(give) = press(&mut blue, ARMY + 3, false) else {
+        panic!("no gift")
+    };
+    let slot = |hero: u16, slot: u8| At::from((hero, slot)).slot();
+    let command = ArmyCommand::Move {
+        from: slot(ranger, 0),
+        to: slot(knight, 3),
+    };
+    let manage = Manage::Army { command };
+    assert_eq!(give, GameCommand::Manage { manage });
+    play_by(&mut state, 1, give);
+    let after = shown(&state, 1);
+    blue.update(laid(&after, 1), after);
+    // Red sees it: blue's backpack as it is again, the message buffer the refresh's number.
+    let after = shown(&state, 0);
+    red.synced(laid(&after, 0), after);
+    assert_eq!(red.meeting.heroes[0].army[3], Some((0, 4)));
+    assert_eq!(first(&red), [62, 20]);
+    // Its last stack it keeps; an artifact it gives into red's backpack where that shows.
+    press(&mut blue, ARMY + 8, false);
+    assert_eq!(press(&mut blue, ARMY + 4, false), Answer::Changed);
+    assert_eq!(press(&mut blue, BACKPACK + 5, false), Answer::Refresh);
+    let place = |index| ArtifactPlace::Backpack { index };
+    assert_eq!(
+        press(&mut blue, BACKPACK, false),
+        artifact_move((ranger, place(0)), (knight, place(1)))
+    );
+    // Its portrait's screen, and either player's OK.
+    assert_eq!(press(&mut blue, PORTRAIT + 1, false), Answer::Hero(1));
+    assert_eq!(click(&mut blue, OK), Answer::Close);
+    assert_eq!(click(&mut red, OK), Answer::Close);
+}
+
+// E24 M6 T9 (design §6.61): `swap_manager_proc` 0x5B06C1, `chat_edit_key` 0x4021F0,
+// `swap_screen_hover`'s chat test.
+#[test]
+fn the_chat_s_line_is_typed_over_the_status_line_and_its_lines_show_between_the_armies() {
+    use h3_ui::chat::{ChatKey, Sent};
+    let (_, shown) = the_meeting();
+    let (_, layout) = layouts();
+    let texts = catalogue();
+    let laid = || meeting::layout(&layout, &shown, (0, true, Bugs::Fixed), &texts);
+    let mut open = Open::new(laid(), shown.clone(), Memory::new(Bugs::Fixed));
+    let items = &open.window.message.dialog.items;
+    assert_eq!(area(items, TEXT), ([325, 250], [148, 306]));
+    assert_eq!(area(items, EDIT), ([4, 578], [724, 18]));
+    let edit = |open: &Open| {
+        (open.draws("players").into_iter()).find_map(|draw| match draw {
+            Draw::Edit {
+                item,
+                x,
+                y,
+                text,
+                caret,
+            } => Some((item.id, [x, y], text, caret)),
+            _ => None,
+        })
+    };
+    let hovered = |open: &mut Open, id: u16| {
+        let at = spot(open, id);
+        open.moved(at, &texts)
+    };
+    // Closed: a hover writes its text, a character typed goes nowhere.
+    assert!(hovered(&mut open, SPECIALTY));
+    assert_eq!(open.status(), "specialty");
+    assert_eq!(open.typed('x'), Answer::Nothing);
+    assert_eq!((open.chatting(), edit(&open)), (None, None));
+    // Tab: the edit over the line; the hover writes nothing, the line kept.
+    assert_eq!(open.chat(ChatKey::Open), None);
+    assert_eq!(edit(&open), Some((EDIT, [4, 578], String::new(), Some(0))));
+    assert!(!hovered(&mut open, OK));
+    assert_eq!(open.status(), "specialty");
+    for c in "hi".chars() {
+        assert_eq!(open.typed(c), Answer::Changed);
+    }
+    assert_eq!(open.chatting(), Some("hi"));
+    assert_eq!(edit(&open), Some((EDIT, [4, 578], "hi".into(), Some(2))));
+    // Sent: closed, the line covered until a hover.
+    let sent = Sent {
+        to: None,
+        text: "hi".into(),
+    };
+    assert_eq!(open.chat(ChatKey::Send), Some(sent));
+    assert_eq!((open.chatting(), edit(&open)), (None, None));
+    let covers = |open: &Open| {
+        let draws = open.draws("players");
+        let line = |d: &&Draw| matches!(d, Draw::Picture { y: 578, .. });
+        draws.iter().filter(line).count()
+    };
+    assert_eq!(covers(&open), 2);
+    assert!(hovered(&mut open, SPECIALTY));
+    assert_eq!(covers(&open), 1);
+    // A line in the chat: the text, the window redrawn whole, a selection's frame gone; the text
+    // stays as the window is laid out again.
+    press(&mut open, ARMY, false);
+    let frames = |open: &Open| {
+        let draws = open.draws("players");
+        let frame =
+            |d: &&Draw| matches!(d, Draw::Picture { picture, .. } if picture == "TradeSel.pcx");
+        draws.iter().filter(frame).count()
+    };
+    assert_eq!(frames(&open), 1);
+    open.said("Red: hi".into());
+    assert_eq!((frames(&open), covers(&open)), (0, 2));
+    let text = |open: &Open| open.window.message.shown.texts[&TEXT].clone();
+    assert_eq!(text(&open), "Red: hi");
+    open.update(laid(), shown.clone());
+    assert_eq!(text(&open), "Red: hi");
+    open.synced(laid(), shown.clone());
+    assert_eq!(text(&open), "Red: hi");
+    open.refresh(laid(), shown.clone(), true);
+    assert_eq!(text(&open), "Red: hi");
+}
+
+/// Two of Red's heroes, both with the Spell Book: the Knight (Basic Scholar, Basic Wisdom) with
+/// three spells, the Ranger (Advanced Scholar) with two (Blind, whose handle is not its number: E24
+/// M6 T9).
+const STUDIED: &str = r#"
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 0, map_army = [[0, 10]], map_secondary = [[18, 1], [7, 1]], spells = [53, 5, 16] },
+    { at = [11, 10], class = 2, map_army = [[14, 5]], map_secondary = [[18, 2]], spells = [62, 1] },
+    { at = [30, 30], owner = 1, class = 9 },
+]
+view = [0, 0, 0]
+"#;
+
+// E24 M6 T8, R3-4 (design §6.54): `meeting_scholar` 0x4A2940 by the engine's own events.
+#[test]
+fn what_scholar_taught_is_the_original_s_box() {
+    let texts = catalogue();
+    let (state, _, told) = stepped(STUDIED, (10, 10), [1, 0]);
+    let view = seen(&state);
+    let taught = scholar::of(&view, &told, rules()).unwrap();
+    // The greater Scholar's hero tells, the visited one here; each list by level, the highest
+    // first (recorded: E24 M6 T9, `game-scholar`), then name.
+    assert_eq!(taught.level, 2);
+    let [ranger, knight] = taught
+        .heroes
+        .each_ref()
+        .map(|h| format!("hero {}", h.hero_type));
+    assert_ne!(ranger, knight);
+    let said = scholar::told(&taught, &texts);
+    assert_eq!(
+        said.text,
+        format!(
+            "{ranger}: learns spell 16, spell 5 and spell 53 from {knight}, and teaches spell 1 \
+             and spell 62 to {knight}."
+        )
+    );
+    assert_eq!(
+        said.pictures,
+        [(20, 58), (9, 16), (9, 5), (9, 53), (9, 1), (9, 62)]
+    );
+    // An ally's hero met: its lessons are told as what the visitor's taught it (E24 M6 T9).
+    let theirs = |event: &GameEvent| match *event {
+        GameEvent::HeroChanged {
+            player,
+            hero,
+            change: HeroChange::LearnSpell { spell },
+        } if view.heroes[1].id == hero => GameEvent::MeetingTaught {
+            player,
+            hero,
+            spell,
+        },
+        _ => event.clone(),
+    };
+    let ally: Vec<GameEvent> = told.iter().map(theirs).collect();
+    assert_ne!(ally, told);
+    assert_eq!(scholar::of(&view, &ally, rules()), Some(taught.clone()));
+    // The same step told of nothing learned, or of no meeting: no box.
+    let opened = |e: &GameEvent| matches!(e, GameEvent::MeetingOpened { .. });
+    let bare: Vec<GameEvent> = told.iter().filter(|e| opened(e)).cloned().collect();
+    assert_eq!(bare.len(), 1);
+    assert_eq!(scholar::of(&view, &bare, rules()), None);
+    let unmet: Vec<GameEvent> = told.iter().filter(|e| !opened(e)).cloned().collect();
+    assert_eq!(scholar::of(&view, &unmet, rules()), None);
+    // A hero whose details the view lacks, or a hero it lacks: none. A spell the rules lack: left
+    // out.
+    let mut hidden = view.clone();
+    hidden.heroes.iter_mut().for_each(|h| h.details = None);
+    assert_eq!(scholar::of(&hidden, &told, rules()), None);
+    hidden.heroes.clear();
+    assert_eq!(scholar::of(&hidden, &told, rules()), None);
+    let mut strange = told.clone();
+    for event in &mut strange {
+        if let GameEvent::HeroChanged {
+            change: HeroChange::LearnSpell { spell },
+            ..
+        } = event
+        {
+            *spell = u16::MAX;
+        }
+    }
+    assert_eq!(scholar::of(&view, &strange, rules()), None);
+}
+
+#[test]
+fn a_record_s_meeting_tells_what_scholar_taught_alone() {
+    // E24 M6 T9 (design §6.59, recorded: `game-scholar`): a record's visit to another hero lays the
+    // Scholar's box out on the visited hero's tile, from beside it, whatever lies there; the
+    // meeting's window is not a record's. Without lessons nothing; live, the meeting's own.
+    use engine::visits::{self, NO_OBJECT, Told};
+    let (state, _, told) = stepped(STUDIED, (10, 10), [1, 0]);
+    let taught = scholar::of(&seen(&state), &told, rules());
+    let mut visit = engine::Visit {
+        at: h3_map::model::Pos { x: 11, y: 10, z: 0 },
+        walk: 2,
+        hero: 0,
+        hero_type: None,
+        held: engine::Held::default(),
+        levels: Vec::new(),
+        flag: None,
+        events: Vec::new(),
+        answers: Vec::new(),
+        revealed: Vec::new(),
+        battle: None,
+        scholar: taught.clone(),
+    };
+    let assets = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../map/assets/base.toml");
+    let text = std::fs::read_to_string(assets).unwrap();
+    let base = h3_map_view::tables::parse(&text).unwrap();
+    let art = h3_map_view::tables::load(&[base], "base")
+        .unwrap()
+        .map
+        .finds;
+    let lay = |visit: &engine::Visit, open: Option<&[(usize, Decision)]>| {
+        let visits = core::slice::from_ref(visit);
+        visits::lay(visits, open, |_| None, &art, |_| String::new())
+    };
+    let laid = lay(&visit, None);
+    assert_eq!(laid.len(), 1);
+    assert_eq!((laid[0].at, laid[0].object), (visit.at, NO_OBJECT));
+    assert!(laid[0].blocks && laid[0].walk == 2);
+    assert_eq!(laid[0].told, Told::Scholar(taught.unwrap()));
+    assert_eq!(lay(&visit, Some(&[])), Vec::new());
+    visit.scholar = None;
+    assert_eq!(lay(&visit, None), Vec::new());
+}
+
+#[test]
+fn a_visitor_of_the_same_scholar_level_tells_and_the_pictures_are_eight_at_most() {
+    let texts = catalogue();
+    // Both Basic: the visitor tells.
+    let map = STUDIED.replace("[18, 2]", "[18, 1]");
+    let (state, _, told) = stepped(&map, (10, 10), [1, 0]);
+    let taught = scholar::of(&seen(&state), &told, rules()).unwrap();
+    assert_eq!(taught.level, 1);
+    assert_eq!(scholar::told(&taught, &texts).pictures[0], (20, 57));
+    assert_eq!(taught.teaches.iter().map(|s| s.1).max(), Some(53));
+    // A name of the map's own; one list alone; the pictures' shares of either list.
+    let named = |name: &str| Named {
+        name: Some(name.into()),
+        hero_type: 0,
+    };
+    let spells = |n: u16| (0..n).map(|s| (1, s)).collect::<Vec<_>>();
+    let mut scholar = Scholar {
+        heroes: [named("A"), named("B")],
+        level: 3,
+        learns: Vec::new(),
+        teaches: spells(1),
+    };
+    let said = scholar::told(&scholar, &texts);
+    assert_eq!(said.text, "A: teaches spell 0 to B.");
+    assert_eq!(said.pictures, [(20, 59), (9, 0)]);
+    (scholar.learns, scholar.teaches) = (spells(9), Vec::new());
+    let said = scholar::told(&scholar, &texts);
+    assert!(said.text.starts_with("A: learns spell 0, spell 1, "));
+    assert!(said.text.ends_with(" and spell 8 from B."));
+    assert_eq!(said.pictures.len(), 8);
+    for (learns, teaches, shares) in [(6, 5, [4, 3]), (2, 6, [2, 5]), (6, 2, [5, 2])] {
+        (scholar.learns, scholar.teaches) = (spells(learns), spells(teaches));
+        let pictures = scholar::told(&scholar, &texts).pictures;
+        assert_eq!(pictures.len(), 1 + shares[0] + shares[1]);
+        assert_eq!(pictures[1 + shares[0]], (9, 0), "{learns} and {teaches}");
+    }
+}
+
+#[test]
 fn a_button_down_reports_its_press_sample_once_a_disabled_one_none() {
     // E24 M7 T8b (`h3_ui::press`): a Split disabled with nothing selected: none; the OK's press
     // its `button.wav`, taken once, its release none.
     let (_, shown) = the_meeting();
     let (_, layout) = layouts();
     let texts = catalogue();
-    let laid = meeting::layout(&layout, &shown, (0, true), &texts);
+    let laid = meeting::layout(&layout, &shown, (0, true, Bugs::Original), &texts);
     let mut open = Open::new(laid, shown, Memory::new(Bugs::Original));
     assert!(open.window.message.shown.state(SPLIT).disabled);
     open.press(spot(&open, SPLIT), (false, false), &texts);

@@ -3742,7 +3742,7 @@ Recorded by the harness (the sequences in `clients/map/to-record.toml`, the situ
   tile with the boat on its tile, the walking group's frame stays 0 (pass 9 does not run); the
   points. After the step (`hero_walk_end` first, then `visit_and_update`'s `visit_object` case 8):
   `hero_boards_boat` takes the boat off its tile (`hero_hide`), sets the in-boat bit, the points 0
-  without the Admiral's Hat (with it the sea's share: not recorded) and the hero list's slot drawn
+  without the Admiral's Hat (with it the sea's share, built at M6 T9, design-m6 §6.66: not recorded) and the hero list's slot drawn
   and shown at once (`hero_list_slot` −1, 1, 1); the boat's captain, aboard 1 and **its colour the
   hero's owner**; for a human here (0x4A10D0) the lifted picture becomes the boat's: +0x1F0 8,
   +0x1F4 the boat's facing, **the group `boat_map_group`, by the boat's own facing** (+0x1B),
@@ -3804,9 +3804,9 @@ Recorded by the harness (the sequences in `clients/map/to-record.toml`, the situ
   `board` cycles at 200, 400 and 600) and `Dissolving::then` (`Then::Taken`, `Board`,
   `Landed`); `frame_drawn` steps no frame with nothing lifted; `live`'s `Walking::hidden`,
   `scene`'s hidden hero not on its tile; the binary fills `Start::boats` and `Start::water` from
-  the art and applies `Draw::boats` to the live part. Left out: the Admiral's Hat (not recorded),
-  the mouse-over's boats (the live part's at 0), a computer's boarding or landing (the
-  computers' `step` unchanged), a find on the tile landed on.
+  the art and applies `Draw::boats` to the live part. Left out: the Admiral's Hat (built at M6 T9, design-m6 §6.66),
+  the mouse-over's boats (the live part's at 0; the map's since M6 T8, design-m6 §6.51), a
+  computer's boarding or landing (the computers' `step` unchanged), a find on the tile landed on.
 - **Checked** (M4 T2d2): the four moved into `sequences.toml`, `to-record.toml` removed; `frames
   --only <id> --reuse` every frame exact (18, 25, 18, 27), the viewer's timelines the recorded
   ones (48, 74, 47, 82 lines), their `-frames.txt` kept; `drawn` the 50 situations and the 89
@@ -4440,6 +4440,8 @@ players' turns, the viewer's controls, a golden replay).
   asks for that terrain's music (`music_track_play` 0x4812F1, over the computer's) and plays its
   step sound (at once at the lifted hero's frame 0, else queued for the frame's wrap), the last
   step stopping it; `hero_select` on a seen hero the terrain's music where it differs (0x4180A0).
+  (Corrected at E24 M8, design-m8 §8.53: none of these is heard; the sound manager's +0x84 is 0
+  through another player's turn and drops them, so its `AITheme` plays alone.)
   The computer's start asks for one of `AITheme0` to `AITheme2` (`random_between(1, 3)` − 1,
   §5.1): the client takes the tables' `[map.turn] computer` in turn by the turn's place
   (*provisional*, a review item). Whether pass 9 steps the frame during a computer's walk (the
@@ -5677,8 +5679,9 @@ the writers of the adventure manager's +0x58.
   0x408153; 0x40872B at case 7's end). The playing name then is the result's tune (`battle_end`:
   loop count 1), so `play_music` takes the request: `music_thread` fades the tune out (10 × 100 ms),
   opens the terrain's track at the place kept when the combat music began (0x59AAF7) and starts it
-  (0x59AB2F) with its 900-ms fade in. The user heard it from its start: `AIL_start_stream` likely
-  rewinds (inferred, MCL-Q78).
+  (0x59AB2F) with its 900-ms fade in: it goes on where it stopped. The user heard it from its start on
+  his PC, with the HD mod, but the game's own `MSS32.DLL` does not rewind (run at E24 M6 T9, `mssprobe music`: heard one
+  second after the restart is the track's second after its place, sample for sample; MCL-Q78).
 - **When:** after the map's fade in and the visit's rest (a wandering monster's dissolve, about
   1 330 ms after the fade's start in `battle-won`; a mine's boxes, closed), not at the tune's end.
   A guard zone, a monster attacked and a visit's guards (a mine, a bank) by a click's walk all
@@ -5687,7 +5690,7 @@ the writers of the adventure manager's +0x58.
   the tune plays out, then silence (read, not observed). Space's visit (0x408E65) asks for no track.
   A lost battle's next hero or town on another terrain asks for that terrain's track first
   (`hero_select` 0x41811D, `town_select` 0x417AE8), the walk's request then a repeat; on the same
-  terrain the walk's request restarts it.
+  terrain the walk's request brings it back.
 - **The host** (part one; `h3_map_client::hot_seat`): from the `GameEvents` whose `BattleStarted`
   opens a battle with a human's side the host keeps that player's messages; `HotSeat::battle` gives a
   `GameSeat` fed with them (`opened`), `serve` is a host's pass (the seat's commands played as the
@@ -5759,7 +5762,7 @@ the writers of the adventure manager's +0x58.
   once. Before, `Player::take_back` asked for nothing (MCL-Q47's first answer): the tune played
   out, then silence until a choice or another terrain; a plain cut's loops silent until the next
   scan (`dwellings-guards-s1`: to 5 330 ms, the next day). The track comes back at its kept place,
-  not from its start (`MCL-STUB-11`, MCL-Q78). `--cues` also logs `<ms> heard <track>` when the
+  as the original's (MCL-Q78). `--cues` also logs `<ms> heard <track>` when the
   music heard changes (polled once per window turn), and play takes `--cues <file>` (one per view).
 - **Checked** under Xvfb (SDL's disk audio; the map's ms): play's click onto the Peasants asks at
   6 779 (the fade in's end 6 259 and the 520-ms dissolve), Grass heard at 7 678; a key's step into
@@ -6321,8 +6324,9 @@ test starts from the shell's Begin. *Provisional* below unless the user decided 
   (`Seat::turns`), each view the one it shows: its tick sees the turn passed (the expiry's box),
   its End Turn then leaves the view without ending the next turn, left where it stood before its
   time ran out, so that the next view lays out the next day's start as a hand-over's does
-  (*provisional*: the timeline keeps one expiry a view, so not the next day in place). Test
-  `a_turn_run_out_with_one_human_leaves_its_view_and_ends_no_second_turn`.
+  (*provisional*: the timeline keeps one expiry a view, so not the next day in place). Corrected at
+  E24 M6 T8 (design-m6 §6.52) for one human against computers: the next day in place. Test
+  `a_turn_run_out_with_one_human_is_followed_by_its_next_day_in_place`.
 - **F1, R1-2:** a two humans' battle won by the defender with a level-up ended play (no human
   "in turn"). `HotSeat::turn` gives first the human whose level-up holds the game
   (`waiting_for`, GAM-DEC-002), as a script answers it; play answers it at the battle's return
@@ -6590,14 +6594,17 @@ T1c2 (its items (2) and (3)).
   from its mixer, and the code waits for it the same way: a start in the OK's step there means no
   sample played at the OK (Sound Volume 0, no driver, or an OK after the sound's end). The reading
   finds nothing that skips the wait with `NewWeek.wav` audible and an early OK; a recording cannot
-  settle it (the harness answers the status itself): MCL-Q89.
+  settle it (the harness answers the status itself): MCL-Q89. *E24 M6 T9:* nor does Miles: the game's own
+  DLL on a real-time device reports the sample playing for its 5.8 s (`mssprobe status`; MCL-Q289), so the
+  original waits; the user's run was the HD mod's (he confirmed it, 2026-12-22).
 - **Built** (*provisional*, MCL-Q89 (a): the user's observation wins for play): play's hand-over
   starts the turn in its OK's step. `Painter::play_seat` gives `HandOver::sample` none, so the
   view's `covered_ok` (and a defended battle's `defend_ok`, the same cover) does not wait;
   `Seated::sample` is gone, and play reads only the warning's length (`Session::warning_sample`,
   was `samples`). The recorded sequences keep their wait: a recording's sound run gives the
   sample's length (`paint`'s replay), play none. That is the switch, and the `seat-*` sequences
-  replay as recorded.
+  replay as recorded. *(Since E24 M6 T9 play waits too, by default: the user's runs had the HD mod, which does
+  not; design-m6 §6.62.)*
 
 **Move Hero under the game's first cover** (the client lane's `end-score-press`, `turn`: the
 horseman drawn enabled under the cover, blank once the map shows; play drew it blank).
@@ -7033,7 +7040,8 @@ the original (part 4c).
   each starts its own music (`next_player_turn` 0x4C7542, `AITheme0` to `2`), the terrain's track
   fading out under it, and the human's start asks the terrain's track again, `AITheme` fading out:
   the music falls and comes back around the new day's sound while the computers think. Play asks
-  the same tracks (`Sound::computer`), but its computers' turns end at once (`MCL-STUB-5`), so
+  the same tracks (`Sound::computer`; the human's start only since E24 M8, design-m8 §8.53), but
+  its computers' turns end at once (`MCL-STUB-5`), so
   the terrain's track comes back where its fade began (MCL-Q12's fix) after an instant's dip. In
   the hot seat the cover's fade is play's as the original's. **Built:** nothing; it comes with the
   computers' turns (E31 increment 2, `MCL-STUB-5`'s note).
@@ -7175,6 +7183,8 @@ request, `cross-lane`).
   a human), play's `a_week_s_first_view_keeps_its_cover_s_box_for_the_player` (Judgement Day:
   Blue's cover and box, Red's day-8 walk after the OK, then Blue's week's box) and the hot seat's
   `a_hero_come_into_sight_in_another_s_turn_starts_the_view_set_up_again`.
+  **Since E24 M8 T11** (the user, 2026-12-23; design-m8 §8.64) the replay starts at the box's OK, while the
+  cover's sound plays, and looks as the original's Replay Opponent Turn.
 
 ### 5.51 The battle's start and sound in play (M5 T11c)
 

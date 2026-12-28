@@ -13,12 +13,12 @@ use alloc::string::String;
 use serde::{Deserialize, Serialize};
 
 use super::{
-    Amount, ArmySlot, ArmyStack, Artifact, ArtifactPlace, DaySpells, DefeatReason, Formation,
-    GameResult, HireSeen, HireTarget, MarketSeen, Month, Score, UniversitySeen, Week,
+    Amount, ArmySlot, ArmyStack, Artifact, ArtifactPlace, DaySpells, DefeatReason, EndTown,
+    Formation, GameResult, HireSeen, HireTarget, MarketSeen, Month, Score, UniversitySeen, Week,
 };
 use super::{
     GarrisonStack, GuildPart, HiredPart, MeetingPart, OfferLevels, Pos, PrimarySkill, QuickFacts,
-    TavernHeroHead, TavernPart, TownBuildings, VisitBonus, WorldSpell, WorldView,
+    TavernHeroHead, TavernPart, TownBuildings, Trade, VisitBonus, WorldSpell, WorldView,
 };
 use crate::wire::{Event, Outcome};
 
@@ -55,6 +55,27 @@ pub enum GameEvent {
     },
     ResourceGained {
         player: u8,
+        resource: u16,
+        amount: u32,
+    },
+    // E24 M6 T9 (v161, GAM-TEM-005): the trade the player takes part in, a network game's meeting of
+    // two humans' heroes: opened (after it the visitor's parts to the visited hero's owner,
+    // `MeetingPartSeen`), its action passed, closed.
+    TradeOpened {
+        player: u8,
+        trade: Trade,
+    },
+    TradePassed {
+        player: u8,
+        visited: bool,
+    },
+    TradeClosed {
+        player: u8,
+    },
+    // E24 M6 T9 (v161, ADV-MKT-004): a resource sent by the player `from`, after the gain it made.
+    ResourceSent {
+        player: u8,
+        from: u8,
         resource: u16,
         amount: u32,
     },
@@ -163,6 +184,13 @@ pub enum GameEvent {
         player: u8,
         heroes: [u16; 2],
     },
+    // E24 M6 T9 (v166): a spell Scholar taught the ally's hero the viewer's hero meets
+    // (HER-SPL-007, GAM-TEM-003), before its `MeetingOpened`; it changes nothing of the view.
+    MeetingTaught {
+        player: u8,
+        hero: u16,
+        spell: u16,
+    },
     // E10 T3b1 (v89): the meeting's ally's hero as the visitor's owner sees it (GAM-TEM-003),
     // after its `MeetingOpened`, one part each in `MeetingPart`'s order.
     MeetingPartSeen {
@@ -184,7 +212,6 @@ pub enum GameEvent {
     ExchangeOpened {
         player: u8,
         hero: u16,
-        garrison: u32,
         object_type: u16,
         anchor: Pos,
         removable: bool,
@@ -355,6 +382,14 @@ pub enum GameEvent {
         event: u16,
         text: Option<String>,
     },
+    // E24 M7 R6 (v158): the creatures a town event added, one per line, before its town's view.
+    TownCreaturesAdded {
+        player: u8,
+        town: u16,
+        event: u16,
+        creature: u16,
+        count: u16,
+    },
     // E08 T142a (v82): a cast on the map, before the spell points' `HeroChanged`.
     SpellCast {
         player: u8,
@@ -386,8 +421,11 @@ pub enum GameEvent {
     GameOver {
         result: GameResult,
         /// The viewer's score (GAM-SCO-001, -002; v100, E10 T10c): its own, which the session
-        /// adds to its projection (`map::game::scored`); none for a viewer without one.
+        /// adds to its projection (`map::game::ended`); none for a viewer without one.
         score: Option<Score>,
+        /// The town whose capture or loss it is, where the end's box names it to the viewer (v163,
+        /// E24 M8 T10): the session's as the score.
+        town: Option<EndTown>,
     },
     // E10 T6a (v94): a human player's colour handed to the computer (GAM-END-008, public).
     PlayerHandedOver {
@@ -577,10 +615,12 @@ pub enum AdventureEvent {
         creature: u16,
         count: u32,
     },
+    // `can_move` since v166 (ADV-MOV-018; E24 M6 T9): told too when it alone changed.
     MovementChanged {
         hero: u16,
         movement: u32,
         max_movement: u32,
+        can_move: bool,
     },
     BonusChanged {
         hero: u16,
@@ -647,13 +687,21 @@ pub enum AdventureEvent {
     },
     /// E24 M5 T11b (v104; SRV-Q26 (c)): a hero came into the viewer's sight, told just before
     /// the step, jump or garrison exit that brings it there: what the viewer sees of it, its
-    /// type (none where the game's store holds no details), owner, tile and boat's type.
+    /// type (none where the game's store holds no details), owner, tile and boat's type; since
+    /// v163 (E24 M8 T10) the way it faces there.
     HeroSighted {
         hero: u16,
         hero_type: Option<u16>,
         owner: u8,
         pos: Pos,
         boat: Option<u8>,
+        facing: u8,
+    },
+    /// E24 M8 T10 (v163; ADV-MOV-017): a hero in the viewer's sight turned without a step, toward
+    /// what it visits from beside, before that visit; the way it faces, eight from up, clockwise.
+    HeroTurned {
+        hero: u16,
+        facing: u8,
     },
     // E09 T80a (v118): an Obelisk's visit told to the visitor's team, `first` when it marked it.
     ObeliskVisited {

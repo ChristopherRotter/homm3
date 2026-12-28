@@ -16,7 +16,7 @@ use super::*;
 use crate::end::Ended;
 use crate::state::Moment;
 use crate::town::tests::{rules_with_adventure, town_pack, towns_core_pack, towns_setup};
-use crate::{GoalKind, HeroArtifactsSetup, LossKind};
+use crate::{EndTown, GoalKind, HeroArtifactsSetup, LossKind};
 
 const RED: PlayerId = PlayerId::new(0);
 const BLUE: PlayerId = PlayerId::new(1);
@@ -1049,6 +1049,49 @@ fn a_battles_moments_name_its_defeated_heroes_and_those_that_left() {
     assert_eq!(standard, before);
 }
 
+// covers: GAM-END-007
+#[test]
+fn the_end_s_town_is_named_to_those_its_box_is_shown_to() {
+    // E24 M8 T10: a captured town to every player, a lost one to its team, seen or not; none before
+    // the end, nor for any other end.
+    let rules = rules();
+    let computer = |setup: &mut GameSetup| setup.players[1].human = false;
+    let capture = special(Goal::Capture(T1), true, false);
+    let gold = Goal::Resources {
+        resource: GOLD,
+        amount: 50_000,
+    };
+    let gold = special(gold, true, false);
+    let hero = Loss::Hero(Some(HeroId::new(0)));
+    let (goal, loss) = ((Some(RED), None), (None, Some(RED)));
+    for (victory, lost, latches, named) in [
+        (capture, Loss::Standard, goal, [Some(T1), Some(T1)]),
+        (gold, Loss::Standard, goal, [None, None]),
+        (gold, Loss::Town(T0), loss, [Some(T0), None]),
+        (gold, hero, loss, [None, None]),
+        (capture, Loss::Town(T0), (None, None), [None, None]),
+    ] {
+        let mut game = game(&rules, victory, lost, computer);
+        assert_eq!(game.end_town(&rules, RED), None);
+        game.set_latches(latches.0, latches.1);
+        if latches == (None, None) {
+            let why = DefeatReason::NoHeroNoTown;
+            game.set_defeated(BLUE, Some(Defeat { day: 1, why }));
+        }
+        checked(&mut game, &rules).unwrap();
+        for (player, town) in [RED, BLUE].into_iter().zip(named) {
+            let name = town.map(|town| &game.towns().town_static(town).unwrap().name);
+            let expected = name.map(|name| EndTown {
+                name: name.text(rules.towns()).into(),
+                listed: name.listed(),
+            });
+            assert_eq!(game.end_town(&rules, player), expected, "{latches:?}");
+            let seen = observe(&game, &rules, Viewer::Player(player));
+            assert_eq!(seen.end_town, expected);
+        }
+    }
+}
+
 // covers: GAM-VIC-010, GAM-LOS-001, GAM-LOS-002, GAM-VIC-015
 #[test]
 fn a_capture_tests_the_released_garrison_heros_loss_then_the_town() {
@@ -1132,6 +1175,7 @@ fn a_battle_names_the_goals_hero_wanted_on_its_side() {
             background: 0,
             attacker_ground: None,
             town: None,
+            newly: h3_adventure::Viewers::NONE,
         };
         game.start_battle(&rules, RED, start, &mut Vec::new());
         let state = game.battle(RED).unwrap().state();

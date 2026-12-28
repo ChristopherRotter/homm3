@@ -5,8 +5,9 @@
 # on the entrance, a Den of Thieves, a savage stack of Pikemen): write it with `h3-map-view
 # situation map/town/situations/game-play.toml --out <m>.h3m`, gzip it (`gzip -c`), then
 # `h3play.py run clients/map/games/town-game.window.txt --map <m>.gz`. Its replay is the
-# script's byte for byte (103 commands with the battle's, day 9, final hash 0xc68ee8ae3f9caef2
-# since E24 M8 T6c's game state hash v50, the window's run repeated there; 0x706739a290168ae9
+# script's byte for byte (103 commands with the battle's, day 9, final hash 0x86a2c66ebb55fabd
+# since E24 M6 T6c1's game state hash v51, the window's run repeated at M7's merge;
+# 0xc68ee8ae3f9caef2 since E24 M8 T6c's v50; 0x706739a290168ae9
 # since E24 M7 T7c3's day 9, design-m7 §7.60; to day 8 0x4cca9feb9f311c8d since E12 T28b's
 # adventure state hash v36, 0xdbe31e594afbc0f8 before), both players' records too; every
 # view's frames read back exact. Each comment names the

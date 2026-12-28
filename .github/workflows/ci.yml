@@ -11,7 +11,7 @@
 # step once (xtask's test `ci_jobs_run_every_step_once` keeps them so):
 #
 # - `gates`: check-lane on pull requests, then fmt, clippy, deny, check-arch, check-rules,
-#   check-stubs, check-docs, check-exe-map, clients-lock, test, doc-drift;
+#   check-stubs, check-docs, check-exe-map, clients-lock, check-packaging, test, doc-drift;
 # - `coverage`: coverage (cargo-llvm-cov and the LLVM tools);
 # - `replays`: determinism and ffi-smoke;
 # - `bench`: bench-check (valgrind).
@@ -36,8 +36,9 @@
 #   checked (a pull request's head). A run that finds its fingerprint on the pull request's head
 #   or previous head, on the heads of the pull requests a push merged, or on the last ten commits of
 #   the target branch skips the full verify and runs only the gates that read the left-out paths
-#   (check-rules, check-stubs, check-docs, check-exe-map). A gate or test that starts reading a left-out path must
-#   take it out of BOTH exclusion lists below (`paths-ignore` and the "Plan" step).
+#   (check-rules, check-stubs, check-docs, check-exe-map, check-packaging). A gate or test that starts
+#   reading a left-out path must take it out of BOTH exclusion lists below (`paths-ignore` and the
+#   "Plan" step), or run in `light` too.
 # - A pull request whose merge with its base changes only left-out paths brings no code of its own:
 #   it runs only those gates even when no run has verified the base's code yet (the base branch's
 #   own run does that; user, 2026-10-11), and records no fingerprint, since it verified none.
@@ -162,10 +163,10 @@ jobs:
           if [ "$FORCE" = true ]; then
             full=true; why="full verify"
           elif [ -n "$found" ]; then
-            full=false; why="verified on $found: only check-rules, check-stubs, check-docs, check-exe-map"
+            full=false; why="verified on $found: only check-rules, check-stubs, check-docs, check-exe-map, check-packaging"
           elif [ "$docs_only" = true ]; then
             full=false; record=false
-            why="no code against the base (the base branch's runs verify it): only check-rules, check-stubs, check-docs, check-exe-map"
+            why="no code against the base (the base branch's runs verify it): only check-rules, check-stubs, check-docs, check-exe-map, check-packaging"
           else
             full=true; why="full verify"
           fi
@@ -207,7 +208,7 @@ jobs:
         run: cargo xtask check-lane --base "origin/${{ github.base_ref }}" $CROSS_LANE
 
       - name: cargo xtask verify (gates)
-        run: cargo xtask verify --only fmt,clippy,deny,check-arch,check-rules,check-stubs,check-docs,check-exe-map,clients-lock,test,doc-drift
+        run: cargo xtask verify --only fmt,clippy,deny,check-arch,check-rules,check-stubs,check-docs,check-exe-map,clients-lock,check-packaging,test,doc-drift
 
   coverage:
     needs: plan
@@ -290,7 +291,8 @@ jobs:
         run: cargo xtask verify --only bench-check
 
   # The light run: the code was verified already, or the pull request brings none. It builds only
-  # xtask (about a minute), so it uses no cache; the verify jobs' caches hold their own builds.
+  # xtask (about a minute; `check-packaging` also downloads the crates' sources), so it uses no
+  # cache; the verify jobs' caches hold their own builds.
   light:
     needs: plan
     if: needs.plan.outputs.full != 'true'
@@ -319,6 +321,7 @@ jobs:
           cargo xtask check-stubs
           cargo xtask check-docs
           cargo xtask check-exe-map
+          cargo xtask check-packaging
 
   # After every job of the plan passed: the four verify jobs of a full run, `light` otherwise (a
   # skipped, failed or cancelled one records nothing), so that the fingerprint follows the commits

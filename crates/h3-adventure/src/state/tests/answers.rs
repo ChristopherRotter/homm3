@@ -15,7 +15,7 @@ use crate::command::{AdventureCommand, AdventureEvent, NoRoom};
 use crate::setup::MonsterSetup;
 use crate::testing::{
     CHART, GNOLL, MAX_STACK, MONSTER, PEASANT, PIKEMAN, TOWER, WOLF, hero_at, key,
-    movement_rules_edited, stream, world,
+    movement_rules_edited, stream, turned_alone, world,
 };
 
 const RED: PlayerId = PlayerId::new(0);
@@ -215,7 +215,7 @@ fn a_step_toward_a_monster_visits_it_from_the_tile_before() {
     let hero = s.hero(HERO).unwrap();
     assert_eq!(hero.pos, Pos::new(1, 1, 0));
     assert!(hero.movement < before);
-    assert!(events.is_empty());
+    assert!(turned_alone(&events));
 }
 
 // covers: ADV-MON-007
@@ -690,7 +690,7 @@ fn a_monsters_battle_leaves_its_survivors_or_removes_it_with_its_treasure() {
     };
     let mut events: Vec<AdventureEvent> = Vec::new();
     let word = |s: &AdventureState| {
-        s.observe(&rules.0, &rules.1, RED).objects[0]
+        s.observe(&rules.0, &rules.1, &[], RED).objects[0]
             .monster
             .unwrap()
             .count_word

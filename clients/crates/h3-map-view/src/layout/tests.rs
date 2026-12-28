@@ -154,6 +154,8 @@ size = [176, 166]
 picture = "trade2.pcx"
 picture_before = "trade.pcx"
 arrow = "trarrowr.pcx"
+arrow_back = "trarrowl.pcx"
+pass = "trrecb.def"
 font = "smalfont.fnt"
 count_font = "tiny.fnt"
 font_palette = "game.pal"
@@ -175,6 +177,17 @@ right = "hsbtns5.def"
 status = "TStatBar.pcx"
 ok = "iOkay.def"
 selection = "TradeSel.pcx"
+
+[monster_quick_view]
+place = [0, 0]
+shadow = [256, 256]
+
+[[monster_quick_view.items]]
+kind = "def"
+id = 1000
+def = "TwCrPort.def"
+at = [99, 26]
+size = [58, 64]
 
 [hero_quick_view]
 place = [420, 370]
@@ -301,6 +314,14 @@ loose = "hsbtns6.def"
 tight = "hsbtns7.def"
 tactics = "hsbtns8.def"
 
+[loading]
+picture = "loadbar.pcx"
+bar = "loadprog.def"
+at = [395, 548]
+step = 18
+asked = 9
+full = 20
+
 [level_up.dialog]
 place = [205, 65]
 shadow = [385, 470]
@@ -354,6 +375,20 @@ build = "iBUY30.def"
 cancel = "iCancel.def"
 boats = ["AB02_.def", "", "", "", "AB01_.def", "", "", "AB03_.def", "AB01_.def"]
 
+[hill_fort]
+background = "APhlftBk.pcx"
+status = "APhlftrt.pcx"
+title_font = "bigfont.fnt"
+count_font = "Verd10B.fnt"
+font = "smalfont.fnt"
+font_palette = "game.pal"
+creatures = "TwCrPort.def"
+resources = "smalres.def"
+ok_box = "Box64x30.pcx"
+ok = "iOkay.def"
+rows = ["aphlf1y.def", "aphlf1g.def", "aphlf1r.def"]
+all = ["aphlf4y.def", "aphlf4g.def", "aphlf4r.def"]
+
 [university]
 background = "univers1.pcx"
 purchase = "univers2.pcx"
@@ -384,6 +419,27 @@ recruit = "TPTav01.def"
 thieves = "TPTav02.def"
 cancel = "iCancel.def"
 clip = "Tavern.bik"
+
+[altar]
+artifacts_background = "AltrArt2.pcx"
+artifacts_background_before = "AltarArt.pcx"
+creatures_background = "AltarMon.pcx"
+artifacts = "artifact.def"
+portraits = "twcrport.def"
+left = "hsbtns3.def"
+right = "hsbtns5.def"
+from_backpack = "AltEmBk.def"
+all = "AltFill.def"
+to_creatures = "AltSacC.def"
+max = "IrcBtns.def"
+all_creatures = "AltArmy.def"
+to_artifacts = "AltArt.def"
+sacrifice = "AltSacr.def"
+done = "iOkay.def"
+label_font = "medfont.fnt"
+font = "smalfont.fnt"
+font_palette = "game.pal"
+bar = { id = 248, at = [230, 479], size = [138, 16], def = "iGPCrDiv.def", track = "slider.pcx", button = 16, step = 0 }
 
 [market]
 resources_background = "TPMrkReS.pcx"
@@ -432,6 +488,44 @@ def = "spells.def"
 at = [117, 89]
 size = [78, 65]
 repeat = { count = [2, 3], step = [86, 96] }
+
+[world]
+area = [8, 8, 600, 552]
+room = [608, 544]
+down = 8
+symbols = "VWsymbol.def"
+symbols_area = [8, 0, 600, 544]
+owners = 9
+block = 19
+towns = { classes = [98], frame = 0 }
+heroes = { classes = [34], frame = 1 }
+artifacts = { classes = [5], frame = 2 }
+mines = { classes = [53], frame = 5 }
+piles = { classes = [79], frame = 12 }
+decorations = [199]
+opens = 0
+
+[[world.zooms]]
+button = 18
+side = 2
+lines = [0, 16]
+shift = 8
+boxes = [{ size = 36, frame = 13 }]
+box = 5
+
+[world.dialog]
+place = [0, 0]
+
+[[world.dialog.items]]
+kind = "label"
+id = 0
+at = [650, 260]
+size = [130, 20]
+font = "Calli10R.fnt"
+font_palette = "game.pal"
+colour = 1
+align = 4
+repeat = { count = [1, 5], step = [0, 20] }
 "#;
 
 #[test]
@@ -440,6 +534,24 @@ fn loads_a_layout_and_places_its_tiles() {
     assert_eq!(layout.frame, [800, 600]);
     // The spell book's (E24 M6 T5c1): its loops' entries made into their items.
     assert!(layout.book.dialog.item(218).is_some());
+    // The view of the world's (E24 M6 T6g) alike.
+    assert!(layout.world.dialog.item(4).is_some());
+    // The loading screen's bar (E24 M6 T9): its pieces from the first, twenty at most.
+    let loading = &layout.loading;
+    let bar = |count| {
+        let place = |draw: Draw| match draw {
+            Draw::Button { frame, x, y, .. } => (frame, [x, y]),
+            other => panic!("{other:?}"),
+        };
+        loading
+            .pieces(count)
+            .into_iter()
+            .map(place)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(bar(2), [(0, [395, 548]), (1, [413, 548])]);
+    assert_eq!((bar(0).len(), bar(loading.asked).len()), (0, 9));
+    assert_eq!(bar(99).last(), Some(&(19, [737, 548])));
     // The creature dialog's (E24 M6 T1b1): the map's Dismiss and Upgrade, no B DEFs given.
     let stats = &layout.stats;
     assert_eq!(
@@ -487,99 +599,62 @@ fn loads_a_layout_and_places_its_tiles() {
         .map(|i| i.id())
         .collect();
     assert_eq!(ids, [2011, 2012, 2013]);
-    // Since E24 M6 T5e part B the town list's (`TPGate.pcx` and its kin).
-    let names: Vec<String> = layout.names().into_iter().collect();
-    assert_eq!(
-        names,
-        [
-            // Since E24 M6 T6a the Shipyard's boat dialog's.
-            "AB01_.DEF",
-            "AB02_.DEF",
-            "AB03_.DEF",
-            "ADROLLVR.PCX",
-            "ADSTATHR.PCX",
-            "ADSTATOT.PCX",
-            "ADVMAP.PCX",
-            "AGEMUL.DEF",
-            "AGEMUR.DEF",
-            "AISHIELD.PCX",
-            "ARESBAR.PCX",
-            // Since E24 M6 T6d3a the market's screen 2's.
-            "ARTIFACT.DEF",
-            "BIGFONT.FNT",
-            "BOX64X30.PCX",
-            // Since E24 M6 T6b the University's dialog's.
-            "BOX64X32.PCX",
-            "CRADVNTR.DEF",
-            "CRDEFLT.DEF",
-            "CREST58.DEF",
-            "DIALGBOX.DEF",
-            "DIBOXBCK.PCX",
-            "GAME.PAL",
-            "HALLELEM.DEF",
-            "HALLINFR.DEF",
-            "HSBTNS3.DEF",
-            "HSBTNS5.DEF",
-            "IAM002.DEF",
-            "IAM003.DEF",
-            "IAM005.DEF",
-            "IAM010.DEF",
-            "IAM011.DEF",
-            "IBUY30.DEF",
-            "ICANCEL.DEF",
-            // Since E24 M6 T6d1 the market window's.
-            "IGPCRDIV.DEF",
-            "IOK6432.DEF",
-            "IOKAY.DEF",
-            "ITGFLAGS.DEF",
-            "ITPA.DEF",
-            "ITPT.DEF",
-            "LVLUPBKG.PCX",
-            "MEDFONT.FNT",
-            "OVBUTN2.DEF",
-            "PLAYERS.PAL",
-            "RESOURCE.DEF",
-            "SECSK82.DEF",
-            "SECSKILL.DEF",
-            "SLIDER.PCX",
-            "SLIDERV.PCX",
-            "SMALFONT.FNT",
-            "SPELLSCR.DEF",
-            "STATBAR.PCX",
-            "TPGATE.PCX",
-            "TPGATES.PCX",
-            "TPMRKABS.PCX",
-            "TPMRKASS.PCX",
-            "TPMRKB.DEF",
-            "TPMRKBU1.DEF",
-            "TPMRKBU2.DEF",
-            "TPMRKBU3.DEF",
-            "TPMRKBU4.DEF",
-            "TPMRKBU5.DEF",
-            "TPMRKBU6.DEF",
-            // Since E24 M6 T6d2 the market's screen 4's.
-            "TPMRKCRS.PCX",
-            "TPMRKPTS.PCX",
-            "TPMRKRES.PCX",
-            "TPMRKSE1.PCX",
-            "TPMRKSE2.PCX",
-            "TPMRKSE3.PCX",
-            "TPMRKSE4.PCX",
-            "TPSHIP.PCX",
-            "TPSHIPBK.PCX",
-            // Since E24 M6 T6c1b the tavern dialog's.
-            "TPTAV01.DEF",
-            "TPTAV02.DEF",
-            "TPTAVDES.PCX",
-            "TPTAVERN.PCX",
-            "TPTAVROL.PCX",
-            "TPTAVSEL.PCX",
-            "TWCRPORT.DEF",
-            "UNIVBLDG.PCX",
-            "UNIVCOLR.DEF",
-            "UNIVERS1.PCX",
-            "UNIVERS2.PCX",
-        ]
+}
+
+#[test]
+fn the_names_are_every_table_s_of_the_file() {
+    // E24 M6 T8 (R7-7): the asset gate's names are the file's own, so that no table, a window's
+    // added later neither, can be left out of them: every string that ends as an archive's entry,
+    // found by the text alone.
+    let text = include_str!("../../../../map/layouts/adventure.toml");
+    let layout = AdventureLayout::parse(text).unwrap();
+    let names = layout.names();
+    let mut quoted = 0;
+    for line in text.lines() {
+        for text in line
+            .split('#')
+            .next()
+            .unwrap()
+            .split('"')
+            .skip(1)
+            .step_by(2)
+        {
+            let upper = text.to_ascii_uppercase();
+            if [".PCX", ".DEF", ".FNT", ".PAL"]
+                .iter()
+                .any(|e| upper.ends_with(e))
+            {
+                assert!(names.contains(&upper), "{text}");
+                quoted += 1;
+            }
+        }
+    }
+    assert!(quoted > names.len(), "{quoted}");
+    // The kinds checked field by field are among them.
+    for (named, _) in layout.dialog_names() {
+        assert!(names.contains(&named.to_ascii_uppercase()), "{named}");
+    }
+    // T1's to T5's windows, which the gate left out: the creature dialog's, the split dialog's,
+    // the army dialog's, the recruit dialog's, the hero screen's and its quick view's, the
+    // meeting's, the book's and the held artifact's cursor.
+    for name in [
+        "CRSTKPU.PCX",
+        "GPUCRDIV.PCX",
+        "GARRISON.PCX",
+        "TPRCRT.PCX",
+        "HEROSCR4.PCX",
+        "HEROQVBK.PCX",
+        "TRADE2.PCX",
+        "SPELBACK.PCX",
+        "ARTIFACT.DEF",
+    ] {
+        assert!(names.contains(name), "{name}");
+    }
+    // A hint's key and the tavern's clip are no entry of an archive.
+    assert!(
+        !names
+            .iter()
+            .any(|n| n.starts_with("BOOK.") || n.ends_with(".BIK"))
     );
 }
 
@@ -714,6 +789,33 @@ fn refuses_a_layout_that_breaks_its_rules() {
             "\"TPGateS.pcx\"",
             "\"TPGateS.def\"",
             "`TPGateS.def` is not a .PCX name",
+        ),
+        // E24 M6 T6g: the view of the world's.
+        (
+            "\"VWsymbol.def\"",
+            "\"VWsymbol\"",
+            "`VWsymbol` is not a .DEF name",
+        ),
+        (
+            "opens = 0",
+            "opens = 1",
+            "the world view opens at no zoom 1",
+        ),
+        // Every table's by its keys (E24 M6 T8, R7-7: the hero screen's and the meeting's).
+        (
+            "list_frame = \"hpsyyy.pcx\"",
+            "list_frame = \"hpsyyy.pxc\"",
+            "`hpsyyy.pxc` under `list_frame` is not a .PCX or .DEF name",
+        ),
+        (
+            "name_font = \"bigfont.fnt\"",
+            "name_font = \"bigfont.pcx\"",
+            "`bigfont.pcx` is not a .FNT name",
+        ),
+        (
+            "font_palette = \"game.pal\"\nskills",
+            "font_palette = \"game.def\"\nskills",
+            "`game.def` is not a .PAL name",
         ),
     ] {
         let text = LAYOUT.replacen(from, to, 1);

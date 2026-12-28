@@ -158,7 +158,7 @@ fn a_warning_while_the_last_one_s_sound_plays_is_silent() {
     let (_, cues) = play_heard(rules(Bugs::Original), &start, &BTreeMap::new(), 53_000).unwrap();
     let at: Vec<u32> = cues
         .iter()
-        .filter(|(_, c)| *c == Cue::Effect("timeover.wav".into()))
+        .filter(|(_, c)| *c == Cue::effect("timeover.wav"))
         .map(|(t, _)| *t)
         .collect();
     assert_eq!(at, [30_059, 50_039, 52_079]);
@@ -375,7 +375,7 @@ fn a_warning_from_outside_sounds_as_the_turn_timer_s() {
     }
     run_on(&mut l, 1, 2_300);
     let at: Vec<u32> = (l.take_cues().into_iter())
-        .filter(|(_, c)| *c == Cue::Effect("timeover.wav".into()))
+        .filter(|(_, c)| *c == Cue::effect("timeover.wav"))
         .map(|(t, _)| t)
         .collect();
     assert_eq!(at, [100, 2_200]);

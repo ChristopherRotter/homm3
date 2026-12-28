@@ -96,3 +96,31 @@ fn a_formation_moves_one_stack_a_call_and_splits_two_of_one_creature() {
     // In order already: nothing.
     assert_eq!(formed(&[(GOG, 4), (IMP, 1)]), Vec::<GameCommand>::new());
 }
+
+/// AI-QUIRK-3 (survey §5.5 #27, #82): the original's formation keeps a count in 16 signed bits
+/// (40 000 comes back as −25 536, 65 536 as 0); the port's keeps every count, in its order and in
+/// the moves that bring the army into it. It reads no profile, so the same under each.
+// covers: CPU-ARM-007
+#[test]
+fn a_formation_keeps_counts_past_16_bits() {
+    let rules = market_rules_with(40, true);
+    let stacks = [(IMP, 40_000), (GOG, 65_536)];
+    let order = army_of(&[(GOG, 65_536), (IMP, 40_000)]);
+    assert_eq!(arranged(&rules, &army_of(&stacks)), order);
+    let mut state = game(&rules, 0, |setup| {
+        setup.heroes[0].army = HeroArmy::Custom(
+            (0..)
+                .zip(stacks)
+                .map(|(slot, (creature, count))| ArmyStack {
+                    slot,
+                    creature,
+                    count,
+                })
+                .collect(),
+        );
+    });
+    let errand = Errand::of(Routine::Formation(Formation::new(&state, &rules, HERO)));
+    let commands = drive(&mut state, &rules, &mut rich(), errand);
+    assert_eq!(commands.len(), 1);
+    assert_eq!(Army::of(&state.adventure().hero(HERO).unwrap().army), order);
+}

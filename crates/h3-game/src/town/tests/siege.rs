@@ -11,8 +11,8 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use h3_adventure::{
-    AdventureCommand, AdventureEventKind, BattleStart, Combatant, Defender, Holds, ObjectSetup,
-    Pos, Scenery, TileMask,
+    AdventureCommand, AdventureEventKind, AdventurePack, BattleStart, Combatant, Defender, Holds,
+    ObjectSetup, Pos, Scenery, TileMask, Viewers,
 };
 use h3_adventure::{ArmyRef, ArmySlot};
 use h3_battle::{BattleState, Command};
@@ -28,7 +28,7 @@ use h3_towns::{
     SlotSet, TownFaction, TownSetup,
 };
 
-use super::{faction, rules_of, town_pack, towns_core_pack, towns_rules, towns_setup};
+use super::{faction, rules_edited, town_pack, towns_core_pack, towns_rules, towns_setup};
 use crate::tests::key;
 use crate::town::pool::HeroStatus;
 use crate::town::siege::{SIEGE_EXPERIENCE, raise};
@@ -63,6 +63,15 @@ fn siege_rules() -> GameRuleset {
 
 /// [`siege_rules`] with its core pack changed by `edit` first.
 fn siege_rules_with(edit: impl FnOnce(&mut ContentPack)) -> GameRuleset {
+    siege_rules_edited("t:faithful", edit, |_| {})
+}
+
+/// [`siege_rules_with`] under the profile `profile`, its adventure pack changed by `adventure` too.
+fn siege_rules_edited(
+    profile: &str,
+    edit: impl FnOnce(&mut ContentPack),
+    adventure: impl FnOnce(&mut AdventurePack),
+) -> GameRuleset {
     let mut core = towns_core_pack(false);
     core.factions[0].native_terrain = Some(key("t:rock"));
     edit(&mut core);
@@ -88,12 +97,8 @@ fn siege_rules_with(edit: impl FnOnce(&mut ContentPack)) -> GameRuleset {
         },
         war_machine: None,
     });
-    rules_of(
-        Ruleset::compile(&[core], "t:faithful").unwrap(),
-        &towns,
-        false,
-        4,
-    )
+    let core = Ruleset::compile(&[core], profile).unwrap();
+    rules_edited(core, &towns, false, 4, adventure)
 }
 
 /// [`towns_setup`] with red's hero below blue's town 1, which has `buildings` and a garrison of
@@ -149,6 +154,7 @@ fn siege_start(game: &GameState, town: Option<TownId>) -> BattleStart {
         background: 2,
         attacker_ground: None,
         town,
+        newly: Viewers::NONE,
     }
 }
 
@@ -814,6 +820,52 @@ fn a_step_onto_a_town_its_garrison_defends_starts_its_siege_from_the_tile_before
     }
 }
 
+// covers: GAM-BAT-001, TWN-SIE-001
+#[test]
+fn adv_quirk_92_a_computer_s_or_a_neutral_town_s_garrison_stands_loose() {
+    // E12 T41: a tight town's garrison without a hero, AI-QUIRK-1's flag on and off, blue's seat a
+    // computer's or a human's, or no owner: loose with the flag unless a human's.
+    for slips in [true, false] {
+        let rules = siege_rules_with(|core| {
+            let quirk = "quirk.computer.original_ai_slips".into();
+            core.profiles[0].quirks = vec![(quirk, slips)];
+        });
+        for (neutral, human) in [(false, false), (false, true), (true, true)] {
+            let mut setup = garrisoned(&rules, neutral, true);
+            setup.players[1].human = human;
+            let game = GameState::new(&rules, &setup, 7).unwrap();
+            let mut after = game.clone();
+            step_onto_gate(&rules, &mut after);
+            let mut start = siege_start(&game, Some(T1));
+            if neutral {
+                start.defender = Defender::Guards {
+                    army: garrison(&game).to_vec(),
+                };
+            }
+            let mut expected = expected_setup(&game, &rules, &start, (ROCK, None));
+            assert_eq!(expected.0.formations[1], Formation::Tight);
+            if slips && (neutral || !human) {
+                expected.0.formations[1] = Formation::Loose;
+            }
+            let fought = after.battle(RED).unwrap().state().clone();
+            assert_eq!(
+                fought,
+                battle(&rules, &expected),
+                "{slips} {neutral} {human}"
+            );
+            expected.0.formations[1] = match expected.0.formations[1] {
+                Formation::Loose => Formation::Tight,
+                Formation::Tight => Formation::Loose,
+            };
+            assert_ne!(
+                fought,
+                battle(&rules, &expected),
+                "{slips} {neutral} {human}"
+            );
+        }
+    }
+}
+
 // covers: TWN-SIE-001, TWN-CAP-003, TWN-VIS-001
 #[test]
 fn a_siege_a_step_started_is_played_and_captures_the_town_with_the_attacker_outside() {
@@ -1067,3 +1119,5 @@ fn a_visitors_siege_with_nothing_to_merge_tells_no_stack() {
 
 mod ally;
 mod held;
+mod quick;
+mod split;

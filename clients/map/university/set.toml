@@ -66,6 +66,15 @@ differing = 0
 why = "Resistance's press: 606 in an OK box over the dialog."
 
 [[dialog]]
+id = "refused-enter"
+situation = "university-wizard"
+step = "up"
+inputs = ["click:icon:1", "hover:268,240", "key:enter"]
+pointer = "keep"
+differing = 0
+why = "The refused slot's box closed by Enter with the mouse over another icon (E24 M6 T9): the status line as before the box, no hover until the mouse moves."
+
+[[dialog]]
 id = "refused-known"
 situation = "university-wizard"
 step = "up"
@@ -250,3 +259,20 @@ step = "up"
 inputs = ["click:icon:2", "rpress:gold"]
 differing = 0
 why = "On gold: GENRLTXT 243 (the resources)."
+
+[[dialog]]
+id = "skilled"
+situation = "university-skilled"
+step = "up"
+inputs = ["hover:icon:2"]
+pointer = "keep"
+differing = 0
+why = "A visitor of eight skills (E24 M6 T9, design-m6 §6.59): the skills it has not barred, as its class's; the third slot's hint."
+
+[[dialog]]
+id = "skilled-click"
+situation = "university-skilled"
+step = "up"
+inputs = ["click:icon:2"]
+differing = 0
+why = "The barred slot clicked: its box."

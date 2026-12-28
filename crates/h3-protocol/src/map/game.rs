@@ -16,12 +16,14 @@ use h3_adventure::{
     Choice as EngineChoice, ChoiceKind as EngineChoiceKind, GuardsView, HeroBonuses, HeroView,
     HireTarget as EngineHireTarget, Known as EngineKnown, KnownObject, MissionView, MonsterView,
     ObjectTypeId, ObjectView, Offer as EngineOffer, OfferKind as EngineOfferKind, OwnHeroView,
-    QuestLogEntry as EngineQuestEntry, RevealedTile as EngineRevealedTile, RewardRecord,
-    StaticTile, TileMask, TileView, UniversityPlace as EngineUniversityPlace,
+    Patrol as EnginePatrol, QuestLogEntry as EngineQuestEntry, RevealedTile as EngineRevealedTile,
+    RewardRecord, StaticTile, TileMask, TileView, UniversityPlace as EngineUniversityPlace,
     UniversityVisit as EngineVisit,
 };
-use h3_content::{CreatureTypeId, Formation as EngineFormation, HeroTypeId, ResourceId, SpellId};
-use h3_contracts::{ArmyStack as EngineStack, FortLevel, TownId};
+use h3_content::{
+    CreatureTypeId, FactionId, Formation as EngineFormation, HeroTypeId, ResourceId, SpellId,
+};
+use h3_contracts::{ArmyStack as EngineStack, FortLevel, HeroId, PlayerId, TownId};
 use h3_game::{
     AltarView, DecisionView, GameRuleset, GameState, GarrisonStackView, GarrisonView,
     GuardsSeen as EngineGuardsSeen, GuildHero as EngineGuildHero, GuildPart as EngineGuildPart,
@@ -29,10 +31,11 @@ use h3_game::{
     HeroInfo as EngineInfo, HeroQuickView as EngineQuick, HillFortView,
     HireCreature as EngineCreature, HireSeen as EngineSeen, HireView, HiredPart as EngineHiredPart,
     LevelUpView, MapGarrisonView, MarketScreen as EngineScreen, MarketSeen as EngineMarketSeen,
-    MarketView, MeetingPart as EngineMeetingPart, MonthKind, PlayerView,
-    QuickFacts as EngineQuickFacts, SlotState as EngineSlot, TavernHero as EngineTavernHero,
-    TavernHeroView as EngineTavernView, TavernPart as EngineTavernPart, ThievesGuildView,
-    TownBuildingsView, TownOwnerView, TownView, Viewer, WeekKind,
+    MarketView, MeetingPart as EngineMeetingPart, MonthKind, PlayerKind as EnginePlayerKind,
+    PlayerView, QuickFacts as EngineQuickFacts, SlotState as EngineSlot,
+    TavernHero as EngineTavernHero, TavernHeroView as EngineTavernView,
+    TavernPart as EngineTavernPart, ThievesGuildView, TownBuildingsView, TownOwnerView, TownView,
+    Viewer, WeekKind,
 };
 use h3_heroes::{
     ArtifactInstance, HeroDetails as EngineDetails, HeroReward, OfferLevels as EngineLevels,
@@ -42,21 +45,21 @@ use h3_kernel::handle::Handle;
 
 use crate::wire::WireU64;
 use crate::wire::game::{
-    Adventure, AdventureReveal, AltarItem, AltarStack, AltarWindow, Amount, ArmyStack, ArmyTold,
-    Artifact, ArtifactSale, Boat, Bonuses, Choice, ChoiceKind, Conditions, CreatureCount, Decision,
-    Defeat, DefeatReason, DetailsTold, EndReason, Formation, GameObservation, GameResult,
-    GameReveal, Garrison, GarrisonHero, GarrisonStack, Goal, GoalKind, Guards, GuardsSeen,
-    GuildHero, GuildPart, GuildPlayer, GuildRanking, GuildRow, Handicap, HeroDetails, HeroFacts,
-    HeroInfo, HeroLook, HeroLooks, HeroQuickView, HillFortRow, HillFortState, HillFortWindow, Hire,
-    HireCreature, HireSeen, HireTarget, HiredPart, Known, KnownObject as WireKnownObject, LevelUp,
-    ListedName, Loss, LossKind, LostView, Lot, MapGarrison, MapHero, MarketScreen, MarketSeen,
-    MarketWindow, MeetingPart, Monster, Month, ObeliskCount, Object, ObjectRef, Offer, OfferKind,
-    OfferLevels, OwnLook, OwnMapHero, Pictures, Player, Pos, PrimarySkill, QuestLogEntry,
-    QuestMission, QuestMonster, QuickFacts, ResourceChange, ResourceLot, RevealedArea,
-    RevealedView, Reward, SaleLots, Score, SkillLevel, SlotState, StackFacts, StartBonus,
-    StockEntry, Summoned, TavernHero, TavernHeroHead, TavernPart, ThievesGuild, Tile, Town,
-    TownBuildings, TownOwnerFacts, TradeLot, TypeLook, UniversitySeen, UniversityVisit, Victory,
-    VisitBonus, Week,
+    Adventure, AdventureReveal, AllyHero, AllySeen, AltarItem, AltarStack, AltarWindow, Amount,
+    ArmyStack, ArmyTold, Artifact, ArtifactSale, Boat, BonusArtifact, Bonuses, Choice, ChoiceKind,
+    Conditions, CreatureCount, Decision, Defeat, DefeatReason, DetailsTold, EndReason, EndTown,
+    Formation, GameObservation, GameResult, GameReveal, Garrison, GarrisonHero, GarrisonStack,
+    Goal, GoalKind, Guards, GuardsSeen, GuildHero, GuildPart, GuildPlayer, GuildRanking, GuildRow,
+    Handicap, HeroDetails, HeroFacts, HeroInfo, HeroLook, HeroLooks, HeroQuickView, HillFortRow,
+    HillFortState, HillFortWindow, Hire, HireCreature, HireSeen, HireTarget, HiredPart, Known,
+    KnownObject as WireKnownObject, LevelUp, ListedName, Loss, LossKind, LostView, Lot,
+    MapGarrison, MapHero, MarketScreen, MarketSeen, MarketWindow, MeetingPart, Monster, Month,
+    ObeliskCount, Object, ObjectRef, Offer, OfferKind, OfferLevels, OwnLook, OwnMapHero, Patrol,
+    Pictures, Player, PlayerKind, Pos, PrimarySkill, QuestLogEntry, QuestMission, QuestMonster,
+    QuickFacts, ResourceChange, ResourceLot, RevealedArea, RevealedView, Reward, SaleLots, Score,
+    SkillLevel, SlotState, StackFacts, StartBonus, StockEntry, Summoned, TavernHero,
+    TavernHeroHead, TavernPart, ThievesGuild, Tile, Town, TownBuildings, TownOwnerFacts, Trade,
+    TradeLot, TypeLook, UniversitySeen, UniversityVisit, Victory, VisitBonus, Week,
 };
 
 mod command;
@@ -65,10 +68,11 @@ mod manifest;
 mod query;
 mod world;
 
+pub(crate) use command::place_to_engine;
 pub use command::{cast_reject, command, command_to_engine, reject};
-pub use event::{events, scored};
+pub use event::{ended, events};
 pub use manifest::{host_rules, key_tables, manifest, map_offer, offer_clock};
-pub use query::{answer, book_spell, glance, moves, puzzle, rumour, town_screen};
+pub use query::{answer, book_spell, glance, held, moves, puzzle, rumour, town_screen, trade_held};
 pub use world::{world_effect, world_view};
 
 /// What `viewer` may know of the game, on the wire (`h3_game::observe`).
@@ -226,6 +230,20 @@ pub(crate) fn reveal_view(r: &h3_game::GameReveal) -> GameReveal {
     }
 }
 
+/// A trade on the wire.
+pub(crate) fn trade_view(trade: h3_game::Trade) -> Trade {
+    let h3_game::Trade {
+        heroes,
+        players,
+        visited,
+    } = trade;
+    Trade {
+        heroes: heroes.map(HeroId::raw),
+        players: players.map(PlayerId::raw),
+        visited,
+    }
+}
+
 /// A game observation on the wire.
 pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
     let h3_game::GameObservation {
@@ -238,6 +256,7 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
         treasury,
         events_today,
         decision,
+        trade,
         heroes,
         hero_looks,
         hero_list,
@@ -248,9 +267,11 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
         battle,
         days_without_town,
         quick_combat,
+        bonus_artifact,
         result,
         conditions,
         score,
+        end_town: ended,
         obelisks,
         quests,
     } = o;
@@ -270,6 +291,7 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
                      defeated,
                      handicap,
                      bonus,
+                     faction,
                  }| Player {
                     colour,
                     team,
@@ -278,6 +300,7 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
                     defeated: defeated.map(defeat),
                     handicap: handicap_wire(handicap),
                     bonus: bonus.map(start_bonus),
+                    faction: faction.map(Handle::raw),
                 },
             )
             .collect(),
@@ -285,6 +308,7 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
         treasury: treasury.clone(),
         events_today: events_today.clone(),
         decision: decision.as_ref().map(decision_view),
+        trade: trade.map(trade_view),
         heroes: heroes.iter().map(hero_info).collect(),
         hero_looks: looks_wire(hero_looks),
         hero_list: hero_list.iter().map(|hero| hero.raw()).collect(),
@@ -295,9 +319,11 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
         battle: battle.as_ref().map(crate::map::observation),
         days_without_town: *days_without_town,
         quick_combat: *quick_combat,
+        bonus_artifact: bonus_artifact.map(start_artifact),
         result: result.map(game_result),
         conditions: conditions_view(*conditions),
         score: score.map(score_wire),
+        end_town: ended.as_ref().map(end_town),
         obelisks: obelisk_count(*obelisks),
         quests: quest_log(quests),
     }
@@ -368,6 +394,22 @@ pub(super) const fn obelisk_count(
     h3_game::ObeliskCount { visited, numbered }: h3_game::ObeliskCount,
 ) -> ObeliskCount {
     ObeliskCount { visited, numbered }
+}
+
+/// The name of the town that ended the game on the wire (E24 M8 T10, v163).
+pub(super) fn end_town(town: &h3_game::EndTown) -> EndTown {
+    EndTown {
+        name: town.name.clone(),
+        listed: town.listed.map(listed_name),
+    }
+}
+
+/// A listed town name's place on the wire (E09 T88).
+const fn listed_name((record, index): (FactionId, u8)) -> ListedName {
+    ListedName {
+        faction: record.raw(),
+        index,
+    }
 }
 
 /// A won game's score on the wire (GAM-SCO-001, -002; E10 T10c, v100).
@@ -447,6 +489,15 @@ pub(super) const fn handicap_wire(handicap: h3_game::Handicap) -> Handicap {
         h3_game::Handicap::None => Handicap::None,
         h3_game::Handicap::Mild => Handicap::Mild,
         h3_game::Handicap::Severe => Handicap::Severe,
+    }
+}
+
+/// The viewer's own starting bonus's treasure (GAM-BON-004, v167).
+fn start_artifact(given: h3_game::BonusArtifact) -> BonusArtifact {
+    BonusArtifact {
+        hero: given.hero.raw(),
+        artifact: given.artifact.raw(),
+        place: command::artifact_place(given.place),
     }
 }
 
@@ -568,6 +619,18 @@ pub(super) const fn hired_part(part: EngineHiredPart) -> HiredPart {
             artifact: artifact(a),
         },
         EngineHiredPart::Spell(spell) => HiredPart::Spell { spell: spell.raw() },
+        EngineHiredPart::Patrol(held) => HiredPart::Patrol {
+            patrol: patrol(held),
+        },
+    }
+}
+
+/// A hero's patrol on the wire (protocol v154, E12 T40).
+const fn patrol(held: EnginePatrol) -> Patrol {
+    let EnginePatrol { centre, radius } = held;
+    Patrol {
+        centre: pos(centre),
+        radius,
     }
 }
 
@@ -586,8 +649,24 @@ const fn guild_row(row: EngineGuildRow) -> GuildRow {
     }
 }
 
-/// What the guild shows of a player on the wire (protocol v74).
-fn guild_player(EngineGuildPlayer { hero, creature }: EngineGuildPlayer) -> GuildPlayer {
+/// A player's kind on the wire (protocol v164, E31 T7f4).
+const fn player_kind(kind: EnginePlayerKind) -> PlayerKind {
+    match kind {
+        EnginePlayerKind::Warrior => PlayerKind::Warrior,
+        EnginePlayerKind::Builder => PlayerKind::Builder,
+        EnginePlayerKind::Explorer => PlayerKind::Explorer,
+        EnginePlayerKind::Human => PlayerKind::Human,
+    }
+}
+
+/// What the guild shows of a player on the wire (protocol v74; its kind since v164).
+fn guild_player(
+    EngineGuildPlayer {
+        hero,
+        kind,
+        creature,
+    }: EngineGuildPlayer,
+) -> GuildPlayer {
     GuildPlayer {
         hero: hero.map(
             |EngineGuildHero {
@@ -595,11 +674,12 @@ fn guild_player(EngineGuildPlayer { hero, creature }: EngineGuildPlayer) -> Guil
                  hero_type,
                  skills,
              }| GuildHero {
-                hero: hero.map(h3_contracts::HeroId::raw),
+                hero: hero.map(HeroId::raw),
                 hero_type: hero_type.raw(),
                 skills,
             },
         ),
+        kind: kind.map(player_kind),
         creature: creature.map(CreatureTypeId::raw),
     }
 }
@@ -708,7 +788,7 @@ fn decision_view(d: &DecisionView) -> Decision {
             },
         },
         DecisionView::Meeting { heroes } => Decision::Meeting {
-            heroes: heroes.map(h3_contracts::HeroId::raw),
+            heroes: heroes.map(HeroId::raw),
         },
         DecisionView::ArmyDialog { hero, group, mine } => Decision::ArmyDialog {
             hero: hero.raw(),
@@ -744,13 +824,11 @@ fn decision_view(d: &DecisionView) -> Decision {
         DecisionView::Hire(h) => Decision::Hire { hire: hire(h) },
         DecisionView::Exchange {
             hero,
-            garrison,
             object,
             removable,
             army: stacks,
         } => Decision::Exchange {
             hero: hero.raw(),
-            garrison: *garrison,
             object: object_ref(*object),
             removable: *removable,
             army: army(stacks),
@@ -842,7 +920,7 @@ fn market(view: &MarketView) -> MarketWindow {
     };
     let offers = &view.offers;
     MarketWindow {
-        hero: view.hero.map(h3_contracts::HeroId::raw),
+        hero: view.hero.map(HeroId::raw),
         place: market_seen(view.place),
         screens: offers
             .screens
@@ -880,25 +958,33 @@ fn market(view: &MarketView) -> MarketWindow {
                     .collect(),
             })
             .collect(),
-        stock: offers
-            .stock
-            .iter()
-            .map(|entry| StockEntry {
-                artifact: entry.artifact.map(Handle::raw),
-                prices: amounts(&entry.prices),
-            })
-            .collect(),
-        artifact_sales: offers
-            .artifacts
-            .iter()
-            .map(|sale| ArtifactSale {
-                place: command::artifact_place(sale.place),
-                artifact: sale.artifact.raw(),
-                prices: amounts(&sale.prices),
-            })
-            .collect(),
+        stock: stock_entries(&offers.stock),
+        artifact_sales: artifact_sales(&offers.artifacts),
         recipients: view.recipients.iter().map(|p| p.raw()).collect(),
     }
+}
+
+/// A market's stock on the wire: each entry's artifact (none once bought) and price per resource.
+fn stock_entries(stock: &[h3_game::StockEntry]) -> Vec<StockEntry> {
+    stock
+        .iter()
+        .map(|entry| StockEntry {
+            artifact: entry.artifact.map(Handle::raw),
+            prices: amounts(&entry.prices),
+        })
+        .collect()
+}
+
+/// A town window's artifacts' sale on the wire: each place that sells, its artifact and price.
+fn artifact_sales(sales: &[h3_game::ArtifactSaleOffer]) -> Vec<ArtifactSale> {
+    sales
+        .iter()
+        .map(|sale| ArtifactSale {
+            place: command::artifact_place(sale.place),
+            artifact: sale.artifact.raw(),
+            prices: amounts(&sale.prices),
+        })
+        .collect()
 }
 
 /// An offer on the wire, with the first stack of the guards its question names (E24 M8 T3b):
@@ -1161,20 +1247,22 @@ fn hero_facts(f: &EngineFacts) -> HeroFacts {
             .iter()
             .filter_map(super::morale_luck)
             .collect(),
-        stacks: f
-            .stacks
-            .iter()
-            .map(|s| StackFacts {
-                slot: s.slot,
-                attack: s.attack,
-                defense: s.defense,
-                damage: s.damage,
-                health: s.health,
-                speed: s.speed,
-                morale: s.morale,
-                luck: s.luck,
-            })
-            .collect(),
+        alliance: f.alliance,
+        stacks: f.stacks.iter().map(stack_facts).collect(),
+    }
+}
+
+/// A stack's facts on the wire (protocol v108).
+const fn stack_facts(s: &h3_game::StackFacts) -> StackFacts {
+    StackFacts {
+        slot: s.slot,
+        attack: s.attack,
+        defense: s.defense,
+        damage: s.damage,
+        health: s.health,
+        speed: s.speed,
+        morale: s.morale,
+        luck: s.luck,
     }
 }
 
@@ -1248,6 +1336,50 @@ fn hero_details(d: &EngineDetails) -> HeroDetails {
     }
 }
 
+/// An ally's hero at a town on the wire ([`AllyHero`], v165; E24 M7 T9, TWN-VEW-009): the engine's
+/// [`h3_game::AllyHeroView`], a garrison hero's details but what its hero screen does not show (the
+/// levels last offered, the base primary skills, the spells).
+pub(super) fn ally_hero(view: &h3_game::AllyHeroView) -> AllyHero {
+    AllyHero {
+        hero: view.id.raw(),
+        hero_type: view.hero_type.raw(),
+        army: view.army.iter().copied().map(army_stack).collect(),
+        seen: match &view.seen {
+            h3_game::AllySeen::Visitor { stacks, book } => AllySeen::Visitor {
+                stacks: stacks.iter().map(stack_facts).collect(),
+                book: *book,
+            },
+            h3_game::AllySeen::Held {
+                details,
+                facts,
+                formation,
+                tactics,
+            } => {
+                let HeroDetails {
+                    level,
+                    experience,
+                    skills,
+                    worn,
+                    backpack,
+                    mana,
+                    ..
+                } = hero_details(details);
+                AllySeen::Held {
+                    level,
+                    experience,
+                    skills,
+                    worn,
+                    backpack,
+                    mana,
+                    facts: hero_facts(facts),
+                    formation: formation_of(*formation),
+                    tactics: *tactics,
+                }
+            }
+        },
+    }
+}
+
 /// A hero on the map's battle bonuses on the wire (v57, E08 T115a).
 fn bonuses(b: &HeroBonuses) -> Bonuses {
     Bonuses {
@@ -1297,13 +1429,10 @@ fn town(t: &TownView) -> Town {
     Town {
         town: town.raw(),
         anchor: pos(*anchor),
-        owner: owner.map(h3_contracts::PlayerId::raw),
+        owner: owner.map(PlayerId::raw),
         faction: faction.raw(),
         name: name.clone(),
-        listed: listed.map(|(record, index)| ListedName {
-            faction: record.raw(),
-            index,
-        }),
+        listed: listed.map(listed_name),
         fort: fort_level(*fort),
         capitol: *capitol,
         built_today: *built_today,
@@ -1343,7 +1472,7 @@ fn map_garrison(v: &MapGarrisonView) -> MapGarrison {
     MapGarrison {
         object_type: object_type.raw(),
         anchor: pos(*anchor),
-        owner: owner.map(h3_contracts::PlayerId::raw),
+        owner: owner.map(PlayerId::raw),
         garrison: garrison_wire(garrison),
         removable: *removable,
     }
@@ -1699,6 +1828,7 @@ fn map_hero(h: &HeroView) -> MapHero {
         owner,
         pos: at,
         boat,
+        facing,
         own,
     } = h;
     MapHero {
@@ -1706,6 +1836,7 @@ fn map_hero(h: &HeroView) -> MapHero {
         owner: owner.raw(),
         pos: pos(*at),
         boat: *boat,
+        facing: *facing,
         own: own.as_ref().map(own_map_hero),
     }
 }
@@ -1716,17 +1847,20 @@ fn own_map_hero(h: &OwnHeroView) -> OwnMapHero {
         army: stacks,
         movement,
         max_movement,
+        can_move,
         formation,
         tactics,
         marks,
         bonuses: held,
         timed,
         spells,
+        patrol: held_patrol,
     } = h;
     OwnMapHero {
         army: army(stacks),
         movement: *movement,
         max_movement: *max_movement,
+        can_move: *can_move,
         formation: match formation {
             EngineFormation::Loose => Formation::Loose,
             EngineFormation::Tight => Formation::Tight,
@@ -1736,6 +1870,7 @@ fn own_map_hero(h: &OwnHeroView) -> OwnMapHero {
         bonuses: bonuses(held),
         timed: timed.iter().map(|ty| ty.raw()).collect(),
         spells: event::day_spells(*spells),
+        patrol: held_patrol.map(patrol),
     }
 }
 
@@ -1781,7 +1916,7 @@ fn object(o: &ObjectView) -> Object {
                 count_word,
             },
         ),
-        owner: owner.map(h3_contracts::PlayerId::raw),
+        owner: owner.map(PlayerId::raw),
         production: production.map(amount),
         guards: guards.as_ref().map(
             |GuardsView {

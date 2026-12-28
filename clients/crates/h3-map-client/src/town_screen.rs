@@ -22,7 +22,9 @@ use h3_map_view::town::dwelling;
 use h3_map_view::town::hover::{self, ClickMap, Zone};
 use h3_map_view::town::panel::{self, TownLayout};
 use h3_map_view::town::quick::{self, QuickView};
-use h3_map_view::town::sequence::{self, Display, Picture as Shown, Popup, Screen, Shows};
+use h3_map_view::town::sequence::{
+    self, BoxButton, Display, Picture as Shown, Popup, Screen, Shows,
+};
 use h3_map_view::town::shown::TownShown;
 use h3_map_view::town::{self as town_view, Table, View};
 use h3_render::Bugs;
@@ -30,7 +32,7 @@ use h3_render::screen::Screen as Pixels;
 use h3_ui::cursor::Cursor;
 use h3_ui::message::{self, MessageBox, Picture, Style};
 use h3_ui::text::Catalogue;
-use h3_ui::ui::{Dialog, State};
+use h3_ui::ui::{Dialog, Item, State};
 
 use crate::files;
 
@@ -220,19 +222,24 @@ impl<'a> Kit<'a> {
     }
 
     /// The hall over the screen and a building's dialog over it (E24 M7 T4c2), with the kingdom's
-    /// resource bar's draws `kingdom`, without the cursor; none while the hall is closed. `last`
-    /// is kept for the next call.
+    /// resource bar's draws `kingdom` and since E24 M7's leftovers (design-m7 §7.82) the bar's box
+    /// over them (the town `shown`'s: it has no picture), without the cursor; none while the hall
+    /// is closed. `last` is kept for the next call.
     ///
     /// # Errors
     /// A part does not load.
     pub fn compose_hall(
         &mut self,
         screen: &Screen<'_>,
-        kingdom: &[h3_ui::ui::Draw],
+        (shown, kingdom): (&TownShown, &[h3_ui::ui::Draw]),
         last: &mut Option<Pixels>,
     ) -> Result<Option<Pixels>, String> {
         let Some((hall, build)) = screen.hall_open() else {
             return Ok(None);
+        };
+        let boxed = match &screen.popup {
+            Some(popup) => Some(self.popup(popup, shown, &|_| None)?),
+            None => None,
         };
         let players = &self.town.player_palette;
         let draws = hall
@@ -240,7 +247,12 @@ impl<'a> Kit<'a> {
             .draws(&hall.shown, players)
             .into_iter()
             .chain(kingdom.iter().cloned())
-            .chain(build.iter().flat_map(|b| b.dialog.draws(&b.shown, players)));
+            .chain(build.iter().flat_map(|b| b.dialog.draws(&b.shown, players)))
+            .chain(
+                boxed
+                    .iter()
+                    .flat_map(|(dialog, state)| dialog.draws(state, &self.layout.player_palette)),
+            );
         let scene = Scene {
             draws: draws.map(Draw::Dialog).collect(),
             view: None,
@@ -302,22 +314,30 @@ impl<'a> Kit<'a> {
         Ok(Some(pixels))
     }
 
-    /// The button of the screen's box at `point` (E24 M7 T5d1: play's question, the spell book's
-    /// offer: its Yes or No), its picture's town `shown`'s; none without a box or a button there.
+    /// The buttons of the OK box or the question over `screen` (E24 M7 T9: its OK, or its Yes and
+    /// No, for [`Screen::give_box`]), laid out as it draws over the facts `shown`; none without a
+    /// box.
     ///
     /// # Errors
     /// The box does not lay out.
-    pub fn popup_button(
+    pub fn popup_buttons(
         &mut self,
         screen: &Screen<'_>,
         shown: &TownShown,
-        point: [i32; 2],
-    ) -> Result<Option<u16>, String> {
+    ) -> Result<Vec<BoxButton>, String> {
         let Some(popup) = &screen.popup else {
-            return Ok(None);
+            return Ok(Vec::new());
         };
         let (dialog, _) = self.popup(popup, shown, &|_| None)?;
-        Ok(dialog.button_at(point))
+        let [left, top] = dialog.place;
+        let placed = |item: &Item| match item {
+            Item::Button(button) => item.area().map(|([x, y], [w, h])| {
+                let at = [left + x, top + y];
+                (button.id, [at[0], at[1], at[0] + w, at[1] + h])
+            }),
+            _ => None,
+        };
+        Ok(dialog.items.iter().filter_map(placed).collect())
     }
 
     /// The frame count of each group of the DEF `def` (a creature's: E24 M7 T5c2, the fort's

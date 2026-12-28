@@ -88,6 +88,7 @@ fn map_of(file: &str, seats: [Option<Seat>; 8]) -> Entry {
         name: file.to_string(),
         description: String::from("A map."),
         size: 72,
+        levels: 1,
         difficulty: 1,
         victory: None,
         standard: false,

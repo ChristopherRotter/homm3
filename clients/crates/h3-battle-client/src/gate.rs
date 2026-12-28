@@ -24,6 +24,7 @@ use h3_ui::text::Catalogue;
 use h3_ui::text::pack::Pack;
 
 use crate::lods::Lod;
+use crate::writes;
 use crate::{assets, sounds, text};
 
 /// The four LOD archives of the Complete edition, in the order the gate reports them.
@@ -54,7 +55,6 @@ impl Options {
     }
 
     fn parse_with(args: &[String], env: Option<PathBuf>) -> Result<Self, String> {
-        let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
         let mut install = None;
         let mut out = None;
         let mut tables = None;
@@ -74,10 +74,8 @@ impl Options {
             *slot = Some(PathBuf::from(value));
         }
         Ok(Self {
-            install: install
-                .or(env)
-                .unwrap_or_else(|| manifest.join("../../../original-data/install")),
-            out: out.unwrap_or_else(|| manifest.join("../../out")),
+            install: install.or(env).unwrap_or_else(crate::install::default_dir),
+            out: out.unwrap_or_else(|| assets::clients_dir().join("out")),
             tables: tables.unwrap_or_else(assets::default_dir),
             keys: keys.unwrap_or_else(text::default_keys),
         })
@@ -636,9 +634,9 @@ pub fn find_ci(dir: &Path, name: &str) -> io::Result<PathBuf> {
 
 fn write(path: &Path, text: &str) -> Result<(), String> {
     if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
+        writes::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
     }
-    fs::write(path, text).map_err(|e| format!("{}: {e}", path.display()))
+    writes::write(path, text).map_err(|e| format!("{}: {e}", path.display()))
 }
 
 /// Runs `f` and measures its wall time.
@@ -665,10 +663,10 @@ mod tests {
     fn options_default_to_the_environment_then_the_repository() {
         let o = Options::parse_with(&[], Some(PathBuf::from("/env"))).unwrap();
         assert_eq!(o.install, PathBuf::from("/env"));
-        assert!(o.out.ends_with("../../out"));
+        assert!(o.out.ends_with("out"));
         let o = Options::parse_with(&[], None).unwrap();
-        assert!(o.install.ends_with("original-data/install"));
-        assert!(o.tables.ends_with("../../assets"));
+        assert_eq!(o.install, crate::install::default_dir());
+        assert!(o.tables.ends_with("assets"));
         assert!(o.keys.ends_with("text/keys.toml"));
         let o = Options::parse_with(
             &args(&[

@@ -276,10 +276,7 @@ fn a_monsters_join() {
     l.sound = Some(crate::sound::tests::sound(tiles));
     let (_, actions, _, _) = replying("ask-join");
     l.run(1060, &actions[&1060]).unwrap();
-    assert!(
-        l.take_cues()
-            .contains(&(1060, Cue::Effect("killfade.wav".into())))
-    );
+    assert!(l.take_cues().contains(&(1060, Cue::effect("killfade.wav"))));
     assert!(l.boxed.is_none());
     assert_eq!(l.answered, vec![0]);
     assert!(army(&l).contains(&Some(PEASANTS)) && !before.contains(&Some(PEASANTS)));
@@ -393,7 +390,7 @@ fn plays_answer_its_tiles_and_slots_the_records() {
     };
     gain.army[3] = Some(imps);
     let yes = start.finds[0].ask.as_mut().unwrap().yes.as_mut().unwrap();
-    yes.reveal = Reveal::Tiles(tiles.clone(), Sighted::default());
+    yes.reveal = Reveal::Tiles(tiles.clone(), Box::default());
     yes.gain = gain;
     let before = army(&run(&start, &actions, 100));
     let l = run(&start, &actions, 1060);

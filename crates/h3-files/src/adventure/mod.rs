@@ -2,7 +2,7 @@
 //! adventure-owned, `lanes.toml`): the packs with their adventure, battle and town files and the
 //! `.h3m` maps read from disk, and the adventure replay file format (TOML).
 //!
-//! Replay file format v36 (`fixtures/replays/adventure/*.toml` are examples; v2 added the
+//! Replay file format v42 (`fixtures/replays/adventure/*.toml` are examples; v2 added the
 //! difficulty and the answers, E08 T14b: a v1 file has no difficulty, reads as normal and is
 //! refused by its format version; a later file without one is malformed; v3 added the battle
 //! commands, E08 T19b1, and names each command's actor: a player by its number; v4 the system
@@ -63,7 +63,14 @@
 //! (GAM-END-009); v39 `dig <hero>`, a hero's dig on its tile, E09 T82 (TWN-DIG-001); v40 `town
 //! switch <town>`, a town screen's switch to the town, its heroes learning the guild's spells
 //! where a visitor stands, E09 T90b (TWN-GLD-005); v41 `<player> quick-combat on|off`, a player's
-//! Quick Combat setting, E24 M8 T6c (GAM-BAT-017)):
+//! Quick Combat setting, E24 M8 T6c (GAM-BAT-017); v42 `<player> fly-to <hero> <stop>
+//! <x>,<y>,<level> …`, a walk along the path stopped after its step `<stop>` (from 0), a flyer's,
+//! E12 T39 (ADV-MOV-016); v43 a map garrison's slot is `m:<slot>`, the garrison of the player's
+//! open exchange, without v13's object index, E12 T44; v44 `<player> upgrade <hero> <slot>
+//! <creature>`, a specialist's upgrade of a stack of its army into its specialty's target away from
+//! a town, E12 T46 (GAM-MAN-004); v45 `networked = true` in `[replay]`, a network game with allies,
+//! absent for every other, and `<player> pass`, the action of a trade passed to its other player, E24
+//! M6 T9 (GAM-TEM-005)):
 //!
 //! ```toml
 //! commands = [                        # the game commands in order, each after its actor:
@@ -71,6 +78,7 @@
 //!     "0 end-turn",                   #   without the hero's own tile), `<player> end-turn`
 //!     "0 walk 1 5,7,0 6,8,0",         #   `walk`: the move streamed (format 36), then
 //!     "system for 0 step",            #   the host's steps and `answer stop`
+//!     "0 fly-to 1 0 5,7,0 6,8,0",     #   `fly-to`: the walk and its stop at once (format 42)
 //!     "1 answer offer accept",        #   `<player> answer <kind> …`: an answer to the
 //!     "1 answer level-up first",      #   player's open decision, of its kind
 //!     "0 answer hire buy 2 14",       #   (a hire dialog's: `buy <creature> <amount>`,
@@ -82,8 +90,9 @@
 //!                                     #   …`: the system's for a player (format 14);
 //!     "system for 1 hand-over",       #   `hand-over`: its colour to the computer (format 33)
 //!     "system for 1 take-over",       #   `take-over`: a computer's colour made human (38)
-//!     "0 army split 1:0 1:3 5",       #   `<player> army …` (`m12:0`: a map garrison's slot,
-//!     "0 army move 1:2 m12:4",        #   format 13), `formation …`, `tactics …`,
+//!     "0 army split 1:0 1:3 5",       #   `<player> army …` (`m:4`: a slot of the open
+//!     "0 army move 1:2 m:4",          #   exchange's map garrison, format 43),
+//!     "0 formation 1 tight",          #   `formation …`, `tactics …`,
 //!     "0 artifact 1:b0 1:w2",         #   `artifact …`, `assemble …`, `disassemble …`,
 //!     "0 dismiss 1",                  #   `dismiss <hero>` (format 18): a management command
 //!     "0 build-boat 41 9,16,1",       #   `<player> build-boat <type> <x>,<y>,<level>`
@@ -167,7 +176,7 @@ use h3_contracts::{BattleSide, HeroId, PlayerId, TownId};
 use h3_game::{
     ALTAR_SLOTS, Actor, AltarAnswer, AltarPlaces, Answer, ArenaChoice, ArmyCommand, ArmyRef,
     ArmySlot, ArtifactPlace, BonusChoice, BuildingId, ChestChoice, Consent, FactionChoice,
-    GameCommand, GameRuleset, GameSetup, Handicap, HillFortAnswer, HireAnswer, Manage,
+    GameCommand, GameRuleset, GameSetup, Handicap, HeldStep, HillFortAnswer, HireAnswer, Manage,
     MarketAnswer, Position, SchoolChoice, SkillOffer, SystemCommand, TavernAnswer, TownArmy,
     TownCommand, TownHeroChange, UniversityAnswer,
 };
@@ -478,6 +487,10 @@ pub fn format_command(actor: Actor, command: &GameCommand) -> String {
         GameCommand::Adventure(AdventureCommand::Walk { hero, path }) => {
             format_path(format!("{player} walk {}", hero.raw()), path)
         }
+        // Format v42 (E12 T39, ADV-MOV-016).
+        GameCommand::Adventure(AdventureCommand::FlyTo { hero, path, stop }) => {
+            format_path(format!("{player} fly-to {} {stop}", hero.raw()), path)
+        }
         // Format v8 (E08 T84b2).
         GameCommand::Adventure(AdventureCommand::BuildBoat {
             object_type,
@@ -760,14 +773,15 @@ fn parse_answer<'w>(mut words: impl Iterator<Item = &'w str>) -> Option<Answer> 
 }
 
 /// An army slot as `<army>:<slot>`: the army a hero's id, `g` for the group, `t<town>` for a
-/// town's garrison (E09 T8b2b: the garrison's merge's events; no command names it), or since
-/// format v13 `m<index>` for a map garrison by its object index (E08 T114a2).
+/// town's garrison (E09 T8b2b: the garrison's merge's events; no command names it), or `m` for the
+/// map garrison of the player's open exchange (E08 T114a2; since format v43 without its object
+/// index, v13's `m<index>`).
 fn format_slot(at: ArmySlot) -> String {
     match at.army {
         ArmyRef::Hero(hero) => format!("{}:{}", hero.raw(), at.slot),
         ArmyRef::Group => format!("g:{}", at.slot),
         ArmyRef::Garrison(town) => format!("t{}:{}", town.raw(), at.slot),
-        ArmyRef::MapGarrison(index) => format!("m{index}:{}", at.slot),
+        ArmyRef::MapGarrison => format!("m:{}", at.slot),
     }
 }
 
@@ -816,6 +830,30 @@ fn format_manage(command: &Manage) -> String {
         Manage::Disassemble { hero, at } => format!("disassemble {} {}", hero.raw(), at.0),
         // Format v18 (E09 T38b2): a hero's dismissal.
         Manage::Dismiss { hero } => format!("dismiss {}", hero.raw()),
+        // Format v44 (E12 T46): a specialist's upgrade away from a town.
+        Manage::Upgrade { hero, slot, target } => {
+            format!("upgrade {} {slot} {}", hero.raw(), target.raw())
+        }
+        // Format v45 (E24 M6 T9): a trade's action passed.
+        Manage::Pass => "pass".into(),
+        // Format v46 (E24 M6 T9): a held artifact's steps, each two words after the place it is
+        // taken from.
+        Manage::Held { from, ref steps } => {
+            let mut words = format!("held {}", format_place(from));
+            for step in steps {
+                let (kind, place) = match *step {
+                    HeldStep::Drop { hero, at } => ("drop", format_place((hero, at))),
+                    HeldStep::Assemble { hero, at } => {
+                        ("assemble", format!("{}:{}", hero.raw(), at.0))
+                    }
+                    HeldStep::Disassemble { hero, at } => {
+                        ("disassemble", format!("{}:{}", hero.raw(), at.0))
+                    }
+                };
+                words.push_str(&format!(" {kind} {place}"));
+            }
+            words
+        }
     }
 }
 
@@ -824,10 +862,10 @@ fn parse_slot(word: &str) -> Option<ArmySlot> {
     let (army, slot) = word.split_once(':')?;
     let army = match army {
         "g" => ArmyRef::Group,
-        id => match (id.strip_prefix('t'), id.strip_prefix('m')) {
-            (Some(town), _) => ArmyRef::Garrison(TownId::new(town.parse().ok()?)),
-            (_, Some(index)) => ArmyRef::MapGarrison(index.parse().ok()?),
-            (None, None) => ArmyRef::Hero(HeroId::new(id.parse().ok()?)),
+        "m" => ArmyRef::MapGarrison,
+        id => match id.strip_prefix('t') {
+            Some(town) => ArmyRef::Garrison(TownId::new(town.parse().ok()?)),
+            None => ArmyRef::Hero(HeroId::new(id.parse().ok()?)),
         },
     };
     Some(ArmySlot {
@@ -903,6 +941,40 @@ fn parse_manage<'a>(kind: &str, words: &mut impl Iterator<Item = &'a str>) -> Op
             hero: hero(next())?,
             at: Position(next()?.parse().ok()?),
         },
+        "upgrade" => Manage::Upgrade {
+            hero: hero(next())?,
+            slot: next()?.parse().ok()?,
+            target: CreatureTypeId::from_raw(next()?.parse().ok()?),
+        },
+        "pass" => Manage::Pass,
+        "held" => {
+            let from = parse_place(next()?)?;
+            let mut steps = Vec::new();
+            while let Some(kind) = next() {
+                let place = next()?;
+                let position = || {
+                    let (hero, at) = place.split_once(':')?;
+                    let hero = HeroId::new(hero.parse().ok()?);
+                    Some((hero, Position(at.parse().ok()?)))
+                };
+                steps.push(match kind {
+                    "drop" => {
+                        let (hero, at) = parse_place(place)?;
+                        HeldStep::Drop { hero, at }
+                    }
+                    "assemble" => {
+                        let (hero, at) = position()?;
+                        HeldStep::Assemble { hero, at }
+                    }
+                    "disassemble" => {
+                        let (hero, at) = position()?;
+                        HeldStep::Disassemble { hero, at }
+                    }
+                    _ => return None,
+                });
+            }
+            Manage::Held { from, steps }
+        }
         _ => Manage::Dismiss {
             hero: hero(next())?,
         },
@@ -978,22 +1050,27 @@ pub fn parse_command(text: &str) -> Result<(Actor, GameCommand)> {
         Some("battle") => GameCommand::Battle(parse_battle(words.by_ref()).ok_or_else(bad)?),
         // Format v14 (E16 M5 T14): the system actor's own commands.
         Some("for") => GameCommand::System(parse_system(words.by_ref()).ok_or_else(bad)?),
-        // Format v36 (F5): `walk`, a streamed move.
-        Some(word @ ("move" | "walk")) => {
+        // Format v36 (F5): `walk`, a streamed move; format v42 (E12 T39): `fly-to`, with its stop
+        // before the path.
+        Some(word @ ("move" | "walk" | "fly-to")) => {
             let hero = words
                 .next()
                 .and_then(|w| w.parse().ok())
                 .map(HeroId::new)
                 .ok_or_else(bad)?;
+            let stop = match word {
+                "fly-to" => words.next().and_then(|w| w.parse().ok()).ok_or_else(bad)?,
+                _ => 0,
+            };
             let path = words
                 .by_ref()
                 .map(parse_pos)
                 .collect::<Option<Vec<_>>>()
                 .ok_or_else(bad)?;
-            GameCommand::Adventure(if word == "walk" {
-                AdventureCommand::Walk { hero, path }
-            } else {
-                AdventureCommand::MoveHero { hero, path }
+            GameCommand::Adventure(match word {
+                "walk" => AdventureCommand::Walk { hero, path },
+                "fly-to" => AdventureCommand::FlyTo { hero, path, stop },
+                _ => AdventureCommand::MoveHero { hero, path },
             })
         }
         // Format v8 (E08 T84b2): a Shipyard's boat without a visit.
@@ -1170,7 +1247,7 @@ pub fn parse_command(text: &str) -> Result<(Actor, GameCommand)> {
         // Format v6 (E08 T51a): the management commands; v18 (E09 T38b2) the dismissal.
         Some(
             kind @ ("army" | "formation" | "tactics" | "artifact" | "assemble" | "disassemble"
-            | "dismiss"),
+            | "dismiss" | "upgrade" | "pass" | "held"),
         ) => GameCommand::Manage(parse_manage(kind, &mut words).ok_or_else(bad)?),
         _ => return Err(bad()),
     };
@@ -1206,6 +1283,10 @@ struct Meta {
     /// written only when set, absent: false.
     #[serde(default, skip_serializing_if = "crate::is_false")]
     endless: bool,
+    /// Since format v45 (E24 M6 T9, GAM-TEM-005): a network game with allies; written only when
+    /// set, absent: false.
+    #[serde(default, skip_serializing_if = "crate::is_false")]
+    networked: bool,
     packs: Vec<[String; 2]>,
     profile: String,
     /// The game options that differ from their defaults, by key (E18 T4); written only when
@@ -1370,6 +1451,7 @@ pub fn replay_to_toml(replay: &Replay) -> Result<String> {
             seed: replay.seed.to_string(),
             difficulty: Some(replay.difficulty),
             endless: replay.endless,
+            networked: replay.networked,
             packs: h
                 .packs
                 .iter()
@@ -1452,6 +1534,7 @@ pub fn parse_replay(text: &str) -> Result<Replay> {
             .map_err(|_| AdventureFileError::Format(format!("bad seed `{}`", m.seed)))?,
         difficulty,
         endless: m.endless,
+        networked: m.networked,
         players: f
             .players
             .into_iter()

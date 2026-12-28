@@ -130,3 +130,12 @@ shots = [4999, 5000, 5065, 5066, 5133]
 differing = 0
 why = "The clip's last frame at 5000 and its first again at 5066 (it circles)."
 
+
+[[dialog]]
+id = "guild"
+situation = "tavern-red"
+step = "up"
+inputs = ["230:click:thieves", "700:key:enter", "850:hover:recruit", "1000:hover:790,595"]
+shots = [220, 240, 690, 701, 766, 767, 834, 860, 900, 1010]
+differing = 0
+why = "The Thieves' Guild opened by its button at 230 and left by Enter (its Exit's key) at 700 (E24 M6 T9, design-m6 §6.59): the clip where it stood, its next frame at once, the rest a period apart from there; the status line the button's until the pointer moves."

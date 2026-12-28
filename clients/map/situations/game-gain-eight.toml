@@ -1,0 +1,28 @@
+# A scripted game's reward whose eighth and ninth artifacts each complete a combination (E24 M6 T9,
+# MCL-STUB-148; clients/map/sequences.toml `game-gain-eight`; docs/epics/E24-design-m6.md §6.48):
+# `game-gain-box` with nine artifacts in Pandora's Box: seven of no combination that change nothing
+# the panels show, the Ring of Vitality (94: the Elixir of Life's last part), the Dead Man's Boots
+# (56: the Cloak of the Undead King's). `grant_rewards` shows a box of eight pictures before it gives
+# its eighth (0x4A0458): the Elixir's question comes after that box, the Cloak's before the ninth's
+# own.
+size = 36
+terrain = "grass"
+explored = "start"
+heroes = [
+    { at = [12, 12], class = 1, map_army = [[0, 15], [2, 5]], worn = [
+        [2, 54], [1, 55], [6, 95], [9, 96],
+    ] },
+    { at = [4, 28], class = 5, map_army = [[28, 20]] },
+    { at = [33, 33], owner = 1, class = 6 },
+]
+towns = [{ at = [6, 6], faction = 0, owner = 0, buildings = "fort" }]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [4, 28] }
+reselect = [12, 12]
+view = [3, 4, 0]
+
+[[objects]]
+def = "AVA0128.def"
+at = [13, 12]
+rewards = { artifacts = [52, 53, 63, 64, 65, 73, 74, 94, 56] }

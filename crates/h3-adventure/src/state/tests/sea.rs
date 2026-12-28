@@ -180,6 +180,7 @@ fn a_walker_boards_an_empty_boat_and_its_walk_ends_there() {
                 owner: RED,
                 pos: p(3, 2),
                 boat: None,
+                facing: 2,
             },
             seen_by: Viewers::NONE.with(PlayerId::new(1)),
         }
@@ -580,7 +581,7 @@ fn a_boat_lands_on_a_free_coastal_tile_and_is_left_behind_facing_the_landing_s_w
     let mut state = fresh.clone();
     aboard(&mut state, 0, 1500);
     assert_eq!(
-        state.observe(&rules.0, &rules.1, RED).heroes[0].boat,
+        state.observe(&rules.0, &rules.1, &[], RED).heroes[0].boat,
         Some(0)
     );
     let (outcome, events) = sail(&mut state, &rules, &[], &[p(2, 2)]).unwrap();
@@ -621,7 +622,7 @@ fn a_boat_lands_on_a_free_coastal_tile_and_is_left_behind_facing_the_landing_s_w
         }]
     );
     assert!(events[1].seen_by.contains(RED));
-    let view = state.observe(&rules.0, &rules.1, RED);
+    let view = state.observe(&rules.0, &rules.1, &[], RED);
     assert_eq!(view.heroes[0].boat, None);
     assert!(view.boats.contains(&crate::BoatView {
         tile: p(3, 2),
@@ -692,6 +693,7 @@ fn a_landing_into_another_player_s_sight_shows_the_hero_on_land() {
                 owner: RED,
                 pos: p(5, 6),
                 boat: None,
+                facing: 5,
             },
             seen_by: blue,
         }

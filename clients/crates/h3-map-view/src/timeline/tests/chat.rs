@@ -5,7 +5,7 @@
 use super::seats::{CHATS, recorded_samples, samples, seated};
 use super::*;
 
-use crate::clock::{Line, Said};
+use crate::clock::{ChatLine, Line, Linked, Said};
 
 /// The test rules with the ping's word (the tables' catalogue holds no original text).
 fn chat_rules() -> Rules {
@@ -62,6 +62,14 @@ fn the_chat_edit_takes_every_key_while_it_is_open() {
     l.run(2, &keys).unwrap();
     assert_eq!(edited(&l), Some(("e 12x".into(), 5)));
     assert!(l.held.is_none());
+    // V is a letter too (E24 M6 T9).
+    let mut typing = l.clone();
+    typing.run(3, &[Action::World]).unwrap();
+    assert_eq!(edited(&typing), Some(("e 12xv".into(), 6)));
+    // S too, which saves nothing then (E24 M8, `adventure_key_down_chat_gate` 0x408C49).
+    typing.run(4, &[Action::Save]).unwrap();
+    assert_eq!(edited(&typing), Some(("e 12xvs".into(), 7)));
+    assert!(typing.dialog_asked().is_none());
     // The direction keys: left, home, right, end move the caret; the others nothing; Tab nothing.
     l.run(3, &[Action::Step(Direction::West)]).unwrap();
     assert_eq!(edited(&l).map(|e| e.1), Some(4));
@@ -191,6 +199,20 @@ fn a_line_from_outside_shows_at_its_millisecond_with_its_sound() {
 }
 
 #[test]
+fn a_player_s_leaving_sounds_its_own_sample() {
+    // E24 M8 T8b (`chat_message_leave` 0x553B60): playexit.wav, a line while it plays none.
+    let (start, ..) = seated("chat-typing");
+    let mut l = Loop::start(chat_rules(), &start).unwrap();
+    let left = Said::Link(Linked::Left(1));
+    l.hear(1, left.clone());
+    l.hear(2, Said::Turn(0));
+    (1..=2).for_each(|t| l.run(t, &[]).unwrap());
+    assert_eq!(l.chat.shown(), [left, Said::Turn(0)]);
+    let cues = samples(&l.take_cues());
+    assert_eq!(cues, [alloc::format!("1 {} 1", seats::CHAT_SAMPLES[2])]);
+}
+
+#[test]
 fn a_line_from_outside_known_from_the_start_shows_as_one_heard() {
     // E24 M8 T5c1: the window's headless check of its own run knows its lines from the start.
     let (mut start, ..) = seated("chat-typing");
@@ -219,6 +241,43 @@ fn the_replay_gives_a_line_from_outside_again_when_it_runs_again() {
     replay.at(500).unwrap();
     assert_eq!(replay.typed().len(), 1);
     assert_eq!(replay.chat().len(), 2);
+}
+
+#[test]
+fn the_chat_a_battle_leaves_takes_the_map_s_place_at_its_hand_over() {
+    // E24 M8 (design-m8 §8.55): a line on the map at 100; the battle handed over at 300 left it
+    // and one of its own, drawn 5 s before by the map's clock, which stood still.
+    let (start, ..) = seated("chat-typing");
+    let mut replay = crate::replay::Replay::new(chat_rules(), &start, BTreeMap::new()).unwrap();
+    replay.hear(100, &Said::Turn(1));
+    replay.at(300).unwrap();
+    let mut lines = replay.chat();
+    assert_eq!(lines.len(), 1);
+    lines.push(ChatLine {
+        said: Said::Turn(2),
+        drawn: Some(-4_700),
+    });
+    replay.chat_left(300, &lines);
+    replay.hear(300, &Said::Turn(3));
+    replay.at(600).unwrap();
+    let said: Vec<Said> = replay.chat().into_iter().map(|l| l.said).collect();
+    assert_eq!(said, [1, 2, 3].map(Said::Turn));
+    assert_eq!(replay.map().drawn.chat.len(), 3, "drawn over the map");
+    // Run again from before it, and from its start with what is known: the same.
+    replay.give(350, Action::Tab);
+    replay.at(600).unwrap();
+    assert_eq!(replay.chat()[1].drawn, Some(-4_700));
+    let start = Start {
+        chat: ChatStart {
+            heard: vec![(100, Said::Turn(1)), (300, Said::Turn(3))],
+            left: vec![(300, lines)],
+            ..start.chat.clone()
+        },
+        ..start
+    };
+    let mut again = crate::replay::Replay::new(chat_rules(), &start, BTreeMap::new()).unwrap();
+    again.at(600).unwrap();
+    assert_eq!(again.chat(), replay.chat());
 }
 
 #[test]

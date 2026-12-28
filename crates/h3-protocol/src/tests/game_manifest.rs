@@ -15,7 +15,9 @@ use super::game::{RULES, round_trips};
 use crate::map;
 use crate::map::game::{host_rules, key_tables, manifest, map_offer, offer_clock};
 use crate::session::game::{Allowance, Clock};
-use crate::wire::game::{Computer, GameRecordHeader, HostRules, MapIdentity, MapOffer, OfferClock};
+use crate::wire::game::{
+    Computer, GameRecordHeader, HostRules, MapIdentity, MapOffer, OfferClock, SeatKind,
+};
 use crate::wire::{ServerMessage, WireU64};
 
 /// A golden adventure replay's map, as the manifest names it.
@@ -103,17 +105,18 @@ fn a_map_offer_names_the_maps_size_players_and_rules() {
     let all_seeing = ("duel", String::from("Duel"));
     let clock = Clock {
         turn_ms: Some(240_000),
+        begin_ms: None,
         level_up_ms: None,
-        battle: Allowance {
+        battle: Some(Allowance {
             base_ms: u64::MAX,
             increment_ms: 10_000,
-        },
+        }),
     };
     let offer = map_offer(
         all_seeing,
-        (rules, &setup),
+        (rules, &setup, Vec::from([SeatKind::Any, SeatKind::Human])),
         at,
-        (Computer::AllSeeing, &clock),
+        (Computer::AllSeeing, &clock, true),
     );
     let m = manifest(rules, at);
     assert_eq!(
@@ -124,6 +127,7 @@ fn a_map_offer_names_the_maps_size_players_and_rules() {
             size: 36,
             levels: 2,
             players: Vec::from([0, 1]),
+            kinds: Vec::from([SeatKind::Any, SeatKind::Human]),
             difficulty: 1,
             packs: m.packs,
             profile: m.profile,
@@ -134,9 +138,10 @@ fn a_map_offer_names_the_maps_size_players_and_rules() {
             clock: OfferClock {
                 turn_ms: Some(240_000),
                 level_up_ms: None,
-                battle_ms: u32::MAX,
+                battle_ms: Some(u32::MAX),
                 increment_ms: 10_000,
             },
+            saves: true,
         }
     );
     round_trips(&offer);
@@ -144,8 +149,8 @@ fn a_map_offer_names_the_maps_size_players_and_rules() {
     let unlimited = OfferClock {
         turn_ms: None,
         level_up_ms: None,
-        battle_ms: 180_000,
-        increment_ms: 10_000,
+        battle_ms: None,
+        increment_ms: 0,
     };
     assert_eq!(offer_clock(&Clock::UNLIMITED), unlimited);
 }
@@ -157,13 +162,14 @@ fn the_rules_for_hosts_maps_name_a_map_offers_rules_and_no_map() {
     let rules = &*RULES;
     let clock = Clock {
         turn_ms: None,
+        begin_ms: None,
         level_up_ms: Some(u64::MAX),
-        battle: Allowance {
+        battle: Some(Allowance {
             base_ms: 180_000,
             increment_ms: 10_000,
-        },
+        }),
     };
-    let listed = host_rules("custom", (rules, 3), (Computer::Fair, &clock));
+    let listed = host_rules("custom", (rules, 3), (Computer::Fair, &clock, false));
     let m = manifest(rules, golden_map());
     assert_eq!(
         listed,
@@ -178,9 +184,10 @@ fn the_rules_for_hosts_maps_name_a_map_offers_rules_and_no_map() {
             clock: OfferClock {
                 turn_ms: None,
                 level_up_ms: Some(u32::MAX),
-                battle_ms: 180_000,
+                battle_ms: Some(180_000),
                 increment_ms: 10_000,
             },
+            saves: false,
         }
     );
     round_trips(&listed);
@@ -262,7 +269,8 @@ fn a_game_records_header_round_trips_in_serdes_default_form() {
 }
 
 /// E16 M5 T8a (v45): a seat's `GameJoined` carries the game's manifest, as its record's header;
-/// its last number since T8b (v46), whether it may be watched since T24 (v68).
+/// its last number since T8b (v46), whether it may be watched since T24 (v68), the players' names
+/// and whether it may be saved since E24 M8 (v168).
 #[test]
 fn a_seats_joined_round_trips_in_serdes_default_form() {
     let manifest = manifest(&RULES, golden_map());
@@ -273,6 +281,8 @@ fn a_seats_joined_round_trips_in_serdes_default_form() {
         manifest: manifest.clone(),
         last: Some(5),
         spectators: true,
+        names: Vec::from(["Ann".into(), String::new()]),
+        saves: true,
     };
     round_trips(&joined);
     let text = serde_json::to_string(&joined).unwrap();
@@ -280,7 +290,7 @@ fn a_seats_joined_round_trips_in_serdes_default_form() {
     assert_eq!(
         text,
         format!(
-            r#"{{"GameJoined":{{"game":4,"player":1,"token":"t","manifest":{manifest},"last":5,"spectators":true}}}}"#
+            r#"{{"GameJoined":{{"game":4,"player":1,"token":"t","manifest":{manifest},"last":5,"spectators":true,"names":["Ann",""],"saves":true}}}}"#
         )
     );
 }

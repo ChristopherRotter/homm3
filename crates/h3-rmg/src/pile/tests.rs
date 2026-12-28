@@ -652,6 +652,7 @@ fn a_sites_faults_are_refused() {
             prototype: building,
             serial: 1,
             count: 5,
+            value: 0,
         }),
     };
     assert_eq!(item.entrance(&o), [3, 4]);
@@ -699,6 +700,7 @@ fn discarded_objects_give_back_their_uses() {
         prototype: monster,
         serial: 2,
         count: 9,
+        value: 0,
     });
     let mut pile = Pile::new();
     for item in [jailed(1), jailed(7), seer, guard, treasure(pickup)] {

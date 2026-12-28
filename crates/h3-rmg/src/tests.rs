@@ -718,7 +718,7 @@ fn no_trace_keeps_nothing() {
     };
     t.step_end(
         0,
-        StepState::new(&template, &Cells::new(36, 1), &[], &[], None),
+        StepState::new(&template, &[None; 8], &Cells::new(36, 1), &[], &[], None),
     );
     assert_eq!(t, NoTrace);
     assert_eq!((SITE_WATER, SITE_TEMPLATE), (0x537C89, 0x549975));

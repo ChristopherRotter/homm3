@@ -3,12 +3,14 @@
 //! `docs/epics/E09-design.md` §7); since E09 T8a1 (map import v18, §8) the towns' type, owners and
 //! formations.
 
-use h3_adventure::{Holds, Pos as TilePos, TileMask};
+use std::collections::BTreeSet;
+
+use h3_adventure::{COMPUTER_KINDS, HUMAN_KIND, Holds, Patrol, Pos as TilePos, TileMask};
 use h3_content::{FactionId, Formation, HeroTypeId, SpellId};
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_game::{
-    BuildingsSetup, FactionChoice, FactionSet, GameRuleset, GameSetup, GarrisonCreature,
-    GarrisonStack, MainTown, SlotSet, TownEventSetup, TownFaction, TownSetup,
+    BuildingsSetup, ComputerKind, FactionChoice, FactionSet, GameRuleset, GameSetup, GameState,
+    GarrisonCreature, GarrisonStack, MainTown, SlotSet, TownEventSetup, TownFaction, TownSetup,
 };
 
 use super::import::{ROE, SOD, object, template};
@@ -138,7 +140,7 @@ fn a_town_is_typed_with_its_owner_and_formation() {
     );
     // The game builds them: one record per town of the static map, red's main town its own.
     let rules = &*SOD;
-    let state = h3_game::GameState::new(rules, &setup, 3).unwrap();
+    let state = GameState::new(rules, &setup, 3).unwrap();
     assert_eq!(state.adventure().map().towns(), [0, 1]);
     // A town of a colour nobody plays is refused, as every ownable object's.
     m.objects[1] = object(6, 7, 1, town_body(3));
@@ -296,6 +298,49 @@ fn an_roe_maps_random_town_flag_adds_nothing_beside_its_bits() {
             Some(FactionChoice::Fixed(castle))
         )
     );
+}
+
+// covers: GAM-SET-005
+#[test]
+fn adv_quirk_95_a_colour_s_ai_tactic_is_its_computer_s_kind() {
+    let kinds = [
+        (1, Some(ComputerKind::Warrior)),
+        (2, Some(ComputerKind::Builder)),
+        (3, Some(ComputerKind::Explorer)),
+        (0, None),
+        (-1, None),
+        (4, None),
+        (i8::MIN, None),
+        (i8::MAX, None),
+    ];
+    for v in [Version::RoE, Version::Ab, Version::Sod] {
+        let mut m = town_map(v);
+        for (code, kind) in kinds {
+            details(&mut m).ai_tactic = code;
+            // The map's setting whoever plays the colour: who does is not the map's to say.
+            for human in [true, false] {
+                m.players[0].human = human;
+                m.players[0].computer = !human;
+                let mut setup = imported(&m);
+                assert_eq!(setup.players[0].start.kind, kind, "{v:?}, {code}, {human}");
+                assert_eq!(setup.players[0].human, human);
+                // A human's seat has the human's kind; made a computer's before the build, the
+                // map's, or a drawn one where the map sets none.
+                let played = |setup: &GameSetup, seed| {
+                    let state = GameState::new(&SOD, setup, seed).unwrap();
+                    state.adventure().kind(PlayerId::new(0)).unwrap()
+                };
+                if human {
+                    assert_eq!(played(&setup, 1), HUMAN_KIND);
+                    setup.players[0].human = false;
+                }
+                let seen: BTreeSet<u8> = (0..12).map(|seed| played(&setup, seed)).collect();
+                let expected =
+                    kind.map_or(0..COMPUTER_KINDS, |kind| kind.number()..kind.number() + 1);
+                assert_eq!(seen, expected.collect());
+            }
+        }
+    }
 }
 
 // covers: TWN-SET-001
@@ -676,6 +721,52 @@ fn a_hero_right_of_a_towns_entrance_moves_onto_it() {
     assert_eq!(prisoners, [hero_type(7)]);
 }
 
+// covers: GAM-HER-007
+#[test]
+fn a_hero_s_patrol_is_the_map_s_radius_around_the_tile_it_starts_on() {
+    let patrolling = |owner, hero_type, patrol| {
+        let mut body = hero_body(owner, hero_type);
+        if let Body::Hero(hero) = &mut body {
+            hero.patrol = patrol;
+        }
+        body
+    };
+    let around = |x, y, radius| {
+        Some(Patrol {
+            centre: TilePos::new(x, y, 0),
+            radius,
+        })
+    };
+    for version in [Version::RoE, Version::Ab, Version::Sod] {
+        let of = |[placed, moved, random, held]: [u8; 4]| {
+            let mut m = town_map(version);
+            m.objects.push(object(6, 7, 1, town_body(0)));
+            m.objects.push(object(3, 1, 2, patrolling(0, 1, placed)));
+            // Right of the entrances (4, 4) and (4, 7): moved onto them first (TWN-SET-010).
+            m.objects.push(object(6, 4, 2, patrolling(0, 0, moved)));
+            m.objects.push(object(6, 7, 3, patrolling(0, 0xFF, random)));
+            // A prisoner's centre is its Prison's entrance.
+            m.objects.push(object(7, 1, 4, patrolling(0xFF, 7, held)));
+            let setup = imported(&m);
+            assert_eq!((setup.heroes.len(), setup.prisoners.len()), (3, 1));
+            let heroes = setup.heroes.iter().map(|hero| hero.patrol);
+            let held = setup.prisoners.iter().map(|hero| hero.patrol);
+            heroes.chain(held).collect::<Vec<_>>()
+        };
+        assert_eq!(
+            of([5, 0, 127, 1]),
+            [
+                around(2, 1, 5),
+                around(4, 4, 0),
+                around(4, 7, 127),
+                around(6, 1, 1)
+            ]
+        );
+        // None with the byte's top bit set: 0xFF in the maps, any other as the original reads it.
+        assert_eq!(of([0xFF, 0x80, 0xC8, 0xFF]), [None; 4]);
+    }
+}
+
 // covers: TWN-SET-010
 #[test]
 fn a_hero_on_another_team_s_town_s_entrance_is_refused() {
@@ -758,7 +849,7 @@ fn a_random_hero_is_a_placed_hero_without_its_type() {
     assert_eq!(hero.details.experience, Some(1234));
     assert!(matches!(&hero.army, h3_game::HeroArmy::Custom(stacks) if stacks.len() == 1));
     // The build draws its type (TWN-SET-008, E09 T7b1): one the map allows, taken by its owner.
-    let game = h3_game::GameState::new(&SOD, &setup, 1).unwrap();
+    let game = GameState::new(&SOD, &setup, 1).unwrap();
     let drawn = game.hero(HeroId::new(0)).unwrap().hero_type;
     assert!(setup.allowed_heroes.contains(&drawn));
     // AB's spell byte beside a random hero's type: the spell alone (the type's own unknown).
@@ -793,7 +884,7 @@ fn a_main_town_generating_a_hero_gets_one_on_its_entrance() {
     // town's entrance, its id after the map's heroes.
     details(&mut m).main_town.as_mut().unwrap().generate_hero = true;
     let setup = imported(&m);
-    let game = h3_game::GameState::new(&SOD, &setup, 1).unwrap();
+    let game = GameState::new(&SOD, &setup, 1).unwrap();
     let id = HeroId::new(u16::try_from(setup.heroes.len()).unwrap());
     let hero = game.adventure().hero(id).unwrap();
     assert_eq!(

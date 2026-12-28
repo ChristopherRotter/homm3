@@ -35,26 +35,26 @@
 //!
 //! An adapter: it reads files and drives the window.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use h3_assets::wav::Pcm;
 use h3_battle_client::audio::{HostSound, Library};
 use h3_battle_client::battle::{Ground, Source};
+use h3_battle_client::folder;
 use h3_battle_client::game_seat::GameSeat;
 use h3_battle_client::live::Computer;
 use h3_battle_client::window::{Flow, Frame, Hosted, Prepared, Presses, Setup, Took};
 use h3_render::screen::{Screen, Widening};
 use h3_sdl::{Key, Window};
+use h3_ui::chat::Sent;
 use h3_ui::cursor::Cursor;
 use h3_ui::keys::Window as Own;
 use h3_view::anim::Speed;
 use h3_view::game_record::{self, GameBattle};
 use h3_view::keys::Keys;
 use h3_view::options::Settings;
-
-/// The combat options' file looked for in the working directory (`h3-view window`'s).
-const SETTINGS_FILE: &str = "settings.toml";
 
 /// The longest a live battle's pass waits for input (E24 M5 T6a, *provisional*): the host serves
 /// the seat before each pass, so its answers and the other side's turns come within it (the
@@ -70,6 +70,9 @@ pub struct Battles {
     /// The combat options' settings as last read, and their file.
     settings: Settings,
     settings_path: PathBuf,
+    /// Whether they wait for their sounds (E24 M6 T9: the player's `wait_for_sounds`; a record's
+    /// always).
+    pub(crate) waits: bool,
 }
 
 impl Battles {
@@ -122,7 +125,7 @@ impl Battles {
         };
         let known: Vec<&str> = Key::ALL.iter().map(|k| k.name()).collect();
         keys.check(&known)?;
-        let settings_path = PathBuf::from(SETTINGS_FILE);
+        let settings_path = folder::file(folder::SETTINGS)?;
         let settings = read_settings(&settings_path)?;
         let source = Source {
             input: record.to_path_buf(),
@@ -142,6 +145,7 @@ impl Battles {
             keys,
             settings,
             settings_path,
+            waits: true,
         })
     }
 
@@ -174,6 +178,7 @@ impl Battles {
             source: self.source.clone(),
             keys: self.keys.clone(),
             settings: self.settings,
+            waits: self.waits,
             settings_path: self.settings_path.clone(),
         }
     }
@@ -216,6 +221,8 @@ pub struct Shown {
     /// Where the mouse stood over the battle's frame at its end (E24 M4 T6, R5-5: the map's
     /// mouse then; none outside the window).
     pub pointer: Option<(i32, i32)>,
+    /// The host left it open ([`Served::left`]).
+    pub left: bool,
 }
 
 /// What the window's run asks of a hosted battle.
@@ -292,7 +299,7 @@ pub fn host(
             return Ok((not.sound, Shown::default()));
         }
     };
-    let shown = pass(win, &mut hosted, run, lines, (None, None));
+    let shown = pass(win, &mut hosted, run, lines, None);
     let sound = hosted.take_sound();
     lines.extend(hosted.take_unsaved());
     let mut shown = shown?;
@@ -303,22 +310,29 @@ pub fn host(
 }
 
 /// What a host pass of the viewer's battle gave (E24 M8 T6b2): the engine's refusals of the
-/// seat's commands, and the lines the host writes into the battle's log (its side's chess clock's
-/// warnings and run-out).
+/// seat's commands, and the screen chat over the battlefield (E24 M8, design-m8 §8.55).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Served {
     /// The engine's refusals, worded.
     pub refused: Vec<String>,
-    /// The lines for the battle's log.
-    pub said: Vec<String>,
+    /// The chat's lines where they changed, oldest first.
+    pub chat: Option<Vec<String>>,
+    /// The chat's sounds to play, by file.
+    pub sounds: Vec<String>,
+    /// The lines for the report (E24 M8 T8a: what happened to the connection; the chat's).
+    pub notes: Vec<String>,
+    /// The battle left as it stands (E24 M8 T8a: the seat's messages told anew, the seat in hand of
+    /// no battle of theirs).
+    pub left: bool,
 }
 
 /// Runs the viewer's battle in play (E24 M5 T6a, design §5.33) in `win` from the session's `seat`
 /// to its closed result window (or the window's quit, or an unattended run's end), as [`host`]
 /// runs a record's: `serve` (the session's host pass, `window::Session::serve`, at the host's
-/// time in ms) before each of its passes, the engine's refusals of the seat's commands noted in
-/// `lines`, the lines it gives written into the battle's log with the `sample` (E24 M8 T6b2,
-/// `Hosted::say`) and noted; the sound handed back and how it went.
+/// time in ms, with the lines typed in the battle since) before each of its passes, the engine's
+/// refusals of the seat's commands noted in `lines`, the chat's lines it gives shown over the
+/// battlefield with their sounds from `samples` (E24 M8, `Hosted::chat`); the sound handed back
+/// and how it went.
 ///
 /// # Errors
 /// The battle does not load or start (the engine's battle stays open: play cannot go on), a
@@ -327,9 +341,9 @@ pub fn host_game(
     win: &mut Window,
     battles: &mut Battles,
     (seat, ahead): (GameSeat, Option<Ahead>),
-    serve: &mut dyn FnMut(&mut GameSeat, u64) -> Result<Served, String>,
+    serve: &mut Serve<'_>,
     (sound, run): (Option<HostSound>, Run),
-    sample: Option<&Pcm>,
+    samples: &Samples,
     lines: &mut Vec<String>,
 ) -> Result<(Option<HostSound>, Shown), String> {
     let settings = battles.settings_now(lines);
@@ -348,6 +362,12 @@ pub fn host_game(
         },
         None => (load(&battles.source, seat)?, None),
     };
+    // The player's program waits for no sound (E24 M6 T9): no sample has a length to wait for (the
+    // first lengths a ground is given stay), its sounds played all the same. Its start sound's own
+    // wait stays (the client lane's `Setup` has no switch for it).
+    if !battles.waits {
+        ground.play_sounds(h3_view::sound::Lengths::default());
+    }
     let prepared = Prepared::new(&ground).map_err(|e| format!("the battle does not load: {e}"))?;
     let setup = Setup {
         library,
@@ -367,19 +387,14 @@ pub fn host_game(
     let mut hosted = prepared
         .start(setup, &|| win.ticks_ns(), lines)
         .map_err(|not| format!("the battle does not start: {}", not.error))?;
-    let mut refused = Vec::new();
-    let mut served = |now: u64| -> Result<Vec<String>, String> {
+    let mut served = |now: u64, typed: Typed| -> Result<Served, String> {
         let Some(seat) = ground.game_seat() else {
-            return Ok(Vec::new());
+            return Ok(Served::default());
         };
-        let served = serve(&mut seat.borrow_mut(), now)?;
-        refused.extend(
-            (served.refused.into_iter()).map(|w| format!("battle: the engine refused {w}")),
-        );
-        Ok(served.said)
+        serve(&mut seat.borrow_mut(), now, typed)
     };
-    let shown = pass(win, &mut hosted, run, lines, (Some(&mut served), sample));
-    lines.append(&mut refused);
+    let shown = pass(win, &mut hosted, run, lines, Some((&mut served, samples)));
+    win.set_text_input(false);
     let sound = hosted.take_sound();
     lines.extend(hosted.take_unsaved());
     let mut shown = shown?;
@@ -389,22 +404,36 @@ pub fn host_game(
     Ok((sound, shown))
 }
 
-/// A live battle's host pass at the host's time in ms ([`pass`]): the lines for the battle's log.
-type HostPass<'a> = dyn FnMut(u64) -> Result<Vec<String>, String> + 'a;
+/// The lines typed in a battle since its last host pass, and whether a dialog covers it
+/// ([`Hosted::covered`]).
+pub type Typed = (Vec<Sent>, bool);
+
+/// The session's host pass of a battle: its seat, the host's time in ms and what the battle gives
+/// it ([`host_game`]).
+pub type Serve<'a> = dyn FnMut(&mut GameSeat, u64, Typed) -> Result<Served, String> + 'a;
+
+/// The chat's sounds decoded, by file ([`h3_map_view::clock::ClockArt::file`]).
+pub type Samples = BTreeMap<String, Pcm>;
+
+/// A live battle's host pass at the host's time in ms, given what the battle gives it ([`pass`]).
+type HostPass<'a> = dyn FnMut(u64, Typed) -> Result<Served, String> + 'a;
 
 /// The host's passes (E17 design §13.2's order, `h3-view window`'s loop) until the battle's
 /// screen closes, the window quits or an unattended run ends; since E24 M5 T6a a live battle's
-/// host pass `serve` before each (its wait no longer than [`SERVE_MS`]), since E24 M8 T6b2 at the
-/// host's time in ms, the lines it gives written into the battle's log after the pass's start
-/// with the `sample` (`Hosted::say`) and noted.
+/// host pass before each (`live`'s first; its wait no longer than [`SERVE_MS`]), since E24 M8 T6b2
+/// at the host's time in ms, the chat's lines it gives shown after the pass's start with their
+/// sounds (`live`'s samples; E24 M8, `Hosted::chat`) and the window's text input the battle's
+/// while a line is typed in it.
 fn pass(
     win: &mut Window,
     hosted: &mut Hosted<'_>,
     run: Run,
     lines: &mut Vec<String>,
-    (mut serve, sample): (Option<&mut HostPass<'_>>, Option<&Pcm>),
+    mut live: Option<(&mut HostPass<'_>, &Samples)>,
 ) -> Result<Shown, String> {
     let mut shown = Shown::default();
+    // The chat's lines and sounds not given to the battle yet (a pass begun again).
+    let (mut chat, mut sounds) = (None, Vec::new());
     let mut drawn_cursor = run.drawn_cursor;
     let mut frame_now = hosted.cursor_at(hosted.ms(win.ticks_ns())).0;
     let mut cursor_visible = true;
@@ -438,23 +467,39 @@ fn pass(
             return Ok(shown);
         }
         let mut timeout = hosted.timeout(now);
-        let mut said = Vec::new();
-        if let Some(serve) = serve.as_mut() {
-            said = serve(now / 1_000_000)?;
+        if let Some((serve, _)) = live.as_mut() {
+            let typed = (hosted.take_sent(), hosted.covered());
+            let served = serve(now / 1_000_000, typed)?;
+            let at = since(now);
+            let refused = served.refused.into_iter();
+            lines.extend(refused.map(|why| format!("battle: the engine refused {why}")));
+            lines.extend((served.notes.into_iter()).map(|l| format!("battle: {at} ms in, {l}")));
+            if served.left {
+                shown.left = true;
+                return Ok(shown);
+            }
+            chat = served.chat.or(chat);
+            sounds.extend(served.sounds);
             timeout = timeout.min(SERVE_MS);
+            win.set_text_input(hosted.typing());
         }
         let mut redraw = false;
         if hosted.before(&|| win.ticks_ns(), lines)? == Flow::Again {
             continue;
         }
-        for line in said {
-            hosted.say(&line, sample, &|| win.ticks_ns())?;
-            lines.push(format!(
-                "battle: {} ms in, a line in the log: {line}",
-                since(win.ticks_ns())
-            ));
+        if let Some(lines) = chat.take() {
+            hosted.chat(lines);
+            // Its frame made in this pass.
+            timeout = 0;
+        }
+        for sound in sounds.drain(..) {
+            if let Some(sample) = live.as_ref().and_then(|(_, samples)| samples.get(&sound)) {
+                hosted.sample(sample);
+            }
         }
         let events = win.wait(timeout);
+        // The window's text input, each character before the event after it.
+        let mut typed = win.typed().to_vec().into_iter().peekable();
         for &has_focus in win.focus_changes() {
             if has_focus != focused {
                 hosted.focus(has_focus);
@@ -466,7 +511,10 @@ fn pass(
                 ));
             }
         }
-        for event in events {
+        for (n, event) in events.into_iter().enumerate() {
+            while let Some((_, c)) = typed.next_if(|&(at, _)| at <= n) {
+                hosted.typed(c);
+            }
             match hosted.event(event, &|| win.ticks_ns())? {
                 Took::Quit => {
                     shown.quit = true;
@@ -498,6 +546,9 @@ fn pass(
             if hosted.take_moved() {
                 redraw |= drawn_cursor;
             }
+        }
+        for (_, c) in typed {
+            hosted.typed(c);
         }
         // The result window's OK closed the battle's screen: the map takes over.
         if hosted.closed() {
@@ -772,7 +823,7 @@ mod tests {
         // the speed too; an unreadable file keeps the settings read before, noted.
         let dir = std::env::temp_dir().join(format!("h3-map-view-settings-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
-        let path = dir.join(SETTINGS_FILE);
+        let path = dir.join(folder::SETTINGS);
         let _ = fs::remove_file(&path);
         let first = read_settings(&path).unwrap();
         assert_eq!(first, Settings::FIRST_RUN);
@@ -792,6 +843,7 @@ mod tests {
             keys: Keys::original(),
             settings: first,
             settings_path: path.clone(),
+            waits: true,
         };
         let faster = Settings {
             speed: (first.speed + 1) % 3,

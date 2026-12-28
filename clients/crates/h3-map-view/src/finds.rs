@@ -149,7 +149,7 @@ pub const DEN: &str = "map.find.den";
 /// quest's count are `crate::hover::contents`' keys); since E24 M5 T9c2 the luck, morale and
 /// movement objects' ([`BONUSES`], the Fountain of Fortune's); since E24 M5 T9c3 the Magic
 /// Spring's, the Sirens' and the Stables'; since E24 M7 T6b4 a Den of Thieves' ([`DEN`]).
-pub const KEYS: [&str; 91] = [
+pub const KEYS: [&str; 92] = [
     "map.find.per-day",
     "map.find.level",
     "map.find.count",
@@ -234,6 +234,7 @@ pub const KEYS: [&str; 91] = [
     "map.find.mine-guards",
     "map.find.observatory",
     "map.find.pillar",
+    "map.find.deserted",
     "map.find.bank-won",
     "map.find.bank-artifact",
     DEN,
@@ -256,7 +257,9 @@ pub const CREST: u32 = 10;
 const LUCK: core::ops::RangeInclusive<u32> = 11..=13;
 const MORALE: core::ops::RangeInclusive<u32> = 14..=16;
 const EXPERIENCE: u32 = 17;
-const SECONDARY: u32 = 20;
+/// A secondary skill's picture (type 20, its subtype three times the skill's number plus its level and
+/// 2; the Scholar's box's: E24 M6 T8).
+pub const SECONDARY: u32 = 20;
 /// A creature's portrait (type 21: `twcrport.def`; the town screen's growth box, E24 M7 T2c2a).
 pub const CREATURE: u32 = 21;
 /// A town's buildings' types, 22 + the faction (E24 M7 T6c3).
@@ -628,12 +631,15 @@ pub enum Find {
     /// The Redwood Observatory (58) or the Pillar of Fire (60) (E24 M5 T4c, design §5.29: play's,
     /// from the record's `TilesRevealed`; `visit_object`'s cases 0x4A9992 and 0x4A9A12): ADVEVENT
     /// 98 or 99 without a picture, at every visit, then the tiles of radius 20 revealed
-    /// (`reveal_disk` at 0x4A9AC6; *provisional*: play's walk reveals them at its first step,
-    /// MCL-Q39).
+    /// (`reveal_disk` at 0x4A9AC6: once its box closed, E24 M8, design-m8 §8.62).
     Observatory {
         /// The Pillar of Fire's (60).
         fire: bool,
     },
+    /// A Refugee Camp (78) with no creature left (E24 M6 T8, R1-4, design-m6 §6.53: play's and a
+    /// record's, from its `ObjectEmpty`; `visit_refugee_camp` 0x4A4600): ADVEVENT 44 with the
+    /// object's name, no picture.
+    Deserted,
 }
 
 /// What a find's visit changes that the panels show (E24 M4 T2a2, *provisional*: the engine's
@@ -1236,6 +1242,7 @@ impl Find {
             | Self::Mine { .. }
             | Self::Lighthouse
             | Self::Observatory { .. }
+            | Self::Deserted
             | Self::Library { .. } => self.clone(),
         }
     }
@@ -1584,6 +1591,14 @@ impl Find {
             Self::Lighthouse => alone("map.find.lighthouse"),
             Self::Observatory { fire: false } => alone("map.find.observatory"),
             Self::Observatory { fire: true } => alone("map.find.pillar"),
+            Self::Deserted => {
+                let camp = format!("object.{}", crate::asks::CAMP);
+                let name = texts.known(&camp, &Args::new()).unwrap_or_default();
+                Told {
+                    text: texts.text("map.find.deserted", &Args::new().text("camp", &name)),
+                    pictures: Vec::new(),
+                }
+            }
         })
     }
 }
@@ -1700,7 +1715,8 @@ impl Granted<'_> {
 /// points (35), the morale (14, 16) and the luck (11, 13); the resources (each type, a loss below
 /// −100 000); the artifacts (8); the spells (9: two in a box tell 188, even over the map's
 /// text); the creatures (21: 185 for one, 186 for more) — the map's `text` in the first box
-/// alone; and what the panels show after the last box closes (*provisional*: the skills each
+/// alone, one no part shows in a box without a picture; and what the panels show after the last
+/// box closes (*provisional*: the skills each
 /// learned, the spells each new, the artifacts each with room; since E24 M4 T2c the experience,
 /// given last with its levels: `hero_gain_experience`).
 #[must_use]
@@ -1831,6 +1847,17 @@ pub fn rewards(
         });
     }
     g.flush();
+    // A text no part's box showed in one of its own (E24 M8 T9, read: 0x4A09FD, the last box's
+    // test is its text's, not its pictures'): an event's of a text alone.
+    if !g.text.is_empty() {
+        g.boxes.push(Reward {
+            told: Told {
+                text: core::mem::take(&mut g.text),
+                pictures: Vec::new(),
+            },
+            shows: core::mem::take(&mut g.shows),
+        });
+    }
     let gain = Gain {
         experience: i32::try_from(rewards.experience).unwrap_or(i32::MAX),
         skills: rewards.primary.map(|v| i8::try_from(v).unwrap_or(i8::MAX)),
@@ -1953,14 +1980,20 @@ pub fn town_lost(texts: &Catalogue, player: u8, original: bool) -> Told {
 /// *provisional*: the last is one day left, not read), the crest.
 #[must_use]
 pub fn days_left(texts: &Catalogue, player: u8, days: i32, original: bool) -> Told {
-    let name = player_name(texts, player, original);
+    days_named(texts, (player, &player_name(texts, player, original)), days)
+}
+
+/// The box of [`days_left`] for the player of the colour `player` named `name` (E24 M8 T8b: a hot
+/// seat's typed name).
+#[must_use]
+pub fn days_named(texts: &Catalogue, (player, name): (u8, &str), days: i32) -> Told {
     let text = if days > 1 {
         let args = Args::new()
-            .text("player", &name)
+            .text("player", name)
             .number("days", i64::from(days));
         texts.text("map.turn.days-left", &args)
     } else {
-        texts.text("map.turn.last-day", &Args::new().text("player", &name))
+        texts.text("map.turn.last-day", &Args::new().text("player", name))
     };
     Told {
         text,

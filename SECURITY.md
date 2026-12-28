@@ -13,7 +13,9 @@ The engine is server-authoritative ([ADR-0004](docs/adr/0004-state-commands-even
   predict rolls);
 - anything that lets a client crash, stall or exhaust the server (`h3-server`, `h3-protocol`),
   or read or write outside what the protocol allows;
-- memory unsafety through the C ABI (`h3-ffi`) or the Python binding.
+- memory unsafety through the C ABI (`h3-ffi`) or the Python binding;
+- a way to publish under this repository's name without the maintainer's approval, or to slip
+  something into what is published (`.github/workflows/`, `packaging/`).
 
 A rule the engine plays differently from the original game is a fidelity bug: open an ordinary
 issue ([CONTRIBUTING.md](CONTRIBUTING.md), "Reporting problems"). So is an exploit of a rule that

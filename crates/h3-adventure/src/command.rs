@@ -12,16 +12,18 @@ use alloc::vec::Vec;
 use core::fmt;
 
 use h3_content::{
-    ArtifactTypeId, ContentKey, CreatureTypeId, Formation, HeroTypeId, ResourceId, SkillId,
-    TerrainId,
+    ArtifactTypeId, ContentKey, CreatureTypeId, Formation, HeroTypeId, ResourceId, Ruleset,
+    SkillId, TerrainId,
 };
 use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
-use h3_heroes::{ArtifactPlace, HeroChange, Position, PrimarySkill, VisitBonus};
+use h3_heroes::{ArtifactPlace, HeroChange, HeroDetails, Position, PrimarySkill, VisitBonus};
 
 use crate::observe::KnownPart;
-use crate::ruleset::{AdventureSpell, ObjectTypeId};
+use crate::ruleset::{AdventureRuleset, AdventureSpell, ObjectTypeId};
 use crate::setup::{Pos, StandError};
-use crate::state::{AdventureState, DaySpellBook, DaySpells, HeldMarks, marks_in, spells_in};
+use crate::state::{
+    AdventureState, DaySpellBook, DaySpells, HeldMarks, HeroOnMap, marks_in, spells_in,
+};
 
 /// A command to the adventure context, issued by a player.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -54,6 +56,26 @@ pub enum AdventureCommand {
         hero: HeroId,
         /// The tiles it steps onto, in order, without the one it stands on.
         path: Vec<Pos>,
+    },
+    /// A flying hero's walk with its stop in one command (E12 T39, ADV-MOV-016, ADV-Q78; the
+    /// design note's §56): [`Self::Walk`] along `path`, checked whole with its errors, the host's
+    /// steps up to the step `stop`, then its owner's stop ([`AdventureState::walk_on`],
+    /// [`AdventureState::walk_stopped`]; ADV-MOV-013), so that it leaves what those leave and
+    /// tells no more: the hero stands where step `stop` left it, or on the next tile it may stand
+    /// on, nothing visited, the tile's guard not met while `ADV-QUIRK-72` is on, the rest of the
+    /// path unseen; a walk that ends before (an event, the compromise's cut, a visit from that
+    /// tile) ends as it does. Refused for a hero that does not fly
+    /// ([`AdventureCommandError::NotFlying`]) and for a `stop` not short of the path's end
+    /// ([`AdventureCommandError::NoStop`]). Any player's, in no listing of legal commands: the
+    /// original computer's walk goes on so from a tile beside a monster (CPU-WLK-003).
+    FlyTo {
+        /// The hero.
+        hero: HeroId,
+        /// The tiles of the whole walk, in order, without the one the hero stands on.
+        path: Vec<Pos>,
+        /// The step the walk is stopped after, an index of `path` short of its last. As the
+        /// wire's: a wider one makes every command in a listing longer (`bench-check`).
+        stop: u32,
     },
     /// Builds a boat at one of the player's or an ally's Shipyards without a visit (ADV-SHY-003,
     /// E08 T84b2; increment 9's design note §8; survey `E08-economy.md` §5.3: the original's
@@ -137,11 +159,15 @@ pub enum AdventureCommandError {
     /// A flying or water-walking hero's path ends on a tile it only passes over (blocked, water,
     /// an object's tile flown over, a tile entered by a step up off the visitable tile of an
     /// object not visited from above), or a visit is made from such a tile (ADV-MOV-009,
-    /// ADV-MOV-010; E08 T41): a move ends only where the hero may stop (D-25).
+    /// ADV-MOV-010; E08 T41): a move ends only where the hero may stop (D-25). A `FlyTo`'s stop
+    /// is not short of its path's end (ADV-MOV-016).
     NoStop {
         /// The step.
         step: usize,
     },
+    /// `FlyTo`'s hero does not fly today (ADV-MOV-016, E12 T39): neither a flying level nor the
+    /// day's Fly, or it is in a boat.
+    NotFlying,
     /// A step costs more than the points left before it (ADV-MOV-006).
     TooFewPoints {
         /// The step.
@@ -237,6 +263,7 @@ impl fmt::Display for AdventureCommandError {
                 write!(f, "step {step} sails diagonally past the coast")
             }
             Self::NoStop { step } => write!(f, "step {step} lands where the hero may not stop"),
+            Self::NotFlying => f.write_str("the hero does not fly"),
             Self::TooFewPoints { step, cost, points } => {
                 write!(f, "step {step} costs {cost} with {points} points left")
             }
@@ -1136,15 +1163,18 @@ pub struct Garrison {
 
 /// A map garrison's exchange (ADV-GAR-003, GAM-DEC-009; E08 T114a2, increment 12's design note
 /// §13; survey `E08-garrisons-bonuses.md` §6, the original's `garrison_exchange_dialog` 0x5D1130):
-/// the visiting hero and the garrison, named by its object index for the army commands
-/// ([`crate::ArmyRef::MapGarrison`]) and by type and anchor for its owner's view. The garrison's
-/// army and removable flag are read from the adventure while it stands
-/// ([`crate::AdventureState::garrison_army`], [`crate::AdventureState::garrison_removable`]).
+/// the visiting hero and the garrison, named by its object index for the game's decision, which
+/// passes it in beside the army commands that name the open exchange's garrison
+/// ([`crate::ArmyRef::MapGarrison`]), and by type and anchor for its owner's view, which never has
+/// the index (ADR-0016 point 6, E12 T44). The garrison's army and removable flag are read from the
+/// adventure while it stands ([`crate::AdventureState::garrison_army`],
+/// [`crate::AdventureState::garrison_removable`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Exchange {
     /// The visiting hero, on the garrison's entrance.
     pub hero: HeroId,
-    /// The garrison's object index (as [`crate::ArmyRef::MapGarrison`] names it).
+    /// The garrison's object index (which [`crate::ArmyRef::MapGarrison`] stands for while the
+    /// exchange is open).
     pub garrison: u32,
     /// The garrison's type.
     pub object_type: ObjectTypeId,
@@ -1185,6 +1215,11 @@ pub struct BattleStart {
     /// from the town (its facts, the defending hero's bonuses, its terrain; TWN-SIE-003 to -005)
     /// and an attacker's win captures it (TWN-CAP-003). None for every other battle.
     pub town: Option<TownId>,
+    /// The players that see the defending hero only since this visit: a jump explores the tiles
+    /// around an exit an enemy hero stands on with no event (`AdventureState::jump`). The game
+    /// tells them the hero came into sight ([`crate::AdventureState::tell_seen`]) where the battle
+    /// may take it off the map before a view shows it (GAM-BAT-018). None for every other battle.
+    pub newly: Viewers,
 }
 
 /// The defending side of a battle on the map (ADR-0017 point 10).
@@ -1542,9 +1577,12 @@ pub enum AdventureEventKind {
     /// M5 T11b, SRV-Q26 (c)): what every viewer sees of it, as the observation shows it. Told just
     /// before the step ([`Self::HeroStepped`]), the jump ([`Self::HeroTeleported`]) or the
     /// garrison exit ([`Self::GarrisonLeft`]) that brings it into their sight, so that a viewer
-    /// knows the hero that event names. Seen by exactly the players that see the hero where it
-    /// now stands and did not see it before; a garrison exit's only by those of them not told the
-    /// exit by name (its `named`).
+    /// knows the hero that event names; since E31's quick battle also just before a battle decided
+    /// at its start (GAM-BAT-018) with a hero a jump's exit showed ([`BattleStart::newly`]), which
+    /// may leave the map in the same command. Seen by exactly the players that see the hero where it
+    /// now stands and did not see it before; a garrison exit's by all of them but its owner, who
+    /// has its own view of it (E24 M8 T10: an ally told the exit by name too, whose view had no
+    /// hero to put there).
     HeroSighted {
         /// The hero.
         hero: HeroId,
@@ -1557,6 +1595,18 @@ pub enum AdventureEventKind {
         pos: Pos,
         /// Its boat's type when it is in a boat (appearance only, as the observation's).
         boat: Option<u8>,
+        /// The way it faces there (ADV-MOV-017; E24 M8 T10): a step's direction already.
+        facing: u8,
+    },
+    /// A hero turned without a step (ADV-MOV-017; E24 M8 T10, MCL-Q58 (a)): toward what it visits
+    /// from beside, a monster, another hero, an object not entered; told before the visit, only
+    /// when it faced another way. Seen by the players that see the hero where it stands: the
+    /// original draws it so on every machine. A step's own turn is the step's.
+    HeroTurned {
+        /// The hero.
+        hero: HeroId,
+        /// The way it faces now, in the original's order of eight directions from up, clockwise.
+        facing: u8,
     },
     /// An object left the map (ADV-OBJ-005; a pickup in E08 T13b, an accepted border guard in
     /// T15a). Seen by the players that see
@@ -1937,9 +1987,11 @@ pub enum AdventureEventKind {
         /// How many it lost: 0 for a lone creature kept, all of its count for a slot emptied.
         count: u32,
     },
-    /// A hero's movement points left and its day's maximum after a command that changed either
-    /// (SRV-Q26 (b), the user's decision of 2026-11-09; increment 12's design note's
-    /// `MovementChanged`): a step, a jump, a visit, a boarding or a landing, a battle, a new day.
+    /// A hero's movement points left, its day's maximum and whether it can still move after a
+    /// command that changed one of them (SRV-Q26 (b), the user's decision of 2026-11-09; increment
+    /// 12's design note's `MovementChanged`): a step, a jump, a visit, a boarding or a landing, a
+    /// battle, a new day; since E24 M6 T9 also a change of its tile, spells or levels that turns
+    /// `can_move` alone.
     /// Told once a command, after its other events ([`OwnHeroes::tell`]): the rules derive them,
     /// so a client folds what the server tells. Seen by the hero's owner alone, as its movement
     /// is (ADV-FOG-006).
@@ -1950,6 +2002,8 @@ pub enum AdventureEventKind {
         movement: u32,
         /// Its day's maximum (ADR-0016 point 3).
         max_movement: u32,
+        /// Whether it can still move today ([`crate::OwnHeroView::can_move`], ADV-MOV-018).
+        can_move: bool,
     },
     /// A hero's day spells after a command that changed them (ADV-SPL-002, E08 T142a; increment
     /// 15's design note §16): a cast of Fly or Water Walk (since E12 T28b Visions or Disguise,
@@ -2179,16 +2233,16 @@ pub enum NothingWhy {
 }
 
 /// What each hero's owner alone knows of it and the rules derive, before a command, by id, to
-/// tell the owners what the command changed: its movement points left and day's maximum
-/// ([`AdventureEventKind::MovementChanged`]; SRV-Q26 (b)) and since E08 T115a its battle bonuses
+/// tell the owners what the command changed: its movement points left, day's maximum and, since E24
+/// M6 T9, whether it can still move ([`AdventureEventKind::MovementChanged`]; SRV-Q26 (b)) and since E08 T115a its battle bonuses
 /// and timed marks ([`AdventureEventKind::BonusChanged`] and its two marks' events). Taken with
 /// [`AdventureState::own_heroes`] before the command, told with [`Self::tell`] after it, for a
 /// sink that keeps events (the game's `Sink::RECORDS`: nobody reads what a sink that keeps nothing
 /// would be told).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct OwnHeroes {
-    /// Each hero's movement points left and day's maximum, by id.
-    movements: Vec<(HeroId, u32, u32)>,
+    /// Each hero's movement points left, day's maximum and whether it can still move, by id.
+    movements: Vec<(HeroId, (u32, u32, bool))>,
     /// The heroes' marks' block as it was (a pointer's copy: the block is shared, a write copies).
     marks: Option<Arc<HeldMarks>>,
     /// The heroes' day spells' block as it was (E08 T142a; a pointer's copy as the marks').
@@ -2196,15 +2250,18 @@ pub struct OwnHeroes {
 }
 
 impl AdventureState {
-    /// The heroes' movement points left, day's maximums, battle bonuses and timed marks now, by
-    /// id ([`OwnHeroes`]): the heroes on the map's and, since E09 T28a, the towns' garrison
-    /// heroes'.
-    pub fn own_heroes(&self) -> OwnHeroes {
-        let mut movements: Vec<(HeroId, u32, u32)> = self
+    /// The heroes' movement points left, day's maximums, whether they can still move (ADV-MOV-018,
+    /// by `rules` with the game's store of details), battle bonuses and timed marks now, by id
+    /// ([`OwnHeroes`]): the heroes on the map's and, since E09 T28a, the towns' garrison heroes'.
+    pub fn own_heroes(
+        &self,
+        rules: (&Ruleset, &AdventureRuleset, &[Arc<HeroDetails>]),
+    ) -> OwnHeroes {
+        let mut movements: Vec<(HeroId, (u32, u32, bool))> = self
             .heroes()
             .iter()
             .chain(self.town_heroes().iter().map(|(_, hero)| hero))
-            .map(|hero| (hero.id, hero.movement, hero.max_movement))
+            .map(|hero| (hero.id, self.movement_told(rules, hero)))
             .collect();
         if !self.town_heroes().is_empty() {
             // A hero's id is unique (ADR-0003 §9).
@@ -2216,12 +2273,22 @@ impl AdventureState {
             spells: self.day_spell_book(),
         }
     }
+
+    /// What [`AdventureEventKind::MovementChanged`] tells of `hero` now: its movement points left,
+    /// its day's maximum and whether it can still move.
+    fn movement_told(
+        &self,
+        rules: (&Ruleset, &AdventureRuleset, &[Arc<HeroDetails>]),
+        hero: &HeroOnMap,
+    ) -> (u32, u32, bool) {
+        (hero.movement, hero.max_movement, self.can_move(rules, hero))
+    }
 }
 
 impl OwnHeroes {
     /// Tells each hero's owner, in hero order, of each of its heroes on the map in `state`, then
     /// (E09 T28a) of each garrison hero in town order: its
-    /// movement points and day's maximum when either differs from these
+    /// movement points, day's maximum and whether it can still move when one differs from these
     /// ([`AdventureEventKind::MovementChanged`]); then the once-marks and the timed marks it
     /// dropped, in mark and type order, its morale and luck no once-mark names when either
     /// changed, and the once-marks and timed marks it gained, in order
@@ -2230,22 +2297,30 @@ impl OwnHeroes {
     /// movement, and its bonuses and marks against none (a hero comes onto the map without them).
     /// A hero that left the map is told nothing: its removal was (ADV-FOG-006: the owner alone;
     /// SRV-Q26 (b)).
-    // rule: ADV-FOG-006
-    pub fn tell<S: Sink>(&self, state: &AdventureState, sink: &mut S) {
+    // rule: ADV-FOG-006, ADV-MOV-018
+    pub fn tell<S: Sink>(
+        &self,
+        state: &AdventureState,
+        rules: (&Ruleset, &AdventureRuleset, &[Arc<HeroDetails>]),
+        sink: &mut S,
+    ) {
         let garrisoned = state.town_heroes().iter().map(|(_, hero)| hero);
         for hero in state.heroes().iter().chain(garrisoned) {
             let before = self
                 .movements
                 .binary_search_by_key(&hero.id, |&(id, ..)| id)
                 .ok()
-                .map(|at| (self.movements[at].1, self.movements[at].2));
+                .map(|at| self.movements[at].1);
+            let now = state.movement_told(rules, hero);
             let seen_by = Viewers::NONE.with(hero.owner);
             let mut emit = |kind| sink.emit(AdventureEvent { kind, seen_by });
-            if before != Some((hero.movement, hero.max_movement)) {
+            if before != Some(now) {
+                let (movement, max_movement, can_move) = now;
                 emit(AdventureEventKind::MovementChanged {
                     hero: hero.id,
-                    movement: hero.movement,
-                    max_movement: hero.max_movement,
+                    movement,
+                    max_movement,
+                    can_move,
                 });
             }
             // E08 T142a: a hero not on the map then had none (a hero off the map casts nothing).

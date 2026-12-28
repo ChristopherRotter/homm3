@@ -1,0 +1,80 @@
+# E24 M6 T8 (R2-6, R3-3 to R3-5, MCL-Q215 (b); design-m6 §6.54): two meetings in play, on
+# `meetings.toml` (this folder): write its map with
+# `h3-map-view situation map/games/meetings.toml --out <m>.h3m`, gzip it (`gzip -c`), then
+# `h3play.py run clients/map/games/meetings.window.txt --map <m>.gz --humans 0 --drawn-cursor` (a
+# single game of Red's). East onto Red's Ranger: the Scholar's box (each learned the other's
+# spell), Enter its OK, then the exchange screen. The Knight's portrait, its kingdom's second row:
+# the Cleric's screen, which the meeting does not hold (since E24 M6 T9 it takes its changes as
+# without one: a click on its stack selects it); Exit. The Knight's Pikemen clicked twice: the creature dialog, two shots a
+# while apart (its creature steps, the default cursor over it), Enter. OK. West onto Blue's Ranger,
+# an ally's: no box (Blue's hero has no Spell Book), the background in Red's colours; its
+# backpack's right arrow twice (nothing sent), the Knight's first carried artifact picked up and
+# given onto the third place shown; OK. Points at scale 1: the left portrait (286, 45), the hero
+# screen's row k (699, 110 + 54 k), its slot 0 (108, 524), its Exit (700, 541); the meeting's left
+# army's slot 0 (85, 147), its left backpack's place k (90 + 46 k, 537), the right's 432 further,
+# the right side's right arrow (741, 537), the OK (764, 582).
+wait 4
+shot start
+# east: the Scholar's box, then the meeting
+key Right
+wait 2
+shot scholar
+key Return
+wait 1.5
+shot meeting
+# the Cleric's screen from the Knight's
+click 286 45
+wait 1.5
+click 699 164
+wait 1
+shot cleric
+click 108 524
+wait 0.5
+shot cleric-pressed
+click 700 541
+wait 1
+# the Pikemen's creature dialog: its creature steps
+click 85 147
+wait 0.5
+click 85 147
+wait 1
+move 260 300
+wait 0.5
+shot viewed
+wait 0.7
+shot viewed-on
+key Return
+wait 1
+click 764 582
+wait 2
+shot closed
+# west: the ally's hero
+key Left
+wait 2
+shot ally
+click 741 537
+wait 0.7
+click 741 537
+wait 0.7
+shot turned
+click 90 537
+wait 0.7
+click 614 537
+wait 1
+shot given
+click 764 582
+wait 2
+shot end
+quit
+
+# What play's report says of it (h3play.py's `expect`), in order
+expect the meeting of hero 0 with hero 1 opened
+expect the hero screen of hero 0 opened
+expect the hero screen shows hero 3
+expect the hero screen closed
+expect the meeting opened View
+expect the meeting closed
+expect the meeting of hero 0 with hero 2 opened
+expect the meeting holds Some
+expect manage: Artifact
+expect the meeting closed

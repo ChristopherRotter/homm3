@@ -11,10 +11,10 @@
 //! - **The result window** over the map, not darkened (`battle_end` 0x47780F skips only the
 //!   darkening): the battle client's (`h3_battle_client::results::window`) laid out from the
 //!   battle's first and last `Snapshot` and its result (`results::served`), with its tune
-//!   ([`result`]), its words the battle client's catalogue ([`catalogue`]); the clip's slot
-//!   bare (`MCL-STUB-41`: the original plays the clip there, E24 M8 T6c's reference).
-//! - **A record's** hidden battles ([`record`]): their questions the record's `GameAsked` with no
-//!   number between the battle's start and its end, each with the answer the record shows
+//!   ([`result`]), its words the battle client's catalogue ([`catalogue`]); in its slot the clip
+//!   the shown battle's window plays (E24 M8, design-m8 §8.54: [`clip`]).
+//! - **A record's** hidden battles ([`record`]): their questions the record's `GameAsked`
+//!   between the battle's start and its end, each with the answer the record shows
 //!   (the next question an offer, the battle's leaving), and their result windows, all at once
 //!   (the record player gives the answers, `h3_map_view::director`).
 //!
@@ -24,18 +24,21 @@ use std::fs;
 use std::path::Path;
 use std::sync::Arc;
 
+use h3_battle_client::connect::printable;
 use h3_battle_client::live::Question;
+use h3_battle_client::videos::Videos;
 use h3_battle_client::{boxes, results};
 use h3_game::GameRuleset;
 use h3_map_view::engine::GameRecord;
 use h3_map_view::reach::BattleAsked;
 use h3_map_view::replay::Replay;
-use h3_map_view::timeline::{Fight, Hidden, HiddenAsk, HiddenResult, Start};
+use h3_map_view::timeline::{Fight, Hidden, HiddenAsk, HiddenResult, ResultClip, Start};
 use h3_protocol::wire::game::GameRecordHeader;
 use h3_protocol::wire::{Observation, Outcome, ServerMessage};
 use h3_ui::text::Catalogue;
 use h3_view::game_record::GameBattle;
 use h3_view::layout::BattleLayout;
+use h3_view::sound::Tune;
 use h3_view::tables::Tables;
 
 use crate::hot_seat::question_of;
@@ -43,8 +46,8 @@ use crate::paint::Painter;
 use crate::window::Session;
 
 /// What the result window is laid out with besides the battle (the battle client's): its asset
-/// tables, its layout and its catalogue ([`catalogue`]).
-pub(crate) type Sources<'s> = (&'s Tables, &'s BattleLayout, &'s Catalogue);
+/// tables, its layout and its catalogue ([`catalogue`]), and the archives its clip is read from.
+pub(crate) type Sources<'s> = (&'s Tables, &'s BattleLayout, &'s Catalogue, &'s Videos);
 
 /// The battle client's catalogue (`h3_battle_client::log::catalogue`: its keys over its asset
 /// `tables`, its own pack, the original's of `install`'s archives and executable), whose words the
@@ -123,15 +126,45 @@ fn question(
     })
 }
 
+/// The clip of the window's `tune` (`h3_view::clip::of`) from the archives `videos`, in the slot
+/// `layout` gives (E24 M8, design-m8 §8.54); none where they lack it, as the original leaves the
+/// slot bare then.
+///
+/// # Errors
+/// It does not read, or is no clip the viewer decodes.
+fn clip(
+    painter: &mut Painter<'_>,
+    (videos, layout): (&Videos, &BattleLayout),
+    tune: Tune,
+) -> Result<Option<ResultClip>, String> {
+    let of = h3_view::clip::of(tune);
+    if !std::iter::once(of.start)
+        .chain(of.looped)
+        .all(|name| videos.has(name))
+    {
+        return Ok(None);
+    }
+    let mut open = |name: &str| {
+        let timing = painter.open_clip(name, || videos.read(name))?;
+        Ok::<_, String>((name.to_owned(), timing))
+    };
+    Ok(Some(ResultClip {
+        start: open(of.start)?,
+        looped: of.looped.map(open).transpose()?,
+        at: layout.result.clip,
+    }))
+}
+
 /// `battle`'s result window over the map at `at` (E24 M8 T6c): the battle client's, laid out from
 /// its first and last snapshot and its result, the creatures' values by `rules`' (none: not
-/// known here), in the viewer's colours, its files decoded; none before its end.
+/// known here), in the viewer's colours, its files decoded, its clip opened ([`clip`]; one that
+/// fails warned of, the slot bare, as the battle client's); none before its end.
 ///
 /// # Errors
 /// A file of it is in no archive or does not decode.
 fn result(
     painter: &mut Painter<'_>,
-    (tables, layout, catalogue): Sources<'_>,
+    (tables, layout, catalogue, videos): Sources<'_>,
     (battle, rules): (&GameBattle, Option<&GameRuleset>),
     at: u32,
 ) -> Result<Option<HiddenResult>, String> {
@@ -152,13 +185,20 @@ fn result(
         layout,
         bugs: assets.bugs,
     };
-    // stub: MCL-STUB-41 (the result window over the map plays no clip: the original's does)
     let (window, tune) = results::window(&laid, opening, &outcome, painter.viewer());
     painter.decode_dialog(&window)?;
+    let clip = clip(painter, (videos, layout), tune).unwrap_or_else(|e| {
+        eprintln!(
+            "the result window's clip: {}; its slot stays bare",
+            printable(&e)
+        );
+        None
+    });
     Ok(Some(HiddenResult {
         at,
         dialog: Arc::new(window),
         track: tune.file().to_owned(),
+        clip: clip.map(Arc::new),
     }))
 }
 
@@ -251,7 +291,7 @@ pub(crate) fn record(
     }
     let mut defends: Vec<_> = (start.turns.iter_mut())
         .flat_map(|t| t.walks.iter_mut())
-        .filter_map(|w| w.defend.as_mut())
+        .flat_map(|w| w.defends.iter_mut())
         .filter(|d| d.hidden.is_some())
         .collect();
     fights.retain(|f| f.hidden.is_some());
@@ -267,21 +307,13 @@ pub(crate) fn record(
     )?;
     let layout = layout()?;
     let texts = catalogue(&tables, install)?;
+    let videos = Videos::open(install);
+    let sources = (&tables, &layout, &texts, &videos);
     for fight in fights {
-        fight.hidden = Some(record_boxes(
-            painter,
-            (&tables, &layout, &texts),
-            &record,
-            fight.battle,
-        )?);
+        fight.hidden = Some(record_boxes(painter, sources, &record, fight.battle)?);
     }
     for defend in &mut defends {
-        defend.hidden = Some(record_boxes(
-            painter,
-            (&tables, &layout, &texts),
-            &record,
-            defend.battle,
-        )?);
+        defend.hidden = Some(record_boxes(painter, sources, &record, defend.battle)?);
     }
     Ok(())
 }
@@ -303,10 +335,42 @@ fn asked_fights<'q>(
     }
 }
 
+/// The questions the host asked in the messages between `n` and `until`, in order, each with the
+/// answer the record shows (a retreat's OK where the offer follows it, or where it is the last and
+/// the viewer's side retreated, `left` false; an offer's where it is the last and the side
+/// surrendered, `left` true). Since E24 M8 T9 (R6-5) those asked in reply to the seat's own answer
+/// too, which carry its number: an offer always does.
+pub(crate) fn asked_in(
+    messages: &[ServerMessage],
+    (n, until): (u32, u32),
+    left: &dyn Fn(bool) -> bool,
+) -> Vec<(Question, bool)> {
+    let asked: Vec<Question> = (messages.iter())
+        .filter_map(|m| match m {
+            ServerMessage::GameAsked {
+                n: at, question, ..
+            } if *at > n && *at < until => Some(question_of(*question)),
+            _ => None,
+        })
+        .collect();
+    (asked.iter().enumerate())
+        .map(|(k, &q)| {
+            let next = asked.get(k + 1);
+            let answer = match q {
+                Question::Retreat => match next {
+                    Some(next) => matches!(next, Question::Offer { .. }),
+                    None => left(false),
+                },
+                Question::Offer { .. } => next.is_none() && left(true),
+            };
+            (q, answer)
+        })
+        .collect()
+}
+
 /// The hidden battle `n`'s boxes as the whole game's `record` shows them (E24 M8 T6c): its
-/// questions (the `GameAsked` with no number between its start and its end), each answered as the
-/// record shows (a retreat's question OK where the offer follows it or the viewer's side left
-/// after it, an offer's where it surrendered), and its result window, all at 0.
+/// questions between its start and its end, each answered as the record shows ([`asked_in`]), and
+/// its result window, all at 0.
 ///
 /// # Errors
 /// A box does not lay out.
@@ -319,16 +383,6 @@ fn record_boxes(
     let fought = battle_of(&record.header, &record.messages, n);
     let ended = fought.as_ref().and_then(|b| b.at.ended);
     let until = ended.map_or(u32::MAX, |(e, _)| e);
-    let asked: Vec<Question> = (record.messages.iter())
-        .filter_map(|m| match m {
-            ServerMessage::GameAsked {
-                n: at,
-                seq: None,
-                question,
-            } if *at > n && *at < until => Some(question_of(*question)),
-            _ => None,
-        })
-        .collect();
     let viewer = fought
         .as_ref()
         .and_then(|b| b.record.first_snapshot())
@@ -341,13 +395,7 @@ fn record_boxes(
     };
     let catalogue = sources.2;
     let mut asks = Vec::new();
-    for (k, &q) in asked.iter().enumerate() {
-        let next_offer = matches!(asked.get(k + 1), Some(Question::Offer { .. }));
-        let last = k + 1 == asked.len();
-        let answer = match q {
-            Question::Retreat => next_offer || (last && left(false)),
-            Question::Offer { .. } => left(true),
-        };
+    for (q, answer) in asked_in(&record.messages, (n, until), &left) {
         asks.push(question(
             painter,
             (q, fought.as_ref()),

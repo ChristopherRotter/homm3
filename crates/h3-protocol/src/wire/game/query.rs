@@ -6,11 +6,15 @@
 //! since v74 (E09 T39b2) the Thieves' Guild (`h3_game::thieves_guild`), since v111 (F4,
 //! MCL-Q88) a hero's route to a tile past today's reach (`h3_game::legal_route`, [`Route`]) and
 //! since v125 (E09 T81b1) the player's puzzle map (`h3_game::puzzle`, [`Puzzle`]), since v139
-//! (E09 T90a) a town screen's facts (`h3_game::town_screen`, [`TownScreen`]), since v144 (E12
+//! (E09 T90a) a town screen's facts (`h3_game::town_screen`, [`TownScreen`]; since v158, E24 M7
+//! R6, its bars' stacks' upgrades, [`UpgradeOffer`]; since v159, MCL-Q315, its Artifact Merchants,
+//! [`Merchants`]; since v165, E24 M7 T9, an ally's heroes there, [`AllyHero`]), since v144 (E12
 //! T31) what Visions shows of a wandering monster by a hero (`h3_game::monster_glance`,
 //! [`MonsterGlance`]), since v145 (E24 M6 T5f2) a cast's targets
 //! (`h3_game::legal_cast_targets`, `h3_game::cast_target_refusal`) and since v149 (E24 M6 T6c1a)
-//! the tavern's rumour (`h3_game::rumour`, [`Rumour`]).
+//! the tavern's rumour (`h3_game::rumour`, [`Rumour`]); since v161 what a screen shows while its
+//! player holds an artifact (`h3_game::held_artifact`, [`Held`]); since v163 (E24 M8 T10, MCL-Q171
+//! (b)) a battle turn's targets whole ([`GameQuery::BattleTargets`]).
 //!
 //! A hero's moves travel as a path tree ([`Moves`]): each tile it can reach today with the points
 //! it would have left there, and the path to it as its node's chain of steps, the paths' common
@@ -21,16 +25,21 @@
 //! The same rules as [`super`]'s. Provisional (E16 M5 T11; the epic's review list): the shapes,
 //! the tree's packing, the directions' order.
 
+use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
 
 use serde::{Deserialize, Serialize};
 
-use super::{CastReject, Pos, TemplatePicture, ThievesGuild, TilePicture};
+use super::{
+    Amount, ArmyStack, Artifact, ArtifactAt, ArtifactPlace, ArtifactSale, CastReject, FactsTold,
+    Formation, HeldStep, HeroDetails, HeroFacts, Pos, SkillLevel, StackFacts, StockEntry,
+    TemplatePicture, ThievesGuild, TilePicture, TownArmy,
+};
 use crate::wire::{Query, Target, WireU64};
 
 /// A question about the whole game for the seat's player (E16 M5 T11, v50).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum GameQuery {
     /// Where the player's hero `hero` may move now (`h3_game::legal_moves`).
@@ -50,6 +59,11 @@ pub enum GameQuery {
         /// The question.
         query: Query,
     },
+    /// Every target of the player's battle turn (E24 M8 T10, v163; MCL-Q171 (b)): what
+    /// [`Query::CastTargets`] answers for each spell its hero may cast now and
+    /// [`Query::CreatureCastTargets`] for its active stack, in one message, so that a hero with
+    /// many spells does not wait on a message each.
+    BattleTargets,
     /// The Thieves' Guild the player may open now (`h3_game::thieves_guild`; TWN-TAV-007, v74).
     ThievesGuild,
     /// The player's hero `hero`'s route to `to`, past today's reach (`h3_game::legal_route`;
@@ -66,13 +80,19 @@ pub enum GameQuery {
     Puzzle,
     /// The spells in the book of the player's hero `hero`, each at its mastery and cost on the
     /// ground under the hero (`h3_game::GameState::book_spells`; GAM-SPL-002, v135): asked as the
-    /// book opens on the map (E24 M6 T5b), at any time.
+    /// book opens on the map (E24 M6 T5b), at any time; since v165 also of an ally's garrison
+    /// hero whose screen its town's visit opens ([`AllySeen::Held`], TWN-VEW-009). Since E24 M6 T9
+    /// (v166) with an own hero's artifacts as the client's window holds them (`h3_game::book_with`:
+    /// the Altar's, which moves nothing in the game before it is left).
     Book {
         /// The hero.
         hero: u16,
+        /// Its artifacts elsewhere than the game has them, each once; empty: none.
+        moved: Vec<MovedArtifact>,
     },
     /// What the screen of the player's town `town` shows beside its view (`h3_game::town_screen`;
-    /// TWN-VEW-008, v139): the ship and the growth box's parts, asked at each load of the screen
+    /// TWN-VEW-008, v139): the ship, the growth box's parts and since v158 the bars' stacks'
+    /// upgrades (E24 M7 R6), asked at each load of the screen
     /// and after each command sent from it, in the player's turn or not; for an ally's town while
     /// the player's hero visits it too.
     TownScreen {
@@ -103,6 +123,22 @@ pub enum GameQuery {
     /// asked as a tavern dialog opens (a town's Tavern, a map Tavern's visit), as the Thieves'
     /// Guild.
     Rumour,
+    /// What the hero screens show while the player holds the artifact at `place` of its hero `hero`
+    /// on the mouse's cursor, dropped on hero `onto` (`h3_game::held_artifact`; GAM-HER-004,
+    /// HER-ART-001, v161; E24 M6 T9): asked as the client picks an artifact up, once for each hero
+    /// its window shows, and at any time. The game holds none: a move is one command. Since v167
+    /// after `steps` (HER-ART-009), what is in hand then: a window whose player goes on holding
+    /// artifacts sends nothing before nothing is in hand ([`Manage::Held`](super::Manage::Held)).
+    Held {
+        /// The hero it is off.
+        hero: u16,
+        /// Its place there.
+        place: ArtifactPlace,
+        /// The hero it would go to: `hero`, another of the player's or its open meeting's ally's.
+        onto: u16,
+        /// What was done with it so far, in order; empty: just taken up.
+        steps: Vec<HeldStep>,
+    },
 }
 
 /// The answer to a [`GameQuery`] (E16 M5 T11, v50), by the question's kind.
@@ -129,6 +165,14 @@ pub enum GameAnswer {
         /// The targets the server's rules allow, as a battle's `QueryResult` gives them: none
         /// without a battle of the player's.
         targets: Vec<Target>,
+    },
+    /// A battle turn's targets (v163), at most `h3_battle::MAX_CAST_TARGETS` a spell.
+    BattleTargets {
+        /// Those of each spell the hero may cast now, in the spells' order (`GameTurn`'s
+        /// `castable`): none without a battle of the player's whose side is to act.
+        spells: Vec<SpellTargets>,
+        /// Those of the active stack's own cast.
+        creature: Vec<Target>,
     },
     /// The Thieves' Guild (v74).
     ThievesGuild {
@@ -158,7 +202,9 @@ pub enum GameAnswer {
         /// The hero asked about.
         hero: u16,
         /// Its book's spells in spell order; none for a hero not the player's on the map or in a
-        /// garrison of its towns (`h3_game::GameState::book_spells`).
+        /// garrison of its towns, nor (since v165) an ally's garrison hero whose
+        /// town a hero of the player's visits (`h3_game::GameState::book_spells`), and for
+        /// artifacts it does not have so (`h3_game::book_with`).
         spells: Option<Vec<BookSpell>>,
     },
     /// A town screen's facts (v139).
@@ -207,14 +253,113 @@ pub enum GameAnswer {
         /// (`h3_game::rumour`).
         rumour: Option<Rumour>,
     },
+    /// A held artifact (v161).
+    Held {
+        /// The hero asked about.
+        hero: u16,
+        /// The place asked about.
+        place: ArtifactPlace,
+        /// The hero asked about to take it.
+        onto: u16,
+        /// What the screens show; none for a hero not the player's, a place that holds nothing and
+        /// an `onto` neither the player's nor its open meeting's ally's
+        /// (`h3_game::held_artifact`).
+        held: Option<Held>,
+    },
+}
+
+/// An artifact of a hero's that a window of its player's holds elsewhere (E24 M6 T9, v166).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MovedArtifact {
+    /// Its place in the game.
+    pub from: ArtifactPlace,
+    /// The worn position it is on in the window; none: off the hero, or carried.
+    pub to: Option<u16>,
+}
+
+/// An artifact held on the mouse's cursor (`h3_game::HeldArtifact`; E24 M6 T9, v161).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Held {
+    /// The details of each hero that differ now, by hero: of the one it is off, without it, and
+    /// after steps of every one they change.
+    pub details: Vec<HeldDetails>,
+    /// The facts without it of the heroes the player is told them of that change by it, by hero.
+    pub facts: Vec<FactsTold>,
+    /// The positions of the hero it goes to that take it, ascending.
+    pub takes: Vec<u16>,
+    /// The positions of the player's own hero it goes to that take it by two moves alone,
+    /// ascending (v162).
+    pub lifts: Vec<HeldLift>,
+    /// Why that hero's backpack refuses it, if it does.
+    pub refusal: Option<HeldRefusal>,
+    /// Where it goes when it is given to that hero.
+    pub back: ArtifactPlace,
+}
+
+/// The hero of a trade's acting player as if the artifact on that player's cursor were off it
+/// (`h3_game::TradeHeld`; E24 M6 T9, v166): what `ServerMessage::TradeHeld` tells the other player.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TradeHeld {
+    /// The hero.
+    pub hero: u16,
+    /// Its details without it.
+    pub details: HeroDetails,
+    /// Its facts without it.
+    pub facts: Option<HeroFacts>,
+}
+
+/// A position that takes a held artifact once what it holds has gone to a backpack's end
+/// (`h3_game::HeldLift`; v162).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HeldLift {
+    /// The position.
+    pub position: u16,
+    /// Where what it holds goes first; none (v167): both backpacks are full and it stays in hand,
+    /// nothing sent before it has a place ([`Manage::Held`](super::Manage::Held)).
+    pub to: Option<ArtifactAt>,
+}
+
+/// A hero's details as a window shows them while an artifact is held (v167; [`Held::details`]).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HeldDetails {
+    /// The hero.
+    pub hero: u16,
+    /// Its details.
+    pub details: HeroDetails,
+}
+
+/// Why a backpack refuses a held artifact (`h3_game::HeldRefusal`; v161; the box is the client's).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub enum HeldRefusal {
+    /// It carries its most.
+    Full,
+    /// It carries no such artifact: a war machine.
+    Large,
+}
+
+/// A spell's targets in a battle turn (E24 M8 T10, v163; [`GameAnswer::BattleTargets`]).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SpellTargets {
+    /// The spell, by handle.
+    pub spell: u16,
+    /// Where its hero may cast it now, as a battle's `QueryResult` gives them.
+    pub targets: Vec<Target>,
 }
 
 /// The tavern's rumour (E24 M6 T6c1a, v149; GAM-RUM-001 to -005; `h3_game::Rumour`): its kind and
-/// what it names, never text. A client shows it in GENRLTXT 217's frame: a text rumour
+/// what it names, no text but the map's own (since E24 M6 T9). A client shows it in GENRLTXT 217's
+/// frame: a text rumour
 /// `randtvrn.txt`'s row, a map's rumour the map's own text, a leader GENRLTXT 209 to 212 with the
 /// player's name, the Grail's region GENRLTXT 264 or 265 with ArrayTxt's direction, its terrain
 /// GENRLTXT 213 with ArrayTxt's terrain text (design note `E24-design-m6.md` §6.33).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum Rumour {
     /// A text rumour: `randtvrn.txt`'s row, from 0.
@@ -226,6 +371,9 @@ pub enum Rumour {
     Map {
         /// The index.
         index: u16,
+        /// Its text (`MapTexts::rumours`, cut as the map's other texts): none for an empty one and
+        /// in a session whose host gave no texts.
+        text: Option<String>,
     },
     /// The single leader of a statistic: GENRLTXT 209 to 212 with the player's display name.
     Leader {
@@ -597,7 +745,8 @@ fn unpack(step: u32) -> (usize, usize) {
 
 /// What a town's screen shows beside the town's view (E09 T90a, v139; TWN-VEW-008,
 /// `h3_game::TownScreenView`; MCL-Q300, MCL-Q303): never kept or told, asked. The three arrays are
-/// vectors so that a town tree of another length (E18) moves no wire.
+/// vectors so that a town tree of another length (E18) moves no wire. Since v158 (E24 M7 R6) the
+/// bars' stacks' upgrades, since v159 the Artifact Merchants, since v165 an ally's heroes there.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TownScreen {
@@ -614,6 +763,109 @@ pub struct TownScreen {
     pub legion: Vec<u16>,
     /// What each creature index grows more by the owner's dwellings on the map.
     pub dwellings: Vec<u16>,
+    /// The upgrades of the bars' stacks the player may give (v158, E24 M7 R6; TWN-UPG-001,
+    /// `h3_game::UpgradeOffer`): the upper bar's of its own town, then its visitor's, in slot
+    /// order, a specialist's target before the town's; exactly those `TownCommand::Upgrade` takes
+    /// in the player's turn.
+    pub upgrades: Vec<UpgradeOffer>,
+    /// The town's Artifact Merchants as the player's market window shows them (v159, MCL-Q315 (a);
+    /// TWN-MKT-004, `h3_game::MerchantsView`), on any turn: none without the player's visitor there
+    /// or without the merchants standing.
+    pub merchants: Option<Merchants>,
+    /// An ally's heroes at the town as the bars and their dialogs show them (v165, E24 M7 T9;
+    /// TWN-VEW-009, `h3_game::AllyHeroView`): the garrison hero, then the visitor; none of the
+    /// player's own.
+    pub allies: Vec<AllyHero>,
+}
+
+/// An ally's hero at a town whose screen the player may open (E24 M7 T9, v165; TWN-VEW-009,
+/// `h3_game::AllyHeroView`): what the original's town screen shows of it and nothing else, told at
+/// the ask alone.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AllyHero {
+    /// The hero.
+    pub hero: u16,
+    /// Its hero type, by handle.
+    pub hero_type: u16,
+    /// Its army by slot.
+    pub army: Vec<ArmyStack>,
+    /// What shows of it by its bar.
+    pub seen: AllySeen,
+}
+
+/// What a town's screen shows of an ally's hero beside its army, by its bar (v165;
+/// `h3_game::AllySeen`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub enum AllySeen {
+    /// The visitor of the player's own town, whose portrait opens no hero screen.
+    Visitor {
+        /// Each stack's numbers with the hero and the town: its dialog's.
+        stacks: Vec<StackFacts>,
+        /// Whether the town's Mage Guild offers it a spell book for the player's gold
+        /// (TWN-GLD-007).
+        book: bool,
+    },
+    /// The garrison hero of the ally's town that a hero of the player's visits, whose portrait
+    /// opens its hero screen: what that shows, so neither its base primary skills, the levels last
+    /// offered nor its spells (its book is [`GameQuery::Book`]'s).
+    Held {
+        /// Its level.
+        level: u8,
+        /// Its experience points.
+        experience: u32,
+        /// Its secondary skills with their levels, in display order.
+        skills: Vec<SkillLevel>,
+        /// Its worn artifacts by position, one entry per position of the ruleset's slots.
+        worn: Vec<Option<Artifact>>,
+        /// Its backpack's artifacts, in backpack order.
+        backpack: Vec<Artifact>,
+        /// Its spell points.
+        mana: u16,
+        /// Its facts as its owner has them (GAM-HER-004), its owner's Alliance's flag among them.
+        facts: HeroFacts,
+        /// Its battle formation.
+        formation: Formation,
+        /// Its tactics flag.
+        tactics: bool,
+    },
+}
+
+/// A town's Artifact Merchants for the player's hero there (`h3_game::MerchantsView`; MCL-Q315
+/// (a), v159): the merchants' part of the [`MarketWindow`](super::MarketWindow) its
+/// `TownCommand::Market` opens in its turn, so that a client shows them on another player's.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Merchants {
+    /// The window's hero.
+    pub hero: u16,
+    /// The stock, each entry's artifact (none once bought) and price per resource.
+    pub stock: Vec<StockEntry>,
+    /// Each place of the hero's that sells, its artifact and price per resource.
+    pub artifact_sales: Vec<ArtifactSale>,
+}
+
+/// An upgrade of a stack of a town's bars (`h3_game::UpgradeOffer`; E24 M7 R6, v158): what
+/// `TownCommand::Upgrade` names, with the stack it is offered for, so that a client holds an
+/// answer older than the army apart from it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UpgradeOffer {
+    /// The bar.
+    pub army: TownArmy,
+    /// The stack's slot.
+    pub slot: u8,
+    /// The stack's creature's handle.
+    pub creature: u16,
+    /// The stack's count.
+    pub count: u32,
+    /// The handle of the creature it becomes.
+    pub target: u16,
+    /// The price for the whole stack.
+    pub price: Vec<Amount>,
+    /// Whether the player's treasury holds the price.
+    pub payable: bool,
 }
 
 /// A town's hall as its owner sees it (E16 M5 T11; `h3_game::TownOffer`), each set a bit per

@@ -16,11 +16,11 @@ use h3_game::{
     ArenaChoice as EngineArena, ArmyCommand as EngineArmy, ArmyCommandError,
     ArmyRef as EngineArmyRef, ArmySlot as EngineSlot, ArtifactPlace as EnginePlace, BuildingId,
     ChestChoice as EngineChest, Consent as EngineConsent, GameCommand as EngineCommand,
-    GameCommandError, HillFortAnswer as EngineHillFort, HillFortError, HireAnswer as EngineHire,
-    HireError, Manage as EngineManage, ManageError, MapCastError, MarketAnswer as EngineMarket,
-    MarketError, Position, SchoolChoice as EngineSchool, SkillOffer as EngineOffer,
-    SystemCommand as EngineSystem, TavernAnswer as EngineTavern, TavernError,
-    TownArmy as EngineTownArmy, TownCommand as EngineTown, TownCommandError,
+    GameCommandError, HeldStep as EngineStep, HillFortAnswer as EngineHillFort, HillFortError,
+    HireAnswer as EngineHire, HireError, Manage as EngineManage, ManageError, MapCastError,
+    MarketAnswer as EngineMarket, MarketError, Position, SchoolChoice as EngineSchool,
+    SkillOffer as EngineOffer, SystemCommand as EngineSystem, TavernAnswer as EngineTavern,
+    TavernError, TownArmy as EngineTownArmy, TownCommand as EngineTown, TownCommandError,
     TownHeroChange as EngineHeroChange, UniversityAnswer as EngineUniversity,
 };
 use h3_heroes::{CombineError, MoveError};
@@ -31,10 +31,11 @@ use crate::map::{command_to_engine as battle_to_engine, from_engine};
 use crate::wire::game::{
     AdventureCommand, AdventureReject, AltarAnswer, AltarReject, Answer, ArenaChoice, ArmyCommand,
     ArmyRef, ArmyReject, ArmySlot, ArtifactAt, ArtifactPlace, CastReject, ChestChoice,
-    CombineReject, Consent, Formation, GameCommand, GameReject, HillFortAnswer, HillFortReject,
-    HireAnswer, HireReject, Manage, ManageReject, MarketAnswer, MarketReject, MoveReject, Pos,
-    SchoolChoice, SkillOffer, SpellReject, StandReject, SystemCommand, TavernAnswer, TavernReject,
-    TownArmy, TownCommand, TownHeroChange, TownReject, UniversityAnswer,
+    CombineReject, Consent, Formation, GameCommand, GameReject, HeldStep, HillFortAnswer,
+    HillFortReject, HireAnswer, HireReject, Manage, ManageReject, MarketAnswer, MarketReject,
+    MoveReject, Pos, SchoolChoice, SkillOffer, SpellReject, StandReject, SystemCommand,
+    TavernAnswer, TavernReject, TownArmy, TownCommand, TownHeroChange, TownReject,
+    UniversityAnswer,
 };
 
 /// An engine command on the wire (a legal list's, the echo of an applied command).
@@ -62,13 +63,19 @@ pub fn command(command: &EngineCommand) -> GameCommand {
                     hero: hero.raw(),
                     path: path.iter().map(|&p| pos(p)).collect(),
                 },
+                // E12 T39 (v153).
+                EngineAdventure::FlyTo { hero, path, stop } => AdventureCommand::FlyTo {
+                    hero: hero.raw(),
+                    path: path.iter().map(|&p| pos(p)).collect(),
+                    stop: *stop,
+                },
             },
         },
         EngineCommand::Answer(a) => GameCommand::Answer { answer: answer(*a) },
         EngineCommand::Battle(c) => GameCommand::Battle {
             command: from_engine::command(*c),
         },
-        EngineCommand::Manage(m) => GameCommand::Manage { manage: manage(*m) },
+        EngineCommand::Manage(m) => GameCommand::Manage { manage: manage(m) },
         EngineCommand::Town(c) => GameCommand::Town {
             command: match *c {
                 EngineTown::Build { town, building } => TownCommand::Build {
@@ -289,8 +296,8 @@ fn answer(a: EngineAnswer) -> Answer {
 }
 
 /// A management command on the wire.
-fn manage(m: EngineManage) -> Manage {
-    match m {
+fn manage(m: &EngineManage) -> Manage {
+    match *m {
         EngineManage::Army(command) => Manage::Army {
             command: match command {
                 EngineArmy::Move { from, to } => ArmyCommand::Move {
@@ -329,6 +336,18 @@ fn manage(m: EngineManage) -> Manage {
             at: position(at),
         },
         EngineManage::Dismiss { hero } => Manage::Dismiss { hero: hero.raw() },
+        // E12 T46 (v156).
+        // E24 M6 T9 (v161; the held artifact v167).
+        EngineManage::Pass => Manage::Pass {},
+        EngineManage::Held { from, ref steps } => Manage::Held {
+            from: artifact_at(from),
+            steps: steps.iter().map(|&step| held_step(step)).collect(),
+        },
+        EngineManage::Upgrade { hero, slot, target } => Manage::Upgrade {
+            hero: hero.raw(),
+            slot,
+            target: target.raw(),
+        },
     }
 }
 
@@ -340,9 +359,26 @@ pub(super) const fn slot(s: EngineSlot) -> ArmySlot {
             EngineArmyRef::Hero(hero) => ArmyRef::Hero { hero: hero.raw() },
             EngineArmyRef::Group => ArmyRef::Group {},
             EngineArmyRef::Garrison(town) => ArmyRef::Garrison { town: town.raw() },
-            EngineArmyRef::MapGarrison(garrison) => ArmyRef::MapGarrison { garrison },
+            EngineArmyRef::MapGarrison => ArmyRef::MapGarrison {},
         },
         slot,
+    }
+}
+
+/// A held artifact's step on the wire (v167).
+fn held_step(step: EngineStep) -> HeldStep {
+    match step {
+        EngineStep::Drop { hero, at } => HeldStep::Drop {
+            to: artifact_at((hero, at)),
+        },
+        EngineStep::Assemble { hero, at } => HeldStep::Assemble {
+            hero: hero.raw(),
+            at: position(at),
+        },
+        EngineStep::Disassemble { hero, at } => HeldStep::Disassemble {
+            hero: hero.raw(),
+            at: position(at),
+        },
     }
 }
 
@@ -414,6 +450,12 @@ pub fn command_to_engine(command: GameCommand) -> Result<EngineCommand, GameReje
             AdventureCommand::Walk { hero, path } => EngineAdventure::Walk {
                 hero: HeroId::new(hero),
                 path: path.into_iter().map(pos_to_engine).collect(),
+            },
+            // E12 T39 (v153).
+            AdventureCommand::FlyTo { hero, path, stop } => EngineAdventure::FlyTo {
+                hero: HeroId::new(hero),
+                path: path.into_iter().map(pos_to_engine).collect(),
+                stop,
             },
         }),
         GameCommand::Answer { answer } => EngineCommand::Answer(answer_to_engine(answer)),
@@ -542,7 +584,7 @@ pub fn command_to_engine(command: GameCommand) -> Result<EngineCommand, GameReje
 }
 
 /// A town's army on the wire (E09 T59b2, v90; since v101 an upgrade's too).
-const fn army_to_wire(army: EngineTownArmy) -> TownArmy {
+pub(super) const fn army_to_wire(army: EngineTownArmy) -> TownArmy {
     match army {
         EngineTownArmy::Visitor => TownArmy::Visitor {},
         EngineTownArmy::Garrison => TownArmy::Garrison {},
@@ -693,6 +735,16 @@ fn manage_to_engine(m: Manage) -> EngineManage {
         Manage::Dismiss { hero } => EngineManage::Dismiss {
             hero: HeroId::new(hero),
         },
+        Manage::Pass {} => EngineManage::Pass,
+        Manage::Held { from, steps } => EngineManage::Held {
+            from: artifact_at_to_engine(from),
+            steps: steps.into_iter().map(held_step_to_engine).collect(),
+        },
+        Manage::Upgrade { hero, slot, target } => EngineManage::Upgrade {
+            hero: HeroId::new(hero),
+            slot,
+            target: Handle::from_raw(target),
+        },
     }
 }
 
@@ -704,9 +756,27 @@ const fn slot_to_engine(s: ArmySlot) -> EngineSlot {
             ArmyRef::Hero { hero } => EngineArmyRef::Hero(HeroId::new(hero)),
             ArmyRef::Group {} => EngineArmyRef::Group,
             ArmyRef::Garrison { town } => EngineArmyRef::Garrison(TownId::new(town)),
-            ArmyRef::MapGarrison { garrison } => EngineArmyRef::MapGarrison(garrison),
+            ArmyRef::MapGarrison {} => EngineArmyRef::MapGarrison,
         },
         slot,
+    }
+}
+
+/// A wire step of a held artifact in the engine.
+pub(super) fn held_step_to_engine(step: HeldStep) -> EngineStep {
+    match step {
+        HeldStep::Drop { to } => {
+            let (hero, at) = artifact_at_to_engine(to);
+            EngineStep::Drop { hero, at }
+        }
+        HeldStep::Assemble { hero, at } => EngineStep::Assemble {
+            hero: HeroId::new(hero),
+            at: Position(usize::from(at)),
+        },
+        HeldStep::Disassemble { hero, at } => EngineStep::Disassemble {
+            hero: HeroId::new(hero),
+            at: Position(usize::from(at)),
+        },
     }
 }
 
@@ -717,7 +787,7 @@ fn artifact_at_to_engine(at: ArtifactAt) -> (HeroId, EnginePlace) {
 }
 
 /// A wire artifact place in the engine.
-fn place_to_engine(place: ArtifactPlace) -> EnginePlace {
+pub(crate) fn place_to_engine(place: ArtifactPlace) -> EnginePlace {
     match place {
         ArtifactPlace::Worn { position } => EnginePlace::Worn(Position(usize::from(position))),
         ArtifactPlace::Backpack { index } => EnginePlace::Backpack(usize::from(index)),
@@ -939,6 +1009,7 @@ fn adventure_reject(error: AdventureCommandError) -> AdventureReject {
         E::FromAbove { step: s } => AdventureReject::FromAbove { step: step(s) },
         E::PastVisit { step: s } => AdventureReject::PastVisit { step: step(s) },
         E::NoStop { step: s } => AdventureReject::NoStop { step: step(s) },
+        E::NotFlying => AdventureReject::NotFlying {},
         E::TooFewPoints {
             step: s,
             cost,
@@ -1015,5 +1086,12 @@ fn manage_reject(error: ManageError) -> ManageReject {
         ManageError::InTown => ManageReject::InTown {},
         ManageError::Critical => ManageReject::Critical {},
         ManageError::LastHero => ManageReject::LastHero {},
+        ManageError::NoUpgrade => ManageReject::NoUpgrade {},
+        // E24 M6 T9 (v161).
+        ManageError::NoTrade => ManageReject::NoTrade {},
+        // E24 M6 T9 (v167).
+        ManageError::InHand => ManageReject::InHand {},
+        ManageError::TooManySteps => ManageReject::TooManySteps {},
+        ManageError::NotActing => ManageReject::NotActing {},
     }
 }

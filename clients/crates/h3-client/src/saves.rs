@@ -3,11 +3,12 @@
 //! original lists its `games` folder's `*.gm?` (`scenario_list_build` 0x582B40; never the
 //! original's folder: decision 8).
 //!
-//! - **The folder** (*provisional*, the task's call): `games` in the working directory, beside the
-//!   settings', the keys' and the scores' files ([`GAMES`]; the window's `--games` names another);
-//!   a save's file `<name>.GM<n>` as the original's (`game_save_dialog` 0x418160: `.GM` and the
-//!   count of humans still playing), so the list's rows show the same names. Up to 5 000 files of
-//!   the pattern `*.gm?` (any case), as the original's search, read in the order of their names.
+//! - **The folder**: `games` in the player's folder, beside the settings', the keys' and the
+//!   scores' files, or in the working directory when saves of the client's lie there ([`folder()`];
+//!   the window's `--games` names another); a save's file `<name>.GM<n>` as the original's
+//!   (`game_save_dialog` 0x418160: `.GM` and the count of humans still playing), so the list's rows
+//!   show the same names. Up to 5 000 files of the pattern `*.gm?` (any case), as the original's
+//!   search, read in the order of their names.
 //! - **An entry** ([`entry`]): the map the save's replay names, read from the installation's `Maps`
 //!   as a new game's list reads it (`h3_battle_client::maps::entry`: its header and heroes), the save's file's
 //!   name, its difficulty and its file's last-write time ([`Saved`]); for the hot seat's load (E27
@@ -23,10 +24,13 @@
 //!   and leaves out a file that fails to read (`scenario_list_build`), where the client lists
 //!   every file it cannot read, so the player sees it and may Delete it. The full load (the
 //!   commands replayed, `save::load`) is Load's (T4b2).
+//! - **A server's game's save** (E24 M8, [`crate::save::kept`]): Save's screen lists it beside the
+//!   others ([`Which::All`]: its name is taken), a load of this machine's does not ([`Which::Own`]).
 //! - **Delete** (E27 M4 T4b2, [`delete`]): a listed file of the folder alone, by its plain name
 //!   (the original's `DeleteFileA` in `games`, 0x58E08B).
 
 use std::fs;
+use std::io::Read as _;
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
@@ -36,10 +40,45 @@ use h3_map::Limits;
 use h3_sim::adventure::replay::Replay;
 use h3_view::shell::scenario::{self, Begun, Bonus, Entry, Heroes, Record, Saved, Seat, UNLIMITED};
 
+use h3_battle_client::folder;
 use h3_battle_client::maps::MAPS;
+use h3_battle_client::writes;
 
-/// The window's saves' folder in the working directory (*provisional*).
+/// The saves' folder, in the player's folder or in the working directory ([`folder`]).
 pub const GAMES: &str = "games";
+
+/// The window's saves' folder without `--games` (E22 M4): `games` in the working directory when a
+/// save of the client's lies in it, else in the player's folder (`h3_battle_client::folder`).
+/// Another program's `games`, or the original's own in its installation, never counts: a folder of
+/// that name is common where a file of the player's is not.
+///
+/// # Errors
+/// There is no folder of the player's, and the working directory is an installation's.
+pub fn folder() -> Result<PathBuf, String> {
+    let (here, own) = (holds_a_save(Path::new(GAMES)), folder::own);
+    folder::settle(GAMES, here, folder::in_installation, own)
+}
+
+/// Whether a save of the client's lies in `dir`: a listed file ([`listed`]) that begins as one,
+/// this machine's or a server's game's.
+fn holds_a_save(dir: &Path) -> bool {
+    let begins_as = |path: &Path, begins: &str| {
+        let mut head = vec![0; begins.len()];
+        fs::File::open(path)
+            .and_then(|mut file| file.read_exact(&mut head))
+            .is_ok_and(|()| head == begins.as_bytes())
+    };
+    let begins = |path: &Path| {
+        [crate::save::BEGINS, h3_map_client::saved::BEGINS]
+            .iter()
+            .any(|b| begins_as(path, b))
+    };
+    fs::read_dir(dir).is_ok_and(|files| {
+        files
+            .filter_map(Result::ok)
+            .any(|f| f.file_name().to_str().is_some_and(listed) && begins(&f.path()))
+    })
+}
 
 /// The most files listed (`scenario_list_build` 0x582B40: 5 000).
 pub const MOST: usize = 5_000;
@@ -65,19 +104,35 @@ pub struct Listing {
     pub unread: Vec<String>,
 }
 
-/// The saves in `dir` listed ([`listing`]): their entries alone.
+/// Which saves a listing shows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Which {
+    /// This machine's games', which it can load.
+    Own,
+    /// Every one, servers' games' among them (Save's screen: E24 M8).
+    All,
+}
+
+/// This machine's saves in `dir` listed ([`listing`]): their entries alone.
 #[must_use]
 pub fn entries(dir: &Path, install: &Path, rules: &GameRuleset, broken: &Broken) -> Vec<Entry> {
-    listing(dir, install, rules, broken).entries
+    listing(dir, install, rules, broken, Which::Own).entries
 }
 
 /// The saves in `dir` (none without the folder) whose maps `install`'s `Maps` holds, imported
 /// under `rules`, in the list's order ([`scenario::sort`]); one the client cannot list shows
-/// `broken`; what could not be read told ([`Listing::unread`]).
+/// `broken`; what could not be read told ([`Listing::unread`]). The servers' games' among them with
+/// [`Which::All`].
 #[must_use]
-pub fn listing(dir: &Path, install: &Path, rules: &GameRuleset, broken: &Broken) -> Listing {
-    let read = match fs::read_dir(dir) {
-        Ok(read) => read,
+pub fn listing(
+    dir: &Path,
+    install: &Path,
+    rules: &GameRuleset,
+    broken: &Broken,
+    which: Which,
+) -> Listing {
+    let files = match files(dir) {
+        Ok(files) => files,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Listing::default(),
         Err(e) => {
             return Listing {
@@ -86,7 +141,38 @@ pub fn listing(dir: &Path, install: &Path, rules: &GameRuleset, broken: &Broken)
             };
         }
     };
-    let mut files: Vec<(String, PathBuf)> = read
+    let mut unread = Vec::new();
+    let mut entry_told = |name: String, path: &Path| {
+        let (entry, why) = entry_or_why(name, path, install, rules, broken);
+        unread.extend(why.map(|why| format!("{}: listed broken: {why}", path.display())));
+        entry
+    };
+    // A server's game's by its own file's text; one of those that does not read is broken as any.
+    let kept = |name: &str, path: &Path| {
+        let kept = crate::save::kept::read(path).transpose()?;
+        Some(
+            kept.ok()
+                .map(|kept| crate::save::kept::entry(name.to_owned(), &kept)),
+        )
+    };
+    let mut entries: Vec<Entry> = files
+        .into_iter()
+        .filter_map(|(name, path)| match (kept(&name, &path), which) {
+            (Some(_), Which::Own) => None,
+            (Some(Some(entry)), Which::All) => Some(entry),
+            _ => Some(entry_told(name, &path)),
+        })
+        .collect();
+    scenario::sort(&mut entries);
+    Listing { entries, unread }
+}
+
+/// The saves' files in `dir` ([`listed`]), by their names, at most [`MOST`].
+///
+/// # Errors
+/// The folder does not read.
+pub(crate) fn files(dir: &Path) -> std::io::Result<Vec<(String, PathBuf)>> {
+    let mut files: Vec<(String, PathBuf)> = fs::read_dir(dir)?
         .filter_map(Result::ok)
         .filter(|e| e.file_type().is_ok_and(|t| t.is_file()))
         .filter_map(|e| Some((e.file_name().to_str()?.to_owned(), e.path())))
@@ -94,17 +180,7 @@ pub fn listing(dir: &Path, install: &Path, rules: &GameRuleset, broken: &Broken)
         .collect();
     files.sort();
     files.truncate(MOST);
-    let mut unread = Vec::new();
-    let mut entries: Vec<Entry> = files
-        .into_iter()
-        .map(|(name, path)| {
-            let (entry, why) = entry_or_why(name, &path, install, rules, broken);
-            unread.extend(why.map(|why| format!("{}: listed broken: {why}", path.display())));
-            entry
-        })
-        .collect();
-    scenario::sort(&mut entries);
-    Listing { entries, unread }
+    Ok(files)
 }
 
 /// Deletes the save `name` of the folder `dir` (E27 M4 T4b2: Delete's OK): a plain file name the
@@ -120,7 +196,7 @@ pub fn delete(dir: &Path, name: &str) -> Result<(), String> {
     if !path.is_file() {
         return Err(format!("{}: not a file", path.display()));
     }
-    fs::remove_file(&path).map_err(|e| format!("{}: {e}", path.display()))
+    writes::remove_file(&path).map_err(|e| format!("{}: {e}", path.display()))
 }
 
 /// Whether `name` is a save's plain file name in the folder (E27 M5 T4b: Save's write, Delete's):
@@ -184,6 +260,7 @@ fn entry_or_why(
                 name: broken.name.clone(),
                 description: broken.description.clone(),
                 size: 0,
+                levels: 1,
                 difficulty: 0,
                 victory: None,
                 standard: false,
@@ -480,7 +557,7 @@ impl Options {
     /// Parses `--map <file> --difficulty <0..4> [--day <n>] [--player <p>]... [--duration <0..10>]
     /// --name <name> --out <file> [--install <dir>]`: the day 1 by default; each `--player` a hot
     /// seat's ([`Player::parse`], E27 M4 T5b1; none: a single game), the duration unlimited (10)
-    /// by default; the installation `$H3_INSTALL`, then the repository's `original-data/install`.
+    /// by default; the installation as the viewers' (`h3_battle_client::install::default_dir`).
     ///
     /// # Errors
     /// An unknown argument, a flag without its value, a value out of its range, or a flag missing.
@@ -531,17 +608,16 @@ impl Options {
             }
         }
         let missing = |flag: &str| format!("save: {flag} is needed");
-        let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
         Ok(Self {
             map: map.ok_or_else(|| missing("--map"))?,
             difficulty: difficulty.ok_or_else(|| missing("--difficulty"))?,
             day,
             seated,
             name: name.ok_or_else(|| missing("--name"))?,
-            out: out.ok_or_else(|| missing("--out"))?,
+            out: writes::settled(out.ok_or_else(|| missing("--out"))?)?,
             install: install
                 .or(env)
-                .unwrap_or_else(|| manifest.join("../../../original-data/install")),
+                .unwrap_or_else(h3_battle_client::install::default_dir),
         })
     }
 }

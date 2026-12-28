@@ -315,6 +315,8 @@ fn each_size_lays_its_tiles_and_scales_its_box() {
     assert_eq!(radar(72, 5, 3), want(3, [640, 32], [0, 0]));
     assert_eq!(radar(108, 3, 100), want(2, [633, 159], [0, 0]));
     assert_eq!(radar(144, 134, -1), want(1, [764, 26], [0, 1]));
+    // The view of the world's box by the same scales.
+    assert_eq!([36, 144].map(|side| scaled(3, m.scale(side))), [12, 3]);
 }
 
 #[test]

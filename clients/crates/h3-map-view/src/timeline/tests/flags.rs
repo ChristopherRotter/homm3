@@ -137,10 +137,14 @@ fn run_to(id: &str, until: u32) -> Loop {
 /// The owners changed in memory, as the view last drew them and as the minimap did.
 fn owners(l: &Loop) -> [Vec<(usize, u8)>; 3] {
     let drawn = l.drawn();
+    let coloured = |owners: &Owners| -> Vec<(usize, u8)> {
+        let owned = owners.iter();
+        owned.filter_map(|&(o, c)| Some((o, c?))).collect()
+    };
     [
-        l.owners.to_vec(),
-        drawn.owners.to_vec(),
-        drawn.minimap.owners.to_vec(),
+        coloured(&l.owners),
+        coloured(&drawn.owners),
+        coloured(&drawn.minimap.owners),
     ]
 }
 
@@ -159,7 +163,7 @@ fn a_mines_flag_after_its_box_on_the_minimap_and_the_view_at_its_close() {
     l.run(1061, &[Action::Step(Direction::South)]).unwrap();
     l.run(1062, &[Action::Step(Direction::North)]).unwrap();
     assert!(l.drawn().message.is_none() && l.boxed.is_none());
-    assert_eq!(l.owners.to_vec(), [FLAG]);
+    assert_eq!(owners(&l)[0], [FLAG]);
 }
 
 #[test]
@@ -189,7 +193,7 @@ fn a_flag_raised_again_or_by_another_colour() {
     assert!(Arc::ptr_eq(&before, &l.owners));
     l.raise(Some((5, 2)));
     l.raise(None);
-    assert_eq!(l.owners.to_vec(), [(5, 2), FLAG]);
+    assert_eq!(owners(&l)[0], [(5, 2), FLAG]);
 }
 
 #[test]
@@ -209,7 +213,7 @@ fn a_records_flag_raised_alone_at_the_walks_end() {
     assert_eq!((memory, minimap), (vec![FLAG], vec![FLAG]));
     let drawn = (101..1000).find(|&t| {
         l.run(t, &[]).unwrap();
-        l.drawn().owners.to_vec() == [FLAG]
+        owners(&l)[1] == [FLAG]
     });
     assert!(drawn.is_some());
     // A find of nothing at all (no box, no question, no flag): nothing raised or drawn.
@@ -301,6 +305,33 @@ fn a_find_s_marks_are_the_mouse_over_s_with_its_flag() {
         }
         assert_eq!(visited(&l), Some(true), "{id}");
     }
+}
+
+#[test]
+fn a_find_s_marks_are_the_mouse_over_s_as_the_time_runs_out_over_its_box() {
+    // E24 M8 T9 (R5-2): the host's expiry drops the mine's box at 500, before its close: its flag
+    // not raised (the next turn told gives it), its visit marked all the same.
+    let (start, actions, _, _) = flagging("flag-mine");
+    let mut start = run_outs::timed(start);
+    let visits = "visits = [[0, 0], [0, -1]]\nscopes = [[1, 0], [0, 0]]";
+    hovering(&mut start, 23, false, visits);
+    let marks = hover::Marks {
+        visited: true,
+        known: false,
+    };
+    start.finds[0].marked = Some((0, marks));
+    let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+    for t in 1..500 {
+        l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
+            .unwrap();
+    }
+    assert!(matches!(&l.boxed, Some(b) if b.told == Told::Found(0, 0)));
+    l.expire(500);
+    l.run(500, &[]).unwrap();
+    assert!(matches!(&l.boxed, Some(b) if b.told == Told::Expired));
+    let facts = l.hover.as_ref().unwrap().facts();
+    assert_eq!(facts.visits[0].visited, Some(true));
+    assert!(l.owners.is_empty());
 }
 
 /// The cues of `l` given since they were last taken, as lines.

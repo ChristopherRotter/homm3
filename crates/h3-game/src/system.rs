@@ -35,7 +35,9 @@ pub enum SystemCommand {
     },
     /// A command to the battle of `player`'s first open decision, for the side it owns while
     /// that side is to act, as its own `Battle` (GAM-SYS-003): a timed-out player's side played
-    /// by the host's computer.
+    /// by the host's computer. Since E24 M8 T10 its Retreat is taken for the defending side of a
+    /// colour handed over ([`Self::HandOver`]) whichever side acts and whatever forbids one
+    /// (GAM-END-010): its human left the game in that battle.
     Battle {
         /// The player whose side acts.
         player: PlayerId,
@@ -87,7 +89,8 @@ impl SystemCommand {
     }
 }
 
-/// Applies the system's `command` (GAM-SYS-001 to GAM-SYS-003): the player's own command, with
+/// Applies the system's `command` (GAM-SYS-001 to GAM-SYS-003): the player's own command (a
+/// battle's since E24 M8 T10 with the leaving defender's retreat, GAM-END-010), with
 /// the default answer for [`SystemCommand::Answer`]; the hand-over and since E12 T9b the take-over
 /// the game's own (GAM-END-008, GAM-END-009); since F5 a walk's next step (GAM-SYS-004).
 ///
@@ -125,7 +128,7 @@ pub(crate) fn run<S: Sink>(
             }
         },
         SystemCommand::Battle { player, command } => {
-            state.battle_command(rules, player, command, sink)
+            state.side_command(rules, player, command, sink)
         }
         SystemCommand::Step { player } => state.step_walk(rules, player, sink),
         SystemCommand::HandOver { player } => state.hand_over(player, sink),

@@ -947,6 +947,51 @@ inputs = ["click:give:6", "click:take:0", "click:trade", "click:give:6", "click:
 closed = true
 why = "The Greaves (worn), then the Boots of Speed (the feet taken: into the backpack), then Escape: 0 gold."
 
+# A purchase that completes a combination in SoD (E24 M6 T6h, §6.48): the Rib Cage onto the other
+# three parts of the Armor of the Damned; its question over the window, which shows the purchase
+# only after the answer.
+
+[[window]]
+id = "gain-ask"
+situation = "market-gain"
+step = "up"
+inputs = ["click:give:6", "click:take:3", "click:trade"]
+told = true
+differing = 0
+why = "The Rib Cage bought: the Armor of the Damned's question (GENRLTXT 733, its picture, OK and Cancel, centred) over the window as it stood before the purchase: the pair, the entry and the gold still shown."
+
+[[window]]
+id = "gain-yes"
+situation = "market-gain"
+step = "up"
+inputs = ["click:give:6", "click:take:3", "click:trade", "key:enter"]
+differing = 0
+why = "Its yes: the window drawn with the purchase (the entry sold, the bargain, 12 500 gold)."
+
+[[window]]
+id = "gain-no"
+situation = "market-gain"
+step = "up"
+inputs = ["click:give:6", "click:take:3", "click:trade", "key:escape"]
+differing = 0
+why = "Its no: the window the same."
+
+[[window]]
+id = "gain-yes-closed"
+situation = "market-gain"
+step = "up"
+inputs = ["click:give:6", "click:take:3", "click:trade", "key:enter", "key:escape"]
+closed = true
+why = "Its yes, then Escape: the Armor of the Damned worn in place of its parts."
+
+[[window]]
+id = "gain-no-closed"
+situation = "market-gain"
+step = "up"
+inputs = ["click:give:6", "click:take:3", "click:trade", "key:escape", "key:escape"]
+closed = true
+why = "Its no, then Escape: the four parts worn."
+
 # A town's screen 3, the artifacts sold (E24 M6 T6d3b, §6.40): `town` the town's anchor, its
 # market opened by its Marketplace (screen 0), then screen 0's button 18 and screen 2's 19 (ours'
 # `--town`, the two clicks before the inputs); `told` an entry whose last box is GENRLTXT 22's OK

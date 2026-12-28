@@ -187,6 +187,10 @@ pub struct CastArt {
     /// Disguise's sound (`DISGUISE`; E24 M6 T5f1), played as it is cast; none: none.
     #[serde(default)]
     pub disguise: String,
+    /// View Earth's and View Air's sound (`adventure_spell` 0x41C5D4, 0x41C685: `view.wav`; E24 M6
+    /// T6g, design-m6 §6.46), played as the view of the world opens; none: none.
+    #[serde(default)]
+    pub view_world: String,
     /// The adventure cursor's frame over a tile Dimension Door's target dialog takes
     /// (`door_target_proc` 0x491900: `mouse_set_cursor` with 0x29 and type 1; E24 M6 T5e).
     #[serde(default)]
@@ -883,7 +887,7 @@ pub fn load(files: &[TableFile], top: &str) -> Result<Tables, TableError> {
             rules.effects.push(map.clock.sound.clone());
         }
         // The chat's lines' (E24 M8 T5b2c4b, design-m8 §8.30), when the tables name them.
-        for sound in [&map.clock.chat, &map.clock.system] {
+        for sound in [&map.clock.chat, &map.clock.system, &map.clock.exit] {
             if !sound.is_empty() {
                 rules.effects.push(sound.clone());
             }

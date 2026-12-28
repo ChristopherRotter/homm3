@@ -94,10 +94,12 @@ fn idle() -> Replay {
         level_ups: Vec::new(),
         casts: Vec::new(),
         cast_boxes: Vec::new(),
+        popups: Vec::new(),
         cast_gates: Vec::new(),
         opening: Vec::new(),
         boats: Boats::default(),
         water: Arc::default(),
+        took: Arc::default(),
         moves: None,
         host: None,
         seat: None,
@@ -178,6 +180,14 @@ fn what_it_cannot_play() {
     // Running ahead for the next change meets it too.
     r.restart();
     assert_eq!(r.after(0, 100), Err((5, Unplayable::OverView([300, 300]))));
+    // So do asking whether the map stands idle and for a dissolve's step.
+    r.restart();
+    assert_eq!(r.settled(10), Err((5, Unplayable::OverView([300, 300]))));
+    r.restart();
+    assert_eq!(
+        r.dissolving(0, 10),
+        Err((5, Unplayable::OverView([300, 300])))
+    );
 }
 
 /// A sequence's actions given as a window gives the player's (E24 M2 T4b): each at its
@@ -299,10 +309,12 @@ fn its_cues_are_handed_out_once() {
         level_ups: Vec::new(),
         casts: Vec::new(),
         cast_boxes: Vec::new(),
+        popups: Vec::new(),
         cast_gates: Vec::new(),
         opening: Vec::new(),
         boats: Boats::default(),
         water: Arc::default(),
+        took: Arc::default(),
         moves: None,
         host: None,
         seat: None,
@@ -410,12 +422,14 @@ fn the_host_s_answers_play_the_actions_again_from_before_them() {
     let south = Move {
         tiles: step.tiles.clone(),
         points: vec![None],
+        can_move: None,
         revealed: vec![Vec::new()],
         sea: None,
         battle: None,
         boats: Vec::new(),
         stops: None,
-        sighted: crate::timeline::Sighted::default(),
+        sighted: Sighted::default(),
+        flying: false,
     };
     r.add_walks(40, &[south], &[]);
     assert_eq!(r.at(400).unwrap().drawn.hero.unwrap().at, at(17, 18));

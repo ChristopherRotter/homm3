@@ -182,6 +182,7 @@ fn a_record_s_other_turn_as_walks() {
         from,
         to,
         sea: None,
+        facing: None,
     };
     let walk = |hero, steps: Vec<OtherStep>| OtherWalk {
         hero,
@@ -245,7 +246,7 @@ fn a_record_s_other_turn_as_walks() {
                 sea: vec![(1, Sea::Board(1))],
                 ends: vec![taken(3)],
                 seen: Some(true),
-                defend: None,
+                defends: Vec::new(),
             },
             Steps {
                 hero: 1,
@@ -256,7 +257,7 @@ fn a_record_s_other_turn_as_walks() {
                 sea: vec![(0, Sea::Land(boat))],
                 ends: vec![taken(1)],
                 seen: Some(true),
-                defend: None,
+                defends: Vec::new(),
             },
         ]
     );
@@ -305,15 +306,18 @@ fn a_record_s_hero_come_into_sight_walks_by_its_look() {
         own_name: false,
     };
     let (north, west) = (look(5, 40, Facing::ALL[0]), look(9, 41, Facing::ALL[6]));
-    let into = |x| OtherStep {
+    // The first told no facing at its step (an earlier sighting's), the second its step's (E24 M8
+    // T10), whatever it faced before.
+    let into = |x, facing| OtherStep {
         from: None,
         to: Some(at(x, 5)),
         sea: None,
+        facing,
     };
-    let walk = |hero, came: SeenHero, x| OtherWalk {
+    let walk = |hero, came: SeenHero, x, facing| OtherWalk {
         hero,
         came: Some(came),
-        steps: vec![into(x)],
+        steps: vec![into(x, facing)],
         ends: vec![OtherEnd {
             after: 1,
             gone: vec![came.id],
@@ -324,7 +328,10 @@ fn a_record_s_hero_come_into_sight_walks_by_its_look() {
         turn: 0,
         player: 1,
         open: false,
-        walks: vec![walk(30, north, 5), walk(31, west, 9)],
+        walks: vec![
+            walk(30, north, 5, None),
+            walk(31, west, 9, Some(Facing::ALL[3])),
+        ],
     };
     let walks = record_walks(&other, &[], &[], &|_| None).unwrap();
     let facings: Vec<(usize, Option<SeenHero>, Direction, Vec<u8>)> = walks
@@ -335,7 +342,7 @@ fn a_record_s_hero_come_into_sight_walks_by_its_look() {
         facings,
         [
             (usize::MAX, Some(north), Direction::ALL[0], vec![40]),
-            (usize::MAX, Some(west), Direction::ALL[6], vec![41]),
+            (usize::MAX, Some(west), Direction::ALL[3], vec![41]),
         ]
     );
     assert_eq!((walks[0].slot, walks[1].slot), (0, 1));
@@ -363,6 +370,7 @@ fn a_record_s_moves_ends_by_the_steps_kept() {
         from,
         to,
         sea: None,
+        facing: None,
     };
     let other = OtherTurn {
         turn: 0,
@@ -419,6 +427,28 @@ fn a_record_s_moves_ends_by_the_steps_kept() {
         ]
     );
     assert_eq!(map_heroes(&[9, 7], &ids), [0]);
+    // What the turn told before its first step in sight (E24 M8 T9): a walk of no hero, its ends'
+    // facts alone, no hero of the start's asked for.
+    let mut bare = other.clone();
+    bare.walks[0] = OtherWalk {
+        hero: u16::MAX,
+        came: None,
+        steps: Vec::new(),
+        ends: vec![OtherEnd {
+            flagged: vec![(at(11, 5), 3)],
+            told: crate::timeline::Sighted {
+                explored: vec![at(1, 1)],
+                ..Default::default()
+            },
+            ..OtherEnd::default()
+        }],
+    };
+    let [walk] = &record_walks(&bare, &ids, &map, &index).unwrap()[..] else {
+        panic!("one walk");
+    };
+    assert!(walk.bare() && walk.seen == Some(false));
+    assert_eq!(walk.ends[0].flags, [(11, 3)]);
+    assert_eq!(walk.ends[0].told.explored, [at(1, 1)]);
     // An end before any step (none from a record's events, the type allows it): seen as the
     // walk's choice is.
     let mut first = other;
@@ -436,6 +466,10 @@ fn a_hot_seat_s_hand_over_names_its_human() {
     let t = texts();
     assert_eq!(hand_over(&t, "Bob"), "Bob's turn.");
     assert_eq!(seat_name(&t, 1, Some("Bob")), "Bob");
+    // A typed name's first letter upper-cased (`crt_toupper`), a plain letter's alone; none typed.
+    assert_eq!(seat_name(&t, 1, Some("bob")), "Bob");
+    assert_eq!(seat_name(&t, 1, Some("élan")), "élan");
+    assert_eq!(seat_name(&t, 1, Some("")), "");
     assert_eq!(seat_name(&t, 1, Some("PLAYER")), "Blue");
     assert_eq!(seat_name(&t, 1, None), "Blue");
 }
@@ -478,7 +512,7 @@ fn a_human_s_turn_read_under_its_boxes_starts_as_its_own() {
     assert_eq!(first.kingdom.selected, Selected::Hero(0));
     let shown = before(&read).unwrap();
     assert_eq!(shown.status.map(|s| s.value), Some(COMPUTER_VALUE));
-    assert_eq!(shown.facing, Some(crate::live::Facing::Right));
+    assert_eq!(shown.facing, Some(Facing::Right));
     assert!(shown.events.is_empty());
     assert_eq!(
         walks(core::slice::from_ref(&read), 0, (&[], &[]), &[]),

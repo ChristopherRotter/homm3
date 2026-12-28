@@ -28,7 +28,7 @@ use crate::town::hire::{HiredPart, TavernError};
 use crate::town::tavern::{TavernHero, TavernPart};
 use crate::town::thieves::GuildPart;
 use crate::town::view::{GarrisonStackView, TownBuildingsView};
-use crate::{GameRuleset, GameState, MonthKind, OpenBattle, WeekKind};
+use crate::{GameRuleset, GameState, MonthKind, OpenBattle, Trade, WeekKind};
 
 /// Who issues a command (ADR-0017 point 2).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -411,8 +411,9 @@ pub enum GameCommandError {
     /// The actor's turn is not running.
     NotYourTurn(PlayerId),
     /// The actor has an open decision: its only legal commands are the answers (GAM-DEC-001),
-    /// and with a meeting or an army dialog open the management commands on the heroes it holds
-    /// (GAM-MAN-001, E08 T51b): a command naming another hero is refused with this.
+    /// and with a meeting, an army dialog or an exchange open the management commands (GAM-MAN-001,
+    /// E08 T51b): one between two armies or two heroes it does not hold together is refused with
+    /// this (since E24 M6 T9 one hero's own is any of its heroes'), and a hero's dismissal.
     DecisionOpen,
     /// An answer, but the actor has no open decision.
     NoDecision,
@@ -451,7 +452,8 @@ pub enum GameCommandError {
     SlotClosed,
     /// A University's purchase the treasury cannot pay (GAM-DEC-006, E08 T63a); since E08 T84b2
     /// also a `BuildBoat` (ADV-SHY-003), checked after the adventure's own checks; since E08 T95b
-    /// a hire dialog's purchase (GAM-DEC-008), checked after the map's ([`Self::Hire`]).
+    /// a hire dialog's purchase (GAM-DEC-008), checked after the map's ([`Self::Hire`]); since E12
+    /// T46 a specialist's upgrade (GAM-MAN-004).
     CannotPay,
     /// A hire dialog's purchase the map refused (GAM-DEC-008, ADV-HIR-002; E08 T95b), in this
     /// order: the creature not the source's, the amount 0 or above its count, no room in the army
@@ -550,6 +552,12 @@ impl fmt::Display for MapCastError {
 
 impl core::error::Error for MapCastError {}
 
+impl From<ManageError> for GameCommandError {
+    fn from(error: ManageError) -> Self {
+        Self::Manage(error)
+    }
+}
+
 impl fmt::Display for GameCommandError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -587,7 +595,7 @@ impl fmt::Display for GameCommandError {
             Self::Human(p) => write!(f, "player {} is human", p.raw()),
             Self::AllyHero(hero) => write!(
                 f,
-                "hero {} is an ally's: only gifts into its empty places",
+                "hero {} is an ally's: only gifts into its empty places, none of its settings",
                 hero.raw()
             ),
         }
@@ -658,6 +666,20 @@ pub enum GameEvent {
         /// The resource.
         resource: ResourceId,
         /// The amount the treasury actually gained (a gain saturates at 2³¹ − 1).
+        amount: u32,
+    },
+    /// A player was sent a resource by another, by a market's transfer (ADV-MKT-004; E24 M6 T9):
+    /// after the [`Self::ResourceGained`] it made, so a client shows the original's message, which
+    /// names the giver (a network game's, `market_transfer_proc` 0x5ED610; a computer's gift,
+    /// `ai_ally_resource_share` 0x429110). Seen by the player.
+    ResourceSent {
+        /// The player it was sent to.
+        player: PlayerId,
+        /// The player that sent it.
+        from: PlayerId,
+        /// The resource.
+        resource: ResourceId,
+        /// The amount sent (what the treasury gained of it is the gain's own).
         amount: u32,
     },
     /// A visit's offer opened as a pending decision of its player (GAM-DEC-001, ADV-VIS-001):
@@ -877,15 +899,53 @@ pub enum GameEvent {
     /// Scholar taught each (their `HeroChanged`, the visitor's first). Seen by the owner. Since
     /// E10 T3b1 also the meeting of the player's hero with an ally's (GAM-TEM-003): seen by the
     /// visitor's owner alone, the ally's hero's parts following as [`Self::MeetingPartSeen`] (the
-    /// Scholar's lessons of the ally's hero told to its owner).
+    /// Scholar's lessons of the ally's hero told to its owner, and to the visitor's as
+    /// [`Self::MeetingTaught`]).
     MeetingOpened {
         /// The visitor's owner.
         player: PlayerId,
         /// The visitor, then the visited hero.
         heroes: [HeroId; 2],
     },
+    /// Scholar taught the ally's hero the player's hero meets a spell (HER-SPL-007, GAM-TEM-003; E24
+    /// M6 T9), one each before [`Self::MeetingOpened`], in the order it learned them: the
+    /// original's box (`meeting_scholar` 0x4A2940) names to the visitor's player what both learned.
+    /// The hero's own change is its owner's [`Self::HeroChanged`]. Seen by `player`.
+    MeetingTaught {
+        /// The visitor's owner.
+        player: PlayerId,
+        /// The ally's hero.
+        hero: HeroId,
+        /// The spell.
+        spell: SpellId,
+    },
+    /// The meeting that just opened is a trade (GAM-TEM-005; E24 M6 T9: a network game's meeting of
+    /// two humans' heroes), told to each of its players after [`Self::MeetingOpened`] and the ally's
+    /// hero's parts; to the visited hero's owner the visitor's parts follow
+    /// ([`Self::MeetingPartSeen`]): its machine opens the exchange screen too. Seen by `player`.
+    TradeOpened {
+        /// One of its players.
+        player: PlayerId,
+        /// The trade: who meets, and who acts first.
+        trade: Trade,
+    },
+    /// The action of the trade passed to its other player (GAM-TEM-005), told to each of the two.
+    TradePassed {
+        /// One of its players.
+        player: PlayerId,
+        /// Whether the visited hero's owner acts now, else the visitor's.
+        visited: bool,
+    },
+    /// The trade closed (GAM-TEM-005), told to each of the two: after the visitor's owner's
+    /// [`Self::DecisionClosed`], or once one of them is no human's seat any more. It ends the
+    /// visited hero's owner's view of the visitor's details.
+    TradeClosed {
+        /// One of its players.
+        player: PlayerId,
+    },
     /// A part of the meeting's ally's hero as the visitor's owner sees it while the meeting is
-    /// open (GAM-TEM-003; E10 T3b1), told after [`Self::MeetingOpened`], one per part in
+    /// open (GAM-TEM-003; E10 T3b1; since E24 M6 T9 the visitor as the visited hero's owner sees it
+    /// in a trade, GAM-TEM-005), told after [`Self::MeetingOpened`], one per part in
     /// [`MeetingPart`]'s order; the meeting's close ends that view. Seen by `player`.
     MeetingPartSeen {
         /// The visitor's owner.
@@ -923,16 +983,14 @@ pub enum GameEvent {
     },
     /// A map garrison's exchange opened (GAM-DEC-009, ADV-GAR-003; E08 T114a2, increment 12's
     /// design note §13): its owner's army commands name the hero's army and the garrison's
-    /// (`h3_adventure::ArmyRef::MapGarrison`) until its `Close`; the garrison's stacks follow as
-    /// [`Self::StackChanged`], one event per stack in slot order (none for an empty garrison), and
-    /// its commands' changes as theirs. Seen by the owner.
+    /// (`h3_adventure::ArmyRef::MapGarrison`, no index: E12 T44) until its `Close`; the garrison's
+    /// stacks follow as [`Self::StackChanged`], one event per stack in slot order (none for an
+    /// empty garrison), and its commands' changes as theirs. Seen by the owner.
     ExchangeOpened {
         /// The hero's owner.
         player: PlayerId,
         /// The visiting hero, on the garrison's entrance.
         hero: HeroId,
-        /// The garrison's object index, which the army commands name.
-        garrison: u32,
         /// The garrison's type.
         object_type: ObjectTypeId,
         /// The garrison's anchor.
@@ -1103,7 +1161,8 @@ pub enum GameEvent {
         /// (`TownOwnerView::garrison_hero`, E09 T28b2), for a viewer at `OWNER_LEVEL`; false for
         /// every other viewer.
         garrison_hero: bool,
-        /// Its buildings, for its owner alone (`TownView::buildings`).
+        /// Its buildings, for its owner's team (`TownView::buildings`; its owner alone before E24
+        /// M8, MCL-Q195).
         buildings: Option<TownBuildingsView>,
     },
     /// A stack of a town's garrison as the viewer's level shows it (TWN-VEW-002, -003; E09
@@ -1369,6 +1428,24 @@ pub enum GameEvent {
         /// names its message (the text is the client's).
         event: u16,
     },
+    /// Creatures a town event added to its town's dwellings (TWN-EVT-004; E24 M7 R6): one per
+    /// line it added to, in the record's order, after its buildings' [`Self::TownBuilt`] and
+    /// before the owner's view with the new counts ([`Self::TownChanged`]), so a client shows what
+    /// came without a view of the counts before it (day 1's fire inside the build:
+    /// [`crate::GameState::start_events`]). Creatures lost for want of a dwelling are not told.
+    /// Seen by the owner.
+    TownCreaturesAdded {
+        /// The town's owner.
+        player: PlayerId,
+        /// The town.
+        town: TownId,
+        /// The event, by its place in the town's list, as its [`Self::TownEventFired`]'s.
+        event: u16,
+        /// The creature whose count rose: the line's highest step whose dwelling is ever built.
+        creature: CreatureTypeId,
+        /// How many came.
+        count: u16,
+    },
     /// A player not defeated has heroes and no town at a check whose days were not counting
     /// (GAM-END-002; E10 T4, design note §10, §15): its days set to 7. Seen by the player; the
     /// clients show the original's GENRLTXT 7 only when the player is the one acting (A-55,
@@ -1484,8 +1561,8 @@ impl<S: Sink> h3_adventure::Sink for AdventureSink<'_, S> {
 /// the system's command for the owner, judged as the owner's (its default answer past the hold).
 /// After the command the rests whose owners have no open decision run (GAM-DEC-007, E08 T63b).
 /// Each battle the command ends goes to the sink as it ended ([`Sink::battle_ended`]; SRV-Q27
-/// (1)). Last, a sink that keeps events ([`Sink::RECORDS`]) is told each hero's movement points
-/// and day's maximum that the command changed (`AdventureEventKind::MovementChanged`, to its
+/// (1)). Last, a sink that keeps events ([`Sink::RECORDS`]) is told each hero's movement points,
+/// day's maximum and (E24 M6 T9, ADV-MOV-018) whether it can still move that the command changed (`AdventureEventKind::MovementChanged`, to its
 /// owner; SRV-Q26 (b)) and since E08 T115a its battle bonuses and timed marks
 /// (`AdventureEventKind::BonusChanged`, `OnceMarkChanged`, `TimedMarkChanged`; `h3_adventure::
 /// OwnHeroes`), told after each viewer's quick views of other players' heroes that the command
@@ -1553,7 +1630,7 @@ pub fn apply<S: Sink>(
 /// [`Sink::RECORDS`]; [`apply`]'s tells): since E12 T30 the views of towns and map garrisons whose
 /// top level its change of a viewer's Visions' reach flipped (`crate::visions::Moved`, but those
 /// `step` told already at that level: [`Watch`]), the allies' visits it starts or ends (E10 T3c2,
-/// TWN-VEW-004), each viewer's quick views of other players' heroes it changed or newly made
+/// TWN-VEW-004: the Mana Vortex's flag), each viewer's quick views of other players' heroes it changed or newly made
 /// (since E12 T32, `crate::glance::Glances`, ADV-INF-007; the armies the owners' allies see,
 /// E10 T3b2's, GAM-TEM-004, among them), and the heroes' movement (SRV-Q26 (b)) and, since E08 T115a, their battle bonuses and timed marks.
 ///
@@ -1566,7 +1643,11 @@ fn told<S: Sink>(
     sink: &mut S,
     step: impl FnOnce(&mut GameState, &mut Watch<'_, S>) -> Result<(), GameCommandError>,
 ) -> Result<(), GameCommandError> {
-    let own = S::RECORDS.then(|| state.adventure().own_heroes());
+    // rule: ADV-MOV-018
+    let own = S::RECORDS.then(|| {
+        let with = (rules.core(), rules.adventure(), state.heroes());
+        state.adventure().own_heroes(with)
+    });
     let glances = S::RECORDS.then(|| crate::glance::Glances::of(state, rules));
     let visits = S::RECORDS.then(|| crate::town::Visits::of(state)).flatten();
     let moved = S::RECORDS.then(|| crate::visions::Moved::of(state, rules));
@@ -1591,7 +1672,8 @@ fn told<S: Sink>(
         glances.tell(state, rules, &sighted, sink);
     }
     if let Some(own) = own {
-        own.tell(state.adventure(), &mut AdventureSink(sink));
+        let with = (rules.core(), rules.adventure(), state.heroes());
+        own.tell(state.adventure(), with, &mut AdventureSink(sink));
     }
     Ok(())
 }
@@ -1686,6 +1768,7 @@ fn run<S: Sink>(
                 } => Some(state.boat_price(rules, player, *object_type, *anchor)?),
                 AdventureCommand::MoveHero { .. }
                 | AdventureCommand::Walk { .. }
+                | AdventureCommand::FlyTo { .. }
                 | AdventureCommand::Revisit { .. }
                 | AdventureCommand::Dig { .. } => None,
             };

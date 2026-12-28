@@ -11,6 +11,7 @@ use std::sync::Arc;
 use std::vec::Vec;
 use std::{format, vec};
 
+use h3_contracts::PlayerId;
 use h3_game::Actor;
 
 use super::game_fold::one;
@@ -22,7 +23,9 @@ use crate::session::game::{
     GameOutbound, GameSession, MapPictures, MapTexts, ObjectText, PicturesError, TextKind,
 };
 use crate::wire::ServerMessage;
-use crate::wire::game::{AdventureEvent, Decision, GameEvent, OfferKind, Pos};
+use crate::wire::game::{
+    AdventureEvent, Decision, GameAnswer, GameEvent, GameQuery, OfferKind, Pos, Rumour,
+};
 
 /// What the plays told, by kind.
 #[derive(Debug, Default)]
@@ -186,6 +189,46 @@ fn play(name: &str, inject: bool, met: &mut Met) {
         .unwrap();
         check(&out, &format!("{name} command {seq}"), met);
     }
+}
+
+// covers: GAM-RUM-002, GAM-RUM-005
+#[test]
+fn a_map_s_own_rumour_is_told_with_its_text_to_who_may_ask_it() {
+    // E24 M6 T9: a map given three rumours, one of no text, under many seeds: where the game's
+    // first rumour is the map's, the player in turn with a Tavern hears its text, the other nothing.
+    let (rules, mut setup, replay) = one("taverns-weeks-s1");
+    setup.rumours = 3;
+    let raw = raw(&replay.map.path);
+    let mut pictures = (*map_pictures(&raw)).clone();
+    let own = ["Gold", "", "A ghost"];
+    pictures.texts.rumours = own.map(String::from).to_vec();
+    let pictures = Arc::new(pictures);
+    let mut told = [0; 3];
+    for seed in 0..200 {
+        let manifest = manifest(&rules, MAP);
+        let session = GameSession::prepare(&rules, &setup, seed, manifest, options(0), false)
+            .unwrap()
+            .pictured(Arc::clone(&pictures))
+            .unwrap()
+            .launch(&mut Vec::new());
+        for player in [0, 1].map(PlayerId::new) {
+            let answer = session.query(player, GameQuery::Rumour).unwrap();
+            let GameAnswer::Rumour { rumour } = answer else {
+                panic!("{answer:?}");
+            };
+            let engine = h3_game::rumour(session.state(), &rules, player);
+            assert_eq!(rumour.is_some(), engine.is_some());
+            if let Some(Rumour::Map { index, text }) = rumour {
+                let own = own[usize::from(index)];
+                assert_eq!(text.as_deref(), (!own.is_empty()).then_some(own));
+                told[usize::from(index)] += 1;
+            }
+        }
+        if told.iter().all(|&n| n > 0) {
+            return;
+        }
+    }
+    panic!("{told:?}");
 }
 
 #[test]

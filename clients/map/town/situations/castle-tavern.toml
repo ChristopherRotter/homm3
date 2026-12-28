@@ -1,0 +1,19 @@
+# E24 M7 T6e2 (design-m7 §7.70): a Castle with the Tavern (the standard `fort` set: TWN-SET-003)
+# and no hero in it, for the town's Tavern and its hire; Red's two heroes and Blue's elsewhere,
+# every army given by the map (no draw: the engine's tavern offers the same in the harness's
+# `tavern --offers` and in the replay's game), 20 000 gold; a second hero of Red's selected.
+size = 36
+terrain = "grass"
+explored = "start"
+view = [8, 12, 0]
+heroes = [
+    { at = [8, 30], map_army = [[0, 10]] },
+    { at = [5, 8], map_army = [[0, 10]] },
+    { at = [33, 5], owner = 1, map_army = [[0, 10]] },
+]
+towns = [{ at = [20, 20], faction = 0, owner = 0, buildings = "fort", name = "Ashford" }]
+# The start's bonus gold and the resources written (the bonus a new game's draw: the digests the
+# same in every run).
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [5, 8] }

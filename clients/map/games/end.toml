@@ -1,0 +1,11 @@
+# E24 M8 T8b (design-m8 §8.50 steps b3 and b4): the map of `end.window.txt` (a situation's, written
+# by `h3-map-view situation`). Red's hero on (5, 5) with two Angels, a computer's Blue hero on
+# (5, 4) with one Pikeman and no town: beaten, Blue is out of the game and the game is over.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [5, 5], class = 2, map_army = [[12, 2]] },
+    { at = [5, 4], owner = 1, map_army = [[0, 1]] },
+]
+towns = [{ at = [25, 30], faction = 0, owner = 0, buildings = "fort" }]
+view = [0, 0, 0]

@@ -21,8 +21,8 @@ use h3_game::{BitGrid, FactsInputs, GameRuleset, GameSetup, GameState, Viewer, a
 use h3_sim::adventure::replay::Replay;
 
 use crate::map::game::{
-    armies_changed, decision, details_changed, events, facts, met_facts, observe, quests, reveal,
-    scored,
+    armies_changed, decision, details_changed, ended, events, facts, met_facts, observe, quests,
+    reveal,
 };
 use crate::wire::WireU64;
 use crate::wire::game::*;
@@ -246,7 +246,7 @@ const PARTS: &[Part] = &[
     Part {
         name: "movement",
         stubs: &[],
-        agree: |a, b| own(a, b, |o| (o.movement, o.max_movement)),
+        agree: |a, b| own(a, b, |o| (o.movement, o.max_movement, o.can_move)),
     },
     Part {
         name: "formation and tactics",
@@ -501,7 +501,7 @@ pub(super) fn golden(mut each: impl FnMut(&str, &GameRuleset, &GameSetup, &Repla
         .filter(|path| path.extension().is_some_and(|e| e == "toml"))
         .collect();
     files.sort();
-    assert_eq!(files.len(), 183, "the golden adventure replays");
+    assert_eq!(files.len(), 186, "the golden adventure replays");
     let mut rules: BTreeMap<(Vec<String>, String), GameRuleset> = BTreeMap::new();
     for file in &files {
         let name = file.file_stem().unwrap().to_string_lossy().into_owned();
@@ -587,9 +587,11 @@ fn run() -> (BTreeMap<&'static str, Differences>, usize) {
                 .zip(&mut told_met)
                 .zip(&mut told_armies)
             {
-                // E10 T10c (v100): the viewer's score with the end, as the session tells it.
+                // E10 T10c (v100): the viewer's score with the end, and the town it names (E24 M8
+                // T10, v163), as the session tells them.
                 let Viewer::Player(player) = viewer;
-                let told = scored(events(&told, viewer), state.score(player));
+                let own = (state.score(player), state.end_town(rules, player));
+                let told = ended(events(&told, viewer), own);
                 for event in &told {
                     view.fold(event);
                 }
@@ -1053,8 +1055,20 @@ fn the_fold_keeps_the_days_the_defeats_and_the_result() {
         base: 223,
         total: 178,
     });
-    fold(&mut v, &[GameEvent::GameOver { result, score }]);
-    assert_eq!((v.result, v.score), (Some(result), score));
+    let town = Some(EndTown {
+        name: "Dorn".into(),
+        listed: None,
+    });
+    let over = GameEvent::GameOver {
+        result,
+        score,
+        town: town.clone(),
+    };
+    fold(&mut v, &[over]);
+    assert_eq!(
+        (v.result, v.score, &v.end_town),
+        (Some(result), score, &town)
+    );
     assert!(v.players.iter().all(|p| !p.acting));
     assert_eq!(
         (&v.decision, &v.battle, &v.turn_group),
@@ -1248,6 +1262,19 @@ fn the_fold_leaves_the_view_for_messages_and_what_no_event_carries() {
                 event: 0,
                 text: Some("A town's event".into()),
             },
+            GameEvent::TownCreaturesAdded {
+                player: 1,
+                town: 1,
+                event: 0,
+                creature: 3,
+                count: 5,
+            },
+            // E24 M6 T9: an ally's hero's lesson.
+            GameEvent::MeetingTaught {
+                player: 1,
+                hero: 4,
+                spell: 5,
+            },
             // Heroes without details or own view, an unknown one, a town not in sight.
             GameEvent::HeroChanged {
                 player: 1,
@@ -1339,6 +1366,7 @@ fn the_fold_leaves_the_view_for_messages_and_what_no_event_carries() {
                             hero_type: 4,
                             skills: Some([1, 2, 3, 4]),
                         }),
+                        kind: Some(PlayerKind::Warrior),
                         creature: Some(3),
                     },
                 },
@@ -1453,6 +1481,7 @@ fn the_fold_leaves_the_view_for_messages_and_what_no_event_carries() {
                 hero: 9,
                 movement: 100,
                 max_movement: 1_500,
+                can_move: true,
             }),
             adventure(AdventureEvent::WhirlpoolLoss {
                 hero: 4,
@@ -1564,6 +1593,7 @@ fn a_meeting_s_ally_hero_folds_its_parts_until_the_meeting_closes() {
         luck: 0,
         mana_max: 10,
         morale_luck: Vec::new(),
+        alliance: false,
         stacks: Vec::new(),
     };
     v.facts_told(&met_told(Some(&(9, facts.clone()))));
@@ -1590,6 +1620,7 @@ fn a_meeting_s_ally_hero_folds_its_parts_until_the_meeting_closes() {
         &[GameEvent::GameOver {
             result,
             score: None,
+            town: None,
         }],
     );
     assert_eq!((&ended.heroes[at].details, &ended.decision), (&None, &None));
@@ -1953,36 +1984,35 @@ fn the_fold_opens_and_closes_the_decisions_whose_events_hold_their_view() {
         ]
     );
     // E08 T114a2: a map garrison's exchange opens empty, its stacks told after it and by its
-    // commands (a slot of another garrison changes nothing), and closes leaving nothing behind.
-    let garrison = |index, slot| ArmySlot {
-        army: ArmyRef::MapGarrison { garrison: index },
+    // commands (one told with no exchange open changes nothing), and closes leaving nothing behind.
+    let garrison = |slot| ArmySlot {
+        army: ArmyRef::MapGarrison {},
         slot,
     };
     fold(
         &mut v,
         &[
+            GameEvent::StackChanged {
+                player: 1,
+                at: garrison(1),
+                stack: Some(stack(1, 2)),
+            },
             GameEvent::ExchangeOpened {
                 player: 1,
                 hero: 4,
-                garrison: 17,
                 object_type: 33,
                 anchor: at(1, 0),
                 removable: false,
             },
             GameEvent::StackChanged {
                 player: 1,
-                at: garrison(17, 3),
+                at: garrison(3),
                 stack: Some(stack(3, 8)),
             },
             GameEvent::StackChanged {
                 player: 1,
-                at: garrison(17, 0),
+                at: garrison(0),
                 stack: Some(stack(0, 2)),
-            },
-            GameEvent::StackChanged {
-                player: 1,
-                at: garrison(18, 1),
-                stack: Some(stack(1, 2)),
             },
         ],
     );
@@ -1990,7 +2020,6 @@ fn the_fold_opens_and_closes_the_decisions_whose_events_hold_their_view() {
         v.decision,
         Some(Decision::Exchange {
             hero: 4,
-            garrison: 17,
             object: ObjectRef {
                 object_type: 33,
                 anchor: at(1, 0),
@@ -2839,6 +2868,7 @@ fn the_fold_adds_a_hero_come_into_sight_in_id_order() {
             owner: 2,
             pos,
             boat: Some(1),
+            facing: 5,
         })
     };
     let step = |hero, from, to| {
@@ -2863,18 +2893,29 @@ fn the_fold_adds_a_hero_come_into_sight_in_id_order() {
             // Told again (as no server does): replaced, not duplicated.
             sighted(6, Some(30), at(3, 3)),
             step(6, at(3, 3), at(3, 4)),
+            // Turned where it stands (v163); one the viewer does not see: nothing.
+            adventure(AdventureEvent::HeroTurned {
+                hero: 12,
+                facing: 0,
+            }),
+            adventure(AdventureEvent::HeroTurned {
+                hero: 77,
+                facing: 1,
+            }),
         ],
     );
-    let seen = |id, pos| MapHero {
+    // Facing its step's way, down, and as turned (v163).
+    let seen = |id, pos, facing| MapHero {
         id,
         owner: 2,
         pos,
         boat: Some(1),
+        facing,
         own: None,
     };
     let mut heroes = before.adventure.heroes.clone();
-    heroes.insert(2, seen(6, at(3, 4)));
-    heroes.push(seen(12, at(4, 4)));
+    heroes.insert(2, seen(6, at(3, 4), 4));
+    heroes.push(seen(12, at(4, 4), 0));
     assert_eq!(v.adventure.heroes, heroes);
     let mut info = before.heroes.clone();
     let place = info.partition_point(|info| info.id < 6);
@@ -3264,6 +3305,7 @@ fn a_reveal_puts_what_the_viewer_newly_sees_in_its_place() {
         owner: 1,
         pos: at(x, 0),
         boat: Some(0),
+        facing: 1,
         own: None,
     };
     let info = |id, hero_type| HeroInfo {
@@ -3565,6 +3607,128 @@ fn a_hire_folds_as_observe_shows_it() {
     assert!(hired >= 2, "{hired} of the replays met a hire");
 }
 
+/// A hero into its town's garrison and out again (TWN-ROW-002, -003) folds into every viewer's view
+/// as `observe` shows it after each: an ally, told both by name, sees it leave the map and stand
+/// on the entrance again, facing right (E24 M8 T10: before, off its view until something showed it
+/// anew). On golden games with their players in teams of two and no end, the first states where
+/// the actor's hero does both.
+#[test]
+fn a_hero_out_of_its_garrison_folds_as_observe_shows_it_to_an_ally_too() {
+    use h3_game::{TownCommand, TownHeroChange};
+    let mut allies = 0;
+    for name in ["builds-rows-s1", "towns-visitor-s1", "towns-s173-d21"] {
+        let (rules, mut setup, replay) = one(name);
+        for (index, player) in (0_u8..).zip(&mut setup.players) {
+            player.team = index / 2;
+        }
+        let mut state = replay.new_game(&rules, &setup).unwrap().endless();
+        for (actor, command) in &replay.commands {
+            let towns = u16::try_from(state.towns().len()).unwrap();
+            let both = (0..towns).find_map(|town| {
+                let town = h3_contracts::TownId::new(town);
+                let mut state = state.clone();
+                let mut moves = Vec::new();
+                for change in [TownHeroChange::Enter, TownHeroChange::Leave] {
+                    let command = h3_game::GameCommand::Town(TownCommand::Heroes { town, change });
+                    let (before, mut told) = (state.clone(), Vec::new());
+                    apply(&mut state, &rules, *actor, command, &mut told).ok()?;
+                    moves.push((before, told, state.clone()));
+                }
+                Some(moves)
+            });
+            if let Some(moves) = both {
+                for player in (0..=u8::MAX).take(state.players()).map(PlayerId::new) {
+                    let viewer = Viewer::Player(player);
+                    for (before, told, after) in &moves {
+                        let mut view = observe(before, &rules, viewer);
+                        let wire = events(told, viewer);
+                        for event in &wire {
+                            view.fold(event);
+                        }
+                        let was = facts(before, &rules, viewer);
+                        view.facts_told(&facts_changed(&was, &facts(after, &rules, viewer)));
+                        let inputs = |state| FactsInputs::of(state, &rules, player);
+                        let (was, now) = (inputs(before), inputs(after));
+                        view.armies_told(&armies_changed(&was, &now));
+                        assert_eq!(view, observe(after, &rules, viewer), "{name}: {viewer:?}");
+                        let left = |e: &GameEvent| match e {
+                            GameEvent::Adventure {
+                                event: AdventureEvent::GarrisonLeft { hero, .. },
+                            } => Some(*hero),
+                            _ => None,
+                        };
+                        let out = wire.iter().find_map(left);
+                        allies +=
+                            usize::from(out.is_some() && *actor != h3_game::Actor::Player(player));
+                        let seen = |hero| view.adventure.heroes.iter().find(|h| h.id == hero);
+                        assert!(out.is_none_or(|hero| seen(hero).is_some_and(|h| h.facing == 2)));
+                    }
+                }
+                break;
+            }
+            // Its own game's commands as far as they go in teams.
+            let _ = apply(&mut state, &rules, *actor, command.clone(), &mut Vec::new());
+        }
+    }
+    assert!(allies > 0, "no ally told a hero out of its garrison");
+}
+
+/// A town's buildings are its owner's whole team's (TWN-VEW-004; E24 M8, MCL-Q195) and fold into
+/// each player's views of the towns as `observe` shows them: builds, recruits and weeks told to an
+/// ally as to the owner, to nobody else. On golden games with their players in teams of
+/// two and no end, their own commands as far as they go in teams, and one of teams as it is.
+#[test]
+fn an_ally_s_town_folds_as_observe_shows_it() {
+    let mut changed = 0;
+    for name in ["builds-rows-s1", "towns-s173-d21", "teams-conquest-s1"] {
+        let (rules, mut setup, replay) = one(name);
+        for (index, player) in (0_u8..).zip(&mut setup.players) {
+            if !name.starts_with("teams") {
+                player.team = index / 2;
+            }
+        }
+        let mut state = replay.new_game(&rules, &setup).unwrap().endless();
+        let players: Vec<PlayerId> = (0..=u8::MAX)
+            .take(state.players())
+            .map(PlayerId::new)
+            .collect();
+        let observed = |state: &GameState| -> Vec<GameObservation> {
+            (players.iter())
+                .map(|&player| observe(state, &rules, Viewer::Player(player)))
+                .collect()
+        };
+        let mut views = observed(&state);
+        for (actor, command) in &replay.commands {
+            let mut events = Vec::new();
+            if apply(&mut state, &rules, *actor, command.clone(), &mut events).is_err() {
+                continue;
+            }
+            for ((&player, view), after) in players.iter().zip(&mut views).zip(observed(&state)) {
+                let was = view.clone();
+                for event in self::events(&events, Viewer::Player(player)) {
+                    view.fold(&event);
+                }
+                // The towns both views hold: one newly seen comes with the reveal.
+                for (town, now) in pairs(&view.towns, &after.towns, |t| t.town) {
+                    assert_eq!(town, now, "{name}: {player:?} {command:?}");
+                    let owner = now.owner.map(PlayerId::new);
+                    let team = |player| state.team(player);
+                    let ours = owner.is_some_and(|owner| team(owner) == team(player));
+                    assert_eq!(now.buildings.is_some(), ours, "{name}: {player:?}");
+                    let held = was.towns.iter().find(|t| t.town == now.town);
+                    let moved = held.is_some_and(|t| t.buildings != now.buildings);
+                    changed += usize::from(ours && owner != Some(player) && moved);
+                }
+                *view = after;
+            }
+        }
+    }
+    assert!(
+        changed > 5,
+        "{changed} changes of an ally's town's buildings told"
+    );
+}
+
 /// A dismissal (E09 T38b2, GAM-MAN-003) folds into every viewer's view as `observe` shows it
 /// after: the hero (and its boat) off the map for its owner and the players that see its tile,
 /// nothing else. On golden replays, the first state in each where the actor dismisses one of its
@@ -3655,6 +3819,10 @@ fn a_hire_moves_the_owners_slot_view_into_its_heroes() {
         hero: 40,
         part,
     };
+    let patrol = Patrol {
+        centre: at(5, 2),
+        radius: 3,
+    };
     let mut own = view();
     own.viewer = 0;
     own.adventure.viewer = 0;
@@ -3673,6 +3841,8 @@ fn a_hire_moves_the_owners_slot_view_into_its_heroes() {
             }),
             part(HiredPart::Carried { artifact: ring }),
             part(HiredPart::Spell { spell: 12 }),
+            // E12 T40 (v154): the patrol it kept from the map, its own view's.
+            part(HiredPart::Patrol { patrol }),
         ],
     );
     assert_eq!(own.tavern[1], None);
@@ -3708,6 +3878,7 @@ fn a_hire_moves_the_owners_slot_view_into_its_heroes() {
         ),
         (vec![stack(0, 1)], Formation::Tight, false, 0)
     );
+    assert_eq!(mine.patrol, Some(patrol));
     // Another viewer: the hero on the map with its type, nothing of its own.
     let mut other = view();
     other.viewer = 1;
@@ -3852,6 +4023,8 @@ fn a_freed_prisoner_folds_as_a_hire_and_joins_the_end_of_its_owners_list() {
     assert_eq!((seen.owner, seen.pos), (1, at(3, 2)));
     assert_eq!(mine.army, [stack(4, 7), stack(1, 2)]);
     assert_eq!((mine.formation, mine.tactics), (Formation::Tight, true));
+    // No patrol told, none held (E12 T40).
+    assert_eq!(mine.patrol, None);
     // A part for a hero the view does not hold changes nothing.
     let held = own.clone();
     fold(
@@ -3875,6 +4048,16 @@ fn a_freed_prisoner_folds_as_a_hire_and_joins_the_end_of_its_owners_list() {
                 part: TavernPart::Artifact {
                     place: ArtifactPlace::Worn { position: 1 },
                     artifact: ring,
+                },
+            },
+            GameEvent::HiredPartSeen {
+                player: 1,
+                hero: 99,
+                part: HiredPart::Patrol {
+                    patrol: Patrol {
+                        centre: at(0, 0),
+                        radius: 1,
+                    },
                 },
             },
         ],
@@ -3916,4 +4099,102 @@ fn a_freed_prisoner_folds_as_a_hire_and_joins_the_end_of_its_owners_list() {
         .map(|h| h.id)
         .collect();
     assert_eq!(other.hero_list, others);
+}
+
+/// E24 M6 T9 (v161, GAM-TEM-005): a trade: the visited hero's owner sees the visitor whole from its
+/// opening to its close, or the game's end; the visitor's owner's view of the visited hero is its
+/// decision's.
+#[test]
+fn a_trade_shows_the_visited_hero_s_owner_the_visitor_until_it_closes() {
+    let trade = |heroes, players, visited| Trade {
+        heroes,
+        players,
+        visited,
+    };
+    let part = |part| GameEvent::MeetingPartSeen {
+        player: 1,
+        hero: 9,
+        part,
+    };
+    let head = part(MeetingPart::Head {
+        level: 3,
+        experience: 2_000,
+        primary: [1, 2, 1, 1],
+        mana: 8,
+        offered: OfferLevels {
+            wisdom: 1,
+            school: 1,
+        },
+        positions: 19,
+    });
+    let facts = HeroFacts {
+        primary: [1, 2, 1, 1],
+        morale: 1,
+        luck: 0,
+        mana_max: 10,
+        morale_luck: Vec::new(),
+        alliance: false,
+        stacks: Vec::new(),
+    };
+    let known = |v: &GameObservation| {
+        let info = v.heroes.iter().find(|info| info.id == 9).unwrap();
+        (info.details.is_some(), info.facts.is_some())
+    };
+    // The viewer's hero 4 visited by the ally's hero 9.
+    let mut met = view();
+    met.trade = None;
+    let opened = GameEvent::TradeOpened {
+        player: 1,
+        trade: trade([9, 4], [0, 1], false),
+    };
+    fold(&mut met, &[opened, head.clone()]);
+    met.facts_told(&met_told(Some(&(9, facts.clone()))));
+    assert_eq!(met.trade, Some(trade([9, 4], [0, 1], false)));
+    assert_eq!((known(&met), met.decision.is_none()), ((true, true), true));
+    let passed = |visited| GameEvent::TradePassed { player: 1, visited };
+    fold(&mut met, &[passed(true)]);
+    assert_eq!(met.trade, Some(trade([9, 4], [0, 1], true)));
+    let mut ended = met.clone();
+    fold(&mut met, &[GameEvent::TradeClosed { player: 1 }]);
+    assert_eq!((met.trade, known(&met)), (None, (false, false)));
+    // Nothing open: nothing passed, nothing closed.
+    let before = met.clone();
+    let stray = [passed(true), GameEvent::TradeClosed { player: 1 }];
+    fold(&mut met, &stray);
+    assert_eq!(met, before);
+    let result = GameResult {
+        winner: Some(0),
+        why: EndReason::Conquest,
+    };
+    let over = GameEvent::GameOver {
+        result,
+        score: None,
+        town: None,
+    };
+    fold(&mut ended, &[over]);
+    assert_eq!((ended.trade, known(&ended)), (None, (false, false)));
+    // The viewer's own meeting: the visited hero is seen until the decision closes.
+    let mut own = view();
+    let opened = [
+        GameEvent::MeetingOpened {
+            player: 1,
+            heroes: [4, 9],
+        },
+        head,
+        GameEvent::TradeOpened {
+            player: 1,
+            trade: trade([4, 9], [1, 0], false),
+        },
+    ];
+    fold(&mut own, &opened);
+    let mut left = own.clone();
+    fold(&mut left, &[GameEvent::TradeClosed { player: 1 }]);
+    assert_eq!((left.trade, known(&left).0), (None, true));
+    let close = [
+        GameEvent::DecisionClosed { player: 1 },
+        GameEvent::TradeClosed { player: 1 },
+    ];
+    fold(&mut own, &close);
+    assert_eq!((own.trade, own.decision.is_none()), (None, true));
+    assert_eq!(known(&own), (false, false));
 }

@@ -164,7 +164,7 @@ fn a_prototype_takes_the_last_row_of_its_groups_type_terrain_and_subtype() {
     };
     let fill = Fill::new(&input, &mut cells, &mut objects);
     assert_eq!(fill.kinds[0].row, Some(4));
-    assert_eq!(fill.by_land[GRASS as usize], [(0, 4)]);
+    assert_eq!(fill.candidates(GRASS as usize).list(), [(0, 4)]);
     // No settings: every class its own group and type.
     let mut objects = Objects::new(&lines, &[], MapFormat::SoD, 1);
     let fill = Fill::new(&input, &mut cells, &mut objects);

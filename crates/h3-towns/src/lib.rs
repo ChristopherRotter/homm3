@@ -101,7 +101,7 @@ pub use capture::{capitol_limit, reveal};
 pub use command::{TownArmy, TownCommand, TownCommandError, TownHeroChange};
 pub use cover::{cover_radius, sight_radius};
 pub use garrison::{GarrisonWeek, garrison_week};
-pub use growth::{GrowthInputs, event_creatures, growth};
+pub use growth::{GrowthInputs, added_creatures, event_creatures, growth};
 pub use guild::{
     GuildOffers, GuildSets, GuildSlots, MAX_GUILD_SLOTS, SpellSet, aurora_set, check_spell_book,
     draw_guild, guild_level, guild_offers, has_aurora, opening_gives, refills, shown, shown_slots,

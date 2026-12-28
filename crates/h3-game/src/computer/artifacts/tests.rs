@@ -800,6 +800,25 @@ fn necromancy_values_the_room_left_of_the_share() {
     assert_eq!(value(&[(12, 1)], UndeadKing(30)), [200, 600, 200]);
     assert_eq!(value(&[(12, 2)], UndeadKing(30)), [0, 1800, 0]);
     assert_eq!(value(&[(12, 3)], UndeadKing(30)), [4800; 3]);
+    // Over 100 % with Dead Man's Boots worn (Advanced and theirs in f32: 1.1, h = −10; 1.2, h =
+    // −20; no cap): a worn artifact's p + h, nothing once h takes the whole of it, and none for a
+    // candidate; the cloak's 30 + h too, times 1.5.
+    let over = |bp: u16, effect: Effect| {
+        let rules = rules_of(141, |pack| {
+            pack.artifacts[56].effects = vec![HeroEffect::Necromancy {
+                bp,
+                unless_skill: None,
+            }];
+        });
+        let (on_map, mut details) = hero(&state, &rules, &[(12, 2)]);
+        details.worn[2] = Some(item(56));
+        let both = (on_map, details);
+        values(&valued(&state, &rules, &both), effect)
+    };
+    assert_eq!(over(1000, Necromancy(15)), [0, 200, 0]);
+    assert_eq!(over(2000, Necromancy(15)), [0; 3]);
+    assert_eq!(over(1000, UndeadKing(30)), [0, 1200, 0]);
+    assert_eq!(over(2000, UndeadKing(30)), [0, 600, 0]);
     // A Skeleton worth nothing: the FPU's indefinite.
     let worthless = rules_of(141, |pack| {
         pack.creatures[56].info.ai_value = 0;

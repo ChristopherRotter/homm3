@@ -392,11 +392,7 @@ impl<T: Trace> Mining<'_, '_, '_, T> {
             owner.town_type,
         ) {
             let object = self.objects.add(self.cells, m.prototype, below);
-            self.out.monsters.push(Monster {
-                object,
-                serial: m.serial,
-                count: m.count,
-            });
+            self.out.monsters.push(m.placed(object));
         }
     }
 

@@ -37,25 +37,26 @@ pub use clock::{Duel, GameClock, OfferClock, Timer};
 pub use command::{
     AdventureCommand, AdventureReject, AltarAnswer, AltarReject, Answer, ArenaChoice, ArmyCommand,
     ArmyRef, ArmyReject, ArmySlot, ArtifactAt, ArtifactPlace, CastReject, ChestChoice,
-    CombineReject, Consent, GameCommand, GameQuestion, GameReject, HillFortAnswer, HillFortReject,
-    HireAnswer, HireReject, Manage, ManageReject, MarketAnswer, MarketReject, MoveReject,
-    SchoolChoice, SkillOffer, SpellReject, StandReject, SystemCommand, TavernAnswer, TavernReject,
-    TownArmy, TownCommand, TownHeroChange, TownReject, UniversityAnswer,
+    CombineReject, Consent, GameCommand, GameQuestion, GameReject, HeldStep, HillFortAnswer,
+    HillFortReject, HireAnswer, HireReject, Manage, ManageReject, MarketAnswer, MarketReject,
+    MoveReject, SchoolChoice, SkillOffer, SpellReject, StandReject, SystemCommand, TavernAnswer,
+    TavernReject, TownArmy, TownCommand, TownHeroChange, TownReject, UniversityAnswer,
 };
 pub use event::{
     AdventureEvent, CastFailure, GameEvent, HeroChange, KnownPart, NothingWhy, QuestText,
     ShipyardBlock,
 };
-pub use lobby::{Computer, HostRules, MapGameInfo, MapOffer, SeatedPlayer};
+pub use lobby::{Computer, HostRules, MapGameInfo, MapOffer, SeatKind, SeatedPlayer};
 pub use manifest::{GameKeyTables, GameManifest, GameRecordHeader, MapIdentity};
 pub use query::{
-    BookSpell, DIRECTIONS, GameAnswer, GameQuery, GlanceAnswer, LeaderStatistic, MonsterGlance,
+    AllyHero, AllySeen, BookSpell, DIRECTIONS, GameAnswer, GameQuery, GlanceAnswer, Held,
+    HeldDetails, HeldLift, HeldRefusal, LeaderStatistic, Merchants, MonsterGlance, MovedArtifact,
     Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Puzzle, PuzzleObject, PuzzlePictures,
-    PuzzleTile, Route, Rumour, TownOffer, TownScreen,
+    PuzzleTile, Route, Rumour, SpellTargets, TownOffer, TownScreen, TradeHeld, UpgradeOffer,
 };
 pub use world::{
-    FlatObject, SightKind, WorldGround, WorldObject, WorldPictures, WorldSight, WorldSpell,
-    WorldView,
+    FlatObject, SightKind, WorldGround, WorldMark, WorldObject, WorldPictures, WorldSight,
+    WorldSpell, WorldView,
 };
 
 /// A tile of the adventure map: its column, its row and its level (0 the surface, 1 the
@@ -242,6 +243,10 @@ pub struct MapHero {
     /// Its boat's type when it is in a boat (ADV-FOG-006: public, the original draws the hero's
     /// flag on its boat); never the boat's index, owner or captain.
     pub boat: Option<u8>,
+    /// The way it faces (v163, E24 M8 T10; ADV-MOV-017, MCL-Q58 (a)), in the original's order of
+    /// eight directions from up, clockwise: its last step's, right (2) since it joined the map.
+    /// Every viewer's that sees the hero, as the original draws it for them.
+    pub facing: u8,
     /// Its army and movement points, for its owner only (ADV-FOG-006).
     pub own: Option<OwnMapHero>,
 }
@@ -256,6 +261,10 @@ pub struct OwnMapHero {
     pub movement: u32,
     /// Its day's maximum (ADR-0016 point 3).
     pub max_movement: u32,
+    /// Whether it can still move today (`h3_adventure::OwnHeroView::can_move`, ADV-MOV-018; E24 M6
+    /// T9, v166): its points left cover the cheapest straight step from its own tile, whatever
+    /// stands around it (a reach may hold no tile all the same).
+    pub can_move: bool,
     /// Its army's formation in battle.
     pub formation: Formation,
     /// Its tactics flag (ADV-ARM-006): off, it denies the tactics phase it would get
@@ -270,6 +279,20 @@ pub struct OwnMapHero {
     pub timed: Vec<u16>,
     /// Its day spells (ADV-SPL-002; E08 T142a, v82).
     pub spells: DaySpells,
+    /// Its patrol, none for most (GAM-HER-007; E12 T40, v154): the map's, the same all game; the
+    /// original's computer alone keeps to it, no command is refused for it.
+    pub patrol: Option<Patrol>,
+}
+
+/// A hero's patrol (`h3_adventure::Patrol`, GAM-HER-007; E12 T40, v154): its owner's alone.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Patrol {
+    /// The tile the hero stood on when the game started (a prisoner's its Prison's entrance); its
+    /// level is no bound.
+    pub centre: Pos,
+    /// The radius around it, columns plus rows; 0 for a hero that never leaves its tile.
+    pub radius: u8,
 }
 
 /// A hero's spells of the day (`h3_adventure::DaySpells`, ADV-SPL-002; E08 T142a, v82; its
@@ -648,6 +671,9 @@ pub struct GameObservation {
     /// players' never show. While it is open the viewer's only legal commands are its answers,
     /// and in a meeting or an army dialog the management commands on what it holds.
     pub decision: Option<Decision>,
+    /// The trade the viewer takes part in (GAM-TEM-005; v161, E24 M6 T9): its own open meeting with
+    /// another human's hero, or that of the player its hero is met by.
+    pub trade: Option<Trade>,
     /// The heroes the viewer sees on the adventure map, by id: each hero's type, and the details
     /// of its own only (GAM-HER-001); the army of each of its allies' (v91, GAM-TEM-004).
     pub heroes: Vec<HeroInfo>,
@@ -680,6 +706,10 @@ pub struct GameObservation {
     /// The viewer's Quick Combat setting (GAM-BAT-017; v148, E24 M8 T6c): its own, never another
     /// player's; its `GameEvent::QuickCombatSet` sets it.
     pub quick_combat: bool,
+    /// The treasure the viewer's starting bonus gave its first hero, and where (GAM-BON-004; v167,
+    /// E24 M6 T9): its own, never another player's, of which [`Player::bonus`] tells the kind alone.
+    /// No event changes it: the fold keeps the snapshot's.
+    pub bonus_artifact: Option<BonusArtifact>,
     /// The game's result, once it is over (GAM-END-004 to -007; v92, E10 T4): public.
     pub result: Option<GameResult>,
     /// The scenario's victory and loss as the build settled them (GAM-VIC-001; v95, E10 T10a2b):
@@ -690,6 +720,11 @@ pub struct GameObservation {
     /// (GAM-SCO-001, -002; v100, E10 T10c): its own, never another player's; told with the end
     /// (`GameEvent::GameOver`'s `score`).
     pub score: Option<Score>,
+    /// The town whose capture or loss ended the game (v163, E24 M8 T10), once it is over, where the
+    /// end's box names it to the viewer: a captured one to every player, a lost one to the team
+    /// that lost it, whether the viewer ever saw it or not; told with the end
+    /// (`GameEvent::GameOver`'s `town`).
+    pub end_town: Option<EndTown>,
     /// The viewer's count of the Obelisks, v of n (TWN-VEW-007; v125, E09 T81b1): its team's
     /// marks, never another team's; a marking visit's `AdventureEvent::ObeliskVisited` adds one.
     /// Its puzzle is `GameQuery::Puzzle`'s.
@@ -749,7 +784,7 @@ pub enum Week {
     },
 }
 
-/// A player as every viewer sees it.
+/// A player as every viewer sees it, but for its faction, which it alone is told.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Player {
@@ -771,6 +806,9 @@ pub struct Player {
     /// Its starting bonus as the build gave it, a Random choice drawn (GAM-BON-001 to -004; v110,
     /// E10 T15c): public as the handicap; none without a choice. The amounts are not told.
     pub bonus: Option<StartBonus>,
+    /// Its faction as the build resolved it, a Random choice drawn (TWN-SET-001; E24 M6 T9, v166):
+    /// told to that player alone, none for every other player.
+    pub faction: Option<u16>,
 }
 
 /// A player's handicap (`h3_game::Handicap`, GAM-HCP-001; v110, E10 T15c): the share of its
@@ -795,6 +833,17 @@ pub enum StartBonus {
     Gold,
     /// Its faction's resource, or nothing without a faction.
     Resource,
+}
+
+/// The treasure of the viewer's own starting bonus (`h3_game::BonusArtifact`; v167, E24 M6 T9).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BonusArtifact {
+    /// The hero it was given.
+    pub hero: u16,
+    /// The artifact, by handle.
+    pub artifact: u16,
+    /// Its place there at the game's start.
+    pub place: ArtifactPlace,
 }
 
 /// A player's defeat (`h3_game::Defeat`, GAM-END-003; v92, E10 T4): the day of the check that
@@ -837,6 +886,17 @@ pub struct Score {
     pub base: i32,
     /// The final score: the base times the difficulty's factor, truncated toward zero.
     pub total: i32,
+}
+
+/// The name of the town whose capture or loss ended the game (`h3_game::EndTown`; v163, E24 M8
+/// T10), as [`Town::name`] and [`Town::listed`] name it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EndTown {
+    /// Its text.
+    pub name: String,
+    /// The listed name's place; none for a map's name.
+    pub listed: Option<ListedName>,
 }
 
 /// Why the game ended (`h3_game::EndReason`, GAM-END-004, -005; v92, E10 T4; the scenario's
@@ -1012,6 +1072,19 @@ pub enum Loss {
     },
 }
 
+/// A meeting of two humans' heroes over the network as both see it (`h3_game::Trade`; GAM-TEM-005,
+/// v161).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Trade {
+    /// The visitor, then the visited hero.
+    pub heroes: [u16; 2],
+    /// Their owners: the visitor's, whose decision the meeting is, then the visited hero's.
+    pub players: [u8; 2],
+    /// Whether the visited hero's owner acts, else the visitor's.
+    pub visited: bool,
+}
+
 /// An open decision as its owner sees it; a battle is [`GameObservation::battle`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Decision {
@@ -1065,9 +1138,8 @@ pub enum Decision {
     Exchange {
         /// The visiting hero, on the garrison's entrance.
         hero: u16,
-        /// The garrison's object index, which the army commands name ([`ArmyRef::MapGarrison`]).
-        garrison: u32,
-        /// The garrison by type and anchor.
+        /// The garrison by type and anchor, never by its object index (v155): the army commands
+        /// name it as the open exchange's (`ArmyRef::MapGarrison`).
         object: ObjectRef,
         /// Whether the viewer may take its troops back (its removable flag).
         removable: bool,
@@ -1889,6 +1961,9 @@ pub struct HeroFacts {
     /// battle bonuses on the map (HER-BAT-003: changes and caps, in their order): the right-click
     /// texts' lists.
     pub morale_luck: Vec<MoraleLuck>,
+    /// Whether any hero of its owner wears the Angelic Alliance (v166, GAM-HER-005; E24 M6 T9):
+    /// the flag its stacks' morale is summed with, which joins alignments in its description.
+    pub alliance: bool,
     /// Each occupied slot of its army, in its army's order.
     pub stacks: Vec<StackFacts>,
 }
@@ -2149,6 +2224,12 @@ pub enum HiredPart {
         /// The spell.
         spell: u16,
     },
+    /// The patrol it keeps from the map (GAM-HER-007; E12 T40, v154), last, none told for a hero
+    /// without one: not of its details, its [`OwnMapHero::patrol`].
+    Patrol {
+        /// The patrol.
+        patrol: Patrol,
+    },
 }
 
 /// A tavern hero as its owner sees it (`h3_game::TavernHeroView`; TWN-TAV-002, protocol v70): its
@@ -2217,6 +2298,20 @@ pub struct GuildHero {
     pub skills: Option<[u8; 4]>,
 }
 
+/// A player's kind as the guild names it (`h3_game::PlayerKind`; TWN-TAV-009, GAM-SET-005;
+/// protocol v164, E31 T7f4).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum PlayerKind {
+    /// A computer's, the original's line ArrayTxt 169.
+    Warrior,
+    /// A computer's, ArrayTxt 170.
+    Builder,
+    /// A computer's, ArrayTxt 171.
+    Explorer,
+    /// A human's, ArrayTxt 172.
+    Human,
+}
+
 /// What the guild shows of one player beside the rows (`h3_game::GuildPlayer`; TWN-TAV-009,
 /// protocol v74).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -2224,6 +2319,8 @@ pub struct GuildHero {
 pub struct GuildPlayer {
     /// From level 1 its best hero.
     pub hero: Option<GuildHero>,
+    /// From level 3 its kind (v164), with or without a hero; none below.
+    pub kind: Option<PlayerKind>,
     /// From level 4 its best creature, by handle.
     pub creature: Option<u16>,
 }
@@ -2263,7 +2360,7 @@ pub enum GuildPart {
     Player {
         /// The player.
         of: u8,
-        /// Its best hero and best creature.
+        /// Its best hero, its kind and its best creature.
         shown: GuildPlayer,
     },
 }
@@ -2390,11 +2487,12 @@ pub struct Town {
     /// The popup's top level's facts, for the owner's team or a hero's Visions in reach; none
     /// for every other viewer.
     pub owner_facts: Option<TownOwnerFacts>,
-    /// Its buildings, for its owner alone; none for every other viewer.
+    /// Its buildings, for its owner's team (its owner and a visiting ally alone before E24 M8,
+    /// MCL-Q195); none for every other viewer.
     pub buildings: Option<TownBuildings>,
 }
 
-/// A town's buildings as its owner sees them (TWN-VEW-004), each set a bit per building of its
+/// A town's buildings as its owner's team sees them (TWN-VEW-004), each set a bit per building of its
 /// faction's town record (bit `i` the building of index `i`, a decimal string as every 64-bit
 /// value): the standing ones derive from the first with the town part. Since v55 (E09 T26b) its
 /// available creatures and its Portal of Summoning, the town screen's; since v78 (E09 T47b) its
@@ -2422,7 +2520,7 @@ pub struct TownBuildings {
     /// It has ever built an Aurora Borealis (TWN-GLD-004): every spell is taught there.
     pub aurora: bool,
     /// Its Mana Vortex's week flag (TWN-GLD-009), kept in every town; it matters only where a
-    /// Mana Vortex stands.
+    /// Mana Vortex stands. Its owner's and a visiting ally's; false to the rest of the owner's team.
     pub vortex: bool,
     /// What its Mystic Pond drew this week (TWN-PND-001): the resource and the amount, paid on
     /// the week's first day; none before its first week's draw and in a town without a Pond.

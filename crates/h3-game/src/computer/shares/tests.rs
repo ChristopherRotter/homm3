@@ -6,6 +6,8 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
+use h3_adventure::SearchFog;
+
 use super::*;
 use crate::computer::build::tests::{on_day, players, rules_with};
 use crate::computer::errand::{Errand, Routine};
@@ -73,6 +75,7 @@ fn given_with(
         player: RED,
         record: &mut record,
         kept: &[],
+        fog: SearchFog::Computer,
     };
     given(&ctx, ally)
 }
@@ -128,6 +131,7 @@ fn the_gifts_go_through_the_first_market_to_the_computers_then_the_humans() {
         player: RED,
         record: &mut record,
         kept: &[],
+        fog: SearchFog::Computer,
     };
     let shares = Shares::of(&ctx).unwrap();
     assert_eq!(shares.town, T0);
@@ -143,6 +147,7 @@ fn the_gifts_go_through_the_first_market_to_the_computers_then_the_humans() {
         player: RED,
         record: &mut record,
         kept: &[],
+        fog: SearchFog::Computer,
     };
     let mut walking = Shares::of(&ctx).unwrap();
     assert_eq!(walking.allies, [BLUE, GREEN]);
@@ -162,6 +167,7 @@ fn the_gifts_go_through_the_first_market_to_the_computers_then_the_humans() {
         player: RED,
         record: &mut record,
         kept: &[],
+        fog: SearchFog::Computer,
     };
     // No Marketplace: no gifts.
     let bare = allied(&rules, (false, true));
@@ -179,6 +185,7 @@ fn the_gifts_go_through_the_first_market_to_the_computers_then_the_humans() {
         player: RED,
         record: &mut record,
         kept: &[],
+        fog: SearchFog::Computer,
     };
     let shares = Shares::of(&ctx).unwrap();
     assert_eq!(shares.allies, [BLUE]);
@@ -233,6 +240,8 @@ fn the_memory_holds_the_gifts_and_refuses_any_other_bytes() {
             fold: None,
             marks: Marks::default(),
             gated: Vec::new(),
+            crossed: Vec::new(),
+            held: Vec::new(),
         };
         let mut memory = Memory::new();
         let _ = memory.turn_of(state.day(), |_| turn, |_| true);

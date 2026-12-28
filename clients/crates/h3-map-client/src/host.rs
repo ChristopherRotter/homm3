@@ -19,9 +19,9 @@
 //!   lifted, `HotSeat::decision`; a hero's facts since T3c from its `GameFacts`, `MCL-STUB-100`
 //!   lifted, `HotSeat::facts`; a hero's army since T3d from its `GameArmies`, `SRV-STUB-9`
 //!   lifted, `HotSeat::army`; a hero's details since T3e1 from its `GameDetails`, `SRV-STUB-7`,
-//!   `-8` lifted, so that a seat's view after its battle's end is its frames' alone): the hero
-//!   screen's reads while an artifact is held on its cursor
-//!   ([`Host::artifact_held`], `MCL-STUB-106`; E24 M6 T3c2b2).
+//!   `-8` lifted, so that a seat's view after its battle's end is its frames' alone; the screens'
+//!   reads while an artifact is held on the cursor since E24 M6 T9 a query, `GameQuery::Held`,
+//!   `MCL-STUB-106` lifted, `HotSeat::artifact_held`): none is left.
 //! - **Auto Combat** ([`Host::auto`], E24 M5 T6d; over the wire since E24 M8 T6c, design-m8
 //!   §8.39: `GameAuto`, `GameAutoAnswer`, `GameAsked`): the in-process host decides itself, as it
 //!   plays a hidden battle's human sides (Quick Combat, GAM-BAT-017: [`Host::settle`]), a question
@@ -48,20 +48,18 @@ use h3_contracts::{PlayerId, RetreatFacts};
 use h3_game::{GameRuleset, GameSetup};
 use h3_kernel::{Rng, StreamId};
 use h3_map::RawMap;
-use h3_map_view::hero::Held;
 use h3_protocol::codec;
 use h3_protocol::map::game::manifest;
 use h3_protocol::record::MAX_LINE;
 use h3_protocol::session::game::{
-    Allowance, Clock, CommandBounds, GameEntry, GameOptions, GameOutbound, GameSession, Spectators,
+    Clock, CommandBounds, GameEntry, GameOptions, GameOutbound, GameSession, Spectators,
 };
 use h3_protocol::wire::game::{
-    GameAnswer, GameCommand, GameEvent, GameManifest, GameQuery, GameReject, MapIdentity,
+    GameAnswer, GameCommand, GameManifest, GameQuery, GameReject, MapIdentity,
 };
-use h3_protocol::wire::{Command, Query, ServerMessage, Target, WireU64};
+use h3_protocol::wire::{Command, ServerMessage, WireU64};
 use h3_sim::adventure::replay::{MapRef, PlayerChoices, Replay, ReplayHeader};
 
-use crate::held::Read;
 use crate::play::Game;
 
 /// The original's turn durations by `turndur.txt`'s record, in minutes, 0 unlimited
@@ -79,10 +77,9 @@ pub const GAME: u32 = 0;
 const SIDE_STEPS: usize = 4_096;
 
 /// The session's clock of the turn's duration `duration` (`turndur.txt`'s record, 0 to 10): its
-/// minutes the turn timer's limit, none for [`UNLIMITED`]; no level-up time, the default battle
-/// allowance (*provisional*: the server's model; MCL-Q75 (b), the user at E24 M5 T6a, wants no
-/// battle clock, so play's host holds the clock for every battle, `crate::play`: a battle between
-/// two humans' sides, the allowance's, runs on a clock that stands still, E24 M5 T6c).
+/// minutes the turn timer's limit, none for [`UNLIMITED`]; no level-up time and no limit in a
+/// battle (MCL-Q75 (b), the user at E24 M5 T6a: none; play's host holds the clock for every
+/// battle, `crate::play`).
 ///
 /// # Errors
 /// A record past [`UNLIMITED`].
@@ -92,8 +89,9 @@ pub fn clock(duration: u8) -> Result<Clock, String> {
         .ok_or_else(|| format!("the turn's duration {duration}: none (0 to {UNLIMITED})"))?;
     Ok(Clock {
         turn_ms: (*minutes > 0).then(|| u64::from(*minutes) * 60_000),
+        begin_ms: None,
         level_up_ms: None,
-        battle: Allowance::DEFAULT,
+        battle: None,
     })
 }
 
@@ -113,6 +111,9 @@ pub enum Told {
     /// `GameArmies`, its spoils and level-ups from its `GameDetails`), where the in-process host
     /// told the engine's projection after it (`Told::Ended`, E24 M5 T6a to M8 T3d).
     Frame(PlayerId, ServerMessage),
+    /// The player's messages begin again from number 1 (E24 M8 T8a): a server that restarted told
+    /// the restored game afresh, its record beginning there.
+    Afresh(PlayerId),
     /// Auto Combat's question or offer to `player` in its hidden battle (E24 M8 T6c, design-m8
     /// §8.39: the in-process host plays a hidden battle's human sides, [`Local::settle`]): its
     /// side waits for the answer ([`Host::auto`]'s [`Auto::Answer`]). Over the wire the server's
@@ -205,10 +206,6 @@ pub trait Host {
         Vec::new()
     }
 
-    /// The targets the rules allow `player`'s side for `query` in its battle (W; `GameQuery::Battle`
-    /// over the wire): none without a battle of its, or a side of its there.
-    fn targets(&self, player: PlayerId, query: Query) -> Option<Vec<Target>>;
-
     /// What the game is made of (W; `GameJoined`'s manifest): a record's header's.
     fn manifest(&self) -> &GameManifest;
 
@@ -238,16 +235,6 @@ pub trait Host {
     /// runs. A seat of a server's reads its `GameClock`s.
     fn deadline(&self) -> Option<u64>;
 
-    /// What `player`'s own hero `off`'s screen reads of the engine while the artifact `held` is
-    /// on its cursor, dropped on hero `onto` (G: E24 M6 T3c2b2, design-m6 §6.14;
-    /// [`crate::held::Read`]): the view as if it were off the hero, the worn positions of `onto`
-    /// that take it, its backpack's refusal and where it goes when given to `onto` (the hero
-    /// screen's: `onto` the hero itself, the place at the close; since E24 M6 T4b4, design-m6
-    /// §6.20, the meeting's: either hero of it, the visitor's place at its close); none for an
-    /// `off` not its own or holding nothing there, or an `onto` whose facts its view does not show.
-    /// No query asks it over the wire (stub: `MCL-STUB-106`).
-    fn artifact_held(&self, player: PlayerId, heroes: (u16, u16), held: &Held) -> Option<Read>;
-
     /// The battle seat's own number of a seat's answer numbered `seq` (H; E24 M8 T4b): the
     /// in-process host plays a battle seat's command with the seat's own number ([`Host::play`]),
     /// so its answers echo it; a server's connection numbers it in the seat's one sequence and gives
@@ -267,6 +254,22 @@ pub trait Host {
     /// # Errors
     /// Nothing came within `within`, a ping neither; the connection ended.
     fn wait(&self, within: std::time::Duration) -> Result<bool, String>;
+
+    /// Whether the host is away (H; E24 M8 T8a, design-m8 §8.50): a server's connection lost and
+    /// dialed again, a command refused or left until it is back; never in-process.
+    fn down(&self) -> bool {
+        false
+    }
+
+    /// The connection dropped and the seat re-taken at once where a drop inside a battle is planned
+    /// and due with the seat's view at `day` (H; E24 M8 T8a, `connect --drop-battle`): whether it
+    /// did, what happened to `lines`; never in-process.
+    ///
+    /// # Errors
+    /// The re-join's.
+    fn drop_in_battle(&mut self, _day: u32, _lines: &mut Vec<String>) -> Result<bool, String> {
+        Ok(false)
+    }
 
     /// Auto Combat's request `auto` for `player`'s side, numbered `seq` (a battle seat's own,
     /// E24 M5 T6d; none: by the host, a hidden battle's answer, E24 M8 T6c): its command played
@@ -493,6 +496,7 @@ impl<'r> Local<'r> {
             difficulty: game.setup.difficulty,
             players: PlayerChoices::of(&game.setup),
             endless: false,
+            networked: false,
             commands,
             checkpoint_every: journal.checkpoint_every,
             checkpoints: journal.checkpoints.clone(),
@@ -931,17 +935,6 @@ impl Host for Local<'_> {
         self.session.query(player, query).ok()
     }
 
-    fn targets(&self, player: PlayerId, query: Query) -> Option<Vec<Target>> {
-        let battle = self.session.state().battle(player)?;
-        let side = battle.side_of(player)?;
-        Some(h3_protocol::map::query(
-            battle.state(),
-            self.rules.battle(),
-            side,
-            query,
-        ))
-    }
-
     fn manifest(&self) -> &GameManifest {
         self.session.manifest()
     }
@@ -997,12 +990,6 @@ impl Host for Local<'_> {
         Ok(false)
     }
 
-    fn artifact_held(&self, player: PlayerId, heroes: (u16, u16), held: &Held) -> Option<Read> {
-        // stub: MCL-STUB-106 (the engine's own reads, in-process: no query asks them over the
-        // wire)
-        crate::held::read(self.session.state(), self.rules, player, heroes, held)
-    }
-
     fn auto(
         &mut self,
         player: PlayerId,
@@ -1040,12 +1027,6 @@ impl Host for Local<'_> {
             }
         }
     }
-}
-
-/// Whether `message` ends a battle (its `GameEvents` hold a `BattleEnded`).
-pub(crate) fn ends(message: &ServerMessage) -> bool {
-    matches!(message, ServerMessage::GameEvents { events, .. }
-        if events.iter().any(|e| matches!(e, GameEvent::BattleEnded { .. })))
 }
 
 /// The commands Auto Combat tries in turn for its `choice` (E24 M5 T9b, design §5.42): the

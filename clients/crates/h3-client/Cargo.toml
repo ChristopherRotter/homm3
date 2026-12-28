@@ -39,5 +39,9 @@ toml.workspace = true
 # The scenario screen's background drawn at random (E27 M3 T1a).
 getrandom.workspace = true
 
+[dev-dependencies]
+# The server's setup core, whose answers the scenario screen shows ahead of (E24 M8 T7e).
+h3-protocol.workspace = true
+
 [lints]
 workspace = true

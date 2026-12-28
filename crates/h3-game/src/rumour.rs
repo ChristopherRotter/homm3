@@ -401,7 +401,8 @@ fn region(place: Pos, (width, height): (u16, u16), [low, high]: [u8; 2]) -> Regi
 /// The tavern's rumour as `viewer` is told it now (GAM-RUM-005; the original's `tavern_dialog`
 /// 0x5D7EC0 shows it to a human, 0x5D7F7F): the game's rumour, the same for every player, while
 /// `viewer` is a human player whose tavern may open (the Thieves' Guild's gate, TWN-TAV-007: its
-/// turn runs and it owns a town with a standing Tavern, or its open decision is a map Tavern's);
+/// turn runs and it or an ally owns a town with a standing Tavern, or its open decision is a map
+/// Tavern's);
 /// none otherwise, and none without the rumours' parameters. A query, as the guild: the state is
 /// the same whether or how often a player asks.
 // rule: GAM-RUM-005

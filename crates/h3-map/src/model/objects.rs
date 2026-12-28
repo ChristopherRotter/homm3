@@ -222,7 +222,8 @@ pub struct HeroBody {
     pub formation: u8,
     /// Artifacts, if customised.
     pub artifacts: Option<Artifacts>,
-    /// Patrol radius (`0xFF` = stays).
+    /// Patrol radius around its tile, kept by a computer player's hero (GAM-HER-007): 0 never
+    /// moves; `0xFF`, more exactly any byte with its top bit set, no patrol.
     pub patrol: u8,
     /// Biography, if customised (AB and SoD).
     pub biography: Option<Text>,

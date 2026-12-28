@@ -154,6 +154,14 @@ fn a_guarded_pile_and_artifact() {
         asked.told(&texts()).text,
         "a pack of Pikemen keep it. Attack the Pikemen?"
     );
+    // One alone by the size word and the plural too (MCL-Q200, the user).
+    assert_eq!(
+        ask(&artifact(vec![pikemen(1)]))
+            .unwrap()
+            .told(&texts())
+            .text,
+        "a few Pikemen keep it. Attack the Pikemen?"
+    );
     assert_eq!(ask(&artifact(vec![pikemen(10), pikemen(5)])), None);
     assert!(asked.yes(&tables().map.finds, &texts()).is_none());
 }
@@ -798,14 +806,14 @@ fn a_border_guards_passage_and_a_cartographers_maps() {
     let played = Ask::Maps {
         kind: 0,
         price: [5, 10],
-        reveal: Reveal::Tiles(tiles.clone(), Sighted::default()),
+        reveal: Reveal::Tiles(tiles.clone(), Box::default()),
     };
     let yes = played.yes(&tables().map.finds, &texts).unwrap();
     assert_eq!(
         (yes.gain.resources, yes.reveal),
         (
             [0, 0, 0, 0, 0, -10, 0],
-            Reveal::Tiles(tiles, Sighted::default())
+            Reveal::Tiles(tiles, Box::default())
         )
     );
 }

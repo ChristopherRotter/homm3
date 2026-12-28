@@ -378,7 +378,7 @@ fn a_creature_month_adds_its_monsters_on_free_land_tiles_as_placed_ones() {
     assert_eq!(events.len(), added.len());
     let views: Vec<Vec<ObjectView>> = [RED, BLUE]
         .iter()
-        .map(|&p| s.observe(&rules.0, &rules.1, p).objects)
+        .map(|&p| s.observe(&rules.0, &rules.1, &[], p).objects)
         .collect();
     for (n, (object, event)) in added.iter().zip(&events).enumerate() {
         let monster = object.monster.clone().unwrap();

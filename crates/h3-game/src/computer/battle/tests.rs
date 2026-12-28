@@ -156,6 +156,7 @@ fn fought(
         background: 0,
         attacker_ground: None,
         town,
+        newly: h3_adventure::Viewers::NONE,
     };
     state.start_battle(rules, RED, start, &mut vec![]);
     let battle = state.battle(RED).unwrap().state();

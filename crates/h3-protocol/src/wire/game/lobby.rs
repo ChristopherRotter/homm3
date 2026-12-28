@@ -12,6 +12,7 @@ use alloc::vec::Vec;
 use serde::{Deserialize, Serialize};
 
 use super::{MapIdentity, OfferClock};
+use crate::wire::setup::BegunSetup;
 use crate::wire::{GameOption, PackRef, Phase, WireU64};
 
 /// A map a whole game may be created from (`CreateMapGame`): the map, its rules and its seats.
@@ -29,6 +30,10 @@ pub struct MapOffer {
     /// Its players, each a seat, by index (`GameJoin`'s `player`): each one's colour in the
     /// original's order (0 red to 7 pink).
     pub players: Vec<u8>,
+    /// Who may play each of them, by index (v163, E24 M8 T10; MCL-Q100): the map's own word. A
+    /// colour no human may play is the computer's in every game, its seat no one's; a creator
+    /// names no colour the computer's that only a human may play.
+    pub kinds: Vec<SeatKind>,
     /// The game's difficulty (0 easy to 4 impossible in the original packs).
     pub difficulty: u8,
     /// The packs, in load order.
@@ -46,6 +51,20 @@ pub struct MapOffer {
     pub computer: Computer,
     /// How its games are timed (E16 M5 T17, v60).
     pub clock: OfferClock,
+    /// Whether its games may be saved (E24 M8, v168).
+    pub saves: bool,
+}
+
+/// Who a map lets play a colour (E24 M8 T10, v163; the original's `scenario_players_init`
+/// 0x584C40 offers a colour's seat by it).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum SeatKind {
+    /// A human or the computer.
+    Any,
+    /// A human alone.
+    Human,
+    /// The computer alone.
+    Computer,
 }
 
 /// Rules a host's own map may be played on (E24 M8 T2c2b, v119; ADR-0018 point 11 as amended at
@@ -75,6 +94,8 @@ pub struct HostRules {
     pub computer: Computer,
     /// How its games are timed.
     pub clock: OfferClock,
+    /// Whether its games may be saved, and loaded (E24 M8, v168).
+    pub saves: bool,
 }
 
 /// The server's computer that plays a whole game's unowned battle sides (E16 M5 T10): a
@@ -114,8 +135,7 @@ pub struct MapGameInfo {
     /// How it is timed: its own clock, the offer's at its creation (E16 M5 T19, v63), which a
     /// restart keeps whatever the offer's is now.
     pub clock: OfferClock,
-    /// Where it is: waiting until every seat is held at once, then running, or paused by its
-    /// host.
+    /// Where it is: waiting until every seat is held at once, then running (never paused, v168).
     pub phase: Phase,
     /// The players whose seats a newcomer may take without a token: those never taken.
     pub open: Vec<u8>,
@@ -126,4 +146,7 @@ pub struct MapGameInfo {
     /// its creator's setting, on a server that takes them at all; listed before anyone joins, so
     /// taking a seat agrees to it. A game watched by as many as the server allows refuses more.
     pub spectators: bool,
+    /// The game in setup it was (E24 M8 T9, v152), for its row in the original's list, closed: a
+    /// restart keeps it. None for a game created otherwise.
+    pub setup: Option<BegunSetup>,
 }

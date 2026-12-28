@@ -17,7 +17,7 @@ use super::whole_end::{ends, goal_map, golden};
 use super::{config, fast, greeted};
 use crate::config::{self, Config, Limits};
 use crate::journal::whole as journal;
-use crate::whole::host;
+use crate::whole::host::{self, Key};
 use crate::{Running, start};
 
 /// The test servers' configuration with the rules for hosts' maps on the goal map's seed, room for
@@ -121,14 +121,17 @@ async fn a_custom_maps_replay_keeps_it_beside_and_its_stored_file_goes_with_the_
     let replay = replay_of(&data, first).expect("no replay archived");
     let beside = replay.with_extension("h3m");
     assert_eq!(fs::read(&beside).unwrap(), bytes);
-    assert!(host::file(&data, hash).exists(), "the waiting game's");
+    assert!(
+        host::file(&data, Key::of(&bytes)).exists(),
+        "the waiting game's"
+    );
     // The waiting game is abandoned: the last journal that named the stored file is gone, and so
     // is the file.
     waiting.send(&ClientMessage::Leave {}).await.unwrap();
     assert_eq!(goodbye_after(&mut waiting).await, GoodbyeReason::Left);
     map_listed_as(&running, second, None).await;
     assert!(
-        !host::file(&data, hash).exists(),
+        !host::file(&data, Key::of(&bytes)).exists(),
         "{:?}",
         names(&host::dir(&data))
     );
@@ -144,7 +147,7 @@ async fn a_custom_maps_replay_keeps_it_beside_and_its_stored_file_goes_with_the_
     let kept = replay_of(&data, third).expect("no replay archived");
     assert_eq!(fs::read(kept.with_extension("h3m")).unwrap(), bytes);
     assert!(!replay.exists() && !beside.exists());
-    assert!(!host::file(&data, hash).exists());
+    assert!(!host::file(&data, Key::of(&bytes)).exists());
     running.shutdown().await;
     // A restart keeps the archived replay and its map, and removes a map whose replay is gone (a
     // crash between the two writes).
@@ -173,7 +176,7 @@ async fn a_shipped_maps_replay_has_no_map_beside_it() {
     let replay = replay_of(&data, game).expect("no replay archived");
     assert!(!replay.with_extension("h3m").exists());
     assert_eq!(names(&data.join("replays/closed")).len(), 1);
-    assert!(!host::file(&data, hash).exists());
+    assert!(!host::file(&data, Key::of(&bytes)).exists());
     running.shutdown().await;
 }
 
@@ -183,7 +186,6 @@ async fn a_stop_and_the_start_remove_the_stored_maps_no_journal_names() {
     let data = config.server.data.clone();
     let running = start(&config).await.unwrap();
     let bytes = goal_bytes();
-    let hash = map_content_hash(&bytes);
     // A game of the goal map starts: its journal names the stored file.
     let (a, game) = hosted(&running, &bytes).await;
     let mut b = greeted(&running).await;
@@ -199,15 +201,15 @@ async fn a_stop_and_the_start_remove_the_stored_maps_no_journal_names() {
     let duel = fs::read(super::root().join("fixtures/maps/e08-duel-36.h3m")).unwrap();
     let (c, waiting) = hosted(&running, &duel).await;
     map_listed_as(&running, waiting, Some(Phase::Waiting)).await;
-    assert!(host::file(&data, map_content_hash(&duel)).exists());
+    assert!(host::file(&data, Key::of(&duel)).exists());
     // The stop removes the journal of the game that never started, and its map with it.
     running.shutdown().await;
     drop((a, b, c));
-    assert!(!host::file(&data, map_content_hash(&duel)).exists());
-    assert!(host::file(&data, hash).exists());
+    assert!(!host::file(&data, Key::of(&duel)).exists());
+    assert!(host::file(&data, Key::of(&bytes)).exists());
     // Beside the started game's: a stored map no journal names (a crash between its store and its
     // journal), and one a void journal names (the operator's).
-    let orphan = host::file(&data, 0xff);
+    let orphan = host::file(&data, Key::of(b"orphan"));
     fs::write(&orphan, b"orphan").unwrap();
     let path = journal::dir(&data).join(format!("{game}.journal"));
     let mut start_line = journal::read(&path).unwrap().start;
@@ -221,20 +223,22 @@ async fn a_stop_and_the_start_remove_the_stored_maps_no_journal_names() {
         format!("{line}\n"),
     )
     .unwrap();
-    fs::write(host::file(&data, 0xee), b"void").unwrap();
-    // A file of another name in the store is no stored map: left alone.
+    fs::write(host::file(&data, Key::Hash(0xee)), b"void").unwrap();
+    // A file of another name in the store is no stored map: left alone. One a store cut short left
+    // goes (E24 M8 T9).
     fs::write(host::dir(&data).join("notes.txt"), b"").unwrap();
+    let part = format!("{}.part", Key::of(b"cut").file());
+    fs::write(host::dir(&data).join(part), b"cu").unwrap();
     // The start restores the started game from its stored map and removes the orphan.
     let again = start(&config).await.unwrap();
     map_listed_as(&again, game, Some(Phase::Running)).await;
     again.shutdown().await;
     assert!(!orphan.exists());
-    assert_eq!(
-        names(&host::dir(&data)),
-        [
-            format!("{:016x}.h3m", 0xee),
-            format!("{hash:016x}.h3m"),
-            String::from("notes.txt")
-        ]
-    );
+    let mut left = [
+        Key::Hash(0xee).file(),
+        Key::of(&bytes).file(),
+        String::from("notes.txt"),
+    ];
+    left.sort();
+    assert_eq!(names(&host::dir(&data)), left);
 }

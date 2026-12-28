@@ -18,11 +18,13 @@
 //! caller hands it the hero with its points less the overlay; its colleagues' through
 //! [`Planner::spent`]) and the turn's boat marks (CPU-WLK-007).
 
+mod boxed;
 mod danger;
 mod field;
 pub(super) mod gates;
 pub(in crate::computer) mod portal;
 mod reach;
+pub(in crate::computer) mod ways;
 
 #[cfg(test)]
 pub(super) mod tests;
@@ -30,15 +32,17 @@ pub(super) mod tests;
 use alloc::vec::Vec;
 
 use h3_adventure::{
-    ComputerSearch, HeroOnMap, ObjectKind, Pos, SearchFog, SearchJumps, SearchMode, SearchNode,
+    ComputerSearch, HeroOnMap, ObjectKind, Patrol, Pos, SearchFog, SearchJumps, SearchMode,
+    SearchNode,
 };
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_kernel::Rng;
 
 pub(super) use danger::{Danger, danger_map};
+pub(super) use field::around;
 use field::{Unnoised, noised};
 pub(super) use gates::{Gates, Threat};
-pub(super) use reach::{class_number, raise_at, spell_of, summons};
+pub(super) use reach::{Reach, class_number, frontier, raise_at, spell_of, summons};
 
 use super::artifacts::Valued;
 use super::fight::Fighter;
@@ -56,9 +60,12 @@ const BUDGET: i32 = 1000;
 /// What a kept destination's budget adds to its cost beyond and the points left (0x5267F3: 200).
 const BUDGET_MARGIN: i32 = 200;
 
-/// The budget of a hero alone and the doubling's cap without a patrol (0x52680D, 0x5267BB:
-/// 32 000).
+/// The budget of a hero alone and the doubling's cap of a hero without a patrol (0x52680D,
+/// 0x5267BB: 32 000).
 const CAP: i32 = 32_000;
+
+/// The points a tile of a patrolling hero's bound stands for (0x526847 to 0x52684D: × 25, × 8).
+const PATROL_TILE: i32 = 200;
 
 /// The runs of the destination at most (0x5268C0: 5).
 const RUNS: usize = 5;
@@ -168,16 +175,23 @@ pub(super) struct Planner<'a> {
     /// AI-Q93; the turn's [`super::memory::Turn::gated`]): the hero's own closed in its gate
     /// answers ([`Gates::closing`]).
     pub(super) gated: &'a [(HeroId, TownId)],
+    /// The tiles each hero came out at this turn from a teleporter with one exit (AI-Q102; the
+    /// turn's [`super::memory::Turn::crossed`]): the hero's own ways back and forth closed in its
+    /// searches ([`ways::closed`]).
+    pub(super) crossed: &'a [(HeroId, Pos)],
     /// Its searches' fog (ADR-0030 point 14, AI-Q41): the faithful variant's
     /// [`SearchFog::Computer`] (the original computer's test), the fair one's
     /// [`SearchFog::Human`] (it plans as a human; [`super::choose_fair`]).
     pub(super) fog: SearchFog,
+    /// Whether the hero stands shown on its tile while it plans (CPU-WLK-015; the turn's
+    /// [`super::memory::Selection::shown`]): false while it is lifted off it.
+    pub(super) shown: bool,
 }
 
 impl<'a> Planner<'a> {
     /// The planner of `hero` (its values' reads `valued`) with the record, the danger map and the
     /// turn's flag; the search loop's mode, no boat marks, no overlay, no kept marks, the faithful
-    /// variant's fog.
+    /// variant's fog, the hero lifted off its tile.
     pub(super) fn new(
         (state, rules): (&'a GameState, &'a GameRuleset),
         valued: &'a Valued<'a>,
@@ -192,14 +206,16 @@ impl<'a> Planner<'a> {
             record,
             danger,
             flag,
-            jumps: reach::jumps(state, rules, hero),
+            jumps: reach::jumps(state, rules, (hero, valued.fair)),
             mode: SearchMode::Plan,
             marks: &[],
             spent: &[],
             fixed_cost: false,
             kept: &[],
             gated: &[],
+            crossed: &[],
             fog: SearchFog::Computer,
+            shown: false,
         }
     }
 
@@ -214,10 +230,15 @@ impl<'a> Planner<'a> {
     }
 
     /// What stands at `pos` as the planning reads the map: the hero lifted off its tile
-    /// ([`objects::lifted`]), so that its own tile reads as the object under it.
-    // stub: AI-STUB-42
+    /// ([`objects::lifted`]), so that its own tile reads as the object under it; or the hero on it
+    /// where it stands shown ([`Self::shown`]).
+    // rule: CPU-WLK-015
     fn at(&self, pos: Pos) -> Option<At<'a>> {
-        objects::lifted(self.state, self.rules, pos, self.on_map().id)
+        if self.shown {
+            objects::at(self.state, self.rules, pos)
+        } else {
+            objects::lifted(self.state, self.rules, pos, self.on_map().id)
+        }
     }
 
     /// The hero's points left (+0x4D) as the original's `i32`.
@@ -234,6 +255,21 @@ impl<'a> Planner<'a> {
             },
             destination,
         }
+    }
+
+    /// The hero's patrol (GAM-HER-007, E12 T40; +0x44 to +0x46): the map's, which bounds its
+    /// destinations and its search, never the path to one. None in a fair player's world for a
+    /// hero it does not own ([`h3_adventure::AdventureState::world`]).
+    fn patrol(&self) -> Option<Patrol> {
+        self.state.adventure().patrol(self.on_map().id)
+    }
+
+    /// The search loop's bound of a patrolling hero (0x526812 to 0x526860): 200 times its distance
+    /// from the patrol's centre, columns plus rows whatever the level, plus the radius.
+    fn bound(&self) -> Option<i32> {
+        let patrol = self.patrol()?;
+        let tiles = patrol.distance(self.on_map().pos) + u32::from(patrol.radius);
+        Some(i32::try_from(tiles).map_or(CAP, |tiles| tiles.saturating_mul(PATROL_TILE)))
     }
 
     /// Whether the player owns a town (player +0x3E above 0).
@@ -302,8 +338,9 @@ pub(super) fn from_neighbour(rules: &GameRuleset, at: Option<&At<'_>>) -> bool {
 /// A hero's search and walk (`ai_hero_search_and_walk` 0x5267B0; survey §1.4; CPU-PLN-008), its
 /// alone flag `alone`, its owner's kept plans `plans`, the draws from `rng`: with no kept
 /// destination its must-go cleared (the memory keeps none then); the budget 1 000, with a kept
-/// destination its cost beyond plus the points left plus 200 if more, 32 000 when alone (the
-/// patrol's cap, `AI-STUB-5`: none, the cap 32 000); up to five runs of the destination
+/// destination its cost beyond plus the points left plus 200 if more, 32 000 when alone; with a
+/// patrol (GAM-HER-007, E12 T40) at most its bound ([`Planner::bound`]), alone or not, and the
+/// doubling's cap that bound in place of 32 000; up to five runs of the destination
 /// ([`Planner::destination`]) on one destination and score carried over, stopped by a
 /// destination whose rate is not negative or that is a must-go; else, the search cut short by its
 /// bound and the budget below the cap, the budget doubled (at most the cap) and run again. No
@@ -328,7 +365,11 @@ pub(super) fn search_and_walk(
     if alone {
         budget = CAP;
     }
-    // stub: AI-STUB-5
+    let mut cap = CAP;
+    if let Some(bound) = planner.bound() {
+        budget = budget.min(bound);
+        cap = bound;
+    }
     let mut chosen = Candidate::NONE;
     let mut score = 0;
     let mut rate = 0;
@@ -337,10 +378,10 @@ pub(super) fn search_and_walk(
         let short;
         (rate, short, search) = planner.destination(plans, budget, (&mut chosen, &mut score), rng);
         let done = chosen.pos.is_some() && (rate >= 0 || chosen.must_go);
-        if done || !short || budget >= CAP {
+        if done || !short || budget >= cap {
             break;
         }
-        budget = CAP.min(budget * 2);
+        budget = cap.min(budget * 2);
     }
     if chosen.pos.is_none() {
         return Outcome::Nothing;
@@ -564,8 +605,8 @@ fn rate_of(s: i32, cost: i32) -> i32 {
 impl Planner<'_> {
     /// Each candidate in order, the first 32 768 (0x42E960..0x42EB8B; CPU-PLN-006): skipped (no
     /// score, no draw) when the destination is valued and it is not; near (N) when its node's
-    /// source is the hero's tile and it is an entrance ([`Self::at`]: the hero lifted, so a Grail
-    /// target on its own tile, CPU-PLN-009, is none), or both its node's cost and its cost are
+    /// source is the hero's tile and it is an entrance ([`Self::at`]: a Grail target on its own
+    /// tile, CPU-PLN-009, is one only where the hero stands shown), or both its node's cost and its cost are
     /// within the day's 21 %, as [`Self::near`] keeps it; scored ([`Self::score`]); its rate the
     /// score per 100 points of its cost above 100, at least 1 when the score is positive, the
     /// score else; a negative rate not near. Then: without value and not above R, skipped; a

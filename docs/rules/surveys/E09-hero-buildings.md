@@ -478,6 +478,29 @@ and in the computer's inline price.
 visit calls it is corrected (the computer computes the price inline, §11). `E08-army.md` §3.4's
 `creature_dialog` path is now read: the upgrade applied and paid in the caller.
 
+### 8.5 A specialty away from a town (E12 T46, a second look)
+
+The four callers without a town read at their sites; all pass the hero whose army the stack is in:
+
+- **The hero screen** (0x4DDA3F): the screen's own hero, a garrison hero's too when the town opens it
+  (0x5D4F23). `hero_screen_view_only` 0x6AA9D8 takes the dismissal, never the upgrade.
+- **The meeting** (0x5AF459): the hero of the side of the selected stack (+0x40 by +0x48), so each
+  hero's specialty meets its own stacks alone. A stack is selected only of a hero of `viewing_player`
+  (0x5AF386 to 0x5AF3A0); in a **hot seat** (game type 3) of a hero of its **team** (0x5AF31F to
+  0x5AF364): there the acting player may dismiss a team-mate's stack, or upgrade its specialist's, at
+  its own price (the payment reads the current player). Quirk candidate **A-87**: the engine refuses
+  both (`AllyHero`, GAM-TEM-003), one rule for every ally as E12 decision 90, VCMI's too.
+- **The Kingdom Overview's heroes page** (0x51F02A): the row's hero, of the screen player's heroes
+  on the map (the list +0x8 by its count +0x1, 0x51EA30 to 0x51EA6A; no garrison hero).
+- **The garrison dialogs** (0x5D4D21, `garrison_dialog_proc`'s flag 1: the Garrison object's and the
+  army dialog's): the row's hero +0x74, none for the upper row, so a garrison's or a joining group's
+  stack is offered nothing.
+
+Nothing on the path reads a tile, a boat, the movement points or a day. The button is the acting
+human's alone (0x5F47F0). The computer has no such upgrade: none of the 30 functions that read the
+specialty table 0x679C80 is the computer's; its upgrades are `ai_town_upgrades` 0x52555C (the town's
+alone) and `ai_hill_fort_visit` 0x527BB0. In the engine: GAM-MAN-004.
+
 ## 9. The Thieves' Guild's best hero: the tie (decision 236 (1); re-read)
 
 `thieves_guild_fill` 0x5DDA10, 0x5DE05D to 0x5DE0DA (re-read for the build task): for each player

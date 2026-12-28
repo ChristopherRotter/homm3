@@ -20,9 +20,15 @@
 //!   machine's 0x4EB250): each stepped (`h3_ui::stats::Steps`, the viewer's own generator) once
 //!   the host's clock reaches the frame deadline, which then moves to the later of now and itself
 //!   plus 100 ms (since E24 M7 T8b the host wakes for it, [`Dialog::due`]); none while a window
-//!   shows over the dialog (its loop runs no procedure of the dialog's). The creature dialog's own creature stands (*provisional*, as the army dialog's).
-//! - **The cursor** (`dialogs::host`'s arrow): the default cursor's under the no-room box (a
-//!   message box), none under the held creature dialog (*provisional*: as a held popup's).
+//!   shows over the dialog (its loop runs no procedure of the dialog's).
+//! - **A card's creature dialog run modally** steps its own creature (E24 M6 T9, design-m6 §6.57):
+//!   `creature_dialog_run` 0x5F47F0 sets the one frame deadline 100 ms on and its procedure steps
+//!   the creature as the cards' (a war machine's 0x4EB250), so the cards go on from that deadline
+//!   once it closed; held by the right button it stands (`popup_run_held` runs no procedure).
+//! - **The cursor** (the default cursor's frame 0 from the opening, 0x550145, then the one a
+//!   creature dialog's hover sets, which stays after it: the procedure 0x550940 sets none,
+//!   [`Recruit::cursor`]): the default cursor's under the no-room box (a message box), none under
+//!   the held creature dialog (*provisional*: as a held popup's).
 //!
 //! - **Over the town screen** (E24 M7 T5d2, `docs/epics/E24-design-m7.md` §7.36): the dialog
 //!   itself is [`Recruit`], which holds no session (each call lends it), so the town screen
@@ -35,19 +41,28 @@
 //!   (`After::Closed`); its own `Close` after the purchase dropped at E24 M7's T90 read-in
 //!   (design-m7 §7.56).
 //!
+//! - **A purchase that leaves it open** (several creatures: a Golem Factory, a War Machine
+//!   Factory; E24 M6 T9): the map's status window shows the hero's army after it at once
+//!   ([`Dialog::enlisted`]), the resource bar at the close, as the original's.
+//!
 //! *Provisional* (the agent's): a refusal other than the no-room one is told in play's report and
 //! the dialog drawn again from the view as it is; the session's error closes the dialog (told).
 
 use std::collections::BTreeMap;
 
+use h3_content::CreatureFlag;
 use h3_formats::lod::LodArchive;
-use h3_map_view::batch::{self, Batch};
+use h3_game::GameRuleset;
+use h3_kernel::Handle;
+use h3_map_view::batch::Batch;
 use h3_map_view::creature::Sources;
+use h3_map_view::engine::Creatures;
+use h3_map_view::finds::Gain;
 use h3_map_view::layout::AdventureLayout;
 use h3_map_view::recruit::{self, After, Answer, Child, Kit, Open, Opening};
-use h3_map_view::scene::{Draw, Scene};
 use h3_protocol::wire::game::{
-    Answer as WireAnswer, GameCommand, GameManifest, GameObservation, Hire, HireAnswer,
+    Answer as WireAnswer, Decision, GameCommand, GameManifest, GameObservation, Hire, HireAnswer,
+    HireTarget,
 };
 use h3_render::Bugs;
 use h3_render::screen::Screen;
@@ -58,12 +73,11 @@ use h3_ui::stats::{Memory, STEP_MS, Steps};
 use h3_ui::text::Catalogue;
 use h3_view::tables::Tables;
 
-use crate::dialogs::{Closed, Dialog, Input};
-use crate::files;
-use crate::window::Session;
-
-/// The original numbers of the war machines (their own steps' weights).
-const WAR_MACHINES: core::ops::RangeInclusive<u16> = 145..=148;
+use crate::creature_steps;
+use crate::decoded::{self, decode};
+use crate::dialogs::{Attended, Closed, Dialog, Input, Telling};
+use crate::paint::Painter;
+use crate::window::{Session, by_slot, status_of};
 
 /// What the hosted dialog is laid out and drawn with: the map client's layout and archives, the
 /// battle's asset tables, the catalogue, the game's manifest, the viewer's colour and the
@@ -92,11 +106,19 @@ pub(crate) struct Recruit<'a> {
     batch: Batch,
     sizes: [[i32; 2]; 2],
     steps: Vec<Steps>,
+    /// The steps of the creature dialog's creature over it (E24 M6 T9), and whether it opened
+    /// since the town screen last asked ([`Recruit::ran_creature`]).
+    creature: Option<Steps>,
+    ran: bool,
+    /// The default cursor's frame set last: 0 at its opening, then a creature dialog's hover's.
+    cursor: u32,
     deadline: Option<u64>,
     stepped: Option<u32>,
     mouse: [i32; 2],
     changed: bool,
     bought: bool,
+    /// A purchase was taken since the map last asked ([`Hosted::enlisted`]).
+    paid: bool,
     /// Opened on another player's turn (E24 M8 T5b2c3b, [`Recruit::open_waiting`]): no decision
     /// of the engine's open, so its close sends nothing.
     waiting: bool,
@@ -111,16 +133,6 @@ pub(crate) struct Recruit<'a> {
 pub(crate) struct Hosted<'s, 'a> {
     s: &'s mut dyn Session,
     recruit: Recruit<'a>,
-}
-
-/// `name` decoded into `batch` from `archives` unless it is already.
-fn decode(batch: &mut Batch, archives: &[LodArchive<'_>], name: &str) -> Result<(), String> {
-    let name = name.to_ascii_uppercase();
-    if batch.sprite(&name).is_some() || batch.font(&name).is_some() {
-        return Ok(());
-    }
-    let (_, data) = files::find(archives, &name)?.ok_or(format!("{name}: in no archive"))?;
-    batch.add(&name, &data).map_err(|e| e.to_string())
 }
 
 /// The session's view, its decision the hire as the session told it (E24 M8 T3a: its
@@ -155,7 +167,7 @@ impl<'a> Recruit<'a> {
             Memory::new(fixed.bugs),
         )
         .ok_or_else(|| format!("no hire in the view: {:?}", view.decision))?;
-        Self::laid(fixed, open, false, now)
+        Self::laid(fixed, open, (false, s.rules()), now)
     }
 
     /// The dialog of a town's `hire` on another player's turn (E24 M8 T5b2c3b, design-m8 §8.27:
@@ -180,12 +192,17 @@ impl<'a> Recruit<'a> {
             Memory::new(fixed.bugs),
         )
         .ok_or_else(|| format!("the hire does not lay out: {hire:?}"))?;
-        Self::laid(fixed, open, true, now)
+        Self::laid(fixed, open, (true, s.rules()), now)
     }
 
     /// The dialog `open` with its assets decoded and its cards' steps at the host's `now`
-    /// (`waiting`: opened on another player's turn).
-    fn laid(fixed: Fixed<'a>, open: Open, waiting: bool, now: u64) -> Result<Self, String> {
+    /// (`waiting`: opened on another player's turn; the war machines the `rules`').
+    fn laid(
+        fixed: Fixed<'a>,
+        open: Open,
+        (waiting, rules): (bool, &GameRuleset),
+        now: u64,
+    ) -> Result<Self, String> {
         let mut batch = Batch::default();
         let layout = fixed.layout;
         let described = [&layout.stats.morale_described, &layout.stats.luck_described];
@@ -206,77 +223,76 @@ impl<'a> Recruit<'a> {
             batch,
             sizes,
             steps: Vec::new(),
+            creature: None,
+            ran: false,
+            cursor: 0,
             deadline: None,
             stepped: None,
             mouse: [0, 0],
             changed: true,
             bought: false,
+            paid: false,
             waiting,
             closed: None,
             lines: Vec::new(),
             heard: Vec::new(),
         };
         hosted.decode_shown()?;
-        hosted.steps = hosted.card_steps(now);
+        hosted.steps = hosted.card_steps(rules, now);
         Ok(hosted)
     }
 
-    /// Each card's creature's steps from its DEF's groups (decoded), the viewer's own generator
-    /// seeded by `now` and the card.
-    fn card_steps(&self, now: u64) -> Vec<Steps> {
-        let tables = self.fixed.tables;
-        let manifest = self.fixed.manifest;
-        self.open
-            .hire
-            .creatures
-            .iter()
-            .zip(0_u32..)
-            .map(|(sold, k)| {
-                let entry = manifest
-                    .keys
-                    .creatures
-                    .get(usize::from(sold.creature))
-                    .and_then(|key| tables.creatures.get(key));
-                let frames: BTreeMap<u32, u32> = entry
-                    .and_then(|e| self.batch.sprite(&e.def.to_ascii_uppercase()))
-                    .map(|s| {
-                        s.def
-                            .groups
-                            .iter()
-                            .map(|g| (g.id, u32::try_from(g.frames.len()).unwrap_or(0)))
-                            .collect()
-                    })
-                    .unwrap_or_default();
-                let war_machine = entry.is_some_and(|e| WAR_MACHINES.contains(&e.original));
-                // The viewer's own generator (the battle's dialog's, §7.2), seeded by the time.
-                let seed = u32::try_from(now & u64::from(u32::MAX))
-                    .unwrap_or(0)
-                    .wrapping_add(k)
-                    .wrapping_mul(2_654_435_761)
-                    | 1;
-                Steps::new(frames, war_machine, seed)
-            })
+    /// Each card's creature's steps from its DEF's groups (decoded), a war machine's by the
+    /// `rules`' flag (their own weights; E24 M6 T8, R1-9), the viewer's own generator seeded by
+    /// `now` and the card.
+    fn card_steps(&self, rules: &GameRuleset, now: u64) -> Vec<Steps> {
+        let creatures = &self.open.hire.creatures;
+        (creatures.iter().zip(0_u32..))
+            .map(|(sold, k)| self.steps_of(sold.creature, rules, (now, k)))
             .collect()
+    }
+
+    /// The steps of `creature` from its DEF's groups (decoded), a war machine's by the `rules`'
+    /// flag, the viewer's own generator (the battle's dialog's, §7.2) seeded by `now` and `k`.
+    fn steps_of(&self, creature: u16, rules: &GameRuleset, (now, k): (u64, u32)) -> Steps {
+        let keys = &self.fixed.manifest.keys.creatures;
+        let entry =
+            (keys.get(usize::from(creature))).and_then(|key| self.fixed.tables.creatures.get(key));
+        let frames: BTreeMap<u32, u32> = entry
+            .and_then(|e| self.batch.sprite(&e.def.to_ascii_uppercase()))
+            .map(|s| {
+                s.def
+                    .groups
+                    .iter()
+                    .map(|g| (g.id, u32::try_from(g.frames.len()).unwrap_or(0)))
+                    .collect()
+            })
+            .unwrap_or_default();
+        let war_machine = (rules.core().creature(Handle::from_raw(creature)))
+            .is_some_and(|c| c.flags.contains(CreatureFlag::WarMachine));
+        let seed = u32::try_from(now & u64::from(u32::MAX))
+            .unwrap_or(0)
+            .wrapping_add(k)
+            .wrapping_mul(2_654_435_761)
+            | 1;
+        Steps::new(frames, war_machine, seed)
     }
 
     /// The assets of what the dialog shows decoded (a window over it as it opens).
     fn decode_shown(&mut self) -> Result<(), String> {
         let draws = self.open.draws(&self.fixed.layout.player_palette);
-        let scene = Scene {
-            draws: draws.into_iter().map(Draw::Dialog).collect(),
-            view: None,
-            cycles: Vec::new(),
-            flags: String::new(),
-            bugs: self.fixed.bugs,
-        };
-        for name in batch::names(&scene) {
-            decode(&mut self.batch, self.fixed.archives, &name)?;
-        }
-        Ok(())
+        decoded::draws(
+            &mut self.batch,
+            self.fixed.archives,
+            &draws,
+            self.fixed.bugs,
+        )
     }
 
-    /// `opening` laid out over the dialog and given (the session `s`'s rules), its assets decoded.
-    fn give(&mut self, s: &dyn Session, opening: Opening) -> Result<Answer, String> {
+    /// `opening` laid out over the dialog at the host's `now` and given (the session `s`'s rules),
+    /// its assets decoded; a creature dialog run modally starts its creature's steps, the frame
+    /// deadline 100 ms on (`creature_dialog_run` 0x5F47F3).
+    fn give(&mut self, s: &dyn Session, opening: Opening, now: u64) -> Result<Answer, String> {
         let fonts = |name: &str| {
             self.batch
                 .font(&name.to_ascii_uppercase())
@@ -305,6 +321,17 @@ impl<'a> Recruit<'a> {
         ));
         let answer = self.open.give(child);
         self.decode_shown()?;
+        self.creature = None;
+        if let (Some(Child::Creature(_)), Opening::Creature { card, .. }) =
+            (self.open.child(), opening)
+        {
+            let sold = self.open.hire.creatures.get(card).map(|c| c.creature);
+            self.creature = sold.map(|c| self.steps_of(c, s.rules(), (now, 0)));
+            self.ran = true;
+            if let Some(deadline) = &mut self.deadline {
+                *deadline = now.saturating_add(u64::from(STEP_MS));
+            }
+        }
         Ok(answer)
     }
 
@@ -320,7 +347,16 @@ impl<'a> Recruit<'a> {
                     self.changed = true;
                     return Ok(());
                 }
-                Answer::Open(opening) => self.give(&*s, opening)?,
+                Answer::Open(opening) => self.give(&*s, opening, now)?,
+                Answer::Described(text, picture) => {
+                    let message = &self.fixed.layout.message;
+                    let profile = (self.fixed.player, self.fixed.bugs);
+                    let popup =
+                        crate::creature::popup(&self.batch, message, (text, picture), profile)?;
+                    let answer = self.open.describe(popup);
+                    self.decode_shown()?;
+                    answer
+                }
                 Answer::Command(command) => {
                     let GameCommand::Answer { answer: wire } = command else {
                         return Err(format!("not an answer: {command:?}"));
@@ -329,9 +365,8 @@ impl<'a> Recruit<'a> {
                     // open: its close the dialog's own, nothing else answered (Recruit and Max
                     // disabled).
                     if self.waiting {
-                        self.lines.push(format!(
-                            "the recruit dialog's {wire:?} kept: another's turn"
-                        ));
+                        self.lines
+                            .push(format!("the recruit dialog's {wire:?} kept: read alone"));
                         self.changed = true;
                         self.closed = Some(Closed::Return);
                         return Ok(());
@@ -346,6 +381,7 @@ impl<'a> Recruit<'a> {
                     };
                     if refused.is_none() && wire != close {
                         self.bought = true;
+                        self.paid = true;
                     }
                     let view = hire_view(&*s)?;
                     let sources = sources(&self.fixed, &*s);
@@ -407,6 +443,13 @@ impl<'a> Recruit<'a> {
         self.play(s, answer, now)
     }
 
+    /// Closed by the session's error or what it told (E24 M6 T8, [`Attended::shut`]), `why` (a
+    /// line), whatever is over it with it, nothing answered.
+    pub(crate) fn shut(&mut self, why: &str) {
+        self.lines.push(format!("the recruit dialog closed: {why}"));
+        self.closed = Some(Closed::Return);
+    }
+
     /// `input` at the host's `now`, its answers through the session `s` (an error told, the dialog
     /// closed); nothing once closed.
     pub(crate) fn input(&mut self, s: &mut dyn Session, input: &Input, now: u64) {
@@ -414,8 +457,10 @@ impl<'a> Recruit<'a> {
             return;
         }
         if let Err(why) = self.take(s, input, now) {
-            self.lines.push(format!("the recruit dialog closed: {why}"));
-            self.closed = Some(Closed::Return);
+            self.shut(&why);
+        }
+        if let Some(Child::Creature(modal)) = self.open.child() {
+            self.cursor = modal.cursor.unwrap_or(self.cursor);
         }
         self.heard.extend(self.open.sounds());
     }
@@ -428,9 +473,21 @@ impl<'a> Recruit<'a> {
         sounds
     }
 
-    /// Each card's creature stepped (none while a window shows over the dialog: its loop runs no
-    /// procedure of the dialog's); whether it was.
+    /// Each card's creature stepped, or the creature of the creature dialog run modally over it
+    /// (none while another window shows over the dialog, or a description over that one: their
+    /// loops run no procedure of the dialog's); whether it was.
     fn step(&mut self) -> bool {
+        if let (Some(Child::Creature(modal)), Some(steps)) =
+            (self.open.child_mut(), self.creature.as_mut())
+        {
+            if modal.describes() {
+                return false;
+            }
+            steps.step();
+            creature_steps::show(modal, steps);
+            self.changed = true;
+            return true;
+        }
         if self.open.child().is_some() {
             return false;
         }
@@ -442,8 +499,9 @@ impl<'a> Recruit<'a> {
         true
     }
 
-    /// Its own clock at the host's `now` (over the map): the cards stepped once the clock reaches
-    /// the frame deadline, which then moves to the later of now and itself plus 100 ms.
+    /// Its own clock at the host's `now` (over the map): the cards (the creature dialog's creature
+    /// while one runs over it) stepped once the clock reaches the frame deadline, which then moves
+    /// to the later of now and itself plus 100 ms.
     pub(crate) fn tick(&mut self, now: u64) {
         let Some(deadline) = self.deadline else {
             return;
@@ -456,15 +514,47 @@ impl<'a> Recruit<'a> {
 
     /// The host's millisecond its own clock steps the cards next (E24 M7 T8b, K2: the map's host
     /// wakes for it): its frame deadline, none over the town screen (the screen's deadline is),
-    /// while a window shows over it (its loop runs no procedure of the dialog's) or once closed.
+    /// while a window but the modal creature dialog shows over it, or a description over that one
+    /// (their loops run no procedure of the dialog's), or once closed.
     pub(crate) fn due(&self) -> Option<u64> {
         self.deadline
-            .filter(|_| self.open.child().is_none() && self.closed.is_none())
+            .filter(|_| !self.covered() && self.closed.is_none())
+    }
+
+    /// Whether a window whose loop runs no procedure of the dialog's shows over it: any but the
+    /// creature dialog run modally (the no-room box, one held), or a description over that one.
+    /// Its host over the town screen holds the shared deadline then (`Screen::hire_covered`).
+    pub(crate) fn covered(&self) -> bool {
+        match self.open.child() {
+            None => false,
+            Some(Child::Creature(modal)) => modal.describes(),
+            Some(_) => true,
+        }
+    }
+
+    /// Whether a creature dialog ran modally over it since last asked (E24 M6 T9: the town
+    /// screen's shared deadline is then 100 ms on, `Screen::creature_ran`, and the next telling
+    /// of it only kept).
+    pub(crate) const fn ran_creature(&mut self) -> bool {
+        let ran = core::mem::replace(&mut self.ran, false);
+        if ran {
+            self.stepped = None;
+        }
+        ran
+    }
+
+    /// The default cursor's frame: 0 at its opening (`recruit_dialog_show`'s `mouse_set_cursor`
+    /// 0x550145), then as a creature dialog over it set it last (its hover's: 1 over an item, 0
+    /// elsewhere, at 0x5F4E75 and 0x5F4F81), kept after that one closed (the procedure 0x550940
+    /// sets none).
+    pub(crate) const fn cursor(&self) -> u32 {
+        self.cursor
     }
 
     /// The host's frames' `deadline` now (E24 M7 T5d2: over the town screen, its shared deadline,
-    /// which the dialog's tick moves on): the cards stepped when it moved since last told (the
-    /// first telling only kept: the cards stand at the opening); whether they were.
+    /// which the dialog's tick moves on): the cards (or the creature dialog's creature) stepped
+    /// when it moved since last told (the first telling only kept: the cards stand at the
+    /// opening); whether they were.
     pub(crate) fn step_at(&mut self, deadline: u32) -> bool {
         self.deadline = None;
         match self.stepped.replace(deadline) {
@@ -495,10 +585,9 @@ impl<'a> Recruit<'a> {
     /// # Errors
     /// A draw's asset is not decoded.
     pub(crate) fn draw(&mut self, screen: &mut Screen) -> Result<(), String> {
-        for draw in self.draws() {
-            h3_ui::paint::draw(screen, &draw, &self.batch, self.fixed.bugs)?;
-        }
-        Ok(())
+        let draws = self.draws();
+        let from = (&mut self.batch, self.fixed.archives);
+        decoded::paint(screen, &draws, from, self.fixed.bugs)
     }
 
     /// Whether its amount's edit takes typed digits (no window over it).
@@ -511,9 +600,13 @@ impl<'a> Recruit<'a> {
         matches!(self.open.child(), Some(Child::Box(_)))
     }
 
-    /// Whether the cursor hides (a creature dialog held over it).
+    /// Whether the cursor hides (a creature dialog held over it, or a description over the one
+    /// that runs).
     pub(crate) fn hides_cursor(&self) -> bool {
-        matches!(self.open.child(), Some(Child::Held(_)))
+        match self.open.child() {
+            Some(Child::Creature(modal)) => modal.describes(),
+            child => matches!(child, Some(Child::Held(_))),
+        }
     }
 
     /// Whether a purchase was taken (E24 M7 T5d2: the town screen's facts after it).
@@ -537,6 +630,20 @@ impl<'s, 'a> Hosted<'s, 'a> {
         let mut recruit = Recruit::open(&*s, fixed, now)?;
         recruit.deadline = Some(now.saturating_add(u64::from(STEP_MS)));
         Ok(Self { s, recruit })
+    }
+}
+
+impl Attended for Hosted<'_, '_> {
+    fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String> {
+        self.s.passed(now)
+    }
+
+    fn tells(&mut self, painter: &Painter<'_>) -> Option<Telling> {
+        crate::leaving::over(&mut *self.s, painter)
+    }
+
+    fn shut(&mut self, why: &str, _now: u64) {
+        self.recruit.shut(why);
     }
 }
 
@@ -575,6 +682,29 @@ impl Dialog for Hosted<'_, '_> {
 
     fn hides_cursor(&self) -> bool {
         self.recruit.hides_cursor()
+    }
+
+    fn cursor_frame(&self) -> Option<u32> {
+        Some(self.recruit.cursor())
+    }
+
+    /// After a purchase that leaves the dialog open: the visitor's army and status as the engine
+    /// has them now.
+    fn enlisted(&mut self) -> Option<Gain> {
+        let paid = core::mem::replace(&mut self.recruit.paid, false);
+        let Some(Decision::Hire { hire }) = self.s.decision().filter(|_| paid) else {
+            return None;
+        };
+        let HireTarget::Hero { hero } = hire.target else {
+            return None;
+        };
+        let army = self.s.army(hero)?;
+        Some(Gain {
+            army: by_slot(&army, &Creatures::new(self.s.rules())),
+            slotted: true,
+            shown: status_of(&*self.s, Some(hero)),
+            ..Gain::default()
+        })
     }
 
     fn sounds(&mut self) -> Vec<String> {

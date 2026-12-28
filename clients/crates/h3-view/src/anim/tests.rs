@@ -2910,7 +2910,7 @@ fn the_log_records_what_the_battle_writes_and_when() {
             Logged::Luck { .. } => "luck",
             Logged::Fear { .. } => "fear",
             Logged::Round => "round",
-            Logged::Status { .. } | Logged::Line(_) => "status",
+            Logged::Status { .. } => "status",
             Logged::Scroll(_) => "scroll",
             Logged::Unmark => "unmark",
             Logged::Cast { .. }

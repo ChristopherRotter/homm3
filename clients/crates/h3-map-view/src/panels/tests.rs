@@ -54,6 +54,7 @@ fn live(kingdom: Kingdom, path: Vec<Arrow>) -> Live {
         started: false,
         level_ups: Vec::new(),
         casts: Vec::new(),
+        popups: Vec::new(),
         seats: Vec::new(),
         covered: None,
         chat: Vec::new(),
@@ -116,6 +117,7 @@ fn move_hero_needs_a_green_arrow_or_the_timeline_s_word() {
         move_hero: false,
         next_hero: true,
         left: false,
+        off: false,
     };
     assert!(!moved(vec![arrow(1)], Some(off)));
     assert!(moved(

@@ -6,7 +6,7 @@ use alloc::vec::Vec;
 use h3_render::Bugs;
 use h3_render::screen::Screen as Pixels;
 
-use super::{Lost, SLEPT};
+use super::{Lost, SLEPT, slept};
 use crate::compose::FORMAT;
 use crate::shell::Ended;
 use crate::shell::menu::{Arrow, Hovers};
@@ -155,6 +155,28 @@ fn the_sleep_takes_its_inputs_and_on_the_window_s_clock_its_time() {
     let _ = lost.clock(6_500);
     let _ = lost.clock(6_600);
     assert_eq!(frames(&lost), [(6_600, 0)]);
+}
+
+#[test]
+fn the_client_s_screen_opens_on_its_clip_with_no_sleep() {
+    // The original's profile keeps the 1.5 s; the client's clip has its first wait at the open,
+    // its first picture (frame 6: the ones before it are black) 700 ms after it.
+    assert_eq!(slept(Bugs::Original), SLEPT);
+    let mut lost = Lost::new(
+        (Some(LOSE), None),
+        Bugs::Fixed,
+        Some(slept(Bugs::Fixed)),
+        false,
+        Hovers::default(),
+    );
+    assert!(lost.clock(5_000).changed && lost.is_open() && !lost.shows_before());
+    for t in (5_010..=5_700).step_by(10) {
+        let _ = lost.clock(t);
+    }
+    let shown = frames(&lost);
+    assert_eq!((shown[0], shown[6]), ((5_100, 0), (5_700, 6)));
+    // An input ends it from then on.
+    assert!(lost.skip().changed && lost.skipped());
 }
 
 #[test]

@@ -34,6 +34,9 @@
 # (the refresh: no target). Day 4: Tyris walks south. Day 5: Tyris enters the Castle and builds
 # its Grail building (the original's 26). From day 2 Tyris's errands part from T-A's, from day 3
 # Sorsha's.
+#
+# **Played, nothing left to do:** days 1 to 7 at E31 T5h, equal in every row, and X1; the results are
+# in `docs/epics/E31-log.md` ("T5h"), no file under `experiments/results/`.
 
 [map]
 name = "E31 trace T-B"

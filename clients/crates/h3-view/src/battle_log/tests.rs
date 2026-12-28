@@ -641,31 +641,6 @@ fn the_mouses_hints_and_the_scrolls_enter_the_item() {
 }
 
 #[test]
-fn a_host_s_line_enters_the_log_as_it_is() {
-    // E24 M8 T6b2: a line the battle's host writes (a network battle's clock warning) is added as
-    // it is, new as any entry, and settles with them.
-    let human = |stack: u8| stack == 1;
-    let line = || Logged::Line("<SYS>:9 left.".into());
-    assert_eq!(worded(&line()).as_deref(), Some("<SYS>:9 left."));
-    let logged = [
-        (0, Logged::Turn(1)),
-        (10, Logged::Wait { stack: 1, count: 1 }),
-        (500, line()),
-        (3600, Logged::Turn(1)),
-    ];
-    let got = texts(&logged, &worded, &tens, &human);
-    assert_eq!(
-        got,
-        [
-            (0, String::new()),
-            (10, "Ant holds.".into()),
-            (500, "Ant holds.\n<SYS>:9 left.".into()),
-            (3600, String::new()),
-        ]
-    );
-}
-
-#[test]
 fn the_striker_effects_and_the_spells_after_a_strike_have_their_lines() {
     // E17 M3 T7b-2b-3: Life Drain by the drinkers' number before the raised and the struck
     // stack's before the strike; the raised's row when any.

@@ -476,3 +476,28 @@ fn the_stack_s_action_waits_for_the_end_of_the_cast_auto_combat_played() {
         None
     );
 }
+
+#[test]
+fn on_a_turn_a_human_plays_elsewhere_it_plays_nothing_and_its_switch_and_stop_are_at_once() {
+    // E24 M8 T10 (MCL-Q178 (b)): one's own turns 0, 2 and 4, the opponent's 1 and 3. On in turn 0
+    // it plays the own turns alone; a switch or a stop in the opponent's turn turns it off from
+    // then, the own turn after it the human's; a stop waiting from one's own turn is read as the
+    // opponent's starts; a second switch there turns it on again.
+    let starts = [0, 100, 200, 300, 400];
+    let away = [false, true, false, true];
+    let auto = |inputs: &[Input]| Auto::against(inputs, &starts, (&[], &away), &[]);
+    let on = auto(&[switch(30, 0)]);
+    assert!(on.plays(0, 30) && !on.plays(1, 150) && on.from_start(2) && !on.plays(3, 350));
+    assert!(on.from_start(4) && (0..5).all(|k| on.on(k, u32::MAX)));
+    for off in [switch(150, 1), stop(150, 1)] {
+        let auto = auto(&[switch(30, 0), off]);
+        assert!(auto.on(1, 149) && !auto.on(1, 150) && !auto.stopped(1));
+        assert!((2..5).all(|k| !auto.plays(k, u32::MAX) && !auto.on(k, u32::MAX)));
+    }
+    let waiting = auto(&[switch(30, 0), stop(50, 0)]);
+    assert!(waiting.stopped(0) && waiting.plays(0, 99) && !waiting.on(1, 100));
+    // A stop while it is off does nothing; a switch there turns it on for one's next turn.
+    let again = auto(&[stop(110, 1), switch(120, 1), switch(130, 1), switch(140, 1)]);
+    assert!(!again.on(1, 119) && again.on(1, 125) && !again.on(1, 135) && again.on(1, 140));
+    assert!(again.from_start(2) && !again.switched(1, 199));
+}

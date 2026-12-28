@@ -23,7 +23,6 @@
 //! the creature dialog's picture's group and frame (the original's at the capture).
 //! *Provisional* (the agent's): the command's form.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -35,9 +34,9 @@ use h3_map_view::compose::compose;
 use h3_map_view::creature::{self, Sources};
 use h3_map_view::garrison::{Bar, SLOTS};
 use h3_map_view::scene::{Draw, Scene};
-use h3_protocol::map::game::{command_to_engine, observe};
+use h3_protocol::map::game::{command_to_engine, events, observe};
 use h3_protocol::wire::game::{
-    AdventureCommand, Answer as WireAnswer, ArmyStack, Decision, GameCommand, Pos,
+    AdventureCommand, Answer as WireAnswer, ArmyStack, Decision, GameCommand, GameEvent, Pos,
 };
 use h3_render::Bugs;
 use h3_ui::edit::{self, Scan};
@@ -45,8 +44,9 @@ use h3_ui::stats::{self, Memory};
 use h3_ui::ui::Item;
 use h3_ui::{message, split as split_ui};
 
-use crate::creature::{Begun, begin};
+use crate::creature::{Begun, begin, popup};
 use crate::files;
+use h3_battle_client::writes;
 
 /// One input, in the order given.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -103,8 +103,9 @@ pub struct Options {
 
 /// An item by its name in an input: `upper:<slot>` and `lower:<slot>` (the slot's selection
 /// frame, the hover's), `portrait`, `crest`, `split`, `background`; the topmost box's `ok`, a
-/// creature dialog's `dismiss`, a question's `yes` and `no`, a split dialog's `cancel`, `source`
-/// and `target` (its edits).
+/// creature dialog's `dismiss`, `morale` and `luck` (their descriptions' right presses, E24 M6
+/// T6h), a question's `yes` and `no`, a split dialog's `cancel`, `source` and `target` (its
+/// edits).
 fn item(name: &str) -> Option<u16> {
     if let Some((bar, slot)) = name.split_once(':') {
         let bar = match bar {
@@ -122,6 +123,8 @@ fn item(name: &str) -> Option<u16> {
         "ok" => army::OK,
         "background" => army::BACKGROUND,
         "dismiss" => stats::DISMISS,
+        "morale" => stats::MORALE,
+        "luck" => stats::LUCK,
         "yes" => message::YES,
         "no" => message::NO,
         "cancel" => split_ui::CANCEL,
@@ -135,6 +138,7 @@ fn item(name: &str) -> Option<u16> {
 fn key(name: &str) -> Result<Scan, String> {
     let code = match name {
         "backspace" => edit::BACKSPACE,
+        "d" => army::SPLIT_KEY,
         "enter" => edit::RETURN,
         "escape" => edit::ESCAPE,
         other => return Err(format!("army: no key `{other}`")),
@@ -332,6 +336,9 @@ struct Run<'a> {
     kit: Kit<'a>,
     layout: &'a army::ArmyLayout,
     portraits: &'a [String],
+    /// A held description's layout, and the batch its fonts are decoded in (E24 M6 T6h).
+    message: &'a message::MessageLayout,
+    fonts: &'a Batch,
     lines: Vec<String>,
 }
 
@@ -346,6 +353,16 @@ impl Run<'_> {
                     self.lines.push(format!("opened {opening:?}"));
                     let child = army::child(open, &self.kit, &self.begun.view, opening);
                     open.give(child)
+                }
+                Answer::Described(text, picture) => {
+                    let popup = popup(
+                        self.fonts,
+                        self.message,
+                        (text, picture),
+                        (self.kit.player, Bugs::Original),
+                    )?;
+                    self.lines.push("described".into());
+                    open.describe(popup)
                 }
                 Answer::Command(command) => {
                     self.lines.push(format!("command {command:?}"));
@@ -505,8 +522,8 @@ fn play(open: Option<Open>, run: &mut Run<'_>, inputs: &[Input]) -> Result<Optio
 }
 
 /// Red's hero `hero` stepped by `by` in `begun`'s game (the engine's `MoveHero` to the next
-/// tile): its view after.
-pub(crate) fn stepped(begun: &mut Begun, by: [i8; 2]) -> Result<(), String> {
+/// tile): its view after, and the events Red was told (a Den of Thieves' guild: E24 M7 T9).
+pub(crate) fn stepped(begun: &mut Begun, by: [i8; 2]) -> Result<Vec<GameEvent>, String> {
     let pos = begun
         .view
         .adventure
@@ -532,16 +549,18 @@ pub(crate) fn stepped(begun: &mut Begun, by: [i8; 2]) -> Result<(), String> {
     };
     let engine = command_to_engine(command).map_err(|e| format!("{e:?}"))?;
     let red = PlayerId::new(0);
+    let mut told = Vec::new();
     h3_game::apply(
         &mut begun.state,
         &begun.rules,
         Actor::Player(red),
         engine,
-        &mut NoopSink,
+        &mut told,
     )
     .map_err(|e| format!("the engine refused the step: {e:?}"))?;
-    begun.view = observe(&begun.state, &begun.rules, h3_game::Viewer::Player(red));
-    Ok(())
+    let red = h3_game::Viewer::Player(red);
+    begun.view = observe(&begun.state, &begun.rules, red);
+    Ok(events(&told, red))
 }
 
 /// Hero `hero`'s army in `begun`'s view as the report lists it (`<slot>:<number>:<count>`, the
@@ -658,6 +677,8 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         },
         layout: &layout.army,
         portraits,
+        message: &layout.message,
+        fonts: &batch,
         lines: Vec::new(),
     };
     let open = run.open()?.ok_or_else(|| {
@@ -710,9 +731,9 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
 
 fn write_png(out: &Path, png: &[u8]) -> Result<(), String> {
     if let Some(dir) = out.parent() {
-        fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        writes::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     }
-    fs::write(out, png).map_err(|e| format!("{}: {e}", out.display()))
+    writes::write(out, png).map_err(|e| format!("{}: {e}", out.display()))
 }
 
 #[cfg(test)]

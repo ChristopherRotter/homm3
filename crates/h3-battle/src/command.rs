@@ -615,6 +615,16 @@ pub fn apply<S: Sink>(
     Ok(())
 }
 
+/// Ends the open battle at once as `side`'s retreat (GAM-END-010, E24 M8 T10), whichever side acts
+/// and whatever forbids one to a side that stays (BAT-FLE-001, BAT-SIE-024; a side without a hero
+/// too): its player left the game. The original's `network_player_left` 0x47A500 sets the
+/// defender's retreat flag (+0x132B1) and asks for the winner. No player's command: the host's,
+/// through the whole game (`h3_game::SystemCommand::Battle`).
+// rule: GAM-END-010
+pub fn forfeit<S: Sink>(state: &mut BattleState, side: BattleSide, sink: &mut S) {
+    leave(state, BattleResult::Retreat(side), sink);
+}
+
 /// Ends the battle at once with `result` (a retreat or a surrender, BAT-FLE-001/002), also from
 /// the tactics phase.
 fn leave<S: Sink>(state: &mut BattleState, result: BattleResult, sink: &mut S) {

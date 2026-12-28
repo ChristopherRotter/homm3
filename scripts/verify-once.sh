@@ -18,7 +18,7 @@
 # `verify-once: verified (sandbox) code <fingerprint> …` (`clients verified (sandbox)` for the
 # clients) in such a pull request's description. Then only the light gates run: for the engine
 # the fast checks that read the left-out paths (check-rules, check-stubs, check-docs,
-# check-exe-map), for the clients none. `--base <ref>` (a pull request's verify: `--base
+# check-exe-map, check-packaging), for the clients none. `--base <ref>` (a pull request's verify: `--base
 # origin/master`): a branch whose changes since its merge base with <ref> leave the fingerprinted
 # paths alone brings no code of its own and also runs only the light gates, as CI does for such a
 # pull request (the base's own verify covers its code). Otherwise the full run:
@@ -167,7 +167,7 @@ light() {
     fi
     local code=0 gate
     {
-        for gate in check-rules check-stubs check-docs check-exe-map; do
+        for gate in check-rules check-stubs check-docs check-exe-map check-packaging; do
             echo "==> $gate"
             cargo xtask "$gate" || code=1
         done

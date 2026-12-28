@@ -25,12 +25,14 @@ use h3_map_view::live::{
     Status, TOWN_CLASS, Turn,
 };
 use h3_map_view::objects::{self, DrawLists};
+use h3_map_view::popup;
 use h3_map_view::scene::{self, Draw, ViewAt};
 use h3_map_view::tables::{PATH_FRAMES, Tables};
 use h3_map_view::timeline::Rules;
 use h3_render::Bugs;
 
 use crate::files;
+use h3_battle_client::writes;
 
 /// The command's options.
 #[derive(Debug, PartialEq, Eq)]
@@ -237,9 +239,31 @@ fn verdict(
     })
 }
 
+/// The map a still is drawn from, for what is drawn over it ([`rendered`]).
+pub(crate) struct Laid<'a> {
+    pub art: &'a MapArt,
+    pub live: &'a Live,
+    pub shapes: &'a objects::Shapes,
+    pub tables: &'a Tables,
+    pub layout: &'a h3_map_view::layout::AdventureLayout,
+    pub archives: &'a [h3_formats::lod::LodArchive<'a>],
+    pub view: ViewAt,
+    pub bugs: Bugs,
+}
+
+/// What is drawn over a still's screen before its parked cursor, with its decoded assets.
+pub(crate) type Over<'o> =
+    dyn FnMut(&Laid<'_>, &mut Batch, &mut h3_render::screen::Screen) -> Result<(), String> + 'o;
+
 /// Draws the still (or checks the record's start: `--check`); what `run` prints after
 /// `render: `.
 fn render(options: &Options) -> Result<String, String> {
+    rendered(options, None)
+}
+
+/// [`render`], with `over` drawn over the screen (E24 M6 T6g: the view of the world's window,
+/// `crate::world`).
+pub(crate) fn rendered(options: &Options, over: Option<&mut Over<'_>>) -> Result<String, String> {
     let mut tables = files::load_tables(&options.map)?;
     let layout = files::load_layout(&options.map)?;
     let path = &options.map_file;
@@ -374,6 +398,19 @@ fn render(options: &Options) -> Result<String, String> {
         batch.add(&name, &data).map_err(|e| e.to_string())?;
     }
     let mut screen = compose(&scene, &batch, layout.frame).map_err(|e| e.to_string())?;
+    if let Some(over) = over {
+        let laid = Laid {
+            art: &art,
+            live: &live,
+            shapes: &shapes,
+            tables: &tables,
+            layout: &layout,
+            archives: &archives,
+            view: options.view,
+            bugs: options.bugs,
+        };
+        over(&laid, &mut batch, &mut screen)?;
+    }
     if let Some([x, y]) = pointer {
         // The parked mouse's cursor (E24 M3 T2a): the arrow, as the mouse manager draws it over
         // all (0x50D8B0) at the point less its hot spot; since E24 M4 T3b2 over the view the
@@ -398,9 +435,9 @@ fn render(options: &Options) -> Result<String, String> {
     }
     let out = options.out();
     if let Some(dir) = out.parent() {
-        fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        writes::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     }
-    fs::write(&out, h3_render::png::encode(&screen))
+    writes::write(&out, h3_render::png::encode(&screen))
         .map_err(|e| format!("{}: {e}", out.display()))?;
     Ok(format!("wrote {}", out.display()))
 }
@@ -678,7 +715,8 @@ pub fn apply_live(
                 .iter()
                 .rev()
                 .find(|t| (t.class, t.subclass) == (class, subclass) && !same);
-            if own.is_some() && RANDOM_DWELLINGS.contains(&template.class) {
+            let random_dwelling = RANDOM_DWELLINGS.contains(&template.class);
+            if file && own.is_some() && random_dwelling {
                 // A random dwelling became a dwelling when the map loaded, before its objects
                 // were placed (0x502B60, design §2.9): its template is the game's (the last of its
                 // class and subclass, 0x505F20), the anchor the original's (`anchors`).
@@ -842,6 +880,7 @@ pub fn apply_live(
                 move_hero,
                 next_hero,
                 left: false,
+                off: false,
             }),
             _ => return Err(failed("`buttons` is not [move, next], each 0 or 1")),
         };
@@ -932,6 +971,16 @@ pub fn apply_live(
             failed(
                 "`[[cast]]` is not at, spell (0 to 69), spent (-1 none), mana and boats = [[from \
                  x, y, level, to x, y, level, type, facing], ...] (from -1, -1, -1 for one made)",
+            )
+        })?;
+    }
+    if let Some(value) = table.get("popup") {
+        // The popups its right presses on the map showed (E24 M6 T9, design-m6 §6.58).
+        live.popups = popup::Told::read_all(value).ok_or_else(|| {
+            failed(
+                "`[[popup]]` is not at, cell = [column, row] and monster = [creature, count] (under Visions answer = \
+                 [kind, price]) or hero = { window = { ... }, portrait, mana, level (1 or 2), \
+                 owner }",
             )
         })?;
     }

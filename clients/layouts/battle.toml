@@ -1223,3 +1223,30 @@ font_palette = "game.pal"
 colour = 1
 align = 4
 repeat = { count = [1, 2], step = [0, 30] }
+
+# The chat over the battlefield (E24 M8, `docs/epics/E24-design-m8.md` §8.55): the screen chat's
+# lines in the combat dialog's text (`combat_dialog_create` 0x472332, its +0x50: at (75, 100),
+# 520 x 440, colour 13, alignment 8: the newest line at the bottom), and the edit over the log's
+# item while a line is typed (0x472390, its +0x4C: at (214, 563), 400 x 32, its picture the log's,
+# its text 3 pixels in, colour 4, left).
+[chat]
+edit_picture = "cRollovr.pcx"
+edit_item = [214, 563, 400, 32]
+
+[chat.lines]
+id = 1
+at = [75, 100]
+size = [520, 440]
+font = "medfont.fnt"
+font_palette = "game.pal"
+colour = 13
+align = 8
+
+[chat.edit]
+id = 2
+at = [217, 563]
+size = [394, 32]
+font = "smalfont.fnt"
+font_palette = "game.pal"
+colour = 4
+align = 0

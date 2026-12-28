@@ -1,0 +1,23 @@
+# A scripted game's pickup that completes a combination (E24 M6 T6h; clients/map/sequences.toml
+# `game-gain-yes`, `game-gain-no`; docs/epics/E24-design-m6.md §6.48): Red's Rion with its army in
+# the map (as `game-walk`), wearing the Ring of Life (95) and the Vial of Lifeblood (96), a key's
+# step right to the Ring of Vitality (94) beside it: its box, then SoD's question of the Elixir of
+# Life's assembly, then the ring taken. None of them changes what the panels show. A town of Red's
+# out of the way (no visit's scenario test warns of a town lost); a second hero of Red's far off
+# (its selection shows the engine's resources); Blue's hero far off. The engine plays the same
+# commands (the sequence's `script`).
+size = 36
+terrain = "grass"
+explored = "start"
+heroes = [
+    { at = [12, 12], class = 1, map_army = [[0, 15], [2, 5]], worn = [[6, 95], [9, 96]] },
+    { at = [4, 28], class = 5, map_army = [[28, 20]] },
+    { at = [33, 33], owner = 1, class = 6 },
+]
+towns = [{ at = [6, 6], faction = 0, owner = 0, buildings = "fort" }]
+objects = [{ def = "AVA0094.def", at = [13, 12] }]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [4, 28] }
+reselect = [12, 12]
+view = [3, 4, 0]

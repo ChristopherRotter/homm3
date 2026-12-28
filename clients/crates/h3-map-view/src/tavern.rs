@@ -15,6 +15,7 @@
 //! ArrayTxt 148 + the region; its terrain GENRLTXT 213 with ArrayTxt 158 + the terrain's original
 //! id; each framed by GENRLTXT 217.
 
+use alloc::collections::BTreeMap;
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -28,6 +29,7 @@ use h3_ui::tavern::{self as ui, Clip, Offer, Refusal, Tavern, TavernLayout, Text
 use h3_ui::text::{Args, Catalogue};
 
 use crate::creature::Sources;
+use crate::turn::seat_name;
 
 /// The string catalogue's keys the dialog shows texts by (`clients/text/keys.toml`).
 pub const KEYS: [&str; 15] = [
@@ -64,9 +66,6 @@ const REGION: &str = "map.tavern.grail-region";
 const TERRAIN: &str = "map.tavern.grail-terrain";
 /// The executable's `%d` (0x660A1C: the price's; the hero screen's key, [`crate::hero::KEYS`]).
 const NUMBER: &str = "map.hero.number";
-/// The artifacts the description does not count: the spell book and the war machines by their
-/// original numbers (`hero_worn_count` 0x4D9070 with 0).
-const UNCOUNTED: [u16; 5] = [0, 3, 4, 5, 6];
 /// The terrains' content keys by their original ids (`packs/base/core.toml`'s order): a rumour's
 /// ArrayTxt record.
 const TERRAINS: [&str; 10] = [
@@ -169,7 +168,7 @@ pub fn offer(
     let face = look.portrait.map_or(head.hero_type, u16::from);
     let worn = (hero.artifacts.iter())
         .filter(|(place, a)| {
-            matches!(place, ArtifactPlace::Worn { .. }) && !UNCOUNTED.contains(&a.artifact)
+            matches!(place, ArtifactPlace::Worn { .. }) && counted(sources, a.artifact)
         })
         .count();
     let count = worn + usize::from(head.carried);
@@ -184,31 +183,43 @@ pub fn offer(
     })
 }
 
-/// The players' names a leader's rumour tells (`player_display_name` 0x4CEB20's): by player, its
-/// own name, none for a default one (the colour's then).
-pub type Names<'a> = &'a [Option<String>];
+/// Whether the description counts the worn `artifact` (`hero_worn_count` 0x4D9070 with 0: not the
+/// spell book nor a war machine): one whose slot's artifacts a backpack carries by the rules (E24
+/// M6 T8, R5-5; no longer by the original's numbers).
+fn counted(sources: &Sources<'_>, artifact: u16) -> bool {
+    let core = sources.rules.core();
+    core.artifact(Handle::from_raw(artifact))
+        .and_then(|a| a.slot)
+        .and_then(|slot| core.artifact_slot(slot))
+        .is_none_or(|slot| slot.backpack)
+}
 
-/// The text of `rumour` (unframed; design §6.33): a text rumour's row, the map's rumour's text
-/// (from `map`, the map's rumours' texts in its order), a leader's with the player's display name
-/// (`names`, else its colour's with the first letter upper-cased), the Grail's region or terrain.
-/// None for a map's rumour the map lacks, a leader not in the view, a terrain not among the
+/// The players' own names a leader's rumour tells (a hot seat's typed ones, a server's game's
+/// setup's), by their colours; one without tells its colour's ([`seat_name`]).
+pub type Names<'a> = &'a BTreeMap<u8, String>;
+
+/// The text of `rumour` (unframed; design §6.33): a text rumour's row, the map's own rumour's text
+/// (the engine's host's, since E24 M6 T9), a leader's with the player's display name
+/// (`rumour_pick_special` 0x4CD263 to 0x4CD2CF, `player_display_name`'s code: [`seat_name`] of
+/// `names`), the Grail's region or terrain.
+/// A map's rumour told without one is empty (E24 M6 T8, R5-3: its frame shows, as the original's
+/// round a rumour the map gives no text). None for a leader not in the view, a terrain not among the
 /// original's.
 #[must_use]
 pub fn rumour(
     sources: &Sources<'_>,
     view: &GameObservation,
     rumour: &Rumour,
-    (map, names): (&[String], Names<'_>),
+    names: Names<'_>,
 ) -> Option<String> {
     let texts = sources.catalogue;
     let plain = |key: &str| texts.text(key, &Args::new());
     Some(match *rumour {
         Rumour::Text { row } => plain(&format!("tavern-rumour.{row}")),
-        Rumour::Map { index } => map.get(usize::from(index))?.clone(),
+        Rumour::Map { ref text, .. } => text.clone().unwrap_or_default(),
         Rumour::Leader { statistic, player } => {
             let colour = view.players.get(usize::from(player))?.colour;
-            let name = (names.get(usize::from(player)).cloned().flatten())
-                .unwrap_or_else(|| capitalised(&plain(&format!("player-colour.{colour}"))));
+            let name = seat_name(texts, colour, names.get(&colour).map(String::as_str));
             let context = match statistic {
                 LeaderStatistic::Obelisks => "obelisks",
                 LeaderStatistic::Artifacts => "artifacts",
@@ -240,15 +251,6 @@ pub fn rumour(
             let terrain = plain(&format!("rumour-terrain.{id}"));
             texts.text(TERRAIN, &Args::new().text("terrain", &terrain))
         }
-    })
-}
-
-/// `text` with its first letter upper-cased (`player_display_name`'s `toupper` of the first
-/// character).
-fn capitalised(text: &str) -> String {
-    let mut chars = text.chars();
-    chars.next().map_or_else(String::new, |first| {
-        first.to_uppercase().chain(chars).collect()
     })
 }
 
@@ -320,10 +322,11 @@ pub fn open(
 
 /// The facts the held hero screen shows of the viewer's tavern hero in `slot` of `view`, derived
 /// from its view as the engine derives an own hero's (`h3_heroes::primary_skills`, `max_mana`,
-/// `h3_game::facts::hero_morale_and_luck` of its battle hero with no bonuses: a tavern hero has no
-/// visits nor owner's towns; *provisional*, design §6.34): its primary skills, its own morale and
-/// luck, its most spell points; no morale or luck list (the held screen takes no press). None for
-/// an empty slot or details the rules refuse.
+/// `h3_game::facts::hero_morale_and_luck` of its battle hero with no bonuses, as the original's: a
+/// tavern hero has no owner, `hero_morale` 0x4E3B6F, so no Grail building's; design §6.34, §6.57):
+/// its primary skills, its own morale and luck, its most spell points; no morale or luck list (the
+/// held screen takes no press). A dismissed hero's visits' morale and luck ended with its service
+/// (`ADV-QUIRK-94`: the original keeps them). None for an empty slot or details the rules refuse.
 #[must_use]
 pub fn facts(sources: &Sources<'_>, view: &GameObservation, slot: usize) -> Option<HeroFacts> {
     let offer = view.tavern.get(slot)?.as_ref()?;
@@ -368,6 +371,8 @@ pub fn facts(sources: &Sources<'_>, view: &GameObservation, slot: usize) -> Opti
         luck: held(luck),
         mana_max: h3_heroes::max_mana(&details, core),
         morale_luck: Vec::new(),
+        // It has no owner, whose heroes' flag it is, and none of its stacks' numbers show.
+        alliance: false,
         stacks: Vec::new(),
     })
 }

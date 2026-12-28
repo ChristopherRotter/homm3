@@ -23,7 +23,9 @@ use rustls::RootCertStore;
 
 use crate::account::{self, Account};
 use crate::assets;
+use crate::folder;
 use crate::net::{self, Connection, Incoming};
+use crate::writes;
 
 #[cfg(test)]
 pub(crate) mod tests;
@@ -77,7 +79,6 @@ impl Options {
     /// [--token <t>] [--name <display>] [--pins <file>] [--packs <dir>] [--out <file>]
     /// [--drop <n>] [--login <login> [--register <display>] [--accounts <file>]]`.
     pub fn parse(args: &[String]) -> Result<Self, String> {
-        let clients = assets::clients_dir();
         let (mut address, mut game, mut seat, mut token) = (None, None, None, None);
         let mut create = None;
         let (mut login, mut register, mut accounts) = (None, None, None);
@@ -108,7 +109,7 @@ impl Options {
                 "--name" => name = Some(value()?),
                 "--pins" => pins = Some(PathBuf::from(value()?)),
                 "--packs" => packs = Some(PathBuf::from(value()?)),
-                "--out" => out = Some(PathBuf::from(value()?)),
+                "--out" => out = Some(writes::settled(PathBuf::from(value()?))?),
                 "--drop" => drop = Some(number(value()?)?),
                 "--login" => login = Some(account::login_name(&value()?)?),
                 "--register" => register = Some(value()?),
@@ -133,15 +134,15 @@ impl Options {
             seat: seat.ok_or("connect: needs --seat")?,
             token,
             name: name.unwrap_or_else(|| "player".to_owned()),
-            pins: pins.unwrap_or_else(|| PathBuf::from("pins.txt")),
-            packs: packs.unwrap_or_else(|| clients.join("../packs")),
+            pins: folder::settled(pins, folder::PINS)?,
+            packs: packs.unwrap_or_else(assets::packs_dir),
             out,
             drop,
             account: match (login, register, accounts) {
                 (Some(login), register, accounts) => Some(Account {
                     login,
                     register,
-                    accounts: accounts.unwrap_or_else(|| PathBuf::from(account::ACCOUNTS)),
+                    accounts: folder::settled(accounts, folder::ACCOUNTS)?,
                 }),
                 (None, None, None) => None,
                 (None, ..) => return Err("connect: --register and --accounts need --login".into()),
@@ -428,54 +429,15 @@ pub fn text(record: &Record) -> String {
     text
 }
 
-/// Writes `text` to `path` ([`replace`]).
+/// Writes `text` to `path` ([`writes::replace`]).
 pub fn write(path: &Path, text: &str) -> Result<(), String> {
-    replace(path, text, false)
+    writes::replace(path, text, false).map_err(|e| format!("{}: {e}", path.display()))
 }
 
 /// Writes `text` to `path` readable by its owner alone where the system has such modes
-/// ([`replace`]): the accounts file.
+/// ([`writes::replace`]): the accounts file.
 pub fn write_private(path: &Path, text: &str) -> Result<(), String> {
-    replace(path, text, true)
-}
-
-/// Writes `text` to `path` whole or not at all (E17 M5 review R1-4), its folder made first: to a
-/// new file beside it, synced, then renamed over it (a crash leaves the file before, never an
-/// empty one); with `private`, the new file is made with mode 0600 on Unix, so each write sets it.
-fn replace(path: &Path, text: &str, private: bool) -> Result<(), String> {
-    use std::io::Write as _;
-    use std::sync::atomic::{AtomicU32, Ordering};
-    // The writes of this process so far: two threads writing one file use two names.
-    static WRITES: AtomicU32 = AtomicU32::new(0);
-    let failed = |e: std::io::Error| format!("{}: {e}", path.display());
-    let dir = path.parent().filter(|d| !d.as_os_str().is_empty());
-    if let Some(dir) = dir {
-        std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
-    }
-    let name = path
-        .file_name()
-        .ok_or_else(|| format!("{}: no file name", path.display()))?;
-    let n = WRITES.fetch_add(1, Ordering::Relaxed);
-    let mut temporary = std::ffi::OsString::from(".");
-    temporary.push(name);
-    temporary.push(format!(".{}-{n}.tmp", std::process::id()));
-    let temporary = path.with_file_name(temporary);
-    let mut open = std::fs::OpenOptions::new();
-    open.write(true).create_new(true);
-    #[cfg(unix)]
-    std::os::unix::fs::OpenOptionsExt::mode(&mut open, if private { 0o600 } else { 0o666 });
-    #[cfg(not(unix))]
-    let _ = private;
-    let written = open.open(&temporary).and_then(|mut file| {
-        file.write_all(text.as_bytes())?;
-        file.sync_all()?;
-        drop(file);
-        std::fs::rename(&temporary, path)
-    });
-    if written.is_err() {
-        let _ = std::fs::remove_file(&temporary);
-    }
-    written.map_err(failed)
+    writes::replace(path, text, true).map_err(|e| format!("{}: {e}", path.display()))
 }
 
 /// `text` with every control character (a terminal's escapes among them) replaced by `?`

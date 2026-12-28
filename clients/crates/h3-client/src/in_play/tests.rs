@@ -109,7 +109,7 @@ fn the_system_options_change_the_settings_and_return_hands_them_back() {
         Some(&file),
     );
     assert_eq!(in_play.settings(), for_play(&first));
-    let mut dialog = in_play.system_options(3, 0).unwrap();
+    let mut dialog = in_play.system_options(3, 0, false).unwrap();
     assert!(dialog.changed() && dialog.closed().is_none() && !dialog.types());
     let mut screen = Pixels::new(800, 600, FORMAT).unwrap();
     dialog.draw(&mut screen).unwrap();
@@ -147,7 +147,7 @@ fn the_system_options_change_the_settings_and_return_hands_them_back() {
     assert!(text.contains("combat_speed = 2\n"));
     // Unchanged, Save's click closes it as Save, nothing written.
     fs::remove_file(&file).unwrap();
-    let mut dialog = in_play.system_options(3, 0).unwrap();
+    let mut dialog = in_play.system_options(3, 0, false).unwrap();
     click(dialog.as_mut(), (566, 378));
     assert_eq!(dialog.closed(), Some(Closed::Save));
     drop(dialog);
@@ -155,7 +155,7 @@ fn the_system_options_change_the_settings_and_return_hands_them_back() {
     // A file that cannot be written: told, the settings still the host's.
     let unwritable = PathBuf::from("/proc/no/such/settings.toml");
     in_play.file = Some(&unwritable);
-    let mut dialog = in_play.system_options(3, 0).unwrap();
+    let mut dialog = in_play.system_options(3, 0, false).unwrap();
     click(dialog.as_mut(), (421, 123));
     click(dialog.as_mut(), (566, 495));
     assert_eq!(dialog.closed(), Some(Closed::Return));
@@ -163,11 +163,63 @@ fn the_system_options_change_the_settings_and_return_hands_them_back() {
     assert!(in_play.settings.show_route);
     // No file: the host's alone.
     in_play.file = None;
-    let mut dialog = in_play.system_options(3, 0).unwrap();
+    let mut dialog = in_play.system_options(3, 0, false).unwrap();
     click(dialog.as_mut(), (421, 123));
     click(dialog.as_mut(), (566, 495));
     drop(dialog);
     assert!(!in_play.settings.show_route);
+}
+
+/// E24 M8 (design-m8 §8.53; the second hand test: "Music and effect volume did nothing"): the bars'
+/// volumes at their press, each its own, before the dialog closes; and the file's, which a
+/// battle's combat options write, read again.
+#[test]
+fn the_volumes_are_the_bars_at_their_press_and_the_file_s_after_a_battle() {
+    let Some((layout, batch)) = staged() else {
+        return;
+    };
+    let (keys, _) = h3_battle_client::window::load_keys::<Command>(None).unwrap();
+    let words = words();
+    let file = std::env::temp_dir().join("h3-client-in-play-volumes.toml");
+    fs::write(&file, "[battle]\nmusic_volume = 5\nsound_volume = 5\n").unwrap();
+    let mut in_play = InPlay::new(
+        (&layout.message, &batch, &layout.player_palette),
+        (&layout.system_options, &words),
+        (&keys, Bugs::Fixed, true),
+        system::Settings::FIRST_RUN,
+        Some(&file),
+    );
+    let mut dialog = in_play.system_options(0, 0, true).unwrap();
+    assert_eq!(dialog.volumes(), Some((5, 5)));
+    // The music's fourth bar (volume 3).
+    click(dialog.as_mut(), (254, 433));
+    assert_eq!(dialog.volumes(), Some((3, 5)));
+    assert!(dialog.closed().is_none());
+    tap(dialog.as_mut(), Key::Escape);
+    drop(dialog);
+    assert_eq!((in_play.settings.music, in_play.settings.effects), (3, 5));
+    // A battle's combat options' volumes in the file: the host's from the next reading.
+    let text = fs::read_to_string(&file).unwrap();
+    let text = text
+        .replace("music_volume = 3", "music_volume = 1")
+        .replace("sound_volume = 5", "sound_volume = 0");
+    fs::write(&file, text).unwrap();
+    assert_eq!(in_play.settings().music, 3);
+    in_play.read_again();
+    assert_eq!(
+        (in_play.settings().music, in_play.settings().effects),
+        (1, 0)
+    );
+    // No file, or one that does not read: the host's stay.
+    fs::write(&file, "[battle").unwrap();
+    in_play.read_again();
+    in_play.file = None;
+    in_play.read_again();
+    assert_eq!(
+        (in_play.settings().music, in_play.settings().effects),
+        (1, 0)
+    );
+    fs::remove_file(&file).unwrap();
 }
 
 #[test]
@@ -192,7 +244,7 @@ fn the_boxes_over_the_system_options_take_every_input_until_closed() {
         silent,
         None,
     );
-    let mut dialog = in_play.system_options(1, 0).unwrap();
+    let mut dialog = in_play.system_options(1, 0, false).unwrap();
     let mut screen = Pixels::new(800, 600, FORMAT).unwrap();
     assert!(!dialog.boxed());
     click(dialog.as_mut(), (455, 378));
@@ -261,8 +313,8 @@ fn a_question_s_ok_ends_play_by_its_button_and_restart_asks_as_the_profile_says(
             (&|d: &mut dyn Dialog| tap(d, Key::R), Closed::Restart),
             (&|d: &mut dyn Dialog| click(d, (455, 437)), Closed::Restart),
         ];
-        for (ask, end) in asked {
-            let mut dialog = in_play.system_options(2, 0).unwrap();
+        for (ask, end) in asked.clone() {
+            let mut dialog = in_play.system_options(2, 0, false).unwrap();
             ask(dialog.as_mut());
             assert!(dialog.boxed() && dialog.closed().is_none(), "{end:?}");
             // Cancel: the dialog open (the original's Restart: closed, back to the map).
@@ -271,7 +323,7 @@ fn a_question_s_ok_ends_play_by_its_button_and_restart_asks_as_the_profile_says(
             if gone {
                 assert_eq!(dialog.closed(), Some(Closed::Return));
                 drop(dialog);
-                dialog = in_play.system_options(2, 0).unwrap();
+                dialog = in_play.system_options(2, 0, false).unwrap();
             } else {
                 assert!(!dialog.boxed() && dialog.closed().is_none(), "{end:?}");
             }
@@ -285,6 +337,13 @@ fn a_question_s_ok_ends_play_by_its_button_and_restart_asks_as_the_profile_says(
             assert_eq!(drawn, !gone, "{end:?} {bugs:?}");
             tap(dialog.as_mut(), Key::Return);
             assert_eq!(dialog.closed(), Some(end), "{bugs:?}");
+        }
+        // Over a server Load and Restart ask nothing, by click or key (E24 M8 T8b, step b5).
+        for (ask, end) in asked {
+            let mut dialog = in_play.system_options(2, 0, true).unwrap();
+            ask(dialog.as_mut());
+            let asks = !matches!(end, Closed::Load | Closed::Restart);
+            assert_eq!((dialog.boxed(), dialog.closed()), (asks, None), "{end:?}");
         }
     }
 }
@@ -314,7 +373,7 @@ fn the_right_press_shows_an_item_s_help_and_the_presses_sound() {
         system::Settings::FIRST_RUN,
         None,
     );
-    let mut dialog = in_play.system_options(0, 0).unwrap();
+    let mut dialog = in_play.system_options(0, 0, false).unwrap();
     let mut screen = Pixels::new(800, 600, FORMAT).unwrap();
     dialog.draw(&mut screen).unwrap();
     let right = |dialog: &mut dyn Dialog, at: Option<(i32, i32)>| {
@@ -428,7 +487,7 @@ fn the_host_s_mouse_at_the_open_gives_a_right_press_with_no_move_its_help() {
         system::Settings::FIRST_RUN,
         None,
     );
-    let mut dialog = in_play.system_options(0, 0).unwrap();
+    let mut dialog = in_play.system_options(0, 0, false).unwrap();
     dialog.input(&event(Event::Pointer(Some((455, 378)))), 0);
     assert!(!dialog.hides_cursor());
     dialog.input(&key(Key::RightButton), 1);
@@ -461,7 +520,7 @@ fn a_move_under_a_box_over_the_dialog_is_the_next_right_press_s_point() {
         system::Settings::FIRST_RUN,
         None,
     );
-    let mut dialog = in_play.system_options(0, 0).unwrap();
+    let mut dialog = in_play.system_options(0, 0, false).unwrap();
     click(dialog.as_mut(), (455, 495));
     assert!(dialog.boxed());
     dialog.input(&event(Event::Pointer(Some((455, 378)))), 0);
@@ -574,6 +633,8 @@ fn save_s_screen_writes_the_game_and_tells_it_over_the_map() {
             offset: 0,
             table,
             kept: String::from(h3_view::shell::scenario::KEPT_SAVE),
+            automatic: None,
+            confirmed: None,
         });
         let mut dialog = in_play.save(&game, 1, 0).unwrap();
         assert!(dialog.changed() && !dialog.boxed() && !dialog.hides_cursor());
@@ -621,6 +682,117 @@ fn save_s_screen_writes_the_game_and_tells_it_over_the_map() {
         drop(dialog);
         let _ = fs::remove_dir_all(&install);
     }
+}
+
+#[test]
+fn a_server_s_game_is_saved_by_its_server_and_kept_in_a_file() {
+    // E24 M8, design-m8 §8.63: the same screen, its end the name for the server; the answer writes
+    // the file; the automatic save unasked.
+    use crate::save::kept::{read, tests::kept};
+    use h3_map_client::play::Written;
+    let Some((layout, batch)) = staged() else {
+        return;
+    };
+    let (keys, _) = h3_battle_client::window::load_keys::<Command>(None).unwrap();
+    let words = words();
+    let rules = h3_battle_client::maps::rules().unwrap();
+    let scenario = &layout.scenario;
+    let broken = broken();
+    let (install, games) = saves_install("online");
+    let prototype = h3_view::shell::scenario::Scenario::new(
+        scenario.dialog.clone(),
+        (scenario.list.clone(), scenario.description.clone()),
+        h3_view::shell::scenario::Texts::default(),
+        Vec::new(),
+        Bugs::Fixed,
+    );
+    let saves = || Saves {
+        layout: &layout,
+        screen: &prototype,
+        folder: Folder {
+            games: &games,
+            install: &install,
+            rules: &rules,
+            broken: &broken,
+        },
+        times: None,
+        backgrounds: None,
+        offset: 0,
+        table: ([Bonus::Random; 8], [0; 8]),
+        kept: String::from("Friday.GM3"),
+        automatic: None,
+        confirmed: None,
+    };
+    let bare = || {
+        InPlay::new(
+            (&layout.message, &batch, &layout.player_palette),
+            (&layout.system_options, &words),
+            (&keys, Bugs::Fixed, true),
+            system::Settings::FIRST_RUN,
+            None,
+        )
+    };
+    let mut in_play = bare().with_saves(saves());
+    let server = "ws://a:1";
+    // The automatic save, told at the start: AUTOSAVE.GM<n>, no box; the screen's header is its.
+    let auto = kept("AUTOSAVE", server, "4-0");
+    assert_eq!(in_play.keep(&auto, false), Ok(Written::default()));
+    assert_eq!(read(&games.join("AUTOSAVE.GM3")), Ok(Some(auto.clone())));
+    let saves_screen = in_play.saves.as_mut().unwrap().open_online(3);
+    let shows = |id| {
+        let draws = saves_screen.draws("P");
+        draws.into_iter().find_map(|d| match d {
+            h3_ui::ui::Draw::Label { item, text, .. } if item.id == id => Some(text),
+            _ => None,
+        })
+    };
+    assert_eq!(
+        shows(h3_view::shell::scenario::NAME).as_deref(),
+        Some("Two Neighbours")
+    );
+    assert_eq!(saves_screen.difficulty(), 3);
+    // Save's name confirmed: for the server; nothing written yet. (Two still play: the file's number
+    // is the begin's all the same.)
+    let mut dialog = in_play.save_online(2, 1, 0).unwrap();
+    tap(dialog.as_mut(), Key::Return);
+    assert_eq!(dialog.closed(), Some(Closed::Saving("Friday".into())));
+    drop(dialog);
+    assert!(!games.join("Friday.GM3").exists());
+    // The server's answer: the file, GENRLTXT 351's text.
+    let friday = kept("Friday", server, "4-0-1");
+    let written = |dropped: Option<(&str, &str)>| Written {
+        text: Some("Friday saved.".to_owned()),
+        dropped: dropped.map(|(save, key)| (save.to_owned(), key.to_owned())),
+    };
+    assert_eq!(in_play.keep(&friday, true), Ok(written(None)));
+    assert_eq!(read(&games.join("Friday.GM3")), Ok(Some(friday.clone())));
+    // Saved again the server has put it in the old one's place: the same id, or another whose old
+    // one is dropped (nobody has its key any more).
+    assert_eq!(in_play.keep(&friday, true), Ok(written(None)));
+    let again = kept("Friday", server, "5-0-1");
+    let old = Some(("4-0-1", "key of 4-0-1"));
+    assert_eq!(in_play.keep(&again, true), Ok(written(old)));
+    // Another server's, or an automatic one's, is not this server's to drop.
+    let other = kept("Friday", "ws://b:1", "1-0-1");
+    assert_eq!(in_play.keep(&other, true), Ok(written(None)));
+    crate::save::kept::write(&games.join("Friday.GM3"), &auto).unwrap();
+    assert_eq!(in_play.keep(&friday, true), Ok(written(None)));
+    let next = kept("AUTOSAVE", server, "9-0");
+    assert_eq!(in_play.keep(&next, false), Ok(Written::default()));
+    // Autosave set off: none kept; a name that is no file's: none written.
+    in_play.settings.autosave = false;
+    assert_eq!(in_play.keep(&auto, false), Ok(Written::default()));
+    assert_eq!(read(&games.join("AUTOSAVE.GM3")), Ok(Some(next)));
+    let outside = kept("../Friday", server, "4-0-2");
+    assert!(in_play.keep(&outside, true).is_err());
+    // Over a file no folder can be made of: why.
+    fs::remove_dir_all(&games).unwrap();
+    fs::write(&games, "a file").unwrap();
+    assert!(in_play.keep(&friday, true).is_err());
+    // Without Save's screen: none.
+    let mut none = bare();
+    assert!(none.save_online(2, 1, 0).is_err() && none.keep(&friday, true).is_err());
+    let _ = fs::remove_dir_all(&install);
 }
 
 #[test]
@@ -672,6 +844,8 @@ fn a_save_that_cannot_be_written_closes_the_screen_with_no_box() {
             offset: 0,
             table: ([Bonus::Random; 8], [0; 8]),
             kept: String::from("x.GM1"),
+            automatic: None,
+            confirmed: None,
         });
         let mut dialog = in_play.save(&game, 1, 0).unwrap();
         tap(dialog.as_mut(), Key::Return);
@@ -707,6 +881,8 @@ fn a_save_that_cannot_be_written_closes_the_screen_with_no_box() {
         offset: 0,
         table: ([Bonus::Random; 8], [0; 8]),
         kept: format!("{}.GM1", escape.display()),
+        automatic: None,
+        confirmed: None,
     });
     let mut dialog = in_play.save(&game, 1, 0).unwrap();
     tap(dialog.as_mut(), Key::Return);
@@ -772,6 +948,8 @@ fn a_save_named_as_a_listed_one_in_another_case_writes_over_its_file() {
         offset: 0,
         table: ([Bonus::Random; 8], [0; 8]),
         kept: file.clone(),
+        automatic: None,
+        confirmed: None,
     });
     let mut dialog = in_play.save(&game, 1, 0).unwrap();
     tap(dialog.as_mut(), Key::Return);
@@ -864,6 +1042,8 @@ fn a_save_that_finds_no_room_stays_under_its_box_with_the_kept_save() {
         offset: 0,
         table: ([Bonus::Random; 8], [0; 8]),
         kept: String::from(h3_view::shell::scenario::KEPT_SAVE),
+        automatic: None,
+        confirmed: None,
     });
     in_play.write = |_, _| Err(std::io::Error::from(std::io::ErrorKind::StorageFull));
     let mut dialog = in_play.save(&game, 1, 0).unwrap();
@@ -893,6 +1073,7 @@ fn the_replay_s_times_are_its_load_mode_s_then_each_games_time() {
         name: String::new(),
         description: String::new(),
         size: 36,
+        levels: 1,
         difficulty: 1,
         victory: None,
         standard: true,
@@ -908,6 +1089,7 @@ fn the_replay_s_times_are_its_load_mode_s_then_each_games_time() {
             time,
             offset: Some(3600),
             humans: [false; 8],
+            lost: [false; 8],
             records: [h3_view::shell::scenario::Record {
                 colour: None,
                 town: None,

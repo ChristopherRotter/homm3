@@ -40,12 +40,14 @@
 //! and the visit's dwelling, the guild, the book, the war machines, the University, the opening).
 //! Since T3f a hero's value as equipped and the arrangement of its artifacts after a gain
 //! (`equip`, CPU-ART-012, -013: the human's artifact moves) and the visit's Artifact Merchants
-//! (CPU-TWN-022, -023: their building and their purchases at the human's prices). Since T4a the
+//! (CPU-TWN-022, -023: their building and their purchases at the window's prices). Since T4a the
 //! visits' yes or no and picks (`answer`, CPU-ANS-001 to -005); since T4b the visits' purchases
 //! (`shop`, CPU-ANS-006 to -009: a dwelling's and a camp's hire, the War Machine Factory, the Hill
 //! Fort, the Black Market, the map's University; the other windows left), the exchanges at a
 //! meeting and a map garrison (`meeting`, CPU-ANS-010, with the two heroes' artifact exchange,
-//! `equip`, CPU-ART-014) and the level-up's choice (`skills`, CPU-SKL-004).
+//! `equip`, CPU-ART-014) and the level-up's choice (`skills`, CPU-SKL-004). Since T7d the stocks
+//! a player's world does not hold (`stock`, CPU-TWN-029, CPU-OBJ-017: the fair variant's guess, its
+//! memory of the Black Markets and the merchants' window opened before the purchases).
 //!
 //! [`GameCommand`]: crate::GameCommand
 
@@ -61,6 +63,7 @@ mod errand;
 mod fight;
 mod grail;
 mod hire;
+mod left;
 mod meeting;
 mod memory;
 mod objects;
@@ -72,6 +75,7 @@ mod shop;
 mod skills;
 mod spells;
 mod start;
+mod stock;
 mod towns;
 mod trace;
 mod trades;
@@ -83,15 +87,17 @@ mod walk;
 #[cfg(test)]
 mod tests;
 
-use h3_adventure::{ArmyCommand, ArmyRef, ArmySlot, SearchFog};
-use h3_contracts::PlayerId;
+use h3_adventure::SearchFog;
+use h3_contracts::{HeroId, PlayerId};
 use h3_kernel::Rng;
 
-pub(crate) use battle::retreat_facts;
+pub(crate) use answer::unvalued_level_up;
+pub(crate) use battle::{defending_split, retreat_facts};
+pub(crate) use fight::{ground as battle_ground, walls as town_walls};
 pub use memory::{MEMORY_ENCODING_VERSION, Memory, MemoryError};
 pub use trace::{Census, TraceEvent, TraceHero, TracePlan, TraceSearch, TraceStart};
 
-use crate::{GameCommand, GameRuleset, GameState, Manage, default_answer};
+use crate::{GameCommand, GameRuleset, GameState, default_answer};
 
 /// Whether `rules` keep the original computer's slips (AI-QUIRK-1,
 /// `quirk.computer.original_ai_slips`; ADR-0030 point 10): on in `faithful`, each slip as read; off
@@ -190,8 +196,53 @@ fn slips(rules: &GameRuleset) -> bool {
 /// that two towns no longer trade it back and forth for ever (CPU-PLN-010, CPU-WLK-013); v32
 /// (E31 T7a, AI-Q94): the fair variant's world keeps the landing an event refuses on a coast tile
 /// its player explored (`h3_adventure`'s world, AI-STUB-45 lifted), so a fair boat no longer
-/// plans a landing there (CPU-TRN-007); the faithful one's choices unchanged.
-pub const POLICY_VERSION: u32 = 32;
+/// plans a landing there (CPU-TRN-007); the faithful one's choices unchanged; v33 (E12 T38, the
+/// adventure lane's, `cross-lane`): the walk's stretch onto a tile its player has not explored is
+/// moved where the rules let the original's computer into the fog (ADV-MOV-015, CPU-WLK-003), and
+/// with AI-QUIRK-1 its Dimension Door takes no movement points and asks for none (ADV-SPL-007,
+/// CPU-WLK-005; AI-STUB-25 lifted); `strict-fixed` and the fair variant's stretches as before;
+/// v34 (E12 T41, the adventure lane's, `cross-lane`): with `quirk.adventure.computer_takes_from_allies`
+/// (`ADV-QUIRK-90`) a meeting with an ally's hero exchanges as with an own one (CPU-ANS-010,
+/// AI-STUB-39 lifted), and with AI-QUIRK-1 the Black Market's purchases are planned at the
+/// original computer's own price, as its window now gives them (CPU-ANS-009, ADV-MKT-007,
+/// `ADV-QUIRK-92`); without them, and in the fair variant's meetings, as before; v35 (E12 T39, the
+/// adventure lane's, `cross-lane`): a flyer's walk stops beside a monster it goes on from by
+/// `FlyTo`, the guard not met there as the original's is not (ADV-MOV-016); where it cannot, or
+/// the flight leaves no points, the stop ends as a guard's fight (CPU-WLK-003, AI-STUB-24 lifted);
+/// v36 (E12 T40, the adventure lane's, `cross-lane`): a hero the map gives a patrol keeps to it
+/// (GAM-HER-007; CPU-TRN-003, -004, CPU-PLN-002, -003, -008, -009, `AI-STUB-5` lifted): it plays
+/// after the free heroes, never moves at radius 0, plans no destination and claims no tile outside,
+/// and searches at most its bound; every other hero as before; v37 (E12 T44, the
+/// adventure lane's, `cross-lane`): the errands name the open exchange's map garrison without its
+/// object index, the memory's encoding with them (v22); no choice moves; v38 (E12 T47, the
+/// adventure lane's, `cross-lane`): a flight planned over the water a Derelict Ship or a
+/// Cartographer is entered from, or off the shore a monster's, is flown where the rules let the
+/// original's computer (ADV-MOV-009, AI-QUIRK-1's flag), the walk not ended before it
+/// (CPU-WLK-003); without the flag, and in the fair variant, as before; v39 (E31
+/// T7c, T7d, AI-Q96). Both variants: a hero's own fight factor in the fight estimate
+/// (CPU-SIM-014, AI-STUB-8 lifted), a gain's combinations built and its artifacts arranged (CPU-ART-015), the
+/// selected hero on or off its tile (CPU-WLK-015), a map purchase prepared before its visit
+/// (CPU-ARM-010). The fair one: what its visits emptied this week remembered, unexplored ground
+/// and blind teleporters worth a walk, without a town too (CPU-TRN-007), the merchants' window
+/// opened and a closed stock valued (CPU-TWN-029, CPU-OBJ-017). And their games' rules: a battle
+/// with no human side decided at its start under `AI-QUIRK-7` (GAM-BAT-018); v40 (AI-Q101): the
+/// fair variant on a computer's seat pays for its Dimension Door on the points overlay, where the
+/// engine takes nothing (CPU-WLK-005, -011), casts Town Portal only where a human's cast would be
+/// taken and lead to the same town (CPU-PLN-011, CPU-WLK-014), and makes no artifact exchange
+/// between a town's two heroes, nor counts on one (CPU-TWN-026, -005); for both, a flight past a
+/// guarded tile is paid by the points less the overlay (CPU-WLK-003, no choice of the faithful
+/// variant seen to move); v41 (AI-Q102): a teleporter with one exit (a Subterranean Gate's pair, a
+/// two-way channel of two) that a hero went through and came back through is closed in its
+/// searches for the rest of the turn, so that a value that reads the ground of the hero's tile no
+/// longer sends it back and forth (CPU-PLN-012): the fair variant, and the faithful one without
+/// AI-QUIRK-1; with it the faithful one as before; v42 (E31 T7f3, AI-Q98): the fair variant gives no
+/// dig its player's listing does not show (an event on the tile, which its world does not hold):
+/// it remembers the tile until the week turns and takes the next one for its Grail target
+/// (CPU-TRN-007, CPU-WLK-012); the faithful one's choices unchanged; v43 (E31 T7f5): the
+/// Necromancy artifacts valued by the hero's share without its cap (CPU-ART-005), so one a hero
+/// over 100 % wears by what the share would lose without it, and a level-up before its first turn
+/// answered on the original's start-up record (CPU-SKL-004).
+pub const POLICY_VERSION: u32 = 43;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`
 /// says (ADR-0030 points 2, 11; CPU-TRN-001), with its memory `memory` and the caller's stream
@@ -199,8 +250,8 @@ pub const POLICY_VERSION: u32 = 32;
 /// battle, whose side the host's battle seat plays (point 7: `h3_battle_ai::choose`, or
 /// `choose_fair` in the fair variant, as the player's `GameCommand::Battle`); the answer of a
 /// level-up of its own (first, before an errand goes on: since E31 T3g; its own choice since T4b,
-/// CPU-SKL-004, [`default_answer`]'s before its first turn, `AI-STUB-6`); the next command of the
-/// errand in progress, its dialogs' answers too (CPU-TRN-006, since E31 T3a); an open army
+/// CPU-SKL-004, [`default_answer`]'s before its first turn, the original's then); the next command
+/// of the errand in progress, its dialogs' answers too (CPU-TRN-006, since E31 T3a); an open army
 /// dialog's join without room (CPU-ARM-008, since T3b); an own mine's Leave Guards closed at once
 /// (CPU-ANS-013, since T4e1); an open meeting's or map garrison's
 /// exchange (CPU-ANS-010, since T4b, an errand); an open offer's or choice's answer (CPU-ANS-001
@@ -222,7 +273,16 @@ pub fn choose(
     memory: &mut Memory,
     rng: &mut Rng,
 ) -> Option<GameCommand> {
-    play(state, rules, player, memory, (rng, SearchFog::Computer))
+    // Its state is the game: what it accepts the game does.
+    let digs = |_| true;
+    play(
+        state,
+        rules,
+        player,
+        memory,
+        (rng, SearchFog::Computer),
+        &digs,
+    )
 }
 
 /// The fair variant's next command of `player` (ADR-0030 point 14; CPU-TRN-007), with
@@ -232,9 +292,16 @@ pub fn choose(
 /// AI-Q41). The world is built only when [`choose`] would play (none while another player's
 /// level-up holds the game, nor outside the player's turn without a level-up, a decision or an
 /// errand of its own: what the player may know), its seed drawn from a copy of `rng`, so the
-/// policy's own draws keep [`choose`]'s order (as `h3_battle_ai::choose_fair`'s world, E26). Two
-/// games that show `player` one projection give one world, so one command and one memory; its
-/// memory only ever sees worlds, and a host never hands it to [`choose`] or the other way round.
+/// policy's own draws keep [`choose`]'s order (as `h3_battle_ai::choose_fair`'s world, E26). Beside
+/// the world the port learns one fact of the game, at the moment it would dig on its Grail target:
+/// whether its player's own listing gives that dig of its hero where it stands
+/// ([`crate::legal_commands`], TWN-DIG-001), which tells its player of an event under the hero and
+/// of nothing else the world leaves out (`docs/06-security.md`, "Events"; AI-Q98). Two
+/// games that show `player` one projection and one listing give one world and one answer, so one
+/// command and one memory; its memory only ever sees these, and a host never hands it to [`choose`]
+/// or the other way round.
+/// The world numbers its objects anew, but a command names none by index (an exchange's garrison by
+/// the open exchange itself since E12 T44), so the command chosen on it is the game's as it stands.
 /// Its battles are the host's battle seat's, `h3_battle_ai::choose_fair` (point 7).
 // rule: CPU-TRN-007
 // Never inlined, as `choose`: the world's cost is part of a command's (ADR-0030 point 13).
@@ -250,43 +317,21 @@ pub fn choose_fair(
         return None;
     }
     let world = state.world(rules, player, rng.clone().next_u64());
-    play(&world, rules, player, memory, (rng, SearchFog::Human))
-        .map(|command| in_game(command, state, &world))
-}
-
-/// `command`, chosen on `game`'s player's `world`, as the game's (E31 T6g): a map garrison it
-/// names by the world's object index (the world numbers its objects anew; `ArmyRef::MapGarrison`
-/// is the only object index a command holds) named by the game's, the object of the same type and
-/// anchor. An errand's steps name the world's index too, which stays while its exchange is open.
-fn in_game(command: GameCommand, game: &GameState, world: &GameState) -> GameCommand {
-    let army = |army: ArmyRef| match army {
-        ArmyRef::MapGarrison(at) => {
-            let at = game.index_from_world(world, usize::try_from(at).unwrap_or(usize::MAX));
-            ArmyRef::MapGarrison(u32::try_from(at).unwrap_or(u32::MAX))
-        }
-        army => army,
-    };
-    let slot = |slot: ArmySlot| ArmySlot {
-        army: army(slot.army),
-        slot: slot.slot,
-    };
-    match command {
-        GameCommand::Manage(Manage::Army(command)) => {
-            GameCommand::Manage(Manage::Army(match command {
-                ArmyCommand::Move { from, to } => ArmyCommand::Move {
-                    from: slot(from),
-                    to: slot(to),
-                },
-                ArmyCommand::Split { from, to, count } => ArmyCommand::Split {
-                    from: slot(from),
-                    to: slot(to),
-                    count,
-                },
-                ArmyCommand::Dismiss { at } => ArmyCommand::Dismiss { at: slot(at) },
-            }))
-        }
-        command => command,
+    if let Some(turn) = memory.today(world.day()) {
+        stock::look(&world, rules, player, &mut turn.record.seen);
     }
+    let digs = |hero| {
+        let reads = (rules.core(), rules.adventure(), state.heroes());
+        state.adventure().check_dig(reads, (player, hero)).is_ok()
+    };
+    play(
+        &world,
+        rules,
+        player,
+        memory,
+        (rng, SearchFog::Human),
+        &digs,
+    )
 }
 
 /// Which computer player a host plays (E31 T6f2, AI-Q90; ADR-0030 points 2, 7 and 14): the
@@ -295,13 +340,15 @@ fn in_game(command: GameCommand, game: &GameState, world: &GameState) -> GameCom
 /// included (point 7: `h3_battle_ai::choose` or `choose_fair`; a battle's unowned side by its
 /// foe's variant, E31 T7b1, AI-Q94): a [`Memory`] carries no variant, so a host never hands one
 /// variant's memory to the other. A real game's host gives every seat one variant, the head to
-/// head one each player (AI-Q95). The default is the faithful original.
+/// head one each player (AI-Q95). The default is the fair variant, the game's own computer player
+/// (AI-Q22, decision 3; E31 T7e); the faithful original is a game's option, a target and a ladder
+/// opponent, which trains no agent.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Variant {
     /// The original's computer on the whole state ([`choose`]).
-    #[default]
     Faithful,
     /// The original's computer on its player's world ([`choose_fair`]).
+    #[default]
     Fair,
 }
 
@@ -334,13 +381,15 @@ fn plays(state: &GameState, player: PlayerId, memory: &Memory) -> bool {
             || memory.errand_on(state.day()))
 }
 
-/// [`choose`]'s port on `state` with the variant's fog `fog`.
+/// [`choose`]'s port on `state` with the variant's fog `fog` and its player's listing of digs
+/// `digs` ([`walk::Ctx::digs`]).
 fn play(
     state: &GameState,
     rules: &GameRuleset,
     player: PlayerId,
     memory: &mut Memory,
     (rng, fog): (&mut Rng, SearchFog),
+    digs: &dyn Fn(HeroId) -> bool,
 ) -> Option<GameCommand> {
     if state.waiting_for().is_some_and(|owner| owner != player) {
         return None;
@@ -353,29 +402,29 @@ fn play(
         if let Some(command) = answer::level_up(state, rules, player, memory) {
             return Some(command);
         }
-        // stub: AI-STUB-6
+        // Before its first turn: the original's start-up record, which the default answers on.
         return default_answer(state, rules, player).map(|answer| {
             memory.defaulted(true);
             GameCommand::Answer(answer)
         });
     }
-    if let Some(command) = turn::errand(state, rules, player, memory) {
+    if let Some(command) = turn::errand(state, rules, player, memory, fog) {
         return Some(command);
     }
     if state.has_decision(player) {
-        if let Some(command) = turn::join(state, rules, player, memory) {
+        if let Some(command) = turn::join(state, rules, player, memory, fog) {
             return Some(command);
         }
         if let Some(command) = turn::leave_guards(state, player) {
             return Some(command);
         }
-        if let Some(command) = turn::meet(state, rules, player, memory) {
+        if let Some(command) = turn::meet(state, rules, player, memory, fog) {
             return Some(command);
         }
         if let Some(command) = answer::answer(state, rules, player, memory) {
             return Some(command);
         }
-        if let Some(command) = turn::shop(state, rules, player, memory) {
+        if let Some(command) = turn::shop(state, rules, player, memory, fog) {
             return Some(command);
         }
         // stub: AI-STUB-6
@@ -386,5 +435,5 @@ fn play(
     }
     state
         .is_acting(player)
-        .then(|| turn::step(state, rules, player, memory, (rng, fog)))
+        .then(|| turn::step(state, rules, player, memory, (rng, fog), digs))
 }

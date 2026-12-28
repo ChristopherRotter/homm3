@@ -1,6 +1,8 @@
 //! Tests of a town's growth (E09 T25a) on the fixture's Keep: level 1 (handles 10 and 11) grows
 //! 14 with a horde of 8, level 2 (20) 9, level 3 (30) 7 without a dwelling, level 4 (40) 4.
 
+use alloc::vec::Vec;
+
 use super::*;
 use crate::fixture::{
     CASTLE, CITADEL, DWELLING_1, DWELLING_2, DWELLING_3, DWELLING_8, FORT, GRAIL, HORDE_1, KEEP,
@@ -287,6 +289,35 @@ fn an_event_s_creatures_go_to_the_upgraded_dwelling_else_the_dwelling_else_nowhe
     // A faction without a record keeps its counts.
     let wild = town_of(WILD, &[DWELLING_1]).with_available(0, 5);
     assert_eq!(event_creatures(&wild, &part, &creatures), wild);
+}
+
+#[test]
+fn an_event_s_added_creatures_are_told_by_line_as_the_counts_rose() {
+    // E24 M7 R6 (TWN-EVT-004): each line's rise with the creature of the dwelling it went to, in
+    // the record's order; nothing for a line lost, a count held at the bound or an event without
+    // creatures; what the bound left of one near it; none for a faction without a record.
+    let part = part();
+    let record = part.town(KEEP).unwrap();
+    let of = |index: usize| part.index_creature(record, index).unwrap();
+    let added = |before: &Town, creatures: &[u16]| -> Vec<(CreatureTypeId, u16)> {
+        let after = event_creatures(before, &part, creatures);
+        added_creatures(&part, (before, &after)).collect()
+    };
+    let castle = town(&[DWELLING_1, UPG_DWELLING_1, DWELLING_2]);
+    let castle = castle.with_available(0, 9).with_available(up(1), 2);
+    assert_eq!(
+        added(&castle, &[3, 4, 5, 6, 0, 0, 9]),
+        [(of(up(1)), 3), (of(1), 4)]
+    );
+    assert!(added(&castle, &[0; 7]).is_empty());
+    assert!(added(&town(&[]), &[3; 7]).is_empty());
+    let near = castle.with_available(1, MAX_AVAILABLE - 1);
+    assert_eq!(added(&near, &[0, 4]), [(of(1), 1)]);
+    let full = castle.with_available(1, MAX_AVAILABLE);
+    assert!(added(&full, &[0, 4]).is_empty());
+    let wild = town_of(WILD, &[DWELLING_1]);
+    let more = wild.with_available(0, 5);
+    assert_eq!(added_creatures(&part, (&wild, &more)).count(), 0);
 }
 
 /// The three-step part's index of line 1's step 2 (E09 T91d2: four lines of three steps,

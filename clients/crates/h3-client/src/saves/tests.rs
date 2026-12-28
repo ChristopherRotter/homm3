@@ -111,12 +111,18 @@ fn a_made_save_is_listed_with_its_map_its_difficulty_and_its_time() {
     // No folder: nothing, nothing told (E27 M4 T6).
     assert!(entries_of(&install.join("none"), &install, &rules).is_empty());
     assert_eq!(
-        listing(&install.join("none"), &install, &rules, &broken()),
+        listing(
+            &install.join("none"),
+            &install,
+            &rules,
+            &broken(),
+            Which::Own
+        ),
         Listing::default()
     );
     // E27 M4 T6 (the review's B5): a folder that does not read (a file in its place) lists
     // nothing and says why.
-    let unreadable = listing(&path, &install, &rules, &broken());
+    let unreadable = listing(&path, &install, &rules, &broken(), Which::Own);
     assert!(unreadable.entries.is_empty());
     assert_eq!(unreadable.unread.len(), 1);
     assert!(
@@ -147,7 +153,7 @@ fn a_save_without_its_map_or_of_other_rules_is_broken() {
     assert_eq!(listed[0].name, "Broken");
     assert_ne!(listed[1].name, "Broken");
     // E27 M4 T6 (the review's B7): why a save is listed broken, told once a listing.
-    let told = listing(&games, &install, &rules, &broken()).unread;
+    let told = listing(&games, &install, &rules, &broken(), Which::Own).unread;
     assert_eq!(told.len(), 1, "{told:?}");
     let other = games.join("other.GM1");
     assert!(
@@ -160,7 +166,7 @@ fn a_save_without_its_map_or_of_other_rules_is_broken() {
         .unwrap()
         .set_len(crate::save::MOST_BYTES + 1)
         .unwrap();
-    let all = listing(&games, &install, &rules, &broken());
+    let all = listing(&games, &install, &rules, &broken(), Which::Own);
     assert_eq!(all.entries.len(), 3);
     assert!(
         all.unread
@@ -495,5 +501,28 @@ fn a_made_save_holds_the_game_s_draws() {
         (listed.records[0].town, listed.records[0].hero),
         (Some(0), hero3)
     );
+    let _ = fs::remove_dir_all(&install);
+}
+
+/// E22 M4: the working directory's `games` counts only with a save of the client's in it: not an
+/// empty folder, not another program's, not the original's own saves (gzip's).
+#[test]
+fn a_games_folder_here_counts_with_a_save_of_the_client_s_in_it() {
+    let rules = h3_battle_client::maps::rules().unwrap();
+    let (install, games) = dirs("here");
+    assert!(!holds_a_save(&games) && !holds_a_save(&install.join("none")));
+    fs::write(
+        games.join("a.GM1"),
+        b"\x1f\x8b\x08\0 the original's own save, compressed",
+    )
+    .unwrap();
+    fs::write(games.join("b.GM1"), "# A").unwrap();
+    fs::write(games.join("c.txt"), crate::save::BEGINS).unwrap();
+    assert!(!holds_a_save(&games));
+    let save = made(&install, &rules, DUEL, (3, 1), "d").unwrap();
+    crate::save::write_file(&games.join("d.GM1"), &save).unwrap();
+    assert!(holds_a_save(&games));
+    // None in this package's folder: the player's.
+    assert_eq!(folder(), Ok(folder::own().unwrap().join(GAMES)));
     let _ = fs::remove_dir_all(&install);
 }

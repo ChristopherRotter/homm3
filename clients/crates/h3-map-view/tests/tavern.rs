@@ -279,18 +279,28 @@ fn recruits_refusals() {
 fn the_rumours_kinds() {
     let (view, manifest) = game();
     with_sources(&manifest, |sources| {
-        let map = [String::from("the map's own")];
-        let names = [None, Some(String::from("Ann"))];
-        let told = |rumour: Rumour| tavern::rumour(sources, &view, &rumour, (&map, &names));
+        // Red's default name is its colour's; Blue's typed one's first letter is upper-cased.
+        let names = [(0, "Player"), (1, "ann")].map(|(c, n)| (c, String::from(n)));
+        let names = BTreeMap::from(names);
+        let told = |rumour: Rumour| tavern::rumour(sources, &view, &rumour, &names);
         assert_eq!(
             told(Rumour::Text { row: 12 }).as_deref(),
             Some("tavern-rumour 12")
         );
         assert_eq!(
-            told(Rumour::Map { index: 0 }).as_deref(),
+            told(Rumour::Map {
+                index: 0,
+                text: Some(String::from("the map's own"))
+            })
+            .as_deref(),
             Some("the map's own")
         );
-        assert_eq!(told(Rumour::Map { index: 1 }), None);
+        // One the map gives no text (R5-3): empty, so its frame shows.
+        let empty = Rumour::Map {
+            index: 1,
+            text: None,
+        };
+        assert_eq!(told(empty).as_deref(), Some(""));
         for (statistic, text) in [
             (LeaderStatistic::Obelisks, "Red obelisks"),
             (LeaderStatistic::Artifacts, "Red artifacts"),
@@ -311,9 +321,9 @@ fn the_rumours_kinds() {
             statistic: LeaderStatistic::Army,
             player: 1,
         };
-        assert_eq!(told(blue).as_deref(), Some("Ann army"));
+        assert_eq!(told(blue.clone()).as_deref(), Some("Ann army"));
         assert_eq!(
-            tavern::rumour(sources, &view, &blue, (&map, &[])).as_deref(),
+            tavern::rumour(sources, &view, &blue, &BTreeMap::new()).as_deref(),
             Some(" army")
         );
         assert_eq!(
@@ -358,10 +368,7 @@ fn the_rumours_kinds() {
         with_sources(&other, |sources| {
             for terrain in [moon - 2, moon - 1] {
                 let rumour = Rumour::GrailTerrain { terrain };
-                assert_eq!(
-                    tavern::rumour(sources, &view, &rumour, (&map, &names)),
-                    None
-                );
+                assert_eq!(tavern::rumour(sources, &view, &rumour, &names), None);
             }
         });
         assert_eq!(tavern::framed(sources.catalogue, "x"), "tip: x");
@@ -386,7 +393,7 @@ fn a_tavern_heros_facts_and_view_only_screen() {
             )
         };
         let screen = portraits(&large(), &small()).unwrap();
-        assert!(screen.view_only);
+        assert_eq!(screen.place, None);
         assert_eq!(screen.owner, NO_OWNER);
         assert!(screen.list.is_empty());
         assert!(!screen.dismiss);

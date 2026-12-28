@@ -17,12 +17,16 @@
 //! on a black screen in the original's profile into `<out>/ours-<ms>.png`, its lines `shot <ms>`,
 //! the boxes (`box <x> <y> <width> <height>`, the dialog's, then a held screen's), the status line
 //! as the dialog holds it and as the screen shows it, the clip's frame and the selected slot; once
-//! the dialog closed `shot <ms> closed`; the closing answer `answer <recruit <slot>|thieves|cancel>`.
+//! the dialog closed `shot <ms> closed`, the Thieves' Guild's window over it (E24 M6 T9: the
+//! guild's button or T, until Enter, its Exit's key) `shot <ms> guild`; the closing answer `answer <recruit <slot>|cancel>`.
 //! The clip read from the installation's `Data/Video.vid`, else the repository's
 //! `original-data/tavern-videos.vid` (the user's `TAVERN.BIK` alone, as the battle's clips'
-//! stand-ins); none found: the slot bare.
+//! stand-ins); none found: the slot bare. Since E24 M7 T6e2 `--offers` prints the engine's offers
+//! and rumour alone, no step and no dialog (a town sequence's `tavern`: the harness writes them
+//! into the original's game before a town's Tavern opens).
 
-use std::fs::{self, File};
+use std::collections::BTreeMap;
+use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -32,7 +36,6 @@ use h3_assets::pcx::{Pcx, RgbImage};
 use h3_assets::vid::{directory, directory_bytes};
 use h3_contracts::PlayerId;
 use h3_formats::lod::LodArchive;
-use h3_formats::text::decode_windows_1252;
 use h3_map::Limits;
 use h3_map_view::batch::{self, Batch};
 use h3_map_view::compose::compose;
@@ -50,6 +53,7 @@ use h3_view::clip::Video;
 use crate::army;
 use crate::creature::begin;
 use crate::files;
+use h3_battle_client::writes;
 
 /// What an input does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -102,6 +106,9 @@ pub struct Options {
     map: PathBuf,
     packs: PathBuf,
     out: PathBuf,
+    /// The engine's offers and rumour alone, no step and no dialog (E24 M7 T6e2: a town's
+    /// sequences write them into the original's game, `h3map.py town-frames`'s `tavern`).
+    offers: bool,
 }
 
 /// An item by its name: `recruit`, `thieves`, `cancel`, `gold`, `offer:<0|1>`, `title`,
@@ -170,6 +177,18 @@ pub fn input(text: &str) -> Result<Input, String> {
     Ok(Input { at, verb })
 }
 
+/// `rumour`, the engine's without a session, with the text of the map file `bytes` where it is the
+/// map's own (play's comes with it, the session's `MapTexts::rumours`).
+pub(crate) fn own(rumour: Rumour, bytes: &[u8]) -> Rumour {
+    let Rumour::Map { index, .. } = rumour else {
+        return rumour;
+    };
+    let raw = h3_map::read(bytes, &Limits::default()).ok();
+    let texts = raw.and_then(|raw| h3_map::texts(&raw).ok());
+    let text = texts.and_then(|t| t.rumours.into_iter().nth(index.into()));
+    Rumour::Map { index, text }
+}
+
 /// A rumour by its text: `none`, `text:<row>`, `map:<index>`,
 /// `leader:<obelisks|artifacts|army|income>:<player>`, `region:<region>:<surface|underground>`,
 /// `terrain:<handle>`.
@@ -186,6 +205,7 @@ pub fn rumour(text: &str) -> Result<Option<Rumour>, String> {
         ["text", row] => Rumour::Text { row: number(row)? },
         ["map", index] => Rumour::Map {
             index: number(index)?,
+            text: None,
         },
         ["leader", statistic, player] => Rumour::Leader {
             statistic: match statistic {
@@ -213,7 +233,8 @@ pub fn rumour(text: &str) -> Result<Option<Rumour>, String> {
 }
 
 impl Options {
-    /// Parses `<situation.toml> --step <up|down|left|right> --out <dir> [--hero <k>] [--input
+    /// Parses `<situation.toml> --offers` (the engine's offers and rumour alone, E24 M7 T6e2) or
+    /// `<situation.toml> --step <up|down|left|right> --out <dir> [--hero <k>] [--input
     /// <input>]... [--shot <ms>]... [--missing <slot>] [--rumour <rumour>] [--install <dir>] [--map
     /// <dir>] [--packs <dir>]`.
     ///
@@ -224,10 +245,15 @@ impl Options {
             (None, None, 0, Vec::new(), Vec::new());
         let (mut missing, mut told) = (None, None);
         let (mut install, mut map, mut packs, mut out) = (None, None, None, None);
+        let mut offers = false;
         let mut rest = args.iter();
         while let Some(arg) = rest.next() {
             if !arg.starts_with("--") && file.is_none() {
                 file = Some(PathBuf::from(arg));
+                continue;
+            }
+            if arg == "--offers" {
+                offers = true;
                 continue;
             }
             let value = rest
@@ -262,7 +288,11 @@ impl Options {
         }
         Ok(Self {
             file: file.ok_or("tavern: which situation?")?,
-            step: step.ok_or("tavern: --step is required")?,
+            step: match step {
+                Some(step) => step,
+                None if offers => [0, 0],
+                None => return Err("tavern: --step is required".into()),
+            },
             hero,
             inputs,
             shots,
@@ -271,7 +301,12 @@ impl Options {
             install: install.unwrap_or_else(files::default_install),
             map: map.unwrap_or_else(files::default_map),
             packs: packs.unwrap_or_else(files::default_packs),
-            out: out.ok_or("tavern: --out is required")?,
+            out: match out {
+                Some(out) => out,
+                None if offers => PathBuf::new(),
+                None => return Err("tavern: --out is required".into()),
+            },
+            offers,
         })
     }
 }
@@ -298,12 +333,7 @@ pub fn run(options: &Options) -> ExitCode {
 pub(crate) fn archives_of(install: &Path) -> Vec<PathBuf> {
     let data = crate::sounds::find_ci(install, "Data").unwrap_or_else(|_| install.join("Data"));
     crate::sounds::find_ci(&data, "Video.vid").map_or_else(
-        |_| {
-            vec![
-                Path::new(env!("CARGO_MANIFEST_DIR"))
-                    .join("../../../original-data/tavern-videos.vid"),
-            ]
-        },
+        |_| vec![h3_battle_client::assets::original_data().join("tavern-videos.vid")],
         |p| vec![p],
     )
 }
@@ -382,8 +412,13 @@ fn load(batch: &mut Batch, archives: &[LodArchive<'_>], name: &str) -> Result<()
 struct Run {
     open: ui::Open,
     held: Option<MessageBox>,
+    /// The Thieves' Guild's window over the dialog (E24 M6 T9, design-m6 §6.59).
+    guild: bool,
     closed: Option<String>,
 }
+
+/// The scan code of Enter, the Thieves' Guild's Exit's key.
+const ENTER: u16 = 0x1C;
 
 /// One input to `run` at its millisecond, the held hero screen of a slot made by `held`.
 fn give(
@@ -392,6 +427,15 @@ fn give(
     held: &dyn Fn(usize) -> Result<MessageBox, String>,
 ) -> Result<(), String> {
     let open = &mut run.open;
+    if run.guild {
+        // The guild's window takes them all; its Exit as play's (`crate::tavern_play`).
+        if input.verb == Verb::Key(ENTER) {
+            run.guild = false;
+            open.resume(input.at);
+            open.redrawn();
+        }
+        return Ok(());
+    }
     let moved = |open: &mut ui::Open, spot: Spot| -> Result<[i32; 2], String> {
         let at = point(open, spot)?;
         open.moved(at);
@@ -437,7 +481,10 @@ fn give(
                 run.held = Some(held(slot)?);
             }
             Answer::Recruit(slot) => run.closed = Some(format!("recruit {slot}")),
-            Answer::Thieves => run.closed = Some(String::from("thieves")),
+            Answer::Thieves => {
+                run.open.pause(input.at);
+                run.guild = true;
+            }
             Answer::Cancel => run.closed = Some(String::from("cancel")),
         }
         if run.closed.is_some() {
@@ -457,7 +504,9 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         (&options.install, &options.packs),
         options.hero,
     )?;
-    army::stepped(&mut begun, options.step)?;
+    if !options.offers {
+        army::stepped(&mut begun, options.step)?;
+    }
     let layout = files::load_layout(&options.map)?;
     let map_tables = files::load_tables(&options.map)?;
     let tables = h3_battle_client::assets::load(
@@ -507,17 +556,17 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         _ => None,
     };
     lines.push(format!("rumour {told:?}"));
-    let rumour = options.rumour.unwrap_or(told);
+    if options.offers {
+        return Ok(lines);
+    }
+    let rumour = options.rumour.clone().unwrap_or(told);
     if let Some(slot) = options.missing {
         view.tavern[slot] = None;
     }
-    let raw = h3_map::read(&begun.bytes, &Limits::default()).map_err(|e| e.to_string())?;
-    let map_rumours: Vec<String> = (raw.rumors.iter())
-        .map(|r| decode_windows_1252(r.text.as_bytes()))
-        .collect();
+    let rumour = rumour.map(|r| own(r, &begun.bytes));
     let text = rumour
         .as_ref()
-        .and_then(|r| tavern::rumour(&sources, &view, r, (&map_rumours, &[])));
+        .and_then(|r| tavern::rumour(&sources, &view, r, &BTreeMap::new()));
     let portraits = &map_tables.map.status.portraits;
     let (shown, texts) = tavern::of(&sources, &view, (text.as_deref(), false, true), portraits);
     let bugs = Bugs::Original;
@@ -541,6 +590,7 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
     let mut run = Run {
         open,
         held: None,
+        guild: false,
         closed: None,
     };
     let mut events: Vec<(u32, Option<Input>)> = (options.inputs.iter())
@@ -549,7 +599,7 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         .collect();
     // Inputs before the shots of their millisecond, each kind in its given order.
     events.sort_by_key(|(at, input)| (*at, input.is_none()));
-    fs::create_dir_all(&options.out).map_err(|e| format!("{}: {e}", options.out.display()))?;
+    writes::create_dir_all(&options.out).map_err(|e| format!("{}: {e}", options.out.display()))?;
     let mut batch = Batch::default();
     for (at, input) in events {
         if let Some(input) = input {
@@ -563,6 +613,10 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         }
         if run.closed.is_some() {
             lines.push(format!("shot {at} closed"));
+            continue;
+        }
+        if run.guild {
+            lines.push(format!("shot {at} guild"));
             continue;
         }
         let open = &run.open;
@@ -600,7 +654,7 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         }
         let screen = compose(&scene, &batch, layout.frame).map_err(|e| e.to_string())?;
         let png = options.out.join(format!("ours-{at}.png"));
-        fs::write(&png, h3_render::png::encode(&screen))
+        writes::write(&png, h3_render::png::encode(&screen))
             .map_err(|e| format!("{}: {e}", png.display()))?;
         lines.push(format!("shot {at}"));
         for [x, y, w, h] in boxes {
@@ -650,6 +704,10 @@ mod tests {
         assert_eq!(o.shots, [100]);
         assert_eq!(o.missing, Some(0));
         assert_eq!(o.rumour, Some(Some(Rumour::Text { row: 12 })));
+        assert!(!o.offers);
+        let offers = Options::parse(&args("a.toml --offers")).unwrap();
+        assert!(offers.offers);
+        assert_eq!((offers.step, offers.out), ([0, 0], PathBuf::new()));
         for bad in [
             "a.toml --out o",
             "a.toml --step up",
@@ -688,7 +746,11 @@ mod tests {
     #[test]
     fn the_rumours_parse() {
         assert_eq!(rumour("none"), Ok(None));
-        assert_eq!(rumour("map:2"), Ok(Some(Rumour::Map { index: 2 })));
+        let own = Rumour::Map {
+            index: 2,
+            text: None,
+        };
+        assert_eq!(rumour("map:2"), Ok(Some(own)));
         assert_eq!(
             rumour("leader:army:3"),
             Ok(Some(Rumour::Leader {

@@ -13,7 +13,7 @@ use crate::PROTOCOL_VERSION;
 use crate::map::{field, key_tables as battle_key_tables, options, wide};
 use crate::session::game::Clock;
 use crate::wire::game::{
-    Computer, GameKeyTables, GameManifest, HostRules, MapIdentity, MapOffer, OfferClock,
+    Computer, GameKeyTables, GameManifest, HostRules, MapIdentity, MapOffer, OfferClock, SeatKind,
 };
 use crate::wire::{Algorithm, GameOption, PackRef, WireU64};
 
@@ -57,9 +57,9 @@ pub fn manifest(rules: &GameRuleset, map: MapIdentity) -> GameManifest {
 /// their most).
 pub fn map_offer(
     (id, name): (&str, String),
-    (rules, setup): (&GameRuleset, &GameSetup),
+    (rules, setup, kinds): (&GameRuleset, &GameSetup, Vec<SeatKind>),
     map: MapIdentity,
-    (computer, clock): (Computer, &Clock),
+    (computer, clock, saves): (Computer, &Clock, bool),
 ) -> MapOffer {
     let (packs, profile, options, ruleset_hash) = identity(rules);
     MapOffer {
@@ -68,6 +68,7 @@ pub fn map_offer(
         size: setup.map.width,
         levels: setup.map.levels,
         players: setup.players.iter().map(|p| p.colour).collect(),
+        kinds,
         difficulty: setup.difficulty,
         packs,
         profile,
@@ -76,6 +77,7 @@ pub fn map_offer(
         map,
         computer,
         clock: offer_clock(clock),
+        saves,
     }
 }
 
@@ -85,7 +87,7 @@ pub fn map_offer(
 pub fn host_rules(
     id: &str,
     (rules, difficulty): (&GameRuleset, u8),
-    (computer, clock): (Computer, &Clock),
+    (computer, clock, saves): (Computer, &Clock, bool),
 ) -> HostRules {
     let (packs, profile, options, ruleset_hash) = identity(rules);
     HostRules {
@@ -97,6 +99,7 @@ pub fn host_rules(
         ruleset_hash,
         computer,
         clock: offer_clock(clock),
+        saves,
     }
 }
 
@@ -120,8 +123,8 @@ pub fn offer_clock(clock: &Clock) -> OfferClock {
     OfferClock {
         turn_ms: clock.turn_ms.map(ms),
         level_up_ms: clock.level_up_ms.map(ms),
-        battle_ms: ms(clock.battle.base_ms),
-        increment_ms: ms(clock.battle.increment_ms),
+        battle_ms: clock.battle.map(|battle| ms(battle.base_ms)),
+        increment_ms: clock.battle.map_or(0, |battle| ms(battle.increment_ms)),
     }
 }
 

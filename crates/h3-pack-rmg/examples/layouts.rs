@@ -1,4 +1,4 @@
-//! E30 T1b's baseline: phase 1's objectives (`h3_rmg::LayoutMeasure`, RMG-AIM-001 to -011) on the
+//! E30 T1b's baseline: phase 1's objectives (`h3_rmg::LayoutMeasure`, RMG-AIM-001 to -012) on the
 //! original's own layouts, and the original's time per map size. Port-only, `base:faithful`, the
 //! SoD format, the packs' whole template table.
 //!
@@ -13,7 +13,7 @@
 //! or, without it, each seed a count of 2 to 8 the template is kept for (with computer-only
 //! players beside them where it is kept for none without). It prints the tables of
 //! `docs/rules/surveys/E30-baseline.md`: the objectives' mean scores in per cent by water and
-//! levels and by template, the connections made by each way against whether their zones meet, the
+//! levels and by template, level 0's share of water, the connections made by each way against whether their zones meet, the
 //! growth of a zone's land with its base size, the runs refused. The cases depend on their index
 //! alone; the threads only share them out.
 //!
@@ -24,137 +24,19 @@
 
 use std::collections::BTreeMap;
 use std::process::ExitCode;
-use std::thread;
 use std::time::Instant;
 
 use h3_content::Ruleset;
 use h3_pack_rmg::{ORIGINAL_PACKS, compile_with_core};
 use h3_rmg::{
-    Choices, CrtRand, Fit, GenerateError, LayoutMeasure, LayoutObjective, MapFormat, MapSize,
-    Monsters, RmgRuleset, Settings, StepState, Trace, Water, Way, generate, kept_templates,
-    resolve_random,
+    GenerateError, LayoutMeasure, LayoutObjective, RmgRuleset, StepState, Trace, Way, generate,
 };
 
-const SIZES: [(MapSize, &str); 4] = [
-    (MapSize::Small, "S"),
-    (MapSize::Medium, "M"),
-    (MapSize::Large, "L"),
-    (MapSize::ExtraLarge, "XL"),
-];
-const WATERS: [(Water, &str); 3] = [
-    (Water::None, "none"),
-    (Water::Normal, "normal"),
-    (Water::Islands, "islands"),
-];
+mod cases;
+
+use cases::{Case, SIZES, WATERS, cases, mix, settings, shared_out, water};
+
 const AIMS: usize = LayoutObjective::ALL.len();
-
-/// splitmix64.
-fn mix(k: u64) -> u64 {
-    let mut z = k.wrapping_add(0x9E37_79B9_7F4A_7C15);
-    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-    z ^ (z >> 31)
-}
-
-/// One map to make: the template asked for, the settings, the seed.
-#[derive(Clone, Copy)]
-struct Case {
-    template: usize,
-    size: usize,
-    levels: usize,
-    water: usize,
-    /// The human or computer players, and the computer-only ones.
-    players: (u8, u8),
-    seed: u32,
-}
-
-fn settings(size: MapSize, two_levels: bool, water: Water, players: (u8, u8)) -> Settings {
-    let mut humans = [false; 8];
-    humans[0] = true;
-    let choices = Choices {
-        size,
-        two_levels,
-        humans,
-        towns: [None; 8],
-        players: Some(players.0),
-        teams: Some(0),
-        computers: Some(players.1),
-        computer_teams: Some(0),
-        water,
-        monsters: Some(Monsters::Normal),
-        format: MapFormat::SoD,
-    };
-    resolve_random(&choices, &mut CrtRand::new(0)).expect("the tab gives them")
-}
-
-/// The templates kept for a case's settings, as `generate` keeps them in `base:faithful`.
-fn kept(
-    part: &RmgRuleset,
-    size: usize,
-    levels: usize,
-    water: usize,
-    players: (u8, u8),
-) -> Vec<usize> {
-    let (side, levels) = (SIZES[size].0.side(), 1 + levels as i32);
-    let (humans, computers) = (i32::from(players.0), i32::from(players.1));
-    let fit = Fit::new(side, levels, WATERS[water].0, humans, computers);
-    kept_templates(part.templates(), fit)
-}
-
-/// Every case: per template and settings that keep it, `seeds` seeds.
-fn cases(part: &RmgRuleset, seeds: u64, players: Option<u8>) -> Vec<Case> {
-    let mut out = Vec::new();
-    // The counts asked for: without computer-only players first, then with them.
-    let alone: Vec<(u8, u8)> = match players {
-        Some(only) => vec![(only, 0)],
-        None => (2..=8).map(|p| (p, 0)).collect(),
-    };
-    let beside: Vec<(u8, u8)> = match players {
-        Some(_) => Vec::new(),
-        None => (1..8)
-            .flat_map(|p| (1..=8 - p).map(move |c| (p, c)))
-            .collect(),
-    };
-    for (size, levels, water) in (0..24).map(|k| (k / 6, k / 3 % 2, k % 3)) {
-        let lists: BTreeMap<(u8, u8), Vec<usize>> = alone
-            .iter()
-            .chain(&beside)
-            .map(|&p| (p, kept(part, size, levels, water, p)))
-            .collect();
-        for template in 0..part.templates().len() {
-            let of = |counts: &[(u8, u8)]| -> Vec<(u8, u8)> {
-                let keeps = |p: &&(u8, u8)| lists[*p].contains(&template);
-                counts.iter().filter(keeps).copied().collect()
-            };
-            let mut counts = of(&alone);
-            if counts.is_empty() {
-                counts = of(&beside);
-            }
-            if counts.is_empty() {
-                continue;
-            }
-            for k in 0..seeds {
-                let id = (((template * 24 + size * 6 + levels * 3 + water) as u64) << 32) + k;
-                let players = counts[(k % counts.len() as u64) as usize];
-                let list = &lists[&players];
-                // Water being set, the template's is the generation's first draw.
-                let seed = (0..)
-                    .map(|t: u64| (mix(id ^ mix(t)) & 0x7FFF_FFFF) as u32)
-                    .find(|&s| list[CrtRand::new(s).rand() as usize % list.len()] == template)
-                    .expect("a seed for every template kept");
-                out.push(Case {
-                    template,
-                    size,
-                    levels,
-                    water,
-                    players,
-                    seed,
-                });
-            }
-        }
-    }
-    out
-}
 
 /// The trace that measures step 6's end and stops there.
 #[derive(Default)]
@@ -162,6 +44,9 @@ struct Measure {
     template: usize,
     bases: Vec<i32>,
     layout: Option<LayoutMeasure>,
+    /// The sea's target, level 0's share of water.
+    target: Option<u16>,
+    sea: f64,
 }
 
 impl Trace for Measure {
@@ -171,7 +56,8 @@ impl Trace for Measure {
         if step == 6 {
             self.template = state.template.index;
             self.bases = state.template.zones.iter().map(|z| z.base_size).collect();
-            self.layout = LayoutMeasure::new(&state);
+            self.layout = LayoutMeasure::new(&state, self.target);
+            self.sea = water(&state);
         }
     }
 
@@ -183,13 +69,11 @@ impl Trace for Measure {
 type Outcome = Result<Measure, String>;
 
 fn measure(core: &Ruleset, part: &RmgRuleset, case: &Case) -> Outcome {
-    let s = settings(
-        SIZES[case.size].0,
-        case.levels == 1,
-        WATERS[case.water].0,
-        case.players,
-    );
-    let mut trace = Measure::default();
+    let s = case.settings();
+    let mut trace = Measure {
+        target: case.sea(),
+        ..Measure::default()
+    };
     match generate(core, part, &s, case.seed, &mut trace) {
         Err(GenerateError::Stopped { .. }) => {
             assert_eq!(trace.template, case.template, "the template sought");
@@ -284,33 +168,15 @@ impl Growth {
 
 fn baseline(core: &Ruleset, part: &RmgRuleset, seeds: u64, players: Option<u8>) {
     let cases = cases(part, seeds, players);
-    let threads = thread::available_parallelism().map_or(1, usize::from);
-    let mut outcomes: Vec<Option<Outcome>> = cases.iter().map(|_| None).collect();
-    thread::scope(|scope| {
-        let handles: Vec<_> = (0..threads)
-            .map(|t| {
-                let cases = &cases;
-                scope.spawn(move || {
-                    (t..cases.len())
-                        .step_by(threads)
-                        .map(|k| (k, measure(core, part, &cases[k])))
-                        .collect::<Vec<_>>()
-                })
-            })
-            .collect();
-        for handle in handles {
-            for (k, outcome) in handle.join().expect("no panic") {
-                outcomes[k] = Some(outcome);
-            }
-        }
-    });
+    let outcomes = shared_out(&cases, |case| measure(core, part, case));
     let mut refused: BTreeMap<String, u32> = BTreeMap::new();
     let mut settings: BTreeMap<(usize, usize), Tally> = BTreeMap::new();
     let mut templates: BTreeMap<(usize, bool), Tally> = BTreeMap::new();
     // (islands, across, meets) -> connections by land, shipyard, gates, monoliths, broken alone.
     let mut ways: BTreeMap<(bool, bool, bool), [u32; 6]> = BTreeMap::new();
     let mut growth = [Growth::default(), Growth::default()];
-    for (case, outcome) in cases.iter().zip(outcomes.into_iter().flatten()) {
+    let mut seas: BTreeMap<(usize, usize), Vec<f64>> = BTreeMap::new();
+    for (case, outcome) in cases.iter().zip(outcomes) {
         let (m, layout) = match &outcome {
             Ok(m) => (m, m.layout.as_ref().expect("measured")),
             Err(e) => {
@@ -328,6 +194,10 @@ fn baseline(core: &Ruleset, part: &RmgRuleset, seeds: u64, players: Option<u8>) 
             .or_default()
             .add(layout);
         growth[usize::from(islands)].add(m, layout);
+        if case.sea().is_some() {
+            let of = seas.entry((case.water, case.levels)).or_default();
+            of.push(100.0 * m.sea);
+        }
         for c in &layout.connections {
             let row = ways.entry((islands, c.across, c.meets)).or_default();
             row[0] += 1;
@@ -345,6 +215,24 @@ fn baseline(core: &Ruleset, part: &RmgRuleset, seeds: u64, players: Option<u8>) 
     header("water, levels");
     for ((water, levels), t) in &settings {
         println!("| {}, {} | {} |", WATERS[*water].1, levels + 1, t.row());
+    }
+    println!(
+        "\n| the sea: water, levels | mean % | least | quarter | median | three quarters | greatest | maps under 1 % |"
+    );
+    println!("|---|{}", "---:|".repeat(7));
+    for ((water, levels), shares) in &mut seas {
+        shares.sort_by(f64::total_cmp);
+        let n = shares.len();
+        let mean = shares.iter().sum::<f64>() / n as f64;
+        let at = [0, n / 4, n / 2, 3 * n / 4, n - 1].map(|k| format!("{:.1}", shares[k]));
+        let dry = shares.iter().filter(|s| **s < 1.0).count();
+        println!(
+            "| {}, {} | {mean:.1} | {} | {:.0} |",
+            WATERS[*water].1,
+            levels + 1,
+            at.join(" | "),
+            100.0 * dry as f64 / n as f64
+        );
     }
     for islands in [false, true] {
         header(if islands {

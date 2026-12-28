@@ -92,6 +92,7 @@ pub(super) fn map_texts(raw: &h3_map::RawMap) -> MapTexts {
             .collect(),
         timed: texts.timed,
         towns: texts.towns,
+        rumours: texts.rumours,
     }
 }
 

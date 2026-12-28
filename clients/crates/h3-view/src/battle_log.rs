@@ -351,10 +351,6 @@ pub enum Logged {
     /// The log scrolled by its buttons or the arrow keys (0x472DF0, 0x472E40, 0x472DB0; E17 M3
     /// T6c-2: the window's), by entries (up: negative).
     Scroll(i64),
-    /// A line the battle's host writes into the log as it is (E24 M8 T6b2, the map client lane's
-    /// request, *provisional*: a network battle's chess clock's warnings; the original's battle
-    /// writes none), at the host's time.
-    Line(String),
 }
 
 /// A stack as [`word`] names it: its creature's key in the catalogue and whether it is a war
@@ -399,7 +395,6 @@ pub fn word(
         | Logged::Scroll(_)
         | Logged::Unmark
         | Logged::Created { .. } => None,
-        Logged::Line(text) => Some(text.clone()),
         Logged::Summoned {
             side,
             creature,

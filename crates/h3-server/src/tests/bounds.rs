@@ -23,6 +23,14 @@ async fn a_game_past_its_command_limit_is_void() {
     let (client, game, _) = created(&running, "bot", Seat::Attacker).await;
     let mut watcher = greeted(&running).await;
     watcher.join(game, Seat::Spectator, None).await.unwrap();
+    // It watches before the game is played: a join that comes after the end is refused.
+    assert!(matches!(
+        watcher.recv().await,
+        Some(ServerMessage::Joined {
+            seat: Seat::Spectator,
+            ..
+        })
+    ));
     let (_, seen) = tokio::time::timeout(GAME_TIME, play(client, 3))
         .await
         .unwrap();

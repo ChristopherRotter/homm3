@@ -14,7 +14,11 @@ use alloc::vec::Vec;
 
 use h3_game::GameRuleset;
 use h3_kernel::Handle;
-use h3_protocol::wire::game::{AdventureEvent, Decision, GameEvent, GuardsSeen, OfferKind};
+use h3_protocol::wire::game::{
+    AdventureEvent, Decision, GameEvent, GuardsSeen, HeroChange, OfferKind,
+};
+
+use crate::spells;
 
 /// No creature of the original's: a handle the rules do not hold.
 pub const NONE: u16 = u16::MAX;
@@ -178,6 +182,8 @@ const NUMBERS: [(u16, &str); 146] = [
 pub struct Creatures {
     /// By handle.
     numbers: Vec<u16>,
+    /// The spells' by handle ([`crate::spells::number`]).
+    spells: Vec<u16>,
 }
 
 impl Creatures {
@@ -194,7 +200,11 @@ impl Creatures {
                     .map_or(NONE, |&(number, _)| number)
             })
             .collect();
-        Self { numbers }
+        let spells = (0..core.spells().len())
+            .filter_map(|index| u16::try_from(index).ok())
+            .map(|handle| spells::number(core, handle))
+            .collect();
+        Self { numbers, spells }
     }
 
     /// The original's number of the creature `handle` ([`NONE`] for a handle the rules do not
@@ -205,6 +215,13 @@ impl Creatures {
             .get(usize::from(handle))
             .copied()
             .unwrap_or(NONE)
+    }
+
+    /// The original's number of the spell `handle` (E24 M6 T9), the handle's own for one the rules
+    /// do not hold.
+    #[must_use]
+    pub fn spell(&self, handle: u16) -> u16 {
+        (self.spells.get(usize::from(handle)).copied()).unwrap_or(handle)
     }
 
     /// `decision` as a live visit asks it (E24 M5 T6e1, design §5.37: `super::visits::opened`):
@@ -235,7 +252,7 @@ impl Creatures {
     /// `event` as a visit keeps it (`engine::Visit`'s events): the creatures its readings name
     /// (`super::visits`: a hero's stack changed, an army dialog's stack, creatures joined, refused
     /// for want of room, none to recruit; since E24 M5 T9c3 the Sirens' losses and the Stables'
-    /// upgrade) numbered; every other event as the record's.
+    /// upgrade) and the spell a hero learns (E24 M6 T9) numbered; every other event as the record's.
     #[must_use]
     pub(super) fn event(&self, event: &GameEvent) -> GameEvent {
         let mut event = event.clone();
@@ -262,6 +279,10 @@ impl Creatures {
                 *from = self.number(*from);
                 *to = self.number(*to);
             }
+            GameEvent::HeroChanged {
+                change: HeroChange::LearnSpell { spell },
+                ..
+            } => *spell = self.spell(*spell),
             _ => {}
         }
         event

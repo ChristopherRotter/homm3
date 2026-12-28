@@ -278,7 +278,7 @@ same record (the day's construction, the available creatures, the guild's spells
        a level whose upgraded dwelling is ever built and the target that level's upgrade, else
        `NoUpgrade`; for a stack of a hero's army also the hero's type-6 specialty's target, whatever
        the town's faction and dwellings (Gelu's, Dracon's: HER-ADV-010, `h3_towns::upgrade_targets`,
-       E09 T92d; away from a town `TWN-STUB-32`); the price per resource
+       E09 T92d; away from a town the game's `Manage::Upgrade`, GAM-MAN-004, E12 T46); the price per resource
        max(0, target's cost − creature's cost) × count in 64 bits (T-31 fixed by construction,
        `TWN-QUIRK-26`, as the Hill Fort's `upgrade_price`). Confirmed by batch TWN-7's TWN-7-9
        (the difference times the count; a specialty's target in the town screen only).
@@ -1068,3 +1068,5 @@ same record (the day's construction, the available creatures, the guild's spells
   computer's Town Portal (TWN-TPT-004, built E09 T92c after a blind re-read).
 - 2026-12-15 (E09 T92 `shared/`; decision 336): point 2's upgrade takes a hero's type-6 specialty's
   target (E09 T92d, `TWN-STUB-23` lifted).
+- 2026-12-22 (E12 T46; E12 decision 92): point 6's upgrade names the specialty's away from a town,
+  the game's own command (`Manage::Upgrade`, GAM-MAN-004; `TWN-STUB-32` lifted).

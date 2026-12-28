@@ -1,0 +1,204 @@
+0 top map 63a5e4
+0 cursor 1 1 700 300
+0 due 150
+0 counters 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 shown 0 0 0 0 0 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 1 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 1 0 0
+0 hovered -1
+0 list 2 4
+0 split 0
+0 screen 0 0 800 600 -
+33 cursor 1 1 232 470
+50 screen 0 0 800 600 -
+100 screen 0 0 800 600 -
+150 screen 0 0 800 600 5a7ea4e3191eff40
+150 top town 64372c
+150 items 100:6:0 101:2:0 102:2:0 103:2:0 104:2:0 105:2:0 106:2:0 107:2:0 108:2:-1 109:2:-1 110:2:-1 111:2:-1 112:2:-1 113:2:-1 114:2:-1 115:2:1 116:2:1 117:2:1 118:2:1 119:2:1 120:2:1 121:2:1 122:2:-1 123:2:1 124:2:-1 125:2:1 126:2:0 127:2:0 128:2:0 129:2:0 130:2:0 131:2:0 132:2:0 133:2:-1 134:2:-1 135:2:-1 136:2:-1 137:2:-1 138:2:-1 139:2:-1 140:2:1 141:2:1 142:2:1 143:2:1 144:2:1 145:2:1 146:2:1 147:6:-1 148:6:-1 149:6:-1 150:6:8 151:6:-1 152:6:0 153:14:0 154:14:0 155:6:6 156:6:8 157:6:10 158:6:0 159:6:0 160:6:-1 163:4:1 164:6:58 165:2:0 166:2:0 167:2:0 168:2:0 169:2:0 170:2:0 171:2:0 172:6:-1 173:2:-1 174:2:-1 175:2:-1 176:2:-1 177:2:-1 178:2:-1 179:2:-1 1000:6:-1 1001:6:-1 1002:6:-1 1003:6:-1 1004:6:-1 1005:6:-1 1006:6:-1 1007:6:-1 1008:6:-1 1009:6:-1 1010:6:-1 1011:6:-1 1012:6:-1 1013:6:-1 1014:6:-1 1015:6:-1 30720:6:4
+150 label 108 0
+150 label 109 0
+150 label 110 0
+150 label 111 0
+150 label 112 0
+150 label 113 0
+150 label 114 0
+150 label 133 0
+150 label 134 0
+150 label 135 0
+150 label 136 0
+150 label 137 0
+150 label 138 0
+150 label 139 0
+150 label 149 [the map's text]
+150 label 160 500
+150 label 172 +12
+150 label 1001 20
+150 label 1002 10
+150 label 1003 20
+150 label 1004 10
+150 label 1005 10
+150 label 1006 10
+150 label 1007 20000
+150 label 1008 [GENRLTXT:63]: 1, [GENRLTXT:64]: 1, [GENRLTXT:65]: 1
+200 screen 0 0 800 600 2ca3005a18ddbf6e
+250 screen 0 0 800 600 3dff6b11352d3d4c
+250 cursor 1 0 232 470
+250 due 300
+300 due 450
+400 screen 745 415 792 430 ca1445285a4f31c3
+400 item 152 7 0
+429 screen 233 422 778 488 a24a73438b1e041d
+429 cursor 1 0 768 422
+450 screen 745 415 792 430 38fd0638d8efe35d
+450 item 152 6 0
+462 screen 700 300 778 440 66072e6e79228579
+462 cursor 1 0 700 300
+500 screen 745 415 792 430 0ba9c8af61223799
+500 item 152 7 0
+528 screen 700 300 778 442 4af0953e59979a42
+528 cursor 1 0 768 424
+550 screen 745 415 792 430 9c2d6dafc80d64b2
+550 item 152 6 0
+561 screen 700 300 778 442 66072e6e79228579
+561 cursor 1 0 700 300
+600 due 750
+650 screen 64 204 710 600 b780fa9dc3aa4da7
+650 top message 63db40
+650 cursor 0 0 64 587
+650 over 272 204 256 192
+650 over-item 1 6 -1 [other: 25 characters]
+650 over-item 200 6 -1
+650 over-item 201 6 -1
+650 over-item 202 6 -1
+650 over-item 203 6 -1
+650 over-item 204 6 -1
+650 over-item 205 6 -1
+650 over-item 206 6 -1
+650 over-item 207 6 -1
+650 over-item 208 6 -1
+650 over-item 209 6 -1
+650 over-item 210 6 -1
+650 over-item 30722 6 -1
+650 over-item 30822 6 -1
+759 screen 64 100 310 600 7953bc1fd1c7cb8d
+759 cursor 0 0 300 100
+850 screen 368 335 432 365 04c9b811d1061609
+850 over 272 204 256 192
+850 over-item 1 6 -1 [other: 25 characters]
+850 over-item 200 6 -1
+850 over-item 201 6 -1
+850 over-item 202 6 -1
+850 over-item 203 6 -1
+850 over-item 204 6 -1
+850 over-item 205 6 -1
+850 over-item 206 6 -1
+850 over-item 207 6 -1
+850 over-item 208 6 -1
+850 over-item 209 6 -1
+850 over-item 210 6 -1
+850 over-item 30722 7 -1
+850 over-item 30822 6 -1
+858 screen 300 100 410 368 61e390e1721b1c3d
+858 cursor 0 0 400 350
+900 screen 368 335 432 365 441155c0fa0c0d0b
+900 over 272 204 256 192
+900 over-item 1 6 -1 [other: 25 characters]
+900 over-item 200 6 -1
+900 over-item 201 6 -1
+900 over-item 202 6 -1
+900 over-item 203 6 -1
+900 over-item 204 6 -1
+900 over-item 205 6 -1
+900 over-item 206 6 -1
+900 over-item 207 6 -1
+900 over-item 208 6 -1
+900 over-item 209 6 -1
+900 over-item 210 6 -1
+900 over-item 30722 6 -1
+900 over-item 30822 6 -1
+924 screen 300 100 410 368 7953bc1fd1c7cb8d
+924 cursor 0 0 300 100
+950 screen 368 335 432 365 04c9b811d1061609
+950 over 272 204 256 192
+950 over-item 1 6 -1 [other: 25 characters]
+950 over-item 200 6 -1
+950 over-item 201 6 -1
+950 over-item 202 6 -1
+950 over-item 203 6 -1
+950 over-item 204 6 -1
+950 over-item 205 6 -1
+950 over-item 206 6 -1
+950 over-item 207 6 -1
+950 over-item 208 6 -1
+950 over-item 209 6 -1
+950 over-item 210 6 -1
+950 over-item 30722 7 -1
+950 over-item 30822 6 -1
+957 screen 300 100 410 368 61e390e1721b1c3d
+957 cursor 0 0 400 350
+1000 screen 368 335 432 365 441155c0fa0c0d0b
+1000 over 272 204 256 192
+1000 over-item 1 6 -1 [other: 25 characters]
+1000 over-item 200 6 -1
+1000 over-item 201 6 -1
+1000 over-item 202 6 -1
+1000 over-item 203 6 -1
+1000 over-item 204 6 -1
+1000 over-item 205 6 -1
+1000 over-item 206 6 -1
+1000 over-item 207 6 -1
+1000 over-item 208 6 -1
+1000 over-item 209 6 -1
+1000 over-item 210 6 -1
+1000 over-item 30722 6 -1
+1000 over-item 30822 6 -1
+1023 screen 300 100 410 368 7953bc1fd1c7cb8d
+1023 cursor 0 0 300 100
+1100 screen 368 335 432 365 04c9b811d1061609
+1100 over 272 204 256 192
+1100 over-item 1 6 -1 [other: 25 characters]
+1100 over-item 200 6 -1
+1100 over-item 201 6 -1
+1100 over-item 202 6 -1
+1100 over-item 203 6 -1
+1100 over-item 204 6 -1
+1100 over-item 205 6 -1
+1100 over-item 206 6 -1
+1100 over-item 207 6 -1
+1100 over-item 208 6 -1
+1100 over-item 209 6 -1
+1100 over-item 210 6 -1
+1100 over-item 30722 7 -1
+1100 over-item 30822 6 -1
+1122 screen 300 100 410 368 61e390e1721b1c3d
+1122 cursor 0 0 400 350
+1150 screen 272 204 536 568 179c6d919c3f5a96
+1150 top town 64372c
+1150 cursor 1 0 400 350
+1150 due 1300
+1150 item 1001 7 -1 20
+1250 screen 346 544 792 572 c252f85e3e043a59
+1250 item 151 6 -1 [GENRLTXT:601][other: 4 characters]
+1250 item 30720 7 4
+1254 screen 400 350 778 577 b2728f54cbb59b64
+1254 cursor 1 0 768 559
+1300 screen 744 544 792 572 b897fa66bfe5d52d
+1300 item 30720 6 4
+1320 screen 700 300 778 577 2afc87af557c7133
+1320 cursor 1 0 700 300
+1350 screen 744 544 792 572 3f656fd61bf53ecb
+1350 item 30720 7 4
+1353 screen 700 300 778 577 b2728f54cbb59b64
+1353 cursor 1 0 768 559
+1400 screen 744 544 792 572 b897fa66bfe5d52d
+1400 item 30720 6 4
+1419 screen 700 300 778 577 2afc87af557c7133
+1419 cursor 1 0 700 300
+1450 screen 346 558 402 568 66072e6e79228579
+1450 due 1600
+1450 item 151 6 -1
+1500 screen 346 544 792 572 3f656fd61bf53ecb
+1500 item 151 6 -1 [GENRLTXT:601][other: 4 characters]
+1500 item 30720 7 4
+1518 screen 700 300 778 577 b2728f54cbb59b64
+1518 cursor 1 0 768 559
+1550 screen 744 544 792 577 -
+1550 top map 63a5e4

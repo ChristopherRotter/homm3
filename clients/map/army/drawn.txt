@@ -7,6 +7,9 @@ closed-garrison-give c21988f218257639 125,102 -
 closed-garrison-take 00b81de6e66340f1 125,102 -
 closed-guards 117f3a16570d3d85 125,102 -
 closed-room 83faa52946f5e8fb 125,102 -
+described-luck b1f776ba15ef118d 125,102 217,228 2,2
+described-morale e42f0995e1c10f36 125,102 163,228 2,2
+described-released bf1bcfa7a95acf40 125,102 - 20,0
 garrison 5587681176aa70f3 125,102 -
 garrison-ally aa1eab26c17febc2 125,102 -
 garrison-ally-held e2d63446b820348a 125,102 308,260
@@ -18,6 +21,7 @@ garrison-fixed-twice 6f5f44b45118eeeb 125,102 246,260
 garrison-held f19a087896289c4b 125,102 308,260 2,0
 garrison-hover-lower 573baaee5a54b6da 125,102 308,356
 garrison-hover-upper d82181a9d480a56f 125,102 246,260
+garrison-magic 5587681176aa70f3 125,102 -
 garrison-swap 487f00ab12522207 125,102 246,260
 garrison-view 5a3a2add52e418f5 125,102 - 2,4
 guards baec9d8b627d3ba4 125,102 -
@@ -51,6 +55,8 @@ select-upper 3a70d17c1a841725 125,102 -
 select-view 5d6e0c26317c6e35 125,102 308,356
 shift-hover a51035eec41ccfac 125,102 618,356
 split-cancel baec9d8b627d3ba4 125,102 -
+split-key 3651b23eb77a7650 125,102 -
+split-key-none baec9d8b627d3ba4 125,102 -
 split-mode 3651b23eb77a7650 125,102 -
 split-mode-hover 74876f7d0e2c9028 125,102 432,260
 split-mode-swap 80d5468400d93206 125,102 246,356

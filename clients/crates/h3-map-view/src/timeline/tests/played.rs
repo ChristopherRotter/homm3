@@ -5,7 +5,7 @@
 
 use super::*;
 
-use crate::casts::{CLOSED, DISGUISE, VISIONS};
+use crate::casts::{CLOSED, DISGUISE, VIEW_AIR, VIEW_EARTH, VISIONS};
 use crate::live::Cast;
 use crate::reach::Closing;
 use crate::replay::Replay;
@@ -241,4 +241,39 @@ fn visions_sounds_before_its_box_and_disguise_as_fly() {
         }
         assert_eq!(l.run(300, &actions[&300]), Err(Unplayable::Spell(spell)));
     }
+}
+
+#[test]
+fn the_view_of_the_world_s_close_spends_the_cast() {
+    // E24 M6 T6g (design-m6 §6.47): View Earth and View Air given at their window's close (here
+    // the book's 300): the whole screen drawn, the engine's points spent, the adventure cursor;
+    // a cast that spent nothing leaves them.
+    let given = |spell: u8, spent: Option<u32>| Cast {
+        spell,
+        spent,
+        mana: 18,
+        ..engine("cast-fly", None)
+    };
+    for spell in [VIEW_EARTH, VIEW_AIR] {
+        for bugs in [Bugs::Original, Bugs::Fixed] {
+            let l = played("cast-fly", bugs, (given(spell, Some(250)), None), 299);
+            assert_eq!((l.next_cast, l.kingdom.heroes[0].mana), (0, 30));
+            let l = played("cast-fly", bugs, (given(spell, Some(250)), None), 300);
+            assert!(!l.state(300).book && l.next_cast == 1);
+            assert_eq!(l.kingdom.heroes[0].mana, 18);
+            assert_eq!([l.cursor.kind, l.cursor.frame], [CURSOR_TYPE, 0]);
+        }
+    }
+    let l = played("cast-fly", Bugs::Fixed, (given(VIEW_AIR, None), None), 300);
+    assert_eq!((l.next_cast, l.kingdom.heroes[0].mana), (1, 30));
+    // A recording's spent at another millisecond than its close's: refused.
+    let (mut start, actions, _, _) = casting("cast-fly");
+    start.casts[0].spell = VIEW_EARTH;
+    start.casts[0].spent = Some(301);
+    let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+    for t in 1..300 {
+        l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
+            .unwrap();
+    }
+    assert_eq!(l.run(300, &actions[&300]), Err(Unplayable::Cast(300)));
 }

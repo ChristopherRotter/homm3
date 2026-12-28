@@ -53,3 +53,23 @@ steps = [
   "move:578,214", "shot:join-hover", "click:578,214", "shot:join-pressed",
   "click:578,495", "unmask", "shot:stage1",
 ]
+
+[[recipe]]
+id = "net-stages"
+what = "§8.46: the buttons with and without a name in both stages (the types but Online disabled once a name is removed: `multiplayer_session_list_draw`), Escape from stage 2 (the status line kept), TCP/IP a second time (item 126 made once, hidden with stage 1: no address), the scroll bar's arrows with no session"
+steps = [
+  "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,180", "check:multiplayer",
+  "type:Anna", "shot:named",
+  "key:BackSpace", "key:BackSpace", "key:BackSpace", "key:BackSpace", "shot:unnamed",
+  "move:578,157", "shot:hot-seat-hover", "click:578,157", "shot:hot-seat-refused",
+  "type:Anna", "shot:named-again",
+  "click:578,271", "mask:180,96,620,124", "shot:stage2",
+  "move:400,80", "shot:address-hover",
+  "down:518,143", "shot:arrow-press", "up", "shot:arrow-up",
+  "down:518,458", "shot:arrow-down-press", "up", "shot:arrow-down-up",
+  "move:578,214", "shot:join-hover", "key:Escape", "shot:escaped",
+  "move:350,300", "shot:map-hover",
+  "click:578,271", "shot:second", "move:400,80", "shot:second-hover",
+  "key:BackSpace", "key:BackSpace", "key:BackSpace", "key:BackSpace", "shot:second-unnamed",
+  "key:Escape", "shot:stage1-unnamed", "unmask", "key:Escape", "check:new_game_menu", "shot:closed",
+]

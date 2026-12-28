@@ -738,7 +738,9 @@ fn a_gate_leads_to_its_pair_without_a_draw() {
             };
             assert_eq!(outcome, met);
         } else {
-            fought_at(&outcome, pair, HeroId::new(2));
+            // E31's quick battle: Red sees Blue's hero only since the jump explored the pair.
+            let battle = fought_at(&outcome, pair, HeroId::new(2));
+            assert_eq!(battle.newly, Viewers::NONE.with(RED));
         }
     }
     assert_eq!(draws, stream());
@@ -983,6 +985,7 @@ fn a_viewer_is_told_the_ends_of_a_jump_it_sees_never_a_hidden_one() {
                 owner: RED,
                 pos: exit,
                 boat: None,
+                facing: 2,
             };
             let seen_by = Viewers::NONE.with(BLUE);
             (events.len() - 2, AdventureEvent { kind, seen_by })
@@ -1354,4 +1357,6 @@ fn an_enemy_on_the_entrances_own_whirlpool_is_a_candidate() {
     assert!(jumps(&events).is_empty());
     let battle = fought_at(&outcome, p(3, 1), blue);
     assert_eq!(battle.battlefield, Some(key("t:boats")));
+    // The exit beside the entrance, in Red's sight before the jump: nobody newly sees Blue's hero.
+    assert_eq!(battle.newly, Viewers::NONE);
 }

@@ -71,6 +71,17 @@ fn at(state: &AdventureState) -> (Pos, u32) {
     (hero.pos, hero.movement)
 }
 
+/// The points of a move asked, step by step.
+fn lefts(
+    moved: Result<MovePoints, AdventureCommandError>,
+) -> Result<Vec<u32>, AdventureCommandError> {
+    moved.map(|moved| {
+        (0..moved.len())
+            .filter_map(|step| moved.left(step))
+            .collect()
+    })
+}
+
 /// The points each `HeroStepped` of `events` tells.
 fn points(events: &[AdventureEvent]) -> Vec<Option<u32>> {
     events
@@ -150,7 +161,7 @@ fn the_move_s_points_are_moveheros_from_any_points_and_name_the_step_they_do_not
     let context = (&rules.0, &rules.1, &heroes[..]);
     // From the hero's own points: each step's points as `MoveHero` tells them.
     let own = state.hero(HERO).unwrap().movement;
-    let points = state.move_points(context, (RED, HERO), &row(4), own);
+    let points = lefts(state.move_points(context, (RED, HERO), &row(4), own));
     let mut told = Vec::new();
     let command = AdventureCommand::MoveHero {
         hero: HERO,
@@ -166,7 +177,7 @@ fn the_move_s_points_are_moveheros_from_any_points_and_name_the_step_they_do_not
     assert_eq!(points, Ok(vec![1200, 1100, 1000, 900]));
     // From 250: 50 left after the second step drop to 0, so the third is not paid.
     assert_eq!(
-        state.move_points(context, (RED, HERO), &row(4), 250),
+        lefts(state.move_points(context, (RED, HERO), &row(4), 250)),
         Err(AdventureCommandError::TooFewPoints {
             step: 2,
             cost: 100,
@@ -177,11 +188,11 @@ fn the_move_s_points_are_moveheros_from_any_points_and_name_the_step_they_do_not
     // exception), whose 41 left drop to 0.
     let diagonal = [p(1, 1), p(2, 1)];
     assert_eq!(
-        state.move_points(context, (RED, HERO), &diagonal, 241),
+        lefts(state.move_points(context, (RED, HERO), &diagonal, 241)),
         Ok(vec![100, 0])
     );
     assert_eq!(
-        state.move_points(context, (RED, HERO), &diagonal, 141),
+        lefts(state.move_points(context, (RED, HERO), &diagonal, 141)),
         Err(AdventureCommandError::TooFewPoints {
             step: 1,
             cost: 100,
@@ -191,12 +202,12 @@ fn the_move_s_points_are_moveheros_from_any_points_and_name_the_step_they_do_not
     // `MoveHero`'s other errors; nothing written.
     let before = state.clone();
     assert_eq!(
-        state.move_points(context, (RED, HERO), &[p(2, 0)], own),
+        lefts(state.move_points(context, (RED, HERO), &[p(2, 0)], own)),
         Err(AdventureCommandError::NotNeighbour { step: 0 })
     );
     state.heroes[0].owner = PlayerId::new(1);
     assert_eq!(
-        state.move_points(context, (RED, HERO), &row(1), own),
+        lefts(state.move_points(context, (RED, HERO), &row(1), own)),
         Err(AdventureCommandError::NotYourHero(HERO))
     );
     state.heroes[0].owner = RED;

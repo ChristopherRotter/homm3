@@ -11,16 +11,19 @@ use core::num::NonZeroU16;
 
 use h3_adventure::search::SearchPortal;
 use h3_adventure::{
-    AdventureSpell, AdventureSpellDef, ObjectSetup, Pos, Scenery, SpellParams, TileMask,
+    AdventureSpell, AdventureSpellDef, ObjectSetup, Pos, Scenery, SearchFog, SearchMode,
+    SpellParams, TileMask,
 };
 use h3_content::{HeroEffectDef, SecondarySkillDef, SpellCategory, SpellDef, SpellId};
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_heroes::{HeroChange, HeroDetails};
+use h3_kernel::{Rng, StreamId};
 
 use super::{answer, destination};
 use crate::computer::fight::Fighter;
 use crate::computer::plan::reach::jumps;
 use crate::computer::plan::tests::{jump_rules, spell};
+use crate::computer::turn::{self, planning};
 use crate::tests::{key, setup};
 use crate::{GameRuleset, GameSetup, GameState};
 
@@ -139,7 +142,7 @@ fn portal_of(
         on_map,
         details: &details,
     };
-    jumps(state, rules, hero).portal
+    jumps(state, rules, (hero, false)).portal
 }
 
 /// A ground of type `k` lying on `tile`.
@@ -204,7 +207,7 @@ fn below_advanced_the_jump_is_offered_where_the_engine_s_nearest_town_is_the_sea
     let rules = portal_rules();
     let at = |state: &GameState, mastery: u8| {
         let hero = state.adventure().hero(HERO).unwrap();
-        answer(state, &rules, hero, (portal(&rules), mastery))
+        answer(state, &rules, (hero, false), (portal(&rules), mastery))
     };
     let offered = |mastery| {
         Some(SearchPortal {
@@ -271,6 +274,98 @@ fn below_advanced_the_jump_is_offered_where_the_engine_s_nearest_town_is_the_sea
 
 // covers: CPU-PLN-011, TWN-TPT-004
 #[test]
+fn the_fair_variant_is_offered_a_jump_only_where_a_human_s_cast_goes_there() {
+    // AI-Q101: with or without the slips, on a computer's seat or a human's, the fair variant's
+    // answer is the human's cast's: none on Cursed Ground, none out of an anti-magic garrison,
+    // none below Advanced where the team's nearest town (an ally's, or red's on the other level)
+    // is not the search's; the points are the walk's. The faithful one's on a computer's seat with
+    // the slips is every jump.
+    for (slips, human) in [(true, false), (true, true), (false, false), (false, true)] {
+        let rules = portal_rules_with(slips);
+        let state = |edit: &dyn Fn(&mut GameSetup)| {
+            portal_game(&rules, 0, |s| {
+                s.players[0].human = human;
+                s.heroes[0].pos = BESIDE_T1;
+                edit(s);
+            })
+        };
+        let at = |state: &GameState, fair: bool, mastery: u8| {
+            let hero = state.adventure().hero(HERO).unwrap();
+            answer(state, &rules, (hero, fair), (portal(&rules), mastery)).map(|jump| jump.price)
+        };
+        let open = slips && !human;
+        let faithful = |none: bool| (open || !none).then_some(300);
+        // T0 the nearest town of red's team: offered to both at every mastery.
+        let own = state(&|_| {});
+        for fair in [false, true] {
+            let prices = [0, 1, 2, 3].map(|mastery| at(&own, fair, mastery));
+            assert_eq!(prices, [Some(300), Some(300), Some(300), Some(200)]);
+        }
+        let allied = state(&|s| s.players[1].team = 0);
+        let below = state(&two_levels);
+        for elsewhere in [&allied, &below] {
+            for (mastery, none) in [(0, true), (1, true), (2, false)] {
+                let case = (slips, human, mastery);
+                let price = at(elsewhere, true, mastery);
+                assert_eq!(price, (!none).then_some(300), "{case:?}");
+                assert_eq!(at(elsewhere, false, mastery), faithful(none), "{case:?}");
+            }
+        }
+    }
+    // The hero's ground, at any mastery (the jumps' rules: they hold both grounds).
+    let rules = jump_rules(64);
+    let on = |object: ObjectSetup| {
+        let mut computer = setup();
+        computer.players[0].human = false;
+        computer.map.objects.push(object);
+        GameState::new(&rules, &computer, 7).unwrap()
+    };
+    let here = Pos::new(0, 0, 0);
+    let cursed = on(ground(&rules, "t:cursed_ground", here));
+    let garrison = on(ObjectSetup {
+        holds: h3_adventure::Holds::Garrison {
+            army: vec![],
+            removable: true,
+        },
+        owner: Some(RED),
+        ..crate::computer::objects::tests::object(&rules, "t:anti_garrison", here)
+    });
+    for state in [&cursed, &garrison] {
+        let hero = state.adventure().hero(HERO).unwrap();
+        let spell = spell(&rules, "t:portal");
+        for mastery in 0..=3 {
+            assert_eq!(answer(state, &rules, (hero, true), (spell, mastery)), None);
+            assert!(answer(state, &rules, (hero, false), (spell, mastery)).is_some());
+        }
+    }
+}
+
+// covers: CPU-PLN-011, CPU-TWN-005, CPU-TRN-007
+#[test]
+fn a_hero_s_planning_searches_with_its_variant_s_jumps() {
+    // An ally's town the team's nearest: the turn's planning and the walk's replan offer the jump
+    // to the faithful variant alone (AI-Q101).
+    let rules = portal_rules_with(true);
+    let state = portal_game(&rules, 1, |s| {
+        s.heroes[0].pos = BESIDE_T1;
+        s.players[1].team = 0;
+    });
+    let hero = state.adventure().hero(HERO).unwrap();
+    let mut rng = Rng::for_stream(9, StreamId::seat(0));
+    let turn = turn::start(&state, &rules, RED, None, &mut rng);
+    for mode in [SearchMode::Plan, SearchMode::Replan] {
+        for (fog, offered) in [(SearchFog::Computer, true), (SearchFog::Human, false)] {
+            let marks = (&[][..], mode, fog);
+            let jump = planning(&state, &rules, &turn, hero, marks, |p| {
+                p.jumps.portal.is_some()
+            });
+            assert_eq!(jump, Some(offered), "{mode:?} {fog:?}");
+        }
+    }
+}
+
+// covers: CPU-PLN-011, TWN-TPT-004
+#[test]
 fn with_the_slips_a_computer_s_jump_is_the_search_s_wherever_it_lands() {
     // E09 T92c: under AI-QUIRK-1's flag the engine's cast for a computer red is the original
     // computer's jump to its own nearest town on the hero's level: every jump the search offers.
@@ -279,7 +374,7 @@ fn with_the_slips_a_computer_s_jump_is_the_search_s_wherever_it_lands() {
     let rules = portal_rules_with(true);
     let at = |state: &GameState, mastery: u8| {
         let hero = state.adventure().hero(HERO).unwrap();
-        answer(state, &rules, hero, (portal(&rules), mastery))
+        answer(state, &rules, (hero, false), (portal(&rules), mastery))
     };
     let offered = |mastery| {
         Some(SearchPortal {

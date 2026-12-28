@@ -191,7 +191,6 @@ fn decisions() -> Vec<(Decision, Option<Notice>, Option<Answer>)> {
         (
             Decision::Exchange {
                 hero: 0,
-                garrison: 3,
                 object: OBJECT,
                 removable: true,
                 army: Vec::new(),
@@ -352,6 +351,47 @@ fn each_decision_s_notice_and_its_closing_answer() {
         assert_eq!(Notice::of(&decision), notice, "{decision:?}");
         assert_eq!(closing(&decision), answer, "{decision:?}");
     }
+}
+
+#[test]
+fn a_decision_s_visitor_is_the_hero_whose_visit_asks_it() {
+    // E24 M8 T10: every decision of a visit names its hero; a walk the server steps on and a town's
+    // windows none, whatever hero of the town's they name.
+    for (decision, ..) in decisions() {
+        let hero = match &decision {
+            Decision::Walk { .. } => None,
+            Decision::University { visit, .. }
+                if matches!(visit.place, UniversitySeen::Town { .. }) =>
+            {
+                None
+            }
+            Decision::Market { market } if matches!(market.place, MarketSeen::Town { .. }) => None,
+            _ => Some(0),
+        };
+        assert_eq!(visitor(&decision), hero, "{decision:?}");
+    }
+    assert_eq!(visitor(&Decision::Walk { hero: 0 }), None);
+    let university = Decision::University {
+        visit: UniversityVisit {
+            hero: 3,
+            place: UniversitySeen::Object { object: OBJECT },
+            skills: Vec::new(),
+            price: Vec::new(),
+        },
+        slots: Vec::new(),
+    };
+    assert_eq!(visitor(&university), Some(3));
+    let garrison = Decision::Hire {
+        hire: Hire {
+            target: HireTarget::Garrison { town: 2 },
+            source: HireSeen::Object {
+                object_type: 1,
+                anchor: ANCHOR,
+            },
+            creatures: Vec::new(),
+        },
+    };
+    assert_eq!(visitor(&garrison), None);
 }
 
 #[test]

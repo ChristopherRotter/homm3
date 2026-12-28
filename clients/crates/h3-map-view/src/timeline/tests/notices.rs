@@ -152,6 +152,7 @@ fn the_town_screen_hosted_asked_by_its_slot_and_closed_with_its_visitor_chosen()
     let asked = TownAsked {
         at: 4,
         opened: TownOpened::Listed(0),
+        door: Some(Pos { x: 6, y: 6, z: 0 }),
         waiting: false,
     };
     assert_eq!(l.town_asked(), Some(asked));
@@ -263,6 +264,7 @@ fn the_hero_screen_hosted_asked_by_its_slot_and_closed() {
     let asked = HeroAsked {
         at: 1,
         place: 0,
+        id: None,
         waiting: false,
     };
     assert_eq!(l.hero_asked(), Some(asked));
@@ -324,6 +326,7 @@ fn the_selected_hero_clicked_on_the_map_asks_the_hosted_hero_screen() {
         Some(HeroAsked {
             at: 1,
             place: 0,
+            id: None,
             waiting: false,
         })
     );

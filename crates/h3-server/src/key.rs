@@ -2,8 +2,9 @@
 //! server's identity across its addresses, which signs its welcomes. Written once into the data
 //! directory at the first start, from OS randomness, and read at every start. A key file that does
 //! not read or parse stops the start: a new key is a new identity whose pins all break, so the
-//! server never writes one over it. The file is the data directory's one secret (mode 0600 on
-//! Unix); a client's pin of the key, not the file, is what an operator who loses it loses.
+//! server never writes one over it. The file is a secret (mode 0600 on Unix), as the open games'
+//! journals beside it are (their seeds and seats' tokens, `crate::journal`); a client's pin of the
+//! key, not the file, is what an operator who loses it loses.
 //!
 //! A list's key (E16 M6 T5, `h3-server list-key`) is the same kind of key in a file of the
 //! operator's choosing, which signs lists of servers (`crate::lists`).
@@ -24,6 +25,12 @@ use crate::Error;
 
 /// The key file's name in the data directory.
 pub(crate) const KEY_FILE: &str = "server.key";
+
+/// What the key file holds while a restore fills the data directory (E22 M2 T2), and after one that
+/// was cut short: no key, so no build's start serves from it (this one says why), and none writes a
+/// new key over it.
+pub(crate) const UNFINISHED: &str =
+    "an unfinished restore: empty this directory and restore again\n";
 
 /// The server's signing key.
 pub(crate) struct ServerKey(SigningKey);
@@ -50,6 +57,7 @@ impl ServerKey {
     pub(crate) fn at(path: &Path, create: bool) -> Result<Self, Error> {
         let failed = |e: &dyn fmt::Display| Error(format!("{}: {e}", path.display()));
         match fs::read_to_string(path) {
+            Ok(text) if text == UNFINISHED => Err(failed(&UNFINISHED.trim_end())),
             Ok(text) => account::from_hex(text.trim())
                 .map(Self::from_seed)
                 .ok_or_else(|| {
@@ -63,7 +71,6 @@ impl ServerKey {
                 getrandom::fill(&mut seed).map_err(|e| failed(&format!("OS randomness: {e}")))?;
                 write_private(path, &format!("{}\n", account::to_hex(&seed)))
                     .map_err(|e| failed(&e))?;
-                eprintln!("h3-server: a new key in {}", path.display());
                 Ok(Self::from_seed(seed))
             }
             Err(e) => Err(failed(&e)),
@@ -95,8 +102,8 @@ impl fmt::Debug for ServerKey {
 
 /// Writes `text` to `path`, readable by its owner only, so that a crash leaves the whole file or
 /// none: to a `.part` file beside it, synced, then renamed and its directory synced.
-fn write_private(path: &Path, text: &str) -> io::Result<()> {
-    let dir = path.parent().unwrap_or_else(|| Path::new("."));
+pub(crate) fn write_private(path: &Path, text: &str) -> io::Result<()> {
+    let dir = crate::parent(path);
     fs::create_dir_all(dir)?;
     let mut part = path.as_os_str().to_owned();
     part.push(".part");

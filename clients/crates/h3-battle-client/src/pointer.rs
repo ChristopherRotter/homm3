@@ -8,7 +8,7 @@ use h3_protocol::wire::{Command, Manifest, Observation, Side, Stack};
 use h3_render::Bugs;
 use h3_ui::text::Catalogue;
 use h3_view::anim::Timeline;
-use h3_view::auto::{Acting, Auto, Cast, turn_at};
+use h3_view::auto::{Acting, Auto, Cast, Stacks, turn_at};
 use h3_view::layout::BattleLayout;
 use h3_view::mouse::aim::Aim;
 use h3_view::mouse::track::{self, Input, Lens, Shown, Start, Turn};
@@ -932,17 +932,18 @@ impl<'l> Follower<'l> {
 
     /// What the mouse shows through `timeline` by `inputs` and Auto Combat's `switches` (the
     /// battle's [`Input::Auto`] and [`Input::Stop`]; the inputs' own do nothing here), the turns'
-    /// stacks playing themselves under it from when `itself` says (E17 M6 T4b1): as [`shown`]'s
+    /// `stacks` playing themselves under it from when their first says (E17 M6 T4b1), which of them
+    /// a human plays elsewhere their second ([`Auto::against`]): as [`shown`]'s
     /// by the inputs with the switches among them (the hints in `name`'s words, the turns as last
     /// read): where in what the last call showed (cut there, [`Shown::splice`]) the lists
     /// returned go.
     pub fn shown(
         &mut self,
         timeline: &Timeline,
-        (inputs, switches, itself): (&[Input], &[Input], &[Option<u32>]),
+        (inputs, switches, stacks): (&[Input], &[Input], Stacks<'_>),
         (layout, name, bugs): (&'l BattleLayout, Name<'_>, Bugs),
     ) -> (Lens, Shown) {
-        let auto = Auto::casting(switches, &self.starts, itself, &self.casts);
+        let auto = Auto::against(switches, &self.starts, stacks, &self.casts);
         let before = self.mark.as_ref().map_or(0, track::Mark::turn);
         let changed = |k| {
             auto.from_start(k) != self.auto.from_start(k)
@@ -978,19 +979,20 @@ impl<'l> Follower<'l> {
 }
 
 /// When Auto Combat plays `timeline`'s turns (the opening's, then each one started) by the mouse's
-/// and the keys' `inputs` (E17 M5 T4c1), their stacks playing themselves under it from when
-/// `itself` says (E17 M6 T4b1), its stops read at the ends of the casts of the heroes of the
+/// and the keys' `inputs` (E17 M5 T4c1), their `stacks` playing themselves under it from when
+/// their first says (E17 M6 T4b1), which of them a human plays elsewhere their second (E24 M8
+/// T10, [`Auto::against`]), its stops read at the ends of the casts of the heroes of the
 /// sides `human` names (E17 M6 T5b2b, [`human_sides`]).
 pub fn auto(
     inputs: &[Input],
     (timeline, human): (&Timeline, [bool; 2]),
-    itself: &[Option<u32>],
+    stacks: Stacks<'_>,
 ) -> Auto {
     let starts: Vec<u32> = core::iter::once(0)
         .chain(timeline.turns.iter().map(|&(t, _)| t))
         .collect();
     let casts = h3_view::auto::casts(&timeline.log, &timeline.actions, human);
-    Auto::casting(inputs, &starts, itself, &casts)
+    Auto::against(inputs, &starts, stacks, &casts)
 }
 
 /// Which way the stacks face at `t` of `timeline`: those its poses then mirror face left.
@@ -1102,7 +1104,7 @@ mod tests {
             let words = (self.layout, &name as _, Bugs::Fixed);
             let capture = h3_view::options::Settings::CAPTURE.auto;
             let itself = captured(self.record, timeline, turned, (self.tables, capture));
-            let switched = (inputs, switches, &itself[..]);
+            let switched = (inputs, switches, (&itself[..], &[][..]));
             let (from, tail) = self.follower.shown(timeline, switched, words);
             let words = (self.layout, &name as _);
             // The whole follow's inputs: the switches among the mouse's by time.
@@ -1935,7 +1937,7 @@ mod tests {
         );
         assert!(auto_combat("a") && auto_combat("A") && !auto_combat("d") && !auto_combat(""));
         // When it plays the timeline's turns: the opening's from 0.
-        let auto = auto(&got, (&timeline, [false; 2]), &[]);
+        let auto = auto(&got, (&timeline, [false; 2]), (&[], &[]));
         assert!(auto.plays(0, 0) && !auto.from_start(0));
         // E17 M6 T5b1: with Combat Auto Creatures clear nothing of the human's plays itself: the
         // key and the click after A are the human's turn's own.

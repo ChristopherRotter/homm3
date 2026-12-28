@@ -1,0 +1,13 @@
+# E24 M8 T8b (design-m8 §8.50 step b3): the map of `eliminated.window.txt` (a situation's, written
+# by `h3-map-view situation`). Red's hero on (5, 5) with two Angels and no town, a computer's Blue
+# hero on (5, 4) with one Pikeman and no town, a third player's town and hero far off: Blue beaten,
+# it is out of the game, which goes on; Red has seven days to take a town.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [5, 5], class = 2, map_army = [[12, 2]] },
+    { at = [5, 4], owner = 1, map_army = [[0, 1]] },
+    { at = [30, 30], owner = 2, map_army = [[0, 5]] },
+]
+towns = [{ at = [31, 12], faction = 0, owner = 2, buildings = "fort" }]
+view = [0, 0, 0]

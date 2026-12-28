@@ -11,7 +11,8 @@
 # the view's corner (4, 2)); the door onto Luna's own tile (`ADV-QUIRK-86` under `faithful`: the
 # landing in place); the day's third door refused before its dialog (GENRLTXT 339 with her name,
 # Enter); Town Portal at Advanced: its list of Red's two towns, the second chosen and OK'd (the
-# landing on its entrance). Points at scale 1: the view's corner (3, 6), a tile (x, y) at
+# landing on its entrance), then a walk a tile south (E24 M6 T8: the reach asked again after the
+# landing). Points at scale 1: the view's corner (3, 6), a tile (x, y) at
 # ((x - 3) * 32 + 20, (y - 6) * 32 + 20); Luna's book's places from its corner (90, 2): Scuttle
 # Boat (246, 123), Town Portal (332, 123), Dimension Door (246, 219); the list's second row
 # (300, 255), its OK (294, 482).
@@ -86,4 +87,12 @@ wait 1
 click 294 482
 wait 2
 shot p-lands
+# E24 M6 T8 (R4-1): the reach asked again from where she landed: the tile below the entrance, (28, 7),
+# clicked shows its path, clicked again walks it (the view's corner (19, -2))
+click 308 308
+wait 1
+shot p-path
+click 308 308
+wait 2
+shot p-walked
 quit

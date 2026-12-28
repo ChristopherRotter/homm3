@@ -209,6 +209,53 @@ fn with_quirk_q0005_the_towns_part_adds_in_their_order() {
     );
 }
 
+// covers: HER-NEC-001, TWN-NEC-001
+#[test]
+fn the_share_before_its_cap_keeps_what_its_sources_give_above_100_percent() {
+    let mut p = outcome_pack();
+    p.heroes[0].specialty = vec![HeroEffectDef::SkillSpecialty {
+        skill: key("t:first_aid"),
+        bp_per_level: 500,
+    }];
+    for (profile, single) in [("t:faithful", false), ("t:original", true)] {
+        let r = Ruleset::compile(&[p.clone()], profile).unwrap();
+        let mut d = bare(&r);
+        // Nothing without a source.
+        assert_eq!(necromancy_share(&d, &r, []), Rate::bp(0));
+        // Up to 100 % both are one value: 75 % of a level-10 specialist with the combination.
+        d.skills = vec![(skill(&r, "t:first_aid"), 3)];
+        d.worn = wearing(&r, &[art(&r, "t:circle")]);
+        d.level = 10;
+        let below = necromancy_share(&d, &r, []);
+        assert_eq!(below.bp, 7500);
+        assert_eq!(Some(below), necromancy(&d, &r, []).map(|n| n.share));
+        // At level 40: 90 % and the parts' 30 %, then a town's 20 %; the rule's stays at 100 %.
+        d.level = 40;
+        for (towns, bp) in [(&[][..], 12_000), (&[2000][..], 14_000)] {
+            let share = necromancy_share(&d, &r, towns.iter().copied());
+            assert_eq!(share.bp, bp);
+            // The single-precision sum of its own is above 1.0 too.
+            let above = share.single.is_none_or(|v| v.get() > 0x3f80_0000);
+            assert!(above && (single || share.single.is_none()));
+            let capped = necromancy(&d, &r, towns.iter().copied()).unwrap().share;
+            assert_eq!(capped, Rate::bp(10_000));
+        }
+        // It asks for no creature: without one the rule raises nothing.
+        let mut bare_pack = p.clone();
+        for level in bare_pack.skills.iter_mut().flat_map(|s| &mut s.levels) {
+            level.retain(|e| !matches!(e, HeroEffectDef::Raises { .. }));
+        }
+        for artifact in &mut bare_pack.artifacts {
+            artifact
+                .effects
+                .retain(|e| !matches!(e, HeroEffectDef::Raises { .. }));
+        }
+        let r = Ruleset::compile(&[bare_pack], profile).unwrap();
+        assert_eq!(necromancy_share(&d, &r, []).bp, 12_000);
+        assert_eq!(necromancy(&d, &r, []), None);
+    }
+}
+
 // covers: HER-NEC-002
 #[test]
 fn the_creature_raised_is_the_highest_priority_by_level() {

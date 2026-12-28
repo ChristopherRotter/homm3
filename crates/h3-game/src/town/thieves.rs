@@ -2,7 +2,7 @@
 //! `E09-tavern.md` §6, §13): what the original's window (`thieves_guild_fill` 0x5DDA10) shows a
 //! player of every player in the game: the rows its level shows, each ranking the players by a
 //! value as places (never the values), and from its level each player's best hero, that hero's
-//! primary skills and its best creature. A query: nothing is stored, the window is a snapshot when
+//! primary skills, its kind (E31 T7f4) and its best creature. A query: nothing is stored, the window is a snapshot when
 //! it opens. Its level is the viewer's towns with a Tavern ([`thieves_guild`]); a Den of Thieves'
 //! visit shows everything ([`DEN_LEVEL`]), told to the visitor's owner in parts ([`tell_den`],
 //! [`GuildPart`]; E09 T39b2, design note §74, §75).
@@ -13,10 +13,10 @@ use core::ops::Bound::{Excluded, Unbounded};
 
 use h3_adventure::HeroOnMap;
 use h3_content::{CreatureTypeId, GUILD_ARTIFACTS_BY_BACKPACKS, HeroTypeId, Ruleset};
-use h3_contracts::{ArmyStack, HeroId, PlayerId};
+use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
 use h3_heroes::HeroDetails;
 
-use super::view::tavern_count;
+use super::view::{tavern_count, tells_buildings};
 use crate::command::{GameEvent, Sink};
 use crate::{GameRuleset, GameState};
 
@@ -97,6 +97,25 @@ pub struct GuildHero {
     pub skills: Option<[u8; 4]>,
 }
 
+/// A player's kind as the guild names it (TWN-TAV-009, GAM-SET-005; E31 T7f4): the original's line
+/// of text by the player's record's +0x34 (`player_tactic_names` 0x6A7794, ArrayTxt 169 to 172).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PlayerKind {
+    /// A computer's kind 0.
+    Warrior,
+    /// A computer's kind 1.
+    Builder,
+    /// A computer's kind 2.
+    Explorer,
+    /// A human's, [`h3_adventure::HUMAN_KIND`].
+    Human,
+}
+
+impl PlayerKind {
+    /// Every kind, by its number ([`h3_adventure::AdventureState::kind`]).
+    pub const ALL: [Self; 4] = [Self::Warrior, Self::Builder, Self::Explorer, Self::Human];
+}
+
 /// What the guild shows of one player beside the rows (TWN-TAV-009).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct GuildPlayer {
@@ -104,6 +123,9 @@ pub struct GuildPlayer {
     /// greatest power (as the army row's), a strictly greater one replacing; none below level 1,
     /// without a hero or with every power 0 (TD-23).
     pub hero: Option<GuildHero>,
+    /// From level 3 its kind as the game's build gave it (GAM-SET-005), with or without a hero;
+    /// none below.
+    pub kind: Option<PlayerKind>,
     /// From level 4 its best creature: over the armies its towns show (in town order) and then
     /// its heroes' on the map (in the same order), the creature of the greatest AI value, a
     /// strictly greater one replacing; none below level 4, without a creature or with every value
@@ -149,7 +171,7 @@ pub enum GuildPart {
     Player {
         /// The player.
         of: PlayerId,
-        /// Its best hero and best creature.
+        /// Its best hero, its kind and its best creature.
         shown: GuildPlayer,
     },
 }
@@ -198,9 +220,10 @@ pub(crate) fn tell_den<S: Sink>(
 
 /// The Thieves' Guild `viewer` may open now (TWN-TAV-007; E09 decision 119, design note §73):
 /// while its turn runs and it owns a town with a standing Tavern (the original's tavern dialog's
-/// button, 0x5D7BFF) or its open decision is a map Tavern's (GAM-DEC-010); otherwise none. Its
-/// level is the viewer's towns with a standing Tavern, counted to [`GUILD_LEVELS`]: 0 at a map
-/// Tavern without one.
+/// button, 0x5D7BFF), an ally of its does (since E24 M8, MCL-Q195: it opens that town's screen from
+/// the map) or its open decision is a map Tavern's (GAM-DEC-010); otherwise none. Its level is the
+/// viewer's own towns with a standing Tavern, counted to [`GUILD_LEVELS`]: 0 at a map Tavern or an
+/// ally's without one.
 // rule: TWN-TAV-007
 pub fn thieves_guild(
     state: &GameState,
@@ -213,7 +236,8 @@ pub fn thieves_guild(
 /// The level of the Thieves' Guild `viewer` may open now (TWN-TAV-007; [`thieves_guild`]'s gate,
 /// since E24 M6 T6c1a the tavern's rumour's too, GAM-RUM-005): while its turn runs, its towns with
 /// a standing Tavern counted to [`GUILD_LEVELS`] when it owns one, 0 when its open decision is a
-/// map Tavern's; none otherwise.
+/// map Tavern's or it sees the buildings of an ally's town with one ([`tells_buildings`]); none
+/// otherwise.
 // rule: TWN-TAV-007
 pub(crate) fn guild_level(state: &GameState, rules: &GameRuleset, viewer: PlayerId) -> Option<u8> {
     if !state.is_acting(viewer) {
@@ -221,13 +245,19 @@ pub(crate) fn guild_level(state: &GameState, rules: &GameRuleset, viewer: Player
     }
     let (adventure, towns) = (state.adventure(), state.towns());
     let level = tavern_count(adventure, towns, rules.towns(), viewer, GUILD_LEVELS);
-    (level > 0 || state.tavern(viewer).is_some()).then_some(level)
+    let allied = || {
+        let mut every = (0..=u16::MAX).take(towns.len()).map(TownId::new);
+        every.any(|town| {
+            (towns.get(town)).is_some_and(|t| h3_towns::has_tavern(t, rules.towns()))
+                && tells_buildings(state, viewer, town)
+        })
+    };
+    (level > 0 || state.tavern(viewer).is_some() || allied()).then_some(level)
 }
 
 /// The Thieves' Guild at `level` (TWN-TAV-007 to -009; a Den of Thieves' at [`DEN_LEVEL`]): the
 /// players it shows (every player but a defeated one, GAM-END-003), the rows the level shows, each
-/// its places among them ([`GuildRanking`]), and each one's parts ([`GuildPlayer`]). From level 3
-/// the original also shows each player's tactic: not shown (`TWN-STUB-18`).
+/// its places among them ([`GuildRanking`]), and each one's parts ([`GuildPlayer`]).
 // rule: TWN-TAV-007, TWN-TAV-008, TWN-TAV-009, GAM-END-003
 pub(crate) fn thieves_guild_at(
     state: &GameState,
@@ -258,11 +288,15 @@ pub(crate) fn thieves_guild_at(
             }
         })
         .collect();
-    // stub: TWN-STUB-18 (the players' tactics from level 3: the computer's play, E13)
     let parts = (players.iter())
         .map(|&player| GuildPlayer {
             hero: if level >= 1 {
                 best_hero(state, rules, player, level)
+            } else {
+                None
+            },
+            kind: if level >= 3 {
+                kind(state, player)
             } else {
                 None
             },
@@ -401,6 +435,14 @@ fn best_hero(
         skills: (level >= 2)
             .then(|| h3_heroes::primary_skills(details, core).map(|skill| skill.min(SKILL_SHOWN))),
     })
+}
+
+/// `player`'s kind (TWN-TAV-009; `thieves_guild_fill` at 0x5DE77E, whatever part 1 found): the
+/// adventure's (GAM-SET-005), which a hand-over or a take-over leaves.
+// rule: TWN-TAV-009
+fn kind(state: &GameState, player: PlayerId) -> Option<PlayerKind> {
+    let kind = state.adventure().kind(player);
+    kind.and_then(|kind| PlayerKind::ALL.get(usize::from(kind)).copied())
 }
 
 /// `player`'s best creature (TWN-TAV-009, TD-23): over its towns' shown armies, then its heroes'

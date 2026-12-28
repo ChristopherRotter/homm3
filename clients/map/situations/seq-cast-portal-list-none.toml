@@ -1,0 +1,14 @@
+# Town Portal's list with every town visited (E24 M6 T9; clients/map/sequences.toml
+# `cast-portal-list-none`; design-m6 §6.59): `seq-cast-portal-list`'s caster at Advanced, Red's one
+# town visited by Red's second hero (walked in by the staging).
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [9, 12], class = 17, spells = [9], secondary = [[17, 2]] },
+    { at = [14, 18], class = 2, walk = [[14, 15]] },
+    { at = [32, 32], owner = 1 },
+]
+towns = [{ at = [16, 15], faction = 0, owner = 0, buildings = "fort", bits = [3] }]
+select = { hero = [9, 12] }
+view = [0, 4, 0]
+hidden = [[20, 23, 35, 35]]

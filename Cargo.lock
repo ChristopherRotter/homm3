@@ -705,6 +705,7 @@ dependencies = [
 name = "h3-pack-rmg"
 version = "0.1.0"
 dependencies = [
+ "h3-adventure",
  "h3-content",
  "h3-game",
  "h3-map",
@@ -786,6 +787,7 @@ dependencies = [
  "rustls-native-certs",
  "serde",
  "serde_json",
+ "sha2",
  "tokio",
  "tokio-rustls",
  "tokio-tungstenite",

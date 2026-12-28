@@ -11,6 +11,10 @@
 # held), `press_opens` what it opens (`thieves` nothing, `message` a skill's description held,
 # `hero` the own best hero's screen held, `creature` the own best creature's dialog held); the
 # pointer at `pointer`, else under the status bar. `digest` the screen's as last recorded.
+# Ours alone (E24 M7 T9, design-m7 §7.104: every still drawn from the engine's guild): `engine_seed`
+# the engine game's seed, searched from 1 upward for the original's draws (each computer's kind, the
+# order of the gold bonuses; 1 without it), `drawn_rows` the rows no search repeats, their places the
+# kept part's (`den-eight`'s gold: seven computers' kinds and bonuses at once).
 # Columns: Red's the first (253 + 66 c); its best hero at (260, 360), its Attack at (258, 396),
 # its best creature at (255, 478); Exit at (747, 556).
 
@@ -21,6 +25,7 @@ situation = "den-four"
 opens = "den"
 step = "left"
 seed = 1
+engine_seed = 177
 # Red's Attack, Red's best hero, Blue's, Red's best creature, Exit, the first row's first flag.
 hovers = [[300, 404], [284, 376], [350, 376], [284, 510], [771, 576], [277, 50]]
 
@@ -31,6 +36,7 @@ situation = "den-four"
 opens = "den"
 step = "left"
 seed = 1
+engine_seed = 177
 pointer = [284, 376]
 
 [[still]]
@@ -40,6 +46,7 @@ situation = "den-four"
 opens = "den"
 step = "left"
 seed = 1
+engine_seed = 177
 press = [300, 404]
 right = true
 press_opens = "message"
@@ -51,6 +58,7 @@ situation = "den-four"
 opens = "den"
 step = "left"
 seed = 1
+engine_seed = 177
 press = [284, 376]
 right = true
 press_opens = "hero"
@@ -62,6 +70,7 @@ situation = "den-four"
 opens = "den"
 step = "left"
 seed = 1
+engine_seed = 177
 press = [284, 510]
 right = true
 press_opens = "creature"
@@ -73,10 +82,12 @@ situation = "den-four"
 opens = "den"
 step = "left"
 seed = 1
+engine_seed = 177
 press = [350, 376]
 right = true
 press_opens = "thieves"
 
+# The seed's other draw (the lane's TRAPS, "A seeded new game"): 67bbc6d89ef77224, as good a recording.
 [[still]]
 id = "den-eight"
 digest = "ad1b8503481c5f0e"
@@ -84,6 +95,8 @@ situation = "den-eight"
 opens = "den"
 step = "left"
 seed = 1
+engine_seed = 811
+drawn_rows = [2]
 
 [[still]]
 id = "tavern-1"
@@ -100,6 +113,7 @@ situation = "thieves-tavern-2"
 opens = "tavern"
 town = [6, 6]
 seed = 1
+engine_seed = 21
 
 [[still]]
 id = "tavern-3"
@@ -108,7 +122,9 @@ situation = "thieves-tavern-3"
 opens = "tavern"
 town = [6, 6]
 seed = 1
+engine_seed = 13
 
+# The seed's other draw (the lane's TRAPS, "A seeded new game"): 38838b100949660f, as good a recording.
 [[still]]
 id = "tavern-4"
 digest = "9a8f9261044a798b"
@@ -116,6 +132,7 @@ situation = "thieves-tavern-4"
 opens = "tavern"
 town = [6, 6]
 seed = 1
+engine_seed = 21
 
 [[still]]
 id = "map-tavern"

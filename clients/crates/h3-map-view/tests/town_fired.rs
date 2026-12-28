@@ -141,114 +141,69 @@ fn a_day_s_timed_and_town_events_as_the_engine_tells_them() {
 }
 
 #[test]
-fn the_view_before_the_start_s_events_counts_a_town_s_setup() {
-    // E24 M7 T8b (MCL-STUB-8 lifted, `fired::before_start`): a town whose first view told has no
-    // build before it takes its ever-built dwellings' setup counts, an upgraded one's line moved
-    // to it (TWN-GRO-005 read again); a second view of it, a view of a town without buildings, a
-    // town not in the view and a timed event not today's change nothing.
-    let (_, state) = game(MAP);
-    let mut after = observe(&state, rules(), Viewer::Player(RED));
-    let castle = after.towns.iter_mut().find(|t| t.town == 0).unwrap();
-    let buildings = castle.buildings.as_mut().unwrap();
-    // The Guardhouse and its upgrade ever built (by their handles, 22 and 29: the original's 30
-    // and 37).
-    buildings.built.0 |= 1 << 22 | 1 << 29;
-    buildings.available.iter_mut().for_each(|a| *a = 99);
-    let told = Some(buildings.clone());
-    let mut blind = castle.clone();
-    blind.town = 9;
-    blind.buildings = None;
-    after.towns.push(blind);
-    let changed = |town: u16| GameEvent::TownChanged {
-        player: 0,
-        town,
-        owner: Some(0),
-        fort: 0,
-        capitol: false,
-        built_today: false,
-        level: 0,
-        slots: false,
-        hall: None,
-        garrison_hero: false,
-        buildings: told.clone(),
-    };
-    let today = after.events_today.clone();
-    let start = [
-        GameEvent::TimedEventFired {
-            player: 0,
-            event: 77,
-            text: None,
-        },
-        changed(0),
-        changed(0),
-        changed(9),
-        changed(12),
-    ];
-    let before = fired::before_start(&after, &start, rules());
-    assert_eq!(before.events_today, today);
-    let view = |town: u16| before.towns.iter().find(|t| t.town == town).unwrap();
-    let available = &view(0).buildings.as_ref().unwrap().available;
-    // The Pikemen's growth at the Halberdiers' index (line 1's upgrade, 7), the base's 0.
-    assert_eq!((available[0], available[7]), (0, 14), "{available:?}");
-    assert_eq!(available.len(), 14);
-    assert!(view(9).buildings.is_none());
-    assert_eq!(before.towns.len(), after.towns.len());
-}
-
-#[test]
-fn the_view_before_the_start_s_events_undoes_what_they_made() {
-    // E24 M7 T8b (`fired::before_start`): Red's day-2 start folded on the view before it (a
-    // snapshot after them, as the game's start's) and undone again: the treasury less the gains
-    // plus the losses, today's timed event taken out, the town's builds' bits cleared (a base its
-    // upgrade's build set, told by no build of its own, left), a built town's counts left as told;
-    // another player's gains and losses change nothing.
-    let (_, before, mut start) = red_day_two();
+fn a_start_s_events_read_the_same_on_the_view_after_them() {
+    // E24 M7 R6: the snapshot after a start (the game's start's, whose events are told, not
+    // folded) gives the same boxes as the view before it: every change is the events'.
+    let (art, before, start) = red_day_two();
     let mut after = before.clone();
     for e in &start {
         after.fold(e);
     }
-    let castle = |o: &GameObservation| {
-        let town = o.towns.iter().find(|t| t.town == 0).unwrap();
-        town.buildings.clone().unwrap()
+    assert_ne!(after.towns, before.towns);
+    let creatures = Creatures::new(rules());
+    let of = |seen| fired::of(&start, seen, &art, (rules(), &creatures), None);
+    assert_eq!(of(&after), of(&before));
+}
+
+/// Red's game's start on `text`'s map (E24 M7 R6): its first view and what its `GameStartEvents`
+/// tell it, read as play reads them.
+fn red_day_one(text: &str) -> (GameObservation, Vec<Fired>) {
+    let (art, state) = game(text);
+    let seen = observe(&state, rules(), Viewer::Player(RED));
+    let start = events(state.start_events(), Viewer::Player(RED));
+    let creatures = Creatures::new(rules());
+    let fired = fired::of(&start, &seen, &art, (rules(), &creatures), None);
+    (seen, fired)
+}
+
+#[test]
+fn the_game_s_first_day_s_events_as_a_later_day_s() {
+    // E24 M7 R6: the same events on day 1, told by the game's start: the town event's buildings
+    // with the visitor's Stables' box (its week mark told since protocol v158), its creatures as
+    // the engine added them; the session's texts none here.
+    let (seen, fired) = red_day_one(&MAP.replace("day = 2", "day = 1"));
+    let [Fired::Timed { change, .. }, Fired::Town(town)] = &fired[..] else {
+        panic!("{fired:?}");
     };
-    // What the start made: the town event's wood taken, its gold and the timed event's given, the
-    // timed event today's.
-    assert_eq!(
-        (before.treasury[0], after.treasury[0]),
-        (20, 0),
-        "Red's wood"
-    );
-    assert_eq!(after.treasury[6], before.treasury[6] + 1500, "Red's gold");
-    assert_eq!(
-        (before.events_today.len(), after.events_today.len()),
-        (0, 1)
-    );
-    // Six buildings built (by their handles: the Tavern, 4, to the upgraded Barracks, 32), and the
-    // Barracks (25) set with its upgrade, told by no `TownBuilt` of its own.
-    let built = |o: &GameObservation| castle(o).built.0;
-    let builds = (start.iter()).fold(0_u64, |bits, e| match e {
-        GameEvent::TownBuilt { building, .. } => bits | 1 << *building,
-        _ => bits,
-    });
-    let barracks = 1 << 25;
-    assert_eq!(builds.count_ones(), 6);
-    assert_eq!(built(&after) & !built(&before), builds | barracks);
-    start.extend([
-        GameEvent::ResourceGained {
-            player: 1,
-            resource: 6,
-            amount: 700,
-        },
-        GameEvent::ResourceLost {
-            player: 1,
-            resource: 0,
-            amount: 7,
-        },
-    ]);
-    let undone = fired::before_start(&after, &start, rules());
-    assert_eq!(undone.treasury, before.treasury);
-    assert_eq!(undone.events_today, before.events_today);
-    // The builds' bits cleared: the view before them but the Barracks no build told.
-    assert_eq!(built(&undone), built(&before) | barracks);
-    assert_eq!(castle(&undone).available, castle(&after).available);
+    assert_eq!(change, &[0, 0, 0, 0, 0, 0, 500]);
+    assert_eq!(town.change, [-20, 0, -5, 0, 0, 0, 1000]);
+    let built: Vec<u8> = town.built.iter().map(|(b, _)| *b).collect();
+    assert_eq!(built, [5, 14, 16, 21, 30, 40]);
+    let given: Vec<(u8, &[Visited])> = (town.built.iter())
+        .filter(|(_, v)| !v.is_empty())
+        .map(|(b, v)| (*b, &v[..]))
+        .collect();
+    assert_eq!(given, [(21, &[Visited::Stables][..])]);
+    assert_eq!(town.added, [(0, 5), (7, 2)]);
+    // The snapshot holds them beside the new dwellings' first creatures (14 Pikemen, 4
+    // Crusaders' growth): the counts there are not what the event added.
+    let castle = seen.towns.iter().find(|t| t.town == 0).unwrap();
+    let available = &castle.buildings.as_ref().unwrap().available;
+    assert_eq!((available[0], available[10]), (19, 6), "{available:?}");
+}
+
+#[test]
+fn a_first_day_s_event_s_creatures_alone() {
+    // E24 M7 R6: an event of day 1 that adds creatures and builds nothing, two dwellings standing
+    // from the start: the count told, no view before them needed.
+    let map = MAP
+        .replace("bits = [3]", "bits = [3, 22]")
+        .replace("bits = [6, 7, 8, 20, 22, 32], ", "")
+        .replace("day = 2", "day = 1");
+    let (_, fired) = red_day_one(&map);
+    let Fired::Town(town) = &fired[1] else {
+        panic!("{fired:?}");
+    };
+    assert!(town.built.is_empty());
+    assert_eq!(town.added, [(0, 5)]);
 }

@@ -45,6 +45,9 @@ pub struct Cell {
 }
 
 impl Cell {
+    /// The zone byte of a cell of no zone.
+    pub(crate) const NO_ZONE: u8 = 0xFF;
+
     /// The zone byte, +0x20 bits 16-23 (0xFF none).
     pub const fn zone_byte(&self) -> u8 {
         (self.zone >> 16) as u8
@@ -58,6 +61,11 @@ impl Cell {
     /// The land type, +0x24 bits 0-5 (8 water, 9 rock).
     pub const fn land(&self) -> u32 {
         self.tile & 0x3F
+    }
+
+    /// The road type, +0x24 bits 26-29 (0 none).
+    pub const fn road(&self) -> u32 {
+        self.tile >> 26 & 0xF
     }
 
     /// The zone byte as the signed index the placing tests compare (-1 none).
@@ -106,6 +114,12 @@ impl Cell {
         }
     }
 
+    /// An objective map's repair: the zone byte `index`, +0x28 bit 28 as `land` says.
+    pub(crate) const fn remark(&mut self, index: u8, land: bool) {
+        self.tile_data &= !LAND;
+        self.mark(index, land);
+    }
+
     /// A cell as `rmg_map_cell_init` 0x530E90 leaves it: `rmg_map_cell_reset` 0x530F10 on the
     /// heap's bytes, which a fresh start's first map holds as 0 (the phase oracle's dumps;
     /// ORACLE.md, "Cell bits from memory"): +0x10 -1, +0x14 and +0x18 kept, both costs 32700, the
@@ -146,6 +160,16 @@ impl Cells {
             cells: alloc::vec![Cell::RESET; count],
             objects: alloc::vec![Vec::new(); count],
         }
+    }
+
+    /// The map as [`Cells::new`] makes it again, for a map no object was placed on.
+    pub(crate) fn reset(&mut self) {
+        self.cells.fill(Cell::RESET);
+    }
+
+    /// The cells of `other`, a map of the same size; for maps no object was placed on.
+    pub(crate) fn copy_from(&mut self, other: &Self) {
+        self.cells.copy_from_slice(&other.cells);
     }
 
     /// The width, the height and the levels.

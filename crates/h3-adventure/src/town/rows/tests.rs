@@ -16,7 +16,7 @@ use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
 use h3_kernel::hash::hash_of;
 
 use super::{TownHeroError, TownHeroMove, absorb};
-use crate::army::{ArmyCommand, ArmyCommandError, ArmyRef, ArmySlot};
+use crate::army::{ArmyCommand, ArmyCommandError, ArmyRef, ArmySlot, Beside};
 use crate::command::{
     AdventureEvent, AdventureEventKind, BattleStart, Defender, HireTarget, OwnHeroes, Viewers,
 };
@@ -170,6 +170,7 @@ fn sighted(hero: HeroId) -> AdventureEventKind {
         owner: RED,
         pos: ENTRANCE,
         boat: None,
+        facing: 2,
     }
 }
 
@@ -229,7 +230,7 @@ fn the_visitor_enters_the_garrison_with_its_whole_record_and_the_garrison_s_crea
     before.formation = Formation::Tight;
     state.hero_mut(VISITOR).unwrap().clone_from(&before);
     let hash = state.state_hash();
-    let own = state.own_heroes();
+    let own = state.own_heroes((&rules.0, &rules.1, &[]));
     let (slots, events) = row(&rules, &mut state, RED, (TOWN, TownHeroMove::Enter)).unwrap();
     // The garrison in slot order: the pikemen into the first free slot, the peasants onto the
     // hero's peasants.
@@ -288,7 +289,7 @@ fn the_visitor_enters_the_garrison_with_its_whole_record_and_the_garrison_s_crea
     // The hash reads the garrison hero (v25); its owner sees it in its garrison heroes.
     assert_ne!(state.state_hash(), hash);
     assert_eq!(state.state_hash(), hash_of(&state));
-    let view = state.observe(&rules.0, &rules.1, RED);
+    let view = state.observe(&rules.0, &rules.1, &[], RED);
     assert_eq!(view.garrison_heroes.len(), 1);
     assert_eq!(
         (view.garrison_heroes[0].town, view.garrison_heroes[0].id),
@@ -296,11 +297,11 @@ fn the_visitor_enters_the_garrison_with_its_whole_record_and_the_garrison_s_crea
     );
     assert_eq!(view.garrison_heroes[0].own.army, army);
     assert!(!view.heroes.iter().any(|h| h.id == VISITOR));
-    let other = state.observe(&rules.0, &rules.1, BLUE);
+    let other = state.observe(&rules.0, &rules.1, &[], BLUE);
     assert!(other.garrison_heroes.is_empty());
     // Its points and marks did not change: nothing more is told.
     let mut told = Vec::new();
-    own.tell(&state, &mut told);
+    own.tell(&state, (&rules.0, &rules.1, &[]), &mut told);
     assert_eq!(told, []);
     // A second `Enter` finds the garrison held.
     assert_eq!(
@@ -410,7 +411,7 @@ fn the_garrison_hero_leaves_onto_the_entrance_with_its_points_kept() {
     let start = state.clone();
     state.hero_mut(VISITOR).unwrap().movement = 300;
     row(&rules, &mut state, RED, (TOWN, TownHeroMove::Enter)).unwrap();
-    let own = state.own_heroes();
+    let own = state.own_heroes((&rules.0, &rules.1, &[]));
     let (slots, events) = row(&rules, &mut state, RED, (TOWN, TownHeroMove::Leave)).unwrap();
     assert_eq!(slots, []);
     let hero = state.hero(VISITOR).unwrap();
@@ -448,7 +449,7 @@ fn the_garrison_hero_leaves_onto_the_entrance_with_its_points_kept() {
         ]
     );
     let mut told = Vec::new();
-    own.tell(&state, &mut told);
+    own.tell(&state, (&rules.0, &rules.1, &[]), &mut told);
     assert_eq!(told, []);
 }
 
@@ -676,31 +677,34 @@ fn the_town_s_bars_follow_the_one_owner_rule() {
         to: hero(VISITOR, 1),
         count: 2,
     };
-    copy.manage_army(part, RED, &split, None).unwrap();
+    copy.manage_army(part, RED, &split, Beside::Nothing)
+        .unwrap();
     assert_eq!(copy.town_garrison(0), Some(&[stack(0, PIKEMAN, 4)][..]));
     let back = ArmyCommand::Move {
         from: hero(VISITOR, 1),
         to: garrison(0),
     };
-    copy.manage_army(part, RED, &back, None).unwrap();
+    copy.manage_army(part, RED, &back, Beside::Nothing).unwrap();
     let out = ArmyCommand::Move {
         from: garrison(0),
         to: hero(VISITOR, 3),
     };
-    copy.manage_army(part, RED, &out, None).unwrap();
+    copy.manage_army(part, RED, &out, Beside::Nothing).unwrap();
     assert_eq!(copy.town_garrison(0), Some(&[][..]));
     assert_eq!(
-        copy.split_range(part, RED, (hero(VISITOR, 3), garrison(2)), None),
+        copy.split_range(part, RED, (hero(VISITOR, 3), garrison(2)), Beside::Nothing),
         Some(1..=5)
     );
     // Blue's commands on red's town's garrison are refused, nothing changed.
     let dismiss = ArmyCommand::Dismiss { at: garrison(0) };
     assert_eq!(
-        state.clone().manage_army(part, BLUE, &dismiss, None),
+        state
+            .clone()
+            .manage_army(part, BLUE, &dismiss, Beside::Nothing),
         Err(ArmyCommandError::Garrison(TOWN))
     );
     assert_eq!(
-        state.army_commands(part, RED, (ArmyRef::Garrison(TOWN), None), None),
+        state.army_commands(part, RED, (ArmyRef::Garrison(TOWN), None), Beside::Nothing),
         [1, 2, 3, 4, 5, 6]
             .map(|slot| ArmyCommand::Move {
                 from: garrison(0),
@@ -714,14 +718,16 @@ fn the_town_s_bars_follow_the_one_owner_rule() {
     // hero keeps its last stack, its formation and flag are its own.
     row(&rules, &mut state, RED, (TOWN, TownHeroMove::Enter)).unwrap();
     assert_eq!(
-        state.clone().manage_army(part, RED, &dismiss, None),
+        state
+            .clone()
+            .manage_army(part, RED, &dismiss, Beside::Nothing),
         Err(ArmyCommandError::Garrison(TOWN))
     );
     let last = ArmyCommand::Dismiss {
         at: hero(VISITOR, 0),
     };
     let mut copy = state.clone();
-    copy.manage_army(part, RED, &last, None).unwrap();
+    copy.manage_army(part, RED, &last, Beside::Nothing).unwrap();
     assert_eq!(copy.town_hero(TOWN).unwrap().army, [stack(1, PIKEMAN, 6)]);
     assert_eq!(
         copy.clone().manage_army(
@@ -730,7 +736,7 @@ fn the_town_s_bars_follow_the_one_owner_rule() {
             &ArmyCommand::Dismiss {
                 at: hero(VISITOR, 1)
             },
-            None
+            Beside::Nothing
         ),
         Err(ArmyCommandError::LastStack)
     );
@@ -743,7 +749,9 @@ fn the_town_s_bars_follow_the_one_owner_rule() {
         Err(ArmyCommandError::NotYourHero(VISITOR))
     );
     assert_eq!(
-        state.clone().manage_army(part, BLUE, &last, None),
+        state
+            .clone()
+            .manage_army(part, BLUE, &last, Beside::Nothing),
         Err(ArmyCommandError::NotYourHero(VISITOR))
     );
 }
@@ -807,11 +815,11 @@ fn the_garrison_heroes_keep_town_order_and_their_owner_s_snapshot() {
         .collect();
     assert_eq!(order, [(TOWN, VISITOR), (second, OTHER)]);
     // The snapshot holds both, by id; a garrison hero's points told as a hero's.
-    let own = state.own_heroes();
+    let own = state.own_heroes((&rules.0, &rules.1, &[]));
     let at = state.own_town_hero(RED, OTHER).unwrap();
     state.town_hero_at_mut(at).unwrap().movement = 5;
     let mut told = Vec::new();
-    own.tell(&state, &mut told);
+    own.tell(&state, (&rules.0, &rules.1, &[]), &mut told);
     assert_eq!(
         told,
         [AdventureEvent {
@@ -819,6 +827,7 @@ fn the_garrison_heroes_keep_town_order_and_their_owner_s_snapshot() {
                 hero: OTHER,
                 movement: 5,
                 max_movement: state.town_hero(second).unwrap().max_movement,
+                can_move: false,
             },
             seen_by: Viewers::NONE.with(RED),
         }]
@@ -827,7 +836,7 @@ fn the_garrison_heroes_keep_town_order_and_their_owner_s_snapshot() {
     row(&rules, &mut state, RED, (TOWN, TownHeroMove::Leave)).unwrap();
     assert_eq!(state.town_heroes().len(), 1);
     assert_eq!(state.town_hero(second).unwrap().id, OTHER);
-    let _: OwnHeroes = state.own_heroes();
+    let _: OwnHeroes = state.own_heroes((&rules.0, &rules.1, &[]));
 }
 
 // covers: TWN-SET-005, TWN-CAP-003
@@ -1016,14 +1025,15 @@ fn a_garrison_move_names_its_hero_only_to_the_viewers_that_see_the_garrison_hero
         pos: ENTRANCE,
         named,
     };
-    // E24 M5 T11b: a viewer of the entrance not named is told what it sees of the hero coming
-    // out first (its type from the store).
+    // E24 M5 T11b: a viewer of the entrance is told what it sees of the hero coming out first (its
+    // type from the store), since E24 M8 T10 one told the exit by name (an ally) too.
     let sighted = AdventureEventKind::HeroSighted {
         hero: VISITOR,
         hero_type: Some(h3_content::HeroTypeId::from_raw(7)),
         owner: RED,
         pos: ENTRANCE,
         boat: None,
+        facing: 2,
     };
     // The owner is always named, a named viewer only among those that see the entrance.
     let both = red.union(blue);
@@ -1035,6 +1045,7 @@ fn a_garrison_move_names_its_hero_only_to_the_viewers_that_see_the_garrison_hero
             (sighted, blue),
             (left(red), both),
             (entered(red), both),
+            (sighted, blue),
             (left(both), both),
         ]
     );
@@ -1067,6 +1078,7 @@ fn a_garrison_move_names_its_hero_only_to_the_viewers_that_see_the_garrison_hero
                 hero: VISITOR,
                 pos: ENTRANCE,
             },
+            sighted,
             left(blue),
         ]
     );

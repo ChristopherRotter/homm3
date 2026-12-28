@@ -48,6 +48,8 @@ futures-util.workspace = true
 getrandom.workspace = true
 ed25519-dalek.workspace = true
 argon2.workspace = true
+# The name of a host's stored map (E24 M8 T9).
+sha2.workspace = true
 # The TLS client for the peers' cards (E16 M6 T3, ADR-0021 point 4).
 rustls.workspace = true
 rustls-graviola.workspace = true

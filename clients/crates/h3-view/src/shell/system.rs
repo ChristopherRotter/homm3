@@ -34,8 +34,10 @@
 //!   loop drops the right press: [`Open::help_at`]).
 //! - **The press samples** ([`Did::button_sound`], [`Did::box_sound`]): the host plays them.
 //!
-//! Not built here (*provisional*, §4.7): the network's paths (Quick Combat's message, Load and
-//! Restart disabled), the tutorial's disabled boxes (CLT-Q84).
+//! - **A network game's** ([`Open::online`], E24 M8 T8b): Load and Restart disabled on every
+//!   machine (`system_options_create` 0x5B1790); Quick Combat's message is play's.
+//!
+//! Not built here (*provisional*, §4.7): the tutorial's disabled boxes (CLT-Q84).
 
 use alloc::collections::BTreeMap;
 use alloc::format;
@@ -449,6 +451,8 @@ pub struct Open {
     bugs: Bugs,
     /// What the mouse or a key holds (the shared input, decision 20).
     input: Input,
+    /// A network game's ([`Open::online`]).
+    online: bool,
 }
 
 impl Open {
@@ -474,9 +478,20 @@ impl Open {
             audio,
             bugs,
             input: Input::new(bugs),
+            online: false,
         };
         open.fill();
         open
+    }
+
+    /// The dialog of a network game where `online` (E24 M8 T8b, design-m8 §8.49): its game is
+    /// loaded from the Multiplayer screens and never begun again, so Load and Restart are
+    /// disabled (no press, no hotkey).
+    #[must_use]
+    pub fn online(mut self, online: bool) -> Self {
+        self.online = online;
+        self.fill();
+        self
     }
 
     /// Every item from the settings (the constructor's states, and each handled click's set
@@ -507,6 +522,14 @@ impl Open {
                     },
                 );
             }
+        }
+        for id in [LOAD, RESTART] {
+            let disabled = self.online;
+            let state = State {
+                disabled,
+                ..State::default()
+            };
+            shown.states.extend(disabled.then_some((id, state)));
         }
         let boxes = [
             s.show_route,

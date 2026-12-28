@@ -8,7 +8,7 @@ use alloc::vec::Vec;
 use core::fmt;
 
 use h3_adventure::{
-    AdventureParams, AdventureSetup, Bans, HeroSetup, MapSetup, Pos, PrisonerSetup, Seat,
+    AdventureParams, AdventureSetup, Bans, HeroSetup, MapSetup, Patrol, Pos, PrisonerSetup, Seat,
     SetupError,
 };
 use h3_content::{
@@ -16,7 +16,7 @@ use h3_content::{
     Ruleset, SkillId, SpellId, StartingStack,
 };
 use h3_contracts::{ArmyStack, HeroId, HeroSex, PlayerId, TownId};
-use h3_heroes::{ArtifactInstance, DetailsError, HeroDetails, OfferLevels};
+use h3_heroes::{ArtifactInstance, ArtifactPlace, DetailsError, HeroDetails, OfferLevels};
 use h3_kernel::Rng;
 use h3_towns::{Town, TownSetup, TownStatic};
 
@@ -85,6 +85,26 @@ pub enum Handicap {
     Severe,
 }
 
+/// The kind a map gives a computer player (GAM-SET-005; E31 T7f6, AI-Q104): the map editor's AI
+/// tactic without its Random, in the order of the kinds' numbers
+/// ([`h3_adventure::AdventureState::kind`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ComputerKind {
+    /// Kind 0.
+    Warrior,
+    /// Kind 1.
+    Builder,
+    /// Kind 2: the larger movement bonus (ADV-MOV-014).
+    Explorer,
+}
+
+impl ComputerKind {
+    /// The kind's number, below [`h3_adventure::COMPUTER_KINDS`].
+    pub const fn number(self) -> u8 {
+        self as u8
+    }
+}
+
 /// A player's starting bonus as the game gave it (E10 T15a, increment 3's design note §46): the
 /// choice, a `Random` one drawn. Public: the original's scenario information shows every
 /// colour's.
@@ -96,6 +116,19 @@ pub enum Bonus {
     Gold,
     /// The faction's resource, or nothing without a faction.
     Resource,
+}
+
+/// The treasure a player's starting bonus gave (GAM-BON-004; [`crate::GameState::bonus_artifact`],
+/// E24 M6 T9): where the build put it (HER-ART-001: the hero's first free position that takes it,
+/// else its backpack's end).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BonusArtifact {
+    /// The player's first hero.
+    pub hero: HeroId,
+    /// The artifact.
+    pub artifact: ArtifactTypeId,
+    /// Its place there at the start.
+    pub place: ArtifactPlace,
 }
 
 /// Where a hero's army comes from.
@@ -124,6 +157,8 @@ pub struct GameHeroSetup {
     pub formation: Formation,
     /// What the setup customises of its details (GAM-HER-001).
     pub details: HeroDetailsSetup,
+    /// Its patrol (GAM-HER-007, E12 T40), the map's radius around [`Self::pos`]; none for most.
+    pub patrol: Option<Patrol>,
 }
 
 /// A prisoner as the game's setup gives it (ADV-PRI-001, GAM-SET-001; E08 T141a, increment 15's
@@ -140,17 +175,21 @@ pub struct GamePrisonerSetup {
     pub formation: Formation,
     /// What the setup customises of its details (GAM-HER-001), as a placed hero's.
     pub details: HeroDetailsSetup,
+    /// Its patrol (GAM-HER-007, E12 T40), the map's radius around its Prison's entrance, kept when
+    /// it is freed; none for most.
+    pub patrol: Option<Patrol>,
 }
 
 impl GamePrisonerSetup {
     /// A prisoner of `hero_type` with nothing customised: its type's starting army, the loose
-    /// formation, every default detail.
+    /// formation, every default detail, no patrol.
     pub fn of_type(hero_type: HeroTypeId) -> Self {
         Self {
             hero_type,
             army: HeroArmy::Starting,
             formation: Formation::Loose,
             details: HeroDetailsSetup::default(),
+            patrol: None,
         }
     }
 }
@@ -773,6 +812,7 @@ impl GameSetup {
                 pos: hero.pos,
                 army,
                 formation: hero.formation,
+                patrol: hero.patrol,
             });
             machines.push(((type_id, hero_type), given));
         }
@@ -793,6 +833,7 @@ impl GameSetup {
                 id,
                 army,
                 formation: prisoner.formation,
+                patrol: prisoner.patrol,
             });
             machines.push(((type_id, hero_type), given));
         }

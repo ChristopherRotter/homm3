@@ -279,14 +279,37 @@ pub struct Monster {
     pub serial: i32,
     /// +0x20: its count.
     pub count: i32,
+    /// The guard value it was made for, which its count was drawn for ([`drawn_count`]); the
+    /// original forgets it.
+    pub value: i32,
 }
 
-/// A guard monster created, not yet placed: its prototype, serial and count.
+/// A guard monster created, not yet placed: its prototype, serial and count, and the value it was
+/// made for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct NewMonster {
     pub prototype: usize,
     pub serial: i32,
     pub count: i32,
+    pub value: i32,
+}
+
+impl NewMonster {
+    /// It placed as `object`.
+    pub(crate) const fn placed(self, object: usize) -> Monster {
+        let Self {
+            serial,
+            count,
+            value,
+            ..
+        } = self;
+        Monster {
+            object,
+            serial,
+            count,
+            value,
+        }
+    }
 }
 
 /// A connection's guard value for its value `value`, the generator's monster strength `s` and
@@ -409,24 +432,38 @@ pub(crate) fn create<T: Trace>(
         return None;
     };
     let ai = input.creatures.get(c).map_or(0, |k| k.ai_value);
-    let Some(n) = value.wrapping_add(ai / 2).checked_div(ai) else {
+    let Some(count) = drawn_count(stream, value, ai) else {
         objects.fail(ObjectFault::Creature);
         return None;
     };
-    let s = (n / 4).wrapping_add(1);
-    let mut count = n;
-    if s > 1 {
-        let plus = stream.draw(SITE_GUARD_COUNT_PLUS) as i32 % s;
-        let minus = stream.draw(SITE_GUARD_COUNT_MINUS) as i32 % s;
-        count = n.wrapping_add(plus.wrapping_sub(minus));
-    }
     let serial = objects.take_serial();
     objects.created(prototype);
     Some(NewMonster {
         prototype,
         serial,
         count,
+        value,
     })
+}
+
+/// How many creatures of the AI value `ai` guard for `value`: as many as are worth it, half up, by
+/// two draws up to a quarter more and up to a quarter less, none drawn where a quarter is no whole
+/// creature. None without an AI value (the original divides by zero).
+// rule: RMG-CON-021
+pub(crate) fn drawn_count<T: Trace>(
+    stream: &mut Stream<'_, T>,
+    value: i32,
+    ai: i32,
+) -> Option<i32> {
+    let n = value.wrapping_add(ai / 2).checked_div(ai)?;
+    let s = (n / 4).wrapping_add(1);
+    if s <= 1 {
+        return Some(n);
+    }
+    // `rand()` is at most 0x7FFF: the signed remainder is the unsigned one.
+    let plus = stream.draw(SITE_GUARD_COUNT_PLUS) as i32 % s;
+    let minus = stream.draw(SITE_GUARD_COUNT_MINUS) as i32 % s;
+    Some(n.wrapping_add(plus.wrapping_sub(minus)))
 }
 
 #[cfg(test)]

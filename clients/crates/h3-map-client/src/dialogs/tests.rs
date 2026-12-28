@@ -1,7 +1,11 @@
 //! The hosting's parts that need no window (E27 M5 T1b): the inputs in order, given to the dialog
 //! on the frame, the window's close and redraw play's, nothing after the close.
 
+use std::cell::Cell;
+use std::rc::Rc;
+
 use h3_sdl::Key;
+use h3_ui::message::MessageBox;
 
 use super::*;
 
@@ -235,6 +239,36 @@ fn a_hosted_dialog_s_first_input_is_the_host_s_mouse() {
 }
 
 #[test]
+fn the_waits_for_sounds_read_from_the_settings_file_s_table_on_by_default() {
+    // E24 M6 T9 (design-m6 §6.62; the user, 2026-12-22): `[sound] wait_for_sounds`, on by default
+    // (no file, no table, no key), as the graphics options' read; the command line's word.
+    let on = Sounds::default();
+    assert!(on.wait_for_sounds);
+    for text in [None, Some("[graphics]\n"), Some("[sound]\n")] {
+        assert_eq!(Sounds::read(text).unwrap(), (on, Vec::new()));
+    }
+    let off = "[battle]\nspeed = 2\n\n[sound]\nwait_for_sounds = false\n";
+    let (sounds, notes) = Sounds::read(Some(off)).unwrap();
+    assert!(!sounds.wait_for_sounds && notes.is_empty());
+    let odd = "[sound]\nwait_for_sounds = 0\nloud = true\n";
+    let (sounds, notes) = Sounds::read(Some(odd)).unwrap();
+    assert_eq!(sounds, on);
+    assert_eq!(
+        notes,
+        [
+            "sound: no option `loud`, left out",
+            "sound.wait_for_sounds: not a boolean, the default kept",
+        ]
+    );
+    assert!(Sounds::read(Some("sound = 1\n")).is_err());
+    let nowhere = std::env::temp_dir().join("h3-map-client-no-such-settings.toml");
+    assert_eq!(Sounds::read_file(&nowhere), (on, Vec::new()));
+    assert_eq!(Sounds::word("on"), Ok(on));
+    assert_eq!(Sounds::word("off").map(|s| s.wait_for_sounds), Ok(false));
+    assert!(Sounds::word("maybe").is_err());
+}
+
+#[test]
 fn the_graphics_options_read_from_the_settings_file_s_table() {
     // E27 M5 T7 (decision 116): `[graphics] animated_map_under_dialogs`, off by default (no file,
     // no table, no key); a value not a boolean and a name not known left out, told.
@@ -284,8 +318,9 @@ fn the_graphics_options_read_from_the_settings_file_s_table() {
 
 #[test]
 fn a_dialog_s_samples_are_play_s_effect_cues_then_its_music() {
-    // E24 M7 T8b: what the host plays after a pass's inputs (`cues`): each sample an effect, once.
-    struct Pressed(Vec<String>, Option<String>);
+    // E24 M7 T8b: what the host plays after a pass's inputs (`cues`): each sample an effect, once;
+    // since E24 M7 T9 the ends of the ones it cut first (a sound started anew after its cut).
+    struct Pressed(Vec<String>, Option<String>, Vec<String>);
     impl Dialog for Pressed {
         fn input(&mut self, _input: &Input, _now: u64) {}
         fn changed(&self) -> bool {
@@ -297,6 +332,9 @@ fn a_dialog_s_samples_are_play_s_effect_cues_then_its_music() {
         fn sounds(&mut self) -> Vec<String> {
             core::mem::take(&mut self.0)
         }
+        fn ended(&mut self) -> Vec<String> {
+            core::mem::take(&mut self.2)
+        }
         fn music(&mut self) -> Option<String> {
             self.1.take()
         }
@@ -304,15 +342,35 @@ fn a_dialog_s_samples_are_play_s_effect_cues_then_its_music() {
             None
         }
     }
-    let mut dialog = Pressed(vec!["button.wav".into()], Some("town.mp3".into()));
+    let mut dialog = Pressed(
+        vec!["button.wav".into()],
+        Some("town.mp3".into()),
+        vec!["pikeKill.wav".into()],
+    );
     assert_eq!(
         cues(&mut dialog),
         [
-            Cue::Effect("button.wav".into()),
+            Cue::EffectEnd("pikeKill.wav".into()),
+            Cue::effect("button.wav"),
             Cue::Music("town.mp3".into())
         ]
     );
     assert!(cues(&mut dialog).is_empty());
+}
+
+#[test]
+fn a_dialog_s_volumes_are_told_once_a_change() {
+    // E24 M8 (design-m8 §8.53): the system options' bars heard at their press, the music's and
+    // the effects' apart.
+    let mut had = Some((5, 5));
+    assert_eq!(set_volumes(&mut had, Some((5, 5))), None);
+    let cue = |music, effects| Some(Cue::Volumes { music, effects });
+    assert_eq!(set_volumes(&mut had, Some((0, 5))), cue(0, 5));
+    assert_eq!(set_volumes(&mut had, Some((0, 5))), None);
+    assert_eq!(set_volumes(&mut had, Some((0, 9))), cue(0, 9));
+    // A dialog without volumes sets none.
+    assert_eq!(set_volumes(&mut had, None), None);
+    assert_eq!(Probe::default().volumes(), None);
 }
 
 #[test]
@@ -333,4 +391,198 @@ fn the_host_s_wait_ends_at_the_dialog_s_due_not_its_longest_wait() {
     assert_eq!(wait_ms(None, Some(3_000_000), true), 3);
     // The trait's default: no due.
     assert_eq!(Probe::default().due(), None);
+}
+
+#[test]
+fn a_hosted_dialog_is_given_the_modifiers_held_as_it_opens() {
+    // E24 M6 T8 (R3-7): Shift and Ctrl went down over the map; the dialog gets them pressed, in one
+    // order, and none of the other keys held (the hotkey that opened it among them).
+    let mut probe = Probe::default();
+    let held = BTreeSet::from([Key::H, Key::RightCtrl, Key::LeftShift, Key::RightButton]);
+    give_modifiers(&mut probe, &held, 7);
+    let down = |key| Input::Event(Event::Key(key), None);
+    assert_eq!(probe.inputs, [down(Key::LeftShift), down(Key::RightCtrl)]);
+}
+
+#[test]
+fn the_hands_follow_the_mouse_and_either_key_of_a_modifier() {
+    let mut hands = Hands::default();
+    let mut given = |event| {
+        hands.follow(&Input::Event(event, None));
+        hands
+    };
+    assert_eq!(given(Event::Pointer(Some((7, 8)))).mouse, [7, 8]);
+    let click = Event::Click {
+        down: true,
+        at: (9, 9),
+    };
+    assert_eq!(given(click).mouse, [9, 9]);
+    // Off the window the last point is kept.
+    assert_eq!(given(Event::Pointer(None)).mouse, [9, 9]);
+    given(Event::Key(Key::LeftShift));
+    given(Event::Key(Key::RightShift));
+    assert!(given(Event::KeyUp(Key::LeftShift)).shift());
+    assert!(!given(Event::KeyUp(Key::RightShift)).shift());
+    assert!(given(Event::Key(Key::RightCtrl)).ctrl());
+    given(Event::KeyUp(Key::RightCtrl));
+    assert!(given(Event::Key(Key::LeftCtrl)).ctrl());
+    assert!(!given(Event::KeyUp(Key::LeftCtrl)).ctrl());
+    hands.follow(&Input::Typed('a'));
+    assert_eq!(hands.mouse, [9, 9]);
+}
+
+/// A [`Probe`] over a session that says `kept` alone, which keeps why it was shut and how often a
+/// box told over it closed.
+#[derive(Default)]
+struct Shut {
+    probe: Probe,
+    why: Vec<String>,
+    stays: bool,
+    kept: Rc<Cell<Option<&'static str>>>,
+    taken: usize,
+}
+
+impl Dialog for Shut {
+    fn input(&mut self, input: &Input, now: u64) {
+        self.probe.input(input, now);
+    }
+
+    fn tick(&mut self, now: u64) {
+        self.probe.tick(now);
+    }
+
+    fn changed(&self) -> bool {
+        false
+    }
+
+    fn hides_cursor(&self) -> bool {
+        true
+    }
+
+    fn artifact(&self) -> Option<u32> {
+        Some(7)
+    }
+
+    fn draw(&mut self, _screen: &mut Screen) -> Result<(), String> {
+        Err("DIBOXBCK.PCX".to_owned())
+    }
+
+    fn sounds(&mut self) -> Vec<String> {
+        Vec::new()
+    }
+
+    fn closed(&self) -> Option<Closed> {
+        (!self.why.is_empty() && !self.stays).then_some(Closed::Save)
+    }
+}
+
+impl Attended for Shut {
+    fn passed(&mut self, _now: u64) -> Result<Option<&'static str>, String> {
+        Ok(self.kept.take())
+    }
+
+    fn tells(&mut self, _painter: &Painter<'_>) -> Option<Telling> {
+        None
+    }
+
+    fn taken(&mut self) {
+        self.taken += 1;
+    }
+
+    fn shut(&mut self, why: &str, _now: u64) {
+        self.why.push(why.to_owned());
+    }
+}
+
+#[test]
+fn a_frame_that_is_not_drawn_closes_its_dialog_and_not_play() {
+    // E24 M6 T8 (R2-1): the dialog's close, its own way; one that only begins to close (the town
+    // screen's fade) is closed all the same.
+    let mut dialog = Shut::default();
+    assert_eq!(undrawn(&mut dialog, "DIBOXBCK.PCX", 7), Closed::Save);
+    assert_eq!(dialog.why, ["not drawn: DIBOXBCK.PCX"]);
+    let mut dialog = Shut {
+        stays: true,
+        ..Shut::default()
+    };
+    assert_eq!(undrawn(&mut dialog, "DIBOXBCK.PCX", 7), Closed::Return);
+}
+
+/// A box of an OK alone at (100, 100), its button at (120, 140), 64 by 30.
+const BOX: &str = "place = [100, 100]\n[[items]]\nkind = \"button\"\nid = 30722\n\
+    def = \"iOKAY.def\"\nat = [20, 40]\nsize = [64, 30]\n";
+
+#[test]
+fn a_box_told_over_a_dialog_takes_its_input_and_holds_what_closes_it() {
+    // E24 M6 T9 (design-m8 §8.25, `message_box_proc` 0x4F0944): the dialog stands still under it,
+    // its releases alone its own; the box closes by its OK or its time; the turn come meanwhile
+    // closes the dialog after it.
+    let dialog: h3_ui::ui::Dialog = toml::from_str(BOX).unwrap();
+    let message = MessageBox {
+        dialog,
+        shown: h3_ui::ui::Shown::default(),
+    };
+    let gifts = vec![(6, 500)];
+    let fact = Fact::Sent { from: 0, gifts };
+    let notice = Notice {
+        told: h3_map_view::finds::Told {
+            text: String::new(),
+            pictures: Vec::new(),
+        },
+        ms: Some(15_000),
+        adds: [0, 0, 0, 0, 0, 0, 500],
+    };
+    let event = |event| Input::Event(event, None);
+    let press = |down| Event::Click {
+        down,
+        at: (130, 150),
+    };
+    let mut under = Shut::default();
+    let kept = Rc::clone(&under.kept);
+    let mut over = Over::new(&mut under);
+    over.input(&event(Event::Key(Key::RightButton)), 1);
+    over.tick(1);
+    assert!(over.hides_cursor() && !over.boxed() && over.message().is_none());
+    over.open(&fact, &notice, message.clone(), 2);
+    assert!(over.changed() && over.boxed() && !over.hides_cursor());
+    assert_eq!((over.artifact(), over.due()), (None, Some(15_002)));
+    assert_eq!(over.message(), Some(&message));
+    assert_eq!(over.lines(), [format!("told over it: {fact:?}")]);
+    for input in [
+        Event::KeyUp(Key::RightButton),
+        Event::Key(Key::LeftShift),
+        Event::Key(Key::Space),
+        Event::Pointer(Some((3, 4))),
+        press(true),
+    ] {
+        over.input(&event(input), 3);
+    }
+    over.tick(4);
+    assert_eq!(over.passed(5), Ok(None));
+    assert!(over.message().is_some());
+    assert_eq!(over.enlisted(), None);
+    over.input(&event(press(false)), 6);
+    assert!(over.message().is_none() && !over.boxed());
+    let gain = over.enlisted().unwrap();
+    assert_eq!((gain.resources, over.enlisted()), (notice.adds, None));
+    assert_eq!(over.artifact(), Some(7));
+    // Its own time; the turn begun under it closes the dialog once the box is gone.
+    over.open(&fact, &notice, message.clone(), 10);
+    kept.set(Some("the turn began"));
+    over.tick(15_009);
+    attend(&mut over, 15_009);
+    assert_eq!((over.closed(), over.message()), (None, Some(&message)));
+    over.tick(15_010);
+    assert!(over.message().is_none());
+    attend(&mut over, 15_010);
+    assert_eq!(over.closed(), Some(Closed::Save));
+    assert_eq!((under.taken, under.why), (2, vec!["the turn began".into()]));
+    assert_eq!(under.probe.ticks, [1]);
+    let given = [
+        Event::Key(Key::RightButton),
+        Event::KeyUp(Key::RightButton),
+        Event::Key(Key::LeftShift),
+        Event::Pointer(Some((3, 4))),
+    ];
+    assert_eq!(under.probe.inputs, given.map(event));
 }

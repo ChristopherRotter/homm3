@@ -32,8 +32,10 @@
 //! the rivers (E14 T6d1); the teams' draw, the writer's draws ([`Teams`], E14 T6d2). The writer's
 //! content comes with increment 7.
 //!
-//! The custom generator (E30) builds on it: its layout objectives measured ([`LayoutMeasure`],
-//! E30 T1a).
+//! The custom generator (E30, ADR-0032) builds on it: its layout objectives measured
+//! ([`LayoutMeasure`], E30 T1a); the objective generator, selected by [`Settings::generator`]:
+//! its configuration ([`Objectives`], a [`Preset`] resolved), its tries through steps 2 to 6 and
+//! its report ([`LayoutReport`], E30 T2b), and the repair of its zones' borders (E30 T3a).
 //!
 //! Logic crate: pure, deterministic, `no_std` + `alloc` (ADR-0003, ADR-0005). The lint header
 //! below is required and checked by `cargo xtask check-arch`.
@@ -55,6 +57,8 @@
 
 extern crate alloc;
 
+mod attempts;
+mod balance;
 mod cells;
 mod choose;
 mod generate;
@@ -62,20 +66,30 @@ mod generators;
 mod guards;
 mod hooks;
 mod junctions;
+#[cfg(feature = "lab")]
+mod lab;
 mod layout;
+mod look;
 mod mines;
 mod objective;
+mod objectives;
 mod objects;
 mod obstacles;
 mod painter;
 mod part;
 mod partition;
 mod pile;
+mod placement;
 mod plan;
+mod probe;
+mod redraws;
+mod repair;
 mod rivers;
 mod roads;
 mod rock;
+mod sea;
 mod settings;
+mod starts;
 mod strokes;
 mod teams;
 mod template;
@@ -83,7 +97,13 @@ mod terrain;
 mod towns;
 mod treasures;
 mod triangulation;
+mod tries;
 
+pub use attempts::{BalanceReport, FinishedReport, MAX_ATTEMPTS, Refusal, Thrown, unseated};
+pub use balance::{
+    BalanceMeasure, BalanceObjective, Crossing, Fairness, MAX_DAYS, NEVER, Pace, Prize, Site,
+    Start, StartMeasure, TravelFrame, Travels,
+};
 pub use cells::{Cell, Cells};
 pub use choose::SITE_OBJECT_WEIGHT;
 pub use generate::{
@@ -102,21 +122,36 @@ pub use hooks::{
     SITE_NEAR_ZONE_NEIGHBOUR, SITE_NEAR_ZONE_ORDER, SITE_QUEST_ARTIFACT, quest_artifacts,
 };
 pub use junctions::{JunctionFault, SITE_JUNCTION_JITTER};
+#[cfg(feature = "lab")]
+pub use lab::{LabInput, LabProbe, LabRepair};
 pub use layout::{
     SITE_ZONE_POSITION, SITE_ZONE_TERRAIN, SITE_ZONE_TERRAIN_TOWN, SITE_ZONE_TOWN_TYPE,
     ZoneGenerator,
+};
+#[cfg(feature = "lab")]
+pub use look::scene;
+pub use look::{
+    LOOK_BLOCKS, LOOK_STATISTICS, LOOK_VERSION, LookColumn, LookFamily, LookFault, LookMeasure,
+    LookPlace, LookRow, LookScale, LookScales, LookScore, LookStatistic, LookTable, LookValues,
 };
 pub use mines::{
     Mined, RESOURCE_KINDS, SITE_MINE_PROTOTYPE, SITE_MINE_RESOURCE_CELL, SITE_MINE_SITE,
 };
 pub use objective::{
-    ConnectionMeasure, LayoutMeasure, LayoutObjective, Measured, WORST, ZoneMeasure,
+    ConnectionMeasure, LayoutMeasure, LayoutObjective, Measured, SEA_TARGETS, WORST, ZoneMeasure,
+    sea_target,
+};
+pub use objectives::{
+    AIMS, COST_WHOLE, Generator, LayoutReport, MAX_GATE_ROOM, MAX_TRIES, MAX_WEIGHT, MAX_WORK,
+    MissedBound, Objectives, Preset, RMG_OBJECTIVE_VERSION, Seas,
 };
 pub use objects::{
     ARTIFACT_IDS, NO_ENTRANCE, Object, ObjectFault, Objects, PlaceZone, Prototype,
     SITE_PROTOTYPE_CHOICE, Shape,
 };
 pub use obstacles::SITE_OBSTACLE_WEIGHT;
+#[cfg(feature = "lab")]
+pub use obstacles::{ObstaclePlan, PlanMark};
 pub use painter::{
     PaintFault, SITE_PICTURE, SITE_PICTURE_FLAG, SITE_PICTURE_SHAPE, SITE_ROCK_PICTURE,
     SITE_ROCK_PICTURE_SHAPE,
@@ -132,13 +167,24 @@ pub use part::{
 pub use partition::{
     MemoryZone, Partition, PartitionFault, SITE_BORDER_JITTER, UNREACHED, ZoneMemory,
 };
+/// The integer model of a layout (E30 T2c), for the lab's comparison with its own.
+#[cfg(feature = "lab")]
+pub mod integer {
+    pub use crate::placement::cut::{AREA_CELL, Cell, ONE, Shape};
+    pub use crate::placement::estimate::{Aims, Estimate, Meeting};
+    pub use crate::placement::model::Model;
+    pub use crate::placement::problem::{Layout, Problem, UNIT};
+    pub use crate::placement::{Placement, PlacementInput};
+}
 pub use pile::{SITE_PILE_OBJECT_CELL, SITE_PILE_TARGET};
+pub use placement::{Drawn, Placement, Probe};
 pub use plan::{
     Connected, SITE_GATE_PROTOTYPE, SITE_GATE_SITE, SITE_ISLET_CENTRE, SITE_ISLET_HEIGHTS,
     SITE_ISLET_RADIUS, SITE_ISLET_TERRAIN, SITE_LANE_JITTER, SITE_LANE_ORIENTATION,
     SITE_PASSAGE_CELL, SITE_PASSAGE_GUARD_SIDE, SITE_SHIPYARD_PROTOTYPE, SITE_SHIPYARD_SITE,
     SITE_ZONE_OBJECT_CELL, Way,
 };
+pub use redraws::Redrawn;
 pub use rivers::{RiverFault, SITE_RIVER_MOUTH_COST, SITE_RIVER_SOURCE_COST};
 pub use roads::{RoadFault, SITE_ROAD_TYPE};
 pub use settings::{

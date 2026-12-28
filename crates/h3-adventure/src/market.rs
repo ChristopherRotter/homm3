@@ -34,8 +34,9 @@ pub struct Lot {
 
 /// Who trades at a market's window (ADV-MKT-002, TWN-MKT-006; E09 T89b2, the town epic's design
 /// note §165): the lots, the gains and the Artifact Merchants' prices it gets. The game picks it
-/// (a map market's window is the human's; a town's window the computer's for a player whose setup
-/// is not human while AI-QUIRK-1's flag is on, `TWN-QUIRK-38`); the creature sale and the
+/// (a town's window and since E12 T41 a Black Market's the computer's for a player whose setup is
+/// not human while AI-QUIRK-1's flag is on, `TWN-QUIRK-38`, `ADV-QUIRK-92`; any other map market's
+/// the human's); the creature sale and the
 /// artifact sale are the human's for both.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Trader {

@@ -10,7 +10,8 @@
 //! battle takes F5 to F8 alone, and both windows' own keys stay the same); since
 //! E24 M3 T6b1 the panels' buttons' hotkeys (the original's letters K, U, Q, Z, W, M, C, A, O, H
 //! and E, design §4.13); since T6b3 Space (the selected hero chosen again and its tile visited,
-//! design §4.15); since E24 M4 T1a a message box's OK and Cancel (Enter and Escape, in the box's
+//! design §4.15), since E24 M6 T9 V (the plain view of the world, design-m6 §6.58);
+//! since E24 M4 T1a a message box's OK and Cancel (Enter and Escape, in the box's
 //! own [`Context`], the battle's way: Escape is the window's quit with no box open); since E24 M4
 //! T2c a level-up's offers (the keys 1 and 2, in the box's context too); since E24 M6 T5c1 the
 //! spell book's (the battle's names and keys, `spell_book_proc` 0x59D1B4, in the book's context);
@@ -23,7 +24,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use h3_ui::book;
-use h3_ui::edit::Caret;
+use h3_ui::chat::ChatKey;
 use h3_ui::keys::{self, Chord, Window};
 use h3_ui::message::Key;
 
@@ -65,59 +66,14 @@ impl Context {
     }
 }
 
-/// The chat edit's keys (E24 M8 T5b2c4b, design-m8 §8.30): the original's by scan code
-/// (`chat_edit_key` 0x4021F0, `chat_edit_base_key` 0x554240, `edit_key` 0x5BAC50).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub enum ChatKey {
-    /// Tab: the edit opened (on the map, nothing open over it).
-    Open,
-    /// Enter: the line sent to everyone.
-    Send,
-    /// Escape: the line cancelled.
-    Cancel,
-    /// F1 to F8: the line whispered to the colour 0 to 7.
-    Whisper(u8),
-    /// One of the edit's own keys.
-    Caret(Caret),
-}
-
-impl ChatKey {
-    /// Every one, in the table's order.
-    fn all() -> Vec<Self> {
-        let mut all = Vec::from([Self::Open, Self::Send, Self::Cancel]);
-        all.extend((0..8).map(Self::Whisper));
-        all.extend(Caret::ALL.map(Self::Caret));
-        all
-    }
-
-    /// Its name in a user's file and its default key.
-    fn name_key(self) -> (String, String) {
-        let (name, key) = match self {
-            Self::Open => ("chat-open", "Tab"),
-            Self::Send => ("chat-send", "Return"),
-            Self::Cancel => ("chat-cancel", "Escape"),
-            Self::Whisper(c) => {
-                return (format!("chat-whisper-{}", c + 1), format!("F{}", c + 1));
-            }
-            Self::Caret(Caret::Home) => ("chat-home", "Home"),
-            Self::Caret(Caret::End) => ("chat-end", "End"),
-            Self::Caret(Caret::Left) => ("chat-left", "Left"),
-            Self::Caret(Caret::Right) => ("chat-right", "Right"),
-            Self::Caret(Caret::Delete) => ("chat-delete", "Delete"),
-            Self::Caret(Caret::BackSpace) => ("chat-backspace", "BackSpace"),
-        };
-        (name.into(), key.into())
-    }
-
-    /// The timeline's action.
-    const fn action(self) -> Action {
-        match self {
-            Self::Open => Action::Tab,
-            Self::Send => Action::BoxKey(Key::Ok),
-            Self::Cancel => Action::BoxKey(Key::Cancel),
-            Self::Whisper(c) => Action::Whisper(c),
-            Self::Caret(caret) => Action::Caret(caret),
-        }
+/// What a chat edit's key is on the timeline (E24 M8 T5b2c4b, design-m8 §8.30).
+const fn chat_action(key: ChatKey) -> Action {
+    match key {
+        ChatKey::Open => Action::Tab,
+        ChatKey::Send => Action::BoxKey(Key::Ok),
+        ChatKey::Cancel => Action::BoxKey(Key::Cancel),
+        ChatKey::Whisper(c) => Action::Whisper(c),
+        ChatKey::Caret(caret) => Action::Caret(caret),
     }
 }
 
@@ -181,6 +137,12 @@ pub enum Command {
     /// The selected hero chosen again and the object it stands on visited (the original's Space,
     /// E24 M3 T6b3).
     Visit,
+    /// The plain view of the world (the original's V, `adventure_key_down` 0x409340; E24 M6 T9,
+    /// design-m6 §6.58): at its key down, with a hero selected or none.
+    World,
+    /// Save's screen (the original's S, `adventure_key_down` 0x4094A3: `game_save_dialog` with no
+    /// test of the turn; E24 M8, design-m8 §8.63): at its key down.
+    Save,
     /// A message box's OK or Cancel (E24 M4 T1a): its key down presses the button, its key up
     /// clicks it.
     Message(Key),
@@ -248,9 +210,11 @@ impl Command {
             Self::Hero(d) => Some(Action::Step(d)),
             Self::Panel(key) => Some(Action::Key(key)),
             Self::Visit => Some(Action::Visit),
+            Self::World => Some(Action::World),
+            Self::Save => Some(Action::Save),
             Self::Message(key) => Some(Action::BoxKey(key)),
             Self::Offer(n) => Some(Action::Offer(n)),
-            Self::Chat(key) => Some(key.action()),
+            Self::Chat(key) => Some(chat_action(key)),
             Self::Book(_) | Self::Window(_) | Self::Playback(_) => None,
         }
     }
@@ -263,9 +227,13 @@ impl Command {
         match self {
             Self::Panel(key) => Some(Action::KeyUp(key)),
             Self::Message(key) => Some(Action::BoxKeyUp(key)),
-            Self::Scroll(_) | Self::Hero(_) | Self::Visit | Self::Offer(_) | Self::Chat(_) => {
-                Some(Action::Up)
-            }
+            Self::Scroll(_)
+            | Self::Hero(_)
+            | Self::Visit
+            | Self::World
+            | Self::Save
+            | Self::Offer(_)
+            | Self::Chat(_) => Some(Action::Up),
             Self::Book(_) | Self::Window(_) | Self::Playback(_) => None,
         }
     }
@@ -277,12 +245,14 @@ impl keys::Command for Command {
     const TABLE: &'static str = "map";
 
     /// Every command, in the table's order: the scroll's eight directions, the hero's eight, the
-    /// panels' hotkeys, Space's, the box's, a level-up's offers', the window's own.
+    /// panels' hotkeys, Space's, V's, S's, the box's, a level-up's offers', the window's own.
     fn all() -> Vec<Self> {
         let mut all: Vec<Self> = Direction::ALL.into_iter().map(Self::Scroll).collect();
         all.extend(Direction::ALL.into_iter().map(Self::Hero));
         all.extend(Hotkey::ALL.map(Self::Panel));
         all.push(Self::Visit);
+        all.push(Self::World);
+        all.push(Self::Save);
         all.extend(MESSAGE.map(Self::Message));
         all.extend([0, 1].map(Self::Offer));
         all.extend(BOOK.map(Self::Book));
@@ -299,6 +269,8 @@ impl keys::Command for Command {
             Self::Hero(d) => format!("hero-{}", direction_name(d)),
             Self::Panel(key) => hotkey_name(key).into(),
             Self::Visit => "visit".into(),
+            Self::World => "view-world".into(),
+            Self::Save => "save-game".into(),
             Self::Message(key) => message_key(key).0.into(),
             Self::Offer(n) => offer_key(n).0.into(),
             Self::Book(key) => book_key(key).0.into(),
@@ -329,6 +301,8 @@ impl keys::Command for Command {
             ));
         }
         defaults.push((Self::Visit, Vec::from([Chord::new(false, "Space")])));
+        defaults.push((Self::World, Vec::from([Chord::new(false, "V")])));
+        defaults.push((Self::Save, Vec::from([Chord::new(false, "S")])));
         for key in MESSAGE {
             let chord = Chord::new(false, message_key(key).1);
             defaults.push((Self::Message(key), Vec::from([chord])));
@@ -367,9 +341,13 @@ impl keys::Command for Command {
             Self::Book(_) => Some(Context::Book),
             Self::Chat(ChatKey::Open) => Some(Context::Map),
             Self::Chat(_) => Some(Context::Chat),
-            Self::Scroll(_) | Self::Hero(_) | Self::Panel(_) | Self::Visit | Self::Window(_) => {
-                Some(Context::Map)
-            }
+            Self::Scroll(_)
+            | Self::Hero(_)
+            | Self::Panel(_)
+            | Self::Visit
+            | Self::World
+            | Self::Save
+            | Self::Window(_) => Some(Context::Map),
         }
     }
 

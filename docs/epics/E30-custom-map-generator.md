@@ -1,9 +1,9 @@
 # E30 — The custom map generator
 
 Status: **refined** (2026-12-03, with the user, RMG-Q4). Three phases: phase 1 the layout
-(increments 1 to 3; **increment 1 refined**, 2 and 3 sketched), phase 2 obstacles and objects
-(increments 4 to 6, sketched), then the verdict by simulated games (increment 7, sketched; after
-E31 and E10). · Lane: **rmg** · Builds on E14 (`h3-rmg`, ADR-0029) · Input: the user's generator
+(increments 1 to 3, **closed 2026-12-22**), phase 2 obstacles and objects (increment 4 **closed
+2026-12-23**, 6 and 5 being built, in this order), then the verdict by simulated games (increment 7,
+sketched; after E31 and E10). · Lane: **rmg** · Builds on E14 (`h3-rmg`, ADR-0029) · Input: the user's generator
 project, read into `E30-design.md` · Consumers: E13 (generated maps for adventure training), the
 server and the shell (a random map, through E14's paths)
 
@@ -62,6 +62,73 @@ A template connection whose zones do not touch falls back to a shipyard or to mo
 8. **A checkpoint with the user per increment** (as E14's decision 6): the cut, the seams and the
    ADR drafts confirmed at each.
 
+**At increment 1's checkpoint (the user, 2026-12-21, RMG-Q5):**
+
+9. **The ADR draft accepted** (ADR-0032 since T2b, `docs/adr/0032-objective-map-generator.md`): fixed-point
+   integers, several tries a map judged after step 6, presets as data, a version of its own.
+10. **The default preset:** the lab's weights (`teleports` and `unmade` 4, `size` 2, `worst_size`,
+    `spread`, `levels`, `no_zone` 1), no bound.
+11. **A zone's target land** goes with its base size's square, the base size read as a radius (T1a's
+    agent decision confirmed).
+12. **The template can be chosen by name** with the objective generator; the original's draw stays the
+    default.
+13. **The amount of sea is an objective** (level 0's share of water against a target), its default
+    target the original's mean: 20 % with normal water, 50 % with islands, adjustable. The borders' look
+    waits for phase 2's measure of the look.
+
+**At increment 2's checkpoint (the user, 2026-12-22, RMG-Q6):**
+
+14. **The search judges its layouts by the map step 2 draws** (ADR-0032's point 4 gets a sentence); one try a
+    map by default; the budget of decision 6 holds per map size, not for each map.
+15. **With normal water each map draws first whether it has a sea** (chance 60 %, then a target of 45 % of
+    level 0, else dry and kept so by its zones' sizes), the original's two kinds. Replaces decision 13's 20 %;
+    islands stay at 50 %.
+16. **Increment 3 is the borders' repair, then the search's next step.** Objective maps may differ from the
+    original in step 2 (a sentence in the ADR). A river the original's step cannot finish is left out of
+    them; the room for gates between levels is a preset's value, on; equal starts get a small weight.
+17. **Phase 1 closes** at a census cost of at most 4 %, better than the original's on every template and, over
+    all, on every weighted objective, within the budget.
+
+**At increment 4's start (the user, 2026-12-22, on the research's proposals in chat):**
+
+18. **The balance is measured by all seven measures** (RMG-AIM-020 to -028) with the weights 3, 2, 2, 2, 2, 1, 4 for
+    treasure, mines, towns, basics, rush, close and shut; heroes may buy boats, allies count as one side by
+    their mean, a template unfair by nature is still asked for equal starts. How fast armies grow stays an
+    estimate until increment 7. A map on which a player has no usable start is thrown away.
+19. **The look is a limit, not an aim:** a finished map farther from the original generator's maps than all but 5 %
+    of these are (a score above 1 000) is thrown away; no optimiser is paid for a lower score.
+
+**On the prototypes of increments 5 and 6 (the user, 2026-12-22, RMG-Q7; the numbers: `E30-log-joined.md`, on its branch):**
+
+20. **The limit of twice the original's time** (decisions 6 and 14) is measured against the original's cost before step 13
+    got cheaper (`E30-log-fill.md`).
+21. **Increment 6 comes before increment 5:** several finished maps of one layout, the fairest kept. A custom map may take
+    about two times that cost, and about six in a second preset, `sod:fair`.
+
+**At increment 4's end (the user, 2026-12-22, in chat, on T4c's recommendations; `E30-log-fair.md`, on its branch):**
+
+22. **Starts are too close under a week apart, on small maps under four days.** A map is made again when a start is shut in
+    (no enemy reaches it and it reaches none). The custom generator passes over a template that cannot seat every
+    player; the original's draw stays as it is.
+
+**On the seas by map size and on increment 5 (the user, 2026-12-22, in chat: "Yes to both"; `E30-log-kinds.md` and
+`E30-log-obstacles.md`, on their branches):**
+
+23. **The sea's chance and its size go by the map's size,** as the original's do: small maps mostly dry, else a small sea;
+    larger maps' seas vary. In place of decision 15's one rule for every size; it comes with increment 4.
+24. **Increment 5 is built:** obstacles near guards opened and closed by a search under the balance, 300 moves to start with,
+    and the guards between zones hold (no way round them), a switch in the preset.
+
+**At increment 4's review (the user, 2026-12-23, in chat: "Yes"; `E30-log-guise.md`):**
+
+25. **The seas follow the original's under the same rules:** decision 23's chances and sizes are `faithful`'s; by
+    `strict-fixed` the original gives every map with normal water a sea, so the custom one does too, of its sizes.
+
+**At increment 4's checkpoint (the user, 2026-12-23, in chat: "Follow the range"; `E30-log-kinds.md`):**
+
+26. **The islands' sea follows the original's range** by the map's size and the rules, as normal water's does, in place of
+    decision 13's 50 % on every size; it goes out with increment 6.
+
 **Agent decisions** (change freely):
 
 - The objective generator lives in `h3-rmg` (decision 5's setting dispatches inside `generate`), in
@@ -74,63 +141,54 @@ A template connection whose zones do not touch falls back to a shipyard or to mo
 
 ## Phase 1 — the layout
 
-### Increment 1 — the objectives, the baseline and the lab (refined)
+### Increment 1 — the objectives, the baseline and the lab (closed 2026-12-21)
 
-Scope: phase 1's objectives defined and measured on the original's own layouts (the baseline E30 must
-beat), the input's approach transcribed in the lab and scored against it, and the ADR draft for the
-objective generator. No change to what `generate` makes.
+T1a to T1d; its scope and tasks in `E30-archive.md`, its records in `E30-log.md`. What it left: eleven
+objectives (`h3_rmg::LayoutMeasure`), the baseline (`docs/rules/surveys/E30-baseline.md`), the float lab
+whose `hybrid` halves the original's cost (6.4 for 13.1), the ADR draft accepted.
 
-- **T1a — The objectives measured:** done (2026-12-21; `E30-log.md`, `## T1a`): `h3_rmg::LayoutMeasure`
-  at step 6's end, eleven objectives RMG-AIM-001 to -011; the target share by the base size's square.
-- **T1b — The baseline:** done (2026-12-21; `E30-log.md`, `## T1b`):
-  `docs/rules/surveys/E30-baseline.md`, its tool `h3-pack-rmg`'s example `layouts`.
-- **T1c — The lab.** The float harness (decision 4): an example of `h3-pack-rmg` that takes a
-  template and settings, places the zones with a variant, runs the ported steps 2 to 6 on that
-  layout and scores T1a's objectives against T1b's baseline, with the time per run; the layout given
-  to `h3-rmg` through a lab-only entry behind a feature that play never enables (recorded in T1d's
-  draft). Its first variant the input's approach transcribed (`E30-design.md` §2, the acceptance
-  fixed) beside the original's layout; an SVG of a run's layout, connections and per-zone costs (the
-  input's viewer, as a dump). May split into the entry and the variant.
-- **T1d — The ADR draft and the checkpoint.** `docs/lanes/rmg/adr-drafts/`: the objective generator
-  on ADR-0029 (decisions 2, 5, 6): the `generator` setting and the seam (the layout replaces step
-  1's positions and levels; step 1's terrain and town draws and steps 2 to 15 as ported), its stream
-  (the kernel's `Rng` seeded from the seed beside `CrtRand`), its numbers (integers or
-  `kernel::num`'s basic operations; no transcendental: the acceptance as an integer table), the
-  objectives' data shape (weights, bounds, presets in the packs, overrides), the budget's unit and
-  default per size, the version and provenance, the result's report of missed bounds, the lab's
-  entry. The checkpoint: the baseline, the lab's first scores, the draft, increment 2's cut.
+### Increment 2 — the objective layout (closed 2026-12-22, RMG-Q6)
 
-Exit: (a) phase 1's objectives defined with ids and tests, measured by one public function; (b) the
-baseline table over the original's templates and its time per size; (c) the lab runs the input's
-approach on the ported steps, its scores and time recorded against the baseline; (d) the ADR draft
-written and confirmed or amended at the checkpoint.
+T2a to T2e; its scope and tasks in `E30-archive.md`, its records in `E30-log.md`. What it left: ADR-0032 built, the
+generator chosen in the settings, `packs/<pack>/rmg-presets.toml`, the search in integers judged by the map step 2
+draws: 5.8 % for the original's 15.2 % on 4 736 two-player cases.
 
-### Increments 2 and 3 — sketched
+### Increment 3 — the layout refined (closed 2026-12-22)
 
-- **2 — The objective layout:** the `generator` setting and the seam in `generate`; the lab's winner
-  ported deterministic (stages, forces, moves, the level split, the acceptance table, adjacency from
-  the ported triangulation); presets and overrides; the budget as a work count with its default per
-  size; the version and provenance (`h3 rmg generate` names them); the census against the baseline;
-  the bench gate (twice the original per size); property tests (never panics, the same map per
-  seed, bounds reported).
-- **3 — The layout refined:** the variations the lab finds worth porting (the input's area-biased
-  borders, a repair of zone sizes by moving border cells, symmetric layouts for symmetric templates,
-  other optimisers), each ported only when it wins on the objectives within the budget. Phase 1
-  closes when the objective generator beats the baseline on every phase-1 objective (thresholds set
-  at increment 2's checkpoint) within the budget on the census.
+T3a to T3d and a cheaper step 13; its scope in `E30-archive.md`, its records `E30-log-{repair,search,kinds,fill,close3}.md`.
+Zones of their size and in one piece, a better search with equal starts, a sea or none, rivers and gates that never
+refuse a map. **Phase 1 is closed by decision 17's thresholds:** 3.3 % on 4 736 cases (3.1 without the sea, the original
+14.0), under the original on every template, nearer its aim on all nine weighted objectives, 0.94 to 1.48 times the
+original's old instructions per size. Its open question, the seas, is decision 23.
 
-## Phase 2 — obstacles and objects (sketched; refined when phase 1 closes)
+## Phase 2 — obstacles and objects (decisions 18 to 26)
 
-- **4 — The measures:** a quantified measure of a map that looks like the original's (candidates:
-  statistics of the obstacle mask, object spacing and terrain against corpora of the original's
-  generated maps and the shipped maps, a distance between their distributions; a learned critic
-  later) and strategic balance objectives (each start's reach to mines, treasure and towns, the
-  guards on the way, the distances between starts), measured by E14's floods in `h3-rmg` and checked
-  by the game's own pathfinding in an adapter.
-- **5 — Obstacles:** the obstacle plan (step 6's lanes and walls, step 13's fill) optimised under the
-  balance objectives and the look's measure; reaction–diffusion among the lab's candidates.
-- **6 — Objects:** mines, treasure, towns and guards placed or rebalanced under the balance
-  objectives.
+### Increment 4 — the measures (closed 2026-12-23)
+
+T4a to T4e; its scope in `E30-archive.md`, its records `E30-log-{look,balance,guise,fair,flood,coasts,kinds}.md`. Every
+finished custom map is judged, by its starts, its balance (RMG-AIM-020 to -028) and its look (RMG-AIM-040 to -049), and
+made again up to four times when it fails; borders and coasts as rough as the original's, seas by the map's size and
+the ruleset's flag. The custom maps are **as fair as the original's, not fairer** (both 22.5 % unfair with two players, 0 is fair):
+the rest is the objects' and the obstacles', increments 6 and 5. The price, all attempts counted, by `faithful` in
+times the original's old instructions: S 1.47 and 1.48 (one and two levels), M 1.10 and 1.14, L 1.24 and 2.03, XL 1.81 and
+1.83; L with two levels, a hair over decision 20's two, gets its work anew with increment 6.
+
+### Increment 6 — the fairest of several maps (closed 2026-12-23)
+
+T6a, T6b, T6d; its scope in `E30-archive.md`, its records `E30-log-{fairest,kinds}.md`. A layout gets several finished maps
+(redraws, RMG-AIM-030) and the kept one its guards' counts drawn again where that is fairer (recounts, RMG-AIM-031), so
+many as the budget lets: the default about twice the original's old instructions, `sod:fair` about six times (decision
+21). **The custom maps are fairer than the original's now:** two players 13 for 23 by the default and 6 by `sod:fair` (0 is
+fair), three to eight 26 for 35 and 20. The islands' seas follow the original's range (decision 26). Closed without: 8XM8
+and "Dragons" on L by `strict-fixed` with a wide sea have now and then no map; how far apart the starts are is the
+layout's, no redraw moves it.
+
+### Increment 5 — obstacles (being built)
+
+Decision 24; started 2026-12-22 on `e30/thicket`: the obstacles near guards opened and closed by a search under the balance,
+the guards between zones held against ways round them. On top of increment 6 the search wins about 0.9 points, by any
+armies; its setting by map size is proposed. Its research: reaction–diffusion did not pay (`E30-log-obstacles.md`,
+on its branch).
 
 ## The verdict (sketched)
 

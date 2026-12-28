@@ -46,6 +46,9 @@ pub struct WorldView {
     /// each object still on the map of a flat type with a tile the viewer's team has not
     /// explored, in the map's order; empty for every other cast.
     pub flat: Vec<FlatObject>,
+    /// The tiles the view's minimap colours beyond the explored ones (`h3_adventure::WorldMark`;
+    /// E24 M6 T9): in tile order, one each.
+    pub marks: Vec<WorldMark>,
     /// The map's pictures of what Expert View Earth draws there; empty for every other cast and
     /// in a session whose host gave no pictures.
     pub pictures: WorldPictures,
@@ -61,6 +64,18 @@ pub struct WorldSight {
     pub kind: SightKind,
     /// The owner whose colour it is drawn in: a hero's, an owned mine's or town's; none for a
     /// neutral one, a pile and an artifact.
+    pub owner: Option<u8>,
+}
+
+/// A tile of a world view's minimap in an owner's colour (`h3_adventure::WorldMark`; E24 M6 T9): a
+/// tile a shown mine or town is recorded on, or a shown hero's. The colour alone, as the original's
+/// minimap has it: not of what, nor which tiles are one object's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorldMark {
+    /// The tile.
+    pub pos: Pos,
+    /// The owner, none a neutral one's.
     pub owner: Option<u8>,
 }
 

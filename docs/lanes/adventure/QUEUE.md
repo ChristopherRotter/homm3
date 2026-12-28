@@ -4,161 +4,206 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increments 1 to 3** closed by T11, T20 and T35 (2026-12-08, -11, -21; `E12-archive.md`). E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
-
-- **E12 T36b** the rest of increment 4's design note, and the ADR drafts (docs only; T36a, 2026-12-21, wrote the movement rules, `E12-design.md` Part G §54 to §59; what is left: its §60): the patrol radius (row 6, `AI-STUB-5`), the exchange with an ally's hero (`AI-STUB-39`), a computer's side always loose, an explorer's 50 points (ADV-MOV-014 has them since E31 T5h: confirm and close), the Black Market's computer price (row 7, the inbox's two notes); the inbox's other calls; the versions, the ids, the security lines, decision 29 (b)'s tuning task (`reach-lifted-xl-144`, `random-play-duel-36`, `random-play-sea-36`), the cut, the exit criteria (increment 4's and E12's own). Each rule computer-only, keyed on `human`, with a `faithful` configuration entry (decision 27). Survey §4.1, §5.3. The user's checkpoint ADV-Q76: the cut, the drafts and the four calls of §55 to §58. Acceptance: Part G whole, the drafts in `docs/lanes/adventure/adr-drafts/`, the task list in the epic, the record in `E12-log.md`.
+None queued. **E12 is done** (closed 2026-12-22, T45; `docs/epics/E12-map-objects.md`, `E12-archive.md`, `E12-log.md`), as E08, E10 and F1 to F5 before it (`E08-log.md`, `E10-archive.md`, `QUEUE-ARCHIVE.md`); the lane's next work is the user's to name. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
 ## Inbox
 
-- 2026-12-21 (this lane, E12 T36a's look at `master`'s CI; **to classify first: it may be a
-  leak**): CI on `master` a01932e (#1745) failed in `h3-map`'s hygiene property
-  `tests::view::a_viewer_learns_nothing_it_cannot_see` (`view.rs:4114`, the teleporter visit's
-  comparison): the same move of the viewer's own hero (from (0, 9, 1), RoE, side 13, two levels)
-  tells twelve steps in one twin game and two in the other, though both show the viewer the same.
-  CI passed on the next commit (434e721), so it is a random case, not reproduced locally yet:
-  `cc d20612efb7456bf5037fbeb5abda7b8408786e5286b514c8dc30b35a23b0efc0` in
-  `crates/h3-map/proptest-regressions/tests/view.txt`. Either the walk's stop tells something
-  hidden, or the test lacks an exemption (an event nobody sees also ends a move).
+- 2026-12-23 (the ai lane, E31 T7f6, `cross-lane` with the user's consent, AI-Q104; **changed in your
+  paths, for your review; nothing to do**): **a computer's kind is the map's where the map sets one**
+  (GAM-SET-005, `ADV-QUIRK-95`: the original's bug, fixed in every profile). `h3-game`'s
+  `PlayerStart::kind` (`ComputerKind`), set by the import from the colour's AI tactic; `start::run`
+  makes its draw all the same and drops it, so no later draw moves. **Map import v43**: every
+  golden's header line, and the hashes of `original/adventures-of-jared-haret-s1`, re-recorded from
+  its commands (one of the 17 shipped maps that set a tactic).
+- 2026-12-23 (the ai lane, E31 T7f5, `cross-lane` with the user's consent, AI-Q103; **changed in your
+  paths, for your review; nothing to do**): **ADV-STUB-8 is lifted.** `h3-game`'s `legal.rs`:
+  `default_answer` answers a level-up by the computer's choice (CPU-SKL-004,
+  `computer::unvalued_level_up`) on a hero and an owner no computer's turn valued, as the original when
+  the dialog's time runs out (HER-LVL-006, GAM-DEC-002); before, by the setup's inputs. A recorded
+  game that holds a default answer to a level-up (`answer default`) may choose the other offer when
+  replayed; no golden replay holds one. ADR-0017 point 6's "until E10" is then history.
+- 2026-12-23 (the ai lane, E31 T7f5, `cross-lane`, AI-Q103; **changed in your paths, for your review;
+  nothing to do**): `h3-heroes`' `derive.rs` gains `necromancy_share`, the share before its cap
+  (HER-NEC-001), read by the computer's artifact values alone (CPU-ART-005); `necromancy`, the rule's,
+  is unchanged.
+- 2026-12-23 (the ai lane, E31's closure, T7f; **two small differences of the computer player from the
+  original that wait for a rule of yours; no hurry**; the stubs are E13's now, `docs/stubs.toml`):
+  - **`AI-STUB-30`:** the original joins a computer's reward one stack at a time in slot order, a stack
+    without room settled before the next one's room is tried (`grant_rewards` 0x49FA90, 0x4A09D4); the
+    engine joins every stack with room first and opens one dialog with the rest (ADV-RWD-001). They
+    differ where an earlier stack's join replaces the stack a later one would have merged into.
+  - **`AI-STUB-41`:** the import keeps no original class for a decoration (its scenery alone), which the
+    computer's Grail target compares (CPU-STA-009, AI-Q69). Lifted when the static map keeps each
+    object's class.
+  `AI-STUB-37`'s moment, inside the gain's command, stays as the entry of 2026-12-22 below says.
+- 2026-12-23 (the map client lane, E24 M8 T10, `cross-lane`, protocol v163; **for you to know**): heroes keep the way
+  they last moved (ADV-MOV-017; `state/facings.rs`, in the heroes' visit marks' block, not in the state's hash;
+  `HeroTurned` comes before a visit from beside); an ally is told `HeroSighted` before a garrison's exit. MCL-Q58 is
+  done with it. The fork workloads stood at about +1.8 % of their 2 % gate before this change and pay nothing for it: one
+  more byte on `HeroOnMap` or one more pointer in the state breaks the gate, so a re-baseline is due when you next touch it.
 
-- 2026-12-21 (this lane, E12 T35; from the ai lane's E31 T6e4a note, archived with its trap in
-  `TRAPS.md`; **one observation, for increment 4 or a small task**): `DecisionView::Exchange` names
-  its garrison by `garrison: u32`, an object index, beside its type and anchor; ADR-0016 point 6 and
-  `docs/06-security.md` keep indices out of a view (the player's world numbers the objects anew, so
-  E31's property 1 states it as a gap). Dropping the field (the wire's too, `cross-lane` server)
-  closes it.
+- 2026-12-22 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9`, `cross-lane` with the user's consent;
+  **for your review, nothing to do**): `h3_game::HeldArtifact::lifts` (`HeldLift`; `held.rs`), the positions of
+  the player's own other hero that take a held artifact by two moves, what they hold going to a backpack's end
+  first since it does not fit back (`MoveError::CannotReturn`; the original's swap leaves it on the cursor,
+  `docs/epics/E24-design-m6.md` §6.57). A read, no rule, state or hash changed. The ledger's `ADV-QUIRK-94`
+  (MCL-Q285 (a)): a dismissed hero's visits' morale and luck end with its service, as your decision 307 has it.
+- 2026-12-22 (the ai lane, E31 T7f2; nothing to do): `build-banks-xl-144` and `build-trades-xl-144`
+  re-baselined (-2.1 %, -2.5 %): the same work, laid out differently by the compiler since T7c6's
+  change of `state.rs` (the entry below).
+- 2026-12-22 (the ai lane, E31 T7c6, `cross-lane` with the user's consent, AI-Q99 and its addition of the
+  same day; **changed in your paths, for your review; nothing to do**): a player's world costs a third
+  to a sixth of what it did (`E31-log.md` T7c6). No world, hash value, encoding or version changed.
+  - **`h3-game`'s `state/world.rs`, `state/world/grail.rs`:** `GameState::world` no longer builds the
+    observation; it asks the functions that build its parts (`views_of`, `garrison_views`,
+    `quick_view`, `tavern::views`, `decision` while a market is open). So a fact a player is shown that
+    `observe` alone adds does not reach the world: put it into the part's own function, or into the
+    world too.
+  - **`h3-adventure`'s `state/world.rs`:** `Sight` keeps, beside each plane, the anchors whose window holds
+    a tile seen and those whose window is all seen, so one bit answers for most objects; the world's tiles,
+    objects and terrain shares are filled in runs (`put_all`, `finish_world`: what `StaticMap::put` and
+    `finish` come to mark has its line there as well). New and public: `AdventureState::ground_known(viewer)`,
+    whether a player knows a tile's ground (ADV-FOG-004, -005).
+  - **`state/world/contents.rs`:** a kept object is built field by field, not from a copy, so nothing hidden is
+    ever copied; the open offer's object is looked up once a world.
+  - **`state.rs`:** `StaticMap`'s private `hash` is an `Option<u64>`. A game's build stores it as before; a
+    player's world leaves it out and `StaticMap::content_hash()`, no longer a `const fn`, computes it
+    when asked. If a field that changes after the build ever goes into `StaticMap`'s `hash_into`, a
+    world's hash would read it at the time of asking.
+  - **Two tests, from the batch's merges with your T37 to T45** (2026-12-22): `h3-map`'s `tests/play.rs`
+    reads the points of a hero that a battle decided in its command may have ended as 0; `h3-game`'s
+    `tests/battles.rs` tests that a computer's split army stands loose (CPU-ANS-012, GAM-BAT-001).
+  - **`state/world/grail.rs` once more** (T7c9; the user's consent of 2026-12-22 for this change alone): the
+    scan leaves a tile that can no longer change the Grail's place at its first known one. The place, so
+    the world, is the same.
+  - **The search** (T7d13, AI-Q102; the user's consent of 2026-12-22 for this change alone):
+    `SearchAsks::teleporter_closed(pos)`, no by default, asked in `Search::teleport` before the entrance's
+    guard: a teleporter its caller closed leads nowhere, on the path and from the start's own tile
+    (CPU-PTH-006). Only the computer's planning answers it (CPU-PLN-012). Every other search is as
+    before, the seven `reach-*` workloads equal to the instruction. A new passage through a teleporter
+    in the search has to ask it too.
 
-- 2026-12-21 (the map-client lane, E24 M8 T7b1's CI on #1743, which touches no engine crate;
-  **for you to fix; a latent engine bug a random case found**): `h3-map`'s
-  `tests::end::random_play_to_the_end_keeps_the_ends_invariants` failed at `end.rs:222` (E12 T9b's
-  invariant: a take-over after the game's first check tells `PlayerTakenOver` alone). The case: a
-  computer player without a town past the days' limit taken over by a human, the take-over's
-  check then defeating it at once and ending the game (`[PlayerTakenOver(1),
-  PlayerDefeated(1, DaysOut), HeroRemoved, TavernOffered ×2, GameOver(Conquest)]`, 6 events, 1
-  expected). Reproduces on `master` 020b576's engine (append the line to
-  `crates/h3-map/proptest-regressions/tests/end.txt`): `cc
-  498df3e0f044be055a3e59ddf3e27a206612aa5e82da92c2385ff4d2a8e5d942`. Either the take-over must not
-  run the days-out defeat (GAM-END-009 with the townless days' rule) or the invariant must allow
-  it; the case is yours to classify.
-- 2026-12-21 (the ai lane, E31 T7a, `ai/e31-t7a`, `cross-lane` with the user's consent, AI-Q94;
-  **changed in your file, for your review; nothing to do**): the player's world
-  (`state/world.rs`, `landing_mark`) now keeps an event lying on a coast tile the viewer's team
-  explored, as an event on those tiles that fires for nobody, gives nothing and has no guards, so
-  that a landing there is refused in the world as in the game (ADV-SEA-003: the path's fact;
-  AI-STUB-45 lifted); every other event stays out of a world. The world's `put` marks a kept
-  event's tile among the events (`StaticMap::put`'s `event` flag). Test:
-  `state/tests/world.rs`' `a_world_keeps_the_landings_its_viewers_explored_coast_refuses` (the
-  world tests' rules gained `t:event`, last). No rule of yours changed; no replay or hash moved.
+- 2026-12-22 (the ai lane, E31 T7c2, T7c3, T7d1 and T7d3 to T7d8, `cross-lane`: the fight factors,
+  the quick battle with its fix and the split with the user's consent, AI-Q96; the world's guesses
+  (T7c2, T7c3), the selected hero in the search (T7d3) and the market window (T7d1): with the user's
+  consent, AI-Q99; **changed in your paths, for your review; nothing to build**): the computer player's rules and its player's world before E31's full measurement
+  (`E31-log.md` T7c2, T7c3, T7d1 to T7d8).
+  - **The flags:** T37's two keep 94 and 95; the quick battle's is `QuirkFlag(96)`
+    (`quirk.adventure.computer_quick_battle`, `COMPUTER_QUICK_BATTLE`, AI-QUIRK-7; the registry's 97
+    positions; on in `faithful`, off in `strict-fixed`). Your ids ADV-QUIRK-89 to -93 are untouched.
+  - **The quick battle** (T7d6, GAM-BAT-018): under `faithful` a battle with no human side is
+    decided at its start by the computer's simulation (`h3-game`'s new `state/quick.rs`).
+    `end_battle` is a thin caller of the new `apply_outcome` (`state/battle.rs`): a new effect of a
+    battle's end goes into `apply_outcome`, so both kinds get it. Helpers of
+    `tests/{aftermath,banks,battles,events,garrisons,monsters}.rs` are `pub(super)`; new
+    `tests/quick_battles.rs`. The winner takes the spoils (AI-Q97).
+  - **A hero a jump's exit shows** (T7d6's fix): `BattleStart::newly`, the players that see the
+    defending hero only since the jump that met it (`state/jumps.rs`; none in every other battle).
+    The quick battle tells them `HeroSighted` first (`AdventureState::tell_seen`), since the hero
+    may leave the map in the same command. A fought battle's events did not change: its start still
+    names a hero no view has shown until the command ends (on `master` too; found by reading). Asked
+    of the server, client and map-client lanes, whose humans' games a `HeroSighted` there would
+    change.
+  - **`h3-map`'s random plans** (T7d6's fix, `tests/play.rs`, `tests/view.rs`): the oracles follow a
+    battle decided in its command (`decided_battles`, `from_battle`), the fought ones keep theirs;
+    five tests count decided battles, won and lost. `the_plans_capture_and_besiege_towns` plays 1344
+    cases for 768 and counts its rarest case, a market's window at a count of two or more, only
+    after case 1280: the next change of its games may need more cases or a plan of its own.
+  - **The defender's split** (T7d5, CPU-ANS-012): `start_battle` gives a computer's defending hero
+    with the better Tactics a human's attack with its army merged and split
+    (`computer::defending_split`), and it keeps the army so; GAM-BAT-001 says it in one sentence. A
+    new kind of defending hero gets it by itself, a guard never.
+  - **The fight factors** (T7d4, CPU-SIM-014): a table `[class_aggression]` in
+    `packs/base/adventure.toml` and `packs/ab/adventure.toml`, compiled in `ruleset/starting.rs`,
+    read by `AdventureRuleset::class_aggression` and hashed: **adventure ruleset part v38** (your
+    HANDOFF's version line). Only the computer's fight estimate reads it. A pack that adds a hero
+    class adds its entry (without one it counts 1.00); the original-data gate checks the 18 classes.
+  - **The search** (T7d3, CPU-WLK-015): `SearchAsks::lifted` (`h3-adventure`'s `search.rs`, default
+    none): one more hero read as off its tile, the player's selected one. No other caller sets it;
+    your `reach-*` benches were not run after it.
+  - **The world** (T7d1): in a player's world the Artifact Merchants' stock has no entry while their
+    window is closed, where it had empty ones (built in the town lane's `town/merchants.rs`; in your
+    `state/world/contents.rs` the documentation, in `state/tests/world_contents.rs` the test). A
+    Black Market's was so already.
+  - **The world, a count known by its word** (T7c2, CPU-TRN-007): the word's middle count,
+    `MonsterParams::count_middle`, which replaces `count_floor` (gone): monsters, guards, garrisons
+    at two Taverns, another hero's army in its quick view. A new fact shown by a count word uses it.
+  - **The world, a garrison known by its creatures alone** (T7c2): a week's growth of each, one of
+    each before (`state/world/contents.rs`, `TOWN_WEEKS`).
+  - **The world, a map garrison nobody owns** (T7c3): manned as maps man them where the viewer's
+    level shows nothing of it (`posted`: three stacks of three weeks' growth of the core's first
+    creature of level 3), three weeks' growth of a creature shown without its word (`POSTED_WEEKS`).
+    No rule of the game, view or encoding changed by the three.
+  - **The replays:** the headers of the golden games re-recorded for the two hashes (adventure
+    0x34d5601679d5445b, `faithful`'s core
+    0x65618d9da75fd099); every checkpoint reproduces.
+  - **Beside your T38 to T44** (merged 2026-12-22, `POLICY_VERSION` 39 after your T47's 38, `Memory` v23): the exchange with an ally's
+    hero shows the visitor on its tile as with an own one (CPU-WLK-015); what it puts on a hero, in
+    the visitor's turn or in an ally's, completes no combination (CPU-ART-015); a computer's side
+    a human attacks is split first and stands loose (CPU-ANS-012, `ADV-QUIRK-92`); a `FlyTo` lifts
+    the hero off its tile as any move (CPU-WLK-015); a patrolling hero of the fair variant explores
+    only what lies inside its patrol, and tries no teleporter into the unknown (GAM-HER-007). Your
+    `moves_map.rs` plays Blue's turn on two streams now: since a hero's fight factor is drawn
+    (CPU-SIM-014), Adela flies past her Gnolls only with a high one (0.75 up; it was 1.0 before),
+    else she goes round. The map and `moves-flight-s1` are as they were.
 
-- 2026-12-11 (the town lane, E09 T89b2, `town/e09-t89b2`, `cross-lane` with the user's consent;
-  **changed in your crates, for your review; one call is yours**): ADV-MKT-002 and -003 amended
-  (`adventure.toml`): `h3_adventure::Trader` (`Human`, `Computer`) beside `Lot`;
-  `MarketParams::computer_lot`, `computer_artifact_price` and the `trader_*` reads (the derived
-  lot tables per trader, unhashed: the part v32 unchanged); `MarketWindow::trader` read by
-  `trade_lot`, `market_offers` and `check_buy`; `h3-game`'s `state/market.rs` gains by
-  `Trader::gain` and lists by the window's trader; `h3-map`'s `play/trades.rs` oracle reads the
-  computer's gain. `AdventureState::market_window` gives every map market the human's trader.
-  **Yours to decide** (design note §165): the original computer's Black Market price
-  (`ai_black_market_visit` 0x5243F0, row 5: `computer_artifact_price` serves it as is) by
-  setting `Trader::Computer` there for a player not human under AI-QUIRK-1's flag (the policy's
-  `shop.rs` already reads the window's trader); a Trading Post's lot has no original computer
-  path.
+- 2026-12-22 (`map-client-sub1`, E24 M6 T8; **one line of your survey, when you are next in it**):
+  `docs/rules/surveys/E08-army.md`'s Scholar paragraph leaves its message's texts (GENRLTXT 140 to 143, 148
+  and 149) to "batch E6"; `meeting_scholar` 0x4A2940 is read to its end now, the box with them:
+  `docs/epics/E24-design-m6.md` §6.54.
+- 2026-12-22 (the map-client lane, `map-client/e24-questions-answered`, docs only; **facts the client needs from
+  your crates, the user's answers of the day: "as the original's"**; each decision in
+  `docs/lanes/map-client/QUESTIONS-ANSWERED.md`). For E24 M8 T10: a hero's facing in the state and the view
+  (MCL-Q58). For E24's last task: `NothingGained` at a once-per-hero object's second visit and a reason for the
+  Library's refusal (Q42); an ordinary week's and month's name, drawn on a stream of its own (Q40); the stack a
+  gold offer names, creature and count (Q63); a flagged abandoned mine's resource (Q48); whether another team's town
+  or garrison in sight is defended, and a visited bank's guards to the visitor's team (Q37); both tiles of a step
+  seen by one end (Q44, amends ADR-0016 point 6); with the ai lane's `h3_game::computer`: each computer hero's turn's
+  start to those who see him (Q45), the hero who takes an object beside him (Q46), the hourglass's level, no
+  numbers (Q43, with the server lane). Nothing for you to build: that lane builds each `cross-lane` when it takes the
+  task, for your review (your E12 decision 28). MCL-Q85 (a bank's strongest guard) is **not** wanted any more.
 
-- 2026-12-10 (the town lane, E09 T86, docs only; **one call for you; `cross-lane` builds ahead**):
-  (1) the original computer's Black Market price (trunc(cost / rate), `ai_artifact_market_price`
-  0x524550, E31 row 7's half) and a Trading Post's computer lot are yours to decide (E09 decision
-  323's rule: a slip, under AI-QUIRK-1's flag); the town lane's T89 adds
-  `MarketParams::computer_lot`, `computer_artifact_price` and `MarketWindow::trader` to
-  `h3-adventure`'s `market.rs` and `state/markets.rs` (`cross-lane`), a map market's window left
-  `Human` for you to switch. (2) Increment 9's builds T87 to T91 are `cross-lane` in your paths (the
-  goldens; `h3-map`'s tests, version and `h3m.md`; `h3-game`'s hire, manage, legal and state),
-  merged in order with yours: T87 map import v38, T88 game state hash v49 and every golden rehashed,
-  T89 every golden's header (`faithful`'s core hash), T90 replay format v40 (design note
-  `E09-design.md` Part K §170, §173).
+- 2026-12-22 (`map-client-sub2`, found by E24 M7 R6's scoped verify; **a latent gap of `h3-map`'s
+  oracle, to fix**): `every_step_keeps_the_commands_invariants` (`tests/play.rs`, the hire's
+  `held(rest)`) failed on a new random seed: a dwelling's purchase of creature #144, which closes
+  the dialog, is followed by another player's town told at its top level (`TownChanged` level 3
+  with its income), which the oracle does not allow there: a Visions creature joining flips it
+  (E12 T30, TWN-VEW-003). No event of R6's in it. Reproduce: append `cc
+  903e72c0ccb9db72260f09d4df4bbd08943709cff4becd8608ac2aff722eac26` to
+  `crates/h3-map/proptest-regressions/tests/play.txt` (left out of the branch: it fails there, and on `master` 22eb535ee's code the same).
 
-- 2026-12-10 (the map-client sub-lane 1, E24 M6 T4b3b, `map-client/e24-m6-t4b3b`, `cross-lane`
-  with the user's consent, MCL-Q212; **changed in your crates, for your review; one point to
-  decide**): (1) a `Move` of the visitor's stack onto an ally's hero's stack **of the same
-  creature** is a gift now, a merge (the original's `swap_army_move` 0x5B0DA0 merges before its
-  owner test; the user chose the engine to follow it): `h3_adventure`'s `check_bar_owners` (only
-  `Held::Ally`, a map garrison's and an ally's town's bars unchanged, D-61) and `h3_game`'s
-  `check_gift`; the listing takes it through `plan_army`; ADV-ARM-002 still keeps the last stack.
-  GAM-TEM-003 and ADV-GAR-003 amended; tests in `state/tests/teams.rs` and `tests/allies.rs`
-  (`a_move_onto_an_ally_s_stack_of_its_creature_merges_another_is_refused`). `bench-check`:
-  manage-army-12 +1.68 %, fork-meeting-xl-144 +1.36 %, random-play-garrisons-36 +0.15 %, each
-  the same with `master`'s two files (master's drift, not this change). (2) **To decide:**
-  GAM-TEM-003's agent's call takes a split into an ally's empty slot as a gift; the original's
-  split dialog's target test, now read (`swap_army_click` 0x5AF4C4 to 0x5AF551: the target's
-  hero the viewing player's, in a hot seat the viewer's team), refuses it for a computer ally
-  (the split mode cleared, no dialog). The map client offers none (design-m6 §6.19); the engine
-  may keep the call or refuse the split there.
+- 2026-12-22 (`map-client-sub2`, E24 M7 R6, `map-client/e24-m7-r6`, `cross-lane` with the user's
+  consent; **changed in your paths, for your review; nothing to do**): `h3-game`'s
+  `GameEvent::TownCreaturesAdded` (a town event's creatures, one per line, the owner's alone:
+  TWN-EVT-004) and its projection; `GameState::new` keeps last in `start_events` what day 1's
+  events' visits changed of the players' own heroes' movement and marks (`OwnHeroes::tell`, as
+  after a command: the Stables' week mark). `h3-map`'s turn-start oracle reads the new event
+  (`play.rs`' `check_added`). No state, hash or replay changed (design-m7 §7.86).
 
-- 2026-12-09 (the ai lane, E31 T5f3, `ai/e31-t5f3`, `cross-lane` with the user's consent;
-  **changed in your crate, for your review; and AI-STUB-24 for E12 increment 4**): a public
-  read-only query, `AdventureState::move_points` (`state/walk.rs`): `MoveHero`'s plan from given
-  points, the points left after each step taken, or `MoveHero`'s error (`TooFewPoints` names the
-  first step not paid); `plan_move` takes `(record, start)`, `start` the hero's own points when
-  `None` (both callers pass `None`: nothing else moved). The computer's walk prices its stretch with
-  it, as the original's `hero_move_step` 0x4805E0 prices each step live (the search's diagonal
-  window and its lack of the drop had the engine refuse a flight in Island King, faithful, Expert).
-  Test: `state::tests::walk::the_move_s_points_are_moveheros_from_any_points_and_name_the_step_they_do_not_pay`.
-  **AI-STUB-24 widened** (`docs/stubs.toml`, epic E12, its increment 4 the computer's own map
-  rules): the original's flyer whose step mid-flight is not paid stays over the tile it was
-  crossing with 0 points (and its walk's last step can fall there), a stand the engine refuses; the
-  walk does not move such a flight.
+- 2026-12-22 (`map-client-sub1`, E24 M6 T6h, `map-client/e24-m6-t6h`, **#1785**; **a difference
+  from the original for you to weigh; nothing changed in your crates**): in SoD the original's
+  **computer heroes build a completed combination at once at every gift with the question's flag**
+  (`hero_give_artifact` 0x4E3070: a hero whose player is a computer and whose equipped part
+  completes a combination gets `hero_build_combination` 0x4DBF30, every time, the player's asked
+  bit not tested): pickups, guarded artifacts, banks, rewards, a beaten hero's spoils, the
+  computer's own purchases (the callers: design-m6 §6.48). The engine never does: a gain assembles
+  nothing (`E08-rewards.md` §8.3), and only `Manage::Assemble` builds. (The ai lane, the same day: the computer's
+  turn now builds them itself after every gain with `Manage::Assemble`, E31 T7d2, CPU-ART-015; what is
+  left is the moment, inside the gain's command: AI-STUB-37. Nothing asked of the engine.)
 
-- 2026-12-09 (the adventure lane, E12 T14a's scoped verify; **for the lane, a small task**): the
-  scoped coverage gate counts 118 regions of `h3-game` executed only by `h3-protocol`'s tests, on
-  `master` too (385baa8): `facts.rs` (the map-client lane's E24 M8 T3c to T3e1, `cross-lane`:
-  `own_facts`, `FactsInputs`, `facts_from`) and `setup.rs`' Catapult wear (E24 M6 T3b3, line 953),
-  beside the town lane's 7 (`TRAPS.md`). The lane's crate: unit tests in `h3-game` (`TRAPS.md`: a
-  region of the lane's crates executed only by another crate's tests gets one in its own crate);
-  CI's full coverage is green. **2026-12-11 (E12 T20):** 4 regions left on `master` c4da3de, all
-  the Catapult wear's (`setup.rs` line 968, the closure of a hero with custom artifacts): the test
-  pack has no catapult, so its test needs a core with one (a creature with `war_machine` and
-  `catapult`, its artifact, the battle row).
-
-- 2026-12-07 (this lane, found by E12 T8a's scoped verify; **a latent failure of `master`, to
-  fix**): `h3-map`'s property `views_move_as_the_events_say` (`tests/view.rs`) failed at line 2719,
-  `HeroView { id: HeroId(0), owner: PlayerId(0), pos: (10, 2, 0), .. } shows untold`: a hero
-  entered the viewer's view without a step or an allowed reveal. The same seed fails identically
-  on `master` 9b8d539 (T8a not in it): RoE, side 15, two computer players, towns, teleporters,
-  garrisons, then many end turns, jumps, Legal steps and casts (Town Portal's E09 T78 is a
-  suspect: a relocation the oracle does not count as a reveal, or one the viewer is not told).
-  Reproduce: append `cc aac79f7c0d05e1a335a1e98ab62d4ef9446dc7cfe658d71fb523407d23beb5db` to
-  `crates/h3-map/proptest-regressions/tests/view.txt` and run the test (`--profile fast-test`, 23
-  s); commit the line only with the fix (CI replays it). If the cause is the town lane's, move
-  this to its inbox. **A second one** (E12 T18a's scoped verify, 2026-12-10): `h3-map`'s property
-  `every_step_keeps_the_commands_invariants` (`tests/play.rs`, the macro at line 15119), `HeroId(17)
-  jumped from Pos { x: 3, y: 8, level: 1 }, no teleporter`: an AB map of side 10, two levels; the
-  same seed fails identically on `master` d4e200b (T18a not in it). The same suspect (a jump the
-  oracle does not know: Town Portal, E09 T78, or the town lane's later relocations). Reproduce:
-  `cc 755f43bd8e4d90a587ed785044894c594feb109a70f66f4fedce9220a8ce6e25` in
-  `crates/h3-map/proptest-regressions/tests/play.txt` (45 s at `--profile fast-test`); **no
-  longer fails on `master` dff60b7** (2026-12-14: the plans' draws moved; dropped). **A third**
-  (CI on #1619, the same property): `[#180] at crates/h3-map/src/tests/play.rs:13029` (a hero's
-  timed marks joined on a new day), RoE, side 15, two levels; fails identically on `master` d4e200b:
-  `cc 642435f4d325af2a9bdb1bff915c30d083415243c719a749491cc095769a72b4`. **A fourth** (E12 T18b's
-  scoped verify, the same property): `[HeroStepped …, ObjectFreed …] at
-  crates/h3-map/src/tests/play.rs:5012` (a step's events past its allowed shapes: three
-  `ObjectFreed` after `HeroId(5)`'s last step), AB, side 15; fails identically on `master`
-  b544cd8: `cc f04b866f46f339867537c54e85c77fb58f64c9765833b35693d17d13ea65acfd` (108 s at
-  `--profile fast-test`). **A fifth** (E12 T19's scoped verify, the same property): `HeroId(1)
-  jumped from Pos { x: 3, y: 5, level: 0 }, no teleporter`, AB, side 9, two levels, no quest
-  object; fails identically on `master` b6f3b34: `cc
-  5084e40cf5be73632de758648d4ce1542add0c2e753ad4e37c4168f908046fe4` (58 s at `--profile
-  fast-test`); **fixed** 2026-12-14 (`adventure/play-castle-gate`, found by CI on #1660 with the
-  seed `fb3e44d5…`, RoE, side 15, two levels): the jump is a human's `TownCommand::CastleGate`
-  (E09's Castle Gate), whose arrival is a `HeroTeleported` with no teleporter; `check_jumps` now
-  accepts a jump between two own towns' entrances (the computer's walk takes the gate too since
-  E31 T6c2a); both seeds committed. The first, third and fourth remain (not bisected; the random
-  games' recent changes are the town lane's). The third met again by CI on #1700 (2026-12-15, E12
-  T29b): `[#180] at crates/h3-map/src/tests/play.rs:13150`, RoE, side 16, two levels; fails
-  identically on `master` 11faddd: `cc fdeb5789672f0582cd2598affdfe40096954a5a3372e783f5f01b5a35725b03c`
-  (13 s at `--profile fast-test` once built). **A sixth** (E12 T27a's scoped verify,
-  `tests::end::random_play_to_the_end_keeps_the_ends_invariants`, `end.rs:222`): a take-over
-  after the game's first check told 7 events, not 1 (`PlayerTakenOver`, then player 2's
-  `PlayerDefeated` by `DaysOut`, an `ObjectFreed`, a `HeroRemoved`, two `TavernOffered` and
-  `GameOver`: a check ran in the take-over), RoE, side 7, one level, three players; the plans'
-  kinds hold none of T27a's classes and it fails identically on `master` 65b99d5: `cc
-  e8535873c13ae1167605ad441863faea7aeb81ff354457090f8a6707327e78d7` (0.4 s at `--profile
-  fast-test` once built). Not committed (no fix).
+- 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-facts`, `cross-lane` with the user's
+  consent of 2026-12-22; **changed in your paths, for your review; nothing to do**): whether a hero can
+  still move, **ADV-MOV-018** (the original's `hero_can_move` 0x4E5F30): `movement::can_move`, the drop's
+  own price (ADV-MOV-006, `ADV-QUIRK-17`) without a `Pricing`, held to `Pricing::left_by` by a test over
+  every kind of tile; `OwnHeroView::can_move` and `MovementChanged::can_move`, the event told too when
+  it alone changed. So `AdventureState::observe`, `own_heroes` and `OwnHeroes::tell` take the game's
+  store of details (`&[]` in your tests). `h3-game`: `PlayerView::faction` (the viewer's own alone,
+  TWN-SET-001: the hygiene property leaves it out, a Random choice being a draw of the seed) and
+  `HeroFacts::alliance` (GAM-HER-004, -005). `h3-map`'s `play.rs` checks `can_move` against each reach.
+  No state, hash or replay changed.
+  The second pull request adds your inbox's request of T6g: `WorldView::marks` (`WorldMark`, ADV-INF-010, -011), the
+  tiles and owners the original's minimap colours, computed when the view is built; `h3-game`: `MeetingTaught`
+  (HER-SPL-007) and `book_with` (GAM-SPL-002).
+  The third (`map-client/e24-m6-t9-swap`, `cross-lane`): **HER-ART-009**, `h3_heroes::held_changes` and `Manage::Held` (a
+  held artifact's steps, all or none, MCL-Q264; never listed; so `Manage` is no longer `Copy`), `held_artifact`'s
+  `steps`, `GameState::bonus_artifact` (GAM-BON-004, not hashed); replay format 46. No state or hash changed.

@@ -164,6 +164,25 @@ fn the_scuttled_boats_box_dissolves_and_the_cost_follows_with_the_cursor_kept() 
 }
 
 #[test]
+fn the_adventure_cursor_is_back_in_play_once_the_boat_is_sunk() {
+    // MCL-Q290 (b): `cast-scuttle`'s dissolve ends at 864; the dialog's cursor until then in both
+    // profiles, after it the adventure cursor in play, the dialog's in the recordings', until the
+    // mouse reaches another tile. With the sound still playing the same from the dissolve's end on.
+    let scuttle = rules(Bugs::Original).cast.scuttle_cursor;
+    for (bugs, after) in [(Bugs::Original, scuttle), (Bugs::Fixed, 0)] {
+        for sample in [None, Some(1418)] {
+            let cursor = |until| {
+                let l = run_with("cast-scuttle", until, bugs, |s| s.casts[0].sample = sample);
+                (l.cursor.kind, l.cursor.frame)
+            };
+            assert_eq!(cursor(863), (CURSOR_TYPE, scuttle), "{bugs:?}");
+            assert_eq!(cursor(864), (CURSOR_TYPE, after), "{bugs:?}");
+            assert_eq!(cursor(1000), (CURSOR_TYPE, after), "{bugs:?}");
+        }
+    }
+}
+
+#[test]
 fn the_scuttles_failed_draw_shows_338_charged_at_its_close() {
     let l = run_to("cast-scuttle-failed", 400);
     assert!(l.targeting.is_none() && l.boxed.is_some());

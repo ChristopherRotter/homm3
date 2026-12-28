@@ -25,7 +25,7 @@ use super::{faction, rules_with_adventure, town_object, town_pack, towns_core_pa
 use crate::tests::key;
 use crate::{
     GameEvent, GameRuleset, GameSetup, GameState, HeroArtifactsSetup, MonthKind, Viewer, WeekKind,
-    apply, observe,
+    apply, observe, project,
 };
 
 pub(super) const T0: TownId = TownId::new(0);
@@ -337,9 +337,37 @@ fn a_town_event_s_creatures_join_its_dwelling_s_count_after_its_buildings() {
     }];
     let mut game = built(&rules, &setup);
     assert_eq!(counts(&game)[2], (15, 0));
-    // The event fires at red's turn start on day 2: the imps added, no week's growth.
-    to_day(&rules, &mut game, 2);
+    // The event fires at red's turn start on day 2: the imps added, no week's growth. E24 M7 R6:
+    // they are told alone, after the event and before the view with them (TWN-VEW-004), red's
+    // alone; the gogs lost are not.
+    let events = to_day_told(&rules, &mut game, 2);
     assert_eq!(counts(&game), [(15, 8), (15, 0), (18, 0), (15, 0)]);
+    let added = GameEvent::TownCreaturesAdded {
+        player: RED,
+        town: T2,
+        event: 0,
+        creature: rules.core().creature_by_key("t:imp").unwrap(),
+        count: 3,
+    };
+    let at = events.iter().position(|e| *e == added).unwrap();
+    let fired = GameEvent::TownEventFired {
+        player: RED,
+        town: T2,
+        event: 0,
+    };
+    assert_eq!(events[at - 1], fired);
+    assert!(matches!(
+        events[at + 1],
+        GameEvent::TownChanged {
+            player: RED,
+            town: T2,
+            ..
+        }
+    ));
+    let told = |e: &&GameEvent| matches!(e, GameEvent::TownCreaturesAdded { .. });
+    assert_eq!(events.iter().filter(told).count(), 1);
+    assert_eq!(project(&added, Viewer::Player(RED)), Some(added));
+    assert_eq!(project(&added, Viewer::Player(BLUE)), None);
 }
 
 /// [`rules_on`] whose every week but a month's first is a creature's (E09 T26a2).
@@ -387,10 +415,7 @@ fn a_creature_s_week_is_drawn_from_the_towns_stream_told_and_grown() {
     assert_eq!(events[at - 1], GameEvent::DayStarted { day: 8 });
     for viewer in [RED, BLUE] {
         assert_eq!(observe(&game, &rules, Viewer::Player(viewer)).week, kind);
-        assert_eq!(
-            crate::project(&started, Viewer::Player(viewer)),
-            Some(started)
-        );
+        assert_eq!(project(&started, Viewer::Player(viewer)), Some(started));
     }
     // The week's creature's dwellings grow the part's bonus more (5, halved in the neutral T3).
     let (i, g) = (

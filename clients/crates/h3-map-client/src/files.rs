@@ -25,32 +25,27 @@ pub const ARCHIVES: [&str; 4] = [
 const TABLES: [&str; 1] = ["base"];
 const ALL: &str = "base";
 
-/// The installation copy: `$H3_INSTALL`, else the repository's `original-data/install`.
+/// The installation copy: `$H3_INSTALL`, else the repository's `original-data/install`, else the
+/// player's as the shell finds it (`h3_battle_client::install`, E22 M4).
 pub fn default_install() -> PathBuf {
     // An adapter's ambient input, read once here.
-    std::env::var_os("H3_INSTALL").map_or_else(
-        || manifest().join("../../../original-data/install"),
-        PathBuf::from,
-    )
+    std::env::var_os("H3_INSTALL")
+        .map_or_else(h3_battle_client::install::default_dir, PathBuf::from)
 }
 
 /// The repository's packs (`packs/`, beside the client workspace): a record's rules (E24 M4
 /// T3a). A build copied elsewhere reads the packs beside the client folder it sits in
-/// ([`h3_battle_client::assets::clients_dir`], as the battle client's rules do).
+/// ([`h3_battle_client::assets::packs_dir`], as the battle client's rules do).
 pub fn default_packs() -> PathBuf {
-    h3_battle_client::assets::clients_dir().join("../packs")
+    h3_battle_client::assets::packs_dir()
 }
 
-/// The map client's data folder (`clients/map`): the build's, or that of the client folder a
-/// copied build sits in ([`h3_battle_client::assets::clients_dir`]; E24 M5 T8's checkpoint: the
-/// shell's Begin hands play [`crate::play::Folders::new`], which on a Windows build named the
-/// build machine's folder, so play found no tables on the user's machine).
+/// The map client's data folder (`clients/map`): that of the client folder the program sits in
+/// ([`h3_battle_client::assets::clients_dir`]; E24 M5 T8's checkpoint: the shell's Begin hands play
+/// [`crate::play::Folders::new`], which on a Windows build named the build machine's folder, so
+/// play found no tables on the user's machine).
 pub fn default_map() -> PathBuf {
     h3_battle_client::assets::clients_dir().join("map")
-}
-
-fn manifest() -> &'static Path {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
 }
 
 /// Reads and loads the committed tables of `<map>/assets`.
@@ -74,6 +69,21 @@ pub fn load_layout(map: &Path) -> Result<AdventureLayout, String> {
         .map_err(|e| format!("{}: {e}", path.display()))
 }
 
+/// Whether the program's own files that play reads are there and read, in the map client's data
+/// folder `map` and beside it: the tables, the layouts, the town's tables, the own texts (E22 M4:
+/// a package is whole; the original's files are not asked for).
+///
+/// # Errors
+/// The first that is missing or does not read.
+pub fn check_data(map: &Path) -> Result<(), String> {
+    load_tables(map)?;
+    load_layout(map)?;
+    crate::town::load_town_layout(map)?;
+    crate::town::load_table(map)?;
+    crate::hidden::layout()?;
+    crate::texts::own_pack(&crate::texts::keys_beside(map)).map(|_| ())
+}
+
 /// The panels' mask of every sequence and situation (`<map>/masks.toml`, E24 M3 T2a; `h3map.py`
 /// reads it too): what the viewer does not draw yet, `panels`; rectangles [x0, y0, x1, y1], the
 /// last two excluded. The status bar's hint, masked from T6a1 but for the items `hinted` listed,
@@ -94,11 +104,16 @@ pub fn load_masks(map: &Path) -> Result<Vec<[i32; 4]>, String> {
 
 /// The four archives' bytes, in [`ARCHIVES`]' order.
 pub fn read_archives(install: &Path) -> Result<Vec<Vec<u8>>, String> {
-    let data = install.join("Data");
+    // By name whatever the case, as `h3_battle_client::lods` opens them (E22 M4: a player's
+    // installation on Linux).
+    let find = |dir: &Path, name: &str| {
+        crate::sounds::find_ci(dir, name).map_err(|e| format!("{}: {name}: {e}", dir.display()))
+    };
+    let data = find(install, "Data")?;
     ARCHIVES
         .iter()
         .map(|name| {
-            let path = data.join(name);
+            let path = find(&data, name)?;
             fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))
         })
         .collect()
@@ -215,9 +230,14 @@ mod tests {
         assert!(default_map().join("assets").join("base.toml").is_file());
         assert_eq!(
             default_map().canonicalize().unwrap(),
-            manifest().join("../../map").canonicalize().unwrap()
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../map")
+                .canonicalize()
+                .unwrap()
         );
         assert_eq!(default_packs(), clients.join("../packs"));
         assert!(default_packs().join("base").is_dir());
+        assert_eq!(check_data(&default_map()), Ok(()));
+        assert!(check_data(&clients.join("no-such-map")).is_err());
     }
 }

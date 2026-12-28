@@ -19,7 +19,8 @@
 //!   of the cards it relays (M6 T3);
 //! - [`list`]: lists of servers signed by a list's key, their bounds and their reading (M6 T5);
 //! - [`upload`]: a host's map file in pieces, as base64 text (E24 M8 T2c2a);
-//! - [`setup`]: a game in setup, the network scenario screen the server judges (E24 M8 T7b1).
+//! - [`setup`]: a game in setup, the network scenario screen the server judges (E24 M8 T7b1),
+//!   since v168 of a saved game too (`wire::save`).
 //!
 //! Logic crate in the adapter layer (ADR-0018 point 1): pure, deterministic, `no_std` + `alloc`
 //! (ADR-0003, ADR-0005). The lint header below is required and checked by `cargo xtask check-arch`.
@@ -639,8 +640,155 @@ pub mod wire;
 /// colour no slot holds and on the handicaps), `Say` and `Leave`; every change told whole as
 /// `ServerMessage::SetupState` (`wire::setup::SetupView` with its `SetupCause`), the list as
 /// `SetupList`; listed in `Games::setups` (`wire::setup::SetupInfo`); the refusals
-/// `NotSetupHost`, `BadChoice`, `SetupFull` and `NotYourRecord`. Begin is T7b2's.
-pub const PROTOCOL_VERSION: u32 = 150;
+/// `NotSetupHost`, `BadChoice`, `SetupFull` and `NotYourRecord`.
+/// v151 (E24 M8 T7b2b, the map client lane, `cross-lane` server; design-m8 §8.44): a game in
+/// setup begun: `ClientMessage::SetupBegin` (the host's; answered `UploadReady`, its map's file in
+/// `MapPiece`s), `wire::setup::SetupView::beginning` and `SetupCause::Beginning`, the setup then a
+/// whole game under the same id with each coloured slot seated (`GameJoined`, `GameSnapshot`); the
+/// refusals `SetupBeginning`, `NoSelection`, `NoColour`, `TooFewPlayers` and `OtherMap`;
+/// `GoodbyeReason::NoColour` (a slot without a colour at Begin).
+/// v152 (E24 M8 T9, the map client lane, `cross-lane` server; design-m8 §8.51): the setup phase as
+/// its review and its screens asked: a slot's own record (`wire::setup::SetupSlot::record`) apart
+/// from the computers' by colour (`SetupView::computers`, in place of `records`); the selected
+/// map's heroes out of the state, `ServerMessage::SetupHeroes`; `ClientMessage::SetupColours` (all
+/// eight slots', in place of `SetupColour`) and `SetupLook` (`SetupView::look`); `last` in
+/// `SetupMaps` and `SetupList`; `SetupSelect` of no entry; the colours given by the server at a
+/// selection and a join, a selection keeping the bonuses and handicaps; a request that changes
+/// nothing answered to its sender alone; `Begin`'s refusals before its upload's; the lobby's row of
+/// a game begun from a setup (`wire::game::MapGameInfo::setup`, `wire::setup::BegunSetup`); a
+/// `JoinSetup` a game already begun takes refused (`NoSuchGame`); the refusal `TooManyLines` (a
+/// connection's chat past the server's bound). In play, a turn run out tells no `GameTurn` for a
+/// level-up after its battle (the server answers it).
+/// v153 (E12 T39, the adventure lane's, `cross-lane`; ADV-MOV-016, ADV-Q78, E12 decision 83): a
+/// flying hero's walk with its stop in one command, `wire::game::AdventureCommand::FlyTo` (what
+/// `Walk`, the host's steps up to `stop` and `Answer::Stop` leave, refused as that `Walk`; never
+/// listed), refused `AdventureReject::NotFlying` for a hero that does not fly.
+/// v154 (E12 T40, the adventure lane, `cross-lane`; GAM-HER-007, E12's increment 4 design note
+/// §61): a hero's patrol from the map, `wire::game::OwnMapHero::patrol` (`wire::game::Patrol`: its
+/// centre and radius; its owner's alone, an ally sees none), told of a hero that joins its owner
+/// in the game (a hire, a freed prisoner) as the last `HiredPartSeen`, `HiredPart::Patrol`, only
+/// when it has one.
+/// v155 (E12 T44, the adventure lane's, `cross-lane`; E12 decision 88): a map garrison's exchange
+/// without the garrison's object index, which told how many objects the map holds before it:
+/// `wire::game::Decision::Exchange` and the event `ExchangeOpened` name the garrison by type and
+/// anchor alone, and the army slots of the commands and of `StackChanged` name it as the actor's
+/// open exchange's (`wire::game::ArmyRef::MapGarrison {}`).
+/// v156 (E12 T46, the adventure lane's, `cross-lane`; GAM-MAN-004): a specialist's upgrade away
+/// from a town, `wire::game::Manage::Upgrade` (the hero, the slot of its army, the creature the
+/// stack becomes) with its refusal `ManageReject::NoUpgrade`; its events are the town upgrade's.
+/// v157 (E24 M8 T8b, the map client lane, `cross-lane` server; design-m8 §8.50, MCL-Q150 (a)): what
+/// a running game's other seats are told of a seat, all unnumbered and unrecorded as `Said`:
+/// `ServerMessage::SeatAway` (it lost its connection, the grace left before the server's computer
+/// takes its player over) and `SeatBack` (it is held again), a joiner told those away; and
+/// `ServerMessage::GameHost`, the player the host's role passed on to when the host's own was
+/// handed over or defeated.
+/// v158 (E24 M7 R6, the map client lane's sub-lane 2, `cross-lane`; TWN-UPG-001, TWN-VEW-008,
+/// TWN-EVT-004): `wire::game::TownScreen::upgrades`, the upgrades of the bars' stacks the asking
+/// player may give (`wire::game::UpgradeOffer`: exactly those `TownCommand::Upgrade` takes in its
+/// turn, each with its price and whether its treasury holds it; `h3_game::UpgradeOffer`);
+/// `GameEvent::TownCreaturesAdded`, the creatures a town event added, one per line, before its
+/// town's view, the owner's alone; and last in `ServerMessage::GameStartEvents` the movement and
+/// marks day 1's events' visits gave a viewer's own heroes (`AdventureEvent::MovementChanged`,
+/// `TimedMarkChanged`: the Stables'), as after a command.
+/// v159 (E24 M7, MCL-Q315 (a), the map client lane's sub-lane 2, `cross-lane`; TWN-VEW-008,
+/// TWN-MKT-004): `wire::game::TownScreen::merchants`, a town's Artifact Merchants as the asking
+/// player's market window there shows them (`wire::game::Merchants`: the window's hero, the stock
+/// with its prices and what the hero sells there), told on any turn where its
+/// `TownCommand::Market` would show them in its own.
+/// v160 (E24 M8, the map client lane, `cross-lane` server; design-m8 §8.55): a battle between two
+/// players' sides without a limit, the default: `wire::game::OfferClock::battle_ms` is none then
+/// (its `increment_ms` 0), and `GameClock::battle` tells no chess clocks in such a battle, whose
+/// attacker's turn timer is stopped as in a limited one.
+/// v161 (E24 M6 T9, the map client lane's sub-lane 1, `cross-lane` adventure and server;
+/// ADV-MKT-004): `GameEvent::ResourceSent`, who sent a player a resource by a market's transfer
+/// and how much, to the receiver alone, after the gain it made. GAM-TEM-005: a meeting of two
+/// humans' heroes in a game of connections, told to both: `wire::game::GameObservation::trade`
+/// (`wire::game::Trade`), `GameEvent::TradeOpened`, `TradePassed` and `TradeClosed`, the visitor
+/// shown whole to the visited hero's owner (`MeetingPartSeen`, its facts in `GameFacts`), each
+/// change of either hero told to both; `wire::game::Manage::Pass`, and the visited hero's owner's
+/// `Manage::Army` (its met hero's stacks moved or split), `Artifact`, `Assemble` and `Disassemble`
+/// outside its turn while it acts; refused
+/// `ManageReject::NoTrade` and `NotActing`. GAM-HER-004: `wire::game::GameQuery::Held` answered by
+/// `GameAnswer::Held` (`wire::game::Held`), what the hero screens show while the player holds an
+/// artifact.
+///
+/// v162 (E24 M6 T9, the map client lane's sub-lane 1, `cross-lane` adventure and server;
+/// HER-ART-005): `wire::game::Held::lifts` (`wire::game::HeldLift`), the positions of the player's
+/// own other hero that take the held artifact once what they hold, which cannot go back to its
+/// place, has gone to a backpack's end: that backpack and its index, of the player's own heroes
+/// alone.
+///
+/// v163 (E24 M8 T10, the map client lane, `cross-lane` server; design-m8 §8.56): a turn's time starts
+/// as its player's screen begins the turn (MCL-Q168 (b)): `ClientMessage::TurnBegun` by its day,
+/// waited for 15 s at most (`wire::game::GameClock::begins`); a battle turn's targets whole in one
+/// query (MCL-Q171 (b): `wire::game::GameQuery::BattleTargets`, `GameAnswer::BattleTargets`,
+/// `wire::game::SpellTargets`); a defender whose seat is handed over in its battle retreats
+/// (MCL-Q152, GAM-END-010: the battle's end told as any retreat's after `PlayerHandedOver`); a
+/// map's colour no human may play has no seat, whatever the creator names (MCL-Q100), and naming
+/// one only a human may play the computer's is refused (`Refusal::NoSuchSeat`).
+///
+/// Also v163 (the same task, `cross-lane` adventure and server; design-m8 §8.59): a
+/// hero's facing (ADV-MOV-017, MCL-Q58 (a)), told to every viewer that sees the hero:
+/// `wire::game::MapHero::facing`, `AdventureEvent::HeroSighted`'s `facing`, and
+/// `AdventureEvent::HeroTurned`, a turn toward what the hero visits from beside; a hero out of its
+/// garrison comes into an ally's sight as into any other viewer's (`HeroSighted` before the
+/// `GarrisonLeft` that names it).
+///
+/// v164 (E31 T7f4, the ai lane, `cross-lane` town and server; TWN-TAV-009, MCL-Q310):
+/// `wire::game::GuildPlayer::kind` (`wire::game::PlayerKind`), each shown player's kind in the
+/// Thieves' Guild from level 3: a computer's Warrior, Builder or Explorer, a human's Human; none
+/// below.
+///
+/// v165 (E24 M7 T9, the map client lane's sub-lane 2, `cross-lane`; TWN-VEW-009, GAM-SPL-002):
+/// `wire::game::TownScreen::allies`, an ally's heroes at the town as the original's town screen
+/// shows them (`wire::game::AllyHero`), told to whoever may open it, at the ask alone, each with its
+/// army: a visitor with its stacks' numbers and the guild's offer of a book, an ally's garrison hero
+/// with what its hero screen shows (`wire::game::AllySeen`), for whom `GameQuery::Book` answers.
+///
+/// v166 (E24 M6 T9, the map client lane's sub-lane 1, `cross-lane` adventure and server;
+/// ADV-MOV-018): `wire::game::OwnMapHero::can_move` and `AdventureEvent::MovementChanged`'s, whether
+/// an own hero can still move today (its points left against the cheapest straight step from its
+/// own tile, whatever stands around it), the event told too when it alone changed; the hero's
+/// owner's alone, as its points. TWN-SET-001: `wire::game::Player::faction`, the viewer's own
+/// player's faction as the build resolved it, told to that player alone (a disguised hero's quick
+/// view at Expert). GAM-HER-005: `wire::game::HeroFacts::alliance`, whether a hero of its owner
+/// wears the Angelic Alliance, told with the facts whose stacks' morale it is in: the hero's
+/// owner, and the open meeting's player for its ally's hero (GAM-TEM-003), so v165's
+/// `AllySeen::Held` no longer tells it beside its facts. GAM-TEM-005: the
+/// artifact on the cursor of a trade's acting player, `wire::ClientMessage::TradeHeld` (its place on
+/// that player's hero, or none) and `wire::ServerMessage::TradeHeld` (`wire::game::TradeHeld`: the
+/// hero without it), to the trade's other player alone; no number, no record, no entry, nothing of
+/// the game's.
+///
+/// Also v166 (the same task, `cross-lane` adventure and server; design-m6 §6.64, §6.67):
+/// `wire::game::WorldMark`, the tiles and owners a world view's minimap colours (ADV-INF-010,
+/// -011); a map's own rumour with its text (`wire::game::Rumour::Map`, GAM-RUM-005);
+/// `GameEvent::MeetingTaught`, what the visitor taught an ally's hero, to the visitor's owner alone
+/// (HER-SPL-007); `wire::game::GameQuery::Book`'s `moved` (`wire::game::MovedArtifact`), the
+/// hero's book as if its artifacts were where a window holds them (GAM-SPL-002).
+///
+/// v167 (E24 M6 T9, the same sub-lane, `cross-lane` adventure and server; design-m6 §6.68, §6.69):
+/// a held artifact's steps in one command, all of it or none (HER-ART-009, MCL-Q264):
+/// `wire::game::Manage::Held` with `wire::game::HeldStep`, its refusals `ManageReject::InHand` and
+/// `TooManySteps`; `wire::game::GameQuery::Held`'s `steps`, what the answer shows after them, so its
+/// `details` are the changed heroes' (`wire::game::HeldDetails`) and a `HeldLift`'s `to` is none
+/// where neither backpack has room. GAM-BON-004: `wire::game::GameObservation::bonus_artifact`, the
+/// treasure of the viewer's own starting bonus, to its owner alone.
+///
+/// v168 (E24 M8, the second look, the map client lane, `cross-lane` server; design-m8 §8.63): a
+/// network game saved and loaded, its save the server's, its key its player's
+/// ([`wire::save`]): `ClientMessage::SaveGame` and `DropSave`, `ServerMessage::GameSaved` (the
+/// seat's own save alone, its automatic one unasked) and `SaveDropped`; a game in setup's load mode:
+/// `OpenSetup`'s `load`, `wire::setup::SetupView::load`, a list's entry's saved game
+/// (`wire::setup::MapSummary::save`, `wire::save::SavedGame`), `SetupSelectSave` and
+/// `SetupLoad`, `ServerMessage::SetupEntry`; `GameJoined`'s `names` and `saves`,
+/// `wire::game::HostRules::saves` and `MapOffer::saves`; the refusals `SavesOff`, `TooManySaves`,
+/// `SaveFailed`, `NoSuchSave`, `SaveUnreadable` and `GameStopped`, and
+/// `GameReject::SaveKept` (the replay of a game that may go on from a save). A whole game pauses no
+/// more: `ClientMessage::Pause` is a battle's alone, `ServerMessage::GamePauseAsked` and
+/// `GameReject::AlreadyAsked` an older record's; one nobody is in stops, its spectators told
+/// `GoodbyeReason::Abandoned`.
+pub const PROTOCOL_VERSION: u32 = 168;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

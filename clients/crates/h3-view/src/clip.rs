@@ -266,39 +266,20 @@ pub struct Video {
 }
 
 impl Video {
-    /// Decodes every frame of the Bink file `bytes` and converts it as the DLL does; `bugs`
-    /// the residues' reading (`h3_bink::Reading`: [`Bugs::Original`] as the DLL reads, for the
-    /// comparisons; CLT-Q68) and the copy: [`Bugs::Original`] each frame as the DLL's
-    /// `BinkCopyToBuffer` copies it (`h3_bink::Target`, the chroma's changes it misses left out;
-    /// E27 M2 T2b, CLT-Q122), [`Bugs::Fixed`] each frame whole.
+    /// Decodes every frame of the Bink file `bytes` and converts it as the DLL does ([`Reel`]:
+    /// the frames one after another).
     ///
     /// # Errors
     /// What `h3-bink` rejects: the file, or a frame; frames past the [`BUDGET`], found before
     /// any is decoded.
     pub fn decode(bytes: &[u8], bugs: Bugs) -> Result<Self, VideoError> {
-        let clip = BinkClip::parse(bytes)?;
-        let reading = match bugs {
-            Bugs::Fixed => Reading::Fixed,
-            Bugs::Original => Reading::Original,
-        };
-        let mut decoder = Decoder::new(&clip)?.reading(reading);
-        if !fits(clip.frames().len(), clip.width, clip.height) {
-            return Err(VideoError::Budget);
-        }
-        let mut target = Target::new(&decoder);
-        let frames = (0..clip.frames().len())
-            .map(|n| {
-                let frame = decoder.decode(clip.video(n)?)?;
-                Ok(match bugs {
-                    Bugs::Fixed => rgb565(frame),
-                    Bugs::Original => rgb565(target.copy(&decoder)),
-                })
-            })
-            .collect::<Result<Vec<_>, Error>>()?;
+        let mut reel = Reel::open(bytes.to_vec(), bugs)?;
+        let frames = core::iter::from_fn(|| reel.next_frame()).collect::<Result<Vec<_>, _>>()?;
+        let [width, height] = reel.size;
         Ok(Self {
-            width: usize::try_from(clip.width).unwrap_or(0),
-            height: usize::try_from(clip.height).unwrap_or(0),
-            rate: [clip.rate_num, clip.rate_den],
+            width,
+            height,
+            rate: reel.timing.rate,
             frames,
         })
     }
@@ -310,6 +291,98 @@ impl Video {
             frames: self.frames.len(),
             rate: self.rate,
         }
+    }
+}
+
+/// A clip decoded for the screen a frame after another, as it plays (E24 M8, design-m8 §8.54): a
+/// window opens with its first frame decoded, not its last one waited for.
+#[derive(Debug, Clone)]
+pub struct Reel {
+    bytes: Vec<u8>,
+    bugs: Bugs,
+    decoder: Decoder,
+    target: Target,
+    timing: Timing,
+    /// The frames' width and height.
+    size: [usize; 2],
+    /// The next frame.
+    next: usize,
+}
+
+impl Reel {
+    /// The Bink file `bytes` before its first frame; `bugs` the residues' reading
+    /// (`h3_bink::Reading`: [`Bugs::Original`] as the DLL reads, for the comparisons; CLT-Q68) and
+    /// the copy: [`Bugs::Original`] each frame as the DLL's `BinkCopyToBuffer` copies it
+    /// (`h3_bink::Target`, the chroma's changes it misses left out; E27 M2 T2b, CLT-Q122),
+    /// [`Bugs::Fixed`] each frame whole.
+    ///
+    /// # Errors
+    /// A file `h3-bink` rejects; frames past the [`BUDGET`].
+    pub fn open(bytes: Vec<u8>, bugs: Bugs) -> Result<Self, VideoError> {
+        let clip = BinkClip::parse(&bytes)?;
+        let reading = match bugs {
+            Bugs::Fixed => Reading::Fixed,
+            Bugs::Original => Reading::Original,
+        };
+        let decoder = Decoder::new(&clip)?.reading(reading);
+        let frames = clip.frames().len();
+        if !fits(frames, clip.width, clip.height) {
+            return Err(VideoError::Budget);
+        }
+        let (rate, size) = ([clip.rate_num, clip.rate_den], [clip.width, clip.height]);
+        Ok(Self {
+            bugs,
+            target: Target::new(&decoder),
+            decoder,
+            timing: Timing { frames, rate },
+            size: size.map(|v| usize::try_from(v).unwrap_or(0)),
+            next: 0,
+            bytes,
+        })
+    }
+
+    /// Its timing.
+    #[must_use]
+    pub const fn timing(&self) -> Timing {
+        self.timing
+    }
+
+    /// Its frames' width and height.
+    #[must_use]
+    pub const fn size(&self) -> [usize; 2] {
+        self.size
+    }
+
+    /// How many frames were decoded: the next one's number.
+    #[must_use]
+    pub const fn decoded(&self) -> usize {
+        self.next
+    }
+
+    /// The next frame's pixels, `width × height`; none after the last, or after one that failed
+    /// (each is told from the one before it).
+    pub fn next_frame(&mut self) -> Option<Result<Vec<u16>, VideoError>> {
+        if self.next >= self.timing.frames {
+            return None;
+        }
+        let n = self.next;
+        let frame = self.frame(n).map_err(VideoError::from);
+        self.next = match frame {
+            Ok(_) => n + 1,
+            Err(_) => self.timing.frames,
+        };
+        Some(frame)
+    }
+
+    /// Frame `n`, those before it decoded.
+    fn frame(&mut self, n: usize) -> Result<Vec<u16>, Error> {
+        BinkClip::parse(&self.bytes).and_then(|clip| {
+            let frame = self.decoder.decode(clip.video(n)?)?;
+            Ok(match self.bugs {
+                Bugs::Fixed => rgb565(frame),
+                Bugs::Original => rgb565(self.target.copy(&self.decoder)),
+            })
+        })
     }
 }
 

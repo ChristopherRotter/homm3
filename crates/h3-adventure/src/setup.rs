@@ -425,6 +425,39 @@ pub struct BoatSetup {
     pub kind: u8,
 }
 
+/// A placed hero's or a prisoner's patrol (GAM-HER-007; E12 T40, E12's increment 4 design note
+/// §61): the map's radius around the tile the hero stands on when the game is built (a
+/// prisoner's its Prison's entrance). A fact of the map: nothing in a game changes it, a defeat
+/// and a hire included (A-78, `ADV-QUIRK-93`), and no rule of the engine reads it: no command is
+/// refused or left out for it. The original computer's planning alone keeps to it
+/// (`hero_patrol_allows` 0x4E56E0; `h3_game::computer`), and its owner sees it
+/// ([`crate::OwnHeroView::patrol`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Patrol {
+    /// The hero's tile when the game is built. Its level is where the hero started, not a bound:
+    /// the original keeps the column and the row alone (+0x44, +0x45), and a patrolling hero that
+    /// took a gate keeps to the same columns and rows of its new level ([`Self::allows`]).
+    pub centre: Pos,
+    /// The radius in tiles, columns plus rows: 0 for a hero that never leaves its tile, at most
+    /// 127 from a map (the original's signed byte +0x46, below 0 for none).
+    pub radius: u8,
+}
+
+impl Patrol {
+    /// The distance of `pos` from the centre, columns plus rows, whatever its level.
+    #[must_use]
+    pub fn distance(self, pos: Pos) -> u32 {
+        u32::from(self.centre.x.abs_diff(pos.x)) + u32::from(self.centre.y.abs_diff(pos.y))
+    }
+
+    /// Whether `pos` lies inside the patrol of a hero that stands on `level` now
+    /// (`hero_patrol_allows` 0x4E56E0): on that level and at most the radius from the centre.
+    #[must_use]
+    pub fn allows(self, level: u8, pos: Pos) -> bool {
+        pos.level == level && self.distance(pos) <= u32::from(self.radius)
+    }
+}
+
 /// A hero on the map as the setup places it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HeroSetup {
@@ -438,6 +471,8 @@ pub struct HeroSetup {
     pub army: Vec<ArmyStack>,
     /// Its army's formation in battle (ADR-0016 point 1, E08 T18b).
     pub formation: Formation,
+    /// Its patrol (GAM-HER-007, E12 T40); none for most.
+    pub patrol: Option<Patrol>,
 }
 
 /// A prisoner as the setup gives it (ADV-PRI-001; E08 T141a, increment 15's design note §8, §9):
@@ -451,6 +486,8 @@ pub struct PrisonerSetup {
     pub army: Vec<ArmyStack>,
     /// Its army's formation in battle.
     pub formation: Formation,
+    /// Its patrol (GAM-HER-007, E12 T40), which it keeps when a visit frees it; none for most.
+    pub patrol: Option<Patrol>,
 }
 
 /// Everything the adventure context is built from (ADR-0015 point 4).

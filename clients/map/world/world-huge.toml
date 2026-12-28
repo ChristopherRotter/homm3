@@ -1,0 +1,4 @@
+# A 144 x 144 map with an underground, explored whole (E24 M6 T6g): water, heroes and boats,
+# every kind of mine, artifact and town.
+map = "Tale of two lands.h3m"
+view = [31, 61, 0]

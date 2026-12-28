@@ -80,7 +80,7 @@ fn hut(rules: &GameRuleset, quest: Option<QuestSetup>) -> GameState {
 fn worth(state: &GameState, rules: &GameRuleset, owner: PlayerId) -> i32 {
     let mut case = Case::new(state, rules);
     case.hero.0.owner = owner;
-    case.ask(|a| value(a.asked, 0))
+    case.ask(|a| value(a.asked, 0, AT))
 }
 
 /// The computer's consent to the hut's question, red's hero beside it.

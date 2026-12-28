@@ -14,7 +14,7 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
-use h3_contracts::{HeroId, TownId};
+use h3_contracts::{HeroId, PlayerId, TownId};
 
 use super::{Army, Displaced, Plan, Transfer, alliance_factions, joined};
 use crate::GameState;
@@ -24,16 +24,16 @@ use crate::computer::memory::Reader;
 #[cfg(test)]
 mod tests;
 
-/// The other army of an exchange: a town's upper bar, another hero's army (a meeting's), a map
-/// garrison's by its object index (E31 T4b).
+/// The other army of an exchange: a town's upper bar, another hero's army (a meeting's), the map
+/// garrison's of the player's open exchange (E31 T4b; without its object index since E12 T44).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(in crate::computer) enum Side {
     /// The town's upper bar.
     Town(TownId),
     /// The hero's army.
     Hero(HeroId),
-    /// The map garrison's army.
-    Garrison(u32),
+    /// The army of the open exchange's map garrison.
+    Garrison,
 }
 
 impl Side {
@@ -42,24 +42,24 @@ impl Side {
         match self {
             Self::Town(town) => upper(state, town),
             Self::Hero(hero) => Bar::Hero(hero),
-            Self::Garrison(index) => Bar::MapGarrison(index),
+            Self::Garrison => Bar::MapGarrison,
         }
     }
 
-    /// The army as the game holds it.
-    fn army(self, state: &GameState) -> Army {
+    /// The army as the game holds it (a map garrison's by `player`'s open exchange).
+    fn army(self, state: &GameState, player: PlayerId) -> Army {
         let adventure = state.adventure();
         Army::of(match self {
             Self::Town(town) => adventure.upper_bar(town),
             Self::Hero(hero) => adventure.hero(hero).map_or(&[][..], |h| &h.army[..]),
-            Self::Garrison(index) => {
-                adventure.garrison_army(usize::try_from(index).unwrap_or(usize::MAX))
-            }
+            Self::Garrison => state.exchange(player).map_or(&[][..], |open| {
+                adventure.garrison_army(usize::try_from(open.garrison).unwrap_or(usize::MAX))
+            }),
         })
     }
 
-    /// The side as the encoding writes it: its tag (u8: 0 a town, 1 a hero, 2 a garrison) and its
-    /// id (a town's and a hero's u16, a garrison's index u32).
+    /// The side as the encoding writes it: its tag (u8: 0 a town, 1 a hero, 2 the open
+    /// exchange's garrison) and a town's or a hero's id (u16).
     fn encode(self, out: &mut Vec<u8>) {
         match self {
             Self::Town(town) => {
@@ -70,10 +70,7 @@ impl Side {
                 out.push(1);
                 out.extend_from_slice(&hero.raw().to_le_bytes());
             }
-            Self::Garrison(index) => {
-                out.push(2);
-                out.extend_from_slice(&index.to_le_bytes());
-            }
+            Self::Garrison => out.push(2),
         }
     }
 
@@ -82,7 +79,7 @@ impl Side {
         Some(match reader.take()? {
             [0] => Self::Town(TownId::new(u16::from_le_bytes(reader.take()?))),
             [1] => Self::Hero(reader.hero()?),
-            [2] => Self::Garrison(u32::from_le_bytes(reader.take()?)),
+            [2] => Self::Garrison,
             _ => return None,
         })
     }
@@ -158,7 +155,7 @@ impl Exchange {
         let up = self.side.bar(state);
         let mut plan = Plan {
             army: Army::of(&hero.army),
-            spare: Some(self.side.army(state)),
+            spare: Some(self.side.army(state, ctx.player)),
             join: joined(&factions, self.alliance),
             morale: self.morale,
             advantage: self.advantage.max(0),

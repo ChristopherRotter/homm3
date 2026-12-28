@@ -18,13 +18,13 @@ use h3_adventure::{
     HeroView, HillFortRow, HireSource, HireTarget, MarketOffers, MarketPlace, ObjectTypeId, Offer,
     Pos, QuestLogEntry, UniversityVisit, Viewers,
 };
-use h3_content::{CreatureTypeId, HeroTypeId, ResourceId, SkillId};
+use h3_content::{CreatureTypeId, FactionId, HeroTypeId, ResourceId, SkillId};
 use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
 use h3_heroes::{HeroDetails, PrimarySkill, SlotState};
 
 use crate::command::GameEvent;
 use crate::conditions::ConditionsView;
-use crate::end::{Defeat, GameResult, Score};
+use crate::end::{Defeat, EndTown, GameResult, Score};
 use crate::facts::{HeroFacts, hero_facts_of, own_facts};
 use crate::garrisons::{MapGarrisonView, garrison_views, lost_garrisons, revealed};
 use crate::glance::{HeroQuickView, quick_view};
@@ -32,7 +32,7 @@ use crate::looks::HeroLooks;
 use crate::town::puzzle::ObeliskCount;
 use crate::town::tavern::TavernHeroView;
 use crate::town::view::{TownView, town_views, views_of};
-use crate::{Bonus, GameRuleset, GameState, Handicap, MonthKind, WeekKind};
+use crate::{Bonus, BonusArtifact, GameRuleset, GameState, Handicap, MonthKind, Trade, WeekKind};
 
 /// Who an observation or an event's projection is for (ADR-0017 point 2). The spectator, who
 /// sees public facts only, comes with the server lane as an additive variant.
@@ -73,6 +73,10 @@ pub struct GameObservation {
     /// players' never show. While it is open the viewer's only legal commands are
     /// its answers, and in a meeting or an army dialog the management commands on what it holds.
     pub decision: Option<DecisionView>,
+    /// The trade the viewer takes part in (GAM-TEM-005; E24 M6 T9): its own open meeting with
+    /// another human's hero in a network game, or that of the player its hero is met by, whose
+    /// decision it is.
+    pub trade: Option<Trade>,
     /// The heroes the viewer sees on the adventure map (its own and the others its explored tiles
     /// show) and, since E09 T28a, its own garrison heroes, by id: each hero's type (and so its
     /// class), and the details of its own only (GAM-HER-001, E08 T18b; survey `E08-battles.md`
@@ -115,6 +119,10 @@ pub struct GameObservation {
     /// The viewer's Quick Combat setting (GAM-BAT-017; E24 M8 T6c, design-m8 §8.39): its own,
     /// never another player's.
     pub quick_combat: bool,
+    /// The treasure the viewer's starting bonus gave its first hero, and where (GAM-BON-004; E24 M6
+    /// T9, MCL-Q265): its own, never another player's, whose kind of bonus alone is public. No event
+    /// changes it.
+    pub bonus_artifact: Option<BonusArtifact>,
     /// The game's result, once it is over (GAM-END-004 to -007; E10 T4): public.
     pub result: Option<GameResult>,
     /// The scenario's victory and loss as the build settled them (GAM-VIC-001; E10 T10a2b,
@@ -125,6 +133,10 @@ pub struct GameObservation {
     /// (GAM-SCO-001, -002; E10 T10c, increment 2's design note §32, [`GameState::score`]): its
     /// own, never another player's (`docs/06-security.md`).
     pub score: Option<Score>,
+    /// The town whose capture or loss ended the game, once it is over, where the end's box names
+    /// it to the viewer ([`GameState::end_town`]; E24 M8 T10), seen or not
+    /// (`docs/06-security.md`).
+    pub end_town: Option<EndTown>,
     /// The viewer's count of the Obelisks, v of n (TWN-OBL-001, TWN-VEW-007; E09 T81b1, decision
     /// 305): its team's marks, never another team's; its puzzle is [`crate::puzzle`]'s, on
     /// request.
@@ -199,15 +211,13 @@ pub enum DecisionView {
     /// with their counts and costs, answered `Hire`.
     Hire(HireView),
     /// A map garrison's exchange (GAM-DEC-009, E08 T114a2; increment 12's design note §13),
-    /// closed with `Close`; meanwhile the viewer manages the hero's army and the garrison's, also
-    /// between them, by the one owner rule (ADV-GAR-003).
+    /// closed with `Close`; meanwhile the viewer manages the hero's army and the garrison's
+    /// (`h3_adventure::ArmyRef::MapGarrison`), also between them, by the one owner rule
+    /// (ADV-GAR-003).
     Exchange {
         /// The visiting hero, on the garrison's entrance.
         hero: HeroId,
-        /// The garrison's object index, which the army commands name
-        /// (`h3_adventure::ArmyRef::MapGarrison`).
-        garrison: u32,
-        /// The garrison by type and anchor.
+        /// The garrison by type and anchor, never by index (ADR-0016 point 6, E12 T44).
         object: (ObjectTypeId, Pos),
         /// Whether the viewer may take its troops back (its removable flag).
         removable: bool,
@@ -498,7 +508,7 @@ pub struct HeroInfo {
     pub facts: Option<HeroFacts>,
 }
 
-/// A player as every viewer sees it.
+/// A player as every viewer sees it, but for its faction, which it alone sees.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PlayerView {
     /// Its colour (0 red to 7 pink).
@@ -523,6 +533,10 @@ pub struct PlayerView {
     /// T15c): public as the handicap; none without a choice ([`GameState::bonus`]). The amounts
     /// are not told: the player sees its own treasury and heroes.
     pub bonus: Option<Bonus>,
+    /// Its faction as the build resolved it, a `Random` choice drawn (TWN-SET-001; E24 M6 T9,
+    /// MCL-Q291 (a): its own disguised hero's quick view at Expert shows it, ADV-INF-008): the
+    /// viewer's own alone, none for every other player and for one without a faction.
+    pub faction: Option<FactionId>,
 }
 
 /// The first stack of the guards `offer`'s question names as its visitor sees it (E24 M8 T3b,
@@ -586,7 +600,6 @@ pub fn decision(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Opt
             let adventure = state.adventure();
             Some(DecisionView::Exchange {
                 hero: exchange.hero,
-                garrison: exchange.garrison,
                 object: (exchange.object_type, exchange.anchor),
                 removable: adventure.garrison_removable(index).unwrap_or_default(),
                 army: adventure.garrison_army(index).to_vec(),
@@ -627,9 +640,10 @@ pub fn decision(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Opt
 /// and no tile.
 pub fn observe(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> GameObservation {
     let Viewer::Player(player) = viewer;
-    let adventure = state
-        .adventure()
-        .observe(rules.core(), rules.adventure(), player);
+    let adventure =
+        state
+            .adventure()
+            .observe(rules.core(), rules.adventure(), state.heroes(), player);
     let towns = town_views(state, rules, &adventure);
     let garrisons = garrison_views(state, rules, player);
     GameObservation {
@@ -652,6 +666,9 @@ pub fn observe(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> GameOb
                 handicap: state.handicap(p).unwrap_or_default(),
                 // rule: GAM-BON-001
                 bonus: state.bonus(p),
+                // rule: TWN-SET-001
+                faction: (state.player_tavern(p).filter(|_| p == player))
+                    .and_then(|tavern| tavern.faction),
             })
             .collect(),
         turn_group: state.turn_group().to_vec(),
@@ -660,6 +677,8 @@ pub fn observe(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> GameOb
             .map_or_else(Vec::new, <[u32]>::to_vec),
         events_today: state.events_today(player),
         decision: decision(state, rules, player),
+        // rule: GAM-TEM-005
+        trade: state.trade(player),
         heroes: hero_infos(
             (state, rules),
             (player, state.meeting_ally_of(player)),
@@ -682,6 +701,8 @@ pub fn observe(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> GameOb
         days_without_town: state.days_without_town(player),
         // rule: GAM-BAT-017
         quick_combat: state.quick_combat(player).unwrap_or(false),
+        // rule: GAM-BON-004
+        bonus_artifact: state.bonus_artifact(player),
         // rule: GAM-END-007
         result: state.result(),
         // rule: GAM-VIC-001
@@ -690,6 +711,7 @@ pub fn observe(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> GameOb
         }),
         // rule: GAM-SCO-001, GAM-SCO-002
         score: state.score(player),
+        end_town: state.end_town(rules, player),
         // rule: TWN-VEW-007
         obelisks: crate::town::puzzle::obelisk_count(state, player),
         // rule: ADV-QST-011
@@ -886,10 +908,15 @@ pub fn project(event: &GameEvent, viewer: Viewer) -> Option<GameEvent> {
                 view: view.filter(|_| owner == player),
             }),
         GameEvent::ResourceGained { player: owner, .. }
+        | GameEvent::ResourceSent { player: owner, .. }
+        | GameEvent::TradeOpened { player: owner, .. }
+        | GameEvent::TradePassed { player: owner, .. }
+        | GameEvent::TradeClosed { player: owner }
         | GameEvent::ResourceLost { player: owner, .. }
         | GameEvent::ResourcePaid { player: owner, .. }
         | GameEvent::TownBuilt { player: owner, .. }
         | GameEvent::TownEventFired { player: owner, .. }
+        | GameEvent::TownCreaturesAdded { player: owner, .. }
         | GameEvent::TownChanged { player: owner, .. }
         | GameEvent::TownStackSeen { player: owner, .. }
         | GameEvent::TownIncomeSeen { player: owner, .. }
@@ -918,6 +945,7 @@ pub fn project(event: &GameEvent, viewer: Viewer) -> Option<GameEvent> {
         | GameEvent::FormationSet { player: owner, .. }
         | GameEvent::TacticsSet { player: owner, .. }
         | GameEvent::MeetingOpened { player: owner, .. }
+        | GameEvent::MeetingTaught { player: owner, .. }
         | GameEvent::MeetingPartSeen { player: owner, .. }
         | GameEvent::ArmyDialogOpened { player: owner, .. }
         | GameEvent::LeaveGuardsOpened { player: owner, .. }

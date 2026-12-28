@@ -228,6 +228,7 @@ fn the_lines_are_the_creature_s_own_and_the_hero_s_facts() {
         (id, stack.slot).into(),
         true,
         (true, None),
+        Bugs::Original,
     )
     .unwrap();
     let own = rules()
@@ -306,6 +307,7 @@ fn the_lines_are_the_creature_s_own_and_the_hero_s_facts() {
         (id, stack.slot).into(),
         false,
         (false, Some(true)),
+        Bugs::Original,
     )
     .unwrap();
     assert_eq!(stats.attack.now, i32::from(now.attack) + 3);
@@ -336,9 +338,16 @@ fn a_shooter_shows_its_own_shots() {
         catalogue: &catalogue,
     };
     let shots = |slot| {
-        creature::of(&sources, &g.view, (id, slot).into(), true, (false, None))
-            .unwrap()
-            .shots
+        creature::of(
+            &sources,
+            &g.view,
+            (id, slot).into(),
+            true,
+            (false, None),
+            Bugs::Original,
+        )
+        .unwrap()
+        .shots
     };
     let marksman = rules()
         .battle()
@@ -351,27 +360,44 @@ fn a_shooter_shows_its_own_shots() {
 }
 
 #[test]
-fn the_name_is_the_plural_whatever_the_count() {
-    // MCL-Q200 (`creature_dialog_create` 0x5F3D44, recorded): a pack without the plural's own
-    // form gives its form for a count of many.
+fn a_stack_is_named_by_its_count_in_the_fixed_profile_alone() {
+    // MCL-Q200: the original names every stack by the plural (`creature_dialog_create` 0x5F3D44,
+    // recorded); play by the count the dialog shows, the singular for one. A creature type's
+    // dialog shows no count: the plural in both. A pack without the plural's own form gives its
+    // form for a count of many.
     let mut g = game();
     let id = hero(&g.view);
     set_army(&mut g.view, &["base:pikeman"]);
-    army(&mut g.view)[0].count = 1;
     let plain = Catalogue {
         packs: vec![
             Pack::from_json("en", r#"{ "creature": { "0": "pikes", "0_one": "pike" } }"#).unwrap(),
         ],
     };
-    for (catalogue, name) in [(catalogue(), "many 0"), (plain, "pikes")] {
+    for (catalogue, many, one) in [(catalogue(), "many 0", "one 0"), (plain, "pikes", "pike")] {
         let sources = Sources {
             manifest: &g.manifest,
             rules: rules(),
             tables: tables(),
             catalogue: &catalogue,
         };
-        let stats = creature::of(&sources, &g.view, (id, 0).into(), true, (false, None)).unwrap();
-        assert_eq!((stats.count, stats.name.as_str()), (1, name));
+        for (count, bugs, name) in [
+            (1, Bugs::Original, many),
+            (2, Bugs::Original, many),
+            (1, Bugs::Fixed, one),
+            (2, Bugs::Fixed, many),
+        ] {
+            let mut view = g.view.clone();
+            army(&mut view)[0].count = count;
+            let at = (id, 0).into();
+            let stats = creature::of(&sources, &view, at, true, (false, None), bugs).unwrap();
+            assert_eq!(
+                (stats.count, stats.name.as_str()),
+                (count, name),
+                "{bugs:?}"
+            );
+        }
+        let kind = creature::of_type(&sources, creature("base:pikeman"), true).unwrap();
+        assert_eq!((kind.count, kind.name.as_str()), (0, many));
     }
 }
 
@@ -386,7 +412,9 @@ fn none_without_the_hero_s_facts_its_stack_or_its_creature() {
         tables: tables(),
         catalogue: &catalogue,
     };
-    let of = |view: &GameObservation, at| creature::of(&sources, view, at, true, (true, None));
+    let of = |view: &GameObservation, at| {
+        creature::of(&sources, view, at, true, (true, None), Bugs::Original)
+    };
     assert!(of(&g.view, (id, 0).into()).is_some());
     // No such hero; a hero without facts (another player's); an empty slot.
     assert!(of(&g.view, (id + 100, 0).into()).is_none());
@@ -412,7 +440,17 @@ fn none_without_the_hero_s_facts_its_stack_or_its_creature() {
         manifest: &manifest,
         ..sources
     };
-    assert!(creature::of(&sources, &g.view, (id, 0).into(), true, (true, None)).is_none());
+    assert!(
+        creature::of(
+            &sources,
+            &g.view,
+            (id, 0).into(),
+            true,
+            (true, None),
+            Bugs::Original
+        )
+        .is_none()
+    );
 }
 
 #[test]
@@ -426,14 +464,30 @@ fn a_hero_in_a_town_s_garrison_shows_its_stacks_too() {
         tables: tables(),
         catalogue: &catalogue,
     };
-    let on_map = creature::of(&sources, &g.view, (id, 0).into(), true, (true, None)).unwrap();
+    let on_map = creature::of(
+        &sources,
+        &g.view,
+        (id, 0).into(),
+        true,
+        (true, None),
+        Bugs::Original,
+    )
+    .unwrap();
     let map_hero = g.view.adventure.heroes.remove(0);
     g.view.adventure.garrison_heroes.push(GarrisonHero {
         town: 0,
         id,
         own: map_hero.own.unwrap(),
     });
-    let held = creature::of(&sources, &g.view, (id, 0).into(), true, (true, None)).unwrap();
+    let held = creature::of(
+        &sources,
+        &g.view,
+        (id, 0).into(),
+        true,
+        (true, None),
+        Bugs::Original,
+    )
+    .unwrap();
     assert_eq!(held, on_map);
 }
 
@@ -502,9 +556,16 @@ fn the_descriptions_name_the_army_and_the_hero_s_effects() {
         catalogue: &catalogue,
     };
     let account = |view: &GameObservation, slot| {
-        creature::of(&sources, view, (id, slot).into(), true, (true, None))
-            .unwrap()
-            .account
+        creature::of(
+            &sources,
+            view,
+            (id, slot).into(),
+            true,
+            (true, None),
+            Bugs::Original,
+        )
+        .unwrap()
+        .account
     };
     let minotaurs = account(&g.view, 2);
     // Castle, Rampart, Dungeon and Necropolis; the Ballista, neutral, left out.
@@ -539,13 +600,9 @@ fn the_descriptions_name_the_army_and_the_hero_s_effects() {
         }
     );
     // The Angelic Alliance worn by a hero of Red's: Castle and Rampart count as one.
-    let info = g.view.heroes.iter_mut().find(|h| h.id == id).unwrap();
-    let details = info.details.as_mut().unwrap();
-    details.worn[0] = Some(h3_protocol::wire::game::Artifact {
-        artifact: h3_game::facts::ANGELIC_ALLIANCE.raw(),
-        spell: None,
-    });
+    facts(&mut g.view).alliance = true;
     assert_eq!(account(&g.view, 2).alignments, 3);
+    facts(&mut g.view).alliance = false;
     // The Halflings' luck at least 1, with the neutral alignment.
     set_army(&mut g.view, &["base:minotaur", "ab:halfling"]);
     let halflings = account(&g.view, 1);
@@ -553,6 +610,42 @@ fn the_descriptions_name_the_army_and_the_hero_s_effects() {
     assert_eq!(halflings.morale_minimum, None);
     assert_eq!((halflings.alignments, halflings.angels), (2, None));
     assert!(!halflings.undead);
+}
+
+#[test]
+fn a_stack_s_morale_joins_its_alignments_by_its_hero_s_facts_alone() {
+    // E24 M6 T9 (GAM-HER-005, GAM-TEM-003): the Alliance's flag is the hero's facts' own, of its
+    // owner's heroes, an own hero's and an ally's met hero's alike, whatever the numbers: the
+    // Minotaurs' morale held to their least tells nothing of it.
+    let mut g = game();
+    let catalogue = catalogue();
+    let id = hero(&g.view);
+    let army = ["base:minotaur", "base:dendroid_guard", "base:archangel"];
+    set_army(&mut g.view, &army);
+    let sources = Sources {
+        manifest: &g.manifest,
+        rules: rules(),
+        tables: tables(),
+        catalogue: &catalogue,
+    };
+    for owner in [0, 1] {
+        for (alliance, alignments) in [(false, 3), (true, 2)] {
+            let on_map = g.view.adventure.heroes.iter_mut().find(|h| h.id == id);
+            on_map.unwrap().owner = owner;
+            facts(&mut g.view).alliance = alliance;
+            for slot in 0..3 {
+                let shown = creature::of(
+                    &sources,
+                    &g.view,
+                    (id, slot).into(),
+                    true,
+                    (false, None),
+                    Bugs::Fixed,
+                );
+                assert_eq!(shown.unwrap().account.alignments, alignments);
+            }
+        }
+    }
 }
 
 #[test]
@@ -631,6 +724,15 @@ fn the_dialog_s_dismiss_asks_and_its_yes_dismisses_the_stack() {
     assert_eq!(dialog.moved(no), Answer::Nothing);
     assert_eq!(dialog.release(), Answer::Changed);
     assert!(dialog.asked.is_none());
+    // Asked again by the right button's release over the held one, its no likewise (§6.63).
+    dialog.press(dismiss);
+    assert!(dialog.holds_mouse());
+    assert_eq!(dialog.right_release(), Answer::Changed);
+    assert!(dialog.asked.is_some() && !dialog.holds_mouse());
+    assert_eq!(dialog.right_release(), Answer::Nothing);
+    dialog.press(no);
+    assert_eq!(dialog.right_release(), Answer::Changed);
+    assert!(dialog.asked.is_none());
     // Asked again; its yes by Enter: the stack dismissed.
     dialog.press(dismiss);
     dialog.release();
@@ -657,10 +759,13 @@ fn the_dialog_s_dismiss_asks_and_its_yes_dismisses_the_stack() {
     let mut disabled = open((false, Some(false)), true, &mut memory).unwrap();
     let upgrade = centre(&disabled.modal.open.message.dialog, stats::UPGRADE);
     assert_eq!(disabled.press(upgrade), Answer::Nothing);
+    assert!(disabled.poor());
     // On another player's turn (E24 M8 T5b2c3b, `creature_dialog_run` 0x5F4806): the Upgrade and
     // the Dismiss offered disabled, neither taking a press; the OK as ever.
     let mut waiting = open((true, Some(true)), true, &mut memory).unwrap();
     waiting.wait();
+    // Not its price's: no draw of it left at the close (E24 M7 T9, `town_play::remnant`).
+    assert!(!waiting.poor());
     let states = &waiting.modal.open.message.shown.states;
     assert!(
         [stats::UPGRADE, stats::DISMISS]

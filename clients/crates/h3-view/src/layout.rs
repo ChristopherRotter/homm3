@@ -8,7 +8,7 @@ use alloc::vec::Vec;
 use serde::Deserialize;
 
 pub use h3_ui::book::BookLayout;
-use h3_ui::ui::{Dialog, Text};
+use h3_ui::ui::{Dialog, Label, Text};
 
 /// The battle screen's layout: the frame, the hex grid and where sprites stand.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -85,6 +85,24 @@ pub struct BattleLayout {
     /// The combat options dialog (E17 M6 T4a; design §12.12; `crate::options` fills it), its
     /// loops' entries made into their items ([`Dialog::expanded`]).
     pub options: crate::options::OptionsLayout,
+    /// The chat over the battlefield (E24 M8; design-m8 §8.55; `crate::battle_chat` draws it).
+    pub chat: ChatLayout,
+}
+
+/// The battle's chat, two items of the combat dialog (`combat_dialog_create` 0x4721D0).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChatLayout {
+    /// The screen chat's lines over the battlefield (its +0x50, 0x472332): one text, at the bottom
+    /// of its box.
+    pub lines: Label,
+    /// The edit's text over the log's item while a line is typed (its +0x4C, `chat_edit_create`):
+    /// the item's box less its last two arguments a side (3 and 0; `edit_create` 0x5BAA50).
+    pub edit: Label,
+    /// The edit's own picture under its text, from the item's corner.
+    pub edit_picture: String,
+    /// The edit's item: its left and top edges, its width and height.
+    pub edit_item: [i32; 4],
 }
 
 /// The mouse over the battle (`battle_buttons`' mouse move 0x4753A4; design §9.9): where it finds

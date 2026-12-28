@@ -1,7 +1,7 @@
 use super::*;
 use alloc::format;
 
-use h3_ui::edit::Caret;
+use h3_ui::edit::{self, Caret};
 use h3_ui::keys::Keys;
 
 use crate::message::{self, Style};
@@ -30,7 +30,7 @@ pub(crate) fn multiplayer(bugs: Bugs) -> Multiplayer {
     };
     let mut hints = BTreeMap::new();
     let mut help = BTreeMap::new();
-    for &(id, name) in TEXTED.iter().chain(&HOT_SEAT_TEXTED) {
+    for &(id, name) in TEXTED.iter().chain(&HOT_SEAT_TEXTED).chain(&HOST_TEXTED) {
         hints.insert(id, format!("hint {name}"));
         help.insert(id, laid("{Help}\n\nThe help.", Style::Popup));
     }
@@ -39,8 +39,22 @@ pub(crate) fn multiplayer(bugs: Bugs) -> Multiplayer {
         help,
         network: laid("Not yet.", Style::Ok),
         title: String::from("Names"),
+        address: [String::from("At:\n"), String::from("!")],
+        headings: [String::from("Game"), String::from("Host")],
+        host_labels: [String::from("Its name"), String::from("Secret")],
+        search_labels: [String::from("Where"), String::from("Secret?")],
+        session: String::from("My Game"),
+        failures: Failure::ALL
+            .iter()
+            .map(|&(failure, name)| (failure, laid(name, Style::Ok)))
+            .collect(),
+        reasons: Reason::ALL
+            .iter()
+            .map(|&(reason, name)| (reason, laid(name, Style::Ok)))
+            .collect(),
+        edit_font: font(10, 10),
     };
-    Multiplayer::new(layout.multiplayer, layout.hot_seat, texts, bugs)
+    Multiplayer::new(layout.multiplayer_dialogs(), texts, bugs)
 }
 
 /// The dialog over New Game's menu, the pointer parked.
@@ -111,10 +125,7 @@ fn the_dialog_opens_on_its_first_stage_with_the_name_focused() {
     assert_eq!((m.name(), m.status()), ("", ""));
     assert_eq!(m.context(), Context::Multiplayer);
     assert!(m.cursor() && !m.noticing() && m.hot_seat().is_none() && m.names().is_empty());
-    assert_eq!(
-        m.under().map(Menu::kind),
-        Some(crate::shell::menu::Kind::GameType(Game::New))
-    );
+    assert_eq!(m.under().map(Menu::kind), Some(Kind::GameType(Game::New)));
     let draws = m.draws("");
     assert_eq!(edit_of(&draws, NAME), Some((String::new(), Some(0))));
     // The status line's box filled black before its text, inside the dialog.
@@ -254,7 +265,10 @@ fn the_client_types_what_the_keyboard_prints() {
     assert_eq!(m.name(), "ßJör");
     // The hot seat's edits alike; Enter with OK disabled moves on (hot-seat-ok's command).
     click(&mut m, HOT);
-    assert_eq!(m.contexts(), [Context::Edit, Context::HotSeat]);
+    assert_eq!(
+        m.contexts(),
+        [Context::Edit, Context::HotSeat, Context::Ring]
+    );
     down(&mut m, "Left");
     typed(&mut m, "é");
     let draws = m.draws("");
@@ -399,7 +413,7 @@ fn a_right_press_shows_the_items_help_while_held() {
 
 #[test]
 fn the_network_modes_show_the_notice_and_stay_on_the_first_stage() {
-    for at in [IPX, [578, 271], [578, 328], [578, 385], ONLINE_AT] {
+    for at in [IPX, [578, 328], [578, 385], ONLINE_AT] {
         let mut m = opened(Bugs::Fixed);
         let did = click(&mut m, at);
         assert!(did.changed && did.ended.is_none());
@@ -510,7 +524,7 @@ fn the_hover_keeps_a_disabled_button_that_the_taking_search_skips() {
     assert_eq!(differ(&m.part), Vec::<[i32; 2]>::new());
     click(&mut m, HOT);
     let hot_seat = |m: &Multiplayer| match &m.over {
-        Over::HotSeat(h) => h.part.clone(),
+        Over::Form(f) => f.part.clone(),
         _ => panic!("the names"),
     };
     let part = hot_seat(&m);
@@ -522,4 +536,540 @@ fn the_hover_keeps_a_disabled_button_that_the_taking_search_skips() {
     typed(&mut m, "b");
     assert!(m.hot_seat().unwrap().ok_enabled());
     assert_eq!(differ(&hot_seat(&m)), Vec::<[i32; 2]>::new());
+}
+
+// Stage 2 (E24 M8 T7c).
+
+const TCP: [i32; 2] = [578, 271];
+const HOST_AT: [i32; 2] = [578, 157];
+const JOIN_AT: [i32; 2] = [578, 214];
+const SEARCH_AT: [i32; 2] = [578, 271];
+const ROW_AT: [i32; 2] = [350, 178];
+const HOST_OK_AT: [i32; 2] = [342, 353];
+const HOST_BACK: [i32; 2] = [458, 353];
+const HOST_CANCEL_AT: [i32; 2] = [458, 353];
+const PASSWORD_AT: [i32; 2] = [400, 320];
+const BAR_AT: [i32; 2] = [518, 300];
+
+fn row(game: u32, open: bool) -> Row {
+    Row {
+        game,
+        name: format!("Game {game}"),
+        host: String::from("Bea"),
+        players: 1,
+        open,
+    }
+}
+
+/// Stage 2 open on a server with `rows`, the name typed.
+fn stage2(bugs: Bugs, rows: Vec<Row>) -> Multiplayer {
+    let mut m = opened(bugs);
+    typed(&mut m, "Anna");
+    assert!(click(&mut m, TCP).changed);
+    assert_eq!(m.take_ask(), Some(Ask::Open));
+    assert_eq!(m.take_ask(), None);
+    assert_eq!(
+        m.told(Told::Opened(Some(String::from("10.0.0.1")))),
+        Did::CHANGED
+    );
+    m.told(Told::Games(rows));
+    m
+}
+
+/// Whether Host, Join and Search are enabled.
+fn buttons(m: &Multiplayer) -> [bool; 3] {
+    [HOST, JOIN, SEARCH].map(|id| m.enabled(id))
+}
+
+/// The address's line, while it shows.
+fn line(m: &Multiplayer) -> Option<String> {
+    m.draws("").into_iter().find_map(|d| match d {
+        Draw::Label { item, text, .. } if item.id == sessions::ADDRESS_LINE => Some(text),
+        _ => None,
+    })
+}
+
+#[test]
+fn tcp_ip_opens_the_second_stage_and_asks_for_the_network() {
+    let mut m = opened(Bugs::Fixed);
+    assert!(m.sessions().is_none() && !m.enabled(HOST));
+    assert!(click(&mut m, TCP).changed);
+    let list = m.sessions().unwrap();
+    assert!(list.rows().is_empty());
+    assert_eq!(m.take_ask(), Some(Ask::Open));
+    // The types and the map's picture gone, the headings there; Search under the pointer.
+    let draws = m.draws("");
+    let has = |name: &str| {
+        draws.iter().any(|d| match d {
+            Draw::Button { def, .. } => def == name,
+            Draw::Picture { picture, .. } => picture == name,
+            Draw::Label { text, .. } => text == name,
+            _ => false,
+        })
+    };
+    for gone in ["muBhot.def", "mubonl.def", "mumap.pcx"] {
+        assert!(!has(gone), "{gone}");
+    }
+    for shown in ["muBhost.def", "muBjoin.def", "muBsrch.def", "Game", "Host"] {
+        assert!(has(shown), "{shown}");
+    }
+    assert_eq!(m.status(), "hint search");
+    // Until the server answers and without a name, Search alone; then Host too.
+    assert_eq!(buttons(&m), [false, false, true]);
+    assert_eq!(line(&m), None);
+    typed(&mut m, "Al");
+    assert_eq!(buttons(&m), [false, false, true]);
+    m.told(Told::Opened(Some(String::from("10.0.0.1"))));
+    assert_eq!(buttons(&m), [true, false, true]);
+    assert_eq!(line(&m).as_deref(), Some("At:\n10.0.0.1!"));
+    // The name removed: Host disabled again; typed: enabled.
+    down(&mut m, "BackSpace");
+    down(&mut m, "BackSpace");
+    assert_eq!(buttons(&m), [false, false, true]);
+    typed(&mut m, "A");
+    assert_eq!(buttons(&m), [true, false, true]);
+    // A network without an address shows no line.
+    let mut m = opened(Bugs::Fixed);
+    click(&mut m, TCP);
+    m.told(Told::Opened(None));
+    assert_eq!(line(&m), None);
+}
+
+#[test]
+fn tcp_ip_from_load_game_is_new_game_s_and_says_whose_it_is() {
+    // E24 M8, design-m8 §8.63: function for function New Game's (0x4EF03F).
+    let mut m = multiplayer(Bugs::Fixed).opened(game_type(Game::Load, Bugs::Fixed), [400, 300]);
+    assert!(m.loads() && !opened(Bugs::Fixed).loads());
+    typed(&mut m, "Al");
+    click(&mut m, TCP);
+    assert!(!m.noticing() && m.sessions().is_some());
+    assert_eq!(m.take_ask(), Some(Ask::Open));
+    m.told(Told::Opened(None));
+    assert_eq!(buttons(&m), [true, false, true]);
+    // The server keeps no saves: its box alone, the network closed until it is told open again.
+    m.told(Told::Saveless);
+    let open = m.question().unwrap();
+    assert_eq!(open.message.shown.texts[&message::TEXT], "saves");
+    assert_eq!(buttons(&m), [false, false, true]);
+    m.told(Told::Opened(None));
+    let ok = Command::Message(h3_ui::message::Key::Ok);
+    m.key(None, Some(ok), "Return");
+    m.key_up("Return");
+    assert!(m.question().is_none() && m.sessions().is_some());
+    assert_eq!(buttons(&m), [true, false, true]);
+}
+
+#[test]
+fn join_takes_an_open_selected_game_with_a_name() {
+    let mut m = stage2(Bugs::Fixed, vec![row(4, true), row(5, false)]);
+    assert_eq!(buttons(&m), [true, true, true]);
+    // The same list again changes nothing.
+    assert_eq!(
+        m.told(Told::Games(vec![row(4, true), row(5, false)])),
+        Did::default()
+    );
+    // A closed game selected: no Join.
+    m.moved([350, 200]);
+    assert_eq!(m.press([350, 200]), Did::default());
+    assert!(m.release().changed);
+    assert_eq!(m.sessions().unwrap().selected().unwrap().game, 5);
+    assert_eq!(buttons(&m), [true, false, true]);
+    assert!(!m.press(JOIN_AT).sample);
+    m.release();
+    assert_eq!(m.take_ask(), None);
+    // The first again; it fills while selected, then a seat comes free.
+    click(&mut m, ROW_AT);
+    assert!(m.enabled(JOIN));
+    m.told(Told::Games(vec![row(4, false), row(5, false)]));
+    assert!(!m.enabled(JOIN));
+    m.told(Told::Games(vec![row(4, true), row(5, false)]));
+    assert!(m.enabled(JOIN));
+    // It goes away: no Join, and the row that moved up is not taken.
+    m.told(Told::Games(vec![row(5, false), row(6, true)]));
+    assert!(!m.enabled(JOIN));
+    click(&mut m, [350, 200]);
+    assert!(click(&mut m, JOIN_AT).changed);
+    assert_eq!(
+        m.take_ask(),
+        Some(Ask::Join {
+            player: String::from("Anna"),
+            game: 6
+        })
+    );
+    // Waiting: Host and Join off, the dialog alive; entered: the dialog ends.
+    assert_eq!(buttons(&m), [false, false, true]);
+    assert_eq!(m.told(Told::Entered).ended, Some(Ended::Network));
+    // Join's press with the game gone under it asks nothing.
+    let mut m = stage2(Bugs::Fixed, vec![row(4, true)]);
+    m.moved(JOIN_AT);
+    assert!(m.press(JOIN_AT).sample);
+    m.told(Told::Games(Vec::new()));
+    assert!(m.release().ended.is_none());
+    assert_eq!(m.take_ask(), None);
+}
+
+#[test]
+fn a_refused_join_shows_the_box_and_stays() {
+    let mut m = stage2(Bugs::Fixed, vec![row(4, true)]);
+    click(&mut m, JOIN_AT);
+    let _ = m.take_ask();
+    // Whatever was held is let go without its click.
+    m.moved(CANCEL_AT);
+    m.press(CANCEL_AT);
+    assert!(m.told(Told::Refused(None)).changed);
+    assert_eq!(m.context(), Context::Question);
+    assert!(m.question().is_some() && !m.noticing() && !m.typing() && m.cursor());
+    assert_eq!(m.contexts(), [Context::Question]);
+    assert!(!m.box_draws("").is_empty());
+    assert_eq!(m.moved([5, 5]), Did::default());
+    assert_eq!(m.right(HOST_AT), Did::default());
+    assert_eq!(m.right_release(), Did::default());
+    assert_eq!(m.release(), Did::default());
+    assert_eq!(m.key(None, None, "A"), Did::default());
+    let down = m.key(None, Some(Command::Message(message::Key::Ok)), "Return");
+    assert!(down.sample);
+    let up = m.key_up("Return");
+    assert!(up.changed && up.ended.is_none());
+    assert!(m.question().is_none());
+    // On stage 2 still, Cancel up again, Host and Join once the network is open again.
+    assert!(m.sessions().is_some());
+    assert!(!m.part.shown.state(CANCEL).pressed);
+    assert_eq!(buttons(&m), [false, false, true]);
+    m.told(Told::Opened(None));
+    assert_eq!(buttons(&m), [true, true, true]);
+    // A key's hold is let go too; no box without its text.
+    m.key(None, Some(Command::Dialog(CANCEL)), "Escape");
+    m.texts.failures.clear();
+    m.told(Told::Refused(None));
+    assert!(m.question().is_none());
+    assert_eq!(m.key_up("Escape"), Did::default());
+}
+
+#[test]
+fn a_join_refused_for_a_reason_shows_a_second_box_with_it() {
+    // E24 M8 T10 (`multiplayer_search` 0x511660): the failure's box, at its OK the reason's, then
+    // the dialog again. A failure told meanwhile takes the boxes' place, its own alone.
+    let text = |m: &Multiplayer| {
+        let labels = m.box_draws("").into_iter().filter_map(|d| match d {
+            Draw::Label { text, .. } if !text.is_empty() => Some(text),
+            _ => None,
+        });
+        labels.collect::<Vec<_>>().join(" ")
+    };
+    let ok = |m: &mut Multiplayer| {
+        m.key(None, Some(Command::Message(message::Key::Ok)), "Return");
+        m.key_up("Return")
+    };
+    let mut m = stage2(Bugs::Fixed, vec![row(4, true)]);
+    m.told(Told::Refused(Some(Reason::Full)));
+    m.told(Told::Opened(None));
+    assert!(text(&m).contains("refused"), "{}", text(&m));
+    assert!(ok(&mut m).changed);
+    assert!(text(&m).contains("full"), "{}", text(&m));
+    assert_eq!(m.context(), Context::Question);
+    assert!(ok(&mut m).changed && m.question().is_none());
+    assert_eq!(buttons(&m), [true, true, true]);
+    m.told(Told::Refused(Some(Reason::Seat)));
+    m.told(Told::Failed(Failure::Connection));
+    assert!(text(&m).contains("connection"), "{}", text(&m));
+    assert!(ok(&mut m).changed && m.question().is_none());
+}
+
+#[test]
+fn no_connection_shows_its_box_and_leaves_search() {
+    // At the dial, or lost later with a dialog open (MCL-Q128).
+    for later in [false, true] {
+        let mut m = opened(Bugs::Fixed);
+        typed(&mut m, "Anna");
+        click(&mut m, TCP);
+        if later {
+            m.told(Told::Opened(None));
+            click(&mut m, HOST_AT);
+            assert!(m.form().is_some());
+        }
+        m.told(Told::Failed(Failure::Connection));
+        assert!(m.form().is_none() && m.question().is_some());
+        let ok = notice_ok(&m);
+        m.moved(ok);
+        assert!(m.press(ok).sample);
+        assert_eq!(m.release().ended, None);
+        assert!(m.question().is_none() && m.sessions().is_some());
+        assert_eq!(buttons(&m), [false, false, true]);
+        click(&mut m, SEARCH_AT);
+        assert_eq!(m.form().map(Form::which), Some(Which::Search));
+    }
+}
+
+#[test]
+fn the_host_dialog_asks_for_a_game_in_setup() {
+    let mut m = stage2(Bugs::Fixed, Vec::new());
+    assert!(click(&mut m, HOST_AT).changed);
+    assert_eq!(m.form().unwrap().which(), Which::Host);
+    assert!(m.hot_seat().is_none());
+    assert_eq!(m.context(), Context::HostDialog);
+    assert_eq!(
+        m.contexts(),
+        [Context::Edit, Context::HostDialog, Context::Ring]
+    );
+    // Its hints in its own line; the popup; the edits' focus by a press.
+    m.moved(HOST_OK_AT);
+    let status = |m: &Multiplayer| m.form().unwrap().part.shown.texts[&form::HOST_STATUS].clone();
+    assert_eq!(status(&m), "hint ok");
+    assert_eq!(m.status(), "hint host");
+    assert!(m.right(PASSWORD_AT).changed);
+    assert!(!m.cursor() && !m.typing());
+    assert!(m.right_release().changed);
+    assert!(m.press(PASSWORD_AT).changed);
+    typed(&mut m, "pw");
+    assert_eq!(m.form().unwrap().names(), ["My Game", "pw"]);
+    // Tab back, another name, Enter presses OK.
+    down(&mut m, "Tab");
+    typed(&mut m, "!");
+    // While it is open the list goes on.
+    m.told(Told::Games(vec![row(4, true)]));
+    assert_eq!(m.sessions().unwrap().rows().len(), 1);
+    assert!(down(&mut m, "Return").sample);
+    assert!(m.key_up("Return").changed);
+    assert!(m.form().is_none());
+    assert_eq!(
+        m.take_ask(),
+        Some(Ask::Host {
+            player: String::from("Anna"),
+            game: String::from("My Game!")
+        })
+    );
+    assert_eq!(buttons(&m), [false, false, true]);
+    // Not opened: the dialog ends with no box, as the original's.
+    let did = m.told(Told::NotHosted);
+    assert_eq!(did.ended, Some(Ended::Multiplayer(false)));
+    // Cancel and Escape ask nothing; the name is GENRLTXT 453's again.
+    let mut m = stage2(Bugs::Fixed, Vec::new());
+    click(&mut m, HOST_AT);
+    typed(&mut m, "!");
+    click(&mut m, HOST_BACK);
+    assert!(m.form().is_none() && m.take_ask().is_none());
+    click(&mut m, HOST_AT);
+    assert_eq!(m.form().unwrap().first(), "My Game");
+    down(&mut m, "Escape");
+    m.key_up("Escape");
+    assert!(m.form().is_none() && m.take_ask().is_none());
+    assert!(m.sessions().is_some());
+}
+
+#[test]
+fn search_asks_for_another_server() {
+    let mut m = stage2(Bugs::Fixed, vec![row(4, true)]);
+    click(&mut m, SEARCH_AT);
+    assert_eq!(m.form().unwrap().which(), Which::Search);
+    assert!(!m.form().unwrap().ok_enabled());
+    m.moved([400, 271]);
+    assert_eq!(
+        m.form().unwrap().part.shown.texts[&form::HOST_STATUS],
+        "hint address"
+    );
+    typed(&mut m, "host:7878");
+    click(&mut m, HOST_OK_AT);
+    assert_eq!(
+        m.take_ask(),
+        Some(Ask::Search {
+            address: String::from("host:7878")
+        })
+    );
+    // Its answer waited for: the old server's games gone, the line's text its own once it
+    // answers.
+    assert!(m.sessions().unwrap().rows().is_empty());
+    assert_eq!(buttons(&m), [false, false, true]);
+    m.told(Told::Opened(Some(String::from("host"))));
+    assert_eq!(line(&m).as_deref(), Some("At:\nhost!"));
+    m.told(Told::Games(vec![row(1, true)]));
+    assert_eq!(buttons(&m), [true, true, true]);
+    // Nothing there: the box, stage 2 again.
+    click(&mut m, SEARCH_AT);
+    typed(&mut m, "x");
+    click(&mut m, HOST_OK_AT);
+    m.told(Told::Failed(Failure::NotFound));
+    let ok = notice_ok(&m);
+    assert!(m.press(ok).sample);
+    assert_eq!(m.right_release().ended, None);
+    assert!(m.question().is_none() && m.sessions().is_some());
+}
+
+#[test]
+fn cancel_leaves_the_second_stage_for_the_first() {
+    let mut m = stage2(Bugs::Fixed, Vec::new());
+    assert!(line(&m).is_some());
+    let did = click(&mut m, CANCEL_AT);
+    assert!(did.changed && did.ended.is_none());
+    assert!(m.sessions().is_none());
+    assert_eq!(m.take_ask(), Some(Ask::Close));
+    // What the network tells a left stage is nothing.
+    assert_eq!(m.told(Told::Failed(Failure::Connection)), Did::default());
+    assert!(m.enabled(HOT_SEAT) && m.enabled(TCP_IP));
+    // The line is made once a dialog (MCL-Q123).
+    assert_eq!(line(&m), None);
+    click(&mut m, TCP);
+    m.told(Told::Opened(Some(String::from("10.0.0.1"))));
+    assert_eq!(line(&m), None);
+    // Escape: the client's status line follows the pointer (decision 20), the original's keeps
+    // the last hint until it moves (net-stages' escaped).
+    for (bugs, status) in [(Bugs::Fixed, "hint ipx"), (Bugs::Original, "hint join")] {
+        let mut m = stage2(bugs, Vec::new());
+        m.moved(JOIN_AT);
+        assert_eq!(m.status(), "hint join");
+        down(&mut m, "Escape");
+        m.key_up("Escape");
+        assert!(m.sessions().is_none());
+        assert_eq!(m.status(), status);
+        m.moved(MAP);
+        assert_eq!(m.status(), "");
+    }
+}
+
+#[test]
+fn the_types_are_disabled_once_a_name_is_removed() {
+    // `multiplayer_session_list_draw`, recorded by `net-stages`: not at the opening; Online never
+    // (MCL-Q124).
+    for bugs in [Bugs::Fixed, Bugs::Original] {
+        let mut m = opened(bugs);
+        let types =
+            |m: &Multiplayer| [HOT_SEAT, 103, TCP_IP, 105, 106, ONLINE].map(|id| m.enabled(id));
+        assert_eq!(types(&m), [true; 6]);
+        typed(&mut m, "A");
+        assert_eq!(types(&m), [true; 6]);
+        down(&mut m, "BackSpace");
+        assert_eq!(types(&m), [false, false, false, false, false, true]);
+        assert!(!m.press(HOT).sample);
+        m.release();
+        assert!(m.hot_seat().is_none());
+        // Its hint stays.
+        m.moved(HOT);
+        assert_eq!(m.status(), "hint hot-seat");
+        typed(&mut m, "A");
+        assert_eq!(types(&m), [true; 6]);
+    }
+    // After a stage 2 without a name too.
+    let mut m = opened(Bugs::Fixed);
+    click(&mut m, TCP);
+    click(&mut m, CANCEL_AT);
+    assert!(!m.enabled(HOT_SEAT));
+}
+
+#[test]
+fn the_scroll_bar_takes_its_own_mouse() {
+    let rows: Vec<Row> = (1..=20).map(|g| row(g, true)).collect();
+    let mut m = stage2(Bugs::Fixed, rows);
+    m.moved(BAR_AT);
+    assert_eq!(m.status(), "hint scroll-bar");
+    assert!(m.right(BAR_AT).changed);
+    assert!(m.right_release().changed);
+    // A press in the track drags the thumb; its moves follow, with no help meanwhile.
+    assert!(m.press(BAR_AT).changed);
+    assert!(m.bar_held());
+    let top = m.sessions().unwrap().bar.value();
+    assert!(top > 0);
+    assert_eq!(m.right(BAR_AT), Did::default());
+    assert!(m.moved([518, 420]).changed);
+    assert!(m.sessions().unwrap().bar.value() > top);
+    assert!(m.release().changed);
+    assert!(!m.bar_held());
+    // A failure while the bar is held lets it go.
+    m.press(BAR_AT);
+    m.told(Told::Failed(Failure::Refused));
+    assert!(!m.bar_held());
+}
+
+#[test]
+fn a_late_answer_shows_on_the_cursor_until_it_comes() {
+    use crate::shell::menu::{Arrow, Front};
+    let arrow = |m: &Multiplayer| Front::Multiplayer(Box::new(m.clone())).arrow();
+    let mut m = opened(Bugs::Fixed);
+    typed(&mut m, "Anna");
+    // (The wheel scrolls nothing here.)
+    let wheel = Front::Multiplayer(Box::new(m.clone())).wheel([350, 300], 1);
+    assert_eq!(wheel, Did::default());
+    // Stage 1 asks nothing.
+    assert_eq!((m.clock(5), m.clock(900)), Default::default());
+    // The first connection: a quarter of a second from the first reading on.
+    click(&mut m, TCP);
+    assert!(!m.clock(1000).changed && !m.clock(1249).changed);
+    assert_eq!(arrow(&m), Arrow::Default);
+    assert!(m.clock(1250).changed && m.busy());
+    assert_eq!(arrow(&m), Arrow::Busy);
+    assert_eq!(m.clock(1300), Did::default());
+    // Nothing blocks: the name, Search; the games that come are no answer.
+    typed(&mut m, "x");
+    click(&mut m, SEARCH_AT);
+    assert!(m.form().is_some() && m.busy());
+    click(&mut m, HOST_CANCEL_AT);
+    m.told(Told::Games(vec![row(3, true)]));
+    assert!(m.busy());
+    m.told(Told::Opened(None));
+    assert!(!m.busy() && !m.clock(1400).changed);
+    // Host, Join and Search each, their answers at once or a failure's box.
+    m.told(Told::Games(vec![row(3, true)]));
+    click(&mut m, JOIN_AT);
+    m.clock(2000);
+    assert!(m.clock(2300).changed);
+    m.told(Told::Failed(Failure::Refused));
+    assert!(!m.busy() && m.question().is_some());
+    let ok = notice_ok(&m);
+    click(&mut m, ok);
+    m.told(Told::Opened(None));
+    click(&mut m, HOST_AT);
+    click(&mut m, HOST_OK_AT);
+    m.clock(3000);
+    assert!(m.clock(3250).changed);
+    assert!(m.told(Told::NotHosted).ended.is_some());
+    // Cancel gives the wait up; no server known: none.
+    let mut m = opened(Bugs::Fixed);
+    typed(&mut m, "Anna");
+    click(&mut m, TCP);
+    m.clock(0);
+    m.clock(400);
+    click(&mut m, CANCEL_AT);
+    assert!(!m.busy() && !m.clock(500).changed);
+    click(&mut m, TCP);
+    assert_eq!(m.told(Told::Unnamed), Did::default());
+    m.clock(600);
+    assert!(!m.clock(1000).changed);
+    assert_eq!(buttons(&m), [false, false, true]);
+}
+
+#[test]
+fn the_name_is_kept_where_something_takes_it() {
+    // None typed, none kept; Cancel keeps none.
+    let mut m = opened(Bugs::Fixed);
+    click(&mut m, HOT);
+    assert_eq!(m.take_name(), None);
+    click(&mut m, BACK);
+    typed(&mut m, "Anna");
+    click(&mut m, CANCEL_AT);
+    assert_eq!(m.take_name(), None);
+    // A connection type, Hot Seat; then Host with the name changed on stage 2.
+    for at in [HOT, IPX, TCP] {
+        let mut m = opened(Bugs::Fixed);
+        typed(&mut m, "Anna");
+        click(&mut m, at);
+        assert_eq!(m.take_name().as_deref(), Some("Anna"));
+        assert_eq!(m.take_name(), None);
+    }
+    let menu = game_type(Game::New, Bugs::Fixed);
+    let kept = multiplayer(Bugs::Fixed).with_name("Anna");
+    let mut m = kept.opened(menu.clone(), [400, 300]);
+    assert_eq!(m.name(), "Anna");
+    click(&mut m, TCP);
+    assert_eq!(m.take_name(), None);
+    m.told(Told::Opened(None));
+    assert_eq!(buttons(&m), [true, false, true]);
+    typed(&mut m, "bel");
+    click(&mut m, HOST_AT);
+    assert_eq!(m.take_name().as_deref(), Some("Annabel"));
+    click(&mut m, HOST_CANCEL_AT);
+    // (The typed one stays the dialog's; Join the same.)
+    m.told(Told::Games(vec![row(3, true)]));
+    click(&mut m, JOIN_AT);
+    assert_eq!(m.take_name().as_deref(), Some("Annabel"));
+    // As much of it as the edit holds.
+    let long = kept.with_name("Annabella of Erathia the Second");
+    assert_eq!(long.opened(menu, [0, 0]).name(), "Annabella of Erathia");
 }

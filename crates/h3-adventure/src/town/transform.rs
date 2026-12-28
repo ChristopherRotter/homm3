@@ -6,7 +6,7 @@
 //! and tells the slot (`h3_game`'s `town/transform.rs`).
 
 use h3_content::CreatureTypeId;
-use h3_contracts::{ArmyStack, HeroId, TownId};
+use h3_contracts::{HeroId, TownId};
 
 use crate::army::{ArmyRef, ArmySlot};
 use crate::state::AdventureState;
@@ -25,27 +25,17 @@ impl AdventureState {
         (hero, slot): (Option<HeroId>, u8),
         creature: CreatureTypeId,
     ) -> ArmySlot {
-        let set = |army: &mut [ArmyStack]| {
-            army.iter_mut()
-                .filter(|stack| stack.slot == slot)
-                .for_each(|stack| stack.creature = creature);
-        };
         if let Some(hero) = hero {
-            // The checked hero: none only defensively, so no early return.
-            self.hero_or_held_mut(hero)
-                .into_iter()
-                .for_each(|on| set(&mut on.army));
-            return ArmySlot {
-                army: ArmyRef::Hero(hero),
-                slot,
-            };
+            return self.turn_stack(hero, slot, creature);
         }
         // The checked town's garrison (the map's town: written as a captured one's, E09 T8a2);
         // none only defensively, so no branch.
         let index = self.map().town_object(town);
         index.into_iter().for_each(|index| {
             let mut army = self.town_garrison(index).unwrap_or_default().to_vec();
-            set(&mut army);
+            army.iter_mut()
+                .filter(|stack| stack.slot == slot)
+                .for_each(|stack| stack.creature = creature);
             self.set_army_left(index, army);
         });
         ArmySlot {

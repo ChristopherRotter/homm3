@@ -152,6 +152,20 @@ pub enum Ask {
     /// `town_university_open` 0x5D2DA0, the student [`Screen::student`]'s): the engine's
     /// `TownCommand::University`, the host's dialog of its decision ([`Window::University`]).
     University(Bar),
+    /// The tavern dialog of the town (E24 M7 T6e2, design-m7 §7.69: a left click on its Tavern 5
+    /// or a Castle's Brotherhood of the Sword 22, `town_tavern_click` 0x5D82B0): the host's
+    /// (M6's `h3_ui::tavern` with the town's visitor, [`Window::Tavern`]), its Recruit the
+    /// engine's `TownCommand::Hire`.
+    Tavern,
+    /// The town list of the Castle Gate (E24 M7 T6e4, design-m7 §7.78: an Inferno's 22 with a
+    /// visitor, `town_castle_gate` 0x5D8480): the host's (M6's `h3_ui::town_gate` with
+    /// `Caller::CastleGate`, [`Window::Gate`]), its OK the engine's `TownCommand::CastleGate`, the
+    /// facts after it the town's the visitor went to.
+    Gate,
+    /// The market's window on the screen it opens (E24 M7 T6e3, design-m7 §7.73: a left click on
+    /// the Marketplace 14, the Artifact Merchants 17 or the Freelancer's Guild 21; the host's, M6's
+    /// `h3_ui::market` of the engine's `TownCommand::Market`, [`Window::Market`]).
+    Market(h3_ui::market::Screen),
     /// The Skeleton Transformer's work, asked at its Cancel's click when the given army changed
     /// (E24 M7 T6a4, design-m7 §7.40): the engine's commands on the army of the bar it was given
     /// (its holding army is no state of the game: [`crate::town::transformer::Transformer::work`]),
@@ -173,8 +187,8 @@ pub enum Window {
     Split,
     /// The recruit dialog of a hire (E24 M7 T5c2): over the town screen or the fort's window.
     Hire,
-    /// A creature type's dialog over the Skeleton Transformer, modal (E24 M7 T6a3): no tick
-    /// (*provisional*: not recorded).
+    /// A creature type's dialog over the Skeleton Transformer, modal (E24 M7 T6a3), its clock
+    /// the creature dialog's (E24 M7 T9: recorded, `transformer-right`).
     Type,
     /// A creature dialog held by the right button (no tick, the mouse hidden): a creature type's
     /// over the Skeleton Transformer (E24 M7 T6a3), a bar's stack's with the town over the town
@@ -197,6 +211,17 @@ pub enum Window {
     /// The Magic University's dialog (E24 M7 T6e1): modal, no tick (the town's frames' deadline
     /// kept); what shows over it the host's to tell ([`Screen::window_top`]).
     University,
+    /// The tavern dialog (E24 M7 T6e2, design-m7 §7.69): modal, no tick (the town's frames'
+    /// deadline kept: recorded, `tavern-visitor`), its clip the host's; what shows over it the
+    /// host's to tell ([`Screen::window_top`]: an offer's held hero screen, the Thieves' Guild).
+    Tavern,
+    /// The Castle Gate's town list (E24 M7 T6e4, design-m7 §7.78): modal, no tick (the town's
+    /// frames' deadline kept), no cursor of its own.
+    Gate,
+    /// The market's window (E24 M7 T6e3, design-m7 §7.73): modal, no tick (the town's frames'
+    /// deadline kept); what shows over it the host's to tell ([`Screen::window_top`]: a held
+    /// creature dialog or artifact's box, GENRLTXT 22's OK box).
+    Market,
 }
 
 impl Window {
@@ -210,6 +235,9 @@ impl Window {
             Self::LevelUp => "level_up",
             Self::Shipyard => "boat",
             Self::University => "university",
+            Self::Tavern => "tavern",
+            Self::Gate => "gate",
+            Self::Market => "market",
         }
     }
 }
@@ -234,6 +262,27 @@ impl Screen<'_> {
     /// the click's point sets; Space's swap with both heroes; none for anything else.
     #[must_use]
     pub fn ask(&self, input: Input) -> Option<Ask> {
+        // A button's click asks at its release over it, any other press at once (E24 M7 T9,
+        // [`super::held`]); while one is held nothing else asks.
+        if let Some((button, point)) = self.clicks(input) {
+            if self.popup.is_some() {
+                let yes = self.offer && button == h3_ui::message::YES;
+                return yes.then_some(Ask::BuyBook);
+            }
+            return self.asked(Input::Click(point));
+        }
+        match input {
+            _ if self.held.is_some() => None,
+            Input::Press(point) if self.button_at(point).is_none() => {
+                self.asked(Input::Click(point))
+            }
+            Input::Press(_) => None,
+            _ => self.asked(input),
+        }
+    }
+
+    /// What `input` asks, a press or a click on what acts at once given as a click.
+    fn asked(&self, input: Input) -> Option<Ask> {
         // The book's offer's Yes at Enter's release (E24 M7 T5c2).
         if self.offer
             && input == Input::KeyUp(Key::Return)
@@ -263,9 +312,9 @@ impl Screen<'_> {
                 Under::Item(item) => self.right_held(item),
                 Under::View | Under::Nothing => None,
             },
-            // Not under a held arrow, whose loop drops the key (E24 M7 T8, R1-1).
-            Input::KeyUp(Key::Space) => (self.both() && !self.waiting && self.pressed.is_none())
-                .then_some(Ask::Heroes(Heroes::Swap)),
+            Input::KeyUp(Key::Space) => {
+                (self.both() && !self.waiting).then_some(Ask::Heroes(Heroes::Swap))
+            }
             _ => None,
         }
     }
@@ -514,18 +563,36 @@ impl Screen<'_> {
             self.window = None;
             return self.hire_closed(t, took);
         }
+        // The market's (E24 M7 T6e3): the click's end at its close.
+        if window == Window::Market {
+            return self.market_closed(t, took);
+        }
         // The Shipyard's boat dialog and the Magic University's (E24 M7 T6e1, design-m7 §7.65):
         // the town the topmost again and nothing more of the click (their cases end at 0x5D4217:
         // no click's end); a close by the mouse's button the hover where it moved (the button's
         // message reaches the screen after the close; by a key none: recorded); Build's boat the
         // ship's show ([`Self::ship_show`]: the facts after it the host's). The University's
         // purchases change nothing the screen draws but the resource bar, the host's.
-        if matches!(window, Window::Shipyard | Window::University) {
+        // The tavern dialog's the same (E24 M7 T6e2, design-m7 §7.70: `town_tavern_click` returns
+        // to the case's `town_screen_refresh` and 0x5D4217; recorded, `tavern-visitor`'s Cancel),
+        // its Recruit the hired hero's dissolve into the lower bar first ([`Self::hire_show`]).
+        if matches!(
+            window,
+            Window::Shipyard | Window::University | Window::Tavern
+        ) {
             self.window = None;
             self.line("top", String::from("town"));
             self.changed(t);
             if window == Window::Shipyard && took {
                 return self.ship_show(t);
+            }
+            if window == Window::Tavern {
+                if took {
+                    return self.hire_show(t);
+                }
+                // `town_screen_proc`'s `town_screen_refresh` after the case (0x5D36A8,
+                // 0x5D3B61): the view drawn again (recorded, `tavern-visitor`'s counters).
+                self.draw_view();
             }
             if self.window_click {
                 self.hover_moved(t);
@@ -534,6 +601,9 @@ impl Screen<'_> {
             // (recorded, `university`'s OK at 2 200); the Shipyard's boat kept the deadline on.
             self.step_due(t);
             return Ok(());
+        }
+        if window == Window::Gate {
+            return self.gate_closed(t, took);
         }
         if took {
             self.take_after(t, "a window's command")?;
@@ -562,10 +632,14 @@ impl Screen<'_> {
     /// The hover over the portrait of `bar` (`town_screen_hover`'s cases 0x5C797E, 0x5C7A65): with
     /// a portrait selected `town_hero_hover` (none without the selected portrait's hero); else the
     /// select of its hero (mode 0; the text the panel's, `hover::item_text`) or nothing without
-    /// one. The text none: the panel's.
+    /// one. The text none: the panel's. The visitor's asks `town_hero_hover` only of the viewing
+    /// player's own (0x5C7A83: the lower bar's owner; E24 M7 T9, recorded, `ally-hero`): an ally's
+    /// is ever the select, so its portrait opens no hero screen, where the upper bar's opens an
+    /// ally's garrison hero's (0x5C797E tests no owner).
     pub(super) fn portrait_hover(&self, bar: Bar) -> (Option<String>, Mode) {
         let facts = &self.opening.town.facts;
-        if let Some(selected) = self.portrait {
+        let foreign = bar == Bar::Lower && facts.visitor_ally;
+        if let Some(selected) = self.portrait.filter(|_| !foreign) {
             let heroes = (facts.garrison.hero, facts.visitor.hero);
             // The two heroes not one owner's (E24 M7 T8, R3-3: an ally's visitor too).
             let allied = facts.ally || facts.visitor_ally;
@@ -683,6 +757,7 @@ impl Screen<'_> {
     /// The click's end at `t` (0x5D509F): nothing selected, the split mode off, both bars drawn
     /// again (their frames by [`Self::over`]), Split disabled.
     pub(super) fn end_click(&mut self, t: u32) {
+        self.moved_over = None;
         self.selected = None;
         self.portrait = None;
         if self.split {

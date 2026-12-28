@@ -24,10 +24,11 @@ use h3_map::RawMap;
 use h3_map::model::{Mission, Rewards, Stack};
 use h3_map::writer::{
     ARMY_SLOTS, ARTIFACT_OBJECT, ARTIFACT_SLOTS, AnyObject, AnyTown, EVENT_OBJECT, Event, Extras,
-    GARRISON_OBJECT, GivenTile, Guards, Hero, HeroArtifacts, Map, MapObject, Message, Monster,
-    ObjectTemplate, OwnedBody, OwnedObject, PANDORA_OBJECT, Patch, Pile, Player, RewardBody,
-    RewardObject, RiverKind, Road, RoadKind, SHRINE_OBJECTS, Teams, Terrain, TimedEvent, Town,
-    TownBuildings, TownEvent, Underground, VERTICAL_GARRISON_OBJECT, WITCH_HUT_OBJECT,
+    Format, GARRISON_OBJECT, GivenTile, Guards, Hero, HeroArtifacts, Map, MapObject, Message,
+    Monster, ObjectTemplate, OwnedBody, OwnedObject, PANDORA_OBJECT, Patch, Pile, Player,
+    RewardBody, RewardObject, RiverKind, Road, RoadKind, SHRINE_OBJECTS, SIGN_OBJECTS, Teams,
+    Terrain, TimedEvent, Town, TownBuildings, TownEvent, Underground, VERTICAL_GARRISON_OBJECT,
+    WITCH_HUT_OBJECT,
 };
 
 use serde::Deserialize;
@@ -42,6 +43,11 @@ const SPELLS: u8 = 70;
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Situation {
+    /// The map's kind (E24 M6 T9, design-m6 §6.59): `"roe"` or `"ab"`, whose files hold less (the
+    /// writer refuses what one cannot: `h3_map::writer::Format`); none The Shadow of Death's. The
+    /// game is played by SoD's version all the same.
+    #[serde(default)]
+    pub kind: Option<MapKind>,
     /// The map's side (36, 72, 108 or 144).
     pub size: u8,
     /// The terrain of every tile nothing else covers.
@@ -50,8 +56,8 @@ pub struct Situation {
     #[serde(default)]
     pub patches: Vec<PatchSpec>,
     /// The underground level (E24 M3 T6b2, design §4.14: the underground's button and the
-    /// minimap's level), its terrain and patches as the writer takes them, no objects; none: the
-    /// surface only. The harness explores both levels but `hidden`'s rectangles on the surface.
+    /// minimap's level), its terrain and patches as the writer takes them, since E24 M6 T9 towns,
+    /// no other objects; none: the surface only. The harness explores both levels but `hidden`'s rectangles on the surface.
     #[serde(default)]
     pub underground: Option<UndergroundSpec>,
     /// Straight roads along a row, as the writer takes them.
@@ -106,10 +112,14 @@ pub struct Situation {
     #[serde(default)]
     pub reselect: Option<[u8; 2]>,
     /// The players' starting bonus the harness chooses (E24 M4 T3b1): `"gold"`, so that no
-    /// artifact changes a hero (the engine has no starting bonus yet, E10's: the situation writes
-    /// the resources); none the scenario's random.
+    /// artifact changes a hero (the situation writes the resources); since E24 M6 T9 `"artifact"`,
+    /// Red's (`h3map.py start`), the others' Gold; none the scenario's random.
     #[serde(default)]
     pub bonus: Option<Bonus>,
+    /// The artifacts the map bans from its draws besides the editor's own (E24 M6 T9): every
+    /// treasure but one, so that the artifact bonus is that one.
+    #[serde(default)]
+    pub banned_artifacts: Vec<u16>,
     /// The status window's kind the harness asks for after its selection (E24 M3 T5b2, design
     /// §4.9): 1 the date's, 2 the kingdom's, until long after the still (the manager's +0x398 and
     /// +0x39C, as `status_window_set_kind` 0x415D60 sets them); the next view draw builds it.
@@ -344,7 +354,18 @@ impl PatchSpec {
     }
 }
 
-/// The underground level of a situation (E24 M3 T6b2): a base terrain and rectangles of others.
+/// A map's kind before The Shadow of Death (E24 M6 T9).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum MapKind {
+    /// The Restoration of Erathia's.
+    Roe,
+    /// Armageddon's Blade's.
+    Ab,
+}
+
+/// The underground level of a situation (E24 M3 T6b2): a base terrain and rectangles of others,
+/// since E24 M6 T9 (Town Portal to the other level) its towns.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct UndergroundSpec {
@@ -353,6 +374,9 @@ pub struct UndergroundSpec {
     /// Rectangles of other terrains (corners inclusive).
     #[serde(default)]
     pub patches: Vec<PatchSpec>,
+    /// Its towns, as the surface's (the harness writes nothing into them).
+    #[serde(default)]
+    pub towns: Vec<TownSpec>,
 }
 
 /// A road along a row.
@@ -453,6 +477,11 @@ pub struct ObjectSpec {
     /// `true`. Any other class refuses it.
     #[serde(default)]
     pub removable: Option<bool>,
+    /// The text of a Sign (91), an Ocean Bottle (59) or, with its `rewards`, an event without
+    /// guards (26; E24 M8 T9), our own words, Latin-1; empty for a sign's and a bottle's the
+    /// game's own.
+    #[serde(default)]
+    pub message: Option<String>,
 }
 
 /// A wandering monster's body (E24 M4 T2b1; the writer's `Monster`): no message or treasure,
@@ -511,6 +540,7 @@ impl ObjectSpec {
             || self.monster.is_some()
             || self.guards.is_some()
             || self.removable.is_some()
+            || self.message.is_some()
     }
 
     /// Its body as the writer takes it (E24 M4 T2a1), on its template: a pile's amount, a
@@ -538,6 +568,33 @@ impl ObjectSpec {
                 guards: Some(army),
             })
         };
+        // E24 M8 T9: a sign's and a bottle's text alone, an event's without guards.
+        if let Some(said) = &self.message {
+            let alone = guards.is_none()
+                && self.amount.is_none()
+                && self.spell.is_none()
+                && self.skills.is_none()
+                && self.monster.is_none();
+            return match &self.rewards {
+                None if alone && SIGN_OBJECTS.contains(&class) => {
+                    reward(RewardBody::Sign(said.clone()))
+                }
+                Some(r) if alone && class == EVENT_OBJECT => reward(RewardBody::Event(Event {
+                    message: Some(Message {
+                        text: said.clone(),
+                        guards: None,
+                    }),
+                    rewards: r.writer(),
+                    players: 0xFF,
+                    computer: false,
+                    removed_after_visit: true,
+                })),
+                _ => Err(format!(
+                    "{} at {:?}: a message its class {class} does not take, or with another body",
+                    self.def, self.at
+                )),
+            };
+        }
         let garrison = matches!(class, GARRISON_OBJECT | VERTICAL_GARRISON_OBJECT);
         if self.removable.is_some() && !garrison {
             return Err(format!(
@@ -811,7 +868,56 @@ impl TownEventSpec {
     }
 }
 
+impl UndergroundSpec {
+    /// The writer's underground.
+    fn writer(&self, templates: &[ObjectTemplate]) -> Result<Underground, String> {
+        Ok(Underground {
+            terrain: self.terrain.writer(),
+            patches: self.patches.iter().map(PatchSpec::writer).collect(),
+            objects: (self.towns.iter())
+                .map(|t| t.placed(templates))
+                .collect::<Result<_, _>>()?,
+        })
+    }
+}
+
 impl TownSpec {
+    /// The writer's town, by its faction's template.
+    fn placed(&self, templates: &[ObjectTemplate]) -> Result<MapObject, String> {
+        let template = templates
+            .iter()
+            .find(|o| (o.class, o.subclass) == (TOWN_CLASS, self.faction))
+            .ok_or_else(|| {
+                format!(
+                    "town at {:?}: no template of faction {}",
+                    self.at, self.faction
+                )
+            })?;
+        let town = Town {
+            tile: (self.at[0], self.at[1]),
+            template: template.clone(),
+            owner: self.owner,
+            garrison: self.map_garrison()?,
+            tight_formation: false,
+            buildings: self.writer_buildings(),
+        };
+        // A town named by the map (E24 M4 T3b1) or with events (E24 M7 T6c2) is the writer's town
+        // of any kind.
+        let events = (self.events.iter())
+            .map(TownEventSpec::writer)
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|e| format!("town at {:?}: {e}", self.at))?;
+        Ok(if self.name.is_some() || !events.is_empty() {
+            MapObject::AnyTown(AnyTown {
+                name: self.name.clone(),
+                events,
+                ..AnyTown::from(&town)
+            })
+        } else {
+            MapObject::Town(town)
+        })
+    }
+
     /// Whether it has a fort (a Fort, a Citadel or a Castle: the map's bits 3 to 5 among its
     /// buildings), as its picture in a town list shows it (E24 M7 T2c2a: the town screen's list
     /// scrolled to a town no still kept).
@@ -893,6 +999,8 @@ impl TownSpec {
 pub enum Bonus {
     /// Gold, for every player.
     Gold,
+    /// An artifact for Red, Gold for the others.
+    Artifact,
 }
 
 /// A town's buildings as a situation names them: the editor's standard set without or with a
@@ -1064,6 +1172,14 @@ pub struct HeroSpec {
     /// count, GENRLTXT 339); none 0. It redraws nothing, so it needs no selection.
     #[serde(default)]
     pub doors: Option<u8>,
+    /// Its Disguise's level today (i32 +0x10E; -1 not cast), written by the harness after its walk
+    /// (E24 M6 T9, design-m6 §6.58: what its quick view shows of its army); none -1.
+    #[serde(default)]
+    pub disguise: Option<i8>,
+    /// Its Visions' level today (i32 +0x129; -1 not cast), as [`Self::disguise`] (what the popups
+    /// a right press on the map shows tell); none -1.
+    #[serde(default)]
+    pub visions: Option<i8>,
 }
 
 /// An army as the writer takes it: [creature, count] by slot.
@@ -1251,7 +1367,13 @@ impl Situation {
     /// game's templates).
     #[must_use]
     pub fn needs_templates(&self) -> bool {
-        !self.objects.is_empty() || !self.boats.is_empty() || !self.towns.is_empty()
+        !self.objects.is_empty()
+            || !self.boats.is_empty()
+            || !self.towns.is_empty()
+            || self
+                .underground
+                .as_ref()
+                .is_some_and(|u| !u.towns.is_empty())
     }
 
     /// The map, its given tiles and its objects, the copies read from `sources` (the shipped maps
@@ -1329,37 +1451,7 @@ impl Situation {
         let (players, mut heroes) = self.heroes()?;
         self.selection()?;
         for t in &self.towns {
-            let template = templates
-                .iter()
-                .find(|o| (o.class, o.subclass) == (TOWN_CLASS, t.faction))
-                .ok_or_else(|| {
-                    format!("town at {:?}: no template of faction {}", t.at, t.faction)
-                })?;
-            let town = Town {
-                tile: (t.at[0], t.at[1]),
-                template: template.clone(),
-                owner: t.owner,
-                garrison: t.map_garrison()?,
-                tight_formation: false,
-                buildings: t.writer_buildings(),
-            };
-            // A town named by the map (E24 M4 T3b1) or with events (E24 M7 T6c2) is the
-            // writer's town of any kind.
-            let events = t
-                .events
-                .iter()
-                .map(TownEventSpec::writer)
-                .collect::<Result<Vec<_>, _>>()
-                .map_err(|e| format!("town at {:?}: {e}", t.at))?;
-            heroes.push(if t.name.is_some() || !events.is_empty() {
-                MapObject::AnyTown(AnyTown {
-                    name: t.name.clone(),
-                    events,
-                    ..AnyTown::from(&town)
-                })
-            } else {
-                MapObject::Town(town)
-            });
+            heroes.push(t.placed(templates)?);
         }
         heroes.extend(bodied);
         let map = Map {
@@ -1380,14 +1472,12 @@ impl Situation {
                 .collect(),
             players,
             objects: heroes,
-            underground: self.underground.as_ref().map(|u| Underground {
-                terrain: u.terrain.writer(),
-                patches: u.patches.iter().map(PatchSpec::writer).collect(),
-                objects: Vec::new(),
-            }),
+            underground: (self.underground.as_ref())
+                .map(|u| u.writer(templates))
+                .transpose()?,
             level_limit: 0,
             banned_skills: vec![],
-            banned_artifacts: Vec::new(),
+            banned_artifacts: self.banned_artifacts.clone(),
             banned_spells: Vec::new(),
             events: self
                 .events
@@ -1413,6 +1503,16 @@ impl Situation {
             quests,
         };
         Ok((map, extras))
+    }
+
+    /// The format the map is written in.
+    #[must_use]
+    pub fn format(&self) -> Format {
+        match self.kind {
+            Some(MapKind::Roe) => Format::RoE,
+            Some(MapKind::Ab) => Format::Ab,
+            None => Format::Sod,
+        }
     }
 
     /// The players and the heroes: every colour with a hero a player (human or computer), each
@@ -1464,7 +1564,12 @@ impl Situation {
             players[owner] = Some(Player {
                 human: true,
                 computer: true,
-                towns: 0x1ff,
+                // RoE's eight factions, without the Conflux.
+                towns: if self.kind == Some(MapKind::Roe) {
+                    0xff
+                } else {
+                    0x1ff
+                },
             });
             heroes.push(MapObject::Hero(Hero {
                 tile: (h.at[0], h.at[1]),
@@ -1636,6 +1741,10 @@ impl Situation {
         // The status window's (E24 M3 T5b1): Red's towns' garrison heroes, of Red's; seven
         // slots at most; a silo with chosen buildings. A garrison any town's since E24 M5 T6b
         // (design §5.34: a siege of another colour's town).
+        // Red's own or, since E24 M7 T9 (design-m7 §7.93), its ally's (the harness's write alone:
+        // what the town screen's upper portrait shows of another player's hero).
+        let team =
+            |colour: u8| (self.teams.as_ref()).map_or(colour, |t| t[usize::from(colour % 8)]);
         for t in &self.towns {
             if t.garrison_hero.is_some() && t.owner != Some(0) {
                 return Err(format!(
@@ -1647,7 +1756,8 @@ impl Situation {
                 && !self
                     .heroes
                     .iter()
-                    .any(|h| h.owner == 0 && h.walk.last().copied().unwrap_or(h.at) == at)
+                    .filter(|h| team(h.owner) == team(0))
+                    .any(|h| h.walk.last().copied().unwrap_or(h.at) == at)
             {
                 return Err(format!(
                     "town at {:?}: its garrison hero is none of Red's",

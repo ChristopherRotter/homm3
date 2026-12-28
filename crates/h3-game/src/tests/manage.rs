@@ -21,7 +21,22 @@ pub(super) const SECOND: HeroId = HeroId::new(2);
 /// The rules with seven army slots, `t:band` (a ring), `t:pair` (a combination of the ring and
 /// the band, worn as a ring) and `t:tactics` (Tactics 1 to 3).
 pub(super) fn manage_rules() -> GameRuleset {
+    manage_rules_with(&[])
+}
+
+/// [`manage_rules`] with the flags `quirks` on.
+pub(super) fn manage_rules_with(quirks: &[&str]) -> GameRuleset {
+    manage_rules_edited(quirks, |_| {})
+}
+
+/// [`manage_rules_with`] with the core's pack edited by `edit` first.
+pub(super) fn manage_rules_edited(
+    quirks: &[&str],
+    edit: impl FnOnce(&mut ContentPack),
+) -> GameRuleset {
     let mut pack = core_pack(false);
+    edit(&mut pack);
+    pack.profiles[0].quirks = quirks.iter().map(|&quirk| (quirk.into(), true)).collect();
     pack.artifacts.push(artifact("t:band", "t:ring_slot"));
     pack.artifacts.push(ArtifactDef {
         parts: vec![key("t:ring"), key("t:band")],
@@ -268,6 +283,13 @@ fn a_player_rearranges_a_heros_army_in_its_turn() {
     assert_eq!(
         manage_error(ManageError::NotTogether).to_string(),
         "the two armies are not together"
+    );
+    assert_eq!(
+        [ManageError::InHand, ManageError::TooManySteps].map(|error| error.to_string()),
+        [
+            "an artifact is still in hand after the last step",
+            "the held artifact's steps are too many"
+        ]
     );
     assert_eq!(
         manage_error(ManageError::NotYourHero(BLUE_HERO)).to_string(),
@@ -537,6 +559,12 @@ fn candidates(rules: &GameRuleset, hero: HeroId, (worn, carried): (usize, usize)
     }
     // E09 T38b2: the hero's dismissal (GAM-MAN-003).
     all.push(Manage::Dismiss { hero });
+    // E12 T46: an upgrade, of a hero without an upgrade specialty (GAM-MAN-004).
+    all.extend((0..slots).map(|slot| Manage::Upgrade {
+        hero,
+        slot,
+        target: CreatureTypeId::from_raw(1),
+    }));
     all
 }
 
@@ -545,14 +573,14 @@ pub(super) fn accepts(
     game: &GameState,
     rules: &GameRuleset,
     actor: Actor,
-    command: Manage,
+    command: &Manage,
 ) -> bool {
     let mut copy = game.clone();
     apply(
         &mut copy,
         rules,
         actor,
-        GameCommand::Manage(command),
+        GameCommand::Manage(command.clone()),
         &mut NoopSink,
     )
     .is_ok()
@@ -568,7 +596,7 @@ fn the_listing_gives_a_heros_commands_apply_accepts_but_the_splits() {
         let listed = legal_management(game, &rules, red, RED_HERO);
         let accepted: Vec<Manage> = candidates(&rules, RED_HERO, (4, 3))
             .into_iter()
-            .filter(|&command| accepts(game, &rules, red, command))
+            .filter(|command| accepts(game, &rules, red, command))
             .collect();
         assert_eq!(listed.len(), accepted.len());
         assert!(accepted.iter().all(|command| listed.contains(command)));

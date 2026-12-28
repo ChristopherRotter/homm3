@@ -208,6 +208,11 @@ fn it_shows_a_card_per_creature_and_the_treasury() {
     assert_eq!((pikemen.town, pikemen.count), (Some(0), 14));
     assert_eq!(pikemen.cost, [0, 0, 0, 0, 0, 0, 60]);
     assert_eq!(r.cards[1].cost, [0, 0, 0, 0, 0, 1, 3_000]);
+    // One to hire: the offer's the plural (MCL-Q200: no stack's count).
+    assert_eq!(
+        (r.cards[1].title.as_str(), r.cards[1].count),
+        ("Hire many 12", 1)
+    );
     let treasury: Vec<u32> = view.treasury.iter().copied().take(7).collect();
     assert_eq!(r.resources.to_vec(), treasury);
     // A dwelling the view does not show is nobody's: not read-only.
@@ -546,6 +551,33 @@ fn its_windows_take_every_input_until_they_close() {
     // Over the same item again, no button held: nothing.
     assert!(!open.moved(ok));
     let _ = recruit::status(&open);
+    // A right press on its attack holds the description over both, every input its own until the
+    // button's release (E24 M6 T9, `creature_dialog_proc` 0x5F4850); off its items nothing.
+    let attack = [119 + 160, 32 + 50];
+    let Answer::Described(text, None) = open.right_press(attack) else {
+        panic!("no description");
+    };
+    assert!(!text.is_empty());
+    let style = h3_ui::message::Style::Popup;
+    let popup = || {
+        let fonts = (&font, &font);
+        let profile = (0, Bugs::Fixed);
+        h3_ui::message::layout(&layout.message, fonts, &text, style, None, profile)
+    };
+    let alone = open.draws("player.pal").len();
+    assert_eq!(open.describe(popup()), Answer::Changed);
+    assert_eq!(open.boxes().len(), 3);
+    assert!(open.draws("player.pal").len() > alone);
+    assert_eq!(open.right_press(attack), Answer::Nothing);
+    assert!(!open.moved(attack));
+    assert_eq!(open.key(Scan::plain(RETURN), "Return"), Answer::Nothing);
+    assert_eq!(open.key_up("Return"), Answer::Nothing);
+    assert_eq!(open.right_release(), Answer::Changed);
+    assert_eq!(open.boxes().len(), 2);
+    open.describe(popup());
+    assert_eq!(open.press(ok), Answer::Changed);
+    assert_eq!(open.release(), Answer::Nothing);
+    assert_eq!(open.boxes().len(), 2);
     // Its OK by Enter, then by a click.
     assert_eq!(open.key(Scan::plain(RETURN), "Return"), Answer::Changed);
     assert_eq!(open.key_up("Return"), Answer::Changed);
@@ -556,7 +588,7 @@ fn its_windows_take_every_input_until_they_close() {
     assert_eq!(open.press(ok), Answer::Changed);
     assert_eq!(open.release(), Answer::Changed);
     assert!(open.child().is_none());
-    // Another card's right press: held, nothing but its release.
+    // Another card's right press: held until its release.
     let second = card(&open, 1);
     let held = Opening::Creature {
         card: 1,
@@ -570,14 +602,28 @@ fn its_windows_take_every_input_until_they_close() {
     assert!(open.draws("player.pal").len() > open.dialog.draws("player.pal").len());
     let _ = recruit::status(&open);
     assert!(!open.moved(second));
-    assert_eq!(open.press(second), Answer::Nothing);
-    assert_eq!(open.release(), Answer::Nothing);
     assert_eq!(open.key(Scan::plain(RETURN), "Return"), Answer::Nothing);
     assert_eq!(open.key_up("Return"), Answer::Nothing);
+    // A left press or release ends it too, the click dropped (`popup_run_held`, R6-5).
+    assert_eq!(open.right_press(attack), Answer::Nothing);
+    let held = open.child().cloned();
+    assert_eq!(open.press(second), Answer::Changed);
+    assert!(open.child().is_none());
+    assert_eq!(open.release(), Answer::Nothing);
+    open.give(held.clone());
+    assert_eq!(open.release(), Answer::Changed);
+    assert!(open.child().is_none());
+    // Cancel's key held as the right press comes and let go under it: no click (R5-1).
+    assert_eq!(open.key(Scan::plain(ESCAPE), "Escape"), Answer::Changed);
+    open.give(held);
+    assert_eq!(open.key_up("Escape"), Answer::Changed);
     assert_eq!(open.right_release(), Answer::Changed);
     assert!(open.child().is_none());
     assert_eq!(open.right_release(), Answer::Nothing);
     assert_eq!(open.dialog.selected(), 0);
+    // A description given with no creature dialog: nothing shows.
+    assert_eq!(open.describe(popup()), Answer::Changed);
+    assert_eq!(open.boxes().len(), 1);
     // The no-room box: by the plural, its OK by a key or a click.
     assert_eq!(click(&mut open, max), Answer::Changed);
     let recruit_at = centre(&open.dialog.window.message, RECRUIT);
@@ -605,11 +651,25 @@ fn its_windows_take_every_input_until_they_close() {
     assert_eq!(open.key_up("Return"), Answer::Changed);
     assert!(open.child().is_none());
     assert_eq!(open.dialog.amount(), 14);
-    let child = recruit::child(&mut open, &kit, Opening::NoRoom);
-    open.give(child);
-    assert_eq!(open.press(ok), Answer::Changed);
-    assert_eq!(open.release(), Answer::Changed);
-    assert!(open.child().is_none());
+    // The OK the left button holds clicks at either button's release (§6.63), the dialog's own
+    // buttons too.
+    for right in [false, true] {
+        let child = recruit::child(&mut open, &kit, Opening::NoRoom);
+        open.give(child);
+        assert_eq!(open.right_release(), Answer::Nothing);
+        assert_eq!(open.press(ok), Answer::Changed);
+        let released = if right {
+            open.right_release()
+        } else {
+            open.release()
+        };
+        assert_eq!(released, Answer::Changed);
+        assert!(open.child().is_none());
+    }
+    let max_at = centre(&open.dialog.window.message, MAX);
+    assert_eq!(open.press(max_at), Answer::Changed);
+    assert_eq!(open.right_release(), Answer::Changed);
+    assert!(!open.dialog.window.holds_mouse());
     // One asked: the singular.
     let amount_at = centre(&open.dialog.window.message, h3_ui::recruit::AMOUNT);
     assert_eq!(open.press(amount_at), Answer::Changed);

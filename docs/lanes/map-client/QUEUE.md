@@ -4,6 +4,8 @@ Pre-refined tasks of the map client lane, in order, then the inbox of discovered
 
 ## Tasks
 
+**Next of M8:** T11, the others' turns shown at the start of one's own (below).
+
 Epic: E24, the adventure map client. **M1** (stills of the map view, closed 2026-10-24), **M2**
 (the map moving, closed 2026-10-28), **M3** (the adventure screen, closed 2026-10-31) and **M4**
 (the engine's games shown, closed 2026-11-23 at T6, its review list accepted at M5 T0) are
@@ -37,70 +39,223 @@ test; T10b and T10d done 2026-12-03 in one pull request (`MCL-STUB-23` narrowed)
 test (2026-12-04) cut by the user into T11a to T11d, a fourth hand test after them; the fourth
 (2026-12-04) into T12, the fifth (2026-12-05) into T13. **M5 closed** 2026-12-05 at T8 (the epic's M5
 and its review list in `E24-archive.md`; T8's entry in `QUEUE-ARCHIVE.md`). **M6 and M7 run beside
-this lane** since 2026-12-04 (the user): on the sub-lanes `map-client-sub1` and `-sub2`, their
-tasks in `sub1/QUEUE.md` and `sub2/QUEUE.md` (the epic's "The parallel plan"); this queue keeps
+this lane** since 2026-12-04 (the user), on two sub-lanes (the epic's "The parallel plan"): M6 on
+`map-client-sub1`, its tasks in `sub1/QUEUE.md`; **M7 closed** 2026-12-23 (its rest below); this queue keeps
 M8 (M5's follow-ups done 2026-12-05; MCL-Q97 (b), the user's addition, done 2026-12-05). **M8** refined with the user
 at T0 (2026-12-05): its scope, decisions, exit and task cut in the epic's M8 section. T1 cut in two by
 the user at its start (2026-12-05): T1a (the inventory, design §8.2) done with T2a (the ADR draft,
-accepted the same day) in one docs pull request; T1b (kept whole by the user) done 2026-12-06; T2b done 2026-12-07 (T2b1, T2b2, T2b3a, T2b3b1 2026-12-06, T2b3b2 and T2b3c 2026-12-07; its entry in `QUEUE-ARCHIVE.md`); T2c cut in three by the user at its start (2026-12-07): T2c1 done 2026-12-07 (its entry in `QUEUE-ARCHIVE.md`); T2c2 cut in two by the user at its start (2026-12-08): T2c2a done 2026-12-08, T2c2b (kept whole by the user) done 2026-12-08 (their entries in `QUEUE-ARCHIVE.md`); T2c3 cut in two by the user at its start (2026-12-08): T2c3a done 2026-12-08 (its entry in `QUEUE-ARCHIVE.md`), T2c3b (kept whole by the user) done 2026-12-08: **T2c done** (T2c's entry in `QUEUE-ARCHIVE.md`). T3 (the wire's gaps) cut in five by the user at its start (2026-12-08; design-m8 §8.11): T3a (the decision views, the session's `GameDecision`) done 2026-12-08; T3b (the map's texts and a guards' question's first stack, kept whole by the user) done 2026-12-08; T3c (a hero's facts, kept whole by the user, the session's `GameFacts`) done 2026-12-08; T3d (an own hero's army, kept whole by the user, the session's `GameArmies`) done 2026-12-09; T3e cut by the user at its start (2026-12-09): T3e1 (an own hero's details, the session's `GameDetails`; `Told::Ended` retired) done 2026-12-09, `SRV-STUB-10` deferred until a view needs it: **T3 done**; T4 (a headless client of a whole game) cut in three by the user at its start (2026-12-09; below): T4a done 2026-12-09, T4b and T4c (each kept whole by the user) done 2026-12-09: **T4 done** (its entry in `QUEUE-ARCHIVE.md`); T5 (the window's live play) cut in three by the user at its start (2026-12-09; below): T5a done 2026-12-09 (its entry in `QUEUE-ARCHIVE.md`), T5b cut in two by the user at its start (2026-12-10; below): T5b1 done 2026-12-10 (its entry in `QUEUE-ARCHIVE.md`), the user's addition T5b3 (kept whole by the user at its start) done 2026-12-10 (its entry in `QUEUE-ARCHIVE.md`), T5b2 cut in three by the user at its start (2026-12-10; below): T5b2b and T5b2a done 2026-12-10 (their entries in `QUEUE-ARCHIVE.md`), T5b2c cut in four by the user at its start (2026-12-10; below): T5b2c1 and T5b2c2 (kept whole by the user) done 2026-12-10, T5b2c3 cut in three by the user at its start (2026-12-10; below): T5b2c3a done 2026-12-10, T5b2c3b and T5b2c3c (each kept whole by the user) done 2026-12-11: T5b2c3 done; T5b2c4 cut in two by the user at its start (2026-12-14): T5b2c4a done 2026-12-14, T5b2c4b (kept whole by the user) done 2026-12-14: T5b done (its entry in `QUEUE-ARCHIVE.md`); T5c cut in three by the user at its start (2026-12-14; below): T5c1 done 2026-12-14, T5c2 (kept whole by the user) done 2026-12-15, the agent's addition T5c's check done 2026-12-15, T5c3 (kept whole by the user) done 2026-12-15: **T5 done** (its entry in `QUEUE-ARCHIVE.md`); T6 (battles over the wire) cut in three by the user at its start (2026-12-15; below): T6a done 2026-12-15, T6b cut in three by the user at its start (2026-12-15; below): T6b1 done 2026-12-15, T6b2 done 2026-12-15, T6b3 done 2026-12-16: **T6b done**; T6c (kept whole by the user) done 2026-12-17: **T6 done** (its entry in `QUEUE-ARCHIVE.md`). Its inbox stays the lane's one inbox: an entry for M6's or M7's screens
+accepted the same day) in one docs pull request; T1b (kept whole by the user) done 2026-12-06; T2b done 2026-12-07 (T2b1, T2b2, T2b3a, T2b3b1 2026-12-06, T2b3b2 and T2b3c 2026-12-07; its entry in `QUEUE-ARCHIVE.md`); T2c cut in three by the user at its start (2026-12-07): T2c1 done 2026-12-07 (its entry in `QUEUE-ARCHIVE.md`); T2c2 cut in two by the user at its start (2026-12-08): T2c2a done 2026-12-08, T2c2b (kept whole by the user) done 2026-12-08 (their entries in `QUEUE-ARCHIVE.md`); T2c3 cut in two by the user at its start (2026-12-08): T2c3a done 2026-12-08 (its entry in `QUEUE-ARCHIVE.md`), T2c3b (kept whole by the user) done 2026-12-08: **T2c done** (T2c's entry in `QUEUE-ARCHIVE.md`). T3 (the wire's gaps) cut in five by the user at its start (2026-12-08; design-m8 §8.11): T3a (the decision views, the session's `GameDecision`) done 2026-12-08; T3b (the map's texts and a guards' question's first stack, kept whole by the user) done 2026-12-08; T3c (a hero's facts, kept whole by the user, the session's `GameFacts`) done 2026-12-08; T3d (an own hero's army, kept whole by the user, the session's `GameArmies`) done 2026-12-09; T3e cut by the user at its start (2026-12-09): T3e1 (an own hero's details, the session's `GameDetails`; `Told::Ended` retired) done 2026-12-09, `SRV-STUB-10` deferred until a view needs it: **T3 done**; T4 (a headless client of a whole game) cut in three by the user at its start (2026-12-09; below): T4a done 2026-12-09, T4b and T4c (each kept whole by the user) done 2026-12-09: **T4 done** (its entry in `QUEUE-ARCHIVE.md`); T5 (the window's live play) cut in three by the user at its start (2026-12-09; below): T5a done 2026-12-09 (its entry in `QUEUE-ARCHIVE.md`), T5b cut in two by the user at its start (2026-12-10; below): T5b1 done 2026-12-10 (its entry in `QUEUE-ARCHIVE.md`), the user's addition T5b3 (kept whole by the user at its start) done 2026-12-10 (its entry in `QUEUE-ARCHIVE.md`), T5b2 cut in three by the user at its start (2026-12-10; below): T5b2b and T5b2a done 2026-12-10 (their entries in `QUEUE-ARCHIVE.md`), T5b2c cut in four by the user at its start (2026-12-10; below): T5b2c1 and T5b2c2 (kept whole by the user) done 2026-12-10, T5b2c3 cut in three by the user at its start (2026-12-10; below): T5b2c3a done 2026-12-10, T5b2c3b and T5b2c3c (each kept whole by the user) done 2026-12-11: T5b2c3 done; T5b2c4 cut in two by the user at its start (2026-12-14): T5b2c4a done 2026-12-14, T5b2c4b (kept whole by the user) done 2026-12-14: T5b done (its entry in `QUEUE-ARCHIVE.md`); T5c cut in three by the user at its start (2026-12-14; below): T5c1 done 2026-12-14, T5c2 (kept whole by the user) done 2026-12-15, the agent's addition T5c's check done 2026-12-15, T5c3 (kept whole by the user) done 2026-12-15: **T5 done** (its entry in `QUEUE-ARCHIVE.md`); T6 (battles over the wire) cut in three by the user at its start (2026-12-15; below): T6a done 2026-12-15, T6b cut in three by the user at its start (2026-12-15; below): T6b1 done 2026-12-15, T6b2 done 2026-12-15, T6b3 done 2026-12-16: **T6b done**; T6c (kept whole by the user) done 2026-12-17: **T6 done** (its entry in `QUEUE-ARCHIVE.md`). Its inbox stays the lane's one inbox: an entry for M6's screens
 is that sub-lane's to take.
 
-### E24 M8 T7 — the entry (next: T7b2b)
+### E24 M8 T10 — the review list's known differences made the original's (**done** 2026-12-23)
 
-The epic's M8 section: Host, Join, Search and the network scenario screen read and recorded under
-Wine, then built against the server. **Cut in five by the user at its start (2026-12-21), kept as
-M8's T7** (not a milestone of its own):
+Its 19 items built the night of 2026-12-22 (the entry in `QUEUE-ARCHIVE.md`; design-m8 §8.55 to §8.60, the log's
+"M8 T10" entries), and the user's answers of 2026-12-23 after it (the task bar's flash, no shield in a server's game, an
+ally's town screen from afar). Left of it, each a stub: a town's own window open as a view opens (`MCL-STUB-93`), the
+attacker's time under the 417 box and the result window (`-90`), a battle's spell book's page turns (`-96`, the client
+lane), what an ally's town serves (`-85`, MCL-Q180) and its garrison hero (`-86`, after M7's T9). Never compared: the audit's
+table (d) for M8; the kit `m8-net` settles most.
 
-- **T7a done** 2026-12-21 (docs, `docs/exe/map.toml` and the harness's recipes; PR at the
-  session's end): the network entry read whole (design-m8 §8.40, 92 map entries added, 19 read
-  whole), its setup phase proposed for the server (§8.41), MCL-Q113 to Q117; recorded under Wine
-  9.0 as far as it goes (`net-host`, `net-search`: its DirectPlay over TCP/IP stubs EnumSessions,
-  Open and Receive, so no session); the rest in the hand kit `clients/out/win/m8-net/` (delivered
-  to the user's repo folder: 31 screens of two instances on one PC; its shots feed T7c to T7e).
-- **T7b** the server's setup phase and the headless client through it (design-m8 §8.41, §8.42;
-  `cross-lane` server and protocol, the user's consent given at its start, 2026-12-21, the server
-  lane reviewing the pull requests; MCL-Q113 (a), Q114 (a)). **Cut in three by the user at its
-  start (2026-12-21):**
-  - **T7b1 done** 2026-12-21 (`cross-lane` server; protocol v150; design-m8 §8.42 and its "As
-    built", the log's "M8 T7b1"): the setup's wire, its pure core `h3_protocol::setup` and the
-    server's thread, Begin aside; the list and the selected map's heroes come in pieces (the
-    frame bound).
-  - **T7b2** Begin on the server, **cut in two by the user (2026-12-21), by layer:**
-    - **T7b2a done** 2026-12-21 (`cross-lane` server; no wire change; design-m8 §8.43, the log's
-      "M8 T7b2a"): the selected file checked against the summary the guests saw (MCL-Q113 (a)),
-      the records made the engine's `GameSetup`, the game journaled, restored and archived with
-      its choices.
-    - **T7b2b (next)** Begin on the wire (§8.43's "Left to T7b2b"): the host's request and its
-      conditions (GENRLTXT 530, 531, 83), the selected file uploaded through `UploadMap`'s pieces
-      from the setup's host, `registry::begin_host_map` called with the setup's `Choices`, the
-      lobby's entry and the setup's thread (`Bound`) turned into the whole game's with each
-      coloured slot seated (`GameJoined`, its token, `GameSnapshot`), a slot with no colour told
-      and closed (525), a refusal for another map's file.
-  - **T7b3** the headless client through it: `connect --host <name> --map <file>` and `connect
-    --join <game>` with the choices by flags (`--town`, `--hero`, `--bonus`; the host's
-    `--colour`, `--difficulty`, `--duration`, `--begin-when <n>`), loopback tests of each
-    request's refusal, a runner of two headless seats through the setup to day 2.
-- **T7c** the shell's stage 2 against the server (`cross-lane` client: `h3-view`, `h3-client`;
-  `CLT-STUB-6` narrowed): TCP/IP's stage 2 (item 126 the server's address, the rows the server's
-  games in setup by `muGstat`, the refresh each second, the selection by the game's id: MCL-Q116),
-  the Host dialog (the game's name; the password edit shown, unused), Join, Search's address
-  dialog and its boxes (459, 463, 456), recorded under Wine where §8.40's "Recordings" says, the
-  kit's stills for the rest.
-- **T7d** the network scenario screen as host and as guest (`cross-lane` client): E27's screen
-  with a guest's controls disabled, the wait (GENRLTXT 510), the host's panels followed, the
-  guests' requests sent and the state drawn from the server's, the chat items (131, 179 to 182,
-  336, 389), the arrivals and departures (526, 527, 529), the session's loss (MCL-Q115).
-- **T7e** Begin from the shell into the map client's play on the server: the guests' waits (731,
-  534; MCL-Q117), the transfer's corner window (`ProgressBar` clip 63 at (622, 403), GENRLTXT 99
-  and 100 with the share), the loading screen, play's seat from the setup's token; a runner from
-  the main menu in two windows (Host, Search or Join, the choices, Begin, day 2).
+### E24 M8 T11 — the others' turns shown at the start of one's own (**done** 2026-12-24)
+
+The user's design (MCL-Q336), built the night of 2026-12-23 (its entry in `QUEUE-ARCHIVE.md`; design-m8 §8.64). Questions:
+MCL-Q179, MCL-Q193.
+
+### E24 M8 T9 — the closure (left: the user's part)
+
+T7 and T8 are done (2026-12-22; their entries in `QUEUE-ARCHIVE.md`), and of T9 the review by seven
+reviewers and its fixes (design-m8 §8.51). Left, in this order:
+
+- **The user reads M8's review list** (the epic's "Review lists": 44 items, ten marked) and answers the
+  questions it names; what changes is cut with the user.
+- **The hand tests** on the user's PC: the kit `m8a` (two windows on a local server from the main
+  menu, the milestone's exit) **played to its end 2026-12-22** (the log), a second look at its fixes left; and `m8-net` (two originals: 31 shots, against which T7c's to T7e's
+  screens are then compared).
+- **R4-4** (what is open as the viewer's own time runs out) with the sub-lane sub1's `f8b1e8bba` (the
+  inbox); its look in the hand test after that merge.
+- **M8 archived** (`E24-archive.md`) with its review list, the README's E24 row (a `shared/` pull request).
+
+### E24 M7's rest (M7 closed 2026-12-23; no session's yet)
+
+What the town screen's milestone left, each small; the stubs go with the epic's "The last task" unless one is
+wanted before.
+
+- **`MCL-STUB-212`:** the arrows of a hero a Castle Gate sent stay on the map in the original, in one case
+  (design-m7 §7.98). The map's loop: arrows that are no path of the hero's.
+- **`MCL-STUB-216`:** a town taken later stands last in the original's town list (§7.92). Waits for the town
+  lane's fact (its inbox, 2026-12-23).
+- **`MCL-STUB-219`:** a hot seat's ally's hero in a town an event builds in: his box at the turn's start (§7.95).
+- **`MCL-STUB-220`:** an ally's quests from its garrison hero's screen (MCL-Q331 (b)): with the quest log, the
+  first inbox entry below.
+- **For the user, when he has a minute:** six entries of M7's review list were never read with him singly; they
+  stand as built until he says so (`docs/epics/E24-archive.md`, "M7's closure additions").
 
 ## Inbox
 
-- 2026-12-21 (the client lane, E28 and E32 refined, CLT-Q188, CLT-Q189; **informational until
-  their tasks run**): (1) E28 M1 T1 moves the default place of `settings.toml`, `keys.toml`, the
-  saves, `accounts.txt` and `pins.txt` to a folder of the player's (a file in the working directory
-  still wins); E28 M1 T5 hooks Online into `h3-view`'s `multiplayer.rs`, after your T7c. Later, E28
+- 2026-12-28 (E22's session, the server lane, from the user's hand test of the Windows client package built from
+  89ef0a8b8, a single game; **a bug of the map's play, for you; nothing changed in your paths**): in the user's words,
+  "The resource bar does not update when visiting a water wheel (probably applies to other visitables too)." It applies to them too.
+  **The engine's treasury is right, the map's bar stays too low**, by all that was missed and through later told gains
+  (they add to what is shown), until the next turn's start or a town screen's close. Purchases read the session's view
+  (`town_play::kingdom_bar`, `recruit_play`), so none is refused (read, not run).
+  **Why** (class numbers the original's): `engine/visits.rs`'s `shown` has no branch for these classes. Then
+  - (a) *entered* (109, 55, 39, 105): `laid_live`'s net (M5 T8, F3, R3-5) lays `Told::Levels { gain }`, and
+    `timeline.rs`'s `Loop::tell_found` drops it: its branch with no box calls `self.gain(found.gain)` only inside
+    `if !found.levels.is_empty()`. So `E24-design.md`'s "gives the panels what its events give at once" is not so.
+  - (b) *taken from beside* (12, 29, 82, 86, 81, 93, 101's artifact): `told` gives `Told::Taken`, which holds no gain
+    (the hero's skills still come, by `Gain::shown`).
+  - (c) *an artifact alone* (22, 105), a skill or a spell alone, a Magic Well: `gain()` counts none, so no find at all;
+    the hero's panel keeps its old skills or spell points.
+
+  | Class | Gives | In play | The original's (`map.toml`) |
+  |---|---|---|---|
+  | 109 Water Wheel; 55 Mystical Garden | 500 or 1 000 gold; 5 gems or 500 gold | (a) | `visit_water_wheel`; `visit_garden` |
+  | 39 Lean-to; 105 Wagon | a resource; a resource, an artifact or nothing | (a); (a) or (c) | `visit_lean_to`; `visit_wagon` |
+  | 12 Campfire; 29 Flotsam | a resource and gold; wood and gold or nothing | (b) | `visit_campfire`; `visit_flotsam` |
+  | 82 Sea Chest | 1 500 gold, 1 000 and an artifact, or nothing | (b) | `visit_sea_chest` |
+  | 86 Survivor; 93 Spell Scroll; 101 with an artifact | an artifact | (b), only the box missing | `visit_shipwreck_survivor`; `visit_spell_scroll`; `visit_treasure_chest` |
+  | 81 Scholar | a primary skill, a skill or a spell | (b), only the box missing | `visit_scholar` |
+  | 22 Corpse | an artifact (backpack full: 1 000 gold) or nothing | (c); the gold (a), from beside: never told (read) | `visit_corpse` |
+  | 49 Magic Well; 88 to 90 Shrines; 113 Witch Hut | spell points; a spell; a skill | (c) | `visit_magic_well`; `visit_shrine`; `visit_witch_hut` |
+
+  **Each one's ADVEVENT box is missing too**, the empty ones' with them (`finds.rs` has `Well`, `Shrine`, `WitchHut`,
+  which `visits.rs` never makes). The Windmill (112) and the piles (79) are told. Not checked: 62, 83's reward, 111.
+  **Reproduced** headless without the original's files (throwaway tests, not committed; a play-level one needs them): each
+  class visited in a `GameSession`, its record given to `visits::lay` (109: `ResourceGained` 500, `Levels` with 500; 12:
+  400 gold and 4 wood, a bare `Taken`); `Loop` with a boxless find of 500 on 10 000: bar 10 000, after a told 100 more
+  10 100; with a level-up or a box 10 500. `tests/engine.rs` pins the Wagon's `Levels` only at `visits::lay`.
+  **No stub covers it** (`MCL-STUB-17`, the nearest, is lifted since M5 T9c3; `E24-archive.md` names only the Scholar's and
+  the Scroll's boxes as passed over): build it or register one. **Proposed:** each class's find with its box and gain as
+  the original's. As a safety net, `tell_found` gives `found.gain` without levels too, `Told::Taken` holds its gain, and
+  after a visit that told nothing the bar is set from the engine's treasury. **Sounds:** none seen missing by reading:
+  the visit's (`[map.sound]` `visits`) and the pickup's are played before and apart from the telling.
+- 2026-12-23 (`map-client-sub1`, E24 M6's hand kit `m6b`, `map-client/e24-waiting-view-fix`; **M8's code, mended here;
+  one open question of yours**): another player's walker stayed lifted after its walk in a server's view, so it was drawn
+  over the viewer's own hero chosen in the list and vanished at a click on the minimap. It goes back on its tile at its
+  walk's end and at each move of the view (`Loop::rested`, `Loop::put_back`; design-m8 §8.24). Mended here because the kit
+  shows it. **The two meet in `timeline.rs`** with `map-client/e24-m8-look2-walk` (a walk's points and fog step by step):
+  few lines, each at a place that branch leaves alone (tried with `git merge-tree`: no conflict more by them); the one to
+  look at by hand is `Loop::ai_on`'s two calls of `rested`. **MCL-Q336** is new and answered the same day: the task "E24
+  M8 T11" above.
+- 2026-12-23 (`map-client-sub2`, E24 M7, `map-client/e24-m7-answers`; **for the task that builds the quest log**
+  (`MCL-STUB-103`, no milestone's yet)): the user's answer MCL-Q331 (b): the Quest Log of an ally's garrison
+  hero's screen opens the **ally's** quests (`quest_log_open` 0x52E430 with the hero's owner, 0x4DD5BB), told by a
+  query while a hero of the player's visits that town, as TWN-VEW-009 tells the hero (`cross-lane`;
+  `docs/06-security.md`'s "Not shared" amended with it). It lifts `MCL-STUB-220` with `MCL-STUB-103`.
+
+- 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9`; **for M8, nothing to do**): **MCL-Q185** is
+  answered (a) by the user: the menus' music plays on in the network lobby, as built. Do not ask it again; take it
+  off the HANDOFF's open questions when you next edit them.
+- 2026-12-22 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-hand`; **for M8's T10: a known difference to build, and
+  texts of yours to correct**; read, not recorded): **a network game's transfer has two windows, and design-m8 §8.40,
+  §8.48 and §8.52 and `MCL-STUB-54` have them swapped.** The caller chooses (`network_game_send` 0x4CAFD0's third argument,
+  tested at 0x4CB398; `network_game_receive` 0x4CBD40's fourth, at 0x4CBEA6):
+  - *kind 0, at a game's start* (`new_game_start` 0x58C81A to 0x58C825), a load (`scenario_load_begin` 0x58C540) and a
+    guest's join (`network_game_join` 0x589B64): **a dialog in the middle of the loading screen**, at (320, 220), its
+    frame 192 x 192 (`network_text_dialog_build` 0x490820 with 160 x 160 from 0x557790, rounded up to 64 by
+    `dialog_frame_build` 0x48FF00), the `ProgressBar` clip (63, 160 x 160) in it at (335, 235), its frame the share x 20,
+    and over the clip GENRLTXT 99 (sending) or 100 (receiving) and the percentage on a second line (`medium_font`,
+    colour 1, centred; `progress_step` 0x5574B0). **Ours shows none: missing.**
+  - *kind 1, at the turns' changes* (`next_player_turn` 0x4C7654, `next_player_turn_network` 0x4F4E32, `network_message`
+    0x405EA6): the clip in a window of its size in the corner at (622, 403), over the adventure screen.
+  So the user's call stands and is the original's: the corner window belongs to the adventure screen, none of it over
+  the loading screen. The drawing taken out (7331645297) has the clip and the texts; its place and frame are wrong. The
+  kit `m8-net`'s shots `net-17` to `net-19` would show the dialog. `map.toml` is corrected.
+
+- 2026-12-22 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-hand`, docs only; **for M8, before the user is asked to
+  run the kit `m8-net`**): try its 31 shots with an agent first. Wine 9.0 opens no DirectPlay session (design-m8 §8.40),
+  but Ubuntu's own archive, which the sandbox reaches, holds `wine32` 10.0, 11.0 and 12.0~rc2
+  (`https://archive.ubuntu.com/ubuntu/pool/universe/w/wine/`), and since 9.21 Wine's `dplayx` and `dpwsockx` create
+  players, send and receive (its release notes). Not tried: its packages may want a newer C library than 24.04's, so
+  unpack it into a folder of its own (a small root of that release if it must be), with a prefix of its own, never over
+  the installed Wine 9.0, on which every recording rests. Two copies of the game, 127.0.0.1, as the kit does. What it
+  cannot show stays the kit's.
+- 2026-12-22 (the ai lane, E31 T7e, AI-Q100; **for `MCL-STUB-5`, for your planning; nothing
+  blocks**): the fair variant is the game's default computer player and the faithful original a
+  game's option (AI-Q22, decision 3). Your stub's text and our entries of 2026-11-25 and
+  2026-12-08 name `h3_game::computer::choose` and `h3_battle_ai::choose`, which are the faithful
+  one's. When you lift `MCL-STUB-5`: host the computer colours with
+  `h3_sim::computer::Host::new(seed, players, &seats, variant)`, `variant` the game's option or
+  `Variant::default()` (fair), one for the game's life, kept in the save with each computer's
+  `Memory`; `Seat::Neutral` in the same variant, so that the unowned sides (`host.rs`, `sides`)
+  are played by it too (`h3_sim::computer::fight(variant, …)`: `choose_fair` or `choose`). A
+  computer attacking a human (`MCL-STUB-13`) is a battle side of the same host. Auto Combat's
+  sight for a human's side is your own decision and stays. A turn's cost: at most 50, 160, 200 and
+  300 ms on average on S, M, L and XL, no turn past 1 s (ADR-0030 point 13).
+- 2026-12-22 (the ai lane, E31 T7d6's fix; **nothing changed in your paths; one question, yours to
+  decide with the server and client lanes**): a *fought* battle at a jump's exit its player had not
+  in sight: `BattleStarted` names the defending hero before any view or event has shown it, until
+  the command ends and the view shows it (on `master` too; found by reading, not met in a test). The
+  quick battle tells `HeroSighted` first in the same case (E31 T7d6's fix: `BattleStart::newly`,
+  `AdventureState::tell_seen`; ADV-FOG-004). The same line before a fought battle's start would
+  change the events of human games, so nothing was changed. A client that names or draws the enemy
+  hero at the battle's start from its own view would not find it until then. If you want it, the
+  adventure lane builds it (the event's owner).
+
+- 2026-12-22 (`map-client-sub1`, E24 M6 T8, the user's answer to MCL-Q200; **for the adventure screen's
+  monster popup with Visions**, `GameQuery::Monster`, protocol v144): once Visions tells the number, one
+  creature is named in the singular; without it the size word and the plural, for one too. The names:
+  `h3_map_view::creature` (`singular`, `plural`); the hint's and the questions' size words stay as they
+  are (pinned: `hover/tests.rs`, `asks/tests.rs`).
+- 2026-12-22 (E22's session, from `master`'s red client check at 89ef0a8b8; **a rare stall of a test, for you**):
+  `two_seats_set_a_game_up_by_flags_and_play_it_a_drop_re_joined` ends with "nothing from the server in 60s" in 6 of
+  136 runs, twelve at once on four cores (2.5 s alone). Read from the report of one: `headless.rs`' `hosts` sends
+  `give_colours` from a view without the guest, who has joined on the server meanwhile; `h3_protocol::setup`'s
+  `colours` takes the outdated list whole, the guest's slot has no colour, and the host waits for `begin_when` coloured
+  slots for ever. Not of #1788. Proposed: `hosts` gives a held slot without a colour a free one. The window's flags
+  send the same request (`network/setup.rs`), so a host who presses one as a guest comes may take their colour too, but
+  sees it and can give it back (by reading, not tried). The red check itself was another race, a test's that counted on
+  a slow answer, fixed by 6cad3bea8.
+- 2026-12-22 (E22's try of the two packages against each other, `e22-join`; **two gaps a player meets, for you, after
+  M8**; the release's `README.txt` explains both meanwhile): (1) **a Host the server refuses says nothing**:
+  `Told::NotHosted` ends the dialog without a box (the original's), and only the console has the reason. Met at once
+  with the server as it comes: two games left unfinished from one address and the third is `TooManyGames`, for up to
+  three days; also `NotLoggedIn` and a server without `[[host_rules]]`. Proposed: a box in the client's words, as
+  Join's refusal has. (2) **The menu has no way back into a game begun**: `network::rows` lists it closed whether or not
+  `seats.toml` holds a seat of it, while the paused words say "join it again to go on". Only `shell --window --online`
+  does. Proposed: such a row open to its seat's holder, Join taking the seat by the kept token.
+
+- 2026-12-22 (`map-client-sub1`, E24 M6 T8, `map-client/e24-m6-closure`; **for this lane, M8 T9**): the
+  review's **R4-4 is closed** by M6's closure (what is open as the viewer's own time runs out:
+  `dialogs::Attended`, design-m6 §6.50, §6.56; played, `turn-ends.window.txt`): your HANDOFF can drop it.
+- 2026-12-22 (the adventure lane, E12 T46, `adventure/e12-t46`, `cross-lane` with the user's
+  consent, E12 decision 92; **yours to draw, when you want it**; for `map-client-sub2`, whose
+  creature dialog it is): Gelu's and Dracon's Upgrade button away from a town. The engine's command is
+  `Manage::Upgrade { hero, slot, target }` (protocol v156, GAM-MAN-004), refused `NoUpgrade` or
+  `CannotPay`; the offer is `h3_heroes::upgrade_specialty(details, core)` with its
+  `upgrade_target(core, creature)`, the price `h3_towns::upgrade_price`, the button disabled when
+  the treasury is short, the question and its pictures the town's (`creature::Upgrade`). The
+  original offers it over a stack of the screen's hero in the hero screen (0x4DDA3F, a garrison
+  hero's too), of each own hero in the meeting (0x5AF459), of the row's hero on the Kingdom
+  Overview's heroes page (0x51F02A) and of the hero's row in the army dialog and the garrison's
+  exchange (0x5D4D21); never over the group's, the garrison's or an ally's (the engine refuses
+  `AllyHero`), nor on a right click (survey `E09-hero-buildings.md` §8.5). `creature::upgrade`
+  returns `None` there today, so nothing drawn changes until then.
+
+- 2026-12-22 (the adventure lane, E12 T44, `adventure/e12-t44`, `cross-lane` with the user's
+  consent, E12 decisions 88 and 89; **changed in your paths, for your review; nothing to do**):
+  a map garrison's exchange without the garrison's object index (protocol v155):
+  `creature::Whose::MapGarrison` a unit, `army::Garrison` its bar's owner alone, `At::slot` gives
+  `ArmyRef::MapGarrison {}`, `army_of` the open `Decision::Exchange`'s army. Nothing drawn changes.
+
+- 2026-12-22 (the adventure lane, E12 T39, `cross-lane` with the user's consent (E12 decision 89);
+  **changed in your crate, for your review; nothing to draw**): protocol v153's
+  `AdventureCommand::FlyTo` (ADV-MOV-016), which the computer's flyers use where they fly on:
+  `h3-map-view`'s `engine::played` reads an echoed one as a walk up to its stop (two match arms). The
+  route's click stays `MoveHero` or `Walk`: `FlyTo` gives a player nothing they do not.
+
+- 2026-12-21 (the client lane, E28 and E32 refined, CLT-Q188, CLT-Q189; **the first point built
+  2026-12-22 with E22 M4, `cross-lane`, in your crates: for your review**, the rest informational
+  until their tasks run): (1) E28 M1 T1: `settings.toml`, `keys.toml`, the saves, `accounts.txt` and
+  `pins.txt` are in a folder of the player's (a file in the working directory still wins; how:
+  `clients/README.md`, "The player's program, its folders and its package"). Your `files.rs`, `play.rs`,
+  `window.rs`, `connect.rs`, `battles.rs`, `tavern.rs` and `h3-map-view`'s usage text ask
+  `h3_battle_client`'s `folder`, `install` and `assets` for places, `files::check_data` is new, archives are
+  found whatever their names' case: what you add does the same, and whatever starts a client in a test
+  sets `H3_PLAYER_DIR`. **Since its review every write goes through `h3_battle_client::writes`** (21 files of
+  `h3-map-client`, a line or two each: `fs::write` to `writes::write`), which refuses one into an installation;
+  clippy bans any other (`clients/clippy.toml`). Your T7c to T8b gave the packaged client its server (SRV-Q47); the
+  release's texts say so since 2026-12-22. E28 M1 T5 hooks Online into `h3-view`'s `multiplayer.rs`, after your T7c. Later, E28
   M4: a whole game's seat re-taken by account. (2) E32 M1 T1 moves `Graphics` from
   `h3-map-client/src/dialogs.rs` to `h3-ui` (`cross-lane`, no change in behaviour). Yours once E24
   closes: E32 M2 (the map's shadows, the unexplored edge); M3 (the 24-bit frame) is both lanes'.
@@ -378,7 +533,7 @@ M8's T7** (not a milestone of its own):
   `cross-lane` in the adventure crates when its milestone needs it, after its question's answer
   (as M5 T11b built MCL-Q53 and M6 T3a Q61, Q65, Q66), each pull request for the adventure lane's
   review. The notes, verbatim, are in `docs/lanes/adventure/QUEUE-ARCHIVE.md`, "Inbox notes placed
-  by E12 T2"; the ids: open MCL-Q36 ("can move"), -Q37, -Q40 to -Q44, -Q46, -Q48, -Q58, -Q59,
+  by E12 T2"; the ids (most answered since, 2026-12-22: `QUESTIONS-ANSWERED.md`): then open MCL-Q36 ("can move"), -Q37, -Q40 to -Q44, -Q46, -Q48, -Q58, -Q59,
   -Q63, -Q69, -Q84, -Q85 and MCL-Q62 beyond E12's objects; answered (a) but unbuilt MCL-Q54
   (Pandora's record) and -Q55 (a mine's production); the server's fold `SRV-STUB-4` to `-11`. E12
   builds its own objects' facts: the Sanctuary's refusal and the Sign's text (increment 1), the

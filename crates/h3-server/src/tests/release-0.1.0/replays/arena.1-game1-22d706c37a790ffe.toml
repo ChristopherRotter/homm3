@@ -1,0 +1,55 @@
+commands = []
+checkpoints = []
+
+[replay]
+format = 33
+engine = "0.1.0"
+scenario = "duel"
+seed = "9493177087525268185"
+packs = [[
+    "synthetic",
+    "0.1.0",
+]]
+profile = "synthetic:faithful"
+ruleset_hash = "0x38348d5feec01c07"
+battle_ruleset_hash = "0x96d606816288d83f"
+rng = "xoshiro256starstar+splitmix64"
+rng_version = 1
+hash = "fnv1a64-le"
+hash_version = 1
+battle_state_hash_version = 57
+checkpoint_every = 10
+
+[setup]
+terrain = "synthetic:meadow"
+
+[[setup.obstacles]]
+hexes = [
+    57,
+    73,
+    74,
+]
+anchor = 73
+kind = "synthetic:crag"
+
+[[setup.obstacles]]
+hexes = [
+    97,
+    98,
+]
+anchor = 97
+kind = "synthetic:boulder"
+
+[[attacker]]
+slot = 0
+creature = "synthetic:brute"
+count = 8
+
+[[defender]]
+slot = 0
+creature = "synthetic:spearman"
+count = 20
+
+[result]
+winner = "none"
+final_hash = "0xfb336f58f40c4d23"

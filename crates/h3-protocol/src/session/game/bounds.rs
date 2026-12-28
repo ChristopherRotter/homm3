@@ -269,7 +269,10 @@ impl Counts {
         // A turn's count starts afresh with it (`sync`).
         let turn_full = || {
             let full = self.turns.get(player.index())?.spent >= self.bounds.per_turn;
-            (full && state.is_acting(player)).then_some(GameReject::TurnLimit {})
+            // Outside its turn a player's commands are refused by the engine, but in a trade
+            // (GAM-TEM-005; E24 M6 T9): those count with its last turn's.
+            let plays = state.is_acting(player) || state.trade(player).is_some();
+            (full && plays).then_some(GameReject::TurnLimit {})
         };
         match command {
             GameCommand::Adventure(_)

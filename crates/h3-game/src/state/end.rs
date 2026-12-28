@@ -42,7 +42,7 @@ use super::GameState;
 use crate::GameRuleset;
 use crate::command::{GameCommandError, GameEvent, Sink};
 use crate::conditions::{Goal, Loss, LossKind, Victory};
-use crate::end::{Defeat, DefeatReason, EndReason, Ended, GameResult};
+use crate::end::{Defeat, DefeatReason, EndReason, EndTown, Ended, GameResult};
 
 mod defeat;
 
@@ -102,7 +102,7 @@ impl GameState {
             let days = self.players[index].days_without_town;
             match (self.has_hero(player), days) {
                 // E10 decision 26: the fixtures' switch defeats nobody.
-                (false, _) | (true, Some(0)) if self.endless => {}
+                (false, _) | (true, Some(0)) if self.is_endless() => {}
                 // rule: GAM-END-001
                 (false, _) => self.defeat(rules, player, DefeatReason::NoHeroNoTown, sink),
                 // rule: GAM-END-002
@@ -114,7 +114,7 @@ impl GameState {
                 (true, Some(_)) => {}
             }
         }
-        if self.endless {
+        if self.is_endless() {
             return;
         }
         if let Some(result) = self.verdict() {
@@ -128,13 +128,13 @@ impl GameState {
     /// never by a host of a real game. Hashed (game state hash v43).
     #[must_use]
     pub fn endless(mut self) -> Self {
-        self.endless = true;
+        self.switches |= super::ENDLESS;
         self
     }
 
     /// Whether the game was made [`Self::endless`] (E10 decision 26).
     pub const fn is_endless(&self) -> bool {
-        self.endless
+        self.switches & super::ENDLESS != 0
     }
 
     /// Whether a battle decision is open: no check runs then (the module's agent's call).
@@ -277,6 +277,34 @@ impl GameState {
         self.rests.clear();
     }
 
+    /// The town whose capture or loss ended the game, where the end's box names it to `player` (E24
+    /// M8 T10; the original's `scenario_victory_test` 0x4F15E0 and `scenario_loss_test` 0x4F2960,
+    /// each on its player's machine, which holds every town): a captured town to every player, a
+    /// lost one to the players of the team that lost it, the others shown no box. Told whether the
+    /// player ever saw the town or not, and only once the game is over; none for any other end.
+    // rule: GAM-END-007
+    pub fn end_town(&self, rules: &GameRuleset, player: PlayerId) -> Option<EndTown> {
+        let named = match self.result()?.why {
+            EndReason::Goal { .. } => match self.victory() {
+                Victory::Special {
+                    goal: Goal::Capture(town),
+                    ..
+                } => Some(town),
+                _ => None,
+            },
+            EndReason::Lost { player: met, .. } => match self.loss() {
+                Loss::Town(town) if self.team(met) == self.team(player) => Some(town),
+                _ => None,
+            },
+            EndReason::Conquest | EndReason::NoHumanLeft | EndReason::TimeOut => None,
+        };
+        let town = named.and_then(|town| self.towns().town_static(town));
+        town.map(|town| EndTown {
+            name: town.name.text(rules.towns()).into(),
+            listed: town.name.listed(),
+        })
+    }
+
     /// The host's hand-over of `player` (GAM-END-008; design note §14): its `human` flag
     /// cleared, so that every reader of it takes the colour as a computer's from then (a battle
     /// started later, BAT-MOR-004's human side; the verdict, GAM-END-005; its turn start's check,
@@ -305,6 +333,8 @@ impl GameState {
         // movement bonus from its next maximum, ADV-MOV-014, its kind kept).
         self.adventure.set_human(player, false);
         sink.emit(GameEvent::PlayerHandedOver { player });
+        // rule: GAM-TEM-005
+        self.end_trade(player, sink);
         Ok(())
     }
 

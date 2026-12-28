@@ -322,6 +322,26 @@ fn return_and_save_close_and_the_others_ask() {
 }
 
 #[test]
+fn a_network_game_s_load_and_restart_are_disabled() {
+    // E24 M8 T8b, design-m8 §8.49 (0x5B1790): neither a click nor a hotkey; the others ask.
+    let mut o = open(Settings::FIRST_RUN, false, Bugs::Original).online(true);
+    for id in [LOAD, RESTART] {
+        assert!(o.window.shown.state(id).disabled);
+        assert_eq!(click(&mut o, id), (Did::default(), Did::default()));
+    }
+    assert_eq!(o.key(LOAD, "L"), Did::default());
+    for id in [MAIN_MENU, QUIT] {
+        assert_eq!(click(&mut o, id).1.asked, Some(id));
+    }
+    // A row's click fills the items again: both stay disabled; a game on this machine alone
+    // has them.
+    click(&mut o, HIGH);
+    assert!(o.window.shown.state(LOAD).disabled);
+    let o = o.online(false);
+    assert!(!o.window.shown.state(LOAD).disabled);
+}
+
+#[test]
 fn a_hotkey_presses_its_button_and_its_release_clicks_it() {
     // Return's Escape (`opt-rows`' `escaped`): the key down presses it with its sample, the key
     // up closes the dialog; a key up of another key nothing.

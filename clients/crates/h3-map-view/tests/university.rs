@@ -138,6 +138,9 @@ fn on_map() -> UniversitySeen {
     }
 }
 
+/// The rules' gold.
+const GOLD: Option<u16> = Some(6);
+
 const SLOTS: [SlotState; 4] = [
     SlotState::Open,
     SlotState::Known,
@@ -159,13 +162,22 @@ fn it_shows_the_engine_s_skills_states_and_price() {
     let mut view = game();
     assert_eq!(university::university(&view), None);
     assert_eq!(
-        university::open(&catalogue(), &view, (&layout().university, 0)),
+        university::open(&catalogue(), (&view, GOLD), (&layout().university, 0)),
         None
     );
     studying(&mut view, on_map(), SLOTS, 5000);
     let (visit, slots) = university::university(&view).unwrap();
-    assert_eq!(university::price(visit), 2000);
-    let (u, texts) = university::of(&catalogue(), (visit, slots), 5000);
+    // Its price and the treasury's gold in the rules' gold (E24 M6 T8, R5-5).
+    assert_eq!(university::gold_of(rules()), GOLD);
+    assert_eq!(university::price(visit, GOLD), 2000);
+    assert_eq!(university::price(visit, Some(0)), 1);
+    assert_eq!(university::gold(&view, GOLD), 5000);
+    let none = (
+        university::price(visit, None),
+        university::gold(&view, None),
+    );
+    assert_eq!(none, (0, 0));
+    let (u, texts) = university::of(&catalogue(), (visit, slots), [2000, 5000]);
     assert!(!u.town);
     assert_eq!(
         u.skills.iter().map(|s| s.slot).collect::<Vec<_>>(),
@@ -189,11 +201,11 @@ fn it_shows_the_engine_s_skills_states_and_price() {
     );
     assert_eq!(texts.ok, ["632a".to_string(), "632b".to_string()]);
     // The map's centred; a town's at its own place.
-    let open = university::open(&catalogue(), &view, (&layout().university, 0)).unwrap();
+    let open = university::open(&catalogue(), (&view, GOLD), (&layout().university, 0)).unwrap();
     assert_eq!(open.dialog.window.dialog.place, ui::PLACE);
     assert_eq!(open.boxes(), [[167, 106, 465, 388]]);
     studying(&mut view, UniversitySeen::Town { town: 0 }, SLOTS, 5000);
-    let town = university::open(&catalogue(), &view, (&layout().university, 0)).unwrap();
+    let town = university::open(&catalogue(), (&view, GOLD), (&layout().university, 0)).unwrap();
     assert_eq!(town.dialog.window.dialog.place, ui::TOWN_PLACE);
 }
 
@@ -202,7 +214,7 @@ fn its_answers_are_the_engine_s() {
     let mut view = game();
     studying(&mut view, on_map(), SLOTS, 5000);
     let catalogue = catalogue();
-    let mut open = university::open(&catalogue, &view, (&layout().university, 0)).unwrap();
+    let mut open = university::open(&catalogue, (&view, GOLD), (&layout().university, 0)).unwrap();
     let font = font();
     let message = layout().message;
     let kit = Kit {
@@ -230,12 +242,29 @@ fn its_answers_are_the_engine_s() {
     assert_eq!(open.right_press(at([60, 240])), Answer::Nothing);
     assert_eq!(open.right_release(), Answer::Nothing);
     assert_eq!(open.key(scan(0x30), "b"), Answer::Nothing);
+    // A box of style 1: Enter alone is its OK's (E24 M6 T8; the Hill Fort's `told-none-escape`).
+    assert_eq!(open.key(scan(ESCAPE), "Escape"), Answer::Nothing);
+    assert_eq!(open.key_up("Escape"), Answer::Nothing);
     let [x, y, w, h] = open.boxes()[1];
     let _ = open.moved([x + w / 2, y + h - 30]);
     assert_eq!(open.press([0, 0]), Answer::Nothing);
     assert_eq!(open.release(), Answer::Nothing);
     assert_eq!(open.key(scan(RETURN), "Return"), Answer::Changed);
     assert_eq!(open.key_up("Return"), Answer::Changed);
+    assert!(open.child().is_none());
+    // The OK the left button holds clicks at the right one's release too (§6.63).
+    let child = university::child(&open, &kit, &opening);
+    open.give(child);
+    let Some(Child::Box(shown)) = open.child() else {
+        panic!("no box");
+    };
+    let boxed = &shown.message;
+    let [x, y] = boxed.dialog.place;
+    let button = boxed.dialog.item(h3_ui::message::OK).unwrap();
+    let (at_ok, size) = button.area().unwrap();
+    let ok = [x + at_ok[0] + size[0] / 2, y + at_ok[1] + size[1] / 2];
+    assert_eq!(open.press(ok), Answer::Changed);
+    assert_eq!(open.right_release(), Answer::Changed);
     assert!(open.child().is_none());
     assert!(open.draws("PLAYERS.PAL").len() > 20);
     // Nothing to answer: a right press and release on a bar's text, a press there after another
@@ -267,11 +296,21 @@ fn its_answers_are_the_engine_s() {
     assert_eq!(open.boxes().len(), 2);
     assert!(open.draws("PLAYERS.PAL").len() > 20);
     assert!(!open.moved(at([160, 315])));
-    assert_eq!(open.press(at([160, 315])), Answer::Nothing);
-    assert_eq!(open.release(), Answer::Nothing);
     assert_eq!(open.key(scan(ESCAPE), "Escape"), Answer::Nothing);
     assert_eq!(open.key_up("Escape"), Answer::Nothing);
+    // A left press or release ends it too, the click dropped (`popup_run_held`, R6-5).
+    let held = open.child().cloned().unwrap();
+    assert_eq!(open.press(at([160, 315])), Answer::Changed);
+    assert!(open.child().is_none());
+    open.give(held.clone());
+    assert_eq!(open.release(), Answer::Changed);
+    assert!(open.child().is_none());
+    // Cancel's key held as the right press comes and let go under it: no click (R5-1).
+    assert_eq!(open.key(scan(ESCAPE), "Escape"), Answer::Changed);
+    open.give(held);
+    assert_eq!(open.key_up("Escape"), Answer::Changed);
     assert_eq!(open.right_release(), Answer::Changed);
+    assert_eq!(open.dialog.chosen(), Some(0));
     // A popup of no picture (gold's).
     let Answer::Open(opening) = open.right_press(at([220, 215])) else {
         panic!("gold's popup")
@@ -328,7 +367,7 @@ fn its_buttons_and_its_box_s_give_their_press_samples_a_disabled_buy_none() {
     let mut view = game();
     studying(&mut view, on_map(), SLOTS, 1999);
     let catalogue = catalogue();
-    let mut open = university::open(&catalogue, &view, (&layout().university, 0)).unwrap();
+    let mut open = university::open(&catalogue, (&view, GOLD), (&layout().university, 0)).unwrap();
     let font = font();
     let message = layout().message;
     let kit = Kit {
@@ -351,10 +390,17 @@ fn its_buttons_and_its_box_s_give_their_press_samples_a_disabled_buy_none() {
     assert!(open.sounds().is_empty());
     let child = university::child(&open, &kit, &opening);
     open.give(child);
+    // Closed by its key with the mouse left over another item: the line as before it, until the
+    // mouse moves there (recorded: `refused-enter`).
+    let line = open.dialog.status().to_owned();
+    open.moved(at([60, 240]));
     open.key(scan(RETURN), "Return");
     assert_eq!(open.sounds(), sample());
     open.key_up("Return");
     assert!(open.child().is_none() && open.sounds().is_empty());
+    assert_eq!(open.dialog.status(), line);
+    assert!(open.moved(at([60, 240])));
+    assert_ne!(open.dialog.status(), line);
     let Answer::Open(opening) = open.right_press(at([230, 330])) else {
         panic!("OK's popup")
     };
@@ -367,4 +413,64 @@ fn its_buttons_and_its_box_s_give_their_press_samples_a_disabled_buy_none() {
     assert!(!open.dialog.buys());
     open.press(at([160, 315]));
     assert!(open.sounds().is_empty());
+}
+
+#[test]
+fn a_town_s_boat_costs_what_the_rules_say() {
+    // E24 M6 T8 (R5-5): the town's boat dialog's price the engine's (`TownParams::boat_price`),
+    // the original's 10 wood and 1 000 gold in the packs.
+    let price: Vec<(usize, u32)> = h3_map_view::shipyard::town_price(rules())
+        .iter()
+        .map(|&(resource, amount)| (resource.index(), amount))
+        .collect();
+    assert_eq!(price, [(0, 10), (6, 1000)]);
+}
+
+#[test]
+fn on_another_players_turn_a_town_s_university_lays_out_from_the_view() {
+    // E24 M7 T6e2 (MCL-STUB-208 lifted, design-m7 §7.72): the town part's four schools and price,
+    // each slot's state for the student as `h3_heroes::university_slot` gives it from the view's
+    // facts of the hero; laid out at the town's place with no gold (Buy disabled).
+    let mut view = game();
+    let student = view.hero_list[0];
+    let (visit, slots) = university::waiting(&view, rules(), (0, student)).unwrap();
+    assert_eq!(visit.hero, student);
+    assert_eq!(visit.place, UniversitySeen::Town { town: 0 });
+    assert_eq!(visit.skills, [14, 15, 16, 17], "the four schools");
+    assert_eq!(
+        visit.price,
+        [Amount {
+            resource: 6,
+            amount: 2000
+        }]
+    );
+    assert_eq!(slots.len(), 4);
+    let info = view.heroes.iter_mut().find(|h| h.id == student).unwrap();
+    let details = info.details.as_mut().unwrap();
+    details.skills = vec![h3_protocol::wire::game::SkillLevel {
+        skill: 14,
+        level: 1,
+    }];
+    let (_, slots) = university::waiting(&view, rules(), (0, student)).unwrap();
+    assert_eq!(slots[0], SlotState::Known, "Fire known");
+    // Eight other skills known: a school the class weighs has no room.
+    let info = view.heroes.iter_mut().find(|h| h.id == student).unwrap();
+    let details = info.details.as_mut().unwrap();
+    details.skills = (0..8)
+        .map(|skill| h3_protocol::wire::game::SkillLevel { skill, level: 1 })
+        .collect();
+    let (_, full) = university::waiting(&view, rules(), (0, student)).unwrap();
+    assert!(full.contains(&SlotState::NoRoom), "{full:?}");
+    let open = university::open_visit(
+        &catalogue(),
+        (&visit, &slots),
+        (GOLD, 0),
+        (&layout().university, 0),
+    );
+    assert_eq!(open.dialog.window.dialog.place, ui::TOWN_PLACE);
+    // No facts of the student, or no such hero: none.
+    assert_eq!(university::waiting(&view, rules(), (0, u16::MAX)), None);
+    let info = view.heroes.iter_mut().find(|h| h.id == student).unwrap();
+    info.details = None;
+    assert_eq!(university::waiting(&view, rules(), (0, student)), None);
 }

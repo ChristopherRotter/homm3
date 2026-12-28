@@ -290,11 +290,7 @@ impl<T: Trace> Treasuring<'_, '_, '_, T> {
                     generator: chosen.generator,
                     content: chosen.object.content,
                 }),
-                Item::Guard(m) => self.out.monsters.push(Monster {
-                    object: c.object,
-                    serial: m.serial,
-                    count: m.count,
-                }),
+                Item::Guard(m) => self.out.monsters.push(m.placed(c.object)),
                 Item::BorderGuard(_) => self.out.border_guards.push(c.object),
                 Item::Hut(_) => {}
             }

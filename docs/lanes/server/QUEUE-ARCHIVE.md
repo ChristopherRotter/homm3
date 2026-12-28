@@ -2,6 +2,17 @@
 
 Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24, verbatim, so that the queue holds only what is open. Nothing here is a task. Grep it when a doc, a decision or a commit cites an entry (`git grep -n 'T21b' docs/lanes/server/QUEUE-ARCHIVE.md`). New finished items are appended at the top of their section.
 
+## E22 M1's tasks (the "Tasks" text as it stood on 2026-12-21, before it was built, verbatim)
+
+**E22 M1 — A server from an archive** (`docs/epics/E22-packaging-hosting.md`, "M1": each task's scope in full; the exit after T6). Synthetic packs suffice but for T6's Windows look:
+
+- **T1 — The build** (`packaging/` in `lanes.toml` first, a `shared/` pull request; one script, three targets, musl tried and measured, `--version`; the ADR draft of the releases). Status: `ready`.
+- **T2 — The operator's commands** (`check`, the engine's identity compared at a journal's restore, a prompt stop). Depends on: T1. Status: `ready` after it.
+- **T3 — The archive's content.** Depends on: T1, T2.
+- **T4 — The licence duties** (the notices, the source of the commit). Depends on: T1.
+- **T5 — The service unit and the trial** (a CI job on demand and weekly, a `shared/` pull request; the golden replays on aarch64). Depends on: T3, T4.
+- **T6 — The closure** (a reviewer agent, the user starts the Windows archive once, the checkpoint, M2 refined). Depends on: T5.
+
 ## M7's chronicle (the "Tasks" text as it stood on 2026-12-04, before T5, verbatim)
 
 Epic: `docs/epics/E16-server.md`; M0 to M6 closed (checkpoints SRV-Q12 to SRV-Q38; the done tasks in `E16-log.md`, the closed scopes and review lists in `E16-archive.md`, the milestone chronicle in `QUEUE-ARCHIVE.md`). **M7, a whole game's end and its leaving seats**, refined 2026-12-04 (SRV-Q39; the epic's "Milestones"); T1 done (#1389), T2 done (#1395), T3 done (#1408), T4 done (the epic log). Work under the autonomy contract (`HANDOFF.md`). Wire changes bump `PROTOCOL_VERSION`, journal changes `JOURNAL_FORMAT_VERSION` or `GAME_JOURNAL_FORMAT_VERSION` (current values: `HANDOFF.md`). The inbox's other notes wait for their triggers; E16's "Later" holds the deferred work.
@@ -29,6 +40,16 @@ M4's checkpoint passed 2026-10-12 (SRV-Q22); T8 and M4's review items done the s
 **M6 closed 2026-10-13** (SRV-Q24: the review list as built). The inbox's entries of 2026-10-14 to 2026-10-19 done or noted 2026-10-19 (`E16-log.md`, "The inbox after M6"). **Next:** what the ecosystem around the server needs, talked through with the user (a refinement; no task is ready until then). M5 waits for E08's increment 3 (refined, not built); mDNS for the client lane's browser.
 
 ## Notices from other lanes and finished items, newest first
+
+- 2026-12-17 (`map-client-sub1`, E24 M6 T6c1; **for your attention**): a flaky `h3-server` test.
+  `tests::clock::a_side_whose_chess_clock_runs_out_is_the_computers_the_attackers_turn_timer_stopped`
+  (`clock.rs:358`, `fought >= allowance.base_ms`) failed CI's `gates` once on #1720 (2026-12-16)
+  while `master` passed it on the same engine code; the job's re-run passed. A timing race, as read
+  by the lead: the defender's 1 s chess clock starts at the server's battle open, the test's
+  stopwatch only after it is told, so `fought` can come out short. Make the test measure from the
+  server's own start (or give it a tolerance). **Done 2026-12-22 with E22** (measured from before the attack; `E22-log.md`, "The reviews").
+
+- 2026-12-21 (E22's refinement, found while reading; **docs**): `h3-server`'s `drain` notes and `E16-design.md` §7 say whole games never end before E10; they end since E16 M7, and the drain still does not wait for them, which the README does not say. The README calls `server.key` the data directory's one secret; open games' journals hold seeds and seat tokens too. **Done 2026-12-22 with E22 M1 T2** (`E22-log.md`).
 
 - 2026-12-04 (E16 M7 T3, merged with `master`): reviewed and archived, verbatim; `tests/record.rs` names the new hash on `master`:
   - 2026-12-04 (the ai lane, E31 T4d1a, `shared/e31-t4d1a`, `cross-lane` with the user's consent,

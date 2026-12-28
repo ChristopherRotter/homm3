@@ -6,7 +6,8 @@
 //! one of its casts of the day (the core spell's effect column, 1 to 4), whether the hero arrives
 //! or the target fails; the arrival is a teleporter's (increment 11's `hero_relocate`
 //! 0x41D930: no guard, no visit, the reveal by the scouting radius), a hero in a boat taking it
-//! along. Nothing is drawn.
+//! along. Nothing is drawn. Since E12 T38 the original's computer casts it for no movement points,
+//! with none left too ([`AdventureState::computer_door`]).
 
 use alloc::sync::Arc;
 
@@ -32,7 +33,8 @@ fn casts(core: &Ruleset, cast: Cast) -> u32 {
 impl AdventureState {
     /// Dimension Door's tests for `player`'s hero `on`, `doors` its casts of the day (ADV-SPL-007,
     /// ADV-SPL-008; increment 15's design note §10.5, §11.2), in the original's order: refused with
-    /// no movement points left ([`CastError::NoPoints`], GENRLTXT 126), with the day's casts at
+    /// no movement points left ([`CastError::NoPoints`], GENRLTXT 126; never in the original
+    /// computer's form, [`Self::computer_door`], E12 T38), with the day's casts at
     /// the mastery's count ([`CastError::NoCastsLeft`], 339), for a target outside the window
     /// ([`Self::in_window`]); then a target `player` has explored, or with `ADV-QUIRK-51` on any
     /// target, that is not free ([`Self::door_free`]: [`CastError::NotFree`], the dialog's
@@ -48,20 +50,23 @@ impl AdventureState {
         doors: u8,
         cast: Cast,
     ) -> Result<(), CastError> {
-        Self::door_ready(core, on, doors, cast)?;
+        self.door_ready(core, on, doors, cast)?;
         let target = self.in_window(part, on.pos, cast.target)?;
         self.door_target((core, part), (player, on), target)
     }
 
     /// [`Self::check_door`]'s tests of the hero (E08 T144a1: shared with
-    /// [`Self::cast_targets`]): movement points left, then a cast of the day left.
+    /// [`Self::cast_targets`]): movement points left but in the original computer's form
+    /// ([`Self::computer_door`], E12 T38), then a cast of the day left.
+    // rule: ADV-SPL-007
     pub(super) fn door_ready(
+        &self,
         core: &Ruleset,
         on: &HeroOnMap,
         doors: u8,
         cast: Cast,
     ) -> Result<(), CastError> {
-        if on.movement == 0 {
+        if on.movement == 0 && !self.computer_door(core, on.owner) {
             return Err(CastError::NoPoints);
         }
         if u32::from(doors) >= casts(core, cast) {
@@ -130,12 +135,13 @@ impl AdventureState {
     /// takes it where it stands, a `HeroTeleported` with from = to); any other fails. In both
     /// cases the hero's movement points go down by `[params.spells]`' `door_points` at the
     /// mastery, at least to 0, and its casts of the day by one (the original spends them after
-    /// GENRLTXT 71 too, A-52).
+    /// GENRLTXT 71 too, A-52); in the original computer's form ([`Self::computer_door`], E12 T38)
+    /// the points stay, the cast counts.
     ///
     /// # Errors
     ///
     /// [`CastFailure::Target`] for a target that took no hero (GENRLTXT 71): charged.
-    // rule: ADV-SPL-009
+    // rule: ADV-SPL-009, ADV-SPL-007
     pub(super) fn dimension_door<S: Sink>(
         &mut self,
         (core, part, heroes): (&Ruleset, &AdventureRuleset, &[Arc<HeroDetails>]),
@@ -156,9 +162,12 @@ impl AdventureState {
         if arrives {
             self.arrival((core, part, heroes), (player, hero), (from, target), sink);
         }
-        let points = part.params().spells().map_or(0, |params| {
-            params.door_points[usize::from(cast.mastery.min(3))]
-        });
+        let paid = part.params().spells();
+        let points = paid
+            .filter(|_| !self.computer_door(core, player))
+            .map_or(0, |params| {
+                params.door_points[usize::from(cast.mastery.min(3))]
+            });
         let on = &mut self.heroes[index];
         on.movement = on.movement.saturating_sub(points);
         let mut spells = self.day_spells(hero);

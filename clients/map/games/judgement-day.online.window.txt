@@ -16,6 +16,10 @@
 # day 1, colour 0: the view opens at Red's turn, no cover (a seat's own window)
 await 5 5 ad9252 300
 wait 2
+# the map's day-1 timed event's box (the scenario's text, the game's start's: E24 M7 T8b): until
+# it is closed the inputs below do nothing
+key Return
+wait 1.5
 # 0 move 0 3,34,0 (a key's step east into the town: refused)
 key Right
 wait 1.5

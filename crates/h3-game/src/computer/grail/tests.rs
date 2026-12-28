@@ -43,7 +43,7 @@ const MAP: [&str; 10] = [
 
 /// The Grail's place on [`MAP`]: the view's origin (1, 2) (its own draws shift it by (−2, 1)), so
 /// it lies in the view's column 4, row 1.
-const GRAIL: Pos = Pos::new(5, 3, 0);
+pub(in crate::computer) const GRAIL: Pos = Pos::new(5, 3, 0);
 
 /// The cell of a bare tile of terrain `t` that can be dug.
 fn ground(t: u8) -> Cell {
@@ -227,7 +227,7 @@ pub(in crate::computer) fn rules() -> GameRuleset {
 }
 
 /// [`rules`] with the pieces' covered tiles `covers` (E31 T5h; none: the rectangles' own).
-fn rules_covering(covers: Vec<Vec<u64>>) -> GameRuleset {
+pub(in crate::computer) fn rules_covering(covers: Vec<Vec<u64>>) -> GameRuleset {
     let mut core = towns_core_pack(false);
     with_slips(&mut core);
     let mut towns = town_pack(false);
@@ -256,7 +256,7 @@ fn rules_covering(covers: Vec<Vec<u64>>) -> GameRuleset {
 }
 
 /// An object of the type `k` on `anchor` with these masks and scenery.
-fn placed(
+pub(in crate::computer) fn placed(
     rules: &GameRuleset,
     k: Option<&str>,
     anchor: (u16, u16),
@@ -326,7 +326,10 @@ fn a_target_needs_the_difficulty_s_share_of_the_pieces_and_the_grail_buried() {
     let rules = rules();
     let mut normal = game(&rules, 1, |_| {});
     // No Obelisk marked: no piece.
-    assert_eq!(grail(&normal, &rules, RED), Grail::default());
+    assert_eq!(
+        grail(&normal, &rules, RED, &Left::default()),
+        Grail::default()
+    );
     // One of two marked: one piece of two, half of them (Normal's share), the view's right three
     // columns in sight with the Grail's mark: the pick (3, 4), the target the Grail's tile.
     visit(&rules, &mut normal);
@@ -334,16 +337,20 @@ fn a_target_needs_the_difficulty_s_share_of_the_pieces_and_the_grail_buried() {
         target: Some(GRAIL),
         visited: 1,
     };
-    assert_eq!(grail(&normal, &rules, RED), found);
+    assert_eq!(grail(&normal, &rules, RED, &Left::default()), found);
     // Blue's team marked none.
-    assert_eq!(target(&normal, &rules, BLUE), None);
+    assert_eq!(target(&normal, &rules, BLUE, &Left::default()), None);
     // Easy never; no Grail on the map, none.
     for (difficulty, buried) in [(0, Some(GRAIL)), (1, None)] {
         let mut other = game(&rules, difficulty, |setup| {
             setup.map.grail = buried.map(|anchor| GrailSetup { anchor, radius: 0 });
         });
         visit(&rules, &mut other);
-        assert_eq!(target(&other, &rules, RED), None, "{difficulty}");
+        assert_eq!(
+            target(&other, &rules, RED, &Left::default()),
+            None,
+            "{difficulty}"
+        );
     }
 }
 
@@ -372,17 +379,17 @@ fn the_target_reads_the_covered_pieces_pictures_not_their_rectangles() {
     let whole = rules_covering(vec![vec![0x1F; 5], vec![0x1C; 5]]);
     let mut normal = game(&whole, 1, |_| {});
     visit(&whole, &mut normal);
-    assert_eq!(target(&normal, &whole, RED), None);
+    assert_eq!(target(&normal, &whole, RED, &Left::default()), None);
     let own = rules();
     let mut normal = game(&own, 1, |_| {});
     visit(&own, &mut normal);
-    assert_eq!(target(&normal, &own, RED), Some(GRAIL));
+    assert_eq!(target(&normal, &own, RED, &Left::default()), Some(GRAIL));
     // Its picture over the column 0 alone leaves the column 1 in sight too: the same pick and the
     // Grail's mark.
     let left = rules_covering(vec![vec![0x01; 5], vec![0x1E; 5]]);
     let mut normal = game(&left, 1, |_| {});
     visit(&left, &mut normal);
-    assert_eq!(target(&normal, &left, RED), Some(GRAIL));
+    assert_eq!(target(&normal, &left, RED, &Left::default()), Some(GRAIL));
 }
 
 // covers: CPU-STA-009

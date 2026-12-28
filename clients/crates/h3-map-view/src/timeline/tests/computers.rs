@@ -85,6 +85,7 @@ pub(super) fn hover_of(live: &str) -> Arc<Hover> {
         objects: Vec::new(),
         order: Vec::new(),
         hero_names: BTreeMap::new(),
+        player_names: BTreeMap::new(),
         town_names: Vec::new(),
     };
     let live = Live {
@@ -110,6 +111,7 @@ pub(super) fn hover_of(live: &str) -> Arc<Hover> {
         started: false,
         level_ups: Vec::new(),
         casts: Vec::new(),
+        popups: Vec::new(),
         seats: Vec::new(),
         covered: None,
         chat: Vec::new(),
@@ -170,11 +172,14 @@ pub(super) fn computing(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'
             lost: Vec::new(),
             gone: Vec::new(),
             boats: Vec::new(),
+            told: Sighted::default(),
             list: None,
+            towns: None,
             first: false,
             open: false,
             cover: None,
             before: None,
+            days: None,
         })
         .collect();
     start.points = sequence.points(timeline).unwrap();
@@ -545,7 +550,7 @@ fn a_turns_heroes_and_walks_from_its_facts() {
             sea: Vec::new(),
             ends: Vec::new(),
             seen: None,
-            defend: None,
+            defends: Vec::new(),
         }])
     );
     assert_eq!(
@@ -641,10 +646,9 @@ fn a_turns_heroes_and_boats_read() {
     assert_eq!(read.boats.unwrap()[0].facing, Facing::DownLeft);
 }
 
-/// A computer's turn's sounds (E24 M4 T4c, design §5.1, §5.16): its music at its start (the
-/// tables' tracks in turn), the terrain's at a seen hero's selection on another terrain and at a
-/// step's end where the view's middle changes terrain, with its step sound; a step taken unseen
-/// whatever the viewer sees draws nothing.
+/// A computer's turn's sounds (E24 M4 T4c, design §5.1, §5.16; E24 M8, design-m8 §8.53): its
+/// music at its start (the tables' tracks in turn) and nothing else, the terrain's at the next
+/// day's start whatever the terrain; a step taken unseen whatever the viewer sees draws nothing.
 #[test]
 fn a_computers_turn_s_sounds_and_unseen_steps() {
     use crate::sound::tests::{sound, tiles};
@@ -667,19 +671,43 @@ fn a_computers_turn_s_sounds_and_unseen_steps() {
         .into_iter()
         .filter(|(_, c)| matches!(c, Cue::Music(_) | Cue::Step(_)))
         .collect();
-    // Its music at its start (the second turn: the second track); the hero chosen on grass, the
-    // music's terrain: no change; dirt at the view's middle from 760, its step sound at the frame's
-    // wrap; the next day's grass.
+    // Its music at its start (the second turn: the second track); dirt at the view's middle from
+    // 760, silent (before E24 M8's second hand test its track and step sound); the next day's
+    // start on the view's middle's dirt, then its hero chosen on grass.
     let track = rules(Bugs::Original).turn.computer[1].clone();
     assert_eq!(
         cues,
         [
-            (160, Cue::Music(track)),
-            (760, Cue::Music("Dirt".into())),
-            (910, Cue::Step("horse00.wav".into())),
+            (160, Cue::Music(track.clone())),
+            (1560, Cue::Music("Dirt".into())),
             (1560, Cue::Music("Grass".into())),
         ]
     );
+    // A map of one terrain, a server's view (E24 M8's second hand test: `AITheme` through the
+    // whole own turn): the own start its tone, then the terrain's track again.
+    start.sound = Some(sound(tiles(36, |_, _| 2, |_, _| None)));
+    start.host = Some(Hosted {
+        others: true,
+        ..Hosted::default()
+    });
+    let mut l = Loop::start(rules(Bugs::Fixed), &start).unwrap();
+    l.take_cues();
+    for t in 1..=1600 {
+        l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
+            .unwrap();
+    }
+    let cues: Vec<(u32, Cue)> = l
+        .take_cues()
+        .into_iter()
+        .filter(|(t, _)| *t >= 160)
+        .collect();
+    let own = cues
+        .iter()
+        .position(|(_, c)| *c == Cue::effect("sysmsg.wav"));
+    let own = own.expect("the own turn's tone");
+    assert!(l.hears());
+    assert!(matches!(&cues[0], (160, Cue::Music(m)) if m.starts_with("AITheme")));
+    assert_eq!(cues[own + 1], (cues[own].0, Cue::Music("Grass".into())));
     // In play the client's own pick (E24 M5 T4b): the track its seeded generator draws.
     let mut picked = start.clone();
     picked.host = Some(Hosted {
@@ -721,7 +749,7 @@ fn a_computers_turn_s_sounds_and_unseen_steps() {
 }
 
 /// `walk`'s one move's end taking `taken` (E24 M4 T6: [`End`]).
-fn takes(walk: &mut Steps, taken: Vec<(Pos, usize)>) {
+pub(super) fn takes(walk: &mut Steps, taken: Vec<(Pos, usize)>) {
     walk.ends = vec![End {
         after: walk.steps.len(),
         taken,
@@ -828,8 +856,8 @@ fn a_computers_boarding_and_landing() {
         panic!("boarded: {boarded:?}");
     };
     assert!(at > board && land > at && empty.is_empty());
-    // The landing: the boat back where the hero left it, none sailed; killfade at each; the
-    // turn over, the next day's object off too.
+    // The landing: the boat back where the hero left it, none sailed; no killfade on another's
+    // turn (E24 M8, design-m8 §8.53); the turn over, the next day's object off too.
     assert_eq!(
         (l.boats.empty.clone(), l.boats.sailed[hero]),
         (vec![left], None)
@@ -837,10 +865,9 @@ fn a_computers_boarding_and_landing() {
     let killfades = l
         .take_cues()
         .into_iter()
-        .filter(|(_, c)| matches!(c, Cue::Effect(e) if e.starts_with("killfade")))
-        .map(|(t, _)| t)
-        .collect::<Vec<_>>();
-    assert_eq!(killfades, [board, land]);
+        .filter(|(_, c)| matches!(c, Cue::Effect { name, .. } if name.starts_with("killfade")))
+        .count();
+    assert_eq!(killfades, 0);
     assert!(l.ai.is_none() && l.off_record.is_none());
     assert_eq!(*l.drawn.gone, [0, 1]);
     // Out of sight: the visits at once, no dissolve; a boarding where no boat lies refused as off
@@ -1023,14 +1050,14 @@ fn a_computers_move_end_s_other_changes() {
     let l = run_from(&start, "ai-walk", 3000);
     assert!(l.dissolving.is_none() && l.ai.is_none());
     assert!(l.drawn.gone.contains(&1));
-    assert_eq!(l.owners.to_vec(), [(0, 1)]);
+    assert_eq!(l.owners.to_vec(), [(0, Some(1))]);
     assert_eq!(l.drawn.left, [0]);
     let (mut start, ..) = computing("ai-walk");
     start.turns[1].taken = vec![2];
     start.turns[1].flags = vec![(3, 1)];
     start.turns[1].lost = vec![1];
     let l = run_from(&start, "ai-walk", 3000);
-    assert!(l.drawn.gone.contains(&2) && l.owners.contains(&(3, 1)));
+    assert!(l.drawn.gone.contains(&2) && l.owners.contains(&(3, Some(1))));
     assert_eq!(l.drawn.left, [1]);
 }
 
@@ -1218,7 +1245,9 @@ fn a_replay_s_cover_plays_the_turns_its_view_missed_then_the_viewer_s_start() {
         lost: Vec::new(),
         gone: Vec::new(),
         boats: Vec::new(),
+        told: Sighted::default(),
         list: None,
+        towns: None,
         first: true,
         open: false,
         cover: Some(Cover {
@@ -1226,6 +1255,7 @@ fn a_replay_s_cover_plays_the_turns_its_view_missed_then_the_viewer_s_start() {
             ..Cover::default()
         }),
         before: None,
+        days: None,
     };
     start.turns.insert(0, replay);
     let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();

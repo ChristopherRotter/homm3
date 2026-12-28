@@ -19,7 +19,7 @@ On 2026-09-30 the user chose option (a): **GPL-2.0-or-later for the whole projec
    - Ported code must still satisfy our architecture: purity, determinism and the numeric model (ADR-0003; VCMI uses platform floats, `std` RNGs and unordered containers in places), the command/validation model (ADR-0004) and the bounded contexts (ADR-0005). In practice most VCMI logic is re-expressed rather than transliterated.
    - VCMI is a strong but fallible source: it deviates from the original in places (see the source hierarchy in `docs/04-rules-and-sources.md`). Where it disagrees with other sources, the conflict rule applies.
    - VCMI may also be run as a separate process for differential (oracle) tests.
-3. **Dependencies must be compatible with GPL version 2.** `cargo deny` allows only GPLv2-compatible permissive licenses (MIT, BSD, ISC, Zlib, …; see `deny.toml`). Apache-2.0-*only* crates are rejected because Apache-2.0 is compatible with GPLv3 but not GPLv2; dual-licensed `MIT OR Apache-2.0` crates are accepted under MIT. Adding a copyleft or Apache-only dependency needs a new decision. Dev-dependencies (test/benchmark tooling that is never distributed, e.g. `criterion`, which pulls in the Apache-2.0-only `ciborium`) are excluded from the license check (`exclude-dev = true` in `deny.toml`) and reviewed by hand via `arch.toml`.
+3. **Dependencies must be compatible with GPL version 2.** `cargo deny` allows only GPLv2-compatible permissive licenses (MIT, BSD, ISC, Zlib, …; see `deny.toml`). Apache-2.0-*only* crates are rejected because Apache-2.0 is compatible with GPLv3 but not GPLv2; dual-licensed `MIT OR Apache-2.0` crates are accepted under MIT. Adding a copyleft or Apache-only dependency needs a new decision. (Amendment 5: the programs are passed on under version 3 for the sake of one file; this bar stays.) Dev-dependencies (test/benchmark tooling that is never distributed, e.g. `criterion`, which pulls in the Apache-2.0-only `ciborium`) are excluded from the license check (`exclude-dev = true` in `deny.toml`) and reviewed by hand via `arch.toml`.
 4. **No original assets or text in the repo.** Game data is imported at setup from the user's install by an adapter. CI and tests use synthetic content packs. Base fact tables are import-only too (Q9, decided 2026-09-30; see the amendment below).
 5. Wiki/community knowledge is used as facts with labelled, linked sources; no text is copied from them into the repo beyond short, attributed identifiers/titles.
 6. Project naming avoids implying endorsement by the trademark owner (Q2).
@@ -68,6 +68,43 @@ On 2026-09-30 the user chose option (a): **GPL-2.0-or-later for the whole projec
 - WoG's harvested gameplay data and names go into a `wog` pack under amendment 2's rule (E35
   decision 6). HotA's files are read under the same terms by E34's decision 1 (HTA-Q1).
 
+## Amendment 5 — the programs are passed on under GPL version 3 (2026-12-22, decided by the user, SRV-Q43)
+
+- **The source stays GPL-2.0-or-later** (point 1): `LICENSE`, every manifest, every contribution.
+- **The programs built from it are passed on under GPL version 3** (`GPL-3.0-only`): every archive of
+  the server and the client, for every target, and the image. "Or later" of ours, VCMI's and
+  FFmpeg's (LGPL-2.1-or-later, its section 3) allows it. One rule for all, though not every program
+  holds the file that is the reason. Each package holds both texts, `LICENSE-GPL-3.txt` (the
+  program's) and `LICENSE-GPL-2.txt` (its source's), and says so in the words of
+  `packaging/notices.toml`'s `[licence]`.
+- **The reason is one file**: `src/low/x86_64/sha3_keccak_f1600.rs` of the TLS library graviola, the
+  SHA-3 of its post-quantum key exchange, under Apache-2.0 alone. Version 3 goes with that licence,
+  version 2 does not (point 3).
+- **Point 3 stands for all else: the bar for a new dependency is still GPL version 2.** That one file is
+  its one exception, by name (`decided` in `packaging/notices.toml`); `deny.toml` allows what it
+  allowed. Another crate, or another file in one, under Apache-2.0 alone is a new decision of the
+  user's. So our source stays usable under version 2, by whoever builds it with another TLS library.
+- **Nothing under GPL version 2 alone (`GPL-2.0-only`) may come in**, as a crate, ported code, C code or a
+  runtime library: version 3 does not go with it, and the programs could not be passed on at all.
+  `notices.py --check` refuses it (`[licence]`, `goes_with`), in the allowlist too.
+- **What version 3 asks for that version 2 does not**, by its text, and how it is met:
+  - *The source* (section 6, d): from the same place as the program, or from another server with "clear
+    directions next to the object code". The release's source archive lies beside the archives;
+    the image names it in its description and in `SOURCE.txt`. It stays as long as they do.
+  - *What need not be in it* (section 1): "System Libraries", what comes with a compiler or a major part of
+    the system and serves only to use the program with it. Our reading: GCC's runtime in the
+    programs and glibc's start files are such; `SOURCE.txt` names them. The source of Rust's standard
+    library, musl and MinGW-w64's runtime is given all the same.
+  - *Installation Information* (section 6) is asked for a program passed on with, or for, a consumer
+    product that changes hands with it. A download is no part of such a sale: nothing is owed.
+  - *Appropriate Legal Notices* (section 5, d) in each interactive interface of a work based on another's
+    GPL program, unless that program's own have none. Version 2 has a like rule (section 2, c). Both
+    programs' usage has it, `h3-client`'s version and start too (`LEGAL_NOTICE`), in words that are
+    true of a build from the source as well.
+  - *Patents and locks* (sections 11, 10 and 3): an author who puts a program under it grants its users
+    a licence to any patent of the author's that the program needs, may not sue over one, and gives
+    up the right to forbid getting around a technical lock.
+
 ## Revision history
 
 - 2026-09-30: Proposed (recommended permissive option (b), interim rule "do not copy or translate VCMI code").
@@ -76,3 +113,4 @@ On 2026-09-30 the user chose option (a): **GPL-2.0-or-later for the whole projec
 - 2026-09-30: Amended (E02 T1): Q13 revises Q9 — harvested gameplay data and names are committed as packs; original files and flavor text are not.
 - 2026-10-08: Amendment 3 (`shared/exe-map`): code reading and H3API (Q29, Q57).
 - 2026-11-30: Amendment 4 (`shared/e35-t1e`): WoG's and ERA's sources read for facts only (WOG-Q2, E35 decision 7).
+- 2026-12-22: Amendment 5 (`e22-gpl3`): the programs are passed on under GPL version 3, the source stays GPL-2.0-or-later (SRV-Q43).

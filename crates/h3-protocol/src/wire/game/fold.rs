@@ -36,12 +36,12 @@ use alloc::vec::Vec;
 
 use super::{
     Adventure, AdventureEvent, AdventureReveal, Amount, ArmyRef, ArmySlot, ArmyStack, ArmyTold,
-    Artifact, ArtifactPlace, Boat, Bonuses, DaySpells, Decision, Defeat, DetailsTold, FactsTold,
-    GameEvent, GameObservation, GameReveal, Garrison, GarrisonHero, GarrisonStack, Guards,
-    HeroChange, HeroDetails, HeroInfo, HeroQuickView, HiredPart, Known, KnownObject, KnownPart,
-    LevelUp, LostView, MapGarrison, MapHero, MeetingPart, Monster, Object, ObjectRef, OfferLevels,
-    OwnMapHero, Pictures, Pos, PrimarySkill, QuestLogEntry, RevealedArea, RevealedView, SkillLevel,
-    TavernHero, TavernPart, Tile, TilePicture, Town, TownOwnerFacts,
+    Artifact, ArtifactPlace, Boat, Bonuses, DIRECTIONS, DaySpells, Decision, Defeat, DetailsTold,
+    FactsTold, GameEvent, GameObservation, GameReveal, Garrison, GarrisonHero, GarrisonStack,
+    Guards, HeroChange, HeroDetails, HeroInfo, HeroQuickView, HiredPart, Known, KnownObject,
+    KnownPart, LevelUp, LostView, MapGarrison, MapHero, MeetingPart, Monster, Object, ObjectRef,
+    OfferLevels, OwnMapHero, Pictures, Pos, PrimarySkill, QuestLogEntry, RevealedArea,
+    RevealedView, SkillLevel, TavernHero, TavernPart, Tile, TilePicture, Town, TownOwnerFacts,
 };
 use crate::wire::WireU64;
 
@@ -52,6 +52,9 @@ const ONE_TILE: u64 = 1;
 /// A built boat's facing, the map's boats' (`h3_adventure::AdventureEventKind::BoatBuilt`,
 /// ADV-SHY-003; a made one's, `BoatCreated`, ADV-SPL-003).
 const BUILT_FACING: u8 = 2;
+
+/// The way a hero faces when it joins the map, right (`h3_adventure::HERO_FACING`, ADV-MOV-017).
+const HERO_FACING: u8 = 2;
 
 /// The columns and rows of an object's masks ([`Object::blocked`]).
 const MASK_COLUMNS: u16 = 8;
@@ -299,14 +302,12 @@ impl GameObservation {
             GameEvent::ExchangeOpened {
                 player: _,
                 hero,
-                garrison,
                 object_type,
                 anchor,
                 removable,
             } => {
                 self.decision = Some(Decision::Exchange {
                     hero,
-                    garrison,
                     object: ObjectRef {
                         object_type,
                         anchor,
@@ -437,6 +438,7 @@ impl GameObservation {
                         owner: player,
                         pos,
                         boat: None,
+                        facing: HERO_FACING,
                         own: None,
                     },
                     hero_type,
@@ -448,6 +450,10 @@ impl GameObservation {
                 hero,
                 part,
             } => {
+                // Its patrol (v154, E12 T40) is its own view's on the map, not its details'.
+                if let (HiredPart::Patrol { patrol }, Some(own)) = (part, self.own_mut(hero)) {
+                    own.patrol = Some(patrol);
+                }
                 let details = self.details_mut(hero);
                 details.into_iter().for_each(|details| details.see(part));
             }
@@ -473,6 +479,7 @@ impl GameObservation {
                         owner: player,
                         pos,
                         boat: None,
+                        facing: HERO_FACING,
                         own: None,
                     },
                     hero_type,
@@ -541,6 +548,21 @@ impl GameObservation {
             // A town event's message is the client's; what it gave came as `ResourceGained` and
             // `ResourceLost` before it, what it built as `TownBuilt` and `TownChanged` after it.
             GameEvent::TownEventFired { .. } => {}
+            // The trade (v161, GAM-TEM-005): the visited hero's owner's view of the visitor ends
+            // with it, the visitor's owner's of the visited hero with its decision.
+            GameEvent::TradeOpened { player: _, trade } => self.trade = Some(trade),
+            GameEvent::TradePassed { player: _, visited } => {
+                if let Some(trade) = &mut self.trade {
+                    trade.visited = visited;
+                }
+            }
+            GameEvent::TradeClosed { player: _ } => self.close_trade(),
+            // An ally's hero's lesson (v166): the hero's details come with the meeting's parts.
+            GameEvent::MeetingTaught { .. } => {}
+            // Who sent it (v161): its gain came before it.
+            GameEvent::ResourceSent { .. } => {}
+            // The new counts come as the owner's `TownChanged` after it.
+            GameEvent::TownCreaturesAdded { .. } => {}
             // E10 T4 (v92, GAM-END-002): the viewer's days, told to it alone. Set to 7 by a
             // check; one told after the viewer ended its turn in its group's running turn is its
             // turn end's check (the game's first, which follows no check), the count-down after
@@ -562,13 +584,20 @@ impl GameObservation {
             }
             // E10 T4 (v92, GAM-END-007): the result; the check that ended the game ended the
             // acting players' turns and dropped every open decision without their events.
-            // E10 T10c (v100, GAM-SCO-001, -002): the viewer's score with it.
-            GameEvent::GameOver { result, score } => {
+            // E10 T10c (v100, GAM-SCO-001, -002): the viewer's score with it; E24 M8 T10 (v163):
+            // the town it names.
+            GameEvent::GameOver {
+                result,
+                score,
+                ref town,
+            } => {
                 self.result = Some(result);
                 self.score = score;
+                self.end_town.clone_from(town);
                 self.players.iter_mut().for_each(|view| view.acting = false);
                 let decision = self.decision.take();
                 self.forget_met(decision.as_ref());
+                self.close_trade();
                 self.battle = None;
             }
             // E10 T6a (v94, GAM-END-008): the player a computer from then; its turn, decisions
@@ -595,21 +624,21 @@ impl GameObservation {
             // the mover's movement points come as `MovementChanged`, the command's last events
             // (a step's points, v112, F5, are for a client's walk as it goes: the command's own
             // tell is the view's).
+            // It faces its step's way (v163, ADV-MOV-017); one come into sight faces it already.
             AdventureEvent::HeroStepped {
                 hero,
-                from: _,
+                from,
                 to,
                 points: _,
-            }
-            | AdventureEvent::HeroTeleported { hero, from: _, to } => match to {
-                Some(to) => {
-                    if let Some(seen) = self.adventure.hero_mut(hero) {
-                        seen.pos = to;
-                    }
+            } => {
+                self.hero_at(hero, to);
+                let facing = from.zip(to).and_then(|(from, to)| step_facing(from, to));
+                if let Some((seen, facing)) = self.adventure.hero_mut(hero).zip(facing) {
+                    seen.facing = facing;
                 }
-                // It went out of sight.
-                None => self.remove_hero(hero),
-            },
+            }
+            // A jump keeps the way it faced.
+            AdventureEvent::HeroTeleported { hero, from: _, to } => self.hero_at(hero, to),
             // E24 M5 T11b (v104; SRV-Q26 (c)): a hero came into sight, told just before the
             // step, jump or garrison exit that brings it there: its view and its type, each put
             // in its place in id order as a reveal's heroes are.
@@ -619,12 +648,14 @@ impl GameObservation {
                 owner,
                 pos,
                 boat,
+                facing,
             } => {
                 let seen = MapHero {
                     id: hero,
                     owner,
                     pos,
                     boat,
+                    facing,
                     own: None,
                 };
                 put(&mut self.adventure.heroes, seen, |seen| seen.id);
@@ -638,6 +669,12 @@ impl GameObservation {
                         facts: None,
                     };
                     put(&mut self.heroes, info, |info| info.id);
+                }
+            }
+            // E24 M8 T10 (v163, ADV-MOV-017): turned toward what it visits from beside.
+            AdventureEvent::HeroTurned { hero, facing } => {
+                if let Some(seen) = self.adventure.hero_mut(hero) {
+                    seen.facing = facing;
                 }
             }
             AdventureEvent::ObjectRemoved {
@@ -684,7 +721,8 @@ impl GameObservation {
                 }
             }
             // The owner moves its own view back onto the map; another viewer is told a hero
-            // coming into sight (`HeroSighted` then `HeroStepped`, SRV-Q26 (c), E24 M5 T11b).
+            // coming into sight (`HeroSighted`, then `HeroStepped`, or this one by name for an
+            // ally since v163; SRV-Q26 (c), E24 M5 T11b, E24 M8 T10).
             AdventureEvent::GarrisonLeft { hero, town: _, pos } => {
                 let held = &mut self.adventure.garrison_heroes;
                 if let Some(at) = held.iter().position(|g| g.id == hero) {
@@ -694,6 +732,7 @@ impl GameObservation {
                         owner: self.adventure.viewer,
                         pos,
                         boat: None,
+                        facing: HERO_FACING,
                         own: Some(own),
                     };
                     let heroes = &mut self.adventure.heroes;
@@ -913,10 +952,12 @@ impl GameObservation {
                 hero,
                 movement,
                 max_movement,
+                can_move,
             } => {
                 if let Some(own) = self.own_mut(hero) {
                     own.movement = movement;
                     own.max_movement = max_movement;
+                    own.can_move = can_move;
                 }
             }
             // Then its day spells (v82, E08 T142a).
@@ -1184,6 +1225,18 @@ impl GameObservation {
         self.heroes.retain(|info| info.id != hero);
     }
 
+    /// `hero` stands on `to` now, or went out of the viewer's sight.
+    fn hero_at(&mut self, hero: u16, to: Option<Pos>) {
+        match to {
+            Some(to) => {
+                if let Some(seen) = self.adventure.hero_mut(hero) {
+                    seen.pos = to;
+                }
+            }
+            None => self.remove_hero(hero),
+        }
+    }
+
     /// A hired hero came onto the map (E09 T38a1, TWN-TAV-003): `seen` with its type among the
     /// heroes, in id order; with `view`, the owner's tavern slot's view it was hired from, the
     /// owner's own view of it (its army, formation and tactics flag, its details but what its
@@ -1201,6 +1254,7 @@ impl GameObservation {
                 army,
                 movement: 0,
                 max_movement: 0,
+                can_move: false,
                 formation: hero.formation,
                 tactics: hero.tactics,
                 marks: Vec::new(),
@@ -1211,6 +1265,7 @@ impl GameObservation {
                 },
                 timed: Vec::new(),
                 spells: DaySpells::default(),
+                patrol: None,
             });
             let mut details = HeroDetails {
                 hero_type,
@@ -1332,8 +1387,25 @@ impl GameObservation {
     fn forget_met(&mut self, decision: Option<&Decision>) {
         if let Some(&Decision::Meeting { heroes: [_, met] }) = decision
             && self.own_mut(met).is_none()
-            && let Some(info) = self.heroes.iter_mut().find(|info| info.id == met)
         {
+            self.forget(met);
+        }
+    }
+
+    /// The viewer's trade ended (v161, GAM-TEM-005), at its close or the game's end: the visited
+    /// hero's owner sees the visitor whole no more (the visitor's owner's view of the visited hero
+    /// is its decision's).
+    fn close_trade(&mut self) {
+        let trade = self.trade.take();
+        if let Some(trade) = trade.filter(|trade| trade.players[1] == self.viewer) {
+            self.forget(trade.heroes[0]);
+        }
+    }
+
+    /// The details and the facts of the ally's hero `met` seen no more ([`Self::forget_met`]; since
+    /// v161 the visitor's at a trade's end, GAM-TEM-005).
+    fn forget(&mut self, met: u16) {
+        for info in self.heroes.iter_mut().filter(|info| info.id == met) {
             info.details = None;
             info.facts = None;
         }
@@ -1439,12 +1511,8 @@ impl GameObservation {
             // E08 T114a2: the open exchange's garrison (its stacks at the opening, then its
             // commands' changes); every viewer's view of it (`garrisons`) changes by its
             // `GarrisonChanged` (E08 T114b).
-            ArmyRef::MapGarrison { garrison } => match &mut self.decision {
-                Some(Decision::Exchange {
-                    garrison: open,
-                    army,
-                    ..
-                }) if *open == garrison => Some(army),
+            ArmyRef::MapGarrison {} => match &mut self.decision {
+                Some(Decision::Exchange { army, .. }) => Some(army),
                 _ => None,
             },
         };
@@ -1461,6 +1529,16 @@ fn set_slot(army: &mut Vec<ArmyStack>, slot: u8, stack: Option<ArmyStack>) {
         let at = army.partition_point(|held| held.slot < slot);
         army.insert(at, ArmyStack { slot, ..stack });
     }
+}
+
+/// The way a step from `from` to its neighbour `to` faces (ADV-MOV-017), an index into
+/// [`DIRECTIONS`]; none for no step.
+fn step_facing(from: Pos, to: Pos) -> Option<u8> {
+    let after = |at: u16, step: i8| i32::from(at) + i32::from(step);
+    (0_u8..)
+        .zip(DIRECTIONS)
+        .find(|&(_, (x, y))| (after(from.x, x), after(from.y, y)) == (to.x.into(), to.y.into()))
+        .map(|(facing, _)| facing)
 }
 
 /// Puts `item` into `list`, ordered by `key`: in its place, or in place of the one with its key.
@@ -2010,7 +2088,8 @@ impl HeroDetails {
 
     /// A part of a hired hero's details its tavern slot's view did not show (`HiredPartSeen`, E09
     /// T38a1), after the ones before it: the offered levels and the worn positions' count (the
-    /// positions the view named kept), a backpack's artifact after the others, a learned spell.
+    /// positions the view named kept), a backpack's artifact after the others, a learned spell;
+    /// its patrol is no detail.
     fn see(&mut self, part: HiredPart) {
         match part {
             HiredPart::Details { offered, positions } => {
@@ -2019,6 +2098,7 @@ impl HeroDetails {
             }
             HiredPart::Carried { artifact } => self.backpack.push(artifact),
             HiredPart::Spell { spell } => self.spells.push(spell),
+            HiredPart::Patrol { .. } => {}
         }
     }
 

@@ -122,10 +122,11 @@ impl Loop {
     }
 
     /// The chat at a view's draw at `t` ([`Chat::draw`](crate::clock::Chat::draw)): the lines it
-    /// shows, those of the last draw when none changed.
+    /// shows, those of the last draw when none changed nor a battle left others.
     pub(super) fn chat_draw(&mut self, t: u32) -> Arc<Vec<clock::Said>> {
         let clock = &self.rules.clock;
-        if self.chat.draw(i64::from(t), clock.life, clock.more) {
+        let changed = self.chat.draw(i64::from(t), clock.life, clock.more);
+        if core::mem::take(&mut self.chat_anew) || changed {
             Arc::new(self.chat.shown())
         } else {
             Arc::clone(&self.drawn.chat)
@@ -206,11 +207,45 @@ impl Loop {
         self.close_box(t, id).map(|()| true)
     }
 
+    /// The loop's own dialogs at the turn's end the host told (E24 M6 T8, design-m6 §6.50: a
+    /// cast's target dialog, Town Portal's town list, a Shipyard's boat dialog, whose procedures
+    /// call the original's `dialog_proc_base` 0x41B1C0): the one open closes cancelled, nothing
+    /// asked of the host (its session answered the decision, a cast sent nothing), and the
+    /// expiry's box opens in the close's idle message. The target dialog's 732 box of a cancel is
+    /// not shown: play's expiry closes any box at once ([`Loop::box_timeout`]). Whether one
+    /// closed.
+    ///
+    /// # Errors
+    /// As [`Loop::cast_closed`]'s.
+    pub(super) fn dialog_timeout(&mut self, t: u32) -> Result<bool, Unplayable> {
+        if !self.clock.as_ref().is_some_and(|c| c.hosted) || !self.expired_now(t) {
+            return Ok(false);
+        }
+        if let Some(targeting) = self.targeting.take() {
+            return self.cast_closed(t, &targeting.cast).map(|()| true);
+        }
+        if let Some(gating) = self.gating.take() {
+            return self.gate_cancelled(t, &gating.cast).map(|()| true);
+        }
+        let Some(shipyarding) = self.shipyarding.take() else {
+            return Ok(false);
+        };
+        self.drawn.shipyard = None;
+        self.visited(t, shipyarding.find);
+        Ok(true)
+    }
+
     /// The open box and those waiting gone, nothing they do done (play: the host's session
-    /// answered them at the turn's end).
+    /// answered them at the turn's end). What a find's visit does to the map comes with the next
+    /// turn told, by its record (E24 M8 T9, R5-2: a server's view lives on; `engine::played`'s
+    /// [`between`](crate::engine::Played::between)); its marks, which no record tells, here.
     fn dismiss_box(&mut self) {
         let before = [self.cursor.kind, self.cursor.frame];
-        [self.cursor.kind, self.cursor.frame] = self.boxed.take().map_or(before, |b| b.cursor);
+        let boxed = self.boxed.take();
+        [self.cursor.kind, self.cursor.frame] = boxed.as_ref().map_or(before, |b| b.cursor);
+        if let Some(Told::Found(i, _)) = boxed.map(|b| b.told) {
+            self.mark(self.finds.get(i).and_then(|f| f.marked));
+        }
         self.drawn.message = None;
         self.waiting.clear();
     }
@@ -259,6 +294,15 @@ impl Loop {
     pub fn timer_resume(&mut self, t: u32, left: u32) {
         self.holds.retain(|&(at, l)| at != t || l.is_none());
         self.holds.push((t, Some(left)));
+    }
+
+    /// What the turn's timer running has left at `t`, ms, as the view counts it (E24 M8 T9, R6-4: a
+    /// hot seat's held through a hidden battle runs again with it); none without one.
+    #[must_use]
+    pub fn timer_rest(&self, t: u32) -> Option<u32> {
+        let (clock, timer) = self.clock.as_ref().zip(self.turn_timer)?;
+        let left = timer.start + i64::from(clock.limit) - i64::from(t);
+        Some(u32::try_from(left).unwrap_or(0))
     }
 
     /// The host's turn's timer ran `ms` through the battle `battle` it hosted (E24 M8 T6a,

@@ -209,7 +209,7 @@ async fn a_ladder_starts_a_season_when_its_content_changes() {
     std::fs::write(&log, text).unwrap();
     let error = start(&changed).await.unwrap_err();
     assert!(
-        error.0.contains("arena.log: line 3: no such account"),
+        error.why.0.contains("arena.log: line 4: no such account"),
         "{error}"
     );
     std::fs::remove_dir_all(&config.server.data).unwrap();
@@ -528,15 +528,24 @@ fn graced(grace_ms: u64, total_ms: u64) -> Config {
 
 /// Ann and Bob, matched in `arena` and seated in their game: the clients, the game and their seats.
 async fn seated_match(running: &Running) -> ([Client; 2], u32, [Seat; 2]) {
-    let (mut ann, mut bob) = (
-        player(running, "ann", 1).await,
-        player(running, "bob", 2).await,
+    seated_as(running, [("ann", 1), ("bob", 2)]).await
+}
+
+/// [`seated_match`] of two other players, by their login names and their keys' seeds (two who never
+/// played are rated alike and matched at once).
+pub(super) async fn seated_as(
+    running: &Running,
+    [a, b]: [(&str, u8); 2],
+) -> ([Client; 2], u32, [Seat; 2]) {
+    let (mut a, mut b) = (
+        player(running, a.0, a.1).await,
+        player(running, b.0, b.1).await,
     );
-    matched(&mut ann, &mut bob).await;
-    let (game, seats) = accepted(&mut ann, &mut bob).await;
-    takes(&mut ann, game, seats[0]).await;
-    takes(&mut bob, game, seats[1]).await;
-    ([ann, bob], game, seats)
+    matched(&mut a, &mut b).await;
+    let (game, seats) = accepted(&mut a, &mut b).await;
+    takes(&mut a, game, seats[0]).await;
+    takes(&mut b, game, seats[1]).await;
+    ([a, b], game, seats)
 }
 
 /// The end of the game `client` hears, whatever comes before it.
@@ -562,7 +571,7 @@ fn side(seat: Seat) -> Side {
 }
 
 /// The rating `client` hears after its game's end (E16 M4 T3b): before and after it.
-async fn rating(client: &mut Client) -> (Points, Points) {
+pub(super) async fn rating(client: &mut Client) -> (Points, Points) {
     match client.recv().await {
         Some(ServerMessage::Rating {
             ladder,
@@ -813,7 +822,11 @@ async fn a_played_game_is_rated_and_the_ratings_hold_across_a_restart() {
     let (_, next, _) = created(&again, "pvp", Seat::Attacker).await;
     assert!(next > first, "{next} after {first}");
     let log = std::fs::read_to_string(config.server.data.join("ladders/arena.log")).unwrap();
-    assert_eq!(log.lines().count(), 2, "the season and the game: {log}");
+    assert_eq!(
+        log.lines().count(),
+        3,
+        "the format, the season and the game: {log}"
+    );
     assert!(log.contains(&format!("\"game\":{first},")), "{log}");
     again.shutdown().await;
     std::fs::remove_dir_all(&config.server.data).unwrap();
@@ -1245,7 +1258,10 @@ async fn a_lone_player_plays_the_ladders_bot_after_the_wait_rated_and_flagged() 
         ..randy("Annie")
     }];
     let error = start(&clash).await.unwrap_err();
-    assert!(error.0.contains("bot `ann`: a player's account"), "{error}");
+    assert!(
+        error.why.0.contains("bot `ann`: a player's account"),
+        "{error}"
+    );
     std::fs::remove_dir_all(&config.server.data).unwrap();
 }
 

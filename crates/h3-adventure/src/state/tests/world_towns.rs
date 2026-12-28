@@ -247,13 +247,14 @@ fn another_players_town_shows_its_garrison_at_the_viewers_level_in_a_world() {
             let shows = move |_: usize| level;
             let shown = at_level(&shows);
             // Blue's town's garrison: none at level 0 (no entry), each stack's creature packed at
-            // 1, with its word's least count at 2, its count at 3; by slot to blue's team at 3.
+            // 1, a week's growth of it (one of the peasant, which grows none here), with its
+            // word's middle count at 2, its count at 3; by slot to blue's team at 3.
             let world = world_of(&rules, &state, RED, &shown);
             let town = world.map().town_object(D).unwrap();
             let seen = match level {
                 0 => vec![],
-                1 => packed([1, 1, 1]),
-                2 => packed([10, 20, 5]),
+                1 => packed([14, 12, 1]),
+                2 => packed([15, 35, 7]),
                 _ if allies => army(),
                 _ => packed([12, 30, 7]),
             };
@@ -272,8 +273,8 @@ fn another_players_town_shows_its_garrison_at_the_viewers_level_in_a_world() {
             let world = world_of(&rules, &held, RED, &shown);
             let seen = match level {
                 0 => vec![],
-                1 => vec![stack(0, WOLF, 1), stack(1, PIKEMAN, 1)],
-                2 => vec![stack(0, WOLF, 1), stack(1, PIKEMAN, 20)],
+                1 => vec![stack(0, WOLF, 8), stack(1, PIKEMAN, 14)],
+                2 => vec![stack(0, WOLF, 3), stack(1, PIKEMAN, 35)],
                 _ if allies => hero_army.clone(),
                 _ => vec![stack(0, WOLF, 4), stack(1, PIKEMAN, 25)],
             };

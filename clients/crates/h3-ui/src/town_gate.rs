@@ -28,7 +28,8 @@
 //!   with building 22 built, both without a visitor) in colour 1, and the selected one with the
 //!   selection's frame moved over its row and shown; another in colour 2 and taking no press.
 //! - **A press** on a row that takes it (its text item's 0x200/0xC): the town selected (the
-//!   scroll plus the row) and the OK enabled (a human's here), the rows drawn again; a hidden row,
+//!   scroll plus the row) and the OK enabled (a human's here; on another player's turn never,
+//!   [`Open::wait`]), the rows drawn again; a hidden row,
 //!   a row of colour 2 (its state's bit 2 cleared) and the gaps between rows nothing. The
 //!   selection's frame over the selected row changes nothing there (recorded: row 0 chosen at
 //!   once under the hidden frame, `cast-portal-list-own`).
@@ -285,6 +286,8 @@ pub struct Open {
     scroll: usize,
     /// The town selected (+0x74), none at the start.
     selected: Option<usize>,
+    /// On another player's turn ([`Self::wait`]).
+    waiting: bool,
 }
 
 impl Open {
@@ -302,6 +305,7 @@ impl Open {
             towns: gate.towns.clone(),
             scroll: 0,
             selected: None,
+            waiting: false,
         };
         open.window.message.shown.states.insert(
             OK,
@@ -312,6 +316,13 @@ impl Open {
         );
         open.rows();
         open
+    }
+
+    /// The dialog on another player's turn (E24 M7 T6e4, design-m8 §8.25:
+    /// `town_gate_dialog_proc` 0x5C28F3, a human current player's alone): a row selects its town,
+    /// the OK is never enabled.
+    pub const fn wait(&mut self) {
+        self.waiting = true;
     }
 
     /// The first town shown.
@@ -417,7 +428,7 @@ impl Open {
             .states
             .entry(OK)
             .or_default()
-            .disabled = false;
+            .disabled = self.waiting;
         self.rows();
         Answer::Changed
     }
@@ -464,6 +475,23 @@ impl Open {
     #[must_use]
     pub fn draws(&self, players: &str) -> Vec<Draw> {
         let message = &self.window.message;
+        let mut draws = message.dialog.draws(&message.shown, players);
+        draws.extend(self.bar.draws(message.dialog.place));
+        draws
+    }
+
+    /// What the dialog leaves on the screen at the Castle Gate's OK until the new town's load (E24
+    /// M7 T6e4, recorded, `gate-jump`'s 900 to 1 049: only its shadow is restored; at a Cancel the
+    /// town screen's refresh draws over it): the dialog without its shadow and its selection's
+    /// frame, its buttons up.
+    #[must_use]
+    pub fn left(&self, players: &str) -> Vec<Draw> {
+        let mut message = self.window.message.clone();
+        message.dialog.shadow = None;
+        message.shown.states.entry(SELECTION).or_default().hidden = true;
+        for button in [OK, CANCEL] {
+            message.shown.states.entry(button).or_default().pressed = false;
+        }
         let mut draws = message.dialog.draws(&message.shown, players);
         draws.extend(self.bar.draws(message.dialog.place));
         draws

@@ -115,6 +115,7 @@ pub(crate) const fn monster(prototype: usize) -> NewMonster {
         prototype,
         serial: 7,
         count: 10,
+        value: 0,
     }
 }
 
@@ -831,6 +832,7 @@ fn a_removed_object_moves_the_records_down() {
             object: 4,
             serial: 1,
             count: 1,
+            value: 0,
         }],
         seers: vec![SeerHut {
             hut: 6,

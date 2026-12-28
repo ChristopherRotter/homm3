@@ -1,0 +1,4 @@
+{"Season":{"season":1,"ruleset":"0x887ae82af49c035a"}}
+{"NoShow":{"game":1,"replay":"arena.1-game1-22d706c37a790ffe","accounts":["ann","bob"]}}
+{"Rated":{"game":2,"replay":"arena.1-game2-bbd73bad675027b5","accounts":["bob","ann"],"outcome":"Attacker","forfeit":false,"ratings":[{"rating":1662.3108939062977,"deviation":290.31896371798047,"volatility":0.05999967537233814},{"rating":1337.6891060937023,"deviation":290.31896371798047,"volatility":0.05999967537233814}]}}
+{"Rated":{"game":3,"replay":"arena.1-game3-17ad4fd52d710df0","accounts":["carl","dora"],"outcome":"Attacker","forfeit":true,"ratings":[{"rating":1662.3108939062977,"deviation":290.31896371798047,"volatility":0.05999967537233814},{"rating":1337.6891060937023,"deviation":290.31896371798047,"volatility":0.05999967537233814}]}}

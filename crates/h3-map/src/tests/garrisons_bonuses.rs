@@ -353,7 +353,7 @@ fn the_writer_refuses_a_garrison_the_game_cannot_load() {
 }
 
 /// The creature type of an original creature code in SoD's rules.
-fn creature(code: u16) -> CreatureTypeId {
+pub(super) fn creature(code: u16) -> CreatureTypeId {
     let i = codes::CREATURES
         .binary_search_by_key(&code, |&(id, _)| id)
         .unwrap();

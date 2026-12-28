@@ -7,6 +7,8 @@ use super::*;
 use h3_ui::message::Style;
 
 use crate::live::Turn;
+use crate::reach::Hosted;
+use crate::replay::Replay;
 
 /// The recorded hand-overs: their situations, timelines, kept live parts and samples.
 const SEATS: [(&str, &str, &str, &str, &str); 9] = [
@@ -134,7 +136,7 @@ pub(super) const CHATS: [(&str, &str, &str, &str, &str); 2] = [
 
 /// The samples' lengths on the harness's clock (the recordings'; since part five the warning's
 /// and the grass's step sound's; since E24 M8 T5b2c4b the chat's).
-const LENGTHS: [(&str, u32); 9] = [
+const LENGTHS: [(&str, u32); 10] = [
     ("NewWeek.wav", 5759),
     ("newweek.wav", 5759),
     ("newday.wav", 3739),
@@ -144,10 +146,12 @@ const LENGTHS: [(&str, u32); 9] = [
     ("horse02.wav", 479),
     ("chat.wav", CHAT_SAMPLES[0]),
     ("sysmsg.wav", CHAT_SAMPLES[1]),
+    ("playexit.wav", CHAT_SAMPLES[2]),
 ];
 
-/// A player's line's and a system line's sounds' lengths (the harness's clock).
-pub(super) const CHAT_SAMPLES: [u32; 2] = [478, 1888];
+/// A player's line's, a system line's and a player's leaving's sounds' lengths (the harness's
+/// clock; the last the file's, not recorded).
+pub(super) const CHAT_SAMPLES: [u32; 3] = [478, 1888, 1500];
 
 /// The warning's sound's length (the harness's clock).
 pub(super) const TIMEOVER: u32 = 921;
@@ -304,7 +308,9 @@ pub(super) fn seated_by(
                 lost: Vec::new(),
                 gone: Vec::new(),
                 boats: Vec::new(),
+                told: Sighted::default(),
                 list,
+                towns: None,
                 first: false,
                 open: false,
                 cover: Some(Cover {
@@ -316,6 +322,7 @@ pub(super) fn seated_by(
                     replay: false,
                 }),
                 before: None,
+                days: None,
             }
         })
         .collect();
@@ -340,7 +347,9 @@ pub(super) fn seated_by(
             lost: Vec::new(),
             gone: Vec::new(),
             boats: Vec::new(),
+            told: Sighted::default(),
             list: None,
+            towns: None,
             first: true,
             open: false,
             cover: Some(Cover {
@@ -348,6 +357,7 @@ pub(super) fn seated_by(
                 ..Cover::default()
             }),
             before: None,
+            days: None,
         };
         start.turns.insert(0, opening);
     }
@@ -363,6 +373,7 @@ pub(super) fn seated_by(
     // The chat (E24 M8 T5b2c4b): the binary's, its sounds' lengths and the humans.
     start.chat = ChatStart {
         lines: Vec::new(),
+        left: Vec::new(),
         heard: Vec::new(),
         samples: CHAT_SAMPLES.map(Some),
         humans: humans.clone(),
@@ -404,7 +415,7 @@ pub(super) fn samples(cues: &[(u32, Cue)]) -> Vec<String> {
     let mut out: Vec<(u32, u32, u32)> = cues
         .iter()
         .filter_map(|(t, cue)| match cue {
-            Cue::Effect(name) | Cue::Cover(name) => Some((*t, length(name), 1)),
+            Cue::Effect { name, .. } | Cue::Cover(name) => Some((*t, length(name), 1)),
             Cue::Step(name) => Some((*t, length(name), 0)),
             _ => None,
         })
@@ -553,7 +564,7 @@ fn a_cover_without_its_box_starts_at_once() {
     }
     let l = seat_run_to(&start, "seat-hand-over", 160);
     assert!(l.state(160).drawn.message.is_none());
-    assert_eq!(l.handing.as_ref().and_then(|h| h.until), Some(160));
+    assert_eq!(l.handing.as_ref().and_then(|h| h.wait), Some((160, 160)));
     let l = seat_run_to(&start, "seat-hand-over", 161);
     assert!(l.handing.is_none() && l.state(161).drawn.cover.is_none());
 }
@@ -678,7 +689,9 @@ fn opening(mut start: Start, events: Events) -> Start {
         lost: Vec::new(),
         gone: Vec::new(),
         boats: Vec::new(),
+        told: Sighted::default(),
         list: None,
+        towns: None,
         first: true,
         open: false,
         cover: Some(Cover {
@@ -687,6 +700,7 @@ fn opening(mut start: Start, events: Events) -> Start {
             ..Cover::default()
         }),
         before: None,
+        days: None,
     };
     start.turns.insert(0, opening);
     if let Some(seat) = &mut start.seat {
@@ -750,7 +764,7 @@ fn the_game_s_first_day_s_events_after_its_start() {
 #[test]
 fn the_cover_s_sound_ends_at_the_start_and_a_step_sounds_the_day_s_window_again() {
     // E24 M5 T9b (design §5.42): `wait_for_sample` ends what is left of the cover's sound at
-    // the wait's end: the recording's 4 000 ms after the OK, play's in the OK's step (MCL-Q89).
+    // the wait's end: the recording's 4 000 ms after the OK, one without a length in the OK's step.
     let (start, actions, ..) = seated("seat-hand-over");
     let run = |from: u32, to: u32, l: &mut Loop, given: &[(u32, Action)]| {
         let mut cues = Vec::new();
@@ -781,7 +795,7 @@ fn the_cover_s_sound_ends_at_the_start_and_a_step_sounds_the_day_s_window_again(
     // A step by its key inside the start's date window's 3 000 ms builds the window again with
     // its sound (0x4090FE, `status_window_choose` with 1, 1, 1: MCL-Q90, the original's); one
     // after them builds the hero's, silent.
-    let newday = Cue::Effect("newday.wav".into());
+    let newday = Cue::effect("newday.wav");
     let east = Action::Step(Direction::East);
     let cues = run(4661, 6000, &mut l, &[(4700, east)]);
     assert_eq!(at(&cues, &newday).len(), 1);
@@ -796,6 +810,57 @@ fn the_cover_s_sound_ends_at_the_start_and_a_step_sounds_the_day_s_window_again(
     assert!(at(&fixed, &newday).is_empty());
     assert_eq!(at(&original, &newday).len(), 1);
     assert_eq!(f.drawn().kingdom.status, p.drawn().kingdom.status);
+}
+
+#[test]
+fn play_s_start_waits_for_the_cover_s_sound_as_it_is_heard_or_not_at_all() {
+    // E24 M6 T9 (MCL-Q89 again, the user, 2026-12-22): play's host tells how long the cover's
+    // sound is heard. Heard, the start waits for it as the recording's, at most 4 000 ms from the
+    // OK (660), and cuts the rest; not heard (muted, no device), it starts at the OK. The player's
+    // program that waits for no sound starts there too and the sound plays on. The focus lost stops
+    // the sound and so the wait.
+    let (start, actions, ..) = seated("seat-hand-over");
+    let ends = |covers: &[(u32, Option<u32>)], runs_on: bool, focus: &[(u32, bool)]| {
+        let mut start = start.clone();
+        if let Some(seat) = &mut start.seat {
+            seat.sample = None;
+        }
+        start.host = Some(Hosted {
+            covers: covers.to_vec(),
+            runs_on,
+            focus: focus.to_vec(),
+            ..Hosted::default()
+        });
+        let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+        let (mut cut, mut began) = (None, None);
+        for t in 1..=4_800 {
+            l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
+                .unwrap();
+            let end = |(_, cue): &(u32, Cue)| *cue == Cue::CoverEnd;
+            cut = cut.or(l.take_cues().iter().any(end).then_some(t));
+            let over = began.is_none() && l.handing.is_none() && t >= 660;
+            began = began.or(over.then_some(t));
+        }
+        (began, cut)
+    };
+    let at = |t: u32| (Some(t), Some(t));
+    assert_eq!(ends(&[], false, &[]), at(660));
+    assert_eq!(ends(&[(0, Some(COVER))], false, &[]), at(4_660));
+    assert_eq!(ends(&[(0, None)], false, &[]), at(660));
+    assert_eq!(ends(&[(0, None)], true, &[]), (Some(660), None));
+    // A shorter one to its own end; the length told last before the OK counts.
+    let began = actions.keys().next().copied().unwrap();
+    let short = [(0, Some(COVER)), (1, Some(1_000)), (4_700, None)];
+    let (short, _) = ends(&short, false, &[]);
+    assert!(short.is_some_and(|t| began < t && t < 4_660), "{short:?}");
+    let lost = [(2_000, false), (2_001, true)];
+    assert_eq!(ends(&[(0, Some(COVER))], false, &lost), at(2_000));
+    // Told through the replay, as play's window does: the loop run again from it.
+    let mut replay = Replay::new(rules(Bugs::Original), &start, actions.clone()).unwrap();
+    let covered = |r: &mut Replay| r.at(700).unwrap().drawn.cover.is_some();
+    assert!(covered(&mut replay));
+    replay.cover_heard(0, None);
+    assert!(!covered(&mut replay));
 }
 
 #[test]

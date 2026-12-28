@@ -37,8 +37,8 @@ use crate::observe::LevelUpView;
 use crate::town::{self, HeroPool};
 use crate::treasury::Treasuries;
 use crate::{
-    Bonus, GAME_STATE_HASH_VERSION, GameRuleset, GameSetup, GameSetupError, Handicap, Loss,
-    TimedEventSetup, Victory, start,
+    Bonus, BonusArtifact, GAME_STATE_HASH_VERSION, GameRuleset, GameSetup, GameSetupError,
+    Handicap, Loss, TimedEventSetup, Victory, start,
 };
 pub(crate) use goals::Moment;
 pub(crate) use levels::Progression;
@@ -57,8 +57,11 @@ mod levels;
 mod manage;
 mod market;
 mod prison;
+mod quick;
 mod rests;
 pub(crate) mod score;
+mod specialty;
+mod trade;
 mod walk;
 pub(crate) mod world;
 
@@ -67,6 +70,7 @@ pub use battle::OpenBattle;
 pub(crate) use battle::{raised_count, seen_by};
 pub use cast::BookSpell;
 pub use day::MonthKind;
+pub use trade::Trade;
 
 /// A player of a running game.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -92,7 +96,7 @@ struct PlayerState {
     /// the day's income reads it (T15b). Public.
     handicap: Handicap,
     /// Its starting bonus as given (E10 T15a, increment 3's design note §46): none without a
-    /// choice. Public.
+    /// choice. Public; the artifact it gave its owner's alone ([`GameState::bonus_artifact`]).
     bonus: Option<Bonus>,
     /// Its Quick Combat setting (GAM-BAT-017; E24 M8 T6c, design-m8 §8.39: the original's player
     /// record +0xE4, a network player's copy of the system options' setting): off at the start,
@@ -141,6 +145,10 @@ enum Decision {
         owner: PlayerId,
         /// The visitor, then the visited hero.
         heroes: [HeroId; 2],
+        /// In a network game's meeting of two humans' heroes (GAM-TEM-005, E24 M6 T9; the module
+        /// `trade`), whether the visited hero's owner acts, else the visitor's; none for every
+        /// other meeting.
+        trade: Option<bool>,
     },
     /// An army dialog (GAM-DEC-004, E08 T51b): the group of an accepted join its hero's army had
     /// no room for, held as a small army without a hero (the original's local army) until its
@@ -257,7 +265,7 @@ pub(crate) enum Holder {
     Mine(usize),
 }
 
-/// The object index a map garrison's reference names (`ArmyRef::MapGarrison`, E08 T114a2): past
+/// The object index of an exchange's map garrison (`Exchange::garrison`, E08 T114a2): past
 /// the objects when it does not fit a `usize`, so it names none.
 pub(crate) fn object_index(garrison: u32) -> usize {
     usize::try_from(garrison).unwrap_or(usize::MAX)
@@ -332,7 +340,7 @@ impl Decision {
             Self::ArmyDialog { hero, .. } => Some(Together::Dialog(*hero)),
             Self::Exchange { exchange, .. } => Some(Together::Exchange {
                 hero: exchange.hero,
-                army: ArmyRef::MapGarrison(exchange.garrison),
+                garrison: exchange.garrison,
             }),
             _ => None,
         }
@@ -340,8 +348,9 @@ impl Decision {
 }
 
 /// What a player's management commands may name together (ADR-0017 point 6, GAM-MAN-001; E08
-/// T51b): one hero at a time without an open decision, a meeting's two heroes, an army dialog's
-/// hero and its group, or since E08 T114a2 an exchange's hero and stationary army.
+/// T51b): nothing without an open decision, a meeting's two heroes, an army dialog's hero and its
+/// group, or since E08 T114a2 an exchange's hero and stationary army; one hero of the player's
+/// always (since E24 M6 T9 beside each of them too).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Together {
     /// No decision open: each command names one hero.
@@ -351,14 +360,14 @@ pub(crate) enum Together {
     /// An open army dialog's hero, with its group (GAM-DEC-004).
     Dialog(HeroId),
     /// An open exchange's hero with the stationary army it exchanges with (GAM-DEC-009, E08
-    /// T114a2; increment 12's design note §13): a map garrison's (`ArmyRef::MapGarrison`). A
-    /// town's bars meet outside any decision instead (E09 T28a: `Together::Alone`,
-    /// `GameState::admits_army`).
+    /// T114a2; increment 12's design note §13): a map garrison's, which its commands name as
+    /// `ArmyRef::MapGarrison` (E12 T44). A town's bars meet outside any decision instead (E09 T28a:
+    /// `Together::Alone`, `GameState::admits_army`).
     Exchange {
         /// The visiting hero.
         hero: HeroId,
-        /// The stationary army.
-        army: ArmyRef,
+        /// The map garrison's object index, handed to the adventure by [`GameState::beside`].
+        garrison: u32,
     },
 }
 
@@ -444,9 +453,10 @@ pub struct GameState {
     /// built with none never ends for want of a human, it plays to one team (`state/end.rs`'s
     /// agent's call). The build's, so that a hand-over's cleared flag (GAM-END-008) leaves it.
     human_at_build: bool,
-    /// The fixtures' switch (E10 decision 26, [`GameState::endless`]): no check defeats a player
-    /// or ends the game.
-    endless: bool,
+    /// What the host made of the game, by its bits in the state hash: [`ENDLESS`] and
+    /// [`NETWORKED`]. One byte for both: the state's padding holds it and `grail_finder`, a byte
+    /// more grew the state (the `fork-*` benches, +2.1 %; E24 M6 T9).
+    switches: u8,
     /// The player whose human dug the Grail up last (GAM-SCO-001; E10 T10c, increment 2's design
     /// note §32), [`NO_GRAIL_FINDER`] for none: the original's `grail_finder` 0x69950C (−1 none),
     /// set by a human current player's dig (0x40EFF3), the score's + 25. A byte, not an
@@ -455,6 +465,13 @@ pub struct GameState {
     /// since E09 T82 ([`GameState::grail_finder`], TWN-DIG-001).
     grail_finder: u8,
 }
+
+/// The fixtures' switch (E10 decision 26, [`GameState::endless`]): no check defeats a player or
+/// ends the game.
+const ENDLESS: u8 = 1;
+/// A network game with allies ([`GameState::networked`], GAM-TEM-005; E24 M6 T9): a meeting of two
+/// humans' heroes is a trade.
+const NETWORKED: u8 = 1 << 2;
 
 /// [`GameState`]'s `grail_finder` when nobody dug the Grail up (the original's −1).
 const NO_GRAIL_FINDER: u8 = u8::MAX;
@@ -546,7 +563,7 @@ impl GameState {
                 .map(|(custom, index)| (HeroId::new(index), custom.look.clone()))
                 .collect(),
         };
-        let progression = Progression::new(
+        let mut progression = Progression::new(
             setup.level_limit,
             &setup.banned_skills,
             (customs.iter().map(|custom| custom.sex).collect(), looks),
@@ -576,6 +593,7 @@ impl GameState {
             },
             &mut draws,
         );
+        progression.give(started.gifts);
         // rule: TWN-STK-001
         // E09 T57: the Artifact Merchants' stock, the setup stream's draws after every other.
         town::merchants::at_setup(&mut adventure, rules, &mut draws);
@@ -648,7 +666,7 @@ impl GameState {
             adventure,
             result: None,
             human_at_build: setup.players.iter().any(|player| player.human),
-            endless: false,
+            switches: 0,
             grail_finder: NO_GRAIL_FINDER,
         };
         // rule: TWN-GLD-005
@@ -668,12 +686,23 @@ impl GameState {
         // E24 M6 T6c1a: the game's first rumour, from its own stream (GAM-RUM-001).
         crate::rumour::at_start(&mut state, rules, setup, seed);
         let mut start = StartSink(Vec::new());
+        // Only a timed or a town event fires into it, so a map with one has a calendar. E24 M7 R6:
+        // its heroes' movement and marks before it, as a command's (`command::told`).
+        let own = (state.calendar.is_some()).then(|| {
+            let with = (rules.core(), rules.adventure(), state.heroes());
+            state.adventure.own_heroes(with)
+        });
         // rule: GAM-END-006
         // E10 T4: the game's first turn runs no check (A-57, `ADV-QUIRK-61`: the original's
         // `play_run` 0x4EFC58 runs the first day's events, not `player_turn_start`).
         state.start_group(rules, &mut start, false);
-        // Only a timed or a town event fires into it, so a map with one has a calendar, not
-        // shared yet.
+        // E24 M7 R6: what the visits of the events' buildings gave its heroes that no event of
+        // theirs tells (the Stables' points and week mark), told last as after a command.
+        if let Some(own) = own.filter(|_| !start.0.is_empty()) {
+            let with = (rules.core(), rules.adventure(), state.heroes());
+            own.tell(&state.adventure, with, &mut AdventureSink(&mut start));
+        }
+        // Not shared yet.
         if let Some(calendar) = state.calendar.as_mut().and_then(Arc::get_mut) {
             calendar.start_events = start.0;
         }
@@ -684,8 +713,10 @@ impl GameState {
     /// epic's design note §30): day 1's events of its players, whose turn starts there with no
     /// sink, whole and in the order they fired, as a later turn start's sink receives them (the
     /// treasury's changes, [`GameEvent::TimedEventFired`] and [`GameEvent::TownEventFired`], each
-    /// town event's [`GameEvent::TownBuilt`] with the views and visits it told, its creatures'
-    /// views), but [`GameEvent::TurnStarted`], which the turn under way tells; none on a map whose
+    /// town event's [`GameEvent::TownBuilt`] with the views and visits it told, its creatures
+    /// added with the views; since E24 M7 R6 last what they changed of the players' own heroes'
+    /// movement and marks, as after a command: the Stables' week mark), but
+    /// [`GameEvent::TurnStarted`], which the turn under way tells; none on a map whose
     /// day 1 fires nothing. Unprojected, as a command's events: a server tells each viewer its
     /// projection ([`crate::project`], `docs/06-security.md`) once, after its first snapshot,
     /// which shows what they made; no rule reads them.
@@ -1160,7 +1191,8 @@ impl GameState {
     /// (`MeetingOpened`). The original's `visit_hero` (0x4A2800): 0x4A2940, then the exchange
     /// screen (survey `E08-army.md` §2). Since E10 T3b1 the visited hero may be an ally's
     /// (GAM-TEM-003, increment 1's design note §5): the Scholar's as between one's own, the ally's
-    /// hero's lessons told to its owner; the meeting the visitor's owner's decision, its
+    /// hero's lessons told to its owner and, by name, to the visitor's (`MeetingTaught`; E24 M6
+    /// T9: the original's box, 0x4A2940); the meeting the visitor's owner's decision, its
     /// `MeetingOpened` followed by the ally's hero as the visitor's owner sees it while the
     /// meeting is open (`MeetingPartSeen`, [`crate::MeetingPart::of`]).
     // rule: GAM-DEC-003, HER-SPL-007, GAM-TEM-003
@@ -1192,17 +1224,40 @@ impl GameState {
             for spell in spells {
                 let learned = HeroChange::LearnSpell(spell);
                 self.change_hero(core, hero, Some(owner), learned, sink);
+                // E24 M6 T9: the visitor's player's box names an ally's hero's too.
+                if owner != player {
+                    sink.emit(GameEvent::MeetingTaught {
+                        player,
+                        hero,
+                        spell,
+                    });
+                }
             }
         }
         let heroes = [visitor, visited];
+        // rule: GAM-TEM-005
+        let with = ally.filter(|&owner| self.opens_trade(player, owner));
         self.push_decision(Decision::Meeting {
             owner: player,
             heroes,
+            trade: with.map(|_| false),
         });
         sink.emit(GameEvent::MeetingOpened { player, heroes });
         // rule: GAM-TEM-003
         if ally.is_some() {
             self.tell_meeting_ally(player, visited, sink);
+        }
+        // E24 M6 T9 (GAM-TEM-005): both told the trade, the visited hero's owner the visitor whole.
+        if let Some(owner) = with {
+            let trade = Trade {
+                heroes,
+                players: [player, owner],
+                visited: false,
+            };
+            for player in trade.players {
+                sink.emit(GameEvent::TradeOpened { player, trade });
+            }
+            self.tell_meeting_ally(owner, visitor, sink);
         }
     }
 
@@ -1264,23 +1319,23 @@ impl GameState {
     }
 
     /// Opens a map garrison's exchange (GAM-DEC-009, ADV-GAR-003; E08 T114a2, increment 12's design
-    /// note §13) as `player`'s decision, told to it alone: the hero and the garrison by index,
-    /// type and anchor with its removable flag (`ExchangeOpened`), then each of the garrison's
-    /// stacks as what its slot holds (`StackChanged`, in slot order; none for an empty garrison).
+    /// note §13) as `player`'s decision, told to it alone: the hero and the garrison by type
+    /// and anchor, never by index (E12 T44), with its removable flag (`ExchangeOpened`), then each
+    /// of the garrison's stacks as what its slot holds (`StackChanged`, in slot order; none for an
+    /// empty garrison).
     // rule: GAM-DEC-009
     fn open_exchange<S: Sink>(&mut self, player: PlayerId, exchange: Exchange, sink: &mut S) {
-        let (garrison, index) = (exchange.garrison, object_index(exchange.garrison));
+        let index = object_index(exchange.garrison);
         sink.emit(GameEvent::ExchangeOpened {
             player,
             hero: exchange.hero,
-            garrison,
             object_type: exchange.object_type,
             anchor: exchange.anchor,
             removable: self.adventure.garrison_removable(index).unwrap_or_default(),
         });
         for &stack in self.adventure.garrison_army(index) {
             let at = ArmySlot {
-                army: ArmyRef::MapGarrison(garrison),
+                army: ArmyRef::MapGarrison,
                 slot: stack.slot,
             };
             let stack = Some(stack);
@@ -1551,8 +1606,13 @@ impl GameState {
         decision: Decision,
         sink: &mut S,
     ) {
+        let trade = self.trade(player);
         self.close(at);
         sink.emit(GameEvent::DecisionClosed { player });
+        // rule: GAM-TEM-005
+        if let Some(trade) = trade {
+            trade::tell_closed(trade, sink);
+        }
         match decision {
             Decision::ArmyDialog {
                 hero,
@@ -1647,8 +1707,13 @@ impl GameState {
     }
 
     /// The ally's hero of `player`'s first open decision, if it is a meeting with one
-    /// (GAM-TEM-003; E10 T3b1): its visited hero when that is another player's, an ally's.
+    /// (GAM-TEM-003; E10 T3b1): its visited hero when that is another player's, an ally's; since
+    /// E24 M6 T9 the visitor too for the visited hero's owner in a trade (GAM-TEM-005), whose
+    /// screen shows it.
     pub fn meeting_ally_of(&self, player: PlayerId) -> Option<HeroId> {
+        if let Some(trade) = self.trade(player) {
+            return Some(trade.other(player));
+        }
         let [_, visited] = self.meeting(player)?;
         self.adventure
             .hero(visited)
@@ -1988,6 +2053,14 @@ impl GameState {
         self.players.get(player.index()).and_then(|p| p.bonus)
     }
 
+    /// The treasure `player`'s starting bonus gave its first hero, and where (GAM-BON-004; E24 M6
+    /// T9): none for another bonus and without a hero. The player's own, never another's: which it
+    /// is no other is told (`docs/06-security.md`).
+    #[must_use]
+    pub fn bonus_artifact(&self, player: PlayerId) -> Option<BonusArtifact> {
+        self.progression.gift(player)
+    }
+
     /// The scenario's victory as the build settled it (GAM-VIC-001, -002; E10 T10a2, increment
     /// 2's design note §24): a goal the build dropped is [`Victory::Standard`], the standard flag
     /// as rewritten. Public (the original's scenario information; `docs/06-security.md`).
@@ -2123,14 +2196,38 @@ impl GameState {
         hero: HeroId,
         place: ArtifactPlace,
     ) -> Option<Self> {
-        let change = HeroChange::RemoveArtifact(place);
-        check_change(self.hero(hero)?, rules.core(), change).ok()?;
+        self.hero_changed(rules, hero, &[HeroChange::RemoveArtifact(place)])
+    }
+
+    /// The game as if `changes` were made of `hero`'s details, in order ([`Self::artifact_off`]'s
+    /// copy, never played); none when the game has no such hero or one of them is refused.
+    pub(crate) fn hero_changed(
+        &self,
+        rules: &GameRuleset,
+        hero: HeroId,
+        changes: &[HeroChange],
+    ) -> Option<Self> {
+        let mut details = self.hero(hero)?.clone();
+        for &change in changes {
+            check_change(&details, rules.core(), change).ok()?;
+            apply_change(&mut details, rules.core(), change);
+        }
+        Some(self.with_heroes([(hero, details)]))
+    }
+
+    /// The game with `heroes`' details as given ([`Self::artifact_off`]'s copy, never played): each
+    /// of the game's.
+    pub(crate) fn with_heroes(
+        &self,
+        heroes: impl IntoIterator<Item = (HeroId, HeroDetails)>,
+    ) -> Self {
         let mut copy = self.clone();
         let store = Arc::make_mut(&mut copy.heroes);
-        // The hero is there: `hero` found it.
-        let details = Arc::make_mut(&mut store[usize::from(hero.raw())]);
-        apply_change(details, rules.core(), change);
-        Some(copy)
+        for (hero, details) in heroes {
+            // The hero is there: its caller read its details.
+            store[usize::from(hero.raw())] = Arc::new(details);
+        }
+        copy
     }
 
     /// The heroes' looks the map gives (GAM-HER-006, E24 M6 T3a): each hero's own name and
@@ -2381,7 +2478,8 @@ impl CanonicalHash for GameState {
         // E10 T10c (v45's encoding extended, no earlier state hashing otherwise): the switch's
         // byte's bit 1 marks a Grail finder, whose id follows.
         let finder = self.grail_finder();
-        h.write_u8(u8::from(self.endless) | u8::from(finder.is_some()) << 1);
+        // E24 M6 T9 (v51's encoding extended the same way): its bit 2 a network game with allies.
+        h.write_u8(self.switches | u8::from(finder.is_some()) << 1);
         if let Some(finder) = finder {
             h.write_u8(finder.raw());
         }
@@ -2466,11 +2564,20 @@ impl CanonicalHash for GameState {
                     h.write_u8(offered.wisdom);
                     h.write_u8(offered.school);
                 }
-                Decision::Meeting { owner, heroes } => {
+                Decision::Meeting {
+                    owner,
+                    heroes,
+                    trade,
+                } => {
                     h.write_u8(3);
                     h.write_u8(owner.raw());
                     for hero in heroes {
                         h.write_u16(hero.raw());
+                    }
+                    // Who acts in a trade (E24 M6 T9, GAM-TEM-005): 0 none, 1 the visitor's
+                    // owner, 2 the visited hero's; written in a network game with allies alone.
+                    if self.is_networked() {
+                        h.write_u8(trade.map_or(0, |visited| 1 + u8::from(visited)));
                     }
                 }
                 Decision::ArmyDialog {

@@ -5,7 +5,8 @@
 //! the client's own clock.
 //!
 //! A map offer shows how its games are timed (E16 M5 T17, v60: [`OfferClock`]), before anyone
-//! joins.
+//! joins; since v160 (E24 M8) with no limit in a battle where none is set. Since v163 (E24 M8 T10) a
+//! turn's timer starts at its player's word that its screen begins the turn (`TurnBegun`).
 //!
 //! Provisional (the 2b review list): the shapes; a player told only its own timers (another
 //! player's turn timer would show where it fights: its timer stops in a battle between players);
@@ -19,11 +20,16 @@ use serde::{Deserialize, Serialize};
 #[serde(deny_unknown_fields)]
 pub struct GameClock {
     /// Its turn's timer, while its turn runs under a limited duration: stopped while a level-up
-    /// holds the game and while it fights another player's side; at 0 the server ends its turn
-    /// (its decisions answered by their defaults, its battle played by the computer).
+    /// holds the game, while it fights another player's side and until it begins
+    /// ([`Self::begins`]); at 0 the server ends its turn (its decisions answered by their
+    /// defaults, its battle played by the computer).
     pub turn: Option<Timer>,
-    /// The chess clocks of its battle against another player's side, under a limited duration:
-    /// the side to act's runs; a side at 0 is the computer's for the rest of the battle.
+    /// Whether its turn's timer waits for its word that its screen begins the turn
+    /// (`ClientMessage::TurnBegun`, v163; 15 s at most, then it runs).
+    pub begins: bool,
+    /// The chess clocks of its battle against another player's side, where the game limits it
+    /// ([`OfferClock::battle_ms`]): the side to act's runs; a side at 0 is the computer's for the
+    /// rest of the battle.
     pub battle: Option<Duel>,
     /// Its own level-up's time while it holds the game, if the game limits it: at 0 the server
     /// answers it by its default.
@@ -64,8 +70,8 @@ pub struct OfferClock {
     /// A level-up's time while it holds the game; `None`: the game waits for it.
     pub level_up_ms: Option<u32>,
     /// Each side's time at the start of a battle between two players' sides, under a limited
-    /// turn duration.
-    pub battle_ms: u32,
-    /// The time a side gains after each of its battle commands there.
+    /// turn duration; `None` (v160, E24 M8): such a battle has no limit.
+    pub battle_ms: Option<u32>,
+    /// The time a side gains after each of its battle commands there; 0 without a limit.
     pub increment_ms: u32,
 }

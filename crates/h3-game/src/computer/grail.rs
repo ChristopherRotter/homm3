@@ -35,6 +35,7 @@ use h3_content::TerrainId;
 use h3_contracts::PlayerId;
 use h3_towns::PuzzleParams;
 
+use super::left::Left;
 use super::slips;
 use crate::{GameRuleset, GameState, puzzle, puzzle_origin};
 
@@ -62,11 +63,17 @@ pub(super) struct Grail {
     pub(super) visited: u8,
 }
 
-/// `player`'s Grail target on the state as it stands ([`target`]) with its team's Obelisk count.
+/// `player`'s Grail target on the state as it stands ([`target`], given what its visits left:
+/// `left`) with its team's Obelisk count.
 // rule: CPU-STA-009
-pub(super) fn grail(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Grail {
+pub(super) fn grail(
+    state: &GameState,
+    rules: &GameRuleset,
+    player: PlayerId,
+    left: &Left,
+) -> Grail {
     Grail {
-        target: target(state, rules, player),
+        target: target(state, rules, player, left),
         visited: state.adventure().obelisks_visited(player),
     }
 }
@@ -75,9 +82,16 @@ pub(super) fn grail(state: &GameState, rules: &GameRuleset, player: PlayerId) ->
 /// puzzle shows uncovered reach the difficulty's share ([`SHARES`]), the Grail lies buried on the
 /// map and at least one piece is uncovered; else the pick ([`pick`]) of where the view lies, by the
 /// tiles in sight ([`Grid`]) and the map's tiles `player` has explored, refined over the tiles
-/// round it ([`refine`]).
-// rule: CPU-STA-009
-pub(super) fn target(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Option<Pos> {
+/// round it ([`refine`]) that can be dug: none the game refused a hero of the fair player's this
+/// week ([`Left::refuses`]; the pick compares its world's cells as they are, since its refusal says
+/// nothing of where the view lies).
+// rule: CPU-STA-009, CPU-TRN-007
+pub(super) fn target(
+    state: &GameState,
+    rules: &GameRuleset,
+    player: PlayerId,
+    left: &Left,
+) -> Option<Pos> {
     let adventure = state.adventure();
     let map = adventure.map();
     let share = SHARES
@@ -116,9 +130,9 @@ pub(super) fn target(state: &GameState, rules: &GameRuleset, player: PlayerId) -
                     .then(|| cells.matches(pos, cell))
                     .flatten()
             };
-            pick(&grid, same, (size, place), slips(rules)).and_then(|picked| {
-                refine(&grid, picked, |pos| adventure.diggable(part, pos), place)
-            })
+            let diggable = |pos| adventure.diggable(part, pos) && !left.refuses(pos);
+            pick(&grid, same, (size, place), slips(rules))
+                .and_then(|picked| refine(&grid, picked, diggable, place))
         })
 }
 

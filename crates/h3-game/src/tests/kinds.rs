@@ -2,7 +2,8 @@
 //! build draws a computer seat's kind from the setup stream at the start of its per-player step,
 //! before its row and its bonus (GAM-SET-005; `new_game_heroes` 0x4C0214), a human's is 3; the
 //! host's hand-over gives the colour the human's kind's bonus from its next turn start, the
-//! take-over takes it away (ADV-MOV-014, GAM-END-008, -009).
+//! take-over takes it away (ADV-MOV-014, GAM-END-008, -009). Since E31 T7f6 a computer's kind is
+//! the map's where the map sets one (`ADV-QUIRK-95`), the draw made all the same.
 
 use h3_adventure::{AdventureState, COMPUTER_KINDS, HUMAN_KIND};
 use h3_kernel::{Rng, StreamId};
@@ -11,8 +12,8 @@ use super::decisions::{BLUE, RED, play};
 use super::start::plain_start_rules;
 use super::system::system;
 use super::*;
-use crate::BonusChoice;
 use crate::start::{Built, run};
+use crate::{BonusChoice, ComputerKind};
 
 /// The test rules with the base pack's bonus on difficulty 1, [`setup`]'s (Expert's numbers):
 /// +75 by kind, +50 more for kind 2.
@@ -105,6 +106,98 @@ fn a_computer_seat_moves_the_setup_streams_later_draws() {
     let state = GameState::new(&rules, &computer, 3).unwrap();
     assert!(state.adventure().kind(RED).unwrap() < COMPUTER_KINDS);
     assert_eq!(state.adventure().kind(BLUE), Some(HUMAN_KIND));
+}
+
+/// Every kind a map may set, in the order of their numbers.
+const KINDS: [ComputerKind; 3] = [
+    ComputerKind::Warrior,
+    ComputerKind::Builder,
+    ComputerKind::Explorer,
+];
+
+// covers: GAM-SET-005
+#[test]
+fn adv_quirk_95_a_computer_seat_takes_the_kind_its_map_sets_and_the_stream_stays() {
+    let rules = plain_start_rules();
+    // Both computers, red with the gold bonus: red's kind, red's gold, then blue's kind.
+    let mut drawn = setup();
+    drawn.players[0].human = false;
+    drawn.players[1].human = false;
+    drawn.players[0].bonus = Some(BonusChoice::Gold);
+    for (number, kind) in (0..COMPUTER_KINDS).zip(KINDS) {
+        assert_eq!(kind.number(), number);
+        let mut set = drawn.clone();
+        set.players[0].start.kind = Some(kind);
+        for seed in 0..12 {
+            let (one, _, end) = step(&rules, &drawn, seed);
+            let (other, _, end_set) = step(&rules, &set, seed);
+            assert_eq!(other.kind(RED), Some(number));
+            // The draw made and dropped: blue's kind and the stream after the step as they were.
+            assert_eq!(other.kind(BLUE), one.kind(BLUE));
+            assert_eq!(end_set, end);
+            // The whole game (red's gold, the draws after the step) differs by the kind alone.
+            let one = GameState::new(&rules, &drawn, seed).unwrap();
+            let mut other = GameState::new(&rules, &set, seed).unwrap();
+            let was = one.adventure().kind(RED).unwrap();
+            assert_eq!(one.state_hash() == other.state_hash(), was == number);
+            other.adventure_with_heroes().0.set_kind(RED, was);
+            assert_eq!(one.state_hash(), other.state_hash());
+        }
+    }
+}
+
+// covers: GAM-SET-005
+#[test]
+fn a_human_seat_keeps_its_kind_and_draws_nothing_whatever_the_map_sets() {
+    let rules = plain_start_rules();
+    let mut set = setup();
+    for player in &mut set.players {
+        player.start.kind = Some(ComputerKind::Explorer);
+    }
+    let (adventure, start, end) = step(&rules, &set, 5);
+    assert_eq!(end, start);
+    let kinds = [RED, BLUE].map(|player| adventure.kind(player));
+    assert_eq!(kinds, [Some(HUMAN_KIND); 2]);
+    // Given to the computer before the build, the seat has it.
+    set.players[1].human = false;
+    let (adventure, ..) = step(&rules, &set, 5);
+    assert_eq!(adventure.kind(BLUE), Some(2));
+}
+
+// covers: ADV-MOV-014, GAM-SET-005, GAM-END-008, GAM-END-009
+#[test]
+fn an_explorer_set_by_the_map_has_its_bonus_and_keeps_its_kind_over_a_hand_over() {
+    let rules = bonus_rules();
+    let mut setup = setup();
+    setup.heroes[1].army = HeroArmy::Custom(vec![ArmyStack {
+        slot: 0,
+        creature: IMP,
+        count: 3,
+    }]);
+    let blue_hero = HeroId::new(1);
+    let maximum = |state: &GameState| state.adventure().hero(blue_hero).unwrap().max_movement;
+    let base = maximum(&GameState::new(&rules, &setup, 7).unwrap());
+    setup.players[1].human = false;
+    for (kind, bonus) in KINDS.into_iter().zip([75, 75, 125]) {
+        setup.players[1].start.kind = Some(kind);
+        for seed in 0..4 {
+            let state = GameState::new(&rules, &setup, seed).unwrap();
+            assert_eq!(maximum(&state), base + bonus, "{kind:?}");
+        }
+    }
+    // A human takes the Explorer's seat over: no bonus from its next turn start; handed back,
+    // the map's kind's again.
+    let mut state = GameState::new(&rules, &setup, 7).unwrap();
+    for (command, points) in [
+        (SystemCommand::TakeOver { player: BLUE }, base),
+        (SystemCommand::HandOver { player: BLUE }, base + 125),
+    ] {
+        system(&mut state, &rules, command).unwrap();
+        play(&mut state, &rules, RED, GameCommand::EndTurn).unwrap();
+        assert_eq!(maximum(&state), points);
+        assert_eq!(state.adventure().kind(BLUE), Some(2));
+        play(&mut state, &rules, BLUE, GameCommand::EndTurn).unwrap();
+    }
 }
 
 // covers: ADV-MOV-014, GAM-END-008, GAM-END-009

@@ -14,13 +14,14 @@
 //!   not read); BackSpace (0x7F) removes the character before the caret; another character is
 //!   put in at the caret unless the text with its terminator would reach the limit (a limit of 21
 //!   holds 20 characters, `hotseat-long`), or it is none (0, F1 to F12: 0x5BABA0) or a brace.
-//! - **Not built** (*provisional*): the check that undoes a character once the text before it
-//!   takes more lines than one in the box (0x5BB05D, its off-by-one included: it measures the text
-//!   without the new character), and the scroll of a text wider than its box (the edit's +0x68 of
-//!   3, never set: 0x5BB7E7): every edit built holds its limit of the widest glyph in its box
-//!   (20 × `M`, 260 px of `smalfont.fnt`, in boxes of 281 and 334 px; measured at E27 M2's
+//! - **The box** is the dialog's to test: a character is taken back once the text before it takes
+//!   more lines than one in the box (0x5BB05D, its off-by-one included: it measures the text
+//!   without the new character). The Host dialog's and Search's edits do it
+//!   (`h3_view::shell::multiplayer::form`); every other edit built holds its limit of the widest
+//!   glyph in its box (20 × `M`, 260 px of `smalfont.fnt`, in boxes of 281 and 334 px; measured at E27 M2's
 //!   review: no byte from 0x20 to 0xFF advances more than `M`'s 13 px, 0x85, 0x89, 0x97 and
-//!   0x99 as much, so the client's Windows-1252 typing fits too). The caret's blink state
+//!   0x99 as much, so the client's Windows-1252 typing fits too). *Not built:* the scroll of a
+//!   text wider than its box (the edit's +0x68 of 3, never set: 0x5BB7E7). The caret's blink state
 //!   (+0x6C, 360 ms through 0x698998) is written and never read: the caret does not blink
 //!   (`edit-keys`' `later` shots).
 //!
@@ -142,6 +143,17 @@ pub fn character(scan: Scan) -> u8 {
         b'\\' => b'|',
         c => c,
     }
+}
+
+/// Whether the key `scan` types a character into an edit, by the original's table: no key of its own
+/// and none the table gives none.
+#[must_use]
+pub fn types(scan: Scan) -> bool {
+    let own = matches!(
+        scan.code,
+        ESCAPE | TAB | RETURN | HOME | LEFT | RIGHT | END | DELETE
+    );
+    !own && !matches!(character(scan), 0 | RUB_OUT | b'{' | b'}')
 }
 
 /// The key that types `c` ([`character`]'s inverse: the US layout, as the harness's `xdotool type`

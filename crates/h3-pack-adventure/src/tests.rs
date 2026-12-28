@@ -6,7 +6,7 @@ use h3_adventure::{
     Chest, Find, FindContent, Gift, Gives, KEY_COLOURS, ObjectKind, ObjectTypeId, Pickup, Pyramid,
     TileMask, Turn,
 };
-use h3_content::{ResourceId, SkillId};
+use h3_content::{HeroClassId, ResourceId, SkillId};
 
 use super::*;
 
@@ -1102,6 +1102,44 @@ fn the_original_packs_hold_the_starts_numbers() {
         .collect();
     let bonus = [75, 75, 125, 75, 0];
     assert_eq!(movement, [[0; 5], [0; 5], [0; 5], bonus, bonus]);
+}
+
+// covers: CPU-SIM-014
+#[test]
+fn the_original_packs_hold_the_hero_classes_aggression() {
+    // HCTRAITS.TXT's column Aggression, by the original's class order (the original-data gate
+    // compares the file itself); an RoE game has the sixteen of `base`.
+    let of = |packs: &[_]| {
+        let (core, part) = compile(packs, PROFILE).unwrap();
+        (0..)
+            .map(HeroClassId::from_raw)
+            .zip(core.hero_classes())
+            .map(|(id, class)| (class.name.clone(), part.class_aggression(id)))
+            .collect::<Vec<_>>()
+    };
+    let expected = [
+        ("Knight", 100),
+        ("Cleric", 80),
+        ("Ranger", 100),
+        ("Druid", 80),
+        ("Alchemist", 100),
+        ("Wizard", 100),
+        ("Demoniac", 120),
+        ("Heretic", 110),
+        ("Death Knight", 120),
+        ("Necromancer", 100),
+        ("Overlord", 100),
+        ("Warlock", 100),
+        ("Barbarian", 110),
+        ("Battle Mage", 110),
+        ("Beastmaster", 90),
+        ("Witch", 100),
+        ("Planeswalker", 90),
+        ("Elementalist", 100),
+    ]
+    .map(|(name, hundredths)| (String::from(name), Some(hundredths)));
+    assert_eq!(of(&ORIGINAL_PACKS), expected);
+    assert_eq!(of(&ORIGINAL_PACKS[..1]), expected[..16]);
 }
 
 // covers: GAM-RES-002
@@ -2293,6 +2331,10 @@ fn rejects_malformed_files() {
     ));
     assert!(key("[[difficulty]]\nhuman = { Bad = 1 }\ncomputer = {}"));
     assert!(key("[[difficulty]]\nhuman = {}\ncomputer = { Bad = 1 }"));
+    // E31 T7d: a hero class's aggression, a class once a file (TOML's own check), a `u16`.
+    assert!(key("[class_aggression]\nBad = 100"));
+    assert!(syntax("[class_aggression]\na = 100\na = 90"));
+    assert!(syntax("[class_aggression]\na = -1"));
     // E08 T40: a terrain walker's three references; its fields, a ground's `no_native` a bool.
     let walker = |c: &str, t: &str, a: &str| {
         format!("[[terrain_walker]]\ncreature = \"{c}\"\nterrain = \"{t}\"\ncounts_as = \"{a}\"")

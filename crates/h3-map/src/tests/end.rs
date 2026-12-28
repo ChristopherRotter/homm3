@@ -13,8 +13,8 @@ use std::collections::BTreeSet;
 
 use h3_contracts::PlayerId;
 use h3_game::{
-    Actor, GameCommand, GameCommandError, GameEvent, GameRuleset, GameState, SystemCommand, apply,
-    legal_commands,
+    Actor, DefeatReason, GameCommand, GameCommandError, GameEvent, GameRuleset, GameState,
+    SystemCommand, apply, legal_commands,
 };
 use proptest::collection::vec;
 use proptest::prelude::*;
@@ -117,8 +117,8 @@ proptest! {
     /// that ended the game (E10 decision 31: an `EndTurn` whose turn start's check ended it too); a
     /// hand-over tells `PlayerHandedOver` first and clears that player's flag alone, or is refused
     /// for a stranger, a defeated player, a computer or after the end; a take-over tells
-    /// `PlayerTakenOver` first (alone once the game's first check has run) and sets that player's
-    /// flag alone, or is refused for a stranger, a defeated player, a human or after the end (E12
+    /// `PlayerTakenOver` first (alone once the game's first check has run, but for a defeat by the
+    /// days without a town due since the last turn's end) and sets that player's flag alone, or is refused for a stranger, a defeated player, a human or after the end (E12
     /// T9b); a defeated player
     /// owns nothing and is in no loop; allies see the same tiles; after the end every command the
     /// game listed before it, and every player's `EndTurn`, is refused (`GameOver`).
@@ -218,8 +218,18 @@ proptest! {
                     // E12 T9b: once the game's first check has run, no check ends the game or
                     // tells anything for a new human (CI's seed: a take-over as the game's first
                     // command runs that check, a one-team game's conquest).
-                    if !first_check {
-                        prop_assert_eq!(events.len(), 1, "{:?}", events);
+                    // E12 T36b (two CI seeds): but a player whose days without a town ran out at
+                    // its last turn's end, defeated at the next check, any command's (GAM-END-006:
+                    // the next player a computer, whose turn start runs none).
+                    let due = |p: PlayerId| {
+                        before.defeated(p).is_none() && before.days_without_town(p) == Some(0)
+                    };
+                    match events.get(1) {
+                        None => {}
+                        Some(_) if first_check => {}
+                        Some(&GameEvent::PlayerDefeated { player, why: DefeatReason::DaysOut })
+                            if due(player) => {}
+                        Some(_) => prop_assert!(false, "{:?}", events),
                     }
                     GameEvent::PlayerTakenOver { player }
                 } else {

@@ -16,8 +16,8 @@ use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_game::{
     Actor, AltarAnswer, AltarError, AltarPlaces, Answer, ArenaChoice, ArmyCommand,
     ArmyCommandError, ArmyRef, ArmySlot, ArtifactPlace, BuildingId, ChestChoice, Consent,
-    GameCommand, GameCommandError, HillFortAnswer, HillFortError, HireAnswer, HireError, Manage,
-    ManageError, MapCastError, MarketAnswer, MarketError, NoopSink, Position, SchoolChoice,
+    GameCommand, GameCommandError, HeldStep, HillFortAnswer, HillFortError, HireAnswer, HireError,
+    Manage, ManageError, MapCastError, MarketAnswer, MarketError, NoopSink, Position, SchoolChoice,
     SkillOffer, SystemCommand, TavernAnswer, TavernError, TownArmy, TownCommand, TownCommandError,
     TownHeroChange, UniversityAnswer,
 };
@@ -62,6 +62,12 @@ pub(super) fn every_command() -> Vec<GameCommand> {
         GameCommand::Adventure(AdventureCommand::Walk {
             hero,
             path: vec![at, h3_adventure::Pos::new(5, 6, 1)],
+        }),
+        // E12 T39 (v153): a flight with its stop.
+        GameCommand::Adventure(AdventureCommand::FlyTo {
+            hero,
+            path: vec![at, h3_adventure::Pos::new(5, 6, 1)],
+            stop: 0,
         }),
         GameCommand::Battle(h3_battle::Command::Wait),
         GameCommand::Battle(h3_battle::Command::Move { to: Hex(17) }),
@@ -150,7 +156,7 @@ pub(super) fn every_command() -> Vec<GameCommand> {
         // E08 T114a2: a map garrison's army in its exchange.
         Manage::Army(ArmyCommand::Move {
             from: slot(ArmyRef::Hero(hero), 1),
-            to: slot(ArmyRef::MapGarrison(41), 5),
+            to: slot(ArmyRef::MapGarrison, 5),
         }),
         Manage::Formation {
             hero,
@@ -175,6 +181,36 @@ pub(super) fn every_command() -> Vec<GameCommand> {
             at: Position(0),
         },
         Manage::Dismiss { hero },
+        // E12 T46 (v156).
+        Manage::Upgrade {
+            hero,
+            slot: 6,
+            target: CreatureTypeId::from_raw(137),
+        },
+        // E24 M6 T9 (v161).
+        Manage::Pass,
+        // E24 M6 T9 (v167): a held artifact's steps, each kind.
+        Manage::Held {
+            from: (hero, ArtifactPlace::Worn(Position(2))),
+            steps: vec![
+                HeldStep::Drop {
+                    hero: HeroId::new(4),
+                    at: ArtifactPlace::Worn(Position(10)),
+                },
+                HeldStep::Assemble {
+                    hero: HeroId::new(4),
+                    at: Position(10),
+                },
+                HeldStep::Disassemble {
+                    hero,
+                    at: Position(3),
+                },
+                HeldStep::Drop {
+                    hero,
+                    at: ArtifactPlace::Backpack(63),
+                },
+            ],
+        },
     ];
     commands.extend(manage.map(GameCommand::Manage));
     commands.push(GameCommand::Town(TownCommand::Build {
@@ -334,6 +370,7 @@ fn every_rejection() -> Vec<GameCommandError> {
                     A::FromAbove { step: 3 },
                     A::PastVisit { step: 5 },
                     A::NoStop { step: 6 },
+                    A::NotFlying,
                     A::TooFewPoints {
                         step: 7,
                         cost: 150,
@@ -404,6 +441,13 @@ fn every_rejection() -> Vec<GameCommandError> {
             ManageError::LastHero,
             // E10 T10b2 (v98).
             ManageError::Critical,
+            // E12 T46 (v156).
+            ManageError::NoUpgrade,
+            // E24 M6 T9 (v161).
+            ManageError::NoTrade,
+            ManageError::InHand,
+            ManageError::TooManySteps,
+            ManageError::NotActing,
         ]
         .map(E::Manage),
     );
@@ -595,6 +639,7 @@ fn adventure_back(error: w::AdventureReject) -> AdventureCommandError {
         R::NoStop { step } => A::NoStop {
             step: step_back(step),
         },
+        R::NotFlying {} => A::NotFlying,
         R::TooFewPoints { step, cost, points } => A::TooFewPoints {
             step: step_back(step),
             cost,
@@ -664,6 +709,11 @@ fn manage_back(error: w::ManageReject) -> ManageError {
         w::ManageReject::InTown {} => ManageError::InTown,
         w::ManageReject::LastHero {} => ManageError::LastHero,
         w::ManageReject::Critical {} => ManageError::Critical,
+        w::ManageReject::NoUpgrade {} => ManageError::NoUpgrade,
+        w::ManageReject::NoTrade {} => ManageError::NoTrade,
+        w::ManageReject::InHand {} => ManageError::InHand,
+        w::ManageReject::TooManySteps {} => ManageError::TooManySteps,
+        w::ManageReject::NotActing {} => ManageError::NotActing,
     }
 }
 
@@ -685,7 +735,8 @@ fn reject_back(reject: w::GameReject) -> Option<GameCommandError> {
         | R::Unverified {}
         | R::NoMapFile {}
         | R::QuestionOpen {}
-        | R::NoQuestion {} => return None,
+        | R::NoQuestion {}
+        | R::SaveKept {} => return None,
         R::UnknownPlayer { player } => E::UnknownPlayer(PlayerId::new(player)),
         R::NotYourTurn { player } => E::NotYourTurn(PlayerId::new(player)),
         R::DecisionOpen {} => E::DecisionOpen,
@@ -892,8 +943,10 @@ fn every_rejection_maps_back_and_round_trips() {
     // game's, 5 of the spell's own; T143a: `NoWater`, `OutOfWindow`, `NoBoat`; T143b: `NoPoints`,
     // `NoCastsLeft`, `NotFree`, `WrongKind`, `NotBuilt` gone; E09 T78: `NoTown`, `Occupied`,
     // `NotDestination`); E10 T3b1: a hire's `ReadOnly`, the game's `AllyHero`; E10 T4: the game's
-    // `Defeated`, `GameOver`; E10 T6a: `NotHuman`; E12 T9b: `Human`.
-    assert_eq!(errors.len(), 197);
+    // `Defeated`, `GameOver`; E10 T6a: `NotHuman`; E12 T9b: `Human`; E12 T39: `NotFlying`;
+    // E12 T46: a specialist's `NoUpgrade`; E24 M6 T9: a trade's `NoTrade`, `NotActing`, a held
+    // artifact's `InHand`, `TooManySteps`.
+    assert_eq!(errors.len(), 203);
     let wire: BTreeSet<String> = errors.iter().map(|&e| kinds(&reject(e))).collect();
     assert_eq!(wire.len(), errors.len(), "distinct on the wire");
     for e in errors {
@@ -924,6 +977,8 @@ fn every_rejection_maps_back_and_round_trips() {
         // E24 M8 T6c (v148): Auto Combat's question.
         w::GameReject::QuestionOpen {},
         w::GameReject::NoQuestion {},
+        // E24 M8 (v168): a save of the game kept.
+        w::GameReject::SaveKept {},
     ];
     for code in own {
         round_trips(&code);
@@ -974,6 +1029,18 @@ fn the_commands_json_is_serdes_default_form() {
     assert_eq!(
         text(&step),
         r#"{"System":{"command":{"Step":{"player":2}}}}"#
+    );
+    // E12 T39 (v153): a flight with its stop.
+    let flight = w::GameCommand::Adventure {
+        command: w::AdventureCommand::FlyTo {
+            hero: 1,
+            path: vec![at],
+            stop: 3,
+        },
+    };
+    assert_eq!(
+        text(&flight),
+        r#"{"Adventure":{"command":{"FlyTo":{"hero":1,"path":[{"x":3,"y":1,"level":0}],"stop":3}}}}"#
     );
     let ticked = r#"{"Adventure":{"command":{"Walk":{"hero":1,"path":[],"tick":2}}}}"#;
     assert!(serde_json::from_str::<w::GameCommand>(ticked).is_err());

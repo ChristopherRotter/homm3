@@ -35,7 +35,8 @@ bytes below.
 | padding | 124 zero bytes in every shipped map; the reader accepts zeros only | same | same |
 
 **Player.** Human, computer (bools). Nobody plays the colour: 6 (RoE), 12 (AB) or 13 (SoD) unused
-bytes follow. Otherwise: AI tactic (i8); SoD only, the town-choice byte; allowed towns (u8 in RoE,
+bytes follow. Otherwise: AI tactic (i8: 0 random, 1 Warrior, 2 Builder, 3 Explorer; the original
+reads and saves it but never uses it, `ADV-QUIRK-95`); SoD only, the town-choice byte; allowed towns (u8 in RoE,
 u16 from AB on); random town (bool; on an edition that plays AB maps the game adds Conflux's bit
 for it in every format, `map_player_read` 0x4C3FBC, 0x4C3FDA; the shipped maps set it exactly with
 a full set, E09 TD-49); main town (bool; if set, from AB on a generate-hero bool and a
@@ -373,9 +374,13 @@ content and draws nothing; it rejects what the current increment cannot represen
   `i / 8`; AB's one byte: `0xFF` none, `0xFE` the type's own, else that spell beside the type's).
   The validation (`h3_heroes::validate`) checks the rest, so a war machine in the backpack or a
   scroll without its spell fails it (no shipped map that imports has one). Until v8 an experience
-  of 1 000 or more was unsupported (E08 decision 22). Ignored: patrol (a computer player's),
-  biography; since v11 (E08 T54, GAM-BAT-012) the sex is kept (0 male, 1 female, any other the
-  type's; the body's over the entry's); since v33 (E24 M6 T3a, GAM-HER-006) the name (an empty one
+  of 1 000 or more was unsupported (E08 decision 22). Ignored: the
+  biography; since v42 (E12 T40, GAM-HER-007) the patrol is kept, a placed, random or imprisoned
+  hero's (`GameHeroSetup::patrol`, `GamePrisonerSetup::patrol`: the radius around the tile the
+  hero starts on, after a town's entrance took it, a prisoner's its Prison's entrance; none with
+  the byte's top bit set, as the original tests its sign), which the original's computer keeps to
+  and no rule reads; since v11 (E08 T54, GAM-BAT-012) the sex is kept (0 male, 1 female, any other
+  the type's; the body's over the entry's); since v33 (E24 M6 T3a, GAM-HER-006) the name (an empty one
   the type's, decoded as a town's name) and the portrait (`HeroDetailsSetup::look`), and SoD's
   disposed heroes' names and portraits by type (`GameSetup::hero_looks`; `0xFF` the type's).
 
@@ -460,7 +465,8 @@ RMG-QUIRK-32: E14 T7e's addition narrowed by E09 T87, decision 326, a player wit
 them; the random-town flag adds nothing, TD-49), `Fixed` when exactly one, else
 `Random` (none allowed: `Random`, which `validate` refuses, T7a2); its main town (the town whose
 entrance is the header's position, else `ImportError::MainTown`, `TWN-QUIRK-4`) with whether it
-generates a hero; the random-hero flag. The towns (classes 77, 98 in object order; the index is
+generates a hero; the random-hero flag; since map import v43 the kind its AI tactic gives a
+computer that plays it (GAM-SET-005; none for 0 and for a byte past 1 to 3). The towns (classes 77, 98 in object order; the index is
 the `TownId`): `GameSetup::towns`, class 98's faction by subclass (`TOWNTYPE.TXT`'s order, the
 table `FACTIONS`), class 77 random with SoD's alignment (`0xFF` none, 0 to 7 a colour, 8 to 254
 `ImportError::Alignment`, `TWN-QUIRK-1`), the buildings' slots as stored, the garrison (a random
@@ -661,7 +667,8 @@ hero standing on (x, y) is written at (x + 1, y).
 **Hero body** (class 34): u32 identifier, owner u8, hero type u8, then optional parts each behind a
 bool: name (string), experience (u32), portrait (u8), secondary skills (u32 count, then skill u8 +
 level u8), army (7 × (u16 creature, u16 count), `0xFFFF` empty); formation u8; artifacts (19 × u16
-by slot, `0xFFFF` empty, then u16 backpack count and u16 ids); patrol radius u8 (`0xFF` none);
+by slot, `0xFFFF` empty, then u16 backpack count and u16 ids); patrol radius u8 (tiles around the
+hero's own, 0 never moves; `0xFF`, more exactly any byte with its top bit set, none: GAM-HER-007);
 biography (bool + string); sex i8 (`-1` default); spells (bool + 9-byte mask); primary skills (bool
 + 4 × u8); 16 zero bytes.
 

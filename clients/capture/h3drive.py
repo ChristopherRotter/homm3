@@ -117,6 +117,10 @@ DISPLAY = os.environ.get("H3_DISPLAY", ":99")
 FIXED_ENV = ("HOME", "TZ", "WINEPREFIX", "WINEDEBUG", "DISPLAY", "ALSA_CONFIG_PATH")
 FIXED_PATH = "/usr/local/bin:/usr/bin:/bin"
 CLOCK_LINK = GAME_DIR.parent / "clock"
+# The clients the harness starts read the player's folder where the working directory has no file
+# (E22 M4, `h3_battle_client::folder`): never the settings, keys or saves of whoever runs it, but
+# this empty one. The original gets it not (`env`): its environment stays as recorded.
+os.environ.setdefault("H3_PLAYER_DIR", str(ROOT / "clients" / "out" / "player"))
 WIDTH, HEIGHT = 800, 600
 # Where the battle's recipes park the mouse: the game draws its own cursor, so in the panel, off
 # the battlefield, beside the log's item (the layout's [log], compared since M3 T4b-2b-1) and
@@ -257,6 +261,7 @@ def env():
     # Wine 9's 32-bit loader crashes at its start where TMPDIR is set (E27 M3 T3b2: the sandbox's
     # TMPDIR=/tmp; `free(): invalid pointer` or a segfault in libc), so no Wine command takes it.
     e.pop("TMPDIR", None)
+    e.pop("H3_PLAYER_DIR", None)
     e.setdefault("WINEPREFIX", str(Path.home() / ".wine-h3"))
     # H3_WINEDEBUG (E24 M8 T7a): Wine's channels for a probe's trace (the game's `wine.log` in
     # the run's out folder), e.g. `+dplay,+dplayx,+dpwsockx`; none by default.

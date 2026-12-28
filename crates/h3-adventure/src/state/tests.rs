@@ -49,6 +49,7 @@ fn hero(id: u16, owner: u8, pos: Pos) -> HeroSetup {
         pos,
         army: vec![stack(0, IMP, 10)],
         formation: Formation::Loose,
+        patrol: None,
     }
 }
 
@@ -916,7 +917,9 @@ mod boat_spells;
 mod boats;
 mod bonuses;
 mod calendar;
+mod can_move;
 mod computer;
+mod computer_fog;
 mod day;
 mod door;
 mod draws;
@@ -925,6 +928,7 @@ mod dwelling_weeks;
 mod dwellings;
 mod economy;
 mod events;
+mod facing;
 mod factory;
 mod flight;
 mod freed;
@@ -938,6 +942,7 @@ mod markets;
 mod mines;
 mod monsters;
 mod obelisks;
+mod patrols;
 mod piles;
 mod portal;
 mod prisons;

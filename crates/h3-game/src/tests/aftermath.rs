@@ -24,7 +24,7 @@ fn art(rules: &GameRuleset, k: &str) -> ArtifactInstance {
 /// [`setup`] with custom details: red's hero has Expert Lore, a ring and the cart's artifact
 /// worn and a charm in the backpack; blue's two rings, the cart's artifact and the spell book,
 /// a scroll of Gust and a charm in the backpack.
-fn equipped(rules: &GameRuleset) -> GameSetup {
+pub(super) fn equipped(rules: &GameRuleset) -> GameSetup {
     let core = rules.core();
     let lore = core.skill_by_key("t:lore").unwrap();
     let gust = core.spell_by_key("t:gust").unwrap();
@@ -269,6 +269,36 @@ fn a_retreat_or_a_surrender_gives_no_artifacts_and_no_500() {
     }
 }
 
+// E24 M8 T10: the original's sum of a retreat takes 500 off, a hero there or not.
+// covers: GAM-END-010
+#[test]
+fn a_garrison_whose_player_left_costs_the_winner_500_never_below_none() {
+    let rules = rules();
+    let game = GameState::new(&rules, &setup(), 5).unwrap();
+    let sides = (
+        [Some(RED), Some(BLUE)],
+        [Some(RED_HERO), None],
+        Pos::new(0, 0, 0),
+    );
+    let mut left = outcome(BattleResult::Retreat(BattleSide::Defender));
+    left.heroes[1] = None;
+    let gained = |left: &BattleOutcome| {
+        let (_, changes) = end(&game, &rules, sides, left);
+        changes.iter().find_map(|&(_, _, c)| match c {
+            HeroChange::GainExperience(points) => Some(points),
+            _ => None,
+        })
+    };
+    let killed = hp(&rules, IMP, 4) + hp(&rules, GOG, 2) + hp(&rules, IMP, 2);
+    assert!(killed < 500);
+    assert_eq!(gained(&left), None);
+    let more = &mut left.stacks[1][0];
+    (more.start, more.end) = (1_000, 0);
+    let more = more.creature;
+    let killed = gained(&left).unwrap() + 500;
+    assert!(killed >= hp(&rules, more, 1_000));
+}
+
 // covers: GAM-BAT-002
 #[test]
 fn a_draw_gives_no_experience_but_spends_mana_and_machines() {
@@ -392,7 +422,7 @@ fn the_heroes_removal_comes_before_their_changes() {
 
 /// [`equipped`] with red's hero (the winner) also at `dark` Dark (Necromancy: 10/20/70 %) and
 /// `sense` Sense (Wisdom), wearing the spell book when `book`.
-fn necromancer(rules: &GameRuleset, dark: u8, sense: u8, book: bool) -> GameSetup {
+pub(super) fn necromancer(rules: &GameRuleset, dark: u8, sense: u8, book: bool) -> GameSetup {
     let core = rules.core();
     let mut setup = equipped(rules);
     let red = &mut setup.heroes[0].details;
@@ -409,7 +439,7 @@ fn necromancer(rules: &GameRuleset, dark: u8, sense: u8, book: bool) -> GameSetu
 }
 
 /// The `CreaturesRaised` events among `events`, as (player, hero, creature, count).
-fn raised(events: &[GameEvent]) -> Vec<(PlayerId, HeroId, CreatureTypeId, u32)> {
+pub(super) fn raised(events: &[GameEvent]) -> Vec<(PlayerId, HeroId, CreatureTypeId, u32)> {
     events
         .iter()
         .filter_map(|e| match *e {

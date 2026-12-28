@@ -1,8 +1,8 @@
 # E31 — design note (working detail; not binding)
 
-The handover beside ADR-0030 (`docs/adr/0030-original-computer-player.md`, the draft until AI-Q32). Each
-task that builds a section deletes it (`docs/adr/README.md`, "Keep ADRs short"); the file goes when
-E31 closes. The reading: `docs/rules/surveys/E31-computer-player.md` (cited as §n).
+The handover beside ADR-0030 (`docs/adr/0030-original-computer-player.md`, the draft until AI-Q32). E31 is
+closed (2026-12-23); the file stays because the code, the trace specs and the capture harness cite §1,
+§2 and §5. The reading: `docs/rules/surveys/E31-computer-player.md` (cited as §n).
 
 ## 1. The traces (decision 1; written at T1b)
 
@@ -32,19 +32,21 @@ is recorded as noise-bound, and only its membership in the candidates is compare
 **Harness (built at T2k):** the runbook's "The computer's trace (E31 T2k)" in
 `clients/capture/README.md` (`h3trace.py run`, `parse`, `diff`; `xdd.c` section 12's hooks of the
 computer's turn, whose memory cannot be polled while no human sees its heroes); the engine's side
-`h3 ai trace` (`h3-cli`'s `src/ai/trace.rs`) with the memory's opt-in record. Learned at T-A:
-seed the original's generator; force its destination noise (`H3AINOISE`, the call at 0x42FBE9) to
-the engine's draws, so that every destination compares, not only those that are not noise-bound;
-write the engine's setup draws (chests, the start's level-ups of placed heroes) into the original
-before the first computer turn; keep what an increment does not port idle on the map (T-A's daily
-drain, no Tavern, no wood or ore; AI-Q44). Learned at T-C (E31 T3g): write the treasury, the
-tavern offers with their heroes, the guilds' slots and the merchants' stock as the engine's, and
-the offers again before each computer turn (a hire's next offer is each side's draw); give the
-humans a town (a player without one loses on day 7); compare the towns by their records' index
-and the end of each turn, the mean weight at the middle (a payment with trades sets it again);
-tune the map on the engine's side until the days hold the decisions to compare. The traces'
-outputs stay uncommitted (ADR-0009); their results go into the rule catalog's sources
-(`observation`).
+`h3 ai trace` (`h3-cli`'s `src/ai/trace.rs`) with the memory's opt-in record. Learned at T-A: seed
+the original's generator; force its destination noise (`H3AINOISE`, the call at 0x42FBE9) to the
+engine's draws, so that every destination compares, not only those that are not noise-bound; write
+the engine's setup draws (chests, the start's level-ups of placed heroes) into the original before
+the first computer turn; keep what an increment does not port idle on the map (T-A's daily drain, no
+Tavern, no wood or ore; AI-Q44). Learned at T-C (E31 T3g): write the treasury, the tavern offers
+with their heroes, the guilds' slots and the merchants' stock as the engine's, and the offers again
+before each computer turn (a hire's next offer is each side's draw); give the humans a town (a
+player without one loses on day 7); compare the towns by their records' index and the end of each
+turn, the mean weight at the middle (a payment with trades sets it again); tune the map on the
+engine's side until the days hold the decisions to compare. Since T7d4 a new trace also needs each
+hero's fight factor written into the original (+0x47A, CPU-SIM-014; `sync` in `h3trace.py` does not
+yet, the lane's queue), and since T7d6 a battle between computers is decided at its start under
+`faithful` on both sides, each from its own draws. The traces' outputs stay uncommitted (ADR-0009);
+their results go into the rule catalog's sources (`observation`).
 
 ## 2. The confirmation experiments (the second look, T1b)
 
@@ -72,7 +74,7 @@ stays its source and the quirk candidate stays not reproduced.
 | Each object's contents and guards read as the original reads them (the faithful policy reads the whole state) | `h3-adventure`'s public accessors | adventure | increments 2, 4 |
 | A town's buildable set, prices and growth as the original's build choice reads them | `h3-towns`, `legal_commands` | town | increment 3 |
 | The hero's derived values (the spells and masteries, the movement) | `h3-heroes` (ADR-0013 point 2) | adventure | increment 2 |
-| The level-up's and the retreat's computer facts (ADV-STUB-8, ADV-STUB-9) | `h3-game` | adventure | increment 4 |
+| The level-up's and the retreat's computer facts (ADV-STUB-8, lifted at T7f5; ADV-STUB-9) | `h3-game` | adventure | increment 4 |
 | The rule rows of §3.6 decided (the quick battle, Dimension Door's points, the Castle Gate, the Shipyard, the patrol, the artifact price, the defender's split) | their lanes | battle, adventure, town | their decision; the policy plans as a human until then |
 | A computer seat in the env and the server | `h3-sim`, `h3-protocol`, `h3-server` | ai (the server's `cross-lane`, AI-Q60) | increment 5 |
 | The player's world for the fair variant (§5) | `h3-adventure`, the towns' crates, `h3-game` | ai, `cross-lane` (AI-Q82), each part then its lane's | increment 6 (T6e1 to T6e4) |
@@ -88,6 +90,12 @@ town's +0x3) and the hero values (+0x109, +0x47A to +0x48E, f32). The hero value
 players' turns by the quick battle (§4.6); the policy's own answers in other turns read the record
 of its last start. The patrol (+0x44 to +0x46) is the map's (the adventure lane's state).
 
+**For the whole game** the memory keeps each hero type's two draws of the fight factor (T7d4,
+CPU-SIM-014: drawn at the player's first turn's start; the original's +0x47A, which no engine rule
+reads, so it stays the policy's) and, in the fair variant, what its player last saw left in each
+Black Market and at the Artifact Merchants (T7d1, `computer::stock`); **for the week**, in the fair
+variant, what its own visits left (T7c1, `computer::left`).
+
 ## 5. The player's world (T6d; the checkpoint AI-Q82)
 
 The fair variant (ADR-0030 point 14 as amended at T6d) runs the port on its player's **world**: a
@@ -96,18 +104,24 @@ copy of the game in which everything the player may not know (`docs/06-security.
 checklist is survey §5.2 (46 rows since T6e4b1, checked by row against the projection and the port's
 read sites). The tasks that build it (T6e1 to T6e4) delete what they build here.
 
-**The shape.** `GameState::world(&self, rules, viewer, seed) -> GameState`, assembled from one
-part per context, each beside its `observe` as trusted tooling (as `h3-battle`'s `world.rs`): the
-adventure map's (`AdventureState`, with its static map rebuilt for the viewer), the towns' (the
-town store and its records) and the game's own (players, treasuries, decisions, the heroes'
-details, the tavern and the pool, the streams). `choose_fair(state, rules, player, memory, rng)`,
-`choose`'s signature, draws the world's seed from `rng`, builds the world and runs the port on it,
-unchanged but for one switch: its searches' fog is `SearchFog::Human` (AI-Q41: the fair one plans
-as a human), where the faithful passes `Computer` (`plan/reach.rs` twice, `plan/field.rs`,
-`plan/danger.rs`, `start.rs`). A fair player's memory only ever sees worlds, so it holds nothing
-hidden; a host never hands one variant's memory to the other. Its battles stay
-`h3_battle_ai::choose_fair`'s (E26). The rules that call the computer's numbers (point 6: the
-level-up's default answer, the defender's split) are rules and read the game.
+**The shape.** `GameState::world(&self, rules, viewer, seed) -> GameState`, assembled from one part
+per context, each beside its `observe` as trusted tooling (as `h3-battle`'s `world.rs`): the
+adventure map's (`AdventureState`, with its static map rebuilt for the viewer), the towns' (the town
+store and its records) and the game's own (players, treasuries, decisions, the heroes' details, the
+tavern and the pool, the streams). `choose_fair(state, rules, player, memory, rng)`, `choose`'s
+signature, draws the world's seed from `rng`, builds the world and runs the port on it, unchanged
+but for one switch: its searches' fog is `SearchFog::Human` (AI-Q41: the fair one plans as a human),
+where the faithful passes `Computer` (`plan/reach.rs` twice, `plan/field.rs`, `plan/danger.rs`,
+`start.rs`). A fair player's memory only ever sees worlds, and one answer of its player's own
+listing (a dig on an event's tile, below), so it holds nothing hidden; a host never
+hands one variant's memory to the other. Its battles stay `h3_battle_ai::choose_fair`'s (E26). The
+rules that call the computer's numbers (point 6: the level-up's default answer, the defender's
+split) are rules and read the game. The defender's split (T7d5, CPU-ANS-012) is one computation for
+both variants: what it reads of the attacker (its stacks, its hero's attack and defence, that its
+Tactics is lower) the battle shows the defender from its start. The quick battle (T7d6, GAM-BAT-018,
+`faithful` alone) is a rule too: a battle with no human side opens for no seat, so neither variant
+plays it. The fight estimate (CPU-SIM-012) reads the asking hero's factor alone, always the player's
+own, so the fair one guesses no other player's (T7d4).
 
 **The properties** (each part's tests, then `choose_fair`'s; the exit's):
 
@@ -143,13 +157,16 @@ ones seen, the explored layers, the viewer's flags and knowledge, rows 1 to 3, 5
 
 **Built at T6e2** (AI-Q84: whole; `state/world/contents.rs`, its module documentation the record):
 every hidden part of a seen object, its observation's fact or a plain guess, the viewer's own
-knowledge kept: a monster at its word's least count, every guard none but a mine's (its owner's
-team's, else what its hint shows) and a bank's (the level its team's hint names); a map garrison
-at the viewer's level; what an object gives its least or none (a placed artifact's identity
-too: the observation names none); the mines', Shipyards', quests' and Black Markets' parts; the
-weekly, dwelling, camp, fountain, spring, merchant, emptied and sold blocks. What the game shows
-beside the map (a map garrison's level, an open window) is the caller's (`WorldShown`, AI-Q84);
-rows 9, 10, 12 to 16, 22, 32 to 37 and the new rows 41 to 45 are built; row 27 moved to T6e4.
+knowledge kept: a monster at its word's middle count (E31 T7c2; the least before), every guard none
+but a mine's (its owner's team's, else what its hint shows) and a bank's (the level its team's hint
+names); a map garrison at the viewer's level (its words' middle counts at two Taverns, a week's
+growth of each creature at one: E31 T7c2; one nobody owns three weeks' growth at one, and three such
+stacks of level 3 where nothing is shown: E31 T7c3); what an object gives its least or none (a
+placed artifact's identity too: the observation names none); the mines', Shipyards', quests' and
+Black Markets' parts; the weekly, dwelling, camp, fountain, spring, merchant, emptied and sold
+blocks. What the game shows beside the map (a map garrison's level, an open window) is the caller's
+(`WorldShown`, AI-Q84); rows 9, 10, 12 to 16, 22, 32 to 37 and the new rows 41 to 45 are built; row
+27 moved to T6e4.
 
 **Built at T6e3** (AI-Q85: whole; `h3_towns`' `world.rs`, `Towns::world` and `TownShown`, and
 the towns' arms of `h3_adventure`'s `world.rs` and `world/contents.rs`; their module
@@ -196,18 +213,19 @@ view, which names its garrison by object index (a leak of an index, the adventur
 until T6e4b row 27's guards. Rows 11's and 28's details, 25 and 39 are built.
 
 **Built at T6e4b1** (AI-Q87: T6e4b cut in two; the module documentation of `h3_game`'s
-`state/world.rs`, `h3_adventure`'s `state/world.rs` and `world/contents.rs` the record): every
-other player's heroes' points (row 31) their world's day maximum, none spent
-(`AdventureState::start_turn` on the world: their world's details and army, no week marks, the
-towns' sea points 0 and the seen Lighthouses' flags); another computer's kind (row 46, new: the
-original's +0x34, never shown, its heroes' movement bonus) its seat's start, 0. The viewer's open
-offer is the adventure part's (`WorldShown::offer`, the caller's): a guarded artifact's or scroll's
-named stack alone at its word's least count, a monster's price to join its count, a dwelling's
-guards' creature and word its week's guards alone at the word's least (row 27). For the world of a
-world to keep the question's guards, `question_guards` tells an artifact or scroll by its kind,
-not by what it carries (equivalent in every game: `visit_artifact` takes one that carries none
-unasked); property 1's row-27 gap is closed, two remain (T6e3's garrison-hero mark, the open
-exchange's index).
+`state/world.rs`, `h3_adventure`'s `state/world.rs` and `world/contents.rs` the record): every other
+player's heroes' points (row 31) their world's day maximum, none spent (`AdventureState::start_turn`
+on the world: their world's details and army, no week marks, the towns' sea points 0 and the seen
+Lighthouses' flags); another computer's kind (row 46, new: the original's +0x34, its heroes'
+movement bonus; the Thieves' Guild alone shows it, from level 3 since T7f4, and the world does not
+take it from there) its seat's start, 0. The viewer's open offer is the adventure part's
+(`WorldShown::offer`, the caller's): a guarded artifact's or scroll's named stack alone at its
+word's middle count, a monster's price to join its count, a dwelling's guards' creature and word its
+week's guards alone at the word's middle (row 27; the least before E31 T7c2). For the world of a
+world to keep the question's guards, `question_guards` tells an artifact or scroll by its kind, not
+by what it carries (equivalent in every game: `visit_artifact` takes one that carries none unasked);
+property 1's row-27 gap is closed, two remain (T6e3's garrison-hero mark, the open exchange's
+index).
 
 **Built at T6e4b2** (AI-Q88: whole; `h3_game`'s `state/world/grail.rs`, its module documentation
 the record; the design's "else its target" read the hidden Grail and was replaced): rows 4 and 19.
@@ -264,15 +282,33 @@ measured, better ones later):
 
 The difficulty and the players' `human` flags are public (setup facts; the difficulty has no field
 of the observation yet) and stay. **Guesses that change the play** (kept in the first version,
-measured at T6g and in increment 7's head-to-head): an empty Pandora's Box is worth 0, a garrison
-at level 0 looks free, an unvisited Seer's Hut is worth its floor and an unvisited Quest Guard
-never opens, a placed artifact is worth the least, an unknown bank is its first level,
-start-sized enemy armies underestimate the threats, the merchants and a closed Black Market are
-never bought from; another team's town is its standard set with what it shows (no Castle Gate,
-no dwelling past the second, no guild spells), its garrison hero dropped; a dwelling the player
-emptied shows its week's start again, so a fair hero may step off and back to hire, bounded by its
-points (T6g's first sweep: Sangraal's Thief Allied, 8 times in a turn). (A boat's landing on an
-event's tile, AI-STUB-45: lifted at T7a, the world keeping the refusal on the explored coast.)
+measured at T6g and in increment 7's head-to-head): an empty Pandora's Box is worth 0, a town's or a
+player's garrison at level 0 looks free, an unvisited Seer's Hut is worth its floor and an unvisited
+Quest Guard never opens, a placed artifact is worth the least, an unknown bank is its first level,
+start-sized enemy armies underestimate the threats; another team's town is its standard set with
+what it shows (no Castle Gate, no dwelling past the second, no guild spells), its garrison hero
+dropped. Three of the first version's guesses were replaced at T7c, measured by ablation: a count
+known by its word (its least, now its middle: +0.18 of the day-28 score on generated maps 0 to 99,
+where it was chosen; on fresh maps the variant then plays even, `E31-log.md` T7c2, T7c4), a garrison
+known by its creatures (one of each, now a week's growth: no gain in score, attacks lost on the
+other player's towns 24 to 13 %) and a map garrison nobody owns (empty where nothing is shown, now
+manned as maps man them: Fort Noxis 0.225 to 0.450, no other game of the duel changed, T7c3). A
+guess for a town's garrison at level 0 and a placed artifact at the mean value were tried and gained
+nothing. A dig's refusal on an event's tile is not in the world, which would show it on tiles no hero
+stands on; the policy asks its player's listing where it would dig and remembers the refusal until
+the week turns (AI-Q98, T7f3; CPU-TRN-007). (A boat's landing on an event's tile, AI-STUB-45: lifted
+at T7a, the world keeping the refusal on the explored coast.)
+
+**What the policy remembers for its world** (E31 T7c1, T7d1). The Artifact Merchants' and a Black
+Market's stock has no entry in the world while its window is closed to the player; a sold-out one
+has its entries, empty. The fair variant fills the gap itself (`h3_game::computer::stock`): it opens
+the merchants' window at a visit before it plans the purchases (CPU-TWN-029), values a stock it
+never saw at its mean over the artifacts not banned, and one it saw at what was left then
+(CPU-OBJ-017), kept in the policy's memory for the whole game. It opens no window for an artifact it
+knows is not there. And a world has no history: what its own visits emptied is full again in the
+next call's, so the policy keeps what they left until the week turns (`computer::left`,
+CPU-TRN-007). What the original gives an unexplored tile, the fair variant gives the explored tile
+that uncovers one, and a gate or monolith whose exit its world does not hold (`plan::frontier`).
 
 **The cost.** A world a call: the static map rebuilt for the viewer (XL 41 472 tiles and its
 objects), the towns, the heroes. **Measured at T6e4b2** (`h3 ai computer --worlds true`: the
@@ -304,6 +340,12 @@ neither the world's own code (a faster `TileMask::offsets` would move a dozen ot
 past their 2 % gates). The slowest game (that map, faithful profile, Impossible, fair) 307 ms a
 turn → 286 ms, under XL's 300; the sweep's numbers in `E31-log.md` T6g. The host's cache stays
 the next cut, not built.
+
+**Cut again at T7c6** (AI-Q99, `cross-lane`; no world changed): `GameState::world` builds no observation
+any more, it asks the functions of the parts it needs; `Sight` tells most objects by one bit (the
+anchors whose window holds a tile seen, those whose window is all seen); the static map's hash is
+computed only for who asks. A world on S 2.08 M → 0.63 M Ir, on XL 12.48 M → 1.96 M, its share of
+`choose_fair` 51 → 24 % and 58 → 18 %. The host's cache is still not built.
 
 **Who builds, and the cut** (AI-Q82 (1), (4)): the ai lane, `cross-lane`, all three parts; each
 task tells the owning lane in its inbox, which then owns its part with a trap (a change of what a

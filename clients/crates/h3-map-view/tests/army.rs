@@ -29,7 +29,7 @@ use h3_protocol::wire::game::{
 };
 use h3_render::Bugs;
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
-use h3_ui::message::{self, MessageBox};
+use h3_ui::message::{self, MessageBox, Style};
 use h3_ui::stats::{self, Memory};
 use h3_ui::text::Catalogue;
 use h3_ui::text::pack::Pack;
@@ -285,14 +285,39 @@ fn the_group_s_stacks_show_their_own_numbers_and_split_by_the_bars_flags() {
     let hero = view.hero_list[0];
     // No hero (E24 design §6.3): the creature's own numbers, the group's morale (one faction:
     // +1), no luck; its Dismiss as asked.
-    let stats = creature::of(&sources, &view, group(1), true, (true, None)).unwrap();
+    let stats = creature::of(
+        &sources,
+        &view,
+        group(1),
+        true,
+        (true, None),
+        Bugs::Original,
+    )
+    .unwrap();
     assert_eq!(stats.count, 6);
     assert_eq!(stats.attack.own, stats.attack.now);
     assert_eq!(stats.defense.own, stats.defense.now);
     assert_eq!(stats.speed.own, stats.speed.now);
     assert_eq!((stats.morale, stats.luck), (1, 0));
     assert_eq!(stats.account.hero_morale, Default::default());
-    assert!(creature::of(&sources, &view, group(0), true, (true, None)).is_none());
+    // One alone by its count in play (MCL-Q200), the original's the plural.
+    let mut lone = view.clone();
+    decide(&mut lone, &[(1, "base:unicorn", 1)], true);
+    for (bugs, name) in [(Bugs::Original, "many 24"), (Bugs::Fixed, "one 24")] {
+        let one = creature::of(&sources, &lone, group(1), true, (true, None), bugs).unwrap();
+        assert_eq!((one.count, one.name.as_str()), (1, name));
+    }
+    assert!(
+        creature::of(
+            &sources,
+            &view,
+            group(0),
+            true,
+            (true, None),
+            Bugs::Original
+        )
+        .is_none()
+    );
     // A group's creature the battle part lacks: none.
     let mut strange = view.clone();
     strange.decision = Some(Decision::ArmyDialog {
@@ -304,7 +329,17 @@ fn the_group_s_stacks_show_their_own_numbers_and_split_by_the_bars_flags() {
         }],
         mine: None,
     });
-    assert!(creature::of(&sources, &strange, group(0), true, (true, None)).is_none());
+    assert!(
+        creature::of(
+            &sources,
+            &strange,
+            group(0),
+            true,
+            (true, None),
+            Bugs::Original
+        )
+        .is_none()
+    );
     // A hero's stack without its facts: none.
     let mut unfaced = view.clone();
     for h in &mut unfaced.heroes {
@@ -312,15 +347,45 @@ fn the_group_s_stacks_show_their_own_numbers_and_split_by_the_bars_flags() {
             facts.stacks.clear();
         }
     }
-    assert!(creature::of(&sources, &unfaced, (hero, 0).into(), true, (true, None)).is_none());
+    assert!(
+        creature::of(
+            &sources,
+            &unfaced,
+            (hero, 0).into(),
+            true,
+            (true, None),
+            Bugs::Original
+        )
+        .is_none()
+    );
     // No army dialog open: no group.
     let closed = GameObservation {
         decision: None,
         ..view.clone()
     };
-    assert!(creature::of(&sources, &closed, group(1), true, (true, None)).is_none());
+    assert!(
+        creature::of(
+            &sources,
+            &closed,
+            group(1),
+            true,
+            (true, None),
+            Bugs::Original
+        )
+        .is_none()
+    );
     // The hero's own stack keeps its facts.
-    assert!(creature::of(&sources, &view, (hero, 0).into(), true, (true, None)).is_some());
+    assert!(
+        creature::of(
+            &sources,
+            &view,
+            (hero, 0).into(),
+            true,
+            (true, None),
+            Bugs::Original
+        )
+        .is_some()
+    );
     // A split between the bars, the hero's flag set: no bound while the hero holds two stacks.
     let shared = |from: At, to: At, keep| Shared { from, to, keep };
     let mine = |slot| At {
@@ -489,11 +554,54 @@ fn the_windows_a_click_opens_take_every_input_until_they_close() {
         centre(&c.modal.open.message, stats::OK),
         centre(&c.modal.open.message, stats::DISMISS),
     );
-    // Its Dismiss asks the question over it; Escape its no, then its yes by Enter dismisses.
+    // E24 M6 T6h (design §6.49): a right press on its morale gives its description, held over both
+    // until the button's release; every other input dropped, a second press too.
+    let morale = centre(&c.modal.open.message, stats::MORALE);
+    let popup = |open: &mut army::Open| {
+        let Answer::Described(text, picture) = open.right_press(morale, false) else {
+            panic!("no description");
+        };
+        assert_eq!(picture.as_ref().map(|p| p.def.as_str()), Some("imrl82.def"));
+        let bugs = (0, Bugs::Fixed);
+        let fonts = (&font, &font);
+        let popup = message::layout(
+            &layout.message,
+            fonts,
+            &text,
+            Style::Popup,
+            picture.as_ref(),
+            bugs,
+        );
+        assert_eq!(open.describe(popup.clone()), Answer::Changed);
+        popup
+    };
+    let alone = open.draws("PLAYERS.PAL").len();
+    let shown = popup(&mut open);
+    let [x, y] = shown.dialog.place;
+    let [w, h] = shown.dialog.shadow.unwrap();
+    assert_eq!(open.boxes()[2..], [[x, y, w, h]]);
+    assert!(open.draws("PLAYERS.PAL").len() > alone);
+    assert_eq!(open.right_press(morale, false), Answer::Nothing);
+    assert!(!open.moved(ok, false));
+    assert_eq!(open.key(Scan::plain(RETURN), "Return"), Answer::Nothing);
+    assert_eq!(open.key_up("Return"), Answer::Nothing);
+    assert_eq!(open.right_release(), Answer::Changed);
+    assert_eq!(open.boxes().len(), 2);
+    assert_eq!(open.right_release(), Answer::Nothing);
+    // The left button's press or release ends it and is taken (`popup_run_held` 0x602A40).
+    popup(&mut open);
+    assert_eq!(open.press(ok, false), Answer::Changed);
+    assert_eq!(open.release(), Answer::Nothing);
+    popup(&mut open);
+    assert_eq!(open.release(), Answer::Changed);
+    assert_eq!(open.boxes().len(), 2);
+    // Its Dismiss asks the question over it, which describes nothing; Escape its no, then its yes
+    // by Enter dismisses.
     open.moved(button, false);
     assert_eq!(open.press(button, false), Answer::Changed);
     assert_eq!(open.release(), Answer::Changed);
     assert_eq!(open.boxes().len(), 3);
+    assert_eq!(open.right_press(morale, false), Answer::Nothing);
     assert!(!open.draws("PLAYERS.PAL").is_empty());
     assert_eq!(open.key(Scan::plain(ESCAPE), "Escape"), Answer::Changed);
     assert_eq!(open.key_up("Escape"), Answer::Changed);
@@ -502,6 +610,9 @@ fn the_windows_a_click_opens_take_every_input_until_they_close() {
     assert_eq!(open.key(Scan::plain(RETURN), "Return"), Answer::Changed);
     assert_eq!(open.key_up("Return"), dismiss(ArmyRef::Hero { hero }, 0));
     assert!(open.child().is_none());
+    // A description given once its dialog closed shows nowhere.
+    assert_eq!(open.describe(shown), Answer::Changed);
+    assert_eq!(open.boxes().len(), 1);
     // The engine's view again: the click's end there (the decision as it was here).
     army::again(&mut open, &sources, &view, (&layout.army, &portraits));
     assert!(open.window.message.shown.state(army::SPLIT).disabled);
@@ -531,12 +642,30 @@ fn the_windows_a_click_opens_take_every_input_until_they_close() {
     assert_eq!(open.boxes().len(), 2);
     assert!(!open.draws("PLAYERS.PAL").is_empty());
     assert!(!open.moved(unicorns, false));
-    assert_eq!(open.press(unicorns, false), Answer::Nothing);
-    assert_eq!(open.release(), Answer::Nothing);
     assert_eq!(open.key(Scan::plain(RETURN), "Return"), Answer::Nothing);
     assert_eq!(open.key_up("Return"), Answer::Nothing);
     assert_eq!(open.right_release(), Answer::Changed);
     assert!(open.child().is_none());
+    // A left press or release ends it too, the click dropped (`popup_run_held`, R6-5).
+    for press in [true, false] {
+        let answer = open.right_press(unicorns, false);
+        opened(&mut open, answer);
+        let ended = if press {
+            open.press(unicorns, false)
+        } else {
+            open.release()
+        };
+        assert_eq!(ended, Answer::Changed);
+        assert!(open.child().is_none());
+        assert_eq!(open.right_release(), Answer::Nothing);
+    }
+    // The OK's key held as the right press comes and let go under it: no click (R5-1).
+    assert_eq!(open.key(Scan::plain(RETURN), "Return"), Answer::Changed);
+    let answer = open.right_press(unicorns, false);
+    opened(&mut open, answer);
+    assert_eq!(open.key_up("Return"), Answer::Changed);
+    assert_eq!(open.right_release(), Answer::Changed);
+    assert_eq!(open.key_up("Return"), Answer::Nothing);
     // A stack the view lacks lays out no dialog.
     let missing = Opening::Creature {
         at: At {
@@ -659,10 +788,45 @@ fn the_split_dialog_over_the_dialog_answers_with_the_engine_s_command() {
     assert_eq!(open.press(ok, false), Answer::Changed);
     assert_eq!(open.release(), Answer::Changed);
     assert!(open.child().is_none());
+    // Split by its key D (E24 M6 T9): nothing while it is disabled; its click at the key's
+    // release, none where a held popup takes that.
+    let d = Scan::plain(army::SPLIT_KEY);
+    assert_eq!(open.key(d, "D"), Answer::Nothing);
+    assert_eq!(open.key_up("D"), Answer::Nothing);
+    let stack = at(&open, slot_of(1, Bar::Upper));
+    click(&mut open, stack);
+    let frames = open.draws("PLAYERS.PAL");
+    assert_eq!(open.key(d, "D"), Answer::Changed);
+    let Answer::Open(held) = open.right_press(stack, false) else {
+        panic!("no creature dialog held");
+    };
+    let child = army::child(&mut open, &kit, &view, held);
+    open.give(child);
+    assert_eq!(open.key_up("D"), Answer::Changed);
+    assert_eq!(open.right_release(), Answer::Changed);
+    assert_eq!(open.draws("PLAYERS.PAL"), frames, "a held popup's release");
+    assert_eq!(open.key(d, "D"), Answer::Changed);
+    assert_eq!(open.key_up("D"), Answer::Changed);
+    assert_ne!(open.draws("PLAYERS.PAL"), frames, "no split mode");
+    let empty = at(&open, slot_of(4, Bar::Lower));
+    let Answer::Open(opening) = click(&mut open, empty) else {
+        panic!("no split dialog asked");
+    };
+    let child = army::child(&mut open, &kit, &view, opening);
+    open.give(child);
+    assert!(matches!(open.child(), Some(Child::Split(_))));
+    assert_eq!(open.key(Scan::plain(ESCAPE), "Escape"), Answer::Changed);
+    assert_eq!(open.key_up("Escape"), Answer::Changed);
+    assert!(open.child().is_none());
     // Its Cancel, and Escape.
     split(&mut open);
     assert_eq!(open.press([0, 0], false), Answer::Nothing);
     assert_eq!(click(&mut open, cancel), Answer::Changed);
+    assert!(open.child().is_none());
+    // Held by the left button and the right one released: clicked too (§6.63).
+    split(&mut open);
+    assert_eq!(open.press(cancel, false), Answer::Changed);
+    assert_eq!(open.right_release(), Answer::Changed);
     assert!(open.child().is_none());
     split(&mut open);
     assert_eq!(open.key(Scan::plain(ESCAPE), "Escape"), Answer::Changed);
@@ -682,7 +846,7 @@ objects = [{ def = "AVCgar10.def", class = 33, at = [13, 10], owner = 0, guards 
 view = [0, 0, 0]
 "#;
 
-/// Red's view with the exchange of its garrison (its index 3, `removable`) open.
+/// Red's view with the exchange of its garrison (`removable`) open.
 fn exchanged(removable: bool) -> (GameObservation, GameManifest) {
     // The garrison's template (Objects.txt's line: its masks, class 33).
     let garrison = "AVCgar10.def 000111111111111111111111111111111111111111111111 \
@@ -696,7 +860,6 @@ fn exchanged(removable: bool) -> (GameObservation, GameManifest) {
         .clone();
     view.decision = Some(Decision::Exchange {
         hero: view.hero_list[0],
-        garrison: 3,
         object: ObjectRef {
             object_type: shown.object_type,
             anchor: shown.anchor,
@@ -723,13 +886,7 @@ fn an_exchange_shows_the_garrison_above_its_owner_by_its_removable_flag() {
     };
     let shown = army::of(&sources, &view, &portraits()).unwrap();
     assert_eq!(shown.title, "garrison");
-    assert_eq!(
-        shown.garrison,
-        Some(army::Garrison {
-            index: 3,
-            owner: Some(0)
-        })
-    );
+    assert_eq!(shown.garrison, Some(army::Garrison { owner: Some(0) }));
     assert_eq!(
         shown.upper[2].as_ref().map(|s| (s.creature, s.count)),
         Some((24, 6))
@@ -764,7 +921,7 @@ fn an_exchange_shows_the_garrison_above_its_owner_by_its_removable_flag() {
 }
 
 #[test]
-fn the_garrison_s_stacks_show_their_own_numbers_by_its_index() {
+fn the_garrison_s_stacks_show_their_own_numbers() {
     let (view, manifest) = exchanged(true);
     let catalogue = catalogue();
     let sources = Sources {
@@ -773,28 +930,27 @@ fn the_garrison_s_stacks_show_their_own_numbers_by_its_index() {
         tables: tables(),
         catalogue: &catalogue,
     };
-    let at = |index, slot| At {
-        whose: Whose::MapGarrison(index),
+    let at = |slot| At {
+        whose: Whose::MapGarrison,
         slot,
     };
     assert_eq!(
-        at(3, 2).slot(),
+        at(2).slot(),
         ArmySlot {
-            army: ArmyRef::MapGarrison { garrison: 3 },
+            army: ArmyRef::MapGarrison {},
             slot: 2
         }
     );
     // No hero, no town: the creature's own numbers, no luck.
-    let stats = creature::of(&sources, &view, at(3, 2), true, (true, None)).unwrap();
+    let stats = creature::of(&sources, &view, at(2), true, (true, None), Bugs::Original).unwrap();
     assert_eq!(stats.count, 6);
     assert_eq!(stats.attack.own, stats.attack.now);
     assert_eq!(stats.luck, 0);
-    // Another garrison's index, an empty slot, no exchange: none.
-    assert!(creature::of(&sources, &view, at(4, 2), true, (true, None)).is_none());
-    assert!(creature::of(&sources, &view, at(3, 0), true, (true, None)).is_none());
+    // An empty slot, no exchange: none.
+    assert!(creature::of(&sources, &view, at(0), true, (true, None), Bugs::Original).is_none());
     let closed = GameObservation {
         decision: None,
         ..view
     };
-    assert!(creature::of(&sources, &closed, at(3, 2), true, (true, None)).is_none());
+    assert!(creature::of(&sources, &closed, at(2), true, (true, None), Bugs::Original).is_none());
 }

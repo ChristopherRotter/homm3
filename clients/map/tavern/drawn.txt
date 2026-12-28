@@ -5,6 +5,7 @@ cancel 33885e179eb08487
 enter a0d4ed398925bbb7
 escape 33885e179eb08487
 full c9e27b4f4efb1723
+guild 8f1259fbe271c38e
 hints b625fb5e7a9b1b79
 missing-first 07122ea8283f416e
 missing-second b716d54bbc3d5d58

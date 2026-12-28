@@ -203,13 +203,16 @@ fn a_command_tells_the_owner_the_marks_dropped_the_sums_then_the_marks_gained() 
     let mut state = jump_state(&rules, (1, None), &[(2, 1, p(9, 1))], &[]);
     let told = |before: &OwnHeroes, state: &AdventureState| {
         let mut events = Vec::new();
-        before.tell(state, &mut events);
+        before.tell(state, (&rules.0, &rules.1, &[]), &mut events);
         events
     };
     // Nothing changed: nothing told.
-    assert_eq!(told(&state.own_heroes(), &state), []);
+    assert_eq!(
+        told(&state.own_heroes((&rules.0, &rules.1, &[])), &state),
+        []
+    );
     // Gains: the sums, then each mark gained in order, to the owner alone.
-    let before = state.own_heroes();
+    let before = state.own_heroes((&rules.0, &rules.1, &[]));
     state.give_bonus(HERO, 1, 2);
     state.give_once(HERO, once(13, 0, 0));
     state.give_once(HERO, once(0, -3, 0));
@@ -246,7 +249,7 @@ fn a_command_tells_the_owner_the_marks_dropped_the_sums_then_the_marks_gained() 
     assert_eq!(told(&before, &state), gained);
     // Drops first, then the sums, then the gains: a battle's clear and a day's drop, then a
     // Pyramid's mark and the Stables' (a mark of other amounts counts as another).
-    let before = state.own_heroes();
+    let before = state.own_heroes((&rules.0, &rules.1, &[]));
     state.clear_battle_bonuses(&rules.0, &rules.1, &[HERO]);
     state.start_day(&rules.0, &rules.1, &[]);
     state.give_once(HERO, once(1, 0, -2));
@@ -273,6 +276,7 @@ fn a_command_tells_the_owner_the_marks_dropped_the_sums_then_the_marks_gained() 
                 hero: id,
                 movement: hero.movement,
                 max_movement: hero.max_movement,
+                can_move: true,
             },
             seen_by,
         }

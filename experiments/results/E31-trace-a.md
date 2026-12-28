@@ -1,5 +1,7 @@
 # E31 trace T-A — results
 
+**Played by the harness; nothing to fill in here.** The results are in `docs/epics/E31-log.md` ("T2k" days 1 to 3, "T4e2" days 1 to 7).
+
 Map file: `E31-trace-a.h3m`. Fill in the blanks below and keep this file; an agent records the results (`docs/experiments/README.md`).
 
 **Stamp `3fc36f0c`.** The map's description in the scenario list starts with "Stamp 3fc36f0c.": compare the two before you play. If they differ, the map is not this template's build: do not play it, ask for the map again.

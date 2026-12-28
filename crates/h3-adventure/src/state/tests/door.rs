@@ -32,13 +32,15 @@ fn p(x: u16, y: u16) -> Pos {
     Pos::new(x, y, 0)
 }
 
-/// The movement rules (`faithful` with both of the door's flags, or none) with the door and
-/// `[params.spells]`.
+/// The movement rules (`faithful` with both of the door's flags and, since E12 T38, AI-QUIRK-1's,
+/// or none) with the door and `[params.spells]`.
 fn rules(faithful: bool) -> Rules {
     movement_rules_with(
         faithful,
         16,
         |core| {
+            let slips = "quirk.computer.original_ai_slips".to_string();
+            core.profiles[0].quirks.push((slips, true));
             core.spell_schools = vec![SpellSchoolDef {
                 key: key("t:air"),
                 name: "Air".into(),
@@ -371,6 +373,74 @@ fn a_cast_s_tests_before_its_target_are_the_check_s() {
     );
     assert_eq!(ready(&state, RED, portal), Err(CastError::NoPoints));
     assert_eq!(ready(&state, RED, scuttle), Ok(()));
+}
+
+// covers: ADV-SPL-007, ADV-SPL-009
+#[test]
+fn the_original_computer_s_door_asks_for_no_points_and_takes_none() {
+    // E12 T38 (`ADV-QUIRK-92`; `ai_walk_dimension_door` 0x430AB0: `hero_relocate`, the spell
+    // points, the day's cast), four ways: a computer's seat under AI-QUIRK-1's flag casts it with
+    // no points left and keeps those it has, an arrival and a charged failure alike; the casts of
+    // the day, the window and the target stay the human's. A human's seat, or the flag off: as
+    // before, refused without points (126), 200 at Expert taken.
+    for (faithful, human) in [(true, false), (true, true), (false, false), (false, true)] {
+        let case = (faithful, human);
+        let rules = rules(faithful);
+        let parts = (&rules.0, &rules.1);
+        let mut state = door_world(&rules);
+        state.set_human(RED, human);
+        let computer = faithful && !human;
+        assert_eq!(state.computer_door(&rules.0, RED), computer, "{case:?}");
+        let mut tired = state.clone();
+        tired.heroes[0].movement = 0;
+        let before = tired.clone();
+        let made = cast(&mut tired, &rules, door(3, p(2, 2)));
+        let ready = before.check_cast_ready(parts, (RED, HERO), door(3, p(2, 2)));
+        let targets = listed(&before, &rules, door(3, p(0, 0)));
+        if computer {
+            let red = Viewers::NONE.with(RED);
+            assert_eq!(made, Ok((Ok(()), vec![teleported(p(0, 0), p(2, 2), red)])));
+            assert_eq!(caster(&tired), (p(2, 2), 0, 1));
+            assert_eq!(ready, Ok(()));
+            assert_eq!(targets, listed(&state, &rules, door(3, p(0, 0))));
+        } else {
+            assert_eq!(made, Err(CastError::NoPoints), "{case:?}");
+            assert_eq!(tired, before);
+            assert_eq!(ready, Err(CastError::NoPoints));
+            assert_eq!(targets, []);
+        }
+        // With points: a landing, then (`ADV-QUIRK-55`) the water, a charged failure.
+        let taken = if computer { 0 } else { 200 };
+        cast(&mut state, &rules, door(3, p(2, 2)))
+            .unwrap()
+            .0
+            .unwrap();
+        assert_eq!(caster(&state), (p(2, 2), POINTS - taken, 1), "{case:?}");
+        let failed = cast(&mut state, &rules, door(3, p(4, 0)));
+        if faithful {
+            assert_eq!(failed, Ok((Err(CastFailure::Target), vec![])));
+            assert_eq!(caster(&state), (p(2, 2), POINTS - 2 * taken, 2));
+        } else {
+            assert_eq!(failed, Err(CastError::WrongKind));
+        }
+        // The rest is the human's: the window, a free target, the day's casts.
+        for (target, error) in [
+            (p(12, 2), CastError::OutOfWindow),
+            (p(3, 0), CastError::NotFree),
+        ] {
+            assert_eq!(cast(&mut state, &rules, door(3, target)), Err(error));
+        }
+        let used = DaySpells {
+            doors: 4,
+            ..DaySpells::NONE
+        };
+        state.set_day_spells(HERO, used);
+        let refused = cast(&mut state, &rules, door(3, p(0, 0)));
+        assert_eq!(refused, Err(CastError::NoCastsLeft));
+    }
+    // A player not in the game has no door.
+    let rules = rules(true);
+    assert!(!door_world(&rules).computer_door(&rules.0, PlayerId::new(2)));
 }
 
 // covers: ADV-SPL-008, ADV-SPL-009

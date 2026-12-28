@@ -15,7 +15,8 @@
 //! panel at a moment is its last turn's start's, the battle as that turn found it ([`turns`]),
 //! with what it kept from the last human player's turn ([`kept`]). Auto Combat (E17 M5 T4c1,
 //! design §7.22) dims the panel of a turn it plays, its own button left enabled and selected
-//! ([`Autoplay`]). In the tactics phase (E17 M5 T4c2a, design §7.23) the battle's dialog has its
+//! ([`Autoplay`]). On a turn a human plays elsewhere the client leaves the options and Auto
+//! Combat's switch enabled ([`Autoplay::away`]). In the tactics phase (E17 M5 T4c2a, design §7.23) the battle's dialog has its
 //! own panel (0x46C050: the base's picture and buttons, Next Creature and Start Combat, no log),
 //! built with the spell book, Wait and Defend disabled (0x472428), which no turn's start enables;
 //! a human's turn enables the two (0x4786AB), another's disables all nine (0x46C290).
@@ -218,6 +219,11 @@ pub struct Autoplay {
     /// plays shows the button dimmed with the panel, unselected, where the reading had 0x4784F9
     /// select it; the client's profile shows it selected while on, [`Autoplay::on`]).
     pub switched: bool,
+    /// The turn is a human's who plays elsewhere (E24 M8 T10, MCL-Q178 (b): play's alone, never
+    /// the comparisons'): the options and Auto Combat's switch, the viewer's own settings, stay
+    /// enabled, the button selected while it is on ([`Autoplay::on`]); the original's dims all
+    /// seven (0x4787F6).
+    pub away: bool,
 }
 
 /// What the panel shows when the stacks of `side` (the active stack's controller; none before a
@@ -329,6 +335,17 @@ pub fn shown(
                 states.insert(id, disabled);
             }
             states.insert(AUTO_COMBAT, auto_button(true));
+            if auto.away {
+                states.insert(OPTIONS, State::default());
+                states.insert(
+                    AUTO_COMBAT,
+                    State {
+                        disabled: both,
+                        selected: auto.on,
+                        ..State::default()
+                    },
+                );
+            }
             if observation.tactics.is_some() {
                 states.insert(NEXT_CREATURE, disabled);
                 states.insert(START_COMBAT, disabled);

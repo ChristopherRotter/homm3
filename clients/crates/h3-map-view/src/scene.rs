@@ -31,12 +31,14 @@ use h3_ui::ui;
 use crate::art::{Layer, MapArt};
 use crate::clock;
 use crate::layout::AdventureLayout;
-use crate::live::{Facing, Lifted, Live, LiveBoat, LiveHero};
+use crate::live::{Facing, Lifted, Live, LiveBoat, LiveHero, Moment};
 use crate::minimap::{self, Base};
 use crate::objects::{self, DrawLists, Entry, ObjectsError, Shape, Shapes};
 use crate::panels;
 use crate::status;
 use crate::tables::{ShroudPiece, Tables};
+
+pub(crate) mod cells;
 
 /// The highest layer a cell can have (a template is at most 6 rows high, design §2.1).
 pub const MAX_LAYER: u8 = 6;
@@ -540,7 +542,10 @@ pub fn scene_in(
     if !live.chat.is_empty()
         && let Some(ui::Item::Label(label)) = layout.dialog.item(panels::id::TEXT)
     {
-        let name = |colour: u8| crate::finds::colour(&tables.texts, i32::from(colour));
+        let name = |colour: u8| {
+            let own = art.player_names.get(&colour).map(String::as_str);
+            crate::turn::seat_name(&tables.texts, colour, own)
+        };
         let lines: Vec<String> = live
             .chat
             .iter()
@@ -584,20 +589,7 @@ pub fn scene_in(
             }
         }
     }
-    let moment = live.moment;
-    let cycles = [
-        (Layer::Terrain, moment.cycles),
-        (Layer::River, moment.river_cycles),
-    ]
-    .into_iter()
-    .flat_map(|(layer, steps)| tables.layer(layer).values().map(move |art| (art, steps)))
-    .filter(|(art, _)| !art.cycles.is_empty())
-    .map(|(art, steps)| Cycle {
-        def: art.def.clone(),
-        ranges: art.cycles.clone(),
-        steps,
-    })
-    .collect();
+    let cycles = cycles(tables, live.moment);
     let [ox, oy] = live.walking.offset;
     let [x, y] = layout
         .view
@@ -613,6 +605,23 @@ pub fn scene_in(
         flags: tables.map.owners.palette.clone(),
         bugs,
     })
+}
+
+/// Every cycling DEF of the tables with the steps of `moment` (design §1.6).
+fn cycles(tables: &Tables, moment: Moment) -> Vec<Cycle> {
+    [
+        (Layer::Terrain, moment.cycles),
+        (Layer::River, moment.river_cycles),
+    ]
+    .into_iter()
+    .flat_map(|(layer, steps)| tables.layer(layer).values().map(move |art| (art, steps)))
+    .filter(|(art, _)| !art.cycles.is_empty())
+    .map(|(art, steps)| Cycle {
+        def: art.def.clone(),
+        ranges: art.cycles.clone(),
+        steps,
+    })
+    .collect()
 }
 
 /// The view being drawn.

@@ -1,0 +1,7 @@
+# Ours of each start recorded (h3map.py start --record): the digest of the screen (the
+# pointer's square masked) or, answered, of the combination and what the hero wears.
+# `<id> <sha256, 16 digits>`.
+ask 4cb1b4418cdd45b8
+held 019189b7112ae03f
+no b997f0c15d7d1834
+yes 12386a4f4c4a59a2

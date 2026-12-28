@@ -3,14 +3,36 @@
 //! `h3-view`'s (`h3-view shell`, `h3-view save`); nothing in them changed with the move. An
 //! adapter: it reads files, measures time, prints and opens the window (through `h3-sdl`).
 
+use std::io::{IsTerminal as _, Write as _};
 use std::process::ExitCode;
 
-use h3_client::{saves, shell};
+use h3_battle_client::version::{LEGAL_NOTICE, line};
+use h3_client::{install, link, saves, shell};
 
 const USAGE: &str = "\
-usage: h3-client <command> [options]
+usage: h3-client [<command> [options]]
+
+Without a command: the game, in its window (`shell --window`). It needs your own installation of
+Heroes of Might and Magic III Complete, which it only reads: the one of
+$H3_INSTALL, else the one remembered, else one found in the usual places; the first start asks for
+it when there is none. The settings, keys, scores, saves and accounts are kept in your own folder
+(Windows: %APPDATA%\\homm3; Linux: ~/.local/share/homm3), but a file of theirs in the working
+directory is used in place of the folder's: settings.toml, keys.toml, scores.toml, accounts.txt,
+pins.txt, and games with saves in it. seats.toml, the seats you hold in servers' games, lies
+beside pins.txt.
 
 commands:
+  install [<folder>]
+          remembers the installation in <folder>; without it, prints the one in use.
+  check   reads the program's own files (its tables, layouts, texts and packs) and says whether
+          they are whole; it needs no installation.
+  register-link
+          has your system start this program for h3:// links (for you alone, no administrator's
+          rights); again after moving the program.
+  unregister-link
+          takes that back.
+  open <link>
+          opens an h3:// link: not yet, a later version's.
   save --map <file> --difficulty <0-4> [--day <n>] [--player <p>]... [--duration <0-10>]
        --name <name> --out <file> [--install <dir>]
           a saved game of the shell (E27 M4 T4b1: the harness's made saves): a single game
@@ -22,8 +44,10 @@ commands:
           resource or random), every other colour the computer's; --duration the turn's
           (turndur.txt's record, default 10: unlimited).
   shell [--script <file> | --steps <file> --frames <dir> [--pointer <x>,<y>] [--input-step <ms>]
-        | --window [--scale <n>] [--keys <file>] [--scores <file>]] [--games <dir>] [--no-intro]
-        [--install <dir>]
+        | --window [--scale <n>] [--keys <file>] [--scores <file>] [--server <address>]
+                   [--wait-for-sounds on|off]
+                   [--online <connect's arguments>] [--check <s>]]
+        [--games <dir>] [--no-intro] [--install <dir>]
           the game shell's frame (E27 M2 T3a, T4). Headless by words: prints the screen on (the
           start's clips, or with --no-intro the main menu), the task that builds it and the
           words it takes; each word read (a line of standard input, or of <file>, echoed) ends
@@ -36,18 +60,39 @@ commands:
           step the viewer cannot take (h3shell.py drawn compares them with the original's).
           --window: the built screens drawn in a window (the others black), the words still
           read from standard input; High Scores' tables from the scores file (default
-          scores.toml here; E27 M4 T1b), written as Reset resets them. The load mode lists
-          the saves of --games (default games here; E27 M4 T4b1). The assets from <dir>
-          (default $H3_INSTALL, then original-data/install).
+          your scores.toml; E27 M4 T1b), written as Reset resets them. The load mode lists
+          the saves of --games (default your games; a replay's games here; E27 M4 T4b1).
+          Multiplayer's TCP/IP lists, hosts and joins the games in setup of the server at
+          <address> (a name or an address, its port 7878 unless given, or ws://…, wss://…;
+          default your settings.toml's [network] server, else the one Search names; E24 M8 T7c).
+          --online plays a seat of a server's game at once, by the arguments of `h3-map-view
+          connect` in one word (its address, the game and the seat; a part in quotes kept whole;
+          not its window's; E24 M8 T7e). --check: a server's game's view with each frame read
+          back and checked, and its record compared with the server's, for at most <s> seconds
+          (the runners'). The assets from <dir> (default $H3_INSTALL; else a window's as above, a
+          replay's a checkout's original-data/install).
+  version show the program's version, its commit and its protocol, and its licence
   help    show this message
 ";
 
 fn main() -> ExitCode {
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    // What is no text comes from a link or a mistyped path: refused where it is read, no panic.
+    let args: Vec<String> = (std::env::args_os().skip(1))
+        .map(|arg| arg.to_string_lossy().into_owned())
+        .collect();
     match args.split_first() {
-        None => help(),
+        None => start(),
         Some((command, rest)) => match command.as_str() {
             "help" | "--help" | "-h" => help(),
+            "version" | "--version" | "-V" => {
+                println!("{}", version());
+                ExitCode::SUCCESS
+            }
+            "install" => install::run(rest),
+            "check" => ended("check", shell::check().map(|line| println!("{line}"))),
+            "register-link" => link::run(true, rest),
+            "unregister-link" => link::run(false, rest),
+            "open" => ended("open", link::open(rest)),
             "save" => match saves::Options::parse(rest) {
                 Ok(options) => saves::run(&options),
                 Err(message) => usage_error(&message),
@@ -61,12 +106,62 @@ fn main() -> ExitCode {
     }
 }
 
+/// The version's line, which scripts read, and the licence below it.
+fn version() -> String {
+    format!("{}\n{LEGAL_NOTICE}", line("h3-client"))
+}
+
+/// The usage, and the licence below it.
+fn usage() -> String {
+    format!("{USAGE}\n{LEGAL_NOTICE}\n")
+}
+
+/// The player's start: the game in its window, the version and the licence on the console.
+fn start() -> ExitCode {
+    // Nobody may be listening (a desktop's start): no reason not to start.
+    let _ = writeln!(std::io::stdout(), "{}", version());
+    ended("start", shell::start())
+}
+
+/// The exit code of a command the system itself may have started (a double click, a link), its
+/// error told: on Windows the console opened for it closes with the program, so the error waits
+/// there for Enter.
+fn ended(command: &str, done: Result<(), String>) -> ExitCode {
+    let Err(e) = done else {
+        return ExitCode::SUCCESS;
+    };
+    eprintln!("h3-client {command}: {e}");
+    if cfg!(windows) && std::io::stdin().is_terminal() {
+        eprintln!("Press Enter to close.");
+        let _ = std::io::stdin().read_line(&mut String::new());
+    }
+    ExitCode::FAILURE
+}
+
 fn help() -> ExitCode {
-    print!("{USAGE}");
+    print!("{}", usage());
     ExitCode::SUCCESS
 }
 
 fn usage_error(message: &str) -> ExitCode {
-    eprint!("h3-client: {message}\n\n{USAGE}");
+    eprint!("h3-client: {message}\n\n{}", usage());
     ExitCode::from(2)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{LEGAL_NOTICE, line, usage, version};
+
+    #[test]
+    fn the_usage_and_the_version_end_with_the_licence() {
+        let usage = usage();
+        assert!(usage.starts_with("usage: h3-client "));
+        assert!(usage.ends_with(&format!("\n\n{LEGAL_NOTICE}\n")));
+        // Scripts read the version's first line.
+        let version = version();
+        assert_eq!(
+            version.split_once('\n'),
+            Some((line("h3-client").as_str(), LEGAL_NOTICE))
+        );
+    }
 }

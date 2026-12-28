@@ -27,6 +27,13 @@
 //! binaries are (`clients/scripts/check.sh`); `h3-view window --check`, `drawn` and the harness
 //! exercise it, beside its own tests.
 #![forbid(unsafe_code)]
+#![cfg_attr(
+    test,
+    allow(
+        clippy::disallowed_methods,
+        reason = "the tests write their own scratch folders (clients/clippy.toml)"
+    )
+)]
 
 pub mod account;
 pub mod aims;
@@ -38,8 +45,10 @@ pub mod boxes;
 #[cfg(test)]
 mod clicks;
 pub mod connect;
+pub mod folder;
 pub mod game_seat;
 pub mod gate;
+pub mod install;
 pub mod live;
 pub mod lods;
 pub mod log;
@@ -57,6 +66,8 @@ pub mod spellbook;
 pub mod sprite;
 pub mod stats;
 pub mod text;
+pub mod version;
 pub mod video;
 pub mod videos;
 pub mod window;
+pub mod writes;

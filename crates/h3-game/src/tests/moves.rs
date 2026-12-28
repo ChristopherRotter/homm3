@@ -67,6 +67,7 @@ fn a_move_goes_to_the_adventure_in_the_players_turn() {
                     hero: HeroId::new(0),
                     movement: hero.movement,
                     max_movement: hero.max_movement,
+                    can_move: hero.movement > 0,
                 },
                 seen_by: Viewers::NONE.with(RED),
             }),
@@ -87,6 +88,7 @@ fn movements(events: &[GameEvent]) -> Vec<(u16, u32, u32, Viewers)> {
                         hero,
                         movement,
                         max_movement,
+                        ..
                     },
                 seen_by,
             }) => Some((hero.raw(), movement, max_movement, seen_by)),

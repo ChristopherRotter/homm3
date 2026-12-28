@@ -14,7 +14,7 @@ const ALICE_SEED: &str = "a6d07dbd0bc53fa424145cbb87da7a85b49b8905044250b913940d
 const ALICE_PUBLIC: &str = "b17dbb2796b53c1c636e9a5981d6424ac5ee096b89b47223567831f435a8af14";
 
 /// A key of a fixed seed (the derivation costs 64 MiB and a moment: once is enough).
-fn key(n: u8) -> Key {
+pub(super) fn key(n: u8) -> Key {
     Key::from_seed([n; 32])
 }
 
@@ -95,7 +95,7 @@ async fn an_account_registers_logs_in_and_survives_a_restart() {
     let restored = client.login(1, "alice", &alice, None).await.unwrap();
     assert_eq!(restored, account(1, "Alice"));
     let log = std::fs::read_to_string(config.server.data.join("players.log")).unwrap();
-    assert_eq!(log.lines().count(), 2, "{log}");
+    assert_eq!(log.lines().count(), 3, "the format line first: {log}");
     assert!(log.contains(ALICE_PUBLIC), "{log}");
     client.close().await;
     again.shutdown().await;
@@ -291,7 +291,7 @@ async fn a_rekeyed_account_logs_in_with_its_new_key_only_also_after_a_restart() 
     }
     running.shutdown().await;
     let log = std::fs::read_to_string(config.server.data.join("players.log")).unwrap();
-    assert_eq!(log.lines().count(), 2, "{log}");
+    assert_eq!(log.lines().count(), 3, "the format line first: {log}");
     let again = start(&config).await.unwrap();
     let mut client = greeted(&again).await;
     let by_old = client.login(1, "alice", &old, None).await.unwrap();
@@ -368,8 +368,8 @@ async fn display_names_stay_unique_and_the_preference_is_kept() {
     let log = std::fs::read_to_string(config.server.data.join("players.log")).unwrap();
     assert_eq!(
         log.lines().count(),
-        6,
-        "two registrations, three renames, one preference: {log}"
+        7,
+        "the format, two registrations, three renames, one preference: {log}"
     );
 }
 
@@ -386,7 +386,8 @@ async fn the_operator_rebinds_an_account_while_the_server_is_stopped() {
     let busy = crate::rebind(&config, "alice", &new).unwrap_err();
     assert!(busy.0.contains("in use"), "{busy}");
     let second = start(&config).await.unwrap_err();
-    assert!(second.0.contains("in use"), "{second}");
+    assert!(second.why.0.contains("in use"), "{second}");
+    assert!(!second.lasting, "the other may stop");
     running.shutdown().await;
     let refused = [
         ("bob", new.as_str(), "no account"),
@@ -402,6 +403,12 @@ async fn the_operator_rebinds_an_account_while_the_server_is_stopped() {
         let error = crate::rebind(&config, login, key).unwrap_err();
         assert!(error.0.contains(why), "{login} {key}: {error}");
     }
+    // Where no server ever ran it makes no player log.
+    let nowhere = super::config(fast());
+    let error = crate::rebind(&nowhere, "alice", &new).unwrap_err();
+    assert!(error.0.contains("no account"), "{error}");
+    assert!(!nowhere.server.data.join("players.log").exists());
+    std::fs::remove_dir_all(&nowhere.server.data).unwrap();
     assert_eq!(crate::rebind(&config, "alice", &new).unwrap(), "Alice");
     let log = std::fs::read_to_string(config.server.data.join("players.log")).unwrap();
     assert!(log.ends_with(&format!(

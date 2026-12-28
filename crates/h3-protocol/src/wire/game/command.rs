@@ -297,6 +297,17 @@ pub enum AdventureCommand {
         /// The tiles it steps onto, in order, its own tile not included.
         path: Vec<Pos>,
     },
+    /// A flying hero's `Walk` with its stop in one command (ADV-MOV-016; E12 T39, v153): the
+    /// steps of `path` up to `stop`, then [`Answer::Stop`]; checked and refused as that `Walk`.
+    /// Never listed among the legal commands.
+    FlyTo {
+        /// The hero.
+        hero: u16,
+        /// The tiles of the whole walk, in order, its own tile not included.
+        path: Vec<Pos>,
+        /// The step it is stopped after, an index of `path` short of its last.
+        stop: u32,
+    },
 }
 
 /// An answer to a pending decision, typed by the decision's kind (`h3_game::Answer`).
@@ -541,7 +552,7 @@ pub enum HillFortAnswer {
 }
 
 /// A management command (`h3_game::Manage`, GAM-MAN-001).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum Manage {
     /// An army command: a stack moved, split or dismissed (ADV-ARM-001 to -005).
@@ -570,6 +581,15 @@ pub enum Manage {
         /// Where it goes; the artifact there is swapped back.
         to: ArtifactAt,
     },
+    /// Takes an artifact up and does `steps` with what is in hand, all of it or none (HER-ART-009;
+    /// v167, E24 M6 T9): the drops of a window's cursor, sent once nothing is on it. The actor's own
+    /// heroes' alone, at most `h3_game::MOST_HELD_STEPS` steps.
+    Held {
+        /// Where it is taken from.
+        from: ArtifactAt,
+        /// What is done with it, in order.
+        steps: Vec<HeldStep>,
+    },
     /// Assembles the combination the artifact worn at `at` completes (HER-ART-006).
     Assemble {
         /// The hero.
@@ -588,6 +608,46 @@ pub enum Manage {
     Dismiss {
         /// The hero.
         hero: u16,
+    },
+    /// Upgrades the stack in a slot of a hero's army into its upgrade specialty's target, its
+    /// count kept, for the cost difference times the count, wherever the hero is (GAM-MAN-004;
+    /// v156).
+    Upgrade {
+        /// The hero, whose specialty it is.
+        hero: u16,
+        /// The army's slot.
+        slot: u8,
+        /// The creature the stack becomes (checked against the hero's specialty).
+        target: u16,
+    },
+    /// Passes the action of the open trade, a network game's meeting of two humans' heroes, to its
+    /// other player (GAM-TEM-005; v161): the acting player's alone, in its turn or not.
+    Pass {},
+}
+
+/// A step of a held artifact (`h3_game::HeldStep`, HER-ART-009; v167): a command's
+/// ([`Manage::Held`]) and a read's ([`GameQuery::Held`](super::GameQuery::Held)).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub enum HeldStep {
+    /// Drops it on a worn position, what that held in hand then, or into a backpack.
+    Drop {
+        /// Where.
+        to: ArtifactAt,
+    },
+    /// Assembles the combination the artifact worn at `at` completes.
+    Assemble {
+        /// The hero.
+        hero: u16,
+        /// The position of a part.
+        at: u16,
+    },
+    /// Disassembles the combination worn at `at`.
+    Disassemble {
+        /// The hero.
+        hero: u16,
+        /// The combination's position.
+        at: u16,
     },
 }
 
@@ -644,12 +704,9 @@ pub enum ArmyRef {
         /// The town.
         town: u16,
     },
-    /// A map garrison's army, by the garrison's object index (E08 T114a2), while its exchange is
-    /// open (its `ExchangeOpened` names the index).
-    MapGarrison {
-        /// The garrison's object index.
-        garrison: u32,
-    },
+    /// The army of the map garrison of the actor's open exchange (E08 T114a2; without its object
+    /// index since E12 T44, v155).
+    MapGarrison {},
 }
 
 /// A place of a hero's artifacts: the hero and where.
@@ -768,11 +825,10 @@ pub enum GameReject {
     /// game.
     NotSeated {},
     /// The session's (E16 M5 T8a, v45): the game does not run: not every seat was held yet, or
-    /// (E16 M5 T8b, v46) it is paused, or (E16 M5 T20, v65) it is void (a battle the system
-    /// played reached the host's bound on its commands).
+    /// (E16 M5 T20, v65) it is void (a battle the system played reached the host's bound on its commands).
     NotStarted {},
     /// The session's (E16 M5 T8b, v46): the seat asked for a pause already since the game last
-    /// moved on.
+    /// moved on. An older record's: a whole game has no pause since v168.
     AlreadyAsked {},
     /// The session's (E16 M5 T8b, v46): the command's number is at or below the last its seat's
     /// accepted commands took, and the session keeps no answer for it (a number rejected or
@@ -846,6 +902,10 @@ pub enum GameReject {
     QuestionOpen {},
     /// The session's (E24 M8 T6c, v148): `GameAutoAnswer` without an open question.
     NoQuestion {},
+    /// The session's (E24 M8, v168): `FetchReplay` or `FetchMap` of a game that ended but whose
+    /// save the server keeps, from which it may go on: its replay, which holds every secret of the
+    /// game, is held back.
+    SaveKept {},
 }
 
 /// Auto Combat's question to a human's side (E24 M8 T6c, v148; design-m8 §8.39, E17 design
@@ -1057,6 +1117,8 @@ pub enum AdventureReject {
     PastVisit { step: u32 },
     /// The step lands where the hero may not stop.
     NoStop { step: u32 },
+    /// The hero told to fly does not fly today (E12 T39, v153).
+    NotFlying {},
     /// The step costs more than the points left.
     TooFewPoints { step: u32, cost: u32, points: u32 },
     /// The step goes onto an empty boat from water.
@@ -1126,6 +1188,10 @@ pub enum ManageReject {
         /// Why.
         error: CombineReject,
     },
+    /// A held artifact's steps leave one in hand (HER-ART-009; v167).
+    InHand {},
+    /// More steps of a held artifact than are taken in one command (v167).
+    TooManySteps {},
     /// The hero to dismiss is the actor's garrison hero, not on the map (GAM-MAN-003).
     NotOnMap {},
     /// The hero to dismiss visits a town (GAM-MAN-003).
@@ -1134,6 +1200,12 @@ pub enum ManageReject {
     Critical {},
     /// The hero to dismiss is the actor's one hero on the map, and it owns no town (GAM-MAN-003).
     LastHero {},
+    /// The hero's specialty does not upgrade the stack into the target (GAM-MAN-004; v156).
+    NoUpgrade {},
+    /// The action passed with no trade open (GAM-TEM-005; v161).
+    NoTrade {},
+    /// The trade's other player acts (GAM-TEM-005; v161).
+    NotActing {},
 }
 
 /// Why an army command was refused (`h3_adventure::ArmyCommandError`).
@@ -1175,7 +1247,7 @@ pub enum ArmyReject {
         /// The town.
         town: u16,
     },
-    /// The object index holds no map garrison (E08 T114a2).
+    /// No map garrison's exchange is open (E08 T114a2).
     NoGarrison {},
     /// The stack's army is not the actor's to take from (the one owner rule, ADV-GAR-003).
     NotOwn {},

@@ -1,0 +1,1458 @@
+0 top map 63a5e4
+0 cursor 1 1 700 300
+0 due 150
+0 counters 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 shown 0 1 0 0 0 1 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 1 0
+0 hovered -1
+0 list 0 1
+0 split 0
+0 screen 0 0 800 600 -
+33 cursor 1 1 232 470
+50 screen 0 0 800 600 -
+100 screen 0 0 800 600 -
+150 screen 0 0 800 600 b992803f0dba9f73
+150 top town 64372c
+150 counters 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0
+150 items 100:6:0 101:2:0 102:2:0 103:2:0 104:2:0 105:2:0 106:2:0 107:2:0 108:2:-1 109:2:-1 110:2:-1 111:2:-1 112:2:-1 113:2:-1 114:2:-1 115:2:1 116:2:1 117:2:1 118:2:1 119:2:1 120:2:1 121:2:1 122:2:-1 123:2:1 124:2:-1 125:2:1 126:2:0 127:2:0 128:2:0 129:2:0 130:2:0 131:2:0 132:2:0 133:2:-1 134:2:-1 135:2:-1 136:2:-1 137:2:-1 138:2:-1 139:2:-1 140:2:1 141:2:1 142:2:1 143:2:1 144:2:1 145:2:1 146:2:1 147:6:-1 148:6:-1 149:6:-1 150:6:18 151:6:-1 152:14:0 153:14:0 154:14:0 155:6:2 156:6:20 157:4:0 158:6:2 159:6:3 160:6:-1 163:4:1 164:2:0 165:2:0 166:2:0 167:2:0 168:2:0 169:2:0 170:2:0 171:2:0 172:2:-1 173:2:-1 174:2:-1 175:2:-1 176:2:-1 177:2:-1 178:2:-1 179:2:-1 1000:6:-1 1001:6:-1 1002:6:-1 1003:6:-1 1004:6:-1 1005:6:-1 1006:6:-1 1007:6:-1 1008:6:-1 1009:6:-1 1010:6:-1 1011:6:-1 1012:6:-1 1013:6:-1 1014:6:-1 1015:6:-1 30720:6:4
+150 label 108 0
+150 label 109 0
+150 label 110 0
+150 label 111 0
+150 label 112 0
+150 label 113 0
+150 label 114 0
+150 label 133 0
+150 label 134 0
+150 label 135 0
+150 label 136 0
+150 label 137 0
+150 label 138 0
+150 label 139 0
+150 label 149 [the map's text]
+150 label 160 2000
+150 label 1001 5
+150 label 1002 2
+150 label 1003 5
+150 label 1004 2
+150 label 1005 2
+150 label 1006 2
+150 label 1007 3000
+150 label 1008 [GENRLTXT:63]: 1, [GENRLTXT:64]: 1, [GENRLTXT:65]: 1
+200 screen 0 0 800 600 e50d232c7ea49680
+250 screen 0 0 800 600 5c75cdc3eddd7efb
+250 cursor 1 0 232 470
+250 due 300
+250 counters 0 2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 0 0 0 0
+300 screen 14 119 190 290 ee556efe837e4a4d
+300 due 450
+300 counters 0 3 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3 0 0 0 0
+400 screen 0 0 800 600 f057eb10d1d2d03e
+400 top hall 6437a0
+400 over 0 0 800 600
+400 over-item 0 6 -1
+400 over-item 400 6 2
+400 over-item 401 6 2
+400 over-item 402 6 2
+400 over-item 403 6 2
+400 over-item 404 6 2
+400 over-item 405 6 2
+400 over-item 406 6 2
+400 over-item 407 6 2
+400 over-item 408 6 1
+400 over-item 409 6 3
+400 over-item 410 6 2
+400 over-item 411 6 2
+400 over-item 412 6 3
+400 over-item 413 6 0
+400 over-item 414 6 2
+400 over-item 415 6 2
+400 over-item 501 6 -1
+400 over-item 502 6 -1
+400 over-item 503 6 -1 [GENRLTXT:593]
+400 over-item 600 6 -1 [CRGEN1:56]
+400 over-item 601 6 -1 [CRGEN1:57]
+400 over-item 602 6 -1 [CRGEN1:25]
+400 over-item 603 6 -1 [CRGEN1:58]
+400 over-item 604 6 -1 [CRGEN1:35]
+400 over-item 605 6 -1 [CRGEN1:5]
+400 over-item 606 6 -1 [CRGEN1:8]
+400 over-item 607 6 -1 [BLDGNEUT:1]
+400 over-item 608 6 -1 [OBJNAMES:95]
+400 over-item 609 6 -1 [OBJNAMES:87]
+400 over-item 610 6 -1 [BLDGSPEC:10]
+400 over-item 611 6 -1 [BLDGNEUT:7]
+400 over-item 612 6 -1 [BLDGNEUT:13]
+400 over-item 613 6 -1 [BLDGNEUT:16]
+400 over-item 614 6 -1 [BLDGSPEC:1]
+400 over-item 615 6 -1 [OBJNAMES:94]
+400 over-item 700 6 30
+400 over-item 701 6 31
+400 over-item 702 6 32
+400 over-item 703 6 33
+400 over-item 704 6 34
+400 over-item 705 6 35
+400 over-item 706 6 36
+400 over-item 707 6 1
+400 over-item 708 6 5
+400 over-item 709 6 6
+400 over-item 710 6 15
+400 over-item 711 6 7
+400 over-item 712 6 13
+400 over-item 713 6 16
+400 over-item 714 6 18
+400 over-item 715 6 21
+400 over-item 800 6 1
+400 over-item 801 6 1
+400 over-item 802 6 1
+400 over-item 803 6 1
+400 over-item 804 6 1
+400 over-item 805 6 1
+400 over-item 806 6 1
+400 over-item 807 6 2
+400 over-item 808 2 0
+400 over-item 809 6 1
+400 over-item 810 6 2
+400 over-item 811 6 2
+400 over-item 812 6 1
+400 over-item 813 6 0
+400 over-item 814 6 1
+400 over-item 815 6 1
+400 over-item 1000 6 -1
+400 over-item 1001 6 -1 5
+400 over-item 1002 6 -1 2
+400 over-item 1003 6 -1 5
+400 over-item 1004 6 -1 2
+400 over-item 1005 6 -1 2
+400 over-item 1006 6 -1 2
+400 over-item 1007 6 -1 3000
+400 over-item 1008 6 -1 [GENRLTXT:63]: 1, [GENRLTXT:64]: 1, [GENRLTXT:65]: 1
+400 over-item 1009 6 -1
+400 over-item 1010 6 -1
+400 over-item 1011 6 -1
+400 over-item 1012 6 -1
+400 over-item 1013 6 -1
+400 over-item 1014 6 -1
+400 over-item 1015 6 -1
+400 over-item 30720 6 0
+400 over-picture tpthchk.def 1 [OBJNAMES:94]
+400 over-picture hallcstl.def 21 [OBJNAMES:94]
+400 over-picture tpthbar.def 2
+400 over-picture tpthchk.def 1 [CRTRAITS:6][other: 7 characters]
+400 over-picture hallcstl.def 18 [CRTRAITS:6][other: 7 characters]
+400 over-picture tpthbar.def 2
+400 over-picture tpthchk.def 0 [other: 10 characters]
+400 over-picture hallcstl.def 16 [other: 10 characters]
+400 over-picture tpthbar.def 0
+400 over-picture tpthchk.def 1 [ARRAYTXT:258]
+400 over-picture hallcstl.def 13 [ARRAYTXT:258]
+400 over-picture tpthbar.def 3
+400 over-picture tpthchk.def 2 [other: 4 characters]
+400 over-picture hallcstl.def 7 [other: 4 characters]
+400 over-picture tpthbar.def 2
+400 over-picture tpthchk.def 2 [OBJNAMES:79][other: 4 characters]
+400 over-picture hallcstl.def 15 [OBJNAMES:79][other: 4 characters]
+400 over-picture tpthbar.def 2
+400 over-picture tpthchk.def 1 [OBJNAMES:87]
+400 over-picture hallcstl.def 6 [OBJNAMES:87]
+400 over-picture tpthbar.def 3
+400 over-picture tpthchk.def 0 [OBJNAMES:95]
+400 over-picture hallcstl.def 5 [OBJNAMES:95]
+400 over-picture tpthbar.def 1
+400 over-picture tpthchk.def 2 [CRTRAITS:42][other: 13 characters]
+400 over-picture hallcstl.def 1 [CRTRAITS:42][other: 13 characters]
+400 over-picture tpthbar.def 2
+400 over-picture tpthchk.def 1 [CRGEN1:8]
+400 over-picture hallcstl.def 36 [CRGEN1:8]
+400 over-picture tpthbar.def 2
+400 over-picture tpthchk.def 1 [CRGEN1:5]
+400 over-picture hallcstl.def 35 [CRGEN1:5]
+400 over-picture tpthbar.def 2
+400 over-picture tpthchk.def 1 [CRGEN1:35]
+400 over-picture hallcstl.def 34 [CRGEN1:35]
+400 over-picture tpthbar.def 2
+400 over-picture tpthchk.def 1 [CRGEN1:58]
+400 over-picture hallcstl.def 33 [CRGEN1:58]
+400 over-picture tpthbar.def 2
+400 over-picture tpthchk.def 1 [CRGEN1:25]
+400 over-picture hallcstl.def 32 [CRGEN1:25]
+400 over-picture tpthbar.def 2
+400 over-picture tpthchk.def 1 [CRGEN1:57]
+400 over-picture hallcstl.def 31 [CRGEN1:57]
+400 over-picture tpthbar.def 2
+400 over-picture tpthchk.def 1 [CRGEN1:56]
+400 over-picture hallcstl.def 30 [CRGEN1:56]
+400 over-picture tpthbar.def 2
+429 screen 108 255 242 488 82dd035f7a9ef1e0
+429 cursor 1 0 108 255
+450 screen 336 558 410 571 face580f8d1483ad
+450 over 0 0 800 600
+450 over-item 0 6 -1
+450 over-item 400 6 2
+450 over-item 401 6 2
+450 over-item 402 6 2
+450 over-item 403 6 2
+450 over-item 404 6 2
+450 over-item 405 6 2
+450 over-item 406 6 2
+450 over-item 407 6 2
+450 over-item 408 6 1
+450 over-item 409 6 3
+450 over-item 410 6 2
+450 over-item 411 6 2
+450 over-item 412 6 3
+450 over-item 413 6 0
+450 over-item 414 6 2
+450 over-item 415 6 2
+450 over-item 501 6 -1
+450 over-item 502 6 -1 [HALLINFO:9]
+450 over-item 503 6 -1 [GENRLTXT:593]
+450 over-item 600 6 -1 [CRGEN1:56]
+450 over-item 601 6 -1 [CRGEN1:57]
+450 over-item 602 6 -1 [CRGEN1:25]
+450 over-item 603 6 -1 [CRGEN1:58]
+450 over-item 604 6 -1 [CRGEN1:35]
+450 over-item 605 6 -1 [CRGEN1:5]
+450 over-item 606 6 -1 [CRGEN1:8]
+450 over-item 607 6 -1 [BLDGNEUT:1]
+450 over-item 608 6 -1 [OBJNAMES:95]
+450 over-item 609 6 -1 [OBJNAMES:87]
+450 over-item 610 6 -1 [BLDGSPEC:10]
+450 over-item 611 6 -1 [BLDGNEUT:7]
+450 over-item 612 6 -1 [BLDGNEUT:13]
+450 over-item 613 6 -1 [BLDGNEUT:16]
+450 over-item 614 6 -1 [BLDGSPEC:1]
+450 over-item 615 6 -1 [OBJNAMES:94]
+450 over-item 700 6 30
+450 over-item 701 6 31
+450 over-item 702 6 32
+450 over-item 703 6 33
+450 over-item 704 6 34
+450 over-item 705 6 35
+450 over-item 706 6 36
+450 over-item 707 6 1
+450 over-item 708 6 5
+450 over-item 709 6 6
+450 over-item 710 6 15
+450 over-item 711 6 7
+450 over-item 712 6 13
+450 over-item 713 6 16
+450 over-item 714 6 18
+450 over-item 715 6 21
+450 over-item 800 6 1
+450 over-item 801 6 1
+450 over-item 802 6 1
+450 over-item 803 6 1
+450 over-item 804 6 1
+450 over-item 805 6 1
+450 over-item 806 6 1
+450 over-item 807 6 2
+450 over-item 808 2 0
+450 over-item 809 6 1
+450 over-item 810 6 2
+450 over-item 811 6 2
+450 over-item 812 6 1
+450 over-item 813 6 0
+450 over-item 814 6 1
+450 over-item 815 6 1
+450 over-item 1000 6 -1
+450 over-item 1001 6 -1 5
+450 over-item 1002 6 -1 2
+450 over-item 1003 6 -1 5
+450 over-item 1004 6 -1 2
+450 over-item 1005 6 -1 2
+450 over-item 1006 6 -1 2
+450 over-item 1007 6 -1 3000
+450 over-item 1008 6 -1 [GENRLTXT:63]: 1, [GENRLTXT:64]: 1, [GENRLTXT:65]: 1
+450 over-item 1009 6 -1
+450 over-item 1010 6 -1
+450 over-item 1011 6 -1
+450 over-item 1012 6 -1
+450 over-item 1013 6 -1
+450 over-item 1014 6 -1
+450 over-item 1015 6 -1
+450 over-item 30720 6 0
+450 over-picture tpthchk.def 1 [OBJNAMES:94]
+450 over-picture hallcstl.def 21 [OBJNAMES:94]
+450 over-picture tpthbar.def 2
+450 over-picture tpthchk.def 1 [CRTRAITS:6][other: 7 characters]
+450 over-picture hallcstl.def 18 [CRTRAITS:6][other: 7 characters]
+450 over-picture tpthbar.def 2
+450 over-picture tpthchk.def 0 [other: 10 characters]
+450 over-picture hallcstl.def 16 [other: 10 characters]
+450 over-picture tpthbar.def 0
+450 over-picture tpthchk.def 1 [ARRAYTXT:258]
+450 over-picture hallcstl.def 13 [ARRAYTXT:258]
+450 over-picture tpthbar.def 3
+450 over-picture tpthchk.def 2 [other: 4 characters]
+450 over-picture hallcstl.def 7 [other: 4 characters]
+450 over-picture tpthbar.def 2
+450 over-picture tpthchk.def 2 [OBJNAMES:79][other: 4 characters]
+450 over-picture hallcstl.def 15 [OBJNAMES:79][other: 4 characters]
+450 over-picture tpthbar.def 2
+450 over-picture tpthchk.def 1 [OBJNAMES:87]
+450 over-picture hallcstl.def 6 [OBJNAMES:87]
+450 over-picture tpthbar.def 3
+450 over-picture tpthchk.def 0 [OBJNAMES:95]
+450 over-picture hallcstl.def 5 [OBJNAMES:95]
+450 over-picture tpthbar.def 1
+450 over-picture tpthchk.def 2 [CRTRAITS:42][other: 13 characters]
+450 over-picture hallcstl.def 1 [CRTRAITS:42][other: 13 characters]
+450 over-picture tpthbar.def 2
+450 over-picture tpthchk.def 1 [CRGEN1:8]
+450 over-picture hallcstl.def 36 [CRGEN1:8]
+450 over-picture tpthbar.def 2
+450 over-picture tpthchk.def 1 [CRGEN1:5]
+450 over-picture hallcstl.def 35 [CRGEN1:5]
+450 over-picture tpthbar.def 2
+450 over-picture tpthchk.def 1 [CRGEN1:35]
+450 over-picture hallcstl.def 34 [CRGEN1:35]
+450 over-picture tpthbar.def 2
+450 over-picture tpthchk.def 1 [CRGEN1:58]
+450 over-picture hallcstl.def 33 [CRGEN1:58]
+450 over-picture tpthbar.def 2
+450 over-picture tpthchk.def 1 [CRGEN1:25]
+450 over-picture hallcstl.def 32 [CRGEN1:25]
+450 over-picture tpthbar.def 2
+450 over-picture tpthchk.def 1 [CRGEN1:57]
+450 over-picture hallcstl.def 31 [CRGEN1:57]
+450 over-picture tpthbar.def 2
+450 over-picture tpthchk.def 1 [CRGEN1:56]
+450 over-picture hallcstl.def 30 [CRGEN1:56]
+450 over-picture tpthbar.def 2
+550 screen 202 40 605 571 3e90cf3b592a9eb7
+550 top build 643944
+550 over 202 40 395 520
+550 over-item 1 6 -1
+550 over-item 2 6 5
+550 over-item 3 6 -1 [GENRLTXT:596]
+550 over-item 4 6 -1 [other: 3 characters][OBJNAMES:95][other: 47 characters]
+550 over-item 5 6 -1 [GENRLTXT:220]
+550 over-item 6 6 -1
+550 over-item 7 6 -1
+550 over-item 8 6 -1
+550 over-item 9 6 -1
+550 over-item 30721 6 0
+550 over-item 30722 6 0
+550 over-picture resource.def 6
+550 over-picture resource.def 0
+550 over-picture hallcstl.def 5
+561 screen 108 72 506 273 98e78e1c3f9926f1
+561 cursor 1 0 496 72
+700 screen 345 486 556 547 f0690968334969ab
+700 over 202 40 395 520
+700 over-item 1 6 -1
+700 over-item 2 6 5
+700 over-item 3 6 -1 [GENRLTXT:596]
+700 over-item 4 6 -1 [other: 3 characters][OBJNAMES:95][other: 47 characters]
+700 over-item 5 6 -1 [GENRLTXT:220]
+700 over-item 6 6 -1
+700 over-item 7 6 -1 [GENRLTXT:597]
+700 over-item 8 6 -1
+700 over-item 9 6 -1
+700 over-item 30721 7 0
+700 over-item 30722 6 0
+700 over-picture resource.def 6
+700 over-picture resource.def 0
+700 over-picture hallcstl.def 5
+726 screen 496 72 534 519 f735a003e428cb85
+726 cursor 1 0 524 501
+750 screen 492 486 556 516 4df9a5e36118b83d
+750 over 202 40 395 520
+750 over-item 1 6 -1
+750 over-item 2 6 5
+750 over-item 3 6 -1 [GENRLTXT:596]
+750 over-item 4 6 -1 [other: 3 characters][OBJNAMES:95][other: 47 characters]
+750 over-item 5 6 -1 [GENRLTXT:220]
+750 over-item 6 6 -1
+750 over-item 7 6 -1 [GENRLTXT:597]
+750 over-item 8 6 -1
+750 over-item 9 6 -1
+750 over-item 30721 6 0
+750 over-item 30722 6 0
+750 over-picture resource.def 6
+750 over-picture resource.def 0
+750 over-picture hallcstl.def 5
+759 screen 300 300 534 519 fe86e517dbc84ceb
+759 cursor 1 0 300 300
+800 screen 492 486 556 516 0dd986b574f08776
+800 over 202 40 395 520
+800 over-item 1 6 -1
+800 over-item 2 6 5
+800 over-item 3 6 -1 [GENRLTXT:596]
+800 over-item 4 6 -1 [other: 3 characters][OBJNAMES:95][other: 47 characters]
+800 over-item 5 6 -1 [GENRLTXT:220]
+800 over-item 6 6 -1
+800 over-item 7 6 -1 [GENRLTXT:597]
+800 over-item 8 6 -1
+800 over-item 9 6 -1
+800 over-item 30721 7 0
+800 over-item 30722 6 0
+800 over-picture resource.def 6
+800 over-picture resource.def 0
+800 over-picture hallcstl.def 5
+825 screen 300 300 534 519 f735a003e428cb85
+825 cursor 1 0 524 501
+850 screen 492 486 556 516 4df9a5e36118b83d
+850 over 202 40 395 520
+850 over-item 1 6 -1
+850 over-item 2 6 5
+850 over-item 3 6 -1 [GENRLTXT:596]
+850 over-item 4 6 -1 [other: 3 characters][OBJNAMES:95][other: 47 characters]
+850 over-item 5 6 -1 [GENRLTXT:220]
+850 over-item 6 6 -1
+850 over-item 7 6 -1 [GENRLTXT:597]
+850 over-item 8 6 -1
+850 over-item 9 6 -1
+850 over-item 30721 6 0
+850 over-item 30722 6 0
+850 over-picture resource.def 6
+850 over-picture resource.def 0
+850 over-picture hallcstl.def 5
+858 screen 300 300 534 519 fe86e517dbc84ceb
+858 cursor 1 0 300 300
+900 screen 345 537 454 547 20bd13090d79a7a3
+900 over 202 40 395 520
+900 over-item 1 6 -1
+900 over-item 2 6 5
+900 over-item 3 6 -1 [GENRLTXT:596]
+900 over-item 4 6 -1 [other: 3 characters][OBJNAMES:95][other: 47 characters]
+900 over-item 5 6 -1 [GENRLTXT:220]
+900 over-item 6 6 -1
+900 over-item 7 6 -1
+900 over-item 8 6 -1
+900 over-item 9 6 -1
+900 over-item 30721 6 0
+900 over-item 30722 6 0
+900 over-picture resource.def 6
+900 over-picture resource.def 0
+900 over-picture hallcstl.def 5
+950 screen 247 486 437 547 afd32a29dd7c5fd5
+950 over 202 40 395 520
+950 over-item 1 6 -1
+950 over-item 2 6 5
+950 over-item 3 6 -1 [GENRLTXT:596]
+950 over-item 4 6 -1 [other: 3 characters][OBJNAMES:95][other: 47 characters]
+950 over-item 5 6 -1 [GENRLTXT:220]
+950 over-item 6 6 -1
+950 over-item 7 6 -1 [GENRLTXT:596]
+950 over-item 8 6 -1
+950 over-item 9 6 -1
+950 over-item 30721 6 0
+950 over-item 30722 7 0
+950 over-picture resource.def 6
+950 over-picture resource.def 0
+950 over-picture hallcstl.def 5
+957 screen 278 300 310 519 c46dd8ac687db70b
+957 cursor 1 0 278 501
+1000 screen 247 486 311 516 e2be46cfc698aa00
+1000 over 202 40 395 520
+1000 over-item 1 6 -1
+1000 over-item 2 6 5
+1000 over-item 3 6 -1 [GENRLTXT:596]
+1000 over-item 4 6 -1 [other: 3 characters][OBJNAMES:95][other: 47 characters]
+1000 over-item 5 6 -1 [GENRLTXT:220]
+1000 over-item 6 6 -1
+1000 over-item 7 6 -1 [GENRLTXT:596]
+1000 over-item 8 6 -1
+1000 over-item 9 6 -1
+1000 over-item 30721 6 0
+1000 over-item 30722 6 0
+1000 over-picture resource.def 6
+1000 over-picture resource.def 0
+1000 over-picture hallcstl.def 5
+1023 screen 278 300 310 519 f4d9c34b33aa6a79
+1023 cursor 1 0 300 300
+1050 screen 362 537 437 547 20bd13090d79a7a3
+1050 over 202 40 395 520
+1050 over-item 1 6 -1
+1050 over-item 2 6 5
+1050 over-item 3 6 -1 [GENRLTXT:596]
+1050 over-item 4 6 -1 [other: 3 characters][OBJNAMES:95][other: 47 characters]
+1050 over-item 5 6 -1 [GENRLTXT:220]
+1050 over-item 6 6 -1
+1050 over-item 7 6 -1
+1050 over-item 8 6 -1
+1050 over-item 9 6 -1
+1050 over-item 30721 6 0
+1050 over-item 30722 6 0
+1050 over-picture resource.def 6
+1050 over-picture resource.def 0
+1050 over-picture hallcstl.def 5
+1100 screen 345 486 556 547 0dd986b574f08776
+1100 over 202 40 395 520
+1100 over-item 1 6 -1
+1100 over-item 2 6 5
+1100 over-item 3 6 -1 [GENRLTXT:596]
+1100 over-item 4 6 -1 [other: 3 characters][OBJNAMES:95][other: 47 characters]
+1100 over-item 5 6 -1 [GENRLTXT:220]
+1100 over-item 6 6 -1
+1100 over-item 7 6 -1 [GENRLTXT:597]
+1100 over-item 8 6 -1
+1100 over-item 9 6 -1
+1100 over-item 30721 7 0
+1100 over-item 30722 6 0
+1100 over-picture resource.def 6
+1100 over-picture resource.def 0
+1100 over-picture hallcstl.def 5
+1122 screen 300 300 534 519 f735a003e428cb85
+1122 cursor 1 0 524 501
+1150 screen 202 40 605 571 809fbc96801f0907
+1150 top hall 6437a0
+1150 over 0 0 800 600
+1150 over-item 0 6 -1
+1150 over-item 400 6 2
+1150 over-item 401 6 2
+1150 over-item 402 6 2
+1150 over-item 403 6 2
+1150 over-item 404 6 2
+1150 over-item 405 6 2
+1150 over-item 406 6 2
+1150 over-item 407 6 2
+1150 over-item 408 6 1
+1150 over-item 409 6 3
+1150 over-item 410 6 2
+1150 over-item 411 6 2
+1150 over-item 412 6 3
+1150 over-item 413 6 0
+1150 over-item 414 6 2
+1150 over-item 415 6 2
+1150 over-item 501 6 -1
+1150 over-item 502 6 -1 [HALLINFO:5]
+1150 over-item 503 6 -1 [GENRLTXT:593]
+1150 over-item 600 6 -1 [CRGEN1:56]
+1150 over-item 601 6 -1 [CRGEN1:57]
+1150 over-item 602 6 -1 [CRGEN1:25]
+1150 over-item 603 6 -1 [CRGEN1:58]
+1150 over-item 604 6 -1 [CRGEN1:35]
+1150 over-item 605 6 -1 [CRGEN1:5]
+1150 over-item 606 6 -1 [CRGEN1:8]
+1150 over-item 607 6 -1 [BLDGNEUT:1]
+1150 over-item 608 6 -1 [OBJNAMES:95]
+1150 over-item 609 6 -1 [OBJNAMES:87]
+1150 over-item 610 6 -1 [BLDGSPEC:10]
+1150 over-item 611 6 -1 [BLDGNEUT:7]
+1150 over-item 612 6 -1 [BLDGNEUT:13]
+1150 over-item 613 6 -1 [BLDGNEUT:16]
+1150 over-item 614 6 -1 [BLDGSPEC:1]
+1150 over-item 615 6 -1 [OBJNAMES:94]
+1150 over-item 700 6 30
+1150 over-item 701 6 31
+1150 over-item 702 6 32
+1150 over-item 703 6 33
+1150 over-item 704 6 34
+1150 over-item 705 6 35
+1150 over-item 706 6 36
+1150 over-item 707 6 1
+1150 over-item 708 7 5
+1150 over-item 709 6 6
+1150 over-item 710 6 15
+1150 over-item 711 6 7
+1150 over-item 712 6 13
+1150 over-item 713 6 16
+1150 over-item 714 6 18
+1150 over-item 715 6 21
+1150 over-item 800 6 1
+1150 over-item 801 6 1
+1150 over-item 802 6 1
+1150 over-item 803 6 1
+1150 over-item 804 6 1
+1150 over-item 805 6 1
+1150 over-item 806 6 1
+1150 over-item 807 6 2
+1150 over-item 808 2 0
+1150 over-item 809 6 1
+1150 over-item 810 6 2
+1150 over-item 811 6 2
+1150 over-item 812 6 1
+1150 over-item 813 6 0
+1150 over-item 814 6 1
+1150 over-item 815 6 1
+1150 over-item 1000 6 -1
+1150 over-item 1001 6 -1 5
+1150 over-item 1002 6 -1 2
+1150 over-item 1003 6 -1 5
+1150 over-item 1004 6 -1 2
+1150 over-item 1005 6 -1 2
+1150 over-item 1006 6 -1 2
+1150 over-item 1007 6 -1 3000
+1150 over-item 1008 6 -1 [GENRLTXT:63]: 1, [GENRLTXT:64]: 1, [GENRLTXT:65]: 1
+1150 over-item 1009 6 -1
+1150 over-item 1010 6 -1
+1150 over-item 1011 6 -1
+1150 over-item 1012 6 -1
+1150 over-item 1013 6 -1
+1150 over-item 1014 6 -1
+1150 over-item 1015 6 -1
+1150 over-item 30720 6 0
+1150 over-picture tpthchk.def 1 [OBJNAMES:94]
+1150 over-picture hallcstl.def 21 [OBJNAMES:94]
+1150 over-picture tpthbar.def 2
+1150 over-picture tpthchk.def 1 [CRTRAITS:6][other: 7 characters]
+1150 over-picture hallcstl.def 18 [CRTRAITS:6][other: 7 characters]
+1150 over-picture tpthbar.def 2
+1150 over-picture tpthchk.def 0 [other: 10 characters]
+1150 over-picture hallcstl.def 16 [other: 10 characters]
+1150 over-picture tpthbar.def 0
+1150 over-picture tpthchk.def 1 [ARRAYTXT:258]
+1150 over-picture hallcstl.def 13 [ARRAYTXT:258]
+1150 over-picture tpthbar.def 3
+1150 over-picture tpthchk.def 2 [other: 4 characters]
+1150 over-picture hallcstl.def 7 [other: 4 characters]
+1150 over-picture tpthbar.def 2
+1150 over-picture tpthchk.def 2 [OBJNAMES:79][other: 4 characters]
+1150 over-picture hallcstl.def 15 [OBJNAMES:79][other: 4 characters]
+1150 over-picture tpthbar.def 2
+1150 over-picture tpthchk.def 1 [OBJNAMES:87]
+1150 over-picture hallcstl.def 6 [OBJNAMES:87]
+1150 over-picture tpthbar.def 3
+1150 over-picture tpthchk.def 0 [OBJNAMES:95]
+1150 over-picture hallcstl.def 5 [OBJNAMES:95]
+1150 over-picture tpthbar.def 1
+1150 over-picture tpthchk.def 2 [CRTRAITS:42][other: 13 characters]
+1150 over-picture hallcstl.def 1 [CRTRAITS:42][other: 13 characters]
+1150 over-picture tpthbar.def 2
+1150 over-picture tpthchk.def 1 [CRGEN1:8]
+1150 over-picture hallcstl.def 36 [CRGEN1:8]
+1150 over-picture tpthbar.def 2
+1150 over-picture tpthchk.def 1 [CRGEN1:5]
+1150 over-picture hallcstl.def 35 [CRGEN1:5]
+1150 over-picture tpthbar.def 2
+1150 over-picture tpthchk.def 1 [CRGEN1:35]
+1150 over-picture hallcstl.def 34 [CRGEN1:35]
+1150 over-picture tpthbar.def 2
+1150 over-picture tpthchk.def 1 [CRGEN1:58]
+1150 over-picture hallcstl.def 33 [CRGEN1:58]
+1150 over-picture tpthbar.def 2
+1150 over-picture tpthchk.def 1 [CRGEN1:25]
+1150 over-picture hallcstl.def 32 [CRGEN1:25]
+1150 over-picture tpthbar.def 2
+1150 over-picture tpthchk.def 1 [CRGEN1:57]
+1150 over-picture hallcstl.def 31 [CRGEN1:57]
+1150 over-picture tpthbar.def 2
+1150 over-picture tpthchk.def 1 [CRGEN1:56]
+1150 over-picture hallcstl.def 30 [CRGEN1:56]
+1150 over-picture tpthbar.def 2
+1250 screen 290 556 796 596 45dc7eca542a8a47
+1250 over 0 0 800 600
+1250 over-item 0 6 -1
+1250 over-item 400 6 2
+1250 over-item 401 6 2
+1250 over-item 402 6 2
+1250 over-item 403 6 2
+1250 over-item 404 6 2
+1250 over-item 405 6 2
+1250 over-item 406 6 2
+1250 over-item 407 6 2
+1250 over-item 408 6 1
+1250 over-item 409 6 3
+1250 over-item 410 6 2
+1250 over-item 411 6 2
+1250 over-item 412 6 3
+1250 over-item 413 6 0
+1250 over-item 414 6 2
+1250 over-item 415 6 2
+1250 over-item 501 6 -1
+1250 over-item 502 6 -1 [HALLINFO:8]
+1250 over-item 503 6 -1 [GENRLTXT:593]
+1250 over-item 600 6 -1 [CRGEN1:56]
+1250 over-item 601 6 -1 [CRGEN1:57]
+1250 over-item 602 6 -1 [CRGEN1:25]
+1250 over-item 603 6 -1 [CRGEN1:58]
+1250 over-item 604 6 -1 [CRGEN1:35]
+1250 over-item 605 6 -1 [CRGEN1:5]
+1250 over-item 606 6 -1 [CRGEN1:8]
+1250 over-item 607 6 -1 [BLDGNEUT:1]
+1250 over-item 608 6 -1 [OBJNAMES:95]
+1250 over-item 609 6 -1 [OBJNAMES:87]
+1250 over-item 610 6 -1 [BLDGSPEC:10]
+1250 over-item 611 6 -1 [BLDGNEUT:7]
+1250 over-item 612 6 -1 [BLDGNEUT:13]
+1250 over-item 613 6 -1 [BLDGNEUT:16]
+1250 over-item 614 6 -1 [BLDGSPEC:1]
+1250 over-item 615 6 -1 [OBJNAMES:94]
+1250 over-item 700 6 30
+1250 over-item 701 6 31
+1250 over-item 702 6 32
+1250 over-item 703 6 33
+1250 over-item 704 6 34
+1250 over-item 705 6 35
+1250 over-item 706 6 36
+1250 over-item 707 6 1
+1250 over-item 708 7 5
+1250 over-item 709 6 6
+1250 over-item 710 6 15
+1250 over-item 711 6 7
+1250 over-item 712 6 13
+1250 over-item 713 6 16
+1250 over-item 714 6 18
+1250 over-item 715 6 21
+1250 over-item 800 6 1
+1250 over-item 801 6 1
+1250 over-item 802 6 1
+1250 over-item 803 6 1
+1250 over-item 804 6 1
+1250 over-item 805 6 1
+1250 over-item 806 6 1
+1250 over-item 807 6 2
+1250 over-item 808 2 0
+1250 over-item 809 6 1
+1250 over-item 810 6 2
+1250 over-item 811 6 2
+1250 over-item 812 6 1
+1250 over-item 813 6 0
+1250 over-item 814 6 1
+1250 over-item 815 6 1
+1250 over-item 1000 6 -1
+1250 over-item 1001 6 -1 5
+1250 over-item 1002 6 -1 2
+1250 over-item 1003 6 -1 5
+1250 over-item 1004 6 -1 2
+1250 over-item 1005 6 -1 2
+1250 over-item 1006 6 -1 2
+1250 over-item 1007 6 -1 3000
+1250 over-item 1008 6 -1 [GENRLTXT:63]: 1, [GENRLTXT:64]: 1, [GENRLTXT:65]: 1
+1250 over-item 1009 6 -1
+1250 over-item 1010 6 -1
+1250 over-item 1011 6 -1
+1250 over-item 1012 6 -1
+1250 over-item 1013 6 -1
+1250 over-item 1014 6 -1
+1250 over-item 1015 6 -1
+1250 over-item 30720 7 0
+1250 over-picture tpthchk.def 1 [OBJNAMES:94]
+1250 over-picture hallcstl.def 21 [OBJNAMES:94]
+1250 over-picture tpthbar.def 2
+1250 over-picture tpthchk.def 1 [CRTRAITS:6][other: 7 characters]
+1250 over-picture hallcstl.def 18 [CRTRAITS:6][other: 7 characters]
+1250 over-picture tpthbar.def 2
+1250 over-picture tpthchk.def 0 [other: 10 characters]
+1250 over-picture hallcstl.def 16 [other: 10 characters]
+1250 over-picture tpthbar.def 0
+1250 over-picture tpthchk.def 1 [ARRAYTXT:258]
+1250 over-picture hallcstl.def 13 [ARRAYTXT:258]
+1250 over-picture tpthbar.def 3
+1250 over-picture tpthchk.def 2 [other: 4 characters]
+1250 over-picture hallcstl.def 7 [other: 4 characters]
+1250 over-picture tpthbar.def 2
+1250 over-picture tpthchk.def 2 [OBJNAMES:79][other: 4 characters]
+1250 over-picture hallcstl.def 15 [OBJNAMES:79][other: 4 characters]
+1250 over-picture tpthbar.def 2
+1250 over-picture tpthchk.def 1 [OBJNAMES:87]
+1250 over-picture hallcstl.def 6 [OBJNAMES:87]
+1250 over-picture tpthbar.def 3
+1250 over-picture tpthchk.def 0 [OBJNAMES:95]
+1250 over-picture hallcstl.def 5 [OBJNAMES:95]
+1250 over-picture tpthbar.def 1
+1250 over-picture tpthchk.def 2 [CRTRAITS:42][other: 13 characters]
+1250 over-picture hallcstl.def 1 [CRTRAITS:42][other: 13 characters]
+1250 over-picture tpthbar.def 2
+1250 over-picture tpthchk.def 1 [CRGEN1:8]
+1250 over-picture hallcstl.def 36 [CRGEN1:8]
+1250 over-picture tpthbar.def 2
+1250 over-picture tpthchk.def 1 [CRGEN1:5]
+1250 over-picture hallcstl.def 35 [CRGEN1:5]
+1250 over-picture tpthbar.def 2
+1250 over-picture tpthchk.def 1 [CRGEN1:35]
+1250 over-picture hallcstl.def 34 [CRGEN1:35]
+1250 over-picture tpthbar.def 2
+1250 over-picture tpthchk.def 1 [CRGEN1:58]
+1250 over-picture hallcstl.def 33 [CRGEN1:58]
+1250 over-picture tpthbar.def 2
+1250 over-picture tpthchk.def 1 [CRGEN1:25]
+1250 over-picture hallcstl.def 32 [CRGEN1:25]
+1250 over-picture tpthbar.def 2
+1250 over-picture tpthchk.def 1 [CRGEN1:57]
+1250 over-picture hallcstl.def 31 [CRGEN1:57]
+1250 over-picture tpthbar.def 2
+1250 over-picture tpthchk.def 1 [CRGEN1:56]
+1250 over-picture hallcstl.def 30 [CRGEN1:56]
+1250 over-picture tpthbar.def 2
+1254 screen 524 501 782 594 453df9c72c3d5e95
+1254 cursor 1 0 772 576
+1300 screen 748 556 796 596 5259fe344fa13579
+1300 over 0 0 800 600
+1300 over-item 0 6 -1
+1300 over-item 400 6 2
+1300 over-item 401 6 2
+1300 over-item 402 6 2
+1300 over-item 403 6 2
+1300 over-item 404 6 2
+1300 over-item 405 6 2
+1300 over-item 406 6 2
+1300 over-item 407 6 2
+1300 over-item 408 6 1
+1300 over-item 409 6 3
+1300 over-item 410 6 2
+1300 over-item 411 6 2
+1300 over-item 412 6 3
+1300 over-item 413 6 0
+1300 over-item 414 6 2
+1300 over-item 415 6 2
+1300 over-item 501 6 -1
+1300 over-item 502 6 -1 [HALLINFO:8]
+1300 over-item 503 6 -1 [GENRLTXT:593]
+1300 over-item 600 6 -1 [CRGEN1:56]
+1300 over-item 601 6 -1 [CRGEN1:57]
+1300 over-item 602 6 -1 [CRGEN1:25]
+1300 over-item 603 6 -1 [CRGEN1:58]
+1300 over-item 604 6 -1 [CRGEN1:35]
+1300 over-item 605 6 -1 [CRGEN1:5]
+1300 over-item 606 6 -1 [CRGEN1:8]
+1300 over-item 607 6 -1 [BLDGNEUT:1]
+1300 over-item 608 6 -1 [OBJNAMES:95]
+1300 over-item 609 6 -1 [OBJNAMES:87]
+1300 over-item 610 6 -1 [BLDGSPEC:10]
+1300 over-item 611 6 -1 [BLDGNEUT:7]
+1300 over-item 612 6 -1 [BLDGNEUT:13]
+1300 over-item 613 6 -1 [BLDGNEUT:16]
+1300 over-item 614 6 -1 [BLDGSPEC:1]
+1300 over-item 615 6 -1 [OBJNAMES:94]
+1300 over-item 700 6 30
+1300 over-item 701 6 31
+1300 over-item 702 6 32
+1300 over-item 703 6 33
+1300 over-item 704 6 34
+1300 over-item 705 6 35
+1300 over-item 706 6 36
+1300 over-item 707 6 1
+1300 over-item 708 7 5
+1300 over-item 709 6 6
+1300 over-item 710 6 15
+1300 over-item 711 6 7
+1300 over-item 712 6 13
+1300 over-item 713 6 16
+1300 over-item 714 6 18
+1300 over-item 715 6 21
+1300 over-item 800 6 1
+1300 over-item 801 6 1
+1300 over-item 802 6 1
+1300 over-item 803 6 1
+1300 over-item 804 6 1
+1300 over-item 805 6 1
+1300 over-item 806 6 1
+1300 over-item 807 6 2
+1300 over-item 808 2 0
+1300 over-item 809 6 1
+1300 over-item 810 6 2
+1300 over-item 811 6 2
+1300 over-item 812 6 1
+1300 over-item 813 6 0
+1300 over-item 814 6 1
+1300 over-item 815 6 1
+1300 over-item 1000 6 -1
+1300 over-item 1001 6 -1 5
+1300 over-item 1002 6 -1 2
+1300 over-item 1003 6 -1 5
+1300 over-item 1004 6 -1 2
+1300 over-item 1005 6 -1 2
+1300 over-item 1006 6 -1 2
+1300 over-item 1007 6 -1 3000
+1300 over-item 1008 6 -1 [GENRLTXT:63]: 1, [GENRLTXT:64]: 1, [GENRLTXT:65]: 1
+1300 over-item 1009 6 -1
+1300 over-item 1010 6 -1
+1300 over-item 1011 6 -1
+1300 over-item 1012 6 -1
+1300 over-item 1013 6 -1
+1300 over-item 1014 6 -1
+1300 over-item 1015 6 -1
+1300 over-item 30720 6 0
+1300 over-picture tpthchk.def 1 [OBJNAMES:94]
+1300 over-picture hallcstl.def 21 [OBJNAMES:94]
+1300 over-picture tpthbar.def 2
+1300 over-picture tpthchk.def 1 [CRTRAITS:6][other: 7 characters]
+1300 over-picture hallcstl.def 18 [CRTRAITS:6][other: 7 characters]
+1300 over-picture tpthbar.def 2
+1300 over-picture tpthchk.def 0 [other: 10 characters]
+1300 over-picture hallcstl.def 16 [other: 10 characters]
+1300 over-picture tpthbar.def 0
+1300 over-picture tpthchk.def 1 [ARRAYTXT:258]
+1300 over-picture hallcstl.def 13 [ARRAYTXT:258]
+1300 over-picture tpthbar.def 3
+1300 over-picture tpthchk.def 2 [other: 4 characters]
+1300 over-picture hallcstl.def 7 [other: 4 characters]
+1300 over-picture tpthbar.def 2
+1300 over-picture tpthchk.def 2 [OBJNAMES:79][other: 4 characters]
+1300 over-picture hallcstl.def 15 [OBJNAMES:79][other: 4 characters]
+1300 over-picture tpthbar.def 2
+1300 over-picture tpthchk.def 1 [OBJNAMES:87]
+1300 over-picture hallcstl.def 6 [OBJNAMES:87]
+1300 over-picture tpthbar.def 3
+1300 over-picture tpthchk.def 0 [OBJNAMES:95]
+1300 over-picture hallcstl.def 5 [OBJNAMES:95]
+1300 over-picture tpthbar.def 1
+1300 over-picture tpthchk.def 2 [CRTRAITS:42][other: 13 characters]
+1300 over-picture hallcstl.def 1 [CRTRAITS:42][other: 13 characters]
+1300 over-picture tpthbar.def 2
+1300 over-picture tpthchk.def 1 [CRGEN1:8]
+1300 over-picture hallcstl.def 36 [CRGEN1:8]
+1300 over-picture tpthbar.def 2
+1300 over-picture tpthchk.def 1 [CRGEN1:5]
+1300 over-picture hallcstl.def 35 [CRGEN1:5]
+1300 over-picture tpthbar.def 2
+1300 over-picture tpthchk.def 1 [CRGEN1:35]
+1300 over-picture hallcstl.def 34 [CRGEN1:35]
+1300 over-picture tpthbar.def 2
+1300 over-picture tpthchk.def 1 [CRGEN1:58]
+1300 over-picture hallcstl.def 33 [CRGEN1:58]
+1300 over-picture tpthbar.def 2
+1300 over-picture tpthchk.def 1 [CRGEN1:25]
+1300 over-picture hallcstl.def 32 [CRGEN1:25]
+1300 over-picture tpthbar.def 2
+1300 over-picture tpthchk.def 1 [CRGEN1:57]
+1300 over-picture hallcstl.def 31 [CRGEN1:57]
+1300 over-picture tpthbar.def 2
+1300 over-picture tpthchk.def 1 [CRGEN1:56]
+1300 over-picture hallcstl.def 30 [CRGEN1:56]
+1300 over-picture tpthbar.def 2
+1320 screen 300 300 782 594 b8392e2bbb4dd6c0
+1320 cursor 1 0 300 300
+1350 screen 748 556 796 596 581a8f9de119a7be
+1350 over 0 0 800 600
+1350 over-item 0 6 -1
+1350 over-item 400 6 2
+1350 over-item 401 6 2
+1350 over-item 402 6 2
+1350 over-item 403 6 2
+1350 over-item 404 6 2
+1350 over-item 405 6 2
+1350 over-item 406 6 2
+1350 over-item 407 6 2
+1350 over-item 408 6 1
+1350 over-item 409 6 3
+1350 over-item 410 6 2
+1350 over-item 411 6 2
+1350 over-item 412 6 3
+1350 over-item 413 6 0
+1350 over-item 414 6 2
+1350 over-item 415 6 2
+1350 over-item 501 6 -1
+1350 over-item 502 6 -1 [HALLINFO:8]
+1350 over-item 503 6 -1 [GENRLTXT:593]
+1350 over-item 600 6 -1 [CRGEN1:56]
+1350 over-item 601 6 -1 [CRGEN1:57]
+1350 over-item 602 6 -1 [CRGEN1:25]
+1350 over-item 603 6 -1 [CRGEN1:58]
+1350 over-item 604 6 -1 [CRGEN1:35]
+1350 over-item 605 6 -1 [CRGEN1:5]
+1350 over-item 606 6 -1 [CRGEN1:8]
+1350 over-item 607 6 -1 [BLDGNEUT:1]
+1350 over-item 608 6 -1 [OBJNAMES:95]
+1350 over-item 609 6 -1 [OBJNAMES:87]
+1350 over-item 610 6 -1 [BLDGSPEC:10]
+1350 over-item 611 6 -1 [BLDGNEUT:7]
+1350 over-item 612 6 -1 [BLDGNEUT:13]
+1350 over-item 613 6 -1 [BLDGNEUT:16]
+1350 over-item 614 6 -1 [BLDGSPEC:1]
+1350 over-item 615 6 -1 [OBJNAMES:94]
+1350 over-item 700 6 30
+1350 over-item 701 6 31
+1350 over-item 702 6 32
+1350 over-item 703 6 33
+1350 over-item 704 6 34
+1350 over-item 705 6 35
+1350 over-item 706 6 36
+1350 over-item 707 6 1
+1350 over-item 708 7 5
+1350 over-item 709 6 6
+1350 over-item 710 6 15
+1350 over-item 711 6 7
+1350 over-item 712 6 13
+1350 over-item 713 6 16
+1350 over-item 714 6 18
+1350 over-item 715 6 21
+1350 over-item 800 6 1
+1350 over-item 801 6 1
+1350 over-item 802 6 1
+1350 over-item 803 6 1
+1350 over-item 804 6 1
+1350 over-item 805 6 1
+1350 over-item 806 6 1
+1350 over-item 807 6 2
+1350 over-item 808 2 0
+1350 over-item 809 6 1
+1350 over-item 810 6 2
+1350 over-item 811 6 2
+1350 over-item 812 6 1
+1350 over-item 813 6 0
+1350 over-item 814 6 1
+1350 over-item 815 6 1
+1350 over-item 1000 6 -1
+1350 over-item 1001 6 -1 5
+1350 over-item 1002 6 -1 2
+1350 over-item 1003 6 -1 5
+1350 over-item 1004 6 -1 2
+1350 over-item 1005 6 -1 2
+1350 over-item 1006 6 -1 2
+1350 over-item 1007 6 -1 3000
+1350 over-item 1008 6 -1 [GENRLTXT:63]: 1, [GENRLTXT:64]: 1, [GENRLTXT:65]: 1
+1350 over-item 1009 6 -1
+1350 over-item 1010 6 -1
+1350 over-item 1011 6 -1
+1350 over-item 1012 6 -1
+1350 over-item 1013 6 -1
+1350 over-item 1014 6 -1
+1350 over-item 1015 6 -1
+1350 over-item 30720 7 0
+1350 over-picture tpthchk.def 1 [OBJNAMES:94]
+1350 over-picture hallcstl.def 21 [OBJNAMES:94]
+1350 over-picture tpthbar.def 2
+1350 over-picture tpthchk.def 1 [CRTRAITS:6][other: 7 characters]
+1350 over-picture hallcstl.def 18 [CRTRAITS:6][other: 7 characters]
+1350 over-picture tpthbar.def 2
+1350 over-picture tpthchk.def 0 [other: 10 characters]
+1350 over-picture hallcstl.def 16 [other: 10 characters]
+1350 over-picture tpthbar.def 0
+1350 over-picture tpthchk.def 1 [ARRAYTXT:258]
+1350 over-picture hallcstl.def 13 [ARRAYTXT:258]
+1350 over-picture tpthbar.def 3
+1350 over-picture tpthchk.def 2 [other: 4 characters]
+1350 over-picture hallcstl.def 7 [other: 4 characters]
+1350 over-picture tpthbar.def 2
+1350 over-picture tpthchk.def 2 [OBJNAMES:79][other: 4 characters]
+1350 over-picture hallcstl.def 15 [OBJNAMES:79][other: 4 characters]
+1350 over-picture tpthbar.def 2
+1350 over-picture tpthchk.def 1 [OBJNAMES:87]
+1350 over-picture hallcstl.def 6 [OBJNAMES:87]
+1350 over-picture tpthbar.def 3
+1350 over-picture tpthchk.def 0 [OBJNAMES:95]
+1350 over-picture hallcstl.def 5 [OBJNAMES:95]
+1350 over-picture tpthbar.def 1
+1350 over-picture tpthchk.def 2 [CRTRAITS:42][other: 13 characters]
+1350 over-picture hallcstl.def 1 [CRTRAITS:42][other: 13 characters]
+1350 over-picture tpthbar.def 2
+1350 over-picture tpthchk.def 1 [CRGEN1:8]
+1350 over-picture hallcstl.def 36 [CRGEN1:8]
+1350 over-picture tpthbar.def 2
+1350 over-picture tpthchk.def 1 [CRGEN1:5]
+1350 over-picture hallcstl.def 35 [CRGEN1:5]
+1350 over-picture tpthbar.def 2
+1350 over-picture tpthchk.def 1 [CRGEN1:35]
+1350 over-picture hallcstl.def 34 [CRGEN1:35]
+1350 over-picture tpthbar.def 2
+1350 over-picture tpthchk.def 1 [CRGEN1:58]
+1350 over-picture hallcstl.def 33 [CRGEN1:58]
+1350 over-picture tpthbar.def 2
+1350 over-picture tpthchk.def 1 [CRGEN1:25]
+1350 over-picture hallcstl.def 32 [CRGEN1:25]
+1350 over-picture tpthbar.def 2
+1350 over-picture tpthchk.def 1 [CRGEN1:57]
+1350 over-picture hallcstl.def 31 [CRGEN1:57]
+1350 over-picture tpthbar.def 2
+1350 over-picture tpthchk.def 1 [CRGEN1:56]
+1350 over-picture hallcstl.def 30 [CRGEN1:56]
+1350 over-picture tpthbar.def 2
+1353 screen 300 300 782 594 453df9c72c3d5e95
+1353 cursor 1 0 772 576
+1400 screen 748 556 796 596 5259fe344fa13579
+1400 over 0 0 800 600
+1400 over-item 0 6 -1
+1400 over-item 400 6 2
+1400 over-item 401 6 2
+1400 over-item 402 6 2
+1400 over-item 403 6 2
+1400 over-item 404 6 2
+1400 over-item 405 6 2
+1400 over-item 406 6 2
+1400 over-item 407 6 2
+1400 over-item 408 6 1
+1400 over-item 409 6 3
+1400 over-item 410 6 2
+1400 over-item 411 6 2
+1400 over-item 412 6 3
+1400 over-item 413 6 0
+1400 over-item 414 6 2
+1400 over-item 415 6 2
+1400 over-item 501 6 -1
+1400 over-item 502 6 -1 [HALLINFO:8]
+1400 over-item 503 6 -1 [GENRLTXT:593]
+1400 over-item 600 6 -1 [CRGEN1:56]
+1400 over-item 601 6 -1 [CRGEN1:57]
+1400 over-item 602 6 -1 [CRGEN1:25]
+1400 over-item 603 6 -1 [CRGEN1:58]
+1400 over-item 604 6 -1 [CRGEN1:35]
+1400 over-item 605 6 -1 [CRGEN1:5]
+1400 over-item 606 6 -1 [CRGEN1:8]
+1400 over-item 607 6 -1 [BLDGNEUT:1]
+1400 over-item 608 6 -1 [OBJNAMES:95]
+1400 over-item 609 6 -1 [OBJNAMES:87]
+1400 over-item 610 6 -1 [BLDGSPEC:10]
+1400 over-item 611 6 -1 [BLDGNEUT:7]
+1400 over-item 612 6 -1 [BLDGNEUT:13]
+1400 over-item 613 6 -1 [BLDGNEUT:16]
+1400 over-item 614 6 -1 [BLDGSPEC:1]
+1400 over-item 615 6 -1 [OBJNAMES:94]
+1400 over-item 700 6 30
+1400 over-item 701 6 31
+1400 over-item 702 6 32
+1400 over-item 703 6 33
+1400 over-item 704 6 34
+1400 over-item 705 6 35
+1400 over-item 706 6 36
+1400 over-item 707 6 1
+1400 over-item 708 7 5
+1400 over-item 709 6 6
+1400 over-item 710 6 15
+1400 over-item 711 6 7
+1400 over-item 712 6 13
+1400 over-item 713 6 16
+1400 over-item 714 6 18
+1400 over-item 715 6 21
+1400 over-item 800 6 1
+1400 over-item 801 6 1
+1400 over-item 802 6 1
+1400 over-item 803 6 1
+1400 over-item 804 6 1
+1400 over-item 805 6 1
+1400 over-item 806 6 1
+1400 over-item 807 6 2
+1400 over-item 808 2 0
+1400 over-item 809 6 1
+1400 over-item 810 6 2
+1400 over-item 811 6 2
+1400 over-item 812 6 1
+1400 over-item 813 6 0
+1400 over-item 814 6 1
+1400 over-item 815 6 1
+1400 over-item 1000 6 -1
+1400 over-item 1001 6 -1 5
+1400 over-item 1002 6 -1 2
+1400 over-item 1003 6 -1 5
+1400 over-item 1004 6 -1 2
+1400 over-item 1005 6 -1 2
+1400 over-item 1006 6 -1 2
+1400 over-item 1007 6 -1 3000
+1400 over-item 1008 6 -1 [GENRLTXT:63]: 1, [GENRLTXT:64]: 1, [GENRLTXT:65]: 1
+1400 over-item 1009 6 -1
+1400 over-item 1010 6 -1
+1400 over-item 1011 6 -1
+1400 over-item 1012 6 -1
+1400 over-item 1013 6 -1
+1400 over-item 1014 6 -1
+1400 over-item 1015 6 -1
+1400 over-item 30720 6 0
+1400 over-picture tpthchk.def 1 [OBJNAMES:94]
+1400 over-picture hallcstl.def 21 [OBJNAMES:94]
+1400 over-picture tpthbar.def 2
+1400 over-picture tpthchk.def 1 [CRTRAITS:6][other: 7 characters]
+1400 over-picture hallcstl.def 18 [CRTRAITS:6][other: 7 characters]
+1400 over-picture tpthbar.def 2
+1400 over-picture tpthchk.def 0 [other: 10 characters]
+1400 over-picture hallcstl.def 16 [other: 10 characters]
+1400 over-picture tpthbar.def 0
+1400 over-picture tpthchk.def 1 [ARRAYTXT:258]
+1400 over-picture hallcstl.def 13 [ARRAYTXT:258]
+1400 over-picture tpthbar.def 3
+1400 over-picture tpthchk.def 2 [other: 4 characters]
+1400 over-picture hallcstl.def 7 [other: 4 characters]
+1400 over-picture tpthbar.def 2
+1400 over-picture tpthchk.def 2 [OBJNAMES:79][other: 4 characters]
+1400 over-picture hallcstl.def 15 [OBJNAMES:79][other: 4 characters]
+1400 over-picture tpthbar.def 2
+1400 over-picture tpthchk.def 1 [OBJNAMES:87]
+1400 over-picture hallcstl.def 6 [OBJNAMES:87]
+1400 over-picture tpthbar.def 3
+1400 over-picture tpthchk.def 0 [OBJNAMES:95]
+1400 over-picture hallcstl.def 5 [OBJNAMES:95]
+1400 over-picture tpthbar.def 1
+1400 over-picture tpthchk.def 2 [CRTRAITS:42][other: 13 characters]
+1400 over-picture hallcstl.def 1 [CRTRAITS:42][other: 13 characters]
+1400 over-picture tpthbar.def 2
+1400 over-picture tpthchk.def 1 [CRGEN1:8]
+1400 over-picture hallcstl.def 36 [CRGEN1:8]
+1400 over-picture tpthbar.def 2
+1400 over-picture tpthchk.def 1 [CRGEN1:5]
+1400 over-picture hallcstl.def 35 [CRGEN1:5]
+1400 over-picture tpthbar.def 2
+1400 over-picture tpthchk.def 1 [CRGEN1:35]
+1400 over-picture hallcstl.def 34 [CRGEN1:35]
+1400 over-picture tpthbar.def 2
+1400 over-picture tpthchk.def 1 [CRGEN1:58]
+1400 over-picture hallcstl.def 33 [CRGEN1:58]
+1400 over-picture tpthbar.def 2
+1400 over-picture tpthchk.def 1 [CRGEN1:25]
+1400 over-picture hallcstl.def 32 [CRGEN1:25]
+1400 over-picture tpthbar.def 2
+1400 over-picture tpthchk.def 1 [CRGEN1:57]
+1400 over-picture hallcstl.def 31 [CRGEN1:57]
+1400 over-picture tpthbar.def 2
+1400 over-picture tpthchk.def 1 [CRGEN1:56]
+1400 over-picture hallcstl.def 30 [CRGEN1:56]
+1400 over-picture tpthbar.def 2
+1419 screen 300 300 782 594 b8392e2bbb4dd6c0
+1419 cursor 1 0 300 300
+1450 screen 314 558 432 568 d390086efe26531f
+1450 over 0 0 800 600
+1450 over-item 0 6 -1
+1450 over-item 400 6 2
+1450 over-item 401 6 2
+1450 over-item 402 6 2
+1450 over-item 403 6 2
+1450 over-item 404 6 2
+1450 over-item 405 6 2
+1450 over-item 406 6 2
+1450 over-item 407 6 2
+1450 over-item 408 6 1
+1450 over-item 409 6 3
+1450 over-item 410 6 2
+1450 over-item 411 6 2
+1450 over-item 412 6 3
+1450 over-item 413 6 0
+1450 over-item 414 6 2
+1450 over-item 415 6 2
+1450 over-item 501 6 -1
+1450 over-item 502 6 -1 [HALLINFO:5]
+1450 over-item 503 6 -1 [GENRLTXT:593]
+1450 over-item 600 6 -1 [CRGEN1:56]
+1450 over-item 601 6 -1 [CRGEN1:57]
+1450 over-item 602 6 -1 [CRGEN1:25]
+1450 over-item 603 6 -1 [CRGEN1:58]
+1450 over-item 604 6 -1 [CRGEN1:35]
+1450 over-item 605 6 -1 [CRGEN1:5]
+1450 over-item 606 6 -1 [CRGEN1:8]
+1450 over-item 607 6 -1 [BLDGNEUT:1]
+1450 over-item 608 6 -1 [OBJNAMES:95]
+1450 over-item 609 6 -1 [OBJNAMES:87]
+1450 over-item 610 6 -1 [BLDGSPEC:10]
+1450 over-item 611 6 -1 [BLDGNEUT:7]
+1450 over-item 612 6 -1 [BLDGNEUT:13]
+1450 over-item 613 6 -1 [BLDGNEUT:16]
+1450 over-item 614 6 -1 [BLDGSPEC:1]
+1450 over-item 615 6 -1 [OBJNAMES:94]
+1450 over-item 700 6 30
+1450 over-item 701 6 31
+1450 over-item 702 6 32
+1450 over-item 703 6 33
+1450 over-item 704 6 34
+1450 over-item 705 6 35
+1450 over-item 706 6 36
+1450 over-item 707 6 1
+1450 over-item 708 7 5
+1450 over-item 709 6 6
+1450 over-item 710 6 15
+1450 over-item 711 6 7
+1450 over-item 712 6 13
+1450 over-item 713 6 16
+1450 over-item 714 6 18
+1450 over-item 715 6 21
+1450 over-item 800 6 1
+1450 over-item 801 6 1
+1450 over-item 802 6 1
+1450 over-item 803 6 1
+1450 over-item 804 6 1
+1450 over-item 805 6 1
+1450 over-item 806 6 1
+1450 over-item 807 6 2
+1450 over-item 808 2 0
+1450 over-item 809 6 1
+1450 over-item 810 6 2
+1450 over-item 811 6 2
+1450 over-item 812 6 1
+1450 over-item 813 6 0
+1450 over-item 814 6 1
+1450 over-item 815 6 1
+1450 over-item 1000 6 -1
+1450 over-item 1001 6 -1 5
+1450 over-item 1002 6 -1 2
+1450 over-item 1003 6 -1 5
+1450 over-item 1004 6 -1 2
+1450 over-item 1005 6 -1 2
+1450 over-item 1006 6 -1 2
+1450 over-item 1007 6 -1 3000
+1450 over-item 1008 6 -1 [GENRLTXT:63]: 1, [GENRLTXT:64]: 1, [GENRLTXT:65]: 1
+1450 over-item 1009 6 -1
+1450 over-item 1010 6 -1
+1450 over-item 1011 6 -1
+1450 over-item 1012 6 -1
+1450 over-item 1013 6 -1
+1450 over-item 1014 6 -1
+1450 over-item 1015 6 -1
+1450 over-item 30720 6 0
+1450 over-picture tpthchk.def 1 [OBJNAMES:94]
+1450 over-picture hallcstl.def 21 [OBJNAMES:94]
+1450 over-picture tpthbar.def 2
+1450 over-picture tpthchk.def 1 [CRTRAITS:6][other: 7 characters]
+1450 over-picture hallcstl.def 18 [CRTRAITS:6][other: 7 characters]
+1450 over-picture tpthbar.def 2
+1450 over-picture tpthchk.def 0 [other: 10 characters]
+1450 over-picture hallcstl.def 16 [other: 10 characters]
+1450 over-picture tpthbar.def 0
+1450 over-picture tpthchk.def 1 [ARRAYTXT:258]
+1450 over-picture hallcstl.def 13 [ARRAYTXT:258]
+1450 over-picture tpthbar.def 3
+1450 over-picture tpthchk.def 2 [other: 4 characters]
+1450 over-picture hallcstl.def 7 [other: 4 characters]
+1450 over-picture tpthbar.def 2
+1450 over-picture tpthchk.def 2 [OBJNAMES:79][other: 4 characters]
+1450 over-picture hallcstl.def 15 [OBJNAMES:79][other: 4 characters]
+1450 over-picture tpthbar.def 2
+1450 over-picture tpthchk.def 1 [OBJNAMES:87]
+1450 over-picture hallcstl.def 6 [OBJNAMES:87]
+1450 over-picture tpthbar.def 3
+1450 over-picture tpthchk.def 0 [OBJNAMES:95]
+1450 over-picture hallcstl.def 5 [OBJNAMES:95]
+1450 over-picture tpthbar.def 1
+1450 over-picture tpthchk.def 2 [CRTRAITS:42][other: 13 characters]
+1450 over-picture hallcstl.def 1 [CRTRAITS:42][other: 13 characters]
+1450 over-picture tpthbar.def 2
+1450 over-picture tpthchk.def 1 [CRGEN1:8]
+1450 over-picture hallcstl.def 36 [CRGEN1:8]
+1450 over-picture tpthbar.def 2
+1450 over-picture tpthchk.def 1 [CRGEN1:5]
+1450 over-picture hallcstl.def 35 [CRGEN1:5]
+1450 over-picture tpthbar.def 2
+1450 over-picture tpthchk.def 1 [CRGEN1:35]
+1450 over-picture hallcstl.def 34 [CRGEN1:35]
+1450 over-picture tpthbar.def 2
+1450 over-picture tpthchk.def 1 [CRGEN1:58]
+1450 over-picture hallcstl.def 33 [CRGEN1:58]
+1450 over-picture tpthbar.def 2
+1450 over-picture tpthchk.def 1 [CRGEN1:25]
+1450 over-picture hallcstl.def 32 [CRGEN1:25]
+1450 over-picture tpthbar.def 2
+1450 over-picture tpthchk.def 1 [CRGEN1:57]
+1450 over-picture hallcstl.def 31 [CRGEN1:57]
+1450 over-picture tpthbar.def 2
+1450 over-picture tpthchk.def 1 [CRGEN1:56]
+1450 over-picture hallcstl.def 30 [CRGEN1:56]
+1450 over-picture tpthbar.def 2
+1500 screen 314 556 796 596 581a8f9de119a7be
+1500 over 0 0 800 600
+1500 over-item 0 6 -1
+1500 over-item 400 6 2
+1500 over-item 401 6 2
+1500 over-item 402 6 2
+1500 over-item 403 6 2
+1500 over-item 404 6 2
+1500 over-item 405 6 2
+1500 over-item 406 6 2
+1500 over-item 407 6 2
+1500 over-item 408 6 1
+1500 over-item 409 6 3
+1500 over-item 410 6 2
+1500 over-item 411 6 2
+1500 over-item 412 6 3
+1500 over-item 413 6 0
+1500 over-item 414 6 2
+1500 over-item 415 6 2
+1500 over-item 501 6 -1
+1500 over-item 502 6 -1 [HALLINFO:8]
+1500 over-item 503 6 -1 [GENRLTXT:593]
+1500 over-item 600 6 -1 [CRGEN1:56]
+1500 over-item 601 6 -1 [CRGEN1:57]
+1500 over-item 602 6 -1 [CRGEN1:25]
+1500 over-item 603 6 -1 [CRGEN1:58]
+1500 over-item 604 6 -1 [CRGEN1:35]
+1500 over-item 605 6 -1 [CRGEN1:5]
+1500 over-item 606 6 -1 [CRGEN1:8]
+1500 over-item 607 6 -1 [BLDGNEUT:1]
+1500 over-item 608 6 -1 [OBJNAMES:95]
+1500 over-item 609 6 -1 [OBJNAMES:87]
+1500 over-item 610 6 -1 [BLDGSPEC:10]
+1500 over-item 611 6 -1 [BLDGNEUT:7]
+1500 over-item 612 6 -1 [BLDGNEUT:13]
+1500 over-item 613 6 -1 [BLDGNEUT:16]
+1500 over-item 614 6 -1 [BLDGSPEC:1]
+1500 over-item 615 6 -1 [OBJNAMES:94]
+1500 over-item 700 6 30
+1500 over-item 701 6 31
+1500 over-item 702 6 32
+1500 over-item 703 6 33
+1500 over-item 704 6 34
+1500 over-item 705 6 35
+1500 over-item 706 6 36
+1500 over-item 707 6 1
+1500 over-item 708 7 5
+1500 over-item 709 6 6
+1500 over-item 710 6 15
+1500 over-item 711 6 7
+1500 over-item 712 6 13
+1500 over-item 713 6 16
+1500 over-item 714 6 18
+1500 over-item 715 6 21
+1500 over-item 800 6 1
+1500 over-item 801 6 1
+1500 over-item 802 6 1
+1500 over-item 803 6 1
+1500 over-item 804 6 1
+1500 over-item 805 6 1
+1500 over-item 806 6 1
+1500 over-item 807 6 2
+1500 over-item 808 2 0
+1500 over-item 809 6 1
+1500 over-item 810 6 2
+1500 over-item 811 6 2
+1500 over-item 812 6 1
+1500 over-item 813 6 0
+1500 over-item 814 6 1
+1500 over-item 815 6 1
+1500 over-item 1000 6 -1
+1500 over-item 1001 6 -1 5
+1500 over-item 1002 6 -1 2
+1500 over-item 1003 6 -1 5
+1500 over-item 1004 6 -1 2
+1500 over-item 1005 6 -1 2
+1500 over-item 1006 6 -1 2
+1500 over-item 1007 6 -1 3000
+1500 over-item 1008 6 -1 [GENRLTXT:63]: 1, [GENRLTXT:64]: 1, [GENRLTXT:65]: 1
+1500 over-item 1009 6 -1
+1500 over-item 1010 6 -1
+1500 over-item 1011 6 -1
+1500 over-item 1012 6 -1
+1500 over-item 1013 6 -1
+1500 over-item 1014 6 -1
+1500 over-item 1015 6 -1
+1500 over-item 30720 7 0
+1500 over-picture tpthchk.def 1 [OBJNAMES:94]
+1500 over-picture hallcstl.def 21 [OBJNAMES:94]
+1500 over-picture tpthbar.def 2
+1500 over-picture tpthchk.def 1 [CRTRAITS:6][other: 7 characters]
+1500 over-picture hallcstl.def 18 [CRTRAITS:6][other: 7 characters]
+1500 over-picture tpthbar.def 2
+1500 over-picture tpthchk.def 0 [other: 10 characters]
+1500 over-picture hallcstl.def 16 [other: 10 characters]
+1500 over-picture tpthbar.def 0
+1500 over-picture tpthchk.def 1 [ARRAYTXT:258]
+1500 over-picture hallcstl.def 13 [ARRAYTXT:258]
+1500 over-picture tpthbar.def 3
+1500 over-picture tpthchk.def 2 [other: 4 characters]
+1500 over-picture hallcstl.def 7 [other: 4 characters]
+1500 over-picture tpthbar.def 2
+1500 over-picture tpthchk.def 2 [OBJNAMES:79][other: 4 characters]
+1500 over-picture hallcstl.def 15 [OBJNAMES:79][other: 4 characters]
+1500 over-picture tpthbar.def 2
+1500 over-picture tpthchk.def 1 [OBJNAMES:87]
+1500 over-picture hallcstl.def 6 [OBJNAMES:87]
+1500 over-picture tpthbar.def 3
+1500 over-picture tpthchk.def 0 [OBJNAMES:95]
+1500 over-picture hallcstl.def 5 [OBJNAMES:95]
+1500 over-picture tpthbar.def 1
+1500 over-picture tpthchk.def 2 [CRTRAITS:42][other: 13 characters]
+1500 over-picture hallcstl.def 1 [CRTRAITS:42][other: 13 characters]
+1500 over-picture tpthbar.def 2
+1500 over-picture tpthchk.def 1 [CRGEN1:8]
+1500 over-picture hallcstl.def 36 [CRGEN1:8]
+1500 over-picture tpthbar.def 2
+1500 over-picture tpthchk.def 1 [CRGEN1:5]
+1500 over-picture hallcstl.def 35 [CRGEN1:5]
+1500 over-picture tpthbar.def 2
+1500 over-picture tpthchk.def 1 [CRGEN1:35]
+1500 over-picture hallcstl.def 34 [CRGEN1:35]
+1500 over-picture tpthbar.def 2
+1500 over-picture tpthchk.def 1 [CRGEN1:58]
+1500 over-picture hallcstl.def 33 [CRGEN1:58]
+1500 over-picture tpthbar.def 2
+1500 over-picture tpthchk.def 1 [CRGEN1:25]
+1500 over-picture hallcstl.def 32 [CRGEN1:25]
+1500 over-picture tpthbar.def 2
+1500 over-picture tpthchk.def 1 [CRGEN1:57]
+1500 over-picture hallcstl.def 31 [CRGEN1:57]
+1500 over-picture tpthbar.def 2
+1500 over-picture tpthchk.def 1 [CRGEN1:56]
+1500 over-picture hallcstl.def 30 [CRGEN1:56]
+1500 over-picture tpthbar.def 2
+1518 screen 300 300 782 594 453df9c72c3d5e95
+1518 cursor 1 0 772 576
+1550 screen 0 0 800 600 c7a49ee644a72c33
+1550 top town 64372c
+1550 due 1700
+1550 counters 0 7 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 7 0 0 0 0

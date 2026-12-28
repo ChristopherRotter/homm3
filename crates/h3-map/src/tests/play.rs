@@ -45,15 +45,16 @@ use h3_battle::{
     CastTargets, Command, Event, EventKind, Field, cast_targets, castable_spells, second_targets,
 };
 use h3_content::{
-    ArtifactTypeId, CreatureFlag, CreatureTypeId, FLIGHT_READS_HIDDEN, Formation, HeroEffect,
-    HeroTypeId, ResourceId, SIRENS_AGAIN_AFTER_BATTLE,
+    ArtifactTypeId, COMPUTER_MOVES_INTO_THE_FOG, COMPUTER_QUICK_BATTLE, CreatureFlag,
+    CreatureTypeId, FLIGHT_READS_HIDDEN, Formation, HeroEffect, HeroTypeId, ResourceId,
+    SIRENS_AGAIN_AFTER_BATTLE,
 };
 use h3_contracts::{BattleResult, BattleSide, HeroId, PlayerId, TownId};
 use h3_game::{
     Actor, Answer, ArenaChoice, ArmyCommand, ArmyRef, ArmySlot, ArtifactPlace, BuildingId,
     BuildingSet, ChestChoice, ChoiceKind, Consent, DecisionView, GameCommand, GameCommandError,
-    GameEvent, GameRuleset, GameState, Handicap, HeroChange, HeroStatus, HireAnswer, HireSeen,
-    HireTarget, HireView, Manage, MarketSeen, MonthKind, NoopSink, OpenBattle, Position,
+    GameEvent, GameRuleset, GameState, Handicap, HeldStep, HeroChange, HeroStatus, HireAnswer,
+    HireSeen, HireTarget, HireView, Manage, MarketSeen, MonthKind, NoopSink, OpenBattle, Position,
     SchoolChoice, Sink, SkillOffer, SlotState, TavernAnswer, TownCommand, TownHeroChange,
     UniversityAnswer, Viewer, apply, hire_range, legal_cast_targets, legal_commands,
     legal_management, legal_moves, observe, split_range,
@@ -2887,10 +2888,25 @@ pub(super) fn start_on(m: &RawMap, rules: &GameRuleset, seed: u64) -> GameState 
 
 /// [`start_on`]'s game as built, ending by the rules whatever its players hold (E10 T4).
 pub(super) fn start_ending_on(m: &RawMap, rules: &GameRuleset, seed: u64) -> GameState {
-    let m = parse(&encode(m), &Limits::default()).unwrap();
+    let mut m = m.clone();
+    patrolled(&mut m);
+    let m = parse(&encode(&m), &Limits::default()).unwrap();
     let mut setup = import(&m, rules).unwrap();
     setup.difficulty = m.header.difficulty;
     GameState::new(rules, &setup, seed).unwrap()
+}
+
+/// Gives the heroes and the prisoners of `m` a patrol byte by their type (GAM-HER-007, E12 T40):
+/// none, 0, 3 and none by its top bit alone, in turn. No draw and not in [`lay_out`], so no plan,
+/// seed or committed fixture moves. No rule reads a patrol: the games play on alike, and what tells
+/// one, the owner's views, a hire's and a freed prisoner's last part and a player's world, the
+/// oracles check.
+fn patrolled(m: &mut RawMap) {
+    for object in &mut m.objects {
+        if let Body::Hero(hero) = &mut object.body {
+            hero.patrol = [u8::MAX, 0, 3, 0x80][usize::from(hero.hero_type % 4)];
+        }
+    }
 }
 
 /// `state`, a game just built, made [`GameState::endless`] when one of its players holds no town
@@ -3267,9 +3283,11 @@ pub(super) enum Free {
 
 /// An arbitrary management command (E08 T52; GAM-MAN-001): its kind (modulo 9: a move, a split
 /// and a dismissal of a stack, a formation, a flag, an artifact's move, an assembly, a
-/// disassembly, a move onto the same slot), two heroes (or the group, `None`), two slots (up to
-/// one past the army's), a count, and two places (worn or in the backpack, up to a few past the
-/// last).
+/// disassembly, a move onto the same slot; since E12 T46 the last few of its values an upgrade into
+/// an arbitrary creature, which only a specialist's may pass, and before them since E24 M6 T9 a held
+/// artifact's two drops, HER-ART-009), two heroes (or the group, `None`),
+/// two slots (up to one past the army's), a count, and two places (worn or in the backpack, up to a
+/// few past the last).
 #[derive(Debug, Clone)]
 pub(super) struct Arbitrary {
     kind: u8,
@@ -3301,6 +3319,24 @@ impl Arbitrary {
             hero(self.heroes[0]),
             Position(usize::from(self.places[0].1)),
         );
+        // E12 T46 (GAM-MAN-004): four values in 256, so that the others keep their draws.
+        if self.kind >= 252 {
+            return Manage::Upgrade {
+                hero: h,
+                slot: sa,
+                target: CreatureTypeId::from_raw(self.count.to_le_bytes()[0].into()),
+            };
+        }
+        // E24 M6 T9 (HER-ART-009): the four before them. Dropped on the second place, what lay there
+        // on the first: a move by the hand.
+        if self.kind >= 248 {
+            let [first, second] = self.places.map(place);
+            let drop = |hero, at| HeldStep::Drop { hero, at };
+            return Manage::Held {
+                from: (h, first),
+                steps: vec![drop(hero(self.heroes[1]), second), drop(h, first)],
+            };
+        }
         match self.kind % 9 {
             0 => Manage::Army(ArmyCommand::Move { from, to }),
             1 => Manage::Army(ArmyCommand::Split {
@@ -3620,7 +3656,8 @@ fn seek(state: &GameState, legal: &[GameCommand], n: u16) -> GameCommand {
 }
 
 /// The armies the acting player may manage now (E08 T52; ADR-0017 point 6): a meeting's two
-/// heroes, an army dialog's hero and group, else each of its heroes alone; none while it may
+/// heroes, an army dialog's hero and group, and each of its other heroes alone (since E24 M6 T9
+/// beside those too); none while it may
 /// not manage (a battle, an offer or a level-up open, the game waiting for another player; since
 /// E08 T64b's plans a choice or a University open, GAM-DEC-005, GAM-DEC-006; since E08 T95b a
 /// hire dialog, GAM-DEC-008; since E09 T40b's plans a map Tavern's decision, GAM-DEC-010; since
@@ -3639,16 +3676,21 @@ fn managed(state: &GameState) -> Vec<Vec<ArmyRef>> {
     {
         return Vec::new();
     }
-    if let Some(heroes) = state.meeting(player) {
-        return vec![heroes.map(ArmyRef::Hero).to_vec()];
-    }
-    if let Some((hero, _)) = state.army_dialog(player) {
-        return vec![vec![ArmyRef::Hero(hero), ArmyRef::Group]];
-    }
+    let meeting = (state.meeting(player)).map(|heroes| heroes.map(ArmyRef::Hero));
+    let dialog = (state.army_dialog(player)).map(|(hero, _)| [ArmyRef::Hero(hero), ArmyRef::Group]);
     // E08 T114a2: an exchange's hero and map garrison (GAM-DEC-009).
-    if let Some(exchange) = state.exchange(player) {
-        let garrison = ArmyRef::MapGarrison(exchange.garrison);
-        return vec![vec![ArmyRef::Hero(exchange.hero), garrison]];
+    let exchange = (state.exchange(player))
+        .map(|exchange| [ArmyRef::Hero(exchange.hero), ArmyRef::MapGarrison]);
+    if let Some(together) = meeting.or(dialog).or(exchange) {
+        // E24 M6 T9 (GAM-MAN-001): its other heroes one at a time.
+        let mut armies = vec![together.to_vec()];
+        let others = (state.adventure().heroes().iter())
+            .chain(state.adventure().town_heroes().iter().map(|(_, held)| held))
+            .filter(|hero| hero.owner == player)
+            .map(|hero| ArmyRef::Hero(hero.id))
+            .filter(|army| !together.contains(army));
+        armies.extend(others.map(|army| vec![army]));
+        return armies;
     }
     // E09 T28a (TWN-ROW-001): a visitor of an own town with the town's upper bar (its garrison
     // hero's army, else its garrison), and each own garrison hero (with its town's own visitor).
@@ -3689,7 +3731,8 @@ fn managed(state: &GameState) -> Vec<Vec<ArmyRef>> {
 }
 
 /// The stack at `at` (E08 T52): in its hero's army on the map, in the acting player's army
-/// dialog's group, in a town's garrison (E09 T8b2b) or in a map garrison's army (E08 T114a2).
+/// dialog's group, in a town's garrison (E09 T8b2b) or in the army of its open exchange's map
+/// garrison (E08 T114a2).
 fn stack_at(state: &GameState, at: ArmySlot) -> Option<h3_contracts::ArmyStack> {
     let adventure = state.adventure();
     let army = match at.army {
@@ -3703,7 +3746,9 @@ fn stack_at(state: &GameState, at: ArmySlot) -> Option<h3_contracts::ArmyStack> 
             .map()
             .town_object(town)
             .and_then(|index| adventure.town_garrison(index)),
-        ArmyRef::MapGarrison(index) => Some(adventure.garrison_army(index as usize)),
+        ArmyRef::MapGarrison => state
+            .exchange(acting(state))
+            .map(|open| adventure.garrison_army(open.garrison as usize)),
     };
     army.and_then(|army| army.iter().find(|s| s.slot == at.slot).copied())
 }
@@ -3789,6 +3834,25 @@ fn kind(command: &GameCommand) -> usize {
         GameCommand::Manage(Manage::Artifact { .. }) => 4,
         _ => 5,
     }
+}
+
+/// In one step of four an artifact's listed move by the hand (E24 M6 T9, HER-ART-009; never
+/// listed): dropped there, then what lay there dropped where it was; any other command as it is.
+fn by_hand(state: &GameState, command: GameCommand, n: u16) -> GameCommand {
+    let GameCommand::Manage(Manage::Artifact { from, to }) = command else {
+        return command;
+    };
+    if n >> 14 != 3 {
+        return command;
+    }
+    let lies = |(hero, at): (HeroId, ArtifactPlace)| match at {
+        ArtifactPlace::Worn(Position(at)) => state.hero(hero).unwrap().worn[at].is_some(),
+        ArtifactPlace::Backpack(_) => false,
+    };
+    let drop = |(hero, at)| HeldStep::Drop { hero, at };
+    let back = lies(to).then(|| drop(from));
+    let steps = core::iter::once(drop(to)).chain(back).collect();
+    GameCommand::Manage(Manage::Held { from, steps })
 }
 
 /// The `n`-th of `commands` (E08 T52), a kind ([`kind`]) chosen first among those listed, then a
@@ -4706,16 +4770,15 @@ fn seek_bank(state: &GameState, rules: &GameRuleset, legal: &[GameCommand], n: u
 /// to one past an army's (`n / 12 % 8`, `n / 96 % 8`; in one case of two of a stack into the
 /// garrison, its first occupied slot: a merge or a swap, which a non-removable one refuses), a
 /// split's count below 64 (`n / 768 % 64`);
-/// in one case of eight (`n / 768 % 8 == 7`) the garrison named by another index (another object's
-/// or one past the static map's), which the game refuses.
+/// in one case of eight (`n / 768 % 8 == 7`) the group named for the garrison, which the game
+/// refuses (the garrison has no other name: E12 T44).
 fn arbitrary_exchange(state: &GameState, open: &h3_adventure::Exchange, n: u16) -> GameCommand {
-    let objects = u32::try_from(state.adventure().map().objects().len()).unwrap();
-    let index = if (n / 768) % 8 == 7 {
-        u32::from(n / 6144) % (objects + 1)
+    let garrison = if (n / 768) % 8 == 7 {
+        ArmyRef::Group
     } else {
-        open.garrison
+        ArmyRef::MapGarrison
     };
-    let (hero, garrison) = (ArmyRef::Hero(open.hero), ArmyRef::MapGarrison(index));
+    let hero = ArmyRef::Hero(open.hero);
     let (a, b) = match (n / 3) % 4 {
         0 => (hero, garrison),
         1 => (garrison, hero),
@@ -4728,7 +4791,8 @@ fn arbitrary_exchange(state: &GameState, open: &h3_adventure::Exchange, n: u16) 
         slot: slot(n / 12),
     };
     let occupied = (a, b) == (hero, garrison) && (n / 96).is_multiple_of(2);
-    let first = state.adventure().garrison_army(index as usize).first();
+    let held = state.adventure().garrison_army(open.garrison as usize);
+    let first = held.first();
     let to = ArmySlot {
         army: b,
         slot: first
@@ -4859,16 +4923,36 @@ fn move_hero(hero: HeroId, path: Vec<TilePos>) -> GameCommand {
     GameCommand::Adventure(AdventureCommand::MoveHero { hero, path })
 }
 
+/// Whether `command` moves a hero over a tile its owner has not explored by the original
+/// computer's rule (ADV-MOV-015, E12 T38): the seat no human's and the flag on. Such a move is
+/// checked against what lies there and is in no query (design note `E12-design.md` §55, §69).
+pub(super) fn into_the_fog(state: &GameState, rules: &GameRuleset, command: &GameCommand) -> bool {
+    let adventure = state.adventure();
+    let hidden = |owner: PlayerId, pos: TilePos| {
+        adventure.map().tile(pos).is_some() && !adventure.is_explored(owner, pos)
+    };
+    let on = rules.core().quirks();
+    on.is_enabled(COMPUTER_MOVES_INTO_THE_FOG)
+        && as_move(command).is_some_and(|(hero, path)| {
+            let owner = adventure.hero(hero).map(|h| h.owner);
+            owner.is_some_and(|owner| {
+                state.human(owner) == Some(false) && path.iter().any(|&pos| hidden(owner, pos))
+            })
+        })
+}
+
 /// The hero and path of a move.
 fn as_move(command: &GameCommand) -> Option<(HeroId, &[TilePos])> {
     match command {
         GameCommand::Adventure(AdventureCommand::MoveHero { hero, path }) => Some((*hero, path)),
-        // F5: a walk (never the plans') takes its first step alone.
+        // F5: a walk (never the plans') takes its first step alone; E12 T39: a flight with its
+        // stop is a walk (never the plans' either).
         GameCommand::Adventure(
             AdventureCommand::BuildBoat { .. }
             | AdventureCommand::Revisit { .. }
             | AdventureCommand::Dig { .. }
-            | AdventureCommand::Walk { .. },
+            | AdventureCommand::Walk { .. }
+            | AdventureCommand::FlyTo { .. },
         )
         | GameCommand::EndTurn
         | GameCommand::Answer(_)
@@ -4899,6 +4983,79 @@ fn ended(events: &[GameEvent]) -> Vec<([Option<HeroId>; 2], BattleResult)> {
         .collect()
 }
 
+/// The battles `events` tell decided at their start (E31's quick battle, GAM-BAT-018: `faithful`
+/// with no human side), each by its place among them, its tile and its result: a hidden battle's
+/// start with its end right after it, none of its own events between. What its end does, and what
+/// waited for it (the winner's visit, jump, capture or question), follows in the same command,
+/// where a fought battle's comes in its last.
+fn decided_battles(events: &[GameEvent]) -> Vec<(usize, TilePos, BattleResult)> {
+    (events.windows(2).enumerate())
+        .filter_map(|(at, pair)| match *pair {
+            [
+                GameEvent::BattleStarted {
+                    heroes,
+                    tile,
+                    hidden: true,
+                    ..
+                },
+                GameEvent::BattleEnded {
+                    heroes: ended,
+                    result,
+                    ..
+                },
+            ] if heroes == ended => Some((at, tile, result)),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Adds to `counts` the battles `events` decided at their start ([`decided_battles`]) on a tile `on`
+/// takes: those the attacker won, and the others.
+fn count_decided(counts: &mut [usize; 2], events: &[GameEvent], on: impl Fn(TilePos) -> bool) {
+    for (_, _, result) in decided_battles(events)
+        .into_iter()
+        .filter(|&(_, tile, _)| on(tile))
+    {
+        counts[usize::from(result.winner() != Some(BattleSide::Attacker))] += 1;
+    }
+}
+
+/// A command's battle apart from what came before it: each player's treasury as the battle began,
+/// and the events from there. The last command of a fought battle begins with it; that of a decided
+/// one ([`decided_battles`]) may first walk its hero, or let a monster go or join, paid and with its
+/// treasure, whose tile's visit waited for that (decision 279).
+fn from_battle<'e>(
+    before: &GameState,
+    events: &'e [GameEvent],
+) -> (Vec<Vec<u32>>, &'e [GameEvent]) {
+    let at = decided_battles(events).first().map_or(0, |d| d.0);
+    let mut treasuries: Vec<Vec<u32>> = (0..before.players())
+        .map(|p| PlayerId::new(u8::try_from(p).unwrap()))
+        .map(|player| before.treasury(player).unwrap().to_vec())
+        .collect();
+    for event in &events[..at] {
+        match *event {
+            GameEvent::ResourceGained {
+                player,
+                resource,
+                amount,
+            } => treasuries[player.index()][usize::from(resource.raw())] += amount,
+            GameEvent::ResourcePaid {
+                player,
+                resource,
+                amount,
+            }
+            | GameEvent::ResourceLost {
+                player,
+                resource,
+                amount,
+            } => treasuries[player.index()][usize::from(resource.raw())] -= amount,
+            _ => {}
+        }
+    }
+    (treasuries, &events[at..])
+}
+
 /// Where a move that `apply` accepted on `before` left its hero, from `start`, and whether it
 /// visited an object or (E08 T19a) another player's hero from the tile before its last: the hero
 /// steps onto every tile of the path but a neighbour visit's, the last (ADV-OBJ-003), which is a
@@ -4908,7 +5065,8 @@ fn ended(events: &[GameEvent]) -> Vec<([Option<HeroId>; 2], BattleResult)> {
 /// the guard of its tile: the rest of the path is dropped. Since E08 T142b so does the
 /// compromise's flight (`ADV-QUIRK-15` off; increment 15's design note §11.1) on the last stop
 /// node before a step its revealed tile forbids: then a tile of the rest of the path was hidden
-/// from the mover's owner.
+/// from the mover's owner. A battle decided in the command ([`decided_battles`]) ends the move's own
+/// events: what its end does comes after it.
 fn landing(
     before: &GameState,
     start: TilePos,
@@ -4918,18 +5076,22 @@ fn landing(
     // (E10 T4) The command's check may then defeat a player, whoever moved (GAM-END-001, -003;
     // a player seven days without a town, `DaysOut`): its `PlayerDefeated` and what follows (its
     // objects freed, its heroes removed) are not the move's (E12 T34b met it on a new course).
-    let kinds: Vec<AdventureEventKind> = events
+    let own = decided_battles(events)
+        .first()
+        .map_or(events.len(), |d| d.0);
+    let kinds: Vec<AdventureEventKind> = events[..own]
         .iter()
         .take_while(|e| !matches!(e, GameEvent::PlayerDefeated { .. }))
         .filter_map(|e| match e {
             // The movement changes come last (SRV-Q26 (b)), then since E08 T115a the bonuses':
             // `view.rs`' `check_told` reads them; since E24 M5 T11b a sighting comes with its
-            // step or jump, before it.
+            // step or jump, before it, since E24 M8 T10 a turn before a visit from beside.
             GameEvent::Adventure(AdventureEvent { kind, .. })
                 if !matches!(
                     kind,
                     AdventureEventKind::HeroRemoved { .. }
                         | AdventureEventKind::HeroSighted { .. }
+                        | AdventureEventKind::HeroTurned { .. }
                         | AdventureEventKind::MovementChanged { .. }
                         | AdventureEventKind::DaySpellsChanged { .. }
                         | AdventureEventKind::BonusChanged { .. }
@@ -4972,16 +5134,13 @@ fn landing(
         ]
     );
     // (E09 T9b1) An undefended town's capture reveals around it too (TWN-CAP-001): its
-    // `TilesRevealed` follows; (E10 T4) when it took the last town of a player without a hero,
-    // the command's check defeats that player, its objects freed (GAM-END-001, -003:
-    // `ObjectFreed` each).
+    // `TilesRevealed` follows. (A defeat it brings is not read, above.)
     let captured = matches!(
         visit,
         [
             AdventureEventKind::TownCaptured { .. },
-            AdventureEventKind::TilesRevealed { .. },
-            freed @ ..
-        ] if freed.iter().all(|k| matches!(k, AdventureEventKind::ObjectFreed { .. }))
+            AdventureEventKind::TilesRevealed { .. }
+        ]
     );
     // (E08 T106b1) A Whirlpool's loss comes before its jump (ADV-TEL-006): the jump's event
     // follows ([`check_jumps`]; the jump's exit, [`jumped_to`]).
@@ -5388,7 +5547,7 @@ pub(super) fn resolve(
         Step::Manage(n) => (
             who,
             dismissal(state, rules, *n)
-                .or_else(|| pick(&managing(state, rules), *n))
+                .or_else(|| pick(&managing(state, rules), *n).map(|c| by_hand(state, c, *n)))
                 .unwrap_or_else(|| legal[usize::from(*n) % legal.len()].clone()),
         ),
         Step::Meet(n) => (who, meet(state, rules, legal, *n)),
@@ -5569,6 +5728,35 @@ fn reaches(state: &GameState, rules: &GameRuleset) -> Vec<(HeroId, Reach)> {
             (hero.id, reach.unwrap())
         })
         .collect()
+}
+
+/// Whether each hero can still move (ADV-MOV-018; E24 M6 T9), as its owner alone sees it, against
+/// its reach: with no points left it cannot; one whose reach holds a tile can, but where
+/// `ADV-QUIRK-17` prices the drop without its artifacts' flying and water walking on a ground that
+/// takes the native price away, dearer than its own step.
+fn check_can_move(
+    state: &GameState,
+    rules: &GameRuleset,
+    reaches: &[(HeroId, Reach)],
+) -> Result<(), TestCaseError> {
+    let adventure = state.adventure();
+    let quirk = (rules.core().quirks()).is_enabled(h3_content::DROP_IGNORES_ARTIFACTS);
+    for player in (0..=u8::MAX).take(state.players()).map(PlayerId::new) {
+        let (core, part) = (rules.core(), rules.adventure());
+        let seen = adventure.observe(core, part, state.heroes(), player);
+        for view in &seen.heroes {
+            prop_assert_eq!(view.own.is_some(), view.owner == player);
+            let Some(own) = &view.own else { continue };
+            prop_assert!(own.movement > 0 || !own.can_move, "{:?}", view);
+            let levels = h3_heroes::movement(state.hero(view.id).unwrap(), core);
+            let lifted = levels.flying.is_some() || levels.water_walking.is_some();
+            let ground = adventure.map().tile(view.pos);
+            let excused = quirk && lifted && ground.is_some_and(|t| t.no_native);
+            let moves = reach_of(reaches, view.id).tiles().next().is_some();
+            prop_assert!(own.can_move || !moves || excused, "{:?}", view);
+        }
+    }
+    Ok(())
 }
 
 fn reach_of(reaches: &[(HeroId, Reach)], hero: HeroId) -> &Reach {
@@ -6228,20 +6416,22 @@ fn check_legal(
         prop_assert_eq!(legal, answers);
         for answer in answers {
             let mut probe = state.clone();
+            let mut events = Vec::new();
             let result = apply(
                 &mut probe,
                 rules,
                 Actor::Player(actor),
                 answer.clone(),
-                &mut Vec::new(),
+                &mut events,
             );
             prop_assert!(result.is_ok(), "legal {:?} rejected: {:?}", answer, result);
             // E08 T20b3b1: a declined offer to join goes on to the monster's offer to flee
             // (ADV-MON-007), and (E08 T103d, decision 279) the answer to the offer of a monster
             // guarding the hero's tile to the visit of the tile's own entered object, held for
             // after it, which may offer too (ADV-MON-006, GAM-DEC-007; before T103d the answer
-            // to the object's offer went on to the guard's visit); every other answer closes the
-            // decision.
+            // to the object's offer went on to the guard's visit); a dwelling's guards' question
+            // accepted goes on to its hire question when their battle was decided and won in the
+            // answer (E31's quick battle); every other answer closes the decision.
             let open = state.decision(actor).unwrap();
             let next = probe.decision(actor);
             let monster = |kind: &OfferKind| {
@@ -6269,8 +6459,17 @@ fn check_legal(
             let held = monster(&open.kind)
                 && guard == Some((Some(open.object_type), open.anchor))
                 && next.is_some_and(|n| Some((Some(n.object_type), n.anchor)) == visited);
+            let won = |d: &(usize, TilePos, BattleResult)| {
+                d.2 == BattleResult::Victory(BattleSide::Attacker)
+            };
+            let hires = matches!(open.kind, OfferKind::Guarded { .. })
+                && decided_battles(&events).first().is_some_and(won)
+                && next.is_some_and(|n| {
+                    (n.hero, n.object_type, n.anchor) == (open.hero, open.object_type, open.anchor)
+                        && matches!(n.kind, OfferKind::Hire { .. })
+                });
             prop_assert!(
-                next.is_none() || flees || held,
+                next.is_none() || flees || held || hires,
                 "{:?} after {:?}: {:?}",
                 open,
                 answer,
@@ -6421,7 +6620,7 @@ fn check_legal(
         let points = reach_of(reaches, hero).points_left(end);
         // E08 T116b2: a bonus visitable's visit at the walk's end adds its points or drains them
         // (ADV-BON-002, -005; [`check_bonuses`]).
-        let points = match visit_movement(rules, (state, &probe), hero) {
+        let points = match visit_movement(rules, (state, &probe), hero, &events) {
             Some(None) => Some(0),
             Some(Some(gain)) => points.map(|p| p.saturating_add(gain)),
             None => points,
@@ -6758,7 +6957,7 @@ fn check_revisits(
             prop_assert!(jumped || is.pos == was.pos, "{:?} moved", command);
             // E08 T116b2: a bonus visitable's revisit gives its points to both or drains the
             // points left (ADV-BON-002, -005), as a first visit.
-            let expected = match visit_movement(rules, (state, &probe), hero) {
+            let expected = match visit_movement(rules, (state, &probe), hero, &events) {
                 Some(None) => (0, was.max_movement),
                 Some(Some(gain)) => (
                     was.movement.saturating_add(gain),
@@ -7042,6 +7241,21 @@ fn check_jumps(
         .filter_map(|&(_, _, to)| to)
         .collect();
     let stays = after.adventure().hero(hero).map(|h| h.pos) == Some(entrance);
+    // The jump held after the battle at its exit `tile`: a battle decided in this command
+    // ([`decided_battles`]) gives it there, to a winner whose level-up does not wait; any other battle is
+    // open, its mover on the entrance.
+    let fought_on = |tile: TilePos| {
+        if decided_battles(events).is_empty() {
+            return jumped.is_empty() && stays;
+        }
+        match after.adventure().hero(hero) {
+            None => jumped.is_empty() && lost_on_the_way(events, hero),
+            Some(_) if after.level_up(player).is_some_and(|l| l.hero == hero) => {
+                jumped.is_empty() && stays
+            }
+            Some(_) => jumped == [tile],
+        }
+    };
     let others = before.adventure().heroes().iter();
     let on = |tile: TilePos| others.clone().find(|h| h.id != hero && h.pos == tile);
     let exits = candidates(before, (player, hero), (entrance, object, &kind));
@@ -7071,7 +7285,7 @@ fn check_jumps(
             }
             Some((_, Some(other))) => {
                 prop_assert_eq!(fought, Some(other.id));
-                prop_assert!(!nowhere && jumped.is_empty() && stays);
+                prop_assert!(!nowhere && fought_on(other.pos), "{:?}", events);
                 Jumped::Fought
             }
             Some((pair, None)) => {
@@ -7109,7 +7323,7 @@ fn check_jumps(
                     command,
                     events
                 );
-                prop_assert!(jumped.is_empty() && stays);
+                prop_assert!(fought_on(tile), "{:?}", events);
                 Jumped::Fought
             } else {
                 prop_assert_eq!(
@@ -7142,7 +7356,8 @@ enum Jumped {
     Arrived,
     /// The hero met one of its team on a gate's pair (GAM-MET-001 amended).
     Met,
-    /// The hero fought an enemy on the exit (GAM-BAT-004 amended), the jump held.
+    /// The hero fought an enemy on the exit (GAM-BAT-004 amended), the jump held until its end
+    /// (in the same command when it was decided at its start, GAM-BAT-018).
     Fought,
 }
 
@@ -7151,7 +7366,10 @@ enum Jumped {
 /// visit (the army after the command with the loss given back: nothing after the loss changes it,
 /// the jump or a battle's start at the exit; a move's or a revisit's before's army) loses in its
 /// weakest stack, the least fight value × count, the first slot on a tie, all but `count /
-/// divisor` (a lone stack keeping one at least), and the army is never empty.
+/// divisor` (a lone stack keeping one at least), and the army is never empty. A battle decided in
+/// the command ([`decided_battles`]) may come before the loss (the guard's of the Whirlpool's tile:
+/// the army at the visit is then what it left) or after it (at the exit, which may end the hero: it
+/// is then the before's, read of a move or a revisit without the first).
 fn check_whirlpool_losses(
     rules: &GameRuleset,
     (before, after): (&GameState, &GameState),
@@ -7163,9 +7381,8 @@ fn check_whirlpool_losses(
         Some((_, ObjectKind::Whirlpool { divisor })) => Some(divisor),
         _ => None,
     };
-    let losses: Vec<(HeroId, u8, CreatureTypeId, u32)> = events
-        .iter()
-        .filter_map(|e| match *e {
+    let losses: Vec<(usize, HeroId, u8, CreatureTypeId, u32)> = (events.iter().enumerate())
+        .filter_map(|(at, e)| match *e {
             GameEvent::Adventure(AdventureEvent {
                 kind:
                     AdventureEventKind::WhirlpoolLoss {
@@ -7175,16 +7392,24 @@ fn check_whirlpool_losses(
                         count,
                     },
                 ..
-            }) => Some((hero, slot, creature, count)),
+            }) => Some((at, hero, slot, creature, count)),
             _ => None,
         })
         .collect();
+    let decided = decided_battles(events);
     let took_no_step = matches!(
         command,
         GameCommand::Adventure(AdventureCommand::Revisit { .. })
     );
-    for &(hero, slot, creature, count) in &losses {
-        let details = after.hero(hero).unwrap();
+    let from_before = took_no_step || as_move(command).is_some();
+    for &(at, hero, slot, creature, count) in &losses {
+        let fought_before = decided.iter().any(|d| d.0 < at);
+        let fought_after = decided.iter().any(|d| d.0 > at);
+        if fought_after && (fought_before || !from_before) {
+            continue;
+        }
+        let at_visit = if fought_after { before } else { after };
+        let details = at_visit.hero(hero).unwrap();
         prop_assert!(
             !h3_heroes::whirlpool_protection(details, core),
             "{:?}",
@@ -7198,12 +7423,21 @@ fn check_whirlpool_losses(
             }) if h == hero => from,
             _ => None,
         });
-        let is = after.adventure().hero(hero).unwrap();
-        let divisor = divisor(before, from.unwrap_or(is.pos))
+        let is = at_visit.adventure().hero(hero).unwrap();
+        let stood = events[..at].iter().rev().find_map(|e| match *e {
+            GameEvent::Adventure(AdventureEvent {
+                kind: AdventureEventKind::HeroStepped { hero: h, to, .. },
+                ..
+            }) if h == hero => to,
+            _ => None,
+        });
+        let on = if fought_after { stood } else { None };
+        let divisor = divisor(before, from.or(on).unwrap_or(is.pos))
             .ok_or_else(|| fail(format!("{hero:?}'s loss off a Whirlpool")))?;
         prop_assert!(!is.army.is_empty(), "{:?}", is);
         let mut was = is.army.clone();
         match was.iter_mut().find(|s| s.slot == slot) {
+            Some(stack) if fought_after => prop_assert_eq!(stack.creature, creature),
             Some(stack) => {
                 prop_assert_eq!(stack.creature, creature);
                 stack.count += count;
@@ -7229,7 +7463,7 @@ fn check_whirlpool_losses(
         let kept = weakest.count / divisor;
         let kept = if was.len() == 1 { kept.max(1) } else { kept };
         prop_assert_eq!(count, weakest.count - kept, "{:?}", was);
-        if took_no_step || as_move(command).is_some() {
+        if from_before && !fought_before {
             prop_assert_eq!(&was, &before.adventure().hero(hero).unwrap().army);
         }
     }
@@ -9001,10 +9235,11 @@ fn town_grails(state: &GameState, rules: &GameRuleset, town: TownId) -> u32 {
 
 /// Legality consistency for a command `apply` accepted although it is not an option: a move of
 /// the actor's own hero along another path the hero can pay. A one-step move's tile is among its
-/// legal moves, with at least the points the move left (every tile one step away is). Or (E08
-/// T19b2) a cast of the actor's hero in its battle (the game lists no casts, a separate action
-/// head): of a spell the battle's castable spells held, at one of its targets. The system actor
-/// (E08 T20b3b1) plays only what it is listed: a monster's side has no hero to cast.
+/// legal moves, with at least the points the move left (every tile one step away is), but for a
+/// computer's into the fog ([`into_the_fog`], E12 T38: never listed). Or (E08 T19b2) a cast of
+/// the actor's hero in its battle (the game lists no casts, a separate action head): of a spell
+/// the battle's castable spells held, at one of its targets. The system actor (E08 T20b3b1) plays
+/// only what it is listed: a monster's side has no hero to cast.
 fn check_unlisted(
     rules: &GameRuleset,
     (before, after): (&GameState, &GameState),
@@ -9041,17 +9276,19 @@ fn check_unlisted(
     // in its pair's range (GAM-MAN-002); (E08 T136) a garrison hero's too, off the map since E09
     // T28a (TWN-ROW-001: its formation, flag and artifacts, as `legal_town_management` lists
     // them; the seed T136's verify found is kept in `proptest-regressions/tests/play.txt`).
-    if let GameCommand::Manage(manage) = *command {
+    if let GameCommand::Manage(manage) = command {
         let player = Actor::Player(actor);
         let garrisons = before.adventure().town_heroes().iter().map(|(_, h)| h);
         let heroes = before.adventure().heroes().iter().chain(garrisons);
         let listed = heroes
             .clone()
-            .any(|h| legal_management(before, rules, player, h.id).contains(&manage));
-        let split = match manage {
+            .any(|h| legal_management(before, rules, player, h.id).contains(manage));
+        let split = match *manage {
             Manage::Army(ArmyCommand::Split { from, to, count }) => {
                 split_range(before, rules, player, (from, to)).is_some_and(|r| r.contains(&count))
             }
+            // Moves in a row, listed one by one alone (E24 M6 T9).
+            Manage::Held { .. } => true,
             _ => false,
         };
         prop_assert!(listed || split, "unlisted {:?} accepted", command);
@@ -9073,8 +9310,13 @@ fn check_unlisted(
         as_move(command).ok_or_else(|| fail(format!("unlisted {command:?} accepted")))?;
     prop_assert_eq!(before.adventure().hero(hero).map(|h| h.owner), Some(actor));
     if let [to] = path {
-        let left = after.adventure().hero(hero).unwrap().movement;
         let best = reach_of(reaches, hero).points_left(*to);
+        if into_the_fog(before, rules, command) {
+            prop_assert_eq!(best, None, "{:?} listed", command);
+            return Ok(());
+        }
+        // A battle decided at its start (GAM-BAT-018) may have ended the hero.
+        let left = after.adventure().hero(hero).map_or(0, |h| h.movement);
         prop_assert!(
             best.is_some_and(|best| best >= left),
             "{:?} left {}, the query {:?}",
@@ -9367,7 +9609,7 @@ fn town_id(place: usize) -> TownId {
 /// 0, `TownEventFired` with its place, then each building that `h3_towns::event_buildings` gives
 /// of the town as the turn starts (with the Shipyard's water, TWN-SET-011) and that does not
 /// stand by its turn (an earlier building or event brought it), a `TownBuilt` with the event's
-/// place, in index order; its creatures no event (TWN-EVT-004). The views a build tells after its
+/// place, in index order; its creatures (TWN-EVT-004) are [`check_added`]'s. The views a build tells after its
 /// `TownBuilt` are the told-views property's (`view.rs`), left out of the comparison, and so
 /// (E09 T69a) is a `reveal` building's `TilesRevealed`, checked as told to the builder alone. Since
 /// E09 T48a each build is followed by the town's heroes learning its guild's spells (TWN-GLD-005):
@@ -9647,6 +9889,7 @@ fn check_timed(
             _ => {}
         }
     }
+    check_added(rules, before, events)?;
     let mut built = false;
     let told: Vec<GameEvent> = events[turn..]
         .iter()
@@ -9696,6 +9939,7 @@ fn check_timed(
                         GameEvent::TownChanged { .. }
                             | GameEvent::TownStackSeen { .. }
                             | GameEvent::TownIncomeSeen { .. }
+                            | GameEvent::TownCreaturesAdded { .. }
                             | GameEvent::GarrisonChanged { .. }
                             | GameEvent::GarrisonStackSeen { .. }
                     ))
@@ -9703,6 +9947,105 @@ fn check_timed(
         .copied()
         .collect();
     prop_assert_eq!(&told[..], &expected[..]);
+    Ok(())
+}
+
+/// The creatures a command's town events added (TWN-EVT-004; E24 M7 R6), against the town as its
+/// owner was last told it before them (the state's before the command until a view tells it: a
+/// week's growth, the event's buildings): each `TownEventFired` is followed, after its builds, by
+/// one `TownCreaturesAdded` per line of the event's creatures, in the record's order, whose
+/// highest step's ever built dwelling took some of them (what the bound left), told to the town's
+/// owner before its view, which holds the sums.
+fn check_added(
+    rules: &GameRuleset,
+    before: &GameState,
+    events: &[GameEvent],
+) -> Result<(), TestCaseError> {
+    let part = rules.towns();
+    // The rises of `event`'s creatures at `town` ever built as `built` with `available`.
+    let rises = |town: TownId, event: u16, (built, available): &(BuildingSet, Vec<u16>)| {
+        let faction = before.towns().get(town).unwrap().faction();
+        let record = part.town(faction).unwrap();
+        let creatures =
+            &before.towns().town_static(town).unwrap().events[usize::from(event)].creatures;
+        let mut out = Vec::new();
+        for (line, &count) in (1u8..).zip(creatures) {
+            let dwellings = record.buildings.iter().enumerate();
+            let step = dwellings
+                .filter(|&(id, _)| built.contains(BuildingId::from_index(id).unwrap()))
+                .filter_map(|(_, b)| b.roles.dwelling.filter(|d| d.line == line))
+                .map(|d| d.step)
+                .max();
+            let Some(index) = step.and_then(|step| part.index_of(line, step)) else {
+                continue;
+            };
+            let rise = count.min(h3_towns::MAX_AVAILABLE - available[index]);
+            if rise > 0 {
+                out.push((index, part.index_creature(record, index).unwrap(), rise));
+            }
+        }
+        out
+    };
+    let mut seen: Vec<(BuildingSet, Vec<u16>)> = (0..before.towns().len())
+        .map(|place| before.towns().get(town_id(place)).unwrap())
+        .map(|t| (t.built(), t.counts()[..part.indexes()].to_vec()))
+        .collect();
+    // The event under way: its owner, town and place, and what is left to tell of its creatures.
+    let mut under_way: Option<(PlayerId, TownId, u16)> = None;
+    let mut left: Option<Vec<(usize, CreatureTypeId, u16)>> = None;
+    for e in events {
+        match *e {
+            GameEvent::TownCreaturesAdded {
+                player,
+                town,
+                event,
+                creature,
+                count,
+            } => {
+                prop_assert_eq!(Some((player, town, event)), under_way);
+                let shown = &mut seen[usize::from(town.raw())];
+                let rest = left.get_or_insert_with(|| rises(town, event, shown));
+                prop_assert!(!rest.is_empty(), "{e:?}");
+                let (index, of, rise) = rest.remove(0);
+                prop_assert_eq!((creature, count), (of, rise));
+                shown.1[index] += rise;
+            }
+            GameEvent::TownChanged {
+                town,
+                buildings: Some(view),
+                ..
+            } => {
+                let shown = (view.built, view.available.as_slice().to_vec());
+                let known = &mut seen[usize::from(town.raw())];
+                if left.is_some() && under_way.is_some_and(|(_, t, _)| t == town) {
+                    prop_assert_eq!(&shown, &*known, "the view with the creatures added");
+                }
+                *known = shown;
+            }
+            GameEvent::TownEventFired { .. } | GameEvent::TurnStarted { .. } => {
+                // The one before it told all of its creatures.
+                if let Some((_, town, event)) = under_way {
+                    let shown = &seen[usize::from(town.raw())];
+                    let rest = left.take().unwrap_or_else(|| rises(town, event, shown));
+                    prop_assert!(rest.is_empty(), "{rest:?}");
+                }
+                under_way = match *e {
+                    GameEvent::TownEventFired {
+                        player,
+                        town,
+                        event,
+                    } => Some((player, town, event)),
+                    _ => None,
+                };
+            }
+            _ => {}
+        }
+    }
+    if let Some((_, town, event)) = under_way {
+        let shown = &seen[usize::from(town.raw())];
+        let rest = left.take().unwrap_or_else(|| rises(town, event, shown));
+        prop_assert!(rest.is_empty(), "{rest:?}");
+    }
     Ok(())
 }
 
@@ -10106,6 +10449,10 @@ fn check_conservation(
                 .find(|s| s.slot == slot)
                 .map(|s| upgrade_cost(rules, (s.creature, target), s.count))
         }
+        // E12 T46: a specialist's away from a town (GAM-MAN-004), the same price.
+        GameCommand::Manage(Manage::Upgrade { hero, slot, target }) => hero_anywhere(before, hero)
+            .and_then(|on| on.army.iter().find(|s| s.slot == slot))
+            .map(|s| upgrade_cost(rules, (s.creature, target), s.count)),
         _ => None,
     };
     // E09 T38a2: a town's hire pays the part's price (TWN-TAV-003); (E09 T40b) a map Tavern's too
@@ -11363,7 +11710,8 @@ fn named(command: &ArmyCommand) -> Vec<ArmyRef> {
 /// it names, which hold the same creatures but a dismissed stack, which leaves; a formation or a
 /// flag changes only its hero's, as told; an artifact's move keeps the artifacts of the heroes it
 /// names, an assembly turns its combination's parts into it, a disassembly the combination into
-/// its parts.
+/// its parts; since E12 T46 an upgrade turns the creature of its one stack into its hero's
+/// specialty's target ([`check_specialist`]).
 fn check_management(
     rules: &GameRuleset,
     (before, after): (&GameState, &GameState),
@@ -11384,6 +11732,7 @@ fn check_management(
     prop_assert_eq!(before.exchange(player), after.exchange(player));
     let armies = match command {
         Manage::Army(army) => named(army),
+        Manage::Upgrade { hero, .. } => vec![ArmyRef::Hero(*hero)],
         _ => Vec::new(),
     };
     // E09 T38b2: a dismissed hero leaves the map (GAM-MAN-003), the others stay as they were.
@@ -11448,6 +11797,14 @@ fn check_management(
             };
             prop_assert_eq!(artifacts(after, &heroes), artifacts(before, &heroes));
         }
+        // E24 M6 T9 (HER-ART-009): the generator's two drops, nothing lost or doubled.
+        Manage::Held { from, ref steps } => {
+            let mut heroes: Vec<_> = steps.iter().map(HeldStep::hero).collect();
+            heroes.push(from.0);
+            heroes.sort_unstable();
+            heroes.dedup();
+            prop_assert_eq!(artifacts(after, &heroes), artifacts(before, &heroes));
+        }
         Manage::Assemble { hero, .. } | Manage::Disassemble { hero, .. } => {
             let assembled = matches!(command, Manage::Assemble { .. });
             let (whole, parted) = if assembled {
@@ -11499,7 +11856,68 @@ fn check_management(
             prop_assert!(after.hero(hero).is_some());
             prop_assert_eq!(artifacts(after, &[hero]), artifacts(before, &[hero]));
         }
+        Manage::Upgrade { hero, slot, target } => {
+            check_specialist(rules, (before, after), player, (hero, slot, target), events)?;
+        }
+        // Only in a network game's trade (GAM-TEM-005): no game here is one.
+        Manage::Pass => prop_assert!(false, "a trade passed"),
     }
+    Ok(())
+}
+
+/// A specialist's upgrade away from a town (E12 T46; GAM-MAN-004, HER-ADV-010), by an independent
+/// reading: the hero `player`'s, its type's specialty an upgrade whose target is `target`, the
+/// stack in `slot` of one of its creatures or of such a one's upgrade; the price
+/// ([`upgrade_cost`]) told paid first, then the slot, whose creature alone changed.
+/// [`check_conservation`] checks the treasury against what is told paid.
+pub(super) fn check_specialist(
+    rules: &GameRuleset,
+    (before, after): (&GameState, &GameState),
+    player: PlayerId,
+    (hero, slot, target): (HeroId, u8, CreatureTypeId),
+    events: &[GameEvent],
+) -> Result<(), TestCaseError> {
+    let core = rules.core();
+    let was = hero_anywhere(before, hero).unwrap();
+    prop_assert_eq!(was.owner, player);
+    let from = before
+        .hero(hero)
+        .and_then(|details| core.hero_type(details.hero_type))
+        .and_then(|info| {
+            info.specialty.iter().find_map(|effect| match effect {
+                HeroEffect::CreatureUpgrade { from, to } if *to == target => Some(from),
+                _ => None,
+            })
+        });
+    let from = from.ok_or_else(|| fail(format!("{hero:?} is no specialist of {target:?}")))?;
+    let old = was.army.iter().find(|s| s.slot == slot).copied();
+    let old = old.ok_or_else(|| fail(format!("no stack in {hero:?}'s slot {slot}")))?;
+    let upgrades = |base: &CreatureTypeId| {
+        *base == old.creature || core.upgrades(*base).contains(&old.creature)
+    };
+    prop_assert!(from.iter().any(upgrades), "{:?} into {:?}", old, target);
+    let mut army = was.army.clone();
+    for stack in army.iter_mut().filter(|s| s.slot == slot) {
+        stack.creature = target;
+    }
+    prop_assert_eq!(&hero_anywhere(after, hero).unwrap().army, &army);
+    let mut told: Vec<GameEvent> = upgrade_cost(rules, (old.creature, target), old.count)
+        .into_iter()
+        .map(|(resource, amount)| GameEvent::ResourcePaid {
+            player,
+            resource,
+            amount,
+        })
+        .collect();
+    told.push(GameEvent::StackChanged {
+        player,
+        at: ArmySlot {
+            army: ArmyRef::Hero(hero),
+            slot,
+        },
+        stack: army.iter().find(|s| s.slot == slot).copied(),
+    });
+    prop_assert_eq!(events.get(..told.len()), Some(&told[..]));
     Ok(())
 }
 
@@ -11522,8 +11940,12 @@ fn check_inverse(
             }
             // E08 T116b1: a stack moved into a non-removable garrison stays (the one owner rule:
             // its bar is nobody's, D-61).
-            if let ArmyRef::MapGarrison(index) = to.army
-                && before.adventure().garrison_removable(index as usize) == Some(false)
+            if to.army == ArmyRef::MapGarrison
+                && let Some(open) = before.exchange(player)
+                && before
+                    .adventure()
+                    .garrison_removable(open.garrison as usize)
+                    == Some(false)
             {
                 return Ok(false);
             }
@@ -11545,7 +11967,7 @@ fn check_inverse(
         &mut back,
         rules,
         Actor::Player(player),
-        GameCommand::Manage(inverse),
+        GameCommand::Manage(inverse.clone()),
         &mut Vec::new(),
     );
     prop_assert!(
@@ -11589,6 +12011,15 @@ fn check_invariants(rules: &GameRuleset, state: &GameState) -> Result<(), TestCa
         let details = state.hero(hero.id).unwrap();
         let checked = h3_heroes::validate(details, rules.core());
         prop_assert!(checked.is_ok(), "{:?}: {:?}", hero.id, checked);
+    }
+    // E31's quick battle (GAM-BAT-018, `AI-QUIRK-7`): under it a battle is left open only with a
+    // human side.
+    let quick = rules.core().quirks().is_enabled(COMPUTER_QUICK_BATTLE);
+    for player in (0..state.players()).map(|p| PlayerId::new(u8::try_from(p).unwrap())) {
+        if let Some(battle) = state.battle(player).filter(|_| quick) {
+            let mut owners = battle.owners().into_iter().flatten();
+            prop_assert!(owners.any(|owner| state.human(owner) == Some(true)));
+        }
     }
     // E09 T28a (design §55): no hero both on the map and in a garrison, a garrison hero's town's
     // own garrison empty, its army a hero's.
@@ -11776,7 +12207,7 @@ fn check_dismissals(state: &GameState, rules: &GameRuleset) -> Result<(), TestCa
 
 /// Management's legality consistency, before a step (E08 T52; GAM-MAN-002, ADR-0017 point 6):
 /// only the acting player lists management commands, and only while it may manage ([`managed`]):
-/// for each of its heroes, or the heroes its meeting or army dialog holds; each hero lists both
+/// for each of its heroes, beside a meeting or an army dialog too; each hero lists both
 /// formations and both values of the flag and no command twice, and every command listed applies
 /// (a sample of a long listing). A hero not on the map, another player's, and the system list
 /// none. A pair of slots of the armies managed together has a split range exactly when a split
@@ -11794,7 +12225,7 @@ fn check_managing(state: &GameState, rules: &GameRuleset) -> Result<(), TestCase
         .flatten()
         .filter_map(|&army| match army {
             ArmyRef::Hero(hero) => Some(hero),
-            ArmyRef::Group | ArmyRef::Garrison(_) | ArmyRef::MapGarrison(_) => None,
+            ArmyRef::Group | ArmyRef::Garrison(_) | ArmyRef::MapGarrison => None,
         })
         .collect();
     let seed = state.state_hash();
@@ -11840,8 +12271,8 @@ fn check_managing(state: &GameState, rules: &GameRuleset) -> Result<(), TestCase
             for (i, command) in listed.iter().enumerate() {
                 prop_assert!(!listed[..i].contains(command), "{:?} twice", command);
             }
-            for &command in spread(&listed, 24, seed) {
-                let result = probe(command);
+            for command in spread(&listed, 24, seed) {
+                let result = probe(command.clone());
                 prop_assert!(
                     result.is_ok(),
                     "listed {:?} rejected: {:?}",
@@ -12267,6 +12698,23 @@ fn check_battle_end(
     events: &[GameEvent],
     battles: &[([Option<HeroId>; 2], BattleResult)],
 ) -> Result<(), TestCaseError> {
+    // E31's quick battle (GAM-BAT-018): no human's hero has its battle decided at its start, and
+    // after a battle's end the next that waited for it may be decided too (a guard's, then an
+    // event's on its tile), which this check of one battle leaves to `h3_game`'s tests: all but the
+    // first, fought or not, are such.
+    let quick = decided_battles(events);
+    for &(at, ..) in &quick {
+        if let GameEvent::BattleStarted { heroes, .. } = events[at] {
+            for hero in heroes.into_iter().flatten() {
+                let owner = hero_anywhere(before, hero).unwrap().owner;
+                prop_assert_eq!(before.human(owner), Some(false), "{:?}", hero);
+            }
+        }
+    }
+    if battles.len() > 1 {
+        prop_assert!(quick.len() + 1 >= battles.len(), "{:?}", battles);
+        return Ok(());
+    }
     prop_assert_eq!(battles.len(), 1);
     // E10 T4: a battle whose command's check defeated a player (GAM-END-003, -006) is
     // `h3_game`'s tests' (`tests::end`): the defeat's steps and the turn passed on follow it.
@@ -12317,7 +12765,8 @@ fn check_battle_end(
     }
     let owner = |id: Option<HeroId>| hero_anywhere(before, id.unwrap()).unwrap().owner;
     let mut paid = None;
-    for event in events {
+    let (treasuries, of_battle) = from_battle(before, events);
+    for event in of_battle {
         match *event {
             GameEvent::ResourcePaid { player, amount, .. } => {
                 let BattleResult::Surrender(side) = result else {
@@ -12339,7 +12788,7 @@ fn check_battle_end(
     }
     for player in (0..before.players()).map(|p| PlayerId::new(u8::try_from(p).unwrap())) {
         let (b, a) = (
-            before.treasury(player).unwrap(),
+            &treasuries[player.index()][..],
             after.treasury(player).unwrap(),
         );
         if paid.is_none() && !monster {
@@ -12410,6 +12859,7 @@ fn check_unowned_battle_end(
         }
         _ => {}
     }
+    let (treasuries, events) = from_battle(before, events);
     // E08 T86b1: a found index may be a monster's added in play (a creature month's), read
     // through `object` (`docs/lanes/adventure/TRAPS.md`, objects added in play).
     let at = |i: usize| adventure.object(i).unwrap();
@@ -12542,7 +12992,7 @@ fn check_unowned_battle_end(
     // E08 T129a: or a find's that stays, emptied (a Lean To's resources: found by CI's run on
     // `master` 450e47e, 2026-11-19), or that leaves.
     find_gains(rules, (before, after), events, &mut gains);
-    let mut treasury = before.treasury(owner).unwrap().to_vec();
+    let mut treasury = treasuries[owner.index()].clone();
     let mut gained = Vec::new();
     for event in events {
         match *event {
@@ -12573,7 +13023,10 @@ fn check_unowned_battle_end(
     prop_assert_eq!(after.treasury(owner).unwrap(), &treasury[..]);
     for player in (0..before.players()).map(|p| PlayerId::new(u8::try_from(p).unwrap())) {
         if player != owner {
-            prop_assert_eq!(before.treasury(player), after.treasury(player));
+            prop_assert_eq!(
+                Some(&treasuries[player.index()][..]),
+                after.treasury(player)
+            );
         }
     }
     Ok(())
@@ -12592,6 +13045,7 @@ fn check_town_battle_end(
     events: &[GameEvent],
     (visitor, index, result): (HeroId, usize, BattleResult),
 ) -> Result<(), TestCaseError> {
+    let (treasuries, events) = from_battle(before, events);
     let (b, a) = (before.adventure(), after.adventure());
     let owner = b.hero(visitor).unwrap().owner;
     let (had, left) = (
@@ -12650,7 +13104,10 @@ fn check_town_battle_end(
     });
     prop_assert!(!removed);
     for player in (0..before.players()).map(|p| PlayerId::new(u8::try_from(p).unwrap())) {
-        prop_assert_eq!(before.treasury(player), after.treasury(player));
+        prop_assert_eq!(
+            Some(&treasuries[player.index()][..]),
+            after.treasury(player)
+        );
     }
     Ok(())
 }
@@ -12667,6 +13124,7 @@ fn check_mine_battle_end(
     events: &[GameEvent],
     (visitor, index, result): (HeroId, usize, BattleResult),
 ) -> Result<(), TestCaseError> {
+    let (treasuries, events) = from_battle(before, events);
     let part = rules.adventure();
     let (b, a) = (before.adventure(), after.adventure());
     let owner = b.hero(visitor).unwrap().owner;
@@ -12714,7 +13172,10 @@ fn check_mine_battle_end(
     });
     prop_assert!(!removed, "{:?}", events);
     for player in (0..before.players()).map(|p| PlayerId::new(u8::try_from(p).unwrap())) {
-        prop_assert_eq!(before.treasury(player), after.treasury(player));
+        prop_assert_eq!(
+            Some(&treasuries[player.index()][..]),
+            after.treasury(player)
+        );
     }
     Ok(())
 }
@@ -12733,6 +13194,7 @@ fn check_garrison_battle_end(
     events: &[GameEvent],
     (visitor, index, result): (HeroId, usize, BattleResult),
 ) -> Result<(), TestCaseError> {
+    let (treasuries, events) = from_battle(before, events);
     let (b, a) = (before.adventure(), after.adventure());
     let owner = b.hero(visitor).unwrap().owner;
     let (had, left) = (b.garrison_army(index), a.garrison_army(index));
@@ -12780,7 +13242,10 @@ fn check_garrison_battle_end(
     });
     prop_assert!(!removed, "{:?}", events);
     for player in (0..before.players()).map(|p| PlayerId::new(u8::try_from(p).unwrap())) {
-        prop_assert_eq!(before.treasury(player), after.treasury(player));
+        prop_assert_eq!(
+            Some(&treasuries[player.index()][..]),
+            after.treasury(player)
+        );
     }
     Ok(())
 }
@@ -12819,6 +13284,17 @@ fn check_garrisons(
             .or(started)?;
         garrison_entered(before, rules, tile)
     });
+    // And those whose battle was decided at its start after another's end in the same command (the
+    // guard's of the garrison's entrance; E31's quick battle).
+    let decided: Vec<usize> = (decided_battles(events).into_iter())
+        .filter_map(|(at, tile, _)| match events[at] {
+            GameEvent::BattleStarted {
+                heroes: [Some(_), None],
+                ..
+            } => garrison_entered(before, rules, tile),
+            _ => None,
+        })
+        .collect();
     let open = before.exchange(player).map(|e| e.garrison as usize);
     let managed = match command {
         GameCommand::Manage(Manage::Army(army)) => named(army),
@@ -12866,10 +13342,10 @@ fn check_garrisons(
                 has
             );
         }
-        if had == has || fought == Some(index) {
+        if had == has || fought == Some(index) || decided.contains(&index) {
             continue;
         }
-        let named = managed.contains(&ArmyRef::MapGarrison(u32::try_from(index).unwrap()));
+        let named = managed.contains(&ArmyRef::MapGarrison);
         prop_assert!(
             named && open == Some(index),
             "garrison {}: {:?} became {:?} by {:?}",
@@ -12995,13 +13471,17 @@ fn bonus_visited<'r>(
 /// What a bonus visitable's visit from `before` to `after` gave `hero`'s movement (E08 T116b2;
 /// ADV-BON-002, -005): a `bonus` kind's once-mark newly held gives its points (`Some(Some(_))`)
 /// or with `drain` sets the points left to 0 (`Some(None)`), the Stables' week mark newly held
-/// its points; `None` for neither.
+/// its points; `None` for neither. A battle the hero fought in the same command (a guard's,
+/// decided at its start, GAM-BAT-018) cleared its once-marks before the visit it held
+/// (GAM-BAT-014), so a `bonus` kind's mark held before counts as newly held after it.
 fn visit_movement(
     rules: &GameRuleset,
     (before, after): (&GameState, &GameState),
     hero: HeroId,
+    events: &[GameEvent],
 ) -> Option<Option<u32>> {
     let part = rules.adventure();
+    let cleared = (ended(events).iter()).any(|(heroes, _)| heroes.contains(&Some(hero)));
     let (was, is) = (
         before.adventure().visit_marks(hero),
         after.adventure().visit_marks(hero),
@@ -13012,7 +13492,7 @@ fn visit_movement(
             points,
             drain,
             ..
-        } if !was.bonuses().has_mark(mark) && is.bonuses().has_mark(mark) => {
+        } if (cleared || !was.bonuses().has_mark(mark)) && is.bonuses().has_mark(mark) => {
             Some((!drain).then_some(points))
         }
         _ => None,
@@ -13035,7 +13515,8 @@ fn visit_movement(
 ///   a `bonus` kind's day pair by the weekday, a Fountain of Fortune's luck among its values, the
 ///   Sirens' none;
 /// - its timed marks only grow but at the day's step (the Magic Well's dropped) and the week's
-///   (the Stables' too); at most one joins in a command, a Well's or a Stables' type;
+///   (the Stables' too); at most one joins in a command, a Well's or a Stables' type, and with a
+///   new day only the town's Stables' of a town event's build, for that town's visitor (E12 T43);
 /// - a bonus visitable's visit by a move or a revisit (`visited`): a once-mark already held gives
 ///   nothing, told (`Visited`), the army and the movement as before; a mark set by a `bonus` kind
 ///   or a Stables' week mark raises the day's maximum by the kind's points and the points left
@@ -13176,7 +13657,52 @@ fn check_bonuses(
             hero.id,
             joined_timed
         );
-        prop_assert!(!new_day || joined_timed.is_empty(), "{:?}", joined_timed);
+        // A new day gives no mark but a town's Stables' (E12 T43; the inbox's seeds of
+        // 2026-12-07): a town event's build at its owner's turn start, after the week's step,
+        // visits the town's buildings for its visitor as every build does (TWN-EVT-003,
+        // TWN-STB-001: `town_build_effects` 0x5BEDE0's argument "visit"), so with a Stables
+        // standing there the visitor holds the week mark of the part's first Stables, and no
+        // other hero on the map gains one (the town's garrison hero, which gets it too, is not
+        // read here).
+        let stables = (part.object_types().iter())
+            .position(|ty| matches!(ty.kind, ObjectKind::Stables { .. }))
+            .and_then(ObjectTypeId::from_index);
+        let stabled = events.iter().any(|e| {
+            matches!(*e, GameEvent::TownBuilt { town, event: Some(_), .. }
+                if a.town_visitor(town) == Some(hero.id)
+                    && (after.towns().get(town))
+                        .is_some_and(|t| h3_towns::building_visit(t, rules.towns()).stables))
+        });
+        prop_assert!(
+            !stabled || stables.is_none_or(|ty| timed.contains(&ty)),
+            "{:?} without its town's Stables: {:?}",
+            hero.id,
+            events
+        );
+        prop_assert!(
+            !new_day
+                || joined_timed
+                    .iter()
+                    .all(|&&ty| stabled && Some(ty) == stables),
+            "{:?} gained {:?} on day {}: {:?}",
+            hero.id,
+            joined_timed,
+            after.day(),
+            events
+        );
+        // Its points come with the mark, once: the hero then has what a turn started with the mark
+        // gives (ADV-MOV-002, HER-ADV-003).
+        if new_day && !joined_timed.is_empty() {
+            let most = a.day_maximum_of(rules.core(), part, after.heroes(), hero.id);
+            let on = a.hero(hero.id).map(|h| (h.movement, h.max_movement));
+            prop_assert_eq!(
+                on,
+                most.map(|most| (most, most)),
+                "{:?}: {:?}",
+                hero.id,
+                events
+            );
+        }
     }
     // A bonus visitable's visit by a move or a revisit.
     if let Some((hero, named, kind)) = bonus_visited(rules, before, command, events)
@@ -13596,6 +14122,7 @@ fn check_bank_battle_end(
     (visitor, index, result): (HeroId, usize, BattleResult),
 ) -> Result<(), TestCaseError> {
     let (b, a) = (before.adventure(), after.adventure());
+    let (treasuries, events) = from_battle(before, events);
     let owner = b.hero(visitor).unwrap().owner;
     prop_assert!(!a.is_removed(index), "bank {} removed", index);
     prop_assert!(
@@ -13621,14 +14148,17 @@ fn check_bank_battle_end(
         prop_assert_eq!(left.is_empty(), result == BattleResult::Draw);
     }
     let reward = bank_looted(rules, (before, after));
-    let mut treasury = before.treasury(owner).unwrap().to_vec();
+    let mut treasury = treasuries[owner.index()].clone();
     for &(resource, amount) in reward.iter().flat_map(|(_, level, _)| &level.resources) {
         treasury[usize::from(resource.raw())] += amount;
     }
     prop_assert_eq!(after.treasury(owner).unwrap(), &treasury[..]);
     for player in (0..before.players()).map(|p| PlayerId::new(u8::try_from(p).unwrap())) {
         if player != owner {
-            prop_assert_eq!(before.treasury(player), after.treasury(player));
+            prop_assert_eq!(
+                Some(&treasuries[player.index()][..]),
+                after.treasury(player)
+            );
         }
     }
     Ok(())
@@ -13704,7 +14234,9 @@ fn check_bank_answer(
     };
     prop_assert_eq!(heroes, [Some(hero), None]);
     prop_assert_eq!(visited_at(before, tile), Some(index));
-    prop_assert!(!a.is_emptied(index));
+    // Its battle decided in the answer (E31's quick battle), [`check_bank_battle_end`] says
+    // whether it is looted there.
+    prop_assert!(!decided_battles(events).is_empty() || !a.is_emptied(index));
     if let Some(battle) = after.battle(player) {
         prop_assert_eq!(battle.owners(), [Some(player), None]);
         prop_assert_eq!(battle.tile(), tile);
@@ -13751,6 +14283,7 @@ fn check_dwelling_battle_end(
     events: &[GameEvent],
     (visitor, index, result): (HeroId, usize, BattleResult),
 ) -> Result<(), TestCaseError> {
+    let (treasuries, events) = from_battle(before, events);
     let (b, a) = (before.adventure(), after.adventure());
     let owner = b.hero(visitor).unwrap().owner;
     // A found index read through `object` (`docs/lanes/adventure/TRAPS.md`, objects added in
@@ -13824,7 +14357,10 @@ fn check_dwelling_battle_end(
         prop_assert_eq!(left.is_empty(), result == BattleResult::Draw, "{:?}", left);
     }
     for player in (0..before.players()).map(|p| PlayerId::new(u8::try_from(p).unwrap())) {
-        prop_assert_eq!(before.treasury(player), after.treasury(player));
+        prop_assert_eq!(
+            Some(&treasuries[player.index()][..]),
+            after.treasury(player)
+        );
     }
     Ok(())
 }
@@ -14792,20 +15328,18 @@ fn check_decisions(
                 exchange.2 = Some(target);
             }
             // E08 T116b1: a garrison's exchange opens for its visitor's owner, the garrison its
-            // (ADV-GAR-003): by index, type and anchor as the map holds it, the actor's after the
-            // command (its team's, or just flagged), its removable flag the map's.
+            // (ADV-GAR-003): by type and anchor (E12 T44), an object the map holds, the actor's
+            // after the command (its team's, or just flagged), its removable flag the map's.
             GameEvent::ExchangeOpened {
                 player,
                 hero,
-                garrison,
                 object_type,
                 anchor,
                 removable,
             } => {
                 prop_assert_eq!(after.adventure().hero(hero).map(|h| h.owner), Some(player));
-                let index = garrison as usize;
-                let o = after.adventure().object(index).unwrap();
-                prop_assert_eq!((o.object_type, o.anchor), (Some(object_type), anchor));
+                let index = object_index(after, object_type, anchor).unwrap();
+                let garrison = u32::try_from(index).unwrap();
                 prop_assert_eq!(after.adventure().owner(index), Some(player));
                 let map = after.adventure().garrison_removable(index);
                 prop_assert_eq!(map, Some(removable));
@@ -15281,7 +15815,8 @@ proptest! {
     /// battle); since E09 T9b1 the towns' owners, garrisons and records ([`check_towns`]); since
     /// E09 T40a the pool in every state ([`check_pool`]) and every dismissal probed before a step
     /// ([`check_dismissals`]); since E09 T50 the guilds in every state ([`check_guilds`]), the
-    /// openings and books' purchases no one may give now probed ([`check_guild_refusals`]), and
+    /// openings and books' purchases no one may give now probed ([`check_guild_refusals`]); since
+    /// E24 M6 T9 whether each hero can still move against its reach ([`check_can_move`]), and
     /// across each command the slots, the learned spells and the Vortex's week
     /// ([`check_guild_step`], `given` its count by town).
     #[test]
@@ -15309,6 +15844,7 @@ proptest! {
             let legal = options(&state, rules);
             let reaches = reaches(&state, rules);
             check_legal(&state, rules, &legal, &reaches)?;
+            check_can_move(&state, rules, &reaches)?;
             check_managing(&state, rules)?;
             check_dismissals(&state, rules)?;
             let (actor, command) = resolve(&state, rules, &legal, step);
@@ -15564,12 +16100,15 @@ struct Fought {
     levels: usize,
     /// The visitors of the guarded piles' battles in progress.
     at_piles: Vec<HeroId>,
+    /// The battles decided at their start (E31's quick battle), won by the attacker and not.
+    decided: [usize; 2],
 }
 
 impl Fought {
     /// Counts `events`, which a command emitted on its way to `after`.
     fn count(&mut self, rules: &GameRuleset, after: &GameState, events: &[GameEvent]) {
         let part = rules.adventure();
+        count_decided(&mut self.decided, events, |_| true);
         for event in events {
             match *event {
                 // E08 T31: the levels in play, opened as a decision or given at once.
@@ -15685,7 +16224,9 @@ impl Fought {
 /// E08 T21a guarded piles too: their questions, and their battles won and lost. Since E08 T31 the
 /// winners' level-ups too, opened and answered, and levels given at once, the heroes' levels
 /// checked after every command ([`check_progression`]). E08 T97b2: 320 cases (192 before): the
-/// dwellings laid out on water changed the games, and a guarded pile was no longer won.
+/// dwellings laid out on water changed the games, and a guarded pile was no longer won. Since E31's
+/// quick battle the battles no human takes part in are decided at their start in the `faithful`
+/// half (GAM-BAT-018), won and lost; the others are fought as before.
 #[test]
 fn the_plans_play_battles_to_a_victory() {
     use proptest::strategy::ValueTree;
@@ -15728,6 +16269,7 @@ fn the_plans_play_battles_to_a_victory() {
     );
     assert!(f.gold_offered > 0, "{f:?}");
     assert!(f.level_ups > 0 && f.levels > 0, "{f:?}");
+    assert!(f.decided.iter().all(|&n| n > 0), "{f:?}");
 }
 
 /// What a set of games moved (E08 T42): the games with a hero wearing each of [`MOVERS`] and with
@@ -15923,6 +16465,7 @@ struct Managed {
     artifacts: usize,
     assemblies: usize,
     disassemblies: usize,
+    held: usize,
     heroes_dismissed: usize,
     stacks_exchanged: usize,
     artifacts_exchanged: usize,
@@ -15980,6 +16523,12 @@ impl Managed {
             Manage::Assemble { .. } => self.assemblies += 1,
             Manage::Disassemble { .. } => self.disassemblies += 1,
             Manage::Dismiss { .. } => self.heroes_dismissed += 1,
+            // The specialist's map plays them (E12 T46, `specialist_map.rs`): rare here, where
+            // only a hired Gelu or Dracon has the specialty.
+            Manage::Upgrade { .. } => {}
+            // Only in a network game's trade (GAM-TEM-005): no game here is one.
+            Manage::Pass => {}
+            Manage::Held { .. } => self.held += 1,
         }
     }
 }
@@ -16234,7 +16783,10 @@ fn the_plans_meet_and_manage() {
     assert!(m.meetings > 0 && m.taught > 0, "{m:?}");
     assert!(m.moves > 0 && m.splits > 0 && m.dismissals > 0, "{m:?}");
     assert!(m.formations > 0 && m.flags > 0 && m.artifacts > 0, "{m:?}");
-    assert!(m.assemblies > 0 && m.disassemblies > 0, "{m:?}");
+    assert!(
+        m.assemblies > 0 && m.disassemblies > 0 && m.held > 0,
+        "{m:?}"
+    );
     assert!(m.heroes_dismissed > 0, "{m:?}");
     assert!(m.stacks_exchanged > 0 && m.artifacts_exchanged > 0, "{m:?}");
     assert!(m.dialogs > 0 && m.taken > 0 && m.lost > 0, "{m:?}");
@@ -17017,6 +17569,9 @@ struct Besieged {
     counted: usize,
     /// The sieges in progress: the attacking hero, and whether a visitor defends.
     open: Vec<(HeroId, usize)>,
+    /// The battles at a town's entrance decided at their start (E31's quick battle), won by the
+    /// attacker and not.
+    decided: [usize; 2],
 }
 
 impl Besieged {
@@ -17043,6 +17598,7 @@ impl Besieged {
             .filter(|visit| matches!(visit.place, h3_game::MarketPlace::Town(_)));
         let leave = GameCommand::Answer(Answer::Market(h3_game::MarketAnswer::Leave));
         self.traded += usize::from(window.is_some() && *command != leave);
+        count_decided(&mut self.decided, events, |tile| town_at(tile).is_some());
         for event in events {
             match event {
                 GameEvent::MarketOpened {
@@ -17199,7 +17755,11 @@ fn the_plans_capture_and_besiege_towns() {
     let mut besieged = Besieged::default();
     // E08 T142b: the flights over the hidden tiles changed the games; at 512 cases no siege
     // beside a garrison hero was won any more (3 sieges, 640 cases the first to win one): 768.
-    for _ in 0..768 {
+    // E24 M6 T9: the listings beside a decision changed them again, as E31's quick battle did where no
+    // human fights; at 768 no market opened at a count of two: on until one did, 4 096 at most.
+    let mut cases = 0;
+    while cases < 768 || (besieged.counted == 0 && cases < 4_096) {
+        cases += 1;
         let (plan, strict, seed, steps) = strategy.new_tree(&mut runner).unwrap().current();
         let rules = if strict { &*STRICT } else { &*FAITHFUL };
         let mut state = start(&plan, rules, seed);
@@ -17236,6 +17796,8 @@ fn the_plans_capture_and_besiege_towns() {
     assert!(b.windows > 0 && b.traded > 0, "{b:?}");
     // E09 T60a: the merchants' redraw and a count of two or more.
     assert!(b.months > 0 && b.counted > 0, "{b:?}");
+    // E31's quick battle: sieges decided at their start.
+    assert!(b.decided.iter().all(|&n| n > 0), "{b:?}");
 }
 
 /// What the plans' games did at the teleporters (E08 T106b1; increment 11's design note §14): the
@@ -17258,6 +17820,9 @@ struct Teleported {
     protected: usize,
     /// The movers of the battles at an exit in progress.
     at_exits: Vec<HeroId>,
+    /// The battles at an exit decided at their start (E31's quick battle), won by the mover and
+    /// not.
+    decided: [usize; 2],
 }
 
 impl Teleported {
@@ -17300,7 +17865,8 @@ impl Teleported {
                     details.is_some_and(|d| h3_heroes::whirlpool_protection(d, rules.core()));
                 self.protected += usize::from(protected);
             }
-            if outcome == Jumped::Fought {
+            count_decided(&mut self.decided, events, |_| outcome == Jumped::Fought);
+            if outcome == Jumped::Fought && decided_battles(events).is_empty() {
                 self.at_exits.extend(as_move(command).map(|(hero, _)| hero));
                 if let GameCommand::Adventure(AdventureCommand::Revisit { hero }) = *command {
                     self.at_exits.push(hero);
@@ -17449,6 +18015,7 @@ fn the_plans_jump_through_teleporters() {
     );
     assert!(t.revisits > 0 && t.revisits_at_zero > 0, "{t:?}");
     assert!(t.held > 0 && t.exit_battles_lost > 0, "{t:?}");
+    assert!(t.decided.iter().all(|&n| n > 0), "{t:?}");
     assert!(
         t.lone_losses > 0 && t.emptied > 0 && t.protected > 0,
         "{t:?}"
@@ -17490,6 +18057,9 @@ struct Garrisoned {
     refused: [usize; 3],
     revisits: usize,
     closed: usize,
+    /// The battles on a garrison's entrance decided at their start (E31's quick battle), won by
+    /// the attacker and not.
+    decided: [usize; 2],
 }
 
 impl Garrisoned {
@@ -17507,10 +18077,10 @@ impl Garrisoned {
             GameCommand::Manage(Manage::Army(army)) => named(army),
             _ => Vec::new(),
         };
-        let garrison = named.iter().find_map(|&army| match army {
-            ArmyRef::MapGarrison(index) => Some(index as usize),
-            _ => None,
-        });
+        let garrison = named
+            .contains(&ArmyRef::MapGarrison)
+            .then(|| before.exchange(player).map(|open| open.garrison as usize))
+            .flatten();
         let Ok(()) = result else {
             if let (Some(_), Err(error)) = (garrison, result) {
                 let refused = match error {
@@ -17530,15 +18100,18 @@ impl Garrisoned {
             let removable = b.garrison_removable(index) == Some(true);
             if let ArmyCommand::Move { from, to } | ArmyCommand::Split { from, to, .. } = *army {
                 match (from.army, to.army) {
-                    (ArmyRef::Hero(_), ArmyRef::MapGarrison(_)) if removable => {
+                    (ArmyRef::Hero(_), ArmyRef::MapGarrison) if removable => {
                         self.accepted[0] += 1;
                     }
-                    (ArmyRef::Hero(_), ArmyRef::MapGarrison(_)) => self.accepted[2] += 1,
-                    (ArmyRef::MapGarrison(_), ArmyRef::Hero(_)) => self.accepted[1] += 1,
+                    (ArmyRef::Hero(_), ArmyRef::MapGarrison) => self.accepted[2] += 1,
+                    (ArmyRef::MapGarrison, ArmyRef::Hero(_)) => self.accepted[1] += 1,
                     _ => {}
                 }
             }
         }
+        count_decided(&mut self.decided, events, |tile| {
+            garrison_entered(before, rules, tile).is_some()
+        });
         // The visit: a move's end or a revisit's tile.
         let visited = match command {
             GameCommand::Adventure(AdventureCommand::MoveHero { path, .. }) => path.last().copied(),
@@ -17760,6 +18333,7 @@ fn the_plans_cross_fight_and_exchange_at_garrisons() {
     assert!(g.anti_magic[0] > 0 && g.after_battle > 0, "{g:?}");
     assert!(g.accepted.iter().all(|&n| n > 0), "{g:?}");
     assert!(g.refused.iter().all(|&n| n > 0), "{g:?}");
+    assert!(g.decided.iter().all(|&n| n > 0), "{g:?}");
 }
 
 /// What the bonus plans played (E08 T116b2; increment 12's design note §16): the bonus visitables
@@ -18018,6 +18592,9 @@ struct Banked {
     creatures: [usize; 2],
     artifacts: usize,
     looted: [usize; 2],
+    /// The bank battles decided at their start (E31's quick battle), won by the attacker and not:
+    /// [`Self::results`] counts the fought ones.
+    decided: [usize; 2],
 }
 
 /// The pack keys of the creature banks' types, in [`BANK_OBJECTS`]' order (E08 T125b2a).
@@ -18127,6 +18704,9 @@ impl Banked {
                 _ => {}
             }
         }
+        count_decided(&mut self.decided, events, |tile| {
+            bank_at(before, rules, tile).is_some()
+        });
         if let Some((heroes, result)) = ended(events).first().copied()
             && heroes[BattleSide::Defender.index()].is_none()
             && let Some(battle) = before.battle(player)
@@ -18254,6 +18834,7 @@ fn the_plans_visit_and_fight_the_banks() {
         "{b:?}"
     );
     assert!(b.looted.iter().all(|&n| n > 0), "{b:?}");
+    assert!(b.decided.iter().all(|&n| n > 0), "{b:?}");
 }
 
 /// What the plans' games meet at the map Taverns and Dens of Thieves (E09 T40b; the town epic's

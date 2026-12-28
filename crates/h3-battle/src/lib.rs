@@ -62,14 +62,14 @@ mod world;
 
 pub use casters::{CastSpell, creature_cast_spell, creature_cast_targets, stack_spell};
 pub use combat::DamagePreview;
-pub use command::{Command, apply, preview, validate};
+pub use command::{Command, apply, forfeit, preview, validate};
 pub use effects::{ActiveEffect, DamageRoll, EFFECT_CAPACITY, SpellValues, Status};
 pub use error::{CommandError, HeroError, SetupError};
 pub use event::{Event, EventKind, NoopSink, Sink, StrikeFlags, Visibility};
 pub use geometry::{ATTACK_SLOTS, Direction, Field, Footprint, Hex, HexSet};
 pub use h3_contracts::{BattleOutcome, BattleResult, BattleSetup, BattleSide};
 pub use hero::{HeroView, OwnHeroView, StackStats, stack_stats};
-pub use hidden::HIDDEN_ROUNDS;
+pub use hidden::{HIDDEN_ROUNDS, Simulated, simulate};
 pub use legal::{LegalCommands, MAX_LEGAL_COMMANDS, legal_commands};
 pub use magic::{
     CastTarget, CastTargets, Defences, MAX_CAST_TARGETS, MAX_OPENING_SPELLS, MAX_SPELL_BONUSES,

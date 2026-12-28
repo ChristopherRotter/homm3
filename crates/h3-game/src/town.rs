@@ -37,7 +37,7 @@ use h3_content::{FactionId, HeroTypeId};
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_towns::TownFaction;
 
-use crate::{GameRuleset, GameSetup, GameSetupError, PlayerSetup};
+use crate::{ComputerKind, GameRuleset, GameSetup, GameSetupError, PlayerSetup};
 
 pub(crate) mod boat;
 pub(crate) mod build;
@@ -173,6 +173,11 @@ pub struct PlayerStart {
     pub main_town: Option<MainTown>,
     /// Whether its starting hero is random (the map's flag).
     pub random_hero: bool,
+    /// The kind the map gives a computer that plays it (GAM-SET-005; E31 T7f6, AI-Q104,
+    /// `ADV-QUIRK-95`): the map's AI tactic, whoever the seat's player is; `None`, the default,
+    /// for one drawn when the game is built. A seat that counts as human then does not read it, so
+    /// whoever seats the players leaves it as it is.
+    pub kind: Option<ComputerKind>,
 }
 
 impl GameSetup {

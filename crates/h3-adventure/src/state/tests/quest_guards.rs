@@ -18,7 +18,7 @@ use super::sea_pickups::told;
 use super::*;
 use crate::command::{AdventureEvent, AdventureEventKind, Offer, OfferKind, QuestText};
 use crate::setup::{Holds, Mission, ObjectSetup, Pos, QuestSetup};
-use crate::testing::{PEASANT, hero_at, started, stream, world};
+use crate::testing::{PEASANT, hero_at, started, stream, turned_alone, world};
 
 /// Blue's hero.
 const BLUE_HERO: HeroId = HeroId::new(2);
@@ -231,8 +231,10 @@ fn a_quest_guard_is_visited_from_above_and_its_take_comes_before_its_removal() {
     let (outcome, events) = walk(&rules, &mut state, (RED, HERO), &[at], (&carried, 1)).unwrap();
     let offer = question(&rules, at);
     assert_eq!(outcome.offer.as_ref(), Some(&offer));
+    // Turned down to it (ADV-MOV-017), then its text.
+    assert!(turned_alone(&events[..1]));
     assert_eq!(
-        events,
+        events[1..],
         [shown(&rules, (RED, HERO), at, QuestText::Proposal)]
     );
     assert_eq!(state.hero(HERO).unwrap().pos, p(2, 0));
@@ -262,9 +264,11 @@ fn a_quest_guard_without_a_quest_does_nothing_and_an_expired_one_tells_its_text_
     let red = (RED, HERO);
     // Without a quest: nothing told, no bit, the hero beside it, the guard still blocking.
     let mut state = guarded(Holds::Nothing);
-    for _ in 0..2 {
+    for turns in [1, 0] {
+        // It turns to the guard at the first (ADV-MOV-017).
         let (outcome, events) = walk(&rules, &mut state, red, &[AT], (&hero(), 1)).unwrap();
-        assert_eq!((outcome, events), (AdventureOutcome::visited(HERO), vec![]));
+        assert_eq!(outcome, AdventureOutcome::visited(HERO));
+        assert_eq!(events.len(), turns, "{events:?}");
     }
     assert_eq!(state.quest(0).unwrap().visited, 0);
     assert_eq!(state.hero(HERO).unwrap().pos, p(1, 1));
@@ -282,14 +286,18 @@ fn a_quest_guard_without_a_quest_does_nothing_and_an_expired_one_tells_its_text_
     let mut on_time = guarded(holds.clone());
     let (outcome, events) = walk(&rules, &mut on_time, red, &[AT], (&hero(), 3)).unwrap();
     assert_eq!(outcome.offer, Some(question(&rules, AT)));
-    assert_eq!(events, [shown(&rules, red, AT, QuestText::Proposal)]);
+    assert!(turned_alone(&events[..1]));
+    assert_eq!(events[1..], [shown(&rules, red, AT, QuestText::Proposal)]);
     // From day 4 on: its expired text at every visit, no bit, no question, no removal; the quest
     // kept, held for ever.
     let mut late = guarded(holds);
-    for day in [4, 5] {
+    for (turns, day) in [(1, 4), (0, 5)] {
         let (outcome, events) = walk(&rules, &mut late, red, &[AT], (&hero(), day)).unwrap();
         assert_eq!(outcome, AdventureOutcome::visited(HERO));
-        assert_eq!(events, [shown(&rules, red, AT, QuestText::Expired)]);
+        assert_eq!(
+            events[turns..],
+            [shown(&rules, red, AT, QuestText::Expired)]
+        );
     }
     let quest = late.quest(0).unwrap();
     assert!(quest.held && !late.is_removed(0));

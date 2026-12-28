@@ -19,6 +19,10 @@
 //! effects on ([`Replay::with_sound`]) each press's sample is listed as the original's sound
 //! manager plays it ([`Replay::samples`]).
 //!
+//! The Multiplayer dialog's stage 2 under TCP/IP (E24 M8 T7c) is answered as the harness's Wine
+//! answers the original (`Replay::network`): the network opens, no session is listed, none opens, a
+//! search finds none.
+//!
 //! What only the harness can do stops the replay ([`Stop`]): a step on the original's memory or
 //! its probes (`poke`, `freeze`), a screen name the viewer does not know, a screen not built yet ([`Screen::built`]: nothing on it changes by
 //! itself, and its shots would be a stand-in's; its moves are taken, its presses, releases and
@@ -78,6 +82,7 @@ use h3_ui::edit::{self, Scan};
 
 use super::keys::{self, Command};
 use super::menu::{Did, Front, Menus};
+use super::multiplayer::{Ask, Failure, Told};
 use super::play::Ending;
 use super::samples::{Played, Samples};
 use super::scenario::Begun;
@@ -93,6 +98,9 @@ pub const INPUT_STEP: u32 = 100;
 pub const UNTIL_STEP: u32 = 10;
 /// How long `until` and `clip-until` wait by default (`UNTIL_LIMIT`).
 pub const UNTIL_LIMIT: u32 = 60_000;
+
+/// The harness's machine's address in stage 2's line (E24 M8 T7c; masked in the recipes).
+pub const WINE_ADDRESS: &str = "192.0.2.2";
 
 /// A recipe's step (h3shell's `STEPS`).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -478,8 +486,9 @@ pub struct Replay {
     ops: Vec<Op>,
     /// Each op's time (E27 M2 T5b1: the sound's start and stop are listed with theirs).
     times: Vec<u32>,
-    /// The menus as they open (E27 M2 T6a, T6b1) and the Multiplayer dialog (T7).
-    menus: Menus,
+    /// The menus as they open (E27 M2 T6a, T6b1) and the Multiplayer dialog (T7); boxed, as a
+    /// replay is moved whole and two scenario screens are large.
+    menus: Box<Menus>,
     /// What takes the inputs on the screen as it is, while one is built (opened anew each time
     /// its screen shows).
     front: Option<Front>,
@@ -603,7 +612,7 @@ impl Replay {
             let _ = shell.end(Ended::Start);
         }
         let times = vec![0; ops.len()];
-        let mut menus = menus.clone();
+        let mut menus = Box::new(menus.clone());
         let front = whole(&mut menus, shell.screen(), None, pointer);
         Self {
             shell,
@@ -1071,12 +1080,40 @@ impl Replay {
             {
                 let _ = self.samples.play(self.time, ms);
             }
-            if let Some(ended) = did.ended {
+            if let Some(ended) = did.ended.or_else(|| self.network()) {
                 self.end(ended);
                 return true;
             }
         }
         false
+    }
+
+    /// What the Multiplayer dialog asks of the network answered as the harness's Wine answers the
+    /// original (E24 M8 T7c; Wine 9.0's DirectPlay over TCP/IP: E24-design-m8 §8.40,
+    /// "Recordings"), at once on the frozen clock: the network opens with the machine's address
+    /// (the recipes mask it), no session is ever listed, a session's opening fails, a search finds
+    /// nothing. How the dialog ended by it, if it did.
+    fn network(&mut self) -> Option<Ended> {
+        let Some(Front::Multiplayer(dialog)) = &mut self.front else {
+            return None;
+        };
+        let mut ended = None;
+        while let Some(ask) = dialog.take_ask() {
+            let open = || Told::Opened(Some(String::from(WINE_ADDRESS)));
+            let answers = match ask {
+                Ask::Open => vec![open()],
+                Ask::Host { .. } => vec![Told::NotHosted],
+                // No session is listed, so none is joined; the network then opened again.
+                Ask::Search { .. } | Ask::Join { .. } => {
+                    vec![Told::Failed(Failure::NotFound), open()]
+                }
+                Ask::Close => Vec::new(),
+            };
+            for told in answers {
+                ended = dialog.told(told).ended.or(ended);
+            }
+        }
+        ended
     }
 
     /// One thing given to what takes the inputs on the screen (there is one while its inputs are

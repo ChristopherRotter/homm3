@@ -221,6 +221,16 @@ fn commands_round_trip_through_their_text() {
             }),
             "5 walk 12 3,4,0 4,5,1",
         ),
+        // Format v42 (E12 T39, ADV-MOV-016): a flight with its stop.
+        (
+            PlayerId::new(2),
+            GameCommand::Adventure(AdventureCommand::FlyTo {
+                hero,
+                path: vec![Pos::new(3, 4, 0), Pos::new(4, 5, 1)],
+                stop: 6,
+            }),
+            "2 fly-to 12 6 3,4,0 4,5,1",
+        ),
         (
             PlayerId::new(7),
             GameCommand::Adventure(AdventureCommand::MoveHero {
@@ -499,15 +509,16 @@ fn commands_round_trip_through_their_text() {
             })),
             "1 army move t3:0 12:5",
         ),
-        // E08 T114a2 (format v13): a map garrison's army by its object index, in its exchange.
+        // E08 T114a2 (format v13; v43 without its object index): a map garrison's army in its
+        // exchange.
         (
             PlayerId::new(1),
             manage(Manage::Army(ArmyCommand::Split {
                 from: slot(ArmyRef::Hero(hero), 2),
-                to: slot(ArmyRef::MapGarrison(417), 6),
+                to: slot(ArmyRef::MapGarrison, 6),
                 count: 3,
             })),
-            "1 army split 12:2 m417:6 3",
+            "1 army split 12:2 m:6 3",
         ),
         (
             PlayerId::new(2),
@@ -564,6 +575,52 @@ fn commands_round_trip_through_their_text() {
             PlayerId::new(1),
             manage(Manage::Dismiss { hero }),
             "1 dismiss 12",
+        ),
+        // Format v44 (E12 T46): a specialist's upgrade by its hero, slot and target.
+        (
+            PlayerId::new(1),
+            manage(Manage::Upgrade {
+                hero,
+                slot: 6,
+                target: CreatureTypeId::from_raw(137),
+            }),
+            "1 upgrade 12 6 137",
+        ),
+        // Format v45 (E24 M6 T9): a trade's action passed.
+        (PlayerId::new(1), manage(Manage::Pass), "1 pass"),
+        // Format v46 (E24 M6 T9): a held artifact's steps after the place it is taken from.
+        (
+            PlayerId::new(1),
+            manage(Manage::Held {
+                from: (hero, ArtifactPlace::Worn(Position(2))),
+                steps: vec![
+                    HeldStep::Drop {
+                        hero: HeroId::new(4),
+                        at: ArtifactPlace::Worn(Position(10)),
+                    },
+                    HeldStep::Assemble {
+                        hero: HeroId::new(4),
+                        at: Position(10),
+                    },
+                    HeldStep::Disassemble {
+                        hero,
+                        at: Position(3),
+                    },
+                    HeldStep::Drop {
+                        hero,
+                        at: ArtifactPlace::Backpack(63),
+                    },
+                ],
+            }),
+            "1 held 12:w2 drop 4:w10 assemble 4:10 disassemble 12:3 drop 12:b63",
+        ),
+        (
+            PlayerId::new(1),
+            manage(Manage::Held {
+                from: (hero, ArtifactPlace::Backpack(0)),
+                steps: vec![],
+            }),
+            "1 held 12:b0",
         ),
     ];
     for (player, command, text) in cases {
@@ -763,6 +820,10 @@ fn commands_round_trip_through_their_text() {
         "0 walk",
         "0 walk h1",
         "0 walk 1 3,4",
+        "0 fly-to",
+        "0 fly-to 1",
+        "0 fly-to 1 3,4,0",
+        "0 fly-to 1 0 3,4",
         "0 answer stop now",
         "0 army",
         "0 army jump 1:0",
@@ -770,9 +831,11 @@ fn commands_round_trip_through_their_text() {
         "0 army move 1-0 1:1",
         "0 army move x:0 1:1",
         "0 army move 1:0 1:x",
-        "0 army move 1:0 m:1",
+        "0 army move 1:0 m:",
         "0 army move 1:0 mx:1",
-        "0 army move m1:x 1:0",
+        "0 army move m:x 1:0",
+        // Format v13's map garrison by its object index (v43: the open exchange's, `m`).
+        "0 army move 1:0 m1:1",
         "0 army split 1:0 1:1",
         "0 army split 1:0 1:1 x",
         "0 army dismiss",
@@ -796,6 +859,12 @@ fn commands_round_trip_through_their_text() {
         "0 dismiss",
         "0 dismiss x",
         "0 dismiss 1 2",
+        "0 upgrade 1",
+        "0 upgrade x 0 137",
+        "0 upgrade 1 0",
+        "0 upgrade 1 x 137",
+        "0 upgrade 1 0 x",
+        "0 upgrade 1 0 137 2",
         "0 answer market",
         "0 answer market barter",
         "0 answer market trade 6 0",
@@ -837,6 +906,15 @@ fn commands_round_trip_through_their_text() {
         "0 answer hill-fort upgrade 1 2",
         "0 answer hill-fort all now",
         "0 answer hill-fort leave now",
+        "0 held",
+        "0 held w2",
+        "0 held 1:w2 drop",
+        "0 held 1:w2 drop w2",
+        "0 held 1:w2 drop 1:3",
+        "0 held 1:w2 take 1:w3",
+        "0 held 1:w2 assemble 1:w3",
+        "0 held 1:w2 assemble x:3",
+        "0 held 1:w2 disassemble 1",
     ] {
         assert!(
             matches!(parse_command(bad), Err(AdventureFileError::Format(_))),
@@ -949,7 +1027,16 @@ fn the_endless_switch_round_trips_through_the_file() {
     };
     let text = replay_to_toml(&plain).unwrap();
     assert!(!text.contains("endless"), "{text}");
+    assert!(!text.contains("networked"), "{text}");
     assert_eq!(parse_replay(&text).unwrap(), plain);
+    // Format v45: a network game with allies.
+    let networked = Replay {
+        networked: true,
+        ..plain
+    };
+    let text = replay_to_toml(&networked).unwrap();
+    assert!(text.contains("networked = true"), "{text}");
+    assert_eq!(parse_replay(&text).unwrap(), networked);
 }
 
 /// The original packs (their core and part files) and an independent pack `zeta` with game

@@ -208,6 +208,7 @@ fn a_guard_monster_is_drawn_among_the_fitting_creatures_from_the_top() {
                 ]
             );
             assert_eq!(m.count, n + draws[1].1 as i32 % s - draws[2].1 as i32 % s);
+            assert_eq!(m.value, 4_000);
             (sub as usize, m.serial as usize)
         })
         .collect();

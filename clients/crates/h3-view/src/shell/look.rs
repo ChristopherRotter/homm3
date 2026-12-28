@@ -25,8 +25,9 @@ use serde::Deserialize;
 
 use super::credits::CreditsLook;
 use super::menu::{Arrow, Front, Kind, Stale, TITLE};
+use super::multiplayer::{Dialogs, SessionsLook, sessions_names};
 use super::play::LoadingLook;
-use super::scenario::{DescriptionLook, ListLook, Scenario, TeamsLook};
+use super::scenario::{ChatLook, DescriptionLook, ListLook, Scenario, TeamsLook};
 use super::scores::ScoresLook;
 use super::system::SystemLayout;
 use super::won::WonLook;
@@ -43,6 +44,8 @@ pub struct ShellLayout {
     /// The adventure map's arrow (E27 M3 T1a, CLT-Q137): the cursor after a busy cursor, until
     /// the menu loop's top (`super::menu::Arrow`).
     pub adventure_cursor: CursorLook,
+    /// The busy cursor, the hourglass (E24 M8 T7e).
+    pub busy_cursor: CursorLook,
     /// The players' palette (`PLAYERS.PAL`, 32 entries a player): a box's frame in a player's
     /// colours (E27 M2 T6a).
     pub player_palette: String,
@@ -53,9 +56,14 @@ pub struct ShellLayout {
     pub main_menu: MenuLayout,
     /// New Game's and Load Game's menu (§2.4: `game_type_menu_create` 0x4D54C0; E27 M2 T6b1).
     pub game_type: MenuLayout,
-    /// The Multiplayer dialog's first stage (§2.6: `multiplayer_dialog_init` 0x50E050; E27 M2
-    /// T7): its items in the order it adds them, its edit a label.
+    /// The Multiplayer dialog (§2.6: `multiplayer_dialog_init` 0x50E050; E27 M2 T7): its items,
+    /// both stages', in the order it adds them, its edit a label.
     pub multiplayer: Dialog,
+    /// Its stage 2's list (`multiplayer_session_list_draw` 0x50F0F0; E24 M8 T7c).
+    pub multiplayer_sessions: SessionsLook,
+    /// The Host dialog, Search's too (`multiplayer_host_dialog` 0x510060; E24 M8 T7c), its edits
+    /// labels.
+    pub multiplayer_host: Dialog,
     /// The hot seat's names (§2.7: `hot_seat_dialog_init` 0x511E20), its edits labels.
     pub hot_seat: Dialog,
     /// The scenario screen (§3: `scenario_dialog_create` 0x579960; E27 M3 T1a).
@@ -92,6 +100,8 @@ pub struct ScenarioLayout {
     pub description: DescriptionLook,
     /// The advanced options (E27 M3 T3a).
     pub advanced: super::scenario::AdvancedLook,
+    /// A network game's chat and waits (E24 M8 T7d).
+    pub chat: ChatLook,
     /// Load's DEF on Begin in the load mode (E27 M4 T4b1: `scnrlod.def`).
     pub load_begin: String,
     /// Save's DEF on Begin in the save mode (E27 M5 T4a: `scnrsav.def`).
@@ -106,6 +116,9 @@ pub struct CursorLook {
     pub def: String,
     /// The frame of its group 0.
     pub frame: u32,
+    /// Its hot spot (`cursor_hot_spots` 0x67FF50), the canvas's corner by default.
+    #[serde(default)]
+    pub hot: [u32; 2],
 }
 
 /// A menu: the background under it, its dialog and what its hover's redraw shows.
@@ -167,6 +180,19 @@ pub struct Look {
     pub shift: u8,
 }
 
+impl ShellLayout {
+    /// The Multiplayer dialog and the dialogs over it (E24 M8 T7c).
+    #[must_use]
+    pub fn multiplayer_dialogs(&self) -> Dialogs {
+        Dialogs {
+            multiplayer: self.multiplayer.clone(),
+            sessions: self.multiplayer_sessions.clone(),
+            hot_seat: self.hot_seat.clone(),
+            host: self.multiplayer_host.clone(),
+        }
+    }
+}
+
 /// Reads the shell's layout.
 ///
 /// # Errors
@@ -178,6 +204,7 @@ pub fn parse_layout(text: &str) -> Result<ShellLayout, String> {
     }
     for dialog in [
         &mut layout.multiplayer,
+        &mut layout.multiplayer_host,
         &mut layout.hot_seat,
         &mut layout.scenario.dialog,
         &mut layout.high_scores.dialog,
@@ -197,7 +224,7 @@ pub fn parse_layout(text: &str) -> Result<ShellLayout, String> {
 #[must_use]
 pub fn look(layout: &ShellLayout, screen: Screen, front: Option<&Front>) -> Option<Look> {
     let players = &layout.player_palette;
-    let arrow = front.map(Front::hovers).unwrap_or_default().arrow;
+    let arrow = front.map(Front::arrow).unwrap_or_default();
     let (menu, dialog) = match front? {
         Front::Menu(menu) => (menu.as_ref(), None),
         Front::Multiplayer(dialog) => (dialog.under()?, Some(dialog)),
@@ -323,7 +350,8 @@ pub fn scenario_look(layout: &ShellLayout, scenario: &Scenario) -> Option<Look> 
 pub fn names(layout: &ShellLayout) -> Vec<String> {
     let mut names = alloc::vec![
         layout.cursor.def.clone(),
-        layout.adventure_cursor.def.clone()
+        layout.adventure_cursor.def.clone(),
+        layout.busy_cursor.def.clone()
     ];
     for menu in [&layout.main_menu, &layout.game_type] {
         names.push(menu.background.clone());
@@ -355,8 +383,10 @@ pub fn names(layout: &ShellLayout) -> Vec<String> {
     ]);
     // The won screen's font (E27 M5 T6b).
     names.extend([layout.won.font.clone(), layout.won.font_palette.clone()]);
+    names.extend(sessions_names(&layout.multiplayer_sessions));
     for dialog in [
         &layout.multiplayer,
+        &layout.multiplayer_host,
         &layout.hot_seat,
         &layout.scenario.dialog,
         &scores.dialog,
@@ -373,6 +403,7 @@ pub fn names(layout: &ShellLayout) -> Vec<String> {
         &layout.scenario.description,
     ));
     names.extend(super::scenario::advanced_names(&layout.scenario.advanced));
+    names.extend(super::scenario::chat_names(&layout.scenario.chat));
     let m = &layout.message;
     names.extend(
         [

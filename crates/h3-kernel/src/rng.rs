@@ -83,6 +83,11 @@ impl StreamId {
     /// the leader's statistic, the Grail's rolls); apart from every other stream, so no existing
     /// draw moves.
     pub const RUMOURS: Self = Self(9);
+    /// The objective map generator's layout (E30 T2b; ADR-0032 point 5): each try draws its own
+    /// `Rng` from this stream of the map's seed for its zones' positions, levels and sizes; apart
+    /// from the original's `CrtRand`, from which every ported step draws, so neither moves the
+    /// other's draws.
+    pub const MAP_LAYOUT: Self = Self(10);
     /// First id of the per-player streams; ids below it are the named streams above.
     const PLAYER_BASE: u64 = 0x100;
     /// First id of the per-seat streams, after the players'.
@@ -380,6 +385,7 @@ mod tests {
             StreamId::TOWNS,
             StreamId::TAVERNS,
             StreamId::RUMOURS,
+            StreamId::MAP_LAYOUT,
         ];
         let players: Vec<StreamId> = (0..=u8::MAX).map(StreamId::player).collect();
         assert!(players.iter().all(|p| !named.contains(p)));
@@ -394,7 +400,7 @@ mod tests {
     // covers: KER-RNG-001
     #[test]
     fn seat_and_env_streams_are_distinct_from_every_other_stream() {
-        let named = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(StreamId);
+        let named = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(StreamId);
         let players = (0..=u8::MAX).map(StreamId::player);
         let seats: Vec<StreamId> = (0..=u8::MAX).map(StreamId::seat).collect();
         let envs = [0, 1, 2, u32::MAX - 1, u32::MAX].map(StreamId::env);

@@ -94,6 +94,9 @@ const ARMS: [[[i32; 2]; 2]; 4] = [
 /// the word's N-S byte × 2 + its W-E byte.
 const FAR: [[i32; 2]; 4] = [[2, 2], [-2, 2], [2, -2], [-2, -2]];
 
+/// How far a cell of the last pass sees: two columns and two rows ([`FAR`]).
+const REACH: i32 = 2;
+
 /// What the original's painter does not survive (RMG-QUIRK-3, -4): never reached by the
 /// corpus.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -234,6 +237,10 @@ pub(crate) struct Painter<'a, 't, T: Trace> {
     pinched: BTreeSet<(i32, i32)>,
     /// Set 2 (+0x24): cells of other terrains to test again, by (y, x).
     queued: BTreeSet<(i32, i32)>,
+    /// The level's cells, row by row, at which the next last pass may find something to do: before the
+    /// painter's first every one, then those that see one painted since the last, and those it left a
+    /// picture that is none of their shape's.
+    due: Vec<bool>,
     fault: Option<PaintFault>,
 }
 
@@ -260,6 +267,7 @@ impl<'a, 't, T: Trace> Painter<'a, 't, T> {
             cosmetic,
             pinched: BTreeSet::new(),
             queued: BTreeSet::new(),
+            due: alloc::vec![true; (width * height) as usize],
             fault: None,
         }
     }
@@ -293,6 +301,23 @@ impl<'a, 't, T: Trace> Painter<'a, 't, T> {
         c.tile = (c.tile & !0x3FFF) | u32::from(terrain & 0x3F) | (u32::from(picture) << 6);
         c.tile_data =
             (c.tile_data & !(3 << 15)) | (u32::from(word[0]) << 15) | (u32::from(word[1]) << 16);
+    }
+
+    /// The cell at (x, y) drawn a plain picture of the painter's terrain and made of it, its mirror
+    /// flags cleared; the cells that see it are due at the next last pass.
+    fn paint(&mut self, x: i32, y: i32) {
+        let t = self.terrain;
+        let weight = self.weight_at(x, y, t);
+        let picture = self.draw_plain(t, weight);
+        self.write(x, y, t, picture, [false; 2]);
+        let near = |at: i32, size: i32| {
+            let at = at.clamp(0, size - 1);
+            (at - REACH).max(0) as usize..=(at + REACH).min(size - 1) as usize
+        };
+        for row in near(y, self.height) {
+            let row = &mut self.due[row * self.width as usize..][..self.width as usize];
+            row[near(x, self.width)].fill(true);
+        }
     }
 
     /// `rand() %` the range's count plus its first (`div`); none is `rand() % 0`.
@@ -452,9 +477,7 @@ impl<'a, 't, T: Trace> Painter<'a, 't, T> {
     // rule: RMG-TER-012
     fn set_cell(&mut self, x: i32, y: i32) {
         let t = self.terrain;
-        let weight = self.weight_at(x, y, t);
-        let picture = self.draw_plain(t, weight);
-        self.write(x, y, t, picture, [false; 2]);
+        self.paint(x, y);
         self.queued.remove(&(y, x));
         if self.pictures.set(t).land {
             for ([dx, dy], we) in [
@@ -510,9 +533,7 @@ impl<'a, 't, T: Trace> Painter<'a, 't, T> {
         for y in y0..y0 + h {
             for x in x0..x0 + w {
                 if self.terrain_at(x, y) == t {
-                    let weight = self.weight_at(x, y, t);
-                    let picture = self.draw_plain(t, weight);
-                    self.write(x, y, t, picture, [false; 2]);
+                    self.paint(x, y);
                 } else {
                     self.set_cell(x, y);
                 }
@@ -673,33 +694,51 @@ impl<'a, 't, T: Trace> Painter<'a, 't, T> {
     /// `terrain_painter_transition_pass` 0x5B5A70: every cell of the level row by row, its
     /// neighbours' classes (clamped on each axis), its shape and mirroring, the refinements, its
     /// picture (a shape: slot 5; none: slot 4 at its terrain's weight), written.
+    ///
+    /// After a painter's first pass only the cells that see one painted since, two steps away at
+    /// most: any other has the shape it had and a picture of it, so the original neither draws there
+    /// nor changes anything. Step 6's seal flushes its painter some hundred times on a level of islands
+    /// (RMG-CON-012), and whole passes were three quarters of such a map's instructions.
     // rule: RMG-TER-015, RMG-TER-016, RMG-TER-017, RMG-TER-018
     fn transition_pass(&mut self) {
+        let mut i = 0;
         for y in 0..self.height {
             for x in 0..self.width {
-                let t = self.terrain_at(x, y);
-                let mut classes = [0u8; 8];
-                for (k, [dx, dy]) in RING.iter().enumerate() {
-                    classes[k] = self.class(t, self.terrain_at(x + dx, y + dy));
+                if self.due[i] {
+                    self.due[i] = !self.transition(x, y);
                 }
-                let (shape, word) = shape(&classes, self.cosmetic);
-                let shape = self.refine(x, y, t, shape, word);
-                let current = picture_of(self.cell(x, y));
-                let (picture, word) = if shape == 0 {
-                    // Slot 4 keeps a current plain picture; only a drawn one reads the weight.
-                    let picture = if self.pictures.set(t).fits(current, 0, None) {
-                        current
-                    } else {
-                        let weight = self.weight_at(x, y, t);
-                        self.draw_plain(t, weight)
-                    };
-                    (picture, [false; 2])
-                } else {
-                    self.draw_shape(t, shape, word, current)
-                };
-                self.write(x, y, t, picture, word);
+                i += 1;
             }
         }
+    }
+
+    /// The last pass at one cell. Whether its picture is of its shape now, so that the next pass
+    /// would keep it: not one drawn among none ([`PaintFault::NoPicture`]).
+    fn transition(&mut self, x: i32, y: i32) -> bool {
+        let t = self.terrain_at(x, y);
+        let mut classes = [0u8; 8];
+        for (k, [dx, dy]) in RING.iter().enumerate() {
+            classes[k] = self.class(t, self.terrain_at(x + dx, y + dy));
+        }
+        let (shape, word) = shape(&classes, self.cosmetic);
+        let shape = self.refine(x, y, t, shape, word);
+        let set = self.pictures.set(t);
+        let current = picture_of(self.cell(x, y));
+        if shape == 0 {
+            // Slot 4 keeps a current plain picture; only a drawn one reads the weight.
+            let kept = set.fits(current, 0, None);
+            let picture = if kept {
+                current
+            } else {
+                let weight = self.weight_at(x, y, t);
+                self.draw_plain(t, weight)
+            };
+            self.write(x, y, t, picture, [false; 2]);
+            return kept || set.fits(picture_of(self.cell(x, y)), 0, None);
+        }
+        let (picture, mirrored) = self.draw_shape(t, shape, word, current);
+        self.write(x, y, t, picture, mirrored);
+        set.fits(picture_of(self.cell(x, y)), shape, set.rock.then_some(word))
     }
 
     /// `terrain_painter_corner_arm_same` 0x5B6BA0 and `terrain_painter_corner_far_differs`

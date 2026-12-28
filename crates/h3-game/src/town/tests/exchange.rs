@@ -142,7 +142,12 @@ fn listed_iff_admitted(rules: &GameRuleset, game: &GameState, [a, b]: [HeroId; 2
     for (from, to) in [(a, b), (b, a)] {
         let listed = legal_management(game, rules, Actor::Player(RED), from);
         for command in cross(game, (from, to)) {
-            let applied = run(rules, &mut game.clone(), RED, GameCommand::Manage(command));
+            let applied = run(
+                rules,
+                &mut game.clone(),
+                RED,
+                GameCommand::Manage(command.clone()),
+            );
             assert_eq!(listed.contains(&command), applied.is_ok(), "{command:?}");
             admitted += usize::from(applied.is_ok());
         }

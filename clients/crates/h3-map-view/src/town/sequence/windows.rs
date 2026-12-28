@@ -219,7 +219,9 @@ pub struct Shown<'s> {
 }
 
 /// The open window's items' state and the button its key holds (it acts at the release).
-fn held_of<'o>(opened: &'o mut Opened<'_>) -> (&'o mut h3_ui::ui::Shown, &'o mut Option<u16>) {
+pub(super) fn held_of<'o>(
+    opened: &'o mut Opened<'_>,
+) -> (&'o mut h3_ui::ui::Shown, &'o mut Option<u16>) {
     match opened {
         Opened::Fort(open) => (&mut open.fort.shown, &mut open.held),
         Opened::Guild(open) => (&mut open.guild.shown, &mut open.held),
@@ -338,6 +340,24 @@ impl<'a> Screen<'a> {
         self.opening.windows = kit;
     }
 
+    /// A creature type's dialog ran modally at `t` over the hire (E24 M6 T9, design-m6 §6.57:
+    /// `creature_dialog_run` 0x5F47F3 sets the shared frames' deadline 100 ms on).
+    pub fn creature_ran(&mut self, t: u32) {
+        self.deadline = t + h3_ui::stats::STEP_MS;
+        self.line("due", format!("{}", self.deadline));
+    }
+
+    /// Whether a window whose own loop runs no procedure of the hire's dialog shows over it at `t`,
+    /// as its host tells it (`on`: the no-room box, a creature dialog held, a description over the
+    /// one that runs: `message_box`, `popup_run_held` 0x602A40; E24 M7 §7.105): the shared frames'
+    /// deadline stands until it goes, the tick then overdue at once, as over the map
+    /// (`crate::recruit`'s host) and after a question ([`Self::window_asks`]).
+    pub fn hire_covered(&mut self, t: u32, on: bool) {
+        if core::mem::replace(&mut self.over_hire, on) && !on {
+            self.window_tick(t);
+        }
+    }
+
     /// The original's generator's state the windows draw from (E24 M7 T5c2: the fort's rows'
     /// groups, `rand()`'s): a recording's searched from its draws, play's the viewer's own.
     pub fn seed(&mut self, state: u32) {
@@ -409,6 +429,23 @@ impl<'a> Screen<'a> {
         if facts.faction == super::CONFLUX && building == super::UNIVERSITY {
             return self.student().map(|bar| (kit, Ask::University(bar)));
         }
+        // Since E24 M7 T6e2 (design-m7 §7.69) the tavern dialog: the Tavern of every faction and
+        // a Castle's Brotherhood of the Sword (no owner, hero or turn test before it).
+        if building == super::TAVERN
+            || (facts.faction == super::CASTLE && building == super::BROTHERHOOD)
+        {
+            return Some((kit, Ask::Tavern));
+        }
+        // Since E24 M7 T6e4 (design-m7 §7.78) an Inferno's Castle Gate with a visitor (none: its
+        // box, [`Screen::left_box`]).
+        if super::gate::sends(facts, building) {
+            return Some((kit, Ask::Gate));
+        }
+        // Since E24 M7 T6e3 (design-m7 §7.73) the market's window at the Marketplace, the Artifact
+        // Merchants and the Freelancer's Guild ([`Screen::market_at`]).
+        if let Some(page) = self.market_at(building) {
+            return Some((kit, Ask::Market(page)));
+        }
         let visitor = facts.visitor.hero.is_some();
         let given = self.transformer_bar();
         view_ask(building, (visitor, given), facts.creatures).map(|ask| (kit, ask))
@@ -478,6 +515,18 @@ impl<'a> Screen<'a> {
                 self.open_service(t, Window::University);
                 Ok(())
             }
+            (Ask::Tavern, _) => {
+                self.open_service(t, Window::Tavern);
+                Ok(())
+            }
+            (Ask::Gate, _) => {
+                self.open_service(t, Window::Gate);
+                Ok(())
+            }
+            (Ask::Market(_), _) => {
+                self.open_market(t);
+                Ok(())
+            }
             (Ask::Smith(_), Some(Given::Smith(facts))) => {
                 self.open_smith(t, kit, facts);
                 Ok(())
@@ -517,24 +566,6 @@ impl<'a> Screen<'a> {
         self.cursor_line(t);
         self.draw_view();
         self.hover_moved(t);
-    }
-
-    /// The book's offer's button the mouse pressed released away from it at `t` (E24 M7 T8, R3-4:
-    /// the host's, whose box knows its buttons; as `h3_ui::input::Buttons::release`, a DEF button
-    /// held goes up without its click): Yes and No drawn up, the question kept (Enter's release
-    /// then buys nothing); nothing without the question.
-    pub fn offer_released(&mut self, t: u32) {
-        let Some(Popup {
-            shows: Shows::Ask { no, .. },
-            ok,
-            ..
-        }) = &mut self.popup
-        else {
-            return;
-        };
-        *ok = false;
-        *no = false;
-        self.changed(t);
     }
 
     /// The fort's window of `facts` opened at `t` with `kit` (`fort_dialog_create`, shown at once):
@@ -593,20 +624,35 @@ impl<'a> Screen<'a> {
         self.changed(t);
     }
 
-    /// The Magic University's student (`town_university_open` 0x5D2DA0): the garrison hero when a
-    /// stack of the upper bar is selected (the screen's +0x12C its army), else the visitor, else
-    /// the garrison hero; none without a hero.
+    /// The Magic University's student (`town_university_open` 0x5D2DA0): the garrison hero when
+    /// the upper bar's selection stands ([`Self::upper_chosen`]), else the visitor, else the
+    /// garrison hero; none without a hero. Of another player's hero none (T6E-4, design-m7 §7.99):
+    /// the original teaches an ally's too, the engine the viewer's own alone (E10 decision 24), so
+    /// the viewer's own hero is taken where one is, else the description's box shows.
     pub(super) fn student(&self) -> Option<Bar> {
+        self.own_bar(self.opening.town.facts.garrison.hero.is_some())
+    }
+
+    /// The bar the University and the Transformer serve, one rule in the original (0x5D2DA0,
+    /// 0x5D2F90): the visitor's, else the upper (when it has what they serve: `upper`), the upper
+    /// one's while its selection stands; a bar of another player's never (T6E-4, design-m7 §7.99),
+    /// none without one of the viewer's own. The three trades' is the visitor alone
+    /// ([`Self::served`]).
+    pub(super) fn own_bar(&self, upper: bool) -> Option<Bar> {
         let facts = &self.opening.town.facts;
-        let garrison = facts.garrison.hero.is_some();
-        if garrison && self.selected.is_some_and(|(bar, _)| bar == Bar::Upper) {
-            return Some(Bar::Upper);
-        }
-        if facts.visitor.hero.is_some() {
+        let upper = upper && !facts.foreign(Bar::Upper);
+        if self.served() && !(upper && self.upper_chosen()) {
             Some(Bar::Lower)
         } else {
-            garrison.then_some(Bar::Upper)
+            upper.then_some(Bar::Upper)
         }
+    }
+
+    /// Whether the upper bar's selection stands: a stack's or the portrait's, whichever slot (the
+    /// screen's +0x12C equal to +0x11C, its slot +0x130 not read: 0x5D2E10 to 0x5D2E22 the
+    /// University's, 0x5D2FF0 to 0x5D3005 the Transformer's; T6E-1).
+    pub(super) fn upper_chosen(&self) -> bool {
+        self.selected.is_some_and(|(bar, _)| bar == Bar::Upper) || self.portrait == Some(Bar::Upper)
     }
 
     /// A hire opened at `t` (the host's dialog, [`Window::Hire`]): over the town screen or the
@@ -614,6 +660,7 @@ impl<'a> Screen<'a> {
     /// where the cursor is drawn.
     pub(super) fn open_hire(&mut self, t: u32) {
         self.window = Some(Window::Hire);
+        self.over_hire = false;
         self.deadline = t + h3_ui::stats::STEP_MS;
         self.line("due", format!("{}", self.deadline));
         self.line("top", String::from("hire"));
@@ -747,7 +794,7 @@ impl<'a> Screen<'a> {
             let (held, ok) = (popup.held, popup.ok);
             let top = top_of(&opened);
             match input {
-                Input::Pointer(_) => {}
+                Input::Pointer(_) | Input::Click(_) | Input::Press(_) | Input::Release(_) => {}
                 Input::RightRelease(_) if held => self.window_box_gone(t, top),
                 Input::KeyDown(Key::Return | Key::Escape) if !held => {
                     if !ok {
@@ -788,7 +835,8 @@ impl<'a> Screen<'a> {
                 }
                 None
             }
-            Input::Click(point) => {
+            // A press on a button is its hold's ([`super::held`], E24 M7 T9): here the rest's.
+            Input::Click(point) | Input::Press(point) => {
                 self.window_hover(t, &mut opened, point);
                 let ending = ending_at(&opened, point);
                 if ending.is_none() {
@@ -802,8 +850,9 @@ impl<'a> Screen<'a> {
                 self.window_press(t, &mut opened, point, true);
                 None
             }
-            // A right press that showed nothing (the Transformer's empty slot).
-            Input::RightRelease(_) => None,
+            // The release of a press that acted at once, a right press's that showed nothing (the
+            // Transformer's empty slot).
+            Input::Release(_) | Input::RightRelease(_) => None,
             _ => {
                 self.opened = Some(opened);
                 return Err(refused("that input over the window"));
@@ -846,7 +895,7 @@ impl<'a> Screen<'a> {
     }
 
     /// The hover at `point` at `t` over `opened`: the screen changed when its status text did.
-    fn window_hover(&mut self, t: u32, opened: &mut Opened<'a>, point: [i32; 2]) {
+    pub(super) fn window_hover(&mut self, t: u32, opened: &mut Opened<'a>, point: [i32; 2]) {
         let texts = self.opening.texts;
         let changed = match opened {
             Opened::Fort(open) => {
@@ -915,7 +964,7 @@ impl<'a> Screen<'a> {
 
     /// The guild's box shown at `t`: the message box the topmost, its cursor (none while held).
     pub(super) fn window_box(&mut self, t: u32, popup: Popup) {
-        self.popup = Some(popup);
+        self.put_box(popup);
         self.line("top", String::from("message"));
         self.cursor = Cursor {
             kind: DEFAULT,

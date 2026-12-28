@@ -34,6 +34,11 @@ black-sold-given ca3ac2a35eaa2c3e 100,3 -
 black-sold-hover e6aaf50fac549c8c 100,3 462,218
 black-trade 0ddc24da665132de 100,3 -
 black-wanted 81221f9d29b27505 100,3 -
+gain-ask 25d39232ebd16abe 100,3 -
+gain-no 23825ce7848efcb8 100,3 -
+gain-no-closed 2f2419c0d37d7f45 100,3 -
+gain-yes 23825ce7848efcb8 100,3 -
+gain-yes-closed fe9a4a4fc0c28c57 100,3 -
 given 318261f73e0f50c4 100,3 -
 guild-bar-left 2fa16f6bc4c52405 100,3 -
 guild-bar-right 3302e54e67f3ada4 100,3 -

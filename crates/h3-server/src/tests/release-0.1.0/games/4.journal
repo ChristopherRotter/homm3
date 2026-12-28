@@ -1,0 +1,6 @@
+{"format":8,"game":4,"offer":"bot","origin":"127.0.0.1","tokens":["b69fe4d5984467608f032613aa4ed2ca",null],"replay":"commands = []\ncheckpoints = []\n\n[replay]\nformat = 33\nengine = \"0.1.0\"\nscenario = \"duel\"\nseed = \"12979131023416802830\"\npacks = [[\n    \"synthetic\",\n    \"0.1.0\",\n]]\nprofile = \"synthetic:faithful\"\nruleset_hash = \"0x38348d5feec01c07\"\nbattle_ruleset_hash = \"0x96d606816288d83f\"\nrng = \"xoshiro256starstar+splitmix64\"\nrng_version = 1\nhash = \"fnv1a64-le\"\nhash_version = 1\nbattle_state_hash_version = 57\ncheckpoint_every = 10\n\n[setup]\nterrain = \"synthetic:meadow\"\n\n[[setup.obstacles]]\nhexes = [\n    113,\n    130,\n    131,\n]\nanchor = 130\nkind = \"synthetic:crag\"\n\n[[setup.obstacles]]\nhexes = [\n    156,\n    157,\n]\nanchor = 156\nkind = \"synthetic:boulder\"\n\n[[attacker]]\nslot = 0\ncreature = \"synthetic:brute\"\ncount = 8\n\n[[defender]]\nslot = 0\ncreature = \"synthetic:spearman\"\ncount = 20\n\n[result]\nwinner = \"none\"\nfinal_hash = \"0x0000000000000000\"\n"}
+{"Taken":{"side":"Attacker"}}
+{"Spectators":{"open":true}}
+{"Started":{}}
+{"Command":{"command":"A move 39"}}
+{"Command":{"command":"D move 148"}}

@@ -10,7 +10,7 @@ use crate::command::{AdventureCommand, AdventureEvent};
 use crate::setup::MonsterSetup;
 use crate::testing::{
     ANY_PILE, FIRE, GNOLL, GOLD_PILE, MONSTER, PEASANT, PIKEMAN, hero_at, key,
-    movement_rules_edited, stream, world,
+    movement_rules_edited, stream, turned_alone, world,
 };
 
 const RED: PlayerId = PlayerId::new(0);
@@ -207,7 +207,8 @@ fn a_guarded_pile_asks_first_and_a_declined_question_changes_nothing() {
     let hero = s.hero(HERO).unwrap();
     assert_eq!(hero.pos, Pos::new(1, 1, 0));
     assert!(hero.movement < before);
-    assert!(events.is_empty());
+    // It turned to the pile (ADV-MOV-017), nothing else.
+    assert!(turned_alone(&events));
     assert!(s.offer_stands(&question()));
     // A pile's question names no guards (E24 M8 T3b: only an artifact's or a scroll's).
     assert_eq!(s.question_guards(&rules.1, &question()), None);
@@ -252,7 +253,9 @@ fn an_accepted_question_or_no_question_fights_the_unsplit_guards_at_the_piles_ti
     let mut s = guarded(&rules, false);
     let (outcome, mut events) = visit(&rules, &mut s);
     battle(outcome, &s);
-    assert!(events.is_empty());
+    // The turn to the pile alone (ADV-MOV-017).
+    assert!(turned_alone(&events));
+    events.clear();
     assert!(!s.is_removed(0));
     // A hero no longer on the map starts none.
     let stranger = Offer {

@@ -1,0 +1,19 @@
+# E24 M7 T6e3 (design-m7 §7.73): a Dungeon with a Fort, its Marketplace (14) and its Artifact
+# Merchants (17) (the map's bits 8 and 10); Red's hero on its entrance (the visitor, the market's
+# hero) with two stacks, wearing the Helm of the Alabaster Unicorn (19) and carrying the Badge of
+# Courage (49) (every hero wears the Catapult at 16 in both games: MCL-Q204); a hero of Red's and
+# of Blue's (the transfer's recipient) elsewhere, every army given by the map; Red's treasury
+# Normal's start (the engine's difficulty: the window shows it).
+size = 36
+terrain = "grass"
+explored = "start"
+view = [8, 12, 0]
+heroes = [
+    { at = [18, 20], class = 0, map_army = [[0, 20], [2, 12]], worn = [[0, 19]], backpack = [49] },
+    { at = [5, 8], map_army = [[0, 10]] },
+    { at = [33, 5], owner = 1, map_army = [[0, 10]] },
+]
+towns = [{ at = [20, 20], faction = 5, owner = 0, buildings = "fort", name = "Fenhollow", bits = [8, 10] }]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [5, 8] }
