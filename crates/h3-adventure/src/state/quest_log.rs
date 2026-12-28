@@ -13,7 +13,7 @@ use alloc::sync::Arc;
 use alloc::vec::Vec;
 
 use h3_content::{ArtifactTypeId, CreatureTypeId, HeroTypeId, ResourceId};
-use h3_contracts::PlayerId;
+use h3_contracts::{HeroId, PlayerId};
 use h3_heroes::HeroDetails;
 
 use super::AdventureState;
@@ -44,6 +44,10 @@ pub struct QuestLogEntry {
     /// A Seer's Hut's seer, by its place among the 48 names (ADV-QST-014; E24 L9); none for a Quest
     /// Guard.
     pub seer: Option<u8>,
+    /// The hero the mission names, only where it has a look of its own in the game's (GAM-HER-006),
+    /// so that its own name can be told; none here, the game's to fill (`h3_game::quest_log`, E24
+    /// L9).
+    pub hero: Option<HeroId>,
 }
 
 /// A quest's mission as the log tells it (ADV-QST-011): [`Mission`]'s, but a defeat mission's
@@ -125,6 +129,7 @@ impl AdventureState {
                     reward: quest.reward.clone(),
                     variant: words.variant,
                     seer: words.seer,
+                    hero: None,
                 };
                 (is_guard(part, object_type), entry)
             });

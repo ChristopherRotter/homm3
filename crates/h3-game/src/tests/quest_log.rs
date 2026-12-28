@@ -45,6 +45,7 @@ fn the_log_shows_the_viewer_s_visited_quests_until_anyone_completes_them() {
         reward: None,
         variant: words.variant,
         seer: words.seer,
+        hero: None,
     };
     assert_eq!(
         seen(&state, &rules, RED).quests,
@@ -75,4 +76,36 @@ fn the_log_shows_the_viewer_s_visited_quests_until_anyone_completes_them() {
     play(&mut state, &rules, BLUE, ACCEPT).unwrap();
     assert_eq!(seen(&state, &rules, BLUE).quests, []);
     assert_eq!(seen(&state, &rules, RED).quests, []);
+}
+
+// covers: ADV-QST-011, GAM-HER-006
+#[test]
+fn a_quest_s_hero_is_told_by_its_id_only_where_the_map_gives_it_a_look() {
+    let rules = rules();
+    // The tests' Gunner and Sage.
+    let [gunner, sage] = [3, 4].map(HeroTypeId::from_raw);
+    let told = |mission: Mission, named: bool| {
+        let holds = Holds::Quest(Box::new(QuestSetup {
+            mission,
+            deadline: None,
+            reward: None,
+        }));
+        let mut setup = setup();
+        setup.map.objects = vec![reward_at(&rules, "t:seer", holds)];
+        setup.heroes[1].hero_type = Some(sage);
+        setup.heroes[1].details.look.name = named.then(|| "Ser Bob".into());
+        let mut state = GameState::new(&rules, &setup, 7).unwrap();
+        play(&mut state, &rules, RED, move_hero(0, &[AT])).unwrap();
+        let log = seen(&state, &rules, RED).quests;
+        assert_eq!(log, quest_log(&state, &rules, RED));
+        log[0].hero
+    };
+    let blue_s = HeroId::new(1);
+    assert_eq!(told(Mission::DefeatHero(Some(blue_s)), true), Some(blue_s));
+    assert_eq!(told(Mission::Hero(sage), true), Some(blue_s));
+    // No look of its own, a type no hero of the game has, no hero named.
+    assert_eq!(told(Mission::DefeatHero(Some(blue_s)), false), None);
+    assert_eq!(told(Mission::Hero(gunner), true), None);
+    assert_eq!(told(Mission::DefeatHero(None), true), None);
+    assert_eq!(told(Mission::Level(9), true), None);
 }

@@ -155,7 +155,7 @@ fn allies(
                 facts,
                 formation: on.formation,
                 tactics: on.tactics,
-                quests: (state.adventure()).quest_log(rules.adventure(), state.heroes(), on.owner),
+                quests: crate::quest_log(state, rules, on.owner),
             };
             view(on, hero_type, seen)
         })

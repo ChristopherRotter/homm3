@@ -80,6 +80,7 @@ fn entry(
         // Before the game's draw (`quest_words.rs`).
         variant: 0,
         seer: None,
+        hero: None,
     }
 }
 

@@ -941,7 +941,7 @@ fn a_players_quest_log_is_told_when_it_changes() {
     session.play(red, 0, revisit.clone(), &mut out).unwrap();
     let words = {
         let state = session.state();
-        let log = (state.adventure()).quest_log(rules.adventure(), state.heroes(), red);
+        let log = h3_game::quest_log(state, rules, red);
         assert_eq!(log.len(), 1);
         log[0].clone()
     };
@@ -970,6 +970,7 @@ fn a_players_quest_log_is_told_when_it_changes() {
         // v170 (E24 L9, ADV-QST-014): the game's own draw, as its state's log tells it.
         variant: words.variant,
         seer: words.seer,
+        hero: None,
     };
     let mut expected = vec![None; players];
     expected[red.index()] = Some(vec![logged]);

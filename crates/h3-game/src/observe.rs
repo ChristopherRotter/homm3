@@ -32,7 +32,9 @@ use crate::looks::HeroLooks;
 use crate::town::puzzle::ObeliskCount;
 use crate::town::tavern::TavernHeroView;
 use crate::town::view::{TownView, town_views, views_of};
-use crate::{Bonus, BonusArtifact, GameRuleset, GameState, Handicap, MonthKind, Trade, WeekKind};
+use crate::{
+    Bonus, BonusArtifact, GameRuleset, GameState, Handicap, MonthKind, Trade, WeekKind, quest_log,
+};
 
 /// Who an observation or an event's projection is for (ADR-0017 point 2). The spectator, who
 /// sees public facts only, comes with the server lane as an additive variant.
@@ -715,7 +717,7 @@ pub fn observe(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> GameOb
         // rule: TWN-VEW-007
         obelisks: crate::town::puzzle::obelisk_count(state, player),
         // rule: ADV-QST-011
-        quests: (state.adventure()).quest_log(rules.adventure(), state.heroes(), player),
+        quests: quest_log(state, rules, player),
     }
 }
 

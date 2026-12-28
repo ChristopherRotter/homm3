@@ -680,8 +680,9 @@ E12 T12, accepted at ADV-Q73; built by T13b to T19 and audited by T20 (as built 
   with its own hero's visit and in its own quest log after that: the visit's `QuestShown` names the
   text shown and no fact, the question (`OfferKind::Quest`) its reward and price, the log
   (`GameObservation::quests`, sent as `GameQuests` after a command that changed it) the facts of
-  the held quests its player visited, a hero target by its type and a monster by its creature
-  and anchor, with its text's variant and its seer's name (ADV-QST-014; E24 L9, protocol v170); a quest object's view shows its type alone. Another player's visits, the visited
+  the held quests its player visited, a hero target by its type (and by its id where the
+  map gives it a look of its own, which every player knows) and a monster by its creature and
+  anchor, with its text's variant and its seer's name (ADV-QST-014; E24 L9, protocol v170); a quest object's view shows its type alone. Another player's visits, the visited
   bits and the defeat records are in no view (a property over the views, E12 T17).
 - **The question, the take and the reward** are the visitor's owner's: a resources mission's
   amounts are the question's price, checked by the game before the question opens and paid from

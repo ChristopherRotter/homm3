@@ -1559,6 +1559,10 @@ pub struct QuestLogEntry {
     /// A Seer's Hut's seer (v170, E24 L9; ADV-QST-014), by its place among the original's 48 names;
     /// none for a Quest Guard.
     pub seer: Option<u8>,
+    /// The id of the hero the mission names, only where it has a look of its own in the game's looks
+    /// ([`HeroLooks::heroes`]), so that its own name is shown; none for any other hero (v170, E24 L9;
+    /// as [`GuildHero::hero`]).
+    pub hero: Option<u16>,
 }
 
 /// A quest's mission as the quest log tells it (ADV-QST-011; v136, E12 T17;

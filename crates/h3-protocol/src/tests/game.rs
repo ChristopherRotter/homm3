@@ -1524,6 +1524,7 @@ fn quest_back(q: &QuestLogEntry) -> h3_adventure::QuestLogEntry {
         reward: q.reward.as_ref().map(reward_back),
         variant: q.variant,
         seer: q.seer,
+        hero: q.hero.map(HeroId::new),
     }
 }
 
@@ -1588,6 +1589,8 @@ pub(super) fn every_quest() -> Vec<h3_adventure::QuestLogEntry> {
             // v170 (E24 L9): the three variants, a hut's seer and none.
             variant: u8::try_from(i % 3).unwrap(),
             seer: (i < 9).then(|| u8::try_from(i + 39).unwrap()),
+            // The first hero mission's, whose hero has a look of its own.
+            hero: (i == 2).then_some(HeroId::new(4)),
         })
         .collect()
 }

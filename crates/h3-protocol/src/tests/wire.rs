@@ -1697,6 +1697,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                                     // v170 (E24 L9): its variant and its seer.
                                     variant: 2,
                                     seer: Some(47),
+                                    hero: None,
                                 }],
                             },
                         },
