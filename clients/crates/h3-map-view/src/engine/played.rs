@@ -73,12 +73,14 @@ use super::{Art, Creatures, Loaded, Refused, changes, int, panels, row};
 use crate::art::MapArt;
 use crate::art::told::ToldArt;
 use crate::levels::{LevelUp, Offer};
-use crate::live::{Boat, Chosen, ChosenTown, Facing, LiveBoat, LiveHero, Stack, TownListed};
+use crate::live::{
+    Boat, Chosen, ChosenTown, Facing, LiveBoat, LiveHero, Stack, TownListed, TurnStatus,
+};
 use crate::scholar::{self, Scholar};
 use crate::tables::TownArt;
 use crate::timeline::{CastSeen, Move, Sea, SeenHero, Sighted};
 use crate::town::{self, fired::Fired};
-use crate::turn::{MONTH_NAMES, WEEK_NAMES};
+use crate::turn::{self, MONTH_NAMES, WEEK_NAMES};
 
 /// The date's window (`Status`'s kind 1) at its first frame.
 const DATE_WINDOW: i64 = 1;
@@ -161,6 +163,10 @@ pub struct Played {
     /// timed events and its towns' events, `crate::town::fired`), with its place among
     /// [`Played::turns`]; the game's first day's are [`Played::opening_fired`].
     pub fired: Vec<(usize, Vec<Fired>)>,
+    /// The window of the player whose turn began last before each of the viewer's turns' starts
+    /// (E24 M7, design-m7 §7.107: `turn::window` by the players' colours and seats, public), seen
+    /// or not, with its place among [`Played::turns`]; none for one that no other's came before.
+    pub before: Vec<(usize, TurnStatus)>,
     /// The days left to take a town the viewer was told at its turns' starts (E24 M8 T8b: its
     /// `DaysLeft`), each with its place among [`Played::turns`].
     pub left: Vec<(usize, u8)>,
@@ -416,6 +422,12 @@ fn colour(observation: &GameObservation, player: u8) -> u8 {
         .players
         .get(usize::from(player))
         .map_or(player, |p| p.colour)
+}
+
+/// The status window of player `player`'s turn as it is built ([`Played::before`]).
+fn window_of(observation: &GameObservation, player: u8) -> TurnStatus {
+    let human = (observation.players.get(usize::from(player))).is_some_and(|p| p.human);
+    turn::window(colour(observation, player), human)
 }
 
 /// Whether an object of the record's type `object_type` is a pickup under `rules` (E24 M4 T6, the
@@ -716,6 +728,9 @@ pub fn played_drawn(
     let mut other: Option<OtherOpen> = acting
         .filter(|_| waits)
         .map(|p| OtherOpen::new(&observation, p));
+    // The player whose turn began last (E24 M7, design-m7 §7.107), for the viewer's next start.
+    let mut began = (other.as_ref()).map(|o| window_of(&observation, o.player));
+    let mut last_began = Vec::new();
     // What is due at the next turn table (E24 M4 T6, R1-6: what a turn without a step in sight
     // told; since E24 M8 T9 what a new day tells), and what each table was given.
     let mut due = OtherEnd::default();
@@ -1203,6 +1218,7 @@ pub fn played_drawn(
                         }
                         GameEvent::TurnStarted { player } => {
                             other = Some(OtherOpen::new(&observation, *player));
+                            began = Some(window_of(&observation, *player));
                         }
                         GameEvent::TurnEnded { player } => {
                             if let Some(o) = other.take_if(|o| o.player == *player) {
@@ -1273,6 +1289,7 @@ pub fn played_drawn(
                         let of = town::fired::of(&events[k..], &before, art, numbers, picks);
                         (turns.len() - 1, of)
                     }));
+                    last_began.extend(began.take().map(|w| (turns.len() - 1, w)));
                     lists.push(list(&observation, viewer));
                     due.boats.append(&mut told_boats);
                     before(&mut due, &mut told_sighted);
@@ -1506,6 +1523,7 @@ pub fn played_drawn(
         names: super::hero_names(&observation),
         told,
         fired,
+        before: last_began,
         left,
         opening_fired,
         gains: gains.map(|g| g.found).unwrap_or_default(),

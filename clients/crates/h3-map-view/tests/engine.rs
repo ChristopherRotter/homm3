@@ -1925,6 +1925,12 @@ fn a_record_of_a_player_not_first() {
         (played.turns.len() - 1, 0, true, true)
     );
     assert_eq!((player(last.turn), kind(last.turn)), (Some(0), Some(5)));
+    // The window before each of Green's days the player's before it, whose turns none of the tables
+    // shows, not Red's (E24 M7, design-m7 §7.107).
+    let last = &g.observation.players[green - 1];
+    assert_ne!(last.colour, 0);
+    let window = h3_map_view::turn::window(last.colour, last.human);
+    assert_eq!(played.before, [(1, window), (2, window)]);
     // Green's list at each of its days: its one hero.
     let hero = g
         .observation
@@ -3157,6 +3163,11 @@ fn a_record_s_other_players_turns() {
     };
     assert_eq!(between.removed, [tile(13, 12)]);
     assert!(between.taken.is_empty());
+    // The window before it Purple's, whose turn began last, not Blue's seen (E24 M7, design-m7
+    // §7.107).
+    let purple = &g.observation.players[2];
+    let window = h3_map_view::turn::window(purple.colour, purple.human);
+    assert_eq!(played.before, [(1, window)]);
     // Red's list at each table (R1-4): its hero lost in Blue's turn, gone from both.
     assert_eq!(played.lists, [Vec::<u16>::new(), Vec::new()]);
 }
