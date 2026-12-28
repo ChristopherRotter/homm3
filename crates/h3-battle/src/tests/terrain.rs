@@ -5,6 +5,7 @@ use std::string::String;
 use std::vec::Vec;
 
 use h3_content_battle::BattleRuleset;
+use h3_kernel::rng::CrtRand;
 use h3_kernel::{Rng, StreamId};
 
 use super::support::*;
@@ -293,6 +294,132 @@ fn usual_types_are_drawn_once_each_and_one_without_a_place_is_passed_over() {
         assert_eq!(rng, model, "the same draws: {seed}");
         // 5..=12 hexes to block outlast the three types that have a place.
         assert_eq!(got.len(), 3);
+    }
+}
+
+/// The original's sampler without repetition (0x50C6E0, 0x50C740) as read: one `rand() % n` over
+/// the `n` values not drawn yet, in ascending order; the last one without a draw; then none.
+fn sample(rand: &mut CrtRand, left: &mut Vec<usize>) -> Option<usize> {
+    match left.len() {
+        0 => None,
+        1 => left.pop(),
+        n => Some(left.remove(rand.rand() as usize % n)),
+    }
+}
+
+/// The hexes an obstacle type `i` of `r` blocks at `anchor`, none of them in `taken`.
+fn placed_at(r: &BattleRuleset, i: usize, anchor: usize, taken: &BTreeSet<u8>) -> Option<Vec<u8>> {
+    let anchor = u8::try_from(anchor).unwrap();
+    crate::terrain::placement_for_tests(field(r), &r.obstacles()[i], crate::Hex(anchor))
+        .filter(|hexes| hexes.iter().chain([&anchor]).all(|h| !taken.contains(h)))
+}
+
+// The original's draws one by one, against a model written from the reading (`installation.md`
+// §7.26, §7.66): the samplers run over every type of the table and over every anchor, and what does
+// not fit is drawn and gone. With the harvested packs the same draws give the obstacles of every
+// recorded battle (`h3-pack-battle`, `tests/original_obstacles.rs`).
+// covers: BAT-GEO-004
+#[test]
+fn the_originals_draws_go_on_until_a_candidate_fits() {
+    let one: &[(i8, i8)] = &[(0, 0)];
+    let r = void_with(&[
+        ("a", 1, 1, one),
+        ("spire", 1, 10, one),
+        ("wide", 3, 2, &[(0, 0), (1, 0), (2, -1)]),
+        ("c", 1, 1, one),
+    ]);
+    let types = |absolute: bool| -> Vec<usize> {
+        (0..r.obstacles().len())
+            .filter(|&i| r.obstacles()[i].absolute == absolute)
+            .collect()
+    };
+    let (mut kinds, mut refused) = (BTreeSet::new(), 0);
+    for name in ["void", "lava", "plain"] {
+        let ground = terrain(&r, name);
+        let on_ground = |i: usize| r.obstacles()[i].terrains.contains(&ground);
+        let battle = BattleSetup {
+            terrain: Some(ground),
+            ..BattleSetup::default()
+        };
+        for seed in 0..100 {
+            let mut rand = CrtRand::new(seed);
+            let mut model = rand;
+            let got = crate::generate_original_obstacles(&r, &battle, &mut rand);
+            let mut expected = Vec::new();
+            let (mut taken, mut count) = (BTreeSet::new(), 5 + model.rand() % 8);
+            if model.rand() % 100 < 40 {
+                let mut left = types(true);
+                while let Some(i) = sample(&mut model, &mut left) {
+                    if on_ground(i) {
+                        let o = &r.obstacles()[i];
+                        let hexes: Vec<u8> = o
+                            .blocked
+                            .iter()
+                            .map(|&(x, y)| at(&r, x.into(), y.into()).0)
+                            .collect();
+                        taken.extend(&hexes);
+                        count -= u32::try_from(hexes.len() / 2).unwrap();
+                        expected.push((o.key.clone(), None, hexes));
+                        break;
+                    }
+                }
+            }
+            let (mut left, mut blocked) = (types(false), 0);
+            while blocked < count {
+                let Some(i) = sample(&mut model, &mut left) else {
+                    break;
+                };
+                if !on_ground(i) {
+                    continue;
+                }
+                let mut anchors: Vec<usize> = (18..=168).collect();
+                let place = loop {
+                    let Some(anchor) = sample(&mut model, &mut anchors) else {
+                        refused += 1;
+                        break None;
+                    };
+                    if let Some(hexes) = placed_at(&r, i, anchor, &taken) {
+                        break Some((u8::try_from(anchor).unwrap(), hexes));
+                    }
+                };
+                if let Some((anchor, hexes)) = place {
+                    blocked += u32::try_from(hexes.len()).unwrap();
+                    taken.extend(&hexes);
+                    taken.insert(anchor);
+                    expected.push((r.obstacles()[i].key.clone(), Some(anchor), hexes));
+                }
+            }
+            let got: Vec<_> = got
+                .into_iter()
+                .map(|o| (o.kind.unwrap(), o.anchor, o.hexes))
+                .collect();
+            assert_eq!(got, expected, "{name} {seed}");
+            assert_eq!(rand, model, "the same draws: {name} {seed}");
+            kinds.extend(got.into_iter().map(|(kind, ..)| kind));
+        }
+    }
+    // Every type with a place came, the absolute cliff too, and the spire never found one.
+    let named = |name: &str| kinds.iter().any(|k| k.as_str() == std::format!("t:{name}"));
+    assert!(["a", "wide", "c", "stone", "cliff"].map(named) == [true; 5]);
+    assert!(!named("spire") && refused > 0);
+}
+
+// covers: BAT-GEO-004, BAT-SIE-001
+#[test]
+fn the_original_draws_nothing_where_it_places_nothing() {
+    let r = ruleset();
+    let bank = BattleSetup {
+        terrain: Some(terrain(&r, "plain")),
+        creature_bank: true,
+        ..BattleSetup::default()
+    };
+    for battle in [&bank, &BattleSetup::default()] {
+        let mut rand = CrtRand::new(1);
+        assert_eq!(
+            crate::generate_original_obstacles(&r, battle, &mut rand),
+            []
+        );
+        assert_eq!(rand, CrtRand::new(1));
     }
 }
 

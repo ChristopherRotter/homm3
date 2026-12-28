@@ -2,11 +2,12 @@
 //! special battlefield changes them (E04c: BAT-TER-002, BAT-TER-006).
 //!
 //! Obstacle generation runs *before* the battle starts (the caller puts the hexes into
-//! `BattleSetup::obstacles`, 03-domain "Seams"), with a random stream the caller chooses
-//! (`StreamId::OBSTACLES` in the tools). The algorithm is the original's (0x466290,
-//! `installation.md` §7.26), first ported from VCMI (`BattleInfo::setupBattle`, 1.7.5), which
-//! differs from it in the anchor's row and in drawing a type again (BAT-Q50); the original seeds
-//! it from the map tile, we from the stream (fidelity is about the algorithm, not the seed).
+//! `BattleSetup::obstacles`, 03-domain "Seams"), with the draws the caller chooses: a random stream
+//! of the engine's (`StreamId::OBSTACLES` in the tools, [`generate_setup_obstacles`]) or the
+//! original's own generator ([`generate_original_obstacles`]), which gives the original's obstacles
+//! for the seed it takes from a battle's map tile (`installation.md` §7.66). The algorithm is the
+//! original's (0x466290, §7.26), first ported from VCMI (`BattleInfo::setupBattle`, 1.7.5), which
+//! differs from it in the anchor's row and in drawing a type again (BAT-Q50).
 
 use alloc::vec::Vec;
 
@@ -14,6 +15,7 @@ use h3_content::{CreatureTypeId, TerrainId};
 use h3_content_battle::{BattleRuleset, BattlefieldId, ObstacleType};
 use h3_contracts::{BattleSetup, FortLevel, Obstacle};
 use h3_kernel::Rng;
+use h3_kernel::rng::CrtRand;
 
 use crate::geometry::{Field, Hex, HexSet};
 
@@ -47,15 +49,57 @@ pub(crate) fn native_terrain(ruleset: &BattleRuleset, setup: &BattleSetup) -> Op
     setup.terrain.filter(|_| !no_native)
 }
 
-/// An index below `len`, uniformly, or `None` if `len` is 0.
-fn draw(rng: &mut Rng, len: usize) -> Option<usize> {
-    let n = u32::try_from(len).ok().filter(|&n| n > 0)?;
-    usize::try_from(rng.below(n)).ok()
+/// The obstacle generator's draws (BAT-GEO-004): the engine's, or the original's one by one.
+trait Draws {
+    /// A number in `low..=high`, uniformly.
+    fn range(&mut self, low: u32, high: u32) -> u32;
+
+    /// Takes one of the candidates in `pool` that `fits` accepts, uniformly, out of it and gives
+    /// what `fits` made of it, or `None` if it accepts none. What becomes of the candidates it
+    /// refuses is open: no later take of the same `fits` would give them.
+    fn take<T, R>(&mut self, pool: &mut Vec<T>, fits: impl Fn(&T) -> Option<R>) -> Option<R>;
 }
 
-/// One of `items`, uniformly, or `None` if there are none.
-fn pick<T: Copy>(rng: &mut Rng, items: &[T]) -> Option<T> {
-    draw(rng, items.len()).and_then(|i| items.get(i).copied())
+/// The engine's stream: one draw among the candidates that fit.
+impl Draws for Rng {
+    fn range(&mut self, low: u32, high: u32) -> u32 {
+        self.range_inclusive(low, high)
+    }
+
+    fn take<T, R>(&mut self, pool: &mut Vec<T>, fits: impl Fn(&T) -> Option<R>) -> Option<R> {
+        let mut fitting: Vec<(usize, R)> = pool
+            .iter()
+            .enumerate()
+            .filter_map(|(at, candidate)| fits(candidate).map(|found| (at, found)))
+            .collect();
+        let count = u32::try_from(fitting.len()).ok().filter(|&n| n > 0)?;
+        let (at, found) = fitting.swap_remove(self.below(count) as usize);
+        pool.remove(at);
+        Some(found)
+    }
+}
+
+/// The original's generator: its `random_between` (0x50B230), and its sampler without repetition
+/// (0x50C6E0, 0x50C740), which draws a candidate among all those not drawn yet until one fits, the
+/// refused ones gone too, and the last one left without a draw.
+impl Draws for CrtRand {
+    fn range(&mut self, low: u32, high: u32) -> u32 {
+        low + self.rand() % (high - low + 1)
+    }
+
+    fn take<T, R>(&mut self, pool: &mut Vec<T>, fits: impl Fn(&T) -> Option<R>) -> Option<R> {
+        while !pool.is_empty() {
+            let at = if pool.len() > 1 {
+                self.rand() as usize % pool.len()
+            } else {
+                0
+            };
+            if let Some(found) = fits(&pool.remove(at)) {
+                return Some(found);
+            }
+        }
+        None
+    }
 }
 
 /// The hexes obstacle `o` blocks with its anchor at `(x, y)` (bottom-left hex), or `None` if the
@@ -118,6 +162,30 @@ pub fn generate_setup_obstacles(
     setup: &BattleSetup,
     rng: &mut Rng,
 ) -> Vec<Obstacle> {
+    setup_obstacles(ruleset, setup, rng)
+}
+
+/// [`generate_setup_obstacles`] with the original's own draws, in its order: the obstacles the
+/// original places in the battle, given its C runtime's `rand` as it stands when its
+/// `battle_obstacles` (0x466290) begins. The order of the ruleset's obstacle types is the
+/// sampler's, so it must be the original's tables' (91 usual types, 34 absolute ones: the packs'
+/// with `sod`; without it the draws among the types differ, `BAT-STUB-25`).
+// rule: BAT-GEO-004
+// stub: BAT-STUB-25
+pub fn generate_original_obstacles(
+    ruleset: &BattleRuleset,
+    setup: &BattleSetup,
+    rand: &mut CrtRand,
+) -> Vec<Obstacle> {
+    setup_obstacles(ruleset, setup, rand)
+}
+
+/// The obstacles of a battle of `setup` with `draws` ([`generate_setup_obstacles`]).
+fn setup_obstacles(
+    ruleset: &BattleRuleset,
+    setup: &BattleSetup,
+    draws: &mut impl Draws,
+) -> Vec<Obstacle> {
     let battlefield = setup
         .battlefield
         .as_ref()
@@ -127,7 +195,7 @@ pub fn generate_setup_obstacles(
         .terrain
         .filter(|_| !walled && !setup.creature_bank)
         .map_or_else(Vec::new, |t| {
-            generate_battlefield_obstacles(ruleset, t, battlefield, rng)
+            battlefield_obstacles(ruleset, t, battlefield, draws)
         })
 }
 
@@ -150,6 +218,16 @@ pub fn generate_battlefield_obstacles(
     battlefield: Option<BattlefieldId>,
     rng: &mut Rng,
 ) -> Vec<Obstacle> {
+    battlefield_obstacles(ruleset, terrain, battlefield, rng)
+}
+
+/// The obstacles on `terrain` and `battlefield` with `draws` ([`generate_battlefield_obstacles`]).
+fn battlefield_obstacles<'r>(
+    ruleset: &'r BattleRuleset,
+    terrain: TerrainId,
+    battlefield: Option<BattlefieldId>,
+    draws: &mut impl Draws,
+) -> Vec<Obstacle> {
     let params = ruleset.battle().field;
     let field = Field::new(params);
     let (width, height) = (i32::from(params.width), i32::from(params.height));
@@ -167,17 +245,20 @@ pub fn generate_battlefield_obstacles(
         }];
     }
     let own = battlefield.filter(|(_, f)| f.own_obstacles).map(|(b, _)| b);
-    let of_terrain = |absolute: bool| -> Vec<&ObstacleType> {
+    // Every absolute or every usual type, in the ruleset's order (the original's samplers'), and
+    // whether one belongs on this ground.
+    let types = |absolute: bool| -> Vec<&'r ObstacleType> {
         ruleset
             .obstacles()
             .iter()
-            .filter(|o| {
-                o.absolute == absolute
-                    && own.map_or(o.terrains.contains(&terrain), |b| {
-                        o.battlefields.contains(&b)
-                    })
-            })
+            .filter(|o| o.absolute == absolute)
             .collect()
+    };
+    let belongs = |&o: &&'r ObstacleType| {
+        own.map_or(o.terrains.contains(&terrain), |b| {
+            o.battlefields.contains(&b)
+        })
+        .then_some(o)
     };
     let mut blocked = HexSet::new();
     // The usual obstacles' anchors placed so far (the absolute obstacle has none).
@@ -189,9 +270,9 @@ pub fn generate_battlefield_obstacles(
         kind: Some(o.key.clone()),
     };
     // 5..=12 always fits in an i32.
-    let mut to_block = i32::try_from(rng.range_inclusive(5, 12)).unwrap_or(0);
-    if rng.range_inclusive(1, 100) <= 40
-        && let Some(o) = pick(rng, &of_terrain(true))
+    let mut to_block = i32::try_from(draws.range(5, 12)).unwrap_or(0);
+    if draws.range(1, 100) <= 40
+        && let Some(o) = draws.take(&mut types(true), belongs)
     {
         // The compiler checked that absolute obstacles block hexes of the field.
         let hexes = o
@@ -206,21 +287,20 @@ pub fn generate_battlefield_obstacles(
         out.push(piece(o, hexes, None));
         to_block -= i32::try_from(o.blocked.len() / 2).unwrap_or(i32::MAX);
     }
-    // The types not drawn yet, in the ruleset's order (the sampler's).
-    let mut usual = of_terrain(false);
+    // The types not drawn yet.
+    let mut usual = types(false);
     // Anchors from row 1, column 1 to row `height − 2`, column `width − 2`, in hex order.
     let first = u8::try_from(width + 1).unwrap_or(u8::MAX);
     let last = u8::try_from((height - 1) * width - 2).unwrap_or(0);
     while to_block > 0 {
-        let Some(i) = draw(rng, usual.len()) else {
+        let Some(o) = draws.take(&mut usual, belongs) else {
             break;
         };
-        let o = usual.remove(i);
         let taken = blocked.union(anchored);
-        let anchors: Vec<(Hex, HexSet)> = (first..=last)
-            .filter_map(|i| placement(field, width, o, Hex(i), taken).map(|s| (Hex(i), s)))
-            .collect();
-        let Some((anchor, hexes)) = pick(rng, &anchors) else {
+        let at =
+            |&anchor: &Hex| placement(field, width, o, anchor, taken).map(|hexes| (anchor, hexes));
+        let mut anchors = (first..=last).map(Hex).collect();
+        let Some((anchor, hexes)) = draws.take(&mut anchors, at) else {
             continue;
         };
         blocked = blocked.union(hexes);
