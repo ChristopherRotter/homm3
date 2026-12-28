@@ -65,6 +65,7 @@ pub mod sounds;
 pub mod spellbook;
 pub mod sprite;
 pub mod stats;
+pub mod switches;
 pub mod text;
 pub mod version;
 pub mod video;

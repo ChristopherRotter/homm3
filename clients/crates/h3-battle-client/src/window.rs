@@ -103,6 +103,7 @@ use crate::battle::{
 use crate::boxes::Asked;
 use crate::folder;
 use crate::live::Computer;
+use crate::switches::Sounds;
 use crate::writes;
 
 /// How far past the last change the window looks for the next one before it waits for input
@@ -140,7 +141,7 @@ const TUNES: [Tune; 6] = [
 
 /// The volume of a DEF button's press sample (`button_press` 0x456860 at 0x4568B8: 0x40, category
 /// 3, `play_sample`; read at E27 M2 T6a), the panel's buttons' (E24 M5 T11c).
-const PRESS_VOLUME: u8 = 0x40;
+const PRESS_VOLUME: u8 = h3_ui::press::VOLUME;
 
 /// The tracks a battle started with `seed` ([`Setup::seed`]) asks of its host's music (E24 M5
 /// T11c): its combat music and the end's tunes, which [`Prepared::start`] decodes unless the
@@ -188,6 +189,8 @@ pub struct Options {
     keys: Option<PathBuf>,
     /// The user's settings file (E17 M6 T4a; none: `settings.toml` here).
     settings: Option<PathBuf>,
+    /// The sound options in place of the settings file's (`--wait-for-sounds`).
+    sounds: Option<Sounds>,
     /// `--speed` was given: it wins over the settings file's combat speed for this run.
     speed_set: bool,
 }
@@ -210,7 +213,7 @@ impl Options {
     /// [--install <dir>] [--human attacker|defender|both] [--keys <file>] [--scale <n>] [--vsync]
     /// [--drawn-cursor] [--fullscreen] [--from <ms>] [--mute] [--check <s> | --measure <s>]
     /// [--leave retreat|surrender] [--auto <turn>] [--auto-question cancel|retreat|surrender]
-    /// [--close-result] [--sight fair|all-seeing]`.
+    /// [--close-result] [--sight fair|all-seeing] [--wait-for-sounds on|off]`.
     pub fn parse(args: &[String]) -> Result<Self, String> {
         let env = std::env::var_os("H3_INSTALL").map(PathBuf::from);
         let (mut input, mut seed, mut speed, mut packs, mut install) = (None, 1, 0, None, None);
@@ -220,7 +223,7 @@ impl Options {
         let (mut settings, mut speed_set, mut question) = (None, false, (false, false));
         let (mut close_result, mut battle) = (false, 1);
         // The computer's sight (E17 M6 T5b1, *provisional*): the fair actor's by default.
-        let mut sight = None;
+        let (mut sight, mut sounds) = (None, None);
         // A seat on a server (E17 M5 T6b1): `connect`'s options.
         let mut server: Vec<String> = Vec::new();
         let mut rest = args.iter();
@@ -285,6 +288,10 @@ impl Options {
                     };
                 }
                 "--close-result" => close_result = true,
+                "--wait-for-sounds" => {
+                    let word = value()?;
+                    sounds = Some(Sounds::word(&word).map_err(|e| format!("window: {e}"))?);
+                }
                 // A whole game's record's battle (E17 M7 T3b1), from 1.
                 "--battle" => battle = usize::try_from(number(value()?)?).unwrap_or(usize::MAX),
                 "--sight" => {
@@ -348,6 +355,7 @@ impl Options {
             close_result,
             keys,
             settings,
+            sounds,
             speed_set,
         })
     }
@@ -704,6 +712,10 @@ pub struct Setup {
     /// The battle's sound decoded ahead ([`Prepared::library`], E24 M5 T12b): played in place of
     /// one decoded at the start; none, decoded then. Unused without `sound`.
     pub library: Option<Library>,
+    /// Whether the battle waits for its sounds ([`Sounds::wait_for_sounds`]): the start sound
+    /// before the battle's clock and its music begin, the samples its strikes and spells wait
+    /// for; off, nothing waits and each plays on.
+    pub wait_for_sounds: bool,
     /// Unattended: the keys do nothing but quit.
     pub unattended: bool,
     /// Unattended, a human's commands pressed by the battle itself (E17 M5 T2b): how; none, no
@@ -871,7 +883,14 @@ impl<'g> Prepared<'g> {
         // Every step that may fail runs before the host's sound is played on: one failing hands it
         // back with its error (E17 M7 T4, R4-1), the battle's streams removed, nothing asked of
         // its music.
-        let lengths = (player.as_ref().and(library.as_ref())).map(Library::lengths);
+        let waits = setup.wait_for_sounds;
+        let lengths = (player.as_ref().and(library.as_ref())).map(|library| {
+            if waits {
+                library.lengths()
+            } else {
+                h3_view::sound::Lengths::default()
+            }
+        });
         let audio = player.is_some();
         let begun = begin(ground, battle, lengths, (setup.settings, audio, setup.from));
         let Begun {
@@ -897,11 +916,12 @@ impl<'g> Prepared<'g> {
             s.fall_silent();
         }
         let mut clock = Clock::new(ticks_ns(), start);
-        // The opening: the clock waits while the start sound plays (from the battle's start only).
+        // The opening: the clock waits while the start sound plays (from the battle's start only);
+        // with the waits off it plays on under the battle and its music.
         let mut opening_until = None;
         if let (Some(p), Some(lib)) = (player.as_mut(), library.as_ref()) {
             let now = ticks_ns();
-            let wait = if start == 0 { p.start(lib) } else { 0 };
+            let wait = if start == 0 { p.start(lib, waits) } else { 0 };
             if wait > 0 {
                 clock.toggle(now);
                 opening_until = Some(now + u64::from(wait) * 1_000_000);
@@ -2291,6 +2311,10 @@ impl<'g> Hosted<'g> {
         // A box of Eagle Eye's message opened (E17 M6 T5c): its pickup sound starts, category 3
         // as good luck's, on no stack.
         let picked = self.battle.take_pickup();
+        // The boxes', the result window's and the stats dialog's buttons gone down since.
+        for _ in self.battle.take_presses() {
+            self.press_sample();
+        }
         if let (Some(p), Some(lib)) = (self.player.as_mut(), self.library.as_ref()) {
             if let Some(n) = picked {
                 let pickup = h3_view::anim::Cue {
@@ -2540,6 +2564,12 @@ fn window(options: &Options) -> Result<(Vec<String>, bool), String> {
     // The combat options' settings (E17 M6 T4a): the file's combat speed unless `--speed` gave
     // one.
     let (settings, settings_path, settings_from) = load_settings(options.settings.as_deref())?;
+    // The sound options (`[sound]`), the option's before the file's.
+    let sounds = options.sounds.unwrap_or_else(|| {
+        let (sounds, notes) = Sounds::read_file(&settings_path);
+        lines.extend(notes);
+        sounds
+    });
     let source = &Source {
         speed: if options.speed_set {
             options.source.speed
@@ -2597,6 +2627,7 @@ fn window(options: &Options) -> Result<(Vec<String>, bool), String> {
         keys,
         settings,
         settings_path,
+        wait_for_sounds: sounds.wait_for_sounds,
         from: options.from,
         sound,
         install: source.install.clone(),
@@ -2689,8 +2720,10 @@ fn window(options: &Options) -> Result<(Vec<String>, bool), String> {
                 }
             }
         }
-        // A hardware cursor SDL could not remake (a new scale) is drawn instead.
-        if !drawn_cursor && !win.hardware_cursor() {
+        // A hardware cursor SDL could not remake (a new scale) is drawn instead; one the battle
+        // hides (a ray, a stats popup: `set_cursor(None)`) is not lost (as
+        // `h3_map_client::battles`, E24 M5 T10b).
+        if !drawn_cursor && win.cursor_lost() {
             lines.push("hardware cursor lost; drawn instead".to_owned());
             win.set_cursor(None)?;
             drawn_cursor = true;
@@ -2995,7 +3028,7 @@ fn options_did(
 ) -> bool {
     if let (Some(p), Some(lib)) = (player.as_mut(), files.library) {
         if did.button_sound {
-            p.click(lib, h3_view::sound::FILE_VOLUME);
+            p.click(lib, PRESS_VOLUME);
         }
         if did.box_sound {
             p.click(lib, h3_view::sound::EFFECT_VOLUME);
@@ -4137,6 +4170,14 @@ pub(crate) mod tests {
         assert_eq!(o.settings.as_deref(), Some(Path::new("s.toml")));
         assert!(o.speed_set);
         let o = Options::parse(&["a.toml".to_owned()]).unwrap();
+        // The sound options: the settings file's unless the command line gives them.
+        assert_eq!(o.sounds, None);
+        let waits = |word: &str| {
+            Options::parse(&["a.toml", "--wait-for-sounds", word].map(str::to_owned))
+                .map(|o| o.sounds.map(|s| s.wait_for_sounds))
+        };
+        assert_eq!(waits("off"), Ok(Some(false)));
+        assert!(waits("maybe").is_err());
         assert!(!o.speed_set && o.settings.is_none());
     }
 
@@ -4358,6 +4399,7 @@ pub(crate) mod tests {
             sound: Some(sound),
             install: install.clone(),
             seed: source.seed,
+            wait_for_sounds: true,
             unattended: true,
             presses: None,
         };
@@ -4409,6 +4451,7 @@ pub(crate) mod tests {
             sound: Some(sound),
             install: install.clone(),
             seed: source.seed,
+            wait_for_sounds: true,
             unattended: true,
             presses: None,
         };
@@ -4467,6 +4510,7 @@ pub(crate) mod tests {
             sound: None,
             install: source.install.clone(),
             seed: source.seed,
+            wait_for_sounds: true,
             unattended: true,
             presses: Some(presses),
         };
@@ -4530,6 +4574,7 @@ pub(crate) mod tests {
             sound: None,
             install: source.install.clone(),
             seed: source.seed,
+            wait_for_sounds: true,
             unattended: false,
             presses: None,
         };
@@ -4777,6 +4822,7 @@ pub(crate) mod tests {
             sound: Some(sound),
             install: source.install.clone(),
             seed: source.seed,
+            wait_for_sounds: true,
             unattended: false,
             presses: None,
         };

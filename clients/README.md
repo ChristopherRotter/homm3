@@ -535,8 +535,9 @@ Its `[sound]` table holds one switch, written by hand (E24 M6 T9): `wait_for_sou
 there. On, play waits for a sound where the original does, at most 4 s: at a hot seat's turn after "<name>'s
 turn", after a spell cast on the map, a building built, a hero hired in a town, and in battle. With
 `wait_for_sounds = false` nothing waits and the sound plays on, as under the HD mod. `--wait-for-sounds on|off`
-(`h3-client shell --window`, `h3-map-view play`) goes before the file for one run. A battle's start sound is
-waited for either way so far; recordings and comparisons always wait.
+(`h3-client shell --window`, `h3-map-view play`, `h3-view window`) goes before the file for one run. A battle's
+start sound follows it too: off, the battle and its music begin at once under it. A record's battles on the map
+always wait.
 
 - **A file in the working directory wins**, for each name by itself: if `./settings.toml` exists it
   is read *and written*, and the folder's is neither; if it does not, the folder's is read and

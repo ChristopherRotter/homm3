@@ -286,6 +286,7 @@ pub fn host(
         sound,
         install: battles.source.install.clone(),
         seed: battles.source.seed,
+        wait_for_sounds: battles.waits,
         unattended: run.unattended,
         presses: run.unattended.then_some(Presses {
             close_result: true,
@@ -362,12 +363,6 @@ pub fn host_game(
         },
         None => (load(&battles.source, seat)?, None),
     };
-    // The player's program waits for no sound (E24 M6 T9): no sample has a length to wait for (the
-    // first lengths a ground is given stay), its sounds played all the same. Its start sound's own
-    // wait stays (the client lane's `Setup` has no switch for it).
-    if !battles.waits {
-        ground.play_sounds(h3_view::sound::Lengths::default());
-    }
     let prepared = Prepared::new(&ground).map_err(|e| format!("the battle does not load: {e}"))?;
     let setup = Setup {
         library,
@@ -378,6 +373,7 @@ pub fn host_game(
         sound,
         install: battles.source.install.clone(),
         seed: battles.source.seed,
+        wait_for_sounds: battles.waits,
         unattended: run.unattended && !run.by_hand,
         presses: (run.unattended && !run.by_hand).then_some(Presses {
             close_result: true,
@@ -772,6 +768,7 @@ fn start_frame(
         sound: None,
         install: battles.source.install.clone(),
         seed: battles.source.seed,
+        wait_for_sounds: battles.waits,
         unattended: true,
         presses: Some(Presses {
             close_result: true,
