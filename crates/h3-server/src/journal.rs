@@ -390,6 +390,8 @@ pub(crate) fn dir(data: &Path) -> PathBuf {
 pub(crate) struct Writer {
     file: File,
     path: PathBuf,
+    /// The length of its lines, in bytes.
+    len: u64,
 }
 
 impl Writer {
@@ -417,7 +419,8 @@ impl Writer {
         file.sync_all()?;
         #[cfg(unix)]
         File::open(dir)?.sync_all()?;
-        Ok(Self { file, path })
+        let len = u64::try_from(line.len()).unwrap_or(u64::MAX);
+        Ok(Self { file, path, len })
     }
 
     /// Opens a journal that [`read`] read, to append to it: a last line a crash cut short goes
@@ -433,6 +436,7 @@ impl Writer {
         let mut writer = Self {
             file,
             path: path.to_path_buf(),
+            len: complete,
         };
         io::Seek::seek(&mut writer.file, io::SeekFrom::End(0))?;
         Ok(writer)
@@ -456,7 +460,15 @@ impl Writer {
             return Ok(());
         }
         self.file.write_all(text.as_bytes())?;
-        self.file.sync_data()
+        self.file.sync_data()?;
+        let len = u64::try_from(text.len()).unwrap_or(u64::MAX);
+        self.len = self.len.saturating_add(len);
+        Ok(())
+    }
+
+    /// The length of its lines, in bytes: a save of its game now holds them (E24 M8).
+    pub(crate) const fn len(&self) -> u64 {
+        self.len
     }
 
     /// The journal's file.
@@ -488,7 +500,7 @@ pub(crate) struct Read {
 /// Reads the journal at `path`; why it cannot be read, otherwise.
 pub(crate) fn read(path: &Path) -> Result<Read, String> {
     let (start, entries, complete) = read_as::<Start, _, _>(
-        path,
+        (path, None),
         JOURNAL_FORMAT_VERSION..=JOURNAL_FORMAT_VERSION,
         Line::entry,
     )?;
@@ -504,12 +516,19 @@ pub(crate) fn read(path: &Path) -> Result<Read, String> {
 /// its entries and the length of its complete lines; why it cannot be read otherwise. A journal
 /// written by an engine of another identity cannot ([`engine::check`], E22 M1 T2): every reader of
 /// a journal re-runs it. A last line without its end is a write a crash cut short, and left out.
+/// Of the first `most` bytes alone, if it names some (E24 M8: a save's).
 fn read_as<S: DeserializeOwned, L: DeserializeOwned, E>(
-    path: &Path,
+    (path, most): (&Path, Option<u64>),
     versions: std::ops::RangeInclusive<u32>,
     entry: impl Fn(L) -> Result<E, String>,
 ) -> Result<(S, Vec<E>, u64), String> {
-    let text = fs::read_to_string(path).map_err(|e| e.to_string())?;
+    let file = File::open(path).map_err(|e| e.to_string())?;
+    let mut text = String::new();
+    io::Read::read_to_string(
+        &mut io::Read::take(file, most.unwrap_or(u64::MAX)),
+        &mut text,
+    )
+    .map_err(|e| e.to_string())?;
     let complete = text.rfind('\n').map_or(0, |end| end + 1);
     let mut lines = text[..complete].lines();
     let first = lines.next().ok_or_else(|| String::from("no first line"))?;

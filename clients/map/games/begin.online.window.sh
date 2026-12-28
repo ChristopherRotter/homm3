@@ -9,8 +9,8 @@
 # side, the wait, then the loading screen on Blue's, both on the map; Red's
 # End Turn, Blue's, day 2; each quits. Then both start again with the seats they kept (by
 # `begin.online.again.windows.txt`): Red's window by `--online`, open on its day 2; Blue's from the
-# main menu (E24 M8 T10, design-m8 §8.58): the begun game's row in the Multiplayer dialog's list, open
-# to its seat's holder, and Join; it opens waiting. Red's End Turn, Blue's turn; each quits.
+# main menu (E24 M8 T10, design-m8 §8.58, §8.63): Load Game, the begun game's row in the Multiplayer
+# dialog's list, open to its seat's holder there alone, and Join; it opens waiting. Red's End Turn, Blue's turn; each quits.
 #
 #   clients/map/games/begin.online.window.sh [--search] [--slow] [--keep]
 #

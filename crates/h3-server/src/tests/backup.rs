@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 use super::host_map_kept::{goal_bytes, hosted, played, replay_of};
 use super::host_map_store::as_format_2;
 use super::ladders::{rating, seated_as};
+use super::saves::{asks, files_in, saved};
 use super::whole::{game_joined, map_listed_as};
 use super::whole_end::golden;
 use super::*;
@@ -251,6 +252,9 @@ async fn a_hosts_map_is_backed_up_with_the_game_and_with_the_replay_that_name_it
     b.send(&join).await.unwrap();
     game_joined(&mut b, open, 1).await;
     map_listed_as(&running, open, Some(Phase::Running)).await;
+    // The open one saved, each seat's automatic save beside it (E24 M8).
+    asks(&mut b, 1, "Friday").await;
+    while saved(&mut b).await.seq.is_none() {}
     let from = dir.join("backup");
     backed_up(&path, &from).await;
     running.shutdown().await;
@@ -258,6 +262,11 @@ async fn a_hosts_map_is_backed_up_with_the_game_and_with_the_replay_that_name_it
     fs::rename(&data, dir.join("before")).unwrap();
     let told = restore(&path, &from).unwrap();
     assert!(told.last().unwrap().contains("kept 1, void 0"), "{told:?}");
+    let saves = String::from("3 saves of 1 game, 0 not to load.");
+    assert!(told.contains(&saves), "{told:?}");
+    let marks = |data: &Path| files_in(&data.join("saves"));
+    assert_eq!(marks(&data), marks(&dir.join("before")));
+    assert_eq!(marks(&data).len(), 3);
     let stored = host::file(&data, host::Key::of(&bytes));
     let again = start(&Config::load(&path).unwrap()).await.unwrap();
     map_listed_as(&again, open, Some(Phase::Running)).await;
@@ -616,7 +625,7 @@ fn what_a_manifest_or_a_files_name_says_is_shown_escaped() {
     assert_ne!(hostile, manifest);
     let write = |text: &str| fs::write(from.join("manifest.toml"), text).unwrap();
     for (text, expected) in [
-        (hostile.replacen("format = 1", "format = 2", 1), shown),
+        (hostile.replacen("format = 2", "format = 3", 1), shown),
         (hostile.replace("player_log = 0", "player_log = 9"), shown),
         (
             manifest.replace(
@@ -627,11 +636,11 @@ fn what_a_manifest_or_a_files_name_says_is_shown_escaped() {
         ),
         // A key it does not know, whose name and place an error quotes: line and column alone.
         (
-            manifest.replacen("format = 1\n", &format!("format = 1\n\"{toml}\" = 1\n"), 1),
+            manifest.replacen("format = 2\n", &format!("format = 2\n\"{toml}\" = 1\n"), 1),
             "(line 2, column 1)",
         ),
         (
-            manifest.replacen("format = 1\n", &format!("format = 1\nengine = {toml}\n"), 1),
+            manifest.replacen("format = 2\n", &format!("format = 2\nengine = {toml}\n"), 1),
             "(line 2, column 10)",
         ),
     ] {
@@ -820,8 +829,8 @@ async fn a_restore_checks_everything_first_and_fills_an_empty_data_directory_onl
     for (text, expected) in [
         (manifest[..last].to_owned(), "cut short"),
         (
-            manifest.replace("format = 1\nprogram", "format = 2\nnew = 1\nprogram"),
-            "a backup in format 2, by h3-server",
+            manifest.replace("format = 2\nprogram", "format = 3\nnew = 1\nprogram"),
+            "a backup in format 3, by h3-server",
         ),
         (
             manifest.replace("player_log = 0", "player_log = 9"),

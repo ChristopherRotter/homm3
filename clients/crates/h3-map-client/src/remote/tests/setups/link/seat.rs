@@ -7,7 +7,10 @@ use crate::leaving::Seats;
 use crate::play::End;
 use crate::play::tests::start::{Begun, questions};
 use crate::play::tests::{CASTLE, MapFile, PEASANTS};
+use crate::start_gain;
+use h3_protocol::wire::WireU64;
 use h3_protocol::wire::game::{GameCommand, StartBonus};
+use h3_protocol::wire::save::SavedGame;
 
 /// The players' `names`, red first.
 fn names(names: [&str; 2]) -> [Option<String>; 8] {
@@ -52,6 +55,7 @@ fn a_begun_game_s_seats_go_to_play_with_the_setup_s_names_and_the_wait_s_lines()
         (&*start.name, 3)
     );
     assert_eq!(his.shown().names, hers.shown().names);
+    assert!(!hers.shown().loaded && !his.shown().loaded);
     // Red's view opens in its turn, Blue's in another player's.
     for (taken, colour) in [(&mut hers, 1), (&mut his, 0)] {
         ready(taken);
@@ -156,6 +160,67 @@ fn each_player_of_a_begun_game_is_asked_of_its_bonus_s_combination_in_its_own_fi
     // A seat taken again, past its game's opening, asks nothing.
     let mut again = Begun::of(hers.online(), &compiled);
     assert_eq!(again.asks(hers.online(), &compiled), None);
+}
+
+#[test]
+fn a_loaded_game_s_players_are_asked_nothing_at_its_start() {
+    // E24 M8, design-m8 §8.63: the same map and bonus as above, out of a save.
+    let (address, shared, dir) = hosted("load-start-gain");
+    let start = include_str!("../../../../../../../map/start/start.toml");
+    let file = MapFile::with("load-start-gain", start, &[CASTLE]);
+    let bytes = std::fs::read(&file.0).unwrap();
+    let raw = h3_map::read(&bytes, &h3_map::Limits::default()).unwrap();
+    let mut save = SavedGame {
+        name: "Friday".to_owned(),
+        game: 9,
+        made_ms: WireU64(1),
+        began: 2,
+        difficulty: 1,
+        duration: 10,
+        seats: Default::default(),
+    };
+    for seat in &mut save.seats[..2] {
+        seat.human = true;
+        seat.record.bonus = SetupBonus::Artifact;
+    }
+    let kept = super::super::Kept {
+        id: "9-0-1".to_owned(),
+        key: "key".to_owned(),
+        summary: MapSummary {
+            save: Some(Box::new(save)),
+            ..summary(&maps::entry("start.h3m".to_owned(), &raw, &rules()))
+        },
+        file: bytes,
+    };
+    lock(&shared).setups.saves = vec![kept.clone()];
+    let mut ann = Client::new(&address, "ann", &dir);
+    ann.link.open_setup(RULES, "Again", "Ann", true);
+    ann.until("the setup", |e| matches!(e, Event::Opened(_)));
+    let game = ann.link.view().unwrap().game;
+    ann.link.send_list(vec![kept.summary]);
+    ann.link.select_save(0, &kept.id, &kept.key);
+    ann.shows("the save", |v| v.selection == Some(0));
+    let mut bob = joined(&address, (game, "Bob"), &dir);
+    settle(&mut [&mut ann, &mut bob]);
+    ann.link.load();
+    for client in [&mut ann, &mut bob] {
+        client.until("its seat", |e| matches!(e, Event::Seated { .. }));
+    }
+    let packs = repo().join("packs");
+    let seats = Seats::beside(&dir.join("pins.txt"));
+    let home = |name| (packs.as_path(), seats.clone(), name);
+    let compiled = maps::rules().unwrap();
+    for (link, name) in [(&mut ann.link, "Ann"), (&mut bob.link, "Bob")] {
+        let mut taken = Taken::begun(link, &[], home(name)).unwrap();
+        ready(&mut taken);
+        let loaded = taken.shown().loaded;
+        let online = taken.online();
+        let told = online.first_told(online.host().player()).unwrap();
+        assert!(told.bonus_artifact.is_some());
+        // (A new game's player would be asked here.)
+        assert_eq!(start_gain::of_seat(online, &compiled, false).len(), 1);
+        assert!(loaded && start_gain::of_seat(online, &compiled, loaded).is_empty());
+    }
 }
 
 #[test]

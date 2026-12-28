@@ -123,6 +123,8 @@ pub struct ChatTexts {
     pub new_host: String,
     /// The mark and this player the new host (471).
     pub now_host: String,
+    /// The mark and, in the client's words, that a line of this player's was refused.
+    pub unsaid: String,
     /// The word that pings (GENRLTXT 73).
     pub ping_word: String,
     /// The server's name over the ping's answer, in the client's word (MCL-Q131 (b)).
@@ -135,6 +137,9 @@ pub struct ChatTexts {
     pub late: Option<MessageBox>,
     /// The client's: the server refused Begin for a reason the original has no text for.
     pub refused: Option<MessageBox>,
+    /// The client's: the server has no such save any more, or its game does not go on there (E24
+    /// M8, design-m8 §8.63).
+    pub unloaded: [Option<MessageBox>; 2],
 }
 
 /// A sample of the chat's, played unless its last still plays (`sample_query` 0x59A030).

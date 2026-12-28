@@ -1,6 +1,6 @@
 //! The seats kept in their file, and a session's close (E24 M8 T8b).
 
-use h3_protocol::wire::Refusal;
+use h3_protocol::wire::{GoodbyeReason, Refusal};
 
 use super::{Seat, Seats, lost};
 use crate::play::End;
@@ -74,7 +74,7 @@ fn a_seat_s_token_is_forgotten_once_it_takes_nothing() {
     }
     for gone in [
         None,
-        Some(Gone::Paused),
+        Some(Gone::Closed(GoodbyeReason::Paused)),
         Some(Gone::Replaced),
         Some(Gone::Fault),
     ] {

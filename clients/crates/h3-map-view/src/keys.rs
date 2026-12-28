@@ -140,6 +140,9 @@ pub enum Command {
     /// The plain view of the world (the original's V, `adventure_key_down` 0x409340; E24 M6 T9,
     /// design-m6 §6.58): at its key down, with a hero selected or none.
     World,
+    /// Save's screen (the original's S, `adventure_key_down` 0x4094A3: `game_save_dialog` with no
+    /// test of the turn; E24 M8, design-m8 §8.63): at its key down.
+    Save,
     /// A message box's OK or Cancel (E24 M4 T1a): its key down presses the button, its key up
     /// clicks it.
     Message(Key),
@@ -208,6 +211,7 @@ impl Command {
             Self::Panel(key) => Some(Action::Key(key)),
             Self::Visit => Some(Action::Visit),
             Self::World => Some(Action::World),
+            Self::Save => Some(Action::Save),
             Self::Message(key) => Some(Action::BoxKey(key)),
             Self::Offer(n) => Some(Action::Offer(n)),
             Self::Chat(key) => Some(chat_action(key)),
@@ -227,6 +231,7 @@ impl Command {
             | Self::Hero(_)
             | Self::Visit
             | Self::World
+            | Self::Save
             | Self::Offer(_)
             | Self::Chat(_) => Some(Action::Up),
             Self::Book(_) | Self::Window(_) | Self::Playback(_) => None,
@@ -240,13 +245,14 @@ impl keys::Command for Command {
     const TABLE: &'static str = "map";
 
     /// Every command, in the table's order: the scroll's eight directions, the hero's eight, the
-    /// panels' hotkeys, Space's, V's, the box's, a level-up's offers', the window's own.
+    /// panels' hotkeys, Space's, V's, S's, the box's, a level-up's offers', the window's own.
     fn all() -> Vec<Self> {
         let mut all: Vec<Self> = Direction::ALL.into_iter().map(Self::Scroll).collect();
         all.extend(Direction::ALL.into_iter().map(Self::Hero));
         all.extend(Hotkey::ALL.map(Self::Panel));
         all.push(Self::Visit);
         all.push(Self::World);
+        all.push(Self::Save);
         all.extend(MESSAGE.map(Self::Message));
         all.extend([0, 1].map(Self::Offer));
         all.extend(BOOK.map(Self::Book));
@@ -264,6 +270,7 @@ impl keys::Command for Command {
             Self::Panel(key) => hotkey_name(key).into(),
             Self::Visit => "visit".into(),
             Self::World => "view-world".into(),
+            Self::Save => "save-game".into(),
             Self::Message(key) => message_key(key).0.into(),
             Self::Offer(n) => offer_key(n).0.into(),
             Self::Book(key) => book_key(key).0.into(),
@@ -295,6 +302,7 @@ impl keys::Command for Command {
         }
         defaults.push((Self::Visit, Vec::from([Chord::new(false, "Space")])));
         defaults.push((Self::World, Vec::from([Chord::new(false, "V")])));
+        defaults.push((Self::Save, Vec::from([Chord::new(false, "S")])));
         for key in MESSAGE {
             let chord = Chord::new(false, message_key(key).1);
             defaults.push((Self::Message(key), Vec::from([chord])));
@@ -338,6 +346,7 @@ impl keys::Command for Command {
             | Self::Panel(_)
             | Self::Visit
             | Self::World
+            | Self::Save
             | Self::Window(_) => Some(Context::Map),
         }
     }

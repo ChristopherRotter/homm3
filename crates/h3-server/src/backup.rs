@@ -66,7 +66,9 @@ pub use take::backup;
 
 /// The version of a backup's own layout and manifest: bumped when a build before it could not
 /// restore the backup.
-pub const BACKUP_FORMAT_VERSION: u32 = 1;
+///
+/// 2: the players' saves (`saves/`, E24 M8); one of 1 has none and restores as before.
+pub const BACKUP_FORMAT_VERSION: u32 = 2;
 
 /// The manifest's file name in the backup's directory.
 const MANIFEST: &str = "manifest.toml";
@@ -80,13 +82,15 @@ const NEXT_GAME: &str = "next-game";
 const NO_DATA: [&str; 2] = ["lock", "lost+found"];
 
 /// The data directory's directories, below it.
-const DIRS: [&str; 8] = [
+const DIRS: [&str; 10] = [
     "games",
     "ladders",
     "lists",
     "maps",
     "replays",
     "replays/closed",
+    "saves",
+    "saves/games",
     "void",
     "whole",
 ];
@@ -103,9 +107,10 @@ fn plain(name: &str) -> bool {
 fn known(dir: &str, name: &str) -> bool {
     let kinds: &[&str] = match dir {
         "" => return [key::KEY_FILE, PLAYERS, NEXT_GAME].contains(&name),
-        "games" | "whole" => &[".journal"],
+        "games" | "saves/games" | "whole" => &[".journal"],
         "ladders" => &[".log"],
         "lists" => &[".json"],
+        "saves" => &[".toml"],
         "maps" => &[".h3m"],
         "replays" | "replays/closed" => &[".toml", ".h3m"],
         "void" => &[".journal", ".toml"],

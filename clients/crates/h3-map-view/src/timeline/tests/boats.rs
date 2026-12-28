@@ -370,7 +370,8 @@ fn a_boat_by_a_hero_in_a_boat_or_water_unknown_is_neither_boarded_nor_left() {
     assert_eq!(l.boats, boats);
     l.kingdom.selected = Selected::None;
     let kingdom = l.kingdom.clone();
-    l.moored();
+    let t = l.now;
+    l.moored(t);
     assert_eq!(l.kingdom, kingdom);
     // A hero on land lands nowhere; a tile past the water given is water.
     let l = run_to("board", 1);

@@ -1724,6 +1724,13 @@ impl Audio {
         unsafe { SDL_SetAudioStreamGain(self.stream(index), gain) };
     }
 
+    /// A stream's gain as set last.
+    #[must_use]
+    pub fn gain(&self, index: usize) -> f32 {
+        // SAFETY: a stream of ours.
+        unsafe { SDL_GetAudioStreamGain(self.stream(index)) }
+    }
+
     /// The driver and the device's format, for the viewer's report.
     #[must_use]
     pub fn describe(&self) -> String {

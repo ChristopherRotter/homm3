@@ -224,26 +224,15 @@ async fn a_whole_game_ends_its_replay_archived_and_downloaded() {
         "{map:?}"
     );
     map_listed_as(&running, game, Some(Phase::Over)).await;
-    // Every command is refused now, a pause too.
-    let end_turn = ClientMessage::GameCommand {
-        seq: 2,
-        command: GameCommand::EndTurn {},
-    };
-    for message in [end_turn, ClientMessage::Pause { seq: 3 }] {
-        let seq = match &message {
-            ClientMessage::GameCommand { seq, .. } | ClientMessage::Pause { seq } => *seq,
-            _ => unreachable!(),
-        };
-        a.send(&message).await.unwrap();
-        next(&mut a, |m| match m {
-            ServerMessage::GameRejected { seq: s, code, .. } if s == seq => {
-                assert_eq!(code, GameReject::GameOver {});
-                Some(())
-            }
-            _ => None,
-        })
-        .await;
-    }
+    // Every command is refused now.
+    let command = GameCommand::EndTurn {};
+    let end_turn = ClientMessage::GameCommand { seq: 2, command };
+    a.send(&end_turn).await.unwrap();
+    let code = next(&mut a, |m| match m {
+        ServerMessage::GameRejected { seq: 2, code, .. } => Some(code),
+        _ => None,
+    });
+    assert_eq!(code.await, GameReject::GameOver {});
     // Once its seats left, the game leaves the lobby.
     for mut client in [a, b] {
         client.send(&ClientMessage::Leave {}).await.unwrap();

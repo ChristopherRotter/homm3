@@ -6,6 +6,7 @@
 use std::collections::VecDeque;
 
 use h3_map_client::setup::SetupBonus as Bonus;
+use h3_map_client::setup::{SavedGame, SavedSeat, SetupRecord};
 use h3_protocol::codec::decode_server;
 use h3_protocol::session::ConnId;
 use h3_protocol::setup::{Bounds, Setup as Core};
@@ -55,6 +56,11 @@ impl Line {
                 assert_eq!(from, 0);
                 (self.list, self.listed) = (entries, last);
                 Event::List(0)
+            }
+            ServerMessage::SetupEntry { entry, summary } => {
+                let at = usize::try_from(entry).unwrap();
+                self.list[at] = *summary;
+                Event::Entry(at)
             }
             ServerMessage::SetupHeroes { heroes, .. } => {
                 self.heroes = *heroes;
@@ -119,6 +125,18 @@ impl Wire for Line {
     fn begin(&mut self, _file: Vec<u8>) {
         panic!("Begin")
     }
+    fn select_save(&mut self, entry: u32, save: &str, key: &str) {
+        self.heroes = SetupHeroes::default();
+        let message = ClientMessage::SetupSelectSave {
+            entry,
+            save: save.to_owned(),
+            key: key.to_owned(),
+        };
+        self.ask(Request::Select(Some(entry)), message);
+    }
+    fn load(&mut self) {
+        panic!("Load")
+    }
     fn open(&self) -> Vec<Ask> {
         self.asks.iter().filter_map(|(r, _)| ask_of(*r)).collect()
     }
@@ -176,10 +194,16 @@ struct Room {
     players: Vec<Player>,
     /// The single screen each opens from.
     single: Scenario,
+    /// A load's: the saves every player keeps, the server's too, and their maps' heroes, which it
+    /// alone has.
+    saves: Vec<Filed>,
+    heroes: Vec<SetupHeroes>,
     /// Where a press may ask something.
     points: Vec<[i32; 2]>,
     draw: Draw,
     joined: u64,
+    /// The screens' clock.
+    ms: u32,
 }
 
 /// The single screen with the options' rows, over maps of two, three and four humans.
@@ -236,20 +260,81 @@ fn single() -> Scenario {
     )
 }
 
+/// The maps of [`single`] saved, each colour's records and what became of it its own: the humans
+/// not the first colours, one of them lost, a computer's to be taken.
+fn saves(maps: &Scenario) -> Vec<(Filed, SetupHeroes)> {
+    let mut draw = Draw(3);
+    let saved = |entry: &Entry| {
+        let mut seats: [SavedSeat; 8] = Default::default();
+        for (c, seat) in seats.iter_mut().enumerate().take(6) {
+            seat.human = entry.seats[c].human && c % 3 != 0;
+            seat.lost = c == 2 && entry.humans() > 3;
+            let mut drawn = |n| u8::try_from(draw.below(n)).unwrap();
+            seat.record = SetupRecord {
+                town: Some(drawn(9)),
+                hero: Some(drawn(150)),
+                bonus: Bonus::Gold,
+                handicap: drawn(3),
+            };
+        }
+        let mut kept = kept::tests::kept(&entry.name, "ws://a:1", &entry.file);
+        let game = SavedGame {
+            name: entry.name.clone(),
+            seats,
+            difficulty: entry.humans() % 5,
+            duration: entry.humans(),
+            ..*kept.summary.save.take().unwrap()
+        };
+        kept.summary = MapSummary {
+            save: Some(Box::new(game)),
+            ..link::summary(entry)
+        };
+        let filed = Filed {
+            file: kept.file(),
+            kept,
+        };
+        (filed, link::heroes(&entry.heroes))
+    };
+    maps.entries().iter().map(saved).collect()
+}
+
 impl Room {
+    /// The room of a load: each player keeps the same saves, and the server has them.
+    fn loading(seed: u64) -> Self {
+        let maps = single();
+        let (saves, heroes): (Vec<Filed>, Vec<SetupHeroes>) = saves(&maps).into_iter().unzip();
+        let layout = parse_layout(LAYOUT).unwrap();
+        let mut load = maps.loading(&layout.scenario.load_begin, 0);
+        let row = |filed: &Filed| kept::entry(filed.file.clone(), &filed.kept);
+        load.set_entries(saves.iter().map(row).collect());
+        Self::of(seed, load, saves, heroes)
+    }
+
     fn new(seed: u64) -> Self {
+        Self::of(seed, single(), Vec::new(), Vec::new())
+    }
+
+    fn of(seed: u64, single: Scenario, saves: Vec<Filed>, heroes: Vec<SetupHeroes>) -> Self {
         let named = (1, "A game".to_owned(), "standard".to_owned());
         let bounds = Bounds {
             list_entries: 100,
             durations: 11,
         };
+        let core = Core::new(named, (1, 10), bounds);
         let mut room = Self {
-            core: Core::new(named, (1, 10), bounds),
+            core: if single.is_load() {
+                core.loading()
+            } else {
+                core
+            },
             players: Vec::new(),
-            single: single(),
+            single,
+            saves,
+            heroes,
             points: points(),
             draw: Draw(seed),
             joined: 0,
+            ms: 0,
         };
         room.join();
         room.settle();
@@ -273,7 +358,18 @@ impl Room {
     /// `message` of `conn` judged by the server's core, its frames taken by the players.
     fn handle(&mut self, conn: ConnId, message: ClientMessage) {
         let mut out = Vec::new();
-        self.core.handle(conn, message, &mut out);
+        // (The save is its server's to find.)
+        match &message {
+            ClientMessage::SetupSelectSave { entry, save, key }
+                if self.core.may_select_save(conn, *entry).is_ok() =>
+            {
+                let is = |f: &Filed| f.kept.save == *save && f.kept.key == *key;
+                let at = self.saves.iter().position(is).unwrap();
+                let found = (self.saves[at].kept.summary.clone(), self.heroes[at].clone());
+                self.core.select_save(*entry, found, &mut out);
+            }
+            _ => self.core.handle(conn, message, &mut out),
+        }
         self.route(out);
     }
 
@@ -311,7 +407,7 @@ impl Room {
     fn take(&mut self, k: usize) {
         let Player { line, screen, .. } = &mut self.players[k];
         let screen = screen.as_mut().unwrap();
-        asked(screen, line, NO_MAPS, &mut Passed::default());
+        asked(screen, line, (NO_MAPS, &self.saves), &mut Passed::default());
     }
 
     /// The first ask of player `k` answered, if one is open.
@@ -366,6 +462,9 @@ impl Room {
 
     fn click(&mut self, k: usize, at: [i32; 2]) {
         let screen = self.players[k].screen.as_mut().unwrap();
+        // (Never a row's double press, which would begin.)
+        self.ms += 5_000;
+        screen.clock(self.ms);
         screen.moved(at);
         screen.press(at);
         screen.release();
@@ -422,8 +521,55 @@ fn a_screen_shows_what_the_server_then_says() {
 }
 
 #[test]
+fn a_load_s_screen_shows_what_the_server_then_says() {
+    // E24 M8, design-m8 §8.63: a save's records, its humans' colours first, one that lost nobody's;
+    // the colours alone the host's to change.
+    let mut room = Room::loading(5);
+    room.join();
+    room.join();
+    room.settle();
+    let mut asked = [0; 3];
+    let mut colours = std::collections::BTreeSet::new();
+    for _ in 0..600 {
+        let k = [0, 0, 1, 2][room.draw.below(4)];
+        if room.draw.below(3) > 0 {
+            room.show_options();
+        }
+        for _ in 0..=room.draw.below([6, 20, 20][k]) {
+            room.press(k);
+        }
+        room.take(k);
+        let wanted = shown(&room, k).clone();
+        while room.answer(k) {
+            asked[k] += 1;
+            assert_eq!(*shown(&room, k), wanted);
+        }
+        let view = setup(room.players[k].line.view.as_ref().unwrap(), true);
+        assert_eq!(view, wanted);
+        assert!(wanted.load);
+        colours.insert(wanted.colours());
+        let refused = std::mem::take(&mut room.players[k].refused);
+        assert!(refused == 0 || wanted.selection.is_none());
+    }
+    // The host changed enough for the run to mean something; a guest has nothing to change.
+    assert!(asked[0] > 40 && asked[1..] == [0, 0], "{asked:?}");
+    assert!(colours.len() > 10, "{colours:?}");
+}
+
+#[test]
+fn a_load_s_screens_agree_in_the_end_whoever_comes_and_goes() {
+    // (Nothing one player asks of a load is another's to change.)
+    assert_eq!(agree(Room::loading(13)), 0);
+}
+
+#[test]
 fn screens_pressed_at_once_agree_in_the_end_whoever_comes_and_goes() {
-    let mut room = Room::new(11);
+    assert!(agree(Room::new(11)) > 0);
+}
+
+/// Random presses, answers, comings and goings in `room`, then everything answered: every screen
+/// shows the server's setup. How many of the asks the server refused.
+fn agree(mut room: Room) -> usize {
     (0..2).for_each(|_| room.join());
     room.settle();
     let mut refused = 0;
@@ -454,8 +600,7 @@ fn screens_pressed_at_once_agree_in_the_end_whoever_comes_and_goes() {
         }
     }
     room.settle();
-    refused += room.players.iter().map(|p| p.refused).sum::<usize>();
-    assert!(refused > 0);
+    refused + room.players.iter().map(|p| p.refused).sum::<usize>()
 }
 
 #[test]

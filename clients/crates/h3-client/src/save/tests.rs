@@ -142,7 +142,16 @@ fn play_s_game_at_save_is_recorded_written_and_loads_as_it_stood() {
     for _ in 0..2 {
         hot.end_turn().unwrap();
     }
-    let at_save = hot.saved(&first).unwrap();
+    // The heroes' destinations as play kept them (E24 M8, MCL-Q88 (a)).
+    let goals = vec![Goal {
+        colour: 0,
+        hero: 17,
+        to: [30, 4, 1],
+    }];
+    let at_save = h3_map_client::play::Game {
+        goals: goals.clone(),
+        ..hot.saved(&first).unwrap()
+    };
     assert_eq!(at_save.played.len(), 4);
     let recorded = recorded(&at_save, &install, &rules).unwrap();
     assert_eq!(recorded.file, DUEL);
@@ -168,6 +177,8 @@ fn play_s_game_at_save_is_recorded_written_and_loads_as_it_stood() {
     assert_eq!(loaded.game, game);
     assert_eq!(loaded.state.state_hash(), recorded.state.state_hash());
     assert_eq!((loaded.seed, &loaded.played), (11, &at_save.played));
+    assert_eq!(loaded.goals, goals);
+    assert_eq!(loaded.for_play(&install).goals, goals);
     // A map out of the installation's `Maps`, a missing one, a command the engine rejects.
     let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../fixtures/maps");
     let outside = h3_map_client::play::Game {
@@ -319,6 +330,15 @@ fn a_save_s_table_is_read_strictly() {
         &text.replace("handicap = 1\n", "handicap = 1\ntown = 300\n"),
         "[save]",
     );
+    // The destinations (E24 M8): each whole, at most one for each hero's number.
+    let goal = "\n[[save.goals]]\ncolour = 1\nhero = 2\nto = [3, 4, 0]\n";
+    let read = Save::read(&format!("{text}{goal}")).unwrap();
+    assert_eq!(read.goals[0].to, [3, 4, 0]);
+    assert_eq!(read.write().unwrap(), format!("{text}{goal}"));
+    refused(&format!("{text}{}", goal.repeat(257)), "257 goals");
+    for (from, to) in [("4, 0]", "4]"), ("4, 0]", "400, 0]"), ("hero = 2\n", "")] {
+        refused(&format!("{text}{}", goal.replace(from, to)), "[save]");
+    }
     refused(&format!("{text}level = 3\n"), "level");
     refused(&format!("{text}\n[other]\n"), "other");
     refused(&format!("{text}name = \n"), "[save]");

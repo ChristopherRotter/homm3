@@ -115,9 +115,9 @@ fn a_game_of_connections_ends_refuses_on_and_gives_its_seats_its_replay() {
     }
     assert!(told_clocks > 0);
     s.drain_entries().for_each(drop);
-    // The lobby lists it over; its sweep never pauses it.
+    // The lobby lists it over; whoever is there or not, it ends once.
     assert_eq!(s.phase(), Phase::Over);
-    assert!(!s.suspend(&mut Vec::new()));
+    s.forsaken(&mut Vec::new());
     // Its timers stop: no deadline, nothing counted or journaled however long it waits, and the
     // system acts no more.
     assert_eq!(s.deadline(), None);
@@ -125,7 +125,7 @@ fn a_game_of_connections_ends_refuses_on_and_gives_its_seats_its_replay() {
     s.elapse(3_600_000, &mut frames);
     assert!(frames.is_empty(), "{frames:?}");
     assert_eq!(s.drain_entries().count(), 0);
-    // Every command and the host's pause are refused, the engine's `GameOver`.
+    // Every command is refused, the engine's `GameOver`.
     let player = s
         .state()
         .turn_group()
@@ -136,11 +136,6 @@ fn a_game_of_connections_ends_refuses_on_and_gives_its_seats_its_replay() {
     rejected(
         &to(&send(&mut s, conn, end_turn(seq)), conn),
         seq,
-        GameReject::GameOver {},
-    );
-    rejected(
-        &to(&send(&mut s, C, ClientMessage::Pause { seq: 40 }), C),
-        40,
         GameReject::GameOver {},
     );
     assert_eq!(s.drain_entries().count(), 0);
@@ -167,6 +162,11 @@ fn a_game_of_connections_ends_refuses_on_and_gives_its_seats_its_replay() {
         42,
         GameReject::Unverified {},
     );
+    // Held back for a save of it (E24 M8, v168): `SaveKept`.
+    s.hold_replay();
+    for ask in [fetch(42), fetch_map(42)] {
+        rejected(&to(&send(&mut s, A, ask), A), 42, GameReject::SaveKept {});
+    }
     // Published without a map (a shipped map's, an offer's game): `NoMapFile`.
     let text = String::from("# the replay");
     s.publish_replay(text.clone(), None);

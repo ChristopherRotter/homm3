@@ -8,7 +8,7 @@ use h3_map_view::timeline::{Computer, Options, Start};
 use super::{Settings, hosted};
 
 /// The settings the timeline reads. Quick Combat goes to the game (`Viewed::dialog_closed`), Town
-/// Outlines to the town screen as it opens, the volumes to the sound; Video Subtitles has no
+/// Outlines to the town screen as it opens, how loud each volume is to the sound; Video Subtitles has no
 /// reader on the map (`sub_488FB0`'s callers: the campaign's clips).
 // stub: MCL-STUB-96 (Animate SpellBook in a battle: its book's pages turn without their clip)
 const fn of(settings: Settings) -> Options {
@@ -22,6 +22,7 @@ const fn of(settings: Settings) -> Options {
         scroll_speed: settings.scroll_speed as usize,
         show_route: settings.show_route,
         move_reminder: settings.move_reminder,
+        effects: settings.effects > 0,
     }
 }
 
@@ -64,6 +65,7 @@ mod tests {
                 scroll_speed: 1,
                 show_route: true,
                 move_reminder: true,
+                effects: true,
             }
         );
         for (speed, blackout) in [(2, false), (3, false), (4, false), (5, true)] {
@@ -73,6 +75,7 @@ mod tests {
                 scroll_speed: speed % 3,
                 show_route: blackout,
                 move_reminder: !blackout,
+                effects: speed - 2,
                 ..Settings::default()
             });
             assert_eq!(
@@ -85,8 +88,8 @@ mod tests {
             assert_eq!(options.hero_speed, usize::from(speed) - 1);
             assert_eq!(options.scroll_speed, usize::from(speed) % 3);
             assert_eq!(
-                (options.show_route, options.move_reminder),
-                (blackout, !blackout)
+                (options.show_route, options.move_reminder, options.effects),
+                (blackout, !blackout, speed > 2)
             );
         }
     }
