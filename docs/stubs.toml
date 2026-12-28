@@ -96,7 +96,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "CLT-STUB-6"
 # where  = "clients/crates/h3-view/src/shell/multiplayer.rs::Multiplayer::command"
-# reason = "The Multiplayer dialog's network modes but New Game's TCP/IP and Load Game's (IPX, Modem, Direct Connect, Online; E27 decision 10, CLT-Q87 (a); narrowed at E24 M8 T7c, which built stage 2 under TCP/IP against h3-server, and by design-m8 section 8.63, which built it under Load Game) show a notice in the client's words and leave the dialog on its first stage: DirectPlay is not built, and Online never ends the client. Lifted when E28 decides how the project's network play enters the shell"
+# reason = "The Multiplayer dialog's network modes but New Game's TCP/IP and Load Game's (IPX, Modem, Direct Connect, Online; E27 decision 10, CLT-Q87 (a); narrowed at E24 M8 T7c, which built stage 2 under TCP/IP against h3-server, and by design-m8 section 8.63, which built it under Load Game) show a notice in the client's words and leave the dialog on its first stage: DirectPlay is not built, and Online never ends the client. Online is lifted by E28 M1 T5; IPX, Modem and Direct Connect stay notices"
 # epic   = "E27"
 # [[stub]]
 # id     = "CLT-STUB-7"
@@ -112,13 +112,13 @@ epic   = "E16"
 # [[stub]]
 # id     = "CLT-STUB-12"
 # where  = "clients/crates/h3-view/src/shell/scenario.rs::Scenario::begin"
-# reason = "Begin with a random map chosen (E27 decision 13, CLT-Q92; M3 T5b, design section 31) shows a notice in the client's words: the engine has no random map generator (the epic's non-goals), so the original's generation into random_maps (random_map_generate 0x5860E0, its window and its failures' messages) is not built, and Show Random Maps lists the client's own random maps, none. Lifted if a generator is ever planned"
+# reason = "Begin with a random map chosen (E27 decision 13, CLT-Q92; M3 T5b, design section 31) shows a notice in the client's words. The engine has the original's generator since E14 (ADR-0029), but the shell does not call it: the original's generation into random_maps (random_map_generate 0x5860E0, its window and its failures' messages) is not built, and Show Random Maps lists the client's own random maps, none. Lifted by the client lane's queue's task for the random map at Begin, once the user plans it"
 # epic   = "E27"
 #
 # [[stub]]
 # id     = "CLT-STUB-13"
 # where  = "clients/crates/h3-view/src/shell/play.rs::Play"
-# reason = "A save loaded from Load Game (E27 M4 T4b2, design section 40) whose names change the save's humans (a hot-seat save loaded single, a hot seat's load with fewer or more names than the save's humans: CLT-Q160 (a), CLT-Q170 (a); h3-client's save::Loaded::played_as) has its game loaded by the engine and kept (save::Loaded, with save::Humans: who is human after the load), the loading screen and its fade shown, then a notice in the client's words over the main menu, its OK the main menu. Narrowed at E27 M5 T5a (decision 82): a load that keeps the save's humans is played, restored from its commands (save::Loaded::for_play, play's Game::played). Lifted with the engine's step that sets a loaded game's humans (the adventure lane's inbox)"
+# reason = "A save loaded from Load Game (E27 M4 T4b2, design section 40) whose names change the save's humans (a hot-seat save loaded single, a hot seat's load with fewer or more names than the save's humans: CLT-Q160 (a), CLT-Q170 (a); h3-client's save::Loaded::played_as) has its game loaded by the engine and kept (save::Loaded, with save::Humans: who is human after the load), the loading screen and its fade shown, then a notice in the client's words over the main menu, its OK the main menu. Narrowed at E27 M5 T5a (decision 82): a load that keeps the save's humans is played, restored from its commands (save::Loaded::for_play, play's Game::played). The engine's step is built (E12 T9b, GAM-END-009: SystemCommand::TakeOver, beside HandOver); lifted by the client lane's queue's task that applies both after the load's commands"
 # epic   = "E27"
 
 # --- map-client (MCL-STUB-<n>) ---

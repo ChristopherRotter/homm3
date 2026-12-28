@@ -23,7 +23,7 @@
 //!   battle's `Snapshot`, its events inside `GameEvents`, the player's turns in `GameTurn`,
 //!   `GameAccepted`, `GameRejected`, until `BattleEnded`). Loaded (`Ground::load_game`, which takes
 //!   the seat: one seat for each battle a host shows), it stays on that battle: past the message
-//!   right after its end (its last snapshot, once the game sends it) it reads nothing more.
+//!   right after its end (its last snapshot) it reads nothing more.
 //! - **Out:** what the battle sends goes to the host ([`GameSeat::take_outgoing`]): its human
 //!   side's commands, as the side's player's `GameCommand::Battle` numbered by the seat (the host
 //!   plays each as that player's with its number, which the game's answer echoes), and each turn's
