@@ -7,7 +7,7 @@
 //!
 //! - **What play shows** (*provisional*; the user at T2b and T3a): the game hosted in-process
 //!   with a seat per player (`crate::hot_seat`, E24 M5 T3a: `GameSession::start`, the turn's
-//!   duration its clock, the computers' turns ended at once), each human's view in turn set up from
+//!   duration its clock, the computers' turns on a thread beside the window, E24 L2), each human's view in turn set up from
 //!   its record since it was last left as the record player sets up a record's file (T3b, the
 //!   hand-over between the humans' views T5's), its input played through the session (T4a, T4b:
 //!   the walks, the answers, End Turn; the battles hosted live, T6) in the window
@@ -1007,8 +1007,8 @@ impl Kept {
 }
 
 /// Whether a computer's seat plays between the human `last` (none: the game's start) and
-/// `player` in the seats' order (E24 M5 T5, design §5.31: its turn, ended at once by the host,
-/// `MCL-STUB-5`, leaves the cover's four buttons disabled); one defeated as `player`'s view has it
+/// `player` in the seats' order (E24 M5 T5, design §5.31: its turn leaves the cover's four
+/// buttons disabled); one defeated as `player`'s view has it
 /// plays no turn (E24 M5 T8, F1, R1-9).
 fn computers_between(seats: &[hot_seat::Seat], last: Option<PlayerId>, player: PlayerId) -> bool {
     let to = player.index();
@@ -3365,6 +3365,7 @@ pub(crate) mod tests {
     use std::collections::BTreeMap;
 
     mod afar;
+    mod computers;
     mod duel;
     mod end;
     mod facts;
@@ -4374,7 +4375,7 @@ pub(crate) mod tests {
     /// E24 M8 T6b1's attack (design-m8 §8.36): Red's hero on (5, 5) with the map's `red` army,
     /// Blue's (the computer's) three tiles east with `blue`, nothing else in reach; each with a
     /// town far off (a player left with neither is out of the game).
-    fn attack(red: &str, blue: &str) -> String {
+    pub(crate) fn attack(red: &str, blue: &str) -> String {
         format!(
             "size = 36\nterrain = \"grass\"\n\
              heroes = [{{ at = [5, 5], class = 2, map_army = {red} }}, \

@@ -26,10 +26,10 @@
 //!   battle its legal commands are the battle's), read from the seats' own views since E24 M8 T1b
 //!   (the level-up their `decision`, the turn their players' `acting`, the battle the one held);
 //!   its End Turn ([`HotSeat::end_turn`]) and its other commands ([`HotSeat::play`], refused for
-//!   any other player) are played as its (numbered by the host). **A computer colour's turn ends at
-//!   once** (`MCL-STUB-5`, the user at M5 T0, lifted by E31's increment 2): whenever a computer may
-//!   act after a command, the host ends its turn for it (an open decision of its answered first
-//!   with the engine's default), until a human's turn runs ([`Host::settle`]).
+//!   any other player) are played as its (numbered by the host). **A computer colour's turn is
+//!   the engine's computer player's** (E24 L2, `crate::computers`; `MCL-STUB-5` lifted): after a
+//!   command the host plays every computer's command until a human is to move ([`Host::settle`]), in
+//!   play's window on a thread of its own ([`HotSeat::start_on`]).
 //! - **A human's battle** (E24 M5 T6a, design §5.33: a walk's or an answer's battle against a
 //!   monster, guards or a neutral): from the `GameEvents` whose `BattleStarted` opens a battle with
 //!   a side of the human's (since E24 M8 T1b known by the battle's own `Snapshot` for the seat's
@@ -43,9 +43,9 @@
 //!   record shown (the human whose turn runs, the original's viewing player), each player's
 //!   messages handed to it in the order delivered, each command it sends played as its side's
 //!   player's. **A human's attack on a computer colour** (E24 M5 T8, F1, R1-3: its hero, town or
-//!   garrison): the computer's side played by the host as the unowned side's is. A computer's
-//!   attack on a human is refused with an error (`MCL-STUB-13`, `MCL-STUB-5`: a computer's turns
-//!   are ended at once, so none attacks).
+//!   garrison): the computer's side played by the host as the unowned side's is. **A computer's
+//!   attack on a human** (E24 L2, `MCL-STUB-13` lifted) is that human's battle on the computer's
+//!   turn ([`Attack`]), shown in the view that waits through it, whoever's.
 //! - **Auto Combat** (E24 M5 T6d, design §5.36, `CLT-STUB-4` lifted): a seat of one human
 //!   switches it on in its battle (the battle client's panel or A) and hands each turn Auto
 //!   Combat plays to the host as the turn starts (`ToHost::Auto`); the host plays the original
@@ -1039,7 +1039,7 @@ const TURN_FRAMES: u32 = 16;
 
 impl HotSeat<'_> {
     /// `player`'s first open decision answered with the engine's default (the host's,
-    /// [`Local::answer_default`]) as its command, the computers' turns ended after it; whether it
+    /// [`Local::answer_default`]) as its command, the computers' turns played after it; whether it
     /// had one (E24 M5 T8, F1, R1-2: play's for another human's level-up held in the viewer's
     /// turn, which no view asks yet).
     ///
@@ -2291,6 +2291,7 @@ impl<H: Host> Seats<H> {
 
 #[cfg(test)]
 pub(crate) mod tests {
+    mod computers;
     mod fights;
 
     use h3_battle_client::battle::Remote;
