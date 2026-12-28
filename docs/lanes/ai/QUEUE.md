@@ -19,8 +19,17 @@ resumes (the epic file); its tasks are cut then. It can: E31 is done.
 **E31** (the original's computer player) closed 2026-12-23 (`docs/epics/E31-original-computer-player.md`);
 its tasks' history in `QUEUE-ARCHIVE.md` and `E31-archive.md`, their records in `E31-log.md`.
 
-**Next: the user's to name.** **E13** (`docs/epics/E13-adventure-ai.md`, the adventure agent): refined in
-shape, it waited for E31 alone; its increments are cut at its start. Or E25's increment 11.
+**E13** (the adventure agent, `docs/epics/E13-adventure-ai.md`, AI-Q105) is **in progress**: increment 1,
+the goals' environment, T1 and T2 done (`E13-log.md`); each task's scope is in the epic file.
+
+- **T3** — the game as an environment in `h3-sim` (ADR-0034 point 5): one game played from question to
+  question by `choose_or_ask`, the learner's seats and the computer's (`Variant::Fair` alone), the
+  learner's marked human, every battle the fair system actor's, the day limit, the result. Read:
+  ADR-0034, `E13-log.md` T2, `h3_sim::computer`'s `Host`, `TRAPS.md` "The computer player (E31)", its
+  goal question. Done when: a game of the first row is the host's game command for command, a game forked
+  at a question goes on alike, and the questions a game are counted.
+- **T4 to T8** in the epic file, in order. Then increment 2, the first training run.
+- **E25's increment 11** (expert iteration) stays paused.
 
 - **Left over from E31** (small, no order; each its own small pull request; the eight stubs handed on
   to E13 are in `docs/stubs.toml`):
@@ -53,6 +62,12 @@ shape, it waited for E31 alone; its increments are cut at its start. Or E25's in
     past day 56.
 
 ## Inbox
+
+- 2026-12-28 (the map client lane, E24 M8, MCL-Q189 (a); **for you to know, nothing to do**): `MoveHero` now takes a path
+  whose last step alone is not paid and sets the hero's points to 0 (ADV-MOV-006). The computer's play is unchanged:
+  `move_points` still names that step (`TooFewPoints`), and CPU-WLK-003 keeps the lost points in its turn's own
+  record (`ctx.zero`). The command could now lose them in the state itself, should you want the owner's view of a
+  computer's hero (a seat handed over in the middle of its turn) to show 0.
 
 - 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-chat`; **asked, no hurry**): the original's computer
   also **asks** a human ally for resources (`MCL-STUB-152`; `ai_ally_resource_share` 0x4294FB, a share below 0:

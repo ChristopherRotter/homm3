@@ -281,8 +281,16 @@ pub fn record_paths(
             .iter()
             .find(|(id, _)| *id == hero)
             .map_or(from, |&(_, p)| p);
-        let arrows = timeline::arrows(&assets.tables.map.walk.arrows, here, &walk.tiles)
+        let mut arrows = timeline::arrows(&assets.tables.map.walk.arrows, here, &walk.tiles)
             .ok_or_else(|| format!("a record's walk from {here:?} is no path: {:?}", walk.tiles))?;
+        // A last step the points left did not pay (MCL-Q189 (a)) showed red.
+        if walk.halt == Some(timeline::Halt::Unpaid) {
+            arrows
+                .iter_mut()
+                .last()
+                .into_iter()
+                .for_each(|a| a.arrow += timeline::GREEN);
+        }
         let left = end.unwrap_or(here);
         match at.iter_mut().find(|(id, _)| *id == hero) {
             Some(entry) => entry.1 = left,
@@ -1208,7 +1216,11 @@ fn placed(
         });
     }
     let walk = moves.get(visit.walk);
-    let beside = walk.is_some_and(|m| m.stops.is_some_and(|n| n + 1 == m.tiles.len()));
+    // A last step the points left did not pay (MCL-Q189 (a)) visits nothing.
+    if walk.is_some_and(|m| m.halt == Some(timeline::Halt::Unpaid)) {
+        return None;
+    }
+    let beside = walk.is_some_and(Move::beside);
     let on = |at: Pos, o: usize, tile: Tile, beside: bool| engine::visits::Placed {
         at,
         object: o,
@@ -3634,7 +3646,11 @@ impl<'a> Painter<'a> {
                 .collect(),
         };
         let window = town_gate::layout(layout, &gate, (town_gate::PLACE, self.live.viewer));
-        Arc::new(TownGate::new(window, &gate, layout.bar.clone()))
+        Arc::new(TownGate::new(
+            window,
+            &gate,
+            (layout.bar.clone(), self.assets.bugs),
+        ))
     }
 
     /// The selected hero's name (E24 M4 T2a2 part B: an event's texts' `%s`): the status
@@ -6040,6 +6056,7 @@ mod tests {
             let walk = Move {
                 tiles: vec![pos(3), pos(4), pos(5)],
                 stops: Some(2),
+                halt: None,
                 ..Move::default()
             };
             let to_mine = visit(pos(5), Vec::new());
@@ -6082,6 +6099,7 @@ mod tests {
             let walk = Move {
                 tiles: vec![pos(3), pos(4), pos(5)],
                 stops: Some(2),
+                halt: None,
                 ..Move::default()
             };
             let fought = |x: u8, defender: Option<u16>| engine::Visit {

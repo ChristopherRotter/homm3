@@ -132,6 +132,9 @@ pub struct Game {
     /// The humans' heroes' destinations (E24 M8, MCL-Q88 (a)): none for a game begun, a loaded
     /// one's as its save has them.
     pub goals: Vec<Goal>,
+    /// Loaded from a save, whatever it played before it (E24 M6, design-m6 §6.70: its start's
+    /// questions are not asked again).
+    pub loaded: bool,
 }
 
 /// A human's hero's destination, which play keeps from view to view and with a save (the hero
@@ -911,6 +914,8 @@ struct Kept {
     /// The combinations each human's starting bonus completed, not answered yet (E24 M6,
     /// [`window::Session::start_asks`]).
     asks: BTreeMap<PlayerId, Completed>,
+    /// What the viewer's battle's spoils complete ([`crate::gain_play::Spoils`]).
+    spoils: crate::gain_play::Spoils,
     /// Why the view must open again (E24 M8 T8a step 4, [`window::Session::anew`]), until it is left.
     anew: Option<&'static str>,
     /// When the view opened, on the session's clock (E24 M8 T8a: a server's time left told before
@@ -1555,6 +1560,10 @@ where
         })
     }
 
+    fn battle_limit(&self) -> Option<u32> {
+        self.hot.battle_base()
+    }
+
     fn army(&self, hero: u16) -> Option<Vec<ArmyStack>> {
         // The seat's view (E24 M8 T3d: its `GameArmies`, SRV-STUB-9 lifted).
         self.hot.army(self.player, hero)
@@ -1716,7 +1725,6 @@ where
     }
 
     fn book_memory(&self) -> Option<BookMemory> {
-        // stub: MCL-STUB-108 (the map's memory apart from the battles' book's)
         self.kept.book
     }
 
@@ -1778,9 +1786,16 @@ where
         self.kept.notes.append(&mut lines);
         dropped?;
         let refused = self.hot.serve(seat)?;
+        // What a beaten hero's artifacts complete, asked over the battle (E24 design-m6 §6.48).
+        let told = (self.player, self.rules.core());
+        (self.kept.spoils).pass(&mut *self.hot, seat, told, &mut self.kept.notes);
         self.follows();
         self.kept.duel.1 |= waiting && actions(seat) > before;
         Ok(refused.iter().map(|why| format!("{why:?}")).collect())
+    }
+
+    fn spoils(&mut self) -> Vec<(u16, u32)> {
+        self.kept.spoils.take()
     }
 
     fn notes(&mut self) -> Vec<String> {
@@ -2656,6 +2671,7 @@ pub fn begin(
         seed,
         played: Vec::new(),
         goals: Vec::new(),
+        loaded: false,
     })
 }
 
@@ -3225,6 +3241,7 @@ pub(crate) mod tests {
     use std::collections::BTreeMap;
 
     mod afar;
+    mod before;
     mod duel;
     mod end;
     mod facts;
@@ -3240,6 +3257,8 @@ pub(crate) mod tests {
     mod rejoin;
     mod saves;
     mod screens;
+    mod specialist;
+    mod spoils;
     pub(crate) mod start;
     mod town;
     mod trade;

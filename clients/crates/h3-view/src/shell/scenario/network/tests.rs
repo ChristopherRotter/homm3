@@ -12,7 +12,7 @@ use h3_render::Bugs;
 use h3_ui::ui::{Draw, Item};
 
 use super::super::advanced::tests::advanced_texts;
-use super::super::tests::{map, texts};
+use super::super::tests::{many, map, texts};
 use super::super::{Format, NAME, Seat, Texts};
 use super::*;
 use crate::message::{self, Style};

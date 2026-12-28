@@ -43,6 +43,7 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
+use h3_render::Bugs;
 use serde::Deserialize;
 
 use crate::message::{self, Key, MessageBox, Outcome};
@@ -291,12 +292,12 @@ pub struct Open {
 }
 
 impl Open {
-    /// The dialog `window` ([`layout`]) open on `gate` with its bar's look `bar` (the run,
-    /// 0x5C2770): the bar's ticks the towns less eight, the selection's frame hidden, the rows
+    /// The dialog `window` ([`layout`]) open on `gate` with its bar's look `bar`, in the
+    /// profile `bugs` (the bar's reports; the run, 0x5C2770): the bar's ticks the towns less eight, the selection's frame hidden, the rows
     /// drawn, the OK disabled.
     #[must_use]
-    pub fn new(window: MessageBox, gate: &Gate, bar: scrollbar::Look) -> Self {
-        let mut bar = Scrollbar::new(bar);
+    pub fn new(window: MessageBox, gate: &Gate, (bar, bugs): (scrollbar::Look, Bugs)) -> Self {
+        let mut bar = Scrollbar::new(bar, bugs);
         let count = i32::try_from(gate.towns.len()).unwrap_or(i32::MAX);
         bar.reset(count.saturating_sub(TICKS_LESS));
         let mut open = Self {

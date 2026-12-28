@@ -33,7 +33,10 @@
 //!   runs only outside it).
 //! - **The callback** (+0x64): after a press, a move or a release that changed the value since it
 //!   was last called, with the value (the caller's [`Scrollbar::press`], [`Scrollbar::moved`] and
-//!   [`Scrollbar::release`] return it).
+//!   [`Scrollbar::release`] return it). A set by the caller leaves the value before as the last
+//!   one reported, so a drag or a page back to it calls nothing: the thumb moves, the list does
+//!   not. A slip of the original's, fixed in the client's profile (CLT-Q198 (c), the user,
+//!   2026-12-28; [`Scrollbar::set_value`]).
 //!
 //! - **The keys** (E27 M3 T2c: a bar with its arrows' keys, +0x5C, as the scenario screen's
 //!   description's; the procedure 0x5964E0, `scrollbar_key_step` 0x596230 read whole): at a key's
@@ -49,6 +52,7 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
+use h3_render::Bugs;
 use serde::Deserialize;
 
 use crate::ui::Draw;
@@ -79,14 +83,16 @@ pub struct Scrollbar {
     look: Look,
     ticks: i32,
     value: i32,
-    /// The value last reported to the caller (+0x38).
-    reported: i32,
+    /// The value last reported to the caller (+0x38); none in the client's profile after a set by
+    /// the caller: whatever comes next is reported.
+    reported: Option<i32>,
     /// The thumb's offset from the bar's top (+0x40).
     thumb: i32,
     /// Held by the mouse (state bit 1).
     held: bool,
     /// The mouse last recorded, from the dialog's corner (+0x58, +0x5A).
     mouse: [i32; 2],
+    bugs: Bugs,
 }
 
 /// How far either side of the bar a held mouse still counts as over it (0x596656: 0x28).
@@ -109,18 +115,20 @@ pub enum KeyStep {
 }
 
 impl Scrollbar {
-    /// The bar of `look`, one tick, its value 0.
+    /// The bar of `look`, one tick, its value 0, in the profile `bugs` (the module's notes, "The
+    /// callback").
     #[must_use]
-    pub const fn new(look: Look) -> Self {
+    pub const fn new(look: Look, bugs: Bugs) -> Self {
         let thumb = look.button;
         Self {
             look,
             ticks: 1,
             value: 0,
-            reported: 0,
+            reported: Some(0),
             thumb,
             held: false,
             mouse: [0, 0],
+            bugs,
         }
     }
 
@@ -178,7 +186,7 @@ impl Scrollbar {
     pub const fn reset(&mut self, ticks: i32) {
         self.thumb = self.look.button;
         self.value = 0;
-        self.reported = 0;
+        self.reported = Some(0);
         self.ticks = if ticks > 0 { ticks } else { 1 };
     }
 
@@ -192,11 +200,22 @@ impl Scrollbar {
         }
     }
 
-    /// The value `value` clamped to the ticks (`set_value` 0x5961E0), the thumb with it. The value
-    /// last reported becomes the one before (+0x38), as the original's: the next press, move or
-    /// release reports the value even when it leaves it unchanged.
+    /// The caller's `value` clamped to the ticks (`set_value` 0x5961E0), the thumb with it. In the
+    /// original's profile the value last reported becomes the one before (+0x38): the next press,
+    /// move or release reports the value even when it leaves it unchanged, but one back to the
+    /// value before reports nothing (its slip). In the client's (CLT-Q198 (c)) the next one reports
+    /// whatever the value is then.
     pub fn set_value(&mut self, value: i32) {
-        self.reported = self.value;
+        let before = self.value;
+        self.place(value);
+        self.reported = match self.bugs {
+            Bugs::Fixed => None,
+            Bugs::Original => Some(before),
+        };
+    }
+
+    /// The value `value` clamped to the ticks, the thumb with it, not reported.
+    fn place(&mut self, value: i32) {
         self.value = value.clamp(0, self.ticks - 1);
         self.place_thumb();
     }
@@ -233,9 +252,9 @@ impl Scrollbar {
             };
             if self.look.step > 0 {
                 if offset < self.thumb {
-                    self.set_raw(self.value - self.look.step);
+                    self.place(self.value - self.look.step);
                 } else if offset >= self.thumb + thumb {
-                    self.set_raw(self.value + self.look.step);
+                    self.place(self.value + self.look.step);
                 } else {
                     self.drag(point[self.axis()]);
                 }
@@ -306,8 +325,8 @@ impl Scrollbar {
     }
 
     /// A key's step (`scrollbar_key_step` 0x596230), when the bar takes it ([`takes_key`]): a
-    /// value not yet reported reported first (0x5963A3), then a tick back or on, or a page through
-    /// `set_value`; the value when it changed since last reported.
+    /// value not yet reported reported first (0x5963A3), then a tick back or on, or a page
+    /// (clamped); the value when it changed since last reported.
     ///
     /// [`takes_key`]: Scrollbar::takes_key
     pub fn key(&mut self, step: KeyStep) -> Option<i32> {
@@ -324,17 +343,19 @@ impl Scrollbar {
                 self.value += 1;
                 self.place_thumb();
             }
-            KeyStep::PageBack => self.set_value(self.value - self.look.step),
-            KeyStep::PageOn => self.set_value(self.value + self.look.step),
+            KeyStep::PageBack => self.place(self.value - self.look.step),
+            KeyStep::PageOn => self.place(self.value + self.look.step),
         }
         self.report().or(before)
     }
 
-    /// The value set by a press (the vtable's +0x38: clamped, the thumb placed), not reported.
-    fn set_raw(&mut self, value: i32) {
-        let reported = self.reported;
-        self.set_value(value);
-        self.reported = reported;
+    /// The value moved by `by` ticks, clamped, by the mouse wheel (the client's convenience: the
+    /// original takes no wheel); the value when it changed, counted as reported.
+    pub fn wheel(&mut self, by: i32) -> Option<i32> {
+        let before = self.value;
+        self.place(before.saturating_add(by));
+        self.reported = Some(self.value);
+        (self.value != before).then_some(self.value)
     }
 
     /// The thumb dragged so that its middle is at `coordinate` on the bar's axis (0x597020): the
@@ -352,8 +373,8 @@ impl Scrollbar {
 
     /// The value when it changed since last reported (the callback's call, 0x596ABA).
     fn report(&mut self) -> Option<i32> {
-        (self.value != self.reported).then(|| {
-            self.reported = self.value;
+        (self.reported != Some(self.value)).then(|| {
+            self.reported = Some(self.value);
             self.value
         })
     }

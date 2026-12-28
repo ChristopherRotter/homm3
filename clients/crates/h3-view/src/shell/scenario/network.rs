@@ -45,7 +45,6 @@ use alloc::string::String;
 use alloc::vec::Vec;
 use core::mem;
 
-use h3_render::Bugs;
 use h3_ui::edit::Scan;
 use h3_ui::message::wait::{CREATURE, STEP, Wait};
 use h3_ui::ui::{Dialog, Draw, Shown, State};
@@ -440,7 +439,7 @@ impl Scenario {
         opened.dialog.items.extend(Chat::items(&texts.look));
         opened.advanced = opened.advanced.take().map(advanced::Advanced::networked);
         opened.network = Some(Box::new(Network {
-            chat: Chat::new(texts.look.clone()),
+            chat: Chat::new(texts.look.clone(), self.bugs),
             told: setup.clone(),
             setup,
             own,
@@ -1080,21 +1079,24 @@ impl Scenario {
         Some(Did::CHANGED)
     }
 
-    /// The mouse wheel turned by `notches` at `point`, back above 0: the chat's lines scroll under
-    /// it, in the client's profile alone (E24 M8 T7e), with nothing open over the screen.
-    pub fn wheel(&mut self, point: [i32; 2], notches: i32) -> Did {
+    /// The mouse wheel turned by `notches` at `point`, back above 0, the screen free for it: the
+    /// chat's lines scroll under it (E24 M8 T7e).
+    pub(super) fn chat_wheel(&mut self, point: [i32; 2], notches: i32) -> Did {
         let (inside, bugs) = (self.inside(point), self.bugs);
-        let free = matches!(self.over, Over::Nothing) && !self.held_still();
         let font = self.texts.description_font.as_ref();
         let network = self.network.as_deref_mut();
-        let chat = network.map(|n| &mut n.chat).filter(|chat| {
-            let on = chat.lines_at(inside) && !chat.held();
-            on && free && bugs == Bugs::Fixed
-        });
+        let chat = network
+            .map(|n| &mut n.chat)
+            .filter(|chat| chat.lines_at(inside));
         Did {
             changed: chat.is_some_and(|chat| chat.wheel(notches, font, bugs)),
             ..Did::default()
         }
+    }
+
+    /// Whether a network game's setup is beginning.
+    pub(super) fn beginning(&self) -> bool {
+        self.network.as_ref().is_some_and(|n| n.setup.beginning)
     }
 
     /// Whether the mouse holds the chat's bar.

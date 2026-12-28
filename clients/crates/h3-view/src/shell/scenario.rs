@@ -39,7 +39,8 @@
 //!   top and the selection 0; Up and Down move the selection by a row, the top following, Page
 //!   Up and Page Down the top by a page less one, the selection keeping its row
 //!   (`scenario_dialog_proc` 0x587D00); the bar moves the top (`scenario_list_scrolled` 0x57C990,
-//!   `h3_ui::scrollbar`); a row's release selects it (`text_item_message` 0x5BC440: at a release
+//!   `h3_ui::scrollbar`), as does the mouse wheel over the rows or the bar in the client's profile
+//!   ([`Scenario::wheel`]; the original takes no wheel); a row's release selects it (`text_item_message` 0x5BC440: at a release
 //!   anywhere in the original's profile, over the row in the client's), a second within 400 ms
 //!   begins (`scenario_row_click` 0x5872E4: in the original's profile any row's, the opening's
 //!   time too; the client's needs the same map, CLT-Q91 (c), E27 M3 T7). The order's ties: a
@@ -177,6 +178,9 @@ pub const ENEMIES: u16 = 120;
 pub const OWN: u16 = 1000;
 /// The name (`bigfont.fnt`, colour 8, at (422, 45, 324, 30)).
 pub const NAME: u16 = 1001;
+/// The rows of the list, and the lines of the network screen's chat, a notch of the mouse wheel
+/// scrolls (*provisional*).
+const NOTCH: i32 = 3;
 /// The description (a scrolling text, `smalfont.fnt`, colour 4, at (422, 155, 319, 115)).
 pub const DESCRIPTION: u16 = 1002;
 /// The victory's text (at (456, 305, 288, 32), colour 4, alignment 4).
@@ -960,8 +964,8 @@ impl Scenario {
         for id in ALLIES..ENEMIES + 8 {
             shown.states.insert(id, hidden());
         }
-        let bar = Scrollbar::new(look.bar.clone());
-        let description = Description::new(description, texts.description_font.clone());
+        let bar = Scrollbar::new(look.bar.clone(), bugs);
+        let description = Description::new(description, texts.description_font.clone(), bugs);
         let chosen = !entries.is_empty();
         let listed = (0..entries.len()).collect();
         let mut scenario = Self {
@@ -2708,19 +2712,46 @@ impl Scenario {
         }
     }
 
+    /// Whether the mouse holds a button or a bar.
+    fn mouse_holds(&self) -> bool {
+        self.input.holds_button()
+            || self.bar.held()
+            || self.description.held()
+            || self.duration_held()
+            || self.chat_held()
+    }
+
+    /// The mouse wheel turned by `notches` at `point`, back above 0, in the client's profile alone
+    /// (the original takes no wheel) and with nothing open or held over the screen: the list
+    /// scrolls under it, over its rows or its bar, as its bar moves it, but for a network game's
+    /// guest and while its host begins (their presses there do nothing either); else the network
+    /// screen's chat (`network`'s docs).
+    pub fn wheel(&mut self, point: [i32; 2], notches: i32) -> Did {
+        let free = self.over == Over::Nothing && !self.mouse_holds() && !self.held_still();
+        if self.bugs == Bugs::Original || !free {
+            return Did::default();
+        }
+        let on_bar = self.bar.contains(self.inside(point));
+        if !self.showing || !(on_bar || self.row_at(point).is_some()) {
+            return self.chat_wheel(point, notches);
+        }
+        if self.guest() || self.beginning() || self.row.is_some() {
+            return Did::default();
+        }
+        let value = self.bar.wheel(notches.saturating_mul(-NOTCH));
+        self.scrolled(value);
+        Did {
+            changed: value.is_some(),
+            ..Did::default()
+        }
+    }
+
     /// The right button pressed at `point` (`scenario_dialog_right_click` 0x5822D0): on the
     /// flags' strip the teams' dialog, on the list's bar or another item its help, unless the
     /// mouse holds a button or a bar; the description's box with no popup the screen redrawn
     /// whole, anywhere else nothing (E27 M4 T4b1).
     pub fn right(&mut self, point: [i32; 2]) -> Did {
-        if self.over != Over::Nothing
-            || self.input.holds_button()
-            || self.bar.held()
-            || self.description.held()
-            || self.duration_held()
-            || self.chat_held()
-            || self.held_still()
-        {
+        if self.over != Over::Nothing || self.mouse_holds() || self.held_still() {
             return Did::default();
         }
         let inside = self.inside(point);

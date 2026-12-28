@@ -25,6 +25,7 @@
 
 use h3_kernel::Handle;
 use h3_protocol::wire::game::{ArmyCommand, ArmyStack, GameCommand, GameObservation, Manage};
+use h3_render::Bugs;
 use h3_ui::split::{self as ui, Hints, Split, SplitLayout};
 use h3_ui::text::Args;
 
@@ -130,13 +131,13 @@ pub struct Open {
 
 /// The dialog [`of`] shows of `at` (the source's and target's slots and the flags), laid out
 /// with `layout` at its own place ([`ui::PLACE`]) in the colours of `player` (the viewing
-/// player's). None as [`of`].
+/// player's), in the profile `bugs`. None as [`of`].
 #[must_use]
 pub fn open(
     sources: &Sources<'_>,
     view: &GameObservation,
     at: Shared,
-    (layout, player): (&SplitLayout, u8),
+    (layout, player, bugs): (&SplitLayout, u8, Bugs),
 ) -> Option<Open> {
     let split = of(sources, view, at)?;
     let window = ui::layout(layout, &split, (ui::PLACE, player));
@@ -145,7 +146,7 @@ pub fn open(
         cancel: sources.catalogue.text(CANCEL, &Args::new()),
     };
     Some(Open {
-        dialog: ui::Open::new(window, &split, layout.bar.clone(), hints),
+        dialog: ui::Open::new(window, &split, (layout.bar.clone(), bugs), hints),
         slots: (at.from, at.to),
         before: split.counts,
     })

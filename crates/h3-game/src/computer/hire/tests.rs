@@ -108,6 +108,7 @@ fn turn_of(state: &GameState, record: Record) -> Turn {
         gated: Vec::new(),
         crossed: Vec::new(),
         held: Vec::new(),
+        goal: None,
     }
 }
 

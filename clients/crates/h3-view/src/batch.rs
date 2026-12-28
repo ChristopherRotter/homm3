@@ -99,6 +99,12 @@ impl Batch {
         Ok(())
     }
 
+    /// Keeps `picture` as `name`: one the adapter decoded itself (a page turn's frames,
+    /// [`crate::page_turn::pictures`]).
+    pub fn add_picture(&mut self, name: &str, picture: Pcx) {
+        self.pictures.insert(name.to_ascii_uppercase(), picture);
+    }
+
     /// The DEF `name`, any case.
     pub fn sprite(&self, name: &str) -> Option<&Sprite> {
         self.sprites.get(&name.to_ascii_uppercase())

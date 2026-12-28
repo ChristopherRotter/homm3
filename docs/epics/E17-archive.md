@@ -962,4 +962,5 @@ T5): **M6 T5e**, the captured artifacts' message after Eagle Eye's (deferred by 
 `captured_artifacts_message` 0x4772B0, design §12.21: GENRLTXT 31, eight artifact pictures a
 box through `h3_view::message::pictures`, a pickup sound each), its list the adventure's capture
 (HER-ART-004) told to the winner's owner; its reading of 0x4772B0 and of the artifact picture
-(type 8) to finish then, a server's seat with it.
+(type 8) to finish then, a server's seat with it (built 2026-12-28, design §12.21;
+0x4772B0 read whole the same day).

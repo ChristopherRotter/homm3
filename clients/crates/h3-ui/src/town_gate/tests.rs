@@ -46,7 +46,11 @@ fn gate(count: usize, caller: Caller) -> Gate {
 fn open(count: usize) -> Open {
     let gate = gate(count, Caller::TownPortal);
     let look = look();
-    Open::new(layout(&look, &gate, (PLACE, 2)), &gate, look.bar)
+    Open::new(
+        layout(&look, &gate, (PLACE, 2)),
+        &gate,
+        (look.bar, Bugs::Original),
+    )
 }
 
 /// Row `row`'s middle on the screen.

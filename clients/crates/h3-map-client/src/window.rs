@@ -673,6 +673,11 @@ pub(crate) trait Session {
     fn start_answered(&mut self) -> Option<Completed> {
         None
     }
+    /// The assemblies the viewer's yes asked for over its battle's screen since the last call (E24
+    /// design-m6 §6.48: hero and combination), the host's to play; none by default.
+    fn spoils(&mut self) -> Vec<(u16, u32)> {
+        Vec::new()
+    }
     /// The combinations the viewer's hero screens asked of after a drop or saw equipped (E24 M6
     /// T3c2b2: the original's player record bits +0xE8, the client's per session); none without a
     /// host.
@@ -910,6 +915,12 @@ pub(crate) trait Session {
     /// None outside such a battle (a battle against monsters, an unlimited game's) and without a
     /// server (each source but play's over one).
     fn side_clock(&mut self, _now: u64, _attacker: bool) -> Option<SideClock> {
+        None
+    }
+    /// Each side's time in a battle against another player's side where the server limits it (E24
+    /// M8, MCL-Q193, [`Hosted::battle_ms`]): of it the walks shown before such a battle take a part
+    /// at most. None without a limit and without a server.
+    fn battle_limit(&self) -> Option<u32> {
         None
     }
     /// The viewer's own level-up's time at the host's `now` (ms) while it holds the game (E24 M8
@@ -1550,12 +1561,12 @@ fn window_s(command: Option<Command>) -> bool {
 
 /// The report's line at `ms` as the others' walks begin to show again (`now`) or are over, `told`
 /// what it said last (E24 M8 T11).
-fn again_told(now: bool, told: bool, ms: u32) -> Option<String> {
+fn again_told((now, own): (bool, bool), told: bool, ms: u32) -> Option<String> {
     (now != told).then(|| {
-        let how = if now {
-            "show again before the viewer's turn"
-        } else {
-            "are shown"
+        let how = match (now, own) {
+            (true, true) => "show again before the viewer's turn",
+            (true, false) => "show again before the battle against the viewer",
+            (false, _) => "are shown",
         };
         format!("{ms} ms: the others' walks {how}")
     })
@@ -2515,6 +2526,7 @@ pub(crate) fn reported(
             thieves: town_tables.is_some() && army_sources.is_some(),
             // A server's view takes the input on the others' turns (E24 M8 T5b2c1).
             others: session.as_deref().is_some_and(|s| s.online()),
+            battle_ms: session.as_deref().and_then(Session::battle_limit),
             ..Hosted::default()
         });
         // The host's system options (E24 M8 T10, design-m8 §8.60).
@@ -2818,10 +2830,11 @@ pub(crate) fn reported(
                 ));
             }
         }
-        // The others' walks shown again before the viewer's turn (E24 M8 T11, design-m8 §8.64), told
-        // in the report as they begin and end.
+        // The others' walks shown again before the viewer's turn (E24 M8 T11, design-m8 §8.64) or a
+        // battle against it (MCL-Q193), told in the report as they begin and end.
         let again = (shown.as_ref()).is_some_and(|f| f.change.drawn.replaying);
-        if let Some(line) = again_told(again, again_shown, clock.ms(now)) {
+        let own = !matches!(replay.turned(), Some((_, false)));
+        if let Some(line) = again_told((again, own), again_shown, clock.ms(now)) {
             lines.push(line);
             again_shown = again;
         }
@@ -3434,7 +3447,7 @@ pub(crate) fn reported(
         // Since E24 M8 T9 (R4-5) also while the others' walks before the viewer's own turn, which
         // came already, still play. The expiry's box stands its 15 s whatever comes (MCL-Q167).
         let last_kept = start.host.as_ref().and_then(|h| h.kept.last().copied());
-        // Never a box the host told (E24 M8 T8b: an elimination's, the end's).
+        // Never a box the host told (E24 M8 T8b: an elimination's, the end's; a hidden battle's).
         let boxed = !replay.box_told()
             && shown.as_ref().is_some_and(|f| {
                 f.change.drawn.message.is_some() && last_kept.is_none_or(|k| k <= f.change.t)
@@ -5052,18 +5065,20 @@ pub(crate) fn reported(
                 (start.hover.as_deref(), &opened),
                 label,
             )?;
-            let added = moves.get(known..).unwrap_or_default();
+            let mut added = moves.get(known..).unwrap_or_default().to_vec();
             if added.is_empty() {
                 return Err(format!(
                     "{t} ms: the session told no walk after the one taken"
                 ));
             }
+            // A last step not paid that the record could not tell from a visit (MCL-Q189 (a)).
+            let unpaid = added.last_mut().is_some_and(|m| asked.settle(m));
             // The walker's status after it as the engine's facts give it (E24 M6 T3a, MCL-Q65:
             // an artifact's skills, no client table), shown where the find's gain is.
             let status = status_of(s, visitor);
             let mut found: Vec<Found> = finds
                 .into_iter()
-                .filter(|f| f.walk.is_some_and(|w| w >= known))
+                .filter(|f| !unpaid && f.walk.is_some_and(|w| w >= known))
                 .map(|mut f| {
                     f.gain.shown = status;
                     f
@@ -5098,14 +5113,17 @@ pub(crate) fn reported(
                 load_began = Some(report.late_us.len());
                 loading = first_live(s, (list, audio.as_mut()), n);
             }
-            start.moves.get_or_insert_default().extend_from_slice(added);
+            start
+                .moves
+                .get_or_insert_default()
+                .extend_from_slice(&added);
             start.finds.extend_from_slice(&found);
             // What play's view was told since (E24 M8 T2b3b2), grafted on from 0.
             if let Some(grown) = painter.grown()? {
                 start.tell(&grown);
                 replay.tell(&grown);
             }
-            replay.add_walks(t, added, &found);
+            replay.add_walks(t, &added, &found);
             renew = true;
             continue;
         }
@@ -5263,6 +5281,7 @@ pub(crate) fn reported(
                                 layout: &layout,
                                 archives: &archives,
                                 tables: battle_tables,
+                                art: &tables.map,
                                 catalogue: &tables.texts,
                                 portraits: &tables.map.status.portraits,
                                 manifest,
@@ -5954,7 +5973,9 @@ pub(crate) fn reported(
             // Not answered yet (E24 M8 T5a: a server's): the window draws on and asks again at
             // its next pass, soon.
             if let Some(moves) = moves {
-                let (reach, line) = reach_of(t, moves.as_ref(), &tables.map.walk.arrows)?;
+                let (mut reach, line) = reach_of(t, moves.as_ref(), &tables.map.walk.arrows)?;
+                reach.cut = (id.zip(s.view()))
+                    .is_some_and(|(id, view)| h3_map_view::engine::cut(&view, id, s.rules()));
                 lines.push(line);
                 let reach = Arc::new(reach);
                 hosted(&mut start).reaches.push((stand, Arc::clone(&reach)));
@@ -6073,6 +6094,7 @@ pub(crate) fn reported(
                     }
                     player.lend(library, &mut *lines)
                 });
+                list.book = (s.book_memory()).unwrap_or_else(|| BookMemory::new(options.bugs));
                 let run = battles::Run {
                     unattended,
                     by_hand: options.by_hand,
@@ -6111,7 +6133,9 @@ pub(crate) fn reported(
                     .take()
                     .filter(|(n, _)| *n == asked.battle)
                     .map(|(_, a)| a);
-                battles::host_game(
+                // The spell book's one memory (0x684B40): the map's book as the battle's finds it,
+                // and the battle's as the map's finds it after.
+                let hosted = battles::host_game(
                     &mut *win,
                     list,
                     (seat, loaded),
@@ -6119,7 +6143,9 @@ pub(crate) fn reported(
                     (sound, run),
                     &samples,
                     &mut *lines,
-                )?
+                )?;
+                s.keep_book(list.book);
+                hosted
             };
             // A plain cut's return (a battle no find tells) plays the loops and the map's track
             // again (E24 M5 T6a, design §5.24, §5.33); a switch's the map's return does.
@@ -6390,6 +6416,17 @@ pub(crate) fn reported(
                     painter.battle_frame(asked.battle, true, last.clone());
                 }
                 replay.give(t, Action::BattleClosed);
+            }
+            // The assemblies answered yes over the battle's screen (E24 design-m6 §6.48): played now,
+            // or once the game holds nothing open (the winner's level-up), and the hero's status
+            // with them.
+            for (hero, whole) in s.spoils() {
+                gains.start(hero, whole);
+                gains.assemble(s, (host_ms(win), &mut *lines))?;
+                if let Some(equipped) = equipped(s, hero) {
+                    hosted(&mut start).equipped.push((t, equipped));
+                    replay.equipped(t, equipped);
+                }
             }
             maker.recycle(next.take());
             let has_focus = win.focused();
@@ -7584,17 +7621,17 @@ mod tests {
         assert!(!window_s(Some(Command::Window(Own::Quit))));
         assert!(window_s(Some(Command::Window(Own::Fullscreen))));
         // The report's lines, one as they begin, one as they are over.
-        assert_eq!(again_told(false, false, 5), None);
-        assert_eq!(again_told(true, true, 5), None);
-        let begun = again_told(true, false, 5).unwrap();
-        assert_eq!(
-            begun,
-            "5 ms: the others' walks show again before the viewer's turn"
-        );
-        assert_eq!(
-            again_told(false, true, 9).unwrap(),
-            "9 ms: the others' walks are shown"
-        );
+        assert_eq!(again_told((false, true), false, 5), None);
+        assert_eq!(again_told((true, true), true, 5), None);
+        for (own, what) in [(true, "turn"), (false, "battle against the viewer")] {
+            let begun = again_told((true, own), false, 5).unwrap();
+            assert!(begun.starts_with("5 ms: the others' walks show again before the "));
+            assert!(begun.ends_with(what), "{begun}");
+            assert_eq!(
+                again_told((false, own), true, 9).unwrap(),
+                "9 ms: the others' walks are shown"
+            );
+        }
     }
 
     #[test]

@@ -62,8 +62,9 @@ use h3_kernel::Handle;
 use h3_map::model::Pos;
 use h3_map::writer::ObjectTemplate;
 use h3_protocol::wire::game::{
-    AdventureCommand, AdventureEvent, Answer, Boat as WireBoat, Decision, GameCommand, GameEvent,
-    GameObservation, MapHero, Month, Object, Pos as WirePos, PrimarySkill, SystemCommand, Week,
+    AdventureCommand, AdventureEvent, Answer, Boat as WireBoat, DaySpells, Decision, GameCommand,
+    GameEvent, GameObservation, MapHero, Month, Object, Pos as WirePos, PrimarySkill,
+    SystemCommand, Week,
 };
 use h3_protocol::wire::{Observation, ServerMessage, Side, WireU64};
 use toml::{Table, Value};
@@ -71,13 +72,14 @@ use toml::{Table, Value};
 use super::gains::{Gained, Gains};
 use super::visits::winner;
 use super::{Art, Creatures, Loaded, Refused, changes, int, panels, row};
-use crate::art::MapArt;
 use crate::art::told::ToldArt;
+use crate::art::{MapArt, ObjectArt};
 use crate::levels::{LevelUp, Offer};
 use crate::live::{Boat, Chosen, ChosenTown, Facing, LiveBoat, LiveHero, Stack, TownListed};
+use crate::objects;
 use crate::scholar::{self, Scholar};
 use crate::tables::TownArt;
-use crate::timeline::{CastSeen, Move, Sea, SeenHero, Sighted};
+use crate::timeline::{CastSeen, Direction, Halt, Move, Sea, SeenHero, Sighted};
 use crate::town::{self, fired::Fired};
 use crate::turn::{MONTH_NAMES, WEEK_NAMES};
 
@@ -799,7 +801,7 @@ pub fn played_drawn(
                 close(
                     &mut open,
                     &observation,
-                    art,
+                    (art, &visits),
                     (&mut moves, &mut ends, &mut walkers),
                 );
                 // A battle's command takes none of the map's time (E24 M4 T6, the reviewer's
@@ -1422,7 +1424,7 @@ pub fn played_drawn(
             ServerMessage::GameTurn { .. } => close(
                 &mut open,
                 &observation,
-                art,
+                (art, &visits),
                 (&mut moves, &mut ends, &mut walkers),
             ),
             ServerMessage::GameSnapshot {
@@ -1469,14 +1471,15 @@ pub fn played_drawn(
     close(
         &mut open,
         &observation,
-        art,
+        (art, &visits),
         (&mut moves, &mut ends, &mut walkers),
     );
     // A visit of a walk stopped on the way (E24 M4 T6: an event, a guard's battle) is where the
     // walk stopped, not at its path's last tile.
     for visit in &mut visits {
         if let (Some(walk), Some(&Some(end))) = (moves.get(visit.walk), ends.get(visit.walk))
-            && walk.stops.is_some_and(|n| n + 1 < walk.tiles.len())
+            && walk.stops.is_some()
+            && !walk.beside()
         {
             visit.at = end;
         }
@@ -1531,11 +1534,39 @@ pub fn played_drawn(
 /// (+0x112) or Angel Wings worn (by `rules`: a worn artifact, or a part of one, that flies), on
 /// land; in a boat the water's own sound.
 fn flies(observation: &GameObservation, hero: u16, rules: &GameRuleset) -> bool {
+    lifted(
+        (observation, hero, rules),
+        |spells| spells.fly.is_some(),
+        |e| matches!(e, HeroEffect::Flying { .. }),
+    )
+}
+
+/// Whether the original cuts the walks of the viewer's hero `hero` to the steps its points pay
+/// (`hero_move_loop` 0x407D53 to 0x407D9E; E24 M8, MCL-Q189 (a), [`crate::reach::Reach::cut`]): one
+/// that flies or walks on water (+0x112, +0x116, Angel Wings, the Boots of Levitation), on land.
+#[must_use]
+pub fn cut(observation: &GameObservation, hero: u16, rules: &GameRuleset) -> bool {
+    lifted(
+        (observation, hero, rules),
+        |spells| spells.fly.is_some() || spells.water_walk.is_some(),
+        |e| {
+            matches!(
+                e,
+                HeroEffect::Flying { .. } | HeroEffect::WaterWalking { .. }
+            )
+        },
+    )
+}
+
+/// Whether the viewer's hero `hero`, on land, has one of the day's spells `on` or wears an artifact
+/// (or a part of one) with an effect `by`.
+fn lifted(
+    (observation, hero, rules): (&GameObservation, u16, &GameRuleset),
+    on: impl Fn(&DaySpells) -> bool,
+    by: impl Fn(&CompiledHeroEffect) -> bool,
+) -> bool {
     let core = rules.core();
-    let gives = |id: ArtifactTypeId| {
-        core.artifact(id)
-            .is_some_and(|a| (a.effects.iter()).any(|e| matches!(e, HeroEffect::Flying { .. })))
-    };
+    let gives = |id: ArtifactTypeId| core.artifact(id).is_some_and(|a| a.effects.iter().any(&by));
     let worn = |raw: u16| {
         let id = ArtifactTypeId::from_raw(raw);
         gives(id)
@@ -1548,7 +1579,7 @@ fn flies(observation: &GameObservation, hero: u16, rules: &GameRuleset) -> bool 
     let details = info.and_then(|h| h.details.as_ref());
     on_map.is_some_and(|h| {
         h.boat.is_none()
-            && (h.own.as_ref().is_some_and(|own| own.spells.fly.is_some())
+            && (h.own.as_ref().is_some_and(|own| on(&own.spells))
                 || details.is_some_and(|d| d.worn.iter().flatten().any(|a| worn(a.artifact))))
     })
 }
@@ -2121,12 +2152,62 @@ fn level_up(
     })
 }
 
+/// Why the walk `walk` ended on the tile before its path's last, its visit `visit`'s events told
+/// and `observation` folded ([`Move::halt`]): an event there, its guards' battle too; else a last
+/// step the points left did not pay (ADV-MOV-006, MCL-Q189 (a)), which no visit from beside leaves:
+/// one is paid, so not from a tile left without points, the hero turns to it first (0x480946),
+/// and something stands there. One toward an object the hero faces already may be either
+/// (*provisional*: read as the visit, which play's walk knows better,
+/// [`crate::reach::WalkAsked::tried`]).
+fn halted(
+    walk: &Open,
+    visit: Option<&Visit>,
+    observation: &GameObservation,
+    art: &MapArt,
+) -> Option<Halt> {
+    let last = *walk
+        .tiles
+        .last()
+        .filter(|_| walk.steps + 1 == walk.tiles.len())?;
+    let fought = visit.and_then(|v| v.battle.as_ref()).map(|b| b.tile);
+    if walk.steps > 0
+        && (fought.is_some_and(|at| at.is_some() && at == walk.end)
+            || visit.is_some_and(|v| super::visits::fired(&v.events).is_some()))
+    {
+        return Some(Halt::Event);
+    }
+    if walk.points != Some(0) || fought.is_some() {
+        return None;
+    }
+    let mut heroes = observation.adventure.heroes.iter();
+    let turned = heroes.find(|h| h.id == walk.hero).is_some_and(|h| {
+        let at = tile(h.pos.x, h.pos.y, h.pos.level);
+        let way = at.and_then(|at| Direction::between(at, last));
+        way.map(Direction::number) == Some(u32::from(h.facing))
+    });
+    let left = walk.left.last().copied().flatten();
+    (left == Some(0) || !turned || !met(last, observation, art)).then_some(Halt::Unpaid)
+}
+
+/// Whether something a hero may visit from beside stands on `at`: an object of the map's with its
+/// entrance there (one taken since too), one come in play, or a hero.
+fn met(at: Pos, observation: &GameObservation, art: &MapArt) -> bool {
+    let here = |p: &WirePos| tile(p.x, p.y, p.level) == Some(at);
+    let door = (i32::from(at.x), i32::from(at.y));
+    let laid =
+        |(i, o): (usize, &ObjectArt)| o.anchor.z == at.z && objects::entrance(art, i) == Some(door);
+    let adventure = &observation.adventure;
+    adventure.heroes.iter().any(|h| here(&h.pos))
+        || adventure.objects.iter().any(|o| here(&o.anchor))
+        || art.objects.iter().enumerate().any(laid)
+}
+
 /// The walk read so far closed: its [`Move`] with the tiles explored since it opened, its points
 /// and its reveal step by step ([`stepped`]).
 fn close(
     open: &mut Option<Open>,
     observation: &GameObservation,
-    art: &MapArt,
+    (art, visits): (&MapArt, &[Visit]),
     (out, ends, walkers): (&mut Vec<Move>, &mut Vec<Option<Pos>>, &mut Vec<u16>),
 ) {
     let Some(walk) = open.take() else {
@@ -2140,8 +2221,10 @@ fn close(
     // The record's walk short of its path (E24 M4 T6): its last node visited from beside, or
     // stopped on the way after its last step told.
     let stops = (walk.steps < steps).then_some(walk.steps);
+    let visit = visits.last().filter(|v| v.walk == out.len());
+    let halt = halted(&walk, visit, observation, art);
     let last = match stops {
-        Some(n) if n + 1 < steps => n.saturating_sub(1),
+        Some(n) if n + 1 < steps || halt == Some(Halt::Event) => n.saturating_sub(1),
         _ => steps.saturating_sub(1),
     };
     let taken = walk.steps.min(steps);
@@ -2156,6 +2239,7 @@ fn close(
         battle: walk.battle,
         boats: walk.boats,
         stops,
+        halt,
         sighted: walk.sighted,
         flying: walk.flying,
     });

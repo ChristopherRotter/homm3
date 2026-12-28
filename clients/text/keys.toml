@@ -4469,6 +4469,19 @@ original = [{ at = "GENRLTXT:142" }]
 id = "result.eagle-eye.stop"
 original = [{ at = "EXE:0x6603EC" }]
 
+# The assembly asked before the window (`hero_give_artifact` 0x4E3070 from `battle_capture_artifacts`
+# 0x46A070; docs/epics/E24-design-m6.md §6.48), the map's `map.hero.box.assemble`'s string.
+[[key]]
+id = "result.assemble"
+args = { combination = "text" }
+original = [{ at = "GENRLTXT:733", printf = ["combination"] }]
+
+# The captured artifacts' message after it (E17 M6 T5e; docs/epics/E17-design.md §12.21,
+# `captured_artifacts_message` 0x4772B0): each box's text.
+[[key]]
+id = "result.captured"
+original = [{ at = "GENRLTXT:31" }]
+
 # A stack's stats dialog's lines (E17 M6 T2a1; design §12.1; 0x5F5340 to 0x5F62F0): the attack's
 # and the defense's labels are the primary skills' names (PRISKILL.TXT's first two records,
 # `primary_skill_names` 0x6A5390), the others GENRLTXT's records 199, 200, 389, 201 and 194.

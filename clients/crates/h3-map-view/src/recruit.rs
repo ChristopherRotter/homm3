@@ -324,7 +324,7 @@ fn open_of(
         dialog: ui::Open::new(
             window,
             &recruit,
-            layout.bar.clone(),
+            (layout.bar.clone(), memory.bugs()),
             (hints, &layout.font_palette),
         ),
         hire: hire.clone(),

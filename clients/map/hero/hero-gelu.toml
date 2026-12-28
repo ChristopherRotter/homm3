@@ -1,0 +1,17 @@
+# A specialist's Upgrade away from a town (E24 M6; docs/epics/E24-design-m6.md §6.71, GAM-MAN-004):
+# Gelu (a campaign hero, type 148, a Ranger; Sharpshooters from Archers and Wood Elves and their
+# upgrades) with twelve Archers (300 gold each), five Wood Elves (200), Pikemen (none of his), a
+# hundred Marksmen (250 each, past the treasury) and three Sharpshooters. Another Red hero beside
+# him, so that Dismiss is enabled. `resources` a normal game's start, which the engine's game begins
+# with too.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 2, type = 148, experience = 300, map_army = [[2, 12], [18, 5], [0, 10], [3, 100], [137, 3]], worn = [] },
+    { at = [12, 10], class = 0, experience = 100, map_army = [[0, 3]], worn = [] },
+    { at = [30, 30], owner = 1, class = 9 },
+]
+resources = [20, 10, 20, 10, 10, 10, 20000]
+bonus = "gold"
+select = { hero = [10, 10] }
+view = [0, 0, 0]

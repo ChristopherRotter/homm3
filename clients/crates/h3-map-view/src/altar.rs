@@ -527,7 +527,7 @@ pub struct Facts {
 }
 
 /// The hero model's hero of the wire's `d` (its own hero's: whole).
-fn hero(d: &wire::HeroDetails) -> HeroDetails {
+pub(crate) fn hero(d: &wire::HeroDetails) -> HeroDetails {
     let item = |a: &wire::Artifact| ArtifactInstance {
         artifact: ArtifactTypeId::from_raw(a.artifact),
         spell: a.spell.map(SpellId::from_raw),
@@ -914,7 +914,7 @@ pub fn open(
         artifacts,
         amounts: [0; SLOT_COUNT],
         selected: None,
-        bar: Scrollbar::new(layout_of.bar.clone()),
+        bar: Scrollbar::new(layout_of.bar.clone(), bugs),
         total: 0,
         next: 0,
         texts: texts(texts_of, &name),

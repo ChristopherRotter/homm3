@@ -88,6 +88,11 @@ mod trades;
 /// casters, the gated Infernos, the Obelisks, the buried Grail and its carriers, drawn with the
 /// service towns; their oracles and their cover test.
 mod travel;
+/// Visions' reach told after a purchase (E12 T30): what [`check_hire`] accepts after the dialog's
+/// close, and its fixed case.
+mod visions;
+/// The hire oracle's terrain walker, whose hero can move again (ADV-MOV-018), with its fixed case.
+mod walkers;
 /// The walk streamed and stopped in the plans (F5): every move walked too, and stopped.
 mod walks;
 pub(super) use casts::{spell_plan, spell_steps};
@@ -5066,7 +5071,9 @@ fn from_battle<'e>(
 /// compromise's flight (`ADV-QUIRK-15` off; increment 15's design note §11.1) on the last stop
 /// node before a step its revealed tile forbids: then a tile of the rest of the path was hidden
 /// from the mover's owner. A battle decided in the command ([`decided_battles`]) ends the move's own
-/// events: what its end does comes after it.
+/// events: what its end does comes after it. Since E24 M8 (ADV-MOV-006, MCL-Q189 (a)) a last step
+/// the points left did not pay is not made either: nothing told but the steps before it and the
+/// points gone (a visit that tells nothing taken for one where something may be visited).
 fn landing(
     before: &GameState,
     start: TilePos,
@@ -5210,30 +5217,47 @@ fn landing(
                 .any(|&pos| owner.is_some_and(|o| !adventure.is_explored(o, pos)))
         });
     let stopped = (on_event || cut) && steps < path.len();
-    let stays = steps + 1 == path.len() && !stopped;
+    let unpaid = steps + 1 == path.len() && !stopped && kinds.len() == steps && {
+        let mover = adventure.heroes().iter().find(|h| h.pos == start);
+        mover.is_some_and(|m| spent(events, m.id)) && !visitable(before, start, path)
+    };
+    let stays = steps + 1 == path.len() && !stopped && !unpaid;
     prop_assert!(
-        steps == path.len() || stays || stopped,
+        steps == path.len() || stays || stopped || unpaid,
         "{} steps of {:?}",
         steps,
         path
     );
     if stays {
-        let to = *path.last().unwrap();
-        let visitable = before
-            .adventure()
-            .map()
-            .tile(to)
-            .is_some_and(|tile| tile.visitable)
-            || added_at(before, to);
-        // Another hero is visited from the tile before: a battle or, an own one, a meeting
-        // (GAM-MET-001, E08 T50).
-        let heroes = before.adventure().heroes();
-        let mover = heroes.iter().find(|h| h.pos == start);
-        let other = mover.is_some_and(|m| heroes.iter().any(|h| h.pos == to && h.id != m.id));
-        prop_assert!(visitable || other, "{:?} {:?}", path, events);
+        prop_assert!(visitable(before, start, path), "{:?} {:?}", path, events);
     }
     let walked = &path[..steps];
     Ok((walked.last().copied().unwrap_or(start), stays))
+}
+
+/// Whether the hero that stood on `start` may visit something from beside on `path`'s last tile: an
+/// object's visitable tile, or another hero, visited from the tile before: a battle or, an own one,
+/// a meeting (GAM-MET-001, E08 T50).
+fn visitable(before: &GameState, start: TilePos, path: &[TilePos]) -> bool {
+    let Some(&to) = path.last() else {
+        return false;
+    };
+    let adventure = before.adventure();
+    let heroes = adventure.heroes();
+    let mover = heroes.iter().find(|h| h.pos == start);
+    (adventure.map().tile(to)).is_some_and(|tile| tile.visitable)
+        || added_at(before, to)
+        || mover.is_some_and(|m| heroes.iter().any(|h| h.pos == to && h.id != m.id))
+}
+
+/// Whether `events` tell `hero` left with no points.
+fn spent(events: &[GameEvent], hero: HeroId) -> bool {
+    events.iter().any(|e| {
+        matches!(e, GameEvent::Adventure(AdventureEvent {
+            kind: AdventureEventKind::MovementChanged { hero: h, movement: 0, .. },
+            ..
+        }) if *h == hero)
+    })
 }
 
 /// Whether `events` tell that `hero` lost a battle its move started within the move's command and
@@ -6016,10 +6040,11 @@ fn hire_answers(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Vec
 /// takes them within a stack's most, else its first free slot; `CreaturesJoined` to the owner
 /// alone) and lowers the source's count by it, the dialog closing (`DecisionClosed`) exactly when
 /// its source sells one creature or, since E09 T87, is a town's dwelling or horde (GAM-DEC-008,
-/// MCL-Q308); `Close` closes it and does nothing else, and nothing follows it
-/// (E08 T103d, decision 279: on a tile a monster guards, the dwelling's visit came after the
-/// guard's, ADV-MON-006, GAM-DEC-007; from E08 T96b1 to T103d the guard's visit followed the
-/// close).
+/// MCL-Q308), after which only a hero's first Visions creature ([`visions::sights`], E12 T30) or
+/// terrain walker ([`walkers::moves_again`]) tells more; `Close` closes it and does nothing else,
+/// and nothing follows it (E08 T103d, decision 279: on a tile a monster guards, the dwelling's
+/// visit came after the guard's, ADV-MON-006, GAM-DEC-007; from E08 T96b1 to T103d the guard's
+/// visit followed the close).
 fn check_hire(
     state: &GameState,
     rules: &GameRuleset,
@@ -6082,10 +6107,6 @@ fn check_hire(
         let params = rules.adventure().params();
         (params.army_slots(), params.max_stack_count())
     };
-    // E08 T103d (decision 279): nothing follows the dialog's close, the guard of the hero's tile
-    // having visited before the dwelling (ADV-MON-006, GAM-DEC-007); from E08 T96b1 the guard's
-    // visit, held as a rest, followed it.
-    let held = |rest: &[GameEvent]| rest.is_empty();
     for command in legal {
         let (after, events, result) = probe(command);
         prop_assert!(result.is_ok(), "legal {:?} rejected: {:?}", command, result);
@@ -6095,12 +6116,15 @@ fn check_hire(
                 command,
                 &GameCommand::Answer(Answer::Hire(HireAnswer::Close))
             );
-            // E08 T103d: nothing follows the close (`held`).
+            // E08 T103d (decision 279): nothing follows the close, the guard of the hero's tile
+            // having visited before the dwelling (ADV-MON-006, GAM-DEC-007); from E08 T96b1 the
+            // guard's visit, held as a rest, followed it.
             prop_assert_eq!(
-                events.first(),
-                Some(&GameEvent::DecisionClosed { player: actor })
+                &events[..],
+                &[GameEvent::DecisionClosed { player: actor }],
+                "{:?}",
+                command
             );
-            prop_assert!(held(&events[1..]), "{:?} after {:?}", events, command);
             prop_assert!(hire_view(&after, rules, actor).is_none());
             continue;
         };
@@ -6228,10 +6252,28 @@ fn check_hire(
             events.get(closed..closed + usize::from(closes)),
             Some(close.as_slice())
         );
-        // E08 T103d: nothing follows a purchase that closes the dialog (`held`).
-        let rest = &events[closed + usize::from(closes)..];
-        prop_assert!(closes || rest.is_empty(), "{:?}", events);
-        prop_assert!(held(rest), "{:?} after {:?}", events, command);
+        // E08 T103d: nothing follows a purchase, but (E12 T30) a hero's first Visions creature
+        // shows the buyer the towns and map garrisons in his reach (TWN-VEW-003, ADV-GAR-006),
+        // and (E24 M6 T9) his first terrain walker may let him move again (ADV-MOV-018).
+        let mut last = if visions::raises(state, rules, target, creature) {
+            visions::sights((state, &after), rules, actor)?
+        } else {
+            Vec::new()
+        };
+        let buyer = (actor, target);
+        last.extend(walkers::moves_again(
+            (state, &after),
+            rules,
+            buyer,
+            creature,
+        )?);
+        prop_assert_eq!(
+            &events[closed + usize::from(closes)..],
+            &last[..],
+            "{:?} after {:?}",
+            events,
+            command
+        );
         let mut left = stock.clone();
         let place = left.iter().position(|&(sold, _)| sold == creature).unwrap();
         // E09 T27: a town's index sells its creatures from one count (TWN-REC-001).
@@ -9236,7 +9278,8 @@ fn town_grails(state: &GameState, rules: &GameRuleset, town: TownId) -> u32 {
 /// Legality consistency for a command `apply` accepted although it is not an option: a move of
 /// the actor's own hero along another path the hero can pay. A one-step move's tile is among its
 /// legal moves, with at least the points the move left (every tile one step away is), but for a
-/// computer's into the fog ([`into_the_fog`], E12 T38: never listed). Or (E08 T19b2) a cast of
+/// computer's into the fog ([`into_the_fog`], E12 T38: never listed) and one its points do not
+/// pay (ADV-MOV-006, MCL-Q189 (a)): the hero left where it stands without points. Or (E08 T19b2) a cast of
 /// the actor's hero in its battle (the game lists no casts, a separate action head): of a spell
 /// the battle's castable spells held, at one of its targets. The system actor (E08 T20b3b1) plays
 /// only what it is listed: a monster's side has no hero to cast.
@@ -9313,6 +9356,14 @@ fn check_unlisted(
         let best = reach_of(reaches, hero).points_left(*to);
         if into_the_fog(before, rules, command) {
             prop_assert_eq!(best, None, "{:?} listed", command);
+            return Ok(());
+        }
+        let own = before.adventure().hero(hero).unwrap();
+        let reads = (rules.core(), rules.adventure(), before.heroes());
+        let asked = (before.adventure()).move_points(reads, (actor, hero), path, own.movement);
+        if matches!(asked, Err(AdventureCommandError::TooFewPoints { .. })) {
+            let left = after.adventure().hero(hero).map(|h| (h.pos, h.movement));
+            prop_assert_eq!(left, Some((own.pos, 0)), "{:?}", command);
             return Ok(());
         }
         // A battle decided at its start (GAM-BAT-018) may have ended the hero.
