@@ -258,21 +258,22 @@ fn outcome(part: &AdventureRuleset, faction: FactionId, level: u32) -> Option<Ou
     part.random_dwelling(faction)
         .and_then(|row| row.get(at))
         .and_then(|&object_type| {
-            let kind = &part.object_type(object_type)?.kind;
-            let (blocked, visitable, shift) = kind.dwelling_footprint()?;
-            let several =
-                matches!(kind, ObjectKind::Dwelling { creatures, .. } if creatures.len() > 1);
-            Some(Outcome {
-                object_type,
-                blocked,
-                visitable,
-                shift,
-                class: if several {
-                    DWELLINGS_CLASS
-                } else {
-                    DWELLING_CLASS
-                },
-            })
+            let ty = part.object_type(object_type);
+            let several = ty.is_some_and(|ty| {
+                matches!(&ty.kind, ObjectKind::Dwelling { creatures, .. } if creatures.len() > 1)
+            });
+            ty.and_then(|ty| ty.kind.dwelling_footprint())
+                .map(|(blocked, visitable, shift)| Outcome {
+                    object_type,
+                    blocked,
+                    visitable,
+                    shift,
+                    class: if several {
+                        DWELLINGS_CLASS
+                    } else {
+                        DWELLING_CLASS
+                    },
+                })
         })
 }
 
