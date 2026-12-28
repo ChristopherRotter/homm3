@@ -29,6 +29,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use h3_assets::fnt::Font;
+use h3_render::Bugs;
 use h3_render::text::split_lines;
 use h3_ui::scrollbar::{self, KeyStep, Scrollbar};
 use h3_ui::text::{decode_1252, encode_1252};
@@ -90,9 +91,9 @@ pub(super) struct Description {
 }
 
 impl Description {
-    /// The description of `look` in the font `font`, with no text.
-    pub(super) fn new(look: DescriptionLook, font: Option<Font>) -> Self {
-        let bar = Scrollbar::new(look.bar.clone());
+    /// The description of `look` in the font `font`, with no text, in the profile `bugs`.
+    pub(super) fn new(look: DescriptionLook, font: Option<Font>, bugs: Bugs) -> Self {
+        let bar = Scrollbar::new(look.bar.clone(), bugs);
         Self {
             look,
             font,

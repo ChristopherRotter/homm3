@@ -19,7 +19,10 @@ fn row(game: u32, open: bool) -> Row {
 }
 
 fn sessions(rows: impl IntoIterator<Item = u32>) -> Sessions {
-    let mut s = Sessions::new(parse_layout(LAYOUT).unwrap().multiplayer_sessions);
+    let mut s = Sessions::new(
+        parse_layout(LAYOUT).unwrap().multiplayer_sessions,
+        Bugs::Fixed,
+    );
     s.set_rows(rows.into_iter().map(|g| row(g, true)).collect());
     s
 }
