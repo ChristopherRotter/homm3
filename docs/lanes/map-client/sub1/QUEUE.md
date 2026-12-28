@@ -6,13 +6,9 @@ Tasks of `map-client-sub1` in order, then its inbox. The format, the runner/work
 
 ## Tasks
 
-### T0 — The list refined with the user
-
-- **Scope:** the epic's list read with the user: what he wants first (the proposal: L1 the visits, L2 the computers' turns, L3 the right
-  presses), which increments are cut or joined, the `cross-lane` consents (L5, L6, L7, L9's ally; the client lane's crates in L2 and L11), and one question:
-  is a road's `HORSE2x` still wanted (L11)? The first two increments cut into tasks here. Before it: each stub of L1 to L3 looked at in the code.
-- **Acceptance:** the epic's list as the user has it, L1 and L2 as tasks with acceptance and sounds.
-- **Depends on:** the user. **Status:** ready.
+**T0 is done** (2026-12-28; `docs/epics/E24-log-last.md`, "L0"): the list stands, all of it consented, the user merges.
+The run of 2026-12-28 builds the increments in parallel, a branch each (`map-client/e24-last-l<n>`), joined on
+`map-client/e24-last`; ids per increment there, in "The run's ids".
 
 ### L1 — The visits that tell nothing
 
@@ -23,7 +19,7 @@ Tasks of `map-client-sub1` in order, then its inbox. The format, the runner/work
   `clients/map/sequences.toml`, `find-garden`, `find-shrine` and `find-witch-hut` by their names; none for the others), so that each is compared with the original and only the rest recorded anew, each with its sound.
 - **Acceptance:** each class's box recorded and compared, exact twice; the bar equal to the engine's treasury after every visit, in play and over a
   server; no hidden information (another player's visit tells what it told before); the ledger's rows; a window game that visits them.
-- **Depends on:** T0. **Status:** waiting.
+- **Status:** in progress (`map-client/e24-last-l1`).
 
 The entry as it came (moved from the lane's inbox, 2026-12-28):
 
@@ -67,7 +63,7 @@ The entry as it came (moved from the lane's inbox, 2026-12-28):
 
 ### L2 to L12
 
-The epic's list. Each becomes tasks here as its turn comes, cut with the user. **Status:** waiting (T0).
+The epic's list, each a branch of the run above. **Status:** in progress.
 
 ## Inbox
 
