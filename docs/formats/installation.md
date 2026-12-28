@@ -2387,7 +2387,8 @@ every action, 0x479D16: E04c T3 read them from memory in batch 3).
   opposite; towns 6–8 and creatures without a town (above 8 unsigned) nothing (byte tables
   0x43E118, 0x43E130). Then the Minotaurs' minimum 1 and Spirit of Oppression (84) on either hero.
 - 0x43DF20, a stack's luck: on field 2 the luck is **0**, as with Hourglass of the Evil Hour (85)
-  on either hero (0x43DF2B to 0x43DF5E: no Fortune, no Halfling minimum). Otherwise the base,
+  on either hero (0x43DF2B to 0x43DF5E: no Fortune, no Halfling minimum; exactly 0, so a negative
+  luck too; read whole again 2026-12-28, the store at 0x43DFDF). Otherwise the base,
   + Fortune − Misfortune, then field 5 (Clover Field) **+2 for towns 6–8** (Stronghold, Fortress,
   Conflux; table 0x43DFF4), creatures without a town nothing; then the Halflings' minimum 1.
 - The game's own texts agree (`ARRAYTXT.TXT`): "No morale effects on cursed ground", "No luck

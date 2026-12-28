@@ -59,6 +59,10 @@ shape, it waited for E31 alone; its increments are cut at its start. Or E25's in
   is the army dialog's group (ADV-RWD-001), so your `Join` answers them one at a time in slot order as it did
   (CPU-ARM-008); a computer's seat whose dialog is answered by the default (AI-STUB-6) loses the later stacks too, those
   with room among them. The Grail target's cells compare `MapObject::class`, the original's class (CPU-STA-009).
+- 2026-12-28 (the battle lane, the inbox sweep, `battle/inbox-2026-12-28`; **in your paths, nothing to do**): under the
+  Hourglass of the Evil Hour a negative luck is now 0, as the original stores it (BAT-LCK-001), which the computer's
+  Fortune value reads: `h3_battle_ai::POLICY_VERSION` 22, your two bot reports regenerated. And a search agent's
+  world of a hidden battle fights the guessed hero in its simulation (`world.rs`, BAT-END-004).
 
 - 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-chat`; **asked, no hurry**): the original's computer
   also **asks** a human ally for resources (`MCL-STUB-152`; `ai_ally_resource_share` 0x4294FB, a share below 0:
