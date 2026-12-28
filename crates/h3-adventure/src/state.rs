@@ -2590,8 +2590,8 @@ impl AdventureState {
     /// A planned move's end (F5, `move_hero`'s cut, its third part), the hero on `at` after
     /// `walked` steps of `path`: the compromise's cut (the undone passes' reveals and the tile
     /// that stopped it, a guard there attacking), an event's stop (its guard first), a last step
-    /// not paid (nothing more) or the path's end (the visit, the guard, the boarding, the landing, the meeting, the battle), as
-    /// [`Self::move_hero`] says.
+    /// not paid (nothing more) or the path's end (the visit, the guard, the boarding, the landing,
+    /// the meeting, the battle), as [`Self::move_hero`] says.
     // rule: ADV-OBJ-003, ADV-MON-006, GAM-MET-001, ADV-MOV-011, ADV-OBJ-007, GAM-TEM-003
     // rule: ADV-SEA-002, ADV-SEA-003
     pub(crate) fn end_move<S: Sink>(

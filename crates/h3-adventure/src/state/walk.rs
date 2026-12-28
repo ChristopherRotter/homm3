@@ -471,10 +471,10 @@ impl AdventureState {
     /// ([`Self::plan_move`]: the same checks, nothing written), each step priced at the points it
     /// leaves and the drop after it as `MoveHero` prices them (ADV-MOV-003 to ADV-MOV-006,
     /// ADV-SEA-004); `MoveHero`'s errors, and [`AdventureCommandError::TooFewPoints`] names the
-    /// first step those points do not pay, the path's last too, which `MoveHero` tries. A step toward a neighbour's visit (paid, not taken)
-    /// and the steps after an event that fires or the compromise's cut are not listed. The
-    /// original's computer prices each step of its walk so as it takes it (`hero_move_step`
-    /// 0x4805E0 at 0x480864), where its search priced the path ahead.
+    /// first step those points do not pay, the path's last too, which `MoveHero` tries. A step
+    /// toward a neighbour's visit (paid, not taken) and the steps after an event that fires or the
+    /// compromise's cut are not listed. The original's computer prices each step of its walk so as
+    /// it takes it (`hero_move_step` 0x4805E0 at 0x480864), where its search priced the path ahead.
     ///
     /// # Errors
     ///

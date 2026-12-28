@@ -2546,7 +2546,8 @@ Kit 4 (3c15fc09a: T10's state, protocol v163) on the user's Windows PC, the whol
 - **Built:** the rule in `h3-adventure` (ADV-MOV-006, `PlanEnd::Unpaid`); the client's `timeline/unpaid.rs`, `Move::halt`,
   `Reach::cut`, `WalkAsked::tried`; the record's reader tells such a step from a visit from beside and from an event's stop. No
   message changed: protocol v168.
-- **Recorded in the original:** `game-road`, `game-road-first`, `game-road-key`: 220 frames of ours exact.
+- **Recorded in the original:** `game-road`, `game-road-first`, `game-road-key`: 220 frames of ours exact; in the window
+  `map/games/road.window.txt`.
 - **Tests:** `h3-adventure`'s `state/tests/unpaid.rs` and `events.rs`, the reach's property; `h3-game`'s `tests/walks.rs`;
   `h3-map`'s play property; `h3-map-view`'s `timeline/tests/unpaid.rs`, `goals.rs` and `engine.rs`; `h3-map-client`'s
   `play/tests/ways.rs`, in a hot seat and over a server.

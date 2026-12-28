@@ -5539,7 +5539,8 @@ message (0x48101A).
   left at its end, the grass past it 100. The walk past the road leaves 0 in its last step's millisecond (160, then 0; the
   85 never shows), its cross red; the step clicked by itself and the arrow key's leave 0 and the hero where he stood, the
   key's neighbour with a red cross. The engine's record of each, its last step tried, plays in the viewer without a gap: 263,
-  276 and 273 lines of the timelines and 220 frames, all exact.
+  276 and 273 lines of the timelines and 220 frames, all exact. In our window (`map/games/road.window.txt`, `h3play.py
+  against`) the same walk's screens are the original's to the pixel but for the hero's waving flag, whose phase is the clock's.
 - *Sounds:* none new.
 
 ### 8.63 A network game saved and loaded: the original's way, and the design (M8, the second look, 2026-12-23)
