@@ -110,7 +110,7 @@ class Archives(unittest.TestCase):
         block = source.split("pub const PLAYERS:", 1)[1].split("];", 1)[0]
         players = set(re.findall(r'"([^"]+)"', block))
         for name in re.findall(r"\b[A-Z]{4,}\b", block.split("=", 1)[1]):
-            of = {"REMEMBERED": "install.rs", "INSTALLS": "package.rs"}.get(name, "folder.rs")
+            of = {"REMEMBERED": "install.rs", "INSTALLS": "package.rs", "CLOSED": "package.rs"}.get(name, "folder.rs")
             players.add(re.search(rf'const {name}: &str = "([^"]+)"', (crate / of).read_text())[1])
         self.assertLessEqual({"settings.toml", "keys.toml", "scores.toml", "install.txt"}, players)
         tops = {name.split("/")[0].lower() for name in script.FILES} | {program for _, program in script.TARGETS.values()}
