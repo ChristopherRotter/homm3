@@ -370,7 +370,9 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
     let dir = scratch("preset");
     let original = generated(&s1_2p(&dir)).unwrap();
     assert_eq!(original.report, None);
-    let map = generated(&s1_2p_with(&dir, &["--preset", "sod:default"])).unwrap();
+    // With moves, of which a small map has none by the preset.
+    let args = ["--preset", "sod:default", "--moves", "300"];
+    let map = generated(&s1_2p_with(&dir, &args)).unwrap();
     assert_ne!(map.file, original.file);
     let names: Vec<&str> = (map.provenance.lines())
         .map(|l| l.split_once(':').map_or(l, |(name, _)| name))
@@ -393,7 +395,7 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
     for name in ["template", "generator", "profile", "settings", "seed"] {
         assert_eq!(line(&map, name), line(&original, name));
     }
-    assert_eq!(line(&map, "objective"), "4");
+    assert_eq!(line(&map, "objective"), "5");
     // The preset's values, whatever they are tuned to.
     let packs =
         [("base", ""), ("ab", ""), ("sod", h3_pack_rmg::SOD_PRESETS)].map(|(id, presets)| {
@@ -407,7 +409,10 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
     let preset = known.iter().find(|p| p.key == h3_pack_rmg::DEFAULT_PRESET);
     // By the rules of the profile, `base:faithful`: a sea in four small maps of ten.
     let faithful = Quirks::default().with(RMG_PARTITION_UNITS, true);
-    let objectives = preset.unwrap().objectives(faithful, MapSize::Small, false);
+    let objectives = Objectives {
+        moves: 300,
+        ..preset.unwrap().objectives(faithful, MapSize::Small, false)
+    };
     assert_eq!(map.settings.generator, Generator::Objective(objectives));
     let text = objective::options_line(&objectives);
     assert_eq!(format!("objectives: {}\n", line(&map, "objectives")), text);
@@ -433,7 +438,7 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
         report.lost
     )));
     // Then the finished map: the attempts, a line per map of its layout and the recounts, the
-    // balance's scores and a line per start.
+    // balance's scores and a line per start, what its obstacles were asked.
     let layout = 10 + LayoutObjective::ALL.len();
     let finished = map.finished.as_ref().unwrap();
     assert_eq!(names[layout..layout + 2], ["attempts", "redraws"]);
@@ -441,7 +446,36 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
     assert_eq!(names[balance - 1..=balance], ["recounts", "balance"]);
     let kept = format!("{} of {} kept, ", finished.recounts, objectives.recounts);
     assert!(line(&map, "recounts").starts_with(&kept));
-    let looks = balance + 1 + BalanceObjective::ALL.len() + 3;
+    let looks = balance + 1 + BalanceObjective::ALL.len() + 5;
+    let thicket = map.thicket.as_ref().unwrap();
+    assert_eq!(names[looks - 2..looks], ["passages", "obstacles"]);
+    assert_eq!(
+        line(&map, "passages"),
+        format!(
+            "they hold: {} cells left to chance closed, {} kept free",
+            thicket.walled, thicket.kept
+        )
+    );
+    let did = thicket.sought.unwrap();
+    assert!(did.taken > 0 && did.moves == 300);
+    assert_eq!(
+        line(&map, "obstacles"),
+        format!(
+            "{} of 300 moves kept: {} cells opened, {} closed; the balance was {}.{:02} %",
+            did.taken,
+            did.opened,
+            did.closed,
+            did.before / 100,
+            did.before % 100
+        )
+    );
+    // Past the look's limit none is moved.
+    let mut left = thicket.clone();
+    left.sought = None;
+    let text = finished::thicket_text(&objectives, Some(&left));
+    assert!(
+        text.ends_with("\nobstacles:  not moved: the map would have been past the look's limit\n")
+    );
     let made = finished.thrown.len() + 1;
     assert!(line(&map, "attempts").starts_with(&format!("{made} of {}", objectives.attempts)));
     let total = finished.balance.as_ref().unwrap().total;
@@ -655,7 +689,7 @@ fn a_finished_map_is_reported_for_a_player() {
     // What was tried on a layout has a test of its own.
     (o.redraws, o.recounts) = (0, 0);
     assert_eq!(
-        finished::report_text(&o, &report),
+        finished::report_text(&o, &report, None),
         "attempts:   4 of 4, none passed: the least bad, attempt 2, is kept
   attempt 1: no start for a player
   attempt 2: treasure 45.10 %, its bound 30.00 %
@@ -679,7 +713,7 @@ balance:    12.34 % (0 % is fair)
     o.attempts = 6;
     let early = "attempts:   4 of 6, none passed, as many starts shut in twice running: the least bad, \
                  attempt 2, is kept\n";
-    assert!(finished::report_text(&o, &report).starts_with(early));
+    assert!(finished::report_text(&o, &report, None).starts_with(early));
     o.attempts = 4;
     // A map every gate passed after one was thrown away.
     let passed = FinishedReport {
@@ -688,7 +722,7 @@ balance:    12.34 % (0 % is fair)
         ..FinishedReport::default()
     };
     assert_eq!(
-        finished::report_text(&o, &passed),
+        finished::report_text(&o, &passed, None),
         "attempts:   2 of 4, 1 thrown away\n  attempt 1: no start for a player\n"
     );
 }
@@ -730,7 +764,7 @@ fn the_redraws_and_recounts_say_what_they_won() {
     let text = |redraws, recounts| {
         let mut o = preset[0].objectives(Quirks::default(), MapSize::Small, false);
         (o.redraws, o.recounts) = (redraws, recounts);
-        let text = finished::report_text(&o, &report(1_140));
+        let text = finished::report_text(&o, &report(1_140), None);
         let end = text.find("balance:    ").unwrap();
         text[..end].to_owned()
     };
@@ -798,6 +832,8 @@ fn values_by_hand_and_a_named_template_are_taken() {
             "2",
             "--sea",
             "3000",
+            "--passages",
+            "chance",
             "--look",
             "10000",
         ],
@@ -845,6 +881,10 @@ fn values_by_hand_and_a_named_template_are_taken() {
         "7:1-3,9:2-4",
         "--gate-room",
         "7",
+        "--passages",
+        "hold",
+        "--moves",
+        "9",
         "--look",
         "none",
     ]))
@@ -865,7 +905,7 @@ fn values_by_hand_and_a_named_template_are_taken() {
     assert_eq!(
         objective::options_line(&o),
         "objectives: --weight teleports=3,size=5 --sea 7:1-3,9:2-4 --gate-room 7 --work 1000 --tries 2 \
-         --attempts 3 --redraws 2 --recounts 5\n"
+         --attempts 3 --redraws 2 --recounts 5 --passages hold --moves 9\n"
     );
     // A template by its index, `#` before it or not, one of two of a name, and one whose name has
     // a line break in the table.
@@ -956,6 +996,17 @@ fn bad_objective_arguments_are_refused_with_a_message() {
             "401",
             "the generation: settings: the gates' room 401: at most 400 cells",
         ),
+        (
+            "--passages",
+            "open",
+            "--passages: `open` is not hold or chance",
+        ),
+        ("--moves", "x", "--moves: `x` is not a number in range"),
+        (
+            "--moves",
+            "65536",
+            "--moves: `65536` is not a number in range",
+        ),
         ("--work", "x", "--work: `x` is not a number in range"),
         ("--judge", "day", "--judge: `day` is not `name=number`"),
         (
@@ -1004,7 +1055,7 @@ fn bad_objective_arguments_are_refused_with_a_message() {
         (
             "--recounts",
             "65535",
-            "the generation: settings: the attempts, tries, redraws, recounts and work come to 5476231040 \
+            "the generation: settings: the attempts, tries, redraws, recounts, moves and work come to 5476231040 \
              site pairs: at most 4000000000",
         ),
         ("--look", "x", "--look: `x` is not a number in range"),

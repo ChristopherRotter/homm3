@@ -19,7 +19,7 @@ use crate::settings::{MapSize, SettingsError, Water};
 /// The objective generator's version (ADR-0032 point 8): bumped whenever the same rmg part,
 /// profile, settings and seed can give another objective map. An objective map depends on
 /// [`crate::RMG_GENERATOR_VERSION`] too, whose steps make all of it but the layout.
-pub const RMG_OBJECTIVE_VERSION: u32 = 4;
+pub const RMG_OBJECTIVE_VERSION: u32 = 5;
 
 /// The number of objectives.
 pub const AIMS: usize = LayoutObjective::ALL.len();
@@ -30,8 +30,8 @@ pub const MAX_WEIGHT: u16 = 1_000;
 
 /// The most work a whole run may ask for, in site pairs ([`Objectives::run_work`]): about 40 seconds
 /// (2026), so that settings from outside cannot ask for an endless run (ADR-0008). It is one cap for all
-/// that makes a run long, whatever multiplies what. The default preset asks for less than a fifth of it at
-/// the largest map, `sod:fair` for five sixths.
+/// that makes a run long, whatever multiplies what. The default preset asks for less than a third of it at
+/// the largest map, `sod:fair` for nine tenths.
 pub const MAX_WORK: u64 = 4_000_000_000;
 
 /// The most tries an attempt may make.
@@ -52,6 +52,11 @@ const REDRAW: u64 = 1_500;
 /// What a recount costs, the balance measured once more (RMG-AIM-031), in site pairs a cell: 4 to 6 with
 /// two players, 12 to 17 with eight, as it floods from every start.
 const RECOUNT: u64 = 16;
+
+/// What a move of the search over the kept map's obstacles costs (RMG-AIM-061), in site pairs a cell: up
+/// to 2 with two players, to 6 with eight, but nothing keeps one from flooding from every start as a
+/// recount does.
+const MOVE: u64 = RECOUNT;
 
 /// The most cells two zones may be asked to share for a gate: a square of 20, as much as a zone of
 /// a small map has.
@@ -118,6 +123,12 @@ pub struct Objectives {
     /// How often an attempt then draws some of its guards' counts again, each time from the fairest so
     /// far (RMG-AIM-031).
     pub recounts: u16,
+    /// Whether the obstacles are planned so that no guard of a passage between two zones is walked
+    /// round (RMG-AIM-060); the original leaves that to chance.
+    pub passages_hold: bool,
+    /// How many moves the search over the finished map's obstacles makes (RMG-AIM-061): each shifts
+    /// some near a guard and stays if the balance is fairer for it.
+    pub moves: u16,
     /// How the finished map's balance is judged, its bounds a gate (RMG-AIM-020 to -029).
     pub fairness: Fairness,
     /// How far a finished map may be from the look of the original's ([`crate::LookScore::score`],
@@ -140,9 +151,9 @@ impl Objectives {
     /// Checks what no search could work with (the input is untrusted): the weights at most
     /// [`MAX_WEIGHT`] and one of them above 0, the bounds, the sea's chances and its targets at most a
     /// whole, the gates' room, the attempts, the tries and the whole run's work on a map of `cells`
-    /// cells, its redraws and recounts among it ([`Objectives::run_work`]), within their caps, the
-    /// look's limit at most the worst score, then the balance ([`Fairness::check`]). The template is
-    /// checked where the templates are kept ([`crate::GenerateError::TemplateNotKept`]).
+    /// cells, its redraws, recounts and moves among it ([`Objectives::run_work`]), within their caps,
+    /// the look's limit at most the worst score, then the balance ([`Fairness::check`]). The template
+    /// is checked where the templates are kept ([`crate::GenerateError::TemplateNotKept`]).
     ///
     /// # Errors
     ///
@@ -199,12 +210,14 @@ impl Objectives {
     }
 
     /// What a whole run costs at most on a map of `cells` cells, about, in site pairs: every attempt with
-    /// its search, its tries' ported steps, what comes after them, its redraws and its recounts.
+    /// its search, its tries' ported steps, what comes after them, its redraws and its recounts; then
+    /// the moves, made on the kept map alone.
     pub fn run_work(&self, cells: u32) -> u64 {
         let again = u64::from(self.most_redraws()) * REDRAW + u64::from(self.recounts) * RECOUNT;
         let ported = u64::from(self.tries) * TRY + FINISH + again;
         let attempt = (self.work).saturating_add(u64::from(cells) * ported);
-        attempt.saturating_mul(self.attempts.into())
+        let moves = u64::from(self.moves) * MOVE * u64::from(cells);
+        (attempt.saturating_mul(self.attempts.into())).saturating_add(moves)
     }
 
     /// The sea's target with `water` ([`sea_target`]), in ten-thousandths; none without water. Of
@@ -319,6 +332,10 @@ pub struct Preset {
     pub redraws: [[[u8; 2]; 4]; 2],
     /// The recounts likewise.
     pub recounts: [[[u16; 2]; 4]; 2],
+    /// Whether the passages hold.
+    pub passages_hold: bool,
+    /// The search's moves likewise.
+    pub moves: [[[u16; 2]; 4]; 2],
     /// How the balance is judged, but for the days two enemies should be apart.
     pub fairness: Fairness,
     /// Those days, per size ([`Fairness::apart`]).
@@ -360,6 +377,8 @@ impl Preset {
             attempts: self.attempts,
             redraws: self.redraws[units][size][levels],
             recounts: self.recounts[units][size][levels],
+            passages_hold: self.passages_hold,
+            moves: self.moves[units][size][levels],
             fairness: Fairness {
                 apart: self.apart[size],
                 ..self.fairness
