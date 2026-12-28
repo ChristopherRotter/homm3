@@ -30,6 +30,11 @@ pub fn catalogue(tables: &Tables, archives: &Lods, exe: &[u8]) -> Result<Catalog
     let path = text::default_keys();
     let keys = text::read_keys(&path, tables)?;
     let own = text::own_pack(&path, &keys)?;
+    // A synthetic installation holds no text: each key is its own.
+    #[cfg(test)]
+    if archives.lods().is_empty() {
+        return Ok(Catalogue { packs: vec![own] });
+    }
     let texts = text::tables(&keys, |name| archives.lookup(name), exe)?;
     let (original, problems) = Pack::original(&keys, &texts);
     match problems.first() {

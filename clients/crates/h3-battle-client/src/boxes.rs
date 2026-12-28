@@ -4,7 +4,7 @@
 //! M6 T5b2a (design §12.19): Auto Combat's question and offer to the human ([`question`]).
 
 use h3_content_battle::BattleRuleset;
-use h3_protocol::wire::{Command, Manifest, Observation, OwnHero, Sex, Side};
+use h3_protocol::wire::{Command, Manifest, Observation, Sex, Side};
 use h3_render::Bugs;
 use h3_ui::text::{Args, Catalogue};
 use h3_view::book;
@@ -50,7 +50,8 @@ pub enum Asked {
     /// closes the battle's screen, or (E17 M6 T5c) opens Eagle Eye's message first.
     Result,
     /// A box of Eagle Eye's message after the result window (E17 M6 T5c, design §12.21;
-    /// `eagle_eye_message` 0x476FE0, `crate::results::eagle_eye`): over the screen darkened as
+    /// `eagle_eye_message` 0x476FE0, `crate::results::eagle_eye`) or of the captured artifacts' after it
+    /// (T5e; `captured_artifacts_message` 0x4772B0, `crate::results::captured`): over the screen darkened as
     /// the window was; its OK (Enter) opens the next box, the last one's closes the battle's
     /// screen.
     EagleEye,
@@ -70,6 +71,10 @@ pub enum Asked {
     /// Auto Combat's offer after the question's OK (E17 M6 T5b2a; 0x478160, GENRLTXT 130 with
     /// the gold's picture): its OK the Surrender, its Cancel the Retreat.
     Offer,
+    /// Whether to assemble this combination, which the beaten hero's artifacts complete
+    /// (`hero_give_artifact` 0x4E3070 from `battle_end` 0x477782, E24 design-m6 §6.48): over the
+    /// battle as it ended, before the result window; either answer the host's.
+    Assemble(u16),
 }
 
 impl Asked {
@@ -206,6 +211,24 @@ pub fn answered(asked: Asked, id: u16, catalogue: &Catalogue) -> Answered {
     }
 }
 
+/// The question whether to assemble combination `whole` ([`Asked::Assemble`]; E24 design-m6 §6.48:
+/// GENRLTXT 733 with its name), with its picture (type 8) of the artifacts' DEF `def`, of `size`.
+pub fn assembly(
+    whole: u16,
+    catalogue: &Catalogue,
+    (def, size): (&str, [i32; 2]),
+) -> (String, Picture) {
+    let name = catalogue.text(&format!("artifact.{whole}"), &Args::new());
+    let args = Args::new().text("combination", &name);
+    let picture = Picture {
+        def: def.to_owned(),
+        frame: u32::from(whole),
+        size,
+        caption: name,
+    };
+    (catalogue.text("result.assemble", &args), picture)
+}
+
 /// Auto Combat's `question` to the human whose side `own` is (its own view; E17 M6 T5b2a,
 /// design §12.19), its hero's name from the manifest's `hero_types` through `catalogue`: whether
 /// to retreat (GENRLTXT 414 with the name, no picture), or to save the army for the price
@@ -323,18 +346,16 @@ pub struct HeroFacts {
     pub name: String,
     /// It is female: its sex on the map, else its hero type's (the Summons' pronoun).
     pub female: bool,
-    /// It forbids every cast (the Orb of Inhibition: its side's `OwnHero::no_casting`), as far as
-    /// the seat knows it.
+    /// It forbids every cast (the Orb of Inhibition: `SideView::forbids_casting`).
     pub forbids: bool,
-    /// The highest spell level it allows (Recanter's Cloak: `OwnHero::level_limit`), as far as
-    /// the seat knows it.
+    /// The highest spell level it allows (Recanter's Cloak: `SideView::spell_level_limit`).
     pub level_limit: Option<u8>,
 }
 
 /// What the spell book button's and the aim's entry's refusals read (E17 M6 T5a, design §12.17):
-/// the battle's facts as the side to act may know them. Local play knows every one (both sides'
-/// own views); a server's seat its own hero's magic alone ([`seat_magic`]; gap G1, CLT-STUB-1:
-/// the other hero's Orb and Cloak show no box until the wire carries them).
+/// the battle's facts as the side to act may know them, the same in local play and at a server's
+/// seat (the user, 2026-11-05): each side's hero's Orb and Cloak are public (`SideView`'s two
+/// facts, protocol v69; gap G1).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Facts {
     /// The battle is at an anti-magic garrison (`Observation::anti_magic`).
@@ -364,9 +385,7 @@ pub type Names<'a> = (&'a Manifest, &'a Tables, &'a Catalogue);
 
 impl Facts {
     /// The facts of the battle the side to act sees in its own observation `own`, its opening
-    /// `first` (the natives), each side's hero's private part `magic` as far as the seat knows it
-    /// (local play: both sides' own views; a server's seat: its own, [`seat_magic`]) and the
-    /// battle's `ruleset` when the game's content is the client's own (the field's level limit,
+    /// `first` (the natives) and the battle's `ruleset` when the game's content is the client's own (the field's level limit,
     /// the stack limit; else Cursed Ground by its key and the original's 20), named by `names`.
     /// The side to act is the active stack's controller (+0x132C0, as the engine's
     /// `side_to_act`: a hypnotized stack's turn is its controller's, whose hero casts), else the
@@ -374,7 +393,6 @@ impl Facts {
     pub fn of(
         own: &Observation,
         first: &Observation,
-        magic: [Option<&OwnHero>; 2],
         ruleset: Option<&BattleRuleset>,
         (manifest, tables, catalogue): Names<'_>,
     ) -> Self {
@@ -398,8 +416,8 @@ impl Facts {
             Some(HeroFacts {
                 name,
                 female,
-                forbids: magic[i].is_some_and(|m| m.no_casting),
-                level_limit: magic[i].and_then(|m| m.level_limit),
+                forbids: own.sides[i].forbids_casting,
+                level_limit: own.sides[i].spell_level_limit,
             })
         });
         let field_level = match ruleset {
@@ -439,23 +457,9 @@ impl Facts {
     }
 }
 
-/// Each side's hero's magic limits as a seat on a server knows them from its own view `own` (E17
-/// M6 T5a, design §12.17, gap G1): its own hero's (`OwnHero`, private) alone; the other side's
-/// none, so its Orb of Inhibition (684) and Recanter's Cloak (537) show no box there, where local
-/// play shows them (the entry's box instead, e.g. 186 or 713, or a wall's aim with every hex
-/// refused). The user (2026-11-05) requires a server's game to behave as a local one: the battle
-/// and server lanes are to put each side's two facts (forbids casting, spell level limit) on the
-/// wire, read here once they are.
-pub fn seat_magic(own: &Observation) -> [Option<OwnHero>; 2] {
-    let mut magic = [None, None];
-    // stub: CLT-STUB-1 (the other side's forbids-casting and level-limit facts, once on the wire)
-    magic[usize::from(own.viewer == Side::Defender)] = own.own_hero.clone();
-    magic
-}
-
 /// The box the spell book button shows instead of the book (`hero_book_button` 0x59E900's tests
 /// 3 and 4; E17 M6 T5a, design §12.17): an anti-magic garrison (GENRLTXT 685), else the Orb of
-/// Inhibition on a hero the seat knows wears it, the attacker tested first (684 with the wearer's
+/// Inhibition on a hero who wears it, the attacker tested first (684 with the wearer's
 /// name and the Orb's); none: the book opens.
 pub fn before_book(facts: &Facts, catalogue: &Catalogue) -> Option<String> {
     if facts.garrison {
@@ -941,7 +945,7 @@ mod tests {
         // (male), no field limit, no fort; the ruleset's limit of 20 records.
         let (ruleset, own, manifest) = opening_of("msg-mine");
         let names = (&manifest, &tables, &c);
-        let facts = Facts::of(&own, &own, [None, None], Some(&ruleset), names);
+        let facts = Facts::of(&own, &own, Some(&ruleset), names);
         assert!(facts.natives && !facts.fort && !facts.garrison);
         assert_eq!((facts.side, facts.records, facts.limit), (0, 2, 20));
         assert_eq!(facts.field_level, None);
@@ -951,23 +955,22 @@ mod tests {
         // Cursed Ground by the ruleset (level 1) or, without it, by the field's key.
         let (ruleset, own, manifest) = opening_of("msg-cursed");
         let names = (&manifest, &tables, &c);
-        let facts = Facts::of(&own, &own, [None, None], Some(&ruleset), names);
+        let facts = Facts::of(&own, &own, Some(&ruleset), names);
         assert_eq!(facts.field_level, Some(1));
         assert!(!facts.natives);
-        let facts = Facts::of(&own, &own, [None, None], None, names);
+        let facts = Facts::of(&own, &own, None, names);
         assert_eq!((facts.field_level, facts.limit), (Some(1), 20));
         // A siege with a Fort, Valeska female by her type, unless her map says otherwise; the
         // heroes' magic as known; the side's summoned elemental by its original number.
         let (ruleset, mut own, manifest) = opening_of("msg-remove");
         let names = (&manifest, &tables, &c);
-        let mut magic = own.own_hero.clone().unwrap();
-        (magic.no_casting, magic.level_limit) = (true, Some(2));
+        (own.sides[0].forbids_casting, own.sides[0].spell_level_limit) = (true, Some(2));
         let fire = ruleset
             .creature_by_key("base:fire_elemental")
             .unwrap()
             .raw();
         own.sides[0].summoned = Some(fire);
-        let facts = Facts::of(&own, &own, [Some(&magic), None], Some(&ruleset), names);
+        let facts = Facts::of(&own, &own, Some(&ruleset), names);
         assert!(facts.fort);
         let valeska = facts.heroes[0].clone().unwrap();
         assert!(valeska.female && valeska.forbids);
@@ -978,10 +981,10 @@ mod tests {
         assert_eq!(facts.hero(), "hero.base:valeska");
         let hero = own.sides[0].hero.as_mut().unwrap();
         hero.sex = Some(Sex::Male);
-        let facts = Facts::of(&own, &own, [None, None], Some(&ruleset), names);
+        let facts = Facts::of(&own, &own, Some(&ruleset), names);
         assert!(!facts.heroes[0].as_ref().unwrap().female);
         own.sides[0].hero.as_mut().unwrap().sex = Some(Sex::Female);
-        let facts = Facts::of(&own, &own, [None, None], Some(&ruleset), names);
+        let facts = Facts::of(&own, &own, Some(&ruleset), names);
         assert!(facts.heroes[0].as_ref().unwrap().female);
         // No active stack: the viewer's side; no hero: no name; a creature the record does not
         // know: no elemental.
@@ -989,7 +992,7 @@ mod tests {
         own.viewer = Side::Defender;
         own.sides[1].hero = None;
         own.sides[1].summoned = Some(u16::MAX);
-        let facts = Facts::of(&own, &own, [None, None], Some(&ruleset), names);
+        let facts = Facts::of(&own, &own, Some(&ruleset), names);
         assert_eq!((facts.side, facts.hero()), (1, ""));
         assert_eq!(facts.summoned, None);
     }
@@ -1015,7 +1018,7 @@ mod tests {
         let raw = |key: &str| ruleset.creature_by_key(key).unwrap().raw();
         own.sides[0].summoned = Some(raw("base:water_elemental"));
         own.sides[1].summoned = Some(raw("base:fire_elemental"));
-        let mut facts = Facts::of(&own, &own, [None, None], Some(&ruleset), names);
+        let mut facts = Facts::of(&own, &own, Some(&ruleset), names);
         assert_eq!(facts.side, 1);
         let defender = facts.heroes[1].clone().unwrap();
         assert_ne!(defender.name, facts.heroes[0].as_ref().unwrap().name);
@@ -1035,63 +1038,44 @@ mod tests {
     }
 
     #[test]
-    fn a_seat_on_a_server_knows_its_own_hero_s_magic_alone() {
-        // E17 M6 T5a (`Battle::facts`' server branch; gap G1, CLT-STUB-1): the seat's own hero's
-        // limits filled, the other side's none (its Orb shows no 684 there), the public facts
-        // (the garrison, Cursed Ground by its key without the ruleset) present all the same.
+    fn a_seat_on_a_server_knows_both_heroes_orb_and_cloak() {
+        // Gap G1 (E17 M6 T5a; the user, 2026-11-05: a server's game behaves as a local one): a
+        // seat's own view alone, without the ruleset, gives both sides' limits; Cursed Ground is
+        // known by its key.
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let tables = crate::assets::load(&dir.join("assets"), crate::assets::ALL).unwrap();
         let c = refusals_catalogue();
         let (_, mut own, manifest) = opening_of("msg-cursed");
         let names = (&manifest, &tables, &c);
         assert_eq!(own.viewer, Side::Attacker);
-        let mine = own.own_hero.as_mut().unwrap();
-        (mine.no_casting, mine.level_limit) = (true, Some(3));
+        // The other side's hero wears both.
+        (own.sides[1].forbids_casting, own.sides[1].spell_level_limit) = (true, Some(2));
         own.anti_magic = true;
-        let magic = seat_magic(&own);
-        assert_eq!(magic, [own.own_hero.clone(), None]);
-        let [attacker, defender] = &magic;
-        let facts = Facts::of(
-            &own,
-            &own,
-            [attacker.as_ref(), defender.as_ref()],
-            None,
-            names,
-        );
-        assert!(facts.garrison);
+        let facts = Facts::of(&own, &own, None, names);
         assert_eq!((facts.field_level, facts.limit), (Some(1), 20));
-        let hero = facts.heroes[0].clone().unwrap();
-        assert!(hero.forbids);
-        assert_eq!(hero.level_limit, Some(3));
-        assert!(
-            facts.heroes[1]
-                .iter()
-                .all(|h| !h.forbids && h.level_limit.is_none())
-        );
+        let [mine, other] = facts.heroes.clone().map(Option::unwrap);
+        assert_eq!((mine.forbids, mine.level_limit), (false, None));
+        assert_eq!((other.forbids, other.level_limit), (true, Some(2)));
         assert_eq!(before_book(&facts, &c).unwrap(), "Garrison.");
+        // 684 names its wearer, 537 the acting side's hero (off Cursed Ground, whose 748 comes
+        // first).
         let open = Facts {
             garrison: false,
+            field_level: None,
             ..facts
         };
         assert_eq!(
             before_book(&open, &c).unwrap(),
-            format!("{} wears Orb", hero.name)
+            format!("{} wears Orb", other.name)
         );
-        // The other side's hero unknown: no box for it.
-        let unknown = Facts::of(&own, &own, [None, None], None, names);
         assert_eq!(
-            before_book(
-                &Facts {
-                    garrison: false,
-                    ..unknown
-                },
-                &c
-            ),
-            None
+            after_book(&open, (17, 3), Bugs::Fixed, &c).unwrap(),
+            format!("Cloak stops {}", mine.name)
         );
-        // The defender's seat: its own hero's alone.
-        own.viewer = Side::Defender;
-        assert_eq!(seat_magic(&own), [None, own.own_hero.clone()]);
+        // Neither worn: the book opens.
+        own.anti_magic = false;
+        own.sides[1].forbids_casting = false;
+        assert_eq!(before_book(&Facts::of(&own, &own, None, names), &c), None);
     }
 
     #[test]
@@ -1142,13 +1126,7 @@ mod tests {
                 .unwrap();
         let manifest = h3_view::record::parse(&record).unwrap().header.manifest;
         let c = refusals_catalogue();
-        let facts = Facts::of(
-            &own,
-            &first,
-            [None, None],
-            Some(&ruleset),
-            (&manifest, &tables, &c),
-        );
+        let facts = Facts::of(&own, &first, Some(&ruleset), (&manifest, &tables, &c));
         assert_eq!(facts.summoned.as_ref().map(|s| s.0), Some(114));
         for bugs in [Bugs::Fixed, Bugs::Original] {
             let text = after_book(&facts, (68, 5), bugs, &c).unwrap();

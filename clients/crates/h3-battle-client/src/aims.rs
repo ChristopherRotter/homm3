@@ -7,7 +7,7 @@ use h3_battle::{BattleSide, BattleState, CastTarget, CastTargets, Viewer};
 use h3_content_battle::BattleRuleset;
 use h3_content_battle::SpellTarget;
 use h3_protocol::map;
-use h3_protocol::wire::{Observation, OwnHero};
+use h3_protocol::wire::Observation;
 use h3_view::mouse::aim::{Aim, Area, Target};
 use h3_view::mouse::{COLUMNS, ROWS};
 use h3_view::tables::Tables;
@@ -155,15 +155,6 @@ pub fn nowhere(ruleset: Option<&BattleRuleset>, spell: u16, mastery: u8) -> Aim 
         Some(ruleset) => engine_part(ruleset, spell, mastery.min(3), Vec::new(), false),
         None => bare((spell, mastery, false), Vec::new()),
     }
-}
-
-/// Each side's hero's private part in `state` (the attacker's, the defender's), from each side's
-/// own view (E17 M6 T5a, design §12.17: local play knows both heroes' Orb and Cloak, which the
-/// engine folds into `no_casting` and `level_limit`).
-#[must_use]
-pub fn magic(state: &BattleState, ruleset: &BattleRuleset) -> [Option<OwnHero>; 2] {
-    [BattleSide::Attacker, BattleSide::Defender]
-        .map(|side| map::observe(state, ruleset, Viewer::Side(side)).own_hero)
 }
 
 /// An aim without the ruleset's part (a server's game of other content): no area, aimed at a
@@ -401,13 +392,11 @@ mod tests {
     }
 
     #[test]
-    fn a_wall_with_no_free_hex_aims_at_nothing_and_both_heroes_magic_is_known_here() {
+    fn a_wall_with_no_free_hex_aims_at_nothing() {
         // E17 M6 T5a (design §12.17): a wall's aim with no target, the ruleset's part with the
-        // game's own content, the bare one without; local play reads each side's own view.
+        // game's own content, the bare one without.
         let scenario = repo().join("clients/situations/seq-shade-wall.toml");
-        let (ruleset, setup) =
-            crate::scenario::battle(&scenario, &repo().join("packs"), 1).unwrap();
-        let state = BattleState::new(&ruleset, &setup, 1).unwrap();
+        let (ruleset, _) = crate::scenario::battle(&scenario, &repo().join("packs"), 1).unwrap();
         let fire = ruleset.spell_by_key("base:fire_wall").unwrap().raw();
         let aim = nowhere(Some(&ruleset), fire, 5);
         assert!(aim.targets.is_empty() && !aim.stacks && aim.area.is_none());
@@ -415,10 +404,5 @@ mod tests {
         let bare = nowhere(None, fire, 1);
         assert!(bare.targets.is_empty() && !bare.stacks);
         assert_eq!((bare.level, bare.mastery), (0, 1));
-        let [attacker, defender] = magic(&state, &ruleset);
-        let (attacker, defender) = (attacker.unwrap(), defender.unwrap());
-        assert!(!attacker.no_casting && attacker.level_limit.is_none());
-        assert_eq!(attacker.spell_book.len(), 2);
-        assert_eq!(defender.spell_book.len(), 1);
     }
 }

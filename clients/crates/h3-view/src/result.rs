@@ -72,6 +72,9 @@ pub struct ResultLayout {
     pub creatures: String,
     /// A loss's picture (`cprsmall.def`, 32 × 32, the frame its original id + 2).
     pub losses: String,
+    /// The captured artifacts' pictures after the window (`artifact.def`, the frame the artifact's
+    /// number; [`crate::captured`]).
+    pub artifacts: String,
     /// The OK's back (`Box64x30.pcx`).
     pub button_back: String,
     /// The OK (`iOkay.def`).

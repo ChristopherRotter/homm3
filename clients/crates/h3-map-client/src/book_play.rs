@@ -27,8 +27,7 @@
 //!   once in-process; a server's answer later, the book shown meanwhile and its inputs dropped.
 //! - **The memory** (`h3_ui::book::Memory`, the original's 0x684B40): the session's
 //!   (`Session::book_memory`, one per play session), given back at the close (`keep_book`) for
-//!   the next book on the map, the cast button's or a hero screen's; the battles' book keeps its
-//!   own (`MCL-STUB-108`).
+//!   the next book, the cast button's, a hero screen's or a battle's (`crate::battles::Battles::book`).
 //! - **The cursor** the book's (`crdeflt.def` frame 1 over an item, 0 elsewhere,
 //!   [`Dialog::cursor_frame`]), the default arrow under an OK box, none under a held box.
 //!
