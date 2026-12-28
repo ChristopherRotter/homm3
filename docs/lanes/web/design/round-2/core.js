@@ -245,7 +245,7 @@ const TOUR = [['lobby', 'Lobby'], ['queue', 'Queue and match'], ['ladder', 'Ladd
 function strip() {
   const now = location.hash.slice(1) || 'lobby', known = TOUR.some(t => t[0] === now), s = H.screens[view], v = s?.versions;
   $('#strip').innerHTML = `<b>Round 2</b><button data-step="-1" aria-label="Previous screen">\u2039</button><button data-step="1" aria-label="Next screen">\u203a</button><label><span class="w">Screen</span><select id="st-s">${known ? '' : '<option selected>\u2026</option>'}${TOUR.map(([h, n]) => `<option value="${h}"${h === now ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`
-    + (v ? `<label>${v.map(([k, n]) => `<button data-version="${k}" aria-pressed="${H.version(view) === k}">${k.toUpperCase()}: ${n}</button>`).join('')}</label>` : '')
+    + (v ? `<span class="g" role="group" aria-label="Version">${v.map(([k, n]) => `<button data-version="${k}" aria-pressed="${H.version(view) === k}">${k.toUpperCase()}: ${n}</button>`).join('')}</span>` : '')
     + (view === 'lobby' ? `<label><span class="w">Night</span><select id="st-n"><option value="quiet"${H.night === 'quiet' ? ' selected' : ''}>12 tables</option><option value="busy"${H.night === 'busy' ? ' selected' : ''}>200 tables</option></select></label>` : '')
     + `<label><span class="w">Theme</span><select id="st-t">${['auto', 'dark', 'light'].map(t => `<option${t === theme ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
 }

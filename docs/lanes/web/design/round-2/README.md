@@ -71,3 +71,25 @@ square; what you press is round; what you can sit on is a hexagon.
 - Everything played is handed over to the client (`H.handover`). A ranked table that has not
   started shows "Player".
 - Every percentage stands beside its number of games. Numbers are `.num`, spaces by `H.num`.
+
+## The review
+
+Online for the user (private): https://claude.ai/artifact/GEAGCNv4CtbhcKNLmEjyyJ. The black strip on top
+is the prototype's: screen, version, a quiet or a busy night, theme.
+
+**Checked** (Chromium): every screen in dark and light at 390, 1024 and 1440 px, no script error, nothing
+wider than the window; every inner link leads to a page; search, join, create, the queue's seven steps;
+contrast of all page text against what lies behind it (the canvas of the hall is not measured).
+**Not checked:** Firefox, Safari, a screen reader, a real phone, a real graphics card (the hall with 200
+tables is drawn in software here).
+
+**Recommended:** the lobby's version B (the hall is the page, the match a banner in it) and the ladder's
+version A (to scale: a gap in rating is a gap on the page).
+
+**Known weak spots:** the small distance numbers on the dark griffin page (about 3.4:1 without their
+outline); between 760 and 940 px version B's hall has to be dragged; the ladder's ± is only a glow on a
+phone; the lower half of a player's page and the 28 days of `#stats` are the plainest parts; one replay,
+one post and one creature are written out, the others say so.
+
+**Invented here, to be decided before they are built:** the queue's rating window (±100, 50 more every
+10 s, at most ±350); what happens after a declined or missed match; a rank from ±150 on.
