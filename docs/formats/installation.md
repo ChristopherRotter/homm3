@@ -2450,7 +2450,7 @@ free. A branch for a siege of town type 6 on the game version (0x466147 to 0x466
 followed. 0x4668A0 draws the 34 absolute records the same way and returns the hexes it blocked,
 0 when no record has the mask's bit. The engine draws once among the candidates that fit where
 these samplers draw until one fits: the same chances, other draws (and its stream, not the
-tile's seed). The opening spells (§7.24) are cast as kind 2, and 0x59FE98 to 0x59FECD gives
+tile's seed); since 2026-12-28 the original's own draws from the tile under ADV-QUIRK-5 (§7.66). The opening spells (§7.24) are cast as kind 2, and 0x59FE98 to 0x59FECD gives
 every kind but 0 its mastery argument, 3 on field 1: the engine raises them as the creatures'
 casts since this review.
 
@@ -6357,8 +6357,9 @@ Fire Wall's triggers. Fix candidate D-3 (re-hashes every replay that casts or ro
 built** (2026-12-01). The battle's draws are not meant to follow the original's stream: the fidelity
 target leaves differences to the random seed and rollouts and makes no bit-exact replay a goal
 (`docs/04-rules-and-sources.md` §1), the engine draws from its own generator (ADR-0003 §7; the
-original's `CrtRand` only for the map generator's port, ADR-0029 point 3), the obstacles' generator
-draws once where the original draws until a type fits (BAT-GEO-004), and draw-exactness is a non-goal
+original's `CrtRand` only for the map generator's port, ADR-0029 point 3, and since 2026-12-28 for a
+map battle's obstacles, below), the obstacles' generator elsewhere draws once where the original draws
+until a type fits (BAT-GEO-004), and draw-exactness is a non-goal
 of the computer's policy (ADR-0027 point 5, E23). No chance moves, so nothing is changed.
 
 **One candidate, no draw.** catapult_turn's automatic aim calls `random_between(1, k)` among the
@@ -6380,17 +6381,53 @@ blocks an earlier one's anchor, nor anchors there**; an absolute obstacle sets o
 inserts the blocked tiles alone, `lib/battle/BattleInfo.cpp` L252-L287); the wiki is silent.
 BAT-Q50 (1) chose the original's generator over VCMI's: since 2026-12-01 (D-5) `placement` refuses
 an anchor or a blocked hex among the hexes blocked and the earlier usual obstacles' anchors. (§7.15's
-removal of a hex two obstacles share then concerns the engine's own draws only.) **Draw-exactness**, for
-ADV-QUIRK-5's "the layouts match the original's": the C runtime's `rand` seeded at 0x463A08 from
-the tile, then 0x466290's draws (random(5, 12), random(1, 100), the absolute sampler, the type
-sampler over 0 to 90 set up once, an anchor sampler over 18 to 168 per tried type, each through
-0x50C740's `rand() % n`), with the anchor test above, over the tables in their order (91 usual
-types, 34 absolute; the packs' order must equal them). `h3_kernel::rng::CrtRand` exists (ADR-0029
-point 3). Not read: the draws between the seed and the obstacles (0x463A08 to 0x466290). The
-Stronghold's siege branch (0x466147) is E11's (`docs/epics/E11-historical-rules.md`, TWN-STUB-8).
-Out of scope here: a task of its own, about 300 lines and a seam (the generator fed a `CrtRand`
-seeded from the tile under ADV-QUIRK-5, `cross-lane` with the adventure lane), its oracle
-MCL-Q49's observation (`battle-won`'s Peasants on (5, 4): a pond, rocks and a stump).
+removal of a hex two obstacles share then concerns the engine's own draws only.)
+
+**Draw-exactness (MCL-Q49, read and built 2026-12-28).** Every draw of the C runtime's `rand` from
+the tile's seed to the last obstacle, in order; `random(a, b)` is 0x50B230's `a + rand() % (b - a +
+1)`, and a sampler (0x50C6E0, 0x50C740) draws `rand() % n` over its `n` values not drawn yet, in
+ascending order, nothing for the last one left:
+1. battle_side_setup 0x4639F0: `srand(110291 x + 167801 y + 81569)` (0x463A08, the call 0x463A26).
+   No draw in its rest (the battlefield 0x4643B0 and its picture 0x4646D0 among it) nor in
+   adventure_battle's up to the battle's start (ai_battle_army_split 0x42DB20 at 0x4AE290 and
+   0x4AE2B8, the screen's managers).
+2. battle_start 0x462A20: **one draw, in a shown battle only**, `random(1, 8)` at 0x462AEF, the
+   opening sound (`battle%02d.wav`, less 1). A hidden battle (battle_is_hidden's test, inlined at
+   0x462A78 to 0x462AE3) jumps over it to 0x462B26 and draws nothing. None between it and the
+   obstacles: the sound's start, the fade, the message pump, the heroes 0x463370, the turrets'
+   records 0x466C50, battle_start_setup 0x463C60 with the stacks 0x463600 and their graphics (the
+   closure over their direct calls reaches neither `rand` 0x617E5C nor `srand` 0x617E4F, its
+   indirect calls looked over by hand; window_procedure's `srand` 0x4F7C40 is the window's creation).
+3. battle_obstacles 0x466290: nothing with the bank flag +0x53C5; the walls and a Tower's mines, and
+   the two boats' 32 hexes, without a draw. Else `random(5, 12)` hexes to block (0x466776), then
+   `random(1, 100)` (0x4667C5); at 40 or less place_absolute_obstacles 0x4668A0: a sampler over the
+   34 records until one has the mask's bit.
+4. The usual obstacles: a sampler over the 91 types, set up once (0x4667F8); while the count is not
+   reached, it draws until a type has the mask's bit, and place_usual_obstacles 0x466010 draws from a
+   new sampler over the anchors 18 to 168 until one passes; a type whose anchors ran out is passed
+   over. place_battle_object 0x4669B0 draws nothing.
+5. A Stronghold's siege with a Citadel or a Castle under RoE or AB rules (0x4662DD): `random(10, 16)`
+   hexes, **no** `random(1, 100)` and no absolute obstacle (0x4667A7 to 0x4667B9), then step 4 with
+   the walls' limit in 0x466010 (0x466147 to 0x466194). Not built (TWN-STUB-8).
+
+VCMI 1.7.5 (`BattleInfo::setupBattle`, L202 to L294) has the same seed, the same first draw
+(`r.rand(1,8)`, "battle sound ID to play") and the same samplers, but runs them over both tables at
+once, a new type sampler per obstacle. The engine: `terrain::generate_original_obstacles`, fed
+`h3_kernel::rng::CrtRand` as `h3_game`'s `tile_draws` leaves it, under ADV-QUIRK-5 (`faithful`);
+every other caller keeps the engine's one draw among the candidates that fit. The samplers' numbers
+are the tables' places, so the ruleset's order must be theirs: the packs with `sod` give 91 usual and
+34 absolute types in it (each record compared with the executable's: the masks, the size and the
+blocked hexes; the test `the_packs_hold_the_obstacle_types_in_the_originals_order`); without the
+`sod` pack 61 and 29 are left and the draws differ (BAT-STUB-25).
+
+*Compared with every recorded battle* (`h3-pack-battle`, `tests/original_obstacles.rs`): equal in
+all. `battle-won`'s Peasants on (5, 4), on grass: a stump (type 21, `ObGSt01`, on hex 164), rocks (20,
+`ObGRk01`, 139 and 140) and a pond (22, `ObGrS01`, 126 to 129 and 143 to 146), MCL-Q49's three; the
+21 battlefields of `clients/situations/` (102 scenarios on all nine terrains and ten special
+battlefields, two with an absolute obstacle), piece by piece with the anchors; and the 14
+battlefields read from memory (`experiments/results/`, E08's batches 8a to 12a) hex by hex, a
+monster's on its own tile (E8-13: (8, 63)), a guarded event's on the event's (E8-14: (11, 68)). All
+are shown battles: a hidden one's layout, which starts one draw earlier, rests on the reading alone.
 
 **The corpse limit.** stack_death 0x444120 appends a dead stack (not sacrificed or summoned,
 0x4442C5) to its position hex's corpse list and, for a two-hex stack, its other hex's, only when

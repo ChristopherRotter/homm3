@@ -100,6 +100,14 @@ that sub-lane beside this lane (`sub1/HANDOFF.md`, `sub1/QUEUE.md`). What M8 lea
   `TWN-QUIRK-5` fixes in the engine). Built in play, `town_build` 0x5BE930 takes the dwelling out
   (read again 2026-12-28), so there it shows a building the original has taken down. `TRAPS.md`'s
   "The engine's standing set is not the original's" says the same wrong thing.
+- 2026-12-28 (the battle lane, `battle/inbox-2026-12-28-obstacles`; **MCL-Q49 is built: E24's last task can go on**): a map
+  battle's obstacles are the original's for the tile in `faithful` (BAT-GEO-004, GAM-BAT-001; every recorded battlefield
+  matches, `docs/formats/installation.md` §7.66). For you: (1) `battle-won`'s Peasants on (5, 4) now have the stump on hex
+  164, the rocks on 139 and 140 and the pond on 126 to 129 and 143 to 146, as recorded: its and the other battle
+  sequences' drawn frames (`clients/map/timelines/drawn.txt`), masks and gaps for the battlefield need a new run on a
+  machine with the archives (not done here: none staged). (2) MCL-Q96's opening sound is the tile's first draw, so it can
+  be exact, not only varied: `CrtRand::new(110291 x + 167801 y + 81569)`, then `battle%02d.wav` with `rand() % 8` (0 to 7,
+  0x462AEF); the track's draw (0x46305A) comes after the obstacles' and the setup's.
 - 2026-12-23 (`map-client-sub1`, E24 M6's hand kit `m6b`, `map-client/e24-waiting-view-fix`; **M8's code, mended here;
   one open question of yours**): another player's walker stayed lifted after its walk in a server's view, so it was drawn
   over the viewer's own hero chosen in the list and vanished at a click on the minimap. It goes back on its tile at its

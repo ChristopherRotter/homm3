@@ -12,7 +12,9 @@ use core::cmp::Ordering;
 use h3_adventure::{
     BattleStart, Combatant, Defender, Pos, TileRand, Viewers, split, split_with_second,
 };
-use h3_battle::{BattleState, Command, Event, Visibility, generate_setup_obstacles};
+use h3_battle::{
+    BattleState, Command, Event, Visibility, generate_original_obstacles, generate_setup_obstacles,
+};
 use h3_content::{
     COMPUTER_QUICK_BATTLE, FULL_BP, Formation, OBSTACLES_FROM_TILE, ORIGINAL_COMPUTER_SLIPS,
     Ruleset, SINGLE_PRECISION_RATES, SPLIT_FROM_TILE,
@@ -26,6 +28,7 @@ use h3_heroes::{
     learns_spell, lost_war_machine, max_mana, necromancy, next_capture, war_machines,
 };
 use h3_kernel::arith::{SINGLE_BITS, X87, mul_div_floor};
+use h3_kernel::rng::CrtRand;
 use h3_kernel::{CanonicalHash, Rng, StateHasher};
 
 use super::quick::Decided;
@@ -160,17 +163,24 @@ impl<S: Sink> h3_battle::Sink for BattleSink<'_, S> {
     }
 }
 
-/// The seed of a battle's obstacles from its tile under `ADV-QUIRK-5` (GAM-BAT-001): the
-/// original's 110 291 x + 167 801 y + 81 569 in 32-bit arithmetic, the level not included (code
-/// 0x463A08; survey `E08-battles.md` §4.2).
-fn tile_seed(tile: Pos) -> u64 {
+/// The original's draws for the obstacles of the battle at `tile` under `ADV-QUIRK-5`
+/// (GAM-BAT-001): its C runtime's `rand`, seeded with 110 291 x + 167 801 y + 81 569 in 32-bit
+/// arithmetic, the level not included (code 0x463A08; survey `E08-battles.md` §4.2), as it stands
+/// when the obstacles are placed. The one draw between is the shown battle's opening sound, one of
+/// eight (`random(1, 8)` at 0x462AEF); a `hidden` battle plays none (`installation.md` §7.66).
+// rule: GAM-BAT-001
+fn tile_draws(tile: Pos, hidden: bool) -> CrtRand {
     let (x, y) = (u32::from(tile.x), u32::from(tile.y));
-    u64::from(
+    let mut rand = CrtRand::new(
         110_291u32
             .wrapping_mul(x)
             .wrapping_add(167_801u32.wrapping_mul(y))
             .wrapping_add(81_569),
-    )
+    );
+    if !hidden {
+        rand.rand();
+    }
+    rand
 }
 
 impl GameState {
@@ -401,8 +411,9 @@ impl GameState {
                 ..facts
             }
         });
-        // ADV-QUIRK-5 (`faithful`): the obstacles from the tile; else the stream's draw after the
-        // battle's seed (and a monster's split).
+        // ADV-QUIRK-5 (`faithful`): the obstacles from the tile, with the original's own draws
+        // ([`tile_draws`]); else the engine's, from the stream's draw after the battle's seed (and
+        // a monster's split).
         let stream = &mut self.players[player.index()].rng;
         let seed = stream.next_u64();
         let defender = match &start.defender {
@@ -489,13 +500,13 @@ impl GameState {
                 }
             }
         }
-        let obstacles = if core.quirks().is_enabled(OBSTACLES_FROM_TILE) {
-            tile_seed(start.tile)
+        setup.obstacles = if core.quirks().is_enabled(OBSTACLES_FROM_TILE) {
+            let mut rand = tile_draws(start.tile, hidden);
+            generate_original_obstacles(rules.battle(), &setup, &mut rand)
         } else {
-            stream.next_u64()
+            let mut rng = Rng::from_seed(stream.next_u64());
+            generate_setup_obstacles(rules.battle(), &setup, &mut rng)
         };
-        setup.obstacles =
-            generate_setup_obstacles(rules.battle(), &setup, &mut Rng::from_seed(obstacles));
         let heroes = sides.map(|side| side.map(|side| side.hero));
         let mut events = Vec::new();
         let Ok(mut state) = BattleState::start(rules.battle(), &setup, seed, &mut events) else {
