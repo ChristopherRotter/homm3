@@ -7,7 +7,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 - **Next: E28 M1** (ranked play in the native client, CLT-Q188: `docs/epics/E28-ranked-play.md`; T1 is done,
   T2 and T3 are ready), beside it **E32 M1** (the modern shadow in battle, CLT-Q189:
   `docs/epics/E32-graphics-options.md`), which can start at any time; E29 (refined 2026-11-30) after E24. Small
-  tasks ready in the queue: CLT-S2, CLT-S3 (the shell's loads); CLT-S1 (the random map at Begin) waits for the user.
+  tasks ready in the queue: CLT-S2, CLT-S3 (the shell's loads), CLT-S4 (the Ballista's question,
+  cross-lane); CLT-S1 (the random map at Begin) waits for the user.
 - **Built:** E17, the battle client (`E17-archive.md`, `E17-log.md`; its open threads: the queue's "E17's
   leftovers"); E27, the game shell (2026-12-04; `docs/epics/E27-game-shell.md`, "Placed at the closure"; M1 to M5
   and the decisions in `E27-archive.md`, the record `E27-log.md`, the readings `E27-design.md`): its own crate on
@@ -30,11 +31,12 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 - **Checkpoints** per milestone, a fresh reviewer agent first (at M1 T3: one per area, the shots as contact sheets).
   **Open questions**, each built as the original's and blocking nothing: CLT-Q158 (after Reset the creatures' frame
   0), CLT-Q159 (Delete's unchecked failure), CLT-Q198 (the scroll bars), CLT-Q199 (a battle that names a hero not
-  seen). Answered, the client's side open: CLT-Q63 (a), Q65 (b), Q69 (a) (the queue's "E17's leftovers").
-- **Stubs** (comments in `docs/stubs.toml` until `check-stubs` scans `clients/`, a `shared/` change): `CLT-STUB-1` (a
-  server's seat lacks the other hero's Orb and Cloak; the sweep's battle branch lifts it), `-6` (Multiplayer's IPX,
+  seen). Answered, the client's side open: CLT-Q63 (a) (in part: CLT-S4), Q65 (b), Q69 (a) (the queue's
+  "E17's leftovers").
+- **Stubs** (comments in `docs/stubs.toml` until `check-stubs` scans `clients/`, a `shared/` change): `CLT-STUB-6` (Multiplayer's IPX,
   Modem, Direct Connect and Online), `-7` and `-8` (Campaign, Tutorial), `-12` (the random map at Begin: CLT-S1),
-  `-13` (a load whose names change the save's humans: CLT-S2). An engine change the lane needs goes as a small
+  `-13` (a load whose names change the save's humans: CLT-S2), `-19` (a human's side not asked at its automatic
+  Ballista's turn in a whole game or a server's duel: CLT-S4). `CLT-STUB-1` is lifted (the sweep's battle branch). An engine change the lane needs goes as a small
   cross-lane PR with the user's consent. **Next ids: CLT-Q200, CLT-STUB-25** (the sweep's sessions hold CLT-Q191 to
   Q199 and CLT-STUB-19 to -24, used or not; `-16` to `-18` are not free either).
 - Stage 64 files (one large file per call; the user's computer online): `original-data/install/Data/`'s four LODs (one call each), `original-data/shell-videos.vid` (184 MB, alone); in one call `install/`'s `Heroes3.exe`, `h3maped.exe`, the five DLLs (`MP3DEC.ASI` among them), `README.TXT`, the two GOG files, `Data/`'s both `.snd` and `H3ab_ahd.vid`, `original-data/`'s `battle-videos.vid`, `extracted.tar`, `maps.tar` and `games/`'s three saves; in one call the 40 non-campaign MP3s (`Lose Campain.mp3` among them). Check them against `sha256sum` run in the PC's shell (each call ≤ 180 s); `cp -rn` into the clone's `original-data/`, untar `extracted.tar` there and `maps.tar` in `install/`. Never `install/Data/VIDEO.VID` (629 MB). Frames stay in the sandbox.
@@ -58,8 +60,8 @@ The user's dictation of 2026-10-12 and the research items it led to: `ASSET-NOTE
 
 - **2026-12-28, the inbox sweep, the shell's part (`client/inbox-2026-12-28-shell`; no original data).** Built: the
   scenario list's mouse wheel; a save replayed by the engine's `Replay::play`. The music behind another window was
-  mended already (E24 M8). Asked: CLT-Q198, Q199. The inbox from 54 KB to 22 KB (45 entries to the archive, each
-  with how it closed), three tasks cut (CLT-S1 to S3). The network play's merged code in `h3-client` read whole, no
+  mended already (E24 M8). Asked: CLT-Q198, Q199. The inbox's closed entries are in the archive, each
+  with how it closed (the battle branch's too); four tasks cut (CLT-S1 to S4). The network play's merged code in `h3-client` read whole, no
   fault. To look at with the game: the queue's "next Windows hand test".
 - **2026-12-21/22, E22 M4 T1 to T5, T7 (`cross-lane`, with the server lane's E22; `E22-log.md`).** The
   player's folder (E28 M1 T1), the program's own files without a build path, the installation found

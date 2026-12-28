@@ -6,6 +6,119 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ### The sweep of 2026-12-28 (`client/inbox-2026-12-28-shell`): each entry verbatim, how it was closed first
 
+*Closed 2026-12-28: built on `client/inbox-2026-12-28-battle`: `window::Setup::wait_for_sounds`, read by the battles without a map too; HD's menu stays as a line in the queue.*
+
+- 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-waits`; **for E29, whose HD features you
+  hold, and one step yours to plan; changed in `h3-client`**): HD does not wait for sounds: built, the setting
+  is `wait_for_sounds` in `settings.toml`'s new `[sound]` table (on by default, the original's; the user,
+  2026-12-22: both variants); **HD's menu still to show it** (`h3_map_client::play::Sounds` reads it;
+  nothing writes it yet). Off, no wait for a sound begins and the sound plays on (design-m6 §6.62). In your
+  `shell.rs` the window takes `--wait-for-sounds on|off` and reads the table beside `[graphics]` as each play
+  begins. A hosted battle takes it without a change of yours: `h3-map-client` gives its ground no samples'
+  lengths. **Left to you:** the battle's start sound (`START_WAIT`, at most 10 s, the window's
+  `opening_until`) waits either way, since `h3_battle_client::window::Setup` has no switch for it; and the
+  battles without a map (your own `play`, the duels) read no such setting.
+
+*Closed 2026-12-28: (1) looked at; (2) a fixed case on `client/inbox-2026-12-28-battle`.*
+
+- 2026-12-22 (the map-client lane, E24 M8 T8a and T9, `map-client/e24-m8-t8a2`, **#1770**, `cross-lane`
+  with the user's consent; **(1) for your review, (2) to fix**): (1) `h3_battle_client`'s
+  `GameSeat::ask_again` is new: Auto Combat's question or offer that the host's game already holds
+  open is given to a seat taken up inside its battle, which answers it as its own; nothing changes
+  for a seat that asked. (2) `h3-smacker/src/build.rs:712` (`video.push(0)`, an empty video) is covered
+  only when a random property test draws one, so the 100 % gate can fail on any branch: it needs a
+  fixed case.
+
+*Closed 2026-12-28: (1) mended by E24 M8 (e707b4d4b); (2) settled without code: CLT-Q73 (b) keeps the client's own track, the ledger's row says so.*
+
+- 2026-12-16 (`map-client-sub2`, E24 M7 T8b, `map-client/e24-m7-t8b`; **one for you, one
+  informational**): (1) **For you** (the user's hand test of kit `m7a`, part 6): losing the
+  window's focus does not fade the music out on the scenario selection screen (the shell). (2) In
+  the client foundation, additive: `h3_ui::press` (the press sample's name, `Samples`,
+  `input::button_down`), `message::Open` keeping its buttons' samples (`sounds()`), split, recruit
+  and the creature dialog's `Modal` passing theirs; the battle client and the shell unchanged. The
+  sound ledger `docs/exe/sounds.toml` (shared #1719) names your rows (`battle`, `shell`); one
+  `missing`: `music_volume_tail` 0x59961D (the combat track started when the music's volume is
+  raised from 0 in a battle).
+
+*Closed 2026-12-28: (1)'s silent buttons press on `client/inbox-2026-12-28-battle`; (2) and (3) in place.*
+
+- 2026-12-04 (the map client lane, E24 M5 T11c, `map-client/e24-m5-t11c`, label `cross-lane`
+  with the user's consent; **for your review: built in your `h3-battle-client` and the common
+  `h3-ui`**; the map client lane's design §5.51). (1) **The panel's press sample:** `button_press`
+  0x456860 plays `button.wav` at 0x40 as a DEF button goes down (E27 M2 T6a's reading; your E17
+  design §13.1 had it "not modelled"): `Hosted` plays it (`Player::click`) at a panel button's
+  press by the mouse, at the mouse back over the button it holds and at a hotkey's key down, in
+  both profiles; test `a_panel_button_s_press_sounds_by_the_mouse_back_over_it_and_by_its_hotkey`.
+  Still silent: the message boxes' and the result window's buttons (`h3_ui::message`'s `Outcome`
+  carries no sample) and the stats dialog's; the options dialog's DEF buttons sound at 127 (your
+  *provisional*), the reading's 0x40 differs. (2) **`window::battle_tracks(seed)`**: the tracks
+  `Prepared::start` decodes (the opening's combat track, `TUNES`), so that a host decodes them ahead
+  (they are then `kept`); `Hosted::music()`, the track the host's music plays. (3) **`h3-ui`'s
+  music, a change in behaviour:** in the client's profile a regained focus leaves a pending track
+  the one to come (MCL-Q95); before, `music_resume`'s rule brought the track fading out back for
+  good (your battle viewer's and the shell's music too: §5.48's menu track under play's first
+  cover). The original's profile unchanged. Nothing to do; the boxes' samples are yours to plan.
+
+*Closed 2026-12-28: built on `client/inbox-2026-12-28-battle`: a battle's rules from its manifest's ranking and options.*
+
+- 2026-12-04 (the server lane, E16 M7 T4, `cross-lane` with the user's consent; **for your
+  planning, nothing breaks today**): protocol **v106** names a game's options off their defaults
+  in `Manifest` and `GameManifest` (`options: Vec<GameOption>`, as the replay header records
+  them), and their `packs` are the load order the offer's ranking chose. Your compile from a
+  manifest (`h3-battle-client`'s `scenario.rs` 68 to 81, `town_part`) takes its packs and profile
+  alone, so a game on a non-default option or another ranking would not match its hashes: compile
+  `RulesetSetup::new(profile).with_ranking(the packs' ids).with_options(the options)` through
+  `h3_pack_battle::compile_setup` (and `h3_files::adventure::load_rules_setup`), as
+  `docs/06-security.md` ("One ruleset, the server's") now says. No pack in `packs/` declares
+  options yet. Done in the same pull request: four test literals gained the field.
+
+*Closed 2026-12-28: built on `client/inbox-2026-12-28-battle`: the battle's window asks `cursor_lost`.*
+
+- 2026-12-03 (the map client lane, E24 M5 T10b, `map-client/e24-m5-t10b-t10d`; **for
+  `h3-battle-client`'s window and the common `h3-sdl`**): the user's second hand test lost the
+  hardware cursor in a battle in play: a cursor the battle hides (a ray, a stats popup:
+  `Hosted::cursor_at`'s `visible` false, then `set_cursor(None)`) was taken for one SDL lost
+  (`!win.hardware_cursor()`), and the rest of the battle went on with a drawn cursor (on Windows
+  stuck at the "invalid" icon) and left the map's hidden. Fixed in play's host
+  (`h3_map_client::battles::pass`) by a new, additive `h3_sdl::Window::cursor_lost` (a hardware
+  cursor wanted and none held; test `a_hidden_cursor_is_not_a_lost_one`). `h3-view window`'s own
+  loop (`h3_battle_client::window`, "A hardware cursor SDL could not remake") has the same check:
+  `!drawn_cursor && win.cursor_lost()` there too. Also for E24 M5 T10c, the map client lane's
+  next: the same battle drew a dead stack alive (the record's Beholders dead at a good-morale
+  second strike, still drawn with their first count); its fix may land in the battle element (a
+  `cross-lane` pull request with the user's consent, or a note here).
+
+*Closed 2026-12-28: in part, on `client/inbox-2026-12-28-battle`: a battle fought in the client asks; a human's side in a whole game or a server's duel is the task CLT-S4 (`CLT-STUB-19`).*
+
+- 2026-11-30 (the battle lane, BAT-Q65 (b), `battle/bat-q65` on `shared/battle-inbox-2026-11-30`,
+  `cross-lane`; **yours: CLT-Q63 (a), the question at the automatic Ballista's turn**): the user
+  chose (b). A side the setup marks (`BattleSetup.leave_question`, per side, default off) gets the
+  automatic Ballista's turn (its hero without Artillery; never the Tent's, the Catapult's or a
+  tower's: `installation.md` §7.68) as a decision: `BattleState::automatic_turn()`, the legal
+  commands `Automatic { ask_no_more: false }`, `Automatic { ask_no_more: true }`, `Retreat` and
+  `Surrender` where allowed; anything else is `AutomaticOnly`. The original's flow for a human
+  (0x477EE0, `E17-design.md` §12.19): ask `h3_battle_ai::Decision::human()`'s `retreat_test`; on
+  no send `Automatic { ask_no_more: false }`; on yes, while the side's
+  `Observation::leave_question` is set, the question GENRLTXT 414: Cancel sends `Automatic {
+  ask_no_more: true }`, OK goes on to `Decision::leaving` (the offer GENRLTXT 130: Surrender or
+  Retreat). On the wire: `Command::Automatic`, `RejectCode::AutomaticOnly`/`NotAutomatic`,
+  `SideView::leave_question` (protocol v93). Your call sites compile with the new variant
+  (matched where the build asked); the client marks no side yet, so nothing changes until it
+  marks its human seats (with the server's setup) and shows the question.
+
+*Closed 2026-12-28: (1) `CLT-STUB-1` lifted on `client/inbox-2026-12-28-battle`; (2) the server's half stays under "E17's leftovers"; (3) answered since, CLT-S4.*
+
+- 2026-11-15 (the battle lane's inbox session, `battle/inbox-2026-11-15`, `cross-lane`; **three of
+  your waiting items**): (1) **G1 / `CLT-STUB-1`:** the observation gives each side's
+  `forbids_casting` (the Orb of Inhibition's wearer) and `spell_level_limit` (Recanter's Cloak),
+  public; on the wire as `SideView`'s two fields (protocol **v69**). `h3-view`'s test literal in
+  `record.rs` took them (`false`, `None`): the stub can be lifted. (2) **CLT-Q69 (a):** the
+  engine's split is built (`BattleState::setup`, `begin`, `has_begun`; `start` unchanged); the
+  server lane's half (the session's hold, the start marked on the wire) is next. (3) **CLT-Q63
+  (a):** handing the automatic war machines' turns to their side changes a seam; its design is
+  the user's choice, BAT-Q65 in `docs/OPEN-QUESTIONS.md`.
+
 *Closed 2026-12-28: taken back; `shell.rs` and `network/begin.rs` have no `asking`.*
 
 - 2026-12-23 (`map-client-sub1`, E24 M6, `map-client/e24-m6-start-question`, `cross-lane`, the user's decision at the
