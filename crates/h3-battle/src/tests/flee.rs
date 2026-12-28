@@ -515,10 +515,7 @@ fn a_forfeit_is_a_retreat_nothing_forbids() {
         let result = BattleResult::Retreat(side);
         assert_eq!((state.result(), state.side_to_act()), (Some(result), None));
         assert_eq!(
-            events
-                .iter()
-                .map(|e| e.kind.clone())
-                .collect::<vec::Vec<_>>(),
+            events.iter().map(|e| e.kind).collect::<vec::Vec<_>>(),
             [EventKind::BattleEnded { result }]
         );
     }
