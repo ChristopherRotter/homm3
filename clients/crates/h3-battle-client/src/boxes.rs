@@ -50,7 +50,8 @@ pub enum Asked {
     /// closes the battle's screen, or (E17 M6 T5c) opens Eagle Eye's message first.
     Result,
     /// A box of Eagle Eye's message after the result window (E17 M6 T5c, design §12.21;
-    /// `eagle_eye_message` 0x476FE0, `crate::results::eagle_eye`): over the screen darkened as
+    /// `eagle_eye_message` 0x476FE0, `crate::results::eagle_eye`) or of the captured artifacts' after it
+    /// (T5e; `captured_artifacts_message` 0x4772B0, `crate::results::captured`): over the screen darkened as
     /// the window was; its OK (Enter) opens the next box, the last one's closes the battle's
     /// screen.
     EagleEye,

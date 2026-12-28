@@ -716,8 +716,8 @@ sample = "pickup%02d.82M (1 to 7)"
 what = "a box of the captured artifacts' message opens"
 area = "battle"
 owner = "client (E17)"
-status = "later"
-later = "E17 M6 T5e (deferred)"
+status = "built"
+where = "clients/crates/h3-view/src/captured.rs"
 
 [[site]]
 va = 0x477905

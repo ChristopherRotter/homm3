@@ -120,6 +120,11 @@ pub trait Remote: core::fmt::Debug {
         let _ = cast;
         Err("this seat plays no Auto Combat".into())
     }
+    /// The artifacts the hero of the human here who won took of the hero it beat, by handle, in the
+    /// engine's order (E17 M6 T5e): told by a whole game's host alone; a duel's side takes none.
+    fn captured(&self) -> &[u16] {
+        &[]
+    }
     /// Auto Combat's question or offer asked instead of the command (E24 M5 T6d), waiting for
     /// the human's answer.
     fn question(&self) -> Option<crate::live::Question> {
@@ -252,6 +257,8 @@ struct GameServed {
 #[derive(Debug)]
 struct FromGame {
     at: InGame,
+    /// The artifacts its player's hero took ([`GameBattle::captured`]).
+    captured: Vec<u16>,
     content: h3_view::remote::Content,
     ruleset: Option<BattleRuleset>,
 }
@@ -278,7 +285,11 @@ fn game_battle(text: &str, source: &Source) -> Result<GameBattle, String> {
 /// A whole game's `battle` as a record of its own, with the battle part the game's packs in
 /// `packs` compile to here (E17 M7 T3b1; a host's in memory too, E17 M7 T4, R3-4).
 fn from_game(battle: GameBattle, packs: &Path) -> (Record, FromGame) {
-    let GameBattle { record, at } = battle;
+    let GameBattle {
+        record,
+        at,
+        captured,
+    } = battle;
     let ruleset = crate::scenario::ruleset(packs, &record.header.manifest).ok();
     let own = ruleset.as_ref().map(h3_protocol::map::manifest);
     let content = h3_view::remote::content(&record.header.manifest, own.as_ref());
@@ -286,6 +297,7 @@ fn from_game(battle: GameBattle, packs: &Path) -> (Record, FromGame) {
         record,
         FromGame {
             at,
+            captured,
             content,
             ruleset,
         },
@@ -990,9 +1002,9 @@ pub struct Battle<'g> {
     result_closed: bool,
     /// The other side's player's leaving was told ([`Battle::open_left`]; E24 M8 T10).
     left_told: bool,
-    /// The boxes of Eagle Eye's message still to open after the result window (E17 M6 T5c,
-    /// design §12.21), each with its pickup sound's N: laid out as the window opened.
-    eagle_eye: Vec<(MessageBox, u8)>,
+    /// The boxes of Eagle Eye's message and of the captured artifacts' still to open after the
+    /// result window (E17 M6 T5c, T5e, design §12.21), each with its pickup sound's N: laid out as the window opened.
+    after_window: Vec<(MessageBox, u8)>,
     /// The pickup sound of the box of Eagle Eye's message that opened last (its N), until the
     /// window takes it to play ([`Battle::take_pickup`]).
     pickup: Option<u8>,
@@ -1336,7 +1348,7 @@ impl<'g> Battle<'g> {
             speed: ground.speed,
             result_closed: false,
             left_told: false,
-            eagle_eye: Vec::new(),
+            after_window: Vec::new(),
             pickup: None,
             window_behind: None,
             opened: 0,
@@ -3723,17 +3735,17 @@ impl<'g> Battle<'g> {
         let taken = self.message.take();
         // The tactics phase's message closed: the first turn starts (E17 M5 T4c2a).
         self.opening = false;
-        // The result window's OK, then each box's of Eagle Eye's message (E17 M6 T5c, design
-        // §12.21): the next box opens, its pickup sound starting, over the screen darkened and
-        // the window as it showed, the battle standing at its end; the last one's ends the
-        // battle's screen. The experience given after the window shows nothing here (§12.21).
+        // The result window's OK, then each box's of Eagle Eye's message and the captured
+        // artifacts' (E17 M6 T5c, T5e, design §12.21): the next box opens, its pickup sound
+        // starting, over the screen darkened and the window as it showed, the battle standing at
+        // its end; the last one's ends the battle's screen. The experience given after the window shows nothing here (§12.21).
         let after_window = matches!(asked, Asked::Result | Asked::EagleEye);
-        if after_window && !self.eagle_eye.is_empty() {
+        if after_window && !self.after_window.is_empty() {
             if let Some((window, opened, Asked::Result)) = taken {
                 let window = crate::results::released(&window.message);
                 self.window_behind = Some((window, opened, None));
             }
-            let (next, pickup) = self.eagle_eye.remove(0);
+            let (next, pickup) = self.after_window.remove(0);
             self.opened = self.opened.wrapping_add(1);
             self.message = Some((h3_view::message::Open::new(next), at, Asked::EagleEye));
             self.pickup = Some(pickup);
@@ -3830,22 +3842,38 @@ impl<'g> Battle<'g> {
         };
         let player = self.viewing_player();
         let (window, _) = crate::results::window(&sources, opening, &outcome, player);
-        // Eagle Eye's message after it (E17 M6 T5c), the pictures' size once their DEF is read.
+        // Eagle Eye's message after it (E17 M6 T5c), then the captured artifacts' (T5e), the
+        // pictures' size once their DEFs are read.
         let def = self.ground.layout.message.spell_pictures.clone();
-        let told = crate::results::eagle_eye(&sources, opening, &outcome, (&def, [0, 0]));
+        let mut told = crate::results::eagle_eye(&sources, opening, &outcome, (&def, [0, 0]));
+        told.extend(crate::results::captured(
+            &sources,
+            (opening, &outcome),
+            &self.captured(),
+        ));
         self.opened = self.opened.wrapping_add(1);
         self.message = Some((h3_view::message::Open::new(window), ended, Asked::Result));
         self.behind = h3_view::result::Behind::default();
-        self.eagle_eye = self.eagle_eye_boxes(told, player);
+        self.after_window = self.after_window_boxes(told, player);
         true
     }
 
-    /// Eagle Eye's boxes `told` laid out (E17 M6 T5c, design §12.21), their pictures of the size
-    /// of the spells' DEF (read now; without it the pictures are drawn empty, as what the client
-    /// lacks), their frames in `player`'s colours (the result window's), each with its pickup
+    /// The artifacts the shown winner's hero took of the hero it beat (E17 M6 T5e), by number: the
+    /// host's seat's, or its game's record's; none in a battle of its own.
+    fn captured(&self) -> Vec<u16> {
+        match self.fight.as_ref() {
+            Some(Fight::Server(seat)) => seat.borrow().captured().to_vec(),
+            Some(Fight::Here(_)) => Vec::new(),
+            None => (self.ground.game.as_ref()).map_or_else(Vec::new, |g| g.captured.clone()),
+        }
+    }
+
+    /// Eagle Eye's and the captured artifacts' boxes `told` laid out (E17 M6 T5c, T5e, design
+    /// §12.21), their pictures of the size of their DEF (read now; without it the pictures are drawn
+    /// empty, as what the client lacks), their frames in `player`'s colours (the result window's), each with its pickup
     /// sound's N ([`h3_view::eagle_eye::pickups`], *provisional*: drawn from the viewer's seed, the
     /// battle's generator not shared); none without the fonts.
-    fn eagle_eye_boxes(
+    fn after_window_boxes(
         &mut self,
         mut told: Vec<h3_view::eagle_eye::Told>,
         player: u8,
@@ -3853,13 +3881,16 @@ impl<'g> Battle<'g> {
         if told.is_empty() {
             return Vec::new();
         }
-        let def = self.ground.layout.message.spell_pictures.clone();
-        let _ = self.load_names(vec![def.to_ascii_uppercase()]);
-        let size = self.batch.sprite(&def).map_or([0, 0], |s| {
-            [s.def.width, s.def.height].map(|v| i32::try_from(v).unwrap_or(i32::MAX))
-        });
+        let pictures = || told.iter().flat_map(|t| &t.pictures);
+        let defs: std::collections::BTreeSet<String> =
+            pictures().map(|p| p.def.to_ascii_uppercase()).collect();
+        for def in defs {
+            let _ = self.load_names(vec![def]);
+        }
         for picture in told.iter_mut().flat_map(|t| t.pictures.iter_mut()) {
-            picture.size = size;
+            picture.size = self.batch.sprite(&picture.def).map_or([0, 0], |s| {
+                [s.def.width, s.def.height].map(|v| i32::try_from(v).unwrap_or(i32::MAX))
+            });
         }
         let pickups = h3_view::eagle_eye::pickups(self.ground.seed, told.len());
         let Some(writer) = self.ground.writer.as_ref() else {
@@ -4770,6 +4801,27 @@ pub(crate) mod tests {
         })
     }
 
+    /// [`staged`]'s situation over a synthetic installation ([`crate::lods::synthetic`]) named by
+    /// `tag`, its `Video.vid` holding `videos`: always there.
+    pub(crate) fn synthetic(
+        (tag, situation): (&str, &str),
+        humans: [bool; 2],
+        videos: &[(&str, &[u8])],
+    ) -> Source {
+        let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
+        Source {
+            input: repo.join("clients/situations").join(situation),
+            seed: 1,
+            speed: Speed::new(0),
+            packs: repo.join("packs"),
+            install: crate::lods::synthetic::install(tag, videos),
+            humans,
+            computer: Computer::Original(h3_battle_ai::Sight::Fair),
+            server: None,
+            battle: 1,
+        }
+    }
+
     /// The result window `window` opened over `battle` (E17 M7 T1d: the window's presser).
     pub(crate) fn open_result(battle: &mut Battle<'_>, window: MessageBox) {
         battle.message = Some((h3_view::message::Open::new(window), 0, Asked::Result));
@@ -4906,7 +4958,7 @@ pub(crate) mod tests {
         for (picks, told) in [(0, false), (1, false), (1, true), (9, true)] {
             let mut battle = Battle::new(&ground).unwrap();
             battle.message = Some((Open::new(ok.clone()), 100, Asked::Result));
-            battle.eagle_eye = (0..picks).map(|n| (ok.clone(), n)).collect();
+            battle.after_window = (0..picks).map(|n| (ok.clone(), n)).collect();
             for n in 0..picks {
                 assert_eq!(
                     battle.message_did(|_| Outcome::Closed(OK)),

@@ -7384,6 +7384,13 @@ whole, `eagle_eye_learn` 0x469FE0 whole again, `message_box_pictures` 0x4F7690 w
 - **The captured artifacts' message** (0x4772B0, for T5e; read in part): over the artifacts
   `battle_capture_artifacts` 0x46A070 took (before the window), in boxes of eight artifact
   pictures (type 8), each box GENRLTXT 31 and its own pickup sound as above, through 0x4F7690.
+  **Built** (T5e, 2026-12-28; never yet seen with the original's files): `h3_view::captured`, the boxes after
+  Eagle Eye's in the window's one list (`Battle::after_window`, `Asked::EagleEye` for both), the pickups one
+  sequence. The artifacts are the engine's word to the winner's owner in the message that ended the battle
+  (`HeroChanged` with `AddArtifact` after `BattleEnded`, both sides with a hero, a victory:
+  `h3_view::game_record::GameBattle::captured`), so a server's seat has them too; a seat over two humans takes
+  the winner's own (`Remote::captured`). A hero of an ally's on the winning side is told to its owner alone,
+  so the side's player sees no box (0x4772B0's test is the side's owner's: not read for such a siege).
 - **Built (the client's):** `h3_view::message::pictures` (the box of 0x4F7690: style 1, the text
   at x 25, the first eight pictures by `Rows`' `of`, `width`, `height`, `places` and `row_xs`;
   each slot's DEF item and caption ids of their own, `slot_ids` from `PICTURES` 0xFF00; no item

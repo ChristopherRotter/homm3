@@ -4836,11 +4836,13 @@ pub(crate) mod tests {
     #[test]
     fn a_page_turn_plays_its_clip_hides_the_mouse_and_ends_by_itself_or_at_a_key() {
         // 2026-12-28 (`MCL-STUB-96`, `MCL-STUB-108`): C opens the hero's book, A turns it to the
-        // adventure bookmark behind its clip (about 600 ms, the mouse hidden); a key down stops the
+        // adventure bookmark behind its clip (the mouse hidden); a key down stops the
         // next turn's; the memory the host reads after is the book's.
-        let Some(source) = crate::battle::tests::staged("book.toml", [true, false]) else {
-            return;
-        };
+        // Over a synthetic installation, the clips of 8 frames of 66.66 ms: 534 ms.
+        let clip = h3_smacker::build::sample(1);
+        let videos = [("PgTrnLft.smk", &clip[..]), ("PgTrnRgh.smk", &clip[..])];
+        let source =
+            crate::battle::tests::synthetic(("turns", "book.toml"), [true, false], &videos);
         let ground = Ground::load(&source).unwrap();
         let clock = std::cell::Cell::new(0_u64);
         let ticks = || clock.get();
@@ -4865,8 +4867,10 @@ pub(crate) mod tests {
         let began = hosted.ms(clock.get());
         let shown = passes(&mut hosted, &clock, 10, turning);
         let took = hosted.ms(clock.get()) - began;
-        assert!((590..=620).contains(&took), "{took} ms");
-        assert!(shown >= 8, "{shown} frames");
+        assert!((534..=544).contains(&took), "{took} ms");
+        // The seven frames seen, then the new page in the place of the last.
+        assert_eq!(shown, 7);
+        assert!(pass(&mut hosted, &ticks, &[]).1);
         assert!(hosted.book_memory() != fresh);
         // A stopped one: the key is gone, the book open.
         pass(&mut hosted, &ticks, &[Event::Key(Key::C)]);

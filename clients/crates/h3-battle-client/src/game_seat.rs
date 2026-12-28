@@ -452,6 +452,14 @@ impl Remote for GameSeat {
         self.left
     }
 
+    /// The player's battle's, or the other human's own where its hero won (each owner is told its
+    /// own hero's gains alone).
+    fn captured(&self) -> &[u16] {
+        let own = self.followed().map_or(&[][..], |b| &b.captured);
+        let other = self.other_battle().map_or(&[][..], |b| &b.captured);
+        if own.is_empty() { other } else { own }
+    }
+
     /// The human's answer to the question or offer waiting ([`ToHost::Answer`]), which waits for
     /// the host's answer in turn.
     fn reply(&mut self, ok: bool) -> Result<(), String> {

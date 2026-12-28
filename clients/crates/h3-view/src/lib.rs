@@ -48,6 +48,7 @@ pub mod batch;
 pub mod battle_chat;
 pub mod battle_log;
 pub mod book;
+pub mod captured;
 pub mod clip;
 pub mod clip_sound;
 pub mod compose;
