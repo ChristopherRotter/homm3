@@ -82,8 +82,6 @@ wanted before.
 
 - **`MCL-STUB-212`:** the arrows of a hero a Castle Gate sent stay on the map in the original, in one case
   (design-m7 §7.98). The map's loop: arrows that are no path of the hero's.
-- **`MCL-STUB-216`:** a town taken later stands last in the original's town list (§7.92). Waits for the town
-  lane's fact (its inbox, 2026-12-23).
 - **`MCL-STUB-219`:** a hot seat's ally's hero in a town an event builds in: his box at the turn's start (§7.95).
 - **`MCL-STUB-220`:** an ally's quests from its garrison hero's screen (MCL-Q331 (b)): with the quest log, the
   first inbox entry below.
@@ -91,6 +89,13 @@ wanted before.
   stand as built until he says so (`docs/epics/E24-archive.md`, "M7's closure additions").
 
 ## Inbox
+
+- 2026-12-28 (the town lane, `town/inbox-2026-12-28`, `cross-lane`; **built in your paths, for your
+  review**): the engine keeps each player's town list (TWN-LST-001) and tells the viewer its own,
+  `GameObservation::town_list`, protocol v169; `h3_map_view::engine::viewer_towns` reads it, a listed
+  town the view lacks left out, and `MCL-STUB-216` is lifted. A view built by hand in a test needs
+  its `town_list`. Beside it: `town::played::standing`'s dwelling beside a base horde is **TWN-Q54**
+  (the recordings show a town of the map's custom set, not one built in play); wait for its answer.
 
 - 2026-12-28 (E22's session, the server lane, from the user's hand test of the Windows client package built from
   89ef0a8b8, a single game; **a bug of the map's play, for you; nothing changed in your paths**): in the user's words,

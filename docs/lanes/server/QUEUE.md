@@ -17,6 +17,10 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
 
 ## Inbox
 
+- 2026-12-28 (the town lane, `town/inbox-2026-12-28`, `cross-lane`; **changed in your paths, for your
+  review, nothing to do**): protocol v169, `wire::game::GameObservation::town_list` (the viewer's own
+  list of towns, TWN-LST-001), kept by the fold (`keep_towns`) as `hero_list` is.
+
 - 2026-12-23 (the map client lane, E24 M8's second look, `map-client/e24-m8-look2-load`, `cross-lane` with the user's
   consent, protocol v168; **for your review**): a whole game is saved and loaded over the network (`h3-server`'s
   `saves.rs`, `whole/saving.rs`, `whole/loading.rs`; `<data>/saves/`), and no longer pauses: nobody in it for

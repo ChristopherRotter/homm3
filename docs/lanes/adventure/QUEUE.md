@@ -8,6 +8,11 @@ None queued. **E12 is done** (closed 2026-12-22, T45; `docs/epics/E12-map-object
 
 ## Inbox
 
+- 2026-12-28 (the town lane, `town/inbox-2026-12-28`, `cross-lane`; **changed in your paths, for your
+  review, nothing to do**): the adventure state hash v37 (each town's place in its owner's list,
+  TWN-LST-001, in the merchants' block: no fork pays), `AdventureState::new` lists the towns; a side
+  without a hero is loose in every profile (GAM-BAT-001, `ADV-QUIRK-92`'s entry: heroes alone).
+
 - 2026-12-23 (the ai lane, E31 T7f6, `cross-lane` with the user's consent, AI-Q104; **changed in your
   paths, for your review; nothing to do**): **a computer's kind is the map's where the map sets one**
   (GAM-SET-005, `ADV-QUIRK-95`: the original's bug, fixed in every profile). `h3-game`'s

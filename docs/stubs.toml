@@ -402,13 +402,6 @@ epic   = "E16"
 # reason = "The map after a town's Castle Gate sent the selected hero while its path was shown (the town opened again by Space on its entrance) and no visitor stands in the town shown last (E24 M7 T9, design-m7 section 7.98): the original's `hero_select` with its last flag clear leaves the manager's path flag (+0x4C) and arrows, so the arrows laid from the old entrance stay on the map until the next choice; ours clears them (the loop knows a path by its steps from the hero's tile: one kept from another tile would walk it from there). Every other case is built: the path laid again to its destination from the new entrance, Sleep and Cast a Spell as they were drawn. Lifted when the loop can draw arrows that are no path of the hero's"
 # epic   = "E24"
 
-# MCL-STUB-216, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-216` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-216"
-# where  = "clients/crates/h3-map-view/src/engine/panels.rs::viewer_towns"
-# reason = "The viewer's town list after the new game (E24 M7 T9, design-m7 section 7.92; MCL-Q38): the original's list (the player record's +0x40) takes a town taken later last (`town_change_owner` 0x4C61E0) and closes over one lost (`town_remove_from_owner` 0x5BE2D0); ours is ordered by the towns' tiles, the new game's order, so a town taken stands last until the next view, then by its tile. The view tells no order of the towns (it does of the heroes: `hero_list`, GAM-HER-003). Lifted when the engine keeps each player's town list and the view tells it (the town lane)"
-# epic   = "E24"
-
 # MCL-STUB-219, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-219` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-219"
