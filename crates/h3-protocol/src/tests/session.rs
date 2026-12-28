@@ -552,6 +552,19 @@ fn a_whole_games_messages_are_no_battles() {
             }]
         );
     }
+    // A whole game's save too (E24 M8, v168).
+    let save = ClientMessage::SaveGame {
+        seq: 8,
+        name: "Friday".to_string(),
+    };
+    assert_eq!(
+        to(&send(&mut s, A, save), A),
+        [ServerMessage::GameRejected {
+            n: 0,
+            seq: 8,
+            code: crate::wire::game::GameReject::NotSeated {}
+        }]
+    );
     // A whole game's chat line too (E24 M8 T5b2c4a), and a trade's held artifact (M6 T9): a
     // battle has neither, and neither a number.
     let line = ClientMessage::Say {

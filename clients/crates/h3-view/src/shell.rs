@@ -195,7 +195,8 @@ pub enum Ended {
     GameType(Choice),
     /// The multiplayer dialog: closed by the hot seat's names' OK (true) or cancelled (0x7801).
     Multiplayer(bool),
-    /// The multiplayer dialog of New Game's: a network game hosted or joined (E24 M8 T7c).
+    /// The multiplayer dialog: a network game hosted or joined (E24 M8 T7c; Load Game's too:
+    /// design-m8 §8.63).
     Network,
     /// The scenario screen: a game begun or loaded (true), or Back (a load cancelled).
     Scenario(bool),
@@ -275,7 +276,7 @@ impl Screen {
     /// Multiplayer dialog, its only path); play's start after a begin (M3 T6: the loading screen
     /// and its fade, then the client's notice until E24 M5, [`play`]); High Scores (M4 T1a,
     /// [`scores`]); the credits (M4 T2, [`credits`]); a single load's scenario screen (M4 T4b1)
-    /// and the hot seat's (M4 T5b1); the network game's scenario screen (E24 M8 T7d);
+    /// and the hot seat's (M4 T5b1); the network game's scenario screen (E24 M8 T7d), a load's too (design-m8 §8.63);
     /// the campaigns' selection, the tutorial and the other loads'
     /// scenario screens the client's stubs (T6b2, T7: until E20 and CLT-Q84's tutorial mode);
     /// the others a stand-in until their task ([`Screen::task`]).
@@ -287,7 +288,7 @@ impl Screen {
             | Self::GameType(_)
             | Self::Multiplayer(_)
             | Self::Scenario(Game::New, Kind::Single | Kind::Multiplayer | Kind::Network)
-            | Self::Scenario(Game::Load, Kind::Single | Kind::Multiplayer)
+            | Self::Scenario(Game::Load, Kind::Single | Kind::Multiplayer | Kind::Network)
             | Self::Play { .. }
             | Self::HighScores
             | Self::Credits
@@ -317,12 +318,11 @@ impl Screen {
                 Ended::GameType(Choice::Tutorial),
                 Ended::GameType(Choice::Back),
             ],
-            Self::Multiplayer(Game::New) => &[
+            Self::Multiplayer(_) => &[
                 Ended::Multiplayer(true),
                 Ended::Network,
                 Ended::Multiplayer(false),
             ],
-            Self::Multiplayer(Game::Load) => &[Ended::Multiplayer(true), Ended::Multiplayer(false)],
             Self::Scenario(_, Kind::Network) => &[
                 Ended::Scenario(true),
                 Ended::Scenario(false),
@@ -405,9 +405,7 @@ impl Shell {
             (Screen::Multiplayer(game), Ended::Multiplayer(true)) => {
                 Screen::Scenario(game, Kind::Multiplayer)
             }
-            (Screen::Multiplayer(Game::New), Ended::Network) => {
-                Screen::Scenario(Game::New, Kind::Network)
-            }
+            (Screen::Multiplayer(game), Ended::Network) => Screen::Scenario(game, Kind::Network),
             (Screen::Multiplayer(game), Ended::Multiplayer(false))
             | (Screen::Scenario(game, _), Ended::Scenario(false)) => Screen::GameType(game),
             (Screen::Scenario(..), Ended::Scenario(true)) => Screen::Play { restart: false },

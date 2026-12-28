@@ -32,7 +32,7 @@ pub(crate) struct Begun(Kept);
 impl Begun {
     pub(crate) fn of(online: &mut Online, rules: &GameRuleset) -> Self {
         Self(Kept {
-            asks: start_gain::of_seat(online, rules),
+            asks: start_gain::of_seat(online, rules, false),
             ..Kept::default()
         })
     }

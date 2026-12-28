@@ -12,8 +12,9 @@ use h3_view::remote::Content;
 use super::super::{Shared, host, lock, options, recorded, repo, scratch, spawned};
 use crate::connect::{Game, Options};
 use crate::remote::Sent;
+use crate::saved::Kept;
 use crate::setup::headless::{Entering, Hosting, Way};
-use crate::setup::{SetupBonus, SetupChoice};
+use crate::setup::{MapSummary, SetupBonus, SetupChoice, summary};
 
 /// The arguments of `line`, each separated by one space.
 fn args(line: &str) -> Vec<String> {
@@ -169,7 +170,7 @@ fn a_way_through_a_setup_ends_with_its_reason() {
     assert_eq!(why, "refused Open: BadName");
     // The host gone while a guest waits.
     let mut other = crate::setup::Link::dial(&address, "ann", &dir.join("ann.txt")).unwrap();
-    other.open_setup(super::super::RULES, "Duel", "Ann");
+    other.open_setup(super::super::RULES, "Duel", "Ann", false);
     while other.view().is_none() {
         other.wait(std::time::Duration::from_millis(50));
     }
@@ -198,6 +199,7 @@ fn the_setup_s_flags_parse_a_way_and_its_choices() {
         way: Way::Host(Hosting {
             name: "Duel".to_owned(),
             map: "m.h3m".into(),
+            load: false,
             rules: Some("r".to_owned()),
             colour: Some(3),
             difficulty: Some(4),
@@ -245,6 +247,10 @@ fn the_setup_s_flags_parse_a_way_and_its_choices() {
         "--host Duel --map m --difficulty 5",
         "--host Duel --map m --duration 3",
         "--host Duel --map m --begin-when 1",
+        "--join 1 --load Friday.GM2",
+        "--join 1 --save 2:Friday",
+        "--join 1 --saves games --save Friday",
+        "--join 1 --saves games --window",
         "--join",
     ] {
         assert!(
@@ -252,6 +258,76 @@ fn the_setup_s_flags_parse_a_way_and_its_choices() {
             "{bad}"
         );
     }
+}
+
+#[test]
+fn a_seat_keeps_its_saves_by_flags_and_hosts_one_of_them() {
+    // E24 M8, design-m8 §8.63: red saves at its turn of day 2 and keeps the file, the automatic
+    // one too; the file loads.
+    let (address, shared) = host();
+    lock(&shared).saves.on = true;
+    lock(&shared).saves.names = ["red", "blue"].map(str::to_owned).into();
+    let dir = scratch("saves-by-flags");
+    let games = dir.join("games");
+    let hosting = format!(
+        "--host Duel --map {} --name red --days 2 --saves {} --save 2:Friday",
+        start(),
+        games.display()
+    );
+    let red = spawned(by(&address, &hosting, &dir));
+    sets_up(&shared);
+    let blue = spawned(by(&address, "--join Duel --name blue --days 2", &dir));
+    let ((red, lines), (blue, _)) = (red.join().unwrap(), blue.join().unwrap());
+    let red = red.unwrap_or_else(|e| panic!("{e}: {lines:#?}"));
+    blue.unwrap();
+    assert_eq!(red.day, 3);
+    assert!(at(&lines, "day 2: saves as Friday") < at(&lines, "saved: Friday.GM2"));
+    assert_eq!(lock(&shared).saves.made, [(0, "Friday".to_owned())]);
+    let friday = games.join("Friday.GM2");
+    let mut kept = Kept::read(&std::fs::read_to_string(&friday).unwrap()).unwrap();
+    assert_eq!(
+        (kept.address.as_str(), kept.key.as_str()),
+        (&*address, "key")
+    );
+    // The game of the file, as the server lists it, hosted again: the host in another colour.
+    let map = std::path::PathBuf::from(start());
+    let (_, entry) = super::link::map("e10-start-36.h3m");
+    kept.summary = MapSummary {
+        save: kept.summary.save.take(),
+        ..summary(&entry)
+    };
+    for (seat, human) in { kept.summary.save.as_mut().unwrap().seats.iter_mut() }.zip([true; 2]) {
+        seat.human = human;
+    }
+    std::fs::write(&friday, kept.write()).unwrap();
+    lock(&shared).setups.saves = vec![super::Kept {
+        id: kept.save.clone(),
+        key: kept.key.clone(),
+        summary: kept.summary.clone(),
+        file: std::fs::read(map).unwrap(),
+    }];
+    let load = |line: &str| {
+        let line = format!("--load {} --name red {line}", friday.display());
+        spawned(by(&address, &line, &dir))
+    };
+    let (why, _) = load("--host Other --colour tan").join().unwrap();
+    assert!(why.unwrap_err().ends_with("no human may play tan"));
+    while lock(&shared).setups.open() != 0 {
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    let red = load("--host Again --colour blue --days 1");
+    sets_up(&shared);
+    let blue = spawned(by(&address, "--join Again --name blue --days 1", &dir));
+    let ((red, lines), (blue, _)) = (red.join().unwrap(), blue.join().unwrap());
+    let red = red.unwrap_or_else(|e| panic!("{e}: {lines:#?}"));
+    let players = [red.player, blue.unwrap().player];
+    assert_eq!(players, [1, 0].map(PlayerId::new));
+    // A file that is no save, and none.
+    let (why, _) = { spawned(by(&address, "--host No --load Cargo.toml", &dir)).join() }.unwrap();
+    assert!(why.unwrap_err().starts_with("Cargo.toml: "));
+    let (why, _) = { spawned(by(&address, "--host No --load /none.GM2", &dir)).join() }.unwrap();
+    assert!(why.unwrap_err().starts_with("/none.GM2: "));
+    std::fs::remove_dir_all(&dir).unwrap();
 }
 
 #[test]

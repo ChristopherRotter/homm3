@@ -58,6 +58,7 @@ fn a_slot_left_without_a_colour_is_given_a_free_one() {
         look: SetupLook::default(),
         panel: 2,
         beginning: false,
+        load: false,
     };
     let human = |c: usize| c != 0;
     view.slots[0] = slot(Some(1));

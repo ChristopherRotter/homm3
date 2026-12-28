@@ -28,13 +28,13 @@ const UNATTENDED_NS: u64 = 15_000_000_000;
 /// The longest wait for input, ms.
 const WAIT_MS: u32 = 250;
 
-/// Why the seat is gone, in the player's words: its colour handed over, the game paused, the seat
+/// Why the seat is gone, in the player's words: its colour handed over, the game stopped, the seat
 /// taken elsewhere, the game void or gone from the server; else the original's GENRLTXT 329.
 #[must_use]
 pub fn words(texts: &Catalogue, gone: &Gone) -> String {
     let key = match gone {
         Gone::HandedOver | Gone::Refused(Refusal::HandedOver) => "map.gone.handed",
-        Gone::Paused => "map.gone.paused",
+        Gone::Refused(Refusal::GameStopped) => "map.gone.stopped",
         Gone::Replaced => "map.gone.replaced",
         Gone::Void => "map.gone.void",
         Gone::Refused(Refusal::NoSuchGame) => "map.gone.over",
@@ -159,7 +159,7 @@ mod tests {
 
     #[test]
     fn each_reason_has_its_words() {
-        let json = r#"{ "map": { "gone": { "handed": "handed", "paused": "paused",
+        let json = r#"{ "map": { "gone": { "handed": "handed", "stopped": "stopped",
             "replaced": "replaced", "void": "void", "over": "over", "lost": "329" } } }"#;
         let texts = Catalogue {
             packs: vec![Pack::from_json("en", json).unwrap()],
@@ -167,7 +167,7 @@ mod tests {
         for (gone, text) in [
             (Gone::HandedOver, "handed"),
             (Gone::Refused(Refusal::HandedOver), "handed"),
-            (Gone::Paused, "paused"),
+            (Gone::Refused(Refusal::GameStopped), "stopped"),
             (Gone::Replaced, "replaced"),
             (Gone::Void, "void"),
             (Gone::Refused(Refusal::NoSuchGame), "over"),

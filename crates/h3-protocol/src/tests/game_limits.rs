@@ -520,19 +520,10 @@ fn a_void_game_of_connections_pauses_no_more() {
     }
     assert!(s.void());
     let _ = s.drain_entries().count();
-    let out = send(&mut s, conn(0), ClientMessage::Pause { seq: 9 });
-    assert!(matches!(
-        to(&out, conn(0))[..],
-        [ServerMessage::GameRejected {
-            seq: 9,
-            code: GameReject::NotStarted {},
-            ..
-        }]
-    ));
-    assert!(!out.iter().any(|o| o.close));
     for player in 0..2 {
         s.disconnected(conn(player));
     }
-    assert!(!s.suspend(&mut Vec::new()));
+    // Its host ends it as void, whoever is there.
+    s.forsaken(&mut Vec::new());
     assert_eq!(s.drain_entries().count(), 0, "nothing journaled");
 }

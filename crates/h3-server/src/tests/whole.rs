@@ -1,9 +1,8 @@
 //! Whole games over the network (E16 M5 T9a): a map offer in the lobby, a whole game created from
 //! it and joined by two clients, its commands answered once, its journal written ahead, the
 //! refusals, an abandoned game. Their life (T9b): a restart restores a whole game, its seats
-//! re-taken with their numbers kept and a seat's record downloaded; a paused game leaves its
-//! thread and a seat's join resumes it, also after a restart; a game whose seats stayed empty
-//! pauses at the sweep and goes void; a drain does not wait for a running whole game. The unowned
+//! re-taken with their numbers kept and a seat's record downloaded; a drain does not wait for a
+//! running whole game (one nobody is in: `whole_empty.rs`). The unowned
 //! battle sides (T10): the server's computer plays a wandering monster's side, journaled as the
 //! system actor's; a restart re-runs its commands, and answers for it where a crash cut them. The
 //! queries (T11): a seat asks its hero's moves and moves along a path of the answer, another's
@@ -34,7 +33,8 @@ use crate::config::{self, Config, Limits};
 use crate::journal::whole as journal;
 use crate::{Running, start, whole};
 
-/// The duel map of the golden adventure replays (two players), pinned by its hash.
+/// The duel map of the golden adventure replays (two players), pinned by its hash; its games keep no
+/// saves (E24 M8: `saves.rs` has those that do).
 pub(super) fn duel_map() -> config::MapOffer {
     let path = "fixtures/maps/e08-duel-36.h3m";
     let (_, map) = h3_files::adventure::read_map(&root(), path).unwrap();
@@ -53,6 +53,7 @@ pub(super) fn duel_map() -> config::MapOffer {
         level_up_ms: 60_000,
         battle_ms: 0,
         battle_increment_ms: 10_000,
+        saves: false,
         seeds: None,
         test_clock: None,
     }
@@ -592,85 +593,6 @@ pub(super) async fn map_listed_as(running: &Running, game: u32, phase: Option<Ph
     .await;
 }
 
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_paused_whole_game_leaves_its_thread_and_a_seat_resumes_it_also_after_a_restart() {
-    let config = with_map();
-    let running = start(&config).await.unwrap();
-    let (mut a, mut b, game, [t0, t1]) = started(&running).await;
-    // The host pauses it: both seats hear it, the lobby lists it paused, its journal ends so.
-    a.send(&ClientMessage::Pause { seq: 1 }).await.unwrap();
-    assert_eq!(goodbye_after(&mut a).await, GoodbyeReason::Paused);
-    assert_eq!(goodbye_after(&mut b).await, GoodbyeReason::Paused);
-    map_listed_as(&running, game, Some(Phase::Paused)).await;
-    let path = journal::dir(&config.server.data).join(format!("{game}.journal"));
-    let read = journal::read(&path).unwrap();
-    assert_eq!(read.entries.last(), Some(&GameEntry::Paused));
-    // A join without the seat's token, with another, of a player the map lacks, or a battle's
-    // join, is refused as the running game refuses it.
-    let mut c = greeted(&running).await;
-    let join = |player, token| ClientMessage::GameJoin {
-        game,
-        player,
-        token,
-    };
-    let battle_join = ClientMessage::Join {
-        game,
-        seat: Seat::Attacker,
-        token: None,
-    };
-    for (message, reason) in [
-        (join(1, None), Refusal::SeatTaken),
-        (join(1, Some(String::from("x"))), Refusal::BadToken),
-        (join(5, Some(t1.clone())), Refusal::NoSuchSeat),
-        (battle_join, Refusal::NoSuchGame),
-    ] {
-        c.send(&message).await.unwrap();
-        assert_eq!(c.recv().await, Some(ServerMessage::Refused { reason }));
-    }
-    // A seat's join with its token resumes it on a thread of its own.
-    c.send(&join(1, Some(t1.clone()))).await.unwrap();
-    let joined = |m| matches!(m, ServerMessage::GameJoined { player: 1, .. }).then_some(());
-    next(&mut c, joined).await;
-    map_listed_as(&running, game, Some(Phase::Running)).await;
-    // Paused again by its host, it stays paused over a restart, and a join resumes it there.
-    let mut a = greeted(&running).await;
-    a.send(&join(0, Some(t0.clone()))).await.unwrap();
-    next(&mut a, |m| {
-        matches!(m, ServerMessage::GameJoined { player: 0, .. }).then_some(())
-    })
-    .await;
-    a.send(&ClientMessage::Pause { seq: 2 }).await.unwrap();
-    assert_eq!(goodbye_after(&mut a).await, GoodbyeReason::Paused);
-    assert_eq!(goodbye_after(&mut c).await, GoodbyeReason::Paused);
-    map_listed_as(&running, game, Some(Phase::Paused)).await;
-    running.shutdown().await;
-    let again = start(&config).await.unwrap();
-    map_listed_as(&again, game, Some(Phase::Paused)).await;
-    let mut a = greeted(&again).await;
-    a.send(&join(0, Some(t0))).await.unwrap();
-    let last = |m| match m {
-        ServerMessage::GameJoined {
-            player: 0, last, ..
-        } => Some(last),
-        _ => None,
-    };
-    assert_eq!(next(&mut a, last).await, None);
-    map_listed_as(&again, game, Some(Phase::Running)).await;
-    let read = journal::read(&path).unwrap();
-    let pauses = |entry: &GameEntry| matches!(entry, GameEntry::Paused | GameEntry::Resumed);
-    let pauses: Vec<_> = read.entries.into_iter().filter(pauses).collect();
-    assert_eq!(
-        pauses,
-        [
-            GameEntry::Paused,
-            GameEntry::Resumed,
-            GameEntry::Paused,
-            GameEntry::Resumed,
-        ]
-    );
-    again.shutdown().await;
-}
-
 /// The host `asks` for its game's pause while something else holds the registry: the other seat's
 /// player, `hears`, is told only once the registry is free. (The host's own goodbye waits for the
 /// registry either way: its connection leaves the game first.)
@@ -698,19 +620,14 @@ async fn paused_once_the_registry_has_it(running: &Running, [asks, hears]: [&mut
     holder.await.unwrap();
 }
 
-/// E22: a player that hears its game paused may resume it at once: the lobby has the pause before
-/// its players hear it, a battle's and a whole game's. (The server has its own runtime: a worker
+/// E22: a player that hears its battle paused may resume it at once: the lobby has the pause before
+/// its players hear it. (The server has its own runtime: a worker
 /// that waits for the held registry may be the one that drives its runtime's timers and sockets.)
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_game_is_paused_before_its_players_hear_it() {
     let server = tokio::runtime::Runtime::new().unwrap();
     let started_there = server.spawn(async { start(&with_map()).await.unwrap() });
     let running = started_there.await.unwrap();
-    let (mut a, mut b, game, [_, t1]) = started(&running).await;
-    map_listed_as(&running, game, Some(Phase::Running)).await;
-    paused_once_the_registry_has_it(&running, [&mut a, &mut b]).await;
-    let mut b = greeted(&running).await;
-    rejoined(&mut b, game, (1, &t1)).await;
     let (mut a, battle, _) = super::created(&running, "pvp", Seat::Attacker).await;
     let (mut b, token) = super::seated(&running, battle, Seat::Defender).await;
     super::listed_as(&running, battle, Some(Phase::Running)).await;
@@ -720,42 +637,6 @@ async fn a_game_is_paused_before_its_players_hear_it() {
     super::joined(&mut b).await;
     running.shutdown().await;
     server.shutdown_background();
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_whole_game_whose_seats_stayed_empty_pauses_then_goes_void() {
-    let limits = Limits {
-        empty_game_ms: 200,
-        paused_game_ms: 400,
-        ..fast()
-    };
-    let config = Config {
-        maps: vec![duel_map()],
-        ..super::config(limits)
-    };
-    let running = start(&config).await.unwrap();
-    let (a, b, game, _) = started(&running).await;
-    // Its players gone, the running game pauses at its deadline, its journal so.
-    for client in [a, b] {
-        client.close().await;
-    }
-    map_listed_as(&running, game, Some(Phase::Paused)).await;
-    let path = journal::dir(&config.server.data).join(format!("{game}.journal"));
-    let read = journal::read(&path).unwrap();
-    assert_eq!(read.entries.last(), Some(&GameEntry::Paused));
-    // Nobody resumes it: it goes void, its journal moved aside.
-    map_listed_as(&running, game, None).await;
-    assert!(!path.exists());
-    let void: Vec<_> = fs::read_dir(config.server.data.join("void"))
-        .unwrap()
-        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
-        .collect();
-    assert!(
-        void.iter()
-            .any(|name| name.starts_with(&format!("{game}-"))),
-        "{void:?}"
-    );
-    running.shutdown().await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

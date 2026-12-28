@@ -27,6 +27,7 @@ const FIRST: Options = Options {
     scroll_speed: 1,
     show_route: true,
     move_reminder: true,
+    effects: true,
 };
 
 /// Walk Speed's frames (`walk_frame_pixels` 0x63D6C8, the second of speed 2 `0x480509`'s; each 50
@@ -462,6 +463,50 @@ fn a_dialog_s_close_changes_play_from_there() {
     let mut afresh = Replay::new(rules(Bugs::Original), &start, actions).unwrap();
     assert_eq!(offset(&mut afresh, 10), [22, 0]);
     assert_eq!(seen(&mut afresh), live);
+}
+
+#[test]
+fn a_sound_volume_of_0_leaves_the_map_s_surroundings_out() {
+    // E24 M8, the second look (design-m8 §8.53): the view started at 0 has no loop; raised in the
+    // system options, the hero chosen again at their close finds them.
+    use crate::sound::Cue;
+    use crate::sound::tests::{sound, tiles};
+    let loops = |r: &mut Replay, t: u32| {
+        let cues = r.take_cues(t).unwrap().into_iter();
+        cues.filter(|(_, c)| matches!(c, Cue::Loop { .. }))
+            .map(|(t, _)| t)
+            .collect::<Vec<u32>>()
+    };
+    let off = Options {
+        effects: false,
+        ..FIRST
+    };
+    for (options, from_the_start) in [(off, vec![]), (FIRST, vec![0])] {
+        let mut start = playing(options, Vec::new());
+        start.hover = None;
+        start.sound = Some(sound(tiles(36, |_, _| 2, |_, _| Some(1))));
+        let actions = BTreeMap::from([
+            (300, vec![Action::Key(Hotkey::System)]),
+            (310, vec![Action::KeyUp(Hotkey::System)]),
+        ]);
+        let mut r = Replay::new(rules(Bugs::Original), &start, actions).unwrap();
+        assert_eq!(loops(&mut r, 350), from_the_start);
+        assert_eq!(r.dialog_asked(), Some(310));
+        r.close_dialog(
+            310,
+            Some(Closing {
+                at: 400,
+                point: PARK,
+                told: None,
+                select: None,
+                after: None,
+                music: None,
+            }),
+        );
+        r.set_options(400, FIRST);
+        let found = if options == off { vec![400] } else { vec![] };
+        assert_eq!(loops(&mut r, 450), found);
+    }
 }
 
 #[test]

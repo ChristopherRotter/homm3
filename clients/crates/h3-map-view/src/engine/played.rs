@@ -5,9 +5,10 @@
 //!
 //! - **A walk** (its `MoveHero` echoed, `GameAccepted`): the path's tiles, the points its hero's
 //!   `MovementChanged` left and the tiles the command's `GameReveal` explored for the viewer, as a
-//!   [`Move`] closed by the next `GameTurn`. A record tells neither a step's points nor a step's
-//!   tiles (MCL-Q39): the walk's points at its last step, its whole reveal at its first (MCL-Q39
-//!   (c)).
+//!   [`Move`] closed by the next `GameTurn`. Since E24 M8 (MCL-Q39 (a), design-m8 §8.62) step by
+//!   step ([`stepped`]): each step's points its `HeroStepped`'s (protocol v112), its tiles those of
+//!   the reveal within the hero's scouting radius of the tile it enters; what the visit at its end
+//!   changes of either past the steps.
 //! - **A turn's start** (each of the viewer's `TurnStarted`: its turns after the first, and since
 //!   E24 M4 T6 its first where the record starts in another player's turn, [`Played::waits`]): a
 //!   live part's `[[turn]]` table as a recording's (`crate::live::Turn::read`): the kingdom by the panels
@@ -49,13 +50,13 @@
 //! - **The viewer's commands** ([`Command`], E24 M4 T4c): each one echoed, in order, for a record
 //!   played without a recording (`crate::director`).
 
-use alloc::collections::BTreeMap;
+use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
 
 use h3_adventure::{ObjectKind, ObjectTypeId};
-use h3_content::{ArtifactTypeId, HeroEffect};
+use h3_content::{ArtifactTypeId, CompiledHeroEffect, HeroEffect};
 use h3_game::GameRuleset;
 use h3_kernel::Handle;
 use h3_map::model::Pos;
@@ -621,6 +622,11 @@ struct Open {
     hero: u16,
     tiles: Vec<Pos>,
     points: Option<i32>,
+    /// The points each step left, as its `HeroStepped` tells its owner (v112, MCL-Q39 (a)); none
+    /// in a record of before.
+    left: Vec<Option<i32>>,
+    /// The hero's scouting radius ([`scouting`]).
+    radius: i32,
     /// Whether the hero can still move then ([`Move::can_move`]).
     can_move: Option<bool>,
     before: Vec<Pos>,
@@ -856,6 +862,8 @@ pub fn played_drawn(
                             hero: *hero,
                             tiles,
                             points: None,
+                            left: Vec::new(),
+                            radius: scouting(&observation, *hero, rules),
                             can_move: None,
                             before: explored(&observation, art),
                             end: None,
@@ -1154,11 +1162,16 @@ pub fn played_drawn(
                             }
                         }
                         GameEvent::Adventure {
-                            event: AdventureEvent::HeroStepped { hero, to, .. },
+                            event:
+                                AdventureEvent::HeroStepped {
+                                    hero, to, points, ..
+                                },
                         } => {
                             if let Some(walk) = open.as_mut().filter(|w| w.hero == *hero) {
                                 walk.end = to.and_then(|to| tile(to.x, to.y, to.level));
                                 walk.steps += 1;
+                                let left = points.map(|p| i32::try_from(p).unwrap_or(i32::MAX));
+                                walk.left.push(left);
                             }
                         }
                         GameEvent::Adventure {
@@ -2108,8 +2121,8 @@ fn level_up(
     })
 }
 
-/// The walk read so far closed: its [`Move`] with the tiles explored since it opened (MCL-Q39
-/// (c): its points at its last step, its whole reveal at its first).
+/// The walk read so far closed: its [`Move`] with the tiles explored since it opened, its points
+/// and its reveal step by step ([`stepped`]).
 fn close(
     open: &mut Option<Open>,
     observation: &GameObservation,
@@ -2131,15 +2144,9 @@ fn close(
         Some(n) if n + 1 < steps => n.saturating_sub(1),
         _ => steps.saturating_sub(1),
     };
-    // stub: MCL-Q39 (a step's points and reveal: the walk's at its last and first)
-    let mut points = vec![None; steps];
-    if let Some(last) = points.get_mut(last) {
-        *last = walk.points;
-    }
-    let mut per_step = vec![Vec::new(); steps];
-    if let Some(first) = per_step.first_mut() {
-        *first = revealed;
-    }
+    let taken = walk.steps.min(steps);
+    let points = left_by_step(&walk.left, walk.points, (last, steps));
+    let per_step = stepped(&walk.tiles[..taken], revealed, (walk.radius, steps));
     out.push(Move {
         tiles: walk.tiles,
         points,
@@ -2154,6 +2161,88 @@ fn close(
     });
     ends.push(walk.end);
     walkers.push(walk.hero);
+}
+
+/// The points after each of a walk's `steps` ([`Move::points`]; E24 M8, MCL-Q39 (a)): `told` those
+/// the taken steps told, `end` the command's (its one `MovementChanged`, sent after everything it
+/// did): the last node's `last` where no step told its own (one visited from beside, a record of
+/// before v112), and past the steps where the visit at the walk's end changed them (the Swan
+/// Pond's 0, the Oasis' 800 more, a boat's).
+fn left_by_step(
+    told: &[Option<i32>],
+    end: Option<i32>,
+    (last, steps): (usize, usize),
+) -> Vec<Option<i32>> {
+    let mut points: Vec<Option<i32>> = told.iter().copied().take(steps).collect();
+    points.resize(steps, None);
+    match points.get_mut(last) {
+        Some(own @ None) => *own = end,
+        Some(own) if *own != end && end.is_some() => points.push(end),
+        _ => {}
+    }
+    points
+}
+
+/// The tiles each of a walk's `steps` reveals ([`Move::revealed`]; E24 M8, MCL-Q39 (a)): of
+/// `revealed`, the whole walk's, those each of the steps `taken` enters shows within the hero's
+/// scouting `radius` (ADV-FOG-002's disk, `reveal_disk` 0x49D160's), each at the first that does; the
+/// rest past the steps, what the visit at the walk's end shows (an observatory's: 0x4A9AC6, after
+/// its box).
+fn stepped(taken: &[Pos], revealed: Vec<Pos>, (radius, steps): (i32, usize)) -> Vec<Vec<Pos>> {
+    let mut per_step = vec![Vec::new(); steps];
+    let mut rest = Vec::new();
+    for tile in revealed {
+        let shown = taken.iter().position(|to| {
+            let (dx, dy) = (
+                i32::from(to.x) - i32::from(tile.x),
+                i32::from(to.y) - i32::from(tile.y),
+            );
+            to.z == tile.z && dx * dx + dy * dy <= radius * radius + radius
+        });
+        match shown {
+            Some(k) => per_step[k].push(tile),
+            None => rest.push(tile),
+        }
+    }
+    if !rest.is_empty() {
+        per_step.push(rest);
+    }
+    per_step
+}
+
+/// The viewer's hero `hero`'s scouting radius (ADV-FOG-001; `hero_scouting_radius` 0x4E4070): the
+/// adventure's by `rules` and the tiles its skills at their levels and its worn artifacts (each
+/// type once, a combination's parts too) add.
+fn scouting(observation: &GameObservation, hero: u16, rules: &GameRuleset) -> i32 {
+    let core = rules.core();
+    let tiles = |effects: &[CompiledHeroEffect]| -> i32 {
+        let more = effects.iter().map(|e| match e {
+            HeroEffect::ScoutingRadius { tiles } => i32::from(*tiles),
+            _ => 0,
+        });
+        more.sum()
+    };
+    let info = observation.heroes.iter().find(|h| h.id == hero);
+    let details = info.and_then(|h| h.details.as_ref());
+    let skills = details.iter().flat_map(|d| &d.skills).map(|s| {
+        core.skill(Handle::from_raw(s.skill))
+            .map_or(0, |skill| tiles(skill.effects(s.level)))
+    });
+    let worn: BTreeSet<ArtifactTypeId> = details
+        .iter()
+        .flat_map(|d| d.worn.iter().flatten())
+        .map(|a| ArtifactTypeId::from_raw(a.artifact))
+        .flat_map(|id| {
+            let parts = core.artifact(id).map(|a| a.parts.clone());
+            parts.into_iter().flatten().chain([id])
+        })
+        .collect();
+    let artifacts = worn
+        .iter()
+        .map(|&id| core.artifact(id).map_or(0, |a| tiles(&a.effects)));
+    i32::from(rules.adventure().params().scouting_radius())
+        + skills.sum::<i32>()
+        + artifacts.sum::<i32>()
 }
 
 /// The guards a battle's `snapshot` shows (E24 M5 T6e3, [`Battled::guards`]): the defender's

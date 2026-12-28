@@ -636,11 +636,27 @@ fn tcp_ip_opens_the_second_stage_and_asks_for_the_network() {
 }
 
 #[test]
-fn tcp_ip_from_load_game_shows_the_notice() {
+fn tcp_ip_from_load_game_is_new_game_s_and_says_whose_it_is() {
+    // E24 M8, design-m8 §8.63: function for function New Game's (0x4EF03F).
     let mut m = multiplayer(Bugs::Fixed).opened(game_type(Game::Load, Bugs::Fixed), [400, 300]);
+    assert!(m.loads() && !opened(Bugs::Fixed).loads());
+    typed(&mut m, "Al");
     click(&mut m, TCP);
-    assert!(m.noticing() && m.sessions().is_none());
-    assert_eq!(m.take_ask(), None);
+    assert!(!m.noticing() && m.sessions().is_some());
+    assert_eq!(m.take_ask(), Some(Ask::Open));
+    m.told(Told::Opened(None));
+    assert_eq!(buttons(&m), [true, false, true]);
+    // The server keeps no saves: its box alone, the network closed until it is told open again.
+    m.told(Told::Saveless);
+    let open = m.question().unwrap();
+    assert_eq!(open.message.shown.texts[&message::TEXT], "saves");
+    assert_eq!(buttons(&m), [false, false, true]);
+    m.told(Told::Opened(None));
+    let ok = Command::Message(h3_ui::message::Key::Ok);
+    m.key(None, Some(ok), "Return");
+    m.key_up("Return");
+    assert!(m.question().is_none() && m.sessions().is_some());
+    assert_eq!(buttons(&m), [true, false, true]);
 }
 
 #[test]

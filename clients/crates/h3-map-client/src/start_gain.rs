@@ -74,10 +74,15 @@ pub(crate) fn of_play(
 }
 
 /// What the player of a server's game's seat `online` is asked in its first turn: nothing once the
-/// seat is past its game's opening (one taken again).
-pub(crate) fn of_seat(online: &mut Online, rules: &GameRuleset) -> BTreeMap<PlayerId, Completed> {
+/// seat is past its game's opening (one taken again), and nothing of a game that went on from a
+/// save (`loaded`; E24 M8, design-m8 §8.63).
+pub(crate) fn of_seat(
+    online: &mut Online,
+    rules: &GameRuleset,
+    loaded: bool,
+) -> BTreeMap<PlayerId, Completed> {
     let player = online.host().player();
-    let opening = online.opening(player);
+    let opening = !loaded && online.opening(player);
     let asked = opening.then(|| asks(online, rules, player)).flatten();
     asked.into_iter().map(|asked| (player, asked)).collect()
 }

@@ -334,7 +334,7 @@ fn a_server_s_goodbye_is_a_loss_or_the_seat_s_end() {
     let news = until(&mut online, |_, news| back(news));
     assert_eq!(news[0], News::Lost("goodbye: Shutdown".to_owned()));
     let ends = [
-        (GoodbyeReason::Paused, Gone::Paused),
+        (GoodbyeReason::Paused, Gone::Closed(GoodbyeReason::Paused)),
         (GoodbyeReason::Replaced, Gone::Replaced),
         (GoodbyeReason::HandedOver, Gone::HandedOver),
         (GoodbyeReason::CommandLimit, Gone::Void),
@@ -442,6 +442,58 @@ fn a_chat_line_around_a_re_join_is_heard() {
     blue.settle(&mut told).unwrap();
     let texts: Vec<String> = blue.heard().into_iter().map(|h| h.text).collect();
     assert_eq!(texts, ["before", "between"]);
+}
+
+#[test]
+fn lines_over_the_server_s_pace_wait_and_outlive_the_connection() {
+    // E24 M8, the second look: Red says twelve lines at once; those over the pace go later, in their
+    // order, though the connection is lost under them; one refused all the same is told Red, whose
+    // game goes on.
+    let (mut online, mut blue, host) = pair("lost-lines");
+    let typed: Vec<String> = (1..=12).map(|k| k.to_string()).collect();
+    for line in &typed {
+        online.host().say(None, line).unwrap();
+    }
+    let mut heard = Vec::new();
+    let mut told = Vec::new();
+    let mut hear = |online: &mut Online, blue: &mut Remote, until: usize| {
+        for _ in 0..600 {
+            let _ = online.host().wait(Duration::from_millis(10));
+            online.listen().unwrap();
+            let _ = blue.wait(Duration::from_millis(10));
+            blue.settle(&mut told).unwrap();
+            heard.extend(blue.heard().into_iter().map(|h| h.text));
+            if heard.len() >= until {
+                break;
+            }
+        }
+        heard.clone()
+    };
+    assert_eq!(hear(&mut online, &mut blue, 8), typed[..8]);
+    let red = host.seats()[0];
+    host.cut(red);
+    assert_eq!(hear(&mut online, &mut blue, 12), typed);
+    let news = online.host().news();
+    assert!(
+        matches!(news[..], [News::Lost(_), News::Back(_)]),
+        "{news:?}"
+    );
+    let reason = Refusal::TooManyLines;
+    let red = *host.seats().last().unwrap();
+    host.send(red, &ServerMessage::Refused { reason }, false);
+    let mut news = Vec::new();
+    for _ in 0..200 {
+        let _ = online.host().wait(Duration::from_millis(10));
+        online.listen().unwrap();
+        news = online.host().news();
+        if !news.is_empty() {
+            break;
+        }
+    }
+    assert_eq!(news, [News::Unsaid(reason)]);
+    let lines: Vec<String> = news.into_iter().flat_map(News::lines).collect();
+    assert_eq!(lines, ["a chat line refused: TooManyLines"]);
+    assert_eq!(online.gone(), None);
 }
 
 #[test]

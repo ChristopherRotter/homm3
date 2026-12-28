@@ -56,6 +56,7 @@ where
             self.clock.link.push(match news {
                 News::Lost(_) => Linked::Lost,
                 News::Back(_) => Linked::Back,
+                News::Unsaid(_) => Linked::Unsaid,
             });
             self.clock.notes.extend(news.lines());
         }

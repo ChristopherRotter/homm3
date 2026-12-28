@@ -4,9 +4,9 @@
 //! restart ends the watch as the seats' and a spectator watches again, numbered afresh, the game
 //! taking spectators as its journal says it started. The setting: closed by default, the host's
 //! `SetSpectators` until the start (the lobby lists it), the server's limit, a disconnect freeing
-//! a place; a watcher takes no seat and a seat watches nothing; unknown games, a battle and a
-//! paused game watched by nobody; the host's pause, an abandoned game and a server that takes no
-//! spectators. The void's goodbye is in `whole.rs` (T20's test), the end-to-end spectator of a
+//! a place; a watcher takes no seat and a seat watches nothing; unknown games and a
+//! battle watched by nobody; an abandoned game and a server that takes no spectators (one that
+//! stops with nobody in it: `whole_empty.rs`). The void's goodbye is in `whole.rs` (T20's test), the end-to-end spectator of a
 //! timed game in `clock.rs` (T24).
 
 use h3_protocol::wire::game::{GameCommand, GameQuery, GameReject, MapGameInfo};
@@ -379,15 +379,6 @@ async fn a_whole_games_host_opens_and_closes_it_to_spectators_within_the_servers
         panic!("no battle")
     };
     assert_eq!(refused_watch(&mut v, battle).await, Refusal::NoSuchGame);
-    // The host's pause ends the watch as the seats' play; a paused game is listed as taking none,
-    // and nobody watches it.
-    a.send(&ClientMessage::Pause { seq: 5 }).await.unwrap();
-    for client in [&mut a, &mut b, &mut u] {
-        assert_eq!(goodbye_after(client).await, GoodbyeReason::Paused);
-    }
-    map_listed_as(&running, game, Some(Phase::Paused)).await;
-    assert!(!listed(&running, game).await.spectators);
-    assert_eq!(refused_watch(&mut v, game).await, Refusal::NoSpectators);
     running.shutdown().await;
 }
 

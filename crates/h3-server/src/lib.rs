@@ -79,6 +79,7 @@ mod proxies;
 pub mod rating;
 pub mod record;
 mod registry;
+mod saves;
 mod setup;
 pub mod shipped;
 mod upload;
@@ -179,8 +180,9 @@ pub struct Running {
     peers: Arc<peers::Peers>,
     /// The ladders (E16 M4 T1).
     ladders: Arc<ladders::Ladders>,
-    /// The data directory's lock (E16 M3 T2b), held until the server stopped.
-    _lock: File,
+    /// The data directory's lock (E16 M3 T2b), held until the server stopped; its time says when it
+    /// last ran (E24 M8, the second look: [`fate::away`]).
+    lock: Arc<File>,
 }
 
 /// What the operator asks of a running server ([`Running::until_stopped`]).
@@ -283,6 +285,9 @@ impl Running {
             tokio::time::sleep(POLL).await;
         }
         let _ = self.listener.await;
+        // It holds the `lock` too, which is free once this returns.
+        let _ = self.sweeper.await;
+        fate::ran(&self.lock);
     }
 }
 
@@ -307,7 +312,7 @@ pub(crate) async fn launch(
     config: &Config,
     roots: fn() -> rustls::RootCertStore,
 ) -> Result<Running, Unstarted> {
-    let lock = lock(&config.server.data)?;
+    let lock = Arc::new(lock(&config.server.data)?);
     // Before anything is written, and above all before a game is restored, which ends another
     // engine's: a start that cannot have its address leaves the data directory as it was. Who
     // connects from now on waits until `net::listen` accepts.
@@ -334,7 +339,7 @@ pub(crate) async fn launch(
         .map_err(Unstarted::lasting)?;
     open::write_held(&stores)?;
     let (accounts, ladders) = (Arc::clone(&stores.accounts), Arc::clone(&stores.ladders));
-    let stored = Arc::clone(&stores.maps);
+    let (stored, saves) = (Arc::clone(&stores.maps), Arc::clone(&stores.saves));
     // Beyond every game the ladders' logs name, should `next-game` be lost (E16 M4 T7).
     (stores.ids.reach(ladders.last_game())).map_err(|e| {
         Error(format!(
@@ -350,6 +355,9 @@ pub(crate) async fn launch(
     )));
     registry::lock(&registry).load_archive();
     registry::restore(&registry).await?;
+    fate::ran(&lock);
+    // The saves without a journal and the journals without a save: a crash's (E24 M8).
+    saves.sweep();
     // The stored maps no journal names: a crash's (E24 M8 T2c3a).
     stored.sweep();
     let server = Arc::new(net::Service {
@@ -381,6 +389,7 @@ pub(crate) async fn launch(
         Arc::clone(&registry),
         config.limits,
         grace,
+        Arc::clone(&lock),
     ));
     let matcher = tokio::spawn(registry::match_every(
         Arc::clone(&registry),
@@ -405,7 +414,7 @@ pub(crate) async fn launch(
         #[cfg(test)]
         peers: opened.peers,
         ladders,
-        _lock: lock,
+        lock,
     })
 }
 

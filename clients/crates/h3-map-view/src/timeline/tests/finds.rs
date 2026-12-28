@@ -8,6 +8,7 @@ use h3_ui::message::{OK, Style, TEXT};
 
 use super::turns::{laid, started};
 use crate::finds::HeroShown;
+use crate::replay::Replay;
 
 /// E24 M4 T2a2's finds: their situations, timelines and kept live parts.
 const FINDING: [(&str, &str, &str, &str); 9] = [
@@ -616,6 +617,28 @@ fn a_pile_from_beside_its_kind_6_and_its_dissolve() {
     // Kind 6 until its end, the hero's window at the next draw (5 120).
     assert_eq!(kind(&pick_to("find-pile", 5100, &[])), Some(6));
     assert_eq!(kind(&pick_to("find-pile", 5120, &[])), Some(3));
+}
+
+#[test]
+fn a_dissolve_s_steps_are_found_by_a_late_window() {
+    // `find-pile`: a step each 65 ms from 100 on. A window late past the steps finds the first from the
+    // change due on, each its own once due, none before it nor past the last (at 555).
+    let (start, actions, _, _) = picking("find-pile");
+    let mut replay = Replay::new(rules(Bugs::Original), &start, actions).unwrap();
+    replay.after(98, 1).unwrap();
+    let at = |r: &mut Replay, from, t| r.dissolving(from, t).unwrap().map(|c| c.t);
+    assert_eq!(at(&mut replay, 99, 99), None);
+    for t in [100, 400, 2_000] {
+        assert_eq!(at(&mut replay, 99, t), Some(100), "{t}");
+    }
+    for step in 1..8 {
+        let t = 100 + 65 * step;
+        assert_eq!(at(&mut replay, t - 64, 2_000), Some(t));
+    }
+    assert_eq!(at(&mut replay, 556, 2_000), None);
+    // Forgotten once shown past them: none is found again.
+    replay.after(700, 10).unwrap();
+    assert_eq!(at(&mut replay, 1, 2_000), None);
 }
 
 #[test]
