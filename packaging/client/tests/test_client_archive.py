@@ -62,9 +62,11 @@ LICENCES = {
 def good(target):
     """The files of an archive with nothing wrong."""
     source = f"homm3 client 1.2.3 for {target}\n\n    {'a' * 40}\n".encode() + UNDER
-    windows = target == WINDOWS
+    windows, program = target == WINDOWS, script.TARGETS[target][1]
+    listed = "".join(f"file {name}\n" for name in sorted([*script.FILES, program]))
     return {name: b"a text\n" for name in script.FILES} | LICENCES | {
-        script.TARGETS[target][1]: pe("KERNEL32.dll", "msvcrt.dll") if windows else elf("libc.so.6", more=b"GLIBC_2.30\0"),
+        "FILES.txt": f"{script.FORM}\nversion 1.2.3\ntarget {target}\nprogram {program}\n{listed}".encode(),
+        program: pe("KERNEL32.dll", "msvcrt.dll") if windows else elf("libc.so.6", more=b"GLIBC_2.30\0"),
         "SOURCE.txt": source, "NOTICES.txt": UNDER + b"n" * 10_000,
         "README.txt": b"YOU NEED THE GAME, not affiliated, unknown publisher\n" + UNDER}  # fmt: skip
 
@@ -99,6 +101,21 @@ class Archives(unittest.TestCase):
         named = re.findall(r'"([^"]+)"', block)
         self.assertEqual(sorted(named), sorted(n.removeprefix("data/") for n in script.FILES if n.startswith("data/")))
 
+    def test_the_program_reads_the_list_and_keeps_the_player_s_files(self):
+        """The program knows a package by the list's first line (`package.rs`), and no package has a
+        file of a name that is the player's in an install (`folder.rs`)."""
+        crate = CLIENT.parents[1] / "clients/crates/h3-battle-client/src"
+        self.assertIn(f'"{script.FORM}"', (crate / "package.rs").read_text())
+        source = (crate / "folder.rs").read_text()
+        block = source.split("pub const PLAYERS:", 1)[1].split("];", 1)[0]
+        players = set(re.findall(r'"([^"]+)"', block))
+        for name in re.findall(r"\b[A-Z]{4,}\b", block.split("=", 1)[1]):
+            of = {"REMEMBERED": "install.rs", "INSTALLS": "package.rs"}.get(name, "folder.rs")
+            players.add(re.search(rf'const {name}: &str = "([^"]+)"', (crate / of).read_text())[1])
+        self.assertLessEqual({"settings.toml", "keys.toml", "scores.toml", "install.txt"}, players)
+        tops = {name.split("/")[0].lower() for name in script.FILES} | {"h3-client", "h3-client.exe"}
+        self.assertEqual(tops & {*players, "saves", "game"}, set())
+
     def test_the_libraries_are_read(self):
         self.assertEqual(script.elf_needs(elf("libc.so.6", "libm.so.6")), ["libc.so.6", "libm.so.6"])
         self.assertEqual(script.pe_needs(pe("KERNEL32.dll", "ole32.dll")), ["KERNEL32.dll", "ole32.dll"])
@@ -126,6 +143,9 @@ class Archives(unittest.TestCase):
                 "SOURCE.txt": good(LINUX)["SOURCE.txt"] + b"LOCAL CHANGES\n"},
             "SOURCE.txt: does not name this version": {"SOURCE.txt": b"somewhere\n" + UNDER},
             "NOTICES.txt: too short": {"NOTICES.txt": UNDER},
+            "FILES.txt: missing": {"FILES.txt": None},
+            "FILES.txt: does not name this version": {
+                "FILES.txt": good(LINUX)["FILES.txt"].replace(b"file LICENSE-GPL-2.txt\n", b"")},
             "LICENSE-GPL-3.txt: missing": {"LICENSE-GPL-3.txt": None},
             "README.txt: says 'version 2 or later' of a program": {
                 "README.txt": good(LINUX)["README.txt"] + b"under the GPL, version 2 or later"},

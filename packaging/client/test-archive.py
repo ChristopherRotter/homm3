@@ -40,7 +40,7 @@ TARGETS = {WINDOWS: ("zip", "h3-client.exe"), LINUX: ("tar.gz", "h3-client")}
 
 # Everything beside the program: the archive holds these files, no more and no fewer.
 FILES = {
-    "README.txt", "NOTICES.txt", "SOURCE.txt", "Cargo.lock", *server.LICENCES,
+    "README.txt", "NOTICES.txt", "SOURCE.txt", "FILES.txt", "Cargo.lock", *server.LICENCES,
     *(f"data/clients/assets/{pack}.toml" for pack in ("base", "ab", "sod")),
     "data/clients/layouts/battle.toml", "data/clients/layouts/shell.toml",
     "data/clients/text/keys.toml", "data/clients/text/en.json",
@@ -51,6 +51,9 @@ FILES = {
     *(f"data/packs/{pack}/{part}.toml" for pack in ("base", "ab", "sod") for part in ("core", "battle", "adventure", "towns")),
     "data/packs/ab/rmg.toml", "data/packs/sod/rmg.toml",
 }
+
+# The first line of FILES.txt, by which the program knows a package of its own.
+FORM = "The files of a package of the unofficial client for Heroes III, form 1"
 
 # The libraries the program may ask for before it starts: Windows' own, glibc's. SDL loads the
 # others (X11, OpenGL, the sound's) as it runs, when they are there.
@@ -183,6 +186,10 @@ def check(archive, forbidden=(), release=False, local=False):
         say("SOURCE.txt: built from a changed checkout")
     if "/releases/tag/" not in source and release:
         say("SOURCE.txt: names no release")
+    # An update replaces what the list names, and leaves everything else to the player.
+    listed = [FORM, f"version {version}", f"target {target}", f"program {binary}", *sorted(f"file {n}" for n in expected)]
+    if "FILES.txt" in files and files["FILES.txt"].decode(errors="replace").splitlines() != listed:
+        say("FILES.txt: does not name this version, target, program and exactly the archive's files")
     wrong += server.licence(files, ("README.txt", "NOTICES.txt", "SOURCE.txt"), local)
     if len(files.get("NOTICES.txt", b"")) < (1 if local else 10_000):
         say("NOTICES.txt: too short to hold every library's licence")

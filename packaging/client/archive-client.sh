@@ -17,6 +17,7 @@
 #   LICENSE-GPL-3.txt, LICENSE-GPL-2.txt: the program's licence, and its source's
 #   NOTICES.txt (packaging/notices.py's, or --notices'), Cargo.lock (the clients')
 #   SOURCE.txt         where this very commit's source is (packaging/source.py's, or --source's)
+#   FILES.txt          the package's version, target, program and files: what an update replaces
 #
 # The program finds data/ beside itself (`h3_battle_client::assets::clients_dir`). The viewers
 # (h3-view, h3-map-view) stay out: they are tools for building this program.
@@ -143,6 +144,13 @@ cp clients/Cargo.lock packaging/client/README.txt "$folder/"
 # What the program reads, only as git tracks it, each file decided (packaging/archive_files.py):
 # `h3-client check` says when one is missing.
 "$python" packaging/archive_files.py client "$folder"
+
+# What an update of the program replaces and what a package is told by, itself among it
+# (`h3_battle_client::package`, which reads it): the last file made, as it names all the others.
+: > "$folder/FILES.txt"
+files=$(cd "$folder" && find . -type f | sed 's|^\./|file |' | LC_ALL=C sort)
+printf '%s\n' "The files of a package of the unofficial client for Heroes III, form 1" \
+    "version $version" "target $target" "program h3-client$exe" "$files" > "$folder/FILES.txt"
 
 "$python" packaging/write-archive.py "$folder" "$out/$name.$kind" --mtime "$time" --program "h3-client$exe"
 note "$(wc -c < "$out/$name.$kind") bytes, sha256 $(cut -d' ' -f1 "$out/$name.$kind.sha256")"
