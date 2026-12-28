@@ -92,6 +92,10 @@ pub struct GameObservation {
     /// the order they joined it, its towns' garrison heroes not among them
     /// ([`h3_adventure::AdventureState::hero_list`]); empty for a viewer without heroes on the map.
     pub hero_list: Vec<HeroId>,
+    /// The viewer's list of towns (TWN-LST-001): the towns it owns in the order they joined it, the
+    /// new game's by their entrances' tiles ([`h3_adventure::AdventureState::town_list`]); its own,
+    /// never another player's, an ally's neither.
+    pub town_list: Vec<TownId>,
     /// The adventure map as the viewer sees it.
     pub adventure: AdventureObservation,
     /// The towns the viewer sees, in `TownId` order (TWN-VEW-001 to -003, E09 T8c1): each town a
@@ -689,6 +693,8 @@ pub fn observe(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> GameOb
         // rule: GAM-HER-006
         hero_looks: Arc::clone(state.hero_looks()),
         hero_list: state.adventure().hero_list(player),
+        // rule: TWN-LST-001
+        town_list: state.adventure().town_list(player),
         adventure,
         towns,
         garrisons,

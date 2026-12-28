@@ -249,9 +249,12 @@ impl AdventureState {
             }),
             day_spells: kept_by_hero(self.day_spells.as_deref(), kept),
             merchants: Arc::new(self.merchants.world(
-                shown.merchants,
-                viewer,
+                (shown.merchants, viewer),
                 shown.grail.is_some_and(|(_, buried)| buried),
+                self.world_town_places(
+                    viewer,
+                    (map.towns.iter()).map(|&index| old_of[index].and_then(|old| self.owner(old))),
+                ),
             )),
             map: Arc::new(map),
             heroes,

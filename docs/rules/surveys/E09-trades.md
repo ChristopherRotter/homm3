@@ -101,7 +101,7 @@ bits are named where they differ (§1).
     the town's screen is built, is drawn over the dock and takes its clicks, except 1 pixel in a
     Fortress and 2 to 4 in a Conflux, where a boat is bought over the docked one (T-21, T-27).
 12. **The Magic University** (§6): Fire, Air, Water and Earth Magic, fixed, for the visitor, else
-    the garrison hero (a selected garrison stack picks the garrison hero); the map's University's
+    the garrison hero (the upper bar selected picks the garrison hero); the map's University's
     slots (a skill known, a class weight of 0, eight skills), 2 000 gold each from the hero's owner,
     Basic, several a visit; **a school the map bans is offered and taught** (T-23); no hero: the
     building's description.
@@ -1000,9 +1000,11 @@ it). Text numbers are GENRLTXT's 0-based lines (the general text table's offset 
 
 - **The visitor** (town +0x10 at or above 0), **else the garrison hero** (+0xC), else none
   (0x5D2DC8 to 0x5D2E09).
-- **The selection overrides it:** when a stack of the upper bar is selected (the town screen's
+- **The selection overrides it:** when the upper bar is the selected one (the town screen's
   selected bar +0x12C, set by `town_garrison_click`'s select 0x5D4C3F and cleared by
-  `town_screen_bars` 0x5C7087, equals the upper bar +0x11C, the garrison's) and the town has a
+  `town_screen_bars` 0x5C7087, equals the upper bar +0x11C, the garrison's; the selected slot
+  +0x130 is not read, so the garrison hero's portrait selects it as a stack does, 0x5D4C2B:
+  `E24-design-m7.md` §7.84, T6E-1) and the town has a
   garrison hero, the **garrison hero** is the student even with a visitor (0x5D2E10 to 0x5D2E38);
   without a garrison hero the visitor stays.
 - **No hero:** building 21's description in an OK box (0x5D2E50, message_box 0x5D2EB1), no
@@ -1068,7 +1070,7 @@ it). Text numbers are GENRLTXT's 0-based lines (the general text table's offset 
 | | The map's University (class 104) | The Conflux's Magic University (21) |
 |---|---|---|
 | The four skills | drawn at a new game among the unbanned (`university_setup`) | Fire, Air, Water, Earth Magic, fixed; a banned school offered |
-| The student | the visiting hero | the visitor, else the garrison hero; a selected upper-bar stack picks the garrison hero |
+| The student | the visiting hero | the visitor, else the garrison hero; the upper bar selected (a stack or the portrait) picks the garrison hero |
 | No hero | not possible | the building's description, no dialog |
 | The slots, the price, the level | `university_slot_state`, `_click`, `_learn`: 2 000 gold each, Basic, several per visit | the same functions |
 | The payer | the hero's owner | the hero's owner |
@@ -1111,8 +1113,8 @@ the human's slot tests without the bans, and the purchase the same 2 000 and Bas
 - **The visitor's army** (hero record +0x91) when the town has a visitor (+0x10 at or above 0);
   else **the army the town shows** (`town_garrison_army` 0x5C1460: the garrison hero's, else the
   town's own garrison +0xE0). **No hero is needed**: the town's garrison alone is transformed.
-- **The selection overrides it** as at the University: a stack selected in the upper bar (the
-  screen's +0x12C equal to +0x11C) gives the upper bar's army (`town_garrison_army`, 0x5D3005),
+- **The selection overrides it** as at the University: the upper bar selected (the screen's
+  +0x12C equal to +0x11C, by a stack or by the portrait: the slot is not read) gives the upper bar's army (`town_garrison_army`, 0x5D3005),
   even with a visitor.
 - Then the dialog (`transformer_dialog_create` 0x5654F0 with the army), run modally
   (`dialog_run_modal` 0x5FF460), destroyed (`transformer_dialog_destroy` 0x565F60); after it the
@@ -1200,7 +1202,7 @@ the human's slot tests without the bans, and the purchase the same 2 000 and Bas
 ### 7.7 The rules (the original, the human's path)
 
 - **Whose army:** the visitor's, else the garrison hero's, else the town's garrison; the upper
-  bar's (garrison hero's or town's) when one of its stacks is selected.
+  bar's (garrison hero's or town's) when it is the selected bar (a stack of it or its portrait).
 - **Which creatures:** any whole stack; every creature but the Skeleton changes; the undead too.
 - **Into what:** the ten dragons and hydras above Bone Dragons, everything else Skeletons
   (Skeleton Warriors, Bone and Ghost Dragons included: a downgrade the player may choose).
@@ -1273,7 +1275,7 @@ actor may use, built or not, with the count 0 without a Marketplace: a validatio
 | The boat's price, who builds | 1 000 gold and 10 wood (code); no hero, no owner test (§5.2) | the same price; no hero; an ally may build | the same price; the owner or an ally | agree |
 | The University's offer | Fire, Air, Water, Earth Magic, 2 000 gold, Basic; known, class weight 0, eight skills refused (§6) | the same | page not reachable | agree |
 | The University's banned schools | offered and taught (§6.3) | refused (`isAllowed`) | not said (the map's University draws among the unbanned) | **TD-30** with T-23 |
-| The University's student | the visitor, else the garrison hero (a selected garrison stack: the garrison hero) (§6.2) | the visitor or the garrison hero (its client: the visitor, else the garrison hero) | not said | agree (either hero) |
+| The University's student | the visitor, else the garrison hero (the upper bar selected: the garrison hero) (§6.2) | the visitor or the garrison hero (its client: the visitor, else the garrison hero) | not said | agree (either hero) |
 | The Transformer's army | the visitor's, else the garrison hero's, else the garrison (§7.2) | the hero's (the visitor, else the garrison hero), else the garrison | not said | agree |
 | The Transformer's targets | dragons and hydras (ten) to Bone Dragons, every other but the Skeleton to Skeletons; whole stacks, free, the last allowed (§7.5) | the same ten by a bonus in the base config; every other to Skeletons; the last stack and Skeletons allowed | all to Skeletons but the living dragons and hydras (and HotA's) to Bone Dragons; Bone and Ghost Dragons to Skeletons | agree |
 

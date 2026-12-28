@@ -20,3 +20,7 @@ None queued. **E12 is done** (closed 2026-12-22, T45; `docs/epics/E12-map-object
   eight entries only other crates' tests reach, all of E24's changes: `h3-adventure`'s `state/world_view.rs` 244 (a tile a
   marked object does not cover) and `town/rows.rs` 455 (`sighted_out` with nobody new), `h3-game`'s `observe.rs` 913 and
   914 (`TradePassed`, `TradeClosed` projected). CI's full verify covers them. A test of each in its own crate.
+- 2026-12-28 (the town lane, `town/inbox-2026-12-28`, `cross-lane`; **changed in your paths, for your
+  review, nothing to do**): the adventure state hash v37 (each town's place in its owner's list,
+  TWN-LST-001, in the merchants' block: no fork pays), `AdventureState::new` lists the towns; a side
+  without a hero is loose in every profile (GAM-BAT-001, `ADV-QUIRK-92`'s entry: heroes alone).

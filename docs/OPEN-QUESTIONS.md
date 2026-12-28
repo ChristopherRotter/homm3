@@ -668,6 +668,27 @@ commands); (c) leave it: the leak is the order of first offers alone, of no use 
 little to a learning agent. **Recommended (c)** now, with (a) when the hero store is next
 reworked (a state-hash change anyway). Blocks nothing.
 
+#### TWN-Q54 — A dwelling beside its base horde: what the town screen shows (the inbox's R4-1, E24 M7 T8)
+
+**Context.** The map client asked whether the engine's standing set should keep a dwelling beside its
+base horde, since `town-hire-horde` and `hall-build-horde` show the Griffin Tower (32) and the Griffin
+Bastion (18) both standing. **The sources do not conflict:** both are recorded on `castle-horde`,
+whose town has a custom building set (the map's bits 28 and 30). That is the case `TWN-QUIRK-5`
+describes: `town_buildings_setup` 0x5C08C0 builds the horde before its dwelling, so nothing takes the
+dwelling out; built in play, `town_build` 0x5BE930 (survey `E09-towns.md` §16.2, §16.5) takes it out.
+No recording shows a base horde built in play. The user fixed the custom set's case (TWN-Q6,
+2026-11-03): the engine never keeps both. The client's `h3_map_view::town::played::standing` puts the
+dwelling back beside **every** base horde, so it shows one the original has taken down when the horde
+was built in play, and one the engine refuses to hire from (`NotStanding`) in both cases.
+**Options.** (a) `TWN-QUIRK-5` stays; the client shows the engine's set, and the two recordings'
+difference is listed as that quirk's. (b) The original's, now that known differences are built as the
+original's (2026-12-22): the town keeps that its horde came with the map's set, both stand until the
+upgraded horde, the keep counts one more; a state and hash change, in `faithful` alone or everywhere.
+(c) As today. **Recommendation: (a)**: it is the user's decision of record, the effect is one
+turret structure in a map-made town, and the client is then right for every horde built in play.
+Either way a recording of a base horde built in play would confirm the reading (needs the original).
+**Blocked:** nothing; the engine is unchanged.
+
 ### HotA lane (`HTA-Q<n>`)
 
 (no open questions)

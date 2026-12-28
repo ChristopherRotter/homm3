@@ -90,6 +90,13 @@ that sub-lane beside this lane (`sub1/HANDOFF.md`, `sub1/QUEUE.md`). What M8 lea
   Ballista's turn (`CLT-STUB-19`); a battle fought in the client is.
 - 2026-12-28 (E22's session, the user's hand test of the Windows client package): **visits that tell nothing, the resource bar
   left low**: moved to `sub1/QUEUE.md`, the last task's first item (L1), with its table and its proposal.
+- 2026-12-28 (the town lane, `town/inbox-2026-12-28`, `cross-lane`; **built in your paths, for your
+  review**): the engine keeps each player's town list (TWN-LST-001) and tells the viewer its own,
+  `GameObservation::town_list`, protocol v169; `h3_map_view::engine::viewer_towns` reads it, a listed
+  town the view lacks left out, and `MCL-STUB-216` is lifted. A view built by hand in a test needs
+  its `town_list`. Beside it: `town::played::standing`'s dwelling beside a base horde is **TWN-Q54**
+  (the recordings show a town of the map's custom set, not one built in play); wait for its answer.
+
 - 2026-12-23 (`map-client-sub1`, E24 M6's hand kit `m6b`, `map-client/e24-waiting-view-fix`; **M8's code, mended here;
   one open question of yours**): another player's walker stayed lifted after its walk in a server's view, so it was drawn
   over the viewer's own hero chosen in the list and vanished at a click on the minimap. It goes back on its tile at its

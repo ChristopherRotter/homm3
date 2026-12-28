@@ -472,8 +472,8 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   `game_palette16`'s `+0x11C` `game.pal`'s 128, not 142 (E17's DEF palettes the same). Read an
   entry as (offset − 0x1C) / 2, and check it against the PCX's own pixels (`h3lod.entry`).
 - **The town list's order is no index order** (E24 M7 T4c2, T9; MCL-Q38): at a new game by the
-  towns' tiles (`h3_map_view::engine::viewer_towns`: every list of the viewer's towns is its), a town
-  taken later last in the original alone (`MCL-STUB-216`). A recording's town is found by its
+  towns' tiles, a town taken later last: the engine's `town_list` (TWN-LST-001), read by
+  `h3_map_view::engine::viewer_towns` alone (every list of the viewer's towns is its). A recording's town is found by its
   situation's anchor, never by its kept list place; facts play builds after a
   change keep the screen's list (`TownShown::keep_panel`).
 - **An owner's test may sit in the caller** (E24 M7 T9, design-m7 §7.93): `town_hero_hover` and
