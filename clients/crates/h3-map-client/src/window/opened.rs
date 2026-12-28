@@ -81,13 +81,13 @@ pub(crate) fn holds(s: &dyn Session, waits: bool) -> bool {
 }
 
 /// What the game holds open that no box of the view asked, laid out by `painter` and opened over
-/// the map of `ids` from `t` on, once nothing holds the map (E24 M7's review, item 3, the user 2026-12-23: a
-/// player's choice is always his; `docs/epics/E24-design-m7.md` §7.106; `MCL-STUB-20` and `-21`
-/// lifted): a level-up after a battle no find tells or one a town screen could not show, a won
-/// garrison's exchange, an event's reward's army dialog, a question whose answer was refused;
-/// another human's level-up that holds the game in the viewer's turn, in his colours. Nothing of it
-/// is answered here. What it opened, a line for play's report, and its hero (the viewer's); none
-/// with nothing open.
+/// the map of `ids` from `t` on, once nothing holds the map (E24 M7's review, item 3, the user
+/// 2026-12-23: a player's choice is always his; `docs/epics/E24-design-m7.md` §7.106;
+/// `MCL-STUB-20` and `-21` lifted): a level-up after a battle no find tells or one a town screen
+/// could not show, a won garrison's exchange, an event's reward's army dialog, a question whose
+/// answer was refused; another human's level-up that holds the game in the viewer's turn, in his
+/// colours. Nothing of it is answered here. What it opened, a line for play's report, and its hero
+/// (the viewer's); none with nothing open.
 ///
 /// # Errors
 /// Its box does not lay out: play ends with it told, the decision as it stands, never answered for
@@ -115,9 +115,13 @@ pub(crate) fn over(
             let hero = map_hero.unwrap_or_else(|| off_map(&leveled));
             // One asked before whose answer was refused: a key of its own, or its first answer's
             // would close it.
-            let given = start.host.as_ref().map_or(&[][..], |h| &h.levels);
+            let host = start.host.as_ref();
+            let given = host.map_or(&[][..], |h| &h.levels);
             let again = given.iter().any(|(key, _)| *key == (hero, level_up.level));
-            let hero = if again { AGAIN - opened.len() } else { hero };
+            let hero = match host.filter(|_| again) {
+                Some(host) => AGAIN - host.opens.len(),
+                None => hero,
+            };
             let level =
                 (painter.defender_level(&leveled, s.colour())).map_err(|e| told(&what, e))?;
             opened.push((OPENED, Decision::LevelUp { level_up }));
@@ -125,8 +129,7 @@ pub(crate) fn over(
         }
         Some(decision) => {
             let what = "a visit's question".to_owned();
-            let nth = opened.iter().filter(|(walk, _)| *walk == OPENED).count();
-            let nth = u8::try_from(nth).map_err(|e| told(&what, e.to_string()))?;
+            let nth = next_of(opened);
             let at = visits.and_then(|id| standing(s, id)).unwrap_or_default();
             let numbered = Creatures::new(s.rules()).decision(&decision);
             let question = match start.hover.as_deref() {
@@ -157,6 +160,25 @@ pub(crate) fn over(
     replay.open_find(t, &found, hero);
     let line = format!("{t} ms: {what} the game holds open: its box over the map");
     Ok(Some((line, visits)))
+}
+
+/// The number of the next question asked over the map among `opened`'s: a view that lives through a
+/// whole game (a server's) forgets its oldest answered one before the number is spent, but for the
+/// one the view opened with (the record's own visit goes by it).
+fn next_of(opened: &mut Vec<(usize, Decision)>) -> u8 {
+    let places = |opened: &[(usize, Decision)]| -> Vec<usize> {
+        let of = opened.iter().enumerate();
+        of.filter(|(_, (walk, _))| *walk == OPENED)
+            .map(|(i, _)| i)
+            .collect()
+    };
+    // (The level-ups asked are among them, unnumbered.)
+    let mut asked = places(opened);
+    while asked.len() >= usize::from(u8::MAX) {
+        opened.remove(asked[1]);
+        asked = places(opened);
+    }
+    u8::try_from(asked.len()).unwrap_or(u8::MAX)
 }
 
 /// The keys of the level-ups asked again are below it: no hero's place nor [`off_map`]'s.
@@ -256,4 +278,32 @@ fn ups_of(levels: &[LevelBox], given: &[((usize, u8), Vec<LevelBox>)], hero: usi
         }
     }
     ups
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_long_view_s_questions_keep_their_numbers() {
+        // The first kept (the record's own visit's), the oldest after it forgotten; a walk's not
+        // counted.
+        let of = |hero| Decision::ArmyDialog {
+            hero,
+            group: Vec::new(),
+            mine: None,
+        };
+        let mut opened = vec![(0, of(1_000))];
+        for hero in 0..600_u16 {
+            let nth = next_of(&mut opened);
+            assert_eq!(usize::from(nth), usize::from(hero).min(254));
+            opened.push((OPENED, of(hero)));
+            let mut asked = opened.iter().filter(|(walk, _)| *walk == OPENED);
+            assert_eq!(asked.nth(usize::from(nth)), Some(&(OPENED, of(hero))));
+        }
+        assert_eq!(opened[..2], [(0, of(1_000)), (OPENED, of(0))]);
+        // Many level-ups asked since the last question.
+        opened.extend((0..90).map(|_| (OPENED, of(7))));
+        assert_eq!(next_of(&mut opened), 254);
+    }
 }
