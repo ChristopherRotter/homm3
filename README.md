@@ -74,6 +74,7 @@ epics whose later increments are still sketches grow as those get refined, so th
 | [E12](docs/epics/E12-map-objects.md) | The map objects' long tail: quests, information objects, the Sign, the Sanctuary, everything left on the map, the original computer's own map rules | adventure | `██████████` done (I1–I4) | 2026-12-22 |
 | [E13](docs/epics/E13-adventure-ai.md) | Adventure AI (hierarchical): a learned policy chooses goals, the fair computer player carries them out | ai | `░░░░░░░░░░` 0/1 I | I1 in progress (the goals' environment; the later increments are sketches) |
 | [E29](docs/epics/E29-hd-mod.md) | The HD mod's content: HD's layouts, interface extras and fix toggles, plain HD the reference | client, map-client | `░░░░░░░░░░` planned | refined (M1: the survey and the harness under HD; M2–M4 sketched); after E27 and E24 |
+| [E33](docs/epics/E33-simultaneous-turns.md) | Simultaneous turns without races, HD's timers and tournament rules, as choices of a network game | adventure, server, map-client, client | `░░░░░░░░░░` 0/6 M | refined 2026-12-29 (M1: the survey of HD and the measured waiting; M2–M6 sketched) |
 | [E28](docs/epics/E28-ranked-play.md) | Ranked play in the native client: login, ladders, matches, server browser | client | `░░░░░░░░░░` 0/4 M | refined 2026-12-21 (M1: the account and the ladders in the window, its T1 done with E22; M2–M4 sketched) |
 | [E32](docs/epics/E32-graphics-options.md) | Graphics options: per effect the original's look or a modern one (shadows, colour depth, text) | client, map-client | `░░░░░░░░░░` 0/6 M | refined 2026-12-21 (M1: the modern shadow in battle; M2–M6 sketched) |
 | [E21](docs/epics/E21-web-portal.md) | Web portal: a server's ladders, games and replays on the web, then ranked matches and the operator's page | web | `░░░░░░░░░░` 0/3 M | refined 2026-12-21 (M1: the open portal; M2, M3 sketched) |
@@ -82,8 +83,7 @@ epics whose later increments are still sketches grow as those get refined, so th
 | [E35](docs/epics/E35-wog.md) | WoG's content: In the Wake of Gods as a `wog` pack set, its scripts ported natively | wog, then the domain lanes | `█████░░░░░` 1/2 I | I1 closed (the catalogue, the diff, the survey, the oracle ERA 2.304, the ADR draft; the cut, WOG-Q5); I2 (the `wog` pack and the options) refined, 3–14 cut (ERA's layer, the core, the options, the computer player, the clients, the generator, WoG with HotA); E18's shape folded in; I2 started with T2a, the lane's paths and the readers (WOG-Q6), the rest after the base game |
 | [E34](docs/epics/E34-hota.md) | HotA's content: Horn of the Abyss 1.8.1 as its own edition | hota, then the domain lanes | `█████░░░░░` 1/2 M | M1 closed (the reading, the survey, the harness under HotA); M2 (the `hota` pack) refined, M3–M7 sketched; the building after the base game and E18 (HotA and WoG together) |
 
-Not started yet (sketches in the backlog): HD's simultaneous turns and tournament features (E33),
-campaigns (E20), save import (E19).
+Not started yet (sketches in the backlog): campaigns (E20), save import (E19).
 
 ## Quick start
 
