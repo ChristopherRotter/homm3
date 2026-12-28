@@ -210,13 +210,16 @@ fn a_restore_keeps_the_wait_and_the_word() {
     };
     let mut r = reopen(&journal).unwrap();
     r.elapse(1_000_000, &mut out);
-    // 9 s of the wait are left.
+    assert_eq!(r.deadline(), None, "nobody there: it stands");
+    // Somebody back, 9 s of the wait are left.
+    send(&mut r, conn(1), join(1, Some(&token(P1))));
     assert_eq!(r.deadline(), Some(1_009_000));
     assert_eq!(view(&r, P0), turn(60_000, true));
     begun(&mut s, 0, 1);
     journal.extend(entries(&mut s));
     assert_eq!(journal.last(), Some(&GameEntry::Begun(P0)));
     let mut r = reopen(&journal).unwrap();
+    send(&mut r, conn(1), join(1, Some(&token(P1))));
     r.elapse(1_000_000, &mut out);
     assert_eq!(view(&r, P0), turn(60_000, false));
     // A player the game does not have: another game's journal.

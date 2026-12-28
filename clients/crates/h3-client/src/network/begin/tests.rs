@@ -4,17 +4,13 @@ use std::collections::VecDeque;
 
 use super::*;
 
-/// A seat that tells what it waits for, a turn after the other, then lost; whether play asks first.
+/// A seat that tells what it waits for, a turn after the other, then lost.
 #[derive(Debug, Default)]
-struct Told(VecDeque<Waits>, bool);
+struct Told(VecDeque<Waits>);
 
 impl Waiting for Told {
     fn waits(&mut self) -> Result<Waits, String> {
         self.0.pop_front().ok_or_else(|| "gone".to_owned())
-    }
-
-    fn asks(&self) -> bool {
-        self.1
     }
 }
 
@@ -24,7 +20,7 @@ const fn waits(view: bool, rules: bool) -> Waits {
 
 /// The seat that tells `turns`.
 fn told<const N: usize>(turns: [Waits; N]) -> Told {
-    Told(turns.into(), false)
+    Told(turns.into())
 }
 
 #[test]
@@ -44,16 +40,6 @@ fn a_seat_grows_the_bar_by_its_parts_and_is_ready_once() {
     // Play may start: nothing more read before it.
     assert_eq!(launch.pass(), Went::default());
     assert_eq!(launch.seat().unwrap().0.len(), 1);
-}
-
-#[test]
-fn play_s_question_is_told_with_the_seat_s_readiness_alone() {
-    let turns = [waits(true, false), waits(false, false)];
-    let mut launch = Launch::of(Told(turns.into(), true));
-    let went = launch.pass();
-    assert_eq!((went.ready, went.asks), (false, false));
-    let went = launch.pass();
-    assert_eq!((went.ready, went.asks), (true, true));
 }
 
 #[test]

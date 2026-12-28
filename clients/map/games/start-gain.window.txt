@@ -1,11 +1,11 @@
-# E24 M6 T9 (design-m6 §6.48, MCL-STUB-148): a new game's artifact bonus that completes a combination,
-# in play, on `clients/map/start/start.toml`'s map (Red's first hero wearing the Elixir of Life's Ring
-# of Life and Vial of Lifeblood, every treasure banned but its Ring of Vitality): write it with
+# E24 M6 (design-m6 §6.70, MCL-Q265, MCL-QUIRK-100): a new game's artifact bonus that completes a
+# combination, in play, on `clients/map/start/start.toml`'s map (Red's first hero wearing the Elixir of
+# Life's Ring of Life and Vial of Lifeblood, every treasure banned but its Ring of Vitality): write it with
 # `h3-map-view situation map/start/start.toml --out <m>.h3m`, gzip it (`gzip -c`), then `h3play.py run
 # clients/map/games/start-gain.window.txt --map <m>.gz --humans 0 --bonus artifact --drawn-cursor`.
-# Before the map: the assembly's question over the loading screen, nine pieces of its bar drawn; its
-# OK pressed and released at (358, 414); the bar full, faded out, the map faded in; the hero's screen
-# (its portrait clicked twice): the Elixir worn, the ring and the vial gone. Points at scale 1.
+# The assembly's question over the map as the first turn begins; its OK pressed and released at (358,
+# 414); the hero's screen (its portrait clicked twice): the Elixir worn, the ring and the vial gone.
+# Points at scale 1.
 
 wait 4
 shot ask
@@ -13,7 +13,7 @@ move 358 414
 wait 0.5
 shot over
 click 358 414
-wait 4
+wait 3
 shot map
 click 641 214
 wait 1

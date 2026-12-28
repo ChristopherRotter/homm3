@@ -37,7 +37,8 @@
 //!
 //! - **The chat** (E24 M8 T5b2c4a, design-m8 §8.29, protocol v140): a line said ([`Remote::say`],
 //!   to everyone or whispered to one player), the other players' lines kept as they come
-//!   ([`Remote::heard`]); unnumbered, so neither told the seat nor in its record.
+//!   ([`Remote::heard`]); unnumbered, so neither told the seat nor in its record. Said no faster
+//!   than the server takes them ([`crate::lines`]), whatever screen they were typed on.
 //!
 //! - **Auto Combat** (E24 M8 T6c, design-m8 §8.39, protocol v148; `MCL-STUB-31` lifted): the
 //!   battle seat's request (`GameAuto { seq, cast }`, its `may_ask` the server's own) and its
@@ -75,20 +76,21 @@ use h3_protocol::wire::game::{
     ArtifactPlace, GameAnswer, GameCommand, GameEvent, GameManifest, GameQuery, GameReject,
     HostRules, MapGameInfo, MapOffer, OfferClock, TradeHeld,
 };
-use h3_protocol::wire::{ClientMessage, OptionValue, ServerMessage, is_line};
+use h3_protocol::wire::{ClientMessage, OptionValue, Refusal, ServerMessage, is_line};
 use h3_view::remote::{Client, Content, Note, Pace};
 
 use crate::host::{Auto, AutoPlayed, Host, Told};
 use crate::hot_seat::{Seat, Seats, number, question_of};
+use crate::lines::Lines;
 
 mod held;
 mod leave;
 mod link;
 mod presence;
+mod saves;
 #[cfg(test)]
 pub(crate) mod tests;
 
-pub use leave::Pausing;
 pub use link::{Anew, Gone, News};
 use link::{Failed, IN_PLACE, Link, Unanswered};
 pub use presence::Presence;
@@ -175,6 +177,10 @@ pub struct Remote {
     player: PlayerId,
     token: Option<String>,
     manifest: GameManifest,
+    /// The players' names by index, an unknown or a computer's empty, and whether the server keeps
+    /// saves of the game (`GameJoined`; E24 M8, v168).
+    names: Vec<String>,
+    keeps_saves: bool,
     /// How the game is timed as the lobby listed it at the last dial (E24 M8 T5c1); none: not
     /// listed.
     clock: Cell<Option<OfferClock>>,
@@ -202,6 +208,8 @@ pub struct Remote {
     /// What the server told of the others' seats and not taken yet ([`Remote::presence`]; E24 M8
     /// T8b), and the player it told last hosts the game.
     presence: RefCell<Vec<Presence>>,
+    /// The seat's saves asked and told ([`Remote::save`]; E24 M8, design-m8 §8.63).
+    saves: RefCell<saves::Saves>,
     hosted_by: Cell<Option<PlayerId>>,
     /// What the seat said it holds on its cursor in its trade since its last command, and what it was
     /// told the other player holds (E24 M6 T9: [`Remote::hold`], [`Remote::other_holds`]).
@@ -253,8 +261,8 @@ pub struct Remote {
     afresh: Cell<bool>,
     /// The record began anew at the last re-join.
     renewed: Cell<bool>,
-    /// The chat lines typed while the seat was away, each with its addressee.
-    unsaid: RefCell<Vec<(Option<u8>, String)>>,
+    /// The chat lines the server has not taken yet: over its pace, or typed while the seat was away.
+    lines: RefCell<Lines>,
     /// The day of the turn the seat's screen began last (E24 M8 T10, [`Remote::begun`]).
     begun: Cell<Option<u32>>,
     /// How long a call under way at a loss waits, and how long an unattended session dials at all.
@@ -324,6 +332,8 @@ impl Remote {
             player: PlayerId::new(joined.player),
             token: joined.token,
             manifest: joined.manifest,
+            names: joined.names,
+            keeps_saves: joined.saves,
             clock: Cell::new(joined.clock),
             seq: Cell::new(joined.last.unwrap_or(0)),
             told: RefCell::new(VecDeque::new()),
@@ -333,6 +343,7 @@ impl Remote {
             answered: RefCell::new(Vec::new()),
             heard: RefCell::new(Vec::new()),
             presence: RefCell::new(Vec::new()),
+            saves: RefCell::new(saves::Saves::default()),
             hosted_by: Cell::new(None),
             holds: Cell::new(None),
             other_holds: RefCell::new(None),
@@ -358,7 +369,7 @@ impl Remote {
             anew: Cell::new(None),
             afresh: Cell::new(false),
             renewed: Cell::new(false),
-            unsaid: RefCell::new(Vec::new()),
+            lines: RefCell::new(Lines::new()),
             begun: Cell::new(None),
             in_place: Cell::new(IN_PLACE),
             give_up: Cell::new(None),
@@ -478,12 +489,18 @@ impl Remote {
         }
     }
 
+    /// The chat's lines typed before the seat was this one's (the setup's, at Begin), to say first,
+    /// and what the server's pace has left.
+    pub(crate) fn says(&mut self, lines: Lines) {
+        *self.lines.get_mut() = lines;
+    }
+
     /// A chat line `text` said to every other player, or whispered to `to` (E24 M8 T5b2c4a): sent
-    /// at once, answered by nothing (the server's refusal of it ends a later call).
+    /// once the server takes it, behind those typed before it ([`crate::lines`]); while the seat is
+    /// away (E24 M8 T8a), once it is back. Answered by nothing.
     ///
     /// # Errors
-    /// `text` is no line (`h3_protocol::wire::is_line`), `to` this seat's own player; the
-    /// connection dropped.
+    /// `text` is no line (`h3_protocol::wire::is_line`), `to` this seat's own player.
     pub fn say(&self, to: Option<PlayerId>, text: &str) -> Result<(), String> {
         if !is_line(text) {
             return Err(format!("not a chat line: {text:?}"));
@@ -491,14 +508,10 @@ impl Remote {
         if to == Some(self.player) {
             return Err("a whisper to the seat's own player".to_owned());
         }
-        // Away (E24 M8 T8a): said once the seat is back.
-        if self.away() {
-            self.keep_line(to, text);
-            return Ok(());
-        }
-        let to = to.map(PlayerId::raw);
-        let text = text.to_owned();
-        self.put(ClientMessage::Say { to, text })
+        let line = (to.map(PlayerId::raw), text.to_owned());
+        self.lines.borrow_mut().say(line);
+        self.flush();
+        Ok(())
     }
 
     /// The seat's screen begins its player's turn of `day` (E24 M8 T10, design-m8 §8.56, protocol
@@ -570,6 +583,19 @@ impl Remote {
         self.player
     }
 
+    /// The players' names as the game's server knows them, by index: empty for a computer's colour,
+    /// and where it knows none.
+    #[must_use]
+    pub fn names(&self) -> &[String] {
+        &self.names
+    }
+
+    /// Whether the game may be saved ([`Remote::save`]): its rules' word.
+    #[must_use]
+    pub const fn keeps_saves(&self) -> bool {
+        self.keeps_saves
+    }
+
     /// The seat's token, which re-takes it after a drop (none for an account's).
     #[must_use]
     pub fn token(&self) -> Option<&str> {
@@ -626,7 +652,7 @@ impl Remote {
                 .keep_alive
                 .get()
                 .saturating_sub(self.quiet.get().elapsed());
-            let paced = self.pace.borrow().waiting() > 0;
+            let paced = self.pace.borrow().waiting() > 0 || self.lines.borrow().waits();
             let step = left.min(speaks).min(if paced { TICK } else { left });
             let incoming = match &*self.link.borrow() {
                 Link::Up(connection) => connection.wait(step),
@@ -738,11 +764,16 @@ impl Remote {
         Ok(())
     }
 
-    /// What the client's pace lets go now sent.
+    /// What the client's pace lets go now sent, the chat's lines the server takes now among it.
     fn flush(&self) {
         if let Link::Up(connection) = &*self.link.borrow() {
+            let mut pace = self.pace.borrow_mut();
+            while let Some((to, text)) = self.lines.borrow_mut().go(Sent::now()) {
+                pace.push(ClientMessage::Say { to, text });
+                self.quiet.set(Sent::now());
+            }
             let now = u64::try_from(self.born.elapsed().as_millis()).unwrap_or(u64::MAX);
-            for message in self.pace.borrow_mut().release(Some(now)) {
+            for message in pace.release(Some(now)) {
                 connection.send(message);
             }
         }
@@ -780,6 +811,9 @@ impl Remote {
     /// # Errors
     /// The server refused something this seat asked.
     fn tell(&self, message: ServerMessage, told: &mut Vec<Told>) -> Result<(), String> {
+        if self.save_told(&message) {
+            return Ok(());
+        }
         match message {
             m if number(&m).is_some() => {
                 if self.afresh.take() {
@@ -789,8 +823,12 @@ impl Remote {
                 self.over.set(self.over.get() || ends(&m));
                 told.push(Told::Frame(self.player, m));
             }
+            // A chat line's (E24 M8, the second look): its player is told, nothing else happened.
+            ServerMessage::Refused {
+                reason: reason @ (Refusal::TooManyLines | Refusal::BadLine),
+            } => self.news.borrow_mut().push(News::Unsaid(reason)),
             ServerMessage::Refused { reason } => {
-                let why = format!("refused: {reason:?}");
+                let why = refused(reason);
                 (self.gone).get_or_init(|| (Gone::Refused(reason), why.clone()));
                 return Err(why);
             }
@@ -1211,6 +1249,12 @@ impl Host for Remote {
     }
 }
 
+/// The words of a server's refusal for `reason` in a report, and the error of a join it refused.
+#[must_use]
+pub fn refused(reason: Refusal) -> String {
+    format!("refused: {reason:?}")
+}
+
 /// What a join gave the seat (`GameJoined`), and its game's clock as the lobby listed it.
 #[derive(Debug)]
 pub(crate) struct Joined {
@@ -1220,6 +1264,9 @@ pub(crate) struct Joined {
     pub(crate) manifest: GameManifest,
     pub(crate) last: Option<u32>,
     pub(crate) clock: Option<OfferClock>,
+    /// The players' names, by index, and whether the game may be saved (v168).
+    pub(crate) names: Vec<String>,
+    pub(crate) saves: bool,
 }
 
 /// A dial until the server's welcome held (E24 M8 T4a; apart since T7b3, the setup's link dials so
@@ -1345,6 +1392,8 @@ fn open(dial: &Dial<'_>, lines: &mut Vec<String>) -> Result<(Connection, Joined)
                 token,
                 manifest,
                 last,
+                names,
+                saves,
                 ..
             } => {
                 if player != dial.player {
@@ -1361,6 +1410,8 @@ fn open(dial: &Dial<'_>, lines: &mut Vec<String>) -> Result<(Connection, Joined)
                     manifest,
                     last,
                     clock,
+                    names,
+                    saves,
                 };
                 return Ok((connection, joined));
             }

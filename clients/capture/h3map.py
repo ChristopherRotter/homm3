@@ -1787,7 +1787,7 @@ def sequence_inputs(entry):
     # string per command as `h3 adventure run --script` reads them).
     unknown = set(entry) - {"id", "situation", "ms", "why", "inputs", "status", "rolls",
                             "seed", "sound", "script", "engine_seed", "battle", "hot_seat",
-                            "duration", "start", "drawn", "offers", *OPTIONS}
+                            "duration", "start", "drawn", "offers", "stepped", *OPTIONS}
     battle_plans(entry)
     hot_seat_of(entry)
     script = entry.get("script", [])
@@ -1811,6 +1811,12 @@ def sequence_inputs(entry):
     # The engine's offers in Red's tavern (E24 M6 T9, design-m6 §6.59: a map Tavern's hire).
     if not isinstance(entry.get("offers", False), bool):
         raise ValueError(f"{entry['id']}: `offers` is true or false: {entry['offers']!r}")
+    # The points a step left before its visit took them in the same millisecond (E24 M8, MCL-Q92
+    # (a)): the viewer's, which memory read once a millisecond never shows.
+    stepped = entry.get("stepped", [1, 0])
+    if not (isinstance(stepped, list) and len(stepped) == 2
+            and all(isinstance(n, int) and not isinstance(n, bool) and n >= 0 for n in stepped)):
+        raise ValueError(f"{entry['id']}: `stepped` is [ms, points]: {stepped!r}")
     # The status window's kind asked at 0 and its end (E24 M3 T5b2; design §4.9).
     if "status" in entry:
         status = entry["status"]

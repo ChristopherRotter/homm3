@@ -18,6 +18,7 @@ use super::super::{RULES, Shared, host, lock, reply, repo, rules, scratch};
 use crate::host::Host as _;
 use crate::setup::{Event, Link, MapSummary, Request, Stage, heroes, summary};
 
+mod load;
 mod seat;
 
 /// The start map: red and blue a human's, tan the computer's alone.
@@ -30,7 +31,7 @@ const OTHER: &str = "e10-goal-pickup-36.h3m";
 const SOON: Duration = Duration::from_secs(20);
 
 /// The fixture map `name`: its file and its entry.
-fn map(name: &str) -> (Vec<u8>, Entry) {
+pub(super) fn map(name: &str) -> (Vec<u8>, Entry) {
     let file = std::fs::read(repo().join("fixtures/maps").join(name)).unwrap();
     let raw = h3_map::read(&file, &h3_map::Limits::default()).unwrap();
     let entry = maps::entry(name.to_owned(), &raw, &rules());
@@ -116,7 +117,7 @@ fn opened(client: &mut Client) -> u32 {
 
 /// [`opened`] with the `entries` listed.
 fn opened_with(client: &mut Client, entries: &[Entry]) -> u32 {
-    client.link.open_setup(RULES, "Duel night", "Ann");
+    client.link.open_setup(RULES, "Duel night", "Ann", false);
     client.until("the setup", |e| matches!(e, Event::Opened(_)));
     let game = client.link.view().unwrap().game;
     client.link.show_panel(2);
@@ -291,18 +292,18 @@ fn each_refused_request_is_told_with_its_reason_and_changes_nothing() {
     let (address, shared, dir) = hosted("refused");
     let mut ann = Client::new(&address, "ann", &dir);
     // The lobby's.
-    ann.link.open_setup("none", "Duel night", "Ann");
+    ann.link.open_setup("none", "Duel night", "Ann", false);
     assert_eq!(ann.refused(), (Some(Request::Open), Refusal::NoSuchRules));
-    ann.link.open_setup(RULES, "", "Ann");
+    ann.link.open_setup(RULES, "", "Ann", false);
     assert_eq!(ann.refused(), (Some(Request::Open), Refusal::BadName));
     ann.link.join_setup(9, "Ann");
     assert_eq!(ann.refused(), (Some(Request::Join(9)), Refusal::NoSuchGame));
     // A setup without a list: Begin has no map (the host's file is no upload yet).
-    ann.link.open_setup(RULES, "Duel night", "Ann");
+    ann.link.open_setup(RULES, "Duel night", "Ann", false);
     ann.until("the setup", |e| matches!(e, Event::Opened(_)));
     ann.link.begin(vec![1]);
     assert_eq!(ann.refused(), (Some(Request::Begin), Refusal::NoSelection));
-    ann.link.open_setup(RULES, "Another", "Ann");
+    ann.link.open_setup(RULES, "Another", "Ann", false);
     assert_eq!(ann.refused(), (Some(Request::Open), Refusal::AlreadyJoined));
     let start = map(START);
     let blue = colours([Some(1), None, None]);
@@ -413,7 +414,7 @@ fn each_refused_request_is_told_with_its_reason_and_changes_nothing() {
         "{refused:?}"
     );
     lock(&shared).setups.most = Some(1);
-    late.link.open_setup(RULES, "Another", "Late");
+    late.link.open_setup(RULES, "Another", "Late", false);
     assert_eq!(late.refused(), (Some(Request::Open), Refusal::TooManyGames));
 }
 
@@ -520,11 +521,54 @@ fn what_comes_before_the_server_is_ready_does_not_stop_the_file() {
 }
 
 #[test]
+fn lines_typed_quickly_all_arrive_in_order_the_last_from_the_begun_game() {
+    // E24 M8, the second look: Bob says fourteen lines at once, more than a server passes on so;
+    // the host begins behind them. Ann hears the first in the setup, the others once each is seated.
+    let (address, _shared, dir) = hosted("lines");
+    let mut ann = Client::new(&address, "ann", &dir);
+    let game = opened(&mut ann);
+    let mut bob = joined(&address, (game, "Bob"), &dir);
+    ann.shows("Bob's red", |v| slot_colour(v, 1) == Some(0));
+    let typed: Vec<String> = (1..=14).map(|k| k.to_string()).collect();
+    for line in &typed {
+        bob.link.say(line).unwrap();
+    }
+    assert!(!bob.link.settled());
+    // The setup's requests do not wait behind them.
+    bob.link.set(0, SetupChoice::Bonus(SetupBonus::Gold));
+    for client in [&mut bob, &mut ann] {
+        client.shows("Bob's bonus", |v| v.record(0).bonus == SetupBonus::Gold);
+    }
+    ann.link.begin(map(START).0);
+    let mut heard = Vec::new();
+    for client in [&mut ann, &mut bob] {
+        for event in client.until("its seat", |e| matches!(e, Event::Seated { .. })) {
+            if let Event::Said { text, .. } = event {
+                heard.push(text);
+            }
+        }
+    }
+    assert!((8..14).contains(&heard.len()), "{heard:?}");
+    let mut red = bob.link.take_seat().unwrap();
+    let mut blue = ann.link.take_seat().unwrap();
+    let due = crate::remote::Sent::now() + SOON;
+    let mut told = Vec::new();
+    while heard.len() < typed.len() && crate::remote::Sent::now() < due {
+        for seat in [&mut red, &mut blue] {
+            let _ = seat.wait(Duration::from_millis(20));
+            seat.settle(&mut told).unwrap();
+        }
+        heard.extend(blue.heard().into_iter().map(|h| h.text));
+    }
+    assert_eq!(heard, typed);
+}
+
+#[test]
 fn a_long_list_goes_at_the_server_s_pace_and_a_selection_waits_for_its_map() {
     let (address, shared, dir) = hosted("pace");
     lock(&shared).setups.rate = Some(20);
     let mut ann = Client::new(&address, "ann", &dir);
-    ann.link.open_setup(RULES, "Duel night", "Ann");
+    ann.link.open_setup(RULES, "Duel night", "Ann", false);
     ann.until("the setup", |e| matches!(e, Event::Opened(_)));
     let entry = map(START).1;
     let list: Vec<MapSummary> = (0..36)
@@ -557,7 +601,7 @@ fn a_long_list_goes_at_the_server_s_pace_and_a_selection_waits_for_its_map() {
 fn a_list_or_a_selection_refused_in_its_middle_is_told_once() {
     let (address, _shared, dir) = hosted("middle");
     let mut ann = Client::new(&address, "ann", &dir);
-    ann.link.open_setup(RULES, "Duel night", "Ann");
+    ann.link.open_setup(RULES, "Duel night", "Ann", false);
     ann.until("the setup", |e| matches!(e, Event::Opened(_)));
     let entry = map(START).1;
     let mut list: Vec<MapSummary> = (0..8)
@@ -616,7 +660,7 @@ fn a_lobby_s_time_over_dials_again_and_a_silent_server_is_lost() {
     assert_eq!(events, [Event::Listed]);
     assert_eq!(ann.link.stage(), Stage::Lobby);
     // In a setup it is the link's end.
-    ann.link.open_setup(RULES, "Duel night", "Ann");
+    ann.link.open_setup(RULES, "Duel night", "Ann", false);
     ann.until("the setup", |e| matches!(e, Event::Opened(_)));
     // Quiet in it, the link sends its keep-alive.
     ann.link

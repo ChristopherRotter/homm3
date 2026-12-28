@@ -13,6 +13,9 @@
 //! - **A guest** asks the lobby's list until the setup it names is there ([`PATIENCE`] at most),
 //!   joins and waits. A host that leaves hands the setup on (MCL-Q114 (a)); a guest here has no map
 //!   to host with, so its session ends.
+//! - **A load** (E24 M8, design-m8 §8.63): the host with `--load <file>`, a saved game's file
+//!   (`crate::saved`) in the map's place, its options the save's; a guest joins it as any lobby, its own
+//!   choices refused there.
 //! - **Each** sets its own record (`--town`, `--hero`, `--bonus`) once its slot holds a colour,
 //!   again at another (which takes its town and hero back to Random), and says its lines (`--say`) once another slot is held. A refused choice is reported and the setup
 //!   goes on; a refused opening, joining, list, selection or file ends the session.
@@ -25,11 +28,12 @@ use h3_battle_client::maps;
 use h3_view::shell::scenario::Entry;
 
 use super::{
-    Event, Link, Refusal, Request, SLOTS, SetupBonus, SetupCause, SetupChoice, SetupRecord,
-    SetupSlot, SetupView, Stage, heroes, summary,
+    Event, Link, MapSummary, Refusal, Request, SLOTS, SetupBonus, SetupCause, SetupChoice,
+    SetupRecord, SetupSlot, SetupView, Stage, heroes, summary,
 };
 use crate::host::TURN_MINUTES;
 use crate::remote::{Remote, Sent, turns};
+use crate::saved::Kept;
 
 /// The panel of the advanced options.
 const ADVANCED: u8 = 2;
@@ -81,8 +85,10 @@ pub enum Way {
 pub struct Hosting {
     /// The game's name.
     pub name: String,
-    /// The map's file.
+    /// The map's file, or a saved game's (`load`).
     pub map: PathBuf,
+    /// Whether it loads the server's saved game whose file `map` is.
+    pub load: bool,
     /// The server's rules' id, none its first.
     pub rules: Option<String>,
     /// The host's colour, none the first a human may play.
@@ -110,6 +116,7 @@ pub struct Entering {
 #[derive(Debug, Default)]
 pub(crate) struct Flags {
     host: Option<String>,
+    load: Option<PathBuf>,
     join: Option<String>,
     colour: Option<u8>,
     difficulty: Option<u8>,
@@ -123,8 +130,9 @@ pub(crate) struct Flags {
 
 impl Flags {
     /// The names of the flags, each with a value.
-    pub(crate) const NAMES: [&str; 10] = [
+    pub(crate) const NAMES: [&str; 11] = [
         "--host",
+        "--load",
         "--join",
         "--colour",
         "--difficulty",
@@ -144,6 +152,7 @@ impl Flags {
         let bad = || format!("connect: bad value `{value}` for `{arg}`");
         match arg {
             "--host" => self.host = Some(value),
+            "--load" => self.load = Some(PathBuf::from(value)),
             "--join" => self.join = Some(value),
             "--say" => self.lines.push(value),
             "--colour" => self.colour = Some(named(&COLOURS, &value).ok_or_else(bad)?),
@@ -193,7 +202,8 @@ impl Flags {
         map: Option<PathBuf>,
         rules: &mut Option<String>,
     ) -> Result<Option<Entering>, String> {
-        let hosts = self.colour.is_some()
+        let hosts = self.load.is_some()
+            || self.colour.is_some()
             || self.difficulty.is_some()
             || self.duration.is_some()
             || self.begin_when.is_some();
@@ -202,7 +212,8 @@ impl Flags {
             (Some(_), Some(_)) => return Err("connect: one of --host and --join".into()),
             (Some(name), None) => Way::Host(Hosting {
                 name,
-                map: map.ok_or("connect: --host needs --map <file>")?,
+                load: self.load.is_some(),
+                map: (self.load.or(map)).ok_or("connect: --host needs --map or --load <file>")?,
                 rules: rules.take(),
                 colour: self.colour,
                 difficulty: self.difficulty,
@@ -210,7 +221,7 @@ impl Flags {
                 begin_when: self.begin_when.unwrap_or(2),
             }),
             (None, _) if hosts => {
-                let flags = "--colour, --difficulty, --duration and --begin-when";
+                let flags = "--load, --colour, --difficulty, --duration and --begin-when";
                 return Err(format!("connect: {flags} are the host's (--host)"));
             }
             (None, Some(game)) => Way::Join(game),
@@ -251,7 +262,22 @@ pub fn enter(
     lines: &mut Vec<String>,
 ) -> Result<(Remote, SetupView), String> {
     let map = match &entering.way {
-        Way::Host(hosting) => Some(Map::read(&hosting.map, hosting.colour)?),
+        Way::Host(hosting) if hosting.load => {
+            let failed = |why| format!("{}: {why}", hosting.map.display());
+            let text = std::fs::read_to_string(&hosting.map);
+            let text = text.map_err(|e| failed(e.to_string()))?;
+            let kept = Kept::read(&text).map_err(failed)?;
+            let human = |c: u8| plays(&kept.summary, usize::from(c));
+            if let Some(colour) = hosting.colour.filter(|&c| !human(c)) {
+                let colour = COLOURS[usize::from(colour & 7)];
+                return Err(failed(format!("no human may play {colour}")));
+            }
+            Some(Listed::Save(Box::new(kept)))
+        }
+        Way::Host(hosting) => {
+            let map = Map::read(&hosting.map, hosting.colour)?;
+            Some(Listed::Map(Box::new(map)))
+        }
         Way::Join(_) => None,
     };
     let mut seat = Entrant {
@@ -289,6 +315,18 @@ pub fn enter(
     }
 }
 
+/// Whether a human may play the colour `c` of `map`: of a save, none lost in it.
+fn plays(map: &MapSummary, c: usize) -> bool {
+    let lost = map.save.as_ref().is_some_and(|save| save.seats[c].lost);
+    map.seats.get(c).is_some_and(|seat| seat.human) && !lost
+}
+
+/// What the host lists.
+enum Listed {
+    Map(Box<Map>),
+    Save(Box<Kept>),
+}
+
 /// The host's map: its file and what the scenario list reads of it.
 struct Map {
     file: Vec<u8>,
@@ -317,7 +355,7 @@ struct Entrant<'a> {
     link: Link,
     entering: &'a Entering,
     name: &'a str,
-    map: Option<Map>,
+    map: Option<Listed>,
     /// Whether the setup was opened or joined.
     asked: bool,
     /// The colour its own record's changes went for.
@@ -341,6 +379,7 @@ impl Entrant<'_> {
             Event::Welcomed(welcome) => lines.extend(welcome),
             Event::Listed
             | Event::List(_)
+            | Event::Entry(_)
             | Event::Heroes
             | Event::Pinged(_)
             | Event::Seated { .. } => {}
@@ -461,7 +500,8 @@ impl Entrant<'_> {
                 let first = || lobby.rules.first().map(|rules| rules.id.clone());
                 let rules = hosting.rules.clone().or_else(first);
                 let rules = rules.ok_or("the server takes no host's map")?;
-                self.link.open_setup(&rules, &hosting.name, self.name);
+                self.link
+                    .open_setup(&rules, &hosting.name, self.name, hosting.load);
                 self.asked = true;
             }
             Way::Join(wanted) => {
@@ -521,6 +561,13 @@ impl Entrant<'_> {
         if self.link.list().is_empty() {
             // Shown, a guest that comes takes the first colour free and nobody else's changes.
             self.link.show_panel(ADVANCED);
+            let map = match map {
+                Listed::Map(map) => map,
+                Listed::Save(kept) => {
+                    self.link.send_list(vec![kept.summary.clone()]);
+                    return self.link.select_save(0, &kept.save, &kept.key);
+                }
+            };
             self.link.send_list(vec![summary(&map.entry)]);
             self.link.select(Some(0), heroes(&map.entry.heroes));
             if hosting.difficulty.is_some() || hosting.duration.is_some() {
@@ -546,7 +593,9 @@ impl Entrant<'_> {
             colours[usize::from(view.you)] = Some(wanted);
             return self.link.give_colours(colours);
         }
-        let human = |c: usize| map.entry.seats.get(c).is_some_and(|s| s.human);
+        // (Of a save as the server told it.)
+        let listed = self.link.selected();
+        let human = |c: usize| listed.is_some_and(|map| plays(map, c));
         if let Some(colours) = coloured(&view, human) {
             return self.link.give_colours(colours);
         }
@@ -554,7 +603,10 @@ impl Entrant<'_> {
         let settled = self.came.elapsed() >= SETTLED;
         if coloured.count() >= hosting.begin_when && settled {
             self.begun = true;
-            self.link.begin(map.file.clone());
+            match map {
+                Listed::Map(map) => self.link.begin(map.file.clone()),
+                Listed::Save(_) => self.link.load(),
+            }
         }
     }
 }

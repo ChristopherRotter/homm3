@@ -42,14 +42,14 @@ fn hosting(limits: Limits) -> Config {
 }
 
 /// The start map's file (red and blue a human's, tan the computer's alone) and its summary.
-fn map() -> (Vec<u8>, MapSummary) {
+pub(super) fn map() -> (Vec<u8>, MapSummary) {
     let bytes = fixture("e10-start-36.h3m");
     let summary = choices(&bytes, ("Start", &description(&bytes)), &[]).summary;
     (bytes, summary)
 }
 
 /// The next message of `client`, a state: its cause and the state.
-async fn state(client: &mut Client) -> (SetupCause, SetupView) {
+pub(super) async fn state(client: &mut Client) -> (SetupCause, SetupView) {
     match client.setup_state().await.unwrap() {
         Ok(told) => told,
         Err(other) => panic!("no state: {other:?}"),
@@ -57,7 +57,7 @@ async fn state(client: &mut Client) -> (SetupCause, SetupView) {
 }
 
 /// The next message of each of `clients`, a state for `cause`: whether it begins.
-async fn told(clients: &mut [&mut Client], cause: SetupCause) -> bool {
+pub(super) async fn told(clients: &mut [&mut Client], cause: SetupCause) -> bool {
     let mut beginning = None;
     for client in clients {
         let (told, view) = state(client).await;
@@ -68,7 +68,7 @@ async fn told(clients: &mut [&mut Client], cause: SetupCause) -> bool {
 }
 
 /// The next message of `client`: a refusal for `reason`.
-async fn refused(client: &mut Client, reason: Refusal) {
+pub(super) async fn refused(client: &mut Client, reason: Refusal) {
     assert_eq!(client.recv().await, Some(ServerMessage::Refused { reason }));
 }
 
@@ -91,7 +91,11 @@ async fn ready(client: &mut Client, seq: u32, size: usize) {
 
 /// A guest named `name` in the game in setup `game`, its join's state, list and heroes read;
 /// `others` hear it.
-async fn joins(client: &mut Client, (game, name): (u32, &str), others: &mut [&mut Client]) {
+pub(super) async fn joins(
+    client: &mut Client,
+    (game, name): (u32, &str),
+    others: &mut [&mut Client],
+) {
     client.join_setup(game, name).await.unwrap();
     let (cause, _) = state(client).await;
     assert!(matches!(cause, SetupCause::Joined { .. }), "{cause:?}");
@@ -109,7 +113,7 @@ async fn joins(client: &mut Client, (game, name): (u32, &str), others: &mut [&mu
 }
 
 /// `host` opened a game in setup as Ann with the start map selected: its id.
-async fn opened(host: &mut Client) -> u32 {
+pub(super) async fn opened(host: &mut Client) -> u32 {
     host.open_setup(1, ("custom", "Duel night", "Ann"))
         .await
         .unwrap();
@@ -481,7 +485,8 @@ async fn what_waits_behind_the_file_is_the_whole_games_to_answer() {
     // The setup's inbox filled as the connections' tasks fill it, in this order: nothing here
     // depends on how long the file is judged.
     let (to, mut to_ann) = game::outbox(64, 1 << 20);
-    let named = ("custom", String::from("Duel night"), String::from("Ann"));
+    let rules = ("custom", false);
+    let named = (rules, String::from("Duel night"), String::from("Ann"));
     let opened = registry::open_setup(&running.registry, local, named, (ann, to, None));
     let (game, inbox) = opened.unwrap();
     let says = |conn, message| ToGame::Message { conn, message };

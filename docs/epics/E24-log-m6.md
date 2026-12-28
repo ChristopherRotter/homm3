@@ -2839,3 +2839,23 @@ M6's last two known differences that were its own (the user's yes of 2026-12-23,
 - **Left:** the turn's time waits 15 s at most for the host's answer (§6.69, *provisional*).
 - **Sounds:** none of their own.
 
+### M6 T9's hand test — the kit `m6b` (2026-12-23, 22:32), the start's question asked in the game (branch `map-client/e24-m6-start-question`)
+
+The user played `m6b` on Windows, built from 46ef3291b: two windows on the kit's own server (parts 1 to 3: the
+network meeting, a window in the way, the chat and the third hero, gifts), the waits for a sound on (part 4) and off (part 5), a
+combination completed at the start (part 6). **Parts 1 to 5: ok**; part 6 as described, and a decision:
+
+- **The start's question** "seems to be a bug in the original; the question should only appear inside the game, at the start
+  of the player's turn" (MCL-Q265 amended, `MCL-QUIRK-100`). Built the same evening (design-m6 §6.70): the first of the
+  boxes of each human's own first turn, of every human whose own bonus completed a combination; the shell's special way, the
+  ask's own window loop and the host's alone gone. `cross-lane` client (`h3-client`'s shell and lobby as they were before
+  T9); nothing under `crates/`, no protocol.
+- **Part 5's remark** ("town build apparently now waits for animation, which is almost as long as the sound"): no fault. Measured
+  in play (a click on the hall 0.3 s after Build, taken at the show's end): with the waits off the hall opened 1 244 ms after
+  Build, the show's own 8 × 66 ms and 7 × 100 ms (1 228) and a frame; with them on 2 411 ms, `buildtwn.82M`'s 2 409. The
+  sample is loud up to about 1.8 s, so the two seem near. Nothing else holds the show.
+- **Tested:** design-m6 §6.70's list; the clients' whole tests with the installation; `h3map.py start --drawn` the same (four
+  recordings); the window games `start-gain`, `start-gain-seat`, `gain`, `town-events-seat` and two real windows on `h3-server`, every
+  frame read back exact.
+- **The lane's quirks ledger** moved to `docs/rules/quirks-map-client.md` (the queue's "E24 M7's rest").
+- **Sounds:** none.

@@ -405,13 +405,11 @@ original ("Faithful to the original", `docs/08-work-process.md`).
   - *Walking and paths*
     - **A click or a key stops a walk** after the current step (MCL-Q87 (b); lifts `MCL-STUB-24`). Large: needs the
       server to stream `Walk` (the engine's half is built, F5).
-    - **Each step lifts its fog and takes its points** (MCL-Q39 (a)). Medium, with Q87: the points are told since
-      F5, the reveal per step needs the server.
-    - **The Swan Pond's bar empties once its box closed** (MCL-Q92 (a)). Small, with Q39.
-    - **A path past today's reach**, later days in red, kept for the next days and through a save (MCL-Q88 (a)).
-      Medium, the client's alone: the engine answers `GameQuery::Route` (F4); the save's place is the client lane's.
-    - **The cursor's days to a far tile, its swords over a defended town or garrison, a visited bank's guards in its
-      hint** (MCL-Q37 (a)). Medium: the days from `Route`, the other two need the engine.
+    - *Done ahead of time, 2026-12-23 (the user met them in M8's hand test; design-m8 §8.62): each step lifts its fog and
+      takes its points (MCL-Q39 (a)), the Swan Pond's bar (MCL-Q92 (a)), a path past today's reach (MCL-Q88 (a)), the
+      cursor's days (MCL-Q37 (a)'s first part), the way to a monster's own tile (`MCL-STUB-55`).*
+    - **The cursor's swords over a defended town or garrison, a visited bank's guards in its hint** (MCL-Q37 (a)'s rest).
+      Both need the engine.
   - *The fog and other players' moves*
     - **An enemy hero steps out of the fog and back into it** (MCL-Q44 (a)). Medium, needs the engine; amends
       ADR-0016 point 6 (its text in a `shared/` pull request).
@@ -625,8 +623,9 @@ reading of its code. **29 entries, no open question, 10 stubs:**
     mines and towns as the original's since T9 (§6.67); its puzzle map's button (`MCL-STUB-121`) shows a notice yet.
 21. **The question to assemble a combination after a gain** (a purchase, a pickup, a reward), answered
     yes in a market or before a level-up, is carried out once that window closes; nothing on the
-    screen shows the difference. A new game's bonus artifact asks before the map, over the loading screen,
-    a network game's host too (§6.69; his turn's time waits 15 s at most for the answer). A beaten
+    screen shows the difference. A new game's bonus artifact asks on the map, first thing in the first turn of
+    every human whose bonus completed a combination *(the user at the hand test, 2026-12-23: over the loading
+    screen, of the first human alone, it is a slip of the original's; MCL-Q265, `MCL-QUIRK-100`, §6.70)*. A beaten
     hero's artifacts ask nothing (`MCL-STUB-125`; §6.48).
 
 **Tavern, markets**
@@ -671,8 +670,8 @@ reading of its code. **29 entries, no open question, 10 stubs:**
 
 None blocks anything.
 
-- *(MCL-Q264, item 17's swap with both backpacks full: one command, all of it or none; MCL-Q265, the start's question
-  for a network host and over the loading screen: both yes, by the user, 2026-12-23)*
+- *(MCL-Q264, item 17's swap with both backpacks full: one command, all of it or none; MCL-Q265, the start's question:
+  in the game, at each player's own first turn; both by the user, 2026-12-23)*
 
 - *(MCL-Q201, Q202, Q205, Q208 to Q211: answered by the user, 2026-12-22, `QUESTIONS-ANSWERED.md`; what
   they change built at T9, §6.57)*
@@ -876,6 +875,5 @@ Q147, Q152, Q167, Q168, Q171, Q172 and Q177 on 2026-12-22 (`QUESTIONS-ANSWERED.m
 
 *Older than M8*
 
-44. **[LOOK] A click on a wandering monster's own tile** from farther than one tile shows no path and walks
-    nowhere; a click beside it walks and fights (since E08; `MCL-STUB-55`). A player meets it in every
-    game. *Recommended:* the view adds the last step (the inbox), right after M8.
+44. **A click on a wandering monster's own tile** from farther than one tile showed no path (since E08): done
+    2026-12-23 (design-m8 §8.62).

@@ -22,7 +22,8 @@
 //! - **Never ranked**: a whole game has no ranked path (E28's); the rules are no ladder's.
 //!
 //! - **Kept while named** (E24 M8 T2c3a, [`Store`]): a stored map stays while a whole game's
-//!   journal names it, a live one (`<data>/whole/`) or a void one (`<data>/void/`, the operator's);
+//!   journal names it, a live one (`<data>/whole/`), one kept for its saves
+//!   (`<data>/saves/games/`) or a void one (`<data>/void/`, the operator's);
 //!   the last game's end, abandon or failed creation removes it, and so does the start for a file no
 //!   journal names (a crash between its store and its journal, or between its game's end and its
 //!   removal). A journal or a directory that does not read keeps every file (E24 M8 T9): only what
@@ -63,7 +64,7 @@ pub(crate) struct HostRules {
     /// As configured.
     pub config: config::HostRules,
     /// Its ruleset, compiled through its setup (its profile, ranking and options).
-    rules: GameRuleset,
+    pub(super) rules: GameRuleset,
     /// What the lobby lists of it (E24 M8 T2c2b): its id, its ruleset's identity, its games'
     /// difficulty, computer and clock.
     pub info: h3_protocol::wire::game::HostRules,
@@ -78,7 +79,11 @@ impl HostRules {
         let info = host_rules(
             &config.id,
             (&rules, config.difficulty),
-            (super::computer(config.computer), &offer.clock()),
+            (
+                super::computer(config.computer),
+                &offer.clock(),
+                config.saves,
+            ),
         );
         Ok(Self {
             config: config.clone(),
@@ -475,13 +480,15 @@ impl Store {
 }
 
 /// The keys of the stored maps the journals of the data directory `data` name: the whole games'
-/// (`<data>/whole/`), then the void ones' (`<data>/void/`, a battle's naming none), in that order,
-/// so that a journal moved from the one to the other meanwhile is seen. Why not, naming the path,
+/// (`<data>/whole/`), then those kept for saves (`<data>/saves/games/`, E24 M8), then the void ones'
+/// (`<data>/void/`, a battle's naming none), in that order, so that a journal moved from the one to
+/// the other meanwhile is seen. Why not, naming the path,
 /// if a directory or a journal does not read (E24 M8 T9): then no stored map is known to be
 /// unnamed. A directory that is not there names none.
 fn named(data: &Path) -> Result<BTreeSet<Key>, String> {
     let mut keys = BTreeSet::new();
-    for dir in [journal::whole::dir(data), data.join("void")] {
+    let (open, saved) = (journal::whole::dir(data), journal::whole::kept_dir(data));
+    for dir in [open, saved, data.join("void")] {
         let failed = |e: io::Error| format!("{}: {e}", dir.display());
         let listing = match fs::read_dir(&dir) {
             Err(e) if e.kind() == io::ErrorKind::NotFound => continue,
