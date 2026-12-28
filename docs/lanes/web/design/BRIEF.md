@@ -18,6 +18,10 @@ the game's owner and never looks as if it were.
   equal cards, a row of figure tiles, donut charts, white cards with a grey hairline and a 12 px
   radius, pill badges on everything, a plain striped table. No parchment, bevels, gold frames,
   scrolls or gothic letters. No purple-blue gradient hero. No emoji as icons.
+- **From round 1 (the user, 2026-12-28):** the base is `floodlight`; from `floor` the hex hall, the
+  reachable cells, the plain readable tables and the emblems; from `liquid` the glass and the table
+  list; from `altitude` the vertical ladder. Out: `window` (distracting, hard to read), `reeded`
+  (not inspiring), any dial or gauge, a background that keeps moving.
 - **Corners:** neither sharp everywhere nor round everywhere. Each role has a reason, stated in a
   sentence.
 - **The accent** appears on links, focus, chart lines and the one primary action of a screen.

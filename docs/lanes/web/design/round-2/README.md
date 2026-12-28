@@ -1,0 +1,53 @@
+# Design round 2 — one hall, every screen
+
+Epic E21, M0. Round 1 (`../round-1/`) had six directions; the user chose from it on 2026-12-28.
+Round 2 is **one** design over every screen, in one page (`index.html`), with two versions only
+where the choice is really open. What binds it: `../BRIEF.md`.
+
+## The user's verdict on round 1
+
+| Direction | Verdict | What round 2 takes |
+|---|---|---|
+| `floodlight` | the best first impression, professional; the theme suits the lobby and, surprisingly, the wiki: it stages the creature; an understated kit that lifts the whole | **the base**: the two beams, the lobby's opening, the wiki's staging, the griffin, the restraint |
+| `floor` | the hex hall fits the game; the reachable cells on the creature page; data simple but effective ("readability matters"); **the best emblems by far**; a lean kit | the hall from above, the reach grid, the plain tables, **the emblems**, the seat hexes |
+| `liquid` | a refined, elevated kit; the lobby's table presentation is neat and effective; the moving background is a bit much | the glass (rim, bend, depth), the glass tables as the hall's list view |
+| `altitude` | the vertical ladder works very well; the kit is alright; **the dial is a total miss** | the vertical rating axis |
+| `window` | out: distracting, hard to read | nothing |
+| `reeded` | out: not inspiring enough | nothing |
+
+So, for every later round: **nothing moves behind text unless something happened; no dial, gauge or
+ring; readability before atmosphere wherever data stands.**
+
+## The design in four sentences
+
+1. **Light.** Two floodlights, warm from the left (the attacker's side) and cold from the right (the
+   defender's), are the only light. They point at what the page is about, move when that changes,
+   and then stand still.
+2. **Floor.** What can be occupied is a hexagon: a seat, a table's middle, a battlefield cell, a
+   tier's emblem. Taken is lit, free is dark glass with a rim.
+3. **Glass.** What floats over the hall is smoked glass with a thickness: its rim takes the colour
+   of the lamp it faces and bends what passes behind it. Data lies on the quiet, nearly opaque kind.
+4. **Height.** A rating is always vertical: the ladder's mast, a player's history, the tiers.
+
+**Corners:** what announces has its top right corner cut by the beam's angle; what holds data is
+square; what you press is round; what you can sit on is a hexagon.
+
+## Screens
+
+| Hash | Screen | File |
+|---|---|---|
+| `#lobby` | the hall: the opening, the ranked queue, the tables from above or as a list; version A opens with the featured match, B with the hall itself | `lobby.js` |
+| `#queue` | the wait, the match found, start, declined, result | `lobby.js` |
+| `#ladder` | the standings on a mast; version A true to scale, B even rows beside it | `ladder.js` |
+| `#player/<name>` | a player: standings per ladder, history, record, games, opponents; a bot's lineage | `ladder.js` |
+| `#tiers`, `#season` | what the emblems mean; a closed season's archive | `ladder.js` |
+| `#stats` | the numbers of a server's games; the faction matrix | `records.js` |
+| `#replays`, `#replay/<id>` | the archive and one replay | `records.js` |
+| `#servers`, `#news`, `#post/<n>` | the halls nearby, the feed, a post | `records.js` |
+| `#wiki` | the library's index and search | `wiki.js` |
+| `#creature/griffin`, `#rule/<id>`, `#quirk/<id>` | the three page types | `wiki.js` |
+| `#down`, `#full`, `#version`, `#key`, `#lost`, `#allow` | the server is away, is full, speaks another protocol, has another key; no such page; allowing this browser | `states.js` |
+| `#kit` | the foundation: emblems, seats, glass, buttons, colours, type | `kit.js` |
+
+`core.css` and `core.js` are the foundation every screen stands on; `data.js` is made by
+`make_data.py` (players and results invented, rules and creatures read from this repository).
