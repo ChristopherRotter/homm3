@@ -188,10 +188,10 @@ fn unseen(
     }
 }
 
-/// The viewer's town windows open closed at the host's `now` (the module's text: what no box over the
-/// map asks, [`super::opened::asked`]; nothing is lost, the player opens the town again), a line in
-/// `lines` each; whether the game took one. Never a level-up nor a visit's decision: those are the
-/// player's to answer (E24 M7's review, item 3).
+/// The viewer's town windows open closed at the host's `now` (the module's text: what no hero's visit
+/// asks, [`notice::visitor`]; nothing is lost, the player opens the town again), a line in `lines`
+/// each; whether the game took one. Never a level-up nor a visit's decision, whoever's turn runs as
+/// the view opens: those are the player's to answer (E24 M7's review, item 3).
 ///
 /// # Errors
 /// The session's.
@@ -203,8 +203,7 @@ pub(crate) fn close_open(
 ) -> Result<bool, String> {
     let mut closed = false;
     for _ in 0..DECISIONS {
-        let waits = s.waits();
-        let open = s.decision().filter(|d| !super::opened::asked(d, waits));
+        let open = s.decision().filter(|d| notice::visitor(d).is_none());
         let Some(answer) = open.as_ref().and_then(notice::closing) else {
             break;
         };

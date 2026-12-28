@@ -505,7 +505,11 @@ fn a_decision_open_as_a_view_opens_is_the_player_s() {
     let mut kept = Kept::default();
     let mut viewed = online_view(&mut online, (&map, &rules), (RED, 0), &mut kept);
     let mut lines = Vec::new();
-    assert!(!close_open(&mut viewed, 1_000, &mut lines).unwrap());
+    // Nor where another player's turn runs as the view opens (E24 M7's review, item 3).
+    for waits in [true, false] {
+        viewed.waits = waits;
+        assert!(!close_open(&mut viewed, 1_000, &mut lines).unwrap());
+    }
     assert!(lines.is_empty() && viewed.decision().is_some());
     let refused = viewed.end_turn(1_050).unwrap();
     assert!(matches!(refused, Ended::Refused(_)), "{refused:?}");

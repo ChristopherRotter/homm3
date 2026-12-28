@@ -125,7 +125,11 @@ impl<'a> View<'a> {
                 vec![self.painter.defender_level(&leveled, colour).unwrap()]
             }
             None if held => Vec::new(),
-            None => opened::levels_after(viewed, &mut self.painter, asked.level).unwrap(),
+            None => {
+                let of = opened::leveler(&self.start, &self.ids, &self.opened, asked.hero);
+                assert!(of.is_some());
+                opened::levels_after(viewed, &mut self.painter, (of, asked.level)).unwrap()
+            }
         };
         let host = self.start.host.get_or_insert_default();
         host.levels.push(((asked.hero, asked.level), next.clone()));
@@ -254,48 +258,74 @@ fn a_school_s_choice_open_as_the_view_opens_shows_its_box_and_the_player_chooses
 fn a_level_up_open_as_the_view_opens_shows_its_dialog() {
     // Red's hero beats its Peasants and levels up twice; a client that kept nothing: the first
     // dialog at its view's start, the second at its close, their second offers taken; the headless
-    // loop of the view's start with the host's facts shows the same (the window's check).
+    // loop of the view's start with the host's facts shows the same (the window's check). The same
+    // where the game was saved with it open (Blue's save, E24 M8's: a save may be made at any moment)
+    // and loaded: its seats' records begin there.
     crate::script::tests::with_assets(|assets| {
-        let file = MapFile::with("opened-level", &peasants("[[13, 20]]", 2_100), &[PEASANTS]);
-        let (mut online, _blue, _host) = uploaded_pair("opened-level", &file.0, None);
-        let (ours, at) = hero(&online, RED);
-        let north = WirePos { y: at.y - 1, ..at };
-        assert_eq!(online.play(RED, walk(ours, vec![north])).unwrap(), None);
-        let rules = host_rules();
-        let path = PathBuf::from("game 1");
-        {
-            let mut kept = Kept::default();
-            let mut viewed = online_view(&mut online, (&path, &rules), (RED, 0), &mut kept);
-            let (battle, _) = viewed.open_battle().unwrap();
-            let mut seat = viewed.battle(1_000, battle).unwrap();
-            fought_online(&mut viewed, &mut seat, 1_000);
-            assert!(viewed.returned(2_000).unwrap());
+        for loaded in [false, true] {
+            let name = if loaded {
+                "opened-loaded"
+            } else {
+                "opened-level"
+            };
+            level_up_open(assets, name, loaded);
         }
-        let Some(Decision::LevelUp { level_up }) = online.decision(RED) else {
-            panic!("a level-up open: {:?}", online.decision(RED));
-        };
-        let mut online = retaken(online);
-        assert!(view_due(&mut online, RED).unwrap().is_none());
-        let from = online.leave(RED);
-        view_begins(&mut online, RED);
+    });
+}
+
+/// [`a_level_up_open_as_the_view_opens_shows_its_dialog`] of the game `name`, its seat taken again or
+/// the game saved and `loaded`.
+fn level_up_open(assets: &Assets<'_>, name: &str, loaded: bool) {
+    let file = MapFile::with(name, &peasants("[[13, 20]]", 2_100), &[PEASANTS]);
+    let (mut online, _blue, host) = uploaded_pair(name, &file.0, None);
+    let (ours, at) = hero(&online, RED);
+    let north = WirePos { y: at.y - 1, ..at };
+    assert_eq!(online.play(RED, walk(ours, vec![north])).unwrap(), None);
+    let rules = host_rules();
+    let path = PathBuf::from("game 1");
+    {
         let mut kept = Kept::default();
         let mut viewed = online_view(&mut online, (&path, &rules), (RED, 0), &mut kept);
-        viewed.from = from;
-        let mut lines = Vec::new();
-        assert!(!close_open(&mut viewed, 1_000, &mut lines).unwrap());
-        let mut view = View::new(assets, &viewed, ours);
-        let first = level_up.level;
-        assert_eq!(view.levels(&mut viewed, 1), (first, false));
-        assert_eq!(view.levels(&mut viewed, 101), (first + 1, false));
-        assert_eq!(viewed.decision(), None);
-        assert!(!view.shows(400));
-        let rules = Rules::new(assets.tables, assets.layout, assets.bugs);
-        let actions = view.replay.actions().clone();
-        let mut again = Replay::new(rules, &view.start, actions).unwrap();
-        let shown = view.replay.at(400).unwrap();
-        assert_eq!(again.at(400).unwrap().drawn, shown.drawn);
-        assert_eq!(viewed.end_turn(1_100).unwrap(), Ended::Waits);
-    });
+        let (battle, _) = viewed.open_battle().unwrap();
+        let mut seat = viewed.battle(1_000, battle).unwrap();
+        fought_online(&mut viewed, &mut seat, 1_000);
+        assert!(viewed.returned(2_000).unwrap());
+    }
+    let Some(Decision::LevelUp { level_up }) = online.decision(RED) else {
+        panic!("a level-up open: {:?}", online.decision(RED));
+    };
+    let (mut online, _again) = if loaded {
+        drop(online);
+        let (online, blue) = host.loaded(name);
+        (online, Some(blue))
+    } else {
+        (retaken(online), None)
+    };
+    assert!(view_due(&mut online, RED).unwrap().is_none());
+    // A loaded game's seat stands at its record's start, as a new game's (`online_viewed`).
+    assert_eq!(online.opening(RED), loaded);
+    let from = (!loaded).then(|| online.leave(RED).unwrap());
+    view_begins(&mut online, RED);
+    let mut kept = Kept::default();
+    let mut viewed = online_view(&mut online, (&path, &rules), (RED, 0), &mut kept);
+    viewed.from = from;
+    let mut lines = Vec::new();
+    assert!(!close_open(&mut viewed, 1_000, &mut lines).unwrap());
+    let open = Decision::LevelUp { level_up };
+    assert_eq!(viewed.decision().as_ref(), Some(&open));
+    let mut view = View::new(assets, &viewed, ours);
+    let first = level_up.level;
+    assert_eq!(view.levels(&mut viewed, 1), (first, false));
+    assert!(holds(&viewed, ours, level_up.offers[1]));
+    assert_eq!(view.levels(&mut viewed, 101), (first + 1, false));
+    assert_eq!(viewed.decision(), None);
+    assert!(!view.shows(400));
+    let rules = Rules::new(assets.tables, assets.layout, assets.bugs);
+    let actions = view.replay.actions().clone();
+    let mut again = Replay::new(rules, &view.start, actions).unwrap();
+    let shown = view.replay.at(400).unwrap();
+    assert_eq!(again.at(400).unwrap().drawn, shown.drawn);
+    assert_eq!(viewed.end_turn(1_100).unwrap(), Ended::Waits);
 }
 
 /// An own mine's Leave Guards dialog and a joined group's, which [`WINDOWS`] does not list; a
@@ -523,6 +553,17 @@ fn a_level_up_of_a_hero_off_the_map_and_one_that_cannot_be_laid_out() {
         view.ids.clear();
         let before = view.replay.at(100).unwrap().drawn.kingdom.clone();
         assert!(view.over(&viewed, 100).unwrap().is_some());
+        // Another hero's level is none of the next of this one's (a town's two at one level).
+        let mut next = |of| {
+            let after = opened::levels_after(&viewed, &mut view.painter, (of, u8::MAX));
+            after.unwrap().len()
+        };
+        assert_eq!(
+            (next(Some(ours)), next(None), next(Some(ours + 1))),
+            (1, 1, 0)
+        );
+        let whose = opened::leveler(&view.start, &view.ids, &view.opened, 0);
+        assert_eq!(whose, None);
         let (hero, _) = view.second(&mut viewed, 110);
         assert!(hero > view.replay.heroes().len());
         assert!(!view.shows(300));

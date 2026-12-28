@@ -234,23 +234,49 @@ pub(crate) fn levels(start: &Start, (hero, level): (usize, u8)) -> bool {
         .any(|f| ups_of(&f.levels, &host.levels, hero).contains(&level))
 }
 
-/// The hero's levels after the one to `level` just answered over the map, laid out by `painter`: what
-/// the answer's own events tell (the engine draws a level after the one before is answered), else
-/// the level-up the game holds open now (a server's default took the answer); none after the last.
+/// The id of the hero whose level-up's dialog has the key `key`: the map's at that place (`ids`), else
+/// the one whose level-up was asked last over the map (`opened`; a hero on no tile, or one asked
+/// again: [`over`]); none of a dialog no find opened over the map asks.
+pub(crate) fn leveler(
+    start: &Start,
+    ids: &[(u16, usize)],
+    opened: &[(usize, Decision)],
+    key: usize,
+) -> Option<u16> {
+    let map = ids.iter().find(|&&(_, i)| i == key).map(|&(id, _)| id);
+    let over = || {
+        let host = start.host.as_ref()?;
+        host.opens.iter().find(|&&(_, _, of)| of == key)?;
+        opened.iter().rev().find_map(|(_, asked)| match asked {
+            Decision::LevelUp { level_up } => Some(level_up.hero),
+            _ => None,
+        })
+    };
+    map.or_else(over)
+}
+
+/// The levels of the hero `of` (none: not known) after the one to `level` just answered over the map,
+/// laid out by `painter`: what the answer's own events tell (the engine draws a level after the one
+/// before is answered), else its level-up the game holds open now (a server's default took the
+/// answer); none after the last, nor another hero's ([`over`] asks it).
 ///
 /// # Errors
 /// A level that does not lay out.
 pub(crate) fn levels_after(
     s: &dyn Session,
     painter: &mut Painter<'_>,
-    level: u8,
+    (of, level): (Option<u16>, u8),
 ) -> Result<Vec<LevelBox>, String> {
     let Some(view) = s.view() else {
         return Ok(Vec::new());
     };
     let events = s.last_events();
     let gained = events.iter().find_map(|e| match *e {
-        GameEvent::LevelGained { hero, level: l, .. } if l == level => Some(hero),
+        GameEvent::LevelGained { hero, level: l, .. }
+            if l == level && of.is_none_or(|of| of == hero) =>
+        {
+            Some(hero)
+        }
         _ => None,
     });
     let next: Vec<Leveled> = match (gained, s.decision()) {
@@ -258,7 +284,7 @@ pub(crate) fn levels_after(
             .into_iter()
             .map(|l| l.leveled)
             .collect(),
-        (None, Some(Decision::LevelUp { level_up })) => {
+        (None, Some(Decision::LevelUp { level_up })) if of.is_none_or(|of| of == level_up.hero) => {
             (engine::leveled(&view, s.rules(), &level_up).into_iter()).collect()
         }
         (None, _) => Vec::new(),

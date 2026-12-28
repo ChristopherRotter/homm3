@@ -920,10 +920,11 @@ pub(crate) trait Session {
     fn level_wait(&self) -> bool {
         false
     }
-    /// Whether the viewer's level-up to `level` is still its open decision (E24 M8 T6b3): a hosted
+    /// Whether the viewer's level-up of `hero` (by its id, where the view knows it: two heroes of a
+    /// town may reach the same level) to `level` is still its open decision (E24 M8 T6b3): a hosted
     /// level-up's dialog open once it is not was answered by the server's default at its time's
     /// run-out. Always by default.
-    fn level_open(&self, _level: u8) -> bool {
+    fn level_open(&self, _hero: Option<u16>, _level: u8) -> bool {
         true
     }
     /// Whether the host's dialogs are lent (E27 M5 T1b, decision 79: play's with the shell's):
@@ -1215,7 +1216,7 @@ fn laid_after(
     painter: &mut Painter<'_>,
     s: &mut dyn Session,
     (start, opened, defending): (&Start, &[(usize, Decision)], Option<u32>),
-    (hero, level): (usize, u8),
+    (hero, id, level): (usize, Option<u16>, u8),
 ) -> Result<(Vec<LevelBox>, Option<usize>), String> {
     let label = format!("play: colour {}'s view", s.colour());
     let (record, live) = s.record()?;
@@ -1234,7 +1235,7 @@ fn laid_after(
             match found {
                 Some(found) => found.levels,
                 None if over => {
-                    let next = opened::levels_after(&*s, painter, level)?;
+                    let next = opened::levels_after(&*s, painter, (id, level))?;
                     return Ok((next, None));
                 }
                 None => Vec::new(),
@@ -2741,10 +2742,11 @@ pub(crate) fn reported(
             // as an answer (its offer the server's) and closed with it, no box.
             if replay.level_asked().is_none()
                 && let Some((hero, level)) = replay.level_open()
-                && !s.level_open(level)
+                && let id = opened::leveler(&start, &ids, &opened, hero)
+                && !s.level_open(id, level)
             {
-                let (next, chosen) =
-                    laid_after(&mut painter, s, (&start, &opened, defending), (hero, level))?;
+                let of = (hero, id, level);
+                let (next, chosen) = laid_after(&mut painter, s, (&start, &opened, defending), of)?;
                 let offer = chosen.unwrap_or(0);
                 lines.push(format!(
                     "{t} ms: the level-up to level {level} run out: the server's choice, offer {offer}, \
@@ -2760,7 +2762,6 @@ pub(crate) fn reported(
                     level,
                     offer,
                 };
-                let id = ids.iter().find(|&&(_, i)| i == hero).map(|&(id, _)| id);
                 let status = status_of(s, id);
                 let host = hosted(&mut start);
                 host.outs.push(((hero, level), t, offer));
@@ -5622,7 +5623,8 @@ pub(crate) fn reported(
             // humans' battle), answered through its seat: its next the engine's next decision.
             let held = s.held_level().map(|(_, colour)| colour);
             // The server's default took it first at its time's run-out (E24 M8 T6b3): not sent.
-            let late = s.online() && held.is_none() && !s.level_open(asked.level);
+            let id = opened::leveler(&start, &ids, &opened, asked.hero);
+            let late = s.online() && held.is_none() && !s.level_open(id, asked.level);
             let refused = if late {
                 Some("its time ran out: the server's default took it".to_owned())
             } else {
@@ -5647,7 +5649,7 @@ pub(crate) fn reported(
                 // A defended battle's (E24 M8 T6b1): its end's level-ups laid out again, those
                 // after the one answered; else the visit's find's.
                 (_, None) => {
-                    let of = (asked.hero, asked.level);
+                    let of = (asked.hero, id, asked.level);
                     let (next, _) = laid_after(&mut painter, s, (&start, &opened, defending), of)?;
                     let whose = if defending.is_some() {
                         "the defender's "

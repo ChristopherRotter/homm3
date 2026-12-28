@@ -1601,6 +1601,12 @@ pub struct Seated {
 /// `tick_60ms_time` 0x6989AC is not written by the harness).
 const STAGED_TICK: u32 = 59;
 
+/// The window of the player whose turn began last before the turn at `place` among the record's turn
+/// tables (`engine::Played::before`).
+fn last_of(before: &[(usize, TurnStatus)], place: usize) -> Option<TurnStatus> {
+    (before.iter().find(|(k, _)| *k == place)).map(|&(_, window)| window)
+}
+
 /// A hot seat's turns added in place covered (E24 M5 T5, MCL-Q73: a hot seat down to one human
 /// still covers each of its turns): each human's turn among `turns` covered, a computer's turn
 /// before it told ([`Cover::computers`]), the boxes its start fired over its cover (E24 M7, design-m7
@@ -1778,6 +1784,9 @@ pub struct Painter<'a> {
     names: BTreeMap<u8, String>,
     /// The combination the viewer is asked about in its first turn ([`Painter::start_asks`]).
     asks: Option<u32>,
+    /// The windows under the boxes of the turns laid out last ([`Painter::played_starts`]' `before`),
+    /// for that question's.
+    lasts: Vec<(usize, TurnStatus)>,
     /// The live part's moment at 0: the draws' steps count from it.
     base: Moment,
     shapes: Shapes,
@@ -2021,6 +2030,7 @@ impl<'a> Painter<'a> {
             own_heroes,
             names: BTreeMap::new(),
             asks: None,
+            lasts: Vec::new(),
             live: start,
             base,
             shapes,
@@ -3086,11 +3096,12 @@ impl<'a> Painter<'a> {
             };
             less_added(&mut next.turn.kingdom.resources, &events);
             next.before = Some(Before {
-                last: before.iter().find(|(k, _)| k == place).map(|&(_, w)| w),
+                last: last_of(before, *place),
                 events,
                 ..Before::default()
             });
         }
+        before.clone_into(&mut self.lasts);
         self.start_asked(turns)
     }
 
@@ -3124,12 +3135,17 @@ impl<'a> Painter<'a> {
     }
 
     /// The question of [`Painter::start_asks`] put before the other boxes of the viewer's first turn
-    /// among `turns`, if it is there.
+    /// among `turns`, if it is there, over the same window as theirs ([`Before::last`]).
     fn start_asked(&mut self, turns: &mut [NextTurn]) -> Result<(), String> {
-        let own = |n: &&mut NextTurn| !matches!(n.turn.status, Status::Turn(_));
-        if let (Some(whole), Some(next)) = (self.asks, turns.iter_mut().find(own)) {
+        let own = |(_, n): &(usize, &mut NextTurn)| !matches!(n.turn.status, Status::Turn(_));
+        if let (Some(whole), Some((k, next))) = (self.asks, turns.iter_mut().enumerate().find(own))
+        {
             let asked = self.assembly_question(whole, None)?.asked;
-            let before = next.before.get_or_insert_with(Before::default);
+            let last = last_of(&self.lasts, k);
+            let before = next.before.get_or_insert_with(|| Before {
+                last,
+                ..Before::default()
+            });
             before.events.insert(0, (asked, [0; 7]));
         }
         Ok(())

@@ -1477,10 +1477,11 @@ where
         self.level_waits()
     }
 
-    fn level_open(&self, level: u8) -> bool {
+    fn level_open(&self, hero: Option<u16>, level: u8) -> bool {
         matches!(
             self.hot.decision(self.player),
-            Some(Decision::LevelUp { level_up }) if level_up.level == level
+            Some(Decision::LevelUp { level_up })
+                if level_up.level == level && hero.is_none_or(|h| h == level_up.hero)
         )
     }
 
