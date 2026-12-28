@@ -209,8 +209,15 @@ fn the_ok_answers_with_the_engines_command() {
     };
     let layout = layout();
     let id = hero(&view);
-    let open =
-        |from, to| split::open(&sources, &view, (id, from, to).into(), (&layout.split, 0)).unwrap();
+    let open = |from, to| {
+        split::open(
+            &sources,
+            &view,
+            (id, from, to).into(),
+            (&layout.split, 0, Bugs::Original),
+        )
+        .unwrap()
+    };
     let mut dialog = open(0, 2);
     assert_eq!(
         dialog.dialog.window.message.shown.texts[&TITLE],
@@ -256,7 +263,15 @@ fn the_ok_answers_with_the_engines_command() {
     );
     assert_eq!(dialog.dialog.press(ok), Answer::Changed);
     assert_eq!(dialog.dialog.release(), Answer::Ok([10, 3]));
-    assert!(split::open(&sources, &view, (id, 0, 0).into(), (&layout.split, 0)).is_none());
+    assert!(
+        split::open(
+            &sources,
+            &view,
+            (id, 0, 0).into(),
+            (&layout.split, 0, Bugs::Original)
+        )
+        .is_none()
+    );
 }
 
 #[test]
@@ -277,7 +292,13 @@ fn a_button_down_reports_its_press_sample_once() {
     };
     let layout = layout();
     let id = hero(&view);
-    let mut dialog = split::open(&sources, &view, (id, 0, 2).into(), (&layout.split, 0)).unwrap();
+    let mut dialog = split::open(
+        &sources,
+        &view,
+        (id, 0, 2).into(),
+        (&layout.split, 0, Bugs::Original),
+    )
+    .unwrap();
     dialog.dialog.press([0, 0]);
     assert!(dialog.dialog.sounds().is_empty());
     dialog.dialog.press([177 + 52, 20 + 279]);
@@ -309,7 +330,15 @@ fn the_windows_over_a_screen_report_their_buttons_press_samples_a_held_one_none(
     };
     let layout = layout();
     let id = hero(&view);
-    let split = || split::open(&sources, &view, (id, 0, 2).into(), (&layout.split, 0)).unwrap();
+    let split = || {
+        split::open(
+            &sources,
+            &view,
+            (id, 0, 2).into(),
+            (&layout.split, 0, Bugs::Original),
+        )
+        .unwrap()
+    };
     let ok = [177 + 52, 20 + 279];
     let laid = split().dialog.window.message;
     let boxed = || {

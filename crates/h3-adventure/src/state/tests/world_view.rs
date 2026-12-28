@@ -509,13 +509,15 @@ fn the_world_view_s_minimap_marks_every_tile_a_shown_mine_or_town_is_recorded_on
                 hero_at(3, 1, Pos::new(8, 4, 1), &[PEASANT]),
             ],
         );
-        // A rock over a back tile gives way to the mine; a pile's entrance on another takes it; the
-        // neutral mine placed later takes the one tile both block.
+        // A rock over a back tile gives way to the mine, and on the next one, where only its picture
+        // lies, no tile records it; a pile's entrance on another takes it; the neutral mine placed
+        // later takes the one tile both block.
         setup.map.objects = vec![
             building(&rules, "t:sawmill", mine, Some(BLUE), nothing.clone()),
             ObjectSetup {
                 object_type: None,
                 visitable: TileMask::default(),
+                drawn: TileMask::from_bits(0b10),
                 scenery: Scenery::Mountain,
                 ..placed(&rules, "t:sawmill", at(11, 3), None, nothing.clone())
             },

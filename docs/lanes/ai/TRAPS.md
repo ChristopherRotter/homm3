@@ -10,7 +10,8 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   other lanes' files that `h3-sim`'s tests used to reach (`state/flags.rs:59`, `rewards.rs:652`,
   `state/cast.rs:161`, `town/capture.rs:61`, `town/hire.rs:464`, `h3-heroes` `spells.rs:325`,
   `:339`), `master`'s scoped run alike; CI's full verify passes. Compare with `master`'s scoped
-  run before chasing one (E31 T4d2).
+  run before chasing one (E31 T4d2). At E13 T2 (2026-12-28) they are eight: `state/world_view.rs:244`,
+  `town/rows.rs:455`, `h3-game`'s `observe.rs:913` and `:914`.
 - `--with-original-data`'s harvest check reads `Data/H3sprite.lod` and `Data/H3ab_spr.lod` too
   (since E14 T4b, the generator's footprints): stage them with the bitmap LODs, each in its own
   call, or the step fails at once (E31 T2i0 ran the crates' `original_data` examples by hand).
@@ -411,6 +412,15 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   to what the world keeps, never the rule run anew on the kept part (`Channels::with_gate_pairs`:
   re-paired gates sent a hero through one gate 771 times). The sweep finds both: read its
   `longest_turn` and refusals first.
+- The goal question (E13 T2, `goals.rs`, ADR-0034): it opens after the planning's draws and its plan, with
+  the port's own walk kept in it, so the first row costs nothing and changes nothing. A change of
+  `turn::hero_turn` keeps that order: anything drawn, planned or written to the memory after the
+  question for the own choice alone breaks the identity (`h3-sim`'s
+  `an_agent_that_takes_the_first_row_plays_the_fair_player_s_game`). A new way for a walk to end or
+  replan (`walk.rs`) is asked for a chosen one too (`Walk::chosen`): one that ends with the points
+  unspent and the hero where it stood asks again without end. A new kind of place the port goes to
+  outside `Planner::candidates` (as the Grail target) goes into `plan/goals.rs` too, or only the first
+  row can choose it.
 - The fair variant (E31 T6f1, `choose_fair`): the port is `play`, `choose` and `choose_fair` its two
   entries. The variant's fog is the planner's (`Planner::fog`, the faithful's default in
   `Planner::new`): a new search of the planning passes `self.fog`, and a new path to a planner

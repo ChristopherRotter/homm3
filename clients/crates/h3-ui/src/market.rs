@@ -1095,7 +1095,7 @@ impl Open {
             most: 0,
             traded: false,
             offset: 0,
-            bar: Self::new_bar(layout),
+            bar: Self::new_bar(layout, market.bugs),
             input: Input::default(),
             hovered: None,
             deaf: BTreeSet::new(),
@@ -1115,8 +1115,8 @@ impl Open {
     }
 
     /// A screen's new bar: eleven ticks (0x5E0E6C, 0x5E2EC8).
-    fn new_bar(layout: &MarketLayout) -> Scrollbar {
-        let mut bar = Scrollbar::new(layout.bar.clone());
+    fn new_bar(layout: &MarketLayout, bugs: Bugs) -> Scrollbar {
+        let mut bar = Scrollbar::new(layout.bar.clone(), bugs);
         bar.reset(11);
         bar
     }
@@ -2185,7 +2185,7 @@ impl Open {
         self.most = 0;
         self.offset = 0;
         self.lot = Lot::ONE;
-        self.bar = Self::new_bar(&self.layout);
+        self.bar = Self::new_bar(&self.layout, self.market.bugs);
         self.input = Input::default();
         self.hovered = None;
         self.deaf.clear();

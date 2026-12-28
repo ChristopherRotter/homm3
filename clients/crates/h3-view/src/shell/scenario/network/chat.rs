@@ -37,7 +37,7 @@ use h3_ui::text::encode_1252;
 use h3_ui::ui::{Button, Dialog, Draw, Item, Label, Picture, Shown};
 use serde::Deserialize;
 
-use super::super::{BACK, BEGIN};
+use super::super::{BACK, BEGIN, NOTCH};
 use crate::message::MessageBox;
 use crate::shell::keys::Command;
 
@@ -47,8 +47,6 @@ pub const SWITCH: u16 = 131;
 pub const ROWS: i64 = 8;
 /// The lines the screen chat holds (`chat_construct` 0x5521C0: 20).
 pub const HELD: usize = 20;
-/// The lines a notch of the mouse wheel scrolls (*provisional*).
-const NOTCH: i32 = 3;
 /// The edit's room with its terminator (0x57B89C: 0x7F).
 pub const ROOM: usize = 127;
 /// What stands for a player's name in [`ChatTexts`]' lines.
@@ -199,9 +197,10 @@ pub(super) struct Chat {
 }
 
 impl Chat {
-    /// The chat of `look`, shown, empty, the edit with the focus.
-    pub fn new(look: ChatLook) -> Self {
-        let bar = Scrollbar::new(look.bar.clone());
+    /// The chat of `look`, shown, empty, the edit with the focus, in the profile
+    /// `bugs`.
+    pub fn new(look: ChatLook, bugs: Bugs) -> Self {
+        let bar = Scrollbar::new(look.bar.clone(), bugs);
         let mut edit = Edit::new("", ROOM);
         edit.set_focus(true);
         Self {

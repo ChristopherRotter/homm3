@@ -74,8 +74,12 @@ fn hints() -> Hints {
 }
 
 fn opened(r: &Recruit) -> Open {
+    opened_in(r, Bugs::Original)
+}
+
+fn opened_in(r: &Recruit, bugs: Bugs) -> Open {
     let window = layout(&look(), r, &labels(), (PLACE, 2));
-    Open::new(window, r, look().bar, (hints(), "game.pal"))
+    Open::new(window, r, (look().bar, bugs), (hints(), "game.pal"))
 }
 
 fn golems() -> Recruit {
@@ -521,4 +525,16 @@ fn a_purchase_shows_the_counts_and_the_treasury_again() {
     // Another card than the one selected keeps its count.
     assert_eq!(open.press(at([30, 66])), Answer::Changed);
     assert_eq!(text(&open, AVAILABLE), "6");
+}
+
+#[test]
+fn a_drag_back_to_nothing_after_max_empties_the_amount_in_the_client_s_profile_alone() {
+    // CLT-Q198 (c): the bar at 0, Max, the thumb dragged to the track's left end in one press.
+    for (bugs, amount) in [(Bugs::Original, 6), (Bugs::Fixed, 0)] {
+        let mut open = opened_in(&golems(), bugs);
+        click(&mut open, at([166, 329]));
+        assert_eq!(open.press(at([195, 287])), Answer::Changed);
+        assert_eq!(open.bar().value(), 0);
+        assert_eq!(open.amount(), amount, "{bugs:?}");
+    }
 }

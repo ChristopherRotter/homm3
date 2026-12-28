@@ -36,6 +36,7 @@ fn first() -> Turn {
         gated: Vec::new(),
         crossed: Vec::new(),
         held: Vec::new(),
+        goal: None,
     }
 }
 

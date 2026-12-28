@@ -3,12 +3,15 @@
 //! command (`HeroGlanced` and its stacks). The team's army by slot in it: `allies.rs`; a
 //! battle's losses told to the team: `town/tests/siege/ally.rs`; the wire: `h3-protocol`'s tests.
 
-use h3_adventure::{AdventureEvent, AdventureEventKind, AdventureSpell, VisionsReach};
+use h3_adventure::{AdventureEvent, AdventureEventKind, AdventureSpell, Viewers, VisionsReach};
+use h3_contracts::TownId;
+use h3_towns::{TownCommand, TownHeroChange};
 
 use super::casts::{cast, cast_rules_with, game, ground};
 use super::decisions::move_hero;
 use super::manage::{army, slot};
 use super::*;
+use crate::town::tests::{rules_with_adventure, town_pack, towns_core_pack, towns_setup};
 use crate::visions::{best, seers};
 
 /// What `viewer` sees of `hero`'s quick view.
@@ -367,6 +370,46 @@ fn a_hero_that_steps_into_a_viewer_s_sight_is_told_its_view_after_its_sighting()
         events[at..=at + seen.stacks.len()],
         glanced(RED, BLUES, &seen)[..]
     );
+}
+
+// covers: ADV-FOG-004, TWN-ROW-002
+#[test]
+fn a_hero_that_leaves_a_garrison_comes_into_sight_only_where_another_player_sees_the_entrance() {
+    let rules = rules_with_adventure(towns_core_pack(false), &town_pack(false), |pack| {
+        pack.params.as_mut().unwrap().max_map_size = NonZeroU16::new(16).unwrap();
+    });
+    let entrance = Pos::new(1, 1, 0);
+    let change = |change| {
+        let town = TownId::new(0);
+        GameCommand::Town(TownCommand::Heroes { town, change })
+    };
+    // Blue's town and hero in the far corner of a map 14 tiles wide, then 6.
+    for (width, sees) in [(14, false), (6, true)] {
+        let mut setup = towns_setup(&rules);
+        setup.map.width = width;
+        setup.map.height = 3;
+        setup.map.tiles = vec![setup.map.tiles[0]; usize::from(width) * 3];
+        setup.map.objects[1].anchor = Pos::new(width - 1, 0, 0);
+        setup.heroes[0].pos = entrance;
+        setup.heroes[1].pos = Pos::new(width - 1, 2, 0);
+        let mut state = GameState::new(&rules, &setup, 3).unwrap();
+        assert_eq!(state.adventure().is_explored(BLUE, entrance), sees);
+        told(&mut state, &rules, RED, change(TownHeroChange::Enter));
+        let events = told(&mut state, &rules, RED, change(TownHeroChange::Leave));
+        let seen_by = |wanted: fn(&AdventureEventKind) -> bool| -> Vec<Viewers> {
+            (events.iter())
+                .filter_map(|event| match event {
+                    GameEvent::Adventure(event) if wanted(&event.kind) => Some(event.seen_by),
+                    _ => None,
+                })
+                .collect()
+        };
+        let (red, blue) = (Viewers::NONE.with(RED), Viewers::NONE.with(BLUE));
+        let left = seen_by(|kind| matches!(kind, AdventureEventKind::GarrisonLeft { .. }));
+        let sighted = seen_by(|kind| matches!(kind, AdventureEventKind::HeroSighted { .. }));
+        assert_eq!(left, [if sees { red.union(blue) } else { red }]);
+        assert_eq!(sighted, if sees { vec![blue] } else { vec![] });
+    }
 }
 
 // covers: ADV-INF-007, ADV-FOG-005

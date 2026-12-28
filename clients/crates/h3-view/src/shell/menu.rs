@@ -958,8 +958,8 @@ impl Front {
         }
     }
 
-    /// The mouse wheel turned by `notches` at `point` (away from the user above 0): the network
-    /// scenario screen's chat takes it (E24 M8 T7e), no other yet.
+    /// The mouse wheel turned by `notches` at `point` (away from the user above 0): the
+    /// scenario screen's list and the network one's chat take it, no other yet.
     pub fn wheel(&mut self, point: [i32; 2], notches: i32) -> Did {
         match self {
             Self::Scenario(s) => s.wheel(point, notches),

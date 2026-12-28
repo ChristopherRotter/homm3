@@ -1,0 +1,20 @@
+# garrison-own.toml's exchange for a specialist (E24 M6; docs/epics/E24-design-m6.md §6.71,
+# GAM-MAN-004): Gelu (a campaign hero, type 148) steps up onto Red's garrison: his Archers are
+# offered his Upgrade, the garrison's own none (its row passes no hero). `resources` a normal game's
+# start, which the engine's game begins with too.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [5, 5], class = 2, type = 148, map_army = [[2, 12], [0, 7]] },
+    { at = [32, 32], owner = 1, class = 1 },
+]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+objects = [
+    { def = "AVCgar10.def", class = 33, at = [6, 4], owner = 0, guards = { army = [[2, 6], [16, 1]] } },
+]
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { town = [16, 12] }
+reselect = [5, 5]
+bonus = "gold"
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]
