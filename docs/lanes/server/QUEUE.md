@@ -17,6 +17,11 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
 
 ## Inbox
 
+- 2026-12-29 (the adventure lane, E33's refinement, ADV-Q82; **M3 is yours, after E33 M1 T2 and its checkpoint**): HD's
+  casual and competitive timers as an offer's choice beside the original's turn duration
+  (`docs/epics/E33-simultaneous-turns.md`, M3), beside the engine's simultaneous turns (M2). What SRV-Q31 to SRV-Q33
+  settled stays until the survey sets HD's timers beside it. For M4 (hosting): several players' turns run at once, so
+  several turn timers do, and the server plays computers while people play; nothing to build before M2.
 - 2026-12-23 (the map client lane, E24 M8's second look, `map-client/e24-m8-look2-load`, `cross-lane` with the user's
   consent, protocol v168; **for your review**): a whole game is saved and loaded over the network (`h3-server`'s
   `saves.rs`, `whole/saving.rs`, `whole/loading.rs`; `<data>/saves/`), and no longer pauses: nobody in it for
