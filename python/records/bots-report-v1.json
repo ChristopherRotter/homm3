@@ -2,7 +2,7 @@
   "schema": 3,
   "set": "report-v1",
   "max_steps": 2000,
-  "engine": {"encounters": 1, "core": "65618d9da75fd099", "battle": "fdf3b53f6f885cde", "adventure": "34d5601679d5445b", "system_policy": 21},
+  "engine": {"encounters": 1, "core": "65618d9da75fd099", "battle": "fdf3b53f6f885cde", "adventure": "34d5601679d5445b", "system_policy": 22},
   "policies": ["random", "aggressor", "greedy", "system", "system-all-seeing"],
   "defender": null,
   "strata": [
@@ -68,7 +68,7 @@
     {"attacker": "system-all-seeing", "defender": "greedy", "stratum": "hero", "episodes": 500, "wins": [434, 66], "truncated": 0, "reward": [0.1959, -0.1959]},
     {"attacker": "system-all-seeing", "defender": "greedy", "stratum": "siege_hero", "episodes": 500, "wins": [386, 112], "truncated": 0, "reward": [0.1104, -0.1104]},
     {"attacker": "system-all-seeing", "defender": "greedy", "stratum": "siege_garrison", "episodes": 500, "wins": [475, 25], "truncated": 0, "reward": [0.1572, -0.1572]},
-    {"attacker": "system-all-seeing", "defender": "system", "stratum": "hero", "episodes": 500, "wins": [343, 156], "truncated": 0, "reward": [0.0727, -0.0727]},
+    {"attacker": "system-all-seeing", "defender": "system", "stratum": "hero", "episodes": 500, "wins": [343, 156], "truncated": 0, "reward": [0.0726, -0.0726]},
     {"attacker": "system-all-seeing", "defender": "system", "stratum": "siege_hero", "episodes": 500, "wins": [277, 223], "truncated": 0, "reward": [-0.0427, 0.0427]},
     {"attacker": "system-all-seeing", "defender": "system", "stratum": "siege_garrison", "episodes": 500, "wins": [472, 28], "truncated": 0, "reward": [0.1448, -0.1448]}
   ],
