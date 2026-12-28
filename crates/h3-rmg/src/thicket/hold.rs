@@ -79,10 +79,7 @@ pub(crate) fn hold(cells: &mut Cells, held: &Held<'_>) -> [u32; 2] {
         walled,
         ..
     } = plan;
-    let reached = reached(
-        &fronts(&plan, held.starts, &vec![0; held.starts.len()]),
-        ground.len(),
-    );
+    let reached = plan.reached(held.starts, &vec![0; held.starts.len()]);
     // A way of the plan that no start gets to even now leads to no place: it may be closed too.
     let free: Vec<bool> = (cells.cells().iter().zip(&ground).zip(&reached))
         .map(|((c, &g), reached)| (g != Ground::Way || !reached) && PlanMark::of(c).is_some())
@@ -147,10 +144,15 @@ impl<'a> Plan<'a> {
         open.close(&of(&ground, Ground::Shut), true);
         let mut plan = open.clone();
         plan.close(&of(&ground, Ground::Chance), true);
-        let first = fronts(&plan, held.starts, &vec![0; held.starts.len()]);
+        let first: Vec<Vec<bool>> = (held.starts.iter())
+            .map(|&start| plan.reached(&[start], &[0]))
+            .collect();
+        let reached: Vec<bool> = (0..ground.len())
+            .map(|i| first.iter().any(|first| first[i]))
+            .collect();
         // A shipyard's boat needs its cell.
         let landings = open.landings();
-        let idle: Vec<usize> = (leaky(&plan, &reached(&first, ground.len()), &ground).into_iter())
+        let idle: Vec<usize> = (leaky(&plan, &reached, &ground).into_iter())
             .filter(|i| PlanMark::of(&cells.cells()[*i]).is_some() && !landings.contains(i))
             .collect();
         idle.iter().for_each(|&i| ground[i] = Ground::Idle);
@@ -256,11 +258,11 @@ impl<'a> Plan<'a> {
     /// as what they open may spare another start one that does. Says for whom each was kept, and its
     /// cells.
     fn keep_all(&mut self, order: &[usize], starts: &[usize]) -> Vec<(usize, Vec<usize>)> {
-        // Each with the places he could get to, as for no other is a way to be sought; and with the way
-        // found for him that leads round a guard, which stands until another way is kept.
-        let could = |&start: &usize| (start, self.gets(&self.open, start), None);
-        let mut left: Vec<(usize, Vec<bool>, Option<(usize, Way)>)> =
-            order.iter().map(could).collect();
+        // Each with the places he could get to, once that is asked, as for no other is a way to be
+        // sought; and with the way found for him that leads round a guard, which stands until another
+        // way is kept.
+        let mut left: Vec<(usize, Option<Vec<bool>>, Option<(usize, Way)>)> =
+            order.iter().map(|&start| (start, None, None)).collect();
         let mut round = false;
         let mut kept = Vec::new();
         while !left.is_empty() {
@@ -376,26 +378,6 @@ struct Way {
     round: bool,
 }
 
-/// Per start the cells of the map `plan` he gets to once he has been in the tents of his `keys`.
-fn fronts(plan: &Passages<'_>, starts: &[usize], keys: &[u8]) -> Vec<Vec<bool>> {
-    let starts = starts.iter().zip(keys);
-    let front = |(&start, &keys): (&usize, &u8)| {
-        let past = plan.keyed(start, keys).into_iter();
-        past.map(|past| past != NEVER).collect()
-    };
-    starts.map(front).collect()
-}
-
-/// Which of the `cells` cells one of the starts with the `fronts` gets to: none where no player has a
-/// start.
-fn reached(fronts: &[Vec<bool>], cells: usize) -> Vec<bool> {
-    let mut out = vec![false; cells];
-    for front in fronts {
-        out.iter_mut().zip(front).for_each(|(o, &f)| *o |= f);
-    }
-    out
-}
-
 /// The ways of the map `plan` no start gets to, but joined to one that leads to where some does,
 /// the cells `reached`: a sea whose boats land there. Whoever gets there walks round what guards
 /// that.
@@ -441,17 +423,21 @@ impl Plan<'_> {
     /// The same with the guards each start has a tent's key without, `given` per start and colour
     /// beside those the plan's ways tell.
     fn spared_by(&self, starts: &[usize], given: &[[Guards; 8]]) -> (Realms, Spared) {
-        let fronts = fronts(&self.plan, starts, &self.keys);
-        let realms = Realms::new(&self.plan, &reached(&fronts, self.ground.len()), starts);
+        let reached = self.plan.reached(starts, &self.keys);
+        let realms = Realms::new(&self.plan, &reached, starts);
         let spared = Spared::new(&realms, &self.open, (starts, given), &self.first);
         (realms, spared)
     }
 
     /// The cells the plan's ways lack on the best way from where the heroes of `start`, one of the
-    /// `starts`, stand to one of the places they `could` get to but do not: that which leads round the fewest
-    /// guards, then joins the fewest realms no way of the plan joins past the same guards, then
-    /// has the fewest cells left to chance. None if there is none left.
-    fn way(&self, (start, could): (usize, &[bool]), starts: &[usize]) -> Option<Way> {
+    /// `starts`, stand to one of the places they `could` get to, found if not known, but do not: that
+    /// which leads round the fewest guards, then joins the fewest realms no way of the plan joins past
+    /// the same guards, then has the fewest cells left to chance. None if there is none left.
+    fn way(
+        &self,
+        (start, could): (usize, &mut Option<Vec<bool>>),
+        starts: &[usize],
+    ) -> Option<Way> {
         let Self {
             open,
             plan,
@@ -460,11 +446,15 @@ impl Plan<'_> {
             ..
         } = self;
         let [stepped, stands] = plan.fronts(start);
-        let lost = |&(visitors, &could): &(&Vec<usize>, &bool)| {
-            could && !visitors.iter().any(|&i| stepped[i] || stands[i])
-        };
-        let lost = places.iter().zip(could).filter(lost);
-        let lost: BTreeSet<usize> = lost.flat_map(|(visitors, _)| visitors).copied().collect();
+        let mut lost: Vec<usize> = (0..places.len())
+            .filter(|&place| !places[place].iter().any(|&i| stepped[i] || stands[i]))
+            .collect();
+        if !lost.is_empty() {
+            let could = could.get_or_insert_with(|| self.gets(open, start));
+            lost.retain(|&place| could[place]);
+        }
+        let lost = lost.into_iter().flat_map(|place| &places[place]);
+        let lost: BTreeSet<usize> = lost.copied().collect();
         if lost.is_empty() {
             return None;
         }

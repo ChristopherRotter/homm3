@@ -385,12 +385,13 @@ impl<'a> Land<'a> {
     /// there.
     // rule: RMG-AIM-020
     pub(super) fn flood(&self, start: usize, home: u32) -> Vec<u32> {
-        self.keyed(start, home, 0)
+        self.keyed(&[start], home, 0)
     }
 
-    /// That of heroes who have been in the tents of the colours `keys`, a bit each, before.
-    pub(super) fn keyed(&self, start: usize, home: u32, keys: u8) -> Vec<u32> {
-        let mut times = self.arrivals(start, home, keys);
+    /// That from the `starts`, whichever is nearest, for heroes who have been in the tents of the
+    /// colours `keys`, a bit each, before.
+    pub(super) fn keyed(&self, starts: &[usize], home: u32, keys: u8) -> Vec<u32> {
+        let mut times = self.arrivals(starts, home, keys);
         let out = times.split_off(self.marks.len());
         for (&cell, out) in self.exits.iter().zip(out) {
             times[cell] = times[cell].min(out);
@@ -398,9 +399,9 @@ impl<'a> Land<'a> {
         times
     }
 
-    /// The flood from `start` for heroes at home on `home`: per cell the time a hero first steps
+    /// The flood from the `starts` for heroes at home on `home`: per cell the time a hero first steps
     /// onto it, then per one of the exits ([`Land::exits`]) the time he first comes out of it.
-    fn arrivals(&self, start: usize, home: u32, keys: u8) -> Vec<u32> {
+    fn arrivals(&self, starts: &[usize], home: u32, keys: u8) -> Vec<u32> {
         let n = self.marks.len();
         let prices = Prices::new(self.pace, home);
         let steps = self.steps();
@@ -410,7 +411,7 @@ impl<'a> Land<'a> {
             keys,
             waiting: Default::default(),
         };
-        flood.reach(start, 0);
+        starts.iter().for_each(|&start| flood.reach(start, 0));
         while let Some((time, node)) = flood.queue.pop() {
             let node = node as usize;
             if flood.times[node] != time {
@@ -443,7 +444,7 @@ impl<'a> Land<'a> {
     /// Whether a hero from `start` gets to each cell: by a step, and so that he stands there. Who
     /// steps onto a teleporter does not, who comes out of it does.
     pub(super) fn fronts(&self, start: usize) -> [Vec<bool>; 2] {
-        let mut stepped: Vec<bool> = (self.arrivals(start, 0, 0).into_iter())
+        let mut stepped: Vec<bool> = (self.arrivals(&[start], 0, 0).into_iter())
             .map(|time| time != NEVER)
             .collect();
         let out = stepped.split_off(self.marks.len());

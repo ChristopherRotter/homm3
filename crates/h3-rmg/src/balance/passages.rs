@@ -88,13 +88,26 @@ impl<'a> Passages<'a> {
         self.land.flood(start, 0)
     }
 
-    /// That of heroes who have been in the tents of the colours `keys`, a bit each, before.
-    pub(crate) fn keyed(&self, start: usize, keys: u8) -> Vec<u32> {
-        self.land.keyed(start, 0, keys)
+    /// Which cells a hero from one of the `starts` gets to who has been in the tents of the colours
+    /// `keys` has for him, a bit each, before: none without a start.
+    pub(crate) fn reached(&self, starts: &[usize], keys: &[u8]) -> Vec<bool> {
+        // Who has a key passes where another does not. Without a tent they flood as one.
+        let keyed = self.tents().next().is_some();
+        let many = if keyed { 1 } else { starts.len().max(1) };
+        let mut out = alloc::vec![false; self.held.len()];
+        for (starts, keys) in starts.chunks(many).zip(keys.chunks(many)) {
+            let front = self.land.keyed(starts, 0, keys[0]);
+            let front = front.into_iter().map(|past| past != NEVER);
+            out.iter_mut().zip(front).for_each(|(o, f)| *o |= f);
+        }
+        out
     }
 
     /// The colours of the tents a hero from the cell `start` gets to, a bit each.
     pub(crate) fn keys(&self, start: usize) -> u8 {
+        if self.tents().next().is_none() {
+            return 0;
+        }
         let front = self.flood(start);
         let got = self.tents().filter(|&(cell, _)| front[cell] != NEVER);
         got.fold(0, |keys, (_, colour)| keys | 1 << colour)
