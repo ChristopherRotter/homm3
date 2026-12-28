@@ -60,6 +60,11 @@ fn a_start_s_artifact_that_completes_a_combination_is_asked_of_every_human() {
         let mut hot = HotSeat::start(&other, &rules).unwrap();
         assert!(of_play(&other, &rules, &mut hot).is_empty());
     }
+    // Nor does a loaded game ask again, saved before its first command (a No's).
+    let mut loaded = game(Some(BonusChoice::Artifact));
+    loaded.loaded = true;
+    let mut again = HotSeat::start(&loaded, &rules).unwrap();
+    assert!(of_play(&loaded, &rules, &mut again).is_empty());
     // Nothing is asked once a part is gone (or the hero is), or not worn.
     let view = hot.first_told(red).unwrap().clone();
     let reds = both[0].1;

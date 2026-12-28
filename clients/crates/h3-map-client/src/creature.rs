@@ -226,6 +226,13 @@ pub(crate) fn begin(
     begin_with(path, (install, packs), (hero, SEED), &|_, _| {})
 }
 
+/// Red's treasury in the engine's view as the windows' recordings compare it (E24 M6 T2b; since
+/// design-m6 §6.71 after an Upgrade too): `treasury <seven amounts>`.
+pub(crate) fn treasury(begun: &Begun) -> String {
+    let amounts: Vec<String> = begun.view.treasury.iter().map(u32::to_string).collect();
+    format!("treasury {}", amounts.join(" "))
+}
+
 /// The seats of the original's recorded game in an engine game's `setup` (E24 M7 T9, design-m7
 /// §7.104): a single game, Red its one human, every other colour a computer's (a map's import
 /// seats a human wherever one may play, which the Thieves' Guild would name so), each with the

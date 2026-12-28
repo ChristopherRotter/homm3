@@ -10,6 +10,7 @@ fn assets() -> ResultLayout {
         font_palette: "game.pal".to_string(),
         creatures: "TwCrPort.def".to_string(),
         losses: "cprsmall.def".to_string(),
+        artifacts: "artifact.def".to_string(),
         button_back: "Box64x30.pcx".to_string(),
         ok: "iOkay.def".to_string(),
         clip: [272, 89],

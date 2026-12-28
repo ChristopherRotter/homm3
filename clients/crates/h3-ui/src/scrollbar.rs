@@ -330,6 +330,15 @@ impl Scrollbar {
         self.report().or(before)
     }
 
+    /// The value moved by `by` ticks, clamped, by the mouse wheel (the client's convenience: the
+    /// original takes no wheel); the value when it changed, counted as reported.
+    pub fn wheel(&mut self, by: i32) -> Option<i32> {
+        let before = self.value;
+        self.set_value(before.saturating_add(by));
+        self.reported = self.value;
+        (self.value != before).then_some(self.value)
+    }
+
     /// The value set by a press (the vtable's +0x38: clamped, the thumb placed), not reported.
     fn set_raw(&mut self, value: i32) {
         let reported = self.reported;

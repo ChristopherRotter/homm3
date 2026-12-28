@@ -5217,7 +5217,7 @@ branch, `hero_move_loop`'s start and end, `network_hero_step` 0x481ED0.
 | Town Outlines | the hovered building's outline (`town_screen_piece_draw` 0x5C32A1) | already so, read as the town opens (design-m7 §7.20); checked |
 | Quick Combat | `battle_is_hidden` | already so (§8.39) |
 | Video Subtitles | the campaign's clips and `game_main` 0x4EF97A alone: nothing on the map | nothing to do |
-| Animate SpellBook | the clips `PgTrnLft`, `PgTrnRgh` at a page, a tab or a bookmark | on the map built by M6's T9 (design-m6 §6.58); in a battle `MCL-STUB-96` |
+| Animate SpellBook | the clips `PgTrnLft`, `PgTrnRgh` at a page, a tab or a bookmark | on the map built by M6's T9 (design-m6 §6.58); in a battle too since 2026-12-28 (`MCL-STUB-96` lifted) |
 
 **No key sets any of them:** the only writers are the settings' own functions, this dialog and the typed
 cheat of `typed_text_command` (both speeds to 4, not saved; `MCL-STUB-36`'s).
@@ -5271,7 +5271,7 @@ sets it) one draw.
 eleven files: nothing to hear. At speed 4 and under Blackout the others' turns sound as before
 (their tune alone, §8.53).
 
-**Left:** `MCL-STUB-96`; how long the cover stands, with E31's computers in a local game (`MCL-STUB-5`).
+**Left:** how long the cover stands, with E31's computers in a local game (`MCL-STUB-5`).
 
 ### 8.57 The view's known differences made the original's (M8 T10, 2026-12-22)
 

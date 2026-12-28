@@ -140,12 +140,8 @@ pub fn facts(
     spells: &[BookSpell],
     layout: &BookLayout,
 ) -> Option<Facts> {
-    let details = view
-        .heroes
-        .iter()
-        .find(|h| h.id == hero)?
-        .details
-        .as_ref()?;
+    let info = view.heroes.iter().find(|h| h.id == hero)?;
+    let details = info.details.as_ref()?;
     let core = sources.rules.core();
     let texts = sources.catalogue;
     // A school's index in the layout (its book bit), by the school's key without its pack.
@@ -208,7 +204,8 @@ pub fn facts(
     }
     Some(Facts {
         hero: Hero {
-            id: hero,
+            // The hero's number (+0x1A) as the battle's book knows it: one memory for both.
+            id: info.hero_type,
             mana: details.mana,
             schools,
             spells: shown,

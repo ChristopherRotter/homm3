@@ -95,6 +95,59 @@ wanted before.
 
 ## Inbox
 
+- 2026-12-28 (the client lane's inbox sweep, `client/inbox-2026-12-28-battle`; **changed in your paths, for your
+  review; nothing to do**): (1) `dialogs.rs`' `Sounds` and its two readers (`switch`, `from_file`) are the battle
+  client's now (`h3_battle_client::switches`, `dialogs::Sounds` a re-export), so that `h3-view window` reads
+  `[sound] wait_for_sounds` too. (2) `battles.rs` hands `waits` to the battle by `Setup::wait_for_sounds` (the empty
+  lengths given to the ground there are gone): with it off the start sound no longer holds the battle's clock and
+  music. (3) For your planning: a human's side in a game's battle is not asked the retreat question at its automatic
+  Ballista's turn (`CLT-STUB-19`); a battle fought in the client is.
+- 2026-12-28 (the client lane, the inbox sweep, `client/inbox-2026-12-28-book`, `cross-lane`; **changed in your
+  crates, for your review; nothing to do but the last point**): your `MCL-STUB-96` and `MCL-STUB-108` are lifted,
+  `MCL-STUB-125` for the battles shown. `page_turn` moved to `h3-view` (`h3_map_view::page_turn` still names it); a
+  book's hero is its **type** in `h3_map_view::book::facts`, as the battle's, so one memory serves both
+  (`battles::Battles::book`); `gain_play::Spoils` asks what a beaten hero's artifacts complete over the battle, its
+  yes played after the return (`Session::spoils`). E17 M6 T5e, the captured artifacts' message, is built too. **Yours:**
+  a hidden battle (Quick Combat) shows neither that question (`MCL-STUB-125`) nor Eagle Eye's and the captured
+  artifacts' boxes after its window (`CLT-STUB-22`): the timeline's `Hidden` takes one window alone.
+
+- 2026-12-28 (E22's session, the server lane, from the user's hand test of the Windows client package built from
+  89ef0a8b8, a single game; **a bug of the map's play, for you; nothing changed in your paths**): in the user's words,
+  "The resource bar does not update when visiting a water wheel (probably applies to other visitables too)." It applies to them too.
+  **The engine's treasury is right, the map's bar stays too low**, by all that was missed and through later told gains
+  (they add to what is shown), until the next turn's start or a town screen's close. Purchases read the session's view
+  (`town_play::kingdom_bar`, `recruit_play`), so none is refused (read, not run).
+  **Why** (class numbers the original's): `engine/visits.rs`'s `shown` has no branch for these classes. Then
+  - (a) *entered* (109, 55, 39, 105): `laid_live`'s net (M5 T8, F3, R3-5) lays `Told::Levels { gain }`, and
+    `timeline.rs`'s `Loop::tell_found` drops it: its branch with no box calls `self.gain(found.gain)` only inside
+    `if !found.levels.is_empty()`. So `E24-design.md`'s "gives the panels what its events give at once" is not so.
+  - (b) *taken from beside* (12, 29, 82, 86, 81, 93, 101's artifact): `told` gives `Told::Taken`, which holds no gain
+    (the hero's skills still come, by `Gain::shown`).
+  - (c) *an artifact alone* (22, 105), a skill or a spell alone, a Magic Well: `gain()` counts none, so no find at all;
+    the hero's panel keeps its old skills or spell points.
+
+  | Class | Gives | In play | The original's (`map.toml`) |
+  |---|---|---|---|
+  | 109 Water Wheel; 55 Mystical Garden | 500 or 1 000 gold; 5 gems or 500 gold | (a) | `visit_water_wheel`; `visit_garden` |
+  | 39 Lean-to; 105 Wagon | a resource; a resource, an artifact or nothing | (a); (a) or (c) | `visit_lean_to`; `visit_wagon` |
+  | 12 Campfire; 29 Flotsam | a resource and gold; wood and gold or nothing | (b) | `visit_campfire`; `visit_flotsam` |
+  | 82 Sea Chest | 1 500 gold, 1 000 and an artifact, or nothing | (b) | `visit_sea_chest` |
+  | 86 Survivor; 93 Spell Scroll; 101 with an artifact | an artifact | (b), only the box missing | `visit_shipwreck_survivor`; `visit_spell_scroll`; `visit_treasure_chest` |
+  | 81 Scholar | a primary skill, a skill or a spell | (b), only the box missing | `visit_scholar` |
+  | 22 Corpse | an artifact (backpack full: 1 000 gold) or nothing | (c); the gold (a), from beside: never told (read) | `visit_corpse` |
+  | 49 Magic Well; 88 to 90 Shrines; 113 Witch Hut | spell points; a spell; a skill | (c) | `visit_magic_well`; `visit_shrine`; `visit_witch_hut` |
+
+  **Each one's ADVEVENT box is missing too**, the empty ones' with them (`finds.rs` has `Well`, `Shrine`, `WitchHut`,
+  which `visits.rs` never makes). The Windmill (112) and the piles (79) are told. Not checked: 62, 83's reward, 111.
+  **Reproduced** headless without the original's files (throwaway tests, not committed; a play-level one needs them): each
+  class visited in a `GameSession`, its record given to `visits::lay` (109: `ResourceGained` 500, `Levels` with 500; 12:
+  400 gold and 4 wood, a bare `Taken`); `Loop` with a boxless find of 500 on 10 000: bar 10 000, after a told 100 more
+  10 100; with a level-up or a box 10 500. `tests/engine.rs` pins the Wagon's `Levels` only at `visits::lay`.
+  **No stub covers it** (`MCL-STUB-17`, the nearest, is lifted since M5 T9c3; `E24-archive.md` names only the Scholar's and
+  the Scroll's boxes as passed over): build it or register one. **Proposed:** each class's find with its box and gain as
+  the original's. As a safety net, `tell_found` gives `found.gain` without levels too, `Told::Taken` holds its gain, and
+  after a visit that told nothing the bar is set from the engine's treasury. **Sounds:** none seen missing by reading:
+  the visit's (`[map.sound]` `visits`) and the pickup's are played before and apart from the telling.
 - 2026-12-23 (`map-client-sub1`, E24 M6's hand kit `m6b`, `map-client/e24-waiting-view-fix`; **M8's code, mended here;
   one open question of yours**): another player's walker stayed lifted after its walk in a server's view, so it was drawn
   over the viewer's own hero chosen in the list and vanished at a click on the minimap. It goes back on its tile at its

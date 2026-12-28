@@ -255,6 +255,7 @@ pub(crate) fn pass(
 ///
 /// # Errors
 /// The record does not read; a file of the window is in no archive or does not decode.
+// stub: CLT-STUB-22 (Eagle Eye's and the captured artifacts' boxes after its window)
 pub(crate) fn fought(
     s: &dyn Session,
     painter: &mut Painter<'_>,

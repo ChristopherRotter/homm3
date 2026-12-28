@@ -170,5 +170,20 @@ skills 8c413b4a6ca125d2
 swap-from-backpack fbea4be417c46527
 swap-into-backpack 0828a7a2c62ad5bc
 tactics-off 8d6ad3014c8c5f3a
+upgrade bbde7ea1d908af99 2 4
+upgrade-asks 9e934bc6ca7063cd 2 4
+upgrade-dracon 901ad8c1c4fec8e5 2 4
+upgrade-dracon-mages fc8d0df1e37edc40
+upgrade-dracon-none b616c56bd943fbda 2 4
+upgrade-dracon-yes 3ed46784d70b2d35
+upgrade-elves 9d84f8aed8b66244
+upgrade-held 558ea646160d3bd8
+upgrade-no 0987e9d0780e5929 0 0
+upgrade-no-gold e77fe6bb48454c0f 2 4
+upgrade-none d72788afa0731e42 2 4
+upgrade-poor 5cd092aef7d9cf02 2 4
+upgrade-poor-click aff5857058f87803 20 0
+upgrade-sharpshooters b97a8a650025c877 2 4
+upgrade-yes a138ca6495565605
 worn-to-backpack e409316f69c25a87
 worn-to-backpack-gap 3f41d0b978a48c01

@@ -166,6 +166,51 @@ client's standard error (built); (b) the client's profile keeps the entry and sh
 (c) (b) without the message. **Recommended (a)** (a failure is rare, and the next opening shows
 the truth; (b) adds a box of the client's own). Built as (a). Blocks nothing.
 
+#### CLT-Q198 — The scenario list's scroll bar: silent arrows, and a click that pages (the user's hand test of 2026-12-02; the inbox sweep, 2026-12-28)
+
+The user's notes from the kit `m5`: the bar's arrow buttons play no click sound; a click in the bar
+puts the indicator somewhere other than under the mouse. Both are **the original's, as its code
+reads** (one source; not compared with a run by ear or by hand):
+(1) *The sound.* `button.wav` plays from `button_press` 0x456860 (the DEF buttons) and the two option
+dialogs' boxes alone; no function of the scroll bar (0x596050 to 0x597184) has a site in the sound
+ledger, which lists every one. So every bar of the game is silent.
+*Read again in `Heroes3.exe` for this question (2026-12-28, by the sweep's coordinator):* none of the 24 functions
+that call `play_sample` 0x59A210 lies in the bar's range, nor does a use of `button_sample` 0x694DA4; the range's
+direct calls are drawing, messages, the clock and its own functions, no `play_sound_file` 0x59A470 or
+`play_sound_async` 0x59A590; `button_press`' one caller, `def_button_message` 0x456190, is not called there (the
+arrows have a button's frames but are no DEF buttons). Not followed: the range's virtual calls, and what the
+functions it calls call in turn.
+(2) *The click.* A press in the track above or below the indicator moves the list by a page, 18 rows
+(`scrollbar_press` 0x596980), and the indicator with it, wherever the mouse is; the first move of
+the mouse with the button held then puts it under the mouse (0x5965F7). So a still click pages and
+one that slips a pixel jumps.
+(3) *Found beside them, a slip of the original's:* a key that scrolls the list by a row
+(`scrollbar_set_value` 0x5961E0 keeps the value before as the one reported), then the arrow or a drag
+back to that value: the indicator moves and the list does not.
+Options: (a) all three the original's, as built; (b) the client's profile differs, the original's for
+the comparisons: the arrows click, a press in the track brings the indicator under the mouse at once,
+the list always follows the indicator; (c) as (a), but (3) fixed in the client's profile.
+**Recommended (c)**: (1) and (2) are how the original works, so "faithful" keeps them unless you say
+otherwise, and the mouse wheel over the list (built 2026-12-28) serves the wish behind (2); (3) is a
+slip. The change is small either way and would hold for every bar (`h3_ui::scrollbar`: the split, hire
+and market dialogs too). Built as (a). Blocks nothing.
+
+#### CLT-Q199 — A fought battle that names a hero its player has not seen (E31 T7d6's note of 2026-12-22; for the client, map-client, server and adventure lanes)
+
+At a jump's exit where an enemy hero stands out of sight, `BattleStarted` names that hero before any
+event has shown it; the player's `GameReveal`, which holds it, comes after the command's events. The
+quick battle tells `HeroSighted` first (ADV-FOG-004), a fought one does not. **What the clients do
+there (read, not played):** the battle takes both heroes, their names and portraits, from its own
+`Snapshot` (`h3-battle-client`'s `boxes.rs`), never from the map's view; `h3_view::game_record` keeps
+the two ids unread; the map client asks of the defender only whether there is one
+(`h3-map-client`'s `paint.rs`, the visit's battle) and takes the tile from the event; by the
+battle's end the reveal has come, so the beaten hero is known when it leaves the map. Nothing looks
+the hero up at the start, so nothing shows wrong. Options: (a) leave the events as they are, with the
+rule for clients that `BattleStarted`'s ids need not be in the view yet; (b) the adventure lane tells
+`HeroSighted` before a fought battle too, as the quick one: one order for both, but the events and
+replays of human games change, with no visible gain. **Recommended (a)**; (b) once a client wants to
+show the hero on the map before the battle's screen. Built as (a). Blocks nothing.
+
 ### Map client lane (`MCL-Q<n>`)
 
 #### MCL-Q29 — The Deity's week names the Imp's growth for the Familiar (E24 M4 T1a, a reading)

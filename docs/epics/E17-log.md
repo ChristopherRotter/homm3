@@ -6995,3 +6995,18 @@ On `client/e17-m7-t4` and `shared/e17-closure`, the user present (2026-11-11 eve
 - **The sub-agents' sizes** (their reported tokens): reviewers 203 000 (R4) to 297 000 (R2), 8
   to 17 minutes; fixers 289 000 (F1, 22 minutes) and 420 000 (F2, 42 minutes).
 - **M7 done; E17 done.**
+
+## The inbox's battle window (2026-12-28, `client/inbox-2026-12-28-battle`)
+
+Eight inbox entries worked off with synthetic data alone (no original files, no captures):
+- **Built:** a fixed case for `h3-smacker`'s empty video; `h3-view window` takes a hidden cursor for a lost
+  one no more (`Window::cursor_lost`); `CLT-STUB-1` lifted (`Facts::of` reads each `SideView`'s two facts);
+  `scenario::{ruleset, towns}` compile a manifest's load order as the ranking and its options (E16 M7 T4);
+  `[sound] wait_for_sounds` for the start sound and for `h3-view window` (`switches.rs`,
+  `Setup::wait_for_sounds`, `--wait-for-sounds`); the press samples of the boxes, the result window and the
+  stats dialog (`Battle::take_presses`), the options dialog's at 0x40; the question at the automatic
+  Ballista's turn in a battle fought here (design §12.19; `CLT-STUB-19` for a game's and a server's).
+- **Not changed:** the combat track at a music setting raised from 0 (`music_volume_tail` 0x59961D) stays the
+  client's, the user's answer to CLT-Q73; the ledger's row says so.
+- **To see with the original's files:** the presses' loudness in the boxes, the start of a battle with the
+  waits off, the question's box at the Ballista's turn, the tests that need the staged installation.
