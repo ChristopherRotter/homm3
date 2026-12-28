@@ -287,12 +287,12 @@ are read. None of the verdict's games is played yet; they wait for increment 5.
   another build is refused too; the pilots' folders have none and cannot be gone on with.
 - **More games** than the goals' are counted beside the sample and never judged: always the first 200 maps and the pairs
   0 to 4.
-- **Seeds without a map for two are left out for all three generators** and the next seed taken. The reading does not
-  say this. The original's generator gave no map for two on 14 of 3 000 S seeds and 2 of 1 000 M seeds in T7b's
+- **Seeds without a map for two are left out for all three generators** and the next seed taken. The epic's reading
+  has it since. The original's generator gave no map for two on 14 of 3 000 S seeds and 2 of 1 000 M seeds in T7b's
   comparison of starts (looked at: two of them, one player only), the custom one always did. So 200 seeds give about
   199 maps on S. The judgement names what it leaves out.
-- **A game that does not play out** (stuck, hung, panicked) has no score, and the goals do not say how to count it: the
-  judgement stops and names it. None of 10 000 pilot games was one. Games with a refused command count, and are named.
+- **A game that does not play out** (stuck, hung, panicked) has no score: the judgement stops and names it (so
+  the epic's reading now). None of 10 000 pilot games was one. Games with a refused command count, and are named.
 
 ### What 200 maps × 10 games can tell
 
