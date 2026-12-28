@@ -609,6 +609,7 @@ impl Loaded {
         h3_map_client::play::Game {
             played: self.played.clone(),
             goals: self.goals.clone(),
+            loaded: true,
             ..self.game.for_play(install, self.seed)
         }
     }

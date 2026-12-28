@@ -5722,6 +5722,10 @@ question should only appear inside the game, at the start of the player's turn" 
 - **Whom:** every human whose own bonus completed a combination, each of his own; the original asks the machine's own
   player alone. *Not asked:* a hero that no longer wears every part as the turn comes (another player's turn before it
   may have taken one: `start_gain::still`).
+- **A game loaded** asks nothing (`Game::loaded`; a server's: design-m8 §8.63). The original asks before the first turn, so no
+  save of its holds the question open. Ours could: a game saved in its first turn after a No, before any command, asked
+  again at its load until 2026-12-28. *Left:* a player whose first turn comes only after a load is never asked; the
+  combination is put together on the hero screen (its right press).
 - **The answer:** the loop tells it (`Loop::start_answers`, `Replay::start_answers`), the window plays it once: a yes the engine's
   `Assemble`, at once. What it makes of the hero's status is told back to the loop
   (`Loop::equipped`: the status window, the hero's choice and the window the start still to come shows), since the
