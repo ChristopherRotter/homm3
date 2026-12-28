@@ -4007,27 +4007,29 @@ impl Loop {
     pub fn grow_turns(&mut self, g: u32, turns: &[NextTurn]) {
         let all = Arc::make_mut(&mut self.turns);
         let open = all.len().checked_sub(1).filter(|&i| all[i].open);
+        // The turn under way (its place the last begun).
+        let mut under_way = None;
         let rest = match (open, turns.split_first()) {
             (Some(i), Some((grown, rest))) => {
                 let known = &mut all[i];
-                // The turn under way (its place the last begun).
-                if self.next_turn == i + 1
-                    && let Some(ai) = &mut self.ai
-                {
-                    ai.grow(&known.walks, grown, g);
-                }
                 let mark = Mark::of(&known.walks);
                 Arc::make_mut(&mut self.grafts.0)
                     .entry(i)
                     .or_default()
                     .push((g, mark));
-                known.walks.clone_from(&grown.walks);
+                let before = core::mem::replace(&mut known.walks, grown.walks.clone());
                 known.open = grown.open;
+                under_way = (self.next_turn == i + 1).then_some((before, grown));
                 rest
             }
             _ => turns,
         };
         all.extend_from_slice(rest);
+        if let Some((known, grown)) = under_way
+            && let Some(ai) = self.turn_told()
+        {
+            ai.grow(&known, grown, g);
+        }
     }
 
     /// The End Turn whose turn's change asked the host at `t` refused by the engine (E24 M5 T8,
@@ -6624,12 +6626,7 @@ impl Loop {
                 && let Some(defend) = ai.defends.pop_front()
             {
                 ai.defended += 1;
-                // Fought already as it came (E24 M8 T11): what it changed, no battle.
-                if self.drawn.replaying {
-                    self.defended_again(&defend);
-                    continue;
-                }
-                self.defend_start(t, defend);
+                self.defend_start(t, defend)?;
                 return Ok(Some(false));
             }
             if let Some((to, unseen, sea)) = ai.steps.pop_front() {
@@ -6675,7 +6672,8 @@ impl Loop {
             let ended = core::mem::take(&mut ai.ended);
             self.ai = None;
             self.ai_end(t, ended)?;
-            return Ok(Some(true));
+            // (Over the walks shown before a battle, E24 M8: the battle.)
+            return Ok(Some(self.defending.is_none()));
         }
     }
 
@@ -6759,11 +6757,12 @@ impl Loop {
         self.ai_spend(t);
         // A record's step is one the viewer sees (E24 M4 T6, R1-2: the engine's `step_seen`).
         let judged = self.ai.as_ref().is_some_and(|ai| ai.judged.is_some());
-        let seen = !self.at_once()
-            && !unseen
-            && !self.blackout
-            && (judged || self.sees(from) || self.sees(to.at));
-        if !seen {
+        let once = self.at_once();
+        let seen = !unseen && !self.blackout && (judged || self.sees(from) || self.sees(to.at));
+        if seen && once {
+            self.step_skipped();
+        }
+        if once || !seen {
             // One into sight faces as the hero did (E24 M4 T6, R1-8: MCL-Q44, its way not told).
             let facing = self.hero.map_or(to.facing, |h| h.facing);
             self.hero = Some(Hero {
@@ -6789,6 +6788,9 @@ impl Loop {
             self.hidden = false;
             self.stand();
             self.centre();
+            if self.drawn.replaying {
+                self.draw_minimap();
+            }
             self.draw(t);
         }
         match sea {
@@ -7501,10 +7503,7 @@ impl Loop {
             // A hot seat's cover's OK and a timed event's close (E24 M5 T5, design §5.31).
             Told::Cover => return self.covered_ok(t),
             // A computer's attack's box (E24 M5 T6c, design §5.34).
-            Told::Defend => {
-                self.defend_ok(t);
-                return Ok(());
-            }
+            Told::Defend => return self.defend_ok(t),
             // The expiry's box closed (E24 M5 T5 part five, design §5.32): the timer stopped
             // (0x408835) and the turn's change (`next_player_turn` 0x408840), no question asked.
             Told::Expired => {
@@ -13145,6 +13144,7 @@ pub fn changed(before: &Screen, after: &Screen, masked: &[[i32; 4]]) -> Option<[
     found
 }
 
+mod before;
 mod chat;
 pub use chat::sent;
 mod clip;
@@ -13161,6 +13161,7 @@ mod notices;
 mod options;
 pub use options::Options;
 mod opened;
+mod parts;
 mod popups;
 mod shipyards;
 mod sounding;

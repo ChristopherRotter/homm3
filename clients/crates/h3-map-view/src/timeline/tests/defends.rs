@@ -274,7 +274,7 @@ fn an_attack_s_steps_without_an_attack_under_way() {
     // Each of the attack's steps does nothing with none under way.
     let (start, ..) = attacked("seat-defend-hero");
     let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
-    l.defend_ok(5);
+    l.defend_ok(5).unwrap();
     assert!(!l.defend_on(5));
     assert_eq!(l.defended_end(5), Ok(()));
     l.defended_after(5).unwrap();

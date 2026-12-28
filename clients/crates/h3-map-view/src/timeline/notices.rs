@@ -83,8 +83,8 @@ impl Loop {
         }
     }
 
-    /// Whether nothing holds the loop at `t`: no box, no dialog, no input held, no walk's step, no
-    /// dissolve, no battle's switch, no turn's start under way, nothing the host must answer first
+    /// Whether nothing holds the loop at `t`: no box, no dialog, no input held, no walk's step, none
+    /// of the others' shown again, no dissolve, no battle's switch, no turn's start under way, nothing the host must answer first
     /// (a reach aside: it is asked where the hero stands idle; the chat's edit stays open under a
     /// box).
     pub(super) fn free(&self, t: u32) -> bool {
@@ -97,6 +97,7 @@ impl Loop {
             && self.handing.is_none()
             && self.starting.is_none()
             && self.defending.is_none()
+            && !self.shows_again()
             && self.due_levels.is_empty();
         let turn = self.ai.as_ref().is_none_or(|ai| {
             self.ai_step.is_none()
