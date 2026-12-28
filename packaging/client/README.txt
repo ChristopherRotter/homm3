@@ -1,5 +1,5 @@
-homm3, the client (unofficial)
-==============================
+HoMMage, an unofficial rules engine for Heroes III: the client
+==============================================================
 
 A program for fans that plays Heroes of Might and Magic III Complete with a rules engine of its
 own. It is not affiliated with or endorsed by Ubisoft or any other owner of the game.
@@ -20,7 +20,7 @@ Start
 Unpack the archive into a folder of your own and keep it together: the program needs the folder
 "data" beside it.
 
-  Windows   Start h3-client.exe. Windows warns of an unknown publisher the first time ("Windows
+  Windows   Start hommage.exe. Windows warns of an unknown publisher the first time ("Windows
             protected your PC"), because the program carries no bought certificate: "More info",
             then "Run anyway". To be sure first that the archive comes from this project, check it
             with the command the download page gives ("Where they come from"). SHA256SUMS there
@@ -28,7 +28,7 @@ Unpack the archive into a folder of your own and keep it together: the program n
             Needs 64-bit Windows 10 or later. A console window opens with the game: it tells what
             goes wrong.
 
-  Linux     Run ./h3-client in a terminal. Needs a 64-bit PC (x86_64) with glibc 2.31 or later
+  Linux     Run ./hommage in a terminal. Needs a 64-bit PC (x86_64) with glibc 2.31 or later
             (Debian 11, Ubuntu 20.04, Fedora 32 and anything newer) and a desktop with X11 or
             Xwayland. Not for Alpine (musl).
 
@@ -41,7 +41,8 @@ there is none; on Linux start it in a terminal, it asks nothing without one):
      shows what it found; you can choose another folder.
   3. Copy its files? "Copy" copies the files the program needs, and only those, into the folder
      "game" here (about 1 GB, more than half of it videos). It then reads the copy, and your
-     installation is neither needed nor touched any more. "Read in place" reads them where they are.
+     installation is neither needed nor touched any more; a map you get later goes into game/Maps.
+     "Read in place" reads them where they are.
 
 Who quits is asked again at the next start. Do not unpack the archive into the folder of Heroes III:
 the program writes nothing in there, so it can keep neither your saves nor a copy beside it. It says
@@ -50,22 +51,22 @@ so, and offers to go into another folder.
 The same without a window, and to change it later, in a console opened in this folder (a terminal on
 Linux; on Windows hold Shift, right-click into the folder and choose the terminal or PowerShell):
 
-  Windows   .\h3-client install --copy "D:\Games\HoMM 3 Complete"
-  Linux     ./h3-client install --copy "$HOME/Games/HoMM 3 Complete"
+  Windows   .\hommage install --copy "D:\Games\HoMM 3 Complete"
+  Linux     ./hommage install --copy "$HOME/Games/HoMM 3 Complete"
 
 Without --copy the files are read in place; a copy that is there already comes first, so delete the
 folder "game" then.
 
-The other commands are typed the same way, with .\ or ./ before them: "h3-client install" alone
-tells which installation is used and where your own files lie, "h3-client check" whether this package
-is whole, "h3-client help" the rest. A variable H3_INSTALL in your system's settings comes before what
+The other commands are typed the same way, with .\ or ./ before them: "hommage install" alone
+tells which installation is used and where your own files lie, "hommage check" whether this package
+is whole, "hommage help" the rest. A variable H3_INSTALL in your system's settings comes before what
 you said here, and nothing is asked then.
 
 
 Play with others
 ----------------
 
-One of you runs the server: a download of its own, homm3-server, whose README.md tells how. It and
+One of you runs the server: a download of its own, hommage-server, whose README.md tells how. It and
 every player's client must be of the same release (0.1.0 and 0.1.3 go together, 0.2.0 does not). Who
 runs it tells the others its address, for example "wss://h3.example.org", or "ws://192.168.1.5:7878"
 at home. It must be given letter by letter as told, also on the server's own computer.
@@ -133,8 +134,8 @@ archive once more.
 What is secret is not in it, but in a folder of your own that other users of the computer cannot
 read:
 
-  Windows   %APPDATA%\homm3
-  Linux     ~/.local/share/homm3
+  Windows   %APPDATA%\hommage
+  Linux     ~/.local/share/hommage
 
   accounts.txt      the keys of your accounts on servers
   seats.toml        your places in games on servers
@@ -142,8 +143,8 @@ read:
   games             your saves of games on servers, each with the key to it
   installs.txt      where you installed this program (not secret)
 
-Whoever has the first two can log in as you, or take your place in a game; with a save of a game on a
-server he can load it. Send them to nobody. Back that folder up as well, and take it along if you
+Whoever has the first two can log in as you, or take your place in a game; with a save of a game on
+a server he can load it. Send them to nobody. Back that folder up as well, and take it along if you
 play on servers.
 
 If this folder cannot be written any more (a disk that is read-only), the program says so, and reads
@@ -151,31 +152,31 @@ and keeps your settings, scores and saves in your own folder until it can. Saves
 not load in another (0.x). The variable H3_PLAYER_DIR names another folder for all of these files.
 
 
-Links to servers (h3://)
-------------------------
+Links to servers (hommage://)
+-----------------------------
 
-A server's web page can offer links that begin with h3://. To have your system start this program
-for them (for you alone, no administrator needed):
+A server's web page can offer links that begin with hommage://. To have your system start this
+program for them (for you alone, no administrator needed):
 
-  Windows   .\h3-client register-link
-  Linux     ./h3-client register-link
+  Windows   .\hommage register-link
+  Linux     ./hommage register-link
 
 unregister-link takes it back. Another program that opens these links already is left as it is: you
 are told. Register again after moving the folder.
 
 This version cannot open such links yet. On Windows a console says so; on Linux nothing is to be
-seen, unless you type "./h3-client open <link>" yourself.
+seen, unless you type "./hommage open <link>" yourself.
 
 
 Update and removal
 ------------------
 
-Update: unpack the new version into a new folder and start it there. Its first question is whether it
-is a new install or an update; for the update it proposes your last install, or asks for its folder.
+Update: unpack the new version into a new folder and start it there. Its first question is whether
+it is a new install or an update; for the update it proposes your last install, or asks for its folder.
 Only the program's own files there are replaced (FILES.txt names them); settings, saves and the copy
 of the game stay. Close the old program first. If something goes wrong, the old version is put back.
 Then start it in the old folder, and delete the new one. The links (above) follow it.
-In a console: .\h3-client install --update "<the older install's folder>" (on Linux ./h3-client).
+In a console: .\hommage install --update "<the older install's folder>" (on Linux ./hommage).
 
 Do not delete an install's folder to update it: your settings and saves are in it.
 

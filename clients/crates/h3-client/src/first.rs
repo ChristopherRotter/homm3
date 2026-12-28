@@ -24,10 +24,11 @@ use std::io::{self, BufRead, IsTerminal as _, Write};
 use std::path::{Path, PathBuf};
 
 use h3_battle_client::copy;
-use h3_battle_client::folder::{self, NAME};
+use h3_battle_client::folder;
 use h3_battle_client::install::{self, How, Missing};
 use h3_battle_client::package::{self, Package};
 use h3_battle_client::update::{self, Update};
+use h3_battle_client::version::{NAME, TITLE, program};
 use h3_sdl::dialogs;
 
 /// Who is asked.
@@ -251,10 +252,10 @@ impl Setup {
     /// Updates the install in the folder `last`, or in one the player chooses: that folder; none to
     /// go back.
     fn update(&self, person: &mut dyn Person, last: Option<PathBuf>) -> Option<PathBuf> {
-        const TITLE: &str = "The folder of the older install";
+        const OLDER: &str = "The folder of the older install";
         let mut folder = match last {
             Some(last) => last,
-            None => person.folder(TITLE)?,
+            None => person.folder(OLDER)?,
         };
         loop {
             let update = match Update::of(&self.here, &folder) {
@@ -262,7 +263,7 @@ impl Setup {
                 Err(why) => {
                     let text = format!("Choose the folder of an older install of {NAME}.");
                     match asked(person, Some(why), &text, &[OTHER, BACK]) {
-                        OTHER => folder = person.folder(TITLE)?,
+                        OTHER => folder = person.folder(OLDER)?,
                         _ => return None,
                     }
                     continue;
@@ -292,7 +293,7 @@ impl Setup {
             match asked(person, None, &text, &[word, OTHER, BACK]) {
                 OTHER => {
                     // Closed: the question before it once more.
-                    if let Some(other) = person.folder(TITLE) {
+                    if let Some(other) = person.folder(OLDER) {
                         folder = other;
                     }
                 }
@@ -529,7 +530,7 @@ impl Player {
 
 impl Person for Player {
     fn choose(&mut self, text: &str, buttons: &[&str]) -> Option<usize> {
-        self.in_a_dialog(|| dialogs::message(&title(), text, buttons))
+        self.in_a_dialog(|| dialogs::message(TITLE, text, buttons))
             .unwrap_or_else(|| {
                 let (input, output) = (&mut io::stdin().lock(), &mut io::stdout());
                 choose_at(input, output, text, buttons).unwrap_or(None)
@@ -553,7 +554,7 @@ impl Person for Player {
         }
         if self.dialogs && self.bar.is_none() {
             // Without a window for it the console tells it all.
-            self.bar = dialogs::Bar::open(&title()).ok();
+            self.bar = dialogs::Bar::open(TITLE).ok();
             self.dialogs = self.bar.is_some();
         }
         let whole = u32::try_from(of(dialogs::WHOLE.into())).unwrap_or(dialogs::WHOLE);
@@ -568,12 +569,8 @@ impl Person for Player {
 
     fn tell(&mut self, line: &str) {
         // Nobody may be listening: no reason to stop.
-        let _ = writeln!(io::stdout(), "{}: {line}", package::called());
+        let _ = writeln!(io::stdout(), "{}: {line}", program());
     }
-}
-
-fn title() -> String {
-    format!("{NAME} (unofficial)")
 }
 
 /// Asks at a console: the buttons numbered. None at the input's end.
@@ -705,7 +702,7 @@ mod tests {
         fs::write(dir.join(program), version).unwrap();
         fs::write(dir.join("data/clients/a.toml"), version).unwrap();
         let list = format!(
-            "The files of a package of the unofficial client for Heroes III, form 1\n\
+            "The files of a package of an unofficial rules engine for Heroes III, form 1\n\
              version {version}\ntarget test\nprogram {program}\n\
              file {program}\nfile {}\nfile data/clients/a.toml\n",
             package::FILES
@@ -965,7 +962,7 @@ mod tests {
     #[test]
     fn unpacked_into_heroes_iii_nothing_is_written_there() {
         let (root, game, _) = scratch("inside", true);
-        let inside = setup(&root, "HoMM 3/homm3", vec![game.clone()]);
+        let inside = setup(&root, "HoMM 3/hommage", vec![game.clone()]);
         package(&inside.here, "0.2.0", PROGRAM);
         let listed = || {
             let mut names = vec![game.clone()];
@@ -1004,7 +1001,7 @@ mod tests {
             ("folder for the program", Folder(root.join("Games"))),
             ("is ready in", Press(START)),
         ]);
-        let there = setup(&root, "Games/homm3", vec![game.clone()]);
+        let there = setup(&root, "Games/hommage", vec![game.clone()]);
         assert_eq!(inside.ask(&mut person), Ok(Next::Start(there.here.clone())));
         assert_eq!(listed(), before);
         assert!(there.is_set_up() && there.settled().is_none());

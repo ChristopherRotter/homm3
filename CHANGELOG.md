@@ -5,8 +5,10 @@ What a release changes for who hosts a server or plays on one; the rules' own hi
 becomes the release's page (`packaging/release/`).
 
 Until 1.0 a new `0.x` ends the games in progress on the last one and its clients cannot play with
-it; a new `0.x.y` does neither. The names `homm3` and `h3` are working names of an unofficial
-project.
+it; a new `0.x.y` does neither.
+
+HoMMage is an unofficial rules engine for Heroes III, not affiliated with or endorsed by Ubisoft or
+any other owner of the game.
 
 ## 0.1.0 (not released yet)
 

@@ -34,7 +34,7 @@ pub const INSTALL_VAR: &str = "H3_INSTALL";
 pub const REMEMBERED: &str = "install.txt";
 
 /// The first line [`remember`] writes.
-const HEADER: &str = "# The installation of Heroes III this program reads (its command `install`).";
+const HEADER: &str = "# The installation of Heroes III that HoMMage reads (its command `install`).";
 
 /// The most bytes of the remembered file read.
 const MOST: u64 = 64 << 10;
@@ -413,7 +413,7 @@ const REGISTRY: [(&str, &str); 2] = [
 /// that folder in an installation of the original's, where nothing is written.
 #[cfg_attr(not(windows), allow(dead_code))]
 fn export_file(temp: &Path) -> Option<PathBuf> {
-    let name = format!("homm3-install-{}.reg", std::process::id());
+    let name = format!("hommage-install-{}.reg", std::process::id());
     crate::writes::settled(temp.join(name)).ok()
 }
 
@@ -630,7 +630,7 @@ pub(crate) mod tests {
         assert!(own.join(REMEMBERED).is_file());
         assert_eq!(remembered(&own), None);
         // An install's before the user's own, but for one that is gone.
-        let here = root.join("homm3");
+        let here = root.join("hommage");
         let game = root.join("HoMM 3 Complete");
         assert_eq!(kept_in(Some(&here), &own), None);
         remember(&own, &game).unwrap();

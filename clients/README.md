@@ -1,4 +1,7 @@
-# clients/ — playable clients (client and map-client lanes)
+# clients/ — HoMMage's playable clients (client and map-client lanes)
+
+HoMMage is an unofficial rules engine for Heroes III; its players' program is the crate `h3-client`,
+`hommage` in the download ("The player's program", below).
 
 **Two lanes** (since 2026-10-23, `lanes.toml`): the **client** lane builds the battle client (E17,
 `h3-view`, the battle's tables, layouts, scenarios and situations), the **map-client** lane the
@@ -508,8 +511,11 @@ or `clients/out/` and are never committed (ADR-0009).
 
 ## The player's program, its folders and its package
 
-E22 M4. `h3-client` is what a player starts; the viewers `h3-view` and `h3-map-view` are tools for
-building it, though the rules below hold for all three.
+E22 M4. `h3-client` is what a player starts, under the name `hommage` in the package: cargo's name
+stays for a checkout and its scripts, `packaging/client/archive-client.sh` names the file. What the
+program prints of itself goes by its own file's name (`h3_battle_client::version::program`), so a
+text never writes one of the two out. The viewers `h3-view` and `h3-map-view` are tools for building
+it, though the rules below hold for all three.
 
 **The program's own files** (asset tables, layouts, texts, packs) are found by
 `h3_battle_client::assets::clients_dir`, never by a path compiled in: the folder
@@ -531,8 +537,8 @@ missing to the rules without a word); it needs no installation.
   (beside `pins.txt`), and `games/` with the saves of servers' games, whose files are the keys to them
   (`saves::Folders`); also `installs.txt`, the places of the installs. **Without an install** (a build
   in a checkout, a package not set up) it holds all of the player's files, the saves in `games/`. The
-  system names it (`h3_sdl::user_folder`, without a window too): `%APPDATA%\homm3` on Windows, by
-  SDL; `$XDG_DATA_HOME/homm3` or `~/.local/share/homm3` on Linux, by the specification SDL follows but
+  system names it (`h3_sdl::user_folder`, without a window too): `%APPDATA%\hommage` on Windows, by
+  SDL; `$XDG_DATA_HOME/hommage` or `~/.local/share/hommage` on Linux, by the specification SDL follows but
   for an empty or relative variable, which counts as unset. When it cannot be made the program says so
   and stops: the working directory never stands in for it.
 
@@ -605,9 +611,10 @@ again with `h3-client shell --window --online "<address> --game <n> --player <n>
 `seats.toml`. Online, accounts and ladders are E28's; battles by themselves need `h3-view`. What the
 packages' texts promise of this, `packaging/tests/test_release.py` holds.
 
-**`h3://` links:** `h3-client register-link` has the system start `h3-client open "<link>"` for
-them, for the current user only: a desktop entry in `$XDG_DATA_HOME/applications` made the scheme's
-handler with `xdg-mime`, or `HKEY_CURRENT_USER\Software\Classes\h3` with `reg.exe`.
+**`hommage://` links** (letters only: a plain `xdg-open` takes no digit in a scheme):
+`hommage register-link` has the system start `hommage open "<link>"` for them, for the current user
+only: a desktop entry in `$XDG_DATA_HOME/applications` made the scheme's handler with `xdg-mime`, or
+`HKEY_CURRENT_USER\Software\Classes\hommage` with `reg.exe`.
 Another program that opens them already is told and left (on Windows one registered for all users is
 only told: the user's own comes before it), and `unregister-link` removes only what this program
 wrote. A link comes from any web page, so `open` takes exactly one argument, at most 2048 bytes of an
@@ -615,9 +622,9 @@ address's characters, and shows nothing of one that breaks this (`docs/06-securi
 "not yet" until E21 M2 and E28 give links a meaning.
 
 **The package** (`packaging/client/`): `archive-client.sh <target>` packs
-`homm3-client-<version>-<target>`, a `.zip` for `x86_64-pc-windows-gnu`, a `.tar.gz` for
-`x86_64-unknown-linux-gnu`: `build-client.sh`'s program, the player's `README.txt`, `data/` (the
-tables, layouts, texts and packs above) and the licence's files. `test-archive.py` lists every file
+`hommage-client-<version>-<target>`, a `.zip` for `x86_64-pc-windows-gnu`, a `.tar.gz` for
+`x86_64-unknown-linux-gnu`: `build-client.sh`'s program as `hommage`, the player's `README.txt`,
+`data/` (the tables, layouts, texts and packs above) and the licence's files. `test-archive.py` lists every file
 that may be in one, so nothing of the original or of a capture gets in, and `--run` starts a Linux
 one's program in an empty place. Linux's is built with `--container` (Ubuntu 20.04), so that glibc
 2.31 is enough; built on a newer system it asks for that one's. SDL is linked statically and loads

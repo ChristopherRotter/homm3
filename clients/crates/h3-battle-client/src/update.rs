@@ -62,7 +62,13 @@ impl Update {
     /// `to` is no older or other install of this program's to replace, or `from` is not whole: the
     /// reason.
     pub fn of(from: &Path, to: &Path) -> Result<Self, String> {
-        let to = std::path::absolute(to).map_err(|e| format!("{}: {e}", to.display()))?;
+        let mut to = std::path::absolute(to).map_err(|e| format!("{}: {e}", to.display()))?;
+        // As the program there knows its own path, by which its links are registered.
+        if cfg!(unix)
+            && let Ok(resolved) = to.canonicalize()
+        {
+            to = resolved;
+        }
         let shown = to.display();
         if same(from, &to) {
             return Err(format!(
@@ -531,6 +537,11 @@ mod tests {
         let (before, from) = (tree(&old), tree(&new));
         let update = Update::of(&new, &old).unwrap();
         assert_eq!(update.there(), Ordering::Less);
+        #[cfg(unix)]
+        {
+            let by_the_way = Update::of(&new, &new.join("../old")).unwrap();
+            assert_eq!(by_the_way.folder(), old.canonicalize().unwrap());
+        }
         assert_eq!(update.make(), Ok(None));
         assert_eq!(tree(&new), from);
         let after = tree(&old);
@@ -678,12 +689,12 @@ mod tests {
         installation(&game);
         // The program unpacked into it too.
         package(&game, "0.1.0", PROGRAM, &[]);
-        package(&game.join("homm3"), "0.1.0", PROGRAM, &[]);
+        package(&game.join("hommage"), "0.1.0", PROGRAM, &[]);
         let before = tree(&root);
         for dir in [
             &game,
             &game.join("Data"),
-            &game.join("homm3"),
+            &game.join("hommage"),
             &old.join(copy::FOLDER),
         ] {
             let why = Update::of(&new, dir).unwrap_err();
@@ -693,7 +704,7 @@ mod tests {
         #[cfg(unix)]
         {
             let link = root.join("link");
-            std::os::unix::fs::symlink(game.join("homm3"), &link).unwrap();
+            std::os::unix::fs::symlink(game.join("hommage"), &link).unwrap();
             let why = Update::of(&new, &link).unwrap_err();
             assert!(why.contains("Heroes III itself"), "{why}");
             fs::remove_file(&link).unwrap();
@@ -809,8 +820,8 @@ mod tests {
         fs::create_dir(&empty).unwrap();
         assert_eq!(place_in(&empty, &new), empty);
         assert_eq!(
-            place_in(&root, &root.join("a/homm3-client-0.2.0")),
-            root.join("homm3-client-0.2.0")
+            place_in(&root, &root.join("a/hommage-client-0.2.0")),
+            root.join("hommage-client-0.2.0")
         );
         fs::remove_dir_all(&root).unwrap();
     }

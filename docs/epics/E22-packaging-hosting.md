@@ -7,8 +7,9 @@ there, M3 for the release. Every package was built and tried on GitHub (`package
 own workflow ran dry on `master` (2026-12-22, all 18 jobs); the user's answers are merged (#1787,
 793741c8f). **Nothing is published, and the first release waits**: for the packaged client to join a
 server (decision 13: built, `master` has it since 53e2e8ebc; tried from the packages without a window,
-the user's hand test open) and for the project's name (Q2). Full record, measurements and reasons:
-`E22-log.md`; closed milestones: `E22-archive.md`.
+the user's hand test open). The project is called **HoMMage** (Q2, the user, 2026-12-28; decision 4), and
+what a release holds is renamed. Full record, measurements and reasons: `E22-log.md`; closed milestones:
+`E22-archive.md`.
 Lanes: **server** (M1 to M3), **client** (M4). Builds on E16 (done). Neighbours: E21 (the web portal),
 E28 (ranked play in the native client).
 
@@ -21,21 +22,26 @@ E28 (ranked play in the native client).
 
 ## What the user does, in order
 
-The release waits for the client's hand test on a server (2 and 3) and for the name (4).
+The release waits for the client's hand test on a server (2 and 3).
 
 1. **Try the server's Windows archive once**, no game files needed (M1 T6): unpack the `.zip`, in its folder
-   `h3-server.exe example.toml`, wait for "listening on", Ctrl-C; once more, and close the window. It closes M1.
+   `hommage-server.exe example.toml`, wait for "listening on", Ctrl-C; once more, and close the window. It closes M1.
 2. **Try the client's Windows package** on the machine with the game (M4 T6's five steps). Begun: it
    started on 2026-12-28, and a single game was played; what that found is M4 T8. The next package asks first.
 3. **Play a game on a server with the packages**, two clients and the server's archive (M4 T6, step 6); then say whether
    decision 13 is met. E24's own hand test (the kits `m8a` and `m8-net`, its queue) looks at the same screens closer.
-4. **Choose the project's name** (Q2), before the first release; an agent can prepare suggestions, and does the renaming.
+4. **The project's name**: chosen 2026-12-28, HoMMage (Q2), and in the code. What is left of it is yours whenever you
+   like, before the release or after it: **the GitHub repository's name** (Settings → General → Repository name; GitHub
+   forwards the old address). Tell an agent the same day: the addresses in the packages' texts, in the downloads' check
+   and in `packaging/` follow it in one pull request. *Recommended* before the first release, or not until 1.0: a
+   published release's texts and attestations name the repository as it was called then.
 5. **GitHub's settings**, before the first release (M3, "The user's steps", 1 to 5); step 5 decides how the agents' pull
    requests to the release's files are approved, and can come earlier.
 6. **The release itself**, after 2 to 5 (the same steps, 6 to 11).
 
 The two Windows files: GitHub → Actions → the newest run of "Package" → Artifacts, `archive-x86_64-pc-windows-gnu` and
-`client-x86_64-pc-windows-gnu` (kept 7 days). Both are also in the artifact `release` of the dry run, 51030264395 (kept 30 days).
+`client-x86_64-pc-windows-gnu` (kept 7 days). Both are also in the artifact `release` of the dry run, 51030264395 (kept
+30 days), there under the old names (`homm3-…`, `h3-client.exe`, `h3-server.exe`).
 
 ## Goal
 
@@ -56,9 +62,10 @@ Settled before (binding):
 
 The user, 2026-12-21 (SRV-Q42):
 
-4. **The project gets a name of its own before the first release** (the user, 2026-12-22: Q2, which one is
-   open; the day before it was to stay `homm3` for 0.x). The links' scheme, letters only, and the
-   player's folder follow it (CLT-Q190). Until then `homm3` and `h3`, marked as unofficial.
+4. **The project gets a name of its own before the first release** (the user, 2026-12-22), and it is
+   **HoMMage**, "an unofficial rules engine for Heroes III" (the user, 2026-12-28, Q2: the criterion, the
+   refused names, what is renamed and what stays). The line always stands with the name; `HoMMage` in texts,
+   `hommage` in every identifier. The links' scheme, letters only, and the player's folder follow it (CLT-Q190).
 5. **The archives and the image hold all packs**, the harvested `base`, `ab` and `sod` too: a
    download hosts real games at once, and the same files are public in the repository. Not chosen:
    the synthetic packs only.
@@ -69,7 +76,7 @@ The user, 2026-12-21 (SRV-Q42):
    time, each file's origin attested by GitHub; no secret key to keep. Not chosen: a signing key of
    the user's beside it; build scripts only.
 8. **Clients come as portable archives**, a zip for Windows and a tar for Linux; a command registers
-   the `h3://` link for the user, without administrator rights. Windows warns of an unknown
+   the `hommage://` link for the user, without administrator rights. Windows warns of an unknown
    publisher. Not chosen: an installer; a bought certificate.
 
 Defaults of an agent's, 9 and 10 accepted by the user on 2026-12-22 (SRV-Q45, ADR-0033):
@@ -91,18 +98,29 @@ The user, 2026-12-22 (`docs/lanes/server/QUESTIONS-ANSWERED.md`):
 13. **The first release waits until the packaged client can join a server** (SRV-Q47): E24 M8 T7c to T7e or E28,
     whichever comes first. Not chosen: both now with the limit stated; a server alone. **Since 53e2e8ebc**
     (2026-12-22, E24 M8 T7c to T7e, T8b) `master` has it for whole games by TCP/IP, without an account. Whether that
-    meets the condition is the user's to say, after the hand test (M4 T6, step 6); then the name (Q2) is what is left.
+    meets the condition is the user's to say, after the hand test (M4 T6, step 6).
 14. **The programs are passed on under GPL version 3, the source stays GPL-2.0-or-later** (SRV-Q43, ADR-0009),
     for one Apache-2.0-only file in graviola. Not chosen: leaving the post-quantum key exchange out.
 15. **Only the newest release gets fixes; published releases are immutable; what changes `.github/workflows/` or
     `packaging/` needs the user's approval** (SRV-Q44).
 
+An agent's, 2026-12-28, with the name:
+
+16. **The programs are called `hommage` and `hommage-server` in the packages and the image alone**
+    (*provisional*): cargo's names stay `h3-client` and `h3-server`; `archive-client.sh` and
+    `archive-server.sh` name the file as they pack it, and the image takes the archive's. What a program
+    prints of itself (usage, `--version`, errors, the command of a registered link) is **its own
+    file's name** (`program()` in both `version.rs`), so a text fits the file it came from, in a package as in
+    a checkout, and stands once. Not chosen: renaming cargo's `[[bin]]`: about fifteen scripts of the map
+    client's kits, the capture harness and every lane's docs call `target/release/h3-client` and `h3-server`,
+    and a player or host sees none of it; two texts by a build flag: a second thing that can be wrong.
+
 ## What is known (2026-12-22, protocol v158)
 
 **There is** (each with its docs; the older parts were read in the code at the refinement):
 
-- `h3-server <config.toml>`, `check`, `backup`, `restore`, `rebind`, `card`, `list-key`, `sign-list`,
-  `record`, `--version` (`main.rs`). Relative paths count from the configuration's directory, so a
+- `hommage-server <config.toml>` (in a checkout `h3-server`, decision 16), `check`, `backup`, `restore`,
+  `rebind`, `card`, `list-key`, `sign-list`, `record`, `--version` (`main.rs`). Relative paths count from the configuration's directory, so a
   package can be moved. The operator's page is `crates/h3-server/README.md`, shipped as it is.
 - **At run time** the server reads its configuration, the packs directory, and the scenarios and maps
   the configuration names; the shipped maps' hashes are compiled in. All of `packs/` is about 1.7 MB.
@@ -124,20 +142,19 @@ M2); networks in `trusted_proxies` and the root certificates in an image (M3).
 
 **It lacks still:**
 
-- **The rest of a server in the client**: `h3-client` opens, joins and plays whole games on the players' maps by
+- **The rest of a server in the client**: `hommage` opens, joins and plays whole games on the players' maps by
   Multiplayer, TCP/IP (`[network] server` in `settings.toml`, or Search). Not Online, accounts, ladders (`CLT-STUB-6`,
   E28), battles by themselves, a server's own maps, TCP/IP from Load Game, a random map (`MCL-STUB-50`). A server with
   `anonymous = false` is closed to it. The release's page, the changelog, the package's `README.txt` and the server's
   README say so. A Host the server refuses only leads back to the menu, the reason on the console (the map-client
   lane's inbox).
 - **A release**: no tag, no published file, no image; `release.yml` ran dry only (M3 T4).
-- **The project's name** (Q2), at which `release.yml` stops, and the renaming with it.
 - **A person's look on Windows**, at the server (M1 T6) and at the client (M4 T6), and on a Linux desktop:
   so far GitHub's Windows started both, without a window.
 - **For an operator**: no command to list, ban, delete or rename an account, no invitation or approval, no
   metrics, no connection or login in the log (the README says so; the server lane's inbox).
 - **The operator's listener** for a container (E21 M3; "Dependencies" below) and the portal's files.
-- **What an `h3://` link does** (E21 M2, E28 M3).
+- **What a `hommage://` link does** (E21 M2, E28 M3).
 
 ## M1 — A server from an archive (built, the checkpoint passed; one start on Windows open)
 
@@ -151,7 +168,7 @@ runs on synthetic packs in the sandbox, but for T6's Windows look.
 - **T3 — The archive's content**: done 2026-12-22 (`packaging/archive-server.sh`, a real host's
   `server.toml`, the allow-list `test-archive.py`; BAT-GEO-004 fixed on the way).
 - **T4 — The licence duties**: done 2026-12-22 (`packaging/notices.py`, `source.py`); decision 14 since.
-- **T5 — The service unit and the trial**: done 2026-12-22 (`h3-server.service`, `try-archive.sh`,
+- **T5 — The service unit and the trial**: done 2026-12-22 (`hommage-server.service`, `try-archive.sh`,
   `.github/workflows/package.yml`, `check-packaging`; tried on GitHub's x86_64 and aarch64 Linux and Windows, by
   a temporary `push` trigger removed before the merge). After the merge it runs weekly and by hand.
 - **T6 — The closure** (open). Done: the server review's eleven findings fixed; two fresh agents, one after the
@@ -171,7 +188,7 @@ toolchain it serves a battle (done on all three: GitHub's x86_64, aarch64 and Wi
    mode; a pre-release has its release's identity.
 2. The shipped `server.toml`: `[[host_rules]]` on, three offers, the ladder `arena` on `strict-fixed` with a
    bot; the four invented scenarios.
-3. The service: a static user, `/opt/h3-server`, `/var/lib/h3-server`, no `check` before a start; a refused
+3. The service: a static user, `/opt/hommage-server`, `/var/lib/hommage-server`, no `check` before a start; a refused
    configuration (exit code 78) stays down until it is repaired, a crash loop ends after ten starts.
 4. The static build's cost, nothing added; symbol names kept in the program (8 MB on disk, 1 MB of the
    download).
@@ -180,7 +197,7 @@ toolchain it serves a battle (done on all three: GitHub's x86_64, aarch64 and Wi
 7. The weekly trial (18 minutes, well over an hour of runners), nobody waiting for it.
 8. A `public_url` nobody could dial stops the start; one spelled unusually, or that `bind` does not answer, is only
    noted.
-9. `h3-server card` prints lines for a person; the signed card is `card --signed`.
+9. `hommage-server card` prints lines for a person; the signed card is `card --signed`.
 
 ## M2 — Backup, restore, upgrade (closed 2026-12-22)
 
@@ -225,7 +242,7 @@ README; an upgrade from it to the next release passes M2's test.
    asks for every pull request. First read the next paragraph and choose.
 6. **The release's pull request** (an agent prepares it: `docs/08-work-process.md`, "Releases"): the day in
    `CHANGELOG.md`, the pins, `SECURITY.md`'s words (below; `plan` stops at "no releases yet"). It needs what the release
-   waits for: the client joins a server (decision 13), the name is chosen and in the code (Q2), the client tried on your
+   waits for: the client joins a server (decision 13), the client tried on your
    Windows machine (M4 T6; GitHub's trial opens no window).
 7. **A dry run** of its merge, once CI is green on `master`: Actions → Release → Run workflow, `master`, the version,
    `publish` off. Look at the summary and the artifact `release`. (Once done, 2026-12-22, for the workflow's own sake.)
@@ -233,7 +250,7 @@ README; an upgrade from it to the next release passes M2's test.
 8. **Approve `publish`** (the run waits at it, "Review deployments"): before it, all is built and tried. Look at the
    **draft** (Releases; 9 files, the client's two first). To drop it: delete the draft, reject `image-version`, delete the
    version without a name in the package's settings.
-9. The first time: your profile → Packages → `homm3-server` → Package settings: **Change visibility → Public**; "Manage
+9. The first time: your profile → Packages → `hommage-server` → Package settings: **Change visibility → Public**; "Manage
    Actions access": this repository's role from Admin to **Write**.
 10. **Publish the draft** (it creates the tag), then **approve `image-version`** (it gives the image its version).
 11. Verify a download with the README's commands ("Verifying a download"), the client's archive with the page's first.
@@ -264,7 +281,7 @@ review required", else tell an agent), and that nobody is asked for a review whe
 **Review list for the checkpoint:**
 
 1. `trusted_proxies` takes a network only when it is wholly private; another stops the start.
-2. The image: `FROM scratch`, user 65532, no shell, the health check by `h3-server card`, no `latest`.
+2. The image: `FROM scratch`, user 65532, no shell, the health check by `hommage-server card`, no `latest`.
 3. The compose example with Caddy; players over IPv6 count as one address unless the operator switches IPv6 on.
 4. The release in two approvals (the draft, then the image's version), a draft and not a finished release.
 5. The version guard: what a new `y` may not move; what it cannot see, a person reads in the changelog.
@@ -274,17 +291,17 @@ review required", else tell an agent), and that nobody is asked for a review whe
 
 Scope: the package of decision 8 with the player's program, its asset tables, layouts, texts and packs; the
 installation found, asked for, copied and remembered; the player's files in the install, the secret ones in the
-user's own folder; the `h3://` link registered on request. How it works today: `clients/README.md`, "The player's
+user's own folder; the `hommage://` link registered on request. How it works today: `clients/README.md`, "The player's
 program, its folders and its package".
 
 - **T1 — The player's folder** (E28 M1 T1, built here): done 2026-12-22; since T8 an install's own folder comes first.
 - **T2 — The program's own files**, found beside it or in the checkout, no build path in the binary: done 2026-12-22.
 - **T3 — The installation**, found, asked once, remembered, only read: done 2026-12-22.
-- **T4 — The `h3://` links**, registered for the user and taken back: done 2026-12-22; `open` answers "not yet" until
+- **T4 — The `hommage://` links**, registered for the user and taken back: done 2026-12-22; `open` answers "not yet" until
   E21 M2 and E28 M3.
 - **T5 — The package** for Windows and Linux, its allow-list and its notices: done 2026-12-22.
 - **T6 — The user's Windows machine** (open; the exit), with the game installed:
-  1. Unpack the `.zip`, start `h3-client.exe` by a double click: the warning's words as in `README.txt`, the console, the
+  1. Unpack the `.zip`, start `hommage.exe` by a double click: the warning's words as in `README.txt`, the console, the
      game's window.
      (Started on 2026-12-28, before T8.)
   2. The three questions (T8): "New install", the installation found (GOG's key or folder) or chosen, "Copy"; at the next
@@ -295,7 +312,7 @@ program, its folders and its package".
      and the first start's question work without it.
   3. A hot-seat battle played to its end, a save, a new start: the save in `saves` in the program's folder, no file
      changed in the installation.
-  4. `h3-client register-link`, a link clicked in a browser ("not yet" in a console), `unregister-link`.
+  4. `hommage register-link`, a link clicked in a browser ("not yet" in a console), `unregister-link`.
   5. On a Linux desktop, if there is one: the window, the sound, a link from a browser (GNOME, KDE).
   6. **A game on a server** (decision 13): the server's archive on one machine, its `server.toml` as the README's "At
      home" says; on two machines (or twice on one, with `H3_PLAYER_DIR` naming another folder for the second) the
@@ -303,7 +320,8 @@ program, its folders and its package".
      a battle; one client closed and brought back by `README.txt`'s line; Save, and the return to that game.
 - **T7 — The release's client jobs**: done 2026-12-22, `release.yml`'s own first run (M3 T4) with them: `package.yml` builds
   both packages and starts them on Windows and Linux without a window (green on GitHub), the page has them, the source
-  archive holds their crates and SDL; `names.sh` stops a release while Q2 is open (CLT-Q190 is answered).
+  archive holds their crates and SDL; `names.sh` stops a release while the names a client leaves are open (Q2, CLT-Q190:
+  both answered).
 - **T8 — The first start asks; the copy; the update; settings and saves in the install**: done 2026-12-28, after the
   user's first start of the Windows package (the log, "M4 T8"). The user's words, and what they decided:
   - "it did not ask me for my installation path, nor did it offer to copy the assets into the local directory
@@ -328,11 +346,11 @@ opens a portal's link (the last with E21 M2).
    client's in it; never in an installation.
 2. The first start's questions (T8), in the system's dialogs, else in the console: their words (English), their order,
    and that a start without a terminal asks nothing (so none from a Linux desktop's icon).
-3. `h3-client` alone in the package, the viewers left out; Linux from glibc 2.31 on, Wayland through Xwayland.
+3. `hommage` (`h3-client`) alone in the package, the viewers left out; Linux from glibc 2.31 on, Wayland through Xwayland.
 4. Windows warns of an unknown publisher (decision 8).
 5. A user's own folder that cannot be made stops the program, with the way out; what is secret is never written beside it
    instead.
-6. `register-link` leaves another program's `h3://` links alone.
+6. `register-link` leaves another program's `hommage://` links alone.
 7. The names in an install (T8): `game`, `saves`, `FILES.txt`, `install.txt`; `installs.txt` in the user's own folder.
 8. "Older version" is an older install of this program; the original's folder is refused as one. The packages before
    `FILES.txt` cannot be updated: a new install.
@@ -359,7 +377,7 @@ opens a portal's link (the last with E21 M2).
   proxy's network, where Caddy could reach it: a second network for `h3-server` alone, and best a refusal of any peer in
   `trusted_proxies`. Nothing is built for it. Its operator keys' list is in the configuration, which `backup` copies.
 - **E28** gives `open <link>` its work and the login; M4 only registers the program. Its M1 T1 is built (M4 T1).
-- **Joining a server from `h3-client`**: the TCP/IP path is E24 M8's, built (53e2e8ebc); Online and accounts are E28's.
+- **Joining a server from the packaged client**: the TCP/IP path is E24 M8's, built (53e2e8ebc); Online and accounts are E28's.
   Whoever builds one of the two is told by `packaging/tests/test_release.py` which of the release's texts still say it is
   missing: it reads `CLT-STUB-6`'s reason in `docs/stubs.toml` and the client's commands. By hand: the server README's
   "What your players need" (its list), "Accounts" and "The test programs", and `anonymous` in `packaging/server/server.toml`.
@@ -374,10 +392,16 @@ opens a portal's link (the last with E21 M2).
   approval; what these cannot guard: `docs/06-security.md`, "What is published".
 - **aarch64**: the golden replays, the archive's and the image's trials pass there (2026-12-22); no speed was measured.
 - **The harvested packs** hold facts and names of a trademarked game (ADR-0009, amendment 2).
-- **The name is chosen but not in the code when Q2 is closed**: `names.sh` looks at the question alone, and the first
-  release would strand its players' folders and links at the next; what the renaming takes stands in Q2.
+- **The name stands close to the original's trademark** (Q2: told to the user, no legal assurance). A name that had to go
+  after a release would strand its players' folders and links and rename every host's service; so the line "an unofficial
+  rules engine for Heroes III" stands with it everywhere, and nothing says or looks as if the owner endorsed it.
 
 ## Later (other epics)
+
+**Of the name** (Q2; none stops the release): the GitHub repository (the user's own step, above); the crates' prefix
+`h3-`, cargo's package and program names; the environment variables (`H3_INSTALL` and `H3_PLAYER_DIR` stand in the
+player's `README.txt`); what is on the wire or in a file (the greeting's and the card's `h3-server <version>`, the hello's
+`h3-client`, the heads of logs, backups and saves: the log, "The name").
 
 Native TLS and signed game results (E16 "Later"); a Windows service; distribution packages; macOS. Before 1.0: a greeting
 under which a protocol that only added goes on with the last one's clients (ADR-0033, "Consequences").

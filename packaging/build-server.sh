@@ -9,8 +9,9 @@
 #   x86_64-pc-windows-gnu        a console program that needs Windows' own DLLs only
 #
 # It writes <DIR>/h3-server (h3-server.exe), by default into target/package/<target>/, and prints
-# the file's path as its only line on standard output. The build's intermediate files go to
-# target/ (or CARGO_TARGET_DIR).
+# the file's path as its only line on standard output. The name is cargo's; in the archive it is
+# `hommage-server` (packaging/archive-server.sh). The build's intermediate files go to target/ (or
+# CARGO_TARGET_DIR).
 #
 # --trial-client builds the archive's trial instead, <DIR>/trial_client (crates/h3-server/examples/),
 # for packaging/try-archive.sh --client on a machine of the target's kind that has no toolchain. It
@@ -126,7 +127,7 @@ cargo_home=${CARGO_HOME:-$HOME/.cargo}
 mkdir -p "$cargo_home"
 cargo_path=$(native "$(cd "$cargo_home" && pwd)")
 flags=(
-    "--remap-path-prefix=$root_path=/homm3"
+    "--remap-path-prefix=$root_path=/hommage"
     "--remap-path-prefix=$cargo_path=/cargo"
     -Ctarget-feature=+crt-static
 )

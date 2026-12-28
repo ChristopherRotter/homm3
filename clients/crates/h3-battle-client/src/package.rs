@@ -31,7 +31,7 @@ use crate::{connect, folder, install, writes};
 pub const FILES: &str = "FILES.txt";
 
 /// Its first line, the same whatever the project is called.
-const FORM: &str = "The files of a package of the unofficial client for Heroes III, form 1";
+const FORM: &str = "The files of a package of an unofficial rules engine for Heroes III, form 1";
 
 /// The words before the version, the system, the program and each file, in this order.
 const WORDS: [&str; 4] = ["version", "target", "program", "file"];
@@ -238,18 +238,6 @@ pub fn here() -> Option<PathBuf> {
     Package::at(dir).ok().map(|_| dir.to_path_buf())
 }
 
-/// This program's own file name without its ending, as it is typed: what it calls itself in what it
-/// says.
-#[must_use]
-pub fn called() -> String {
-    // An adapter's ambient input.
-    let exe = std::env::current_exe().ok();
-    exe.as_deref().and_then(Path::file_stem).map_or_else(
-        || "the program".to_owned(),
-        |name| name.to_string_lossy().into_owned(),
-    )
-}
-
 /// Whether `a` and `b` are one folder.
 pub(crate) fn same(a: &Path, b: &Path) -> bool {
     a == b
@@ -400,7 +388,7 @@ pub(crate) mod tests {
         }
         // One of the packages before the list, and what is none.
         let dir = root.join("before");
-        package(&dir, "0.1.0", "h3-client", &[]);
+        package(&dir, "0.1.0", "hommage", &[]);
         fs::remove_file(dir.join(FILES)).unwrap();
         let before = Package::at(&dir).unwrap_err();
         assert!(before.contains("Make a new install"), "{before}");
@@ -408,7 +396,6 @@ pub(crate) mod tests {
         assert!(none.contains("no install of this program"), "{none}");
         // A test's own program is in no package.
         assert_eq!(here(), None);
-        assert!(called().starts_with("h3_battle_client"), "{}", called());
         fs::remove_dir_all(&root).unwrap();
     }
 
@@ -535,7 +522,7 @@ pub(crate) mod tests {
         let root = scratch("installs");
         let own = root.join("own");
         let folders: Vec<PathBuf> = (0..KEPT + 3)
-            .map(|i| root.join(format!("homm3 {i}")))
+            .map(|i| root.join(format!("HoMMage {i}")))
             .collect();
         for dir in &folders {
             package(dir, "0.1.0", "h3", &[]);

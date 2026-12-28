@@ -1,5 +1,5 @@
 //! The player's own copy of the game's files (E22 M4 T8; the user, 2026-12-28): offered at a new
-//! install's first start (`h3_client::first`), and made by `h3-client install --copy`. The client
+//! install's first start (`h3_client::first`), and made by `hommage install --copy`. The client
 //! then reads the copy, and the installation is neither needed nor touched any more.
 //!
 //! - **What it holds** ([`Plan`]): the files the client opens in an installation, byte for byte, and
@@ -22,7 +22,7 @@
 //!   told. A start that is still at work holds that file locked.
 //!
 //! *Provisional*: the folder's name (`game`), and that it is made anew, not completed, when a later
-//! version reads more of the game's files (delete it, then `h3-client install --copy` again).
+//! version reads more of the game's files (delete it, then `hommage install --copy` again).
 
 use std::fs::{self, File};
 use std::io::{self, Read as _};
@@ -602,7 +602,7 @@ mod tests {
             game.join("Data"),
             game.join("Data/copy"),
             game.join("Maps/copy"),
-            game.join("homm3/game"),
+            game.join("hommage/game"),
             root.join("other/../HoMM 3 Complete/copy"),
             // Around it, and what is somebody's.
             root.clone(),

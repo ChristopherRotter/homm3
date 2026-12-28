@@ -11,8 +11,8 @@
 //!   saves beside them): an install on another drive is readable by every user of the computer, and
 //!   gets packed and passed on. It lies in the user's own folder.
 //! - **The user's own folder** ([`own`]) is one per user, the system's choice (`h3_sdl::user_folder`:
-//!   `%APPDATA%\homm3` on Windows, `$XDG_DATA_HOME/homm3`, else `~/.local/share/homm3`, on Linux;
-//!   made at its first use, for the user alone), or what `$H3_PLAYER_DIR` names (the gates', so
+//!   `%APPDATA%\hommage` on Windows, `$XDG_DATA_HOME/hommage`, else `~/.local/share/hommage`, on
+//!   Linux; made at its first use, for the user alone), or what `$H3_PLAYER_DIR` names (the gates', so
 //!   that a test never reads the settings of whoever runs it; a test started without it takes the
 //!   build output's `player`). That variable moves all of the player's files, an install's too; and
 //!   without an install (a checkout's build, a package not set up) all of them lie here.
@@ -29,8 +29,8 @@
 //!   folder's is taken whatever lies there (the original's own `Games` is `games` to Windows), for
 //!   reading too; a command line's file, or the folder itself, in one is refused.
 //!
-//! *Provisional*: the folder's name (`homm3`, the project's until Q2 is decided) and the
-//! variable's; the names in an install.
+//! The folder's name is the project's (Q2, CLT-Q190). *Provisional*: the variable's; the names in an
+//! install.
 
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -72,11 +72,8 @@ pub const PLAYERS: [&str; 8] = [
 /// The variable that names the folder in the system's place.
 pub const FOLDER_VAR: &str = "H3_PLAYER_DIR";
 
-/// The program's name in the system's folder of its users' files.
-const APP: &str = "homm3";
-
-/// The project's name as a player reads it, in the questions of a first start (Q2: provisional).
-pub const NAME: &str = "homm3";
+/// The project's name in the system's folder of its users' files.
+const APP: &str = "hommage";
 
 /// This program's own install, where the player's files lie once it is set up: none for a build in a
 /// checkout, nor when `$H3_PLAYER_DIR` names another place for them.
@@ -308,7 +305,7 @@ mod tests {
         fs::create_dir_all(game.join("Data")).unwrap();
         fs::write(game.join("Data/H3bitmap.lod"), "x").unwrap();
         for dir in [
-            Ok(root.join("file/homm3")),
+            Ok(root.join("file/hommage")),
             Err("no home".to_owned()),
             Ok(game.join("me")),
         ] {
@@ -321,7 +318,7 @@ mod tests {
         }
         assert!(!game.join("me").exists());
         // The system makes its own as it names it: where that will lie is asked before.
-        let ask = || Ok(game.join("Roaming/homm3"));
+        let ask = || Ok(game.join("Roaming/hommage"));
         assert_eq!(the_system_s(Some(&root), ask), ask());
         assert_eq!(the_system_s(None, ask), ask());
         let never = || -> Result<PathBuf, String> { panic!("asked") };
@@ -340,7 +337,7 @@ mod tests {
     #[test]
     fn an_install_holds_the_player_s_files_once_it_is_set_up() {
         let root = scratch("home");
-        let (here, own) = (root.join("homm3"), root.join("own"));
+        let (here, own) = (root.join("hommage"), root.join("own"));
         fs::create_dir_all(&here).unwrap();
         let at = |install: Option<&PathBuf>, writable: Result<(), String>| {
             home_of(install.cloned(), |_| writable, || Ok(own.clone()))
@@ -361,7 +358,7 @@ mod tests {
         fs::create_dir_all(here.join("data")).unwrap();
         assert!(is_foreign(&here, Some(&here)));
         assert!(is_foreign(&here.join("data"), Some(&here)));
-        assert!(is_foreign(&root.join("homm3/../homm3"), Some(&here)));
+        assert!(is_foreign(&root.join("hommage/../hommage"), Some(&here)));
         assert!(!is_foreign(&root, Some(&here)) && !is_foreign(&here, None));
         fs::remove_dir_all(&root).unwrap();
     }

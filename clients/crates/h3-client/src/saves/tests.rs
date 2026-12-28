@@ -321,7 +321,7 @@ fn a_hot_seat_save_holds_its_players_choices_and_duration() {
 /// a secret.
 #[test]
 fn an_install_has_the_saves_but_not_the_keys_to_servers_games() {
-    let (here, own) = (Path::new("/games/homm3"), Path::new("/home/a/own"));
+    let (here, own) = (Path::new("/games/hommage"), Path::new("/home/a/own"));
     let both = folders(Some(here), own).unwrap();
     assert_eq!(both.games, here.join("saves"));
     assert_eq!(both.servers, own.join("games"));

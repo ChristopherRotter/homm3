@@ -34,9 +34,9 @@ spec = importlib.util.spec_from_file_location("server_archive", Path(__file__).r
 server = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(server)
 
-NAME = re.compile(r"(homm3-client-(\d+\.\d+\.\d+)-([a-z0-9_-]+))\.(tar\.gz|zip)")
+NAME = re.compile(r"(hommage-client-(\d+\.\d+\.\d+)-([a-z0-9_-]+))\.(tar\.gz|zip)")
 WINDOWS, LINUX = "x86_64-pc-windows-gnu", "x86_64-unknown-linux-gnu"
-TARGETS = {WINDOWS: ("zip", "h3-client.exe"), LINUX: ("tar.gz", "h3-client")}
+TARGETS = {WINDOWS: ("zip", "hommage.exe"), LINUX: ("tar.gz", "hommage")}
 
 # Everything beside the program: the archive holds these files, no more and no fewer.
 FILES = {
@@ -53,7 +53,7 @@ FILES = {
 }
 
 # The first line of FILES.txt, by which the program knows a package of its own.
-FORM = "The files of a package of the unofficial client for Heroes III, form 1"
+FORM = "The files of a package of an unofficial rules engine for Heroes III, form 1"
 
 # The libraries the program may ask for before it starts: Windows' own, glibc's. SDL loads the
 # others (X11, OpenGL, the sound's) as it runs, when they are there.
@@ -126,7 +126,7 @@ def check(archive, forbidden=(), release=False, local=False):
     """Everything wrong with `archive`."""
     match = NAME.fullmatch(archive.name)
     if not match or match[3] not in TARGETS or TARGETS[match[3]][0] != match[4]:
-        return [f"{archive.name}: not an archive's name (homm3-client-<version>-<target>)"]
+        return [f"{archive.name}: not an archive's name (hommage-client-<version>-<target>)"]
     top, version, target, kind = match.groups()
     binary = TARGETS[target][1]
     wrong = []
@@ -180,7 +180,7 @@ def check(archive, forbidden=(), release=False, local=False):
         wrong += [f"{binary}: {why}" for why in program(files[binary], target, local)]
     source = files.get("SOURCE.txt", b"").decode(errors="replace")
     commit = re.search(r"^ +[0-9a-f]{40}$", source, re.M)
-    if not source.startswith(f"homm3 client {version} for {target}\n") or not commit:
+    if not source.startswith(f"HoMMage client {version} for {target}\n") or not commit:
         say("SOURCE.txt: does not name this version, target and a commit")
     if "LOCAL CHANGES" in source and not local:
         say("SOURCE.txt: built from a changed checkout")
@@ -211,15 +211,15 @@ def run(archive):
         top = next(place.iterdir())
         # An environment of its own: no checkout, no installation, nobody's folder.
         env = {"PATH": os.environ.get("PATH", ""), "HOME": str(home)}
-        for command, want in ((["check"], str(top / "data" / "clients")), (["version"], "h3-client ")):
-            done = subprocess.run([top / "h3-client", *command], cwd=elsewhere, env=env, text=True,
+        for command, want in ((["check"], str(top / "data" / "clients")), (["version"], "hommage ")):
+            done = subprocess.run([top / "hommage", *command], cwd=elsewhere, env=env, text=True,
                                   stdin=subprocess.DEVNULL, capture_output=True, timeout=60)
             if done.returncode or want not in done.stdout:
-                yield f"h3-client {command[0]}: exit {done.returncode}: {(done.stdout + done.stderr).strip()[:400]}"
+                yield f"hommage {command[0]}: exit {done.returncode}: {(done.stdout + done.stderr).strip()[:400]}"
         # Without an installation it says how to name one, and leaves the working directory alone.
-        done = subprocess.run([top / "h3-client"], cwd=elsewhere, env=env, text=True,
+        done = subprocess.run([top / "hommage"], cwd=elsewhere, env=env, text=True,
                               stdin=subprocess.DEVNULL, capture_output=True, timeout=60)
-        if done.returncode == 0 or "h3-client install" not in done.stderr:
+        if done.returncode == 0 or "hommage install" not in done.stderr:
             yield f"without an installation: exit {done.returncode}: {(done.stdout + done.stderr).strip()[:400]}"
         if left := [path.name for path in elsewhere.iterdir()]:
             yield f"it left {left} in the working directory"

@@ -61,7 +61,7 @@ LICENCES = {
 
 def good(target):
     """The files of an archive with nothing wrong."""
-    source = f"homm3 client 1.2.3 for {target}\n\n    {'a' * 40}\n".encode() + UNDER
+    source = f"HoMMage client 1.2.3 for {target}\n\n    {'a' * 40}\n".encode() + UNDER
     windows, program = target == WINDOWS, script.TARGETS[target][1]
     listed = "".join(f"file {name}\n" for name in sorted([*script.FILES, program]))
     return {name: b"a text\n" for name in script.FILES} | LICENCES | {
@@ -73,7 +73,7 @@ def good(target):
 
 def pack(work, files, target=LINUX):
     """The archive packaging/write-archive.py makes of `files`."""
-    folder = work / f"homm3-client-1.2.3-{target}"
+    folder = work / f"hommage-client-1.2.3-{target}"
     for name, data in files.items():
         (folder / name).parent.mkdir(parents=True, exist_ok=True)
         (folder / name).write_bytes(data)
@@ -95,7 +95,7 @@ class Archives(unittest.TestCase):
             self.assertEqual(script.check(pack(self.work / target, good(target), target)), [])
 
     def test_the_program_asks_for_the_same_files(self):
-        """`h3-client check` calls a package whole by its own list: this one's `data/`."""
+        """`hommage check` calls a package whole by its own list: this one's `data/`."""
         source = (CLIENT.parents[1] / "clients/crates/h3-battle-client/src/assets.rs").read_text()
         block = source.split("pub const FILES:", 1)[1].split("];", 1)[0]
         named = re.findall(r'"([^"]+)"', block)
@@ -113,7 +113,7 @@ class Archives(unittest.TestCase):
             of = {"REMEMBERED": "install.rs", "INSTALLS": "package.rs"}.get(name, "folder.rs")
             players.add(re.search(rf'const {name}: &str = "([^"]+)"', (crate / of).read_text())[1])
         self.assertLessEqual({"settings.toml", "keys.toml", "scores.toml", "install.txt"}, players)
-        tops = {name.split("/")[0].lower() for name in script.FILES} | {"h3-client", "h3-client.exe"}
+        tops = {name.split("/")[0].lower() for name in script.FILES} | {program for _, program in script.TARGETS.values()}
         self.assertEqual(tops & {*players, "saves", "game"}, set())
 
     def test_the_libraries_are_read(self):
@@ -121,7 +121,7 @@ class Archives(unittest.TestCase):
         self.assertEqual(script.pe_needs(pe("KERNEL32.dll", "ole32.dll")), ["KERNEL32.dll", "ole32.dll"])
 
     def test_one_thing_wrong_is_named(self):
-        program = good(LINUX)["h3-client"]
+        program = good(LINUX)["hommage"]
         cases = {
             "original-data/install/x.txt: not expected": {"original-data/install/x.txt": b"x"},
             "H3sprite.lod: not expected": {"H3sprite.lod": b"x"},
@@ -132,11 +132,11 @@ class Archives(unittest.TestCase):
             "h3-view: not expected": {"h3-view": b"x"},
             "data/clients/text/en.json: not a text": {"data/clients/text/en.json": b"\x89PNG\xff"},
             "data/clients/layouts/shell.toml: missing": {"data/clients/layouts/shell.toml": None},
-            "h3-client: a path of the machine": {"h3-client": program + b"/home/somebody/homm3/src"},
-            "h3-client: holds '/build/here'": {"h3-client": program + b"/build/here"},
-            "h3-client: not a Linux program": {"h3-client": pe()},
-            "h3-client: asks for glibc 2.39": {"h3-client": program + b"GLIBC_2.4\0GLIBC_2.39\0"},
-            "h3-client: needs libSDL3.so.0": {"h3-client": elf("libc.so.6", "libSDL3.so.0")},
+            "hommage: a path of the machine": {"hommage": program + b"/home/somebody/homm3/src"},
+            "hommage: holds '/build/here'": {"hommage": program + b"/build/here"},
+            "hommage: not a Linux program": {"hommage": pe()},
+            "hommage: asks for glibc 2.39": {"hommage": program + b"GLIBC_2.4\0GLIBC_2.39\0"},
+            "hommage: needs libSDL3.so.0": {"hommage": elf("libc.so.6", "libSDL3.so.0")},
             "README.txt: a text with NUL or carriage returns": {"README.txt": good(LINUX)["README.txt"] + b"\r\n"},
             "README.txt: does not say 'unknown publisher'": {"README.txt": b"YOU NEED THE GAME, not affiliated\n" + UNDER},
             "SOURCE.txt: built from a changed checkout": {
@@ -159,7 +159,7 @@ class Archives(unittest.TestCase):
             self.assertTrue(found[0].startswith(wrong), found)
 
     def test_windows_program_brings_no_library_of_its_own(self):
-        archive = pack(self.work, good(WINDOWS) | {"h3-client.exe": pe("KERNEL32.dll", "libstdc++-6.dll")}, WINDOWS)
+        archive = pack(self.work, good(WINDOWS) | {"hommage.exe": pe("KERNEL32.dll", "libstdc++-6.dll")}, WINDOWS)
         self.assertEqual(len(script.check(archive)), 1)
 
     def test_a_release_names_itself(self):

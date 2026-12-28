@@ -1,13 +1,13 @@
-//! The `h3://` links (E22 M4, decision 8; the name provisional with Q2): `h3-client
+//! The `hommage://` links (E22 M4, decision 8; the project's name, Q2, CLT-Q190): `hommage
 //! register-link` has the user's system start this program for them, `unregister-link` takes that
 //! back, `open <link>` is what the system then runs. All of it is the user's own: no
 //! administrator's rights, nothing outside the user's settings.
 //!
-//! - **Linux**: a desktop entry of the user's ([`entry`]: `homm3-h3-link.desktop` in
-//!   `$XDG_DATA_HOME/applications`), then `xdg-mime default` for `x-scheme-handler/h3` when the
-//!   system has it. Taken back: the entry, and its name in the user's `mimeapps.list` alone, an
+//! - **Linux**: a desktop entry of the user's ([`entry`]: `hommage-link.desktop` in
+//!   `$XDG_DATA_HOME/applications`), then `xdg-mime default` for `x-scheme-handler/hommage` when
+//!   the system has it. Taken back: the entry, and its name in the user's `mimeapps.list` alone, an
 //!   entry already gone too.
-//! - **Windows**: `HKCU\Software\Classes\h3` by the system's `reg.exe` (no code for the
+//! - **Windows**: `HKCU\Software\Classes\hommage` by the system's `reg.exe` (no code for the
 //!   registry). Taken back: the values registering wrote, and each key nothing is left in.
 //! - **Another program's registration is neither overwritten nor taken back**: who opens the links
 //!   is asked first (`xdg-mime query default`; the key), and one that is not this program is told
@@ -27,7 +27,7 @@
 use std::process::ExitCode;
 
 /// The links' scheme.
-pub const SCHEME: &str = "h3";
+pub const SCHEME: &str = "hommage";
 
 /// The longest link taken, in bytes (*provisional*: the form is E21's).
 pub const MOST: usize = 2_048;
@@ -81,7 +81,7 @@ pub fn run(register: bool, args: &[String]) -> ExitCode {
     };
     let done = match (args, register) {
         ([], true) => program().and_then(|exe| system::register(&exe)),
-        ([], false) => system::unregister(),
+        ([], false) => program().and_then(|exe| system::unregister(&exe)),
         _ => Err("takes no argument".to_owned()),
     };
     match done {
@@ -92,7 +92,7 @@ pub fn run(register: bool, args: &[String]) -> ExitCode {
             ExitCode::SUCCESS
         }
         Err(e) => {
-            eprintln!("h3-client {command}: {e}");
+            say!("{command}: {e}");
             ExitCode::FAILURE
         }
     }
@@ -135,15 +135,7 @@ fn keeps(exe: &str) -> Result<(), String> {
 
 /// What registering tells of who opens the links: the system decides, and may ask.
 fn registered() -> String {
-    format!(
-        "registered for {SCHEME}:// links: a browser opens them with it, and may ask first{}",
-        if cfg!(windows) {
-            ""
-        } else {
-            " (a bare `xdg-open` may refuse them on a desktop it does not know: their name has a \
-             digit)"
-        }
-    )
+    format!("registered for {SCHEME}:// links: a browser opens them with it, and may ask first")
 }
 
 /// The desktop entry (freedesktop.org's specification).
@@ -152,9 +144,9 @@ mod desktop {
     use super::SCHEME;
 
     /// The entry's file name, the name the user's settings know it by.
-    pub const FILE: &str = "homm3-h3-link.desktop";
+    pub const FILE: &str = "hommage-link.desktop";
     /// The line that tells the entry as this program's own.
-    pub const OURS: &str = "X-Homm3-Link=1";
+    pub const OURS: &str = "X-HoMMage-Link=1";
 
     /// The line of the entry that names its program.
     pub fn runs(exe: &str) -> String {
@@ -170,8 +162,9 @@ mod desktop {
     /// (`TryExec`).
     pub fn entry(exe: &str) -> String {
         format!(
-            "[Desktop Entry]\nType=Application\nName=homm3 (unofficial), {SCHEME}:// links\n\
-             Comment=Opens the links of an h3 server's pages\n{}\nExec={} open %u\n\
+            "[Desktop Entry]\nType=Application\nName=HoMMage (unofficial)\n\
+             Comment=An unofficial rules engine for Heroes III: opens the {SCHEME}:// links of a \
+             server's pages\n{}\nExec={} open %u\n\
              Terminal=false\nNoDisplay=true\nMimeType={};\n{OURS}\n",
             runs(exe),
             value(&word(exe)),
@@ -252,7 +245,7 @@ mod registry {
     }
 
     /// The key's own text: it tells the registration as this program's.
-    pub const OURS: &str = "URL:h3 link (homm3, unofficial)";
+    pub const OURS: &str = "URL:HoMMage, an unofficial rules engine for Heroes III";
 
     /// The value that marks a link's scheme.
     const MARK: &str = "URL Protocol";
@@ -260,8 +253,13 @@ mod registry {
     /// The keys under the links' that registering makes, the deepest first.
     pub const UNDER: [&str; 3] = [r"\shell\open\command", r"\shell\open", r"\shell"];
 
-    /// The end of the command line kept for a link, behind the program's folder.
-    const COMMAND: &str = r#"h3-client.exe" open "%1""#;
+    /// Whether `command`, kept for a link, runs a program called as the one at `exe`, in whatever
+    /// folder.
+    fn runs(command: &str, exe: &str) -> bool {
+        let file = exe.rsplit('\\').next().unwrap_or(exe);
+        let end = format!("\\{file}\" open \"%1\"").to_ascii_lowercase();
+        command.to_ascii_lowercase().ends_with(&end)
+    }
 
     /// The command line kept for a link: the program and the link each in quotes.
     ///
@@ -297,7 +295,8 @@ mod registry {
         })
     }
 
-    fn whose(reg: Reg<'_>) -> Result<Whose, String> {
+    /// Whose they are, asked by the program at `exe`.
+    fn whose(exe: &str, reg: Reg<'_>) -> Result<Whose, String> {
         let Some(all) = reg(&["query", &key()])? else {
             return Ok(Whose::Nobody);
         };
@@ -307,8 +306,8 @@ mod registry {
         let root = reg(&["query", &key(), "/ve"])?;
         // A program that took the links over may have left the key's text as it was.
         let command = reg(&["query", &format!("{}{}", key(), UNDER[0]), "/ve"])?;
-        let runs = command.as_deref().and_then(unnamed);
-        let another = runs.is_some_and(|c| c.contains(".exe") && !c.ends_with(COMMAND));
+        let kept = command.as_deref().and_then(unnamed);
+        let another = kept.is_some_and(|c| c.contains(".exe") && !runs(c, exe));
         Ok(
             if root.as_deref().and_then(unnamed) == Some(OURS) && !another {
                 Whose::Ours
@@ -331,7 +330,7 @@ mod registry {
     /// [`command`]'s, another program's registration, or `reg.exe`.
     pub fn register(exe: &str, reg: Reg<'_>) -> Result<Vec<String>, String> {
         let (key, command) = (key(), command(exe)?);
-        if whose(reg)? == Whose::Another {
+        if whose(exe, reg)? == Whose::Another {
             return Err(format!("{key}: another program's, left"));
         }
         set(&command, reg)?;
@@ -339,8 +338,9 @@ mod registry {
         if reg(&["query", &of_all()])?.is_some() {
             lines.push(format!(
                 "another program is registered for all users of this machine ({}): this one comes \
-                 before it for you until `h3-client unregister-link`",
-                of_all()
+                 before it for you until `{} unregister-link`",
+                of_all(),
+                h3_battle_client::version::program()
             ));
         }
         Ok(lines)
@@ -361,28 +361,29 @@ mod registry {
         Ok(())
     }
 
-    /// Registers `to` where `from` is registered now: told by its whole path, so that it is this
-    /// project's whatever either is called.
+    /// Registers `to` where `from` is registered now: told by its whole path (in letters of any case,
+    /// as Windows takes it), so that it is this project's whatever either is called.
     ///
     /// # Errors
     /// [`command`]'s, or `reg.exe`.
     pub fn follow(from: &str, to: &str, reg: Reg<'_>) -> Result<Vec<String>, String> {
         let now = reg(&["query", &format!("{}{}", key(), UNDER[0]), "/ve"])?;
-        let runs = now.as_deref().and_then(unnamed);
-        if runs.is_none() || runs != command(from).ok().as_deref() {
+        let runs = |now: &str| command(from).is_ok_and(|from| now.eq_ignore_ascii_case(&from));
+        if !now.as_deref().and_then(unnamed).is_some_and(runs) {
             return Ok(Vec::new());
         }
         set(&command(to)?, reg)?;
         Ok(vec![format!("{} runs {to}", key())])
     }
 
-    /// Takes back what [`register`] wrote: its values, then each key with nothing left in it.
+    /// Takes back what [`register`] of the program at `exe` wrote: its values, then each key with
+    /// nothing left in it.
     ///
     /// # Errors
     /// Another program's registration, or `reg.exe`.
-    pub fn unregister(reg: Reg<'_>) -> Result<Vec<String>, String> {
+    pub fn unregister(exe: &str, reg: Reg<'_>) -> Result<Vec<String>, String> {
         let key = key();
-        match whose(reg)? {
+        match whose(exe, reg)? {
             Whose::Nobody => return Ok(vec!["nothing registered".to_owned()]),
             Whose::Another => return Err(format!("{key}: another program's, left")),
             Whose::Ours => {}
@@ -494,7 +495,8 @@ mod linux {
         register_in(&Places::find()?, exe, &ran)
     }
 
-    pub fn unregister() -> Result<Vec<String>, String> {
+    /// The entry tells itself as this program's, whatever its file is called.
+    pub fn unregister(_exe: &str) -> Result<Vec<String>, String> {
         unregister_in(&Places::find()?, &ran)
     }
 
@@ -631,8 +633,8 @@ mod windows {
         registry::register(exe, &reg)
     }
 
-    pub fn unregister() -> Result<Vec<String>, String> {
-        registry::unregister(&reg)
+    pub fn unregister(exe: &str) -> Result<Vec<String>, String> {
+        registry::unregister(exe, &reg)
     }
 
     pub fn follow(from: &str, to: &str) -> Result<Vec<String>, String> {
@@ -651,38 +653,41 @@ mod tests {
     #[test]
     fn a_link_is_one_address_of_the_scheme_and_never_told_back() {
         for link in [
-            "h3://play/x?s=wss%3A%2F%2Fa&g=1",
-            "H3://a",
-            "h3://[::1]:8443/#f",
+            "hommage://play/x?s=wss%3A%2F%2Fa&g=1",
+            "HoMMage://a",
+            "hommage://[::1]:8443/#f",
         ] {
             assert_eq!(check(&args(&[link])), Ok(link));
         }
-        let long = format!("h3://{}", "a".repeat(MOST));
+        let long = format!("hommage://{}", "a".repeat(MOST));
         for bad in [
             &[][..],
             // A quote in a link splits Windows' command line: a second argument is refused.
-            &["h3://a", "shell"],
-            &["h3://a", "--install", "/x"],
+            &["hommage://a", "shell"],
+            &["hommage://a", "--install", "/x"],
             &["--install"],
             &[""],
-            &["h3://"],
-            &["h3:a"],
+            &["hommage://"],
+            &["hommage:a"],
             &["https://a"],
-            &["h3x://a"],
-            &["h3://a b"],
-            &["h3://a\"b"],
-            &["h3://a\\b"],
-            &["h3://a\u{1b}[2Jb"],
-            &["h3://a\nb"],
-            &["h3://\u{e4}"],
+            &["hommagex://a"],
+            &["hommage://a b"],
+            &["hommage://a\"b"],
+            &["hommage://a\\b"],
+            &["hommage://a\u{1b}[2Jb"],
+            &["hommage://a\nb"],
+            &["hommage://\u{e4}"],
             &[&long],
         ] {
             let why = check(&args(bad)).unwrap_err();
             assert!(!why.chars().any(char::is_control), "{bad:?}: {why}");
             assert!(!why.contains("a\"b") && !why.contains("aaaa"), "{why}");
         }
-        let not_yet = open(&args(&["h3://secret"])).unwrap_err();
-        assert!(not_yet.contains("cannot open h3:// links yet"), "{not_yet}");
+        let not_yet = open(&args(&["hommage://secret"])).unwrap_err();
+        assert!(
+            not_yet.contains("cannot open hommage:// links yet"),
+            "{not_yet}"
+        );
         assert!(!not_yet.contains("secret"), "{not_yet}");
     }
 
@@ -693,13 +698,13 @@ mod tests {
             let line = entry.lines().find_map(|l| l.strip_prefix("Exec="));
             line.unwrap().to_owned()
         };
-        assert_eq!(exec("/opt/h3/h3-client"), "/opt/h3/h3-client open %u");
+        assert_eq!(exec("/opt/games/hommage"), "/opt/games/hommage open %u");
         // Quoted when it must be, in the file's own escapes; a `%` is no field.
-        assert_eq!(exec("/a b/h3-client"), "\"/a b/h3-client\" open %u");
-        assert_eq!(exec("/a$b\\c/h3"), r#""/a\\$b\\\\c/h3" open %u"#);
-        assert_eq!(exec("/a;b/h3"), "\"/a;b/h3\" open %u");
-        let entry = desktop::entry("/opt/h3-client");
-        for line in ["MimeType=x-scheme-handler/h3;", "TryExec=/opt/h3-client"] {
+        assert_eq!(exec("/a b/hommage"), "\"/a b/hommage\" open %u");
+        assert_eq!(exec("/a$b\\c/hommage"), r#""/a\\$b\\\\c/hommage" open %u"#);
+        assert_eq!(exec("/a;b/hommage"), "\"/a;b/hommage\" open %u");
+        let entry = desktop::entry("/opt/hommage");
+        for line in ["MimeType=x-scheme-handler/hommage;", "TryExec=/opt/hommage"] {
             assert!(entry.lines().any(|l| l == line), "{entry}");
         }
     }
@@ -812,7 +817,7 @@ mod tests {
         }
 
         fn unregister(&self) -> Result<Vec<String>, String> {
-            registry::unregister(&|args| Ok(self.run(args)))
+            registry::unregister(EXE, &|args| Ok(self.run(args)))
         }
 
         fn follow(&self, from: &str, to: &str) -> Result<Vec<String>, String> {
@@ -820,7 +825,7 @@ mod tests {
         }
     }
 
-    const EXE: &str = r"C:\Games\homm3 client\h3-client.exe";
+    const EXE: &str = r"C:\Games\HoMMage client\hommage.exe";
 
     #[test]
     fn the_registry_keeps_the_program_and_the_link_in_quotes() {
@@ -830,39 +835,47 @@ mod tests {
         assert_eq!(said.len(), 2, "{said:?}");
         let there = [
             "",
-            ":=URL:h3 link (homm3, unofficial)",
+            ":=URL:HoMMage, an unofficial rules engine for Heroes III",
             ":URL Protocol=",
             r"\shell",
             r"\shell\open",
             r"\shell\open\command",
-            r#"\shell\open\command:="C:\Games\homm3 client\h3-client.exe" open "%1""#,
+            r#"\shell\open\command:="C:\Games\HoMMage client\hommage.exe" open "%1""#,
         ];
         assert_eq!(hive.links(), there);
         // Again, from another folder: this program's to write over.
-        hive.register(r"D:\h3\h3-client.exe").unwrap();
-        assert!(hive.links()[6].contains(r"D:\h3\"));
-        assert!(hive.register(r"C:\100%1\h3-client.exe").is_err());
+        hive.register(r"D:\games\hommage.exe").unwrap();
+        assert!(hive.links()[6].contains(r"D:\games\"));
+        assert!(hive.register(r"C:\100%1\hommage.exe").is_err());
         let said = hive.unregister().unwrap();
-        assert!(said[0].ends_with(r"\h3 removed"), "{said:?}");
+        assert!(said[0].ends_with(r"\hommage removed"), "{said:?}");
         assert_eq!(hive.links(), before);
         let nothing = hive.unregister();
         assert_eq!(nothing, Ok(vec!["nothing registered".to_owned()]));
+        // Its file goes by the name it has (a checkout's is cargo's), not by a letter's case.
+        hive.register(r"C:\src\h3-client.exe").unwrap();
+        assert!(hive.unregister().unwrap_err().contains("another"));
+        let run = |args: &[&str]| Ok(hive.run(args));
+        registry::unregister(r"C:\SRC\H3-Client.EXE", &run).unwrap();
+        assert_eq!(hive.links(), before);
     }
 
     /// E22 M4 T8: an update may give the program another name, and the links go with it.
     #[test]
     fn the_registry_s_links_follow_an_updated_program() {
         let hive = Hive::default();
-        let to = r"C:\Games\homm3 client\another.exe";
+        let to = r"C:\Games\HoMMage client\another.exe";
         // Nothing registered, another copy of the program, another program: left.
         assert_eq!(hive.follow(EXE, to), Ok(Vec::new()));
         assert!(hive.links().is_empty());
-        hive.register(r"D:\h3\h3-client.exe").unwrap();
+        hive.register(r"D:\games\hommage.exe").unwrap();
         let before = hive.links();
         assert_eq!(hive.follow(EXE, to), Ok(Vec::new()));
         assert_eq!(hive.links(), before);
         hive.register(EXE).unwrap();
-        assert_eq!(hive.follow(EXE, to).unwrap().len(), 1);
+        // A folder as a person types it.
+        let typed = EXE.to_ascii_lowercase();
+        assert_eq!(hive.follow(&typed, to).unwrap().len(), 1);
         assert!(hive.links()[6].contains(r"\another.exe"));
         // A path the registry cannot keep leaves the links as they are.
         let before = hive.links();
@@ -899,7 +912,7 @@ mod tests {
             if ours {
                 hive.register(EXE).unwrap();
             } else {
-                hive.put(&key, "", "URL:h3 of another");
+                hive.put(&key, "", "URL:hommage of another");
             }
             hive.put(&command, "", r#""C:\other.exe" "%1""#);
             let before = hive.links();
@@ -917,11 +930,18 @@ mod tests {
     #[test]
     fn a_program_registered_for_all_users_is_told() {
         let hive = Hive::default();
-        hive.put(r"HKLM\Software\Classes\h3", "", "URL:h3 of another");
+        hive.put(
+            r"HKLM\Software\Classes\hommage",
+            "",
+            "URL:hommage of another",
+        );
         let said = hive.register(EXE).unwrap();
         assert!(said[2].contains("all users"), "{said:?}");
         hive.unregister().unwrap();
-        assert!(hive.run(&["query", r"HKLM\Software\Classes\h3"]).is_some());
+        assert!(
+            hive.run(&["query", r"HKLM\Software\Classes\hommage"])
+                .is_some()
+        );
     }
 
     #[cfg(not(windows))]
@@ -930,7 +950,7 @@ mod tests {
         use std::cell::RefCell;
         use std::fs;
 
-        let root = std::env::temp_dir().join(format!("h3-link-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("hommage-link-{}", std::process::id()));
         let places = linux::Places {
             data: root.join("data"),
             config: root.join("config"),
@@ -960,22 +980,25 @@ mod tests {
             Some(String::new())
         };
         let file = root.join("data/applications").join(desktop::FILE);
-        let said = linux::register_in(&places, "/opt/h3-client", &ran).unwrap();
-        assert!(said[1].contains("registered for h3:// links"), "{said:?}");
+        let said = linux::register_in(&places, "/opt/hommage", &ran).unwrap();
+        assert!(
+            said[1].contains("registered for hommage:// links"),
+            "{said:?}"
+        );
         assert_eq!(
             called.borrow().last().unwrap(),
-            "xdg-mime default homm3-h3-link.desktop x-scheme-handler/h3"
+            "xdg-mime default hommage-link.desktop x-scheme-handler/hommage"
         );
         // Again, from another folder: the entry is this program's to write over.
-        linux::register_in(&places, "/opt/new/h3-client", &ran).unwrap();
+        linux::register_in(&places, "/opt/new/hommage", &ran).unwrap();
         assert!(
             fs::read_to_string(&file)
                 .unwrap()
-                .contains("/opt/new/h3-client open %u")
+                .contains("/opt/new/hommage open %u")
         );
         // An update's program follows the one the entry runs, and no other.
-        let (one, other) = ("/opt/new/h3-client", "/opt/new/another");
-        let nothing = linux::follow_in(&places, "/opt/h3-client", other, &ran);
+        let (one, other) = ("/opt/new/hommage", "/opt/new/another");
+        let nothing = linux::follow_in(&places, "/opt/hommage", other, &ran);
         assert_eq!(nothing, Ok(Vec::new()));
         assert!(
             !linux::follow_in(&places, one, other, &ran)
@@ -991,7 +1014,7 @@ mod tests {
         let nothing = linux::unregister_in(&places, &ran);
         assert_eq!(nothing, Ok(vec!["nothing registered".to_owned()]));
         // An entry already gone leaves its name in the list: taken out still.
-        linux::register_in(&places, "/opt/h3-client", &ran).unwrap();
+        linux::register_in(&places, "/opt/hommage", &ran).unwrap();
         fs::remove_file(&file).unwrap();
         let said = linux::unregister_in(&places, &ran).unwrap();
         assert!(said.len() == 1 && said[0].contains("mimeapps"), "{said:?}");
@@ -999,7 +1022,7 @@ mod tests {
         // The links another program opens stay its own.
         let theirs = format!("{before}{}=other.desktop\n", desktop::kind());
         fs::write(&list, &theirs).unwrap();
-        let why = linux::register_in(&places, "/opt/h3-client", &ran).unwrap_err();
+        let why = linux::register_in(&places, "/opt/hommage", &ran).unwrap_err();
         assert!(why.contains("other.desktop"), "{why}");
         let nothing = linux::unregister_in(&places, &ran);
         assert_eq!(nothing, Ok(vec!["nothing registered".to_owned()]));
@@ -1007,7 +1030,7 @@ mod tests {
         assert_eq!(fs::read_to_string(&list).unwrap(), theirs);
         fs::write(&list, before).unwrap();
         // GLib does not start a program whose path holds a `%`.
-        assert!(linux::register_in(&places, "/a%u/h3-client", &ran).is_err());
+        assert!(linux::register_in(&places, "/a%u/hommage", &ran).is_err());
         assert!(!file.exists());
         // The settings' folder in an installation of the original's, itself or by a link: the
         // system's program would write there.
@@ -1021,7 +1044,7 @@ mod tests {
                 config: root.join(config),
             };
             called.borrow_mut().clear();
-            let why = linux::register_in(&places, "/opt/h3-client", &ran).unwrap_err();
+            let why = linux::register_in(&places, "/opt/hommage", &ran).unwrap_err();
             assert!(why.contains("never writes"), "{why}");
             assert!(called.borrow().is_empty() && !file.exists());
         }
@@ -1038,12 +1061,12 @@ mod tests {
         assert!(called.borrow().is_empty(), "{:?}", called.borrow());
         // Another's entry of the name is neither written over nor removed.
         fs::write(&file, "[Desktop Entry]\n").unwrap();
-        assert!(linux::register_in(&places, "/opt/h3-client", &ran).is_err());
+        assert!(linux::register_in(&places, "/opt/hommage", &ran).is_err());
         assert!(linux::unregister_in(&places, &ran).is_err());
         assert_eq!(fs::read_to_string(&file).unwrap(), "[Desktop Entry]\n");
         // Without `xdg-mime` the entry still stands, and the line says what is left to do.
         fs::remove_file(&file).unwrap();
-        let said = linux::register_in(&places, "/opt/h3-client", &|_, _| None).unwrap();
+        let said = linux::register_in(&places, "/opt/hommage", &|_, _| None).unwrap();
         assert!(said[1].contains("did not run"), "{said:?}");
         assert!(file.is_file());
         fs::remove_dir_all(&root).unwrap();

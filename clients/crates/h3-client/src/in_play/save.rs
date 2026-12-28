@@ -351,7 +351,7 @@ impl SaveScreen<'_, '_> {
                         self.changed |= refused.changed;
                     }
                     Err(Refused::Failed(e)) => {
-                        eprintln!("h3-client: Save: {e}");
+                        say!("shell: Save: {e}");
                         self.closed = Some(Closed::Return);
                     }
                 }

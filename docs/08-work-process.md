@@ -324,7 +324,7 @@ fetch; if the user pushed to the branch in between, their commits win: rebase on
 
 ## Releases
 
-A release is one commit of `master` for everything (E22, decisions 4 to 9): the server's and the client's archives, the image and their source, built, tried and drafted by `.github/workflows/release.yml`, which the user starts by hand and approves. **No agent tags, publishes, or starts it with `publish` on.** What the numbers promise, below 1.0 and from then on: ADR-0033. The first release waits for the client to join a server (SRV-Q47: built, the user's hand test open) and for the project's name (Q2).
+A release is one commit of `master` for everything (E22, decisions 4 to 9): the server's and the client's archives, the image and their source, built, tried and drafted by `.github/workflows/release.yml`, which the user starts by hand and approves. **No agent tags, publishes, or starts it with `publish` on.** What the numbers promise, below 1.0 and from then on: ADR-0033. The first release waits for the client to join a server (SRV-Q47: built, the user's hand test open). It is called HoMMage (Q2): `HoMMage` in texts, `hommage` in the names of files and folders, always with "an unofficial rules engine for Heroes III".
 
 **A pull request that changes `.github/workflows/`, `packaging/` or `.github/CODEOWNERS` is merged only with the user's approval of that pull request** (the user, 2026-12-22, SRV-Q44): the agent that opened it asks, names these files and waits. GitHub enforces it once the user has set the ruleset for it (E22's epic, M3, step 5); until then this rule is all there is.
 
@@ -332,7 +332,7 @@ An agent prepares a release:
 
 1. **The release's pull request** (`shared/<topic>`): the version `0.x.y` in the root `Cargo.toml` and in `clients/Cargo.toml`, and in both `Cargo.lock`, `x` raised whenever the protocol, the journals, the client's saves or the rules changed since the last release (`packaging/release/versions.py`; the workflow's first job refuses a version that is too low); the version in `packaging/image/compose.yaml` and the server README's examples; the entry of `CHANGELOG.md` with its day, which says what ends the games in progress; for the first release `SECURITY.md`'s "no releases yet" replaced (E22's epic, M3, has the words).
 2. **The pins renewed** in the same pull request: the actions of `release.yml` and `package.yml` (one commit for each action in both), BuildKit in `package.yml`, the base in `packaging/image/Containerfile` (the image's root certificates come from it) and in `packaging/client/Containerfile`, Caddy in `compose.yaml`. After a toolchain bump also `packaging/notices.toml` and `packaging/release/source-archives.sha256`.
-3. **Its checks**: `cargo xtask check-packaging`; `python3 packaging/notices.py --check --release`, and with `--bin client` (an open licence question stops a release); the project's name chosen **and in the code** (Q2, whose entry lists what the renaming takes; `packaging/release/names.sh` sees only that the question is gone); the last weekly run of `package.yml` green, or one by hand.
+3. **Its checks**: `cargo xtask check-packaging`; `python3 packaging/notices.py --check --release`, and with `--bin client` (an open licence question stops a release); `packaging/release/names.sh` (the project's name and the links': decided and in the code since 2026-12-28, Q2); the last weekly run of `package.yml` green, or one by hand.
 4. **A dry run** after the merge, once CI has verified `master`: Actions, "Release", the version, `publish` off. It does all but publish, and warns of what a release would stop at. The artifact `release` is what the page would offer.
 5. **The user's part**: the same with `publish` on, the approval of the environment `release`, a look at the draft, publishing it, which creates the tag, and the second approval, which gives the image its version (the steps: E22's epic, M3). The workflow's head and E22's log say what each step protects.
 6. **After it**, in the next pull request: a data directory written by the released binary (a few games on the synthetic packs) becomes the next fixture of the upgrade's test, `crates/h3-server/src/tests/release-<version>/`; the older ones stay (E22 M2).
@@ -364,7 +364,9 @@ Agents usually work in a cloud sandbox cloned from GitHub.
    the text tables, `Objects.txt` among them (untar it into the staged `original-data`). Without
    the link, the user may upload them; otherwise the session only prepares (Q48).
 3. **Setup:** `scripts/sandbox-setup.sh --lane <lane>` makes the clone track every branch name
-   first, links the image's `stable` toolchain as the pinned one, copies the staged files into
+   first, links the image's `stable` toolchain as the pinned one (when the image's is another
+   version, it installs the pinned one with `rustup`, and stops if that fails, for example
+   because the network blocks `static.rust-lang.org`), copies the staged files into
    `original-data/` and starts the tool installs (the apt packages, the client lane's SDL build
    dependencies among them: `target/sandbox/apt.log` ends with `apt: installed`; cargo-deny's
    and cargo-llvm-cov's release binaries; the toolchain's `llvm-tools-preview`, whose
