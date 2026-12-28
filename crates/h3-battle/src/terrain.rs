@@ -143,6 +143,7 @@ pub fn generate_setup_obstacles(
 /// obstacle keeps it; neither it nor a hex it blocks is blocked or an earlier obstacle's anchor),
 /// or pass over it if it has none (0x466858); stop when no type is left.
 /// An unknown battlefield counts as none.
+// Derived from VCMI lib/battle/BattleInfo.cpp @ 1.7.5, GPL-2.0-or-later, (c) VCMI authors
 // rule: BAT-GEO-004
 pub fn generate_battlefield_obstacles(
     ruleset: &BattleRuleset,
