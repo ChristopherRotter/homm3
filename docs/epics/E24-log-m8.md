@@ -2551,6 +2551,9 @@ Kit 4 (3c15fc09a: T10's state, protocol v163) on the user's Windows PC, the whol
 - **Tests:** `h3-adventure`'s `state/tests/unpaid.rs` and `events.rs`, the reach's property; `h3-game`'s `tests/walks.rs`;
   `h3-map`'s play property; `h3-map-view`'s `timeline/tests/unpaid.rs`, `goals.rs` and `engine.rs`; `h3-map-client`'s
   `play/tests/ways.rs`, in a hot seat and over a server.
-- **Checks:** @CHECKS@
+- **Checks:** GitHub on the branch with that day's master merged (c53854dd3): `clients.yml` (52396491644, coverage with it) and
+  `ci.yml` (52396510593: gates, coverage, replays, bench; no golden replay recorded again). On the installation:
+  `h3-map-client`'s own tests (445, before the merge); `h3map.py drawn` whole on the merge, 0 not the same; the window's run
+  of `road.window.txt`, its 192 frames read back exact and its changes the headless loop's.
 - **Sounds:** none new.
 - **Left:** a message between two steps does not stop our walk (`MCL-STUB-24`), so it does not save the points either.
