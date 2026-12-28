@@ -20,7 +20,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   state hash v51, the whole journal's format 3. **The hand test** of the kit `m8a` played to its end by the user
   (2026-12-22, the log), its findings fixed (design-m8 §8.52 to §8.55), and **T10** built, the known differences made
   the original's (§8.55 to §8.60); the second look's points (§8.62, §8.63), **T11** (§8.64) and his answers of 2026-12-28 built.
-  **Next:** the third look (kit 5 from 3afd41131, in his `clients\out\win` since 2026-12-28: without those answers), the kit `m8-net`,
+  **Next:** the third look (kit 6 from 7b8aa0c38, those answers in it, in his `clients\out\win` since 2026-12-29 00:42), the kit `m8-net`,
   M8's archive.
   `SRV-STUB-10` deferred by the user until a view needs it; `[limits] host_map_file_bytes` 1 MiB since T2c3b. The pictures' and
   texts' conversion copies: `BACKLOG.md`'s refactoring target (T3b's `shared/`).
@@ -37,7 +37,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   hot seat's hidden question in no record), `-50` (Random Map in a network game), `-54` (the transfer's shares), `-83` (the sound's),
   `-86`, `-88`, `-89`, `-90`, `-93` (T10's rest, the queue), `-97` (the network load's); every other is the last task's. Free ids: **MCL-Q400**,
   **MCL-STUB-84**.
-- **Open pull request** (2026-12-29): `map-client/e24-m8-answers-1228` (the user's answers of 2026-12-28; `cross-lane`). The review branches
+- **Open pull request** (2026-12-29): `map-client/e24-m8-answers-1228` (#1845, the user's answers of 2026-12-28; `cross-lane`). The review branches
   `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review`, `-m6-t9-review` (M6's kits too), `-m7-t8-review`, `-m8-t9-review` and the scratch branches
   `map-client/fm1-cov-tmp`, `-scratch-win-net` are not for merging; merged branches are the user's to delete.
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
