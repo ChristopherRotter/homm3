@@ -1022,6 +1022,29 @@ How it is built: `clients/README.md`, "The player's program, its folders and its
 - Two starts of Wine in two mount namespaces have two servers and see no lock of each other: "the program runs just now"
   can only be tried in one.
 
+**An independent review** of c5b63133f found no way into the original's folder, and ten faults around the update and the
+texts, all fixed, each with a test that fails without the fix (taken out once each to see it):
+
+1. *A folder called one to delete* that was the player's: the package unpacked straight into Heroes III, or among the
+   downloads. Said now only when nothing but the package's files is in it, outside an installation.
+2. *An update broken off could not be taken up*: the check for a whole install came before the putting right. Turned
+   round, and tried by new starts at every moment (each move, each removal), with the program's name the same and another.
+   An empty folder of the new version's was left at one of them.
+3. *A file a virus scanner takes away* gave a success without a program, or the old program lost. A move from the staged
+   files fails when there is none; an old file is never taken for a new one; what is lost is named. What is done is told
+   by the new list kept in the work's own file, no longer by a staged file being gone.
+4. *Windows' sharing violation* (32, 33) was not waited for, only "denied": both are, for renames and removals.
+5. *Settings and saves of before the install* were gone from view: copied into it when it is set up, and told.
+6. *A renamed program, a list that is missing* went on with the user's folder without a word: the name does not matter
+   any more, the rest stops the start with the reason.
+7. *`$H3_PLAYER_DIR` and a start in the install's own folder* mixed the two: the variable moves all of the files.
+8. *A copy that lost one file* was cleared by the question alone, the player's own maps with it: only "Copy" clears, only
+   what the copy's own list names, and nothing when anything else is there. Not mended in place: the archive that tells
+   an installation is in it, so mending needs a way around the guard, and that way would lead into an installation the
+   copy's file was moved to.
+9. *"Go on" at every start* of an install that cannot be written: kept, in the user's own folder.
+10. *A file of the player's with the name of a new one* was replaced: the update stops and names it.
+
 **Seen under Wine**, with an invented installation (four archives that hold nothing): the three questions; a wrong folder
 told and asked again; the copy; a second start without a question; the update of 0.1.0 (`h3-client.exe`) by 0.2.0
 (`hommage.exe`, the same program under another name), the player's files and the copy the same bytes after it, the

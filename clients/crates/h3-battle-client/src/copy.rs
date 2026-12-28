@@ -17,20 +17,25 @@
 //!   installation, and every write of it is held to the same rule as any: a place inside one, by its
 //!   name or by a link, is refused. After it nothing is written there. The installation copied is
 //!   opened for reading alone.
-//! - **One broken off** ([`clean`]) is recognised by its [`ABOUT`] file and removed at the next try:
-//!   file by file, only those a copy has, never through a link; what else lies there stays, and is
-//!   told. A start that is still at work holds that file locked.
+//! - **One broken off** ([`clean`]) is recognised by its [`ABOUT`] file, which names each file copied
+//!   with its length, and removed at the next try to make one: file by file, only those named there,
+//!   never through a link. With anything else in it nothing is removed at all, and what is in the way
+//!   is told. A start that is still at work holds that file locked.
+//! - **A finished one that lost a file** ([`free`]) is not mended: with the archive that tells an
+//!   installation it is one to the guard, and a way around that for a folder that says it is ours would
+//!   be one into an installation that this file was copied to. The player is told what to do.
 //!
 //! *Provisional*: the folder's name (`game`), and that it is made anew, not completed, when a later
 //! version reads more of the game's files (delete it, then `hommage install --copy` again).
 
-use std::fs::{self, File};
-use std::io::{self, Read as _};
+use std::collections::BTreeMap;
+use std::fs;
+use std::io;
 use std::path::{Path, PathBuf};
 
 use crate::gate::find_ci;
 use crate::install;
-use crate::work::{PART, There, begin, copied, idle, is_dir, is_file, look};
+use crate::work::{PART, There, begin, copied, end, idle, is_dir, is_file, look};
 use crate::{lods, maps, package, sounds, videos, writes};
 
 /// The copy's folder in the program's.
@@ -51,14 +56,17 @@ const PROGRAM: &str = "Heroes3.exe";
 const DATA: &str = "Data";
 const MUSIC: &str = "MP3";
 
-/// The most bytes of the [`ABOUT`] file read.
-const MOST: u64 = 64 << 10;
+/// The line before the files in it, each with its length before it.
+const LIST: &str = "The files copied, each after its length:";
+
+/// The most bytes of the [`ABOUT`] file read: thousands of maps.
+const MOST: u64 = 4 << 20;
 
 /// The place of the copy beside this program, there or not; none for a program that is not in the
 /// folder of its package.
 #[must_use]
 pub fn place() -> Option<PathBuf> {
-    package::here().map(|folder| folder.join(FOLDER))
+    Some(package::here().ok()??.join(FOLDER))
 }
 
 /// The installation the finished copy `dir` was made from; none for a folder that is no copy of this
@@ -66,11 +74,63 @@ pub fn place() -> Option<PathBuf> {
 #[must_use]
 pub fn made_from(dir: &Path) -> Option<PathBuf> {
     install::check(dir).ok()?;
-    let mut text = String::new();
-    let about = File::open(dir.join(ABOUT)).ok()?;
-    about.take(MOST).read_to_string(&mut text).ok()?;
-    let mut lines = text.lines();
-    (lines.next() == Some(HEADER)).then(|| lines.next().map(PathBuf::from))?
+    About::of(dir).map(|about| about.source)
+}
+
+/// What the [`ABOUT`] file of a copy, finished or not, says.
+struct About {
+    source: PathBuf,
+    /// The files copied, by their paths in the copy with `/`, and their lengths.
+    files: BTreeMap<String, u64>,
+}
+
+impl About {
+    /// The one in the folder `dir`; none without such a file.
+    fn of(dir: &Path) -> Option<Self> {
+        let text = package::text(&dir.join(ABOUT), MOST)?;
+        let mut lines = text.lines();
+        if lines.next() != Some(HEADER) {
+            return None;
+        }
+        let source = PathBuf::from(lines.next()?);
+        let files = (lines.skip_while(|line| *line != LIST).skip(1))
+            .filter_map(|line| {
+                let (bytes, name) = line.split_once(' ')?;
+                Some((name.to_owned(), bytes.parse().ok()?))
+            })
+            .collect();
+        Some(Self { source, files })
+    }
+
+    /// Whether the file `name` of `bytes` in the folder is this program's: itself, the one [`room`]
+    /// makes, or one it copied, of the length it copied, or of any up to that while it was at work.
+    ///
+    /// [`room`]: writes::room
+    fn has(&self, name: &str, bytes: u64, at_work: bool) -> bool {
+        // The archive that tells an installation, by its other name.
+        let known = self.files.get(name).or_else(|| {
+            let named = name.strip_suffix(PART)?;
+            let tells = named
+                .rsplit('/')
+                .next()?
+                .eq_ignore_ascii_case(writes::MARK.1);
+            tells.then(|| self.files.get(named))?
+        });
+        name == ABOUT
+            || name == writes::ROOM
+            || known.is_some_and(|&whole| bytes == whole || (at_work && bytes < whole))
+    }
+
+    /// The first of its files that is not in the folder `dir` as it was copied.
+    fn lacks(&self, dir: &Path) -> Option<&str> {
+        let there = |name: &str, bytes: u64| {
+            let there = dir.join(name).symlink_metadata();
+            there.is_ok_and(|there| there.is_file() && there.len() == bytes)
+        };
+        (self.files.iter())
+            .find(|&(name, &bytes)| !there(name, bytes))
+            .map(|(name, _)| name.as_str())
+    }
 }
 
 /// `bytes` as a player reads it: `1.1 GB`, `230 MB`.
@@ -195,8 +255,73 @@ fn ends_in(path: &Path, ending: &str) -> bool {
         .is_some_and(|x| x.eq_ignore_ascii_case(ending))
 }
 
+/// What is in the unfinished copy `folder` (still `at_work`, or under its name already) that this
+/// program did not put there: a map of the player's, a link. Every file is this program's when it is
+/// empty.
+///
+/// # Errors
+/// A folder that cannot be looked at.
+fn others(folder: &Path, at_work: bool) -> Result<Vec<String>, String> {
+    let about = About::of(folder);
+    let mut others = Vec::new();
+    let mut folders = vec![(folder.to_path_buf(), String::new())];
+    while let Some((dir, before)) = folders.pop() {
+        let failed = |e: io::Error| format!("{}: {e}", dir.display());
+        for entry in fs::read_dir(&dir).map_err(failed)? {
+            let entry = entry.map_err(failed)?;
+            let (path, file) = (entry.path(), entry.file_name());
+            let there = path.symlink_metadata().map_err(failed)?;
+            let name = file.to_str().map(|name| format!("{before}{name}"));
+            match name {
+                // The folders of a copy, no link to one.
+                Some(name) if there.is_dir() && [DATA, MUSIC, maps::MAPS].contains(&&*name) => {
+                    folders.push((path, format!("{name}/")));
+                }
+                Some(name)
+                    if there.is_file()
+                        && (name == ABOUT
+                            || (about.as_ref())
+                                .is_some_and(|about| about.has(&name, there.len(), at_work))) => {}
+                _ => others.push(format!("{before}{}", file.to_string_lossy())),
+            }
+        }
+    }
+    others.sort();
+    Ok(others)
+}
+
+/// Why no copy is made in the folder `target`, where one is that is not whole any more; none when
+/// there is no such copy.
+fn damaged(target: &Path) -> Result<Option<String>, String> {
+    let Some(about) = About::of(target) else {
+        return Ok(None);
+    };
+    let others = others(target, false)?;
+    // Without the archive that tells an installation, and with nothing else in it, it is one to make
+    // anew.
+    if others.is_empty() && writes::guard(target).is_ok() {
+        return Ok(None);
+    }
+    let lacks = (about.lacks(target)).map_or_else(String::new, |name| format!(" ({name})"));
+    let mut why = format!(
+        "{}: the copy there is not whole any more{lacks}, and the program does not touch it.",
+        target.display()
+    );
+    if let [first, rest @ ..] = &others[..] {
+        why.push_str(&format!(
+            " There is something in it that is not of the copy: {first}"
+        ));
+        if !rest.is_empty() {
+            why.push_str(&format!(" and {} more", rest.len()));
+        }
+        why.push('.');
+    }
+    why.push_str(" Move what is yours in it elsewhere, delete that folder and have it copied anew");
+    Ok(Some(why))
+}
+
 /// Whether a copy can be made in the folder `target`: it is not there, or empty, or what a try
-/// broken off has left; and it is in no installation, by its name or by a link.
+/// broken off has left and nothing else; and it is in no installation, by its name or by a link.
 ///
 /// # Errors
 /// Why not.
@@ -204,7 +329,8 @@ pub fn free(target: &Path) -> Result<(), String> {
     let shown = target.display();
     if made_from(target).is_some() {
         return Err(format!(
-            "{shown}: there is a copy already; to have it made anew delete that folder first"
+            "{shown}: there is a copy already; to have it made anew move maps of your own out of it and \
+             delete that folder first"
         ));
     }
     if install::check(target).is_ok() {
@@ -212,15 +338,26 @@ pub fn free(target: &Path) -> Result<(), String> {
             "{shown}: an installation itself, not a place for a copy"
         ));
     }
-    for folder in [target, &unfinished(target)?] {
+    // Asked before the guard, to which such a copy is an installation; the folder it lies in is not.
+    let around = target.parent().is_none_or(|dir| writes::guard(dir).is_ok());
+    if around
+        && is_dir(target)
+        && let Some(why) = damaged(target)?
+    {
+        return Err(why);
+    }
+    for (folder, at_work) in [(target, false), (&*unfinished(target)?, true)] {
         writes::guard(folder)?;
-        if !matches!(
-            look(folder, ABOUT)?,
-            There::Nothing | There::Empty | There::Ours
-        ) {
+        let there = look(folder, ABOUT)?;
+        let other = match there {
+            There::Nothing | There::Empty => continue,
+            There::Ours => others(folder, at_work)?.into_iter().next(),
+            There::Another => Some(String::new()),
+        };
+        if let Some(name) = other {
             return Err(format!(
                 "{}: there is something in the way that this program did not put there",
-                folder.display()
+                folder.join(name).display()
             ));
         }
     }
@@ -241,32 +378,45 @@ fn unfinished(target: &Path) -> Result<PathBuf, String> {
 /// something. A finished copy stays, as every installation does.
 ///
 /// # Errors
-/// Another start is making it, there is something of somebody else's in it, or it cannot be removed.
+/// Another start is making it, there is something else in it (then all of it stays), or it cannot be
+/// removed.
 pub fn clean(target: &Path) -> Result<bool, String> {
     let mut cleaned = false;
-    for folder in [target, &unfinished(target)?] {
+    for (folder, at_work) in [(target, false), (&*unfinished(target)?, true)] {
         if writes::guard(folder).is_ok() && look(folder, ABOUT)? == There::Ours {
-            remove(folder)?;
+            idle(folder, ABOUT)?;
+            if let Some(name) = others(folder, at_work)?.first() {
+                return Err(format!(
+                    "{}: not of the copy that was broken off there, so all of it stays",
+                    folder.join(name).display()
+                ));
+            }
+            remove(folder, at_work)?;
             cleaned = true;
         }
     }
     Ok(cleaned)
 }
 
-/// Removes the unfinished copy `folder`: the files a copy has, one by one
-/// ([`writes::remove_read_only`] refuses each that lies in an installation, wherever a link leads), then the folders, which only
-/// go when they are empty.
-fn remove(folder: &Path) -> Result<(), String> {
+/// Removes the unfinished copy `folder`, which holds nothing else ([`others`]): its files one by one
+/// ([`writes::remove_read_only`] refuses each that lies in an installation, wherever a link leads),
+/// then the folders, which only go when they are empty.
+fn remove(folder: &Path, at_work: bool) -> Result<(), String> {
     let failed = |path: &Path, e: io::Error| format!("{}: {e}", path.display());
-    idle(folder, ABOUT)?;
-    let about = folder.join(ABOUT);
+    let (about, list) = (folder.join(ABOUT), About::of(folder));
+    // Asked again of each: one put there since stays.
+    let ours = |path: &Path| {
+        let name = path.strip_prefix(folder).ok()?.to_str()?.replace('\\', "/");
+        let bytes = path.symlink_metadata().ok()?.len();
+        Some(list.as_ref()?.has(&name, bytes, at_work))
+    };
     for part in [DATA, MUSIC, maps::MAPS, ""] {
         let dir = folder.join(part);
         // Never through a link.
         if is_dir(&dir) {
             for entry in fs::read_dir(&dir).map_err(|e| failed(&dir, e))? {
                 let path = entry.map_err(|e| failed(&dir, e))?.path();
-                if is_file(&path) && of_a_copy(part, &path) {
+                if is_file(&path) && path != about && ours(&path) == Some(true) {
                     writes::remove_read_only(&path).map_err(|e| failed(&path, e))?;
                 }
             }
@@ -278,27 +428,6 @@ fn remove(folder: &Path) -> Result<(), String> {
     // Last, so that a removal broken off is one to go on with.
     writes::remove_read_only(&about).map_err(|e| failed(&about, e))?;
     writes::remove_dir(folder).map_err(|e| failed(folder, e))
-}
-
-/// Whether a copy has a file of `path`'s name in its folder `part`, finished or not.
-fn of_a_copy(part: &str, path: &Path) -> bool {
-    let is = |name: &str| {
-        path.file_name()
-            .is_some_and(|file| file.eq_ignore_ascii_case(name))
-    };
-    match part {
-        DATA => {
-            let (lods, sounds) = (&lods::SPRITES, &sounds::SOUND_ARCHIVES);
-            [lods, &lods::BITMAPS, sounds, &videos::ARCHIVES]
-                .into_iter()
-                .flatten()
-                .any(|name| is(name))
-                || is(&format!("{}{PART}", writes::MARK.1))
-        }
-        MUSIC => ends_in(path, "mp3"),
-        maps::MAPS => ends_in(path, "h3m"),
-        _ => is(PROGRAM) || is(writes::ROOM),
-    }
 }
 
 /// Makes the copy `plan` in the folder `target`; `going` is told the bytes done and all there are to
@@ -341,7 +470,7 @@ fn fill(
             format!("{}: {e}", path.display())
         }
     };
-    let about = begin(&work, ABOUT, &about_text(&plan.source)).map_err(|e| failed(&work, &e))?;
+    let about = begin(&work, ABOUT, &about_text(plan)).map_err(|e| failed(&work, &e))?;
     (writes::read_only(&about))
         .and_then(|()| writes::room(&work, plan.bytes()))
         .map_err(|e| failed(&work, &e))?;
@@ -373,7 +502,7 @@ fn fill(
         }
     }
     // Windows renames no folder with a file open in it.
-    drop(about);
+    end(about);
     if look(target, ABOUT)? == There::Empty {
         writes::remove_dir(target).map_err(|e| failed(target, &e))?;
     }
@@ -394,20 +523,30 @@ fn fill(
     install::check(target).map(|()| true)
 }
 
-/// The [`ABOUT`] file's text for a copy of `source`.
-fn about_text(source: &Path) -> String {
+/// The [`ABOUT`] file's text for the copy `plan`.
+fn about_text(plan: &Plan) -> String {
+    let source = plan.source.to_string_lossy();
+    let files: Vec<String> = (plan.items.iter())
+        .map(|item| {
+            let name = item.to.to_string_lossy().replace('\\', "/");
+            format!("{} {name}", item.bytes)
+        })
+        .collect();
     let lines = [
         HEADER,
-        &source.to_string_lossy(),
+        &source,
         "",
         "The program reads this copy in place of that installation and never changes it.",
         "Maps you put into the folder Maps here are offered in the game.",
-        "To be rid of the copy, delete this whole folder. The program then asks at its next start",
-        "where the game is, or takes the installation it remembers.",
+        "To be rid of the copy, move maps of your own elsewhere, then delete this whole folder. The",
+        "program then asks at its next start where the game is, or takes the installation it",
+        "remembers.",
         "",
+        LIST,
     ];
     // As Windows' editors want it, on every system.
-    lines.join("\r\n")
+    let lines = lines.into_iter().chain(files.iter().map(String::as_str));
+    lines.chain([""]).collect::<Vec<_>>().join("\r\n")
 }
 
 #[cfg(test)]
@@ -699,11 +838,66 @@ mod tests {
         broken_off(&plan, &target, plan.bytes());
         fs::write(work.join("Data/mine.txt"), "x").unwrap();
         let told = make(&plan, &target, &mut all).unwrap_err();
-        assert!(told.contains("Data"), "{told}");
+        assert!(told.contains("mine.txt"), "{told}");
         assert_eq!(fs::read(work.join("Data/mine.txt")).unwrap(), b"x");
+        // Nor is anything else there removed.
+        assert!(work.join("HEROES3.EXE").is_file());
         // Out of the way, it goes on.
         fs::remove_file(work.join("Data/mine.txt")).unwrap();
         assert_eq!(make(&plan, &target, &mut all), Ok(true));
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    /// E22 M4 T8, the review's 8: without the archive that tells an installation a finished copy looked
+    /// like one broken off, and was cleared with the player's own maps in it; without another file it
+    /// looked like an installation in the way.
+    #[test]
+    fn a_finished_copy_that_lost_a_file_keeps_the_player_s_maps() {
+        let (root, game) = scratch("damaged");
+        let plan = Plan::of(&game).unwrap();
+        let target = root.join("copy");
+        for lost in ["Data/H3bitmap.lod", "Data/H3sprite.lod", "HEROES3.EXE"] {
+            make(&plan, &target, &mut all).unwrap();
+            fs::write(target.join("Maps/mine.h3m"), "mine").unwrap();
+            fs::remove_file(target.join(lost)).unwrap();
+            let before = tree(&target);
+            let told = make(&plan, &target, &mut all).unwrap_err();
+            for word in ["not whole any more", lost, "Maps/mine.h3m", "elsewhere"] {
+                assert!(told.contains(word), "{word}: {told}");
+            }
+            assert_eq!(free(&target), Err(told));
+            assert_ne!(clean(&target), Ok(true));
+            assert_eq!(tree(&target), before, "{lost}");
+            fs::remove_dir_all(&target).unwrap();
+        }
+        // One of the player's under a name of the original's, and two more.
+        make(&plan, &target, &mut all).unwrap();
+        for name in ["Maps/a.h3m", "b.txt"] {
+            fs::write(target.join(name), "mine").unwrap();
+        }
+        fs::remove_file(target.join("Maps/Arrogance.h3m")).unwrap();
+        fs::write(target.join("Maps/Arrogance.h3m"), "mine").unwrap();
+        fs::remove_file(target.join("Data/H3bitmap.lod")).unwrap();
+        let told = free(&target).unwrap_err();
+        assert!(told.contains("Maps/Arrogance.h3m and 2 more"), "{told}");
+        fs::remove_dir_all(&target).unwrap();
+        // Nothing of the player's in it: made anew without the archive that tells an installation, and
+        // told with it.
+        make(&plan, &target, &mut all).unwrap();
+        let whole = tree(&target);
+        fs::remove_file(target.join("Data/H3bitmap.lod")).unwrap();
+        assert_eq!(make(&plan, &target, &mut all), Ok(true));
+        assert_eq!(tree(&target), whole);
+        fs::remove_file(target.join("HEROES3.EXE")).unwrap();
+        let told = make(&plan, &target, &mut all).unwrap_err();
+        assert!(told.contains("(HEROES3.EXE)") && told.contains("delete that folder"));
+        // An installation that such a file came into stays one that nothing is written to.
+        fs::copy(target.join(ABOUT), game.join(ABOUT)).unwrap();
+        fs::remove_file(game.join("Data/H3sprite.lod")).unwrap();
+        let before = tree(&game);
+        assert!(make(&plan, &game, &mut all).is_err());
+        assert_eq!(clean(&game), Ok(false));
+        assert_eq!(tree(&game), before);
         fs::remove_dir_all(&root).unwrap();
     }
 

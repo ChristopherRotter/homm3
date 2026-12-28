@@ -147,9 +147,13 @@ Whoever has the first two can log in as you, or take your place in a game; with 
 a server he can load it. Send them to nobody. Back that folder up as well, and take it along if you
 play on servers.
 
-If this folder cannot be written any more (a disk that is read-only), the program says so, and reads
-and keeps your settings, scores and saves in your own folder until it can. Saves of one version may
-not load in another (0.x). The variable H3_PLAYER_DIR names another folder for all of these files.
+Settings, scores and saves of an earlier try that lie in that folder are copied into this one when
+you answer the first start's questions, and stay there as well. Nothing secret is copied.
+
+If this folder cannot be written any more (a disk that is read-only), the program asks once whether
+to go on, and reads and keeps your settings, scores and saves in your own folder until it can. Saves
+of one version may not load in another (0.x). The variable H3_PLAYER_DIR names another folder for
+all of these files.
 
 
 Links to servers (hommage://)
@@ -172,19 +176,26 @@ Update and removal
 ------------------
 
 Update: unpack the new version into a new folder and start it there. Its first question is whether
-it is a new install or an update; for the update it proposes your last install, or asks for its folder.
-Only the program's own files there are replaced (FILES.txt names them); settings, saves and the copy
-of the game stay. Close the old program first. If something goes wrong, the old version is put back.
-Then start it in the old folder, and delete the new one. The links (above) follow it.
+it is a new install or an update; for the update it proposes your last install, or asks for its
+folder. Only the program's own files there are replaced (FILES.txt names them); settings, saves and
+the copy of the game stay. Close the old program first. If something goes wrong, the old version is
+put back; if the computer stopped on the way, start the new version once more and choose Update
+again. From then on start it in the old folder. The program tells you when the new one can be
+deleted: when nothing but the package is in it. The links (above) follow it.
 In a console: .\hommage install --update "<the older install's folder>" (on Linux ./hommage).
 
 Do not delete an install's folder to update it: your settings and saves are in it.
 
 Removal: unregister-link (above) if you registered the links, then delete this folder, with your
-settings, your saves and the copy of the game in it, and your own folder (above). The files of the
-copy are marked read-only, so that nobody changes them by mistake: Windows may ask once whether to
-delete them all the same. Your installation of Heroes III stays as it is. To remove the copy alone,
-delete the folder "game"; the next start asks where Heroes III is.
+settings, your saves and the copy of the game in it (if you unpacked the program among other things
+of yours, only what FILES.txt names and what is listed above), and your own folder (above). The
+files of the copy are marked read-only, so that nobody changes them by mistake: Windows may ask once
+whether to delete them all the same. Your installation of Heroes III stays as it is. To remove the
+copy alone, delete the folder "game", after you moved maps of your own out of it; the next start
+asks where Heroes III is.
+
+If the program says that its folder is not whole, a file is missing in it, often because a virus
+scanner took it away: your settings and saves are untouched, and it says what to put back.
 
 
 Licence

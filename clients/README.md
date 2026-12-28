@@ -532,7 +532,11 @@ missing to the rules without a word); it needs no installation.
   sees and edits in its own folder: `settings.toml`, `keys.toml`, `scores.toml`, `install.txt`,
   `saves/`, and `game/`, the copy of the original's files. No package's list may name one of these
   (`folder::PLAYERS`), so an update leaves them alone. An install that cannot be written any more is
-  told, and the user's own folder stands in.
+  told, once, and the user's own folder stands in (`installs-not-written.txt` there keeps the answer).
+  What lay in the user's own folder before the install was set up is copied into it then, nothing
+  secret and nothing over a file that is there (`h3_client::brought`). A program's folder that has the
+  player's files but no list that reads, or an update broken off in it, stops the start with the
+  reason (`package::here`): another folder's settings would look like theirs lost.
 - **The user's own folder** holds what is secret, always: `accounts.txt`, `pins.txt`, `seats.toml`
   (beside `pins.txt`), and `games/` with the saves of servers' games, whose files are the keys to them
   (`saves::Folders`); also `installs.txt`, the places of the installs. **Without an install** (a build
@@ -597,11 +601,17 @@ the same without a question.
   reads the client's code for a file of the original's opened anew: one that is not in the copy fails
   it. Each file is written with its size and a checksum compared, `H3bitmap.lod`, by which every write
   guard knows an installation, last of all under its own name: until then the folder is the copy's to
-  write, from then on nobody's. So the guard has no exception for it. The files are read-only.
+  write, from then on nobody's. So the guard has no exception for it. The files are read-only. The
+  copy's own file `about-this-copy.txt` lists them with their lengths: one broken off is removed, at
+  the next "Copy" alone, only when nothing else is in it. A finished one that lost a file is not mended
+  (that would need a way around the guard); the player is told to move maps of their own and delete it.
 - **The update** (`h3_battle_client::update`) replaces the files the older install's `FILES.txt` names
   by this package's, through a folder beside them (`update.part`), and puts the old ones back when one
-  fails or at the next start after a stop. The program may have another name in the new package. A list
-  is another folder's text and not trusted: a name that is not plainly a package's own is refused.
+  fails or at the next "Update" after a stop, whatever moment that was. The program may have another
+  name in the new package. A list is another folder's text and not trusted: a name that is not plainly a
+  package's own is refused. A file of the player's in the place of one that only the new package has
+  stops it, and so does one that a virus scanner takes meanwhile. No text calls a folder one to delete
+  unless nothing but a package is in it.
 
 **On a server** (E24 M8 T7c to T8b): New Game, Multiplayer, TCP/IP lists, hosts and joins whole
 games on the server that `settings.toml` names (`[network]`, `server = "wss://h3.example.org"`; without a

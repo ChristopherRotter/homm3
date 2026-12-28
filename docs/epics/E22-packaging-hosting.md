@@ -358,6 +358,10 @@ opens a portal's link (the last with E21 M2).
 10. The update asks before an equal or a newer version is replaced, and refuses another system's.
 11. A copy is made anew, not completed, when a later version reads more files; its files are read-only.
 12. Free space is tested before a copy on Windows; elsewhere a full disk ends it with nothing left.
+13. Settings, keys, scores and this machine's saves in the user's own folder are copied into an install when it is set
+    up, once, and stay there too; the former folder name `homm3` is not looked for.
+14. A copy that lost a file is not mended: the player is told to move maps of their own out and delete it.
+15. A program's own folder that is not whole stops the start; "Go on" with one that cannot be written is asked once.
 
 ## Non-goals
 

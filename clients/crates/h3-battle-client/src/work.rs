@@ -92,7 +92,16 @@ pub(crate) fn idle(folder: &Path, about: &str) -> Result<(), String> {
             "{}: another start of this program is at work there now",
             folder.display()
         )
-    })
+    })?;
+    end(file);
+    Ok(())
+}
+
+/// The work of `held` ([`begin`]'s) is over. The lock is given back before the file is closed: a program
+/// just being started by another thread may have it open a moment longer.
+pub(crate) fn end(held: File) {
+    // Closed below, which gives it back as well.
+    let _ = held.unlock();
 }
 
 /// Copies `from`, `bytes` long, to the new file `to`: that file, still open, and whether it is the

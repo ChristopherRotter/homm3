@@ -43,12 +43,12 @@ fn how(missing: &Missing) -> String {
 /// The setup of the package in the folder `here`.
 ///
 /// # Errors
-/// There is no folder of the user's.
+/// There is no folder of the user's, or the package is not whole.
 fn setup(here: PathBuf) -> Result<Setup, String> {
     Ok(Setup {
         here,
         own: folder::own()?,
-        apart: folder::install().is_none(),
+        apart: folder::install()?.is_none(),
         usual: None,
     })
 }
@@ -61,7 +61,7 @@ fn setup(here: PathBuf) -> Result<Setup, String> {
 /// # Errors
 /// The one named is none, or none is found and nobody names one; the package here is not whole.
 pub fn settle(named: Option<&Path>) -> Result<Option<PathBuf>, String> {
-    let here = package::here();
+    let here = package::here()?;
     if let Some(here) = &here {
         update::left(here)?;
     }
@@ -167,7 +167,9 @@ impl Order {
     fn run(self) -> Result<String, String> {
         const NO_PACKAGE: &str = "this program is in no unpacked package of its own (a build in a \
                                   checkout?)";
-        let package = || package::here().map(setup).transpose();
+        // Asked first: with an install that is not whole nothing else is to be told.
+        let here = package::here()?;
+        let package = || here.map(setup).transpose();
         let person = &mut Player::new(false);
         match self {
             Self::Tell => install::find(None)
@@ -199,7 +201,10 @@ impl Order {
                     copy::make(&plan, &target, &mut |done, all| person.going(done, all))?;
                     target
                 } else {
-                    copy::clean(&setup.copy())?;
+                    // What was broken off there takes room and is in nobody's way.
+                    if let Err(left) = copy::clean(&setup.copy()) {
+                        person.tell(&left);
+                    }
                     game
                 };
                 setup.keep(person, &read);

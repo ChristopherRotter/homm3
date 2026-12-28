@@ -75,12 +75,13 @@ impl Folders {
 /// its installation, never counts: a folder of that name is common where a file of the player's is not.
 ///
 /// # Errors
-/// There is no folder of the user's, or the working directory's is a link into an installation.
+/// There is no folder of the user's, the install is not whole, or the working directory's is a link into
+/// an installation.
 pub fn folder() -> Result<Folders, String> {
     if holds_a_save(Path::new(GAMES)) && !folder::foreign() {
         return writes::settled(PathBuf::from(GAMES)).map(Folders::one);
     }
-    folders(folder::in_install().as_deref(), &folder::own()?)
+    folders(folder::in_install()?.as_deref(), &folder::own()?)
 }
 
 fn folders(here: Option<&Path>, own: &Path) -> Result<Folders, String> {
@@ -94,15 +95,25 @@ fn folders(here: Option<&Path>, own: &Path) -> Result<Folders, String> {
     })
 }
 
+/// Whether the file `path` begins with `begins`.
+fn begins_as(path: &Path, begins: &str) -> bool {
+    let mut head = vec![0; begins.len()];
+    fs::File::open(path)
+        .and_then(|mut file| file.read_exact(&mut head))
+        .is_ok_and(|()| head == begins.as_bytes())
+}
+
+/// This machine's saves in `dir`, by their names; none without the folder.
+#[must_use]
+pub fn own(dir: &Path) -> Vec<(String, PathBuf)> {
+    let mut files = files(dir).unwrap_or_default();
+    files.retain(|(_, path)| begins_as(path, crate::save::BEGINS));
+    files
+}
+
 /// Whether a save of the client's lies in `dir`: a listed file ([`listed`]) that begins as one,
 /// this machine's or a server's game's.
 fn holds_a_save(dir: &Path) -> bool {
-    let begins_as = |path: &Path, begins: &str| {
-        let mut head = vec![0; begins.len()];
-        fs::File::open(path)
-            .and_then(|mut file| file.read_exact(&mut head))
-            .is_ok_and(|()| head == begins.as_bytes())
-    };
     let begins = |path: &Path| {
         [crate::save::BEGINS, h3_map_client::saved::BEGINS]
             .iter()

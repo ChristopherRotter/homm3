@@ -17,8 +17,8 @@
 //! - [`begin`]: the scenario screen's choices made into the engine's `GameSetup` (E27 M3 T6).
 //! - [`save`] and [`saves`]: a saved game and its load (E27 M4 T3b), the load mode's list and
 //!   `h3-client save`, the harness's made saves (M4 T4b1).
-//! - [`first`]: the questions of a player's first start (E22 M4 T8); [`install`]: `h3-client
-//!   install`, the same by command, and the installation a start reads (E22 M4); [`link`]:
+//! - [`first`]: the questions of a player's first start (E22 M4 T8), [`brought`]: the player's files of
+//!   before it copied into the install; [`install`]: `h3-client install`, the same by command, and the installation a start reads (E22 M4); [`link`]:
 //!   `h3-client register-link`, `unregister-link` and `open`, the `hommage://` links.
 //! - `in_play`: the shell's dialogs play hosts over its map (E27 M5 T1b, decision 79): the system
 //!   options (M5 T2b), Save's screen (T4a) and the game it writes (T4b).
@@ -50,6 +50,7 @@ macro_rules! say {
 
 pub mod begin;
 mod black;
+pub mod brought;
 pub mod first;
 mod in_play;
 pub mod install;

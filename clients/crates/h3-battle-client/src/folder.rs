@@ -58,7 +58,7 @@ const SECRETS: [&str; 2] = [ACCOUNTS, PINS];
 /// The files in an install's folder that are the player's, the saves and the copy of the game (each a
 /// folder of its own) apart; and those of the user's own folder, which nobody shall take for the
 /// program's either. No package may have one of these names ([`crate::package`]).
-pub const PLAYERS: [&str; 8] = [
+pub const PLAYERS: [&str; 9] = [
     SETTINGS,
     KEYS,
     SCORES,
@@ -67,6 +67,7 @@ pub const PLAYERS: [&str; 8] = [
     PINS,
     "seats.toml",
     package::INSTALLS,
+    package::CLOSED,
 ];
 
 /// The variable that names the folder in the system's place.
@@ -77,18 +78,28 @@ const APP: &str = "hommage";
 
 /// This program's own install, where the player's files lie once it is set up: none for a build in a
 /// checkout, nor when `$H3_PLAYER_DIR` names another place for them.
-#[must_use]
-pub fn install() -> Option<PathBuf> {
+///
+/// # Errors
+/// [`package::here`]'s: the player's files are there, but it is not whole.
+pub fn install() -> Result<Option<PathBuf>, String> {
+    if is_named() {
+        Ok(None)
+    } else {
+        package::here()
+    }
+}
+
+/// Whether `$H3_PLAYER_DIR` names the folder of the player's files.
+fn is_named() -> bool {
     // An adapter's ambient input.
-    let named = std::env::var_os(FOLDER_VAR).is_some_and(|v| !v.is_empty());
-    package::here().filter(|_| !named)
+    std::env::var_os(FOLDER_VAR).is_some_and(|v| !v.is_empty())
 }
 
 /// The folder of the player's files that are not secret: the install's, else the user's own
 /// ([`own`]).
 ///
 /// # Errors
-/// [`own`]'s, where that is the one.
+/// [`own`]'s, where that is the one; [`install`]'s.
 pub fn home() -> Result<PathBuf, String> {
     /// Whether the install could be written at the first look: one start keeps to one folder.
     static WRITABLE: OnceLock<Result<(), String>> = OnceLock::new();
@@ -102,7 +113,7 @@ pub fn home() -> Result<PathBuf, String> {
             })
             .clone()
     };
-    home_of(install(), writable, own)
+    home_of(install()?, writable, own)
 }
 
 /// What is told when the install cannot be written, `why`: `own` stands in.
@@ -126,10 +137,11 @@ fn home_of(
 }
 
 /// Whether the player's files lie in this program's install now ([`home`]), and which that is.
-#[must_use]
-pub fn in_install() -> Option<PathBuf> {
-    let here = install()?;
-    (home().as_ref() == Ok(&here)).then_some(here)
+///
+/// # Errors
+/// [`install`]'s.
+pub fn in_install() -> Result<Option<PathBuf>, String> {
+    Ok(install()?.filter(|here| home().as_ref() == Ok(here)))
 }
 
 /// The user's own folder, made if it is not there yet.
@@ -254,7 +266,13 @@ pub fn settle(
 /// installation of the original's or this program's own install.
 #[must_use]
 pub fn foreign() -> bool {
-    std::env::current_dir().is_ok_and(|here| is_foreign(&here, install().as_deref()))
+    // Asked of the program itself: with the variable set its folder counts as little, or some of the
+    // player's files would be the install's and the others the named folder's. One that is not whole
+    // stops the start ([`home`]), and no file of another folder's hides that.
+    let Ok(here) = package::here() else {
+        return true;
+    };
+    std::env::current_dir().is_ok_and(|dir| is_foreign(&dir, here.as_deref()))
 }
 
 fn is_foreign(dir: &Path, install: Option<&Path>) -> bool {
@@ -380,5 +398,94 @@ mod tests {
             existing("Cargo.toml"),
             Ok(Some(PathBuf::from("Cargo.toml")))
         );
+    }
+
+    /// Set for this test's own program when [`said_in`] starts it.
+    const ASKED: &str = "H3_FOLDER_TEST";
+
+    /// Where a program in a package of its own finds the player's files: this test's own program, put
+    /// into one and started there ([`said_in`]).
+    #[test]
+    fn a_start_says_where_the_player_s_files_are() {
+        // An adapter's ambient input.
+        if std::env::var_os(ASKED).is_none() {
+            return;
+        }
+        for (name, place) in [
+            ("settings", file(SETTINGS)),
+            ("keys", file(KEYS)),
+            ("scores", file(SCORES)),
+            ("home", home()),
+            ("in install", in_install().map(Option::unwrap_or_default)),
+        ] {
+            let place = place.map_or_else(|e| format!("error: {e}"), |p| p.display().to_string());
+            println!("said {name}: {}", place.replace('\n', " "));
+        }
+    }
+
+    /// What this test's program, copied to `exe` and started in its folder with `own` as the folder the
+    /// variable names, says: the places in [`a_start_says_where_the_player_s_files_are`]'s order.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "this test's own program, in the scratch folder"
+    )]
+    fn said_in(exe: &Path, own: Option<&Path>) -> Vec<String> {
+        let here = exe.parent().unwrap();
+        let mut program = std::process::Command::new(exe);
+        program
+            .args(["--exact", "--nocapture"])
+            .arg("folder::tests::a_start_says_where_the_player_s_files_are")
+            .current_dir(here)
+            .env(ASKED, "1");
+        match own {
+            Some(own) => program.env(FOLDER_VAR, own),
+            None => program.env_remove(FOLDER_VAR),
+        };
+        let said = program.output().unwrap();
+        assert!(said.status.success(), "{said:?}");
+        let said = String::from_utf8(said.stdout).unwrap();
+        (said.lines())
+            .filter_map(|line| line.split_once("said ")?.1.split_once(": "))
+            .map(|(_, place)| place.to_owned())
+            .collect()
+    }
+
+    /// E22 M4 T8, the review's 6 and 7, by a real start.
+    #[test]
+    fn a_program_started_in_its_own_install_keeps_to_one_folder() {
+        let root = scratch("start").canonicalize().unwrap();
+        let (here, own) = (root.join("install"), root.join("own"));
+        let exe = here.join(if cfg!(windows) { "game.exe" } else { "game" });
+        package::tests::package(&here, "0.1.0", "hommage", &[]);
+        fs::copy(std::env::current_exe().unwrap(), &exe).unwrap();
+        install::begin(&here).unwrap();
+        for name in [SETTINGS, KEYS, SCORES] {
+            fs::write(here.join(name), "").unwrap();
+        }
+        let files = [SETTINGS, KEYS, SCORES];
+        // Its own files, though the list names the program otherwise.
+        let said = said_in(&exe, None);
+        let mine = files.map(|name| here.join(name).display().to_string());
+        assert_eq!(said[..3], mine);
+        assert_eq!(
+            said[3..],
+            [here.display().to_string(), here.display().to_string()]
+        );
+        // The variable moves all of them, wherever it is started.
+        let said = said_in(&exe, Some(&own));
+        let named = files.map(|name| own.join(name).display().to_string());
+        assert_eq!(said[..3], named);
+        assert_eq!(said[3..], [own.display().to_string(), String::new()]);
+        // Not whole: no other folder in its place.
+        fs::rename(here.join(package::FILES), here.join("list")).unwrap();
+        let said = said_in(&exe, None);
+        assert_eq!(said.len(), 5);
+        for place in said {
+            assert!(
+                place.starts_with("error: ") && place.contains(package::FILES),
+                "{place}"
+            );
+        }
+        fs::remove_dir_all(&root).unwrap();
     }
 }

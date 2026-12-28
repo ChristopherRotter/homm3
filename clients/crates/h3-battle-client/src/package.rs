@@ -12,6 +12,9 @@
 //!   ([`crate::folder::PLAYERS`]): one that does is refused whole, so an update can neither replace nor
 //!   remove one.
 //! - **The packages before the list** (0.1.0's trials) are told for what they are and refused.
+//! - **This program's own folder** ([`here`]) is one whatever its file is called now. One that lacks
+//!   its list, but has the player's files or a broken-off update in it, stops the start: another
+//!   folder's settings and saves in their place would look like theirs lost.
 //! - **Set up** ([`is_set_up`]) is an install with an `install.txt` in its folder
 //!   ([`crate::install::REMEMBERED`]): it goes where the folder goes.
 //! - **The folders set up** ([`INSTALLS`] in the user's own folder, the last one first): so that a new
@@ -25,7 +28,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use crate::work::{is_dir, is_file};
-use crate::{connect, folder, install, writes};
+use crate::{connect, folder, install, update, writes};
 
 /// The package's list of its own files, one of them.
 pub const FILES: &str = "FILES.txt";
@@ -45,7 +48,14 @@ pub const INSTALLS: &str = "installs.txt";
 /// Its first line.
 const HEADER: &str = "# The folders this program is set up in, the last one first.";
 
-/// The most folders kept there.
+/// The file of the user's own folder that lists the installs which cannot be written and with which
+/// the player goes on all the same.
+pub const CLOSED: &str = "installs-not-written.txt";
+
+const CLOSED_HEADER: &str =
+    "# Installs that cannot be written: your settings and saves lie in this folder instead.";
+
+/// The most folders kept in either.
 const KEPT: usize = 16;
 
 /// The most bytes read of a list, the most files in one, the longest name.
@@ -67,27 +77,22 @@ pub struct Package {
 }
 
 impl Package {
-    /// The package unpacked in `dir`.
+    /// The package unpacked in `dir`, by its list: a file of it may be missing, the program too (a
+    /// virus scanner took it, or the player gave it another name).
     ///
     /// # Errors
     /// There is none of this project's, or its list is not one to go by: the reason.
     pub fn at(dir: &Path) -> Result<Self, String> {
         let shown = dir.display();
         if dir.join(FILES).symlink_metadata().is_ok() {
-            let package = Self::read(&dir.join(FILES))?;
-            return if is_file(&dir.join(&package.program)) {
-                Ok(package)
-            } else {
-                let program = &package.program;
-                Err(format!("{shown}: not whole, {program} is missing"))
-            };
+            return Self::read(&dir.join(FILES));
         }
         Err(
             if is_file(&dir.join(crate::assets::PACKAGED).join("assets/base.toml")) {
+                // No word on that folder's removal: without a list nobody knows what else is in it.
                 format!(
                     "{shown}: an install of the first version, which has no list of its files ({FILES}) \
-                 and cannot be updated. Make a new install and delete that folder: your settings and \
-                 saves are not in it"
+                     and cannot be updated. Make a new install"
                 )
             } else {
                 format!("{shown}: no install of this program (no {FILES} in it)")
@@ -100,14 +105,14 @@ impl Package {
     /// # Errors
     /// It is not one to go by.
     pub(crate) fn read(path: &Path) -> Result<Self, String> {
-        text(path)
+        text(path, MOST)
             .ok_or_else(|| "it does not read".to_owned())
             .and_then(|text| Self::listed(&text))
             .map_err(|why| format!("{}: {why}", path.display()))
     }
 
     /// The package that `text`, a list of its files, tells.
-    fn listed(text: &str) -> Result<Self, String> {
+    pub(crate) fn listed(text: &str) -> Result<Self, String> {
         let mut lines = text.lines();
         if lines.next() != Some(FORM) {
             return Err("no list of a package of this program's".to_owned());
@@ -165,6 +170,45 @@ impl Package {
         })
     }
 
+    /// Whether `name` is one of its files. Windows takes names that differ in their letters' case
+    /// for one.
+    #[must_use]
+    pub fn names(&self, name: &str) -> bool {
+        self.files.iter().any(|file| {
+            if cfg!(windows) {
+                file.eq_ignore_ascii_case(name)
+            } else {
+                file == name
+            }
+        })
+    }
+
+    /// Whether nothing but its files, and the folders they lie in, is in the folder `dir`, which is
+    /// in no installation of the original's: only then may a player be told that it can go.
+    #[must_use]
+    pub fn is_alone_in(&self, dir: &Path) -> bool {
+        let mut folders = vec![(dir.to_path_buf(), String::new())];
+        while let Some((folder, before)) = folders.pop() {
+            let Ok(entries) = folder.read_dir() else {
+                return false;
+            };
+            for entry in entries {
+                let Ok(entry) = entry else { return false };
+                let (path, name) = (entry.path(), entry.file_name());
+                let Some(name) = name.to_str().map(|name| format!("{before}{name}")) else {
+                    return false;
+                };
+                let inside = format!("{name}/");
+                if is_dir(&path) && self.files.iter().any(|file| file.starts_with(&inside)) {
+                    folders.push((path, inside));
+                } else if !is_file(&path) || !self.names(&name) {
+                    return false;
+                }
+            }
+        }
+        writes::guard(dir).is_ok()
+    }
+
     /// The version as it is read.
     #[must_use]
     pub fn named(&self) -> String {
@@ -220,22 +264,45 @@ fn fits(name: &str) -> bool {
     name.len() <= LONG && folder.is_none_or(|first| first == DATA) && name.split('/').all(part_fits)
 }
 
-/// The text of the file `path` (no link), if it is one of a size to read.
-fn text(path: &Path) -> Option<String> {
+/// The text of the file `path` (no link), if it has at most `most` bytes.
+pub(crate) fn text(path: &Path, most: u64) -> Option<String> {
     let mut text = String::new();
     let file = is_file(path).then(|| File::open(path).ok()).flatten()?;
-    let read = file.take(MOST + 1).read_to_string(&mut text).ok()?;
-    (read as u64 <= MOST).then_some(text)
+    let read = file.take(most + 1).read_to_string(&mut text).ok()?;
+    (read as u64 <= most).then_some(text)
 }
 
 /// The folder of this program's own package, when it runs from an unpacked one (one with a list of
-/// its files): a build in a checkout has none.
-#[must_use]
-pub fn here() -> Option<PathBuf> {
+/// its files, under whatever name of its own); none for a build in a checkout.
+///
+/// # Errors
+/// It is one, by what else lies there, but its list does not read, or an update of it was broken off:
+/// the player's settings and saves are there, and nobody may go on as if they were not.
+pub fn here() -> Result<Option<PathBuf>, String> {
     // An adapter's ambient input.
-    let exe = std::env::current_exe().ok()?;
-    let dir = exe.parent()?;
-    Package::at(dir).ok().map(|_| dir.to_path_buf())
+    let exe = std::env::current_exe().ok();
+    exe.as_deref()
+        .and_then(Path::parent)
+        .map_or(Ok(None), here_in)
+}
+
+pub(crate) fn here_in(dir: &Path) -> Result<Option<PathBuf>, String> {
+    let why = match Package::at(dir) {
+        Ok(_) => return Ok(Some(dir.to_path_buf())),
+        Err(why) => why,
+    };
+    if update::is_there(dir) {
+        return Err(update::broken_off(dir));
+    }
+    let has = |name: &str| dir.join(name).symlink_metadata().is_ok();
+    if has(FILES) || has(install::REMEMBERED) {
+        return Err(format!(
+            "{why}\nThis is the program's own folder, and it is not whole. What is yours in it (settings, \
+             saves) is untouched. Take the file {FILES} out of this version's archive and put it there \
+             again"
+        ));
+    }
+    Ok(None)
 }
 
 /// Whether `a` and `b` are one folder.
@@ -283,7 +350,12 @@ pub fn is_set_up(dir: &Path) -> bool {
 /// The folders set up that the list in the user's folder `own` names, the last one first.
 #[must_use]
 pub fn installs(own: &Path) -> Vec<PathBuf> {
-    text(&own.join(INSTALLS))
+    listed_in(own, INSTALLS)
+}
+
+/// The folders that the file `file` of the user's folder `own` names.
+fn listed_in(own: &Path, file: &str) -> Vec<PathBuf> {
+    text(&own.join(file), MOST)
         .unwrap_or_default()
         .lines()
         .filter(|line| !line.trim().is_empty() && !line.starts_with('#'))
@@ -298,13 +370,17 @@ pub fn is_listed(own: &Path, dir: &Path) -> bool {
     installs(own).iter().any(|other| same(other, dir))
 }
 
-/// The install to propose for an update by the one in `here`: the last set up that is still there.
+/// The install to propose for an update by the one in `here`: the last set up that is still there, one
+/// whose update was broken off too.
 #[must_use]
 pub fn last(own: &Path, here: &Path) -> Option<(PathBuf, Package)> {
     installs(own)
         .into_iter()
         .filter(|dir| !same(dir, here) && writes::guard(dir).is_ok())
-        .find_map(|dir| Package::at(&dir).ok().map(|package| (dir, package)))
+        .find_map(|dir| {
+            let package = Package::at(&dir).ok().or_else(|| update::before(&dir))?;
+            Some((dir, package))
+        })
 }
 
 /// Puts `dir` first on the list in the user's folder `own`; what is gone leaves it.
@@ -312,22 +388,42 @@ pub fn last(own: &Path, here: &Path) -> Option<(PathBuf, Package)> {
 /// # Errors
 /// A path that is no line of text, or the file does not write.
 pub fn list(own: &Path, dir: &Path) -> Result<(), String> {
+    keep(own, (INSTALLS, HEADER), dir)
+}
+
+/// Whether the player goes on with the install in `dir` though it cannot be written: they were asked
+/// ([`go_on`]).
+#[must_use]
+pub fn goes_on(own: &Path, dir: &Path) -> bool {
+    (listed_in(own, CLOSED).iter()).any(|other| same(other, dir))
+}
+
+/// Keeps that answer.
+///
+/// # Errors
+/// [`list`]'s.
+pub fn go_on(own: &Path, dir: &Path) -> Result<(), String> {
+    keep(own, (CLOSED, CLOSED_HEADER), dir)
+}
+
+/// Puts `dir` first in the `file` (its first line `header`) of the user's folder `own`.
+fn keep(own: &Path, (file, header): (&str, &str), dir: &Path) -> Result<(), String> {
     let line = |dir: &Path| {
         let path = dir.to_str().filter(|p| !p.contains(['\n', '\r']));
         path.map(str::to_owned)
     };
     let first = line(dir)
         .ok_or_else(|| format!("{}: a path that cannot be kept as text", dir.display()))?;
-    let others = installs(own)
+    let others = listed_in(own, file)
         .into_iter()
         .filter(|other| !same(other, dir) && is_dir(other))
         .filter_map(|other| line(&other));
-    let lines: Vec<String> = [HEADER.to_owned(), first]
+    let lines: Vec<String> = [header.to_owned(), first]
         .into_iter()
         .chain(others)
         .take(KEPT + 1)
         .collect();
-    connect::write(&own.join(INSTALLS), &format!("{}\n", lines.join("\n")))
+    connect::write(&own.join(file), &format!("{}\n", lines.join("\n")))
 }
 
 #[cfg(test)]
@@ -383,8 +479,10 @@ pub(crate) mod tests {
                 (TARGET, program)
             );
             assert_eq!(there.files.len(), 6);
-            fs::remove_file(dir.join(program)).unwrap();
-            assert!(Package::at(&dir).unwrap_err().contains("not whole"));
+            // Its own folder all the same when a scanner took the program, or it has another name.
+            fs::rename(dir.join(program), dir.join("renamed")).unwrap();
+            assert_eq!(Package::at(&dir).unwrap(), there);
+            assert_eq!(here_in(&dir), Ok(Some(dir.clone())));
         }
         // One of the packages before the list, and what is none.
         let dir = root.join("before");
@@ -392,10 +490,83 @@ pub(crate) mod tests {
         fs::remove_file(dir.join(FILES)).unwrap();
         let before = Package::at(&dir).unwrap_err();
         assert!(before.contains("Make a new install"), "{before}");
+        // What else lies there nobody knows.
+        assert!(!before.contains("delete"), "{before}");
         let none = Package::at(&root).unwrap_err();
         assert!(none.contains("no install of this program"), "{none}");
         // A test's own program is in no package.
-        assert_eq!(here(), None);
+        assert_eq!(here(), Ok(None));
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    /// E22 M4 T8, the review's 6: going on from another folder, the settings and saves looked lost.
+    #[test]
+    fn a_program_s_own_folder_that_is_not_whole_stops_the_start() {
+        let root = scratch("whole");
+        package(&root, "0.1.0", "hommage", &[]);
+        let list = fs::read_to_string(root.join(FILES)).unwrap();
+        let lost = |why: &str| {
+            let told = here_in(&root).unwrap_err();
+            assert!(
+                told.contains(why) && told.contains("is untouched") && told.contains(FILES),
+                "{told}"
+            );
+        };
+        fs::write(root.join(FILES), "x").unwrap();
+        lost("no list of a package");
+        // The list gone: an install by the player's file in it, a build's folder without one.
+        fs::remove_file(root.join(FILES)).unwrap();
+        assert_eq!(here_in(&root), Ok(None));
+        fs::write(root.join(install::REMEMBERED), "").unwrap();
+        lost("");
+        // An update broken off, whatever else is there.
+        fs::remove_file(root.join(install::REMEMBERED)).unwrap();
+        fs::create_dir(root.join(update::WORK)).unwrap();
+        fs::write(root.join(update::WORK).join("about-this-update.txt"), "").unwrap();
+        let told = here_in(&root).unwrap_err();
+        assert!(told.contains("broken off") && told.contains("choose Update again"));
+        fs::write(root.join(FILES), list).unwrap();
+        assert_eq!(here_in(&root), Ok(Some(root.clone())));
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    /// The review's 1: a folder is called one to delete only if nothing else is in it.
+    #[test]
+    fn a_package_is_alone_when_nothing_but_its_files_is_there() {
+        let root = scratch("alone");
+        package(&root, "0.1.0", "hommage", &["data/clients/a.toml"]);
+        let package = Package::at(&root).unwrap();
+        assert!(package.is_alone_in(&root));
+        for other in ["notes.txt", "data/mine", "data/clients/b.toml", "saves/a"] {
+            let path = root.join(other);
+            let folder = path.parent().unwrap().exists();
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(&path, "x").unwrap();
+            assert!(!package.is_alone_in(&root), "{other}");
+            fs::remove_file(&path).unwrap();
+            if !folder {
+                // An empty folder may be somebody's too.
+                assert!(!package.is_alone_in(&root), "{other}");
+                fs::remove_dir(path.parent().unwrap()).unwrap();
+            }
+        }
+        #[cfg(unix)]
+        {
+            fs::remove_file(root.join("hommage")).unwrap();
+            std::os::unix::fs::symlink("/", root.join("hommage")).unwrap();
+            assert!(!package.is_alone_in(&root));
+            fs::remove_file(root.join("hommage")).unwrap();
+        }
+        // One of its files gone: the rest is still no more than it.
+        assert!(package.is_alone_in(&root));
+        // In an installation, or around one.
+        let game = scratch("alone-game");
+        install::tests::installation(&game);
+        self::package(&game.join("hommage"), "0.1.0", "hommage", &[]);
+        assert!(!package.is_alone_in(&game.join("hommage")));
+        assert!(!package.is_alone_in(&game));
+        assert!(!package.is_alone_in(&root.join("nowhere")));
+        fs::remove_dir_all(&game).unwrap();
         fs::remove_dir_all(&root).unwrap();
     }
 

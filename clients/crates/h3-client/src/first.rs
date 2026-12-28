@@ -13,7 +13,12 @@
 //!   ([`h3_battle_client::folder`]). In a folder it cannot or may not write (one in an installation
 //!   of Heroes III) it says so: it goes into another folder, or stays, reads the game in place and
 //!   keeps the player's files in the user's own folder.
-//! - **The answers are kept only once all are given**: a player who quits is asked again.
+//! - **The answers are kept only once all are given**: a player who quits is asked again. Nothing is
+//!   removed before the button for it is pressed, a copy broken off too.
+//! - **What the player had before** comes along, copied, when the install becomes the home of their
+//!   files ([`crate::brought`]); the last dialog says so.
+//! - **No folder is called one to delete** unless nothing but the package lies in it
+//!   ([`Package::is_alone_in`]): it may have been unpacked among the player's things, or into Heroes III.
 //!
 //! How a person is asked is a [`Person`]: the system's dialogs, a console where there are none
 //! ([`Player`]), a test's list of answers. *Provisional*: the words, all English as the program's
@@ -158,7 +163,7 @@ impl Setup {
         } else {
             match self.which(person)? {
                 Which::Here { copies } => copies,
-                Which::Moved(to) => return Ok(self.moved(person, to)),
+                Which::Moved(done) => return Ok(self.moved(person, done)),
                 Which::Quit => return Ok(Next::Quit),
             }
         };
@@ -173,12 +178,16 @@ impl Setup {
         } else {
             game
         };
-        self.keep(person, &read);
+        if let Some(brought) = self.keep(person, &read) {
+            let text = format!("{NAME} is ready in\n{}\n\n{brought}", self.here.display());
+            // No question: however it is closed, the game starts.
+            asked(person, None, &text, &[START]);
+        }
         Ok(Next::Read(read))
     }
 
     /// With everything settled: whether to go on though the player's files, which lie in this install,
-    /// cannot be written there any more.
+    /// cannot be written there any more. Asked once: a yes is kept in the user's own folder.
     #[must_use]
     pub fn goes_on(&self, person: &mut dyn Person) -> bool {
         if self.apart || !package::is_set_up(&self.here) {
@@ -187,13 +196,25 @@ impl Setup {
         let Err(why) = package::writable(&self.here) else {
             return true;
         };
+        if package::goes_on(&self.own, &self.here) {
+            return true;
+        }
         let text = folder::stands_in(&why, &self.own.display().to_string());
-        asked(person, None, &text, &[GO_ON, QUIT]) == GO_ON
+        if asked(person, None, &text, &[GO_ON, QUIT]) != GO_ON {
+            return false;
+        }
+        if let Err(e) = package::go_on(&self.own, &self.here) {
+            person.tell(&format!("not remembered: {e}"));
+        }
+        true
     }
 
-    /// Keeps the answers: `read`, the files' folder, and that this install is set up.
-    pub fn keep(&self, person: &mut dyn Person, read: &Path) {
+    /// Keeps the answers: `read`, the files' folder, and that this install is set up; the line about the
+    /// player's files of before that were copied into it.
+    pub fn keep(&self, person: &mut dyn Person, read: &Path) -> Option<String> {
         let home = self.home();
+        let becomes = home == self.here && !package::is_set_up(home);
+        let brought = becomes.then(|| self.bring(person, home)).flatten();
         match install::remember(home, read) {
             Ok(file) => person.tell(&format!(
                 "{}: remembered in {}",
@@ -204,6 +225,15 @@ impl Setup {
         }
         self.list(person, &self.here);
         person.tell(&format!("your settings and saves: {}", home.display()));
+        brought
+    }
+
+    /// Copies what the player had before into the install in `to`, before that is set up, so that a start
+    /// stopped here does it once more.
+    fn bring(&self, person: &mut dyn Person, to: &Path) -> Option<String> {
+        let brought = crate::brought::bring(&self.own, to)?;
+        person.tell(&brought);
+        Some(brought)
     }
 
     /// Puts the install in `dir` on the user's list.
@@ -240,8 +270,8 @@ impl Setup {
                 NEW => return Ok(self.stay(person)),
                 UPDATE => {
                     let last = last.as_ref().map(|(dir, _)| dir.clone());
-                    if let Some(to) = self.update(person, last) {
-                        return Ok(Which::Moved(to));
+                    if let Some(done) = self.update(person, last) {
+                        return Ok(Which::Moved(done));
                     }
                 }
                 _ => return Ok(Which::Quit),
@@ -249,9 +279,8 @@ impl Setup {
         }
     }
 
-    /// Updates the install in the folder `last`, or in one the player chooses: that folder; none to
-    /// go back.
-    fn update(&self, person: &mut dyn Person, last: Option<PathBuf>) -> Option<PathBuf> {
+    /// Updates the install in the folder `last`, or in one the player chooses; none to go back.
+    fn update(&self, person: &mut dyn Person, last: Option<PathBuf>) -> Option<Moved> {
         const OLDER: &str = "The folder of the older install";
         let mut folder = match last {
             Some(last) => last,
@@ -262,8 +291,9 @@ impl Setup {
                 Ok(update) => update,
                 Err(why) => {
                     let text = format!("Choose the folder of an older install of {NAME}.");
-                    match asked(person, Some(why), &text, &[OTHER, BACK]) {
+                    match asked(person, Some(why), &text, &[OTHER, AGAIN, BACK]) {
                         OTHER => folder = person.folder(OLDER)?,
+                        AGAIN => {}
                         _ => return None,
                     }
                     continue;
@@ -298,9 +328,9 @@ impl Setup {
                     }
                 }
                 pressed if pressed == word => match self.put(person, &update) {
-                    Ok(()) => return Some(update.folder().to_path_buf()),
+                    Ok(done) => return Some(done),
                     Err(why) => {
-                        let text = "Nothing was updated.";
+                        let text = "The update was not made.";
                         match asked(person, Some(why), text, &[AGAIN, BACK]) {
                             AGAIN => {}
                             _ => return None,
@@ -318,17 +348,18 @@ impl Setup {
     ///
     /// # Errors
     /// [`Update::make`]'s.
-    pub fn put(&self, person: &mut dyn Person, update: &Update) -> Result<(), String> {
+    pub fn put(&self, person: &mut dyn Person, update: &Update) -> Result<Moved, String> {
         if let Some(left) = update.make()? {
             person.tell(&left);
         }
         let to = update.folder();
         person.tell(&format!("{}: version {}", to.display(), update.new.named()));
-        if !self.apart
-            && !package::is_set_up(to)
-            && let Err(e) = install::begin(to)
-        {
-            person.tell(&format!("not remembered: {e}"));
+        let mut brought = None;
+        if !self.apart && !package::is_set_up(to) {
+            brought = self.bring(person, to);
+            if let Err(e) = install::begin(to) {
+                person.tell(&format!("not remembered: {e}"));
+            }
         }
         self.list(person, to);
         let before = [
@@ -340,16 +371,27 @@ impl Setup {
                 person.tell(&line);
             }
         }
-        Ok(())
+        Ok(Moved {
+            to: to.to_path_buf(),
+            brought,
+        })
     }
 
-    /// The program is in the folder `to` now: is it started?
-    fn moved(&self, person: &mut dyn Person, to: PathBuf) -> Next {
-        let text = format!(
-            "{NAME} is ready in\n{}\n\nStart it there from now on. You can delete this folder:\n{}",
-            to.display(),
-            self.here.display()
+    /// The program is in another folder now: is it started?
+    fn moved(&self, person: &mut dyn Person, Moved { to, brought }: Moved) -> Next {
+        let mut text = format!(
+            "{NAME} is ready in\n{}\n\nStart it there from now on.",
+            to.display()
         );
+        if Package::at(&self.here).is_ok_and(|package| package.is_alone_in(&self.here)) {
+            text.push_str(&format!(
+                " You can delete this folder:\n{}",
+                self.here.display()
+            ));
+        }
+        if let Some(brought) = brought {
+            text.push_str(&format!("\n\n{brought}"));
+        }
         match asked(person, None, &text, &[START, QUIT]) {
             START => Next::Start(to),
             _ => Next::Quit,
@@ -375,9 +417,9 @@ impl Setup {
                     };
                     let place = update::place_in(&chosen, &self.here);
                     let done = Update::into_new(&self.here, &place)
-                        .and_then(|update| self.put(person, &update).map(|()| update));
+                        .and_then(|update| self.put(person, &update));
                     match done {
-                        Ok(update) => return Which::Moved(update.folder().to_path_buf()),
+                        Ok(done) => return Which::Moved(done),
                         Err(e) => why = e,
                     }
                 }
@@ -429,7 +471,7 @@ impl Setup {
     /// read, none to quit.
     fn offer(&self, person: &mut dyn Person, game: &Path) -> Option<PathBuf> {
         let target = self.copy();
-        let mut why = copy::clean(&target).err();
+        let mut why = None;
         let plan = match copy::Plan::of(game) {
             Ok(plan) => plan,
             Err(e) => {
@@ -473,9 +515,16 @@ enum Which {
     Here {
         copies: bool,
     },
-    /// The program is in this folder now.
-    Moved(PathBuf),
+    Moved(Moved),
     Quit,
+}
+
+/// The program is in another folder now.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Moved {
+    pub to: PathBuf,
+    /// The line about the player's files of before that were copied there.
+    pub brought: Option<String>,
 }
 
 /// Whether a person is there to be asked: at a console, with a driver that shows something. A
@@ -630,6 +679,8 @@ mod tests {
     struct Script {
         answers: VecDeque<(&'static str, Answer)>,
         told: Vec<String>,
+        /// The question asked last.
+        asked: String,
         /// The copy is stopped at the first piece, once.
         stops: bool,
     }
@@ -662,6 +713,7 @@ mod tests {
 
     impl Person for Script {
         fn choose(&mut self, text: &str, buttons: &[&str]) -> Option<usize> {
+            text.clone_into(&mut self.asked);
             // As the old message boxes of Windows have room for.
             assert!(buttons.iter().all(|word| word.len() <= 13), "{buttons:?}");
             match self.next(text) {
@@ -924,6 +976,7 @@ mod tests {
         let (root, game, new) = scratch("rest", true);
         let old = setup(&root, "old", vec![game.clone()]);
         package(&old.here, "0.1.0", PROGRAM);
+        let theirs = root.join("theirs");
         let mut person = Script::new([
             ("New install", Press(UPDATE)),
             // Heroes III itself, a folder with nothing, then the right one, with a file in the way.
@@ -932,15 +985,22 @@ mod tests {
             ("older install", Folder(root.clone())),
             ("no install of this program", Press(OTHER)),
             ("older install", Folder(old.here.clone())),
-            ("0.1.0 to 0.2.0", Press(UPDATE)),
             ("in the way", Press(AGAIN)),
+            ("in the way", Press(OTHER)),
+            ("older install", Folder(theirs.clone())),
+            ("0.1.0 to 0.2.0", Press(UPDATE)),
+            ("is not the program's", Press(AGAIN)),
             ("0.1.0 to 0.2.0", Press(OTHER)),
             ("older install", NoFolder),
             ("0.1.0 to 0.2.0", Press(BACK)),
             ("New install", Press(QUIT)),
         ]);
         fs::write(old.here.join(update::WORK), "x").unwrap();
+        // One with a file of the player's that the new version has too.
+        package(&theirs, "0.1.0", "h3-client.exe");
+        fs::write(theirs.join(PROGRAM), "mine").unwrap();
         assert_eq!(new.ask(&mut person), Ok(Next::Quit));
+        assert_eq!(fs::read(theirs.join(PROGRAM)).unwrap(), b"mine");
         assert!(person.answers.is_empty());
         assert_eq!(Package::at(&old.here).unwrap().named(), "0.1.0");
         fs::remove_file(old.here.join(update::WORK)).unwrap();
@@ -1019,11 +1079,162 @@ mod tests {
         let moved = self::setup(&root, "HoMM 3/moved", Vec::new());
         fs::rename(&setup.here, &moved.here).unwrap();
         assert_eq!(moved.settled(), Some((game, How::Remembered)));
-        for (answer, goes_on) in [(Press(GO_ON), true), (Press(QUIT), false), (Close, false)] {
+        for (answer, goes_on) in [(Press(QUIT), false), (Close, false), (Press(GO_ON), true)] {
             let mut person = Script::new([("until it can be written again", answer)]);
             assert_eq!(moved.goes_on(&mut person), goes_on);
         }
+        // Kept, for this install alone.
+        assert!(moved.goes_on(&mut Script::default()));
+        let other = self::setup(&root, "HoMM 3/other", Vec::new());
+        fs::create_dir(&other.here).unwrap();
+        fs::write(other.here.join("install.txt"), "").unwrap();
+        let mut person = Script::new([("until it can be written again", Press(QUIT))]);
+        assert!(!other.goes_on(&mut person));
         assert_eq!(moved.home(), moved.own);
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    /// E22 M4 T8, the review's 1: the folder of Heroes III, or the one of all downloads, was called one
+    /// to delete when the package's files lay straight in it.
+    #[test]
+    fn no_folder_with_anything_else_in_it_is_called_one_to_delete() {
+        const DELETE: &str = "You can delete this folder";
+        let (root, game, new) = scratch("straight", true);
+        let straight = setup(&root, "HoMM 3", vec![game.clone()]);
+        package(&straight.here, "0.2.0", PROGRAM);
+        let downloads = setup(&root, "Downloads", vec![game.clone()]);
+        package(&downloads.here, "0.2.0", PROGRAM);
+        fs::write(downloads.here.join("a letter.txt"), "x").unwrap();
+        for (from, called) in [(&straight, false), (&downloads, false), (&new, true)] {
+            // As an update of an older one.
+            let old = root.join("old");
+            package(&old, "0.1.0", PROGRAM);
+            let mut person = Script::new([
+                ("New install", Press(UPDATE)),
+                ("older install", Folder(old.clone())),
+                ("0.1.0 to 0.2.0", Press(UPDATE)),
+                ("is ready in", Close),
+            ]);
+            assert_eq!(from.ask(&mut person), Ok(Next::Quit));
+            assert_eq!(person.asked.contains(DELETE), called, "{}", person.asked);
+            fs::remove_dir_all(&old).unwrap();
+            fs::remove_dir_all(&from.own).unwrap();
+        }
+        // As a new install elsewhere.
+        let mut person = Script::new([
+            ("New install", Press(NEW)),
+            ("in an installation of Heroes III", Press(OTHER)),
+            ("folder for the program", Folder(root.join("place"))),
+            ("is ready in", Close),
+        ]);
+        assert_eq!(straight.ask(&mut person), Ok(Next::Quit));
+        assert!(root.join("place").join(PROGRAM).is_file());
+        assert!(!person.asked.contains("delete"), "{}", person.asked);
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    /// The review's 5: what a build before the install had made in the user's own folder was gone from
+    /// view.
+    #[test]
+    fn what_the_player_had_comes_along_once() {
+        let (root, game, setup) = scratch("brought", true);
+        let had = |own: &Path| {
+            fs::create_dir_all(own.join("games")).unwrap();
+            for (name, text) in [
+                ("settings.toml", "mine"),
+                ("accounts.txt", "secret"),
+                ("games/a.GM1", crate::save::BEGINS),
+            ] {
+                fs::write(own.join(name), text).unwrap();
+            }
+        };
+        had(&setup.own);
+        let new = || {
+            [
+                ("New install", Press(NEW)),
+                ("found in", Press(USE)),
+                ("Read in place", Press(IN_PLACE)),
+            ]
+        };
+        let brought = "settings.toml, a saved game.";
+        let mut person = Script::new(new().into_iter().chain([(brought, Press(START))]));
+        assert_eq!(setup.ask(&mut person), Ok(Next::Read(game.clone())));
+        assert!(person.answers.is_empty());
+        for (name, there) in [
+            ("settings.toml", true),
+            ("saves/a.GM1", true),
+            ("accounts.txt", false),
+        ] {
+            assert_eq!(setup.here.join(name).is_file(), there, "{name}");
+        }
+        assert!(
+            setup.own.join("settings.toml").is_file() && setup.own.join("games/a.GM1").is_file()
+        );
+        // Deleted, and the questions asked again since the game is gone: it stays deleted.
+        fs::remove_file(setup.here.join("saves/a.GM1")).unwrap();
+        fs::write(
+            setup.here.join("install.txt"),
+            root.join("gone").to_str().unwrap(),
+        )
+        .unwrap();
+        let mut person =
+            Script::new([("found in", Press(USE)), ("Read in place", Press(IN_PLACE))]);
+        assert_eq!(setup.ask(&mut person), Ok(Next::Read(game)));
+        assert!(!setup.here.join("saves/a.GM1").exists());
+
+        // An install never set up, by its update: said in the last dialog, and not once more at its start.
+        let (root, game, new) = scratch("brought", true);
+        had(&new.own);
+        let old = self::setup(&root, "old", vec![game.clone()]);
+        package(&old.here, "0.1.0", PROGRAM);
+        let mut person = Script::new([
+            ("New install", Press(UPDATE)),
+            ("older install", Folder(old.here.clone())),
+            ("0.1.0 to 0.2.0", Press(UPDATE)),
+            (brought, Close),
+        ]);
+        assert_eq!(new.ask(&mut person), Ok(Next::Quit));
+        assert!(old.here.join("saves/a.GM1").is_file() && !new.here.join("saves").exists());
+        let mut person =
+            Script::new([("found in", Press(USE)), ("Read in place", Press(IN_PLACE))]);
+        assert_eq!(old.ask(&mut person), Ok(Next::Read(game)));
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    /// The review's 8: the question alone cleared a copy that lacked one file, with the player's maps.
+    #[test]
+    fn a_copy_is_cleared_by_no_question_and_never_with_the_player_s_maps() {
+        let (root, game, setup) = scratch("maps", true);
+        let start = || [("New install", Press(NEW)), ("found in", Press(USE))];
+        let mut person = Script::new(start().into_iter().chain([("Copy", Press(COPY))]));
+        setup.ask(&mut person).unwrap();
+        let mine = setup.copy().join("Maps/mine.h3m");
+        fs::create_dir_all(mine.parent().unwrap()).unwrap();
+        fs::write(&mine, "mine").unwrap();
+        fs::remove_file(setup.copy().join("Data/H3bitmap.lod")).unwrap();
+        for answer in [Press(QUIT), Close, Press(IN_PLACE)] {
+            let mut person = Script::new([
+                ("is gone", Press(USE)),
+                ("Read in place", Press(COPY)),
+                ("Move what is yours in it elsewhere", answer),
+            ]);
+            setup.ask(&mut person).unwrap();
+            assert!(mine.is_file() && setup.copy().join("Heroes3.exe").is_file());
+            install::remember(&setup.here, &setup.copy()).unwrap();
+        }
+        // One broken off stays until the copy is wanted.
+        let part = setup.here.join("game.part");
+        fs::remove_dir_all(setup.copy()).unwrap();
+        fs::create_dir(&part).unwrap();
+        fs::write(part.join(copy::ABOUT), "").unwrap();
+        let ask = |answer| Script::new([("is gone", Press(USE)), ("Read in place", answer)]);
+        assert_eq!(setup.ask(&mut ask(Press(QUIT))), Ok(Next::Quit));
+        assert!(part.is_dir());
+        assert_eq!(
+            setup.ask(&mut ask(Press(COPY))),
+            Ok(Next::Read(setup.copy()))
+        );
+        assert!(!part.exists() && game.is_dir());
         fs::remove_dir_all(&root).unwrap();
     }
 

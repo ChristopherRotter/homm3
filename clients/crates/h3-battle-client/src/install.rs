@@ -121,7 +121,7 @@ pub fn find(given: Option<&Path>) -> Result<(PathBuf, How), Missing> {
 
 /// The installation remembered, there or not; none when none is.
 fn kept() -> Option<PathBuf> {
-    kept_in(folder::install().as_deref(), &folder::own().ok()?)
+    kept_in(folder::install().ok()?.as_deref(), &folder::own().ok()?)
 }
 
 /// The installation remembered in the install `here`, else in the user's folder `own` (an install
