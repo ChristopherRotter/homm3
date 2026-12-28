@@ -95,8 +95,9 @@ fn the_box_after_the_viewer_s_last_hero_fell_in_another_s_turn_shows_the_mouse()
 #[test]
 fn another_s_pickup_in_sight_leaves_the_mouse_as_it_was() {
     // `ai-walk`'s computer takes an object at its walk's end in the viewer's sight, its turn left
-    // open. In a server's view the mouse is the viewer's through the dissolve and after it; on this
-    // machine's own computers' turns it stays hidden as their steps left it.
+    // open. In a server's view (E24 M8 T11) the object is gone at once, nothing dissolved, the mouse
+    // the viewer's; on this machine's own computers' turns it dissolves, the mouse hidden as their
+    // steps left it.
     let (mut start, actions, ..) = computing("ai-walk");
     takes(
         &mut start.turns[0].walks[0],
@@ -117,10 +118,11 @@ fn another_s_pickup_in_sight_leaves_the_mouse_as_it_was() {
                 .unwrap();
             if l.dissolving.is_some() {
                 dissolved = t;
-                assert_eq!(l.cursor.shown, others, "{t} ms");
+                assert!(!l.cursor.shown, "{t} ms");
             }
+            assert!(l.cursor.shown || !others, "{t} ms");
         }
-        assert!(dissolved > 0 && l.ai.is_some());
+        assert!((dissolved > 0) != others && l.ai.is_some());
         assert_eq!(l.drawn.gone.len(), 1);
         assert_eq!(l.cursor.shown, others);
     }

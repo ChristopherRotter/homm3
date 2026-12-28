@@ -22,21 +22,21 @@ use crate::remote::tests::{rules as host_rules, uploaded_pair};
 use crate::window::{Ended, Session as _, grafted};
 
 /// A server's view as the window keeps it.
-struct View<'a> {
-    painter: Painter<'a>,
-    start: Start,
-    replay: Replay,
+pub(super) struct View<'a> {
+    pub(super) painter: Painter<'a>,
+    pub(super) start: Start,
+    pub(super) replay: Replay,
     /// Each of the start's heroes' map hero.
     ids: Vec<(u16, usize)>,
     /// The turns grafted on that the record no longer lists.
     vanished: usize,
     /// The change shown last.
-    t: u32,
+    pub(super) t: u32,
 }
 
 impl<'a> View<'a> {
     /// `viewed`'s view from its record so far, no Move Reminder.
-    fn new(assets: &'a Assets<'a>, viewed: &Viewed<'_, Remote>) -> Self {
+    pub(super) fn new(assets: &'a Assets<'a>, viewed: &Viewed<'_, Remote>) -> Self {
         let (record, live) = viewed.record().unwrap();
         let label = "Red's view".to_owned();
         let (setup, ids) = paint::for_live(assets, (record, viewed.rules(), live), label).unwrap();
@@ -62,7 +62,7 @@ impl<'a> View<'a> {
     }
 
     /// Every change up to `until` drawn by the painter.
-    fn show(&mut self, until: u32) {
+    pub(super) fn show(&mut self, until: u32) {
         while let Some(change) = self.replay.after(self.t, until - self.t).unwrap() {
             (self.painter)
                 .screen(&change.drawn, change.buttons, change.cursor)
@@ -73,7 +73,7 @@ impl<'a> View<'a> {
     }
 
     /// What the session told since grafted on at the millisecond after the last shown.
-    fn graft(&mut self, viewed: &Viewed<'_, Remote>) -> Result<Vec<NextTurn>, String> {
+    pub(super) fn graft(&mut self, viewed: &Viewed<'_, Remote>) -> Result<Vec<NextTurn>, String> {
         let (record, live) = viewed.record().unwrap();
         let turns = paint::live_turns(
             &mut self.painter,
@@ -90,14 +90,17 @@ impl<'a> View<'a> {
         if !added.is_empty() {
             match self.replay.turns_asked() {
                 Some(t) => self.replay.add_turns(t, &added),
-                None => self.replay.grow_turns(self.t + 1, &added),
+                None => {
+                    self.replay.grow_turns(self.t + 1, &added);
+                    self.start.host.get_or_insert_default().grafts = self.replay.grafts().clone();
+                }
             }
         }
         Ok(added)
     }
 
     /// Red's End Turn at the next milliseconds, played by the session: the view waits.
-    fn end_turn(&mut self, viewed: &mut Viewed<'_, Remote>) {
+    pub(super) fn end_turn(&mut self, viewed: &mut Viewed<'_, Remote>) {
         self.replay.give(self.t + 1, Action::Key(Hotkey::EndTurn));
         self.replay.give(self.t + 2, Action::KeyUp(Hotkey::EndTurn));
         self.show(self.t + 3);
@@ -107,13 +110,13 @@ impl<'a> View<'a> {
 }
 
 /// `viewed` waiting on until its record tells what `told` looks for.
-fn waited_for(viewed: &mut Viewed<'_, Remote>, told: impl Fn(&Played) -> bool) {
+pub(super) fn waited_for(viewed: &mut Viewed<'_, Remote>, told: impl Fn(&Played) -> bool) {
     waited(viewed, told, false);
 }
 
 /// `viewed` waiting on until its next turn came, its record's `turns`th: the turn's frame comes
 /// after the events that begin it.
-fn turn_came(viewed: &mut Viewed<'_, Remote>, turns: usize) {
+pub(super) fn turn_came(viewed: &mut Viewed<'_, Remote>, turns: usize) {
     waited(viewed, |p| p.turns.len() == turns, true);
 }
 
@@ -134,7 +137,7 @@ fn waited(viewed: &mut Viewed<'_, Remote>, told: impl Fn(&Played) -> bool, turn:
 }
 
 /// The tiles of the row `y` from `from` to `to`, `from` left out.
-fn row(from: u16, to: u16, y: u16) -> Vec<WirePos> {
+pub(super) fn row(from: u16, to: u16, y: u16) -> Vec<WirePos> {
     let tiles: Vec<u16> = if from < to {
         (from + 1..=to).collect()
     } else {
@@ -260,6 +263,103 @@ fn the_others_turns_graft_on_after_the_view_drew_their_pickup_and_their_return_i
         view.show(view.t + 1_000);
         let shown = view.replay.at(view.t).unwrap();
         assert!(!shown.drawn.waiting && shown.drawn.gone.contains(&taken[0].1));
+    });
+}
+
+#[test]
+fn another_player_s_hero_beside_the_viewer_s_stands_there_as_the_viewer_chooses_his_own() {
+    // The hand kit `m6b`'s find (E24 M8, design-m8 §8.24; `adventure_hero_stop` 0x481142 at a remote
+    // step's end): Red waits; Blue's hero walks beside Red's in Red's sight; Red clicks his own in
+    // his list, then the minimap, then his own again: each hero on its own tile, where Blue's was
+    // drawn at the view's middle over Red's. Since E24 M8 T11 (MCL-Q336) no walk moves the view; both
+    // show again as Red's turn comes, the view on the walker. On the installation; skipped without
+    // it.
+    let text = "size = 36\nterrain = \"grass\"\n\
+        heroes = [{ at = [5, 5], class = 2 }, { at = [9, 5], owner = 1 }]\n\
+        towns = [{ at = [25, 30], faction = 0, owner = 0, buildings = \"fort\" }, \
+        { at = [31, 12], faction = 0, owner = 1, buildings = \"fort\" }]\n\
+        view = [0, 0, 0]\n";
+    crate::script::tests::with_assets(|assets| {
+        let file = MapFile::with("online-graft-beside", text, &[CASTLE]);
+        let (mut online, blue, _host) = uploaded_pair("online-graft-beside", &file.0, None);
+        let (red_p, blue_p) = (PlayerId::new(0), PlayerId::new(1));
+        let mut blue = blue.seated();
+        let rules = host_rules();
+        let map = PathBuf::from("game 1");
+        let mut kept = Kept::default();
+        let mut viewed = online_view(&mut online, (&map, &rules), (red_p, 0), &mut kept);
+        assert!(viewed.tick(0).unwrap());
+        let mut view = View::new(assets, &viewed);
+        view.show(200);
+        view.end_turn(&mut viewed);
+        let mut walks = |view: &mut View<'_>, tiles: Vec<WirePos>, ends: usize| {
+            for _ in 0..1_000 {
+                blue.listen().unwrap();
+                if blue.turn() == Some(blue_p) {
+                    break;
+                }
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            let theirs = hero(&blue, blue_p).0;
+            assert_eq!(blue.play(blue_p, walk(theirs, tiles)).unwrap(), None);
+            waited_for(&mut viewed, |p| {
+                p.others.last().is_some_and(|o| {
+                    o.open && o.walks.iter().map(|w| w.ends.len()).sum::<usize>() >= ends
+                })
+            });
+            view.graft(&viewed).unwrap();
+            view.show(view.t + 3_000);
+        };
+        // The map as shown: its corner, and every hero on its own tile, none at the view's middle.
+        let stand = |view: &mut View<'_>| {
+            let drawn = view.replay.at(view.t).unwrap().drawn;
+            assert!(drawn.waiting && drawn.lifted.is_none() && !drawn.hidden);
+            assert_eq!(drawn.offset, [0, 0]);
+            let tiles: Vec<_> = drawn.heroes.iter().map(|h| (h.at.x, h.at.y)).collect();
+            (drawn.view.x, drawn.view.y, tiles)
+        };
+        walks(&mut view, row(9, 6, 5), 1);
+        let beside = vec![(5, 5), (6, 5)];
+        assert_eq!(stand(&mut view), (5 - 9, 5 - 8, beside.clone()));
+        // The first slot of the hero list; a place of the minimap.
+        let clicks = |view: &mut View<'_>, given: &[Action]| {
+            for &action in given {
+                view.replay.give(view.t + 1, action);
+                view.show(view.t + 1);
+            }
+            view.show(view.t + 400);
+        };
+        let own = [Action::Click([641, 228])];
+        clicks(&mut view, &own);
+        assert_eq!(stand(&mut view), (5 - 9, 5 - 8, beside.clone()));
+        let minimap = [700, 100];
+        clicks(
+            &mut view,
+            &[Action::Press(minimap), Action::Release(minimap)],
+        );
+        let (x, y, tiles) = stand(&mut view);
+        assert_eq!(tiles, beside);
+        assert!((x, y) != (5 - 9, 5 - 8) && (x, y) != (6 - 9, 5 - 8));
+        // The next walk leaves the view where the minimap put it, the hero on its new tile.
+        let south = vec![WirePos {
+            x: 6,
+            y: 6,
+            level: 0,
+        }];
+        walks(&mut view, south, 2);
+        assert_eq!(stand(&mut view), (x, y, vec![(5, 5), (6, 6)]));
+        // Blue's End Turn: its walks again from where it stood, the view on it, then Red's day.
+        assert_eq!(blue.play(blue_p, GameCommand::EndTurn {}).unwrap(), None);
+        turn_came(&mut viewed, 2);
+        view.graft(&viewed).unwrap();
+        let shown = super::missed::shown_again(&mut view);
+        let tiles: Vec<_> = shown.iter().map(|w| w.tile).collect();
+        assert_eq!(tiles, [(8, 5), (7, 5), (6, 5), (6, 6)]);
+        assert!(shown.iter().all(|w| w.crest == 1 && w.centred));
+        let day = view.replay.at(view.t).unwrap().drawn;
+        assert!(!day.waiting && !day.replaying);
+        assert_eq!((day.view.x, day.view.y), (5 - 9, 5 - 8));
+        assert_eq!((day.heroes[1].at.x, day.heroes[1].at.y), (6, 6));
     });
 }
 

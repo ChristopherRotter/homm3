@@ -1386,8 +1386,8 @@ sample = "terrain track (music_track_names)"
 what = "the music volume raised from 0 on the map: the hero's terrain's track"
 area = "adventure"
 owner = "map-client (E24)"
-status = "missing"
-where = "not found in the client"
+status = "built"
+where = "clients/crates/h3-map-client/src/audio.rs (Player::set_volumes: the track the setting of 0 silenced, else the map's last)"
 
 [[site]]
 va = 0x59FC63

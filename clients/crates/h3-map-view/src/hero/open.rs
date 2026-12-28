@@ -206,6 +206,17 @@ pub(crate) enum Asked {
         /// The position.
         at: u16,
     },
+    /// A drop's question where what lay there stays in hand (E24 M6 T9, HER-ART-009: the
+    /// meeting's, `meeting::Open::steps`): at its yes the assembly is a step of the held artifact's,
+    /// taken from `from`, after the drop.
+    InHand {
+        /// Where the first of them was taken from.
+        from: ArtifactAt,
+        /// The hero dropped on.
+        hero: u16,
+        /// The position.
+        at: u16,
+    },
 }
 
 impl Asked {

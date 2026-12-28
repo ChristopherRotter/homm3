@@ -111,7 +111,8 @@ impl Loop {
             && self.gating.is_none()
             && self.shipyarding.is_none()
             && !self.under_dialog(t);
-        let asked = self.walk_asked.is_some()
+        let asked = self.dialog_asked.is_some()
+            || self.walk_asked.is_some()
             || self.answer_asked.is_some()
             || self.level_asked.is_some()
             || self.revisit_asked.is_some()

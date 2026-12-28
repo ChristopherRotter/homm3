@@ -236,11 +236,11 @@ fn a_hire_dialog_is_answered_through_the_env() {
 /// host's take-over; v39 since E09 T82, a hero's dig; v40 since E09 T90b, a town screen's
 /// switch; v41 since E24 M8 T6c, a player's Quick Combat setting; v42 since E12 T39, a flight with
 /// its stop; v43 since E12 T44, a map garrison's slot without its object index; v44 since E12
-/// T46, a specialist's upgrade away from a town; v45 since E24 M6 T9, a network game's): a recorded game of a hire dialog's answers, a
+/// T46, a specialist's upgrade away from a town; v45 since E24 M6 T9, a network game's; v46 since then a held artifact's steps): a recorded game of a hire dialog's answers, a
 /// purchase and its `Close`, verifies (endless, as the env's game is until E10 T6b).
 #[test]
 fn a_replay_records_a_hire_dialogs_answers() {
-    assert_eq!(replay::REPLAY_FORMAT_VERSION, 45);
+    assert_eq!(replay::REPLAY_FORMAT_VERSION, 46);
     let (mut env, mut commands) = hired("t:several");
     for action in [Action::hire(2), Action::decline()] {
         let (_, command) = env.step_decoded(RED, action, &mut Vec::new()).unwrap();

@@ -491,6 +491,7 @@ fn the_walks_frames_are_m2_t3bs() {
             "popup-visions",
             "game-walk",
             "game-day",
+            "game-path",
             "game-finds",
             "game-asks",
             "game-gain-yes",
@@ -3326,9 +3327,11 @@ mod ends;
 mod finds;
 mod flags;
 mod gates;
+mod goals;
 mod hosted;
 mod levels;
 mod minimap;
+mod missed;
 mod moves;
 mod notices;
 mod opened;
@@ -3350,6 +3353,7 @@ mod turns;
 mod visits;
 mod waiting;
 mod walk_music;
+mod walkers;
 mod worlds;
 
 #[test]

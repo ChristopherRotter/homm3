@@ -41,7 +41,9 @@ use h3_assets::fnt::Font;
 use h3_render::Bugs;
 use h3_ui::ui::State;
 
-use super::{Advanced, BEGIN, BUILT_KEY, Did, Ended, Open, Over, Record, Scenario, UNLIMITED};
+use super::{
+    Advanced, BEGIN, BUILT_KEY, Did, Ended, Entry, Open, Over, Record, Scenario, UNLIMITED,
+};
 use crate::message::{self, MessageBox, MessageLayout, Style};
 use crate::shell::menu::BOX_PLAYER;
 
@@ -106,10 +108,11 @@ impl Scenario {
     }
 
     /// The save the load mode's Load ended the screen with (E27 M4 T4b2): its file's name, for the
-    /// adapter to load; none in a new game's screen or with no save selected.
+    /// adapter to load; none in a new game's screen, in a network game's (its server loads it) or
+    /// with no save selected.
     #[must_use]
     pub fn loaded(&self) -> Option<&str> {
-        self.loading.as_ref()?;
+        self.loading.as_ref().filter(|_| self.network.is_none())?;
         self.entry().map(|e| e.file.as_str())
     }
 
@@ -147,7 +150,8 @@ impl Scenario {
     /// notice with no saves (`scenario_list_finish` 0x583044 sets it, the procedure's next call
     /// shows it once; none without its text).
     pub(super) fn no_saves(&mut self) {
-        if !self.entries.is_empty() {
+        // (A network game's guest waits for the host's.)
+        if !self.entries.is_empty() || self.guest() {
             return;
         }
         self.enable_load(false);
@@ -251,6 +255,10 @@ pub struct Saved {
     /// Each colour the save holds as human, red first (the original's `load_slots` 0x69FDA4, the
     /// records' +0xC80; the client's: the replay's players' human flags).
     pub humans: [bool; 8],
+    /// Each colour lost in the save, which no human may play any more (game +0x1F636: the map
+    /// player's flag cleared, `scenario_players_init` 0x584C57): a network game's alone (the
+    /// client's own saves tell none).
+    pub lost: [bool; 8],
     /// Each colour's saved choices, red first, no colour held: its town and first hero (the
     /// replay's players' faction's choice and hero's pick, Random where it has none), its bonus
     /// and handicap (the client's table).
@@ -258,6 +266,19 @@ pub struct Saved {
     /// The turn's duration (`turndur.txt`'s record, the client's table; the original's game
     /// +0x1F843).
     pub duration: u8,
+}
+
+impl Entry {
+    /// Each colour lost in the save of a load's entry ([`Saved::lost`]); none in a map's.
+    pub(super) fn lost(&self) -> [bool; 8] {
+        self.saved.map_or([false; 8], |saved| saved.lost)
+    }
+
+    /// Whether a human may play colour `colour`: the map lets one, and a save has not lost it.
+    pub(super) fn may_play(&self, colour: u8) -> bool {
+        let c = usize::from(colour);
+        self.seats.get(c).is_some_and(|seat| seat.human) && !self.lost()[c]
+    }
 }
 
 impl Default for Saved {
@@ -268,6 +289,7 @@ impl Default for Saved {
             time: 0,
             offset: None,
             humans: [false; 8],
+            lost: [false; 8],
             records: [Record::NEW; 8],
             duration: UNLIMITED,
         }

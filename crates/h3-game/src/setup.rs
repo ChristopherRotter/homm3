@@ -16,7 +16,7 @@ use h3_content::{
     Ruleset, SkillId, SpellId, StartingStack,
 };
 use h3_contracts::{ArmyStack, HeroId, HeroSex, PlayerId, TownId};
-use h3_heroes::{ArtifactInstance, DetailsError, HeroDetails, OfferLevels};
+use h3_heroes::{ArtifactInstance, ArtifactPlace, DetailsError, HeroDetails, OfferLevels};
 use h3_kernel::Rng;
 use h3_towns::{Town, TownSetup, TownStatic};
 
@@ -116,6 +116,19 @@ pub enum Bonus {
     Gold,
     /// The faction's resource, or nothing without a faction.
     Resource,
+}
+
+/// The treasure a player's starting bonus gave (GAM-BON-004; [`crate::GameState::bonus_artifact`],
+/// E24 M6 T9): where the build put it (HER-ART-001: the hero's first free position that takes it,
+/// else its backpack's end).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BonusArtifact {
+    /// The player's first hero.
+    pub hero: HeroId,
+    /// The artifact.
+    pub artifact: ArtifactTypeId,
+    /// Its place there at the start.
+    pub place: ArtifactPlace,
 }
 
 /// Where a hero's army comes from.

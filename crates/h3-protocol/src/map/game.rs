@@ -46,11 +46,11 @@ use h3_kernel::handle::Handle;
 use crate::wire::WireU64;
 use crate::wire::game::{
     Adventure, AdventureReveal, AllyHero, AllySeen, AltarItem, AltarStack, AltarWindow, Amount,
-    ArmyStack, ArmyTold, Artifact, ArtifactSale, Boat, Bonuses, Choice, ChoiceKind, Conditions,
-    CreatureCount, Decision, Defeat, DefeatReason, DetailsTold, EndReason, EndTown, Formation,
-    GameObservation, GameResult, GameReveal, Garrison, GarrisonHero, GarrisonStack, Goal, GoalKind,
-    Guards, GuardsSeen, GuildHero, GuildPart, GuildPlayer, GuildRanking, GuildRow, Handicap,
-    HeroDetails, HeroFacts, HeroInfo, HeroLook, HeroLooks, HeroQuickView, HillFortRow,
+    ArmyStack, ArmyTold, Artifact, ArtifactSale, Boat, BonusArtifact, Bonuses, Choice, ChoiceKind,
+    Conditions, CreatureCount, Decision, Defeat, DefeatReason, DetailsTold, EndReason, EndTown,
+    Formation, GameObservation, GameResult, GameReveal, Garrison, GarrisonHero, GarrisonStack,
+    Goal, GoalKind, Guards, GuardsSeen, GuildHero, GuildPart, GuildPlayer, GuildRanking, GuildRow,
+    Handicap, HeroDetails, HeroFacts, HeroInfo, HeroLook, HeroLooks, HeroQuickView, HillFortRow,
     HillFortState, HillFortWindow, Hire, HireCreature, HireSeen, HireTarget, HiredPart, Known,
     KnownObject as WireKnownObject, LevelUp, ListedName, Loss, LossKind, LostView, Lot,
     MapGarrison, MapHero, MarketScreen, MarketSeen, MarketWindow, MeetingPart, Monster, Month,
@@ -267,6 +267,7 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
         battle,
         days_without_town,
         quick_combat,
+        bonus_artifact,
         result,
         conditions,
         score,
@@ -318,6 +319,7 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
         battle: battle.as_ref().map(crate::map::observation),
         days_without_town: *days_without_town,
         quick_combat: *quick_combat,
+        bonus_artifact: bonus_artifact.map(start_artifact),
         result: result.map(game_result),
         conditions: conditions_view(*conditions),
         score: score.map(score_wire),
@@ -487,6 +489,15 @@ pub(super) const fn handicap_wire(handicap: h3_game::Handicap) -> Handicap {
         h3_game::Handicap::None => Handicap::None,
         h3_game::Handicap::Mild => Handicap::Mild,
         h3_game::Handicap::Severe => Handicap::Severe,
+    }
+}
+
+/// The viewer's own starting bonus's treasure (GAM-BON-004, v167).
+fn start_artifact(given: h3_game::BonusArtifact) -> BonusArtifact {
+    BonusArtifact {
+        hero: given.hero.raw(),
+        artifact: given.artifact.raw(),
+        place: command::artifact_place(given.place),
     }
 }
 

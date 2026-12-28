@@ -801,3 +801,14 @@ From T6's entry (E24 M6 T6, the other visit windows).
   T9's five joined parts: done 2026-12-23 (the log's "M6 T9" entries).
 - **Acceptance:** each as the original's, its stub gone; `h3map.py drawn` unchanged but where it says so.
 - **Depends on:** `map-client/e24-m6-t9`. **Status:** done 2026-12-23 (the gates in the log).
+
+### E24 M6 T9's rest — a drop onto a combination with both backpacks full, the network host's start question
+
+- **Scope:** the original's swap with nothing lost: the artifact on, the combination on the cursor until it has a place,
+  nothing sent before: one engine command, all of it or none, the read with the same list, the replay format's step
+  (`MCL-STUB-142`, MCL-Q264). The wire tells a new game's artifact bonus's owner which artifact it was, so that a
+  network game's host is asked (`MCL-STUB-148`, MCL-Q265 (1)). Both on `map-client/e24-m6-t9-swap`, which holds a draft
+  of the read, not built.
+- **Acceptance:** both backpacks at 64: the drop, the combination to each place the original lights, back onto its
+  position, every close, the turn's time running out with it held, a refusal leaving both heroes as they were.
+- **Depends on:** `map-client/e24-m6-t9-second`. **Status:** done 2026-12-23 (design-m6 §6.68, §6.69; protocol v167).

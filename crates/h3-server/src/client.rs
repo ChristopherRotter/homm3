@@ -580,6 +580,7 @@ impl Client {
             rules: rules.to_owned(),
             name: name.to_owned(),
             player: player.to_owned(),
+            load: false,
         })
         .await
     }

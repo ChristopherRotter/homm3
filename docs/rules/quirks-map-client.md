@@ -2,9 +2,20 @@
 
 Known differences between the original's screens and ours that the user's word keeps (`docs/08-work-process.md`, "Faithful to the original": a bug or slip of the original, an exploit, hidden information), where no rule of an engine lane's ledger holds them. Classes are in `docs/04-rules-and-sources.md` §4, the entry template in `docs/rules/quirks-ledger.md`. Ids are `MCL-QUIRK-<n>`: 1 to 99 this lane's, 100 to 199 `map-client-sub1`'s, 200 to 299 E24 M7's (closed 2026-12-23, no new number). A drawing slip alone (`h3_render::Bugs`: the client's profile and the recordings') is in `QUESTIONS-ANSWERED.md`, not here.
 
-**Its place:** a lane's ledger is `docs/rules/quirks-<lane>.md`; `shared/e24-m7-close` gives this lane its path in `lanes.toml`, and the lane's next pull request after that one's merge moves the file there (`QUEUE.md`, "E24 M7's rest"); until then here, where `check-rules` does not read it (no catalog entry names an id of it).
-
 ## Entries
+
+### MCL-QUIRK-100 — A new game's combination question over the loading screen
+- Class: fix, no flag in play (the user, 2026-12-23, MCL-Q265 amended: "this seems to be a bug in the original; the question should only appear inside the game, at the start of the player's turn"); the recordings' comparison (`h3map.py start`) draws the original's
+- Context / rules affected: game, GAM-BON-004 (who is told of a starting bonus's artifact); the map client's start (design-m6 §6.48, §6.70)
+- Original behavior: the starting bonus Artifact is given while the game is built (`new_game_heroes` 0x4C03AC, `hero_give_artifact` 0x4E3070 with its question's flag), so a treasure that completes a combination asks for its assembly before the map shows, over the loading screen with its bar half full; the machine's own player alone is asked (a hot seat's first human, a network game's host), every other human's combination sets its bit unasked.
+- Intended/expected behavior: the question is the first thing of the player's own first turn, on the map, before the day's other boxes (a hot seat's after "<name>'s turn" and its sound); every human whose own bonus completed a combination is asked, in a network game in his own window.
+- Impact: cosmetic and a missing question: a second human assembled by the hero screen's right press alone.
+- Community status: not documented.
+- Sources: code reading and recordings (E24 M6 T9, `docs/epics/E24-design-m6.md` §6.48; `clients/map/start/`).
+- Flag: none in play (`Bugs::Original` draws the recordings')
+- Defaults: faithful = fixed, strict-fixed = fixed
+- Regression test: `clients/crates/h3-map-client/src/play/tests/start.rs` (single, hot seat), `clients/crates/h3-map-client/src/remote/tests/setups/link/seat.rs`, `each_player_of_a_begun_game_is_asked_of_its_bonus_s_combination_in_its_own_first_turn`
+- Decided by / date: the user, 2026-12-23
 
 ### MCL-QUIRK-200 — An ally's garrison hero managed from its hero screen at a visit
 - Class: exploit-fix, no flag (another player's army dismissed and its artifacts rearranged at will; the user, 2026-12-23, MCL-Q330 (a), as recommended)

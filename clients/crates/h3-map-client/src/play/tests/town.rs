@@ -26,7 +26,7 @@ use h3_map_view::town::Table;
 use h3_map_view::town::panel::TownLayout;
 use h3_protocol::wire::game::{
     Answer, ArmyStack, BookSpell, Decision, GameCommand, GameEvent, GameManifest, GameObservation,
-    HeroFacts, MovedArtifact, Moves, Pos as WirePos, Rumour, ThievesGuild, TownCommand,
+    HeldStep, HeroFacts, MovedArtifact, Moves, Pos as WirePos, Rumour, ThievesGuild, TownCommand,
     TownHeroChange, TownOffer, TownScreen,
 };
 use h3_render::Bugs;
@@ -273,8 +273,8 @@ impl Session for Late<'_, '_> {
         !self.plan.unheld.get() && self.inner.artifact_moves()
     }
 
-    fn artifact_held(&self, heroes: (u16, u16), held: &Held) -> Option<Read> {
-        self.inner.artifact_held(heroes, held)
+    fn artifact_held(&self, heroes: (u16, u16), held: &Held, steps: &[HeldStep]) -> Option<Read> {
+        self.inner.artifact_held(heroes, held, steps)
     }
 
     fn combinations(&self) -> BTreeSet<u32> {

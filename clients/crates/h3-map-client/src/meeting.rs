@@ -46,7 +46,7 @@ use h3_map_view::meeting::{self, Answer, Open};
 use h3_map_view::scene::{Draw, Scene};
 use h3_map_view::timeline::sent;
 use h3_protocol::map::game::observe;
-use h3_protocol::wire::game::{GameCommand, GameObservation};
+use h3_protocol::wire::game::{GameCommand, GameObservation, HeldStep};
 use h3_render::Bugs;
 use h3_render::text::line_count;
 use h3_ui::chat::{ChatKey, Sent};
@@ -225,18 +225,18 @@ fn laid(
     run: &Run<'_>,
     layout: &meeting::MeetingLayout,
     hero: (&hero::HeroLayout, Portraits<'_>),
-    held: Option<(u16, &hero::Held)>,
+    held: Option<&Holding>,
 ) -> Result<(meeting::Meeting, MessageBox), String> {
-    let view = run.view(held.map_or(0, |(off, _)| off), held.map(|(_, h)| h))?;
+    let view = view(run, held)?;
     let mut shown = meeting::of(run.sources, &view, hero)
         .ok_or_else(|| format!("no meeting: {:?}", view.decision.as_ref()))?;
-    if let Some((off, h)) = held {
+    if let Some((off, h, steps)) = held {
         for screen in &mut shown.heroes {
             let onto = screen.hero;
-            let read = run.read((off, onto), h)?;
+            let read = run.read((*off, onto), (h, steps))?;
             // Its own position lit on the hero it is off (a drop there puts it back).
             let own = hero::Held {
-                at: h.at.filter(|_| onto == off),
+                at: h.at.filter(|_| onto == *off),
                 ..*h
             };
             screen.lit = held::lit(&read.takes, &own, &screen.positions);
@@ -250,10 +250,26 @@ fn laid(
     Ok((shown, window))
 }
 
-/// The artifact held on `open`'s cursor with the hero it is off.
-fn held_of(open: &Open) -> Option<(u16, hero::Held)> {
-    open.held()
-        .map(|(side, held)| (open.meeting.heroes[side].hero, *held))
+/// An artifact on the meeting's cursor: the hero it is off, for the engine, itself and what was done
+/// since the first was picked up there (`meeting::Open::steps`).
+type Holding = (u16, hero::Held, Vec<HeldStep>);
+
+/// The artifact held on `open`'s cursor.
+fn held_of(open: &Open) -> Option<Holding> {
+    let holding = |(side, held): (usize, &hero::Held)| {
+        let off = open.meeting.heroes[side].hero;
+        (off, *held, open.steps().to_vec())
+    };
+    open.held().map(holding)
+}
+
+/// The view both heroes are shown of with the artifact `held` on the cursor (`held::read`), else
+/// the engine's now.
+fn view(run: &Run<'_>, held: Option<&Holding>) -> Result<GameObservation, String> {
+    let Some((off, held, steps)) = held else {
+        return run.view(0, None);
+    };
+    run.read((*off, *off), (held, steps)).map(|read| read.view)
 }
 
 /// Both heroes' after-state as printed (T4b2b): each side's army (`<side> army
@@ -268,12 +284,13 @@ fn after(
     positions: &[[u16; hero::POSITIONS]; 2],
 ) -> Result<Vec<String>, String> {
     let held = held_of(open).filter(|_| !closed);
-    let (off, held) = (held.map_or(0, |(off, _)| off), held.map(|(_, h)| h));
     let pending = if closed { Vec::new() } else { open.pending() };
     let view = if pending.is_empty() {
-        run.view(off, held.as_ref())?
+        view(run, held.as_ref())?
     } else {
-        run.view_after(pending, off, held.as_ref())?
+        // (No steps then: a drop whose question shows waits with them, or is the last.)
+        let off = held.as_ref().map_or(0, |(off, ..)| *off);
+        run.view_after(pending, off, held.as_ref().map(|(_, held, _)| held))?
     };
     let mut lines = Vec::new();
     for (side, name) in ["left", "right"].into_iter().enumerate() {
@@ -412,12 +429,7 @@ impl Host<'_, '_> {
     /// The screen laid out again from the engine's view with the artifact held now and given.
     fn update(&self, open: &mut Open) -> Result<(), String> {
         let held = held_of(open);
-        let (shown, window) = laid(
-            &self.run,
-            self.layout,
-            self.shown,
-            held.as_ref().map(|(off, h)| (*off, h)),
-        )?;
+        let (shown, window) = laid(&self.run, self.layout, self.shown, held.as_ref())?;
         open.update(window, shown);
         Ok(())
     }
@@ -425,12 +437,12 @@ impl Host<'_, '_> {
     /// The artifact held on `open`'s cursor given to the visitor at the close
     /// (`swap_manager_close` 0x5AED20: `held::Read::back`), when one is held.
     fn give_back(&mut self, open: &Open) -> Result<(), String> {
-        let Some((off, held)) = held_of(open) else {
+        let Some((off, held, steps)) = held_of(open) else {
             return Ok(());
         };
         let visitor = open.meeting.heroes[0].hero;
-        let back = self.run.read((off, visitor), &held)?.back;
-        if let Some(command) = held::give_back_to((off, visitor), &held, back) {
+        let back = self.run.read((off, visitor), (&held, &steps))?.back;
+        if let Some(command) = held::give_back_to((off, visitor), (&held, &steps), back) {
             self.run.lines.push(format!("given back {command:?}"));
             if let Some(why) = self.run.apply(command)? {
                 self.run.lines.push(format!("refused {why}"));

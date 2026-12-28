@@ -474,6 +474,7 @@ fn game_snapshot(n: u32, battle: Option<Observation>) -> ServerMessage {
             battle,
             days_without_town: None,
             quick_combat: false,
+            bonus_artifact: None,
             result: None,
             conditions: Conditions {
                 victory: Victory::Standard {},

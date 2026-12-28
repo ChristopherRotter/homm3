@@ -1488,6 +1488,11 @@ fn inverse_game(
         battle,
         days_without_town: g.days_without_town,
         quick_combat: g.quick_combat,
+        bonus_artifact: g.bonus_artifact.map(|given| h3_game::BonusArtifact {
+            hero: HeroId::new(given.hero),
+            artifact: Handle::from_raw(given.artifact),
+            place: crate::map::game::place_to_engine(given.place),
+        }),
         result: g.result.map(|r| h3_game::GameResult {
             winner: r.winner,
             why: end_reason_back(r.why),
@@ -2448,6 +2453,11 @@ pub(super) fn every_game_part(
         days_without_town: Some(3),
         // E24 M8 T6c (v148): the viewer's Quick Combat on.
         quick_combat: true,
+        bonus_artifact: Some(h3_game::BonusArtifact {
+            hero: HeroId::new(1),
+            artifact: Handle::from_raw(94),
+            place: h3_heroes::ArtifactPlace::Worn(h3_heroes::Position(6)),
+        }),
         result: Some(h3_game::GameResult {
             winner: Some(0),
             why: h3_game::EndReason::Conquest,

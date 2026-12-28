@@ -68,13 +68,14 @@ use h3_game::{
     Actor, BonusChoice, FactionChoice, GameCommand as EngineCommand, GameRuleset, GameSetup,
     GameState,
 };
+use h3_map::model::Pos;
 use h3_map_view::engine::{self, GameRecord, Leveled, Live, viewer_towns};
 use h3_map_view::hero::Held;
 use h3_protocol::wire::game::{
     AdventureCommand, Answer, ArmyStack, ArtifactPlace, BookSpell, Decision, GameAnswer,
-    GameCommand, GameEvent, GameObservation, GameQuery, GameReject, HeroFacts, MonsterGlance,
-    MovedArtifact, Moves, Pos as WirePos, Rumour, ThievesGuild, TownCommand, TownOffer, TownScreen,
-    TradeHeld,
+    GameCommand, GameEvent, GameObservation, GameQuery, GameReject, HeldStep, HeroFacts,
+    MonsterGlance, MovedArtifact, Moves, Pos as WirePos, Route, Rumour, ThievesGuild, TownCommand,
+    TownOffer, TownScreen, TradeHeld,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, Window};
@@ -82,14 +83,14 @@ use h3_ui::book::Memory as BookMemory;
 
 use crate::dialogs::{Attended, Telling};
 use crate::files;
-use crate::gain_play::Assemblies;
 use crate::held::Read;
 use crate::host::Host as GameHost;
 use crate::hot_seat::{self, HotSeat, Left, Seats};
 use crate::leaving;
 use crate::page_turn::PageTurns;
 use crate::paint::{Painter, Seated};
-use crate::start_gain;
+use crate::saved::{NotSaved, SaveTold};
+use crate::start_gain::{self, Completed};
 use crate::window::before::Before;
 use crate::window::{self, Ended, Host, KeptMessage, Refusal, Source, Traded};
 use h3_battle_client::writes;
@@ -104,11 +105,8 @@ use link::Refused;
 /// screens after play read them).
 pub use h3_protocol::wire::game::{EndReason, GameResult, Score};
 
-/// Whether play begins with a question over the host's loading screen (E24 M6 T9, design-m6 §6.48).
-pub use crate::start_gain::asks as asks_at_start;
-
 /// The host's dialogs over the map (E27 M5 T1b, decision 79): `crate::dialogs`' API.
-pub use crate::dialogs::{Closed, Dialog, Dialogs, Graphics, Input, Settings, Sounds};
+pub use crate::dialogs::{Closed, Dialog, Dialogs, Graphics, Input, Settings, Sounds, Written};
 
 /// A game the shell began (its `begin::Game`, by the client lane's own type): what play needs of
 /// it.
@@ -131,6 +129,22 @@ pub struct Game {
     /// the setup and the seed before it goes on (`GameSession::restore`; the setup's humans the
     /// save's).
     pub played: Vec<(Actor, EngineCommand)>,
+    /// The humans' heroes' destinations (E24 M8, MCL-Q88 (a)): none for a game begun, a loaded
+    /// one's as its save has them.
+    pub goals: Vec<Goal>,
+}
+
+/// A human's hero's destination, which play keeps from view to view and with a save (the hero
+/// record's +0x35 to +0x3D, `hero_read` 0x4D7C76; E24 M8, design-m8 §8.62): the path to it is made
+/// again whenever the hero is chosen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Goal {
+    /// The human's colour.
+    pub colour: u8,
+    /// The hero, by its type.
+    pub hero: u8,
+    /// The tile: its column, row and level.
+    pub to: [u8; 3],
 }
 
 /// Where play reads its files and how it draws: the installation copy (its archives, sounds and
@@ -360,6 +374,7 @@ fn played(
         .map(|ms| u32::try_from(ms).unwrap_or(u32::MAX));
     let mut kept = Kept {
         settings: dialogs.as_deref().map(Dialogs::settings),
+        goals: game.goals.clone(),
         ..Kept::default()
     };
     // The machine's Quick Combat for every human at the start or a load (E24 M8 T6c, design-m8
@@ -374,9 +389,9 @@ fn played(
     for seat in hot.seats().iter().filter(|s| s.human) {
         (kept.standing).begin(seat.player.raw(), seat.told(), seat.view.as_ref());
     }
-    // What a new game's artifact bonus completes on the first human's hero (E24 M6 T9, design-m6
-    // §6.48): asked over the loading screen before its first view.
-    let gained = start_gain::of_play(game, rules, hot)?;
+    // What a new game's artifact bonuses completed, asked in each human's first turn (E24 M6,
+    // design-m6 §6.70).
+    kept.asks = start_gain::of_play(game, rules, hot);
     let mut views = 0_usize;
     loop {
         let Some(player) = hot.turn() else {
@@ -410,35 +425,6 @@ fn played(
             framed: last.and_then(|p| hot.seat(p)).map(|s| s.colour),
         });
         last = Some(player);
-        let mut assembly = Assemblies::default();
-        if views == 1 {
-            for asked in &gained {
-                // No turn runs meanwhile.
-                let running = kept.since.is_none();
-                kept.hold(window.ticks_ns() / 1_000_000);
-                let effects = kept.settings.map(|s| s.effects);
-                let host = (&mut *window, &mut *sound);
-                let on = (asked.whole, colour);
-                let answer = start_gain::ask(host, &options, on, effects, &mut lines);
-                if running {
-                    kept.release(window.ticks_ns() / 1_000_000);
-                }
-                match answer {
-                    Ok(None) => return Ok((lines, ok, End::Quit)),
-                    Ok(Some(yes)) => {
-                        lines.push(format!(
-                            "the start's combination {} answered {}",
-                            asked.whole,
-                            if yes { "yes" } else { "no" }
-                        ));
-                        if yes {
-                            assembly.add(asked.hero, asked.whole);
-                        }
-                    }
-                    Err(why) => lines.push(format!("the start's combination: {why}")),
-                }
-            }
-        }
         // From where it was left: another human's moves since are played after its cover (MCL-Q97
         // (b), the user 2026-12-05; design §5.50: T11b's start from where it was last seen undone).
         let from = left.remove(&player.index());
@@ -462,7 +448,6 @@ fn played(
             told: 0,
             humans: Vec::new(),
         };
-        assembly.play(&mut viewed, window.ticks_ns() / 1_000_000, &mut lines)?;
         let host = Host::Lent {
             window: &mut *window,
             sound: &mut *sound,
@@ -681,14 +666,24 @@ pub(crate) trait Hosting {
         Ok(None)
     }
 
-    /// A server's game stopped for another day (E24 M8 T8b: [`crate::remote::Remote::pause`]):
-    /// paused, asked of its host, or refused; no hot seat's.
-    ///
-    /// # Errors
-    /// The connection dropped; no server's game.
-    fn pause(&mut self) -> Result<crate::remote::Pausing, String> {
-        Err("no server's game".to_owned())
+    /// How many humans began a server's game, where it may be saved (E24 M8, design-m8 §8.63); none
+    /// in a hot seat, or under rules without saves.
+    fn savers(&self) -> Option<usize> {
+        None
     }
+
+    /// The game saved by its server as `name` ([`crate::remote::Remote::save`]); nothing in a hot
+    /// seat, whose Save's screen writes it itself.
+    fn save_as(&mut self, _name: &str) {}
+
+    /// What the server told of the seat's saves since the last call
+    /// ([`crate::remote::Remote::saves`]); nothing in a hot seat.
+    fn saves(&mut self) -> Vec<SaveTold> {
+        Vec::new()
+    }
+
+    /// A save dropped on the server ([`crate::remote::Remote::drop_save`]).
+    fn drop_save(&mut self, _save: (&str, &str)) {}
 
     /// Whether the seat is dialed no more ([`crate::remote::Remote::gone`]); never in a hot seat.
     fn gone(&self) -> bool {
@@ -778,8 +773,26 @@ impl Hosting for crate::remote::Online {
         self.host().resign()
     }
 
-    fn pause(&mut self) -> Result<crate::remote::Pausing, String> {
-        self.host().pause()
+    fn savers(&self) -> Option<usize> {
+        let host = self.host();
+        let named = host.names().iter().filter(|name| !name.is_empty()).count();
+        // (No name known: those still playing in the seat's view.)
+        let view = self.seat(host.player()).and_then(|s| s.view.as_ref());
+        let playing = view.map_or(0, |v| v.players.iter().filter(|p| p.human).count());
+        host.keeps_saves()
+            .then_some(if named > 0 { named } else { playing })
+    }
+
+    fn save_as(&mut self, name: &str) {
+        self.host().save(name);
+    }
+
+    fn saves(&mut self) -> Vec<SaveTold> {
+        self.host().saves()
+    }
+
+    fn drop_save(&mut self, save: (&str, &str)) {
+        self.host().drop_save(save);
     }
 
     fn gone(&self) -> bool {
@@ -814,9 +827,9 @@ impl Hosting for crate::remote::Online {
         }
     }
 
-    /// A server's game is saved by the server (ADR-0018 point 12): Save over the wire is T8's.
+    /// A server's game is saved by the server (ADR-0018 point 12; E24 M8: [`Hosting::save_as`]).
     fn save_of(&self, _game: Option<&Game>) -> Result<Game, String> {
-        Err("a network game is saved by its server (E24 M8 T8)".to_owned())
+        Err("a network game is saved by its server".to_owned())
     }
 
     /// No Restart over the wire (E24 M8 T7, T8).
@@ -857,6 +870,8 @@ struct Kept {
     /// The host's settings as last read (E27 M5 T1b: at play's start and after each dialog);
     /// none without the host's dialogs.
     settings: Option<Settings>,
+    /// The humans' heroes' destinations as each one's last view left them (E24 M8).
+    goals: Vec<Goal>,
     /// The spell book's memory as the last book on the map left it (E24 M6 T5c2, design-m6
     /// §6.22: one per play session, every view's and player's, as the original's one global);
     /// none before the first book.
@@ -890,11 +905,12 @@ struct Kept {
     /// the next view (E24 M8 T8b, `play/leave.rs`).
     standing: h3_map_view::ending::Standing,
     facts: Vec<h3_map_view::ending::Fact>,
-    /// The number of the last message looked at for another player's ask to stop (E24 M8 T8b).
-    asked: u32,
     /// Which players were human as the chat last looked (E24 M8 T8b: a player handed over since
     /// left the game); none before it looked.
     human: Option<Vec<bool>>,
+    /// The combinations each human's starting bonus completed, not answered yet (E24 M6,
+    /// [`window::Session::start_asks`]).
+    asks: BTreeMap<PlayerId, Completed>,
     /// Why the view must open again (E24 M8 T8a step 4, [`window::Session::anew`]), until it is left.
     anew: Option<&'static str>,
     /// When the view opened, on the session's clock (E24 M8 T8a: a server's time left told before
@@ -920,6 +936,19 @@ impl Kept {
             chat: shown.said.iter().map(line).collect(),
             names: (names.filter_map(|(colour, name)| Some((colour, name.clone()?)))).collect(),
             ..Self::default()
+        }
+    }
+
+    /// The names `online`'s server tells of its players (E24 M8, v168), for those its setup did not:
+    /// a seat taken again by another run of the program has none (§8.58's gap).
+    fn told_names(&mut self, online: &crate::remote::Online) {
+        let host = online.host();
+        let view = online.seat(host.player()).and_then(|s| s.view.as_ref());
+        let players = view.map_or(&[][..], |v| v.players.as_slice());
+        let named = host.names().iter().zip(players);
+        for (name, player) in named.filter(|(name, _)| !name.is_empty()) {
+            let own = self.names.entry(player.colour);
+            own.or_insert_with(|| name.clone());
         }
     }
 
@@ -970,6 +999,16 @@ where
 {
     fn map(&self) -> &Path {
         self.map
+    }
+
+    fn start_asks(&self) -> Option<Completed> {
+        let asked = *self.kept.asks.get(&self.player)?;
+        let view = self.hot.seat(self.player)?.view.as_ref()?;
+        start_gain::still(view, self.rules.core(), asked).then_some(asked)
+    }
+
+    fn start_answered(&mut self) -> Option<Completed> {
+        self.kept.asks.remove(&self.player)
     }
 
     fn rules(&self) -> &GameRuleset {
@@ -1157,6 +1196,43 @@ where
             Some(GameAnswer::Moves { moves, .. }) => moves,
             _ => None,
         }))
+    }
+
+    fn route(&mut self, hero: u16, to: WirePos) -> Result<Option<Option<Route>>, String> {
+        let query = GameQuery::Route { hero, to };
+        let asked = self.hot.ask(self.player, query)?;
+        Ok(asked.map(|answer| match answer {
+            Some(GameAnswer::Route { route, .. }) => route,
+            _ => None,
+        }))
+    }
+
+    fn goals(&self) -> Vec<(u8, Pos)> {
+        let own = |hero: u8| {
+            let view = self.hot.seat(self.player).and_then(|s| s.view.as_ref());
+            view.is_none_or(|v| {
+                (v.heroes.iter().filter_map(|h| h.details.as_ref()))
+                    .any(|d| d.hero_type == u16::from(hero))
+            })
+        };
+        // stub: MCL-STUB-89 (a network game's after the client's restart: none kept)
+        (self.kept.goals.iter())
+            .filter(|g| g.colour == self.colour && own(g.hero))
+            .map(|g| {
+                let [x, y, z] = g.to;
+                (g.hero, Pos { x, y, z })
+            })
+            .collect()
+    }
+
+    fn keep_goals(&mut self, goals: &[(u8, Pos)]) {
+        let colour = self.colour;
+        self.kept.goals.retain(|g| g.colour != colour);
+        self.kept.goals.extend(goals.iter().map(|&(hero, to)| Goal {
+            colour,
+            hero,
+            to: [to.x, to.y, to.z],
+        }));
     }
 
     fn walk(&mut self, now: u64, hero: u16, path: Vec<WirePos>) -> Result<Option<String>, String> {
@@ -1494,8 +1570,8 @@ where
         true
     }
 
-    fn artifact_held(&self, heroes: (u16, u16), held: &Held) -> Option<Read> {
-        self.hot.artifact_held(self.player, heroes, held)
+    fn artifact_held(&self, heroes: (u16, u16), held: &Held, steps: &[HeldStep]) -> Option<Read> {
+        self.hot.artifact_held(self.player, heroes, (held, steps))
     }
 
     fn combinations(&self) -> BTreeSet<u32> {
@@ -1781,13 +1857,32 @@ where
     }
 
     fn save(&mut self, now: u64) -> Result<Box<dyn Attended + '_>, String> {
-        let game = self.hot.save_of(self.game)?;
+        let online = self.hot.online().then(|| self.hot.savers());
+        let game = match online {
+            Some(_) => None,
+            None => Some(Game {
+                goals: self.kept.goals.clone(),
+                ..self.hot.save_of(self.game)?
+            }),
+        };
         let colour = self.colour;
         let (dialogs, read) = self.split();
-        let dialog = dialogs
-            .ok_or("no dialogs are lent")?
-            .save(&game, colour, now)?;
+        let dialogs = dialogs.ok_or("no dialogs are lent")?;
+        let dialog = match (game, online.flatten()) {
+            (Some(game), _) => dialogs.save(&game, colour, now)?,
+            (None, Some(humans)) => dialogs.save_online(humans, colour, now)?,
+            (None, None) => return Err("the game's rules keep no saves".to_owned()),
+        };
         Ok(Box::new(Watched::new(dialog, read)))
+    }
+
+    fn saveless(&self) -> Option<&'static str> {
+        let off = self.hot.online() && self.hot.savers().is_none();
+        off.then(|| NotSaved::Refused(h3_protocol::wire::Refusal::SavesOff).key())
+    }
+
+    fn saved(&mut self) -> Option<Result<String, &'static str>> {
+        self.saves_told()
     }
 
     fn hidden_question(&self) -> Option<h3_battle_client::live::Question> {
@@ -1809,6 +1904,10 @@ where
             // A changed Quick Combat sent (E24 M8 T6c, design-m8 §8.39: `system_options_run`
             // 0x5B30B0 sends a network game's at its change), where the views hold another.
             self.quick_combat(settings.quick_combat)?;
+        }
+        // The save's name confirmed over a server's game (E24 M8): the server makes it.
+        if let Closed::Saving(name) = &closed {
+            self.hot.save_as(name);
         }
         let end = ended(closed, || self.hot.restart_of(self.game));
         // A server's game is left first (E24 M8 T8b).
@@ -1845,10 +1944,6 @@ where
     fn leaving(&self) -> Option<leaving::Leaving> {
         self.leaves()
     }
-
-    fn stop(&mut self) -> Result<String, String> {
-        self.stops()
-    }
 }
 
 /// Play's end after a hosted dialog closed as `closed` (E27 M5 T1b; E27 design §4.3): none to go
@@ -1857,7 +1952,7 @@ where
 /// M8 T5a none over the wire: the main menu), or the program's end.
 fn ended(closed: Closed, restarted: impl FnOnce() -> Option<GameSetup>) -> Option<End> {
     match closed {
-        Closed::Return | Closed::Save | Closed::Saved(_) => None,
+        Closed::Return | Closed::Save | Closed::Saved(_) | Closed::Saving(_) => None,
         Closed::Load => Some(End::Load),
         Closed::MainMenu => Some(End::MainMenu),
         Closed::Restart => Some(restarted().map_or(End::MainMenu, |s| End::Restart(Box::new(s)))),
@@ -2560,6 +2655,7 @@ pub fn begin(
         duration,
         seed,
         played: Vec::new(),
+        goals: Vec::new(),
     })
 }
 
@@ -2803,10 +2899,10 @@ pub(crate) fn online_viewed(
         clocked: clocked(online, window),
         ..Kept::of_setup(shown)
     };
+    kept.told_names(online);
     // What was told before the first view is its past (E24 M8 T8b); what is told while a view opens
     // again is the next's.
     let told = online.seat(player).map_or(0, hot_seat::Seat::told);
-    kept.asked = told;
     (kept.standing).begin(
         player.raw(),
         told,
@@ -2816,6 +2912,8 @@ pub(crate) fn online_viewed(
     // game's opening, which its whole record sets up (E24 M8 T7e). Read before a command of the
     // seat's own.
     let mut stands = !online.opening(player);
+    // What its artifact bonus completed, asked in its first turn (E24 M6, design-m6 §6.70).
+    kept.asks = start_gain::of_seat(online, rules, shown.loaded);
     // The machine's Quick Combat for the seat's player at its view's first snapshot (E24 M8 T6c,
     // design-m8 §8.39: `game_main` 0x4EFE03 sends it at a network game's start), where it differs.
     if let Some(settings) = kept.settings {
@@ -3135,12 +3233,17 @@ pub(crate) mod tests {
     mod graft;
     mod hosted;
     mod level;
+    mod loser;
+    mod missed;
     mod opened;
     mod over;
     mod rejoin;
+    mod saves;
     mod screens;
+    pub(crate) mod start;
     mod town;
     mod trade;
+    mod ways;
     mod word;
 
     use h3_map_view::clock::Linked;
@@ -3521,6 +3624,8 @@ pub(crate) mod tests {
     struct Host {
         opened: Vec<(&'static str, u8, u64, usize)>,
         settings: Settings,
+        /// The destinations Save was given (E24 M8).
+        goals: Vec<Goal>,
     }
 
     /// A dialog closed at once.
@@ -3568,6 +3673,7 @@ pub(crate) mod tests {
             now: u64,
         ) -> Result<Box<dyn Dialog + '_>, String> {
             self.opened.push(("save", colour, now, game.played.len()));
+            self.goals.clone_from(&game.goals);
             Ok(Box::new(Shut(Closed::Return)))
         }
     }
@@ -3594,6 +3700,7 @@ pub(crate) mod tests {
         let mut host = Host {
             opened: Vec::new(),
             settings: Settings::default(),
+            goals: Vec::new(),
         };
         let restarted = hot.restarted(&game);
         let mut kept = Kept {
@@ -3640,6 +3747,8 @@ pub(crate) mod tests {
                 .all(|s| s.view.as_ref().is_some_and(|v| v.quick_combat))
         );
         let sent = humans.count();
+        // The heroes' destinations go with the game saved (E24 M8, MCL-Q88 (a)).
+        viewed.keep_goals(&[(9, Pos { x: 7, y: 8, z: 1 })]);
         let closed = viewed.save(2_000).unwrap().closed().unwrap();
         assert_eq!(viewed.dialog_closed(closed), Ok(None));
         // The game saved (E27 M5 T7, B2): back to the map, its box play's.
@@ -3663,6 +3772,12 @@ pub(crate) mod tests {
                 ("save", 3, 2_000, 1 + sent)
             ]
         );
+        let goal = Goal {
+            colour: 3,
+            hero: 9,
+            to: [7, 8, 1],
+        };
+        assert_eq!(host.goals, [goal]);
         // Without the host's dialogs: none to open, the settings none.
         let mut kept = Kept::default();
         let mut bare = Viewed {
@@ -6562,9 +6677,10 @@ pub(crate) mod tests {
 
     #[test]
     fn a_monster_s_own_tile_is_reached_from_beside_it_alone() {
-        // MCL-STUB-55: the engine's reach ends on the tiles a monster guards, so a click on the
-        // monster itself from farther away has no path (the original's goes on from a guarded tile
-        // onto its guard, 0x4B2401); the hero beside it reaches it, the tiles around it from afar.
+        // The engine's reach ends on the tiles a monster guards (the original's search goes on from
+        // a guarded tile onto its guard, 0x4B2401): the way to the monster from farther away is
+        // `GameQuery::Route`'s (E24 M8, `play/tests/ways.rs`); the hero beside it reaches it, the
+        // tiles around it from afar.
         use crate::hot_seat::tests::{hero, walk};
         let rules = h3_battle_client::maps::rules().unwrap();
         let file = MapFile::with("monster-tile", &peasants("[[2, 5]]", 15), &[PEASANTS]);

@@ -278,9 +278,10 @@ ally's stack, `cross-lane`, MCL-Q212 to Q215)), T4b4 the meeting in play, **done
   protocol v161 and v162), five parts joined 2026-12-23 (the windows, the casts, the originals, the network
   game's meeting, `MCL-STUB-126`; design §6.57 to §6.61), then a second pull request the same day (protocol v166: the
   exchange screen's chat and the artifact held there on both screens, the facts of the engine and the wire, the waits for
-  a sound, the book over the Altar, the own Shipyard from afar, each gain's question at its gift; §6.62 to §6.67);
-  **left:** ten stubs (the review list, below), of which `MCL-STUB-142` and `-148` are M6's to build now (MCL-Q264,
-  MCL-Q265), M6's archive. Done tasks in full:
+  a sound, the book over the Altar, the own Shipyard from afar, each gain's question at its gift; §6.62 to §6.67),
+  then a third (protocol v167: a swap with both backpacks full, a network host asked of its start's combination;
+  §6.68, §6.69): **T9 done**; **left:** eight stubs, each with the task that takes it (the review list, below), the
+  user's checkpoint, M6's archive. Done tasks in full:
   [`E24-log-m6.md`](E24-log-m6.md); the design: [`E24-design-m6.md`](E24-design-m6.md) (§6).
 - **Exit:** each window as recorded; a hot-seat game that opens each one through play, every
   command the engine's; no client table for a fact these screens show; M6's review list
@@ -372,6 +373,8 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
     2026-12-22, its findings fixed (§8.52 to §8.55). **Left:** the user's second look, the kit `m8-net`, his answers,
     M8's archive.
   - **T10 done** 2026-12-23, the known differences made the original's (19 items; §8.55 to §8.60; protocol v163).
+  - **The second look** (the user, 2026-12-23): its seven points built the same day: six in §8.29, §8.53, §8.54 and §8.62,
+    Load Game over the network in §8.63 (protocol v168). **T11 done** 2026-12-24 (MCL-Q336, §8.64).
 
 ### The last task — the client's gaps no milestone holds (the user, 2026-12-22)
 
@@ -381,7 +384,7 @@ that has finished its own milestone takes it, says so in its HANDOFF, and cuts i
 the others may then take parts by agreement. E24 closes after it. The rule for all of it: built like the
 original ("Faithful to the original", `docs/08-work-process.md`).
 
-- **The right mouse button on the adventure screen** shows nothing on any turn (`Action::RightPress` is empty;
+- **The right mouse button on the adventure screen** (`MCL-STUB-146`) shows nothing on any turn (`Action::RightPress` is empty;
   accepted with M3's list, no task since; the largest gap). In the original it holds a popup over: heroes, towns
   and monsters (their quick views; a monster's number only under Visions, the user's rule of 2026-12-22: else the
   size word and the plural), every object's text, the hero and town lists' rows, the minimap, the panel's buttons,
@@ -393,8 +396,8 @@ original ("Faithful to the original", `docs/08-work-process.md`).
 - **Screens and data stubbed with no task:** `MCL-STUB-7` (the kingdom overview, the quest log, the adventure
   options with dig, the puzzle map), `-102` (the map author's biographies), `-103`, `-121` (the Quest Log's and the
   puzzle map's buttons), `-220` (an ally's quests from its garrison hero's screen, with the quest log: MCL-Q331
-  (b)), `-108` (the spell book's page shared with the battle's); and what of the three milestones' stubs is still
-  open when it starts.
+  (b)), `-108` (the spell book's page shared with the battle's), `-125` (the question of a beaten hero's artifacts,
+  over the battle's screen); and what of the three milestones' stubs is still open when it starts.
 - **A computer ally's requests for resources** (`MCL-STUB-152`: "send me 5 wood", GENRLTXT 360 and 361;
   `E24-design-m6.md` §6.60): the engine's event first, the ai lane's (its inbox); then a `Fact` of
   `h3_map_view::ending` beside `Sent`, its box as the gift's, over an open window too. Small.
@@ -404,13 +407,11 @@ original ("Faithful to the original", `docs/08-work-process.md`).
   - *Walking and paths*
     - **A click or a key stops a walk** after the current step (MCL-Q87 (b); lifts `MCL-STUB-24`). Large: needs the
       server to stream `Walk` (the engine's half is built, F5).
-    - **Each step lifts its fog and takes its points** (MCL-Q39 (a)). Medium, with Q87: the points are told since
-      F5, the reveal per step needs the server.
-    - **The Swan Pond's bar empties once its box closed** (MCL-Q92 (a)). Small, with Q39.
-    - **A path past today's reach**, later days in red, kept for the next days and through a save (MCL-Q88 (a)).
-      Medium, the client's alone: the engine answers `GameQuery::Route` (F4); the save's place is the client lane's.
-    - **The cursor's days to a far tile, its swords over a defended town or garrison, a visited bank's guards in its
-      hint** (MCL-Q37 (a)). Medium: the days from `Route`, the other two need the engine.
+    - *Done ahead of time, 2026-12-23 (the user met them in M8's hand test; design-m8 §8.62): each step lifts its fog and
+      takes its points (MCL-Q39 (a)), the Swan Pond's bar (MCL-Q92 (a)), a path past today's reach (MCL-Q88 (a)), the
+      cursor's days (MCL-Q37 (a)'s first part), the way to a monster's own tile (`MCL-STUB-55`).*
+    - **The cursor's swords over a defended town or garrison, a visited bank's guards in its hint** (MCL-Q37 (a)'s rest).
+      Both need the engine.
   - *The fog and other players' moves*
     - **An enemy hero steps out of the fog and back into it** (MCL-Q44 (a)). Medium, needs the engine; amends
       ADR-0016 point 6 (its text in a `shared/` pull request).
@@ -608,7 +609,8 @@ reading of its code. **29 entries, no open question, 10 stubs:**
     pictures): recorded at T9 and made exact (each list its highest level first; a spell above 57
     named and pictured one off, in every window; §6.59), with an ally's hero too (§6.67).
 17. *(made the original's at T9, §6.57: a worn artifact swapped onto the other hero's combination that does
-    not fit back on the giver; both backpacks full: MCL-STUB-142, MCL-Q264)*
+    not fit back on the giver; with both backpacks full it stays on the pointer until it has a place, §6.68, and
+    nothing is lost at a close, as it can be in the original: MCL-Q211 (b), MCL-Q264)*
 18. *(settled by the user, 2026-12-22: an ally's backpack turned at the meeting stays the ally's own order;
     his creatures' morale and its description the original's since T9, §6.57, §6.66)*
 19. **In a network game** the meeting is open on both players' machines, as the original's: the arrow of
@@ -623,8 +625,9 @@ reading of its code. **29 entries, no open question, 10 stubs:**
     mines and towns as the original's since T9 (§6.67); its puzzle map's button (`MCL-STUB-121`) shows a notice yet.
 21. **The question to assemble a combination after a gain** (a purchase, a pickup, a reward), answered
     yes in a market or before a level-up, is carried out once that window closes; nothing on the
-    screen shows the difference. A new game's bonus artifact asks before the map, over the loading screen;
-    a network game's host is not asked (`MCL-STUB-148`), and a beaten
+    screen shows the difference. A new game's bonus artifact asks on the map, first thing in the first turn of
+    every human whose bonus completed a combination *(the user at the hand test, 2026-12-23: over the loading
+    screen, of the first human alone, it is a slip of the original's; MCL-Q265, `MCL-QUIRK-100`, §6.70)*. A beaten
     hero's artifacts ask nothing (`MCL-STUB-125`; §6.48).
 
 **Tavern, markets**
@@ -669,8 +672,8 @@ reading of its code. **29 entries, no open question, 10 stubs:**
 
 None blocks anything.
 
-- *(MCL-Q264, item 17's swap with both backpacks full: one command, all of it or none; MCL-Q265, the start's question
-  for a network host and over the loading screen: both yes, by the user, 2026-12-23)*
+- *(MCL-Q264, item 17's swap with both backpacks full: one command, all of it or none; MCL-Q265, the start's question:
+  in the game, at each player's own first turn; both by the user, 2026-12-23)*
 
 - *(MCL-Q201, Q202, Q205, Q208 to Q211: answered by the user, 2026-12-22, `QUESTIONS-ANSWERED.md`; what
   they change built at T9, §6.57)*
@@ -682,7 +685,7 @@ None blocks anything.
 - *(MCL-Q289, a cast holds the map until its spell's sound is over: (a), the original's wait, settled by the game's
   own sound library, 2026-12-22)*
 
-**Open stubs of M6 (`docs/stubs.toml`)**
+**Open stubs of M6 (`docs/stubs.toml`)**, eight, none M6's to build: "The last task" takes those no milestone holds.
 
 - **MCL-STUB-7:** the kingdom overview, the quest log and the adventure options (dig, puzzle map, plain
   view of the world) show a notice; no milestone has them yet.
@@ -693,12 +696,8 @@ None blocks anything.
 - **MCL-STUB-121:** the view of the world's puzzle map button shows a notice.
 - **MCL-STUB-125:** a beaten hero's artifacts that complete a combination ask nothing after the battle;
   the hero screen's right press assembles them.
-- **MCL-STUB-142** (T9, §6.57, §6.66): item 17's swap with both backpacks full; one engine command by
-  the user's word (MCL-Q264), the next pull request's.
 - **MCL-STUB-146:** a right press on the map shows a monster's and a hero's popup alone: no other tile's text,
   no town's or garrison's, none over the lists and the panels.
-- **MCL-STUB-148:** the combination's question for a network game's host whose new game's bonus artifact
-  completes one: the wire is to tell its owner which artifact the bonus was (MCL-Q265), the next pull request's.
 - **MCL-STUB-152:** a computer ally's requests for resources are not told; the engine makes none yet.
 
 The town's market screens (the Conflux's button to the Artifact Merchants, a town's Freelancer's Guild)
@@ -878,6 +877,5 @@ Q147, Q152, Q167, Q168, Q171, Q172 and Q177 on 2026-12-22 (`QUESTIONS-ANSWERED.m
 
 *Older than M8*
 
-44. **[LOOK] A click on a wandering monster's own tile** from farther than one tile shows no path and walks
-    nowhere; a click beside it walks and fights (since E08; `MCL-STUB-55`). A player meets it in every
-    game. *Recommended:* the view adds the last step (the inbox), right after M8.
+44. **A click on a wandering monster's own tile** from farther than one tile showed no path (since E08): done
+    2026-12-23 (design-m8 §8.62).

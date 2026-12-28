@@ -158,7 +158,7 @@ impl GameState {
             .map(|(&id, &(hero_type, _, owner))| (id, hero_type, owner))
             .collect();
         let mut draws = Rng::for_stream(seed, StreamId::SETUP);
-        let progression = self.progression.world(heroes.len(), &mut draws);
+        let progression = (self.progression).world(viewer, heroes.len(), &mut draws);
         let decisions: Vec<Decision> = (self.decisions.iter().flat_map(|open| open.iter()))
             .filter_map(|decision| decision.world((self, &adventure), rules, viewer, seed))
             .collect();

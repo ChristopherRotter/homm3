@@ -93,9 +93,10 @@ use super::rollout::choose;
 /// version 13's object index; version 44 (E12 T46): a specialist's upgrade away from a town
 /// (`h3_game::Manage::Upgrade` by its hero, slot and target, GAM-MAN-004); version 45 (E24 M6 T9):
 /// whether the game is a network game with allies ([`Replay::networked`]) and the pass of a trade's
-/// action (`h3_game::Manage::Pass`, GAM-TEM-005). A replay of another version is refused
+/// action (`h3_game::Manage::Pass`, GAM-TEM-005); version 46 (E24 M6 T9): a held artifact's steps in
+/// one command (`h3_game::Manage::Held`, HER-ART-009). A replay of another version is refused
 /// ([`ReplayHeader::check`]).
-pub const REPLAY_FORMAT_VERSION: u32 = 45;
+pub const REPLAY_FORMAT_VERSION: u32 = 46;
 
 /// Identity of the rules and algorithms a replay depends on.
 #[derive(Debug, Clone, PartialEq, Eq)]

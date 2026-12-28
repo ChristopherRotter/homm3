@@ -53,8 +53,8 @@ use h3_contracts::{BattleResult, BattleSide, HeroId, PlayerId, TownId};
 use h3_game::{
     Actor, Answer, ArenaChoice, ArmyCommand, ArmyRef, ArmySlot, ArtifactPlace, BuildingId,
     BuildingSet, ChestChoice, ChoiceKind, Consent, DecisionView, GameCommand, GameCommandError,
-    GameEvent, GameRuleset, GameState, Handicap, HeroChange, HeroStatus, HireAnswer, HireSeen,
-    HireTarget, HireView, Manage, MarketSeen, MonthKind, NoopSink, OpenBattle, Position,
+    GameEvent, GameRuleset, GameState, Handicap, HeldStep, HeroChange, HeroStatus, HireAnswer,
+    HireSeen, HireTarget, HireView, Manage, MarketSeen, MonthKind, NoopSink, OpenBattle, Position,
     SchoolChoice, Sink, SkillOffer, SlotState, TavernAnswer, TownCommand, TownHeroChange,
     UniversityAnswer, Viewer, apply, hire_range, legal_cast_targets, legal_commands,
     legal_management, legal_moves, observe, split_range,
@@ -3284,7 +3284,8 @@ pub(super) enum Free {
 /// An arbitrary management command (E08 T52; GAM-MAN-001): its kind (modulo 9: a move, a split
 /// and a dismissal of a stack, a formation, a flag, an artifact's move, an assembly, a
 /// disassembly, a move onto the same slot; since E12 T46 the last few of its values an upgrade into
-/// an arbitrary creature, which only a specialist's may pass), two heroes (or the group, `None`),
+/// an arbitrary creature, which only a specialist's may pass, and before them since E24 M6 T9 a held
+/// artifact's two drops, HER-ART-009), two heroes (or the group, `None`),
 /// two slots (up to one past the army's), a count, and two places (worn or in the backpack, up to a
 /// few past the last).
 #[derive(Debug, Clone)]
@@ -3324,6 +3325,16 @@ impl Arbitrary {
                 hero: h,
                 slot: sa,
                 target: CreatureTypeId::from_raw(self.count.to_le_bytes()[0].into()),
+            };
+        }
+        // E24 M6 T9 (HER-ART-009): the four before them. Dropped on the second place, what lay there
+        // on the first: a move by the hand.
+        if self.kind >= 248 {
+            let [first, second] = self.places.map(place);
+            let drop = |hero, at| HeldStep::Drop { hero, at };
+            return Manage::Held {
+                from: (h, first),
+                steps: vec![drop(hero(self.heroes[1]), second), drop(h, first)],
             };
         }
         match self.kind % 9 {
@@ -3823,6 +3834,25 @@ fn kind(command: &GameCommand) -> usize {
         GameCommand::Manage(Manage::Artifact { .. }) => 4,
         _ => 5,
     }
+}
+
+/// In one step of four an artifact's listed move by the hand (E24 M6 T9, HER-ART-009; never
+/// listed): dropped there, then what lay there dropped where it was; any other command as it is.
+fn by_hand(state: &GameState, command: GameCommand, n: u16) -> GameCommand {
+    let GameCommand::Manage(Manage::Artifact { from, to }) = command else {
+        return command;
+    };
+    if n >> 14 != 3 {
+        return command;
+    }
+    let lies = |(hero, at): (HeroId, ArtifactPlace)| match at {
+        ArtifactPlace::Worn(Position(at)) => state.hero(hero).unwrap().worn[at].is_some(),
+        ArtifactPlace::Backpack(_) => false,
+    };
+    let drop = |(hero, at)| HeldStep::Drop { hero, at };
+    let back = lies(to).then(|| drop(from));
+    let steps = core::iter::once(drop(to)).chain(back).collect();
+    GameCommand::Manage(Manage::Held { from, steps })
 }
 
 /// The `n`-th of `commands` (E08 T52), a kind ([`kind`]) chosen first among those listed, then a
@@ -5517,7 +5547,7 @@ pub(super) fn resolve(
         Step::Manage(n) => (
             who,
             dismissal(state, rules, *n)
-                .or_else(|| pick(&managing(state, rules), *n))
+                .or_else(|| pick(&managing(state, rules), *n).map(|c| by_hand(state, c, *n)))
                 .unwrap_or_else(|| legal[usize::from(*n) % legal.len()].clone()),
         ),
         Step::Meet(n) => (who, meet(state, rules, legal, *n)),
@@ -6590,7 +6620,7 @@ fn check_legal(
         let points = reach_of(reaches, hero).points_left(end);
         // E08 T116b2: a bonus visitable's visit at the walk's end adds its points or drains them
         // (ADV-BON-002, -005; [`check_bonuses`]).
-        let points = match visit_movement(rules, (state, &probe), hero) {
+        let points = match visit_movement(rules, (state, &probe), hero, &events) {
             Some(None) => Some(0),
             Some(Some(gain)) => points.map(|p| p.saturating_add(gain)),
             None => points,
@@ -6927,7 +6957,7 @@ fn check_revisits(
             prop_assert!(jumped || is.pos == was.pos, "{:?} moved", command);
             // E08 T116b2: a bonus visitable's revisit gives its points to both or drains the
             // points left (ADV-BON-002, -005), as a first visit.
-            let expected = match visit_movement(rules, (state, &probe), hero) {
+            let expected = match visit_movement(rules, (state, &probe), hero, &events) {
                 Some(None) => (0, was.max_movement),
                 Some(Some(gain)) => (
                     was.movement.saturating_add(gain),
@@ -9246,17 +9276,19 @@ fn check_unlisted(
     // in its pair's range (GAM-MAN-002); (E08 T136) a garrison hero's too, off the map since E09
     // T28a (TWN-ROW-001: its formation, flag and artifacts, as `legal_town_management` lists
     // them; the seed T136's verify found is kept in `proptest-regressions/tests/play.txt`).
-    if let GameCommand::Manage(manage) = *command {
+    if let GameCommand::Manage(manage) = command {
         let player = Actor::Player(actor);
         let garrisons = before.adventure().town_heroes().iter().map(|(_, h)| h);
         let heroes = before.adventure().heroes().iter().chain(garrisons);
         let listed = heroes
             .clone()
-            .any(|h| legal_management(before, rules, player, h.id).contains(&manage));
-        let split = match manage {
+            .any(|h| legal_management(before, rules, player, h.id).contains(manage));
+        let split = match *manage {
             Manage::Army(ArmyCommand::Split { from, to, count }) => {
                 split_range(before, rules, player, (from, to)).is_some_and(|r| r.contains(&count))
             }
+            // Moves in a row, listed one by one alone (E24 M6 T9).
+            Manage::Held { .. } => true,
             _ => false,
         };
         prop_assert!(listed || split, "unlisted {:?} accepted", command);
@@ -11765,6 +11797,14 @@ fn check_management(
             };
             prop_assert_eq!(artifacts(after, &heroes), artifacts(before, &heroes));
         }
+        // E24 M6 T9 (HER-ART-009): the generator's two drops, nothing lost or doubled.
+        Manage::Held { from, ref steps } => {
+            let mut heroes: Vec<_> = steps.iter().map(HeldStep::hero).collect();
+            heroes.push(from.0);
+            heroes.sort_unstable();
+            heroes.dedup();
+            prop_assert_eq!(artifacts(after, &heroes), artifacts(before, &heroes));
+        }
         Manage::Assemble { hero, .. } | Manage::Disassemble { hero, .. } => {
             let assembled = matches!(command, Manage::Assemble { .. });
             let (whole, parted) = if assembled {
@@ -11927,7 +11967,7 @@ fn check_inverse(
         &mut back,
         rules,
         Actor::Player(player),
-        GameCommand::Manage(inverse),
+        GameCommand::Manage(inverse.clone()),
         &mut Vec::new(),
     );
     prop_assert!(
@@ -12231,8 +12271,8 @@ fn check_managing(state: &GameState, rules: &GameRuleset) -> Result<(), TestCase
             for (i, command) in listed.iter().enumerate() {
                 prop_assert!(!listed[..i].contains(command), "{:?} twice", command);
             }
-            for &command in spread(&listed, 24, seed) {
-                let result = probe(command);
+            for command in spread(&listed, 24, seed) {
+                let result = probe(command.clone());
                 prop_assert!(
                     result.is_ok(),
                     "listed {:?} rejected: {:?}",
@@ -13431,13 +13471,17 @@ fn bonus_visited<'r>(
 /// What a bonus visitable's visit from `before` to `after` gave `hero`'s movement (E08 T116b2;
 /// ADV-BON-002, -005): a `bonus` kind's once-mark newly held gives its points (`Some(Some(_))`)
 /// or with `drain` sets the points left to 0 (`Some(None)`), the Stables' week mark newly held
-/// its points; `None` for neither.
+/// its points; `None` for neither. A battle the hero fought in the same command (a guard's,
+/// decided at its start, GAM-BAT-018) cleared its once-marks before the visit it held
+/// (GAM-BAT-014), so a `bonus` kind's mark held before counts as newly held after it.
 fn visit_movement(
     rules: &GameRuleset,
     (before, after): (&GameState, &GameState),
     hero: HeroId,
+    events: &[GameEvent],
 ) -> Option<Option<u32>> {
     let part = rules.adventure();
+    let cleared = (ended(events).iter()).any(|(heroes, _)| heroes.contains(&Some(hero)));
     let (was, is) = (
         before.adventure().visit_marks(hero),
         after.adventure().visit_marks(hero),
@@ -13448,7 +13492,7 @@ fn visit_movement(
             points,
             drain,
             ..
-        } if !was.bonuses().has_mark(mark) && is.bonuses().has_mark(mark) => {
+        } if (cleared || !was.bonuses().has_mark(mark)) && is.bonuses().has_mark(mark) => {
             Some((!drain).then_some(points))
         }
         _ => None,
@@ -16421,6 +16465,7 @@ struct Managed {
     artifacts: usize,
     assemblies: usize,
     disassemblies: usize,
+    held: usize,
     heroes_dismissed: usize,
     stacks_exchanged: usize,
     artifacts_exchanged: usize,
@@ -16483,6 +16528,7 @@ impl Managed {
             Manage::Upgrade { .. } => {}
             // Only in a network game's trade (GAM-TEM-005): no game here is one.
             Manage::Pass => {}
+            Manage::Held { .. } => self.held += 1,
         }
     }
 }
@@ -16737,7 +16783,10 @@ fn the_plans_meet_and_manage() {
     assert!(m.meetings > 0 && m.taught > 0, "{m:?}");
     assert!(m.moves > 0 && m.splits > 0 && m.dismissals > 0, "{m:?}");
     assert!(m.formations > 0 && m.flags > 0 && m.artifacts > 0, "{m:?}");
-    assert!(m.assemblies > 0 && m.disassemblies > 0, "{m:?}");
+    assert!(
+        m.assemblies > 0 && m.disassemblies > 0 && m.held > 0,
+        "{m:?}"
+    );
     assert!(m.heroes_dismissed > 0, "{m:?}");
     assert!(m.stacks_exchanged > 0 && m.artifacts_exchanged > 0, "{m:?}");
     assert!(m.dialogs > 0 && m.taken > 0 && m.lost > 0, "{m:?}");

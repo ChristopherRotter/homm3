@@ -93,11 +93,21 @@ others join it. Send them this, with your own address in it:
   `[[host_rules]]`; without any, nobody can open one.
 - **The address is the one in `public_url`**, for a player on the server's own machine too: another
   that leads there as well (`127.0.0.1`) is refused, unless `addresses` has it.
-- **A game left unfinished counts**, for the address it was opened from, in `games_per_address` (2 as
-  it comes), until it is over: one whose players all closed the program, or stopped it by Save, for
-  three days (`paused_game_ms`; `[limits]` in `example.toml`). At the limit Host leads back to the
-  menu, and only the client's console tells why (`TooManyGames`). For friends who keep several games,
-  raise it.
+- **Saved games** are as in the original: Save in the game's options at any time, and play
+  goes on; and the client keeps an `AUTOSAVE` of the end of each of a player's own turns. To go on
+  another day, one of them presses Load Game, Multiplayer, TCP/IP, Host and chooses the save; the
+  others join as they join a new game (from Load Game or New Game), and the host presses Load. A
+  colour nobody took is the computer's then. The save itself is on **your server** and works there
+  alone; the player's file holds its key. Whoever gets that file can load the game too.
+- **A game nobody is in stops** after two minutes (`whole_empty_ms`; `[limits]` in `example.toml`), and
+  after your server was off for longer. Nothing is lost: each player's `AUTOSAVE` then holds the game
+  as it was, and it goes on by loading, once they are together again. Until then it counts nowhere;
+  only games somebody is in count in `games_per_address` (2 as it comes). At that limit Host leads
+  back to the menu.
+- **How long saves stay**: half a year since they were made or last loaded (`saved_game_ms`), as many
+  as the `saves…` limits allow; a full server refuses a new save and deletes none a player named.
+  They load only under the server's version they were made with ("An upgrade", below). With
+  `saves = false` in `[[host_rules]]` its games keep none, for duels: one that all have left is over.
 
 ## At home
 
@@ -253,7 +263,7 @@ Every setting, with its meaning and default, is in `example.toml`.
 **Is it well?** `card` asks the running server and prints its name, its address, its version, and how
 many players are connected and games open (counted within the last minute). Its exit code is 0 if the
 server answers as it should, else 1: the one health check there is, beside the log, which names
-starts and stops, games that pause, end, are restored or void, and faults; not who connects or logs
+starts and stops, games that pause, stop, end, are restored or void, and faults; not who connects or logs
 in.
 
 **Stopping.** `systemctl stop`, `docker stop` or any SIGTERM stops the server at once: every player
@@ -324,8 +334,8 @@ sudo systemctl start h3-server
 Delete `/var/lib/h3-server.before` once all is well (`sudo rm -r`): the server's secret key is in it.
 
 **`backup`** copies the data directory into a new or an empty directory, while the server runs or
-not; no player notices. The copy is the server at the moment the command began, the battles in
-progress as far as they were then. With it go the configuration and the scenarios and maps it names
+not; no player notices. The copy is the server at the moment the command began, the games in
+progress as far as they were then, the players' saves with them. With it go the configuration and the scenarios and maps it names
 outside the packs (`config/`; those from outside the configuration's directory in
 `config/elsewhere/`). The packs are not in it: keep the archive you installed, or your own packs.
 What in the data directory is not the server's is named and left out.
@@ -377,7 +387,8 @@ sudo cp -a $old/maps $new/                           # only if you made a folder
 sudo -u h3-server $new/h3-server check $new/server.toml        # beside the running server
 ```
 
-`check` names the games that would end (exit code 3), or why the new version would not start (1).
+`check` names the games that would end (exit code 3), or why the new version would not start (1); it
+names the saved games too that the new version does not load, which changes nothing in its exit code.
 Then pick the moment, tell your players, and if battles would end, drain the server ("Stopping",
 above) in place of the stop. In the same terminal, which knows `old` and `new`:
 
@@ -392,7 +403,9 @@ sleep 3; systemctl status h3-server
 ```
 
 The new version reads every older log and carries the accounts, the ratings, the replays and the key
-on; a game it cannot play on moves to `void/` in the data directory, with the reason in the log. If
+on; a game it cannot play on moves to `void/` in the data directory, with the reason in the log. One
+that has saves stays for them instead, but the new version refuses to load them (in words, to the
+player who tries): only the old one on that data directory, or a restored backup, does. If
 it finds a fault and does not start, it has changed neither the games nor the logs: the old one
 still starts. Without a service it is the same with the two folders side by side: if `data` in your
 `server.toml` is a relative path (`data = "data"`), write the full path of the old folder's there.
@@ -525,8 +538,13 @@ The data directory holds the games' journals, the maps players brought for them 
 by its SHA-256, gone with the last journal that names it), the finished games' replays (such a map
 beside each of its games', the newest `replay_maps_bytes` of them), the player log, each ladder's
 results log (`ladders/<id>.log`: its seasons and the ratings after each rated game), the server's key
-and a lock that keeps one server (or one command that writes) on it at a time. Keep it readable by
-the server's user only.
+and a lock that keeps one server (or one command that writes) on it at a time; the lock's time says
+when the server last ran. Keep it readable by the server's user only.
+
+`saves/` holds the players' saves of whole games: a small file each, which says how far into its
+game's journal it reaches, and in `saves/games/` the journals of the games that ended or stopped and
+still have one. A journal goes with its last save. A save's file has no key in it, only the key's
+SHA-256: a player who lost his file has lost the save.
 
 `void/` holds the journals of the games that could not go on. Nothing bounds or clears it: it is
 yours to look at and to delete, and a map only a deleted one named goes at the next start.
@@ -534,7 +552,7 @@ yours to look at and to delete, and a map only a deleted one named goes at the n
 `server.key`, written at the first start, is the server's identity: every welcome carries the public
 key and a signature by it, and clients pin the key on first contact, as SSH does. Whoever holds it
 can speak as the server (not as a player). It is not the directory's only secret: the journals of
-open and void games hold their games' seeds and seats' tokens (whoever reads one can take an
+open, stopped and void games hold their games' seeds and seats' tokens (whoever reads one can take an
 anonymous seat and foresee the game's chances), and a replay its game's seed. A lost key is a new
 identity, whose welcome every client that pinned the old one refuses. A start never writes a new key
 over a file it cannot read; if there is no key though the directory was in use, it warns and writes a
@@ -631,7 +649,7 @@ cargo run --release -p h3-map-client -- connect wss://h3.example.org \
 `h3-server --version` prints one line, and the start's log line names the same:
 
 ```text
-h3-server 0.1.0 (commit <40 hex digits>, protocol 164, battle journal 8, game journal 3)
+h3-server 0.1.0 (commit <40 hex digits>, protocol 168, battle journal 8, game journal 3)
 ```
 
 Name the line in a report of a bug. The commit is the source the program was built from, `-dirty`

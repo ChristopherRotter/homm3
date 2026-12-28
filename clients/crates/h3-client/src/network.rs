@@ -16,19 +16,24 @@
 //! - **The rows** ([`rows`]): the games in setup, and those begun from one, closed with their
 //!   texts as they were (protocol v152), in the ids' order, so that a game keeps its row when it
 //!   begins. A whole game made without a setup (the tests', the runners') is left out.
-//! - **A seat taken again** (E24 M8 T10, §8.58, the client's own: MCL-Q196): a game begun whose
-//!   seat this machine keeps (`h3_map_client::leaving::Seats`) is open in the list, and Join takes
+//! - **Load Game's** (E24 M8, §8.63): the same stage 2; Host opens the network lobby in its load
+//!   mode, whose list is this player's saves of the server. The lobbies of both kinds are listed
+//!   under both menus, not told apart, as the original's: a guest's screen takes its host's mode. A
+//!   server that keeps no saves says so in a box of the client's own.
+//! - **A seat taken again** (E24 M8 T10, §8.58, the client's own: MCL-Q196 (b)): a game begun whose
+//!   seat this machine keeps (`h3_map_client::leaving::Seats`) is open in Load Game's list alone
+//!   (under New Game closed, as any begun: the original's session), and Join takes
 //!   the seat by its token, dialed beside the window; its place is then play's loading screen
 //!   ([`Network::take_again`]), as `--online`'s.
 //! - **The failures**: the dialog's boxes; why goes to standard error, and for a join on a server
 //!   Search found into a second box ([`reason_of`]), as the original's Search names its error.
 //!
 //! **The hand-over** ([`Entered`]): Host and Join end the Multiplayer dialog
-//! (`h3_view::shell::Ended::Network`) with the shell on `Screen::Scenario(Game::New,
+//! (`h3_view::shell::Ended::Network`) with the shell on `Screen::Scenario(_,
 //! Kind::Network)`, the link inside a game in setup ([`Network::take_entered`]). That screen owns
 //! the link from then on and polls it each pass; Back drops the hand-over, which closes the
 //! connection (the server frees the slot, as the original's `network_close` leaves its session),
-//! and the shell shows New Game's menu, as the original's does.
+//! and the shell shows New Game's or Load Game's menu, whichever it came from, as the original's does.
 
 use std::fmt;
 use std::fs;
@@ -124,8 +129,8 @@ pub trait Lobbied {
     fn lobby(&self) -> Option<&Lobby>;
     /// Asks the lobby's list.
     fn list_games(&mut self);
-    /// Opens a game in setup.
-    fn open_setup(&mut self, rules: &str, name: &str, player: &str);
+    /// Opens a game in setup, a load's with `load`.
+    fn open_setup(&mut self, rules: &str, name: &str, player: &str, load: bool);
     /// Joins a game in setup.
     fn join_setup(&mut self, game: u32, player: &str);
 }
@@ -143,8 +148,8 @@ impl Lobbied for Link {
         Self::list_games(self);
     }
 
-    fn open_setup(&mut self, rules: &str, name: &str, player: &str) {
-        Self::open_setup(self, rules, name, player);
+    fn open_setup(&mut self, rules: &str, name: &str, player: &str, load: bool) {
+        Self::open_setup(self, rules, name, player, load);
     }
 
     fn join_setup(&mut self, game: u32, player: &str) {
@@ -188,6 +193,8 @@ pub struct Network<L = Link> {
     retake: Retake,
     /// A seat being taken again.
     again: Option<Launch>,
+    /// Whether the dialog is Load Game's.
+    loads: bool,
 }
 
 impl<L: fmt::Debug> fmt::Debug for Network<L> {
@@ -232,6 +239,7 @@ impl<L: Lobbied> Network<L> {
             seats,
             retake,
             again: None,
+            loads: false,
         }
     }
 
@@ -259,6 +267,7 @@ impl<L: Lobbied> Network<L> {
     /// it ended.
     pub fn serve(&mut self, dialog: &mut Multiplayer, now: u32) -> Did {
         let mut did = Did::default();
+        self.loads = dialog.loads();
         while let Some(ask) = dialog.take_ask() {
             for told in self.asked_for(ask, now) {
                 did = did.with(dialog.told(told));
@@ -312,9 +321,10 @@ impl<L: Lobbied> Network<L> {
 
     /// The seat this machine keeps of the game `game` begun on the open server: the one taken under
     /// `player`'s name if there are more, else the newest. None for a game in setup, whatever an
-    /// older game's seat of its number says.
+    /// older game's seat of its number says, nor under New Game (a game begun is gone on with from
+    /// Load Game: MCL-Q196 (b)).
     fn held(&self, game: u32, player: &str) -> Option<Seat> {
-        let at = self.link.as_ref()?;
+        let at = self.link.as_ref().filter(|_| self.loads)?;
         if !at.link.lobby()?.games.iter().any(|g| g.game == game) {
             return None;
         }
@@ -368,31 +378,49 @@ impl<L: Lobbied> Network<L> {
     fn not_retaken(&mut self, why: &str) -> Vec<Told> {
         eprintln!("h3-client shell: the seat kept: {why}");
         self.again = None;
-        let mut told = vec![Told::Refused(Some(Reason::Seat))];
+        let stopped = why == h3_map_client::remote::refused(Refusal::GameStopped);
+        let reason = if stopped {
+            Reason::Stopped
+        } else {
+            Reason::Seat
+        };
+        let mut told = vec![Told::Refused(Some(reason))];
         if let Some(at) = self.link.as_ref().filter(|at| at.welcomed) {
-            told.extend(opened(at, &self.seats));
+            told.extend(opened(at, &self.seats, self.loads));
         }
         told
     }
 
     /// Host's OK: a game in setup named `game` asked for under the server's first rules for
-    /// hosts' maps (*provisional*: a server's others when it has more than one).
+    /// hosts' maps (*provisional*: a server's others when it has more than one), a load's under the
+    /// first that keep saves.
     fn host(&mut self, player: &str, game: &str) -> Vec<Told> {
         let Some(at) = &mut self.link else {
             return vec![Told::NotHosted];
         };
-        let rules = at
-            .link
-            .lobby()
-            .and_then(|l| l.rules.first())
-            .map(|r| r.id.clone());
-        let Some(rules) = rules else {
+        let loads = self.loads;
+        let listed = at.link.lobby().map_or(&[][..], |l| l.rules.as_slice());
+        let rules = listed.iter().find(|r| r.saves || !loads);
+        let Some(rules) = rules.map(|r| r.id.clone()) else {
+            if !listed.is_empty() {
+                eprintln!("h3-client shell: {}: keeps no saves", at.address);
+                return self.saveless();
+            }
             eprintln!("h3-client shell: {}: takes no host's map", at.address);
             return vec![Told::NotHosted];
         };
         at.player = cut(player);
-        at.link.open_setup(&rules, game, &at.player);
+        at.link.open_setup(&rules, game, &at.player, loads);
         Vec::new()
+    }
+
+    /// A load refused by a server that keeps no saves: its words, the server's network open again.
+    fn saveless(&self) -> Vec<Told> {
+        let mut told = vec![Told::Saveless];
+        if let Some(at) = self.link.as_ref().filter(|at| at.welcomed) {
+            told.extend(opened(at, &self.seats, self.loads));
+        }
+        told
     }
 
     /// `address` dialed at `now`, none when it cannot be (told on standard error).
@@ -417,7 +445,7 @@ impl<L: Lobbied> Network<L> {
         self.search = None;
         let mut told = vec![Told::Failed(Failure::NotFound)];
         if let Some(at) = self.link.as_ref().filter(|at| at.welcomed) {
-            told.extend(opened(at, &self.seats));
+            told.extend(opened(at, &self.seats, self.loads));
         }
         told
     }
@@ -436,8 +464,9 @@ impl<L: Lobbied> Network<L> {
                     at.welcomed = true;
                     self.link = self.search.take();
                     self.asked = now;
-                    let seats = &self.seats;
-                    return self.link.iter().flat_map(|at| opened(at, seats)).collect();
+                    let (seats, loads) = (&self.seats, self.loads);
+                    let told = self.link.iter().flat_map(|at| opened(at, seats, loads));
+                    return told.collect();
                 }
                 Event::Goodbye(reason) => {
                     eprintln!("h3-client shell: {}: {reason:?}", at.address);
@@ -474,10 +503,10 @@ impl<L: Lobbied> Network<L> {
                     self.asked = now;
                     at.welcomed = true;
                     if !searching {
-                        told.extend(opened(at, &self.seats));
+                        told.extend(opened(at, &self.seats, self.loads));
                     }
                 }
-                Event::Listed if !searching => told.extend(games(at, &self.seats)),
+                Event::Listed if !searching => told.extend(games(at, &self.seats, self.loads)),
                 Event::Opened(game) | Event::Joined(game) => {
                     let host = matches!(event, Event::Opened(_));
                     let kept = events.collect();
@@ -501,10 +530,14 @@ impl<L: Lobbied> Network<L> {
                         at.address
                     );
                     match request {
+                        Some(Request::Open) if reason == Refusal::SavesOff => {
+                            told.push(Told::Saveless);
+                            told.extend(opened(at, &self.seats, self.loads));
+                        }
                         Some(Request::Open) => told.push(Told::NotHosted),
                         Some(Request::Join(_)) => {
                             told.push(Told::Refused(self.found.then(|| reason_of(reason))));
-                            told.extend(opened(at, &self.seats));
+                            told.extend(opened(at, &self.seats, self.loads));
                         }
                         _ => {}
                     }
@@ -526,16 +559,21 @@ impl<L: Lobbied> Network<L> {
 
 /// The network of `at` told open, its line the address without what every plain one starts with,
 /// and its games as last listed, those whose seats `seats` keeps open.
-fn opened<L: Lobbied>(at: &Dialed<L>, seats: &Seats) -> Vec<Told> {
+fn opened<L: Lobbied>(at: &Dialed<L>, seats: &Seats, loads: bool) -> Vec<Told> {
     let shown = at.address.strip_prefix("ws://").unwrap_or(&at.address);
     let mut told = vec![Told::Opened(Some(shown.trim_end_matches('/').to_owned()))];
-    told.extend(games(at, seats));
+    told.extend(games(at, seats, loads));
     told
 }
 
-/// The lobby's list of `at` told, once it came.
-fn games<L: Lobbied>(at: &Dialed<L>, seats: &Seats) -> Option<Told> {
-    let held: Vec<u32> = (kept(seats, &at.address).iter().map(|s| s.game)).collect();
+/// The lobby's list of `at` told, once it came: under Load Game (`loads`) a game begun open to the
+/// holder of a seat of it.
+fn games<L: Lobbied>(at: &Dialed<L>, seats: &Seats, loads: bool) -> Option<Told> {
+    let held: Vec<u32> = if loads {
+        kept(seats, &at.address).iter().map(|s| s.game).collect()
+    } else {
+        Vec::new()
+    };
     (at.link.lobby()).map(|lobby| Told::Games(rows(lobby, &held)))
 }
 
@@ -584,7 +622,8 @@ const fn reason_of(refusal: Refusal) -> Reason {
 }
 
 /// The list's rows: the games in setup, open while they take a player, and the games begun from
-/// one, closed but to the holder of a seat of theirs (`held`: MCL-Q196), in the ids' order.
+/// one, closed but to the holder of a seat of theirs (`held`: MCL-Q196 (b), Load Game's), in the
+/// ids' order.
 #[must_use]
 pub fn rows(lobby: &Lobby, held: &[u32]) -> Vec<Row> {
     let waiting = lobby.setups.iter().map(|s| Row {

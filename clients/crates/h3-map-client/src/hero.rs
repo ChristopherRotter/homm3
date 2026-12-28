@@ -48,7 +48,7 @@ use h3_map_view::scene::{Draw, Scene};
 use h3_map_view::tables::ViewArt;
 use h3_map_view::town::sequence::{Input as TownInput, Key as TownKey};
 use h3_protocol::map::game::{command_to_engine, observe};
-use h3_protocol::wire::game::{Formation, GameCommand, GameObservation, Manage};
+use h3_protocol::wire::game::{Formation, GameCommand, GameObservation, HeldStep, Manage};
 use h3_render::Bugs;
 use h3_ui::edit::{self, Scan};
 use h3_ui::message::{self, MessageBox, Picture, Style};
@@ -422,13 +422,19 @@ impl<'a> Run<'a> {
         let Some(held) = held else {
             return Ok(self.begun.view.clone());
         };
-        self.read((hero, hero), held).map(|read| read.view)
+        self.read((hero, hero), (held, &[])).map(|read| read.view)
     }
 
-    /// Red's reads of hero `.0` without the artifact `held`, dropped on hero `.1` (`held::read`).
-    pub(crate) fn read(&self, heroes: (u16, u16), held: &Held) -> Result<held::Read, String> {
+    /// Red's reads of hero `.0` without the artifact `held`, dropped on hero `.1` (`held::read`),
+    /// after the meeting's `steps`.
+    pub(crate) fn read(
+        &self,
+        heroes: (u16, u16),
+        (held, steps): (&Held, &[HeldStep]),
+    ) -> Result<held::Read, String> {
         let begun = &*self.begun;
-        held::read(&begun.state, &begun.rules, PlayerId::new(0), heroes, held)
+        let red = PlayerId::new(0);
+        held::read(&begun.state, &begun.rules, red, heroes, (held, steps))
             .ok_or_else(|| format!("hero {} holds no artifact at {:?}", heroes.0, held.place))
     }
 
@@ -455,7 +461,7 @@ impl<'a> Run<'a> {
             .map_err(|e| format!("the drop's move refused: {e:?}"))?;
         }
         match held {
-            Some(held) => held::read(&state, &begun.rules, red, (hero, hero), held)
+            Some(held) => held::read(&state, &begun.rules, red, (hero, hero), (held, &[]))
                 .map(|read| read.view)
                 .ok_or_else(|| format!("hero {hero} holds no artifact at {:?}", held.place)),
             None => Ok(observe(&state, &begun.rules, h3_game::Viewer::Player(red))),
@@ -475,7 +481,7 @@ impl<'a> Run<'a> {
         )
         .ok_or_else(|| format!("no hero screen of hero {hero}"))?;
         if let Some(held) = held {
-            let read = self.read((hero, hero), held)?;
+            let read = self.read((hero, hero), (held, &[]))?;
             screen.lit = held::lit(&read.takes, held, &screen.positions);
             screen.refusal = read.refusal;
             screen.dropped = hero::dropped(self.sources, &screen.artifacts, held.artifact);
@@ -573,7 +579,7 @@ impl<'a> Run<'a> {
         let Some(held) = open.held() else {
             return Ok(());
         };
-        let back = self.read((self.hero, self.hero), held)?.back;
+        let back = self.read((self.hero, self.hero), (held, &[]))?.back;
         if let Some(command) = held::give_back(self.hero, held, back) {
             self.lines.push(format!("given back {command:?}"));
             if let Some(why) = self.apply(command)? {

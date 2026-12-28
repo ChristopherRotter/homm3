@@ -4,6 +4,8 @@ Pre-refined tasks of the map client lane, in order, then the inbox of discovered
 
 ## Tasks
 
+**Next of M8:** T11, the others' turns shown at the start of one's own (below).
+
 Epic: E24, the adventure map client. **M1** (stills of the map view, closed 2026-10-24), **M2**
 (the map moving, closed 2026-10-28), **M3** (the adventure screen, closed 2026-10-31) and **M4**
 (the engine's games shown, closed 2026-11-23 at T6, its review list accepted at M5 T0) are
@@ -54,6 +56,11 @@ attacker's time under the 417 box and the result window (`-90`), a battle's spel
 lane), what an ally's town serves (`-85`, MCL-Q180) and its garrison hero (`-86`, after M7's T9). Never compared: the audit's
 table (d) for M8; the kit `m8-net` settles most.
 
+### E24 M8 T11 — the others' turns shown at the start of one's own (**done** 2026-12-24)
+
+The user's design (MCL-Q336), built the night of 2026-12-23 (its entry in `QUEUE-ARCHIVE.md`; design-m8 §8.64). Questions:
+MCL-Q179, MCL-Q193.
+
 ### E24 M8 T9 — the closure (left: the user's part)
 
 T7 and T8 are done (2026-12-22; their entries in `QUEUE-ARCHIVE.md`), and of T9 the review by seven
@@ -80,14 +87,56 @@ wanted before.
 - **`MCL-STUB-219`:** a hot seat's ally's hero in a town an event builds in: his box at the turn's start (§7.95).
 - **`MCL-STUB-220`:** an ally's quests from its garrison hero's screen (MCL-Q331 (b)): with the quest log, the
   first inbox entry below.
-- **The quirks ledger's place:** `shared/e24-m7-close` names `docs/rules/quirks-map-client.md` in `lanes.toml`
-  as this lane's; once it is merged, the lane's next pull request moves `QUIRKS.md` there (`git mv`, its
-  paragraph "Its place" out) and turns its links (`git grep 'QUIRKS.md'`; the ids stay).
 - **For the user, when he has a minute:** six entries of M7's review list were never read with him singly; they
   stand as built until he says so (`docs/epics/E24-archive.md`, "M7's closure additions").
 
 ## Inbox
 
+- 2026-12-28 (E22's session, the server lane, from the user's hand test of the Windows client package built from
+  89ef0a8b8, a single game; **a bug of the map's play, for you; nothing changed in your paths**): in the user's words,
+  "The resource bar does not update when visiting a water wheel (probably applies to other visitables too)." It applies to them too.
+  **The engine's treasury is right, the map's bar stays too low**, by all that was missed and through later told gains
+  (they add to what is shown), until the next turn's start or a town screen's close. Purchases read the session's view
+  (`town_play::kingdom_bar`, `recruit_play`), so none is refused (read, not run).
+  **Why** (class numbers the original's): `engine/visits.rs`'s `shown` has no branch for these classes. Then
+  - (a) *entered* (109, 55, 39, 105): `laid_live`'s net (M5 T8, F3, R3-5) lays `Told::Levels { gain }`, and
+    `timeline.rs`'s `Loop::tell_found` drops it: its branch with no box calls `self.gain(found.gain)` only inside
+    `if !found.levels.is_empty()`. So `E24-design.md`'s "gives the panels what its events give at once" is not so.
+  - (b) *taken from beside* (12, 29, 82, 86, 81, 93, 101's artifact): `told` gives `Told::Taken`, which holds no gain
+    (the hero's skills still come, by `Gain::shown`).
+  - (c) *an artifact alone* (22, 105), a skill or a spell alone, a Magic Well: `gain()` counts none, so no find at all;
+    the hero's panel keeps its old skills or spell points.
+
+  | Class | Gives | In play | The original's (`map.toml`) |
+  |---|---|---|---|
+  | 109 Water Wheel; 55 Mystical Garden | 500 or 1 000 gold; 5 gems or 500 gold | (a) | `visit_water_wheel`; `visit_garden` |
+  | 39 Lean-to; 105 Wagon | a resource; a resource, an artifact or nothing | (a); (a) or (c) | `visit_lean_to`; `visit_wagon` |
+  | 12 Campfire; 29 Flotsam | a resource and gold; wood and gold or nothing | (b) | `visit_campfire`; `visit_flotsam` |
+  | 82 Sea Chest | 1 500 gold, 1 000 and an artifact, or nothing | (b) | `visit_sea_chest` |
+  | 86 Survivor; 93 Spell Scroll; 101 with an artifact | an artifact | (b), only the box missing | `visit_shipwreck_survivor`; `visit_spell_scroll`; `visit_treasure_chest` |
+  | 81 Scholar | a primary skill, a skill or a spell | (b), only the box missing | `visit_scholar` |
+  | 22 Corpse | an artifact (backpack full: 1 000 gold) or nothing | (c); the gold (a), from beside: never told (read) | `visit_corpse` |
+  | 49 Magic Well; 88 to 90 Shrines; 113 Witch Hut | spell points; a spell; a skill | (c) | `visit_magic_well`; `visit_shrine`; `visit_witch_hut` |
+
+  **Each one's ADVEVENT box is missing too**, the empty ones' with them (`finds.rs` has `Well`, `Shrine`, `WitchHut`,
+  which `visits.rs` never makes). The Windmill (112) and the piles (79) are told. Not checked: 62, 83's reward, 111.
+  **Reproduced** headless without the original's files (throwaway tests, not committed; a play-level one needs them): each
+  class visited in a `GameSession`, its record given to `visits::lay` (109: `ResourceGained` 500, `Levels` with 500; 12:
+  400 gold and 4 wood, a bare `Taken`); `Loop` with a boxless find of 500 on 10 000: bar 10 000, after a told 100 more
+  10 100; with a level-up or a box 10 500. `tests/engine.rs` pins the Wagon's `Levels` only at `visits::lay`.
+  **No stub covers it** (`MCL-STUB-17`, the nearest, is lifted since M5 T9c3; `E24-archive.md` names only the Scholar's and
+  the Scroll's boxes as passed over): build it or register one. **Proposed:** each class's find with its box and gain as
+  the original's. As a safety net, `tell_found` gives `found.gain` without levels too, `Told::Taken` holds its gain, and
+  after a visit that told nothing the bar is set from the engine's treasury. **Sounds:** none seen missing by reading:
+  the visit's (`[map.sound]` `visits`) and the pickup's are played before and apart from the telling.
+- 2026-12-23 (`map-client-sub1`, E24 M6's hand kit `m6b`, `map-client/e24-waiting-view-fix`; **M8's code, mended here;
+  one open question of yours**): another player's walker stayed lifted after its walk in a server's view, so it was drawn
+  over the viewer's own hero chosen in the list and vanished at a click on the minimap. It goes back on its tile at its
+  walk's end and at each move of the view (`Loop::rested`, `Loop::put_back`; design-m8 §8.24). Mended here because the kit
+  shows it. **The two meet in `timeline.rs`** with `map-client/e24-m8-look2-walk` (a walk's points and fog step by step):
+  few lines, each at a place that branch leaves alone (tried with `git merge-tree`: no conflict more by them); the one to
+  look at by hand is `Loop::ai_on`'s two calls of `rested`. **MCL-Q336** is new and answered the same day: the task "E24
+  M8 T11" above.
 - 2026-12-23 (`map-client-sub2`, E24 M7, `map-client/e24-m7-answers`; **for the task that builds the quest log**
   (`MCL-STUB-103`, no milestone's yet)): the user's answer MCL-Q331 (b): the Quest Log of an ally's garrison
   hero's screen opens the **ally's** quests (`quest_log_open` 0x52E430 with the hero's owner, 0x4DD5BB), told by a
@@ -166,17 +215,6 @@ wanted before.
   `seats.toml` holds a seat of it, while the paused words say "join it again to go on". Only `shell --window --online`
   does. Proposed: such a row open to its seat's holder, Join taking the seat by the kept token.
 
-- 2026-12-22 (E24 M8 T7e, the kit's find; **for you, after M8**): `MCL-STUB-55`: a click on a
-  wandering monster's own tile from farther than one tile shows no path and walks nowhere (the
-  cursor and the hint are right), a click beside it walks and fights. Not of M8: the engine's reach
-  ends on the guarded tiles since E08 T20a2b (ADV-MON-006). The original's search steps from a
-  guarded tile onto its guard's (`pathfinder_expand` 0x4B2401), so its arrows run to the monster.
-  Proposed: the view adds the last step from the reach's guarded tiles and the walk's command leaves
-  it out (`MoveHero` refuses a step after a guard's); the engine unchanged. A player meets it in
-  every game. The test: `play.rs`, `a_monster_s_own_tile_is_reached_from_beside_it_alone`.
-  **Checked in the history: an older gap**, the engine's reach ending there since 61068f1d3
-  (2026-10-15), play's paths that reach's since E24 M5 T4a (2026-11-26), neither changed by M8;
-  E24-design §5.52 speaks of the attack cursor there alone (by the monster's class), not of a path.
 - 2026-12-22 (`map-client-sub1`, E24 M6 T8, `map-client/e24-m6-closure`; **for this lane, M8 T9**): the
   review's **R4-4 is closed** by M6's closure (what is open as the viewer's own time runs out:
   `dialogs::Attended`, design-m6 §6.50, §6.56; played, `turn-ends.window.txt`): your HANDOFF can drop it.

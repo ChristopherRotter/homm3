@@ -153,6 +153,12 @@ impl Gains {
         Ok(())
     }
 
+    /// The start's bonus's combination `whole` on hero `hero` answered yes (E24 M6, design-m6
+    /// §6.70): its assembly with those waiting.
+    pub(crate) fn start(&mut self, hero: u16, whole: u32) {
+        self.assemblies.add(hero, whole);
+    }
+
     /// The assemblies waiting played if the engine takes them now ([`Assemblies::play`]).
     ///
     /// # Errors

@@ -15,11 +15,14 @@
 
 use h3_protocol::codec::{self, DEFAULT_MAX_CLIENT_FRAME};
 use h3_protocol::wire::ClientMessage;
+use h3_protocol::wire::save::SavedGame;
 use h3_protocol::wire::setup::{
     self as wire, DESCRIPTION_BYTES, MapFormat, MapSummary, OFFER_TYPES, SUMMARY_NAME_BYTES,
     SetupBonus, SetupHeroes, SetupRecord, SummarySeat,
 };
-use h3_view::shell::scenario::{Bonus, CustomHero, Entry, Format, Heroes, MainHero, Record, Seat};
+use h3_view::shell::scenario::{
+    Bonus, CustomHero, Entry, Format, Heroes, MainHero, Record, Saved, Seat,
+};
 
 /// The most bytes of a message a server takes (*provisional*: its default; the welcome does not
 /// say its own).
@@ -55,15 +58,16 @@ pub fn summary(entry: &Entry) -> MapSummary {
             }),
         }),
         teams: entry.teams,
+        save: None,
     }
 }
 
 /// The host's map `summary` as a guest's scenario screen lists it: no file (the guest has none)
-/// and no heroes (the selected map's: [`shown_heroes`]).
+/// and no heroes (the selected map's: [`shown_heroes`]); a load's save by its file's name.
 #[must_use]
 pub fn entry(summary: &MapSummary) -> Entry {
     Entry {
-        file: String::new(),
+        file: summary.save.as_deref().map(save_file).unwrap_or_default(),
         format: summary.format.map(|format| match format {
             MapFormat::RoE => Format::RoE,
             MapFormat::Ab => Format::Ab,
@@ -91,7 +95,32 @@ pub fn entry(summary: &MapSummary) -> Entry {
         }),
         teams: summary.teams,
         heroes: Heroes::default(),
-        saved: None,
+        saved: summary.save.as_deref().map(saved),
+    }
+}
+
+/// The name of `save`'s file in its player's folder, `<name>.GM<n>`, *n* the humans the game began
+/// with: the original's automatic save's (`next_player_turn` 0x4C70B1), and the client's for one of a
+/// name too (CLT-Q169 (b): the original counts those still playing, `game_save_dialog` 0x418160, so
+/// that a name saved again after an elimination leaves the old file beside the new).
+#[must_use]
+pub fn save_file(save: &SavedGame) -> String {
+    format!("{}.GM{}", save.name, save.began)
+}
+
+/// What `save` adds to its map's entry on the scenario screen in its load mode: the humans that
+/// still played, the colours that had lost, each colour's records.
+#[must_use]
+pub fn saved(save: &SavedGame) -> Saved {
+    let seats = save.seats.each_ref();
+    Saved {
+        difficulty: save.difficulty,
+        time: i64::try_from(save.made_ms.0 / 1000).unwrap_or(i64::MAX),
+        offset: None,
+        humans: seats.map(|seat| seat.plays()),
+        lost: seats.map(|seat| seat.lost),
+        records: seats.map(|seat| shown_record(&seat.record, None)),
+        duration: save.duration,
     }
 }
 

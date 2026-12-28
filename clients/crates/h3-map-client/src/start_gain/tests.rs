@@ -1,16 +1,18 @@
 //! The start's bonus's combination (`super`) on a map of its own, its engine games begun with the
 //! repository's packs (no original data): who completes one, who is asked, the command's options.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 use h3_contracts::PlayerId;
 use h3_game::BonusChoice;
 
-use super::{Completed, Options, completed, of_play};
+use h3_protocol::wire::game::ArtifactPlace;
+
+use super::{Completed, Options, completed, of_play, still};
 use crate::hot_seat::{self, HotSeat};
+use crate::play::begin;
 use crate::play::tests::{CASTLE, MapFile};
-use crate::play::{asks_at_start, begin};
 
 /// Red's hero and Blue's each wearing the Ring of Life and the Vial of Lifeblood of the
 /// Elixir of Life (131), Red's second hero the Skull Helmet; every treasure but the Ring of Vitality
@@ -18,7 +20,7 @@ use crate::play::{asks_at_start, begin};
 const START: &str = include_str!("../../../../map/start/start.toml");
 
 #[test]
-fn a_start_s_artifact_that_completes_a_combination_is_asked_of_the_first_human() {
+fn a_start_s_artifact_that_completes_a_combination_is_asked_of_every_human() {
     let rules = h3_battle_client::maps::rules().unwrap();
     let file = MapFile::with("start-gain", START, &[CASTLE]);
     let game = |bonus: Option<BonusChoice>| {
@@ -33,35 +35,56 @@ fn a_start_s_artifact_that_completes_a_combination_is_asked_of_the_first_human()
     let hero =
         |hot: &HotSeat<'_>, player| hot.seat(player).unwrap().view.as_ref().unwrap().hero_list[0];
     let mut hot = HotSeat::start(&given, &rules).unwrap();
-    let of = |player, hero| Completed {
-        player,
-        hero,
-        whole: 131,
-    };
-    let (reds, blues) = (of(red, hero(&hot, red)), of(blue, hero(&hot, blue)));
-    let all = completed((&given.setup, given.seed), &rules).unwrap();
-    assert_eq!(all, [reds, blues]);
-    // Red alone is asked; the other human's is remembered, as Red's own.
-    assert_eq!(of_play(&given, &rules, &mut hot).unwrap(), [reds]);
+    for player in [red, blue] {
+        let view = hot.first_told(player).unwrap();
+        let whole = Completed {
+            hero: hero(&hot, player),
+            whole: 131,
+        };
+        assert_eq!(completed(view, rules.core()), Some(whole));
+        // The Ring of Vitality is told its owner alone.
+        assert_eq!(view.bonus_artifact.map(|given| given.artifact), Some(94));
+    }
+    // Each is asked, and neither again by a hero screen.
+    let whole = |hero| Completed { hero, whole: 131 };
+    let asked = of_play(&given, &rules, &mut hot);
+    let both = [red, blue].map(|player| (player, whole(hero(&hot, player))));
+    assert_eq!(asked, BTreeMap::from(both));
     for player in [red, blue] {
         let memory = &hot.seat(player).unwrap().combinations;
         assert_eq!(*memory, BTreeSet::from([131]));
     }
-    assert!(asks_at_start(&given, &rules));
-    // Another bonus or none completes nothing.
+    // Another bonus or none completes nothing, nor does a game that went on ask.
     for bonus in [None, Some(BonusChoice::Gold)] {
         let other = game(bonus);
-        assert_eq!(completed((&other.setup, other.seed), &rules).unwrap(), []);
         let mut hot = HotSeat::start(&other, &rules).unwrap();
-        assert_eq!(of_play(&other, &rules, &mut hot).unwrap(), []);
-        assert!(!asks_at_start(&other, &rules));
+        assert!(of_play(&other, &rules, &mut hot).is_empty());
     }
-    // Red the computer's: Blue is asked.
+    // Nothing is asked once a part is gone (or the hero is), or not worn.
+    let view = hot.first_told(red).unwrap().clone();
+    let reds = both[0].1;
+    assert!(still(&view, rules.core(), reds));
+    assert!(!still(&view, rules.core(), whole(u16::MAX)));
+    let mut bare = view.clone();
+    let own = bare.heroes.iter_mut().find(|h| h.id == reds.hero).unwrap();
+    for worn in &mut own.details.as_mut().unwrap().worn {
+        if worn.as_ref().is_some_and(|worn| worn.artifact == 95) {
+            *worn = None;
+        }
+    }
+    assert!(!still(&bare, rules.core(), reds));
+    // Carried, not worn: nothing is equipped.
+    let mut view = hot.first_told(red).unwrap().clone();
+    if let Some(given) = &mut view.bonus_artifact {
+        given.place = ArtifactPlace::Backpack { index: 0 };
+    }
+    assert_eq!(completed(&view, rules.core()), None);
+    // Red the computer's: Blue alone is asked.
     let mut other = game(Some(BonusChoice::Artifact));
     other.setup.players[0].human = false;
     let mut hot = HotSeat::start(&other, &rules).unwrap();
-    let asked = of_play(&other, &rules, &mut hot).unwrap();
-    assert_eq!(asked.iter().map(|a| a.player).collect::<Vec<_>>(), [blue]);
+    let asked = of_play(&other, &rules, &mut hot);
+    assert_eq!(asked, BTreeMap::from([(blue, whole(hero(&hot, blue)))]));
 }
 
 #[test]

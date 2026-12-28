@@ -654,6 +654,12 @@ struct Drawer {
 }
 
 impl Drawer {
+    /// This machine's saves listed now, over the maps of `install`.
+    fn saves(&self, install: &Path) -> crate::saves::Listing {
+        let own = crate::saves::Which::Own;
+        crate::saves::listing(&self.games, install, &self.rules, &self.broken, own)
+    }
+
     /// The layout (`clients/layouts/shell.toml`) and its assets from `install`'s archives, read
     /// by their tables in one batch (CLT-Q2); High Scores' tables the scores file's (its path
     /// and text, `scores`: the window's, its text none while there is no file) over the defaults
@@ -1377,7 +1383,8 @@ fn menus(
     // zone's present offset (the window's read again at each opening, the review's B2).
     let offset = h3_sdl::local_offset().unwrap_or(0);
     let saves = games.map_or_else(Vec::new, |games| {
-        let listing = crate::saves::listing(games, install, &rules, &broken);
+        let own = crate::saves::Which::Own;
+        let listing = crate::saves::listing(games, install, &rules, &broken, own);
         tell_unread(&listing.unread);
         listing.entries
     });
@@ -2317,6 +2324,8 @@ fn replayed_play(
         offset: h3_sdl::local_offset().unwrap_or(0),
         table: (shell_game.bonuses, shell_game.handicaps),
         kept: String::from(r.kept_save()),
+        automatic: None,
+        confirmed: None,
     });
     let start = crate::replay_play::Start {
         time: r.time(),
@@ -2340,12 +2349,7 @@ fn replayed_play(
     });
     // The run's saves' folder listed again (E27 M5 T7, B6: Save in play may have written one),
     // with the times the recipe gave (the load mode's at play's start, then play's `games-time`).
-    let listing = crate::saves::listing(
-        &drawer.games,
-        &options.install,
-        &drawer.rules,
-        &drawer.broken,
-    );
+    let listing = drawer.saves(&options.install);
     tell_unread(&listing.unread);
     let mut saves = listing.entries;
     if let Some(times) = dialogs.times() {
@@ -2650,10 +2654,6 @@ fn in_window(
     // A loaded game as play restores it (E27 M5 T5a, decision 82: its commands played again),
     // beside `game` (the loaded game's begin: its table for Save, its setup for a restart).
     let mut restored: Option<h3_map_client::play::Game> = None;
-    // Play called over the loading screen as it stands, before its fade: a new game's artifact
-    // bonus asks there whether to assemble what it completed (E24 M6 T9, design-m6 §6.48;
-    // `new_game_heroes` 0x4C03AC asks inside the load). Play fades the screen out then.
-    let mut asking = false;
     // The save the load mode's Load named (E27 M4 T4b2) and the hot seat's load's names by colour
     // (E27 M4 T5b1, CLT-Q160 (a)). A load whose names change the save's humans keeps its game
     // and who is human after the load (E27 M4 T6: the hot seat's names, or a single load's
@@ -2937,8 +2937,7 @@ fn in_window(
             ) = shell.screen()
             {
                 let install = options.install.as_path();
-                let listing =
-                    crate::saves::listing(&drawer.games, install, &drawer.rules, &drawer.broken);
+                let listing = drawer.saves(install);
                 // What the listing could not read told once a listing (E27 M4 T6, the review's
                 // B5 and B7), the zone's present offset read anew (B2).
                 tell_unread(&listing.unread);
@@ -2948,12 +2947,19 @@ fn in_window(
             // A network game's scenario screen (E24 M8 T7d) over the game the dialog entered; the
             // connection closed with it (Back, its end), but for the seat of a game begun.
             room = None;
-            let setup = shell.screen() == Screen::Scenario(Game::New, ScenarioKind::Network);
+            let setup = matches!(shell.screen(), Screen::Scenario(_, ScenarioKind::Network));
             let hovers = previous.as_ref().map(Front::hovers).unwrap_or_default();
             front = menus.front(shell.screen(), previous.take(), pointer.unwrap_or(PARK));
             if setup {
                 room = network.take_entered().map(Room::new);
-                let mut opened = room.as_ref().and_then(|r| r.open(&menus.scenario, hovers));
+                // A load's list: this player's saves of the server (E24 M8, design-m8 §8.63).
+                if let Some(room) = room.as_mut().filter(|room| room.loads()) {
+                    let entries = room.list_saves(&drawer.games, &pins);
+                    menus.load.set_entries(entries);
+                    menus.load.set_offset(h3_sdl::local_offset().unwrap_or(0));
+                }
+                let screens = (&menus.scenario, &menus.load);
+                let mut opened = room.as_ref().and_then(|r| r.open(screens, hovers));
                 if let (Some(screen), Some(wait)) = (&mut opened, drawer.wait(win.ticks_ns())) {
                     screen.set_wait(wait);
                 }
@@ -3050,14 +3056,7 @@ fn in_window(
                 }
                 // (A server's game's once its seat has what play needs: below.)
                 if let (Some(Front::Play(p)), None) = (front.as_mut(), &launched) {
-                    if let (Some(begun), None) = (&game, &restored) {
-                        let play = begun.for_play(&options.install, seeded(&win));
-                        asking = h3_map_client::play::asks_at_start(&play, &drawer.rules);
-                        restored = Some(play);
-                    }
-                    if !asking {
-                        p.loaded(now(&win));
-                    }
+                    p.loaded(now(&win));
                 }
             }
             if let Some(front) = front.as_mut() {
@@ -3317,17 +3316,18 @@ fn in_window(
         // Play's end (T3b, decision 97): its last frame faded out ([`Ending`]), the request it
         // ended with taken at the black (the main menu, Load Game's menu, the same game again
         // after its loading screen, the end).
-        let asked = mem::take(&mut asking);
-        let black = matches!(&front, Some(Front::Play(p)) if asked || p.noticing());
+        let black = matches!(&front, Some(Front::Play(p)) if p.noticing());
         let handed = if black {
             // A server's game's seat (E24 M8 T7e), else a game of this machine: a loaded one
-            // restored (E27 M5 T5a), its seed the save's; a begun one made ready at its load, with
-            // a seed of its own ([`seeded`]).
+            // restored (E27 M5 T5a), its seed the save's; a begun one with a seed drawn from the
+            // system's randomness, else the window's clock.
             let seat = launched.take().and_then(Launch::seat).map(Handed::Seat);
             seat.or_else(|| {
                 let begun = game.take()?;
-                let play = (restored.take())
-                    .unwrap_or_else(|| begun.for_play(&options.install, seeded(&win)));
+                let play = restored.take().unwrap_or_else(|| {
+                    let seed = getrandom::u64().unwrap_or_else(|_| win.ticks_ns());
+                    begun.for_play(&options.install, seed)
+                });
                 Some(Handed::Game(Box::new((begun, play))))
             })
         } else {
@@ -3412,8 +3412,6 @@ fn in_window(
                     };
                     if let Some(Front::Play(p)) = front.as_mut() {
                         p.notice(notice.clone());
-                        // Called before the loading screen's fade: faded now, the notice after it.
-                        p.loaded(now(&win));
                     }
                     // The notice stands over the main menu: its music (play may have asked its
                     // own before it failed).
@@ -3579,11 +3577,6 @@ fn begun_game(
     Ok(crate::begin::game(setup, begun))
 }
 
-/// A new game's seed: drawn from the system's randomness, else the window's clock.
-fn seeded(win: &Window) -> u64 {
-    getrandom::u64().unwrap_or_else(|_| win.ticks_ns())
-}
-
 /// What play is handed at the loading screen's black.
 enum Handed {
     /// A game of this machine: its begin (a loaded game's: its table for Save, its setup for a
@@ -3727,6 +3720,8 @@ fn hosted(
         offset: h3_sdl::local_offset().unwrap_or(0),
         table: handed.table(),
         kept: kept.clone(),
+        automatic: None,
+        confirmed: None,
     });
     let end = match handed {
         Handed::Game(game) => {

@@ -336,6 +336,24 @@ fn a_stretch_counts_only_while_another_seat_is_held_and_a_restore_keeps_it() {
     assert_eq!(r.deadline(), Some(4_000));
     r.elapse(4_000, &mut out);
     assert_eq!(r.state().human(P1), Some(false));
+    // A crash between the stretch's end and its hand-over (E24 M8, v168): nobody there, nothing is
+    // done for it; the first seat back has it done, told right after its snapshot.
+    journal.push(GameEntry::Absent(P1, 4_000));
+    let made = manifest(rules, MAP);
+    let r = GameSession::reopen(rules, &setup, 3, made, OPTIONS, token, &journal);
+    let mut r = r.unwrap();
+    r.hand_over_after(Some(10_000));
+    r.elapse(0, &mut out);
+    r.elapse(900_000, &mut out);
+    assert_eq!(r.state().human(P1), Some(true));
+    let told = to(&send(&mut r, conn(0), join(0, Some("token-0"))), conn(0));
+    assert_eq!(r.state().human(P1), Some(false));
+    let hands = GameEntry::Command(Actor::System, HAND_OVER);
+    assert_eq!(r.drain_entries().next(), Some(hands));
+    let events = |m: &ServerMessage| matches!(m, ServerMessage::GameEvents { .. });
+    let snapshot = |m: &ServerMessage| matches!(m, ServerMessage::GameSnapshot { .. });
+    let at = |what: &dyn Fn(&ServerMessage) -> bool| told.iter().position(what).unwrap();
+    assert!(at(&snapshot) < at(&events), "{told:?}");
     // In-process the host holds every seat: a seat's stretch is a divergence, as its taking.
     for entry in [GameEntry::Absent(P1, 1), GameEntry::Back(P1)] {
         let restored = GameSession::restore(

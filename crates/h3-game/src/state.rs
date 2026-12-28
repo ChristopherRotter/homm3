@@ -37,8 +37,8 @@ use crate::observe::LevelUpView;
 use crate::town::{self, HeroPool};
 use crate::treasury::Treasuries;
 use crate::{
-    Bonus, GAME_STATE_HASH_VERSION, GameRuleset, GameSetup, GameSetupError, Handicap, Loss,
-    TimedEventSetup, Victory, start,
+    Bonus, BonusArtifact, GAME_STATE_HASH_VERSION, GameRuleset, GameSetup, GameSetupError,
+    Handicap, Loss, TimedEventSetup, Victory, start,
 };
 pub(crate) use goals::Moment;
 pub(crate) use levels::Progression;
@@ -96,7 +96,7 @@ struct PlayerState {
     /// the day's income reads it (T15b). Public.
     handicap: Handicap,
     /// Its starting bonus as given (E10 T15a, increment 3's design note §46): none without a
-    /// choice. Public.
+    /// choice. Public; the artifact it gave its owner's alone ([`GameState::bonus_artifact`]).
     bonus: Option<Bonus>,
     /// Its Quick Combat setting (GAM-BAT-017; E24 M8 T6c, design-m8 §8.39: the original's player
     /// record +0xE4, a network player's copy of the system options' setting): off at the start,
@@ -563,7 +563,7 @@ impl GameState {
                 .map(|(custom, index)| (HeroId::new(index), custom.look.clone()))
                 .collect(),
         };
-        let progression = Progression::new(
+        let mut progression = Progression::new(
             setup.level_limit,
             &setup.banned_skills,
             (customs.iter().map(|custom| custom.sex).collect(), looks),
@@ -593,6 +593,7 @@ impl GameState {
             },
             &mut draws,
         );
+        progression.give(started.gifts);
         // rule: TWN-STK-001
         // E09 T57: the Artifact Merchants' stock, the setup stream's draws after every other.
         town::merchants::at_setup(&mut adventure, rules, &mut draws);
@@ -2052,6 +2053,14 @@ impl GameState {
         self.players.get(player.index()).and_then(|p| p.bonus)
     }
 
+    /// The treasure `player`'s starting bonus gave its first hero, and where (GAM-BON-004; E24 M6
+    /// T9): none for another bonus and without a hero. The player's own, never another's: which it
+    /// is no other is told (`docs/06-security.md`).
+    #[must_use]
+    pub fn bonus_artifact(&self, player: PlayerId) -> Option<BonusArtifact> {
+        self.progression.gift(player)
+    }
+
     /// The scenario's victory as the build settled it (GAM-VIC-001, -002; E10 T10a2, increment
     /// 2's design note §24): a goal the build dropped is [`Victory::Standard`], the standard flag
     /// as rewritten. Public (the original's scenario information; `docs/06-security.md`).
@@ -2203,10 +2212,22 @@ impl GameState {
             check_change(&details, rules.core(), change).ok()?;
             apply_change(&mut details, rules.core(), change);
         }
+        Some(self.with_heroes([(hero, details)]))
+    }
+
+    /// The game with `heroes`' details as given ([`Self::artifact_off`]'s copy, never played): each
+    /// of the game's.
+    pub(crate) fn with_heroes(
+        &self,
+        heroes: impl IntoIterator<Item = (HeroId, HeroDetails)>,
+    ) -> Self {
         let mut copy = self.clone();
-        // The hero is there: `hero` found it.
-        Arc::make_mut(&mut copy.heroes)[usize::from(hero.raw())] = Arc::new(details);
-        Some(copy)
+        let store = Arc::make_mut(&mut copy.heroes);
+        for (hero, details) in heroes {
+            // The hero is there: its caller read its details.
+            store[usize::from(hero.raw())] = Arc::new(details);
+        }
+        copy
     }
 
     /// The heroes' looks the map gives (GAM-HER-006, E24 M6 T3a): each hero's own name and

@@ -70,6 +70,10 @@ fn a_line_shows_here_at_once_and_at_the_others() {
     assert_eq!(s.take_asks(), [Ask::Say(String::from("hello Bob"))]);
     assert_eq!(s.take_sounds(), [ChatSound::Line]);
     assert_eq!(s.chat_lines().last().unwrap(), "Ann: hello Bob");
+    // Refused by the server all the same: said so under it.
+    assert!(s.unsaid().changed);
+    assert_eq!(s.take_sounds(), [ChatSound::System]);
+    assert_eq!(s.chat_lines().last().unwrap(), "<S>Unsaid");
     // Nothing of an empty line.
     send(s, "");
     assert!(s.take_asks().is_empty());

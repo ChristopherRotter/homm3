@@ -33,8 +33,8 @@ use serde::{Deserialize, Serialize};
 
 use super::{
     Amount, ArmyStack, Artifact, ArtifactAt, ArtifactPlace, ArtifactSale, CastReject, FactsTold,
-    Formation, HeroDetails, HeroFacts, Pos, SkillLevel, StackFacts, StockEntry, TemplatePicture,
-    ThievesGuild, TilePicture, TownArmy,
+    Formation, HeldStep, HeroDetails, HeroFacts, Pos, SkillLevel, StackFacts, StockEntry,
+    TemplatePicture, ThievesGuild, TilePicture, TownArmy,
 };
 use crate::wire::{Query, Target, WireU64};
 
@@ -126,7 +126,9 @@ pub enum GameQuery {
     /// What the hero screens show while the player holds the artifact at `place` of its hero `hero`
     /// on the mouse's cursor, dropped on hero `onto` (`h3_game::held_artifact`; GAM-HER-004,
     /// HER-ART-001, v161; E24 M6 T9): asked as the client picks an artifact up, once for each hero
-    /// its window shows, and at any time. The game holds none: a move is one command.
+    /// its window shows, and at any time. The game holds none: a move is one command. Since v167
+    /// after `steps` (HER-ART-009), what is in hand then: a window whose player goes on holding
+    /// artifacts sends nothing before nothing is in hand ([`Manage::Held`](super::Manage::Held)).
     Held {
         /// The hero it is off.
         hero: u16,
@@ -134,6 +136,8 @@ pub enum GameQuery {
         place: ArtifactPlace,
         /// The hero it would go to: `hero`, another of the player's or its open meeting's ally's.
         onto: u16,
+        /// What was done with it so far, in order; empty: just taken up.
+        steps: Vec<HeldStep>,
     },
 }
 
@@ -278,8 +282,9 @@ pub struct MovedArtifact {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Held {
-    /// The details of the hero it is off, without it.
-    pub details: HeroDetails,
+    /// The details of each hero that differ now, by hero: of the one it is off, without it, and
+    /// after steps of every one they change.
+    pub details: Vec<HeldDetails>,
     /// The facts without it of the heroes the player is told them of that change by it, by hero.
     pub facts: Vec<FactsTold>,
     /// The positions of the hero it goes to that take it, ascending.
@@ -313,8 +318,19 @@ pub struct TradeHeld {
 pub struct HeldLift {
     /// The position.
     pub position: u16,
-    /// Where what it holds goes first.
-    pub to: ArtifactAt,
+    /// Where what it holds goes first; none (v167): both backpacks are full and it stays in hand,
+    /// nothing sent before it has a place ([`Manage::Held`](super::Manage::Held)).
+    pub to: Option<ArtifactAt>,
+}
+
+/// A hero's details as a window shows them while an artifact is held (v167; [`Held::details`]).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HeldDetails {
+    /// The hero.
+    pub hero: u16,
+    /// Its details.
+    pub details: HeroDetails,
 }
 
 /// Why a backpack refuses a held artifact (`h3_game::HeldRefusal`; v161; the box is the client's).

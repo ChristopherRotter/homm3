@@ -4,7 +4,8 @@
 //!
 //! - **The pace** ([`EVERY`], [`BURST`]): a server closes a connection past its messages a second
 //!   (20 by default), so the link sends a few at once, then ten a second. A list of maps goes
-//!   behind the other requests, but a selection waits for the piece with its map.
+//!   behind the other requests, but a selection waits for the piece with its map. The chat's lines
+//!   have a pace of their own ([`crate::lines`]) and hold back nothing else.
 //! - **The answers:** the server answers in order, an accepted request by the whole state (told
 //!   every slot when it changed, else the sender alone), a refused one by its reason to the sender
 //!   alone. Another slot's change tells a state too, so a state answers the first request sent
@@ -20,6 +21,7 @@ use std::time::Duration;
 use h3_protocol::wire::setup::{SLOTS, SetupChoice, SetupLook, SetupView};
 use h3_protocol::wire::{ClientMessage, Refusal};
 
+use crate::lines::Lines;
 use crate::remote::Sent;
 
 /// The time between two messages once the burst is spent (*provisional*: ten a second, half a
@@ -67,7 +69,7 @@ pub enum Request {
     Panel(u8),
     /// A chat line.
     Say,
-    /// The host's Begin, its map's upload too.
+    /// The host's Begin, its map's upload too, or a load's Load.
     Begin,
 }
 
@@ -103,7 +105,9 @@ impl Asked {
     fn shown(&self, before: Option<&SetupView>, state: &SetupView) -> bool {
         let afresh = matches!(
             self.message,
-            ClientMessage::SetupMaps { from: 0, .. } | ClientMessage::SetupSelect { .. }
+            ClientMessage::SetupMaps { from: 0, .. }
+                | ClientMessage::SetupSelect { .. }
+                | ClientMessage::SetupSelectSave { .. }
         );
         self.holds(state) && (afresh || before.is_none_or(|before| !self.holds(before)))
     }
@@ -122,6 +126,8 @@ impl Asked {
             },
             Request::Select(entry) => match self.message {
                 ClientMessage::SetupSelect { .. } => state.selection == entry && unpicked(),
+                // (A save's records are its own.)
+                ClientMessage::SetupSelectSave { .. } => state.selection == entry,
                 _ => true,
             },
             Request::Colours(colours) => {
@@ -170,7 +176,9 @@ const fn may_be(request: Request, reason: Refusal) -> bool {
     match reason {
         Refusal::BadLine | Refusal::TooManyLines => matches!(request, Say),
         Refusal::NotYourRecord => matches!(request, Set { .. }),
-        Refusal::NoSuchRules => matches!(request, Open),
+        Refusal::NoSuchRules | Refusal::SavesOff => matches!(request, Open),
+        // A load's: the save its host selects, or loads.
+        Refusal::NoSuchSave | Refusal::SaveUnreadable => matches!(request, Select(_) | Begin),
         Refusal::SetupFull => matches!(request, Join(_)),
         Refusal::BadName | Refusal::AlreadyJoined | Refusal::NotLoggedIn => {
             matches!(request, Open | Join(_))
@@ -197,6 +205,8 @@ pub(super) struct Outbox {
     waiting: VecDeque<Asked>,
     /// The host's list after its first piece, behind them.
     list: VecDeque<Asked>,
+    /// The chat's lines, each before them as soon as the server takes it.
+    lines: Lines,
     /// The entries of the host's list sent so far.
     listed: usize,
     /// Those sent and not answered, in order.
@@ -212,6 +222,7 @@ impl Outbox {
         Self {
             waiting: VecDeque::new(),
             list: VecDeque::new(),
+            lines: Lines::new(),
             listed: 0,
             sent: VecDeque::new(),
             last: Sent::now(),
@@ -223,6 +234,7 @@ impl Outbox {
     pub fn clear(&mut self) {
         self.waiting.clear();
         self.list.clear();
+        self.lines.clear();
         self.listed = 0;
         self.sent.clear();
     }
@@ -241,7 +253,18 @@ impl Outbox {
 
     /// Whether anything waits to go.
     pub fn waits(&self) -> bool {
-        !self.waiting.is_empty() || !self.list.is_empty()
+        !self.waiting.is_empty() || !self.list.is_empty() || self.lines.waits()
+    }
+
+    /// A chat line `text` to every other slot.
+    pub fn say(&mut self, text: String) {
+        self.lines.say((None, text));
+    }
+
+    /// The chat's lines waiting and their pace, for the seat the connection goes on as: none is
+    /// lost at Begin.
+    pub fn take_lines(&mut self) -> Lines {
+        std::mem::replace(&mut self.lines, Lines::new())
     }
 
     /// The requests about the setup not answered yet, in the order the server takes them (E24 M8
@@ -250,7 +273,10 @@ impl Outbox {
     pub fn open(&self) -> impl Iterator<Item = Request> {
         let shows = |a: &&Asked| match (&a.request, &a.message) {
             (Request::Maps, ClientMessage::SetupMaps { from, .. }) => *from == 0,
-            (Request::Select(_), message) => matches!(message, ClientMessage::SetupSelect { .. }),
+            (Request::Select(_), message) => matches!(
+                message,
+                ClientMessage::SetupSelect { .. } | ClientMessage::SetupSelectSave { .. }
+            ),
             (request, _) => a.stated() || *request == Request::Begin,
         };
         let all = self.sent.iter().chain(&self.waiting);
@@ -303,6 +329,12 @@ impl Outbox {
         let now = Sent::now();
         if self.next > now + EVERY * (BURST - 1) {
             return None;
+        }
+        if let Some((to, text)) = self.lines.go(now) {
+            self.next = self.next.max(now) + EVERY;
+            let message = ClientMessage::Say { to, text };
+            (self.sent).push_back(Asked::new(Request::Say, message.clone()));
+            return Some(message);
         }
         let ready = match self.waiting.front().map(|a| a.request) {
             // Its entry's piece first, unless none comes any more (refused then).
@@ -368,7 +400,10 @@ impl Outbox {
         let mut took = None;
         let again = |a: &Asked| {
             a.request == asked.request
-                && !matches!(a.message, ClientMessage::SetupSelect { .. })
+                && !matches!(
+                    a.message,
+                    ClientMessage::SetupSelect { .. } | ClientMessage::SetupSelectSave { .. }
+                )
                 && !matches!(a.message, ClientMessage::SetupMaps { from: 0, .. })
         };
         if matches!(asked.request, Request::Maps | Request::Select(_)) {

@@ -73,9 +73,10 @@ use h3_map_view::town::played;
 use h3_map_view::town::sequence::BUILD_SAMPLE;
 use h3_protocol::wire::game::{
     Answer as WireAnswer, ArenaChoice, ArmyStack, ArtifactPlace, BookSpell, CastReject,
-    ChestChoice, ChoiceKind, Consent, Decision, GameCommand, GameEvent, GameObservation, HeroFacts,
-    HeroInfo, HireTarget, MapHero, MonsterGlance, MovedArtifact, Moves, Pos as WirePos, Rumour,
-    SchoolChoice, SkillOffer, ThievesGuild, TownCommand, TownOffer, TownScreen, Trade, TradeHeld,
+    ChestChoice, ChoiceKind, Consent, Decision, GameCommand, GameEvent, GameObservation, HeldStep,
+    HeroFacts, HeroInfo, HireTarget, MapHero, MonsterGlance, MovedArtifact, Moves, Pos as WirePos,
+    Route, Rumour, SchoolChoice, SkillOffer, ThievesGuild, TownCommand, TownOffer, TownScreen,
+    Trade, TradeHeld,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, CursorImage, Event, Key, ReadBack, Window};
@@ -104,6 +105,7 @@ use crate::play::End;
 use crate::popup_play;
 use crate::recruit_play;
 use crate::shipyard_play;
+use crate::start_gain::Completed;
 use crate::tavern_play;
 use crate::thieves_play;
 use crate::town_play;
@@ -117,6 +119,7 @@ mod front;
 pub(crate) mod opened;
 mod options;
 pub(crate) mod talk;
+mod ways;
 use talk::Talk;
 
 /// How far past a change the window looks for the next one before it waits for input only.
@@ -140,6 +143,10 @@ pub(crate) const TURN_OVER: &str = "the turn is over";
 /// (E24 M4 T1b2, *provisional*, a review item: a computer's steps at speed 4, which the original
 /// shows as fast as it draws them), in milliseconds of the window's own clock.
 pub const HOLD_MS: u64 = 20;
+
+/// How long after the others' walks shown again the quit key is still meant for them, ms (E24 M8
+/// T11, *provisional*: it quits play a moment later).
+const LATE_MS: u32 = 1_000;
 
 /// The command's options.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -472,6 +479,20 @@ pub(crate) trait Session {
     /// # Errors
     /// The session's (the connection dropped, a frame that does not fold).
     fn moves(&mut self, hero: u16) -> Result<Option<Option<Moves>>, String>;
+    /// The viewer's hero `hero`'s way to `to` now (`GameQuery::Route`, E24 M8, design-m8 §8.62): as
+    /// [`Session::moves`]'s, none inside where its search does not reach the tile.
+    ///
+    /// # Errors
+    /// The session's, as [`Session::moves`]'s.
+    fn route(&mut self, _hero: u16, _to: WirePos) -> Result<Option<Option<Route>>, String> {
+        Ok(Some(None))
+    }
+    /// The destinations of the viewer's heroes as its last view left them, or its save (E24 M8).
+    fn goals(&self) -> Vec<(u8, Pos)> {
+        Vec::new()
+    }
+    /// The destinations as the view leaves them kept, for the next view and a save.
+    fn keep_goals(&mut self, _goals: &[(u8, Pos)]) {}
     /// The viewer's hero `hero` walked along `path` (`MoveHero`, E24 M5 T4a) at the host's clock
     /// `now` (ms; read first, E24 M5 T8: a turn whose time ran out refuses it): why the game or
     /// the host refused it, none when it took it.
@@ -631,13 +652,25 @@ pub(crate) trait Session {
     }
     /// What the viewer's hero `.0`'s screen reads of the engine while the artifact `held` is on
     /// its cursor, dropped on hero `.1` (E24 M6 T3c2b2; since T9 the host's `GameQuery::Held`; the
-    /// hero itself on the hero screen, since E24 M6 T4b4 either hero of a meeting); none for a hero
-    /// not its own, or without a host (each source but play's).
+    /// hero itself on the hero screen, since E24 M6 T4b4 either hero of a meeting), after the
+    /// meeting's `steps`; none for a hero not its own, steps the host would refuse, or without a host
+    /// (each source but play's).
     fn artifact_held(
         &self,
         _heroes: (u16, u16),
         _held: &h3_map_view::hero::Held,
+        _steps: &[HeldStep],
     ) -> Option<crate::held::Read> {
+        None
+    }
+    /// The combination the viewer's starting bonus completed, asked about first thing in its first
+    /// turn (E24 M6, design-m6 §6.70), while it is not answered and its hero wears the parts; none by
+    /// default.
+    fn start_asks(&self) -> Option<Completed> {
+        None
+    }
+    /// That question answered: asked no more, whatever the answer.
+    fn start_answered(&mut self) -> Option<Completed> {
         None
     }
     /// The combinations the viewer's hero screens asked of after a drop or saw equipped (E24 M6
@@ -995,13 +1028,16 @@ pub(crate) trait Session {
     fn leaving(&self) -> Option<Leaving> {
         None
     }
-    /// A server's game stopped for another day, as its Save's question was answered (E24 M8 T8b,
-    /// MCL-Q148 (b)): what happened, for play's report.
-    ///
-    /// # Errors
-    /// The session's; no server's game.
-    fn stop(&mut self) -> Result<String, String> {
-        Err("no server's game".into())
+    /// Why the game cannot be saved, by the key of the words for it (E24 M8, design-m8 §8.63: a
+    /// server's under rules without saves); none where Save's screen opens.
+    fn saveless(&self) -> Option<&'static str> {
+        None
+    }
+    /// What became of the save asked of the game's server as its screen closed with
+    /// [`Closed::Saving`] (E24 M8, design-m8 §8.63): the text of its box, or the key of the words for
+    /// why there is none; the automatic saves told meanwhile are kept. None while nothing is told.
+    fn saved(&mut self) -> Option<Result<String, &'static str>> {
+        None
     }
 }
 
@@ -1504,6 +1540,25 @@ fn unloaded(start: &Start, defends: &[u32]) -> Option<u32> {
     let walks = start.turns.iter().flat_map(|n| &n.walks);
     let shown = walks.flat_map(|w| w.defends.iter().filter(|d| d.hidden.is_none()));
     shown.map(|d| d.battle).find(|n| !defends.contains(n))
+}
+
+/// Whether `command` is the window's own while the others' walks show again (E24 M8 T11), which a
+/// key else ends: all of them but quit, whose key the player means the walks by.
+fn window_s(command: Option<Command>) -> bool {
+    matches!(command, Some(Command::Window(own)) if own != Own::Quit)
+}
+
+/// The report's line at `ms` as the others' walks begin to show again (`now`) or are over, `told`
+/// what it said last (E24 M8 T11).
+fn again_told(now: bool, told: bool, ms: u32) -> Option<String> {
+    (now != told).then(|| {
+        let how = if now {
+            "show again before the viewer's turn"
+        } else {
+            "are shown"
+        };
+        format!("{ms} ms: the others' walks {how}")
+    })
 }
 
 /// The report's line of the turns `added` grafted on at `g` (E24 M8 T5b1): each another
@@ -2258,6 +2313,11 @@ pub(crate) fn reported(
             let mut setup = setup;
             let names = s.names();
             setup.painter.name_players(&mut setup.start, names)?;
+            // What its starting bonus completed, asked first thing in its first turn (E24 M6).
+            if let Some(asked) = s.start_asks() {
+                let asked = (asked.whole, s.waits());
+                setup.painter.asks_start(&mut setup.start, asked)?;
+            }
             if let Some(seated) = s.seated() {
                 setup.painter.play_seat(&mut setup.start, seated)?;
             }
@@ -2377,6 +2437,11 @@ pub(crate) fn reported(
     // A hosted battle's map cursor to set again once its first frame after it shows (E24 M5
     // T12c).
     let mut cursor_after = false;
+    // The millisecond a battle was handed over at, until the map's next frame after it is made: the
+    // clock goes on from there then (E24 M8, the second look).
+    let mut returned: Option<u32> = None;
+    // The steps shown of the dissolve under way, the last of them, for the report.
+    let mut dissolved = (0_usize, None::<u8>);
     // The hero of the last walk asked (E24 M5 T6a): a battle's visitor, whose army the engine
     // projects after it.
     let mut fighter: Option<u16> = None;
@@ -2441,6 +2506,9 @@ pub(crate) fn reported(
             books: army_sources.is_some(),
             // V's plain view of the world hosted (E24 M6 T9, `crate::world_play`).
             worlds: true,
+            // The ways past today's reach (E24 M8, `GameQuery::Route`), the heroes' destinations.
+            routes: true,
+            goals: session.as_deref().map(Session::goals).unwrap_or_default(),
             popups: army_sources.is_some(),
             // A Den of Thieves' window hosted (E24 M7 T6b4, `crate::thieves_play`; `MCL-STUB-7`
             // narrowed).
@@ -2463,6 +2531,7 @@ pub(crate) fn reported(
             before::close_open(s, (host_ms(win), true), lines)?;
         }
     }
+    let mut routing = ways::Routing::default();
     // The battles' first frames the switches fade in (E24 M4 T5b2, design §5.21).
     if let Some(list) = &battles {
         for n in start.fights() {
@@ -2482,6 +2551,8 @@ pub(crate) fn reported(
     let mut replay = new_replay(&start)?;
     // The chat's lines typed the session was given (E24 M8 T5b2c4b, [`Replay::typed`]).
     let mut said = 0_usize;
+    // The start's questions answered that the session was told of ([`Replay::start_answers`]).
+    let mut start_answers = 0_usize;
     // The sound (E24 M2 T5): the WAVs decoded now, the device opened; none muted, without the
     // tables' sounds, or without a device (noted).
     let mut audio = Sound {
@@ -2509,11 +2580,11 @@ pub(crate) fn reported(
         },
         _ => None,
     };
-    if let (Some((_, player)), Some((music, effects))) = (
+    if let (Some((library, player)), Some(levels)) = (
         &mut *audio,
         session.as_deref_mut().and_then(Session::volumes),
     ) {
-        player.set_volumes(music, effects);
+        player.set_volumes(library, levels, &mut *lines);
     }
     // How long a hand-over's cover's sound is heard, as last told the loop (E24 M6 T9, MCL-Q89):
     // before its first cover, then at each change (the volumes, the window's own key).
@@ -2643,6 +2714,10 @@ pub(crate) fn reported(
     let mut called: Option<u32> = None;
     // The window's button flashing for the viewer's turn (E24 M8, MCL-Q186 (b)).
     let mut flash = front::Flash::default();
+    // The others' walks shown again before the viewer's turn (E24 M8 T11): whether the report told
+    // they began, and the millisecond they last showed at.
+    let mut again_shown = false;
+    let mut again_at: Option<u32> = None;
     // Another player's turns grafted on that the record no longer lists (E24 M8 T5b1: closed with
     // no walk the viewer saw): the view's turns past the record's.
     let mut vanished = 0_usize;
@@ -2742,6 +2817,16 @@ pub(crate) fn reported(
                     "{at} ms: the turn's time ran out before the view began it: the expiry's box"
                 ));
             }
+        }
+        // The others' walks shown again before the viewer's turn (E24 M8 T11, design-m8 §8.64), told
+        // in the report as they begin and end.
+        let again = (shown.as_ref()).is_some_and(|f| f.change.drawn.replaying);
+        if let Some(line) = again_told(again, again_shown, clock.ms(now)) {
+            lines.push(line);
+            again_shown = again;
+        }
+        if again {
+            again_at = Some(clock.ms(now));
         }
         // A level-up holding a server's game (E24 M8 T6b3, design-m8 §8.38).
         if let Some(s) = session.as_deref_mut().filter(|s| s.online()) {
@@ -2961,10 +3046,24 @@ pub(crate) fn reported(
                 || shown.as_ref().is_some_and(|f| {
                     f.change.drawn.message.is_some() || f.change.drawn.shipyard.is_some()
                 });
+            let ctrl = held.ctrl.contains(&true);
             let Some((repeat, command)) = held.down(&keys, key, Context::typing(boxed, chatting))
             else {
+                // (A Control key ends the others' walks shown again as any key does, below.)
+                if again && !chatting && !ctrl {
+                    input.push(Action::Down);
+                }
                 continue;
             };
+            // The others' walks shown again before the viewer's turn (E24 M8 T11): a key ends them
+            // and does nothing more, one held down since before nothing.
+            if again && !chatting && !window_s(command) {
+                if !repeat {
+                    input.extend(pointer.take().map(Action::Pointer));
+                    input.push(Action::Down);
+                }
+                continue;
+            }
             // The map's keys, repeats too (a direction key's as a repeat: MCL-Q25); the window's
             // own once a press.
             if let Some(action) = command.and_then(Command::action) {
@@ -2977,6 +3076,9 @@ pub(crate) fn reported(
             }
             match command {
                 _ if repeat => {}
+                // Meant for the walks that ended by themselves right before it (E24 M8 T11).
+                Some(Command::Window(Own::Quit))
+                    if again_at.is_some_and(|t| clock.ms(now) < t.saturating_add(LATE_MS)) => {}
                 Some(Command::Window(Own::Quit)) => break 'run,
                 // Unattended, the window's other keys do nothing; in play those that run the
                 // view's clock apart from the session's ([`clock_key`]).
@@ -3061,6 +3163,7 @@ pub(crate) fn reported(
                     | Command::Panel(_)
                     | Command::Visit
                     | Command::World
+                    | Command::Save
                     | Command::Message(_)
                     | Command::Offer(_)
                     | Command::Book(_)
@@ -3142,9 +3245,11 @@ pub(crate) fn reported(
                     | Action::BoxKey(_)
                     | Action::BoxKeyUp(_)
                     | Action::Offer(_)
+                    | Action::Down
                     | Action::BattleClosed
                     | Action::Visit
                     | Action::World
+                    | Action::Save
                     | Action::Up
                     | Action::Choose(_)
                     | Action::Walk(_)
@@ -3156,6 +3261,32 @@ pub(crate) fn reported(
                 replay.give(t, action);
             }
             renew = true;
+        }
+        // The start's bonus's combination answered (E24 M6, design-m6 §6.70): a yes assembled at
+        // once, or once the game holds nothing open; the loop run again gives the same answers.
+        if let Some(s) = session.as_deref_mut() {
+            while let Some(&(t, yes)) = replay.start_answers().get(start_answers) {
+                start_answers += 1;
+                let Some(asked) = s.start_answered() else {
+                    continue;
+                };
+                let answer = if yes { "yes" } else { "no" };
+                let whole = asked.whole;
+                lines.push(format!(
+                    "{t} ms: the start's combination {whole} answered {answer}"
+                ));
+                if yes {
+                    gains.start(asked.hero, whole);
+                    gains.assemble(s, (host_ms(win), &mut *lines))?;
+                    // The hero's status with the combination, whatever its start shows next.
+                    if let Some(equipped) = equipped(s, asked.hero) {
+                        let at = clock.ms(win.ticks_ns()).max(t);
+                        hosted(&mut start).equipped.push((at, equipped));
+                        replay.equipped(at, equipped);
+                        renew = true;
+                    }
+                }
+            }
         }
         // The chat (E24 M8 T5b2c4b, design-m8 §8.30): the lines typed since sent (over a server;
         // the loop run again gives them again: those past the ones sent), the lines from outside
@@ -3259,6 +3390,9 @@ pub(crate) fn reported(
                     made
                 }
             };
+            if let Some(t) = returned.take() {
+                clock.seek(win.ticks_ns(), t);
+            }
         }
         // End Turn's change asked for the turns after it (E24 M5 T3b): the session plays the End
         // Turn; the viewer's next turn its next day in this view (its turns' starts from its
@@ -3373,9 +3507,14 @@ pub(crate) fn reported(
                 lines.push(format!("{t} ms: End Turn, {why}"));
                 break 'run;
             }
+            // The map's clock stands while what was told is laid out (E24 M8, the second look,
+            // design-m8 §8.54): the work, longer with every turn of the record, else falls into what
+            // the map shows, and a beaten hero's dissolve (520 ms) was over before a frame of it was.
+            let standing = clock.ms(win.ticks_ns());
             let label = format!("play: colour {}'s view", s.colour());
             let (record, live) = s.record()?;
             let online = s.online();
+            painter.start_asks(s.start_asks().map(|asked| asked.whole));
             let turns = paint::live_turns(
                 &mut painter,
                 (record, s.rules(), live),
@@ -3388,6 +3527,7 @@ pub(crate) fn reported(
                 start.tell(&grown);
                 replay.tell(&grown);
             }
+            clock.seek(win.ticks_ns(), standing);
             // The record's turns known (a hot seat's opening or replay's cover made covered is
             // none of them).
             let known = start
@@ -3499,7 +3639,9 @@ pub(crate) fn reported(
         if let Some(s) = session.as_deref_mut()
             && let Some(t) = asked.or_else(|| trade.then_some(traded_at))
         {
-            let (mut save, online) = (false, s.online());
+            // The key S asks for Save's screen at once (`adventure_key_down` 0x4094A3).
+            let mut save = !trade && replay.save_asked();
+            let saveless = s.saveless();
             let view_before = s.view().filter(|_| trade);
             let mut chat = None;
             let run = loop {
@@ -3535,7 +3677,11 @@ pub(crate) fn reported(
                         }
                         None => Err("no battle's tables".to_owned()),
                     }
+                } else if save && let Some(key) = saveless {
+                    ending.saveless(key);
+                    break None;
                 } else if save {
+                    s.keep_goals(replay.goals());
                     s.save(host_ms(win))
                 } else {
                     s.system_options(host_ms(win))
@@ -3608,12 +3754,11 @@ pub(crate) fn reported(
                     (run.closed.as_ref())
                         .map_or_else(|| "not closed".to_owned(), |c| format!("closed: {c:?}"))
                 ));
-                // Over a server no screen (E24 M8 T8b, MCL-Q148 (b)): a question over the map.
-                if run.closed == Some(Closed::Save) && !save && online {
-                    ending.ask_to_stop();
-                    break Some(run);
-                }
                 if run.closed == Some(Closed::Save) && !save {
+                    if let Some(key) = saveless {
+                        ending.saveless(key);
+                        break Some(run);
+                    }
                     save = true;
                     mouse = run.pointer.or(mouse);
                     continue;
@@ -3697,8 +3842,8 @@ pub(crate) fn reported(
             );
             // What the bars set stays, or what a kept message closed goes (E24 M8, design-m8
             // §8.53).
-            if let (Some((_, player)), Some((music, effects))) = (&mut *audio, s.volumes()) {
-                player.set_volumes(music, effects);
+            if let (Some((library, player)), Some(levels)) = (&mut *audio, s.volumes()) {
+                player.set_volumes(library, levels, &mut *lines);
             }
             if run.as_ref().is_some_and(|r| r.quit) {
                 end = End::Quit;
@@ -4827,6 +4972,27 @@ pub(crate) fn reported(
                 }
             }
             continue;
+        }
+        // The selected hero's way past today's reach (E24 M8, [`ways::Routing`]): given, the frames made
+        // again with it; open, the window wakes soon.
+        if let Some(s) = session.as_deref_mut() {
+            let facts = (&ids[..], &tables.map.walk.arrows[..]);
+            let clocks = (clock.ms(win.ticks_ns()), host_ms(win));
+            let ask = |hero, to| s.route(hero, to);
+            // Not before the first frame, which no way changes: one asked at 0 (the mouse over a far
+            // tile as the view opens) is known from 1 on, so it was asked again for ever and
+            // nothing shown.
+            let wanted = replay.way_asked().filter(|_| shown.is_some());
+            match routing.pass(wanted, facts, clocks, ask)? {
+                ways::Pass::Given(given) => {
+                    hosted(&mut start).ways.push(given.clone());
+                    replay.add_way(given);
+                    renew = true;
+                    continue;
+                }
+                ways::Pass::Waits => polls = true,
+                ways::Pass::Quiet => {}
+            }
         }
         let first = first_asked([
             (Asked::Reach, replay.reach_asked().map(|(t, _)| t)),
@@ -6211,6 +6377,12 @@ pub(crate) fn reported(
                 start.tell(&grown);
                 replay.tell(&grown);
             }
+            // The volumes as the battle's combat options left them (E24 M8, design-m8 §8.53), before
+            // the map's return looks for its surroundings.
+            if let (Some((library, player)), Some(levels)) = (&mut *audio, s.volumes()) {
+                player.set_volumes(library, levels, &mut *lines);
+            }
+            options::closed((&mut start, &mut replay), t, s.settings());
             replay.add_battle(asked, fought.as_ref(), army);
             if asked.switch && !asked.hidden {
                 // Its last frame, which the switch's fade out fades.
@@ -6220,10 +6392,6 @@ pub(crate) fn reported(
                 replay.give(t, Action::BattleClosed);
             }
             maker.recycle(next.take());
-            // The volumes as the battle's combat options left them (E24 M8, design-m8 §8.53).
-            if let (Some((_, player)), Some((music, effects))) = (&mut *audio, s.volumes()) {
-                player.set_volumes(music, effects);
-            }
             let has_focus = win.focused();
             if has_focus != focused
                 && let Some((library, player)) = &mut *audio
@@ -6270,6 +6438,7 @@ pub(crate) fn reported(
             // now, its result window due at once.
             if !asked.hidden {
                 clock.seek(win.ticks_ns(), t);
+                returned = Some(t);
             }
             hw = None;
             (renew, after_battle) = (true, true);
@@ -6378,6 +6547,7 @@ pub(crate) fn reported(
                 break 'run;
             }
             clock.seek(win.ticks_ns(), t);
+            returned = Some(t);
             hw = None;
             (renew, after_battle) = (true, true);
             continue 'run;
@@ -6421,7 +6591,16 @@ pub(crate) fn reported(
                 }
             }
             let ms = hold.map_or(ms, |(_, t)| t);
-            let latest = replay.at(ms).map_err(unplayable)?;
+            let mut latest = replay.at(ms).map_err(unplayable)?;
+            // No step of a dissolve left out by a late window: the map's clock goes on from it
+            // (E24 M8, the second look, design-m8 §8.54); not in a record played faster.
+            let mut slips = false;
+            if clock.rate() == 1
+                && let Some(step) = replay.dissolving(d.change.t, ms).map_err(unplayable)?
+            {
+                slips = step.t < latest.t && !clock.paused();
+                latest = step;
+            }
             // Live, no change at or past a battle's hand-over shown before the host hosted it
             // (E24 M5 T6e2, design §5.37): a late window's latest skipped past it, showing the
             // switch's battle whole open where the headless loop, given the host's close in that
@@ -6463,6 +6642,21 @@ pub(crate) fn reported(
                     }
                     if let Some(back) = back {
                         compare(&back, &due, look.frame, &mut report);
+                    }
+                    let step = due.change.drawn.dissolve.as_ref().map(|d| d.step);
+                    let (steps, last) = dissolved;
+                    if step.is_none() && steps > 0 {
+                        lines.push(format!(
+                            "{} ms: a dissolve shown in {steps} steps",
+                            due.change.t
+                        ));
+                    }
+                    dissolved = match step {
+                        Some(_) => (steps + usize::from(step != last), step),
+                        None => (0, None),
+                    };
+                    if slips {
+                        clock.seek(win.ticks_ns(), due.change.t);
                     }
                     let old = shown.replace(due);
                     maker.recycle(old);
@@ -6529,6 +6723,9 @@ pub(crate) fn reported(
         writes::write(path, text).map_err(|e| format!("{}: {e}", path.display()))?;
     }
     drop(own_window);
+    if let Some(s) = session {
+        s.keep_goals(replay.goals());
+    }
     let [scrolls, steps, moves, clicks, hotkeys] = given;
     let view = shown
         .as_ref()
@@ -6608,6 +6805,13 @@ fn mouse_after(pointer: Option<(i32, i32)>, frame: [u32; 2]) -> [i32; 2] {
 pub(crate) fn status_of(s: &dyn Session, hero: Option<u16>) -> Option<HeroShown> {
     hero.and_then(|hero| s.facts(hero))
         .map(|facts| HeroShown::of(&facts))
+}
+
+/// The viewer's hero `hero`'s type with its status as the engine's facts give it now
+/// ([`status_of`]): what an assembly made of it.
+pub(crate) fn equipped(s: &dyn Session, hero: u16) -> Option<(u8, HeroShown)> {
+    let kind = h3_map_view::gained::details(&s.view()?, hero)?.hero_type;
+    Some((u8::try_from(kind).ok()?, status_of(s, Some(hero))?))
 }
 
 /// `stacks` by slot (E24 M5 T6a), each creature by the original's number (`creatures`: a wire
@@ -7370,6 +7574,26 @@ mod tests {
                 ..cursor
             }),
             hidden
+        );
+    }
+
+    #[test]
+    fn a_key_ends_the_walks_shown_again_but_the_window_s_own() {
+        // E24 M8 T11: quit's key too, which leaves play a moment later.
+        assert!(!window_s(None) && !window_s(Some(Command::Visit)));
+        assert!(!window_s(Some(Command::Window(Own::Quit))));
+        assert!(window_s(Some(Command::Window(Own::Fullscreen))));
+        // The report's lines, one as they begin, one as they are over.
+        assert_eq!(again_told(false, false, 5), None);
+        assert_eq!(again_told(true, true, 5), None);
+        let begun = again_told(true, false, 5).unwrap();
+        assert_eq!(
+            begun,
+            "5 ms: the others' walks show again before the viewer's turn"
+        );
+        assert_eq!(
+            again_told(false, true, 9).unwrap(),
+            "9 ms: the others' walks are shown"
         );
     }
 

@@ -71,6 +71,9 @@ impl Loop {
             Action::World => {
                 edit.typed('v');
             }
+            Action::Save => {
+                edit.typed('s');
+            }
             Action::Offer(n) => {
                 edit.typed(if n == 0 { '1' } else { '2' });
             }
@@ -87,6 +90,7 @@ impl Loop {
             | Action::Release(_)
             | Action::KeyUp(_)
             | Action::Up
+            | Action::Down
             | Action::RightPress
             | Action::RightRelease
             | Action::BoxKeyUp(_)

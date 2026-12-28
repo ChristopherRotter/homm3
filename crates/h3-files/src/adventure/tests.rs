@@ -588,6 +588,40 @@ fn commands_round_trip_through_their_text() {
         ),
         // Format v45 (E24 M6 T9): a trade's action passed.
         (PlayerId::new(1), manage(Manage::Pass), "1 pass"),
+        // Format v46 (E24 M6 T9): a held artifact's steps after the place it is taken from.
+        (
+            PlayerId::new(1),
+            manage(Manage::Held {
+                from: (hero, ArtifactPlace::Worn(Position(2))),
+                steps: vec![
+                    HeldStep::Drop {
+                        hero: HeroId::new(4),
+                        at: ArtifactPlace::Worn(Position(10)),
+                    },
+                    HeldStep::Assemble {
+                        hero: HeroId::new(4),
+                        at: Position(10),
+                    },
+                    HeldStep::Disassemble {
+                        hero,
+                        at: Position(3),
+                    },
+                    HeldStep::Drop {
+                        hero,
+                        at: ArtifactPlace::Backpack(63),
+                    },
+                ],
+            }),
+            "1 held 12:w2 drop 4:w10 assemble 4:10 disassemble 12:3 drop 12:b63",
+        ),
+        (
+            PlayerId::new(1),
+            manage(Manage::Held {
+                from: (hero, ArtifactPlace::Backpack(0)),
+                steps: vec![],
+            }),
+            "1 held 12:b0",
+        ),
     ];
     for (player, command, text) in cases {
         let actor = Actor::Player(player);
@@ -872,6 +906,15 @@ fn commands_round_trip_through_their_text() {
         "0 answer hill-fort upgrade 1 2",
         "0 answer hill-fort all now",
         "0 answer hill-fort leave now",
+        "0 held",
+        "0 held w2",
+        "0 held 1:w2 drop",
+        "0 held 1:w2 drop w2",
+        "0 held 1:w2 drop 1:3",
+        "0 held 1:w2 take 1:w3",
+        "0 held 1:w2 assemble 1:w3",
+        "0 held 1:w2 assemble x:3",
+        "0 held 1:w2 disassemble 1",
     ] {
         assert!(
             matches!(parse_command(bad), Err(AdventureFileError::Format(_))),

@@ -2377,3 +2377,162 @@ On the user's Windows 10 PC, a server and two windows; his notes and the program
   `map/games/town-afar.window.txt` in the window (50 of 50 frames exact, the headless loop's the same).
 - **Lifted:** `MCL-STUB-92`; **new:** `MCL-STUB-85`, `-86`, MCL-Q180. **Sounds:** none new.
 - **Left:** MCL-Q180 (what an ally's town serves); the ally's garrison hero (`MCL-STUB-86`, after M7's T9).
+
+### M8 T9 — the second look at the kit `m8a`, the user's results (2026-12-23)
+
+Kit 4 (3c15fc09a: T10's state, protocol v163) on the user's Windows PC, the whole sheet played; his notes in the chat of
+2026-12-23, 17:04.
+
+- **Well:** the presses at once in both windows, the wheel over the chat, no flask window, the focus and the menus' music
+  (MCL-Q185 (a) stands), both volume bars at once, the own turn's tone and music, Quick Combat's and the battle's films,
+  the chat in a battle, Auto Combat and the options on the opponent's turn, the music after Save, both players back
+  through the menu, the mouse over the elimination's box, the defeat's film at once.
+- **Found:** (1) lines of the lobby's chat lost when said quickly (`lines_per_second = 3`: the fourth in a second goes
+  nowhere); (2) the music's bar changes the map's surroundings' sounds; (3) the battle's opening tune over the other
+  players' song; (4) a hero who surrendered gone from the winner's map without the dissolve; (5) a walk's points taken at
+  its end (MCL-Q39 (a), "The last task"); (6) no path for later days (MCL-Q88 (a), the same); (7) a stopped game goes on
+  from New Game's list as soon as one player is back, the other's seat the computer's after five minutes, which one can
+  use; wanted as the original's: Load Game, Multiplayer, TCP/IP, a save hosted, a lobby for all, one start.
+- **Then:** (1) to (4) and (5), (6) (taken out of "The last task" ahead of time) the same evening, below; (7) read and
+  designed (§8.63), answered by the user at 18:52 (MCL-Q198 (a), Q199 (a): both the original's), its own pull request.
+
+### M8, the walker of the other's turn back on its tile (the hand kit `m6b`, 2026-12-23)
+
+- **The start:** the play-through of `m6b` before it went out; the coordinator's word to mend it here;
+  `map-client/e24-waiting-view-fix` from 85181924e. The map client alone.
+- **Found:** in a server's view, after another player's hero walked in sight, the waiting viewer's own hero chosen in
+  his list was not drawn and the other's stood in its place; by the minimap the other's was gone from its tile. Since
+  T5b2c1, in every walk that had ended; a boat boarded at a walk's end stood empty until the next walk.
+- **Read:** `hero_move_step`'s remote branch, `network_hero_step`, `hero_select`, `adventure_hero_stop` and its callers
+  (design-m8 §8.24; `docs/exe/map.toml`: `network_steps_animated` 0x682A38 new, three entries corrected).
+- **Built:** `Loop::rested`, `Loop::put_back`; a step after a rest centres the view before it lifts the hero.
+- **Tests:** `timeline/tests/walkers.rs` (four; three fail without the mend, the fourth holds the one machine's turn as
+  it was), `play/tests/graft.rs`' own case over the loopback.
+- **Asked and answered:** MCL-Q336 (the original's remote hero jumps and moves no view): the user's own design, the walks
+  replayed at the own turn's start: "E24 M8 T11" in the queue. Ours kept until then. **Sounds:** none new.
+
+### M8, the second look: the chat's lines, the Music bar, a battle's opening, the loser's leave (2026-12-23)
+
+- **The start:** four findings of the user's hand test; `map-client/e24-m8-look2-client` on master (7d8785255),
+  merged with #1820 (protocol v166). `cross-lane` server (`[limits] lines_burst`) and client. No protocol change.
+- **Read** (`exe.py`): the system options' Music bar (0x5B33ED), `music_volume_apply`, `music_volume_tail`,
+  `ambient_sounds_at`, `play_music`'s and `play_sample`'s tests for 0; every user of `music_stream` 0x69FE78 and
+  every caller of `music_fade_out`; `battle_start`, `network_battle`, `covered_view_new_week`; `adventure_battle`'s
+  two ends, `network_map_message` 0x4821B7, `sim_apply_losses`.
+- **Built:**
+  - *The chat* (design-m8 §8.29): `h3-server`'s `net::Lines`, a burst of 10 before 3 a second; the client's queue
+    `h3_map_client::lines::Lines`, 8 at once and then two a second, through Begin and a lost connection; a
+    refused line told to its sender. In play a refusal had ended the seat's game.
+  - *The volumes* (§8.53): the Music bar moved no loop; what the user heard is in the terrains' songs.
+    `MCL-STUB-82` lifted (0 and back, as the original's).
+  - *A battle's opening* (§8.53): as the original's already, the map's track under the start tune (MCL-Q181);
+    found beside it: a hot seat's human whom a computer attacked fought without music, mended (`Player::lend`).
+  - *The loser's leave* (§8.54): the timeline had it for every loser and every machine, a late window left it
+    out: `Replay::dissolving`, the clock's stands, the report's `a dissolve shown in … steps`.
+- **Tests:** `h3-server`'s `tests/setup.rs`, `net.rs`; `h3-map-client`'s `lines.rs`, `remote/tests`, `setup` tests,
+  `audio.rs` (SDL's dummy device), `play/tests/loser.rs`; `h3-map-view`'s `sound/tests.rs`,
+  `timeline/tests/options.rs`, `finds.rs`; `h3-view`'s and `h3-map-view`'s chat tests; `h3-battle-client`'s
+  `audio.rs`.
+- **Checks:** GitHub on the branch: `clients.yml` (51427621240) and `ci.yml` (51421712408: gates, coverage,
+  replays, bench), again on the last merge (the pull request names them). On the installation: `h3-map-client`'s
+  own tests whole (419). Over a local server `duel.online.window.sh`: the dissolve's 8 steps in both windows, 425
+  and 778 frames exact, the headless loop's the same. A surrender filmed in the debug build before and after.
+- **New:** `MCL-STUB-88`, MCL-Q181. **Sounds:** none new; 0x599650's row built.
+- **Left:** MCL-Q181's answer; `MCL-STUB-88`; what the user's own computer shows of the loser's leave.
+
+### M8, the second look: a walk's points step by step, a path past today's reach (2026-12-23)
+
+- **The start:** the user's notes of the second look (kit 4): the points still went at a walk's end, no path for
+  further days. The epic's "The last task", MCL-Q39 (a), MCL-Q92 (a), MCL-Q88 (a), MCL-Q37 (a)'s days;
+  `map-client/e24-m8-look2-walk`; `cross-lane` client for the save's table.
+- **Read:** every writer of a hero's destination, the click's branch, the choice of a hero, the unpaid step
+  (`exe.py`; design-m8 §8.62, `structs.toml`).
+- **Built:** each step's points and fog in the timeline (`engine/played.rs`), a visit's change after its box; the
+  heroes' destinations and the host's ways (`timeline/goals.rs`, `reach/ways.rs`, `window/ways.rs`), the
+  cursor's days (`hover::Hover::cursor_in`), kept from view to view and in the save (`[[save.goals]]`). No
+  server, engine or protocol change.
+- **Recorded in the original:** `game-path`, a path over two days; `game-walk`, `game-day`, `seat-human-hero`,
+  `find-swan-pond` again: their MCL-Q39 and MCL-Q92 gaps gone, every frame exact but MCL-Q81's three.
+- **Tests:** `h3-map-view`'s `timeline/tests/goals.rs`, `reach/ways/tests.rs`, `engine.rs`
+  (`a_record_s_walk_takes_its_points_and_lifts_the_fog_step_by_step`); `h3-map-client`'s `window/ways.rs`,
+  `play/tests/ways.rs`; `h3-client`'s `save/tests.rs`; `map/games/route-days.window.txt` in the window.
+- **Lifted:** `MCL-STUB-55`; **new:** `MCL-STUB-89`, MCL-Q189. **Sounds:** none new.
+- **Left:** MCL-Q189's answer.
+
+### M8, the second look: a network game saved and loaded, read and designed (2026-12-23, docs only)
+
+- **The start:** the user's note on Save and New Game's list (the kit's second look), with Save's "ideally, save and
+  continue"; `map-client/e24-m8-look2-load`.
+- **Read:** the save (`game_save`, its header, the autosave), the load's slots, seats, start and first turn
+  (`scenario_slots_load`, `scenario_players_init`, `scenario_load_begin`, `game_load`), the guest's mode by the host's
+  1024; `docs/exe/map.toml`: 2 entries new, 10 corrected. No recording (Wine opens no session).
+- **Designed:** design-m8 §8.63: the server keeps the save as a mark in the game's journal, the saver's client its
+  key; play goes on; Load Game's TCP/IP with the lobby in its load mode; a game nobody is in stops; the exploit's ways
+  and what closes each; six parts, 13 hours; a first step of 2.
+- **New:** MCL-Q198, MCL-Q199; `MCL-STUB-97` named for its builder (no code yet). MCL-Q196's (b) follows from the
+  user's words. **Sounds:** none.
+- **Left:** everything to build; the original's load lobby by hand in the kit `m8-net`.
+
+### M8, the second look: the server's part of a network game's saves and loading (2026-12-23, protocol v168)
+
+- **The start:** design-m8 §8.63 (P1 to P3), the user's MCL-Q198 (a) and Q199 (a); `map-client/e24-m8-look2-load`,
+  `cross-lane` server.
+- **Built:** *Save* as a mark in the running game's journal, told its seat alone with its key; an automatic one a seat
+  at the start and at each of its turns' ends; `saves = false`; the bounds, the age, `backup`, `restore`, `check`.
+  *The lobby in load mode*: the host's own saves by their keys, the server's word of the one selected, colours by
+  arrival and the host's flags, Load seating all in one step in a game of its own; a colour nobody took the
+  computer's, a computer's taken over. *A game nobody is in* counts no time, stops after two minutes or a longer
+  absence of the server, and is its players' automatic saves then; the pause gone from whole games.
+- **Read:** nothing new. The differences from the design: §8.63, "As built".
+- **Tests:** `h3-protocol`: `game_saving`, `game_loaded` (a golden game loaded wherever it was saved), `setup_load`
+  (hostile messages); `h3-server`: `saves`, `loads`, `whole_empty`, the backup's every moment with a game kept meanwhile.
+- **New:** none (no stub, no question). **Sounds:** none.
+- **Left:** the client's parts P4 and P5 (`map-client/e24-m8-look2-load-client`), P6 together; whether a save's list
+  should show a Random town and hero as drawn, as the original's does (it stays Random: an opponent's would be told
+  in the middle of a game).
+
+### M8, the second look: a network game saved and loaded, the client's parts (P4, P5, P6's core; 2026-12-23)
+
+- **The start:** design-m8 §8.63 with the user's answers MCL-Q198 (a) and MCL-Q199 (a);
+  `map-client/e24-m8-look2-load-client` on the server's `map-client/e24-m8-look2-load` (protocol v168).
+- **Built, saving:** System Options' Save and the key S (new in every mode) open the save screen in a server's game on
+  anybody's turn; the server is asked, play goes on, GENRLTXT 351 or a refusal's words come with its answer; the small
+  `.GM<n>` file (the save's place, its key, what a list shows; its owner's alone) and `AUTOSAVE.GM<n>` at each own turn's
+  end; the players' names after a return. Gone: Save's stop for the day, its question and its words.
+- **Built, loading:** Load Game, Multiplayer, TCP/IP: Host with one's own saves of the open server, the lobby in its load
+  mode (names on colours, the flags, the chat, nothing else), Load for all at once; a guest by either menu; a running
+  game that holds a seat of this machine under Load Game alone. Headless: `connect --saves`, `--save`, `--load`.
+- **Tests:** `h3-view`'s `network/tests/load.rs`, `multiplayer/tests.rs`; `h3-client`'s `save/kept/tests.rs`,
+  `network/tests.rs`, `network/setup/tests/late.rs` (random presses in a load against the server's own rules);
+  `h3-map-client`'s `remote/tests/saves.rs`, `setups/link/load.rs`, `setups/connect.rs`, `play/tests/saves.rs`;
+  `h3-map-view`'s `timeline/tests/dialogs.rs`.
+- **Runs against the server:** `load.online.sh`, `load.online.window.sh`; the older `begin.online.window.sh` (Blue's
+  return now by Load Game) and `leave.online.window.sh` (both save and play on).
+- **Fixed on the way:** `Loop::under_dialog` in the ask's own millisecond (§8.63, "As built").
+- **Stubs:** `MCL-STUB-97` new (local saves are not hosted); `CLT-STUB-6` narrowed. **Sounds:** none new.
+- **Left:** P6's rest (a third seat missing, the kit); P7, a local save hosted; the original's load lobby by hand.
+
+### M8 T11: the others' turns shown at the start of one's own (2026-12-24)
+
+- **The start:** MCL-Q336, the user's design of 2026-12-23; `map-client/e24-m8-t11` on the second look's branch (#1827,
+  protocol v167). The map client alone; no server, engine or protocol change.
+- **Read** (`exe.py`; design-m8 §8.64): every "again" and "undone" method of the twelve turn records, `step_seen`,
+  `hero_walk_animation`, `hero_select` under 0x696A04, `remove_map_object`'s third argument. 0x49B800 and 0x49B960
+  are records' methods, no network handlers, as the address map had them.
+- **Built:** `timeline/missed.rs` (the turns taken at once, the map before and after kept, the walks shown again, a hot
+  seat's rest of the wait), `Draw::replaying`, `Action::Down`; the window's keys while they show, two lines in its
+  report. `Loop::rested` gone.
+- **Found with it:** another player's hero told elsewhere by a teleport went back to his old tile at the next choice of
+  a hero (since T9). And a hang of the second look's paths (design-m8 §8.62; every mode): a view that opened with the
+  mouse over a tile past the day's reach asked the way there for ever and showed no frame. `judgement-day.window.txt`
+  met it on Red's day 2; mended in a commit of its own (`window.rs`, no way asked before the first frame).
+- **Tests:** `timeline/tests/missed.rs`, `play/tests/missed.rs`, `graft.rs`; `paint/running` compares a server's
+  waiting view too; the waiting tests of `defends`, `walkers`, `waiting`, `options`, `ends`, `clips`, `cursors`,
+  `turned` told anew.
+- **Checks:** GitHub's `clients.yml` on the branch (51463536846, coverage with it). On the installation, in windows:
+  `judgement-day.window.txt` whole, the hot seat's eight days (16 views, 2 438 frames read back exact, 2 470 changes as
+  the headless loop's, its replay the script's byte for byte, the walks shown again at four hand-overs); over a local
+  server `defend`, `duel`, `judgement-day`, `levelup`, `quick`, `rejoin`, `end`, `exit` (`*.online.window.sh`), stills of
+  `defend`'s walk looked at.
+- **New:** MCL-Q179, MCL-Q193. `MCL-STUB-84` not needed. **Sounds:** none new.
+- **Left:** the two answers; the Adventure Options' button (`MCL-STUB-7`).
