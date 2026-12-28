@@ -1086,4 +1086,19 @@ fn a_garrison_move_names_its_hero_only_to_the_viewers_that_see_the_garrison_hero
     let green = PlayerId::new(2);
     assert_eq!(state.viewers(&rules.0, RED, ENTRANCE), both);
     assert_eq!(told(green), []);
+
+    // Where nobody else sees the entrance (blue without its hero), no hero comes into sight there.
+    let mut setup = setup(
+        &rules,
+        Some(0),
+        vec![],
+        (ENTRANCE, vec![stack(0, PEASANT, 4)]),
+    );
+    setup.heroes.retain(|hero| hero.owner == RED);
+    let mut state = started(&rules, &setup).unwrap();
+    assert_eq!(state.viewers(&rules.0, RED, ENTRANCE), red);
+    row(&rules, &mut state, RED, (TOWN, TownHeroMove::Enter)).unwrap();
+    let (_, events) = row(&rules, &mut state, RED, (TOWN, TownHeroMove::Leave)).unwrap();
+    let kinds: Vec<_> = events.iter().map(|e| (e.kind, e.seen_by)).collect();
+    assert_eq!(kinds, [(left(red), red)]);
 }

@@ -21,7 +21,7 @@ Moved to `TRAPS.md`: forks without deep copies, RNG seeds server-only, template 
 
 ### 2026-12-28 — `h3-map`'s play property after a Rogue's purchase (`adventure/visions-purchase-oracle`)
 
-The inbox's gap of 2026-12-22, met again by #1833's CI: a hero's first Rogues, bought at a dwelling, show the buyer the towns and map garrisons in his Visions' reach after the dialog's close (E12 T30), which `check_hire` forbade. The model's gap, no engine change: no hash, replay or version moved. `tests/play/visions.rs` (the model, the case as a fixed test), both seeds, a line in `TRAPS.md`. Without the original data.
+The inbox's gap of 2026-12-22, met again by #1833's CI: a hero's first Rogues, bought at a dwelling, show the buyer the towns and map garrisons in his Visions' reach after the dialog's close (E12 T30), which `check_hire` forbade. The model's gap, no engine change: no hash, replay or version moved. `tests/play/visions.rs` (the model, the case as a fixed test), both seeds, a line in `TRAPS.md`. The scoped coverage gate failed on `master` too (eight violations, four lines the network trades and the world view's marks brought on 2026-12-22 and -23, run by other crates' tests alone): each has a test in its own crate now. Without the original data.
 
 ### 2026-12-22 — E12's increment 4 built and E12 closed (T37 to T46)
 
