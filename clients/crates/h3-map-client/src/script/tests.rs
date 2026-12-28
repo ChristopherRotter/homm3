@@ -476,9 +476,11 @@ fn the_town_game_plays_to_day_9_each_view_the_engine_s_and_is_the_engine_s_repla
     // moved by the game state hash v50 alone, the commands and the day the same.
     // E24 M6 T6c1a: moved by the game state hash v51 (the tavern's rumours: the same game),
     // pinned from the script's replay.
+    // 2026-12-28: moved by the adventure state hash v37 (each town's place in its owner's list)
+    // alone, the commands and the day the same.
     assert_eq!(
         verified(&hot, &game, &rules),
-        (103, 9, 0x86a2_c66e_bb55_fabd)
+        (103, 9, 0x1d53_fdd0_e160_37f1)
     );
     let bytes = std::fs::read(&file.0).unwrap();
     for k in 0..2 {
