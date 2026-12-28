@@ -937,7 +937,8 @@ copyright line, the release's title, the head of each README.
 
 - **The programs' names** (decision 16, *provisional*): cargo's stay, the archive's scripts name the file, and a program
   calls itself by its own file's name (`program()` in both `version.rs`; without `.exe`, whatever its case). A test starts
-  the server's program under both names and reads the usage, the version and an error. A text for a checkout's reader
+  the server's program as `hommage-server` and reads its usage, version and an error; the client's trial
+  (`packaging/try-client.py`) reads the packed one's. A text for a checkout's reader
   (code comments, the lanes' docs) says `h3-client` and `h3-server` as before.
 - **The registered link's command on Windows** is told from another program's by this program's own file name too, so a
   client renamed by its player still finds and removes its own.
