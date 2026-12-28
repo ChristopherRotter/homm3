@@ -36,6 +36,7 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
+use h3_render::Bugs;
 use serde::Deserialize;
 
 use crate::edit::{Caret, ESCAPE, Edit, RETURN, Scan};
@@ -298,13 +299,18 @@ pub struct Open {
 
 impl Open {
     /// The dialog `window` ([`layout`]) open on `split` with its bar's look `bar` and the status
-    /// line's `hints`: the bar's ticks and value, the counts in the edits, the target's focused
+    /// line's `hints`, in the profile `bugs` (the bar's reports): the bar's ticks and value, the counts in the edits, the target's focused
     /// (0x449F2D to 0x44A0C3).
     #[must_use]
-    pub fn new(window: MessageBox, split: &Split, bar: scrollbar::Look, hints: Hints) -> Self {
+    pub fn new(
+        window: MessageBox,
+        split: &Split,
+        (bar, bugs): (scrollbar::Look, Bugs),
+        hints: Hints,
+    ) -> Self {
         let total = split.total();
         let wide = |n: u32| i32::try_from(n).unwrap_or(i32::MAX);
-        let mut bar = Scrollbar::new(bar);
+        let mut bar = Scrollbar::new(bar, bugs);
         bar.reset(wide(total.saturating_sub(split.keep[0])).saturating_add(1));
         bar.set_value(wide(split.counts[1].saturating_sub(split.keep[1])));
         let edit = |count: u32| Edit::new(&format!("{count}"), ROOM);

@@ -439,7 +439,7 @@ impl Scenario {
         opened.dialog.items.extend(Chat::items(&texts.look));
         opened.advanced = opened.advanced.take().map(advanced::Advanced::networked);
         opened.network = Some(Box::new(Network {
-            chat: Chat::new(texts.look.clone()),
+            chat: Chat::new(texts.look.clone(), self.bugs),
             told: setup.clone(),
             setup,
             own,

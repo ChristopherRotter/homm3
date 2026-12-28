@@ -1001,6 +1001,23 @@ fn the_wheel_scrolls_the_list_in_the_client_s_profile() {
 }
 
 #[test]
+fn the_list_follows_a_drag_back_to_the_top_before_a_key_in_the_client_s_profile_alone() {
+    // CLT-Q198 (c): the bar at row 0, Down past the page's end moves the top to 1, the thumb is
+    // dragged back to 0 in one press.
+    for (bugs, top) in [(Bugs::Original, 1), (Bugs::Fixed, 0)] {
+        let mut s = shown(many(40), bugs);
+        for _ in 0..18 {
+            s.key(None, Some(Command::List(Scroll::Down)), "Down");
+        }
+        assert_eq!(s.rows(), (Some(18), 1));
+        assert!(s.press([383, 92 + 24]).changed);
+        assert_eq!(thumb(&s.draws("PLAYERS.PAL")), Some(92 + 16));
+        assert_eq!(s.rows(), (Some(18), top), "{bugs:?}");
+        s.release();
+    }
+}
+
+#[test]
 fn a_row_s_release_selects_it_and_a_second_soon_begins() {
     let mut s = shown(many(40), Bugs::Fixed);
     s.clock(2000);

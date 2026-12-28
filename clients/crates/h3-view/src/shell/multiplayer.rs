@@ -786,7 +786,8 @@ impl Multiplayer {
     /// The dialog on stage 2 (`true`: its list empty, the network asked for) or stage 1.
     fn stage(&mut self, sessions: bool) {
         self.part.dialog = staged(&self.dialogs.multiplayer, sessions);
-        self.sessions = sessions.then(|| Sessions::new(self.dialogs.sessions.clone()));
+        self.sessions =
+            sessions.then(|| Sessions::new(self.dialogs.sessions.clone(), self.part.bugs));
         self.asks
             .push_back(if sessions { Ask::Open } else { Ask::Close });
         self.owes(sessions);

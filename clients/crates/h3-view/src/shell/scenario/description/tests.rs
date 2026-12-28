@@ -14,7 +14,11 @@ const LAYOUT: &str = include_str!("../../../../../../layouts/shell.toml");
 
 fn description() -> Description {
     let layout = parse_layout(LAYOUT).unwrap();
-    Description::new(layout.scenario.description, Some(font(5, 16)))
+    Description::new(
+        layout.scenario.description,
+        Some(font(5, 16)),
+        Bugs::Original,
+    )
 }
 
 /// `n` lines of their numbers.
@@ -149,7 +153,7 @@ fn a_line_left_highlighted_ends_its_highlight() {
 #[test]
 fn without_its_font_the_description_is_one_label() {
     let layout = parse_layout(LAYOUT).unwrap();
-    let mut d = Description::new(layout.scenario.description, None);
+    let mut d = Description::new(layout.scenario.description, None, Bugs::Fixed);
     d.set(&numbered(18));
     assert_eq!(d.text(), numbered(18));
     assert!(d.bar_draws([0, 0], false).is_empty());
