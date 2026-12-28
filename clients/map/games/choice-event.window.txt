@@ -60,3 +60,5 @@ key Return
 wait 4
 shot day2
 quit
+# What play's report says of it: how far the game came (its frames are exact out of step too)
+expect (12 commands, day 2,

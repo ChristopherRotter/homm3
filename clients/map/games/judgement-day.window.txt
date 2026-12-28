@@ -519,3 +519,5 @@ wait 2
 shot blue-day-8-end
 wait 5
 quit
+# What play's report says of it: how far the game came (its frames are exact out of step too)
+expect (128 commands, day 8,

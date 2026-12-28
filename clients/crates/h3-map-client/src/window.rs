@@ -1279,6 +1279,30 @@ fn held_boxes(painter: &mut Painter<'_>, s: &dyn Session) -> Result<Vec<LevelBox
         .collect()
 }
 
+/// The assemblies the player of `s` answered yes over its battle's screen (E24 design-m6 §6.48,
+/// [`Session::spoils`]) played at the view's `t` and the host's `now`, or once the game holds nothing
+/// open ([`Gains::assemble`]), each hero's status with them.
+///
+/// # Errors
+/// The session's.
+fn spoiled(
+    s: &mut dyn Session,
+    gains: &mut Gains,
+    (start, replay): (&mut Start, &mut Replay),
+    (t, now): (u32, u64),
+    lines: &mut Vec<String>,
+) -> Result<(), String> {
+    for (hero, whole) in s.spoils() {
+        gains.start(hero, whole);
+        gains.assemble(s, (now, &mut *lines))?;
+        if let Some(equipped) = equipped(s, hero) {
+            hosted(start).equipped.push((t, equipped));
+            replay.equipped(t, equipped);
+        }
+    }
+    Ok(())
+}
+
 /// The rest of the guards' battle `battle` laid out again from the record of `s` once the last of its
 /// winner's level-ups is answered, by its player or by the server at its time's run-out (E24 M5 T6e2,
 /// design §5.37: the engine gives the reward then, GAM-DEC-007), given to the replay and kept with
@@ -2537,6 +2561,11 @@ pub(crate) fn reported(
     let mut said = 0_usize;
     // The start's questions answered that the session was told of ([`Replay::start_answers`]).
     let mut start_answers = 0_usize;
+    // Those answered yes over the battle hosted before the view (`before`).
+    if let (Some(s), Some(win)) = (session.as_deref_mut(), lent_window.as_deref()) {
+        let view = (&mut start, &mut replay);
+        spoiled(s, &mut gains, view, (1, host_ms(win)), &mut *lines)?;
+    }
     // The sound (E24 M2 T5): the WAVs decoded now, the device opened; none muted, without the
     // tables' sounds, or without a device (noted).
     let mut audio = Sound {
@@ -2847,6 +2876,8 @@ pub(crate) fn reported(
                     level,
                     offer,
                 };
+                // An assembly that waited for it (E24 M6 T6h), as after an answer.
+                gains.assemble(s, (host_ms(win), &mut *lines))?;
                 let status = status_of(s, id);
                 // The guards' battle's rest after the last of them, as after an answer (E24 M7's
                 // review, item 3: the reward's boxes; a question it opened then asked over the map).
@@ -6451,14 +6482,8 @@ pub(crate) fn reported(
             // The assemblies answered yes over the battle's screen (E24 design-m6 §6.48): played now,
             // or once the game holds nothing open (the winner's level-up), and the hero's status
             // with them.
-            for (hero, whole) in s.spoils() {
-                gains.start(hero, whole);
-                gains.assemble(s, (host_ms(win), &mut *lines))?;
-                if let Some(equipped) = equipped(s, hero) {
-                    hosted(&mut start).equipped.push((t, equipped));
-                    replay.equipped(t, equipped);
-                }
-            }
+            let view = (&mut start, &mut replay);
+            spoiled(s, &mut gains, view, (t, host_ms(win)), &mut *lines)?;
             maker.recycle(next.take());
             let has_focus = win.focused();
             if has_focus != focused
