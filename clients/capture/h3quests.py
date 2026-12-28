@@ -35,8 +35,8 @@ FROM = ("panel", "key", "hero", "meeting")
 PANEL_BUTTON, HERO_BUTTON, MEETING_BUTTON = (695, 244), 128, 85
 ENTRY_KEYS = {"id", "situation", "from", "step", "inputs", "pointer", "expired", "differing",
               "closed", "why"}
-# A quest's deadline (i32, the day's number; -1 none) and variant; a hut's record's seer.
-DEADLINE, VARIANT, SEER = 0x3C, 0x38, 0x11
+# A quest's deadline (i32, the day's number; -1 none); a hut's record's seer.
+DEADLINE, SEER = 0x3C, 0x11
 
 
 def entries(only=None):
@@ -99,7 +99,7 @@ def write_words(mem, words, expired):
         record, cls = found[(x, y)]
         if (cls == 83) != (seer is not None):
             raise RuntimeError(f"the quest object at {(x, y)} of class {cls}, its seer {seer}")
-        mem.write_bytes(mem.u32(record) + VARIANT, struct.pack("<i", variant))
+        mem.write_bytes(mem.u32(record) + h3mem.QUEST_VARIANT, struct.pack("<i", variant))
         if seer is not None:
             mem.write_bytes(record + SEER, bytes([seer]))
     if expired:
