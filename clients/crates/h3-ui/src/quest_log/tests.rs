@@ -75,7 +75,10 @@ fn few_quests_fill_the_first_rows_and_the_bar_never_moves() {
 
     let few = open(3);
     let shown = texts(&few);
-    assert_eq!(shown[..3], [Some("Quest 0"), Some("Quest 1"), Some("Quest 2")]);
+    assert_eq!(
+        shown[..3],
+        [Some("Quest 0"), Some("Quest 1"), Some("Quest 2")]
+    );
     assert_eq!(shown[3..], [None; 13]);
     assert_eq!(open(16).bar().ticks(), 1);
 }
@@ -138,8 +141,10 @@ fn the_ok_closes_it_by_the_mouse_and_by_enter_alone() {
 fn drawn_its_items_then_its_bar() {
     let open = open(1);
     let draws = open.draws("");
-    assert!(matches!(&draws[0], Draw::Picture { picture, x: 205, y: 32, player: None, .. }
-        if picture == "QuestLog.pcx"));
+    assert!(
+        matches!(&draws[0], Draw::Picture { picture, x: 205, y: 32, player: None, .. }
+        if picture == "QuestLog.pcx")
+    );
     let bar = open.bar().draws(PLACE);
     assert_eq!(draws[draws.len() - bar.len()..], bar[..]);
 }

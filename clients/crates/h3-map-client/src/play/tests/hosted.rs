@@ -19,8 +19,8 @@ use crate::window::before::close_open;
 use crate::window::{Session, settled};
 use crate::{
     altar, altar_play, army_play, book_play, files, hero_play, hill_fort_play, market_play,
-    meeting_play, popup_play, quest_play, recruit_play, tavern_play, thieves_play, town_play, university_play,
-    world_play,
+    meeting_play, popup_play, quest_play, recruit_play, tavern_play, thieves_play, town_play,
+    university_play, world_play,
 };
 use h3_map_view::popup::{PopupAsked, PopupOf};
 use h3_render::Bugs;

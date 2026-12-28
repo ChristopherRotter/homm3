@@ -64,7 +64,10 @@ fn its_key_asks_it_with_a_quest_alone_and_without_its_host_its_notice() {
         l.run(2, &[Action::KeyUp(Hotkey::Quests)]).unwrap();
         l
     };
-    assert_eq!(press(&listed(hovering_start(true), true)).quests_asked(), Some(2));
+    assert_eq!(
+        press(&listed(hovering_start(true), true)).quests_asked(),
+        Some(2)
+    );
     let mut none = listed(hovering_start(true), true);
     none.kingdom.quests = false;
     assert_eq!(press(&none).quests_asked(), None);

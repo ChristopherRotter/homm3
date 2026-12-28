@@ -124,8 +124,9 @@ pub use state::{
     GlanceAnswer, HERO_FACING, HeroBonuses, HeroOnMap, HillFortRow, HillFortUpgrade, HirePurchase,
     MapObject, MarketOffers, MarketPurchase, MarketWindow, MissionView, Monster, MonsterGlance,
     MovePoints, QUEST_VARIANTS, QuestLogEntry, QuestRecord, QuestState, QuestVisitor, QuestWords,
-    Resolved, SEER_NAMES, Sacrifice, Sacrificed, Sale, SaleOffer, StaticMap, StaticTile, StockEntry,
-    TradeOffer, VisitMarks, Visits, WalkPlan, Weekly, WhirlpoolTile, WorldShown, hire_price,
+    Resolved, SEER_NAMES, Sacrifice, Sacrificed, Sale, SaleOffer, StaticMap, StaticTile,
+    StockEntry, TradeOffer, VisitMarks, Visits, WalkPlan, Weekly, WhirlpoolTile, WorldShown,
+    hire_price,
 };
 pub use state::{FlatObject, SightKind, WorldGround, WorldMark, WorldSight, WorldView};
 pub use town::{TavernVisit, TownHeroError, TownHeroMove, TownReveal};

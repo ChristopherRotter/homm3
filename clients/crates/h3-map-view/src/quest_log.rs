@@ -77,9 +77,9 @@ fn mission(mission: &QuestMission, creatures: &Creatures, own: bool) -> Mission 
         }
         QuestMission::DefeatHero { hero_type } => Mission::DefeatHero(hero_type.and_then(hero)),
         // A monster the map's identifier does not name: no creature (the original's empty text).
-        QuestMission::DefeatMonster { monster } => Mission::DefeatMonster(
-            monster.map_or(u32::MAX, |monster| creature(monster.creature)),
-        ),
+        QuestMission::DefeatMonster { monster } => {
+            Mission::DefeatMonster(monster.map_or(u32::MAX, |monster| creature(monster.creature)))
+        }
         QuestMission::Artifacts { artifacts } => {
             Mission::Artifacts(artifacts.iter().map(|&id| u32::from(id)).collect())
         }

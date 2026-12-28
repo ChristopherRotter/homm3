@@ -6,7 +6,9 @@ extern crate std;
 use alloc::string::ToString;
 use alloc::vec;
 
-use h3_protocol::wire::game::{Amount, CreatureCount, HeroLook, OwnLook, Pos, QuestMonster, TypeLook};
+use h3_protocol::wire::game::{
+    Amount, CreatureCount, HeroLook, OwnLook, Pos, QuestMonster, TypeLook,
+};
 use h3_ui::text::pack::Pack;
 
 use super::*;
@@ -29,8 +31,14 @@ fn rules() -> &'static GameRuleset {
 fn texts() -> Catalogue {
     let mut rows = String::new();
     for kind in 1..=8 {
-        for (form, name) in [("seer-1", " for {{name}}"), ("seer-3", " by {{name}}"), ("guard-2", "")] {
-            rows.push_str(&format!(r#""{kind}_{form}": "{kind}: {{{{what}}}}{name}", "#));
+        for (form, name) in [
+            ("seer-1", " for {{name}}"),
+            ("seer-3", " by {{name}}"),
+            ("guard-2", ""),
+        ] {
+            rows.push_str(&format!(
+                r#""{kind}_{form}": "{kind}: {{{{what}}}}{name}", "#
+            ));
         }
     }
     let json = format!(
@@ -86,7 +94,10 @@ fn each_mission_s_row_names_what_it_asks_and_a_hut_s_seer() {
         "2: Attack 5 and Knowledge 127 for Ada"
     );
     let hero_type = Some(HERO);
-    assert_eq!(row(QuestMission::DefeatHero { hero_type }), "3: Orrin for Ada");
+    assert_eq!(
+        row(QuestMission::DefeatHero { hero_type }),
+        "3: Orrin for Ada"
+    );
     // A hero or a monster the map does not name, a hero past the original's numbers: nothing.
     for hero_type in [None, Some(300)] {
         assert_eq!(row(QuestMission::DefeatHero { hero_type }), "3:  for Ada");
@@ -129,7 +140,10 @@ fn each_mission_s_row_names_what_it_asks_and_a_hut_s_seer() {
         row(QuestMission::Resources { resources }),
         "7: 5 Wood and 2500 Gold for Ada"
     );
-    assert_eq!(row(QuestMission::Hero { hero_type: HERO }), "8: Orrin for Ada");
+    assert_eq!(
+        row(QuestMission::Hero { hero_type: HERO }),
+        "8: Orrin for Ada"
+    );
 }
 
 #[test]

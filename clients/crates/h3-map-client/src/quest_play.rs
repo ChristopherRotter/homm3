@@ -59,12 +59,7 @@ impl<'s, 'a> Hosted<'s, 'a> {
     pub(crate) fn open(s: &'s mut dyn Session, fixed: Fixed<'a>) -> Result<Self, String> {
         let view = s.view().ok_or("the session gives no view")?;
         let creatures = Creatures::new(s.rules());
-        let quests = rows(
-            fixed.catalogue,
-            &view.quests,
-            &view.hero_looks,
-            &creatures,
-        );
+        let quests = rows(fixed.catalogue, &view.quests, &view.hero_looks, &creatures);
         let lines = vec![format!("the quest log opened: {} quests", quests.len())];
         let open = Open::new(&fixed.layout.quest_log, quests, fixed.bugs);
         let mut batch = Batch::default();
@@ -159,6 +154,3 @@ impl Dialog for Hosted<'_, '_> {
         self.closed.then_some(Closed::Return)
     }
 }
-
-#[cfg(test)]
-mod tests;

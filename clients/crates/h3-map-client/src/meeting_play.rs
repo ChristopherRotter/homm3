@@ -521,6 +521,7 @@ impl<'s, 'a> Hosted<'s, 'a> {
                     };
                     let named = format!("{opening:?}");
                     let child = meeting::child(&mut self.open, &kit, &view, opening);
+                    let named = crate::hero_play::quests_named(named, child.as_ref());
                     self.lines.push(format!(
                         "the meeting opened {named}{}",
                         if child.is_some() {

@@ -430,7 +430,7 @@ pub struct StaticMap {
     /// `quest_words.rs`): drawn by the new game after every other setup draw
     /// ([`AdventureState::draw_quest_words`]), empty before it. Set after the build, so the content
     /// hash leaves it out and the state hash writes it.
-    quest_words: Vec<quest_words::QuestWords>,
+    quest_words: Vec<QuestWords>,
     /// The Fountains of Fortune's indices, in object order (E08 T115b; increment 12's design note
     /// §5: [`ObjectKind::FountainOfFortune`]); the state's fortunes are by their place here.
     /// Follows from the objects.

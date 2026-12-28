@@ -2384,7 +2384,10 @@ fn the_quest_log_over_the_screen_takes_every_input_until_its_ok() {
     assert_eq!(open.right_release(&texts), Answer::Nothing);
     assert_eq!(open.typed('1', &texts), Answer::Nothing);
     for code in [ESCAPE, 0x10] {
-        assert_eq!(key(&mut open, code, "k"), (Answer::Nothing, Answer::Nothing));
+        assert_eq!(
+            key(&mut open, code, "k"),
+            (Answer::Nothing, Answer::Nothing)
+        );
     }
     // The OK, its press heard, and the screen again.
     open.sounds();

@@ -1,0 +1,49 @@
+# The first list the bar moves (E24 L9; set.toml): three heroes of Red's amid seventeen visited Seer's
+# Huts, one more than the rows.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 2 },
+    { at = [18, 10], class = 2 },
+    { at = [10, 18], class = 2 },
+    { at = [34, 34], owner = 1 },
+]
+objects = [
+    { def = "AVXseer0.def", at = [11, 9], quest = { level = 20 } },
+    { def = "AVXseer0.def", at = [12, 9], quest = { level = 21 } },
+    { def = "AVXseer0.def", at = [12, 10], quest = { level = 22 } },
+    { def = "AVXseer0.def", at = [12, 11], quest = { level = 23 } },
+    { def = "AVXseer0.def", at = [11, 11], quest = { level = 24 } },
+    { def = "AVXseer0.def", at = [10, 11], quest = { level = 25 } },
+    { def = "AVXseer0.def", at = [10, 10], quest = { level = 26 } },
+    { def = "AVXseer0.def", at = [10, 9], quest = { level = 27 } },
+    { def = "AVXseer0.def", at = [19, 9], quest = { level = 28 } },
+    { def = "AVXseer0.def", at = [20, 9], quest = { level = 29 } },
+    { def = "AVXseer0.def", at = [20, 10], quest = { level = 30 } },
+    { def = "AVXseer0.def", at = [20, 11], quest = { level = 31 } },
+    { def = "AVXseer0.def", at = [19, 11], quest = { level = 32 } },
+    { def = "AVXseer0.def", at = [18, 11], quest = { level = 33 } },
+    { def = "AVXseer0.def", at = [18, 10], quest = { level = 34 } },
+    { def = "AVXseer0.def", at = [18, 9], quest = { level = 35 } },
+    { def = "AVXseer0.def", at = [11, 17], quest = { level = 36 } },
+]
+visits = [
+    { at = [11, 9], visited = true },
+    { at = [12, 9], visited = true },
+    { at = [12, 10], visited = true },
+    { at = [12, 11], visited = true },
+    { at = [11, 11], visited = true },
+    { at = [10, 11], visited = true },
+    { at = [10, 10], visited = true },
+    { at = [10, 9], visited = true },
+    { at = [19, 9], visited = true },
+    { at = [20, 9], visited = true },
+    { at = [20, 10], visited = true },
+    { at = [20, 11], visited = true },
+    { at = [19, 11], visited = true },
+    { at = [18, 11], visited = true },
+    { at = [18, 10], visited = true },
+    { at = [18, 9], visited = true },
+    { at = [11, 17], visited = true },
+]
+view = [0, 0, 0]

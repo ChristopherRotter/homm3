@@ -3249,6 +3249,7 @@ pub(crate) mod tests {
     mod missed;
     mod opened;
     mod over;
+    mod quest_log;
     mod rejoin;
     mod saves;
     mod screens;

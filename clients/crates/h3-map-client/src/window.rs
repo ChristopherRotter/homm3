@@ -103,6 +103,7 @@ use crate::page_turn::{self, PageTurns};
 use crate::paint::{self, Assets, Painter, Setup, Widened};
 use crate::play::End;
 use crate::popup_play;
+use crate::quest_play;
 use crate::recruit_play;
 use crate::shipyard_play;
 use crate::start_gain::Completed;
@@ -111,7 +112,6 @@ use crate::thieves_play;
 use crate::town_play;
 use crate::town_screen::Kit;
 use crate::university_play;
-use crate::quest_play;
 use crate::world_play;
 use h3_battle_client::writes;
 

@@ -4,7 +4,7 @@
 use std::vec;
 use std::vec::Vec;
 
-use h3_kernel::hash_of;
+use h3_kernel::hash::hash_of;
 
 use super::draws::object;
 use super::quests::{quest, rules};

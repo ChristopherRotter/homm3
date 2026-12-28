@@ -184,6 +184,15 @@ fn without(s: &dyn Session, hero: u16, held: &Held) -> Result<crate::held::Read,
     })
 }
 
+/// `named`, a window opened over a hero screen or the meeting, with the quests it lists when it is
+/// the quest log (E24 L9).
+pub(crate) fn quests_named(named: String, child: Option<&Child>) -> String {
+    match child {
+        Some(Child::Quests(log)) => format!("{named} ({})", log.quests().len()),
+        _ => named,
+    }
+}
+
 /// An ally's hero on the bars of the town, as the town's screen told it (E24 M7 T9, design-m7
 /// §7.93; TWN-VEW-009).
 pub(crate) type Ally = (u16, AllyHero);
@@ -442,6 +451,7 @@ impl<'a> HeroScreen<'a> {
                     };
                     let named = format!("{opening:?}");
                     let child = hero::child(&mut self.open, &kit, &view, opening);
+                    let named = quests_named(named, child.as_ref());
                     self.lines.push(format!(
                         "the hero screen opened {named}{}",
                         if child.is_some() {
