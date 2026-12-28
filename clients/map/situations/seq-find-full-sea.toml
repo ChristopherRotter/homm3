@@ -1,0 +1,20 @@
+# A find told (E24 L1; clients/map/sequences.toml `find-full-sea`; E24-design-last.md §9.13):
+# the finds at sea with a full backpack round Red's hero's boat on (8, 8): a Shipwreck Survivor who
+# gives nothing (ADVEVENT 126), a Sea Chest's artifact made 1 500 gold (118).
+# Red's town out of the way, so that no visit's scenario test warns of a town lost; Blue's hero far off
+# in the fog.
+size = 36
+terrain = "grass"
+patches = [{ terrain = "water", from = [3, 0], to = [14, 8] }]
+heroes = [{ at = [8, 9], class = 2, walk = [[8, 8]], points = 2000, worn = [], backpack = [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10] }, { at = [32, 32], owner = 1 }]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+objects = [
+    { def = "AVAsurv0.def", at = [7, 8] },
+    { def = "AVXccht0.def", at = [8, 7] },
+]
+visits = [
+    { at = [7, 8], word = 13 },
+    { at = [8, 7], word = 58 },
+]
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]

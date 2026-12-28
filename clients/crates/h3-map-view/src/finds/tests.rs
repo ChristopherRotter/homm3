@@ -374,21 +374,28 @@ fn a_finds_facts_from_its_class_its_word_and_its_marks() {
         well,
         Find::Well {
             visited: true,
-            full: false
+            full: false,
+            mana: 0
+        }
+    );
+    // Its hero's points against their maximum (E24 L1: what it gives); none known, below it.
+    assert_eq!(
+        well.clone().spell_points(Some((30, 30))),
+        Find::Well {
+            visited: true,
+            full: true,
+            mana: 0
         }
     );
     assert_eq!(
-        well.full(true),
+        well.clone().spell_points(Some((12, 30))),
         Find::Well {
             visited: true,
-            full: true
+            full: false,
+            mana: 18
         }
     );
-    let axis = Find::Primary {
-        skill: 2,
-        visited: false,
-    };
-    assert_eq!(axis.clone().full(true), axis);
+    assert_eq!(well.clone().spell_points(None), well);
 }
 
 #[test]
@@ -429,18 +436,22 @@ fn a_pile_an_artifact_and_a_well() {
     let well = Find::Well {
         visited: false,
         full: false,
+        mana: 18,
     };
     assert_eq!(told(&well), told_text("WELL", &[]));
     assert_eq!(told(&well.visited()), told_text("WELL2", &[]));
     let full = Find::Well {
         visited: false,
         full: true,
+        mana: 0,
     };
     assert_eq!(told(&full), told_text("WELL0", &[]));
     assert_eq!(full.visited(), full);
-    assert!(!well.taken() && well.gain(&art) == Gain::default());
+    assert!(!well.taken() && well.gain(&art).mana == 18);
+    assert_eq!(full.gain(&art), Gain::default());
+    assert_eq!(well.visited().gain(&art), Gain::default());
     // The maximum: 10 times the Knowledge, 1 to 99.
-    assert!(full_mana(10, 0) && !full_mana(9, 1) && full_mana(20, 2) && !full_mana(989, 120));
+    assert_eq!([0, 1, 2, 120].map(max_mana), [10, 10, 20, 990]);
     // The pickup's sounds in turn; none without.
     assert_eq!(pickup(&art, 0), Some("pickup01.wav"));
     assert_eq!(pickup(&art, 3), Some("pickup02.wav"));
@@ -1101,7 +1112,7 @@ fn the_spring_the_sirens_and_the_stables() {
     );
     assert_eq!(spring(0x40).spell_points(None), spring(0x40));
     assert_eq!((max_mana(0), max_mana(3), max_mana(127)), (10, 30, 990));
-    assert!(full_mana(30, 3) && !full_mana(29, 3));
+    assert_eq!(max_mana(3), 30);
 
     // The Sirens: a stack of more than one keeps the double product of its count and 0.7; the
     // lost creatures' hit points the experience; its box with it, else none lost; visited.

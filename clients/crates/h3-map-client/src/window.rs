@@ -5979,6 +5979,14 @@ pub(crate) fn reported(
                 let (reach, line) = reach_of(t, moves.as_ref(), &tables.map.walk.arrows)?;
                 lines.push(line);
                 let reach = Arc::new(reach);
+                // What its hints read with the hero there (E24 L1, `MCL-STUB-23` lifted).
+                let learnt = (id.zip(s.view()))
+                    .and_then(|(id, view)| painter.learnt(&view, id, s.rules()))
+                    .map(Arc::new);
+                if let Some(learnt) = learnt {
+                    hosted(&mut start).learnt.push((stand, Arc::clone(&learnt)));
+                    replay.add_learnt(stand, &learnt);
+                }
                 hosted(&mut start).reaches.push((stand, Arc::clone(&reach)));
                 // Asked as the view opened, the mouse over the map (E24 M8 T8a): the frame at 0, not
                 // shown yet, made with it.

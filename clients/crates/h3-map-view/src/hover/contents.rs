@@ -233,6 +233,13 @@ impl Written {
     }
 }
 
+/// The contents of the lists `table` holds as [`Written`] (E24 L1: the engine's, told in play), each
+/// object's index below `objects`; none when one is wrong.
+pub(crate) fn read(table: toml::Table, objects: usize) -> Option<BTreeMap<usize, Content>> {
+    let written: Written = toml::Value::Table(table).try_into().ok()?;
+    written.contents(objects)
+}
+
 /// A quest's mission of type `kind` from its row's `values` and `pairs`.
 fn mission(kind: u8, values: &[i64], pairs: Vec<(u32, u32)>) -> Option<Mission> {
     let one = |values: &[i64]| match values {

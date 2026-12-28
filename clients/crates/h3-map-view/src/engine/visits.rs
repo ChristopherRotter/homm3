@@ -81,7 +81,7 @@ use alloc::vec::Vec;
 use h3_map::model::{Pos, Rewards};
 use h3_protocol::wire::game::{
     AdventureEvent, Answer, ArenaChoice, ArmyRef, ArmySlot, ChestChoice, ChoiceKind, Consent,
-    Decision, GameEvent, HeroChange, NothingWhy, OfferKind, PrimarySkill, SchoolChoice,
+    Decision, GameEvent, HeroChange, KnownPart, NothingWhy, OfferKind, PrimarySkill, SchoolChoice,
     ShipyardBlock, ThievesGuild,
 };
 use h3_protocol::wire::{Outcome, Side};
@@ -89,7 +89,8 @@ use h3_protocol::wire::{Outcome, Side};
 use super::creatures::NONE;
 use super::played::{Battled, Held, Visit};
 use crate::asks::{Ask, Offer as AskOffer, Recruit, Reveal};
-use crate::finds::{Find, FindArt, Gain};
+use crate::finds::gifts::{self, Gift, Lesson};
+use crate::finds::{Find, FindArt, Gain, Refusal};
 use crate::hover::Marks;
 use crate::live::{KingdomTown, Stack};
 use crate::notice::Notice;
@@ -188,6 +189,13 @@ const CARTOGRAPHER: u32 = 13;
 const COUNT: u32 = 0xFFF;
 /// A town's (as the game loads it).
 const TOWN: u32 = 98;
+/// A Magic Well's (E24 L1).
+const WELL: u32 = 49;
+/// The Shrines' (E24 L1: of the first circle to the third).
+const SHRINE: u32 = 88;
+const SHRINE_THIRD: u32 = 90;
+/// A Witch Hut's (E24 L1).
+const HUT: u32 = 113;
 /// The Redwood Observatory's (E24 M5 T4c).
 const OBSERVATORY: u32 = 58;
 /// The Pillar of Fire's.
@@ -1204,15 +1212,29 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
                 Find::Windmill { resource, amount }
             })
         }
-        ARTIFACT | RANDOM_ARTIFACT..=RANDOM_RELIC => events.iter().find_map(|e| match e {
-            GameEvent::HeroChanged {
-                change: HeroChange::AddArtifact { artifact },
-                ..
-            } => find(Find::Artifact {
-                artifact: artifact.artifact,
-            }),
-            _ => None,
-        }),
+        ARTIFACT | RANDOM_ARTIFACT..=RANDOM_RELIC => {
+            let artifact = item(events)?.0;
+            find(Find::Artifact { artifact })
+        }
+        // E24 L1 (design §9.11, §9.12): what the finds that tell nothing before gave, or their
+        // empty boxes.
+        CHEST if item(events).is_some() => gift(visit, class, gained, taken).and_then(find),
+        gifts::SCHOLAR => lesson(events).map(Find::Lesson).and_then(find),
+        WELL => {
+            let full = nothing(NothingWhy::Full);
+            (visited || full || gained.mana != 0)
+                .then_some(Find::Well {
+                    visited,
+                    full,
+                    mana: gained.mana,
+                })
+                .and_then(find)
+        }
+        SHRINE..=SHRINE_THIRD => shrine(visit, class).and_then(find),
+        HUT => hut(visit).and_then(find),
+        _ if class != CHEST && gifts::CLASSES.contains(&class) => {
+            gift(visit, class, gained, taken).and_then(find)
+        }
         ARENA | PANDORA | CHEST | SCHOOL | SCHOOL_OF_WAR => asked(visit, class, hero),
         MINE | LIGHTHOUSE => {
             let find = match class {
@@ -1235,6 +1257,156 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
         DWELLINGS => None,
         _ => None,
     }
+}
+
+/// The first artifact `events` give the hero (`AddArtifact`), with a scroll's spell.
+fn item(events: &[GameEvent]) -> Option<(u16, Option<u16>)> {
+    events.iter().find_map(|e| match e {
+        GameEvent::HeroChanged {
+            change: HeroChange::AddArtifact { artifact },
+            ..
+        } => Some((artifact.artifact, artifact.spell)),
+        _ => None,
+    })
+}
+
+/// What the visit taught its hero's owner of its object (`ObjectKnown`, told the visitor at every
+/// visit since E24 L1; design §9.12); none where it told none.
+fn known(events: &[GameEvent]) -> Option<KnownPart> {
+    events.iter().find_map(|e| match e {
+        GameEvent::Adventure {
+            event: AdventureEvent::ObjectKnown { part, .. },
+        } => Some(*part),
+        _ => None,
+    })
+}
+
+/// What a visit of an object of one of [`gifts::CLASSES`] gave (E24 L1, design §9.11), the panels'
+/// `gained`: the artifact added (a scroll's its spell) and the resources; nothing given, its empty
+/// box where the engine tells the visit: the object `taken`, a weekly one empty (`ObjectEmpty`), a
+/// find's emptying known. None for one that told none of these (a guarded scroll's question).
+fn gift(visit: &Visit, class: u32, gained: Gain, taken: bool) -> Option<Find> {
+    let item = item(&visit.events).map(|(artifact, spell)| spell.unwrap_or(artifact));
+    let gift = Gift {
+        class,
+        item,
+        resources: gained.resources,
+    };
+    let empty = visit.events.iter().any(|e| {
+        matches!(
+            e,
+            GameEvent::Adventure {
+                event: AdventureEvent::ObjectEmpty { .. }
+                    | AdventureEvent::ObjectKnown {
+                        part: KnownPart::Emptied { .. },
+                        ..
+                    }
+            }
+        )
+    });
+    (!gift.nothing() || taken || empty).then_some(Find::Gift(gift))
+}
+
+/// What a Scholar's visit taught (E24 L1, design §9.11): the first change of the hero's that is a
+/// lesson, the engine's word (its fallback a primary skill).
+fn lesson(events: &[GameEvent]) -> Option<Lesson> {
+    events.iter().find_map(|e| match e {
+        GameEvent::HeroChanged { change, .. } => match *change {
+            HeroChange::GainPrimary { primary } => {
+                let skill = primary.iter().position(|&more| more > 0)?;
+                Some(Lesson::Primary {
+                    skill: u8::try_from(skill).ok()?,
+                })
+            }
+            HeroChange::RaiseSkill { skill, level } => Some(Lesson::Secondary { skill, level }),
+            HeroChange::LearnSpell { spell } => Some(Lesson::Spell { spell }),
+            _ => None,
+        },
+        _ => None,
+    })
+}
+
+/// A Shrine's visit (E24 L1, design §9.12; `visit_shrine` 0x4A5610): the spell learned, or the one
+/// its visit told with the hero's refusal, in the original's order: known, no Spell Book worn, else
+/// above its Wisdom. None for a Shrine without a spell.
+fn shrine(visit: &Visit, class: u32) -> Option<Find> {
+    let level = u8::try_from(class + 1 - SHRINE).unwrap_or(1);
+    let learned = visit.events.iter().find_map(|e| match e {
+        GameEvent::HeroChanged {
+            change: HeroChange::LearnSpell { spell },
+            ..
+        } => Some(*spell),
+        _ => None,
+    });
+    let (spell, refusal) = match (learned, known(&visit.events)) {
+        (Some(spell), _) => (spell, None),
+        (None, Some(KnownPart::Spell { spell: Some(spell) })) => {
+            let refusal = if visit.held.knows_spell(spell) {
+                Refusal::Known
+            } else if visit.held.book {
+                Refusal::Wisdom
+            } else {
+                Refusal::NoBook
+            };
+            (spell, Some(refusal))
+        }
+        _ => return None,
+    };
+    Some(Find::Shrine {
+        level,
+        spell,
+        refusal,
+    })
+}
+
+/// A Witch Hut's visit (E24 L1, design §9.12; `visit_witch_hut` 0x4A8080): the skill learned, or the
+/// one its visit told refused, known (tested first) or the hero with its most skills; none to
+/// teach, deserted.
+fn hut(visit: &Visit) -> Option<Find> {
+    let learned = visit.events.iter().find_map(|e| match e {
+        GameEvent::HeroChanged {
+            change: HeroChange::RaiseSkill { skill, .. },
+            ..
+        } => Some(*skill),
+        _ => None,
+    });
+    let (skill, refused) = match (learned, known(&visit.events)) {
+        (Some(skill), _) => (Some(skill), false),
+        (None, Some(KnownPart::Skill { skill })) => (skill, skill.is_some()),
+        _ => return None,
+    };
+    let known = refused && skill.is_some_and(|skill| visit.held.knows_skill(skill));
+    Some(Find::WitchHut {
+        skill: skill.and_then(|skill| u8::try_from(skill).ok()),
+        known,
+        full: refused && !known,
+    })
+}
+
+/// An artifact's or a Spell Scroll's visit that took nothing and asked nothing (E24 L1, design
+/// §9.11): the hero's backpack is full (ADV-PIK-006, ADV-PIK-008: the engine's one reason to leave
+/// it with no guards' question or battle), the visit from `beside` it the engine's walk's.
+fn backpack(visit: &Visit, class: u32, beside: bool) -> Option<Told> {
+    let item = matches!(
+        class,
+        ARTIFACT | RANDOM_ARTIFACT..=RANDOM_RELIC | gifts::SCROLL
+    );
+    let asked = !visit.answers.is_empty()
+        || visit.battle.is_some()
+        || visit.events.iter().any(|e| {
+            matches!(
+                e,
+                GameEvent::OfferOpened { .. }
+                    | GameEvent::OfferRefused { .. }
+                    | GameEvent::ChoiceOpened { .. }
+            )
+        });
+    (item && beside && !asked).then_some(Told::Find {
+        find: Find::Backpack,
+        gain: Gain::default(),
+        taken: false,
+        flag: None,
+    })
 }
 
 /// A dwelling's hire with the record's answer (E24 M4 T4b2, design §5.15), its flag raised first
@@ -1715,7 +1887,8 @@ fn laid(
         },
         None => return None,
     };
-    let mut told = laid_live(visit, open, (class, word), hero)?;
+    let mut told = laid_live(visit, open, (class, word), hero)
+        .or_else(|| backpack(visit, class[0], beside))?;
     // A record's pickup with the tables' skills (the test tooling's); play's status takes the
     // engine's facts after the walk instead (E24 M6 T3a, MCL-Q65: `Gain::shown`, the window's).
     if let Told::Find {

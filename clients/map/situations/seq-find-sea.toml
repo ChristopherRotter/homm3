@@ -1,0 +1,34 @@
+# A find told (E24 L1; clients/map/sequences.toml `find-sea`; E24-design-last.md §9.13):
+# the finds at sea, one after another round Red's hero's boat on (8, 8), from the left clockwise: the
+# Flotsam's four (ADVEVENT 51 to 54), a Sea Chest with nothing (116); a step up, then a Sea Chest's
+# 1 500 gold (118), one's artifact and 1 000 gold (117, the Centaur's Axe) and a Shipwreck Survivor's
+# artifact (125, the Shield of the Dwarven Lords).
+# Red's town out of the way, so that no visit's scenario test warns of a town lost; Blue's hero far off
+# in the fog.
+size = 36
+terrain = "grass"
+patches = [{ terrain = "water", from = [3, 0], to = [14, 8] }]
+heroes = [{ at = [8, 9], class = 2, walk = [[8, 8]], points = 2000 }, { at = [32, 32], owner = 1 }]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+objects = [
+    { def = "AVAflot0.def", at = [7, 8] },
+    { def = "AVAflot0.def", at = [7, 7] },
+    { def = "AVAflot0.def", at = [8, 7] },
+    { def = "AVAflot0.def", at = [9, 7] },
+    { def = "AVXccht0.def", at = [9, 8] },
+    { def = "AVXccht0.def", at = [7, 6] },
+    { def = "AVXccht0.def", at = [8, 6] },
+    { def = "AVAsurv0.def", at = [9, 6] },
+]
+visits = [
+    { at = [7, 8], word = 0 },
+    { at = [7, 7], word = 1 },
+    { at = [8, 7], word = 2 },
+    { at = [9, 7], word = 3 },
+    { at = [9, 8], word = 0 },
+    { at = [7, 6], word = 1 },
+    { at = [8, 6], word = 58 },
+    { at = [9, 6], word = 13 },
+]
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]

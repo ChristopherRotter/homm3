@@ -1278,6 +1278,271 @@ inputs = [
     { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
 ]
 
+# E24 L1 (E24-design-last.md §9.13): the finds that told nothing in play, their boxes and what the
+# panels show. The hero steps in the key's own millisecond (`hero_speed` 4), a box closes at Enter's
+# release, an object taken dissolves in 520 ms.
+[[sequence]]
+id = "find-wheel"
+situation = "seq-find-wheel"
+ms = 700
+hero_speed = 4
+seed = 7
+why = "a Water Wheel's gold, then the same Wheel empty (E24 L1): the resource bar at the first box's close"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 120, keyup = "Up" },
+    { at = 200, keydown = "Return" }, { at = 220, keyup = "Return" },
+    { at = 300, keydown = "Down" }, { at = 320, keyup = "Down" },
+    { at = 400, keydown = "Up" }, { at = 420, keyup = "Up" },
+    { at = 500, keydown = "Return" }, { at = 520, keyup = "Return" },
+]
+
+[[sequence]]
+id = "find-mystical"
+situation = "seq-find-mystical"
+ms = 700
+hero_speed = 4
+seed = 7
+why = "a Mystical Garden's gems, then the same Garden empty (E24 L1)"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 120, keyup = "Up" },
+    { at = 200, keydown = "Return" }, { at = 220, keyup = "Return" },
+    { at = 300, keydown = "Down" }, { at = 320, keyup = "Down" },
+    { at = 400, keydown = "Up" }, { at = 420, keyup = "Up" },
+    { at = 500, keydown = "Return" }, { at = 520, keyup = "Return" },
+]
+
+[[sequence]]
+id = "find-lean-to"
+situation = "seq-find-lean-to"
+ms = 700
+hero_speed = 4
+seed = 7
+why = "a Lean-to's ore, then the same one empty (E24 L1)"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 120, keyup = "Up" },
+    { at = 200, keydown = "Return" }, { at = 220, keyup = "Return" },
+    { at = 300, keydown = "Down" }, { at = 320, keyup = "Down" },
+    { at = 400, keydown = "Up" }, { at = 420, keyup = "Up" },
+    { at = 500, keydown = "Return" }, { at = 520, keyup = "Return" },
+]
+
+[[sequence]]
+id = "find-wagon"
+situation = "seq-find-wagon"
+ms = 700
+hero_speed = 4
+seed = 7
+why = "a Wagon's mercury, then the same one empty (E24 L1)"
+inputs = [
+    { at = 100, keydown = "Right" }, { at = 120, keyup = "Right" },
+    { at = 200, keydown = "Return" }, { at = 220, keyup = "Return" },
+    { at = 300, keydown = "Left" }, { at = 320, keyup = "Left" },
+    { at = 400, keydown = "Right" }, { at = 420, keyup = "Right" },
+    { at = 500, keydown = "Return" }, { at = 520, keyup = "Return" },
+]
+
+[[sequence]]
+id = "find-wagon-artifact"
+situation = "seq-find-wagon-artifact"
+ms = 400
+hero_speed = 4
+seed = 7
+why = "a Wagon's artifact (E24 L1): its box, the hero's Attack at its close"
+inputs = [
+    { at = 100, keydown = "Right" }, { at = 120, keyup = "Right" },
+    { at = 200, keydown = "Return" }, { at = 220, keyup = "Return" },
+]
+
+[[sequence]]
+id = "find-well"
+situation = "seq-find-well"
+ms = 700
+hero_speed = 4
+seed = 7
+why = "a Magic Well drunk from, then again the same day (E24 L1): the spell points at the first box's close"
+inputs = [
+    { at = 100, keydown = "Right" }, { at = 120, keyup = "Right" },
+    { at = 200, keydown = "Return" }, { at = 220, keyup = "Return" },
+    { at = 300, keydown = "Left" }, { at = 320, keyup = "Left" },
+    { at = 400, keydown = "Right" }, { at = 420, keyup = "Right" },
+    { at = 500, keydown = "Return" }, { at = 520, keyup = "Return" },
+]
+
+[[sequence]]
+id = "find-well-full"
+situation = "seq-find-well-full"
+ms = 400
+hero_speed = 4
+seed = 7
+why = "a Magic Well at the hero's maximum (E24 L1): its box"
+inputs = [
+    { at = 100, keydown = "Right" }, { at = 120, keyup = "Right" },
+    { at = 200, keydown = "Return" }, { at = 220, keyup = "Return" },
+]
+
+[[sequence]]
+id = "find-shrine-again"
+situation = "seq-find-shrine-again"
+ms = 700
+hero_speed = 4
+seed = 7
+why = "a Shrine's spell learned, then known (E24 L1)"
+inputs = [
+    { at = 100, keydown = "Right" }, { at = 120, keyup = "Right" },
+    { at = 200, keydown = "Return" }, { at = 220, keyup = "Return" },
+    { at = 300, keydown = "Left" }, { at = 320, keyup = "Left" },
+    { at = 400, keydown = "Right" }, { at = 420, keyup = "Right" },
+    { at = 500, keydown = "Return" }, { at = 520, keyup = "Return" },
+]
+
+[[sequence]]
+id = "find-shrine-no-book"
+situation = "seq-find-shrine-no-book"
+ms = 400
+hero_speed = 4
+seed = 7
+why = "a Shrine without a Spell Book (E24 L1): its refusal's box"
+inputs = [
+    { at = 100, keydown = "Right" }, { at = 120, keyup = "Right" },
+    { at = 200, keydown = "Return" }, { at = 220, keyup = "Return" },
+]
+
+[[sequence]]
+id = "find-shrine-wisdom"
+situation = "seq-find-shrine-wisdom"
+ms = 400
+hero_speed = 4
+seed = 7
+why = "a Shrine's spell above the hero's Wisdom (E24 L1): its refusal's box"
+inputs = [
+    { at = 100, keydown = "Right" }, { at = 120, keyup = "Right" },
+    { at = 200, keydown = "Return" }, { at = 220, keyup = "Return" },
+]
+
+[[sequence]]
+id = "find-hut-again"
+situation = "seq-find-hut-again"
+ms = 700
+hero_speed = 4
+seed = 7
+why = "a Witch Hut's skill learned, then known (E24 L1)"
+inputs = [
+    { at = 100, keydown = "Right" }, { at = 120, keyup = "Right" },
+    { at = 200, keydown = "Return" }, { at = 220, keyup = "Return" },
+    { at = 300, keydown = "Left" }, { at = 320, keyup = "Left" },
+    { at = 400, keydown = "Right" }, { at = 420, keyup = "Right" },
+    { at = 500, keydown = "Return" }, { at = 520, keyup = "Return" },
+]
+
+[[sequence]]
+id = "find-hut-full"
+situation = "seq-find-hut-full"
+ms = 400
+hero_speed = 4
+seed = 7
+why = "a Witch Hut with eight skills known (E24 L1): its refusal's box"
+inputs = [
+    { at = 100, keydown = "Right" }, { at = 120, keyup = "Right" },
+    { at = 200, keydown = "Return" }, { at = 220, keyup = "Return" },
+]
+
+[[sequence]]
+id = "find-hut-empty"
+situation = "seq-find-hut-empty"
+ms = 400
+hero_speed = 4
+seed = 7
+why = "a Witch Hut with no skill to teach (E24 L1): its box"
+inputs = [
+    { at = 100, keydown = "Right" }, { at = 120, keyup = "Right" },
+    { at = 200, keydown = "Return" }, { at = 220, keyup = "Return" },
+]
+
+[[sequence]]
+id = "find-pickups"
+situation = "seq-find-pickups"
+ms = 4520
+hero_speed = 4
+seed = 7
+why = "a Campfire, a Spell Scroll, a treasure chest's artifact, three Scholars and two Corpses visited from beside, one after another (E24 L1): each box, its gain once its object dissolved"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 120, keyup = "Up" },
+    { at = 160, keydown = "Return" }, { at = 180, keyup = "Return" },
+    { at = 740, keydown = "Prior" }, { at = 760, keyup = "Prior" },
+    { at = 800, keydown = "Return" }, { at = 820, keyup = "Return" },
+    { at = 1380, keydown = "Right" }, { at = 1400, keyup = "Right" },
+    { at = 1440, keydown = "Return" }, { at = 1460, keyup = "Return" },
+    { at = 2020, keydown = "Next" }, { at = 2040, keyup = "Next" },
+    { at = 2080, keydown = "Return" }, { at = 2100, keyup = "Return" },
+    { at = 2660, keydown = "Down" }, { at = 2680, keyup = "Down" },
+    { at = 2720, keydown = "Return" }, { at = 2740, keyup = "Return" },
+    { at = 3300, keydown = "End" }, { at = 3320, keyup = "End" },
+    { at = 3360, keydown = "Return" }, { at = 3380, keyup = "Return" },
+    { at = 3940, keydown = "Left" }, { at = 3960, keyup = "Left" },
+    { at = 4000, keydown = "Return" }, { at = 4020, keyup = "Return" },
+    { at = 4100, keydown = "Left" }, { at = 4120, keyup = "Left" },
+    { at = 4160, keydown = "Return" }, { at = 4180, keyup = "Return" },
+    { at = 4260, keydown = "Home" }, { at = 4280, keyup = "Home" },
+    { at = 4320, keydown = "Return" }, { at = 4340, keyup = "Return" },
+]
+
+[[sequence]]
+id = "find-sea"
+situation = "seq-find-sea"
+ms = 5520
+hero_speed = 4
+seed = 7
+why = "the Flotsam's four, a Sea Chest's three and a Shipwreck Survivor from a boat, one after another (E24 L1)"
+inputs = [
+    { at = 100, keydown = "Left" }, { at = 120, keyup = "Left" },
+    { at = 160, keydown = "Return" }, { at = 180, keyup = "Return" },
+    { at = 740, keydown = "Home" }, { at = 760, keyup = "Home" },
+    { at = 800, keydown = "Return" }, { at = 820, keyup = "Return" },
+    { at = 1380, keydown = "Up" }, { at = 1400, keyup = "Up" },
+    { at = 1440, keydown = "Return" }, { at = 1460, keyup = "Return" },
+    { at = 2020, keydown = "Prior" }, { at = 2040, keyup = "Prior" },
+    { at = 2080, keydown = "Return" }, { at = 2100, keyup = "Return" },
+    { at = 2660, keydown = "Right" }, { at = 2680, keyup = "Right" },
+    { at = 2720, keydown = "Return" }, { at = 2740, keyup = "Return" },
+    { at = 3300, keydown = "Up" }, { at = 3320, keyup = "Up" },
+    { at = 3500, keydown = "Home" }, { at = 3520, keyup = "Home" },
+    { at = 3560, keydown = "Return" }, { at = 3580, keyup = "Return" },
+    { at = 4140, keydown = "Up" }, { at = 4160, keyup = "Up" },
+    { at = 4200, keydown = "Return" }, { at = 4220, keyup = "Return" },
+    { at = 4780, keydown = "Prior" }, { at = 4800, keyup = "Prior" },
+    { at = 4840, keydown = "Return" }, { at = 4860, keyup = "Return" },
+]
+
+[[sequence]]
+id = "find-full"
+situation = "seq-find-full"
+ms = 680
+hero_speed = 4
+seed = 7
+why = "a Corpse, a Spell Scroll and an artifact visited with a full backpack (E24 L1): the Corpse's gold, the two left where they are"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 120, keyup = "Up" },
+    { at = 160, keydown = "Return" }, { at = 180, keyup = "Return" },
+    { at = 260, keydown = "Prior" }, { at = 280, keyup = "Prior" },
+    { at = 320, keydown = "Return" }, { at = 340, keyup = "Return" },
+    { at = 420, keydown = "Right" }, { at = 440, keyup = "Right" },
+    { at = 480, keydown = "Return" }, { at = 500, keyup = "Return" },
+]
+
+[[sequence]]
+id = "find-full-sea"
+situation = "seq-find-full-sea"
+ms = 1480
+hero_speed = 4
+seed = 7
+why = "a Shipwreck Survivor and a Sea Chest with a full backpack (E24 L1)"
+inputs = [
+    { at = 100, keydown = "Left" }, { at = 120, keyup = "Left" },
+    { at = 160, keydown = "Return" }, { at = 180, keyup = "Return" },
+    { at = 740, keydown = "Up" }, { at = 760, keyup = "Up" },
+    { at = 800, keydown = "Return" }, { at = 820, keyup = "Return" },
+]
+
 [[sequence]]
 id = "find-sign"
 situation = "seq-find-sign"

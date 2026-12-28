@@ -1,0 +1,12 @@
+# A find told (E24 L1; clients/map/sequences.toml `find-well`; E24-design-last.md §9.13):
+# a Magic Well below the hero's maximum (ADVEVENT 77), then again the same day (78): the spell points
+# at the first box's close. Red's hero on (4, 4) steps right onto it, back and onto it again.
+# Red's town out of the way, so that no visit's scenario test warns of a town lost; Blue's hero far off
+# in the fog.
+size = 36
+terrain = "grass"
+heroes = [{ at = [4, 4], class = 2, mana = 3 }, { at = [32, 32], owner = 1 }]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+objects = [{ def = "AVXwelg0.def", at = [5, 4] }]
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]

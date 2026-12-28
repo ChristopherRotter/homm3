@@ -67,6 +67,7 @@ use h3_protocol::wire::game::{Moves, Pos as WirePos, ThievesGuild};
 use h3_ui::message::MessageBox;
 
 use crate::finds::HeroShown;
+use crate::hover::Learnt;
 use crate::live::{Arrow, Drawn, HeroStatus, KingdomHero, LiveBoat, Stack, TownListed};
 use crate::notice::Notice;
 use crate::timeline::{self, Answer, LevelBox, SeenHero};
@@ -143,6 +144,10 @@ impl Reach {
 pub struct Hosted {
     /// The reaches given, by their stands.
     pub reaches: Vec<(Stand, Arc<Reach>)>,
+    /// What the hints read of the viewer's game with the hero of each stand as it stands (E24 L1,
+    /// E24-design-last.md §9.15: the visit marks and the contents), given with its reach; none given:
+    /// the view's own.
+    pub learnt: Vec<(Stand, Arc<Learnt>)>,
     /// The host answers ways (E24 M8, design-m8 §8.62: `GameQuery::Route`): the paths past today's
     /// reach and the cursor's days ([`crate::timeline::Loop::way_asked`]); not taken, today's reach
     /// alone, as before.
@@ -471,6 +476,15 @@ impl Hosted {
         (self.treasury.iter().rev())
             .find(|&&(at, _)| at <= t)
             .map(|&(_, have)| have)
+    }
+
+    /// What the hints read with the hero of `stand` (E24 L1, [`Hosted::learnt`]), given.
+    #[must_use]
+    pub fn learnt_at(&self, stand: Stand) -> Option<&Arc<Learnt>> {
+        self.learnt
+            .iter()
+            .find(|(at, _)| *at == stand)
+            .map(|(_, learnt)| learnt)
     }
 
     /// The box of `notice` (E24 M5 T4c), given.

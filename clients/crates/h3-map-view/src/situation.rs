@@ -26,9 +26,9 @@ use h3_map::writer::{
     ARMY_SLOTS, ARTIFACT_OBJECT, ARTIFACT_SLOTS, AnyObject, AnyTown, EVENT_OBJECT, Event, Extras,
     Format, GARRISON_OBJECT, GivenTile, Guards, Hero, HeroArtifacts, Map, MapObject, Message,
     Monster, ObjectTemplate, OwnedBody, OwnedObject, PANDORA_OBJECT, Patch, Pile, Player,
-    RewardBody, RewardObject, RiverKind, Road, RoadKind, SHRINE_OBJECTS, SIGN_OBJECTS, Teams,
-    Terrain, TimedEvent, Town, TownBuildings, TownEvent, Underground, VERTICAL_GARRISON_OBJECT,
-    WITCH_HUT_OBJECT,
+    RewardBody, RewardObject, RiverKind, Road, RoadKind, SCROLL_OBJECT, SHRINE_OBJECTS,
+    SIGN_OBJECTS, Teams, Terrain, TimedEvent, Town, TownBuildings, TownEvent, Underground,
+    VERTICAL_GARRISON_OBJECT, WITCH_HUT_OBJECT,
 };
 
 use serde::Deserialize;
@@ -241,6 +241,10 @@ pub struct VisitSpec {
     /// 0) and each week again; none as drawn.
     #[serde(default)]
     pub fortune: Option<i8>,
+    /// The whole word of its entrance's tile, whatever its class (E24 L1, E24-design-last.md §9.13:
+    /// what a Campfire, a Sea Chest, a Scholar, ... holds, which the load draws); none as drawn.
+    #[serde(default)]
+    pub word: Option<u32>,
 }
 
 /// A Seer's Hut's or a Quest Guard's quest (E24 M3 T6a2b, design §4.12), the writer's mission
@@ -451,7 +455,7 @@ pub struct ObjectSpec {
     /// writer's `Pile`); none the game's draw.
     #[serde(default)]
     pub amount: Option<u32>,
-    /// A Shrine's spell (88 to 90; T2a1); none the game's draw.
+    /// A Shrine's spell (88 to 90; T2a1); none the game's draw. Since E24 L1 a Spell Scroll's (93).
     #[serde(default)]
     pub spell: Option<u8>,
     /// The skills a Witch Hut may teach (113; T2a1): one of them drawn; none the editor's.
@@ -659,6 +663,12 @@ impl ObjectSpec {
                 if SHRINE_OBJECTS.contains(&class) && guards.is_none() =>
             {
                 reward(RewardBody::Shrine(Some(*spell)))
+            }
+            (None, Some(spell), None, None, None) if class == SCROLL_OBJECT && guards.is_none() => {
+                reward(RewardBody::Scroll {
+                    message: None,
+                    spell: *spell,
+                })
             }
             (None, None, Some(skills), None, None)
                 if class == WITCH_HUT_OBJECT && guards.is_none() =>

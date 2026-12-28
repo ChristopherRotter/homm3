@@ -1,0 +1,33 @@
+# A find told (E24 L1; clients/map/sequences.toml `find-pickups`; E24-design-last.md §9.13):
+# the finds a hero visits from beside, one after another round Red's Cleric on (8, 8), from the top
+# clockwise: a Campfire (ADVEVENT 23: five sulfur and 500 gold), a Spell Scroll (135, Haste), a treasure
+# chest's artifact (145, the Centaur's Axe), three Scholars (115: Spell Power, Navigation, Sorrow), a
+# Corpse with an artifact (37 and the Shield of the Dwarven Lords' name, then 38 again) and one without
+# (38).
+# Red's town out of the way, so that no visit's scenario test warns of a town lost; Blue's hero far off
+# in the fog.
+size = 36
+terrain = "grass"
+heroes = [{ at = [8, 8], class = 1, points = 2000, map_secondary = [[2, 1]], spells = [15] }, { at = [32, 32], owner = 1 }]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+objects = [
+    { def = "AVXcfds0.def", at = [8, 7] },
+    { def = "AVA0001.def", at = [9, 7], class = 93, spell = 53 },
+    { def = "AVTchst0.def", at = [9, 8] },
+    { def = "AVXschl0.def", at = [9, 9] },
+    { def = "AVXschl0.def", at = [8, 9] },
+    { def = "AVXschl0.def", at = [7, 9] },
+    { def = "AVXskds0.def", at = [7, 8] },
+    { def = "AVXskds0.def", at = [7, 7] },
+]
+visits = [
+    { at = [8, 7], word = 83 },
+    { at = [9, 8], word = 1031 },
+    { at = [9, 9], word = 16 },
+    { at = [8, 9], word = 321 },
+    { at = [7, 9], word = 409602 },
+    { at = [7, 8], word = 66368 },
+    { at = [7, 7], word = 0 },
+]
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]

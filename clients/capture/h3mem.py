@@ -524,9 +524,16 @@ MESSAGE_BOX_STYLE, MESSAGE_BOX_CHOSEN = 0x699520, 0x6993D4
 # The words the map's load draws that a situation's visit may write (E24 M4 T2b1, design §5.4):
 # a monster's aggression (class 54, bits 12-16 signed), a chest's gold in 500s (class 101, bits
 # 11-14; bit 10 its artifact's flag), a Tree of Knowledge's price (class 102, bits 13-15); since
-# E24 M5 T9c2 a Fountain of Fortune's luck (class 30, bits 13-16 signed: E24 design §5.44).
+# E24 M5 T9c2 a Fountain of Fortune's luck (class 30, bits 13-16 signed: E24 design §5.44); since
+# E24 L1 the whole `word` of any object's entrance (None: every class; E24-design-last.md §9.13).
 WORD_FIELDS = {"aggression": (54, 12, 5), "gold": (101, 11, 4), "price": (102, 13, 3),
-               "fortune": (30, 13, 4)}
+               "fortune": (30, 13, 4), "word": (None, 0, 32)}
+# What a Shrine and a Witch Hut refuse the selected hero for (E24 L1; `[hover]`'s `refused`): no Spell
+# Book worn, a spell above its Wisdom + 2 (`visit_shrine` 0x4A5610), eight secondary skills
+# (`visit_witch_hut` 0x4A8080). The spells' records: 0x88 bytes each, the level i32 +0x18; a hero's
+# Wisdom the eighth of its secondary skills' levels.
+REFUSED_BOOK, REFUSED_WISDOM, REFUSED_SKILLS = 1, 2, 3
+SPELL_TABLE, SPELL_RECORD, SPELL_LEVEL, WISDOM, SKILLS_MOST = 0x687F58, 0x88, 0x18, 7, 8
 CHEST_ARTIFACT_BIT = 10
 # A hero's Diplomacy level (the secondary skills' levels +0xC9, Diplomacy the fifth).
 DIPLOMACY = SECONDARY + 4
@@ -2530,10 +2537,37 @@ class Mem:
             if cls == 10:
                 colour_bits = self.read(game + KEYMASTERS + subclasses[i] % 8, 1)[0]
                 visits[i] = [0, int(0 <= colour < 8 and colour_bits >> colour & 1)]
+        refused = self.refused(marks, state["hero"])
         return {"words": words, "armed": armed, "towns": towns, "hero_ids": hero_ids,
                 "hero_list": hero_list, "town_list": town_list, "teams": teams,
                 "guarded": guarded, "reach": reach, "day_points": day_points, "visits": visits,
-                **standing, **self.contents(marks, state, own_name)}
+                **standing, **({"refused": refused} if refused else {}),
+                **({"full_backpack": 1} if state["hero"] is not None
+                   and state["hero"][BACKPACK_COUNT] >= BACKPACK_SLOTS else {}),
+                **self.contents(marks, state, own_name)}
+
+    def refused(self, marks, hero):
+        """The Shrines and Witch Huts of `marks` ({object: (class, word)}) that refuse the selected
+        hero (its record `hero`, none without one) for more than knowing what they teach, as
+        `[[object, reason], ...]` (E24 L1, `REFUSED_BOOK` and the others): the original's tests in
+        its order, after the known one."""
+        refused = []
+        if hero is None:
+            return refused
+        worn = [struct.unpack_from("<i", hero, WORN + 8 * k)[0] for k in range(WORN_SLOTS)]
+        for i, (cls, word) in sorted(marks.items()):
+            if cls in (88, 89, 90):
+                spell = word >> 13 & 0x3FF
+                if spell >= SPELL_COUNT or hero[LEARNED_SPELLS + spell]:
+                    continue
+                level = self.i32(self.u32(SPELL_TABLE) + SPELL_RECORD * spell + SPELL_LEVEL)
+                if 0 not in worn:
+                    refused.append([i, REFUSED_BOOK])
+                elif level > struct.unpack_from("<b", hero, SECONDARY + WISDOM)[0] + 2:
+                    refused.append([i, REFUSED_WISDOM])
+            elif cls == 113 and struct.unpack_from("<i", hero, SKILLS_KNOWN)[0] >= SKILLS_MOST:
+                refused.append([i, REFUSED_SKILLS])
+        return refused
 
     def visit_state(self, colour):
         """What the visit marks read for the viewing player `colour` (E24 M3 T6a2a; design
@@ -2760,7 +2794,7 @@ class Mem:
         anchored on (x, y) of the surface (E24 M4 T2b1, design §5.4): what the map's load drew,
         a monster's aggression, a chest's gold (its artifact's flag cleared: gold, not an
         artifact), a Tree's price or (E24 M5 T9c2) a Fountain of Fortune's luck, on its first
-        entrance tile; refused on another class."""
+        entrance tile; refused on another class; since E24 L1 any object's whole `word`."""
         game = self.game()
         side = self.i32(game + MAP_SIDE)
         templates = self.template_bytes()
@@ -2776,7 +2810,7 @@ class Mem:
         word = self.u32(tile)
         for name, value in fields.items():
             want, low, bits = WORD_FIELDS[name]
-            if cls != want:
+            if want is not None and cls != want:
                 raise RuntimeError(f"`{name}` on the object at {(x, y)} of class {cls}, not {want}")
             if name == "gold":
                 value //= 500

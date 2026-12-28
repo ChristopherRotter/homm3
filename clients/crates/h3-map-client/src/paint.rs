@@ -32,7 +32,7 @@ use h3_map_view::compose::{self, ComposeError, Composer, FORMAT};
 use h3_map_view::damage::{Held, History, drop_held};
 use h3_map_view::director::{self, Pace};
 use h3_map_view::finds::{self, Find, Gain, Lists, Told};
-use h3_map_view::hover::{self, Facts, Hover, Marks, Tile};
+use h3_map_view::hover::{self, Facts, Hover, Learnt, Marks, Tile};
 use h3_map_view::layout::{AdventureLayout, CursorArt};
 use h3_map_view::levels;
 use h3_map_view::live::{
@@ -59,7 +59,7 @@ use h3_map_view::town::events::{self as town_events, EventTowns};
 use h3_map_view::town::fired::Fired;
 use h3_map_view::town::visit;
 use h3_map_view::{clock, engine, gained, panels, scholar, shipyard, status, timeline, turn};
-use h3_protocol::wire::game::{Decision, GameEvent, OfferKind};
+use h3_protocol::wire::game::{Decision, GameEvent, GameObservation, OfferKind};
 use h3_render::Bugs;
 use h3_render::screen::{Screen, Widening};
 use h3_ui::cursor::{Cursor as Sprite, Image};
@@ -663,7 +663,9 @@ pub fn for_live<'a>(
         start: &told,
         end: played.told.as_ref().unwrap_or(&told),
     };
+    let types = played.told.as_ref().unwrap_or(&told).types.clone();
     let (mut painter, mut start) = played_start(assets, drawing, &played)?;
+    painter.types = types;
     // Its turns' starts' boxes (E24 M7 T6c4, design-m7 §7.49), and the game's first day's (T8b).
     (painter.played_starts(&mut start.turns, &played.fired))
         .map_err(|e| format!("{}: {e}", played.label))?;
@@ -1843,6 +1845,9 @@ pub struct Painter<'a> {
     at_0: Live,
     middle: Option<Pos>,
     grew: bool,
+    /// Each object's type by its index, none for scenery (play's, `ToldArt::types`; E24 L1: the
+    /// objects of a later view found by their types and anchors, [`Self::learnt`]).
+    types: Vec<Option<u16>>,
     /// The map's towns with events and the engine's rules they are built by (E24 M7 T6c3: a
     /// sequence's whose situation gives town events); none: no town event shows.
     town_events: Option<Box<TownEvents>>,
@@ -2047,6 +2052,7 @@ impl<'a> Painter<'a> {
             at_0,
             middle: None,
             grew: false,
+            types: Vec::new(),
             town_events: None,
         };
         painter.add([
@@ -2164,6 +2170,7 @@ impl<'a> Painter<'a> {
         let Some(told) = told else {
             return Ok(());
         };
+        self.types.clone_from(&told.types);
         let art = &told.art;
         let objects = art
             .objects
@@ -2224,6 +2231,38 @@ impl<'a> Painter<'a> {
         self.minimap_owners = None;
         self.grew = true;
         Ok(())
+    }
+
+    /// What the mouse-over's hints read of the viewer's game `view` with its hero `hero` selected
+    /// (E24 L1, E24-design-last.md §9.15, `engine::learnt`): the view's objects by the art's
+    /// indexes; none where they do not read.
+    pub(crate) fn learnt(
+        &self,
+        view: &GameObservation,
+        hero: u16,
+        rules: &GameRuleset,
+    ) -> Option<Learnt> {
+        let place = |t: u16, x: u16, y: u16, z: u8| (t, z, y, x);
+        let shown: BTreeMap<_, _> = (view.adventure.objects.iter())
+            .map(|o| {
+                (
+                    place(o.object_type, o.anchor.x, o.anchor.y, o.anchor.level),
+                    o,
+                )
+            })
+            .collect();
+        let records = &self.assets.tables.records;
+        let objects = self.art.objects.iter().zip(&self.types).enumerate();
+        let objects = objects.filter_map(|(i, (object, kind))| {
+            let a = object.anchor;
+            let shown = shown.get(&place((*kind)?, a.x.into(), a.y.into(), a.z))?;
+            let template = self.art.templates.get(object.template)?;
+            let class = records.game_class(template.class);
+            Some((i, class, template.subclass, *shown))
+        });
+        let creatures = engine::Creatures::new(rules);
+        let numbered = (rules, &creatures);
+        engine::learnt(view, Some(hero), numbered, objects, self.art.objects.len())
     }
 
     /// What play's view was told since its start was set up (E24 M8 T2b3b2, [`Self::tell`]): the
@@ -3655,13 +3694,8 @@ impl<'a> Painter<'a> {
         }
     }
 
-    /// Whether the selected hero's spell points are at their maximum (a Magic Well's facts;
-    /// *provisional*: `finds::full_mana` by the status window's Knowledge, no Intelligence).
-    fn full_mana(&self) -> bool {
-        self.held_mana().is_some_and(|(mana, most)| mana >= most)
-    }
-
-    /// The selected hero's spell points and their maximum (E24 M5 T9c3: a Magic Spring's facts;
+    /// The selected hero's spell points and their maximum (E24 M5 T9c3: a Magic Spring's facts, since
+    /// E24 L1 a Magic Well's;
     /// *provisional*: `finds::max_mana` by the status window's Knowledge, no Intelligence); none
     /// without a hero selected.
     fn held_mana(&self) -> Option<(i32, i32)> {
@@ -3694,7 +3728,7 @@ impl<'a> Painter<'a> {
         let facts = hover.facts();
         let size = u8::try_from(self.art.size).map_err(|_| "the map's size".to_owned())?;
         let levels = u8::try_from(self.art.levels).map_err(|_| "the map's levels".to_owned())?;
-        let (hero, full) = (self.hero_name(), self.full_mana());
+        let hero = self.hero_name();
         // E24 M5 T9c3: a Magic Spring's hero's spell points, the Sirens' and the Stables' army
         // (the status window's), the Sirens' creatures' hit points read when one is met.
         let held = self.held_mana();
@@ -3723,6 +3757,10 @@ impl<'a> Painter<'a> {
                                 message: Some(_),
                                 ..
                             } | Body::Artifact(Some(_))
+                                | Body::Scroll {
+                                    message: Some(_),
+                                    ..
+                                }
                         )
                     );
                     // A flag raised (E24 M4 T2d1, design §5.6): a mine's or a Lighthouse's of
@@ -3763,7 +3801,12 @@ impl<'a> Painter<'a> {
                             continue;
                         }
                     }
-                    if asks || !finds::CLASSES.contains(&tile.class) {
+                    // A treasure chest's gold is its choice's (E24 L1: its artifact a find).
+                    let chooses = tile.class == finds::gifts::CHEST
+                        && (tile.word)
+                            .and_then(|word| finds::gifts::Gift::of(tile.class, word))
+                            .is_none();
+                    if asks || chooses || !finds::CLASSES.contains(&tile.class) {
                         // A question's find (E24 M4 T2b2 part A1).
                         if let Some(found) = self.asked((pos, o), tile, body, facts)? {
                             out.push(found);
@@ -3785,10 +3828,11 @@ impl<'a> Painter<'a> {
                     };
                     // Since E24 M5 T9c1 an Idol's day and the Library's hero's standing.
                     let find = find
-                        .full(full)
                         .spell_points(held)
                         .on_day(self.live.kingdom.date.day)
-                        .standing(facts.standing);
+                        .standing(facts.standing)
+                        .refused(facts.refused.get(&o).copied())
+                        .backpack(facts.full_backpack);
                     let find = if matches!(find, Find::Sirens { visited: false, .. }) {
                         let health = match &mut health {
                             Some(health) => health,

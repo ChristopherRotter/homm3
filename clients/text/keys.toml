@@ -3422,6 +3422,134 @@ original = [{ at = "ADVEVENT:138" }]
 id = "map.find.stables-both"
 original = [{ at = "ADVEVENT:139" }]
 
+# The objects that give what they hold, or tell that they hold nothing (E24 L1;
+# docs/epics/E24-design-last.md §9.11; `visit_object` 0x4A84F0's cases): the Water Wheel (164 its gold,
+# 165 empty), the Mystical Garden (92, 93), the Lean-to (64, 65), the Wagon (154 a resource, 155 an
+# artifact, 156 nothing), the Campfire (23), the Flotsam (51 nothing, 52 wood, 53 wood and some gold, 54
+# more of both), the Sea Chest (116 nothing, 117 an artifact and gold, 118 gold), the Shipwreck Survivor
+# (125, 126 a full backpack), a Spell Scroll (135 with the spell's name), a treasure chest's artifact
+# (145), the Scholar (115), the Corpse (37 with the artifact's name after it, a full backpack GENRLTXT
+# 47 with a full stop, 38 nothing) and an artifact or a scroll left for want of room (2). `item` is the
+# artifact's name, a scroll's spell's.
+[[key]]
+id = "map.find.water-wheel"
+original = [{ at = "ADVEVENT:164" }]
+
+[[key]]
+id = "map.find.water-wheel-empty"
+original = [{ at = "ADVEVENT:165" }]
+
+[[key]]
+id = "map.find.mystical-garden"
+original = [{ at = "ADVEVENT:92" }]
+
+[[key]]
+id = "map.find.mystical-garden-empty"
+original = [{ at = "ADVEVENT:93" }]
+
+[[key]]
+id = "map.find.lean-to"
+original = [{ at = "ADVEVENT:64" }]
+
+[[key]]
+id = "map.find.lean-to-empty"
+original = [{ at = "ADVEVENT:65" }]
+
+[[key]]
+id = "map.find.wagon"
+original = [{ at = "ADVEVENT:154" }]
+
+[[key]]
+id = "map.find.wagon-artifact"
+args = { item = "text" }
+original = [{ at = "ADVEVENT:155", printf = ["item"] }]
+
+[[key]]
+id = "map.find.wagon-empty"
+original = [{ at = "ADVEVENT:156" }]
+
+[[key]]
+id = "map.find.campfire"
+original = [{ at = "ADVEVENT:23" }]
+
+[[key]]
+id = "map.find.flotsam-empty"
+original = [{ at = "ADVEVENT:51" }]
+
+[[key]]
+id = "map.find.flotsam-wood"
+original = [{ at = "ADVEVENT:52" }]
+
+[[key]]
+id = "map.find.flotsam-some"
+original = [{ at = "ADVEVENT:53" }]
+
+[[key]]
+id = "map.find.flotsam-much"
+original = [{ at = "ADVEVENT:54" }]
+
+[[key]]
+id = "map.find.sea-chest-empty"
+original = [{ at = "ADVEVENT:116" }]
+
+[[key]]
+id = "map.find.sea-chest-artifact"
+args = { item = "text" }
+original = [{ at = "ADVEVENT:117", printf = ["item"] }]
+
+[[key]]
+id = "map.find.sea-chest"
+original = [{ at = "ADVEVENT:118" }]
+
+[[key]]
+id = "map.find.survivor"
+args = { item = "text" }
+original = [{ at = "ADVEVENT:125", printf = ["item"] }]
+
+[[key]]
+id = "map.find.survivor-full"
+original = [{ at = "ADVEVENT:126" }]
+
+[[key]]
+id = "map.find.scroll"
+args = { item = "text" }
+original = [{ at = "ADVEVENT:135", printf = ["item"] }]
+
+[[key]]
+id = "map.find.chest-artifact"
+args = { item = "text" }
+original = [{ at = "ADVEVENT:145", printf = ["item"] }]
+
+[[key]]
+id = "map.find.scholar"
+original = [{ at = "ADVEVENT:115" }]
+
+[[key]]
+id = "map.find.corpse"
+args = { text = "text", item = "text" }
+original = [{ at = "EXE:0x660344", printf = ["text", "item"] }]
+
+[[key]]
+id = "map.find.corpse-text"
+original = [{ at = "ADVEVENT:37" }]
+
+[[key]]
+id = "map.find.corpse-gold"
+args = { text = "text" }
+original = [{ at = "EXE:0x677758", printf = ["text"] }]
+
+[[key]]
+id = "map.find.corpse-gold-text"
+original = [{ at = "GENRLTXT:47" }]
+
+[[key]]
+id = "map.find.corpse-empty"
+original = [{ at = "ADVEVENT:38" }]
+
+[[key]]
+id = "map.find.backpack-full"
+original = [{ at = "ADVEVENT:2" }]
+
 # A flag raised (E24 M4 T2d1; docs/epics/E24-design.md §5.6): a Lighthouse taken (`visit_object`'s
 # case 42, 0x4A9479: ADVEVENT 69, no picture). A mine's box: the `mine-event` family.
 [[key]]

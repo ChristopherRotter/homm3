@@ -507,7 +507,35 @@ pub struct Held {
     pub luck: i8,
     /// The army's slots.
     pub army: [Option<Stack>; 7],
+    /// The spells learned, a bit each by the original's numbers (E24 L1: a Shrine's refusal).
+    pub spells: u128,
+    /// The secondary skills, a bit each (E24 L1: a Witch Hut's refusal).
+    pub skills: u128,
+    /// The Spell Book worn (E24 L1).
+    pub book: bool,
 }
+
+impl Held {
+    /// Whether the hero had learned `spell` (E24 L1).
+    #[must_use]
+    pub fn knows_spell(&self, spell: u16) -> bool {
+        self.spells & bit(spell) != 0
+    }
+
+    /// Whether the hero knew the secondary skill `skill` (E24 L1).
+    #[must_use]
+    pub fn knows_skill(&self, skill: u16) -> bool {
+        self.skills & bit(skill) != 0
+    }
+}
+
+/// The bit of `n` in a set of handles; none past it.
+fn bit(n: u16) -> u128 {
+    1_u128.checked_shl(n.into()).unwrap_or(0)
+}
+
+/// The Spell Book's artifact.
+const SPELL_BOOK: u16 = 0;
 
 /// The battle a visit began (E24 M4 T5b2, design §5.21, *provisional*): the record's number of
 /// the `GameEvents` whose `BattleStarted` began it, and the events from its `BattleEnded` on in
@@ -1944,6 +1972,15 @@ fn held(observation: &GameObservation, hero: u16, creatures: &Creatures) -> (Opt
         morale: bonuses.map_or(0, |b| b.morale),
         luck: bonuses.map_or(0, |b| b.luck),
         army,
+        spells: details.map_or(0, |d| {
+            let spells = d.spells.iter().map(|&s| creatures.spell(s));
+            spells.fold(0, |set, s| set | bit(s))
+        }),
+        skills: details.map_or(0, |d| d.skills.iter().fold(0, |set, s| set | bit(s.skill))),
+        book: details.is_some_and(|d| {
+            let mut worn = d.worn.iter().flatten();
+            worn.any(|a| a.artifact == SPELL_BOOK)
+        }),
     };
     let hero_type = details.and_then(|d| u8::try_from(d.hero_type).ok());
     (hero_type, held)

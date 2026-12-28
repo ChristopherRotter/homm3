@@ -1311,6 +1311,9 @@ pub struct Sighted {
     /// The monsters shown, each with its word as the game holds it (E24 M5 T9a: the first count
     /// of the view's size word, [`hover::Facts::words`]).
     pub words: Vec<(usize, u32)>,
+    /// The mines and creature banks whose guards changed (E24 L1, `MCL-STUB-25` lifted), each with
+    /// what they are now as the mouse-over holds them ([`hover::Hover::guards`]), none beaten.
+    pub guards: Vec<(usize, Option<(u32, u32)>)>,
     /// The heroes it brings into sight that the view did not show (E24 M5 T12a, MCL-Q94 (a): a
     /// hero the viewer's own walk reveals), each drawn from the reveal on, after the view's own.
     pub heroes: Vec<SeenHero>,
@@ -1352,6 +1355,7 @@ impl Sighted {
             owners,
             pictures,
             words,
+            guards,
             heroes,
             explored,
             hidden,
@@ -1370,6 +1374,7 @@ impl Sighted {
         self.owners.extend(owners);
         self.pictures.extend(pictures);
         self.words.extend(words);
+        self.guards.extend(guards);
         self.heroes.extend(heroes);
         self.explored.extend(explored);
         self.hidden.extend(hidden);
@@ -2829,6 +2834,9 @@ pub struct Loop {
     /// M6 T8 (R4-1) the hosted windows' closes among them.
     answers_taken: usize,
     reach_asked: Option<(u32, Stand)>,
+    /// The marks the mouse-over holds, by the reach that brought them (E24 L1,
+    /// [`Loop::learn_marks`]).
+    learnt: Option<Arc<hover::Learnt>>,
     /// The heroes' destinations and the host's ways to them (E24 M8, `goals`).
     goals: Goals,
     next_move: usize,
@@ -3792,6 +3800,7 @@ impl Loop {
             picks: start.host.as_ref().and_then(|h| h.picks).map(Picks::new),
             answers_taken: 0,
             reach_asked: None,
+            learnt: None,
             goals: start.host.as_ref().map(Goals::new).unwrap_or_default(),
             next_move: 0,
             walking: None,
@@ -4493,6 +4502,14 @@ impl Loop {
     #[must_use]
     pub fn reach_asked(&self) -> Option<(u32, Stand)> {
         self.reach_asked
+    }
+
+    /// What the hints read with the hero of `stand` given by the host with its reach (E24 L1,
+    /// [`Hosted::learnt`]).
+    pub fn add_learnt(&mut self, stand: Stand, learnt: &Arc<hover::Learnt>) {
+        if let Some(host) = &mut self.host {
+            Arc::make_mut(host).learnt.push((stand, Arc::clone(learnt)));
+        }
     }
 
     /// The reach of `stand` given by the host (E24 M5 T4a); the question cleared.
@@ -8285,10 +8302,10 @@ impl Loop {
     }
 
     /// The mouse-over's marks of a find's visit (E24 M5 T10d, `MCL-STUB-23` narrowed: its hint
-    /// after it, [`crate::hover::Hover::mark`]); nothing drawn.
+    /// after it, [`crate::hover::Hover::mark`]), the selected hero's; nothing drawn.
     fn mark(&mut self, marked: Option<(usize, hover::Marks)>) {
         if let (Some((object, marks)), Some(hover)) = (marked, &mut self.hover) {
-            Arc::make_mut(hover).mark(object, marks);
+            Arc::make_mut(hover).mark(object, marks, self.selected_id);
         }
     }
 
@@ -8499,7 +8516,6 @@ impl Loop {
         let Some(tile) = facts.current(place, lifted).filter(|t| t.entrance) else {
             return;
         };
-        // stub: MCL-STUB-25 (a mine's guards as the view's start's facts give them)
         let guarded = tile
             .object
             .and_then(|o| facts.facts().contents.get(&o))
@@ -11042,8 +11058,15 @@ impl Loop {
         if matches!(self.hosted_reach(self.now), Reached::Asked) {
             return;
         }
+        // Its hints read the engine's marks as the hero stands (E24 L1, design §9.15).
+        let known = self.learn_marks();
+        let hover = known.as_deref().unwrap_or(hover);
         let middle = column == self.rules.middle;
-        self.show_hint(hover.hint(tile, middle, self.selection()));
+        let hint = hover.hint(tile, middle, self.selection());
+        self.show_hint(match self.index {
+            Some(_) => hint,
+            None => hint.unselected(),
+        });
         self.tile_cursor(self.now, hover, tile);
         // After a walk the reach is the engine's: the recording's frame at this millisecond, if
         // any (E24 M4 T2b2 part B, *provisional*; a click there is not built).
@@ -11054,6 +11077,22 @@ impl Loop {
             self.map_cursor(frame);
             self.action = -1;
         }
+    }
+
+    /// The marks and contents the host gave with the selected hero's reach where it stands the
+    /// mouse-over's (E24 L1, design §9.15: the engine's view, [`Hosted::learnt`]), once each; the
+    /// mouse-over with them, none where it gave none.
+    fn learn_marks(&mut self) -> Option<Arc<Hover>> {
+        let hero = self.selected_id;
+        let host = self.host.as_ref()?;
+        let learnt = Arc::clone(host.learnt_at(self.stand_of(self.index?, host))?);
+        let held = (self.learnt.as_ref()).is_some_and(|held| Arc::ptr_eq(held, &learnt));
+        let hover = self.hover.as_mut()?;
+        if !held {
+            Arc::make_mut(hover).learn(&learnt, hero);
+            self.learnt = Some(learnt);
+        }
+        Some(Arc::clone(hover))
     }
 
     /// The panel's hint (`adventure_panel_hint` 0x403010): the item under the mouse, when it is
@@ -12430,6 +12469,9 @@ impl Loop {
             let hover = Arc::make_mut(hover);
             for &(object, word) in &sighted.words {
                 hover.word(object, word);
+            }
+            for &(object, guards) in &sighted.guards {
+                hover.guards(object, guards);
             }
         }
         let lost: Vec<usize> = (sighted.lost.iter())

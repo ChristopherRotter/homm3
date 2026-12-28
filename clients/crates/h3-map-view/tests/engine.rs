@@ -267,8 +267,8 @@ fn numbers(value: &Value) -> Vec<i64> {
 }
 
 /// An object taken and nothing given.
-fn taken_alone() -> h3_map_view::engine::visits::Told {
-    h3_map_view::engine::visits::Told::Taken {
+fn taken_alone() -> engine::visits::Told {
+    engine::visits::Told::Taken {
         gain: h3_map_view::finds::Gain::default(),
     }
 }

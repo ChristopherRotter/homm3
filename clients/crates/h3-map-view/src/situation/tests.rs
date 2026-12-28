@@ -1490,6 +1490,7 @@ fn objects_with_their_bodies() {
         line("hut.def", 113, 0),
         line("event.def", 26, 0),
         line("plain.def", 112, 0),
+        line("scroll.def", 93, 0),
     ];
     let text = |objects: &str| {
         format!(
@@ -1503,6 +1504,7 @@ fn objects_with_their_bodies() {
     { def = "shrine.def", at = [5, 6], spell = 53 },
     { def = "hut.def", at = [6, 8], skills = [2, 27] },
     { def = "event.def", at = [5, 10], rewards = { luck = 1, mana = 10, resources = [0, 0, 0, 0, 0, 0, 500], skills = [[2, 1]], creatures = [[1, 5]] } },
+    { def = "scroll.def", at = [5, 12], spell = 53 },
 ]"#,
     );
     let (map, extras) = Situation::parse(&given)
@@ -1556,6 +1558,13 @@ fn objects_with_their_bodies() {
                     computer: false,
                     removed_after_visit: true,
                 })
+            ),
+            (
+                (5, 12),
+                RewardBody::Scroll {
+                    message: None,
+                    spell: 53
+                }
             ),
         ]
     );
