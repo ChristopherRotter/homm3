@@ -561,8 +561,8 @@ fn a_battle_open_when_the_messages_begin_opens_at_the_game_s_snapshot() {
 
 #[test]
 fn a_snapshot_right_after_a_battle_s_end_is_that_battle_s_last() {
-    // E17 M7 T4 (R3-6; once SRV-STUB-14 lifts, the game sends the battle as it ended after the
-    // message that ended it): it goes before the battle's `GameEnded`, as a seat's record holds
+    // E17 M7 T4 (R3-6; protocol v43): the game sends the battle as it ended after the
+    // message that ended it: it goes before the battle's `GameEnded`, as a seat's record holds
     // it, so the record's end shows it (Eagle Eye's picks). A snapshot after another start, or
     // later than right after the end, opens a battle as before.
     let started = |hero| GameEvent::BattleStarted {

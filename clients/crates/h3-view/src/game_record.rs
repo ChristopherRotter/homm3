@@ -13,11 +13,12 @@
 //! result. The battle's record holds, numbered afresh from 1: the snapshot; the start's events;
 //! each of the player's turns (`YourTurn`, the turn's battle commands), acceptances and refusals;
 //! each message's battle events (`Events`; a message without any adds none); a later snapshot of
-//! the battle; and `GameEnded` with the result. What a seat's record of the battle holds and this
-//! one cannot yet: the battle as it ended (`SRV-STUB-14`: the game sends no last snapshot yet), so
-//! the seat's own hero's Eagle Eye picks. Once it does, a `Snapshot` right after the message that
-//! ended a battle, with no start pending, is that battle's last: it goes before the battle's
-//! `GameEnded`, as a seat's record holds it (protocol v38; E17 M7 T4, R3-6).
+//! the battle; and `GameEnded` with the result; before that, as a seat's record of the battle has
+//! it, the battle as it ended (so the seat's own hero's Eagle Eye picks). The game sends that
+//! (protocol v43, E16 M5 T5c) as a `Snapshot` right after the message that ended the battle, none
+//! when that message opens another battle for the player: with no start pending it is the ended
+//! battle's last and goes before the battle's `GameEnded`, as a seat's record holds it (protocol
+//! v38; E17 M7 T4, R3-6). A record of before v43 has none: its battle ends without it.
 //!
 //! A battle open when the player's messages begin comes in their `GameSnapshot` instead
 //! (`GameObservation::battle`: a game started or restored mid-battle, whose `GameSession` then
@@ -227,8 +228,8 @@ impl Battles {
         let after_end = core::mem::take(&mut self.ended);
         match message {
             ServerMessage::GameEvents { n, events } => self.events(*n, events),
-            // The battle's last snapshot, once the game sends it (SRV-STUB-14; E17 M7 T4, R3-6,
-            // *provisional*): right after the message that ended the battle, no start pending.
+            // The battle's last snapshot (protocol v43; E17 M7 T4, R3-6, *provisional*): right
+            // after the message that ended the battle, no start pending.
             ServerMessage::Snapshot { observation, .. }
                 if after_end && start.is_none() && self.open.is_none() =>
             {

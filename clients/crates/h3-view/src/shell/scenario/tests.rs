@@ -966,6 +966,44 @@ fn the_bar_moves_the_top_and_holds_the_mouse() {
 }
 
 #[test]
+fn the_wheel_scrolls_the_list_in_the_client_s_profile() {
+    let (row, bar) = ([216, 235], [383, 300]);
+    let mut s = shown(many(40), Bugs::Fixed);
+    // Three rows a notch over the rows and over the bar, the selection kept, the thumb with it.
+    assert!(s.wheel(row, -1).changed);
+    assert_eq!(s.rows(), (Some(0), 3));
+    assert!(s.wheel(bar, -2).changed);
+    assert_eq!(s.rows(), (Some(0), 9));
+    assert_eq!(
+        thumb(&s.draws("PLAYERS.PAL")),
+        Some(92 + 16 + 432 * 9 / 23)
+    );
+    // To either end, no further.
+    assert!(s.wheel(row, 9).changed);
+    assert!(!s.wheel(row, 1).changed);
+    assert!(s.wheel(row, -9).changed);
+    assert_eq!(s.rows(), (Some(0), 23));
+    assert!(!s.wheel(row, -1).changed);
+    // Not elsewhere, with a row or the bar held, under a popup or with the list hidden.
+    assert!(!s.wheel([560, 200], 1).changed);
+    s.press(row);
+    assert!(!s.wheel(row, 1).changed);
+    s.release();
+    s.press([383, 562]);
+    assert!(!s.wheel(row, 1).changed);
+    s.release();
+    s.right(bar);
+    assert!(!s.wheel(row, 1).changed);
+    s.right_release();
+    assert!(s.wheel(row, 1).changed);
+    click(&mut s, [514, 91]);
+    assert!(!s.wheel(row, 1).changed);
+    // A list of one page has nothing to scroll; the original takes no wheel.
+    assert!(!shown(many(3), Bugs::Fixed).wheel(row, -1).changed);
+    assert!(!shown(many(40), Bugs::Original).wheel(row, -1).changed);
+}
+
+#[test]
 fn a_row_s_release_selects_it_and_a_second_soon_begins() {
     let mut s = shown(many(40), Bugs::Fixed);
     s.clock(2000);
