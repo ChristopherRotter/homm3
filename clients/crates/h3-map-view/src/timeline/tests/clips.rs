@@ -24,7 +24,7 @@ fn clip(looped: bool) -> Arc<ResultClip> {
     })
 }
 
-/// The network game's attack on the waiting viewer (its walk's end at 1660) hidden, its result
+/// The network game's attack on the waiting viewer (told at its End Turn, 160) hidden, its result
 /// window with `clip` known from the start: its loop in the profile `bugs`.
 fn fought(clip: Option<Arc<ResultClip>>, bugs: Bugs) -> (Loop, BTreeMap<u32, Vec<Action>>) {
     let (mut start, actions, end) = network(None);
@@ -69,7 +69,7 @@ fn the_result_window_s_clip_plays_over_the_map_until_its_ok() {
     for (bugs, frames) in [(Bugs::Original, &original[..]), (Bugs::Fixed, &client[..])] {
         let (mut l, actions) = fought(Some(Arc::clone(&of)), bugs);
         let mut shown = Vec::new();
-        for t in 1..=1660 + 480 {
+        for t in 1..=160 + 480 {
             l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
                 .unwrap();
             let clip = l.drawn().clip.as_ref();
@@ -78,7 +78,7 @@ fn the_result_window_s_clip_plays_over_the_map_until_its_ok() {
             if let Some((part, k)) = frame
                 && shown.last().is_none_or(|&(_, p, n)| (p, n) != (part, k))
             {
-                shown.push((t - 1660, part, k));
+                shown.push((t - 160, part, k));
             }
         }
         assert_eq!(shown, frames, "{bugs:?}");

@@ -51,8 +51,7 @@ lane HANDOFF's (three sessions).
   `QUEUE-ARCHIVE.md`.
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** `map-client/e24-m6-start-question` (`cross-lane` client, #1828), the specialists' Upgrade,
-  then the closure's two.
+- **Open pull requests:** the specialists' Upgrade, then the closure's two.
 
 ## Recent sessions
 

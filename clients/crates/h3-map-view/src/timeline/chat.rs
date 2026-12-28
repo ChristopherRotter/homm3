@@ -90,6 +90,7 @@ impl Loop {
             | Action::Release(_)
             | Action::KeyUp(_)
             | Action::Up
+            | Action::Down
             | Action::RightPress
             | Action::RightRelease
             | Action::BoxKeyUp(_)

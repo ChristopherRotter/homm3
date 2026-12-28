@@ -3331,6 +3331,7 @@ mod goals;
 mod hosted;
 mod levels;
 mod minimap;
+mod missed;
 mod moves;
 mod notices;
 mod opened;

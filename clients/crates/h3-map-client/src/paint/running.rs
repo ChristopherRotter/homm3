@@ -14,6 +14,7 @@ use h3_map_view::director;
 use h3_map_view::engine::{self, GameRecord};
 use h3_map_view::live::{Buttons, Explored, Live, LiveObject};
 use h3_map_view::objects;
+use h3_map_view::reach::Hosted;
 use h3_map_view::replay::Replay;
 use h3_map_view::scene::ViewAt;
 use h3_map_view::timeline::{Action, Draw, Hotkey, Loop, Rules, Sighted};
@@ -321,11 +322,12 @@ pub(crate) fn unlike(
 /// on those (the viewer's End Turn the last of its commands), then every later message told alone
 /// and grafted on as the window grafts it ([`crate::window::grafted`]), some seconds after the one
 /// before; the map compared as [`unlike`] compares it, and the whole view run again from its start
-/// the same (the window's headless check).
+/// the same (the window's headless check). With `others` as a server's window waits (E24 M8 T11): the
+/// others' turns on the map at once, their walks shown again as the viewer's own comes.
 pub(crate) fn unlike_grown(
     assets: &Assets<'_>,
     (record, live, from): (&GameRecord, &engine::Live, usize),
-    rules: &GameRuleset,
+    (rules, others): (&GameRuleset, bool),
     observation: &GameObservation,
 ) -> Result<(Vec<String>, Vec<u8>), String> {
     let part = |n: usize| {
@@ -343,6 +345,10 @@ pub(crate) fn unlike_grown(
     let last = own_last(assets, (&begun, rules, live), (viewer, &loose))?;
     let timed = Rules::new(assets.tables, assets.layout, assets.bugs);
     let mut start = setup.start;
+    start.host = others.then(|| Hosted {
+        others,
+        ..Hosted::default()
+    });
     let directed = director::direct(timed.clone(), &start, &given, &heroes, PACE, LONGEST)
         .map_err(|(t, why)| format!("at {t} ms: {why}"))?;
     let at = learnt_at(&directed);
@@ -377,6 +383,13 @@ pub(crate) fn unlike_grown(
         replay
             .at(t)
             .map_err(|(t, why)| format!("message {n}: at {t} ms: {why}"))?;
+    }
+    // The walks shown again to their end.
+    while replay.map().drawn().replaying {
+        t += SETTLED;
+        replay
+            .at(t)
+            .map_err(|(t, why)| format!("at {t} ms: {why}"))?;
     }
     t += SETTLED;
     replay

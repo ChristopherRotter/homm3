@@ -6620,7 +6620,7 @@ fn check_legal(
         let points = reach_of(reaches, hero).points_left(end);
         // E08 T116b2: a bonus visitable's visit at the walk's end adds its points or drains them
         // (ADV-BON-002, -005; [`check_bonuses`]).
-        let points = match visit_movement(rules, (state, &probe), hero) {
+        let points = match visit_movement(rules, (state, &probe), hero, &events) {
             Some(None) => Some(0),
             Some(Some(gain)) => points.map(|p| p.saturating_add(gain)),
             None => points,
@@ -6957,7 +6957,7 @@ fn check_revisits(
             prop_assert!(jumped || is.pos == was.pos, "{:?} moved", command);
             // E08 T116b2: a bonus visitable's revisit gives its points to both or drains the
             // points left (ADV-BON-002, -005), as a first visit.
-            let expected = match visit_movement(rules, (state, &probe), hero) {
+            let expected = match visit_movement(rules, (state, &probe), hero, &events) {
                 Some(None) => (0, was.max_movement),
                 Some(Some(gain)) => (
                     was.movement.saturating_add(gain),
@@ -13471,13 +13471,17 @@ fn bonus_visited<'r>(
 /// What a bonus visitable's visit from `before` to `after` gave `hero`'s movement (E08 T116b2;
 /// ADV-BON-002, -005): a `bonus` kind's once-mark newly held gives its points (`Some(Some(_))`)
 /// or with `drain` sets the points left to 0 (`Some(None)`), the Stables' week mark newly held
-/// its points; `None` for neither.
+/// its points; `None` for neither. A battle the hero fought in the same command (a guard's,
+/// decided at its start, GAM-BAT-018) cleared its once-marks before the visit it held
+/// (GAM-BAT-014), so a `bonus` kind's mark held before counts as newly held after it.
 fn visit_movement(
     rules: &GameRuleset,
     (before, after): (&GameState, &GameState),
     hero: HeroId,
+    events: &[GameEvent],
 ) -> Option<Option<u32>> {
     let part = rules.adventure();
+    let cleared = (ended(events).iter()).any(|(heroes, _)| heroes.contains(&Some(hero)));
     let (was, is) = (
         before.adventure().visit_marks(hero),
         after.adventure().visit_marks(hero),
@@ -13488,7 +13492,7 @@ fn visit_movement(
             points,
             drain,
             ..
-        } if !was.bonuses().has_mark(mark) && is.bonuses().has_mark(mark) => {
+        } if (cleared || !was.bonuses().has_mark(mark)) && is.bonuses().has_mark(mark) => {
             Some((!drain).then_some(points))
         }
         _ => None,
