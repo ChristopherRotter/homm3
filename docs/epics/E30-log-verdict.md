@@ -3,7 +3,7 @@
 ## T7a — games on generated maps, before the user's talk (2026-12-23, preparing increment 7)
 
 Decision 7's verdict (games by the fair computer player on every side) is refined with the user. This is what was
-measured for that talk; the proposal is at the end. No engine, preset or generator was changed.
+measured for that talk (its answer: T7c). No engine, preset or generator was changed.
 
 **Corrected by T7b (below):** every map of this pilot was played with the same few game seeds (0 and 1, on M only
 0), so the heroes, taverns and mage guilds were the same on all maps of a town type. Two findings that stood here,
@@ -262,41 +262,64 @@ One town type, own seeds, the same maps as T7a's:
 - Which of the seed's gifts (hero, tavern, guild) made the difference with seed 0.
 - M was stopped in its fourth pair: 100 maps × 3 pairs and 37 more, all counted.
 
-## The draft for the user (increment 7's refinement)
+## T7c — the judgement by the user's goals (2026-12-28)
 
-Costs: one thread's time by the pilot; two threads halve the wait.
+The draft that stood here is answered: decision 28 has the goals, the epic's "The verdict (refined 2026-12-28)" how they
+are read. None of the verdict's games is played yet; they wait for increment 5.
 
-1. **What is judged.** Recommended: a generator's maps by size (S, M), one town type on both sides, colours swapped.
-   Alternative: by template, at about 2 000 games each; S's 25 templates are 25 hours a generator.
-2. **Evenness.** Recommended: the spread at most 0.15 on S and 0.20 on M, and not clearly above the original's on the
-   same maps' seeds. Alternative: the first start's mean win share within 45 to 55 %. Easier to say, and every
-   generator is inside today (0.48 to 0.54), but lopsided maps cancel out in it. **The 0.20 was drawn after seeing
-   these games:** it is where `sod:default` stands today. With 0.15 on M too, `sod:default` and the original fail.
-3. **Draws by day 112.** Recommended: at most 5 % on S, 25 % on M. Alternative: M to day 224, at most 10 %; not
-   measured on M.
-4. **Length.** Recommended: at most 25 % of S and 5 % of M games over by day 14. Alternative: only reported.
-5. **How many games.** Recommended: 200 maps × 10 games a generator and size. Alternative: 100 × 10 at half the cost,
-   which tells 0.16 from 0.10 only every second time.
-6. **L and XL.** Recommended: a report of 20 maps × 2 games to day 224, no limit. Alternative: leave them out.
-7. **How it runs.** Recommended: by hand (`h3 rmg games`), the table in the log; CI keeps the tool's small test.
-   Alternative: also a sample of 50 S games in CI every night. It finds crashes and says nothing on evenness.
-8. **When it fails.** Recommended: reported, the cause sought in the maps, then the preset changed; the balance's
-   weights stay. Alternative: weights fitted to the games; the pilots' fits were not better on both sizes (T7b,
-   cross-validated: S 0.12 against today's 0.14, M 0.24 against 0.19).
-9. **More than two players.** Recommended: not in this increment. Alternative: four players on S, not measured; on M
-   no game of eight lost even one player by day 112.
+### The commands
 
-**Reachable by T7b's games** (one standard error in brackets): S, `sod:default` spread 0.09 (0 to 0.13), `sod:fair`
-0.10 (0 to 0.14); draws 1 and 2 %; 23 % over by day 14, close to the limit. M, `sod:default` 0.20 (0.18 to 0.22), at
-the limit, `sod:fair` 0.15 (0.12 to 0.17); draws 20 and 24 %, close to the limit; 3 % over by day 14.
+- **A run:** `h3 rmg games --out <folder> --generators original,sod:default,sod:fair --same-town true --size s
+  --seed 10000 --maps 200 --games 5 --threads 2`; M the same into the same folder with `--size m`; L and XL into another
+  one with `--maps 20 --games 1 --days 224`. Every run can be stopped and started again.
+- **The judgement:** `h3 rmg games --judge <folder>,<folder>` (`crates/h3-cli/src/rmg/verdict.rs`): per size and custom
+  generator each goal with its number, standard error, limit, met or missed; whether "more even than the original's"
+  may be said; how large a difference the sample shows four times in five; L and XL reported.
+- A script that does all of it, S first, is the session's (`verdict.sh`, not in the repository). It plays with a copy of
+  the program and the packs, so that a later build cannot mix in.
 
-**Costs of 1 to 6** for the original's, `sod:default` and `sod:fair`: S 6 000 games, 2.5 hours; M 6 000 games, 15
-hours (8.7 s a game in T7b); L 120 games, 2.5 hours; XL not measured to day 224, a guess of 4 hours or more. Together
-about 24 hours, 12 on two threads; S alone 1.3 hours on two.
+### What it takes for the goals' sample
 
-**Before the verdict:** increment 5 must be in, since obstacles change the maps; these games were played without it.
-The lower colour's start and the first mover's loss were the tool's error, now mended (T7b). The refused `MoveHero`
-(the ai lane's inbox) is 3 games in 10 000.
+- **It refuses** map seeds below 10 000, fewer than 200 maps or 5 pairs, a gap, game seeds that maps share, two builds, a
+  file without its build, other settings than the goals' (levels and water by the seed, one town type on both sides,
+  `base:faithful`, Normal, the day limit), other generators, a pair that is there twice.
+- **A build** is a hash of the program's file and of the packs' texts, in every result since T7c. A run into a folder of
+  another build is refused too; the pilots' folders have none and cannot be gone on with.
+- **More games** than the goals' are counted beside the sample and never judged: always the first 200 maps and the pairs
+  0 to 4.
+- **Seeds without a map for two are left out for all three generators** and the next seed taken. The reading does not
+  say this. The original's generator gave no map for two on 14 of 3 000 S seeds and 2 of 1 000 M seeds in T7b's
+  comparison of starts (looked at: two of them, one player only), the custom one always did. So 200 seeds give about
+  199 maps on S. The judgement names what it leaves out.
+- **A game that does not play out** (stuck, hung, panicked) has no score, and the goals do not say how to count it: the
+  judgement stops and names it. None of 10 000 pilot games was one. Games with a refused command count, and are named.
 
-**What the user decides:** whether 2 is the right meaning of "fair", its numbers 0.15 and 0.20, and whether M's day of
-machine time is worth it, or S alone with M as a report.
+### What 200 maps × 10 games can tell
+
+Simulated with T7b's noise (a pair's variance 0.118 on S, 0.084 on M), the errors by the maps' differences:
+
+| | the original's true spread | "more even" is said 4 times in 5 | M's goal is missed 4 times in 5 |
+|---|---:|---|---|
+| S | 0.13 | from 0.05 down | (no goal) |
+| S | 0.16 | from 0.09 down | (no goal) |
+| M | 0.18 | from 0.12 down | from 0.24 up |
+
+- **M's goal is mild:** a custom generator of a true 0.22 against the original's 0.18 meets it every second time, one of
+  0.20 five times in six.
+- **S's 0.15 is held by the estimate alone:** a true 0.15 meets it every second time, 0.12 in 98 of 100, 0.17 in 12.
+- T7b stood at S 0.09 and 0.10 (`sod:default`, `sod:fair`; the original 0.13), M 0.20 and 0.15 (0.18); undecided S 1 and
+  2 %, M 20 and 24 %; over by day 14 S 23 %, M 3 %. Close to a limit: `sod:fair`'s undecided games on M, both on S by day
+  14.
+
+### Costs
+
+One thread, by T7b's games: S 2.3 hours, M 15, L 2.6 (T7a's 77 s a game), XL about 4 (a guess, never played to day 224).
+Together about 24 hours, 12 on two threads with the processors free. Increment 5 may change the maps' share of it
+(now 0.4 s an S map and 1.3 s an M map by `sod:fair`).
+
+### Not taken, should a goal be missed
+
+- The balance's weights fitted to the games: not better on both sizes (T7b, cross-validated: S 0.12 against today's 0.14,
+  M 0.24 against 0.19).
+- By template: about 2 000 games each; S's 25 templates are 25 hours a generator.
+- More than two players: four on S are not measured; on M no game of eight lost even one player by day 112.

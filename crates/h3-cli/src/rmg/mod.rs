@@ -59,6 +59,7 @@ pub mod objective;
 #[cfg(test)]
 mod tests;
 mod twin;
+mod verdict;
 
 use objective::ObjectiveOptions;
 
@@ -80,7 +81,8 @@ pub const USAGE: &str = "usage:
                   [--hang-s 1800] [--seed N] [--size s|m|l|xl] [--levels 1|2]
                   [--water none|normal|islands|random] [--same-town true] [--twin first|last]
                   [--packs-dir packs] [--packs base,ab,sod] [--profile base:faithful]
-  h3 rmg games --rows|--summary <folder>";
+  h3 rmg games --rows|--summary <folder>
+  h3 rmg games --judge <folder>[,<folder>…]";
 
 /// The options `generate` takes besides the objective generator's ([`objective`]).
 const OPTIONS: [&str; 17] = [
@@ -553,7 +555,7 @@ fn options_text(settings: &Settings) -> String {
     )
 }
 
-fn water_text(water: Water) -> &'static str {
+const fn water_text(water: Water) -> &'static str {
     match water {
         Water::None => "none",
         Water::Normal => "normal",
