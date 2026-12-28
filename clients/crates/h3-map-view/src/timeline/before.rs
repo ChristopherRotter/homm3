@@ -1,9 +1,9 @@
 //! The walks a waiting viewer missed, shown before the battle an attack on it opens (E24 M8,
 //! MCL-Q193, the user's answer of 2026-12-28; `docs/epics/E24-design-m8.md` §8.64): the hero that
 //! attacks comes before the battle, not after it. All of them since its own turn, or since the last
-//! battle against it, in order, the attacker's last ([`Loop::battle_after`]); then the map as it
+//! battle against it, in order, the attacker's last ([`Loop::attack_on`]); then the map as it
 //! stands, what is attacked selected, and the battle, which holds on to the turn it came in
-//! meanwhile ([`Fought`]). A key or a button down ends them at the battle. After it the viewer misses
+//! meanwhile ([`Delayed`]). A key or a button down ends them at the battle. After it the viewer misses
 //! turns anew ([`Loop::misses_anew`]).
 //!
 //! In a hot seat they come after the OK of the box that calls its player (a computer's attack),

@@ -2343,8 +2343,8 @@ pub struct Draw {
     /// ([`crate::live::Live::waiting`]). Since E24 M8 T11 through the others' walks shown again at
     /// the viewer's own turn's start too, a hot seat's among them.
     pub waiting: bool,
-    /// The others' walks shown again before the viewer's own turn (E24 M8 T11, `missed`): a key or
-    /// a button down ends them.
+    /// The others' walks shown again before the viewer's own turn (E24 M8 T11, `missed`) or a battle
+    /// against it (MCL-Q193, `before`): a key or a button down ends them.
     pub replaying: bool,
     /// An uncovered human's start shown before its redraw (E24 M7 T6c3b, [`Before`]): the
     /// computer's buttons still drawn disabled, the minimap over the shield
