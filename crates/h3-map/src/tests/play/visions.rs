@@ -9,6 +9,10 @@
 use h3_game::OWNER_LEVEL;
 
 use super::*;
+use crate::writer as w;
+
+/// Tower's faction code.
+const TOWER: u32 = 2;
 
 /// Whether `creature` joining `target`'s army on `state` gives its hero Visions' reach
 /// (ADV-INF-005): a Visions creature, the hero's first. Never a town's garrison or its garrison
@@ -110,18 +114,9 @@ pub(super) fn sights(
     Ok(told)
 }
 
-/// The map of the fixed case: SoD, 36 × 36 of grass; Red's hero with Power 2 (Visions' radius
-/// 3 × 2: squared distances below 36) and `army` below his Rogue Cavern's entrance (10, 10); Blue's Tower
-/// entered on (15, 10), five tiles away, and Blue's garrison on (10, 15), as far, both in reach; a
-/// second Tower of Blue's entered on (4, 10), six tiles away: seen, out of reach.
-fn cavern_map(army: &[(u16, u16)]) -> RawMap {
-    use super::super::garrisons_bonuses::{GARRISONS, garrison};
-    use super::super::towns_map::{town, with_army};
-    use crate::writer as w;
-
-    const TOWER: u32 = 2;
-    const CAVERN: &str = "AVGrog.def 001111111111111111111111111111111111111111111111 \
-        100000000000000000000000000000000000000000000000 111111111 011111111 17 78 0 0";
+/// A SoD map of a fixed case, 36 × 36 of grass but for `patches`, with `objects`: red and blue,
+/// a person or the computer each, of Tower.
+pub(super) fn grass_map(name: &str, patches: Vec<w::Patch>, objects: Vec<w::MapObject>) -> RawMap {
     let mut players: [Option<w::Player>; w::PLAYERS] = Default::default();
     for player in &mut players[..2] {
         *player = Some(w::Player {
@@ -130,27 +125,15 @@ fn cavern_map(army: &[(u16, u16)]) -> RawMap {
             towns: 1 << TOWER,
         });
     }
-    let mut hero = with_army((10, 11), 0, 0, army);
-    hero.primary = Some([1, 1, 2, 1]);
     let map = w::Map {
-        name: "Cavern".into(),
-        description: "A Rogue Cavern beside Blue's towns and garrison".into(),
+        name: name.into(),
+        description: "A purchase at a dwelling".into(),
         size: 36,
         terrain: w::Terrain::Grass,
-        patches: Vec::new(),
+        patches,
         roads: Vec::new(),
         players,
-        objects: vec![
-            w::MapObject::Hero(hero),
-            w::MapObject::Owned(w::OwnedObject {
-                tile: (10, 10),
-                template: w::ObjectTemplate::from_objects_txt(CAVERN).unwrap(),
-                body: w::OwnedBody::Owner(Some(0)),
-            }),
-            w::MapObject::AnyTown(town((17, 10), Some(TOWER), Some(1))),
-            w::MapObject::AnyTown(town((6, 10), Some(TOWER), Some(1))),
-            garrison((11, 15), GARRISONS[0], Some(1), &[(0, 10), (2, 5)], false),
-        ],
+        objects,
         underground: None,
         level_limit: 0,
         banned_skills: Vec::new(),
@@ -160,6 +143,37 @@ fn cavern_map(army: &[(u16, u16)]) -> RawMap {
         teams: None,
     };
     crate::read(&w::gzip(&w::write(&map).unwrap()), &Limits::default()).unwrap()
+}
+
+/// The dwelling of `Objects.txt`'s line `line` entered on `tile`, red's.
+pub(super) fn dwelling(line: &str, tile: (u8, u8)) -> w::MapObject {
+    w::MapObject::Owned(w::OwnedObject {
+        tile,
+        template: w::ObjectTemplate::from_objects_txt(line).unwrap(),
+        body: w::OwnedBody::Owner(Some(0)),
+    })
+}
+
+/// The map of the fixed case: SoD, 36 × 36 of grass; Red's hero with Power 2 (Visions' radius
+/// 3 × 2: squared distances below 36) and `army` below his Rogue Cavern's entrance (10, 10); Blue's Tower
+/// entered on (15, 10), five tiles away, and Blue's garrison on (10, 15), as far, both in reach; a
+/// second Tower of Blue's entered on (4, 10), six tiles away: seen, out of reach.
+fn cavern_map(army: &[(u16, u16)]) -> RawMap {
+    use super::super::garrisons_bonuses::{GARRISONS, garrison};
+    use super::super::towns_map::{town, with_army};
+
+    const CAVERN: &str = "AVGrog.def 001111111111111111111111111111111111111111111111 \
+        100000000000000000000000000000000000000000000000 111111111 011111111 17 78 0 0";
+    let mut hero = with_army((10, 11), 0, 0, army);
+    hero.primary = Some([1, 1, 2, 1]);
+    let objects = vec![
+        w::MapObject::Hero(hero),
+        dwelling(CAVERN, (10, 10)),
+        w::MapObject::AnyTown(town((17, 10), Some(TOWER), Some(1))),
+        w::MapObject::AnyTown(town((6, 10), Some(TOWER), Some(1))),
+        garrison((11, 15), GARRISONS[0], Some(1), &[(0, 10), (2, 5)], false),
+    ];
+    grass_map("Cavern", Vec::new(), objects)
 }
 
 // covers: TWN-VEW-003, ADV-GAR-006, ADV-INF-005, ADV-HIR-002
