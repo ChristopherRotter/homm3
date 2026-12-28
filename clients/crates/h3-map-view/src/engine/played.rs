@@ -72,10 +72,11 @@ use toml::{Table, Value};
 use super::gains::{Gained, Gains};
 use super::visits::winner;
 use super::{Art, Creatures, Loaded, Refused, changes, int, panels, row};
-use crate::art::MapArt;
 use crate::art::told::ToldArt;
+use crate::art::{MapArt, ObjectArt};
 use crate::levels::{LevelUp, Offer};
 use crate::live::{Boat, Chosen, ChosenTown, Facing, LiveBoat, LiveHero, Stack, TownListed};
+use crate::objects;
 use crate::scholar::{self, Scholar};
 use crate::tables::TownArt;
 use crate::timeline::{CastSeen, Direction, Halt, Move, Sea, SeenHero, Sighted};
@@ -2154,10 +2155,16 @@ fn level_up(
 /// Why the walk `walk` ended on the tile before its path's last, its visit `visit`'s events told
 /// and `observation` folded ([`Move::halt`]): an event there, its guards' battle too; else a last
 /// step the points left did not pay (ADV-MOV-006, MCL-Q189 (a)), which no visit from beside leaves:
-/// one is paid, so not from a tile left without points, and the hero turns to it first
-/// (0x480946). One the hero faces already may be either (*provisional*: read as the visit, which
-/// play's walk knows better, [`crate::reach::WalkAsked::tried`]).
-fn halted(walk: &Open, visit: Option<&Visit>, observation: &GameObservation) -> Option<Halt> {
+/// one is paid, so not from a tile left without points, the hero turns to it first (0x480946),
+/// and something stands there. One toward an object the hero faces already may be either
+/// (*provisional*: read as the visit, which play's walk knows better,
+/// [`crate::reach::WalkAsked::tried`]).
+fn halted(
+    walk: &Open,
+    visit: Option<&Visit>,
+    observation: &GameObservation,
+    art: &MapArt,
+) -> Option<Halt> {
     let last = *walk
         .tiles
         .last()
@@ -2172,12 +2179,27 @@ fn halted(walk: &Open, visit: Option<&Visit>, observation: &GameObservation) -> 
     if walk.points != Some(0) || fought.is_some() {
         return None;
     }
-    let heroes = &observation.adventure.heroes;
-    let hero = heroes.iter().find(|h| h.id == walk.hero)?;
-    let at = tile(hero.pos.x, hero.pos.y, hero.pos.level)?;
-    let turned = Direction::between(at, last).map(|d| d.number()) == Some(u32::from(hero.facing));
+    let mut heroes = observation.adventure.heroes.iter();
+    let turned = heroes.find(|h| h.id == walk.hero).is_some_and(|h| {
+        let at = tile(h.pos.x, h.pos.y, h.pos.level);
+        let way = at.and_then(|at| Direction::between(at, last));
+        way.map(Direction::number) == Some(u32::from(h.facing))
+    });
     let left = walk.left.last().copied().flatten();
-    (left == Some(0) || !turned).then_some(Halt::Unpaid)
+    (left == Some(0) || !turned || !met(last, observation, art)).then_some(Halt::Unpaid)
+}
+
+/// Whether something a hero may visit from beside stands on `at`: an object of the map's with its
+/// entrance there (one taken since too), one come in play, or a hero.
+fn met(at: Pos, observation: &GameObservation, art: &MapArt) -> bool {
+    let here = |p: &WirePos| tile(p.x, p.y, p.level) == Some(at);
+    let door = (i32::from(at.x), i32::from(at.y));
+    let laid =
+        |(i, o): (usize, &ObjectArt)| o.anchor.z == at.z && objects::entrance(art, i) == Some(door);
+    let adventure = &observation.adventure;
+    adventure.heroes.iter().any(|h| here(&h.pos))
+        || adventure.objects.iter().any(|o| here(&o.anchor))
+        || art.objects.iter().enumerate().any(laid)
 }
 
 /// The walk read so far closed: its [`Move`] with the tiles explored since it opened, its points
@@ -2200,7 +2222,7 @@ fn close(
     // stopped on the way after its last step told.
     let stops = (walk.steps < steps).then_some(walk.steps);
     let visit = visits.last().filter(|v| v.walk == out.len());
-    let halt = halted(&walk, visit, observation);
+    let halt = halted(&walk, visit, observation, art);
     let last = match stops {
         Some(n) if n + 1 < steps || halt == Some(Halt::Event) => n.saturating_sub(1),
         _ => steps.saturating_sub(1),

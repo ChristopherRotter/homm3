@@ -8,6 +8,14 @@ None queued. **E12 is done** (closed 2026-12-22, T45; `docs/epics/E12-map-object
 
 ## Inbox
 
+- 2026-12-28 (the map client lane, E24 M8, MCL-Q189 (a), `cross-lane` with the user's consent; **changed in your
+  paths, for your review; nothing to do**): **`MoveHero` and `Walk` take a path whose last step alone the points left
+  do not pay** (ADV-MOV-006): the hero walks the steps before it and his points are 0, as the original's walk
+  (0x480864). `state.rs`'s `plan_by` and `end_move`, `PlanEnd::Unpaid` (`state/walk.rs`; a held walk's end, a new tag in
+  the hash of such a walk alone), `AdventureOutcome::dropped` 1. A flyer's and a water walker's path is refused as
+  before but for a move of one step. `Reach`, `legal_commands` and `move_points` are unchanged, and no replay, hash or
+  bench moved. Tests: `state/tests/unpaid.rs`, `events.rs`, `h3-game`'s `tests/walks.rs`; `h3-map`'s play property knows
+  such a step.
 - 2026-12-23 (the ai lane, E31 T7f6, `cross-lane` with the user's consent, AI-Q104; **changed in your
   paths, for your review; nothing to do**): **a computer's kind is the map's where the map sets one**
   (GAM-SET-005, `ADV-QUIRK-95`: the original's bug, fixed in every profile). `h3-game`'s

@@ -9861,15 +9861,32 @@ fn a_record_tells_a_last_step_not_paid_from_a_visit_from_beside() {
     let spent = step(p(10, 10), p(10, 9), 0);
     let told = read(&[north, ahead], vec![spent, points(0)]);
     assert_eq!(told, (unpaid, vec![Some(0), Some(0)], at(10, 9)));
-    // Straight ahead from points left: read as the visit it may be (play knows better).
+    // Straight ahead from points left: onto a bare tile too; toward an object, one come in play or
+    // a hero read as the visit it may be (play knows better).
     let told = read(&[north, ahead], vec![first(), points(0)]);
-    assert_eq!(told, (None, vec![Some(80), Some(0)], at(10, 8)));
+    assert_eq!(told, (unpaid, vec![Some(80), Some(0)], at(10, 9)));
+    let laid = (0..g.art.objects.len()).find_map(|i| h3_map_view::objects::entrance(&g.art, i));
+    let (x, y) = laid.unwrap();
+    let laid = p(u16::try_from(x).unwrap(), u16::try_from(y).unwrap());
+    let anchor = g.observation.adventure.objects[0].anchor;
+    let others = &g.observation.adventure.heroes;
+    let other = others.iter().find(|h| h.id != red).unwrap().pos;
+    for to in [laid, anchor, other] {
+        let below = |n| p(to.x, to.y + n);
+        let up = step(below(2), below(1), 80);
+        let told = read(&[below(1), to], vec![up, points(0)]);
+        assert_eq!((told.0, told.1), (None, vec![Some(80), Some(0)]), "{to:?}");
+    }
     // The first step not paid.
     let told = read(&[north], vec![points(0)]);
     assert_eq!(told, (unpaid, vec![Some(0)], at(10, 9)));
-    // Visits from beside: the hero turned, points left, a battle on the tile.
-    let told = read(&[north, aside], vec![first(), turned(1), points(0)]);
+    // Visits from beside: the hero turned to the object, points left, a battle on the tile.
+    let corner = |n| p(laid.x - 1, laid.y + n);
+    let up = step(corner(2), corner(1), 80);
+    let told = read(&[corner(1), laid], vec![up.clone(), turned(1), points(0)]);
     assert_eq!(told.0, None);
+    let told = read(&[corner(1), laid], vec![up, points(0)]);
+    assert_eq!(told.0, unpaid);
     let told = read(&[north, aside], vec![first(), points(5)]);
     assert_eq!(told.0, None);
     let told = read(&[north, aside], vec![first(), battle(aside), points(0)]);

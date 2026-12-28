@@ -33,8 +33,8 @@ impl Loop {
         let Some(host) = self.host.as_ref().filter(|h| h.routes) else {
             return self.last_unpaid().then_some(next);
         };
-        let stand = self.stand_now()?;
-        let reach = host.reach(stand).filter(|r| !r.cut)?;
+        let here = self.stand_now().and_then(|s| Some((s, host.reach(s)?)));
+        let (stand, reach) = here.filter(|(_, r)| !r.cut)?;
         let guarded = |&(_, at): &(Direction, Pos)| {
             let at = (i32::from(at.x), i32::from(at.y));
             reach.guarded.contains(&at)
@@ -47,16 +47,15 @@ impl Loop {
     /// Whether the last of `tiles`, a walk to ask from `stand`, is past what the points left pay
     /// today: a red arrow of the path's, a key's step the host's reach does not hold.
     pub(super) fn beyond_today(&self, stand: Stand, tiles: &[Pos]) -> bool {
-        let Some(last) = tiles.last() else {
-            return false;
-        };
-        if self.by == By::Key {
-            let reach = self.host.as_ref().and_then(|h| h.reach(stand));
-            let at = (i32::from(last.x), i32::from(last.y));
-            return reach.is_some_and(|r| !r.costs.contains_key(&at));
-        }
-        let red = |(_, a): &(Direction, Arrow)| a.at == *last && a.arrow > GREEN;
-        self.path.iter().any(red)
+        let reach = self.host.as_ref().and_then(|h| h.reach(stand));
+        tiles.last().is_some_and(|last| {
+            if self.by == By::Key {
+                let at = (i32::from(last.x), i32::from(last.y));
+                return reach.is_some_and(|r| !r.costs.contains_key(&at));
+            }
+            let red = |(_, a): &(Direction, Arrow)| a.at == *last && a.arrow > GREEN;
+            self.path.iter().any(red)
+        })
     }
 
     /// Whether the last step of the engine's walk under way, else its next, is one the points left
