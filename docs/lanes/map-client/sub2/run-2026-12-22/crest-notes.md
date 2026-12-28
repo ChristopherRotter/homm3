@@ -1,0 +1,12 @@
+crest notes
+- started; read COMMON, brief, design 7.46-7.49, 5.1, 5.2
+- code written (turn::window, turn::left, Before::last, engine Played::before, Painter::played_starts); tests written; crest-test1.log running
+- plan: MCL-Q339 (computer with no hero), MCL-STUB-224 (panel while computers think, at computer_start), design 7.107, log, archive item 5
+- docs written (design 7.107, log, archive item 5, MCL-Q339, MCL-STUB-224); crest-t.sh running (log crest-t.log)
+- next: commit+push, release build, h3map drawn (turn-*, ai-*, seat-*, game-*), h3play town-events + -seat, look at timed-event-box shot, check-lane/check-docs/check-stubs
+- fixed cover_turns (lone human); scripts crest-t2.sh (clippy, release, client tests), crest-play.sh (play + drawn), logs crest-*.log
+- town-events played: 64 of 64 exact, Blue crest + hourglass under the box seen
+- waiting: town-events-seat, engine build, drawn (crest-play.log), client tests (crest-t2.log), docs checks (crest-docs.log); then final clippy, commit, push, report
+- committed and pushed (first commit)
+- seat game had fallen out of step (Blue days-left box of M8 T8b, not my change): Return added to the game file; replaying out/play-seat
+- all done, second commit pushed; only the report is left

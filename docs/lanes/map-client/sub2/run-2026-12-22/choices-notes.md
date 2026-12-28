@@ -1,0 +1,26 @@
+# choices-notes
+- 2026-12-23: read brief, window.rs (close_levels 1157, close_unasked 1125, town close 4040-4095, level answer 5534, battle return 6130-6200, fought_after 6707), window/opened.rs, before.rs, timeline/opened.rs, town_play.rs level_open 2038 / level_input 2075.
+- Found also: paint::placed() for OPENED + ArmyDialog with no object under hero -> none -> T10's start closes it by default (every=true).
+- Engine: a WON garrison (neutral or another's) opens Decision::Exchange after the levels (GAM-DEC-009, original visit_garrison 0x4A9061: battle, garrison_set_owner 0x4C6960, garrison_exchange_dialog 0x5D1130) -> close_unasked closes it by default today: a player's choice too.
+- MCL-STUB-22 (guarded pile/artifact fought at once from the walk) = plain cut too -> its level-up defaulted today.
+- PLAN: (B) one mechanism in window/opened.rs: a decision (or another human's held level-up) no box asks, laid as an OPENED find when the loop is free (one block in window.rs loop + calls at battle return/town close replaced); (A) garrison's battle a find's fight (visits.rs fighting + paint record_finds); (C) close_open never defaults a level-up / visit decision; placed() falls back to hero's tile for ArmyDialog.
+- Decided shape: watchdog in window.rs loop beside the `loose` block (~3482): when replay settled & s.decision() (opened::asked) or s.held_level() -> opened::over(): Found{walk OPENED, levels|ask} + replay.open_find(t). Removes close_levels, close_unasked, opened::after_level, before::close_open(every=true). Unlayable -> Err (play stops), never a default.
+- find_opens (timeline/opened.rs): hero != selected -> defender_level_up(After::Visited(i)), hero usize::MAX when not on the map (town's garrison hero).
+- laid_after must not search other finds by level for opened levels (same level number of another hero): use OPENED's find or the last command's events (town_play/levels.rs levels_of).
+- Garrison: Defender::Garrison(colour) new variant, like Town without list; visits.rs fighting += class 33; paint record_finds object none.
+- town_play: level_open err / refused answer -> leave open, clear self.levels, watchdog asks on the map after the close.
+- 23:10 RECORDED battle-garrison (clients/out/choices/rec1, timeline there): hero walks ONTO the entrance (100), fade, battle 350, back 710..810 level-up box at 810 (Advanced Armorer | Basic Eagle Eye, Defense+1); OK at 1660: buttons 0 1 (move hero off only then) and the exchange window in the SAME ms, the status shows Defense 4, minimap/flag NOT yet drawn; exchange's OK 2660: flag + minimap drawn, objects step.
+- So: Loop::won Garrison: raise in memory, then find_opens(t) at once (host told it: explicit opened::over at battle return / last level's answer when nothing else asks), else visited.
+- TODO: sequences: battle-garrison (to 1640, script+engine_seed, drawn) and battle-garrison-exchange (whole, drawn=false, `h3play.py against`); engine_seed search for those offers.
+- TODO stub MCL-STUB-222: a hidden battle's question answered Cancel at a view's re-open (before::unseen).
+- 23:14 failing case shown: clients/out/choices/play0 (old binary: default level answer + exchange closed)
+- engine_seed = 136, script: move 0 5,4,0 / 0 battle shoot 1 100 / 1 battle defend / 0 battle shoot 1 100 -> Defense [23,11] = the original's offers
+- 00:00 also doing: the winner's level-ups before the lift (mobilize_hero) and before a beaten monster's removal, as recorded (timeline.rs after_battle, lift_after, lift_due, After::Taken). Chest's choice asked in any class. Army dialog that does not open = Err. MCL-STUB-20/21 blocks removed, 222 added (hidden battle's question at re-open). Rec2 (4 runs) queued: /home/claude/briefs/choices-rec2.log
+- 00:06 disk filled by my h3-map-view test binaries (0.5 GB each): deleted; run its integration tests one by one, deleting each binary (choices-i.sh).
+- 00:33 battle-garrison: recorded 3x same, 0 gaps, frames exact but the battle's own (as battle-won's); battle-garrison-exchange recorded 2x same; play vs it (seed 136): level box, exchange's close exact but the flags' phase. event game 116/116, garrison 94/94 with player's choices. Running: drawn (choices-h.log), clippy+client tests (choices-k.log).
+- LEFT: docs (design §7.106, log, archive item 3, TRAPS), view integration tests (choices-i.sh), judgement-day / town-levels / town-build-visit games, quick-combat garrison game, online levelup game, commit+push.
+- 00:49 resumed after a restart: jobs alive. Docs written (design §7.106, archive, TRAPS, log with a RESULTS placeholder to fill). choices-m.sh builds the final release; then choices-n.sh (games), choices-i.sh (view integration tests).
+- 01:07 final games ok (log filled, pushed). Running choices-i.sh (view integration tests), choices-j.sh (levelup.online, judgement-day), drawn still.
+- 01:23 drawn all same (exit 0); view lib 1223 + 28 integration files ok, engine fixed ok; pushed. Left: client tests final (choices-z.log), choices-j.sh (levelup.online, judgement-day), then report.
+- 12-28 19:37 resumed: edit in opened.rs (next_of) kept, tested; levelup.online ended 0; judgement-day had been cut at its last day: running again on a final release (choices-w.sh), then commit + report.
+- 20:06 all done, pushed; report.
