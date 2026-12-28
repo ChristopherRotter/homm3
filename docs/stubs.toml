@@ -342,7 +342,7 @@ epic   = "E16"
 # epic   = "E24"
 
 # --- map-client-sub1, E24 M6 (MCL-STUB-100 to -199; docs/08-work-process.md, "Sub-lanes") ---
-# The sub-lane's stubs below this line, counted from MCL-STUB-100.
+# M6 closed 2026-12-28; the sub-lane goes on with the epic's "The last task", which holds what is left below. Next: MCL-STUB-154.
 
 # MCL-STUB-102, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-102` is in the code.
 # [[stub]]
@@ -387,7 +387,7 @@ epic   = "E16"
 # epic   = "E24"
 
 # --- map-client-sub2, E24 M7 (MCL-STUB-200 to -299) ---
-# Closed 2026-12-23: what is left of M7 (the map client lane's queue, "E24 M7's rest"); no new number.
+# Closed 2026-12-23: what is left of M7 (the epic's "The last task", `map-client-sub1`'s); no new number.
 
 # MCL-STUB-212, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-212` is in the code.
 # [[stub]]

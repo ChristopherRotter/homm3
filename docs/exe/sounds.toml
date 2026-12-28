@@ -66,8 +66,8 @@ sample = "terrain track (terrain_music_tracks)"
 what = "an own Shipyard used from the map (hero_move_loop's case 7, click mode 8: shipyard_use_case)"
 area = "adventure"
 owner = "map-client-sub1 (E24 M6)"
-status = "stub"
-stub = "MCL-STUB-135"
+status = "built"
+where = "clients/crates/h3-map-client/src/shipyard_play.rs: the terrain's track plays on, asked for again while it plays, so nothing is heard (E24-design-m6.md section 6.65; recorded silent)"
 
 [[site]]
 va = 0x408935
