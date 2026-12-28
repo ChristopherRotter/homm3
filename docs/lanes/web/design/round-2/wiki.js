@@ -246,7 +246,7 @@ const copy = (b, text, node) => { const t = $('span', b), w = t.textContent; con
   navigator.clipboard?.writeText(text).then(() => done('Copied'), () => { getSelection().selectAllChildren(node); done('Selected, press Ctrl C'); }) ?? done('Not copied'); };
 
 H.screen('creature', {
-  title: a => BEASTS.get(a || 'griffin')?.name || 'No such creature', theme: 'light', light: { at: [.22, .42], dim: .95 }, lightPhone: { at: [.4, .5], dim: .8 },
+  title: a => BEASTS.get(a || 'griffin')?.name || 'No such creature', theme: 'light', light: { at: [.2, .44], dim: .9, cold: { at: [.66, .58], dim: .34 } }, lightPhone: { at: [.4, .5], dim: .8 },
   html: a => { a = a === 'royal_griffin' ? 'griffin' : a || 'griffin'; return a === 'griffin' ? griffinPage() : BEASTS.has(a) ? plainBeast(BEASTS.get(a)) : missing('No such creature', 'The packs hold 146, and none of them is called', a); },
   ready(main, a) {
     const scene = $('.wi-scene', main); if (!scene) { H.light({ at: innerWidth < 760 ? [.5, .1] : [.78, .3], dim: .7 }); return; }
@@ -355,7 +355,7 @@ const differ = W.quirks.filter(q => FATE(q) === 'flag').length;
 
 let area = 'battle', only = true;
 H.screen('wiki', {
-  title: () => 'The library', theme: 'light', light: { at: [.72, .3], dim: .95 }, lightPhone: { at: [.6, .2], dim: .7 },
+  title: () => 'The library', theme: 'light', light: { at: [.97, .12], dim: .78, cold: { at: [.97, .5], dim: .8 } }, lightPhone: { at: [.6, .2], dim: .7 },
   html: () => `<div class="wi wi-lib"><header class="page top wi-door"><h1>Library</h1><form class="glass pill wi-ask" role="search" data-bend="90" data-bezel="34">${icon('search')}<label class="vh" for="wi-q">Search the library</label><input id="wi-q" type="search" autocomplete="off" spellcheck="false" placeholder="retaliation, Q-0003, griffin"><kbd>/</kbd></form>
       <p class="wi-hold" aria-live="polite">${num(total)} rules, ${BEASTS.size} creatures, ${W.spells.length} spells, ${W.quirks.length} quirks. All of it by name.</p></header>
     <div id="wi-hits" class="page" hidden></div><div id="wi-rest">

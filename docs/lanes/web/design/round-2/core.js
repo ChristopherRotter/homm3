@@ -113,7 +113,7 @@ H.seat = (s, size = 84, label = true) => {
 /* ---- the light: two beams, drawn when they move and never otherwise ---- */
 const HALL = `#version 300 es
 precision highp float;
-uniform vec2 uR,uA,uB; uniform float uDim,uDay,uSnap; out vec4 o;
+uniform vec2 uR,uA,uB; uniform float uCold,uDim,uDay,uSnap; out vec4 o;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){return n(p)*.55+n(p*2.1+7.)*.3+n(p*4.3+3.)*.15;}
@@ -139,7 +139,7 @@ void main(){
   float stands=smoothstep(.02,.12,bow)*smoothstep(.78,.4,bow);
   vec3 coral=vec3(1.,.27,.13),amber=vec3(1.,.62,.24),ice=vec3(.7,.93,1.),teal=vec3(.06,.55,.58);
   vec3 wc=mix(amber,coral,smoothstep(-.7,.8,A.y)),cc=mix(teal,ice,smoothstep(-.8,.6,B.y));
-  float w=A.x,c=B.x,x=w*c;
+  float w=A.x,c=B.x*uCold,x=w*c;
   vec3 night=vec3(.076,.03,.08)*(1.1-.5*p.y);
   night+=vec3(.05,.018,.05)*smoothstep(.95,.2,p.y)*(1.-abs(cx)*1.2);
   vec3 L=wc*w*1.5+cc*c*1.25+vec3(1.,.97,.93)*x*(1.5+uSnap*7.);
@@ -158,16 +158,17 @@ void main(){
   vec3 f=mix(night,day,uDay)+(h(gl_FragCoord.xy)-.5)/110.;
   o=vec4(f,1.);
 }`;
-const L = { a: [.5, .36], b: [.5, .36], at: [.5, .36], dim: 1, tdim: 1, day: 0, tday: 0, snap: 0, tsnap: 0, seek: 0, tseek: 0 };
+const L = { a: [.5, .36], b: [.5, .36], at: [.5, .36], dim: 1, tdim: 1, day: 0, tday: 0, snap: 0, tsnap: 0, seek: 0, tseek: 0, cold: 1, tcold: 1, bt: null };
 let wake = () => {}, anchor = null, keep = false;
 /* The beams belong to a page's opening: scrolled past it, they sink to a third, so that text further down has a quiet ground. */
 const sunk = () => keep ? 1 : 1 - .68 * H.clamp(scrollY / (innerHeight * .6), 0, 1);
 /* H.light({ at: [x, y] in the window's share, or on: an element; dim: 0..1.2; snap: 0..1, the flash of a crossing; seek: 0..1 while something is
-   searched; keep: true when the light must not sink on scrolling }) */
+   searched; keep: true when the light must not sink on scrolling; cold: { at, dim }: the cold lamp's own aim and share, null for the common one }) */
 H.light = o => {
   if (o.at) { L.at = o.at; anchor = null; } if (o.on !== undefined) { anchor = o.on; follow(); }
   if (o.keep != null) keep = o.keep; if (o.dim != null) L.tdim = o.dim; if (o.snap != null) L.tsnap = o.snap; if (o.seek != null) L.tseek = o.seek;
-  if (o.now) { L.a = [...L.at]; L.b = [...L.at]; L.dim = L.tdim; L.snap = L.tsnap; } wake();
+  if (o.cold !== undefined) { L.bt = o.cold?.at || null; L.tcold = o.cold?.dim ?? 1; }
+  if (o.now) { L.a = [...L.at]; L.b = [...(L.bt || L.at)]; L.cold = L.tcold; L.dim = L.tdim; L.snap = L.tsnap; } wake();
 };
 function follow() { if (!anchor?.isConnected) return; const r = anchor.getBoundingClientRect(); L.at = [(r.left + r.width / 2) / innerWidth, H.clamp((r.top + r.height / 2) / innerHeight, .1, .9)]; }
 addEventListener('scroll', () => { if (anchor) follow(); wake(); }, { passive: true });
@@ -175,16 +176,16 @@ function lamps() {
   const cv = $('#hall'), gl = cv.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'low-power' }); if (!gl) { root.classList.add('nogl'); return; }
   const mk = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(x)); return x; };
   const pr = gl.createProgram(); gl.attachShader(pr, mk(gl.VERTEX_SHADER, '#version 300 es\nvoid main(){vec2 p=vec2(gl_VertexID%2*4-1,gl_VertexID/2*4-1);gl_Position=vec4(p,0,1);}')); gl.attachShader(pr, mk(gl.FRAGMENT_SHADER, HALL)); gl.linkProgram(pr); gl.useProgram(pr);
-  const U = {}; ['uR', 'uA', 'uB', 'uDim', 'uDay', 'uSnap'].forEach(k => U[k] = gl.getUniformLocation(pr, k));
+  const U = {}; ['uR', 'uA', 'uB', 'uDim', 'uDay', 'uSnap', 'uCold'].forEach(k => U[k] = gl.getUniformLocation(pr, k));
   let run = false, last = 0;
   const size = () => { const k = Math.min(1, 1100 / Math.max(innerWidth, innerHeight)); cv.width = innerWidth * k; cv.height = innerHeight * k; gl.viewport(0, 0, cv.width, cv.height); };
   const frame = ms => {
     const dt = Math.min(.1, (ms - last) / 1000 || .016), k = still.matches ? 1 : 1 - Math.exp(-dt * 4.2), go = (v, g) => Math.abs(g - v) < .0006 ? g : v + (g - v) * k; last = ms;
-    const s = still.matches ? 0 : L.seek * .16, t = ms / 1000, ga = [L.at[0] + s * Math.sin(t * .9), L.at[1] + s * .5 * Math.sin(t * .7)], gb = [L.at[0] - s * Math.sin(t * .77 + 1), L.at[1] + s * .5 * Math.sin(t * .6 + 2)];
+    const s = still.matches ? 0 : L.seek * .16, t = ms / 1000, ga = [L.at[0] + s * Math.sin(t * .9), L.at[1] + s * .5 * Math.sin(t * .7)], bt = L.bt || L.at, gb = [bt[0] - s * Math.sin(t * .77 + 1), bt[1] + s * .5 * Math.sin(t * .6 + 2)];
     for (const i of [0, 1]) { L.a[i] = go(L.a[i], ga[i]); L.b[i] = go(L.b[i], gb[i]); }
-    const td = L.tdim * sunk(); L.dim = go(L.dim, td); L.day = go(L.day, L.tday); L.snap = go(L.snap, L.tsnap); L.seek = go(L.seek, L.tseek);
-    gl.uniform2f(U.uR, cv.width, cv.height); gl.uniform2fv(U.uA, L.a); gl.uniform2fv(U.uB, L.b); gl.uniform1f(U.uDim, L.dim); gl.uniform1f(U.uDay, L.day); gl.uniform1f(U.uSnap, L.snap); gl.drawArrays(gl.TRIANGLES, 0, 3);
-    const rest = !L.seek && L.a.every((v, i) => v === ga[i]) && L.b.every((v, i) => v === gb[i]) && L.dim === td && L.day === L.tday && L.snap === L.tsnap && L.seek === L.tseek;
+    const td = L.tdim * sunk(); L.dim = go(L.dim, td); L.day = go(L.day, L.tday); L.snap = go(L.snap, L.tsnap); L.seek = go(L.seek, L.tseek); L.cold = go(L.cold, L.tcold);
+    gl.uniform2f(U.uR, cv.width, cv.height); gl.uniform2fv(U.uA, L.a); gl.uniform2fv(U.uB, L.b); gl.uniform1f(U.uDim, L.dim); gl.uniform1f(U.uDay, L.day); gl.uniform1f(U.uSnap, L.snap); gl.uniform1f(U.uCold, L.cold); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    const rest = !L.seek && L.a.every((v, i) => v === ga[i]) && L.b.every((v, i) => v === gb[i]) && L.dim === td && L.day === L.tday && L.snap === L.tsnap && L.seek === L.tseek && L.cold === L.tcold;
     if (rest || document.hidden) run = false; else requestAnimationFrame(frame);
   };
   wake = () => { if (!run) { run = true; last = performance.now(); requestAnimationFrame(frame); } };
@@ -264,7 +265,7 @@ H.screen = (id, o) => { H.screens[id] = o; };
 /* Draws the current screen again; keeps the scroll place. */
 const render = H.render = () => {
   leave?.(); leave = null; const s = H.screens[view], main = $('#main'), y = scrollY; main.className = 's-' + view + ' v-' + H.version(view); dress();
-  document.title = `${s.title ? s.title(arg) : H.cap(view)}, ${D.server.name}`; anchor = null; const small = innerWidth < 760; H.light({ at: small ? [.5, .1] : [.72, .34], dim: small ? .5 : .8, snap: 0, seek: 0, keep: false, ...(small ? s.lightPhone : s.light) });
+  document.title = `${s.title ? s.title(arg) : H.cap(view)}, ${D.server.name}`; anchor = null; const small = innerWidth < 760; H.light({ at: small ? [.5, .1] : [.72, .34], dim: small ? .5 : .8, snap: 0, seek: 0, keep: false, cold: null, ...(small ? s.lightPhone : s.light) });
   main.innerHTML = s.html(arg); leave = s.ready?.(main, arg) || null; H.glass(); strip();
   $$('#bar .tabs a').forEach((a, i) => NAV[i][0] === view || NAV[i][2].includes(view) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); place(); scrollTo(0, y);
 };

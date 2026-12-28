@@ -36,11 +36,16 @@ AGES = ["4 min", "16 min", "38 min", "2 h", "2 h", "5 h", "yesterday", "yesterda
         "11 min", "6 days", "8 days", "12 days", "1 h", "yesterday"]
 
 
+# Games of this season. Every game has two players, so they sum to twice the ladder's games.
+OPEN_FIELD = 1284
+raw = [(45 / d) ** 1.5 * (2.2 if bot else 1) for (_, bot), d in zip(NAMES, DEVS)]
+GAMES = [7 if d > THRESHOLD else round(x * (2 * OPEN_FIELD - 14) / sum(x for x, d in zip(raw, DEVS) if d <= THRESHOLD)) for x, d in zip(raw, DEVS)]
+GAMES[0] += 2 * OPEN_FIELD - sum(GAMES)
+
+
 def player(i):
     (name, bot), rating, dev = NAMES[i], RATINGS[i], DEVS[i]
-    games = max(7, int(260 * (45 / dev) ** 1.5)) if dev <= THRESHOLD else 7
-    if bot:
-        games *= 3
+    games = GAMES[i]
     draws = games // 40
     share = 0.5 + (rating - 1520) / 1600
     wins = round((games - draws) * share)
@@ -199,6 +204,7 @@ def clamp(v, lo, hi):
 for p in players:  # a ladder's battle fixes both armies: a side says something, a faction does not
     p.pop("faction"), p.pop("share")
     p["since"] = day(rnd.randint(40, 85))
+    p["since"] = {"ckpt-7": day(52), "ckpt-41": day(6)}.get(p["name"], p["since"])  # as LINEAGE says
     # A closed season's end: the ratings carry over, the deviations go back to 350.
     span = (TODAY - datetime.date.fromisoformat(p["since"])).days
     points, now, target = [], 1500.0, p["rating"]
@@ -212,9 +218,12 @@ for p in players:  # a ladder's battle fixes both armies: a side says something,
         dev = p["deviation"] + (350 - p["deviation"]) * math.exp(-since_reset / 2.6)
         points.append([date.isoformat(), round(now), round(dev)])
     points[-1] = [TODAY.isoformat(), p["rating"], p["deviation"]]
+    points = [q for q, after in zip(points, points[1:] + [None]) if not after or after[0] != q[0]]  # a day's last
     p["history"] = points
     best = max((q for q in points if q[2] <= THRESHOLD), key=lambda q: q[1], default=points[-1])
     p["peak"] = [best[0], max(best[1], p["rating"] if p["tier"] != "unranked" else best[1])]
+    for q in points:  # a rating the hall did not believe yet is no peak, and must not look like one
+        q[1] = min(q[1], p["peak"][1])
     attack = round(p["games"] * rnd.uniform(.46, .54))
     aw = clamp(round(attack * (p["wins"] / p["games"] + rnd.uniform(.01, .06))), 0, min(attack, p["wins"]))
     p["sides"] = dict(attack=[aw, attack], defend=[p["wins"] - aw, p["games"] - attack])
@@ -243,7 +252,7 @@ def games_of(p, n=14):
                         change=p["last"]["change"] if k == 0 else gain if r == "W" else 0 if r == "D" else -clamp(24 - gain, 3, 24),
                         rules="base:faithful"))
         back += rnd.choice([0, 0, 0, 1, 1, 2])
-    return out
+    return out[:p["games"]]
 
 
 for p in players:
@@ -255,7 +264,8 @@ for p in players:
         e = 1 / (1 + 10 ** ((q["rating"] - p["rating"]) / 400))
         w = clamp(round(n * (e + rnd.uniform(-.12, .12))), 0, n)
         rows.append([q["name"], w, n])
-    p["opponents"] = sorted(rows, key=lambda r: -r[2])
+    fits = min(1, p["games"] * .7 / sum(r[2] for r in rows))
+    p["opponents"] = sorted(([q, min(round(w * fits), max(1, round(n * fits))), max(1, round(n * fits))] for q, w, n in rows), key=lambda r: -r[2])
     ends = [round(p["games"] * share / 100) for _, share in ENDS]
     p["ends"] = [[name, v] for (name, _), v in zip(ENDS, ends)]
 LINEAGE = [dict(name="ckpt-7", date=day(52), rating=1688, note="learned to wait"),
@@ -264,12 +274,16 @@ LINEAGE = [dict(name="ckpt-7", date=day(52), rating=1688, note="learned to wait"
            dict(name="ckpt-41", date=day(6), rating=1968, note="current")]
 
 STANDINGS = {"open-field": None}  # its players are DATA.ladder
-for ladder, count, shift in (("siege", 17, 34), ("small-stacks", 9, -60)):
+for ladder, count, shift, total in (("siege", 17, 34, 602), ("small-stacks", 9, -60, 88)):
     rows = []
-    for p in rnd.sample([q for q in players if q["tier"] != "unranked"], count):
+    picked = rnd.sample([q for q in players if q["tier"] != "unranked"], count)
+    part = [4 + p["games"] for p in picked]  # two players a game, so the rows sum to twice the ladder's games
+    part = [round(x * 2 * total / sum(part)) for x in part]
+    part[0] += 2 * total - sum(part)
+    for p, games in zip(picked, part):
         rating = p["rating"] + rnd.randint(-120, 90) - shift
         dev = clamp(p["deviation"] + rnd.randint(4, 60), 38, 200)
-        games = max(6, round(p["games"] * rnd.uniform(.12, .5)))
+        rnd.uniform(.12, .5)
         draws = games // 45
         wins = round((games - draws) * clamp(.5 + (rating - 1500) / 1600, .1, .9))
         res = [("W" if rnd.random() < .5 + (rating - 1500) / 1600 else "L") for _ in range(5)]
