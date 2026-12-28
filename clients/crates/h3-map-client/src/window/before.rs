@@ -5,8 +5,8 @@
 //!
 //! - **A battle open** ([`Session::open_battle`]): the map has no walk of its to hand it over at, so
 //!   it is hosted first, as the map's hand-over hosts one ([`super::talk`]), and the view opens
-//!   after it. A hidden one (Quick Combat) shows nothing: its question is answered with its Cancel,
-//!   and its end waited for, the window pumped meanwhile.
+//!   after it. A hidden one (Quick Combat) shows nothing: its end is waited for, the window pumped
+//!   meanwhile; where it asks its player something, the view opens and asks it ([`super::unseen`]).
 //! - **A decision open** is the view's to ask at its start (E24 M8 T10, [`super::opened`]), but for one
 //!   no box of the map can ask (stub: `MCL-STUB-93`, a town's own window, whose town screen is not
 //!   open): every walk and End Turn would be refused, so it is closed at once with its
@@ -38,6 +38,9 @@ pub(crate) enum Before {
     Nothing,
     /// The game went on: the view is to be set up from where it stands now.
     Went,
+    /// A hidden battle waits for its player's answer: the view opens where the game stands and asks
+    /// it ([`super::unseen`]).
+    Asks,
     /// Play ended in it.
     Ended(End),
 }
@@ -61,7 +64,11 @@ pub(crate) fn before(
             if hidden { ", hidden" } else { "" }
         ));
         let ended = if hidden {
-            unseen(s, win, stop_ns, lines)?
+            match unseen(s, win, stop_ns, lines)? {
+                Some(Before::Ended(end)) => Some(end),
+                Some(asks) => return Ok(asks),
+                None => None,
+            }
         } else {
             fought(options, s, (&mut *win, sound), (battle, stop_ns), lines)?
         };
@@ -158,32 +165,28 @@ fn samples(install: &Path, art: &ClockArt, lines: &mut Vec<String>) -> Result<Sa
     }))
 }
 
-/// The hidden battle waited for until its end, its question answered with its Cancel; how play
-/// ended meanwhile, if it did.
-// stub: MCL-STUB-222 (a hidden battle's question open as the view opens: not asked)
+/// The hidden battle waited for until its end; how play ended meanwhile, or that it waits for its
+/// player's answer ([`Before::Asks`]).
 fn unseen(
     s: &mut dyn Session,
     win: &mut Window,
     stop_ns: Option<u64>,
     lines: &mut Vec<String>,
-) -> Result<Option<End>, String> {
+) -> Result<Option<Before>, String> {
     loop {
         s.tick(host_ms(win))?;
         lines.extend(s.notes());
         if s.reopens() || s.fight_over() {
             return Ok(None);
         }
-        if let Some(question) = s.hidden_question() {
-            s.answer_hidden(false)?;
-            lines.push(format!(
-                "the hidden battle's {question:?} open as the view opens: answered Cancel"
-            ));
+        if s.hidden_question().is_some() {
+            return Ok(Some(Before::Asks));
         }
         if stop_ns.is_some_and(|stop| win.ticks_ns() >= stop) {
-            return Ok(Some(End::MainMenu));
+            return Ok(Some(Before::Ended(End::MainMenu)));
         }
         if win.wait(POLL_MS).contains(&Event::Quit) {
-            return Ok(Some(End::Quit));
+            return Ok(Some(Before::Ended(End::Quit)));
         }
     }
 }

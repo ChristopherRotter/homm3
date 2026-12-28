@@ -26,10 +26,12 @@ use crate::hot_seat::tests::{fight, hero, strike, walk};
 use crate::hot_seat::{HotSeat, UNLIMITED};
 use crate::paint::{self, Assets, Painter, Setup};
 use crate::play::{Kept, begin, view_begins, view_due};
+use crate::remote::Online;
 use crate::remote::tests::faults::retaken;
-use crate::remote::tests::{rules as host_rules, uploaded_pair};
+use crate::remote::tests::{rules as host_rules, uploaded_asking, uploaded_pair};
 use crate::town_play;
 use crate::window::before::close_open;
+use crate::window::unseen::{Step, Unseen};
 use crate::window::{Ended, Session, opened, wire_answer};
 
 const RED: PlayerId = PlayerId::new(0);
@@ -326,6 +328,145 @@ fn level_up_open(assets: &Assets<'_>, name: &str, loaded: bool) {
     let shown = view.replay.at(400).unwrap();
     assert_eq!(again.at(400).unwrap().drawn, shown.drawn);
     assert_eq!(viewed.end_turn(1_100).unwrap(), Ended::Waits);
+}
+
+#[test]
+fn a_hidden_battle_s_question_open_as_the_view_opens_is_the_player_s() {
+    // E24 M7's review, item 3 (`MCL-STUB-222` lifted): Quick Combat's battle waits for Red's word
+    // when a client that kept nothing takes its seat: the question over the map as the game stands,
+    // nothing answered before its button; its Cancel fights on to the lone Pikeman's loss, its OK
+    // asks the offer, declined: the retreat. The result window over the map, then the view opens
+    // again from there. The same in a game saved in the battle and loaded.
+    crate::script::tests::with_assets(|assets| {
+        let install = crate::files::default_install();
+        let tables = h3_battle_client::assets::load(
+            &h3_battle_client::assets::clients_dir().join("assets"),
+            h3_battle_client::assets::ALL,
+        )
+        .unwrap();
+        let layout = crate::hidden::layout().unwrap();
+        let texts = crate::hidden::catalogue(&tables, &install).unwrap();
+        let videos = h3_battle_client::videos::Videos::open(&install);
+        let sources = (&tables, &layout, &texts, &videos);
+        for (name, answers, loaded) in [
+            ("unseen-fights", &[false][..], false),
+            ("unseen-retreats", &[true, false], false),
+            ("unseen-loaded", &[false], true),
+        ] {
+            let file = MapFile::with(name, &peasants("[[0, 1]]", 50), &[PEASANTS]);
+            let (mut online, _blue, host) = uploaded_asking(name, &file.0);
+            assert_eq!(online.quick_combat(true), Ok((1, None)));
+            let (ours, at) = hero(&online, RED);
+            let north = WirePos { y: at.y - 1, ..at };
+            assert_eq!(online.play(RED, walk(ours, vec![north])).unwrap(), None);
+            let rules = host_rules();
+            let path = PathBuf::from("game 1");
+            let mut kept = Kept::default();
+            waited(&mut online, (&path, &rules), &mut kept);
+            let (mut online, _again) = if loaded {
+                drop(online);
+                let (online, blue) = host.loaded(name);
+                (online, Some(blue))
+            } else {
+                (retaken(online), None)
+            };
+            let mut kept = Kept::default();
+            waited(&mut online, (&path, &rules), &mut kept);
+            let from = online.leave(RED);
+            view_begins(&mut online, RED);
+            let mut viewed = online_view(&mut online, (&path, &rules), (RED, 0), &mut kept);
+            viewed.from = from;
+            assert!(!viewed.waits());
+            let mut open = Unseen::of(&viewed).unwrap();
+            let mut view = View::begun(assets, &viewed, None);
+            let (mut t, mut lines) = (100, Vec::new());
+            for &ok in answers {
+                let mut asks = || {
+                    let shown = (&mut view.painter, &mut view.replay, &mut view.start);
+                    open.pass(&mut viewed, sources, shown, (t, 1_000), &mut lines)
+                };
+                assert_eq!(asks(), Ok(Step::Said), "{name}");
+                assert_eq!(asks(), Ok(Step::On), "{name}");
+                assert!(viewed.hidden_question().is_some(), "{name}");
+                assert!(view.shows(t));
+                let said = &view.start.host.as_ref().unwrap().boxes;
+                let dialog = &said.last().unwrap().dialog;
+                // (Its words are the battle's, found in the record though its start is not.)
+                let words = dialog.shown.texts.values();
+                assert!(words.into_iter().any(|text| !text.is_empty()), "{name}");
+                let key = if ok { Key::Ok } else { Key::Cancel };
+                view.replay.give(t + 10, Action::BoxKey(key));
+                view.replay.give(t + 20, Action::BoxKeyUp(key));
+                t += 100;
+                view.replay.at(t).unwrap();
+            }
+            let mut step = Step::On;
+            for _ in 0..600 {
+                assert!(viewed.tick(1_000).unwrap());
+                let shown = (&mut view.painter, &mut view.replay, &mut view.start);
+                step = (open.pass(&mut viewed, sources, shown, (t, 1_000), &mut lines)).unwrap();
+                if step != Step::On {
+                    break;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+            assert_eq!(step, Step::Said, "{name}: {lines:?}");
+            assert!(view.shows(t), "{name}: the result window");
+            view.replay.give(t + 10, Action::BoxKey(Key::Ok));
+            view.replay.give(t + 20, Action::BoxKeyUp(Key::Ok));
+            t += 100;
+            assert!(!view.shows(t), "{name}");
+            let shown = (&mut view.painter, &mut view.replay, &mut view.start);
+            let left = open.pass(&mut viewed, sources, shown, (t, 1_000), &mut lines);
+            assert_eq!(left, Ok(Step::Left), "{name}");
+            assert!(viewed.open_battle().is_none() && viewed.hidden_question().is_none());
+            let given = |ok: &bool| {
+                if *ok {
+                    "answered OK"
+                } else {
+                    "answered Cancel"
+                }
+            };
+            let told: Vec<_> = lines.iter().filter(|l| l.contains("answered")).collect();
+            assert!(
+                told.iter()
+                    .zip(answers)
+                    .all(|(l, ok)| l.ends_with(given(ok)))
+                    && told.len() == answers.len(),
+                "{lines:?}"
+            );
+            // The next view stands where the game does: Red's hero gone, nothing open.
+            viewed.leave();
+            let from = viewed.left.take();
+            view_begins(&mut online, RED);
+            let mut viewed = online_view(&mut online, (&path, &rules), (RED, 0), &mut kept);
+            viewed.from = from;
+            assert!(Unseen::of(&viewed).is_none());
+            assert!(
+                !viewed
+                    .view()
+                    .unwrap()
+                    .adventure
+                    .heroes
+                    .iter()
+                    .any(|h| h.id == ours)
+            );
+            let _ = View::begun(assets, &viewed, None);
+        }
+    });
+}
+
+/// `online`'s frames read until Red's hidden battle asks its question.
+fn waited(online: &mut Online, map: (&std::path::Path, &h3_game::GameRuleset), kept: &mut Kept) {
+    let mut viewed = online_view(online, map, (RED, 0), kept);
+    for _ in 0..600 {
+        assert!(viewed.tick(500).unwrap());
+        if viewed.hidden_question().is_some() {
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    panic!("no question");
 }
 
 /// An own mine's Leave Guards dialog and a joined group's, which [`WINDOWS`] does not list; a

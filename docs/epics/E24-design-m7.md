@@ -5055,7 +5055,7 @@ and the inbox's last look at the town's hire.
 
 The user, 2026-12-23, 22:38, on the review's entry "a level-up that cannot be laid out takes the default skill":
 **"Players should always get their rightful choice."** Binding for the whole client. `MCL-STUB-20` and `-21`
-lifted, `-12` and `-22` narrowed, `MCL-STUB-222` new.
+lifted, `-12` and `-22` narrowed.
 
 - **Where the client answered for a player before:**
 
@@ -5104,10 +5104,28 @@ lifted, `-12` and `-22` narrowed, `MCL-STUB-222` new.
     monster's removal (`monster_fight` runs after `adventure_battle`), which came first.
 - **The exceptions that stay:** the server's own time limit for a level-up in a timed game (60 s, the user's); a
   computer's side and an absent player's; the headless record player, which replays.
-- **Left:** a hidden battle's question (Quick Combat: retreat? pay to save the army?) that stands open as a server's
-  seat's view opens is still answered Cancel, the battle fought on (**`MCL-STUB-222`**). A guarded pile's or an
-  event's rest shows as before (`MCL-STUB-14`, `-22`). A window but the army dialog that does not open still has its
-  notice, whose OK leaves it: the visit can be made again.
+- **A hidden battle's question** (Quick Combat: retreat? pay to save the army?) that stands open as a server's seat's
+  view opens (2026-12-28; `MCL-STUB-222`, for some days, lifted; before, answered Cancel): the view opens where the game
+  stands and asks it (`before::Before::Asks`, `window::unseen`): its box over the map, the host's battle going on after
+  each answer, the result window at its end (the clip's slot bare), then the view opens once more from there, for no
+  walk of its own began the battle. A level-up is asked at that view's start.
+- **The review of the merged tree** (2026-12-28; can a human's choice still be made without him, asked twice, or
+  hold the game?), mended:
+  - A visit's decision that stood open as a view opened in another player's turn was closed with its default
+    (`before::close_open` went by the turn): it closes what no hero's visit asks alone, the rest is asked in his turn.
+  - Two heroes of a town at one level (a build's experience): the first one's level-up run out on the server, its
+    dialog went on and its answer went to the second. A level-up is told by its hero and its level
+    (`Session::level_open`, `opened::leveler`, `levels_after`).
+  - The last level-up after a guards' battle run out on the server: the battle's rest (the reward's boxes and its army
+    dialog's place in them) was not laid out; now as after an answer (`window::rested`).
+  - M6's question of a starting combination (design-m6 §6.70) is no second mechanism: the client's own, asked with the
+    first turn's boxes; it now stands over the window the player before left, as they do (§7.107).
+  - A network game saved while a level-up stood open, loaded (design-m8 §8.63): asked at the view's start by the same
+    way, tested.
+- **Left:** loading a network save where a colour changes hands while a level-up of a human who is there holds the game
+  answers it with its default: M8's decision (design-m8 §8.63, as the engine lets nobody else act then). A guarded pile's
+  or an event's rest shows as before (`MCL-STUB-14`, `-22`). A window but the army dialog that does not open still has
+  its notice, whose OK leaves it: the visit can be made again.
 - **Tests:** play's `play/tests/opened.rs` (the viewer's levels, two in a row, in a hot seat and over a server;
   another human's; a hero off the map; an event's army dialog and a garrison's exchange, with the error where no box
   can be laid out; the town screen's refused level-up; the chest at a view's start), `hosted.rs`, `rejoin.rs`; the

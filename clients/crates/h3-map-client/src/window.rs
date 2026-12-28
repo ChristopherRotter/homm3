@@ -119,6 +119,7 @@ mod front;
 pub(crate) mod opened;
 mod options;
 pub(crate) mod talk;
+pub(crate) mod unseen;
 mod ways;
 use talk::Talk;
 
@@ -954,6 +955,14 @@ pub(crate) trait Session {
     fn save(&mut self, _now: u64) -> Result<Box<dyn Attended + '_>, String> {
         Err("no dialogs are lent".into())
     }
+    /// The viewer's whole record, what its view was set up after among it (a battle's start:
+    /// [`unseen`]); [`Session::record`]'s by default.
+    ///
+    /// # Errors
+    /// The session's.
+    fn whole_record(&self) -> Result<GameRecord, String> {
+        self.record().map(|(record, _)| record)
+    }
     /// The question or offer the viewer's hidden battle waits on (E24 M8 T6c, design-m8 §8.39:
     /// `Seats::hidden_question`); none without one.
     fn hidden_question(&self) -> Option<h3_battle_client::live::Question> {
@@ -1259,6 +1268,38 @@ fn held_boxes(painter: &mut Painter<'_>, s: &dyn Session) -> Result<Vec<LevelBox
         .map(|(leveled, colour)| painter.defender_level(&leveled, colour))
         .into_iter()
         .collect()
+}
+
+/// The rest of the guards' battle `battle` laid out again from the record of `s` once the last of its
+/// winner's level-ups is answered, by its player or by the server at its time's run-out (E24 M5 T6e2,
+/// design §5.37: the engine gives the reward then, GAM-DEC-007), given to the replay and kept with
+/// `start`'s facts, the status its hero `visitor`'s: whether it asks a next question; none where the
+/// record tells no rest of it.
+///
+/// # Errors
+/// The record or a box of it does not lay out.
+fn rested(
+    s: &mut dyn Session,
+    (painter, start, replay): (&mut Painter<'_>, &mut Start, &mut Replay),
+    opened: &mut Vec<(usize, Decision)>,
+    gains: &mut Gains,
+    (battle, visitor): (u32, Option<u16>),
+) -> Result<Option<bool>, String> {
+    let fought = fought_after(painter, s, (start, opened), battle)?;
+    let Some(mut answer) = fought.and_then(|f| f.answer) else {
+        return Ok(None);
+    };
+    answer.gain.shown = status_of(s, visitor);
+    let granted = gain_play::of_battle(start, battle, painter);
+    gains.pose(painter, s, Shown::Answer(&mut answer, granted))?;
+    start.add_rest(battle, &answer);
+    // What play's view was told since (E24 M8 T2b3b2), grafted on from 0.
+    if let Some(grown) = painter.grown()? {
+        start.tell(&grown);
+        replay.tell(&grown);
+    }
+    replay.add_rest(battle, &answer);
+    Ok(Some(answer.then.is_some()))
 }
 
 /// How long the map and the town wait for the sound `name` in play, ms (E24 M6 T9, design-m6 §6.58
@@ -2445,6 +2486,7 @@ pub(crate) fn reported(
             lines.push("0 ms: a decision open as the view opens: its box asks it".to_owned());
         }
     }
+    let mut unseen = session.as_deref().and_then(unseen::Unseen::of);
     let mut routing = ways::Routing::default();
     // The battles' first frames the switches fade in (E24 M4 T5b2, design §5.21).
     if let Some(list) = &battles {
@@ -2669,6 +2711,7 @@ pub(crate) fn reported(
         // where its timer starts, below.
         let walks_play = (shown.as_ref()).is_some_and(|f| f.change.drawn.waiting);
         if let Some(s) = session.as_deref_mut()
+            && unseen.is_none()
             && !expired
             && !runs
             && !walks_play
@@ -2763,6 +2806,19 @@ pub(crate) fn reported(
                     offer,
                 };
                 let status = status_of(s, id);
+                // The guards' battle's rest after the last of them, as after an answer (E24 M7's
+                // review, item 3: the reward's boxes; a question it opened then asked over the map).
+                if !levels_hold(next.iter().map(|l| l.hosted))
+                    && let Some((battle, true)) = resting.take()
+                {
+                    let view = (&mut painter, &mut start, &mut replay);
+                    let rest = (battle, visitor);
+                    if rested(s, view, &mut opened, &mut gains, rest)?.is_some() {
+                        lines.push(format!(
+                            "{t} ms: the battle's rest laid out after its level-ups"
+                        ));
+                    }
+                }
                 let host = hosted(&mut start);
                 host.outs.push(((hero, level), t, offer));
                 host.levels.push(((hero, level), next.clone()));
@@ -2776,6 +2832,38 @@ pub(crate) fn reported(
                 replay.add_level(&asked, &next, status);
                 renew = true;
             }
+        }
+        // A hidden battle open as the view opened (E24 M7's review, item 3): its question and its
+        // result over the map, then the view opens again (the end's own way where the game is over).
+        if let Some(open) = &mut unseen
+            && let Some(s) = session.as_deref_mut()
+            && s.leaving().is_none()
+        {
+            let ms = clock.ms(now);
+            let t = ms.max(shown.as_ref().map_or(0, |f| f.change.t).saturating_add(1));
+            let words = hidden_texts.as_ref().zip(result_videos.as_ref());
+            let (Some((tables, _)), Some(layout), Some((texts, videos))) =
+                (&army_sources, &result_layout, words)
+            else {
+                return Err("a hidden battle's boxes: their tables are not read".to_owned());
+            };
+            let sources = (tables, layout, texts, videos);
+            let view = (&mut painter, &mut replay, &mut start);
+            match open.pass(s, sources, view, (t, host_ms(win)), &mut *lines)? {
+                unseen::Step::On => {}
+                unseen::Step::Said => renew = true,
+                unseen::Step::Left => {
+                    // (A record told anew at its end is where the next view begins.)
+                    s.anew();
+                    s.keep_chat(replay.chat(), ms, host_ms(win));
+                    s.leave();
+                    lines.push(format!(
+                        "{t} ms: the view opens again: its hidden battle is over"
+                    ));
+                    break 'run;
+                }
+            }
+            polls = true;
         }
         // What the player is told of the eliminations and of the end (E24 M8 T8b, design-m8
         // §8.50): each a box over the map; the view left once the game is over, or the viewer out
@@ -3338,8 +3426,10 @@ pub(crate) fn reported(
         }
         // Waiting through the others' turns (E24 M8 T5b1): the host asked at each pass, what it
         // told since grafted on; the viewer's next turn the last of it.
+        // (Nothing of the battle its view opened on is grafted on: `unseen`.)
         if waits
             && ended_turn.is_none()
+            && unseen.is_none()
             && let Some(s) = session.as_deref_mut()
         {
             match s.waited(host_ms(win))? {
@@ -3507,6 +3597,7 @@ pub(crate) fn reported(
         // entry's level-up is shown over it).
         if let Some(s) = session.as_deref_mut()
             && defending.is_none()
+            && unseen.is_none()
             && replay.town_asked().is_none()
             && opened::holds(&*s, waits)
         {
@@ -5678,27 +5769,15 @@ pub(crate) fn reported(
             // given.
             let last = !levels_hold(next.iter().map(|l| l.hosted));
             let mut asks_next = false;
-            if last
-                && let Some((battle, answered)) = resting.take()
-                && answered
-                && let Some(mut answer) =
-                    fought_after(&mut painter, s, (&start, &mut opened), battle)?
-                        .and_then(|f| f.answer)
-            {
-                answer.gain.shown = status_of(s, visitor);
-                lines.push(format!(
-                    "{t} ms: the battle's rest laid out after its level-ups"
-                ));
-                let granted = gain_play::of_battle(&start, battle, &painter);
-                gains.pose(&mut painter, s, Shown::Answer(&mut answer, granted))?;
-                asks_next = answer.then.is_some();
-                start.add_rest(battle, &answer);
-                // What play's view was told since (E24 M8 T2b3b2), grafted on from 0.
-                if let Some(grown) = painter.grown()? {
-                    start.tell(&grown);
-                    replay.tell(&grown);
+            if last && let Some((battle, true)) = resting.take() {
+                let view = (&mut painter, &mut start, &mut replay);
+                let rest = (battle, visitor);
+                if let Some(then) = rested(s, view, &mut opened, &mut gains, rest)? {
+                    asks_next = then;
+                    lines.push(format!(
+                        "{t} ms: the battle's rest laid out after its level-ups"
+                    ));
                 }
-                replay.add_rest(battle, &answer);
             }
             // The hero's status after the answer as the engine's facts give it (E24 M6 T3a,
             // MCL-Q65: a Leadership's morale, a Luck's luck), shown at the last level-up's close.

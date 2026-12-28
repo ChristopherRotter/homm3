@@ -1850,6 +1850,10 @@ where
         self.saves_told()
     }
 
+    fn whole_record(&self) -> Result<GameRecord, String> {
+        self.hot.since(self.player, None).map(|(record, _)| record)
+    }
+
     fn hidden_question(&self) -> Option<h3_battle_client::live::Question> {
         self.hot.hidden_question(self.player)
     }
@@ -2963,6 +2967,12 @@ pub(crate) fn online_viewed(
         };
         match before {
             Before::Nothing => {}
+            // From where the game stands, none of the battle's walk in the view.
+            Before::Asks if !stands => {
+                stands = true;
+                continue;
+            }
+            Before::Asks => {}
             Before::Went => {
                 if kept.anew.take().is_some() {
                     kept.clocked = clocked(online, window);
