@@ -2089,5 +2089,9 @@ change; no kit.
   garrison), `choice-event.window.txt` (an event's six Unicorns, then a guarded Pandora's Box's Gold Dragon, each
   swapped into a full army), 94 of 94 and 115 of 115 frames exact; the garrison with Quick Combat too (84 of 84);
   `town-levels` 95 of 95 and `town-build-visit` 93 of 93.
+- **As before:** `judgement-day.window.txt` by hand (128 commands, day 8, its replay the script's byte for byte, the
+  hash the pinned one), `levelup.online.window.sh` (two windows over a server: the level-ups' own time, their
+  run-out by the server, the wait's box), every situation and sequence of `h3map.py drawn`. Not run: coverage,
+  `clients/scripts/check.sh`, the scoped verify.
 - **Stubs:** `MCL-STUB-20`, `-21` lifted, `-12`, `-22` narrowed, `-222` new. No question.
 
