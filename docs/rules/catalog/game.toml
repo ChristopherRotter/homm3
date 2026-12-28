@@ -3091,7 +3091,7 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "design"
-  ref        = "MCL-Q222 (the user, 2026-12-17): the skewed text pick and its crash fixed in both rulesets (docs/lanes/map-client/sub1/QUEUE.md, the T6 entry; design note E24-design-m6.md section 6.33)"
+  ref        = "MCL-Q222 (the user, 2026-12-17): the skewed text pick and its crash fixed in both rulesets (docs/lanes/map-client/QUEUE-ARCHIVE.md, the T6 entry; design note E24-design-m6.md section 6.33)"
   confidence = "high"
 
 [[rule]]
