@@ -18,7 +18,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** none (2026-12-28).
+- **Open pull requests:** E13 T1 and T2 with their shared documents, from
+  `claude/kind-lovelace-kl98gw` (`cross-lane`, 2026-12-28).
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v31 (E12 T28a, `cross-lane`: the information spells' casts), C ABI
   v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 43 (39 the
@@ -40,7 +41,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   rest; training on generated maps. Its contract: **ADR-0034** (AI-Q106). Increment 1 is the
   environment (T1 to T8), T1 and T2 done (`h3_game::computer::choose_or_ask`). **Next: T3**, the game
   as an environment in `h3-sim` (`QUEUE.md`). The branch `claude/kind-lovelace-kl98gw` holds T1, T2 and
-  the shared documents' lines (ADR-0034, the backlog, the README), no pull request yet. E25's
+  the shared documents' lines (ADR-0034, the backlog, the README), its pull request open. E25's
   increment 11 stays paused.
 - Working agreement: increments with a user checkpoint (Q41's pattern); the user reviews ADRs and seams.
 
