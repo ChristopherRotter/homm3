@@ -16,3 +16,7 @@ None queued. **E12 is done** (closed 2026-12-22, T45; `docs/epics/E12-map-object
   mountains 133, 170 as the dead vegetation 119) and here as `Other`. The fix: `codes::scenery(codes::loaded(class))`
   with the table `LOADED` that `game_class` already uses, `MAP_IMPORT_VERSION`, the goldens re-recorded. Only the
   picture's variant (`BattleSetup.background`) changes; no rule reads it.
+- 2026-12-28 (this lane's inbox sweep; **small, tests alone**): the scoped verify's coverage fails on `master` a63b8c55 with
+  eight entries only other crates' tests reach, all of E24's changes: `h3-adventure`'s `state/world_view.rs` 244 (a tile a
+  marked object does not cover) and `town/rows.rs` 455 (`sighted_out` with nobody new), `h3-game`'s `observe.rs` 913 and
+  914 (`TradePassed`, `TradeClosed` projected). CI's full verify covers them. A test of each in its own crate.
